@@ -111,7 +111,7 @@ export const KITS = {
       combo: [{ mult: 1.0, t: 0.9 }, { mult: 1.0, t: 0.9 }, { mult: 0.75, t: 1.0, pair: true }, { mult: 1.9, t: 1.25, pierce: true }] },
     heavy: { name: 'Charged Shot', charge: 0.35, full: 1.0, mult: [1.6, 3.2], speed: 110, ...PERFECT_HEAVY },
     counter: { name: 'Fan of Arrows', mult: 1.5, fan: 3, spread: 0.13 },
-    Q: { id: 'ricochet', name: 'Ricochet', mana: 18, cd: 5, speed: 55, range: 40, mult: 1.0, bounces: 3, reach: 10, text: 'An arrow that glances from the beast it hits to the next within 10 m, and the next: up to four beasts.' },
+    Q: { id: 'ricochet', name: 'Ricochet', mana: 18, cd: 5, speed: 55, range: 40, mult: 1.0, bounces: 3, reach: 10, text: 'An arrow that glances from the beast it hits to the next within 10 m, and the next: up to four beasts. It glances off trees and rocks too (toward a beast, if one is near on that side): bank it round cover.' },
     E: { id: 'roll', name: 'Evasive Roll', mana: 12, cd: 6, dist: 6.5, time: 0.36, haste: 0.5, hasteFor: 3, text: 'Roll away (the way you move, or back): nothing can hit you mid-roll. Then shoot 50% faster for 3 s.' },
     R: { id: 'deadeye', name: 'Deadeye', mana: 30, cd: 16, draw: 0.5, pour: 40, pourFor: 1.5, mult: 5, perMana: 0.1, speed: 140, range: 80, falloff: [1, 0.7, 0.5], mark: 0.2, markFor: 5, pin: 1.5, manaText: '30, and more while you hold', text: 'Hold to draw: the longer you hold (up to 2 s), the more mana you pour into the arrow, each point +10% damage. Let go to loose it through up to three beasts: the second is Marked (takes 20% more for 5 s), the third Pinned (stunned 1.5 s).' },
   },
@@ -1222,8 +1222,37 @@ export class LandWorld {
           }
         }
       }
-      // trees and rocks stop arrows (houses do not, yet)
-      if (!stop) for (const o of this.land.near((s.x + x1) / 2, (s.z + z1) / 2, step / 2 + 1.5)) if (o.shape === 'circle' && o.kind !== 'water' && segHit(s.x, s.z, x1, z1, o.x, o.z, o.r) !== null) { stop = true; break; }
+      // trees and rocks stop arrows (houses do not, yet); (1.5.1) a Ricochet glances off them instead: off the
+      // surface (as light off a mirror), or toward a beast within reach on that side, and on with one bounce fewer
+      if (!stop) for (const o of this.land.near((s.x + x1) / 2, (s.z + z1) / 2, step / 2 + 1.5)) {
+        if (o.shape !== 'circle' || o.kind === 'water') continue;
+        const t = segHit(s.x, s.z, x1, z1, o.x, o.z, o.r);
+        if (t === null) continue;
+        stop = true;
+        const p = this.players.get(s.by);
+        if (s.bounce > 0 && p) {
+          // where it meets the trunk: back from the nearest point of its line by as much as the circle is deep there
+          const cx = s.x + (x1 - s.x) * t, cz = s.z + (z1 - s.z) * t, q = dHypot(cx - o.x, cz - o.z);
+          const back = Math.sqrt(Math.max(0, o.r * o.r - q * q));
+          const hx = cx - s.dx * back, hz = cz - s.dz * back;
+          let nx = hx - o.x, nz = hz - o.z;
+          const nl = dHypot(nx, nz) || 1;
+          nx /= nl; nz /= nl;
+          const dot = s.dx * nx + s.dz * nz;
+          let ox = s.dx - 2 * dot * nx, oz = s.dz - 2 * dot * nz;
+          const reach = KITS.archer.Q.reach;
+          let aim = null, ad = reach;
+          for (const b of this.beastsNear(hx, hz, reach)) {
+            if (s.hit && s.hit.includes(b.id)) continue;
+            const ex = b.x - hx, ez = b.z - hz, d = dHypot(ex, ez);
+            if (d < ad && d > 0.1 && (ex * nx + ez * nz) / d > 0.2) { ad = d; aim = { ex: ex / d, ez: ez / d }; }
+          }
+          if (aim) { ox = aim.ex; oz = aim.ez; }
+          this.emit('glance', { pid: s.by, x: hx, z: hz });
+          this.shoot(p, ox, oz, s.speed, reach + 6, 0, false, 'arrow', { dmg: s.dmg, bounce: s.bounce - 1, hit: s.hit || [] }, { x: hx + nx * 0.25, z: hz + nz * 0.25 });
+        }
+        break;
+      }
       s.x = x1; s.z = z1; s.left -= step;
       if (stop || s.left <= 0) this.shots.splice(i, 1);
     }

@@ -681,6 +681,7 @@ function combatEvent(ev) {
   else if (ev.type === 'crash') cfx.shock(ev.x, ev.z, ev.r, 0xff5a3a, 0.6);
   // (1.5.1) slammed into something solid; pinned against it
   else if (ev.type === 'slam') { cfx.shock(ev.x, ev.z, 1.6, 0xffd27a, 0.5); fx.puff(ev.x, ev.z, 0xbfae92); if (mine) { shake(0.22); hitStop(0.08); floatWord(ev.x, ev.z, 'Slam!'); learnt('slam'); } }
+  else if (ev.type === 'glance') { cfx.shock(ev.x, ev.z, 0.6, 0xfff0b0, 0.25); if (mine) learnt('slam'); } // (1.5.1) a Ricochet banked off a tree
   else if (ev.type === 'pin') { cfx.shock(ev.x, ev.z, 1.1, 0x9fd8ff, 0.4); if (mine) { floatWord(ev.x, ev.z, 'Pinned!'); learnt('slam'); } }
 }
 /** (1.5.1) A word over the fight (Slam!, Pinned!): up and gone in a moment. */
@@ -3158,7 +3159,7 @@ const TRICKS = [
   { id: 'counter', text: 'Counter: strike straight after a perfect dodge' },
   { id: 'plunge', text: 'With a sword or fists: jump, and strike in the air to plunge onto what is below' },
   // (1.5.1) using the land
-  { id: 'slam', text: 'Berserker (or fists): knock a beast into a tree, a rock, a wall or a barrel with a heavy blow or a string\'s last: a slam. Sharpshooter: pin one against something solid with a full Charged Shot' },
+  { id: 'slam', text: 'Berserker (or fists): knock a beast into a tree, a rock, a wall or a barrel with a heavy blow or a string\'s last: a slam. Sharpshooter: pin one against something solid with a full Charged Shot, or bank a Ricochet off a tree' },
 ];
 let hopRun = 0;
 function showTricks() {

@@ -292,6 +292,15 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     w3.events.length = 0;
     w3.act(1, 'H', h2.x, h2.z, false, true); steps(w3, 1.2);
     w3.act(1, 'H', h2.x, h2.z, true); steps(w3, 0.5);
+    // (1.5.1) a Ricochet banked off a tree, on to a beast round the side of it
+    const { w: w4, p: p4, put: put4 } = setup('archer');
+    const hog4 = put4('hog', 68, 65);
+    hog4.hp = hog4.maxHp = 1e6; hog4.t = 100; hog4.tx = hog4.x; hog4.tz = hog4.z;
+    w4.land.insert({ kind: 'tree', shape: 'circle', x: 70, z: 60, r: 0.45 });
+    p4.mp = p4.maxMp;
+    w4.events.length = 0;
+    w4.act(1, 'Q', 70, 60); steps(w4, 1.0);
+    check('Bank shot (1.5.1): a Ricochet that hits a tree glances off it, on to a beast round its side', w4.events.some((e) => e.type === 'glance') && w4.events.some((e) => e.type === 'hit' && e.id === hog4.id), JSON.stringify(w4.events.filter((e) => ['glance', 'hit', 'shot'].includes(e.type)).map((e) => [e.type, +e.x.toFixed(1), +e.z.toFixed(1), e.dx && +e.dx.toFixed(2), e.dz && +e.dz.toFixed(2)])) + ' hog ' + hog4.x.toFixed(1) + ',' + hog4.z.toFixed(1));
     check('...in the open, no pin', !w3.solidBy(h2, 1.0) && !w3.events.some((e) => e.type === 'pin' && e.id === h2.id), JSON.stringify(w3.events.filter((e) => e.type === 'pin' || e.type === 'hit').map((e) => [e.type, e.id])) + ' ' + h.id + ' ' + h2.id);
   }
   // (1.3) the new fighting: strings, heavy blows, the dodge (perfect, and the counter), the plunge

@@ -7,6 +7,7 @@
 // (alone), Enter chat (together), B add a test player (alone), F3 overlay.
 import { levelOf, QUEST_XP, TRICK_XP, STORY_BEAST, pointsAt } from './levels.js';
 import { WebUI } from './webui.js';
+import { WEB, pathTo } from './tree.js'; // (1.5.1) the web's goal
 import { LandSound } from './sound.js';
 import { Music } from '../music/player.js';
 import { GearUI, BAG_MOST, isUpgrade, wear as wearItem } from './gearui.js';
@@ -848,7 +849,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   // back from another tab or window: any game key takes the mouse again (Esc and the F keys do not)
-  if (!locked() && e.code !== 'Escape' && e.code !== 'KeyP' && e.code !== 'KeyJ' && e.code !== 'KeyI' && e.code !== 'KeyH' && $('howto').classList.contains('hidden') && !webUI.open && !/^F\d+$/.test(e.code)) relock(); // ((0.99.37) not for the talent web: it wants the mouse)
+  if (!locked() && e.code !== 'Escape' && !panelKey(e) && e.code !== 'KeyH' && $('howto').classList.contains('hidden') && !webUI.open && !/^F\d+$/.test(e.code)) relock(); // ((0.99.37) not for the talent web: it wants the mouse)
   if (e.repeat && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC')) return;
   keys.add(e.code);
   // (0.99.35) C, running: a slide (and Space out of it, a long leap). Otherwise C (or Ctrl) walks, or runs again.
@@ -857,9 +858,10 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F3') { overlay = !overlay; $('stats').classList.toggle('hidden', !overlay); e.preventDefault(); }
   if (e.code === 'KeyB') addBot();
   if (e.code === 'KeyH') toggleHowto(); // (1.5) how to play (the tricks among it)
-  if (e.code === 'KeyP') toggleWeb(); // (0.99.37) the talent web
-  if (e.code === 'KeyJ') toggleJournal(); // (1.0) the journal: what you are doing, and what you could
-  if (e.code === 'KeyI') toggleGear(); // (1.1) gear
+  // (1.5.1) the panels on keys by the left hand (Tab gear, G web, Z journal); the old ones (I, P, J) still work
+  if (panelKey(e) === 'web') { e.preventDefault(); toggleWeb(); }
+  if (panelKey(e) === 'journal') { e.preventDefault(); toggleJournal(); }
+  if (panelKey(e) === 'gear') { e.preventDefault(); toggleGear(); }
   if (e.code === 'KeyF') { const u = nearestUse(); if (u) u.fn(); }
   if (e.code === 'KeyL') {
     if (!linkAwake) note('The Link is asleep. Something was torn out of you on the way here. (Testing: add ?link=1 to the address to wake it.)');
@@ -1549,8 +1551,8 @@ function gainXp(n, why = '') {
     fx.ring(me.x, me.z, 2.4, 0xffd24a, 0.7);
     fx.ring(me.x, me.z, 1.2, 0xfff0b0, 0.5);
     sound.play('levelup');
-    $('lvlup').innerHTML = `Level ${now}<small>A little stronger, and a technique point: press P</small>`;
-    if (farmOpen()) coach.offer('web'); // (1.5)
+    $('lvlup').innerHTML = `Level ${now}<small>A little stronger, and a technique point: press G</small>`;
+    if (spendTowardGoal() === 0 && farmOpen()) coach.offer('web'); // (1.5); (1.5.1) or the point goes toward your goal
     if (webUI.open) webUI.draw();
     $('lvlup').style.opacity = '1';
     clearTimeout(gainXp.t);
@@ -1603,7 +1605,10 @@ function lessonSeen(what) {
   else coach.offer('perfect');
 }
 
-// ---- (0.99.37) the talent web: what you have taken, per path; P opens it
+/** (1.5.1) Which panel a key opens: by the left hand (Tab, G, Z), or the old keys (I, P, J). */
+const PANEL_KEYS = { Tab: 'gear', KeyI: 'gear', KeyG: 'web', KeyP: 'web', KeyZ: 'journal', KeyJ: 'journal' };
+function panelKey(e) { return (!e.ctrlKey && !e.metaKey && !e.altKey && PANEL_KEYS[e.code]) || null; }
+// ---- (0.99.37) the talent web: what you have taken, per path; G (or P) opens it
 function webOf(cls = me.cls) { return ((story.web || {})[cls] || []).slice(); }
 function applyWeb() {
   const ok = world.setWeb(1, webOf());
@@ -1615,7 +1620,28 @@ const webUI = new WebUI($('web'), {
   have: () => webOf(),
   points: () => pointsAt(me.level || 1),
   set(ids) { story.web = story.web || {}; story.web[me.cls] = ids; saveStory(story); applyWeb(); featureCheck(); clearTimeout(gainXp.sync); gainXp.sync = setTimeout(sendProgress, 2000); },
+  // (1.5.1) a node to head for: the points to come follow the way to it
+  goal: () => (story.webGoal && story.webGoal[me.cls]) ?? null,
+  setGoal(id) { story.webGoal = story.webGoal || {}; if (id == null) delete story.webGoal[me.cls]; else story.webGoal[me.cls] = id; saveStory(story); },
 });
+/** (1.5.1) New points go along the way to your goal in the web, by themselves (it is cleared once reached). */
+function spendTowardGoal() {
+  const g = webUI.h.goal();
+  if (g == null) return 0;
+  const have = webOf(), left = pointsAt(me.level || 1) - have.length;
+  const way = pathTo(have, me.cls, g);
+  if (!way) { webUI.h.setGoal(null); return 0; }
+  if (!way.length) { webUI.h.setGoal(null); return 0; }
+  if (left <= 0) return 0;
+  const take = way.slice(0, left);
+  webUI.h.set([...have, ...take]);
+  const done = take.length === way.length;
+  if (done) webUI.h.setGoal(null);
+  const N = WEB.nodes[g];
+  toast(done ? 'Technique goal reached' : 'Toward your goal', `${N.name || 'A technique'}${done ? '' : `: ${way.length - take.length} more to go`}`);
+  if (webUI.open) webUI.draw();
+  return take.length;
+}
 function toggleWeb() {
   sound.play('ui');
   if (webUI.open) { webUI.hide(); relock(); return; }
@@ -1683,7 +1709,7 @@ function drawJournal() {
   av.push(bq.opens(story) ? `<div class="jq repeat"><b>${bq.name}</b><span>${bq.goal}</span><small>${bq.where} · ${story.bountiesDone || 0} done so far</small></div>` : `<div class="jq repeat done"><b>${bq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
   // (1.1) farming: none of it needs the story past choosing a path
   const farm = farmOpen();
-  av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Hunting for gear<small>Repeatable. For gear and experience; none of it needs the story. <kbd>I</kbd> opens your gear.</small></div>`);
+  av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Hunting for gear<small>Repeatable. For gear and experience; none of it needs the story. <kbd>Tab</kbd> opens your gear.</small></div>`);
   av.push(`<div class="jq repeat ${farm ? '' : 'done'}"><b>The Ash Rift</b><span>Five waves of the Unbound at the circle under the old watchtower (north), then a chest for all who stood in it. Higher tiers, better chests.</span><small>${farm ? `The watchtower's circle · best cleared: tier ${gear().rift || 0} · next: tier ${(gear().rift || 0) + 1}` : 'Opens once you have chosen a path (Quest 3)'}</small></div>`);
   av.push(`<div class="jq repeat"><b>World bosses</b><span>${Object.values(BOSSES).map((B) => B.name).join(', ')}: one in each wild corner of the land, back every twelve minutes or so. Mind the red circles: get out of them, roll, or jump.</span><small>Ashmaw in the far Wakewood (south-west) · Old Gorge in the far meadows (south-east) · the Cairn King on the far stony ground (north-east)</small></div>`);
   av.push(`<div class="jq repeat"><b>Elites and rare beasts</b><span>Ash-touched beasts (ember-glowing, bigger) always drop gear. Rarer still, named beasts (violet) drop the best of it, and now and then a unique.</span><small>Anywhere wild: the further from Sunmere, the more beasts there are</small></div>`);
@@ -1940,7 +1966,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopImmediatePropagation();
   } else if (!$('howto').classList.contains('hidden') && e.code === 'Escape') {
     toggleHowto(false); // (1.5)
-  } else if (!$('gear').classList.contains('hidden') && (e.code === 'Escape' || e.code === 'KeyI')) {
+  } else if (!$('gear').classList.contains('hidden') && (e.code === 'Escape' || panelKey(e) === 'gear')) {
     toggleGear();
     e.preventDefault(); e.stopImmediatePropagation();
   }
@@ -1953,7 +1979,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'KeyX' && story.bounty) { story.bounty = null; saveStory(story); showQuest(); openBoard(); }
     else if (e.code === 'Escape' || e.code === 'KeyF') closeBoard();
     e.preventDefault(); e.stopImmediatePropagation();
-  } else if (!$('journal').classList.contains('hidden') && (e.code === 'Escape' || e.code === 'KeyJ')) {
+  } else if (!$('journal').classList.contains('hidden') && (e.code === 'Escape' || panelKey(e) === 'journal')) {
     toggleJournal();
     e.preventDefault(); e.stopImmediatePropagation();
   }
@@ -3498,4 +3524,4 @@ const BOT = {
   act(k, x, z) { if (!world.ready(me, k)) return false; world.act(1, k, x, z); if (net && net.ready) net.send({ t: 'act', k, ax: +x.toFixed(2), az: +z.toFixed(2) }); return true; },
   key(code) { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); },
 };
-window.land = { THREE_V: THREE.Vector3, __ground: (x, z) => heightAt(x, z), __look: (y, p) => { if (y !== undefined) { yaw = y; pitch = p; } return { yaw, pitch }; }, __scope: (on) => setScoped(on), __shape: (id, fw, fd, debug) => loadBuilding(id).then((b) => b && shapeOf(b.scene, b.size, Math.min(fw / b.size.x, fd / b.size.z), debug)), Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)
+window.land = { THREE_V: THREE.Vector3, __tree: { WEB, pathTo }, __gain: (n) => gainXp(n, "a test"), __ground: (x, z) => heightAt(x, z), __look: (y, p) => { if (y !== undefined) { yaw = y; pitch = p; } return { yaw, pitch }; }, __scope: (on) => setScoped(on), __shape: (id, fw, fd, debug) => loadBuilding(id).then((b) => b && shapeOf(b.scene, b.size, Math.min(fw / b.size.x, fd / b.size.z), debug)), Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)

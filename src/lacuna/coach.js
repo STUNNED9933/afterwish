@@ -11,7 +11,7 @@ export const LESSONS = [
   { id: 'heavy', key: 'Hold left click', text: 'for a heavy blow. Let go as its ring turns gold: a perfect heavy.' },
   { id: 'skills', key: 'Q E R', text: 'your path\'s skills. Each costs mana (the blue bar). Hold Alt and point at one to read it.' },
   { id: 'phase', key: 'V', text: 'Phasewalk is full: time stops round you, and your path strikes through the other side.' },
-  { id: 'web', key: 'P', text: 'You have a technique point to spend: your web of techniques.' },
+  { id: 'web', key: 'G', text: 'You have a technique point to spend: your web of techniques.' },
 ];
 const ORDER = new Map(LESSONS.map((l, i) => [l.id, i]));
 /** How long a lesson waits on the screen before it steps aside (s), and how long before it may come back. */

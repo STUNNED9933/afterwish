@@ -143,7 +143,7 @@ export class GearUI {
     }
     const opt = (v, l, cur) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`;
     this.root.innerHTML = `<div class="jcard gearcard">
-      <div class="jhead"><b>Gear</b><span class="jkeys"><span class="gshards">◆ ${g.shards} ash shards</span> · <kbd>I</kbd> to close</span></div>
+      <div class="jhead"><b>Gear</b><span class="jkeys"><span class="gshards">◆ ${g.shards} ash shards</span> · <kbd>Tab</kbd> to close</span></div>
       <div class="gcols">
         <div><h4>Worn</h4><div class="gworn">${worn}</div><h4>All together</h4><ul class="gsum">${sum}</ul></div>
         <div><h4>Bag (${g.bag.length}/${BAG_MOST}) <select data-set="sort" class="gsel">${opt('grade', 'by grade', A.sort)}${opt('slot', 'by slot', A.sort)}${opt('value', 'best for you', A.sort)}${opt('new', 'newest', A.sort)}</select></h4>

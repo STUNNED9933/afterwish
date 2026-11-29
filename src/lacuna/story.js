@@ -52,7 +52,7 @@ export const MAIN_STORY = new Set(Object.keys(QUESTS));
  */
 export const SIDE_QUESTS = {
   tricks: { cat: 'feature', name: 'Moving Well', where: 'Anywhere (press H)', goal: 'Learn the tricks: bunny hops, slides, wall kicks... (press H for the list)', opens: (s) => ['warrior', 'archer'].includes(s.path) },
-  web: { cat: 'feature', name: 'The Technique Web', where: 'Anywhere (press P)', goal: 'Spend a technique point in the web (press P)', opens: (s) => ['warrior', 'archer'].includes(s.path) },
+  web: { cat: 'feature', name: 'The Technique Web', where: 'Anywhere (press G)', goal: 'Spend a technique point in the web (press G)', opens: (s) => ['warrior', 'archer'].includes(s.path) },
   bounty: { cat: 'repeat', name: 'Guild Bounties', where: 'The Guild\'s board, by the Telling Glass', goal: 'Take a bounty from the Guild\'s board: beasts to cull, for experience', opens: (s) => (s.xpq && s.xpq.path) || ['ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2'].includes(s.stage) },
 };
 /** (1.0) The Guild's bounties: one at a time, a fresh three on the board each day (of the page's clock). */

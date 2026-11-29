@@ -2,6 +2,7 @@
 // synthesised instruments, a little reverb, and a scheduler that queues notes
 // slightly ahead of time so the rhythm stays steady even if the game stutters.
 import { SONGS, arrange, freq } from './songs.js';
+import { guardOf } from '../audio-guard.js';
 import { Sampler } from './samples.js';
 
 // (1.2) Each part's recorded instrument (music/samples.js): the old names map to one, and a song may name any
@@ -67,7 +68,7 @@ export class Music {
     this.ctx = ctx;
     this.sampler = this.sampler || new Sampler(ctx); // (1.2)
     this.out = ctx.createGain(); // master music volume
-    this.out.connect(ctx.destination);
+    this.out.connect(guardOf(ctx)); // (1.4.3) the ceiling
     // (0.72) the whole mix goes through one gentle low-pass: brighter in a fight, muffled behind a menu
     this.mix = ctx.createBiquadFilter();
     this.mix.type = 'lowpass';

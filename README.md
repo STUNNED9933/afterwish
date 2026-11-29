@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A ceiling on loudness (1.4.4)
+
+- **Nothing the game plays can get past a set loudness** (half of full scale), in either world, sound effects and music alike. The last thing before the speakers is a soft clipper that leaves ordinary sounds untouched and rounds off a pile of them (a lot of gear picked up at once, a boss and its summons falling together). The worst case measured went from 2.6 times full scale down to the ceiling.
+
 ### Phasewalk freezes everything in sight, keystones that hit harder, and quieter boss kills (1.4.3)
 
 - **Phasewalk reaches everything in sight** (150 m, as far as the land is drawn): every beast you can see stops, not only the ones nearby. The gold circle is now just a seam round the walker. Falling Tears still picks the 10 nearest held beasts within 40 m.

@@ -1,6 +1,7 @@
 // Sound effects synthesised with the Web Audio API. (1.2) Some are now played on recorded instruments
 // (music/samples.js: harp, celesta, bells, horn, taiko), with the synthesised version until those load.
 import { Sampler } from './music/samples.js';
+import { guardOf } from './audio-guard.js';
 
 export class Sfx {
   constructor() {
@@ -21,9 +22,9 @@ export class Sfx {
         try {
           const lim = this.ctx.createDynamicsCompressor();
           lim.threshold.value = -18; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.25; // (1.4.3) firmer
-          this.master.connect(lim).connect(this.ctx.destination);
+          this.master.connect(lim).connect(guardOf(this.ctx)); // (1.4.3) and a ceiling past it
         } catch {
-          this.master.connect(this.ctx.destination);
+          this.master.connect(guardOf(this.ctx));
         }
         // (0.93) a hall's reverb for the big sounds: a decaying stereo noise tail (made here, no file)
         try {

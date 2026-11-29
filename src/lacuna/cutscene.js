@@ -308,9 +308,17 @@ export class Cutscene {
         });
       },
       fade(to, dur = 0.8) {
-        cs.$('fade').style.transition = cs.skipping ? 'none' : `opacity ${dur}s`;
-        cs.$('fade').style.opacity = String(to);
-        return cs.wait(dur);
+        // (1.5.1) fading in: whoever is in the scene is there in body first (a moment at most, the first time)
+        const go = () => {
+          cs.$('fade').style.transition = cs.skipping ? 'none' : `opacity ${dur}s`;
+          cs.$('fade').style.opacity = String(to);
+          return cs.wait(dur);
+        };
+        if (to < 1 && !cs.skipping) {
+          const wait = [...cs.actors.values()].map((x) => x.ready).filter(Boolean);
+          if (wait.length) return Promise.race([Promise.all(wait), new Promise((r) => setTimeout(r, 3000))]).then(go);
+        }
+        return go();
       },
       blur(px, dur = 0) {
         cs.blur.to = px;

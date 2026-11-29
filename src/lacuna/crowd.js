@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { TOWN, CRYSTAL, GUILD, roadDist } from './land.js';
 import { PEOPLE } from '../render/creatures.js';
 import { Lively } from './lively.js';
+import { Statues } from './statue.js';
 
 // (0.99.29) the nearest townsfolk are drawn as the main game's villagers, in their own clothes' colour
 const FOLK = ['v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_farmer_f', 'v_farmer_m'];
@@ -98,6 +99,7 @@ export class Crowd {
     this.up = new THREE.Vector3(0, 1, 0);
     this.hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     this.lively = new Lively(scene);
+    this.statues = new Statues(scene); // (1.5.1) past the live few: still bodies of the real villagers, not pills
   }
 
   walk(p, dt) {
@@ -142,8 +144,10 @@ export class Crowd {
         if (d >= 100) far++;
         this.bodies.setMatrixAt(i, this.hidden);
         this.heads.setMatrixAt(i, this.hidden);
+        p.shown = false;
         return;
       }
+      p.shown = true;
       if (d < 40) near++; else mid++;
       const bob = p.moving ? Math.abs(Math.sin(time * 7 + p.phase)) * 0.05 : 0;
       this.m.compose(this.v.set(p.x, bob, p.z), this.q.setFromAxisAngle(this.up, Math.PI / 2 - p.facing), this.sc.set(p.h, p.h, p.h));
@@ -163,6 +167,14 @@ export class Crowd {
       return { key: i, spec: p.look, x: p.x, z: p.z, facing: p.facing, scale: p.child ? 1 : p.h / 0.97, state: { moving: p.moving, speed: p.speed } };
     });
     const real = this.lively.frame(dt, want);
+    // (1.5.1) the rest, as statues of their own bodies (their cheap shapes only until a statue is ready)
+    this.statues.begin();
+    this.people.forEach((p, i) => {
+      if (!p.shown || real.has(i)) return;
+      this.m.compose(this.v.set(p.x, 0, p.z), this.q.setFromAxisAngle(this.up, Math.PI / 2 - p.facing), this.sc.setScalar(p.child ? 1 : p.h / 0.97));
+      if (this.statues.put(p.look, this.m)) { this.bodies.setMatrixAt(i, this.hidden); this.heads.setMatrixAt(i, this.hidden); }
+    });
+    this.statues.end();
     for (const i of real) { this.bodies.setMatrixAt(i, this.hidden); this.heads.setMatrixAt(i, this.hidden); }
     this.bodies.instanceMatrix.needsUpdate = true;
     this.heads.instanceMatrix.needsUpdate = true;

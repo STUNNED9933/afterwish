@@ -475,6 +475,10 @@ export function atCrystal(back, side) {
 /** Where the Company waits in the Guild's yard (Quest 2), and where Magistra Odile stands by her crystal. */
 export const YARD = { rowan: atCrystal(-4.6, -1.3), ilse: atCrystal(-5.3, -0.1), juni: atCrystal(-4.2, -2.6), sorrel: atCrystal(-5.7, -2.2) };
 export const ODILE = atCrystal(1.45, 0);
+/** (1.5.1) Outside the hall (the Glass is inside): its door, Odile by it, and the Guild's board on the wall beside it. */
+export const GUILD_DOOR = atCrystal(1.4, 0);
+export const ODILE_OUT = atCrystal(0.9, -1.9);
+export const BOARD_SPOT = atCrystal(1.2, 2.4);
 /** The Company waits in the yard, facing the Telling Glass; Odile by it. */
 export function atGuild(actors, { walk = false } = {}) {
   if (actors.rowan && actors.rowan.sheathe) actors.rowan.sheathe(true); // (0.99.25) in town his sword stays at his hip
@@ -501,6 +505,7 @@ export async function crystalScene(a) {
   a.talkCam(false);
   a.busy(false);
   await a.fade(1, 0.6);
+  if (a.ctx.indoors) a.ctx.indoors(true); // (1.5.1) inside the Guild hall
   a.actor('odile', ...ODILE, F + Math.PI);
   a.actor('dace', ...P(-1.2, 0.1), F);
   a.actor('wren', ...P(-2.6, 1.7), F);
@@ -515,7 +520,7 @@ export async function crystalScene(a) {
   await a.camera(V(-12, 3.4, 3.4), V(1.5, 0, 2.4), 0);
   await a.fade(0, 1.2);
   a.camera(V(-9, 2.2, 2.6), V(0.5, 0, 2.2), 5);
-  await a.say('', 'The Adventurers\' Guild of Sunmere: a grey stone hall hung with red banners, a yard full of people, and in the middle of the yard a tall glass of pale sand on a stone stand.');
+  await a.say('', 'The Adventurers\' Guild of Sunmere. Inside, a long stone hall hung with red banners, benches down both sides, and at the far end, under the Guild\'s crest, a tall glass of pale sand on a stone stand.');
   a.talkCam(true);
   await a.say('juni', 'The Telling Glass. Both hands on it, and the sand tells everyone what you are. Spins for wind, burns for fire, frosts over for ice.');
   await a.say('ilse', 'And how much of it moves is how much you\'ve got. It doesn\'t hurt. It just... tells.');
@@ -531,7 +536,7 @@ export async function crystalScene(a) {
   await a.wait(1.2);
   await a.say('odile', 'Wind. Eighty-one. The same as last year, and the year before. Well done.', { to: 'dace', cam: false });
   a.anim('dace', 'cheer');
-  await a.say('', 'Applause round the yard. Somebody whistles.');
+  await a.say('', 'Applause round the hall. Somebody whistles.');
   cr.rest();
   a.talkCam(true);
   await a.say('dace', 'Just making sure it still likes me.', { to: 'wren' });
@@ -562,7 +567,7 @@ export async function crystalScene(a) {
   a.anim('dace', 'laugh');
   a.anim('wren', 'laugh');
   await a.camera(V(-0.6, 1.0, 1.65), V(-2.6, 2.3, 1.35), 0.7);
-  await a.say('', 'Laughter goes round the yard. Not all of it is unkind, and somehow that is worse.');
+  await a.say('', 'Laughter goes round the hall. Not all of it is unkind, and somehow that is worse.');
   cr.rest();
   cr.spend(true); // (nobody looks: the sand settles a shade greyer than it was)
   a.talkCam(true);
@@ -628,6 +633,7 @@ export async function crystalScene(a) {
   a.talkCam(false);
   a.quiet();
   await a.fade(1, 0.8);
+  if (a.ctx.indoors) a.ctx.indoors(false); // (and out again, while it is dark)
   a.bars(false);
 }
 
@@ -645,7 +651,7 @@ export function atTraining(actors) {
   if (actors.rowan && actors.rowan.draw) actors.rowan.draw(true); // (0.99.25) on the training ground his sword is out
   for (const [who, a] of Object.entries(actors)) {
     if (!a) continue;
-    const at = who === 'odile' ? ODILE : DRILL[who];
+    const at = who === 'odile' ? ODILE_OUT : DRILL[who]; // (1.5.1) by the hall's door
     if (!at) continue;
     const f = who === 'odile' ? CRYSTAL.a + Math.PI : Math.atan2(TRAINING.ring.z - at[1], TRAINING.ring.x - at[0]);
     a.place(at[0], at[1], f);
@@ -1219,6 +1225,7 @@ export async function reportScene(a) {
   const F = CRYSTAL.a;
   a.bars(true);
   await a.fade(1, 0.6);
+  if (a.ctx.indoors) a.ctx.indoors(true); // (1.5.1) inside the Guild hall
   a.actor('odile', ...ODILE, F + Math.PI);
   a.actor('rowan', ...P(-2.4, -1.3), F); a.actor('juni', ...P(-2.2, -2.7), F); a.actor('sorrel', ...P(-1.6, 1.2), F);
   a.actor('dace', ...P(-4.6, 2.6), F);
@@ -1236,23 +1243,24 @@ export async function reportScene(a) {
   await a.say('odile', 'And you. The glass gave you a three, and the glass is never wrong. So the Guild will not rank you by the glass.', { to: 'hero' });
   await a.say('odile', 'It will rank you by what you bring back. Rank E. Provisional. The first time in my years here I have written that.', { to: 'hero' });
   await a.say('juni', 'Rank E! From F! In one spring!', { to: 'rowan' });
-  await a.say('rowan', 'I heard, Juni. The whole yard heard.', { to: 'juni' });
+  await a.say('rowan', 'I heard, Juni. The whole hall heard.', { to: 'juni' });
   await a.say('dace', '...Rank E. Huh. Don\'t let it go to your head, stray.', { to: 'hero' });
   await a.say('dace', 'Wren says well done. She\'d say it herself, but she\'s... not been well. Since the glass.', { to: 'rowan' });
   await a.say('rowan', 'Tell her we asked after her.', { to: 'dace' });
   a.talkCam(false);
   a.quiet();
-  // across the plaza: someone watching (and then not)
-  const W = P(-19, -5), E = P(-3.2, 0.4);
+  // by the great door: someone watching (and then not)
+  const W = P(-12.4, -3.8), E = P(-3.2, 0.4);
   a.actor('thessaly', W[0], W[1]).face(me.x, me.z);
   await a.camera([E[0], 1.25, E[1]], [W[0], 1.3, W[1]], 1.4);
-  await a.say('', 'Across the plaza, a woman in a grey cape is watching the Guild\'s yard. Watching you.');
+  await a.say('', 'By the great door, a woman in a grey cape is watching. Not the Glass, not Odile. You.');
   await a.camera([me.x + 1.2, 1.0, me.z + 1.2], [me.x, 0.9, me.z], 0.4);
   a.remove('thessaly');
   await a.say('juni', 'Sprout? What is it?', { to: 'hero', cam: false });
   await a.camera([E[0], 1.25, E[1]], [W[0], 1.3, W[1]], 0.5);
   await a.say('', 'When you look again, there is nobody there.');
   await a.fade(1, 0.8);
+  if (a.ctx.indoors) a.ctx.indoors(false); // (and out again, while it is dark)
   a.bars(false);
 }
 

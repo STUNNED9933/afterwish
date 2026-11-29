@@ -257,7 +257,7 @@ export class Land {
     this.houses = townHouses(seed);
     // The lake is one big solid circle, in the hash from the start (it spans several chunks).
     this.insert({ kind: 'water', shape: 'circle', x: LAKE.x, z: LAKE.z, r: LAKE.r - 1.2 });
-    this.insert({ kind: 'crystal', shape: 'circle', x: CRYSTAL.x, z: CRYSTAL.z, r: CRYSTAL.r }); // (0.99.20) the Guild's Telling Glass
+    // (1.5.1) the Telling Glass stands inside the Guild hall now (its scenes are played there): nothing in the yard
     this.insert({ kind: 'well', shape: 'circle', x: WELL.x, z: WELL.z, r: WELL.r }); // (0.99.24) the plaza's well
     const tower = { kind: 'tower', id: 'tower_a_yellow', shape: 'box', x: WATCHTOWER.x, z: WATCHTOWER.z, hw: WATCHTOWER.hw, hd: WATCHTOWER.hd, rot: 0, r: 3.4, base: this.heightAt(WATCHTOWER.x, WATCHTOWER.z) }; // (1.0) the watchtower
     if (!flat) giveShape(tower, tower.id, WATCHTOWER.hw * 2 + 0.4, WATCHTOWER.hd * 2 + 0.4); // (1.5.1) its real shape

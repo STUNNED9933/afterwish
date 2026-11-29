@@ -5717,6 +5717,12 @@ function start(hot = {}) {
         hud.feedText('The Wishthief got away.');
         break;
       case 'thiefCaught':
+        // (1.5.1) the Wishthief (it carries dust) or a Tide thief (the Faith it took): two catches, one event
+        if (ev.dust == null) {
+          hud.feedText('Thief caught: the Faith comes back, and more.');
+          renderer.keepFx(ev);
+          break;
+        }
         hud.banner('Wishthief caught!', `+1 shard · +${ev.dust} Wishdust · and everything it stole`);
         sfx.levelUp();
         break;
@@ -6023,10 +6029,6 @@ function start(hot = {}) {
       case 'thiefEscaped':
         sfx.denied();
         hud.feedText('A thief got away with the Faith: this night pays less.');
-        renderer.keepFx(ev);
-        break;
-      case 'thiefCaught':
-        hud.feedText('Thief caught: the Faith comes back, and more.');
         renderer.keepFx(ev);
         break;
       case 'rotSplit':

@@ -33,9 +33,9 @@ import { Cutscene } from './cutscene.js';
 import { Actor } from './actor.js';
 import { beastGeometry } from './view.js';
 import { Coach, LESSONS } from './coach.js';
-import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS } from './story.js';
+import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
-import { buildTellingGlass } from './guild.js';
+import { buildTellingGlass, buildGuildInterior } from './guild.js';
 import { EMOTES, EMOTICONS, EMOTICON_NAMES, emoteClip, drawEmoticon } from './emotes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1358,10 +1358,27 @@ function wheelMove(dx, dy) {
 
 // ---- the story (Act I): the opening, then the Iron Hounds walking you to Sunmere
 // (0.99.20) the Guild's reading crystal, in its yard north of the plaza
+const DOOR = { x: GUILD_DOOR[0], z: GUILD_DOOR[1] }; // (1.5.1) the Guild hall's door (the Glass is inside)
 const crystal = buildTellingGlass(CRYSTAL); // (0.99.22) the Telling Glass (where the crystal stood)
 view.scene.add(crystal.group);
+// (1.5.1) the Glass stands inside the Guild hall now: its scenes are played in the hall (built round it for them), and
+// outside there is the yard, the hall's door, Odile by it and the board on its wall
+let interior = null;
+function setIndoors(on) {
+  if (on && !interior) { interior = buildGuildInterior(CRYSTAL); view.scene.add(interior); }
+  if (interior) interior.visible = on;
+  view.indoors = on;
+  if (view.guildHall) view.guildHall.visible = !on;
+  crystal.group.visible = on;
+  // the townsfolk keep out of the hall (the far ones are not drawn at all while inside)
+  const c = { x: CRYSTAL.x - Math.cos(CRYSTAL.a) * 5.4, z: CRYSTAL.z - Math.sin(CRYSTAL.a) * 5.4 };
+  if (on) crowd.keepOut = { x: c.x, z: c.z, r: 11 };
+  for (const m of [crowd.bodies, crowd.heads]) if (m) m.visible = !on;
+  crowd.statues.visible = !on;
+}
+crystal.group.visible = false;
 const cutscene = new Cutscene({
-  view, fx, $, me, hero, land: world.land, crystal, rift: null,
+  view, fx, $, me, hero, land: world.land, crystal, rift: null, indoors: (on) => setIndoors(on),
   // (1.5.1) the beasts and posts nearby, for 'is anyone in the way of the shot'
   beasts: () => (net ? [...seen.values()].filter((b) => !b.player) : world.beasts).filter((b) => !b.dead && !b.hidden && Math.hypot(b.x - me.x, b.z - me.z) < 40), fog: (l, d) => setFog(l, d), flash: (t, h) => memoryFlash(t, h),
   beastMesh: (type) => { const m = new THREE.Mesh(beastGeometry(type), view.mats.beast); m.castShadow = true; return m; },
@@ -1876,7 +1893,7 @@ function bountyEvent(ev) {
   if (b.got >= b.n) toast('Bounty done', 'Back to the Guild\'s board (by the Telling Glass) for your reward');
   showQuest();
 }
-const BOARD_AT = { x: CRYSTAL.x, z: CRYSTAL.z };
+const BOARD_AT = { x: BOARD_SPOT[0], z: BOARD_SPOT[1] }; // (1.5.1) on the hall's wall, by its door
 
 // ---- (1.1) gear: drops, the gear screen (I), world bosses, the Ash Rift
 const marks = new Map(); // (online) id -> { rank, name, look, size, lv }
@@ -2175,7 +2192,7 @@ $('recap-go').addEventListener('click', () => {
 const markV = new THREE.Vector3();
 /** Where the quest leads now (a place or someone), or null. */
 function questLead() {
-  return story.stage === 'invitation' ? HOME.door : story.stage === 'tower' ? WATCHTOWER : story.stage === 'wards' && wards ? nextWard() : story.stage === 'contracts' && job ? nearestFoe() : story.stage === 'report' ? CRYSTAL : story.stage === 'mourning' ? company.rowan : story.stage === 'hunt' && hunt ? (hunt.done ? TEAR : hunt.wolves.filter((w) => !w.dead && w.story === 'ashen').sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0]) : story.stage === 'ambush' ? company.rowan : story.stage === 'days' && day && day.marker ? day.marker() : story.stage === 'stumble' ? GLADE_EDGE : story.stage === 'rescued' ? TEAR : story.stage === 'waking' ? questRun && questRun.leader : story.stage === 'crystal' ? CRYSTAL : story.stage === 'path' && story.trial !== 'choose' ? (trial && trial.cls === 'archer' ? TRAINING.line : TRAINING.ring) : null;
+  return story.stage === 'invitation' ? HOME.door : story.stage === 'tower' ? WATCHTOWER : story.stage === 'wards' && wards ? nextWard() : story.stage === 'contracts' && job ? nearestFoe() : story.stage === 'report' ? DOOR : story.stage === 'mourning' ? company.rowan : story.stage === 'hunt' && hunt ? (hunt.done ? TEAR : hunt.wolves.filter((w) => !w.dead && w.story === 'ashen').sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0]) : story.stage === 'ambush' ? company.rowan : story.stage === 'days' && day && day.marker ? day.marker() : story.stage === 'stumble' ? GLADE_EDGE : story.stage === 'rescued' ? TEAR : story.stage === 'waking' ? questRun && questRun.leader : story.stage === 'crystal' ? DOOR : story.stage === 'path' && story.trial !== 'choose' ? (trial && trial.cls === 'archer' ? TRAINING.line : TRAINING.ring) : null;
 }
 // (1.2.1) the compass: north is -z (the ridge and the watchtower), east +x (the training ground)
 const COMPASS = [];
@@ -2613,7 +2630,7 @@ function companyHome() {
   }
   if (company.odile) company.odile.place(...atGuildOdile());
 }
-const atGuildOdile = () => [CRYSTAL.x + Math.cos(CRYSTAL.a) * 1.45, CRYSTAL.z + Math.sin(CRYSTAL.a) * 1.45];
+const atGuildOdile = () => ODILE_OUT; // (1.5.1) by the hall's door (the Glass is inside)
 async function startDay(n, first = false) {
   day = { n, at: 0 };
   story.day = n;
@@ -3131,7 +3148,7 @@ function toReport() {
   toast('Word Gets Around', 'Report to Magistra Odile at the Guild');
   bark([['rowan', 'That\'s all three. Back to the Guild, and Sorrel can tell Odile what he\'s been muttering about.']]);
   const f = follow(company, world.land);
-  questRun = { update(dt) { f.update(dt, me); if (Math.hypot(me.x - CRYSTAL.x, me.z - CRYSTAL.z) < 9) playReport(); } };
+  questRun = { update(dt) { f.update(dt, me); if (Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 4) playReport(); /* (1.5.1) in at the hall's door */ } };
   showQuest();
 }
 async function playReport() {
@@ -3548,7 +3565,7 @@ function frame(now) {
   if (riftRing) riftRing.material.opacity = (ashRift ? 0.75 : 0.32) + 0.12 * Math.sin(performance.now() / 260);
   if (questRun && !cutscene.active) questRun.update(dt, me);
   crystal.update(dt);
-  if (story.stage === 'crystal' && !cutscene.active && questRun && Math.hypot(me.x - CRYSTAL.x, me.z - CRYSTAL.z) < 6.5) playCrystal();
+  if (story.stage === 'crystal' && !cutscene.active && questRun && Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 4) playCrystal();
   if (story.stage === 'path' && !story.trial && !trial && !cutscene.active && questRun && Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) < 12) playTraining();
   updateBubbles(dt);
   followAim(dt);

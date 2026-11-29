@@ -159,8 +159,14 @@ export class Actor {
     }
     const stand = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, this.spec.height - 0.6, 4, 8).translate(0, this.spec.height / 2, 0), new THREE.MeshLambertMaterial({ color: this.spec.colour || 0xcccccc }));
     stand.castShadow = true;
+    // (1.5.1) the stand-in is never seen while the model is on its way (a pill in a scene, a blink later a person);
+    // only if it cannot load, or takes long
+    stand.visible = false;
     this.body.add(stand);
+    const slow = setTimeout(() => { if (!this.root) stand.visible = true; }, 4000);
     this.ready = loadRigged(this.spec.model).then((tpl) => {
+      clearTimeout(slow);
+      if (!tpl) stand.visible = true;
       if (!tpl || !this.alive) return;
       const root = SkeletonUtils.clone(tpl.scene);
       const tint = this.spec.tint;

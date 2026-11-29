@@ -15,6 +15,7 @@ import { makeWarmer } from '../render/warm.js';
 // (0.99.29) the Thornhog's own model (made for Lacuna; registered here, as the main game does its own)
 if (!RIGGED.e_thornhog) RIGGED.e_thornhog = { url: 'models/e_thornhog.glb', height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'] };
 import { Lively } from './lively.js';
+import { Statues } from './statue.js';
 // (1.4.2) where natural grounds blend: eight taps round each point, out to 3.5 m, at uneven angles
 const BLEND_KINDS = new Set(['meadow', 'stony', 'forest', 'shore', 'glade']);
 const BLEND_TAPS = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const a = k * 0.785 + 0.3, r = k % 2 ? 3.5 : 1.8; return [Math.cos(a) * r, Math.sin(a) * r]; });
@@ -176,6 +177,7 @@ export class LandView {
     }
     this.prev = new Map(); // beast id -> last position drawn (for smooth motion between sim steps)
     this.lively = new Lively(this.scene);
+    this.statues = new Statues(this.scene); // (1.5.1) the beasts past the live few: still bodies of their real models, not pills
     // (1.0) the old watchtower on the north ridge (weathered grey)
     placeBuilding('tower_a_yellow', { x: WATCHTOWER.x, z: WATCHTOWER.z, rot: 0, fw: WATCHTOWER.hw * 2 + 0.4, fd: WATCHTOWER.hd * 2 + 0.4, tint: 0x9a968c }).then((b) => {
       if (!b) return;
@@ -312,10 +314,12 @@ export class LandView {
       stand.rotation.y = -h.rot;
       stand.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       group.add(stand);
+      if (h.guild) { this.guildHall = stand; stand.visible = !this.indoors; } // (1.5.1) hidden while a scene is played inside it
       placeBuilding(id, { x: h.x, z: h.z, rot: -h.rot, fw: h.hw * 2 + 0.3, fd: h.hd * 2 + 0.3 }).then((b) => {
         if (!b || !rec.alive) return;
         group.remove(stand);
         group.add(b);
+        if (h.guild) { this.guildHall = b; b.visible = !this.indoors; }
       });
     }
     this.scene.add(group);
@@ -424,14 +428,17 @@ export class LandView {
       near.push({ b, x: pv.x + (b.x - pv.x) * alpha, z: pv.z + (b.z - pv.z) * alpha, d: Math.sqrt(dx * dx + dz * dz) });
     }
     const real = this.liveBeasts(near, time);
+    this.statues.begin();
     for (const { b, x: bx, z: bz } of near) {
-      if (real.has(b.id)) continue;
+      if (real.has(b.id) || b.hidden) continue; // (0.99.26) a story foe drawn as a person instead
+      if (this.statue(b, bx, bz)) continue;
       const bob = b.moving && !b.held ? Math.abs(Math.sin(time * 9 + b.id)) * 0.08 : 0;
       this.tmpM.compose(this.tmpP.set(bx, this.land.heightAt(bx, bz) + bob, bz), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
       const m = this.beastMeshes[b.type];
-      if (!m || b.hidden) continue; // (0.99.26) a story foe drawn as a person instead
+      if (!m) continue;
       m.setMatrixAt(fill[b.type]++, this.tmpM);
     }
+    this.statues.end();
     for (const type in this.beastMeshes) {
       const m = this.beastMeshes[type];
       m.count = fill[type];
@@ -444,19 +451,30 @@ export class LandView {
     const fill = {};
     for (const type in this.beastMeshes) fill[type] = 0;
     const real = this.liveBeasts(list.filter((b) => !b.dead).map((b) => ({ b, x: b.x, z: b.z, d: Math.hypot(b.x - hx, b.z - hz) })), time);
+    this.statues.begin();
     for (const b of list) {
-      if (b.dead || real.has(b.id)) continue;
+      if (b.dead || real.has(b.id) || b.hidden) continue;
+      if (this.statue(b, b.x, b.z)) continue;
       const m = this.beastMeshes[b.type];
       if (!m || fill[b.type] >= m.instanceMatrix.count) continue;
       const bob = b.moving && !b.held ? Math.abs(Math.sin(time * 9 + b.id)) * 0.08 : 0;
       this.tmpM.compose(this.tmpP.set(b.x, this.land.heightAt(b.x, b.z) + bob, b.z), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
       m.setMatrixAt(fill[b.type]++, this.tmpM);
     }
+    this.statues.end();
     for (const type in this.beastMeshes) {
       const m = this.beastMeshes[type];
       m.count = fill[type];
       m.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  /** (1.5.1) A beast past the live few, as a still body of its own model (true), or not ready yet (false). */
+  statue(b, x, z) {
+    const spec = liveSpec(b);
+    if (!spec) return false;
+    this.tmpM.compose(this.tmpP.set(x, this.land.heightAt(x, z), z), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
+    return this.statues.put(spec, this.tmpM);
   }
 
   /** Keep the sun's shadows round the player (only there: the rest of the land is lit but unshadowed). */

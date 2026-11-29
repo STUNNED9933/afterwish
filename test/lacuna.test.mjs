@@ -783,10 +783,9 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   land.all();
   const guild = land.houses.filter((h) => h.guild);
   check('Quest 2: Sunmere has one Guild hall, off the roads, and no house in its way', guild.length === 1 && rd(GUILD.x, GUILD.z) > 6 && land.houses.every((h) => h.guild || Math.hypot(h.x - GUILD.x, h.z - GUILD.z) > 8));
+  // (1.5.1) the Glass is inside the hall now: the yard in front of its door is clear, and paved
   const solid = land.near(CRYSTAL.x, CRYSTAL.z, 1).some((o) => o.kind === 'crystal');
-  const probe = { x: CRYSTAL.x + 0.1, z: CRYSTAL.z };
-  land.pushOut(probe, 0.4);
-  check('...its crystal is solid (you walk round it), in a paved yard', solid && Math.hypot(probe.x - CRYSTAL.x, probe.z - CRYSTAL.z) >= CRYSTAL.r + 0.39 && ga(...atCrystal(1, 0)) === 'plaza');
+  check('...the yard before its door is clear (the Glass is inside), and paved', !solid && ga(...atCrystal(1, 0)) === 'plaza');
   const clear = (x, z) => { const p = { x, z }; land.pushOut(p, 0.4); return Math.hypot(p.x - x, p.z - z) < 0.01; };
   const spots = [...Object.values(YARD), ODILE, atCrystal(-1.2, 0), atCrystal(-2.0, 0.35), atCrystal(-1.0, -0.9), atCrystal(-2.6, 2.9)];
   check('...everyone in the scene has room to stand (nobody inside the hall, the crystal or a house)', spots.every(([x, z]) => clear(x, z)));

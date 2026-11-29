@@ -2089,6 +2089,7 @@ function gearEvent(ev) {
   if (ev.type === 'loot' && isMe(ev.pid)) {
     const g = gear(), it = ev.item;
     if (!it || !it.slot) return;
+    if (it.r === UNIQUE && it.u) { g.named = g.named || {}; g.named[it.u] = true; }
     if (g.bag.length >= BAG_MOST) {
       // a full bag: the least of it is salvaged to make room (never a unique or a starred piece)
       const worst = g.bag.filter((i) => i.r !== UNIQUE && !(i.stars > 0)).sort((p, q) => p.r - q.r)[0];

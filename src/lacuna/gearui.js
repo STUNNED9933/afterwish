@@ -177,6 +177,14 @@ export class GearUI {
     const nUp = Object.keys(ups).length;
     const bulkN = (below) => g.bag.filter((i) => i.r < below && bulkable(i, g, L, cls)).length;
     let pane = '<p class="ghelp">Click an item to see it, and how it compares with what you wear. A green <b class="gupi">▲</b> marks an upgrade for your path.<br><br>Beasts drop gear now and then; <b>elites</b> (Ash-touched, glowing) always do; <b>rare named beasts</b>, <b>world bosses</b> and the <b>Ash Rift</b> (the circle at the old watchtower) drop the best.</p>';
+    // (1.5.4) the Named collection: every unique there is, the ones you have ever held shown (with their lore), the
+    // rest a question mark and where they come from. Held ones are noted, so salvaging one never takes it off the list.
+    g.named = g.named || {};
+    for (const i of [...g.bag, ...Object.values(g.worn)]) if (i && i.r === UNIQUE && i.u && !g.named[i.u]) g.named[i.u] = true;
+    const all = Object.entries(UNIQUES), got = all.filter(([id]) => g.named[id]).length;
+    pane += `<h4 class="gcxh">The Named: ${got} of ${all.length} found</h4><div class="gcodex">${all.map(([id, U]) => g.named[id]
+      ? `<div class="gcx got" style="--g:#ffd24a" title="${esc(U.name)}. ${esc(U.lore)}">${glyph(U.slot, { slot: U.slot, r: UNIQUE, u: id, ilvl: 1 })}<small>${esc(U.name)}</small></div>`
+      : `<div class="gcx"><span>?</span><small>${U.tale ? 'Given in a tale' : 'From the land\'s beasts'}</small></div>`).join('')}</div>`;
     if (it) {
       const isWorn = g.worn[it.slot] && g.worn[it.slot].id === it.id;
       const rr = it.r !== UNIQUE && (it.aff || []).length ? it.aff.map(([s], k) => `<button data-act="reroll" data-k="${k}" ${g.shards < rerollCost(it) ? 'disabled' : ''}>Reroll "${esc(STAT_TEXT[s] ? STAT_TEXT[s](0).replace(/^[+-]?0%\s*/, '') : s)}" (${rerollCost(it)})</button>`).join('') : '';

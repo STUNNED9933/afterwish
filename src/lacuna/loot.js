@@ -80,6 +80,7 @@ export const UNIQUES = {
   ridge: { slot: 'charm', name: 'Eye of the Ridge', lore: 'From the top of the old watchtower you can see the whole land. So can this.', aff: { crit: 0.06, critMult: 0.3 }, key: 'eagleEye' },
   // (1.5.1) keepsakes: given at the end of a tale, never dropped
   frostbell: { slot: 'charm', tale: true, name: 'Wren\'s Frostbell', lore: 'Her mother\'s. It goes colder when something that matters is near. It is never quite warm.', aff: { stillDmg: 0.2, crit: 0.04, cdr: 0.05 } },
+  whittle: { slot: 'charm', tale: true, name: 'Rowanwood Whittle', lore: 'Carved from the offcut of Sorrel\'s staff. It smells of sap and patience, and it is warm when you are not.', aff: { cdr: 0.07, mana: 0.12, pour: 0.25 } },
   thimble: { slot: 'charm', tale: true, name: 'Ilse\'s Silver Thimble', lore: 'She mended every coat the Hounds owned with it. Juni says it\'s yours now. She says it twice.', aff: { regen: 0.35, life: 0.4, hp: 0.06 } },
 };
 /** The uniques that drop (the keepsakes are only ever given). */

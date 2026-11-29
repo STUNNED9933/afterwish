@@ -35,7 +35,7 @@ import { beastGeometry } from './view.js';
 import { Coach, LESSONS } from './coach.js';
 import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
 import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN } from './tales.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
 import { buildTellingGlass, buildGuildInterior } from './guild.js';
@@ -706,6 +706,7 @@ function onEvent(ev) {
   huntEvent(ev);
   trickEvent(ev);
   bountyEvent(ev);
+  taleEvent(ev); // (1.5.1)
   gearEvent(ev);
   if (ev.type === 'die' && ev.story === 'unbound') showQuest(); // (1.0) a ward's guard down
   vesperEvent(ev);
@@ -1386,6 +1387,7 @@ function setIndoors(on) {
 crystal.group.visible = false;
 const cutscene = new Cutscene({
   view, fx, $, me, hero, land: world.land, crystal, rift: null, indoors: (on) => setIndoors(on),
+  gift: (who, weapon) => giveGift(who, weapon), // (1.5.1) a weapon given in a tale (Sorrel's staff)
   // (1.5.1) the beasts and posts nearby, for 'is anyone in the way of the shot'
   beasts: () => (net ? [...seen.values()].filter((b) => !b.player) : world.beasts).filter((b) => !b.dead && !b.hidden && Math.hypot(b.x - me.x, b.z - me.z) < 40), fog: (l, d) => setFog(l, d), flash: (t, h) => memoryFlash(t, h),
   beastMesh: (type) => { const m = new THREE.Mesh(beastGeometry(type), view.mats.beast); m.castShadow = true; return m; },
@@ -2572,7 +2574,7 @@ function taleWho(who) { return company[who] || taleCast[who] || null; }
 function taleGoal(id) {
   const T = TALES[id], st = story.tales[id], step = T.steps[st.at];
   if (!step) return '';
-  return step.kind === 'gather' ? `${step.text}: ${(st.got || []).length}/${step.n}` : step.text;
+  return step.kind === 'gather' ? `${step.text}: ${(st.got || []).length}/${step.n}` : step.kind === 'hunt' ? `${step.text}: ${st.n || 0}/${step.n}` : step.text;
 }
 /** Where a tale's people stand now (by its step), and who is needed: the rest are put away. */
 function taleRefresh() {
@@ -2651,6 +2653,7 @@ function taleNext(id) {
   const T = TALES[id], st = story.tales[id];
   st.at++;
   st.got = [];
+  st.n = 0;
   if (st.at >= T.steps.length) { taleFinish(id); return; }
   saveStory(story);
   sound.play('ui');
@@ -2676,7 +2679,44 @@ function taleFinish(id) {
   toast(`Quest complete: ${T.name}`, `Side Quest · +${T.xp} xp`);
   // the keepsake: a unique of its own, at your level (it grows with stars, as any)
   if (T.keepsake) gearEvent({ type: 'loot', pid: net ? net.pid : 1, item: rollItem(lootRng, { ilvl: me.level || 1, unique: T.keepsake }), x: me.x, z: me.z, from: T.name });
+  for (const [who, w] of Object.entries(T.gift || {})) giveGift(who, w); // (and kept, after: see taleGifts)
   taleRefresh();
+}
+/** (1.5.1) A beast falls: a tale's hunt counts it (of its kind, near its place, by your hand). */
+function taleEvent(ev) {
+  if (ev.type !== 'die' || !isMe(ev.pid) || ev.story) return;
+  for (const id of TALE_IDS) {
+    const k = taleAt(id), step = k !== null && TALES[id].steps[k];
+    if (!step || step.kind !== 'hunt' || ev.kind !== step.type || Math.hypot(ev.x - step.at.x, ev.z - step.at.z) > step.r) continue;
+    const st = story.tales[id];
+    st.n = (st.n || 0) + 1;
+    saveStory(story);
+    if (st.n >= step.n) { toast(TALES[id].name, 'Done: on to the next part'); taleNext(id); } else showQuest();
+  }
+}
+/** A weapon a tale gave someone: theirs from now on (Sorrel's staff). */
+function giveGift(who, w) {
+  Actor.gifts[who] = w;
+  const a = company[who] || taleCast[who] || (cutscene.actors && cutscene.actors.get(who));
+  if (a && a.arm && !(a.spec.weapon && a.spec.weapon.cls === w.cls)) a.arm(w);
+}
+function taleGifts() { for (const id of TALE_IDS) if (taleDone(id)) for (const [who, w] of Object.entries(TALES[id].gift || {})) giveGift(who, w); }
+// the old rowan in the heart of the Wakewood: a great tree, older than Sunmere
+{
+  const g = new THREE.Group();
+  const bark = new THREE.MeshLambertMaterial({ color: 0x5a4434, flatShading: true });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.95, 5.2, 8), bark);
+  trunk.position.y = 2.6; trunk.castShadow = true; g.add(trunk);
+  for (const [x, y, z, r, c] of [[0, 6.4, 0, 2.6, 0x6f9a4f], [1.6, 5.4, 0.9, 1.7, 0x7aa65a], [-1.5, 5.6, -0.6, 1.8, 0x668f48], [0.4, 7.7, -0.5, 1.6, 0x7fae60]]) {
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+    crown.position.set(x, y, z); crown.castShadow = true; g.add(crown);
+  }
+  // its berries: rowan red, a few clusters in the green
+  const berry = new THREE.MeshLambertMaterial({ color: 0xc8342a, flatShading: true });
+  for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), berry); const a = i * 0.7; b.position.set(Math.cos(a) * 2.2, 5.2 + (i % 3) * 0.6, Math.sin(a) * 2.2); g.add(b); }
+  for (const a of [0.4, 2.3, 4.4]) { const root = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 1.8, 5).rotateZ(1.15), bark); root.position.set(Math.cos(a) * 0.9, 0.25, Math.sin(a) * 0.9); root.rotation.y = -a; g.add(root); }
+  g.position.set(OLD_ROWAN.x, heightAt(OLD_ROWAN.x, OLD_ROWAN.z), OLD_ROWAN.z);
+  view.scene.add(g);
 }
 // Ilse's stone: by the training ground, from the spring after she died (a grey stone, a young tree, a little silverleaf)
 let stone = null;
@@ -2743,7 +2783,7 @@ function taleLead() {
   const T = TALES[id], st = story.tales[id], step = T.steps[st.at];
   if (!step) return null;
   if (step.kind === 'talk') { const a = taleWho(step.who); return a ? { x: a.x, z: a.z, name: CAST[step.who].name } : null; }
-  if (step.kind === 'meet') return { ...step.at, name: step.lead };
+  if (step.kind === 'meet' || step.kind === 'hunt') return { x: step.at.x, z: step.at.z, name: step.lead };
   const got = new Set(st.got || []);
   let best = null;
   step.spots.forEach((p, i) => { if (!got.has(i) && (!best || Math.hypot(p.x - me.x, p.z - me.z) < Math.hypot(best.x - me.x, best.z - me.z))) best = { ...p, name: step.lead }; });
@@ -3540,7 +3580,7 @@ function nearestFoe() {
 drawMenuKeys(); // (1.4.3)
 if (story.phaseGift) { delete story.phaseGift; saveStory(story); setTimeout(() => toast('Phasewalk is yours', 'The Link has been open since the fight with Vesper: fight (blows, dodges, perfect ones most) to fill it; V when full'), 4500); } // (1.4.2)
 // (1.5) come through the crack on the Verge (the other world): a moment of falling first, then the opening
-setTimeout(taleRefresh, 600); // (1.5.1) the tales' people, wherever the story has them
+setTimeout(() => { taleGifts(); taleRefresh(); }, 600); // (1.5.1) the tales' people, wherever the story has them (and what they were given)
 const fromCrack = params.get('from') === 'crack';
 // (1.5) the way in is the crack: a story not yet begun opens only through it (or for a hero this browser knows has
 // beaten the four Granted). A story already under way goes on as it was. (?timescale and ?story are for testing.)

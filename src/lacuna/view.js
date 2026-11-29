@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAND, HALF, CHUNKS, groundAt, LAKE, noise } from './land.js';
-import { placeBuilding, TOWN_SET } from '../render/buildings.js';
+import { placeBuilding, TOWN_SET, loadProps } from '../render/buildings.js';
 import { CREATURES } from '../render/creatures.js';
 import { WATCHTOWER } from './land.js';
 import { RIGGED, setWarmer } from '../render/rigged.js';
@@ -178,6 +178,23 @@ export class LandView {
     this.prev = new Map(); // beast id -> last position drawn (for smooth motion between sim steps)
     this.lively = new Lively(this.scene);
     this.statues = new Statues(this.scene); // (1.5.1) the beasts past the live few: still bodies of their real models, not pills
+    // (1.5.1) Sunmere furnished: the land's props (barrels, crates, racks, banners, lilies), one instanced mesh a kind
+    loadProps().then((meshes) => {
+      if (!meshes) return;
+      const by = new Map();
+      for (const p of this.land.props || []) { if (!meshes[p.id]) continue; if (!by.has(p.id)) by.set(p.id, []); by.get(p.id).push(p); }
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      for (const [id, list] of by) {
+        const src = meshes[id];
+        const mat = new THREE.MeshLambertMaterial({ map: src.material.map || null, color: 0xffffff });
+        const inst = new THREE.InstancedMesh(src.geometry, mat, list.length);
+        list.forEach((p, k) => inst.setMatrixAt(k, m4.compose(v.set(p.x, p.base, p.z), q.setFromAxisAngle(up, p.rot), sc.setScalar(p.s))));
+        inst.castShadow = id !== 'lily';
+        inst.receiveShadow = true;
+        inst.computeBoundingSphere();
+        this.scene.add(inst);
+      }
+    });
     // (1.0) the old watchtower on the north ridge (weathered grey)
     placeBuilding('tower_a_yellow', { x: WATCHTOWER.x, z: WATCHTOWER.z, rot: 0, fw: WATCHTOWER.hw * 2 + 0.4, fd: WATCHTOWER.hd * 2 + 0.4, tint: 0x9a968c }).then((b) => {
       if (!b) return;

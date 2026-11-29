@@ -1339,7 +1339,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const { TALES, TALE_IDS, FROST_AT, ILSE_STONE, SASH_DOOR } = await import('../src/lacuna/tales.js');
   const { UNIQUES, UNIQUE_IDS, valid } = await import('../src/lacuna/loot.js');
   const { CAST } = await import('../src/lacuna/actor.js').catch(() => ({ CAST: null }));
-  const { STAGE_AT_LEAST } = await import('../src/lacuna/story.js');
+  const { STAGE_AT_LEAST, HOME } = await import('../src/lacuna/story.js');
   const land = new Land();
   land.all();
   let ok = TALE_IDS.length >= 2;
@@ -1355,6 +1355,19 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const free = (p, r = 0.6) => !land.near(p.x, p.z, r + 0.5).some((o) => o.kind !== 'water' && o.shape === 'circle' ? Math.hypot(o.x - p.x, o.z - p.z) < o.r + r : o.shape === 'box' && Math.abs(o.x - p.x) < (o.hw || 0) + r && Math.abs(o.z - p.z) < (o.hd || 0) + r);
   check('...the frostbells, the stone and the Sash\'s door are on open ground (not in a rock, a tree or a house)', FROST_AT.every((p) => free(p, 0.3)) && free(ILSE_STONE, 0.5) && free(SASH_DOOR, 0.3));
   check('...they open later in the story, not before', !TALES.glass.opens({ stage: 'report' }) && TALES.glass.opens({ stage: 'invitation' }) && !TALES.stone.opens({ stage: 'mourning' }) && TALES.stone.opens({ stage: 'act2' }) && !TALES.stone.opens({ stage: 'wards' }) && STAGE_AT_LEAST({ stage: 'act2' }, 'report'));
+  check('...a hunt counts its own kind near its own place', TALES.staff.steps.some((st) => st.kind === 'hunt' && st.type === 'wolf' && st.n > 0 && st.at && st.r > 0) && TALES.staff.gift && TALES.staff.gift.sorrel.staff);
+  const { OLD_ROWAN, PROP_SCALE } = await import('../src/lacuna/land.js');
+  const nearOld = land.near(OLD_ROWAN.x, OLD_ROWAN.z, 6).filter((o) => (o.kind === 'tree' || o.kind === 'rock') && !o.old && Math.hypot(o.x - OLD_ROWAN.x, o.z - OLD_ROWAN.z) < 5);
+  check('...the old rowan stands in a clearing of its own (solid, no tree or rock inside 5 m)', land.near(OLD_ROWAN.x, OLD_ROWAN.z, 1).some((o) => o.old) && nearOld.length === 0);
+  // (1.5.1) Sunmere furnished
+  const props = land.props;
+  const inHouse = props.filter((p) => land.houses.some((h) => { const c = Math.cos(h.rot), sn = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z; return Math.abs(dx * c + dz * sn) < h.hw + p.r * 0.5 && Math.abs(-dx * sn + dz * c) < h.hd + p.r * 0.5; }));
+  const nodes = streets();
+  const seg = (p, a2, b2) => { const dx = b2.x - a2.x, dz = b2.z - a2.z, L = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((p.x - a2.x) * dx + (p.z - a2.z) * dz) / L)); return Math.hypot(a2.x + dx * t - p.x, a2.z + dz * t - p.z); };
+  const onStreet = props.filter((p) => p.r && nodes.some((n) => n.links.some((k) => seg(p, n, nodes[k]) < p.r + 1.2)));
+  check('Props (1.5.1): Sunmere has its barrels, crates, racks and banners (solid, and the low ones can be stood on)', props.length > 50 && props.filter((p) => p.r).every((p) => land.near(p.x, p.z, 0.2).some((o) => o.kind === 'prop')) && props.some((p) => p.top > 0.5) && PROP_SCALE > 3);
+  check('...none inside a house, none in the townsfolk\'s way', inHouse.length === 0 && onStreet.length === 0);
+  check('...none blocks a door (the lodging, the Sash, the Guild)', props.every((p) => !p.r || [HOME.door, SASH_DOOR].every((d) => Math.hypot(p.x - d.x, p.z - d.z) > p.r + 1.4)));
   console.log(`${pass} passed, ${failed} failed (after the tales)`);
 }
 if (failed) process.exitCode = 1; // (1.5) and after the blocks below it

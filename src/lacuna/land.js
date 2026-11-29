@@ -13,7 +13,7 @@
 // Collisions use a spatial hash (8 m cells): a body only ever looks at the few cells it overlaps, never at
 // every tree on the land. This is simulation code: no Math.sin/cos/atan2/hypot/pow/random (see sim/dmath.js).
 import { makeRng } from '../sim/rng.js';
-import { dCos, dSin, dHypot } from '../sim/dmath.js';
+import { dCos, dSin, dHypot, dAtan2 } from '../sim/dmath.js';
 import { FOOTPRINTS } from './footprints.js';
 
 /**
@@ -65,6 +65,8 @@ const GUILD_A = -1.84;
 export const GUILD = { x: TOWN.x + dCos(GUILD_A) * 21.5, z: TOWN.z + dSin(GUILD_A) * 21.5, a: GUILD_A, hw: 4.4, hd: 3.4 };
 export const CRYSTAL = { x: TOWN.x + dCos(GUILD_A) * 16, z: TOWN.z + dSin(GUILD_A) * 16, a: GUILD_A, r: 0.7 };
 export const LAKE = { x: 132, z: 118, r: 26 };
+/** (1.5.1) The old rowan, in the heart of the Wakewood (Sorrel's tale): a great tree, kept clear of the forest round it. */
+export const OLD_ROWAN = { x: -141.6, z: -33.2, r: 0.9 };
 // (0.99.21) the Iron Hounds' training ground, outside Sunmere's east gate: a ring of posts (Rowan's) and a range of
 // three targets at 8, 16 and 24 m from the shooting line (Juni's). Packed earth: nothing grows there, no beast lives there.
 export const TRAINING = {
@@ -227,6 +229,58 @@ export function townHouses(seed = LAND.seed) {
   return out;
 }
 
+/**
+ * (1.5.1) Sunmere furnished: KayKit's props (models/kk_props.glb) by the houses, the Guild, the training ground and
+ * the lake. Each is { id, x, z, rot, s, r, top }: r the solid round it (0: not solid), top how high it can be stood
+ * on. Part of the land (the server's too), so where you can walk is the same for everyone.
+ */
+export const PROP_SCALE = 4.4;
+const PROP_H = { barrel: 0.21, crate: 0.21, crate_s: 0.14, crate_b: 0.21, crate_long: 0.15, crate_open: 0.2, sack: 0.06, bucket: 0.11, arrows: 0.23, lumber: 0.21, stone: 0.28, barrow: 0.19, rack: 0.24, target: 0.3, tent: 0.52, flag_red: 0.28, pallet: 0.08, ladder: 0.77, lily: 0.02 };
+const PROP_R = { barrel: 0.45, crate: 0.5, crate_s: 0.32, crate_b: 0.5, crate_long: 0.6, crate_open: 0.55, sack: 0.3, bucket: 0.3, arrows: 0.3, lumber: 1.1, stone: 0.85, barrow: 0.7, rack: 0.4, target: 0.45, tent: 1.1, flag_red: 0.15, pallet: 0.6, ladder: 0, lily: 0 };
+const HOUSE_HOME = { x: -18, z: 10.8 }; // (story.js) the Hounds' lodging: the house nearest here
+const SETS = [['barrel', 'barrel', 'crate'], ['sack', 'sack', 'barrow'], ['lumber', 'crate_long'], ['bucket', 'barrel'], ['crate', 'crate_s', 'sack'], ['crate_open', 'barrel', 'pallet']];
+export function townProps(houses, seed = LAND.seed) {
+  const out = [];
+  const put = (id, x, z, rot, scale = 1) => (id !== 'lily' && roadDist(x, z) < ROAD_W + 0.6) || out.push({ id, x, z, rot, s: PROP_SCALE * scale, r: (PROP_R[id] || 0) * scale, top: PROP_R[id] && PROP_H[id] * PROP_SCALE * scale <= 1.05 ? PROP_H[id] * PROP_SCALE * scale : undefined });
+  for (const [i, h] of houses.entries()) {
+    if (h.guild) continue;
+    // beside the house, against one of its side walls (the door faces the plaza: the sides are out of everyone's way)
+    const a = dAtan2(h.z - TOWN.z, h.x - TOWN.x), tx = -dSin(a), tz = dCos(a), ix = -dCos(a), iz = -dSin(a);
+    if (dHypot(h.x - HOUSE_HOME.x, h.z - HOUSE_HOME.z) < 3) continue; // the Hounds' lodging has its woodpile
+    const side = hash2(i, 3, seed + 71) < 0.5 ? 1 : -1, set = SETS[Math.floor(hash2(i, 5, seed + 73) * SETS.length)];
+    set.forEach((id, k) => {
+      const along = h.hw + 0.55 + (PROP_R[id] || 0.4), back = (k - (set.length - 1) / 2) * 1.15 - h.hd * 0.1;
+      put(id, h.x + tx * side * along + ix * back, h.z + tz * side * along + iz * back, a + hash2(i, k, seed + 79) * 1.2);
+    });
+  }
+  // the Guild: its banners either side of the great door, a rack of practice blades and a bucket of arrows
+  {
+    const ux = dCos(CRYSTAL.a), uz = dSin(CRYSTAL.a), at = (back, side) => [CRYSTAL.x + ux * back - uz * side, CRYSTAL.z + uz * back + ux * side];
+    for (const sd of [-2.6, 2.6]) put('flag_red', ...at(1.6, sd), CRYSTAL.a + Math.PI / 2, 2.2);
+    put('rack', ...at(1.0, -4.2), CRYSTAL.a + Math.PI);
+    put('arrows', ...at(0.9, -5.0), 0.4);
+  }
+  // the training ground: racks by the ring, arrows by the line, the Hounds' tent and their lumber at the edge
+  put('rack', TRAINING.ring.x - 3.6, TRAINING.ring.z - 2.4, 0.3);
+  put('rack', TRAINING.ring.x - 3.9, TRAINING.ring.z - 0.9, 0.1);
+  put('arrows', TRAINING.line.x - 1.6, TRAINING.line.z - 1.4, 0.2);
+  put('arrows', TRAINING.line.x - 2.2, TRAINING.line.z - 0.8, 1.1);
+  put('tent', TRAINING.x0 + 4.5, TRAINING.z1 - 3.5, 0.6);
+  put('crate', TRAINING.x0 + 7.4, TRAINING.z1 - 2.2, 0.2);
+  put('barrel', TRAINING.x0 + 8.3, TRAINING.z1 - 2.9, 0);
+  put('lumber', TRAINING.x0 + 3.0, TRAINING.z0 + 2.0, 1.4);
+  // the watchtower: what the Unbound left (stone, crates), at its foot
+  put('stone', WATCHTOWER.x + 5.6, WATCHTOWER.z + 3.2, 0.5);
+  put('crate_b', WATCHTOWER.x - 4.6, WATCHTOWER.z + 3.6, 0.9);
+  put('crate_s', WATCHTOWER.x - 5.4, WATCHTOWER.z + 2.8, 0.3);
+  // Brightwater: lilies on the lake, near its edge (on the water: not solid)
+  for (let k = 0; k < 14; k++) {
+    const a = hash2(k, 1, seed + 83) * 6.283, d = LAKE.r - 4 - hash2(k, 2, seed + 89) * 6;
+    put('lily', LAKE.x + dCos(a) * d, LAKE.z + dSin(a) * d, a * 3, 1.2 + hash2(k, 3, seed + 97) * 0.8);
+  }
+  return out;
+}
+
 /** Which chunk (cx, cz from 0 to CHUNKS - 1) holds (x, z), and the chunk's index. */
 export function chunkOf(x, z) {
   const cx = Math.max(0, Math.min(CHUNKS - 1, Math.floor((x + HALF) / LAND.chunk)));
@@ -263,6 +317,13 @@ export class Land {
     if (!flat) giveShape(tower, tower.id, WATCHTOWER.hw * 2 + 0.4, WATCHTOWER.hd * 2 + 0.4); // (1.5.1) its real shape
     this.insert(tower);
     if (!flat) for (const h of this.houses) giveShape(h, h.id, h.hw * 2 + 0.3, h.hd * 2 + 0.3); // (1.5.1) walls, steps and a roof where the model has them
+    // (1.5.1) the town's things (barrels, crates, racks...): solid, and the low ones can be stood on
+    if (!flat) this.insert({ kind: 'tree', shape: 'circle', x: OLD_ROWAN.x, z: OLD_ROWAN.z, r: OLD_ROWAN.r, old: true }); // (1.5.1) the old rowan
+    this.props = flat ? [] : townProps(this.houses, seed);
+    for (const p of this.props) {
+      p.base = p.id === 'lily' ? 0.06 : this.heightAt(p.x, p.z);
+      if (p.r > 0) this.insert({ kind: 'prop', shape: 'circle', x: p.x, z: p.z, r: p.r, top: p.top, base: p.base, prop: p.id });
+    }
   }
 
   /** (1.5) The land's height here (0 everywhere on a flat test land). */
@@ -298,7 +359,7 @@ export class Land {
       const g = groundAt(x, z, this.seed);
       if (g !== 'forest' && g !== 'meadow' && g !== 'stony') continue;
       const want = g === 'forest' ? 0.55 : g === 'meadow' ? 0.04 : 0.02;
-      if (roll > want || roadDist(x, z) < ROAD_W + 1.5 || !free(x, z, 0.5, 1.6)) continue;
+      if (roll > want || roadDist(x, z) < ROAD_W + 1.5 || !free(x, z, 0.5, 1.6) || dHypot(x - OLD_ROWAN.x, z - OLD_ROWAN.z) < 6) continue;
       const t = { kind: 'tree', shape: 'circle', x, z, r: 0.45, s: 0.8 + size * 0.7, pine: kind < (x < -70 ? 0.55 : 0.25), base: this.heightAt(x, z) };
       trees.push(t);
       solid.push(t);
@@ -308,7 +369,7 @@ export class Land {
       const x = x0 + rng() * LAND.chunk, z = z0 + rng() * LAND.chunk, roll = rng(), size = rng(), turn = rng();
       const g = groundAt(x, z, this.seed);
       const want = g === 'stony' ? 0.55 : g === 'forest' || g === 'meadow' ? 0.07 : 0;
-      if (roll > want || roadDist(x, z) < ROAD_W + 1 || !free(x, z, 1, 1.2)) continue;
+      if (roll > want || roadDist(x, z) < ROAD_W + 1 || !free(x, z, 1, 1.2) || dHypot(x - OLD_ROWAN.x, z - OLD_ROWAN.z) < 6) continue;
       const rk = { kind: 'rock', shape: 'circle', x, z, r: 0.5 + size * 1.0, turn: turn * 6.283 };
       rk.top = rk.r * 0.95; // (0.99.35) a rock can be stood on: its top (as drawn: a squashed dodecahedron)
       rk.base = this.heightAt(x, z); // (1.5) where the hill puts it

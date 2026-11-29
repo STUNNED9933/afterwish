@@ -8,7 +8,7 @@
 //   meet    go to `at` (someone waits there): plays `scene`
 // `cast`: who stands where while the tale is open, by step (`from`, `to`: the steps they are there for).
 import { HOME, HERBS, STAGE_AT_LEAST } from './story.js';
-import { TOWN, TRAINING, heightAt } from './land.js';
+import { TOWN, TRAINING, heightAt, OLD_ROWAN } from './land.js';
 
 // The Silver Sash's lodging: the yellow house east of the plaza (its door toward the plaza, as the Hounds' is)
 const SASH = { x: 28.0, z: -17.0 };
@@ -19,6 +19,12 @@ const bySash = (out, across) => ({ x: SASH_DOOR.x + Math.cos(toTown) * out + Mat
 export const ILSE_STONE = { x: 56.5, z: 6.0 };
 // Frostbells: the high stones to the north, past the quarry road, where it is properly cold
 export const FROST_AT = [{ x: -6, z: -158 }, { x: 9, z: -166 }, { x: -14, z: -172 }];
+
+// The heart of the Wakewood: an old rowan, where the wolves have made their den this year
+export const HEART = { x: -140, z: -32 };
+export { OLD_ROWAN };
+/** What Sorrel carries once his tale is done: a staff of rowan wood. */
+export const SORREL_STAFF = { cls: 'mage', size: 1.75, staff: true };
 
 /** Where a tale's cast stand, facing whom (computed: some of them face the hero's way in). */
 const at = (p, face = null, loop = 'idle') => ({ x: p.x, z: p.z, face, loop });
@@ -56,6 +62,22 @@ export const TALES = {
       { kind: 'talk', who: 'juni', text: 'Juni wants to ask you something', label: 'Talk to Juni', scene: stoneStart, follows: true },
       { kind: 'gather', text: 'Pick three bunches of silverleaf (past the north gate)', n: 3, spots: HERBS, label: 'Pick the silverleaf', look: 'leaf', lead: 'Silverleaf' },
       { kind: 'meet', at: ILSE_STONE, r: 3.2, text: 'Bring the silverleaf to Ilse\'s stone (by the training ground)', lead: 'Ilse\'s stone', scene: stoneEnd },
+    ],
+  },
+  staff: {
+    name: 'Rowanwood',
+    giver: 'sorrel',
+    where: 'Sorrel, wherever the Hounds are',
+    // after Vesper (his fire went out against him), whenever the Hounds are about
+    opens: (s) => STAGE_AT_LEAST(s, 'contracts') && !['tower', 'wards'].includes(s.stage),
+    xp: 900,
+    keepsake: 'whittle',
+    gift: { sorrel: SORREL_STAFF },
+    steps: [
+      { kind: 'talk', who: 'sorrel', text: 'Sorrel has a favour to ask', label: 'Talk to Sorrel', scene: staffStart },
+      { kind: 'hunt', type: 'wolf', n: 4, at: HEART, r: 32, text: 'Drive the wolves from the old rowan (the heart of the Wakewood, west)', lead: 'The old rowan' },
+      { kind: 'gather', text: 'Take a fallen branch from under the old rowan', n: 1, spots: [{ x: OLD_ROWAN.x + 2.2, z: OLD_ROWAN.z + 1.4 }], label: 'Take the fallen branch', look: 'leaf', lead: 'A fallen branch' },
+      { kind: 'talk', who: 'sorrel', text: 'Bring Sorrel the rowan branch', label: 'Give Sorrel the branch', scene: staffEnd },
     ],
   },
 };
@@ -164,5 +186,37 @@ async function stoneEnd(a) {
   a.talkCam(false);
   a.quiet();
   await a.fade(1, 0.8);
+  a.bars(false);
+}
+
+async function staffStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('sorrel', 'Sprout. A favour, if you\'ve got legs to spare.', { to: 'hero' });
+  await a.say('sorrel', 'When Vesper came, my fire went out against him like a candle in a cellar. You saw.');
+  await a.say('sorrel', 'That was the staff as much as me. Older than Juni and twice as cracked, and it wasn\'t much to start with.');
+  await a.say('sorrel', 'There\'s an old rowan in the heart of the Wakewood. Rowan wood takes mana the way dry ground takes rain.');
+  await a.say('sorrel', 'And no, I haven\'t told Rowan. He\'ll make the joke. He always makes the joke.');
+  await a.say('sorrel', 'Wolves have made a den under it this year. Clear them off and bring me a fallen branch. Fallen, mind. You don\'t cut a rowan.');
+  await a.say('hero', 'Why not?', { to: 'sorrel' });
+  await a.say('sorrel', 'Bad luck. And it\'s rude.', { to: 'hero' });
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function staffEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('sorrel', 'That\'s the one. Feel the weight of it.', { to: 'hero' });
+  await a.say('', 'He turns it over in his hands, then takes out a knife. The shavings curl off pale and sweet-smelling. It takes him the rest of the afternoon, and he hums the whole time.');
+  if (a.ctx.gift) a.ctx.gift('sorrel', SORREL_STAFF);
+  await a.wait(0.6);
+  await a.say('', 'When he plants the finished staff, light runs up the grain of it, green and gold, and settles in the knot at the top as if it has found a home.');
+  await a.say('sorrel', 'Ha. Ha! Did you see that?', { to: 'hero' });
+  await a.say('sorrel', 'The glass says I\'m a forty-two. Rowan wood doesn\'t care what the glass says.');
+  await a.say('sorrel', 'Here. I carved the offcut for you. It isn\'t much. But it remembers where it came from, and so should you.');
+  a.talkCam(false);
+  a.quiet();
   a.bars(false);
 }

@@ -13,7 +13,7 @@ export const CAST = {
   rowan: { model: 'l_rowan', name: 'Rowan', height: 1.88, weapon: { cls: 'warrior', size: 1.15 }, colour: 0xc9783a },
   ilse: { model: 'l_ilse', name: 'Ilse', height: 1.7, colour: 0xf2e6c8 },
   juni: { model: 'l_juni', name: 'Juni', height: 1.66, colour: 0x4f7a3a },
-  sorrel: { model: 'l_sorrel', name: 'Sorrel', height: 1.92, colour: 0x2f5a3a }, // (his staff waits for a grip of its own)
+  sorrel: { model: 'l_sorrel', name: 'Sorrel', height: 1.92, colour: 0x2f5a3a, staff: true }, // (1.5.1) his staff is a tale's (Rowanwood)
   // (0.99.20) the Adventurers' Guild: the crystal-reader, and the Silver Sash pair (rivals to come)
   odile: { model: 'l_odile', name: 'Magistra Odile', height: 1.68, colour: 0x2a3f7a },
   dace: { model: 'l_dace', name: 'Dace', height: 1.84, colour: 0xc8ccd6 },
@@ -29,7 +29,7 @@ export const CAST = {
 for (const k in CAST) {
   const c = CAST[k];
   // (1.5.1) one who carries a sword has a sword hand: its fingers are closed round the grip when the model loads
-  if (c.model && !RIGGED[c.model]) RIGGED[c.model] = { url: `models/${c.model}.glb`, height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'], ...(c.weapon ? { hand: 'R_Hand' } : {}) };
+  if (c.model && !RIGGED[c.model]) RIGGED[c.model] = { url: `models/${c.model}.glb`, height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'], ...(c.weapon || c.staff ? { hand: 'R_Hand' } : {}) };
 }
 
 /** Which clip plays each named thing, best first (Tripo's presets, the heroes' clips, the library's). */
@@ -138,11 +138,14 @@ export function separate(people, fixed, gap = 0.95, land = null) {
 }
 
 export class Actor {
+  /** (1.5.1) weapons given in the story, by who: { sorrel: { cls: 'mage', size, staff: true } } (set by the page) */
+  static gifts = {};
   /** beastMesh(type) -> a mesh for a beast (the land's own creature shapes). */
   constructor(scene, who, { beastMesh } = {}) {
     this.scene = scene;
     this.who = who;
     this.spec = CAST[who] || CAST[String(who).replace(/\d+$/, '')] || { model: who, height: 1.75 }; // (wolf1, wolf2...: wolves)
+    if (Actor.gifts[who]) this.spec = { ...this.spec, weapon: Actor.gifts[who] }; // (1.5.1) given later in the story
     this.group = new THREE.Group();
     this.body = new THREE.Group();
     this.group.add(this.body);
@@ -200,15 +203,23 @@ export class Actor {
       this.lift = 0;
       this.loop(this.looping || 'idle', 0); // (0.99.27) whatever they were asked to do before the model arrived
       this.settle(0, 0);
-      if (this.spec.weapon) {
-        loadWeapon(this.spec.weapon.cls, 1).then((w) => {
-          const hand = root.getObjectByName('R_Hand');
-          if (!w || !hand || !this.alive) return;
-          w.scale.setScalar(this.spec.weapon.size / holder.scale.x);
-          holder.add(w);
-          this.blade = { w, hand, grip: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 4), upper: root.getObjectByName('R_Upperarm'), fore: root.getObjectByName('R_Forearm'), pelvis: root.getObjectByName('Pelvis') || root.getObjectByName('Hip') };
-        });
-      }
+      if (this.spec.weapon) this.arm(this.spec.weapon);
+    });
+  }
+
+  /** (1.5.1) Take up a weapon (now, or as soon as the body has loaded): a sword at the hip, a staff in the hand. */
+  arm(weapon) {
+    this.spec = { ...this.spec, weapon };
+    if (!this.root) return;
+    if (this.blade) { this.holder.remove(this.blade.w); this.blade = null; }
+    const root = this.root, holder = this.holder;
+    loadWeapon(weapon.cls, 1).then((w) => {
+      const hand = root.getObjectByName('R_Hand');
+      if (!w || !hand || !this.alive) return;
+      w.scale.setScalar(weapon.size / holder.scale.x);
+      holder.add(w);
+      this.blade = { w, hand, grip: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 4), upper: root.getObjectByName('R_Upperarm'), fore: root.getObjectByName('R_Forearm'), pelvis: root.getObjectByName('Pelvis') || root.getObjectByName('Hip') };
+      if (weapon.staff) { this.armed = true; this.swordT = 1; }
     });
   }
 
@@ -388,7 +399,7 @@ export class Actor {
     // (1.5.1) a hand inside the chest is reached out (not the sword arm while it draws or rests on the hilt)
     if (this.limbs && !this.spec.beast) keepHandsOut(this.limbs, dt, this.blade && (this.swordT < 1 || this.restW > 0.001) ? 'R' : null);
     if (this.blade) this.placeBlade(dt);
-    if (this.blade && this.limbs && this.armed && this.swordT >= 1) keepBladeOut(this.limbs, this.blade.w, this.spec.weapon.size * 0.95, _zAxis, dt);
+    if (this.blade && this.limbs && this.armed && this.swordT >= 1 && !this.spec.weapon.staff) keepBladeOut(this.limbs, this.blade.w, this.spec.weapon.size * 0.95, _zAxis, dt);
   }
 
   /** (1.5.1) What is still wrong with this body now (hands in the chest, a blade through it): for the story bot. */
@@ -460,6 +471,17 @@ export class Actor {
   /** Each frame: the sword in his hand, at his hip, or on its way between (a reach, then the blade moves with the hand). */
   placeBlade(dt) {
     const B = this.blade;
+    if (this.spec.weapon && this.spec.weapon.staff) {
+      this.holder.updateMatrixWorld(true);
+      this.handPose(_p, _q);
+      const fwd = _d.set(Math.cos(this.facing), 0, Math.sin(this.facing));
+      _q.setFromUnitVectors(_z, fwd.multiplyScalar(0.18).add(_v.set(0, 1, 0)).normalize());
+      const m = _m.copy(this.holder.matrixWorld).invert().multiply(_m2.compose(_p, _q, _one));
+      m.decompose(_p, _q, _s);
+      B.w.position.copy(_p);
+      B.w.quaternion.copy(_q);
+      return;
+    }
     if (this.armed === undefined) this.armed = !!this.spec.drawn;
     let inHand = this.armed;
     if (this.swordT < 1) {

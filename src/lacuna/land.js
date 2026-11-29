@@ -267,9 +267,10 @@ export function townProps(houses, seed = LAND.seed) {
   put('rack', TRAINING.ring.x - 3.9, TRAINING.ring.z - 0.9, 0.1);
   put('arrows', TRAINING.line.x - 1.6, TRAINING.line.z - 1.4, 0.2);
   put('arrows', TRAINING.line.x - 2.2, TRAINING.line.z - 0.8, 1.1);
-  put('tent', TRAINING.x0 + 4.5, TRAINING.z1 - 3.5, 0.6);
-  put('crate', TRAINING.x0 + 7.4, TRAINING.z1 - 2.2, 0.2);
-  put('barrel', TRAINING.x0 + 8.3, TRAINING.z1 - 2.9, 0);
+  // (the far corner, past the targets: out of the way of every scene played here)
+  put('tent', TRAINING.x1 - 4.0, TRAINING.z1 - 3.0, 2.4);
+  put('crate', TRAINING.x1 - 7.0, TRAINING.z1 - 1.8, 0.2);
+  put('barrel', TRAINING.x1 - 7.9, TRAINING.z1 - 2.6, 0);
   put('lumber', TRAINING.x0 + 3.0, TRAINING.z0 + 2.0, 1.4);
   // the watchtower: what the Unbound left (stone, crates), at its foot
   put('stone', WATCHTOWER.x + 5.6, WATCHTOWER.z + 3.2, 0.5);

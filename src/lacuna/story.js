@@ -1074,16 +1074,18 @@ export async function thessalyScene(a) {
   const R = TRAINING.ring;
   a.bars(true);
   await a.fade(1, 0);
+  // (1.5.1) on the open ground just south of the ring (inside it, the straw posts stood in every shot of her)
+  const G = { x: R.x, z: R.z - 5 };
   for (const who of ['rowan', 'juni', 'sorrel']) a.actor(who);
-  a.actor('rowan').place(R.x + 1.0, R.z - 2.2).face(R.x, R.z);
-  a.actor('juni').place(R.x - 1.6, R.z - 2.6).face(R.x, R.z);
-  a.actor('sorrel').place(R.x + 2.6, R.z - 0.4).face(R.x, R.z);
+  a.actor('rowan').place(G.x + 1.6, G.z - 1.0).face(G.x, G.z);
+  a.actor('juni').place(G.x - 1.8, G.z - 1.4).face(G.x, G.z);
+  a.actor('sorrel').place(G.x + 3.0, G.z + 0.6).face(G.x, G.z);
   a.sheathe('rowan', true);
-  a.hero(R.x - 0.2, R.z - 0.6, -Math.PI / 2);
-  const T = { x: R.x - 0.7, z: R.z + 2.6 };
-  a.actor('thessaly', T.x - 1, T.z + 9).face(me.x, me.z);
+  a.hero(G.x, G.z, Math.PI);
+  const T = { x: G.x - 4.0, z: G.z - 0.4 };
+  a.actor('thessaly', T.x - 9, T.z + 0.6).face(me.x, me.z);
   await a.card(['Weeks went by. You trained, because Rowan said to, and because it was easier than not.']);
-  await a.camera([R.x + 4, 2.2, R.z - 4], [R.x - 0.4, 1.0, R.z + 2], 0);
+  await a.camera([G.x + 4.5, 2.2, G.z - 4.5], [G.x - 1.5, 1.0, G.z + 0.5], 0);
   await a.fade(0, 1.0);
   await a.walk('thessaly', T.x, T.z);
   a.actor('thessaly').face(me.x, me.z);

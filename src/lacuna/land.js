@@ -258,9 +258,9 @@ export function townProps(houses, seed = LAND.seed) {
   // the Guild: its banners either side of the great door, a rack of practice blades and a bucket of arrows
   {
     const ux = dCos(CRYSTAL.a), uz = dSin(CRYSTAL.a), at = (back, side) => [CRYSTAL.x + ux * back - uz * side, CRYSTAL.z + uz * back + ux * side];
-    for (const sd of [-2.6, 2.6]) put('flag_red', ...at(1.6, sd), CRYSTAL.a + Math.PI / 2, 2.2);
-    put('rack', ...at(1.0, -4.2), CRYSTAL.a + Math.PI);
-    put('arrows', ...at(0.9, -5.0), 0.4);
+    for (const sd of [-2.6, 2.6]) put('flag_red', ...at(0.4, sd), CRYSTAL.a + Math.PI / 2, 2.2); // (flanking the way in, well clear of the wall: you walk past them, not squeeze)
+    put('rack', ...at(0.0, -4.6), CRYSTAL.a + Math.PI);
+    put('arrows', ...at(-0.1, -5.4), 0.4);
   }
   // the training ground: racks by the ring, arrows by the line, the Hounds' tent and their lumber at the edge
   put('rack', TRAINING.ring.x - 3.6, TRAINING.ring.z - 2.4, 0.3);

@@ -3570,7 +3570,7 @@ function toReport() {
   toast('Word Gets Around', 'Report to Magistra Odile at the Guild');
   bark([['rowan', 'That\'s all three. Back to the Guild, and Sorrel can tell Odile what he\'s been muttering about.']]);
   const f = follow(company, world.land);
-  questRun = { update(dt) { f.update(dt, me); if (Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 4) playReport(); /* (1.5.1) in at the hall's door */ } };
+  questRun = { update(dt) { f.update(dt, me); if (Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 6) playReport(); /* (1.5.1) in at the hall's door */ } };
   showQuest();
 }
 async function playReport() {
@@ -3988,7 +3988,7 @@ function frame(now) {
   if (riftRing) riftRing.material.opacity = (ashRift ? 0.75 : 0.32) + 0.12 * Math.sin(performance.now() / 260);
   if (questRun && !cutscene.active) questRun.update(dt, me);
   crystal.update(dt);
-  if (story.stage === 'crystal' && !cutscene.active && questRun && Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 4) playCrystal();
+  if (story.stage === 'crystal' && !cutscene.active && questRun && Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 6) playCrystal();
   if (story.stage === 'path' && !story.trial && !trial && !cutscene.active && questRun && Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) < 12) playTraining();
   updateBubbles(dt);
   followAim(dt);

@@ -1420,6 +1420,12 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const onStreet = props.filter((p) => p.r && nodes.some((n) => n.links.some((k) => seg(p, n, nodes[k]) < p.r + 1.2)));
   check('Props (1.5.1): Sunmere has its barrels, crates, racks and banners (solid, and the low ones can be stood on)', props.length > 50 && props.filter((p) => p.r).every((p) => land.near(p.x, p.z, 0.2).some((o) => o.kind === 'prop')) && props.some((p) => p.top > 0.5) && PROP_SCALE > 3);
   check('...none inside a house, none in the townsfolk\'s way', inHouse.length === 0 && onStreet.length === 0);
+  {
+    const { CRYSTAL } = await import('../src/lacuna/land.js');
+    const ux = Math.cos(CRYSTAL.a), uz = Math.sin(CRYSTAL.a), blocked = [];
+    for (let side = -6; side <= 6; side += 0.25) { const x = CRYSTAL.x + ux * 1.5 - uz * side, z = CRYSTAL.z + uz * 1.5 + ux * side, o = { x, z }; land.pushOut(o, 0.35); if (Math.hypot(o.x - x, o.z - z) > 0.05) blocked.push(side); }
+    check('...the way along the Guild hall\'s front, past its door, is clear (the banners and the rack stand back from it)', blocked.length === 0, blocked.join());
+  }
   check('...none blocks a door (the lodging, the Sash, the Guild)', props.every((p) => !p.r || [HOME.door, SASH_DOOR].every((d) => Math.hypot(p.x - d.x, p.z - d.z) > p.r + 1.4)));
   console.log(`${pass} passed, ${failed} failed (after the tales)`);
 }

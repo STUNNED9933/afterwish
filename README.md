@@ -164,13 +164,14 @@ also keeps its own beat instead of the frame that noticed it.
 
 - **A map (M).** The whole land: Sunmere, the Wakewood, Brightwater and the north stones, with where the story leads (gold), the tale you're on (blue), anyone with a tale for you (!), Thessaly's contract (↻), today's mark, and the things you've read. Mute is now Ctrl+M.
 - **Practice at the training ground.** By the slate near the shooting line, a Sharpshooter can try Juni's target practice and a Berserker Rowan's drill. One target or post lights up at a time: hit it before it goes out. A round lasts 40 seconds, quick hits in a row double your points, and your best is kept. Reaching bronze, silver and gold each gives experience the first time, and Juni and Rowan have something to say about your score.
+- **Seven more things to read**, out in the far places the map now leads you to: under the old rowan, by the Hollow Oak, in the Deepwood, and on the far stones and pastures (nineteen in all).
 - **The B key no longer adds test players** unless the test numbers (F3) are showing.
 - **A tale for Rowan: Dear Hesta.** Ilse had a sister at Brightwater, and Rowan never wrote to her. He can't get past "Dear Hesta", so you write it for him and take it to her at the lake shrine. She sends back something of Ilse's for him. (Hesta's River Stone)
 
 ### Unwritten contracts, things to read, and beasts with moves of their own (1.5.2)
 
 - **Unwritten contracts, one a day.** After Thessaly's first contract, she waits by the tavern with a new one each day (a green ↻ shows when it's ready). The Unbound have cut their mark somewhere in the land: the Hollow Oak, the Deepwood Stone, the Boundary Post, the Drovers' Stone or the Eastern Cairn. Settle the restless beasts round it, break the mark, and the Ninth Hand pays you in experience and a piece of gear that is Keen or better.
-- **Things to read.** Nineteen signs, plaques and scratches round the land. Press F by one to read it:
+- **Things to read.** Twelve signs, plaques and scratches round the land. Press F by one to read it:
   - the well stone, the Guild's charter (with a note pencilled in), and the Hounds' rules on the training-ground board;
   - a child's chalk drawing in the plaza, the stone Juni left at the glade, and the Wakewood's waymarker;
   - Brightwater's sign, which mentions you can swim, and others.

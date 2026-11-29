@@ -873,12 +873,55 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
   if (e.button === 0) { firing = true; heldFor = 0; if (!me.dead) act('basic'); } // (1.3) a blow as it goes down; held, a heavy blow
-  if (e.button === 2 && me.cls === 'archer') scoped = true;
+  if (e.button === 2 && me.cls === 'archer' && !scoped) setScoped(true);
 });
 addEventListener('mouseup', (e) => {
   if (e.button === 0) { firing = false; if (me.charge) letGo('H'); }
-  if (e.button === 2) scoped = false;
+  if (e.button === 2 && scoped) setScoped(false);
 });
+/**
+ * (1.5.1) Into the scope and out of it, aimed at the same thing. The camera moves (over the shoulder to the eyes and
+ * back), so the same heading pointed somewhere else: what was under the crosshair is found first (a beast, the
+ * ground, or far off), and the view turned so the new camera looks straight at it.
+ */
+function setScoped(on) {
+  const P = sightPoint();
+  scoped = on;
+  const hx = me.x, hz = me.z, hy = me.y || 0;
+  for (let it = 0; it < 4; it++) {
+    // where the camera will be with this heading (as the frame puts it), and the heading from there to P
+    let cx, cy, cz;
+    if (on) { cx = hx + Math.cos(yaw) * 0.2; cy = HERO_H * 0.9 + hy; cz = hz + Math.sin(yaw) * 0.2; }
+    else {
+      const under = world.land.groundAt(hx, hz, hy + 0.1);
+      cx = hx - Math.sin(yaw) * 0.5; cy = HERO_H * 1.05 + under + Math.max(0, hy - under) * 0.6; cz = hz + Math.cos(yaw) * 0.5; // (the shoulder the ray passes over)
+    }
+    const dx = P.x - cx, dy = P.y - cy, dz = P.z - cz, d = Math.hypot(dx, dy, dz) || 1;
+    yaw = Math.atan2(dz, dx);
+    pitch = Math.max(-0.6, Math.min(1.2, -Math.asin(dy / d))); // (the same limits as the mouse)
+  }
+  if (!on) camGround = null; // (the shoulder camera starts again from where he stands)
+}
+/** (1.5.1) The point under the crosshair now: the first beast the line of sight meets, else the ground, else far ahead. */
+function sightPoint() {
+  view.camera.getWorldDirection(aimDir);
+  const c = view.camera.position;
+  let best = null, bt = 90;
+  for (const b of net ? seenBeasts : nearBeasts) {
+    if (b.dead) continue;
+    const tall = (b.tall || 1.9) * (b.size || 1), mid = heightAt(b.x, b.z) + tall * 0.55;
+    const t = (b.x - c.x) * aimDir.x + (mid - c.y) * aimDir.y + (b.z - c.z) * aimDir.z;
+    if (t < 1 || t > bt) continue;
+    const px = c.x + aimDir.x * t, py = c.y + aimDir.y * t, pz = c.z + aimDir.z * t;
+    if (Math.hypot(px - b.x, pz - b.z) < (b.r || 0.6) * 1.2 && Math.abs(py - mid) < tall * 0.6) { bt = t; best = { x: px, y: py, z: pz }; }
+  }
+  if (best) return best;
+  for (let t = 0.5; t < 90; t += 0.5) {
+    const x = c.x + aimDir.x * t, y = c.y + aimDir.y * t, z = c.z + aimDir.z * t;
+    if (y <= world.land.heightAt(x, z)) return { x, y, z };
+  }
+  return { x: c.x + aimDir.x * 90, y: c.y + aimDir.y * 90, z: c.z + aimDir.z * 90 };
+}
 addEventListener('mousemove', (e) => {
   if (wheel && locked()) { wheelMove(e.movementX, e.movementY); return; } // pointing at the wheel, not looking round
   if (!locked()) { if (altFree) hoverAt(e.clientX, e.clientY); return; }
@@ -3412,4 +3455,4 @@ const BOT = {
   act(k, x, z) { if (!world.ready(me, k)) return false; world.act(1, k, x, z); if (net && net.ready) net.send({ t: 'act', k, ax: +x.toFixed(2), az: +z.toFixed(2) }); return true; },
   key(code) { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); },
 };
-window.land = { THREE_V: THREE.Vector3, __ground: (x, z) => heightAt(x, z), __shape: (id, fw, fd, debug) => loadBuilding(id).then((b) => b && shapeOf(b.scene, b.size, Math.min(fw / b.size.x, fd / b.size.z), debug)), Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)
+window.land = { THREE_V: THREE.Vector3, __ground: (x, z) => heightAt(x, z), __look: (y, p) => { if (y !== undefined) { yaw = y; pitch = p; } return { yaw, pitch }; }, __scope: (on) => setScoped(on), __shape: (id, fw, fd, debug) => loadBuilding(id).then((b) => b && shapeOf(b.scene, b.size, Math.min(fw / b.size.x, fd / b.size.z), debug)), Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)

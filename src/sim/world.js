@@ -676,8 +676,10 @@ export class World {
       if (!def) continue;
       this.kit[slot] = def;
       if (def.apply) def.apply(m);
-      // (1.3.2) the Long Kunai: your W thrown as a kunai, for its damage and the Long Kunai's together, piercing
-      if (def.replacesW && this.kit.w) {
+      // (1.3.2) the Long Kunai: your W thrown as a kunai, for its damage and the Long Kunai's together, piercing;
+      // (1.4.1) a Shadowdancer's only (it sits in the slot as a passive); anyone else throws it from D or F
+      if (def.replacesW && this.kit.w && this.player.spec === def.replacesW.spec) {
+        this.kit[slot] = Object.assign({}, def, { passive: true, type: undefined, desc: def.replacesW.desc });
         const W = this.kit.w, L = def.replacesW;
         this.kit.w = Object.assign({}, W, {
           name: 'Long Kunai', type: 'kunai', icon: 'kunai', range: L.range, speed: L.speed, width: Math.max(L.width, W.type === 'kunai' ? W.width || 1 : 0),

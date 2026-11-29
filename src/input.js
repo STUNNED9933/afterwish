@@ -203,6 +203,13 @@ export class Input {
   onMouseDown(e) {
     if (!this.isPlaying()) return;
     const world = this.getWorld();
+    // (1.4.1) a held skill's indicator first, in every view: left click casts it, right click puts it down. Over the
+    // shoulder (the Seraph, an incarnation) it used to go on to strike and walk instead, so nothing put it down
+    if (this.held && (e.button === 0 || e.button === 2)) {
+      e.preventDefault();
+      this.release(e.button === 0);
+      return;
+    }
     if (this.shoulderOn()) {
       // (0.89) over the shoulder, as action games do: click to catch the mouse; then hold the left button to
       // strike the enemy locked in front of you. The right button does not walk (W A S D do).
@@ -222,12 +229,6 @@ export class Input {
     }
     this.mouse.x = e.clientX;
     this.mouse.y = e.clientY;
-    if (this.held) {
-      // Aiming: left-click looses the shot at once, right-click puts the bow down.
-      e.preventDefault();
-      this.release(e.button === 0);
-      return;
-    }
     if ((e.button === 2 || e.button === 0) && e.shiftKey) {
       // Shift + right-click (or Shift + left-click): attack-move. Firefox always opens its own menu on
       // Shift + right-click, whatever the page asks, so Shift + left-click and the A key do the same (0.43).

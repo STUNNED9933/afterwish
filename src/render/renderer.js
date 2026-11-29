@@ -3214,13 +3214,14 @@ export class Renderer {
       sun.add(ray);
     }
     sun.position.y = 0.05;
-    // a halo of light round the gem, and a warm light
+    disc.visible = false; // (1.4.1) no ring on the ground: the rays alone
+    if (v.ring) v.ring.visible = false;
+    // a halo of light round the gem. (1.4.1) No real light: a new light in the scene made every lit material
+    // recompile at once (the freeze as a boss dropped one), and it painted a wide circle on the ground
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color: main, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    halo.scale.set(3.2, 3.2, 1);
-    const light = new THREE.PointLight(main, 40, 9, 1.6);
-    light.position.y = 1.2;
-    g.add(outer, core, ...rings, sun, halo, light);
-    v.relic = { outer, core, rings, sun, halo, light, main };
+    halo.scale.set(3.6, 3.6, 1);
+    g.add(outer, core, ...rings, sun, halo);
+    v.relic = { outer, core, rings, sun, halo, main };
     if (eternal) this.lootEternal(v, add);
   }
   /**
@@ -3235,7 +3236,6 @@ export class Renderer {
     R.outer.position.y = 14.4;
     R.core.scale.set(1.4, 1.8, 1.4);
     R.core.position.y = 14.4;
-    R.light.distance = 14;
     // two strands wound round the beam
     const helix = (phase, color) => {
       const pts = [];
@@ -3277,7 +3277,6 @@ export class Renderer {
     R.sun.rotation.y = t * 0.6;
     R.halo.position.y = v.gem.position.y;
     R.halo.material.opacity = 0.55 + 0.35 * breath;
-    R.light.intensity = 30 + 25 * breath;
     if (Math.random() < (R.crown ? 0.6 : 0.25)) this.burst(v.group.position.x + (Math.random() - 0.5) * 1.6, 0.3, v.group.position.z + (Math.random() - 0.5) * 1.6, { count: 1, color: R.crown && Math.random() < 0.5 ? 0xffffff : R.main, speed: 0.3, up: 3, gravity: -0.5, life: 1.2, size: 0.6 });
     if (R.crown) {
       // (0.96) the Eternal's own
@@ -3285,7 +3284,6 @@ export class Renderer {
       R.crown.rotation.y = -t * 1.1;
       R.crown.position.y = v.gem.position.y + 0.9 + 0.15 * Math.sin(t * 2);
       R.sun2.rotation.y = -t * 0.45;
-      R.light.intensity = 60 + 50 * breath;
       R.wave -= this.lastDt || 1 / 60;
       if (R.wave <= 0) {
         R.wave = 1.6;
@@ -3315,7 +3313,7 @@ export class Renderer {
         ring.position.y = 0.04;
         group.add(gem, beam, ring);
         this.scene.add(group);
-        v = { group, gem };
+        v = { group, gem, ring };
         if (l.item.rarity >= 6 && !l.item.set) this.lootRelic(v, l.item.rarity >= 7); // (0.95) Immortal (and Eternal): a look of their own
         this.lootViews.set(l.id, v);
       }
@@ -3434,10 +3432,11 @@ export class Renderer {
       const wallMat = mat(0.55);
       wallMat.vertexColors = true;
       const wall = new THREE.Mesh(wallGeo, wallMat);
-      for (const m of [range, fill, edge, band, sideL, sideR, tip, cone, wall]) m.renderOrder = 3;
-      group.add(range, fill, edge, band, sideL, sideR, tip, cone, wall);
+      const lock = new THREE.Mesh(thin, mat(0.95)); // (1.4.1) a ring on the enemy a kunai will chase
+      for (const m of [range, fill, edge, band, sideL, sideR, tip, cone, wall, lock]) m.renderOrder = 3;
+      group.add(range, fill, edge, band, sideL, sideR, tip, cone, wall, lock);
       this.scene.add(group);
-      this.skView = { group, range, fill, edge, band, sideL, sideR, tip, cone, wall, mats: [range, fill, edge, band, sideL, sideR, tip, cone, wall].map((m) => m.material), free: null };
+      this.skView = { group, range, fill, edge, band, sideL, sideR, tip, cone, wall, lock, mats: [range, fill, edge, band, sideL, sideR, tip, cone, wall, lock].map((m) => m.material), free: null };
     }
     const v = this.skView, y = this.shoulder && this.shoulder.k > 0.5 ? 0.2 : 0.09;
     v.group.visible = true;
@@ -3453,7 +3452,7 @@ export class Renderer {
       v.range.position.set(a.hx, y, a.hz);
       v.range.scale.setScalar(a.range);
     }
-    const circ = a.shape === 'circle' || a.shape === 'target' || a.shape === 'self';
+    const circ = a.shape === 'circle' || a.shape === 'target' || a.shape === 'self' || a.shape === 'swap'; // (1.4.1) the swap: a ring on the afterimage
     v.fill.visible = v.edge.visible = circ;
     if (circ) {
       const r = a.shape === 'target' ? 0.9 : Math.max(0.6, a.radius);
@@ -3468,7 +3467,12 @@ export class Renderer {
       v.wall.position.set(a.tx, 0, a.tz);
       v.wall.scale.set(v.fill.scale.x, 0.9 * pulse, v.fill.scale.x);
     }
-    const lined = a.shape === 'line' || a.shape === 'path';
+    const lined = a.shape === 'line' || a.shape === 'path' || a.shape === 'swap';
+    v.lock.visible = !!a.lock;
+    if (a.lock) {
+      v.lock.position.set(a.lock.x, y + 0.01, a.lock.z);
+      v.lock.scale.setScalar(a.lock.r * (0.9 + 0.12 * Math.sin(this.time * 9)));
+    }
     v.band.visible = v.sideL.visible = v.sideR.visible = lined;
     v.tip.visible = a.shape === 'path';
     if (lined) {
@@ -3697,8 +3701,10 @@ export class Renderer {
 
     // Camera follows the hero with a little lag, plus screen shake.
     const follow = 1 - Math.exp(-7 * dt);
-    this.camTarget.x = lerp(this.camTarget.x, heroPos.x, follow);
-    this.camTarget.z = lerp(this.camTarget.z, heroPos.z * 0.92, follow);
+    // (1.4.1) or, while the Shadowdancer holds E with an afterimage out, on the afterimage (as League's F1 to F5 do)
+    const focus = this.camFocus || heroPos;
+    this.camTarget.x = lerp(this.camTarget.x, focus.x, this.camFocus ? 1 - Math.exp(-12 * dt) : follow);
+    this.camTarget.z = lerp(this.camTarget.z, focus.z * 0.92, this.camFocus ? 1 - Math.exp(-12 * dt) : follow);
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const sh = this.shake * this.shake * 0.9;
     const ox = (Math.random() - 0.5) * sh;

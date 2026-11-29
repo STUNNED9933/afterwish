@@ -77,9 +77,12 @@ export const BORROWED = {
     frostbinder: { name: 'Glacier Spin', passive: true, icon: 'wall', apply: (m) => { lendFrost(m); m.wFrostSpin = Math.max(m.wFrostSpin || 0, 1.5); m.wFrost = Math.max(m.wFrost || 0, 2); }, desc: 'Your Whirlwind is a Rimewall turned round you: while you spin (and for 1.5 s after a Whirlwind), every enemy shot that comes near flies back, faster, as yours, and every Whirlwind hit gives 2 Hoarfrost, freezing what fills up, as a Frostbinder does. A Bulwark\'s Hold the Line freezes everything it drags in at once and turns shots back for as long as it holds.' }, // (0.71.4) was Glacier Wall; (0.71.6) Bulwark
   },
   rogue: {
-    // (1.3.2) a passive now, not another key: it turns your W into the Long Kunai (fewer buttons for a Rogue to juggle)
-    sharpshooter: { name: 'Long Kunai', passive: true, icon: 'kunai', replacesW: { range: 26, speed: 46, width: 1.2, seek: 10, mark: 0.25, pierce: 4, dmg: ad(3.4, 40, 10) },
-      desc: 'Your W becomes the Long Kunai: a starglass kunai thrown a long way (26 m) for your W\'s damage and the Long Kunai\'s together. It flies on through up to 4 enemies, and what it hits is Marked: it takes 25% more damage from everyone for 5 seconds.' },
+    // (1.4.1) an active on D or F, as it was (an Assassin softens a pack with it, then resets on the kills); for a
+    // Shadowdancer only (1.3.2), a passive that turns Starglass Kunai into it instead (one button fewer)
+    sharpshooter: { name: 'Long Kunai', type: 'kunai', icon: 'kunai', unlock: 1, cd: 6, range: 26, speed: 46, width: 1.2, seek: 10, mark: 0.25, dmg: ad(3.4, 40, 10),
+      desc: 'Throw a starglass kunai a long way (26 m). What it hits is Marked: it takes 25% more damage from everyone for 5 seconds. (A Shadowdancer has it in place of Starglass Kunai instead, piercing.)',
+      replacesW: { spec: 'shadowdancer', range: 26, speed: 46, width: 1.2, seek: 10, mark: 0.25, pierce: 4, dmg: ad(3.4, 40, 10),
+        desc: 'Your Starglass Kunai becomes the Long Kunai: thrown a long way (26 m) for both damages together, from you and from each afterimage. It flies on through up to 4 enemies, and what it hits is Marked: 25% more damage from everyone for 5 seconds.' } },
     windrunner: { name: 'Tailwind Daggers', passive: true, icon: 'hurricane', apply: (m) => { m.daggerEvery = 2; m.daggerCount = Math.max(m.daggerCount || 0, 2); m.daggerDmg = Math.max(m.daggerDmg || 0, 0.9); gale(m, 1, 0.5, 3, 2.4); }, desc: 'Daggers rain down out of the wind on the foes nearest you: one with every attack (50% attack damage), 2 more with every second attack (90% each), and 3 with every skill you use (240% each).' },
     berserker: bloodOath,
     bulwark: { name: 'Smoke Snare', type: 'snare', icon: 'bastion', unlock: 1, cd: 11, radius: 8, stun: 1.5, dmg: ad(3.0, 35, 9), desc: 'Burst into smoke: everything within 8 m is dragged to you, hit, and stunned for 1.5 s (and so Exposed to you).' },

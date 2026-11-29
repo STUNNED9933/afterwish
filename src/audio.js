@@ -17,7 +17,14 @@ export class Sfx {
         if (!AC) return;
         this.ctx = new AC();
         this.master = this.ctx.createGain();
-        this.master.connect(this.ctx.destination);
+        // (1.4.1) a limiter: a boss's pile of drops, a crit and a wave horn together never pile up into a blast
+        try {
+          const lim = this.ctx.createDynamicsCompressor();
+          lim.threshold.value = -14; lim.knee.value = 8; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.2;
+          this.master.connect(lim).connect(this.ctx.destination);
+        } catch {
+          this.master.connect(this.ctx.destination);
+        }
         // (0.93) a hall's reverb for the big sounds: a decaying stereo noise tail (made here, no file)
         try {
           const sr = this.ctx.sampleRate, len = Math.floor(sr * 2.4);
@@ -36,7 +43,7 @@ export class Sfx {
         }
         this.applyVolume();
         this.sampler = new Sampler(this.ctx); // (1.2)
-        for (const k of ['harp', 'celesta', 'glock', 'bells', 'horn', 'taiko', 'cello', 'woodblock']) this.sampler.load(k);
+        for (const k of ['harp', 'celesta', 'glock', 'bells', 'horn', 'taiko', 'cello', 'woodblock', 'strings', 'choir']) this.sampler.load(k);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     } catch (err) {
@@ -379,19 +386,137 @@ export class Sfx {
     return true;
   }
   levelUp() {
-    if (this.note('harp', 72)) { [72, 76, 79, 84, 88].forEach((m, i) => this.note('harp', m, { delay: i * 0.07, vol: 0.45 })); this.note('celesta', 96, { delay: 0.4, vol: 0.35 }); return; }
-    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.35, { type: 'triangle', vol: 0.2, delay: i * 0.08 }));
+    // (1.4.1) an octave lower at the top: the old celesta at the end was a needle
+    if (this.note('harp', 60)) { [60, 64, 67, 72, 76].forEach((m, i) => this.note('harp', m, { delay: i * 0.07, vol: 0.42, wet: 0.3 })); this.note('celesta', 84, { delay: 0.4, vol: 0.22 }); this.note('cello', 48, { dur: 1.2, vol: 0.25 }); return; }
+    [392, 494, 587, 784].forEach((f, i) => this.tone(f, 0.35, { type: 'triangle', vol: 0.18, delay: i * 0.08 }));
   }
+  /**
+   * (1.4.1) Something comes to you. Every rarity its own voice, rising in warmth rather than in pitch (a Common
+   * is a soft wooden tick, an Immortal a horn chord under bells); an Eternal is a fanfare of its own. Pickups
+   * that come together (a boss's spoils, swept up at once) are one phrase: the best of them, then a soft
+   * patter for the rest, never a dozen chimes on top of each other.
+   */
   pickup(rarity) {
-    if (this.note('celesta', 84, { vol: 0.3 })) {
-      [88, 91, 96, 100].slice(0, Math.min(4, rarity)).forEach((m, i) => this.note(rarity >= 4 ? 'glock' : 'celesta', m, { delay: 0.06 * (i + 1), vol: 0.3 }));
-      if (rarity >= 5) this.note('bells', rarity >= 6 ? 64 : 67, { delay: 0.3, dur: 3, vol: 0.45 });
+    if (!this.ctx) return;
+    (this.pq = this.pq || []).push(rarity | 0);
+    if (!this.pqT) this.pqT = setTimeout(() => this.flushPickups(), 70);
+  }
+  flushPickups() {
+    const q = (this.pq || []).sort((a, b) => b - a);
+    this.pq = [];
+    this.pqT = null;
+    if (!q.length || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const k = now - (this.pqLast || -9) < 0.5 ? 0.6 : 1; // a second batch straight after: softer
+    this.pqLast = now;
+    const top = q[0];
+    if (top >= 7) this.eternalFanfare();
+    else this.pickupVoice(top, k);
+    // the rest: a light patter, at most five, falling away
+    const rest = q.slice(1, 6);
+    rest.forEach((r, i) => {
+      const m = [60, 62, 64, 67, 69, 72, 74, 76][Math.min(7, r)] + (i % 2 ? 0 : 7);
+      if (!this.note('harp', m, { delay: 0.32 + i * 0.075, vol: 0.13 * k * (1 - i * 0.12) })) this.tone(330 * Math.pow(2, (m - 64) / 12), 0.1, { type: 'sine', vol: 0.05 * k, delay: 0.32 + i * 0.075 });
+    });
+  }
+  pickupVoice(r, k = 1) {
+    const N = (inst, m, o = {}) => this.note(inst, m, Object.assign({}, o, { vol: (o.vol || 0.3) * k }));
+    if (!this.sampler || !this.sampler.ready('harp')) {
+      // (the synth, until the samples load: low and soft)
+      const base = 330 + r * 44;
+      this.tone(base, 0.14, { type: 'sine', vol: 0.12 * k });
+      if (r >= 1) this.tone(base * 1.25, 0.2, { type: 'sine', vol: 0.1 * k, delay: 0.07 });
+      if (r >= 3) this.tone(base * 1.5, 0.4, { type: 'triangle', vol: 0.08 * k, delay: 0.14 });
+      if (r >= 5) this.tone(base / 2, 1, { type: 'sine', vol: 0.12 * k, delay: 0.1 });
       return;
     }
-    const base = 660 + rarity * 110;
-    this.tone(base, 0.12, { type: 'sine', vol: 0.16 });
-    this.tone(base * 1.5, 0.2, { type: 'sine', vol: 0.14, delay: 0.07 });
-    if (rarity >= 3) this.tone(base * 2, 0.4, { type: 'sine', vol: 0.12, delay: 0.14 });
+    switch (r) {
+      case 0: // Common: a soft wooden tick
+        N('woodblock', 72, { vol: 0.14 });
+        N('harp', 60, { vol: 0.2 });
+        break;
+      case 1: // Uncommon: two plucked notes
+        N('harp', 64, { vol: 0.28 });
+        N('harp', 67, { delay: 0.06, vol: 0.28 });
+        break;
+      case 2: // Rare: a bright three
+        [67, 71, 74].forEach((m, i) => N('harp', m, { delay: i * 0.055, vol: 0.3, wet: 0.2 }));
+        break;
+      case 3: // Epic: harp and celesta, a little magic in it
+        [64, 68, 71].forEach((m, i) => N('harp', m, { delay: i * 0.06, vol: 0.3, wet: 0.3 }));
+        N('celesta', 76, { delay: 0.18, vol: 0.2, wet: 0.4 });
+        break;
+      case 4: // Mythic: a warm low string under a glockenspiel
+        N('cello', 50, { dur: 1.2, vol: 0.26 });
+        [62, 66, 69, 74].forEach((m, i) => N('harp', m, { delay: i * 0.055, vol: 0.28, wet: 0.3 }));
+        N('glock', 78, { delay: 0.24, vol: 0.16, wet: 0.4 });
+        break;
+      case 5: // Ancient: a horn call and a bell
+        N('horn', 55, { dur: 1.2, vol: 0.26 });
+        N('horn', 62, { dur: 1.2, vol: 0.2, delay: 0.04 });
+        [67, 71, 74, 79].forEach((m, i) => N('harp', m, { delay: 0.1 + i * 0.06, vol: 0.26, wet: 0.35 }));
+        N('bells', 67, { delay: 0.35, dur: 2.5, vol: 0.22, wet: 0.4 });
+        break;
+      default: // Immortal: a horn chord on a drum, a run of harp, bells and voices
+        N('taiko', 36, { vol: 0.3 });
+        [48, 55, 64].forEach((m, i) => N('horn', m, { dur: 1.8, vol: 0.26, delay: 0.03 * i }));
+        [60, 64, 67, 72, 76].forEach((m, i) => N('harp', m, { delay: 0.12 + i * 0.06, vol: 0.26, wet: 0.35 }));
+        N('choir', 67, { delay: 0.2, dur: 1.8, vol: 0.2, wet: 0.5 });
+        N('bells', 72, { delay: 0.45, dur: 3, vol: 0.22, wet: 0.5 });
+    }
+  }
+  /**
+   * (1.4.1) An Eternal is yours: a few bars of its own (about five seconds), a fanfare in C on horns over strings,
+   * drums under it and bells at the close. main.js lowers the music while it plays.
+   */
+  eternalFanfare() {
+    if (!this.sampler || !this.sampler.ready('horn')) return this.eternal();
+    const b = 0.3; // a beat
+    this.note('taiko', 36, { vol: 0.45 });
+    this.note('taiko', 36, { delay: b, vol: 0.35 });
+    this.note('taiko', 36, { delay: b * 1.5, vol: 0.3 });
+    // the call: C, G, C' ... B A, C'
+    [[60, 0, 0.5], [67, 2, 0.3], [72, 3, 1.2], [71, 6, 0.3], [69, 7, 0.3], [72, 8, 2.2]].forEach(([m, at, d]) => {
+      this.note('horn', m, { delay: b * (1 + at), dur: d * 1.4, vol: 0.32, wet: 0.35 });
+      this.note('horn', m - 12, { delay: b * (1 + at), dur: d * 1.4, vol: 0.2 });
+    });
+    // under it, strings: C, then F, then G, then C
+    [[[48, 55, 64], 1, 1.8], [[53, 57, 65], 4.5, 1.1], [[55, 59, 62], 6, 0.9], [[48, 55, 64, 72], 8, 2.6]].forEach(([ch, at, d]) => ch.forEach((m) => this.note('strings', m, { delay: b * at, dur: d, vol: 0.16, wet: 0.4 })));
+    // the harp sweeps up into the last chord; drums and bells on it
+    [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => this.note('harp', m, { delay: b * 7 + i * 0.045, vol: 0.22, wet: 0.4 }));
+    this.note('taiko', 36, { delay: b * 8, vol: 0.4 });
+    this.note('choir', 64, { delay: b * 8, dur: 2.6, vol: 0.18, wet: 0.6 });
+    this.note('choir', 72, { delay: b * 8, dur: 2.6, vol: 0.14, wet: 0.6 });
+    this.note('bells', 72, { delay: b * 8.1, dur: 3.5, vol: 0.24, wet: 0.6 });
+    this.note('bells', 79, { delay: b * 8.4, dur: 3.5, vol: 0.16, wet: 0.6 });
+  }
+  /** (1.4.1) A quest's work done (go back to them): a soft two-note harp, nothing sharp. */
+  questReady() {
+    if (this.note('harp', 62, { vol: 0.3, wet: 0.3 })) { this.note('harp', 69, { delay: 0.09, vol: 0.3, wet: 0.3 }); this.note('celesta', 74, { delay: 0.2, vol: 0.14, wet: 0.4 }); return; }
+    this.tone(392, 0.2, { type: 'sine', vol: 0.1 });
+    this.tone(587, 0.3, { type: 'sine', vol: 0.09, delay: 0.09 });
+  }
+  /**
+   * (1.4.1) A quest handed in: a warm cadence (a horn lifting from G to C over a cello, the harp running up into a
+   * low bell) in place of the old high ding.
+   */
+  questDone() {
+    if (this.note('horn', 55, { dur: 0.35, vol: 0.28 })) {
+      this.note('cello', 48, { delay: 0.2, dur: 1.6, vol: 0.24 });
+      this.note('horn', 60, { delay: 0.2, dur: 1.4, vol: 0.3, wet: 0.35 });
+      this.note('horn', 64, { delay: 0.2, dur: 1.4, vol: 0.18, wet: 0.35 });
+      [60, 64, 67, 72].forEach((m, i) => this.note('harp', m, { delay: 0.22 + i * 0.07, vol: 0.28, wet: 0.35 }));
+      this.note('bells', 72, { delay: 0.5, dur: 2.4, vol: 0.18, wet: 0.5 });
+      return;
+    }
+    [392, 523, 659].forEach((f, i) => this.tone(f, 0.4, { type: 'triangle', vol: 0.12, delay: i * 0.1 }));
+  }
+  /** (1.4.1) Gear auto-scrapped as it came: a dry little clink, at most four times a second. */
+  scrapSoft() {
+    if (!this.ctx || this.ctx.currentTime - (this.scrapAt || -9) < 0.25) return;
+    this.scrapAt = this.ctx.currentTime;
+    if (!this.note('woodblock', 79, { vol: 0.07 })) this.noise(0.05, { vol: 0.05, freq: 2600, type: 'bandpass', q: 2 });
+    this.noise(0.04, { vol: 0.035, freq: 3400, type: 'bandpass', q: 3, delay: 0.03 });
   }
   potion() {
     this.tone(400, 0.25, { type: 'sine', vol: 0.18, slide: 400 });

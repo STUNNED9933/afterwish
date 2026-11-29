@@ -90,10 +90,25 @@ function shapeOf(def) {
   return null; // a buff on yourself: nothing to aim, so a press casts at once
 }
 
+/**
+ * (1.4.1) The Shadowdancer's E, once Nightstep has left its afterimage: E again trades places with it (cooldown or
+ * not). The afterimage it would swap with, or null.
+ */
+export function swapShadow(world, slot) {
+  try {
+    if (slot !== 'e' || !(world.mods && world.mods.shadowStep)) return null;
+    const pid = world.cur ? world.cur.pid : world.player && world.player.pid;
+    return (world.shadows || []).find((s) => s.pid === pid && s.src === 'e' && !s.swapped) || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Can this slot be previewed while held (ready, open, and with something to aim)? */
 export function canPreview(world, slot) {
   try {
     if (miracleOf(world, slot)) return !(world.tide.chan != null) && slot !== INCARNATE.key;
+    if (swapShadow(world, slot)) return true; // (1.4.1) the swap: shown even on cooldown (it does not need it)
     const def = world.kit && world.kit[slot];
     if (!def || HELD_TYPES.has(def.type) || !shapeOf(def)) return false;
     const p = world.player;
@@ -114,10 +129,29 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   if (!p) return null;
   const M = miracleOf(world, slot);
   if (M) return { shape: 'circle', hx, hz, dir: 0, range: 0, radius: M.radius || 3, tx: gx, tz: gz, free: true };
+  // (1.4.1) the Shadowdancer's swap: a line to the afterimage, and a ring on it (the camera goes to it: main.js)
+  const sw = swapShadow(world, slot);
+  if (sw) return { shape: 'swap', hx, hz, dir: Math.atan2(sw.z - hz, sw.x - hx), range: 0, radius: 0.9, width: 0.45, len: Math.hypot(sw.x - hx, sw.z - hz), tx: sw.x, tz: sw.z };
   const def = world.kit && world.kit[slot];
   const shape = shapeOf(def);
   if (!shape) return null;
   const m = world.mods || {};
+  if (def.type === 'kunai') {
+    // (1.4.1) a kunai: it flies at the enemy nearest the cursor (within its seek) and follows it; a Long Kunai that
+    // pierces flies its whole range. The line it takes, and a ring on the one it will chase
+    const range = (def.range || 0) * (m[slot + 'Range'] || 1);
+    let lock = null, best = def.seek || 0;
+    for (const e of world.enemies || []) {
+      if (e.dead || e.state === 'spawn' || Math.hypot(e.x - p.x, e.z - p.z) > range) continue;
+      const dc = Math.hypot(e.x - gx, e.z - gz);
+      if (dc <= best) { best = dc; lock = e; }
+    }
+    const ax = lock ? lock.x : gx, az = lock ? lock.z : gz;
+    let dir = Math.atan2(az - hz, ax - hx);
+    if (!Number.isFinite(dir)) dir = p.facing || 0;
+    const toLock = lock ? Math.hypot(lock.x - hx, lock.z - hz) : range;
+    return { shape: 'line', hx, hz, dir, range, radius: 0, width: (def.width || 1) * (m[slot + 'Radius'] || 1), len: def.pierce > 1 ? range : Math.min(range, toLock), tx: ax, tz: az, lock: lock ? { x: lock.x, z: lock.z, r: (lock.radius || 0.6) + 0.35 } : null };
+  }
   const range = (def.blink || def.range || 0) * (m[slot + 'Range'] || 1);
   const radius = (def.radius || 0) * (m[slot + 'Radius'] || 1);
   let dir = Math.atan2(gz - hz, gx - hx);

@@ -156,13 +156,20 @@ export class Music {
     // 0.68 leaves headroom so the busiest theme does not distort with the slider at full. (1.2.1) 0.5: the recorded
     // instruments carry more than the old synths did, and it was too loud
     if (!this.out) return;
-    const v = this.muted || this.paused ? 0 : this.volume * 0.5 * (this.ducked ? 0.5 : 1);
+    const v = this.muted || this.paused ? 0 : this.volume * 0.5 * (this.ducked ? 0.5 : 1) * (this.hushed ? 0.22 : 1);
     this.out.gain.cancelScheduledValues(this.ctx.currentTime);
     this.out.gain.setTargetAtTime(v, this.ctx.currentTime, this.muted || this.paused ? 0.01 : 0.15);
   }
   setVolume(v) {
     this.volume = v;
     this.applyVolume();
+  }
+  /** (1.4.1) Step well back for a few seconds (an Eternal's fanfare plays over it), then come back. */
+  hush(seconds) {
+    this.hushed = true;
+    this.applyVolume();
+    clearTimeout(this.hushT);
+    this.hushT = setTimeout(() => { this.hushed = false; this.applyVolume(); }, seconds * 1000);
   }
   setMuted(m) {
     this.muted = m;

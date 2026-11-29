@@ -4675,23 +4675,32 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.hitEnemy(e, 10, { source: 'basic', basic: true });
     check('Fire Bomb and Frost Trap: while slotted, a Rogue\'s blows set burns and Hoarfrost', (e.burnStacks || 0) > 0 && (e.frostStacks || 0) > 0, `${e.burnStacks} ${e.frostStacks}`);
   }
-  // Long Kunai marks; (1.3.2) a passive that turns the W into it
+  // Long Kunai marks; (1.4.1) an active on D for an Assassin (or no subclass); a Shadowdancer's W instead (1.3.2)
   {
-    const w = make('rogue', null);
-    const fan = w.kit.w;
+    const w = make('rogue', 'assassin');
     w.command({ type: 'borrow', slot: 'd', spec: 'sharpshooter' }); w.runCommands();
-    const W = w.kit.w, st = w.player.stats || w.stats;
-    check('Long Kunai (1.3.2): a passive on D, and the W becomes it: 26 m, piercing, for both damages together', w.kit.d.passive && W.type === 'kunai' && W.range === 26 && W.pierce === 4 && W.cd === fan.cd && Math.abs(W.dmg(st, 3) - (fan.dmg(st, 3) + BORROWED.rogue.sharpshooter.replacesW.dmg(st, 3))) < 1e-6, `${W.type} ${W.range} ${W.pierce}`);
+    check('Long Kunai (1.4.1): an Assassin throws it from D (an active), and keeps Death Lotus on W', !w.kit.d.passive && w.kit.d.type === 'kunai' && w.kit.w.name === 'Death Lotus', `${w.kit.d.type} ${w.kit.w.name}`);
     const e = near(w);
     e.hp = e.maxHp = 1e7;
-    // three more in a line behind it
+    w.player.cd.d = 0;
+    w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z });
+    for (let i = 0; i < 60 && !(e.vulnT > 0); i++) w.step(CONFIG.TICK);
+    check('Long Kunai: what it hits is Marked (20% more from everyone)', e.vulnT > 0 && e.vuln >= 0.2);
+  }
+  {
+    const w = make('rogue', 'shadowdancer');
+    const star = w.kit.w;
+    w.command({ type: 'borrow', slot: 'd', spec: 'sharpshooter' }); w.runCommands();
+    const W = w.kit.w, st = w.player.stats || w.stats;
+    check('...a Shadowdancer has it as a passive on D, and Starglass Kunai becomes it: 26 m, piercing, both damages together', w.kit.d.passive && W.type === 'kunai' && W.range === 26 && W.pierce === 4 && W.cd === star.cd && Math.abs(W.dmg(st, 3) - (star.dmg(st, 3) + BORROWED.rogue.sharpshooter.replacesW.dmg(st, 3))) < 1e-6, `${W.type} ${W.range} ${W.pierce}`);
+    const e = near(w);
+    e.hp = e.maxHp = 1e7;
     const p = w.player, dx = (e.x - p.x) / Math.hypot(e.x - p.x, e.z - p.z), dz = (e.z - p.z) / Math.hypot(e.x - p.x, e.z - p.z);
     const line = [1, 2, 3].map((k) => { const o = w.spawnEnemy(e.type, { x: e.x + dx * 2.5 * k, z: e.z + dz * 2.5 * k, level: e.level }); o.x = o.px = e.x + dx * 2.5 * k; o.z = o.pz = e.z + dz * 2.5 * k; o.hp = o.maxHp = 1e7; o.state = 'recover'; o.t = 1e9; return o; });
     e.state = 'recover'; e.t = 1e9;
     w.player.cd.w = 0;
     w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z });
     for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
-    check('Long Kunai: what it hits is Marked (20% more from everyone)', e.vulnT > 0 && e.vuln >= 0.2);
     check('...and it flies on through: the enemies behind are hit too (up to 4 in all)', line.filter((o) => o.hp < o.maxHp).length >= 2, line.map((o) => Math.round(o.maxHp - o.hp)).join());
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);

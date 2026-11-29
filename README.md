@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Sounds worth earning, the Shadowdancer's swap, and no freeze for an Immortal (1.4.1)
+
+- **The Long Kunai, by subclass.** An Assassin (or a Rogue with no subclass yet) throws it from D or F again, as an active: a long reach to soften a pack and Mark it before diving in for the resets. Only a Shadowdancer has it as a passive that turns Starglass Kunai into it (both damages, piercing up to 4, thrown by the afterimages too).
+- **A better kunai indicator.** Held, it shows the path it will fly and a ring on the enemy it will lock onto; a piercing one shows its whole reach.
+- **Nightstep's swap, shown.** With your afterimage out, holding E now shows the swap itself (a line to the afterimage and a ring on it) instead of a dash, even while E is on cooldown, and the camera moves to the afterimage while you hold it, as League's F1 to F5 do. Let go and it comes back.
+- **The Seraph's indicators cancel with right click,** as every other held skill does.
+- **No freeze when an Immortal drops.** Each Immortal and Eternal on the ground carried a real light, and a new light makes every lit material in the scene rebuild its shader at once (16 of them, in one frame). They glow without one now. The light's wide circle on the ground and the rings on the ground are gone too; the beams, the turning rings round the gem and the sparks stay.
+- **Pickups, each rarity its own voice.** From a soft wooden tick for a Common, through harp, celesta and a warm low string, to a horn call and a bell for an Ancient and a horn chord with bells and voices for an Immortal. Warmer as they rise, not higher. A boss's pile is one phrase now: the best of it, then a light patter for the rest.
+- **An Eternal has its own fanfare,** a few bars on horns over strings with drums and bells, and the music steps back while it plays.
+- **Quests sound kinder.** Finishing the work is a soft two notes on the harp; handing it in is a warm horn cadence into a low bell, in place of the high ding. Level-ups lost their highest note too.
+- **Auto-scrapped gear** makes only a dry little clink, never a pickup chime.
+- **A limiter on the sound effects,** so many at once never pile up into a blast.
+
 ### Phasewalk: half a step into the other side, where time runs slow (1.4.0)
 
 - **Phasewalk** (Lacuna). Through the Dimension Link, half a step into the other side of it, where time runs slow:

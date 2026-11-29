@@ -5207,7 +5207,8 @@ function start(hot = {}) {
         hud.feedText('You left the rift.');
         break;
       case 'autoScrapNew': {
-        // (0.75.3) gear auto-scrapped as it came: added up, one quiet line a moment
+        // (0.75.3) gear auto-scrapped as it came: added up, one quiet line a moment; (1.4.1) a dry little clink
+        if (!ev.ally) sfx.scrapSoft();
         const A = (autoScrapSum = autoScrapSum || { n: 0, scrap: 0, dust: 0, t: null });
         A.n++;
         A.scrap += ev.scrap;
@@ -5382,10 +5383,10 @@ function start(hot = {}) {
       case 'quest':
         if (ev.what === 'accepted') hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
         else if (ev.what === 'ready') {
-          sfx.pickup(4);
+          sfx.questReady(); // (1.4.1)
           hud.banner(ev.name, `Done. Return to ${ev.giver} in Haven`);
         } else if (ev.what === 'claimed') {
-          sfx.pickup(5);
+          sfx.questDone(); // (1.4.1) warm and low, not the old high ding
           talkNote = QUESTS[ev.id].done;
           hud.feedText(`Quest complete: ${ev.name}` + (ev.item ? ` · received ${itemName(ev.item)}` : ''));
         }
@@ -5722,7 +5723,7 @@ function start(hot = {}) {
         showChapter(ev.ch);
         break;
       case 'keepAnswered':
-        sfx.questDone ? sfx.questDone() : sfx.pickup(3);
+        sfx.questDone();
         hud.feedText(`${ev.who} is grateful: +${ev.faith} Faith${ev.stone ? `, +${ev.stone} Wishstone` : ''}${ev.level ? `. ${ev.who} is now level ${ev.level}` : ''}.`);
         if (mode === 'talk' && talkTo === 'wishes') renderTalk();
         break;
@@ -5813,7 +5814,7 @@ function start(hot = {}) {
           sfx.eternal();
           hud.screenFlash(0.35);
           hud.banner('An Eternal has fallen', 'White and crimson, on the ground: an Eternal. Take it before you go.');
-        } else if (ev.rarity >= 6) sfx.pickup(6);
+        } else if (ev.rarity >= 6) sfx.pickupVoice(6, 0.7); // (1.4.1) heard as it falls (not one of the pickups)
         break;
       case 'walkPace':
         hud.feedText(ev.on ? 'Walking at an even pace. Ctrl or Caps Lock to run again.' : 'Running. Ctrl or Caps Lock to walk.'); // (0.94)
@@ -6175,6 +6176,7 @@ function start(hot = {}) {
         break;
       case 'pickup':
         sfx.pickup(ev.item.rarity);
+        if (ev.item.rarity >= 7 && !ev.ally) music.hush(6); // (1.4.1) an Eternal: its fanfare over the music
         hud.feedItem(ev.item, ev);
         hud.setGearBadge(Inventory.upgradeCount(world));
         if (ev.upgrade && !ev.equipped) hintOnce('gear', 'You picked up an upgrade. Press TAB to open your gear.', 7);
@@ -6186,7 +6188,12 @@ function start(hot = {}) {
         if (ev.forged) hud.banner(`Forged: ${ev.name}`, 'An Eternal piece, from Eternity Essence · wear and feed it in the Eternal panel (Tab)');
         else if (ev.first) hud.banner(`${ev.boss} falls for the first time`, `+${ev.essence} Eternity Essence · food for Eternal gear, kept in the Eternal panel (Tab) through every rebirth, waiting for your first piece`);
         else if (ev.essence) hud.banner('Eternity Essence', `+${ev.essence} · every Eternal piece is yours: feed it to them (Tab)`);
-        else hud.banner(`An Eternal falls: ${ev.name}`, 'Soulbound, kept through every rebirth · wear and feed it in the Eternal panel (Tab)');
+        else {
+          // (1.4.1) a piece itself, straight to you: its fanfare
+          sfx.eternalFanfare();
+          music.hush(6);
+          hud.banner(`An Eternal falls: ${ev.name}`, 'Soulbound, kept through every rebirth · wear and feed it in the Eternal panel (Tab)');
+        }
         refreshMenus();
         break;
       case 'eternalFed':
@@ -6563,6 +6570,7 @@ function start(hot = {}) {
       if (g) sk = skillPreview(world, input.held.slot, g.x, g.z, hp.x, hp.z);
     }
     renderer.skillAim = sk;
+    renderer.camFocus = sk && sk.shape === 'swap' && !(renderer.shoulder && renderer.shoulder.k > 0.5) ? { x: sk.tx, z: sk.tz } : null; // (1.4.1)
     // (0.62) Auto-start: once the floor is cleared (and any augment picked), start the next wave. Never past a
     // boss's spoils: taking them home or pushing on stays your call.
     if (autoWaveAt && now >= autoWaveAt && mode === 'play' && world.mode === 'arena' && world.wave) {

@@ -1321,6 +1321,7 @@ function start(hot = {}) {
   /** (1.5) Into Lacuna: saved here first, then the loading screen while the other side opens. */
   function throughTheCrack() {
     persist();
+    try { localStorage.setItem('afterwish-crack-from', net ? 'online' : 'offline'); } catch { /* private window: back offline */ } // (the way back goes the same way)
     sfx.eternal();
     loading.show('Through the crack');
     setTimeout(() => { location.href = 'lacuna.html?from=crack'; }, 700);
@@ -6703,9 +6704,22 @@ function start(hot = {}) {
   if (new URLSearchParams(location.search).get('from') === 'lacuna') {
     history.replaceState(null, '', location.pathname);
     let tries = 0;
+    let via = 'offline';
+    try { via = localStorage.getItem('afterwish-crack-from') || 'offline'; } catch { /* private window */ }
     const go = () => {
-      const b = $('btn-explore');
-      if (b && !b.disabled && mode === 'title') { b.click(); setTimeout(() => { if (world && world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: 'verge' }); }, 1200); setTimeout(() => hud.banner('Back through the crack', 'What you became on the other side makes you stronger here (+' + Math.round(echoOf(lacunaEchoNow()) * 100) + '%)'), 2500); }
+      // the way they left: online (signed in, on the server world) or in this browser
+      const b = via === 'online' && !$('title-in').classList.contains('hidden') ? $('btn-online') : !$('title-in').classList.contains('hidden') ? $('btn-explore-offline') : $('btn-explore');
+      if (b && !b.disabled && mode === 'title') {
+        b.click();
+        // once the hero is in the world (online, that takes a moment): on to the Verge, where the crack is
+        let waits = 0;
+        const arrive = () => {
+          if (mode !== 'play' || !world || !world.map) { if (waits++ < 80) setTimeout(arrive, 250); return; }
+          if (world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: 'verge' });
+          setTimeout(() => hud.banner('Back through the crack', 'What you became on the other side makes you stronger here (+' + Math.round(echoOf(lacunaEchoNow()) * 100) + '%)'), 1500);
+        };
+        setTimeout(arrive, 600);
+      }
       else if (tries++ < 50) setTimeout(go, 150);
     };
     setTimeout(go, 300);

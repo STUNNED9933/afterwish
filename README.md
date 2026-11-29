@@ -160,6 +160,43 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Between worlds without a fuss, gear worth chasing, and nothing walking on air (1.5.1)
+
+- **Going between worlds is seamless.** No more "Leave site?" prompt when the crack or the tear takes you across. Once Lacuna has begun, going back to the first world is a **flashback**: sepia edges and a "A flashback" tag, so the story never seems to contradict itself. "Back to the present" returns you.
+- **Playing on the server world:**
+  - Joining keeps you where you are (nudged out of anything solid), not at a fixed spot.
+  - If you were on a server last time, you're put back on it automatically.
+  - Parts of the story that have their own foes (Vesper, the ash contracts) are played alone. The game rejoins the server by itself when that part is over, so no more markers at foes nobody else can see, and no reconnecting after each cutscene.
+- **Swim in the lake.** Wade in, then float. You're slower and can only dash while swimming, as in Wuthering Waves. Beasts keep to the shore.
+- **Keys by the left hand:** Tab (or I) opens gear, G (or P) the technique web, Z (or J) the journal.
+- **Technique web goals:**
+  - Click a node you can't afford yet and you learn as far along its path as your points allow. The rest is marked as a goal (a gold dashed path).
+  - New points go toward the goal by themselves as you level. Shift-click sets a goal without spending.
+- **Gear worth chasing:**
+  - Lacuna has its own rarities: Plain, Fine, Keen, Fabled, Hallowed, Unforgotten, and the rare Named uniques.
+  - Hallowed and Unforgotten pieces carry a strong damage passive: Execute, Opener, Echo, Surge or Big Game.
+  - Every slot has its own icon, which changes with the base, and uniques get a star.
+  - Elites, named beasts and especially bosses drop more and better (a boss gives four pieces, Fabled or better) and give more XP.
+- **The Telling Glass is inside the Guild hall** now: a long stone hall with banners, benches and lamps. Odile and the Guild's board wait by the hall's door.
+- **Vesper fights like a threat:** bolts, a lance in a line, ash that falls where you stand, and a step behind you. Each has a marker you can read and dodge.
+- **The path trials' teachers show each move first** (Rowan in the ring, Juni at the line), then you try it.
+- **Emotes set right on the boy:** the hands meet in Clap, Sit is on the ground, and Cry is now Disappointed (a quiet slump, for a drop you didn't want).
+- **The Sharpshooter's scope keeps its aim:** the same point under the crosshair, scoped in or out.
+- **Nothing looks wrong any more** (and the story bot now checks for each of these, so they stay fixed):
+  - Nobody walks on air. Feet are measured from where each body stands, so the Company and the iron hounds stay on the ground, and props sit on the hills.
+  - People and beasts in the distance are still bodies of their real models, not pills. The cost stays the same: one draw per kind.
+  - A scene waits for its cast to load, so no stand-in ever appears in a cutscene.
+  - Hands stay out of bodies: a hand that ends up inside a chest is reached back out, and Rowan's hand goes round his belly to the hilt, not through it. A check plays every cast member through every clip and fails on any clipping.
+  - Rowan's fingers close round his sword's grip, and the hilt sits in his fist instead of at his wrist.
+  - Buildings have their models' real shapes: you can climb stairs and steps, walls block, and the woodpile is solid.
+  - Nobody stands between the camera and whoever is speaking: training dummies, posts and people are all checked, and the camera moves when they're in the way.
+- **Kinder words:** Rowan tells you plainly you could become the greatest of this generation. A pass over the lines removed a few that didn't fit (the letter is addressed to "Sprout", since you have no other name).
+- **Smaller fixes:**
+  - The Gear, Web and Journal keys hide during scenes.
+  - The silverleaf no longer floats.
+  - Reopening the game mid-trial no longer breaks it.
+  - (First world) Catching a Tide thief no longer shows the Wishthief's banner.
+
 ### Lacuna opens: the crack on the Verge, real hills, and a game that teaches itself (1.5.0)
 
 - **Lacuna is part of the game.** Once your account has beaten all four of the Granted in Caelum, the crack in the air on the Verge widens and lets you through. Your hero falls into the other side and wakes there with almost nothing. Back through the tear in the Wakewood glade (once you have a path) returns you to the Verge. A Lacuna story already under way carries on as it was; a new one starts only through the crack.

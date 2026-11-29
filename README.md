@@ -170,7 +170,7 @@ also keeps its own beat instead of the frame that noticed it.
 ### Unwritten contracts, things to read, and beasts with moves of their own (1.5.2)
 
 - **Unwritten contracts, one a day.** After Thessaly's first contract, she waits by the tavern with a new one each day (a green ↻ shows when it's ready). The Unbound have cut their mark somewhere in the land: the Hollow Oak, the Deepwood Stone, the Boundary Post, the Drovers' Stone or the Eastern Cairn. Settle the restless beasts round it, break the mark, and the Ninth Hand pays you in experience and a piece of gear that is Keen or better.
-- **Things to read.** Twelve signs, plaques and scratches round the land. Press F by one to read it:
+- **Things to read.** Nineteen signs, plaques and scratches round the land. Press F by one to read it:
   - the well stone, the Guild's charter (with a note pencilled in), and the Hounds' rules on the training-ground board;
   - a child's chalk drawing in the plaza, the stone Juni left at the glade, and the Wakewood's waymarker;
   - Brightwater's sign, which mentions you can swim, and others.

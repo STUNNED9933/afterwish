@@ -1164,6 +1164,15 @@ export function follow(actors, land, opts = {}) {
         }
       }
       separate(Object.keys(slot).map((w) => actors[w]).filter((a) => a && !a.away), me, 1.0, land);
+      // (1.5.1) and never inside a foe (Ilse's place behind the hero was sometimes where Vesper stood)
+      if (foes.length) for (const w of Object.keys(slot)) {
+        const a = actors[w];
+        if (!a || a.away) continue;
+        for (const f of foes) {
+          const dx = a.x - f.x, dz = a.z - f.z, d = Math.hypot(dx, dz), want = (f.r || 0.6) + 0.55;
+          if (d < want) { const k = d > 0.01 ? want / d : 0; a.x = d > 0.01 ? f.x + dx * k : f.x + want; a.z = d > 0.01 ? f.z + dz * k : f.z; a.sync(); }
+        }
+      }
       for (const who of Object.keys(slot)) {
         const a = actors[who];
         if (!a) continue;

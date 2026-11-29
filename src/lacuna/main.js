@@ -3268,6 +3268,12 @@ async function playVesper() {
 function fightTick(dt) {
   if (!boss || cutscene.active) return;
   boss.t += dt;
+  // (1.5.1) the Hounds stand where the scene left them: whoever he walks into steps aside (he walked through Ilse)
+  for (const [who, a] of Object.entries(company)) {
+    if (who === 'vesper' || !a || boss.b.dead) continue;
+    const dx = a.x - boss.b.x, dz = a.z - boss.b.z, d = Math.hypot(dx, dz), want = 1.15;
+    if (d < want) { const k = d > 0.01 ? want / d : 0; a.x = d > 0.01 ? boss.b.x + dx * k : boss.b.x + want; a.z = d > 0.01 ? boss.b.z + dz * k : boss.b.z; if (world.land) world.land.pushOut(a, 0.35); a.sync(); }
+  }
   vesperSpells(dt); // (1.5.1) his magic, from range and close
   if (boss.stage === 1) {
     // Ilse keeps him on his feet; he cannot touch Vesper; it ends when it must

@@ -1415,7 +1415,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 }
 // ---- (1.5.1) tales: Lacuna's side quests
 {
-  const { TALES, TALE_IDS, FROST_AT, ILSE_STONE, SASH_DOOR } = await import('../src/lacuna/tales.js');
+  const { TALES, TALE_IDS, FROST_AT, ILSE_STONE, SASH_DOOR, HESTA_AT } = await import('../src/lacuna/tales.js');
   const { UNIQUES, UNIQUE_IDS, valid } = await import('../src/lacuna/loot.js');
   const { CAST } = await import('../src/lacuna/actor.js').catch(() => ({ CAST: null }));
   const { STAGE_AT_LEAST, HOME } = await import('../src/lacuna/story.js');
@@ -1432,7 +1432,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...a keepsake is valid gear (the server takes it)', valid({ id: 'x1', slot: 'charm', r: 6, u: 'frostbell', ilvl: 20, stars: 0 }) && valid({ id: 'x2', slot: 'charm', r: 6, u: 'thimble', ilvl: 20, stars: 0 }));
   check('...everyone in them is one of the cast', !CAST || TALE_IDS.every((id) => CAST[TALES[id].giver] && Object.keys(TALES[id].cast || {}).every((w) => CAST[w])));
   const free = (p, r = 0.6) => !land.near(p.x, p.z, r + 0.5).some((o) => o.kind !== 'water' && o.shape === 'circle' ? Math.hypot(o.x - p.x, o.z - p.z) < o.r + r : o.shape === 'box' && Math.abs(o.x - p.x) < (o.hw || 0) + r && Math.abs(o.z - p.z) < (o.hd || 0) + r);
-  check('...the frostbells, the stone and the Sash\'s door are on open ground (not in a rock, a tree or a house)', FROST_AT.every((p) => free(p, 0.3)) && free(ILSE_STONE, 0.5) && free(SASH_DOOR, 0.3));
+  check('...the frostbells, the stone, the Sash\'s door and Hesta\'s place are on open ground (not in a rock, a tree or a house)', FROST_AT.every((p) => free(p, 0.3)) && free(ILSE_STONE, 0.5) && free(SASH_DOOR, 0.3) && free(HESTA_AT, 0.4));
   check('...they open later in the story, not before', !TALES.glass.opens({ stage: 'report' }) && TALES.glass.opens({ stage: 'invitation' }) && !TALES.stone.opens({ stage: 'mourning' }) && TALES.stone.opens({ stage: 'act2' }) && !TALES.stone.opens({ stage: 'wards' }) && STAGE_AT_LEAST({ stage: 'act2' }, 'report'));
   check('...a hunt counts its own kind near its own place', TALES.staff.steps.some((st) => st.kind === 'hunt' && st.type === 'wolf' && st.n > 0 && st.at && st.r > 0) && TALES.staff.gift && TALES.staff.gift.sorrel.staff);
   const { OLD_ROWAN, PROP_SCALE } = await import('../src/lacuna/land.js');

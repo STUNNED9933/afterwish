@@ -39,6 +39,10 @@ const THESSALY_AT = { x: TAVERN.x + Math.cos(toPlazaT) * 4.4 - Math.cos(toPlazaT
 export { CAIRN };
 export { THESSALY_AT };
 
+// Brightwater's shrine, where people leave river stones for luck: Ilse's sister lives by the lake
+export const HESTA_AT = { x: 133, z: 86 };
+const SHRINE = { x: 136, z: 89 };
+
 /** Where a tale's cast stand, facing whom (computed: some of them face the hero's way in). */
 const at = (p, face = null, loop = 'idle') => ({ x: p.x, z: p.z, face, loop });
 
@@ -122,6 +126,21 @@ export const TALES = {
       { kind: 'hunt', type: 'golem', n: 2, at: CAIRN, r: 28, text: 'Settle the restless cairn golems round the carved cairn (the north stones, past the quarry road)', lead: 'The carved cairn' },
       { kind: 'meet', at: CAIRN, r: 2.6, text: 'Lay your hand on the carving', lead: 'The carved cairn', scene: cairnMeet },
       { kind: 'talk', who: 'thessaly', text: 'Tell Thessaly what you felt (by the tavern)', label: 'Talk to Thessaly', scene: cairnEnd },
+    ],
+  },
+  letter: {
+    name: 'Dear Hesta',
+    giver: 'rowan',
+    where: 'Rowan, wherever the Hounds are',
+    // once the contracts are done and the lake is safe again
+    opens: (s) => STAGE_AT_LEAST(s, 'report') && !['tower', 'wards'].includes(s.stage),
+    xp: 800,
+    keepsake: 'riverstone',
+    cast: { hesta: [{ from: 1, to: 1, ...at(HESTA_AT, 'shrine') }] },
+    steps: [
+      { kind: 'talk', who: 'rowan', text: 'Rowan wants a word', label: 'Talk to Rowan', scene: letterStart },
+      { kind: 'meet', at: HESTA_AT, r: 3.2, text: 'Take Rowan\'s letter to Ilse\'s sister, Hesta (the shrine at Brightwater, south-east)', lead: 'Hesta', scene: letterHesta },
+      { kind: 'talk', who: 'rowan', text: 'Give Rowan what Hesta sent', label: 'Give Rowan what Hesta sent', scene: letterEnd },
     ],
   },
 };
@@ -332,6 +351,62 @@ async function cairnEnd(a) {
   await a.say('thessaly', '...There is no keep of white stone in Lacuna. I have seen every map the crown owns.', { to: 'hero' });
   await a.say('thessaly', 'And the mark broke when you touched it. That makes twice: the Glass, and now this.');
   await a.say('thessaly', 'Here. Every hand of the Ninth carries one. Don\'t show anyone. It doesn\'t exist.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function letterStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  a.sheathe('rowan', true);
+  await a.say('rowan', 'Sprout. You can write, can\'t you? Properly. Letters the right way round.', { to: 'hero' });
+  await a.say('hero', 'I think so.', { to: 'rowan' });
+  await a.say('rowan', 'Ilse had a sister. Hesta. Lives out at Brightwater, by the lake. Somebody should have written to her months ago. Somebody was me.', { to: 'hero' });
+  await a.say('rowan', 'I\'ve tried. I get as far as "Dear Hesta" and then I\'m looking at the wall for an hour.');
+  await a.say('rowan', 'So. I\'ll say it, you write it. Ready?');
+  await a.say('', 'He paces. It takes him a long time to start, and then it doesn\'t stop: how Ilse patched up every one of them, how she sang badly on long roads, how she stood in front of a boy she\'d known a year and didn\'t think twice.');
+  await a.say('rowan', '...Don\'t read it back. Just take it to her.', { to: 'hero' });
+  await a.say('rowan', 'I\'ll know if it was wrong by her face. I don\'t want to see it.');
+  a.talkCam(false);
+  a.quiet();
+  await a.fade(1, 0.5);
+  a.bars(false);
+}
+
+async function letterHesta(a) {
+  const me = a.ctx.me;
+  a.bars(true);
+  await a.fade(1, 0.4);
+  const out = Math.atan2(me.z - HESTA_AT.z, me.x - HESTA_AT.x);
+  a.hero(HESTA_AT.x + Math.cos(out) * 1.5, HESTA_AT.z + Math.sin(out) * 1.5, out + Math.PI);
+  a.actor('hesta').face(me.x, me.z);
+  await a.camera([HESTA_AT.x + Math.cos(out + 0.9) * 4, 1.6, HESTA_AT.z + Math.sin(out + 0.9) * 4], [SHRINE.x * 0.3 + HESTA_AT.x * 0.7, 0.9, SHRINE.z * 0.3 + HESTA_AT.z * 0.7], 0);
+  await a.fade(0, 0.8);
+  await a.say('', 'A woman is setting a river stone on the shrine. She has Ilse\'s way of standing, as if she is about to tell you to sit down.', { cam: false });
+  a.talkCam(true);
+  await a.say('hesta', 'You\'re the small one. From the Hounds. She wrote about you.', { to: 'hero' });
+  await a.say('', 'She reads the letter twice. The second time she laughs at something, and then she doesn\'t.');
+  await a.say('hesta', 'He never could spell. She used to say his letters were like being shouted at by a kind dog.');
+  await a.say('hesta', 'Here. Give him this.');
+  await a.say('', 'A rag doll, very old, covered in stitches. Terrible ones round the arms, better ones further down, and near the end, small and neat and perfect.');
+  await a.say('hesta', 'She practised on it. Every stitch she ever learned is on there somewhere. He should have it.', { to: 'hero' });
+  await a.say('hesta', 'And this is for you. For the shrine, or for your pocket. Everyone needs a little luck.');
+  a.talkCam(false);
+  a.quiet();
+  await a.fade(1, 0.6);
+  a.bars(false);
+}
+
+async function letterEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('rowan', 'Well? Did she...', { to: 'hero' });
+  await a.say('hero', 'She laughed. Then she sent you this.', { to: 'rowan' });
+  await a.say('', 'Rowan turns the doll over in his big hands, reading the stitches the way you would read a letter.');
+  await a.say('rowan', '...These are awful.', { to: 'hero' });
+  await a.say('rowan', 'Look. They get better.');
+  await a.say('rowan', 'Thank you, Sprout. Go on. I\'m... I\'m fine. Go on.');
   a.talkCam(false);
   a.quiet();
   a.bars(false);

@@ -37,6 +37,7 @@ export const CHATTER = [
   { tale: 'kite', lines: ['Pell\'s telling everyone a Hound got his kite down. He says it was easy.', 'Was it?', 'He\'s eight. Everything\'s easy.'] },
   { tale: 'glass', lines: ['Wren of the Silver Sash was out on her step today. Smiling, even.'] },
   { tale: 'staff', lines: ['Sorrel\'s got a new staff. Hums to it, my sister says.'] },
+  { tale: 'letter', lines: ['Rowan\'s been carrying a rag doll about. Nobody\'s brave enough to ask.'] },
   { tale: 'stone', lines: ['Someone leaves silverleaf on Ilse\'s stone. Fresh, every time I pass.'] },
 ];
 

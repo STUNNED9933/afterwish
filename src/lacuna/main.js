@@ -38,7 +38,7 @@ import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -2655,6 +2655,7 @@ function taleRefresh() {
       else if (sp.face === 'stone') a.face(ILSE_STONE.x, ILSE_STONE.z);
       else if (sp.face === 'roof') a.face(KITE_AT.x, KITE_AT.z);
       else if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z);
+      else if (sp.face === 'shrine') a.face(136, 89);
       a.loop(sp.loop || 'idle');
     }
   }
@@ -4328,6 +4329,7 @@ const BOT = {
   /** (1.5.1) The tales: which are offered, in hand (at which step), done; and where the next thing to do is. */
   tales() { return { offered: TALE_IDS.filter(taleOffered), at: Object.fromEntries(TALE_IDS.map((id) => [id, taleAt(id)])), done: { ...(story.talesDone || {}) }, lead: taleLead(), side: $('side-quest').textContent, marks: [...document.querySelectorAll('.talemark')].filter((e) => e.style.display !== 'none').length }; },
   taleWho(who) { const a = taleWho(who); return a ? { x: a.x, z: a.z } : null; },
+  taleTalk(id) { return taleStep(id); },
   keepActor(a) { debugActors.push(a); },
   camHold(at, look) { debugCam = at ? { at, look } : null; },
   newActor(id) { const a = new Actor(view.scene, id, {}); a.place(me.x + 200, me.z + 200, 0); return a; },

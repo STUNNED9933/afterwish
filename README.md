@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Dear Hesta, and more (1.5.3)
+
+- **A tale for Rowan: Dear Hesta.** Ilse had a sister at Brightwater, and Rowan never wrote to her. He can't get past "Dear Hesta", so you write it for him and take it to her at the lake shrine. She sends back something of Ilse's for him. (Hesta's River Stone)
+
 ### Unwritten contracts, things to read, and beasts with moves of their own (1.5.2)
 
 - **Unwritten contracts, one a day.** After Thessaly's first contract, she waits by the tavern with a new one each day (a green ↻ shows when it's ready). The Unbound have cut their mark somewhere in the land: the Hollow Oak, the Deepwood Stone, the Boundary Post, the Drovers' Stone or the Eastern Cairn. Settle the restless beasts round it, break the mark, and the Ninth Hand pays you in experience and a piece of gear that is Keen or better.

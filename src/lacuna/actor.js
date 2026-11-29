@@ -18,6 +18,8 @@ export const CAST = {
   odile: { model: 'l_odile', name: 'Magistra Odile', height: 1.68, colour: 0x2a3f7a },
   dace: { model: 'l_dace', name: 'Dace', height: 1.84, colour: 0xc8ccd6 },
   wren: { model: 'l_wren', name: 'Wren', height: 1.68, colour: 0x5a3a7a },
+  // (1.5.3) Hesta, Ilse's sister, at Brightwater (a tale's)
+  hesta: { model: 'v_farmer_f', name: 'Hesta', height: 1.66, colour: 0x8a5a4a },
   // (1.5.1) Pell, a boy of Sunmere (a tale's): the main game's village child
   pell: { model: 'v_child', name: 'Pell', height: 1.08, colour: 0x8a6a3a },
   // (0.99.26) Vesper of the Unbound

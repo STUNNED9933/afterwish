@@ -78,8 +78,12 @@ export const UNIQUES = {
   slipstream: { slot: 'boots', name: 'Slipstream Greaves', lore: 'Run, and keep running, and the ground forgets to slow you.', aff: { hopCap: 0.25, move: 0.08 } },
   string: { slot: 'charm', name: 'Juni\'s Spare String', lore: '"Give it back when you\'re done." You will not be done.', aff: { proj: 0.1 }, flat: { fork: 1 } },
   ridge: { slot: 'charm', name: 'Eye of the Ridge', lore: 'From the top of the old watchtower you can see the whole land. So can this.', aff: { crit: 0.06, critMult: 0.3 }, key: 'eagleEye' },
+  // (1.5.1) keepsakes: given at the end of a tale, never dropped
+  frostbell: { slot: 'charm', tale: true, name: 'Wren\'s Frostbell', lore: 'Her mother\'s. It goes colder when something that matters is near. It is never quite warm.', aff: { stillDmg: 0.2, crit: 0.04, cdr: 0.05 } },
+  thimble: { slot: 'charm', tale: true, name: 'Ilse\'s Silver Thimble', lore: 'She mended every coat the Hounds owned with it. Juni says it\'s yours now. She says it twice.', aff: { regen: 0.35, life: 0.4, hp: 0.06 } },
 };
-export const UNIQUE_IDS = Object.keys(UNIQUES);
+/** The uniques that drop (the keepsakes are only ever given). */
+export const UNIQUE_IDS = Object.keys(UNIQUES).filter((k) => !UNIQUES[k].tale);
 
 export const MAX_STARS = 5;
 export const STAR = 0.1;

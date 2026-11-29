@@ -25,6 +25,10 @@ function clearStart(to, dist, toward) {
 }
 
 export const STORY_KEY = 'lacuna-story-v1';
+/** The story's stages, in order. */
+export const STAGE_ORDER = ['new', 'stumble', 'rescued', 'waking', 'asking', 'days', 'crystal', 'path', 'ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2'];
+/** (1.5.1) Whether the story has come as far as `stage`. */
+export const STAGE_AT_LEAST = (s, stage) => STAGE_ORDER.indexOf(s.stage || 'new') >= STAGE_ORDER.indexOf(stage);
 export const QUESTS = {
   stumble: { name: 'Waking Up', goal: 'Find a way out of the glade' },
   rescued: { name: 'Waking Up', goal: 'Sorrel is studying the crack. Go and see.' },
@@ -1132,7 +1136,7 @@ export function follow(actors, land, opts = {}) {
       if (foes.length && !this.called && opts.call) { this.called = true; opts.call(); }
       for (const [who, [back, side]] of Object.entries(slot)) {
         const a = actors[who];
-        if (!a) continue;
+        if (!a || a.away) continue; // (1.5.1) away: somewhere a tale has them waiting
         let tx = me.x + fx * back - fz * side, tz = me.z + fz * back + fx * side, stop = 0.6, foe = null;
         if (foes.length && REACH[who]) {
           foe = foes.reduce((p, q) => (Math.hypot(q.x - a.x, q.z - a.z) < Math.hypot(p.x - a.x, p.z - a.z) ? q : p));
@@ -1157,11 +1161,11 @@ export function follow(actors, land, opts = {}) {
           }
         }
       }
-      separate(Object.keys(slot).map((w) => actors[w]).filter(Boolean), me, 1.0, land);
+      separate(Object.keys(slot).map((w) => actors[w]).filter((a) => a && !a.away), me, 1.0, land);
       for (const who of Object.keys(slot)) {
         const a = actors[who];
         if (!a) continue;
-        if (a.looping !== 'idle' && !a.once && !a.held) a.loop('idle'); // (0.99.27) walk or run: the actor's own feet decide
+        if (a.looping !== 'idle' && !a.once && !a.held && !a.away) a.loop('idle'); // (0.99.27) walk or run: the actor's own feet decide
         a.update(dt);
       }
     },

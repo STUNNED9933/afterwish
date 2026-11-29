@@ -1334,4 +1334,27 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...every lesson names its key', LESSONS.every((L) => L.id && L.key && L.text) && new Set(LESSONS.map((L) => L.id)).size === LESSONS.length);
   console.log(`${pass} passed, ${failed} failed (after the coach)`);
 }
+// ---- (1.5.1) tales: Lacuna's side quests
+{
+  const { TALES, TALE_IDS, FROST_AT, ILSE_STONE, SASH_DOOR } = await import('../src/lacuna/tales.js');
+  const { UNIQUES, UNIQUE_IDS, valid } = await import('../src/lacuna/loot.js');
+  const { CAST } = await import('../src/lacuna/actor.js').catch(() => ({ CAST: null }));
+  const { STAGE_AT_LEAST } = await import('../src/lacuna/story.js');
+  const land = new Land();
+  land.all();
+  let ok = TALE_IDS.length >= 2;
+  for (const id of TALE_IDS) {
+    const T = TALES[id];
+    ok = ok && T.name && T.xp > 0 && T.steps.length >= 2 && T.steps[0].kind === 'talk' && T.steps[0].who === T.giver;
+    ok = ok && T.steps.every((st) => st.text && (st.kind !== 'gather' || (st.n === st.spots.length && st.label)) && (st.kind !== 'talk' || typeof st.scene === 'function') && (st.kind !== 'meet' || (st.at && typeof st.scene === 'function')));
+  }
+  check('Tales (1.5.1): each has a giver, steps that make sense, a scene for every talk and meeting', ok);
+  check('...each keepsake is a unique of its own, given but never dropped', TALE_IDS.every((id) => UNIQUES[TALES[id].keepsake] && UNIQUES[TALES[id].keepsake].tale && !UNIQUE_IDS.includes(TALES[id].keepsake)));
+  check('...a keepsake is valid gear (the server takes it)', valid({ id: 'x1', slot: 'charm', r: 6, u: 'frostbell', ilvl: 20, stars: 0 }) && valid({ id: 'x2', slot: 'charm', r: 6, u: 'thimble', ilvl: 20, stars: 0 }));
+  check('...everyone in them is one of the cast', !CAST || TALE_IDS.every((id) => CAST[TALES[id].giver] && Object.keys(TALES[id].cast || {}).every((w) => CAST[w])));
+  const free = (p, r = 0.6) => !land.near(p.x, p.z, r + 0.5).some((o) => o.kind !== 'water' && o.shape === 'circle' ? Math.hypot(o.x - p.x, o.z - p.z) < o.r + r : o.shape === 'box' && Math.abs(o.x - p.x) < (o.hw || 0) + r && Math.abs(o.z - p.z) < (o.hd || 0) + r);
+  check('...the frostbells, the stone and the Sash\'s door are on open ground (not in a rock, a tree or a house)', FROST_AT.every((p) => free(p, 0.3)) && free(ILSE_STONE, 0.5) && free(SASH_DOOR, 0.3));
+  check('...they open later in the story, not before', !TALES.glass.opens({ stage: 'report' }) && TALES.glass.opens({ stage: 'invitation' }) && !TALES.stone.opens({ stage: 'mourning' }) && TALES.stone.opens({ stage: 'act2' }) && !TALES.stone.opens({ stage: 'wards' }) && STAGE_AT_LEAST({ stage: 'act2' }, 'report'));
+  console.log(`${pass} passed, ${failed} failed (after the tales)`);
+}
 if (failed) process.exitCode = 1; // (1.5) and after the blocks below it

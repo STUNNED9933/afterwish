@@ -1,0 +1,89 @@
+// (1.5) The loading screen, for both worlds. It is in the page's HTML (#boot), so it shows the moment the page opens,
+// before any script has run, instead of a blank or frozen picture. The game then fills its bar from real progress
+// (models loaded and warmed, the land built) and shows a tip, and lets it go when the world is ready to play; never
+// longer than `max`, so a model that will not load cannot hold anyone at the door.
+
+export class Loading {
+  /** tips: short lines shown while it fills (one, changing every few seconds). */
+  constructor(tips = []) {
+    this.el = document.getElementById('boot');
+    this.tips = tips;
+    this.tipAt = Math.floor(Math.random() * Math.max(1, tips.length));
+    this.shownAt = performance.now();
+    this.waiting = null;
+    if (this.el) this.tip();
+  }
+
+  get open() {
+    return !!this.el && !this.el.classList.contains('gone');
+  }
+
+  tip() {
+    const t = this.el && this.el.querySelector('.boot-tip');
+    if (!t || !this.tips.length) return;
+    t.textContent = this.tips[this.tipAt++ % this.tips.length];
+  }
+
+  /** Show it again (a journey: through the crack, to another map): `title` over the bar. */
+  show(title = '') {
+    if (!this.el) return;
+    this.el.classList.remove('gone', 'fading');
+    this.shownAt = performance.now();
+    this.title(title);
+    this.set(0);
+    this.tip();
+  }
+
+  title(text) {
+    const h = this.el && this.el.querySelector('.boot-what');
+    if (h) h.textContent = text || 'Loading';
+  }
+
+  set(k) {
+    const bar = this.el && this.el.querySelector('.boot-bar i');
+    if (bar) bar.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`;
+  }
+
+  hide() {
+    if (!this.el || this.el.classList.contains('gone')) return;
+    this.set(1);
+    this.el.classList.add('fading');
+    clearTimeout(this.goneT);
+    this.goneT = setTimeout(() => this.el.classList.add('gone'), 450);
+  }
+
+  /**
+   * Fill the bar from `progress()` (0 to 1, polled each frame) and hide once it reaches 1, after at least `min` ms and
+   * at most `max`. Resolves when hidden. A second call replaces the first.
+   */
+  until(progress, { min = 500, max = 15000, title } = {}) {
+    if (!this.el) return Promise.resolve();
+    if (title !== undefined) this.title(title);
+    if (this.waiting) this.waiting.cancel();
+    const start = performance.now();
+    let tipT = start, shown = 0, cancelled = false;
+    return new Promise((resolve) => {
+      this.waiting = { cancel: () => { cancelled = true; resolve(); } };
+      const tick = () => {
+        if (cancelled) return;
+        const now = performance.now();
+        let k = 0;
+        try { k = Math.max(0, Math.min(1, progress())); } catch { k = 0; } // (not ready yet: `max` still lets it go)
+        shown += (Math.max(shown, k) - shown) * 0.25; // eased, never going back
+        this.set(shown);
+        if (now - tipT > 4500) { tipT = now; this.tip(); }
+        if ((k >= 1 && now - start >= min) || now - start >= max) {
+          this.waiting = null;
+          this.hide();
+          resolve();
+          return;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+}
+
+/** The markup and style, the same in both pages (written into each index.html by hand: it must not wait for script). */
+export const BOOT_NOTE = 'see #boot in src/index.html and src/lacuna/index.html';

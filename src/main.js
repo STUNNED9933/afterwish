@@ -12,6 +12,8 @@ import * as trialApi from './net/trial-api.js';
 import { CLASSES, CLASS_IDS } from './sim/classes.js';
 import { AUGMENTS } from './sim/augments.js';
 import { Renderer } from './render/renderer.js';
+import { loadStats } from './render/rigged.js';
+import { Loading } from './ui/loading.js';
 import { Hud, Tooltip, svg } from './ui/hud.js';
 import { Inventory, itemCell } from './ui/inventory.js';
 import { Town } from './ui/town.js';
@@ -100,6 +102,25 @@ async function checkNewest() {
 checkNewest();
 
 function start(hot = {}) {
+  // (1.5) the loading screen (in the page from the first moment): gone once the title is up; back on the way into the
+  // world, and on arriving somewhere whose people are still loading, until they are ready to be drawn
+  const loading = new Loading([
+    'Space parries: just as a blow lands, for a perfect parry. Shift dashes.',
+    'Hold a skill key to see where it lands; let go to cast. Right-click puts it down.',
+    'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
+    'T opens your talents; at level 10 you choose a subclass.',
+    'Haven heals you. Stand in a blue portal to travel on.',
+    'Immortal and Eternal gear can be auto-scrapped never: tick them under Never scrap.',
+    'Beat all four Granted in Caelum and something opens in Haven.',
+  ]);
+  const arrive = (title, { min = 500, max = 9000 } = {}) => {
+    loading.show(title);
+    return loading.until(() => {
+      const r = loadStats.started ? loadStats.done / loadStats.started : 1;
+      const warm = !renderer.warm || renderer.warm.stats.pending === 0;
+      return r >= 1 && warm ? 1 : 0.15 + 0.75 * r;
+    }, { min, max });
+  };
   const canvas = $('game');
   let renderer;
   try {
@@ -536,6 +557,7 @@ function start(hot = {}) {
     resetViews();
     sfx.unlock();
     setMode('play');
+    arrive('The Echo Ring'); // (1.5)
   }
 
   /** Go to town. The world there is the saved character standing in an empty arena. */
@@ -548,6 +570,7 @@ function start(hot = {}) {
     $('ring-bank').classList.add('hidden');
     town.lastCache = null;
     setMode('town');
+    arrive('Haven'); // (1.5)
   }
 
   // ------------------------------------------------------- the Weekly Echo
@@ -763,6 +786,7 @@ function start(hot = {}) {
     resetViews();
     sfx.unlock();
     setMode('play');
+    arrive(world.map ? world.map.name : 'Into the world'); // (1.5)
     // (1.0) once the Wishkeep is open, the day starts there (Haven is a walk or the Waygate away)
     if (world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: KEEP.map });
     else hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10);
@@ -6340,6 +6364,8 @@ function start(hot = {}) {
         // (the same map object already built only needs showing: building scenery is not free)
         if (renderer.mapRef !== world.map || renderer.mapId !== world.map.id) renderer.setMap(world.map);
         else if (!renderer.exploreGroup.visible) renderer.setEnvironment('explore');
+        // (1.5) people here who have not loaded yet: the loading screen until they can be drawn (not a hitch per face)
+        { const name = world.map.name; setTimeout(() => { if (loadStats.done < loadStats.started && !loading.open) arrive(name, { min: 300, max: 6000 }); }, 80); }
         renderer.reset();
         renderer.camTarget.set(p.x, 0, p.z);
         tune();
@@ -6636,6 +6662,7 @@ function start(hot = {}) {
 
   setMode('title');
   requestAnimationFrame(frame);
+  loading.until(() => 1, { min: 350, title: 'Loading' }); // (1.5) the title is up
 }
 
 // Inside the Claude artifact viewer, `hot` restores state across a republish.

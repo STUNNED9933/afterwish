@@ -21,7 +21,8 @@ import { CombatFx, HUES } from './combatfx.js';
 import { glyph, LACUNA_GLYPH, CLASS_HUE } from '../ui/skillglyphs.js';
 import { groundAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN } from './land.js';
 import { placeBuilding } from '../render/buildings.js';
-import { loadRigged, loadWeapon, instantiate, RIGGED, preload } from '../render/rigged.js';
+import { loadRigged, loadWeapon, instantiate, RIGGED, preload, loadStats } from '../render/rigged.js';
+import { Loading } from '../ui/loading.js';
 import { Interest, SEND_HZ, apply, decode, PLAYER_ID } from './net.js';
 import { LACUNA_NET } from './room.js';
 import { SERVERS } from '../net/servers.js';
@@ -85,6 +86,24 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.un
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { const m = sound.toggleMute(); drawMute(); note(m ? 'Sound off (M)' : 'Sound on (M)'); } });
 }
 const view = new LandView(canvas, world);
+// (1.5) the loading screen (in the page from the first moment): filled by the models loading and warming and the land
+// round you being built, then let go. Tips while it fills
+const LACUNA_TIPS = [
+  'Shift dodges. Dodge just as a blow is about to land for a perfect dodge: the world slows, and your next blow is a counter.',
+  'Click again and again for a string of four blows; the fourth hits hardest. Hold the button for a heavy blow, and let go as the ring fills.',
+  'Every blow that lands and every dodge fills your Phasewalk. Full, press V: time stops round you.',
+  'I opens your gear, P the technique web, J the journal. New finds wait in the gear box.',
+  'Beasts give up the chase when they lose patience: the bar under their health shows how much they have left.',
+  'Ctrl walks and runs again. Space jumps; jump twice in the air, and from walls.',
+  'Hold Alt to use the mouse on the screen without turning the camera.',
+];
+const loading = new Loading(LACUNA_TIPS);
+loading.until(() => {
+  const models = loadStats.started ? loadStats.done / loadStats.started : 0;
+  const land = Math.min(1, view.stats.built / 9);
+  const warm = view.warm && view.warm.stats.pending === 0 ? 1 : 0;
+  return models >= 1 && land >= 1 && warm ? 1 : 0.1 + 0.45 * models + 0.35 * land + 0.1 * warm;
+}, { min: 700, max: 20000, title: 'Opening the land' });
 const crowd = new Crowd(view.scene, 150);
 const fx = new Fx(view.scene, $('fxlayer'));
 const cfx = new CombatFx(view.scene); // (1.3) the look of a fight: cuts, sparks, shockwaves, afterimages

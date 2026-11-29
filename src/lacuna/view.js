@@ -10,7 +10,8 @@ import { LAND, HALF, CHUNKS, groundAt, LAKE, noise } from './land.js';
 import { placeBuilding, TOWN_SET } from '../render/buildings.js';
 import { CREATURES } from '../render/creatures.js';
 import { WATCHTOWER } from './land.js';
-import { RIGGED } from '../render/rigged.js';
+import { RIGGED, setWarmer } from '../render/rigged.js';
+import { makeWarmer } from '../render/warm.js';
 // (0.99.29) the Thornhog's own model (made for Lacuna; registered here, as the main game does its own)
 if (!RIGGED.e_thornhog) RIGGED.e_thornhog = { url: 'models/e_thornhog.glb', height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'] };
 import { Lively } from './lively.js';
@@ -124,6 +125,7 @@ export class LandView {
     this.scene.background = new THREE.Color(SKY);
     this.scene.fog = new THREE.Fog(SKY, DRAW * 0.42, DRAW);
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, DRAW + 25);
+    setWarmer((this.warm = makeWarmer(this.renderer, () => this.scene, () => this.camera))); // (1.5) models warmed before their first frame
     this.scene.add(new THREE.HemisphereLight(0xdfefff, 0x5d6b3a, 1.15));
     const sun = (this.sun = new THREE.DirectionalLight(0xfff1d6, 2.1));
     sun.castShadow = true;

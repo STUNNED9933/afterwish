@@ -17,6 +17,8 @@ import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius } from './biomes
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, addRim } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
+import { setWarmer } from './rigged.js';
+import { makeWarmer } from './warm.js';
 import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 import { propInstances, PROPS } from './props.js';
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
@@ -105,6 +107,7 @@ export class Renderer {
     this.scene.fog = new THREE.Fog(0x0a0d16, 42, 90);
 
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 220);
+    setWarmer((this.warm = makeWarmer(this.renderer, () => this.scene, () => this.camera))); // (1.5) models warmed before their first frame
     this.camOffset = new THREE.Vector3(0, 23, 15.5);
     this.camTarget = new THREE.Vector3();
     this.zoom = 1;

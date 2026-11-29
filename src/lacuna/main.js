@@ -224,11 +224,91 @@ function pose(h, dt, s) {
       }
     }
   }
+  const emDef = a.em && a.em.def;
   h.rig.update(dt, { ...s, emote, emoteOnce, emoteStart, walkAs: a.carry ? 'ual_Walk_Carry_Loop' : null, attackStart: a.start, attackDur: Math.min(0.4, a.period * 0.6), period: h.cls === 'archer' ? a.period : 0, move: a.move, moveDur: a.moveDur, spinning: a.spinT > 0, hitStart: a.hit, cancelMove: a.cancel });
+  emoteFix(h, emDef ? a.em : null, dt); // (1.5.1) clap, sit and the slump, set right on top of their clips
   a.start = false;
   a.cancel = false;
   a.move = null;
   a.hit = false;
+}
+/**
+ * (1.5.1) Emotes, corrected on top of their clips (the clips were made for grown-ups: on the boy, the hands of a clap
+ * never met, and the sit was a chair's, in the air):
+ *   clap  the hands drawn together as they come in, so they meet
+ *   sit   on the ground: the knees straightened (legs out in front) and the body lowered till the hips rest on it
+ *   sigh  the head drops, the shoulders sag and the back rounds, with one slow breath out
+ */
+const _ef = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), m: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), id: new THREE.Quaternion() };
+function boneOf(h, name) { h.bones = h.bones || {}; if (!(name in h.bones)) h.bones[name] = h.rig.group.getObjectByName(name) || null; return h.bones[name]; }
+/** Turn `bone` (in the world) by `q`, as much as `w` of it. */
+function turnBone(bone, q, w) {
+  bone.parent.getWorldQuaternion(_ef.pq);
+  const local = _ef.pq.clone().invert().multiply(q).multiply(_ef.pq);
+  bone.quaternion.premultiply(_ef.id.clone().slerp(local, w));
+  bone.updateMatrixWorld(true);
+}
+/** Turn `bone` so `end` (a bone further down) moves toward `target`, as much as `w`. */
+function aimBone(bone, end, target, w) {
+  const at = bone.getWorldPosition(_ef.a), e = end.getWorldPosition(_ef.b);
+  const from = e.sub(at).normalize(), to = _ef.c.copy(target).sub(at).normalize();
+  turnBone(bone, _ef.q.setFromUnitVectors(from, to), w);
+}
+function emoteFix(h, em, dt) {
+  if (!h.rig) return;
+  const id = em && em.def.id;
+  const g = h.rig.group;
+  // the sit's lowering eases out when it is over
+  if (id !== 'sit' && g.position.y !== 0) { g.position.y = Math.abs(g.position.y) < 0.01 ? 0 : g.position.y * Math.max(0, 1 - dt * 10); }
+  if (!id) return;
+  em.fx = em.fx || { t: 0 };
+  em.fx.t += dt;
+  h.rig.group.updateMatrixWorld(true);
+  if (id === 'clap') {
+    const lh = boneOf(h, 'L_Hand'), rh = boneOf(h, 'R_Hand');
+    if (!lh || !rh) return;
+    const L = lh.getWorldPosition(new THREE.Vector3()), R = rh.getWorldPosition(new THREE.Vector3());
+    const gap = L.distanceTo(R);
+    em.fx.min = Math.min(em.fx.min ?? gap, gap); // how near the clip ever brings them: that much nearer, they touch
+    const want = Math.max(0.035, gap - Math.max(0, em.fx.min - 0.035));
+    if (gap <= want + 0.005) return;
+    const mid = _ef.m.copy(L).add(R).multiplyScalar(0.5);
+    for (const [side, hand, at] of [['L', lh, L], ['R', rh, R]]) {
+      const target = mid.clone().add(at.clone().sub(mid).multiplyScalar(want / gap));
+      const up = boneOf(h, side + '_Upperarm'), fore = boneOf(h, side + '_Forearm');
+      if (up) aimBone(up, hand, target, 0.8);
+      if (fore) aimBone(fore, hand, target, 0.8);
+    }
+  } else if (id === 'sit') {
+    // legs out: the knees as they were standing (straight), more so as the sit settles
+    if (!em.fx.knees) em.fx.knees = ['L_Calf', 'R_Calf'].map((n) => { const b = boneOf(h, n); return b ? [b, b.quaternion.clone()] : null; }).filter(Boolean);
+    const w = Math.min(1, em.fx.t / 0.6);
+    for (const [b, q] of em.fx.knees) b.quaternion.slerp(q, w);
+    // down till the hips are on the ground
+    g.updateMatrixWorld(true);
+    const pelvis = boneOf(h, 'Pelvis');
+    if (pelvis) {
+      // in the units of the body the rig hangs from (the model is scaled): the hips' height there, less any lowering
+      const hip = g.parent.worldToLocal(pelvis.getWorldPosition(_ef.d)).y - g.position.y;
+      const unit = g.parent.getWorldScale(_ef.c).y || 1;
+      const want = -Math.max(0, hip - 0.09 / unit) * w;
+      g.position.y += (want - g.position.y) * Math.min(1, dt * 8);
+    }
+  } else if (id === 'sigh') {
+    const t = em.fx.t, len = em.len || 2.8;
+    const k = Math.min(1, t / 0.5) * Math.min(1, Math.max(0, (len - t) / 0.45)); // in, held, out
+    const breath = Math.sin(Math.min(1, Math.max(0, (t - 0.9) / 1.3)) * Math.PI); // one slow breath out
+    const lc = boneOf(h, 'L_Clavicle'), rc = boneOf(h, 'R_Clavicle');
+    if (!lc || !rc) return;
+    const right = lc.getWorldPosition(new THREE.Vector3()).sub(rc.getWorldPosition(new THREE.Vector3())).setY(0).normalize().negate(); // (the boy's right)
+    const fwd = new THREE.Vector3(0, 1, 0).cross(right).normalize();
+    const bend = (name, ang) => { const b = boneOf(h, name); if (b) turnBone(b, _ef.q.setFromAxisAngle(right, -ang), 1); }; // (forward: about his right, this way round)
+    bend('Spine01', 0.1 * k + 0.05 * breath * k);
+    bend('Spine02', 0.12 * k);
+    bend('Head', 0.42 * k);
+    // the shoulders drop and come forward a little
+    for (const [b, s] of [[lc, -1], [rc, 1]]) turnBone(b, _ef.q.setFromAxisAngle(fwd, s * 0.12 * k), 1);
+  }
 }
 const hero = makeHero();
 function wear(cls, force = false) {
@@ -3524,4 +3604,4 @@ const BOT = {
   act(k, x, z) { if (!world.ready(me, k)) return false; world.act(1, k, x, z); if (net && net.ready) net.send({ t: 'act', k, ax: +x.toFixed(2), az: +z.toFixed(2) }); return true; },
   key(code) { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); },
 };
-window.land = { THREE_V: THREE.Vector3, __tree: { WEB, pathTo }, __gain: (n) => gainXp(n, "a test"), __ground: (x, z) => heightAt(x, z), __look: (y, p) => { if (y !== undefined) { yaw = y; pitch = p; } return { yaw, pitch }; }, __scope: (on) => setScoped(on), __shape: (id, fw, fd, debug) => loadBuilding(id).then((b) => b && shapeOf(b.scene, b.size, Math.min(fw / b.size.x, fd / b.size.z), debug)), Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)
+window.land = { THREE_V: THREE.Vector3, __emote: (id) => doEmote(id), __tree: { WEB, pathTo }, __gain: (n) => gainXp(n, "a test"), __ground: (x, z) => heightAt(x, z), __look: (y, p, d) => { if (y !== undefined) { yaw = y; pitch = p; } if (d !== undefined) dist = d; return { yaw, pitch, dist }; }, __scope: (on) => setScoped(on), __shape: (id, fw, fd, debug) => loadBuilding(id).then((b) => b && shapeOf(b.scene, b.size, Math.min(fw / b.size.x, fd / b.size.z), debug)), Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)

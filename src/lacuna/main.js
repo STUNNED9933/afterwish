@@ -1560,6 +1560,7 @@ async function runScene(script, ...args) {
   for (const who of ['rowan', 'ilse', 'juni', 'sorrel', 'odile', 'vesper']) { const k = cutscene.keep(who); if (k) company[who] = k; }
   for (const who of Object.keys(taleCast)) { const k = cutscene.keep(who); if (k) taleCast[who] = k; else delete taleCast[who]; }
   cutscene.clear();
+  setTimeout(taleRefresh, 0); // (1.5.1) a tale's people back where the tale has them (a scene may have moved them)
   $('fade').style.transition = 'opacity 0.8s';
   $('fade').style.opacity = '0';
 }

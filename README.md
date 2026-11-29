@@ -173,7 +173,11 @@ also keeps its own beat instead of the frame that noticed it.
 - **A coach teaches each move once**, at the moment it first matters: the four-blow string, dodging, the perfect dodge, the counter, the heavy blow, your path's skills, Phasewalk and the technique web. Each lesson goes away as soon as you do it, and never covers a cutscene.
 - **H shows how to play:** every key, which lessons you've learned, and the optional tricks. A Help button sits by Gear, Web and Journal.
 - **Phasewalk's button is the biggest one.** A gold ring fills round it and it says READY when full.
+- **No more crash after a long session.** Every dodge and heavy blow left a little piece of GPU memory behind (the afterimage's bones), as did Lacuna's cutscene cast and the first world's Shadowdancer shadows. Over an hour or so the page ran out and crashed. All of these are now freed.
+- **Server-world heroes get the echo too,** worked out from the account's own Lacuna record rather than the browser's word.
 - **Smaller fixes:**
+  - Companions, beasts and leap landings no longer pass through rocks that sit in a hollow.
+  - A cutscene's camera is never placed inside a house.
   - A companion's line no longer sits on top of a note.
   - Lacuna's page is no longer labelled a test land.
   - (First world) The controls are in the pause menu too.

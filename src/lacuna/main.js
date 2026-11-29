@@ -3021,6 +3021,9 @@ const DRILL_AT = { x: TRAINING.line.x - 2.2, z: TRAINING.line.z + 3.2 };
   g.rotation.y = Math.atan2(TRAINING.ring.x - DRILL_AT.x, TRAINING.ring.z - DRILL_AT.z);
   view.scene.add(g);
 }
+// the lit post: a gold diamond bobbing over it (the ring on the ground is lost behind the posts from most angles)
+const drillGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+drillGem.scale.y = 1.6; drillGem.visible = false; view.scene.add(drillGem);
 function drillUse() {
   const D = DRILLS[me.cls];
   if (!D || drill || !story.path || !STAGE_AT_LEAST(story, 'ambush') || ['hunt', 'tower', 'wards'].includes(story.stage)) return [];
@@ -3053,13 +3056,18 @@ function drillEvent(ev) {
 }
 function drillTick(dt) {
   const el = $('drill');
-  if (!drill) { el.classList.add('hidden'); return; }
+  if (!drill) { el.classList.add('hidden'); drillGem.visible = false; return; }
   if (cutscene.active || me.dead || Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 45) { drill = null; note('Practice stopped.'); return; }
   drill.t -= dt;
   drill.litT -= dt;
   if (drill.litT <= 0) { drill.combo = 0; nextPost(); }
   // the lit post: a gold ring round it, again and again
   if ((drill.ring -= dt) <= 0 && drill.lit) { drill.ring = 0.35; fx.ring(drill.lit.x, drill.lit.z, 1.0, 0xffd24a, 0.4); }
+  if (drill.lit) {
+    drillGem.visible = true;
+    drillGem.position.set(drill.lit.x, heightAt(drill.lit.x, drill.lit.z) + 2.9 + Math.sin(drill.t * 6) * 0.12, drill.lit.z);
+    drillGem.rotation.y += dt * 3;
+  }
   el.classList.remove('hidden');
   el.innerHTML = `<b>${DRILLS[drill.cls].name}</b><span>${Math.ceil(drill.t)} s · ${drill.score} point${drill.score === 1 ? '' : 's'}${drill.combo >= 5 ? ' · combo ×2' : drill.combo > 1 ? ` · ${drill.combo} in a row` : ''}</span>`;
   if (drill.t <= 0) endDrill();

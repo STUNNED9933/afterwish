@@ -45,7 +45,7 @@ export const QUESTS = {
   invitation: { name: 'An Invitation', goal: 'Something has come for you at the Hounds\' lodging' },
   tower: { name: 'An Invitation', goal: 'The old watchtower on the north ridge, at dusk (with the Hounds)' },
   wards: { name: 'An Invitation', goal: 'Break the three ash-wards round the watchtower' },
-  act2: { name: 'Act II', goal: 'The End of Act I. Act II is coming: meanwhile, Sunmere\'s tales (look for a !), Thessaly\'s first unwritten contract, the Guild\'s bounties and the Ash Rift' },
+  act2: { name: 'Act II is coming', goal: 'Meanwhile: tales (look for a !), Thessaly\'s contracts, bounties and the Ash Rift. The map (M) shows where.' },
 };
 // (1.0) every stage above is the Main Story (the ✦ in the tracker); the others are kinds of their own
 export const MAIN_STORY = new Set(Object.keys(QUESTS));

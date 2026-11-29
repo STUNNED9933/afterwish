@@ -30,6 +30,7 @@ import { SERVERS } from '../net/servers.js';
 import { Cutscene } from './cutscene.js';
 import { Actor } from './actor.js';
 import { beastGeometry } from './view.js';
+import { Coach, LESSONS } from './coach.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS } from './story.js';
 import { buildCrack } from '../render/gates.js';
 import { buildTellingGlass } from './guild.js';
@@ -99,6 +100,8 @@ const LACUNA_TIPS = [
   'Beasts give up the chase when they lose patience: the bar under their health shows how much they have left.',
   'Ctrl walks and runs again. Space jumps; jump twice in the air, and from walls.',
   'Hold Alt to use the mouse on the screen without turning the camera.',
+  'H shows how to play: every key, and the lessons you have learned.',
+  'A beast about to strike shows a diamond with a ring closing on it. Dodge as they meet.',
 ];
 const loading = new Loading(LACUNA_TIPS);
 loading.until(() => {
@@ -535,6 +538,7 @@ function combatEvent(ev) {
     cfx.impact(ev.x, heightAt(ev.x, ev.z) + 0.75, ev.z, ev.shot ? (big ? 0xffe9a0 : HUES.archer) : heroHue(h), big);
     if (mine && !ev.shot) { hitStop(big ? 0.09 : 0.05); shake(big ? 0.12 : 0.05); } else if (mine && big) shake(0.06);
     if (mine) countHit();
+    if (ev.id) view.struck(ev.id); // (1.5) the body struck flashes
   } else if (ev.type === 'die') cfx.shock(ev.x, ev.z, 1.8, 0xd8d2c4, 0.45);
   else if (ev.type === 'swipe' && mine && ev.dmg) shake(0.14);
   else if (ev.type === 'crash') cfx.shock(ev.x, ev.z, ev.r, 0xff5a3a, 0.6);
@@ -542,6 +546,7 @@ function combatEvent(ev) {
 function onEvent(ev) {
   soundEvent(ev);
   combatEvent(ev);
+  coachEvent(ev);
   if (trial) trialEvent(ev);
   huntEvent(ev);
   trickEvent(ev);
@@ -574,7 +579,11 @@ function onEvent(ev) {
   else if (ev.type === 'blood' && isMe(ev.pid)) fx.number(heroX, heroZ, `-${ev.n}`, 'taken'); // (0.99.21) a Berserker's blood price
   else if (ev.type === 'die') { fx.puff(ev.x, ev.z); if (isMe(ev.pid)) { note(`${BEASTS[ev.kind] ? BEASTS[ev.kind].name : 'It'} falls.`); gainXp((ev.xp || 0) * (ev.story ? STORY_BEAST : 1)); } } // (0.99.36) and its experience
   else if (ev.type === 'aggro' && isMe(ev.pid)) { const t = net ? seen.get(ev.id) : world.beasts[ev.id - 1]; note(`A ${t && t.type ? BEASTS[t.type].name : 'beast'} is coming for you.`); }
-  else if (ev.type === 'wind') view.winding(ev.id, net ? seen.get(ev.id) : null); // (1.1.2) a blow coming
+  else if (ev.type === 'wind') {
+    view.winding(ev.id, net ? seen.get(ev.id) : null); // (1.1.2) a blow coming
+    // (1.5) at you (near enough to be): its tell, the ring that closes as it lands
+    if (!me.dead && Math.hypot(ev.x - me.x, ev.z - me.z) < 6.5) { fx.tell(ev.id, ev.t || 0.4); lessonSeen('wind'); }
+  }
   else if (ev.type === 'swipe') {
     if (ev.id) view.swiped(ev.id, net ? seen.get(ev.id) : null); // (0.99.29) a beast with a body swings it
     const h = heroOf(ev.pid);
@@ -749,7 +758,7 @@ const chatOpen = () => !$('chat-in').classList.contains('hidden');
 /** Take the mouse back for looking (needs a key or a click: browsers only allow it then). */
 function relock() {
   // (1.4.3) never in a scene: the mouse stays yours while it plays (a key to advance the lines used to take it back)
-  if (locked() || cutscene.active || altFree || chatOpen() || webUI.open || ['journal', 'board', 'gear', 'riftpick'].some((id) => !$(id).classList.contains('hidden')) || !canvas.requestPointerLock) return;
+  if (locked() || cutscene.active || altFree || chatOpen() || webUI.open || ['journal', 'board', 'gear', 'riftpick', 'howto'].some((id) => !$(id).classList.contains('hidden')) || !canvas.requestPointerLock) return;
   try {
     const r = canvas.requestPointerLock();
     if (r && r.catch) r.catch(() => {});
@@ -771,7 +780,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   // back from another tab or window: any game key takes the mouse again (Esc and the F keys do not)
-  if (!locked() && e.code !== 'Escape' && e.code !== 'KeyP' && e.code !== 'KeyJ' && e.code !== 'KeyI' && !webUI.open && !/^F\d+$/.test(e.code)) relock(); // ((0.99.37) not for the talent web: it wants the mouse)
+  if (!locked() && e.code !== 'Escape' && e.code !== 'KeyP' && e.code !== 'KeyJ' && e.code !== 'KeyI' && e.code !== 'KeyH' && $('howto').classList.contains('hidden') && !webUI.open && !/^F\d+$/.test(e.code)) relock(); // ((0.99.37) not for the talent web: it wants the mouse)
   if (e.repeat && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC')) return;
   keys.add(e.code);
   // (0.99.35) C, running: a slide (and Space out of it, a long leap). Otherwise C (or Ctrl) walks, or runs again.
@@ -779,7 +788,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') { walking = !walking; note(walking ? 'Walking (Ctrl or C to run again).' : 'Running.'); }
   if (e.code === 'F3') { overlay = !overlay; $('stats').classList.toggle('hidden', !overlay); e.preventDefault(); }
   if (e.code === 'KeyB') addBot();
-  if (e.code === 'KeyH') { showTricks(); $('tricks').classList.toggle('hidden'); } // (0.99.35) the tricks
+  if (e.code === 'KeyH') toggleHowto(); // (1.5) how to play (the tricks among it)
   if (e.code === 'KeyP') toggleWeb(); // (0.99.37) the talent web
   if (e.code === 'KeyJ') toggleJournal(); // (1.0) the journal: what you are doing, and what you could
   if (e.code === 'KeyI') toggleGear(); // (1.1) gear
@@ -1427,12 +1436,59 @@ function gainXp(n, why = '') {
     fx.ring(me.x, me.z, 1.2, 0xfff0b0, 0.5);
     sound.play('levelup');
     $('lvlup').innerHTML = `Level ${now}<small>A little stronger, and a technique point: press P</small>`;
+    if (farmOpen()) coach.offer('web'); // (1.5)
     if (webUI.open) webUI.draw();
     $('lvlup').style.opacity = '1';
     clearTimeout(gainXp.t);
     gainXp.t = setTimeout(() => { $('lvlup').style.opacity = '0'; }, 2600);
   }
 }
+// ---- (1.5) the coach: each core move taught once, in the moment it first matters (coach.js)
+const coach = new Coach({ get learned() { return story.learned; }, set learned(v) { story.learned = v; } }, (html) => {
+  const el = $('coach');
+  if (html) { el.innerHTML = html; el.classList.remove('hidden'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  else el.classList.add('hidden');
+}, () => saveStory(story));
+const PATH_SKILLS = new Set(['leap', 'whirl', 'oath', 'ricochet', 'roll', 'deadeye']);
+let coachHeavyAt = 0; // (the heavy blow waits until the string has settled in)
+/** What you did and what came at you: the moment for a lesson, or the lesson done. */
+function coachEvent(ev) {
+  if (ev.type === 'hit' && isMe(ev.pid) && !ev.stored) {
+    const b = world.beasts[ev.id - 1];
+    if (!b || b.type === 'dummy') return;
+    coach.offer('combo');
+    if (coach.learned('combo') && coach.time > coachHeavyAt) coach.offer('heavy');
+    if (farmOpen() && !trial) coach.offer('skills');
+    return;
+  }
+  if (ev.type !== 'cast' || !isMe(ev.pid)) return;
+  const k = ev.skill;
+  if (k === 'basic' && ev.n === 3) { if (coach.done('combo')) coachHeavyAt = coach.time + 25; }
+  else if (k === 'dodge') { coach.done('dodge'); if (ev.perfect) { coach.done('perfect'); coach.offer('counter'); } }
+  else if (k === 'counter') coach.done('counter');
+  else if (k === 'heavy') coach.done('heavy');
+  else if (PATH_SKILLS.has(k)) coach.done('skills');
+  else if (k === 'phase') coach.done('phase');
+  else if (k === 'phaseFull' && story.phase) coach.offer('phase');
+}
+/** (1.5) How to play (H): every control, the lessons (ticked once learned) and the tricks. */
+function toggleHowto(open = $('howto').classList.contains('hidden')) {
+  sound.play('ui');
+  $('howto').classList.toggle('hidden', !open);
+  if (!open) { relock(); return; }
+  document.exitPointerLock();
+  showTricks();
+  $('howto-lessons').innerHTML = LESSONS.map((L) => `<div class="les ${coach.learned(L.id) ? 'done' : ''}"><span class="tick">${coach.learned(L.id) ? '✓' : '·'}</span><span class="txt"><kbd>${L.key}</kbd> ${L.text}</span></div>`).join('');
+  $('howto-count').textContent = `${coach.count} of ${LESSONS.length} lessons learned`;
+}
+$('howto-close').addEventListener('click', () => toggleHowto(false));
+/** A blow coming at you (its tell is up): dodge it, or, once you can, dodge it perfectly. */
+function lessonSeen(what) {
+  if (what !== 'wind') return;
+  if (!coach.learned('dodge')) coach.offer('dodge');
+  else coach.offer('perfect');
+}
+
 // ---- (0.99.37) the talent web: what you have taken, per path; P opens it
 function webOf(cls = me.cls) { return ((story.web || {})[cls] || []).slice(); }
 function applyWeb() {
@@ -1453,6 +1509,7 @@ function toggleWeb() {
   if (me.cls !== 'warrior' && me.cls !== 'archer') return note('The technique web opens once you have a path (Rowan\'s or Juni\'s). Your points wait for you.');
   document.exitPointerLock();
   webUI.show();
+  coach.done('web'); // (1.5)
 }
 $('web-close').addEventListener('click', () => toggleWeb());
 $('web-reset').addEventListener('click', () => { if (webOf().length && confirmReset()) { story.web[me.cls] = []; saveStory(story); applyWeb(); webUI.draw(); } });
@@ -1634,7 +1691,7 @@ function drawMenuKeys() {
   el.querySelector('[data-k="web"]').style.display = me.cls === 'warrior' || me.cls === 'archer' ? '' : 'none';
 }
 let menuKeysT = 0;
-for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else toggleJournal(); });
+for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else if (k === 'howto') toggleHowto(); else toggleJournal(); });
 const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, cls: () => me.cls, rng: lootRng, changed: gearChanged, toast });
 function toggleGear() {
   sound.play('ui');
@@ -1767,6 +1824,8 @@ addEventListener('keydown', (e) => {
     if (n && btns[+n[1] - 1]) startRift(+btns[+n[1] - 1].dataset.t);
     else if (e.code === 'Escape' || e.code === 'KeyF') closeRiftPick();
     e.preventDefault(); e.stopImmediatePropagation();
+  } else if (!$('howto').classList.contains('hidden') && e.code === 'Escape') {
+    toggleHowto(false); // (1.5)
   } else if (!$('gear').classList.contains('hidden') && (e.code === 'Escape' || e.code === 'KeyI')) {
     toggleGear();
     e.preventDefault(); e.stopImmediatePropagation();
@@ -1872,7 +1931,7 @@ $('cs-skip').addEventListener('click', () => cutscene.skip());
 for (const id of ['cs-box', 'cs-card']) $(id).addEventListener('mousedown', () => cutscene.key('Click'));
 // (1.1) what is yours, not the story's: kept when the opening is played again (experience, talents, tricks, gear)
 const EARLY = () => STAGE_ORDER.slice(0, STAGE_ORDER.indexOf('path'));
-const KEEP = ['xp', 'xpq', 'web', 'tricks', 'gear', 'featXp', 'bounty', 'bountiesDone'];
+const KEEP = ['xp', 'xpq', 'web', 'tricks', 'gear', 'featXp', 'bounty', 'bountiesDone', 'learned']; // (1.5) lessons learned stay learned
 const kept = () => Object.fromEntries(KEEP.filter((k) => story[k] !== undefined).map((k) => [k, story[k]]));
 $('replay').addEventListener('click', () => { story = { stage: 'new', ...kept() }; trial = null; $('choose').classList.add('hidden'); saveStory(story); playOpening(); });
 // (1.1) here to hunt: a minute's read of the story so far, then straight to choosing a path
@@ -2364,7 +2423,7 @@ function learnt(id) {
 /** Your own moves, as the sim reports them: which tricks they were. */
 function trickEvent(ev) {
   if (ev.type !== 'cast' || !isMe(ev.pid)) return;
-  if (ev.skill === 'jump') { hopRun = ev.bhop ? hopRun + 1 : 0; if (hopRun >= 3) learnt('bhop'); else if (!$('tricks').classList.contains('hidden')) showTricks(); }
+  if (ev.skill === 'jump') { hopRun = ev.bhop ? hopRun + 1 : 0; if (hopRun >= 3) learnt('bhop'); else if (!$('howto').classList.contains('hidden')) showTricks(); }
   else if (ev.skill === 'slideJump') learnt('slideJump');
   else if (ev.skill === 'jump2') learnt('jump2');
   else if (ev.skill === 'kick') learnt('kick');
@@ -3006,6 +3065,7 @@ function frame(now) {
   }
   fx.update(dt * slow, fxBeasts, view.camera, innerWidth, innerHeight, !!me.oath, hx, hz);
   cfx.update(dt * slow);
+  coach.tick(dt, cutscene.active || !!trial || !!(boss && boss.lesson) || me.dead || webUI.open || !$('howto').classList.contains('hidden')); // (1.5)
   // (1.3.2) a Phasewalk: the world drained and slowed (alone), the music muffled, and a trail of coloured echoes
   $('screenfx').classList.toggle('phase', phasing);
   // (1.4.2) the other side: the world drains to ink (its gold, the Link's threads, still glows through)
@@ -3100,7 +3160,7 @@ function frame(now) {
   }
 }
 requestAnimationFrame(frame);
-note('Click to look around. Left click to attack (again and again for a string; hold for a heavy blow), Shift to dodge, Q E R for skills, 1-2 to change class. Space to jump. Hold T for emotes, Y for emoticons. Hold Alt to use the mouse.');
+note('Click to look around. Left click to attack, Shift to dodge, Space to jump. H shows how to play.');
 setTimeout(featureCheck, 3000); // (1.0) New Content already done in an older save: its reward, once
 applyGear(); // (1.1) what you wear
 // (1.1.4) for the playtest bots (tools/playtest): what a player would see, and a few ways to act

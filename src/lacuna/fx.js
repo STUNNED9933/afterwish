@@ -135,6 +135,20 @@ export class Fx {
     this.warns.push({ g, fill, t: 0, warn });
   }
 
+  /**
+   * (1.5) A beast's blow coming at you: a small diamond over it, and a ring closing on it that meets it the moment
+   * the blow lands (`t` seconds). Dodge as they meet for a perfect dodge. On the page, not in the scene: nothing to
+   * compile, nothing to stall on.
+   */
+  tell(id, t) {
+    const d = document.createElement('div');
+    d.className = 'tell';
+    d.style.setProperty('--t', `${t}s`);
+    this.layer.appendChild(d);
+    this.tells = this.tells || [];
+    this.tells.push({ id, d, t: 0, life: t });
+  }
+
   /** A number rising from (x, z): what was dealt (gold), taken (red), or a heal (green). */
   number(x, z, text, kind = 'dealt') {
     const d = document.createElement('div');
@@ -217,6 +231,22 @@ export class Fx {
       place(n.d, n.x, (n.y ?? (n.y = heightAt(n.x, n.z))) + 2.2, n.z, n.t * 46); // (1.5) over the hill there
       n.d.style.opacity = String(Math.min(1, 2.2 - n.t * 2.2));
       if (n.t >= 1) { n.d.remove(); this.nums.splice(i, 1); }
+    }
+    // (1.5) the blows coming at you, over the beasts throwing them
+    for (let i = (this.tells || []).length - 1; i >= 0; i--) {
+      const T = this.tells[i];
+      T.t += dt;
+      const b = beasts.find((q) => q.id === T.id);
+      if (!b || b.dead || T.t >= T.life + 0.15) { T.d.remove(); this.tells.splice(i, 1); continue; }
+      // over the beast; one off the screen (behind you, or above the camera) is held at the edge it is coming from
+      this.v.set(b.x, heightAt(b.x, b.z) + (b.tall || 1.9) * (b.size || 1) + 0.55, b.z).project(camera);
+      let sx = (this.v.x + 1) / 2, sy = (1 - this.v.y) / 2;
+      const behind = this.v.z > 1;
+      if (behind) { sx = Math.min(0.85, Math.max(0.15, 1 - sx)); sy = 0.72; } // (above the bars and buttons)
+      const edge = behind || sx < 0.03 || sx > 0.97 || sy < 0.06 || sy > 0.94;
+      sx = Math.min(0.97, Math.max(0.03, sx)); sy = Math.min(0.94, Math.max(0.06, sy));
+      T.d.classList.toggle('edge', edge);
+      T.d.style.transform = `translate(${sx * w}px, ${sy * h}px) translate(-50%, -50%)`;
     }
     // health bars over hurt beasts nearby
     const want = new Set();

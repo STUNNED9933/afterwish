@@ -395,6 +395,9 @@ export class LandView {
     if (b && b.id === id) b.windAt = this.liveT || 0;
   }
 
+  /** (1.5) A blow landed on beast `id`: its body flashes. */
+  struck(id) { this.lively.hit(id); }
+
   swiped(id, seen = null) {
     // (1.1.2) its own field: the sim's swipeT is the beast's cooldown, and writing the clock into it stalled the
     // beast for minutes after its first blow. Online, the beast drawn is the one seen, not the world's.

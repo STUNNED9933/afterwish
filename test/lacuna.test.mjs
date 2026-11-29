@@ -7,6 +7,7 @@ import { LandWorld, TICK, WAKE } from '../src/lacuna/sim.js';
 import { Interest, apply, decode, SEE, SEND_HZ, PLAYER_ID } from '../src/lacuna/net.js';
 import { streets } from '../src/lacuna/crowd.js';
 import { makeRng } from '../src/sim/rng.js';
+import { Coach, LESSONS, COACH } from '../src/lacuna/coach.js';
 
 let pass = 0, failed = 0;
 function check(name, ok, info = '') {
@@ -1202,3 +1203,22 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   console.log(`${pass} passed, ${failed} failed (after loot)`);
 }
+
+// ---- (1.5) the coach: each core move taught once, in its moment
+{
+  const store = {}; let saved = 0; const shown = [];
+  const c = new Coach(store, (h) => shown.push(h), () => saved++);
+  const run = (s, quiet = false) => { let id = null; for (let t = 0; t < s; t += 0.1) id = c.tick(0.1, quiet); return id; };
+  c.offer('heavy'); c.offer('combo');
+  check('Coach (1.5): one lesson at a time, the earliest first', run(2) === 'combo' && /Left click/.test(shown.at(-1)));
+  check('...done: off the screen, learned and kept', c.done('combo') && store.learned.includes('combo') && saved === 1 && run(0.05) === null && shown.at(-1) === '');
+  check('...then the next, after a moment', run(2) === 'heavy');
+  check('...not while a scene has the screen (and its clock waits)', run(30, true) === 'heavy' && shown.at(-1) === '' && run(1) === 'heavy');
+  check('...ignored long enough, it steps aside', run(COACH.show) === null && !c.offer('heavy'));
+  check('...and may come back later', run(COACH.rest + 1) === null && c.offer('heavy') && run(3) === 'heavy');
+  check('...a learned lesson is never taught again', !c.offer('combo') && c.done('heavy') && !c.done('heavy') && !c.offer('heavy'));
+  check('...done before it was taught: learned all the same', c.done('phase') && !c.offer('phase') && c.count === 3);
+  check('...every lesson names its key', LESSONS.every((L) => L.id && L.key && L.text) && new Set(LESSONS.map((L) => L.id)).size === LESSONS.length);
+  console.log(`${pass} passed, ${failed} failed (after the coach)`);
+}
+if (failed) process.exitCode = 1; // (1.5) and after the blocks below it

@@ -2318,9 +2318,8 @@ function startTrial(cls) {
   wear(cls, true);
   me.mp = me.maxMp;
   bark(TRIALS[cls].start);
-  // (0.99.27) the teacher shows it once (that is all he will need)
-  const t = company[TRIALS[cls].teacher];
-  if (t) setTimeout(() => { if (!t.alive) return; t.face(cls === 'warrior' ? TRAINING.ring.x : TRAINING.targets[2].x, cls === 'warrior' ? TRAINING.ring.z : TRAINING.targets[2].z); t.play(cls === 'warrior' ? 'slash' : 'shoot'); }, 900);
+  // (1.5.1) the teacher shows each step before you try it (they said "watch": now there is something to watch)
+  setTimeout(() => demoStep(cls, TRIALS[cls].steps[0].id), 2200);
   showQuest();
 }
 function stepDone() {
@@ -2329,7 +2328,7 @@ function stepDone() {
   bark([[T.teacher, st.done]]);
   trial.at++;
   trial.n = 0;
-  if (trial.at < T.steps.length) return showQuest();
+  if (trial.at < T.steps.length) { const c = trial.cls, id = T.steps[trial.at].id; setTimeout(() => { if (trial && trial.cls === c) demoStep(c, id); }, 3200); return showQuest(); }
   // the trial is over
   bark(T.end);
   const was = trial.cls;
@@ -2339,6 +2338,112 @@ function stepDone() {
   saveStory(story);
   showQuest();
   setTimeout(showChoose, 3000);
+}
+/**
+ * (1.5.1) The teacher shows a step once, on the real posts and targets, before you try it: Rowan cuts, leaps into the
+ * ring and spins on blood; Juni shoots the far target, skips an arrow off the ground through all three, and draws a
+ * Deadeye. Drawn with the fight's own effects, so it looks like what you are about to do.
+ */
+const arrowGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.9, 5).rotateZ(Math.PI / 2), arrowMat = new THREE.MeshBasicMaterial({ color: 0xfff4d8 });
+function flyArrow(from, to, dur, { glow = false } = {}) {
+  return new Promise((done) => {
+    const m = new THREE.Mesh(arrowGeo, arrowMat);
+    if (glow) m.scale.set(1.4, 2.2, 2.2);
+    view.scene.add(m);
+    const y0 = heightAt(from.x, from.z) + 1.25, y1 = heightAt(to.x, to.z) + (to.y ?? 1.2);
+    const t0 = performance.now();
+    m.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / (dur * 1000));
+      m.position.set(from.x + (to.x - from.x) * k, y0 + (y1 - y0) * k, from.z + (to.z - from.z) * k);
+      if (k < 1) requestAnimationFrame(step); else { view.scene.remove(m); done(); }
+    };
+    step();
+  });
+}
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+async function demoStep(cls, id) {
+  const T = TRIALS[cls], t = company[T.teacher];
+  if (!trial || trial.cls !== cls || !t || !t.alive) return;
+  const ringPosts = posts.filter((b) => b.ring), tg = TRAINING.targets;
+  const near = (list) => list.slice().sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z))[0];
+  const hitAt = (p, colour = 0xfff0c0) => { fx.ring(p.x, p.z, 0.9, colour, 0.4); cfx.impact && cfx.impact(p.x, heightAt(p.x, p.z) + 1.1, p.z, 0xfff0c0); sound.play('hit', p.x, p.z); };
+  // where you can see it: Juni on the shooting line beside you; Rowan at the ring's edge, between you and the posts
+  if (cls === 'archer') await t.walkTo(TRAINING.line.x - 0.4, TRAINING.line.z - 2.2, { run: true });
+  else if (Math.hypot(t.x - TRAINING.ring.x, t.z - TRAINING.ring.z) > 5) await t.walkTo(TRAINING.ring.x + 3.2, TRAINING.ring.z - 2.2, { run: true });
+  if (!trial || trial.cls !== cls) return;
+  bark([[T.teacher, cls === 'warrior' ? 'Watch.' : 'Watch this one.']]);
+  if (id === 'cleave') {
+    const p = near(ringPosts);
+    await t.walkTo(p.x + (t.x - p.x) * 0.25, p.z + (t.z - p.z) * 0.25);
+    t.face(p.x, p.z);
+    for (let k = 0; k < 2; k++) {
+      t.play('slash', { speed: 1.2 });
+      await wait(0.32);
+      fx.arc(t.x, t.z, Math.atan2(p.z - t.z, p.x - t.x), 2.4, 1.6);
+      hitAt(p);
+      await wait(0.45);
+    }
+  } else if (id === 'skyfall') {
+    const R = TRAINING.ring, from = { x: t.x, z: t.z };
+    t.face(R.x, R.z);
+    t.play('jump');
+    sound.play('leap', t.x, t.z);
+    const t0 = performance.now();
+    await new Promise((done) => {
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / 800);
+        t.place(from.x + (R.x - from.x) * k, from.z + (R.z - from.z) * k);
+        t.group.position.y += Math.sin(k * Math.PI) * 3.2;
+        if (k < 1) requestAnimationFrame(step); else done();
+      };
+      step();
+    });
+    fx.ring(R.x, R.z, 3.2, 0xffc860, 0.6); fx.puff(R.x, R.z); sound.play('slam', R.x, R.z);
+    for (const p of ringPosts) if (Math.hypot(p.x - R.x, p.z - R.z) < 3.4) hitAt(p);
+    await wait(0.8);
+    t.walkTo(from.x, from.z);
+  } else if (id === 'blood') {
+    const p = near(ringPosts);
+    t.face(p.x, p.z);
+    sound.play('whirl', t.x, t.z);
+    const t0 = performance.now(), f0 = t.facing;
+    await new Promise((done) => {
+      const step = () => {
+        const k = (performance.now() - t0) / 1600;
+        t.facing = f0 + k * 22; t.sync();
+        if (Math.random() < 0.15) fx.ring(t.x, t.z, 1.8, k > 0.5 ? 0xd0283a : 0x8ad0ff, 0.3); // (mana, then blood)
+        if (k < 1) requestAnimationFrame(step); else done();
+      };
+      step();
+    });
+    t.face(p.x, p.z);
+  } else if (id === 'far') {
+    const to = tg[2];
+    t.face(to.x, to.z); t.play('shoot');
+    await wait(0.45);
+    sound.play('loose', t.x, t.z);
+    await flyArrow(t, to, 0.5);
+    hitAt(to);
+  } else if (id === 'ricochet') {
+    const first = tg[0], bounce = { x: t.x + (first.x - t.x) * 0.55, z: t.z + (first.z - t.z) * 0.55, y: 0.05 };
+    t.face(first.x, first.z); t.play('shoot');
+    await wait(0.45);
+    sound.play('loose', t.x, t.z);
+    await flyArrow(t, bounce, 0.18);
+    fx.ring(bounce.x, bounce.z, 0.6, 0xfff4d8, 0.3); sound.play('stone', bounce.x, bounce.z);
+    let at = bounce;
+    for (const to of tg) { await flyArrow(at, to, 0.16); hitAt(to); at = { x: to.x, z: to.z, y: 1.2 }; }
+  } else if (id === 'deadeye') {
+    const to = tg[1];
+    t.face(to.x, to.z); t.play('shoot', { hold: true });
+    for (let k = 0; k < 5; k++) { fx.ring(t.x, t.z, 0.6 + k * 0.25, 0xffd24a, 0.35); await wait(0.28); } // (pouring mana in)
+    sound.play('loose', t.x, t.z);
+    await flyArrow(t, to, 0.22, { glow: true });
+    fx.ring(to.x, to.z, 2.2, 0xffd24a, 0.6); hitAt(to); sound.play('crash', to.x, to.z);
+    t.loop('idle');
+  }
+  if (trial && trial.cls === cls) bark([[T.teacher, cls === 'warrior' ? 'Now you.' : 'Your turn.']]);
 }
 /** What happened, for the trial (hits on the posts, a Skyfall, blood paid, a Ricochet, a Deadeye loosed). */
 function trialEvent(ev) {
@@ -3243,7 +3348,7 @@ else if (story.stage === 'stumble') {
 } else if (story.stage === 'path' || story.stage === 'ambush') {
   // (1.4.3) where the choice is made, and where Rowan waits after it: the training ground (a skip used to leave him
   // wherever the land starts you)
-  if (Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 30) { me.x = TRAINING.ring.x - 3.5; me.z = TRAINING.ring.z - 3.5; prev.x = me.x; prev.z = me.z; yaw = Math.atan2(TRAINING.ring.z - me.z, TRAINING.ring.x - me.x); }
+  if (Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 30) { me.x = TRAINING.ring.x - 3.5; me.z = TRAINING.ring.z - 3.5; /* (prev starts from here: it is made below) */ yaw = Math.atan2(TRAINING.ring.z - me.z, TRAINING.ring.x - me.x); }
   toGuild();
   questRun = atTraining(company);
   crystal.mark(true);

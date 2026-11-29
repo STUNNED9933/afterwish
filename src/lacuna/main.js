@@ -37,6 +37,7 @@ import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe a
 import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
+import { LORE, LORE_XP } from './lore.js';
 import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN } from './tales.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -1839,6 +1840,12 @@ function drawJournal() {
   const feats = Object.entries(SIDE_QUESTS).filter(([id, sq]) => sq.cat === 'feature');
   av.push(`<div class="jgroup qk feature">${KIND.feature.icon} New Content<small>${KIND.feature.note}</small></div>`);
   for (const [id, sq] of feats) av.push(sq.opens(story) ? `<div class="jq feature ${featureDone[id]() ? 'done' : ''}"><b>${sq.name}${featureDone[id]() ? ' ✓' : ''}</b><span>${sq.goal}</span><small>${sq.where} · reward: ${FEATURE_XP[id]} experience</small></div>` : `<div class="jq feature done"><b>${sq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
+  // (1.5.2) things read round the land
+  {
+    const got = story.lore || {}, n = Object.keys(got).length;
+    av.push(`<div class="jgroup qk feature">✎ Things you have read<small>${n} of ${LORE.length}. Signs, plaques and scratches round the land (press F by one to read it).</small></div>`);
+    for (const L of LORE) av.push(got[L.id] ? `<div class="jq feature"><b>${L.title}</b><span>${L.text}</span></div>` : `<div class="jq feature done"><b>Not yet found</b></div>`);
+  }
   // (1.5.1) the tales: side quests, by who asks
   av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note}</small></div>`);
   for (const id of TALE_IDS) {
@@ -2569,7 +2576,7 @@ function nearestUse() {
   // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
   // Verge in the other world
   if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Remember: before the crack (a flashback)', fn: backThroughTear };
-  for (const u of [...uses, ...taleUses()]) {
+  for (const u of [...uses, ...taleUses(), ...loreUses]) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
     const d = Math.hypot(me.x - at.x, me.z - at.z);
@@ -2849,6 +2856,52 @@ let cairnRune = null;
   view.scene.add(g);
 }
 function cairnLit(on) { if (cairnRune) cairnRune.mat.color.setHex(on ? 0xff8a3a : 0x3a3430); }
+// ---- (1.5.2) things to read round the land (lore.js): a signpost, a stone plaque or chalk on the ground; F to read
+const loreUses = [];
+{
+  const wood = new THREE.MeshLambertMaterial({ color: 0x7a5a3a, flatShading: true }), board = new THREE.MeshLambertMaterial({ color: 0xb08a5a, flatShading: true });
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x9a978e, flatShading: true }), chalk = new THREE.MeshBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.55, depthWrite: false });
+  for (const L of LORE) {
+    const g = new THREE.Group();
+    if (L.look === 'sign') {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 0.12), wood); post.position.y = 0.75; post.castShadow = true; g.add(post);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.06), board); b2.position.set(0, 1.25, 0.07); b2.castShadow = true; g.add(b2);
+    } else if (L.look === 'plaque') {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.22), stoneM); st.position.y = 0.27; st.rotation.x = -0.25; st.castShadow = true; g.add(st);
+    } else {
+      // the chalk: a few white strokes on the flagstones (four tall figures and a small one)
+      for (let i = 0; i < 5; i++) { const h = i === 4 ? 0.35 : 0.7; const f = new THREE.Mesh(new THREE.PlaneGeometry(0.06, h).rotateX(-Math.PI / 2), chalk); f.position.set(-0.6 + i * 0.3, 0.02, i === 4 ? 0.3 : 0); g.add(f); const head = new THREE.Mesh(new THREE.CircleGeometry(0.07, 8).rotateX(-Math.PI / 2), chalk); head.position.set(-0.6 + i * 0.3, 0.02, (i === 4 ? 0.3 : 0) - h / 2 - 0.08); g.add(head); }
+    }
+    g.position.set(L.at.x, heightAt(L.at.x, L.at.z), L.at.z);
+    g.rotation.y = Math.atan2(TOWN.x - L.at.x, TOWN.z - L.at.z); // facing the way into town (where you come from)
+    view.scene.add(g);
+    loreUses.push({ at: L.at, r: L.look === 'chalk' ? 1.8 : 2.0, label: `Read: ${L.title}`, fn: () => readLore(L) });
+  }
+}
+function readLore(L) {
+  sound.play('ui');
+  $('lore-title').textContent = L.title;
+  $('lore-text').textContent = L.text;
+  $('lore').classList.remove('hidden');
+  story.lore = story.lore || {};
+  if (!story.lore[L.id]) {
+    story.lore[L.id] = true;
+    saveStory(story);
+    gainXp(LORE_XP, 'something read');
+    const n = Object.keys(story.lore).length;
+    $('lore-count').textContent = `Read ${n} of ${LORE.length}`;
+    toast('Something to read', `${n} of ${LORE.length} found · +${LORE_XP} xp`);
+  } else $('lore-count').textContent = `Read ${Object.keys(story.lore).length} of ${LORE.length}`;
+  loreOpen = { x: me.x, z: me.z };
+}
+let loreOpen = null;
+function loreTick() {
+  // the card goes as you walk off (or press F, Esc, or click it)
+  if (loreOpen && Math.hypot(me.x - loreOpen.x, me.z - loreOpen.z) > 2.5) closeLore();
+}
+function closeLore() { loreOpen = null; $('lore').classList.add('hidden'); }
+$('lore').addEventListener('click', closeLore);
+addEventListener('keydown', (e) => { if (loreOpen && (e.code === 'Escape' || (e.code === 'KeyF' && !e.repeat && performance.now() - (closeLore.t || 0) > 300))) { if (e.code === 'KeyF') { e.stopImmediatePropagation(); } closeLore(); } }, true);
 // Ilse's stone: by the training ground, from the spring after she died (a grey stone, a young tree, a little silverleaf)
 let stone = null;
 function stoneShow() {
@@ -4004,6 +4057,7 @@ function frame(now) {
   drawMarker();
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
   chatterTick(dt); // (1.5.1) the town talking
+  loreTick();
   ambient.update(dt, me, performance.now() / 1000, !!view.indoors); // (1.5.1) butterflies, birds, dragonflies
   if (barkT > 0 && (barkT -= dt) <= 0) nextBark();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.add('hidden');

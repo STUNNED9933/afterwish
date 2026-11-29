@@ -1406,6 +1406,12 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const step = land.props.filter((p) => p.top >= 0.8 && Math.hypot(p.x - cooper.x, p.z - cooper.z) < cooper.hw + 3);
   const roof = topAt(cooper, cooper.x, cooper.z);
   check('...the kite\'s roof can be climbed: a barrel or crate by its wall, and the roof within a jump, a double jump and a wall kick of it', cooper && step.length > 0 && roof < Math.max(...step.map((p) => p.top)) + 3 * (6.4 * 6.4) / (2 * 21) + 0.2, `${roof} ${step.map((p) => p.top)}`);
+  // (1.5.2) things to read
+  const { LORE } = await import('../src/lacuna/lore.js');
+  const { roadDist, ROAD_W } = await import('../src/lacuna/land.js');
+  const blockedLore = LORE.filter((L) => land.near(L.at.x, L.at.z, 1.2).some((o) => o.kind !== 'water' && (o.shape === 'circle' ? Math.hypot(o.x - L.at.x, o.z - L.at.z) < o.r + 0.4 : (() => { const c = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0), dx = L.at.x - o.x, dz = L.at.z - o.z; return Math.abs(dx * c + dz * sn) < o.hw + 0.4 && Math.abs(-dx * sn + dz * c) < o.hd + 0.4; })())));
+  check('Lore (1.5.2): each thing to read stands on open ground (not in a tree, a rock, a house or a prop), off the road', blockedLore.length === 0 && LORE.every((L) => L.look === 'chalk' || roadDist(L.at.x, L.at.z) > ROAD_W + 0.3), blockedLore.map((L) => L.id).join());
+  check('...each has its own id, a title and something worth reading', new Set(LORE.map((L) => L.id)).size === LORE.length && LORE.every((L) => L.title && L.text.length > 40 && ['sign', 'plaque', 'chalk'].includes(L.look)));
   // (1.5.1) the town talking
   const { CHATTER, chatterFor } = await import('../src/lacuna/chatter.js');
   const { STAGE_ORDER } = await import('../src/lacuna/story.js');

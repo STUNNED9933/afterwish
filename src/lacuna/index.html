@@ -361,6 +361,13 @@
   .talemark.next { color: #9fd8ff; text-shadow: 0 0 6px rgba(0,0,0,0.8), 0 2px 0 #1f4f7a; }
   @keyframes talebob { from { margin-top: 0; } to { margin-top: -6px; } }
   body.scene .talemark { display: none !important; }
+  /* (1.5.2) a thing read: a parchment card */
+  #lore { position: fixed; left: 50%; top: 31%; transform: translateX(-50%); z-index: 6; width: min(440px, 86vw); padding: 16px 20px 12px; background: linear-gradient(#f3e8cf, #e6d6b0); color: #3a2c18; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,0.45), inset 0 0 30px rgba(120, 80, 30, 0.18); font: 15px/1.5 Georgia, serif; cursor: pointer; }
+  #lore b { display: block; font: 700 13px system-ui; letter-spacing: 0.06em; text-transform: uppercase; color: #6a4a22; margin-bottom: 6px; }
+  #lore p { margin: 0 0 10px; }
+  #lore small { display: block; font: 11px system-ui; color: #7a6040; }
+  #lore .lore-close { margin-top: 2px; opacity: 0.7; }
+  body.scene #lore { display: none !important; }
   /* (1.5.1) the town talking */
   #chat-line { position: fixed; left: 0; top: 0; z-index: 2; max-width: 260px; padding: 4px 9px; background: rgba(250, 246, 236, 0.92); color: #2a2418; border-radius: 10px; font: 600 12px/1.35 system-ui; box-shadow: 0 2px 8px rgba(0,0,0,0.3); pointer-events: none; text-align: center; }
   #chat-line::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(250, 246, 236, 0.92); }
@@ -504,6 +511,7 @@
 <div id="marker" class="hidden"></div>
 <div id="marker2" class="hidden"></div>
 <div id="chat-line" class="hidden"></div>
+<div id="lore" class="hidden"><b id="lore-title"></b><p id="lore-text"></p><small id="lore-count"></small><small class="lore-close">F or Esc to put it down</small></div>
 <div id="compass"></div>
 <div id="screenfx"></div>
 <div id="oathedge"></div>

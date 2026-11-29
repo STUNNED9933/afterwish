@@ -1122,6 +1122,7 @@ export class LandWorld {
     this.addPhase(p, PHASE.gain.dodge); // (1.4.2) every dodge, a little
     if (perfect) {
       this.addPhase(p, PHASE.gain.perfect);
+      if (M(p, 'surgeDmg')) p.surgeUntil = this.time + 4; // (1.5.1) Afterimage: harder for a moment
       p.counterT = DODGE.counterFor;
       p.mp = Math.min(p.maxMp, p.mp + p.maxMp * DODGE.mana);
       if (perfect.rank !== 3 && !BEASTS[perfect.type].post) { perfect.wind = false; perfect.swipeT = (perfect.def || BEASTS[perfect.type]).every; perfect.stunUntil = Math.max(perfect.stunUntil || 0, this.time + DODGE.stagger); }
@@ -1238,6 +1239,13 @@ export class LandWorld {
       if (!crit && M(p, 'crit') && this.rng() < M(p, 'crit')) { crit = true; dmg *= 1.5; }
       if (crit) dmg *= 1 + M(p, 'critMult');
     }
+    // (1.5.1) the passives of Hallowed and Unforgotten gear
+    if (p.gear) {
+      if (M(p, 'execute') && b.hp < b.maxHp / 3) dmg *= 1 + M(p, 'execute');
+      if (M(p, 'opener') && b.hp >= b.maxHp) dmg *= 1 + M(p, 'opener');
+      if (M(p, 'surgeDmg') && (p.surgeUntil || 0) > this.time) dmg *= 1 + M(p, 'surgeDmg');
+      if (M(p, 'bigGame') && b.rank) dmg *= 1 + M(p, 'bigGame');
+    }
     if (b.markUntil > this.time) dmg *= 1 + KITS.archer.R.mark; // Marked by a Deadeye
     if (b.ward) dmg *= b.ward; // (0.99.26) a foe far beyond you: your blows barely mark him
     const n = Math.max(1, Math.round(dmg));
@@ -1258,6 +1266,11 @@ export class LandWorld {
     if (BEASTS[b.type].post) b.hp = Math.max(1, b.hp); // a training post takes any blow, and stands
     b.hitAt = this.time;
     this.emit('hit', { id: b.id, pid: p.pid, dmg: n, x: b.x, z: b.z, shot, hp: Math.max(0, b.hp) / b.maxHp, crit: crit ? 1 : 0 });
+    // (1.5.1) Echoing Blow (Hallowed and Unforgotten gear): every fifth blow lands twice
+    if (p.gear && M(p, 'echo') && !this._echoing && this.players.has(p.pid) && !BEASTS[b.type].post && b.hp > 0) {
+      p.echoN = (p.echoN || 0) + 1;
+      if (p.echoN % 5 === 0) { this._echoing = true; this.hurt(b, p, dmg * M(p, 'echo'), shot); this._echoing = false; }
+    }
     // a Bloodied Berserker heals by hitting (a quarter under his Oath, never above 49% then)
     if (this.players.has(p.pid) && M(p, 'leech') && !p.dead) p.hp = Math.min(this.hpCap(p), p.hp + n * M(p, 'leech')); // (0.99.37) talents
     if (this.players.has(p.pid) && this.bloodied(p) && !p.dead) {

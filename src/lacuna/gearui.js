@@ -3,7 +3,7 @@
 // (1.5) With the first world's conveniences: a green arrow on every upgrade (judged for your path: arrows are worth
 // nothing to a Berserker), "Wear every upgrade", wearing an upgrade as it drops, auto-salvaging new finds up to a
 // grade, locks, sorting, and every line compared with what you wear.
-import { GEAR_SLOTS, GEAR_SLOT_NAMES, GRADES, gradeOf, itemLines, itemName, itemMods, salvageValue, rerollCost, starCost, reroll, addStar, MAX_STARS, UNIQUE, UNIQUES, gearMods } from './loot.js';
+import { GEAR_SLOTS, GEAR_SLOT_NAMES, GRADES, gradeOf, itemLines, itemName, itemMods, salvageValue, rerollCost, starCost, reroll, addStar, MAX_STARS, UNIQUE, UNIQUES, gearMods, BASES } from './loot.js';
 import { STAT_TEXT } from './tree.js';
 
 export const BAG_MOST = 80;
@@ -58,7 +58,53 @@ const GLYPH = {
   boots: '<path d="M7 4 L12 4 L12 14 L19 16 L19 20 L6 20 Z" />',
   charm: '<path d="M12 3 L15 9 L21 10 L16.5 14.5 L18 21 L12 17.5 L6 21 L7.5 14.5 L3 10 L9 9 Z" />',
 };
-const glyph = (slot) => `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[slot] || GLYPH.charm}</svg>`;
+/**
+ * (1.5.1) A drawing for each slot and each of its four bases (a better base looks it), in its rarity's colour; the
+ * darker lines are its detail. Named pieces (uniques) get a small star.
+ */
+const D = 'fill="rgba(10,14,24,0.55)"', S = 'stroke="rgba(10,14,24,0.6)" stroke-width="1.1" fill="none" stroke-linecap="round"';
+const TIERS = {
+  weapon: [
+    // a notched blade: short, chipped
+    `<path d="M15 3 L18 4 L9 15 L7 13 Z" /><path d="M5 14 L10 19 L8.5 20.5 L3.5 15.5 Z" /><path d="M6.5 18 L3 21.5 L2.5 21 L6 17.5 Z" /><path ${D} d="M13.4 7 L14.6 7.6 L13.8 8.3 Z" />`,
+    // a ridge sword: long, a real crossguard
+    `<path d="M20 2.5 L21.5 4 L10.5 15 L9 13.5 Z" /><path d="M5 12 L7 10 L14 17 L12 19 Z" /><path d="M8.3 16.2 L3.8 20.7 Q3 21.4 2.6 21 Q2.2 20.6 2.9 19.8 L7.4 15.3 Z" /><path ${S} d="M19.6 4 L11 12.6" />`,
+    // a greatsword: broad and heavy
+    `<path d="M21.5 2 L22 4.5 L11.5 15.5 L8.5 12.5 L19.5 2 Z" /><path d="M4 11 L6.5 8.5 L15.5 17.5 L13 20 Z" /><path d="M8.8 16.6 L4 21.4 Q3 22.2 2.4 21.6 Q1.8 21 2.6 20 L7.4 15.2 Z" /><path ${S} d="M20.5 3.5 L10.5 13.5" /><circle ${D} cx="10" cy="14" r="1.1" />`,
+    // the ash-tempered edge: curved, with a glow at its tip
+    `<path d="M21 2.5 Q18 9 10.5 15.5 L8.5 13.5 Q15 7 21 2.5 Z" /><path d="M5 12 L7 10 L14 17 L12 19 Z" /><path d="M8.3 16.2 L3.8 20.7 Q3 21.4 2.6 21 Q2.2 20.6 2.9 19.8 L7.4 15.3 Z" /><path ${D} d="M19.5 4.5 Q18 7 16.5 8 Q18.5 7.6 20.2 5.2 Z" />`,
+  ],
+  helm: [
+    `<path d="M5 14 Q5 6 12 6 Q19 6 19 14 Z" /><path d="M3 14.5 L21 14.5 L20 16.5 L4 16.5 Z" /><path ${S} d="M12 6.5 L12 13.5" />`,
+    `<path d="M5 15 Q5 5 12 5 Q19 5 19 15 L16.5 15 L16.5 12 L13 12 L13 18 L11 18 L11 12 L7.5 12 L7.5 15 Z" /><path ${S} d="M5.6 9.5 Q12 7 18.4 9.5" />`,
+    `<path d="M12 3 Q20 5 19.5 14 Q19 20 12 21 Q5 20 4.5 14 Q4 5 12 3 Z" /><path ${D} d="M8 11 Q12 8.5 16 11 L15.5 16 Q12 18 8.5 16 Z" />`,
+    `<path d="M4.5 15 Q4.5 5 12 4.5 Q19.5 5 19.5 15 L19.5 17.5 L4.5 17.5 Z" /><path d="M11 1.5 L13 1.5 L13.5 5 L10.5 5 Z" /><path ${D} d="M7 11 L17 11 L17 12.4 L7 12.4 Z M7 13.8 L17 13.8 L17 15 L7 15 Z" />`,
+  ],
+  chest: [
+    `<path d="M8 4 L10.5 6 L13.5 6 L16 4 L20 7.5 L17.5 10 L17.5 20 L6.5 20 L6.5 10 L4 7.5 Z" /><path ${S} d="M12 6.5 L12 19.5 M7 13 L17 13" />`,
+    `<path d="M7 4 L10 6 L14 6 L17 4 L21 8 L18 11 L18 20 L6 20 L6 11 L3 8 Z" /><g ${D}><circle cx="9" cy="10" r="0.8"/><circle cx="12" cy="10" r="0.8"/><circle cx="15" cy="10" r="0.8"/><circle cx="10.5" cy="13" r="0.8"/><circle cx="13.5" cy="13" r="0.8"/><circle cx="9" cy="16" r="0.8"/><circle cx="12" cy="16" r="0.8"/><circle cx="15" cy="16" r="0.8"/></g>`,
+    `<path d="M7 4 L10 6 L14 6 L17 4 L21 8 L18 11 L18 20.5 L6 20.5 L6 11 L3 8 Z" /><path ${D} d="M7.5 9.5 L11.4 9.5 L11.4 13.5 L7.5 13.5 Z M12.6 9.5 L16.5 9.5 L16.5 13.5 L12.6 13.5 Z M7.5 14.6 L16.5 14.6 L16.5 16.4 L7.5 16.4 Z" />`,
+    `<path d="M2.5 7 Q4 3.5 8 4 L10 6 L14 6 L16 4 Q20 3.5 21.5 7 L19 11.5 L18 21 L6 21 L5 11.5 Z" /><path ${D} d="M12 7.5 L15 11 L12 19 L9 11 Z" /><path ${S} d="M4 8.5 Q6 6.5 8 7 M20 8.5 Q18 6.5 16 7" />`,
+  ],
+  boots: [
+    `<path d="M7.5 5 L12 5 L12 14.5 Q17 15 19 17.5 L19 20 L6.5 20 Z" />`,
+    `<path d="M7 4 L12.5 4 L12.5 14 Q18 14.5 20 17 L20 20 L6 20 Z" /><path ${S} d="M8.5 7 L11.5 8 M8.5 9.5 L11.5 10.5 M8.5 12 L11.5 13" /><path ${D} d="M6 18.6 L20 18.6 L20 20 L6 20 Z" />`,
+    `<path d="M6.5 2.5 L13 2.5 L13 14 Q18.5 14 20.5 17 L20.5 20.5 L5.5 20.5 Z" /><path ${D} d="M6.5 2.5 L13 2.5 L13 5 L6.5 5 Z M6.2 19 L20.5 19 L20.5 20.5 L5.8 20.5 Z" />`,
+    `<path d="M7 4 L12.5 4 L12.5 14 Q18 14.5 20 17 L20 20 L6 20 Z" /><path ${D} d="M7.5 15 Q9 11.5 10.5 13 Q10.5 10 12 8.5 Q12 12 12.3 13.8 Q14 13 14.5 15 Z" />`,
+  ],
+  charm: [
+    `<circle cx="12" cy="13" r="6.5" /><circle ${D} cx="12" cy="13" r="2.2" /><path ${S} d="M12 2 L12 6.5" />`,
+    `<path d="M6 7.5 Q4 5 6.5 4 Q8.5 3.5 9 6 L15 12 Q17.5 11.5 18.5 13.5 Q19.5 16 17 16.5 Q18 19 15.5 19.5 Q13.5 19.8 14 17 L8 11 Q5.5 11.5 4.5 9.5 Q4 7.8 6 7.5 Z" />`,
+    `<path d="M12 3 L19.5 7.5 L19.5 16.5 L12 21 L4.5 16.5 L4.5 7.5 Z" /><path ${D} d="M12 7 L16 9.5 L16 14.5 L12 17 L8 14.5 L8 9.5 Z" /><circle cx="11" cy="11" r="1.1" fill="rgba(255,255,255,0.45)" />`,
+    `<path d="M12 2 L20 12 L12 22 L4 12 Z" /><path ${S} d="M12 7 L12 17 M9 10 L15 14 M15 10 L9 14" />`,
+  ],
+};
+const glyph = (slot, it = null) => {
+  const tiers = TIERS[slot];
+  const base = it && it.base && BASES[slot] ? Math.max(0, BASES[slot].indexOf(it.base)) : it && it.ilvl ? Math.min(3, Math.floor((it.ilvl - 1) / 15)) : 0;
+  const art = it && it.r === UNIQUE ? (tiers ? tiers[3] : GLYPH[slot]) + '<path d="M19 1.5 L20 4 L22.6 4.2 L20.6 5.8 L21.3 8.4 L19 7 L16.7 8.4 L17.4 5.8 L15.4 4.2 L18 4 Z" fill="#ffe27a" />' : tiers ? tiers[base] || tiers[0] : GLYPH[slot] || GLYPH.charm;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${art}</svg>`;
+};
 
 /** What changes, stat by stat, if `it` is worn instead of `worn` (for your path). */
 function diffLines(it, worn, cls) {
@@ -115,7 +161,7 @@ export class GearUI {
       if (!it) return '';
       const gr = gradeOf(it);
       const up = where === 'bag' && isUpgrade(it, g.worn, L, cls);
-      return `<button class="gtile ${this.sel === it.id ? 'sel' : ''} ${it.ilvl > L ? 'high' : ''}" data-id="${it.id}" data-where="${where}" style="--g:${gr.color}" title="">${glyph(it.slot)}${it.stars ? `<i>${it.stars}★</i>` : ''}${it.r === UNIQUE ? '<em>U</em>' : ''}${up ? '<b class="gup" aria-label="an upgrade">▲</b>' : ''}${it.locked ? '<b class="glk">🔒</b>' : ''}</button>`;
+      return `<button class="gtile ${this.sel === it.id ? 'sel' : ''} ${it.ilvl > L ? 'high' : ''}" data-id="${it.id}" data-where="${where}" style="--g:${gr.color}" title="">${glyph(it.slot, it)}${it.stars ? `<i>${it.stars}★</i>` : ''}${it.r === UNIQUE ? '<em>U</em>' : ''}${up ? '<b class="gup" aria-label="an upgrade">▲</b>' : ''}${it.locked ? '<b class="glk">🔒</b>' : ''}</button>`;
     };
     const worn = GEAR_SLOTS.map((s) => `<div class="gslot"><small>${GEAR_SLOT_NAMES[s]}</small>${g.worn[s] ? tile(g.worn[s], 'worn') : `<div class="gtile empty">${glyph(s)}</div>`}</div>`).join('');
     const mods = gearMods(g.worn).mods;
@@ -149,8 +195,8 @@ export class GearUI {
         <div><h4>Bag (${g.bag.length}/${BAG_MOST}) <select data-set="sort" class="gsel">${opt('grade', 'by grade', A.sort)}${opt('slot', 'by slot', A.sort)}${opt('value', 'best for you', A.sort)}${opt('new', 'newest', A.sort)}</select></h4>
           <div class="gbag">${bag.map((i) => tile(i, 'bag')).join('') || '<p class="ghelp">Empty.</p>'}</div>
           <div class="gbulk"><button data-act="wearall" class="primary" ${nUp ? '' : 'disabled'}>${nUp ? `Wear every upgrade (${nUp})` : 'No upgrades to wear'}</button>
-            <button data-act="bulk" data-r="1" ${bulkN(1) ? '' : 'disabled'}>Salvage Common (${bulkN(1)})</button><button data-act="bulk" data-r="2" ${bulkN(2) ? '' : 'disabled'}>… and Uncommon (${bulkN(2)})</button><button data-act="bulk" data-r="3" ${bulkN(3) ? '' : 'disabled'}>… and Rare (${bulkN(3)})</button></div>
-          <p class="ghelp small">Salvaging never takes a locked, starred or unique piece, or an upgrade.</p>
+            <button data-act="bulk" data-r="1" ${bulkN(1) ? '' : 'disabled'}>Salvage ${GRADES[0].name} (${bulkN(1)})</button><button data-act="bulk" data-r="2" ${bulkN(2) ? '' : 'disabled'}>… and ${GRADES[1].name} (${bulkN(2)})</button><button data-act="bulk" data-r="3" ${bulkN(3) ? '' : 'disabled'}>… and ${GRADES[2].name} (${bulkN(3)})</button></div>
+          <p class="ghelp small">Salvaging never takes a locked, starred or Named piece, or an upgrade.</p>
           <div class="gauto"><label><input type="checkbox" data-set="wear" ${A.wear ? 'checked' : ''}> Wear upgrades as they drop</label>
             <label>Auto-salvage new finds: <select data-set="salvage" class="gsel">${opt(0, 'off', A.salvage)}${[1, 2, 3, 4].map((r) => opt(r, `${GRADES[r - 1].name}${r > 1 ? ' and below' : ' only'}`, A.salvage)).join('')}</select></label></div></div>
         <div class="gpane">${pane}</div>

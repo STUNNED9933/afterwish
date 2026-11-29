@@ -1146,7 +1146,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   wb.events.length = 0;
   const other = wb.addPlayer(2, { x: boss.x + 8, z: boss.z }, { level: 25 });
   wb.hurt(boss, bp, 1e12);
-  check('...its loot is everyone\'s who fought it (each their own, three apiece)', wb.events.filter((x) => x.type === 'loot' && x.pid === 1).length === 3 && wb.events.filter((x) => x.type === 'loot' && x.pid === 2).length === 3);
+  check('...its loot is everyone\'s who fought it (each their own, four apiece, the first Hallowed or better)', wb.events.filter((x) => x.type === 'loot' && x.pid === 1).length === 4 && wb.events.filter((x) => x.type === 'loot' && x.pid === 2).length === 4 && wb.events.filter((x) => x.type === 'loot' && x.pid === 1).every((x, i) => i > 0 || x.item.r >= 4));
   check('...and it comes back later, not at once', boss.dead && boss.backAt > wb.time + 600);
 
   // the Ash Rift
@@ -1224,6 +1224,26 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     check('...step out of reach during it and the blow is lost', bp2.hp === h0 && !wb2.events.some((e) => e.type === 'swipe' && e.id === wolf2.id && e.dmg > 0));
   }
   console.log(`${pass} passed, ${failed} failed (after loot)`);
+}
+
+// ---- (1.5.1) gear worth the fight: Lacuna's rarity names, passives on the best, elites and bosses that pay
+{
+  const L = await import('../src/lacuna/loot.js');
+  const { makeRng: mr } = await import('../src/sim/rng.js');
+  check('Gear (1.5.1): Lacuna\'s own rarity names (Plain to Unforgotten; Named)', L.GRADES.map((g) => g.name).join(',') === 'Plain,Fine,Keen,Fabled,Hallowed,Unforgotten' && L.UNIQUE_GRADE.name === 'Named');
+  const rng = mr(77);
+  const top = L.rollItem(rng, { ilvl: 40, r: 5 }), mid = L.rollItem(rng, { ilvl: 40, r: 4 }), low = L.rollItem(rng, { ilvl: 40, r: 3 });
+  check('...Hallowed and Unforgotten pieces carry a passive (and only they)', !!top.pas && !!mid.pas && !low.pas && L.valid(top) && L.valid(mid) && !L.valid({ ...low, pas: 'execute' }));
+  check('...its line says what it does', L.itemLines(top).some((x) => x.kind === 'key' && x.text.startsWith(L.PASSIVES[top.pas].name)));
+  const elite = Array.from({ length: 40 }, () => L.dropsFor(1, rng, 30)[0]);
+  check('...an elite always gives Keen or better', elite.every((it) => it.r >= 2));
+  // Merciless: harder on the nearly dead
+  const { LandWorld: LW3, TICK: T3 } = await import('../src/lacuna/sim.js');
+  const w = new LW3({ flat: true });
+  const p = w.addPlayer(1, { x: 0, z: 0 }, { cls: 'warrior', level: 20 });
+  const b = w.beasts.find((q) => q.type === 'wolf');
+  const hit = (pas) => { p.gear = pas ? { mods: { [pas[0]]: pas[1] } } : null; b.dead = false; b.maxHp = 1000; b.hp = 200; const before = b.hp; w.hurt(b, p, 50); return before - b.hp; };
+  check('...Merciless: more damage to a foe under a third of its health', hit(['execute', 0.35]) > hit(null) * 1.3);
 }
 
 // ---- (1.5.1) the lake: wade in, then swim (slower, a dash and nothing else); beasts keep to the shore

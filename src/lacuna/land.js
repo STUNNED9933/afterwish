@@ -14,6 +14,45 @@
 // every tree on the land. This is simulation code: no Math.sin/cos/atan2/hypot/pow/random (see sim/dmath.js).
 import { makeRng } from '../sim/rng.js';
 import { dCos, dSin, dHypot } from '../sim/dmath.js';
+import { FOOTPRINTS } from './footprints.js';
+
+/**
+ * (1.5.1) What a body can step up onto without jumping: a stair, a doorstep, a low block. (It was 0.15 m: every
+ * stair was a wall.) Shared by standing (groundAt), walls (pushOut) and the buildings' real shapes (footprints.js).
+ */
+export const STEP_UP = 0.62;
+const SHAPES = new Map();
+/** (1.5.1) A building model's real shape (footprints.js), decoded once: per cell, its floor and its top, in model units. */
+function shapeOf(id) {
+  if (!FOOTPRINTS[id]) return null;
+  if (!SHAPES.has(id)) {
+    const f = FOOTPRINTS[id], dec = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+    SHAPES.set(id, { ...f, lowQ: dec(f.low), highQ: dec(f.high) });
+  }
+  return SHAPES.get(id);
+}
+/** (1.5.1) A building placed in its footprint (fw by fd metres) gets its model's shape at the scale it is drawn. */
+function giveShape(ob, id, fw, fd) {
+  const s = shapeOf(id);
+  if (!s) return;
+  const k = Math.min(fw / s.sx, fd / s.sz);
+  ob.hf = { s, k, m: (s.sy * k) / 250 }; // m: metres per step of the stored heights
+}
+/** (1.5.1) The cell of a shaped building under (x, z), or -1 off its footprint. */
+function hfCell(ob, x, z) {
+  const { s, k } = ob.hf;
+  const c = dCos(ob.rot), sn = dSin(ob.rot), dx = x - ob.x, dz = z - ob.z;
+  const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+  // drawn turned half round (its door to the street): model x and z are the local ones, reversed
+  const i = Math.floor((-lx / k + s.sx / 2) / s.cell), j = Math.floor((-lz / k + s.sz / 2) / s.cell);
+  return i < 0 || j < 0 || i >= s.nx || j >= s.nz ? -1 : j * s.nx + i;
+}
+/** (1.5.1) Whether a shaped building's cell `i` is in the way of feet at `y`: a wall below its top, or a floor too high to step to. */
+function hfSolid(ob, i, y) {
+  const { s, m } = ob.hf, base = ob.base || 0;
+  if (s.lowQ[i] === 255) return y < base + s.highQ[i] * m - 0.15;
+  return base + s.lowQ[i] * m > y + STEP_UP;
+}
 
 export const LAND = { size: 512, chunk: 64, cell: 8, seed: 20261126 };
 export const HALF = LAND.size / 2;
@@ -135,6 +174,14 @@ export function houseHeights(h) {
 }
 /** (1.5) The height of a solid thing's top at (x, z), if it can be stood on there (a rock, a roof), or undefined. */
 export function topAt(ob, x, z) {
+  if (ob.hf) {
+    // (1.5.1) a shaped building: its floor here (a step, a platform), or its top where it is solid (a roof)
+    const i = hfCell(ob, x, z);
+    if (i < 0) return undefined;
+    const { s, m } = ob.hf, base = ob.base || 0;
+    if (s.lowQ[i] === 255) return base + s.highQ[i] * m;
+    return s.lowQ[i] > 0 ? base + s.lowQ[i] * m : undefined;
+  }
   if (ob.shape === 'box') {
     if (ob.eave === undefined) return undefined;
     const c = dCos(ob.rot), s = dSin(ob.rot), dx = x - ob.x, dz = z - ob.z;
@@ -206,7 +253,10 @@ export class Land {
     this.insert({ kind: 'water', shape: 'circle', x: LAKE.x, z: LAKE.z, r: LAKE.r - 1.2 });
     this.insert({ kind: 'crystal', shape: 'circle', x: CRYSTAL.x, z: CRYSTAL.z, r: CRYSTAL.r }); // (0.99.20) the Guild's Telling Glass
     this.insert({ kind: 'well', shape: 'circle', x: WELL.x, z: WELL.z, r: WELL.r }); // (0.99.24) the plaza's well
-    this.insert({ kind: 'tower', shape: 'box', x: WATCHTOWER.x, z: WATCHTOWER.z, hw: WATCHTOWER.hw, hd: WATCHTOWER.hd, rot: 0, r: 3.4 }); // (1.0) the watchtower
+    const tower = { kind: 'tower', id: 'tower_a_yellow', shape: 'box', x: WATCHTOWER.x, z: WATCHTOWER.z, hw: WATCHTOWER.hw, hd: WATCHTOWER.hd, rot: 0, r: 3.4, base: this.heightAt(WATCHTOWER.x, WATCHTOWER.z) }; // (1.0) the watchtower
+    if (!flat) giveShape(tower, tower.id, WATCHTOWER.hw * 2 + 0.4, WATCHTOWER.hd * 2 + 0.4); // (1.5.1) its real shape
+    this.insert(tower);
+    if (!flat) for (const h of this.houses) giveShape(h, h.id, h.hw * 2 + 0.3, h.hd * 2 + 0.3); // (1.5.1) walls, steps and a roof where the model has them
   }
 
   /** (1.5) The land's height here (0 everywhere on a flat test land). */
@@ -324,7 +374,7 @@ export class Land {
     let g = this.heightAt(x, z);
     for (const ob of this.near(x, z, 6, this._scratchG || (this._scratchG = []))) {
       const t = topAt(ob, x, z);
-      if (t !== undefined && y >= t - 0.35 && t > g) g = t;
+      if (t !== undefined && y >= t - STEP_UP && t > g) g = t; // (1.5.1) a step up, not a jump
     }
     this._scratchG.length = 0;
     return g;
@@ -336,6 +386,15 @@ export class Land {
     let best = null, bd = Infinity;
     for (const ob of this.near(x, z, rad + 2, this._scratchW || (this._scratchW = []))) {
       if (ob.kind === 'water' || ob.kind === 'crystal') continue;
+      if (ob.hf) {
+        // (1.5.1) a shaped building: the nearest solid cell round you, and away from it
+        for (let a = 0; a < 8; a++) {
+          const ax = dCos(a * 0.785398), az = dSin(a * 0.785398), d = rad + 0.3;
+          const i = hfCell(ob, x + ax * d, z + az * d);
+          if (i >= 0 && hfSolid(ob, i, y) && 0.3 < bd) { bd = 0.3; best = { nx: -ax, nz: -az }; }
+        }
+        continue;
+      }
       { const t = topAt(ob, x, z); if (t !== undefined ? y >= t - 0.15 : ob.top !== undefined && y >= (ob.base || 0) + ob.top - 0.15) continue; }
       let nx, nz, gap;
       if (ob.shape === 'box') {
@@ -356,6 +415,39 @@ export class Land {
     return best;
   }
 
+  /**
+   * (1.5.1) Push a round body out of a shaped building's solid cells (walls, and floors too high to step onto): the
+   * nearest point of each solid cell it overlaps, out by as much as it is in. True if it moved.
+   */
+  pushShape(o, rad, oy, ob) {
+    const { s, k } = ob.hf;
+    const c = dCos(ob.rot), sn = dSin(ob.rot);
+    let lx = (o.x - ob.x) * c + (o.z - ob.z) * sn, lz = -(o.x - ob.x) * sn + (o.z - ob.z) * c;
+    const cw = s.cell * k; // a cell, in metres
+    let moved = false;
+    for (let pass = 0; pass < 2; pass++) {
+      // the cells under the body's square, in model order (local x and z reversed)
+      const i0 = Math.max(0, Math.floor((-(lx + rad) / k + s.sx / 2) / s.cell)), i1 = Math.min(s.nx - 1, Math.floor((-(lx - rad) / k + s.sx / 2) / s.cell));
+      const j0 = Math.max(0, Math.floor((-(lz + rad) / k + s.sz / 2) / s.cell)), j1 = Math.min(s.nz - 1, Math.floor((-(lz - rad) / k + s.sz / 2) / s.cell));
+      let any = false;
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          if (!hfSolid(ob, j * s.nx + i, oy)) continue;
+          // the cell's square in local metres
+          const xa = -((i + 1) * s.cell - s.sx / 2) * k, za = -((j + 1) * s.cell - s.sz / 2) * k;
+          const qx = Math.max(xa, Math.min(xa + cw, lx)), qz = Math.max(za, Math.min(za + cw, lz));
+          let ex = lx - qx, ez = lz - qz, d = dHypot(ex, ez);
+          if (d >= rad) continue;
+          if (d < 1e-6) { ex = lx - (xa + cw / 2); ez = lz - (za + cw / 2); d = dHypot(ex, ez) || 1e-6; lx += (ex / d) * (rad + cw / 2 - d); lz += (ez / d) * (rad + cw / 2 - d); }
+          else { lx += (ex / d) * (rad - d); lz += (ez / d) * (rad - d); }
+          any = moved = true;
+        }
+      if (!any) break;
+    }
+    if (moved) { o.x = ob.x + lx * c - lz * sn; o.z = ob.z + lx * sn + lz * c; }
+    return moved;
+  }
+
   /** Push a round body (o.x, o.z, radius rad) out of anything solid, and keep it on the land. */
   pushOut(o, rad) {
     // (1.5) heights are the land's own now (hills): a body given no height stands on the ground where it is. (It
@@ -365,8 +457,9 @@ export class Land {
     let pushed = false;
     for (const ob of near) {
       const dx = o.x - ob.x, dz = o.z - ob.z;
+      if (ob.hf) { if (this.pushShape(o, rad, oy, ob)) pushed = true; continue; } // (1.5.1) its real walls and steps
       if (ob.shape === 'box') {
-        if (ob.eave !== undefined && oy >= ob.base + ob.eave - 0.15 && topAt(ob, o.x, o.z) !== undefined && oy >= topAt(ob, o.x, o.z) - 0.35) continue; // (1.5) on the roof: over it, not into it
+        if (ob.eave !== undefined && oy >= ob.base + ob.eave - STEP_UP && topAt(ob, o.x, o.z) !== undefined && oy >= topAt(ob, o.x, o.z) - STEP_UP) continue; // (1.5) on the roof: over it, not into it
         const c = dCos(ob.rot), s = dSin(ob.rot);
         const lx = dx * c + dz * s, lz = -dx * s + dz * c;
         const cx = Math.max(-ob.hw, Math.min(ob.hw, lx)), cz = Math.max(-ob.hd, Math.min(ob.hd, lz));
@@ -382,7 +475,7 @@ export class Land {
         o.z += (nx * s + nz * c) * push;
         pushed = true;
       } else {
-        if (ob.top !== undefined && oy >= (ob.base || 0) + ob.top - 0.15) continue; // (0.99.35) above a rock: over it, not into it
+        if (ob.top !== undefined && oy >= (ob.base || 0) + ob.top - STEP_UP) continue; // (0.99.35) above a rock: over it, not into it ((1.5.1) or a step from its top)
         const d = dHypot(dx, dz), min = ob.r + rad;
         if (d >= min) continue;
         if (d < 1e-6) { o.x += min; pushed = true; continue; }

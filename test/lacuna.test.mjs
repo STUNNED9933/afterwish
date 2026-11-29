@@ -1,7 +1,7 @@
 // Tests for Lacuna's engine, phase 1 (src/lacuna): the land, sleeping beasts, the crowd's streets, sync size.
 // Run with: node test/lacuna.test.mjs (part of npm test).
 import fs from 'node:fs';
-import { Land, LAND, CHUNKS, TOWN, chunkOf, groundAt } from '../src/lacuna/land.js';
+import { Land, LAND, CHUNKS, TOWN, chunkOf, groundAt, topAt, STEP_UP } from '../src/lacuna/land.js';
 import { PHASE } from '../src/lacuna/sim.js';
 import { LandWorld, TICK, WAKE } from '../src/lacuna/sim.js';
 import { Interest, apply, decode, SEE, SEND_HZ, PLAYER_ID } from '../src/lacuna/net.js';
@@ -435,7 +435,8 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     const h = w.land.houses.find((q) => !q.guild);
     p.x = h.x; p.z = h.z; p.y = h.ridge + 1; p.vy = 0; p.vx = p.vz = 0; // (still: not carrying the walk's speed onto it)
     steps(w, 1);
-    check('...a roof can be stood on (its ridge, here)', Math.abs(p.y - h.ridge) < 0.05, `${p.y.toFixed(2)} on a ${h.ridge.toFixed(2)} m ridge`);
+    const roofHere = topAt(h, p.x, p.z); // (1.5.1) the model's own roof there, not a guessed ridge
+    check('...a roof can be stood on (its top, here)', roofHere > 2 && Math.abs(p.y - roofHere) < 0.05, `${p.y.toFixed(2)} on a ${roofHere && roofHere.toFixed(2)} m roof`);
     const wolf = w.beasts.find((q) => q.type === 'wolf');
     wolf.dead = false; wolf.hp = wolf.maxHp; wolf.x = wolf.hx = h.x + h.hw + 1.2; wolf.z = wolf.hz = h.z; wolf.state = 'chase'; wolf.target = 1; wolf.pat = 1;
     const hp = p.hp;
@@ -1223,6 +1224,39 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     check('...step out of reach during it and the blow is lost', bp2.hp === h0 && !wb2.events.some((e) => e.type === 'swipe' && e.id === wolf2.id && e.dmg > 0));
   }
   console.log(`${pass} passed, ${failed} failed (after loot)`);
+}
+
+// ---- (1.5.1) the buildings' real shapes: walls you cannot walk through, steps and platforms you can walk up
+{
+  const land = new Land();
+  const h = land.houses.find((q) => !q.guild && q.hf), hall = land.houses.find((q) => q.guild);
+  check('Buildings (1.5.1): every house and the Guild hall have their model\'s shape', land.houses.every((q) => q.hf));
+  // from the street, walking at the middle of a house: stopped at its wall
+  const o = { x: h.x, z: h.z, y: 0 };
+  land.pushOut(o, 0.35);
+  check('...nobody stands inside a house (pushed out of its middle)', Math.hypot(o.x - h.x, o.z - h.z) > 1, `${Math.hypot(o.x - h.x, o.z - h.z).toFixed(2)} m from its middle`);
+  // the Guild hall's raised stone: a cell up a step or two, stood on, not pushed off
+  const { s, k, m } = hall.hf;
+  let spot = null, bestN = -1;
+  const open = (ii, jj, q) => ii >= 0 && jj >= 0 && ii < s.nx && jj < s.nz && s.lowQ[jj * s.nx + ii] !== 255 && Math.abs(s.lowQ[jj * s.nx + ii] - q) * m < 0.2;
+  for (let j = 0; j < s.nz; j++) for (let i = 0; i < s.nx; i++) {
+    const q = s.lowQ[j * s.nx + i];
+    if (q === 255 || q * m < 0.55 || q * m > 1.5) continue;
+    const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => open(i + a, j + b, q)).length;
+    if (n <= bestN) continue;
+    bestN = n;
+    const mx = (i + 0.5) * s.cell - s.sx / 2, mz = (j + 0.5) * s.cell - s.sz / 2, lx = -mx * k, lz = -mz * k;
+    const c = Math.cos(hall.rot), sn = Math.sin(hall.rot);
+    spot = { x: hall.x + lx * c - lz * sn, z: hall.z + lx * sn + lz * c, y: q * m };
+  }
+  check('...the Guild hall has stone to stand on above the street', !!spot, spot && spot.y.toFixed(2));
+  if (spot) {
+    const g = land.groundAt(spot.x, spot.z, spot.y);
+    const q = { x: spot.x, z: spot.z, y: spot.y };
+    const pushed = land.pushOut(q, 0.05);
+    check('...stood on, it holds you up and does not push you off', Math.abs(g - spot.y) < 0.02 && (!pushed || Math.hypot(q.x - spot.x, q.z - spot.z) < 0.1), `ground ${g.toFixed(2)} vs ${spot.y.toFixed(2)}`);
+  }
+  check('...a step up is a stair, not a jump', STEP_UP >= 0.45 && STEP_UP < 0.8);
 }
 
 // ---- (1.5) a body given no height (a companion, a leap's landing spot) stands on the ground where it is

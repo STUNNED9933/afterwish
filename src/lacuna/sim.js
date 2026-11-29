@@ -22,7 +22,9 @@ import { gearMods, cleanWorn, dropsFor, ELITE, NAMED, NAMES, BOSSES, BOSS_EVERY,
 const WIND = 0.4; // (1.1.2) a beast's wind-up before each blow (seconds)
 const rad = (b) => (b.def && b.def.r) || BEASTS[b.type].r;
 import { dHypot, dAtan2, dCos, dSin } from '../sim/dmath.js';
-import { Land, LAND, CHUNKS, BEASTS, chunkOf, TOWN , trainingPosts, heightAt } from './land.js';
+import { Land, LAND, CHUNKS, BEASTS, chunkOf, TOWN , trainingPosts, heightAt, WATER, inLake } from './land.js';
+/** (1.5.1) Swimming: how fast (of a run), and what can be done in the water (a dash, nothing else). */
+export const SWIM = { speed: 0.55, acts: ['D'] };
 import { memoryShare, memoryPerks, MEMORY_MAX } from './memory.js';
 
 export const TICK = 1 / 30;
@@ -249,6 +251,7 @@ export class LandWorld {
   /** A player arrives (by default at Sunmere's south gate). */
   addPlayer(pid, at = GATE, { cls = 'warrior', link = null, linked = false, vigour = 1, level = 1, phaseOn = false, memory = 0 } = {}) {
     const p = { pid, x: at.x, z: at.z, facing: -Math.PI / 2, mx: 0, mz: 0, pace: 'run', moving: false, speed: 0, cls: KITS[cls] ? cls : 'warrior', link: link || {}, linked: !!linked, vigour: Math.max(0.5, Math.min(1, vigour)), acts: [], y: 0, vy: 0, cd: { Q: 0, E: 0, R: 0 }, basicT: 0, dead: false, downT: 0, oath: false, guard: 0, calm: 99, burst: 0, leap: null, roll: null, whirl: null, draw: null, shotN: 0, still: 0, hasteT: 0, vx: 0, vz: 0, g: 0, landT: 1, jumpBuf: 0, air2: false, kicks: 0, recoil: false, slide: null, slideCd: 0, slamAt: -9, level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), phaseOn: !!phaseOn, phase: 0, phaseT: 0 };
+    p.swim = false; // (1.5.1) a player can swim (the lake is no wall to him)
     this.land.pushOut(p, PLAYER_R);
     p.y = p.g = this.land.groundAt(p.x, p.z, 0); // (1.5) on the ground where he stands (hills: it is not always 0)
     this.players.set(pid, p);
@@ -434,7 +437,7 @@ export class LandWorld {
 
   /** (0.99.35) A remembered jump, if it can go now. */
   tryJump(p) {
-    if (!(p.jumpBuf > 0) || p.dead || p.leap || p.roll) return;
+    if (!(p.jumpBuf > 0) || p.dead || p.leap || p.roll || p.swim) return; // (1.5.1) no jumping out of deep water
     const run = SPEED.run, U = JUMP.up * (1 + M(p, 'jump')); // (0.99.37) talents: higher
     const ground = p.y <= p.g + 0.01 && p.vy <= 0;
     let kind = null;
@@ -489,6 +492,7 @@ export class LandWorld {
   /** Could this blow or skill go now (for the browser, to show it ready, and not to send what would be refused)? */
   ready(p, k) {
     if (!p || p.dead || p.leap || p.roll || p.draw) return false;
+    if (p.swim && !SWIM.acts.includes(k)) return false; // (1.5.1) swimming: a dash, and nothing else
     if (k === 'basic') return p.basicT <= 0 && !p.whirl && !p.charge;
     if (k === 'D') return p.dodgeCd <= 0 || p.dodgeCd === undefined;
     if (k === 'V') return !!p.phaseOn && p.phase >= PHASE.max && !(p.phaseT > 0);
@@ -658,11 +662,19 @@ export class LandWorld {
    * clock; walking off a rock's edge, you fall.
    */
   fall(p, dt) {
-    const air = p.y > p.g + 0.005 || p.vy > 0;
+    // (1.5.1) in the lake, past where he can wade: he floats at the surface, and the water is his ground
+    const floatY = WATER.y - WATER.float;
+    const swim = !p.dead && inLake(p.x, p.z) && this.land.heightAt(p.x, p.z) < floatY;
+    if (swim !== p.swim) {
+      p.swim = swim;
+      this.emit('swim', { pid: p.pid, on: swim ? 1 : 0, x: p.x, z: p.z });
+      if (swim) { p.slide = null; p.charge = null; p.whirl = null; p.draw = null; } // (nothing of that in the water)
+    }
+    const air = p.y > (swim ? Math.max(p.g, floatY) : p.g) + 0.005 || p.vy > 0;
     if (air) {
       p.vy -= JUMP.gravity * dt;
       p.y += p.vy * dt;
-      p.g = this.land.groundAt(p.x, p.z, p.y);
+      p.g = this.land.groundAt(p.x, p.z, p.y); if (swim) p.g = Math.max(p.g, floatY);
       if (p.y <= p.g) {
         p.y = p.g; p.vy = 0; p.landT = 0; p.kicks = 0; p.air2 = false; p.recoil = false;
         if (p.plunge) {
@@ -676,7 +688,7 @@ export class LandWorld {
       }
     } else {
       p.landT += dt;
-      p.g = this.land.groundAt(p.x, p.z, p.y);
+      p.g = this.land.groundAt(p.x, p.z, p.y); if (swim) p.g = Math.max(p.g, floatY);
       // (1.5) down a slope you stay on your feet (the ground meets you); off an edge (a roof, a big rock) you fall
       if (p.g < p.y - STEP_DOWN) { p.vy = 0; } // walked off an edge: falling next step
       else p.y = p.g;
@@ -693,7 +705,7 @@ export class LandWorld {
     const len = Math.min(1, dHypot(p.mx, p.mz));
     // (0.99.21) a Whirlwind keeps running, a drawn bow creeps; (0.99.24) and a weak boy is slower
     const slow = (p.draw ? 0.45 : p.charge ? 0.5 : p.whirl ? 0.8 : 1) * (0.7 + 0.3 * (p.vigour ?? 1));
-    const stride = SPEED[p.pace] * slow * Math.max(0.5, 1 + M(p, 'move')); // (0.99.37) talents: faster
+    const stride = SPEED[p.pace] * slow * Math.max(0.5, 1 + M(p, 'move')) * (p.swim ? SWIM.speed : 1); // (0.99.37) talents: faster; (1.5.1) slower swimming
     const wx = len > 0.05 ? (p.mx / dHypot(p.mx, p.mz)) * stride * len : 0, wz = len > 0.05 ? (p.mz / dHypot(p.mx, p.mz)) * stride * len : 0;
     const ground = p.y <= p.g + 0.01 && p.vy <= 0;
     let sp = dHypot(p.vx, p.vz);

@@ -1226,6 +1226,31 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   console.log(`${pass} passed, ${failed} failed (after loot)`);
 }
 
+// ---- (1.5.1) the lake: wade in, then swim (slower, a dash and nothing else); beasts keep to the shore
+{
+  const { LandWorld: LW2, TICK: T2, SWIM } = await import('../src/lacuna/sim.js');
+  const { LAKE, WATER } = await import('../src/lacuna/land.js');
+  const w = new LW2();
+  const p = w.addPlayer(1, { x: LAKE.x + LAKE.r + 4, z: LAKE.z }, { cls: 'warrior', level: 10 });
+  w.input(1, { mx: -1, mz: 0 });
+  let swamAt = null, speedLand = 0, speedSwim = 0, lastX = p.x;
+  for (let i = 0; i < 600 && !swamAt; i++) {
+    w.step(T2);
+    const v = (lastX - p.x) / T2; lastX = p.x;
+    if (i === 20) speedLand = v;
+    if (p.swim) { swamAt = i; }
+  }
+  for (let i = 0; i < 40; i++) { w.step(T2); }
+  const vx = Math.abs(p.vx || 0), y = p.y;
+  check('Swimming (1.5.1): out of the shallows, he swims (the lake is no wall)', !!swamAt && Math.hypot(p.x - LAKE.x, p.z - LAKE.z) < LAKE.r - 2, `${swamAt} at ${Math.hypot(p.x - LAKE.x, p.z - LAKE.z).toFixed(1)} m from the middle`);
+  check('...floating at the surface, the bed under him', Math.abs(y - (WATER.y - WATER.float)) < 0.02 && w.land.heightAt(p.x, p.z) < y, `y ${y.toFixed(2)}`);
+  check('...slower than on land', vx < speedLand * 0.7, `${vx.toFixed(2)} vs ${speedLand.toFixed(2)}`);
+  check('...a dash, and no skills or blows', w.ready(p, 'D') !== false && !w.ready(p, 'Q') && !w.ready(p, 'basic'));
+  const wolf = { x: LAKE.x + LAKE.r - 3, z: LAKE.z };
+  w.land.pushOut(wolf, 0.6);
+  check('...a beast is kept out of the water', Math.hypot(wolf.x - LAKE.x, wolf.z - LAKE.z) >= LAKE.r - 1.2 + 0.59);
+}
+
 // ---- (1.5.1) the buildings' real shapes: walls you cannot walk through, steps and platforms you can walk up
 {
   const land = new Land();

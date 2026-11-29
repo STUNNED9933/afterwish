@@ -19,7 +19,7 @@ import { Crowd } from './crowd.js';
 import { Fx } from './fx.js';
 import { CombatFx, HUES } from './combatfx.js';
 import { glyph, LACUNA_GLYPH, CLASS_HUE } from '../ui/skillglyphs.js';
-import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN } from './land.js';
+import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN, WATER, inLake } from './land.js';
 import { placeBuilding, loadBuilding } from '../render/buildings.js';
 import { shapeOf } from './shapes-build.js';
 import { loadRigged, loadWeapon, instantiate, RIGGED, preload, loadStats } from '../render/rigged.js';
@@ -592,8 +592,27 @@ function combatEvent(ev) {
   else if (ev.type === 'swipe' && mine && ev.dmg) shake(0.14);
   else if (ev.type === 'crash') cfx.shock(ev.x, ev.z, ev.r, 0xff5a3a, 0.6);
 }
+/** (1.5.1) In the water: rings spread from him as he swims, a splash going in, and once, what swimming allows. */
+let rippleT = 0;
+function swimTick(dt) {
+  document.body.classList.toggle('swimming', !!me.swim);
+  if (!me.swim) return;
+  if ((rippleT -= dt) > 0) return;
+  rippleT = me.moving ? 0.32 : 0.9;
+  fx.ring(me.x, me.z, me.moving ? 0.9 : 0.6, 0xd8f2ff, 0.8, WATER.y + 0.02);
+}
+function swimEvent(ev) {
+  if (ev.type !== 'swim') return;
+  fx.ring(ev.x, ev.z, 1.6, 0xeaf8ff, 0.6, WATER.y + 0.02);
+  fx.puff(ev.x, ev.z, 0xeaf6ff);
+  if (isMe(ev.pid)) {
+    sound.play(ev.on ? 'land' : 'step', ev.x, ev.z);
+    if (ev.on && !story.swam) { story.swam = true; saveStory(story); note('Swimming: slower, and no fighting in the water. Shift dashes ahead.'); }
+  }
+}
 function onEvent(ev) {
   soundEvent(ev);
+  swimEvent(ev);
   combatEvent(ev);
   coachEvent(ev);
   if (trial) trialEvent(ev);
@@ -3225,7 +3244,7 @@ function frame(now) {
     camGround = camGround === null || Math.abs(camGround - under) > 6 ? under : camGround + (under - camGround) * Math.min(1, dt * 8);
     camTarget.set(hx + rx * 0.5, HERO_H * 1.05 + camGround + Math.max(0, heroY - camGround) * 0.6, hz + rz * 0.5);
     camPos.set(camTarget.x - lx * dist, camTarget.y - ly * dist, camTarget.z - lz * dist);
-    { const floor = world.land.heightAt(camPos.x, camPos.z) + 0.35; if (camPos.y < floor) camPos.y = floor; } // never inside a hill
+    { const floor = Math.max(world.land.heightAt(camPos.x, camPos.z), inLake(camPos.x, camPos.z) ? WATER.y + 0.2 : -99) + 0.35; if (camPos.y < floor) camPos.y = floor; } // never inside a hill ((1.5.1) nor under the water)
     view.camera.position.copy(camPos);
     view.camera.lookAt(camTarget.x + lx * 10, camTarget.y + ly * 10, camTarget.z + lz * 10);
   }
@@ -3282,6 +3301,7 @@ function frame(now) {
   }
   fx.update(dt * slow, fxBeasts, view.camera, innerWidth, innerHeight, !!me.oath, hx, hz);
   cfx.update(dt * slow);
+  swimTick(dt); // (1.5.1)
   coach.tick(dt, cutscene.active || !!trial || !!(boss && boss.lesson) || me.dead || webUI.open || !$('howto').classList.contains('hidden')); // (1.5)
   // (1.3.2) a Phasewalk: the world drained and slowed (alone), the music muffled, and a trail of coloured echoes
   $('screenfx').classList.toggle('phase', phasing);

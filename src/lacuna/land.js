@@ -158,9 +158,15 @@ export function heightAt(x, z, seed = LAND.seed) {
   const tdx = Math.max(TRAINING.x0 - x, 0, x - TRAINING.x1), tdz = Math.max(TRAINING.z0 - z, 0, z - TRAINING.z1);
   const train = ss(3, 22, dHypot(tdx, tdz));
   const glade = ss(GLADE.r + 2, GLADE.r + 22, dHypot(x - GLADE.x, z - GLADE.z));
-  const lake = ss(LAKE.r + 3, LAKE.r + 24, dHypot(x - LAKE.x, z - LAKE.z));
-  return h * Math.min(town, train, glade, lake);
+  const ld = dHypot(x - LAKE.x, z - LAKE.z), lake = ss(LAKE.r + 3, LAKE.r + 24, ld);
+  // (1.5.1) the lake has a bed: shallow at the edge (wade in), deep enough to swim further out
+  const bed = ld < LAKE.r ? WATER.deep * (1 - ss(LAKE.r - 14, LAKE.r - 1, ld)) : 0;
+  return h * Math.min(town, train, glade, lake) - bed;
 }
+/** (1.5.1) The lake's water: its surface, how deep a body floats in it, and how deep the bed goes at the middle. */
+export const WATER = { y: 0.06, float: 0.6, deep: 2.2 };
+/** (1.5.1) Whether (x, z) is in the lake (its water, not its shore). */
+export function inLake(x, z) { return dHypot(x - LAKE.x, z - LAKE.z) < LAKE.r - 0.3; }
 /** (1.5) The building each of Sunmere's houses is (its KayKit model), and how tall that is for its footprint: its
  * walls rise to `eave`, its roof to `ridge` (a hip roof, highest along the middle). Shared by the sim (you can stand
  * on a roof) and the renderer (which draws that building). Sizes: the models' own proportions (x, height, z). */
@@ -457,6 +463,7 @@ export class Land {
     let pushed = false;
     for (const ob of near) {
       const dx = o.x - ob.x, dz = o.z - ob.z;
+      if (ob.kind === 'water' && o.swim !== undefined) continue; // (1.5.1) a player swims; beasts and townsfolk keep to the shore
       if (ob.hf) { if (this.pushShape(o, rad, oy, ob)) pushed = true; continue; } // (1.5.1) its real walls and steps
       if (ob.shape === 'box') {
         if (ob.eave !== undefined && oy >= ob.base + ob.eave - STEP_UP && topAt(ob, o.x, o.z) !== undefined && oy >= topAt(ob, o.x, o.z) - STEP_UP) continue; // (1.5) on the roof: over it, not into it

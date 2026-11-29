@@ -105,9 +105,9 @@ export class Fx {
     this.fans.push({ m, t: 0 });
   }
 
-  ring(x, z, r, colour = 0xffd27a, life = 0.45) {
+  ring(x, z, r, colour = 0xffd27a, life = 0.45, y = null) {
     const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.position.set(x, heightAt(x, z) + 0.12, z); // (1.5) on the hill there
+    m.position.set(x, y ?? heightAt(x, z) + 0.12, z); // (1.5) on the hill there ((1.5.1) or on the water)
     m.scale.setScalar(r * 0.3);
     this.scene.add(m);
     this.rings.push({ m, r, t: 0, life });

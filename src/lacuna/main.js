@@ -38,7 +38,8 @@ import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT } from './tales.js';
+import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
 import { buildTellingGlass, buildGuildInterior } from './guild.js';
@@ -1470,6 +1471,7 @@ function showSide() {
   // (1.5.1) the tale in hand (a side quest), then the bounty
   const tid = taleTracked();
   if (tid) parts.push(`<b>${kindTag('side')} ${TALES[tid].name}</b>${taleGoal(tid)}`);
+  { const U = unw(); if (U) { const m = MARKS.find((q) => q.id === U.id); parts.push(`<b>${kindTag('repeat')} Unwritten: ${m.name}</b>${U.at === 0 ? `Settle the restless ${many(m.type)} round it (${m.where}): ${U.n || 0}/${m.n}` : `Break the mark (${m.where})`}`); } }
   if (b) parts.push(`<b>${kindTag('repeat')} ${b.name}</b>${b.got >= b.n ? 'Done: back to the Guild\'s board for your reward' : `${many(b.type)} ${b.where}: ${b.got}/${b.n}`}`);
   $('side-quest').classList.toggle('hidden', !parts.length || cutscene.active);
   if (!parts.length) return;
@@ -1878,6 +1880,8 @@ function drawJournal() {
   av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Repeatable<small>${KIND.repeat.note}</small></div>`);
   const bq = SIDE_QUESTS.bounty;
   av.push(bq.opens(story) ? `<div class="jq repeat"><b>${bq.name}</b><span>${bq.goal}</span><small>${bq.where} · ${story.bountiesDone || 0} done so far</small></div>` : `<div class="jq repeat done"><b>${bq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
+  // (1.5.2) the unwritten contracts
+  av.push(`<div class="jq repeat ${taleDone('cairn') ? '' : 'done'}"><b>Unwritten contracts</b><span>${taleDone('cairn') ? `One a day from Thessaly, by the tavern: a mark of the Unbound cut into something out in the land. Settle the beasts round it, break it, and the Ninth Hand pays in kind (something Keen or better).${unw() ? ` Today's: ${MARKS.find((q) => q.id === unw().id).name}.` : ''}` : 'Open after Thessaly\'s first unwritten contract (a side quest, after Act I).'}</span><small>${story.unwDone || 0} done so far</small></div>`);
   // (1.1) farming: none of it needs the story past choosing a path
   const farm = farmOpen();
   av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Hunting for gear<small>Repeatable. For gear and experience; none of it needs the story. <kbd>Tab</kbd> opens your gear.</small></div>`);
@@ -2648,6 +2652,13 @@ function taleRefresh() {
       a.loop(sp.loop || 'idle');
     }
   }
+  // (1.5.2) after her first contract, Thessaly keeps her place by the tavern: the unwritten contracts are hers
+  if (taleDone('cairn') && STAGE_AT_LEAST(story, 'act2') && !want.has('thessaly')) {
+    want.add('thessaly');
+    let a = taleCast.thessaly;
+    if (!a) { a = taleCast.thessaly = new Actor(view.scene, 'thessaly', { beastMesh: () => new THREE.Group() }); }
+    a.place(THESSALY_AT.x, THESSALY_AT.z); a.face(TOWN.x, TOWN.z); a.loop('idle');
+  }
   for (const who of Object.keys(taleCast)) if (!want.has(who)) { taleCast[who].remove(); delete taleCast[who]; }
   for (const who of Object.keys(company)) if (company[who] && company[who].away && !want.has(who)) company[who].away = false;
   // the glints of what there is to pick, for the tales at a gathering step
@@ -2705,6 +2716,10 @@ function kiteFly() {
 function taleUses() {
   const out = [];
   if (cutscene.active) return out;
+  // (1.5.2) the unwritten contracts: Thessaly's offer, and the mark itself once its beasts are settled
+  if (taleDone('cairn') && taleCast.thessaly) { const th = taleCast.thessaly; out.push({ at: () => th, r: 2.6, label: unw() ? 'Thessaly (the contract)' : 'Talk to Thessaly (an unwritten contract)', fn: unwrittenTalk }); }
+  const U = unw();
+  if (U && U.at === 1) { const m = MARKS.find((q) => q.id === U.id); out.push({ at: m.at, r: 2.6, label: 'Break the mark', fn: unwrittenBreak }); }
   for (const id of TALE_IDS) {
     const T = TALES[id];
     if (taleDone(id)) continue;
@@ -2778,9 +2793,69 @@ function taleFinish(id) {
   for (const [who, w] of Object.entries(T.gift || {})) giveGift(who, w); // (and kept, after: see taleGifts)
   taleRefresh();
 }
+// ---- (1.5.2) unwritten contracts (unwritten.js): Thessaly's, one a day, after her first
+const today = () => Math.floor(Date.now() / 86400000);
+/** The contract in hand: { id, day, at (0 hunting, 1 the mark), n }, or null. */
+function unw() { return story.unw && !story.unw.done ? story.unw : null; }
+function unwrittenTalk() {
+  const d = today(), U = story.unw;
+  if (U && !U.done) { const m = MARKS.find((q) => q.id === U.id); bark([['thessaly', U.at === 0 ? `${m.name}. ${m.where[0].toUpperCase() + m.where.slice(1)}. The ${many(m.type).toLowerCase()} first.` : `${m.name}. Break it, and we're done for today.`]]); return; }
+  if (U && U.done && U.day === d) { bark([DONE_LINES[d % DONE_LINES.length]]); return; }
+  const m = markOfDay(d);
+  story.unw = { id: m.id, day: d, at: 0, n: 0 };
+  saveStory(story);
+  bark(offerLines(m, d));
+  toast(`Unwritten: ${m.name}`, `${m.where}`);
+  markShow();
+  showQuest();
+}
+function unwrittenBreak() {
+  const U = unw();
+  if (!U) return;
+  const m = MARKS.find((q) => q.id === U.id);
+  U.done = true;
+  story.unwDone = (story.unwDone || 0) + 1;
+  saveStory(story);
+  const xp = unwrittenXp(me.level || 1);
+  gainXp(xp, `unwritten: ${m.name}`);
+  sound.play('ward');
+  fx.ring(m.at.x, m.at.z, 2.2, 0xffd27a, 1.0);
+  toast('The mark is broken', `${m.name} · +${xp} xp`);
+  // the Ninth Hand pays in kind: something good, at your level
+  gearEvent({ type: 'loot', pid: net ? net.pid : 1, item: rollItem(lootRng, { ilvl: me.level || 1, floor: 2, luck: 1.6 }), x: me.x, z: me.z, from: 'the Ninth Hand' });
+  markShow();
+  showQuest();
+}
+// the day's mark: a weathered stone with the ring and the line cut in it, glowing like embers (only while it is yours)
+let markMesh = null;
+function markShow() {
+  const U = unw();
+  if (markMesh && (!U || markMesh.userData.id !== U.id)) { view.scene.remove(markMesh); markMesh = null; }
+  if (!U || markMesh) return;
+  const m = MARKS.find((q) => q.id === U.id);
+  const g = new THREE.Group();
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x7e7c74, flatShading: true });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 1.9, 6), stoneM);
+  body.position.y = 0.95; body.castShadow = true; g.add(body);
+  const runeM = new THREE.MeshBasicMaterial({ color: 0xff8a3a });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 6, 18), runeM), bar = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.44, 0.02), runeM);
+  bar.rotation.z = 0.5;
+  const rune = new THREE.Group(); rune.add(ring, bar); rune.position.set(0, 1.2, 0.42); g.add(rune);
+  g.position.set(m.at.x, heightAt(m.at.x, m.at.z), m.at.z);
+  g.rotation.y = Math.atan2(TOWN.x - m.at.x, TOWN.z - m.at.z);
+  g.userData.id = U.id;
+  view.scene.add(g);
+  markMesh = g;
+}
+setTimeout(markShow, 800);
 /** (1.5.1) A beast falls: a tale's hunt counts it (of its kind, near its place, by your hand). */
 function taleEvent(ev) {
   if (ev.type !== 'die' || !isMe(ev.pid) || ev.story) return;
+  const U = unw();
+  if (U && U.at === 0) {
+    const m = MARKS.find((q) => q.id === U.id);
+    if (ev.kind === m.type && Math.hypot(ev.x - m.at.x, ev.z - m.at.z) < 30) { U.n = (U.n || 0) + 1; if (U.n >= m.n) { U.at = 1; toast(m.name, 'Settled. Now break the mark'); markShow(); } saveStory(story); showQuest(); }
+  }
   for (const id of TALE_IDS) {
     const k = taleAt(id), step = k !== null && TALES[id].steps[k];
     if (!step || step.kind !== 'hunt' || ev.kind !== step.type || Math.hypot(ev.x - step.at.x, ev.z - step.at.z) > step.r) continue;
@@ -2975,18 +3050,36 @@ function taleFrame(dt) {
     _tm.set(a.x, heightAt(a.x, a.z) + (CAST[who].height || 1.7) + 0.45, a.z).project(view.camera);
     if (_tm.z > 1) continue;
     let el = taleMarks.get(who);
-    if (!el) { el = document.createElement('div'); el.className = 'talemark'; el.textContent = '!'; document.body.appendChild(el); taleMarks.set(who, el); }
+    if (!el) { el = document.createElement('div'); el.className = 'talemark'; document.body.appendChild(el); taleMarks.set(who, el); }
+    el.textContent = '!';
+    el.classList.remove('repeat');
     el.classList.toggle('next', k !== null);
     el.style.transform = `translate(${((_tm.x + 1) / 2) * innerWidth}px, ${((1 - _tm.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
     el.style.display = '';
     seen.add(who);
+  }
+  // (1.5.2) Thessaly, with today's unwritten contract still to give: a ↻ (a repeatable) over her
+  if (!cutscene.active && taleCast.thessaly && taleDone('cairn') && !(story.unw && story.unw.day === today()) && !seen.has('thessaly')) {
+    const a = taleCast.thessaly;
+    if (Math.hypot(a.x - me.x, a.z - me.z) < 40) {
+      _tm.set(a.x, heightAt(a.x, a.z) + CAST.thessaly.height + 0.45, a.z).project(view.camera);
+      if (_tm.z < 1) {
+        let el = taleMarks.get('thessaly');
+        if (!el) { el = document.createElement('div'); el.className = 'talemark'; document.body.appendChild(el); taleMarks.set('thessaly', el); }
+        el.textContent = '↻';
+        el.classList.add('repeat');
+        el.style.transform = `translate(${((_tm.x + 1) / 2) * innerWidth}px, ${((1 - _tm.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
+        el.style.display = '';
+        seen.add('thessaly');
+      }
+    }
   }
   for (const [who, el] of taleMarks) if (!seen.has(who)) el.style.display = 'none';
   drawTaleLead();
 }
 function taleLead() {
   const id = taleTracked();
-  if (!id) return null;
+  if (!id) { const U = unw(); if (!U) return null; const m = MARKS.find((q) => q.id === U.id); return { x: m.at.x, z: m.at.z, name: m.name }; }
   const T = TALES[id], st = story.tales[id], step = T.steps[st.at];
   if (!step) return null;
   if (step.kind === 'talk') { const a = taleWho(step.who); return a ? { x: a.x, z: a.z, name: CAST[step.who].name } : null; }

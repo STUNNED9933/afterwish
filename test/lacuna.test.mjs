@@ -1412,6 +1412,13 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const blockedLore = LORE.filter((L) => land.near(L.at.x, L.at.z, 1.2).some((o) => o.kind !== 'water' && (o.shape === 'circle' ? Math.hypot(o.x - L.at.x, o.z - L.at.z) < o.r + 0.4 : (() => { const c = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0), dx = L.at.x - o.x, dz = L.at.z - o.z; return Math.abs(dx * c + dz * sn) < o.hw + 0.4 && Math.abs(-dx * sn + dz * c) < o.hd + 0.4; })())));
   check('Lore (1.5.2): each thing to read stands on open ground (not in a tree, a rock, a house or a prop), off the road', blockedLore.length === 0 && LORE.every((L) => L.look === 'chalk' || roadDist(L.at.x, L.at.z) > ROAD_W + 0.3), blockedLore.map((L) => L.id).join());
   check('...each has its own id, a title and something worth reading', new Set(LORE.map((L) => L.id)).size === LORE.length && LORE.every((L) => L.title && L.text.length > 40 && ['sign', 'plaque', 'chalk'].includes(L.look)));
+  // (1.5.2) unwritten contracts
+  const { MARKS, markOfDay, offerLines } = await import('../src/lacuna/unwritten.js');
+  const markClear = MARKS.filter((m) => land.near(m.at.x, m.at.z, 1.5).some((o) => o.kind !== 'water' && o.shape === 'circle' && Math.hypot(o.x - m.at.x, o.z - m.at.z) < o.r + 0.6));
+  const { LandWorld: LW } = await import('../src/lacuna/sim.js');
+  const lw = new LW(1);
+  check('Unwritten (1.5.2): every mark stands clear, with enough of its beasts round it to settle', markClear.length === 0 && MARKS.every((m) => lw.beasts.filter((b) => b.type === m.type && Math.hypot(b.x - m.at.x, b.z - m.at.z) < 30).length >= m.n + 2), markClear.map((m) => m.id).join());
+  check('...one a day, the same for everyone; and Thessaly says it differently day to day', new Set([0, 1, 2, 3, 4].map((d) => markOfDay(d).id)).size === MARKS.length && offerLines(MARKS[0], 0)[0][1] !== offerLines(MARKS[0], 1)[0][1]);
   // (1.5.1) the town talking
   const { CHATTER, chatterFor } = await import('../src/lacuna/chatter.js');
   const { STAGE_ORDER } = await import('../src/lacuna/story.js');

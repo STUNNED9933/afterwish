@@ -121,13 +121,27 @@ export class Fx {
     this.puffs.push({ m, t: 0 });
   }
 
+  /**
+   * (1.5.1) A lane on the ground, from (x, z) along `facing`, `len` long and `w` wide: red, darkening until it
+   * strikes (`warn` seconds). A spell that goes straight through (Vesper's Tear Lance).
+   */
+  lane(x, z, facing, len, w, warn) {
+    const y0 = heightAt(x, z);
+    const geo = conform(new THREE.PlaneGeometry(len, w, Math.max(2, Math.round(len / 1.5)), 2).rotateX(-Math.PI / 2).translate(len / 2, 0, 0).rotateY(-facing), x, z, y0, 0.08);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ fog: false, color: 0xff3a2a, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(x, y0, z);
+    this.scene.add(m);
+    this.lanes = this.lanes || [];
+    this.lanes.push({ m, t: 0, warn });
+  }
+
   /** (1.1) A world boss's mark: a red circle on the ground, filling until it strikes (`warn` seconds). */
   warn(x, z, r, warn) {
     const g = new THREE.Group();
     // (1.5) laid over the hill: a boss's mark must be read in full, wherever it falls
     const y0 = heightAt(x, z);
-    const edge = new THREE.Mesh(conform(new THREE.RingGeometry(r - 0.18, r, 40).rotateX(-Math.PI / 2), x, z, y0, 0.09), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.85, depthWrite: false }));
-    const fill = new THREE.Mesh(conform(new THREE.CircleGeometry(r, 40, 0, Math.PI * 2).rotateX(-Math.PI / 2), x, z, y0, 0.08), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.28, depthWrite: false }));
+    const edge = new THREE.Mesh(conform(new THREE.RingGeometry(r - 0.18, r, 40).rotateX(-Math.PI / 2), x, z, y0, 0.09), new THREE.MeshBasicMaterial({ fog: false, color: 0xff3a2a, transparent: true, opacity: 0.85, depthWrite: false }));
+    const fill = new THREE.Mesh(conform(new THREE.CircleGeometry(r, 40, 0, Math.PI * 2).rotateX(-Math.PI / 2), x, z, y0, 0.08), new THREE.MeshBasicMaterial({ fog: false, color: 0xff3a2a, transparent: true, opacity: 0.28, depthWrite: false }));
     g.add(edge, fill);
     g.position.set(x, y0, z);
     this.scene.add(g);
@@ -206,6 +220,13 @@ export class Fx {
       p.m.scale.setScalar(0.4 + p.t * 2.4);
       p.m.material.opacity = 0.7 * (1 - p.t / 0.6);
       if (p.t >= 0.6) { this.scene.remove(p.m); p.m.material.dispose(); this.puffs.splice(i, 1); }
+    }
+    for (let i = (this.lanes || []).length - 1; i >= 0; i--) {
+      const L = this.lanes[i];
+      L.t += dt;
+      L.m.material.opacity = L.t < L.warn ? 0.12 + 0.38 * (L.t / L.warn) : 0.8 * Math.max(0, 1 - (L.t - L.warn) / 0.25);
+      if (L.t >= L.warn) L.m.material.color.setHex(0xffd0f0);
+      if (L.t >= L.warn + 0.25) { this.scene.remove(L.m); L.m.geometry.dispose(); L.m.material.dispose(); this.lanes.splice(i, 1); }
     }
     for (let i = (this.warns || []).length - 1; i >= 0; i--) {
       const W = this.warns[i];

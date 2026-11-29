@@ -99,6 +99,8 @@ with sync_playwright() as pw:
         me = state['me']
         if time.time() - globals().get('_beat', 0) > 45:
             globals()['_beat'] = time.time()
+            mem = pg.evaluate("() => { const r = window.land.view.renderer; return [Math.round(performance.memory.usedJSHeapSize / 1e6), r.info.memory.geometries, r.info.memory.textures, document.getElementsByTagName('*').length] }")
+            print(f"  .. mem heap {mem[0]} MB geo {mem[1]} tex {mem[2]} dom {mem[3]}", flush=True)
             print(f"  .. {round(time.time() - T0)} s {st} | {state['quest'][1][:70]} | at ({round(me['x'])}, {round(me['z'])}) lead {state['lead'] and (round(state['lead']['x']), round(state['lead']['z']))} use {state['use']} scene {bool(state['scene'])}", flush=True)
         # --- checks
         if not all(math.isfinite(v) for v in (me['x'], me['z'])) or abs(me['x']) > 300 or abs(me['z']) > 300:

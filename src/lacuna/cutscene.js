@@ -58,6 +58,8 @@ export class Cutscene {
     const others = [];
     for (const [id, a] of this.actors) if (id !== who && id !== to && a.group && a.group.visible !== false) others.push({ a, x: a.x, z: a.z });
     if (who !== 'hero' && to && to !== 'hero') others.push({ a: null, x: this.ctx.me.x, z: this.ctx.me.z });
+    // (1.5.1) the training posts and any beast nearby stand in the way just the same (Thessaly behind a post)
+    for (const b of this.ctx.beasts ? this.ctx.beasts() : []) if (Math.hypot(b.x - S.x, b.z - S.z) < 14) others.push({ a: null, x: b.x, z: b.z });
     const base = Math.max(1.6, Math.min(3.2, d * 0.55));
     let best = null;
     for (const [side, back, wide] of [[0.85, base, 0], [-0.85, base, 0], [1.4, base * 0.8, 0.4], [-1.4, base * 0.8, 0.4], [0.85, base + 1, 0.3], [-0.85, base + 1, 0.3], [2.2, base * 0.5, 0.6], [-2.2, base * 0.5, 0.6]]) {
@@ -79,6 +81,7 @@ export class Cutscene {
       // (1.5) never from inside a house, a rock or a tree (below its top: over a low rock is fine)
       const camY = (small ? 1.05 : 1.78) + wide * 0.5;
       if (this.solidAt(cx, cz, camY)) clear -= 20;
+      if (this.wallBetween([cx, camY + heightAt(cx, cz), cz], who)) clear -= 10; // (1.5.1) a tree, a rock or a wall across the line
       const score = Math.min(clear, 1.4) - wide * 0.3; // past 1.4 m clear, the plainer shot wins
       if (!best || score > best.score + 1e-3) best = { score, at: [cx, (small ? 1.05 : 1.78) + wide * 0.5, cz] };
     }
@@ -86,6 +89,46 @@ export class Cutscene {
     for (const o of others) if (o.a) o.a.group.visible = Math.hypot(o.x - best.at[0], o.z - best.at[2]) > 0.75;
     this.hidHere = others.filter((o) => o.a && !o.a.group.visible).map((o) => o.a);
     return { at: best.at, look };
+  }
+
+  /** (1.5.1) The head of whoever speaks, where the camera must see it. */
+  headOf(who) {
+    const at = this.where(who) || (who === 'hero' ? { x: this.ctx.me.x, z: this.ctx.me.z } : null);
+    if (!at) return null;
+    return [at.x, heightAt(at.x, at.z) + (who === 'hero' ? 1.0 : 1.55), at.z];
+  }
+
+  /** (1.5.1) Something solid of the land (tree, rock, wall) across the line from `cam` [x, y, z] to `who`'s head. */
+  wallBetween(cam, who) {
+    const h = this.headOf(who);
+    if (!h) return false;
+    for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+      const x = cam[0] + (h[0] - cam[0]) * t, y = cam[1] + (h[1] - cam[1]) * t, z = cam[2] + (h[2] - cam[2]) * t;
+      if (this.solidAt(x, z, y - heightAt(x, z), 0.05)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * (1.5.1) Whatever stands between the camera at `cam` [x, y, z] and `who`'s head: a person (not the speaker or
+   * `to`), a post or a beast, or the land itself. Null if they can be seen.
+   */
+  blockedSight(cam, who, to = null) {
+    const h = this.headOf(who);
+    if (!h) return null;
+    const dx = h[0] - cam[0], dz = h[2] - cam[2], L2 = dx * dx + dz * dz || 1;
+    const bodies = [];
+    for (const [id, a] of this.actors) if (id !== who && id !== to && a.group && a.group.visible !== false) bodies.push({ id, x: a.x, z: a.z, r: 0.32, tall: 1.8 });
+    if (who !== 'hero' && to !== 'hero') bodies.push({ id: 'hero', x: this.ctx.me.x, z: this.ctx.me.z, r: 0.25, tall: 1.05 });
+    for (const b of this.ctx.beasts ? this.ctx.beasts() : []) bodies.push({ id: b.type || 'beast', x: b.x, z: b.z, r: b.type === 'dummy' ? 0.5 : (b.r || 0.6), tall: b.type === 'dummy' ? 2.0 : 1.4 });
+    for (const o of bodies) {
+      const t = ((o.x - cam[0]) * dx + (o.z - cam[2]) * dz) / L2;
+      if (t < 0.04 || t > 0.94) continue;
+      const d = Math.hypot(cam[0] + dx * t - o.x, cam[2] + dz * t - o.z);
+      const y = cam[1] + (h[1] - cam[1]) * t - heightAt(o.x, o.z);
+      if (d < o.r + 0.1 && y < o.tall) return o.id;
+    }
+    return this.wallBetween(cam, who) ? 'wall' : null;
   }
 
   /** (1.5) Whether a camera at (x, z), `y` above the ground, would be inside something solid (with a little room). */
@@ -224,7 +267,11 @@ export class Cutscene {
         if (who) cs.talk = { who, to: to || 'hero' };
         for (const h of cs.hidHere || []) h.group.visible = true; // (1.4.2) whoever the last shot hid
         cs.hidHere = null;
-        if (who && (cam !== undefined ? cam : cs.talkCam)) {
+        const framed = who && (cam !== undefined ? cam : cs.talkCam);
+        // (1.5.1) a set shot with someone (or a post, or a tree) in front of the one speaking: over a shoulder instead
+        const shotAt = cs.cam ? cs.cam.to.at : cs.camNow.at;
+        const blocked = who && !framed && cam !== false && cs.blockedSight([shotAt.x, shotAt.y, shotAt.z], who, to || 'hero');
+        if (framed || blocked) {
           const f = cs.frameTalk(who, to || 'hero');
           if (f) cs.api().camera(f.at, f.look, cs.camNow.at.distanceTo(new THREE.Vector3(...f.at)) > 0.3 ? 0.55 : 0);
         }

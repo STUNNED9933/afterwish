@@ -1190,7 +1190,9 @@ function wheelMove(dx, dy) {
 const crystal = buildTellingGlass(CRYSTAL); // (0.99.22) the Telling Glass (where the crystal stood)
 view.scene.add(crystal.group);
 const cutscene = new Cutscene({
-  view, fx, $, me, hero, land: world.land, crystal, rift: null, fog: (l, d) => setFog(l, d), flash: (t, h) => memoryFlash(t, h),
+  view, fx, $, me, hero, land: world.land, crystal, rift: null,
+  // (1.5.1) the beasts and posts nearby, for 'is anyone in the way of the shot'
+  beasts: () => (net ? [...seen.values()].filter((b) => !b.player) : world.beasts).filter((b) => !b.dead && !b.hidden && Math.hypot(b.x - me.x, b.z - me.z) < 40), fog: (l, d) => setFog(l, d), flash: (t, h) => memoryFlash(t, h),
   beastMesh: (type) => { const m = new THREE.Mesh(beastGeometry(type), view.mats.beast); m.castShadow = true; return m; },
   snapHero: () => { prev.x = me.x; prev.z = me.z; },
   hurt: () => { hurtT = 0.5; },
@@ -2533,6 +2535,7 @@ async function playVesper() {
 function fightTick(dt) {
   if (!boss || cutscene.active) return;
   boss.t += dt;
+  vesperSpells(dt); // (1.5.1) his magic, from range and close
   if (boss.stage === 1) {
     // Ilse keeps him on his feet; he cannot touch Vesper; it ends when it must
     boss.healT -= dt;
@@ -2560,6 +2563,109 @@ function fightTick(dt) {
     if (boss.b.hp < boss.b.maxHp * 0.1) { boss.stage = 0; playAfter(); }
     else if (boss.b.hp < boss.b.maxHp * 0.4 && !boss.said2) { boss.said2 = true; bark([['vesper', 'Stop. That\'s... enough. I said that\'s enough!']]); }
     else if (boss.b.hp < boss.b.maxHp * 0.75 && !boss.said) { boss.said = true; bark([['vesper', 'Ha! A scratch. Do it again. I want to see how.']]); }
+  }
+}
+/**
+ * (1.5.1) Vesper's magic: he is not a brute who only walks at you. Every few seconds, by how far off you are:
+ *   Ash Bolts   (far)   three bolts thrown where you stand, each marked on the ground before it lands
+ *   Tear Lance  (far)   a lane torn straight through you, marked, then struck end to end
+ *   Ashfall     (near)  a ring of marks round you and one under you, falling one after another
+ *   Rift Step   (near)  gone in a breath of ash, and behind you, his blow already coming
+ * Every mark can be read and dodged; a dodge through it takes nothing. Not while a scene plays, during the Phasewalk
+ * lesson, or while time holds him.
+ */
+const VESPER_MAGIC = { first: 3.0, every: [3.2, 4.4], bolt: { n: 3, gap: 0.35, warn: 0.95, r: 1.4, dmg: 16 }, lance: { len: 16, w: 2.2, warn: 1.1, dmg: 34 }, fall: { n: 5, around: 3.2, gap: 0.16, warn: 1.25, r: 1.8, dmg: 22 }, step: { after: 0.45, behind: 2.2 } };
+const boltGeo = new THREE.SphereGeometry(0.22, 10, 8), boltMat = new THREE.MeshBasicMaterial({ color: 0xc27aff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+/** (1.5.1) A scene cuts in: whatever he had thrown is gone. */
+function vesperClear() {
+  for (const P of (boss && boss.pending) || []) if (P.bolt) view.scene.remove(P.bolt);
+  if (boss) { boss.pending = []; boss.castAt = undefined; }
+}
+function vesperSpells(dt) {
+  const b = boss && boss.b, v = company.vesper;
+  if (!b || b.dead || boss.lesson || boss.stage === 0) return;
+  boss.clock = (boss.clock || 0) + dt;
+  // what is on its way: marks waiting to land, bolts in flight
+  for (let i = (boss.pending || []).length - 1; i >= 0; i--) {
+    const P = boss.pending[i];
+    if (P.bolt) {
+      const k = Math.min(1, (boss.clock - P.from) / (P.at - P.from));
+      P.bolt.position.set(P.sx + (P.x - P.sx) * k, P.sy + (heightAt(P.x, P.z) + 0.3 - P.sy) * k + Math.sin(k * Math.PI) * 1.6, P.sz + (P.z - P.sz) * k);
+    }
+    if (boss.clock < P.at) continue;
+    boss.pending.splice(i, 1);
+    if (P.bolt) view.scene.remove(P.bolt);
+    P.land();
+  }
+  if (b.held || b.stunUntil > world.time) return;
+  if (boss.castAt === undefined) boss.castAt = boss.clock + VESPER_MAGIC.first;
+  if (boss.clock < boss.castAt) return;
+  const [lo, hi] = VESPER_MAGIC.every;
+  boss.castAt = boss.clock + lo + Math.random() * (hi - lo);
+  const d = Math.hypot(me.x - b.x, me.z - b.z);
+  const pick = d > 6 ? (Math.random() < 0.6 ? 'bolt' : 'lance') : boss.stage === 2 && Math.random() < 0.45 ? 'step' : 'fall';
+  boss.used = boss.used || {};
+  const firstTime = !boss.used[pick];
+  boss.used[pick] = true;
+  if (v) { v.face(me.x, me.z); v.play('cast', { speed: 1.1, fade: 0.15 }); }
+  b.facing = Math.atan2(me.z - b.z, me.x - b.x);
+  const later = (after, land, extra = {}) => { (boss.pending = boss.pending || []).push({ at: boss.clock + after, land, ...extra }); };
+  // a blow that lands where it was marked: on you if you are in it and not mid-dodge
+  const strike = (x, z, r, dmg) => {
+    fx.ring(x, z, r, 0xb46aff, 0.5);
+    fx.puff(x, z, 0x6a4a8a);
+    sound.play('slam', x, z);
+    if (!me.dead && Math.hypot(me.x - x, me.z - z) < r + 0.25 && !(me.guard > 0) && !(me.phaseT > 0)) world.harm(me, dmg, b);
+  };
+  if (pick === 'bolt') {
+    const B = VESPER_MAGIC.bolt;
+    if (firstTime) bark([['vesper', 'You run well. Run from this.']]);
+    for (let i = 0; i < B.n; i++) {
+      const lead = i === 0 ? 0 : 1.6;
+      const tx = me.x + (Math.random() - 0.5) * lead * 2, tz = me.z + (Math.random() - 0.5) * lead * 2;
+      later(i * B.gap, () => {
+        fx.warn(tx, tz, B.r, B.warn);
+        const bolt = new THREE.Mesh(boltGeo, boltMat);
+        bolt.position.set(b.x, heightAt(b.x, b.z) + 1.6, b.z);
+        view.scene.add(bolt);
+        later(B.warn, () => strike(tx, tz, B.r, B.dmg), { bolt, from: boss.clock, sx: b.x, sy: heightAt(b.x, b.z) + 1.6, sz: b.z, x: tx, z: tz });
+      });
+    }
+  } else if (pick === 'lance') {
+    const L = VESPER_MAGIC.lance, f = b.facing;
+    if (firstTime) bark([['vesper', 'Straight through. Like the tear.']]);
+    fx.lane(b.x, b.z, f, L.len, L.w, L.warn);
+    const x0 = b.x, z0 = b.z, cx = Math.cos(f), cz = Math.sin(f);
+    later(L.warn, () => {
+      for (let s = 2; s < L.len; s += 3) fx.ring(x0 + cx * s, z0 + cz * s, 1.2, 0xd8a0ff, 0.4);
+      sound.play('crash', x0 + cx * 6, z0 + cz * 6);
+      const along = (me.x - x0) * cx + (me.z - z0) * cz, across = Math.abs(-(me.x - x0) * cz + (me.z - z0) * cx);
+      if (!me.dead && along > 0 && along < L.len && across < L.w / 2 + 0.25 && !(me.guard > 0) && !(me.phaseT > 0)) world.harm(me, L.dmg, b);
+    });
+  } else if (pick === 'fall') {
+    const F = VESPER_MAGIC.fall;
+    if (firstTime) bark([['vesper', 'Ash falls. It always falls.']]);
+    const a0 = Math.random() * Math.PI * 2;
+    const spots = [[me.x, me.z]];
+    for (let i = 1; i < F.n; i++) { const a = a0 + (i / (F.n - 1)) * Math.PI * 2; spots.push([me.x + Math.cos(a) * F.around, me.z + Math.sin(a) * F.around]); }
+    spots.forEach(([x, z], i) => { fx.warn(x, z, F.r, F.warn + i * F.gap); later(F.warn + i * F.gap, () => strike(x, z, F.r, F.dmg)); });
+  } else {
+    const S = VESPER_MAGIC.step;
+    if (firstTime) bark([['vesper', 'Behind you.']]);
+    fx.puff(b.x, b.z, 0x2a1a3a); fx.ring(b.x, b.z, 1.6, 0x6a3a9a, 0.4);
+    sound.play('phaseIn', b.x, b.z);
+    later(S.after, () => {
+      if (b.dead) return;
+      const away = Math.atan2(me.z - b.z, me.x - b.x); // he comes out on your far side
+      let nx = me.x + Math.cos(away) * S.behind, nz = me.z + Math.sin(away) * S.behind;
+      const o = { x: nx, z: nz };
+      world.land.pushOut(o, 0.6);
+      b.x = o.x; b.z = o.z;
+      b.facing = Math.atan2(me.z - b.z, me.x - b.x);
+      b.swipeT = 0; // his blow comes at once (wound up: you see it)
+      fx.puff(b.x, b.z, 0x2a1a3a); fx.ring(b.x, b.z, 1.6, 0x6a3a9a, 0.4);
+      sound.play('phaseOut', b.x, b.z);
+    });
   }
 }
 /**
@@ -2613,6 +2719,7 @@ function vesperEvent(ev) {
   if (ev.type === 'swipe' && company.vesper) { company.vesper.play('cast', { speed: 0.9, fade: 0.2 }); fx.ring(boss.b.x, boss.b.z, 2.2, 0x2a0a3a, 0.35); } // (0.99.30) unhurried, blended in (it snapped)
 }
 async function playDeath() {
+  vesperClear();
   boss.b.state = 'idle';
   boss.b.target = 0;
   boss.b.stunUntil = world.time + 1e6; // still while the scene plays
@@ -2637,6 +2744,7 @@ function wakeLink() {
 cutscene.ctx.wakeLink = wakeLink;
 cutscene.ctx.heroStrike = () => { hero.anim.start = true; hero.anim.period = 0.5; }; // (0.99.27) a blow, in a scene
 async function playAfter() {
+  vesperClear();
   boss.b.state = 'idle'; boss.b.target = 0; boss.b.stunUntil = world.time + 1e6;
   boss.b.hp = Math.max(1, boss.b.hp); // (he does not fall to a stray hit while the scene plays: the hero ends it)
   await runScene(afterScene);
@@ -3289,21 +3397,8 @@ const BOT = {
   /** (1.5.1) Who stands between the camera and the one speaking (people, not only trees and walls). */
   blocker() {
     if (!cutscene.active || !cutscene.talk || !cutscene.talk.who || $('cs-box').classList.contains('thought')) return null;
-    const who = cutscene.talk.who, at = cutscene.where(who) || (who === 'hero' ? { x: me.x, z: me.z } : null);
-    if (!at) return null;
-    const cam = view.camera.position, head = new THREE.Vector3(at.x, heightAt(at.x, at.z) + (who === 'hero' ? 1.0 : 1.55), at.z);
-    const dx = head.x - cam.x, dz = head.z - cam.z, L2 = dx * dx + dz * dz || 1;
-    const all = new Map([...Object.entries(company), ...cutscene.actors]);
-    if (who !== 'hero') all.set('hero', { x: me.x, z: me.z, group: hero.group });
-    for (const [id, a] of all) {
-      if (id === who || !a || !a.group || !a.group.visible || !a.group.parent) continue;
-      const t = ((a.x - cam.x) * dx + (a.z - cam.z) * dz) / L2;
-      if (t < 0.05 || t > 0.9) continue;
-      const d = Math.hypot(cam.x + dx * t - a.x, cam.z + dz * t - a.z);
-      const tall = id === 'hero' ? 1.1 : 1.8, yAt = cam.y + (head.y - cam.y) * t - heightAt(a.x, a.z);
-      if (d < 0.32 && yAt < tall) return id;
-    }
-    return null;
+    const c = view.camera.position;
+    return cutscene.blockedSight([c.x, c.y, c.z], cutscene.talk.who, cutscene.talk.to); // (the game's own test)
   },
   dummies() { return world.beasts.filter((b) => b.type === 'dummy').map((b) => ({ id: b.id, x: b.x, z: b.z, ring: !!b.ring })); },
   /** Walk toward (x, z) for a moment (the real controls: blocked by what blocks a player). */

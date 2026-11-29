@@ -4100,7 +4100,7 @@ const BOT = {
     if (!cutscene.active || !cutscene.talk || !cutscene.talk.who || $('cs-box').classList.contains('thought')) return null;
     const who = cutscene.talk.who, at = cutscene.where(who) || (who === 'hero' ? { x: me.x, z: me.z } : null);
     if (!at) return { who, missing: true };
-    const head = new THREE.Vector3(at.x, who === 'hero' ? 1.0 : 1.55, at.z);
+    const head = new THREE.Vector3(at.x, heightAt(at.x, at.z) + (who === 'hero' ? 1.0 : 1.55), at.z); // (1.5.1) above the ground there (on the ridge it was underground)
     const cam = view.camera.position;
     const ndc = head.clone().project(view.camera);
     const onscreen = ndc.z < 1 && Math.abs(ndc.x) < 0.97 && Math.abs(ndc.y) < 0.97;

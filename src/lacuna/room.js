@@ -123,7 +123,9 @@ export class LandRoom {
     if (far > Math.max(SPEED.sprint, (MOVE.cap + Math.max(0, (p.web && p.web.mods.move) || 0)) * SPEED.run) * dt * 1.3 * (p.phaseT > 0 ? PHASE.haste : 1) + 1.5 + p.burst) { p.burst = 0; return this.snap(m, p); } // (1.3.2) a Phasewalk is that much faster
     p.burst = Math.max(0, p.burst - far);
     p.x = x; p.z = z;
-    p.y = num(msg.y, 0, 6) ?? 0; // (0.99.35) how high (a jump, a rock's top): over a rock is not inside it
+    // (0.99.35) how high (a jump, a rock's top): over a rock is not inside it. (1.5) Sent as height above the hill
+    // under you (a roof is up to ~8 m), so the land's own rise and fall is the server's to add
+    p.y = w.land.heightAt(p.x, p.z) + (num(msg.y, 0, 10) ?? 0);
     w.land.pushOut(p, R);
     if (Math.hypot(p.x - x, p.z - z) > 0.6) return this.snap(m, p); // inside something
     const f = num(msg.f, -10, 10);
@@ -238,7 +240,7 @@ export class LandRoom {
     }
     // (0.99.35) who is off the ground, and how high (in cm): for others to draw them there
     const air = [];
-    for (const p of this.world.players.values()) if (p.y > 0.05) air.push([p.pid, Math.round(p.y * 100)]);
+    for (const p of this.world.players.values()) { const up = p.y - this.world.land.heightAt(p.x, p.z); if (up > 0.05) air.push([p.pid, Math.round(up * 100)]); } // (1.5) above the hill under them
     if (air.length || this.airWas) for (const m of this.byConn.values()) this.send(m.conn, { t: 'air', a: air.filter(([pid]) => pid !== m.pid) });
     this.airWas = air.length > 0;
   }

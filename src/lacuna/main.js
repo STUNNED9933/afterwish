@@ -19,7 +19,7 @@ import { Crowd } from './crowd.js';
 import { Fx } from './fx.js';
 import { CombatFx, HUES } from './combatfx.js';
 import { glyph, LACUNA_GLYPH, CLASS_HUE } from '../ui/skillglyphs.js';
-import { groundAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN } from './land.js';
+import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN } from './land.js';
 import { placeBuilding } from '../render/buildings.js';
 import { loadRigged, loadWeapon, instantiate, RIGGED, preload, loadStats } from '../render/rigged.js';
 import { Loading } from '../ui/loading.js';
@@ -498,7 +498,7 @@ function combatEvent(ev) {
         const fx0 = Math.cos(ev.f), fz0 = Math.sin(ev.f), V = THREE.Vector3;
         for (let i = 0; i < 4; i++) {
           const j = (i - 1.5) * 0.22;
-          cfx.streak(new V(ev.x - fz0 * j, 0.9 + i * 0.18, ev.z + fx0 * j), new V(ev.x + fx0 * ev.len - fz0 * j, 0.9 + i * 0.18, ev.z + fz0 * ev.len + fx0 * j), i % 2 ? 0xfff3cf : 0xffc23a, 0.22 - i * 0.03);
+          cfx.streak(new V(ev.x - fz0 * j, heightAt(ev.x, ev.z) + 0.9 + i * 0.18, ev.z + fx0 * j), new V(ev.x + fx0 * ev.len - fz0 * j, heightAt(ev.x + fx0 * ev.len, ev.z + fz0 * ev.len) + 0.9 + i * 0.18, ev.z + fz0 * ev.len + fx0 * j), i % 2 ? 0xfff3cf : 0xffc23a, 0.22 - i * 0.03);
         }
         for (let k = 1; k <= 5; k++) setTimeout(() => cfx.shock(ev.x + fx0 * ev.len * k / 5, ev.z + fz0 * ev.len * k / 5, ev.w * 0.8, k % 2 ? 0xffd36a : 0xfff3cf, 0.4), k * 40);
         cfx.slash(at.x, at.y + 0.6, at.z, ev.f, 4.2, 'heavy', 0xffe7a0, 1.5);
@@ -512,8 +512,8 @@ function combatEvent(ev) {
           const b = net ? seen.get(id) : world.beasts[id - 1];
           if (!b) continue;
           const ox = b.x + (Math.random() - 0.5) * 3, oz = b.z + (Math.random() - 0.5) * 3;
-          cfx.streak(new V(ox, 10, oz), new V(b.x, 0.8, b.z), (ev.n + id) % 2 ? 0xffd36a : 0xfff3cf, 0.09);
-          cfx.impact(b.x, 0.9, b.z, 0xffe7a0, false);
+          cfx.streak(new V(ox, heightAt(ox, oz) + 10, oz), new V(b.x, heightAt(b.x, b.z) + 0.8, b.z), (ev.n + id) % 2 ? 0xffd36a : 0xfff3cf, 0.09);
+          cfx.impact(b.x, heightAt(b.x, b.z) + 0.9, b.z, 0xffe7a0, false);
           if (ev.n === 1) cfx.shock(ox, oz, 0.9, 0xffd36a, 0.5);
         }
         if (mine) { shake(0.08); if (ev.n === 1) screenFx('flash', 160); }
@@ -524,12 +524,12 @@ function combatEvent(ev) {
     }
   } else if (ev.type === 'slam') {
     cfx.shock(ev.x, ev.z, ev.r, ev.kind === 'plunge' ? HUES.heavy : 0xffb347, 0.5);
-    cfx.impact(ev.x, 0.3, ev.z, ev.kind === 'plunge' ? HUES.heavy : 0xffb347, true);
+    cfx.impact(ev.x, heightAt(ev.x, ev.z) + 0.3, ev.z, ev.kind === 'plunge' ? HUES.heavy : 0xffb347, true);
     if (mine) { shake(0.32); hitStop(0.07); }
   } else if (ev.type === 'hit') {
     const h = heroOf(ev.pid);
     const big = !!ev.crit || ev.dmg >= 150;
-    cfx.impact(ev.x, 0.75, ev.z, ev.shot ? (big ? 0xffe9a0 : HUES.archer) : heroHue(h), big);
+    cfx.impact(ev.x, heightAt(ev.x, ev.z) + 0.75, ev.z, ev.shot ? (big ? 0xffe9a0 : HUES.archer) : heroHue(h), big);
     if (mine && !ev.shot) { hitStop(big ? 0.09 : 0.05); shake(big ? 0.12 : 0.05); } else if (mine && big) shake(0.06);
     if (mine) countHit();
   } else if (ev.type === 'die') cfx.shock(ev.x, ev.z, 1.8, 0xd8d2c4, 0.45);
@@ -552,7 +552,7 @@ function onEvent(ev) {
     const h = heroOf(ev.pid);
     let ray = null;
     if (isMe(ev.pid) && !cutscene.active) { view.camera.getWorldDirection(aimDir); const c = view.camera.position; ray = { x: c.x, y: c.y, z: c.z, dx: aimDir.x, dy: aimDir.y, dz: aimDir.z }; }
-    fx.shot(h ? { ...ev, y: h.group.position.y + 0.62, ray } : ev);
+    fx.shot(h ? { ...ev, y: heroAt(h).y + 0.62, ray } : ev); // (1.5) from the hand, wherever the hill has him
   }
   else if (ev.type === 'cast') { const h = heroOf(ev.pid); if (h) animate(h, ev); if (ev.arc) fx.arc(ev.x, ev.z, ev.f, ev.r, ev.arc); }
   else if (ev.type === 'emote') { const h = heroOf(ev.pid); if (h) startEmote(h, ev.id); }
@@ -562,7 +562,7 @@ function onEvent(ev) {
   else if (ev.type === 'rupture') {
     // (1.4.2) time lets go: everything kept lands at once
     fx.number(ev.x, ev.z, `${ev.dmg}`, 'rupture');
-    cfx.impact(ev.x, 1, ev.z, 0xfff3cf, true);
+    cfx.impact(ev.x, heightAt(ev.x, ev.z) + 1, ev.z, 0xfff3cf, true);
     cfx.shock(ev.x, ev.z, 2.6, 0xffd36a, 0.45);
     if (isMe(ev.pid)) { shake(0.18); hitStop(0.05); }
   }
@@ -851,7 +851,7 @@ function hoverAt(x, y) {
   let best = null, bd = 34 * 34;
   for (const b of list) {
     if (b.dead || (b.x - me.x) ** 2 + (b.z - me.z) ** 2 > 60 * 60) continue;
-    tipV.set(b.x, (b.tall || 1.8) * 0.55, b.z).project(view.camera);
+    tipV.set(b.x, heightAt(b.x, b.z) + (b.tall || 1.8) * 0.55, b.z).project(view.camera);
     if (tipV.z > 1) continue;
     const sx = ((tipV.x + 1) / 2) * innerWidth, sy = ((1 - tipV.y) / 2) * innerHeight;
     const d = (sx - x) ** 2 + (sy - y) ** 2;
@@ -882,14 +882,25 @@ $('mp-head').addEventListener('click', () => $('mp').classList.toggle('folded'))
 addEventListener('wheel', (e) => { dist = Math.max(1.6, Math.min(10, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: true });
 
 /** Where the crosshair points, on the ground (looking up: straight ahead, 45 m off). */
+let camGround = null; // (1.5) the ground under the hero, as the camera follows it
 const aimDir = new THREE.Vector3();
 function aimPoint() {
   view.camera.getWorldDirection(aimDir);
   const c = view.camera.position;
-  if (aimDir.y < -0.02) {
-    const t = -c.y / aimDir.y;
-    const x = c.x + aimDir.x * t, z = c.z + aimDir.z * t;
-    if ((x - me.x) ** 2 + (z - me.z) ** 2 < 70 * 70) return { x, z };
+  // (1.5) where the look meets the hills: marched along the ray (half-metre steps, then refined)
+  if (aimDir.y < 0.25) {
+    let prev = 0;
+    for (let t = 0.5; t < 80; t += 0.5) {
+      const x = c.x + aimDir.x * t, y = c.y + aimDir.y * t, z = c.z + aimDir.z * t;
+      if (y <= world.land.heightAt(x, z)) {
+        let lo = prev, hi = t;
+        for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (c.y + aimDir.y * m <= world.land.heightAt(c.x + aimDir.x * m, c.z + aimDir.z * m)) hi = m; else lo = m; }
+        const hx2 = c.x + aimDir.x * hi, hz2 = c.z + aimDir.z * hi;
+        if ((hx2 - me.x) ** 2 + (hz2 - me.z) ** 2 < 70 * 70) return { x: hx2, z: hz2 };
+        break;
+      }
+      prev = t;
+    }
   }
   const h = Math.hypot(aimDir.x, aimDir.z) || 1;
   return { x: me.x + (aimDir.x / h) * 45, z: me.z + (aimDir.z / h) * 45 };
@@ -917,7 +928,7 @@ function leapPoint(range) {
   let best = null, bd = (Math.min(innerWidth, innerHeight) * 0.16) ** 2;
   for (const b of list) {
     if (b.dead || Math.hypot(b.x - me.x, b.z - me.z) > range + 2) continue;
-    tipV.set(b.x, (b.tall || 1.8) * 0.5, b.z).project(view.camera);
+    tipV.set(b.x, heightAt(b.x, b.z) + (b.tall || 1.8) * 0.5, b.z).project(view.camera);
     if (tipV.z > 1) continue;
     const d = (((tipV.x + 1) / 2) * innerWidth - cx) ** 2 + (((1 - tipV.y) / 2) * innerHeight - cy) ** 2;
     if (d < bd) { bd = d; best = b; }
@@ -1870,7 +1881,7 @@ function drawMarker() {
   const d = Math.hypot(lead.x - me.x, lead.z - me.z);
   // (1.2.1) past how far the game draws (the far plane), a point projects as if it were behind you: the marker for a
   // far place went to the bottom of the screen ("under the ground"). It is placed along the same line, nearer.
-  const cp = view.camera.position, ex = lead.x - cp.x, ey = 2.3 - cp.y, ez = lead.z - cp.z, el = Math.hypot(ex, ey, ez) || 1, near = Math.min(el, 60) / el;
+  const cp = view.camera.position, ex = lead.x - cp.x, ey = heightAt(lead.x, lead.z) + 2.3 - cp.y, ez = lead.z - cp.z, el = Math.hypot(ex, ey, ez) || 1, near = Math.min(el, 60) / el;
   markV.set(cp.x + ex * near, cp.y + ey * near, cp.z + ez * near).project(view.camera);
   let x = ((markV.x + 1) / 2) * innerWidth, y = ((1 - markV.y) / 2) * innerHeight;
   const m = 24;
@@ -2257,7 +2268,7 @@ const TRICKS = [
   { id: 'slideJump', text: 'Slide: <span class="k">C</span> while running, then <span class="k">Space</span> out of it for a long leap' },
   { id: 'jump2', text: 'Double jump: <span class="k">Space</span> again in the air' },
   { id: 'kick', text: 'Wall kick: in the air beside a tree, a rock or a wall, <span class="k">Space</span> (it gives your double jump back)' },
-  { id: 'rock', text: 'Stand on top of a rock taller than you' },
+  { id: 'rock', text: 'Stand on top of a rock or a roof taller than you' },
   { id: 'launch', text: 'Berserker: <span class="k">Space</span> as Skyfall lands (a bounce). Sharpshooter: look down in mid-air and shoot (a recoil)' },
   // (1.3) fighting well
   { id: 'finisher', text: 'A full string: click four times in a row, and the fourth blow is the big one' },
@@ -2308,7 +2319,7 @@ function houndsFight(foes) {
     call: () => bark([['rowan', 'We\'ll hold the flanks. The kill\'s yours, Sprout: that\'s how you learn.']]),
     strike(who, b, a) {
       if (b.dead || !world.players.get(1)) return;
-      if (who === 'juni') { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1; fx.shot({ x: a.x, z: a.z, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d, speed: 45, range: Math.max(0, d - 0.6), kind: 'arrow', y: 1.3 }); }
+      if (who === 'juni') { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1; fx.shot({ x: a.x, z: a.z, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d, speed: 45, range: Math.max(0, d - 0.6), kind: 'arrow', y: heightAt(a.x, a.z) + 1.3 }); }
       if (who === 'sorrel') fx.ring(b.x, b.z, 1.2, 0xff8a3a, 0.4);
       world.hurt(b, world.players.get(1), HOUND_HIT[who]);
     },
@@ -2837,7 +2848,7 @@ function frame(now) {
   // together: say where you are, ten times a second (and see how long the server takes to answer, now and then)
   if (net && net.ready && now - net.sentAt >= 1000 / SEND_HZ) {
     net.sentAt = now;
-    net.send({ t: 'pos', x: +me.x.toFixed(3), z: +me.z.toFixed(3), y: +me.y.toFixed(2), f: +me.facing.toFixed(3), m: me.moving ? 1 : 0, p: me.pace });
+    net.send({ t: 'pos', x: +me.x.toFixed(3), z: +me.z.toFixed(3), y: +Math.max(0, me.y - world.land.heightAt(me.x, me.z)).toFixed(2), f: +me.facing.toFixed(3), m: me.moving ? 1 : 0, p: me.pace }); // (1.5) y: above the hill
     if (now - net.pingAt > 2000) { net.pingAt = now; net.send({ t: 'ping', at: now }); }
   }
   // what happened here (together, only your own shots and blows: the server tells you the rest)
@@ -2863,9 +2874,12 @@ function frame(now) {
     view.camera.position.copy(camPos);
     view.camera.lookAt(camPos.x + lx * 10, camPos.y + ly * 10, camPos.z + lz * 10);
   } else {
-    camTarget.set(hx + rx * 0.5, HERO_H * 1.05 + heroY * 0.6, hz + rz * 0.5); // (follows a hop a little, not all the way: less bobbing)
+    // (1.5) on the hills: the ground under him followed smoothly, a hop above it only a little (less bobbing)
+    const under = world.land.groundAt(hx, hz, heroY + 0.1);
+    camGround = camGround === null || Math.abs(camGround - under) > 6 ? under : camGround + (under - camGround) * Math.min(1, dt * 8);
+    camTarget.set(hx + rx * 0.5, HERO_H * 1.05 + camGround + Math.max(0, heroY - camGround) * 0.6, hz + rz * 0.5);
     camPos.set(camTarget.x - lx * dist, camTarget.y - ly * dist, camTarget.z - lz * dist);
-    if (camPos.y < 0.35) camPos.y = 0.35;
+    { const floor = world.land.heightAt(camPos.x, camPos.z) + 0.35; if (camPos.y < floor) camPos.y = floor; } // never inside a hill
     view.camera.position.copy(camPos);
     view.camera.lookAt(camTarget.x + lx * 10, camTarget.y + ly * 10, camTarget.z + lz * 10);
   }
@@ -2903,13 +2917,13 @@ function frame(now) {
       const s = seen.get(PLAYER_ID + pid);
       o.hero.group.visible = !!s;
       if (!s) { o.label.style.display = 'none'; continue; }
-      o.hero.group.position.set(s.x, 0, s.z);
+      o.hero.group.position.set(s.x, world.land.heightAt(s.x, s.z), s.z); // (1.5) on the hill there (their height above it: below)
       o.hero.group.rotation.y = Math.PI / 2 - s.facing;
       // (0.99.35) their height, as the server last told it (a rock's top, a double jump), fading if it stops
       const ay = airOf.get(pid);
       const y = ay && performance.now() - ay.at < 400 ? ay.y : undefined;
       pose(o.hero, adt, { moving: s.moving, speed: 5.6, dead: s.dead, y });
-      proj.set(s.x, 2.35, s.z).project(view.camera);
+      proj.set(s.x, heightAt(s.x, s.z) + 2.35 + (ay && performance.now() - ay.at < 400 ? ay.y : 0), s.z).project(view.camera);
       const off = proj.z > 1 || Math.hypot(s.x - hx, s.z - hz) > 60;
       o.label.style.display = off ? 'none' : '';
       if (!off) o.label.style.transform = `translate(${((proj.x + 1) / 2) * innerWidth}px, ${((1 - proj.y) / 2) * innerHeight}px) translate(-50%, -100%)`;

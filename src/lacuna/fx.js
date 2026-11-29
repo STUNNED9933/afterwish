@@ -3,6 +3,15 @@
 // damage numbers, health bars over hurt beasts, rings for the Berserker's slam and whirlwind, a glow for
 // Bloodrage, and a puff where a beast falls.
 import * as THREE from 'three';
+import { heightAt } from './land.js';
+// (1.5) the hills: marks on the ground follow it (a flat disc on a slope would sink into it)
+function conform(geo, x, z, y0, lift = 0.07) {
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(x + pos.getX(i), z + pos.getZ(i)) - y0 + lift);
+  pos.needsUpdate = true;
+  geo.computeBoundingSphere();
+  return geo;
+}
 
 const ARROW_Y = 0.62; // (0.99.27) the bow of a boy a metre tall (it was a grown man's: arrows over his head)
 
@@ -60,7 +69,7 @@ export class Fx {
     if (!r) return a.y0;
     const h = Math.hypot(r.dx, r.dz) || 1e-6;
     const s = ((a.x - r.x) * r.dx + (a.z - r.z) * r.dz) / h; // how far along the crosshair's line, over the ground
-    const onRay = Math.max(0.12, r.y + (r.dy / h) * s);
+    const onRay = Math.max(heightAt(a.x, a.z) + 0.12, r.y + (r.dy / h) * s); // (1.5) never under the hill
     const k = Math.min(1, a.flown / 4);
     return a.y0 + (onRay - a.y0) * k * k * (3 - 2 * k);
   }
@@ -87,9 +96,10 @@ export class Fx {
 
   /** (0.99.27) Where a cut lands: a pale fan on the ground, its true reach and width, gone in a moment. */
   arc(x, z, facing, r, width) {
-    const geo = new THREE.RingGeometry(0.25, r, 24, 1, -facing - width / 2, width).rotateX(-Math.PI / 2);
+    const y0 = heightAt(x, z);
+    const geo = conform(new THREE.RingGeometry(0.25, r, 24, 4, -facing - width / 2, width).rotateX(-Math.PI / 2), x, z, y0);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.position.set(x, 0.07, z);
+    m.position.set(x, y0, z);
     this.scene.add(m);
     this.fans = this.fans || [];
     this.fans.push({ m, t: 0 });
@@ -97,7 +107,7 @@ export class Fx {
 
   ring(x, z, r, colour = 0xffd27a, life = 0.45) {
     const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.position.set(x, 0.08, z);
+    m.position.set(x, heightAt(x, z) + 0.12, z); // (1.5) on the hill there
     m.scale.setScalar(r * 0.3);
     this.scene.add(m);
     this.rings.push({ m, r, t: 0, life });
@@ -105,7 +115,7 @@ export class Fx {
 
   puff(x, z, colour = 0xd8d2c4) {
     const m = new THREE.Mesh(this.puffGeo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.7, depthWrite: false }));
-    m.position.set(x, 0.8, z);
+    m.position.set(x, heightAt(x, z) + 0.8, z);
     m.scale.setScalar(0.4);
     this.scene.add(m);
     this.puffs.push({ m, t: 0 });
@@ -114,10 +124,12 @@ export class Fx {
   /** (1.1) A world boss's mark: a red circle on the ground, filling until it strikes (`warn` seconds). */
   warn(x, z, r, warn) {
     const g = new THREE.Group();
-    const edge = new THREE.Mesh(new THREE.RingGeometry(r - 0.18, r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.85, depthWrite: false }));
-    const fill = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.28, depthWrite: false }));
+    // (1.5) laid over the hill: a boss's mark must be read in full, wherever it falls
+    const y0 = heightAt(x, z);
+    const edge = new THREE.Mesh(conform(new THREE.RingGeometry(r - 0.18, r, 40).rotateX(-Math.PI / 2), x, z, y0, 0.09), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.85, depthWrite: false }));
+    const fill = new THREE.Mesh(conform(new THREE.CircleGeometry(r, 40, 0, Math.PI * 2).rotateX(-Math.PI / 2), x, z, y0, 0.08), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.28, depthWrite: false }));
     g.add(edge, fill);
-    g.position.set(x, 0.07, z);
+    g.position.set(x, y0, z);
     this.scene.add(g);
     this.warns = this.warns || [];
     this.warns.push({ g, fill, t: 0, warn });
@@ -190,6 +202,7 @@ export class Fx {
     // Bloodrage: a red ring at the hero's feet
     this.rage.position.x = heroX;
     this.rage.position.z = heroZ;
+    if (rageOn) this.rage.position.y = heightAt(heroX, heroZ) + 0.08; // (1.5)
     this.rage.material.opacity = rageOn ? 0.55 + Math.sin(performance.now() / 120) * 0.15 : 0;
     // numbers
     const place = (el, x, y, z, dy = 0) => {
@@ -201,7 +214,7 @@ export class Fx {
     for (let i = this.nums.length - 1; i >= 0; i--) {
       const n = this.nums[i];
       n.t += dt;
-      place(n.d, n.x, 2.2, n.z, n.t * 46);
+      place(n.d, n.x, (n.y ?? (n.y = heightAt(n.x, n.z))) + 2.2, n.z, n.t * 46); // (1.5) over the hill there
       n.d.style.opacity = String(Math.min(1, 2.2 - n.t * 2.2));
       if (n.t >= 1) { n.d.remove(); this.nums.splice(i, 1); }
     }
@@ -226,7 +239,7 @@ export class Fx {
       const ps = d.children[1];
       ps.style.display = pat > 0.97 ? 'none' : '';
       if (pat <= 0.97) ps.style.setProperty('--p', `${Math.max(0, pat) * 100}%`);
-      place(d, b.x, (b.tall || 1.9) * (b.size || 1), b.z);
+      place(d, b.x, heightAt(b.x, b.z) + (b.tall || 1.9) * (b.size || 1), b.z);
     }
     for (const [id, d] of this.bars) if (!want.has(id)) { d.remove(); this.bars.delete(id); }
   }

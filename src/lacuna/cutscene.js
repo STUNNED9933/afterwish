@@ -3,6 +3,7 @@
 // the land itself, with letterbox bars. Skipping fast-forwards: every step finishes at once (actors arrive where
 // they were going, lines and prompts pass), so the scene ends in the same state either way.
 import * as THREE from 'three';
+import { heightAt } from './land.js';
 import { Actor, CAST, separate, makeLook, lookAt, lookRest } from './actor.js';
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -173,7 +174,9 @@ export class Cutscene {
 
   api() {
     const cs = this;
-    const v = (p) => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2]));
+    // (1.5) a scene's heights are above the ground there (the scripts were written for flat land; on a hill the camera
+    // would have stood inside it)
+    const v = (p) => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p[0], p[1] + heightAt(p[0], p[2]), p[2]));
     return {
       get skipping() {
         return cs.skipping;

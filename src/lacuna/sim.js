@@ -22,7 +22,7 @@ import { gearMods, cleanWorn, dropsFor, ELITE, NAMED, NAMES, BOSSES, BOSS_EVERY,
 const WIND = 0.4; // (1.1.2) a beast's wind-up before each blow (seconds)
 const rad = (b) => (b.def && b.def.r) || BEASTS[b.type].r;
 import { dHypot, dAtan2, dCos, dSin } from '../sim/dmath.js';
-import { Land, LAND, CHUNKS, BEASTS, chunkOf, TOWN , trainingPosts } from './land.js';
+import { Land, LAND, CHUNKS, BEASTS, chunkOf, TOWN , trainingPosts, heightAt } from './land.js';
 
 export const TICK = 1 / 30;
 export const WAKE = 48; // a beast this close to a player is awake
@@ -157,6 +157,8 @@ export const HOME_MOST = 40;
 const hardLeash = (def) => def.leash + Math.min(def.leash + 10, HOME_MOST);
 const RESPAWN = 45; // a beast comes back this long after it falls (if nobody is standing on its home)
 const DOWN = 6; // seconds a hero is down
+const REACH_UP = 2.6; // (1.5) how far above or below a blow can still reach (a roof is out of a wolf's reach)
+const STEP_DOWN = 0.6; // (1.5) the most the ground may drop under a step and still be walked down, not fallen
 export const JUMP = { up: 6.4, gravity: 21 }; // about a metre high, two thirds of a second in the air
 /**
  * (0.99.35) Moving well, for those who want to: all of it optional (walk and jump as before and none of it matters).
@@ -177,9 +179,9 @@ export const MOVE = {
 };
 
 export class LandWorld {
-  constructor({ seed = LAND.seed } = {}) {
+  constructor({ seed = LAND.seed, flat = false } = {}) {
     this.seed = seed;
-    this.land = new Land(seed);
+    this.land = new Land(seed, { flat });
     this.rng = makeRng(seed ^ 0x5bd1e995);
     this.time = 0;
     this.players = new Map(); // pid -> player
@@ -247,6 +249,7 @@ export class LandWorld {
   addPlayer(pid, at = GATE, { cls = 'warrior', link = null, linked = false, vigour = 1, level = 1, phaseOn = false } = {}) {
     const p = { pid, x: at.x, z: at.z, facing: -Math.PI / 2, mx: 0, mz: 0, pace: 'run', moving: false, speed: 0, cls: KITS[cls] ? cls : 'warrior', link: link || {}, linked: !!linked, vigour: Math.max(0.5, Math.min(1, vigour)), acts: [], y: 0, vy: 0, cd: { Q: 0, E: 0, R: 0 }, basicT: 0, dead: false, downT: 0, oath: false, guard: 0, calm: 99, burst: 0, leap: null, roll: null, whirl: null, draw: null, shotN: 0, still: 0, hasteT: 0, vx: 0, vz: 0, g: 0, landT: 1, jumpBuf: 0, air2: false, kicks: 0, recoil: false, slide: null, slideCd: 0, slamAt: -9, level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), phaseOn: !!phaseOn, phase: 0, phaseT: 0 };
     this.land.pushOut(p, PLAYER_R);
+    p.y = p.g = this.land.groundAt(p.x, p.z, 0); // (1.5) on the ground where he stands (hills: it is not always 0)
     this.players.set(pid, p);
     this.refit(p, true);
     return p;
@@ -661,7 +664,8 @@ export class LandWorld {
     } else {
       p.landT += dt;
       p.g = this.land.groundAt(p.x, p.z, p.y);
-      if (p.g < p.y - 0.005) { p.vy = 0; } // walked off an edge: falling next step
+      // (1.5) down a slope you stay on your feet (the ground meets you); off an edge (a roof, a big rock) you fall
+      if (p.g < p.y - STEP_DOWN) { p.vy = 0; } // walked off an edge: falling next step
       else p.y = p.g;
       this.tryJump(p);
     }
@@ -901,6 +905,7 @@ export class LandWorld {
       const ex = b.x - p.x, ez = b.z - p.z, d = dHypot(ex, ez);
       if (d > range + rad(b)) continue;
       if (d > 0.5 && (ex * dx + ez * dz) / d < cosHalf) continue;
+      if (this.heightGap(p, b) > REACH_UP) continue; // (1.5) a blade does not reach a beast far below a roof
       this.hurt(b, p, this.might(p, 'melee') * (o.mult ?? s.mult));
       if (o.stagger && !b.dead && !BEASTS[b.type].post && b.rank !== 3) { b.stunUntil = Math.max(b.stunUntil || 0, this.time + o.stagger); b.wind = false; }
       n++;
@@ -1187,6 +1192,11 @@ export class LandWorld {
   }
 
   /** Living beasts whose home chunk is near (x, z) (they never stray more than a leash from home). */
+  /** (1.5) How far a hero's feet are above (or below) the ground a beast stands on. */
+  heightGap(p, b) {
+    return Math.abs((p.y || 0) - this.land.heightAt(b.x, b.z));
+  }
+
   beastsNear(x, z, r) {
     const out = [];
     const k0 = chunkOf(x - r - 32 - HOME_MOST, z - r - 32 - HOME_MOST), k1 = chunkOf(x + r + 32 + HOME_MOST, z + r + 32 + HOME_MOST); // (1.2.1) a beast may stray HOME_MOST further
@@ -1436,7 +1446,7 @@ export class LandWorld {
       // (0.99.32) in reach, it stays put until you are clearly out of it again: it used to step in and stop on
       // alternate beats as you edged about, and its body flickered between walking and standing (a violent shake)
       const reach = SWIPE_REACH + def.r + (b.inReach ? 0.45 : 0);
-      b.inReach = d < reach;
+      b.inReach = d < reach && this.heightGap(p, b) <= REACH_UP; // (1.5) up on a roof, out of its reach (it loses patience)
       if (!b.inReach) b.wind = false; // (1.1.2) out of reach mid-swing: the blow is lost (step away from it!)
       if (b.inReach) {
         speed = 0;

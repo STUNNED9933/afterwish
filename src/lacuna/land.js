@@ -89,6 +89,64 @@ export function groundAt(x, z, seed = LAND.seed) {
   return forest(x, z, seed) > 0.55 ? 'forest' : z < edge ? 'stony' : 'meadow';
 }
 
+// ---- (1.5) the lie of the land: hills. One function, the same on the server and in every browser (it is all the sim
+// needs to know about height). Rolling hills everywhere, rougher in the stony north, rising into a rim at the land's
+// edge, and a hill under the watchtower; flattened where people built (Sunmere, the training ground, the glade, the
+// lake's shore), and the roads follow a gentler line than the hills round them (cut into the slopes).
+const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const HILLS = { big: 8, mid: 2.3, small: 0.4, rim: 16, tower: 7 };
+/** How high the land is at (x, z), in metres (0 in town). */
+export function heightAt(x, z, seed = LAND.seed) {
+  const n1 = noise(x / 110, z / 110, seed + 21) - 0.5, n2 = noise(x / 42, z / 42, seed + 22) - 0.5, n3 = noise(x / 15, z / 15, seed + 23) - 0.5;
+  const north = ss(-120, -175, z); // the stony ground is rougher
+  let full = n1 * 2 * HILLS.big + n2 * 2 * HILLS.mid * (1 + north * 0.5) + n3 * 2 * HILLS.small * (1 + north);
+  const low = n1 * 2 * HILLS.big * 0.55; // the roads' line: only the longest swells
+  // the rim: the land rises toward its edge (a natural end to the world)
+  const edge = Math.max(Math.abs(x), Math.abs(z));
+  const re = (edge - 200) / 56;
+  const rim = edge > 200 ? re * re * HILLS.rim : 0;
+  full += rim;
+  // the watchtower's hill (its top flat enough to stand the tower on)
+  const tw = dHypot(x - WATCHTOWER.x, z - WATCHTOWER.z);
+  const towerBump = HILLS.tower * (1 - ss(7, 42, tw));
+  full += towerBump;
+  // roads: the gentler line along them, blending into the hills over a few metres either side
+  const rd = roadDist(x, z);
+  let h = low + rim + towerBump + (full - low - rim - towerBump) * ss(ROAD_W + 1, ROAD_W + 12, rd);
+  if (rd >= ROAD_W + 12) h = full;
+  // flat where people built (and the lake's shore at the water)
+  const town = ss(TOWN.r + 3, TOWN.r + 30, dHypot(x - TOWN.x, z - TOWN.z));
+  const tdx = Math.max(TRAINING.x0 - x, 0, x - TRAINING.x1), tdz = Math.max(TRAINING.z0 - z, 0, z - TRAINING.z1);
+  const train = ss(3, 22, dHypot(tdx, tdz));
+  const glade = ss(GLADE.r + 2, GLADE.r + 22, dHypot(x - GLADE.x, z - GLADE.z));
+  const lake = ss(LAKE.r + 3, LAKE.r + 24, dHypot(x - LAKE.x, z - LAKE.z));
+  return h * Math.min(town, train, glade, lake);
+}
+/** (1.5) The building each of Sunmere's houses is (its KayKit model), and how tall that is for its footprint: its
+ * walls rise to `eave`, its roof to `ridge` (a hip roof, highest along the middle). Shared by the sim (you can stand
+ * on a roof) and the renderer (which draws that building). Sizes: the models' own proportions (x, height, z). */
+export const TOWN_SET = ['tavern_yellow', 'home_a_blue', 'church_blue', 'home_b_yellow', 'windmill_yellow', 'home_a_green'];
+const BUILD_DIMS = { tavern_yellow: [384, 458, 437], home_a_blue: [259, 305, 280], church_blue: [337, 539, 378], home_b_yellow: [287, 419, 360], windmill_yellow: [369, 328, 260], home_a_green: [259, 305, 280], barracks_red: [472, 537, 513] };
+export function houseHeights(h) {
+  const d = BUILD_DIMS[h.id] || BUILD_DIMS.home_a_blue;
+  const k = Math.min((h.hw * 2 + 0.3) / d[0], (h.hd * 2 + 0.3) / d[2]);
+  const ridge = d[1] * k;
+  return { eave: Math.max(2.2, ridge * 0.5), ridge };
+}
+/** (1.5) The height of a solid thing's top at (x, z), if it can be stood on there (a rock, a roof), or undefined. */
+export function topAt(ob, x, z) {
+  if (ob.shape === 'box') {
+    if (ob.eave === undefined) return undefined;
+    const c = dCos(ob.rot), s = dSin(ob.rot), dx = x - ob.x, dz = z - ob.z;
+    const lx = (dx * c + dz * s) / ob.hw, lz = (-dx * s + dz * c) / ob.hd;
+    const m = Math.max(Math.abs(lx), Math.abs(lz));
+    if (m > 1) return undefined;
+    return ob.base + ob.eave + (ob.ridge - ob.eave) * (1 - m);
+  }
+  if (ob.top === undefined) return undefined;
+  return dHypot(x - ob.x, z - ob.z) < ob.r * 0.8 ? (ob.base || 0) + ob.top : undefined;
+}
+
 /** How wooded (x, z) is, 0 to 1: the Wakewood to the west, groves elsewhere. */
 export function forest(x, z, seed = LAND.seed) {
   const groves = noise(x / 46, z / 46, seed + 7) * 0.75 + noise(x / 13, z / 13, seed + 9) * 0.25;
@@ -107,10 +165,12 @@ export function townHouses(seed = LAND.seed) {
       if (roadDist(x, z) < ROAD_W + 4.2) continue; // leave the streets open
       if (dHypot(x - GUILD.x, z - GUILD.z) < 9) continue; // the Guild stands here
       const big = hash2(i, ri, seed + 31) < 0.3;
-      out.push({ kind: 'house', shape: 'box', x, z, hw: big ? 3.2 : 2.5, hd: big ? 2.6 : 2.1, rot: a + Math.PI / 2, r: big ? 4.2 : 3.3, v: Math.floor(hash2(i, ri, seed + 37) * 1000) });
+      const v = Math.floor(hash2(i, ri, seed + 37) * 1000);
+      out.push({ kind: 'house', shape: 'box', x, z, hw: big ? 3.2 : 2.5, hd: big ? 2.6 : 2.1, rot: a + Math.PI / 2, r: big ? 4.2 : 3.3, v, id: TOWN_SET[v % TOWN_SET.length] });
     }
   }
   out.push({ kind: 'house', guild: true, id: 'barracks_red', shape: 'box', x: GUILD.x, z: GUILD.z, hw: GUILD.hw, hd: GUILD.hd, rot: GUILD.a + Math.PI / 2, r: 5.6, v: 0 });
+  for (const h of out) Object.assign(h, houseHeights(h), { base: 0 }); // (1.5) walls and a roof you can stand on
   return out;
 }
 
@@ -134,8 +194,10 @@ export const BEASTS = {
 
 /** The land: chunks made on demand, and a spatial hash of everything solid on what has been made. */
 export class Land {
-  constructor(seed = LAND.seed) {
+  /** flat: no hills (the tests of moving and fighting, which measure heights from the ground at 0). */
+  constructor(seed = LAND.seed, { flat = false } = {}) {
     this.seed = seed;
+    this.flat = flat;
     this.chunks = new Array(CHUNKS * CHUNKS).fill(null);
     this.cells = new Array(CELLS * CELLS).fill(null);
     this.stamp = 0;
@@ -145,6 +207,11 @@ export class Land {
     this.insert({ kind: 'crystal', shape: 'circle', x: CRYSTAL.x, z: CRYSTAL.z, r: CRYSTAL.r }); // (0.99.20) the Guild's Telling Glass
     this.insert({ kind: 'well', shape: 'circle', x: WELL.x, z: WELL.z, r: WELL.r }); // (0.99.24) the plaza's well
     this.insert({ kind: 'tower', shape: 'box', x: WATCHTOWER.x, z: WATCHTOWER.z, hw: WATCHTOWER.hw, hd: WATCHTOWER.hd, rot: 0, r: 3.4 }); // (1.0) the watchtower
+  }
+
+  /** (1.5) The land's height here (0 everywhere on a flat test land). */
+  heightAt(x, z) {
+    return this.flat ? 0 : heightAt(x, z, this.seed);
   }
 
   /** The chunk at (cx, cz), made the first time it is asked for. */
@@ -176,7 +243,7 @@ export class Land {
       if (g !== 'forest' && g !== 'meadow' && g !== 'stony') continue;
       const want = g === 'forest' ? 0.55 : g === 'meadow' ? 0.04 : 0.02;
       if (roll > want || roadDist(x, z) < ROAD_W + 1.5 || !free(x, z, 0.5, 1.6)) continue;
-      const t = { kind: 'tree', shape: 'circle', x, z, r: 0.45, s: 0.8 + size * 0.7, pine: kind < (x < -70 ? 0.55 : 0.25) };
+      const t = { kind: 'tree', shape: 'circle', x, z, r: 0.45, s: 0.8 + size * 0.7, pine: kind < (x < -70 ? 0.55 : 0.25), base: this.heightAt(x, z) };
       trees.push(t);
       solid.push(t);
     }
@@ -188,6 +255,7 @@ export class Land {
       if (roll > want || roadDist(x, z) < ROAD_W + 1 || !free(x, z, 1, 1.2)) continue;
       const rk = { kind: 'rock', shape: 'circle', x, z, r: 0.5 + size * 1.0, turn: turn * 6.283 };
       rk.top = rk.r * 0.95; // (0.99.35) a rock can be stood on: its top (as drawn: a squashed dodecahedron)
+      rk.base = this.heightAt(x, z); // (1.5) where the hill puts it
       rocks.push(rk);
       solid.push(rk);
     }
@@ -252,10 +320,11 @@ export class Land {
    * a step above), or the land itself.
    */
   groundAt(x, z, y = 0) {
-    let g = 0;
-    for (const ob of this.near(x, z, 2, this._scratchG || (this._scratchG = []))) {
-      if (ob.top === undefined) continue;
-      if (dHypot(x - ob.x, z - ob.z) < ob.r * 0.8 && y >= ob.top - 0.3 && ob.top > g) g = ob.top;
+    // (1.5) the hill under you, or the top of something you stand on (a rock, a roof), up to a step above your feet
+    let g = this.heightAt(x, z);
+    for (const ob of this.near(x, z, 6, this._scratchG || (this._scratchG = []))) {
+      const t = topAt(ob, x, z);
+      if (t !== undefined && y >= t - 0.35 && t > g) g = t;
     }
     this._scratchG.length = 0;
     return g;
@@ -267,7 +336,7 @@ export class Land {
     let best = null, bd = Infinity;
     for (const ob of this.near(x, z, rad + 2, this._scratchW || (this._scratchW = []))) {
       if (ob.kind === 'water' || ob.kind === 'crystal') continue;
-      if (ob.top !== undefined && y >= ob.top - 0.15) continue;
+      { const t = topAt(ob, x, z); if (t !== undefined ? y >= t - 0.15 : ob.top !== undefined && y >= (ob.base || 0) + ob.top - 0.15) continue; }
       let nx, nz, gap;
       if (ob.shape === 'box') {
         const c = dCos(ob.rot), s = dSin(ob.rot), dx = x - ob.x, dz = z - ob.z;
@@ -294,6 +363,7 @@ export class Land {
     for (const ob of near) {
       const dx = o.x - ob.x, dz = o.z - ob.z;
       if (ob.shape === 'box') {
+        if (ob.eave !== undefined && (o.y || 0) >= ob.base + ob.eave - 0.15 && topAt(ob, o.x, o.z) !== undefined && (o.y || 0) >= topAt(ob, o.x, o.z) - 0.35) continue; // (1.5) on the roof: over it, not into it
         const c = dCos(ob.rot), s = dSin(ob.rot);
         const lx = dx * c + dz * s, lz = -dx * s + dz * c;
         const cx = Math.max(-ob.hw, Math.min(ob.hw, lx)), cz = Math.max(-ob.hd, Math.min(ob.hd, lz));
@@ -309,7 +379,7 @@ export class Land {
         o.z += (nx * s + nz * c) * push;
         pushed = true;
       } else {
-        if (ob.top !== undefined && (o.y || 0) >= ob.top - 0.15) continue; // (0.99.35) above a rock: over it, not into it
+        if (ob.top !== undefined && (o.y || 0) >= (ob.base || 0) + ob.top - 0.15) continue; // (0.99.35) above a rock: over it, not into it
         const d = dHypot(dx, dz), min = ob.r + rad;
         if (d >= min) continue;
         if (d < 1e-6) { o.x += min; pushed = true; continue; }

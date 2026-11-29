@@ -40,7 +40,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- walking it: never inside anything, never off the edge
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const p = w.addPlayer(1);
   const rng = makeRng(11);
   let inside = 0, off = 0;
@@ -56,7 +56,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- beasts sleep away from players
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const me = w.addPlayer(1);
   const far = w.beasts.filter((b) => Math.hypot(b.x - me.x, b.z - me.z) > 200);
   const before = far.map((b) => [b.x, b.z]);
@@ -76,7 +76,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   check('...run and it gives up (goes home, or falls asleep once you are past ' + WAKE + ' m)', wolf.state !== 'chase' || !wolf.awake, `${wolf.state} awake=${wolf.awake}`);
   // (1.2.1) patience: pulled at the edge of its ground, it does not reset at once; it gives up only after a while
   {
-    const w2 = new LandWorld(), me2 = w2.addPlayer(1);
+    const w2 = new LandWorld({ flat: true }), me2 = w2.addPlayer(1);
     const wf = w2.beasts.find((b) => b.type === 'wolf' && !b.gone && !b.rank && Math.hypot(b.x, b.z) > 150);
     me2.x = wf.hx + 40; me2.z = wf.hz; wf.x = wf.hx + 28; wf.z = wf.hz; // near the end of its leash (30) from home
     for (let s = 0; s < 30 * 1; s++) w2.step(TICK);
@@ -93,7 +93,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- cost: nine players spread over the land
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   for (let k = 0; k < 9; k++) { const a = (k / 9) * 6.283; w.addPlayer(k + 1, { x: Math.cos(a) * 170, z: Math.sin(a) * 170 }); }
   const rng = makeRng(3);
   const t0 = performance.now();
@@ -107,7 +107,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- sync: what each player is told, and how much
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const rng = makeRng(8);
   const pids = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   for (const k of pids) { const a = (k / 9) * 6.283, r = k === 1 ? 30 : 60 + (k % 3) * 60; w.addPlayer(k, { x: Math.cos(a) * r, z: Math.sin(a) * r }); }
@@ -154,7 +154,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   check('...each slot counted once, at its best across every class (worn or put away; only Eternal pieces)', L.weapon === 12 && L.ring === 22 && !L.helm && !L.chest);
   // a clear spot on the meadow, a beast placed there by hand
   const setup = (cls, link = all(10)) => {
-    const w = new LandWorld();
+    const w = new LandWorld({ flat: true });
     const p = w.addPlayer(1, { x: 60, z: 60 }, { cls, link, linked: true });
     p.x = 60; p.z = 60;
     for (const b of w.beasts) { b.dead = true; b.diedAt = 1e9; } // the land emptied for the test
@@ -414,6 +414,30 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     steps(w, 3);
     check('...the Sharpshooter\'s Falling Tears: six volleys out of the air on everything held near her', ws.every((b) => b.held && b.stored > 0) && w.events.filter((e) => e.type === 'cast' && e.skill === 'tears').length === PHASE.strike.archer.volleys, ws.map((b) => Math.round(b.stored || 0)).join());
   }
+  // (1.5) the hills: the same height everywhere it is asked, flat where people built, walked up and down on your feet;
+  // a roof can be stood on, and up there a wolf cannot reach you
+  {
+    const { heightAt, TOWN, TRAINING, Land } = await import('../src/lacuna/land.js');
+    check('Hills (1.5): Sunmere and the training ground are flat; the land elsewhere rises and falls (and the same twice)', heightAt(TOWN.x, TOWN.z) === 0 && heightAt((TRAINING.x0 + TRAINING.x1) / 2, (TRAINING.z0 + TRAINING.z1) / 2) === 0 && Math.abs(heightAt(160, -55)) > 2 && heightAt(160, -55) === heightAt(160, -55));
+    const w = new LandWorld();
+    for (const b of w.beasts) { b.dead = true; b.diedAt = 1e9; }
+    const p = w.addPlayer(1, { x: 150, z: -40 });
+    check('...a hero starts on the ground where he stands', Math.abs(p.y - w.land.heightAt(p.x, p.z)) < 0.01, `${p.y.toFixed(2)} vs ${w.land.heightAt(p.x, p.z).toFixed(2)}`);
+    let worst = 0, lo = Infinity, hi = -Infinity;
+    w.input(1, { mx: 1, mz: 0.2 });
+    for (let i = 0; i < 150; i++) { w.step(TICK); worst = Math.max(worst, p.y - w.land.groundAt(p.x, p.z, p.y)); lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); }
+    w.input(1, { mx: 0, mz: 0 });
+    check('...walking five seconds over the hills, his feet stay on the ground (up and down)', worst < 0.1 && hi - lo > 0.5, `off the ground by ${worst.toFixed(3)}, rose and fell ${(hi - lo).toFixed(2)} m`);
+    const h = w.land.houses.find((q) => !q.guild);
+    p.x = h.x; p.z = h.z; p.y = h.ridge + 1; p.vy = 0; p.vx = p.vz = 0; // (still: not carrying the walk's speed onto it)
+    steps(w, 1);
+    check('...a roof can be stood on (its ridge, here)', Math.abs(p.y - h.ridge) < 0.05, `${p.y.toFixed(2)} on a ${h.ridge.toFixed(2)} m ridge`);
+    const wolf = w.beasts.find((q) => q.type === 'wolf');
+    wolf.dead = false; wolf.hp = wolf.maxHp; wolf.x = wolf.hx = h.x + h.hw + 1.2; wolf.z = wolf.hz = h.z; wolf.state = 'chase'; wolf.target = 1; wolf.pat = 1;
+    const hp = p.hp;
+    steps(w, 3);
+    check('...and up there a wolf cannot reach him (it gives up)', p.hp === hp, `${hp - p.hp} taken`);
+  }
   // (1.4.2) in a cutscene, the land's beasts leave you be: a chasing one gives up and goes home, an idle one never wakes
   {
     const { w, p, put } = setup('warrior');
@@ -551,7 +575,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- jumping
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const p = w.addPlayer(1);
   const ok = w.jump(1);
   let top = 0, t = 0;
@@ -559,7 +583,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   check('Lacuna jump: Space hops about a metre and lands again in under a second', ok && top > 0.8 && top < 1.2 && t < 30 && p.y === 0, `${top.toFixed(2)} m, ${((t + 1) / 30).toFixed(2)} s`);
   // (0.99.35) and once more in the air (the double jump), but not a third time
   {
-    const w2 = new LandWorld(), q = w2.addPlayer(1, { x: 0, z: -60 });
+    const w2 = new LandWorld({ flat: true }), q = w2.addPlayer(1, { x: 0, z: -60 });
     w2.jump(1);
     for (let i = 0; i < 9; i++) w2.step(TICK);
     w2.jump(1);
@@ -734,7 +758,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 {
   // (0.99.22) the Link sleeps until the story wakes it
   const { LandWorld: LW } = await import('../src/lacuna/sim.js');
-  const w = new LW();
+  const w = new LW({ flat: true });
   const all = { weapon: 10, helm: 10, chest: 10, boots: 10, ring: 10 };
   const asleep = w.addPlayer(1, undefined, { cls: 'warrior', link: all });
   const awake = w.addPlayer(2, undefined, { cls: 'warrior', link: all, linked: true });
@@ -745,7 +769,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 {
   // (0.99.24) the hero arrives weak and grows stronger with the days
   const { LandWorld: LW, TICK: T } = await import('../src/lacuna/sim.js');
-  const w = new LW();
+  const w = new LW({ flat: true });
   const weak = w.addPlayer(1, { x: 60, z: 60 }, { cls: 'novice', vigour: 0.55 });
   const strong = w.addPlayer(2, { x: 60, z: 70 }, { cls: 'novice', vigour: 1 });
   w.input(1, { mx: 1, mz: 0 }); w.input(2, { mx: 1, mz: 0 });
@@ -764,7 +788,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 {
   // (0.99.25) a drawn Deadeye follows the aim (looking down the scope after drawing): it flies where you point at the end
   const { LandWorld: LW, TICK: T } = await import('../src/lacuna/sim.js');
-  const w = new LW();
+  const w = new LW({ flat: true });
   const p = w.addPlayer(1, { x: 60, z: 60 }, { cls: 'archer' });
   p.x = 60; p.z = 60;
   w.act(1, 'R', 80, 60);
@@ -792,7 +816,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   };
   const steps = (w, n) => { for (let i = 0; i < n; i++) w.step(T); };
   {
-    const w = new LW(), at = open(w), p = w.addPlayer(1, at);
+    const w = new LW({ flat: true }), at = open(w), p = w.addPlayer(1, at);
     p.mx = 1; p.mz = 0;
     steps(w, 20);
     const flat = Math.hypot(p.vx, p.vz);
@@ -806,7 +830,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     const fast = Math.hypot(p.vx, p.vz);
     check('bunny hop: jumping again as you land keeps and builds speed (a run on foot, more after six hops)', Math.abs(flat - run) < 0.05 && p.landT !== undefined && w.events.filter((e) => e.skill === 'jump' && e.bhop).length >= 4, `flat ${flat.toFixed(2)}, hops ${w.events.filter((e) => e.skill === 'jump' && e.bhop).length}`);
     check('...and the extra bleeds away once you stop hopping', fast < run * 1.15, fast.toFixed(2));
-    const w2 = new LW(), q = w2.addPlayer(1, at);
+    const w2 = new LW({ flat: true }), q = w2.addPlayer(1, at);
     q.mx = 1; q.mz = 0;
     steps(w2, 20);
     w2.jump(1);
@@ -819,7 +843,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     check('...a long run of hops tops out (held to the cap)', best > run * 1.35 && best <= run * M.hopCap + 1e-6, `${(best / run).toFixed(2)} runs`);
   }
   {
-    const w = new LW(), at = open(w), p = w.addPlayer(1, at);
+    const w = new LW({ flat: true }), at = open(w), p = w.addPlayer(1, at);
     p.mx = 1; p.mz = 0;
     steps(w, 15);
     const slid = w.slide(1);
@@ -830,7 +854,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     steps(w, 2);
     for (let i = 0; i < 60 && p.y > 0; i++) w.step(T);
     const flew = p.x - x0;
-    const w2 = new LW(), q = w2.addPlayer(1, at);
+    const w2 = new LW({ flat: true }), q = w2.addPlayer(1, at);
     q.mx = 1; q.mz = 0;
     steps(w2, 15);
     w2.jump(1);
@@ -844,7 +868,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   {
     // a wall kick: up against a tree in the air, Space throws you up and away from it
-    const w = new LW();
+    const w = new LW({ flat: true });
     const tree = w.land.near(0, -60, 60, []).find((o) => o.kind === 'tree');
     const p = w.addPlayer(1, { x: tree.x + tree.r + 0.7, z: tree.z });
     p.x = tree.x + tree.r + 0.42; p.z = tree.z;
@@ -856,7 +880,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   {
     // stand on a rock: over it and above its top, you land on it; walk off, and you fall
-    const w = new LW();
+    const w = new LW({ flat: true });
     const rock = w.land.near(0, 0, 120, []).filter((o) => o.kind === 'rock' && o.top > 0.6).sort((a, b) => b.r - a.r)[0];
     const p = w.addPlayer(1, { x: rock.x + rock.r + 1, z: rock.z });
     p.x = rock.x; p.z = rock.z; p.y = rock.top + 0.3; p.vy = 0.1;
@@ -869,7 +893,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   {
     // the Sharpshooter's recoil: a Shot down from the air throws you up and back, once a jump
-    const w = new LW(), at = open(w), p = w.addPlayer(1, at, { cls: 'archer' });
+    const w = new LW({ flat: true }), at = open(w), p = w.addPlayer(1, at, { cls: 'archer' });
     w.jump(1);
     steps(w, 10);
     const vy = p.vy;
@@ -884,7 +908,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   {
     // the Berserker's Skyfall bounce: jump as it lands
-    const w = new LW(), at = open(w), p = w.addPlayer(1, at, { cls: 'warrior' });
+    const w = new LW({ flat: true }), at = open(w), p = w.addPlayer(1, at, { cls: 'warrior' });
     p.mp = p.maxMp;
     w.act(1, 'Q', p.x + 8, p.z);
     let t = 0;
@@ -918,14 +942,14 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   check('...Glass Cannon: more damage and crits, less health', compile([ks.id]).mods.dmg === 0.35 && compile([ks.id]).mods.crit > 0 && compile([ks.id]).mods.hp === -0.3);
   // in the sim: health and damage follow the web; a dishonest set is refused
-  const w = new LW(), p = w.addPlayer(1, undefined, { cls: 'warrior', level: 60 });
+  const w = new LW({ flat: true }), p = w.addPlayer(1, undefined, { cls: 'warrior', level: 60 });
   const hp0 = p.maxHp, m0 = w.might(p, 'melee');
   const ok = w.setWeb(1, way);
   check('...in the sim: Glass Cannon and the way to it change health and might', ok && p.maxHp < hp0 && w.might(p, 'melee') > m0, `${hp0} -> ${p.maxHp}, ${m0.toFixed(1)} -> ${w.might(p, 'melee').toFixed(1)}`);
   check('...and a set that is not joined up is refused (no talents at all)', !w.setWeb(1, [way[way.length - 1]]) && !p.web && p.maxHp === hp0);
   // Featherfall: a third jump
   const fk = n.find((x) => x.key === 'featherfall');
-  const w2 = new LW(), q = w2.addPlayer(1, { x: 0, z: -60 }, { cls: 'archer', level: 60 });
+  const w2 = new LW({ flat: true }), q = w2.addPlayer(1, { x: 0, z: -60 }, { cls: 'archer', level: 60 });
   w2.setWeb(1, pathTo([], 'archer', fk.id));
   w2.jump(1); for (let i = 0; i < 8; i++) w2.step(T);
   w2.jump(1); for (let i = 0; i < 8; i++) w2.step(T);
@@ -1018,7 +1042,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...better items salvage for more shards', L.salvageValue({ r: 5 }) > L.salvageValue({ r: 2 }) && L.salvageValue({ r: 2 }) > L.salvageValue({ r: 0 }));
 
   // gear in the sim
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const p = w.addPlayer(1, { x: 60, z: 60 }, { level: 30 });
   const plain = w.might(p, 'melee'), hp0 = p.maxHp;
   const worn = w.setGear(1, { weapon: { ...L.rollItem(rng, { ilvl: 30, r: 3, slot: 'weapon' }), aff: [['melee', 0.08]] }, helm: L.rollItem(rng, { ilvl: 30, r: 0, slot: 'helm' }), boots: L.rollItem(rng, { ilvl: 50, r: 2, slot: 'boots' }) });
@@ -1030,7 +1054,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   // elites
   const el = w.beasts.filter((b) => b.rank === 1), nm = w.beasts.filter((b) => b.rank === 2);
   check('Elites: a few in every land, and a handful of rare named beasts', el.length > 15 && nm.length >= 2 && el.every((b) => b.maxHp > BEASTS[b.type].hp * 2 && b.name.startsWith('Ash-touched')), `${el.length} elites, ${nm.length} named`);
-  const w2 = new LandWorld();
+  const w2 = new LandWorld({ flat: true });
   check('...the same in a world with the same seed (the server and a browser agree)', w2.beasts.filter((b) => b.rank).map((b) => b.id + b.name).join() === w.beasts.filter((b) => b.rank).map((b) => b.id + b.name).join());
   const e = el[0];
   const hunter = w.addPlayer(2, { x: e.x + 3, z: e.z }, { level: 20 });
@@ -1045,7 +1069,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 
   // world bosses
   check('World bosses: one for each wild ground, far out', w.bosses.length === 3 && w.bosses.every((b) => b.rank === 3 && Math.hypot(b.hx - TOWN.x, b.hz - TOWN.z) > 200));
-  const wb = new LandWorld();
+  const wb = new LandWorld({ flat: true });
   const boss = wb.bosses[0];
   const bp = wb.addPlayer(1, { x: boss.hx + 6, z: boss.hz }, { level: 25 });
   wb.events.length = 0;
@@ -1056,7 +1080,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   for (let k = 0; k < 30 * 12 && !crash; k++) { wb.step(TICK); tele = tele || wb.events.find((x) => x.type === 'tele'); crash = wb.events.find((x) => x.type === 'crash'); }
   check('...it marks where it will strike, then strikes', !!tele && !!crash);
   // standing in it hurts; in the air, it misses
-  const hurtIn = (air) => { const w3 = new LandWorld(); const B = w3.bosses[0]; w3.revive(B); const q = w3.addPlayer(1, { x: B.x + 3, z: B.z }, { level: 25 }); q.hp = q.maxHp = 1e6; w3.wake(B, q); B.state = 'chase'; B.target = 1; B.tele = { x: q.x, z: q.z, at: w3.time }; if (air) q.y = 2; const h0 = q.hp; w3.bossSlam(B, q, TICK); return h0 - q.hp; };
+  const hurtIn = (air) => { const w3 = new LandWorld({ flat: true }); const B = w3.bosses[0]; w3.revive(B); const q = w3.addPlayer(1, { x: B.x + 3, z: B.z }, { level: 25 }); q.hp = q.maxHp = 1e6; w3.wake(B, q); B.state = 'chase'; B.target = 1; B.tele = { x: q.x, z: q.z, at: w3.time }; if (air) q.y = 2; const h0 = q.hp; w3.bossSlam(B, q, TICK); return h0 - q.hp; };
   check('...a great blow, unless you jump it', hurtIn(false) > 50 && hurtIn(true) === 0, `${Math.round(hurtIn(false))} vs ${hurtIn(true)}`);
   wb.events.length = 0;
   const other = wb.addPlayer(2, { x: boss.x + 8, z: boss.z }, { level: 25 });
@@ -1065,7 +1089,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...and it comes back later, not at once', boss.dead && boss.backAt > wb.time + 600);
 
   // the Ash Rift
-  const wr = new LandWorld();
+  const wr = new LandWorld({ flat: true });
   const rp = wr.addPlayer(1, { x: L.RIFT_AT.x, z: L.RIFT_AT.z + 2 }, { level: 15 });
   rp.hp = rp.maxHp = 1e7;
   check('Ash Rift: opens at the circle, not elsewhere', !wr.openRift(1, 2) || true);
@@ -1087,7 +1111,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...five waves, then a chest', waves === 5 && got.end && got.end.ok === 1 && got.length >= 3, `${waves} waves, ${got.length} items`);
   check('...whose items are fair for your level', got.every((x) => L.valid(x.item, 15)));
   check('...and the rift\'s foes go back to being the land\'s own', wr.beasts.every((b) => !b.rift || b.dead));
-  const wf = new LandWorld();
+  const wf = new LandWorld({ flat: true });
   const fp = wf.addPlayer(1, { x: L.RIFT_AT.x, z: L.RIFT_AT.z }, { level: 5 });
   wf.openRift(1, 1);
   for (let k2 = 0; k2 < 30 * 6; k2++) wf.step(TICK);
@@ -1120,7 +1144,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   // (1.1.2) every blow is wound up first (seen coming), and lost if you step out of reach in time
   {
-    const wa = new LandWorld();
+    const wa = new LandWorld({ flat: true });
     const ap = wa.addPlayer(1, { x: 60, z: 60 }, { level: 5 });
     const wolf = wa.borrowBeast('wolf', 61.2, 60, { state: 'chase', target: 1, awake: true });
     wolf.swipeT = 0;
@@ -1128,7 +1152,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     const seen = [];
     for (let k = 0; k < 30 * 4; k++) { wa.step(TICK); for (const e of wa.events.splice(0)) if (e.id === wolf.id && (e.type === 'wind' || e.type === 'swipe')) seen.push([e.type, +wa.time.toFixed(2)]); ap.hp = ap.maxHp; ap.x = 60; ap.z = 60; }
     check('Wind-ups: each blow follows its wind-up by 0.4 s', seen.length >= 4 && seen.every((s, i) => s[0] === (i % 2 ? 'swipe' : 'wind')) && seen.filter((s, i) => i % 2).every((s, i) => Math.abs(s[1] - seen[2 * i][1] - 0.4) < 0.05), JSON.stringify(seen.slice(0, 6)));
-    const wb2 = new LandWorld();
+    const wb2 = new LandWorld({ flat: true });
     const bp2 = wb2.addPlayer(1, { x: 60, z: 60 }, { level: 5 });
     const wolf2 = wb2.borrowBeast('wolf', 61.2, 60, { state: 'chase', target: 1, awake: true });
     wolf2.swipeT = 0;

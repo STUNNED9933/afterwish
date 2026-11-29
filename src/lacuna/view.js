@@ -180,6 +180,7 @@ export class LandView {
     placeBuilding('tower_a_yellow', { x: WATCHTOWER.x, z: WATCHTOWER.z, rot: 0, fw: WATCHTOWER.hw * 2 + 0.4, fd: WATCHTOWER.hd * 2 + 0.4, tint: 0x9a968c }).then((b) => {
       if (!b) return;
       b.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      b.position.y = this.land.heightAt(WATCHTOWER.x, WATCHTOWER.z) - 0.2; // (1.5) on its hill
       this.scene.add(b);
     });
     this.liveT = null;
@@ -244,6 +245,7 @@ export class LandView {
     const NATURAL = BLEND_KINDS, seed = this.land.seed, mix = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
+      pos.setY(i, this.land.heightAt(x, z)); // (1.5) the hills
       const k0 = groundAt(x, z, seed);
       c.setHex(GROUND[k0]);
       if (NATURAL.has(k0)) {
@@ -260,6 +262,16 @@ export class LandView {
       col[i * 3] = c.r * m; col[i * 3 + 1] = c.g * m; col[i * 3 + 2] = c.b * m;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    // (1.5) the hills lit by their own slope, worked out from the height itself (so neighbouring chunks agree at their
+    // edges, with no seam where two meshes meet)
+    { const nrm = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i);
+        const dx = this.land.heightAt(x + 0.5, z) - this.land.heightAt(x - 0.5, z), dz = this.land.heightAt(x, z + 0.5) - this.land.heightAt(x, z - 0.5);
+        const l = Math.hypot(dx, 1, dz);
+        nrm[i * 3] = -dx / l; nrm[i * 3 + 1] = 1 / l; nrm[i * 3 + 2] = -dz / l;
+      }
+      g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); }
     const ground = new THREE.Mesh(g, this.mats.ground);
     ground.receiveShadow = true;
     ground.userData.own = true;
@@ -280,12 +292,12 @@ export class LandView {
       m.computeBoundingSphere();
       group.add(m);
     };
-    const at = (t, s, turn = 0) => this.tmpM.compose(this.tmpP.set(t.x, 0, t.z), this.tmpQ.setFromAxisAngle(this.up, turn), this.tmpS.set(s, s, s));
+    const at = (t, s, turn = 0) => this.tmpM.compose(this.tmpP.set(t.x, (t.base || 0) - 0.15, t.z), this.tmpQ.setFromAxisAngle(this.up, turn), this.tmpS.set(s, s, s)); // (1.5) on the hill, a little sunk in
     const leafColour = (t) => c.setHSL(0.27 + ((t.x * 13.1 + t.z * 7.3) % 1 + 1) % 1 * 0.06, 0.45, 0.32 + ((t.x * 3.7) % 1 + 1) % 1 * 0.08);
     inst(this.geo.trunk, this.mats.trunk, ch.trees, (t) => at(t, t.s));
     inst(this.geo.crown, this.mats.leaf, leafy, (t) => at(t, t.s, t.x), leafColour);
     inst(this.geo.pine, this.mats.leaf, pines, (t) => at(t, t.s, t.z), (t) => c.setHSL(0.33, 0.42, 0.22 + ((t.z * 5.1) % 1 + 1) % 1 * 0.06));
-    inst(this.geo.rock, this.mats.rock, ch.rocks, (rk) => this.tmpM.compose(this.tmpP.set(rk.x, rk.r * 0.25, rk.z), this.tmpQ.setFromAxisAngle(this.up, rk.turn), this.tmpS.set(rk.r, rk.r * 0.75, rk.r)), (rk) => c.setHSL(0.12, 0.06, 0.48 + ((rk.x * 2.3) % 1 + 1) % 1 * 0.12));
+    inst(this.geo.rock, this.mats.rock, ch.rocks, (rk) => this.tmpM.compose(this.tmpP.set(rk.x, (rk.base || 0) + rk.r * 0.25, rk.z), this.tmpQ.setFromAxisAngle(this.up, rk.turn), this.tmpS.set(rk.r, rk.r * 0.75, rk.r)), (rk) => c.setHSL(0.12, 0.06, 0.48 + ((rk.x * 2.3) % 1 + 1) % 1 * 0.12));
     // Houses: a KayKit building each (the plain box until it has loaded, or if it cannot)
     for (const h of ch.houses) {
       const id = h.id || TOWN_SET[h.v % TOWN_SET.length];
@@ -343,7 +355,7 @@ export class LandView {
       let state = { moving: this.steady(n.b, time), speed: this.pace(n, time), scale: n.b.size || 1, stunned: !!(n.b.stunUntil && this.world && n.b.stunUntil > this.world.time), swung: n.b.swungAt != null && time - n.b.swungAt < 0.9 ? time - n.b.swungAt : -1, wind: n.b.windAt != null && (n.b.swungAt == null || n.b.swungAt < n.b.windAt) && time - n.b.windAt < 0.8 ? time - n.b.windAt : -1 };
       // (1.4.2) held in time by a Phasewalk: its body stops as it was (mid-stride, mid-swing), barely moving
       if (n.b.held) { state = n.b._heldSt || (n.b._heldSt = state); state.rate = 0.03; } else n.b._heldSt = null;
-      return { key: n.b.id, spec: liveSpec(n.b), x: n.x, z: n.z, facing: n.b.facing, scale: n.b.size || 1, state };
+      return { key: n.b.id, spec: liveSpec(n.b), x: n.x, y: this.land.heightAt(n.x, n.z), z: n.z, facing: n.b.facing, scale: n.b.size || 1, state }; // (1.5) on the hill
     });
     return this.lively.frame(dt, want);
   }
@@ -412,7 +424,7 @@ export class LandView {
     for (const { b, x: bx, z: bz } of near) {
       if (real.has(b.id)) continue;
       const bob = b.moving && !b.held ? Math.abs(Math.sin(time * 9 + b.id)) * 0.08 : 0;
-      this.tmpM.compose(this.tmpP.set(bx, bob, bz), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
+      this.tmpM.compose(this.tmpP.set(bx, this.land.heightAt(bx, bz) + bob, bz), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
       const m = this.beastMeshes[b.type];
       if (!m || b.hidden) continue; // (0.99.26) a story foe drawn as a person instead
       m.setMatrixAt(fill[b.type]++, this.tmpM);
@@ -434,7 +446,7 @@ export class LandView {
       const m = this.beastMeshes[b.type];
       if (!m || fill[b.type] >= m.instanceMatrix.count) continue;
       const bob = b.moving && !b.held ? Math.abs(Math.sin(time * 9 + b.id)) * 0.08 : 0;
-      this.tmpM.compose(this.tmpP.set(b.x, bob, b.z), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
+      this.tmpM.compose(this.tmpP.set(b.x, this.land.heightAt(b.x, b.z) + bob, b.z), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
       m.setMatrixAt(fill[b.type]++, this.tmpM);
     }
     for (const type in this.beastMeshes) {

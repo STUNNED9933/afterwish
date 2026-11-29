@@ -4675,16 +4675,24 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.hitEnemy(e, 10, { source: 'basic', basic: true });
     check('Fire Bomb and Frost Trap: while slotted, a Rogue\'s blows set burns and Hoarfrost', (e.burnStacks || 0) > 0 && (e.frostStacks || 0) > 0, `${e.burnStacks} ${e.frostStacks}`);
   }
-  // Long Kunai marks
+  // Long Kunai marks; (1.3.2) a passive that turns the W into it
   {
     const w = make('rogue', null);
+    const fan = w.kit.w;
     w.command({ type: 'borrow', slot: 'd', spec: 'sharpshooter' }); w.runCommands();
+    const W = w.kit.w, st = w.player.stats || w.stats;
+    check('Long Kunai (1.3.2): a passive on D, and the W becomes it: 26 m, piercing, for both damages together', w.kit.d.passive && W.type === 'kunai' && W.range === 26 && W.pierce === 4 && W.cd === fan.cd && Math.abs(W.dmg(st, 3) - (fan.dmg(st, 3) + BORROWED.rogue.sharpshooter.replacesW.dmg(st, 3))) < 1e-6, `${W.type} ${W.range} ${W.pierce}`);
     const e = near(w);
     e.hp = e.maxHp = 1e7;
-    w.player.cd.d = 0;
-    w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z });
-    for (let i = 0; i < 60 && !(e.vulnT > 0); i++) w.step(CONFIG.TICK);
+    // three more in a line behind it
+    const p = w.player, dx = (e.x - p.x) / Math.hypot(e.x - p.x, e.z - p.z), dz = (e.z - p.z) / Math.hypot(e.x - p.x, e.z - p.z);
+    const line = [1, 2, 3].map((k) => { const o = w.spawnEnemy(e.type, { x: e.x + dx * 2.5 * k, z: e.z + dz * 2.5 * k, level: e.level }); o.x = o.px = e.x + dx * 2.5 * k; o.z = o.pz = e.z + dz * 2.5 * k; o.hp = o.maxHp = 1e7; o.state = 'recover'; o.t = 1e9; return o; });
+    e.state = 'recover'; e.t = 1e9;
+    w.player.cd.w = 0;
+    w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z });
+    for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
     check('Long Kunai: what it hits is Marked (20% more from everyone)', e.vulnT > 0 && e.vuln >= 0.2);
+    check('...and it flies on through: the enemies behind are hit too (up to 4 in all)', line.filter((o) => o.hp < o.maxHp).length >= 2, line.map((o) => Math.round(o.maxHp - o.hp)).join());
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);
 }
@@ -6652,4 +6660,33 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   lone.command({ type: 'travel', to: 'verge' }); lone.runCommands(); lone.step(CONFIG.TICK);
   check('...with no keep, the Verge is shut by the Waygate too', lone.map.id === 'town');
 }
+// --- 1.3.2: Caelum's four maps open for the whole account once any class has beaten its four Granted -----------
+{
+  const { CAELUM } = await import('../src/sim/endgame.js');
+  const { lifeOfSave } = await import('../src/sim/wishkeep.js');
+  const w = new World({ seed: 1320, mode: 'explore', cls: 'mage' });
+  const p = w.player;
+  check('Caelum (1.3.2): not open to a hero who has not walked it, and no class of the account has beaten it', !w.caelumOpen('zenith') && !w.caelumAll());
+  p.lives = { archer: { prim: [], caelum: true } };
+  check('...but once any class of the account has beaten all four Granted, all four maps are open on every class', CAELUM.ids.every((id) => w.caelumOpen(id)));
+  w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
+  check('...and the Waygate (or a waystone) takes you to any of them', w.map.id === 'zenith', w.map.id);
+  check('...the account learns it from a class\'s save: its four Granted beaten', lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, desiderium: 1, fiat: 1 } }).caelum && !lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, fiat: 1 } }).caelum);
+}
+
+// --- 1.3.2: auto-scrap never takes a rarity ticked under Never scrap; Custom: everything not ticked -------------
+{
+  const w = new World({ seed: 1321, mode: 'explore', cls: 'warrior' });
+  const p = w.player;
+  const piece = (rarity) => ({ id: 900000 + rarity * 10 + Math.floor(Math.random() * 9), slot: 'ring', rarity, level: 1, stats: {}, name: 'test ring' });
+  p.equipped.ring = { id: 899999, slot: 'ring', rarity: 6, level: 100, stats: { ad: 1e6 }, name: 'best ring' }; // so nothing is an upgrade
+  w.command({ type: 'autoScrap', to: 5, keep: [5, 6] }); w.runCommands();
+  check('Auto-scrap (1.3.2): Ancient and below, with Ancient ticked under Never scrap, scraps a Mythic but not an Ancient', w.autoScrapNew(piece(4)) && !w.autoScrapNew(piece(5)));
+  w.command({ type: 'autoScrap', to: 5, keep: [2, 5, 6], custom: true }); w.runCommands();
+  check('...Custom: every rarity not ticked (Rare and Ancient kept, Epic and Mythic scrapped)', p.autoScrapCustom && !w.autoScrapNew(piece(2)) && w.autoScrapNew(piece(3)) && w.autoScrapNew(piece(4)) && !w.autoScrapNew(piece(5)));
+  w.command({ type: 'autoScrapKeep', keep: [3] }); w.runCommands();
+  check('...and ticking or unticking Never scrap reaches it at once', !w.autoScrapNew(piece(3)) && w.autoScrapNew(piece(2)));
+}
+
 process.exit(failed ? 1 : 0);
+

@@ -98,7 +98,9 @@ const ETERNAL_LOCKED = new Set(['recall', 'echoUp', 'reforge', 'ascend']); // (0
 const WALK_PACE = 1.8; // (0.94; 0.96.1: 1.8, a natural stride and cadence for a two-metre hero; the walk is timed to it, so the feet hold the ground) over the shoulder, walking (Ctrl): the same for every hero, whatever they wear
 const KEEP_CMDS = ['keepPossess', 'keepStatue', 'keepOffer', 'keepStatueSkill', 'keepStatueTier', 'keepTrial', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock']; // (0.80; 0.81)
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
+/** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
+const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
+const TRIAL_LOCKED = new Set([ETERNAL_FORGE, ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -549,6 +551,8 @@ export class World {
       eformOff: save?.eformOff === true, // (0.76)
       keep: null, // (0.80) the account's Wishkeep, set like gold from outside (main.js, the server): never in this hero's save
       autoScrapAt: Number.isInteger(save?.autoScrapAt) && save.autoScrapAt >= 0 && save.autoScrapAt < IMMORTAL ? save.autoScrapAt : null, // (0.75.3)
+      autoScrapKeep: keepList(save?.autoScrapKeep), // (1.3.2) the rarities ticked under Never scrap: auto-scrap never takes them
+      autoScrapCustom: !!save?.autoScrapCustom, // (1.3.2) "everything not ticked under Never scrap" (shown as Custom)
       eternalVet: save?.eternalVet === true, // (0.74) the once-only thanks for those who beat the Granted at their hardest
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
       skillPoints: save?.skillPoints ?? Math.max(0, (save?.level ?? 1) - 1),
@@ -672,6 +676,16 @@ export class World {
       if (!def) continue;
       this.kit[slot] = def;
       if (def.apply) def.apply(m);
+      // (1.3.2) the Long Kunai: your W thrown as a kunai, for its damage and the Long Kunai's together, piercing
+      if (def.replacesW && this.kit.w) {
+        const W = this.kit.w, L = def.replacesW;
+        this.kit.w = Object.assign({}, W, {
+          name: 'Long Kunai', type: 'kunai', icon: 'kunai', range: L.range, speed: L.speed, width: Math.max(L.width, W.type === 'kunai' ? W.width || 1 : 0),
+          seek: L.seek, mark: L.mark, pierce: L.pierce, longKunai: true,
+          dmg: (st, lvl) => W.dmg(st, lvl) + L.dmg(st, lvl),
+          desc: `A starglass kunai thrown a long way (${L.range} m), for ${W.name}'s damage and the Long Kunai's together${W.type === 'kunai' ? ' (one from you and from each afterimage, as before)' : ''}. It flies on through up to ${L.pierce} enemies, and what it hits is Marked: ${L.mark * 100}% more damage from everyone for 5 seconds. (Long Kunai, borrowed from the Sharpshooter, in place of ${W.name}.)`,
+        });
+      }
     }
     if (spec) for (const t of spec.talents) if (this.player.talents[t.id] > 0) t.apply(m, this.player.talents[t.id]);
     // Sets (0.29): two pieces worn give the first bonus, four the second too.
@@ -792,6 +806,8 @@ export class World {
       eternalVet: p.eternalVet,
       eternalAuto: p.eternalAuto,
       autoScrapAt: p.autoScrapAt,
+      autoScrapKeep: p.autoScrapKeep,
+      autoScrapCustom: p.autoScrapCustom,
       eformOff: !!p.eformOff,
       skillPoints: p.skillPoints,
       tierMax: p.tierMax,
@@ -870,7 +886,8 @@ export class World {
       else if (c.type === 'discard') this.discard(c.index);
       else if (c.type === 'lockItem') this.lockItem(c.index, c.slot); // (0.75.2)
       else if (c.type === 'eternalForm') p.eformOff = c.on === false; // (0.76) show (or hide) the Eternal form
-      else if (c.type === 'autoScrap') this.setAutoScrap(c.to == null ? null : Number(c.to)); // (0.75.3)
+      else if (c.type === 'autoScrap') this.setAutoScrap(c.to == null ? null : Number(c.to), c.keep, !!c.custom); // (0.75.3); (1.3.2) with Never scrap
+      else if (c.type === 'autoScrapKeep') this.player.autoScrapKeep = keepList(c.keep); // (1.3.2) Never scrap changed
       else if (c.type === 'scrap') this.scrapNonUpgrades(c.keep);
       else if (c.type === 'upgrade') this.upgradeItem(c.slot);
       else if (c.type === 'enchant') this.rerollLine(c.slot, c.key, !!c.essence);
@@ -1066,8 +1083,9 @@ export class World {
           } else if (this.mode === 'explore' && CAELUM.maps[c.to]) {
             // Caelum (0.64): open from taking The Sky Road; past the first map, once you have walked there.
             // Short of a map's Animus you may still go (with a warning on arrival, see caelumWarn).
-            if (!this.questState(CAELUM.quest)) this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[CAELUM.quest].name });
-            else if (c.to === CAELUM.ids[0] || p.visited.includes(c.to)) this.goMap(c.to, MAPS[c.to].portals[0].to);
+            // (1.3.2) or all four open, once any class of the account has beaten Caelum's four Granted (caelumAll)
+            if (this.caelumOpen(c.to, p)) this.goMap(c.to, MAPS[c.to].portals[0].to);
+            else if (!this.questState(CAELUM.quest)) this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[CAELUM.quest].name });
           } else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].unlock && this.questState(MAPS[c.to].unlock) !== 'done') this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[MAPS[c.to].unlock].name });
           else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].fromTier && this.worldTier() < MAPS[c.to].fromTier) this.emit('wildsLocked', { tier: MAPS[c.to].fromTier, name: MAPS[c.to].name });
           else if (this.mode === 'explore' && MAPS[c.to] && (this.mapKnown(c.to) || c.to === 'town' || (MAPS[c.to].fromTier && this.worldTier() >= MAPS[c.to].fromTier))) this.goMap(c.to, MAPS[c.to].portals[0].to);
@@ -1826,8 +1844,14 @@ export class World {
     }
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn') continue;
+      if (pr.struck && pr.struck.has(e.id)) continue; // (already through this one)
       if (dist(pr.x, pr.z, e.x, e.z) > pr.radius + e.radius) continue;
-      pr.dead = true; // a kunai stops in the first thing it hits
+      // a kunai stops in the first thing it hits; (1.3.2) a Long Kunai flies on through, up to `pierce` of them
+      if (pr.struck) {
+        pr.struck.add(e.id);
+        if (pr.struck.size >= pr.pierce) pr.dead = true;
+        if (pr.targetId === e.id) pr.targetId = null; // through its mark: on in a straight line
+      } else pr.dead = true;
       const again = pr.group.hit.has(e.id);
       pr.group.hit.add(e.id);
       if (pr.slow > 0) {
@@ -2596,6 +2620,7 @@ export class World {
             id: this.nextId++, owner: 'player', kind: 'kunai', slot, pid: this.cur.pid,
             x: f.x + c * 0.6, z: f.z + sn * 0.6, px: f.x, pz: f.z, vx: c * def.speed, vz: sn * def.speed, speed: def.speed,
             radius: width / 2, dmg: kdmg, group, repeat: p.veilT > 0 ? 1 : def.repeat || 0.6, slow: m[slot + 'Slow'] || 0, mark: def.mark || 0,
+            pierce: def.pierce || 1, struck: def.pierce > 1 ? new Set() : null, // (1.3.2) the Long Kunai flies on through
             targetId: seek ? seek.id : null, // afterimages may be further off: a homing kunai flies a little longer
             parryable: false, reflected: false, life: (range / def.speed) * (seek ? 1.6 : 1), dead: false,
           });
@@ -4186,6 +4211,21 @@ export class World {
       best = Math.max(best, Math.min(DEPTH_IDS[DEPTH_IDS.length - 1], Math.max(...l.prim) + 1));
     }
     return best;
+  }
+
+  /**
+   * (1.3.2) Once all four of Caelum's Granted have fallen on ANY class of the account, all four of its maps stay open
+   * (from the Waygate and every waystone), as the road does once the Cinder has fallen.
+   */
+  caelumAll(p = this.player) {
+    if (!p) return false;
+    if (CAELUM.ids.every((id) => p.bossKills && p.bossKills[CAELUM.maps[id].boss] > 0)) return true;
+    return !!(p.lives && Object.values(p.lives).some((l) => l && l.caelum));
+  }
+  /** (1.3.2) May this hero go to this Caelum map: the quest taken and the map reached, or the account's Caelum open? */
+  caelumOpen(id, p = this.player) {
+    if (this.caelumAll(p)) return true;
+    return !!this.questState(CAELUM.quest) && (id === CAELUM.ids[0] || p.visited.includes(id));
   }
 
   /** (0.70.1) Can the Waygate take this hero to this ordinary map (found already, or the road open)? */
@@ -9396,6 +9436,7 @@ export class World {
     const p = this.player;
     const at = p.autoScrapAt;
     if (at == null || this.trial || !item || item.rarity > at || item.rarity >= IMMORTAL || item.set || item.eternal || item.locked) return false;
+    if ((p.autoScrapKeep || []).includes(item.rarity)) return false; // (1.3.2) ticked under Never scrap: never
     // (0.81.4) kept only if it beats what you wear AND anything already waiting in the bag for that slot:
     // after a rebirth every slot is bare, and "an upgrade" used to keep every piece that dropped
     if (itemScore(item) > this.bestFor(item.slot)) return false;
@@ -9416,10 +9457,13 @@ export class World {
   }
 
   /** (0.75.3) Choose the auto-scrap rarity (null: off; 0 Common up to 5 Ancient), and clear the bag of it once. */
-  setAutoScrap(to) {
+  setAutoScrap(to, never, custom = false) {
     const p = this.player;
     p.autoScrapAt = Number.isInteger(to) && to >= 0 && to < IMMORTAL ? to : null;
+    if (never !== undefined) p.autoScrapKeep = keepList(never);
+    p.autoScrapCustom = !!custom && p.autoScrapAt != null;
     if (p.autoScrapAt == null) return;
+    const kept = new Set(p.autoScrapKeep || []); // (1.3.2) Never scrap wins
     const trading = new Set(this.tradeFor(this.cur.pid)?.items[this.cur.pid] || []);
     let scrap = 0, dust = 0, count = 0;
     // (0.81.4) of the pieces that beat what you wear, only the best for each slot is kept
@@ -9433,7 +9477,7 @@ export class World {
       }
     }
     p.bag = p.bag.filter((it) => {
-      if (!it || it.locked || it.set || it.rarity > p.autoScrapAt || trading.has(it.id) || keep.has(it)) return true;
+      if (!it || it.locked || it.set || it.rarity > p.autoScrapAt || kept.has(it.rarity) || trading.has(it.id) || keep.has(it)) return true;
       scrap += scrapValue(it);
       dust += dustValue(it);
       count++;

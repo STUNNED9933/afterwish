@@ -32,6 +32,7 @@ function keepLife(v) {
     et: (Array.isArray(v.et) ? v.et : []).filter((s) => ['weapon', 'helm', 'chest', 'boots', 'ring'].includes(s)).slice(0, 5),
     gr: (Array.isArray(v.gr) ? v.gr : []).map(String).filter((t) => /^[a-z]{2,16}$/.test(t)).slice(0, 8),
     wish: Math.max(0, Math.min(1e6, Math.floor(Number(v.wish) || 0))),
+    caelum: !!v.caelum, // (1.3.2) all four of Caelum's Granted beaten on this class
   };
 }
 

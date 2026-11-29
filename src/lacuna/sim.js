@@ -61,6 +61,8 @@ export function linkFrom(saves) {
 // (0.99.21) Each keeps the feel of its class before Lacuna (Afterwish's Warrior and Archer, their Berserker and
 // Sharpshooter paths), rebuilt round mana. The Berserker has little and pays the rest in blood; his blows win it
 // back. The Sharpshooter has plenty, breathes it back standing still, and pours it into one shot.
+/** (1.3.2) A heavy blow let go within `perfect` seconds of its ring filling: `perfectMult` times harder (and staggers longer). */
+export const PERFECT_HEAVY = { perfect: 0.25, perfectMult: 1.3 };
 export const KITS = {
   // (0.99.23) before he has a weapon: a small boy's fists, and nothing else
   novice: {
@@ -69,7 +71,7 @@ export const KITS = {
     basic: { name: 'Punch', every: 0.55, range: 1.7, arc: 1.6, mult: 1.0,
       // (1.3) a string of four: jab, cross, jab, and a hook that knocks them back a step
       combo: [{ mult: 1.0, t: 0.85 }, { mult: 1.0, t: 0.85 }, { mult: 1.1, t: 0.85 }, { mult: 1.7, t: 1.2, arc: 2.2, stagger: 0.3 }] },
-    heavy: { name: 'Haymaker', charge: 0.3, full: 0.8, mult: [1.4, 2.2], range: 2.0, arc: 2.0, stagger: 0.4, step: 0.8 },
+    heavy: { name: 'Haymaker', charge: 0.3, full: 0.8, mult: [1.4, 2.2], range: 2.0, arc: 2.0, stagger: 0.4, step: 0.8, ...PERFECT_HEAVY },
     counter: { name: 'Counter', mult: 2.5, range: 2.4, arc: 2.4, dash: 2.0 },
     plunge: { name: 'Pounce', mult: 1.5, radius: 2.2, fall: 20, stun: 0.3 },
   },
@@ -88,7 +90,7 @@ export const KITS = {
         { mult: 1.5, t: 0.85, arc: 1.1, range: 3.7, step: 1.2 },
         { mult: 2.4, t: 1.2, arc: 2.8, range: 3.3, stagger: 0.4 },
       ] },
-    heavy: { name: 'Sundering Blow', charge: 0.35, full: 0.9, mult: [1.8, 3.2], range: 3.4, arc: 2.4, stagger: 0.6, step: 1.4 },
+    heavy: { name: 'Sundering Blow', charge: 0.35, full: 0.9, mult: [1.8, 3.2], range: 3.4, arc: 2.4, stagger: 0.6, step: 1.4, ...PERFECT_HEAVY },
     counter: { name: 'Riposte', mult: 3.4, range: 3.8, arc: 2.8, dash: 3.2 },
     plunge: { name: 'Falling Cut', mult: 2.0, radius: 2.8, fall: 22, stun: 0.4 },
     Q: { id: 'skyfall', name: 'Skyfall', mana: 25, cd: 8, range: 12, radius: 3.6, mult: 2.2, time: 0.55, stun: 1, text: 'Leap where you look and crash down, stunning what is under you for a second.' },
@@ -104,7 +106,7 @@ export const KITS = {
     basic: { name: 'Shot', every: 0.55, speed: 70, range: 45, mult: 1.0,
       // (1.3) a string of four: two Shots, a pair at once, and one that flies on through
       combo: [{ mult: 1.0, t: 0.9 }, { mult: 1.0, t: 0.9 }, { mult: 0.75, t: 1.0, pair: true }, { mult: 1.9, t: 1.25, pierce: true }] },
-    heavy: { name: 'Charged Shot', charge: 0.35, full: 1.0, mult: [1.6, 3.2], speed: 110 },
+    heavy: { name: 'Charged Shot', charge: 0.35, full: 1.0, mult: [1.6, 3.2], speed: 110, ...PERFECT_HEAVY },
     counter: { name: 'Fan of Arrows', mult: 1.5, fan: 3, spread: 0.13 },
     Q: { id: 'ricochet', name: 'Ricochet', mana: 18, cd: 5, speed: 55, range: 40, mult: 1.0, bounces: 3, reach: 10, text: 'An arrow that glances from the beast it hits to the next within 10 m, and the next: up to four beasts.' },
     E: { id: 'roll', name: 'Evasive Roll', mana: 12, cd: 6, dist: 6.5, time: 0.36, haste: 0.5, hasteFor: 3, text: 'Roll away (the way you move, or back): nothing can hit you mid-roll. Then shoot 50% faster for 3 s.' },
@@ -678,7 +680,9 @@ export class LandWorld {
     if (sp > 0.001) {
       p.x += p.vx * dt;
       p.z += p.vz * dt;
-      if (!p.draw && !(p.faceT > 0)) p.facing = len > 0.05 ? dAtan2(p.mz, p.mx) : dAtan2(p.vz, p.vx); // (0.99.27) not mid-swing
+      // (0.99.27) not mid-swing; (1.3.2) nor charging a heavy blow: it faces where it is aimed (walking back, it
+      // turned to its feet one moment and its aim the next, every frame: the jitter)
+      if (!p.draw && !p.charge && !(p.faceT > 0)) p.facing = len > 0.05 ? dAtan2(p.mz, p.mx) : dAtan2(p.vz, p.vx);
       if (this.land.pushOut(p, PLAYER_R) && p.y <= p.g + 0.01) {
         // ran into something: lose the speed into it
         const back = dHypot(p.vx, p.vz);
@@ -905,18 +909,20 @@ export class LandWorld {
     if (!C || !H || p.dead) return;
     if (C.t < H.charge) { this.emit('cast', { pid: p.pid, skill: 'chargeEnd', x: p.x, z: p.z }); return; }
     const k = Math.min(1, (C.t - H.charge) / Math.max(0.01, H.full - H.charge));
-    const mult = H.mult[0] + (H.mult[1] - H.mult[0]) * k;
+    // (1.3.2) let go just as the ring fills (within `perfect` seconds of it): a perfect release, harder still
+    const perfect = C.t >= H.full && C.t <= H.full + H.perfect;
+    const mult = (H.mult[0] + (H.mult[1] - H.mult[0]) * k) * (perfect ? H.perfectMult : 1);
     p.facing = dAtan2(C.dz, C.dx);
     p.faceT = 0.5;
     p.basicT = 0.5;
     p.combo = -1;
     p.calm = 0;
-    this.emit('cast', { pid: p.pid, skill: 'heavy', x: p.x, z: p.z, f: p.facing, k: Math.round(k * 100) / 100, arc: H.arc, r: H.range });
+    this.emit('cast', { pid: p.pid, skill: 'heavy', x: p.x, z: p.z, f: p.facing, k: Math.round(k * 100) / 100, arc: H.arc, r: H.range, perfect: perfect ? 1 : 0 });
     if (p.cls === 'archer') {
       this.shoot(p, C.dx, C.dz, H.speed, KITS.archer.basic.range * 1.3, mult, true, 'heavy', { hit: [] });
       return;
     }
-    const o = { dx: C.dx, dz: C.dz, mult, arc: H.arc, range: H.range, stagger: H.stagger * (0.5 + 0.5 * k) };
+    const o = { dx: C.dx, dz: C.dz, mult, arc: H.arc, range: H.range, stagger: H.stagger * (0.5 + 0.5 * k) * (perfect ? 1.6 : 1) };
     if (H.step) this.lunge(p, C.dx, C.dz, H.step * k, 0.16, o);
     else this.strike(p, o);
   }

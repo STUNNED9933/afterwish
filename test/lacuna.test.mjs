@@ -275,10 +275,25 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     // heavy: held long enough
     steps(w, 1);
     w.events.length = 0;
-    w.act(1, 'H', g.x, g.z, false, true); steps(w, 1.0);
+    w.act(1, 'H', g.x, g.z, false, true); steps(w, 1.4);
     w.act(1, 'H', g.x, g.z, true); steps(w, 0.4);
     const hv = w.events.find((e) => e.type === 'cast' && e.skill === 'heavy'), hh = w.events.find((e) => e.type === 'hit');
-    check('...hold the button for a heavy blow: at full charge it hits for 3.2 times', hv && hv.k === 1 && hh && hh.dmg === Math.round(60 * 3.2), hh && hh.dmg);
+    check('...hold the button for a heavy blow: at full charge it hits for 3.2 times (held past the perfect moment)', hv && hv.k === 1 && !hv.perfect && hh && hh.dmg === Math.round(60 * 3.2), hh && hh.dmg);
+    // (1.3.2) let go just as it fills: a perfect release
+    steps(w, 1);
+    w.events.length = 0;
+    w.act(1, 'H', g.x, g.z, false, true);
+    // walking backwards while it charges: it faces its aim the whole time (it used to flip every frame)
+    const p1 = w.players.get(1), f0 = p1.facing;
+    let turned = 0;
+    p1.mx = -1; p1.mz = 0;
+    for (let i = 0; i < 30; i++) { w.step(TICK); if (Math.abs(Math.atan2(Math.sin(p1.facing - f0), Math.cos(p1.facing - f0))) > 0.3) turned++; }
+    p1.mx = 0;
+    check('Heavy blow (1.3.2): walking backwards while it charges, he keeps facing his aim (no jitter)', turned === 0, `${turned} frames turned`);
+    steps(w, KITS.warrior.heavy.full + 0.1 - 1);
+    w.act(1, 'H', g.x, g.z, true); steps(w, 0.4);
+    const pv = w.events.find((e) => e.type === 'cast' && e.skill === 'heavy'), ph = w.events.find((e) => e.type === 'hit');
+    check('...let go just as the ring fills: a perfect release, 1.3 times harder again', pv && pv.perfect === 1 && ph && ph.dmg === Math.round(60 * 3.2 * 1.3), ph && ph.dmg);
     w.events.length = 0;
     w.act(1, 'H', g.x, g.z, false, true); steps(w, 0.1); w.act(1, 'H', g.x, g.z, true); steps(w, 0.3);
     check('...let go too soon, there is no heavy blow', !w.events.some((e) => e.type === 'cast' && e.skill === 'heavy'));

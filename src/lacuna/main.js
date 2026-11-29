@@ -13,7 +13,7 @@ import { GearUI, BAG_MOST } from './gearui.js';
 import { gradeOf, itemName, salvageValue, UNIQUE, RIFT, RIFT_AT, BOSSES } from './loot.js';
 import { makeRng } from '../sim/rng.js';
 import * as THREE from 'three';
-import { LandWorld, TICK, WAKE, KITS, LACUNA_CLASSES, LINK_SLOTS, linkFrom, linkPower, linkMult, JUMP, DODGE } from './sim.js';
+import { LandWorld, TICK, WAKE, KITS, LACUNA_CLASSES, LINK_SLOTS, linkFrom, linkPower, linkMult, JUMP, DODGE, PERFECT_HEAVY } from './sim.js';
 import { LandView, DRAW } from './view.js';
 import { Crowd } from './crowd.js';
 import { Fx } from './fx.js';
@@ -400,13 +400,18 @@ function combatEvent(ev) {
         if (melee) cfx.slash(ev.x, at.y + 0.52, ev.z, ev.f, ev.r || 2.6, ev.n ?? 0, hue, small);
         if (mine && ev.n === 3) shake(0.06);
         break;
-      case 'charge': cfx.charge(ev.pid, ev.x, ev.z, ev.full || 0.9); break;
+      case 'charge': cfx.charge(ev.pid, ev.x, ev.z, ev.full || 0.9, undefined, PERFECT_HEAVY.perfect); break;
       case 'chargeEnd': cfx.chargeEnd(ev.pid); break;
       case 'heavy':
         cfx.chargeEnd(ev.pid);
         if (melee) setTimeout(() => { const p = heroAt(h); cfx.slash(p.x, p.y + 0.55, p.z, ev.f, (ev.r || 3) * 1.05, 'heavy', HUES.heavy, 1.2 * small); cfx.shock(p.x + Math.cos(ev.f) * 1.6, p.z + Math.sin(ev.f) * 1.6, 2.6 * small, HUES.heavy, 0.4); }, 160);
         else cfx.impact(at.x + Math.cos(ev.f) * 0.6, at.y + 0.62, at.z + Math.sin(ev.f) * 0.6, HUES.archer, true);
         if (mine) { shake(0.12 + 0.18 * (ev.k || 0)); fovKick = Math.max(fovKick, 3 + 3 * (ev.k || 0)); }
+        if (ev.perfect) {
+          // (1.3.2) a perfect release: a golden burst, the world held a moment longer, and it says so
+          setTimeout(() => { const p = heroAt(h); cfx.shock(p.x + Math.cos(ev.f) * 1.6, p.z + Math.sin(ev.f) * 1.6, 3.6 * small, 0xfff1b0, 0.5); cfx.impact(p.x + Math.cos(ev.f) * 1.4, p.y + 0.6, p.z + Math.sin(ev.f) * 1.4, 0xfff1b0, true); }, 170);
+          if (mine) { hitStop(0.14); shake(0.38); fovKick = Math.max(fovKick, 8); screenFx('gold', 380); fx.number(ev.x, ev.z, 'PERFECT', 'perfect gold'); }
+        }
         break;
       case 'counter':
         cfx.ghost(h.rig && h.rig.group, HUES.perfect, 0.45, 0.5);
@@ -591,10 +596,13 @@ function drawHud() {
     if (k === 'basic') {
       el.classList.toggle('counter', (me.counterT || 0) > 0);
       const H = kit.heavy, ch = me.charge && H ? Math.min(1, me.charge.t / H.full) : 0;
+      // (1.3.2) full: the moment to let go (bright, pulsing); held past it, the moment has gone (dim)
+      const over = !!(me.charge && H && me.charge.t > H.full + H.perfect);
       el.querySelector('.charge').style.setProperty('--ch', ch.toFixed(3));
       $('chargering').style.display = me.charge ? 'block' : 'none';
       $('chargering').style.setProperty('--ch', ch.toFixed(3));
-      $('chargering').classList.toggle('full', ch >= 1);
+      $('chargering').classList.toggle('full', ch >= 1 && !over);
+      $('chargering').classList.toggle('over', over);
     }
   }
   if (comboHits && performance.now() > comboUntil) { comboHits = 0; $('combo').classList.add('hidden'); }
@@ -1190,7 +1198,7 @@ function soundEvent(ev) {
       const k = ev.skill;
       if (k === 'basic') sound.play(ev.n === 3 ? 'finisher' : 'swing', ev.x, ev.z, { n: ev.n || 0 }); // (1.3) each blow of a string a little higher; the fourth heavier
       else if (k === 'charge') sound.play('charge', ev.x, ev.z, { t: ev.full });
-      else if (k === 'heavy') sound.play('heavy', ev.x, ev.z, { k: ev.k });
+      else if (k === 'heavy') sound.play(ev.perfect ? 'heavyPerfect' : 'heavy', ev.x, ev.z, { k: ev.k });
       else if (k === 'counter') sound.play('counter', ev.x, ev.z);
       else if (k === 'plunge') sound.play('leap', ev.x, ev.z);
       else if (k === 'dodge') sound.play(ev.perfect ? 'perfect' : 'dodge', ev.x, ev.z);
@@ -1218,7 +1226,7 @@ function soundEvent(ev) {
     case 'loot': if (mine && ev.item) sound.play('loot', null, null, { r: ev.item.r }); break;
     case 'tele': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 50 }); break;
     case 'crash': sound.play('crash', ev.x, ev.z, { range: 60 }); break;
-    case 'boss': sound.play('boss'); break;
+    case 'boss': if (!cutscene.active && story.path) sound.play('boss'); break; // (1.3.2) as its message
     case 'rift': if (mine) sound.play(ev.wave ? 'wave' : 'rift'); break;
     case 'riftEnd': if (mine) sound.play(ev.ok ? 'riftWon' : 'riftLost'); break;
   }
@@ -1494,7 +1502,10 @@ function gearEvent(ev) {
     note(`Found: ${lootLine(it)}${ev.from ? ` (${ev.from})` : ''}`);
     if (it.r >= 3) { toast(it.r === UNIQUE ? 'A unique!' : `${gradeOf(it).name} find`, itemName(it)); fx.ring(ev.x, ev.z, 1.6, parseInt(gradeOf(it).color.slice(1), 16), 1.2); }
     if (gearUI.open) gearUI.draw();
-  } else if (ev.type === 'boss') { toast('A world boss has risen', `${ev.name}${ev.at ? ` (${compass(ev.at)})` : ''}`); note(`${ev.name} has risen.`); }
+  } else if (ev.type === 'boss') {
+    // (1.3.2) not in a story scene, nor before your path is chosen (it popped up in the middle of the opening)
+    if (!cutscene.active && story.path) { toast('A world boss has risen', `${ev.name}${ev.at ? ` (${compass(ev.at)})` : ''}`); note(`${ev.name} has risen.`); }
+  }
   else if (ev.type === 'tele') fx.warn(ev.x, ev.z, ev.r, ev.warn);
   else if (ev.type === 'crash') { fx.ring(ev.x, ev.z, ev.r, 0xff5a3a, 0.6); fx.puff(ev.x, ev.z, 0x6a5a4a); }
   else if (ev.type === 'fade') fx.puff(ev.x, ev.z, 0x3a2a4a);
@@ -1896,6 +1907,57 @@ well.then((b) => b && view.scene.add(b));
   g.position.set(WOODPILE.x, 0, WOODPILE.z);
   view.scene.add(g);
 }
+// (1.3.2) Things to carry for the chores: a wooden bucket (water in it once filled) and an armful of split logs. A bucket
+// waits by the well; what he carries sits in his arms (the carrying walk holds them out in front).
+function makeBucket(full) {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshLambertMaterial({ color: 0x8a6238, flatShading: true }), iron = new THREE.MeshLambertMaterial({ color: 0x4a4a50 });
+  const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.22, 12, 1, true), wood);
+  tub.material.side = THREE.DoubleSide;
+  tub.position.y = 0.11;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12).rotateX(-Math.PI / 2), wood);
+  floor.position.y = 0.005;
+  g.add(tub, floor);
+  for (const y of [0.04, 0.18]) { const band = new THREE.Mesh(new THREE.TorusGeometry(y < 0.1 ? 0.127 : 0.145, 0.008, 4, 16).rotateX(Math.PI / 2), iron); band.position.y = y; g.add(band); }
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.007, 4, 16, Math.PI), iron);
+  handle.position.y = 0.22;
+  g.add(handle);
+  if (full) {
+    const water = new THREE.Mesh(new THREE.CircleGeometry(0.14, 14).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x4f8fbf, emissive: 0x10283a }));
+    water.position.y = 0.19;
+    g.add(water);
+  }
+  for (const m of g.children) m.castShadow = true;
+  return g;
+}
+function makeArmful() {
+  const g = new THREE.Group();
+  const bark = new THREE.MeshLambertMaterial({ color: 0x6a4a2e, flatShading: true }), cut = new THREE.MeshLambertMaterial({ color: 0xc9a46a, flatShading: true });
+  for (const [x, y] of [[-0.07, 0], [0.07, 0], [0, 0.1]]) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.48, 6), [bark, cut, cut]);
+    log.rotation.z = Math.PI / 2;
+    log.rotation.y = 0.15;
+    log.position.set(0, y, x);
+    log.castShadow = true;
+    g.add(log);
+  }
+  return g;
+}
+const wellBucket = makeBucket(false);
+wellBucket.position.set(WELL_AT.x + 0.35, 0, WELL_AT.z - 0.55);
+wellBucket.rotation.y = 0.6;
+view.scene.add(wellBucket);
+let carried = null;
+/** (1.3.2) What he has in his arms (null: nothing). */
+function carry(what) {
+  if (carried) { hero.group.remove(carried); carried = null; }
+  hero.anim.carry = !!what;
+  wellBucket.visible = what !== 'water';
+  if (!what) return;
+  carried = what === 'water' ? makeBucket(true) : makeArmful();
+  carried.position.set(0, what === 'water' ? 0.36 : 0.5, 0.24); // held out in front, at his arms (he is about a metre tall)
+  hero.group.add(carried);
+}
 function setVigour(v) {
   world.setVigour(1, v);
   if (net && net.ready) net.send({ t: 'vig', v });
@@ -1941,7 +2003,7 @@ async function startDay(n, first = false) {
 function startTask() {
   uses.clear();
   for (const m of herbMeshes.splice(0)) view.scene.remove(m);
-  hero.anim.carry = false;
+  carry(null);
   const D = DAYS[day.n], T = D.tasks[day.at];
   day.tick = null;
   if (T.start) bark(T.start);
@@ -1950,9 +2012,9 @@ function startTask() {
   if (T.kind === 'fetch') {
     let n = 0, carrying = false;
     const from = T.from === 'well' ? WELL_AT : WOODPILE;
-    uses.add({ at: from, r: 2.4, label: T.from === 'well' ? 'Fill the bucket' : 'Pick up firewood', when: () => !carrying, fn: () => { carrying = true; hero.anim.carry = true; if (n === 0 && T.got) bark(T.got); } });
+    uses.add({ at: from, r: 2.4, label: T.from === 'well' ? 'Fill the bucket' : 'Pick up firewood', when: () => !carrying, fn: () => { carrying = true; carry(T.from === 'well' ? 'water' : 'wood'); if (n === 0 && T.got) bark(T.got); } });
     uses.add({ at: () => company[T.to], r: 2.4, label: 'Hand it over', when: () => carrying, fn: () => {
-      carrying = false; hero.anim.carry = false; n++; day.n2 = n;
+      carrying = false; carry(null); n++; day.n2 = n;
       if (n >= T.need) finish(); else { if (T.each && T.each[n - 1]) bark(T.each.slice(n - 1, n + (n === 1 ? 1 : 0))); showQuest(); }
     } });
     day.marker = () => (carrying ? company[T.to] : from);
@@ -2037,7 +2099,7 @@ const TRICKS = [
   { id: 'launch', text: 'Berserker: <span class="k">Space</span> as Skyfall lands (a bounce). Sharpshooter: look down in mid-air and shoot (a recoil)' },
   // (1.3) fighting well
   { id: 'finisher', text: 'A full string: click four times in a row, and the fourth blow is the big one' },
-  { id: 'fullHeavy', text: 'Hold <span class="k">left click</span> until the ring fills, then let go: a heavy blow at full strength' },
+  { id: 'fullHeavy', text: 'Perfect release: hold <span class="k">left click</span> and let go just as the ring fills (not after)' },
   { id: 'perfect', text: 'Perfect dodge: <span class="k">Shift</span> just before a blow lands (watch for the wind-up)' },
   { id: 'counter', text: 'Counter: strike straight after a perfect dodge' },
   { id: 'plunge', text: 'With a sword or fists: jump, and strike in the air to plunge onto what is below' },
@@ -2068,7 +2130,7 @@ function trickEvent(ev) {
   else if (ev.skill === 'kick') learnt('kick');
   else if (ev.skill === 'bounce' || ev.skill === 'recoil') learnt('launch');
   else if (ev.skill === 'basic' && ev.n === 3) learnt('finisher');
-  else if (ev.skill === 'heavy' && ev.k >= 1) learnt('fullHeavy');
+  else if (ev.skill === 'heavy' && ev.perfect) learnt('fullHeavy');
   else if (ev.skill === 'dodge' && ev.perfect) learnt('perfect');
   else if (ev.skill === 'counter') learnt('counter');
   else if (ev.skill === 'plunge') learnt('plunge');
@@ -2701,7 +2763,7 @@ function frame(now) {
   }
 }
 requestAnimationFrame(frame);
-note('Click to look around. Left click to attack, Q E R for skills, 1-2 to change class. Space to jump. Hold T for emotes, Y for emoticons. Hold Alt to use the mouse.');
+note('Click to look around. Left click to attack (again and again for a string; hold for a heavy blow), Shift to dodge, Q E R for skills, 1-2 to change class. Space to jump. Hold T for emotes, Y for emoticons. Hold Alt to use the mouse.');
 setTimeout(featureCheck, 3000); // (1.0) New Content already done in an older save: its reward, once
 applyGear(); // (1.1) what you wear
 // (1.1.4) for the playtest bots (tools/playtest): what a player would see, and a few ways to act
@@ -2769,4 +2831,4 @@ const BOT = {
   act(k, x, z) { if (!world.ready(me, k)) return false; world.act(1, k, x, z); if (net && net.ready) net.send({ t: 'act', k, ax: +x.toFixed(2), az: +z.toFixed(2) }); return true; },
   key(code) { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); },
 };
-window.land = { THREE_V: THREE.Vector3, Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)
+window.land = { THREE_V: THREE.Vector3, Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)

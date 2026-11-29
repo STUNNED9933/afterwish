@@ -168,7 +168,7 @@ export class CombatFx {
   }
 
   /** The ring under a hero charging a heavy blow: it fills as it charges, and flashes when full. Ends with chargeEnd. */
-  charge(key, x, z, full, hue = HUES.heavy) {
+  charge(key, x, z, full, hue = HUES.heavy, win = 0.25) {
     this.chargeEnd(key);
     const g = new THREE.Group();
     const edge = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial(add({ color: hue, opacity: 0.6 })));
@@ -177,7 +177,7 @@ export class CombatFx {
     g.position.set(x, 0.08, z);
     g.scale.setScalar(0.9);
     this.scene.add(g);
-    this.charges.set(key, { g, edge, fill, t: 0, full, flashed: false });
+    this.charges.set(key, { g, edge, fill, t: 0, full, win, flashed: false });
   }
   chargeAt(key, x, z) { const c = this.charges.get(key); if (c) c.g.position.set(x, 0.08, z); }
   chargeEnd(key) {
@@ -238,8 +238,12 @@ export class CombatFx {
       const k = Math.min(1, c.t / c.full);
       c.fill.scale.setScalar(0.15 + 0.85 * k);
       c.fill.material.opacity = 0.14 + 0.18 * k;
-      if (k >= 1 && !c.flashed) { c.flashed = true; this.shock(c.g.position.x, c.g.position.z, 1.6, HUES.heavy, 0.3); }
-      c.edge.material.opacity = k >= 1 ? 0.6 + 0.35 * Math.sin(c.t * 18) : 0.6;
+      // (1.3.2) full: white-gold and pulsing for the perfect moment; past it, dim
+      const over = c.t > c.full + c.win;
+      if (k >= 1 && !c.flashed) { c.flashed = true; this.shock(c.g.position.x, c.g.position.z, 1.6, 0xfff1b0, 0.25); c.edge.material.color.set(0xfff1b0); c.fill.material.color.set(0xfff1b0); }
+      if (over && !c.dimmed) { c.dimmed = true; c.edge.material.color.set(0x8a7a5a); c.fill.material.color.set(0x8a7a5a); }
+      c.edge.material.opacity = over ? 0.3 : k >= 1 ? 0.75 + 0.25 * Math.sin(c.t * 30) : 0.6;
+      if (over) c.fill.material.opacity = 0.1;
     }
   }
 }

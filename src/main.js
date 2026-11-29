@@ -199,7 +199,7 @@ function start(hot = {}) {
     const out = {};
     for (const c of Object.keys(CLASSES)) {
       const s = loadSave(c);
-      if (s && s.rebirth) out[c] = { prim: primordialsOf(s.rebirth), ember: emberOf(s.rebirth), open: !!(s.rebirth.act3 && s.rebirth.act3[MASTERY.quest]), act3: !!(s.endings && s.endings.self > 0 && s.rebirth.n >= 1), ...lifeOfSave(s) }; // (0.70.5); (0.80) what it gives the Wishkeep
+      if (s && (s.rebirth || lifeOfSave(s).caelum)) out[c] = { prim: primordialsOf(s.rebirth), ember: emberOf(s.rebirth), open: !!(s.rebirth.act3 && s.rebirth.act3[MASTERY.quest]), act3: !!(s.endings && s.endings.self > 0 && s.rebirth.n >= 1), ...lifeOfSave(s) }; // (0.70.5); (0.80) what it gives the Wishkeep
     }
     return out;
   }
@@ -1067,8 +1067,11 @@ function start(hot = {}) {
   function renderCaelum() {
     const root = $('travel-deep');
     const p = world.player;
-    if (travelStone != null || !world.map.safe || !world.questState('lives')) return;
-    const taken = !!world.questState(CAELUM.quest);
+    // (1.3.2) and at a waystone in Caelum itself: its other maps (it showed only the world below)
+    const inCaelum = !!CAELUM.maps[world.map.id];
+    if ((travelStone != null || !world.map.safe) && !inCaelum) return;
+    if (!world.questState('lives') && !world.caelumAll(p)) return;
+    const taken = !!world.questState(CAELUM.quest) || world.caelumAll(p);
     const animus = p.animus || 0;
     const pct = (v) => `${Math.round(v * 100)}%`;
     const box = document.createElement('section');
@@ -1082,12 +1085,12 @@ function start(hot = {}) {
         <div class="deep-ember-n"><b>${pct(animus)}</b><span>Animus</span></div>
         <div class="deep-gauge"><div class="deep-fill" style="width:${Math.min(100, (animus / MASTERY.animusMax) * 100)}%"></div>${marks}</div>
       </div>
-      <p class="deep-note">${taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
+      <p class="deep-note">${world.caelumAll(p) ? 'All four of the Granted have fallen to your account: every map of Caelum is open, on every class.' : taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
     const stair = document.createElement('div');
     stair.className = 'deep-stair';
     CAELUM.ids.forEach((id, i) => {
       const C = CAELUM.maps[id];
-      const open = taken && (i === 0 || p.visited.includes(id));
+      const open = world.caelumOpen(id, p);
       const short = animusShort(animus, C.animus);
       const row = document.createElement('div');
       row.className = 'deep-step' + (world.map.id === id ? ' on' : '') + (open ? '' : ' sealed') + (open && short ? ' futile' : '');

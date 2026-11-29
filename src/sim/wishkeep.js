@@ -890,5 +890,7 @@ export function wishGoal(w) {
 export function lifeOfSave(sv) {
   const et = [];
   if (sv) for (const s of ['weapon', 'helm', 'chest', 'boots', 'ring']) if ((sv.equipped && sv.equipped[s] && sv.equipped[s].eternal) || (sv.eternals && sv.eternals[s])) et.push(s);
-  return { et, gr: sv && Array.isArray(sv.eternalFirsts) ? sv.eternalFirsts.slice(0, 8) : [], wish: (sv && sv.wish) || 0 };
+  // (1.3.2) caelum: this class has beaten all four of Caelum's Granted (then the four maps stay open for the account)
+  const bk = (sv && sv.bossKills) || {};
+  return { et, gr: sv && Array.isArray(sv.eternalFirsts) ? sv.eternalFirsts.slice(0, 8) : [], wish: (sv && sv.wish) || 0, caelum: ['ianitor', 'arbiter', 'desiderium', 'fiat'].every((t) => bk[t] > 0) };
 }

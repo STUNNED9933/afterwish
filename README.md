@@ -160,6 +160,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Long Kunai on W, Caelum's waystones, auto-scrap that listens, and Lacuna fixes (1.3.2)
+
+- **Rogue: the Long Kunai is a passive now.** Borrowed from the Sharpshooter (Mastery), it no longer takes a key of
+  its own: it turns your W into the Long Kunai, thrown 26 m for your W's damage and the Long Kunai's together,
+  flying on through up to 4 enemies and Marking what it hits (25% more from everyone). One button fewer for a
+  Rogue to juggle; a Shadowdancer's Starglass Kunai keeps its afterimages.
+- **Caelum's waystones** now list Caelum's maps (they showed only the world below). And once **any class of the
+  account has beaten all four of the Granted**, all four of Caelum's maps are open on every class, from the Waygate
+  and every waystone, as the road and the Deep already are.
+- **Auto-scrap never takes what Never scrap protects.** The rarities ticked under Never scrap travel with the hero (auto-scrap
+  runs in the game and on the server), so "Ancient and below" with Ancient ticked scraps up to Mythic. New choice:
+  **Custom**, which scraps every rarity not ticked under Never scrap (say, keep Rare and Ancient, scrap the rest).
+- **Lacuna, the heavy blow:** walking backwards while it charges no longer jitters (he turned to his feet one frame
+  and his aim the next). The ding when the ring fills is gone; instead, **let go just as it fills** (within a quarter
+  of a second) for a **perfect release**: 1.3 times harder, a longer stagger, a golden burst, a deep thud with steel
+  ringing over it, and the world held still a moment. Held past it, the ring dims. (A trick in the H list.)
+- **Lacuna, the chores:** a bucket waits by the well, and he carries it (with water in it) or an armful of logs in
+  his arms.
+- **Lacuna, the opening:** "A world boss has risen" no longer pops up in a story scene, or before your path is
+  chosen. The first help line mentions the dodge and the heavy blow.
+
 ### Kinder music in Haven's lands (1.3.1)
 
 - Haven's songs were written for the old synthesised voices, and two things in them hurt on the recorded instruments:

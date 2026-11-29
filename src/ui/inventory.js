@@ -221,19 +221,23 @@ export class Inventory {
         if (this.world) this.render(this.world);
       });
     }
-    // (0.75.3) Auto-scrap new gear up to a rarity (Ancient at most), saved on the hero
+    // (0.75.3) Auto-scrap new gear up to a rarity (Ancient at most), saved on the hero. (1.3.2) Never a rarity ticked
+    // under Never scrap; and Custom: every rarity that is not ticked there
     const as = $('auto-scrap');
-    as.innerHTML = '<option value="">Off</option>' + RARITIES.slice(0, 6).map((r, i) => `<option value="${i}">${i ? `${r.name} and below` : 'Common only'}</option>`).join('');
+    as.innerHTML = '<option value="">Off</option>' + RARITIES.slice(0, 6).map((r, i) => `<option value="${i}">${i ? `${r.name} and below` : 'Common only'}</option>`).join('') + '<option value="custom">Custom: all not ticked above</option>';
     as.addEventListener('change', () => {
-      const v = as.value === '' ? null : Number(as.value);
+      const custom = as.value === 'custom';
+      const v = as.value === '' ? null : custom ? 5 : Number(as.value);
+      const kept = new Set(this.keep.get());
       if (v != null) {
-        const n = this.world ? this.world.player.bag.filter((it) => it && !it.locked && !it.set && it.rarity <= v && itemScore(it) <= itemScore(this.world.player.equipped[it.slot])).length : 0;
-        if (n && !window.confirm(`Auto-scrap ${RARITIES[v].name}${v ? ' and below' : ''}: this also scraps the ${n} piece${n > 1 ? 's' : ''} like that in your gear box now (not upgrades, set pieces or locked ones). Go ahead?`)) {
+        const n = this.world ? this.world.player.bag.filter((it) => it && !it.locked && !it.set && it.rarity <= v && !kept.has(it.rarity) && itemScore(it) <= itemScore(this.world.player.equipped[it.slot])).length : 0;
+        const what = custom ? 'every rarity not ticked under Never scrap' : `${RARITIES[v].name}${v ? ' and below' : ''}`;
+        if (n && !window.confirm(`Auto-scrap ${what}: this also scraps the ${n} piece${n > 1 ? 's' : ''} like that in your gear box now (not upgrades, set pieces, locked ones, or rarities ticked under Never scrap). Go ahead?`)) {
           if (this.world) this.render(this.world);
           return;
         }
       }
-      this.send({ type: 'autoScrap', to: v });
+      this.send({ type: 'autoScrap', to: v, keep: [...kept], custom });
     });
     // One toggle per rarity from Rare up: kept items stay in the bag even when they are worse.
     const root = $('keep-rarities');
@@ -507,9 +511,12 @@ export class Inventory {
     eqAll.disabled = !ups || !!world.trial;
     const asel = $('auto-scrap'); // (0.75.3)
     if (asel) {
-      asel.value = p.autoScrapAt == null ? '' : String(p.autoScrapAt);
+      asel.value = p.autoScrapAt == null ? '' : p.autoScrapCustom ? 'custom' : String(p.autoScrapAt);
       asel.disabled = !!world.trial;
-      asel.style.color = p.autoScrapAt == null ? '' : RARITIES[p.autoScrapAt].color;
+      asel.style.color = p.autoScrapAt == null || p.autoScrapCustom ? '' : RARITIES[p.autoScrapAt].color;
+      // (1.3.2) the hero carries Never scrap with it (auto-scrap runs in the game, and on the server): kept in step
+      const want = [...this.keep.get()].sort().join(), has = [...(p.autoScrapKeep || [])].sort().join();
+      if (want !== has && !world.trial) this.send({ type: 'autoScrapKeep', keep: this.keep.get() });
     }
     const lk = $('btn-lock-mode'); // (0.75.2)
     if (lk) {

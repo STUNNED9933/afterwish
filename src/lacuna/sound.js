@@ -7,7 +7,7 @@ import { Sampler } from '../music/samples.js';
 
 const KEY = 'lacuna-sound-v1';
 // how much louder (or softer) each effect is made, so they sit together (filtered noise loses most of its energy)
-const LIFT = { finisher: 4, charge: 3, heavy: 1.6, counter: 2, perfect: 1.5, swing: 4, whirl: 3.5, dodge: 4, jump: 4, jump2: 3, slide: 3, leap: 3, draw: 8, growl: 4, snort: 3, step: 3, ui: 2, kick: 1.3, stone: 1.6, bite: 1.2, hit: 0.7, crash: 0.75, grind: 1.8 };
+const LIFT = { finisher: 4, charge: 3, heavy: 1.6, heavyPerfect: 1.4, counter: 2, perfect: 1.5, swing: 4, whirl: 3.5, dodge: 4, jump: 4, jump2: 3, slide: 3, leap: 3, draw: 8, growl: 4, snort: 3, step: 3, ui: 2, kick: 1.3, stone: 1.6, bite: 1.2, hit: 0.7, crash: 0.75, grind: 1.8 };
 const SFX_SAMPLES = ['taiko', 'nylon', 'celesta', 'bells', 'harp', 'horn', 'woodblock', 'tom', 'cymbal', 'breath', 'birds', 'sea', 'tinkle', 'glock', 'cello', 'timp'];
 
 export class LandSound {
@@ -185,7 +185,20 @@ export class LandSound {
       case 'dodge': this.noise(D(0.45), t, 0.22, { from: 2400, to: 900, q: 1.5, vol: 0.5, attack: 0.03 }); break;
       // (1.3) the new fighting
       case 'finisher': { const d = D(0.6); this.noise(d, t, 0.26, { from: 500, to: 2400, q: 1.2, vol: 0.8, attack: 0.05 }); this.noise(d, t + 0.05, 0.3, { from: 1800, to: 600, q: 1, vol: 0.5, attack: 0.02 }); break; }
-      case 'charge': { const d = D(0.45), w = opt.t || 0.9; this.noise(d, t, w, { from: 300, to: 1800, q: 3, vol: 0.35, attack: w * 0.8 }); this.sample(D(0.4, 0.3), t + w, 'glock', 91, 0.8, 0.35); break; }
+      // (1.3.2) a rising breath while it charges, and no ding when full (the ring shows it; the reward is in the release)
+      case 'charge': { const d = D(0.45), w = opt.t || 0.9; this.noise(d, t, w, { from: 300, to: 1800, q: 3, vol: 0.35, attack: w * 0.8 }); break; }
+      case 'heavyPerfect': { // (1.3.2) a perfect release: a deep thud you feel, a bright ring of steel over it, the air cracking
+        const d = D(0.85, 0.45);
+        this.noise(d, t, 0.22, { from: 500, to: 2600, q: 1, vol: 0.9, attack: 0.04 });
+        this.tone(d, t + 0.14, 0.55, 150, 38, { vol: 1.0, attack: 0.005 });
+        this.sample(d, t + 0.14, 'taiko', 33, 1.0, 0.75) || this.tone(d, t + 0.14, 0.4, 70, 40, { vol: 0.6 });
+        this.sample(d, t + 0.16, 'timp', 38, 1.2, 0.5);
+        this.noise(d, t + 0.14, 0.09, { type: 'highpass', from: 7000, to: 4500, vol: 0.55, attack: 0.002 });
+        this.sample(d, t + 0.18, 'bells', 76, 1.8, 0.28);
+        this.sample(d, t + 0.18, 'bells', 83, 1.8, 0.2);
+        this.noise(d, t + 0.18, 0.5, { type: 'lowpass', from: 1200, to: 150, vol: 0.5 });
+        break;
+      }
       case 'heavy': { const d = D(0.7); this.noise(d, t, 0.32, { from: 400, to: 1800, q: 1, vol: 0.9, attack: 0.06 }); this.sample(d, t + 0.16, 'taiko', 36, 0.8, 0.6) || this.tone(d, t + 0.16, 0.3, 90, 45, { vol: 0.7 }); this.noise(d, t + 0.16, 0.35, { type: 'lowpass', from: 900, to: 200, vol: 0.6 }); break; }
       case 'counter': { const d = D(0.7, 0.3); this.noise(d, t, 0.2, { from: 3000, to: 900, q: 1.4, vol: 0.7, attack: 0.02 }); this.sample(d, t + 0.18, 'taiko', 41, 0.6, 0.5); this.sample(d, t + 0.18, 'glock', 96, 0.6, 0.3); break; }
       case 'perfect': { // time catches: a bright shimmer falling, and a low swell under it

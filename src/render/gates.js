@@ -262,10 +262,27 @@ export function buildCrack(o) {
   for (let i = 0; i < ASH; i++) { ap[i * 3] = (rnd() - 0.5) * 2.4; ap[i * 3 + 1] = rnd() * 5; ap[i * 3 + 2] = (rnd() - 0.5) * 2.4; av.push(0.2 + rnd() * 0.5); }
   ashGeo.setAttribute('position', new THREE.Float32BufferAttribute(ap, 3));
   const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({ color: 0x2a1a36, size: 0.07, transparent: true, opacity: 0.8, depthWrite: false }));
+  // (1.5) open (the Granted have fallen): the other side's sky shows through, sunlit, and a warm light spills out
+  const sky = new THREE.Mesh(tear(0.36, 4.0, 0.5), new THREE.MeshBasicMaterial({ color: 0xbfe0f2, side: THREE.DoubleSide }));
+  sky.position.set(0, 0.1, 0.004);
+  const sun = new THREE.Mesh(tear(0.9, 4.6, 0.6), add(0xffd98a, 0.0));
+  sun.position.set(0, -0.15, 0.008);
+  for (const m of [sky, sun]) { m.renderOrder = 3; m.visible = false; }
+  face.add(sky, sun);
+  const skyB = sky.clone(), sunB = sun.clone();
+  back.add(skyB, sunB);
+  let open = false;
   group.add(face, back, ...tendrils, bolts, scorch, ash);
   let boltT = 0;
   return {
     group,
+    /** (1.5) open: the crack lets you through to Lacuna */
+    setOpen(on) {
+      if (open === !!on) return;
+      open = !!on;
+      for (const m of [sky, sun, skyB, sunB]) m.visible = open;
+      rim.material.color.setHex(open ? 0xffe2a8 : 0xc6a6ff);
+    },
     anim(dt, time) {
       // the rim breathes and stutters; lightning comes in bursts
       const flick = 0.75 + 0.25 * Math.sin(time * 11.7) * Math.sin(time * 4.3);
@@ -275,6 +292,7 @@ export function buildCrack(o) {
       face.rotation.y = Math.sin(time * 0.3) * 0.12;
       back.rotation.y = Math.PI / 2 + Math.sin(time * 0.3) * 0.12;
       stars.rotation.y += dt * 0.2;
+      if (open) sun.material.opacity = 0.32 + 0.1 * Math.sin(time * 1.3);
       boltT -= dt;
       if (boltT <= 0) { remake(); boltT = 0.06 + rnd() * 0.18; bolts.visible = rnd() > 0.25; }
       bolts.material.opacity = 0.6 + rnd() * 0.4;

@@ -3658,7 +3658,7 @@ export class Renderer {
         const on = !!pp && Math.hypot(pp.x - cv.gate.x, pp.z - cv.gate.z) < cv.gate.r && world.gateArmed;
         cv.anim(dt, this.time, on ? Math.min(1, (world.gateT || 0) / 0.9) : 0);
       }
-      if (this.crackView && this.crackView.group.parent) this.crackView.anim(dt, this.time);
+      if (this.crackView && this.crackView.group.parent) { this.crackView.setOpen(!!this.crackOpen); this.crackView.anim(dt, this.time); } // (1.5) open: main sets crackOpen
     }
     if (this.wayView && this.exploreGroup && this.exploreGroup.visible) {
       // (0.61) the Waygate's rings turn; faster, lower and brighter while it carries you off

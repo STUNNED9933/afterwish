@@ -1525,6 +1525,25 @@ function drawJournal() {
   }
   $('j-avail').innerHTML = av.join('');
 }
+/** (1.5) Back to the other world: saved here first, then the loading screen while the Verge opens. */
+function backThroughTear() {
+  saveStory(story);
+  try { sendProgress(); } catch { /* not signed in: nothing to send */ }
+  sound.play('phaseIn', me.x, me.z);
+  if (net) net.ws.close(1000, 'Back through the tear');
+  loading.show('Back through the tear');
+  setTimeout(() => { location.href = 'index.html?from=lacuna'; }, 700);
+}
+/** (1.5) Stepping into the crack: light, then nothing, then the glade. */
+async function crackIntro(a) {
+  a.bars(true);
+  await a.fade(1, 0);
+  await a.card([
+    'You step into the crack on the Verge.',
+    'There is light, and a sound like a great many doors closing, and then there is nothing at all.',
+    'When there is something again, you do not know your own name.',
+  ], { hold: 3 });
+}
 // (1.5) how each Memory comes back, said plainly in the journal
 const MEMORY_HINTS = ['', 'In the fight with Vesper, when the Link wakes.', 'Report to the Guild after the three contracts.', 'At the end of Act I, at the circle under the watchtower.', 'At level 30.', 'At level 45, with the Ash Rift beaten at tier 10.', 'At level 60, with the Ash Rift beaten at tier 20.'];
 function toggleJournal() {
@@ -2097,6 +2116,9 @@ function nearestUse() {
   if (SIDE_QUESTS.bounty.opens(story) && story.stage !== 'crystal' && Math.hypot(me.x - BOARD_AT.x, me.z - BOARD_AT.z) < 3) best = { label: story.bounty && story.bounty.got >= story.bounty.n ? 'Hand in your bounty' : 'The Guild\'s board (bounties)', fn: openBoard }, bd = Math.hypot(me.x - BOARD_AT.x, me.z - BOARD_AT.z);
   // (1.1) the Ash Rift
   if (farmOpen() && !ashRift && !['tower', 'wards'].includes(story.stage)) { const d = Math.hypot(me.x - RIFT_AT.x, me.z - RIFT_AT.z); if (d < 4 && d < bd) { best = { label: 'Open the Ash Rift', fn: openRiftPick }; bd = d; } }
+  // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
+  // Verge in the other world
+  if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Back through the tear (to the Verge)', fn: backThroughTear };
   for (const u of uses) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
@@ -2765,7 +2787,10 @@ function nearestFoe() {
 // where the story stands when the page opens
 drawMenuKeys(); // (1.4.3)
 if (story.phaseGift) { delete story.phaseGift; saveStory(story); setTimeout(() => toast('Phasewalk is yours', 'The Link has been open since the fight with Vesper: fight (blows, dodges, perfect ones most) to fill it; V when full'), 4500); } // (1.4.2)
-if (story.stage === 'new') setTimeout(playOpening, 300);
+// (1.5) come through the crack on the Verge (the other world): a moment of falling first, then the opening
+const fromCrack = params.get('from') === 'crack';
+if (story.stage === 'new') setTimeout(() => (fromCrack ? runScene(crackIntro).then(playOpening) : playOpening()), 300);
+else if (fromCrack) setTimeout(() => toast('Through the crack', 'The other side, as you left it'), 1500);
 else if (story.stage === 'stumble') {
   me.x = TEAR.x + 1.5; me.z = TEAR.z + 3.5;
   riftClosing = 0.93;

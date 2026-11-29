@@ -1295,17 +1295,35 @@ function start(hot = {}) {
     }
   }
 
-  /** (1.0) The crack in the air on the Verge. Lacuna is through it, one day (docs/design/chapter-2.md). */
+  /**
+   * (1.0) The crack in the air on the Verge. Lacuna is through it (docs/design/chapter-2.md). (1.5) Once the account
+   * has beaten all four of the Granted, it lets you through: the hero falls into the other side and wakes there with
+   * almost nothing (docs/design/lacuna-launch.md), and comes back the same way.
+   */
   function renderCrack() {
     const p = world.player;
-    const granted = ['ianitor', 'arbiter', 'desiderium', 'fiat'].every((t) => p.bossKills && p.bossKills[t] > 0);
+    const granted = world.caelumAll(p);
     $('talk-role').textContent = 'The Verge';
     $('talk-name').textContent = 'A crack in the air';
     $('talk-keys').classList.add('hidden');
     $('talk-quests').innerHTML = '';
     $('talk-line').textContent = granted
-      ? 'Since the Granted fell, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It still will not let you through. Not yet.'
+      ? 'Since the Granted fell, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It hums, and this time it does not push you back.'
       : 'A thin crack hangs in the air, taller than a door, its edges bright. It hums when you come close and pushes you gently back. Something is on the other side. The Granted, up in Caelum, would know what.';
+    if (!granted) return;
+    const echo = echoOf(lacunaEchoNow());
+    const box = $('talk-quests');
+    box.innerHTML = `<div class="crack-go"><p>Through it is <b>Lacuna</b>, the other side. Whoever goes through wakes there with almost nothing: a fog where their memories should be, and strength they cannot reach. It comes back, a piece at a time.</p>
+      <p>Your heroes here wait for you. What you become there makes every one of them stronger${echo > 0 ? `: <b>+${Math.round(echo * 100)}%</b> health and power already` : ''}.</p>
+      <button type="button" class="primary" id="crack-go">Step through</button></div>`;
+    $('crack-go').addEventListener('click', () => throughTheCrack());
+  }
+  /** (1.5) Into Lacuna: saved here first, then the loading screen while the other side opens. */
+  function throughTheCrack() {
+    persist();
+    sfx.eternal();
+    loading.show('Through the crack');
+    setTimeout(() => { location.href = 'lacuna.html?from=crack'; }, 700);
   }
 
   // ------------------------------------------------- story: people, signs, journal
@@ -6630,6 +6648,7 @@ function start(hot = {}) {
       }
     }
     shoulderFrame();
+    renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.caelumAll && world.caelumAll()); // (1.5)
     renderer.render(world, alpha, dt);
     hud.update(world, renderer, dt);
     voiceFrame(now); // (0.99) chatter as you pass, a hurt hero's cry
@@ -6678,6 +6697,17 @@ function start(hot = {}) {
   setMode('title');
   requestAnimationFrame(frame);
   loading.until(() => 1, { min: 350, title: 'Loading' }); // (1.5) the title is up
+  // (1.5) back through the tear from Lacuna: straight on to where the hero left off (the Verge), as Explore would
+  if (new URLSearchParams(location.search).get('from') === 'lacuna') {
+    history.replaceState(null, '', location.pathname);
+    let tries = 0;
+    const go = () => {
+      const b = $('btn-explore');
+      if (b && !b.disabled && mode === 'title') { b.click(); setTimeout(() => { if (world && world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: 'verge' }); }, 1200); setTimeout(() => hud.banner('Back through the crack', 'What you became on the other side makes you stronger here (+' + Math.round(echoOf(lacunaEchoNow()) * 100) + '%)'), 2500); }
+      else if (tries++ < 50) setTimeout(go, 150);
+    };
+    setTimeout(go, 300);
+  }
 }
 
 // Inside the Claude artifact viewer, `hot` restores state across a republish.

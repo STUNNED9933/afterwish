@@ -2707,7 +2707,10 @@ async function taleStep(id) {
   if (step.scene) {
     const at = step.kind === 'meet' ? step.at : me;
     crowd.keepOut = { x: at.x, z: at.z, r: 11 }; // (nobody wanders through the shot)
-    try { await runScene(step.scene); } finally { crowd.keepOut = null; }
+    // a scene puts the story's own running aside (questRun): a tale's must hand it back, or the main quest stalls
+    // (the bot took Juni's tale on the way to the Guild, and Odile's report never began)
+    const keep = questRun;
+    try { await runScene(step.scene); } finally { crowd.keepOut = null; if (!questRun) questRun = keep; }
   }
   if (fresh) toast(`Side quest: ${T.name}`, 'In your journal (Z)');
   taleNext(id);

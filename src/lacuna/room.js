@@ -12,6 +12,7 @@
 // (phase 2) The Dimension Link comes from the account's characters when signed in (linkOf), else from the page.
 // No storage and no save: the test land keeps nothing. It is behind the server world's passcode.
 import { LandWorld, TICK, SPEED, KITS, LINK_SLOTS, MOVE, ACTS, PHASE } from './sim.js';
+import { memoryCap } from './memory.js';
 import { Interest, SEND_HZ } from './net.js';
 import { TOWN, HALF } from './land.js';
 import { EMOTE_IDS, EMOTICONS } from './emotes.js';
@@ -65,6 +66,7 @@ export class LandRoom {
     }
     else if (msg.t === 'jump') this.world.jump(m.pid);
     else if (msg.t === 'scene') { const p = this.world.players.get(m.pid); if (p) p.scene = msg.on === true; } // (1.4.2) in a cutscene: beasts leave him be
+    else if (msg.t === 'memory') { const p = this.world.players.get(m.pid); if (p) this.world.setMemory(m.pid, Math.min(num(msg.m, 0, 6) ?? 0, memoryCap(p.level || 1))); } // (1.5) a Memory came back (no more than his level allows)
     else if (msg.t === 'phaseOn') this.world.openPhase(m.pid); // (1.3.2) the Phasewalk opened (in the fight with Vesper)
     else if (msg.t === 'slide') { const p = this.world.players.get(m.pid); if (p && !p.dead) this.world.emit('cast', { pid: m.pid, skill: 'slide', x: p.x, z: p.z, dur: MOVE.slideDur }); } // (0.99.35) for others to draw
     else if (msg.t === 'aim') { const ax = num(msg.ax, -HALF, HALF), az = num(msg.az, -HALF, HALF); if (ax !== null && az !== null) this.world.aim(m.pid, ax, az); } // (0.99.25) a drawn Deadeye following the aim
@@ -97,7 +99,7 @@ export class LandRoom {
     const src = fromAccount || (msg.link && typeof msg.link === 'object' ? msg.link : {});
     for (const slot of LINK_SLOTS) { const v = num(src[slot], 0, 30); if (v) link[slot] = Math.floor(v); }
     // (0.99.22) the Link sleeps until the story wakes it (the page says so for now; with accounts, the server will)
-    const p = this.world.addPlayer(pid, at, { cls, link, linked: msg.linked === true, phaseOn: msg.phaseOn === true, vigour: num(msg.vigour, 0.5, 1) ?? 1, level: num(msg.level, 1, 60) ?? 1 });
+    const p = this.world.addPlayer(pid, at, { cls, link, linked: msg.linked === true, phaseOn: msg.phaseOn === true, vigour: num(msg.vigour, 0.5, 1) ?? 1, level: num(msg.level, 1, 60) ?? 1 , memory: Math.min(num(msg.memory, 0, 6) ?? 0, memoryCap(num(msg.level, 1, 60) ?? 1)) });
     p.driven = true; // moved by its own browser (checked), not by the sim
     if (Array.isArray(msg.web)) this.world.setWeb(pid, msg.web); // (0.99.37) talents
     if (msg.worn && typeof msg.worn === 'object') this.world.setGear(pid, msg.worn); // (1.1) gear
@@ -123,7 +125,9 @@ export class LandRoom {
     if (far > Math.max(SPEED.sprint, (MOVE.cap + Math.max(0, (p.web && p.web.mods.move) || 0)) * SPEED.run) * dt * 1.3 * (p.phaseT > 0 ? PHASE.haste : 1) + 1.5 + p.burst) { p.burst = 0; return this.snap(m, p); } // (1.3.2) a Phasewalk is that much faster
     p.burst = Math.max(0, p.burst - far);
     p.x = x; p.z = z;
-    p.y = num(msg.y, 0, 6) ?? 0; // (0.99.35) how high (a jump, a rock's top): over a rock is not inside it
+    // (0.99.35) how high (a jump, a rock's top): over a rock is not inside it. (1.5) Sent as height above the hill
+    // under you (a roof is up to ~8 m), so the land's own rise and fall is the server's to add
+    p.y = w.land.heightAt(p.x, p.z) + (num(msg.y, 0, 10) ?? 0);
     w.land.pushOut(p, R);
     if (Math.hypot(p.x - x, p.z - z) > 0.6) return this.snap(m, p); // inside something
     const f = num(msg.f, -10, 10);
@@ -153,9 +157,11 @@ export class LandRoom {
       const bag = Array.isArray(msg.gear.bag) ? msg.gear.bag.slice(0, 80).filter((it) => validItem(it, level)).map((it) => Object.values(cleanWorn({ [it.slot]: it }, level))[0]).filter(Boolean) : [];
       gear = { worn: cleanWorn(msg.gear.worn, level), bag, shards: num(msg.gear.shards, 0, 1e7) || 0, rift: num(msg.gear.rift, 0, 30) || 0 };
     }
+    // (1.5) the Memories back (no more than the level allows): with the level, the echo in the other world
+    const memory = Math.floor(Math.min(num(msg.memory, 0, 6) ?? 0, memoryCap(level)));
     const had = this.progress.get(m.session);
     if (had && had.xp > xp) return this.send(m.conn, { t: 'progress', ...had }); // the account is further on: the page takes it
-    this.progress.put(m.session, { xp: Math.floor(xp), web, tricks, ...(gear ? { gear } : had && had.gear ? { gear: had.gear } : {}) });
+    this.progress.put(m.session, { xp: Math.floor(xp), web, tricks, memory: Math.min(memoryCap(level), Math.max(memory, (had && had.memory) || 0)) /* (a Memory, once back, stays) */, ...(gear ? { gear } : had && had.gear ? { gear: had.gear } : {}) });
   }
 
   snap(m, p) {
@@ -238,7 +244,7 @@ export class LandRoom {
     }
     // (0.99.35) who is off the ground, and how high (in cm): for others to draw them there
     const air = [];
-    for (const p of this.world.players.values()) if (p.y > 0.05) air.push([p.pid, Math.round(p.y * 100)]);
+    for (const p of this.world.players.values()) { const up = p.y - this.world.land.heightAt(p.x, p.z); if (up > 0.05) air.push([p.pid, Math.round(up * 100)]); } // (1.5) above the hill under them
     if (air.length || this.airWas) for (const m of this.byConn.values()) this.send(m.conn, { t: 'air', a: air.filter(([pid]) => pid !== m.pid) });
     this.airWas = air.length > 0;
   }

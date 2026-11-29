@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import { loadRigged } from '../render/rigged.js';
 import { makeCreature } from '../render/creatures.js';
 
+const FLASH = 0.16; // (1.5) how long a struck body flashes (s)
+const WHITE = new THREE.Color(0xffffff);
+
 export class Lively {
   constructor(scene) {
     this.scene = scene;
@@ -19,7 +22,7 @@ export class Lively {
   take(spec) {
     const key = spec.model + (spec.tint ? ':' + spec.tint : '') + (spec.vary ? ':' + spec.vary : '');
     const free = this.pool.get(key);
-    if (free && free.length) return { body: free.pop(), key };
+    if (free && free.length) { const body = free.pop(); for (const f of body.flash || []) f.m.emissive.copy(f.e); return { body, key }; }
     if (!this.tpl.has(spec.model)) {
       if (!this.loading.has(spec.model)) {
         this.loading.add(spec.model);
@@ -31,12 +34,25 @@ export class Lively {
     if (!t) return null;
     const body = makeCreature(t, spec);
     body.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // (1.5) its own materials (the same kind: nothing new to compile), so a blow can light this one body and no other
+    body.flash = [];
+    body.group.traverse((o) => {
+      if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.emissive) return;
+      o.material = o.material.clone();
+      body.flash.push({ m: o.material, e: o.material.emissive.clone() });
+    });
     body.outer = new THREE.Group(); // (the creature's own group turns its model to face +Z: this one turns and sizes it)
     body.outer.add(body.group);
     // (0.99.30) a long body (a boar, a wolf) set back so its snout, not its middle, is at the edge of its reach:
     // otherwise it stands with its head inside whoever it is biting
     if (spec.back) body.group.position.z = -spec.back;
     return { body, key };
+  }
+
+  /** (1.5) A blow landed on `key`'s body (if it has one now): it flashes. */
+  hit(key) {
+    const l = this.live.get(key);
+    if (l) { l.flashT = FLASH; l.flashOn = true; }
   }
 
   /**
@@ -79,6 +95,13 @@ export class Lively {
       else { const d = Math.atan2(Math.sin(want - l.yaw), Math.cos(want - l.yaw)); l.yaw += d * Math.min(1, dt * 12); }
       g.rotation.y = l.yaw;
       g.scale.setScalar(w.scale || 1);
+      // (1.5) struck: a white flash through the body, gone in a blink
+      if (l.flashT > 0 || l.flashOn) {
+        l.flashT = Math.max(0, (l.flashT || 0) - dt);
+        const k = Math.min(1, l.flashT / FLASH) ** 1.5 * 0.65;
+        for (const f of l.body.flash || []) f.m.emissive.copy(f.e).lerp(WHITE, k);
+        l.flashOn = l.flashT > 0;
+      }
       // (1.1.2) a blow: a four-legged body lunges (forward, a little up, nose down, then back); one with an attack of
       // its own plays it (see creatures.js)
       const sw = w.state && w.state.swung, wd = w.state && w.state.wind;

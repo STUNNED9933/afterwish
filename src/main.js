@@ -12,6 +12,10 @@ import * as trialApi from './net/trial-api.js';
 import { CLASSES, CLASS_IDS } from './sim/classes.js';
 import { AUGMENTS } from './sim/augments.js';
 import { Renderer } from './render/renderer.js';
+import { loadStats } from './render/rigged.js';
+import { Loading } from './ui/loading.js';
+import { memoryOf, echoOf } from './lacuna/memory.js';
+import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
 import { Hud, Tooltip, svg } from './ui/hud.js';
 import { Inventory, itemCell } from './ui/inventory.js';
 import { Town } from './ui/town.js';
@@ -100,6 +104,25 @@ async function checkNewest() {
 checkNewest();
 
 function start(hot = {}) {
+  // (1.5) the loading screen (in the page from the first moment): gone once the title is up; back on the way into the
+  // world, and on arriving somewhere whose people are still loading, until they are ready to be drawn
+  const loading = new Loading([
+    'Space parries: just as a blow lands, for a perfect parry. Shift dashes.',
+    'Hold a skill key to see where it lands; let go to cast. Right-click puts it down.',
+    'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
+    'T opens your talents; at level 10 you choose a subclass.',
+    'Haven heals you. Stand in a blue portal to travel on.',
+    'Immortal and Eternal gear can be auto-scrapped never: tick them under Never scrap.',
+    'Beat all four Granted in Caelum and something opens in Haven.',
+  ]);
+  const arrive = (title, { min = 500, max = 9000 } = {}) => {
+    loading.show(title);
+    return loading.until(() => {
+      const r = loadStats.started ? loadStats.done / loadStats.started : 1;
+      const warm = !renderer.warm || renderer.warm.stats.pending === 0;
+      return r >= 1 && warm ? 1 : 0.15 + 0.75 * r;
+    }, { min, max });
+  };
   const canvas = $('game');
   let renderer;
   try {
@@ -181,7 +204,20 @@ function start(hot = {}) {
   let caseShift = false; // Shift held: the other view, for as long as it is held
   let caseSaveT = null;
   let caseScanAt = 0;
+  /** (1.5) What the hero has become in Lacuna (this browser's story there): his level and Memories, for the echo. */
+  function lacunaEchoNow() {
+    try {
+      const s = JSON.parse(localStorage.getItem('lacuna-story-v1') || 'null');
+      if (!s) return null;
+      const level = lacunaLevelOf(s.xp || 0).level;
+      return { level, memory: memoryOf({ stage: s.stage, vesper: s.vesper, phase: s.phase, level, rift: (s.gear && s.gear.rift) || 0 }) };
+    } catch {
+      return null;
+    }
+  }
   function makeWorld(opts) {
+    // (1.5) the echo of the other side rides on the save (so a server world honours it too)
+    if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
     const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs }, opts));
     renderer.setHeroClass(w.cls);
     setGearClass(w.cls);
@@ -536,6 +572,7 @@ function start(hot = {}) {
     resetViews();
     sfx.unlock();
     setMode('play');
+    arrive('The Echo Ring'); // (1.5)
   }
 
   /** Go to town. The world there is the saved character standing in an empty arena. */
@@ -548,6 +585,7 @@ function start(hot = {}) {
     $('ring-bank').classList.add('hidden');
     town.lastCache = null;
     setMode('town');
+    arrive('Haven'); // (1.5)
   }
 
   // ------------------------------------------------------- the Weekly Echo
@@ -763,6 +801,7 @@ function start(hot = {}) {
     resetViews();
     sfx.unlock();
     setMode('play');
+    arrive(world.map ? world.map.name : 'Into the world'); // (1.5)
     // (1.0) once the Wishkeep is open, the day starts there (Haven is a walk or the Waygate away)
     if (world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: KEEP.map });
     else hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10);
@@ -1256,17 +1295,36 @@ function start(hot = {}) {
     }
   }
 
-  /** (1.0) The crack in the air on the Verge. Lacuna is through it, one day (docs/design/chapter-2.md). */
+  /**
+   * (1.0) The crack in the air on the Verge. Lacuna is through it (docs/design/chapter-2.md). (1.5) Once the account
+   * has beaten all four of the Granted, it lets you through: the hero falls into the other side and wakes there with
+   * almost nothing (docs/design/lacuna-launch.md), and comes back the same way.
+   */
   function renderCrack() {
     const p = world.player;
-    const granted = ['ianitor', 'arbiter', 'desiderium', 'fiat'].every((t) => p.bossKills && p.bossKills[t] > 0);
+    const granted = world.caelumAll(p);
     $('talk-role').textContent = 'The Verge';
     $('talk-name').textContent = 'A crack in the air';
     $('talk-keys').classList.add('hidden');
     $('talk-quests').innerHTML = '';
     $('talk-line').textContent = granted
-      ? 'Since the Granted fell, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It still will not let you through. Not yet.'
+      ? 'Since the Granted fell, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It hums, and this time it does not push you back.'
       : 'A thin crack hangs in the air, taller than a door, its edges bright. It hums when you come close and pushes you gently back. Something is on the other side. The Granted, up in Caelum, would know what.';
+    if (!granted) return;
+    const echo = echoOf(lacunaEchoNow());
+    const box = $('talk-quests');
+    box.innerHTML = `<div class="crack-go"><p>Through it is <b>Lacuna</b>, the other side. Whoever goes through wakes there with almost nothing: a fog where their memories should be, and strength they cannot reach. It comes back, a piece at a time.</p>
+      <p>Your heroes here wait for you. What you become there makes every one of them stronger${echo > 0 ? `: <b>+${Math.round(echo * 100)}%</b> health and power already` : ''}.</p>
+      <button type="button" class="primary" id="crack-go">Step through</button></div>`;
+    $('crack-go').addEventListener('click', () => throughTheCrack());
+  }
+  /** (1.5) Into Lacuna: saved here first, then the loading screen while the other side opens. */
+  function throughTheCrack() {
+    persist();
+    try { localStorage.setItem('afterwish-crack-from', net ? 'online' : 'offline'); } catch { /* private window: back offline */ } // (the way back goes the same way)
+    sfx.eternal();
+    loading.show('Through the crack');
+    setTimeout(() => { location.href = 'lacuna.html?from=crack'; }, 700);
   }
 
   // ------------------------------------------------- story: people, signs, journal
@@ -3219,7 +3277,7 @@ function start(hot = {}) {
     let welcome;
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
-      welcome = await room.join(target, { name, save: save && Object.assign({}, save, { acctLives: browserLives() }), cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, save: save && Object.assign({}, save, { acctLives: browserLives(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -4489,6 +4547,8 @@ function start(hot = {}) {
   }
 
   $('btn-explore').addEventListener('click', () => startExplore());
+  // (1.5) the controls, in the pause menu too (a copy of the title screen's card)
+  { const card = document.querySelector('.controls-card'); if (card) $('pause-controls').innerHTML = card.querySelector('.controls').outerHTML + (card.querySelector('.legend') ? card.querySelector('.legend').outerHTML : ''); }
   $('btn-continue').addEventListener('click', () => (save ? enterTown() : startRun(null)));
   $('btn-title-weekly').addEventListener('click', () => {
     // (0.60) straight to the Weekly Echo from the title screen
@@ -6340,6 +6400,8 @@ function start(hot = {}) {
         // (the same map object already built only needs showing: building scenery is not free)
         if (renderer.mapRef !== world.map || renderer.mapId !== world.map.id) renderer.setMap(world.map);
         else if (!renderer.exploreGroup.visible) renderer.setEnvironment('explore');
+        // (1.5) people here who have not loaded yet: the loading screen until they can be drawn (not a hitch per face)
+        { const name = world.map.name; setTimeout(() => { if (loadStats.done < loadStats.started && !loading.open) arrive(name, { min: 300, max: 6000 }); }, 80); }
         renderer.reset();
         renderer.camTarget.set(p.x, 0, p.z);
         tune();
@@ -6589,6 +6651,7 @@ function start(hot = {}) {
       }
     }
     shoulderFrame();
+    renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.caelumAll && world.caelumAll()); // (1.5)
     renderer.render(world, alpha, dt);
     hud.update(world, renderer, dt);
     voiceFrame(now); // (0.99) chatter as you pass, a hurt hero's cry
@@ -6636,6 +6699,31 @@ function start(hot = {}) {
 
   setMode('title');
   requestAnimationFrame(frame);
+  loading.until(() => 1, { min: 350, title: 'Loading' }); // (1.5) the title is up
+  // (1.5) back through the tear from Lacuna: straight on to where the hero left off (the Verge), as Explore would
+  if (new URLSearchParams(location.search).get('from') === 'lacuna') {
+    history.replaceState(null, '', location.pathname);
+    let tries = 0;
+    let via = 'offline';
+    try { via = localStorage.getItem('afterwish-crack-from') || 'offline'; } catch { /* private window */ }
+    const go = () => {
+      // the way they left: online (signed in, on the server world) or in this browser
+      const b = via === 'online' && !$('title-in').classList.contains('hidden') ? $('btn-online') : !$('title-in').classList.contains('hidden') ? $('btn-explore-offline') : $('btn-explore');
+      if (b && !b.disabled && mode === 'title') {
+        b.click();
+        // once the hero is in the world (online, that takes a moment): on to the Verge, where the crack is
+        let waits = 0;
+        const arrive = () => {
+          if (mode !== 'play' || !world || !world.map) { if (waits++ < 80) setTimeout(arrive, 250); return; }
+          if (world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: 'verge' });
+          setTimeout(() => hud.banner('Back through the crack', 'What you became on the other side makes you stronger here (+' + Math.round(echoOf(lacunaEchoNow()) * 100) + '%)'), 1500);
+        };
+        setTimeout(arrive, 600);
+      }
+      else if (tries++ < 50) setTimeout(go, 150);
+    };
+    setTimeout(go, 300);
+  }
 }
 
 // Inside the Claude artifact viewer, `hot` restores state across a republish.

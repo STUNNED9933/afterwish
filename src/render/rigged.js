@@ -291,7 +291,7 @@ export function loadWeapon(cls, weaponScale = 1, look = null) {
     weaponCache.set(
       key,
       loader.loadAsync(w.url).then(
-        (gltf) => gltf.scene,
+        (gltf) => warmed(gltf.scene),
         () => null,
       ),
     );
@@ -378,6 +378,12 @@ function pump() {
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map(); // id -> Promise<template | null>
+// (1.5) the renderer's warmer (render/warm.js): a model is handed out only once its textures are up and its shaders
+// built, so its first frame costs nothing. And a count of loads, for the loading screens.
+let warmer = null;
+export function setWarmer(fn) { warmer = fn; }
+export const loadStats = { started: 0, done: 0 };
+const warmed = (obj) => (warmer && obj ? warmer(obj).then(() => obj, () => obj) : Promise.resolve(obj));
 
 /** Load a model once (null if it cannot be loaded here). */
 export function loadRigged(id) {
@@ -385,15 +391,23 @@ export function loadRigged(id) {
   if (!spec) return Promise.resolve(null);
   if (typeof location !== 'undefined' && location.protocol === 'file:') return Promise.resolve(null); // browsers block loading files from file://
   if (!cache.has(id)) {
+    loadStats.started++;
     cache.set(
       id,
       loader
         .loadAsync(spec.url)
-        .then((gltf) => prepare(spec, gltf))
+        .then((gltf) => {
+          // (1.5) how long each model holds the page (for the loading screen and the perf overlay)
+          const t = typeof performance !== 'undefined' ? performance.now() : 0;
+          const tpl = prepare(spec, gltf);
+          if (typeof window !== 'undefined') (window.__modelMs = window.__modelMs || []).push([id, Math.round(performance.now() - t)]);
+          return warmed(tpl && tpl.scene).then(() => tpl);
+        })
         .catch((err) => {
           console.warn(`Model ${id} did not load; keeping the hand-built one.`, err && err.message);
           return null;
-        }),
+        })
+        .finally(() => { loadStats.done++; }),
     );
   }
   return cache.get(id);

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RIGGED, loadRigged, loadWeapon } from '../render/rigged.js';
+import { heightAt } from './land.js';
 
 /** The Iron Hounds, the Guild's people and the opening's beasts: their models and how they look in the land. */
 export const CAST = {
@@ -232,7 +233,7 @@ export class Actor {
   }
 
   sync() {
-    this.group.position.set(this.x, 0, this.z);
+    this.group.position.set(this.x, heightAt(this.x, this.z), this.z); // (1.5) on the hill where they stand
     this.group.rotation.y = Math.PI / 2 - this.facing;
   }
 
@@ -463,5 +464,7 @@ export class Actor {
   remove() {
     this.alive = false;
     this.scene.remove(this.group);
+    // (1.5) its skeleton is its own copy (the shapes and colours are shared): its bones' texture goes with it
+    this.group.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); });
   }
 }

@@ -3,6 +3,7 @@
 // the land itself, with letterbox bars. Skipping fast-forwards: every step finishes at once (actors arrive where
 // they were going, lines and prompts pass), so the scene ends in the same state either way.
 import * as THREE from 'three';
+import { heightAt, topAt } from './land.js';
 import { Actor, CAST, separate, makeLook, lookAt, lookRest } from './actor.js';
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -75,6 +76,9 @@ export class Cutscene {
         const t = ((L.x - cx) * sx + (L.z - cz) * sz) / len2;
         if (t > 0.05 && t < 0.95) clear = Math.min(clear, Math.hypot(L.x - (cx + sx * t), L.z - (cz + sz * t)) * 2.2);
       }
+      // (1.5) never from inside a house, a rock or a tree (below its top: over a low rock is fine)
+      const camY = (small ? 1.05 : 1.78) + wide * 0.5;
+      if (this.solidAt(cx, cz, camY)) clear -= 20;
       const score = Math.min(clear, 1.4) - wide * 0.3; // past 1.4 m clear, the plainer shot wins
       if (!best || score > best.score + 1e-3) best = { score, at: [cx, (small ? 1.05 : 1.78) + wide * 0.5, cz] };
     }
@@ -82,6 +86,25 @@ export class Cutscene {
     for (const o of others) if (o.a) o.a.group.visible = Math.hypot(o.x - best.at[0], o.z - best.at[2]) > 0.75;
     this.hidHere = others.filter((o) => o.a && !o.a.group.visible).map((o) => o.a);
     return { at: best.at, look };
+  }
+
+  /** (1.5) Whether a camera at (x, z), `y` above the ground, would be inside something solid (with a little room). */
+  solidAt(x, z, y, pad = 0.45) {
+    const land = this.ctx.land;
+    if (!land || !land.near) return false;
+    const list = land.near(x, z, pad + 6, []);
+    for (const ob of list) {
+      if (ob.kind === 'water' || ob.kind === 'crystal') continue;
+      const t = topAt(ob, x, z);
+      const top = t !== undefined ? t : ob.top !== undefined ? (ob.base || 0) + ob.top : Infinity;
+      if (y + heightAt(x, z) >= top + 0.3) continue; // above it
+      if (ob.shape === 'box') {
+        const c = Math.cos(ob.rot || 0), s = Math.sin(ob.rot || 0), dx = x - ob.x, dz = z - ob.z;
+        const lx = dx * c + dz * s, lz = -dx * s + dz * c;
+        if (Math.abs(lx) < ob.hw + pad && Math.abs(lz) < ob.hd + pad) return true;
+      } else if (Math.hypot(x - ob.x, z - ob.z) < (ob.r || 0) + pad) return true;
+    }
+    return false;
   }
 
   get $() {
@@ -173,7 +196,9 @@ export class Cutscene {
 
   api() {
     const cs = this;
-    const v = (p) => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2]));
+    // (1.5) a scene's heights are above the ground there (the scripts were written for flat land; on a hill the camera
+    // would have stood inside it)
+    const v = (p) => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p[0], p[1] + heightAt(p[0], p[2]), p[2]));
     return {
       get skipping() {
         return cs.skipping;

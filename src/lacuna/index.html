@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Lacuna test land · Afterwish</title>
+<title>Lacuna · Afterwish</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #bfd9ec; font-family: system-ui, sans-serif; }
@@ -12,7 +12,7 @@
   #stats { position: fixed; left: 10px; top: 10px; padding: 8px 10px; background: rgba(10, 14, 24, 0.72); color: #e8eefc; font: 12px/1.5 ui-monospace, monospace; border-radius: 6px; pointer-events: none; }
   #stats b { color: #9fe8a8; font-size: 14px; }
   /* (1.4.3) gear, web and journal by the skills, each with its key; gear glows while new finds wait */
-  #menukeys { position: fixed; right: 26px; bottom: 132px; display: flex; gap: 6px; z-index: 5; }
+  #menukeys { position: fixed; right: 26px; bottom: 150px; display: flex; gap: 6px; z-index: 5; }
   #menukeys button { position: relative; padding: 4px 9px; border: 0; border-radius: 8px; background: rgba(8, 12, 22, 0.78); color: #dfe6f3; font: 700 12px system-ui; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); cursor: pointer; }
   #menukeys kbd { margin-left: 4px; padding: 0 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); font: 700 11px system-ui; }
   #menukeys button.new { box-shadow: inset 0 0 0 1.5px #ffcf5a, 0 0 12px rgba(255, 200, 80, 0.55); color: #fff3cf; animation: mk-new 1.2s ease-in-out infinite alternate; }
@@ -45,6 +45,14 @@
   #fxlayer .num { position: fixed; left: 0; top: 0; font: 700 17px system-ui; color: #ffe08a; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; }
   #fxlayer .num.taken { color: #ff6a5a; font-size: 18px; }
   #fxlayer .num.heal { color: #8fff9a; }
+  /* (1.5) a blow coming at you: a diamond over the beast, a ring closing on it; dodge as they meet */
+  #fxlayer .tell { position: fixed; left: 0; top: 0; width: 18px; height: 18px; }
+  #fxlayer .tell::before { content: ''; position: absolute; inset: 3px; background: #ff5a3c; transform: rotate(45deg); box-shadow: 0 0 8px #ff5a3c, 0 0 2px #000; animation: tellGem var(--t) linear forwards; }
+  #fxlayer .tell::after { content: ''; position: absolute; inset: -2px; border: 2px solid #ffd37a; border-radius: 50%; animation: tellRing var(--t) cubic-bezier(.35,0,.9,1) forwards; }
+  #fxlayer .tell.edge { width: 26px; height: 26px; } /* off the screen: held at its edge, a little larger */
+  #fxlayer .tell.edge::before { box-shadow: 0 0 14px #ff5a3c, 0 0 2px #000; }
+  @keyframes tellRing { from { transform: scale(3.2); opacity: 0.2; } 85% { opacity: 1; } to { transform: scale(1); opacity: 1; border-color: #fff4cf; } }
+  @keyframes tellGem { from { transform: rotate(45deg) scale(0.4); } 25% { transform: rotate(45deg) scale(1.1); } 80% { background: #ff5a3c; } to { transform: rotate(45deg) scale(1.25); background: #ffe7a0; box-shadow: 0 0 14px #ffd37a, 0 0 2px #000; } }
   #fxlayer .num.stored { font: 700 italic 15px system-ui; color: #ffe7a0; opacity: 0.8; text-shadow: 0 0 6px rgba(255, 200, 80, 0.7), 0 1px 2px #000; }
   #fxlayer .num.rupture { font: 900 italic 34px system-ui; color: #fff8e6; text-shadow: 0 0 12px #ffc23a, 0 0 26px #ff9a2a, 0 2px 3px #000; }
   #fxlayer .num.big { font: 900 italic 28px system-ui; color: #ffc65a; text-shadow: 0 0 10px rgba(255, 150, 40, 0.8), 0 2px 3px #000; }
@@ -152,11 +160,35 @@
   #screenfx.phase { opacity: 1; animation: phase-in 0.45s ease-out; background: var(--cracks, none) center / 100% 100% no-repeat, radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 50%, rgba(12, 9, 4, 0.55) 100%); transition: opacity 0.2s; }
   @keyframes phase-in { from { filter: brightness(2.2); opacity: 0.4; } to { filter: none; opacity: 1; } }
   canvas { transition: filter 0.25s; }
-  #skillbar .sk.phase .skill-ic { --hue: #8fe8ff; }
-  #skillbar .sk.phase.full .skill-ic { box-shadow: inset 0 0 0 2.5px #b48cff, 0 0 18px #8f6bff; animation: sk-on 0.6s ease-in-out infinite alternate; }
+  /* (1.5) Phasewalk: the Link's ultimate. The largest button, gold; a thick border fills round it with the gauge;
+     full, it shines and a light runs round it; in use, it counts down */
+  #skillbar .sk.ult { width: 88px; margin-left: 6px; }
+  #skillbar .sk.ult .skill-ic { --hue: #ffc85a; background: radial-gradient(circle at 50% 38%, #3a2a10, #120d05 75%); }
+  #skillbar .sk.ult .skill-ic svg { width: 58%; height: 58%; }
+  #skillbar .sk.ult > .charge { inset: auto; left: -8px; top: -8px; width: calc(100% + 16px); aspect-ratio: 1; z-index: 3; pointer-events: none; background: conic-gradient(from -90deg, #ffe7a0, #ffb21e calc(var(--ch, 0) * 360deg), rgba(255, 255, 255, 0.08) 0); -webkit-mask: radial-gradient(circle, transparent 60%, #000 61.5%); mask: radial-gradient(circle, transparent 60%, #000 61.5%); filter: drop-shadow(0 0 4px rgba(255, 178, 30, 0.6)); }
+  #skillbar .sk.ult .n { font-size: 15px; color: #ffe7a0; align-items: end; padding-bottom: 6px; }
+  #skillbar .sk.ult.full .skill-ic { box-shadow: inset 0 0 0 3px #ffd36a, 0 0 26px rgba(255, 190, 60, 0.85); animation: sk-on 0.55s ease-in-out infinite alternate; }
+  #skillbar .sk.ult.full::before { content: ''; position: absolute; left: 50%; top: 0; width: calc(100% + 18px); aspect-ratio: 1; transform: translate(-50%, -9px); border-radius: 50%; pointer-events: none; z-index: 4;
+    background: conic-gradient(from var(--spin, 0deg), transparent 0 70%, #ffffff 82%, transparent 90%); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); animation: oath-spin 1.4s linear infinite; }
+  #skillbar .sk.ult.full::after { content: 'READY'; position: absolute; left: 50%; top: -22px; transform: translateX(-50%); font: 900 italic 11px system-ui; letter-spacing: 2px; color: #ffd36a; text-shadow: 0 0 8px #ffb21e, 0 1px 2px #000; }
+  #skillbar .sk.ult.on .skill-ic { box-shadow: inset 0 0 0 3px #fff3cf, 0 0 30px rgba(255, 220, 140, 0.9); }
   #lesson { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); z-index: 30; pointer-events: none; text-align: center; color: #fff; font: 600 16px system-ui; text-shadow: 0 2px 4px #000, 0 0 12px rgba(120, 200, 255, 0.6); }
   #lesson b { display: inline-block; margin: 0 4px; padding: 2px 9px; border-radius: 6px; background: rgba(10, 16, 30, 0.85); box-shadow: inset 0 0 0 1.5px #8fe8ff, 0 0 12px rgba(120, 200, 255, 0.6); font: 900 18px system-ui; letter-spacing: 1px; }
   #lesson.hidden { display: none; }
+  /* (1.5) the coach: one lesson at a time, under the crosshair, gone when it is done */
+  #coach { position: fixed; left: 50%; top: 27%; transform: translateX(-50%); z-index: 29; pointer-events: none; max-width: min(620px, 90vw); padding: 9px 16px 10px; text-align: center; color: #eef3ff; font: 600 15px/1.45 system-ui; background: linear-gradient(180deg, rgba(10, 16, 30, 0.82), rgba(10, 16, 30, 0.7)); border: 1px solid rgba(143, 232, 255, 0.35); border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+  #coach i { display: block; font: 800 10px system-ui; letter-spacing: 2.5px; text-transform: uppercase; color: #8fe8ff; font-style: normal; margin-bottom: 3px; }
+  #coach b { display: inline-block; margin: 0 5px 0 0; padding: 1px 8px; border-radius: 6px; background: rgba(30, 44, 70, 0.95); box-shadow: inset 0 0 0 1.5px #8fe8ff; font: 900 14px system-ui; letter-spacing: 0.5px; color: #fff; }
+  #coach.hidden { display: none; }
+  /* (1.5) a story not yet begun opens through the crack */
+  #gate { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #1c1430 0%, #07060d 75%); }
+  #gate.hidden { display: none; }
+  #gate .gcard { max-width: 520px; padding: 30px 34px; text-align: center; color: #e6e0f2; font: 16px/1.6 system-ui; }
+  #gate h2 { margin: 0 0 12px; font: 700 40px Georgia, serif; color: #f3e6c4; text-shadow: 0 0 24px rgba(200, 160, 255, 0.45); }
+  #gate .gs { color: #a99cc4; font-size: 14px; }
+  #gate .gbtn { display: inline-block; margin-top: 16px; padding: 10px 22px; border-radius: 8px; background: #efe6d2; color: #14101e; font: 800 14px system-ui; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; }
+  #coach.pop { animation: coachIn 0.35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes coachIn { from { opacity: 0; transform: translate(-50%, 10px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
   #screenfx.gold { animation: sfx-fade 0.38s ease-out; background: radial-gradient(ellipse at center, rgba(255, 230, 150, 0.32) 0%, rgba(255, 200, 80, 0) 60%); }
   #fxlayer .num.perfect.gold { color: #ffe9a0; text-shadow: 0 0 12px #ffb347, 0 2px 3px #000; }
   #lvlup { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); color: #ffd24a; font: 900 34px system-ui; text-shadow: 0 2px 8px #000, 0 0 24px #ffb020; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
@@ -179,7 +211,7 @@
   #tip b { color: #ffd24a; }
   #tip span { color: #9fb0cc; }
   #tip em { color: #c9b8ff; font-style: normal; }
-  #look-hint { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); padding: 6px 12px; background: rgba(10, 14, 24, 0.7); color: #fff; font-size: 13px; border-radius: 6px; pointer-events: none; }
+  #look-hint { position: fixed; left: 50%; top: calc(50% + 26px); transform: translateX(-50%); padding: 6px 12px; background: rgba(10, 14, 24, 0.7); color: #fff; font-size: 13px; border-radius: 6px; pointer-events: none; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 20; }
   #cs { position: fixed; inset: 0; z-index: 21; pointer-events: none; }
   #cs::before, #cs::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #000; transition: height 0.6s; }
@@ -196,8 +228,9 @@
   #cs-prompt i { font-style: normal; letter-spacing: 6px; color: #ffd24a; }
   @keyframes pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
   #cs-skip { position: fixed; right: 18px; top: calc(11vh + 12px); z-index: 24; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 6px; background: rgba(0, 0, 0, 0.4); color: #fff; font-size: 12px; cursor: pointer; pointer-events: auto; }
-  #bark { position: fixed; left: 50%; bottom: 168px; transform: translateX(-50%); max-width: min(620px, 80vw); padding: 8px 14px; background: rgba(8, 10, 18, 0.78); border-radius: 8px; color: #f4f0e6; font-size: 15px; pointer-events: none; }
+  #bark { position: fixed; left: 50%; bottom: calc(150px + var(--noteH, 0px)); transition: bottom 0.2s; transform: translateX(-50%); max-width: min(620px, 80vw); padding: 8px 14px; background: rgba(8, 10, 18, 0.78); border-radius: 8px; color: #f4f0e6; font-size: 15px; pointer-events: none; }
   #bark b { color: #ffd24a; margin-right: 6px; }
+  body:has(#bark:not(.hidden)) #look-hint { display: none; } /* (1.5) someone is talking: the hint waits */
   #bark.thought { font-style: italic; color: #dfe6f4; }
   /* (1.0) quest kinds (as in the main game): the main story gold, new content blue, side quests pale, repeatables green */
   .qk { font-style: normal; margin-right: 4px; } .qk.main { color: #ffcf4a; } .qk.feature { color: #6ec0ff; } .qk.side { color: #e8dcb0; } .qk.repeat { color: #8fdca0; }
@@ -228,7 +261,19 @@
   .gcard { padding: 10px 12px; border: 1px solid var(--g); border-radius: 5px; background: #0e1320; } .gcard b { display: block; color: var(--g); font-size: 15px; } .gcard small { color: #8a96b4; }
   .gcard ul { margin: 8px 0 0; padding: 0; list-style: none; } .gcard li { margin: 2px 0; color: #cfe0ff; } .gcard li.implicit { color: #aeb8d0; border-bottom: 1px solid #262f44; padding-bottom: 4px; margin-bottom: 4px; } .gcard li.key { color: #ffd24a; }
   .gstars { color: #ffd24a; } .glore { color: #8a96b4; font-style: italic; margin: 8px 0 0; } .gneed { color: #ff6b6b; margin: 6px 0 0; }
-  .gcmp { margin: 6px 0 0; font-size: 12px; } .gcmp.up { color: #6fe08a; } .gcmp.down { color: #ff8a7a; }
+  .gcmp { margin: 8px 0 0; font-size: 12px; } .gcmp.up > b { color: #6fe08a; } .gcmp.down > b { color: #ff8a7a; } .gcmp small { color: #8a96b4; }
+  /* (1.5) the gear screen: glyphs by slot, upgrade arrows, locks, line-by-line comparison, the auto settings */
+  .gcmp ul { margin: 4px 0 0; padding: 0; list-style: none; } .gcmp li { margin: 1px 0; } .gcmp li.up { color: #6fe08a; } .gcmp li.down { color: #ff8a7a; } .gcmp li.moot { opacity: 0.55; }
+  .gtile svg { width: 30px; height: 30px; fill: color-mix(in srgb, var(--g, #8a96b4) 75%, #fff); opacity: 0.95; } .gtile.empty svg { fill: #36405a; }
+  .gtile .gup { position: absolute; right: -5px; top: -6px; font: 900 13px/1 system-ui; color: #4ef07a; text-shadow: 0 0 6px #1b8a3a, 0 1px 1px #000; }
+  .gtile .glk { position: absolute; left: -4px; bottom: -5px; font-size: 11px; }
+  .gupi { color: #4ef07a; }
+  .gsel { margin-left: 6px; background: #1d2638; color: #e8eefc; border: 1px solid #44506e; border-radius: 4px; font: 11px system-ui; padding: 2px 4px; text-transform: none; letter-spacing: 0; }
+  .gauto { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font: 12.5px system-ui; color: #cfd8e8; }
+  .gauto label { display: flex; align-items: center; gap: 6px; }
+  .ghelp.small { font-size: 11px; color: #7f8aa6; margin: 6px 0 0; }
+  .gearcard button.primary { background: #2a5a3a !important; border-color: #4ea36a !important; }
+  .lootup { color: #4ef07a; font-weight: 700; } .lootsalv { color: #9aa6c2; }
   .gsum { margin: 0; padding-left: 16px; color: #cfe0ff; font-size: 12px; } .gshards { color: #c9a6ff; } .ghelp { color: #8a96b4; font-size: 12px; }
   .gtip { position: fixed; width: 280px; z-index: 40; pointer-events: none; } .gtip.hidden { display: none; }
   #riftpick-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } #riftpick-list button { padding: 10px; text-align: left; } #riftpick-list button b { display: block; font-size: 14px; color: #c9a6ff; } #riftpick-list button small { color: #8a96b4; }
@@ -253,6 +298,26 @@
   .jgroup { margin: 10px 0 5px; font: 700 11px system-ui; letter-spacing: 0.1em; text-transform: uppercase; } .jgroup small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; color: #7f8aa6; }
   #quest { position: fixed; right: 10px; top: 34px; width: 250px; padding: 8px 11px; background: rgba(10, 14, 24, 0.72); border-left: 3px solid #ffd24a; border-radius: 4px; color: #e8eefc; font-size: 12px; pointer-events: none; }
   #quest b { display: block; color: #ffd24a; font-size: 13px; }
+  #howto { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(4, 6, 12, 0.6); }
+  #howto.hidden { display: none; }
+  #howto .hcard { width: min(1080px, 94vw); max-height: 88vh; overflow: auto; padding: 18px 22px 20px; background: #0f1524; border: 1px solid #2b3a58; border-radius: 12px; color: #dfe6f6; font: 14px/1.5 system-ui; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); }
+  #howto header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+  #howto h2 { margin: 0; font: 700 26px Georgia, serif; color: #f3e6c4; }
+  #howto #howto-count { color: #8fe8ff; font: 700 12px system-ui; letter-spacing: 1px; }
+  #howto header button { margin-left: auto; background: #1c2740; color: #dfe6f6; border: 1px solid #34466a; border-radius: 6px; padding: 5px 12px; cursor: pointer; font: 600 13px system-ui; }
+  #howto .hcols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  @media (max-width: 860px) { #howto .hcols { grid-template-columns: 1fr; } }
+  #howto h3 { margin: 4px 0 6px; font: 800 12px system-ui; letter-spacing: 2px; text-transform: uppercase; color: #8fe8ff; }
+  #howto section p { margin: 0 0 12px; }
+  #howto .hn { color: #9fb0cf; font-size: 13px; }
+  #howto kbd, #howto .k { display: inline-block; padding: 0 6px; background: #2a3a55; border-radius: 4px; font: 700 12px system-ui; color: #fff; }
+  #howto .les { display: grid; grid-template-columns: 18px 1fr; gap: 2px 8px; margin-bottom: 8px; }
+  #howto .les .tick { color: #5a6a88; font-weight: 900; }
+  #howto .les.done .tick { color: #7fd88a; }
+  #howto .les.done .txt { color: #9fb0cf; }
+  #howto #tricks-list .step { display: block; margin-top: 4px; color: #c8d2ea; }
+  #howto #tricks-list .step.done { color: #7fd88a; opacity: 0.85; }
+  #howto .gem { display: inline-block; width: 9px; height: 9px; margin: 0 3px; background: #ff5a3c; transform: rotate(45deg); box-shadow: 0 0 6px #ff5a3c; }
   #tricks { position: fixed; left: 10px; top: 210px; width: 270px; padding: 8px 11px; background: rgba(10, 14, 24, 0.78); border-left: 3px solid #7fc8ff; border-radius: 4px; color: #e8eefc; font-size: 12px; pointer-events: none; }
   #tricks b { display: block; color: #7fc8ff; font-size: 13px; margin-bottom: 2px; }
   #tricks kbd, #tricks .k { display: inline-block; padding: 0 5px; background: #2a3a55; border-radius: 3px; font: 700 11px system-ui; color: #fff; }
@@ -308,16 +373,31 @@
   #hint { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); padding: 5px 12px; background: rgba(10, 14, 24, 0.78); border-radius: 6px; color: #fff; font: 13px system-ui; pointer-events: none; z-index: 6; }
   #hint b { display: inline-block; min-width: 18px; margin-right: 6px; padding: 1px 6px; background: #ffd24a; color: #1a1406; border-radius: 4px; text-align: center; }
   .hidden { display: none !important; }
+
+  /* (1.5) the loading screen: in the page itself, so it shows before any script runs. Its ring turns on the
+     compositor (transform only), so it keeps moving even while a script holds the page */
+  #boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #1a1630 0%, #0a0a14 70%); color: #e8e3ff; font-family: system-ui, sans-serif; transition: opacity 0.45s ease; }
+  #boot.fading { opacity: 0; pointer-events: none; }
+  #boot.gone { display: none; }
+  #boot .boot-in { width: min(440px, 80vw); text-align: center; }
+  #boot .boot-name { font: 800 34px/1.1 Georgia, serif; letter-spacing: 1px; color: #f5e6c4; text-shadow: 0 0 24px rgba(255, 200, 120, 0.35); }
+  #boot .boot-what { margin-top: 6px; font: 600 13px system-ui; letter-spacing: 2px; text-transform: uppercase; color: #a99fd0; }
+  #boot .boot-ring { width: 54px; height: 54px; margin: 26px auto 22px; border-radius: 50%; border: 3px solid rgba(255, 220, 150, 0.15); border-top-color: #ffd36a; border-right-color: #c8a4ff; animation: boot-spin 1s linear infinite; will-change: transform; }
+  @keyframes boot-spin { to { transform: rotate(360deg); } }
+  #boot .boot-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  #boot .boot-bar i { display: block; height: 100%; width: 4%; border-radius: 3px; background: linear-gradient(90deg, #c8a4ff, #ffd36a); transition: width 0.2s; }
+  #boot .boot-tip { display: block; min-height: 2.6em; margin-top: 16px; font: 400 13.5px/1.45 system-ui; color: #b8b2d6; }
 </style>
 </head>
 <body>
+<div id="boot"><div class="boot-in"><div class="boot-name">Lacuna</div><div class="boot-what">Opening the land</div><div class="boot-ring"></div><div class="boot-bar"><i></i></div><span class="boot-tip"></span></div></div>
 <canvas id="land"></canvas>
 <div id="hurt"></div>
 <div id="stats">loading…</div>
 <div id="note" class="hidden"></div>
-<div id="menukeys"><button type="button" data-k="gear">Gear <kbd>I</kbd><i></i></button><button type="button" data-k="web">Web <kbd>P</kbd></button><button type="button" data-k="journal">Journal <kbd>J</kbd></button></div>
+<div id="menukeys"><button type="button" data-k="gear">Gear <kbd>I</kbd><i></i></button><button type="button" data-k="web">Web <kbd>P</kbd></button><button type="button" data-k="journal">Journal <kbd>J</kbd></button><button type="button" data-k="howto">Help <kbd>H</kbd></button></div>
 <div id="walkchip" class="hidden">Walking · <b>Ctrl</b> or <b>C</b> to run</div>
-<div id="tag">Lacuna test land · phase 2: the opening · __VERSION__</div>
+<div id="tag">Lacuna · __VERSION__</div>
 <div id="labels"></div>
 <div id="fxlayer"></div>
 <div id="scope"></div>
@@ -383,7 +463,20 @@
 <div id="web" class="hidden"><canvas></canvas>
   <div id="web-top"><b>Technique web</b><span id="web-info"></span><input id="web-search" placeholder="Search (e.g. crit, jump, Cleave)"><button id="web-reset">Give all back</button><button id="web-close">Close <kbd>P</kbd></button></div>
   <div id="web-tip"></div></div>
-<div id="tricks" class="hidden"><b>Moving and fighting well <kbd>H</kbd></b><span id="tricks-list"></span><em>All optional. Walk and jump as you like.</em></div>
+<div id="howto" class="hidden"><div class="hcard">
+  <header><h2>How to play</h2><span id="howto-count"></span><button type="button" id="howto-close">Close <kbd>H</kbd></button></header>
+  <div class="hcols">
+    <section><h3>Fighting</h3><div id="howto-lessons"></div>
+      <p class="hn">A beast about to strike shows a <span class="gem"></span> with a ring closing on it: the blow lands as they meet. The bar under a beast's health is its patience; empty, it gives up the chase.</p></section>
+    <section><h3>Phasewalk <kbd>V</kbd></h3>
+      <p>Every blow that lands fills the gold ring round <kbd>V</kbd>: dodges more, perfect dodges and counters most. Full, press <kbd>V</kbd>: time stops round you, the beasts are held where they stand, and your path strikes through the other side. Each Memory that comes back makes it stronger.</p>
+      <h3>Moving</h3>
+      <p><kbd>W A S D</kbd> move · <kbd>mouse</kbd> look (click the screen to take the mouse) · <kbd>Space</kbd> jump (again in the air, and off walls) · <kbd>Ctrl</kbd> walk or run · <kbd>C</kbd> slide while running · <kbd>Alt</kbd> hold to use the mouse on the screen · <kbd>wheel</kbd> zoom. Hills, rocks and roofs can all be climbed.</p></section>
+    <section><h3>Your hero</h3>
+      <p><kbd>I</kbd> gear: better finds are worn for you, and what you would never wear is salvaged (both can be turned off) · <kbd>P</kbd> technique web, a point each level · <kbd>J</kbd> journal: quests, Memories, the map · <kbd>1</kbd> <kbd>2</kbd> change path · <kbd>F</kbd> talk, pick up, use · <kbd>T</kbd> <kbd>Y</kbd> emotes and faces · <kbd>Enter</kbd> chat · <kbd>M</kbd> sound.</p>
+      <h3>Moving and fighting well</h3><span id="tricks-list"></span><p class="hn">All optional, and each worth experience the first time.</p></section>
+  </div>
+</div></div>
 <div id="choose" class="hidden">
   <h2>Choose your path</h2>
   <p>Rowan's way or Juni's. It is where you start, not where you must stay: you can change your path at any time (1 and 2), and the Guild will teach you both.</p>
@@ -398,6 +491,13 @@
 <div id="screenfx"></div>
 <div id="oathedge"></div>
 <div id="lesson" class="hidden"></div>
+<div id="coach" class="hidden"></div>
+<div id="gate" class="hidden"><div class="gcard">
+  <h2>Lacuna</h2>
+  <p>The way here is through the crack in the air on the Verge. It opens once the four Granted have fallen in Caelum.</p>
+  <p class="gs">Beat the Granted, then stand by the crack and step through.</p>
+  <a class="gbtn" href="index.html">To Afterwish</a>
+</div></div>
 <div id="bark" class="hidden"></div>
 <div id="toast" class="hidden"></div>
 <div id="cs" class="hidden"></div>

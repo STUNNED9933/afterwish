@@ -5,6 +5,7 @@
 // does): it is only drawn.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { heightAt } from './land.js'; // (1.5) ground effects sit on the hill where they happen
 
 const add = (o) => ({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...o });
 
@@ -151,7 +152,7 @@ export class CombatFx {
   shock(x, z, r, hue = 0xffcf8a, life = 0.45) {
     for (const [geo, delay, op] of [[this.geo.ring, 0, 1], [this.geo.softRing, 0.06, 0.45]]) {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial(add({ color: hue, opacity: 0 })));
-      m.position.set(x, 0.09, z);
+      m.position.set(x, heightAt(x, z) + 0.12, z);
       this._keep(m, life + delay, (k) => {
         const t = Math.max(0, k * (life + delay) - delay) / life;
         m.scale.setScalar(Math.max(0.01, r * (0.15 + 0.85 * (1 - (1 - t) ** 3))));
@@ -159,14 +160,14 @@ export class CombatFx {
       });
     }
     const d = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial(add({ color: hue, opacity: 0.4 })));
-    d.position.set(x, 0.08, z);
+    d.position.set(x, heightAt(x, z) + 0.1, z);
     this._keep(d, 0.2, (k) => { d.scale.setScalar(r * 0.7 * (0.5 + k)); d.material.opacity = 0.4 * (1 - k); });
   }
 
   /** A column of light (a perfect dodge, the Oath taken, a level gained). */
   pillar(x, z, hue, h = 2.2, life = 0.5) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, h, 24, 1, true), new THREE.MeshBasicMaterial(add({ color: hue, opacity: 0.3 })));
-    m.position.set(x, h / 2, z);
+    m.position.set(x, heightAt(x, z) + h / 2, z);
     this._keep(m, life, (k) => { m.scale.set(1 + k * 0.6, 1 - k * 0.3, 1 + k * 0.6); m.material.opacity = 0.3 * (1 - k) ** 1.5; });
   }
 
@@ -177,12 +178,12 @@ export class CombatFx {
     const edge = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial(add({ color: hue, opacity: 0.6 })));
     const fill = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial(add({ color: hue, opacity: 0.18 })));
     g.add(edge, fill);
-    g.position.set(x, 0.08, z);
+    g.position.set(x, heightAt(x, z) + 0.1, z);
     g.scale.setScalar(0.9);
     this.scene.add(g);
     this.charges.set(key, { g, edge, fill, t: 0, full, win, flashed: false });
   }
-  chargeAt(key, x, z) { const c = this.charges.get(key); if (c) c.g.position.set(x, 0.08, z); }
+  chargeAt(key, x, z) { const c = this.charges.get(key); if (c) c.g.position.set(x, heightAt(x, z) + 0.1, z); }
   chargeEnd(key) {
     const c = this.charges.get(key);
     if (!c) return;
@@ -259,7 +260,7 @@ export class CombatFx {
       this.shock(x, z, r * 0.5, 0xffd36a, 0.45);
     }
     B.r = r;
-    B.g.position.set(x, 0, z);
+    B.g.position.set(x, heightAt(x, z), z);
   }
   bubbleEnd(key) {
     const B = this.bubbles.get(key);
@@ -295,10 +296,10 @@ export class CombatFx {
         this.impact(b.x, 1, b.z, 0xffd36a, false); // caught
       }
       const r = (b.r || 0.8) * 0.95, tall = (b.tall || 1.8);
-      H.g.position.set(b.x, 0, b.z);
+      H.g.position.set(b.x, heightAt(b.x, b.z), b.z);
       H.r = r; H.tall = tall;
       if (from && Math.hypot(b.x - from.x, b.z - from.z) < 30) { // (1.4.3) a thread to the near ones (the hold reaches far past them)
-        const tx = b.x, ty = tall * 0.55, tz = b.z;
+        const tx = b.x, ty = heightAt(b.x, b.z) + tall * 0.55, tz = b.z;
         const dx = tx - from.x, dy = ty - from.y, dz = tz - from.z, len = Math.hypot(dx, dy, dz) || 0.01;
         H.cord.visible = true;
         H.cord.position.set((tx + from.x) / 2, (ty + from.y) / 2, (tz + from.z) / 2);
@@ -401,7 +402,9 @@ export class CombatFx {
       L.tick(k, dt);
       if (k >= 1) {
         this.scene.remove(L.obj);
-        L.obj.traverse((o) => { if (o.material && o.material !== this.flashMat) o.material.dispose(); });
+        // (1.5) and a ghost's own skeleton: each copy's bones live in a texture of their own, kept until disposed (an
+        // hour of dodging piled up thousands of them, and the page ran out of memory)
+        L.obj.traverse((o) => { if (o.material && o.material !== this.flashMat) o.material.dispose(); if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); });
         this.live.splice(i, 1);
       }
     }

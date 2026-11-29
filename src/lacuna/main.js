@@ -9,7 +9,7 @@ import { levelOf, QUEST_XP, TRICK_XP, STORY_BEAST, pointsAt } from './levels.js'
 import { WebUI } from './webui.js';
 import { LandSound } from './sound.js';
 import { Music } from '../music/player.js';
-import { GearUI, BAG_MOST } from './gearui.js';
+import { GearUI, BAG_MOST, isUpgrade, wear as wearItem } from './gearui.js';
 import { gradeOf, itemName, salvageValue, UNIQUE, RIFT, RIFT_AT, BOSSES } from './loot.js';
 import { makeRng } from '../sim/rng.js';
 import * as THREE from 'three';
@@ -19,15 +19,18 @@ import { Crowd } from './crowd.js';
 import { Fx } from './fx.js';
 import { CombatFx, HUES } from './combatfx.js';
 import { glyph, LACUNA_GLYPH, CLASS_HUE } from '../ui/skillglyphs.js';
-import { groundAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN } from './land.js';
+import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN } from './land.js';
 import { placeBuilding } from '../render/buildings.js';
-import { loadRigged, loadWeapon, instantiate, RIGGED, preload } from '../render/rigged.js';
+import { loadRigged, loadWeapon, instantiate, RIGGED, preload, loadStats } from '../render/rigged.js';
+import { Loading } from '../ui/loading.js';
+import { MEMORIES, MEMORY_MAX, memoryOf, memoryShare } from './memory.js';
 import { Interest, SEND_HZ, apply, decode, PLAYER_ID } from './net.js';
 import { LACUNA_NET } from './room.js';
 import { SERVERS } from '../net/servers.js';
 import { Cutscene } from './cutscene.js';
 import { Actor } from './actor.js';
 import { beastGeometry } from './view.js';
+import { Coach, LESSONS } from './coach.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS } from './story.js';
 import { buildCrack } from '../render/gates.js';
 import { buildTellingGlass } from './guild.js';
@@ -72,7 +75,9 @@ if (saved.xp === undefined) {
   for (const st of STAGE_ORDER.slice(0, Math.max(0, at))) if (QUEST_XP[st]) { saved.xp += QUEST_XP[st]; saved.xpq[st] = true; }
   saved.xp += Object.keys(saved.tricks || {}).length * TRICK_XP;
 }
-const me = world.addPlayer(1, undefined, { cls: startCls, link: linkNow(), linked: linkAwake, vigour: startVig, level: levelOf(saved.xp).level, phaseOn: !!saved.phase });
+// (1.5) the Link's Memories: how much of who he was is back (from the story, his level and how deep he has gone in the rift)
+const memoryFrom = (s, level) => memoryOf({ stage: s.stage, vesper: s.vesper, phase: s.phase, level, rift: (s.gear && s.gear.rift) || 0 });
+const me = world.addPlayer(1, undefined, { cls: startCls, link: linkNow(), linked: linkAwake, vigour: startVig, level: levelOf(saved.xp).level, phaseOn: !!saved.phase, memory: memoryFrom(saved, levelOf(saved.xp).level) });
 // (1.2) sound: music, effects, ambience (sound.js); audio starts at the first click or key
 const sound = new LandSound();
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.unlock(), true);
@@ -85,6 +90,26 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.un
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { const m = sound.toggleMute(); drawMute(); note(m ? 'Sound off (M)' : 'Sound on (M)'); } });
 }
 const view = new LandView(canvas, world);
+// (1.5) the loading screen (in the page from the first moment): filled by the models loading and warming and the land
+// round you being built, then let go. Tips while it fills
+const LACUNA_TIPS = [
+  'Shift dodges. Dodge just as a blow is about to land for a perfect dodge: the world slows, and your next blow is a counter.',
+  'Click again and again for a string of four blows; the fourth hits hardest. Hold the button for a heavy blow, and let go as the ring fills.',
+  'Every blow that lands and every dodge fills your Phasewalk. Full, press V: time stops round you.',
+  'I opens your gear, P the technique web, J the journal. New finds wait in the gear box.',
+  'Beasts give up the chase when they lose patience: the bar under their health shows how much they have left.',
+  'Ctrl walks and runs again. Space jumps; jump twice in the air, and from walls.',
+  'Hold Alt to use the mouse on the screen without turning the camera.',
+  'H shows how to play: every key, and the lessons you have learned.',
+  'A beast about to strike shows a diamond with a ring closing on it. Dodge as they meet.',
+];
+const loading = new Loading(LACUNA_TIPS);
+loading.until(() => {
+  const models = loadStats.started ? loadStats.done / loadStats.started : 0;
+  const land = Math.min(1, view.stats.built / 9);
+  const warm = view.warm && view.warm.stats.pending === 0 ? 1 : 0;
+  return models >= 1 && land >= 1 && warm ? 1 : 0.1 + 0.45 * models + 0.35 * land + 0.1 * warm;
+}, { min: 700, max: 20000, title: 'Opening the land' });
 const crowd = new Crowd(view.scene, 150);
 const fx = new Fx(view.scene, $('fxlayer'));
 const cfx = new CombatFx(view.scene); // (1.3) the look of a fight: cuts, sparks, shockwaves, afterimages
@@ -268,7 +293,7 @@ function joinServer() {
   try { ws = new WebSocket(serverBase() + '/lacuna'); } catch (err) { return mpStatus('That server address does not look right.'); }
   ws.binaryType = 'arraybuffer';
   net = { ws, ready: false, pid: 0, bytes: 0, ping: 0, sentAt: 0, pingAt: 0, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) };
-  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
+  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, memory: me.memory || 0, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
   ws.onmessage = (e) => {
     if (!net) return;
     if (typeof e.data !== 'string') {
@@ -479,7 +504,7 @@ function combatEvent(ev) {
         const fx0 = Math.cos(ev.f), fz0 = Math.sin(ev.f), V = THREE.Vector3;
         for (let i = 0; i < 4; i++) {
           const j = (i - 1.5) * 0.22;
-          cfx.streak(new V(ev.x - fz0 * j, 0.9 + i * 0.18, ev.z + fx0 * j), new V(ev.x + fx0 * ev.len - fz0 * j, 0.9 + i * 0.18, ev.z + fz0 * ev.len + fx0 * j), i % 2 ? 0xfff3cf : 0xffc23a, 0.22 - i * 0.03);
+          cfx.streak(new V(ev.x - fz0 * j, heightAt(ev.x, ev.z) + 0.9 + i * 0.18, ev.z + fx0 * j), new V(ev.x + fx0 * ev.len - fz0 * j, heightAt(ev.x + fx0 * ev.len, ev.z + fz0 * ev.len) + 0.9 + i * 0.18, ev.z + fz0 * ev.len + fx0 * j), i % 2 ? 0xfff3cf : 0xffc23a, 0.22 - i * 0.03);
         }
         for (let k = 1; k <= 5; k++) setTimeout(() => cfx.shock(ev.x + fx0 * ev.len * k / 5, ev.z + fz0 * ev.len * k / 5, ev.w * 0.8, k % 2 ? 0xffd36a : 0xfff3cf, 0.4), k * 40);
         cfx.slash(at.x, at.y + 0.6, at.z, ev.f, 4.2, 'heavy', 0xffe7a0, 1.5);
@@ -493,8 +518,8 @@ function combatEvent(ev) {
           const b = net ? seen.get(id) : world.beasts[id - 1];
           if (!b) continue;
           const ox = b.x + (Math.random() - 0.5) * 3, oz = b.z + (Math.random() - 0.5) * 3;
-          cfx.streak(new V(ox, 10, oz), new V(b.x, 0.8, b.z), (ev.n + id) % 2 ? 0xffd36a : 0xfff3cf, 0.09);
-          cfx.impact(b.x, 0.9, b.z, 0xffe7a0, false);
+          cfx.streak(new V(ox, heightAt(ox, oz) + 10, oz), new V(b.x, heightAt(b.x, b.z) + 0.8, b.z), (ev.n + id) % 2 ? 0xffd36a : 0xfff3cf, 0.09);
+          cfx.impact(b.x, heightAt(b.x, b.z) + 0.9, b.z, 0xffe7a0, false);
           if (ev.n === 1) cfx.shock(ox, oz, 0.9, 0xffd36a, 0.5);
         }
         if (mine) { shake(0.08); if (ev.n === 1) screenFx('flash', 160); }
@@ -505,14 +530,15 @@ function combatEvent(ev) {
     }
   } else if (ev.type === 'slam') {
     cfx.shock(ev.x, ev.z, ev.r, ev.kind === 'plunge' ? HUES.heavy : 0xffb347, 0.5);
-    cfx.impact(ev.x, 0.3, ev.z, ev.kind === 'plunge' ? HUES.heavy : 0xffb347, true);
+    cfx.impact(ev.x, heightAt(ev.x, ev.z) + 0.3, ev.z, ev.kind === 'plunge' ? HUES.heavy : 0xffb347, true);
     if (mine) { shake(0.32); hitStop(0.07); }
   } else if (ev.type === 'hit') {
     const h = heroOf(ev.pid);
     const big = !!ev.crit || ev.dmg >= 150;
-    cfx.impact(ev.x, 0.75, ev.z, ev.shot ? (big ? 0xffe9a0 : HUES.archer) : heroHue(h), big);
+    cfx.impact(ev.x, heightAt(ev.x, ev.z) + 0.75, ev.z, ev.shot ? (big ? 0xffe9a0 : HUES.archer) : heroHue(h), big);
     if (mine && !ev.shot) { hitStop(big ? 0.09 : 0.05); shake(big ? 0.12 : 0.05); } else if (mine && big) shake(0.06);
     if (mine) countHit();
+    if (ev.id) view.struck(ev.id); // (1.5) the body struck flashes
   } else if (ev.type === 'die') cfx.shock(ev.x, ev.z, 1.8, 0xd8d2c4, 0.45);
   else if (ev.type === 'swipe' && mine && ev.dmg) shake(0.14);
   else if (ev.type === 'crash') cfx.shock(ev.x, ev.z, ev.r, 0xff5a3a, 0.6);
@@ -520,6 +546,7 @@ function combatEvent(ev) {
 function onEvent(ev) {
   soundEvent(ev);
   combatEvent(ev);
+  coachEvent(ev);
   if (trial) trialEvent(ev);
   huntEvent(ev);
   trickEvent(ev);
@@ -533,7 +560,7 @@ function onEvent(ev) {
     const h = heroOf(ev.pid);
     let ray = null;
     if (isMe(ev.pid) && !cutscene.active) { view.camera.getWorldDirection(aimDir); const c = view.camera.position; ray = { x: c.x, y: c.y, z: c.z, dx: aimDir.x, dy: aimDir.y, dz: aimDir.z }; }
-    fx.shot(h ? { ...ev, y: h.group.position.y + 0.62, ray } : ev);
+    fx.shot(h ? { ...ev, y: heroAt(h).y + 0.62, ray } : ev); // (1.5) from the hand, wherever the hill has him
   }
   else if (ev.type === 'cast') { const h = heroOf(ev.pid); if (h) animate(h, ev); if (ev.arc) fx.arc(ev.x, ev.z, ev.f, ev.r, ev.arc); }
   else if (ev.type === 'emote') { const h = heroOf(ev.pid); if (h) startEmote(h, ev.id); }
@@ -543,7 +570,7 @@ function onEvent(ev) {
   else if (ev.type === 'rupture') {
     // (1.4.2) time lets go: everything kept lands at once
     fx.number(ev.x, ev.z, `${ev.dmg}`, 'rupture');
-    cfx.impact(ev.x, 1, ev.z, 0xfff3cf, true);
+    cfx.impact(ev.x, heightAt(ev.x, ev.z) + 1, ev.z, 0xfff3cf, true);
     cfx.shock(ev.x, ev.z, 2.6, 0xffd36a, 0.45);
     if (isMe(ev.pid)) { shake(0.18); hitStop(0.05); }
   }
@@ -552,7 +579,11 @@ function onEvent(ev) {
   else if (ev.type === 'blood' && isMe(ev.pid)) fx.number(heroX, heroZ, `-${ev.n}`, 'taken'); // (0.99.21) a Berserker's blood price
   else if (ev.type === 'die') { fx.puff(ev.x, ev.z); if (isMe(ev.pid)) { note(`${BEASTS[ev.kind] ? BEASTS[ev.kind].name : 'It'} falls.`); gainXp((ev.xp || 0) * (ev.story ? STORY_BEAST : 1)); } } // (0.99.36) and its experience
   else if (ev.type === 'aggro' && isMe(ev.pid)) { const t = net ? seen.get(ev.id) : world.beasts[ev.id - 1]; note(`A ${t && t.type ? BEASTS[t.type].name : 'beast'} is coming for you.`); }
-  else if (ev.type === 'wind') view.winding(ev.id, net ? seen.get(ev.id) : null); // (1.1.2) a blow coming
+  else if (ev.type === 'wind') {
+    view.winding(ev.id, net ? seen.get(ev.id) : null); // (1.1.2) a blow coming
+    // (1.5) at you (near enough to be): its tell, the ring that closes as it lands
+    if (!me.dead && Math.hypot(ev.x - me.x, ev.z - me.z) < 6.5) { fx.tell(ev.id, ev.t || 0.4); lessonSeen('wind'); }
+  }
   else if (ev.type === 'swipe') {
     if (ev.id) view.swiped(ev.id, net ? seen.get(ev.id) : null); // (0.99.29) a beast with a body swings it
     const h = heroOf(ev.pid);
@@ -597,7 +628,8 @@ $('chat-in').addEventListener('keydown', (e) => {
  * in a chip, and its cooldown as a sweep that unwinds. The blow (left click, a ring round it while a heavy blow
  * charges, and COUNTER over it after a perfect dodge), the dodge (Shift), then Q, E and R (the biggest).
  */
-const SKILL_SLOTS = [['basic', 'LMB', 'small'], ['D', 'Shift', 'small'], ['V', 'V', 'small phase'], ['Q', 'Q', ''], ['E', 'E', ''], ['R', 'R', 'big']];
+// (1.5) Phasewalk, the Link's own: the largest, last, its border filling as the gauge does (as an ultimate's does)
+const SKILL_SLOTS = [['basic', 'LMB', 'small'], ['D', 'Shift', 'small'], ['Q', 'Q', ''], ['E', 'E', ''], ['R', 'R', 'big'], ['V', 'V', 'ult phase']];
 const slotWas = {};
 function drawSkills() {
   const kit = KITS[me.cls];
@@ -611,7 +643,7 @@ function drawSkills() {
     d.id = 'sk-' + k;
     d.style.setProperty('--hue', CLASS_HUE[me.cls] || CLASS_HUE.warrior);
     const cost = k === 'basic' || k === 'D' || k === 'V' ? '' : s.manaText ? (s.mana ? `${s.mana}+` : '') : String(s.mana);
-    d.innerHTML = `<div class="skill-ic">${k === 'basic' || k === 'V' ? '<div class="charge"></div>' : ''}${glyph(icons[k])}<div class="cd"></div><div class="n"></div></div><span class="m">${cost}</span><span class="k">${key}</span>`;
+    d.innerHTML = `${k === 'V' ? '<div class="charge"></div>' : ''}<div class="skill-ic">${k === 'basic' ? '<div class="charge"></div>' : ''}${glyph(icons[k])}<div class="cd"></div><div class="n"></div></div><span class="m">${cost}</span><span class="k">${key}</span>`;
     $('skills').appendChild(d);
     slotWas[k] = 0;
   }
@@ -631,9 +663,27 @@ function countHit() {
 function drawLink() {
   if (!linkAwake) { $('link').textContent = 'Dimension Link: asleep · something is missing'; return; }
   const L = net && net.ready ? me.link : linkNow();
-  const lv = LINK_SLOTS.map((s) => (L && L[s]) || 0);
+  const peak = linkPower(L), share = memoryShare(me.memory || 0);
   const from = TRY[tryAt] !== null && !(net && net.ready && linkFromLabel) ? `trying level ${TRY[tryAt]} in every slot (L)` : linkFromLabel || 'your Eternal gear';
-  $('link').textContent = `Dimension Link ×${linkMult(linkPower(L)).toFixed(2)} · Eternal ${lv.join(' / ')} · ${from}`;
+  // (1.5) what he remembers of who he was, and what that lends him now
+  $('link').textContent = `Dimension Link ×${linkMult(peak * share).toFixed(2)} · Memories ${me.memory || 0} / ${MEMORY_MAX} (${Math.round(share * 100)}% of ×${linkMult(peak).toFixed(2)}) · ${from} · J for more`;
+}
+/** (1.5) Memories come back as he lives here: applied (here and on the server) and told, once each. */
+function checkMemory() {
+  const m = memoryFrom(story, me.level || 1);
+  if (m === (me.memory || 0)) return;
+  const was = me.memory || 0;
+  world.setMemory(1, m);
+  if (net && net.ready) net.send({ t: 'memory', m });
+  drawLink();
+  if (m > was && m > (story.memSeen || 0)) {
+    story.memSeen = m;
+    saveStory(story);
+    const M2 = MEMORIES[m];
+    toast(`A memory returns: ${M2.name}`, `${Math.round(M2.share * 100)}% of who you were · ${M2.perk}`);
+    sound.play('phaseFull', me.x, me.z);
+    screenFx('gold', 600);
+  }
 }
 function drawHud() {
   const kit = KITS[me.cls];
@@ -652,9 +702,10 @@ function drawHud() {
     if (!el) continue;
     if (k === 'V') {
       // (1.3.2) the Phasewalk gauge: a ring that fills; full, it glows; in one, the seconds left
-      el.querySelector('.charge').style.setProperty('--ch', (me.phaseT > 0 ? me.phaseT / PHASE.time : me.phase / PHASE.max).toFixed(3));
-      el.classList.toggle('full', me.phase >= PHASE.max || me.phaseT > 0);
-      el.querySelector('.n').textContent = me.phaseT > 0 ? Math.ceil(me.phaseT) : '';
+      el.querySelector('.charge').style.setProperty('--ch', (me.phaseT > 0 ? me.phaseT / (PHASE.time + ((me.mem && me.mem.phaseTime) || 0)) : me.phase / PHASE.max).toFixed(3));
+      el.classList.toggle('full', me.phase >= PHASE.max && !(me.phaseT > 0));
+      el.classList.toggle('on', me.phaseT > 0);
+      el.querySelector('.n').textContent = me.phaseT > 0 ? Math.ceil(me.phaseT) : me.phase >= PHASE.max ? '' : `${Math.floor(me.phase)}%`;
       continue;
     }
     const s = k === 'basic' ? kit.basic : k === 'D' ? null : kit[k];
@@ -707,7 +758,7 @@ const chatOpen = () => !$('chat-in').classList.contains('hidden');
 /** Take the mouse back for looking (needs a key or a click: browsers only allow it then). */
 function relock() {
   // (1.4.3) never in a scene: the mouse stays yours while it plays (a key to advance the lines used to take it back)
-  if (locked() || cutscene.active || altFree || chatOpen() || webUI.open || ['journal', 'board', 'gear', 'riftpick'].some((id) => !$(id).classList.contains('hidden')) || !canvas.requestPointerLock) return;
+  if (locked() || cutscene.active || altFree || chatOpen() || webUI.open || ['journal', 'board', 'gear', 'riftpick', 'howto'].some((id) => !$(id).classList.contains('hidden')) || !canvas.requestPointerLock) return;
   try {
     const r = canvas.requestPointerLock();
     if (r && r.catch) r.catch(() => {});
@@ -729,7 +780,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   // back from another tab or window: any game key takes the mouse again (Esc and the F keys do not)
-  if (!locked() && e.code !== 'Escape' && e.code !== 'KeyP' && e.code !== 'KeyJ' && e.code !== 'KeyI' && !webUI.open && !/^F\d+$/.test(e.code)) relock(); // ((0.99.37) not for the talent web: it wants the mouse)
+  if (!locked() && e.code !== 'Escape' && e.code !== 'KeyP' && e.code !== 'KeyJ' && e.code !== 'KeyI' && e.code !== 'KeyH' && $('howto').classList.contains('hidden') && !webUI.open && !/^F\d+$/.test(e.code)) relock(); // ((0.99.37) not for the talent web: it wants the mouse)
   if (e.repeat && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC')) return;
   keys.add(e.code);
   // (0.99.35) C, running: a slide (and Space out of it, a long leap). Otherwise C (or Ctrl) walks, or runs again.
@@ -737,7 +788,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') { walking = !walking; note(walking ? 'Walking (Ctrl or C to run again).' : 'Running.'); }
   if (e.code === 'F3') { overlay = !overlay; $('stats').classList.toggle('hidden', !overlay); e.preventDefault(); }
   if (e.code === 'KeyB') addBot();
-  if (e.code === 'KeyH') { showTricks(); $('tricks').classList.toggle('hidden'); } // (0.99.35) the tricks
+  if (e.code === 'KeyH') toggleHowto(); // (1.5) how to play (the tricks among it)
   if (e.code === 'KeyP') toggleWeb(); // (0.99.37) the talent web
   if (e.code === 'KeyJ') toggleJournal(); // (1.0) the journal: what you are doing, and what you could
   if (e.code === 'KeyI') toggleGear(); // (1.1) gear
@@ -832,7 +883,7 @@ function hoverAt(x, y) {
   let best = null, bd = 34 * 34;
   for (const b of list) {
     if (b.dead || (b.x - me.x) ** 2 + (b.z - me.z) ** 2 > 60 * 60) continue;
-    tipV.set(b.x, (b.tall || 1.8) * 0.55, b.z).project(view.camera);
+    tipV.set(b.x, heightAt(b.x, b.z) + (b.tall || 1.8) * 0.55, b.z).project(view.camera);
     if (tipV.z > 1) continue;
     const sx = ((tipV.x + 1) / 2) * innerWidth, sy = ((1 - tipV.y) / 2) * innerHeight;
     const d = (sx - x) ** 2 + (sy - y) ** 2;
@@ -863,14 +914,25 @@ $('mp-head').addEventListener('click', () => $('mp').classList.toggle('folded'))
 addEventListener('wheel', (e) => { dist = Math.max(1.6, Math.min(10, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: true });
 
 /** Where the crosshair points, on the ground (looking up: straight ahead, 45 m off). */
+let camGround = null; // (1.5) the ground under the hero, as the camera follows it
 const aimDir = new THREE.Vector3();
 function aimPoint() {
   view.camera.getWorldDirection(aimDir);
   const c = view.camera.position;
-  if (aimDir.y < -0.02) {
-    const t = -c.y / aimDir.y;
-    const x = c.x + aimDir.x * t, z = c.z + aimDir.z * t;
-    if ((x - me.x) ** 2 + (z - me.z) ** 2 < 70 * 70) return { x, z };
+  // (1.5) where the look meets the hills: marched along the ray (half-metre steps, then refined)
+  if (aimDir.y < 0.25) {
+    let prev = 0;
+    for (let t = 0.5; t < 80; t += 0.5) {
+      const x = c.x + aimDir.x * t, y = c.y + aimDir.y * t, z = c.z + aimDir.z * t;
+      if (y <= world.land.heightAt(x, z)) {
+        let lo = prev, hi = t;
+        for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (c.y + aimDir.y * m <= world.land.heightAt(c.x + aimDir.x * m, c.z + aimDir.z * m)) hi = m; else lo = m; }
+        const hx2 = c.x + aimDir.x * hi, hz2 = c.z + aimDir.z * hi;
+        if ((hx2 - me.x) ** 2 + (hz2 - me.z) ** 2 < 70 * 70) return { x: hx2, z: hz2 };
+        break;
+      }
+      prev = t;
+    }
   }
   const h = Math.hypot(aimDir.x, aimDir.z) || 1;
   return { x: me.x + (aimDir.x / h) * 45, z: me.z + (aimDir.z / h) * 45 };
@@ -898,7 +960,7 @@ function leapPoint(range) {
   let best = null, bd = (Math.min(innerWidth, innerHeight) * 0.16) ** 2;
   for (const b of list) {
     if (b.dead || Math.hypot(b.x - me.x, b.z - me.z) > range + 2) continue;
-    tipV.set(b.x, (b.tall || 1.8) * 0.5, b.z).project(view.camera);
+    tipV.set(b.x, heightAt(b.x, b.z) + (b.tall || 1.8) * 0.5, b.z).project(view.camera);
     if (tipV.z > 1) continue;
     const d = (((tipV.x + 1) / 2) * innerWidth - cx) ** 2 + (((1 - tipV.y) / 2) * innerHeight - cy) ** 2;
     if (d < bd) { bd = d; best = b; }
@@ -992,6 +1054,7 @@ function note(text, html = false) {
   else $('note').textContent = text;
   $('note').classList.remove('hidden');
   noteT = 4;
+  document.body.style.setProperty('--noteH', `${$('note').offsetHeight + 8}px`); // (1.5) a companion's line stands above it
 }
 let hurtT = 0;
 dress(hero, startCls);
@@ -1374,12 +1437,59 @@ function gainXp(n, why = '') {
     fx.ring(me.x, me.z, 1.2, 0xfff0b0, 0.5);
     sound.play('levelup');
     $('lvlup').innerHTML = `Level ${now}<small>A little stronger, and a technique point: press P</small>`;
+    if (farmOpen()) coach.offer('web'); // (1.5)
     if (webUI.open) webUI.draw();
     $('lvlup').style.opacity = '1';
     clearTimeout(gainXp.t);
     gainXp.t = setTimeout(() => { $('lvlup').style.opacity = '0'; }, 2600);
   }
 }
+// ---- (1.5) the coach: each core move taught once, in the moment it first matters (coach.js)
+const coach = new Coach({ get learned() { return story.learned; }, set learned(v) { story.learned = v; } }, (html) => {
+  const el = $('coach');
+  if (html) { el.innerHTML = html; el.classList.remove('hidden'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  else el.classList.add('hidden');
+}, () => saveStory(story));
+const PATH_SKILLS = new Set(['leap', 'whirl', 'oath', 'ricochet', 'roll', 'deadeye']);
+let coachHeavyAt = 0; // (the heavy blow waits until the string has settled in)
+/** What you did and what came at you: the moment for a lesson, or the lesson done. */
+function coachEvent(ev) {
+  if (ev.type === 'hit' && isMe(ev.pid) && !ev.stored) {
+    const b = world.beasts[ev.id - 1];
+    if (!b || b.type === 'dummy') return;
+    coach.offer('combo');
+    if (coach.learned('combo') && coach.time > coachHeavyAt) coach.offer('heavy');
+    if (farmOpen() && !trial) coach.offer('skills');
+    return;
+  }
+  if (ev.type !== 'cast' || !isMe(ev.pid)) return;
+  const k = ev.skill;
+  if (k === 'basic' && ev.n === 3) { if (coach.done('combo')) coachHeavyAt = coach.time + 25; }
+  else if (k === 'dodge') { coach.done('dodge'); if (ev.perfect) { coach.done('perfect'); coach.offer('counter', true); } } // (the counter's moment will not wait)
+  else if (k === 'counter') coach.done('counter');
+  else if (k === 'heavy') coach.done('heavy');
+  else if (PATH_SKILLS.has(k)) coach.done('skills');
+  else if (k === 'phase') coach.done('phase');
+  else if (k === 'phaseFull' && story.phase) coach.offer('phase');
+}
+/** (1.5) How to play (H): every control, the lessons (ticked once learned) and the tricks. */
+function toggleHowto(open = $('howto').classList.contains('hidden')) {
+  sound.play('ui');
+  $('howto').classList.toggle('hidden', !open);
+  if (!open) { relock(); return; }
+  document.exitPointerLock();
+  showTricks();
+  $('howto-lessons').innerHTML = LESSONS.map((L) => `<div class="les ${coach.learned(L.id) ? 'done' : ''}"><span class="tick">${coach.learned(L.id) ? '✓' : '·'}</span><span class="txt"><kbd>${L.key}</kbd> ${L.text}</span></div>`).join('');
+  $('howto-count').textContent = `${coach.count} of ${LESSONS.length} lessons learned`;
+}
+$('howto-close').addEventListener('click', () => toggleHowto(false));
+/** A blow coming at you (its tell is up): dodge it, or, once you can, dodge it perfectly. */
+function lessonSeen(what) {
+  if (what !== 'wind') return;
+  if (!coach.learned('dodge')) coach.offer('dodge');
+  else coach.offer('perfect');
+}
+
 // ---- (0.99.37) the talent web: what you have taken, per path; P opens it
 function webOf(cls = me.cls) { return ((story.web || {})[cls] || []).slice(); }
 function applyWeb() {
@@ -1400,6 +1510,7 @@ function toggleWeb() {
   if (me.cls !== 'warrior' && me.cls !== 'archer') return note('The technique web opens once you have a path (Rowan\'s or Juni\'s). Your points wait for you.');
   document.exitPointerLock();
   webUI.show();
+  coach.done('web'); // (1.5)
 }
 $('web-close').addEventListener('click', () => toggleWeb());
 $('web-reset').addEventListener('click', () => { if (webOf().length && confirmReset()) { story.web[me.cls] = []; saveStory(story); applyWeb(); webUI.draw(); } });
@@ -1407,7 +1518,7 @@ function confirmReset() { const b = $('web-reset'); if (b.dataset.sure) { delete
 
 /** (0.99.38) Your progress (experience, talent webs, tricks) to the server, to keep with your account. */
 function sendProgress() {
-  if (net && net.ready) net.send({ t: 'progress', xp: story.xp || 0, web: story.web || {}, tricks: story.tricks || {}, gear: story.gear });
+  if (net && net.ready) net.send({ t: 'progress', xp: story.xp || 0, web: story.web || {}, tricks: story.tricks || {}, gear: story.gear, memory: me.memory || 0 }); // (1.5) the Memories too, for the echo
 }
 /** (0.99.38) The account's progress, when it is further on than this browser's: taken. */
 function takeProgress(msg) {
@@ -1463,8 +1574,36 @@ function drawJournal() {
   av.push(`<div class="jq repeat ${farm ? '' : 'done'}"><b>The Ash Rift</b><span>Five waves of the Unbound at the circle under the old watchtower (north), then a chest for all who stood in it. Higher tiers, better chests.</span><small>${farm ? `The watchtower's circle · best cleared: tier ${gear().rift || 0} · next: tier ${(gear().rift || 0) + 1}` : 'Opens once you have chosen a path (Quest 3)'}</small></div>`);
   av.push(`<div class="jq repeat"><b>World bosses</b><span>${Object.values(BOSSES).map((B) => B.name).join(', ')}: one in each wild corner of the land, back every twelve minutes or so. Mind the red circles: get out of them, roll, or jump.</span><small>Ashmaw in the far Wakewood (south-west) · Old Gorge in the far meadows (south-east) · the Cairn King on the far stony ground (north-east)</small></div>`);
   av.push(`<div class="jq repeat"><b>Elites and rare beasts</b><span>Ash-touched beasts (ember-glowing, bigger) always drop gear. Rarer still, named beasts (violet) drop the best of it, and now and then a unique.</span><small>Anywhere wild: the further from Sunmere, the more beasts there are</small></div>`);
+  // (1.5) the Dimension Link: who he was, and how much of it is back
+  const peak = linkPower(net && net.ready ? me.link : linkNow()), mem = me.memory || 0;
+  av.push(`<div class="jgroup qk feature">◈ The Dimension Link: Memories<small>Who you were in the other world (your Eternal gear there: Link ×${linkMult(peak).toFixed(2)} at your peak). Each Memory returns more of it, and a perk. What you become here strengthens every hero of yours there: +${Math.round(((me.level || 1) * 0.005 + mem * 0.02) * 100)}% health and power now.</small></div>`);
+  for (const [i, M2] of MEMORIES.entries()) {
+    const back = i <= mem;
+    av.push(`<div class="jq feature ${back ? '' : 'done'}"><b>${back ? '◆' : '◇'} ${M2.name}${back ? '' : ' (not yet)'}</b><span>${Math.round(M2.share * 100)}% of who you were · ${M2.perk}</span>${back ? '' : `<small>${MEMORY_HINTS[i] || ''}</small>`}</div>`);
+  }
   $('j-avail').innerHTML = av.join('');
 }
+/** (1.5) Back to the other world: saved here first, then the loading screen while the Verge opens. */
+function backThroughTear() {
+  saveStory(story);
+  try { sendProgress(); } catch { /* not signed in: nothing to send */ }
+  sound.play('phaseIn', me.x, me.z);
+  if (net) net.ws.close(1000, 'Back through the tear');
+  loading.show('Back through the tear');
+  setTimeout(() => { location.href = 'index.html?from=lacuna'; }, 700);
+}
+/** (1.5) Stepping into the crack: light, then nothing, then the glade. */
+async function crackIntro(a) {
+  a.bars(true);
+  await a.fade(1, 0);
+  await a.card([
+    'You step into the crack on the Verge.',
+    'There is light, and a sound like a great many doors closing, and then there is nothing at all.',
+    'When there is something again, you do not know your own name.',
+  ], { hold: 3 });
+}
+// (1.5) how each Memory comes back, said plainly in the journal
+const MEMORY_HINTS = ['', 'In the fight with Vesper, when the Link wakes.', 'Report to the Guild after the three contracts.', 'At the end of Act I, at the circle under the watchtower.', 'At level 30.', 'At level 45, with the Ash Rift beaten at tier 10.', 'At level 60, with the Ash Rift beaten at tier 20.'];
 function toggleJournal() {
   sound.play('ui');
   const open = $('journal').classList.contains('hidden');
@@ -1553,8 +1692,8 @@ function drawMenuKeys() {
   el.querySelector('[data-k="web"]').style.display = me.cls === 'warrior' || me.cls === 'archer' ? '' : 'none';
 }
 let menuKeysT = 0;
-for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else toggleJournal(); });
-const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, rng: lootRng, changed: gearChanged, toast });
+for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else if (k === 'howto') toggleHowto(); else toggleJournal(); });
+const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, cls: () => me.cls, rng: lootRng, changed: gearChanged, toast });
 function toggleGear() {
   sound.play('ui');
   const open = $('gear').classList.contains('hidden');
@@ -1634,11 +1773,24 @@ function gearEvent(ev) {
       g.bag = g.bag.filter((i) => i !== worst);
       g.shards += salvageValue(worst);
     }
+    // (1.5) as the first world does: an upgrade for your path is worn as it drops (if you want that), and a find no
+    // better than the grade you chose is salvaged at once (never a unique, never an upgrade)
+    const A = (g.auto = g.auto || { wear: true, salvage: 0, sort: 'grade' });
+    const up = isUpgrade(it, g.worn, me.level || 1, me.cls);
+    if (!up && A.salvage && it.r !== UNIQUE && it.r < A.salvage) {
+      g.shards += salvageValue(it);
+      saveStory(story);
+      note(`Salvaged: ${lootLine(it)} <span class="lootsalv">(+${salvageValue(it)} shards, auto-salvage)</span>`, true);
+      if (gearUI.open) gearUI.draw();
+      return;
+    }
     g.bag.push(it);
+    let wore = false;
+    if (up && A.wear && !cutscene.active) { wearItem(g, it); wore = true; gearChanged(); }
     saveStory(story);
     clearTimeout(gainXp.sync);
     gainXp.sync = setTimeout(sendProgress, 2000);
-    note(`Found: ${lootLine(it)}${ev.from ? ` (${escHtml(ev.from)})` : ''} · <b>I</b> to see your gear`, true); // (1.4.2) was shown as raw markup
+    note(wore ? `Wearing: ${lootLine(it)} <span class="lootup">▲ an upgrade</span>` : `Found: ${lootLine(it)}${ev.from ? ` (${escHtml(ev.from)})` : ''}${up ? ' <span class="lootup">▲ an upgrade</span>' : ''} · <b>I</b> to see your gear`, true); // (1.4.2) was shown as raw markup
     // (1.4.3) where gear is kept was not said anywhere: the first find says so plainly, and the Gear key glows while new
     // things wait in the bag
     if (!story.gearTold) { story.gearTold = true; saveStory(story); toast('Gear', 'Press I (or the Gear button by your skills) to wear what you find, and to compare it'); }
@@ -1673,6 +1825,8 @@ addEventListener('keydown', (e) => {
     if (n && btns[+n[1] - 1]) startRift(+btns[+n[1] - 1].dataset.t);
     else if (e.code === 'Escape' || e.code === 'KeyF') closeRiftPick();
     e.preventDefault(); e.stopImmediatePropagation();
+  } else if (!$('howto').classList.contains('hidden') && e.code === 'Escape') {
+    toggleHowto(false); // (1.5)
   } else if (!$('gear').classList.contains('hidden') && (e.code === 'Escape' || e.code === 'KeyI')) {
     toggleGear();
     e.preventDefault(); e.stopImmediatePropagation();
@@ -1778,7 +1932,7 @@ $('cs-skip').addEventListener('click', () => cutscene.skip());
 for (const id of ['cs-box', 'cs-card']) $(id).addEventListener('mousedown', () => cutscene.key('Click'));
 // (1.1) what is yours, not the story's: kept when the opening is played again (experience, talents, tricks, gear)
 const EARLY = () => STAGE_ORDER.slice(0, STAGE_ORDER.indexOf('path'));
-const KEEP = ['xp', 'xpq', 'web', 'tricks', 'gear', 'featXp', 'bounty', 'bountiesDone'];
+const KEEP = ['xp', 'xpq', 'web', 'tricks', 'gear', 'featXp', 'bounty', 'bountiesDone', 'learned']; // (1.5) lessons learned stay learned
 const kept = () => Object.fromEntries(KEEP.filter((k) => story[k] !== undefined).map((k) => [k, story[k]]));
 $('replay').addEventListener('click', () => { story = { stage: 'new', ...kept() }; trial = null; $('choose').classList.add('hidden'); saveStory(story); playOpening(); });
 // (1.1) here to hunt: a minute's read of the story so far, then straight to choosing a path
@@ -1851,7 +2005,7 @@ function drawMarker() {
   const d = Math.hypot(lead.x - me.x, lead.z - me.z);
   // (1.2.1) past how far the game draws (the far plane), a point projects as if it were behind you: the marker for a
   // far place went to the bottom of the screen ("under the ground"). It is placed along the same line, nearer.
-  const cp = view.camera.position, ex = lead.x - cp.x, ey = 2.3 - cp.y, ez = lead.z - cp.z, el = Math.hypot(ex, ey, ez) || 1, near = Math.min(el, 60) / el;
+  const cp = view.camera.position, ex = lead.x - cp.x, ey = heightAt(lead.x, lead.z) + 2.3 - cp.y, ez = lead.z - cp.z, el = Math.hypot(ex, ey, ez) || 1, near = Math.min(el, 60) / el;
   markV.set(cp.x + ex * near, cp.y + ey * near, cp.z + ez * near).project(view.camera);
   let x = ((markV.x + 1) / 2) * innerWidth, y = ((1 - markV.y) / 2) * innerHeight;
   const m = 24;
@@ -2022,6 +2176,9 @@ function nearestUse() {
   if (SIDE_QUESTS.bounty.opens(story) && story.stage !== 'crystal' && Math.hypot(me.x - BOARD_AT.x, me.z - BOARD_AT.z) < 3) best = { label: story.bounty && story.bounty.got >= story.bounty.n ? 'Hand in your bounty' : 'The Guild\'s board (bounties)', fn: openBoard }, bd = Math.hypot(me.x - BOARD_AT.x, me.z - BOARD_AT.z);
   // (1.1) the Ash Rift
   if (farmOpen() && !ashRift && !['tower', 'wards'].includes(story.stage)) { const d = Math.hypot(me.x - RIFT_AT.x, me.z - RIFT_AT.z); if (d < 4 && d < bd) { best = { label: 'Open the Ash Rift', fn: openRiftPick }; bd = d; } }
+  // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
+  // Verge in the other world
+  if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Back through the tear (to the Verge)', fn: backThroughTear };
   for (const u of uses) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
@@ -2238,12 +2395,12 @@ const TRICKS = [
   { id: 'slideJump', text: 'Slide: <span class="k">C</span> while running, then <span class="k">Space</span> out of it for a long leap' },
   { id: 'jump2', text: 'Double jump: <span class="k">Space</span> again in the air' },
   { id: 'kick', text: 'Wall kick: in the air beside a tree, a rock or a wall, <span class="k">Space</span> (it gives your double jump back)' },
-  { id: 'rock', text: 'Stand on top of a rock taller than you' },
+  { id: 'rock', text: 'Stand on top of a rock or a roof taller than you' },
   { id: 'launch', text: 'Berserker: <span class="k">Space</span> as Skyfall lands (a bounce). Sharpshooter: look down in mid-air and shoot (a recoil)' },
   // (1.3) fighting well
   { id: 'finisher', text: 'A full string: click four times in a row, and the fourth blow is the big one' },
   { id: 'fullHeavy', text: 'Perfect release: hold <span class="k">left click</span> and let go just as the ring fills (not after)' },
-  { id: 'perfect', text: 'Perfect dodge: <span class="k">Shift</span> just before a blow lands (watch for the wind-up)' },
+  { id: 'perfect', text: 'Perfect dodge: <span class="k">Shift</span> as the ring closes on the diamond over a beast (its blow landing)' },
   { id: 'counter', text: 'Counter: strike straight after a perfect dodge' },
   { id: 'plunge', text: 'With a sword or fists: jump, and strike in the air to plunge onto what is below' },
 ];
@@ -2267,7 +2424,7 @@ function learnt(id) {
 /** Your own moves, as the sim reports them: which tricks they were. */
 function trickEvent(ev) {
   if (ev.type !== 'cast' || !isMe(ev.pid)) return;
-  if (ev.skill === 'jump') { hopRun = ev.bhop ? hopRun + 1 : 0; if (hopRun >= 3) learnt('bhop'); else if (!$('tricks').classList.contains('hidden')) showTricks(); }
+  if (ev.skill === 'jump') { hopRun = ev.bhop ? hopRun + 1 : 0; if (hopRun >= 3) learnt('bhop'); else if (!$('howto').classList.contains('hidden')) showTricks(); }
   else if (ev.skill === 'slideJump') learnt('slideJump');
   else if (ev.skill === 'jump2') learnt('jump2');
   else if (ev.skill === 'kick') learnt('kick');
@@ -2289,7 +2446,7 @@ function houndsFight(foes) {
     call: () => bark([['rowan', 'We\'ll hold the flanks. The kill\'s yours, Sprout: that\'s how you learn.']]),
     strike(who, b, a) {
       if (b.dead || !world.players.get(1)) return;
-      if (who === 'juni') { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1; fx.shot({ x: a.x, z: a.z, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d, speed: 45, range: Math.max(0, d - 0.6), kind: 'arrow', y: 1.3 }); }
+      if (who === 'juni') { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1; fx.shot({ x: a.x, z: a.z, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d, speed: 45, range: Math.max(0, d - 0.6), kind: 'arrow', y: heightAt(a.x, a.z) + 1.3 }); }
       if (who === 'sorrel') fx.ring(b.x, b.z, 1.2, 0xff8a3a, 0.4);
       world.hurt(b, world.players.get(1), HOUND_HIT[who]);
     },
@@ -2690,7 +2847,27 @@ function nearestFoe() {
 // where the story stands when the page opens
 drawMenuKeys(); // (1.4.3)
 if (story.phaseGift) { delete story.phaseGift; saveStory(story); setTimeout(() => toast('Phasewalk is yours', 'The Link has been open since the fight with Vesper: fight (blows, dodges, perfect ones most) to fill it; V when full'), 4500); } // (1.4.2)
-if (story.stage === 'new') setTimeout(playOpening, 300);
+// (1.5) come through the crack on the Verge (the other world): a moment of falling first, then the opening
+const fromCrack = params.get('from') === 'crack';
+// (1.5) the way in is the crack: a story not yet begun opens only through it (or for a hero this browser knows has
+// beaten the four Granted). A story already under way goes on as it was. (?timescale and ?story are for testing.)
+function grantedHere() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('stunned-arena-save-')) continue;
+      const s = JSON.parse(localStorage.getItem(k) || 'null');
+      if (!s) continue;
+      if (['ianitor', 'arbiter', 'desiderium', 'fiat'].every((t) => s.bossKills && s.bossKills[t] > 0)) return true;
+      if (s.acctLives && Object.values(s.acctLives).some((l) => l && l.caelum)) return true;
+    }
+  } catch { /* private window: no saves to read */ }
+  return false;
+}
+const gated = story.stage === 'new' && !fromCrack && !params.has('timescale') && !params.has('story') && !grantedHere();
+if (gated) $('gate').classList.remove('hidden');
+else if (story.stage === 'new') setTimeout(() => (fromCrack ? runScene(crackIntro).then(playOpening) : playOpening()), 300);
+else if (fromCrack) setTimeout(() => toast('Through the crack', 'The other side, as you left it'), 1500);
 else if (story.stage === 'stumble') {
   me.x = TEAR.x + 1.5; me.z = TEAR.z + 3.5;
   riftClosing = 0.93;
@@ -2818,7 +2995,7 @@ function frame(now) {
   // together: say where you are, ten times a second (and see how long the server takes to answer, now and then)
   if (net && net.ready && now - net.sentAt >= 1000 / SEND_HZ) {
     net.sentAt = now;
-    net.send({ t: 'pos', x: +me.x.toFixed(3), z: +me.z.toFixed(3), y: +me.y.toFixed(2), f: +me.facing.toFixed(3), m: me.moving ? 1 : 0, p: me.pace });
+    net.send({ t: 'pos', x: +me.x.toFixed(3), z: +me.z.toFixed(3), y: +Math.max(0, me.y - world.land.heightAt(me.x, me.z)).toFixed(2), f: +me.facing.toFixed(3), m: me.moving ? 1 : 0, p: me.pace }); // (1.5) y: above the hill
     if (now - net.pingAt > 2000) { net.pingAt = now; net.send({ t: 'ping', at: now }); }
   }
   // what happened here (together, only your own shots and blows: the server tells you the rest)
@@ -2844,9 +3021,12 @@ function frame(now) {
     view.camera.position.copy(camPos);
     view.camera.lookAt(camPos.x + lx * 10, camPos.y + ly * 10, camPos.z + lz * 10);
   } else {
-    camTarget.set(hx + rx * 0.5, HERO_H * 1.05 + heroY * 0.6, hz + rz * 0.5); // (follows a hop a little, not all the way: less bobbing)
+    // (1.5) on the hills: the ground under him followed smoothly, a hop above it only a little (less bobbing)
+    const under = world.land.groundAt(hx, hz, heroY + 0.1);
+    camGround = camGround === null || Math.abs(camGround - under) > 6 ? under : camGround + (under - camGround) * Math.min(1, dt * 8);
+    camTarget.set(hx + rx * 0.5, HERO_H * 1.05 + camGround + Math.max(0, heroY - camGround) * 0.6, hz + rz * 0.5);
     camPos.set(camTarget.x - lx * dist, camTarget.y - ly * dist, camTarget.z - lz * dist);
-    if (camPos.y < 0.35) camPos.y = 0.35;
+    { const floor = world.land.heightAt(camPos.x, camPos.z) + 0.35; if (camPos.y < floor) camPos.y = floor; } // never inside a hill
     view.camera.position.copy(camPos);
     view.camera.lookAt(camTarget.x + lx * 10, camTarget.y + ly * 10, camTarget.z + lz * 10);
   }
@@ -2884,13 +3064,13 @@ function frame(now) {
       const s = seen.get(PLAYER_ID + pid);
       o.hero.group.visible = !!s;
       if (!s) { o.label.style.display = 'none'; continue; }
-      o.hero.group.position.set(s.x, 0, s.z);
+      o.hero.group.position.set(s.x, world.land.heightAt(s.x, s.z), s.z); // (1.5) on the hill there (their height above it: below)
       o.hero.group.rotation.y = Math.PI / 2 - s.facing;
       // (0.99.35) their height, as the server last told it (a rock's top, a double jump), fading if it stops
       const ay = airOf.get(pid);
       const y = ay && performance.now() - ay.at < 400 ? ay.y : undefined;
       pose(o.hero, adt, { moving: s.moving, speed: 5.6, dead: s.dead, y });
-      proj.set(s.x, 2.35, s.z).project(view.camera);
+      proj.set(s.x, heightAt(s.x, s.z) + 2.35 + (ay && performance.now() - ay.at < 400 ? ay.y : 0), s.z).project(view.camera);
       const off = proj.z > 1 || Math.hypot(s.x - hx, s.z - hz) > 60;
       o.label.style.display = off ? 'none' : '';
       if (!off) o.label.style.transform = `translate(${((proj.x + 1) / 2) * innerWidth}px, ${((1 - proj.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
@@ -2903,6 +3083,7 @@ function frame(now) {
   }
   fx.update(dt * slow, fxBeasts, view.camera, innerWidth, innerHeight, !!me.oath, hx, hz);
   cfx.update(dt * slow);
+  coach.tick(dt, cutscene.active || !!trial || !!(boss && boss.lesson) || me.dead || webUI.open || !$('howto').classList.contains('hidden')); // (1.5)
   // (1.3.2) a Phasewalk: the world drained and slowed (alone), the music muffled, and a trail of coloured echoes
   $('screenfx').classList.toggle('phase', phasing);
   // (1.4.2) the other side: the world drains to ink (its gold, the Link's threads, still glows through)
@@ -2957,10 +3138,10 @@ function frame(now) {
   view.render();
   drawHud();
   // notes, chat fading, overlay twice a second
-  if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.add('hidden');
+  if (noteT > 0 && (noteT -= dt) <= 0) { $('note').classList.add('hidden'); document.body.style.setProperty('--noteH', '0px'); }
   // (1.4.2) walking stays on until Ctrl or C again: say so for as long as it is on (the note goes in 4 s, and
   // players were left walking without knowing how to run)
-  if ((menuKeysT -= dt) <= 0) { menuKeysT = 1; drawMenuKeys(); } // (1.4.3) the web's key appears once a path is chosen
+  if ((menuKeysT -= dt) <= 0) { menuKeysT = 1; drawMenuKeys(); if (!cutscene.active) checkMemory(); } // (1.4.3) the web's key appears once a path is chosen; (1.5) a Memory back?
   $('walkchip').classList.toggle('hidden', !walking || cutscene.active || !!hero.anim.carry);
   $('hurt').style.opacity = hurtT > 0 ? String((hurtT -= dt) / 0.35) : '0';
   if (chatLines.length) {
@@ -2997,7 +3178,7 @@ function frame(now) {
   }
 }
 requestAnimationFrame(frame);
-note('Click to look around. Left click to attack (again and again for a string; hold for a heavy blow), Shift to dodge, Q E R for skills, 1-2 to change class. Space to jump. Hold T for emotes, Y for emoticons. Hold Alt to use the mouse.');
+note('Click to look around. Left click to attack, Shift to dodge, Space to jump. H shows how to play.');
 setTimeout(featureCheck, 3000); // (1.0) New Content already done in an older save: its reward, once
 applyGear(); // (1.1) what you wear
 // (1.1.4) for the playtest bots (tools/playtest): what a player would see, and a few ways to act

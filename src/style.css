@@ -1560,3 +1560,11 @@ body.shoulder-on #boss-box { transform: translateY(40px); }
 /* (1.4.2) walking on: how to run again */
 #walkchip { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); padding: 3px 10px; border-radius: 10px; background: rgba(10, 14, 24, 0.72); color: #cfd8e8; font: 600 12px system-ui; pointer-events: none; z-index: 30; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 #walkchip b { color: #fff; padding: 0 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
+
+/* (1.5) the crack on the Verge, open: what's on the other side, and the way through */
+.crack-go p { margin: 0 0 10px; }
+.crack-go b { color: #f3d58a; }
+.crack-go .primary { margin-top: 4px; box-shadow: 0 0 18px rgba(200, 160, 255, 0.35); }
+/* (1.5) the controls, folded away in the pause menu */
+.pause-controls summary { cursor: pointer; }
+.pause-controls .controls { max-height: 40vh; overflow: auto; margin-top: 8px; font-size: 13px; }

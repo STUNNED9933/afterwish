@@ -595,5 +595,27 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   check('...leaving it, the other stays', sv.players.get(B).copy === kb && kb.world.heroes.length === 1);
 }
 
+// ---- (1.5) the Lacuna echo online: from the account's own record there, not the browser's word
+{
+  const os = await import('node:os');
+  const { AccountStore } = await import('../game-server/accounts.mjs');
+  const store = new AccountStore(fs.mkdtempSync(os.default.tmpdir() + '/aw-echo-'));
+  const far = store.signIn('google', 'g-echo', 'Far'), near = store.signIn('google', 'g-none', 'Near');
+  store.setLacuna(far.id, { xp: 1e8, web: {}, tricks: {}, memory: 6 });
+  const box = new Map();
+  const sv = new ServerWorld({ send: (c, m) => box.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', seed: 31, accounts: store });
+  const join = (acct, name) => {
+    const k = {}; box.set(k, []);
+    sv.message(k, hello(name, 'warrior', { session: store.newSession(acct.id), save: { v: 2, level: 50, lacunaEcho: { level: 60, memory: 6 } } }));
+    const pid = box.get(k).find((m) => m.t === 'welcome').pid;
+    const pl = sv.players.get(pid), w = pl.copy.world;
+    return w.as(w.heroByPid(pid), (q) => q);
+  };
+  const a = join(far, 'Far'), b = join(near, 'Near');
+  check('Lacuna echo online (1.5): a hero is stronger for what the account became over there', a.lacunaEcho && a.lacunaEcho.level === 60 && a.stats.maxHp > b.stats.maxHp * 1.3 && a.stats.ad > b.stats.ad * 1.3, `${a.stats.maxHp} vs ${b.stats.maxHp}`);
+  check('...a browser claiming an echo it has not earned gets none', !(b.lacunaEcho && b.lacunaEcho.level));
+  clearTimeout(store.timer);
+}
+
 console.log(`${pass} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

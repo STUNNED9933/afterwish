@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Lacuna opens: the crack on the Verge, real hills, and a game that teaches itself (1.5.0)
+
+- **Lacuna is part of the game.** Once your account has beaten all four of the Granted in Caelum, the crack in the air on the Verge widens and lets you through. Your hero falls into the other side and wakes there with almost nothing. Back through the tear in the Wakewood glade (once you have a path) returns you to the Verge. A Lacuna story already under way carries on as it was; a new one starts only through the crack.
+- **Each world makes the other stronger.** What you become in Lacuna (its level, and the Memories that come back) adds health and power to every hero in the first world: about +42% at level 60 with every Memory back. Lacuna's Link power also returns a Memory at a time, so the hero grows back towards his peak.
+- **Loading screens instead of frozen frames**, in both worlds. The game now prepares models, textures and shaders before you see them, so the first sight of a boss or a new map no longer hangs the page. Tips fill the wait.
+- **Real hills everywhere in Lacuna.** The land rises and falls. Houses have roofs you can climb, and rocks and roofs can be stood on. Beasts, blows and spell marks all follow the ground.
+- **Gear looks after itself** (as in the first world): better finds are worn for you, what you'd never wear is salvaged, and the bag sorts itself. Each can be turned off. You can also lock a piece, wear all upgrades at once, shift-click to salvage and double-click to wear. Each piece shows what it would change.
+- **Fights you can read:**
+  - A beast about to strike shows a red diamond with a ring closing on it. The blow lands as they meet, so dodge then for a perfect dodge. Blows from off screen are pinned to the edge they come from.
+  - A beast you hit flashes white.
+- **A coach teaches each move once**, at the moment it first matters: the four-blow string, dodging, the perfect dodge, the counter, the heavy blow, your path's skills, Phasewalk and the technique web. Each lesson goes away as soon as you do it, and never covers a cutscene.
+- **H shows how to play:** every key, which lessons you've learned, and the optional tricks. A Help button sits by Gear, Web and Journal.
+- **Phasewalk's button is the biggest one.** A gold ring fills round it and it says READY when full.
+- **No more crash after a long session.** Every dodge and heavy blow left a little piece of GPU memory behind (the afterimage's bones), as did Lacuna's cutscene cast and the first world's Shadowdancer shadows. Over an hour or so the page ran out and crashed. All of these are now freed.
+- **Server-world heroes get the echo too,** worked out from the account's own Lacuna record rather than the browser's word.
+- **Smaller fixes:**
+  - Companions, beasts and leap landings no longer pass through rocks that sit in a hollow.
+  - A cutscene's camera is never placed inside a house.
+  - A companion's line no longer sits on top of a note.
+  - Lacuna's page is no longer labelled a test land.
+  - (First world) The controls are in the pause menu too.
+
 ### Two fixes for playing on a server (1.4.5)
 
 - **The Shadowdancer's swap works online.** On a server, your page calls you player 0, but the afterimages the server sends carry its own id for you. So the swap indicator, and the camera moving to the afterimage, never found yours. Offline it always worked.

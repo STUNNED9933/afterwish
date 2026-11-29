@@ -7,6 +7,7 @@ import { LandWorld, TICK, WAKE } from '../src/lacuna/sim.js';
 import { Interest, apply, decode, SEE, SEND_HZ, PLAYER_ID } from '../src/lacuna/net.js';
 import { streets } from '../src/lacuna/crowd.js';
 import { makeRng } from '../src/sim/rng.js';
+import { Coach, LESSONS, COACH } from '../src/lacuna/coach.js';
 
 let pass = 0, failed = 0;
 function check(name, ok, info = '') {
@@ -40,7 +41,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- walking it: never inside anything, never off the edge
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const p = w.addPlayer(1);
   const rng = makeRng(11);
   let inside = 0, off = 0;
@@ -56,7 +57,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- beasts sleep away from players
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const me = w.addPlayer(1);
   const far = w.beasts.filter((b) => Math.hypot(b.x - me.x, b.z - me.z) > 200);
   const before = far.map((b) => [b.x, b.z]);
@@ -76,7 +77,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   check('...run and it gives up (goes home, or falls asleep once you are past ' + WAKE + ' m)', wolf.state !== 'chase' || !wolf.awake, `${wolf.state} awake=${wolf.awake}`);
   // (1.2.1) patience: pulled at the edge of its ground, it does not reset at once; it gives up only after a while
   {
-    const w2 = new LandWorld(), me2 = w2.addPlayer(1);
+    const w2 = new LandWorld({ flat: true }), me2 = w2.addPlayer(1);
     const wf = w2.beasts.find((b) => b.type === 'wolf' && !b.gone && !b.rank && Math.hypot(b.x, b.z) > 150);
     me2.x = wf.hx + 40; me2.z = wf.hz; wf.x = wf.hx + 28; wf.z = wf.hz; // near the end of its leash (30) from home
     for (let s = 0; s < 30 * 1; s++) w2.step(TICK);
@@ -93,7 +94,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- cost: nine players spread over the land
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   for (let k = 0; k < 9; k++) { const a = (k / 9) * 6.283; w.addPlayer(k + 1, { x: Math.cos(a) * 170, z: Math.sin(a) * 170 }); }
   const rng = makeRng(3);
   const t0 = performance.now();
@@ -107,7 +108,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- sync: what each player is told, and how much
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const rng = makeRng(8);
   const pids = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   for (const k of pids) { const a = (k / 9) * 6.283, r = k === 1 ? 30 : 60 + (k % 3) * 60; w.addPlayer(k, { x: Math.cos(a) * r, z: Math.sin(a) * r }); }
@@ -154,8 +155,8 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   check('...each slot counted once, at its best across every class (worn or put away; only Eternal pieces)', L.weapon === 12 && L.ring === 22 && !L.helm && !L.chest);
   // a clear spot on the meadow, a beast placed there by hand
   const setup = (cls, link = all(10)) => {
-    const w = new LandWorld();
-    const p = w.addPlayer(1, { x: 60, z: 60 }, { cls, link, linked: true });
+    const w = new LandWorld({ flat: true });
+    const p = w.addPlayer(1, { x: 60, z: 60 }, { cls, link, linked: true, memory: 6 }); // (1.5) at his peak: every Memory back (the numbers below are the Link's full strength)
     p.x = 60; p.z = 60;
     for (const b of w.beasts) { b.dead = true; b.diedAt = 1e9; } // the land emptied for the test
     const put = (type, x, z) => { const b = w.beasts.find((q) => q.type === type && q.dead && q.diedAt === 1e9); b.dead = false; b.hp = b.maxHp; b.x = b.hx = x; b.z = b.hz = z; b.state = 'idle'; b.chunk = chunkOf(x, z).i; w.byChunk.forEach((l) => { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); }); w.byChunk[b.chunk].push(b); return b; };
@@ -350,6 +351,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // (1.3.2) the Phasewalk: shut until the Link opens it; filled only by fighting well; V when full; haste while it lasts
   {
     const { w, p, put } = setup('warrior');
+    w.setMemory(1, 1); // (1.5) the Link just woken: no Memory's perks yet
     const wf = put('wolf', 61.5, 60);
     wf.hp = wf.maxHp = 1e6;
     w.hurt(wf, p, 1);
@@ -389,6 +391,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // what is held, the blow kept until time lets go, then landing at once, 1.3 times over
   {
     const { w, p, put } = setup('warrior');
+    w.setMemory(1, 1); // (1.5) the Link just woken: no Memory's perks yet
     w.openPhase(1);
     const wf = put('wolf', p.x + 2, p.z);
     wf.hp = wf.maxHp = 1e7;
@@ -409,10 +412,58 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   {
     const { w, p, put } = setup('archer');
     w.openPhase(1, true);
+    w.setMemory(1, 1);
     const ws = [0, 1, 2].map((i) => { const b = put('wolf', p.x + 6 + i * 2, p.z + i - 1); b.hp = b.maxHp = 1e7; return b; });
     w.act(1, 'V', 0, 0);
     steps(w, 3);
     check('...the Sharpshooter\'s Falling Tears: six volleys out of the air on everything held near her', ws.every((b) => b.held && b.stored > 0) && w.events.filter((e) => e.type === 'cast' && e.skill === 'tears').length === PHASE.strike.archer.volleys, ws.map((b) => Math.round(b.stored || 0)).join());
+  }
+  // (1.5) the hills: the same height everywhere it is asked, flat where people built, walked up and down on your feet;
+  // a roof can be stood on, and up there a wolf cannot reach you
+  {
+    const { heightAt, TOWN, TRAINING, Land } = await import('../src/lacuna/land.js');
+    check('Hills (1.5): Sunmere and the training ground are flat; the land elsewhere rises and falls (and the same twice)', heightAt(TOWN.x, TOWN.z) === 0 && heightAt((TRAINING.x0 + TRAINING.x1) / 2, (TRAINING.z0 + TRAINING.z1) / 2) === 0 && Math.abs(heightAt(160, -55)) > 2 && heightAt(160, -55) === heightAt(160, -55));
+    const w = new LandWorld();
+    for (const b of w.beasts) { b.dead = true; b.diedAt = 1e9; }
+    const p = w.addPlayer(1, { x: 150, z: -40 });
+    check('...a hero starts on the ground where he stands', Math.abs(p.y - w.land.heightAt(p.x, p.z)) < 0.01, `${p.y.toFixed(2)} vs ${w.land.heightAt(p.x, p.z).toFixed(2)}`);
+    let worst = 0, lo = Infinity, hi = -Infinity;
+    w.input(1, { mx: 1, mz: 0.2 });
+    for (let i = 0; i < 150; i++) { w.step(TICK); worst = Math.max(worst, p.y - w.land.groundAt(p.x, p.z, p.y)); lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); }
+    w.input(1, { mx: 0, mz: 0 });
+    check('...walking five seconds over the hills, his feet stay on the ground (up and down)', worst < 0.1 && hi - lo > 0.5, `off the ground by ${worst.toFixed(3)}, rose and fell ${(hi - lo).toFixed(2)} m`);
+    const h = w.land.houses.find((q) => !q.guild);
+    p.x = h.x; p.z = h.z; p.y = h.ridge + 1; p.vy = 0; p.vx = p.vz = 0; // (still: not carrying the walk's speed onto it)
+    steps(w, 1);
+    check('...a roof can be stood on (its ridge, here)', Math.abs(p.y - h.ridge) < 0.05, `${p.y.toFixed(2)} on a ${h.ridge.toFixed(2)} m ridge`);
+    const wolf = w.beasts.find((q) => q.type === 'wolf');
+    wolf.dead = false; wolf.hp = wolf.maxHp; wolf.x = wolf.hx = h.x + h.hw + 1.2; wolf.z = wolf.hz = h.z; wolf.state = 'chase'; wolf.target = 1; wolf.pat = 1;
+    const hp = p.hp;
+    steps(w, 3);
+    check('...and up there a wolf cannot reach him (it gives up)', p.hp === hp, `${hp - p.hp} taken`);
+  }
+  // (1.5) gear, as the first world has it: upgrades judged for your path; salvage never takes a locked piece or an upgrade
+  {
+    const { isUpgrade, bestUpgrades, bulkable, itemValue } = await import('../src/lacuna/gearui.js');
+    const sword = { id: 's', slot: 'weapon', r: 2, ilvl: 10, base: 'Ridge Sword', aff: [['melee', 0.06], ['aspd', 0.04]] };
+    const bow = { id: 'b', slot: 'weapon', r: 2, ilvl: 10, base: 'Ridge Sword', aff: [['proj', 0.06], ['pierce', 0.04]] };
+    const g = { worn: { weapon: { id: 'w', slot: 'weapon', r: 2, ilvl: 10, base: 'Ridge Sword', aff: [['air', 0.01]] } }, bag: [sword, bow] }; // (the same grade and level: only the affixes differ)
+    check('Gear (1.5): a sword of blade damage is an upgrade for the Berserker, not for the Sharpshooter, and the bow the other way', isUpgrade(sword, g.worn, 20, 'warrior') && !isUpgrade(bow, g.worn, 20, 'warrior') && isUpgrade(bow, g.worn, 20, 'archer') && itemValue(sword, 'archer') < itemValue(sword, 'warrior'));
+    check('...Wear every upgrade picks the best per slot for your path', bestUpgrades(g, 20, 'warrior').weapon === sword && bestUpgrades(g, 20, 'archer').weapon === bow);
+    check('...too high a level is never an upgrade (it cannot be worn yet)', !isUpgrade({ ...sword, ilvl: 30 }, g.worn, 20, 'warrior'));
+    const junk = { id: 'j', slot: 'helm', r: 0, ilvl: 1, base: 'Leather Cap', aff: [] };
+    g.worn.helm = { id: 'h', slot: 'helm', r: 2, ilvl: 10, base: 'Banded Helm', aff: [['hp', 0.05]] };
+    check('...salvage takes a worse common piece, never a locked one, nor an upgrade', bulkable(junk, g, 20, 'warrior') && !bulkable({ ...junk, locked: true }, g, 20, 'warrior') && !bulkable(sword, g, 20, 'warrior'));
+  }
+  // (1.5) the Memories' perks: Phasewalk fills faster, lasts longer, strikes and bursts harder
+  {
+    const { w, p, put } = setup('warrior');
+    w.openPhase(1);
+    w.setMemory(1, 6);
+    p.phase = 0; w.addPhase(p, 10);
+    const t0 = PHASE.time;
+    p.phase = PHASE.max; w.act(1, 'V', 0, 0); w.step(TICK);
+    check('Memory perks (1.5): at his peak Phasewalk fills 20% faster and lasts a second longer', Math.abs(p.phaseT - (t0 + 1 - TICK)) < 0.05, p.phaseT.toFixed(2));
   }
   // (1.4.2) in a cutscene, the land's beasts leave you be: a chasing one gives up and goes home, an idle one never wakes
   {
@@ -429,6 +480,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // (1.4.2) the world round a Phasewalker is held in time: a beast near him all but stops, one far off does not
   {
     const { w, p, put } = setup('warrior');
+    w.setMemory(1, 1); // (1.5) the Link just woken: no Memory's perks yet
     w.openPhase(1, true);
     const nearW = put('wolf', p.x + 6, p.z), farW = put('wolf', p.x + 40, p.z);
     for (const b of [nearW, farW]) { b.hp = b.maxHp = 1e6; }
@@ -515,7 +567,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   const conn = () => { const c = {}; box.set(c, []); return c; };
   const run = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) room.tick(1 / 60); };
   const a = conn(), b = conn();
-  room.message(a, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'Signed', cls: 'archer', session: 'good', linked: true, link: { weapon: 30, helm: 30, chest: 30, boots: 30, ring: 30 } });
+  room.message(a, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'Signed', cls: 'archer', session: 'good', linked: true, level: 60, memory: 6, link: { weapon: 30, helm: 30, chest: 30, boots: 30, ring: 30 } });
   room.message(b, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'Guest', cls: 'warrior', session: 'nope', link: { weapon: 99, helm: 'x' } });
   const wa = box.get(a).find((m) => m.t === 'welcome'), wb = box.get(b).find((m) => m.t === 'welcome');
   check('Lacuna server combat: signed in, the Link is your account\'s own Eternal gear (not what the page claims)', wa.linkFrom === 'account' && wa.link.weapon === 15 && room.world.players.get(wa.pid).mult > 3);
@@ -551,7 +603,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 
 // ---- jumping
 {
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const p = w.addPlayer(1);
   const ok = w.jump(1);
   let top = 0, t = 0;
@@ -559,7 +611,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   check('Lacuna jump: Space hops about a metre and lands again in under a second', ok && top > 0.8 && top < 1.2 && t < 30 && p.y === 0, `${top.toFixed(2)} m, ${((t + 1) / 30).toFixed(2)} s`);
   // (0.99.35) and once more in the air (the double jump), but not a third time
   {
-    const w2 = new LandWorld(), q = w2.addPlayer(1, { x: 0, z: -60 });
+    const w2 = new LandWorld({ flat: true }), q = w2.addPlayer(1, { x: 0, z: -60 });
     w2.jump(1);
     for (let i = 0; i < 9; i++) w2.step(TICK);
     w2.jump(1);
@@ -734,18 +786,29 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 {
   // (0.99.22) the Link sleeps until the story wakes it
   const { LandWorld: LW } = await import('../src/lacuna/sim.js');
-  const w = new LW();
+  const w = new LW({ flat: true });
   const all = { weapon: 10, helm: 10, chest: 10, boots: 10, ring: 10 };
   const asleep = w.addPlayer(1, undefined, { cls: 'warrior', link: all });
-  const awake = w.addPlayer(2, undefined, { cls: 'warrior', link: all, linked: true });
+  const awake = w.addPlayer(2, undefined, { cls: 'warrior', link: all, linked: true, memory: 6 });
   check('The Link sleeps until the story wakes it: Eternal gear lends nothing before (x1), x3 after', asleep.mult === 1 && Math.abs(awake.mult - 3) < 1e-9);
+  {
+    // (1.5) Memories: he remembers a tenth of who he was at first, more with each Memory, all of it at the end
+    const { memoryOf, memoryShare, memoryCap, echoOf } = await import('../src/lacuna/memory.js');
+    const fresh = w.addPlayer(3, undefined, { cls: 'warrior', link: all, linked: true });
+    check('Memories (1.5): a hero just through the tear has a tenth of his peak (x1.2 of x3)', Math.abs(fresh.mult - (1 + (3 - 1) * 0.1)) < 1e-9, fresh.mult);
+    w.setMemory(3, 3);
+    check('...each Memory back returns more of it (The White Keep: half)', Math.abs(fresh.mult - 2) < 1e-9, fresh.mult);
+    check('...Memories come back with the story, then level and the rift', memoryOf({ stage: 'path' }) === 0 && memoryOf({ stage: 'mourning', vesper: 'dead' }) === 1 && memoryOf({ stage: 'act2', vesper: 'dead', level: 30 }) === 4 && memoryOf({ stage: 'act2', vesper: 'dead', level: 60, rift: 20 }) === 6 && memoryOf({ stage: 'act2', vesper: 'dead', level: 60, rift: 5 }) === 4);
+    check('...the server caps what a page claims by level (a level-10 hero cannot have Who You Were)', memoryCap(10) === 3 && memoryCap(60) === 6);
+    check('...and the other way: the first world is stronger for him (+30% at level 60, +12% for every Memory)', Math.abs(echoOf({ level: 60, memory: 6 }) - 0.42) < 1e-9 && echoOf({ level: 10, memory: 6 }) === 10 * 0.005 + 3 * 0.02 && echoOf(null) === 0);
+  }
   console.log(`${pass} passed, ${failed} failed (after the Link)`);
 }
 
 {
   // (0.99.24) the hero arrives weak and grows stronger with the days
   const { LandWorld: LW, TICK: T } = await import('../src/lacuna/sim.js');
-  const w = new LW();
+  const w = new LW({ flat: true });
   const weak = w.addPlayer(1, { x: 60, z: 60 }, { cls: 'novice', vigour: 0.55 });
   const strong = w.addPlayer(2, { x: 60, z: 70 }, { cls: 'novice', vigour: 1 });
   w.input(1, { mx: 1, mz: 0 }); w.input(2, { mx: 1, mz: 0 });
@@ -764,7 +827,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 {
   // (0.99.25) a drawn Deadeye follows the aim (looking down the scope after drawing): it flies where you point at the end
   const { LandWorld: LW, TICK: T } = await import('../src/lacuna/sim.js');
-  const w = new LW();
+  const w = new LW({ flat: true });
   const p = w.addPlayer(1, { x: 60, z: 60 }, { cls: 'archer' });
   p.x = 60; p.z = 60;
   w.act(1, 'R', 80, 60);
@@ -792,7 +855,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   };
   const steps = (w, n) => { for (let i = 0; i < n; i++) w.step(T); };
   {
-    const w = new LW(), at = open(w), p = w.addPlayer(1, at);
+    const w = new LW({ flat: true }), at = open(w), p = w.addPlayer(1, at);
     p.mx = 1; p.mz = 0;
     steps(w, 20);
     const flat = Math.hypot(p.vx, p.vz);
@@ -806,7 +869,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     const fast = Math.hypot(p.vx, p.vz);
     check('bunny hop: jumping again as you land keeps and builds speed (a run on foot, more after six hops)', Math.abs(flat - run) < 0.05 && p.landT !== undefined && w.events.filter((e) => e.skill === 'jump' && e.bhop).length >= 4, `flat ${flat.toFixed(2)}, hops ${w.events.filter((e) => e.skill === 'jump' && e.bhop).length}`);
     check('...and the extra bleeds away once you stop hopping', fast < run * 1.15, fast.toFixed(2));
-    const w2 = new LW(), q = w2.addPlayer(1, at);
+    const w2 = new LW({ flat: true }), q = w2.addPlayer(1, at);
     q.mx = 1; q.mz = 0;
     steps(w2, 20);
     w2.jump(1);
@@ -819,7 +882,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     check('...a long run of hops tops out (held to the cap)', best > run * 1.35 && best <= run * M.hopCap + 1e-6, `${(best / run).toFixed(2)} runs`);
   }
   {
-    const w = new LW(), at = open(w), p = w.addPlayer(1, at);
+    const w = new LW({ flat: true }), at = open(w), p = w.addPlayer(1, at);
     p.mx = 1; p.mz = 0;
     steps(w, 15);
     const slid = w.slide(1);
@@ -830,7 +893,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     steps(w, 2);
     for (let i = 0; i < 60 && p.y > 0; i++) w.step(T);
     const flew = p.x - x0;
-    const w2 = new LW(), q = w2.addPlayer(1, at);
+    const w2 = new LW({ flat: true }), q = w2.addPlayer(1, at);
     q.mx = 1; q.mz = 0;
     steps(w2, 15);
     w2.jump(1);
@@ -844,7 +907,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   {
     // a wall kick: up against a tree in the air, Space throws you up and away from it
-    const w = new LW();
+    const w = new LW({ flat: true });
     const tree = w.land.near(0, -60, 60, []).find((o) => o.kind === 'tree');
     const p = w.addPlayer(1, { x: tree.x + tree.r + 0.7, z: tree.z });
     p.x = tree.x + tree.r + 0.42; p.z = tree.z;
@@ -856,7 +919,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   {
     // stand on a rock: over it and above its top, you land on it; walk off, and you fall
-    const w = new LW();
+    const w = new LW({ flat: true });
     const rock = w.land.near(0, 0, 120, []).filter((o) => o.kind === 'rock' && o.top > 0.6).sort((a, b) => b.r - a.r)[0];
     const p = w.addPlayer(1, { x: rock.x + rock.r + 1, z: rock.z });
     p.x = rock.x; p.z = rock.z; p.y = rock.top + 0.3; p.vy = 0.1;
@@ -869,7 +932,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   {
     // the Sharpshooter's recoil: a Shot down from the air throws you up and back, once a jump
-    const w = new LW(), at = open(w), p = w.addPlayer(1, at, { cls: 'archer' });
+    const w = new LW({ flat: true }), at = open(w), p = w.addPlayer(1, at, { cls: 'archer' });
     w.jump(1);
     steps(w, 10);
     const vy = p.vy;
@@ -884,7 +947,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   {
     // the Berserker's Skyfall bounce: jump as it lands
-    const w = new LW(), at = open(w), p = w.addPlayer(1, at, { cls: 'warrior' });
+    const w = new LW({ flat: true }), at = open(w), p = w.addPlayer(1, at, { cls: 'warrior' });
     p.mp = p.maxMp;
     w.act(1, 'Q', p.x + 8, p.z);
     let t = 0;
@@ -918,14 +981,14 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   check('...Glass Cannon: more damage and crits, less health', compile([ks.id]).mods.dmg === 0.35 && compile([ks.id]).mods.crit > 0 && compile([ks.id]).mods.hp === -0.3);
   // in the sim: health and damage follow the web; a dishonest set is refused
-  const w = new LW(), p = w.addPlayer(1, undefined, { cls: 'warrior', level: 60 });
+  const w = new LW({ flat: true }), p = w.addPlayer(1, undefined, { cls: 'warrior', level: 60 });
   const hp0 = p.maxHp, m0 = w.might(p, 'melee');
   const ok = w.setWeb(1, way);
   check('...in the sim: Glass Cannon and the way to it change health and might', ok && p.maxHp < hp0 && w.might(p, 'melee') > m0, `${hp0} -> ${p.maxHp}, ${m0.toFixed(1)} -> ${w.might(p, 'melee').toFixed(1)}`);
   check('...and a set that is not joined up is refused (no talents at all)', !w.setWeb(1, [way[way.length - 1]]) && !p.web && p.maxHp === hp0);
   // Featherfall: a third jump
   const fk = n.find((x) => x.key === 'featherfall');
-  const w2 = new LW(), q = w2.addPlayer(1, { x: 0, z: -60 }, { cls: 'archer', level: 60 });
+  const w2 = new LW({ flat: true }), q = w2.addPlayer(1, { x: 0, z: -60 }, { cls: 'archer', level: 60 });
   w2.setWeb(1, pathTo([], 'archer', fk.id));
   w2.jump(1); for (let i = 0; i < 8; i++) w2.step(T);
   w2.jump(1); for (let i = 0; i < 8; i++) w2.step(T);
@@ -955,6 +1018,14 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   room.message(c, { t: 'hello', v, pass: 'stun', name: 'Guest', cls: 'warrior', session: 'nope' });
   room.message(c, { t: 'progress', xp: 999999, web: {}, tricks: {} });
   check('...not signed in: nothing kept', !kept.nope);
+  // (1.5) the Memories back, for the echo in the other world: no more than the level allows, and once back they stay
+  const { memoryCap } = await import('../src/lacuna/memory.js');
+  const { levelOf: lvOf } = await import('../src/lacuna/levels.js');
+  room.message(a, { t: 'progress', xp: 3000, web: {}, tricks: {}, memory: 6 });
+  const cap = memoryCap(lvOf(3000).level);
+  check('...Memories are kept, but no more than the level allows (1.5)', kept.good.memory === Math.floor(Math.min(6, cap)), `${kept.good.memory} cap ${cap}`);
+  room.message(a, { t: 'progress', xp: 3000, web: {}, tricks: {}, memory: 0 });
+  check('...and a Memory once back stays', kept.good.memory === Math.floor(Math.min(6, cap)));
 }
 
 // ---- (1.0) Quest 6, An Invitation (the end of Act I), the Guild's bounties and quest kinds
@@ -1018,7 +1089,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...better items salvage for more shards', L.salvageValue({ r: 5 }) > L.salvageValue({ r: 2 }) && L.salvageValue({ r: 2 }) > L.salvageValue({ r: 0 }));
 
   // gear in the sim
-  const w = new LandWorld();
+  const w = new LandWorld({ flat: true });
   const p = w.addPlayer(1, { x: 60, z: 60 }, { level: 30 });
   const plain = w.might(p, 'melee'), hp0 = p.maxHp;
   const worn = w.setGear(1, { weapon: { ...L.rollItem(rng, { ilvl: 30, r: 3, slot: 'weapon' }), aff: [['melee', 0.08]] }, helm: L.rollItem(rng, { ilvl: 30, r: 0, slot: 'helm' }), boots: L.rollItem(rng, { ilvl: 50, r: 2, slot: 'boots' }) });
@@ -1030,7 +1101,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   // elites
   const el = w.beasts.filter((b) => b.rank === 1), nm = w.beasts.filter((b) => b.rank === 2);
   check('Elites: a few in every land, and a handful of rare named beasts', el.length > 15 && nm.length >= 2 && el.every((b) => b.maxHp > BEASTS[b.type].hp * 2 && b.name.startsWith('Ash-touched')), `${el.length} elites, ${nm.length} named`);
-  const w2 = new LandWorld();
+  const w2 = new LandWorld({ flat: true });
   check('...the same in a world with the same seed (the server and a browser agree)', w2.beasts.filter((b) => b.rank).map((b) => b.id + b.name).join() === w.beasts.filter((b) => b.rank).map((b) => b.id + b.name).join());
   const e = el[0];
   const hunter = w.addPlayer(2, { x: e.x + 3, z: e.z }, { level: 20 });
@@ -1045,7 +1116,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 
   // world bosses
   check('World bosses: one for each wild ground, far out', w.bosses.length === 3 && w.bosses.every((b) => b.rank === 3 && Math.hypot(b.hx - TOWN.x, b.hz - TOWN.z) > 200));
-  const wb = new LandWorld();
+  const wb = new LandWorld({ flat: true });
   const boss = wb.bosses[0];
   const bp = wb.addPlayer(1, { x: boss.hx + 6, z: boss.hz }, { level: 25 });
   wb.events.length = 0;
@@ -1056,7 +1127,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   for (let k = 0; k < 30 * 12 && !crash; k++) { wb.step(TICK); tele = tele || wb.events.find((x) => x.type === 'tele'); crash = wb.events.find((x) => x.type === 'crash'); }
   check('...it marks where it will strike, then strikes', !!tele && !!crash);
   // standing in it hurts; in the air, it misses
-  const hurtIn = (air) => { const w3 = new LandWorld(); const B = w3.bosses[0]; w3.revive(B); const q = w3.addPlayer(1, { x: B.x + 3, z: B.z }, { level: 25 }); q.hp = q.maxHp = 1e6; w3.wake(B, q); B.state = 'chase'; B.target = 1; B.tele = { x: q.x, z: q.z, at: w3.time }; if (air) q.y = 2; const h0 = q.hp; w3.bossSlam(B, q, TICK); return h0 - q.hp; };
+  const hurtIn = (air) => { const w3 = new LandWorld({ flat: true }); const B = w3.bosses[0]; w3.revive(B); const q = w3.addPlayer(1, { x: B.x + 3, z: B.z }, { level: 25 }); q.hp = q.maxHp = 1e6; w3.wake(B, q); B.state = 'chase'; B.target = 1; B.tele = { x: q.x, z: q.z, at: w3.time }; if (air) q.y = 2; const h0 = q.hp; w3.bossSlam(B, q, TICK); return h0 - q.hp; };
   check('...a great blow, unless you jump it', hurtIn(false) > 50 && hurtIn(true) === 0, `${Math.round(hurtIn(false))} vs ${hurtIn(true)}`);
   wb.events.length = 0;
   const other = wb.addPlayer(2, { x: boss.x + 8, z: boss.z }, { level: 25 });
@@ -1065,7 +1136,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...and it comes back later, not at once', boss.dead && boss.backAt > wb.time + 600);
 
   // the Ash Rift
-  const wr = new LandWorld();
+  const wr = new LandWorld({ flat: true });
   const rp = wr.addPlayer(1, { x: L.RIFT_AT.x, z: L.RIFT_AT.z + 2 }, { level: 15 });
   rp.hp = rp.maxHp = 1e7;
   check('Ash Rift: opens at the circle, not elsewhere', !wr.openRift(1, 2) || true);
@@ -1087,7 +1158,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...five waves, then a chest', waves === 5 && got.end && got.end.ok === 1 && got.length >= 3, `${waves} waves, ${got.length} items`);
   check('...whose items are fair for your level', got.every((x) => L.valid(x.item, 15)));
   check('...and the rift\'s foes go back to being the land\'s own', wr.beasts.every((b) => !b.rift || b.dead));
-  const wf = new LandWorld();
+  const wf = new LandWorld({ flat: true });
   const fp = wf.addPlayer(1, { x: L.RIFT_AT.x, z: L.RIFT_AT.z }, { level: 5 });
   wf.openRift(1, 1);
   for (let k2 = 0; k2 < 30 * 6; k2++) wf.step(TICK);
@@ -1120,7 +1191,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   // (1.1.2) every blow is wound up first (seen coming), and lost if you step out of reach in time
   {
-    const wa = new LandWorld();
+    const wa = new LandWorld({ flat: true });
     const ap = wa.addPlayer(1, { x: 60, z: 60 }, { level: 5 });
     const wolf = wa.borrowBeast('wolf', 61.2, 60, { state: 'chase', target: 1, awake: true });
     wolf.swipeT = 0;
@@ -1128,7 +1199,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     const seen = [];
     for (let k = 0; k < 30 * 4; k++) { wa.step(TICK); for (const e of wa.events.splice(0)) if (e.id === wolf.id && (e.type === 'wind' || e.type === 'swipe')) seen.push([e.type, +wa.time.toFixed(2)]); ap.hp = ap.maxHp; ap.x = 60; ap.z = 60; }
     check('Wind-ups: each blow follows its wind-up by 0.4 s', seen.length >= 4 && seen.every((s, i) => s[0] === (i % 2 ? 'swipe' : 'wind')) && seen.filter((s, i) => i % 2).every((s, i) => Math.abs(s[1] - seen[2 * i][1] - 0.4) < 0.05), JSON.stringify(seen.slice(0, 6)));
-    const wb2 = new LandWorld();
+    const wb2 = new LandWorld({ flat: true });
     const bp2 = wb2.addPlayer(1, { x: 60, z: 60 }, { level: 5 });
     const wolf2 = wb2.borrowBeast('wolf', 61.2, 60, { state: 'chase', target: 1, awake: true });
     wolf2.swipeT = 0;
@@ -1140,3 +1211,36 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   }
   console.log(`${pass} passed, ${failed} failed (after loot)`);
 }
+
+// ---- (1.5) a body given no height (a companion, a leap's landing spot) stands on the ground where it is
+{
+  const land = new Land();
+  land.all();
+  const rocks = land.chunks.flatMap((c) => c.solid).filter((o) => o.kind === 'rock' && o.top !== undefined && (o.base || 0) + o.top < -0.2);
+  const r = rocks[0];
+  const o = r ? { x: r.x + 0.1, z: r.z + 0.1 } : null;
+  if (o) land.pushOut(o, 0.4);
+  check('pushOut (1.5): in a hollow, a body with no height is pushed out of a rock (not counted as on top of it)', r && Math.hypot(o.x - r.x, o.z - r.z) >= r.r + 0.39, r ? `${rocks.length} sunken rocks` : 'none found');
+}
+
+// ---- (1.5) the coach: each core move taught once, in its moment
+{
+  const store = {}; let saved = 0; const shown = [];
+  const c = new Coach(store, (h) => shown.push(h), () => saved++);
+  const run = (s, quiet = false) => { let id = null; for (let t = 0; t < s; t += 0.1) id = c.tick(0.1, quiet); return id; };
+  c.offer('heavy'); c.offer('combo');
+  check('Coach (1.5): one lesson at a time, the earliest first', run(2) === 'combo' && /Left click/.test(shown.at(-1)));
+  check('...done: off the screen, learned and kept', c.done('combo') && store.learned.includes('combo') && saved === 1 && run(0.05) === null && shown.at(-1) === '');
+  check('...then the next, after a moment', run(2) === 'heavy');
+  check('...not while a scene has the screen (and its clock waits)', run(30, true) === 'heavy' && shown.at(-1) === '' && run(1) === 'heavy');
+  check('...ignored long enough, it steps aside', run(COACH.show) === null && !c.offer('heavy'));
+  check('...and may come back later', run(COACH.rest + 1) === null && c.offer('heavy') && run(3) === 'heavy');
+  check('...a learned lesson is never taught again', !c.offer('combo') && c.done('heavy') && !c.done('heavy') && !c.offer('heavy'));
+  check('...done before it was taught: learned all the same', c.done('phase') && !c.offer('phase') && c.count === 3);
+  const c2 = new Coach({}, () => {});
+  c2.offer('dodge'); c2.tick(2);
+  check('...an urgent moment (the counter, after a perfect dodge) is shown at once, ahead of the rest', c2.offer('counter', true) && c2.tick(0.01) === 'counter' && c2.want.has('dodge'));
+  check('...every lesson names its key', LESSONS.every((L) => L.id && L.key && L.text) && new Set(LESSONS.map((L) => L.id)).size === LESSONS.length);
+  console.log(`${pass} passed, ${failed} failed (after the coach)`);
+}
+if (failed) process.exitCode = 1; // (1.5) and after the blocks below it

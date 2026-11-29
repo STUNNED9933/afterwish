@@ -36,6 +36,7 @@ import { Coach, LESSONS } from './coach.js';
 import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
 import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
+import { Ambient } from './ambient.js';
 import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN } from './tales.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -117,6 +118,7 @@ loading.until(() => {
   return models >= 1 && land >= 1 && warm ? 1 : 0.1 + 0.45 * models + 0.35 * land + 0.1 * warm;
 }, { min: 700, max: 20000, title: 'Opening the land' });
 const crowd = new Crowd(view.scene, 150);
+const ambient = new Ambient(view.scene, heightAt); // (1.5.1) a little life in the land
 const fx = new Fx(view.scene, $('fxlayer'));
 const cfx = new CombatFx(view.scene); // (1.3) the look of a fight: cuts, sparks, shockwaves, afterimages
 fx.onFly = (from, to, a) => cfx.streak(from, to, a.big ? 0xffe9a0 : a.kind === 'heavy' || a.kind === 'pierce' ? 0xbff4ff : HUES.archer, a.big ? 0.14 : a.kind === 'heavy' ? 0.1 : 0.045);
@@ -3999,6 +4001,7 @@ function frame(now) {
   drawMarker();
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
   chatterTick(dt); // (1.5.1) the town talking
+  ambient.update(dt, me, performance.now() / 1000, !!view.indoors); // (1.5.1) butterflies, birds, dragonflies
   if (barkT > 0 && (barkT -= dt) <= 0) nextBark();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.add('hidden');
   crowd.update(dt, hx, hz, time);

@@ -286,6 +286,8 @@ $('mp-pass').value = savedPass();
 function joinServer() {
   if (net) return;
   if (cutscene.active) return mpStatus('After the scene.');
+  // (1.5.1) a part of the story with foes of its own: played here; you go on the server world as soon as it is done
+  if (storyFoesOut()) { soloRejoin = true; return mpStatus('This part of the story is played on your own: you join the server world as soon as it is done.'); }
   const name = $('mp-name').value.trim(), pass = $('mp-pass').value.trim();
   if (!pass) return mpStatus('Type the server world\'s passcode (the one friends use for Haven).');
   try { localStorage.setItem('lacuna-name', name); } catch (err) { /* private window */ }
@@ -382,9 +384,19 @@ function goSolo(why) {
   soloRejoin = true;
   net.ws.close(1000, why);
 }
+/** (1.5.1) The story's own foes are out (a contract's, the wards', Vesper): made on this page, so played on it alone. */
+function storyFoesOut() {
+  return !!(boss || job || world.beasts.some((b) => b.story && !b.dead && b.type !== 'dummy'));
+}
 setInterval(() => {
-  if (!soloRejoin || net || cutscene.active) return;
-  if (boss || job || world.beasts.some((b) => b.story && !b.dead && b.type !== 'dummy')) return; // (its foes are still out)
+  // online while the story has foes of its own out: the server's world has none of them (the marker pointed at a wolf
+  // nobody could see), so this part is played alone, whatever the distance
+  if (net && net.ready && !cutscene.active && storyFoesOut()) {
+    goSolo('This part of the story is played alone');
+    toast('A moment alone', 'This part is played on your own; you go back on the server world when it is done');
+    return;
+  }
+  if (!soloRejoin || net || cutscene.active || storyFoesOut()) return;
   soloRejoin = false;
   joinServer();
 }, 1500);
@@ -2864,10 +2876,7 @@ function startContracts() {
     f.update(dt, me);
     // (1.4.2) a contract's foes are the story's, made on this page: on the shared land they could not be seen or
     // struck (the marker pointed at nothing). Near one, the land is walked alone, as the other story parts are
-    if (net && net.ready && job.list.some((q) => q.left > 0 && q.foes.some((b) => !b.dead && Math.hypot(b.x - me.x, b.z - me.z) < 45))) {
-      goSolo('A Guild contract is played alone');
-      toast('A moment alone', 'The contract is played alone; you rejoin the server world when it is done');
-    }
+    // (1.5.1) online, the contract is played alone at once (see storyFoesOut): its foes are this page's
     for (const j of job.list) if (!j.said && j.left > 0 && j.foes.some((b) => !b.dead && b.story === 'ashen' && Math.hypot(b.x - me.x, b.z - me.z) < 22)) { j.said = true; bark(j.c.near); }
   } };
   toast('Word Gets Around', left.map((c) => c.title).join(' · '));

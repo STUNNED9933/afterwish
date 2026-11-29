@@ -140,6 +140,7 @@ async function glassStart(a) {
   await a.say('dace', 'And don\'t tell her I asked.');
   a.talkCam(false);
   a.quiet();
+  await a.fade(1, 0.5); // (whoever the tale sends elsewhere goes while the screen is dark)
   a.bars(false);
 }
 
@@ -193,6 +194,7 @@ async function stoneStart(a) {
   await a.say('juni', 'It grows past the north gate. I\'ll wait for you at the stone.');
   a.talkCam(false);
   a.quiet();
+  await a.fade(1, 0.5); // (whoever the tale sends elsewhere goes while the screen is dark)
   a.bars(false);
 }
 
@@ -302,6 +304,7 @@ async function cairnStart(a) {
   await a.say('thessaly', 'Because when you touched the Telling Glass, it cracked. I\'d like to know what one of their marks does.', { to: 'hero' });
   a.talkCam(false);
   a.quiet();
+  await a.fade(1, 0.5); // (whoever the tale sends elsewhere goes while the screen is dark)
   a.bars(false);
 }
 

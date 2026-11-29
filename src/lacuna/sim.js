@@ -164,6 +164,8 @@ export const DODGE = { dist: 3.6, time: 0.26, guard: 0.28, cd: 0.55, perfect: 0.
  */
 export const KNOCK = { speed: 11, heavy: 2.8, hook: 1.4, mult: 1.1, stun: 1.3 };
 export const PIN = { at: 0.85, near: 1.0, time: 1.8 };
+/** (1.5.2) A wolf that notices you howls: up to `most` of its pack within `r` m come too. */
+export const PACK = { r: 12, most: 2 };
 /**
  * (1.5.2) A move of their own. A Thornhog paws the ground (a lane is marked: `warn` s), then charges `dist` m along
  * it at `speed`: anyone in it is hurt (`mult` of a bite) unless rolling or in the air; if a tree or a rock stops it,
@@ -1354,6 +1356,7 @@ export class LandWorld {
       b.ax = b.x; b.az = b.z; b.pat = 1; this.chasing.add(b); // (1.2.1) where it was pulled
       this.wake(b, p);
       this.emit('aggro', { id: b.id, pid: p.pid, x: b.x, z: b.z });
+      this.pack(b, p); // (1.5.2)
     }
   }
 
@@ -1390,6 +1393,20 @@ export class LandWorld {
   }
 
   /** (1.1) An elite, a named beast or a boss, waking for someone: as tough as they are strong (their level). */
+  /** (1.5.2) A wolf that notices you howls: up to PACK.most of its pack within PACK.r m come with it. */
+  pack(b, p) {
+    if (b.type !== 'wolf' || b.story || b.rift) return;
+    let n = 0;
+    for (const q of this.beastsNear(b.x, b.z, PACK.r)) {
+      if (n >= PACK.most || q === b || q.dead || q.type !== 'wolf' || q.story || q.state !== 'idle' || dHypot(q.x - b.x, q.z - b.z) > PACK.r) continue;
+      q.state = 'chase'; q.target = p.pid; q.ax = q.x; q.az = q.z; q.pat = 1; this.chasing.add(q);
+      this.wake(q, p);
+      this.emit('aggro', { id: q.id, pid: p.pid, x: q.x, z: q.z });
+      n++;
+    }
+    if (n) this.emit('howl', { id: b.id, x: b.x, z: b.z, n });
+  }
+
   wake(b, p) {
     if (!b.rank || b.story || b.lv) return;
     const L = Math.max(1, p.level || 1), base = b.rank === 3 ? BOSSES[b.type] : b.rank === 2 ? NAMED : ELITE, def = BEASTS[b.type];
@@ -1566,6 +1583,7 @@ export class LandWorld {
       b.ax = b.x; b.az = b.z; b.pat = 1; this.chasing.add(b); // (1.2.1) where it was pulled
       this.wake(b, p);
       this.emit('aggro', { id: b.id, pid: p.pid, x: b.x, z: b.z });
+      this.pack(b, p); // (1.5.2)
     }
     let tx = b.x, tz = b.z, speed = 0;
     if (b.state === 'chase') {

@@ -332,6 +332,15 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     const hp3 = p3.hp;
     check('Stamp (1.5.2): a Cairn Golem marks a ring round itself, then stamps; in the air, you are untouched', tele && tele.r > 3 && w3.events.some((e) => e.type === 'crash') && p3.hp === p3.maxHp, `${!!tele} ${hp3} ${p3.maxHp}`);
   }
+  {
+    const { w, p, put } = setup('warrior');
+    const w1 = put('wolf', 68, 60), w2 = put('wolf', 72, 63), w3 = put('wolf', 72, 57), w4 = put('wolf', 74, 60), far = put('wolf', 95, 60);
+    for (const q of [w1, w2, w3, w4, far]) { q.t = 100; q.tx = q.x; q.tz = q.z; }
+    w.events.length = 0;
+    steps(w, 0.3);
+    const chasing = [w1, w2, w3, w4].filter((q) => q.state === 'chase').length;
+    check('Pack (1.5.2): a wolf that notices you howls, and two of its pack come with it (no more; none from far off)', w.events.some((e) => e.type === 'howl') && chasing === 3 && far.state !== 'chase', `${chasing}`);
+  }
   // (1.3) the new fighting: strings, heavy blows, the dodge (perfect, and the counter), the plunge
   {
     const { w, p, put } = setup('warrior');
@@ -539,7 +548,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // (1.4.2) in a cutscene, the land's beasts leave you be: a chasing one gives up and goes home, an idle one never wakes
   {
     const { w, p, put } = setup('warrior');
-    const chaser = put('wolf', p.x + 5, p.z), idle = put('wolf', p.x - 5, p.z);
+    const chaser = put('wolf', p.x + 5, p.z), idle = put('wolf', p.x - 9, p.z); // ((1.5.2) out of the chaser's pack's reach)
     chaser.hp = chaser.maxHp = 1e6;
     w.hurt(chaser, p, 1);
     p.scene = true;

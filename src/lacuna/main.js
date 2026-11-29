@@ -4108,6 +4108,7 @@ const BOT = {
     const segD = (ox, oz) => { const dx = head.x - cam.x, dz = head.z - cam.z, L2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((ox - cam.x) * dx + (oz - cam.z) * dz) / L2)); return { d: Math.hypot(cam.x + dx * t - ox, cam.z + dz * t - oz), t }; };
     for (const c of world.land.chunks) for (const o of c.solid) {
       if (Math.hypot(o.x - cam.x, o.z - cam.z) > 60) continue;
+      if (o.guild && view.indoors) continue; // (1.5.1) a scene inside the hall is meant to be in it
       const r = o.hw ? Math.max(o.hw, o.hd) * 0.9 : (o.r || 1) * 0.75;
       const inside = o.hw ? (() => { const c = Math.cos(-(o.rot || 0)), sn = Math.sin(-(o.rot || 0)), lx = (cam.x - o.x) * c - (cam.z - o.z) * sn, lz = (cam.x - o.x) * sn + (cam.z - o.z) * c; return Math.abs(lx) < o.hw * 0.95 && Math.abs(lz) < o.hd * 0.95; })() : Math.hypot(o.x - cam.x, o.z - cam.z) < (o.r || 1) * 0.6;
       if (inside && cam.y < (o.kind === 'tree' ? 6 : o.height || 4)) camIn = o.kind;

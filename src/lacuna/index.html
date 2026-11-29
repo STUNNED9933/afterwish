@@ -370,6 +370,14 @@
   #lore .lore-close { margin-top: 2px; opacity: 0.7; }
   body.scene #lore { display: none !important; }
   #mp .optrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; font: 12px system-ui; color: #cfd8ea; cursor: pointer; }
+  /* (1.5.3) the map */
+  #map { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; background: rgba(4, 6, 12, 0.55); }
+  #map.hidden { display: none; }
+  #map .mapcard { width: auto; padding: 12px 14px; }
+  #map canvas { display: block; width: min(620px, 78vh); height: min(620px, 78vh); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+  .maplegend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font: 11px system-ui; color: #cfd8ea; }
+  .maplegend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; box-shadow: 0 0 0 1px #1a140a; vertical-align: -1px; }
+  body.scene #map { display: none !important; }
   /* (1.5.1) the town talking */
   #chat-line { position: fixed; left: 0; top: 0; z-index: 2; max-width: 260px; padding: 4px 9px; background: rgba(250, 246, 236, 0.92); color: #2a2418; border-radius: 10px; font: 600 12px/1.35 system-ui; box-shadow: 0 2px 8px rgba(0,0,0,0.3); pointer-events: none; text-align: center; }
   #chat-line::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(250, 246, 236, 0.92); }
@@ -419,7 +427,7 @@
 <div id="hurt"></div>
 <div id="stats">loading…</div>
 <div id="note" class="hidden"></div>
-<div id="menukeys"><button type="button" data-k="gear">Gear <kbd>Tab</kbd><i></i></button><button type="button" data-k="web">Web <kbd>G</kbd></button><button type="button" data-k="journal">Journal <kbd>Z</kbd></button><button type="button" data-k="howto">Help <kbd>H</kbd></button></div>
+<div id="menukeys"><button type="button" data-k="gear">Gear <kbd>Tab</kbd><i></i></button><button type="button" data-k="web">Web <kbd>G</kbd></button><button type="button" data-k="journal">Journal <kbd>Z</kbd></button><button type="button" data-k="map">Map <kbd>M</kbd></button><button type="button" data-k="howto">Help <kbd>H</kbd></button></div>
 <div id="walkchip" class="hidden">Walking · <b>Ctrl</b> or <b>C</b> to run</div>
 <div id="tag">Lacuna · __VERSION__</div>
 <div id="labels"></div>
@@ -464,6 +472,7 @@
   <div class="jcols"><div><h4>In hand</h4><div id="j-hand"></div></div><div><h4>Available quests</h4><div id="j-avail"></div></div></div>
 </div></div>
 <div id="gear" class="hidden"></div>
+<div id="map" class="hidden"><div class="jcard mapcard"><div class="jhead"><b>Map</b><span class="jkeys"><kbd>M</kbd> to close</span></div><canvas id="map-c" width="620" height="620"></canvas><div class="maplegend"><span><i style="background:#fff"></i>You</span><span><i style="background:#ffd24a"></i>The story</span><span><i style="background:#78beff"></i>Your tale</span><span><b style="color:#ffe27a">!</b> A tale for you</span><span><i style="background:#ff8a3a"></i>Today's mark</span><span><i style="background:#f3e8cf"></i>Read</span></div></div></div>
 <button id="skipstory" class="hidden" type="button">Here to hunt? <b>Skip to choosing a path</b></button>
 <div id="recap" class="hidden"><div class="jcard recapcard">
   <div class="jhead"><b>The story so far</b><span class="jkeys">a minute's read</span></div>
@@ -498,7 +507,7 @@
       <h3>Moving</h3>
       <p><kbd>W A S D</kbd> move · <kbd>mouse</kbd> look (click the screen to take the mouse) · <kbd>Space</kbd> jump (again in the air, and off walls) · <kbd>Ctrl</kbd> walk or run · <kbd>C</kbd> slide while running · <kbd>Alt</kbd> hold to use the mouse on the screen · <kbd>wheel</kbd> zoom. Hills, rocks and roofs can all be climbed.</p></section>
     <section><h3>Your hero</h3>
-      <p><kbd>Tab</kbd> gear: better finds are worn for you, and what you would never wear is salvaged (both can be turned off) · <kbd>G</kbd> technique web, a point each level · <kbd>Z</kbd> journal: quests, Memories, the map · <kbd>1</kbd> <kbd>2</kbd> change path · <kbd>F</kbd> talk, pick up, use · <kbd>T</kbd> <kbd>Y</kbd> emotes and faces · <kbd>Enter</kbd> chat · <kbd>M</kbd> sound.</p>
+      <p><kbd>Tab</kbd> gear: better finds are worn for you, and what you would never wear is salvaged (both can be turned off) · <kbd>G</kbd> technique web, a point each level · <kbd>Z</kbd> journal: quests, Memories, things read · <kbd>M</kbd> the map (<kbd>Ctrl</kbd>+<kbd>M</kbd> mutes) · <kbd>F</kbd> talk, pick up, read · <kbd>1</kbd> <kbd>2</kbd> change path · <kbd>F</kbd> talk, pick up, use · <kbd>T</kbd> <kbd>Y</kbd> emotes and faces · <kbd>Enter</kbd> chat · <kbd>M</kbd> sound.</p>
       <h3>Moving and fighting well</h3><span id="tricks-list"></span><p class="hn">All optional, and each worth experience the first time.</p></section>
   </div>
 </div></div>

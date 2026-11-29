@@ -38,6 +38,7 @@ import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
+import { MapUI } from './mapui.js';
 import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
@@ -96,7 +97,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.un
   $('vol-sfx').addEventListener('input', (e) => { sound.setVolume(+e.target.value); sound.play('ui'); });
   $('vol-music').addEventListener('input', (e) => sound.setMusic(+e.target.value));
   $('mute').addEventListener('click', () => { sound.toggleMute(); drawMute(); });
-  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { const m = sound.toggleMute(); drawMute(); note(m ? 'Sound off (M)' : 'Sound on (M)'); } });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && (e.ctrlKey || e.metaKey) && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { e.preventDefault(); const m = sound.toggleMute(); drawMute(); note(m ? 'Sound off (Ctrl+M)' : 'Sound on (Ctrl+M)'); } }); // (1.5.3) M alone is the map
 }
 const view = new LandView(canvas, world);
 // (1.5) the loading screen (in the page from the first moment): filled by the models loading and warming and the land
@@ -989,12 +990,14 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' && !walking && me.moving && !cutscene.active && world.slide(1)) { if (net && net.ready) net.send({ t: 'slide' }); }
   else if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') { walking = !walking; note(walking ? 'Walking (Ctrl or C to run again).' : 'Running.'); }
   if (e.code === 'F3') { overlay = !overlay; $('stats').classList.toggle('hidden', !overlay); e.preventDefault(); }
-  if (e.code === 'KeyB') addBot();
+  if (e.code === 'KeyB' && overlay) addBot(); // (1.5.3) test players: only with the test numbers up (F3), never by accident
   if (e.code === 'KeyH') toggleHowto(); // (1.5) how to play (the tricks among it)
   // (1.5.1) the panels on keys by the left hand (Tab gear, G web, Z journal); the old ones (I, P, J) still work
   if (panelKey(e) === 'web') { e.preventDefault(); toggleWeb(); }
   if (panelKey(e) === 'journal') { e.preventDefault(); toggleJournal(); }
   if (panelKey(e) === 'gear') { e.preventDefault(); toggleGear(); }
+  if (panelKey(e) === 'map') { e.preventDefault(); toggleMap(); }
+  else if (e.code === 'Escape' && !$('map').classList.contains('hidden')) toggleMap();
   if (e.code === 'KeyF') { const u = nearestUse(); if (u) u.fn(); }
   if (e.code === 'KeyL') {
     if (!linkAwake) note('The Link is asleep. Something was torn out of you on the way here. (Testing: add ?link=1 to the address to wake it.)');
@@ -1771,8 +1774,8 @@ function lessonSeen(what) {
 }
 
 /** (1.5.1) Which panel a key opens: by the left hand (Tab, G, Z), or the old keys (I, P, J). */
-const PANEL_KEYS = { Tab: 'gear', KeyI: 'gear', KeyG: 'web', KeyP: 'web', KeyZ: 'journal', KeyJ: 'journal' };
-function panelKey(e) { return (!e.ctrlKey && !e.metaKey && !e.altKey && PANEL_KEYS[e.code]) || null; }
+const PANEL_KEYS = { Tab: 'gear', KeyI: 'gear', KeyG: 'web', KeyP: 'web', KeyZ: 'journal', KeyJ: 'journal', KeyM: 'map' };
+function panelKey(e) { return (!e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) && PANEL_KEYS[e.code]) || null; }
 // ---- (0.99.37) the talent web: what you have taken, per path; G (or P) opens it
 function webOf(cls = me.cls) { return ((story.web || {})[cls] || []).slice(); }
 function applyWeb() {
@@ -2011,7 +2014,7 @@ function drawMenuKeys() {
   el.querySelector('[data-k="web"]').style.display = me.cls === 'warrior' || me.cls === 'archer' ? '' : 'none';
 }
 let menuKeysT = 0;
-for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else if (k === 'howto') toggleHowto(); else toggleJournal(); });
+for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else if (k === 'howto') toggleHowto(); else if (k === 'map') toggleMap(); else toggleJournal(); });
 const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, cls: () => me.cls, rng: lootRng, changed: gearChanged, toast });
 function toggleGear() {
   sound.play('ui');
@@ -2964,6 +2967,33 @@ let cairnRune = null;
   view.scene.add(g);
 }
 function cairnLit(on) { if (cairnRune) cairnRune.mat.color.setHex(on ? 0xff8a3a : 0x3a3430); }
+// ---- (1.5.3) the map (M)
+const mapUI = new MapUI(world.land);
+let mapT = 0;
+function toggleMap() {
+  sound.play('ui');
+  const open = $('map').classList.contains('hidden');
+  $('map').classList.toggle('hidden', !open);
+  if (open) { if (locked()) document.exitPointerLock(); drawMap(); } else relock();
+}
+function drawMap() {
+  const c = $('map-c'), ctx = c.getContext('2d');
+  const lead = questLead(), tl = taleLead();
+  const givers = [];
+  for (const id of TALE_IDS) { if (!taleOffered(id)) continue; const a = taleWho(TALES[id].giver); if (a) givers.push({ x: a.x, z: a.z }); }
+  if (taleCast.thessaly && taleDone('cairn') && !(story.unw && story.unw.day === today())) givers.push({ x: taleCast.thessaly.x, z: taleCast.thessaly.z, repeat: true });
+  const U = unw(), m = U && MARKS.find((q) => q.id === U.id);
+  mapUI.draw(ctx, c.width, {
+    me: { x: me.x, z: me.z, facing: Math.atan2(Math.sin(facing() - Math.PI / 2), Math.cos(facing() - Math.PI / 2)) },
+    lead: lead ? { x: lead.x, z: lead.z, name: (QUESTS[story.stage] || {}).name || '' } : null,
+    tale: tl && (!m || tl.name !== m.name) ? tl : null,
+    givers,
+    mark: m ? { x: m.at.x, z: m.at.z, name: m.name } : null,
+    lore: LORE.filter((L) => story.lore && story.lore[L.id]).map((L) => L.at),
+  });
+}
+function mapTick(dt) { if ($('map').classList.contains('hidden')) return; if ((mapT -= dt) <= 0) { mapT = 0.25; drawMap(); } }
+$('map').addEventListener('click', (e) => { if (e.target.id === 'map') toggleMap(); });
 // ---- (1.5.2) things to read round the land (lore.js): a signpost, a stone plaque or chalk on the ground; F to read
 const loreUses = [];
 {
@@ -4184,6 +4214,7 @@ function frame(now) {
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
   chatterTick(dt); // (1.5.1) the town talking
   loreTick();
+  mapTick(dt);
   ambient.update(dt, me, performance.now() / 1000, !!view.indoors); // (1.5.1) butterflies, birds, dragonflies
   if (barkT > 0 && (barkT -= dt) <= 0) nextBark();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.add('hidden');

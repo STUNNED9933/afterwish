@@ -370,6 +370,9 @@
   #lore .lore-close { margin-top: 2px; opacity: 0.7; }
   body.scene #lore { display: none !important; }
   #mp .optrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; font: 12px system-ui; color: #cfd8ea; cursor: pointer; }
+  #drill { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 3; padding: 6px 14px; background: rgba(10, 14, 24, 0.78); border: 1px solid rgba(255, 210, 74, 0.5); border-radius: 10px; color: #f3f6ff; font: 600 13px system-ui; text-align: center; pointer-events: none; }
+  #drill b { display: block; color: #ffd24a; font-size: 12px; letter-spacing: 0.04em; }
+  body.scene #drill { display: none !important; }
   /* (1.5.3) the map */
   #map { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; background: rgba(4, 6, 12, 0.55); }
   #map.hidden { display: none; }
@@ -523,6 +526,7 @@
 <div id="marker" class="hidden"></div>
 <div id="marker2" class="hidden"></div>
 <div id="chat-line" class="hidden"></div>
+<div id="drill" class="hidden"></div>
 <div id="lore" class="hidden"><b id="lore-title"></b><p id="lore-text"></p><small id="lore-count"></small><small class="lore-close">F or Esc to put it down</small></div>
 <div id="compass"></div>
 <div id="screenfx"></div>

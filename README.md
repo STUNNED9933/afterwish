@@ -163,6 +163,7 @@ also keeps its own beat instead of the frame that noticed it.
 ### Dear Hesta, and more (1.5.3)
 
 - **A map (M).** The whole land: Sunmere, the Wakewood, Brightwater and the north stones, with where the story leads (gold), the tale you're on (blue), anyone with a tale for you (!), Thessaly's contract (↻), today's mark, and the things you've read. Mute is now Ctrl+M.
+- **Practice at the training ground.** By the slate near the shooting line, a Sharpshooter can try Juni's target practice and a Berserker Rowan's drill. One target or post lights up at a time: hit it before it goes out. A round lasts 40 seconds, quick hits in a row double your points, and your best is kept. Reaching bronze, silver and gold each gives experience the first time, and Juni and Rowan have something to say about your score.
 - **The B key no longer adds test players** unless the test numbers (F3) are showing.
 - **A tale for Rowan: Dear Hesta.** Ilse had a sister at Brightwater, and Rowan never wrote to her. He can't get past "Dear Hesta", so you write it for him and take it to her at the lake shrine. She sends back something of Ilse's for him. (Hesta's River Stone)
 

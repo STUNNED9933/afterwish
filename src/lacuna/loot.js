@@ -83,6 +83,7 @@ export const UNIQUES = {
   whittle: { slot: 'charm', tale: true, name: 'Rowanwood Whittle', lore: 'Carved from the offcut of Sorrel\'s staff. It smells of sap and patience, and it is warm when you are not.', aff: { cdr: 0.07, mana: 0.12, pour: 0.25 } },
   laces: { slot: 'boots', tale: true, name: 'Pell\'s Lucky Laces', lore: 'They\'re why he jumps so high, he says. He is eight, and very sure.', aff: { jump: 0.12, hopCap: 0.12, move: 0.03 } },
   signet: { slot: 'charm', tale: true, name: 'Signet of the Ninth Hand', lore: 'A closed eye, in silver. Officially it does not exist. Officially, neither do you.', aff: { crit: 0.05, critMult: 0.25, cdr: 0.04 } },
+  riverstone: { slot: 'charm', tale: true, name: 'Hesta\'s River Stone', lore: 'Smooth and grey, from the shore at Brightwater. Everyone needs a little luck, she said. You keep it in your pocket, not on the shrine.', aff: { hp: 0.06, armour: 0.05, regen: 0.25 } },
   thimble: { slot: 'charm', tale: true, name: 'Ilse\'s Silver Thimble', lore: 'She mended every coat the Hounds owned with it. Juni says it\'s yours now. She says it twice.', aff: { regen: 0.35, life: 0.4, hp: 0.06 } },
 };
 /** The uniques that drop (the keepsakes are only ever given). */

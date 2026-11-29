@@ -38,7 +38,8 @@ import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT } from './tales.js';
+import { MapUI } from './mapui.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -96,7 +97,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.un
   $('vol-sfx').addEventListener('input', (e) => { sound.setVolume(+e.target.value); sound.play('ui'); });
   $('vol-music').addEventListener('input', (e) => sound.setMusic(+e.target.value));
   $('mute').addEventListener('click', () => { sound.toggleMute(); drawMute(); });
-  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { const m = sound.toggleMute(); drawMute(); note(m ? 'Sound off (M)' : 'Sound on (M)'); } });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && (e.ctrlKey || e.metaKey) && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { e.preventDefault(); const m = sound.toggleMute(); drawMute(); note(m ? 'Sound off (Ctrl+M)' : 'Sound on (Ctrl+M)'); } }); // (1.5.3) M alone is the map
 }
 const view = new LandView(canvas, world);
 // (1.5) the loading screen (in the page from the first moment): filled by the models loading and warming and the land
@@ -750,6 +751,7 @@ function onEvent(ev) {
   trickEvent(ev);
   bountyEvent(ev);
   taleEvent(ev); // (1.5.1)
+  drillEvent(ev); // (1.5.3)
   gearEvent(ev);
   if (ev.type === 'die' && ev.story === 'unbound') showQuest(); // (1.0) a ward's guard down
   vesperEvent(ev);
@@ -989,12 +991,14 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' && !walking && me.moving && !cutscene.active && world.slide(1)) { if (net && net.ready) net.send({ t: 'slide' }); }
   else if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') { walking = !walking; note(walking ? 'Walking (Ctrl or C to run again).' : 'Running.'); }
   if (e.code === 'F3') { overlay = !overlay; $('stats').classList.toggle('hidden', !overlay); e.preventDefault(); }
-  if (e.code === 'KeyB') addBot();
+  if (e.code === 'KeyB' && overlay) addBot(); // (1.5.3) test players: only with the test numbers up (F3), never by accident
   if (e.code === 'KeyH') toggleHowto(); // (1.5) how to play (the tricks among it)
   // (1.5.1) the panels on keys by the left hand (Tab gear, G web, Z journal); the old ones (I, P, J) still work
   if (panelKey(e) === 'web') { e.preventDefault(); toggleWeb(); }
   if (panelKey(e) === 'journal') { e.preventDefault(); toggleJournal(); }
   if (panelKey(e) === 'gear') { e.preventDefault(); toggleGear(); }
+  if (panelKey(e) === 'map') { e.preventDefault(); toggleMap(); }
+  else if (e.code === 'Escape' && !$('map').classList.contains('hidden')) toggleMap();
   if (e.code === 'KeyF') { const u = nearestUse(); if (u) u.fn(); }
   if (e.code === 'KeyL') {
     if (!linkAwake) note('The Link is asleep. Something was torn out of you on the way here. (Testing: add ?link=1 to the address to wake it.)');
@@ -1771,8 +1775,8 @@ function lessonSeen(what) {
 }
 
 /** (1.5.1) Which panel a key opens: by the left hand (Tab, G, Z), or the old keys (I, P, J). */
-const PANEL_KEYS = { Tab: 'gear', KeyI: 'gear', KeyG: 'web', KeyP: 'web', KeyZ: 'journal', KeyJ: 'journal' };
-function panelKey(e) { return (!e.ctrlKey && !e.metaKey && !e.altKey && PANEL_KEYS[e.code]) || null; }
+const PANEL_KEYS = { Tab: 'gear', KeyI: 'gear', KeyG: 'web', KeyP: 'web', KeyZ: 'journal', KeyJ: 'journal', KeyM: 'map' };
+function panelKey(e) { return (!e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) && PANEL_KEYS[e.code]) || null; }
 // ---- (0.99.37) the talent web: what you have taken, per path; G (or P) opens it
 function webOf(cls = me.cls) { return ((story.web || {})[cls] || []).slice(); }
 function applyWeb() {
@@ -2011,7 +2015,7 @@ function drawMenuKeys() {
   el.querySelector('[data-k="web"]').style.display = me.cls === 'warrior' || me.cls === 'archer' ? '' : 'none';
 }
 let menuKeysT = 0;
-for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else if (k === 'howto') toggleHowto(); else toggleJournal(); });
+for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else if (k === 'howto') toggleHowto(); else if (k === 'map') toggleMap(); else toggleJournal(); });
 const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, cls: () => me.cls, rng: lootRng, changed: gearChanged, toast });
 function toggleGear() {
   sound.play('ui');
@@ -2608,7 +2612,7 @@ function nearestUse() {
   // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
   // Verge in the other world
   if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Remember: before the crack (a flashback)', fn: backThroughTear };
-  for (const u of [...uses, ...taleUses(), ...loreUses]) {
+  for (const u of [...uses, ...taleUses(), ...loreUses, ...drillUse()]) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
     const d = Math.hypot(me.x - at.x, me.z - at.z);
@@ -2655,6 +2659,7 @@ function taleRefresh() {
       else if (sp.face === 'stone') a.face(ILSE_STONE.x, ILSE_STONE.z);
       else if (sp.face === 'roof') a.face(KITE_AT.x, KITE_AT.z);
       else if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z);
+      else if (sp.face === 'shrine') a.face(136, 89);
       a.loop(sp.loop || 'idle');
     }
   }
@@ -2963,6 +2968,115 @@ let cairnRune = null;
   view.scene.add(g);
 }
 function cairnLit(on) { if (cairnRune) cairnRune.mat.color.setHex(on ? 0xff8a3a : 0x3a3430); }
+// ---- (1.5.3) the map (M)
+const mapUI = new MapUI(world.land);
+let mapT = 0;
+function toggleMap() {
+  sound.play('ui');
+  const open = $('map').classList.contains('hidden');
+  $('map').classList.toggle('hidden', !open);
+  if (open) { if (locked()) document.exitPointerLock(); drawMap(); } else relock();
+}
+function drawMap() {
+  const c = $('map-c'), ctx = c.getContext('2d');
+  const lead = questLead(), tl = taleLead();
+  const givers = [];
+  for (const id of TALE_IDS) { if (!taleOffered(id)) continue; const a = taleWho(TALES[id].giver); if (a) givers.push({ x: a.x, z: a.z }); }
+  if (taleCast.thessaly && taleDone('cairn') && !(story.unw && story.unw.day === today())) givers.push({ x: taleCast.thessaly.x, z: taleCast.thessaly.z, repeat: true });
+  const U = unw(), m = U && MARKS.find((q) => q.id === U.id);
+  mapUI.draw(ctx, c.width, {
+    me: { x: me.x, z: me.z, facing: Math.atan2(Math.sin(facing() - Math.PI / 2), Math.cos(facing() - Math.PI / 2)) },
+    lead: lead ? { x: lead.x, z: lead.z, name: (QUESTS[story.stage] || {}).name || '' } : null,
+    tale: tl && (!m || tl.name !== m.name) ? tl : null,
+    givers,
+    mark: m ? { x: m.at.x, z: m.at.z, name: m.name } : null,
+    lore: LORE.filter((L) => story.lore && story.lore[L.id]).map((L) => L.at),
+    // (alone: the world bosses that are up, where they are; and the Ash Rift, once it is open)
+    bosses: net ? [] : world.bosses.filter((b) => !b.dead).map((b) => ({ x: b.x, z: b.z, name: BOSSES[b.type].name.split(',')[0] })),
+    rift: farmOpen() ? RIFT_AT : null,
+  });
+}
+function mapTick(dt) { if ($('map').classList.contains('hidden')) return; if ((mapT -= dt) <= 0) { mapT = 0.25; drawMap(); } }
+$('map').addEventListener('click', (e) => { if (e.target.id === 'map') toggleMap(); });
+// ---- (1.5.3) practice at the training ground: Juni's targets (the Sharpshooter), Rowan's drill (the Berserker). One
+// post lit at a time: strike it (or shoot it) before it moves on. 40 seconds; quick hits in a row build a combo; your
+// best is kept, and bronze, silver and gold are each worth experience once.
+const DRILLS = {
+  archer: { name: 'Juni\'s target practice', who: 'juni', posts: () => world.beasts.filter((b) => b.type === 'dummy' && b.x > TRAINING.ring.x + 8), stay: 2.2, tiers: [8, 16, 24], start: 'Juni: "Three targets. One lights up. Hit it before it goes out. Go!"' },
+  warrior: { name: 'Rowan\'s drill', who: 'rowan', posts: () => world.beasts.filter((b) => b.type === 'dummy' && Math.hypot(b.x - TRAINING.ring.x, b.z - TRAINING.ring.z) < 4), stay: 2.4, tiers: [10, 20, 30], start: 'Rowan: "One post at a time. The lit one. Move your feet. Go!"' },
+};
+const DRILL_LEN = 40, TIER_NAMES = ['bronze', 'silver', 'gold'], TIER_XP = [80, 160, 300];
+let drill = null; // { cls, posts, lit, litT, t, score, combo, lastHit }
+const DRILL_AT = { x: TRAINING.line.x - 2.2, z: TRAINING.line.z + 3.2 };
+{
+  // a slate on a post, where the practice is started (chalk tallies on it)
+  const g = new THREE.Group();
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.4, 0.12), new THREE.MeshLambertMaterial({ color: 0x6a4a30, flatShading: true }));
+  post.position.y = 0.7; post.castShadow = true; g.add(post);
+  const slate = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.55, 0.05), new THREE.MeshLambertMaterial({ color: 0x3a4048, flatShading: true }));
+  slate.position.set(0, 1.2, 0.06); g.add(slate);
+  for (let i = 0; i < 6; i++) { const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.18), new THREE.MeshBasicMaterial({ color: 0xe8e4da })); mark.position.set(-0.3 + i * 0.08, 1.22, 0.09); mark.rotation.z = i === 4 ? 1.1 : 0; g.add(mark); }
+  g.position.set(DRILL_AT.x, heightAt(DRILL_AT.x, DRILL_AT.z), DRILL_AT.z);
+  g.rotation.y = Math.atan2(TRAINING.ring.x - DRILL_AT.x, TRAINING.ring.z - DRILL_AT.z);
+  view.scene.add(g);
+}
+function drillUse() {
+  const D = DRILLS[me.cls];
+  if (!D || drill || !story.path || !STAGE_AT_LEAST(story, 'ambush') || ['hunt', 'tower', 'wards'].includes(story.stage)) return [];
+  const best = (story.drills || {})[me.cls] || 0;
+  return [{ at: DRILL_AT, r: 2.4, label: `${D.name}${best ? ` (best ${best})` : ''}`, fn: startDrill }];
+}
+function startDrill() {
+  const D = DRILLS[me.cls];
+  drill = { cls: me.cls, posts: D.posts(), lit: null, litT: 0, t: DRILL_LEN, score: 0, combo: 0, lastHit: -9, ring: 0 };
+  note(D.start);
+  sound.play('ui');
+  nextPost();
+}
+function nextPost() {
+  const P = drill.posts.filter((b) => b !== drill.lit);
+  drill.lit = P[Math.floor(Math.random() * P.length)];
+  drill.litT = DRILLS[drill.cls].stay;
+}
+function drillEvent(ev) {
+  if (!drill || ev.type !== 'hit' || !isMe(ev.pid) || !drill.lit || ev.id !== drill.lit.id) return;
+  const now = DRILL_LEN - drill.t;
+  drill.combo = now - drill.lastHit < 2.5 ? drill.combo + 1 : 1;
+  drill.lastHit = now;
+  const pts = drill.combo >= 5 ? 2 : 1;
+  drill.score += pts;
+  fx.ring(drill.lit.x, drill.lit.z, 1.2, 0x8fdca0, 0.5);
+  if (pts > 1) floatWord(drill.lit.x, drill.lit.z, `+${pts}`);
+  sound.play('ui');
+  nextPost();
+}
+function drillTick(dt) {
+  const el = $('drill');
+  if (!drill) { el.classList.add('hidden'); return; }
+  if (cutscene.active || me.dead || Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 45) { drill = null; note('Practice stopped.'); return; }
+  drill.t -= dt;
+  drill.litT -= dt;
+  if (drill.litT <= 0) { drill.combo = 0; nextPost(); }
+  // the lit post: a gold ring round it, again and again
+  if ((drill.ring -= dt) <= 0 && drill.lit) { drill.ring = 0.35; fx.ring(drill.lit.x, drill.lit.z, 1.0, 0xffd24a, 0.4); }
+  el.classList.remove('hidden');
+  el.innerHTML = `<b>${DRILLS[drill.cls].name}</b><span>${Math.ceil(drill.t)} s · ${drill.score} point${drill.score === 1 ? '' : 's'}${drill.combo >= 5 ? ' · combo ×2' : drill.combo > 1 ? ` · ${drill.combo} in a row` : ''}</span>`;
+  if (drill.t <= 0) endDrill();
+}
+function endDrill() {
+  const D = DRILLS[drill.cls], score = drill.score, cls = drill.cls;
+  drill = null;
+  story.drills = story.drills || {};
+  const was = story.drills[cls] || 0;
+  if (score > was) story.drills[cls] = score;
+  story.drillTiers = story.drillTiers || {};
+  let won = '';
+  D.tiers.forEach((need, i) => { const key = `${cls}${i}`; if (score >= need && !story.drillTiers[key]) { story.drillTiers[key] = true; gainXp(TIER_XP[i], `${D.name}: ${TIER_NAMES[i]}`); won = TIER_NAMES[i]; } });
+  saveStory(story);
+  toast(`${D.name}: ${score}`, `${score > was ? 'A new best! ' : `Best ${Math.max(was, score)}. `}${won ? `${won[0].toUpperCase() + won.slice(1)}!` : D.tiers.map((n, i) => `${TIER_NAMES[i]} ${n}`).join(' · ')}`);
+  const who = D.who;
+  bark([[who, score >= D.tiers[2] ? (who === 'juni' ? 'That\'s... that\'s better than me. Don\'t tell anyone.' : 'Ha! Good. Now do it again, tired.') : score >= D.tiers[0] ? (who === 'juni' ? 'Not bad. Again?' : 'Better. Feet, Sprout. Feet.') : (who === 'juni' ? 'Breathe first. Then shoot.' : 'Slower is faster. Again.')]]);
+}
 // ---- (1.5.2) things to read round the land (lore.js): a signpost, a stone plaque or chalk on the ground; F to read
 const loreUses = [];
 {
@@ -4183,6 +4297,8 @@ function frame(now) {
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
   chatterTick(dt); // (1.5.1) the town talking
   loreTick();
+  mapTick(dt);
+  drillTick(dt);
   ambient.update(dt, me, performance.now() / 1000, !!view.indoors); // (1.5.1) butterflies, birds, dragonflies
   if (barkT > 0 && (barkT -= dt) <= 0) nextBark();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.add('hidden');
@@ -4328,6 +4444,9 @@ const BOT = {
   /** (1.5.1) The tales: which are offered, in hand (at which step), done; and where the next thing to do is. */
   tales() { return { offered: TALE_IDS.filter(taleOffered), at: Object.fromEntries(TALE_IDS.map((id) => [id, taleAt(id)])), done: { ...(story.talesDone || {}) }, lead: taleLead(), side: $('side-quest').textContent, marks: [...document.querySelectorAll('.talemark')].filter((e) => e.style.display !== 'none').length }; },
   taleWho(who) { const a = taleWho(who); return a ? { x: a.x, z: a.z } : null; },
+  taleTalk(id) { return taleStep(id); },
+  drillLit() { return drill && drill.lit ? drill.lit.id : null; },
+  drillFinish() { if (drill) drill.t = 0.01; },
   keepActor(a) { debugActors.push(a); },
   camHold(at, look) { debugCam = at ? { at, look } : null; },
   newActor(id) { const a = new Actor(view.scene, id, {}); a.place(me.x + 200, me.z + 200, 0); return a; },

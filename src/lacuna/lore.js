@@ -27,5 +27,20 @@ export const LORE = [
     text: 'BRIGHTWATER. Fishing by leave of the Reeve. Thornhogs do not swim; you may. Do not feed the lilies. (The lilies do not need feeding. It is a joke. The Reeve is tired of being asked.)' },
   { id: 'shrine', at: { x: 136, z: 89 }, look: 'plaque', title: 'A shrine on the lake shore',
     text: 'A shrine to no god anyone remembers. People still leave river stones on it, one each, for luck. There are a great many stones.' },
+  // (1.5.3) out in the far places (the map leads there)
+  { id: 'rowantree', at: { x: -136.6, z: -33.2 }, look: 'plaque', title: 'A stone under the old rowan',
+    text: 'Half sunk in the roots, a stone with words worn almost smooth: ...UNDER THIS TREE... NO BLADE... It goes on, but the moss has the rest. Somebody has left a ribbon tied to the lowest branch.' },
+  { id: 'cairnsign', at: { x: 23, z: -152 }, look: 'sign', title: 'A shepherds\' board on the north stones',
+    text: 'TO THE HIGH PASTURE: keep the cairn on your left hand. In fog, sit down and wait. The cairn has been here longer than the fog and will be here after.' },
+  { id: 'hollowsign', at: { x: -227, z: -78 }, look: 'plaque', title: 'Carved by the Hollow Oak',
+    text: 'Children\'s initials, dozens of them, cut into a flat stone by the split oak, with a line under each. A dare: touch the oak at midnight and carve your name. The last ones are very shaky.' },
+  { id: 'deepsign', at: { x: -215, z: -150 }, look: 'sign', title: 'A forester\'s post in the Deepwood',
+    text: 'DEEPWOOD. NO FELLING PAST THIS POST. — By leave of the Reeve. (Below, in a different hand: "the wolves were here first. we are guests.")' },
+  { id: 'fieldsign', at: { x: 227, z: 214 }, look: 'sign', title: 'A boundary notice in the east fields',
+    text: 'HERE ENDS THE REEVE\'S LAND OF BRIGHTWATER. Thornhogs found past this post are the next parish\'s problem. (There is no next parish. The post is a joke that has gone on for forty years.)' },
+  { id: 'pasturesign', at: { x: 101, z: 224 }, look: 'plaque', title: 'Tally marks on the Drovers\' Stone',
+    text: 'Rows and rows of tally marks, a year to a row, a mark to a beast driven to Sunmere market. The rows get longer, then shorter, then longer again. The newest row stops halfway, as if whoever kept it was called away.' },
+  { id: 'ridgesign', at: { x: 195, z: -230 }, look: 'plaque', title: 'On the eastern stones',
+    text: 'A flat rock, scratched with a map nobody can make sense of: a ring, a line through it, and five dots round the ring. Next to it someone has scratched, more recently and very firmly: NO.' },
 ];
 export const LORE_XP = 60;

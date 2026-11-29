@@ -37,11 +37,17 @@ export const CHATTER = [
   { tale: 'kite', lines: ['Pell\'s telling everyone a Hound got his kite down. He says it was easy.', 'Was it?', 'He\'s eight. Everything\'s easy.'] },
   { tale: 'glass', lines: ['Wren of the Silver Sash was out on her step today. Smiling, even.'] },
   { tale: 'staff', lines: ['Sorrel\'s got a new staff. Hums to it, my sister says.'] },
+  { tale: 'letter', lines: ['Rowan\'s been carrying a rag doll about. Nobody\'s brave enough to ask.'] },
+  // ---- (1.5.3) what else you have been up to
+  { when: (s) => s.drillTiers && s.drillTiers.archer2, lines: ['They say the Hounds\' small one beat Juni at her own targets.', 'And?', 'And she\'s furious. And she\'s told everyone.'] },
+  { when: (s) => s.drillTiers && s.drillTiers.warrior2, lines: ['Saw the little one at Rowan\'s posts this morning. Rowan was clapping. Rowan doesn\'t clap.'] },
+  { when: (s) => (s.unwDone || 0) >= 3, lines: ['Shepherds keep finding stones out on the far pastures with marks scratched off them.', 'What marks?', 'That\'s just it. Nobody knows. They\'re gone.'] },
+  { when: (s) => s.lore && Object.keys(s.lore).length >= 15, lines: ['You\'re the one who reads every sign in the land, aren\'t you? My uncle wrote the one about the goat. Duchess came home, by the way.'], greet: true },
   { tale: 'stone', lines: ['Someone leaves silverleaf on Ilse\'s stone. Fresh, every time I pass.'] },
 ];
 
 /** What the town might say now, by how far the story has come (and the tales done). */
 export function chatterFor(story) {
   const done = story.talesDone || {};
-  return CHATTER.filter((c) => (!c.from || STAGE_AT_LEAST(story, c.from)) && (!c.until || !STAGE_AT_LEAST(story, c.until)) && (!c.tale || done[c.tale]));
+  return CHATTER.filter((c) => (!c.from || STAGE_AT_LEAST(story, c.from)) && (!c.until || !STAGE_AT_LEAST(story, c.until)) && (!c.tale || done[c.tale]) && (!c.when || c.when(story)));
 }

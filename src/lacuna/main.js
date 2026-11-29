@@ -1589,7 +1589,7 @@ function backThroughTear() {
   try { sendProgress(); } catch { /* not signed in: nothing to send */ }
   sound.play('phaseIn', me.x, me.z);
   if (net) net.ws.close(1000, 'Back through the tear');
-  loading.show('Back through the tear');
+  loading.show('A flashback: before the crack'); // (1.5.1) what came before, remembered: not a second life
   setTimeout(() => { location.href = 'index.html?from=lacuna'; }, 700);
 }
 /** (1.5) Stepping into the crack: light, then nothing, then the glade. */
@@ -2178,7 +2178,7 @@ function nearestUse() {
   if (farmOpen() && !ashRift && !['tower', 'wards'].includes(story.stage)) { const d = Math.hypot(me.x - RIFT_AT.x, me.z - RIFT_AT.z); if (d < 4 && d < bd) { best = { label: 'Open the Ash Rift', fn: openRiftPick }; bd = d; } }
   // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
   // Verge in the other world
-  if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Back through the tear (to the Verge)', fn: backThroughTear };
+  if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Remember: before the crack (a flashback)', fn: backThroughTear };
   for (const u of uses) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;

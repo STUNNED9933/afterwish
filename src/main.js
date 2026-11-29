@@ -254,6 +254,12 @@ function start(hot = {}) {
   let freeze = 0; // brief hit-stop after a parry
   // Multiplayer: null alone; { role: 'host' | 'client', room, pid, code, ... } in a room.
   let net = null;
+  let leaving = false; // (1.5.1) on the way to the other world: the page may go without asking
+  /** (1.5.1) Once the hero's story in Lacuna has begun, the first world is a flashback: before the crack. */
+  function flashback() {
+    try { const s = JSON.parse(localStorage.getItem('lacuna-story-v1') || 'null'); return !!(s && s.stage && s.stage !== 'new'); } catch { return false; }
+  }
+  document.body.classList.toggle('flashback', flashback());
   let acc = 0;
   let last = performance.now();
   let defeatTimer = null;
@@ -1313,6 +1319,15 @@ function start(hot = {}) {
     if (!granted) return;
     const echo = echoOf(lacunaEchoNow());
     const box = $('talk-quests');
+    // (1.5.1) once the story over there has begun, all of this is a flashback: the crack is the way back to the present
+    if (flashback()) {
+      $('talk-line').textContent = 'The crack, as it was the day you stepped through. Beyond it is the present: Lacuna, where you woke.';
+      box.innerHTML = `<div class="crack-go"><p>This is a <b>flashback</b>: a memory of before the crack, played again. Step through to come back to the present, in <b>Lacuna</b>.</p>
+        <p>What you become there makes every hero here stronger${echo > 0 ? `: <b>+${Math.round(echo * 100)}%</b> health and power` : ''}.</p>
+        <button type="button" class="primary" id="crack-go">Back to the present</button></div>`;
+      $('crack-go').addEventListener('click', () => throughTheCrack());
+      return;
+    }
     box.innerHTML = `<div class="crack-go"><p>Through it is <b>Lacuna</b>, the other side. Whoever goes through wakes there with almost nothing: a fog where their memories should be, and strength they cannot reach. It comes back, a piece at a time.</p>
       <p>Your heroes here wait for you. What you become there makes every one of them stronger${echo > 0 ? `: <b>+${Math.round(echo * 100)}%</b> health and power already` : ''}.</p>
       <button type="button" class="primary" id="crack-go">Step through</button></div>`;
@@ -1320,10 +1335,11 @@ function start(hot = {}) {
   }
   /** (1.5) Into Lacuna: saved here first, then the loading screen while the other side opens. */
   function throughTheCrack() {
+    leaving = true; // (1.5.1) the game is taking you there: no 'leave site?' question
     persist();
     try { localStorage.setItem('afterwish-crack-from', net ? 'online' : 'offline'); } catch { /* private window: back offline */ } // (the way back goes the same way)
     sfx.eternal();
-    loading.show('Through the crack');
+    loading.show(flashback() ? 'Back to the present' : 'Through the crack');
     setTimeout(() => { location.href = 'lacuna.html?from=crack'; }, 700);
   }
 
@@ -4278,7 +4294,7 @@ function start(hot = {}) {
   // Ctrl + W ranks up W (as in League), but in Chrome it also closes the tab and a page
   // cannot stop that. So once you are in the game, leaving asks first.
   window.addEventListener('beforeunload', (e) => {
-    if (mode === 'title' || stale) return;
+    if (mode === 'title' || stale || leaving) return;
     e.preventDefault();
     e.returnValue = '';
   });
@@ -6716,7 +6732,7 @@ function start(hot = {}) {
         const arrive = () => {
           if (mode !== 'play' || !world || !world.map) { if (waits++ < 80) setTimeout(arrive, 250); return; }
           if (world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: 'verge' });
-          setTimeout(() => hud.banner('Back through the crack', 'What you became on the other side makes you stronger here (+' + Math.round(echoOf(lacunaEchoNow()) * 100) + '%)'), 1500);
+          setTimeout(() => hud.banner('A flashback', 'Before the crack, when you still remembered. What you are now, over there, makes you stronger here (+' + Math.round(echoOf(lacunaEchoNow()) * 100) + '%)'), 1500);
         };
         setTimeout(arrive, 600);
       }

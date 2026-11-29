@@ -9,7 +9,8 @@ const R = { small: 7, notable: 13, keystone: 19, start: 22 };
 export class WebUI {
   /**
    * el: the overlay element (with a canvas, #web-info, #web-tip, #web-search inside);
-   * hooks: { cls() (the path whose start is yours), have() (ids taken), points() (in all), set(ids) }
+   * hooks: { cls() (the path whose start is yours), have() (ids taken), points() (in all), set(ids),
+   *          goal() and setGoal(id) ((1.5.1) a node to head for: the points to come go along the way to it) }
    */
   constructor(el, hooks) {
     this.el = el;
@@ -30,7 +31,7 @@ export class WebUI {
       const d = this.drag;
       this.drag = null;
       if (d.moved) return;
-      if (d.button === 2) this.refund(); else if (d.button === 0) this.take();
+      if (d.button === 2) this.refund(); else if (d.button === 0) this.take(e.shiftKey);
     });
     addEventListener('mousemove', (e) => {
       if (!this.open) return;
@@ -108,20 +109,37 @@ export class WebUI {
       const r = refundFrom(have, cls, n.id);
       foot = !r ? 'Taken' : r.gone > 1 ? `Right-click to give it back, with the ${r.gone - 1} that hang from it (${r.gone} points back)` : 'Right-click to give it back';
     }
-    else if (way) foot = way.length <= this.left() ? `Click to take${way.length > 1 ? ` (and the way there: ${way.length} points)` : ' (1 point)'}` : `Needs ${way.length} points (you have ${this.left()})`;
+    else if (way) {
+      // (1.5.1) further than your points reach: as far as they go now, and the rest as you level (it becomes your goal)
+      const left = this.left();
+      foot = way.length <= left ? `Click to take${way.length > 1 ? ` (and the way there: ${way.length} points)` : ' (1 point)'}`
+        : `${way.length} points away. Click: ${left ? `take ${left} of the way now, ` : ''}and the rest as you level (your goal)${this.h.goal && this.h.goal() === n.id ? ' · it is your goal' : ''}`;
+      if (way.length <= left) foot += ' · Shift-click: just make it your goal';
+    }
     this.tip.innerHTML = `<b class="${n.kind}">${n.name || (n.kind === 'small' ? '' : '')}${kind ? ` <small>${kind}</small>` : ''}</b>${describe(n).map((t) => `<span>${t}</span>`).join('')}<em>${foot}</em>`;
     this.tip.style.display = 'block';
     this.tip.style.left = `${Math.min(innerWidth - 300, this.mx + 16)}px`;
     this.tip.style.top = `${Math.min(innerHeight - 160, this.my + 12)}px`;
   }
 
-  take() {
+  /**
+   * Click: the node and the way to it. (1.5.1) Further than your points reach, as far along the way as they go, and
+   * the node becomes your goal (the points to come follow the way to it, as you level). Shift: only make it the goal.
+   */
+  take(goalOnly = false) {
     const n = this.hover;
     if (!n) return;
     const have = this.h.have(), cls = this.h.cls();
     const way = pathTo(have, cls, n.id);
-    if (!way || !way.length || way.length > this.left()) return;
-    this.h.set([...have, ...way]);
+    if (!way || !way.length) return;
+    const left = this.left();
+    if (goalOnly || way.length > left) {
+      if (this.h.setGoal) this.h.setGoal(n.id);
+      if (!goalOnly && left > 0) this.h.set([...have, ...way.slice(0, left)]);
+    } else {
+      this.h.set([...have, ...way]);
+      if (this.h.goal && this.h.goal() === n.id && this.h.setGoal) this.h.setGoal(null);
+    }
     this.draw();
     this.showTip();
   }
@@ -146,6 +164,9 @@ export class WebUI {
     c.fillRect(0, 0, innerWidth, innerHeight);
     const cls = this.h.cls(), have = new Set([...this.h.have(), WEB.starts[cls]]);
     const way = this.hover && !have.has(this.hover.id) ? new Set(pathTo([...have].filter((i) => i !== WEB.starts[cls]), cls, this.hover.id) || []) : new Set();
+    // (1.5.1) the way to your goal, in gold: where the points to come will go
+    const goalId = this.h.goal ? this.h.goal() : null;
+    const toGoal = goalId != null && !have.has(goalId) ? new Set(pathTo([...have].filter((i) => i !== WEB.starts[cls]), cls, goalId) || []) : new Set();
     const z = Math.min(1.4, this.scale / 26);
     // links
     c.lineCap = 'round';
@@ -177,6 +198,7 @@ export class WebUI {
       c.stroke();
       c.globalAlpha = 1;
       if (this.match.has(n.id)) { c.beginPath(); c.arc(x, y, r + 6 * z, 0, Math.PI * 2); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2; c.stroke(); }
+      if (toGoal.has(n.id)) { c.beginPath(); c.arc(x, y, r + 4 * z, 0, Math.PI * 2); c.setLineDash([4, 3]); c.strokeStyle = n.id === goalId ? '#ffd24a' : 'rgba(255, 210, 74, 0.7)'; c.lineWidth = n.id === goalId ? 3 : 2; c.stroke(); c.setLineDash([]); }
       if ((n.kind === 'notable' || n.kind === 'keystone' || n.kind === 'start') && this.scale >= 18) {
         c.fillStyle = lit ? '#fff4d0' : '#aeb8d0';
         c.font = `${n.kind === 'small' ? 10 : 11 + (n.kind === 'keystone' ? 2 : 0)}px system-ui`;

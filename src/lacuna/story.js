@@ -25,6 +25,10 @@ function clearStart(to, dist, toward) {
 }
 
 export const STORY_KEY = 'lacuna-story-v1';
+/** The story's stages, in order. */
+export const STAGE_ORDER = ['new', 'stumble', 'rescued', 'waking', 'asking', 'days', 'crystal', 'path', 'ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2'];
+/** (1.5.1) Whether the story has come as far as `stage`. */
+export const STAGE_AT_LEAST = (s, stage) => STAGE_ORDER.indexOf(s.stage || 'new') >= STAGE_ORDER.indexOf(stage);
 export const QUESTS = {
   stumble: { name: 'Waking Up', goal: 'Find a way out of the glade' },
   rescued: { name: 'Waking Up', goal: 'Sorrel is studying the crack. Go and see.' },
@@ -41,7 +45,7 @@ export const QUESTS = {
   invitation: { name: 'An Invitation', goal: 'Something has come for you at the Hounds\' lodging' },
   tower: { name: 'An Invitation', goal: 'The old watchtower on the north ridge, at dusk (with the Hounds)' },
   wards: { name: 'An Invitation', goal: 'Break the three ash-wards round the watchtower' },
-  act2: { name: 'Act II', goal: 'The End of Act I. Act II is coming: meanwhile, the Guild\'s bounties, the tricks and your technique web' },
+  act2: { name: 'Act II', goal: 'The End of Act I. Act II is coming: meanwhile, Sunmere\'s tales (look for a !), Thessaly\'s first unwritten contract, the Guild\'s bounties and the Ash Rift' },
 };
 // (1.0) every stage above is the Main Story (the ✦ in the tracker); the others are kinds of their own
 export const MAIN_STORY = new Set(Object.keys(QUESTS));
@@ -52,8 +56,8 @@ export const MAIN_STORY = new Set(Object.keys(QUESTS));
  */
 export const SIDE_QUESTS = {
   tricks: { cat: 'feature', name: 'Moving Well', where: 'Anywhere (press H)', goal: 'Learn the tricks: bunny hops, slides, wall kicks... (press H for the list)', opens: (s) => ['warrior', 'archer'].includes(s.path) },
-  web: { cat: 'feature', name: 'The Technique Web', where: 'Anywhere (press P)', goal: 'Spend a technique point in the web (press P)', opens: (s) => ['warrior', 'archer'].includes(s.path) },
-  bounty: { cat: 'repeat', name: 'Guild Bounties', where: 'The Guild\'s board, by the Telling Glass', goal: 'Take a bounty from the Guild\'s board: beasts to cull, for experience', opens: (s) => (s.xpq && s.xpq.path) || ['ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2'].includes(s.stage) },
+  web: { cat: 'feature', name: 'The Technique Web', where: 'Anywhere (press G)', goal: 'Spend a technique point in the web (press G)', opens: (s) => ['warrior', 'archer'].includes(s.path) },
+  bounty: { cat: 'repeat', name: 'Guild Bounties', where: 'The Guild\'s board, by the hall\'s door', goal: 'Take a bounty from the Guild\'s board: beasts to cull, for experience', opens: (s) => (s.xpq && s.xpq.path) || ['ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2'].includes(s.stage) },
 };
 /** (1.0) The Guild's bounties: one at a time, a fresh three on the board each day (of the page's clock). */
 export const BOUNTIES = [
@@ -475,6 +479,10 @@ export function atCrystal(back, side) {
 /** Where the Company waits in the Guild's yard (Quest 2), and where Magistra Odile stands by her crystal. */
 export const YARD = { rowan: atCrystal(-4.6, -1.3), ilse: atCrystal(-5.3, -0.1), juni: atCrystal(-4.2, -2.6), sorrel: atCrystal(-5.7, -2.2) };
 export const ODILE = atCrystal(1.45, 0);
+/** (1.5.1) Outside the hall (the Glass is inside): its door, Odile by it, and the Guild's board on the wall beside it. */
+export const GUILD_DOOR = atCrystal(1.4, 0);
+export const ODILE_OUT = atCrystal(0.9, -1.9);
+export const BOARD_SPOT = atCrystal(1.2, 2.4);
 /** The Company waits in the yard, facing the Telling Glass; Odile by it. */
 export function atGuild(actors, { walk = false } = {}) {
   if (actors.rowan && actors.rowan.sheathe) actors.rowan.sheathe(true); // (0.99.25) in town his sword stays at his hip
@@ -501,6 +509,7 @@ export async function crystalScene(a) {
   a.talkCam(false);
   a.busy(false);
   await a.fade(1, 0.6);
+  if (a.ctx.indoors) a.ctx.indoors(true); // (1.5.1) inside the Guild hall
   a.actor('odile', ...ODILE, F + Math.PI);
   a.actor('dace', ...P(-1.2, 0.1), F);
   a.actor('wren', ...P(-2.6, 1.7), F);
@@ -515,11 +524,11 @@ export async function crystalScene(a) {
   await a.camera(V(-12, 3.4, 3.4), V(1.5, 0, 2.4), 0);
   await a.fade(0, 1.2);
   a.camera(V(-9, 2.2, 2.6), V(0.5, 0, 2.2), 5);
-  await a.say('', 'The Adventurers\' Guild of Sunmere: a grey stone hall hung with red banners, a yard full of people, and in the middle of the yard a tall glass of pale sand on a stone stand.');
+  await a.say('', 'The Adventurers\' Guild of Sunmere. Inside, a long stone hall hung with red banners, benches down both sides, and at the far end, under the Guild\'s crest, a tall glass of pale sand on a stone stand.');
   a.talkCam(true);
   await a.say('juni', 'The Telling Glass. Both hands on it, and the sand tells everyone what you are. Spins for wind, burns for fire, frosts over for ice.');
   await a.say('ilse', 'And how much of it moves is how much you\'ve got. It doesn\'t hurt. It just... tells.');
-  await a.say('sorrel', 'Element and aptitude, both fixed at birth. Training sharpens technique, nothing more. The sand is the sand.');
+  await a.say('sorrel', 'Hands flat, and don\'t try. Trying doesn\'t move it. Nothing does.');
   a.talkCam(false);
   a.quiet();
   // Dace first: the sand rises into a spinning column
@@ -531,7 +540,7 @@ export async function crystalScene(a) {
   await a.wait(1.2);
   await a.say('odile', 'Wind. Eighty-one. The same as last year, and the year before. Well done.', { to: 'dace', cam: false });
   a.anim('dace', 'cheer');
-  await a.say('', 'Applause round the yard. Somebody whistles.');
+  await a.say('', 'Applause round the hall. Somebody whistles.');
   cr.rest();
   a.talkCam(true);
   await a.say('dace', 'Just making sure it still likes me.', { to: 'wren' });
@@ -562,7 +571,7 @@ export async function crystalScene(a) {
   a.anim('dace', 'laugh');
   a.anim('wren', 'laugh');
   await a.camera(V(-0.6, 1.0, 1.65), V(-2.6, 2.3, 1.35), 0.7);
-  await a.say('', 'Laughter goes round the yard. Not all of it is unkind, and somehow that is worse.');
+  await a.say('', 'Laughter goes round the hall. Not all of it is unkind, and somehow that is worse.');
   cr.rest();
   cr.spend(true); // (nobody looks: the sand settles a shade greyer than it was)
   a.talkCam(true);
@@ -628,6 +637,7 @@ export async function crystalScene(a) {
   a.talkCam(false);
   a.quiet();
   await a.fade(1, 0.8);
+  if (a.ctx.indoors) a.ctx.indoors(false); // (and out again, while it is dark)
   a.bars(false);
 }
 
@@ -645,7 +655,7 @@ export function atTraining(actors) {
   if (actors.rowan && actors.rowan.draw) actors.rowan.draw(true); // (0.99.25) on the training ground his sword is out
   for (const [who, a] of Object.entries(actors)) {
     if (!a) continue;
-    const at = who === 'odile' ? ODILE : DRILL[who];
+    const at = who === 'odile' ? ODILE_OUT : DRILL[who]; // (1.5.1) by the hall's door
     if (!at) continue;
     const f = who === 'odile' ? CRYSTAL.a + Math.PI : Math.atan2(TRAINING.ring.z - at[1], TRAINING.ring.x - at[0]);
     a.place(at[0], at[1], f);
@@ -825,7 +835,7 @@ export async function yearScene(a) {
   await a.card([
     'The days became weeks.',
     'Every morning, the training ground. Every evening, the lodging, loud and warm. You learned the streets, the Guild\'s board, how each of the Hounds takes their tea.',
-    'Whatever they showed you, you only ever needed to see once. Rowan stopped saying "again" in the first month. Juni stopped grumbling about it in the second.',
+    'Whatever they showed you, you only ever needed to see once. By the second month Rowan was running out of things to teach. By the third, Juni had stopped grumbling and started taking notes.',
     'The fog never quite left. Neither did the name Sprout.',
     'A year passed in what felt like a single breath.',
   ]);
@@ -840,6 +850,10 @@ export async function yearScene(a) {
   await a.say('juni', 'Sprout doesn\'t sprout. I said that a year ago and nobody laughed.');
   await a.say('ilse', 'Maybe it\'s the food. Maybe it\'s whatever happened in that forest. I honestly don\'t know.', { to: 'juni' });
   await a.say('rowan', 'Small or not, he took me off my feet this morning. Rank F, the glass says. I\'ve had rank Cs who couldn\'t do what he did today.');
+  await a.say('rowan', 'I\'ve trained half the blades in this province, Sprout. Not one of them learned the way you do.', { to: 'hero' });
+  await a.say('rowan', 'Give it a few years and they\'ll be telling stories about you. The greatest of this generation. Maybe of any.', { to: 'hero' });
+  await a.say('juni', 'Don\'t tell him that. He\'ll get a big head.');
+  await a.say('rowan', 'He\'s earned one.', { to: 'juni' });
   await a.say('', 'Sorrel says nothing. He is watching you the way he watched the tear.');
   await a.say('rowan', 'Enough. Work. The Guild\'s posted a contract: wolves in the Wakewood again. The wrong kind. Ash in their fur, and eyes like coals.');
   await a.say('sorrel', 'Where?');
@@ -1060,16 +1074,18 @@ export async function thessalyScene(a) {
   const R = TRAINING.ring;
   a.bars(true);
   await a.fade(1, 0);
+  // (1.5.1) on the open ground just south of the ring (inside it, the straw posts stood in every shot of her)
+  const G = { x: R.x, z: R.z - 5 };
   for (const who of ['rowan', 'juni', 'sorrel']) a.actor(who);
-  a.actor('rowan').place(R.x + 1.0, R.z - 2.2).face(R.x, R.z);
-  a.actor('juni').place(R.x - 1.6, R.z - 2.6).face(R.x, R.z);
-  a.actor('sorrel').place(R.x + 2.6, R.z - 0.4).face(R.x, R.z);
+  a.actor('rowan').place(G.x + 1.6, G.z - 1.0).face(G.x, G.z);
+  a.actor('juni').place(G.x - 1.8, G.z - 1.4).face(G.x, G.z);
+  a.actor('sorrel').place(G.x + 3.0, G.z + 0.6).face(G.x, G.z);
   a.sheathe('rowan', true);
-  a.hero(R.x - 0.2, R.z - 0.6, -Math.PI / 2);
-  const T = { x: R.x - 0.7, z: R.z + 2.6 };
-  a.actor('thessaly', T.x - 1, T.z + 9).face(me.x, me.z);
+  a.hero(G.x, G.z, Math.PI);
+  const T = { x: G.x - 4.0, z: G.z - 0.4 };
+  a.actor('thessaly', T.x - 9, T.z + 0.6).face(me.x, me.z);
   await a.card(['Weeks went by. You trained, because Rowan said to, and because it was easier than not.']);
-  await a.camera([R.x + 4, 2.2, R.z - 4], [R.x - 0.4, 1.0, R.z + 2], 0);
+  await a.camera([G.x + 4.5, 2.2, G.z - 4.5], [G.x - 1.5, 1.0, G.z + 0.5], 0);
   await a.fade(0, 1.0);
   await a.walk('thessaly', T.x, T.z);
   a.actor('thessaly').face(me.x, me.z);
@@ -1122,7 +1138,7 @@ export function follow(actors, land, opts = {}) {
       if (foes.length && !this.called && opts.call) { this.called = true; opts.call(); }
       for (const [who, [back, side]] of Object.entries(slot)) {
         const a = actors[who];
-        if (!a) continue;
+        if (!a || a.away) continue; // (1.5.1) away: somewhere a tale has them waiting
         let tx = me.x + fx * back - fz * side, tz = me.z + fz * back + fx * side, stop = 0.6, foe = null;
         if (foes.length && REACH[who]) {
           foe = foes.reduce((p, q) => (Math.hypot(q.x - a.x, q.z - a.z) < Math.hypot(p.x - a.x, p.z - a.z) ? q : p));
@@ -1147,11 +1163,20 @@ export function follow(actors, land, opts = {}) {
           }
         }
       }
-      separate(Object.keys(slot).map((w) => actors[w]).filter(Boolean), me, 1.0, land);
+      separate(Object.keys(slot).map((w) => actors[w]).filter((a) => a && !a.away), me, 1.0, land);
+      // (1.5.1) and never inside a foe (Ilse's place behind the hero was sometimes where Vesper stood)
+      if (foes.length) for (const w of Object.keys(slot)) {
+        const a = actors[w];
+        if (!a || a.away) continue;
+        for (const f of foes) {
+          const dx = a.x - f.x, dz = a.z - f.z, d = Math.hypot(dx, dz), want = (f.r || 0.6) + 0.55;
+          if (d < want) { const k = d > 0.01 ? want / d : 0; a.x = d > 0.01 ? f.x + dx * k : f.x + want; a.z = d > 0.01 ? f.z + dz * k : f.z; a.sync(); }
+        }
+      }
       for (const who of Object.keys(slot)) {
         const a = actors[who];
         if (!a) continue;
-        if (a.looping !== 'idle' && !a.once && !a.held) a.loop('idle'); // (0.99.27) walk or run: the actor's own feet decide
+        if (a.looping !== 'idle' && !a.once && !a.held && !a.away) a.loop('idle'); // (0.99.27) walk or run: the actor's own feet decide
         a.update(dt);
       }
     },
@@ -1215,6 +1240,7 @@ export async function reportScene(a) {
   const F = CRYSTAL.a;
   a.bars(true);
   await a.fade(1, 0.6);
+  if (a.ctx.indoors) a.ctx.indoors(true); // (1.5.1) inside the Guild hall
   a.actor('odile', ...ODILE, F + Math.PI);
   a.actor('rowan', ...P(-2.4, -1.3), F); a.actor('juni', ...P(-2.2, -2.7), F); a.actor('sorrel', ...P(-1.6, 1.2), F);
   a.actor('dace', ...P(-4.6, 2.6), F);
@@ -1232,23 +1258,24 @@ export async function reportScene(a) {
   await a.say('odile', 'And you. The glass gave you a three, and the glass is never wrong. So the Guild will not rank you by the glass.', { to: 'hero' });
   await a.say('odile', 'It will rank you by what you bring back. Rank E. Provisional. The first time in my years here I have written that.', { to: 'hero' });
   await a.say('juni', 'Rank E! From F! In one spring!', { to: 'rowan' });
-  await a.say('rowan', 'I heard, Juni. The whole yard heard.', { to: 'juni' });
+  await a.say('rowan', 'I heard, Juni. The whole hall heard.', { to: 'juni' });
   await a.say('dace', '...Rank E. Huh. Don\'t let it go to your head, stray.', { to: 'hero' });
   await a.say('dace', 'Wren says well done. She\'d say it herself, but she\'s... not been well. Since the glass.', { to: 'rowan' });
   await a.say('rowan', 'Tell her we asked after her.', { to: 'dace' });
   a.talkCam(false);
   a.quiet();
-  // across the plaza: someone watching (and then not)
-  const W = P(-19, -5), E = P(-3.2, 0.4);
+  // by the great door: someone watching (and then not)
+  const W = P(-12.4, -3.8), E = P(-3.2, 0.4);
   a.actor('thessaly', W[0], W[1]).face(me.x, me.z);
   await a.camera([E[0], 1.25, E[1]], [W[0], 1.3, W[1]], 1.4);
-  await a.say('', 'Across the plaza, a woman in a grey cape is watching the Guild\'s yard. Watching you.');
+  await a.say('', 'By the great door, a woman in a grey cape is watching. Not the Glass, not Odile. You.');
   await a.camera([me.x + 1.2, 1.0, me.z + 1.2], [me.x, 0.9, me.z], 0.4);
   a.remove('thessaly');
   await a.say('juni', 'Sprout? What is it?', { to: 'hero', cam: false });
   await a.camera([E[0], 1.25, E[1]], [W[0], 1.3, W[1]], 0.5);
   await a.say('', 'When you look again, there is nobody there.');
   await a.fade(1, 0.8);
+  if (a.ctx.indoors) a.ctx.indoors(false); // (and out again, while it is dark)
   a.bars(false);
 }
 
@@ -1282,7 +1309,7 @@ export async function letterScene(a) {
   const c1 = at(6.2, 1.6), c2 = at(1.8, 0.1);
   await a.camera([c1[0], 1.6, c1[1]], [c2[0], 1.0, c2[1]], 0);
   await a.fade(0, 0.9);
-  await a.say('', 'Under the lodging\'s door, folded small: a letter with your name on it. Sealed in grey wax, pressed with a closed eye.', { cam: false });
+  await a.say('', 'Under the lodging\'s door, folded small: a letter. On the front, in a neat slanting hand: Sprout. Sealed in grey wax, pressed with a closed eye.', { cam: false });
   await a.say('juni', 'Nobody sends you letters. Nobody sends any of us letters. Open it!', { to: 'hero', cam: false });
   await a.say('', '"The old watchtower on the north ridge. Tomorrow, at dusk. Come as you are. Bring the clasp. Burn this. T."', { cam: false });
   await a.say('rowan', 'No.', { to: 'hero', cam: false });

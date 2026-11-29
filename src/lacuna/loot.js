@@ -17,15 +17,30 @@ export const GEAR_SLOT_NAMES = { weapon: 'Weapon', helm: 'Helm', chest: 'Chest',
 
 /** Rarities: how many affixes, how well they roll, and how often (weights for an ordinary drop). Same colours as the main game. */
 export const GRADES = [
-  { key: 'common', name: 'Common', color: '#b9bdc7', affixes: 0, lo: 0.6, hi: 0.85, weight: 60 },
-  { key: 'uncommon', name: 'Uncommon', color: '#58c98b', affixes: 1, lo: 0.6, hi: 0.9, weight: 26 },
-  { key: 'rare', name: 'Rare', color: '#5aa2ff', affixes: 2, lo: 0.65, hi: 0.95, weight: 10 },
-  { key: 'epic', name: 'Epic', color: '#b97aff', affixes: 3, lo: 0.7, hi: 1, weight: 3.2 },
-  { key: 'mythic', name: 'Mythic', color: '#ff5d7a', affixes: 3, lo: 0.85, hi: 1.05, weight: 0.7 },
-  { key: 'ancient', name: 'Ancient', color: '#ffa53a', affixes: 4, lo: 0.92, hi: 1.12, weight: 0.12 },
+// (1.5.1) Lacuna's own names for them (the keys stay, so saves keep their gear): this world is about what is
+// remembered, and the best of it is Unforgotten
+  { key: 'common', name: 'Plain', color: '#b9bdc7', affixes: 0, lo: 0.6, hi: 0.85, weight: 60 },
+  { key: 'uncommon', name: 'Fine', color: '#58c98b', affixes: 1, lo: 0.6, hi: 0.9, weight: 26 },
+  { key: 'rare', name: 'Keen', color: '#5aa2ff', affixes: 2, lo: 0.65, hi: 0.95, weight: 10 },
+  { key: 'epic', name: 'Fabled', color: '#b97aff', affixes: 3, lo: 0.7, hi: 1, weight: 3.2 },
+  { key: 'mythic', name: 'Hallowed', color: '#ff5d7a', affixes: 3, lo: 0.85, hi: 1.05, weight: 0.7 },
+  { key: 'ancient', name: 'Unforgotten', color: '#ffa53a', affixes: 4, lo: 0.92, hi: 1.12, weight: 0.12 },
 ];
 export const UNIQUE = 6; // r: 6 is a unique (gold, named)
-export const UNIQUE_GRADE = { key: 'unique', name: 'Unique', color: '#ffd24a' };
+export const UNIQUE_GRADE = { key: 'unique', name: 'Named', color: '#ffd24a' };
+/**
+ * (1.5.1) The top two rarities carry a passive: something that changes how a fight goes, not just a number. Hallowed
+ * pieces have it at 60%, Unforgotten in full. The sim reads them as mods (see hurt in sim.js).
+ */
+export const PASSIVES = {
+  execute: { name: 'Merciless', text: (v) => `+${Math.round(v * 100)}% damage to foes under a third of their health`, mods: { execute: 0.35 } },
+  opener: { name: 'First Light', text: (v) => `+${Math.round(v * 100)}% damage to foes at full health`, mods: { opener: 0.5 } },
+  echo: { name: 'Echoing Blow', text: (v) => `Every fifth blow lands twice (the second for ${Math.round(v * 100)}%)`, mods: { echo: 0.6 } },
+  surge: { name: 'Afterimage', text: (v) => `After a perfect dodge, +${Math.round(v * 100)}% damage for 4 s`, mods: { surgeDmg: 0.3 } },
+  hunter: { name: 'Big Game', text: (v) => `+${Math.round(v * 100)}% damage to elites, named beasts and bosses`, mods: { bigGame: 0.25 } },
+};
+export const PASSIVE_IDS = Object.keys(PASSIVES);
+export const passivePower = (r) => (r >= 5 ? 1 : r === 4 ? 0.6 : 0);
 export const gradeOf = (it) => (it && it.r === UNIQUE ? UNIQUE_GRADE : GRADES[(it && it.r) | 0] || GRADES[0]);
 
 /** An affix's full value (at item level 60, a perfect roll); what can roll on each slot. */
@@ -63,8 +78,15 @@ export const UNIQUES = {
   slipstream: { slot: 'boots', name: 'Slipstream Greaves', lore: 'Run, and keep running, and the ground forgets to slow you.', aff: { hopCap: 0.25, move: 0.08 } },
   string: { slot: 'charm', name: 'Juni\'s Spare String', lore: '"Give it back when you\'re done." You will not be done.', aff: { proj: 0.1 }, flat: { fork: 1 } },
   ridge: { slot: 'charm', name: 'Eye of the Ridge', lore: 'From the top of the old watchtower you can see the whole land. So can this.', aff: { crit: 0.06, critMult: 0.3 }, key: 'eagleEye' },
+  // (1.5.1) keepsakes: given at the end of a tale, never dropped
+  frostbell: { slot: 'charm', tale: true, name: 'Wren\'s Frostbell', lore: 'Her mother\'s. It goes colder when something that matters is near. It is never quite warm.', aff: { stillDmg: 0.2, crit: 0.04, cdr: 0.05 } },
+  whittle: { slot: 'charm', tale: true, name: 'Rowanwood Whittle', lore: 'Carved from the offcut of Sorrel\'s staff. It smells of sap and patience, and it is warm when you are not.', aff: { cdr: 0.07, mana: 0.12, pour: 0.25 } },
+  laces: { slot: 'boots', tale: true, name: 'Pell\'s Lucky Laces', lore: 'They\'re why he jumps so high, he says. He is eight, and very sure.', aff: { jump: 0.12, hopCap: 0.12, move: 0.03 } },
+  signet: { slot: 'charm', tale: true, name: 'Signet of the Ninth Hand', lore: 'A closed eye, in silver. Officially it does not exist. Officially, neither do you.', aff: { crit: 0.05, critMult: 0.25, cdr: 0.04 } },
+  thimble: { slot: 'charm', tale: true, name: 'Ilse\'s Silver Thimble', lore: 'She mended every coat the Hounds owned with it. Juni says it\'s yours now. She says it twice.', aff: { regen: 0.35, life: 0.4, hp: 0.06 } },
 };
-export const UNIQUE_IDS = Object.keys(UNIQUES);
+/** The uniques that drop (the keepsakes are only ever given). */
+export const UNIQUE_IDS = Object.keys(UNIQUES).filter((k) => !UNIQUES[k].tale);
 
 export const MAX_STARS = 5;
 export const STAR = 0.1;
@@ -101,7 +123,9 @@ export function rollItem(rng, { ilvl = 1, slot = null, r = null, luck = 1, floor
     const stat = pool.splice(Math.floor(rng() * pool.length), 1)[0];
     aff.push([stat, affixValue(rng, stat, ilvl, g)]);
   }
-  return { id: newId(rng), slot, r: ri, ilvl, base: baseOf(slot, ilvl), aff, stars: 0 };
+  const it = { id: newId(rng), slot, r: ri, ilvl, base: baseOf(slot, ilvl), aff, stars: 0 };
+  if (passivePower(ri) > 0) it.pas = PASSIVE_IDS[Math.floor(rng() * PASSIVE_IDS.length)]; // (1.5.1)
+  return it;
 }
 
 /** Everything an item gives, as the sim reads it: { mods, keys }. */
@@ -122,6 +146,7 @@ export function itemMods(it) {
   add(is, iv * ilvlScale(it.ilvl) * (1 + 0.12 * it.r) * (1 + STAR * Math.min(MAX_STARS, it.stars || 0)));
   const sk = 1 + STAR * Math.min(MAX_STARS, it.stars || 0);
   for (const [s, v] of it.aff || []) add(s, v * sk);
+  if (it.pas && PASSIVES[it.pas]) for (const [s, v] of Object.entries(PASSIVES[it.pas].mods)) add(s, v * passivePower(it.r) * sk); // (1.5.1)
   return { mods, keys };
 }
 
@@ -148,10 +173,12 @@ export function itemLines(it) {
     if (U.key) out.push({ text: `Keystone: ${KEYSTONES[U.key].name}. ${KEYSTONES[U.key].text.join('. ')}`, kind: 'key' });
     return out;
   }
-  const m0 = itemMods({ ...it, aff: [] });
+  const m0 = itemMods({ ...it, aff: [], pas: undefined });
   for (const [s, v] of Object.entries(m0.mods)) out.push({ text: fmt(s, v), kind: 'implicit' });
   const sk = 1 + STAR * Math.min(MAX_STARS, it.stars || 0);
   for (const [s, v] of it.aff || []) out.push({ text: fmt(s, v * sk), kind: 'affix' });
+  // (1.5.1) the passive of a Hallowed or Unforgotten piece
+  if (it.pas && PASSIVES[it.pas]) { const P = PASSIVES[it.pas], v = Object.values(P.mods)[0] * passivePower(it.r) * sk; out.push({ text: `${P.name}: ${P.text(v)}`, kind: 'key' }); }
   return out;
 }
 export const itemName = (it) => (it.r === UNIQUE ? UNIQUES[it.u].name : `${GRADES[it.r].key === 'common' ? '' : GRADES[it.r].name + ' '}${it.base}`);
@@ -187,6 +214,7 @@ export function valid(it, level = MAX_LEVEL) {
   if (it.r === UNIQUE) return !!UNIQUES[it.u] && UNIQUES[it.u].slot === it.slot;
   const g = GRADES[it.r];
   if (!g || !Number.isInteger(it.r) || !Array.isArray(it.aff) || it.aff.length > g.affixes) return false;
+  if (it.pas !== undefined && (!PASSIVES[it.pas] || passivePower(it.r) <= 0)) return false; // (1.5.1)
   const seen = new Set();
   for (const a of it.aff) {
     if (!Array.isArray(a) || !POOL[it.slot].includes(a[0]) || seen.has(a[0]) || typeof a[1] !== 'number') return false;
@@ -214,9 +242,11 @@ export function cleanWorn(worn, level) {
 export function dropsFor(rank, rng, ilvl, tier = 1) {
   const out = [];
   if (rank === 0) { if (rng() < 0.09) out.push(rollItem(rng, { ilvl })); }
-  else if (rank === 1) { out.push(rollItem(rng, { ilvl, luck: 1.6, floor: 1 })); if (rng() < 0.25) out.push(rollItem(rng, { ilvl })); }
-  else if (rank === 2) { out.push(rollItem(rng, { ilvl, luck: 2.2, floor: 2, unique: 0.1 })); out.push(rollItem(rng, { ilvl, luck: 1.6, floor: 1 })); }
-  else if (rank === 3) { out.push(rollItem(rng, { ilvl, luck: 2.6, floor: 3, unique: 0.25 })); out.push(rollItem(rng, { ilvl, luck: 2.2, floor: 2 })); out.push(rollItem(rng, { ilvl, luck: 1.6, floor: 1 })); }
+  // (1.5.1) worth the fight: an elite always gives a Keen piece or better, a named beast a Fabled one, a world boss
+  // four pieces, the first Hallowed or better
+  else if (rank === 1) { out.push(rollItem(rng, { ilvl, luck: 1.9, floor: 2 })); if (rng() < 0.5) out.push(rollItem(rng, { ilvl, luck: 1.4, floor: 1 })); }
+  else if (rank === 2) { out.push(rollItem(rng, { ilvl, luck: 2.4, floor: 3, unique: 0.15 })); out.push(rollItem(rng, { ilvl, luck: 1.8, floor: 2 })); }
+  else if (rank === 3) { out.push(rollItem(rng, { ilvl, luck: 3, floor: 4, unique: 0.35 })); out.push(rollItem(rng, { ilvl, luck: 2.4, floor: 3 })); out.push(rollItem(rng, { ilvl, luck: 2, floor: 2 })); out.push(rollItem(rng, { ilvl, luck: 2, floor: 2 })); }
   else if (rank === 'rift') {
     const n = 2 + Math.floor(tier / 2);
     for (let k = 0; k < n; k++) out.push(rollItem(rng, { ilvl, luck: 1.4 + 0.15 * tier, floor: Math.min(4, Math.floor(tier / 3)), unique: k === 0 ? Math.min(0.5, 0.04 * tier) : 0 }));
@@ -225,8 +255,8 @@ export function dropsFor(rank, rng, ilvl, tier = 1) {
 }
 
 /** Elites and rare named beasts: how often, how much tougher, and their names. */
-export const ELITE = { chance: 0.06, named: 0.009, hp: 3.2, dmg: 1.5, xp: 4, size: 1.25 };
-export const NAMED = { hp: 7, dmg: 1.9, xp: 10, size: 1.45 };
+export const ELITE = { chance: 0.06, named: 0.009, hp: 3.2, dmg: 1.5, xp: 5, size: 1.25 }; // ((1.5.1) xp 4 to 5)
+export const NAMED = { hp: 7, dmg: 1.9, xp: 14, size: 1.45 }; // ((1.5.1) xp 10 to 14)
 export const NAMES = {
   wolf: ['Old Greymuzzle', 'Hollowfang', 'The Widow of the Wakewood', 'Ashpelt'],
   hog: ['Bristleback the Elder', 'Mudking', 'Old Tusk', 'The Barley Thief'],
@@ -234,9 +264,9 @@ export const NAMES = {
 };
 /** World bosses: one for each wild ground, back every so often. */
 export const BOSSES = {
-  wolf: { name: 'Ashmaw, Mother of Wolves', hp: 60, dmg: 2.6, xp: 30, size: 2.3, slam: { r: 4.2, every: 6.5, warn: 1.3, dmg: 2.2 } },
-  hog: { name: 'Old Gorge, the Barley Tyrant', hp: 55, dmg: 2.4, xp: 30, size: 2.4, slam: { r: 5, every: 7, warn: 1.4, dmg: 2 } },
-  golem: { name: 'The Cairn King', hp: 40, dmg: 2.2, xp: 30, size: 2.1, slam: { r: 5.5, every: 8, warn: 1.6, dmg: 2.4 } },
+  wolf: { name: 'Ashmaw, Mother of Wolves', hp: 60, dmg: 2.6, xp: 45, size: 2.3, slam: { r: 4.2, every: 6.5, warn: 1.3, dmg: 2.2 } },
+  hog: { name: 'Old Gorge, the Barley Tyrant', hp: 55, dmg: 2.4, xp: 45, size: 2.4, slam: { r: 5, every: 7, warn: 1.4, dmg: 2 } },
+  golem: { name: 'The Cairn King', hp: 40, dmg: 2.2, xp: 45, size: 2.1, slam: { r: 5.5, every: 8, warn: 1.6, dmg: 2.4 } },
 };
 export const BOSS_EVERY = 12 * 60; // seconds between a boss's death and its return
 export const BOSS_FIRST = 90; // after the world starts

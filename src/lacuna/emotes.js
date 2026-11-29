@@ -14,7 +14,8 @@ export const EMOTES = [
   { id: 'dance', name: 'Dance', clip: 'ual_Dance_Loop' },
   { id: 'sit', name: 'Sit', clip: 'ual_Sitting_Enter', then: 'ual_Sitting_Idle_Loop' },
   { id: 'swagger', name: 'Show off', clip: 'swagger', once: true },
-  { id: 'cry', name: 'Cry', clip: 'sob', once: true },
+  // (1.5.1) not a sob any more: a quiet slump, for the drop that never comes (head down, shoulders sag, a sigh)
+  { id: 'sigh', name: 'Disappointed', clip: 'ual_Idle_Loop', once: true, len: 2.8, slump: true },
 ];
 export const EMOTE_IDS = EMOTES.map((e) => e.id);
 

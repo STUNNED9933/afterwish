@@ -1,7 +1,7 @@
 // Tests for Lacuna's engine, phase 1 (src/lacuna): the land, sleeping beasts, the crowd's streets, sync size.
 // Run with: node test/lacuna.test.mjs (part of npm test).
 import fs from 'node:fs';
-import { Land, LAND, CHUNKS, TOWN, chunkOf, groundAt } from '../src/lacuna/land.js';
+import { Land, LAND, CHUNKS, TOWN, chunkOf, groundAt, topAt, STEP_UP } from '../src/lacuna/land.js';
 import { PHASE } from '../src/lacuna/sim.js';
 import { LandWorld, TICK, WAKE } from '../src/lacuna/sim.js';
 import { Interest, apply, decode, SEE, SEND_HZ, PLAYER_ID } from '../src/lacuna/net.js';
@@ -262,6 +262,47 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     const hurt = w.events.find((e) => e.type === 'hit').dmg;
     check('...Bloodied under half health: +25% damage, faster blows, and his hits heal him', plain === 66 && hurt === 83 && p.basicT < (KITS.warrior.basic.every * KITS.warrior.basic.combo[0].t) / 1.15 && p.hp > p.maxHp * 0.25, `${plain} ${hurt}`);
   }
+  // (1.5.1) using the land: knocked into something solid, slammed; a full Charged Shot pins
+  {
+    const { w, p, put } = setup('warrior');
+    const g = put('wolf', 62, 60);
+    g.hp = g.maxHp = 1e6;
+    w.land.insert({ kind: 'rock', shape: 'circle', x: 64.6, z: 60, r: 0.8 });
+    w.events.length = 0;
+    w.act(1, 'H', g.x, g.z, false, true); steps(w, 1.4);
+    w.act(1, 'H', g.x, g.z, true); steps(w, 0.8);
+    const slam = w.events.find((e) => e.type === 'slam'), hits = w.events.filter((e) => e.type === 'hit');
+    check('Slam (1.5.1): a heavy blow knocks a beast back into a rock: slammed (hurt again, and stunned)', slam && hits.length === 2 && g.stunUntil > w.time && g.x > 62.5 && g.x < 64.6 - 0.8 - 0.55, `${!!slam} ${hits.length} ${g.x.toFixed(2)}`);
+    const { w: w2, put: put2 } = setup('warrior');
+    const g2 = put2('wolf', 62, 60);
+    g2.hp = g2.maxHp = 1e6;
+    w2.events.length = 0;
+    w2.act(1, 'H', g2.x, g2.z, false, true); steps(w2, 1.4);
+    w2.act(1, 'H', g2.x, g2.z, true); steps(w2, 0.8);
+    check('...with nothing behind it, only knocked back (no slam)', !w2.events.some((e) => e.type === 'slam') && g2.x > 63.5, g2.x.toFixed(2));
+    const { w: w3, put: put3 } = setup('archer');
+    const h = put3('hog', 72, 60), h2 = put3('hog', 60, 72);
+    h.hp = h.maxHp = h2.hp = h2.maxHp = 1e6;
+    for (const q of [h, h2]) { q.t = 100; q.tx = q.x; q.tz = q.z; } // (standing where they are: no ambling off while the bow is drawn)
+    w3.land.insert({ kind: 'tree', shape: 'circle', x: 73.4, z: 60, r: 0.45 });
+    w3.events.length = 0;
+    w3.act(1, 'H', h.x, h.z, false, true); steps(w3, 1.2);
+    w3.act(1, 'H', h.x, h.z, true); steps(w3, 0.5);
+    check('Pin (1.5.1): a full Charged Shot pins a beast standing against a tree', w3.events.some((e) => e.type === 'pin' && e.id === h.id) && h.stunUntil > w3.time);
+    w3.events.length = 0;
+    w3.act(1, 'H', h2.x, h2.z, false, true); steps(w3, 1.2);
+    w3.act(1, 'H', h2.x, h2.z, true); steps(w3, 0.5);
+    // (1.5.1) a Ricochet banked off a tree, on to a beast round the side of it
+    const { w: w4, p: p4, put: put4 } = setup('archer');
+    const hog4 = put4('hog', 68, 65);
+    hog4.hp = hog4.maxHp = 1e6; hog4.t = 100; hog4.tx = hog4.x; hog4.tz = hog4.z;
+    w4.land.insert({ kind: 'tree', shape: 'circle', x: 70, z: 60, r: 0.45 });
+    p4.mp = p4.maxMp;
+    w4.events.length = 0;
+    w4.act(1, 'Q', 70, 60); steps(w4, 1.0);
+    check('Bank shot (1.5.1): a Ricochet that hits a tree glances off it, on to a beast round its side', w4.events.some((e) => e.type === 'glance') && w4.events.some((e) => e.type === 'hit' && e.id === hog4.id), JSON.stringify(w4.events.filter((e) => ['glance', 'hit', 'shot'].includes(e.type)).map((e) => [e.type, +e.x.toFixed(1), +e.z.toFixed(1), e.dx && +e.dx.toFixed(2), e.dz && +e.dz.toFixed(2)])) + ' hog ' + hog4.x.toFixed(1) + ',' + hog4.z.toFixed(1));
+    check('...in the open, no pin', !w3.solidBy(h2, 1.0) && !w3.events.some((e) => e.type === 'pin' && e.id === h2.id), JSON.stringify(w3.events.filter((e) => e.type === 'pin' || e.type === 'hit').map((e) => [e.type, e.id])) + ' ' + h.id + ' ' + h2.id);
+  }
   // (1.3) the new fighting: strings, heavy blows, the dodge (perfect, and the counter), the plunge
   {
     const { w, p, put } = setup('warrior');
@@ -435,7 +476,8 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     const h = w.land.houses.find((q) => !q.guild);
     p.x = h.x; p.z = h.z; p.y = h.ridge + 1; p.vy = 0; p.vx = p.vz = 0; // (still: not carrying the walk's speed onto it)
     steps(w, 1);
-    check('...a roof can be stood on (its ridge, here)', Math.abs(p.y - h.ridge) < 0.05, `${p.y.toFixed(2)} on a ${h.ridge.toFixed(2)} m ridge`);
+    const roofHere = topAt(h, p.x, p.z); // (1.5.1) the model's own roof there, not a guessed ridge
+    check('...a roof can be stood on (its top, here)', roofHere > 2 && Math.abs(p.y - roofHere) < 0.05, `${p.y.toFixed(2)} on a ${roofHere && roofHere.toFixed(2)} m roof`);
     const wolf = w.beasts.find((q) => q.type === 'wolf');
     wolf.dead = false; wolf.hp = wolf.maxHp; wolf.x = wolf.hx = h.x + h.hw + 1.2; wolf.z = wolf.hz = h.z; wolf.state = 'chase'; wolf.target = 1; wolf.pat = 1;
     const hp = p.hp;
@@ -635,6 +677,19 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   room.message(a, { t: 'jump' });
   for (let i = 0; i < 12; i++) room.tick(1 / 60);
   check('...together: a friend sees you hop', box.get(b).some((m) => m.t === 'evs' && m.list.some((e) => e.type === 'cast' && e.skill === 'jump')));
+  // (1.5.1) joining keeps your place (out of anything solid); a spot that will not do is the south gate
+  const at = (m) => box.get(m).find((x) => x.t === 'welcome').at;
+  const c = {}, d = {}, e = {}, f = {};
+  for (const k of [c, d, e, f]) box.set(k, []);
+  room.message(c, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'C', at: { x: 40.5, z: -60.25 } });
+  const anyRock = (() => { room.world.land.all(); return room.world.land.chunks.flatMap((ch) => ch.solid).find((o) => o.kind === 'rock'); })();
+  room.message(d, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'D', at: { x: anyRock.x, z: anyRock.z } });
+  room.message(e, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'E', at: { x: 132, z: 118 } }); // the middle of the lake
+  room.message(f, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'F' });
+  const gate = at(f);
+  check('Joining (1.5.1): you arrive where you were', room.world.land.wallAt(40.5, -60.25) || (Math.abs(at(c).x - 40.5) < 0.01 && Math.abs(at(c).z + 60.25) < 0.01), JSON.stringify(at(c)));
+  check('...out of a rock, if you were in one', Math.hypot(at(d).x - anyRock.x, at(d).z - anyRock.z) >= anyRock.r + 0.4, JSON.stringify(at(d)));
+  check('...not in the lake, and the gate when nothing is said', Math.hypot(at(e).x - 132, at(e).z - 118) > 20 && gate.z > 0);
 }
 
 // ---- (phase 2) the story: the Company walks you to Sunmere
@@ -769,10 +824,9 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   land.all();
   const guild = land.houses.filter((h) => h.guild);
   check('Quest 2: Sunmere has one Guild hall, off the roads, and no house in its way', guild.length === 1 && rd(GUILD.x, GUILD.z) > 6 && land.houses.every((h) => h.guild || Math.hypot(h.x - GUILD.x, h.z - GUILD.z) > 8));
+  // (1.5.1) the Glass is inside the hall now: the yard in front of its door is clear, and paved
   const solid = land.near(CRYSTAL.x, CRYSTAL.z, 1).some((o) => o.kind === 'crystal');
-  const probe = { x: CRYSTAL.x + 0.1, z: CRYSTAL.z };
-  land.pushOut(probe, 0.4);
-  check('...its crystal is solid (you walk round it), in a paved yard', solid && Math.hypot(probe.x - CRYSTAL.x, probe.z - CRYSTAL.z) >= CRYSTAL.r + 0.39 && ga(...atCrystal(1, 0)) === 'plaza');
+  check('...the yard before its door is clear (the Glass is inside), and paved', !solid && ga(...atCrystal(1, 0)) === 'plaza');
   const clear = (x, z) => { const p = { x, z }; land.pushOut(p, 0.4); return Math.hypot(p.x - x, p.z - z) < 0.01; };
   const spots = [...Object.values(YARD), ODILE, atCrystal(-1.2, 0), atCrystal(-2.0, 0.35), atCrystal(-1.0, -0.9), atCrystal(-2.6, 2.9)];
   check('...everyone in the scene has room to stand (nobody inside the hall, the crystal or a house)', spots.every(([x, z]) => clear(x, z)));
@@ -1132,7 +1186,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   wb.events.length = 0;
   const other = wb.addPlayer(2, { x: boss.x + 8, z: boss.z }, { level: 25 });
   wb.hurt(boss, bp, 1e12);
-  check('...its loot is everyone\'s who fought it (each their own, three apiece)', wb.events.filter((x) => x.type === 'loot' && x.pid === 1).length === 3 && wb.events.filter((x) => x.type === 'loot' && x.pid === 2).length === 3);
+  check('...its loot is everyone\'s who fought it (each their own, four apiece, the first Hallowed or better)', wb.events.filter((x) => x.type === 'loot' && x.pid === 1).length === 4 && wb.events.filter((x) => x.type === 'loot' && x.pid === 2).length === 4 && wb.events.filter((x) => x.type === 'loot' && x.pid === 1).every((x, i) => i > 0 || x.item.r >= 4));
   check('...and it comes back later, not at once', boss.dead && boss.backAt > wb.time + 600);
 
   // the Ash Rift
@@ -1212,6 +1266,84 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   console.log(`${pass} passed, ${failed} failed (after loot)`);
 }
 
+// ---- (1.5.1) gear worth the fight: Lacuna's rarity names, passives on the best, elites and bosses that pay
+{
+  const L = await import('../src/lacuna/loot.js');
+  const { makeRng: mr } = await import('../src/sim/rng.js');
+  check('Gear (1.5.1): Lacuna\'s own rarity names (Plain to Unforgotten; Named)', L.GRADES.map((g) => g.name).join(',') === 'Plain,Fine,Keen,Fabled,Hallowed,Unforgotten' && L.UNIQUE_GRADE.name === 'Named');
+  const rng = mr(77);
+  const top = L.rollItem(rng, { ilvl: 40, r: 5 }), mid = L.rollItem(rng, { ilvl: 40, r: 4 }), low = L.rollItem(rng, { ilvl: 40, r: 3 });
+  check('...Hallowed and Unforgotten pieces carry a passive (and only they)', !!top.pas && !!mid.pas && !low.pas && L.valid(top) && L.valid(mid) && !L.valid({ ...low, pas: 'execute' }));
+  check('...its line says what it does', L.itemLines(top).some((x) => x.kind === 'key' && x.text.startsWith(L.PASSIVES[top.pas].name)));
+  const elite = Array.from({ length: 40 }, () => L.dropsFor(1, rng, 30)[0]);
+  check('...an elite always gives Keen or better', elite.every((it) => it.r >= 2));
+  // Merciless: harder on the nearly dead
+  const { LandWorld: LW3, TICK: T3 } = await import('../src/lacuna/sim.js');
+  const w = new LW3({ flat: true });
+  const p = w.addPlayer(1, { x: 0, z: 0 }, { cls: 'warrior', level: 20 });
+  const b = w.beasts.find((q) => q.type === 'wolf');
+  const hit = (pas) => { p.gear = pas ? { mods: { [pas[0]]: pas[1] } } : null; b.dead = false; b.maxHp = 1000; b.hp = 200; const before = b.hp; w.hurt(b, p, 50); return before - b.hp; };
+  check('...Merciless: more damage to a foe under a third of its health', hit(['execute', 0.35]) > hit(null) * 1.3);
+}
+
+// ---- (1.5.1) the lake: wade in, then swim (slower, a dash and nothing else); beasts keep to the shore
+{
+  const { LandWorld: LW2, TICK: T2, SWIM } = await import('../src/lacuna/sim.js');
+  const { LAKE, WATER } = await import('../src/lacuna/land.js');
+  const w = new LW2();
+  const p = w.addPlayer(1, { x: LAKE.x + LAKE.r + 4, z: LAKE.z }, { cls: 'warrior', level: 10 });
+  w.input(1, { mx: -1, mz: 0 });
+  let swamAt = null, speedLand = 0, speedSwim = 0, lastX = p.x;
+  for (let i = 0; i < 600 && !swamAt; i++) {
+    w.step(T2);
+    const v = (lastX - p.x) / T2; lastX = p.x;
+    if (i === 20) speedLand = v;
+    if (p.swim) { swamAt = i; }
+  }
+  for (let i = 0; i < 40; i++) { w.step(T2); }
+  const vx = Math.abs(p.vx || 0), y = p.y;
+  check('Swimming (1.5.1): out of the shallows, he swims (the lake is no wall)', !!swamAt && Math.hypot(p.x - LAKE.x, p.z - LAKE.z) < LAKE.r - 2, `${swamAt} at ${Math.hypot(p.x - LAKE.x, p.z - LAKE.z).toFixed(1)} m from the middle`);
+  check('...floating at the surface, the bed under him', Math.abs(y - (WATER.y - WATER.float)) < 0.02 && w.land.heightAt(p.x, p.z) < y, `y ${y.toFixed(2)}`);
+  check('...slower than on land', vx < speedLand * 0.7, `${vx.toFixed(2)} vs ${speedLand.toFixed(2)}`);
+  check('...a dash, and no skills or blows', w.ready(p, 'D') !== false && !w.ready(p, 'Q') && !w.ready(p, 'basic'));
+  const wolf = { x: LAKE.x + LAKE.r - 3, z: LAKE.z };
+  w.land.pushOut(wolf, 0.6);
+  check('...a beast is kept out of the water', Math.hypot(wolf.x - LAKE.x, wolf.z - LAKE.z) >= LAKE.r - 1.2 + 0.59);
+}
+
+// ---- (1.5.1) the buildings' real shapes: walls you cannot walk through, steps and platforms you can walk up
+{
+  const land = new Land();
+  const h = land.houses.find((q) => !q.guild && q.hf), hall = land.houses.find((q) => q.guild);
+  check('Buildings (1.5.1): every house and the Guild hall have their model\'s shape', land.houses.every((q) => q.hf));
+  // from the street, walking at the middle of a house: stopped at its wall
+  const o = { x: h.x, z: h.z, y: 0 };
+  land.pushOut(o, 0.35);
+  check('...nobody stands inside a house (pushed out of its middle)', Math.hypot(o.x - h.x, o.z - h.z) > 1, `${Math.hypot(o.x - h.x, o.z - h.z).toFixed(2)} m from its middle`);
+  // the Guild hall's raised stone: a cell up a step or two, stood on, not pushed off
+  const { s, k, m } = hall.hf;
+  let spot = null, bestN = -1;
+  const open = (ii, jj, q) => ii >= 0 && jj >= 0 && ii < s.nx && jj < s.nz && s.lowQ[jj * s.nx + ii] !== 255 && Math.abs(s.lowQ[jj * s.nx + ii] - q) * m < 0.2;
+  for (let j = 0; j < s.nz; j++) for (let i = 0; i < s.nx; i++) {
+    const q = s.lowQ[j * s.nx + i];
+    if (q === 255 || q * m < 0.55 || q * m > 1.5) continue;
+    const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => open(i + a, j + b, q)).length;
+    if (n <= bestN) continue;
+    bestN = n;
+    const mx = (i + 0.5) * s.cell - s.sx / 2, mz = (j + 0.5) * s.cell - s.sz / 2, lx = -mx * k, lz = -mz * k;
+    const c = Math.cos(hall.rot), sn = Math.sin(hall.rot);
+    spot = { x: hall.x + lx * c - lz * sn, z: hall.z + lx * sn + lz * c, y: q * m };
+  }
+  check('...the Guild hall has stone to stand on above the street', !!spot, spot && spot.y.toFixed(2));
+  if (spot) {
+    const g = land.groundAt(spot.x, spot.z, spot.y);
+    const q = { x: spot.x, z: spot.z, y: spot.y };
+    const pushed = land.pushOut(q, 0.05);
+    check('...stood on, it holds you up and does not push you off', Math.abs(g - spot.y) < 0.02 && (!pushed || Math.hypot(q.x - spot.x, q.z - spot.z) < 0.1), `ground ${g.toFixed(2)} vs ${spot.y.toFixed(2)}`);
+  }
+  check('...a step up is a stair, not a jump', STEP_UP >= 0.45 && STEP_UP < 0.8);
+}
+
 // ---- (1.5) a body given no height (a companion, a leap's landing spot) stands on the ground where it is
 {
   const land = new Land();
@@ -1242,5 +1374,59 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...an urgent moment (the counter, after a perfect dodge) is shown at once, ahead of the rest', c2.offer('counter', true) && c2.tick(0.01) === 'counter' && c2.want.has('dodge'));
   check('...every lesson names its key', LESSONS.every((L) => L.id && L.key && L.text) && new Set(LESSONS.map((L) => L.id)).size === LESSONS.length);
   console.log(`${pass} passed, ${failed} failed (after the coach)`);
+}
+// ---- (1.5.1) tales: Lacuna's side quests
+{
+  const { TALES, TALE_IDS, FROST_AT, ILSE_STONE, SASH_DOOR } = await import('../src/lacuna/tales.js');
+  const { UNIQUES, UNIQUE_IDS, valid } = await import('../src/lacuna/loot.js');
+  const { CAST } = await import('../src/lacuna/actor.js').catch(() => ({ CAST: null }));
+  const { STAGE_AT_LEAST, HOME } = await import('../src/lacuna/story.js');
+  const land = new Land();
+  land.all();
+  let ok = TALE_IDS.length >= 2;
+  for (const id of TALE_IDS) {
+    const T = TALES[id];
+    ok = ok && T.name && T.xp > 0 && T.steps.length >= 2 && T.steps[0].kind === 'talk' && T.steps[0].who === T.giver;
+    ok = ok && T.steps.every((st) => st.text && (st.kind !== 'gather' || (st.n === st.spots.length && st.label)) && (st.kind !== 'talk' || typeof st.scene === 'function') && (st.kind !== 'meet' || (st.at && typeof st.scene === 'function')));
+  }
+  check('Tales (1.5.1): each has a giver, steps that make sense, a scene for every talk and meeting', ok);
+  check('...each keepsake is a unique of its own, given but never dropped', TALE_IDS.every((id) => UNIQUES[TALES[id].keepsake] && UNIQUES[TALES[id].keepsake].tale && !UNIQUE_IDS.includes(TALES[id].keepsake)));
+  check('...a keepsake is valid gear (the server takes it)', valid({ id: 'x1', slot: 'charm', r: 6, u: 'frostbell', ilvl: 20, stars: 0 }) && valid({ id: 'x2', slot: 'charm', r: 6, u: 'thimble', ilvl: 20, stars: 0 }));
+  check('...everyone in them is one of the cast', !CAST || TALE_IDS.every((id) => CAST[TALES[id].giver] && Object.keys(TALES[id].cast || {}).every((w) => CAST[w])));
+  const free = (p, r = 0.6) => !land.near(p.x, p.z, r + 0.5).some((o) => o.kind !== 'water' && o.shape === 'circle' ? Math.hypot(o.x - p.x, o.z - p.z) < o.r + r : o.shape === 'box' && Math.abs(o.x - p.x) < (o.hw || 0) + r && Math.abs(o.z - p.z) < (o.hd || 0) + r);
+  check('...the frostbells, the stone and the Sash\'s door are on open ground (not in a rock, a tree or a house)', FROST_AT.every((p) => free(p, 0.3)) && free(ILSE_STONE, 0.5) && free(SASH_DOOR, 0.3));
+  check('...they open later in the story, not before', !TALES.glass.opens({ stage: 'report' }) && TALES.glass.opens({ stage: 'invitation' }) && !TALES.stone.opens({ stage: 'mourning' }) && TALES.stone.opens({ stage: 'act2' }) && !TALES.stone.opens({ stage: 'wards' }) && STAGE_AT_LEAST({ stage: 'act2' }, 'report'));
+  check('...a hunt counts its own kind near its own place', TALES.staff.steps.some((st) => st.kind === 'hunt' && st.type === 'wolf' && st.n > 0 && st.at && st.r > 0) && TALES.staff.gift && TALES.staff.gift.sorrel.staff);
+  const { OLD_ROWAN, PROP_SCALE } = await import('../src/lacuna/land.js');
+  const nearOld = land.near(OLD_ROWAN.x, OLD_ROWAN.z, 6).filter((o) => (o.kind === 'tree' || o.kind === 'rock') && !o.old && Math.hypot(o.x - OLD_ROWAN.x, o.z - OLD_ROWAN.z) < 5);
+  check('...the old rowan stands in a clearing of its own (solid, no tree or rock inside 5 m)', land.near(OLD_ROWAN.x, OLD_ROWAN.z, 1).some((o) => o.old) && nearOld.length === 0);
+  const { KITE_AT } = await import('../src/lacuna/tales.js');
+  const { topAt } = await import('../src/lacuna/land.js');
+  const cooper = land.houses.find((h) => Math.hypot(h.x - KITE_AT.x, h.z - KITE_AT.z) < 0.1);
+  const step = land.props.filter((p) => p.top >= 0.8 && Math.hypot(p.x - cooper.x, p.z - cooper.z) < cooper.hw + 3);
+  const roof = topAt(cooper, cooper.x, cooper.z);
+  check('...the kite\'s roof can be climbed: a barrel or crate by its wall, and the roof within a jump, a double jump and a wall kick of it', cooper && step.length > 0 && roof < Math.max(...step.map((p) => p.top)) + 3 * (6.4 * 6.4) / (2 * 21) + 0.2, `${roof} ${step.map((p) => p.top)}`);
+  // (1.5.1) the town talking
+  const { CHATTER, chatterFor } = await import('../src/lacuna/chatter.js');
+  const { STAGE_ORDER } = await import('../src/lacuna/story.js');
+  check('Chatter (1.5.1): every line opens at a real stage or tale, and none is empty', CHATTER.every((c) => c.lines.length && c.lines.every((l) => l.length > 3) && (!c.from || STAGE_ORDER.includes(c.from)) && (!c.until || STAGE_ORDER.includes(c.until)) && (!c.tale || TALES[c.tale])));
+  const early = chatterFor({ stage: 'days' }), late = chatterFor({ stage: 'act2', talesDone: { kite: true } });
+  check('...what the town says follows the story (nothing of Ilse\'s death before it, the kite only after its tale)', !early.some((c) => c.from === 'mourning') && late.some((c) => c.tale === 'kite') && !chatterFor({ stage: 'act2' }).some((c) => c.tale) && !late.some((c) => c.until === 'crystal'));
+  // (1.5.1) Sunmere furnished
+  const props = land.props;
+  const inHouse = props.filter((p) => land.houses.some((h) => { const c = Math.cos(h.rot), sn = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z; return Math.abs(dx * c + dz * sn) < h.hw + p.r * 0.5 && Math.abs(-dx * sn + dz * c) < h.hd + p.r * 0.5; }));
+  const nodes = streets();
+  const seg = (p, a2, b2) => { const dx = b2.x - a2.x, dz = b2.z - a2.z, L = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((p.x - a2.x) * dx + (p.z - a2.z) * dz) / L)); return Math.hypot(a2.x + dx * t - p.x, a2.z + dz * t - p.z); };
+  const onStreet = props.filter((p) => p.r && nodes.some((n) => n.links.some((k) => seg(p, n, nodes[k]) < p.r + 1.2)));
+  check('Props (1.5.1): Sunmere has its barrels, crates, racks and banners (solid, and the low ones can be stood on)', props.length > 50 && props.filter((p) => p.r).every((p) => land.near(p.x, p.z, 0.2).some((o) => o.kind === 'prop')) && props.some((p) => p.top > 0.5) && PROP_SCALE > 3);
+  check('...none inside a house, none in the townsfolk\'s way', inHouse.length === 0 && onStreet.length === 0);
+  {
+    const { CRYSTAL } = await import('../src/lacuna/land.js');
+    const ux = Math.cos(CRYSTAL.a), uz = Math.sin(CRYSTAL.a), blocked = [];
+    for (let side = -6; side <= 6; side += 0.25) { const x = CRYSTAL.x + ux * 1.5 - uz * side, z = CRYSTAL.z + uz * 1.5 + ux * side, o = { x, z }; land.pushOut(o, 0.35); if (Math.hypot(o.x - x, o.z - z) > 0.05) blocked.push(side); }
+    check('...the way along the Guild hall\'s front, past its door, is clear (the banners and the rack stand back from it)', blocked.length === 0, blocked.join());
+  }
+  check('...none blocks a door (the lodging, the Sash, the Guild)', props.every((p) => !p.r || [HOME.door, SASH_DOOR].every((d) => Math.hypot(p.x - d.x, p.z - d.z) > p.r + 1.4)));
+  console.log(`${pass} passed, ${failed} failed (after the tales)`);
 }
 if (failed) process.exitCode = 1; // (1.5) and after the blocks below it

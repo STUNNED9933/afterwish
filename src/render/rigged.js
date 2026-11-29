@@ -422,6 +422,8 @@ export function loadRigged(id) {
 const FIST = { knuckle: 0.42, radius: 0.3, most: 2.9 }; // knuckles at 42% of the hand; curl radius 30% of it; at most ~165°
 const IDENTITY_Q = new THREE.Quaternion();
 const FIST_AT = new Map(); // model url -> { hand bone name: [x, y, z] }, the middle of the fist in the bone's own space
+/** (1.5.1) The middle of a closed fist (in the hand bone's own space), once its model is loaded: or null. */
+export function fistOf(url, hand) { const f = FIST_AT.get(url); return f && f[hand] ? new THREE.Vector3(...f[hand].at) : null; }
 function closeHands(scene, names, url) {
   const at = {};
   FIST_AT.set(url, at);
@@ -499,7 +501,14 @@ function prepare(spec, gltf) {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
-      o.frustumCulled = false; // skinned bounds do not follow the animation
+      // (1.5.1) skinned bounds do not follow the animation, so they were never culled: every body was drawn (and drawn
+      // again into the shadows) wherever it was, behind you or a field away. Now each has a sphere from its rest pose,
+      // made twice as wide (room for a swing, a crouch, a fall), and is culled like anything else. Copies share it.
+      if (o.isSkinnedMesh) {
+        o.computeBoundingSphere();
+        o.boundingSphere.radius *= 2;
+        o.frustumCulled = true;
+      } else o.frustumCulled = false;
       o.geometry.userData.keep = true; // shared by every copy
       const m = o.material;
       if (m && m.map) m.map.userData.keep = true;

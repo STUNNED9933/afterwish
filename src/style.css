@@ -1568,3 +1568,11 @@ body.shoulder-on #boss-box { transform: translateY(40px); }
 /* (1.5) the controls, folded away in the pause menu */
 .pause-controls summary { cursor: pointer; }
 .pause-controls .controls { max-height: 40vh; overflow: auto; margin-top: 8px; font-size: 13px; }
+
+/* (1.5.1) a flashback: the first world, once the story in Lacuna has begun. A warm faded edge (an overlay: nothing
+   for the 3D to redraw) and a quiet tag, so nobody wonders why the boy is a hero again */
+#flashback-edge, #flashback-tag { display: none; }
+body.flashback #flashback-edge { display: block; position: fixed; inset: 0; z-index: 4; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(120, 92, 52, 0.22) 82%, rgba(70, 50, 24, 0.5) 100%); }
+body.flashback #flashback-tag { display: block; position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none;
+  padding: 2px 12px; border-radius: 10px; background: rgba(40, 28, 14, 0.55); color: #e9d6ad; font: 600 11px system-ui; letter-spacing: 2px; text-transform: uppercase; }

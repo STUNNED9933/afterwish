@@ -13,7 +13,46 @@
 // Collisions use a spatial hash (8 m cells): a body only ever looks at the few cells it overlaps, never at
 // every tree on the land. This is simulation code: no Math.sin/cos/atan2/hypot/pow/random (see sim/dmath.js).
 import { makeRng } from '../sim/rng.js';
-import { dCos, dSin, dHypot } from '../sim/dmath.js';
+import { dCos, dSin, dHypot, dAtan2 } from '../sim/dmath.js';
+import { FOOTPRINTS } from './footprints.js';
+
+/**
+ * (1.5.1) What a body can step up onto without jumping: a stair, a doorstep, a low block. (It was 0.15 m: every
+ * stair was a wall.) Shared by standing (groundAt), walls (pushOut) and the buildings' real shapes (footprints.js).
+ */
+export const STEP_UP = 0.62;
+const SHAPES = new Map();
+/** (1.5.1) A building model's real shape (footprints.js), decoded once: per cell, its floor and its top, in model units. */
+function shapeOf(id) {
+  if (!FOOTPRINTS[id]) return null;
+  if (!SHAPES.has(id)) {
+    const f = FOOTPRINTS[id], dec = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+    SHAPES.set(id, { ...f, lowQ: dec(f.low), highQ: dec(f.high) });
+  }
+  return SHAPES.get(id);
+}
+/** (1.5.1) A building placed in its footprint (fw by fd metres) gets its model's shape at the scale it is drawn. */
+function giveShape(ob, id, fw, fd) {
+  const s = shapeOf(id);
+  if (!s) return;
+  const k = Math.min(fw / s.sx, fd / s.sz);
+  ob.hf = { s, k, m: (s.sy * k) / 250 }; // m: metres per step of the stored heights
+}
+/** (1.5.1) The cell of a shaped building under (x, z), or -1 off its footprint. */
+function hfCell(ob, x, z) {
+  const { s, k } = ob.hf;
+  const c = dCos(ob.rot), sn = dSin(ob.rot), dx = x - ob.x, dz = z - ob.z;
+  const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+  // drawn turned half round (its door to the street): model x and z are the local ones, reversed
+  const i = Math.floor((-lx / k + s.sx / 2) / s.cell), j = Math.floor((-lz / k + s.sz / 2) / s.cell);
+  return i < 0 || j < 0 || i >= s.nx || j >= s.nz ? -1 : j * s.nx + i;
+}
+/** (1.5.1) Whether a shaped building's cell `i` is in the way of feet at `y`: a wall below its top, or a floor too high to step to. */
+function hfSolid(ob, i, y) {
+  const { s, m } = ob.hf, base = ob.base || 0;
+  if (s.lowQ[i] === 255) return y < base + s.highQ[i] * m - 0.15;
+  return base + s.lowQ[i] * m > y + STEP_UP;
+}
 
 export const LAND = { size: 512, chunk: 64, cell: 8, seed: 20261126 };
 export const HALF = LAND.size / 2;
@@ -26,6 +65,10 @@ const GUILD_A = -1.84;
 export const GUILD = { x: TOWN.x + dCos(GUILD_A) * 21.5, z: TOWN.z + dSin(GUILD_A) * 21.5, a: GUILD_A, hw: 4.4, hd: 3.4 };
 export const CRYSTAL = { x: TOWN.x + dCos(GUILD_A) * 16, z: TOWN.z + dSin(GUILD_A) * 16, a: GUILD_A, r: 0.7 };
 export const LAKE = { x: 132, z: 118, r: 26 };
+/** (1.5.1) The old rowan, in the heart of the Wakewood (Sorrel's tale): a great tree, kept clear of the forest round it. */
+export const OLD_ROWAN = { x: -141.6, z: -33.2, r: 0.9 };
+/** (1.5.1) The shepherds' cairn on the north stones (the Ninth Hand's first contract): someone has carved it. */
+export const CAIRN = { x: 18, z: -152, r: 0.75, top: 2.6 };
 // (0.99.21) the Iron Hounds' training ground, outside Sunmere's east gate: a ring of posts (Rowan's) and a range of
 // three targets at 8, 16 and 24 m from the shooting line (Juni's). Packed earth: nothing grows there, no beast lives there.
 export const TRAINING = {
@@ -119,9 +162,15 @@ export function heightAt(x, z, seed = LAND.seed) {
   const tdx = Math.max(TRAINING.x0 - x, 0, x - TRAINING.x1), tdz = Math.max(TRAINING.z0 - z, 0, z - TRAINING.z1);
   const train = ss(3, 22, dHypot(tdx, tdz));
   const glade = ss(GLADE.r + 2, GLADE.r + 22, dHypot(x - GLADE.x, z - GLADE.z));
-  const lake = ss(LAKE.r + 3, LAKE.r + 24, dHypot(x - LAKE.x, z - LAKE.z));
-  return h * Math.min(town, train, glade, lake);
+  const ld = dHypot(x - LAKE.x, z - LAKE.z), lake = ss(LAKE.r + 3, LAKE.r + 24, ld);
+  // (1.5.1) the lake has a bed: shallow at the edge (wade in), deep enough to swim further out
+  const bed = ld < LAKE.r ? WATER.deep * (1 - ss(LAKE.r - 14, LAKE.r - 1, ld)) : 0;
+  return h * Math.min(town, train, glade, lake) - bed;
 }
+/** (1.5.1) The lake's water: its surface, how deep a body floats in it, and how deep the bed goes at the middle. */
+export const WATER = { y: 0.06, float: 0.6, deep: 2.2 };
+/** (1.5.1) Whether (x, z) is in the lake (its water, not its shore). */
+export function inLake(x, z) { return dHypot(x - LAKE.x, z - LAKE.z) < LAKE.r - 0.3; }
 /** (1.5) The building each of Sunmere's houses is (its KayKit model), and how tall that is for its footprint: its
  * walls rise to `eave`, its roof to `ridge` (a hip roof, highest along the middle). Shared by the sim (you can stand
  * on a roof) and the renderer (which draws that building). Sizes: the models' own proportions (x, height, z). */
@@ -135,6 +184,14 @@ export function houseHeights(h) {
 }
 /** (1.5) The height of a solid thing's top at (x, z), if it can be stood on there (a rock, a roof), or undefined. */
 export function topAt(ob, x, z) {
+  if (ob.hf) {
+    // (1.5.1) a shaped building: its floor here (a step, a platform), or its top where it is solid (a roof)
+    const i = hfCell(ob, x, z);
+    if (i < 0) return undefined;
+    const { s, m } = ob.hf, base = ob.base || 0;
+    if (s.lowQ[i] === 255) return base + s.highQ[i] * m;
+    return s.lowQ[i] > 0 ? base + s.lowQ[i] * m : undefined;
+  }
   if (ob.shape === 'box') {
     if (ob.eave === undefined) return undefined;
     const c = dCos(ob.rot), s = dSin(ob.rot), dx = x - ob.x, dz = z - ob.z;
@@ -174,6 +231,59 @@ export function townHouses(seed = LAND.seed) {
   return out;
 }
 
+/**
+ * (1.5.1) Sunmere furnished: KayKit's props (models/kk_props.glb) by the houses, the Guild, the training ground and
+ * the lake. Each is { id, x, z, rot, s, r, top }: r the solid round it (0: not solid), top how high it can be stood
+ * on. Part of the land (the server's too), so where you can walk is the same for everyone.
+ */
+export const PROP_SCALE = 4.4;
+const PROP_H = { barrel: 0.21, crate: 0.21, crate_s: 0.14, crate_b: 0.21, crate_long: 0.15, crate_open: 0.2, sack: 0.06, bucket: 0.11, arrows: 0.23, lumber: 0.21, stone: 0.28, barrow: 0.19, rack: 0.24, target: 0.3, tent: 0.52, flag_red: 0.28, pallet: 0.08, ladder: 0.77, lily: 0.02 };
+const PROP_R = { barrel: 0.45, crate: 0.5, crate_s: 0.32, crate_b: 0.5, crate_long: 0.6, crate_open: 0.55, sack: 0.3, bucket: 0.3, arrows: 0.3, lumber: 1.1, stone: 0.85, barrow: 0.7, rack: 0.4, target: 0.45, tent: 1.1, flag_red: 0.15, pallet: 0.6, ladder: 0, lily: 0 };
+const HOUSE_HOME = { x: -18, z: 10.8 }; // (story.js) the Hounds' lodging: the house nearest here
+const SETS = [['barrel', 'barrel', 'crate'], ['sack', 'sack', 'barrow'], ['lumber', 'crate_long'], ['bucket', 'barrel'], ['crate', 'crate_s', 'sack'], ['crate_open', 'barrel', 'pallet']];
+export function townProps(houses, seed = LAND.seed) {
+  const out = [];
+  const put = (id, x, z, rot, scale = 1) => (id !== 'lily' && roadDist(x, z) < ROAD_W + 0.6) || out.push({ id, x, z, rot, s: PROP_SCALE * scale, r: (PROP_R[id] || 0) * scale, top: PROP_R[id] && PROP_H[id] * PROP_SCALE * scale <= 1.05 ? PROP_H[id] * PROP_SCALE * scale : undefined });
+  for (const [i, h] of houses.entries()) {
+    if (h.guild) continue;
+    // beside the house, against one of its side walls (the door faces the plaza: the sides are out of everyone's way)
+    const a = dAtan2(h.z - TOWN.z, h.x - TOWN.x), tx = -dSin(a), tz = dCos(a), ix = -dCos(a), iz = -dSin(a);
+    if (dHypot(h.x - HOUSE_HOME.x, h.z - HOUSE_HOME.z) < 3) continue; // the Hounds' lodging has its woodpile
+    const side = hash2(i, 3, seed + 71) < 0.5 ? 1 : -1, set = SETS[Math.floor(hash2(i, 5, seed + 73) * SETS.length)];
+    set.forEach((id, k) => {
+      const along = h.hw + 0.55 + (PROP_R[id] || 0.4), back = (k - (set.length - 1) / 2) * 1.15 - h.hd * 0.1;
+      put(id, h.x + tx * side * along + ix * back, h.z + tz * side * along + iz * back, a + hash2(i, k, seed + 79) * 1.2);
+    });
+  }
+  // the Guild: its banners either side of the great door, a rack of practice blades and a bucket of arrows
+  {
+    const ux = dCos(CRYSTAL.a), uz = dSin(CRYSTAL.a), at = (back, side) => [CRYSTAL.x + ux * back - uz * side, CRYSTAL.z + uz * back + ux * side];
+    for (const sd of [-2.6, 2.6]) put('flag_red', ...at(0.4, sd), CRYSTAL.a + Math.PI / 2, 2.2); // (flanking the way in, well clear of the wall: you walk past them, not squeeze)
+    put('rack', ...at(0.0, -4.6), CRYSTAL.a + Math.PI);
+    put('arrows', ...at(-0.1, -5.4), 0.4);
+  }
+  // the training ground: racks by the ring, arrows by the line, the Hounds' tent and their lumber at the edge
+  put('rack', TRAINING.ring.x - 3.6, TRAINING.ring.z - 2.4, 0.3);
+  put('rack', TRAINING.ring.x - 3.9, TRAINING.ring.z - 0.9, 0.1);
+  put('arrows', TRAINING.line.x - 1.6, TRAINING.line.z - 1.4, 0.2);
+  put('arrows', TRAINING.line.x - 2.2, TRAINING.line.z - 0.8, 1.1);
+  // (the far corner, past the targets: out of the way of every scene played here)
+  put('tent', TRAINING.x1 - 4.0, TRAINING.z1 - 3.0, 2.4);
+  put('crate', TRAINING.x1 - 7.0, TRAINING.z1 - 1.8, 0.2);
+  put('barrel', TRAINING.x1 - 7.9, TRAINING.z1 - 2.6, 0);
+  put('lumber', TRAINING.x0 + 3.0, TRAINING.z0 + 2.0, 1.4);
+  // the watchtower: what the Unbound left (stone, crates), at its foot
+  put('stone', WATCHTOWER.x + 5.6, WATCHTOWER.z + 3.2, 0.5);
+  put('crate_b', WATCHTOWER.x - 4.6, WATCHTOWER.z + 3.6, 0.9);
+  put('crate_s', WATCHTOWER.x - 5.4, WATCHTOWER.z + 2.8, 0.3);
+  // Brightwater: lilies on the lake, near its edge (on the water: not solid)
+  for (let k = 0; k < 14; k++) {
+    const a = hash2(k, 1, seed + 83) * 6.283, d = LAKE.r - 4 - hash2(k, 2, seed + 89) * 6;
+    put('lily', LAKE.x + dCos(a) * d, LAKE.z + dSin(a) * d, a * 3, 1.2 + hash2(k, 3, seed + 97) * 0.8);
+  }
+  return out;
+}
+
 /** Which chunk (cx, cz from 0 to CHUNKS - 1) holds (x, z), and the chunk's index. */
 export function chunkOf(x, z) {
   const cx = Math.max(0, Math.min(CHUNKS - 1, Math.floor((x + HALF) / LAND.chunk)));
@@ -204,9 +314,20 @@ export class Land {
     this.houses = townHouses(seed);
     // The lake is one big solid circle, in the hash from the start (it spans several chunks).
     this.insert({ kind: 'water', shape: 'circle', x: LAKE.x, z: LAKE.z, r: LAKE.r - 1.2 });
-    this.insert({ kind: 'crystal', shape: 'circle', x: CRYSTAL.x, z: CRYSTAL.z, r: CRYSTAL.r }); // (0.99.20) the Guild's Telling Glass
+    // (1.5.1) the Telling Glass stands inside the Guild hall now (its scenes are played there): nothing in the yard
     this.insert({ kind: 'well', shape: 'circle', x: WELL.x, z: WELL.z, r: WELL.r }); // (0.99.24) the plaza's well
-    this.insert({ kind: 'tower', shape: 'box', x: WATCHTOWER.x, z: WATCHTOWER.z, hw: WATCHTOWER.hw, hd: WATCHTOWER.hd, rot: 0, r: 3.4 }); // (1.0) the watchtower
+    const tower = { kind: 'tower', id: 'tower_a_yellow', shape: 'box', x: WATCHTOWER.x, z: WATCHTOWER.z, hw: WATCHTOWER.hw, hd: WATCHTOWER.hd, rot: 0, r: 3.4, base: this.heightAt(WATCHTOWER.x, WATCHTOWER.z) }; // (1.0) the watchtower
+    if (!flat) giveShape(tower, tower.id, WATCHTOWER.hw * 2 + 0.4, WATCHTOWER.hd * 2 + 0.4); // (1.5.1) its real shape
+    this.insert(tower);
+    if (!flat) for (const h of this.houses) giveShape(h, h.id, h.hw * 2 + 0.3, h.hd * 2 + 0.3); // (1.5.1) walls, steps and a roof where the model has them
+    // (1.5.1) the town's things (barrels, crates, racks...): solid, and the low ones can be stood on
+    if (!flat) this.insert({ kind: 'tree', shape: 'circle', x: OLD_ROWAN.x, z: OLD_ROWAN.z, r: OLD_ROWAN.r, old: true }); // (1.5.1) the old rowan
+    if (!flat) this.insert({ kind: 'cairn', shape: 'circle', x: CAIRN.x, z: CAIRN.z, r: CAIRN.r, top: CAIRN.top, base: this.heightAt(CAIRN.x, CAIRN.z) }); // (1.5.1) the carved cairn
+    this.props = flat ? [] : townProps(this.houses, seed);
+    for (const p of this.props) {
+      p.base = p.id === 'lily' ? 0.06 : this.heightAt(p.x, p.z);
+      if (p.r > 0) this.insert({ kind: 'prop', shape: 'circle', x: p.x, z: p.z, r: p.r, top: p.top, base: p.base, prop: p.id });
+    }
   }
 
   /** (1.5) The land's height here (0 everywhere on a flat test land). */
@@ -242,7 +363,7 @@ export class Land {
       const g = groundAt(x, z, this.seed);
       if (g !== 'forest' && g !== 'meadow' && g !== 'stony') continue;
       const want = g === 'forest' ? 0.55 : g === 'meadow' ? 0.04 : 0.02;
-      if (roll > want || roadDist(x, z) < ROAD_W + 1.5 || !free(x, z, 0.5, 1.6)) continue;
+      if (roll > want || roadDist(x, z) < ROAD_W + 1.5 || !free(x, z, 0.5, 1.6) || dHypot(x - OLD_ROWAN.x, z - OLD_ROWAN.z) < 6 || dHypot(x - CAIRN.x, z - CAIRN.z) < 5) continue;
       const t = { kind: 'tree', shape: 'circle', x, z, r: 0.45, s: 0.8 + size * 0.7, pine: kind < (x < -70 ? 0.55 : 0.25), base: this.heightAt(x, z) };
       trees.push(t);
       solid.push(t);
@@ -252,7 +373,7 @@ export class Land {
       const x = x0 + rng() * LAND.chunk, z = z0 + rng() * LAND.chunk, roll = rng(), size = rng(), turn = rng();
       const g = groundAt(x, z, this.seed);
       const want = g === 'stony' ? 0.55 : g === 'forest' || g === 'meadow' ? 0.07 : 0;
-      if (roll > want || roadDist(x, z) < ROAD_W + 1 || !free(x, z, 1, 1.2)) continue;
+      if (roll > want || roadDist(x, z) < ROAD_W + 1 || !free(x, z, 1, 1.2) || dHypot(x - OLD_ROWAN.x, z - OLD_ROWAN.z) < 6 || dHypot(x - CAIRN.x, z - CAIRN.z) < 5) continue;
       const rk = { kind: 'rock', shape: 'circle', x, z, r: 0.5 + size * 1.0, turn: turn * 6.283 };
       rk.top = rk.r * 0.95; // (0.99.35) a rock can be stood on: its top (as drawn: a squashed dodecahedron)
       rk.base = this.heightAt(x, z); // (1.5) where the hill puts it
@@ -324,7 +445,7 @@ export class Land {
     let g = this.heightAt(x, z);
     for (const ob of this.near(x, z, 6, this._scratchG || (this._scratchG = []))) {
       const t = topAt(ob, x, z);
-      if (t !== undefined && y >= t - 0.35 && t > g) g = t;
+      if (t !== undefined && y >= t - STEP_UP && t > g) g = t; // (1.5.1) a step up, not a jump
     }
     this._scratchG.length = 0;
     return g;
@@ -336,6 +457,15 @@ export class Land {
     let best = null, bd = Infinity;
     for (const ob of this.near(x, z, rad + 2, this._scratchW || (this._scratchW = []))) {
       if (ob.kind === 'water' || ob.kind === 'crystal') continue;
+      if (ob.hf) {
+        // (1.5.1) a shaped building: the nearest solid cell round you, and away from it
+        for (let a = 0; a < 8; a++) {
+          const ax = dCos(a * 0.785398), az = dSin(a * 0.785398), d = rad + 0.3;
+          const i = hfCell(ob, x + ax * d, z + az * d);
+          if (i >= 0 && hfSolid(ob, i, y) && 0.3 < bd) { bd = 0.3; best = { nx: -ax, nz: -az }; }
+        }
+        continue;
+      }
       { const t = topAt(ob, x, z); if (t !== undefined ? y >= t - 0.15 : ob.top !== undefined && y >= (ob.base || 0) + ob.top - 0.15) continue; }
       let nx, nz, gap;
       if (ob.shape === 'box') {
@@ -356,6 +486,39 @@ export class Land {
     return best;
   }
 
+  /**
+   * (1.5.1) Push a round body out of a shaped building's solid cells (walls, and floors too high to step onto): the
+   * nearest point of each solid cell it overlaps, out by as much as it is in. True if it moved.
+   */
+  pushShape(o, rad, oy, ob) {
+    const { s, k } = ob.hf;
+    const c = dCos(ob.rot), sn = dSin(ob.rot);
+    let lx = (o.x - ob.x) * c + (o.z - ob.z) * sn, lz = -(o.x - ob.x) * sn + (o.z - ob.z) * c;
+    const cw = s.cell * k; // a cell, in metres
+    let moved = false;
+    for (let pass = 0; pass < 2; pass++) {
+      // the cells under the body's square, in model order (local x and z reversed)
+      const i0 = Math.max(0, Math.floor((-(lx + rad) / k + s.sx / 2) / s.cell)), i1 = Math.min(s.nx - 1, Math.floor((-(lx - rad) / k + s.sx / 2) / s.cell));
+      const j0 = Math.max(0, Math.floor((-(lz + rad) / k + s.sz / 2) / s.cell)), j1 = Math.min(s.nz - 1, Math.floor((-(lz - rad) / k + s.sz / 2) / s.cell));
+      let any = false;
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          if (!hfSolid(ob, j * s.nx + i, oy)) continue;
+          // the cell's square in local metres
+          const xa = -((i + 1) * s.cell - s.sx / 2) * k, za = -((j + 1) * s.cell - s.sz / 2) * k;
+          const qx = Math.max(xa, Math.min(xa + cw, lx)), qz = Math.max(za, Math.min(za + cw, lz));
+          let ex = lx - qx, ez = lz - qz, d = dHypot(ex, ez);
+          if (d >= rad) continue;
+          if (d < 1e-6) { ex = lx - (xa + cw / 2); ez = lz - (za + cw / 2); d = dHypot(ex, ez) || 1e-6; lx += (ex / d) * (rad + cw / 2 - d); lz += (ez / d) * (rad + cw / 2 - d); }
+          else { lx += (ex / d) * (rad - d); lz += (ez / d) * (rad - d); }
+          any = moved = true;
+        }
+      if (!any) break;
+    }
+    if (moved) { o.x = ob.x + lx * c - lz * sn; o.z = ob.z + lx * sn + lz * c; }
+    return moved;
+  }
+
   /** Push a round body (o.x, o.z, radius rad) out of anything solid, and keep it on the land. */
   pushOut(o, rad) {
     // (1.5) heights are the land's own now (hills): a body given no height stands on the ground where it is. (It
@@ -365,8 +528,10 @@ export class Land {
     let pushed = false;
     for (const ob of near) {
       const dx = o.x - ob.x, dz = o.z - ob.z;
+      if (ob.kind === 'water' && o.swim !== undefined) continue; // (1.5.1) a player swims; beasts and townsfolk keep to the shore
+      if (ob.hf) { if (this.pushShape(o, rad, oy, ob)) pushed = true; continue; } // (1.5.1) its real walls and steps
       if (ob.shape === 'box') {
-        if (ob.eave !== undefined && oy >= ob.base + ob.eave - 0.15 && topAt(ob, o.x, o.z) !== undefined && oy >= topAt(ob, o.x, o.z) - 0.35) continue; // (1.5) on the roof: over it, not into it
+        if (ob.eave !== undefined && oy >= ob.base + ob.eave - STEP_UP && topAt(ob, o.x, o.z) !== undefined && oy >= topAt(ob, o.x, o.z) - STEP_UP) continue; // (1.5) on the roof: over it, not into it
         const c = dCos(ob.rot), s = dSin(ob.rot);
         const lx = dx * c + dz * s, lz = -dx * s + dz * c;
         const cx = Math.max(-ob.hw, Math.min(ob.hw, lx)), cz = Math.max(-ob.hd, Math.min(ob.hd, lz));
@@ -382,7 +547,7 @@ export class Land {
         o.z += (nx * s + nz * c) * push;
         pushed = true;
       } else {
-        if (ob.top !== undefined && oy >= (ob.base || 0) + ob.top - 0.15) continue; // (0.99.35) above a rock: over it, not into it
+        if (ob.top !== undefined && oy >= (ob.base || 0) + ob.top - STEP_UP) continue; // (0.99.35) above a rock: over it, not into it ((1.5.1) or a step from its top)
         const d = dHypot(dx, dz), min = ob.r + rad;
         if (d >= min) continue;
         if (d < 1e-6) { o.x += min; pushed = true; continue; }

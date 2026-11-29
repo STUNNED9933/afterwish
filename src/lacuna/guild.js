@@ -176,3 +176,75 @@ export function buildTellingGlass(at) {
   api.update(0);
   return api;
 }
+
+/**
+ * (1.5.1) Inside the Guild hall: the room the Telling Glass stands in (its scenes are played here, not in the yard).
+ * Laid out in the Glass's own frame (x: from the door toward the Glass and on, z: to the side), built once and shown
+ * only while a scene is played indoors. A long stone hall: flagged floor and a red runner, panelled walls with red
+ * banners, timber beams, benches down both sides, lamps, a lectern by the Glass and the Guild's crest behind it.
+ */
+export function buildGuildInterior(at) {
+  const group = new THREE.Group();
+  group.position.set(at.x, 0, at.z);
+  group.rotation.y = -at.a;
+  const M = (color, o = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...o });
+  const stone = M(0x8c8578), dark = M(0x5c564d), wood = M(0x6b4a2e), woodDark = M(0x4a3220), red = M(0x8e1e24), gold = M(0xc9a04a), plaster = M(0xb8ab92);
+  const lamp = new THREE.MeshBasicMaterial({ color: 0xffd48a });
+  const geos = new Map(); // (one geometry for each size: the floor's flags share theirs)
+  const box = (w, h, d, mat, x, y, z, { shadow = false } = {}) => {
+    const key = `${w}|${h}|${d}`;
+    if (!geos.has(key)) geos.set(key, new THREE.BoxGeometry(w, h, d));
+    const m = new THREE.Mesh(geos.get(key), mat);
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    m.castShadow = shadow;
+    group.add(m);
+    return m;
+  };
+  const X0 = -13.6, X1 = 2.8, Z = 6.3, H = 5.4, mid = (X0 + X1) / 2, len = X1 - X0;
+  // the floor: flagstones (a grid of slightly different greys), and the runner to the Glass
+  for (let x = X0; x < X1; x += 1.6)
+    for (let z = -Z; z < Z; z += 1.6) box(1.56, 0.08, 1.56, ((Math.round(x / 1.6) + Math.round(z / 1.6)) & 1) ? stone : M(0x7f786c), x + 0.8, 0.04, z + 0.8);
+  box(len - 3.2, 0.02, 2.2, red, mid - 1.6, 0.09, 0);
+  box(len - 3.2, 0.021, 0.12, gold, mid - 1.6, 0.095, 1.05); box(len - 3.2, 0.021, 0.12, gold, mid - 1.6, 0.095, -1.05);
+  // the walls: plaster above a dark wainscot; the door wall and the Glass wall
+  for (const s of [-1, 1]) {
+    box(len, H, 0.4, plaster, mid, H / 2, s * (Z + 0.2));
+    box(len, 1.2, 0.08, woodDark, mid, 0.6, s * (Z - 0.02));
+  }
+  box(0.4, H, Z * 2 + 0.8, plaster, X1 + 0.2, H / 2, 0);
+  box(0.4, H, Z * 2 + 0.8, plaster, X0 - 0.2, H / 2, 0);
+  box(0.12, 3.4, 2.6, woodDark, X0 + 0.02, 1.7, 0); // the great door (shut)
+  box(0.14, 0.24, 3.0, gold, X0 + 0.04, 3.5, 0);
+  // the Guild's crest behind the Glass: a red field, a gold ring
+  box(0.1, 3.2, 2.6, red, X1 - 0.02, 3.1, 0);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.1, 6, 20), gold);
+  ring.position.set(X1 - 0.1, 3.3, 0); ring.rotation.y = Math.PI / 2; group.add(ring);
+  // pillars and beams
+  for (const x of [-11, -7.4, -3.8, -0.2])
+    for (const s of [-1, 1]) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, H, 8), stone);
+      p.position.set(x, H / 2, s * (Z - 0.6)); p.receiveShadow = true; group.add(p);
+      box(0.5, 0.35, Z * 2, woodDark, x, H - 0.2, 0);
+      // a lamp on each pillar, facing in
+      box(0.18, 0.26, 0.18, lamp, x, 2.6, s * (Z - 1.05));
+      box(0.3, 0.06, 0.3, woodDark, x, 2.44, s * (Z - 1.05));
+    }
+  box(len + 0.8, 0.2, Z * 2 + 0.8, woodDark, mid, H + 0.1, 0); // the ceiling (casts no shadow: the hall is lit)
+  // banners between the pillars
+  for (const x of [-9.2, -5.6, -2]) for (const s of [-1, 1]) {
+    box(1.2, 2.3, 0.05, red, x, 3.2, s * (Z - 0.05));
+    box(1.2, 0.1, 0.06, gold, x, 4.35, s * (Z - 0.06));
+    box(0.06, 0.6, 0.06, gold, x, 2.2, s * (Z - 0.08));
+  }
+  // benches down both sides, for whoever has come to watch
+  for (const s of [-1, 1]) for (const x of [-11.5, -8.1, -4.7]) {
+    box(2.6, 0.08, 0.5, wood, x, 0.48, s * (Z - 2.2));
+    box(0.1, 0.44, 0.4, woodDark, x - 1.1, 0.22, s * (Z - 2.2)); box(0.1, 0.44, 0.4, woodDark, x + 1.1, 0.22, s * (Z - 2.2));
+  }
+  // a lectern by the Glass (Odile's ledger), and a long table behind
+  box(0.5, 1.1, 0.5, wood, 1.2, 0.55, -2.1); box(0.7, 0.06, 0.6, woodDark, 1.2, 1.12, -2.1);
+  box(1.1, 0.8, 3.2, wood, 2.0, 0.4, 3.6);
+  group.visible = false;
+  return group;
+}

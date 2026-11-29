@@ -22,7 +22,9 @@ import { gearMods, cleanWorn, dropsFor, ELITE, NAMED, NAMES, BOSSES, BOSS_EVERY,
 const WIND = 0.4; // (1.1.2) a beast's wind-up before each blow (seconds)
 const rad = (b) => (b.def && b.def.r) || BEASTS[b.type].r;
 import { dHypot, dAtan2, dCos, dSin } from '../sim/dmath.js';
-import { Land, LAND, CHUNKS, BEASTS, chunkOf, TOWN , trainingPosts, heightAt } from './land.js';
+import { Land, LAND, CHUNKS, BEASTS, chunkOf, TOWN , trainingPosts, heightAt, WATER, inLake } from './land.js';
+/** (1.5.1) Swimming: how fast (of a run), and what can be done in the water (a dash, nothing else). */
+export const SWIM = { speed: 0.55, acts: ['D'] };
 import { memoryShare, memoryPerks, MEMORY_MAX } from './memory.js';
 
 export const TICK = 1 / 30;
@@ -109,7 +111,7 @@ export const KITS = {
       combo: [{ mult: 1.0, t: 0.9 }, { mult: 1.0, t: 0.9 }, { mult: 0.75, t: 1.0, pair: true }, { mult: 1.9, t: 1.25, pierce: true }] },
     heavy: { name: 'Charged Shot', charge: 0.35, full: 1.0, mult: [1.6, 3.2], speed: 110, ...PERFECT_HEAVY },
     counter: { name: 'Fan of Arrows', mult: 1.5, fan: 3, spread: 0.13 },
-    Q: { id: 'ricochet', name: 'Ricochet', mana: 18, cd: 5, speed: 55, range: 40, mult: 1.0, bounces: 3, reach: 10, text: 'An arrow that glances from the beast it hits to the next within 10 m, and the next: up to four beasts.' },
+    Q: { id: 'ricochet', name: 'Ricochet', mana: 18, cd: 5, speed: 55, range: 40, mult: 1.0, bounces: 3, reach: 10, text: 'An arrow that glances from the beast it hits to the next within 10 m, and the next: up to four beasts. It glances off trees and rocks too (toward a beast, if one is near on that side): bank it round cover.' },
     E: { id: 'roll', name: 'Evasive Roll', mana: 12, cd: 6, dist: 6.5, time: 0.36, haste: 0.5, hasteFor: 3, text: 'Roll away (the way you move, or back): nothing can hit you mid-roll. Then shoot 50% faster for 3 s.' },
     R: { id: 'deadeye', name: 'Deadeye', mana: 30, cd: 16, draw: 0.5, pour: 40, pourFor: 1.5, mult: 5, perMana: 0.1, speed: 140, range: 80, falloff: [1, 0.7, 0.5], mark: 0.2, markFor: 5, pin: 1.5, manaText: '30, and more while you hold', text: 'Hold to draw: the longer you hold (up to 2 s), the more mana you pour into the arrow, each point +10% damage. Let go to loose it through up to three beasts: the second is Marked (takes 20% more for 5 s), the third Pinned (stunned 1.5 s).' },
   },
@@ -154,6 +156,14 @@ export const PATIENCE = 6;
  * counter (much stronger). In a solo game the world slows a moment as well (the page does that).
  */
 export const DODGE = { dist: 3.6, time: 0.26, guard: 0.28, cd: 0.55, perfect: 0.32, counterFor: 1.5, stagger: 0.9, mana: 0.08 };
+/**
+ * (1.5.1) Using the land. A heavy blow or the last of a string knocks a beast back (`heavy` m at a full charge,
+ * `hook` for the string's last blow; `speed` m/s); knocked into something solid (a tree, a rock, a wall, a barrel) it
+ * is slammed: hurt again (`mult` of a blow) and stunned (`stun` s). A Charged Shot drawn past `at` of its charge
+ * pins a beast that stands within `near` m of something solid, for `time` s. Never a world boss, never a post.
+ */
+export const KNOCK = { speed: 11, heavy: 2.8, hook: 1.4, mult: 1.1, stun: 1.3 };
+export const PIN = { at: 0.85, near: 1.0, time: 1.8 };
 export const HOME_MOST = 40;
 const hardLeash = (def) => def.leash + Math.min(def.leash + 10, HOME_MOST);
 const RESPAWN = 45; // a beast comes back this long after it falls (if nobody is standing on its home)
@@ -249,6 +259,7 @@ export class LandWorld {
   /** A player arrives (by default at Sunmere's south gate). */
   addPlayer(pid, at = GATE, { cls = 'warrior', link = null, linked = false, vigour = 1, level = 1, phaseOn = false, memory = 0 } = {}) {
     const p = { pid, x: at.x, z: at.z, facing: -Math.PI / 2, mx: 0, mz: 0, pace: 'run', moving: false, speed: 0, cls: KITS[cls] ? cls : 'warrior', link: link || {}, linked: !!linked, vigour: Math.max(0.5, Math.min(1, vigour)), acts: [], y: 0, vy: 0, cd: { Q: 0, E: 0, R: 0 }, basicT: 0, dead: false, downT: 0, oath: false, guard: 0, calm: 99, burst: 0, leap: null, roll: null, whirl: null, draw: null, shotN: 0, still: 0, hasteT: 0, vx: 0, vz: 0, g: 0, landT: 1, jumpBuf: 0, air2: false, kicks: 0, recoil: false, slide: null, slideCd: 0, slamAt: -9, level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), phaseOn: !!phaseOn, phase: 0, phaseT: 0 };
+    p.swim = false; // (1.5.1) a player can swim (the lake is no wall to him)
     this.land.pushOut(p, PLAYER_R);
     p.y = p.g = this.land.groundAt(p.x, p.z, 0); // (1.5) on the ground where he stands (hills: it is not always 0)
     this.players.set(pid, p);
@@ -434,7 +445,7 @@ export class LandWorld {
 
   /** (0.99.35) A remembered jump, if it can go now. */
   tryJump(p) {
-    if (!(p.jumpBuf > 0) || p.dead || p.leap || p.roll) return;
+    if (!(p.jumpBuf > 0) || p.dead || p.leap || p.roll || p.swim) return; // (1.5.1) no jumping out of deep water
     const run = SPEED.run, U = JUMP.up * (1 + M(p, 'jump')); // (0.99.37) talents: higher
     const ground = p.y <= p.g + 0.01 && p.vy <= 0;
     let kind = null;
@@ -489,6 +500,7 @@ export class LandWorld {
   /** Could this blow or skill go now (for the browser, to show it ready, and not to send what would be refused)? */
   ready(p, k) {
     if (!p || p.dead || p.leap || p.roll || p.draw) return false;
+    if (p.swim && !SWIM.acts.includes(k)) return false; // (1.5.1) swimming: a dash, and nothing else
     if (k === 'basic') return p.basicT <= 0 && !p.whirl && !p.charge;
     if (k === 'D') return p.dodgeCd <= 0 || p.dodgeCd === undefined;
     if (k === 'V') return !!p.phaseOn && p.phase >= PHASE.max && !(p.phaseT > 0);
@@ -658,11 +670,19 @@ export class LandWorld {
    * clock; walking off a rock's edge, you fall.
    */
   fall(p, dt) {
-    const air = p.y > p.g + 0.005 || p.vy > 0;
+    // (1.5.1) in the lake, past where he can wade: he floats at the surface, and the water is his ground
+    const floatY = WATER.y - WATER.float;
+    const swim = !p.dead && inLake(p.x, p.z) && this.land.heightAt(p.x, p.z) < floatY;
+    if (swim !== p.swim) {
+      p.swim = swim;
+      this.emit('swim', { pid: p.pid, on: swim ? 1 : 0, x: p.x, z: p.z });
+      if (swim) { p.slide = null; p.charge = null; p.whirl = null; p.draw = null; } // (nothing of that in the water)
+    }
+    const air = p.y > (swim ? Math.max(p.g, floatY) : p.g) + 0.005 || p.vy > 0;
     if (air) {
       p.vy -= JUMP.gravity * dt;
       p.y += p.vy * dt;
-      p.g = this.land.groundAt(p.x, p.z, p.y);
+      p.g = this.land.groundAt(p.x, p.z, p.y); if (swim) p.g = Math.max(p.g, floatY);
       if (p.y <= p.g) {
         p.y = p.g; p.vy = 0; p.landT = 0; p.kicks = 0; p.air2 = false; p.recoil = false;
         if (p.plunge) {
@@ -676,7 +696,7 @@ export class LandWorld {
       }
     } else {
       p.landT += dt;
-      p.g = this.land.groundAt(p.x, p.z, p.y);
+      p.g = this.land.groundAt(p.x, p.z, p.y); if (swim) p.g = Math.max(p.g, floatY);
       // (1.5) down a slope you stay on your feet (the ground meets you); off an edge (a roof, a big rock) you fall
       if (p.g < p.y - STEP_DOWN) { p.vy = 0; } // walked off an edge: falling next step
       else p.y = p.g;
@@ -693,7 +713,7 @@ export class LandWorld {
     const len = Math.min(1, dHypot(p.mx, p.mz));
     // (0.99.21) a Whirlwind keeps running, a drawn bow creeps; (0.99.24) and a weak boy is slower
     const slow = (p.draw ? 0.45 : p.charge ? 0.5 : p.whirl ? 0.8 : 1) * (0.7 + 0.3 * (p.vigour ?? 1));
-    const stride = SPEED[p.pace] * slow * Math.max(0.5, 1 + M(p, 'move')); // (0.99.37) talents: faster
+    const stride = SPEED[p.pace] * slow * Math.max(0.5, 1 + M(p, 'move')) * (p.swim ? SWIM.speed : 1); // (0.99.37) talents: faster; (1.5.1) slower swimming
     const wx = len > 0.05 ? (p.mx / dHypot(p.mx, p.mz)) * stride * len : 0, wz = len > 0.05 ? (p.mz / dHypot(p.mx, p.mz)) * stride * len : 0;
     const ground = p.y <= p.g + 0.01 && p.vy <= 0;
     let sp = dHypot(p.vx, p.vz);
@@ -819,7 +839,7 @@ export class LandWorld {
       this.emit('cast', melee ? { pid: p.pid, skill: 'basic', x: p.x, z: p.z, every, f: p.facing, arc, r: range, n } : { pid: p.pid, skill: 'basic', x: p.x, z: p.z, every, n });
       if (melee) {
         if (c.step) this.lunge(p, dx, dz, c.step, 0.12);
-        const hit = this.cleave(p, dx, dz, { mult: c.mult, arc, range, stagger: c.stagger });
+        const hit = this.cleave(p, dx, dz, { mult: c.mult, arc, range, stagger: c.stagger, knock: n === C.length - 1 ? KNOCK.hook : 0 });
         if (p.cls === 'warrior') this.rhythm(p, hit);
       } else {
         // Steady Aim: every third Shot a crit, and a little mana back
@@ -921,6 +941,11 @@ export class LandWorld {
       if (this.heightGap(p, b) > REACH_UP) continue; // (1.5) a blade does not reach a beast far below a roof
       this.hurt(b, p, this.might(p, 'melee') * (o.mult ?? s.mult));
       if (o.stagger && !b.dead && !BEASTS[b.type].post && b.rank !== 3) { b.stunUntil = Math.max(b.stunUntil || 0, this.time + o.stagger); b.wind = false; }
+      // (1.5.1) knocked back (away from the blow), to be slammed into whatever is behind it
+      if (o.knock > 0 && !b.dead && !BEASTS[b.type].post && b.rank !== 3 && !b.held) {
+        const k = o.knock / (b.size || 1), ux = d > 0.05 ? ex / d : dx, uz = d > 0.05 ? ez / d : dz;
+        b.kb = { vx: ux * KNOCK.speed, vz: uz * KNOCK.speed, t: k / KNOCK.speed, pid: p.pid, dmg: this.might(p, 'melee') * KNOCK.mult };
+      }
       n++;
     }
     return n;
@@ -975,10 +1000,10 @@ export class LandWorld {
     p.calm = 0;
     this.emit('cast', { pid: p.pid, skill: 'heavy', x: p.x, z: p.z, f: p.facing, k: Math.round(k * 100) / 100, arc: H.arc, r: H.range, perfect: perfect ? 1 : 0 });
     if (p.cls === 'archer') {
-      this.shoot(p, C.dx, C.dz, H.speed, KITS.archer.basic.range * 1.3, mult, true, 'heavy', { hit: [] });
+      this.shoot(p, C.dx, C.dz, H.speed, KITS.archer.basic.range * 1.3, mult, true, 'heavy', { hit: [], pin: k >= PIN.at });
       return;
     }
-    const o = { dx: C.dx, dz: C.dz, mult, arc: H.arc, range: H.range, stagger: H.stagger * (0.5 + 0.5 * k) * (perfect ? 1.6 : 1) };
+    const o = { dx: C.dx, dz: C.dz, mult, arc: H.arc, range: H.range, stagger: H.stagger * (0.5 + 0.5 * k) * (perfect ? 1.6 : 1), knock: KNOCK.heavy * (0.4 + 0.6 * k) * (perfect ? 1.25 : 1) };
     if (H.step) this.lunge(p, C.dx, C.dz, H.step * k, 0.16, o);
     else this.strike(p, o);
   }
@@ -1110,6 +1135,7 @@ export class LandWorld {
     this.addPhase(p, PHASE.gain.dodge); // (1.4.2) every dodge, a little
     if (perfect) {
       this.addPhase(p, PHASE.gain.perfect);
+      if (M(p, 'surgeDmg')) p.surgeUntil = this.time + 4; // (1.5.1) Afterimage: harder for a moment
       p.counterT = DODGE.counterFor;
       p.mp = Math.min(p.maxMp, p.mp + p.maxMp * DODGE.mana);
       if (perfect.rank !== 3 && !BEASTS[perfect.type].post) { perfect.wind = false; perfect.swipeT = (perfect.def || BEASTS[perfect.type]).every; perfect.stunUntil = Math.max(perfect.stunUntil || 0, this.time + DODGE.stagger); }
@@ -1136,7 +1162,7 @@ export class LandWorld {
     // (0.99.37) talents: a chance to fly on through (pierce), further (Eagle Eye)
     if (!pierce && M(p, 'pierce') && this.rng() < M(p, 'pierce')) { pierce = true; extra = { ...extra, hit: extra.hit || [] }; }
     if (KEY(p, 'eagleEye')) range *= 1.5;
-    const sh = { id, by: p.pid, x: ox, z: oz, ox: p.x, oz: p.z, dx, dz, speed, left: range, dmg: (extra.dmg ?? this.might(p, 'proj') * mult), pierce, hit: pierce || extra.bounce ? [...(extra.hit || [])] : null, kind, crit: !!extra.crit, bounce: extra.bounce || 0, n: 0 };
+    const sh = { id, by: p.pid, x: ox, z: oz, ox: p.x, oz: p.z, dx, dz, speed, left: range, dmg: (extra.dmg ?? this.might(p, 'proj') * mult), pierce, hit: pierce || extra.bounce ? [...(extra.hit || [])] : null, kind, crit: !!extra.crit, bounce: extra.bounce || 0, n: 0, pin: !!extra.pin };
     this.shots.push(sh);
     this.emit('shot', { id, pid: p.pid, x: sh.x, z: sh.z, dx, dz, speed, range, kind });
   }
@@ -1164,6 +1190,12 @@ export class LandWorld {
           let dmg = s.dmg * (1 + lw * Math.min(L.most, L.per * Math.max(0, far - L.from)));
           if (s.kind === 'deadeye') dmg *= KITS.archer.R.falloff[s.n] || 0; // through up to three: full, 70%, 50%
           this.hurt(best, p, dmg, s.id, s.crit);
+          // (1.5.1) a full Charged Shot pins a beast against whatever solid is at its back
+          if (s.pin && !best.dead && best.rank !== 3 && !BEASTS[best.type].post && this.solidBy(best, PIN.near)) {
+            best.stunUntil = Math.max(best.stunUntil || 0, this.time + PIN.time);
+            best.wind = false;
+            this.emit('pin', { id: best.id, pid: s.by, x: best.x, z: best.z, t: PIN.time });
+          }
           if (s.kind === 'deadeye' && !best.dead) {
             // the second is Marked (20% more from everything after), the third Pinned
             const R = KITS.archer.R;
@@ -1190,8 +1222,37 @@ export class LandWorld {
           }
         }
       }
-      // trees and rocks stop arrows (houses do not, yet)
-      if (!stop) for (const o of this.land.near((s.x + x1) / 2, (s.z + z1) / 2, step / 2 + 1.5)) if (o.shape === 'circle' && o.kind !== 'water' && segHit(s.x, s.z, x1, z1, o.x, o.z, o.r) !== null) { stop = true; break; }
+      // trees and rocks stop arrows (houses do not, yet); (1.5.1) a Ricochet glances off them instead: off the
+      // surface (as light off a mirror), or toward a beast within reach on that side, and on with one bounce fewer
+      if (!stop) for (const o of this.land.near((s.x + x1) / 2, (s.z + z1) / 2, step / 2 + 1.5)) {
+        if (o.shape !== 'circle' || o.kind === 'water') continue;
+        const t = segHit(s.x, s.z, x1, z1, o.x, o.z, o.r);
+        if (t === null) continue;
+        stop = true;
+        const p = this.players.get(s.by);
+        if (s.bounce > 0 && p) {
+          // where it meets the trunk: back from the nearest point of its line by as much as the circle is deep there
+          const cx = s.x + (x1 - s.x) * t, cz = s.z + (z1 - s.z) * t, q = dHypot(cx - o.x, cz - o.z);
+          const back = Math.sqrt(Math.max(0, o.r * o.r - q * q));
+          const hx = cx - s.dx * back, hz = cz - s.dz * back;
+          let nx = hx - o.x, nz = hz - o.z;
+          const nl = dHypot(nx, nz) || 1;
+          nx /= nl; nz /= nl;
+          const dot = s.dx * nx + s.dz * nz;
+          let ox = s.dx - 2 * dot * nx, oz = s.dz - 2 * dot * nz;
+          const reach = KITS.archer.Q.reach;
+          let aim = null, ad = reach;
+          for (const b of this.beastsNear(hx, hz, reach)) {
+            if (s.hit && s.hit.includes(b.id)) continue;
+            const ex = b.x - hx, ez = b.z - hz, d = dHypot(ex, ez);
+            if (d < ad && d > 0.1 && (ex * nx + ez * nz) / d > 0.2) { ad = d; aim = { ex: ex / d, ez: ez / d }; }
+          }
+          if (aim) { ox = aim.ex; oz = aim.ez; }
+          this.emit('glance', { pid: s.by, x: hx, z: hz });
+          this.shoot(p, ox, oz, s.speed, reach + 6, 0, false, 'arrow', { dmg: s.dmg, bounce: s.bounce - 1, hit: s.hit || [] }, { x: hx + nx * 0.25, z: hz + nz * 0.25 });
+        }
+        break;
+      }
       s.x = x1; s.z = z1; s.left -= step;
       if (stop || s.left <= 0) this.shots.splice(i, 1);
     }
@@ -1226,6 +1287,13 @@ export class LandWorld {
       if (!crit && M(p, 'crit') && this.rng() < M(p, 'crit')) { crit = true; dmg *= 1.5; }
       if (crit) dmg *= 1 + M(p, 'critMult');
     }
+    // (1.5.1) the passives of Hallowed and Unforgotten gear
+    if (p.gear) {
+      if (M(p, 'execute') && b.hp < b.maxHp / 3) dmg *= 1 + M(p, 'execute');
+      if (M(p, 'opener') && b.hp >= b.maxHp) dmg *= 1 + M(p, 'opener');
+      if (M(p, 'surgeDmg') && (p.surgeUntil || 0) > this.time) dmg *= 1 + M(p, 'surgeDmg');
+      if (M(p, 'bigGame') && b.rank) dmg *= 1 + M(p, 'bigGame');
+    }
     if (b.markUntil > this.time) dmg *= 1 + KITS.archer.R.mark; // Marked by a Deadeye
     if (b.ward) dmg *= b.ward; // (0.99.26) a foe far beyond you: your blows barely mark him
     const n = Math.max(1, Math.round(dmg));
@@ -1246,6 +1314,11 @@ export class LandWorld {
     if (BEASTS[b.type].post) b.hp = Math.max(1, b.hp); // a training post takes any blow, and stands
     b.hitAt = this.time;
     this.emit('hit', { id: b.id, pid: p.pid, dmg: n, x: b.x, z: b.z, shot, hp: Math.max(0, b.hp) / b.maxHp, crit: crit ? 1 : 0 });
+    // (1.5.1) Echoing Blow (Hallowed and Unforgotten gear): every fifth blow lands twice
+    if (p.gear && M(p, 'echo') && !this._echoing && this.players.has(p.pid) && !BEASTS[b.type].post && b.hp > 0) {
+      p.echoN = (p.echoN || 0) + 1;
+      if (p.echoN % 5 === 0) { this._echoing = true; this.hurt(b, p, dmg * M(p, 'echo'), shot); this._echoing = false; }
+    }
     // a Bloodied Berserker heals by hitting (a quarter under his Oath, never above 49% then)
     if (this.players.has(p.pid) && M(p, 'leech') && !p.dead) p.hp = Math.min(this.hpCap(p), p.hp + n * M(p, 'leech')); // (0.99.37) talents
     if (this.players.has(p.pid) && this.bloodied(p) && !p.dead) {
@@ -1420,6 +1493,7 @@ export class LandWorld {
 
   think(b, near, dt) {
     const def = b.def || BEASTS[b.type]; // (0.99.26) a story beast may carry its own numbers
+    if (b.kb) { this.knocked(b, def, dt); return; } // (1.5.1) flying back from a blow
     if (b.stunUntil > this.time) { b.moving = false; return; } // (0.99.21) stunned (Skyfall) or Pinned (Deadeye)
     if (def.post) {
       // a training post: still; whole again a few seconds after the last blow
@@ -1520,6 +1594,42 @@ export class LandWorld {
       const made = ((b.x - ox) * dx + (b.z - oz) * dz) / (len * step || 1);
       if (made < 0.35 && !(b.detourT > 0)) { b.detour = (b.id % 2 ? 1 : -1) * 1.1; b.detourT = 0.8; }
     }
+  }
+
+  /** (1.5.1) A beast knocked back: it slides, and if something solid stops it, it is slammed. */
+  knocked(b, def, dt) {
+    const K = b.kb;
+    b.moving = false;
+    const step = Math.min(dt, K.t);
+    const wx = b.x + K.vx * step, wz = b.z + K.vz * step;
+    b.x = wx; b.z = wz;
+    this.land.pushOut(b, def.r);
+    K.t -= step;
+    const stopped = dHypot(b.x - wx, b.z - wz) > dHypot(K.vx, K.vz) * step * 0.45;
+    if (stopped && this.solidBy(b, 0.35)) {
+      b.kb = null;
+      const p = this.players.get(K.pid);
+      if (p) this.hurt(b, p, K.dmg);
+      if (!b.dead) { b.stunUntil = Math.max(b.stunUntil || 0, this.time + KNOCK.stun); b.wind = false; }
+      this.emit('slam', { id: b.id, pid: K.pid, x: b.x, z: b.z });
+      return;
+    }
+    if (K.t <= 0 || stopped) b.kb = null;
+  }
+
+  /** (1.5.1) Whether something solid (not water) stands within `gap` m of a beast's edge. */
+  solidBy(b, gap) {
+    const r = rad(b);
+    for (const o of this.land.near(b.x, b.z, r + gap + 0.5)) {
+      if (o.kind === 'water') continue;
+      if (o.shape === 'box') {
+        const c = dCos(o.rot), sn = dSin(o.rot), dx = b.x - o.x, dz = b.z - o.z;
+        const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+        const ex = Math.max(0, Math.abs(lx) - o.hw), ez = Math.max(0, Math.abs(lz) - o.hd);
+        if (dHypot(ex, ez) < r + gap) return true;
+      } else if (dHypot(b.x - o.x, b.z - o.z) < o.r + r + gap) return true;
+    }
+    return false;
   }
 
   /**

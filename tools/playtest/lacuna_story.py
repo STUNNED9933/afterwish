@@ -14,6 +14,9 @@
 #   overlap    two of the cast standing inside each other
 #   offmap     the hero or the cast at an impossible place (NaN, far off the land, under the ground)
 #   overlay    a window that will not close
+#   float      (1.5.1) someone's feet well off the ground (walking on air) or sunk into it, or a prop floating
+#   blocked    (1.5.1) someone standing between the camera and the one speaking
+#   clip       (1.5.1) a hand inside a chest, a blade through a body (after the game's own guard)
 import sys, os, json, time, math, urllib.parse, mimetypes, pathlib, html, argparse
 from playwright.sync_api import sync_playwright
 
@@ -97,6 +100,8 @@ with sync_playwright() as pw:
         me = state['me']
         if time.time() - globals().get('_beat', 0) > 45:
             globals()['_beat'] = time.time()
+            mem = pg.evaluate("() => { const r = window.land.view.renderer; return [Math.round(performance.memory.usedJSHeapSize / 1e6), r.info.memory.geometries, r.info.memory.textures, document.getElementsByTagName('*').length] }")
+            print(f"  .. mem heap {mem[0]} MB geo {mem[1]} tex {mem[2]} dom {mem[3]}", flush=True)
             print(f"  .. {round(time.time() - T0)} s {st} | {state['quest'][1][:70]} | at ({round(me['x'])}, {round(me['z'])}) lead {state['lead'] and (round(state['lead']['x']), round(state['lead']['z']))} use {state['use']} scene {bool(state['scene'])}", flush=True)
         # --- checks
         if not all(math.isfinite(v) for v in (me['x'], me['z'])) or abs(me['x']) > 300 or abs(me['z']) > 300:
@@ -113,6 +118,14 @@ with sync_playwright() as pw:
             for c in actors[i + 1:]:
                 if math.hypot(a['x'] - c['x'], a['z'] - c['z']) < 0.3 and not state['scene']:
                     finding('overlap', 'warn', f'{a["who"]} and {c["who"]} stand inside each other', key=('overlap', a['who'], c['who'], st))
+        # (1.5.1) feet on the ground, props on the ground
+        for g in bot('grounding()'):
+            if g.get('air'): continue
+            if g['gap'] > 0.35 or g['gap'] < -0.35:
+                finding('float', 'bad', f'{g["who"]} is {"floating" if g["gap"] > 0 else "sunk"} {abs(g["gap"])} m {"above" if g["gap"] > 0 else "below"} the ground near ({round(me["x"])}, {round(me["z"])})', key=('float', g['who'], st, round(me['x'] / 20), round(me['z'] / 20)))
+        # (1.5.1) hands in chests, blades through bodies (after the game's own guard has had its go)
+        for c in bot('clipping()') or []:
+            finding('clip', 'bad', f'{c["who"]}: {c["what"]} near ({round(me["x"])}, {round(me["z"])})', key=('clip', c['who'], c['what'], st))
         if state['overlays']: key('Escape')
         # --- what a player would do
         sc = state['scene']
@@ -127,6 +140,8 @@ with sync_playwright() as pw:
                     if vw and vw.get('missing'): finding('camera', 'warn', f'{sc["name"]} speaks but is not in the scene: "{sc["text"][:80]}"', key=('nobody', sc['who'], st))
                     elif vw and not vw['onscreen']: finding('camera', 'warn', f'{sc["name"]} speaks off screen: "{sc["text"][:80]}"', key=('off', sc['text'][:50]))
                     elif vw and vw['hidden']: finding('camera', 'warn', f'{sc["name"]} speaks hidden behind a {vw["hidden"]}: "{sc["text"][:80]}"', key=('hid', sc['text'][:50]))
+                    blk = bot('blocker()')
+                    if blk: finding('blocked', 'bad', f'{blk} stands between the camera and {sc["name"]}: "{sc["text"][:80]}"', key=('blk', sc['text'][:50]))
                     if vw and vw.get('camIn'): finding('camera', 'warn', f'the camera is inside a {vw["camIn"]} as {sc["name"]} speaks: "{sc["text"][:80]}"', key=('in', sc['text'][:50]))
                 if sc['text'] not in lines_seen and len(shots) < 400:
                     lines_seen.add(sc['text'])

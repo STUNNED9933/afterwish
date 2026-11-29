@@ -7,10 +7,11 @@
 // (alone), Enter chat (together), B add a test player (alone), F3 overlay.
 import { levelOf, QUEST_XP, TRICK_XP, STORY_BEAST, pointsAt } from './levels.js';
 import { WebUI } from './webui.js';
+import { WEB, pathTo } from './tree.js'; // (1.5.1) the web's goal
 import { LandSound } from './sound.js';
 import { Music } from '../music/player.js';
 import { GearUI, BAG_MOST, isUpgrade, wear as wearItem } from './gearui.js';
-import { gradeOf, itemName, salvageValue, UNIQUE, RIFT, RIFT_AT, BOSSES } from './loot.js';
+import { gradeOf, itemName, salvageValue, UNIQUE, RIFT, RIFT_AT, BOSSES, rollItem } from './loot.js';
 import { makeRng } from '../sim/rng.js';
 import * as THREE from 'three';
 import { LandWorld, TICK, WAKE, KITS, LACUNA_CLASSES, LINK_SLOTS, linkFrom, linkPower, linkMult, JUMP, DODGE, PERFECT_HEAVY, PHASE } from './sim.js';
@@ -19,8 +20,9 @@ import { Crowd } from './crowd.js';
 import { Fx } from './fx.js';
 import { CombatFx, HUES } from './combatfx.js';
 import { glyph, LACUNA_GLYPH, CLASS_HUE } from '../ui/skillglyphs.js';
-import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN } from './land.js';
-import { placeBuilding } from '../render/buildings.js';
+import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN, WATER, inLake, topAt } from './land.js';
+import { placeBuilding, loadBuilding } from '../render/buildings.js';
+import { shapeOf } from './shapes-build.js';
 import { loadRigged, loadWeapon, instantiate, RIGGED, preload, loadStats } from '../render/rigged.js';
 import { Loading } from '../ui/loading.js';
 import { MEMORIES, MEMORY_MAX, memoryOf, memoryShare } from './memory.js';
@@ -28,12 +30,17 @@ import { Interest, SEND_HZ, apply, decode, PLAYER_ID } from './net.js';
 import { LACUNA_NET } from './room.js';
 import { SERVERS } from '../net/servers.js';
 import { Cutscene } from './cutscene.js';
-import { Actor } from './actor.js';
+import { Actor, CAST } from './actor.js';
 import { beastGeometry } from './view.js';
 import { Coach, LESSONS } from './coach.js';
-import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS } from './story.js';
+import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
+import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
+import { chatterFor } from './chatter.js';
+import { Ambient } from './ambient.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN } from './tales.js';
+import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
-import { buildTellingGlass } from './guild.js';
+import { buildTellingGlass, buildGuildInterior } from './guild.js';
 import { EMOTES, EMOTICONS, EMOTICON_NAMES, emoteClip, drawEmoticon } from './emotes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -67,7 +74,7 @@ let linkAwake = params.get('link') === '1' || !!saved.linked;
 // (0.99.24) how strong he has grown: weak through the tear, stronger each day with the Hounds
 const startVig = ['new', 'stumble', 'rescued', 'waking'].includes(saved.stage || 'new') ? VIGOUR[0] : saved.stage === 'days' ? VIGOUR[Math.min(VIGOUR.length - 1, saved.day || 0)] : 1;
 // (0.99.36) experience and level: from the story so far, for a save made before there were levels
-const STAGE_ORDER = ['new', 'stumble', 'rescued', 'waking', 'asking', 'days', 'crystal', 'path', 'ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2'];
+// (1.5.1) STAGE_ORDER is the story's own now (tales open by how far it has come)
 if (saved.xp === undefined) {
   const at = STAGE_ORDER.indexOf(saved.stage || 'new');
   saved.xpq = {};
@@ -111,6 +118,7 @@ loading.until(() => {
   return models >= 1 && land >= 1 && warm ? 1 : 0.1 + 0.45 * models + 0.35 * land + 0.1 * warm;
 }, { min: 700, max: 20000, title: 'Opening the land' });
 const crowd = new Crowd(view.scene, 150);
+const ambient = new Ambient(view.scene, heightAt); // (1.5.1) a little life in the land
 const fx = new Fx(view.scene, $('fxlayer'));
 const cfx = new CombatFx(view.scene); // (1.3) the look of a fight: cuts, sparks, shockwaves, afterimages
 fx.onFly = (from, to, a) => cfx.streak(from, to, a.big ? 0xffe9a0 : a.kind === 'heavy' || a.kind === 'pierce' ? 0xbff4ff : HUES.archer, a.big ? 0.14 : a.kind === 'heavy' ? 0.1 : 0.045);
@@ -222,11 +230,94 @@ function pose(h, dt, s) {
       }
     }
   }
+  const emDef = a.em && a.em.def;
   h.rig.update(dt, { ...s, emote, emoteOnce, emoteStart, walkAs: a.carry ? 'ual_Walk_Carry_Loop' : null, attackStart: a.start, attackDur: Math.min(0.4, a.period * 0.6), period: h.cls === 'archer' ? a.period : 0, move: a.move, moveDur: a.moveDur, spinning: a.spinT > 0, hitStart: a.hit, cancelMove: a.cancel });
+  emoteFix(h, emDef ? a.em : null, dt); // (1.5.1) clap, sit and the slump, set right on top of their clips
+  // (1.5.1) an empty hand inside the chest is reached out (the hands holding something are placed with what they hold)
+  if (h.limbs === undefined) h.limbs = limbsOf(h.rig.group);
+  if (h.limbs && (!emDef || emDef.id !== 'clap')) keepHandsOut(h.limbs, dt, h.cls === 'warrior' ? 'R' : h.cls === 'archer' ? 'both' : null);
   a.start = false;
   a.cancel = false;
   a.move = null;
   a.hit = false;
+}
+/**
+ * (1.5.1) Emotes, corrected on top of their clips (the clips were made for grown-ups: on the boy, the hands of a clap
+ * never met, and the sit was a chair's, in the air):
+ *   clap  the hands drawn together as they come in, so they meet
+ *   sit   on the ground: the knees straightened (legs out in front) and the body lowered till the hips rest on it
+ *   sigh  the head drops, the shoulders sag and the back rounds, with one slow breath out
+ */
+const _ef = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), m: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), id: new THREE.Quaternion() };
+function boneOf(h, name) { h.bones = h.bones || {}; if (!(name in h.bones)) h.bones[name] = h.rig.group.getObjectByName(name) || null; return h.bones[name]; }
+/** Turn `bone` (in the world) by `q`, as much as `w` of it. */
+function turnBone(bone, q, w) {
+  bone.parent.getWorldQuaternion(_ef.pq);
+  const local = _ef.pq.clone().invert().multiply(q).multiply(_ef.pq);
+  bone.quaternion.premultiply(_ef.id.clone().slerp(local, w));
+  bone.updateMatrixWorld(true);
+}
+/** Turn `bone` so `end` (a bone further down) moves toward `target`, as much as `w`. */
+function aimBone(bone, end, target, w) {
+  const at = bone.getWorldPosition(_ef.a), e = end.getWorldPosition(_ef.b);
+  const from = e.sub(at).normalize(), to = _ef.c.copy(target).sub(at).normalize();
+  turnBone(bone, _ef.q.setFromUnitVectors(from, to), w);
+}
+function emoteFix(h, em, dt) {
+  if (!h.rig) return;
+  const id = em && em.def.id;
+  const g = h.rig.group;
+  // the sit's lowering eases out when it is over
+  if (id !== 'sit' && g.position.y !== 0) { g.position.y = Math.abs(g.position.y) < 0.01 ? 0 : g.position.y * Math.max(0, 1 - dt * 10); }
+  if (!id) return;
+  em.fx = em.fx || { t: 0 };
+  em.fx.t += dt;
+  h.rig.group.updateMatrixWorld(true);
+  if (id === 'clap') {
+    const lh = boneOf(h, 'L_Hand'), rh = boneOf(h, 'R_Hand');
+    if (!lh || !rh) return;
+    const L = lh.getWorldPosition(new THREE.Vector3()), R = rh.getWorldPosition(new THREE.Vector3());
+    const gap = L.distanceTo(R);
+    em.fx.min = Math.min(em.fx.min ?? gap, gap); // how near the clip ever brings them: that much nearer, they touch
+    const want = Math.max(0.035, gap - Math.max(0, em.fx.min - 0.035));
+    if (gap <= want + 0.005) return;
+    const mid = _ef.m.copy(L).add(R).multiplyScalar(0.5);
+    for (const [side, hand, at] of [['L', lh, L], ['R', rh, R]]) {
+      const target = mid.clone().add(at.clone().sub(mid).multiplyScalar(want / gap));
+      const up = boneOf(h, side + '_Upperarm'), fore = boneOf(h, side + '_Forearm');
+      if (up) aimBone(up, hand, target, 0.8);
+      if (fore) aimBone(fore, hand, target, 0.8);
+    }
+  } else if (id === 'sit') {
+    // legs out: the knees as they were standing (straight), more so as the sit settles
+    if (!em.fx.knees) em.fx.knees = ['L_Calf', 'R_Calf'].map((n) => { const b = boneOf(h, n); return b ? [b, b.quaternion.clone()] : null; }).filter(Boolean);
+    const w = Math.min(1, em.fx.t / 0.6);
+    for (const [b, q] of em.fx.knees) b.quaternion.slerp(q, w);
+    // down till the hips are on the ground
+    g.updateMatrixWorld(true);
+    const pelvis = boneOf(h, 'Pelvis');
+    if (pelvis) {
+      // in the units of the body the rig hangs from (the model is scaled): the hips' height there, less any lowering
+      const hip = g.parent.worldToLocal(pelvis.getWorldPosition(_ef.d)).y - g.position.y;
+      const unit = g.parent.getWorldScale(_ef.c).y || 1;
+      const want = -Math.max(0, hip - 0.09 / unit) * w;
+      g.position.y += (want - g.position.y) * Math.min(1, dt * 8);
+    }
+  } else if (id === 'sigh') {
+    const t = em.fx.t, len = em.len || 2.8;
+    const k = Math.min(1, t / 0.5) * Math.min(1, Math.max(0, (len - t) / 0.45)); // in, held, out
+    const breath = Math.sin(Math.min(1, Math.max(0, (t - 0.9) / 1.3)) * Math.PI); // one slow breath out
+    const lc = boneOf(h, 'L_Clavicle'), rc = boneOf(h, 'R_Clavicle');
+    if (!lc || !rc) return;
+    const right = lc.getWorldPosition(new THREE.Vector3()).sub(rc.getWorldPosition(new THREE.Vector3())).setY(0).normalize().negate(); // (the boy's right)
+    const fwd = new THREE.Vector3(0, 1, 0).cross(right).normalize();
+    const bend = (name, ang) => { const b = boneOf(h, name); if (b) turnBone(b, _ef.q.setFromAxisAngle(right, -ang), 1); }; // (forward: about his right, this way round)
+    bend('Spine01', 0.1 * k + 0.05 * breath * k);
+    bend('Spine02', 0.12 * k);
+    bend('Head', 0.42 * k);
+    // the shoulders drop and come forward a little
+    for (const [b, s] of [[lc, -1], [rc, 1]]) turnBone(b, _ef.q.setFromAxisAngle(fwd, s * 0.12 * k), 1);
+  }
 }
 const hero = makeHero();
 function wear(cls, force = false) {
@@ -285,6 +376,8 @@ $('mp-pass').value = savedPass();
 function joinServer() {
   if (net) return;
   if (cutscene.active) return mpStatus('After the scene.');
+  // (1.5.1) a part of the story with foes of its own: played here; you go on the server world as soon as it is done
+  if (storyFoesOut()) { soloRejoin = true; return mpStatus('This part of the story is played on your own: you join the server world as soon as it is done.'); }
   const name = $('mp-name').value.trim(), pass = $('mp-pass').value.trim();
   if (!pass) return mpStatus('Type the server world\'s passcode (the one friends use for Haven).');
   try { localStorage.setItem('lacuna-name', name); } catch (err) { /* private window */ }
@@ -293,7 +386,7 @@ function joinServer() {
   try { ws = new WebSocket(serverBase() + '/lacuna'); } catch (err) { return mpStatus('That server address does not look right.'); }
   ws.binaryType = 'arraybuffer';
   net = { ws, ready: false, pid: 0, bytes: 0, ping: 0, sentAt: 0, pingAt: 0, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) };
-  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, memory: me.memory || 0, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
+  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, at: { x: me.x, z: me.z } /* (1.5.1) join where you are */, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, memory: me.memory || 0, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
   ws.onmessage = (e) => {
     if (!net) return;
     if (typeof e.data !== 'string') {
@@ -322,6 +415,11 @@ function joinServer() {
       bots.length = 0;
       botMesh.count = 0;
       me.x = prev.x = msg.at.x; me.z = prev.z = msg.at.z;
+      try {
+        localStorage.setItem('lacuna-online', '1'); // (1.5.1) next time, straight back in, with the passcode that worked
+        const st = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
+        if (st.serverPass !== pass) { st.serverPass = pass; localStorage.setItem(SETTINGS_KEY, JSON.stringify(st)); }
+      } catch (err) { /* private window */ }
       world.setLink(1, msg.link);
       linkFromLabel = msg.linkFrom === 'account' ? 'your account\'s Eternal gear' : TRY[tryAt] === null ? 'your Eternal gear on this browser' : '';
       drawLink();
@@ -365,9 +463,33 @@ function joinServer() {
     others.clear();
     seen.clear();
     $('mp').classList.remove('joined');
-    mpStatus(was ? `Left the server world (${e.reason || 'the connection closed'}). Walking alone again.` : e.reason || 'Could not reach the server world.');
+    mpStatus(was ? (soloRejoin ? `${e.reason || 'This part is played alone'}: back on the server world as soon as it is done.` : `Left the server world (${e.reason || 'the connection closed'}). Walking alone again.`) : e.reason || 'Could not reach the server world.');
   };
 }
+// (1.5.1) the story's own moments (its scenes, the fights it makes) are played on this page alone; once they are over,
+// straight back onto the server world, without being asked (it used to leave you off it after every scene)
+let soloRejoin = false;
+function goSolo(why) {
+  if (!net) return;
+  soloRejoin = true;
+  net.ws.close(1000, why);
+}
+/** (1.5.1) The story's own foes are out (a contract's, the wards', Vesper): made on this page, so played on it alone. */
+function storyFoesOut() {
+  return !!(boss || job || world.beasts.some((b) => b.story && !b.dead && b.type !== 'dummy'));
+}
+setInterval(() => {
+  // online while the story has foes of its own out: the server's world has none of them (the marker pointed at a wolf
+  // nobody could see), so this part is played alone, whatever the distance
+  if (net && net.ready && !cutscene.active && storyFoesOut()) {
+    goSolo('This part of the story is played alone');
+    toast('A moment alone', 'This part is played on your own; you go back on the server world when it is done');
+    return;
+  }
+  if (!soloRejoin || net || cutscene.active || storyFoesOut()) return;
+  soloRejoin = false;
+  joinServer();
+}, 1500);
 function roster(players) {
   const here = new Set();
   for (const p of players) {
@@ -396,7 +518,24 @@ function mpStatus(text) {
   $('mp-status').textContent = text;
 }
 $('mp-join').addEventListener('click', joinServer);
-$('mp-leave').addEventListener('click', () => net && net.ws.close(1000, 'You left'));
+$('mp-leave').addEventListener('click', () => {
+  try { localStorage.setItem('lacuna-online', '0'); } catch (err) { /* private window */ } // (1.5.1) left on purpose: stay out next time
+  if (net) net.ws.close(1000, 'You left');
+});
+// (1.5.1) someone who was on the server world (or came through the crack from it) goes straight back on: once the
+// page is ready and no scene is playing, with the passcode this browser already knows
+{
+  let wanted = false;
+  try { wanted = localStorage.getItem('lacuna-online') === '1' || (params.get('from') === 'crack' && localStorage.getItem('afterwish-crack-from') === 'online'); } catch (err) { /* private window */ }
+  if (wanted && savedPass() && !params.has('timescale')) {
+    const tryJoin = () => {
+      if (net) return;
+      if (cutscene.active || story.stage === 'new' || !$('gate').classList.contains('hidden')) return setTimeout(tryJoin, 2000);
+      joinServer();
+    };
+    setTimeout(tryJoin, 2500);
+  }
+}
 
 // ---- what happens: blows, shots, hits, falls (alone from the sim here; together from the server)
 function heroOf(pid) {
@@ -542,15 +681,50 @@ function combatEvent(ev) {
   } else if (ev.type === 'die') cfx.shock(ev.x, ev.z, 1.8, 0xd8d2c4, 0.45);
   else if (ev.type === 'swipe' && mine && ev.dmg) shake(0.14);
   else if (ev.type === 'crash') cfx.shock(ev.x, ev.z, ev.r, 0xff5a3a, 0.6);
+  // (1.5.1) slammed into something solid; pinned against it
+  else if (ev.type === 'slam') { cfx.shock(ev.x, ev.z, 1.6, 0xffd27a, 0.5); fx.puff(ev.x, ev.z, 0xbfae92); if (mine) { shake(0.22); hitStop(0.08); floatWord(ev.x, ev.z, 'Slam!'); learnt('slam'); } }
+  else if (ev.type === 'glance') { cfx.shock(ev.x, ev.z, 0.6, 0xfff0b0, 0.25); if (mine) learnt('slam'); } // (1.5.1) a Ricochet banked off a tree
+  else if (ev.type === 'pin') { cfx.shock(ev.x, ev.z, 1.1, 0x9fd8ff, 0.4); if (mine) { floatWord(ev.x, ev.z, 'Pinned!'); learnt('slam'); } }
+}
+/** (1.5.1) A word over the fight (Slam!, Pinned!): up and gone in a moment. */
+function floatWord(x, z, text) {
+  const el = document.createElement('div');
+  el.className = 'floatword';
+  el.textContent = text;
+  document.body.appendChild(el);
+  const v = new THREE.Vector3(x, heightAt(x, z) + 2.0, z).project(view.camera);
+  el.style.left = `${((v.x + 1) / 2) * innerWidth}px`;
+  el.style.top = `${((1 - v.y) / 2) * innerHeight}px`;
+  setTimeout(() => el.remove(), 900);
+}
+/** (1.5.1) In the water: rings spread from him as he swims, a splash going in, and once, what swimming allows. */
+let rippleT = 0;
+function swimTick(dt) {
+  document.body.classList.toggle('swimming', !!me.swim);
+  if (!me.swim) return;
+  if ((rippleT -= dt) > 0) return;
+  rippleT = me.moving ? 0.32 : 0.9;
+  fx.ring(me.x, me.z, me.moving ? 0.9 : 0.6, 0xd8f2ff, 0.8, WATER.y + 0.02);
+}
+function swimEvent(ev) {
+  if (ev.type !== 'swim') return;
+  fx.ring(ev.x, ev.z, 1.6, 0xeaf8ff, 0.6, WATER.y + 0.02);
+  fx.puff(ev.x, ev.z, 0xeaf6ff);
+  if (isMe(ev.pid)) {
+    sound.play(ev.on ? 'land' : 'step', ev.x, ev.z);
+    if (ev.on && !story.swam) { story.swam = true; saveStory(story); note('Swimming: slower, and no fighting in the water. Shift dashes ahead.'); }
+  }
 }
 function onEvent(ev) {
   soundEvent(ev);
+  swimEvent(ev);
   combatEvent(ev);
   coachEvent(ev);
   if (trial) trialEvent(ev);
   huntEvent(ev);
   trickEvent(ev);
   bountyEvent(ev);
+  taleEvent(ev); // (1.5.1)
   gearEvent(ev);
   if (ev.type === 'die' && ev.story === 'unbound') showQuest(); // (1.0) a ward's guard down
   vesperEvent(ev);
@@ -780,7 +954,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   // back from another tab or window: any game key takes the mouse again (Esc and the F keys do not)
-  if (!locked() && e.code !== 'Escape' && e.code !== 'KeyP' && e.code !== 'KeyJ' && e.code !== 'KeyI' && e.code !== 'KeyH' && $('howto').classList.contains('hidden') && !webUI.open && !/^F\d+$/.test(e.code)) relock(); // ((0.99.37) not for the talent web: it wants the mouse)
+  if (!locked() && e.code !== 'Escape' && !panelKey(e) && e.code !== 'KeyH' && $('howto').classList.contains('hidden') && !webUI.open && !/^F\d+$/.test(e.code)) relock(); // ((0.99.37) not for the talent web: it wants the mouse)
   if (e.repeat && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC')) return;
   keys.add(e.code);
   // (0.99.35) C, running: a slide (and Space out of it, a long leap). Otherwise C (or Ctrl) walks, or runs again.
@@ -789,9 +963,10 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F3') { overlay = !overlay; $('stats').classList.toggle('hidden', !overlay); e.preventDefault(); }
   if (e.code === 'KeyB') addBot();
   if (e.code === 'KeyH') toggleHowto(); // (1.5) how to play (the tricks among it)
-  if (e.code === 'KeyP') toggleWeb(); // (0.99.37) the talent web
-  if (e.code === 'KeyJ') toggleJournal(); // (1.0) the journal: what you are doing, and what you could
-  if (e.code === 'KeyI') toggleGear(); // (1.1) gear
+  // (1.5.1) the panels on keys by the left hand (Tab gear, G web, Z journal); the old ones (I, P, J) still work
+  if (panelKey(e) === 'web') { e.preventDefault(); toggleWeb(); }
+  if (panelKey(e) === 'journal') { e.preventDefault(); toggleJournal(); }
+  if (panelKey(e) === 'gear') { e.preventDefault(); toggleGear(); }
   if (e.code === 'KeyF') { const u = nearestUse(); if (u) u.fn(); }
   if (e.code === 'KeyL') {
     if (!linkAwake) note('The Link is asleep. Something was torn out of you on the way here. (Testing: add ?link=1 to the address to wake it.)');
@@ -850,12 +1025,55 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
   if (e.button === 0) { firing = true; heldFor = 0; if (!me.dead) act('basic'); } // (1.3) a blow as it goes down; held, a heavy blow
-  if (e.button === 2 && me.cls === 'archer') scoped = true;
+  if (e.button === 2 && me.cls === 'archer' && !scoped) setScoped(true);
 });
 addEventListener('mouseup', (e) => {
   if (e.button === 0) { firing = false; if (me.charge) letGo('H'); }
-  if (e.button === 2) scoped = false;
+  if (e.button === 2 && scoped) setScoped(false);
 });
+/**
+ * (1.5.1) Into the scope and out of it, aimed at the same thing. The camera moves (over the shoulder to the eyes and
+ * back), so the same heading pointed somewhere else: what was under the crosshair is found first (a beast, the
+ * ground, or far off), and the view turned so the new camera looks straight at it.
+ */
+function setScoped(on) {
+  const P = sightPoint();
+  scoped = on;
+  const hx = me.x, hz = me.z, hy = me.y || 0;
+  for (let it = 0; it < 4; it++) {
+    // where the camera will be with this heading (as the frame puts it), and the heading from there to P
+    let cx, cy, cz;
+    if (on) { cx = hx + Math.cos(yaw) * 0.2; cy = HERO_H * 0.9 + hy; cz = hz + Math.sin(yaw) * 0.2; }
+    else {
+      const under = world.land.groundAt(hx, hz, hy + 0.1);
+      cx = hx - Math.sin(yaw) * 0.5; cy = HERO_H * 1.05 + under + Math.max(0, hy - under) * 0.6; cz = hz + Math.cos(yaw) * 0.5; // (the shoulder the ray passes over)
+    }
+    const dx = P.x - cx, dy = P.y - cy, dz = P.z - cz, d = Math.hypot(dx, dy, dz) || 1;
+    yaw = Math.atan2(dz, dx);
+    pitch = Math.max(-0.6, Math.min(1.2, -Math.asin(dy / d))); // (the same limits as the mouse)
+  }
+  if (!on) camGround = null; // (the shoulder camera starts again from where he stands)
+}
+/** (1.5.1) The point under the crosshair now: the first beast the line of sight meets, else the ground, else far ahead. */
+function sightPoint() {
+  view.camera.getWorldDirection(aimDir);
+  const c = view.camera.position;
+  let best = null, bt = 90;
+  for (const b of net ? seenBeasts : nearBeasts) {
+    if (b.dead) continue;
+    const tall = (b.tall || 1.9) * (b.size || 1), mid = heightAt(b.x, b.z) + tall * 0.55;
+    const t = (b.x - c.x) * aimDir.x + (mid - c.y) * aimDir.y + (b.z - c.z) * aimDir.z;
+    if (t < 1 || t > bt) continue;
+    const px = c.x + aimDir.x * t, py = c.y + aimDir.y * t, pz = c.z + aimDir.z * t;
+    if (Math.hypot(px - b.x, pz - b.z) < (b.r || 0.6) * 1.2 && Math.abs(py - mid) < tall * 0.6) { bt = t; best = { x: px, y: py, z: pz }; }
+  }
+  if (best) return best;
+  for (let t = 0.5; t < 90; t += 0.5) {
+    const x = c.x + aimDir.x * t, y = c.y + aimDir.y * t, z = c.z + aimDir.z * t;
+    if (y <= world.land.heightAt(x, z)) return { x, y, z };
+  }
+  return { x: c.x + aimDir.x * 90, y: c.y + aimDir.y * 90, z: c.z + aimDir.z * 90 };
+}
 addEventListener('mousemove', (e) => {
   if (wheel && locked()) { wheelMove(e.movementX, e.movementY); return; } // pointing at the wheel, not looking round
   if (!locked()) { if (altFree) hoverAt(e.clientX, e.clientY); return; }
@@ -905,7 +1123,7 @@ $('skills').addEventListener('mouseover', (e) => {
   if (k === 'D') return showTip(`<b>Dodge</b> <span>Shift</span><br>A quick dash the way you are moving (or back): nothing touches you while it lasts. Hold Shift after it to sprint.<br><b>Perfect dodge:</b> just before a blow lands, the attacker staggers, time slows (alone), and your next blow is a <b>counter</b>.<br><span>every ${DODGE.cd} s</span>`, r.left - 160, r.top);
   const s = k === 'basic' ? kit.basic : kit[k];
   // (1.3) the blow's tip says how it fights now: a string of four, held for a heavy blow, the counter, the plunge
-  const what = k === 'basic' ? `${me.cls === 'warrior' ? 'Cut in front of you' : me.cls === 'novice' ? 'Punch in front of you (small fists; better than nothing)' : 'Shoot where the crosshair is'}. Click again and again: a <b>string of four</b>, the last the hardest.${kit.heavy ? `<br>Hold: <b>${kit.heavy.name}</b> (stronger the longer you hold, up to ${kit.heavy.full} s).` : ''}${kit.counter ? `<br>After a perfect dodge: <b>${kit.counter.name}</b>.` : ''}${kit.plunge ? `<br>In the air: <b>${kit.plunge.name}</b>, straight down.` : ''}` : s.text;
+  const what = k === 'basic' ? `${me.cls === 'warrior' ? 'Cut in front of you' : me.cls === 'novice' ? 'Punch in front of you (small fists; better than nothing)' : 'Shoot where the crosshair is'}. Click again and again: a <b>string of four</b>, the last the hardest.${kit.heavy ? `<br>Hold: <b>${kit.heavy.name}</b> (stronger the longer you hold, up to ${kit.heavy.full} s).${me.cls === 'archer' ? ' Fully drawn, it <b>pins</b> a beast standing by a tree, a rock or a wall.' : ' It knocks beasts back (so does the last blow of a string): knocked into a tree, a rock, a wall or a barrel, a beast is <b>slammed</b>, hurt again and stunned.'}` : ''}${kit.counter ? `<br>After a perfect dodge: <b>${kit.counter.name}</b>.` : ''}${kit.plunge ? `<br>In the air: <b>${kit.plunge.name}</b>, straight down.` : ''}` : s.text;
   showTip(`<b>${s.name}</b> <span>${k === 'basic' ? 'left click' : k}</span><br>${what}<br><span>${k === 'basic' ? 'no mana' : `${s.manaText || `${s.mana} mana`} · ${s.cd} s cooldown`}</span>${k === 'basic' ? `<br><em>${kit.passive}</em>` : ''}`, r.left - 160, r.top);
 });
 $('skills').addEventListener('mouseout', hideTip);
@@ -1165,10 +1383,32 @@ function wheelMove(dx, dy) {
 
 // ---- the story (Act I): the opening, then the Iron Hounds walking you to Sunmere
 // (0.99.20) the Guild's reading crystal, in its yard north of the plaza
+const DOOR = { x: GUILD_DOOR[0], z: GUILD_DOOR[1] }; // (1.5.1) the Guild hall's door (the Glass is inside)
+const debugActors = []; let debugCam = null; // (tests)
 const crystal = buildTellingGlass(CRYSTAL); // (0.99.22) the Telling Glass (where the crystal stood)
 view.scene.add(crystal.group);
+// (1.5.1) the Glass stands inside the Guild hall now: its scenes are played in the hall (built round it for them), and
+// outside there is the yard, the hall's door, Odile by it and the board on its wall
+let interior = null;
+function setIndoors(on) {
+  if (on && !interior) { interior = buildGuildInterior(CRYSTAL); view.scene.add(interior); }
+  if (interior) interior.visible = on;
+  view.indoors = on;
+  if (view.guildHall) view.guildHall.visible = !on;
+  crystal.group.visible = on;
+  // the townsfolk keep out of the hall (the far ones are not drawn at all while inside)
+  const c = { x: CRYSTAL.x - Math.cos(CRYSTAL.a) * 5.4, z: CRYSTAL.z - Math.sin(CRYSTAL.a) * 5.4 };
+  if (on) crowd.keepOut = { x: c.x, z: c.z, r: 11 };
+  for (const m of [crowd.bodies, crowd.heads]) if (m) m.visible = !on;
+  crowd.statues.visible = !on;
+}
+crystal.group.visible = false;
 const cutscene = new Cutscene({
-  view, fx, $, me, hero, land: world.land, crystal, rift: null, fog: (l, d) => setFog(l, d), flash: (t, h) => memoryFlash(t, h),
+  view, fx, $, me, hero, land: world.land, crystal, rift: null, indoors: (on) => setIndoors(on),
+  gift: (who, weapon) => giveGift(who, weapon), // (1.5.1) a weapon given in a tale (Sorrel's staff)
+  cairnLit: (on) => cairnLit(on), // (1.5.1) the carved cairn's mark, burning or spent
+  // (1.5.1) the beasts and posts nearby, for 'is anyone in the way of the shot'
+  beasts: () => (net ? [...seen.values()].filter((b) => !b.player) : world.beasts).filter((b) => !b.dead && !b.hidden && Math.hypot(b.x - me.x, b.z - me.z) < 40), fog: (l, d) => setFog(l, d), flash: (t, h) => memoryFlash(t, h),
   beastMesh: (type) => { const m = new THREE.Mesh(beastGeometry(type), view.mats.beast); m.castShadow = true; return m; },
   snapHero: () => { prev.x = me.x; prev.z = me.z; },
   hurt: () => { hurtT = 0.5; },
@@ -1202,9 +1442,14 @@ function showSide() {
     return;
   }
   const b = story.bounty;
-  $('side-quest').classList.toggle('hidden', !b || cutscene.active);
-  if (!b) return;
-  $('side-quest').innerHTML = `<b>${kindTag('repeat')} ${b.name}</b>${b.got >= b.n ? 'Done: back to the Guild\'s board for your reward' : `${many(b.type)} ${b.where}: ${b.got}/${b.n}`}`;
+  const parts = [];
+  // (1.5.1) the tale in hand (a side quest), then the bounty
+  const tid = taleTracked();
+  if (tid) parts.push(`<b>${kindTag('side')} ${TALES[tid].name}</b>${taleGoal(tid)}`);
+  if (b) parts.push(`<b>${kindTag('repeat')} ${b.name}</b>${b.got >= b.n ? 'Done: back to the Guild\'s board for your reward' : `${many(b.type)} ${b.where}: ${b.got}/${b.n}`}`);
+  $('side-quest').classList.toggle('hidden', !parts.length || cutscene.active);
+  if (!parts.length) return;
+  $('side-quest').innerHTML = parts.join('<hr class="sq">');
 }
 function showMain() {
   const q = QUESTS[story.stage] || null;
@@ -1304,6 +1549,7 @@ async function runScene(script, ...args) {
   closeWheel(false);
   hero.anim.em = null;
   cutscene.adopt(company);
+  cutscene.adopt(taleCast); // (1.5.1) whoever a tale has standing about
   try {
     await cutscene.run((a) => script(a, ...args));
   } finally {
@@ -1315,7 +1561,9 @@ async function runScene(script, ...args) {
     $('cs-skip').classList.add('hidden');
   }
   for (const who of ['rowan', 'ilse', 'juni', 'sorrel', 'odile', 'vesper']) { const k = cutscene.keep(who); if (k) company[who] = k; }
+  for (const who of Object.keys(taleCast)) { const k = cutscene.keep(who); if (k) taleCast[who] = k; else delete taleCast[who]; }
   cutscene.clear();
+  setTimeout(taleRefresh, 0); // (1.5.1) a tale's people back where the tale has them (a scene may have moved them)
   $('fade').style.transition = 'opacity 0.8s';
   $('fade').style.opacity = '0';
 }
@@ -1364,7 +1612,7 @@ async function playOpening() {
   for (const who of Object.keys(company)) { company[who].remove(); delete company[who]; }
   questRun = null;
   crystal.mark(false);
-  if (net) net.ws.close(1000, 'The opening is played alone');
+  goSolo('The opening is played alone');
   hero.anim.lie = true; hero.anim.lieRig = null;
   setVigour(VIGOUR[0]);
   if (hero.cls !== 'novice') { story.path = null; wear('novice', true); }
@@ -1416,6 +1664,7 @@ function soundEvent(ev) {
     case 'loot': if (mine && ev.item) sound.play('loot', null, null, { r: ev.item.r }); break;
     case 'tele': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 50 }); break;
     case 'crash': sound.play('crash', ev.x, ev.z, { range: 60 }); break;
+    case 'slam': sound.play('crash', ev.x, ev.z, { range: 30 }); break; // (1.5.1)
     case 'boss': if (!cutscene.active && story.path) sound.play('boss'); break; // (1.3.2) as its message
     case 'rift': if (mine) sound.play(ev.wave ? 'wave' : 'rift'); break;
     case 'riftEnd': if (mine) sound.play(ev.ok ? 'riftWon' : 'riftLost'); break;
@@ -1436,8 +1685,8 @@ function gainXp(n, why = '') {
     fx.ring(me.x, me.z, 2.4, 0xffd24a, 0.7);
     fx.ring(me.x, me.z, 1.2, 0xfff0b0, 0.5);
     sound.play('levelup');
-    $('lvlup').innerHTML = `Level ${now}<small>A little stronger, and a technique point: press P</small>`;
-    if (farmOpen()) coach.offer('web'); // (1.5)
+    $('lvlup').innerHTML = `Level ${now}<small>A little stronger, and a technique point: press G</small>`;
+    if (spendTowardGoal() === 0 && farmOpen()) coach.offer('web'); // (1.5); (1.5.1) or the point goes toward your goal
     if (webUI.open) webUI.draw();
     $('lvlup').style.opacity = '1';
     clearTimeout(gainXp.t);
@@ -1490,7 +1739,10 @@ function lessonSeen(what) {
   else coach.offer('perfect');
 }
 
-// ---- (0.99.37) the talent web: what you have taken, per path; P opens it
+/** (1.5.1) Which panel a key opens: by the left hand (Tab, G, Z), or the old keys (I, P, J). */
+const PANEL_KEYS = { Tab: 'gear', KeyI: 'gear', KeyG: 'web', KeyP: 'web', KeyZ: 'journal', KeyJ: 'journal' };
+function panelKey(e) { return (!e.ctrlKey && !e.metaKey && !e.altKey && PANEL_KEYS[e.code]) || null; }
+// ---- (0.99.37) the talent web: what you have taken, per path; G (or P) opens it
 function webOf(cls = me.cls) { return ((story.web || {})[cls] || []).slice(); }
 function applyWeb() {
   const ok = world.setWeb(1, webOf());
@@ -1502,7 +1754,28 @@ const webUI = new WebUI($('web'), {
   have: () => webOf(),
   points: () => pointsAt(me.level || 1),
   set(ids) { story.web = story.web || {}; story.web[me.cls] = ids; saveStory(story); applyWeb(); featureCheck(); clearTimeout(gainXp.sync); gainXp.sync = setTimeout(sendProgress, 2000); },
+  // (1.5.1) a node to head for: the points to come follow the way to it
+  goal: () => (story.webGoal && story.webGoal[me.cls]) ?? null,
+  setGoal(id) { story.webGoal = story.webGoal || {}; if (id == null) delete story.webGoal[me.cls]; else story.webGoal[me.cls] = id; saveStory(story); },
 });
+/** (1.5.1) New points go along the way to your goal in the web, by themselves (it is cleared once reached). */
+function spendTowardGoal() {
+  const g = webUI.h.goal();
+  if (g == null) return 0;
+  const have = webOf(), left = pointsAt(me.level || 1) - have.length;
+  const way = pathTo(have, me.cls, g);
+  if (!way) { webUI.h.setGoal(null); return 0; }
+  if (!way.length) { webUI.h.setGoal(null); return 0; }
+  if (left <= 0) return 0;
+  const take = way.slice(0, left);
+  webUI.h.set([...have, ...take]);
+  const done = take.length === way.length;
+  if (done) webUI.h.setGoal(null);
+  const N = WEB.nodes[g];
+  toast(done ? 'Technique goal reached' : 'Toward your goal', `${N.name || 'A technique'}${done ? '' : `: ${way.length - take.length} more to go`}`);
+  if (webUI.open) webUI.draw();
+  return take.length;
+}
 function toggleWeb() {
   sound.play('ui');
   if (webUI.open) { webUI.hide(); relock(); return; }
@@ -1557,6 +1830,7 @@ function drawJournal() {
   if (q) hand.push(`<div class="jq main"><span class="qkind qk main">${KIND.main.icon} Main Story</span><b>${q.name}</b><span>${$('quest-goal').textContent || q.goal}</span></div>`);
   if (story.bounty) { const b = story.bounty; hand.push(`<div class="jq repeat"><span class="qkind qk repeat">${KIND.repeat.icon} Repeatable</span><b>${b.name}</b><span>${b.got >= b.n ? 'Done: back to the Guild\'s board for your reward' : `${many(b.type)} ${b.where}: ${b.got}/${b.n}`}</span></div>`); }
   for (const [id, sq] of Object.entries(SIDE_QUESTS)) if (sq.cat === 'feature' && sq.opens(story) && !featureDone[id]()) hand.push(`<div class="jq feature"><span class="qkind qk feature">${KIND.feature.icon} New Content</span><b>${sq.name}</b><span>${sq.goal}</span><small>${sq.where}</small></div>`);
+  for (const id of TALE_IDS) if (taleAt(id) !== null) hand.push(`<div class="jq side"><span class="qkind qk side">${KIND.side.icon} Side Quest</span><b>${TALES[id].name}</b><span>${taleGoal(id)}</span></div>`);
   $('j-hand').innerHTML = hand.join('') || '<div class="jq">Nothing in hand.</div>';
   const av = [];
   // the main story: where it goes on
@@ -1565,12 +1839,18 @@ function drawJournal() {
   const feats = Object.entries(SIDE_QUESTS).filter(([id, sq]) => sq.cat === 'feature');
   av.push(`<div class="jgroup qk feature">${KIND.feature.icon} New Content<small>${KIND.feature.note}</small></div>`);
   for (const [id, sq] of feats) av.push(sq.opens(story) ? `<div class="jq feature ${featureDone[id]() ? 'done' : ''}"><b>${sq.name}${featureDone[id]() ? ' ✓' : ''}</b><span>${sq.goal}</span><small>${sq.where} · reward: ${FEATURE_XP[id]} experience</small></div>` : `<div class="jq feature done"><b>${sq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
+  // (1.5.1) the tales: side quests, by who asks
+  av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note}</small></div>`);
+  for (const id of TALE_IDS) {
+    const T = TALES[id], done = story.talesDone && story.talesDone[id], open = T.opens(story);
+    av.push(`<div class="jq side ${done || !open ? 'done' : ''}"><b>${T.name}${done ? ' ✓' : ''}</b><span>${done ? 'Done.' : !open ? 'Not yet: later in the story.' : taleAt(id) !== null ? taleGoal(id) : `${CAST[T.giver].name} has something to ask you.`}</span><small>${T.where} · reward: ${T.xp} experience and a keepsake</small></div>`);
+  }
   av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Repeatable<small>${KIND.repeat.note}</small></div>`);
   const bq = SIDE_QUESTS.bounty;
   av.push(bq.opens(story) ? `<div class="jq repeat"><b>${bq.name}</b><span>${bq.goal}</span><small>${bq.where} · ${story.bountiesDone || 0} done so far</small></div>` : `<div class="jq repeat done"><b>${bq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
   // (1.1) farming: none of it needs the story past choosing a path
   const farm = farmOpen();
-  av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Hunting for gear<small>Repeatable. For gear and experience; none of it needs the story. <kbd>I</kbd> opens your gear.</small></div>`);
+  av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Hunting for gear<small>Repeatable. For gear and experience; none of it needs the story. <kbd>Tab</kbd> opens your gear.</small></div>`);
   av.push(`<div class="jq repeat ${farm ? '' : 'done'}"><b>The Ash Rift</b><span>Five waves of the Unbound at the circle under the old watchtower (north), then a chest for all who stood in it. Higher tiers, better chests.</span><small>${farm ? `The watchtower's circle · best cleared: tier ${gear().rift || 0} · next: tier ${(gear().rift || 0) + 1}` : 'Opens once you have chosen a path (Quest 3)'}</small></div>`);
   av.push(`<div class="jq repeat"><b>World bosses</b><span>${Object.values(BOSSES).map((B) => B.name).join(', ')}: one in each wild corner of the land, back every twelve minutes or so. Mind the red circles: get out of them, roll, or jump.</span><small>Ashmaw in the far Wakewood (south-west) · Old Gorge in the far meadows (south-east) · the Cairn King on the far stony ground (north-east)</small></div>`);
   av.push(`<div class="jq repeat"><b>Elites and rare beasts</b><span>Ash-touched beasts (ember-glowing, bigger) always drop gear. Rarer still, named beasts (violet) drop the best of it, and now and then a unique.</span><small>Anywhere wild: the further from Sunmere, the more beasts there are</small></div>`);
@@ -1589,7 +1869,7 @@ function backThroughTear() {
   try { sendProgress(); } catch { /* not signed in: nothing to send */ }
   sound.play('phaseIn', me.x, me.z);
   if (net) net.ws.close(1000, 'Back through the tear');
-  loading.show('Back through the tear');
+  loading.show('A flashback: before the crack'); // (1.5.1) what came before, remembered: not a second life
   setTimeout(() => { location.href = 'index.html?from=lacuna'; }, 700);
 }
 /** (1.5) Stepping into the crack: light, then nothing, then the glade. */
@@ -1654,10 +1934,10 @@ function bountyEvent(ev) {
   if (!b || ev.type !== 'die' || !isMe(ev.pid) || ev.kind !== b.type || ev.story || b.got >= b.n) return;
   b.got++;
   saveStory(story);
-  if (b.got >= b.n) toast('Bounty done', 'Back to the Guild\'s board (by the Telling Glass) for your reward');
+  if (b.got >= b.n) toast('Bounty done', 'Back to the Guild\'s board (by the hall\'s door) for your reward');
   showQuest();
 }
-const BOARD_AT = { x: CRYSTAL.x, z: CRYSTAL.z };
+const BOARD_AT = { x: BOARD_SPOT[0], z: BOARD_SPOT[1] }; // (1.5.1) on the hall's wall, by its door
 
 // ---- (1.1) gear: drops, the gear screen (I), world bosses, the Ash Rift
 const marks = new Map(); // (online) id -> { rank, name, look, size, lv }
@@ -1707,7 +1987,7 @@ let riftRing = null;
 {
   // the circle at the tower's foot: it never quite closed (it glows violet, brighter while a rift is open)
   const m = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a3ac0, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.position.set(RIFT_AT.x, 0.06, RIFT_AT.z);
+  m.position.set(RIFT_AT.x, heightAt(RIFT_AT.x, RIFT_AT.z) + 0.06, RIFT_AT.z); // (1.5.1) on the hill
   view.scene.add(m);
   riftRing = m;
 }
@@ -1827,7 +2107,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopImmediatePropagation();
   } else if (!$('howto').classList.contains('hidden') && e.code === 'Escape') {
     toggleHowto(false); // (1.5)
-  } else if (!$('gear').classList.contains('hidden') && (e.code === 'Escape' || e.code === 'KeyI')) {
+  } else if (!$('gear').classList.contains('hidden') && (e.code === 'Escape' || panelKey(e) === 'gear')) {
     toggleGear();
     e.preventDefault(); e.stopImmediatePropagation();
   }
@@ -1840,7 +2120,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'KeyX' && story.bounty) { story.bounty = null; saveStory(story); showQuest(); openBoard(); }
     else if (e.code === 'Escape' || e.code === 'KeyF') closeBoard();
     e.preventDefault(); e.stopImmediatePropagation();
-  } else if (!$('journal').classList.contains('hidden') && (e.code === 'Escape' || e.code === 'KeyJ')) {
+  } else if (!$('journal').classList.contains('hidden') && (e.code === 'Escape' || panelKey(e) === 'journal')) {
     toggleJournal();
     e.preventDefault(); e.stopImmediatePropagation();
   }
@@ -1853,6 +2133,7 @@ function setStage(stage) {
   if (from && from !== stage && QUEST_XP[from] && !story.xpq[from]) { story.xpq[from] = true; gainXp(QUEST_XP[from], 'the story'); }
   story.stage = stage;
   saveStory(story);
+  setTimeout(taleRefresh, 0); // (1.5.1) a tale may open (or its people move) with the story
   showSkip();
   setFog(FOG_AT[stage] ?? 0, 1.5);
   showQuest();
@@ -1912,7 +2193,7 @@ if (!story.keepsake) {
   tex.colorSpace = THREE.SRGBColorSpace;
   keepsakeMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   keepsakeMesh.scale.setScalar(0.35);
-  keepsakeMesh.position.set(KEEPSAKE.x, 0.12, KEEPSAKE.z);
+  keepsakeMesh.position.set(KEEPSAKE.x, heightAt(KEEPSAKE.x, KEEPSAKE.z) + 0.12, KEEPSAKE.z); // (1.5.1) on the ground
   view.scene.add(keepsakeMesh);
 }
 function nearKeepsake() {
@@ -1956,7 +2237,7 @@ $('recap-go').addEventListener('click', () => {
 const markV = new THREE.Vector3();
 /** Where the quest leads now (a place or someone), or null. */
 function questLead() {
-  return story.stage === 'invitation' ? HOME.door : story.stage === 'tower' ? WATCHTOWER : story.stage === 'wards' && wards ? nextWard() : story.stage === 'contracts' && job ? nearestFoe() : story.stage === 'report' ? CRYSTAL : story.stage === 'mourning' ? company.rowan : story.stage === 'hunt' && hunt ? (hunt.done ? TEAR : hunt.wolves.filter((w) => !w.dead && w.story === 'ashen').sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0]) : story.stage === 'ambush' ? company.rowan : story.stage === 'days' && day && day.marker ? day.marker() : story.stage === 'stumble' ? GLADE_EDGE : story.stage === 'rescued' ? TEAR : story.stage === 'waking' ? questRun && questRun.leader : story.stage === 'crystal' ? CRYSTAL : story.stage === 'path' && story.trial !== 'choose' ? (trial && trial.cls === 'archer' ? TRAINING.line : TRAINING.ring) : null;
+  return story.stage === 'invitation' ? HOME.door : story.stage === 'tower' ? WATCHTOWER : story.stage === 'wards' && wards ? nextWard() : story.stage === 'contracts' && job ? nearestFoe() : story.stage === 'report' ? DOOR : story.stage === 'mourning' ? company.rowan : story.stage === 'hunt' && hunt ? (hunt.done ? TEAR : hunt.wolves.filter((w) => !w.dead && w.story === 'ashen').sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0]) : story.stage === 'ambush' ? company.rowan : story.stage === 'days' && day && day.marker ? day.marker() : story.stage === 'stumble' ? GLADE_EDGE : story.stage === 'rescued' ? TEAR : story.stage === 'waking' ? questRun && questRun.leader : story.stage === 'crystal' ? DOOR : story.stage === 'path' && story.trial !== 'choose' ? (trial && trial.cls === 'archer' ? TRAINING.line : TRAINING.ring) : null;
 }
 // (1.2.1) the compass: north is -z (the ridge and the watchtower), east +x (the training ground)
 const COMPASS = [];
@@ -1973,6 +2254,10 @@ const COMPASS = [];
   q.className = 'q';
   el.appendChild(q);
   COMPASS.q = q;
+  const q2 = document.createElement('span'); // (1.5.1) the tracked tale's place, in blue
+  q2.className = 'q tale';
+  el.appendChild(q2);
+  COMPASS.q2 = q2;
 }
 const camDir = new THREE.Vector3();
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -2099,9 +2384,8 @@ function startTrial(cls) {
   wear(cls, true);
   me.mp = me.maxMp;
   bark(TRIALS[cls].start);
-  // (0.99.27) the teacher shows it once (that is all he will need)
-  const t = company[TRIALS[cls].teacher];
-  if (t) setTimeout(() => { if (!t.alive) return; t.face(cls === 'warrior' ? TRAINING.ring.x : TRAINING.targets[2].x, cls === 'warrior' ? TRAINING.ring.z : TRAINING.targets[2].z); t.play(cls === 'warrior' ? 'slash' : 'shoot'); }, 900);
+  // (1.5.1) the teacher shows each step before you try it (they said "watch": now there is something to watch)
+  setTimeout(() => demoStep(cls, TRIALS[cls].steps[0].id), 2200);
   showQuest();
 }
 function stepDone() {
@@ -2110,7 +2394,7 @@ function stepDone() {
   bark([[T.teacher, st.done]]);
   trial.at++;
   trial.n = 0;
-  if (trial.at < T.steps.length) return showQuest();
+  if (trial.at < T.steps.length) { const c = trial.cls, id = T.steps[trial.at].id; setTimeout(() => { if (trial && trial.cls === c) demoStep(c, id); }, 3200); return showQuest(); }
   // the trial is over
   bark(T.end);
   const was = trial.cls;
@@ -2120,6 +2404,112 @@ function stepDone() {
   saveStory(story);
   showQuest();
   setTimeout(showChoose, 3000);
+}
+/**
+ * (1.5.1) The teacher shows a step once, on the real posts and targets, before you try it: Rowan cuts, leaps into the
+ * ring and spins on blood; Juni shoots the far target, skips an arrow off the ground through all three, and draws a
+ * Deadeye. Drawn with the fight's own effects, so it looks like what you are about to do.
+ */
+const arrowGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.9, 5).rotateZ(Math.PI / 2), arrowMat = new THREE.MeshBasicMaterial({ color: 0xfff4d8 });
+function flyArrow(from, to, dur, { glow = false } = {}) {
+  return new Promise((done) => {
+    const m = new THREE.Mesh(arrowGeo, arrowMat);
+    if (glow) m.scale.set(1.4, 2.2, 2.2);
+    view.scene.add(m);
+    const y0 = heightAt(from.x, from.z) + 1.25, y1 = heightAt(to.x, to.z) + (to.y ?? 1.2);
+    const t0 = performance.now();
+    m.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / (dur * 1000));
+      m.position.set(from.x + (to.x - from.x) * k, y0 + (y1 - y0) * k, from.z + (to.z - from.z) * k);
+      if (k < 1) requestAnimationFrame(step); else { view.scene.remove(m); done(); }
+    };
+    step();
+  });
+}
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+async function demoStep(cls, id) {
+  const T = TRIALS[cls], t = company[T.teacher];
+  if (!trial || trial.cls !== cls || !t || !t.alive) return;
+  const ringPosts = posts.filter((b) => b.ring), tg = TRAINING.targets;
+  const near = (list) => list.slice().sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z))[0];
+  const hitAt = (p, colour = 0xfff0c0) => { fx.ring(p.x, p.z, 0.9, colour, 0.4); cfx.impact && cfx.impact(p.x, heightAt(p.x, p.z) + 1.1, p.z, 0xfff0c0); sound.play('hit', p.x, p.z); };
+  // where you can see it: Juni on the shooting line beside you; Rowan at the ring's edge, between you and the posts
+  if (cls === 'archer') await t.walkTo(TRAINING.line.x - 0.4, TRAINING.line.z - 2.2, { run: true });
+  else if (Math.hypot(t.x - TRAINING.ring.x, t.z - TRAINING.ring.z) > 5) await t.walkTo(TRAINING.ring.x + 3.2, TRAINING.ring.z - 2.2, { run: true });
+  if (!trial || trial.cls !== cls) return;
+  bark([[T.teacher, cls === 'warrior' ? 'Watch.' : 'Watch this one.']]);
+  if (id === 'cleave') {
+    const p = near(ringPosts);
+    await t.walkTo(p.x + (t.x - p.x) * 0.25, p.z + (t.z - p.z) * 0.25);
+    t.face(p.x, p.z);
+    for (let k = 0; k < 2; k++) {
+      t.play('slash', { speed: 1.2 });
+      await wait(0.32);
+      fx.arc(t.x, t.z, Math.atan2(p.z - t.z, p.x - t.x), 2.4, 1.6);
+      hitAt(p);
+      await wait(0.45);
+    }
+  } else if (id === 'skyfall') {
+    const R = TRAINING.ring, from = { x: t.x, z: t.z };
+    t.face(R.x, R.z);
+    t.play('jump');
+    sound.play('leap', t.x, t.z);
+    const t0 = performance.now();
+    await new Promise((done) => {
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / 800);
+        t.place(from.x + (R.x - from.x) * k, from.z + (R.z - from.z) * k);
+        t.group.position.y += Math.sin(k * Math.PI) * 3.2;
+        if (k < 1) requestAnimationFrame(step); else done();
+      };
+      step();
+    });
+    fx.ring(R.x, R.z, 3.2, 0xffc860, 0.6); fx.puff(R.x, R.z); sound.play('slam', R.x, R.z);
+    for (const p of ringPosts) if (Math.hypot(p.x - R.x, p.z - R.z) < 3.4) hitAt(p);
+    await wait(0.8);
+    t.walkTo(from.x, from.z);
+  } else if (id === 'blood') {
+    const p = near(ringPosts);
+    t.face(p.x, p.z);
+    sound.play('whirl', t.x, t.z);
+    const t0 = performance.now(), f0 = t.facing;
+    await new Promise((done) => {
+      const step = () => {
+        const k = (performance.now() - t0) / 1600;
+        t.facing = f0 + k * 22; t.sync();
+        if (Math.random() < 0.15) fx.ring(t.x, t.z, 1.8, k > 0.5 ? 0xd0283a : 0x8ad0ff, 0.3); // (mana, then blood)
+        if (k < 1) requestAnimationFrame(step); else done();
+      };
+      step();
+    });
+    t.face(p.x, p.z);
+  } else if (id === 'far') {
+    const to = tg[2];
+    t.face(to.x, to.z); t.play('shoot');
+    await wait(0.45);
+    sound.play('loose', t.x, t.z);
+    await flyArrow(t, to, 0.5);
+    hitAt(to);
+  } else if (id === 'ricochet') {
+    const first = tg[0], bounce = { x: t.x + (first.x - t.x) * 0.55, z: t.z + (first.z - t.z) * 0.55, y: 0.05 };
+    t.face(first.x, first.z); t.play('shoot');
+    await wait(0.45);
+    sound.play('loose', t.x, t.z);
+    await flyArrow(t, bounce, 0.18);
+    fx.ring(bounce.x, bounce.z, 0.6, 0xfff4d8, 0.3); sound.play('stone', bounce.x, bounce.z);
+    let at = bounce;
+    for (const to of tg) { await flyArrow(at, to, 0.16); hitAt(to); at = { x: to.x, z: to.z, y: 1.2 }; }
+  } else if (id === 'deadeye') {
+    const to = tg[1];
+    t.face(to.x, to.z); t.play('shoot', { hold: true });
+    for (let k = 0; k < 5; k++) { fx.ring(t.x, t.z, 0.6 + k * 0.25, 0xffd24a, 0.35); await wait(0.28); } // (pouring mana in)
+    sound.play('loose', t.x, t.z);
+    await flyArrow(t, to, 0.22, { glow: true });
+    fx.ring(to.x, to.z, 2.2, 0xffd24a, 0.6); hitAt(to); sound.play('crash', to.x, to.z);
+    t.loop('idle');
+  }
+  if (trial && trial.cls === cls) bark([[T.teacher, cls === 'warrior' ? 'Now you.' : 'Your turn.']]);
 }
 /** What happened, for the trial (hits on the posts, a Skyfall, blood paid, a Ricochet, a Deadeye loosed). */
 function trialEvent(ev) {
@@ -2178,8 +2568,8 @@ function nearestUse() {
   if (farmOpen() && !ashRift && !['tower', 'wards'].includes(story.stage)) { const d = Math.hypot(me.x - RIFT_AT.x, me.z - RIFT_AT.z); if (d < 4 && d < bd) { best = { label: 'Open the Ash Rift', fn: openRiftPick }; bd = d; } }
   // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
   // Verge in the other world
-  if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Back through the tear (to the Verge)', fn: backThroughTear };
-  for (const u of uses) {
+  if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Remember: before the crack (a flashback)', fn: backThroughTear };
+  for (const u of [...uses, ...taleUses()]) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
     const d = Math.hypot(me.x - at.x, me.z - at.z);
@@ -2189,6 +2579,373 @@ function nearestUse() {
 }
 
 Actor.land = world.land; // (0.99.25) people in the story keep out of houses, walls and trees
+
+// ---- (1.5.1) Tales: Lacuna's side quests (tales.js says what they are; here they are run). One tale is tracked at a
+// time (the last one started): its goal in the side tracker, its place on the compass in blue. Givers with a tale for
+// you wear a ! over their heads.
+const taleCast = {}; // people only a tale has about (Dace, Wren): made and put away here
+const taleGlints = new Map(); // `${id}:${k}` -> the glint of a thing to pick
+function taleAt(id) { const t = story.tales && story.tales[id]; return t ? t.at : null; }
+function taleDone(id) { return !!(story.talesDone && story.talesDone[id]); }
+/** A tale on offer: open in the story, not begun, not done, and its giver about. */
+function taleOffered(id) { return taleAt(id) === null && !taleDone(id) && TALES[id].opens(story) && !!taleWho(TALES[id].giver); }
+function taleTracked() { const id = story.taleTrack; return id && TALES[id] && taleAt(id) !== null ? id : TALE_IDS.find((k) => taleAt(k) !== null) || null; }
+/** Whoever is called `who`: one of the Company, or one a tale has standing about. */
+function taleWho(who) { return company[who] || taleCast[who] || null; }
+function taleGoal(id) {
+  const T = TALES[id], st = story.tales[id], step = T.steps[st.at];
+  if (!step) return '';
+  return step.kind === 'gather' ? `${step.text}: ${(st.got || []).length}/${step.n}` : step.kind === 'hunt' ? `${step.text}: ${st.n || 0}/${step.n}` : step.text;
+}
+/** Where a tale's people stand now (by its step), and who is needed: the rest are put away. */
+function taleRefresh() {
+  const want = new Set();
+  for (const id of TALE_IDS) {
+    if (taleDone(id) || !TALES[id].opens(story)) continue;
+    const T = TALES[id], k = taleAt(id) ?? 0;
+    for (const [who, spots] of Object.entries(T.cast || {})) {
+      const sp = spots.find((c) => k >= c.from && k <= c.to);
+      if (!sp) continue;
+      want.add(who);
+      let a = company[who] || taleCast[who];
+      if (!a) a = taleCast[who] = new Actor(view.scene, who, { beastMesh: () => new THREE.Group() });
+      if (company[who]) a.away = true; // (the Company's own: held there, not following)
+      a.place(sp.x, sp.z);
+      if (sp.face === 'out') a.face(sp.x + Math.cos(SASH_DOOR.a), sp.z + Math.sin(SASH_DOOR.a));
+      else if (sp.face === 'stone') a.face(ILSE_STONE.x, ILSE_STONE.z);
+      else if (sp.face === 'roof') a.face(KITE_AT.x, KITE_AT.z);
+      else if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z);
+      a.loop(sp.loop || 'idle');
+    }
+  }
+  for (const who of Object.keys(taleCast)) if (!want.has(who)) { taleCast[who].remove(); delete taleCast[who]; }
+  for (const who of Object.keys(company)) if (company[who] && company[who].away && !want.has(who)) company[who].away = false;
+  // the glints of what there is to pick, for the tales at a gathering step
+  const glints = new Set();
+  for (const id of TALE_IDS) {
+    const k = taleAt(id);
+    const step = k !== null && TALES[id].steps[k];
+    if (!step || step.kind !== 'gather') continue;
+    const got = new Set(story.tales[id].got || []);
+    step.spots.forEach((p, i) => { if (got.has(i)) return; const key = `${id}:${i}`; glints.add(key); if (!taleGlints.has(key)) taleGlints.set(key, glint(p.x, p.z, 0.36, step.look)); });
+  }
+  for (const [key, m] of taleGlints) if (!glints.has(key)) { view.scene.remove(m); taleGlints.delete(key); }
+  stoneShow();
+  kiteShow();
+  cairnLit(!taleDone('cairn') && (taleAt('cairn') ?? 0) <= 2); // (spent once touched)
+  showQuest();
+}
+// (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
+let kite = null;
+function kiteShow() {
+  const want = !taleDone('kite') && TALES.kite.opens(story) && (taleAt('kite') ?? 0) <= 1;
+  if (want && !kite) {
+    kite = new THREE.Group();
+    const sail = new THREE.Shape([new THREE.Vector2(0, 0.55), new THREE.Vector2(0.36, 0), new THREE.Vector2(0, -0.75), new THREE.Vector2(-0.36, 0)]);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sail), new THREE.MeshLambertMaterial({ color: 0xd8473a, side: THREE.DoubleSide }));
+    kite.add(m);
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.3), new THREE.MeshLambertMaterial({ color: 0xf2c94c, side: THREE.DoubleSide }));
+    stripe.position.y = -0.1; stripe.position.z = 0.005; kite.add(stripe);
+    for (let i = 0; i < 5; i++) { const bow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.08), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xf2c94c : 0x3a7ad8, side: THREE.DoubleSide })); bow.position.set(0.05 * Math.sin(i * 1.7), -0.85 - i * 0.2, 0.01); kite.add(bow); }
+    const H = world.land.houses.find((h) => Math.hypot(h.x - KITE_AT.x, h.z - KITE_AT.z) < 0.1) || KITE_AT.house; // (the land's own: it has the roof's real shape)
+    const y = (topAt(H, H.x, H.z) ?? 3.5) + 0.15;
+    kite.position.set(H.x, y, H.z);
+    kite.rotation.set(-1.05, H.rot, 0.3); // tipped over the ridge
+    view.scene.add(kite);
+  }
+  if (!want && kite) { view.scene.remove(kite); kite = null; }
+}
+/** The kite, freed: off it goes on the wind, round and down to Pell. */
+function kiteFly() {
+  if (!kite) return;
+  const k = kite, from = k.position.clone(), p = taleWho('pell'), to = p ? new THREE.Vector3(p.x, heightAt(p.x, p.z) + 1.6, p.z) : from;
+  kite = null;
+  let t = 0;
+  const step = () => {
+    t += 1 / 60;
+    const u = Math.min(1, t / 1.6);
+    k.position.lerpVectors(from, to, u).add(new THREE.Vector3(0, Math.sin(u * Math.PI) * 3, 0));
+    k.rotation.z = Math.sin(t * 7) * 0.4;
+    if (u < 1) requestAnimationFrame(step); else view.scene.remove(k);
+  };
+  step();
+  toast('Got it!', 'Now take it back to Pell');
+}
+/** What a tale lets you do here (for nearestUse): talk to someone, pick something. */
+function taleUses() {
+  const out = [];
+  if (cutscene.active) return out;
+  for (const id of TALE_IDS) {
+    const T = TALES[id];
+    if (taleDone(id)) continue;
+    const k = taleAt(id);
+    if (k === null) {
+      if (!taleOffered(id)) continue;
+      const g = taleWho(T.giver);
+      out.push({ at: () => g, r: 2.6, label: T.steps[0].label || `Talk to ${CAST[T.giver].name}`, fn: () => taleStep(id) });
+      continue;
+    }
+    const step = T.steps[k];
+    if (step.kind === 'talk') { const a = taleWho(step.who); if (a) out.push({ at: () => a, r: 2.6, label: step.label, fn: () => taleStep(id) }); }
+    // (up on a roof, by the thing to reach: high enough off the ground there)
+    if (step.kind === 'reach' && Math.hypot(me.x - step.at.x, me.z - step.at.z) < step.r && me.y - heightAt(me.x, me.z) >= step.up) out.push({ at: me, r: 99, label: step.label, fn: () => { kiteFly(); taleNext(id); } });
+    if (step.kind === 'gather') {
+      const got = new Set(story.tales[id].got || []);
+      step.spots.forEach((p, i) => { if (!got.has(i)) out.push({ at: p, r: 1.9, label: step.label, fn: () => taleGather(id, i) }); });
+    }
+  }
+  return out;
+}
+/** A step's scene, then on to the next (or the end). */
+async function taleStep(id) {
+  const T = TALES[id];
+  story.tales = story.tales || {};
+  const fresh = taleAt(id) === null;
+  if (fresh) story.tales[id] = { at: 0 };
+  story.taleTrack = id;
+  const st = story.tales[id], step = T.steps[st.at];
+  if (step.scene) {
+    const at = step.kind === 'meet' ? step.at : me;
+    crowd.keepOut = { x: at.x, z: at.z, r: 11 }; // (nobody wanders through the shot)
+    // a scene puts the story's own running aside (questRun): a tale's must hand it back, or the main quest stalls
+    // (the bot took Juni's tale on the way to the Guild, and Odile's report never began)
+    const keep = questRun;
+    try { await runScene(step.scene); } finally { crowd.keepOut = null; if (!questRun) questRun = keep; }
+  }
+  if (fresh) toast(`Side quest: ${T.name}`, 'In your journal (Z)');
+  taleNext(id);
+}
+function taleNext(id) {
+  const T = TALES[id], st = story.tales[id];
+  st.at++;
+  st.got = [];
+  st.n = 0;
+  if (st.at >= T.steps.length) { taleFinish(id); return; }
+  saveStory(story);
+  sound.play('ui');
+  taleRefresh();
+}
+function taleGather(id, i) {
+  const st = story.tales[id], step = TALES[id].steps[st.at];
+  st.got = st.got || [];
+  if (st.got.includes(i)) return;
+  st.got.push(i);
+  sound.play('ui');
+  saveStory(story);
+  if (st.got.length >= step.n) taleNext(id); else taleRefresh();
+}
+function taleFinish(id) {
+  const T = TALES[id];
+  delete story.tales[id];
+  story.talesDone = story.talesDone || {};
+  story.talesDone[id] = true;
+  if (story.taleTrack === id) story.taleTrack = null;
+  saveStory(story);
+  gainXp(T.xp, T.name);
+  toast(`Quest complete: ${T.name}`, `Side Quest · +${T.xp} xp`);
+  // the keepsake: a unique of its own, at your level (it grows with stars, as any)
+  if (T.keepsake) gearEvent({ type: 'loot', pid: net ? net.pid : 1, item: rollItem(lootRng, { ilvl: me.level || 1, unique: T.keepsake }), x: me.x, z: me.z, from: T.name });
+  for (const [who, w] of Object.entries(T.gift || {})) giveGift(who, w); // (and kept, after: see taleGifts)
+  taleRefresh();
+}
+/** (1.5.1) A beast falls: a tale's hunt counts it (of its kind, near its place, by your hand). */
+function taleEvent(ev) {
+  if (ev.type !== 'die' || !isMe(ev.pid) || ev.story) return;
+  for (const id of TALE_IDS) {
+    const k = taleAt(id), step = k !== null && TALES[id].steps[k];
+    if (!step || step.kind !== 'hunt' || ev.kind !== step.type || Math.hypot(ev.x - step.at.x, ev.z - step.at.z) > step.r) continue;
+    const st = story.tales[id];
+    st.n = (st.n || 0) + 1;
+    saveStory(story);
+    if (st.n >= step.n) { toast(TALES[id].name, 'Done: on to the next part'); taleNext(id); } else showQuest();
+  }
+}
+/** A weapon a tale gave someone: theirs from now on (Sorrel's staff). */
+function giveGift(who, w) {
+  Actor.gifts[who] = w;
+  const a = company[who] || taleCast[who] || (cutscene.actors && cutscene.actors.get(who));
+  if (a && a.arm && !(a.spec.weapon && a.spec.weapon.cls === w.cls)) a.arm(w);
+}
+function taleGifts() { for (const id of TALE_IDS) if (taleDone(id)) for (const [who, w] of Object.entries(TALES[id].gift || {})) giveGift(who, w); }
+// the old rowan in the heart of the Wakewood: a great tree, older than Sunmere
+{
+  const g = new THREE.Group();
+  const bark = new THREE.MeshLambertMaterial({ color: 0x5a4434, flatShading: true });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.95, 5.2, 8), bark);
+  trunk.position.y = 2.6; trunk.castShadow = true; g.add(trunk);
+  for (const [x, y, z, r, c] of [[0, 6.4, 0, 2.6, 0x6f9a4f], [1.6, 5.4, 0.9, 1.7, 0x7aa65a], [-1.5, 5.6, -0.6, 1.8, 0x668f48], [0.4, 7.7, -0.5, 1.6, 0x7fae60]]) {
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+    crown.position.set(x, y, z); crown.castShadow = true; g.add(crown);
+  }
+  // its berries: rowan red, a few clusters in the green
+  const berry = new THREE.MeshLambertMaterial({ color: 0xc8342a, flatShading: true });
+  for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), berry); const a = i * 0.7; b.position.set(Math.cos(a) * 2.2, 5.2 + (i % 3) * 0.6, Math.sin(a) * 2.2); g.add(b); }
+  for (const a of [0.4, 2.3, 4.4]) { const root = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 1.8, 5).rotateZ(1.15), bark); root.position.set(Math.cos(a) * 0.9, 0.25, Math.sin(a) * 0.9); root.rotation.y = -a; g.add(root); }
+  g.position.set(OLD_ROWAN.x, heightAt(OLD_ROWAN.x, OLD_ROWAN.z), OLD_ROWAN.z);
+  view.scene.add(g);
+}
+// ---- (1.5.1) the town talking: now and then someone near you says something (chatter.js has what), over their head
+let chatT = 5, chat = null;
+const chatSaid = [];
+const _cv = new THREE.Vector3();
+function chatterTick(dt) {
+  const el = $('chat-line');
+  if (cutscene.active || me.dead || !crowd.people) { if (chat) { chat = null; el.classList.add('hidden'); } return; }
+  if (chat) {
+    chat.t -= dt;
+    if (chat.t <= 0) {
+      chat.i++;
+      if (chat.i >= chat.c.lines.length) { chat = null; el.classList.add('hidden'); chatT = 9 + Math.random() * 8; return; }
+      chat.t = 2.4 + chat.c.lines[chat.i].length / 26;
+    }
+    const p = chat.who[chat.i % chat.who.length];
+    if (!p.shown || Math.hypot(p.x - me.x, p.z - me.z) > 22) { chat = null; el.classList.add('hidden'); chatT = 6; return; }
+    _cv.set(p.x, 2.05 * p.h, p.z).project(view.camera);
+    if (_cv.z > 1) { el.classList.add('hidden'); return; }
+    el.textContent = chat.c.lines[chat.i];
+    el.style.transform = `translate(${((_cv.x + 1) / 2) * innerWidth}px, ${((1 - _cv.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
+    el.classList.remove('hidden');
+    return;
+  }
+  if ((chatT -= dt) > 0) return;
+  chatT = 4;
+  const near = crowd.people.filter((p) => p.shown && !p.child && Math.hypot(p.x - me.x, p.z - me.z) > 3.5 && Math.hypot(p.x - me.x, p.z - me.z) < 14);
+  if (!near.length) return;
+  const a = near[Math.floor(Math.random() * near.length)];
+  const b = crowd.people.find((q) => q !== a && q.shown && !q.child && Math.hypot(q.x - a.x, q.z - a.z) < 3.5);
+  const pool = chatterFor(story).filter((c) => !chatSaid.includes(c) && (c.lines.length === 1 || b) && (!c.greet || Math.hypot(a.x - me.x, a.z - me.z) < 8));
+  if (!pool.length) { chatSaid.length = 0; return; }
+  const c = pool[Math.floor(Math.random() * pool.length)];
+  chatSaid.push(c);
+  if (chatSaid.length > 8) chatSaid.shift();
+  chat = { c, i: 0, t: 2.4 + c.lines[0].length / 26, who: c.lines.length > 1 ? [a, b] : [a] };
+}
+// (1.5.1) the shepherds' cairn on the north stones, and the Unbound's mark cut into it (it glows like embers till it is
+// broken)
+let cairnRune = null;
+{
+  const g = new THREE.Group();
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x8c8a82, flatShading: true });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 2.6, 7), stoneM);
+  body.position.y = 1.3; body.castShadow = true; g.add(body);
+  const capM = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), stoneM);
+  capM.position.y = 2.7; capM.scale.set(1, 0.6, 1); g.add(capM);
+  for (const [a, r] of [[0.3, 0.45], [2.2, 0.38], [4.1, 0.5]]) { const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), stoneM); rk.position.set(Math.cos(a) * 0.95, r * 0.4, Math.sin(a) * 0.95); g.add(rk); }
+  const lichen = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.6, 0.9, 7, 1, true), new THREE.MeshLambertMaterial({ color: 0x9aa86a, flatShading: true }));
+  lichen.position.y = 0.75; lichen.scale.set(1.02, 1, 1.02); g.add(lichen);
+  // the mark: a ring with a line through it, on the face toward Sunmere
+  const rune = new THREE.Group();
+  const runeM = new THREE.MeshBasicMaterial({ color: 0xff8a3a });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 20), runeM);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.56, 0.02), runeM);
+  bar.rotation.z = 0.5;
+  rune.add(ring, bar);
+  const toTownA = Math.atan2(TOWN.z - CAIRN.z, TOWN.x - CAIRN.x);
+  rune.position.set(Math.cos(toTownA) * 0.53, 1.6, Math.sin(toTownA) * 0.53);
+  rune.rotation.y = Math.PI / 2 - toTownA;
+  g.add(rune);
+  cairnRune = { group: rune, mat: runeM };
+  g.position.set(CAIRN.x, heightAt(CAIRN.x, CAIRN.z), CAIRN.z);
+  view.scene.add(g);
+}
+function cairnLit(on) { if (cairnRune) cairnRune.mat.color.setHex(on ? 0xff8a3a : 0x3a3430); }
+// Ilse's stone: by the training ground, from the spring after she died (a grey stone, a young tree, a little silverleaf)
+let stone = null;
+function stoneShow() {
+  const on = STAGE_AT_LEAST(story, 'mourning');
+  if (on && !stone) {
+    stone = new THREE.Group();
+    const grey = new THREE.MeshLambertMaterial({ color: 0x9a9a96, flatShading: true });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.16), grey);
+    slab.position.y = 0.39; slab.castShadow = true; stone.add(slab);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.16, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), grey);
+    cap.position.y = 0.78; stone.add(cap);
+    // the young tree: behind the stone (away from the training ground), a little to one side
+    const out = Math.atan2(TRAINING.ring.z - ILSE_STONE.z, TRAINING.ring.x - ILSE_STONE.x);
+    const tx = ILSE_STONE.x - Math.cos(out) * 1.1 - Math.sin(out) * 0.8, tz = ILSE_STONE.z - Math.sin(out) * 1.1 + Math.cos(out) * 0.8;
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.6, 6), new THREE.MeshLambertMaterial({ color: 0x6b4a32, flatShading: true }));
+    trunk.position.y = 0.8; trunk.castShadow = true; tree.add(trunk);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 0), new THREE.MeshLambertMaterial({ color: 0x7fb069, flatShading: true }));
+    crown.position.y = 1.9; crown.castShadow = true; tree.add(crown);
+    tree.position.set(tx, heightAt(tx, tz), tz);
+    view.scene.add(tree);
+    world.land.insert({ kind: 'tree', shape: 'circle', x: tx, z: tz, r: 0.25 });
+    const leaf = new THREE.MeshLambertMaterial({ color: 0xd8e6d0, flatShading: true });
+    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 4).rotateX(Math.PI / 2), leaf); l.position.set(-0.12 + i * 0.12, 0.04, 0.22); l.rotation.y = (i - 1) * 0.4; l.visible = !!taleDone('stone'); l.userData.leaf = true; stone.add(l); }
+    stone.position.set(ILSE_STONE.x, heightAt(ILSE_STONE.x, ILSE_STONE.z), ILSE_STONE.z);
+    stone.rotation.y = Math.PI / 2 - Math.atan2(TRAINING.ring.z - ILSE_STONE.z, TRAINING.ring.x - ILSE_STONE.x);
+    view.scene.add(stone);
+    world.land.insert({ kind: 'stone', shape: 'circle', x: ILSE_STONE.x, z: ILSE_STONE.z, r: 0.42 });
+  }
+  if (stone) for (const o of stone.children) if (o.userData.leaf) o.visible = !!taleDone('stone');
+}
+// the ! over a giver's head, and the tracked tale's place (in blue) on the compass and the screen
+const taleMarks = new Map();
+const _tm = new THREE.Vector3();
+function taleFrame(dt) {
+  for (const a of Object.values(taleCast)) a.update(dt);
+  // a meeting place: walk up to it
+  if (!cutscene.active && !me.dead) for (const id of TALE_IDS) {
+    const k = taleAt(id), step = k !== null && TALES[id].steps[k];
+    if (step && step.kind === 'meet' && Math.hypot(me.x - step.at.x, me.z - step.at.z) < (step.r || 3)) { taleStep(id); break; }
+  }
+  const seen = new Set();
+  if (!cutscene.active) for (const id of TALE_IDS) {
+    const k = taleAt(id), T = TALES[id];
+    const who = k === null ? (taleOffered(id) ? T.giver : null) : T.steps[k].kind === 'talk' ? T.steps[k].who : null;
+    const a = who && taleWho(who);
+    if (!a || !a.group || Math.hypot(a.x - me.x, a.z - me.z) > 40) continue;
+    _tm.set(a.x, heightAt(a.x, a.z) + (CAST[who].height || 1.7) + 0.45, a.z).project(view.camera);
+    if (_tm.z > 1) continue;
+    let el = taleMarks.get(who);
+    if (!el) { el = document.createElement('div'); el.className = 'talemark'; el.textContent = '!'; document.body.appendChild(el); taleMarks.set(who, el); }
+    el.classList.toggle('next', k !== null);
+    el.style.transform = `translate(${((_tm.x + 1) / 2) * innerWidth}px, ${((1 - _tm.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
+    el.style.display = '';
+    seen.add(who);
+  }
+  for (const [who, el] of taleMarks) if (!seen.has(who)) el.style.display = 'none';
+  drawTaleLead();
+}
+function taleLead() {
+  const id = taleTracked();
+  if (!id) return null;
+  const T = TALES[id], st = story.tales[id], step = T.steps[st.at];
+  if (!step) return null;
+  if (step.kind === 'talk') { const a = taleWho(step.who); return a ? { x: a.x, z: a.z, name: CAST[step.who].name } : null; }
+  if (step.kind === 'meet' || step.kind === 'hunt' || step.kind === 'reach') return { x: step.at.x, z: step.at.z, name: step.lead };
+  const got = new Set(st.got || []);
+  let best = null;
+  step.spots.forEach((p, i) => { if (!got.has(i) && (!best || Math.hypot(p.x - me.x, p.z - me.z) < Math.hypot(best.x - me.x, best.z - me.z))) best = { ...p, name: step.lead }; });
+  return best;
+}
+function drawTaleLead() {
+  const el = $('marker2'), q = COMPASS.q2;
+  const L = cutscene.active ? null : taleLead();
+  if (!L) { el.classList.add('hidden'); if (q) q.style.display = 'none'; return; }
+  const d = Math.hypot(L.x - me.x, L.z - me.z);
+  const rel = wrapA(Math.atan2(L.x - me.x, -(L.z - me.z)) - facing());
+  // the compass: as the main mark is, in blue
+  const w = $('compass').clientWidth || 360, per = w / Math.PI;
+  if (q) {
+    const out = Math.abs(rel) > Math.PI / 2 - 0.12;
+    q.style.display = '';
+    q.style.left = out ? (rel < 0 ? '4px' : `${w - 4}px`) : `${w / 2 + rel * per}px`;
+    q.style.transform = out ? (rel < 0 ? 'none' : 'translateX(-100%)') : '';
+    q.textContent = out ? (rel < 0 ? `◀ ! ${Math.round(d)} m` : `! ${Math.round(d)} m ▶`) : `! ${Math.round(d)} m`;
+  }
+  const cp = view.camera.position, ex = L.x - cp.x, ey = heightAt(L.x, L.z) + 2.3 - cp.y, ez = L.z - cp.z, el2 = Math.hypot(ex, ey, ez) || 1, near = Math.min(el2, 60) / el2;
+  _tm.set(cp.x + ex * near, cp.y + ey * near, cp.z + ez * near).project(view.camera);
+  let x = ((_tm.x + 1) / 2) * innerWidth, y = ((1 - _tm.y) / 2) * innerHeight;
+  const m = 24, off = _tm.z > 1 || x < m + 30 || x > innerWidth - m - 30 || y < m + 20 || y > innerHeight - 180;
+  if (off) { x = rel < 0 ? m + 60 : innerWidth - m - 60; y = innerHeight * 0.48; }
+  x = Math.max(m + 30, Math.min(innerWidth - m - 30, x));
+  y = Math.max(m + 46, Math.min(innerHeight - 180, y));
+  el.textContent = off ? (rel < 0 ? `◀ ${L.name} · ${Math.round(d)} m` : `${L.name} · ${Math.round(d)} m ▶`) : `! ${L.name} · ${Math.round(d)} m`;
+  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  el.classList.toggle('hidden', d < 5 && !off);
+}
 
 // ---- (0.99.24) Days with the Hounds: chores while they look after him; stronger and less fogged each day
 const well = placeBuilding('well_blue', { x: WELL.x, z: WELL.z, fw: 1.9, fd: 1.9 });
@@ -2204,8 +2961,10 @@ well.then((b) => b && view.scene.add(b));
     log.castShadow = true;
     g.add(log);
   }
-  g.position.set(WOODPILE.x, 0, WOODPILE.z);
+  g.position.set(WOODPILE.x, heightAt(WOODPILE.x, WOODPILE.z), WOODPILE.z);
   view.scene.add(g);
+  // (1.5.1) solid: you go round it (or jump up onto it), not through it
+  world.land.insert({ kind: 'pile', shape: 'box', x: WOODPILE.x, z: WOODPILE.z + 0.05, hw: 0.5, hd: 0.44, rot: 0, r: 0.7, eave: 0.66, ridge: 0.66, base: heightAt(WOODPILE.x, WOODPILE.z) });
 }
 // (1.3.2) Things to carry for the chores: a wooden bucket (water in it once filled) and an armful of split logs. A bucket
 // waits by the well; what he carries sits in his arms (the carrying walk holds them out in front).
@@ -2244,7 +3003,7 @@ function makeArmful() {
   return g;
 }
 const wellBucket = makeBucket(false);
-wellBucket.position.set(WELL_AT.x + 0.35, 0, WELL_AT.z - 0.55);
+wellBucket.position.set(WELL_AT.x + 0.35, heightAt(WELL_AT.x + 0.35, WELL_AT.z - 0.55), WELL_AT.z - 0.55);
 wellBucket.rotation.y = 0.6;
 view.scene.add(wellBucket);
 let carried = null;
@@ -2264,16 +3023,17 @@ function setVigour(v) {
 }
 let day = null; // { n, at (task), task state }
 const herbMeshes = [];
-function glint(x, z, size = 0.32) {
+function glint(x, z, size = 0.32, look = 'leaf') {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 30);
-  r.addColorStop(0, 'rgba(240,255,240,1)'); r.addColorStop(0.3, 'rgba(190,240,190,0.55)'); r.addColorStop(1, 'rgba(190,240,190,0)');
+  const tone = look === 'frost' ? '190,225,255' : '190,240,190'; // (1.5.1) a frostbell's glint is ice-blue
+  r.addColorStop(0, 'rgba(240,250,255,1)'); r.addColorStop(0.3, `rgba(${tone},0.55)`); r.addColorStop(1, `rgba(${tone},0)`);
   g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
   sp.scale.setScalar(size);
-  sp.position.set(x, 0.25, z);
+  sp.position.set(x, heightAt(x, z) + 0.25, z); // (1.5.1) on the ground where it grows (it floated over hollows)
   view.scene.add(sp);
   return sp;
 }
@@ -2287,7 +3047,7 @@ function companyHome() {
   }
   if (company.odile) company.odile.place(...atGuildOdile());
 }
-const atGuildOdile = () => [CRYSTAL.x + Math.cos(CRYSTAL.a) * 1.45, CRYSTAL.z + Math.sin(CRYSTAL.a) * 1.45];
+const atGuildOdile = () => ODILE_OUT; // (1.5.1) by the hall's door (the Glass is inside)
 async function startDay(n, first = false) {
   day = { n, at: 0 };
   story.day = n;
@@ -2381,7 +3141,7 @@ function startAmbush() {
 }
 async function playYear() {
   uses.clear();
-  if (net) net.ws.close(1000, 'This part of the story is played alone');
+  goSolo('This part of the story is played alone');
   await runScene(yearScene);
   setStage('hunt');
   startHunt();
@@ -2403,6 +3163,8 @@ const TRICKS = [
   { id: 'perfect', text: 'Perfect dodge: <span class="k">Shift</span> as the ring closes on the diamond over a beast (its blow landing)' },
   { id: 'counter', text: 'Counter: strike straight after a perfect dodge' },
   { id: 'plunge', text: 'With a sword or fists: jump, and strike in the air to plunge onto what is below' },
+  // (1.5.1) using the land
+  { id: 'slam', text: 'Berserker (or fists): knock a beast into a tree, a rock, a wall or a barrel with a heavy blow or a string\'s last: a slam. Sharpshooter: pin one against something solid with a full Charged Shot, or bank a Ricochet off a tree' },
 ];
 let hopRun = 0;
 function showTricks() {
@@ -2511,6 +3273,13 @@ async function playVesper() {
 function fightTick(dt) {
   if (!boss || cutscene.active) return;
   boss.t += dt;
+  // (1.5.1) the Hounds stand where the scene left them: whoever he walks into steps aside (he walked through Ilse)
+  for (const [who, a] of Object.entries(company)) {
+    if (who === 'vesper' || !a || boss.b.dead) continue;
+    const dx = a.x - boss.b.x, dz = a.z - boss.b.z, d = Math.hypot(dx, dz), want = 1.15;
+    if (d < want) { const k = d > 0.01 ? want / d : 0; a.x = d > 0.01 ? boss.b.x + dx * k : boss.b.x + want; a.z = d > 0.01 ? boss.b.z + dz * k : boss.b.z; if (world.land) world.land.pushOut(a, 0.35); a.sync(); }
+  }
+  vesperSpells(dt); // (1.5.1) his magic, from range and close
   if (boss.stage === 1) {
     // Ilse keeps him on his feet; he cannot touch Vesper; it ends when it must
     boss.healT -= dt;
@@ -2538,6 +3307,109 @@ function fightTick(dt) {
     if (boss.b.hp < boss.b.maxHp * 0.1) { boss.stage = 0; playAfter(); }
     else if (boss.b.hp < boss.b.maxHp * 0.4 && !boss.said2) { boss.said2 = true; bark([['vesper', 'Stop. That\'s... enough. I said that\'s enough!']]); }
     else if (boss.b.hp < boss.b.maxHp * 0.75 && !boss.said) { boss.said = true; bark([['vesper', 'Ha! A scratch. Do it again. I want to see how.']]); }
+  }
+}
+/**
+ * (1.5.1) Vesper's magic: he is not a brute who only walks at you. Every few seconds, by how far off you are:
+ *   Ash Bolts   (far)   three bolts thrown where you stand, each marked on the ground before it lands
+ *   Tear Lance  (far)   a lane torn straight through you, marked, then struck end to end
+ *   Ashfall     (near)  a ring of marks round you and one under you, falling one after another
+ *   Rift Step   (near)  gone in a breath of ash, and behind you, his blow already coming
+ * Every mark can be read and dodged; a dodge through it takes nothing. Not while a scene plays, during the Phasewalk
+ * lesson, or while time holds him.
+ */
+const VESPER_MAGIC = { first: 3.0, every: [3.2, 4.4], bolt: { n: 3, gap: 0.35, warn: 0.95, r: 1.4, dmg: 16 }, lance: { len: 16, w: 2.2, warn: 1.1, dmg: 34 }, fall: { n: 5, around: 3.2, gap: 0.16, warn: 1.25, r: 1.8, dmg: 22 }, step: { after: 0.45, behind: 2.2 } };
+const boltGeo = new THREE.SphereGeometry(0.22, 10, 8), boltMat = new THREE.MeshBasicMaterial({ color: 0xc27aff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+/** (1.5.1) A scene cuts in: whatever he had thrown is gone. */
+function vesperClear() {
+  for (const P of (boss && boss.pending) || []) if (P.bolt) view.scene.remove(P.bolt);
+  if (boss) { boss.pending = []; boss.castAt = undefined; }
+}
+function vesperSpells(dt) {
+  const b = boss && boss.b, v = company.vesper;
+  if (!b || b.dead || boss.lesson || boss.stage === 0) return;
+  boss.clock = (boss.clock || 0) + dt;
+  // what is on its way: marks waiting to land, bolts in flight
+  for (let i = (boss.pending || []).length - 1; i >= 0; i--) {
+    const P = boss.pending[i];
+    if (P.bolt) {
+      const k = Math.min(1, (boss.clock - P.from) / (P.at - P.from));
+      P.bolt.position.set(P.sx + (P.x - P.sx) * k, P.sy + (heightAt(P.x, P.z) + 0.3 - P.sy) * k + Math.sin(k * Math.PI) * 1.6, P.sz + (P.z - P.sz) * k);
+    }
+    if (boss.clock < P.at) continue;
+    boss.pending.splice(i, 1);
+    if (P.bolt) view.scene.remove(P.bolt);
+    P.land();
+  }
+  if (b.held || b.stunUntil > world.time) return;
+  if (boss.castAt === undefined) boss.castAt = boss.clock + VESPER_MAGIC.first;
+  if (boss.clock < boss.castAt) return;
+  const [lo, hi] = VESPER_MAGIC.every;
+  boss.castAt = boss.clock + lo + Math.random() * (hi - lo);
+  const d = Math.hypot(me.x - b.x, me.z - b.z);
+  const pick = d > 6 ? (Math.random() < 0.6 ? 'bolt' : 'lance') : boss.stage === 2 && Math.random() < 0.45 ? 'step' : 'fall';
+  boss.used = boss.used || {};
+  const firstTime = !boss.used[pick];
+  boss.used[pick] = true;
+  if (v) { v.face(me.x, me.z); v.play('cast', { speed: 1.1, fade: 0.15 }); }
+  b.facing = Math.atan2(me.z - b.z, me.x - b.x);
+  const later = (after, land, extra = {}) => { (boss.pending = boss.pending || []).push({ at: boss.clock + after, land, ...extra }); };
+  // a blow that lands where it was marked: on you if you are in it and not mid-dodge
+  const strike = (x, z, r, dmg) => {
+    fx.ring(x, z, r, 0xb46aff, 0.5);
+    fx.puff(x, z, 0x6a4a8a);
+    sound.play('slam', x, z);
+    if (!me.dead && Math.hypot(me.x - x, me.z - z) < r + 0.25 && !(me.guard > 0) && !(me.phaseT > 0)) world.harm(me, dmg, b);
+  };
+  if (pick === 'bolt') {
+    const B = VESPER_MAGIC.bolt;
+    if (firstTime) bark([['vesper', 'You run well. Run from this.']]);
+    for (let i = 0; i < B.n; i++) {
+      const lead = i === 0 ? 0 : 1.6;
+      const tx = me.x + (Math.random() - 0.5) * lead * 2, tz = me.z + (Math.random() - 0.5) * lead * 2;
+      later(i * B.gap, () => {
+        fx.warn(tx, tz, B.r, B.warn);
+        const bolt = new THREE.Mesh(boltGeo, boltMat);
+        bolt.position.set(b.x, heightAt(b.x, b.z) + 1.6, b.z);
+        view.scene.add(bolt);
+        later(B.warn, () => strike(tx, tz, B.r, B.dmg), { bolt, from: boss.clock, sx: b.x, sy: heightAt(b.x, b.z) + 1.6, sz: b.z, x: tx, z: tz });
+      });
+    }
+  } else if (pick === 'lance') {
+    const L = VESPER_MAGIC.lance, f = b.facing;
+    if (firstTime) bark([['vesper', 'Straight through. Like the tear.']]);
+    fx.lane(b.x, b.z, f, L.len, L.w, L.warn);
+    const x0 = b.x, z0 = b.z, cx = Math.cos(f), cz = Math.sin(f);
+    later(L.warn, () => {
+      for (let s = 2; s < L.len; s += 3) fx.ring(x0 + cx * s, z0 + cz * s, 1.2, 0xd8a0ff, 0.4);
+      sound.play('crash', x0 + cx * 6, z0 + cz * 6);
+      const along = (me.x - x0) * cx + (me.z - z0) * cz, across = Math.abs(-(me.x - x0) * cz + (me.z - z0) * cx);
+      if (!me.dead && along > 0 && along < L.len && across < L.w / 2 + 0.25 && !(me.guard > 0) && !(me.phaseT > 0)) world.harm(me, L.dmg, b);
+    });
+  } else if (pick === 'fall') {
+    const F = VESPER_MAGIC.fall;
+    if (firstTime) bark([['vesper', 'Ash falls. It always falls.']]);
+    const a0 = Math.random() * Math.PI * 2;
+    const spots = [[me.x, me.z]];
+    for (let i = 1; i < F.n; i++) { const a = a0 + (i / (F.n - 1)) * Math.PI * 2; spots.push([me.x + Math.cos(a) * F.around, me.z + Math.sin(a) * F.around]); }
+    spots.forEach(([x, z], i) => { fx.warn(x, z, F.r, F.warn + i * F.gap); later(F.warn + i * F.gap, () => strike(x, z, F.r, F.dmg)); });
+  } else {
+    const S = VESPER_MAGIC.step;
+    if (firstTime) bark([['vesper', 'Behind you.']]);
+    fx.puff(b.x, b.z, 0x2a1a3a); fx.ring(b.x, b.z, 1.6, 0x6a3a9a, 0.4);
+    sound.play('phaseIn', b.x, b.z);
+    later(S.after, () => {
+      if (b.dead) return;
+      const away = Math.atan2(me.z - b.z, me.x - b.x); // he comes out on your far side
+      let nx = me.x + Math.cos(away) * S.behind, nz = me.z + Math.sin(away) * S.behind;
+      const o = { x: nx, z: nz };
+      world.land.pushOut(o, 0.6);
+      b.x = o.x; b.z = o.z;
+      b.facing = Math.atan2(me.z - b.z, me.x - b.x);
+      b.swipeT = 0; // his blow comes at once (wound up: you see it)
+      fx.puff(b.x, b.z, 0x2a1a3a); fx.ring(b.x, b.z, 1.6, 0x6a3a9a, 0.4);
+      sound.play('phaseOut', b.x, b.z);
+    });
   }
 }
 /**
@@ -2591,6 +3463,7 @@ function vesperEvent(ev) {
   if (ev.type === 'swipe' && company.vesper) { company.vesper.play('cast', { speed: 0.9, fade: 0.2 }); fx.ring(boss.b.x, boss.b.z, 2.2, 0x2a0a3a, 0.35); } // (0.99.30) unhurried, blended in (it snapped)
 }
 async function playDeath() {
+  vesperClear();
   boss.b.state = 'idle';
   boss.b.target = 0;
   boss.b.stunUntil = world.time + 1e6; // still while the scene plays
@@ -2615,6 +3488,7 @@ function wakeLink() {
 cutscene.ctx.wakeLink = wakeLink;
 cutscene.ctx.heroStrike = () => { hero.anim.start = true; hero.anim.period = 0.5; }; // (0.99.27) a blow, in a scene
 async function playAfter() {
+  vesperClear();
   boss.b.state = 'idle'; boss.b.target = 0; boss.b.stunUntil = world.time + 1e6;
   boss.b.hp = Math.max(1, boss.b.hp); // (he does not fall to a stray hit while the scene plays: the hero ends it)
   await runScene(afterScene);
@@ -2650,7 +3524,7 @@ function startSpring() {
 }
 async function playSpring() {
   uses.clear();
-  if (net) net.ws.close(1000, 'This part of the story is played alone');
+  goSolo('This part of the story is played alone');
   await runScene(springScene);
   story.done = [];
   setStage('contracts');
@@ -2674,10 +3548,7 @@ function startContracts() {
     f.update(dt, me);
     // (1.4.2) a contract's foes are the story's, made on this page: on the shared land they could not be seen or
     // struck (the marker pointed at nothing). Near one, the land is walked alone, as the other story parts are
-    if (net && net.ready && job.list.some((q) => q.left > 0 && q.foes.some((b) => !b.dead && Math.hypot(b.x - me.x, b.z - me.z) < 45))) {
-      net.ws.close(1000, 'A Guild contract is played alone');
-      toast('Walking alone', 'The Guild\'s contracts are played alone: rejoin after (Walk together)');
-    }
+    // (1.5.1) online, the contract is played alone at once (see storyFoesOut): its foes are this page's
     for (const j of job.list) if (!j.said && j.left > 0 && j.foes.some((b) => !b.dead && b.story === 'ashen' && Math.hypot(b.x - me.x, b.z - me.z) < 22)) { j.said = true; bark(j.c.near); }
   } };
   toast('Word Gets Around', left.map((c) => c.title).join(' · '));
@@ -2702,7 +3573,7 @@ function toReport() {
   toast('Word Gets Around', 'Report to Magistra Odile at the Guild');
   bark([['rowan', 'That\'s all three. Back to the Guild, and Sorrel can tell Odile what he\'s been muttering about.']]);
   const f = follow(company, world.land);
-  questRun = { update(dt) { f.update(dt, me); if (Math.hypot(me.x - CRYSTAL.x, me.z - CRYSTAL.z) < 9) playReport(); } };
+  questRun = { update(dt) { f.update(dt, me); if (Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 6) playReport(); /* (1.5.1) in at the hall's door */ } };
   showQuest();
 }
 async function playReport() {
@@ -2729,11 +3600,11 @@ function hounds() {
 }
 function startInvitation() {
   uses.add({ at: HOME.door, r: 2.6, label: 'Pick up the letter', fn: playLetter });
-  setTimeout(() => bark([['juni', 'Sprout! There\'s something under the lodging door with your name on it!']]), 4000);
+  setTimeout(() => bark([['juni', 'Sprout! There\'s a letter under the door. It says Sprout on it. In ink!']]), 4000);
 }
 async function playLetter() {
   uses.clear();
-  if (net) net.ws.close(1000, 'This part of the story is played alone');
+  goSolo('This part of the story is played alone');
   hounds();
   await runScene(letterScene);
   setStage('tower');
@@ -2749,7 +3620,7 @@ function startTower() {
 }
 async function playTower() {
   questRun = null;
-  if (net) net.ws.close(1000, 'This part of the story is played alone');
+  goSolo('This part of the story is played alone');
   await runScene(towerScene);
   setStage('wards');
   startWards();
@@ -2776,7 +3647,7 @@ function startWards() {
       const glow = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.3, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a3ac0, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.position.y = 0.06;
       g.add(stone, glow);
-      g.position.set(w.x, 0, w.z);
+      g.position.set(w.x, heightAt(w.x, w.z), w.z);
       view.scene.add(g);
       wardMeshes[i] = g;
     }
@@ -2848,6 +3719,7 @@ function nearestFoe() {
 drawMenuKeys(); // (1.4.3)
 if (story.phaseGift) { delete story.phaseGift; saveStory(story); setTimeout(() => toast('Phasewalk is yours', 'The Link has been open since the fight with Vesper: fight (blows, dodges, perfect ones most) to fill it; V when full'), 4500); } // (1.4.2)
 // (1.5) come through the crack on the Verge (the other world): a moment of falling first, then the opening
+setTimeout(() => { taleGifts(); taleRefresh(); }, 600); // (1.5.1) the tales' people, wherever the story has them (and what they were given)
 const fromCrack = params.get('from') === 'crack';
 // (1.5) the way in is the crack: a story not yet begun opens only through it (or for a hero this browser knows has
 // beaten the four Granted). A story already under way goes on as it was. (?timescale and ?story are for testing.)
@@ -2919,7 +3791,7 @@ else if (story.stage === 'stumble') {
 } else if (story.stage === 'path' || story.stage === 'ambush') {
   // (1.4.3) where the choice is made, and where Rowan waits after it: the training ground (a skip used to leave him
   // wherever the land starts you)
-  if (Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 30) { me.x = TRAINING.ring.x - 3.5; me.z = TRAINING.ring.z - 3.5; prev.x = me.x; prev.z = me.z; yaw = Math.atan2(TRAINING.ring.z - me.z, TRAINING.ring.x - me.x); }
+  if (Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 30) { me.x = TRAINING.ring.x - 3.5; me.z = TRAINING.ring.z - 3.5; /* (prev starts from here: it is made below) */ yaw = Math.atan2(TRAINING.ring.z - me.z, TRAINING.ring.x - me.x); }
   toGuild();
   questRun = atTraining(company);
   crystal.mark(true);
@@ -3026,7 +3898,7 @@ function frame(now) {
     camGround = camGround === null || Math.abs(camGround - under) > 6 ? under : camGround + (under - camGround) * Math.min(1, dt * 8);
     camTarget.set(hx + rx * 0.5, HERO_H * 1.05 + camGround + Math.max(0, heroY - camGround) * 0.6, hz + rz * 0.5);
     camPos.set(camTarget.x - lx * dist, camTarget.y - ly * dist, camTarget.z - lz * dist);
-    { const floor = world.land.heightAt(camPos.x, camPos.z) + 0.35; if (camPos.y < floor) camPos.y = floor; } // never inside a hill
+    { const floor = Math.max(world.land.heightAt(camPos.x, camPos.z), inLake(camPos.x, camPos.z) ? WATER.y + 0.2 : -99) + 0.35; if (camPos.y < floor) camPos.y = floor; } // never inside a hill ((1.5.1) nor under the water)
     view.camera.position.copy(camPos);
     view.camera.lookAt(camTarget.x + lx * 10, camTarget.y + ly * 10, camTarget.z + lz * 10);
   }
@@ -3083,6 +3955,7 @@ function frame(now) {
   }
   fx.update(dt * slow, fxBeasts, view.camera, innerWidth, innerHeight, !!me.oath, hx, hz);
   cfx.update(dt * slow);
+  swimTick(dt); // (1.5.1)
   coach.tick(dt, cutscene.active || !!trial || !!(boss && boss.lesson) || me.dead || webUI.open || !$('howto').classList.contains('hidden')); // (1.5)
   // (1.3.2) a Phasewalk: the world drained and slowed (alone), the music muffled, and a trail of coloured echoes
   $('screenfx').classList.toggle('phase', phasing);
@@ -3118,7 +3991,7 @@ function frame(now) {
   if (riftRing) riftRing.material.opacity = (ashRift ? 0.75 : 0.32) + 0.12 * Math.sin(performance.now() / 260);
   if (questRun && !cutscene.active) questRun.update(dt, me);
   crystal.update(dt);
-  if (story.stage === 'crystal' && !cutscene.active && questRun && Math.hypot(me.x - CRYSTAL.x, me.z - CRYSTAL.z) < 6.5) playCrystal();
+  if (story.stage === 'crystal' && !cutscene.active && questRun && Math.hypot(me.x - DOOR.x, me.z - DOOR.z) < 6) playCrystal();
   if (story.stage === 'path' && !story.trial && !trial && !cutscene.active && questRun && Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) < 12) playTraining();
   updateBubbles(dt);
   followAim(dt);
@@ -3129,12 +4002,18 @@ function frame(now) {
   $('hint').classList.toggle('hidden', !near);
   if (near) $('hint').innerHTML = `<b>F</b>${near.label}`;
   drawMarker();
+  taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
+  chatterTick(dt); // (1.5.1) the town talking
+  ambient.update(dt, me, performance.now() / 1000, !!view.indoors); // (1.5.1) butterflies, birds, dragonflies
   if (barkT > 0 && (barkT -= dt) <= 0) nextBark();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.add('hidden');
   crowd.update(dt, hx, hz, time);
   const m = new THREE.Matrix4();
   bots.forEach((b, i) => { const p = world.players.get(b.pid); botMesh.setMatrixAt(i, m.makeTranslation(p.x, 0, p.z)); });
   botMesh.instanceMatrix.needsUpdate = true;
+  // (tests) actors kept by the bot, a camera held by it
+  for (const x of debugActors) x.update(dt);
+  if (debugCam) { view.camera.position.set(...debugCam.at); view.camera.lookAt(...debugCam.look); }
   view.render();
   drawHud();
   // notes, chat fading, overlay twice a second
@@ -3221,7 +4100,7 @@ const BOT = {
     if (!cutscene.active || !cutscene.talk || !cutscene.talk.who || $('cs-box').classList.contains('thought')) return null;
     const who = cutscene.talk.who, at = cutscene.where(who) || (who === 'hero' ? { x: me.x, z: me.z } : null);
     if (!at) return { who, missing: true };
-    const head = new THREE.Vector3(at.x, who === 'hero' ? 1.0 : 1.55, at.z);
+    const head = new THREE.Vector3(at.x, heightAt(at.x, at.z) + (who === 'hero' ? 1.0 : 1.55), at.z); // (1.5.1) above the ground there (on the ridge it was underground)
     const cam = view.camera.position;
     const ndc = head.clone().project(view.camera);
     const onscreen = ndc.z < 1 && Math.abs(ndc.x) < 0.97 && Math.abs(ndc.y) < 0.97;
@@ -3229,6 +4108,7 @@ const BOT = {
     const segD = (ox, oz) => { const dx = head.x - cam.x, dz = head.z - cam.z, L2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((ox - cam.x) * dx + (oz - cam.z) * dz) / L2)); return { d: Math.hypot(cam.x + dx * t - ox, cam.z + dz * t - oz), t }; };
     for (const c of world.land.chunks) for (const o of c.solid) {
       if (Math.hypot(o.x - cam.x, o.z - cam.z) > 60) continue;
+      if (o.guild && view.indoors) continue; // (1.5.1) a scene inside the hall is meant to be in it
       const r = o.hw ? Math.max(o.hw, o.hd) * 0.9 : (o.r || 1) * 0.75;
       const inside = o.hw ? (() => { const c = Math.cos(-(o.rot || 0)), sn = Math.sin(-(o.rot || 0)), lx = (cam.x - o.x) * c - (cam.z - o.z) * sn, lz = (cam.x - o.x) * sn + (cam.z - o.z) * c; return Math.abs(lx) < o.hw * 0.95 && Math.abs(lz) < o.hd * 0.95; })() : Math.hypot(o.x - cam.x, o.z - cam.z) < (o.r || 1) * 0.6;
       if (inside && cam.y < (o.kind === 'tree' ? 6 : o.height || 4)) camIn = o.kind;
@@ -3236,6 +4116,92 @@ const BOT = {
       if (s2.t > 0.05 && s2.t < 0.92 && s2.d < r * 0.8 && Math.hypot(o.x - head.x, o.z - head.z) > r + 0.3 && cam.y < (o.kind === 'tree' ? 5 : 3.5)) hidden = o.kind;
     }
     return { who, onscreen, ndc: [+ndc.x.toFixed(2), +ndc.y.toFixed(2)], hidden, camIn };
+  },
+  /**
+   * (1.5.1) Feet on the ground: for each person in sight, the lowest point of their body as it is posed now, against
+   * the ground under them (floating if well above, sunk if well below). And the props players pick up.
+   */
+  grounding() {
+    const out = [], V = new THREE.Vector3();
+    const people = new Map();
+    for (const [who, a] of Object.entries(company)) if (a && a.group) people.set(who, a);
+    for (const [who, a] of cutscene.actors) if (a && a.group) people.set(who, a);
+    people.set('hero', { group: hero.group, x: me.x, z: me.z });
+    for (const [who, a] of people) {
+      const g = a.group;
+      if (!g.visible || !g.parent || Math.hypot(a.x - me.x, a.z - me.z) > 40) continue;
+      g.updateWorldMatrix(true, true);
+      let lo = Infinity;
+      g.traverse((o) => {
+        if (!o.isSkinnedMesh || !o.visible) return;
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 5) { o.getVertexPosition(i, V); V.applyMatrix4(o.matrixWorld); if (V.y < lo) lo = V.y; }
+      });
+      if (lo === Infinity) continue;
+      const ground = who === 'hero' ? (me.g ?? heightAt(me.x, me.z)) : heightAt(a.x, a.z);
+      out.push({ who, gap: +(lo - ground).toFixed(2), air: who === 'hero' ? me.y - (me.g || 0) > 0.08 : !!a.air });
+    }
+    for (const m of herbMeshes) if (m.parent) out.push({ who: 'silverleaf', gap: +(m.position.y - 0.25 - heightAt(m.position.x, m.position.z)).toFixed(2), prop: true });
+    return out;
+  },
+  /** (1.5.1) Hands in chests, blades through bodies: everyone in sight, as posed now. */
+  limbGuard(on) { LIMB_GUARD.on = on; },
+  /** (1.5.1) The tales: which are offered, in hand (at which step), done; and where the next thing to do is. */
+  tales() { return { offered: TALE_IDS.filter(taleOffered), at: Object.fromEntries(TALE_IDS.map((id) => [id, taleAt(id)])), done: { ...(story.talesDone || {}) }, lead: taleLead(), side: $('side-quest').textContent, marks: [...document.querySelectorAll('.talemark')].filter((e) => e.style.display !== 'none').length }; },
+  taleWho(who) { const a = taleWho(who); return a ? { x: a.x, z: a.z } : null; },
+  keepActor(a) { debugActors.push(a); },
+  camHold(at, look) { debugCam = at ? { at, look } : null; },
+  newActor(id) { const a = new Actor(view.scene, id, {}); a.place(me.x + 200, me.z + 200, 0); return a; },
+  probeOf(a) { return limbProbe(a.limbs); },
+  /**
+   * (1.5.1) Every cast member through every clip they are given, frame by frame: the worst moment of each (a hand
+   * deepest in the chest: k under 1 is inside; a blade through the body), with the guard on or off.
+   */
+  async clipSweep(who = null, guard = true) {
+    LIMB_GUARD.on = guard;
+    const out = [];
+    for (const id of who || Object.keys(CAST)) {
+      const a = new Actor(view.scene, id, {});
+      a.place(me.x + 200, me.z + 200, 0);
+      await a.ready;
+      for (let i = 0; i < 60 && a.spec.weapon && !a.blade; i++) await new Promise((r) => setTimeout(r, 50));
+      if (!a.limbs) { a.remove(); continue; }
+      for (const what of ['idle', 'talk', 'arms', 'wave', 'yes', 'no', 'look', 'slash', 'cast', 'laugh', 'cheer', 'clap', 'bow', 'knock', 'flinch', 'kneel', 'walk', 'run']) {
+        if (a.spec.weapon && what !== 'arms') a.draw(true); else if (a.spec.weapon) a.sheathe(true);
+        a.loop(what, 0);
+        let worst = 9, at = 0, blade = 0, frames = 0;
+        for (let f = 0; f < 75; f++) {
+          a.update(1 / 30);
+          const p = limbProbe(a.limbs);
+          for (const s of ['L', 'R']) if (p[s].h > 0 && p[s].h < 0.95 && p[s].k < worst) { worst = p[s].k; at = f; }
+          if (a.clipping().includes('blade through body')) blade++;
+          frames++;
+        }
+        if (worst < 1 || blade) out.push({ who: id, what, hand: +worst.toFixed(2), frame: at, blade });
+      }
+      a.remove();
+    }
+    LIMB_GUARD.on = true;
+    return out;
+  },
+  limbProbe() { const o = {}; for (const [w, a] of cutscene.actors) if (a.limbs) o[w] = limbProbe(a.limbs); for (const [w, a] of Object.entries(company)) if (a && a.limbs) o[w] = limbProbe(a.limbs); if (hero.limbs) o.hero = limbProbe(hero.limbs); return o; },
+  clipping() {
+    const out = [];
+    const people = new Map();
+    for (const [who, a] of Object.entries(company)) if (a && a.group && a.clipping) people.set(who, a);
+    for (const [who, a] of cutscene.actors) if (a && a.group && a.clipping) people.set(who, a);
+    for (const [who, a] of people) {
+      if (!a.group.visible || !a.group.parent || Math.hypot(a.x - me.x, a.z - me.z) > 30) continue;
+      for (const what of a.clipping()) out.push({ who, what });
+    }
+    if (hero.limbs && hero.group.visible) for (const what of limbCheck(hero.limbs)) out.push({ who: 'hero', what });
+    return out;
+  },
+  /** (1.5.1) Who stands between the camera and the one speaking (people, not only trees and walls). */
+  blocker() {
+    if (!cutscene.active || !cutscene.talk || !cutscene.talk.who || $('cs-box').classList.contains('thought')) return null;
+    const c = view.camera.position;
+    return cutscene.blockedSight([c.x, c.y, c.z], cutscene.talk.who, cutscene.talk.to); // (the game's own test)
   },
   dummies() { return world.beasts.filter((b) => b.type === 'dummy').map((b) => ({ id: b.id, x: b.x, z: b.z, ring: !!b.ring })); },
   /** Walk toward (x, z) for a moment (the real controls: blocked by what blocks a player). */
@@ -3246,4 +4212,4 @@ const BOT = {
   act(k, x, z) { if (!world.ready(me, k)) return false; world.act(1, k, x, z); if (net && net.ready) net.send({ t: 'act', k, ax: +x.toFixed(2), az: +z.toFixed(2) }); return true; },
   key(code) { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); },
 };
-window.land = { THREE_V: THREE.Vector3, Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)
+window.land = { THREE_V: THREE.Vector3, __emote: (id) => doEmote(id), __tree: { WEB, pathTo }, __gain: (n) => gainXp(n, "a test"), __ground: (x, z) => heightAt(x, z), __look: (y, p, d) => { if (y !== undefined) { yaw = y; pitch = p; } if (d !== undefined) dist = d; return { yaw, pitch, dist }; }, __scope: (on) => setScoped(on), __shape: (id, fw, fd, debug) => loadBuilding(id).then((b) => b && shapeOf(b.scene, b.size, Math.min(fw / b.size.x, fd / b.size.z), debug)), Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)

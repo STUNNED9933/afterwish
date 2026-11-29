@@ -4,7 +4,8 @@
 //   a.place(x, z, facing); await a.walkTo(x, z, { run }); await a.play('ual_Fixing_Kneeling', { hold: true })
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { RIGGED, loadRigged, loadWeapon } from '../render/rigged.js';
+import { RIGGED, loadRigged, loadWeapon, fistOf } from '../render/rigged.js';
+import { limbsOf, keepHandsOut, keepBladeOut, check as limbCheck, outside } from './limbs.js';
 import { heightAt } from './land.js';
 
 /** The Iron Hounds, the Guild's people and the opening's beasts: their models and how they look in the land. */
@@ -12,11 +13,13 @@ export const CAST = {
   rowan: { model: 'l_rowan', name: 'Rowan', height: 1.88, weapon: { cls: 'warrior', size: 1.15 }, colour: 0xc9783a },
   ilse: { model: 'l_ilse', name: 'Ilse', height: 1.7, colour: 0xf2e6c8 },
   juni: { model: 'l_juni', name: 'Juni', height: 1.66, colour: 0x4f7a3a },
-  sorrel: { model: 'l_sorrel', name: 'Sorrel', height: 1.92, colour: 0x2f5a3a }, // (his staff waits for a grip of its own)
+  sorrel: { model: 'l_sorrel', name: 'Sorrel', height: 1.92, colour: 0x2f5a3a, staff: true }, // (1.5.1) his staff is a tale's (Rowanwood)
   // (0.99.20) the Adventurers' Guild: the crystal-reader, and the Silver Sash pair (rivals to come)
   odile: { model: 'l_odile', name: 'Magistra Odile', height: 1.68, colour: 0x2a3f7a },
   dace: { model: 'l_dace', name: 'Dace', height: 1.84, colour: 0xc8ccd6 },
   wren: { model: 'l_wren', name: 'Wren', height: 1.68, colour: 0x5a3a7a },
+  // (1.5.1) Pell, a boy of Sunmere (a tale's): the main game's village child
+  pell: { model: 'v_child', name: 'Pell', height: 1.08, colour: 0x8a6a3a },
   // (0.99.26) Vesper of the Unbound
   // (0.99.29) his own model now (he was the first Company's mage, darkened: he looked like Sorrel)
   vesper: { model: 'l_vesper', name: 'Vesper', height: 1.9, colour: 0x2a2a3a },
@@ -27,7 +30,8 @@ export const CAST = {
 };
 for (const k in CAST) {
   const c = CAST[k];
-  if (c.model && !RIGGED[c.model]) RIGGED[c.model] = { url: `models/${c.model}.glb`, height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'] };
+  // (1.5.1) one who carries a sword has a sword hand: its fingers are closed round the grip when the model loads
+  if (c.model && !RIGGED[c.model]) RIGGED[c.model] = { url: `models/${c.model}.glb`, height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'], ...(c.weapon || c.staff ? { hand: 'R_Hand' } : {}) };
 }
 
 /** Which clip plays each named thing, best first (Tripo's presets, the heroes' clips, the library's). */
@@ -78,6 +82,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _one = new THREE.Vector3(1, 1, 1), _gq = new THREE.Quaternion(), _id = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+const _zAxis = new THREE.Vector3(0, 0, 1); // (1.5.1) a held blade runs along its +Z
 /** The neck and head of a rig, to turn toward someone (after the clip has posed them, each frame). */
 export function makeLook(root) {
   const head = root && root.getObjectByName('Head');
@@ -135,11 +140,14 @@ export function separate(people, fixed, gap = 0.95, land = null) {
 }
 
 export class Actor {
+  /** (1.5.1) weapons given in the story, by who: { sorrel: { cls: 'mage', size, staff: true } } (set by the page) */
+  static gifts = {};
   /** beastMesh(type) -> a mesh for a beast (the land's own creature shapes). */
   constructor(scene, who, { beastMesh } = {}) {
     this.scene = scene;
     this.who = who;
     this.spec = CAST[who] || CAST[String(who).replace(/\d+$/, '')] || { model: who, height: 1.75 }; // (wolf1, wolf2...: wolves)
+    if (Actor.gifts[who]) this.spec = { ...this.spec, weapon: Actor.gifts[who] }; // (1.5.1) given later in the story
     this.group = new THREE.Group();
     this.body = new THREE.Group();
     this.group.add(this.body);
@@ -159,8 +167,14 @@ export class Actor {
     }
     const stand = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, this.spec.height - 0.6, 4, 8).translate(0, this.spec.height / 2, 0), new THREE.MeshLambertMaterial({ color: this.spec.colour || 0xcccccc }));
     stand.castShadow = true;
+    // (1.5.1) the stand-in is never seen while the model is on its way (a pill in a scene, a blink later a person);
+    // only if it cannot load, or takes long
+    stand.visible = false;
     this.body.add(stand);
+    const slow = setTimeout(() => { if (!this.root) stand.visible = true; }, 4000);
     this.ready = loadRigged(this.spec.model).then((tpl) => {
+      clearTimeout(slow);
+      if (!tpl) stand.visible = true;
       if (!tpl || !this.alive) return;
       const root = SkeletonUtils.clone(tpl.scene);
       const tint = this.spec.tint;
@@ -183,20 +197,31 @@ export class Actor {
       this.look = makeLook(root);
       // (0.99.22) the feet: where they rest in the model's own pose, so a clip that sinks them can be lifted back
       this.feet = ['L_Foot', 'R_Foot', 'L_ToeBase', 'R_ToeBase'].map((n) => root.getObjectByName(n)).filter(Boolean);
+      this.limbs = limbsOf(root); // (1.5.1) hands kept out of the body, the blade out of the legs
       this.group.updateMatrixWorld(true);
-      this.footRest = this.feet.length ? Math.min(...this.feet.map((f) => f.getWorldPosition(_v).y)) : null;
+      // (1.5.1) measured from where the body stands (not from sea level: on the hills, the ground it loaded on was
+      // not the ground it walked on, and everyone floated higher the further downhill they went)
+      this.footRest = this.feet.length ? Math.min(...this.feet.map((f) => f.getWorldPosition(_v).y)) - this.group.position.y : null;
       this.lift = 0;
       this.loop(this.looping || 'idle', 0); // (0.99.27) whatever they were asked to do before the model arrived
       this.settle(0, 0);
-      if (this.spec.weapon) {
-        loadWeapon(this.spec.weapon.cls, 1).then((w) => {
-          const hand = root.getObjectByName('R_Hand');
-          if (!w || !hand || !this.alive) return;
-          w.scale.setScalar(this.spec.weapon.size / holder.scale.x);
-          holder.add(w);
-          this.blade = { w, hand, grip: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 4), upper: root.getObjectByName('R_Upperarm'), fore: root.getObjectByName('R_Forearm'), pelvis: root.getObjectByName('Pelvis') || root.getObjectByName('Hip') };
-        });
-      }
+      if (this.spec.weapon) this.arm(this.spec.weapon);
+    });
+  }
+
+  /** (1.5.1) Take up a weapon (now, or as soon as the body has loaded): a sword at the hip, a staff in the hand. */
+  arm(weapon) {
+    this.spec = { ...this.spec, weapon };
+    if (!this.root) return;
+    if (this.blade) { this.holder.remove(this.blade.w); this.blade = null; }
+    const root = this.root, holder = this.holder;
+    loadWeapon(weapon.cls, 1).then((w) => {
+      const hand = root.getObjectByName('R_Hand');
+      if (!w || !hand || !this.alive) return;
+      w.scale.setScalar(weapon.size / holder.scale.x);
+      holder.add(w);
+      this.blade = { w, hand, grip: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 4), upper: root.getObjectByName('R_Upperarm'), fore: root.getObjectByName('R_Forearm'), pelvis: root.getObjectByName('Pelvis') || root.getObjectByName('Hip') };
+      if (weapon.staff) { this.armed = true; this.swordT = 1; }
     });
   }
 
@@ -368,12 +393,30 @@ export class Actor {
       // never through the ground: if the lowest foot has sunk below where it rests, the body comes up by as much
       this.holder.position.y = 0;
       this.holder.updateMatrixWorld(true);
-      const low = Math.min(...this.feet.map((f) => f.getWorldPosition(_v).y));
+      const low = Math.min(...this.feet.map((f) => f.getWorldPosition(_v).y)) - this.group.position.y;
       const want = Math.max(0, this.footRest - low);
       this.lift += (want - this.lift) * Math.min(1, dt * 12);
       this.holder.position.y = this.lift;
     }
+    // (1.5.1) a hand inside the chest is reached out (not the sword arm while it draws or rests on the hilt)
+    if (this.limbs && !this.spec.beast) keepHandsOut(this.limbs, dt, this.blade && (this.swordT < 1 || this.restW > 0.001) ? 'R' : null);
     if (this.blade) this.placeBlade(dt);
+    if (this.blade && this.limbs && this.armed && this.swordT >= 1 && !this.spec.weapon.staff) keepBladeOut(this.limbs, this.blade.w, this.spec.weapon.size * 0.95, _zAxis, dt);
+  }
+
+  /** (1.5.1) How high their head is above their feet now (lying down, low): or null before the body loads. */
+  headUp() {
+    if (!this.root) return null;
+    const h = this.headBone || (this.headBone = this.root.getObjectByName('Head') || null);
+    if (!h) return null;
+    this.group.updateMatrixWorld(true);
+    return h.getWorldPosition(_v).y - this.group.position.y;
+  }
+
+  /** (1.5.1) What is still wrong with this body now (hands in the chest, a blade through it): for the story bot. */
+  clipping() {
+    if (!this.limbs) return [];
+    return limbCheck(this.limbs, this.blade && this.armed && this.swordT >= 1 ? { w: this.blade.w, len: this.spec.weapon.size * 0.95, axis: _zAxis } : null);
   }
 
   /** Where the sword hangs (world space): his left hip, hilt forward and up, blade down and back. */
@@ -393,7 +436,10 @@ export class Actor {
   handPose(pos, quat) {
     const B = this.blade;
     B.hand.updateWorldMatrix(true, false);
-    B.hand.getWorldPosition(pos);
+    // (1.5.1) the grip in the middle of his fist (it was at the wrist: the blade ran out through his knuckles)
+    if (B.fist === undefined) B.fist = fistOf(RIGGED[this.spec.model].url, 'R_Hand');
+    if (B.fist) pos.copy(B.fist).applyMatrix4(B.hand.matrixWorld);
+    else B.hand.getWorldPosition(pos);
     B.hand.getWorldQuaternion(quat).multiply(B.grip);
   }
 
@@ -402,6 +448,13 @@ export class Actor {
     const B = this.blade;
     if (!B.upper || !B.fore || w <= 0.001) return;
     this.holder.updateMatrixWorld(true);
+    // (1.5.1) the hand travels a path (where it was, toward the hilt), kept round the body, not through it: the
+    // arm's turn blended by weight took it straight through his belly on the way to his left hip
+    if (this.limbs && w < 0.999) {
+      const from = B.hand.getWorldPosition(new THREE.Vector3());
+      target = outside(this.limbs, from.lerp(target, w), 1.45);
+      w = 1;
+    }
     const S = B.upper.getWorldPosition(new THREE.Vector3()), E = B.fore.getWorldPosition(new THREE.Vector3()), W = B.hand.getWorldPosition(new THREE.Vector3());
     const a = S.distanceTo(E), b = E.distanceTo(W);
     const toT = target.clone().sub(S);
@@ -429,6 +482,17 @@ export class Actor {
   /** Each frame: the sword in his hand, at his hip, or on its way between (a reach, then the blade moves with the hand). */
   placeBlade(dt) {
     const B = this.blade;
+    if (this.spec.weapon && this.spec.weapon.staff) {
+      this.holder.updateMatrixWorld(true);
+      this.handPose(_p, _q);
+      const fwd = _d.set(Math.cos(this.facing), 0, Math.sin(this.facing));
+      _q.setFromUnitVectors(_z, fwd.multiplyScalar(0.18).add(_v.set(0, 1, 0)).normalize());
+      const m = _m.copy(this.holder.matrixWorld).invert().multiply(_m2.compose(_p, _q, _one));
+      m.decompose(_p, _q, _s);
+      B.w.position.copy(_p);
+      B.w.quaternion.copy(_q);
+      return;
+    }
     if (this.armed === undefined) this.armed = !!this.spec.drawn;
     let inHand = this.armed;
     if (this.swordT < 1) {

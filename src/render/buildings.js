@@ -10,6 +10,17 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 
+/** (1.5.1) KayKit's props (tools/models/kaykit_props.py): { id: mesh } (one mesh each, sharing one texture), or null. */
+let propsP = null;
+export function loadProps() {
+  if (typeof location !== 'undefined' && location.protocol === 'file:') return Promise.resolve(null);
+  return (propsP = propsP || loader.loadAsync('models/kk_props.glb').then((gltf) => {
+    const out = {};
+    gltf.scene.traverse((o) => { if (o.isMesh) out[o.name] = o; });
+    return out;
+  }, () => null));
+}
+
 /** { scene, size } for a building (its footprint centred, standing on y = 0), or null if it cannot load. */
 export function loadBuilding(id) {
   if (typeof location !== 'undefined' && location.protocol === 'file:') return Promise.resolve(null);

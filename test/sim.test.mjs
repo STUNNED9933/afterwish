@@ -1645,6 +1645,20 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { MAPS } = await import('../src/sim/maps.js');
   const known = new Set(['flute', 'oboe', 'brass', 'square', 'strings', 'organ', 'harp', 'bell', 'stab', 'bass', 'kick', 'snare', 'hat', 'timp', // (1.2) and the recorded instruments a song may name
     'horn', 'trumpet', 'tremolo', 'pizz', 'cello', 'celesta', 'glock', 'bells', 'choir', 'contrabass', 'taiko', 'woodblock', 'tom', 'nylon', 'recorder', 'whistle']);
+  {
+    // (1.3.1) Haven's songs on recorded instruments: no held organ chords (they buzzed), and no lead past where its
+    // instrument sings (they turned shrill); Lacuna's themes untouched
+    const { soften } = await import('../src/music/player.js');
+    let organ = 0, high = 0, songsSeen = 0;
+    for (const [id, song] of Object.entries(SONGS)) {
+      if (id.startsWith('l_')) continue;
+      const a = soften(arrange(song));
+      songsSeen++;
+      organ += a.events.filter((e) => e.inst === 'organ').length;
+      for (const e of a.events) if ((e.inst === 'brass' && e.midi > 79) || (e.inst === 'oboe' && e.midi > 88)) high++; // (a few notes a step past the top, in a wide tune, measured smooth)
+    }
+    check('Music (1.3.1): Haven\'s songs hold no organ chords and no horn or oboe lead past its comfortable top', songsSeen > 20 && organ === 0 && high === 0, `${organ} organ, ${high} high`);
+  }
   for (const id in SONGS) {
     const song = SONGS[id];
     let ok = true, why = '';

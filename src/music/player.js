@@ -19,6 +19,34 @@ const DRIVE = new Set(['kick', 'snare', 'hat', 'timp', 'stab']);
 // How loud each instrument is in the mix.
 const MIX = { flute: 0.2, oboe: 0.17, brass: 0.15, square: 0.11, strings: 0.035, organ: 0.04, harp: 0.09, bell: 0.085, stab: 0.035, bass: 0.17, kick: 0.3, snare: 0.11, hat: 0.03, timp: 0.24 };
 
+/**
+ * (1.3.1) Haven's songs were written for synthesised voices. On recorded instruments two things in them hurt: a held
+ * organ chord (the recorded organ is reedy, and a whole chord of it buzzes) and leads written high (a horn up to E flat
+ * 6, an oboe to F sharp 6: past where those instruments sing, the samples stretched up turn shrill). So their organ
+ * pads are played on strings with a soft choir under them, and a lead that climbs past its instrument's comfortable
+ * top goes down an octave (all of it, so the tune keeps its shape). Lacuna's themes were written for these
+ * instruments and are left as they are. Measured: see test/music.test.mjs.
+ */
+const LEAD_TOP = { brass: { top: 77, low: 46 }, oboe: { top: 84, low: 58 }, flute: { top: 96, low: 60 }, square: { top: 84, low: 48 } };
+export function soften(a) {
+  const choir = [];
+  for (const ev of a.events) {
+    if (ev.inst !== 'organ') continue;
+    ev.inst = 'strings';
+    ev.vol *= 1.15; // (the strings sit lower in the mix than the organ did)
+    choir.push({ ...ev, inst: 'choir', vol: ev.vol * 0.45 });
+  }
+  a.events.push(...choir);
+  for (const [inst, r] of Object.entries(LEAD_TOP)) {
+    const evs = a.events.filter((e) => e.inst === inst && e.midi);
+    if (!evs.length) continue;
+    let hi = -Infinity, lo = Infinity;
+    for (const e of evs) { hi = Math.max(hi, e.midi); lo = Math.min(lo, e.midi); }
+    if (hi > r.top && lo - 12 >= r.low) for (const e of evs) e.midi -= 12;
+  }
+  return a;
+}
+
 export class Music {
   /** @param {BaseAudioContext} ctx  pass one in, or call attach() later once audio is unlocked */
   constructor(ctx = null) {
@@ -153,7 +181,7 @@ export class Music {
   /** Switch to a song (by id from SONGS), or to silence with null. The old one fades out. */
   play(id) {
     if (id && !SONGS[id]) id = null;
-    if (id === this.current && (this.timer || !this.ctx)) return;
+    if (id === this.current && (this.timer || !this.ctx || this.starting === id)) return; // (1.3.1) or about to start: Haven asks twice a second, and each ask used to fade it out and in again while it loaded
     this.current = id;
     if (!this.ctx) return; // remembered; starts when audio is unlocked
     this.stopTimer();
@@ -169,7 +197,8 @@ export class Music {
     this.songOut.gain.linearRampToValueAtTime(1, t + 1.6);
     if (id && !this.paused) {
       // (1.2) its instruments first (a second or two at most; it starts anyway if they are slow)
-      const go = () => { if (this.current === id && !this.timer && !this.paused) this.start(id, 0.25); };
+      this.starting = id;
+      const go = () => { if (this.starting === id) this.starting = null; if (this.current === id && !this.timer && !this.paused) this.start(id, 0.25); };
       Promise.race([this.preload(id), new Promise((r) => setTimeout(r, 2500))]).then(go);
     }
   }
@@ -188,6 +217,7 @@ export class Music {
   song(id) {
     if (!this.arranged[id]) {
       const a = arrange(SONGS[id]);
+      if (!id.startsWith('l_')) soften(a); // (1.3.1) Haven's songs, written for the old synths, made kind to the recorded ones
       a.byStep = new Map();
       for (const ev of a.events) {
         if (!a.byStep.has(ev.step)) a.byStep.set(ev.step, []);
@@ -431,13 +461,14 @@ export class Music {
   }
 
   /** (1.2) Render a few seconds of a song offline into an AudioBuffer (for measuring, or to save and listen to). */
-  static async render(id, seconds = 6, { samples = true } = {}) {
+  static async render(id, seconds = 6, { samples = true, intensity = null } = {}) {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const ctx = new OAC(2, Math.floor(44100 * seconds), 44100);
     const m = new Music(ctx);
     if (samples) await m.preload(id);
     else m.sampler = null;
     m.setVolume(1);
+    if (intensity !== null) m.setIntensity(intensity);
     m.queue(id, seconds - 0.5);
     return ctx.startRendering();
   }

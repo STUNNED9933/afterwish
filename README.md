@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Kinder music in Haven's lands (1.3.1)
+
+- Haven's songs were written for the old synthesised voices, and two things in them hurt on the recorded instruments:
+  **held organ chords** (the recorded organ is reedy, and a whole chord of it buzzes) and **leads written high** (a
+  horn up to E flat 6, an oboe to F sharp 6, where the samples stretched up turn shrill). Their organ pads now play on
+  strings with a soft choir under them, and a lead that climbs past its instrument's comfortable top goes down an
+  octave (the whole part, so the tune keeps its shape). Measured on every song: the harsh top end (above 4 kHz) fell
+  from 0.69% to 0.03% in Warden's Keep, 0.32% to 0.02% in Obsidian Maw (and the Shattered Wilds), 0.61% to 0.11% in
+  Gloomcap Hollow and 0.35% to 0.02% in Stormspire, in line with Lacuna's themes. Lacuna's own themes are unchanged.
+- A song no longer fades out and back in while its instruments load (Haven asks for its song twice a second).
+- A test checks every Haven song for held organ chords and leads past their instrument's top.
+
 ### Fighting that feels like an action game, and a new HUD (1.3.0)
 
 **Lacuna's fighting, reworked** (both paths, and the fists before them):

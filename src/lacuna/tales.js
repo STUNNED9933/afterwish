@@ -8,7 +8,7 @@
 //   meet    go to `at` (someone waits there): plays `scene`
 // `cast`: who stands where while the tale is open, by step (`from`, `to`: the steps they are there for).
 import { HOME, HERBS, STAGE_AT_LEAST } from './story.js';
-import { TOWN, TRAINING, heightAt, OLD_ROWAN, townHouses } from './land.js';
+import { TOWN, TRAINING, heightAt, OLD_ROWAN, CAIRN, townHouses } from './land.js';
 
 // The Silver Sash's lodging: the yellow house east of the plaza (its door toward the plaza, as the Hounds' is)
 const SASH = { x: 28.0, z: -17.0 };
@@ -31,6 +31,12 @@ const COOPER = townHouses().filter((h) => !h.guild && h.id === 'home_a_green').s
 const toPlaza = Math.atan2(TOWN.z - COOPER.z, TOWN.x - COOPER.x);
 export const KITE_AT = { x: COOPER.x, z: COOPER.z, house: COOPER };
 const PELL_AT = { x: COOPER.x + Math.cos(toPlaza) * 4.6 + Math.cos(toPlaza + Math.PI / 2) * 2.2, z: COOPER.z + Math.sin(toPlaza) * 4.6 + Math.sin(toPlaza + Math.PI / 2) * 2.2 };
+
+// The tavern by the plaza (south-east), where a woman in a grey cape pays in silver and never drinks
+const TAVERN = townHouses().find((h) => h.id === 'tavern_yellow' && Math.hypot(h.x - 16, h.z - 14) < 3);
+const toPlazaT = Math.atan2(TOWN.z - TAVERN.z, TOWN.x - TAVERN.x);
+const THESSALY_AT = { x: TAVERN.x + Math.cos(toPlazaT) * 4.4 - Math.cos(toPlazaT + Math.PI / 2) * 2.4, z: TAVERN.z + Math.sin(toPlazaT) * 4.4 - Math.sin(toPlazaT + Math.PI / 2) * 2.4 };
+export { CAIRN };
 
 /** Where a tale's cast stand, facing whom (computed: some of them face the hero's way in). */
 const at = (p, face = null, loop = 'idle') => ({ x: p.x, z: p.z, face, loop });
@@ -99,6 +105,22 @@ export const TALES = {
       { kind: 'talk', who: 'pell', text: 'A boy by the cooper\'s house looks upset', label: 'Talk to Pell', scene: kiteStart },
       { kind: 'reach', at: KITE_AT, r: 3.0, up: 1.8, text: 'Get Pell\'s kite off the cooper\'s roof (barrels, a double jump, a kick off the wall...)', label: 'Free the kite', lead: 'The kite' },
       { kind: 'talk', who: 'pell', text: 'Give Pell his kite', label: 'Give Pell his kite', scene: kiteEnd },
+    ],
+  },
+  cairn: {
+    name: 'The First Unwritten Contract',
+    giver: 'thessaly',
+    where: 'Thessaly, by the tavern (south-east of the plaza)',
+    // after the circle: the Ninth Hand's first work for you
+    opens: (s) => STAGE_AT_LEAST(s, 'act2'),
+    xp: 1100,
+    keepsake: 'signet',
+    cast: { thessaly: [{ from: 0, to: 0, ...at(THESSALY_AT, 'plaza') }, { from: 3, to: 3, ...at(THESSALY_AT, 'plaza') }] },
+    steps: [
+      { kind: 'talk', who: 'thessaly', text: 'A woman in a grey cape, by the tavern', label: 'Talk to Thessaly', scene: cairnStart },
+      { kind: 'hunt', type: 'golem', n: 2, at: CAIRN, r: 28, text: 'Settle the restless cairn golems round the carved cairn (the north stones, past the quarry road)', lead: 'The carved cairn' },
+      { kind: 'meet', at: CAIRN, r: 2.6, text: 'Lay your hand on the carving', lead: 'The carved cairn', scene: cairnMeet },
+      { kind: 'talk', who: 'thessaly', text: 'Tell Thessaly what you felt (by the tavern)', label: 'Talk to Thessaly', scene: cairnEnd },
     ],
   },
 };
@@ -263,6 +285,49 @@ async function kiteEnd(a) {
   await a.say('hero', 'There isn\'t a sea.', { to: 'pell' });
   await a.say('pell', '...Could you see where the sea would be?', { to: 'hero' });
   await a.say('pell', 'Here. These are my lucky laces. They\'re why I jump so high. You should have them. You\'re really short.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function cairnStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('thessaly', 'Sprout. Walk with me a moment. Not far.', { to: 'hero' });
+  await a.say('thessaly', 'Your first unwritten contract. Nothing is ever written down, so listen.');
+  await a.say('thessaly', 'There\'s an old cairn on the north stones, past the quarry road. Shepherds have found their way by it for three hundred years. Last week, someone carved it.');
+  await a.say('thessaly', 'The Unbound mark their roads. We think that\'s one of their marks. The golems up there have been restless ever since.');
+  await a.say('thessaly', 'Settle them. Then put your hand on the carving and tell me what you feel. Only that.');
+  await a.say('hero', 'Why me?', { to: 'thessaly' });
+  await a.say('thessaly', 'Because when you touched the Telling Glass, it cracked. I\'d like to know what one of their marks does.', { to: 'hero' });
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function cairnMeet(a) {
+  const me = a.ctx.me;
+  a.bars(true);
+  const C = CAIRN, out = Math.atan2(me.z - C.z, me.x - C.x), g = heightAt(C.x, C.z);
+  a.hero(C.x + Math.cos(out) * 1.25, C.z + Math.sin(out) * 1.25, out + Math.PI);
+  await a.camera([C.x + Math.cos(out + 0.7) * 4.2, g + 1.7, C.z + Math.sin(out + 0.7) * 4.2], [C.x, g + 1.3, C.z], 0.8);
+  await a.say('', 'The cairn is taller than Rowan, grey and lichened. Cut into its face, fresh and pale, is a ring with a single line through it. The cuts are full of ash.', { cam: false });
+  await a.say('', 'You lay your hand on it.', { cam: false });
+  if (a.ctx.cairnLit) a.ctx.cairnLit(false);
+  await a.flash('A keep of white stone. A courtyard full of people, laughing. Someone calling a name that might be yours.', 3.2);
+  await a.say('', 'The ash in the cuts goes dark and cold, and spills out of them like dust. The mark is only a scratch now.', { cam: false });
+  await a.say('hero', '...I knew that place.', { cam: false });
+  a.bars(false);
+}
+
+async function cairnEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('thessaly', 'Well?', { to: 'hero' });
+  await a.say('hero', 'A keep. White stone. People I think I knew.', { to: 'thessaly' });
+  await a.say('thessaly', '...There is no keep of white stone in Lacuna. I have seen every map the crown owns.', { to: 'hero' });
+  await a.say('thessaly', 'And the mark broke when you touched it. That makes twice: the Glass, and now this.');
+  await a.say('thessaly', 'Here. Every hand of the Ninth carries one. Don\'t show anyone. It doesn\'t exist.');
   a.talkCam(false);
   a.quiet();
   a.bars(false);

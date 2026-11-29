@@ -67,6 +67,8 @@ export const CRYSTAL = { x: TOWN.x + dCos(GUILD_A) * 16, z: TOWN.z + dSin(GUILD_
 export const LAKE = { x: 132, z: 118, r: 26 };
 /** (1.5.1) The old rowan, in the heart of the Wakewood (Sorrel's tale): a great tree, kept clear of the forest round it. */
 export const OLD_ROWAN = { x: -141.6, z: -33.2, r: 0.9 };
+/** (1.5.1) The shepherds' cairn on the north stones (the Ninth Hand's first contract): someone has carved it. */
+export const CAIRN = { x: 18, z: -152, r: 0.75, top: 2.6 };
 // (0.99.21) the Iron Hounds' training ground, outside Sunmere's east gate: a ring of posts (Rowan's) and a range of
 // three targets at 8, 16 and 24 m from the shooting line (Juni's). Packed earth: nothing grows there, no beast lives there.
 export const TRAINING = {
@@ -319,6 +321,7 @@ export class Land {
     if (!flat) for (const h of this.houses) giveShape(h, h.id, h.hw * 2 + 0.3, h.hd * 2 + 0.3); // (1.5.1) walls, steps and a roof where the model has them
     // (1.5.1) the town's things (barrels, crates, racks...): solid, and the low ones can be stood on
     if (!flat) this.insert({ kind: 'tree', shape: 'circle', x: OLD_ROWAN.x, z: OLD_ROWAN.z, r: OLD_ROWAN.r, old: true }); // (1.5.1) the old rowan
+    if (!flat) this.insert({ kind: 'cairn', shape: 'circle', x: CAIRN.x, z: CAIRN.z, r: CAIRN.r, top: CAIRN.top, base: this.heightAt(CAIRN.x, CAIRN.z) }); // (1.5.1) the carved cairn
     this.props = flat ? [] : townProps(this.houses, seed);
     for (const p of this.props) {
       p.base = p.id === 'lily' ? 0.06 : this.heightAt(p.x, p.z);
@@ -359,7 +362,7 @@ export class Land {
       const g = groundAt(x, z, this.seed);
       if (g !== 'forest' && g !== 'meadow' && g !== 'stony') continue;
       const want = g === 'forest' ? 0.55 : g === 'meadow' ? 0.04 : 0.02;
-      if (roll > want || roadDist(x, z) < ROAD_W + 1.5 || !free(x, z, 0.5, 1.6) || dHypot(x - OLD_ROWAN.x, z - OLD_ROWAN.z) < 6) continue;
+      if (roll > want || roadDist(x, z) < ROAD_W + 1.5 || !free(x, z, 0.5, 1.6) || dHypot(x - OLD_ROWAN.x, z - OLD_ROWAN.z) < 6 || dHypot(x - CAIRN.x, z - CAIRN.z) < 5) continue;
       const t = { kind: 'tree', shape: 'circle', x, z, r: 0.45, s: 0.8 + size * 0.7, pine: kind < (x < -70 ? 0.55 : 0.25), base: this.heightAt(x, z) };
       trees.push(t);
       solid.push(t);
@@ -369,7 +372,7 @@ export class Land {
       const x = x0 + rng() * LAND.chunk, z = z0 + rng() * LAND.chunk, roll = rng(), size = rng(), turn = rng();
       const g = groundAt(x, z, this.seed);
       const want = g === 'stony' ? 0.55 : g === 'forest' || g === 'meadow' ? 0.07 : 0;
-      if (roll > want || roadDist(x, z) < ROAD_W + 1 || !free(x, z, 1, 1.2) || dHypot(x - OLD_ROWAN.x, z - OLD_ROWAN.z) < 6) continue;
+      if (roll > want || roadDist(x, z) < ROAD_W + 1 || !free(x, z, 1, 1.2) || dHypot(x - OLD_ROWAN.x, z - OLD_ROWAN.z) < 6 || dHypot(x - CAIRN.x, z - CAIRN.z) < 5) continue;
       const rk = { kind: 'rock', shape: 'circle', x, z, r: 0.5 + size * 1.0, turn: turn * 6.283 };
       rk.top = rk.r * 0.95; // (0.99.35) a rock can be stood on: its top (as drawn: a squashed dodecahedron)
       rk.base = this.heightAt(x, z); // (1.5) where the hill puts it

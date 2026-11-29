@@ -36,7 +36,7 @@ import { Coach, LESSONS } from './coach.js';
 import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
 import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN } from './tales.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
 import { buildTellingGlass, buildGuildInterior } from './guild.js';
@@ -1403,6 +1403,7 @@ crystal.group.visible = false;
 const cutscene = new Cutscene({
   view, fx, $, me, hero, land: world.land, crystal, rift: null, indoors: (on) => setIndoors(on),
   gift: (who, weapon) => giveGift(who, weapon), // (1.5.1) a weapon given in a tale (Sorrel's staff)
+  cairnLit: (on) => cairnLit(on), // (1.5.1) the carved cairn's mark, burning or spent
   // (1.5.1) the beasts and posts nearby, for 'is anyone in the way of the shot'
   beasts: () => (net ? [...seen.values()].filter((b) => !b.player) : world.beasts).filter((b) => !b.dead && !b.hidden && Math.hypot(b.x - me.x, b.z - me.z) < 40), fog: (l, d) => setFog(l, d), flash: (t, h) => memoryFlash(t, h),
   beastMesh: (type) => { const m = new THREE.Mesh(beastGeometry(type), view.mats.beast); m.castShadow = true; return m; },
@@ -2609,6 +2610,7 @@ function taleRefresh() {
       if (sp.face === 'out') a.face(sp.x + Math.cos(SASH_DOOR.a), sp.z + Math.sin(SASH_DOOR.a));
       else if (sp.face === 'stone') a.face(ILSE_STONE.x, ILSE_STONE.z);
       else if (sp.face === 'roof') a.face(KITE_AT.x, KITE_AT.z);
+      else if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z);
       a.loop(sp.loop || 'idle');
     }
   }
@@ -2626,6 +2628,7 @@ function taleRefresh() {
   for (const [key, m] of taleGlints) if (!glints.has(key)) { view.scene.remove(m); taleGlints.delete(key); }
   stoneShow();
   kiteShow();
+  cairnLit(!taleDone('cairn') && (taleAt('cairn') ?? 0) <= 2); // (spent once touched)
   showQuest();
 }
 // (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
@@ -2810,6 +2813,35 @@ function chatterTick(dt) {
   if (chatSaid.length > 8) chatSaid.shift();
   chat = { c, i: 0, t: 2.4 + c.lines[0].length / 26, who: c.lines.length > 1 ? [a, b] : [a] };
 }
+// (1.5.1) the shepherds' cairn on the north stones, and the Unbound's mark cut into it (it glows like embers till it is
+// broken)
+let cairnRune = null;
+{
+  const g = new THREE.Group();
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x8c8a82, flatShading: true });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 2.6, 7), stoneM);
+  body.position.y = 1.3; body.castShadow = true; g.add(body);
+  const capM = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), stoneM);
+  capM.position.y = 2.7; capM.scale.set(1, 0.6, 1); g.add(capM);
+  for (const [a, r] of [[0.3, 0.45], [2.2, 0.38], [4.1, 0.5]]) { const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), stoneM); rk.position.set(Math.cos(a) * 0.95, r * 0.4, Math.sin(a) * 0.95); g.add(rk); }
+  const lichen = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.6, 0.9, 7, 1, true), new THREE.MeshLambertMaterial({ color: 0x9aa86a, flatShading: true }));
+  lichen.position.y = 0.75; lichen.scale.set(1.02, 1, 1.02); g.add(lichen);
+  // the mark: a ring with a line through it, on the face toward Sunmere
+  const rune = new THREE.Group();
+  const runeM = new THREE.MeshBasicMaterial({ color: 0xff8a3a });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 20), runeM);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.56, 0.02), runeM);
+  bar.rotation.z = 0.5;
+  rune.add(ring, bar);
+  const toTownA = Math.atan2(TOWN.z - CAIRN.z, TOWN.x - CAIRN.x);
+  rune.position.set(Math.cos(toTownA) * 0.53, 1.6, Math.sin(toTownA) * 0.53);
+  rune.rotation.y = Math.PI / 2 - toTownA;
+  g.add(rune);
+  cairnRune = { group: rune, mat: runeM };
+  g.position.set(CAIRN.x, heightAt(CAIRN.x, CAIRN.z), CAIRN.z);
+  view.scene.add(g);
+}
+function cairnLit(on) { if (cairnRune) cairnRune.mat.color.setHex(on ? 0xff8a3a : 0x3a3430); }
 // Ilse's stone: by the training ground, from the spring after she died (a grey stone, a young tree, a little silverleaf)
 let stone = null;
 function stoneShow() {

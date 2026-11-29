@@ -177,6 +177,16 @@ also keeps its own beat instead of the frame that noticed it.
   - Hallowed and Unforgotten pieces carry a strong damage passive: Execute, Opener, Echo, Surge or Big Game.
   - Every slot has its own icon, which changes with the base, and uniques get a star.
   - Elites, named beasts and especially bosses drop more and better (a boss gives four pieces, Fabled or better) and give more XP.
+- **Side quests: Tales of Sunmere.** Look for a **!** over someone's head. Each tale is safe to skip and gives experience and a keepsake, a unique that never drops anywhere else:
+  - *What the Glass Took.* Dace asks you to look in on Wren, whose ice has gone quiet since the Telling Glass. Frostbells from the cold north stones bring it back a little. (Wren's Frostbell)
+  - *Where She Can Watch.* Juni can't face Ilse's stone alone. Bring three silverleaf: one for the cut, one for the fever, one for luck. (Ilse's Silver Thimble)
+  - *Rowanwood.* Sorrel's fire failed against Vesper. Drive the wolves from the old rowan in the heart of the Wakewood, and he carries a staff of it from then on. (The Rowanwood Whittle)
+  - The tale you're on shows in the side tracker and in blue on the compass. The journal lists them all.
+- **Use the land in a fight:**
+  - A Berserker's heavy blow (and the last blow of a string) knocks beasts back. One knocked into a tree, a rock, a wall or a barrel is **slammed**: hurt again and stunned.
+  - A Sharpshooter's fully drawn Charged Shot **pins** a beast that stands against something solid.
+  - World bosses can't be moved.
+- **Sunmere is furnished:** barrels, crates, sacks, lumber and wheelbarrows by the houses, banners and a weapon rack at the Guild, the Hounds' tent and racks at the training ground, and lilies on Brightwater. You can stand on the low ones. Ilse has a stone by the training ground, and the Wakewood has an old rowan at its heart.
 - **The Telling Glass is inside the Guild hall** now: a long stone hall with banners, benches and lamps. Odile and the Guild's board wait by the hall's door.
 - **Vesper fights like a threat:** bolts, a lance in a line, ash that falls where you stand, and a step behind you. Each has a marker you can read and dodge.
 - **The path trials' teachers show each move first** (Rowan in the ring, Juni at the line), then you try it.

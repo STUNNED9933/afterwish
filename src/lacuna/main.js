@@ -20,7 +20,7 @@ import { Crowd } from './crowd.js';
 import { Fx } from './fx.js';
 import { CombatFx, HUES } from './combatfx.js';
 import { glyph, LACUNA_GLYPH, CLASS_HUE } from '../ui/skillglyphs.js';
-import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN, WATER, inLake } from './land.js';
+import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN, WATER, inLake, topAt } from './land.js';
 import { placeBuilding, loadBuilding } from '../render/buildings.js';
 import { shapeOf } from './shapes-build.js';
 import { loadRigged, loadWeapon, instantiate, RIGGED, preload, loadStats } from '../render/rigged.js';
@@ -35,7 +35,7 @@ import { beastGeometry } from './view.js';
 import { Coach, LESSONS } from './coach.js';
 import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
 import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT } from './tales.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
 import { buildTellingGlass, buildGuildInterior } from './guild.js';
@@ -2607,6 +2607,7 @@ function taleRefresh() {
       a.place(sp.x, sp.z);
       if (sp.face === 'out') a.face(sp.x + Math.cos(SASH_DOOR.a), sp.z + Math.sin(SASH_DOOR.a));
       else if (sp.face === 'stone') a.face(ILSE_STONE.x, ILSE_STONE.z);
+      else if (sp.face === 'roof') a.face(KITE_AT.x, KITE_AT.z);
       a.loop(sp.loop || 'idle');
     }
   }
@@ -2623,7 +2624,44 @@ function taleRefresh() {
   }
   for (const [key, m] of taleGlints) if (!glints.has(key)) { view.scene.remove(m); taleGlints.delete(key); }
   stoneShow();
+  kiteShow();
   showQuest();
+}
+// (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
+let kite = null;
+function kiteShow() {
+  const want = !taleDone('kite') && TALES.kite.opens(story) && (taleAt('kite') ?? 0) <= 1;
+  if (want && !kite) {
+    kite = new THREE.Group();
+    const sail = new THREE.Shape([new THREE.Vector2(0, 0.55), new THREE.Vector2(0.36, 0), new THREE.Vector2(0, -0.75), new THREE.Vector2(-0.36, 0)]);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sail), new THREE.MeshLambertMaterial({ color: 0xd8473a, side: THREE.DoubleSide }));
+    kite.add(m);
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.3), new THREE.MeshLambertMaterial({ color: 0xf2c94c, side: THREE.DoubleSide }));
+    stripe.position.y = -0.1; stripe.position.z = 0.005; kite.add(stripe);
+    for (let i = 0; i < 5; i++) { const bow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.08), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xf2c94c : 0x3a7ad8, side: THREE.DoubleSide })); bow.position.set(0.05 * Math.sin(i * 1.7), -0.85 - i * 0.2, 0.01); kite.add(bow); }
+    const H = world.land.houses.find((h) => Math.hypot(h.x - KITE_AT.x, h.z - KITE_AT.z) < 0.1) || KITE_AT.house; // (the land's own: it has the roof's real shape)
+    const y = (topAt(H, H.x, H.z) ?? 3.5) + 0.15;
+    kite.position.set(H.x, y, H.z);
+    kite.rotation.set(-1.05, H.rot, 0.3); // tipped over the ridge
+    view.scene.add(kite);
+  }
+  if (!want && kite) { view.scene.remove(kite); kite = null; }
+}
+/** The kite, freed: off it goes on the wind, round and down to Pell. */
+function kiteFly() {
+  if (!kite) return;
+  const k = kite, from = k.position.clone(), p = taleWho('pell'), to = p ? new THREE.Vector3(p.x, heightAt(p.x, p.z) + 1.6, p.z) : from;
+  kite = null;
+  let t = 0;
+  const step = () => {
+    t += 1 / 60;
+    const u = Math.min(1, t / 1.6);
+    k.position.lerpVectors(from, to, u).add(new THREE.Vector3(0, Math.sin(u * Math.PI) * 3, 0));
+    k.rotation.z = Math.sin(t * 7) * 0.4;
+    if (u < 1) requestAnimationFrame(step); else view.scene.remove(k);
+  };
+  step();
+  toast('Got it!', 'Now take it back to Pell');
 }
 /** What a tale lets you do here (for nearestUse): talk to someone, pick something. */
 function taleUses() {
@@ -2641,6 +2679,8 @@ function taleUses() {
     }
     const step = T.steps[k];
     if (step.kind === 'talk') { const a = taleWho(step.who); if (a) out.push({ at: () => a, r: 2.6, label: step.label, fn: () => taleStep(id) }); }
+    // (up on a roof, by the thing to reach: high enough off the ground there)
+    if (step.kind === 'reach' && Math.hypot(me.x - step.at.x, me.z - step.at.z) < step.r && me.y - heightAt(me.x, me.z) >= step.up) out.push({ at: me, r: 99, label: step.label, fn: () => { kiteFly(); taleNext(id); } });
     if (step.kind === 'gather') {
       const got = new Set(story.tales[id].got || []);
       step.spots.forEach((p, i) => { if (!got.has(i)) out.push({ at: p, r: 1.9, label: step.label, fn: () => taleGather(id, i) }); });
@@ -2798,7 +2838,7 @@ function taleLead() {
   const T = TALES[id], st = story.tales[id], step = T.steps[st.at];
   if (!step) return null;
   if (step.kind === 'talk') { const a = taleWho(step.who); return a ? { x: a.x, z: a.z, name: CAST[step.who].name } : null; }
-  if (step.kind === 'meet' || step.kind === 'hunt') return { x: step.at.x, z: step.at.z, name: step.lead };
+  if (step.kind === 'meet' || step.kind === 'hunt' || step.kind === 'reach') return { x: step.at.x, z: step.at.z, name: step.lead };
   const got = new Set(st.got || []);
   let best = null;
   step.spots.forEach((p, i) => { if (!got.has(i) && (!best || Math.hypot(p.x - me.x, p.z - me.z) < Math.hypot(best.x - me.x, best.z - me.z))) best = { ...p, name: step.lead }; });

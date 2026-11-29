@@ -8,7 +8,7 @@
 //   meet    go to `at` (someone waits there): plays `scene`
 // `cast`: who stands where while the tale is open, by step (`from`, `to`: the steps they are there for).
 import { HOME, HERBS, STAGE_AT_LEAST } from './story.js';
-import { TOWN, TRAINING, heightAt, OLD_ROWAN } from './land.js';
+import { TOWN, TRAINING, heightAt, OLD_ROWAN, townHouses } from './land.js';
 
 // The Silver Sash's lodging: the yellow house east of the plaza (its door toward the plaza, as the Hounds' is)
 const SASH = { x: 28.0, z: -17.0 };
@@ -25,6 +25,12 @@ export const HEART = { x: -140, z: -32 };
 export { OLD_ROWAN };
 /** What Sorrel carries once his tale is done: a staff of rowan wood. */
 export const SORREL_STAFF = { cls: 'mage', size: 1.75, staff: true };
+
+// The cooper's house (the green one west of the Guild, barrels by its wall): Pell's kite is on its roof
+const COOPER = townHouses().filter((h) => !h.guild && h.id === 'home_a_green').sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))[0];
+const toPlaza = Math.atan2(TOWN.z - COOPER.z, TOWN.x - COOPER.x);
+export const KITE_AT = { x: COOPER.x, z: COOPER.z, house: COOPER };
+const PELL_AT = { x: COOPER.x + Math.cos(toPlaza) * 4.6 + Math.cos(toPlaza + Math.PI / 2) * 2.2, z: COOPER.z + Math.sin(toPlaza) * 4.6 + Math.sin(toPlaza + Math.PI / 2) * 2.2 };
 
 /** Where a tale's cast stand, facing whom (computed: some of them face the hero's way in). */
 const at = (p, face = null, loop = 'idle') => ({ x: p.x, z: p.z, face, loop });
@@ -78,6 +84,21 @@ export const TALES = {
       { kind: 'hunt', type: 'wolf', n: 4, at: HEART, r: 32, text: 'Drive the wolves from the old rowan (the heart of the Wakewood, west)', lead: 'The old rowan' },
       { kind: 'gather', text: 'Take a fallen branch from under the old rowan', n: 1, spots: [{ x: OLD_ROWAN.x + 2.2, z: OLD_ROWAN.z + 1.4 }], label: 'Take the fallen branch', look: 'leaf', lead: 'A fallen branch' },
       { kind: 'talk', who: 'sorrel', text: 'Bring Sorrel the rowan branch', label: 'Give Sorrel the branch', scene: staffEnd },
+    ],
+  },
+  kite: {
+    name: 'A Kite on the Roof',
+    giver: 'pell',
+    where: 'Pell, by the cooper\'s house (the green one, west of the Guild)',
+    // once you have a path (and the run of the town), any time but the story's hardest parts
+    opens: (s) => STAGE_AT_LEAST(s, 'ambush') && !['hunt', 'tower', 'wards'].includes(s.stage),
+    xp: 450,
+    keepsake: 'laces',
+    cast: { pell: [{ from: 0, to: 2, ...at(PELL_AT, 'roof') }] },
+    steps: [
+      { kind: 'talk', who: 'pell', text: 'A boy by the cooper\'s house looks upset', label: 'Talk to Pell', scene: kiteStart },
+      { kind: 'reach', at: KITE_AT, r: 3.0, up: 1.8, text: 'Get Pell\'s kite off the cooper\'s roof (barrels, a double jump, a kick off the wall...)', label: 'Free the kite', lead: 'The kite' },
+      { kind: 'talk', who: 'pell', text: 'Give Pell his kite', label: 'Give Pell his kite', scene: kiteEnd },
     ],
   },
 };
@@ -216,6 +237,32 @@ async function staffEnd(a) {
   await a.say('sorrel', 'Ha. Ha! Did you see that?', { to: 'hero' });
   await a.say('sorrel', 'The glass says I\'m a forty-two. Rowan wood doesn\'t care what the glass says.');
   await a.say('sorrel', 'Here. I carved the offcut for you. It isn\'t much. But it remembers where it came from, and so should you.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function kiteStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('pell', 'Are you a Hound? You\'re small for a Hound.', { to: 'hero' });
+  await a.say('hero', 'I\'m Sprout.', { to: 'pell' });
+  await a.say('pell', 'My kite\'s on the cooper\'s roof. The wind took it. Mum says I\'m not allowed on roofs.', { to: 'hero' });
+  await a.say('pell', 'She\'s not your mum, though. So you\'re allowed.');
+  await a.say('pell', 'Go up the barrels! That\'s what I\'d do. If I was allowed.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function kiteEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('pell', 'You got it! You actually got it!', { to: 'hero' });
+  await a.say('pell', 'Could you see the whole town from up there? Could you see the sea?');
+  await a.say('hero', 'There isn\'t a sea.', { to: 'pell' });
+  await a.say('pell', '...Could you see where the sea would be?', { to: 'hero' });
+  await a.say('pell', 'Here. These are my lucky laces. They\'re why I jump so high. You should have them. You\'re really short.');
   a.talkCam(false);
   a.quiet();
   a.bars(false);

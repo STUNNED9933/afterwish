@@ -18,6 +18,8 @@ export const CAST = {
   odile: { model: 'l_odile', name: 'Magistra Odile', height: 1.68, colour: 0x2a3f7a },
   dace: { model: 'l_dace', name: 'Dace', height: 1.84, colour: 0xc8ccd6 },
   wren: { model: 'l_wren', name: 'Wren', height: 1.68, colour: 0x5a3a7a },
+  // (1.5.1) Pell, a boy of Sunmere (a tale's): the main game's village child
+  pell: { model: 'v_child', name: 'Pell', height: 1.08, colour: 0x8a6a3a },
   // (0.99.26) Vesper of the Unbound
   // (0.99.29) his own model now (he was the first Company's mage, darkened: he looked like Sorrel)
   vesper: { model: 'l_vesper', name: 'Vesper', height: 1.9, colour: 0x2a2a3a },

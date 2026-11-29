@@ -1391,6 +1391,12 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const { OLD_ROWAN, PROP_SCALE } = await import('../src/lacuna/land.js');
   const nearOld = land.near(OLD_ROWAN.x, OLD_ROWAN.z, 6).filter((o) => (o.kind === 'tree' || o.kind === 'rock') && !o.old && Math.hypot(o.x - OLD_ROWAN.x, o.z - OLD_ROWAN.z) < 5);
   check('...the old rowan stands in a clearing of its own (solid, no tree or rock inside 5 m)', land.near(OLD_ROWAN.x, OLD_ROWAN.z, 1).some((o) => o.old) && nearOld.length === 0);
+  const { KITE_AT } = await import('../src/lacuna/tales.js');
+  const { topAt } = await import('../src/lacuna/land.js');
+  const cooper = land.houses.find((h) => Math.hypot(h.x - KITE_AT.x, h.z - KITE_AT.z) < 0.1);
+  const step = land.props.filter((p) => p.top >= 0.8 && Math.hypot(p.x - cooper.x, p.z - cooper.z) < cooper.hw + 3);
+  const roof = topAt(cooper, cooper.x, cooper.z);
+  check('...the kite\'s roof can be climbed: a barrel or crate by its wall, and the roof within a jump, a double jump and a wall kick of it', cooper && step.length > 0 && roof < Math.max(...step.map((p) => p.top)) + 3 * (6.4 * 6.4) / (2 * 21) + 0.2, `${roof} ${step.map((p) => p.top)}`);
   // (1.5.1) Sunmere furnished
   const props = land.props;
   const inHouse = props.filter((p) => land.houses.some((h) => { const c = Math.cos(h.rot), sn = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z; return Math.abs(dx * c + dz * sn) < h.hw + p.r * 0.5 && Math.abs(-dx * sn + dz * c) < h.hd + p.r * 0.5; }));

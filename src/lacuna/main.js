@@ -33,7 +33,7 @@ import { Cutscene } from './cutscene.js';
 import { Actor, CAST } from './actor.js';
 import { beastGeometry } from './view.js';
 import { Coach, LESSONS } from './coach.js';
-import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
+import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe, reachArm } from './limbs.js';
 import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
@@ -318,6 +318,29 @@ function emoteFix(h, em, dt) {
     bend('Head', 0.42 * k);
     // the shoulders drop and come forward a little
     for (const [b, s] of [[lc, -1], [rc, 1]]) turnBone(b, _ef.q.setFromAxisAngle(fwd, s * 0.12 * k), 1);
+  } else if (id === 'think' || id === 'salute' || id === 'point') {
+    // (1.5.2) the free hand (not the sword's, not the bow's) to the chin, to the brow, or out where you look
+    if (h.limbs === undefined) h.limbs = limbsOf(h.rig.group);
+    const L = h.limbs, head = boneOf(h, 'Head'), lc = boneOf(h, 'L_Clavicle'), rc = boneOf(h, 'R_Clavicle');
+    if (!L || !head || !lc || !rc) return;
+    const side = h.cls === 'warrior' ? 'L' : 'R', sgn = side === 'R' ? 1 : -1;
+    const t = em.fx.t, len = em.len || 3;
+    const e = Math.min(1, t / 0.45), k = e * e * (3 - 2 * e) * Math.min(1, Math.max(0, (len - t) / 0.4));
+    const right = lc.getWorldPosition(new THREE.Vector3()).sub(rc.getWorldPosition(new THREE.Vector3())).setY(0).normalize().negate();
+    const fwd = new THREE.Vector3(0, 1, 0).cross(right).normalize(), up = new THREE.Vector3(0, 1, 0);
+    const H = head.getWorldPosition(new THREE.Vector3()), size = h.group.getWorldScale(_ef.c).y || 1;
+    let target;
+    if (id === 'think') target = H.clone().addScaledVector(fwd, 0.1 * size).addScaledVector(up, -0.03 * size).addScaledVector(right, sgn * 0.03 * size);
+    else if (id === 'salute') target = H.clone().addScaledVector(fwd, 0.09 * size).addScaledVector(up, 0.12 * size).addScaledVector(right, sgn * 0.07 * size);
+    else {
+      const arm = L.arm[side], S = arm.upper.getWorldPosition(new THREE.Vector3());
+      const reach = S.distanceTo(arm.fore.getWorldPosition(new THREE.Vector3())) + arm.fore.getWorldPosition(new THREE.Vector3()).distanceTo(arm.hand.getWorldPosition(new THREE.Vector3()));
+      const dir = view.camera.getWorldDirection(new THREE.Vector3()); dir.y = Math.max(-0.2, Math.min(0.5, dir.y + 0.12)); dir.normalize();
+      if (dir.dot(fwd) < 0.2) dir.copy(fwd); // (behind him: he points ahead instead)
+      target = S.addScaledVector(dir, reach * 0.98);
+    }
+    reachArm(L.arm[side], target, k);
+    if (id === 'think') { turnBone(head, _ef.q.setFromAxisAngle(right, -0.18 * k), 1); turnBone(head, _ef.q.setFromAxisAngle(fwd, sgn * 0.12 * k), 1); }
   }
 }
 const hero = makeHero();

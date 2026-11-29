@@ -303,6 +303,35 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     check('Bank shot (1.5.1): a Ricochet that hits a tree glances off it, on to a beast round its side', w4.events.some((e) => e.type === 'glance') && w4.events.some((e) => e.type === 'hit' && e.id === hog4.id), JSON.stringify(w4.events.filter((e) => ['glance', 'hit', 'shot'].includes(e.type)).map((e) => [e.type, +e.x.toFixed(1), +e.z.toFixed(1), e.dx && +e.dx.toFixed(2), e.dz && +e.dz.toFixed(2)])) + ' hog ' + hog4.x.toFixed(1) + ',' + hog4.z.toFixed(1));
     check('...in the open, no pin', !w3.solidBy(h2, 1.0) && !w3.events.some((e) => e.type === 'pin' && e.id === h2.id), JSON.stringify(w3.events.filter((e) => e.type === 'pin' || e.type === 'hit').map((e) => [e.type, e.id])) + ' ' + h.id + ' ' + h2.id);
   }
+  // (1.5.2) moves of their own: the Thornhog's charge, the Cairn Golem's stamp
+  {
+    const { w, p, put } = setup('warrior');
+    const hog = put('hog', 68, 60);
+    hog.state = 'chase'; hog.target = 1; hog.chT = 0; hog.ax = hog.x; hog.az = hog.z; hog.pat = 1;
+    w.events.length = 0;
+    const hp0 = p.hp;
+    steps(w, 2.2);
+    const lane = w.events.find((e) => e.type === 'lane');
+    check('Charge (1.5.2): a Thornhog marks a lane, then charges along it: standing in it, you are hurt', lane && Math.abs(Math.abs(lane.f) - Math.PI) < 0.3 && p.hp < hp0 && w.events.some((e) => e.type === 'swipe' && e.big), `${!!lane} ${hp0} ${p.hp}`);
+    const { w: w2, p: p2, put: put2 } = setup('warrior');
+    const hog2 = put2('hog', 68, 60);
+    hog2.state = 'chase'; hog2.target = 1; hog2.chT = 0; hog2.ax = hog2.x; hog2.az = hog2.z; hog2.pat = 1;
+    w2.land.insert({ kind: 'tree', shape: 'circle', x: 63.5, z: 60, r: 0.45 }); // between the two of them
+    w2.events.length = 0;
+    const hp2 = p2.hp;
+    steps(w2, 2.0);
+    check('...a tree in its way: it runs into it, and is dazed (you are not hurt)', w2.events.some((e) => e.type === 'slam' && e.self) && hog2.stunUntil > w2.time - 0.5 && p2.hp === hp2, `${p2.hp} ${hp2}`);
+    const { w: w3, p: p3, put: put3 } = setup('warrior');
+    const g = put3('golem', 61.8, 60);
+    g.state = 'chase'; g.target = 1; g.gsT = 0; g.ax = g.x; g.az = g.z; g.pat = 1; g.swipeT = 99;
+    w3.events.length = 0;
+    w3.step(TICK);
+    const tele = w3.events.find((e) => e.type === 'tele');
+    // jump as it lands: no harm
+    steps(w3, 0.85); w3.act(1, 'jump'); p3.vy = 6.4; steps(w3, 0.4);
+    const hp3 = p3.hp;
+    check('Stamp (1.5.2): a Cairn Golem marks a ring round itself, then stamps; in the air, you are untouched', tele && tele.r > 3 && w3.events.some((e) => e.type === 'crash') && p3.hp === p3.maxHp, `${!!tele} ${hp3} ${p3.maxHp}`);
+  }
   // (1.3) the new fighting: strings, heavy blows, the dodge (perfect, and the counter), the plunge
   {
     const { w, p, put } = setup('warrior');

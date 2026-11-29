@@ -778,6 +778,8 @@ function onEvent(ev) {
   else if (ev.type === 'blood' && isMe(ev.pid)) fx.number(heroX, heroZ, `-${ev.n}`, 'taken'); // (0.99.21) a Berserker's blood price
   else if (ev.type === 'die') { fx.puff(ev.x, ev.z); if (isMe(ev.pid)) { note(`${BEASTS[ev.kind] ? BEASTS[ev.kind].name : 'It'} falls.`); gainXp((ev.xp || 0) * (ev.story ? STORY_BEAST : 1)); } } // (0.99.36) and its experience
   else if (ev.type === 'aggro' && isMe(ev.pid)) { const t = net ? seen.get(ev.id) : world.beasts[ev.id - 1]; note(`A ${t && t.type ? BEASTS[t.type].name : 'beast'} is coming for you.`); }
+  // (1.5.2) a Thornhog about to charge: the lane it will run, marked on the ground, and its body drawing back
+  else if (ev.type === 'lane') { fx.lane(ev.x, ev.z, ev.f, ev.len, ev.w, ev.warn); view.winding(ev.id, net ? seen.get(ev.id) : null); }
   else if (ev.type === 'wind') {
     view.winding(ev.id, net ? seen.get(ev.id) : null); // (1.1.2) a blow coming
     // (1.5) at you (near enough to be): its tell, the ring that closes as it lands
@@ -1691,6 +1693,7 @@ function soundEvent(ev) {
     case 'tele': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 50 }); break;
     case 'crash': sound.play('crash', ev.x, ev.z, { range: 60 }); break;
     case 'slam': sound.play('crash', ev.x, ev.z, { range: 30 }); break; // (1.5.1)
+    case 'lane': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 40 }); break; // (1.5.2) a charge coming
     case 'boss': if (!cutscene.active && story.path) sound.play('boss'); break; // (1.3.2) as its message
     case 'rift': if (mine) sound.play(ev.wave ? 'wave' : 'rift'); break;
     case 'riftEnd': if (mine) sound.play(ev.ok ? 'riftWon' : 'riftLost'); break;

@@ -53,7 +53,7 @@ export const MAIN_STORY = new Set(Object.keys(QUESTS));
 export const SIDE_QUESTS = {
   tricks: { cat: 'feature', name: 'Moving Well', where: 'Anywhere (press H)', goal: 'Learn the tricks: bunny hops, slides, wall kicks... (press H for the list)', opens: (s) => ['warrior', 'archer'].includes(s.path) },
   web: { cat: 'feature', name: 'The Technique Web', where: 'Anywhere (press G)', goal: 'Spend a technique point in the web (press G)', opens: (s) => ['warrior', 'archer'].includes(s.path) },
-  bounty: { cat: 'repeat', name: 'Guild Bounties', where: 'The Guild\'s board, by the Telling Glass', goal: 'Take a bounty from the Guild\'s board: beasts to cull, for experience', opens: (s) => (s.xpq && s.xpq.path) || ['ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2'].includes(s.stage) },
+  bounty: { cat: 'repeat', name: 'Guild Bounties', where: 'The Guild\'s board, by the hall\'s door', goal: 'Take a bounty from the Guild\'s board: beasts to cull, for experience', opens: (s) => (s.xpq && s.xpq.path) || ['ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2'].includes(s.stage) },
 };
 /** (1.0) The Guild's bounties: one at a time, a fresh three on the board each day (of the page's clock). */
 export const BOUNTIES = [
@@ -524,7 +524,7 @@ export async function crystalScene(a) {
   a.talkCam(true);
   await a.say('juni', 'The Telling Glass. Both hands on it, and the sand tells everyone what you are. Spins for wind, burns for fire, frosts over for ice.');
   await a.say('ilse', 'And how much of it moves is how much you\'ve got. It doesn\'t hurt. It just... tells.');
-  await a.say('sorrel', 'Element and aptitude, both fixed at birth. Training sharpens technique, nothing more. The sand is the sand.');
+  await a.say('sorrel', 'Hands flat, and don\'t try. Trying doesn\'t move it. Nothing does.');
   a.talkCam(false);
   a.quiet();
   // Dace first: the sand rises into a spinning column
@@ -1294,7 +1294,7 @@ export async function letterScene(a) {
   const c1 = at(6.2, 1.6), c2 = at(1.8, 0.1);
   await a.camera([c1[0], 1.6, c1[1]], [c2[0], 1.0, c2[1]], 0);
   await a.fade(0, 0.9);
-  await a.say('', 'Under the lodging\'s door, folded small: a letter with your name on it. Sealed in grey wax, pressed with a closed eye.', { cam: false });
+  await a.say('', 'Under the lodging\'s door, folded small: a letter. On the front, in a neat slanting hand: Sprout. Sealed in grey wax, pressed with a closed eye.', { cam: false });
   await a.say('juni', 'Nobody sends you letters. Nobody sends any of us letters. Open it!', { to: 'hero', cam: false });
   await a.say('', '"The old watchtower on the north ridge. Tomorrow, at dusk. Come as you are. Bring the clasp. Burn this. T."', { cam: false });
   await a.say('rowan', 'No.', { to: 'hero', cam: false });

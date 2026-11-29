@@ -1895,7 +1895,7 @@ function bountyEvent(ev) {
   if (!b || ev.type !== 'die' || !isMe(ev.pid) || ev.kind !== b.type || ev.story || b.got >= b.n) return;
   b.got++;
   saveStory(story);
-  if (b.got >= b.n) toast('Bounty done', 'Back to the Guild\'s board (by the Telling Glass) for your reward');
+  if (b.got >= b.n) toast('Bounty done', 'Back to the Guild\'s board (by the hall\'s door) for your reward');
   showQuest();
 }
 const BOARD_AT = { x: BOARD_SPOT[0], z: BOARD_SPOT[1] }; // (1.5.1) on the hall's wall, by its door
@@ -3180,7 +3180,7 @@ function hounds() {
 }
 function startInvitation() {
   uses.add({ at: HOME.door, r: 2.6, label: 'Pick up the letter', fn: playLetter });
-  setTimeout(() => bark([['juni', 'Sprout! There\'s something under the lodging door with your name on it!']]), 4000);
+  setTimeout(() => bark([['juni', 'Sprout! There\'s a letter under the door. It says Sprout on it. In ink!']]), 4000);
 }
 async function playLetter() {
   uses.clear();

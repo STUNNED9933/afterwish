@@ -635,6 +635,19 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   room.message(a, { t: 'jump' });
   for (let i = 0; i < 12; i++) room.tick(1 / 60);
   check('...together: a friend sees you hop', box.get(b).some((m) => m.t === 'evs' && m.list.some((e) => e.type === 'cast' && e.skill === 'jump')));
+  // (1.5.1) joining keeps your place (out of anything solid); a spot that will not do is the south gate
+  const at = (m) => box.get(m).find((x) => x.t === 'welcome').at;
+  const c = {}, d = {}, e = {}, f = {};
+  for (const k of [c, d, e, f]) box.set(k, []);
+  room.message(c, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'C', at: { x: 40.5, z: -60.25 } });
+  const anyRock = (() => { room.world.land.all(); return room.world.land.chunks.flatMap((ch) => ch.solid).find((o) => o.kind === 'rock'); })();
+  room.message(d, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'D', at: { x: anyRock.x, z: anyRock.z } });
+  room.message(e, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'E', at: { x: 132, z: 118 } }); // the middle of the lake
+  room.message(f, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'F' });
+  const gate = at(f);
+  check('Joining (1.5.1): you arrive where you were', room.world.land.wallAt(40.5, -60.25) || (Math.abs(at(c).x - 40.5) < 0.01 && Math.abs(at(c).z + 60.25) < 0.01), JSON.stringify(at(c)));
+  check('...out of a rock, if you were in one', Math.hypot(at(d).x - anyRock.x, at(d).z - anyRock.z) >= anyRock.r + 0.4, JSON.stringify(at(d)));
+  check('...not in the lake, and the gate when nothing is said', Math.hypot(at(e).x - 132, at(e).z - 118) > 20 && gate.z > 0);
 }
 
 // ---- (phase 2) the story: the Company walks you to Sunmere

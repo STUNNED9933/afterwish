@@ -293,7 +293,7 @@ function joinServer() {
   try { ws = new WebSocket(serverBase() + '/lacuna'); } catch (err) { return mpStatus('That server address does not look right.'); }
   ws.binaryType = 'arraybuffer';
   net = { ws, ready: false, pid: 0, bytes: 0, ping: 0, sentAt: 0, pingAt: 0, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) };
-  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, memory: me.memory || 0, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
+  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, at: { x: me.x, z: me.z } /* (1.5.1) join where you are */, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, memory: me.memory || 0, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
   ws.onmessage = (e) => {
     if (!net) return;
     if (typeof e.data !== 'string') {
@@ -322,6 +322,11 @@ function joinServer() {
       bots.length = 0;
       botMesh.count = 0;
       me.x = prev.x = msg.at.x; me.z = prev.z = msg.at.z;
+      try {
+        localStorage.setItem('lacuna-online', '1'); // (1.5.1) next time, straight back in, with the passcode that worked
+        const st = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
+        if (st.serverPass !== pass) { st.serverPass = pass; localStorage.setItem(SETTINGS_KEY, JSON.stringify(st)); }
+      } catch (err) { /* private window */ }
       world.setLink(1, msg.link);
       linkFromLabel = msg.linkFrom === 'account' ? 'your account\'s Eternal gear' : TRY[tryAt] === null ? 'your Eternal gear on this browser' : '';
       drawLink();
@@ -396,7 +401,24 @@ function mpStatus(text) {
   $('mp-status').textContent = text;
 }
 $('mp-join').addEventListener('click', joinServer);
-$('mp-leave').addEventListener('click', () => net && net.ws.close(1000, 'You left'));
+$('mp-leave').addEventListener('click', () => {
+  try { localStorage.setItem('lacuna-online', '0'); } catch (err) { /* private window */ } // (1.5.1) left on purpose: stay out next time
+  if (net) net.ws.close(1000, 'You left');
+});
+// (1.5.1) someone who was on the server world (or came through the crack from it) goes straight back on: once the
+// page is ready and no scene is playing, with the passcode this browser already knows
+{
+  let wanted = false;
+  try { wanted = localStorage.getItem('lacuna-online') === '1' || (params.get('from') === 'crack' && localStorage.getItem('afterwish-crack-from') === 'online'); } catch (err) { /* private window */ }
+  if (wanted && savedPass() && !params.has('timescale')) {
+    const tryJoin = () => {
+      if (net) return;
+      if (cutscene.active || story.stage === 'new' || !$('gate').classList.contains('hidden')) return setTimeout(tryJoin, 2000);
+      joinServer();
+    };
+    setTimeout(tryJoin, 2500);
+  }
+}
 
 // ---- what happens: blows, shots, hits, falls (alone from the sim here; together from the server)
 function heroOf(pid) {

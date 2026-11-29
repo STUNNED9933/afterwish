@@ -91,7 +91,16 @@ export class LandRoom {
     const pid = this.nextPid++;
     const name = String(msg.name || '').replace(/[^\p{L}\p{N} _'-]/gu, '').trim().slice(0, LAND_LIMITS.nameLen) || `Traveller ${pid}`;
     const k = pid % 8;
-    const at = { x: TOWN.x - 6 + (k % 4) * 4, z: TOWN.z + TOWN.r + 4 + Math.floor(k / 4) * 3 }; // by the south gate, side by side
+    // (1.5.1) where the page already was (inside the land, out of anything solid), so joining does not move you; a
+    // spot that will not do (none given, off the edge, or in the water) is the south gate, side by side
+    let at = { x: TOWN.x - 6 + (k % 4) * 4, z: TOWN.z + TOWN.r + 4 + Math.floor(k / 4) * 3 };
+    const wx = num(msg.at && msg.at.x, -HALF + 8, HALF - 8), wz = num(msg.at && msg.at.z, -HALF + 8, HALF - 8);
+    if (wx != null && wz != null) {
+      const o = { x: wx, z: wz };
+      this.world.land.pushOut(o, 0.45);
+      const wet = this.world.land.near(o.x, o.z, 0.5, []).some((ob) => ob.kind === 'water' && Math.hypot(o.x - ob.x, o.z - ob.z) < (ob.r || 0));
+      if (!wet) at = o;
+    }
     const cls = CLASSES.includes(msg.cls) ? msg.cls : 'warrior';
     // the Dimension Link: the account's own Eternal gear when signed in; otherwise what the page says (test land)
     const fromAccount = this.linkOf && msg.session ? this.linkOf(String(msg.session)) : null;

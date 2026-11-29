@@ -162,7 +162,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### Lacuna opens: the crack on the Verge, real hills, and a game that teaches itself (1.5.0)
 
-- **Lacuna is part of the game.** Once your account has beaten all four of the Granted in Caelum, the crack in the air on the Verge widens and lets you through. Your hero falls into the other side and wakes there with almost nothing. Back through the tear in the Wakewood glade (once you have a path) returns you to the Verge.
+- **Lacuna is part of the game.** Once your account has beaten all four of the Granted in Caelum, the crack in the air on the Verge widens and lets you through. Your hero falls into the other side and wakes there with almost nothing. Back through the tear in the Wakewood glade (once you have a path) returns you to the Verge. A Lacuna story already under way carries on as it was; a new one starts only through the crack.
 - **Each world makes the other stronger.** What you become in Lacuna (its level, and the Memories that come back) adds health and power to every hero in the first world: about +42% at level 60 with every Memory back. Lacuna's Link power also returns a Memory at a time, so the hero grows back towards his peak.
 - **Loading screens instead of frozen frames**, in both worlds. The game now prepares models, textures and shaders before you see them, so the first sight of a boss or a new map no longer hangs the page. Tips fill the wait.
 - **Real hills everywhere in Lacuna.** The land rises and falls. Houses have roofs you can climb, and rocks and roofs can be stood on. Beasts, blows and spell marks all follow the ground.

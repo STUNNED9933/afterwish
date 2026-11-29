@@ -180,6 +180,13 @@
   #coach i { display: block; font: 800 10px system-ui; letter-spacing: 2.5px; text-transform: uppercase; color: #8fe8ff; font-style: normal; margin-bottom: 3px; }
   #coach b { display: inline-block; margin: 0 5px 0 0; padding: 1px 8px; border-radius: 6px; background: rgba(30, 44, 70, 0.95); box-shadow: inset 0 0 0 1.5px #8fe8ff; font: 900 14px system-ui; letter-spacing: 0.5px; color: #fff; }
   #coach.hidden { display: none; }
+  /* (1.5) a story not yet begun opens through the crack */
+  #gate { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #1c1430 0%, #07060d 75%); }
+  #gate.hidden { display: none; }
+  #gate .gcard { max-width: 520px; padding: 30px 34px; text-align: center; color: #e6e0f2; font: 16px/1.6 system-ui; }
+  #gate h2 { margin: 0 0 12px; font: 700 40px Georgia, serif; color: #f3e6c4; text-shadow: 0 0 24px rgba(200, 160, 255, 0.45); }
+  #gate .gs { color: #a99cc4; font-size: 14px; }
+  #gate .gbtn { display: inline-block; margin-top: 16px; padding: 10px 22px; border-radius: 8px; background: #efe6d2; color: #14101e; font: 800 14px system-ui; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; }
   #coach.pop { animation: coachIn 0.35s cubic-bezier(.2,1.4,.4,1); }
   @keyframes coachIn { from { opacity: 0; transform: translate(-50%, 10px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
   #screenfx.gold { animation: sfx-fade 0.38s ease-out; background: radial-gradient(ellipse at center, rgba(255, 230, 150, 0.32) 0%, rgba(255, 200, 80, 0) 60%); }
@@ -485,6 +492,12 @@
 <div id="oathedge"></div>
 <div id="lesson" class="hidden"></div>
 <div id="coach" class="hidden"></div>
+<div id="gate" class="hidden"><div class="gcard">
+  <h2>Lacuna</h2>
+  <p>The way here is through the crack in the air on the Verge. It opens once the four Granted have fallen in Caelum.</p>
+  <p class="gs">Beat the Granted, then stand by the crack and step through.</p>
+  <a class="gbtn" href="index.html">To Afterwish</a>
+</div></div>
 <div id="bark" class="hidden"></div>
 <div id="toast" class="hidden"></div>
 <div id="cs" class="hidden"></div>

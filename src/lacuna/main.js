@@ -2400,7 +2400,7 @@ const TRICKS = [
   // (1.3) fighting well
   { id: 'finisher', text: 'A full string: click four times in a row, and the fourth blow is the big one' },
   { id: 'fullHeavy', text: 'Perfect release: hold <span class="k">left click</span> and let go just as the ring fills (not after)' },
-  { id: 'perfect', text: 'Perfect dodge: <span class="k">Shift</span> just before a blow lands (watch for the wind-up)' },
+  { id: 'perfect', text: 'Perfect dodge: <span class="k">Shift</span> as the ring closes on the diamond over a beast (its blow landing)' },
   { id: 'counter', text: 'Counter: strike straight after a perfect dodge' },
   { id: 'plunge', text: 'With a sword or fists: jump, and strike in the air to plunge onto what is below' },
 ];
@@ -2849,7 +2849,24 @@ drawMenuKeys(); // (1.4.3)
 if (story.phaseGift) { delete story.phaseGift; saveStory(story); setTimeout(() => toast('Phasewalk is yours', 'The Link has been open since the fight with Vesper: fight (blows, dodges, perfect ones most) to fill it; V when full'), 4500); } // (1.4.2)
 // (1.5) come through the crack on the Verge (the other world): a moment of falling first, then the opening
 const fromCrack = params.get('from') === 'crack';
-if (story.stage === 'new') setTimeout(() => (fromCrack ? runScene(crackIntro).then(playOpening) : playOpening()), 300);
+// (1.5) the way in is the crack: a story not yet begun opens only through it (or for a hero this browser knows has
+// beaten the four Granted). A story already under way goes on as it was. (?timescale and ?story are for testing.)
+function grantedHere() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('stunned-arena-save-')) continue;
+      const s = JSON.parse(localStorage.getItem(k) || 'null');
+      if (!s) continue;
+      if (['ianitor', 'arbiter', 'desiderium', 'fiat'].every((t) => s.bossKills && s.bossKills[t] > 0)) return true;
+      if (s.acctLives && Object.values(s.acctLives).some((l) => l && l.caelum)) return true;
+    }
+  } catch { /* private window: no saves to read */ }
+  return false;
+}
+const gated = story.stage === 'new' && !fromCrack && !params.has('timescale') && !params.has('story') && !grantedHere();
+if (gated) $('gate').classList.remove('hidden');
+else if (story.stage === 'new') setTimeout(() => (fromCrack ? runScene(crackIntro).then(playOpening) : playOpening()), 300);
 else if (fromCrack) setTimeout(() => toast('Through the crack', 'The other side, as you left it'), 1500);
 else if (story.stage === 'stumble') {
   me.x = TEAR.x + 1.5; me.z = TEAR.z + 3.5;

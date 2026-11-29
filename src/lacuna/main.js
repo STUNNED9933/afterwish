@@ -371,9 +371,23 @@ function joinServer() {
     others.clear();
     seen.clear();
     $('mp').classList.remove('joined');
-    mpStatus(was ? `Left the server world (${e.reason || 'the connection closed'}). Walking alone again.` : e.reason || 'Could not reach the server world.');
+    mpStatus(was ? (soloRejoin ? `${e.reason || 'This part is played alone'}: back on the server world as soon as it is done.` : `Left the server world (${e.reason || 'the connection closed'}). Walking alone again.`) : e.reason || 'Could not reach the server world.');
   };
 }
+// (1.5.1) the story's own moments (its scenes, the fights it makes) are played on this page alone; once they are over,
+// straight back onto the server world, without being asked (it used to leave you off it after every scene)
+let soloRejoin = false;
+function goSolo(why) {
+  if (!net) return;
+  soloRejoin = true;
+  net.ws.close(1000, why);
+}
+setInterval(() => {
+  if (!soloRejoin || net || cutscene.active) return;
+  if (boss || job || world.beasts.some((b) => b.story && !b.dead && b.type !== 'dummy')) return; // (its foes are still out)
+  soloRejoin = false;
+  joinServer();
+}, 1500);
 function roster(players) {
   const here = new Set();
   for (const p of players) {
@@ -1432,7 +1446,7 @@ async function playOpening() {
   for (const who of Object.keys(company)) { company[who].remove(); delete company[who]; }
   questRun = null;
   crystal.mark(false);
-  if (net) net.ws.close(1000, 'The opening is played alone');
+  goSolo('The opening is played alone');
   hero.anim.lie = true; hero.anim.lieRig = null;
   setVigour(VIGOUR[0]);
   if (hero.cls !== 'novice') { story.path = null; wear('novice', true); }
@@ -2451,7 +2465,7 @@ function startAmbush() {
 }
 async function playYear() {
   uses.clear();
-  if (net) net.ws.close(1000, 'This part of the story is played alone');
+  goSolo('This part of the story is played alone');
   await runScene(yearScene);
   setStage('hunt');
   startHunt();
@@ -2826,7 +2840,7 @@ function startSpring() {
 }
 async function playSpring() {
   uses.clear();
-  if (net) net.ws.close(1000, 'This part of the story is played alone');
+  goSolo('This part of the story is played alone');
   await runScene(springScene);
   story.done = [];
   setStage('contracts');
@@ -2851,8 +2865,8 @@ function startContracts() {
     // (1.4.2) a contract's foes are the story's, made on this page: on the shared land they could not be seen or
     // struck (the marker pointed at nothing). Near one, the land is walked alone, as the other story parts are
     if (net && net.ready && job.list.some((q) => q.left > 0 && q.foes.some((b) => !b.dead && Math.hypot(b.x - me.x, b.z - me.z) < 45))) {
-      net.ws.close(1000, 'A Guild contract is played alone');
-      toast('Walking alone', 'The Guild\'s contracts are played alone: rejoin after (Walk together)');
+      goSolo('A Guild contract is played alone');
+      toast('A moment alone', 'The contract is played alone; you rejoin the server world when it is done');
     }
     for (const j of job.list) if (!j.said && j.left > 0 && j.foes.some((b) => !b.dead && b.story === 'ashen' && Math.hypot(b.x - me.x, b.z - me.z) < 22)) { j.said = true; bark(j.c.near); }
   } };
@@ -2909,7 +2923,7 @@ function startInvitation() {
 }
 async function playLetter() {
   uses.clear();
-  if (net) net.ws.close(1000, 'This part of the story is played alone');
+  goSolo('This part of the story is played alone');
   hounds();
   await runScene(letterScene);
   setStage('tower');
@@ -2925,7 +2939,7 @@ function startTower() {
 }
 async function playTower() {
   questRun = null;
-  if (net) net.ws.close(1000, 'This part of the story is played alone');
+  goSolo('This part of the story is played alone');
   await runScene(towerScene);
   setStage('wards');
   startWards();

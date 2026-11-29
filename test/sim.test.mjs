@@ -6703,5 +6703,13 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w = { mods: { shadowStep: true }, cur: { pid: 0 }, player: { pid: 0 }, shadows: [{ pid: 7, src: 'e', swapped: false, x: 1, z: 2 }] };
   check('Nightstep swap (1.4.5): online, your afterimage is found by the id the server knows you by', !!swapShadow({ ...w, selfPid: 7 }, 'e') && !swapShadow({ ...w, selfPid: 3 }, 'e'));
 }
+// (1.5) the Dimension Link the other way: what the hero has become in Lacuna makes every hero here stronger
+{
+  const base = new World({ seed: 9, cls: 'warrior', save: { v: 2, level: 50 } });
+  const echoed = new World({ seed: 9, cls: 'warrior', save: { v: 2, level: 50, lacunaEcho: { level: 60, memory: 6 } } });
+  const k = echoed.player.stats.maxHp / base.player.stats.maxHp, a = echoed.player.stats.ad / base.player.stats.ad;
+  check('Lacuna echo (1.5): level 60 with every Memory back there: +42% health and power here', Math.abs(k - 1.42) < 0.01 && Math.abs(a - 1.42) < 0.01, `${k.toFixed(3)} ${a.toFixed(3)}`);
+  check('...and it is kept with the hero', echoed.toSave().lacunaEcho && echoed.toSave().lacunaEcho.memory === 6);
+}
 process.exit(failed ? 1 : 0);
 

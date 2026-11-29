@@ -15,7 +15,7 @@ import { compile, valid } from './tree.js';
 
 // (0.99.37) a hero's talents: a number from the web (0 if none), and whether a keystone is taken
 // (1.1) and their gear (loot.js), read the same way
-const M = (p, k) => (p ? ((p.web && p.web.mods[k]) || 0) + ((p.gear && p.gear.mods[k]) || 0) : 0);
+const M = (p, k) => (p ? ((p.web && p.web.mods[k]) || 0) + ((p.gear && p.gear.mods[k]) || 0) + ((p.memMods && p.memMods[k]) || 0) : 0); // (1.5) and the Link's Memories
 const KEY = (p, k) => !!(p && ((p.web && p.web.keys.has(k)) || (p.gear && p.gear.keys.has(k))));
 import { gearMods, cleanWorn, dropsFor, ELITE, NAMED, NAMES, BOSSES, BOSS_EVERY, BOSS_FIRST, RIFT, RIFT_AT, RIFT_FOES, riftScale } from './loot.js';
 /** (1.1) A beast's body radius (an elite or a boss is bigger). */
@@ -23,6 +23,7 @@ const WIND = 0.4; // (1.1.2) a beast's wind-up before each blow (seconds)
 const rad = (b) => (b.def && b.def.r) || BEASTS[b.type].r;
 import { dHypot, dAtan2, dCos, dSin } from '../sim/dmath.js';
 import { Land, LAND, CHUNKS, BEASTS, chunkOf, TOWN , trainingPosts, heightAt } from './land.js';
+import { memoryShare, memoryPerks, MEMORY_MAX } from './memory.js';
 
 export const TICK = 1 / 30;
 export const WAKE = 48; // a beast this close to a player is awake
@@ -246,11 +247,12 @@ export class LandWorld {
   }
 
   /** A player arrives (by default at Sunmere's south gate). */
-  addPlayer(pid, at = GATE, { cls = 'warrior', link = null, linked = false, vigour = 1, level = 1, phaseOn = false } = {}) {
+  addPlayer(pid, at = GATE, { cls = 'warrior', link = null, linked = false, vigour = 1, level = 1, phaseOn = false, memory = 0 } = {}) {
     const p = { pid, x: at.x, z: at.z, facing: -Math.PI / 2, mx: 0, mz: 0, pace: 'run', moving: false, speed: 0, cls: KITS[cls] ? cls : 'warrior', link: link || {}, linked: !!linked, vigour: Math.max(0.5, Math.min(1, vigour)), acts: [], y: 0, vy: 0, cd: { Q: 0, E: 0, R: 0 }, basicT: 0, dead: false, downT: 0, oath: false, guard: 0, calm: 99, burst: 0, leap: null, roll: null, whirl: null, draw: null, shotN: 0, still: 0, hasteT: 0, vx: 0, vz: 0, g: 0, landT: 1, jumpBuf: 0, air2: false, kicks: 0, recoil: false, slide: null, slideCd: 0, slamAt: -9, level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), phaseOn: !!phaseOn, phase: 0, phaseT: 0 };
     this.land.pushOut(p, PLAYER_R);
     p.y = p.g = this.land.groundAt(p.x, p.z, 0); // (1.5) on the ground where he stands (hills: it is not always 0)
     this.players.set(pid, p);
+    this.setMemory(pid, memory); // (1.5) the Link's Memories (and the fit they give)
     this.refit(p, true);
     return p;
   }
@@ -262,7 +264,8 @@ export class LandWorld {
   /** Health, mana and damage from class and Link (keeping how full they were). */
   refit(p, full = false) {
     // (0.99.22) the Link sleeps until the story wakes it: until then Eternal gear lends nothing here
-    const kit = KITS[p.cls], power = p.linked ? linkPower(p.link) : 0;
+    // (1.5) and only as much of it as he remembers: his Memories lend a share of his peak (a tenth at first, all of it at the end)
+    const kit = KITS[p.cls], power = p.linked ? linkPower(p.link) * memoryShare(p.memory || 0) : 0;
     const hpK = full || !p.maxHp ? 1 : p.hp / p.maxHp, mpK = full || !p.maxMp ? 1 : p.mp / p.maxMp;
     p.mult = linkMult(power);
     p.maxHp = Math.round(kit.hp * p.mult * (p.vigour ?? 1) * levelHp(p.level || 1) * Math.max(0.3, 1 + M(p, 'hp'))); // (0.99.24) weak when he arrives; stronger day by day; (0.99.36) and by level; (0.99.37) talents
@@ -319,6 +322,16 @@ export class LandWorld {
     const p = this.players.get(pid);
     if (!p) return;
     p.link = link || {};
+    this.refit(p);
+  }
+
+  /** (1.5) How many of his Memories are back (0 to MEMORY_MAX): a share of his peak, and the Link's perks. */
+  setMemory(pid, m) {
+    const p = this.players.get(pid);
+    if (!p) return;
+    p.memory = Math.max(0, Math.min(MEMORY_MAX, m | 0));
+    p.mem = memoryPerks(p.memory);
+    p.memMods = { critMult: p.mem.critMult };
     this.refit(p);
   }
 
@@ -974,14 +987,14 @@ export class LandWorld {
   addPhase(p, n) {
     if (!p.phaseOn || p.phaseT > 0) return;
     const was = p.phase;
-    p.phase = Math.min(PHASE.max, p.phase + n);
+    p.phase = Math.min(PHASE.max, p.phase + n * ((p.mem && p.mem.phaseFill) || 1)); // (1.5) a Memory: it fills faster
     if (was < PHASE.max && p.phase >= PHASE.max) this.emit('cast', { pid: p.pid, skill: 'phaseFull', x: p.x, z: p.z });
   }
   /** (1.3.2) V with the gauge full: the Phasewalk begins. */
   phasewalk(p) {
     if (p.dead || !this.ready(p, 'V')) return;
     p.phase = 0;
-    p.phaseT = PHASE.time;
+    p.phaseT = PHASE.time + ((p.mem && p.mem.phaseTime) || 0); // (1.5) a Memory: a second longer
     p.phaseStrike = { t: 0 }; // (1.4.2) and a beat later, the path's own blow
     p.calm = 0;
     this.emit('cast', { pid: p.pid, skill: 'phase', x: p.x, z: p.z, t: PHASE.time });
@@ -1003,8 +1016,8 @@ export class LandWorld {
     const was = b.held;
     b.held = false;
     if (!was || !b.stored || b.dead) { b.stored = 0; return; }
-    const n = Math.round(b.stored * PHASE.burst);
     const by = this.players.get(b.storedBy) || { pid: b.storedBy, cls: 'warrior', hp: 1, maxHp: 1, calm: 0, mult: 1 };
+    const n = Math.round(b.stored * PHASE.burst * ((by.mem && by.mem.burst) || 1)); // (1.5) Who You Were: twice over
     b.stored = 0;
     this.emit('rupture', { id: b.id, pid: by.pid, dmg: n, x: b.x, z: b.z });
     this.hurt(b, by, n, 0, false);
@@ -1021,7 +1034,7 @@ export class LandWorld {
       for (const b of this.beastsNear(p.x + fx * K.len / 2, p.z + fz * K.len / 2, K.len / 2 + K.w)) {
         const rx = b.x - p.x, rz = b.z - p.z, along = rx * fx + rz * fz, side = Math.abs(rx * -fz + rz * fx);
         if (along < -1 || along > K.len + rad(b) || side > hw + rad(b)) continue;
-        this.hurt(b, p, this.might(p, 'melee') * K.mult);
+        this.hurt(b, p, this.might(p, 'melee') * K.mult * ((p.mem && p.mem.strike) || 1));
       }
       this.emit('cast', { pid: p.pid, skill: 'rend', x: p.x, z: p.z, f: p.facing, len: K.len, w: K.w });
       p.phaseStrike = null;
@@ -1033,7 +1046,7 @@ export class LandWorld {
       // (1.4.3) the nearest held ones within reach (the hold itself now reaches everything in sight)
       const near = this.beastsNear(p.x, p.z, K.reach).filter((b) => b.held && !b.dead).sort((a, b) => dHypot(a.x - p.x, a.z - p.z) - dHypot(b.x - p.x, b.z - p.z)).slice(0, K.most);
       for (const b of near) {
-        this.hurt(b, p, this.might(p, 'proj') * K.mult, 1);
+        this.hurt(b, p, this.might(p, 'proj') * K.mult * ((p.mem && p.mem.strike) || 1), 1);
         hit.push(b.id);
       }
       this.emit('cast', { pid: p.pid, skill: 'tears', x: p.x, z: p.z, ids: hit, n: S.n });

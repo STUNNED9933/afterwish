@@ -14,6 +14,8 @@ import { AUGMENTS } from './sim/augments.js';
 import { Renderer } from './render/renderer.js';
 import { loadStats } from './render/rigged.js';
 import { Loading } from './ui/loading.js';
+import { memoryOf, echoOf } from './lacuna/memory.js';
+import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
 import { Hud, Tooltip, svg } from './ui/hud.js';
 import { Inventory, itemCell } from './ui/inventory.js';
 import { Town } from './ui/town.js';
@@ -202,7 +204,20 @@ function start(hot = {}) {
   let caseShift = false; // Shift held: the other view, for as long as it is held
   let caseSaveT = null;
   let caseScanAt = 0;
+  /** (1.5) What the hero has become in Lacuna (this browser's story there): his level and Memories, for the echo. */
+  function lacunaEchoNow() {
+    try {
+      const s = JSON.parse(localStorage.getItem('lacuna-story-v1') || 'null');
+      if (!s) return null;
+      const level = lacunaLevelOf(s.xp || 0).level;
+      return { level, memory: memoryOf({ stage: s.stage, vesper: s.vesper, phase: s.phase, level, rift: (s.gear && s.gear.rift) || 0 }) };
+    } catch {
+      return null;
+    }
+  }
   function makeWorld(opts) {
+    // (1.5) the echo of the other side rides on the save (so a server world honours it too)
+    if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
     const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs }, opts));
     renderer.setHeroClass(w.cls);
     setGearClass(w.cls);

@@ -12,7 +12,7 @@
   #stats { position: fixed; left: 10px; top: 10px; padding: 8px 10px; background: rgba(10, 14, 24, 0.72); color: #e8eefc; font: 12px/1.5 ui-monospace, monospace; border-radius: 6px; pointer-events: none; }
   #stats b { color: #9fe8a8; font-size: 14px; }
   /* (1.4.3) gear, web and journal by the skills, each with its key; gear glows while new finds wait */
-  #menukeys { position: fixed; right: 26px; bottom: 132px; display: flex; gap: 6px; z-index: 5; }
+  #menukeys { position: fixed; right: 26px; bottom: 150px; display: flex; gap: 6px; z-index: 5; }
   #menukeys button { position: relative; padding: 4px 9px; border: 0; border-radius: 8px; background: rgba(8, 12, 22, 0.78); color: #dfe6f3; font: 700 12px system-ui; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); cursor: pointer; }
   #menukeys kbd { margin-left: 4px; padding: 0 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); font: 700 11px system-ui; }
   #menukeys button.new { box-shadow: inset 0 0 0 1.5px #ffcf5a, 0 0 12px rgba(255, 200, 80, 0.55); color: #fff3cf; animation: mk-new 1.2s ease-in-out infinite alternate; }
@@ -152,8 +152,18 @@
   #screenfx.phase { opacity: 1; animation: phase-in 0.45s ease-out; background: var(--cracks, none) center / 100% 100% no-repeat, radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 50%, rgba(12, 9, 4, 0.55) 100%); transition: opacity 0.2s; }
   @keyframes phase-in { from { filter: brightness(2.2); opacity: 0.4; } to { filter: none; opacity: 1; } }
   canvas { transition: filter 0.25s; }
-  #skillbar .sk.phase .skill-ic { --hue: #8fe8ff; }
-  #skillbar .sk.phase.full .skill-ic { box-shadow: inset 0 0 0 2.5px #b48cff, 0 0 18px #8f6bff; animation: sk-on 0.6s ease-in-out infinite alternate; }
+  /* (1.5) Phasewalk: the Link's ultimate. The largest button, gold; a thick border fills round it with the gauge;
+     full, it shines and a light runs round it; in use, it counts down */
+  #skillbar .sk.ult { width: 88px; margin-left: 6px; }
+  #skillbar .sk.ult .skill-ic { --hue: #ffc85a; background: radial-gradient(circle at 50% 38%, #3a2a10, #120d05 75%); }
+  #skillbar .sk.ult .skill-ic svg { width: 58%; height: 58%; }
+  #skillbar .sk.ult > .charge { inset: auto; left: -8px; top: -8px; width: calc(100% + 16px); aspect-ratio: 1; z-index: 3; pointer-events: none; background: conic-gradient(from -90deg, #ffe7a0, #ffb21e calc(var(--ch, 0) * 360deg), rgba(255, 255, 255, 0.08) 0); -webkit-mask: radial-gradient(circle, transparent 60%, #000 61.5%); mask: radial-gradient(circle, transparent 60%, #000 61.5%); filter: drop-shadow(0 0 4px rgba(255, 178, 30, 0.6)); }
+  #skillbar .sk.ult .n { font-size: 15px; color: #ffe7a0; align-items: end; padding-bottom: 6px; }
+  #skillbar .sk.ult.full .skill-ic { box-shadow: inset 0 0 0 3px #ffd36a, 0 0 26px rgba(255, 190, 60, 0.85); animation: sk-on 0.55s ease-in-out infinite alternate; }
+  #skillbar .sk.ult.full::before { content: ''; position: absolute; left: 50%; top: 0; width: calc(100% + 18px); aspect-ratio: 1; transform: translate(-50%, -9px); border-radius: 50%; pointer-events: none; z-index: 4;
+    background: conic-gradient(from var(--spin, 0deg), transparent 0 70%, #ffffff 82%, transparent 90%); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); animation: oath-spin 1.4s linear infinite; }
+  #skillbar .sk.ult.full::after { content: 'READY'; position: absolute; left: 50%; top: -22px; transform: translateX(-50%); font: 900 italic 11px system-ui; letter-spacing: 2px; color: #ffd36a; text-shadow: 0 0 8px #ffb21e, 0 1px 2px #000; }
+  #skillbar .sk.ult.on .skill-ic { box-shadow: inset 0 0 0 3px #fff3cf, 0 0 30px rgba(255, 220, 140, 0.9); }
   #lesson { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); z-index: 30; pointer-events: none; text-align: center; color: #fff; font: 600 16px system-ui; text-shadow: 0 2px 4px #000, 0 0 12px rgba(120, 200, 255, 0.6); }
   #lesson b { display: inline-block; margin: 0 4px; padding: 2px 9px; border-radius: 6px; background: rgba(10, 16, 30, 0.85); box-shadow: inset 0 0 0 1.5px #8fe8ff, 0 0 12px rgba(120, 200, 255, 0.6); font: 900 18px system-ui; letter-spacing: 1px; }
   #lesson.hidden { display: none; }

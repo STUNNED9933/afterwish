@@ -12,6 +12,7 @@
 // (phase 2) The Dimension Link comes from the account's characters when signed in (linkOf), else from the page.
 // No storage and no save: the test land keeps nothing. It is behind the server world's passcode.
 import { LandWorld, TICK, SPEED, KITS, LINK_SLOTS, MOVE, ACTS, PHASE } from './sim.js';
+import { memoryCap } from './memory.js';
 import { Interest, SEND_HZ } from './net.js';
 import { TOWN, HALF } from './land.js';
 import { EMOTE_IDS, EMOTICONS } from './emotes.js';
@@ -65,6 +66,7 @@ export class LandRoom {
     }
     else if (msg.t === 'jump') this.world.jump(m.pid);
     else if (msg.t === 'scene') { const p = this.world.players.get(m.pid); if (p) p.scene = msg.on === true; } // (1.4.2) in a cutscene: beasts leave him be
+    else if (msg.t === 'memory') { const p = this.world.players.get(m.pid); if (p) this.world.setMemory(m.pid, Math.min(num(msg.m, 0, 6) ?? 0, memoryCap(p.level || 1))); } // (1.5) a Memory came back (no more than his level allows)
     else if (msg.t === 'phaseOn') this.world.openPhase(m.pid); // (1.3.2) the Phasewalk opened (in the fight with Vesper)
     else if (msg.t === 'slide') { const p = this.world.players.get(m.pid); if (p && !p.dead) this.world.emit('cast', { pid: m.pid, skill: 'slide', x: p.x, z: p.z, dur: MOVE.slideDur }); } // (0.99.35) for others to draw
     else if (msg.t === 'aim') { const ax = num(msg.ax, -HALF, HALF), az = num(msg.az, -HALF, HALF); if (ax !== null && az !== null) this.world.aim(m.pid, ax, az); } // (0.99.25) a drawn Deadeye following the aim
@@ -97,7 +99,7 @@ export class LandRoom {
     const src = fromAccount || (msg.link && typeof msg.link === 'object' ? msg.link : {});
     for (const slot of LINK_SLOTS) { const v = num(src[slot], 0, 30); if (v) link[slot] = Math.floor(v); }
     // (0.99.22) the Link sleeps until the story wakes it (the page says so for now; with accounts, the server will)
-    const p = this.world.addPlayer(pid, at, { cls, link, linked: msg.linked === true, phaseOn: msg.phaseOn === true, vigour: num(msg.vigour, 0.5, 1) ?? 1, level: num(msg.level, 1, 60) ?? 1 });
+    const p = this.world.addPlayer(pid, at, { cls, link, linked: msg.linked === true, phaseOn: msg.phaseOn === true, vigour: num(msg.vigour, 0.5, 1) ?? 1, level: num(msg.level, 1, 60) ?? 1 , memory: Math.min(num(msg.memory, 0, 6) ?? 0, memoryCap(num(msg.level, 1, 60) ?? 1)) });
     p.driven = true; // moved by its own browser (checked), not by the sim
     if (Array.isArray(msg.web)) this.world.setWeb(pid, msg.web); // (0.99.37) talents
     if (msg.worn && typeof msg.worn === 'object') this.world.setGear(pid, msg.worn); // (1.1) gear

@@ -155,7 +155,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // a clear spot on the meadow, a beast placed there by hand
   const setup = (cls, link = all(10)) => {
     const w = new LandWorld({ flat: true });
-    const p = w.addPlayer(1, { x: 60, z: 60 }, { cls, link, linked: true });
+    const p = w.addPlayer(1, { x: 60, z: 60 }, { cls, link, linked: true, memory: 6 }); // (1.5) at his peak: every Memory back (the numbers below are the Link's full strength)
     p.x = 60; p.z = 60;
     for (const b of w.beasts) { b.dead = true; b.diedAt = 1e9; } // the land emptied for the test
     const put = (type, x, z) => { const b = w.beasts.find((q) => q.type === type && q.dead && q.diedAt === 1e9); b.dead = false; b.hp = b.maxHp; b.x = b.hx = x; b.z = b.hz = z; b.state = 'idle'; b.chunk = chunkOf(x, z).i; w.byChunk.forEach((l) => { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); }); w.byChunk[b.chunk].push(b); return b; };
@@ -350,6 +350,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // (1.3.2) the Phasewalk: shut until the Link opens it; filled only by fighting well; V when full; haste while it lasts
   {
     const { w, p, put } = setup('warrior');
+    w.setMemory(1, 1); // (1.5) the Link just woken: no Memory's perks yet
     const wf = put('wolf', 61.5, 60);
     wf.hp = wf.maxHp = 1e6;
     w.hurt(wf, p, 1);
@@ -389,6 +390,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // what is held, the blow kept until time lets go, then landing at once, 1.3 times over
   {
     const { w, p, put } = setup('warrior');
+    w.setMemory(1, 1); // (1.5) the Link just woken: no Memory's perks yet
     w.openPhase(1);
     const wf = put('wolf', p.x + 2, p.z);
     wf.hp = wf.maxHp = 1e7;
@@ -409,6 +411,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   {
     const { w, p, put } = setup('archer');
     w.openPhase(1, true);
+    w.setMemory(1, 1);
     const ws = [0, 1, 2].map((i) => { const b = put('wolf', p.x + 6 + i * 2, p.z + i - 1); b.hp = b.maxHp = 1e7; return b; });
     w.act(1, 'V', 0, 0);
     steps(w, 3);
@@ -451,6 +454,16 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     g.worn.helm = { id: 'h', slot: 'helm', r: 2, ilvl: 10, base: 'Banded Helm', aff: [['hp', 0.05]] };
     check('...salvage takes a worse common piece, never a locked one, nor an upgrade', bulkable(junk, g, 20, 'warrior') && !bulkable({ ...junk, locked: true }, g, 20, 'warrior') && !bulkable(sword, g, 20, 'warrior'));
   }
+  // (1.5) the Memories' perks: Phasewalk fills faster, lasts longer, strikes and bursts harder
+  {
+    const { w, p, put } = setup('warrior');
+    w.openPhase(1);
+    w.setMemory(1, 6);
+    p.phase = 0; w.addPhase(p, 10);
+    const t0 = PHASE.time;
+    p.phase = PHASE.max; w.act(1, 'V', 0, 0); w.step(TICK);
+    check('Memory perks (1.5): at his peak Phasewalk fills 20% faster and lasts a second longer', Math.abs(p.phaseT - (t0 + 1 - TICK)) < 0.05, p.phaseT.toFixed(2));
+  }
   // (1.4.2) in a cutscene, the land's beasts leave you be: a chasing one gives up and goes home, an idle one never wakes
   {
     const { w, p, put } = setup('warrior');
@@ -466,6 +479,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // (1.4.2) the world round a Phasewalker is held in time: a beast near him all but stops, one far off does not
   {
     const { w, p, put } = setup('warrior');
+    w.setMemory(1, 1); // (1.5) the Link just woken: no Memory's perks yet
     w.openPhase(1, true);
     const nearW = put('wolf', p.x + 6, p.z), farW = put('wolf', p.x + 40, p.z);
     for (const b of [nearW, farW]) { b.hp = b.maxHp = 1e6; }
@@ -552,7 +566,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   const conn = () => { const c = {}; box.set(c, []); return c; };
   const run = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) room.tick(1 / 60); };
   const a = conn(), b = conn();
-  room.message(a, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'Signed', cls: 'archer', session: 'good', linked: true, link: { weapon: 30, helm: 30, chest: 30, boots: 30, ring: 30 } });
+  room.message(a, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'Signed', cls: 'archer', session: 'good', linked: true, level: 60, memory: 6, link: { weapon: 30, helm: 30, chest: 30, boots: 30, ring: 30 } });
   room.message(b, { t: 'hello', v: LACUNA_NET, pass: 'stun', name: 'Guest', cls: 'warrior', session: 'nope', link: { weapon: 99, helm: 'x' } });
   const wa = box.get(a).find((m) => m.t === 'welcome'), wb = box.get(b).find((m) => m.t === 'welcome');
   check('Lacuna server combat: signed in, the Link is your account\'s own Eternal gear (not what the page claims)', wa.linkFrom === 'account' && wa.link.weapon === 15 && room.world.players.get(wa.pid).mult > 3);
@@ -774,8 +788,19 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const w = new LW({ flat: true });
   const all = { weapon: 10, helm: 10, chest: 10, boots: 10, ring: 10 };
   const asleep = w.addPlayer(1, undefined, { cls: 'warrior', link: all });
-  const awake = w.addPlayer(2, undefined, { cls: 'warrior', link: all, linked: true });
+  const awake = w.addPlayer(2, undefined, { cls: 'warrior', link: all, linked: true, memory: 6 });
   check('The Link sleeps until the story wakes it: Eternal gear lends nothing before (x1), x3 after', asleep.mult === 1 && Math.abs(awake.mult - 3) < 1e-9);
+  {
+    // (1.5) Memories: he remembers a tenth of who he was at first, more with each Memory, all of it at the end
+    const { memoryOf, memoryShare, memoryCap, echoOf } = await import('../src/lacuna/memory.js');
+    const fresh = w.addPlayer(3, undefined, { cls: 'warrior', link: all, linked: true });
+    check('Memories (1.5): a hero just through the tear has a tenth of his peak (x1.2 of x3)', Math.abs(fresh.mult - (1 + (3 - 1) * 0.1)) < 1e-9, fresh.mult);
+    w.setMemory(3, 3);
+    check('...each Memory back returns more of it (The White Keep: half)', Math.abs(fresh.mult - 2) < 1e-9, fresh.mult);
+    check('...Memories come back with the story, then level and the rift', memoryOf({ stage: 'path' }) === 0 && memoryOf({ stage: 'mourning', vesper: 'dead' }) === 1 && memoryOf({ stage: 'act2', vesper: 'dead', level: 30 }) === 4 && memoryOf({ stage: 'act2', vesper: 'dead', level: 60, rift: 20 }) === 6 && memoryOf({ stage: 'act2', vesper: 'dead', level: 60, rift: 5 }) === 4);
+    check('...the server caps what a page claims by level (a level-10 hero cannot have Who You Were)', memoryCap(10) === 3 && memoryCap(60) === 6);
+    check('...and the other way: the first world is stronger for him (+30% at level 60, +12% for every Memory)', Math.abs(echoOf({ level: 60, memory: 6 }) - 0.42) < 1e-9 && echoOf({ level: 10, memory: 6 }) === 10 * 0.005 + 3 * 0.02 && echoOf(null) === 0);
+  }
   console.log(`${pass} passed, ${failed} failed (after the Link)`);
 }
 

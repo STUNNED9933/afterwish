@@ -23,6 +23,7 @@ import { groundAt, heightAt, BEASTS, CRYSTAL, TRAINING, WELL, WATCHTOWER, TOWN }
 import { placeBuilding } from '../render/buildings.js';
 import { loadRigged, loadWeapon, instantiate, RIGGED, preload, loadStats } from '../render/rigged.js';
 import { Loading } from '../ui/loading.js';
+import { MEMORIES, MEMORY_MAX, memoryOf, memoryShare } from './memory.js';
 import { Interest, SEND_HZ, apply, decode, PLAYER_ID } from './net.js';
 import { LACUNA_NET } from './room.js';
 import { SERVERS } from '../net/servers.js';
@@ -73,7 +74,9 @@ if (saved.xp === undefined) {
   for (const st of STAGE_ORDER.slice(0, Math.max(0, at))) if (QUEST_XP[st]) { saved.xp += QUEST_XP[st]; saved.xpq[st] = true; }
   saved.xp += Object.keys(saved.tricks || {}).length * TRICK_XP;
 }
-const me = world.addPlayer(1, undefined, { cls: startCls, link: linkNow(), linked: linkAwake, vigour: startVig, level: levelOf(saved.xp).level, phaseOn: !!saved.phase });
+// (1.5) the Link's Memories: how much of who he was is back (from the story, his level and how deep he has gone in the rift)
+const memoryFrom = (s, level) => memoryOf({ stage: s.stage, vesper: s.vesper, phase: s.phase, level, rift: (s.gear && s.gear.rift) || 0 });
+const me = world.addPlayer(1, undefined, { cls: startCls, link: linkNow(), linked: linkAwake, vigour: startVig, level: levelOf(saved.xp).level, phaseOn: !!saved.phase, memory: memoryFrom(saved, levelOf(saved.xp).level) });
 // (1.2) sound: music, effects, ambience (sound.js); audio starts at the first click or key
 const sound = new LandSound();
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.unlock(), true);
@@ -287,7 +290,7 @@ function joinServer() {
   try { ws = new WebSocket(serverBase() + '/lacuna'); } catch (err) { return mpStatus('That server address does not look right.'); }
   ws.binaryType = 'arraybuffer';
   net = { ws, ready: false, pid: 0, bytes: 0, ping: 0, sentAt: 0, pingAt: 0, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) };
-  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
+  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, memory: me.memory || 0, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
   ws.onmessage = (e) => {
     if (!net) return;
     if (typeof e.data !== 'string') {
@@ -616,7 +619,8 @@ $('chat-in').addEventListener('keydown', (e) => {
  * in a chip, and its cooldown as a sweep that unwinds. The blow (left click, a ring round it while a heavy blow
  * charges, and COUNTER over it after a perfect dodge), the dodge (Shift), then Q, E and R (the biggest).
  */
-const SKILL_SLOTS = [['basic', 'LMB', 'small'], ['D', 'Shift', 'small'], ['V', 'V', 'small phase'], ['Q', 'Q', ''], ['E', 'E', ''], ['R', 'R', 'big']];
+// (1.5) Phasewalk, the Link's own: the largest, last, its border filling as the gauge does (as an ultimate's does)
+const SKILL_SLOTS = [['basic', 'LMB', 'small'], ['D', 'Shift', 'small'], ['Q', 'Q', ''], ['E', 'E', ''], ['R', 'R', 'big'], ['V', 'V', 'ult phase']];
 const slotWas = {};
 function drawSkills() {
   const kit = KITS[me.cls];
@@ -630,7 +634,7 @@ function drawSkills() {
     d.id = 'sk-' + k;
     d.style.setProperty('--hue', CLASS_HUE[me.cls] || CLASS_HUE.warrior);
     const cost = k === 'basic' || k === 'D' || k === 'V' ? '' : s.manaText ? (s.mana ? `${s.mana}+` : '') : String(s.mana);
-    d.innerHTML = `<div class="skill-ic">${k === 'basic' || k === 'V' ? '<div class="charge"></div>' : ''}${glyph(icons[k])}<div class="cd"></div><div class="n"></div></div><span class="m">${cost}</span><span class="k">${key}</span>`;
+    d.innerHTML = `${k === 'V' ? '<div class="charge"></div>' : ''}<div class="skill-ic">${k === 'basic' ? '<div class="charge"></div>' : ''}${glyph(icons[k])}<div class="cd"></div><div class="n"></div></div><span class="m">${cost}</span><span class="k">${key}</span>`;
     $('skills').appendChild(d);
     slotWas[k] = 0;
   }
@@ -650,9 +654,27 @@ function countHit() {
 function drawLink() {
   if (!linkAwake) { $('link').textContent = 'Dimension Link: asleep · something is missing'; return; }
   const L = net && net.ready ? me.link : linkNow();
-  const lv = LINK_SLOTS.map((s) => (L && L[s]) || 0);
+  const peak = linkPower(L), share = memoryShare(me.memory || 0);
   const from = TRY[tryAt] !== null && !(net && net.ready && linkFromLabel) ? `trying level ${TRY[tryAt]} in every slot (L)` : linkFromLabel || 'your Eternal gear';
-  $('link').textContent = `Dimension Link ×${linkMult(linkPower(L)).toFixed(2)} · Eternal ${lv.join(' / ')} · ${from}`;
+  // (1.5) what he remembers of who he was, and what that lends him now
+  $('link').textContent = `Dimension Link ×${linkMult(peak * share).toFixed(2)} · Memories ${me.memory || 0} / ${MEMORY_MAX} (${Math.round(share * 100)}% of ×${linkMult(peak).toFixed(2)}) · ${from} · J for more`;
+}
+/** (1.5) Memories come back as he lives here: applied (here and on the server) and told, once each. */
+function checkMemory() {
+  const m = memoryFrom(story, me.level || 1);
+  if (m === (me.memory || 0)) return;
+  const was = me.memory || 0;
+  world.setMemory(1, m);
+  if (net && net.ready) net.send({ t: 'memory', m });
+  drawLink();
+  if (m > was && m > (story.memSeen || 0)) {
+    story.memSeen = m;
+    saveStory(story);
+    const M2 = MEMORIES[m];
+    toast(`A memory returns: ${M2.name}`, `${Math.round(M2.share * 100)}% of who you were · ${M2.perk}`);
+    sound.play('phaseFull', me.x, me.z);
+    screenFx('gold', 600);
+  }
 }
 function drawHud() {
   const kit = KITS[me.cls];
@@ -671,9 +693,10 @@ function drawHud() {
     if (!el) continue;
     if (k === 'V') {
       // (1.3.2) the Phasewalk gauge: a ring that fills; full, it glows; in one, the seconds left
-      el.querySelector('.charge').style.setProperty('--ch', (me.phaseT > 0 ? me.phaseT / PHASE.time : me.phase / PHASE.max).toFixed(3));
-      el.classList.toggle('full', me.phase >= PHASE.max || me.phaseT > 0);
-      el.querySelector('.n').textContent = me.phaseT > 0 ? Math.ceil(me.phaseT) : '';
+      el.querySelector('.charge').style.setProperty('--ch', (me.phaseT > 0 ? me.phaseT / (PHASE.time + ((me.mem && me.mem.phaseTime) || 0)) : me.phase / PHASE.max).toFixed(3));
+      el.classList.toggle('full', me.phase >= PHASE.max && !(me.phaseT > 0));
+      el.classList.toggle('on', me.phaseT > 0);
+      el.querySelector('.n').textContent = me.phaseT > 0 ? Math.ceil(me.phaseT) : me.phase >= PHASE.max ? '' : `${Math.floor(me.phase)}%`;
       continue;
     }
     const s = k === 'basic' ? kit.basic : k === 'D' ? null : kit[k];
@@ -1493,8 +1516,17 @@ function drawJournal() {
   av.push(`<div class="jq repeat ${farm ? '' : 'done'}"><b>The Ash Rift</b><span>Five waves of the Unbound at the circle under the old watchtower (north), then a chest for all who stood in it. Higher tiers, better chests.</span><small>${farm ? `The watchtower's circle · best cleared: tier ${gear().rift || 0} · next: tier ${(gear().rift || 0) + 1}` : 'Opens once you have chosen a path (Quest 3)'}</small></div>`);
   av.push(`<div class="jq repeat"><b>World bosses</b><span>${Object.values(BOSSES).map((B) => B.name).join(', ')}: one in each wild corner of the land, back every twelve minutes or so. Mind the red circles: get out of them, roll, or jump.</span><small>Ashmaw in the far Wakewood (south-west) · Old Gorge in the far meadows (south-east) · the Cairn King on the far stony ground (north-east)</small></div>`);
   av.push(`<div class="jq repeat"><b>Elites and rare beasts</b><span>Ash-touched beasts (ember-glowing, bigger) always drop gear. Rarer still, named beasts (violet) drop the best of it, and now and then a unique.</span><small>Anywhere wild: the further from Sunmere, the more beasts there are</small></div>`);
+  // (1.5) the Dimension Link: who he was, and how much of it is back
+  const peak = linkPower(net && net.ready ? me.link : linkNow()), mem = me.memory || 0;
+  av.push(`<div class="jgroup qk feature">◈ The Dimension Link: Memories<small>Who you were in the other world (your Eternal gear there: Link ×${linkMult(peak).toFixed(2)} at your peak). Each Memory returns more of it, and a perk. What you become here strengthens every hero of yours there: +${Math.round(((me.level || 1) * 0.005 + mem * 0.02) * 100)}% health and power now.</small></div>`);
+  for (const [i, M2] of MEMORIES.entries()) {
+    const back = i <= mem;
+    av.push(`<div class="jq feature ${back ? '' : 'done'}"><b>${back ? '◆' : '◇'} ${M2.name}${back ? '' : ' (not yet)'}</b><span>${Math.round(M2.share * 100)}% of who you were · ${M2.perk}</span>${back ? '' : `<small>${MEMORY_HINTS[i] || ''}</small>`}</div>`);
+  }
   $('j-avail').innerHTML = av.join('');
 }
+// (1.5) how each Memory comes back, said plainly in the journal
+const MEMORY_HINTS = ['', 'In the fight with Vesper, when the Link wakes.', 'Report to the Guild after the three contracts.', 'At the end of Act I, at the circle under the watchtower.', 'At level 30.', 'At level 45, with the Ash Rift beaten at tier 10.', 'At level 60, with the Ash Rift beaten at tier 20.'];
 function toggleJournal() {
   sound.play('ui');
   const open = $('journal').classList.contains('hidden');
@@ -3006,7 +3038,7 @@ function frame(now) {
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.add('hidden');
   // (1.4.2) walking stays on until Ctrl or C again: say so for as long as it is on (the note goes in 4 s, and
   // players were left walking without knowing how to run)
-  if ((menuKeysT -= dt) <= 0) { menuKeysT = 1; drawMenuKeys(); } // (1.4.3) the web's key appears once a path is chosen
+  if ((menuKeysT -= dt) <= 0) { menuKeysT = 1; drawMenuKeys(); if (!cutscene.active) checkMemory(); } // (1.4.3) the web's key appears once a path is chosen; (1.5) a Memory back?
   $('walkchip').classList.toggle('hidden', !walking || cutscene.active || !!hero.anim.carry);
   $('hurt').style.opacity = hurtT > 0 ? String((hurtT -= dt) / 0.35) : '0';
   if (chatLines.length) {

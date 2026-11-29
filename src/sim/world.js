@@ -9,6 +9,7 @@
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
 /** Commands that mean a player is at the keys (anything else, like sorting the bag, does not). */
@@ -552,6 +553,7 @@ export class World {
       keep: null, // (0.80) the account's Wishkeep, set like gold from outside (main.js, the server): never in this hero's save
       autoScrapAt: Number.isInteger(save?.autoScrapAt) && save.autoScrapAt >= 0 && save.autoScrapAt < IMMORTAL ? save.autoScrapAt : null, // (0.75.3)
       autoScrapKeep: keepList(save?.autoScrapKeep), // (1.3.2) the rarities ticked under Never scrap: auto-scrap never takes them
+      lacunaEcho: save?.lacunaEcho && typeof save.lacunaEcho === 'object' ? { level: Number(save.lacunaEcho.level) || 0, memory: Number(save.lacunaEcho.memory) || 0 } : null, // (1.5) what he has become on the other side
       autoScrapCustom: !!save?.autoScrapCustom, // (1.3.2) "everything not ticked under Never scrap" (shown as Custom)
       eternalVet: save?.eternalVet === true, // (0.74) the once-only thanks for those who beat the Granted at their hardest
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
@@ -764,6 +766,10 @@ export class World {
       lifesteal: g.lifesteal + m.lifesteal,
       regen: 1 + 0.1 * p.level,
     };
+    // (1.5) the echo of the other side: what he has become in Lacuna (his level and Memories) makes every hero here
+    // stronger: up to +42% health and power (lacuna/memory.js)
+    const echo = echoOf(p.lacunaEcho);
+    if (echo > 0 && !p.possess) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + echo)); p.stats.ad = Math.round(p.stats.ad * (1 + echo)); }
     if (p.wished && p.wished.speed) {
       // The Asker's speed (0.40): for the rest of the fight
       p.stats.ms *= 1 + 0.2 * p.wished.speed;
@@ -809,6 +815,7 @@ export class World {
       eternalAuto: p.eternalAuto,
       autoScrapAt: p.autoScrapAt,
       autoScrapKeep: p.autoScrapKeep,
+      lacunaEcho: p.lacunaEcho || null, // (1.5)
       autoScrapCustom: p.autoScrapCustom,
       eformOff: !!p.eformOff,
       skillPoints: p.skillPoints,

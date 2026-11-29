@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     pg = b.new_page(viewport={'width': 800, 'height': 500})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script("if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('lacuna-story-v1', JSON.stringify({stage:'contracts', learned:['combo']})); }")
+    pg.add_init_script("if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('lacuna-story-v1', JSON.stringify({stage:'act2', talesDone: {staff: true}, learned:['combo']})); }")
     pg.goto(URL)
     pg.wait_for_function('() => window.land && window.land.__bot', timeout=60000)
     pg.wait_for_timeout(4000)

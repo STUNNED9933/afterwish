@@ -138,7 +138,8 @@ export class Cutscene {
     if (!h) return null;
     const dx = h[0] - cam[0], dz = h[2] - cam[2], L2 = dx * dx + dz * dz || 1;
     const bodies = [];
-    for (const [id, a] of this.actors) if (id !== who && id !== to && a.group && a.group.visible !== false) bodies.push({ id, x: a.x, z: a.z, r: 0.32, tall: 1.8 });
+    // (1.5.1) as tall as they are now: someone lying on the ground does not stand in the way of a shot over them
+    for (const [id, a] of this.actors) if (id !== who && id !== to && a.group && a.group.visible !== false) { const up = a.headUp ? a.headUp() : null; bodies.push({ id, x: a.x, z: a.z, r: up !== null && up < 0.9 ? 0.6 : 0.32, tall: up !== null ? up + 0.2 : 1.8 }); }
     if (who !== 'hero' && to !== 'hero') bodies.push({ id: 'hero', x: this.ctx.me.x, z: this.ctx.me.z, r: 0.25, tall: 1.05 });
     for (const b of this.ctx.beasts ? this.ctx.beasts() : []) bodies.push({ id: b.type || 'beast', x: b.x, z: b.z, r: b.type === 'dummy' ? 0.5 : (b.r || 0.6), tall: b.type === 'dummy' ? 2.0 : 1.4 });
     for (const o of bodies) {

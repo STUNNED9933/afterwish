@@ -19,7 +19,7 @@ export function statueColour(spec, out = new THREE.Color()) {
 }
 
 /** The model posed and baked into one still, thinned mesh (in the body's own space: +Z its front, y up). */
-export function bakeStatue(tpl, spec, cells = 22) {
+export function bakeStatue(tpl, spec, cells = 15) {
   const plain = { ...spec, tint: undefined, dark: undefined, vary: undefined, glow: undefined, weapon: undefined };
   const body = makeCreature(tpl, plain);
   for (let i = 0; i < 4; i++) body.update(0.05, { moving: false }); // settled into its idle
@@ -106,7 +106,7 @@ export class Statues {
   make(s, cap) {
     const mesh = new THREE.InstancedMesh(s.geo, s.mat, cap);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
-    mesh.castShadow = true;
+    mesh.castShadow = false; // (a still body at thirty metres and more: its shadow would double its cost for nothing)
     mesh.frustumCulled = false;
     mesh.count = 0;
     this.scene.add(mesh);

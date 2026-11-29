@@ -501,7 +501,14 @@ function prepare(spec, gltf) {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
-      o.frustumCulled = false; // skinned bounds do not follow the animation
+      // (1.5.1) skinned bounds do not follow the animation, so they were never culled: every body was drawn (and drawn
+      // again into the shadows) wherever it was, behind you or a field away. Now each has a sphere from its rest pose,
+      // made twice as wide (room for a swing, a crouch, a fall), and is culled like anything else. Copies share it.
+      if (o.isSkinnedMesh) {
+        o.computeBoundingSphere();
+        o.boundingSphere.radius *= 2;
+        o.frustumCulled = true;
+      } else o.frustumCulled = false;
       o.geometry.userData.keep = true; // shared by every copy
       const m = o.material;
       if (m && m.map) m.map.userData.keep = true;

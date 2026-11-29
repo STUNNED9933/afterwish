@@ -404,6 +404,15 @@ export class Actor {
     if (this.blade && this.limbs && this.armed && this.swordT >= 1 && !this.spec.weapon.staff) keepBladeOut(this.limbs, this.blade.w, this.spec.weapon.size * 0.95, _zAxis, dt);
   }
 
+  /** (1.5.1) How high their head is above their feet now (lying down, low): or null before the body loads. */
+  headUp() {
+    if (!this.root) return null;
+    const h = this.headBone || (this.headBone = this.root.getObjectByName('Head') || null);
+    if (!h) return null;
+    this.group.updateMatrixWorld(true);
+    return h.getWorldPosition(_v).y - this.group.position.y;
+  }
+
   /** (1.5.1) What is still wrong with this body now (hands in the chest, a blade through it): for the story bot. */
   clipping() {
     if (!this.limbs) return [];

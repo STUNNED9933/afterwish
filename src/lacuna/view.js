@@ -50,6 +50,7 @@ const liveSpec = (b) => {
   return ASHEN.get(b.type);
 };
 const LIVE_R = 45, LIVE_N = 12;
+const STATUE_R = 70; // (1.5.1) still bodies out to here (the cheap shapes beyond: small and hazy by then)
 
 export const DRAW = 150; // metres of land drawn round you
 const DROP = DRAW + 50; // past this, a built chunk is taken down
@@ -490,6 +491,8 @@ export class LandView {
   statue(b, x, z) {
     const spec = liveSpec(b);
     if (!spec) return false;
+    const c = this.camera.position;
+    if ((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) > STATUE_R * STATUE_R) return false; // far off, in the haze: the cheap shape
     this.tmpM.compose(this.tmpP.set(x, this.land.heightAt(x, z), z), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
     return this.statues.put(spec, this.tmpM);
   }

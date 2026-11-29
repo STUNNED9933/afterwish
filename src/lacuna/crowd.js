@@ -170,7 +170,7 @@ export class Crowd {
     // (1.5.1) the rest, as statues of their own bodies (their cheap shapes only until a statue is ready)
     this.statues.begin();
     this.people.forEach((p, i) => {
-      if (!p.shown || real.has(i)) return;
+      if (!p.shown || real.has(i) || Math.hypot(p.x - cx, p.z - cz) > 70) return; // (far off: the cheap shape)
       this.m.compose(this.v.set(p.x, 0, p.z), this.q.setFromAxisAngle(this.up, Math.PI / 2 - p.facing), this.sc.setScalar(p.child ? 1 : p.h / 0.97));
       if (this.statues.put(p.look, this.m)) { this.bodies.setMatrixAt(i, this.hidden); this.heads.setMatrixAt(i, this.hidden); }
     });

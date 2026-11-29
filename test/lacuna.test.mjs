@@ -1397,6 +1397,12 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const step = land.props.filter((p) => p.top >= 0.8 && Math.hypot(p.x - cooper.x, p.z - cooper.z) < cooper.hw + 3);
   const roof = topAt(cooper, cooper.x, cooper.z);
   check('...the kite\'s roof can be climbed: a barrel or crate by its wall, and the roof within a jump, a double jump and a wall kick of it', cooper && step.length > 0 && roof < Math.max(...step.map((p) => p.top)) + 3 * (6.4 * 6.4) / (2 * 21) + 0.2, `${roof} ${step.map((p) => p.top)}`);
+  // (1.5.1) the town talking
+  const { CHATTER, chatterFor } = await import('../src/lacuna/chatter.js');
+  const { STAGE_ORDER } = await import('../src/lacuna/story.js');
+  check('Chatter (1.5.1): every line opens at a real stage or tale, and none is empty', CHATTER.every((c) => c.lines.length && c.lines.every((l) => l.length > 3) && (!c.from || STAGE_ORDER.includes(c.from)) && (!c.until || STAGE_ORDER.includes(c.until)) && (!c.tale || TALES[c.tale])));
+  const early = chatterFor({ stage: 'days' }), late = chatterFor({ stage: 'act2', talesDone: { kite: true } });
+  check('...what the town says follows the story (nothing of Ilse\'s death before it, the kite only after its tale)', !early.some((c) => c.from === 'mourning') && late.some((c) => c.tale === 'kite') && !chatterFor({ stage: 'act2' }).some((c) => c.tale) && !late.some((c) => c.until === 'crystal'));
   // (1.5.1) Sunmere furnished
   const props = land.props;
   const inHouse = props.filter((p) => land.houses.some((h) => { const c = Math.cos(h.rot), sn = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z; return Math.abs(dx * c + dz * sn) < h.hw + p.r * 0.5 && Math.abs(-dx * sn + dz * c) < h.hd + p.r * 0.5; }));

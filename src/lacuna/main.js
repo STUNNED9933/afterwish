@@ -35,6 +35,7 @@ import { beastGeometry } from './view.js';
 import { Coach, LESSONS } from './coach.js';
 import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
 import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
+import { chatterFor } from './chatter.js';
 import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT } from './tales.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -2773,6 +2774,42 @@ function taleGifts() { for (const id of TALE_IDS) if (taleDone(id)) for (const [
   g.position.set(OLD_ROWAN.x, heightAt(OLD_ROWAN.x, OLD_ROWAN.z), OLD_ROWAN.z);
   view.scene.add(g);
 }
+// ---- (1.5.1) the town talking: now and then someone near you says something (chatter.js has what), over their head
+let chatT = 5, chat = null;
+const chatSaid = [];
+const _cv = new THREE.Vector3();
+function chatterTick(dt) {
+  const el = $('chat-line');
+  if (cutscene.active || me.dead || !crowd.people) { if (chat) { chat = null; el.classList.add('hidden'); } return; }
+  if (chat) {
+    chat.t -= dt;
+    if (chat.t <= 0) {
+      chat.i++;
+      if (chat.i >= chat.c.lines.length) { chat = null; el.classList.add('hidden'); chatT = 9 + Math.random() * 8; return; }
+      chat.t = 2.4 + chat.c.lines[chat.i].length / 26;
+    }
+    const p = chat.who[chat.i % chat.who.length];
+    if (!p.shown || Math.hypot(p.x - me.x, p.z - me.z) > 22) { chat = null; el.classList.add('hidden'); chatT = 6; return; }
+    _cv.set(p.x, 2.05 * p.h, p.z).project(view.camera);
+    if (_cv.z > 1) { el.classList.add('hidden'); return; }
+    el.textContent = chat.c.lines[chat.i];
+    el.style.transform = `translate(${((_cv.x + 1) / 2) * innerWidth}px, ${((1 - _cv.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
+    el.classList.remove('hidden');
+    return;
+  }
+  if ((chatT -= dt) > 0) return;
+  chatT = 4;
+  const near = crowd.people.filter((p) => p.shown && !p.child && Math.hypot(p.x - me.x, p.z - me.z) > 3.5 && Math.hypot(p.x - me.x, p.z - me.z) < 14);
+  if (!near.length) return;
+  const a = near[Math.floor(Math.random() * near.length)];
+  const b = crowd.people.find((q) => q !== a && q.shown && !q.child && Math.hypot(q.x - a.x, q.z - a.z) < 3.5);
+  const pool = chatterFor(story).filter((c) => !chatSaid.includes(c) && (c.lines.length === 1 || b) && (!c.greet || Math.hypot(a.x - me.x, a.z - me.z) < 8));
+  if (!pool.length) { chatSaid.length = 0; return; }
+  const c = pool[Math.floor(Math.random() * pool.length)];
+  chatSaid.push(c);
+  if (chatSaid.length > 8) chatSaid.shift();
+  chat = { c, i: 0, t: 2.4 + c.lines[0].length / 26, who: c.lines.length > 1 ? [a, b] : [a] };
+}
 // Ilse's stone: by the training ground, from the spring after she died (a grey stone, a young tree, a little silverleaf)
 let stone = null;
 function stoneShow() {
@@ -3921,6 +3958,7 @@ function frame(now) {
   if (near) $('hint').innerHTML = `<b>F</b>${near.label}`;
   drawMarker();
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
+  chatterTick(dt); // (1.5.1) the town talking
   if (barkT > 0 && (barkT -= dt) <= 0) nextBark();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.add('hidden');
   crowd.update(dt, hx, hz, time);

@@ -807,7 +807,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 {
   const { EMOTES, EMOTICONS, emoteClip, drawEmoticon } = await import('../src/lacuna/emotes.js');
   check('Emotes: a clip is found by exact name or by part of it', emoteClip(['ual_Yes', 'x|greet_02|y'], 'greet_02') === 'x|greet_02|y' && emoteClip(['ual_Yes'], 'ual_Yes') === 'ual_Yes' && emoteClip(['a'], 'bow') === null);
-  check('...ten emotes and ten emoticons (one number key each), each with its own id', new Set(EMOTES.map((e) => e.id)).size === 10 && new Set(EMOTICONS).size === 10);
+  check('...at least ten emotes and ten emoticons (the first ten on number keys, any more by the mouse), each with its own id', new Set(EMOTES.map((e) => e.id)).size === EMOTES.length && EMOTES.length >= 10 && EMOTES.length <= 16 && new Set(EMOTICONS).size === 10);
   let calls = 0;
   const g = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => { calls++; }), set: (t, k, v) => { t[k] = v; return true; } });
   for (const id of EMOTICONS) drawEmoticon(g, id, 64);

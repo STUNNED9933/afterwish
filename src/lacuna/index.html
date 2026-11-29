@@ -369,6 +369,7 @@
   #lore small { display: block; font: 11px system-ui; color: #7a6040; }
   #lore .lore-close { margin-top: 2px; opacity: 0.7; }
   body.scene #lore { display: none !important; }
+  #mp .optrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; font: 12px system-ui; color: #cfd8ea; cursor: pointer; }
   /* (1.5.1) the town talking */
   #chat-line { position: fixed; left: 0; top: 0; z-index: 2; max-width: 260px; padding: 4px 9px; background: rgba(250, 246, 236, 0.92); color: #2a2418; border-radius: 10px; font: 600 12px/1.35 system-ui; box-shadow: 0 2px 8px rgba(0,0,0,0.3); pointer-events: none; text-align: center; }
   #chat-line::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(250, 246, 236, 0.92); }
@@ -452,6 +453,7 @@
   </div>
   <div class="only-joined"><div id="mp-who"></div><button id="mp-leave" class="ghost" type="button">Leave (walk alone)</button></div>
   <div class="sound-row"><label>Sound <input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label><label>Music <input id="vol-music" type="range" min="0" max="1" step="0.05"></label><button id="mute" type="button" class="ghost" title="Mute (M)">🔊</button></div>
+  <label class="optrow"><input id="opt-chatter" type="checkbox" checked> Townsfolk talk as you pass</label>
   <button id="replay" class="ghost" type="button" style="margin-top:8px">Play the opening again</button>
   <div id="mp-status" class="s">Alone: everything runs on this computer. Join to walk with friends (same passcode as Haven).</div>
 </div>

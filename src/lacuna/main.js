@@ -2899,8 +2899,11 @@ function taleGifts() { for (const id of TALE_IDS) if (taleDone(id)) for (const [
 let chatT = 5, chat = null;
 const chatSaid = [];
 const _cv = new THREE.Vector3();
+$('opt-chatter').checked = !story.quietTown;
+$('opt-chatter').addEventListener('change', (e) => { story.quietTown = !e.target.checked; saveStory(story); if (story.quietTown) { chat = null; $('chat-line').classList.add('hidden'); } });
 function chatterTick(dt) {
   const el = $('chat-line');
+  if (story.quietTown) return; // (1.5.2) turned off (Walk together · Sound)
   if (cutscene.active || me.dead || !crowd.people) { if (chat) { chat = null; el.classList.add('hidden'); } return; }
   if (chat) {
     chat.t -= dt;

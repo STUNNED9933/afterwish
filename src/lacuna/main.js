@@ -13,7 +13,7 @@ import { GearUI, BAG_MOST } from './gearui.js';
 import { gradeOf, itemName, salvageValue, UNIQUE, RIFT, RIFT_AT, BOSSES } from './loot.js';
 import { makeRng } from '../sim/rng.js';
 import * as THREE from 'three';
-import { LandWorld, TICK, WAKE, KITS, LACUNA_CLASSES, LINK_SLOTS, linkFrom, linkPower, linkMult, JUMP, DODGE, PERFECT_HEAVY } from './sim.js';
+import { LandWorld, TICK, WAKE, KITS, LACUNA_CLASSES, LINK_SLOTS, linkFrom, linkPower, linkMult, JUMP, DODGE, PERFECT_HEAVY, PHASE } from './sim.js';
 import { LandView, DRAW } from './view.js';
 import { Crowd } from './crowd.js';
 import { Fx } from './fx.js';
@@ -69,7 +69,7 @@ if (saved.xp === undefined) {
   for (const st of STAGE_ORDER.slice(0, Math.max(0, at))) if (QUEST_XP[st]) { saved.xp += QUEST_XP[st]; saved.xpq[st] = true; }
   saved.xp += Object.keys(saved.tricks || {}).length * TRICK_XP;
 }
-const me = world.addPlayer(1, undefined, { cls: startCls, link: linkNow(), linked: linkAwake, vigour: startVig, level: levelOf(saved.xp).level });
+const me = world.addPlayer(1, undefined, { cls: startCls, link: linkNow(), linked: linkAwake, vigour: startVig, level: levelOf(saved.xp).level, phaseOn: !!saved.phase });
 // (1.2) sound: music, effects, ambience (sound.js); audio starts at the first click or key
 const sound = new LandSound();
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.unlock(), true);
@@ -265,7 +265,7 @@ function joinServer() {
   try { ws = new WebSocket(serverBase() + '/lacuna'); } catch (err) { return mpStatus('That server address does not look right.'); }
   ws.binaryType = 'arraybuffer';
   net = { ws, ready: false, pid: 0, bytes: 0, ping: 0, sentAt: 0, pingAt: 0, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) };
-  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
+  ws.onopen = () => net.send({ t: 'hello', v: LACUNA_NET, pass, name, cls: hero.cls, session: session(), link: linkNow(), linked: linkAwake, phaseOn: !!me.phaseOn, vigour: me.vigour, level: me.level, web: webOf(), worn: gear().worn });
   ws.onmessage = (e) => {
     if (!net) return;
     if (typeof e.data !== 'string') {
@@ -377,6 +377,8 @@ const isMe = (pid) => (net ? pid === net.pid : pid === 1);
 // the camera shaken and pushed, the world slowed a moment after a perfect dodge (only alone: together, nobody can slow
 // the server's world), and the screen tinted
 let hitStopT = 0, shakeA = 0, fovKick = 0, slowT = 0, animTime = 0;
+let phaseGhostT = 0, phaseHue = 0;
+const PHASE_HUES = [0x5ff0ff, 0x7f9bff, 0xb070ff, 0xff6ad5, 0xffa36a, 0x9dff7a]; // (1.3.2) the echoes, through the colours
 function hitStop(t) { hitStopT = Math.max(hitStopT, t); }
 function shake(a) { shakeA = Math.min(0.5, Math.max(shakeA, a)); }
 function screenFx(kind, ms = 600) {
@@ -436,6 +438,8 @@ function combatEvent(ev) {
         if (mine) { shake(0.1 + Math.min(0.25, (ev.poured || 0) / 200)); fovKick = Math.max(fovKick, 5); }
         break;
       case 'leap': if (mine) fovKick = Math.max(fovKick, 4); break;
+      case 'phase': cfx.shock(ev.x, ev.z, 4, 0x8f7bff, 0.5); cfx.pillar(ev.x, ev.z, 0x7fe8ff, 2, 0.5); if (mine) { fovKick = Math.max(fovKick, 6); screenFx('flash', 200); } break;
+      case 'phaseFull': if (mine) note('Phasewalk is full: V.'); break;
     }
   } else if (ev.type === 'slam') {
     cfx.shock(ev.x, ev.z, ev.r, ev.kind === 'plunge' ? HUES.heavy : 0xffb347, 0.5);
@@ -523,21 +527,21 @@ $('chat-in').addEventListener('keydown', (e) => {
  * in a chip, and its cooldown as a sweep that unwinds. The blow (left click, a ring round it while a heavy blow
  * charges, and COUNTER over it after a perfect dodge), the dodge (Shift), then Q, E and R (the biggest).
  */
-const SKILL_SLOTS = [['basic', 'LMB', 'small'], ['D', 'Shift', 'small'], ['Q', 'Q', ''], ['E', 'E', ''], ['R', 'R', 'big']];
+const SKILL_SLOTS = [['basic', 'LMB', 'small'], ['D', 'Shift', 'small'], ['V', 'V', 'small phase'], ['Q', 'Q', ''], ['E', 'E', ''], ['R', 'R', 'big']];
 const slotWas = {};
 function drawSkills() {
   const kit = KITS[me.cls];
   const icons = LACUNA_GLYPH[me.cls] || LACUNA_GLYPH.novice;
   $('skills').innerHTML = '';
   for (const [k, key, size] of SKILL_SLOTS) {
-    const s = k === 'basic' ? kit.basic : k === 'D' ? { name: 'Dodge' } : kit[k];
-    if (!s) continue; // (unarmed: no skills yet)
+    const s = k === 'basic' ? kit.basic : k === 'D' ? { name: 'Dodge' } : k === 'V' ? (me.phaseOn ? { name: 'Phasewalk' } : null) : kit[k];
+    if (!s) continue; // (unarmed: no skills yet; (1.3.2) the Phasewalk once the Link has opened it)
     const d = document.createElement('div');
     d.className = `sk ${size}`;
     d.id = 'sk-' + k;
     d.style.setProperty('--hue', CLASS_HUE[me.cls] || CLASS_HUE.warrior);
-    const cost = k === 'basic' || k === 'D' ? '' : s.manaText ? (s.mana ? `${s.mana}+` : '') : String(s.mana);
-    d.innerHTML = `<div class="skill-ic">${k === 'basic' ? '<div class="charge"></div>' : ''}${glyph(icons[k])}<div class="cd"></div><div class="n"></div></div><span class="m">${cost}</span><span class="k">${key}</span>`;
+    const cost = k === 'basic' || k === 'D' || k === 'V' ? '' : s.manaText ? (s.mana ? `${s.mana}+` : '') : String(s.mana);
+    d.innerHTML = `<div class="skill-ic">${k === 'basic' || k === 'V' ? '<div class="charge"></div>' : ''}${glyph(icons[k])}<div class="cd"></div><div class="n"></div></div><span class="m">${cost}</span><span class="k">${key}</span>`;
     $('skills').appendChild(d);
     slotWas[k] = 0;
   }
@@ -576,6 +580,13 @@ function drawHud() {
   for (const [k] of SKILL_SLOTS) {
     const el = $('sk-' + k);
     if (!el) continue;
+    if (k === 'V') {
+      // (1.3.2) the Phasewalk gauge: a ring that fills; full, it glows; in one, the seconds left
+      el.querySelector('.charge').style.setProperty('--ch', (me.phaseT > 0 ? me.phaseT / PHASE.time : me.phase / PHASE.max).toFixed(3));
+      el.classList.toggle('full', me.phase >= PHASE.max || me.phaseT > 0);
+      el.querySelector('.n').textContent = me.phaseT > 0 ? Math.ceil(me.phaseT) : '';
+      continue;
+    }
     const s = k === 'basic' ? kit.basic : k === 'D' ? null : kit[k];
     const left = k === 'basic' ? Math.max(0, me.basicT) : k === 'D' ? Math.max(0, me.dodgeCd || 0) : Math.max(0, me.cd[k]);
     const full = k === 'basic' ? kit.basic.every : k === 'D' ? DODGE.cd : s.cd;
@@ -678,6 +689,8 @@ addEventListener('keydown', (e) => {
   const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
   if (n >= 0) wear(['warrior', 'archer', 'mage', 'rogue'][n]);
   if (e.code === 'Space' && !e.repeat && world.jump(1) && net && net.ready) net.send({ t: 'jump' });
+  // (1.3.2) V: the Phasewalk, when its gauge is full
+  if (e.code === 'KeyV' && !e.repeat && !cutscene.active && !me.dead) phasewalk();
   // (1.3) Shift: a dodge as it goes down (held, you sprint on after it)
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat && !cutscene.active && !me.dead) dodge();
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
@@ -762,6 +775,7 @@ $('skills').addEventListener('mouseover', (e) => {
   if (!sk) return;
   const k = sk.id.slice(3), kit = KITS[me.cls];
   const r = sk.getBoundingClientRect();
+  if (k === 'V') return showTip(`<b>Phasewalk</b> <span>V</span><br>Through the Link, half a step into the other side, where time runs slow: for ${PHASE.time} seconds you move, strike and dodge ${PHASE.haste} times as fast as everything else.<br>It fills only when you fight well: a perfect dodge, a counter, a perfect release, the last blow of a full string.<br><span>${Math.floor(me.phase)} / ${PHASE.max}</span>`, r.left - 160, r.top);
   if (k === 'D') return showTip(`<b>Dodge</b> <span>Shift</span><br>A quick dash the way you are moving (or back): nothing touches you while it lasts. Hold Shift after it to sprint.<br><b>Perfect dodge:</b> just before a blow lands, the attacker staggers, time slows (alone), and your next blow is a <b>counter</b>.<br><span>every ${DODGE.cd} s</span>`, r.left - 160, r.top);
   const s = k === 'basic' ? kit.basic : kit[k];
   // (1.3) the blow's tip says how it fights now: a string of four, held for a heavy blow, the counter, the plunge
@@ -817,6 +831,12 @@ function followAim(dt) {
 }
 const HOLD_HEAVY = 0.28; // (1.3) seconds the button is held before it becomes a heavy blow
 let heldFor = 0;
+/** (1.3.2) V: the Phasewalk (see PHASE in sim.js). */
+function phasewalk() {
+  if (!world.ready(me, 'V')) { if (me.phaseOn && !(me.phaseT > 0)) note(`Phasewalk is not full yet (${Math.floor(me.phase)} / ${PHASE.max}): perfect dodges, counters, perfect releases and full strings fill it.`); return; }
+  world.act(1, 'V', me.x, me.z);
+  if (net && net.ready) net.send({ t: 'act', k: 'V', ax: +me.x.toFixed(2), az: +me.z.toFixed(2) });
+}
 /** (1.3) Shift: the dodge (see DODGE in sim.js). */
 function dodge() {
   if (!world.ready(me, 'D')) return;
@@ -1202,6 +1222,7 @@ function soundEvent(ev) {
       else if (k === 'counter') sound.play('counter', ev.x, ev.z);
       else if (k === 'plunge') sound.play('leap', ev.x, ev.z);
       else if (k === 'dodge') sound.play(ev.perfect ? 'perfect' : 'dodge', ev.x, ev.z);
+      else if (k === 'phase' || k === 'phaseEnd' || k === 'phaseFull') { if (isMe(ev.pid)) sound.play(k === 'phase' ? 'phaseIn' : k === 'phaseEnd' ? 'phaseOut' : 'phaseFull', ev.x, ev.z); }
       else if (k === 'jump') sound.play('jump', ev.x, ev.z);
       else if (k === 'jump2') sound.play('jump2', ev.x, ev.z);
       else if (k === 'kick' || k === 'recoil') sound.play('kick', ev.x, ev.z);
@@ -2229,12 +2250,63 @@ function fightTick(dt) {
     if (boss.t > 20 || (boss.hits || 0) >= 8 || me.hp < me.maxHp * 0.35) { boss.stage = 0; playDeath(); }
   } else if (boss.stage === 2) {
     if (me.hp < me.maxHp * 0.25) me.hp = me.maxHp * 0.25; // the Link holds him up
+    // (1.3.2) the Phasewalk, the first time: as his next blow comes, the Link pulls you between moments, and teaches
+    // you the perfect dodge and the counter in slowed time (see phaseLesson)
+    boss.t2 = (boss.t2 || 0) + dt;
+    const b = boss.b;
+    if (!boss.lesson && !story.phase && boss.t2 > 2 && b.wind && b.swipeT < 0.45 && Math.hypot(b.x - me.x, b.z - me.z) < 4.5) phaseLesson('start');
+    if (boss.lesson) phaseLesson('tick', null, dt);
     if (boss.b.hp < boss.b.maxHp * 0.1) { boss.stage = 0; playAfter(); }
     else if (boss.b.hp < boss.b.maxHp * 0.4 && !boss.said2) { boss.said2 = true; bark([['vesper', 'Stop. That\'s... enough. I said that\'s enough!']]); }
     else if (boss.b.hp < boss.b.maxHp * 0.75 && !boss.said) { boss.said = true; bark([['vesper', 'Ha! A scratch. Do it again. I want to see how.']]); }
   }
 }
+/**
+ * (1.3.2) The Phasewalk lesson, in the fight with Vesper, just after the Link wakes. His blow is held (it lands only
+ * when you move): Shift, a perfect dodge; then a click, the counter; then the gauge is yours, full, and V tries it.
+ */
+function phaseLesson(what, ev, dt = 0) {
+  const L = boss && boss.lesson, b = boss && boss.b;
+  const show = (html) => { $('lesson').innerHTML = html; $('lesson').classList.toggle('hidden', !html); };
+  if (what === 'start') {
+    boss.lesson = { step: 'dodge' };
+    if (b) b.ward = 0.02; // (he will not be hurt until you have learned it: the lesson is the way through)
+    world.openPhase(1);
+    if (net && net.ready) net.send({ t: 'phaseOn' });
+    if (!net) me.phaseT = 99; // (held until the lesson is done; alone only: together the server would not let him be that fast unasked)
+    sound.play('phaseIn', me.x, me.z);
+    screenFx('flash', 200);
+    show('The Link pulls you between moments. <b>Shift</b> step out of his blow, as it comes');
+    return;
+  }
+  if (!L) return;
+  if (what === 'tick') {
+    if (L.step === 'dodge' && b && !b.dead) { b.wind = true; b.swipeT = 0.25; b.target = 1; } // his blow waits on you
+    if (L.step === 'counter') me.counterT = Math.max(me.counterT || 0, 0.6);
+    if (L.step === 'done' && (L.t -= dt) <= 0) { show(''); boss.lesson = null; }
+    return;
+  }
+  if (what === 'cast' && isMe(ev.pid)) {
+    if (L.step === 'dodge' && ev.skill === 'dodge') {
+      if (ev.perfect) { L.step = 'counter'; show('Perfect. Now <b>left click</b> strike back: a counter'); }
+      else show('Closer. Wait for his hand to come down, then <b>Shift</b>');
+    } else if (L.step === 'counter' && ev.skill === 'counter') {
+      L.step = 'done';
+      if (b) b.ward = null; // (the counter itself lands in full)
+      L.t = 6;
+      if (!net) me.phaseT = 0.5;
+      story.phase = true;
+      saveStory(story);
+      world.openPhase(1, true); // full, to try at once
+      drawSkills();
+      toast('Phasewalk', 'Half a step into the other side, where time runs slow. It fills when you fight well (perfect dodges, counters, perfect releases, full strings). V when it is full.');
+      show('<b>V</b> Phasewalk: it is full. Use it');
+      bark([['vesper', '...What did you just do?']]);
+    } else if (L.step === 'done' && ev.skill === 'phase') { show(''); boss.lesson = null; } // tried it: the lesson is over
+  }
+}
 function vesperEvent(ev) {
+  if (ev.type === 'cast' && boss && boss.lesson) phaseLesson('cast', ev);
   if (!boss || ev.id !== boss.b.id) return;
   if (ev.type === 'hit' && boss.stage === 1) boss.hits = (boss.hits || 0) + 1;
   if (ev.type === 'swipe' && company.vesper) { company.vesper.play('cast', { speed: 0.9, fade: 0.2 }); fx.ring(boss.b.x, boss.b.z, 2.2, 0x2a0a3a, 0.35); } // (0.99.30) unhurried, blended in (it snapped)
@@ -2568,7 +2640,9 @@ function frame(now) {
   time += dt;
   perf.worstNow = Math.max(perf.worstNow, dt * 1000);
   // (1.3) after a perfect dodge (alone), the world runs slow a moment; a landed blow holds the bodies still a moment
-  const slow = slowT > 0 && !net ? 0.28 : 1;
+  // (1.3.2) and, in a Phasewalk alone, the world runs at 1 / haste (he runs haste times as fast in the sim: his own pace)
+  const phasing = me.phaseT > 0;
+  const slow = net ? 1 : phasing ? 1 / PHASE.haste : slowT > 0 ? 0.28 : 1;
   if (slowT > 0) slowT -= dt;
   acc += dt * slow;
   const adt = hitStopT > 0 ? dt * 0.06 : dt * slow;
@@ -2626,7 +2700,7 @@ function frame(now) {
   hero.group.visible = !scoped;
   heroY = prevY + (me.y - prevY) * alpha;
   if (cutscene.active) cutscene.beforePose();
-  pose(hero, adt, { moving: me.moving || !!hero.anim.sceneWalk, speed: hero.anim.sceneWalk ? 1.6 : me.speed, walk: (me.pace === 'walk' && me.moving) || !!hero.anim.sceneWalk, dead: me.dead, y: heroY });
+  pose(hero, phasing ? adt * PHASE.haste : adt, { moving: me.moving || !!hero.anim.sceneWalk, speed: hero.anim.sceneWalk ? 1.6 : me.speed, walk: (me.pace === 'walk' && me.moving) || !!hero.anim.sceneWalk, dead: me.dead, y: heroY });
   // the camera: over the right shoulder (or, scoped, through the hero's eyes), kept above the ground
   const lx = Math.cos(yaw) * Math.cos(pitch), ly = -Math.sin(pitch), lz = Math.sin(yaw) * Math.cos(pitch);
   const rx = -Math.sin(yaw), rz = Math.cos(yaw);
@@ -2695,6 +2769,10 @@ function frame(now) {
   }
   fx.update(dt * slow, fxBeasts, view.camera, innerWidth, innerHeight, !!me.oath, hx, hz);
   cfx.update(dt * slow);
+  // (1.3.2) a Phasewalk: the world drained and slowed (alone), the music muffled, and a trail of coloured echoes
+  $('screenfx').classList.toggle('phase', phasing);
+  sound.music.setDucked(phasing);
+  if (phasing && me.moving && (phaseGhostT -= dt) <= 0) { phaseGhostT = 0.13; cfx.ghost(hero.rig && hero.rig.group, PHASE_HUES[phaseHue++ % PHASE_HUES.length], 0.45, 0.42); } // (a few at a time: each is a copy of him)
   if (me.charge) cfx.chargeAt(net ? net.pid : 1, hx, hz);
   // (1.3) a Whirlwind's cuts, round and round
   for (const h of [hero, ...[...others.values()].map((o) => o.hero)]) {
@@ -2831,4 +2909,4 @@ const BOT = {
   act(k, x, z) { if (!world.ready(me, k)) return false; world.act(1, k, x, z); if (net && net.ready) net.send({ t: 'act', k, ax: +x.toFixed(2), az: +z.toFixed(2) }); return true; },
   key(code) { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); },
 };
-window.land = { THREE_V: THREE.Vector3, Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)
+window.land = { THREE_V: THREE.Vector3, Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)

@@ -115,7 +115,15 @@ export const KITS = {
 };
 export const LACUNA_CLASSES = Object.keys(KITS);
 /** (1.3) What a hero can ask for: a blow, the three skills, a heavy blow (H: down starts the charge, up lets it go), a dodge (D). */
-export const ACTS = new Set(['basic', 'Q', 'E', 'R', 'H', 'D']);
+export const ACTS = new Set(['basic', 'Q', 'E', 'R', 'H', 'D', 'V']);
+/**
+ * (1.3.2) Phasewalk: through the Dimension Link, half a step into the other side, where time runs slow. A gauge
+ * (0 to `max`) fills only from fighting well: a perfect dodge, a counter, a perfect release, the last blow of a full
+ * string. Full, V: for `time` seconds (your own) you move, strike, dodge and recover `haste` times as fast as the
+ * world. Alone, the page slows the world to match (so it looks like time slowing); together nobody can slow the
+ * server's world, so you are simply that much faster in it. Opened in the fight with Vesper, when the Link wakes.
+ */
+export const PHASE = { max: 100, time: 4, haste: 3.3, gain: { perfect: 34, counter: 20, perfectHeavy: 25, finisher: 8 } };
 const CALM = 6; // seconds without a fight before health comes back
 // (1.2.1) Patience: a beast that cannot get at whoever it is after (they are far off, or it has been drawn well away
 // from where they pulled it) gives up over PATIENCE seconds, with a bar to show it, instead of turning for home at once.
@@ -220,8 +228,8 @@ export class LandWorld {
   }
 
   /** A player arrives (by default at Sunmere's south gate). */
-  addPlayer(pid, at = GATE, { cls = 'warrior', link = null, linked = false, vigour = 1, level = 1 } = {}) {
-    const p = { pid, x: at.x, z: at.z, facing: -Math.PI / 2, mx: 0, mz: 0, pace: 'run', moving: false, speed: 0, cls: KITS[cls] ? cls : 'warrior', link: link || {}, linked: !!linked, vigour: Math.max(0.5, Math.min(1, vigour)), acts: [], y: 0, vy: 0, cd: { Q: 0, E: 0, R: 0 }, basicT: 0, dead: false, downT: 0, oath: false, guard: 0, calm: 99, burst: 0, leap: null, roll: null, whirl: null, draw: null, shotN: 0, still: 0, hasteT: 0, vx: 0, vz: 0, g: 0, landT: 1, jumpBuf: 0, air2: false, kicks: 0, recoil: false, slide: null, slideCd: 0, slamAt: -9, level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)) };
+  addPlayer(pid, at = GATE, { cls = 'warrior', link = null, linked = false, vigour = 1, level = 1, phaseOn = false } = {}) {
+    const p = { pid, x: at.x, z: at.z, facing: -Math.PI / 2, mx: 0, mz: 0, pace: 'run', moving: false, speed: 0, cls: KITS[cls] ? cls : 'warrior', link: link || {}, linked: !!linked, vigour: Math.max(0.5, Math.min(1, vigour)), acts: [], y: 0, vy: 0, cd: { Q: 0, E: 0, R: 0 }, basicT: 0, dead: false, downT: 0, oath: false, guard: 0, calm: 99, burst: 0, leap: null, roll: null, whirl: null, draw: null, shotN: 0, still: 0, hasteT: 0, vx: 0, vz: 0, g: 0, landT: 1, jumpBuf: 0, air2: false, kicks: 0, recoil: false, slide: null, slideCd: 0, slamAt: -9, level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), phaseOn: !!phaseOn, phase: 0, phaseT: 0 };
     this.land.pushOut(p, PLAYER_R);
     this.players.set(pid, p);
     this.refit(p, true);
@@ -451,6 +459,7 @@ export class LandWorld {
     if (!p || p.dead || p.leap || p.roll || p.draw) return false;
     if (k === 'basic') return p.basicT <= 0 && !p.whirl && !p.charge;
     if (k === 'D') return p.dodgeCd <= 0 || p.dodgeCd === undefined;
+    if (k === 'V') return !!p.phaseOn && p.phase >= PHASE.max && !(p.phaseT > 0);
     if (k === 'H') return !!KITS[p.cls].heavy && !p.whirl && !p.charge && !p.plunge;
     const s = KITS[p.cls][k];
     return !!s && p.cd[k] <= 0 && this.canPay(p, s.mana) && !p.whirl;
@@ -458,7 +467,12 @@ export class LandWorld {
 
   step(dt = TICK) {
     this.time += dt;
-    for (const p of this.players.values()) this.stepPlayer(p, dt);
+    for (const p of this.players.values()) {
+      // (1.3.2) in a Phasewalk, everything of yours runs `haste` times as fast as the world
+      const pdt = p.phaseT > 0 ? dt * PHASE.haste : dt;
+      this.stepPlayer(p, pdt);
+      if (p.phaseT > 0 && (p.phaseT -= pdt) <= 0) { p.phaseT = 0; this.emit('cast', { pid: p.pid, skill: 'phaseEnd', x: p.x, z: p.z }); }
+    }
     this.stepShots(dt);
     if (this.noBeasts) return; // (online, in a browser) the server runs the beasts
     for (const b of this.bosses) if (b.dead && this.time >= b.backAt) this.revive(b); // (1.1) a world boss, back
@@ -713,6 +727,7 @@ export class LandWorld {
       return;
     }
     if (k === 'D') return this.dodge(p, ax, az);
+    if (k === 'V') return this.phasewalk(p);
     if (k === 'H') {
       // (1.3) the heavy blow's charge begins (the blow itself goes when the button is let go)
       if (!this.ready(p, 'H')) return;
@@ -758,6 +773,7 @@ export class LandWorld {
       const c = C[n];
       const every = (kit.basic.every * c.t) / (haste * Math.max(0.4, 1 + M(p, 'aspd'))); // (0.99.37) talents: attack speed
       p.combo = n; p.comboAt = this.time; p.comboEvery = every;
+      if (n === C.length - 1) this.addPhase(p, PHASE.gain.finisher);
       p.basicT = every;
       p.facing = dAtan2(dz, dx);
       p.faceT = Math.min(0.45, every * 0.8); // (0.99.27) he turns to the cut and holds it while it lands
@@ -912,6 +928,7 @@ export class LandWorld {
     // (1.3.2) let go just as the ring fills (within `perfect` seconds of it): a perfect release, harder still
     const perfect = C.t >= H.full && C.t <= H.full + H.perfect;
     const mult = (H.mult[0] + (H.mult[1] - H.mult[0]) * k) * (perfect ? H.perfectMult : 1);
+    if (perfect) this.addPhase(p, PHASE.gain.perfectHeavy);
     p.facing = dAtan2(C.dz, C.dx);
     p.faceT = 0.5;
     p.basicT = 0.5;
@@ -927,10 +944,34 @@ export class LandWorld {
     else this.strike(p, o);
   }
 
+  /** (1.3.2) Fill the Phasewalk gauge (once it is open to this hero). */
+  addPhase(p, n) {
+    if (!p.phaseOn || p.phaseT > 0) return;
+    const was = p.phase;
+    p.phase = Math.min(PHASE.max, p.phase + n);
+    if (was < PHASE.max && p.phase >= PHASE.max) this.emit('cast', { pid: p.pid, skill: 'phaseFull', x: p.x, z: p.z });
+  }
+  /** (1.3.2) V with the gauge full: the Phasewalk begins. */
+  phasewalk(p) {
+    if (p.dead || !this.ready(p, 'V')) return;
+    p.phase = 0;
+    p.phaseT = PHASE.time;
+    p.calm = 0;
+    this.emit('cast', { pid: p.pid, skill: 'phase', x: p.x, z: p.z, t: PHASE.time });
+  }
+  /** (1.3.2) The Phasewalk opened to this hero (the Link woke, in the fight with Vesper). */
+  openPhase(pid, full = false) {
+    const p = this.players.get(pid);
+    if (!p) return;
+    p.phaseOn = true;
+    if (full) p.phase = PHASE.max;
+  }
+
   /** (1.3) A counter, just after a perfect dodge: a dash in and a great cut, or a fan of arrows that fly on through. */
   counter(p, dx, dz, haste) {
     const C = KITS[p.cls].counter;
     p.counterT = 0;
+    this.addPhase(p, PHASE.gain.counter);
     p.combo = -1;
     p.basicT = (KITS[p.cls].basic.every * 1.1) / haste;
     p.facing = dAtan2(dz, dx);
@@ -969,6 +1010,7 @@ export class LandWorld {
     p.burst += DODGE.dist + 1;
     p.calm = 0;
     if (perfect) {
+      this.addPhase(p, PHASE.gain.perfect);
       p.counterT = DODGE.counterFor;
       p.mp = Math.min(p.maxMp, p.mp + p.maxMp * DODGE.mana);
       if (perfect.rank !== 3 && !BEASTS[perfect.type].post) { perfect.wind = false; perfect.swipeT = (perfect.def || BEASTS[perfect.type]).every; perfect.stunUntil = Math.max(perfect.stunUntil || 0, this.time + DODGE.stagger); }

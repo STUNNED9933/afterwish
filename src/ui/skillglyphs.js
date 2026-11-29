@@ -29,6 +29,8 @@ export const GLYPHS = {
   dodge: '<circle cx="15" cy="5" r="2"/><path d="M14.5 8l-2 5.2 3 3V21M12.5 13.2l-3.2 2"/><path d="M15 9.5l3 1.5"/><path class="a" d="M2.5 8h5M1.5 12h5.5M2.5 16h4"/>',
   blink: '<circle class="a" cx="6" cy="17" r="2.6" stroke-dasharray="2 2"/><circle cx="18" cy="7" r="2.6"/><path d="M8 15l7.6-6"/><path class="f" d="M14.2 7.2l3.4 1-2.4 2.6z"/>',
   starwake: '<path d="M3 19c4-1 8-5 18-12"/><path class="f" d="M8 11l1.1 2.4 2.4 1.1-2.4 1.1L8 18l-1.1-2.4L4.5 14.5l2.4-1.1z"/><path class="a" d="M16 15l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
+  // (1.3.2) Phasewalk: you, and the echoes of where you were a moment ago, half a step into the other side
+  phase: '<circle cx="16" cy="4.6" r="2"/><path d="M15.5 7.6l-2.2 5.2 3 3V21M13.3 12.8l-3.3 2M15.6 9l3.2 1.6"/><circle class="a" cx="10.5" cy="4.6" r="2" opacity=".6"/><path class="a" d="M10 7.6l-2.2 5.2 3 3V21" opacity=".6"/><path class="a" d="M5 7.6l-2.2 5.2 3 3V21" opacity=".3"/>',
   // ---- shadow
   stab: '<path d="M20.5 3.5l-1.2 6-8.3 8.3-5.1-5.1L14.2 4.4z"/><path d="M6 12.6l5.4 5.4"/><path d="M3.2 20.8l3.8-3.8"/><path class="a" d="M17 7l-6 6"/>',
   rites: '<path d="M20.5 3.5l-1.2 6-8.3 8.3-5.1-5.1L14.2 4.4z"/><path d="M3.2 20.8l3.8-3.8"/><path class="f" d="M17.5 15.5a3 3 0 1 1 0 .1zM19.6 21.2l1.6 1.6"/><path class="a" d="M15 17.6l1.3 1.3 2.4-2.6"/>',
@@ -41,9 +43,9 @@ export const GLYPHS = {
 
 /** Each Lacuna skill (by kit and key) to its glyph. */
 export const LACUNA_GLYPH = {
-  novice: { basic: 'punch', H: 'haymaker', D: 'dodge' },
-  warrior: { basic: 'cleave', Q: 'skyfall', E: 'whirl', R: 'oath', H: 'heavy', D: 'dodge' },
-  archer: { basic: 'shot', Q: 'ricochet', E: 'roll', R: 'deadeye', H: 'charged', D: 'dodge' },
+  novice: { basic: 'punch', H: 'haymaker', D: 'dodge', V: 'phase' },
+  warrior: { basic: 'cleave', Q: 'skyfall', E: 'whirl', R: 'oath', H: 'heavy', D: 'dodge', V: 'phase' },
+  archer: { basic: 'shot', Q: 'ricochet', E: 'roll', R: 'deadeye', H: 'charged', D: 'dodge', V: 'phase' },
 };
 
 /** The colours of each class's skills (tile rim and accents). */

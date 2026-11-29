@@ -2,6 +2,7 @@
 // Run with: node test/lacuna.test.mjs (part of npm test).
 import fs from 'node:fs';
 import { Land, LAND, CHUNKS, TOWN, chunkOf, groundAt } from '../src/lacuna/land.js';
+import { PHASE } from '../src/lacuna/sim.js';
 import { LandWorld, TICK, WAKE } from '../src/lacuna/sim.js';
 import { Interest, apply, decode, SEE, SEND_HZ, PLAYER_ID } from '../src/lacuna/net.js';
 import { streets } from '../src/lacuna/crowd.js';
@@ -345,6 +346,43 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     const shots = [];
     for (let i = 0; i < 4; i++) { while (p.basicT > 0) w.step(TICK); w.events.length = 0; w.act(1, 'basic', g.x, g.z); w.step(TICK); shots.push(w.events.filter((e) => e.type === 'shot').map((e) => e.kind).join('+')); }
     check('...the Sharpshooter\'s string: two Shots, a pair at once, and one that flies on through', shots.join(' ') === 'arrow arrow arrow+arrow pierce', shots.join(' '));
+  }
+  // (1.3.2) the Phasewalk: shut until the Link opens it; filled only by fighting well; V when full; haste while it lasts
+  {
+    const { w, p, put } = setup('warrior');
+    const wf = put('wolf', 61.5, 60);
+    wf.hp = wf.maxHp = 1e6;
+    w.hurt(wf, p, 1);
+    let guard = 0;
+    while (!(wf.wind && wf.swipeT <= 0.2) && guard++ < 300) w.step(TICK);
+    p.mx = -1; p.mz = 0;
+    w.act(1, 'D', 0, 0); w.step(TICK);
+    check('Phasewalk (1.3.2): shut to a hero the Link has not opened it to (a perfect dodge fills nothing)', !p.phaseOn && p.phase === 0 && !w.ready(p, 'V'));
+    w.openPhase(1);
+    steps(w, 1);
+    p.x = wf.x - 1.5; p.z = wf.z; wf.stunUntil = 0; p.dodgeCd = 0; guard = 0;
+    while (!(wf.wind && wf.swipeT <= 0.2) && guard++ < 600) { w.step(TICK); p.x = wf.x - 1.5; p.z = wf.z; }
+    w.act(1, 'D', 0, 0); w.step(TICK);
+    const afterDodge = p.phase;
+    p.mx = 0;
+    steps(w, 0.35); // (the dodge's dash done)
+    w.act(1, 'basic', wf.x, wf.z); steps(w, 0.4);
+    check('...opened, a perfect dodge and a counter fill it (34 and 20)', afterDodge === PHASE.gain.perfect && p.phase === PHASE.gain.perfect + PHASE.gain.counter, `${afterDodge} ${p.phase}`);
+    check('...and not full, V does nothing', !w.ready(p, 'V'));
+    p.phase = PHASE.max;
+    w.events.length = 0;
+    w.act(1, 'V', 0, 0); w.step(TICK);
+    check('...full, V: the Phasewalk begins (the gauge empties)', p.phaseT > 0 && p.phase === 0 && w.events.some((e) => e.type === 'cast' && e.skill === 'phase'));
+    const x0 = p.x;
+    p.mx = 1; p.mz = 0;
+    steps(w, 0.5);
+    const fast = p.x - x0;
+    p.phaseT = 0;
+    const x1 = p.x;
+    steps(w, 0.5);
+    const plain = p.x - x1;
+    p.mx = 0;
+    check('...and while it lasts he moves (and recovers) about 3.3 times as fast as the world', fast > plain * 2.5, `${fast.toFixed(2)} vs ${plain.toFixed(2)}`);
   }
   {
     const { w, p } = setup('warrior');

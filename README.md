@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Phasewalk: half a step into the other side, where time runs slow (1.4.0)
+
+- **Phasewalk** (Lacuna). Through the Dimension Link, half a step into the other side of it, where time runs slow:
+  for 4 seconds you move, strike, dodge and recover 3.3 times as fast as everything else. Alone, the world itself
+  slows to match (the screen drains of colour, the edges go violet, the music sinks, and a trail of coloured echoes
+  follows you); together, nobody can slow the server's world, so you are simply that much faster in it (the server
+  allows for it).
+- **It is earned by fighting well**, nothing else: a gauge (the V tile) fills from perfect dodges (34), counters (20),
+  perfect releases (25) and the last blow of a full string (8). Full, **V**.
+- **It opens in the fight with Vesper.** Just after the Link wakes, as his next blow comes, the Link pulls you between
+  moments: his blow hangs in the air until you step out of it (Shift: a perfect dodge), then strike back (a counter).
+  He cannot be hurt until you have, so the lesson is the way through. Then the gauge is yours, full: V to try it.
+- Tests for it (the gauge stays shut until the Link opens it, what fills it, V only when full, and the haste), and the
+  story bot plays the lesson.
+- The Lacuna HUD keeps health and mana clear of the skills on narrower screens.
+
 ### The Long Kunai on W, Caelum's waystones, auto-scrap that listens, and Lacuna fixes (1.3.2)
 
 - **Rogue: the Long Kunai is a passive now.** Borrowed from the Sharpshooter (Mastery), it no longer takes a key of

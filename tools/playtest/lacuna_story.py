@@ -163,6 +163,14 @@ with sync_playwright() as pw:
                 bot('stop()')
                 for k in ('basic', 'Q', 'E', 'basic', 'R', 'basic'): pg.evaluate('([k, x, z]) => window.land.__bot.act(k, x, z)', [k, d['x'], d['z']]); time.sleep(0.12)
             time.sleep(0.2); continue
+        # (1.3.2) the Phasewalk lesson in the fight with Vesper: Shift (a perfect dodge), a click (the counter), V
+        les = pg.evaluate("() => { const e = document.getElementById('lesson'); return e && !e.classList.contains('hidden') ? e.textContent : '' }")
+        if les and near:
+            f = near[0]
+            bot('stop()')
+            k = 'D' if 'Shift' in les else 'basic' if 'left click' in les else 'V' if 'Phasewalk' in les else None
+            if k: pg.evaluate('([k, x, z]) => window.land.__bot.act(k, x, z)', [k, f['x'], f['z']])
+            if k != 'V': time.sleep(0.3); continue  # (after V, on with the fight)
         if near:
             f = near[0]
             if math.hypot(f['x'] - me['x'], f['z'] - me['z']) > 2.0: bot(f'walk({f["x"]}, {f["z"]})')

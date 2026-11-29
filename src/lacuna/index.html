@@ -77,6 +77,9 @@
   #xpb i { background: linear-gradient(90deg, #c0901a, #ffd24a); transition: width 0.4s; }
   #hud .link { font-size: 10px; color: rgba(201, 184, 255, 0.75); }
 
+  /* (1.3.2) narrower screens: health and mana move left of centre, clear of the skills */
+  @media (max-width: 1500px) { #hud { left: 40%; } }
+  @media (max-width: 1100px) { #hud { left: 34%; } #hud .vbars { width: 300px; } }
   #skillbar { position: fixed; right: 26px; bottom: 22px; display: flex; align-items: flex-end; gap: 12px; pointer-events: none; }
   #skillbar .skills { display: flex; align-items: flex-end; gap: 12px; }
   #skillbar .sk { --hue: #ffb35a; position: relative; width: 56px; text-align: center; pointer-events: auto; cursor: help; }
@@ -117,6 +120,13 @@
     background: conic-gradient(#ffe08a calc(var(--ch, 0) * 360deg), rgba(255, 255, 255, 0.12) 0); -webkit-mask: radial-gradient(circle, transparent 66%, #000 68%); mask: radial-gradient(circle, transparent 66%, #000 68%); }
   #chargering.full { animation: sk-on 0.12s ease-in-out infinite alternate; filter: drop-shadow(0 0 8px #fff1b0); background: conic-gradient(#fff6d0 360deg, #fff6d0 0); }
   #chargering.over { opacity: 0.35; filter: grayscale(0.8); }
+  /* (1.3.2) Phasewalk: the world drained of colour and slowed, teal and violet at the edges, while it lasts */
+  #screenfx.phase { opacity: 1; animation: none; background: radial-gradient(ellipse at center, rgba(40, 60, 90, 0.16) 0%, rgba(90, 240, 255, 0.04) 50%, rgba(120, 90, 255, 0.3) 85%, rgba(255, 90, 210, 0.34) 100%); transition: opacity 0.2s; } /* (no backdrop filter: it cost too much over the 3D view) */
+  #skillbar .sk.phase .skill-ic { --hue: #8fe8ff; }
+  #skillbar .sk.phase.full .skill-ic { box-shadow: inset 0 0 0 2.5px #b48cff, 0 0 18px #8f6bff; animation: sk-on 0.6s ease-in-out infinite alternate; }
+  #lesson { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); z-index: 30; pointer-events: none; text-align: center; color: #fff; font: 600 16px system-ui; text-shadow: 0 2px 4px #000, 0 0 12px rgba(120, 200, 255, 0.6); }
+  #lesson b { display: inline-block; margin: 0 4px; padding: 2px 9px; border-radius: 6px; background: rgba(10, 16, 30, 0.85); box-shadow: inset 0 0 0 1.5px #8fe8ff, 0 0 12px rgba(120, 200, 255, 0.6); font: 900 18px system-ui; letter-spacing: 1px; }
+  #lesson.hidden { display: none; }
   #screenfx.gold { animation: sfx-fade 0.38s ease-out; background: radial-gradient(ellipse at center, rgba(255, 230, 150, 0.32) 0%, rgba(255, 200, 80, 0) 60%); }
   #fxlayer .num.perfect.gold { color: #ffe9a0; text-shadow: 0 0 12px #ffb347, 0 2px 3px #000; }
   #lvlup { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); color: #ffd24a; font: 900 34px system-ui; text-shadow: 0 2px 8px #000, 0 0 24px #ffb020; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
@@ -354,6 +364,7 @@
 <div id="marker" class="hidden"></div>
 <div id="compass"></div>
 <div id="screenfx"></div>
+<div id="lesson" class="hidden"></div>
 <div id="bark" class="hidden"></div>
 <div id="toast" class="hidden"></div>
 <div id="cs" class="hidden"></div>

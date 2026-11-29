@@ -11,7 +11,7 @@
 // hits, falls, casts), chat, pong (JSON), and the state of what is in sight (binary, net.js).
 // (phase 2) The Dimension Link comes from the account's characters when signed in (linkOf), else from the page.
 // No storage and no save: the test land keeps nothing. It is behind the server world's passcode.
-import { LandWorld, TICK, SPEED, KITS, LINK_SLOTS, MOVE, ACTS } from './sim.js';
+import { LandWorld, TICK, SPEED, KITS, LINK_SLOTS, MOVE, ACTS, PHASE } from './sim.js';
 import { Interest, SEND_HZ } from './net.js';
 import { TOWN, HALF } from './land.js';
 import { EMOTE_IDS, EMOTICONS } from './emotes.js';
@@ -63,6 +63,7 @@ export class LandRoom {
       if (ax !== null && az !== null && ACTS.has(msg.k)) this.world.act(m.pid, msg.k, ax, az, msg.up === true, msg.down === true);
     }
     else if (msg.t === 'jump') this.world.jump(m.pid);
+    else if (msg.t === 'phaseOn') this.world.openPhase(m.pid); // (1.3.2) the Phasewalk opened (in the fight with Vesper)
     else if (msg.t === 'slide') { const p = this.world.players.get(m.pid); if (p && !p.dead) this.world.emit('cast', { pid: m.pid, skill: 'slide', x: p.x, z: p.z, dur: MOVE.slideDur }); } // (0.99.35) for others to draw
     else if (msg.t === 'aim') { const ax = num(msg.ax, -HALF, HALF), az = num(msg.az, -HALF, HALF); if (ax !== null && az !== null) this.world.aim(m.pid, ax, az); } // (0.99.25) a drawn Deadeye following the aim
     else if ((msg.t === 'emote' && EMOTE_IDS.includes(msg.id)) || (msg.t === 'face' && EMOTICONS.includes(msg.id))) {
@@ -94,7 +95,7 @@ export class LandRoom {
     const src = fromAccount || (msg.link && typeof msg.link === 'object' ? msg.link : {});
     for (const slot of LINK_SLOTS) { const v = num(src[slot], 0, 30); if (v) link[slot] = Math.floor(v); }
     // (0.99.22) the Link sleeps until the story wakes it (the page says so for now; with accounts, the server will)
-    const p = this.world.addPlayer(pid, at, { cls, link, linked: msg.linked === true, vigour: num(msg.vigour, 0.5, 1) ?? 1, level: num(msg.level, 1, 60) ?? 1 });
+    const p = this.world.addPlayer(pid, at, { cls, link, linked: msg.linked === true, phaseOn: msg.phaseOn === true, vigour: num(msg.vigour, 0.5, 1) ?? 1, level: num(msg.level, 1, 60) ?? 1 });
     p.driven = true; // moved by its own browser (checked), not by the sim
     if (Array.isArray(msg.web)) this.world.setWeb(pid, msg.web); // (0.99.37) talents
     if (msg.worn && typeof msg.worn === 'object') this.world.setGear(pid, msg.worn); // (1.1) gear
@@ -117,7 +118,7 @@ export class LandRoom {
     const far = Math.hypot(x - m.last.x, z - m.last.z);
     if (p.dead) return; // down: you stay where you fell (the server brings you back to the gate)
     // faster than anyone can go (a leap or a roll allows for itself; (0.99.35) a bunny hop or a slide-jump is held to MOVE.cap)
-    if (far > Math.max(SPEED.sprint, (MOVE.cap + Math.max(0, (p.web && p.web.mods.move) || 0)) * SPEED.run) * dt * 1.3 + 1.5 + p.burst) { p.burst = 0; return this.snap(m, p); }
+    if (far > Math.max(SPEED.sprint, (MOVE.cap + Math.max(0, (p.web && p.web.mods.move) || 0)) * SPEED.run) * dt * 1.3 * (p.phaseT > 0 ? PHASE.haste : 1) + 1.5 + p.burst) { p.burst = 0; return this.snap(m, p); } // (1.3.2) a Phasewalk is that much faster
     p.burst = Math.max(0, p.burst - far);
     p.x = x; p.z = z;
     p.y = num(msg.y, 0, 6) ?? 0; // (0.99.35) how high (a jump, a rock's top): over a rock is not inside it

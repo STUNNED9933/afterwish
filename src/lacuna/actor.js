@@ -4,7 +4,8 @@
 //   a.place(x, z, facing); await a.walkTo(x, z, { run }); await a.play('ual_Fixing_Kneeling', { hold: true })
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { RIGGED, loadRigged, loadWeapon } from '../render/rigged.js';
+import { RIGGED, loadRigged, loadWeapon, fistOf } from '../render/rigged.js';
+import { limbsOf, keepHandsOut, keepBladeOut, check as limbCheck, outside } from './limbs.js';
 import { heightAt } from './land.js';
 
 /** The Iron Hounds, the Guild's people and the opening's beasts: their models and how they look in the land. */
@@ -27,7 +28,8 @@ export const CAST = {
 };
 for (const k in CAST) {
   const c = CAST[k];
-  if (c.model && !RIGGED[c.model]) RIGGED[c.model] = { url: `models/${c.model}.glb`, height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'] };
+  // (1.5.1) one who carries a sword has a sword hand: its fingers are closed round the grip when the model loads
+  if (c.model && !RIGGED[c.model]) RIGGED[c.model] = { url: `models/${c.model}.glb`, height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'], ...(c.weapon ? { hand: 'R_Hand' } : {}) };
 }
 
 /** Which clip plays each named thing, best first (Tripo's presets, the heroes' clips, the library's). */
@@ -78,6 +80,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _v = new THREE.Vector3();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _one = new THREE.Vector3(1, 1, 1), _gq = new THREE.Quaternion(), _id = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+const _zAxis = new THREE.Vector3(0, 0, 1); // (1.5.1) a held blade runs along its +Z
 /** The neck and head of a rig, to turn toward someone (after the clip has posed them, each frame). */
 export function makeLook(root) {
   const head = root && root.getObjectByName('Head');
@@ -189,6 +192,7 @@ export class Actor {
       this.look = makeLook(root);
       // (0.99.22) the feet: where they rest in the model's own pose, so a clip that sinks them can be lifted back
       this.feet = ['L_Foot', 'R_Foot', 'L_ToeBase', 'R_ToeBase'].map((n) => root.getObjectByName(n)).filter(Boolean);
+      this.limbs = limbsOf(root); // (1.5.1) hands kept out of the body, the blade out of the legs
       this.group.updateMatrixWorld(true);
       // (1.5.1) measured from where the body stands (not from sea level: on the hills, the ground it loaded on was
       // not the ground it walked on, and everyone floated higher the further downhill they went)
@@ -381,7 +385,16 @@ export class Actor {
       this.lift += (want - this.lift) * Math.min(1, dt * 12);
       this.holder.position.y = this.lift;
     }
+    // (1.5.1) a hand inside the chest is reached out (not the sword arm while it draws or rests on the hilt)
+    if (this.limbs && !this.spec.beast) keepHandsOut(this.limbs, dt, this.blade && (this.swordT < 1 || this.restW > 0.001) ? 'R' : null);
     if (this.blade) this.placeBlade(dt);
+    if (this.blade && this.limbs && this.armed && this.swordT >= 1) keepBladeOut(this.limbs, this.blade.w, this.spec.weapon.size * 0.95, _zAxis, dt);
+  }
+
+  /** (1.5.1) What is still wrong with this body now (hands in the chest, a blade through it): for the story bot. */
+  clipping() {
+    if (!this.limbs) return [];
+    return limbCheck(this.limbs, this.blade && this.armed && this.swordT >= 1 ? { w: this.blade.w, len: this.spec.weapon.size * 0.95, axis: _zAxis } : null);
   }
 
   /** Where the sword hangs (world space): his left hip, hilt forward and up, blade down and back. */
@@ -401,7 +414,10 @@ export class Actor {
   handPose(pos, quat) {
     const B = this.blade;
     B.hand.updateWorldMatrix(true, false);
-    B.hand.getWorldPosition(pos);
+    // (1.5.1) the grip in the middle of his fist (it was at the wrist: the blade ran out through his knuckles)
+    if (B.fist === undefined) B.fist = fistOf(RIGGED[this.spec.model].url, 'R_Hand');
+    if (B.fist) pos.copy(B.fist).applyMatrix4(B.hand.matrixWorld);
+    else B.hand.getWorldPosition(pos);
     B.hand.getWorldQuaternion(quat).multiply(B.grip);
   }
 
@@ -410,6 +426,13 @@ export class Actor {
     const B = this.blade;
     if (!B.upper || !B.fore || w <= 0.001) return;
     this.holder.updateMatrixWorld(true);
+    // (1.5.1) the hand travels a path (where it was, toward the hilt), kept round the body, not through it: the
+    // arm's turn blended by weight took it straight through his belly on the way to his left hip
+    if (this.limbs && w < 0.999) {
+      const from = B.hand.getWorldPosition(new THREE.Vector3());
+      target = outside(this.limbs, from.lerp(target, w), 1.45);
+      w = 1;
+    }
     const S = B.upper.getWorldPosition(new THREE.Vector3()), E = B.fore.getWorldPosition(new THREE.Vector3()), W = B.hand.getWorldPosition(new THREE.Vector3());
     const a = S.distanceTo(E), b = E.distanceTo(W);
     const toT = target.clone().sub(S);

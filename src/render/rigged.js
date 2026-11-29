@@ -422,6 +422,8 @@ export function loadRigged(id) {
 const FIST = { knuckle: 0.42, radius: 0.3, most: 2.9 }; // knuckles at 42% of the hand; curl radius 30% of it; at most ~165°
 const IDENTITY_Q = new THREE.Quaternion();
 const FIST_AT = new Map(); // model url -> { hand bone name: [x, y, z] }, the middle of the fist in the bone's own space
+/** (1.5.1) The middle of a closed fist (in the hand bone's own space), once its model is loaded: or null. */
+export function fistOf(url, hand) { const f = FIST_AT.get(url); return f && f[hand] ? new THREE.Vector3(...f[hand].at) : null; }
 function closeHands(scene, names, url) {
   const at = {};
   FIST_AT.set(url, at);

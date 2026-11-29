@@ -16,6 +16,7 @@
 #   overlay    a window that will not close
 #   float      (1.5.1) someone's feet well off the ground (walking on air) or sunk into it, or a prop floating
 #   blocked    (1.5.1) someone standing between the camera and the one speaking
+#   clip       (1.5.1) a hand inside a chest, a blade through a body (after the game's own guard)
 import sys, os, json, time, math, urllib.parse, mimetypes, pathlib, html, argparse
 from playwright.sync_api import sync_playwright
 
@@ -122,6 +123,9 @@ with sync_playwright() as pw:
             if g.get('air'): continue
             if g['gap'] > 0.35 or g['gap'] < -0.35:
                 finding('float', 'bad', f'{g["who"]} is {"floating" if g["gap"] > 0 else "sunk"} {abs(g["gap"])} m {"above" if g["gap"] > 0 else "below"} the ground near ({round(me["x"])}, {round(me["z"])})', key=('float', g['who'], st, round(me['x'] / 20), round(me['z'] / 20)))
+        # (1.5.1) hands in chests, blades through bodies (after the game's own guard has had its go)
+        for c in bot('clipping()') or []:
+            finding('clip', 'bad', f'{c["who"]}: {c["what"]} near ({round(me["x"])}, {round(me["z"])})', key=('clip', c['who'], c['what'], st))
         if state['overlays']: key('Escape')
         # --- what a player would do
         sc = state['scene']

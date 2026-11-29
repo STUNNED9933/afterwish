@@ -30,9 +30,10 @@ import { Interest, SEND_HZ, apply, decode, PLAYER_ID } from './net.js';
 import { LACUNA_NET } from './room.js';
 import { SERVERS } from '../net/servers.js';
 import { Cutscene } from './cutscene.js';
-import { Actor } from './actor.js';
+import { Actor, CAST } from './actor.js';
 import { beastGeometry } from './view.js';
 import { Coach, LESSONS } from './coach.js';
+import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
 import { buildTellingGlass, buildGuildInterior } from './guild.js';
@@ -227,6 +228,9 @@ function pose(h, dt, s) {
   const emDef = a.em && a.em.def;
   h.rig.update(dt, { ...s, emote, emoteOnce, emoteStart, walkAs: a.carry ? 'ual_Walk_Carry_Loop' : null, attackStart: a.start, attackDur: Math.min(0.4, a.period * 0.6), period: h.cls === 'archer' ? a.period : 0, move: a.move, moveDur: a.moveDur, spinning: a.spinT > 0, hitStart: a.hit, cancelMove: a.cancel });
   emoteFix(h, emDef ? a.em : null, dt); // (1.5.1) clap, sit and the slump, set right on top of their clips
+  // (1.5.1) an empty hand inside the chest is reached out (the hands holding something are placed with what they hold)
+  if (h.limbs === undefined) h.limbs = limbsOf(h.rig.group);
+  if (h.limbs && (!emDef || emDef.id !== 'clap')) keepHandsOut(h.limbs, dt, h.cls === 'warrior' ? 'R' : h.cls === 'archer' ? 'both' : null);
   a.start = false;
   a.cancel = false;
   a.move = null;
@@ -1359,6 +1363,7 @@ function wheelMove(dx, dy) {
 // ---- the story (Act I): the opening, then the Iron Hounds walking you to Sunmere
 // (0.99.20) the Guild's reading crystal, in its yard north of the plaza
 const DOOR = { x: GUILD_DOOR[0], z: GUILD_DOOR[1] }; // (1.5.1) the Guild hall's door (the Glass is inside)
+const debugActors = []; let debugCam = null; // (tests)
 const crystal = buildTellingGlass(CRYSTAL); // (0.99.22) the Telling Glass (where the crystal stood)
 view.scene.add(crystal.group);
 // (1.5.1) the Glass stands inside the Guild hall now: its scenes are played in the hall (built round it for them), and
@@ -3582,6 +3587,9 @@ function frame(now) {
   const m = new THREE.Matrix4();
   bots.forEach((b, i) => { const p = world.players.get(b.pid); botMesh.setMatrixAt(i, m.makeTranslation(p.x, 0, p.z)); });
   botMesh.instanceMatrix.needsUpdate = true;
+  // (tests) actors kept by the bot, a camera held by it
+  for (const x of debugActors) x.update(dt);
+  if (debugCam) { view.camera.position.set(...debugCam.at); view.camera.lookAt(...debugCam.look); }
   view.render();
   drawHud();
   // notes, chat fading, overlay twice a second
@@ -3709,6 +3717,56 @@ const BOT = {
       out.push({ who, gap: +(lo - ground).toFixed(2), air: who === 'hero' ? me.y - (me.g || 0) > 0.08 : !!a.air });
     }
     for (const m of herbMeshes) if (m.parent) out.push({ who: 'silverleaf', gap: +(m.position.y - 0.25 - heightAt(m.position.x, m.position.z)).toFixed(2), prop: true });
+    return out;
+  },
+  /** (1.5.1) Hands in chests, blades through bodies: everyone in sight, as posed now. */
+  limbGuard(on) { LIMB_GUARD.on = on; },
+  keepActor(a) { debugActors.push(a); },
+  camHold(at, look) { debugCam = at ? { at, look } : null; },
+  newActor(id) { const a = new Actor(view.scene, id, {}); a.place(me.x + 200, me.z + 200, 0); return a; },
+  probeOf(a) { return limbProbe(a.limbs); },
+  /**
+   * (1.5.1) Every cast member through every clip they are given, frame by frame: the worst moment of each (a hand
+   * deepest in the chest: k under 1 is inside; a blade through the body), with the guard on or off.
+   */
+  async clipSweep(who = null, guard = true) {
+    LIMB_GUARD.on = guard;
+    const out = [];
+    for (const id of who || Object.keys(CAST)) {
+      const a = new Actor(view.scene, id, {});
+      a.place(me.x + 200, me.z + 200, 0);
+      await a.ready;
+      for (let i = 0; i < 60 && a.spec.weapon && !a.blade; i++) await new Promise((r) => setTimeout(r, 50));
+      if (!a.limbs) { a.remove(); continue; }
+      for (const what of ['idle', 'talk', 'arms', 'wave', 'yes', 'no', 'look', 'slash', 'cast', 'laugh', 'cheer', 'clap', 'bow', 'knock', 'flinch', 'kneel', 'walk', 'run']) {
+        if (a.spec.weapon && what !== 'arms') a.draw(true); else if (a.spec.weapon) a.sheathe(true);
+        a.loop(what, 0);
+        let worst = 9, at = 0, blade = 0, frames = 0;
+        for (let f = 0; f < 75; f++) {
+          a.update(1 / 30);
+          const p = limbProbe(a.limbs);
+          for (const s of ['L', 'R']) if (p[s].h > 0 && p[s].h < 0.95 && p[s].k < worst) { worst = p[s].k; at = f; }
+          if (a.clipping().includes('blade through body')) blade++;
+          frames++;
+        }
+        if (worst < 1 || blade) out.push({ who: id, what, hand: +worst.toFixed(2), frame: at, blade });
+      }
+      a.remove();
+    }
+    LIMB_GUARD.on = true;
+    return out;
+  },
+  limbProbe() { const o = {}; for (const [w, a] of cutscene.actors) if (a.limbs) o[w] = limbProbe(a.limbs); for (const [w, a] of Object.entries(company)) if (a && a.limbs) o[w] = limbProbe(a.limbs); if (hero.limbs) o.hero = limbProbe(hero.limbs); return o; },
+  clipping() {
+    const out = [];
+    const people = new Map();
+    for (const [who, a] of Object.entries(company)) if (a && a.group && a.clipping) people.set(who, a);
+    for (const [who, a] of cutscene.actors) if (a && a.group && a.clipping) people.set(who, a);
+    for (const [who, a] of people) {
+      if (!a.group.visible || !a.group.parent || Math.hypot(a.x - me.x, a.z - me.z) > 30) continue;
+      for (const what of a.clipping()) out.push({ who, what });
+    }
+    if (hero.limbs && hero.group.visible) for (const what of limbCheck(hero.limbs)) out.push({ who: 'hero', what });
     return out;
   },
   /** (1.5.1) Who stands between the camera and the one speaking (people, not only trees and walls). */

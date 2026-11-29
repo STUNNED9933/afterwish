@@ -263,6 +263,21 @@ export function pathTo(have, cls, to) {
   return null;
 }
 
+/**
+ * (1.4.2) Give back `id` and everything that hangs from it (what would no longer be joined to the start without it):
+ * right-click any node you hold, not only the outermost, to cut the web back to there. What is left, and how many
+ * went with it.
+ */
+export function refundFrom(have, cls, id) {
+  const start = WEB.starts[cls];
+  if (!have.includes(id) || id === start) return null;
+  const keep = new Set(have.filter((i) => i !== id));
+  const seen = new Set([start]), todo = [start];
+  while (todo.length) for (const l of WEB.nodes[todo.pop()].links) if (keep.has(l) && !seen.has(l)) { seen.add(l); todo.push(l); }
+  const left = have.filter((i) => seen.has(i));
+  return { left, gone: have.length - left.length };
+}
+
 /** Whether `id` can be given back: what is left must still be joined to the start. */
 export function canRefund(have, cls, id) {
   const rest = have.filter((i) => i !== id);

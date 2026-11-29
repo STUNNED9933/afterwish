@@ -123,7 +123,23 @@ export const ACTS = new Set(['basic', 'Q', 'E', 'R', 'H', 'D', 'V']);
  * world. Alone, the page slows the world to match (so it looks like time slowing); together nobody can slow the
  * server's world, so you are simply that much faster in it. Opened in the fight with Vesper, when the Link wakes.
  */
-export const PHASE = { max: 100, time: 4, haste: 3.3, gain: { perfect: 34, counter: 20, perfectHeavy: 25, finisher: 8 } };
+// (1.4.2) and the world round you is held in time: every beast within `hold.r` m of a Phasewalker all but stops
+// (a great one, a world boss or a story foe, is only slowed), for everyone, alone or together; the walker himself is
+// a little faster. `time` is now the world's seconds, the same alone and together.
+// (1.4.2, rework) an ultimate: the gauge fills from every blow that lands and every dodge, and far more from playing
+// well. V, full: time stops round you, your path strikes through the other side (a rift torn through everything
+// held; arrows falling from rifts), and the damage dealt to what is held is kept, then bursts out (x`burst`) the
+// moment time lets go of it.
+export const PHASE = {
+  max: 100, time: 5, haste: 1.5, burst: 1.3,
+  hold: { r: 15, beast: 0.03, great: 0.2 },
+  gain: { hit: 2.5, hitEvery: 0.12, dodge: 6, perfect: 25, counter: 15, perfectHeavy: 18, finisher: 8 },
+  strike: {
+    warrior: { name: 'Rift Rend', at: 0.3, len: 16, w: 3.2, mult: 7 },
+    archer: { name: 'Falling Tears', at: 0.3, volleys: 6, every: 0.32, mult: 1.4, most: 10 },
+    novice: { name: 'Shatterfist', at: 0.3, r: 6, mult: 4 },
+  },
+};
 const CALM = 6; // seconds without a fight before health comes back
 // (1.2.1) Patience: a beast that cannot get at whoever it is after (they are far off, or it has been drawn well away
 // from where they pulled it) gives up over PATIENCE seconds, with a bar to show it, instead of turning for home at once.
@@ -471,8 +487,11 @@ export class LandWorld {
       // (1.3.2) in a Phasewalk, everything of yours runs `haste` times as fast as the world
       const pdt = p.phaseT > 0 ? dt * PHASE.haste : dt;
       this.stepPlayer(p, pdt);
-      if (p.phaseT > 0 && (p.phaseT -= pdt) <= 0) { p.phaseT = 0; this.emit('cast', { pid: p.pid, skill: 'phaseEnd', x: p.x, z: p.z }); }
+      if (p.phaseT > 0 && (p.phaseT -= dt) <= 0) { p.phaseT = 0; this.emit('cast', { pid: p.pid, skill: 'phaseEnd', x: p.x, z: p.z }); }
     }
+    // (1.4.2) who is Phasewalking, and so holding the world round them still
+    const holders = [];
+    for (const p of this.players.values()) if (p.phaseT > 0 && !p.dead) holders.push(p);
     this.stepShots(dt);
     if (this.noBeasts) return; // (online, in a browser) the server runs the beasts
     for (const b of this.bosses) if (b.dead && this.time >= b.backAt) this.revive(b); // (1.1) a world boss, back
@@ -496,10 +515,10 @@ export class LandWorld {
           continue;
         }
         const near = this.nearest(b);
-        b.awake = !!near && near.d < WAKE;
-        if (!b.awake) continue;
+        b.awake = (!!near && near.d < WAKE) || b.state === 'chase'; // (1.4.2) a chaser with nobody to see (all in scenes) still gives up
+        if (!b.awake) { this.letGo(b); continue; }
         awake++;
-        this.think(b, near, dt);
+        this.think(b, near || { p: null, d: Infinity }, dt * this.holdOf(b, holders));
       }
     }
     // (1.2.1) a beast drawn out of the chunks round you (its home is further off) still chases, and gives up, and goes
@@ -510,8 +529,10 @@ export class LandWorld {
       const near = this.nearest(b);
       b.awake = true;
       awake++;
-      this.think(b, near || { p: null, d: Infinity }, dt);
+      this.think(b, near || { p: null, d: Infinity }, dt * this.holdOf(b, holders));
     }
+    // (1.4.2) the Phasewalk's own blows, once what they strike is held
+    for (const p of holders) if (p.phaseStrike) this.phaseStrike(p, dt);
     this.stats = { awake, looked, active: live.size };
   }
 
@@ -956,8 +977,67 @@ export class LandWorld {
     if (p.dead || !this.ready(p, 'V')) return;
     p.phase = 0;
     p.phaseT = PHASE.time;
+    p.phaseStrike = { t: 0 }; // (1.4.2) and a beat later, the path's own blow
     p.calm = 0;
     this.emit('cast', { pid: p.pid, skill: 'phase', x: p.x, z: p.z, t: PHASE.time });
+  }
+  /** (1.4.2) How fast time runs for beast `b` (1, or nearly still inside a Phasewalker's reach); sets b.held. */
+  holdOf(b, holders) {
+    const H = PHASE.hold;
+    for (const p of holders) {
+      const dx = b.x - p.x, dz = b.z - p.z;
+      if (dx * dx + dz * dz > H.r * H.r) continue;
+      b.held = true;
+      return b.story || b.rank === 3 ? H.great : H.beast;
+    }
+    this.letGo(b); // (held a moment ago: everything kept lands now)
+    return 1;
+  }
+  /** (1.4.2) Time lets go of `b`: everything dealt to it while it was held lands at once, `burst` times over. */
+  letGo(b) {
+    const was = b.held;
+    b.held = false;
+    if (!was || !b.stored || b.dead) { b.stored = 0; return; }
+    const n = Math.round(b.stored * PHASE.burst);
+    const by = this.players.get(b.storedBy) || { pid: b.storedBy, cls: 'warrior', hp: 1, maxHp: 1, calm: 0, mult: 1 };
+    b.stored = 0;
+    this.emit('rupture', { id: b.id, pid: by.pid, dmg: n, x: b.x, z: b.z });
+    this.hurt(b, by, n, 0, false);
+  }
+  /** (1.4.2) The Phasewalk's own blow, by path, a beat after time stops (so what it hits is already held). */
+  phaseStrike(p, dt) {
+    const S = p.phaseStrike;
+    S.t += dt;
+    const K = PHASE.strike[p.cls] || PHASE.strike.novice;
+    if (S.t < K.at) return;
+    if (p.cls === 'warrior') {
+      // a rift torn straight through the other side, along his facing: everything in the band
+      const fx = dCos(p.facing), fz = dSin(p.facing), hw = K.w / 2;
+      for (const b of this.beastsNear(p.x + fx * K.len / 2, p.z + fz * K.len / 2, K.len / 2 + K.w)) {
+        const rx = b.x - p.x, rz = b.z - p.z, along = rx * fx + rz * fz, side = Math.abs(rx * -fz + rz * fx);
+        if (along < -1 || along > K.len + rad(b) || side > hw + rad(b)) continue;
+        this.hurt(b, p, this.might(p, 'melee') * K.mult);
+      }
+      this.emit('cast', { pid: p.pid, skill: 'rend', x: p.x, z: p.z, f: p.facing, len: K.len, w: K.w });
+      p.phaseStrike = null;
+    } else if (p.cls === 'archer') {
+      // arrows out of rifts in the air, on everything held near her, volley after volley
+      if (S.t < K.at + (S.n || 0) * K.every) return;
+      S.n = (S.n || 0) + 1;
+      const hit = [];
+      for (const b of this.beastsNear(p.x, p.z, PHASE.hold.r)) {
+        if (hit.length >= K.most) break;
+        if (!b.held) continue;
+        this.hurt(b, p, this.might(p, 'proj') * K.mult, 1);
+        hit.push(b.id);
+      }
+      this.emit('cast', { pid: p.pid, skill: 'tears', x: p.x, z: p.z, ids: hit, n: S.n });
+      if (S.n >= K.volleys) p.phaseStrike = null;
+    } else {
+      this.area(p, p.x, p.z, K.r, K.mult);
+      this.emit('cast', { pid: p.pid, skill: 'shatter', x: p.x, z: p.z, r: K.r });
+      p.phaseStrike = null;
+    }
   }
   /** (1.3.2) The Phasewalk opened to this hero (the Link woke, in the fight with Vesper). */
   openPhase(pid, full = false) {
@@ -1009,6 +1089,7 @@ export class LandWorld {
     p.dodgeCd = DODGE.cd;
     p.burst += DODGE.dist + 1;
     p.calm = 0;
+    this.addPhase(p, PHASE.gain.dodge); // (1.4.2) every dodge, a little
     if (perfect) {
       this.addPhase(p, PHASE.gain.perfect);
       p.counterT = DODGE.counterFor;
@@ -1125,6 +1206,18 @@ export class LandWorld {
     if (b.markUntil > this.time) dmg *= 1 + KITS.archer.R.mark; // Marked by a Deadeye
     if (b.ward) dmg *= b.ward; // (0.99.26) a foe far beyond you: your blows barely mark him
     const n = Math.max(1, Math.round(dmg));
+    // (1.4.2) every blow that lands fills the Phasewalk a little (a few times a second at most: a Whirlwind through
+    // a pack is not a full gauge)
+    if (this.players.has(p.pid) && !(p.phaseT > 0) && this.time - (p.phaseHitAt ?? -9) >= PHASE.gain.hitEvery && !BEASTS[b.type].post) { p.phaseHitAt = this.time; this.addPhase(p, PHASE.gain.hit); }
+    // (1.4.2) held in time: the blow is kept, not felt, until time lets go of it (then it all lands at once, and more)
+    if (b.held && !BEASTS[b.type].post) {
+      b.stored = (b.stored || 0) + n;
+      b.storedBy = p.pid;
+      p.calm = 0;
+      b.hitAt = this.time;
+      this.emit('hit', { id: b.id, pid: p.pid, dmg: n, x: b.x, z: b.z, shot, hp: Math.max(0, b.hp) / b.maxHp, crit: crit ? 1 : 0, stored: 1 });
+      return;
+    }
     b.hp -= n;
     p.calm = 0;
     if (BEASTS[b.type].post) b.hp = Math.max(1, b.hp); // a training post takes any blow, and stands
@@ -1295,7 +1388,7 @@ export class LandWorld {
   nearest(b) {
     let best = null, bd = Infinity;
     for (const p of this.players.values()) {
-      if (p.dead) continue;
+      if (p.dead || (p.scene && !b.story)) continue; // (1.4.2) in a scene: the land's beasts leave him be (its own foes do not)
       const d = dHypot(p.x - b.x, p.z - b.z);
       if (d < bd) { bd = d; best = p; }
     }
@@ -1321,7 +1414,7 @@ export class LandWorld {
       // (1.2.1) gone (fallen), or far past its own ground: home at once. Otherwise its patience runs down while it
       // cannot get at you, and fills again while it can
       if (b.ax === undefined) { b.ax = b.x; b.az = b.z; b.pat = 1; }
-      if (!p || p.dead || fromHome > hardLeash(def)) b.pat = 0;
+      if (!p || p.dead || (p.scene && !b.story) || fromHome > hardLeash(def)) b.pat = 0; // (1.4.2) a scene began: it goes home
       else if (d > def.aggro * 2.2 || dHypot(b.x - b.ax, b.z - b.az) > def.leash) b.pat = (b.pat ?? 1) - dt / PATIENCE;
       else b.pat = Math.min(1, (b.pat ?? 1) + dt * 0.5);
       if (fromHome > hardLeash(def) - 15) b.pat = Math.min(b.pat, (hardLeash(def) - fromHome) / 15); // nearing the hard stop: the bar shows it

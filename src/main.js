@@ -6471,9 +6471,16 @@ function start(hot = {}) {
   }
 
   let moodT = 0;
+  let walkChip = null;
   function frame(now) {
     requestAnimationFrame(frame);
     const jsStart = performance.now();
+    // (1.4.2) walking stays on (Ctrl or Caps Lock, easy to hit by accident): a small chip says how to run again
+    {
+      const on = mode === 'play' && !!(world && world.player && world.player.walkPace);
+      if (on && !walkChip) { walkChip = document.createElement('div'); walkChip.id = 'walkchip'; walkChip.innerHTML = 'Walking · <b>Ctrl</b> or <b>Caps Lock</b> to run'; document.body.appendChild(walkChip); }
+      if (walkChip) walkChip.style.display = on ? '' : 'none';
+    }
     const rawDt = Math.max(0, (now - last) / 1000);
     if ((moodT -= rawDt) <= 0) {
       moodT = 0.5;

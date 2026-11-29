@@ -54,6 +54,9 @@ let tryAt = 0;
 const linkNow = () => (TRY[tryAt] === null ? ownLink : Object.fromEntries(LINK_SLOTS.map((s) => [s, TRY[tryAt]])));
 // (0.99.23) he starts with his fists; a weapon once Rowan hands him one (the trial), then the path he chose
 const saved = loadStory();
+// (1.4.2) a hero already past the fight with Vesper (from before 1.3.2, when the Phasewalk came): the Link has been
+// open since then. Give it to them, rather than asking them to play the story again from the start
+if (saved.vesper === 'dead' && !saved.phase) { saved.phase = true; saved.phaseGift = true; saveStory(saved); }
 const ownCls = saved.path || (saved.trial === 'warrior' || saved.trial === 'archer' ? saved.trial : 'novice');
 const startCls = LACUNA_CLASSES.includes(params.get('cls')) ? params.get('cls') : ownCls;
 // (0.99.22) the Link sleeps until the story wakes it (?link=1 wakes it early, for testing)
@@ -278,7 +281,7 @@ function joinServer() {
         if (!s) seen.set(u.id, (s = { x: u.x, z: u.z }));
         s.fx = s.x; s.fz = s.z; s.tx = u.x; s.tz = u.z; s.t0 = now;
         if (u.dead && !s.dead) { s.x = s.fx = u.x; s.z = s.fz = u.z; }
-        Object.assign(s, { id: u.id, facing: u.facing, moving: u.moving, type: u.type, player: u.player, state: u.state, dead: u.dead, hp: u.hp, pat: u.pat, r: u.type ? BEASTS[u.type].r : 0.4, tall: u.type === 'golem' ? 2.9 : 1.8 });
+        Object.assign(s, { id: u.id, facing: u.facing, moving: u.moving, type: u.type, player: u.player, state: u.state, dead: u.dead, hp: u.hp, pat: u.pat, held: u.held, r: u.type ? BEASTS[u.type].r : 0.4, tall: u.type === 'golem' ? 2.9 : 1.8 });
         if (!s.marked && !u.player) { s.marked = true; Object.assign(s, marks.get(u.id) || NO_MARK); }
       }
       for (const id of gone) seen.delete(id);
@@ -306,8 +309,13 @@ function joinServer() {
     else if (msg.t === 'snap') { me.x = prev.x = msg.x; me.z = prev.z = msg.z; }
     else if (msg.t === 'me') {
       // the server's word on your health, mana and cooldowns (your page guessed them a moment early)
-      const [hp, maxHp, mp, maxMp, q, e, r, oath, down, mult] = msg.v;
+      const [hp, maxHp, mp, maxMp, q, e, r, oath, down, mult, phase] = msg.v;
       Object.assign(me, { hp, maxHp, mp, maxMp, oath: !!oath, mult });
+      // (1.4.2) the Phasewalk gauge fills from blows that land on the server's beasts: its word, and when it fills
+      if (phase !== undefined && me.phaseOn && !(me.phaseT > 0)) {
+        if (me.phase < PHASE.max && phase >= PHASE.max) { note('Phasewalk is full: V.'); sound.play('phaseFull', me.x, me.z); }
+        me.phase = phase;
+      }
       for (const [k, v] of [['Q', q], ['E', e], ['R', r]]) if (Math.abs(me.cd[k] - v) > 0.35) me.cd[k] = v;
       if (down && !me.dead) { me.dead = true; me.downT = down; me.leap = me.roll = me.whirl = me.draw = null; }
       if (!down && me.dead) me.dead = false;
@@ -373,12 +381,32 @@ function heroOf(pid) {
   return o ? o.hero : null;
 }
 const isMe = (pid) => (net ? pid === net.pid : pid === 1);
+const phasers = new Map(); // (1.4.2) pid -> until when (s): who is Phasewalking, their dome drawn round them
 // ---- (1.3) the feel of a fight: hit-stop (a blow that lands holds every body still for a few hundredths of a second),
 // the camera shaken and pushed, the world slowed a moment after a perfect dodge (only alone: together, nobody can slow
 // the server's world), and the screen tinted
 let hitStopT = 0, shakeA = 0, fovKick = 0, slowT = 0, animTime = 0;
-let phaseGhostT = 0, phaseHue = 0;
-const PHASE_HUES = [0x5ff0ff, 0x7f9bff, 0xb070ff, 0xff6ad5, 0xffa36a, 0x9dff7a]; // (1.3.2) the echoes, through the colours
+// (1.4.2) the Phasewalk's screen: the Link's gold cracking in from the corners and edges (drawn once, an SVG)
+(function drawCracks() {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const paths = [];
+  const crack = (x, y, a, len, w, depth) => {
+    let d = `M${x.toFixed(0)} ${y.toFixed(0)}`;
+    for (let i = 0; i < len; i++) {
+      a += (rnd() - 0.5) * 0.9;
+      const step = 18 + rnd() * 26;
+      x += Math.cos(a) * step; y += Math.sin(a) * step;
+      d += ` L${x.toFixed(0)} ${y.toFixed(0)}`;
+      if (depth < 2 && rnd() < 0.22) crack(x, y, a + (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 0.6), Math.floor(len * 0.5), w * 0.6, depth + 1);
+    }
+    paths.push(`<path d="${d}" stroke-width="${w.toFixed(1)}"/>`);
+  };
+  const starts = [[0, 0, 0.6], [1600, 0, 2.5], [0, 900, -0.6], [1600, 900, -2.5], [800, 0, 1.57], [0, 450, 0], [1600, 450, 3.14], [800, 900, -1.57], [360, 0, 1.3], [1240, 900, -1.8]];
+  for (const [x, y, a] of starts) crack(x, y, a, 7 + Math.floor(rnd() * 5), 2.6, 0);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none"><defs><filter id="g"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="none" stroke="#ffd36a" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" filter="url(#g)">${paths.join('')}</g></svg>`;
+  document.documentElement.style.setProperty('--cracks', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+})();
 function hitStop(t) { hitStopT = Math.max(hitStopT, t); }
 function shake(a) { shakeA = Math.min(0.5, Math.max(shakeA, a)); }
 function screenFx(kind, ms = 600) {
@@ -438,7 +466,41 @@ function combatEvent(ev) {
         if (mine) { shake(0.1 + Math.min(0.25, (ev.poured || 0) / 200)); fovKick = Math.max(fovKick, 5); }
         break;
       case 'leap': if (mine) fovKick = Math.max(fovKick, 4); break;
-      case 'phase': cfx.shock(ev.x, ev.z, 4, 0x8f7bff, 0.5); cfx.pillar(ev.x, ev.z, 0x7fe8ff, 2, 0.5); if (mine) { fovKick = Math.max(fovKick, 6); screenFx('flash', 200); } break;
+      case 'phase':
+        // (1.4.2) the Link pulls tight: a ring of gold, a thin gold column, and the thread begins
+        cfx.shock(ev.x, ev.z, 4, 0xffd36a, 0.5); cfx.pillar(ev.x, ev.z, 0xfff3cf, 2.6, 0.45); cfx.impact(at.x, at.y + 1, at.z, 0xffd36a, true);
+        phasers.set(ev.pid, performance.now() / 1000 + (ev.t || PHASE.time) + 0.3); // (1.4.2) everyone sees its dome
+        if (mine) { fovKick = Math.max(fovKick, 6); screenFx('flash', 200); }
+        else if (Math.hypot(ev.x - me.x, ev.z - me.z) < 40) sound.play('phaseIn', ev.x, ev.z);
+        break;
+      case 'phaseEnd': phasers.delete(ev.pid); cfx.bubbleEnd(ev.pid); cfx.trailEnd(ev.pid); break;
+      case 'rend': {
+        // (1.4.2) the Berserker's Rift Rend: a tear opened straight through the other side, along his facing
+        const fx0 = Math.cos(ev.f), fz0 = Math.sin(ev.f), V = THREE.Vector3;
+        for (let i = 0; i < 4; i++) {
+          const j = (i - 1.5) * 0.22;
+          cfx.streak(new V(ev.x - fz0 * j, 0.9 + i * 0.18, ev.z + fx0 * j), new V(ev.x + fx0 * ev.len - fz0 * j, 0.9 + i * 0.18, ev.z + fz0 * ev.len + fx0 * j), i % 2 ? 0xfff3cf : 0xffc23a, 0.22 - i * 0.03);
+        }
+        for (let k = 1; k <= 5; k++) setTimeout(() => cfx.shock(ev.x + fx0 * ev.len * k / 5, ev.z + fz0 * ev.len * k / 5, ev.w * 0.8, k % 2 ? 0xffd36a : 0xfff3cf, 0.4), k * 40);
+        cfx.slash(at.x, at.y + 0.6, at.z, ev.f, 4.2, 'heavy', 0xffe7a0, 1.5);
+        if (mine) { shake(0.45); hitStop(0.12); fovKick = Math.max(fovKick, 9); screenFx('flash', 260); }
+        break;
+      }
+      case 'tears': {
+        // (1.4.2) the Sharpshooter's Falling Tears: arrows out of rifts in the air, onto everything held
+        const V = THREE.Vector3;
+        for (const id of ev.ids || []) {
+          const b = net ? seen.get(id) : world.beasts[id - 1];
+          if (!b) continue;
+          const ox = b.x + (Math.random() - 0.5) * 3, oz = b.z + (Math.random() - 0.5) * 3;
+          cfx.streak(new V(ox, 10, oz), new V(b.x, 0.8, b.z), (ev.n + id) % 2 ? 0xffd36a : 0xfff3cf, 0.09);
+          cfx.impact(b.x, 0.9, b.z, 0xffe7a0, false);
+          if (ev.n === 1) cfx.shock(ox, oz, 0.9, 0xffd36a, 0.5);
+        }
+        if (mine) { shake(0.08); if (ev.n === 1) screenFx('flash', 160); }
+        break;
+      }
+      case 'shatter': cfx.shock(ev.x, ev.z, ev.r, 0xffd36a, 0.5); cfx.pillar(ev.x, ev.z, 0xfff3cf, 2.4, 0.5); if (mine) shake(0.3); break;
       case 'phaseFull': if (mine) note('Phasewalk is full: V.'); break;
     }
   } else if (ev.type === 'slam') {
@@ -477,6 +539,14 @@ function onEvent(ev) {
   else if (ev.type === 'emote') { const h = heroOf(ev.pid); if (h) startEmote(h, ev.id); }
   else if (ev.type === 'face') { const h = heroOf(ev.pid); if (h) showFace(h, ev.id); }
   else if (ev.type === 'slam') fx.ring(ev.x, ev.z, ev.r, 0xffb347, 0.5);
+  else if (ev.type === 'hit' && ev.stored) fx.number(ev.x, ev.z, String(ev.dmg), 'stored'); // (1.4.2) kept by time, not felt yet
+  else if (ev.type === 'rupture') {
+    // (1.4.2) time lets go: everything kept lands at once
+    fx.number(ev.x, ev.z, `${ev.dmg}`, 'rupture');
+    cfx.impact(ev.x, 1, ev.z, 0xfff3cf, true);
+    cfx.shock(ev.x, ev.z, 2.6, 0xffd36a, 0.45);
+    if (isMe(ev.pid)) { shake(0.18); hitStop(0.05); }
+  }
   else if (ev.type === 'hit' && ev.shot) { fx.landed(ev.x, ev.z); fx.number(ev.x, ev.z, ev.crit ? `${ev.dmg}!` : String(ev.dmg), isMe(ev.pid) && (ev.crit || ev.dmg > 300) ? 'big' : 'dealt'); }
   else if (ev.type === 'hit') fx.number(ev.x, ev.z, ev.crit ? `${ev.dmg}!` : String(ev.dmg), isMe(ev.pid) && (ev.crit || (ev.shot && ev.dmg > 300)) ? 'big' : 'dealt');
   else if (ev.type === 'blood' && isMe(ev.pid)) fx.number(heroX, heroZ, `-${ev.n}`, 'taken'); // (0.99.21) a Berserker's blood price
@@ -604,6 +674,10 @@ function drawHud() {
       el.classList.toggle('blood', short && world.canPay(me, s.mana));
     }
     el.classList.toggle('on', (k === 'E' && !!me.whirl) || (k === 'R' && (!!me.oath || !!me.draw)));
+    if (k === 'R') {
+      el.classList.toggle('oath', !!me.oath); // (1.4.2) Crimson Oath on: a red line running round it, and the screen's edge
+      $('oathedge').classList.toggle('on', !!me.oath);
+    }
     if (k === 'basic') {
       el.classList.toggle('counter', (me.counterT || 0) > 0);
       const H = kit.heavy, ch = me.charge && H ? Math.min(1, me.charge.t / H.full) : 0;
@@ -775,7 +849,7 @@ $('skills').addEventListener('mouseover', (e) => {
   if (!sk) return;
   const k = sk.id.slice(3), kit = KITS[me.cls];
   const r = sk.getBoundingClientRect();
-  if (k === 'V') return showTip(`<b>Phasewalk</b> <span>V</span><br>Through the Link, half a step into the other side, where time runs slow: for ${PHASE.time} seconds you move, strike and dodge ${PHASE.haste} times as fast as everything else.<br>It fills only when you fight well: a perfect dodge, a counter, a perfect release, the last blow of a full string.<br><span>${Math.floor(me.phase)} / ${PHASE.max}</span>`, r.left - 160, r.top);
+  if (k === 'V') return showTip(`<b>Phasewalk</b> <span>V</span><br>Through the Link, half a step into the other side, where time stands still: for ${PHASE.time} seconds every beast within ${PHASE.hold.r} m of you is held (a great one only slowed), for you and anyone fighting beside you. Your path strikes through the other side (${(PHASE.strike[me.cls] || PHASE.strike.novice).name}), and every blow dealt to what is held is kept, then lands at once, ${PHASE.burst} times over, when time lets go.<br>It fills as you fight: every blow that lands and every dodge, and far more for a perfect dodge, a counter, a perfect release, the last blow of a full string.<br><span>${Math.floor(me.phase)} / ${PHASE.max}</span>`, r.left - 160, r.top);
   if (k === 'D') return showTip(`<b>Dodge</b> <span>Shift</span><br>A quick dash the way you are moving (or back): nothing touches you while it lasts. Hold Shift after it to sprint.<br><b>Perfect dodge:</b> just before a blow lands, the attacker staggers, time slows (alone), and your next blow is a <b>counter</b>.<br><span>every ${DODGE.cd} s</span>`, r.left - 160, r.top);
   const s = k === 'basic' ? kit.basic : kit[k];
   // (1.3) the blow's tip says how it fights now: a string of four, held for a heavy blow, the counter, the plunge
@@ -812,6 +886,30 @@ function attackPoint() {
   if ((a.x - me.x) * fx0 + (a.z - me.z) * fz0 < 2) return { x: me.x + fx0 * 45, z: me.z + fz0 * 45 };
   return a;
 }
+/**
+ * (1.4.2) Where a Skyfall lands. It used to take the attack's point, which, looking down at a beast close by,
+ * turned into "straight ahead, 45 m off": he leapt his whole reach past it. Now: the beast nearest the crosshair
+ * on screen (within reach) if there is one, else the ground under the crosshair, never further than it.
+ */
+function leapPoint(range) {
+  const list = net ? seenBeasts : nearBeasts;
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  let best = null, bd = (Math.min(innerWidth, innerHeight) * 0.16) ** 2;
+  for (const b of list) {
+    if (b.dead || Math.hypot(b.x - me.x, b.z - me.z) > range + 2) continue;
+    tipV.set(b.x, (b.tall || 1.8) * 0.5, b.z).project(view.camera);
+    if (tipV.z > 1) continue;
+    const d = (((tipV.x + 1) / 2) * innerWidth - cx) ** 2 + (((1 - tipV.y) / 2) * innerHeight - cy) ** 2;
+    if (d < bd) { bd = d; best = b; }
+  }
+  if (best) return { x: best.x, z: best.z };
+  const a = aimPoint();
+  view.camera.getWorldDirection(aimDir);
+  const h = Math.hypot(aimDir.x, aimDir.z) || 1, fx0 = aimDir.x / h, fz0 = aimDir.z / h;
+  const ahead = (a.x - me.x) * fx0 + (a.z - me.z) * fz0;
+  if (ahead < 0.5) return { x: me.x + fx0 * 0.5, z: me.z + fz0 * 0.5 }; // at his feet or behind: a hop in place
+  return a;
+}
 /** A held skill let go (Whirlwind stops, Deadeye looses, (1.3) a heavy blow strikes). */
 function letGo(k) {
   if (!(k === 'E' && me.whirl) && !(k === 'R' && me.draw) && !(k === 'H' && me.charge)) return;
@@ -833,12 +931,13 @@ const HOLD_HEAVY = 0.28; // (1.3) seconds the button is held before it becomes a
 let heldFor = 0;
 /** (1.3.2) V: the Phasewalk (see PHASE in sim.js). */
 function phasewalk() {
-  if (!world.ready(me, 'V')) { if (me.phaseOn && !(me.phaseT > 0)) note(`Phasewalk is not full yet (${Math.floor(me.phase)} / ${PHASE.max}): perfect dodges, counters, perfect releases and full strings fill it.`); return; }
+  if (!world.ready(me, 'V')) { if (me.phaseOn && !(me.phaseT > 0)) note(`Phasewalk is not full yet (${Math.floor(me.phase)} / ${PHASE.max}): every blow that lands and every dodge fill it, perfect ones far more.`); return; }
   world.act(1, 'V', me.x, me.z);
   if (net && net.ready) net.send({ t: 'act', k: 'V', ax: +me.x.toFixed(2), az: +me.z.toFixed(2) });
 }
 /** (1.3) Shift: the dodge (see DODGE in sim.js). */
 function dodge() {
+  if (hero.anim.carry) return; // (1.4.2) not with a full bucket or an armful of wood (he walks it over)
   if (!world.ready(me, 'D')) return;
   hero.anim.em = null;
   world.act(1, 'D', me.x, me.z);
@@ -854,7 +953,8 @@ function act(k) {
   }
   if (!world.ready(me, k)) return;
   hero.anim.em = null;
-  const a = attackPoint();
+  const qk = KITS[me.cls] && KITS[me.cls].Q;
+  const a = k === 'Q' && qk && qk.id === 'skyfall' ? leapPoint(qk.range) : attackPoint();
   // (0.99.35) a Shot aimed down from the air: the recoil
   const down = k === 'basic' && me.y > me.g + 0.3 && pitch > 0.45;
   world.act(1, k, a.x, a.z, false, down); // here at once (together, a guess the server confirms)
@@ -884,8 +984,11 @@ function wish() {
 
 // ---- messages
 let noteT = 0;
-function note(text) {
-  $('note').textContent = text;
+const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/** A line at the bottom of the screen. (1.4.2) html: already-escaped markup (a coloured item name), not text. */
+function note(text, html = false) {
+  if (html) $('note').innerHTML = text;
+  else $('note').textContent = text;
   $('note').classList.remove('hidden');
   noteT = 4;
 }
@@ -1222,6 +1325,8 @@ function soundEvent(ev) {
       else if (k === 'counter') sound.play('counter', ev.x, ev.z);
       else if (k === 'plunge') sound.play('leap', ev.x, ev.z);
       else if (k === 'dodge') sound.play(ev.perfect ? 'perfect' : 'dodge', ev.x, ev.z);
+      else if (k === 'rend' || k === 'shatter') { sound.play('heavyPerfect', ev.x, ev.z, { k: 1 }); sound.play('counter', ev.x, ev.z); } // (1.4.2)
+      else if (k === 'tears') sound.play(ev.n === 1 ? 'counter' : 'swing', ev.x, ev.z, { n: ev.n % 4 });
       else if (k === 'phase' || k === 'phaseEnd' || k === 'phaseFull') { if (isMe(ev.pid)) sound.play(k === 'phase' ? 'phaseIn' : k === 'phaseEnd' ? 'phaseOut' : 'phaseFull', ev.x, ev.z); }
       else if (k === 'jump') sound.play('jump', ev.x, ev.z);
       else if (k === 'jump2') sound.play('jump2', ev.x, ev.z);
@@ -1504,7 +1609,7 @@ function drawBossBar(list, hx, hz) {
   $('bossbar').firstChild.textContent = `${B.name || 'A world boss'}${B.lv ? ` · level ${B.lv}` : ''}`;
   $('bossbar').lastChild.firstChild.style.width = `${Math.max(0, B.hp) * 100}%`;
 }
-function lootLine(it) { const g = gradeOf(it); return `<span class="lootnote" style="color:${g.color}">${itemName(it)}</span>`; }
+function lootLine(it) { const g = gradeOf(it); return `<span class="lootnote" style="color:${escHtml(g.color)}">${escHtml(itemName(it))}</span>`; }
 function gearEvent(ev) {
   if (ev.type === 'loot' && isMe(ev.pid)) {
     const g = gear(), it = ev.item;
@@ -1520,7 +1625,7 @@ function gearEvent(ev) {
     saveStory(story);
     clearTimeout(gainXp.sync);
     gainXp.sync = setTimeout(sendProgress, 2000);
-    note(`Found: ${lootLine(it)}${ev.from ? ` (${ev.from})` : ''}`);
+    note(`Found: ${lootLine(it)}${ev.from ? ` (${escHtml(ev.from)})` : ''}`, true); // (1.4.2) was shown as raw markup
     if (it.r >= 3) { toast(it.r === UNIQUE ? 'A unique!' : `${gradeOf(it).name} find`, itemName(it)); fx.ring(ev.x, ev.z, 1.6, parseInt(gradeOf(it).color.slice(1), 16), 1.2); }
     if (gearUI.open) gearUI.draw();
   } else if (ev.type === 'boss') {
@@ -2299,7 +2404,7 @@ function phaseLesson(what, ev, dt = 0) {
       saveStory(story);
       world.openPhase(1, true); // full, to try at once
       drawSkills();
-      toast('Phasewalk', 'Half a step into the other side, where time runs slow. It fills when you fight well (perfect dodges, counters, perfect releases, full strings). V when it is full.');
+      toast('Phasewalk', 'Half a step into the other side, where time stands still: the beasts round you are held (even Vesper slows), your path strikes through the other side, and every blow kept lands at once when time lets go. It fills when you fight well (perfect dodges, counters, perfect releases, full strings). V when it is full.');
       show('<b>V</b> Phasewalk: it is full. Use it');
       bark([['vesper', '...What did you just do?']]);
     } else if (L.step === 'done' && ev.skill === 'phase') { show(''); boss.lesson = null; } // tried it: the lesson is over
@@ -2393,6 +2498,12 @@ function startContracts() {
   const f = follow(company, world.land, houndsFight(() => job.list.filter((q) => q.left > 0).flatMap((q) => q.foes).filter((b) => b.story === 'ashen')));
   questRun = { update(dt) {
     f.update(dt, me);
+    // (1.4.2) a contract's foes are the story's, made on this page: on the shared land they could not be seen or
+    // struck (the marker pointed at nothing). Near one, the land is walked alone, as the other story parts are
+    if (net && net.ready && job.list.some((q) => q.left > 0 && q.foes.some((b) => !b.dead && Math.hypot(b.x - me.x, b.z - me.z) < 45))) {
+      net.ws.close(1000, 'A Guild contract is played alone');
+      toast('Walking alone', 'The Guild\'s contracts are played alone: rejoin after (Walk together)');
+    }
     for (const j of job.list) if (!j.said && j.left > 0 && j.foes.some((b) => !b.dead && b.story === 'ashen' && Math.hypot(b.x - me.x, b.z - me.z) < 22)) { j.said = true; bark(j.c.near); }
   } };
   toast('Word Gets Around', left.map((c) => c.title).join(' · '));
@@ -2560,6 +2671,7 @@ function nearestFoe() {
 }
 
 // where the story stands when the page opens
+if (story.phaseGift) { delete story.phaseGift; saveStory(story); setTimeout(() => toast('Phasewalk is yours', 'The Link has been open since the fight with Vesper: fight (blows, dodges, perfect ones most) to fill it; V when full'), 4500); } // (1.4.2)
 if (story.stage === 'new') setTimeout(playOpening, 300);
 else if (story.stage === 'stumble') {
   me.x = TEAR.x + 1.5; me.z = TEAR.z + 3.5;
@@ -2640,9 +2752,10 @@ function frame(now) {
   time += dt;
   perf.worstNow = Math.max(perf.worstNow, dt * 1000);
   // (1.3) after a perfect dodge (alone), the world runs slow a moment; a landed blow holds the bodies still a moment
-  // (1.3.2) and, in a Phasewalk alone, the world runs at 1 / haste (he runs haste times as fast in the sim: his own pace)
+  // (1.3.2) a Phasewalk: he runs `haste` times as fast in the sim, so his body animates that much faster
   const phasing = me.phaseT > 0;
-  const slow = net ? 1 : phasing ? 1 / PHASE.haste : slowT > 0 ? 0.28 : 1;
+  // (1.4.2) a Phasewalk no longer slows the page: the beasts round you are held still in the sim itself (for everyone)
+  const slow = net ? 1 : slowT > 0 ? 0.28 : 1;
   if (slowT > 0) slowT -= dt;
   acc += dt * slow;
   const adt = hitStopT > 0 ? dt * 0.06 : dt * slow;
@@ -2764,15 +2877,32 @@ function frame(now) {
   } else {
     view.drawBeasts(hx, hz, alpha, animTime);
     nearBeasts.length = 0;
-    for (const b of world.beasts) if (!b.dead && (b.x - hx) ** 2 + (b.z - hz) ** 2 < 60 * 60) nearBeasts.push({ id: b.id, x: b.x, z: b.z, r: (b.def && b.def.r) || BEASTS[b.type].r, hp: b.hp / b.maxHp, dead: b.dead, tall: b.type === 'golem' ? 2.9 : 1.8, rank: b.rank || 0, name: b.name, size: b.size, lv: b.lv, state: b.state, pat: b.state === 'chase' ? b.pat ?? 1 : 1 });
+    for (const b of world.beasts) if (!b.dead && (b.x - hx) ** 2 + (b.z - hz) ** 2 < 60 * 60) nearBeasts.push({ id: b.id, x: b.x, z: b.z, r: (b.def && b.def.r) || BEASTS[b.type].r, hp: b.hp / b.maxHp, dead: b.dead, tall: b.type === 'golem' ? 2.9 : 1.8, rank: b.rank || 0, name: b.name, size: b.size, lv: b.lv, state: b.state, pat: b.state === 'chase' ? b.pat ?? 1 : 1, held: !!b.held });
     fxBeasts = nearBeasts;
   }
   fx.update(dt * slow, fxBeasts, view.camera, innerWidth, innerHeight, !!me.oath, hx, hz);
   cfx.update(dt * slow);
   // (1.3.2) a Phasewalk: the world drained and slowed (alone), the music muffled, and a trail of coloured echoes
   $('screenfx').classList.toggle('phase', phasing);
+  // (1.4.2) the other side: the world drains to ink (its gold, the Link's threads, still glows through)
+  if (!cutscene.active) { const f = phasing ? 'saturate(0.3) contrast(1.15) brightness(0.9)' : ''; if (view.renderer.domElement.style.filter !== f) view.renderer.domElement.style.filter = f; }
   sound.music.setDucked(phasing);
-  if (phasing && me.moving && (phaseGhostT -= dt) <= 0) { phaseGhostT = 0.13; cfx.ghost(hero.rig && hero.rig.group, PHASE_HUES[phaseHue++ % PHASE_HUES.length], 0.45, 0.42); } // (a few at a time: each is a copy of him)
+  // (1.4.2) in a scene, the land's beasts leave him be (the server too)
+  if (!!me.scene !== cutscene.active) { me.scene = cutscene.active; if (net && net.ready) net.send({ t: 'scene', on: me.scene }); }
+  // (1.4.2) every Phasewalker's dome, and the trail of colours behind the others too; the beasts held still in it
+  {
+    const nowS = performance.now() / 1000;
+    let holdFrom = null;
+    for (const [pid, until] of phasers) {
+      const h = heroOf(pid);
+      if (!h || nowS > until) { phasers.delete(pid); cfx.bubbleEnd(pid); cfx.trailEnd(pid); continue; }
+      const p = heroAt(h);
+      cfx.bubble(pid, p.x, p.z, PHASE.hold.r);
+      cfx.trail(pid, p.x, p.y + 1.0, p.z); // (the Link's thread, drawn out behind him)
+      if (!holdFrom) holdFrom = { x: p.x, y: p.y + 1.1, z: p.z };
+    }
+    cfx.held(fxBeasts.filter((b) => b.held && !b.dead), holdFrom);
+  }
   if (me.charge) cfx.chargeAt(net ? net.pid : 1, hx, hz);
   // (1.3) a Whirlwind's cuts, round and round
   for (const h of [hero, ...[...others.values()].map((o) => o.hero)]) {
@@ -2806,6 +2936,9 @@ function frame(now) {
   drawHud();
   // notes, chat fading, overlay twice a second
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.add('hidden');
+  // (1.4.2) walking stays on until Ctrl or C again: say so for as long as it is on (the note goes in 4 s, and
+  // players were left walking without knowing how to run)
+  $('walkchip').classList.toggle('hidden', !walking || cutscene.active || !!hero.anim.carry);
   $('hurt').style.opacity = hurtT > 0 ? String((hurtT -= dt) / 0.35) : '0';
   if (chatLines.length) {
     for (const l of chatLines) l.t -= dt;

@@ -73,6 +73,9 @@ export class CombatFx {
       spark: new THREE.PlaneGeometry(1, 1),
     };
     this.charges = new Map(); // hero -> the ring under him while a heavy blow is charged
+    this.bubbles = new Map(); // (1.4.2) Phasewalkers -> their dome of slowed time
+    this.helds = new Map(); // (1.4.2) beasts held in time -> the gold thread binding them
+    this.trails = new Map(); // (1.4.2) Phasewalkers -> the thread drawn out behind them
   }
 
   _keep(obj, life, tick) {
@@ -221,7 +224,176 @@ export class CombatFx {
     copy.userData.mat = mat;
   }
 
+  /**
+   * (1.4.2) A Phasewalk's reach, seen by everyone near: where the world is held, a circle of the Link's gold thread
+   * on the ground (a pale inner one turning against it), with the ground inside it dimmed. It opens out from him.
+   */
+  bubble(key, x, z, r) {
+    let B = this.bubbles.get(key);
+    if (!B) {
+      const g = new THREE.Group();
+      const thin = this.geo.thin || (this.geo.thin = new THREE.RingGeometry(0.988, 1, 128).rotateX(-Math.PI / 2));
+      const dimMat = new THREE.MeshBasicMaterial({ color: 0x05040a, transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false });
+      const dim = new THREE.Mesh(this.geo.disc, dimMat);
+      dim.position.y = 0.04;
+      const rim = new THREE.Mesh(thin, new THREE.MeshBasicMaterial(add({ color: 0xffb21e, opacity: 0.95 })));
+      rim.position.y = 0.07;
+      const inner = new THREE.Mesh(thin, new THREE.MeshBasicMaterial(add({ color: 0xfff3cf, opacity: 0.4 })));
+      inner.position.y = 0.075;
+      // stitches along the rim: short gold marks, as if the circle were sewn into the ground
+      const stitches = new THREE.Group();
+      const stitchMat = new THREE.MeshBasicMaterial(add({ color: 0xffd36a, opacity: 0.8 }));
+      for (let i = 0; i < 36; i++) {
+        const t = new THREE.Mesh(this.geo.spark, stitchMat);
+        const a = (i / 36) * Math.PI * 2;
+        t.rotation.x = -Math.PI / 2;
+        t.rotation.z = -a + Math.PI / 4;
+        t.position.set(Math.cos(a), 0.072, Math.sin(a));
+        t.scale.set(0.05, 0.012, 1);
+        stitches.add(t);
+      }
+      g.add(dim, rim, inner, stitches);
+      this.scene.add(g);
+      B = { g, inner, stitches, t: 0, r, mats: [dimMat, rim.material, inner.material, stitchMat], base: [0.28, 0.95, 0.4, 0.8], end: -1 };
+      this.bubbles.set(key, B);
+      this.shock(x, z, r * 0.5, 0xffd36a, 0.45);
+    }
+    B.r = r;
+    B.g.position.set(x, 0, z);
+  }
+  bubbleEnd(key) {
+    const B = this.bubbles.get(key);
+    if (B && B.end < 0) { B.end = 0; this.shock(B.g.position.x, B.g.position.z, B.r, 0xfff3cf, 0.35); }
+  }
+  /**
+   * (1.4.2) Beasts held in time: bound in the Link's gold thread (three loops wound round each, slowly turning), and a
+   * taut thread from the one who holds them (`from`: { x, y, z }, or null) to each. When time lets go, it snaps.
+   */
+  held(list, from) {
+    const seen = new Set();
+    if (!this.geo.loop) {
+      this.geo.loop = new THREE.TorusGeometry(1, 0.018, 5, 56).rotateX(Math.PI / 2);
+      this.geo.cord = new THREE.CylinderGeometry(0.018, 0.018, 1, 5, 1, true).rotateX(Math.PI / 2); // along +z, length 1
+    }
+    for (const b of list) {
+      seen.add(b.id);
+      let H = this.helds.get(b.id);
+      if (!H) {
+        const g = new THREE.Group();
+        const loopMat = new THREE.MeshBasicMaterial(add({ color: 0xffb21e, opacity: 1 })); // (deep gold: the drained world leaves it gold)
+        const loops = [0, 1, 2].map((i) => {
+          const L = new THREE.Mesh(this.geo.loop, loopMat);
+          L.rotation.set((i - 1) * 0.45, i * 1.1, (i - 1) * -0.35);
+          g.add(L);
+          return L;
+        });
+        const cord = new THREE.Mesh(this.geo.cord, new THREE.MeshBasicMaterial(add({ color: 0xffb21e, opacity: 0.7 })));
+        cord.frustumCulled = false;
+        this.scene.add(g, cord);
+        H = { g, loops, cord, t: Math.random() * 6 };
+        this.helds.set(b.id, H);
+        this.impact(b.x, 1, b.z, 0xffd36a, false); // caught
+      }
+      const r = (b.r || 0.8) * 0.95, tall = (b.tall || 1.8);
+      H.g.position.set(b.x, 0, b.z);
+      H.r = r; H.tall = tall;
+      if (from) {
+        const tx = b.x, ty = tall * 0.55, tz = b.z;
+        const dx = tx - from.x, dy = ty - from.y, dz = tz - from.z, len = Math.hypot(dx, dy, dz) || 0.01;
+        H.cord.visible = true;
+        H.cord.position.set((tx + from.x) / 2, (ty + from.y) / 2, (tz + from.z) / 2);
+        H.cord.lookAt(tx, ty, tz);
+        H.cord.scale.set(1, 1, len);
+      } else H.cord.visible = false;
+    }
+    for (const [id, H] of this.helds) {
+      if (seen.has(id)) continue;
+      this.scene.remove(H.g, H.cord);
+      H.g.traverse((o) => { if (o.material) o.material.dispose(); });
+      H.cord.material.dispose();
+      this.helds.delete(id);
+      // the thread snaps: gold sparks where it held
+      this.impact(H.g.position.x, (H.tall || 1.8) * 0.55, H.g.position.z, 0xfff3cf, true);
+    }
+  }
+  /**
+   * (1.4.2) The Phasewalker's own mark: one gold thread drawn out behind him as he moves, as if the Link were
+   * paying out from the other side (not a trail of copies of him). Points older than `life` fall away.
+   */
+  trail(key, x, y, z) {
+    let T = this.trails.get(key);
+    if (!T) {
+      const N = 64, geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      const mk = () => { const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); l.frustumCulled = false; return l; };
+      const a = mk(), b2 = mk();
+      b2.position.y = 0.05;
+      this.scene.add(a, b2);
+      T = { N, geo, lines: [a, b2], pts: [], end: false };
+      this.trails.set(key, T);
+    }
+    T.end = false;
+    const last = T.pts[T.pts.length - 1];
+    if (!last || Math.hypot(last.x - x, last.z - z) > 0.12) T.pts.push({ x, y, z, t: 0 });
+  }
+  trailEnd(key) {
+    const T = this.trails.get(key);
+    if (T) T.end = true;
+  }
+  _trails(dt) {
+    for (const [key, T] of this.trails) {
+      for (const p of T.pts) p.t += dt;
+      while (T.pts.length && (T.pts[0].t > 1.1 || T.pts.length > T.N)) T.pts.shift();
+      if (T.end && !T.pts.length) {
+        this.scene.remove(...T.lines);
+        T.geo.dispose();
+        for (const l of T.lines) l.material.dispose();
+        this.trails.delete(key);
+        continue;
+      }
+      const pos = T.geo.attributes.position.array, col = T.geo.attributes.color.array;
+      const n = T.pts.length;
+      for (let i = 0; i < n; i++) {
+        const p = T.pts[i], k = Math.max(0, 1 - p.t / 1.1) * (0.35 + 0.65 * (i / Math.max(1, n - 1)));
+        const sway = Math.sin(p.t * 6 + i * 0.7) * 0.05 * p.t;
+        pos[i * 3] = p.x + sway; pos[i * 3 + 1] = p.y + p.t * 0.25; pos[i * 3 + 2] = p.z - sway;
+        col[i * 3] = 1 * k; col[i * 3 + 1] = 0.83 * k; col[i * 3 + 2] = 0.42 * k;
+      }
+      T.geo.setDrawRange(0, n);
+      T.geo.attributes.position.needsUpdate = true;
+      T.geo.attributes.color.needsUpdate = true;
+    }
+  }
+
   update(dt) {
+    for (const B of this.bubbles.values()) {
+      B.t += dt;
+      const open = Math.min(1, B.t / 0.35), k = 1 - (1 - open) ** 3;
+      let fade = 1;
+      if (B.end >= 0) { B.end += dt; fade = Math.max(0, 1 - B.end / 0.4); }
+      const s = B.r * k * (1 + (1 - fade) * 0.12);
+      B.g.scale.set(s, 1, s);
+      B.inner.scale.setScalar(0.94 + 0.02 * Math.sin(B.t * 2));
+      B.stitches.rotation.y = B.t * 0.12;
+      B.mats.forEach((m, i) => { m.opacity = B.base[i] * fade * (i === 1 ? 0.85 + 0.15 * Math.sin(B.t * 5) : 1); });
+    }
+    for (const [key, B] of this.bubbles) {
+      if (B.end < 0.4) continue;
+      this.scene.remove(B.g);
+      for (const m of B.mats) m.dispose();
+      this.bubbles.delete(key);
+    }
+    for (const H of this.helds.values()) {
+      H.t += dt;
+      H.loops.forEach((L, i) => {
+        L.position.y = H.tall * (0.28 + i * 0.18) + Math.sin(H.t * 0.8 + i) * 0.04;
+        L.scale.setScalar(H.r * (1 - Math.abs(i - 1) * 0.15));
+        L.rotation.y += dt * (i % 2 ? -0.25 : 0.3);
+      });
+      H.cord.material.opacity = 0.4 + 0.2 * Math.sin(H.t * 9);
+    }
+    this._trails(dt);
     for (let i = this.live.length - 1; i >= 0; i--) {
       const L = this.live[i];
       L.t += dt;

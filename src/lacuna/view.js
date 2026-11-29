@@ -14,6 +14,9 @@ import { RIGGED } from '../render/rigged.js';
 // (0.99.29) the Thornhog's own model (made for Lacuna; registered here, as the main game does its own)
 if (!RIGGED.e_thornhog) RIGGED.e_thornhog = { url: 'models/e_thornhog.glb', height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'] };
 import { Lively } from './lively.js';
+// (1.4.2) where natural grounds blend: eight taps round each point, out to 3.5 m, at uneven angles
+const BLEND_KINDS = new Set(['meadow', 'stony', 'forest', 'shore', 'glade']);
+const BLEND_TAPS = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const a = k * 0.785 + 0.3, r = k % 2 ? 3.5 : 1.8; return [Math.cos(a) * r, Math.sin(a) * r]; });
 
 // (0.99.29) beasts drawn close up as the main game's own animated models (and the Thornhog's own)
 const LIVE_BEAST = {
@@ -233,9 +236,24 @@ export class LandView {
     const g = new THREE.PlaneGeometry(LAND.chunk, LAND.chunk, seg, seg).rotateX(-Math.PI / 2);
     g.translate(ch.x0 + LAND.chunk / 2, 0, ch.z0 + LAND.chunk / 2);
     const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+    // (1.4.2) where one natural ground meets another (meadow, stony, forest floor, shore), the colours run into
+    // each other over a few metres, as grass thins into stones, instead of meeting along a line. Made ground (a
+    // road, the plaza, the yard) keeps its edge.
+    const NATURAL = BLEND_KINDS, seed = this.land.seed, mix = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
-      c.setHex(GROUND[groundAt(x, z, this.land.seed)]);
+      const k0 = groundAt(x, z, seed);
+      c.setHex(GROUND[k0]);
+      if (NATURAL.has(k0)) {
+        let r = c.r, gg = c.g, b = c.b, n = 1;
+        for (const [ox, oz] of BLEND_TAPS) {
+          const k = groundAt(x + ox, z + oz, seed);
+          if (!NATURAL.has(k)) continue;
+          mix.setHex(GROUND[k]);
+          r += mix.r; gg += mix.g; b += mix.b; n++;
+        }
+        c.setRGB(r / n, gg / n, b / n);
+      }
       const m = 0.9 + noise(x / 5, z / 5, 3) * 0.2;
       col[i * 3] = c.r * m; col[i * 3 + 1] = c.g * m; col[i * 3 + 2] = c.b * m;
     }
@@ -318,13 +336,13 @@ export class LandView {
   liveBeasts(near, time) {
     const dt = this.liveT === null ? 0 : Math.min(0.25, Math.max(0, time - this.liveT)); // (1.1.4) up to a quarter second: on a slow computer the walks kept up less than the bodies (their feet slid)
     this.liveT = time;
-    const want = near.filter((n) => n.d < LIVE_R && !n.b.hidden && (LIVE_BEAST[n.b.type] || LOOKS[n.b.look])).sort((p, q) => p.d - q.d).slice(0, LIVE_N).map((n) => ({
-      key: n.b.id,
-      spec: liveSpec(n.b),
-      x: n.x, z: n.z, facing: n.b.facing, scale: n.b.size || 1,
+    const want = near.filter((n) => n.d < LIVE_R && !n.b.hidden && (LIVE_BEAST[n.b.type] || LOOKS[n.b.look])).sort((p, q) => p.d - q.d).slice(0, LIVE_N).map((n) => {
       // (1.1.2) its blow: a swing (the bodies with an attack of their own) or a lunge (the wolf's and the hog's)
-      state: { moving: this.steady(n.b, time), speed: this.pace(n, time), scale: n.b.size || 1, stunned: !!(n.b.stunUntil && this.world && n.b.stunUntil > this.world.time), swung: n.b.swungAt != null && time - n.b.swungAt < 0.9 ? time - n.b.swungAt : -1, wind: n.b.windAt != null && (n.b.swungAt == null || n.b.swungAt < n.b.windAt) && time - n.b.windAt < 0.8 ? time - n.b.windAt : -1 },
-    }));
+      let state = { moving: this.steady(n.b, time), speed: this.pace(n, time), scale: n.b.size || 1, stunned: !!(n.b.stunUntil && this.world && n.b.stunUntil > this.world.time), swung: n.b.swungAt != null && time - n.b.swungAt < 0.9 ? time - n.b.swungAt : -1, wind: n.b.windAt != null && (n.b.swungAt == null || n.b.swungAt < n.b.windAt) && time - n.b.windAt < 0.8 ? time - n.b.windAt : -1 };
+      // (1.4.2) held in time by a Phasewalk: its body stops as it was (mid-stride, mid-swing), barely moving
+      if (n.b.held) { state = n.b._heldSt || (n.b._heldSt = state); state.rate = 0.03; } else n.b._heldSt = null;
+      return { key: n.b.id, spec: liveSpec(n.b), x: n.x, z: n.z, facing: n.b.facing, scale: n.b.size || 1, state };
+    });
     return this.lively.frame(dt, want);
   }
 
@@ -391,7 +409,7 @@ export class LandView {
     const real = this.liveBeasts(near, time);
     for (const { b, x: bx, z: bz } of near) {
       if (real.has(b.id)) continue;
-      const bob = b.moving ? Math.abs(Math.sin(time * 9 + b.id)) * 0.08 : 0;
+      const bob = b.moving && !b.held ? Math.abs(Math.sin(time * 9 + b.id)) * 0.08 : 0;
       this.tmpM.compose(this.tmpP.set(bx, bob, bz), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
       const m = this.beastMeshes[b.type];
       if (!m || b.hidden) continue; // (0.99.26) a story foe drawn as a person instead
@@ -413,7 +431,7 @@ export class LandView {
       if (b.dead || real.has(b.id)) continue;
       const m = this.beastMeshes[b.type];
       if (!m || fill[b.type] >= m.instanceMatrix.count) continue;
-      const bob = b.moving ? Math.abs(Math.sin(time * 9 + b.id)) * 0.08 : 0;
+      const bob = b.moving && !b.held ? Math.abs(Math.sin(time * 9 + b.id)) * 0.08 : 0;
       this.tmpM.compose(this.tmpP.set(b.x, bob, b.z), this.tmpQ.setFromAxisAngle(this.up, Math.PI / 2 - b.facing), this.tmpS.setScalar(b.size || 1));
       m.setMatrixAt(fill[b.type]++, this.tmpM);
     }

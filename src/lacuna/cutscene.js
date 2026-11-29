@@ -48,12 +48,40 @@ export class Cutscene {
     let dx = S.x - L.x, dz = S.z - L.z;
     const d = Math.hypot(dx, dz) || 1;
     dx /= d; dz /= d;
-    const back = Math.max(1.6, Math.min(3.2, d * 0.55)), side = 0.85;
     // (0.99.23) over a grown-up's shoulder at their height; over the small hero's, low, looking up at whoever speaks
     const small = (to || 'hero') === 'hero';
-    const at = [L.x - dx * back - dz * side, small ? 1.05 : 1.78, L.z - dz * back + dx * side];
     const look = [S.x - dx * 0.2, small ? 1.5 : who === 'hero' ? 0.85 : 1.42, S.z - dz * 0.2];
-    return { at, look };
+    // (1.4.2) everyone else in the scene: the camera must not stand inside one of them (it stood in Rowan as
+    // Thessaly spoke), nor have one between it and the speaker. Try the other shoulder, further back and wider,
+    // and take the clearest; anyone still too close is hidden for the shot
+    const others = [];
+    for (const [id, a] of this.actors) if (id !== who && id !== to && a.group && a.group.visible !== false) others.push({ a, x: a.x, z: a.z });
+    if (who !== 'hero' && to && to !== 'hero') others.push({ a: null, x: this.ctx.me.x, z: this.ctx.me.z });
+    const base = Math.max(1.6, Math.min(3.2, d * 0.55));
+    let best = null;
+    for (const [side, back, wide] of [[0.85, base, 0], [-0.85, base, 0], [1.4, base * 0.8, 0.4], [-1.4, base * 0.8, 0.4], [0.85, base + 1, 0.3], [-0.85, base + 1, 0.3], [2.2, base * 0.5, 0.6], [-2.2, base * 0.5, 0.6]]) {
+      const cx = L.x - dx * back - dz * side, cz = L.z - dz * back + dx * side;
+      let clear = 9;
+      for (const o of others) {
+        clear = Math.min(clear, Math.hypot(o.x - cx, o.z - cz));
+        // between the camera and the speaker
+        const sx = S.x - cx, sz = S.z - cz, len2 = sx * sx + sz * sz || 1;
+        const t = ((o.x - cx) * sx + (o.z - cz) * sz) / len2;
+        if (t > 0.05 && t < 0.9) clear = Math.min(clear, Math.hypot(o.x - (cx + sx * t), o.z - (cz + sz * t)) + 0.15);
+      }
+      // the listener's own shoulder belongs in the shot, but must not cover the speaker
+      {
+        const sx = S.x - cx, sz = S.z - cz, len2 = sx * sx + sz * sz || 1;
+        const t = ((L.x - cx) * sx + (L.z - cz) * sz) / len2;
+        if (t > 0.05 && t < 0.95) clear = Math.min(clear, Math.hypot(L.x - (cx + sx * t), L.z - (cz + sz * t)) * 2.2);
+      }
+      const score = Math.min(clear, 1.4) - wide * 0.3; // past 1.4 m clear, the plainer shot wins
+      if (!best || score > best.score + 1e-3) best = { score, at: [cx, (small ? 1.05 : 1.78) + wide * 0.5, cz] };
+    }
+    // still someone at the lens: hide them for this line
+    for (const o of others) if (o.a) o.a.group.visible = Math.hypot(o.x - best.at[0], o.z - best.at[2]) > 0.75;
+    this.hidHere = others.filter((o) => o.a && !o.a.group.visible).map((o) => o.a);
+    return { at: best.at, look };
   }
 
   get $() {
@@ -75,6 +103,8 @@ export class Cutscene {
       this.line = this.prompt = this.cam = this.talk = null;
       this.talkCam = this.heroBusy = false;
       this.heroWatch = null;
+      for (const h of this.hidHere || []) h.group.visible = true;
+      this.hidHere = null;
       lookRest(this.heroLook);
       this.blur.to = this.blur.now = 0;
       this.ctx.view.renderer.domElement.style.filter = '';
@@ -167,6 +197,8 @@ export class Cutscene {
       say(who, text, { auto = 0, to, cam } = {}) {
         if (cs.skipping) return Promise.resolve();
         if (who) cs.talk = { who, to: to || 'hero' };
+        for (const h of cs.hidHere || []) h.group.visible = true; // (1.4.2) whoever the last shot hid
+        cs.hidHere = null;
         if (who && (cam !== undefined ? cam : cs.talkCam)) {
           const f = cs.frameTalk(who, to || 'hero');
           if (f) cs.api().camera(f.at, f.look, cs.camNow.at.distanceTo(new THREE.Vector3(...f.at)) > 0.3 ? 0.55 : 0);

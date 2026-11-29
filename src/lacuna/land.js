@@ -84,7 +84,9 @@ export function groundAt(x, z, seed = LAND.seed) {
   if (dHypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 3) return 'shore';
   if (roadDist(x, z) < ROAD_W) return town < TOWN.r + 4 ? 'street' : 'road';
   if (town < TOWN.r) return 'town';
-  return forest(x, z, seed) > 0.55 ? 'forest' : z < -150 ? 'stony' : 'meadow';
+  // (1.4.2) the stony south begins along a wandering line, not at z = -150 exactly
+  const edge = -150 + (noise(x / 60, 0.5, seed + 13) - 0.5) * 50 + (noise(x / 17, z / 17, seed + 14) - 0.5) * 14;
+  return forest(x, z, seed) > 0.55 ? 'forest' : z < edge ? 'stony' : 'meadow';
 }
 
 /** How wooded (x, z) is, 0 to 1: the Wakewood to the west, groves elsewhere. */

@@ -1,7 +1,7 @@
 // (0.99.37) The talent web, drawn: a great map to pan (drag) and zoom (wheel), each node lit when taken. Hover a
 // node to see what it gives (and the way to it, if it is not joined to yours); click to take it and the way there;
 // right-click to give one back (if what is left stays joined up). Search lights up the nodes whose words match.
-import { WEB, describe, pathTo, canRefund } from './tree.js';
+import { WEB, describe, pathTo, refundFrom } from './tree.js';
 
 const SIDE = { w: '#e0574a', e: '#5ccf7a', n: '#6ec8ff', s: '#7d9cff', c: '#e8c060', k: '#ffcf4a' };
 const R = { small: 7, notable: 13, keystone: 19, start: 22 };
@@ -103,7 +103,11 @@ export class WebUI {
     const kind = n.kind === 'keystone' ? 'Keystone' : n.kind === 'notable' ? 'Notable' : n.kind === 'start' ? '' : '';
     let foot = '';
     if (n.kind === 'start') foot = WEB.starts[cls] === n.id ? 'Your start' : 'Another path\'s start';
-    else if (owned) foot = canRefund(have, cls, n.id) ? 'Right-click to give it back' : 'Taken (others hang from it)';
+    else if (owned) {
+      // (1.4.2) any node, not only the outermost: it goes back with whatever hangs from it
+      const r = refundFrom(have, cls, n.id);
+      foot = !r ? 'Taken' : r.gone > 1 ? `Right-click to give it back, with the ${r.gone - 1} that hang from it (${r.gone} points back)` : 'Right-click to give it back';
+    }
     else if (way) foot = way.length <= this.left() ? `Click to take${way.length > 1 ? ` (and the way there: ${way.length} points)` : ' (1 point)'}` : `Needs ${way.length} points (you have ${this.left()})`;
     this.tip.innerHTML = `<b class="${n.kind}">${n.name || (n.kind === 'small' ? '' : '')}${kind ? ` <small>${kind}</small>` : ''}</b>${describe(n).map((t) => `<span>${t}</span>`).join('')}<em>${foot}</em>`;
     this.tip.style.display = 'block';
@@ -126,8 +130,9 @@ export class WebUI {
     const n = this.hover;
     if (!n) return;
     const have = this.h.have(), cls = this.h.cls();
-    if (!have.includes(n.id) || !canRefund(have, cls, n.id)) return;
-    this.h.set(have.filter((i) => i !== n.id));
+    const r = refundFrom(have, cls, n.id);
+    if (!r) return;
+    this.h.set(r.left);
     this.draw();
     this.showTip();
   }

@@ -160,6 +160,34 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Phasewalk reworked into an ultimate, and a round of Lacuna fixes (1.4.2)
+
+- **Phasewalk is now an ultimate** (V when the gauge is full).
+  - **How it fills:** every blow that lands and every dodge add to it, and perfect dodges, counters, perfect releases and full strings add far more. It fills in about one good fight.
+  - **What V does:** for 5 seconds time stops round you. Every beast within 15 m is held still, for you and anyone fighting beside you. A world boss or a story foe is only slowed.
+  - **Your path's strike:** the Berserker tears a Rift Rend straight through everything held along his facing. The Sharpshooter's Falling Tears rains six volleys of arrows out of the air onto every held beast.
+  - **Stored damage:** damage dealt to a held beast is kept and not felt. When time lets go, it all lands at once, 1.3 times over.
+- **Its own look, from the Dimension Link:**
+  - The world drains to ink, and the Link's gold cracks in from the edges of the screen.
+  - The walker draws a gold thread behind him (no more rainbow afterimages).
+  - Held beasts are bound in loops of gold thread, with a taut thread back to him, and the thread snaps when time lets go.
+  - Everyone nearby sees all of it.
+- **Phasewalk online, and for older saves:**
+  - Online, the gauge now comes from the server, so it fills on the shared land too.
+  - Heroes already past the fight with Vesper get Phasewalk without replaying the story.
+- **Cutscenes:**
+  - The talk camera no longer stands inside someone (it chooses the clearest shoulder, and hides anyone still at the lens).
+  - The land's beasts leave you alone while a scene plays. A wolf no longer attacks over Ilse's last words.
+- **Skyfall lands on the beast under your crosshair.** Next to an enemy, it used to fling the Berserker his whole reach past it.
+- **Crimson Oath shows it is on:** a red line runs round the skill, OATH over it, and the screen's edge breathes red.
+- **The technique web:** right-click any node you hold to give it back along with everything that hangs from it, instead of unpicking from the outermost node.
+- **The stony south starts along a wandering line, not a straight one,** and ground colours blend into each other over a few metres.
+- **Small fixes:**
+  - Loot notes showed raw markup ("Found: <span ...>").
+  - No dodging with a bucket or an armful of wood.
+  - A chip says how to run again whenever walking is on, in both worlds.
+  - The Guild's contracts switch you to walking alone near their foes: on the shared land those foes were invisible, and the marker pointed at nothing.
+
 ### Sounds worth earning, the Shadowdancer's swap, and no freeze for an Immortal (1.4.1)
 
 - **The Long Kunai, by subclass.** An Assassin (or a Rogue with no subclass yet) throws it from D or F again, as an active: a long reach to soften a pack and Mark it before diving in for the resets. Only a Shadowdancer has it as a passive that turns Starglass Kunai into it (both damages, piercing up to 4, thrown by the afterimages too).

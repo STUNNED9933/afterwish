@@ -23,7 +23,8 @@ function quantise(e, player) {
   const f = Math.round(((((e.facing % TAU) + TAU) % TAU) / TAU) * 256) & 255;
   const flags = (e.moving ? 1 : 0) | (e.awake || player ? 2 : 0) | (player ? 4 : 0) | ((player ? 0 : Math.max(0, MOODS.indexOf(e.state))) << 3) | ((player ? 0 : Math.max(0, KINDS.indexOf(e.type))) << 5) | (e.dead ? 128 : 0);
   const hp = e.maxHp ? Math.max(0, Math.min(255, Math.round((e.hp / e.maxHp) * 255))) : 255;
-  const pat = player || e.state !== 'chase' ? 31 : Math.max(0, Math.min(31, Math.round((e.pat ?? 1) * 31)));
+  // (1.4.2) bit 32 of the patience byte: held in time (by someone's Phasewalk)
+  const pat = (player || e.state !== 'chase' ? 31 : Math.max(0, Math.min(31, Math.round((e.pat ?? 1) * 31)))) | (!player && e.held ? 32 : 0);
   return { x: Math.round(e.x * 64), z: Math.round(e.z * 64), f, flags, hp, pat };
 }
 
@@ -95,7 +96,7 @@ export function decode(buf) {
     ups.push({
       id, x: v.getInt16(o + 2, true) / 64, z: v.getInt16(o + 4, true) / 64, facing: (v.getUint8(o + 6) / 256) * TAU,
       moving: !!(flags & 1), awake: !!(flags & 2), player: !!(flags & 4), state: MOODS[(flags >> 3) & 3], type: flags & 4 ? null : KINDS[(flags >> 5) & 3], dead: !!(flags & 128), hp: v.getUint8(o + 8) / 255,
-      pat: size >= 10 ? v.getUint8(o + 9) / 31 : 1,
+      pat: size >= 10 ? (v.getUint8(o + 9) & 31) / 31 : 1, held: size >= 10 && !!(v.getUint8(o + 9) & 32),
     });
     o += size;
   }

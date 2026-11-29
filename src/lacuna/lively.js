@@ -90,7 +90,7 @@ export class Lively {
         g.position.y -= 0.05 * s * e;
         g.rotation.order = 'YXZ';
         g.rotation.x = -0.3 * e;
-        l.body.update(dt, { ...w.state, moving: false });
+        l.body.update(dt * (w.state.rate ?? 1), { ...w.state, moving: false });
         drawn.add(w.key);
         continue;
       }
@@ -102,7 +102,7 @@ export class Lively {
         g.position.y += 0.12 * s * Math.sin(Math.PI * Math.min(1, sw / 0.32));
         g.rotation.order = 'YXZ';
         g.rotation.x = (sw < 0.16 ? 0.38 : 0.38 * ease) * (w.spec.lungeDip || 1);
-        l.body.update(dt, { ...w.state, moving: true, speed: 14 });
+        l.body.update(dt * (w.state.rate ?? 1), { ...w.state, moving: true, speed: 14 });
         drawn.add(w.key);
         continue;
       }
@@ -110,7 +110,7 @@ export class Lively {
       // a swing: wound up (from its start to the strike, as the sim winds up), then followed through after the blow
       const A = w.spec.attack;
       const at = A && wd >= 0 && !(sw >= 0) ? Math.min(1, wd / 0.4) * 0.5 : A && sw >= 0 && sw < 0.5 ? 0.5 + 0.5 * (sw / 0.5) : -1;
-      l.body.update(dt, at >= 0 ? { ...w.state, attack: A, attackK: at } : w.state);
+      l.body.update(dt * (w.state.rate ?? 1), at >= 0 ? { ...w.state, attack: A, attackK: at } : w.state);
       drawn.add(w.key);
     }
     return drawn;

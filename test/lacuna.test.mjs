@@ -367,7 +367,8 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     p.mx = 0;
     steps(w, 0.35); // (the dodge's dash done)
     w.act(1, 'basic', wf.x, wf.z); steps(w, 0.4);
-    check('...opened, a perfect dodge and a counter fill it (34 and 20)', afterDodge === PHASE.gain.perfect && p.phase === PHASE.gain.perfect + PHASE.gain.counter, `${afterDodge} ${p.phase}`);
+    const G = PHASE.gain;
+    check('...opened (1.4.2): a perfect dodge fills it (a dodge, and far more for the perfect one), and the counter that lands more again', afterDodge === G.dodge + G.perfect && p.phase === G.dodge + G.perfect + G.counter + G.hit, `${afterDodge} ${p.phase}`);
     check('...and not full, V does nothing', !w.ready(p, 'V'));
     p.phase = PHASE.max;
     w.events.length = 0;
@@ -382,7 +383,68 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     steps(w, 0.5);
     const plain = p.x - x1;
     p.mx = 0;
-    check('...and while it lasts he moves (and recovers) about 3.3 times as fast as the world', fast > plain * 2.5, `${fast.toFixed(2)} vs ${plain.toFixed(2)}`);
+    check('...and while it lasts he moves (and recovers) faster than the world (1.5 times)', fast > plain * 1.3 && fast < plain * 1.8, `${fast.toFixed(2)} vs ${plain.toFixed(2)}`);
+  }
+  // (1.4.2) the Phasewalk as an ultimate: plain blows fill it; V stops time; the Berserker's Rift Rend tears through
+  // what is held, the blow kept until time lets go, then landing at once, 1.3 times over
+  {
+    const { w, p, put } = setup('warrior');
+    w.openPhase(1);
+    const wf = put('wolf', p.x + 2, p.z);
+    wf.hp = wf.maxHp = 1e7;
+    p.facing = 0;
+    for (let i = 0; i < 8; i++) { p.basicT = 0; w.act(1, 'basic', wf.x, wf.z); steps(w, 0.3); }
+    check('Phasewalk (1.4.2): plain blows that land fill it (a little each)', p.phase >= 8 * PHASE.gain.hit * 0.75 && p.phase < 40, p.phase.toFixed(1));
+    const back = put('wolf', p.x + 9, p.z + 0.5), side = put('wolf', p.x, p.z + 8);
+    for (const b of [back, side]) b.hp = b.maxHp = 1e7;
+    p.phase = PHASE.max; p.facing = 0;
+    const h0 = back.hp;
+    w.act(1, 'V', 0, 0);
+    steps(w, 1);
+    check('...V: what is in the Rift Rend\'s line is struck, but held: the blow is kept, not felt', back.held && back.stored > 0 && back.hp === h0 && !(side.stored > 0), `${back.stored} ${back.hp - h0} side ${side.stored || 0}`);
+    const kept = back.stored;
+    steps(w, PHASE.time);
+    check('...and when time lets go, it all lands at once, 1.3 times over', !back.held && Math.abs((h0 - back.hp) - Math.round(kept * PHASE.burst)) <= 2 && w.events.some((e) => e.type === 'rupture' && e.id === back.id), `${h0 - back.hp} vs ${Math.round(kept * PHASE.burst)}`);
+  }
+  {
+    const { w, p, put } = setup('archer');
+    w.openPhase(1, true);
+    const ws = [0, 1, 2].map((i) => { const b = put('wolf', p.x + 6 + i * 2, p.z + i - 1); b.hp = b.maxHp = 1e7; return b; });
+    w.act(1, 'V', 0, 0);
+    steps(w, 3);
+    check('...the Sharpshooter\'s Falling Tears: six volleys out of the air on everything held near her', ws.every((b) => b.held && b.stored > 0) && w.events.filter((e) => e.type === 'cast' && e.skill === 'tears').length === PHASE.strike.archer.volleys, ws.map((b) => Math.round(b.stored || 0)).join());
+  }
+  // (1.4.2) in a cutscene, the land's beasts leave you be: a chasing one gives up and goes home, an idle one never wakes
+  {
+    const { w, p, put } = setup('warrior');
+    const chaser = put('wolf', p.x + 5, p.z), idle = put('wolf', p.x - 5, p.z);
+    chaser.hp = chaser.maxHp = 1e6;
+    w.hurt(chaser, p, 1);
+    p.scene = true;
+    const hp = p.hp;
+    steps(w, 1);
+    check('Cutscenes (1.4.2): a beast chasing you gives up at once, one standing by never wakes, and nothing hurts you', chaser.state === 'return' && idle.state === 'idle' && p.hp === hp, `${chaser.state} ${idle.state} ${hp - p.hp}`);
+    p.scene = false;
+  }
+  // (1.4.2) the world round a Phasewalker is held in time: a beast near him all but stops, one far off does not
+  {
+    const { w, p, put } = setup('warrior');
+    w.openPhase(1, true);
+    const nearW = put('wolf', p.x + 6, p.z), farW = put('wolf', p.x + 40, p.z);
+    for (const b of [nearW, farW]) { b.hp = b.maxHp = 1e6; }
+    w.hurt(nearW, p, 1); w.hurt(farW, p, 1);
+    steps(w, 0.2);
+    w.act(1, 'V', 0, 0); w.step(TICK);
+    const n0 = { x: nearW.x, z: nearW.z }, f0 = { x: farW.x, z: farW.z };
+    steps(w, 1);
+    const nearMoved = Math.hypot(nearW.x - n0.x, nearW.z - n0.z), farMoved = Math.hypot(farW.x - f0.x, farW.z - f0.z);
+    check('Phasewalk (1.4.2): a beast within 15 m is held in time (barely moves, and is marked held); one 40 m off runs on', nearW.held && nearMoved < 0.3 && !farW.held && farMoved > 2, `${nearMoved.toFixed(2)} ${farMoved.toFixed(2)}`);
+    steps(w, PHASE.time - 1.1);
+    const stillHeld = nearW.held && p.phaseT > 0;
+    steps(w, 0.15);
+    const n1 = { x: nearW.x, z: nearW.z };
+    steps(w, 0.5);
+    check('...for ' + PHASE.time + ' s of the world\'s time, then it is let go', stillHeld && !(p.phaseT > 0) && !nearW.held && Math.hypot(nearW.x - n1.x, nearW.z - n1.z) > 0.8, `${stillHeld} ${p.phaseT} ${nearW.held} ${Math.hypot(nearW.x - n1.x, nearW.z - n1.z).toFixed(2)}`);
   }
   {
     const { w, p } = setup('warrior');
@@ -836,7 +898,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
 
 // ---- (0.99.37) the talent web
 {
-  const { WEB, valid, compile, pathTo, canRefund, describe, KEYSTONES } = await import('../src/lacuna/tree.js');
+  const { WEB, valid, compile, pathTo, canRefund, refundFrom, describe, KEYSTONES } = await import('../src/lacuna/tree.js');
   const { LandWorld: LW, TICK: T } = await import('../src/lacuna/sim.js');
   const n = WEB.nodes;
   const kinds = {}; for (const x of n) kinds[x.kind] = (kinds[x.kind] || 0) + 1;
@@ -850,6 +912,10 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...too many for your level is refused', !valid(way, 'warrior', 3));
   check('...and so is a node not joined to your start', !valid([way[way.length - 1]], 'warrior', 60));
   check('...a node in the middle of a path cannot be given back, the end one can', !canRefund(way, 'warrior', way[0]) && canRefund(way, 'warrior', way[way.length - 1]));
+  {
+    const mid = Math.floor(way.length / 2), r = refundFrom(way, 'warrior', way[mid]);
+    check('(1.4.2) right-click a node in the middle: it goes back with everything past it, and the rest stays joined', r && r.gone === way.length - mid && r.left.length === mid && valid(r.left, 'warrior', 60) && r.left.every((i, k) => i === way[k]), r && r.gone);
+  }
   check('...Glass Cannon: more damage, less health', compile([ks.id]).mods.dmg === 0.4 && compile([ks.id]).mods.hp === -0.35);
   // in the sim: health and damage follow the web; a dishonest set is refused
   const w = new LW(), p = w.addPlayer(1, undefined, { cls: 'warrior', level: 60 });

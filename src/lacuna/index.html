@@ -11,6 +11,8 @@
   #land { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #stats { position: fixed; left: 10px; top: 10px; padding: 8px 10px; background: rgba(10, 14, 24, 0.72); color: #e8eefc; font: 12px/1.5 ui-monospace, monospace; border-radius: 6px; pointer-events: none; }
   #stats b { color: #9fe8a8; font-size: 14px; }
+  #walkchip { position: fixed; left: 50%; bottom: 122px; transform: translateX(-50%); padding: 3px 10px; border-radius: 10px; background: rgba(10, 14, 24, 0.7); color: #cfd8e8; font: 600 12px system-ui; pointer-events: none; z-index: 5; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+  #walkchip b { color: #fff; padding: 0 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
   #note { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); max-width: 70vw; padding: 8px 14px; background: rgba(10, 14, 24, 0.72); color: #fff; font-size: 14px; border-radius: 6px; text-align: center; pointer-events: none; }
   #hurt { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px rgba(200, 30, 30, 0.9); opacity: 0; }
   #tag { position: fixed; right: 10px; top: 10px; color: #1c2a3a; font: 12px system-ui; opacity: 0.7; pointer-events: none; }
@@ -35,6 +37,8 @@
   #fxlayer .num { position: fixed; left: 0; top: 0; font: 700 17px system-ui; color: #ffe08a; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; }
   #fxlayer .num.taken { color: #ff6a5a; font-size: 18px; }
   #fxlayer .num.heal { color: #8fff9a; }
+  #fxlayer .num.stored { font: 700 italic 15px system-ui; color: #ffe7a0; opacity: 0.8; text-shadow: 0 0 6px rgba(255, 200, 80, 0.7), 0 1px 2px #000; }
+  #fxlayer .num.rupture { font: 900 italic 34px system-ui; color: #fff8e6; text-shadow: 0 0 12px #ffc23a, 0 0 26px #ff9a2a, 0 2px 3px #000; }
   #fxlayer .num.big { font: 900 italic 28px system-ui; color: #ffc65a; text-shadow: 0 0 10px rgba(255, 150, 40, 0.8), 0 2px 3px #000; }
   #fxlayer .num span { display: inline-block; animation: num-pop 0.28s cubic-bezier(0.2, 1.6, 0.4, 1); }
   @keyframes num-pop { 0% { transform: scale(1.9); opacity: 0.2; } 100% { transform: scale(1); opacity: 1; } }
@@ -109,6 +113,20 @@
   #skillbar .sk.counter::after { content: 'COUNTER'; position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font: 900 italic 10px system-ui; letter-spacing: 1.5px; color: #9fe0ff; text-shadow: 0 0 6px #4fb4ff, 0 1px 2px #000; }
   #skillbar .sk .charge { position: absolute; inset: -5px; border-radius: 50%; z-index: 0; background: conic-gradient(#ffe08a calc(var(--ch, 0) * 360deg), transparent 0); -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); }
   @keyframes sk-on { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+  /* (1.4.2) Crimson Oath on: a red line runs round the slot, its tile goes red, OATH over it, and the screen's edge
+     breathes red, so you never forget you are paying in blood */
+  #skillbar .sk.oath { --hue: #ff2a3a; }
+  #skillbar .sk.oath .skill-ic { background: radial-gradient(circle at 50% 40%, #5a0c14, #1a0306 75%); box-shadow: inset 0 0 0 2px #ff3a48, 0 0 22px rgba(255, 30, 50, 0.75); }
+  #skillbar .sk.oath::before { content: ''; position: absolute; left: 50%; top: 0; width: calc(100% + 12px); aspect-ratio: 1; transform: translate(-50%, -6px); border-radius: 50%; z-index: 0; pointer-events: none;
+    background: conic-gradient(from var(--spin, 0deg), transparent 0 55%, #ff2a3a 75%, #ffd0d4 80%, transparent 82%, transparent 100%);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+    animation: oath-spin 1.1s linear infinite; filter: drop-shadow(0 0 4px #ff2a3a); }
+  #skillbar .sk.oath::after { content: 'OATH'; position: absolute; left: 50%; top: -20px; transform: translateX(-50%); font: 900 italic 11px system-ui; letter-spacing: 2px; color: #ff6a74; text-shadow: 0 0 8px #ff1a2a, 0 1px 2px #000; }
+  @property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  @keyframes oath-spin { to { --spin: 360deg; } }
+  #oathedge { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity 0.4s; box-shadow: inset 0 0 90px 10px rgba(200, 10, 30, 0.55); }
+  #oathedge.on { opacity: 1; animation: oath-breathe 1.6s ease-in-out infinite alternate; }
+  @keyframes oath-breathe { from { box-shadow: inset 0 0 70px 6px rgba(200, 10, 30, 0.4); } to { box-shadow: inset 0 0 110px 16px rgba(220, 20, 40, 0.6); } }
   @keyframes sk-ready { 0% { filter: brightness(2.2); transform: scale(1.12); } 100% { filter: brightness(1); transform: scale(1); } }
 
   #combo { position: fixed; right: 8%; top: 42%; pointer-events: none; text-align: right; font: 900 italic 44px system-ui; color: #fff; line-height: 0.9; text-shadow: 0 0 14px rgba(255, 190, 90, 0.7), 0 2px 4px #000; transition: opacity 0.3s; }
@@ -121,7 +139,11 @@
   #chargering.full { animation: sk-on 0.12s ease-in-out infinite alternate; filter: drop-shadow(0 0 8px #fff1b0); background: conic-gradient(#fff6d0 360deg, #fff6d0 0); }
   #chargering.over { opacity: 0.35; filter: grayscale(0.8); }
   /* (1.3.2) Phasewalk: the world drained of colour and slowed, teal and violet at the edges, while it lasts */
-  #screenfx.phase { opacity: 1; animation: none; background: radial-gradient(ellipse at center, rgba(40, 60, 90, 0.16) 0%, rgba(90, 240, 255, 0.04) 50%, rgba(120, 90, 255, 0.3) 85%, rgba(255, 90, 210, 0.34) 100%); transition: opacity 0.2s; } /* (no backdrop filter: it cost too much over the 3D view) */
+  /* (1.4.2) Phasewalk: the other side. Ink at the edges, and the Link's gold cracking in from the corners (drawn once
+     into --cracks by main.js); the world itself drains to ink through a filter on the canvas */
+  #screenfx.phase { opacity: 1; animation: phase-in 0.45s ease-out; background: var(--cracks, none) center / 100% 100% no-repeat, radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 50%, rgba(12, 9, 4, 0.55) 100%); transition: opacity 0.2s; }
+  @keyframes phase-in { from { filter: brightness(2.2); opacity: 0.4; } to { filter: none; opacity: 1; } }
+  canvas { transition: filter 0.25s; }
   #skillbar .sk.phase .skill-ic { --hue: #8fe8ff; }
   #skillbar .sk.phase.full .skill-ic { box-shadow: inset 0 0 0 2.5px #b48cff, 0 0 18px #8f6bff; animation: sk-on 0.6s ease-in-out infinite alternate; }
   #lesson { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); z-index: 30; pointer-events: none; text-align: center; color: #fff; font: 600 16px system-ui; text-shadow: 0 2px 4px #000, 0 0 12px rgba(120, 200, 255, 0.6); }
@@ -285,6 +307,7 @@
 <div id="hurt"></div>
 <div id="stats">loading…</div>
 <div id="note" class="hidden"></div>
+<div id="walkchip" class="hidden">Walking · <b>Ctrl</b> or <b>C</b> to run</div>
 <div id="tag">Lacuna test land · phase 2: the opening · __VERSION__</div>
 <div id="labels"></div>
 <div id="fxlayer"></div>
@@ -364,6 +387,7 @@
 <div id="marker" class="hidden"></div>
 <div id="compass"></div>
 <div id="screenfx"></div>
+<div id="oathedge"></div>
 <div id="lesson" class="hidden"></div>
 <div id="bark" class="hidden"></div>
 <div id="toast" class="hidden"></div>

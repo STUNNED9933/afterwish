@@ -20,7 +20,8 @@ import { levelOf } from './levels.js';
 
 export const LACUNA_NET = 'L2'; // (1.1) gear, rifts, elites' marks
 export const LAND_LIMITS = { players: 24, nameLen: 16, chatLen: 140, chatGap: 0.6 };
-const CLASSES = Object.keys(KITS); // (phase 2) the opening's two classes
+const CLASSES = Object.keys(KITS);
+const SERVER_CASTS = new Set(['rend', 'tears', 'shatter']); // (1.4.2) // (phase 2) the opening's two classes
 const R = 0.4;
 
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null);
@@ -63,6 +64,7 @@ export class LandRoom {
       if (ax !== null && az !== null && ACTS.has(msg.k)) this.world.act(m.pid, msg.k, ax, az, msg.up === true, msg.down === true);
     }
     else if (msg.t === 'jump') this.world.jump(m.pid);
+    else if (msg.t === 'scene') { const p = this.world.players.get(m.pid); if (p) p.scene = msg.on === true; } // (1.4.2) in a cutscene: beasts leave him be
     else if (msg.t === 'phaseOn') this.world.openPhase(m.pid); // (1.3.2) the Phasewalk opened (in the fight with Vesper)
     else if (msg.t === 'slide') { const p = this.world.players.get(m.pid); if (p && !p.dead) this.world.emit('cast', { pid: m.pid, skill: 'slide', x: p.x, z: p.z, dur: MOVE.slideDur }); } // (0.99.35) for others to draw
     else if (msg.t === 'aim') { const ax = num(msg.ax, -HALF, HALF), az = num(msg.az, -HALF, HALF); if (ax !== null && az !== null) this.world.aim(m.pid, ax, az); } // (0.99.25) a drawn Deadeye following the aim
@@ -207,13 +209,15 @@ export class LandRoom {
       const evs = [];
       for (const ev of events) {
         if (ev.type === 'up' && ev.pid === m.pid) { m.last = { x: p.x, z: p.z, t: this.world.time }; this.send(m.conn, { t: 'snap', x: p.x, z: p.z }); }
-        if ((ev.type === 'shot' || ev.type === 'cast' || ev.type === 'emote' || ev.type === 'face') && ev.pid === m.pid) continue;
+        // (1.4.2) a Phasewalk's own blows (Rift Rend, Falling Tears) happen only here: those go back to you too
+        if ((ev.type === 'shot' || (ev.type === 'cast' && !SERVER_CASTS.has(ev.skill)) || ev.type === 'emote' || ev.type === 'face') && ev.pid === m.pid) continue;
         if (ev.x !== undefined && Math.hypot(ev.x - p.x, ev.z - p.z) > 150) continue;
         evs.push(ev);
       }
       if (evs.length) this.send(m.conn, { t: 'evs', list: evs });
       // your health, mana and cooldowns, when they change
-      const me = [Math.round(p.hp), p.maxHp, Math.floor(p.mp), p.maxMp, ...['Q', 'E', 'R'].map((k) => Math.max(0, Math.ceil(p.cd[k] * 10) / 10)), p.oath ? 1 : 0, p.dead ? Math.ceil(p.downT) : 0, +p.mult.toFixed(2)];
+      // (1.4.2) and the Phasewalk gauge (it fills from your blows, which land here)
+      const me = [Math.round(p.hp), p.maxHp, Math.floor(p.mp), p.maxMp, ...['Q', 'E', 'R'].map((k) => Math.max(0, Math.ceil(p.cd[k] * 10) / 10)), p.oath ? 1 : 0, p.dead ? Math.ceil(p.downT) : 0, +p.mult.toFixed(2), Math.floor(p.phase || 0)];
       const key = me.join();
       if (key !== m.me) { m.me = key; this.send(m.conn, { t: 'me', v: me }); }
     }

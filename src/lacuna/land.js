@@ -358,12 +358,15 @@ export class Land {
 
   /** Push a round body (o.x, o.z, radius rad) out of anything solid, and keep it on the land. */
   pushOut(o, rad) {
+    // (1.5) heights are the land's own now (hills): a body given no height stands on the ground where it is. (It
+    // counted as height 0, so in a hollow every rock's top was under its feet and it walked through them.)
+    const oy = o.y !== undefined ? o.y : this.heightAt(o.x, o.z);
     const near = this.near(o.x, o.z, rad + 1, this._scratch || (this._scratch = []));
     let pushed = false;
     for (const ob of near) {
       const dx = o.x - ob.x, dz = o.z - ob.z;
       if (ob.shape === 'box') {
-        if (ob.eave !== undefined && (o.y || 0) >= ob.base + ob.eave - 0.15 && topAt(ob, o.x, o.z) !== undefined && (o.y || 0) >= topAt(ob, o.x, o.z) - 0.35) continue; // (1.5) on the roof: over it, not into it
+        if (ob.eave !== undefined && oy >= ob.base + ob.eave - 0.15 && topAt(ob, o.x, o.z) !== undefined && oy >= topAt(ob, o.x, o.z) - 0.35) continue; // (1.5) on the roof: over it, not into it
         const c = dCos(ob.rot), s = dSin(ob.rot);
         const lx = dx * c + dz * s, lz = -dx * s + dz * c;
         const cx = Math.max(-ob.hw, Math.min(ob.hw, lx)), cz = Math.max(-ob.hd, Math.min(ob.hd, lz));
@@ -379,7 +382,7 @@ export class Land {
         o.z += (nx * s + nz * c) * push;
         pushed = true;
       } else {
-        if (ob.top !== undefined && (o.y || 0) >= (ob.base || 0) + ob.top - 0.15) continue; // (0.99.35) above a rock: over it, not into it
+        if (ob.top !== undefined && oy >= (ob.base || 0) + ob.top - 0.15) continue; // (0.99.35) above a rock: over it, not into it
         const d = dHypot(dx, dz), min = ob.r + rad;
         if (d >= min) continue;
         if (d < 1e-6) { o.x += min; pushed = true; continue; }

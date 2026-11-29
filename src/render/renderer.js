@@ -3012,6 +3012,7 @@ export class Renderer {
     this.scene.remove(group);
     const shared = new Set(this.geoCache.values());
     group.traverse((o) => {
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); // (1.5) a rig's copy of its bones (a texture each): a Shadowdancer's every shadow left one
       if (o.geometry && !shared.has(o.geometry) && !o.geometry.userData.keep) o.geometry.dispose();
       if (o.material) {
         if (o.material.map && !o.material.map.userData.keep) o.material.map.dispose();

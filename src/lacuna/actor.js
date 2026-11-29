@@ -464,5 +464,7 @@ export class Actor {
   remove() {
     this.alive = false;
     this.scene.remove(this.group);
+    // (1.5) its skeleton is its own copy (the shapes and colours are shared): its bones' texture goes with it
+    this.group.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); });
   }
 }

@@ -1212,6 +1212,17 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   console.log(`${pass} passed, ${failed} failed (after loot)`);
 }
 
+// ---- (1.5) a body given no height (a companion, a leap's landing spot) stands on the ground where it is
+{
+  const land = new Land();
+  land.all();
+  const rocks = land.chunks.flatMap((c) => c.solid).filter((o) => o.kind === 'rock' && o.top !== undefined && (o.base || 0) + o.top < -0.2);
+  const r = rocks[0];
+  const o = r ? { x: r.x + 0.1, z: r.z + 0.1 } : null;
+  if (o) land.pushOut(o, 0.4);
+  check('pushOut (1.5): in a hollow, a body with no height is pushed out of a rock (not counted as on top of it)', r && Math.hypot(o.x - r.x, o.z - r.z) >= r.r + 0.39, r ? `${rocks.length} sunken rocks` : 'none found');
+}
+
 // ---- (1.5) the coach: each core move taught once, in its moment
 {
   const store = {}; let saved = 0; const shown = [];

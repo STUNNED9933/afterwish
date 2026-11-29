@@ -402,7 +402,9 @@ export class CombatFx {
       L.tick(k, dt);
       if (k >= 1) {
         this.scene.remove(L.obj);
-        L.obj.traverse((o) => { if (o.material && o.material !== this.flashMat) o.material.dispose(); });
+        // (1.5) and a ghost's own skeleton: each copy's bones live in a texture of their own, kept until disposed (an
+        // hour of dodging piled up thousands of them, and the page ran out of memory)
+        L.obj.traverse((o) => { if (o.material && o.material !== this.flashMat) o.material.dispose(); if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); });
         this.live.splice(i, 1);
       }
     }

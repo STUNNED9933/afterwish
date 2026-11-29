@@ -7,6 +7,7 @@ import { loadRigged } from '../render/rigged.js';
 import { makeCreature } from '../render/creatures.js';
 
 const FLASH = 0.16; // (1.5) how long a struck body flashes (s)
+const SHADOW_R = 16; // (1.5.2) bodies cast shadows only this near the one watching
 const WHITE = new THREE.Color(0xffffff);
 
 export class Lively {
@@ -60,7 +61,7 @@ export class Lively {
    * the caller has chosen them). Returns the set of keys that are drawn as bodies this frame (the caller hides
    * their cheap shapes).
    */
-  frame(dt, want) {
+  frame(dt, want, eye = null) {
     const drawn = new Set();
     const keep = new Set(want.map((w) => w.key));
     for (const [k, l] of this.live) {
@@ -89,6 +90,11 @@ export class Lively {
       }
       const g = l.body.outer;
       g.position.set(w.x, w.y || 0, w.z);
+      // (1.5.2) a shadow only near you (past 16 m it is barely seen, and it costs the body over again)
+      if (eye) {
+        const near = (w.x - eye.x) * (w.x - eye.x) + (w.z - eye.z) * (w.z - eye.z) < SHADOW_R * SHADOW_R;
+        if (l.shadow !== near) { l.shadow = near; g.traverse((o) => { if (o.isMesh) o.castShadow = near; }); }
+      }
       // as the cheap shapes are turned (+Z to the facing), (0.99.32) eased: a body never snaps round in a frame
       const want = Math.PI / 2 - w.facing;
       if (l.yaw === undefined || dt <= 0) l.yaw = want;

@@ -2613,6 +2613,7 @@ function nearestUse() {
 }
 
 Actor.land = world.land; // (0.99.25) people in the story keep out of houses, walls and trees
+Actor.eye = view.camera.position; // (1.5.2) far from it, no shadow
 
 // ---- (1.5.1) Tales: Lacuna's side quests (tales.js says what they are; here they are run). One tale is tracked at a
 // time (the last one started): its goal in the side tracker, its place on the compass in blue. Givers with a tale for

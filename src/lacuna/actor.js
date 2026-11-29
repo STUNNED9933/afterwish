@@ -142,6 +142,8 @@ export function separate(people, fixed, gap = 0.95, land = null) {
 export class Actor {
   /** (1.5.1) weapons given in the story, by who: { sorrel: { cls: 'mage', size, staff: true } } (set by the page) */
   static gifts = {};
+  /** (1.5.2) where the camera is (the page sets it): bodies far from it cast no shadow */
+  static eye = null;
   /** beastMesh(type) -> a mesh for a beast (the land's own creature shapes). */
   constructor(scene, who, { beastMesh } = {}) {
     this.scene = scene;
@@ -387,6 +389,11 @@ export class Actor {
     this.lastX = this.x; this.lastZ = this.z;
     this.settle(dt, this.vel || 0);
     lookRest(this.look);
+    // (1.5.2) a shadow only near the one watching (a body costs over again in the shadows)
+    if (Actor.eye && this.root) {
+      const ex = this.x - Actor.eye.x, ez = this.z - Actor.eye.z, near = ex * ex + ez * ez < 22 * 22;
+      if (this.shadowOn !== near) { this.shadowOn = near; this.group.traverse((o) => { if (o.isMesh) o.castShadow = near; }); }
+    }
     if (this.mixer) this.mixer.update(dt);
     if (this.look) { this.group.updateMatrixWorld(true); lookAt(this.look, this.x, this.z, this.facing, this.lookTarget, dt); }
     if (this.footRest !== null && this.feet && this.feet.length) {

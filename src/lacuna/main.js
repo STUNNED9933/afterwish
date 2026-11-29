@@ -1465,7 +1465,7 @@ function coachEvent(ev) {
   if (ev.type !== 'cast' || !isMe(ev.pid)) return;
   const k = ev.skill;
   if (k === 'basic' && ev.n === 3) { if (coach.done('combo')) coachHeavyAt = coach.time + 25; }
-  else if (k === 'dodge') { coach.done('dodge'); if (ev.perfect) { coach.done('perfect'); coach.offer('counter'); } }
+  else if (k === 'dodge') { coach.done('dodge'); if (ev.perfect) { coach.done('perfect'); coach.offer('counter', true); } } // (the counter's moment will not wait)
   else if (k === 'counter') coach.done('counter');
   else if (k === 'heavy') coach.done('heavy');
   else if (PATH_SKILLS.has(k)) coach.done('skills');

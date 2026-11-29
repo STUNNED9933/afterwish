@@ -1226,6 +1226,9 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...and may come back later', run(COACH.rest + 1) === null && c.offer('heavy') && run(3) === 'heavy');
   check('...a learned lesson is never taught again', !c.offer('combo') && c.done('heavy') && !c.done('heavy') && !c.offer('heavy'));
   check('...done before it was taught: learned all the same', c.done('phase') && !c.offer('phase') && c.count === 3);
+  const c2 = new Coach({}, () => {});
+  c2.offer('dodge'); c2.tick(2);
+  check('...an urgent moment (the counter, after a perfect dodge) is shown at once, ahead of the rest', c2.offer('counter', true) && c2.tick(0.01) === 'counter' && c2.want.has('dodge'));
   check('...every lesson names its key', LESSONS.every((L) => L.id && L.key && L.text) && new Set(LESSONS.map((L) => L.id)).size === LESSONS.length);
   console.log(`${pass} passed, ${failed} failed (after the coach)`);
 }

@@ -38,10 +38,20 @@ export class Coach {
   learned(id) { return !!(this.store.learned && this.store.learned.includes(id)); }
   get count() { return LESSONS.filter((l) => this.learned(l.id)).length; }
 
-  /** The moment for a lesson: it is taught (now, or after the one on the screen), unless already learned. */
-  offer(id) {
+  /**
+   * The moment for a lesson: it is taught (now, or after the one on the screen), unless already learned. `urgent`:
+   * a moment that will not wait (the counter's, straight after a perfect dodge): shown at once, ahead of the rest.
+   */
+  offer(id, urgent = false) {
     if (!ORDER.has(id) || this.learned(id)) return false;
-    if ((this.restUntil.get(id) || 0) > this.time) return false;
+    if (!urgent && (this.restUntil.get(id) || 0) > this.time) return false;
+    if (urgent) {
+      if (this.now && this.now.id !== id) this.want.add(this.now.id);
+      this.now = { id, t: 0 };
+      this.want.delete(id);
+      this.gapT = 0;
+      return true;
+    }
     this.want.add(id);
     return true;
   }

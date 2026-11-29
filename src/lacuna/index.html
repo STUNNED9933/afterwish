@@ -204,7 +204,7 @@
   #tip b { color: #ffd24a; }
   #tip span { color: #9fb0cc; }
   #tip em { color: #c9b8ff; font-style: normal; }
-  #look-hint { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); padding: 6px 12px; background: rgba(10, 14, 24, 0.7); color: #fff; font-size: 13px; border-radius: 6px; pointer-events: none; }
+  #look-hint { position: fixed; left: 50%; top: calc(50% + 26px); transform: translateX(-50%); padding: 6px 12px; background: rgba(10, 14, 24, 0.7); color: #fff; font-size: 13px; border-radius: 6px; pointer-events: none; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 20; }
   #cs { position: fixed; inset: 0; z-index: 21; pointer-events: none; }
   #cs::before, #cs::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #000; transition: height 0.6s; }
@@ -221,8 +221,9 @@
   #cs-prompt i { font-style: normal; letter-spacing: 6px; color: #ffd24a; }
   @keyframes pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
   #cs-skip { position: fixed; right: 18px; top: calc(11vh + 12px); z-index: 24; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 6px; background: rgba(0, 0, 0, 0.4); color: #fff; font-size: 12px; cursor: pointer; pointer-events: auto; }
-  #bark { position: fixed; left: 50%; bottom: 168px; transform: translateX(-50%); max-width: min(620px, 80vw); padding: 8px 14px; background: rgba(8, 10, 18, 0.78); border-radius: 8px; color: #f4f0e6; font-size: 15px; pointer-events: none; }
+  #bark { position: fixed; left: 50%; bottom: calc(150px + var(--noteH, 0px)); transition: bottom 0.2s; transform: translateX(-50%); max-width: min(620px, 80vw); padding: 8px 14px; background: rgba(8, 10, 18, 0.78); border-radius: 8px; color: #f4f0e6; font-size: 15px; pointer-events: none; }
   #bark b { color: #ffd24a; margin-right: 6px; }
+  body:has(#bark:not(.hidden)) #look-hint { display: none; } /* (1.5) someone is talking: the hint waits */
   #bark.thought { font-style: italic; color: #dfe6f4; }
   /* (1.0) quest kinds (as in the main game): the main story gold, new content blue, side quests pale, repeatables green */
   .qk { font-style: normal; margin-right: 4px; } .qk.main { color: #ffcf4a; } .qk.feature { color: #6ec0ff; } .qk.side { color: #e8dcb0; } .qk.repeat { color: #8fdca0; }

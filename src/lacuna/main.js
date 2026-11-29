@@ -1054,6 +1054,7 @@ function note(text, html = false) {
   else $('note').textContent = text;
   $('note').classList.remove('hidden');
   noteT = 4;
+  document.body.style.setProperty('--noteH', `${$('note').offsetHeight + 8}px`); // (1.5) a companion's line stands above it
 }
 let hurtT = 0;
 dress(hero, startCls);
@@ -3120,7 +3121,7 @@ function frame(now) {
   view.render();
   drawHud();
   // notes, chat fading, overlay twice a second
-  if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.add('hidden');
+  if (noteT > 0 && (noteT -= dt) <= 0) { $('note').classList.add('hidden'); document.body.style.setProperty('--noteH', '0px'); }
   // (1.4.2) walking stays on until Ctrl or C again: say so for as long as it is on (the note goes in 4 s, and
   // players were left walking without knowing how to run)
   if ((menuKeysT -= dt) <= 0) { menuKeysT = 1; drawMenuKeys(); if (!cutscene.active) checkMemory(); } // (1.4.3) the web's key appears once a path is chosen; (1.5) a Memory back?

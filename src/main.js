@@ -6570,6 +6570,7 @@ function start(hot = {}) {
     renderer.aim = aim && !input.held.preview ? aim : null;
     hud.aim = aim && !input.held.preview ? aim : null;
     // (0.99.4) any other skill held: its range and the ground it will cover
+    if (world) world.selfPid = net ? net.pid : null; // (1.4.5) who "you" are in what the server sends (aim.js)
     let sk = null;
     if (input.held && input.held.preview && mode === 'play' && world && world.player) {
       const g = input.held.shoulder ? input.shoulderAim(input.held.slot, world) : input.ground();

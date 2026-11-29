@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Two fixes for playing on a server (1.4.5)
+
+- **The Shadowdancer's swap works online.** On a server, your page calls you player 0, but the afterimages the server sends carry its own id for you. So the swap indicator, and the camera moving to the afterimage, never found yours. Offline it always worked.
+- **Ticking a rarity under Never scrap no longer crashes the game online.** The gear window sent the change and redrew itself, and each redraw sent it again, because on a server your hero's copy only changes when the server says so (and it never did). It now sends each change once, and the server sends auto-scrap's settings back.
+
 ### A ceiling on loudness (1.4.4)
 
 - **Nothing the game plays can get past a set loudness** (half of full scale), in either world, sound effects and music alike. The last thing before the speakers is a soft clipper that leaves ordinary sounds untouched and rounds off a pile of them (a lot of gear picked up at once, a boss and its summons falling together). The worst case measured went from 2.6 times full scale down to the ceiling.

@@ -97,7 +97,9 @@ function shapeOf(def) {
 export function swapShadow(world, slot) {
   try {
     if (slot !== 'e' || !(world.mods && world.mods.shadowStep)) return null;
-    const pid = world.cur ? world.cur.pid : world.player && world.player.pid;
+    // (1.4.5) on a server the page's own copy calls you 0, but the afterimages it is sent carry the server's id for
+    // you (main.js keeps it as world.selfPid): the swap was never found online
+    const pid = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : world.player && world.player.pid;
     return (world.shadows || []).find((s) => s.pid === pid && s.src === 'e' && !s.swapped) || null;
   } catch {
     return null;

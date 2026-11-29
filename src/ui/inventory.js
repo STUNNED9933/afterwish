@@ -515,8 +515,13 @@ export class Inventory {
       asel.disabled = !!world.trial;
       asel.style.color = p.autoScrapAt == null || p.autoScrapCustom ? '' : RARITIES[p.autoScrapAt].color;
       // (1.3.2) the hero carries Never scrap with it (auto-scrap runs in the game, and on the server): kept in step
+      // (1.4.5) sent once per change: on a server the hero's copy only changes when the server says so, and sending
+      // from here (send redraws this) went round and round until the page fell over
       const want = [...this.keep.get()].sort().join(), has = [...(p.autoScrapKeep || [])].sort().join();
-      if (want !== has && !world.trial) this.send({ type: 'autoScrapKeep', keep: this.keep.get() });
+      if (want !== has && want !== this.keepSent && !world.trial) {
+        this.keepSent = want;
+        this.send({ type: 'autoScrapKeep', keep: this.keep.get() });
+      }
     }
     const lk = $('btn-lock-mode'); // (0.75.2)
     if (lk) {

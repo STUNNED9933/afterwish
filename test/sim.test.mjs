@@ -6697,5 +6697,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('...and ticking or unticking Never scrap reaches it at once', !w.autoScrapNew(piece(3)) && w.autoScrapNew(piece(2)));
 }
 
+// (1.4.5) the Shadowdancer's swap is found online too: the afterimages a server sends carry its id for you, not 0
+{
+  const { swapShadow } = await import('../src/ui/aim.js');
+  const w = { mods: { shadowStep: true }, cur: { pid: 0 }, player: { pid: 0 }, shadows: [{ pid: 7, src: 'e', swapped: false, x: 1, z: 2 }] };
+  check('Nightstep swap (1.4.5): online, your afterimage is found by the id the server knows you by', !!swapShadow({ ...w, selfPid: 7 }, 'e') && !swapShadow({ ...w, selfPid: 3 }, 'e'));
+}
 process.exit(failed ? 1 : 0);
 

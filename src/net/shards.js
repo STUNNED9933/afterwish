@@ -17,6 +17,7 @@ import { TITLES, bestTitle } from '../sim/trial.js';
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
 import { FRIEND_CMDS } from './cmds.js';
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
+import { levelOf as lacunaLevelOf } from '../lacuna/levels.js';
 
 // (0.55.2) on the server each hero is their own: they may also be reborn and Unwish, as in single player
 const SERVER_CMDS = new Set([...FRIEND_CMDS, 'setDepth', 'rebirth', 'unwish']);
@@ -164,12 +165,17 @@ export class ServerWorld {
     this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone });
     let save = hello.save && typeof hello.save === 'object' ? hello.save : null;
     let gold = hello.gold, tickets = hello.tickets;
+    let echo = null; // (1.5) an account's Lacuna echo
     let keep = cleanKeep(hello.keep); // (0.80) the account's Wishkeep, like the wallet
     pl.acctRebirths = Math.max(0, Math.floor(Number(hello.acctRebirths) || 0));
     if (acct) {
       // (0.57) an online character: everything from the account, nothing from the browser
       pl.accountId = acct.id;
       save = this.accounts.getChar(acct.id, cls);
+      // (1.5) the echo of the other side, from the account's own Lacuna record (not the browser's word)
+      const lac = this.accounts.lacunaOf ? this.accounts.lacunaOf(acct.id) : null;
+      echo = lac ? { level: lacunaLevelOf(lac.xp || 0).level, memory: lac.memory || 0 } : null;
+      if (save && echo) save = { ...save, lacunaEcho: echo };
       gold = acct.wallet.gold;
       tickets = acct.wallet.tickets;
       keep = this.accounts.keepOf ? cleanKeep(this.accounts.keepOf(acct.id)) : null;
@@ -178,6 +184,10 @@ export class ServerWorld {
     }
     const signs = Array.isArray(hello.signs) ? hello.signs.slice(0, 200).map(String) : []; // (0.56.4) the account's
     this.place(pl, 'town', null, null, { save, name, cls, parry: hello.parry, autoAttack: hello.autoAttack !== false, gold, tickets, signs, keep });
+    // (1.5) a class new to this account (no save yet) is still the same hero: it gets the echo too
+    if (echo && !(save && save.level >= 1)) {
+      try { const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid); if (h) w.as(h, () => { w.player.lacunaEcho = echo; w.recalcStats(); w.player.hp = w.player.stats.maxHp; }); } catch { /* it plays on without */ }
+    }
     // (1.0) a hero whose Wishkeep is open starts in it (Haven is a walk or the Waygate away)
     let home = false;
     try {

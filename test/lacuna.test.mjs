@@ -1018,6 +1018,14 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   room.message(c, { t: 'hello', v, pass: 'stun', name: 'Guest', cls: 'warrior', session: 'nope' });
   room.message(c, { t: 'progress', xp: 999999, web: {}, tricks: {} });
   check('...not signed in: nothing kept', !kept.nope);
+  // (1.5) the Memories back, for the echo in the other world: no more than the level allows, and once back they stay
+  const { memoryCap } = await import('../src/lacuna/memory.js');
+  const { levelOf: lvOf } = await import('../src/lacuna/levels.js');
+  room.message(a, { t: 'progress', xp: 3000, web: {}, tricks: {}, memory: 6 });
+  const cap = memoryCap(lvOf(3000).level);
+  check('...Memories are kept, but no more than the level allows (1.5)', kept.good.memory === Math.floor(Math.min(6, cap)), `${kept.good.memory} cap ${cap}`);
+  room.message(a, { t: 'progress', xp: 3000, web: {}, tricks: {}, memory: 0 });
+  check('...and a Memory once back stays', kept.good.memory === Math.floor(Math.min(6, cap)));
 }
 
 // ---- (1.0) Quest 6, An Invitation (the end of Act I), the Guild's bounties and quest kinds

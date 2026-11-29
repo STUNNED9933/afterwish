@@ -1518,7 +1518,7 @@ function confirmReset() { const b = $('web-reset'); if (b.dataset.sure) { delete
 
 /** (0.99.38) Your progress (experience, talent webs, tricks) to the server, to keep with your account. */
 function sendProgress() {
-  if (net && net.ready) net.send({ t: 'progress', xp: story.xp || 0, web: story.web || {}, tricks: story.tricks || {}, gear: story.gear });
+  if (net && net.ready) net.send({ t: 'progress', xp: story.xp || 0, web: story.web || {}, tricks: story.tricks || {}, gear: story.gear, memory: me.memory || 0 }); // (1.5) the Memories too, for the echo
 }
 /** (0.99.38) The account's progress, when it is further on than this browser's: taken. */
 function takeProgress(msg) {

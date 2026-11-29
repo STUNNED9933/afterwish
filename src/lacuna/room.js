@@ -157,9 +157,11 @@ export class LandRoom {
       const bag = Array.isArray(msg.gear.bag) ? msg.gear.bag.slice(0, 80).filter((it) => validItem(it, level)).map((it) => Object.values(cleanWorn({ [it.slot]: it }, level))[0]).filter(Boolean) : [];
       gear = { worn: cleanWorn(msg.gear.worn, level), bag, shards: num(msg.gear.shards, 0, 1e7) || 0, rift: num(msg.gear.rift, 0, 30) || 0 };
     }
+    // (1.5) the Memories back (no more than the level allows): with the level, the echo in the other world
+    const memory = Math.floor(Math.min(num(msg.memory, 0, 6) ?? 0, memoryCap(level)));
     const had = this.progress.get(m.session);
     if (had && had.xp > xp) return this.send(m.conn, { t: 'progress', ...had }); // the account is further on: the page takes it
-    this.progress.put(m.session, { xp: Math.floor(xp), web, tricks, ...(gear ? { gear } : had && had.gear ? { gear: had.gear } : {}) });
+    this.progress.put(m.session, { xp: Math.floor(xp), web, tricks, memory: Math.min(memoryCap(level), Math.max(memory, (had && had.memory) || 0)) /* (a Memory, once back, stays) */, ...(gear ? { gear } : had && had.gear ? { gear: had.gear } : {}) });
   }
 
   snap(m, p) {

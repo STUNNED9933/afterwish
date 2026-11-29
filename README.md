@@ -172,6 +172,7 @@ also keeps its own beat instead of the frame that noticed it.
 - **Beasts with moves of their own:**
   - A Thornhog paws the ground, a lane is marked on the floor, and then it charges along it. Roll or jump out of the way. If you put a tree between you, it runs into the tree and dazes itself.
   - A Cairn Golem that gets close raises its arms, marks a ring round itself, and stamps. Jump, roll, or get out of the ring.
+  - Wolves hunt as a pack. One that notices you howls, and up to two more nearby come with it.
 - **Three quiet emotes:** Think (a hand to the chin), Salute, and Look there, which points where you're looking and is handy when playing together. They use whichever hand isn't holding your weapon.
 - **Fewer shadows to draw:** townsfolk more than 16 m away, and the story's people more than 22 m away, no longer cast shadows.
 - **Fix:** a world boss's slam could miss a hero standing on a hill, because the game mistook his height for a jump.

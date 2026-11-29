@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Phasewalk freezes everything in sight, keystones that hit harder, and quieter boss kills (1.4.3)
+
+- **Phasewalk reaches everything in sight** (150 m, as far as the land is drawn): every beast you can see stops, not only the ones nearby. The gold circle is now just a seam round the walker. Falling Tears still picks the 10 nearest held beasts within 40 m.
+- **Keystones lead with offence.**
+  - Each now gives crit chance, critical damage, ability haste, attack speed or damage. For example, Glass Cannon is +35% damage, +10% crit chance and +25% critical damage.
+  - What each one used to be about stays as its bonus: Featherfall's third jump, Blood Magic, Dervish, Patience's crit rule.
+  - The drawbacks are smaller: Momentum standing still and Skyborn on the ground cost less, and Featherfall and Eagle Eye no longer cost health or attack speed.
+  - Cooldown reduction is now called ability haste.
+- **Where the gear is:** Gear (I), Web (P) and Journal (J) buttons now sit by the skills. Gear glows with a count while new finds wait. Your first find says where to look, and every find reminds you of I.
+- **Skip to choosing a path** puts you at the training ground, where the choice is made and Rowan waits after it, instead of wherever the land starts you.
+- **The mouse stays visible through every cutscene.** A key pressed to advance a line used to hide it again.
+- **(First world) Boss kills are no longer deafening.** A Deep boss's fall stacked a full chime for every Immortal it dropped, plus a death sound for each of its summons. Now:
+  - A pile of drops chimes once.
+  - A boss's fall plays once, and summons dying with it add nothing.
+  - A pile of Eternals gets one fanfare.
+  - The limiter on sound effects is firmer.
+
 ### Phasewalk reworked into an ultimate, and a round of Lacuna fixes (1.4.2)
 
 - **Phasewalk is now an ultimate** (V when the gauge is full).

@@ -5814,7 +5814,7 @@ function start(hot = {}) {
           sfx.eternal();
           hud.screenFlash(0.35);
           hud.banner('An Eternal has fallen', 'White and crimson, on the ground: an Eternal. Take it before you go.');
-        } else if (ev.rarity >= 6) sfx.pickupVoice(6, 0.7); // (1.4.1) heard as it falls (not one of the pickups)
+        } else if (ev.rarity >= 6) sfx.dropChime(6); // (1.4.1) heard as it falls (not one of the pickups); (1.4.3) once for a pile
         break;
       case 'walkPace':
         hud.feedText(ev.on ? 'Walking at an even pace. Ctrl or Caps Lock to run again.' : 'Running. Ctrl or Caps Lock to walk.'); // (0.94)

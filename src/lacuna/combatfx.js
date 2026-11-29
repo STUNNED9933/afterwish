@@ -297,7 +297,7 @@ export class CombatFx {
       const r = (b.r || 0.8) * 0.95, tall = (b.tall || 1.8);
       H.g.position.set(b.x, 0, b.z);
       H.r = r; H.tall = tall;
-      if (from) {
+      if (from && Math.hypot(b.x - from.x, b.z - from.z) < 30) { // (1.4.3) a thread to the near ones (the hold reaches far past them)
         const tx = b.x, ty = tall * 0.55, tz = b.z;
         const dx = tx - from.x, dy = ty - from.y, dz = tz - from.z, len = Math.hypot(dx, dy, dz) || 0.01;
         H.cord.visible = true;

@@ -132,11 +132,11 @@ export const ACTS = new Set(['basic', 'Q', 'E', 'R', 'H', 'D', 'V']);
 // moment time lets go of it.
 export const PHASE = {
   max: 100, time: 5, haste: 1.5, burst: 1.3,
-  hold: { r: 15, beast: 0.03, great: 0.2 },
+  hold: { r: 150, beast: 0.03, great: 0.2 }, // (1.4.3) everything in sight (150 m: as far as the land is drawn)
   gain: { hit: 2.5, hitEvery: 0.12, dodge: 6, perfect: 25, counter: 15, perfectHeavy: 18, finisher: 8 },
   strike: {
     warrior: { name: 'Rift Rend', at: 0.3, len: 16, w: 3.2, mult: 7 },
-    archer: { name: 'Falling Tears', at: 0.3, volleys: 6, every: 0.32, mult: 1.4, most: 10 },
+    archer: { name: 'Falling Tears', at: 0.3, volleys: 6, every: 0.32, mult: 1.4, most: 10, reach: 40 },
     novice: { name: 'Shatterfist', at: 0.3, r: 6, mult: 4 },
   },
 };
@@ -886,8 +886,8 @@ export class LandWorld {
     // (0.99.37) talents
     const airborne = p.y > (p.g || 0) + 0.05;
     let more = M(p, 'dmg') + (kind === 'melee' ? M(p, 'melee') : kind === 'proj' ? M(p, 'proj') : 0) + (airborne ? M(p, 'air') : 0) + (p.still >= 0.6 ? M(p, 'stillDmg') : 0);
-    if (KEY(p, 'skyborn')) more += airborne ? 0.35 : -0.15;
-    if (KEY(p, 'momentum')) more += p.still >= 0.6 ? -0.2 : Math.min(0.4, Math.max(0, (dHypot(p.vx || 0, p.vz || 0) / SPEED.run - 1) * 0.5));
+    if (KEY(p, 'skyborn')) more += airborne ? 0.35 : -0.08; // (1.4.3) the ground costs less
+    if (KEY(p, 'momentum')) more += p.still >= 0.6 ? -0.1 : Math.min(0.4, Math.max(0, (dHypot(p.vx || 0, p.vz || 0) / SPEED.run - 1) * 0.5));
     return m * Math.max(0.2, 1 + more);
   }
 
@@ -1025,9 +1025,9 @@ export class LandWorld {
       if (S.t < K.at + (S.n || 0) * K.every) return;
       S.n = (S.n || 0) + 1;
       const hit = [];
-      for (const b of this.beastsNear(p.x, p.z, PHASE.hold.r)) {
-        if (hit.length >= K.most) break;
-        if (!b.held) continue;
+      // (1.4.3) the nearest held ones within reach (the hold itself now reaches everything in sight)
+      const near = this.beastsNear(p.x, p.z, K.reach).filter((b) => b.held && !b.dead).sort((a, b) => dHypot(a.x - p.x, a.z - p.z) - dHypot(b.x - p.x, b.z - p.z)).slice(0, K.most);
+      for (const b of near) {
         this.hurt(b, p, this.might(p, 'proj') * K.mult, 1);
         hit.push(b.id);
       }

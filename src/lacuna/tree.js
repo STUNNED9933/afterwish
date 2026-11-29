@@ -25,7 +25,7 @@ export const STAT_TEXT = {
   crit: (v) => `${pct(v)} chance to strike critically (x1.5)`,
   critMult: (v) => `${pct(v)} critical damage`,
   aspd: (v) => `${pct(v)} attack speed`,
-  cdr: (v) => `${pct(v)} faster cooldowns`,
+  cdr: (v) => `${pct(v)} ability haste (faster cooldowns)`,
   leech: (v) => `${pct(v)} of damage dealt regained as health`,
   armour: (v) => `${pct(v)} less damage taken`,
   move: (v) => `${pct(v)} movement speed`,
@@ -49,17 +49,19 @@ export const STAT_TEXT = {
 const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
 
 /** The keystones: rules that change how you play. */
+// (1.4.3) every keystone leads with offence (crit, critical damage, ability haste, attack speed, damage); what it
+// used to be about (a third jump, Blood Magic, Dervish...) stays, as its bonus; the drawbacks are smaller
 export const KEYSTONES = {
-  featherfall: { name: 'Featherfall', text: ['A third jump in the air', '-12% maximum health'], mods: { hp: -0.12 } },
-  momentum: { name: 'Momentum', text: ['+1% damage for every 2% you move faster than a run (up to +40%)', 'Bunny hops lose their speed half as fast', '-20% damage standing still'] },
-  skyborn: { name: 'Skyborn', text: ['+35% damage while in the air', '-15% damage on the ground'] },
-  glass: { name: 'Glass Cannon', text: ['+40% damage', '-35% maximum health'], mods: { dmg: 0.4, hp: -0.35 } },
-  unbreakable: { name: 'Unbreakable', text: ['25% less damage taken', '-12% movement speed', 'Cannot bunny hop'], mods: { armour: 0.25, move: -0.12 } },
-  bloodMagic: { name: 'Blood Magic', text: ['Skills cost health, not mana (the same amount)', 'No mana'] },
-  vampire: { name: 'Vampiric', text: ['Regain 5% of all damage dealt as health', 'No health back out of combat'], mods: { leech: 0.05 } },
-  eagleEye: { name: 'Eagle Eye', text: ['Arrows fly 50% further', 'Long Watch twice as strong', '-20% attack speed'], mods: { aspd: -0.2 } },
-  dervish: { name: 'Dervish', text: ['Whirlwind\'s first second is free', 'You can jump and slide while whirling'] },
-  patience: { name: 'Patience', text: ['Every third Shot is no longer a crit', 'Instead, any Shot after a second of not shooting is a crit'] },
+  featherfall: { name: 'Featherfall', text: ['+12% chance to strike critically', '+30% critical damage', 'Bonus: a third jump in the air'], mods: { crit: 0.12, critMult: 0.3 } },
+  momentum: { name: 'Momentum', text: ['+15% attack speed', '+1% damage for every 2% you move faster than a run (up to +40%)', 'Bonus: bunny hops lose their speed half as fast', '-10% damage standing still'], mods: { aspd: 0.15 } },
+  skyborn: { name: 'Skyborn', text: ['+35% damage while in the air', '+40% critical damage', '-8% damage on the ground'], mods: { critMult: 0.4 } },
+  glass: { name: 'Glass Cannon', text: ['+35% damage', '+10% chance to strike critically', '+25% critical damage', '-30% maximum health'], mods: { dmg: 0.35, crit: 0.1, critMult: 0.25, hp: -0.3 } },
+  unbreakable: { name: 'Unbreakable', text: ['+20% damage', '+10% ability haste', 'Bonus: 15% less damage taken', 'Cannot bunny hop'], mods: { dmg: 0.2, cdr: 0.1, armour: 0.15 } },
+  bloodMagic: { name: 'Blood Magic', text: ['+25% ability haste', '+15% damage', 'Skills cost health, not mana (the same amount)', 'No mana'], mods: { cdr: 0.25, dmg: 0.15 } },
+  vampire: { name: 'Vampiric', text: ['+35% critical damage', '+8% chance to strike critically', 'Bonus: regain 5% of all damage dealt as health', 'No health back out of combat'], mods: { critMult: 0.35, crit: 0.08, leech: 0.05 } },
+  eagleEye: { name: 'Eagle Eye', text: ['+12% chance to strike critically', 'Arrows fly 50% further', 'Long Watch twice as strong'], mods: { crit: 0.12 } },
+  dervish: { name: 'Dervish', text: ['+20% attack speed', '+12% area', 'Bonus: Whirlwind\'s first second is free, and you can jump and slide while whirling'], mods: { aspd: 0.2, area: 0.12 } },
+  patience: { name: 'Patience', text: ['+60% critical damage', 'Every third Shot is no longer a crit', 'Instead, any Shot after a second of not shooting is a crit'], mods: { critMult: 0.6 } },
 };
 
 // ---- themes: what a region's small nodes give, and its notables (name: mods)

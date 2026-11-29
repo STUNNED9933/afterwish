@@ -438,7 +438,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     const n0 = { x: nearW.x, z: nearW.z }, f0 = { x: farW.x, z: farW.z };
     steps(w, 1);
     const nearMoved = Math.hypot(nearW.x - n0.x, nearW.z - n0.z), farMoved = Math.hypot(farW.x - f0.x, farW.z - f0.z);
-    check('Phasewalk (1.4.2): a beast within 15 m is held in time (barely moves, and is marked held); one 40 m off runs on', nearW.held && nearMoved < 0.3 && !farW.held && farMoved > 2, `${nearMoved.toFixed(2)} ${farMoved.toFixed(2)}`);
+    check('Phasewalk (1.4.3): everything in sight is held in time, near or 40 m off (barely moves, and is marked held)', nearW.held && nearMoved < 0.3 && farW.held && farMoved < 0.3, `${nearMoved.toFixed(2)} ${farMoved.toFixed(2)}`);
     steps(w, PHASE.time - 1.1);
     const stillHeld = nearW.held && p.phaseT > 0;
     steps(w, 0.15);
@@ -916,7 +916,7 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     const mid = Math.floor(way.length / 2), r = refundFrom(way, 'warrior', way[mid]);
     check('(1.4.2) right-click a node in the middle: it goes back with everything past it, and the rest stays joined', r && r.gone === way.length - mid && r.left.length === mid && valid(r.left, 'warrior', 60) && r.left.every((i, k) => i === way[k]), r && r.gone);
   }
-  check('...Glass Cannon: more damage, less health', compile([ks.id]).mods.dmg === 0.4 && compile([ks.id]).mods.hp === -0.35);
+  check('...Glass Cannon: more damage and crits, less health', compile([ks.id]).mods.dmg === 0.35 && compile([ks.id]).mods.crit > 0 && compile([ks.id]).mods.hp === -0.3);
   // in the sim: health and damage follow the web; a dishonest set is refused
   const w = new LW(), p = w.addPlayer(1, undefined, { cls: 'warrior', level: 60 });
   const hp0 = p.maxHp, m0 = w.might(p, 'melee');
@@ -1008,7 +1008,8 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...and so is the same affix twice', !L.valid(dup, 60));
   check('...every unique is valid, and says what it does', L.UNIQUE_IDS.every((u) => { const it = L.rollItem(rng, { ilvl: 30, unique: u }); return L.valid(it, 60) && L.itemLines(it).length >= 2; }));
   const kw = L.gearMods({ boots: L.rollItem(rng, { ilvl: 10, unique: 'feather' }) });
-  check('...a unique\'s keystone comes with its price', kw.keys.has('featherfall') && kw.mods.hp < 0 && kw.mods.kicks === 1);
+  check('...a unique\'s keystone comes with what it gives ((1.4.3) Featherfall: crits, and the third jump)', kw.keys.has('featherfall') && kw.mods.crit > 0 && kw.mods.critMult > 0 && kw.mods.kicks === 1);
+  check('(1.4.3) every keystone leads with offence (crit, critical damage, ability haste, attack speed or damage)', Object.values((await import('../src/lacuna/tree.js')).KEYSTONES).every((K) => ['crit', 'critMult', 'cdr', 'aspd', 'dmg'].some((k) => (K.mods || {})[k] > 0)));
   const it = L.rollItem(rng, { ilvl: 50, r: 4, slot: 'weapon' });
   const up = L.addStar(it);
   check('Crafting: a star adds 10% to everything on it', Math.abs(L.itemMods(up).mods[it.aff[0][0]] / L.itemMods(it).mods[it.aff[0][0]] - 1) > 0.05 && L.valid(up, 60));

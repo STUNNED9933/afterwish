@@ -706,7 +706,8 @@ const locked = () => document.pointerLockElement === canvas;
 const chatOpen = () => !$('chat-in').classList.contains('hidden');
 /** Take the mouse back for looking (needs a key or a click: browsers only allow it then). */
 function relock() {
-  if (locked() || altFree || chatOpen() || webUI.open || ['journal', 'board', 'gear', 'riftpick'].some((id) => !$(id).classList.contains('hidden')) || !canvas.requestPointerLock) return;
+  // (1.4.3) never in a scene: the mouse stays yours while it plays (a key to advance the lines used to take it back)
+  if (locked() || cutscene.active || altFree || chatOpen() || webUI.open || ['journal', 'board', 'gear', 'riftpick'].some((id) => !$(id).classList.contains('hidden')) || !canvas.requestPointerLock) return;
   try {
     const r = canvas.requestPointerLock();
     if (r && r.catch) r.catch(() => {});
@@ -849,7 +850,7 @@ $('skills').addEventListener('mouseover', (e) => {
   if (!sk) return;
   const k = sk.id.slice(3), kit = KITS[me.cls];
   const r = sk.getBoundingClientRect();
-  if (k === 'V') return showTip(`<b>Phasewalk</b> <span>V</span><br>Through the Link, half a step into the other side, where time stands still: for ${PHASE.time} seconds every beast within ${PHASE.hold.r} m of you is held (a great one only slowed), for you and anyone fighting beside you. Your path strikes through the other side (${(PHASE.strike[me.cls] || PHASE.strike.novice).name}), and every blow dealt to what is held is kept, then lands at once, ${PHASE.burst} times over, when time lets go.<br>It fills as you fight: every blow that lands and every dodge, and far more for a perfect dodge, a counter, a perfect release, the last blow of a full string.<br><span>${Math.floor(me.phase)} / ${PHASE.max}</span>`, r.left - 160, r.top);
+  if (k === 'V') return showTip(`<b>Phasewalk</b> <span>V</span><br>Through the Link, half a step into the other side, where time stands still: for ${PHASE.time} seconds every beast in sight is held (a great one only slowed), for you and anyone fighting beside you. Your path strikes through the other side (${(PHASE.strike[me.cls] || PHASE.strike.novice).name}), and every blow dealt to what is held is kept, then lands at once, ${PHASE.burst} times over, when time lets go.<br>It fills as you fight: every blow that lands and every dodge, and far more for a perfect dodge, a counter, a perfect release, the last blow of a full string.<br><span>${Math.floor(me.phase)} / ${PHASE.max}</span>`, r.left - 160, r.top);
   if (k === 'D') return showTip(`<b>Dodge</b> <span>Shift</span><br>A quick dash the way you are moving (or back): nothing touches you while it lasts. Hold Shift after it to sprint.<br><b>Perfect dodge:</b> just before a blow lands, the attacker staggers, time slows (alone), and your next blow is a <b>counter</b>.<br><span>every ${DODGE.cd} s</span>`, r.left - 160, r.top);
   const s = k === 'basic' ? kit.basic : kit[k];
   // (1.3) the blow's tip says how it fights now: a string of four, held for a heavy blow, the counter, the plunge
@@ -1542,10 +1543,22 @@ function gearChanged() {
   gainXp.sync = setTimeout(sendProgress, 2000);
 }
 const farmOpen = () => ['warrior', 'archer'].includes(story.path);
+/** (1.4.3) Gear, the technique web and the journal, as buttons by the skills (each with its key). New gear waiting: it glows. */
+function drawMenuKeys() {
+  const el = $('menukeys');
+  if (!el) return;
+  const g = gear(), fresh = Math.max(0, g.bag.length - (g.seen || 0));
+  el.querySelector('[data-k="gear"]').classList.toggle('new', fresh > 0);
+  el.querySelector('[data-k="gear"] i').textContent = fresh > 0 ? String(fresh) : '';
+  el.querySelector('[data-k="web"]').style.display = me.cls === 'warrior' || me.cls === 'archer' ? '' : 'none';
+}
+let menuKeysT = 0;
+for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else toggleJournal(); });
 const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, rng: lootRng, changed: gearChanged, toast });
 function toggleGear() {
   sound.play('ui');
   const open = $('gear').classList.contains('hidden');
+  if (open) { gear().seen = gear().bag.length; saveStory(story); drawMenuKeys(); } // (1.4.3) nothing new waiting now
   $('gear').classList.toggle('hidden', !open);
   gearUI.open = open;
   if (open) { if (locked()) document.exitPointerLock(); gearUI.draw(); } else relock();
@@ -1625,7 +1638,11 @@ function gearEvent(ev) {
     saveStory(story);
     clearTimeout(gainXp.sync);
     gainXp.sync = setTimeout(sendProgress, 2000);
-    note(`Found: ${lootLine(it)}${ev.from ? ` (${escHtml(ev.from)})` : ''}`, true); // (1.4.2) was shown as raw markup
+    note(`Found: ${lootLine(it)}${ev.from ? ` (${escHtml(ev.from)})` : ''} · <b>I</b> to see your gear`, true); // (1.4.2) was shown as raw markup
+    // (1.4.3) where gear is kept was not said anywhere: the first find says so plainly, and the Gear key glows while new
+    // things wait in the bag
+    if (!story.gearTold) { story.gearTold = true; saveStory(story); toast('Gear', 'Press I (or the Gear button by your skills) to wear what you find, and to compare it'); }
+    drawMenuKeys();
     if (it.r >= 3) { toast(it.r === UNIQUE ? 'A unique!' : `${gradeOf(it).name} find`, itemName(it)); fx.ring(ev.x, ev.z, 1.6, parseInt(gradeOf(it).color.slice(1), 16), 1.2); }
     if (gearUI.open) gearUI.draw();
   } else if (ev.type === 'boss') {
@@ -2671,6 +2688,7 @@ function nearestFoe() {
 }
 
 // where the story stands when the page opens
+drawMenuKeys(); // (1.4.3)
 if (story.phaseGift) { delete story.phaseGift; saveStory(story); setTimeout(() => toast('Phasewalk is yours', 'The Link has been open since the fight with Vesper: fight (blows, dodges, perfect ones most) to fill it; V when full'), 4500); } // (1.4.2)
 if (story.stage === 'new') setTimeout(playOpening, 300);
 else if (story.stage === 'stumble') {
@@ -2722,6 +2740,9 @@ else if (story.stage === 'stumble') {
   crystal.mark(true);
   showQuest();
 } else if (story.stage === 'path' || story.stage === 'ambush') {
+  // (1.4.3) where the choice is made, and where Rowan waits after it: the training ground (a skip used to leave him
+  // wherever the land starts you)
+  if (Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 30) { me.x = TRAINING.ring.x - 3.5; me.z = TRAINING.ring.z - 3.5; prev.x = me.x; prev.z = me.z; yaw = Math.atan2(TRAINING.ring.z - me.z, TRAINING.ring.x - me.x); }
   toGuild();
   questRun = atTraining(company);
   crystal.mark(true);
@@ -2887,6 +2908,7 @@ function frame(now) {
   // (1.4.2) the other side: the world drains to ink (its gold, the Link's threads, still glows through)
   if (!cutscene.active) { const f = phasing ? 'saturate(0.3) contrast(1.15) brightness(0.9)' : ''; if (view.renderer.domElement.style.filter !== f) view.renderer.domElement.style.filter = f; }
   sound.music.setDucked(phasing);
+  if (cutscene.active && locked()) document.exitPointerLock(); // (1.4.3) the mouse is shown through every scene
   // (1.4.2) in a scene, the land's beasts leave him be (the server too)
   if (!!me.scene !== cutscene.active) { me.scene = cutscene.active; if (net && net.ready) net.send({ t: 'scene', on: me.scene }); }
   // (1.4.2) every Phasewalker's dome, and the trail of colours behind the others too; the beasts held still in it
@@ -2897,7 +2919,7 @@ function frame(now) {
       const h = heroOf(pid);
       if (!h || nowS > until) { phasers.delete(pid); cfx.bubbleEnd(pid); cfx.trailEnd(pid); continue; }
       const p = heroAt(h);
-      cfx.bubble(pid, p.x, p.z, PHASE.hold.r);
+      cfx.bubble(pid, p.x, p.z, 6); // (1.4.3) the hold is everything in sight: the circle is only the seam round the walker
       cfx.trail(pid, p.x, p.y + 1.0, p.z); // (the Link's thread, drawn out behind him)
       if (!holdFrom) holdFrom = { x: p.x, y: p.y + 1.1, z: p.z };
     }
@@ -2938,6 +2960,7 @@ function frame(now) {
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.add('hidden');
   // (1.4.2) walking stays on until Ctrl or C again: say so for as long as it is on (the note goes in 4 s, and
   // players were left walking without knowing how to run)
+  if ((menuKeysT -= dt) <= 0) { menuKeysT = 1; drawMenuKeys(); } // (1.4.3) the web's key appears once a path is chosen
   $('walkchip').classList.toggle('hidden', !walking || cutscene.active || !!hero.anim.carry);
   $('hurt').style.opacity = hurtT > 0 ? String((hurtT -= dt) / 0.35) : '0';
   if (chatLines.length) {

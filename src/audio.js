@@ -20,7 +20,7 @@ export class Sfx {
         // (1.4.1) a limiter: a boss's pile of drops, a crit and a wave horn together never pile up into a blast
         try {
           const lim = this.ctx.createDynamicsCompressor();
-          lim.threshold.value = -14; lim.knee.value = 8; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.2;
+          lim.threshold.value = -18; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.25; // (1.4.3) firmer
           this.master.connect(lim).connect(this.ctx.destination);
         } catch {
           this.master.connect(this.ctx.destination);
@@ -206,6 +206,8 @@ export class Sfx {
   }
   /** An Eternal falls: a rising choir of chimes over a low swell. */
   eternal() {
+    if (!this.ctx || this.ctx.currentTime - (this.eternalAt ?? -9) < 2) return; // (1.4.3) never two at once
+    this.eternalAt = this.ctx.currentTime;
     this.tone(65, 1.6, { type: 'sine', vol: 0.4, attack: 0.3 });
     [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 1.1, { type: 'triangle', vol: 0.12, delay: 0.1 + i * 0.09 }));
     this.noise(1.4, { vol: 0.1, freq: 6000, type: 'highpass', delay: 0.2 });
@@ -373,6 +375,12 @@ export class Sfx {
     this.tone(640, 0.18, { type: 'square', vol: 0.06, slide: -380 });
   }
   death(boss) {
+    // (1.4.3) a boss and everything it called up fall in the same moment: one boss's fall, and at most one small
+    // death every 80 ms (a dozen summons used to sound all at once)
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (boss) { if (now - (this.bossDiedAt ?? -9) < 1.5) return; this.bossDiedAt = now; }
+    else { if (now - (this.diedAt ?? -9) < 0.08 || now - (this.bossDiedAt ?? -9) < 0.6) return; this.diedAt = now; }
     if (boss && this.note('taiko', 36, { vol: 0.7, wet: 0.5 })) { this.noise(0.9, { vol: 0.35, freq: 1400, slide: -1200 }); this.note('bells', 52, { delay: 0.3, dur: 4, vol: 0.4 }); return; }
     this.tone(boss ? 110 : 170, boss ? 1.0 : 0.25, { type: 'sawtooth', vol: boss ? 0.3 : 0.12, slide: boss ? -80 : -110 });
     if (boss) this.noise(0.9, { vol: 0.4, freq: 1400, slide: -1200 });
@@ -418,6 +426,12 @@ export class Sfx {
       const m = [60, 62, 64, 67, 69, 72, 74, 76][Math.min(7, r)] + (i % 2 ? 0 : 7);
       if (!this.note('harp', m, { delay: 0.32 + i * 0.075, vol: 0.13 * k * (1 - i * 0.12) })) this.tone(330 * Math.pow(2, (m - 64) / 12), 0.1, { type: 'sine', vol: 0.05 * k, delay: 0.32 + i * 0.075 });
     });
+  }
+  /** (1.4.3) A drop heard as it falls (an Immortal): once, however many fall together (a Deep boss drops several). */
+  dropChime(r) {
+    if (!this.ctx || this.ctx.currentTime - (this.dropAt ?? -9) < 1.5) return;
+    this.dropAt = this.ctx.currentTime;
+    this.pickupVoice(r, 0.6);
   }
   pickupVoice(r, k = 1) {
     const N = (inst, m, o = {}) => this.note(inst, m, Object.assign({}, o, { vol: (o.vol || 0.3) * k }));
@@ -470,7 +484,9 @@ export class Sfx {
    * drums under it and bells at the close. main.js lowers the music while it plays.
    */
   eternalFanfare() {
-    if (!this.sampler || !this.sampler.ready('horn')) return this.eternal();
+    if (!this.ctx || this.ctx.currentTime - (this.fanfareAt ?? -9) < 4) return; // (1.4.3) one fanfare for a pile of them
+    this.fanfareAt = this.ctx.currentTime;
+    if (!this.sampler || !this.sampler.ready('horn')) { this.eternalAt = -9; return this.eternal(); }
     const b = 0.3; // a beat
     this.note('taiko', 36, { vol: 0.45 });
     this.note('taiko', 36, { delay: b, vol: 0.35 });

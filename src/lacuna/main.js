@@ -1729,7 +1729,7 @@ let riftRing = null;
 {
   // the circle at the tower's foot: it never quite closed (it glows violet, brighter while a rift is open)
   const m = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a3ac0, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.position.set(RIFT_AT.x, 0.06, RIFT_AT.z);
+  m.position.set(RIFT_AT.x, heightAt(RIFT_AT.x, RIFT_AT.z) + 0.06, RIFT_AT.z); // (1.5.1) on the hill
   view.scene.add(m);
   riftRing = m;
 }
@@ -1934,7 +1934,7 @@ if (!story.keepsake) {
   tex.colorSpace = THREE.SRGBColorSpace;
   keepsakeMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   keepsakeMesh.scale.setScalar(0.35);
-  keepsakeMesh.position.set(KEEPSAKE.x, 0.12, KEEPSAKE.z);
+  keepsakeMesh.position.set(KEEPSAKE.x, heightAt(KEEPSAKE.x, KEEPSAKE.z) + 0.12, KEEPSAKE.z); // (1.5.1) on the ground
   view.scene.add(keepsakeMesh);
 }
 function nearKeepsake() {
@@ -2226,7 +2226,7 @@ well.then((b) => b && view.scene.add(b));
     log.castShadow = true;
     g.add(log);
   }
-  g.position.set(WOODPILE.x, 0, WOODPILE.z);
+  g.position.set(WOODPILE.x, heightAt(WOODPILE.x, WOODPILE.z), WOODPILE.z);
   view.scene.add(g);
 }
 // (1.3.2) Things to carry for the chores: a wooden bucket (water in it once filled) and an armful of split logs. A bucket
@@ -2266,7 +2266,7 @@ function makeArmful() {
   return g;
 }
 const wellBucket = makeBucket(false);
-wellBucket.position.set(WELL_AT.x + 0.35, 0, WELL_AT.z - 0.55);
+wellBucket.position.set(WELL_AT.x + 0.35, heightAt(WELL_AT.x + 0.35, WELL_AT.z - 0.55), WELL_AT.z - 0.55);
 wellBucket.rotation.y = 0.6;
 view.scene.add(wellBucket);
 let carried = null;
@@ -2295,7 +2295,7 @@ function glint(x, z, size = 0.32) {
   g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
   sp.scale.setScalar(size);
-  sp.position.set(x, 0.25, z);
+  sp.position.set(x, heightAt(x, z) + 0.25, z); // (1.5.1) on the ground where it grows (it floated over hollows)
   view.scene.add(sp);
   return sp;
 }
@@ -2798,7 +2798,7 @@ function startWards() {
       const glow = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.3, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a3ac0, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.position.y = 0.06;
       g.add(stone, glow);
-      g.position.set(w.x, 0, w.z);
+      g.position.set(w.x, heightAt(w.x, w.z), w.z);
       view.scene.add(g);
       wardMeshes[i] = g;
     }
@@ -3259,6 +3259,52 @@ const BOT = {
     }
     return { who, onscreen, ndc: [+ndc.x.toFixed(2), +ndc.y.toFixed(2)], hidden, camIn };
   },
+  /**
+   * (1.5.1) Feet on the ground: for each person in sight, the lowest point of their body as it is posed now, against
+   * the ground under them (floating if well above, sunk if well below). And the props players pick up.
+   */
+  grounding() {
+    const out = [], V = new THREE.Vector3();
+    const people = new Map();
+    for (const [who, a] of Object.entries(company)) if (a && a.group) people.set(who, a);
+    for (const [who, a] of cutscene.actors) if (a && a.group) people.set(who, a);
+    people.set('hero', { group: hero.group, x: me.x, z: me.z });
+    for (const [who, a] of people) {
+      const g = a.group;
+      if (!g.visible || !g.parent || Math.hypot(a.x - me.x, a.z - me.z) > 40) continue;
+      g.updateWorldMatrix(true, true);
+      let lo = Infinity;
+      g.traverse((o) => {
+        if (!o.isSkinnedMesh || !o.visible) return;
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 5) { o.getVertexPosition(i, V); V.applyMatrix4(o.matrixWorld); if (V.y < lo) lo = V.y; }
+      });
+      if (lo === Infinity) continue;
+      const ground = who === 'hero' ? (me.g ?? heightAt(me.x, me.z)) : heightAt(a.x, a.z);
+      out.push({ who, gap: +(lo - ground).toFixed(2), air: who === 'hero' ? me.y - (me.g || 0) > 0.08 : !!a.air });
+    }
+    for (const m of herbMeshes) if (m.parent) out.push({ who: 'silverleaf', gap: +(m.position.y - 0.25 - heightAt(m.position.x, m.position.z)).toFixed(2), prop: true });
+    return out;
+  },
+  /** (1.5.1) Who stands between the camera and the one speaking (people, not only trees and walls). */
+  blocker() {
+    if (!cutscene.active || !cutscene.talk || !cutscene.talk.who || $('cs-box').classList.contains('thought')) return null;
+    const who = cutscene.talk.who, at = cutscene.where(who) || (who === 'hero' ? { x: me.x, z: me.z } : null);
+    if (!at) return null;
+    const cam = view.camera.position, head = new THREE.Vector3(at.x, heightAt(at.x, at.z) + (who === 'hero' ? 1.0 : 1.55), at.z);
+    const dx = head.x - cam.x, dz = head.z - cam.z, L2 = dx * dx + dz * dz || 1;
+    const all = new Map([...Object.entries(company), ...cutscene.actors]);
+    if (who !== 'hero') all.set('hero', { x: me.x, z: me.z, group: hero.group });
+    for (const [id, a] of all) {
+      if (id === who || !a || !a.group || !a.group.visible || !a.group.parent) continue;
+      const t = ((a.x - cam.x) * dx + (a.z - cam.z) * dz) / L2;
+      if (t < 0.05 || t > 0.9) continue;
+      const d = Math.hypot(cam.x + dx * t - a.x, cam.z + dz * t - a.z);
+      const tall = id === 'hero' ? 1.1 : 1.8, yAt = cam.y + (head.y - cam.y) * t - heightAt(a.x, a.z);
+      if (d < 0.32 && yAt < tall) return id;
+    }
+    return null;
+  },
   dummies() { return world.beasts.filter((b) => b.type === 'dummy').map((b) => ({ id: b.id, x: b.x, z: b.z, ring: !!b.ring })); },
   /** Walk toward (x, z) for a moment (the real controls: blocked by what blocks a player). */
   /** Walk to (x, z), steered every frame, stopping within `near` metres (the stick held toward it, the camera behind). */
@@ -3268,4 +3314,4 @@ const BOT = {
   act(k, x, z) { if (!world.ready(me, k)) return false; world.act(1, k, x, z); if (net && net.ready) net.send({ t: 'act', k, ax: +x.toFixed(2), az: +z.toFixed(2) }); return true; },
   key(code) { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); },
 };
-window.land = { THREE_V: THREE.Vector3, Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)
+window.land = { THREE_V: THREE.Vector3, __ground: (x, z) => heightAt(x, z), Music, sound, LandSound, __song: () => ({ ...songNow(heroX, heroZ), time, fightUntil }), __bot: BOT, world, view, crowd, me, fx, hero, get __web() { return webUI; }, __load: (id) => loadRigged(id).then((t) => !!t, (e) => String(e)), __company: company, __target: () => { const t = day && day.marker && day.marker(); return t ? { x: t.x, z: t.z } : null; }, __use: () => { const u = nearestUse(); return u ? u.label : null; }, __home: HOME.door, __board: BOARD_AT, __ward: () => wards && nextWard(), __clip: async (id, word) => { const t = await loadRigged(id); if (!t) return null; const name = Object.keys(t.clips).find((n) => n.toLowerCase().includes(word)); const clip = t.clips[name]; const mx = new THREE.AnimationMixer(t.scene); const act = mx.clipAction(clip); act.play(); const hands = []; t.scene.traverse((o) => { if (o.isBone && /hand/i.test(o.name)) hands.push(o); }); const out = []; const v = new THREE.Vector3(); for (let k = 0; k <= 40; k++) { act.time = clip.duration * k / 40; mx.update(0); t.scene.updateMatrixWorld(true); out.push([+(k / 40).toFixed(3), ...hands.slice(0, 2).map((h) => { h.getWorldPosition(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })]); } act.stop(); return { name, dur: clip.duration, hands: hands.map((h) => h.name), out }; }, setYaw: (y) => (yaw = y), __carry: (w) => carry(w), __boss: () => boss && { stage: boss.stage, lesson: boss.lesson && boss.lesson.step, ward: boss.b.ward, wind: boss.b.wind, sw: +boss.b.swipeT.toFixed(2), hp: Math.round(boss.b.hp), d: +Math.hypot(boss.b.x - me.x, boss.b.z - me.z).toFixed(1), les: $('lesson').textContent }, setPitch: (p) => (pitch = p), addBot, wear, joinServer, act, aimPoint, others, seen, get net() { return net; } }; // (tests)

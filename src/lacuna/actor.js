@@ -184,7 +184,9 @@ export class Actor {
       // (0.99.22) the feet: where they rest in the model's own pose, so a clip that sinks them can be lifted back
       this.feet = ['L_Foot', 'R_Foot', 'L_ToeBase', 'R_ToeBase'].map((n) => root.getObjectByName(n)).filter(Boolean);
       this.group.updateMatrixWorld(true);
-      this.footRest = this.feet.length ? Math.min(...this.feet.map((f) => f.getWorldPosition(_v).y)) : null;
+      // (1.5.1) measured from where the body stands (not from sea level: on the hills, the ground it loaded on was
+      // not the ground it walked on, and everyone floated higher the further downhill they went)
+      this.footRest = this.feet.length ? Math.min(...this.feet.map((f) => f.getWorldPosition(_v).y)) - this.group.position.y : null;
       this.lift = 0;
       this.loop(this.looping || 'idle', 0); // (0.99.27) whatever they were asked to do before the model arrived
       this.settle(0, 0);
@@ -368,7 +370,7 @@ export class Actor {
       // never through the ground: if the lowest foot has sunk below where it rests, the body comes up by as much
       this.holder.position.y = 0;
       this.holder.updateMatrixWorld(true);
-      const low = Math.min(...this.feet.map((f) => f.getWorldPosition(_v).y));
+      const low = Math.min(...this.feet.map((f) => f.getWorldPosition(_v).y)) - this.group.position.y;
       const want = Math.max(0, this.footRest - low);
       this.lift += (want - this.lift) * Math.min(1, dt * 12);
       this.holder.position.y = this.lift;

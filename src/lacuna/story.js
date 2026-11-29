@@ -825,7 +825,7 @@ export async function yearScene(a) {
   await a.card([
     'The days became weeks.',
     'Every morning, the training ground. Every evening, the lodging, loud and warm. You learned the streets, the Guild\'s board, how each of the Hounds takes their tea.',
-    'Whatever they showed you, you only ever needed to see once. Rowan stopped saying "again" in the first month. Juni stopped grumbling about it in the second.',
+    'Whatever they showed you, you only ever needed to see once. By the second month Rowan was running out of things to teach. By the third, Juni had stopped grumbling and started taking notes.',
     'The fog never quite left. Neither did the name Sprout.',
     'A year passed in what felt like a single breath.',
   ]);
@@ -840,6 +840,10 @@ export async function yearScene(a) {
   await a.say('juni', 'Sprout doesn\'t sprout. I said that a year ago and nobody laughed.');
   await a.say('ilse', 'Maybe it\'s the food. Maybe it\'s whatever happened in that forest. I honestly don\'t know.', { to: 'juni' });
   await a.say('rowan', 'Small or not, he took me off my feet this morning. Rank F, the glass says. I\'ve had rank Cs who couldn\'t do what he did today.');
+  await a.say('rowan', 'I\'ve trained half the blades in this province, Sprout. Not one of them learned the way you do.', { to: 'hero' });
+  await a.say('rowan', 'Give it a few years and they\'ll be telling stories about you. The greatest of this generation. Maybe of any.', { to: 'hero' });
+  await a.say('juni', 'Don\'t tell him that. He\'ll get a big head.');
+  await a.say('rowan', 'He\'s earned one.', { to: 'juni' });
   await a.say('', 'Sorrel says nothing. He is watching you the way he watched the tear.');
   await a.say('rowan', 'Enough. Work. The Guild\'s posted a contract: wolves in the Wakewood again. The wrong kind. Ash in their fur, and eyes like coals.');
   await a.say('sorrel', 'Where?');

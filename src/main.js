@@ -4546,6 +4546,8 @@ function start(hot = {}) {
   }
 
   $('btn-explore').addEventListener('click', () => startExplore());
+  // (1.5) the controls, in the pause menu too (a copy of the title screen's card)
+  { const card = document.querySelector('.controls-card'); if (card) $('pause-controls').innerHTML = card.querySelector('.controls').outerHTML + (card.querySelector('.legend') ? card.querySelector('.legend').outerHTML : ''); }
   $('btn-continue').addEventListener('click', () => (save ? enterTown() : startRun(null)));
   $('btn-title-weekly').addEventListener('click', () => {
     // (0.60) straight to the Weekly Echo from the title screen

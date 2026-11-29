@@ -1565,3 +1565,6 @@ body.shoulder-on #boss-box { transform: translateY(40px); }
 .crack-go p { margin: 0 0 10px; }
 .crack-go b { color: #f3d58a; }
 .crack-go .primary { margin-top: 4px; box-shadow: 0 0 18px rgba(200, 160, 255, 0.35); }
+/* (1.5) the controls, folded away in the pause menu */
+.pause-controls summary { cursor: pointer; }
+.pause-controls .controls { max-height: 40vh; overflow: auto; margin-top: 8px; font-size: 13px; }

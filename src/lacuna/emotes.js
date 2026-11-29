@@ -16,6 +16,10 @@ export const EMOTES = [
   { id: 'swagger', name: 'Show off', clip: 'swagger', once: true },
   // (1.5.1) not a sob any more: a quiet slump, for the drop that never comes (head down, shoulders sag, a sigh)
   { id: 'sigh', name: 'Disappointed', clip: 'ual_Idle_Loop', once: true, len: 2.8, slump: true },
+  // (1.5.2) posed by hand on the standing clip (the free hand: not the one holding a sword or a bow)
+  { id: 'think', name: 'Think', clip: 'ual_Idle_Loop', once: true, len: 3.4 },
+  { id: 'salute', name: 'Salute', clip: 'ual_Idle_Loop', once: true, len: 2.2 },
+  { id: 'point', name: 'Look there', clip: 'ual_Idle_Loop', once: true, len: 2.4 },
 ];
 export const EMOTE_IDS = EMOTES.map((e) => e.id);
 

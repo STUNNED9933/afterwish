@@ -166,7 +166,7 @@ export class Crowd {
       const p = this.people[i];
       return { key: i, spec: p.look, x: p.x, z: p.z, facing: p.facing, scale: p.child ? 1 : p.h / 0.97, state: { moving: p.moving, speed: p.speed } };
     });
-    const real = this.lively.frame(dt, want);
+    const real = this.lively.frame(dt, want, { x: cx, z: cz });
     // (1.5.1) the rest, as statues of their own bodies (their cheap shapes only until a statue is ready)
     this.statues.begin();
     this.people.forEach((p, i) => {

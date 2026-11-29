@@ -379,7 +379,7 @@ export class LandView {
       if (n.b.held) { state = n.b._heldSt || (n.b._heldSt = state); state.rate = 0.03; } else n.b._heldSt = null;
       return { key: n.b.id, spec: liveSpec(n.b), x: n.x, y: this.land.heightAt(n.x, n.z), z: n.z, facing: n.b.facing, scale: n.b.size || 1, state }; // (1.5) on the hill
     });
-    return this.lively.frame(dt, want);
+    return this.lively.frame(dt, want, this.camera.position);
   }
 
   /**

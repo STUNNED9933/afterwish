@@ -33,11 +33,13 @@ import { Cutscene } from './cutscene.js';
 import { Actor, CAST } from './actor.js';
 import { beastGeometry } from './view.js';
 import { Coach, LESSONS } from './coach.js';
-import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe } from './limbs.js';
+import { limbsOf, keepHandsOut, check as limbCheck, GUARD as LIMB_GUARD, probe as limbProbe, reachArm } from './limbs.js';
 import { STAGE_ORDER, STAGE_AT_LEAST } from './story.js';
 import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN } from './tales.js';
+import { LORE, LORE_XP } from './lore.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT } from './tales.js';
+import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
 import { buildTellingGlass, buildGuildInterior } from './guild.js';
@@ -317,6 +319,29 @@ function emoteFix(h, em, dt) {
     bend('Head', 0.42 * k);
     // the shoulders drop and come forward a little
     for (const [b, s] of [[lc, -1], [rc, 1]]) turnBone(b, _ef.q.setFromAxisAngle(fwd, s * 0.12 * k), 1);
+  } else if (id === 'think' || id === 'salute' || id === 'point') {
+    // (1.5.2) the free hand (not the sword's, not the bow's) to the chin, to the brow, or out where you look
+    if (h.limbs === undefined) h.limbs = limbsOf(h.rig.group);
+    const L = h.limbs, head = boneOf(h, 'Head'), lc = boneOf(h, 'L_Clavicle'), rc = boneOf(h, 'R_Clavicle');
+    if (!L || !head || !lc || !rc) return;
+    const side = h.cls === 'warrior' ? 'L' : 'R', sgn = side === 'R' ? 1 : -1;
+    const t = em.fx.t, len = em.len || 3;
+    const e = Math.min(1, t / 0.45), k = e * e * (3 - 2 * e) * Math.min(1, Math.max(0, (len - t) / 0.4));
+    const right = lc.getWorldPosition(new THREE.Vector3()).sub(rc.getWorldPosition(new THREE.Vector3())).setY(0).normalize().negate();
+    const fwd = new THREE.Vector3(0, 1, 0).cross(right).normalize(), up = new THREE.Vector3(0, 1, 0);
+    const H = head.getWorldPosition(new THREE.Vector3()), size = h.group.getWorldScale(_ef.c).y || 1;
+    let target;
+    if (id === 'think') target = H.clone().addScaledVector(fwd, 0.1 * size).addScaledVector(up, -0.03 * size).addScaledVector(right, sgn * 0.03 * size);
+    else if (id === 'salute') target = H.clone().addScaledVector(fwd, 0.09 * size).addScaledVector(up, 0.12 * size).addScaledVector(right, sgn * 0.07 * size);
+    else {
+      const arm = L.arm[side], S = arm.upper.getWorldPosition(new THREE.Vector3());
+      const reach = S.distanceTo(arm.fore.getWorldPosition(new THREE.Vector3())) + arm.fore.getWorldPosition(new THREE.Vector3()).distanceTo(arm.hand.getWorldPosition(new THREE.Vector3()));
+      const dir = view.camera.getWorldDirection(new THREE.Vector3()); dir.y = Math.max(-0.2, Math.min(0.5, dir.y + 0.12)); dir.normalize();
+      if (dir.dot(fwd) < 0.2) dir.copy(fwd); // (behind him: he points ahead instead)
+      target = S.addScaledVector(dir, reach * 0.98);
+    }
+    reachArm(L.arm[side], target, k);
+    if (id === 'think') { turnBone(head, _ef.q.setFromAxisAngle(right, -0.18 * k), 1); turnBone(head, _ef.q.setFromAxisAngle(fwd, sgn * 0.12 * k), 1); }
   }
 }
 const hero = makeHero();
@@ -753,6 +778,9 @@ function onEvent(ev) {
   else if (ev.type === 'blood' && isMe(ev.pid)) fx.number(heroX, heroZ, `-${ev.n}`, 'taken'); // (0.99.21) a Berserker's blood price
   else if (ev.type === 'die') { fx.puff(ev.x, ev.z); if (isMe(ev.pid)) { note(`${BEASTS[ev.kind] ? BEASTS[ev.kind].name : 'It'} falls.`); gainXp((ev.xp || 0) * (ev.story ? STORY_BEAST : 1)); } } // (0.99.36) and its experience
   else if (ev.type === 'aggro' && isMe(ev.pid)) { const t = net ? seen.get(ev.id) : world.beasts[ev.id - 1]; note(`A ${t && t.type ? BEASTS[t.type].name : 'beast'} is coming for you.`); }
+  // (1.5.2) a Thornhog about to charge: the lane it will run, marked on the ground, and its body drawing back
+  else if (ev.type === 'howl' && !cutscene.active && Math.hypot(ev.x - me.x, ev.z - me.z) < 30) note(`A wolf howls. ${ev.n === 1 ? 'Another answers' : 'Two more answer'}.`);
+  else if (ev.type === 'lane') { fx.lane(ev.x, ev.z, ev.f, ev.len, ev.w, ev.warn); view.winding(ev.id, net ? seen.get(ev.id) : null); }
   else if (ev.type === 'wind') {
     view.winding(ev.id, net ? seen.get(ev.id) : null); // (1.1.2) a blow coming
     // (1.5) at you (near enough to be): its tell, the ring that closes as it lands
@@ -1446,6 +1474,7 @@ function showSide() {
   // (1.5.1) the tale in hand (a side quest), then the bounty
   const tid = taleTracked();
   if (tid) parts.push(`<b>${kindTag('side')} ${TALES[tid].name}</b>${taleGoal(tid)}`);
+  { const U = unw(); if (U) { const m = MARKS.find((q) => q.id === U.id); parts.push(`<b>${kindTag('repeat')} Unwritten: ${m.name}</b>${U.at === 0 ? `Settle the restless ${many(m.type)} round it (${m.where}): ${U.n || 0}/${m.n}` : `Break the mark (${m.where})`}`); } }
   if (b) parts.push(`<b>${kindTag('repeat')} ${b.name}</b>${b.got >= b.n ? 'Done: back to the Guild\'s board for your reward' : `${many(b.type)} ${b.where}: ${b.got}/${b.n}`}`);
   $('side-quest').classList.toggle('hidden', !parts.length || cutscene.active);
   if (!parts.length) return;
@@ -1665,6 +1694,8 @@ function soundEvent(ev) {
     case 'tele': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 50 }); break;
     case 'crash': sound.play('crash', ev.x, ev.z, { range: 60 }); break;
     case 'slam': sound.play('crash', ev.x, ev.z, { range: 30 }); break; // (1.5.1)
+    case 'lane': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 40 }); break; // (1.5.2) a charge coming
+    case 'howl': sound.play('bite', ev.x, ev.z); break; // (1.5.2) the pack answering
     case 'boss': if (!cutscene.active && story.path) sound.play('boss'); break; // (1.3.2) as its message
     case 'rift': if (mine) sound.play(ev.wave ? 'wave' : 'rift'); break;
     case 'riftEnd': if (mine) sound.play(ev.ok ? 'riftWon' : 'riftLost'); break;
@@ -1839,6 +1870,12 @@ function drawJournal() {
   const feats = Object.entries(SIDE_QUESTS).filter(([id, sq]) => sq.cat === 'feature');
   av.push(`<div class="jgroup qk feature">${KIND.feature.icon} New Content<small>${KIND.feature.note}</small></div>`);
   for (const [id, sq] of feats) av.push(sq.opens(story) ? `<div class="jq feature ${featureDone[id]() ? 'done' : ''}"><b>${sq.name}${featureDone[id]() ? ' ✓' : ''}</b><span>${sq.goal}</span><small>${sq.where} · reward: ${FEATURE_XP[id]} experience</small></div>` : `<div class="jq feature done"><b>${sq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
+  // (1.5.2) things read round the land
+  {
+    const got = story.lore || {}, n = Object.keys(got).length;
+    av.push(`<div class="jgroup qk feature">✎ Things you have read<small>${n} of ${LORE.length}. Signs, plaques and scratches round the land (press F by one to read it).</small></div>`);
+    for (const L of LORE) av.push(got[L.id] ? `<div class="jq feature"><b>${L.title}</b><span>${L.text}</span></div>` : `<div class="jq feature done"><b>Not yet found</b></div>`);
+  }
   // (1.5.1) the tales: side quests, by who asks
   av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note}</small></div>`);
   for (const id of TALE_IDS) {
@@ -1848,6 +1885,8 @@ function drawJournal() {
   av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Repeatable<small>${KIND.repeat.note}</small></div>`);
   const bq = SIDE_QUESTS.bounty;
   av.push(bq.opens(story) ? `<div class="jq repeat"><b>${bq.name}</b><span>${bq.goal}</span><small>${bq.where} · ${story.bountiesDone || 0} done so far</small></div>` : `<div class="jq repeat done"><b>${bq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
+  // (1.5.2) the unwritten contracts
+  av.push(`<div class="jq repeat ${taleDone('cairn') ? '' : 'done'}"><b>Unwritten contracts</b><span>${taleDone('cairn') ? `One a day from Thessaly, by the tavern: a mark of the Unbound cut into something out in the land. Settle the beasts round it, break it, and the Ninth Hand pays in kind (something Keen or better).${unw() ? ` Today's: ${MARKS.find((q) => q.id === unw().id).name}.` : ''}` : 'Open after Thessaly\'s first unwritten contract (a side quest, after Act I).'}</span><small>${story.unwDone || 0} done so far</small></div>`);
   // (1.1) farming: none of it needs the story past choosing a path
   const farm = farmOpen();
   av.push(`<div class="jgroup qk repeat">${KIND.repeat.icon} Hunting for gear<small>Repeatable. For gear and experience; none of it needs the story. <kbd>Tab</kbd> opens your gear.</small></div>`);
@@ -2569,7 +2608,7 @@ function nearestUse() {
   // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
   // Verge in the other world
   if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Remember: before the crack (a flashback)', fn: backThroughTear };
-  for (const u of [...uses, ...taleUses()]) {
+  for (const u of [...uses, ...taleUses(), ...loreUses]) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
     const d = Math.hypot(me.x - at.x, me.z - at.z);
@@ -2579,6 +2618,7 @@ function nearestUse() {
 }
 
 Actor.land = world.land; // (0.99.25) people in the story keep out of houses, walls and trees
+Actor.eye = view.camera.position; // (1.5.2) far from it, no shadow
 
 // ---- (1.5.1) Tales: Lacuna's side quests (tales.js says what they are; here they are run). One tale is tracked at a
 // time (the last one started): its goal in the side tracker, its place on the compass in blue. Givers with a tale for
@@ -2617,6 +2657,13 @@ function taleRefresh() {
       else if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z);
       a.loop(sp.loop || 'idle');
     }
+  }
+  // (1.5.2) after her first contract, Thessaly keeps her place by the tavern: the unwritten contracts are hers
+  if (taleDone('cairn') && STAGE_AT_LEAST(story, 'act2') && !want.has('thessaly')) {
+    want.add('thessaly');
+    let a = taleCast.thessaly;
+    if (!a) { a = taleCast.thessaly = new Actor(view.scene, 'thessaly', { beastMesh: () => new THREE.Group() }); }
+    a.place(THESSALY_AT.x, THESSALY_AT.z); a.face(TOWN.x, TOWN.z); a.loop('idle');
   }
   for (const who of Object.keys(taleCast)) if (!want.has(who)) { taleCast[who].remove(); delete taleCast[who]; }
   for (const who of Object.keys(company)) if (company[who] && company[who].away && !want.has(who)) company[who].away = false;
@@ -2675,6 +2722,10 @@ function kiteFly() {
 function taleUses() {
   const out = [];
   if (cutscene.active) return out;
+  // (1.5.2) the unwritten contracts: Thessaly's offer, and the mark itself once its beasts are settled
+  if (taleDone('cairn') && taleCast.thessaly) { const th = taleCast.thessaly; out.push({ at: () => th, r: 2.6, label: unw() ? 'Thessaly (the contract)' : 'Talk to Thessaly (an unwritten contract)', fn: unwrittenTalk }); }
+  const U = unw();
+  if (U && U.at === 1) { const m = MARKS.find((q) => q.id === U.id); out.push({ at: m.at, r: 2.6, label: 'Break the mark', fn: unwrittenBreak }); }
   for (const id of TALE_IDS) {
     const T = TALES[id];
     if (taleDone(id)) continue;
@@ -2748,9 +2799,69 @@ function taleFinish(id) {
   for (const [who, w] of Object.entries(T.gift || {})) giveGift(who, w); // (and kept, after: see taleGifts)
   taleRefresh();
 }
+// ---- (1.5.2) unwritten contracts (unwritten.js): Thessaly's, one a day, after her first
+const today = () => Math.floor(Date.now() / 86400000);
+/** The contract in hand: { id, day, at (0 hunting, 1 the mark), n }, or null. */
+function unw() { return story.unw && !story.unw.done ? story.unw : null; }
+function unwrittenTalk() {
+  const d = today(), U = story.unw;
+  if (U && !U.done) { const m = MARKS.find((q) => q.id === U.id); bark([['thessaly', U.at === 0 ? `${m.name}. ${m.where[0].toUpperCase() + m.where.slice(1)}. The ${many(m.type).toLowerCase()} first.` : `${m.name}. Break it, and we're done for today.`]]); return; }
+  if (U && U.done && U.day === d) { bark([DONE_LINES[d % DONE_LINES.length]]); return; }
+  const m = markOfDay(d);
+  story.unw = { id: m.id, day: d, at: 0, n: 0 };
+  saveStory(story);
+  bark(offerLines(m, d));
+  toast(`Unwritten: ${m.name}`, `${m.where}`);
+  markShow();
+  showQuest();
+}
+function unwrittenBreak() {
+  const U = unw();
+  if (!U) return;
+  const m = MARKS.find((q) => q.id === U.id);
+  U.done = true;
+  story.unwDone = (story.unwDone || 0) + 1;
+  saveStory(story);
+  const xp = unwrittenXp(me.level || 1);
+  gainXp(xp, `unwritten: ${m.name}`);
+  sound.play('ward');
+  fx.ring(m.at.x, m.at.z, 2.2, 0xffd27a, 1.0);
+  toast('The mark is broken', `${m.name} · +${xp} xp`);
+  // the Ninth Hand pays in kind: something good, at your level
+  gearEvent({ type: 'loot', pid: net ? net.pid : 1, item: rollItem(lootRng, { ilvl: me.level || 1, floor: 2, luck: 1.6 }), x: me.x, z: me.z, from: 'the Ninth Hand' });
+  markShow();
+  showQuest();
+}
+// the day's mark: a weathered stone with the ring and the line cut in it, glowing like embers (only while it is yours)
+let markMesh = null;
+function markShow() {
+  const U = unw();
+  if (markMesh && (!U || markMesh.userData.id !== U.id)) { view.scene.remove(markMesh); markMesh = null; }
+  if (!U || markMesh) return;
+  const m = MARKS.find((q) => q.id === U.id);
+  const g = new THREE.Group();
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x7e7c74, flatShading: true });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 1.9, 6), stoneM);
+  body.position.y = 0.95; body.castShadow = true; g.add(body);
+  const runeM = new THREE.MeshBasicMaterial({ color: 0xff8a3a });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 6, 18), runeM), bar = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.44, 0.02), runeM);
+  bar.rotation.z = 0.5;
+  const rune = new THREE.Group(); rune.add(ring, bar); rune.position.set(0, 1.2, 0.42); g.add(rune);
+  g.position.set(m.at.x, heightAt(m.at.x, m.at.z), m.at.z);
+  g.rotation.y = Math.atan2(TOWN.x - m.at.x, TOWN.z - m.at.z);
+  g.userData.id = U.id;
+  view.scene.add(g);
+  markMesh = g;
+}
+setTimeout(markShow, 800);
 /** (1.5.1) A beast falls: a tale's hunt counts it (of its kind, near its place, by your hand). */
 function taleEvent(ev) {
   if (ev.type !== 'die' || !isMe(ev.pid) || ev.story) return;
+  const U = unw();
+  if (U && U.at === 0) {
+    const m = MARKS.find((q) => q.id === U.id);
+    if (ev.kind === m.type && Math.hypot(ev.x - m.at.x, ev.z - m.at.z) < 30) { U.n = (U.n || 0) + 1; if (U.n >= m.n) { U.at = 1; toast(m.name, 'Settled. Now break the mark'); markShow(); } saveStory(story); showQuest(); }
+  }
   for (const id of TALE_IDS) {
     const k = taleAt(id), step = k !== null && TALES[id].steps[k];
     if (!step || step.kind !== 'hunt' || ev.kind !== step.type || Math.hypot(ev.x - step.at.x, ev.z - step.at.z) > step.r) continue;
@@ -2788,8 +2899,11 @@ function taleGifts() { for (const id of TALE_IDS) if (taleDone(id)) for (const [
 let chatT = 5, chat = null;
 const chatSaid = [];
 const _cv = new THREE.Vector3();
+$('opt-chatter').checked = !story.quietTown;
+$('opt-chatter').addEventListener('change', (e) => { story.quietTown = !e.target.checked; saveStory(story); if (story.quietTown) { chat = null; $('chat-line').classList.add('hidden'); } });
 function chatterTick(dt) {
   const el = $('chat-line');
+  if (story.quietTown) return; // (1.5.2) turned off (Walk together · Sound)
   if (cutscene.active || me.dead || !crowd.people) { if (chat) { chat = null; el.classList.add('hidden'); } return; }
   if (chat) {
     chat.t -= dt;
@@ -2849,6 +2963,52 @@ let cairnRune = null;
   view.scene.add(g);
 }
 function cairnLit(on) { if (cairnRune) cairnRune.mat.color.setHex(on ? 0xff8a3a : 0x3a3430); }
+// ---- (1.5.2) things to read round the land (lore.js): a signpost, a stone plaque or chalk on the ground; F to read
+const loreUses = [];
+{
+  const wood = new THREE.MeshLambertMaterial({ color: 0x7a5a3a, flatShading: true }), board = new THREE.MeshLambertMaterial({ color: 0xb08a5a, flatShading: true });
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x9a978e, flatShading: true }), chalk = new THREE.MeshBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.55, depthWrite: false });
+  for (const L of LORE) {
+    const g = new THREE.Group();
+    if (L.look === 'sign') {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 0.12), wood); post.position.y = 0.75; post.castShadow = true; g.add(post);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.06), board); b2.position.set(0, 1.25, 0.07); b2.castShadow = true; g.add(b2);
+    } else if (L.look === 'plaque') {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.22), stoneM); st.position.y = 0.27; st.rotation.x = -0.25; st.castShadow = true; g.add(st);
+    } else {
+      // the chalk: a few white strokes on the flagstones (four tall figures and a small one)
+      for (let i = 0; i < 5; i++) { const h = i === 4 ? 0.35 : 0.7; const f = new THREE.Mesh(new THREE.PlaneGeometry(0.06, h).rotateX(-Math.PI / 2), chalk); f.position.set(-0.6 + i * 0.3, 0.02, i === 4 ? 0.3 : 0); g.add(f); const head = new THREE.Mesh(new THREE.CircleGeometry(0.07, 8).rotateX(-Math.PI / 2), chalk); head.position.set(-0.6 + i * 0.3, 0.02, (i === 4 ? 0.3 : 0) - h / 2 - 0.08); g.add(head); }
+    }
+    g.position.set(L.at.x, heightAt(L.at.x, L.at.z), L.at.z);
+    g.rotation.y = Math.atan2(TOWN.x - L.at.x, TOWN.z - L.at.z); // facing the way into town (where you come from)
+    view.scene.add(g);
+    loreUses.push({ at: L.at, r: L.look === 'chalk' ? 1.8 : 2.0, label: `Read: ${L.title}`, fn: () => readLore(L) });
+  }
+}
+function readLore(L) {
+  sound.play('ui');
+  $('lore-title').textContent = L.title;
+  $('lore-text').textContent = L.text;
+  $('lore').classList.remove('hidden');
+  story.lore = story.lore || {};
+  if (!story.lore[L.id]) {
+    story.lore[L.id] = true;
+    saveStory(story);
+    gainXp(LORE_XP, 'something read');
+    const n = Object.keys(story.lore).length;
+    $('lore-count').textContent = `Read ${n} of ${LORE.length}`;
+    toast('Something to read', `${n} of ${LORE.length} found · +${LORE_XP} xp`);
+  } else $('lore-count').textContent = `Read ${Object.keys(story.lore).length} of ${LORE.length}`;
+  loreOpen = { x: me.x, z: me.z };
+}
+let loreOpen = null;
+function loreTick() {
+  // the card goes as you walk off (or press F, Esc, or click it)
+  if (loreOpen && Math.hypot(me.x - loreOpen.x, me.z - loreOpen.z) > 2.5) closeLore();
+}
+function closeLore() { loreOpen = null; $('lore').classList.add('hidden'); }
+$('lore').addEventListener('click', closeLore);
+addEventListener('keydown', (e) => { if (loreOpen && (e.code === 'Escape' || (e.code === 'KeyF' && !e.repeat && performance.now() - (closeLore.t || 0) > 300))) { if (e.code === 'KeyF') { e.stopImmediatePropagation(); } closeLore(); } }, true);
 // Ilse's stone: by the training ground, from the spring after she died (a grey stone, a young tree, a little silverleaf)
 let stone = null;
 function stoneShow() {
@@ -2899,18 +3059,36 @@ function taleFrame(dt) {
     _tm.set(a.x, heightAt(a.x, a.z) + (CAST[who].height || 1.7) + 0.45, a.z).project(view.camera);
     if (_tm.z > 1) continue;
     let el = taleMarks.get(who);
-    if (!el) { el = document.createElement('div'); el.className = 'talemark'; el.textContent = '!'; document.body.appendChild(el); taleMarks.set(who, el); }
+    if (!el) { el = document.createElement('div'); el.className = 'talemark'; document.body.appendChild(el); taleMarks.set(who, el); }
+    el.textContent = '!';
+    el.classList.remove('repeat');
     el.classList.toggle('next', k !== null);
     el.style.transform = `translate(${((_tm.x + 1) / 2) * innerWidth}px, ${((1 - _tm.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
     el.style.display = '';
     seen.add(who);
+  }
+  // (1.5.2) Thessaly, with today's unwritten contract still to give: a ↻ (a repeatable) over her
+  if (!cutscene.active && taleCast.thessaly && taleDone('cairn') && !(story.unw && story.unw.day === today()) && !seen.has('thessaly')) {
+    const a = taleCast.thessaly;
+    if (Math.hypot(a.x - me.x, a.z - me.z) < 40) {
+      _tm.set(a.x, heightAt(a.x, a.z) + CAST.thessaly.height + 0.45, a.z).project(view.camera);
+      if (_tm.z < 1) {
+        let el = taleMarks.get('thessaly');
+        if (!el) { el = document.createElement('div'); el.className = 'talemark'; document.body.appendChild(el); taleMarks.set('thessaly', el); }
+        el.textContent = '↻';
+        el.classList.add('repeat');
+        el.style.transform = `translate(${((_tm.x + 1) / 2) * innerWidth}px, ${((1 - _tm.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
+        el.style.display = '';
+        seen.add('thessaly');
+      }
+    }
   }
   for (const [who, el] of taleMarks) if (!seen.has(who)) el.style.display = 'none';
   drawTaleLead();
 }
 function taleLead() {
   const id = taleTracked();
-  if (!id) return null;
+  if (!id) { const U = unw(); if (!U) return null; const m = MARKS.find((q) => q.id === U.id); return { x: m.at.x, z: m.at.z, name: m.name }; }
   const T = TALES[id], st = story.tales[id], step = T.steps[st.at];
   if (!step) return null;
   if (step.kind === 'talk') { const a = taleWho(step.who); return a ? { x: a.x, z: a.z, name: CAST[step.who].name } : null; }
@@ -4004,6 +4182,7 @@ function frame(now) {
   drawMarker();
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
   chatterTick(dt); // (1.5.1) the town talking
+  loreTick();
   ambient.update(dt, me, performance.now() / 1000, !!view.indoors); // (1.5.1) butterflies, birds, dragonflies
   if (barkT > 0 && (barkT -= dt) <= 0) nextBark();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.add('hidden');

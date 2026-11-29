@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Unwritten contracts, things to read, and beasts with moves of their own (1.5.2)
+
+- **Unwritten contracts, one a day.** After Thessaly's first contract, she waits by the tavern with a new one each day (a green ↻ shows when it's ready). The Unbound have cut their mark somewhere in the land: the Hollow Oak, the Deepwood Stone, the Boundary Post, the Drovers' Stone or the Eastern Cairn. Settle the restless beasts round it, break the mark, and the Ninth Hand pays you in experience and a piece of gear that is Keen or better.
+- **Things to read.** Twelve signs, plaques and scratches round the land. Press F by one to read it:
+  - the well stone, the Guild's charter (with a note pencilled in), and the Hounds' rules on the training-ground board;
+  - a child's chalk drawing in the plaza, the stone Juni left at the glade, and the Wakewood's waymarker;
+  - Brightwater's sign, which mentions you can swim, and others.
+  
+  The journal keeps the ones you've found, and each is worth a little experience the first time.
+- **Beasts with moves of their own:**
+  - A Thornhog paws the ground, a lane is marked on the floor, and then it charges along it. Roll or jump out of the way. If you put a tree between you, it runs into the tree and dazes itself.
+  - A Cairn Golem that gets close raises its arms, marks a ring round itself, and stamps. Jump, roll, or get out of the ring.
+  - Wolves hunt as a pack. One that notices you howls, and up to two more nearby come with it.
+- **Three quiet emotes:** Think (a hand to the chin), Salute, and Look there, which points where you're looking and is handy when playing together. They use whichever hand isn't holding your weapon.
+- **Fewer shadows to draw:** townsfolk more than 16 m away, and the story's people more than 22 m away, no longer cast shadows.
+- **Fix:** a world boss's slam could miss a hero standing on a hill, because the game mistook his height for a jump.
+
 ### Between worlds without a fuss, gear worth chasing, and nothing walking on air (1.5.1)
 
 - **Going between worlds is seamless.** No more "Leave site?" prompt when the crack or the tear takes you across. Once Lacuna has begun, going back to the first world is a **flashback**: sepia edges and a "A flashback" tag, so the story never seems to contradict itself. "Back to the present" returns you.

@@ -303,6 +303,44 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     check('Bank shot (1.5.1): a Ricochet that hits a tree glances off it, on to a beast round its side', w4.events.some((e) => e.type === 'glance') && w4.events.some((e) => e.type === 'hit' && e.id === hog4.id), JSON.stringify(w4.events.filter((e) => ['glance', 'hit', 'shot'].includes(e.type)).map((e) => [e.type, +e.x.toFixed(1), +e.z.toFixed(1), e.dx && +e.dx.toFixed(2), e.dz && +e.dz.toFixed(2)])) + ' hog ' + hog4.x.toFixed(1) + ',' + hog4.z.toFixed(1));
     check('...in the open, no pin', !w3.solidBy(h2, 1.0) && !w3.events.some((e) => e.type === 'pin' && e.id === h2.id), JSON.stringify(w3.events.filter((e) => e.type === 'pin' || e.type === 'hit').map((e) => [e.type, e.id])) + ' ' + h.id + ' ' + h2.id);
   }
+  // (1.5.2) moves of their own: the Thornhog's charge, the Cairn Golem's stamp
+  {
+    const { w, p, put } = setup('warrior');
+    const hog = put('hog', 68, 60);
+    hog.state = 'chase'; hog.target = 1; hog.chT = 0; hog.ax = hog.x; hog.az = hog.z; hog.pat = 1;
+    w.events.length = 0;
+    const hp0 = p.hp;
+    steps(w, 2.2);
+    const lane = w.events.find((e) => e.type === 'lane');
+    check('Charge (1.5.2): a Thornhog marks a lane, then charges along it: standing in it, you are hurt', lane && Math.abs(Math.abs(lane.f) - Math.PI) < 0.3 && p.hp < hp0 && w.events.some((e) => e.type === 'swipe' && e.big), `${!!lane} ${hp0} ${p.hp}`);
+    const { w: w2, p: p2, put: put2 } = setup('warrior');
+    const hog2 = put2('hog', 68, 60);
+    hog2.state = 'chase'; hog2.target = 1; hog2.chT = 0; hog2.ax = hog2.x; hog2.az = hog2.z; hog2.pat = 1;
+    w2.land.insert({ kind: 'tree', shape: 'circle', x: 63.5, z: 60, r: 0.45 }); // between the two of them
+    w2.events.length = 0;
+    const hp2 = p2.hp;
+    steps(w2, 2.0);
+    check('...a tree in its way: it runs into it, and is dazed (you are not hurt)', w2.events.some((e) => e.type === 'slam' && e.self) && hog2.stunUntil > w2.time - 0.5 && p2.hp === hp2, `${p2.hp} ${hp2}`);
+    const { w: w3, p: p3, put: put3 } = setup('warrior');
+    const g = put3('golem', 61.8, 60);
+    g.state = 'chase'; g.target = 1; g.gsT = 0; g.ax = g.x; g.az = g.z; g.pat = 1; g.swipeT = 99;
+    w3.events.length = 0;
+    w3.step(TICK);
+    const tele = w3.events.find((e) => e.type === 'tele');
+    // jump as it lands: no harm
+    steps(w3, 0.85); w3.act(1, 'jump'); p3.vy = 6.4; steps(w3, 0.4);
+    const hp3 = p3.hp;
+    check('Stamp (1.5.2): a Cairn Golem marks a ring round itself, then stamps; in the air, you are untouched', tele && tele.r > 3 && w3.events.some((e) => e.type === 'crash') && p3.hp === p3.maxHp, `${!!tele} ${hp3} ${p3.maxHp}`);
+  }
+  {
+    const { w, p, put } = setup('warrior');
+    const w1 = put('wolf', 68, 60), w2 = put('wolf', 72, 63), w3 = put('wolf', 72, 57), w4 = put('wolf', 74, 60), far = put('wolf', 95, 60);
+    for (const q of [w1, w2, w3, w4, far]) { q.t = 100; q.tx = q.x; q.tz = q.z; }
+    w.events.length = 0;
+    steps(w, 0.3);
+    const chasing = [w1, w2, w3, w4].filter((q) => q.state === 'chase').length;
+    check('Pack (1.5.2): a wolf that notices you howls, and two of its pack come with it (no more; none from far off)', w.events.some((e) => e.type === 'howl') && chasing === 3 && far.state !== 'chase', `${chasing}`);
+  }
   // (1.3) the new fighting: strings, heavy blows, the dodge (perfect, and the counter), the plunge
   {
     const { w, p, put } = setup('warrior');
@@ -510,7 +548,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   // (1.4.2) in a cutscene, the land's beasts leave you be: a chasing one gives up and goes home, an idle one never wakes
   {
     const { w, p, put } = setup('warrior');
-    const chaser = put('wolf', p.x + 5, p.z), idle = put('wolf', p.x - 5, p.z);
+    const chaser = put('wolf', p.x + 5, p.z), idle = put('wolf', p.x - 9, p.z); // ((1.5.2) out of the chaser's pack's reach)
     chaser.hp = chaser.maxHp = 1e6;
     w.hurt(chaser, p, 1);
     p.scene = true;
@@ -807,7 +845,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
 {
   const { EMOTES, EMOTICONS, emoteClip, drawEmoticon } = await import('../src/lacuna/emotes.js');
   check('Emotes: a clip is found by exact name or by part of it', emoteClip(['ual_Yes', 'x|greet_02|y'], 'greet_02') === 'x|greet_02|y' && emoteClip(['ual_Yes'], 'ual_Yes') === 'ual_Yes' && emoteClip(['a'], 'bow') === null);
-  check('...ten emotes and ten emoticons (one number key each), each with its own id', new Set(EMOTES.map((e) => e.id)).size === 10 && new Set(EMOTICONS).size === 10);
+  check('...at least ten emotes and ten emoticons (the first ten on number keys, any more by the mouse), each with its own id', new Set(EMOTES.map((e) => e.id)).size === EMOTES.length && EMOTES.length >= 10 && EMOTES.length <= 16 && new Set(EMOTICONS).size === 10);
   let calls = 0;
   const g = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => { calls++; }), set: (t, k, v) => { t[k] = v; return true; } });
   for (const id of EMOTICONS) drawEmoticon(g, id, 64);
@@ -1406,6 +1444,19 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   const step = land.props.filter((p) => p.top >= 0.8 && Math.hypot(p.x - cooper.x, p.z - cooper.z) < cooper.hw + 3);
   const roof = topAt(cooper, cooper.x, cooper.z);
   check('...the kite\'s roof can be climbed: a barrel or crate by its wall, and the roof within a jump, a double jump and a wall kick of it', cooper && step.length > 0 && roof < Math.max(...step.map((p) => p.top)) + 3 * (6.4 * 6.4) / (2 * 21) + 0.2, `${roof} ${step.map((p) => p.top)}`);
+  // (1.5.2) things to read
+  const { LORE } = await import('../src/lacuna/lore.js');
+  const { roadDist, ROAD_W } = await import('../src/lacuna/land.js');
+  const blockedLore = LORE.filter((L) => land.near(L.at.x, L.at.z, 1.2).some((o) => o.kind !== 'water' && (o.shape === 'circle' ? Math.hypot(o.x - L.at.x, o.z - L.at.z) < o.r + 0.4 : (() => { const c = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0), dx = L.at.x - o.x, dz = L.at.z - o.z; return Math.abs(dx * c + dz * sn) < o.hw + 0.4 && Math.abs(-dx * sn + dz * c) < o.hd + 0.4; })())));
+  check('Lore (1.5.2): each thing to read stands on open ground (not in a tree, a rock, a house or a prop), off the road', blockedLore.length === 0 && LORE.every((L) => L.look === 'chalk' || roadDist(L.at.x, L.at.z) > ROAD_W + 0.3), blockedLore.map((L) => L.id).join());
+  check('...each has its own id, a title and something worth reading', new Set(LORE.map((L) => L.id)).size === LORE.length && LORE.every((L) => L.title && L.text.length > 40 && ['sign', 'plaque', 'chalk'].includes(L.look)));
+  // (1.5.2) unwritten contracts
+  const { MARKS, markOfDay, offerLines } = await import('../src/lacuna/unwritten.js');
+  const markClear = MARKS.filter((m) => land.near(m.at.x, m.at.z, 1.5).some((o) => o.kind !== 'water' && o.shape === 'circle' && Math.hypot(o.x - m.at.x, o.z - m.at.z) < o.r + 0.6));
+  const { LandWorld: LW } = await import('../src/lacuna/sim.js');
+  const lw = new LW(1);
+  check('Unwritten (1.5.2): every mark stands clear, with enough of its beasts round it to settle', markClear.length === 0 && MARKS.every((m) => lw.beasts.filter((b) => b.type === m.type && Math.hypot(b.x - m.at.x, b.z - m.at.z) < 30).length >= m.n + 2), markClear.map((m) => m.id).join());
+  check('...one a day, the same for everyone; and Thessaly says it differently day to day', new Set([0, 1, 2, 3, 4].map((d) => markOfDay(d).id)).size === MARKS.length && offerLines(MARKS[0], 0)[0][1] !== offerLines(MARKS[0], 1)[0][1]);
   // (1.5.1) the town talking
   const { CHATTER, chatterFor } = await import('../src/lacuna/chatter.js');
   const { STAGE_ORDER } = await import('../src/lacuna/story.js');

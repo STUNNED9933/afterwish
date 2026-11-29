@@ -37,6 +37,7 @@ const TAVERN = townHouses().find((h) => h.id === 'tavern_yellow' && Math.hypot(h
 const toPlazaT = Math.atan2(TOWN.z - TAVERN.z, TOWN.x - TAVERN.x);
 const THESSALY_AT = { x: TAVERN.x + Math.cos(toPlazaT) * 4.4 - Math.cos(toPlazaT + Math.PI / 2) * 2.4, z: TAVERN.z + Math.sin(toPlazaT) * 4.4 - Math.sin(toPlazaT + Math.PI / 2) * 2.4 };
 export { CAIRN };
+export { THESSALY_AT };
 
 /** Where a tale's cast stand, facing whom (computed: some of them face the hero's way in). */
 const at = (p, face = null, loop = 'idle') => ({ x: p.x, z: p.z, face, loop });

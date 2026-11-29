@@ -164,6 +164,18 @@ export const DODGE = { dist: 3.6, time: 0.26, guard: 0.28, cd: 0.55, perfect: 0.
  */
 export const KNOCK = { speed: 11, heavy: 2.8, hook: 1.4, mult: 1.1, stun: 1.3 };
 export const PIN = { at: 0.85, near: 1.0, time: 1.8 };
+/** (1.5.2) A wolf that notices you howls: up to `most` of its pack within `r` m come too. */
+export const PACK = { r: 12, most: 2 };
+/**
+ * (1.5.2) A move of their own. A Thornhog paws the ground (a lane is marked: `warn` s), then charges `dist` m along
+ * it at `speed`: anyone in it is hurt (`mult` of a bite) unless rolling or in the air; if a tree or a rock stops it,
+ * it is dazed (`daze` s). A Cairn Golem, close in, raises its arms (a ring is marked round it: `warn` s) and stamps:
+ * everyone in the ring is hurt unless out of it, rolling or in the air. Never story beasts with their own numbers.
+ */
+export const MOVES = {
+  hog: { charge: { every: 7, first: 2.5, min: 4.5, max: 12, warn: 0.85, speed: 14, dist: 12, w: 1.5, mult: 1.5, daze: 1.6 } },
+  golem: { slam: { every: 9, first: 4, r: 3.4, warn: 1.1, mult: 1.3 } },
+};
 export const HOME_MOST = 40;
 const hardLeash = (def) => def.leash + Math.min(def.leash + 10, HOME_MOST);
 const RESPAWN = 45; // a beast comes back this long after it falls (if nobody is standing on its home)
@@ -1344,6 +1356,7 @@ export class LandWorld {
       b.ax = b.x; b.az = b.z; b.pat = 1; this.chasing.add(b); // (1.2.1) where it was pulled
       this.wake(b, p);
       this.emit('aggro', { id: b.id, pid: p.pid, x: b.x, z: b.z });
+      this.pack(b, p); // (1.5.2)
     }
   }
 
@@ -1380,6 +1393,20 @@ export class LandWorld {
   }
 
   /** (1.1) An elite, a named beast or a boss, waking for someone: as tough as they are strong (their level). */
+  /** (1.5.2) A wolf that notices you howls: up to PACK.most of its pack within PACK.r m come with it. */
+  pack(b, p) {
+    if (b.type !== 'wolf' || b.story || b.rift) return;
+    let n = 0;
+    for (const q of this.beastsNear(b.x, b.z, PACK.r)) {
+      if (n >= PACK.most || q === b || q.dead || q.type !== 'wolf' || q.story || q.state !== 'idle' || dHypot(q.x - b.x, q.z - b.z) > PACK.r) continue;
+      q.state = 'chase'; q.target = p.pid; q.ax = q.x; q.az = q.z; q.pat = 1; this.chasing.add(q);
+      this.wake(q, p);
+      this.emit('aggro', { id: q.id, pid: p.pid, x: q.x, z: q.z });
+      n++;
+    }
+    if (n) this.emit('howl', { id: b.id, x: b.x, z: b.z, n });
+  }
+
   wake(b, p) {
     if (!b.rank || b.story || b.lv) return;
     const L = Math.max(1, p.level || 1), base = b.rank === 3 ? BOSSES[b.type] : b.rank === 2 ? NAMED : ELITE, def = BEASTS[b.type];
@@ -1494,7 +1521,7 @@ export class LandWorld {
   think(b, near, dt) {
     const def = b.def || BEASTS[b.type]; // (0.99.26) a story beast may carry its own numbers
     if (b.kb) { this.knocked(b, def, dt); return; } // (1.5.1) flying back from a blow
-    if (b.stunUntil > this.time) { b.moving = false; return; } // (0.99.21) stunned (Skyfall) or Pinned (Deadeye)
+    if (b.stunUntil > this.time) { b.moving = false; b.ch = null; b.gs = null; return; } // (0.99.21) stunned (Skyfall) or Pinned (Deadeye); (1.5.2) a charge or stamp broken off
     if (def.post) {
       // a training post: still; whole again a few seconds after the last blow
       b.moving = false;
@@ -1519,12 +1546,44 @@ export class LandWorld {
     }
     if (b.state === 'return' && fromHome < 2) { b.state = 'idle'; b.t = 1 + this.rng() * 3; if (b.lv && b.rank) { b.lv = 0; b.def = { ...b.def, hp: b.def.hp }; } b.hp = b.maxHp; b.tele = null; }
     if (b.rank === 3 && b.state === 'chase') this.bossSlam(b, p, dt); // (1.1) a world boss's great blow
+    // (1.5.2) a Thornhog's charge, a Cairn Golem's stamp: each in the middle of it does nothing else
+    if (b.ch) { this.charging(b, def, dt); return; }
+    if (b.gs) { this.stamping(b, def); return; }
+    if (b.state === 'chase' && p && b.rank !== 3 && !b.story && MOVES[b.type] && this.heightGap(p, b) <= REACH_UP && !b.held) {
+      const M2 = MOVES[b.type];
+      if (M2.charge) {
+        const C = M2.charge;
+        b.chT = (b.chT ?? C.first) - dt;
+        if (b.chT <= 0 && d > C.min && d < C.max) {
+          const ux = (p.x - b.x) / d, uz = (p.z - b.z) / d;
+          b.chT = C.every;
+          b.ch = { dx: ux, dz: uz, t: -C.warn, left: C.dist, hit: [] };
+          b.facing = dAtan2(uz, ux);
+          b.moving = false;
+          this.emit('lane', { id: b.id, x: b.x, z: b.z, f: b.facing, len: C.dist, w: C.w, warn: C.warn });
+          return;
+        }
+      }
+      if (M2.slam) {
+        const S = M2.slam;
+        b.gsT = (b.gsT ?? S.first) - dt;
+        if (b.gsT <= 0 && d < S.r + 0.6) {
+          b.gsT = S.every;
+          b.gs = { at: this.time + S.warn };
+          b.moving = false;
+          b.wind = false;
+          this.emit('tele', { id: b.id, x: b.x, z: b.z, r: S.r, warn: S.warn });
+          return;
+        }
+      }
+    }
     if (b.state === 'idle' && d < def.aggro && fromHome < def.leash * 0.8) {
       b.state = 'chase';
       b.target = p.pid;
       b.ax = b.x; b.az = b.z; b.pat = 1; this.chasing.add(b); // (1.2.1) where it was pulled
       this.wake(b, p);
       this.emit('aggro', { id: b.id, pid: p.pid, x: b.x, z: b.z });
+      this.pack(b, p); // (1.5.2)
     }
     let tx = b.x, tz = b.z, speed = 0;
     if (b.state === 'chase') {
@@ -1596,6 +1655,45 @@ export class LandWorld {
     }
   }
 
+  /** (1.5.2) A Thornhog's charge: the wind-up (a lane marked), then straight along it. */
+  charging(b, def, dt) {
+    const K = b.ch, C = MOVES.hog.charge;
+    b.moving = false;
+    if (K.t < 0) { K.t += dt; return; }
+    const step = Math.min(K.left, C.speed * dt), wx = b.x + K.dx * step, wz = b.z + K.dz * step;
+    b.x = wx; b.z = wz;
+    b.moving = true;
+    for (const q of this.players.values()) {
+      if (q.dead || K.hit.includes(q.pid) || dHypot(q.x - b.x, q.z - b.z) > def.r + 0.55 || q.y - (q.g || 0) > 0.6 || q.roll || q.guard > 0) continue;
+      K.hit.push(q.pid);
+      this.harm(q, def.dmg * C.mult, b);
+    }
+    this.land.pushOut(b, def.r);
+    K.left -= step;
+    const stopped = dHypot(b.x - wx, b.z - wz) > step * 0.45;
+    if (stopped && this.solidBy(b, 0.35)) {
+      // into a tree or a rock: dazed (a moment to punish it)
+      b.ch = null;
+      b.stunUntil = Math.max(b.stunUntil || 0, this.time + C.daze);
+      this.emit('slam', { id: b.id, pid: 0, x: b.x, z: b.z, self: 1 });
+      return;
+    }
+    if (K.left <= 0 || stopped) b.ch = null;
+  }
+
+  /** (1.5.2) A Cairn Golem's stamp: arms up (a ring marked), then down. */
+  stamping(b, def) {
+    b.moving = false;
+    if (this.time < b.gs.at) return;
+    b.gs = null;
+    const S = MOVES.golem.slam;
+    this.emit('crash', { id: b.id, x: b.x, z: b.z, r: S.r });
+    for (const q of this.players.values()) {
+      if (q.dead || dHypot(q.x - b.x, q.z - b.z) > S.r || q.y - (q.g || 0) > 0.6 || q.roll || q.guard > 0) continue;
+      this.harm(q, def.dmg * S.mult, b);
+    }
+  }
+
   /** (1.5.1) A beast knocked back: it slides, and if something solid stops it, it is slammed. */
   knocked(b, def, dt) {
     const K = b.kb;
@@ -1644,7 +1742,7 @@ export class LandWorld {
       b.tele = null;
       this.emit('crash', { id: b.id, x: T.x, z: T.z, r: S.r });
       for (const q of this.players.values()) {
-        if (q.dead || dHypot(q.x - T.x, q.z - T.z) > S.r || q.y > 0.6 || q.roll || q.guard > 0) continue;
+        if (q.dead || dHypot(q.x - T.x, q.z - T.z) > S.r || q.y - (q.g || 0) > 0.6 || q.roll || q.guard > 0) continue; // (1.5.2) in the air above the ground there (on a hill, q.y alone said 'jumping')
         this.harm(q, b.def.dmg * S.dmg, b);
       }
       return;

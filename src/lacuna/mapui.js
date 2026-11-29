@@ -74,6 +74,8 @@ export class MapUI {
     const dot = (x, z, r, fill, stroke = '#1a140a') => { const [px, py] = P(x, z); ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = stroke; ctx.stroke(); };
     const label = (x, z, text, fill) => { const [px, py] = P(x, z); ctx.font = '800 13px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(text, px, py - 9); ctx.fillStyle = fill; ctx.fillText(text, px, py - 9); };
     for (const l of marks.lore || []) dot(l.x, l.z, 2.5, '#f3e8cf', '#6a4a22');
+    if (marks.rift) { dot(marks.rift.x, marks.rift.z, 5, '#6a3a9a', '#e0c0ff'); label(marks.rift.x, marks.rift.z, 'Ash Rift', '#d8b8ff'); }
+    for (const b of marks.bosses || []) { dot(b.x, b.z, 6, '#b03a2a', '#ffd0c0'); label(b.x, b.z, `☠ ${b.name}`, '#ff9a8a'); }
     for (const gv of marks.givers || []) label(gv.x, gv.z, gv.repeat ? '↻' : '!', gv.repeat ? '#8fdca0' : '#ffe27a');
     if (marks.mark) { dot(marks.mark.x, marks.mark.z, 6, '#ff8a3a'); label(marks.mark.x, marks.mark.z, marks.mark.name, '#ffb27a'); }
     if (marks.tale) { dot(marks.tale.x, marks.tale.z, 6, '#78beff'); label(marks.tale.x, marks.tale.z, marks.tale.name || '', '#9fd8ff'); }

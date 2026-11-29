@@ -2990,6 +2990,9 @@ function drawMap() {
     givers,
     mark: m ? { x: m.at.x, z: m.at.z, name: m.name } : null,
     lore: LORE.filter((L) => story.lore && story.lore[L.id]).map((L) => L.at),
+    // (alone: the world bosses that are up, where they are; and the Ash Rift, once it is open)
+    bosses: net ? [] : world.bosses.filter((b) => !b.dead).map((b) => ({ x: b.x, z: b.z, name: BOSSES[b.type].name.split(',')[0] })),
+    rift: farmOpen() ? RIFT_AT : null,
   });
 }
 function mapTick(dt) { if ($('map').classList.contains('hidden')) return; if ((mapT -= dt) <= 0) { mapT = 0.25; drawMap(); } }

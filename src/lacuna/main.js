@@ -678,6 +678,20 @@ function combatEvent(ev) {
   } else if (ev.type === 'die') cfx.shock(ev.x, ev.z, 1.8, 0xd8d2c4, 0.45);
   else if (ev.type === 'swipe' && mine && ev.dmg) shake(0.14);
   else if (ev.type === 'crash') cfx.shock(ev.x, ev.z, ev.r, 0xff5a3a, 0.6);
+  // (1.5.1) slammed into something solid; pinned against it
+  else if (ev.type === 'slam') { cfx.shock(ev.x, ev.z, 1.6, 0xffd27a, 0.5); fx.puff(ev.x, ev.z, 0xbfae92); if (mine) { shake(0.22); hitStop(0.08); floatWord(ev.x, ev.z, 'Slam!'); learnt('slam'); } }
+  else if (ev.type === 'pin') { cfx.shock(ev.x, ev.z, 1.1, 0x9fd8ff, 0.4); if (mine) { floatWord(ev.x, ev.z, 'Pinned!'); learnt('slam'); } }
+}
+/** (1.5.1) A word over the fight (Slam!, Pinned!): up and gone in a moment. */
+function floatWord(x, z, text) {
+  const el = document.createElement('div');
+  el.className = 'floatword';
+  el.textContent = text;
+  document.body.appendChild(el);
+  const v = new THREE.Vector3(x, heightAt(x, z) + 2.0, z).project(view.camera);
+  el.style.left = `${((v.x + 1) / 2) * innerWidth}px`;
+  el.style.top = `${((1 - v.y) / 2) * innerHeight}px`;
+  setTimeout(() => el.remove(), 900);
 }
 /** (1.5.1) In the water: rings spread from him as he swims, a splash going in, and once, what swimming allows. */
 let rippleT = 0;
@@ -1105,7 +1119,7 @@ $('skills').addEventListener('mouseover', (e) => {
   if (k === 'D') return showTip(`<b>Dodge</b> <span>Shift</span><br>A quick dash the way you are moving (or back): nothing touches you while it lasts. Hold Shift after it to sprint.<br><b>Perfect dodge:</b> just before a blow lands, the attacker staggers, time slows (alone), and your next blow is a <b>counter</b>.<br><span>every ${DODGE.cd} s</span>`, r.left - 160, r.top);
   const s = k === 'basic' ? kit.basic : kit[k];
   // (1.3) the blow's tip says how it fights now: a string of four, held for a heavy blow, the counter, the plunge
-  const what = k === 'basic' ? `${me.cls === 'warrior' ? 'Cut in front of you' : me.cls === 'novice' ? 'Punch in front of you (small fists; better than nothing)' : 'Shoot where the crosshair is'}. Click again and again: a <b>string of four</b>, the last the hardest.${kit.heavy ? `<br>Hold: <b>${kit.heavy.name}</b> (stronger the longer you hold, up to ${kit.heavy.full} s).` : ''}${kit.counter ? `<br>After a perfect dodge: <b>${kit.counter.name}</b>.` : ''}${kit.plunge ? `<br>In the air: <b>${kit.plunge.name}</b>, straight down.` : ''}` : s.text;
+  const what = k === 'basic' ? `${me.cls === 'warrior' ? 'Cut in front of you' : me.cls === 'novice' ? 'Punch in front of you (small fists; better than nothing)' : 'Shoot where the crosshair is'}. Click again and again: a <b>string of four</b>, the last the hardest.${kit.heavy ? `<br>Hold: <b>${kit.heavy.name}</b> (stronger the longer you hold, up to ${kit.heavy.full} s).${me.cls === 'archer' ? ' Fully drawn, it <b>pins</b> a beast standing by a tree, a rock or a wall.' : ' It knocks beasts back (so does the last blow of a string): knocked into a tree, a rock, a wall or a barrel, a beast is <b>slammed</b>, hurt again and stunned.'}` : ''}${kit.counter ? `<br>After a perfect dodge: <b>${kit.counter.name}</b>.` : ''}${kit.plunge ? `<br>In the air: <b>${kit.plunge.name}</b>, straight down.` : ''}` : s.text;
   showTip(`<b>${s.name}</b> <span>${k === 'basic' ? 'left click' : k}</span><br>${what}<br><span>${k === 'basic' ? 'no mana' : `${s.manaText || `${s.mana} mana`} · ${s.cd} s cooldown`}</span>${k === 'basic' ? `<br><em>${kit.passive}</em>` : ''}`, r.left - 160, r.top);
 });
 $('skills').addEventListener('mouseout', hideTip);
@@ -1644,6 +1658,7 @@ function soundEvent(ev) {
     case 'loot': if (mine && ev.item) sound.play('loot', null, null, { r: ev.item.r }); break;
     case 'tele': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 50 }); break;
     case 'crash': sound.play('crash', ev.x, ev.z, { range: 60 }); break;
+    case 'slam': sound.play('crash', ev.x, ev.z, { range: 30 }); break; // (1.5.1)
     case 'boss': if (!cutscene.active && story.path) sound.play('boss'); break; // (1.3.2) as its message
     case 'rift': if (mine) sound.play(ev.wave ? 'wave' : 'rift'); break;
     case 'riftEnd': if (mine) sound.play(ev.ok ? 'riftWon' : 'riftLost'); break;
@@ -3032,6 +3047,8 @@ const TRICKS = [
   { id: 'perfect', text: 'Perfect dodge: <span class="k">Shift</span> as the ring closes on the diamond over a beast (its blow landing)' },
   { id: 'counter', text: 'Counter: strike straight after a perfect dodge' },
   { id: 'plunge', text: 'With a sword or fists: jump, and strike in the air to plunge onto what is below' },
+  // (1.5.1) using the land
+  { id: 'slam', text: 'Berserker (or fists): knock a beast into a tree, a rock, a wall or a barrel with a heavy blow or a string\'s last: a slam. Sharpshooter: pin one against something solid with a full Charged Shot' },
 ];
 let hopRun = 0;
 function showTricks() {

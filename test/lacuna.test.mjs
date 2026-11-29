@@ -262,6 +262,38 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     const hurt = w.events.find((e) => e.type === 'hit').dmg;
     check('...Bloodied under half health: +25% damage, faster blows, and his hits heal him', plain === 66 && hurt === 83 && p.basicT < (KITS.warrior.basic.every * KITS.warrior.basic.combo[0].t) / 1.15 && p.hp > p.maxHp * 0.25, `${plain} ${hurt}`);
   }
+  // (1.5.1) using the land: knocked into something solid, slammed; a full Charged Shot pins
+  {
+    const { w, p, put } = setup('warrior');
+    const g = put('wolf', 62, 60);
+    g.hp = g.maxHp = 1e6;
+    w.land.insert({ kind: 'rock', shape: 'circle', x: 64.6, z: 60, r: 0.8 });
+    w.events.length = 0;
+    w.act(1, 'H', g.x, g.z, false, true); steps(w, 1.4);
+    w.act(1, 'H', g.x, g.z, true); steps(w, 0.8);
+    const slam = w.events.find((e) => e.type === 'slam'), hits = w.events.filter((e) => e.type === 'hit');
+    check('Slam (1.5.1): a heavy blow knocks a beast back into a rock: slammed (hurt again, and stunned)', slam && hits.length === 2 && g.stunUntil > w.time && g.x > 62.5 && g.x < 64.6 - 0.8 - 0.55, `${!!slam} ${hits.length} ${g.x.toFixed(2)}`);
+    const { w: w2, put: put2 } = setup('warrior');
+    const g2 = put2('wolf', 62, 60);
+    g2.hp = g2.maxHp = 1e6;
+    w2.events.length = 0;
+    w2.act(1, 'H', g2.x, g2.z, false, true); steps(w2, 1.4);
+    w2.act(1, 'H', g2.x, g2.z, true); steps(w2, 0.8);
+    check('...with nothing behind it, only knocked back (no slam)', !w2.events.some((e) => e.type === 'slam') && g2.x > 63.5, g2.x.toFixed(2));
+    const { w: w3, put: put3 } = setup('archer');
+    const h = put3('hog', 72, 60), h2 = put3('hog', 60, 72);
+    h.hp = h.maxHp = h2.hp = h2.maxHp = 1e6;
+    for (const q of [h, h2]) { q.t = 100; q.tx = q.x; q.tz = q.z; } // (standing where they are: no ambling off while the bow is drawn)
+    w3.land.insert({ kind: 'tree', shape: 'circle', x: 73.4, z: 60, r: 0.45 });
+    w3.events.length = 0;
+    w3.act(1, 'H', h.x, h.z, false, true); steps(w3, 1.2);
+    w3.act(1, 'H', h.x, h.z, true); steps(w3, 0.5);
+    check('Pin (1.5.1): a full Charged Shot pins a beast standing against a tree', w3.events.some((e) => e.type === 'pin' && e.id === h.id) && h.stunUntil > w3.time);
+    w3.events.length = 0;
+    w3.act(1, 'H', h2.x, h2.z, false, true); steps(w3, 1.2);
+    w3.act(1, 'H', h2.x, h2.z, true); steps(w3, 0.5);
+    check('...in the open, no pin', !w3.solidBy(h2, 1.0) && !w3.events.some((e) => e.type === 'pin' && e.id === h2.id), JSON.stringify(w3.events.filter((e) => e.type === 'pin' || e.type === 'hit').map((e) => [e.type, e.id])) + ' ' + h.id + ' ' + h2.id);
+  }
   // (1.3) the new fighting: strings, heavy blows, the dodge (perfect, and the counter), the plunge
   {
     const { w, p, put } = setup('warrior');

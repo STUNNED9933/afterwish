@@ -156,6 +156,14 @@ export const PATIENCE = 6;
  * counter (much stronger). In a solo game the world slows a moment as well (the page does that).
  */
 export const DODGE = { dist: 3.6, time: 0.26, guard: 0.28, cd: 0.55, perfect: 0.32, counterFor: 1.5, stagger: 0.9, mana: 0.08 };
+/**
+ * (1.5.1) Using the land. A heavy blow or the last of a string knocks a beast back (`heavy` m at a full charge,
+ * `hook` for the string's last blow; `speed` m/s); knocked into something solid (a tree, a rock, a wall, a barrel) it
+ * is slammed: hurt again (`mult` of a blow) and stunned (`stun` s). A Charged Shot drawn past `at` of its charge
+ * pins a beast that stands within `near` m of something solid, for `time` s. Never a world boss, never a post.
+ */
+export const KNOCK = { speed: 11, heavy: 2.8, hook: 1.4, mult: 1.1, stun: 1.3 };
+export const PIN = { at: 0.85, near: 1.0, time: 1.8 };
 export const HOME_MOST = 40;
 const hardLeash = (def) => def.leash + Math.min(def.leash + 10, HOME_MOST);
 const RESPAWN = 45; // a beast comes back this long after it falls (if nobody is standing on its home)
@@ -831,7 +839,7 @@ export class LandWorld {
       this.emit('cast', melee ? { pid: p.pid, skill: 'basic', x: p.x, z: p.z, every, f: p.facing, arc, r: range, n } : { pid: p.pid, skill: 'basic', x: p.x, z: p.z, every, n });
       if (melee) {
         if (c.step) this.lunge(p, dx, dz, c.step, 0.12);
-        const hit = this.cleave(p, dx, dz, { mult: c.mult, arc, range, stagger: c.stagger });
+        const hit = this.cleave(p, dx, dz, { mult: c.mult, arc, range, stagger: c.stagger, knock: n === C.length - 1 ? KNOCK.hook : 0 });
         if (p.cls === 'warrior') this.rhythm(p, hit);
       } else {
         // Steady Aim: every third Shot a crit, and a little mana back
@@ -933,6 +941,11 @@ export class LandWorld {
       if (this.heightGap(p, b) > REACH_UP) continue; // (1.5) a blade does not reach a beast far below a roof
       this.hurt(b, p, this.might(p, 'melee') * (o.mult ?? s.mult));
       if (o.stagger && !b.dead && !BEASTS[b.type].post && b.rank !== 3) { b.stunUntil = Math.max(b.stunUntil || 0, this.time + o.stagger); b.wind = false; }
+      // (1.5.1) knocked back (away from the blow), to be slammed into whatever is behind it
+      if (o.knock > 0 && !b.dead && !BEASTS[b.type].post && b.rank !== 3 && !b.held) {
+        const k = o.knock / (b.size || 1), ux = d > 0.05 ? ex / d : dx, uz = d > 0.05 ? ez / d : dz;
+        b.kb = { vx: ux * KNOCK.speed, vz: uz * KNOCK.speed, t: k / KNOCK.speed, pid: p.pid, dmg: this.might(p, 'melee') * KNOCK.mult };
+      }
       n++;
     }
     return n;
@@ -987,10 +1000,10 @@ export class LandWorld {
     p.calm = 0;
     this.emit('cast', { pid: p.pid, skill: 'heavy', x: p.x, z: p.z, f: p.facing, k: Math.round(k * 100) / 100, arc: H.arc, r: H.range, perfect: perfect ? 1 : 0 });
     if (p.cls === 'archer') {
-      this.shoot(p, C.dx, C.dz, H.speed, KITS.archer.basic.range * 1.3, mult, true, 'heavy', { hit: [] });
+      this.shoot(p, C.dx, C.dz, H.speed, KITS.archer.basic.range * 1.3, mult, true, 'heavy', { hit: [], pin: k >= PIN.at });
       return;
     }
-    const o = { dx: C.dx, dz: C.dz, mult, arc: H.arc, range: H.range, stagger: H.stagger * (0.5 + 0.5 * k) * (perfect ? 1.6 : 1) };
+    const o = { dx: C.dx, dz: C.dz, mult, arc: H.arc, range: H.range, stagger: H.stagger * (0.5 + 0.5 * k) * (perfect ? 1.6 : 1), knock: KNOCK.heavy * (0.4 + 0.6 * k) * (perfect ? 1.25 : 1) };
     if (H.step) this.lunge(p, C.dx, C.dz, H.step * k, 0.16, o);
     else this.strike(p, o);
   }
@@ -1149,7 +1162,7 @@ export class LandWorld {
     // (0.99.37) talents: a chance to fly on through (pierce), further (Eagle Eye)
     if (!pierce && M(p, 'pierce') && this.rng() < M(p, 'pierce')) { pierce = true; extra = { ...extra, hit: extra.hit || [] }; }
     if (KEY(p, 'eagleEye')) range *= 1.5;
-    const sh = { id, by: p.pid, x: ox, z: oz, ox: p.x, oz: p.z, dx, dz, speed, left: range, dmg: (extra.dmg ?? this.might(p, 'proj') * mult), pierce, hit: pierce || extra.bounce ? [...(extra.hit || [])] : null, kind, crit: !!extra.crit, bounce: extra.bounce || 0, n: 0 };
+    const sh = { id, by: p.pid, x: ox, z: oz, ox: p.x, oz: p.z, dx, dz, speed, left: range, dmg: (extra.dmg ?? this.might(p, 'proj') * mult), pierce, hit: pierce || extra.bounce ? [...(extra.hit || [])] : null, kind, crit: !!extra.crit, bounce: extra.bounce || 0, n: 0, pin: !!extra.pin };
     this.shots.push(sh);
     this.emit('shot', { id, pid: p.pid, x: sh.x, z: sh.z, dx, dz, speed, range, kind });
   }
@@ -1177,6 +1190,12 @@ export class LandWorld {
           let dmg = s.dmg * (1 + lw * Math.min(L.most, L.per * Math.max(0, far - L.from)));
           if (s.kind === 'deadeye') dmg *= KITS.archer.R.falloff[s.n] || 0; // through up to three: full, 70%, 50%
           this.hurt(best, p, dmg, s.id, s.crit);
+          // (1.5.1) a full Charged Shot pins a beast against whatever solid is at its back
+          if (s.pin && !best.dead && best.rank !== 3 && !BEASTS[best.type].post && this.solidBy(best, PIN.near)) {
+            best.stunUntil = Math.max(best.stunUntil || 0, this.time + PIN.time);
+            best.wind = false;
+            this.emit('pin', { id: best.id, pid: s.by, x: best.x, z: best.z, t: PIN.time });
+          }
           if (s.kind === 'deadeye' && !best.dead) {
             // the second is Marked (20% more from everything after), the third Pinned
             const R = KITS.archer.R;
@@ -1445,6 +1464,7 @@ export class LandWorld {
 
   think(b, near, dt) {
     const def = b.def || BEASTS[b.type]; // (0.99.26) a story beast may carry its own numbers
+    if (b.kb) { this.knocked(b, def, dt); return; } // (1.5.1) flying back from a blow
     if (b.stunUntil > this.time) { b.moving = false; return; } // (0.99.21) stunned (Skyfall) or Pinned (Deadeye)
     if (def.post) {
       // a training post: still; whole again a few seconds after the last blow
@@ -1545,6 +1565,42 @@ export class LandWorld {
       const made = ((b.x - ox) * dx + (b.z - oz) * dz) / (len * step || 1);
       if (made < 0.35 && !(b.detourT > 0)) { b.detour = (b.id % 2 ? 1 : -1) * 1.1; b.detourT = 0.8; }
     }
+  }
+
+  /** (1.5.1) A beast knocked back: it slides, and if something solid stops it, it is slammed. */
+  knocked(b, def, dt) {
+    const K = b.kb;
+    b.moving = false;
+    const step = Math.min(dt, K.t);
+    const wx = b.x + K.vx * step, wz = b.z + K.vz * step;
+    b.x = wx; b.z = wz;
+    this.land.pushOut(b, def.r);
+    K.t -= step;
+    const stopped = dHypot(b.x - wx, b.z - wz) > dHypot(K.vx, K.vz) * step * 0.45;
+    if (stopped && this.solidBy(b, 0.35)) {
+      b.kb = null;
+      const p = this.players.get(K.pid);
+      if (p) this.hurt(b, p, K.dmg);
+      if (!b.dead) { b.stunUntil = Math.max(b.stunUntil || 0, this.time + KNOCK.stun); b.wind = false; }
+      this.emit('slam', { id: b.id, pid: K.pid, x: b.x, z: b.z });
+      return;
+    }
+    if (K.t <= 0 || stopped) b.kb = null;
+  }
+
+  /** (1.5.1) Whether something solid (not water) stands within `gap` m of a beast's edge. */
+  solidBy(b, gap) {
+    const r = rad(b);
+    for (const o of this.land.near(b.x, b.z, r + gap + 0.5)) {
+      if (o.kind === 'water') continue;
+      if (o.shape === 'box') {
+        const c = dCos(o.rot), sn = dSin(o.rot), dx = b.x - o.x, dz = b.z - o.z;
+        const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+        const ex = Math.max(0, Math.abs(lx) - o.hw), ez = Math.max(0, Math.abs(lz) - o.hd);
+        if (dHypot(ex, ez) < r + gap) return true;
+      } else if (dHypot(b.x - o.x, b.z - o.z) < o.r + r + gap) return true;
+    }
+    return false;
   }
 
   /**

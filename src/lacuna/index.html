@@ -361,6 +361,8 @@
   .talemark.next { color: #9fd8ff; text-shadow: 0 0 6px rgba(0,0,0,0.8), 0 2px 0 #1f4f7a; }
   @keyframes talebob { from { margin-top: 0; } to { margin-top: -6px; } }
   body.scene .talemark { display: none !important; }
+  .floatword { position: fixed; z-index: 4; transform: translate(-50%, -50%); color: #ffe6a0; font: 900 italic 20px system-ui; text-shadow: 0 2px 0 #5a3a10, 0 0 8px rgba(0,0,0,0.7); pointer-events: none; animation: fw 0.9s ease-out forwards; }
+  @keyframes fw { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -34px; } }
   #side-quest hr.sq { border: 0; border-top: 1px solid rgba(255,255,255,0.12); margin: 5px 0; }
   #compass::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 5px; margin-left: -1px; background: #ffd24a; }
   body.scene #compass { display: none; } #compass.hidden { display: none; }

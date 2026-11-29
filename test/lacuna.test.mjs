@@ -438,6 +438,19 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
     steps(w, 3);
     check('...and up there a wolf cannot reach him (it gives up)', p.hp === hp, `${hp - p.hp} taken`);
   }
+  // (1.5) gear, as the first world has it: upgrades judged for your path; salvage never takes a locked piece or an upgrade
+  {
+    const { isUpgrade, bestUpgrades, bulkable, itemValue } = await import('../src/lacuna/gearui.js');
+    const sword = { id: 's', slot: 'weapon', r: 2, ilvl: 10, base: 'Ridge Sword', aff: [['melee', 0.06], ['aspd', 0.04]] };
+    const bow = { id: 'b', slot: 'weapon', r: 2, ilvl: 10, base: 'Ridge Sword', aff: [['proj', 0.06], ['pierce', 0.04]] };
+    const g = { worn: { weapon: { id: 'w', slot: 'weapon', r: 2, ilvl: 10, base: 'Ridge Sword', aff: [['air', 0.01]] } }, bag: [sword, bow] }; // (the same grade and level: only the affixes differ)
+    check('Gear (1.5): a sword of blade damage is an upgrade for the Berserker, not for the Sharpshooter, and the bow the other way', isUpgrade(sword, g.worn, 20, 'warrior') && !isUpgrade(bow, g.worn, 20, 'warrior') && isUpgrade(bow, g.worn, 20, 'archer') && itemValue(sword, 'archer') < itemValue(sword, 'warrior'));
+    check('...Wear every upgrade picks the best per slot for your path', bestUpgrades(g, 20, 'warrior').weapon === sword && bestUpgrades(g, 20, 'archer').weapon === bow);
+    check('...too high a level is never an upgrade (it cannot be worn yet)', !isUpgrade({ ...sword, ilvl: 30 }, g.worn, 20, 'warrior'));
+    const junk = { id: 'j', slot: 'helm', r: 0, ilvl: 1, base: 'Leather Cap', aff: [] };
+    g.worn.helm = { id: 'h', slot: 'helm', r: 2, ilvl: 10, base: 'Banded Helm', aff: [['hp', 0.05]] };
+    check('...salvage takes a worse common piece, never a locked one, nor an upgrade', bulkable(junk, g, 20, 'warrior') && !bulkable({ ...junk, locked: true }, g, 20, 'warrior') && !bulkable(sword, g, 20, 'warrior'));
+  }
   // (1.4.2) in a cutscene, the land's beasts leave you be: a chasing one gives up and goes home, an idle one never wakes
   {
     const { w, p, put } = setup('warrior');

@@ -9,7 +9,7 @@ import { levelOf, QUEST_XP, TRICK_XP, STORY_BEAST, pointsAt } from './levels.js'
 import { WebUI } from './webui.js';
 import { LandSound } from './sound.js';
 import { Music } from '../music/player.js';
-import { GearUI, BAG_MOST } from './gearui.js';
+import { GearUI, BAG_MOST, isUpgrade, wear as wearItem } from './gearui.js';
 import { gradeOf, itemName, salvageValue, UNIQUE, RIFT, RIFT_AT, BOSSES } from './loot.js';
 import { makeRng } from '../sim/rng.js';
 import * as THREE from 'three';
@@ -1584,7 +1584,7 @@ function drawMenuKeys() {
 }
 let menuKeysT = 0;
 for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else toggleJournal(); });
-const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, rng: lootRng, changed: gearChanged, toast });
+const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, cls: () => me.cls, rng: lootRng, changed: gearChanged, toast });
 function toggleGear() {
   sound.play('ui');
   const open = $('gear').classList.contains('hidden');
@@ -1664,11 +1664,24 @@ function gearEvent(ev) {
       g.bag = g.bag.filter((i) => i !== worst);
       g.shards += salvageValue(worst);
     }
+    // (1.5) as the first world does: an upgrade for your path is worn as it drops (if you want that), and a find no
+    // better than the grade you chose is salvaged at once (never a unique, never an upgrade)
+    const A = (g.auto = g.auto || { wear: true, salvage: 0, sort: 'grade' });
+    const up = isUpgrade(it, g.worn, me.level || 1, me.cls);
+    if (!up && A.salvage && it.r !== UNIQUE && it.r < A.salvage) {
+      g.shards += salvageValue(it);
+      saveStory(story);
+      note(`Salvaged: ${lootLine(it)} <span class="lootsalv">(+${salvageValue(it)} shards, auto-salvage)</span>`, true);
+      if (gearUI.open) gearUI.draw();
+      return;
+    }
     g.bag.push(it);
+    let wore = false;
+    if (up && A.wear && !cutscene.active) { wearItem(g, it); wore = true; gearChanged(); }
     saveStory(story);
     clearTimeout(gainXp.sync);
     gainXp.sync = setTimeout(sendProgress, 2000);
-    note(`Found: ${lootLine(it)}${ev.from ? ` (${escHtml(ev.from)})` : ''} · <b>I</b> to see your gear`, true); // (1.4.2) was shown as raw markup
+    note(wore ? `Wearing: ${lootLine(it)} <span class="lootup">▲ an upgrade</span>` : `Found: ${lootLine(it)}${ev.from ? ` (${escHtml(ev.from)})` : ''}${up ? ' <span class="lootup">▲ an upgrade</span>' : ''} · <b>I</b> to see your gear`, true); // (1.4.2) was shown as raw markup
     // (1.4.3) where gear is kept was not said anywhere: the first find says so plainly, and the Gear key glows while new
     // things wait in the bag
     if (!story.gearTold) { story.gearTold = true; saveStory(story); toast('Gear', 'Press I (or the Gear button by your skills) to wear what you find, and to compare it'); }

@@ -228,7 +228,19 @@
   .gcard { padding: 10px 12px; border: 1px solid var(--g); border-radius: 5px; background: #0e1320; } .gcard b { display: block; color: var(--g); font-size: 15px; } .gcard small { color: #8a96b4; }
   .gcard ul { margin: 8px 0 0; padding: 0; list-style: none; } .gcard li { margin: 2px 0; color: #cfe0ff; } .gcard li.implicit { color: #aeb8d0; border-bottom: 1px solid #262f44; padding-bottom: 4px; margin-bottom: 4px; } .gcard li.key { color: #ffd24a; }
   .gstars { color: #ffd24a; } .glore { color: #8a96b4; font-style: italic; margin: 8px 0 0; } .gneed { color: #ff6b6b; margin: 6px 0 0; }
-  .gcmp { margin: 6px 0 0; font-size: 12px; } .gcmp.up { color: #6fe08a; } .gcmp.down { color: #ff8a7a; }
+  .gcmp { margin: 8px 0 0; font-size: 12px; } .gcmp.up > b { color: #6fe08a; } .gcmp.down > b { color: #ff8a7a; } .gcmp small { color: #8a96b4; }
+  /* (1.5) the gear screen: glyphs by slot, upgrade arrows, locks, line-by-line comparison, the auto settings */
+  .gcmp ul { margin: 4px 0 0; padding: 0; list-style: none; } .gcmp li { margin: 1px 0; } .gcmp li.up { color: #6fe08a; } .gcmp li.down { color: #ff8a7a; } .gcmp li.moot { opacity: 0.55; }
+  .gtile svg { width: 30px; height: 30px; fill: color-mix(in srgb, var(--g, #8a96b4) 75%, #fff); opacity: 0.95; } .gtile.empty svg { fill: #36405a; }
+  .gtile .gup { position: absolute; right: -5px; top: -6px; font: 900 13px/1 system-ui; color: #4ef07a; text-shadow: 0 0 6px #1b8a3a, 0 1px 1px #000; }
+  .gtile .glk { position: absolute; left: -4px; bottom: -5px; font-size: 11px; }
+  .gupi { color: #4ef07a; }
+  .gsel { margin-left: 6px; background: #1d2638; color: #e8eefc; border: 1px solid #44506e; border-radius: 4px; font: 11px system-ui; padding: 2px 4px; text-transform: none; letter-spacing: 0; }
+  .gauto { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font: 12.5px system-ui; color: #cfd8e8; }
+  .gauto label { display: flex; align-items: center; gap: 6px; }
+  .ghelp.small { font-size: 11px; color: #7f8aa6; margin: 6px 0 0; }
+  .gearcard button.primary { background: #2a5a3a !important; border-color: #4ea36a !important; }
+  .lootup { color: #4ef07a; font-weight: 700; } .lootsalv { color: #9aa6c2; }
   .gsum { margin: 0; padding-left: 16px; color: #cfe0ff; font-size: 12px; } .gshards { color: #c9a6ff; } .ghelp { color: #8a96b4; font-size: 12px; }
   .gtip { position: fixed; width: 280px; z-index: 40; pointer-events: none; } .gtip.hidden { display: none; }
   #riftpick-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } #riftpick-list button { padding: 10px; text-align: left; } #riftpick-list button b { display: block; font-size: 14px; color: #c9a6ff; } #riftpick-list button small { color: #8a96b4; }

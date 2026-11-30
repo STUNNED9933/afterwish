@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A stone for the shrine (1.5.12)
+
+- **Brightwater's shrine:** once a day you can leave a river stone on it for luck, as Hesta suggests. Your stones make a small pile beside it that stays.
+- **Duchess, at home,** comes to the end of her rope and bleats when you visit.
+
 ### The map knows where the tales go (1.5.11)
 
 - **New places on the map (M):** the Hollow Oak, Benno's gate, the frostbells and the carved cairn.

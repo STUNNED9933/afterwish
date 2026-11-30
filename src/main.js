@@ -1573,6 +1573,7 @@ function start(hot = {}) {
     if (r.gold) parts.push(`${r.gold.toLocaleString()} gold`);
     if (r.sigil) parts.push('a Remnant Sigil');
     if (r.glass) parts.push('an Unwishing Glass');
+    if (r.tearglass) parts.push(`${r.tearglass} Tearglass`); // (1.9.16)
     return parts.join(' · ');
   }
   // ---------------------------------------------------------------- the Wishkeep (0.80)

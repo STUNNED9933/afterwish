@@ -123,6 +123,9 @@ export const BOUNTY = {
     thief: { need: 1, text: () => 'Catch a Wishthief' },
     remnant: { need: 1, text: () => 'Defeat a Remnant' },
     rift: { need: 1, text: () => 'Clear an Echo Rift in time' },
+    // (1.9.16) the endgame's own jobs, from World Tier II; each pays Tearglass as well
+    breach: { need: 2, text: (b) => `Seal ${b.need} Unbound Breaches`, glass: 15 },
+    nightmare: { need: 1, text: () => 'Beat a boss on Nightmare', glass: 20 },
   },
 };
 // Immortal Fragments (0.33): from bounties and the best of the road; enough of them craft an Immortal.

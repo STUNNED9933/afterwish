@@ -7263,4 +7263,24 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.recalcStats();
   check('Fellowship (1.9.15): it makes the hero stronger', w.player.stats.ad > ad0 && w.mods.adPct >= 0.08);
 }
+// (1.9.16) Breach and Nightmare jobs on the Bounty Board
+{
+  const { geared } = await import('./balance.mjs');
+  const save = geared('warrior', 100, 5);
+  save.worldTier = 3; save.tierMax = 3;
+  const w = new World({ seed: 17, mode: 'explore', cls: 'warrior', save });
+  const p = w.player;
+  p.worldTier = 3;
+  w.step(CONFIG.TICK);
+  const kinds = new Set();
+  for (let i = 0; i < 60; i++) { p.bounties = []; kinds.add(w.makeBounty().kind); }
+  p.bounties = [{ ...w.makeBounty(), kind: 'breach', n: 0, need: 2, done: false, reward: { fragments: 6, tearglass: 15 } }];
+  w.bountyEvent('breach'); w.bountyEvent('breach');
+  check('Bounties (1.9.16): from World Tier II the board offers Breach and Nightmare jobs, paying Tearglass', kinds.has('breach') && kinds.has('nightmare') && p.bounties[0].done);
+  const low = new World({ seed: 17, mode: 'explore', cls: 'warrior', save: geared('warrior', 40, 3) });
+  low.step(CONFIG.TICK);
+  const lk = new Set();
+  for (let i = 0; i < 60; i++) { low.player.bounties = []; lk.add(low.makeBounty().kind); }
+  check('Bounties (1.9.16): not before', !lk.has('breach') && !lk.has('nightmare'));
+}
 process.exit(failed ? 1 : 0);

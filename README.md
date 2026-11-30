@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Endgame jobs on the Bounty Board (1.9.16)
+
+- From World Tier II, Haven's Bounty Board also posts **"Seal 2 Unbound Breaches"** (+15 Tearglass) and **"Beat a boss on Nightmare"** (+20 Tearglass), alongside its usual rewards.
+
 ### Fellowship (1.9.15)
 
 - **Your other heroes make this one stronger.** For every 25 levels another class on your account has reached (Beyond levels count), this hero gets **+1% attack and +1% health**, up to +8% from each class. With all three others at level 200, that's +24%. It shows on the gear screen's stats as *Fellowship*. Offline it counts this browser's heroes; online, your account's. Not in the Weekly Echo.

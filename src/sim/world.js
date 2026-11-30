@@ -5014,6 +5014,7 @@ export class World {
         this.emit('stickerUnlocked', { id: sid, name: STICKER_BY_ID[sid].name, boss: e.def.name });
       }
       this.emit('nightmareDown', { type: e.type, name: e.def.name, n: p.nightmareKills[e.type] });
+      this.bountyEvent('nightmare'); // (1.9.16)
       // (1.9.3) one of this week's hunts: the first Nightmare win over it this week pays Tearglass
       const wk = huntWeek(Date.now());
       if (!p.hunts || p.hunts.week !== wk) p.hunts = { week: wk, done: [], total: (p.hunts && p.hunts.total) || 0 };
@@ -6552,6 +6553,7 @@ export class World {
       const double = b.today < BREACH.daily;
       b.today++;
       b.sealed++;
+      this.bountyEvent('breach'); // (1.9.16) a job on the board
       const together = (ev.party || 1) >= 2; // (1.9.10) sealed with others: a fifth more
       const lordK = ev.warlord ? 1.5 : 1; // (1.9.11) a Warlord's Breach pays half again
       const glass = Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1) * (together ? 1.2 : 1) * lordK);
@@ -6713,6 +6715,8 @@ export class World {
     if (p.level >= BOUNTY.kinds.elite.from || tier >= 2) kinds.push('elite');
     if (Object.values(p.bossKills).some((n) => n >= REMNANT.after)) kinds.push('remnant');
     if (p.bossKills.boss > 0) kinds.push('rift');
+    if (this.breachUnlocked(p)) kinds.push('breach', 'breach'); // (1.9.16) the endgame's jobs
+    if ((p.tierMax || 1) >= 2) kinds.push('nightmare');
     // No two of the same job on the board (two kill jobs, but on different maps).
     const onBoard = new Set((p.bounties || []).filter((b) => b && b.kind !== 'kill').map((b) => b.kind));
     const free = kinds.filter((k) => !onBoard.has(k));
@@ -6746,6 +6750,7 @@ export class World {
       [ex]: ex === 'tickets' || ex === 'dust' ? BOUNTY.extra[ex][0] + Math.floor(rng() * (BOUNTY.extra[ex][1] - BOUNTY.extra[ex][0] + 1)) : ex === 'sigil' ? 1 : Math.round(60 * (1 + 0.15 * p.level) * (tier >= 2 ? TIERS[tier].loot : 1)),
       glass: rng() < BOUNTY.glass ? 1 : 0,
     };
+    if (BOUNTY.kinds[kind].glass) b.reward.tearglass = BOUNTY.kinds[kind].glass; // (1.9.16)
     b.text = BOUNTY.kinds[b.kind].text(b);
     // (0.53) what you already did counts: the job takes what it needs from the bank, the rest stays there
     const key = b.kind === 'kill' ? `kill@${b.map}` : b.kind;
@@ -9041,6 +9046,7 @@ export class World {
     if (r.tickets) p.tickets += r.tickets;
     if (r.dust) p.dust += r.dust;
     if (r.gold) p.gold += r.gold;
+    if (r.tearglass) this.giveMisc('tearglass', r.tearglass); // (1.9.16)
     p.bounties[i] = this.makeBounty();
     this.emit('bountyClaimed', { text: b.text, reward: r });
   }

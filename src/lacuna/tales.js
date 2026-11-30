@@ -30,7 +30,7 @@ export const SORREL_STAFF = { cls: 'mage', size: 1.75, staff: true };
 const COOPER = townHouses().filter((h) => !h.guild && h.id === 'home_a_green').sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))[0];
 const toPlaza = Math.atan2(TOWN.z - COOPER.z, TOWN.x - COOPER.x);
 export const KITE_AT = { x: COOPER.x, z: COOPER.z, house: COOPER };
-const PELL_AT = { x: COOPER.x + Math.cos(toPlaza) * 4.6 + Math.cos(toPlaza + Math.PI / 2) * 2.2, z: COOPER.z + Math.sin(toPlaza) * 4.6 + Math.sin(toPlaza + Math.PI / 2) * 2.2 };
+export const PELL_AT = { x: COOPER.x + Math.cos(toPlaza) * 4.6 + Math.cos(toPlaza + Math.PI / 2) * 2.2, z: COOPER.z + Math.sin(toPlaza) * 4.6 + Math.sin(toPlaza + Math.PI / 2) * 2.2 };
 
 // The tavern by the plaza (south-east), where a woman in a grey cape pays in silver and never drinks
 const TAVERN = townHouses().find((h) => h.id === 'tavern_yellow' && Math.hypot(h.x - 16, h.z - 14) < 3);

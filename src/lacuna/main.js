@@ -39,7 +39,7 @@ import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
 import { MapUI } from './mapui.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT, PELL_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -2616,7 +2616,7 @@ function nearestUse() {
   // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
   // Verge in the other world
   if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Remember: before the crack (a flashback)', fn: backThroughTear };
-  for (const u of [...uses, ...taleUses(), ...loreUses, ...drillUse()]) {
+  for (const u of [...uses, ...taleUses(), ...loreUses, ...drillUse(), ...runUse()]) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
     const d = Math.hypot(me.x - at.x, me.z - at.z);
@@ -3280,7 +3280,7 @@ function drillEvent(ev) {
 }
 function drillTick(dt) {
   const el = $('drill');
-  if (!drill) { el.classList.add('hidden'); drillGem.visible = false; return; }
+  if (!drill) { if (!run) { el.classList.add('hidden'); drillGem.visible = false; } return; }
   if (cutscene.active || me.dead || Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 45) { drill = null; note('Practice stopped.'); return; }
   drill.t -= dt;
   drill.litT -= dt;
@@ -3309,6 +3309,93 @@ function endDrill() {
   toast(`${D.name}: ${score}`, `${score > was ? 'A new best! ' : `Best ${Math.max(was, score)}. `}${won ? `${won[0].toUpperCase() + won.slice(1)}!` : D.tiers.map((n, i) => `${TIER_NAMES[i]} ${n}`).join(' · ')}`);
   const who = D.who;
   bark([[who, score >= D.tiers[2] ? (who === 'juni' ? 'That\'s... that\'s better than me. Don\'t tell anyone.' : 'Ha! Good. Now do it again, tired.') : score >= D.tiers[0] ? (who === 'juni' ? 'Not bad. Again?' : 'Better. Feet, Sprout. Feet.') : (who === 'juni' ? 'Breathe first. Then shoot.' : 'Slower is faster. Again.')]]);
+}
+// ---- (1.5.4) Pell's run: once his kite is back, the route he would take if he were allowed on roofs. From the
+// chalk line by him: up onto the cooper's roof, down across the plaza to the well, the tavern's sign, the chalk Hounds
+// and back to Pell, through a gold hoop at each. Timed; your best is kept, and bronze, silver and gold are each worth
+// experience once (as the drills are).
+const RUN_START = { x: PELL_AT.x + 1.6, z: PELL_AT.z + 1.2 };
+const RUN_POINTS = [
+  { x: KITE_AT.x, z: KITE_AT.z, up: 1.8, r: 3.0, name: 'the cooper\'s roof' },
+  { x: 7.4, z: 3.4, r: 2.2, name: 'the well' },
+  { x: 13.0, z: 9.0, r: 2.2, name: 'the tavern\'s sign' },
+  { x: -3.4, z: -3.2, r: 2.2, name: 'the chalk Hounds' },
+  { x: RUN_START.x, z: RUN_START.z, r: 2.2, name: 'Pell' },
+];
+const RUN_TIERS = [30, 22, 17]; // seconds: bronze, silver, gold
+let run = null, runRoof = null; // { t, k }
+const runHoop = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.07, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+const runHoopNext = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.04, 6, 24), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.35 }));
+// (and a tall column of light at the next one, seen over crowds and chimneys from anywhere on the route)
+const runBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 14, 10, 1, true).translate(0, 7, 0), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+runHoop.visible = runHoopNext.visible = runBeam.visible = false;
+view.scene.add(runHoop, runHoopNext, runBeam);
+let runChalk = null;
+function runUse() {
+  if (run || drill || !taleDone('kite') || !taleCast.pell || ['hunt', 'tower', 'wards'].includes(story.stage)) {
+    if (runChalk) runChalk.visible = !!(taleDone('kite') && taleCast.pell);
+    return [];
+  }
+  if (!runChalk) {
+    // a chalk line on the ground, and a little arrow (Pell's)
+    runChalk = new THREE.Group();
+    const chalk = new THREE.MeshBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.6, depthWrite: false });
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.08).rotateX(-Math.PI / 2), chalk); runChalk.add(line);
+    const arrow = new THREE.Mesh(new THREE.CircleGeometry(0.18, 3).rotateX(-Math.PI / 2), chalk); arrow.position.z = -0.35; runChalk.add(arrow);
+    runChalk.position.set(RUN_START.x, heightAt(RUN_START.x, RUN_START.z) + 0.02, RUN_START.z);
+    runChalk.rotation.y = Math.atan2(KITE_AT.x - RUN_START.x, KITE_AT.z - RUN_START.z) + Math.PI;
+    view.scene.add(runChalk);
+  }
+  runChalk.visible = true;
+  const best = (story.runs || {}).pell;
+  return [{ at: RUN_START, r: 1.4, label: `Pell's run${best ? ` (best ${best.toFixed(1)} s)` : ''}`, fn: startRun }];
+}
+function startRun() {
+  run = { t: 0, k: 0 };
+  sound.play('ui');
+  barks.length = 0; barkT = 0;
+  bark([['pell', story.runs && story.runs.pell ? 'Again! Faster!' : 'Up the barrels, over the roof, round the well, past the tavern, the chalk Hounds, and back to me! Go!']]);
+}
+function runTick(dt) {
+  if (!run) { runHoop.visible = runHoopNext.visible = runBeam.visible = false; if (!drill) drillGem.visible = false; return; }
+  const el = $('drill');
+  if (cutscene.active || me.dead || run.t > 90 || Math.hypot(me.x - TOWN.x, me.z - TOWN.z) > 70) { run = null; note('Run abandoned.'); el.classList.add('hidden'); return; }
+  run.t += dt;
+  const P = RUN_POINTS[run.k], N = RUN_POINTS[run.k + 1];
+  const H = runRoof || (runRoof = world.land.houses.find((h) => Math.hypot(h.x - KITE_AT.x, h.z - KITE_AT.z) < 0.1) || KITE_AT.house);
+  const gy = (p) => (p.up ? (topAt(H, H.x, H.z) ?? 3.9) + 1.0 : heightAt(p.x, p.z) + 1.15);
+  const place = (m, p, q) => { m.visible = true; m.position.set(p.x, gy(p), p.z); m.rotation.set(0, q ? Math.atan2(q.x - p.x, q.z - p.z) : 0, 0); };
+  place(runHoop, P, N || P);
+  runHoop.rotation.y += Math.sin(run.t * 2) * 0.1;
+  if (N) place(runHoopNext, N, RUN_POINTS[run.k + 2] || N); else runHoopNext.visible = false;
+  runBeam.visible = true;
+  runBeam.position.set(P.x, gy(P) - (P.up ? 1.0 : 1.15), P.z);
+  drillGem.visible = true;
+  drillGem.position.set(P.x, gy(P) + 1.6 + Math.sin(run.t * 6) * 0.12, P.z);
+  drillGem.rotation.y += dt * 3;
+  const high = !P.up || me.y - heightAt(me.x, me.z) >= P.up;
+  if (Math.hypot(me.x - P.x, me.z - P.z) < P.r && high) {
+    run.k++;
+    sound.play('ui');
+    fx.ring(me.x, me.z, 1.3, 0xffd24a, 0.5);
+    if (run.k >= RUN_POINTS.length) { endRun(); el.classList.add('hidden'); return; }
+  }
+  el.classList.remove('hidden');
+  el.innerHTML = `<b>Pell's run</b><span>${run.t.toFixed(1)} s · ${run.k} of ${RUN_POINTS.length} · next: ${RUN_POINTS[run.k].name}</span>`;
+}
+function endRun() {
+  const t = Math.round(run.t * 10) / 10;
+  run = null;
+  story.runs = story.runs || {};
+  const was = story.runs.pell || 0;
+  if (!was || t < was) story.runs.pell = t;
+  story.drillTiers = story.drillTiers || {};
+  let won = '';
+  RUN_TIERS.forEach((need, i) => { const key = `run${i}`; if (t <= need && !story.drillTiers[key]) { story.drillTiers[key] = true; gainXp(TIER_XP[i], `Pell's run: ${TIER_NAMES[i]}`); won = TIER_NAMES[i]; } });
+  saveStory(story);
+  toast(`Pell's run: ${t.toFixed(1)} s`, `${!was || t < was ? 'A new best! ' : `Best ${was.toFixed(1)} s. `}${won ? `${won[0].toUpperCase() + won.slice(1)}!` : RUN_TIERS.map((n, i) => `${TIER_NAMES[i]} ${n} s`).join(' · ')}`);
+  barks.length = 0; barkT = 0;
+  bark([['pell', t <= RUN_TIERS[2] ? 'That was SO fast. I\'m telling everyone. I\'m telling Mum. ...No, I\'m not telling Mum.' : t <= RUN_TIERS[0] ? 'Faster than the cooper\'s dog! Nearly.' : 'You stopped to look at things. You can\'t stop to look at things.']]);
 }
 // ---- (1.5.2) things to read round the land (lore.js): a signpost, a stone plaque or chalk on the ground; F to read
 const loreUses = [];
@@ -4535,6 +4622,7 @@ function frame(now) {
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
   duchessTick(dt); // (1.5.4) Benno's goat
   kiteUpTick(dt); // (1.5.4) and Pell's kite, flying
+  runTick(dt); // (1.5.4) Pell's run
   chatterTick(dt); // (1.5.1) the town talking
   loreTick();
   mapTick(dt);

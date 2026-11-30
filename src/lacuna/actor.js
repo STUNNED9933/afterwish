@@ -276,6 +276,21 @@ export class Actor {
     return c ? this.mixer.clipAction(c) : null;
   }
 
+  /** (1.5.16) Held still at one moment of a clip (0 to 1 through it): a whirl turns a slash, frozen with the arm
+   *  swept out, about him (there is no spin of his own). Lasts until they are asked for something else. */
+  freeze(what, at, fade = 0.12) {
+    const a = this.action(what);
+    if (!a) return false;
+    if (this.once) { const o = this.once; this.once = null; o.resolve(); }
+    a.reset().play();
+    a.time = a.getClip().duration * at;
+    a.timeScale = 0;
+    if (this.current && this.current !== a) a.crossFadeFrom(this.current, fade, false);
+    this.current = a;
+    this.held = true;
+    return true;
+  }
+
   fadeTo(a, fade = 0.25) {
     if (!a || a === this.current) return;
     a.reset().play();

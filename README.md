@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### People who talk like people (1.8.8)
+
+- **Every NPC's lines rewritten to sound natural:** contractions, plain words, clear sentences. Wren, Bram, Odile, Pip and Lark in Haven; the Keep's settlers; every quest offer and turn-in from Haven to the Deep and Caelum; the Hounds, the Guild, the Sash, Thessaly and Harrow in Lacuna; and the human bosses' lines. Nothing about the story changes, only how it's said.
+- Two greetings that still mourned Ilse after the Tear are fixed, and Ilse's own greeting after the Tear now shows.
+
 ### The Unbound, and villains who fight dirty (1.8.7)
 
 - **Ilse lives.** At the Tear, when Vesper is down to half, he drives his blade into the rift and tears it open. Behind it: a grey plain, the Unbound standing in rows, more than you can count, and something vast that turns to look at you. The first of them come through to fight beside him, and through the open tear your strength comes back, all of it, at once. Afterwards the army is still there, waiting for a door. Every line that mourned Ilse is rewritten: *Flowers for Ilse* is now *Six Steps* (Juni and the bootprints at the scorch line), and *Dear Hesta* is Ilse's own letter, asking her sister to come inside the walls.

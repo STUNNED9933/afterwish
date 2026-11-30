@@ -2834,7 +2834,9 @@ function start(hot = {}) {
     renderAvailable();
     $('journal-lore-head').textContent = `What the road remembers · ${p.signs.length} of ${SIGN_IDS.length}`;
     // (1.7) the story so far, in plain words, as far as this hero has come
-    const told = STORY_SO_FAR.filter((s) => !s.after || world.questState(s.after) === 'done' || (s.after === 'unwish' && world.afterWish()));
+    // (everything up to the furthest part reached: a reborn hero has the early quests to do again, but has lived them)
+    const reached = STORY_SO_FAR.reduce((m, s, i) => (!s.after || world.questState(s.after) === 'done' || (s.after === 'unwish' && world.afterWish()) ? i : m), 0);
+    const told = STORY_SO_FAR.slice(0, reached + 1);
     $('journal-story').innerHTML = told.map((s) => `<div class="so-far"><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></div>`).join('') + (told.length < STORY_SO_FAR.length ? '<p class="setting-desc">More is written here as the story goes on.</p>' : '');
     $('journal-lore').innerHTML = SIGN_IDS.map((id) => {
       const sg = SIGNS[id];

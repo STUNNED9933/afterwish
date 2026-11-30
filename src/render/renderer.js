@@ -774,6 +774,11 @@ export class Renderer {
         tierRing.scale.setScalar(5);
         g.add(tierRing);
         (this.tierViews = this.tierViews || []).push({ id: o.cls, cap, ring: tierRing, tier: -1 });
+      } else if (o.kind === 'tower') {
+        // (1.7) the crown's old watchtower on Lacuna's north ridge (KayKit)
+        placeBuilding('tower_a_yellow', { x: o.x, z: o.z, rot: Math.atan2(-o.x, -o.z), fw: o.r * 2.3, fd: o.r * 2.3, turn: 0 }).then((b) => {
+          if (b && this.exploreGroup === g) g.add(b);
+        });
       } else if (o.kind === 'crack') {
         // (1.0) the Verge's crack in the air: a jagged tear of light, taller than a door, shards turning round it
         g.add((this.crackView = buildCrack(o)).group);

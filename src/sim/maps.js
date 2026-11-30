@@ -274,6 +274,11 @@ export function buildMap(id, custom = null) {
     obstacles.push({ kind: 'crack', shape: 'circle', id: 'crack', name: 'A crack in the air', x: 0, z: -17, r: 1.1, pickR: 2.2, reach: 1.6 });
     keepClear.push({ x: 0, z: -17, r: 6 }, { x: 0, z: 0, r: 8 });
   }
+  // (1.7) Chapter 2: the North Watchtower's tower, on the ridge behind the circle (solid, like a house)
+  if (!custom && id === 'watchtower') {
+    obstacles.push({ kind: 'tower', shape: 'circle', x: 0, z: -(R - 13), r: 3.4, height: 12 });
+    keepClear.push({ x: 0, z: -(R - 13), r: 6 });
+  }
   // (1.7) Chapter 2: the tear itself, in the glade where you woke and at the Tear (drawn like the Verge's crack)
   const TEAR_AT = { glade: [-12, 10], tear: [-9, 0] };
   if (!custom && TEAR_AT[id]) {

@@ -643,32 +643,32 @@ export const SETTLERS = {
   ysolde: {
     tier: 1, name: 'Old Ysolde', role: 'The Teller',
     look: { robe: 0x5a4a6a, trim: 0xe8dcc8, hair: 0xe8e4dc, scale: 0.92 },
-    greet: '"Sit by the fire. Everyone who comes here wants the story, and I am the one who tells it. You may correct me. I will not listen."',
+    greet: '"Sit by the fire. Everyone who comes here wants the story, and I\'m the one who tells it. You\'re welcome to correct me. I won\'t listen."',
   },
   maren: {
     tier: 1, name: 'Mira', role: 'Lampwright', // (1.7) was Maren: the Queen's name is hers alone
     look: { robe: 0x8a5a2a, trim: 0xffd08a, hair: 0x3a2418, scale: 1 },
-    greet: '"The Unmade took my wish for light. Funny thing to lose. I make lamps now, by hand, the slow way. They work better."',
+    greet: '"The Unmade took my wish for light. Funny thing to lose. So now I make lamps by hand, the slow way. They work better."',
   },
   bastian: {
     tier: 1, name: 'Bastian', role: 'Once a gate guard',
     look: { robe: 0x4a5a6a, trim: 0xb8b8c0, hair: 0x6a5a48, scale: 1.12 },
-    greet: '"I stood at a gate for twenty years and nobody came through it. Now somebody does, every night. I prefer it."',
+    greet: '"I stood guard at a gate for twenty years and nobody ever came through it. Now somebody comes every night. I like it better this way."',
   },
   liesl: {
     tier: 2, name: 'Liesl', role: 'Gardener',
     look: { robe: 0x4a7a4a, trim: 0xe8e0b0, hair: 0xc89048, scale: 0.96 },
-    greet: '"Things grow here. Properly, I mean: slowly, and then they die, and then other things grow. I had forgotten how much I missed it."',
+    greet: '"Things grow here. Properly, I mean. Slowly, and then they die, and then something else grows. I\'d forgotten how much I missed that."',
   },
   corwin: {
     tier: 2, name: 'Corwin', role: 'Wants to be you',
     look: { robe: 0xa83a3a, trim: 0xe8e8e8, hair: 0x2a1a10, scale: 0.72 },
-    greet: '"Is it true you went down to the bottom of everything and told it to stop? Can I come next time? I can carry things."',
+    greet: '"Is it true you went all the way down to the bottom of everything and told it to stop? Can I come next time? I can carry stuff."',
   },
   hesper: {
     tier: 3, name: 'Hesper', role: 'A reformed Wishthief',
     look: { robe: 0x2a2a3a, trim: 0xffd27a, hair: 0x1a1a22, scale: 0.98 },
-    greet: '"I used to steal wishes for a living. You caught me nine times. The tenth time you let me go, and I followed you home. I am not sorry."',
+    greet: '"I used to steal wishes for a living. You caught me nine times. The tenth time you let me go, and I followed you home. I\'m not sorry."',
   },
 };
 export const SETTLER_IDS = Object.keys(SETTLERS);

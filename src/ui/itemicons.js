@@ -374,3 +374,169 @@ export function itemIconInner(item) {
   cache.set(id, s);
   return s;
 }
+
+// =============================================================================================================
+// (1.7) Painted icons: the same pictures, painted. A dark tile lit in the rarity's colour, the object with a lit
+// metal (or wood, or cloth) body, an ink outline, a bevelled edge that catches the light from the top right, a
+// sheen, glowing runes and gems, and a drop shadow; a frame in the rarity's colour. Immortals get a gilded frame
+// with corner ornaments and gold glints; Eternals their own pictures (they borrowed a tier-9 one before), white
+// and red, with a frame of light that turns and breathes.
+// =============================================================================================================
+
+// --- the Eternals' own pictures (24 grid, like the rest) ------------------------------------------------------
+const ETERNAL_ART = {
+  // Everblade: a long white blade with a red fuller, a winged guard and a heart-gem
+  warrior: [['b', 'M6.6 14.2L18.4 2.4L21.6 1.6L20.8 4.8L9 16.6Z'], ['a', 'M9.4 14.2L19.4 4.2'], ['b', 'M2.8 11Q6.4 11.8 8.2 14.4Q10.8 16.2 11.6 20.2Q8.6 18.8 7.2 17Q4.8 14.8 2.8 11Z'], ['l', 'M7.4 16.6L4.4 19.6'], ['b', circ(3.8, 20.2, 1.3)], ['f', circ(7.9, 15.3, 1.05)], ['f', spark(20.9, 2.3, 2.1)], ['f', spark(13.6, 5.4, 1.0)]],
+  // Everstring: winged recurve limbs, a string of light, an arrow that is a star
+  archer: [['b', 'M9.4 2C14.8 3.2 18.2 7.4 18.4 12C18.2 16.6 14.8 20.8 9.4 22C13.2 19 15 15.6 15 12C15 8.4 13.2 5 9.4 2Z'], ['b', 'M15.4 5.2L20 3L18.6 6.8Z'], ['b', 'M15.4 18.8L20 21L18.6 17.2Z'], ['a', 'M9.4 2V22'], ['a', 'M3.6 12H19.4'], ['f', spark(20.4, 12, 2.2)], ['f', circ(15.7, 12, 1.15)]],
+  // Everfangs: a crossed pair of crescent fangs (mirrored), a star where they cross
+  rogue: [['b', 'M7.4 15C9 10.6 13.4 6.2 19.6 3.6C17.4 8.4 13.4 12.8 9.4 16.6Z'], ['a', 'M9.4 14.4C11.6 11 14.4 8.4 17.6 6.4'], ['l', 'M6.3 14.1L9.9 17.7'], ['l', 'M8 16L5 19'], ['b', circ(4.6, 19.4, 0.95)]],
+  // Everflame Staff: a white staff, a claw of red crystal holding a flame that does not go out
+  mage: [['r', 'M5 21L15 8.6'], ['b', 'M14.2 9.4C13 6.6 14.2 3.6 17 2.6C16 4.6 16.6 6.4 18.4 7.2C20.2 6.2 21 4.4 20.6 2.4C23 4.6 22.4 8.6 19.4 10.6C17.6 11.6 15.4 11.2 14.2 9.4Z'], ['f', circ(17.7, 6.5, 1.9)], ['a', 'M17.6 3.4Q16.4 1.8 17.8 0.6M20.9 6.2Q22.7 5.4 23.1 3.8'], ['b', circ(4.8, 21.2, 0.95)]],
+  // Crown Without End: five points, three stones, and a ring of light above it that never closes
+  helm: [['b', 'M4 17.4L3.2 8.6L7.6 12.6L12 5.2L16.4 12.6L20.8 8.6L20 17.4Z'], ['b', 'M3.6 17.4H20.4V20.6H3.6Z'], ['f', dots([[12, 15.2], [7.6, 15.6], [16.4, 15.6]], 0.95)], ['f', dots([[3.2, 8.6], [12, 5.2], [20.8, 8.6]], 0.75)], ['a', 'M5.2 3.2a6.8 1.9 0 1 0 13.6 0a6.8 1.9 0 1 0 -13.6 0'], ['a', 'M5.6 19H18.4']],
+  // Mantle of Always: a high-collared mantle, a red clasp, gold trim down the front
+  chest: [['b', 'M6 4.2L12 6.6L18 4.2L21 9.2L18.6 21H5.4L3 9.2Z'], ['b', 'M6 4.2L8.2 9.2L12 6.6L15.8 9.2L18 4.2L12 2.2Z'], ['f', circ(12, 10.4, 1.5)], ['a', 'M5.8 20.4L7.8 11.6M18.2 20.4L16.2 11.6'], ['a', 'M5.6 18.8H18.4'], ['f', spark(12, 14.8, 1.1)]],
+  // Unending Stride: a winged boot
+  boots: [['b', 'M7 3H13V13.4C15.6 13.6 19.6 14.6 20.6 17.6V20.6H6.4L7 13Z'], ['b', 'M13 6L19.8 3L18.4 6.4L21.4 6.2L18.6 8.8L20.6 9.6L13 10.8Z'], ['a', 'M7 6.2H13'], ['l', 'M6.4 20.6H20.6'], ['f', circ(10, 9.8, 1.05)]],
+  // The Last Ring: a band, a setting, and a star for a stone
+  ring: [['b', band(12, 15.4, 6.2, 4.2)], ['b', 'M8.8 10.2L12 7.2L15.2 10.2L12 12.6Z'], ['f', spark(12, 5.6, 3.3)], ['f', spark(18.8, 3.6, 1.2)], ['f', spark(5.2, 4.8, 1.0)]],
+};
+const ETERNAL_MAT = { f: '#eceaf0', a: '#ff3d4f', o: 1 };
+
+// --- colour -------------------------------------------------------------------------------------------------
+const hexRgb = (h) => { const n = parseInt(String(h).slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const rgbHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => { const x = hexRgb(a), y = hexRgb(b); return rgbHex(x.map((v, i) => v + (y[i] - v) * t)); };
+const lighten = (c, t) => mix(c, '#ffffff', t);
+const darken = (c, t) => mix(c, '#000000', t);
+let uid = 0;
+
+/** The object's picture: { solo | mirror, extra } and its material (an Eternal's are its own). */
+function artFor(item) {
+  if (item.eternal) {
+    const key = item.slot === 'weapon' ? item.cls || item.ecls || 'warrior' : item.slot;
+    const parts = ETERNAL_ART[key] || ETERNAL_ART.ring;
+    const a = key === 'rogue' ? { mirror: parts, extra: [['f', spark(12, 3.4, 2.4)], ['f', spark(12, 20.6, 1.1)]] } : { solo: parts };
+    return { a, mat: ETERNAL_MAT, key: 'et:' + key };
+  }
+  const p = partsFor(item);
+  return { a: art(p), mat: p.mat, key: `${p.key}|${p.tier}|${p.cls}|${p.mat.f}|${p.mat.a}` };
+}
+
+/** The painted object: shadow, ink, body, bevel, sheen, then the runes and gems on top, each layer lit. */
+function paintObject(parts, mat, id, glow, cid = id) {
+  const body = parts.filter(([k]) => k === 'b' || k === 'r');
+  const ink = '#0c0a10';
+  const metal = mat.f, acc = mat.a;
+  const lineCol = mix(metal, '#d8cfbe', 0.55); // hilts, strings, grips: worn leather and steel
+  let s = '';
+  // the drop shadow (a soft dark copy below and to the left of the light)
+  s += `<g filter="url(#sh${id})" opacity="0.7" transform="translate(0.5 0.9)">`;
+  for (const [k, d] of parts) {
+    if (k === 'b') s += `<path d="${d}" fill="#000" fill-rule="evenodd"/>`;
+    else if (k === 'l' || k === 'r') s += `<path d="${d}" fill="none" stroke="#000" stroke-width="${k === 'r' ? 4 : 2.4}" stroke-linecap="round"/>`;
+  }
+  s += '</g>';
+  // ink outlines, under everything
+  for (const [k, d] of parts) {
+    if (k === 'b') s += `<path d="${d}" fill="${ink}" fill-rule="evenodd" stroke="${ink}" stroke-width="2.1" stroke-linejoin="round"/>`;
+    else if (k === 'l') s += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if (k === 'r') s += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="4.2" stroke-linecap="round"/>`;
+  }
+  // the lines (grips, strings, guards) in leather and steel, lit along their length
+  for (const [k, d] of parts) if (k === 'l') s += `<path d="${d}" fill="none" stroke="url(#ln${id})" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // rods: a wooden (or white, for an Eternal) shaft with a bright line down it
+  for (const [k, d] of parts) if (k === 'r') s += `<path d="${d}" fill="none" stroke="url(#bd${id})" stroke-width="2.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${lighten(metal, 0.7)}" stroke-opacity="0.55" stroke-width="0.5" stroke-linecap="round" transform="translate(0.35 -0.35)"/>`;
+  // the bodies: lit metal, then a bevel that catches the light, then a sheen across them
+  for (const [k, d] of parts) if (k === 'b') s += `<path d="${d}" fill="url(#bd${id})" fill-rule="evenodd" stroke="url(#bd${id})" stroke-width="0.7" stroke-linejoin="round"/>`;
+  s += `<g clip-path="url(#cl${cid})">`;
+  // brushed grain, and a cool light on the side away from the sun
+  s += `<rect x="-2" y="-2" width="28" height="28" fill="url(#gr${id})"/>`;
+  for (const [k, d] of parts) if (k === 'b') s += `<path d="${d}" fill="none" stroke="url(#cr${id})" stroke-width="1.2" stroke-linejoin="round"/>`;
+  for (const [k, d] of parts) if (k === 'b') s += `<path d="${d}" fill="none" stroke="url(#rm${id})" stroke-width="1.1" stroke-linejoin="round"/>`;
+  s += `<path d="M-4 14L14 -4L18 -4L-4 18Z" fill="#fff" fill-opacity="0.16"/><path d="M2 22L22 2L23.5 2L2 23.5Z" fill="#fff" fill-opacity="0.08"/>`;
+  for (const [k, d] of parts) if (k === 'b') s += `<path d="${d}" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="0.9" transform="translate(-0.45 0.45)"/>`;
+  s += '</g>';
+  // runes and edges that glow, and gems, last
+  for (const [k, d] of parts) if (k === 'a') s += `<path d="${d}" fill="none" stroke="${acc}" stroke-width="2.4" stroke-opacity="0.55" stroke-linecap="round" filter="url(#gl${id})"/><path d="${d}" fill="none" stroke="${lighten(acc, 0.35)}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (const [k, d] of parts) if (k === 'f') s += `<path d="${d}" fill="${acc}" fill-opacity="${glow ? 0.9 : 0.6}" filter="url(#gl${id})"/><path d="${d}" fill="url(#gm${id})" stroke="${ink}" stroke-width="0.45"/>`;
+  return s + `<defs><clipPath id="cl${cid}">${body.map(([, d]) => `<path d="${d}" clip-rule="evenodd" fill-rule="evenodd"/>`).join('')}</clipPath></defs>`;
+}
+
+const pcache = new Map();
+/**
+ * (1.7) An item's painted icon: a whole <svg> (viewBox 0 0 64 64), its tile, frame and object, or '' if it has
+ * no picture of its own.
+ */
+export function paintedIcon(item) {
+  if (!item || !item.slot) return '';
+  const r = RARITIES[item.rarity] || RARITIES[0];
+  const { a, mat, key } = artFor(item);
+  if (!a || (!a.solo && !a.mirror)) return '';
+  const tier = item.eternal ? 'et' : r.effect ? 'imm' : String(item.rarity || 0);
+  const ck = key + '|' + tier;
+  if (pcache.has(ck)) return pcache.get(ck);
+  const id = 'pi' + (++uid).toString(36);
+  const rc = item.eternal ? '#ff3d4f' : r.color;
+  const imm = !!r.effect && !item.eternal, et = !!item.eternal;
+  const glow = imm || et || (item.rarity || 0) >= 4;
+  // the body's light: bright at the top right, deep at the bottom left
+  const f = mat.f;
+  const defs = `<defs>
+    <radialGradient id="bg${id}" cx="50%" cy="36%" r="72%"><stop offset="0" stop-color="${mix(rc, '#1a1622', et ? 0.5 : imm ? 0.7 : 0.62)}"/><stop offset="0.55" stop-color="${mix(rc, '#0f0d15', 0.84)}"/><stop offset="1" stop-color="#07060a"/></radialGradient>
+    <linearGradient id="bd${id}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(f, 0.55)}"/><stop offset="0.45" stop-color="${f}"/><stop offset="1" stop-color="${darken(f, 0.55)}"/></linearGradient>
+    <linearGradient id="rm${id}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ln${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${darken(mix(f, '#6a5038', 0.5), 0.2)}"/><stop offset="1" stop-color="${lighten(mix(f, '#c8bca6', 0.5), 0.25)}"/></linearGradient>
+    <radialGradient id="gm${id}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset="0.35" stop-color="${lighten(mat.a, 0.35)}"/><stop offset="1" stop-color="${darken(mat.a, 0.35)}"/></radialGradient>
+    <pattern id="gr${id}" width="1.1" height="1.1" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0.3H1.1" stroke="#fff" stroke-opacity="0.05" stroke-width="0.2"/><path d="M0 0.85H1.1" stroke="#000" stroke-opacity="0.045" stroke-width="0.18"/></pattern>
+    <linearGradient id="cr${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#9ec8ff" stop-opacity="0.55"/><stop offset="0.4" stop-color="#9ec8ff" stop-opacity="0"/></linearGradient>
+    <filter id="sh${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="0.7"/></filter>
+    <filter id="gl${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.85"/></filter>
+    <radialGradient id="hl${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${rc}" stop-opacity="${et || imm ? 0.55 : 0.32}"/><stop offset="1" stop-color="${rc}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fr${id}" x1="0" y1="0" x2="1" y2="1">${et
+      ? `<stop offset="0" stop-color="#fff"/><stop offset="0.3" stop-color="#ff3d4f"/><stop offset="0.55" stop-color="#fff0f2"/><stop offset="0.8" stop-color="#8a0f20"/><stop offset="1" stop-color="#fff"/><animateTransform attributeName="gradientTransform" type="rotate" from="0 0.5 0.5" to="360 0.5 0.5" dur="3s" repeatCount="indefinite"/>`
+      : imm ? '<stop offset="0" stop-color="#fff6d6"/><stop offset="0.35" stop-color="#ffd24a"/><stop offset="0.7" stop-color="#8a5a12"/><stop offset="1" stop-color="#ffe9a0"/>'
+      : `<stop offset="0" stop-color="${lighten(rc, 0.35)}"/><stop offset="1" stop-color="${darken(rc, 0.3)}"/>`}</linearGradient>
+  </defs>`;
+  // the tile: lit from behind the object, a vignette, and for the great ones rays of light
+  let tile = `<rect x="1" y="1" width="62" height="62" rx="8" fill="url(#bg${id})"/>`;
+  if (imm || et) {
+    let rays = '';
+    for (let i = 0; i < 12; i++) { const ang = (i / 12) * Math.PI * 2; rays += `M32 26L${(32 + Math.cos(ang - 0.08) * 46).toFixed(1)} ${(26 + Math.sin(ang - 0.08) * 46).toFixed(1)}L${(32 + Math.cos(ang + 0.08) * 46).toFixed(1)} ${(26 + Math.sin(ang + 0.08) * 46).toFixed(1)}Z`; }
+    tile += `<g opacity="${et ? 0.2 : 0.11}"><path d="${rays}" fill="${et ? '#fff' : '#ffe9a0'}">${et ? '<animateTransform attributeName="transform" type="rotate" from="0 32 26" to="360 32 26" dur="24s" repeatCount="indefinite"/>' : ''}</path></g>`;
+  }
+  if ((item.rarity || 0) >= 5 || imm || et) {
+    // a faint circle of runes behind the object
+    let ticks = '';
+    for (let i = 0; i < 24; i++) { const ang = (i / 24) * Math.PI * 2, r1 = i % 2 ? 22.5 : 21.5; ticks += `M${(32 + Math.cos(ang) * r1).toFixed(1)} ${(31 + Math.sin(ang) * r1).toFixed(1)}L${(32 + Math.cos(ang) * 24.5).toFixed(1)} ${(31 + Math.sin(ang) * 24.5).toFixed(1)}`; }
+    tile += `<g fill="none" stroke="${lighten(rc, 0.3)}" stroke-opacity="${et ? 0.4 : 0.3}"><circle cx="32" cy="31" r="24.5" stroke-width="0.6"/><circle cx="32" cy="31" r="20.5" stroke-width="0.5" stroke-dasharray="2 3"/><path d="${ticks}" stroke-width="0.7"/>${et ? '<animateTransform attributeName="transform" type="rotate" from="0 32 31" to="-360 32 31" dur="40s" repeatCount="indefinite"/>' : ''}</g>`;
+  }
+  if ((item.rarity || 0) >= 3 || imm || et) {
+    // motes of light drifting up
+    for (const [x, y, rr, d] of [[16, 50, 0.9, 0], [46, 54, 0.7, 1.1], [27, 56, 0.6, 2.0], [52, 44, 0.8, 0.6], [11, 38, 0.6, 1.6]]) tile += `<circle cx="${x}" cy="${y}" r="${rr}" fill="${lighten(rc, 0.5)}"><animate attributeName="cy" values="${y};${y - 14}" dur="3.2s" begin="${d}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.9;0" dur="3.2s" begin="${d}s" repeatCount="indefinite"/></circle>`;
+  }
+  tile += `<circle cx="32" cy="30" r="26" fill="url(#hl${id})">${et ? '<animate attributeName="opacity" values="0.7;1;0.7" dur="2.2s" repeatCount="indefinite"/>' : ''}</circle>`;
+  // the object, on a 24 grid scaled up to fill the tile
+  let obj = '';
+  if (a.solo) obj = paintObject(a.solo, mat, id, glow);
+  else if (a.mirror) obj = `<g transform="matrix(-1 0 0 1 24 0)">${paintObject(a.mirror, mat, id, glow, id + 'm')}</g>${paintObject(a.mirror, mat, id, glow)}`;
+  if (a.extra) obj += paintObject(a.extra, mat, id, glow, id + 'x');
+  // glints for the great ones
+  let glints = '';
+  if (imm || et) {
+    const gc = et ? '#fff' : '#fff6d6';
+    for (const [x, y, s2, d] of [[12, 12, 2.2, 0], [53, 16, 1.6, 0.7], [50, 51, 1.9, 1.3], [14, 50, 1.3, 1.9]]) glints += `<path d="${spark(x, y, s2)}" fill="${gc}"><animate attributeName="opacity" values="0;1;0" dur="2.4s" begin="${d}s" repeatCount="indefinite"/></path>`;
+  }
+  // the frame: the rarity's colour, a bevel, a dark inner line; corner ornaments for Immortals and Eternals
+  let frame = `<rect x="1.5" y="1.5" width="61" height="61" rx="7.5" fill="none" stroke="url(#fr${id})" stroke-width="${imm || et ? 2.6 : 1.8}"/>`;
+  frame += `<rect x="3.6" y="3.6" width="56.8" height="56.8" rx="5.8" fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="1"/>`;
+  frame += `<path d="M9 2.6H55" stroke="#fff" stroke-opacity="0.22" stroke-width="0.8" fill="none"/>`;
+  if (imm || et) {
+    const oc = et ? '#fff' : '#fff2c0', od = et ? '#ff3d4f' : '#b8861c';
+    for (const [x, y] of [[5, 5], [59, 5], [5, 59], [59, 59]]) frame += `<path d="M${x} ${y - 4}L${x + 4} ${y}L${x} ${y + 4}L${x - 4} ${y}Z" fill="${od}" stroke="${oc}" stroke-width="0.9"/><circle cx="${x}" cy="${y}" r="1.1" fill="${oc}"/>`;
+  }
+  const svg = `<svg class="paint" viewBox="0 0 64 64" aria-hidden="true">${defs}${tile}<g transform="translate(5.5 5.2) scale(2.2)">${obj}</g>${glints}${frame}</svg>`;
+  pcache.set(ck, svg);
+  return svg;
+}

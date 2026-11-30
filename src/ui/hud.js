@@ -5,7 +5,7 @@ import { holdToRank } from '../input.js'; // (0.91.1)
 // The heads-up display: health and EXP bars, ability bar with ranks, wave and
 // boss status, enemy health bars, floating combat text, banners and hints.
 // Plain DOM on top of the 3D canvas.
-import { itemIconInner } from './itemicons.js';
+import { itemIconInner, paintedIcon } from './itemicons.js';
 import { steadyRatings, signed } from '../power.js';
 import { AFFIXES, wishNeed } from '../sim/endgame.js';
 import { remnantName } from '../sim/surprises.js';
@@ -166,6 +166,8 @@ export function setGearClass(cls) {
 export function gearIcon(slotOrItem) {
   const item = typeof slotOrItem === 'object' && slotOrItem ? slotOrItem : null;
   const slot = item ? item.slot : slotOrItem;
+  const painted = item && paintedIcon(item); // (1.7) painted: tile, frame, a lit object (League-style)
+  if (painted) return painted;
   const own = item && itemIconInner(item); // (0.61.2) every named item has its own picture
   if (own) return `<svg viewBox="0 0 24 24" aria-hidden="true">${own}</svg>`;
   const set = GEAR_ICONS[(item && item.cls) || gearClass] || GEAR_ICONS.warrior;

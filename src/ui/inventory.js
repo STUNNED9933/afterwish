@@ -26,7 +26,7 @@ export function itemTooltip(item, compareTo) {
   const rarity = RARITIES[item.rarity];
   const stats = itemStats(item);
   const keys = Object.keys(stats);
-  const pic = paintedIcon(item); // (1.7) the item's picture beside its name, as a shop would show it
+  const pic = paintedIcon(item, item.effect && EFFECTS[item.effect] && !EFFECTS[item.effect].unique ? gearSpecNow() : null); // (1.7) the item's picture beside its name, as a shop would show it
   let html = `<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${itemName(item)}</div><div class="tt-meta">${rarity.name} ${itemTypeName(item)} &middot; item level ${item.ilvl} &middot; gear score ${Math.round(itemScore(item))}</div></div></div>`;
   if (item.eternal) html += eternalHead(item) + eternalPassives(item); // (0.75.1) its passives first, where they are seen
   keys.forEach((k, i) => {

@@ -13,7 +13,7 @@ import { CONFIG } from '../config.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { SPECS } from '../sim/talents.js';
-import { RARITIES, itemName } from '../sim/items.js';
+import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
 import { AUGMENTS } from '../sim/augments.js';
 import { GLYPHS, CLASS_HUE } from './skillglyphs.js';
 
@@ -173,7 +173,7 @@ export function setGearClass(cls) {
 export function gearIcon(slotOrItem) {
   const item = typeof slotOrItem === 'object' && slotOrItem ? slotOrItem : null;
   const slot = item ? item.slot : slotOrItem;
-  const painted = item && paintedIcon(item); // (1.7) painted: tile, frame, a lit object (League-style)
+  const painted = item && paintedIcon(item, item.effect && EFFECTS[item.effect] && !EFFECTS[item.effect].unique ? gearSpec : null); // (1.7) painted: tile, frame, a lit object (League-style)
   if (painted) return painted;
   const own = item && itemIconInner(item); // (0.61.2) every named item has its own picture
   if (own) return `<svg viewBox="0 0 24 24" aria-hidden="true">${own}</svg>`;

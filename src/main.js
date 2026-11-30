@@ -35,7 +35,7 @@ import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
-import { WELL, CREDITS, MOMENTS } from './sim/story.js';
+import { WELL, CREDITS, MOMENTS, STORY_SO_FAR } from './sim/story.js';
 import { GLOWS } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
@@ -2557,6 +2557,14 @@ function start(hot = {}) {
     if (talkTo === 'ringstones') return renderRingStones();
     if (talkTo === 'tomashusk') return renderTomasHusk();
     if (talkTo === 'crack') return renderCrack(); // (1.0) the Verge
+    if (talkTo === 'tear') { // (1.7) Lacuna's tear: what it is, as far as anyone can say
+      $('talk-role').textContent = world.map && world.map.id === 'tear' ? 'Where Ilse fell' : 'The Tear Glade';
+      $('talk-name').textContent = 'The tear';
+      $('talk-keys').classList.add('hidden');
+      $('talk-quests').innerHTML = '';
+      $('talk-line').textContent = world.questState('l_vesper') === 'done' ? 'It is narrower than it was. Since the day Ilse fell it has been closing, a hair at a time, the way a cut closes. When you stand near it the fog at the edge of your sight goes still, and listens.' : SIGNS.l_tear.text;
+      return;
+    }
     if (world.keepVisit && (talkTo === 'keepaltar' || talkTo === 'seraph' || talkTo === 'wishes' || String(talkTo).startsWith('hall_') || WORKS[talkTo] || SETTLERS[talkTo])) {
       // (0.82.2) a friend's keep: theirs to tend
       $('talk-role').textContent = "A friend's keep";
@@ -2825,6 +2833,9 @@ function start(hot = {}) {
       + `<p class="setting-desc">${done} quest${done === 1 ? '' : 's'} completed.</p>`;
     renderAvailable();
     $('journal-lore-head').textContent = `What the road remembers · ${p.signs.length} of ${SIGN_IDS.length}`;
+    // (1.7) the story so far, in plain words, as far as this hero has come
+    const told = STORY_SO_FAR.filter((s) => !s.after || world.questState(s.after) === 'done' || (s.after === 'unwish' && world.afterWish()));
+    $('journal-story').innerHTML = told.map((s) => `<div class="so-far"><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></div>`).join('') + (told.length < STORY_SO_FAR.length ? '<p class="setting-desc">More is written here as the story goes on.</p>' : '');
     $('journal-lore').innerHTML = SIGN_IDS.map((id) => {
       const sg = SIGNS[id];
       return p.signs.includes(id)
@@ -4784,8 +4795,9 @@ function start(hot = {}) {
   });
   for (const id of ['btn-talk-close', 'btn-read-close', 'btn-journal-close', 'btn-casebook-close', 'btn-talents-close']) $(id).addEventListener('click', () => setMode('play'));
   // (1.0) the journal's right side: the quests you could take up, or what the road remembers
-  for (const [btn, show] of [['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap']]) $(btn).addEventListener('click', () => {
-    for (const [b, el] of [['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap']]) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
+  const JTABS = [['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story']]; // (1.7) and the story so far
+  for (const [btn, show] of JTABS) $(btn).addEventListener('click', () => {
+    for (const [b, el] of JTABS) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
   });
   $('btn-casebook').addEventListener('click', () => actions.toggleCasebook());
   caseBadge();

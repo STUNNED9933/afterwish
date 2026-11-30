@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The tear, the story so far, and Immortals of your own (1.7.3)
+
+- **The tear is there to see:** a black wound in the air with dark tendrils clawing out of it, in the glade where you woke and at the Tear. Press G on it to look.
+- **The journal's new tab, "The story so far,"** tells the whole tale in plain words, Chapter 1 and Chapter 2, one part at a time as you reach it. If the Unwish part was hard to follow, it's all laid out there.
+- **Every Immortal shows whose it is.** Its runes, gems and halo take your subclass's colour, and a badge in the corner shows its mark: a drop of blood, a shield, a crosshair, a feather, a crescent moon, a mask, a flame or a snowflake. Forty Immortals, forty looks.
+
 ### Lacuna, lived in (1.7.2)
 
 - **Story moments.** At Chapter 2's turning points (waking in the glade, the Hounds' first look at you, a year passing, Ilse's fall, the eye behind the wards), a few lines play in portrait dialogue at the bottom of the screen while the game carries on. Click for the next line.

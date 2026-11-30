@@ -464,19 +464,40 @@ function paintObject(parts, mat, id, glow, cid = id) {
   return s + `<defs><clipPath id="cl${cid}">${body.map(([, d]) => `<path d="${d}" clip-rule="evenodd" fill-rule="evenodd"/>`).join('')}</clipPath></defs>`;
 }
 
+// (1.7) An Immortal's name and power follow the subclass that wears it (Bloodreaver, Wardbreaker...): a badge in
+// the corner says whose it is now, so each of the forty reads as its own.
+const SPEC_EMBLEM = {
+  berserker: { c: '#ff5a5a', d: 'M0 -4.6C2.6 -1.2 3.2 0.6 3.2 1.6A3.2 3.2 0 0 1 -3.2 1.6C-3.2 0.6 -2.6 -1.2 0 -4.6Z' }, // a drop of blood
+  bulwark: { c: '#d8dde6', d: 'M0 -4.4L3.8 -2.8V0.6C3.8 2.8 2 4.2 0 4.8C-2 4.2 -3.8 2.8 -3.8 0.6V-2.8Z' }, // a shield
+  sharpshooter: { c: '#9ff0d8', d: 'M0 -4.6V-1.6M0 1.6V4.6M-4.6 0H-1.6M1.6 0H4.6', ring: 2.8 }, // a crosshair
+  windrunner: { c: '#d6fff0', d: 'M-3.6 3.6C-1 1 1.4 -1.6 3.8 -4.2C2.4 -0.6 0.4 2 -1.6 3.6Z M-1.2 1.2L0.8 1.6M0.4 -0.6L2.2 -0.2' }, // a feather
+  assassin: { c: '#c9a8ff', d: 'M1.2 -4.4A4.4 4.4 0 1 0 4.4 1.8A3.4 3.4 0 1 1 1.2 -4.4Z' }, // a crescent moon
+  shadowdancer: { c: '#e0c8ff', d: 'M-4.4 -1.2Q0 -3.2 4.4 -1.2Q4 2.6 1 2.4L0 1.4L-1 2.4Q-4 2.6 -4.4 -1.2Z M-2.4 -0.2L-1 0.4M2.4 -0.2L1 0.4' }, // a mask
+  pyromancer: { c: '#ffb070', d: 'M0 -4.8C2.4 -2 3.4 0 3 2C2.6 3.8 1.4 4.6 0 4.6C-1.4 4.6 -2.6 3.8 -3 2C-3.2 0.4 -2 -0.8 -1.2 -1.6C-1 0 -0.4 0.6 0.2 0.8C0.8 -1 0.6 -2.8 0 -4.8Z' }, // a flame
+  frostbinder: { c: '#bfe8ff', d: 'M0 -4.6V4.6M-4 -2.3L4 2.3M-4 2.3L4 -2.3M-1.2 -3.6L0 -2.4L1.2 -3.6M-1.2 3.6L0 2.4L1.2 3.6' }, // a snowflake
+};
+function emblem(spec) {
+  const e = SPEC_EMBLEM[spec];
+  if (!e) return '';
+  const lined = !!e.ring || spec === 'sharpshooter' || spec === 'frostbinder' || spec === 'windrunner' || spec === 'shadowdancer';
+  return `<g transform="translate(51 51)"><circle r="8.6" fill="#120f18" stroke="#ffd24a" stroke-width="1.4"/><circle r="7" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="0.8"/>${e.ring ? `<circle r="${e.ring}" fill="none" stroke="${e.c}" stroke-width="1.2"/>` : ''}<path d="${e.d}" fill="${lined && spec !== 'windrunner' && spec !== 'shadowdancer' ? 'none' : e.c}" stroke="${e.c}" stroke-width="${lined ? 1.2 : 0.6}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+}
+
 const pcache = new Map();
 /**
  * (1.7) An item's painted icon: a whole <svg> (viewBox 0 0 64 64), its tile, frame and object, or '' if it has
- * no picture of its own.
+ * no picture of its own. `spec`: the subclass wearing it (an Immortal shows its badge).
  */
-export function paintedIcon(item) {
+export function paintedIcon(item, spec = null) {
   if (!item || !item.slot) return '';
   const r = RARITIES[item.rarity] || RARITIES[0];
   const { a, mat, key } = artFor(item);
   if (!a || (!a.solo && !a.mirror)) return '';
   const tier = item.eternal ? 'et' : r.effect ? 'imm' : String(item.rarity || 0);
-  const ck = key + '|' + tier;
+  const badge = r.effect && !item.eternal && item.effect && SPEC_EMBLEM[spec] ? spec : null; // (only the Immortals whose power follows the subclass)
+  const ck = key + '|' + tier + '|' + (badge || '');
   if (pcache.has(ck)) return pcache.get(ck);
+  const sc = badge ? SPEC_EMBLEM[badge].c : null; // the subclass's colour in its runes, gems and halo
   const id = 'pi' + (++uid).toString(36);
   const rc = item.eternal ? '#ff3d4f' : r.color;
   const imm = !!r.effect && !item.eternal, et = !!item.eternal;
@@ -488,12 +509,12 @@ export function paintedIcon(item) {
     <linearGradient id="bd${id}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lighten(f, 0.55)}"/><stop offset="0.45" stop-color="${f}"/><stop offset="1" stop-color="${darken(f, 0.55)}"/></linearGradient>
     <linearGradient id="rm${id}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <linearGradient id="ln${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${darken(mix(f, '#6a5038', 0.5), 0.2)}"/><stop offset="1" stop-color="${lighten(mix(f, '#c8bca6', 0.5), 0.25)}"/></linearGradient>
-    <radialGradient id="gm${id}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset="0.35" stop-color="${lighten(mat.a, 0.35)}"/><stop offset="1" stop-color="${darken(mat.a, 0.35)}"/></radialGradient>
+    <radialGradient id="gm${id}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset="0.35" stop-color="${lighten(sc || mat.a, 0.35)}"/><stop offset="1" stop-color="${darken(sc || mat.a, 0.35)}"/></radialGradient>
     <pattern id="gr${id}" width="1.1" height="1.1" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0.3H1.1" stroke="#fff" stroke-opacity="0.05" stroke-width="0.2"/><path d="M0 0.85H1.1" stroke="#000" stroke-opacity="0.045" stroke-width="0.18"/></pattern>
     <linearGradient id="cr${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#9ec8ff" stop-opacity="0.55"/><stop offset="0.4" stop-color="#9ec8ff" stop-opacity="0"/></linearGradient>
     <filter id="sh${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="0.7"/></filter>
     <filter id="gl${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.85"/></filter>
-    <radialGradient id="hl${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${rc}" stop-opacity="${et || imm ? 0.55 : 0.32}"/><stop offset="1" stop-color="${rc}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="hl${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${sc ? mix(rc, sc, 0.55) : rc}" stop-opacity="${et || imm ? 0.55 : 0.32}"/><stop offset="1" stop-color="${rc}" stop-opacity="0"/></radialGradient>
     <linearGradient id="fr${id}" x1="0" y1="0" x2="1" y2="1">${et
       ? `<stop offset="0" stop-color="#fff"/><stop offset="0.3" stop-color="#ff3d4f"/><stop offset="0.55" stop-color="#fff0f2"/><stop offset="0.8" stop-color="#8a0f20"/><stop offset="1" stop-color="#fff"/><animateTransform attributeName="gradientTransform" type="rotate" from="0 0.5 0.5" to="360 0.5 0.5" dur="3s" repeatCount="indefinite"/>`
       : imm ? '<stop offset="0" stop-color="#fff6d6"/><stop offset="0.35" stop-color="#ffd24a"/><stop offset="0.7" stop-color="#8a5a12"/><stop offset="1" stop-color="#ffe9a0"/>'
@@ -519,9 +540,10 @@ export function paintedIcon(item) {
   tile += `<circle cx="32" cy="30" r="26" fill="url(#hl${id})">${et ? '<animate attributeName="opacity" values="0.7;1;0.7" dur="2.2s" repeatCount="indefinite"/>' : ''}</circle>`;
   // the object, on a 24 grid scaled up to fill the tile
   let obj = '';
-  if (a.solo) obj = paintObject(a.solo, mat, id, glow);
-  else if (a.mirror) obj = `<g transform="matrix(-1 0 0 1 24 0)">${paintObject(a.mirror, mat, id, glow, id + 'm')}</g>${paintObject(a.mirror, mat, id, glow)}`;
-  if (a.extra) obj += paintObject(a.extra, mat, id, glow, id + 'x');
+  const m2 = sc ? { ...mat, a: sc } : mat;
+  if (a.solo) obj = paintObject(a.solo, m2, id, glow);
+  else if (a.mirror) obj = `<g transform="matrix(-1 0 0 1 24 0)">${paintObject(a.mirror, m2, id, glow, id + 'm')}</g>${paintObject(a.mirror, m2, id, glow)}`;
+  if (a.extra) obj += paintObject(a.extra, m2, id, glow, id + 'x');
   // glints for the great ones
   let glints = '';
   if (imm || et) {
@@ -536,7 +558,7 @@ export function paintedIcon(item) {
     const oc = et ? '#fff' : '#fff2c0', od = et ? '#ff3d4f' : '#b8861c';
     for (const [x, y] of [[5, 5], [59, 5], [5, 59], [59, 59]]) frame += `<path d="M${x} ${y - 4}L${x + 4} ${y}L${x} ${y + 4}L${x - 4} ${y}Z" fill="${od}" stroke="${oc}" stroke-width="0.9"/><circle cx="${x}" cy="${y}" r="1.1" fill="${oc}"/>`;
   }
-  const svg = `<svg class="paint" viewBox="0 0 64 64" aria-hidden="true">${defs}${tile}<g transform="translate(5.5 5.2) scale(2.2)">${obj}</g>${glints}${frame}</svg>`;
+  const svg = `<svg class="paint" viewBox="0 0 64 64" aria-hidden="true">${defs}${tile}<g transform="translate(5.5 5.2) scale(2.2)">${obj}</g>${glints}${frame}${badge ? emblem(badge) : ''}</svg>`;
   pcache.set(ck, svg);
   return svg;
 }

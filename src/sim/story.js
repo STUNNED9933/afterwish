@@ -256,7 +256,7 @@ export const SIGNS = {
 };
 // Chapter 2 (1.7): Lacuna's signs
 Object.assign(SIGNS, {
-  l_tear: { map: 'glade', spot: [-12, 6], title: 'The tear', text: 'A thin rip in the air, taller than a door, its edges white and slow, like frost forming backwards. Through it, nothing: not dark, just nothing.\n\nYou know this. You do not know how you know this. The fog at the edge of your sight thickens when you look too long.' },
+  l_tear: { map: 'glade', spot: [-17, 7], title: 'The tear', text: 'A thin rip in the air, taller than a door, its edges white and slow, like frost forming backwards. Through it, nothing: not dark, just nothing.\n\nYou know this. You do not know how you know this. The fog at the edge of your sight thickens when you look too long.' },
   l_cloth: { map: 'glade', spot: [-30, -4], title: 'A scrap of cloth', text: 'White cloth threaded with gold, burned along one edge, caught in the grass where you woke.\n\nIt is the finest thing in the glade. It smells, very faintly, of a fire in a hall of white stone.' },
   l_roll: { map: 'sunmere', spot: [10.6, -2.4], title: 'The watch-house roll', text: 'MISSING, this season: four children. Found: two (the Mallow twins, asleep in a hayloft). Still missing: Tam Abbot, nine, red hair. Elsie Crane, six, walks with a limp.\n\nNone of them is you. Underneath, in Juni\'s hand: we checked anyway.' },
   l_temple: { map: 'sunmere', spot: [-10.4, 3.6], title: "The temple's book of the lost", text: 'Every name the temple has been asked to pray for since spring. Forty-one names, in forty-one hands.\n\nNot one of them asks after a child who came out of a glade with fog in their eyes.' },
@@ -385,6 +385,28 @@ export const BOSS_LINES = {
     death: 'Enough. Yes. Enough.',
   },
 };
+
+/**
+ * (1.7) The story so far, in plain words, for the journal: each part once its quest is done (no `after`: from the
+ * start). Written so the whole tale can be followed without having caught every sign and line.
+ */
+export const STORY_SO_FAR = [
+  { title: 'Haven', text: 'You live in Haven, at the foot of a mountain, with Elder Wren and the others who came down it. Out on the road are the Husks: people who cannot die, still walking.' },
+  { after: 'stones', title: 'A queen, a sick child, a star', text: 'This was Votum, a land where what people want hard enough comes true. Queen Maren kept its last bright kingdom, Asterfell, at peace. Her child fell sick, and no physician could say why. A star fell on the mountain, and she carried the child up to it.' },
+  { after: 'stair', title: 'The wish', text: 'At the top, Maren asked: let nothing I love be taken from me. The star filled the child with more than a child can hold, and it burst out of them, down the mountain, like light. It would have killed everyone. But nothing she loved could be taken, and she loved them all, so nobody died. They stayed, and wore out: the Husks. The child was you. That is why you always wake up in Haven.' },
+  { after: 'unmade', title: 'Your mother', text: 'The Unmade at the top of the mountain is Maren, still holding on. Putting her down only lets her sleep a while: the wish holds for as long as she loves you, and she always will.' },
+  { after: 'survey', title: 'How it can end', text: 'Brother Tobin, the royal physician, found the only way out. The wish holds on to you, the one she loved most. It cannot be broken, but it can be given back: at the Starwell, where the star came down, you can ask for nothing to be kept for you. With nothing left to hold, the wish lets go, and everyone it held can rest.' },
+  { after: 'unwish', title: 'After the wish', text: 'You gave it back. The Husks lay down in the night. And still the mountain had more to tell.' },
+  { after: 'deep1', title: 'Under the mountain', text: 'It was never a fever. The court wanted the heir gone, and in Votum wanting is never only a thought. Someone fed that wanting on purpose. Under the mountain, six old things had grown out of everything Votum ever wanted: the Primordials. The star was one of them.' },
+  { after: 'deep6q', title: 'Enough', text: 'You went down past all six of them, to the bottom, and told the last one: enough. Your name holds still now.' },
+  { after: 'sky1', title: 'The Granted', text: 'Long ago a few people drank from what grew under the mountain, and rose above it: the Granted. A queen they could not move was in their way, so they fed her court\'s greed until it reached your cradle. They live in Caelum, above the sky.' },
+  { after: 'sky4', title: 'No', text: 'You climbed to the top of the sky and told the Granted no. On the Verge, past the keep, a crack in the air began to widen.' },
+  { after: 'l_wake', title: 'Lacuna', text: 'Through the crack is another world, Lacuna: bright, busy, full of ordinary magic. You woke in a glade beside a tear in the air, with a fog where your memories should be. Four adventurers, the Iron Hounds, found you.' },
+  { after: 'l_asking', title: 'The Hounds', text: 'Nobody came looking for you. Rowan, Ilse, Juni and Sorrel kept you anyway. Juni named you Sprout.' },
+  { after: 'l_telling', title: 'Three, and no element', text: 'In Lacuna everyone\'s magic is read once, by the Guild\'s Telling Glass, and is fixed for life. Yours read three, with no element at all, and the sand you touched turned black and stood up in a line.' },
+  { after: 'l_vesper', title: 'When it counted', text: 'A year later, Vesper of the Unbound came for you at the glade. Ilse stepped in front of his blow. Something woke in you when she fell, and Vesper did not survive it.' },
+  { after: 'l_letter', title: 'The Ninth Hand', text: 'Ash in the beasts made a ring around Sunmere. At the watchtower something vast looked at you through the Unbound\'s wards, and something in you shut the door on it. Thessaly of the Ninth Hand asked you and the Hounds to join them. That is where the story stands.' },
+];
 
 /**
  * (1.7) Story moments: a few lines in portrait dialogue at the story's turning points (no cutscenes). Keyed by

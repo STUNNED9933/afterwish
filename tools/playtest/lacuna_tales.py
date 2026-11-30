@@ -99,7 +99,8 @@ with sync_playwright() as pw:
             if kind == 'talk':
                 w = bot(f"taleWho('{s['who']}')")
                 if not w: finding(tid, 'bad', f'{s["who"]} is not there for step {k or 0}'); break
-                tp(w['x'] + 0.6, w['z'] + 1.2); time.sleep(0.9)
+                tp(w['x'] + 0.6, w['z'] + 1.2)
+                pg.evaluate(f"() => window.land.__look({math.atan2(-1.2, -0.6)}, 0.1, 4)"); time.sleep(0.9)  # (facing them, as a player would)
                 use = bot('state()').get('use')
                 pg.keyboard.press('KeyF'); time.sleep(0.8)
                 if not bot('state()').get('scene') and at_step()[0] == k:

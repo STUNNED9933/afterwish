@@ -2774,13 +2774,13 @@ function duchessShow() {
   }
 }
 function goatSnub() {
-  sound.play('ui');
+  sound.play('bleat', goat.x, goat.z, { n: 1 });
   goat.a += Math.PI; // (she turns her back)
   goat.graze = 2.5;
   note('Duchess will not come when called. (It says so on the sign.)');
 }
 function goatLead() {
-  sound.play('ui');
+  sound.play('bleat', goat.x, goat.z);
   goat.follow = true; goat.wait = false; goat.graze = 0; goat.nib = 9;
   note('Duchess sniffs the clover, considers you for a long moment, and follows. At her own pace.');
   showQuest();
@@ -2794,7 +2794,7 @@ function duchessTick(dt) {
     if (goat.wait) { if (d < 9) goat.wait = false; }
     else if (d > 24) { goat.wait = true; note('Duchess has found something to eat. Go back for her.'); }
     if (!goat.wait) {
-      if ((goat.nib -= dt) <= 0 && d < 14) { goat.graze = 2.2; goat.nib = 12 + Math.random() * 14; floatWord(goat.x, goat.z, 'munch'); }
+      if ((goat.nib -= dt) <= 0 && d < 14) { goat.graze = 2.2; goat.nib = 12 + Math.random() * 14; floatWord(goat.x, goat.z, 'munch'); if (Math.random() < 0.4) sound.play('bleat', goat.x, goat.z, { n: 1 }); }
       if (goat.graze <= 0 && d > 2.4) { tx = me.x; tz = me.z; speed = Math.min(9.5, 1.4 + (d - 2.4) * 1.3); }
     }
     if (Math.hypot(goat.x - GOAT_HOME.x, goat.z - GOAT_HOME.z) < TALES.duchess.steps[2].r) {

@@ -373,6 +373,15 @@
   #drill { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 3; padding: 6px 14px; background: rgba(10, 14, 24, 0.78); border: 1px solid rgba(255, 210, 74, 0.5); border-radius: 10px; color: #f3f6ff; font: 600 13px system-ui; text-align: center; pointer-events: none; }
   #drill b { display: block; color: #ffd24a; font-size: 12px; letter-spacing: 0.04em; }
   body.scene #drill { display: none !important; }
+  /* (1.5.14) bug reports */
+  #bug { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4, 6, 12, 0.55); }
+  #bug .bug-card { width: min(560px, 92vw); padding: 16px 18px; border-radius: 12px; background: #141a28; color: #e8edf7; box-shadow: 0 10px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 10px; font: 14px system-ui; }
+  #bug img { width: 100%; border-radius: 6px; }
+  #bug textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 8px; border-radius: 6px; border: 1px solid #3a4560; background: #0c111c; color: #fff; font: 14px system-ui; }
+  #bug .bug-row { display: flex; gap: 8px; justify-content: flex-end; }
+  #bug button { padding: 6px 14px; border: 0; border-radius: 6px; background: #2a3450; color: #fff; font: 600 13px system-ui; cursor: pointer; }
+  #bug #bug-save { background: #d8a530; color: #1a1408; }
+  #bug small { color: #8c97ad; }
   /* (1.5.4) the Named collection */
   .gcxh { margin-top: 16px !important; }
   .gcodex { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
@@ -439,7 +448,8 @@
 <div id="hurt"></div>
 <div id="stats">loading…</div>
 <div id="note" class="hidden"></div>
-<div id="menukeys"><button type="button" data-k="gear">Gear <kbd>Tab</kbd><i></i></button><button type="button" data-k="web">Web <kbd>G</kbd></button><button type="button" data-k="journal">Journal <kbd>Z</kbd></button><button type="button" data-k="map">Map <kbd>M</kbd></button><button type="button" data-k="howto">Help <kbd>H</kbd></button></div>
+<div id="menukeys"><button type="button" data-k="gear">Gear <kbd>Tab</kbd><i></i></button><button type="button" data-k="web">Web <kbd>G</kbd></button><button type="button" data-k="journal">Journal <kbd>Z</kbd></button><button type="button" data-k="map">Map <kbd>M</kbd></button><button type="button" data-k="howto">Help <kbd>H</kbd></button><button type="button" data-k="bug">Bug <kbd>B</kbd></button></div>
+<div id="bug" class="hidden"><div class="bug-card"><b>Report a bug</b><img id="bug-shot" alt=""><textarea id="bug-note" rows="3" placeholder="What looks wrong? (optional) · Enter to save, Esc to cancel"></textarea><div class="bug-row"><button type="button" id="bug-cancel">Cancel</button><button type="button" id="bug-save">Save report</button></div><small>Saves one file to your Downloads: this picture, the scene and line, where everyone stands, and your save.</small></div></div>
 <div id="walkchip" class="hidden">Walking · <b>Ctrl</b> or <b>C</b> to run</div>
 <div id="tag">Lacuna · __VERSION__</div>
 <div id="labels"></div>

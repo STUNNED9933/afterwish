@@ -116,6 +116,7 @@ export class WebUI {
         : `${way.length} points away. Click: ${left ? `take ${left} of the way now, ` : ''}and the rest as you level (your goal)${this.h.goal && this.h.goal() === n.id ? ' · it is your goal' : ''}`;
       if (way.length <= left) foot += ' · Shift-click: just make it your goal';
     }
+    if (this.h.look && this.h.look()) foot = n.kind === 'start' ? (n.id === WEB.starts.warrior ? 'The Berserker\'s start (Rowan\'s sword)' : n.id === WEB.starts.archer ? 'The Sharpshooter\'s start (Juni\'s bow)' : '') : 'Yours to take once you have a path';
     this.tip.innerHTML = `<b class="${n.kind}">${n.name || (n.kind === 'small' ? '' : '')}${kind ? ` <small>${kind}</small>` : ''}</b>${describe(n).map((t) => `<span>${t}</span>`).join('')}<em>${foot}</em>`;
     this.tip.style.display = 'block';
     this.tip.style.left = `${Math.min(innerWidth - 300, this.mx + 16)}px`;
@@ -128,7 +129,7 @@ export class WebUI {
    */
   take(goalOnly = false) {
     const n = this.hover;
-    if (!n) return;
+    if (!n || (this.h.look && this.h.look())) return; // (1.5.14) no path yet: only to look at
     const have = this.h.have(), cls = this.h.cls();
     const way = pathTo(have, cls, n.id);
     if (!way || !way.length) return;
@@ -146,7 +147,7 @@ export class WebUI {
 
   refund() {
     const n = this.hover;
-    if (!n) return;
+    if (!n || (this.h.look && this.h.look())) return;
     const have = this.h.have(), cls = this.h.cls();
     const r = refundFrom(have, cls, n.id);
     if (!r) return;
@@ -207,6 +208,7 @@ export class WebUI {
       }
       if (this.hover === n) { c.beginPath(); c.arc(x, y, r + 4, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
     }
+    if (this.h.look && this.h.look()) { this.info.innerHTML = `<b>${this.h.points()}</b> point${this.h.points() === 1 ? '' : 's'} waiting · the web opens to you once you have a path (Rowan's sword or Juni's bow, in the story) · drag to move, wheel to zoom, hover to read`; return; }
     this.info.innerHTML = `<b>${this.left()}</b> point${this.left() === 1 ? '' : 's'} to spend · ${this.h.have().length} taken of ${this.h.points()} · drag to move, wheel to zoom, click to take, right-click to give back`;
   }
 }

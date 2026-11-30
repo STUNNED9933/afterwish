@@ -82,6 +82,27 @@ rarity's colour. Immortals each a bespoke picture; Eternals white and red with a
 - **Gear:** painted icons for every item (`paintedIcon`), the Eternals' own eight pictures, Immortals tinted and
   badged by the wearer's subclass; the picture in the tooltip.
 
+## 1.8: worlds apart (built 30 Nov 2026, 1.8.0 to 1.8.2)
+
+- **Arriving weakened.** The crossing takes most of the hero's strength: 12% on arrival (`LACUNA_MIGHT_BASE`), a
+  little more with each Act I step (`LACUNA_MIGHT`, up to 45% after the Telling Glass), and all of it at once when
+  Vesper falls below half and Ilse steps in front of his blow (`p.lacunaSurge`, the `l_vesper:surge` moment).
+  Lacuna's foes scale to match (to the 5/8 power of it, so a weak hero still has a real fight). Votum is untouched:
+  the strength is "on the other side of the tear" (Sorrel says so in Sorrel's Lesson). The Hounds now find a
+  weakened stranger, not a child: every kid line is rewritten (Juni, Hesta, Harrow, the watch roll, the records hall,
+  the Guild board, the moments).
+- **Beyond (levels 101 to 200).** After An Invitation (`l_letter`), EXP in Lacuna fills `p.beyond` (shown as level
+  100 + Beyond). Each: +2% damage, +1% health, one Beyond point for a skill rank past 20 (to 45, damage only).
+  Lacuna's foes rise 1.2% health and 1% damage a level. Rebirth starts Beyond over. Three bosses as Thessaly's
+  unwritten contracts (`l_beyond1` to `l_beyond3`): the Ash Mother (150, the Ash Den), Marshal Ondra (175, the Ash
+  Court) and What Looks Back (200, the Broken Circle). Ranks past 20 cast with violet rings and sparks that grow every
+  five ranks (`beyondFlourish`).
+- **Dimension Step (V).** The limit break, after Ilse falls: a gauge filled by fighting and parrying; time stops,
+  strings to every foe within 14 m, the hero steps between them, and every cut lands at once (`limitBreak`,
+  `stepLimit`, `CONFIG.LIMIT`).
+- **The crack is violet on both sides; skill indicators are per slot** (Auto, Always, Never).
+- **Hills** (drawn only, docs/design/elevation.md) and **each town its own look** (`src/render/towns.js`).
+
 ### Open, for Ko Ko
 - Act II of Chapter 2: not designed yet. Threads left open for it: the white cloth and the keep of white stone (a
   memory of Votum), the crown under the Unbound's mark, the place where the birds won't sing, what looked through

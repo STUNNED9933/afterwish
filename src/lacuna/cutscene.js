@@ -56,7 +56,9 @@ export class Cutscene {
     if (far) { L = { x: S.x - dx * 3.2, z: S.z - dz * 3.2 }; d = 3.2; }
     // (0.99.23) over a grown-up's shoulder at their height; over the small hero's, low, looking up at whoever speaks
     const small = (to || 'hero') === 'hero' && !far;
-    const look = [S.x - dx * 0.2, small ? 1.5 : who === 'hero' ? 0.85 : 1.42, S.z - dz * 0.2];
+    // (1.5.4) at the speaker's own height: a child (Pell, 1.08 m) was a tuft of hair at the foot of the frame
+    const tall = who === 'hero' ? 1.0 : (CAST[who] && CAST[who].height) || 1.75;
+    const look = [S.x - dx * 0.2, who === 'hero' ? 0.85 : Math.min(small ? 1.5 : 1.42, tall * (small ? 0.86 : 0.8)), S.z - dz * 0.2];
     // (1.4.2) everyone else in the scene: the camera must not stand inside one of them (it stood in Rowan as
     // Thessaly spoke), nor have one between it and the speaker. Try the other shoulder, further back and wider,
     // and take the clearest; anyone still too close is hidden for the shot
@@ -115,7 +117,7 @@ export class Cutscene {
   headOf(who) {
     const at = this.where(who) || (who === 'hero' ? { x: this.ctx.me.x, z: this.ctx.me.z } : null);
     if (!at) return null;
-    return [at.x, heightAt(at.x, at.z) + (who === 'hero' ? 1.0 : 1.55), at.z];
+    return [at.x, heightAt(at.x, at.z) + (who === 'hero' ? 1.0 : Math.min(1.55, ((CAST[who] && CAST[who].height) || 1.75) * 0.9)), at.z];
   }
 
   /** (1.5.1) Something solid of the land (tree, rock, wall) across the line from `cam` [x, y, z] to `who`'s head. */

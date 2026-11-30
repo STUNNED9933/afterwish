@@ -160,6 +160,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Overdue books, a goat called Duchess, and the Named (1.5.4)
+
+- **Two new tales:**
+  - **Overdue**, for Magistra Odile (once you've finished Dear Hesta). Three Guild library books are long overdue: Juni has had the one about bowstrings for four years, Pell has drawn hats on every wolf in his, and Ilse's herbal is at her sister's, full of her notes. Odile has something to say about the Telling Glass at the end. (Magistra's First Spectacles, a helm)
+  - **Will Not Come When Called**, for Old Benno, by the signpost on the east road (the one with the note about a lost goat). Pick purple clover, find Duchess in the east meadow, and lead her home. She follows at her own pace, stops to eat now and then, and waits if you run too far ahead. Afterwards she lives by Benno's gate. (Duchess's Bell)
+- **The Named.** The gear panel lists every unique in the game. The ones you've found show their name and lore, and the rest show only where they come from (a tale, or the land's beasts). A find stays on the list even after you salvage it.
+- **Drills show the lit post plainly:** a gold diamond bobs over it, since the ring on the ground was hidden behind the posts.
+- **Conversations look better:**
+  - the small hero puts his sword or bow out of sight while he talks (he used to hold it out at whoever he spoke to);
+  - the camera aims at the speaker's own height, so Pell is no longer a tuft of hair at the bottom of the frame.
+- **Fixes:**
+  - When a tale you've already started needs someone, talking to them does that, rather than starting a different tale they're offering.
+  - The game's lines and companions' remarks sit above the Gear/Web/Journal/Map/Help buttons; on narrower windows they ran under them.
+
 ### Dear Hesta, and more (1.5.3)
 
 - **A map (M).** The whole land: Sunmere, the Wakewood, Brightwater and the north stones, with where the story leads (gold), the tale you're on (blue), anyone with a tale for you (!), Thessaly's contract (↻), today's mark, and the things you've read. Mute is now Ctrl+M.

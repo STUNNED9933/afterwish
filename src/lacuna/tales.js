@@ -7,8 +7,8 @@
 //   gather  pick `n` of something at `spots` (glints on the ground), out in the land
 //   meet    go to `at` (someone waits there): plays `scene`
 // `cast`: who stands where while the tale is open, by step (`from`, `to`: the steps they are there for).
-import { HOME, HERBS, STAGE_AT_LEAST } from './story.js';
-import { TOWN, TRAINING, heightAt, OLD_ROWAN, CAIRN, townHouses } from './land.js';
+import { HOME, HERBS, STAGE_AT_LEAST, atCrystal } from './story.js';
+import { TOWN, TRAINING, heightAt, OLD_ROWAN, CAIRN, townHouses, GOAT_HOME } from './land.js';
 
 // The Silver Sash's lodging: the yellow house east of the plaza (its door toward the plaza, as the Hounds' is)
 const SASH = { x: 28.0, z: -17.0 };
@@ -42,6 +42,18 @@ export { THESSALY_AT };
 // Brightwater's shrine, where people leave river stones for luck: Ilse's sister lives by the lake
 export const HESTA_AT = { x: 133, z: 86 };
 const SHRINE = { x: 136, z: 89 };
+
+// (1.5.4) Magistra Odile, out in front of the Guild hall (only while her tale wants her there; clear of its door and
+// of the charter on the wall, so E is plainly for her)
+const [ox, oz] = atCrystal(-1.5, -0.6);
+export const ODILE_AT = { x: ox, z: oz };
+
+// (1.5.4) Old Benno, by the signpost on the east road (the note under it: a lost grey goat called Duchess), and where
+// she is: out in the east meadow, eating
+export const BENNO_AT = { x: 113.5, z: -6 };
+export { GOAT_HOME }; // by his gate, tied to a stake (once she is home)
+export const DUCHESS_AT = { x: 165, z: 40 };
+export const CLOVER_AT = [{ x: 138, z: 14 }];
 
 /** Where a tale's cast stand, facing whom (computed: some of them face the hero's way in). */
 const at = (p, face = null, loop = 'idle') => ({ x: p.x, z: p.z, face, loop });
@@ -141,6 +153,43 @@ export const TALES = {
       { kind: 'talk', who: 'rowan', text: 'Rowan wants a word', label: 'Talk to Rowan', scene: letterStart },
       { kind: 'meet', at: HESTA_AT, r: 3.2, text: 'Take Rowan\'s letter to Ilse\'s sister, Hesta (the shrine at Brightwater, south-east)', lead: 'Hesta', scene: letterHesta },
       { kind: 'talk', who: 'rowan', text: 'Give Rowan what Hesta sent', label: 'Give Rowan what Hesta sent', scene: letterEnd },
+    ],
+  },
+  overdue: {
+    name: 'Overdue',
+    giver: 'odile',
+    where: 'Magistra Odile, by the Guild hall\'s door',
+    // once you have taken Rowan's letter to Hesta (the last book is at her house)
+    opens: (s) => !!(s.talesDone && s.talesDone.letter) && STAGE_AT_LEAST(s, 'report') && !['tower', 'wards'].includes(s.stage),
+    xp: 900,
+    keepsake: 'spectacles',
+    cast: {
+      odile: [{ from: 0, to: 4, ...at(ODILE_AT, 'plaza') }],
+      pell: [{ from: 1, to: 2, ...at(PELL_AT, 'plaza') }],
+      hesta: [{ from: 3, to: 3, ...at(HESTA_AT, 'shrine') }],
+    },
+    steps: [
+      { kind: 'talk', who: 'odile', text: 'Magistra Odile wants a word (by the Guild hall\'s door)', label: 'Talk to Magistra Odile', scene: overdueStart },
+      { kind: 'talk', who: 'juni', text: 'Get "On the Proper Care of Bowstrings" back from Juni', label: 'Ask Juni for the book', scene: overdueJuni },
+      { kind: 'talk', who: 'pell', text: 'Get "Beasts of the Wakewood, with Pictures" back from Pell (by the cooper\'s house)', label: 'Ask Pell for the book', scene: overduePell },
+      { kind: 'meet', at: HESTA_AT, r: 3.2, text: 'Ask Hesta for Ilse\'s book (the shrine at Brightwater, south-east)', lead: 'Hesta', scene: overdueHesta },
+      { kind: 'talk', who: 'odile', text: 'Take the three books back to Magistra Odile', label: 'Give Odile the books', scene: overdueEnd },
+    ],
+  },
+  duchess: {
+    name: 'Will Not Come When Called',
+    giver: 'benno',
+    where: 'Old Benno, by the signpost on the east road',
+    // once you have the run of the land, any time but the story's hardest parts
+    opens: (s) => STAGE_AT_LEAST(s, 'ambush') && !['hunt', 'tower', 'wards'].includes(s.stage),
+    xp: 500,
+    keepsake: 'goatbell',
+    cast: { benno: [{ from: 0, to: 3, ...at(BENNO_AT, 'plaza') }] },
+    steps: [
+      { kind: 'talk', who: 'benno', text: 'An old man by the signpost on the east road', label: 'Talk to Old Benno', scene: duchessStart },
+      { kind: 'gather', text: 'Pick a sprig of purple clover (the meadow east of Benno\'s)', n: 1, spots: CLOVER_AT, label: 'Pick the purple clover', look: 'clover', lead: 'Purple clover' },
+      { kind: 'lead', at: DUCHESS_AT, home: GOAT_HOME, r: 4.5, text: 'Find Duchess in the east meadow and lead her home to Benno', label: 'Show Duchess the clover', lead: 'Duchess', homeLead: 'Benno\'s gate' },
+      { kind: 'talk', who: 'benno', text: 'Tell Benno that Duchess is home', label: 'Talk to Old Benno', scene: duchessEnd },
     ],
   },
 };
@@ -407,6 +456,132 @@ async function letterEnd(a) {
   await a.say('rowan', '...These are awful.', { to: 'hero' });
   await a.say('rowan', 'Look. They get better.');
   await a.say('rowan', 'Thank you, Sprout. Go on. I\'m... I\'m fine. Go on.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function overdueStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('odile', 'Rank E, provisional. You will forgive me if I put that to use.', { to: 'hero' });
+  await a.say('odile', 'The Guild keeps a small library. It is small because nobody returns anything.');
+  await a.say('odile', 'Three books are overdue. I have written. I have asked. I have sent a very stern note.');
+  await a.say('hero', 'Who has them?', { to: 'odile' });
+  await a.say('odile', '"On the Proper Care of Bowstrings." Juni, of the Iron Hounds. Four years.', { to: 'hero' });
+  await a.say('odile', '"Beasts of the Wakewood, with Pictures." A boy called Pell. He signed for it with a drawing of a wolf.');
+  await a.say('', 'She turns a page of her ledger, and stops.');
+  await a.say('odile', '"Herbs of the Lacuna, Common and Uncommon." Ilse, of the Iron Hounds. Taken out the week before the Wakewood.');
+  await a.say('odile', '...I am sorry. I did not look before I spoke. Her things will have gone to her sister. You need not ask.');
+  await a.say('hero', 'I\'ll ask.', { to: 'odile' });
+  await a.say('odile', '...Thank you. And tell them there is no fine. Except for Juni.', { to: 'hero' });
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function overdueJuni(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('juni', 'Sprout! What\'s that face for?', { to: 'hero' });
+  await a.say('hero', 'Magistra Odile wants her book back. The one about bowstrings.', { to: 'juni' });
+  await a.say('juni', '...I\'m still reading it.', { to: 'hero' });
+  await a.say('hero', 'It\'s been four years.', { to: 'juni' });
+  await a.say('juni', 'It\'s very dense.', { to: 'hero' });
+  await a.say('', 'She digs it out of the bottom of her quiver. It is forty pages long.');
+  await a.say('juni', 'Fine. Fine! Here. The jam on page nine was Rowan. Tell her that was Rowan.');
+  await a.say('juni', 'Did she say anything about a fine?');
+  await a.say('hero', 'No fine. Except for you.', { to: 'juni' });
+  a.anim('juni', 'laugh');
+  await a.say('juni', '...Honestly? Fair.', { to: 'hero' });
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function overduePell(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('pell', 'Sprout! Did you come to see me jump? I can nearly reach the gutter now.', { to: 'hero' });
+  await a.say('hero', 'The Guild wants its wolf book back.', { to: 'pell' });
+  await a.say('pell', 'Oh. ...Is she cross?', { to: 'hero' });
+  await a.say('hero', 'No fine.', { to: 'pell' });
+  await a.say('pell', 'Good. I haven\'t got any money. I\'ve got a stone with a hole in it.', { to: 'hero' });
+  await a.say('', 'He hands it over. Every wolf in it has been given a little hat, in charcoal.');
+  await a.say('pell', 'They looked cold.');
+  await a.say('pell', 'I didn\'t do the hogs. Hogs are rude.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function overdueHesta(a) {
+  const me = a.ctx.me;
+  a.bars(true);
+  await a.fade(1, 0.4);
+  const out = Math.atan2(me.z - HESTA_AT.z, me.x - HESTA_AT.x);
+  a.hero(HESTA_AT.x + Math.cos(out) * 1.5, HESTA_AT.z + Math.sin(out) * 1.5, out + Math.PI);
+  a.actor('hesta').face(me.x, me.z);
+  await a.camera([HESTA_AT.x + Math.cos(out - 0.9) * 4, 1.6, HESTA_AT.z + Math.sin(out - 0.9) * 4], [HESTA_AT.x, 0.9, HESTA_AT.z], 0);
+  await a.fade(0, 0.8);
+  a.talkCam(true);
+  await a.say('hesta', 'Sprout. Twice in one season. Has he written again?', { to: 'hero' });
+  await a.say('hero', 'Not this time. Ilse borrowed a book from the Guild. About herbs.', { to: 'hesta' });
+  await a.say('hesta', '...The green one, with the cracked spine. It came with her things.', { to: 'hero' });
+  await a.say('', 'She goes in and comes back with it, and doesn\'t hand it over straight away. Every margin is full: small, neat writing, little drawings of leaves, and here and there, underlined twice, EAT SOMETHING.');
+  await a.say('hesta', 'I\'ve been reading it at night. It\'s like she\'s talking to me. Telling me I\'m doing it wrong.');
+  await a.say('hesta', 'Take it. A book like this should be used. She\'d say so.');
+  await a.say('hesta', 'Only tell them about the margins. So nobody rubs them out.');
+  a.talkCam(false);
+  a.quiet();
+  await a.fade(1, 0.6);
+  a.bars(false);
+}
+
+async function overdueEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('odile', 'Bowstrings, with jam. Wolves, in hats.', { to: 'hero' });
+  await a.say('odile', 'And Ilse\'s.');
+  await a.say('', 'She opens it and turns the pages slowly, one at a time.');
+  await a.say('odile', '...She has corrected the author. Twice on this page alone. She was right both times.');
+  await a.say('odile', 'This one stays on the shelf. Every apprentice who takes it out will read her. I will write that in the ledger, in ink.');
+  await a.say('hero', 'Magistra? Is the glass ever wrong?', { to: 'odile' });
+  await a.say('odile', 'When I was ten, I put my hands on that glass. Nineteen, it said. Water. About a cupful.', { to: 'hero' });
+  await a.say('odile', 'I wanted the Silver Sash. I got this desk. I have read ten thousand tellings since, and I have told every one of them the number does not change.');
+  await a.say('odile', 'It doesn\'t. But I think I may have been telling people the wrong half.');
+  await a.say('odile', 'Here. My first spectacles. I have stronger ones now. You seem to see what the glass doesn\'t; perhaps they will help.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function duchessStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('benno', 'You read my sign. Nobody reads my sign. I put it up the spring before last.', { to: 'hero' });
+  await a.say('hero', 'The goat?', { to: 'benno' });
+  await a.say('benno', 'Duchess. Grey, one horn chipped, opinions about everything. She went out the gate a fortnight ago and she\'s been eating the east meadow ever since.');
+  await a.say('benno', 'I can see her from here. She can see me. She will not come.');
+  await a.say('hero', 'Have you tried calling her?', { to: 'benno' });
+  await a.say('benno', 'Have I tried... Lad. It\'s on the sign.', { to: 'hero' });
+  await a.say('benno', 'She\'ll follow purple clover, though. Only the purple. There\'s a patch past my wall, going east. Wave a sprig under her nose and walk home slow.');
+  await a.say('benno', 'And don\'t let her near your laces.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function duchessEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('benno', 'Well, look at that. Look at her. Not a thought in her head.', { to: 'hero' });
+  await a.say('', 'Duchess eats the last of the clover, then starts on the hem of Benno\'s coat. He doesn\'t stop her.');
+  await a.say('benno', 'Two weeks I\'ve stood at this gate. Two weeks. And you just walk up and she trots after you like a dog.');
+  await a.say('hero', 'It was the clover.', { to: 'benno' });
+  await a.say('benno', 'It was not the clover. I\'ve had clover. She likes you, is what it is. No accounting for goats.', { to: 'hero' });
+  await a.say('benno', 'The sign said reward. Here. Her old bell. She ate the cord off it, so it\'s on a new one.');
+  await a.say('benno', 'Ring it if you\'re ever lost. She won\'t come. But you\'ll feel better.');
   a.talkCam(false);
   a.quiet();
   a.bars(false);

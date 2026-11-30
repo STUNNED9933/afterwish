@@ -241,6 +241,8 @@ const PROP_H = { barrel: 0.21, crate: 0.21, crate_s: 0.14, crate_b: 0.21, crate_
 const PROP_R = { barrel: 0.45, crate: 0.5, crate_s: 0.32, crate_b: 0.5, crate_long: 0.6, crate_open: 0.55, sack: 0.3, bucket: 0.3, arrows: 0.3, lumber: 1.1, stone: 0.85, barrow: 0.7, rack: 0.4, target: 0.45, tent: 1.1, flag_red: 0.15, pallet: 0.6, ladder: 0, lily: 0 };
 const HOUSE_HOME = { x: -18, z: 10.8 }; // (story.js) the Hounds' lodging: the house nearest here
 const SETS = [['barrel', 'barrel', 'crate'], ['sack', 'sack', 'barrow'], ['lumber', 'crate_long'], ['bucket', 'barrel'], ['crate', 'crate_s', 'sack'], ['crate_open', 'barrel', 'pallet']];
+/** (1.5.4) Old Benno's, by the east road: where his goat Duchess is tied once she is home (tales.js) */
+export const GOAT_HOME = { x: 117.5, z: -9 };
 export function townProps(houses, seed = LAND.seed) {
   const out = [];
   const put = (id, x, z, rot, scale = 1) => (id !== 'lily' && roadDist(x, z) < ROAD_W + 0.6) || out.push({ id, x, z, rot, s: PROP_SCALE * scale, r: (PROP_R[id] || 0) * scale, top: PROP_R[id] && PROP_H[id] * PROP_SCALE * scale <= 1.05 ? PROP_H[id] * PROP_SCALE * scale : undefined });
@@ -276,6 +278,9 @@ export function townProps(houses, seed = LAND.seed) {
   put('stone', WATCHTOWER.x + 5.6, WATCHTOWER.z + 3.2, 0.5);
   put('crate_b', WATCHTOWER.x - 4.6, WATCHTOWER.z + 3.6, 0.9);
   put('crate_s', WATCHTOWER.x - 5.4, WATCHTOWER.z + 2.8, 0.3);
+  // (1.5.4) Old Benno's, by the east road: a barrel and a crate by the stake his goat is tied to
+  put('barrel', GOAT_HOME.x + 2.6, GOAT_HOME.z - 1.2, 0.4);
+  put('crate', GOAT_HOME.x + 2.4, GOAT_HOME.z + 0.4, 0.7);
   // Brightwater: lilies on the lake, near its edge (on the water: not solid)
   for (let k = 0; k < 14; k++) {
     const a = hash2(k, 1, seed + 83) * 6.283, d = LAKE.r - 4 - hash2(k, 2, seed + 89) * 6;

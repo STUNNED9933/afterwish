@@ -1,5 +1,6 @@
 # (1.1.4) Automated playtests: the animation checker, the main game's menu bot and the Lacuna story bot, in
-# headless Chromium. After every push the quick two run; every night (and from the Actions tab) all three.
+# headless Chromium. After every push the quick two run; every night (and from the Actions tab) all of them,
+# with (1.5.8) the tale sweep (every side quest, played through).
 # Each run's reports and screenshots are kept as an artifact ("playtest-report"), the findings are written to the
 # run's summary, and anything bad is posted to the "Playtest report" issue (made if missing).
 name: Playtest
@@ -27,7 +28,7 @@ concurrency:
 jobs:
   playtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,10 +54,15 @@ jobs:
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.story)
         continue-on-error: true
         run: python tools/playtest/lacuna_story.py out/lacuna --minutes 95
+      - name: Lacuna tales (nightly)
+        id: tales
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.story)
+        continue-on-error: true
+        run: python tools/playtest/lacuna_tales.py out/lacuna-tales
       - name: Summary
         if: always()
         run: |
-          for f in out/anim/report.md out/main/report.md out/lacuna/report.md; do
+          for f in out/anim/report.md out/main/report.md out/lacuna/report.md out/lacuna-tales/report.md; do
             if [ -f "$f" ]; then { head -c 60000 "$f" | sed 's/!\[\]([^)]*)//g'; echo; } >> "$GITHUB_STEP_SUMMARY"; fi
           done
       - uses: actions/upload-artifact@v4
@@ -66,7 +72,7 @@ jobs:
           path: out/
           retention-days: 14
       - name: Post to the Playtest report issue
-        if: always() && github.event_name != 'push' && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.story.outcome == 'failure')
+        if: always() && github.event_name != 'push' && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -74,7 +80,7 @@ jobs:
           {
             echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (screenshots in the playtest-report artifact)"
             echo
-            for f in out/anim/report.md out/main/report.md out/lacuna/report.md; do
+            for f in out/anim/report.md out/main/report.md out/lacuna/report.md out/lacuna-tales/report.md; do
               if [ -f "$f" ]; then grep -E '^(# |- \*\*bad)' "$f" | sed 's/!\[\]([^)]*)//g' | head -40; fi
               echo
             done
@@ -82,5 +88,5 @@ jobs:
           num=$(gh issue list --state open --search "Playtest report in:title" --json number --jq '.[0].number')
           if [ -z "$num" ]; then gh issue create --title "Playtest report" --body-file "$body"; else gh issue comment "$num" --body-file "$body"; fi
       - name: Fail the run if anything bad was found
-        if: always() && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.story.outcome == 'failure')
+        if: always() && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
         run: exit 1

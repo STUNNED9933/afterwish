@@ -4835,8 +4835,10 @@ const BOT = {
       const s2 = segD(o.x, o.z);
       if (s2.t > 0.05 && s2.t < 0.92 && s2.d < r * 0.8 && Math.hypot(o.x - head.x, o.z - head.z) > r + 0.3 && cam.y < (o.kind === 'tree' ? 5 : 3.5)) hidden = o.kind;
     }
-    return { who, onscreen, ndc: [+ndc.x.toFixed(2), +ndc.y.toFixed(2)], hidden, camIn };
+    return { who, onscreen, ndc: [+ndc.x.toFixed(2), +ndc.y.toFixed(2)], hidden, camIn, under: cam.y < heightAt(cam.x, cam.z) + 0.3 };
   },
+  /** (1.5.8) In a scene, the camera's height over the ground under it (any line, spoken or told: under 0.3, it is under the land). */
+  camGround() { if (!cutscene.active) return null; const c = view.camera.position; return +(c.y - heightAt(c.x, c.z)).toFixed(2); },
   /**
    * (1.5.1) Feet on the ground: for each person in sight, the lowest point of their body as it is posed now, against
    * the ground under them (floating if well above, sunk if well below). And the props players pick up.
@@ -4870,6 +4872,9 @@ const BOT = {
   tales() { return { offered: TALE_IDS.filter(taleOffered), at: Object.fromEntries(TALE_IDS.map((id) => [id, taleAt(id)])), done: { ...(story.talesDone || {}) }, lead: taleLead(), side: $('side-quest').textContent, marks: [...document.querySelectorAll('.talemark')].filter((e) => e.style.display !== 'none').length }; },
   taleWho(who) { const a = taleWho(who); return a ? { x: a.x, z: a.z } : null; },
   taleTalk(id) { return taleStep(id); },
+  /** (1.5.8) A tale's steps, as the tale sweep needs them (lacuna_tales.py). */
+  taleSteps(id) { return TALES[id] && TALES[id].steps.map((st) => ({ kind: st.kind, who: st.who || null, at: st.at || null, home: st.home || null, spots: st.spots || null, type: st.type || null, n: st.n || 0, r: st.r || 0, up: st.up || 0 })); },
+  taleIds() { return TALE_IDS.slice(); },
   goat() { return goat && { x: goat.x, z: goat.z, a: goat.a, follow: goat.follow, wait: goat.wait, graze: goat.graze }; },
   drillLit() { return drill && drill.lit ? drill.lit.id : null; },
   drillFinish() { if (drill) drill.t = 0.01; },

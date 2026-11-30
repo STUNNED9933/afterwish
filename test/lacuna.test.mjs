@@ -1071,12 +1071,12 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     const mid = Math.floor(way.length / 2), r = refundFrom(way, 'warrior', way[mid]);
     check('(1.4.2) right-click a node in the middle: it goes back with everything past it, and the rest stays joined', r && r.gone === way.length - mid && r.left.length === mid && valid(r.left, 'warrior', 60) && r.left.every((i, k) => i === way[k]), r && r.gone);
   }
-  check('...Glass Cannon: more damage and crits, less health', compile([ks.id]).mods.dmg === 0.35 && compile([ks.id]).mods.crit > 0 && compile([ks.id]).mods.hp === -0.3);
+  check('...Keen Edge (was Glass Cannon): more damage and crits, and (1.5.15) no keystone takes anything away', compile([ks.id]).mods.dmg === 0.4 && compile([ks.id]).mods.crit > 0 && !compile([ks.id]).mods.hp && Object.values(KEYSTONES).every((K) => Object.values(K.mods || {}).every((v) => v > 0) && !K.text.some((t) => /^-|no longer|cannot|no mana|no health/i.test(t))));
   // in the sim: health and damage follow the web; a dishonest set is refused
   const w = new LW({ flat: true }), p = w.addPlayer(1, undefined, { cls: 'warrior', level: 60 });
   const hp0 = p.maxHp, m0 = w.might(p, 'melee');
   const ok = w.setWeb(1, way);
-  check('...in the sim: Glass Cannon and the way to it change health and might', ok && p.maxHp < hp0 && w.might(p, 'melee') > m0, `${hp0} -> ${p.maxHp}, ${m0.toFixed(1)} -> ${w.might(p, 'melee').toFixed(1)}`);
+  check('...in the sim: Keen Edge and the way to it raise might (and take no health)', ok && p.maxHp >= hp0 && w.might(p, 'melee') > m0, `${hp0} -> ${p.maxHp}, ${m0.toFixed(1)} -> ${w.might(p, 'melee').toFixed(1)}`);
   check('...and a set that is not joined up is refused (no talents at all)', !w.setWeb(1, [way[way.length - 1]]) && !p.web && p.maxHp === hp0);
   // Featherfall: a third jump
   const fk = n.find((x) => x.key === 'featherfall');

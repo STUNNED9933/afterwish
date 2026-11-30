@@ -52,39 +52,45 @@ const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
 // (1.4.3) every keystone leads with offence (crit, critical damage, ability haste, attack speed, damage); what it
 // used to be about (a third jump, Blood Magic, Dervish...) stays, as its bonus; the drawbacks are smaller
 export const KEYSTONES = {
-  featherfall: { name: 'Featherfall', text: ['+12% chance to strike critically', '+30% critical damage', 'Bonus: a third jump in the air'], mods: { crit: 0.12, critMult: 0.3 } },
-  momentum: { name: 'Momentum', text: ['+15% attack speed', '+1% damage for every 2% you move faster than a run (up to +40%)', 'Bonus: bunny hops lose their speed half as fast', '-10% damage standing still'], mods: { aspd: 0.15 } },
-  skyborn: { name: 'Skyborn', text: ['+35% damage while in the air', '+40% critical damage', '-8% damage on the ground'], mods: { critMult: 0.4 } },
-  glass: { name: 'Glass Cannon', text: ['+35% damage', '+10% chance to strike critically', '+25% critical damage', '-30% maximum health'], mods: { dmg: 0.35, crit: 0.1, critMult: 0.25, hp: -0.3 } },
-  unbreakable: { name: 'Unbreakable', text: ['+20% damage', '+10% ability haste', 'Bonus: 15% less damage taken', 'Cannot bunny hop'], mods: { dmg: 0.2, cdr: 0.1, armour: 0.15 } },
-  bloodMagic: { name: 'Blood Magic', text: ['+25% ability haste', '+15% damage', 'Skills cost health, not mana (the same amount)', 'No mana'], mods: { cdr: 0.25, dmg: 0.15 } },
-  vampire: { name: 'Vampiric', text: ['+35% critical damage', '+8% chance to strike critically', 'Bonus: regain 5% of all damage dealt as health', 'No health back out of combat'], mods: { critMult: 0.35, crit: 0.08, leech: 0.05 } },
-  eagleEye: { name: 'Eagle Eye', text: ['+12% chance to strike critically', 'Arrows fly 50% further', 'Long Watch twice as strong'], mods: { crit: 0.12 } },
-  dervish: { name: 'Dervish', text: ['+20% attack speed', '+12% area', 'Bonus: Whirlwind\'s first second is free, and you can jump and slide while whirling'], mods: { aspd: 0.2, area: 0.12 } },
-  patience: { name: 'Patience', text: ['+60% critical damage', 'Every third Shot is no longer a crit', 'Instead, any Shot after a second of not shooting is a crit'], mods: { critMult: 0.6 } },
+  // (1.5.15) no keystone takes anything away now: each is a strong offence, and a rule that is only good
+  featherfall: { name: 'Featherfall', text: ['+15% chance to strike critically', '+40% critical damage', 'Bonus: a third jump in the air'], mods: { crit: 0.15, critMult: 0.4 } },
+  momentum: { name: 'Momentum', text: ['+20% attack speed', '+1% damage for every 2% you move faster than a run (up to +40%)', 'Bonus: bunny hops lose their speed half as fast'], mods: { aspd: 0.2 } },
+  skyborn: { name: 'Skyborn', text: ['+45% damage while in the air', '+50% critical damage', '+10% damage'], mods: { critMult: 0.5, dmg: 0.1 } },
+  glass: { name: 'Keen Edge', text: ['+40% damage', '+12% chance to strike critically', '+30% critical damage'], mods: { dmg: 0.4, crit: 0.12, critMult: 0.3 } },
+  unbreakable: { name: 'Unbreakable', text: ['+25% damage', '+12% ability haste', 'Bonus: 15% less damage taken'], mods: { dmg: 0.25, cdr: 0.12, armour: 0.15 } },
+  bloodMagic: { name: 'Blood Magic', text: ['+30% ability haste', '+20% damage', 'Bonus: short of mana, a skill takes the rest from your health (never below a tenth)'], mods: { cdr: 0.3, dmg: 0.2 } },
+  vampire: { name: 'Vampiric', text: ['+45% critical damage', '+10% chance to strike critically', 'Bonus: regain 5% of all damage dealt as health'], mods: { critMult: 0.45, crit: 0.1, leech: 0.05 } },
+  eagleEye: { name: 'Eagle Eye', text: ['+15% chance to strike critically', '+15% damage with arrows', 'Arrows fly 50% further', 'Long Watch twice as strong'], mods: { crit: 0.15, proj: 0.15 } },
+  dervish: { name: 'Dervish', text: ['+25% attack speed', '+15% area', 'Bonus: Whirlwind\'s first second is free, and you can jump and slide while whirling'], mods: { aspd: 0.25, area: 0.15 } },
+  patience: { name: 'Patience', text: ['+70% critical damage', 'Bonus: besides every third Shot, any Shot after a second of not shooting is a crit'], mods: { critMult: 0.7 } },
 };
 
 // ---- themes: what a region's small nodes give, and its notables (name: mods)
 const THEMES = {
+  // (1.5.15) about half again as strong; the notables (the named ones, the ones to aim for) more so, and those whose
+  // gift is not damage (health, mana, speed) bring some damage with them too
   // Berserker (west)
-  blood: { side: 'w', small: [['hp', 0.04], ['leech', 0.004], ['bloodDmg', 0.04]], notables: { 'Open Veins': { bloodDmg: 0.15, leech: 0.01 }, 'Red Tide': { hp: 0.08, oathLeech: 0.25 }, 'Taste of Iron': { leech: 0.015, melee: 0.06 } } },
-  fury: { side: 'w', small: [['melee', 0.05], ['aspd', 0.03]], notables: { 'Rage Unbound': { melee: 0.14, aspd: 0.05 }, 'Wide Arc': { cleaveArc: 0.35, melee: 0.05 }, 'Relentless': { aspd: 0.1 } } },
-  quake: { side: 'w', small: [['area', 0.05], ['melee', 0.03]], notables: { 'Earthshaker': { area: 0.15, skyStun: 0.4 }, 'Falling Star': { cdr: 0.1, area: 0.06 }, 'Cratermaker': { melee: 0.1, area: 0.08 } } },
-  tempest: { side: 'w', small: [['area', 0.04], ['aspd', 0.03], ['whirlCost', 0.05]], notables: { 'Eye of the Storm': { whirlCost: 0.25, area: 0.06 }, 'Spinning Steel': { melee: 0.1, whirlCost: 0.1 } } },
-  iron: { side: 'w', small: [['armour', 0.02], ['hp', 0.04]], notables: { 'Iron Skin': { armour: 0.07, hp: 0.06 }, 'Stand Fast': { armour: 0.05, life: 0.3 } } },
+  blood: { side: 'w', small: [['hp', 0.06], ['leech', 0.006], ['bloodDmg', 0.07]], notables: { 'Open Veins': { bloodDmg: 0.25, leech: 0.015, melee: 0.06 }, 'Red Tide': { hp: 0.12, oathLeech: 0.4, melee: 0.08 }, 'Taste of Iron': { leech: 0.02, melee: 0.12 } } },
+  fury: { side: 'w', small: [['melee', 0.07], ['aspd', 0.045]], notables: { 'Rage Unbound': { melee: 0.22, aspd: 0.06 }, 'Wide Arc': { cleaveArc: 0.5, melee: 0.1 }, 'Relentless': { aspd: 0.15, melee: 0.06 } } },
+  quake: { side: 'w', small: [['area', 0.07], ['melee', 0.05]], notables: { 'Earthshaker': { area: 0.2, skyStun: 0.5, melee: 0.08 }, 'Falling Star': { cdr: 0.12, area: 0.08, melee: 0.08 }, 'Cratermaker': { melee: 0.16, area: 0.1 } } },
+  tempest: { side: 'w', small: [['area', 0.06], ['aspd', 0.045], ['whirlCost', 0.07]], notables: { 'Eye of the Storm': { whirlCost: 0.35, area: 0.08, melee: 0.08 }, 'Spinning Steel': { melee: 0.15, whirlCost: 0.12 } } },
+  iron: { side: 'w', small: [['armour', 0.03], ['hp', 0.06]], notables: { 'Iron Skin': { armour: 0.1, hp: 0.08, dmg: 0.08 }, 'Stand Fast': { armour: 0.07, life: 0.4, dmg: 0.08 } } },
   // Sharpshooter (east)
-  precision: { side: 'e', small: [['crit', 0.02], ['critMult', 0.06]], notables: { 'Dead Centre': { crit: 0.06, critMult: 0.15 }, 'Killing Blow': { critMult: 0.3 }, 'Calm Hands': { crit: 0.04, stillDmg: 0.1 } } },
-  fletching: { side: 'e', small: [['proj', 0.05], ['pierce', 0.04]], notables: { 'Split Shaft': { fork: 1 }, 'Barbed Heads': { proj: 0.14, pierce: 0.08 }, 'Long Shafts': { proj: 0.08, pierce: 0.12 } } },
-  windrunner: { side: 'e', small: [['move', 0.02], ['aspd', 0.03]], notables: { 'Light Feet': { move: 0.06, rollFar: 0.3 }, 'Quickdraw': { aspd: 0.12 } } },
-  hunt: { side: 'e', small: [['proj', 0.04], ['pour', 0.06]], notables: { 'Hunter\'s Mark': { markLen: 0.5, proj: 0.06 }, 'Deep Breath': { pour: 0.3, mana: 0.06 }, 'Bank Shot': { bounce: 1 } } },
-  stillness: { side: 'e', small: [['regen', 0.06], ['stillDmg', 0.04]], notables: { 'Patient Hunter': { stillDmg: 0.15, regen: 0.1 }, 'Settle': { regen: 0.2, mana: 0.05 } } },
+  precision: { side: 'e', small: [['crit', 0.03], ['critMult', 0.09]], notables: { 'Dead Centre': { crit: 0.08, critMult: 0.22 }, 'Killing Blow': { critMult: 0.45, crit: 0.03 }, 'Calm Hands': { crit: 0.06, stillDmg: 0.15 } } },
+  fletching: { side: 'e', small: [['proj', 0.07], ['pierce', 0.05]], notables: { 'Split Shaft': { fork: 1, proj: 0.06 }, 'Barbed Heads': { proj: 0.2, pierce: 0.1 }, 'Long Shafts': { proj: 0.12, pierce: 0.15 } } },
+  windrunner: { side: 'e', small: [['move', 0.03], ['aspd', 0.045]], notables: { 'Light Feet': { move: 0.08, rollFar: 0.4, dmg: 0.08 }, 'Quickdraw': { aspd: 0.16, proj: 0.06 } } },
+  hunt: { side: 'e', small: [['proj', 0.06], ['pour', 0.09]], notables: { 'Hunter\'s Mark': { markLen: 0.6, proj: 0.1 }, 'Deep Breath': { pour: 0.4, mana: 0.08, proj: 0.08 }, 'Bank Shot': { bounce: 1, proj: 0.06 } } },
+  stillness: { side: 'e', small: [['regen', 0.09], ['stillDmg', 0.06]], notables: { 'Patient Hunter': { stillDmg: 0.22, regen: 0.12 }, 'Settle': { regen: 0.25, mana: 0.08, stillDmg: 0.1 } } },
   // shared
-  acrobat: { side: 'n', small: [['jump', 0.03], ['air', 0.04], ['move', 0.02]], notables: { 'Wall Runner': { kicks: 1, jump: 0.04 }, 'Slipstream': { hopCap: 0.15, move: 0.03 }, 'Death from Above': { air: 0.15 }, 'Spring Heels': { jump: 0.12 } } },
-  vitality: { side: 's', small: [['hp', 0.05], ['life', 0.1]], notables: { 'Hale': { hp: 0.1 }, 'Second Wind': { life: 0.6, hp: 0.04 } } },
-  mind: { side: 's', small: [['mana', 0.05], ['regen', 0.05], ['cdr', 0.02]], notables: { 'Clear Mind': { cdr: 0.08, regen: 0.1 }, 'Deep Well': { mana: 0.15 } } },
-  ferocity: { side: 'c', small: [['dmg', 0.04]], notables: { 'Ferocity': { dmg: 0.1 }, 'Bloodlust': { dmg: 0.06, leech: 0.008 } } },
-  focus: { side: 'c', small: [['cdr', 0.025], ['dmg', 0.02]], notables: { 'Focus': { cdr: 0.1 } } },
+  acrobat: { side: 'n', small: [['jump', 0.045], ['air', 0.06], ['move', 0.03]], notables: { 'Wall Runner': { kicks: 1, jump: 0.05, air: 0.12 }, 'Slipstream': { hopCap: 0.2, move: 0.04, dmg: 0.08 }, 'Death from Above': { air: 0.25, dmg: 0.05 }, 'Spring Heels': { jump: 0.15, air: 0.12 } } },
+  vitality: { side: 's', small: [['hp', 0.07], ['life', 0.15]], notables: { 'Hale': { hp: 0.15, dmg: 0.08 }, 'Second Wind': { life: 0.8, hp: 0.06, dmg: 0.08 } } },
+  mind: { side: 's', small: [['mana', 0.07], ['regen', 0.08], ['cdr', 0.035]], notables: { 'Clear Mind': { cdr: 0.12, regen: 0.12, dmg: 0.05 }, 'Deep Well': { mana: 0.2, dmg: 0.08 } } },
+  ferocity: { side: 'c', small: [['dmg', 0.05]], notables: { 'Ferocity': { dmg: 0.15 }, 'Bloodlust': { dmg: 0.1, leech: 0.01 } } },
+  focus: { side: 'c', small: [['cdr', 0.035], ['dmg', 0.03]], notables: { 'Focus': { cdr: 0.14, dmg: 0.06 } } },
 };
+/** (1.5.15) What a small node gives that is not damage (health, mana, speed, a jump...): +2% damage with it, so no point feels wasted. */
+const UTILITY = new Set(['hp', 'mana', 'regen', 'life', 'armour', 'move', 'jump', 'leech', 'pour', 'whirlCost', 'pierce']);
+
 
 /** Which themes sit where: by the angle of a region round the middle (west the Berserker's, east the Sharpshooter's). */
 function themeAt(angle, ring) {
@@ -106,7 +112,7 @@ function build() {
   const link = (a, b) => { if (a !== b) { a.links.add(b.id); b.links.add(a.id); } };
   const smallOf = (theme) => {
     const t = THEMES[theme], [k, v] = t.small[Math.floor(rng() * t.small.length)];
-    return { kind: 'small', mods: { [k]: v }, theme, side: t.side };
+    return { kind: 'small', mods: UTILITY.has(k) ? { [k]: v, dmg: 0.02 } : { [k]: v }, theme, side: t.side };
   };
   // the starts
   const sW = add({ kind: 'start', x: -3.4, y: 0, name: 'The Berserker', mods: {}, side: 'w', cls: 'warrior' });

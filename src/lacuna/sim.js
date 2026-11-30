@@ -292,7 +292,7 @@ export class LandWorld {
     const hpK = full || !p.maxHp ? 1 : p.hp / p.maxHp, mpK = full || !p.maxMp ? 1 : p.mp / p.maxMp;
     p.mult = linkMult(power);
     p.maxHp = Math.round(kit.hp * p.mult * (p.vigour ?? 1) * levelHp(p.level || 1) * Math.max(0.3, 1 + M(p, 'hp'))); // (0.99.24) weak when he arrives; stronger day by day; (0.99.36) and by level; (0.99.37) talents
-    p.maxMp = KEY(p, 'bloodMagic') ? 0 : Math.round((kit.mp + power * 0.6) * (1 + M(p, 'mana')));
+    p.maxMp = Math.round((kit.mp + power * 0.6) * (1 + M(p, 'mana'))); // ((1.5.15) Blood Magic keeps your mana now)
     p.hp = Math.max(1, Math.round(p.maxHp * hpK));
     p.mp = p.maxMp * mpK;
   }
@@ -392,7 +392,7 @@ export class LandWorld {
 
   /** Could this hero pay `cost` mana now (a Berserker may pay what he lacks in blood)? */
   canPay(p, cost) {
-    if (KEY(p, 'bloodMagic')) return p.hp > cost + 1; // (0.99.37) Blood Magic: health for mana, one for one
+    if (KEY(p, 'bloodMagic') && p.mp < cost) return p.hp - (cost - p.mp) >= p.maxHp * 0.1; // (1.5.15) Blood Magic: short of mana, the rest from health (never below a tenth)
     if (p.mp >= cost) return true;
     if (p.cls !== 'warrior') return false;
     const B = KITS.warrior.blood;
@@ -402,7 +402,7 @@ export class LandWorld {
   /** Pay `cost` mana (or, for a Berserker, what he lacks in blood). False if it cannot be paid. */
   pay(p, cost) {
     if (!this.canPay(p, cost)) return false;
-    if (KEY(p, 'bloodMagic')) { p.hp -= cost; if (cost > 0) this.emit('blood', { pid: p.pid, n: Math.round(cost), x: p.x, z: p.z }); return true; }
+    if (KEY(p, 'bloodMagic') && p.mp < cost) { const short = cost - p.mp; p.mp = 0; p.hp -= short; if (short > 0) this.emit('blood', { pid: p.pid, n: Math.round(short), x: p.x, z: p.z }); return true; }
     if (p.mp >= cost) { p.mp -= cost; return true; }
     const blood = Math.round((cost - p.mp) * KITS.warrior.blood.perMana * p.maxHp);
     p.mp = 0;
@@ -472,7 +472,7 @@ export class LandWorld {
       } else if (p.cls === 'warrior' && this.time - p.slamAt <= MOVE.bounceWindow) {
         kind = 'bounce';
         p.vy = U * MOVE.bounceUp;
-      } else if (p.landT <= MOVE.hopWindow && sp > run * 0.9 && !KEY(p, 'unbreakable')) {
+      } else if (p.landT <= MOVE.hopWindow && sp > run * 0.9) { // ((1.5.15) Unbreakable hops again)
         kind = 'bhop';
         p.vy = U;
         const k = Math.min(sp * MOVE.hopGain, run * (MOVE.hopCap + M(p, 'hopCap'))) / sp;
@@ -610,7 +610,7 @@ export class LandWorld {
     p.jumpBuf -= dt;
     p.slideCd -= dt;
     if (!p.driven) this.fall(p, dt);
-    if (p.calm > CALM && p.hp < this.hpCap(p) && !KEY(p, 'vampire')) p.hp = Math.min(this.hpCap(p), p.hp + p.maxHp * 0.05 * (1 + M(p, 'life')) * dt);
+    if (p.calm > CALM && p.hp < this.hpCap(p)) p.hp = Math.min(this.hpCap(p), p.hp + p.maxHp * 0.05 * (1 + M(p, 'life')) * dt);
     // Walking (moves made by the browser itself, on the server, are taken as they come: see room.js)
     if (!p.driven && !p.leap && !p.roll) this.walk(p, dt);
     else if (!p.driven) { p.vx = p.vz = 0; p.slide = null; }
@@ -858,7 +858,7 @@ export class LandWorld {
         const A = kit.steadyAim;
         p.shotN++;
         // (0.99.37) Patience: not every third Shot, but any after a second without shooting
-        const crit = KEY(p, 'patience') ? this.time - (p.lastShot ?? -9) >= 1 : p.shotN % A.every === 0;
+        const crit = p.shotN % A.every === 0 || (KEY(p, 'patience') && this.time - (p.lastShot ?? -9) >= 1); // (1.5.15) Patience adds, takes nothing away
         p.lastShot = this.time;
         if (crit) p.mp = Math.min(p.maxMp, p.mp + A.mana);
         // (1.3) the string: a pair at the third, one that flies on through at the fourth
@@ -935,8 +935,8 @@ export class LandWorld {
     // (0.99.37) talents
     const airborne = p.y > (p.g || 0) + 0.05;
     let more = M(p, 'dmg') + (kind === 'melee' ? M(p, 'melee') : kind === 'proj' ? M(p, 'proj') : 0) + (airborne ? M(p, 'air') : 0) + (p.still >= 0.6 ? M(p, 'stillDmg') : 0);
-    if (KEY(p, 'skyborn')) more += airborne ? 0.35 : -0.08; // (1.4.3) the ground costs less
-    if (KEY(p, 'momentum')) more += p.still >= 0.6 ? -0.1 : Math.min(0.4, Math.max(0, (dHypot(p.vx || 0, p.vz || 0) / SPEED.run - 1) * 0.5));
+    if (KEY(p, 'skyborn')) more += airborne ? 0.45 : 0; // (1.5.15) the ground costs nothing
+    if (KEY(p, 'momentum')) more += p.still >= 0.6 ? 0 : Math.min(0.4, Math.max(0, (dHypot(p.vx || 0, p.vz || 0) / SPEED.run - 1) * 0.5));
     return m * Math.max(0.2, 1 + more);
   }
 

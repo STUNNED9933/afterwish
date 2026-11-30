@@ -389,7 +389,9 @@ function savedPass() {
   try { return (JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}).serverPass || ''; } catch (err) { return ''; }
 }
 function savedName() {
-  try { return localStorage.getItem('lacuna-name') || ''; } catch (err) { return ''; }
+  // (1.5.14) none typed here yet: the name you play under in the first world (it was 'Traveller 2' on the server
+  // world here while it was STUNNED there)
+  try { return localStorage.getItem('lacuna-name') || ((JSON.parse(localStorage.getItem('stunned-arena-settings-v1') || '{}') || {}).name || '').trim().slice(0, 16); } catch (err) { return ''; }
 }
 function serverBase() {
   return (params.get('server') || (SERVERS[0] && SERVERS[0].url) || '').replace(/\/+$/, '');
@@ -3924,7 +3926,7 @@ function startTask() {
     let n = 0;
     const ilse = company.ilse;
     // out through the plaza and up the north road (not through the houses), to the meadow
-    ilse.walkPath([{ x: -6, z: 2 }, { x: 2, z: -6 }, { x: 2.2, z: -16 }, { x: 1.8, z: -30 }, { x: 0.5, z: -44 }, { x: HERBS[0].x - 2, z: HERBS[0].z + 2 }]).then(() => ilse.loop('crouch'));
+    ilse.walkPath([{ x: -6, z: 2 }, { x: 2, z: -6 }, { x: 2.2, z: -16 }, { x: 1.8, z: -30 }, { x: 0.5, z: -44 }, { x: HERBS[0].x - 2, z: HERBS[0].z + 2 }], { run: true }).then(() => ilse.loop('crouch')); // ((1.5.14) at a run: walking, a player reached the meadow long before her)
     for (const [k, h] of HERBS.entries()) {
       const m = glint(h.x, h.z);
       herbMeshes.push(m);

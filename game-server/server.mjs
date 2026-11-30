@@ -64,6 +64,8 @@ const land = new LandRoom({
     const acct = accounts && accounts.bySession(session);
     return acct ? linkFrom(Object.values(accounts.charsOf(acct.id) || {})) : null;
   },
+  // (1.5.14) a signed-in player's name, for one who has not typed one
+  nameOf(session) { const acct = accounts && accounts.bySession(session); return acct ? acct.name : null; },
   // (0.99.38) a signed-in player's Lacuna progress (level, talent web, tricks), kept with their account
   progress: {
     get(session) { const acct = accounts && accounts.bySession(session); return acct ? accounts.lacunaOf(acct.id) : null; },

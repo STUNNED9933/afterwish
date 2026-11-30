@@ -1213,9 +1213,14 @@ export class Renderer {
     }
   }
 
+  /** (1.9.14) Start loading a class's outfit models (the emote wheel is open: one may be picked). */
+  prefetchLooks(cls) {
+    for (const g of ['m', 'f']) if (RIGGED[`hero_keep_${cls}_${g}`]) loadRigged(`hero_keep_${cls}_${g}`).catch(() => {});
+  }
+
   /** Swap the hero model when a different class is played. */
-  setHeroClass(cls, spec = null, eternal = false) {
-    const look = heroLook(cls, spec, eternal);
+  setHeroClass(cls, spec = null, eternal = false, outfit = null) {
+    const look = heroLook(cls, spec, eternal, outfit);
     if (cls === this.heroCls && look === this.heroLook) return;
     const ascended = look.endsWith('_eternal') && this.heroLook && !this.heroLook.endsWith('_eternal') && cls === this.heroCls;
     this.heroCls = cls;
@@ -4066,8 +4071,9 @@ export class Renderer {
     }
     const eform = eternalForm(world.player); // (0.76)
     const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
-    if (seraph !== (this.heroCls === 'statue')) this.setHeroClass(seraph ? 'statue' : world.cls, seraph ? null : world.player.spec, seraph ? false : eform);
-    else if (world.cls === this.heroCls && heroLook(world.cls, world.player.spec, eform) !== this.heroLook) this.setHeroClass(world.cls, world.player.spec, eform);
+    const outfit = world.player.outfit || null; // (1.9.14)
+    if (seraph !== (this.heroCls === 'statue')) this.setHeroClass(seraph ? 'statue' : world.cls, seraph ? null : world.player.spec, seraph ? false : eform, seraph ? null : outfit);
+    else if (world.cls === this.heroCls && heroLook(world.cls, world.player.spec, eform, outfit) !== this.heroLook) this.setHeroClass(world.cls, world.player.spec, eform, outfit);
     this.lastHeroPos = { x: world.player.x, z: world.player.z };
     const heroPos = this.syncHero(world, alpha, dt);
     this.syncAllies(world, alpha, dt);
@@ -4425,7 +4431,7 @@ export class Renderer {
     if (p && !p.dead) who.push({ pid: me, cls: world.cls, look: this.heroLook || world.cls, shade: p.shadeAt, clones: p.fireClones, rime: p.rimeT > 0 ? p.rimeR : 0, x: p.x, z: p.z });
     for (const a of world.mode === 'explore' && world.allies ? world.allies() : []) {
       if (a.dead) continue;
-      who.push({ pid: a.pid, cls: a.cls, look: heroLook(a.cls, a.spec, !!a.eform), shade: a.shade, clones: a.clones, rime: a.rime || 0, x: a.x, z: a.z });
+      who.push({ pid: a.pid, cls: a.cls, look: heroLook(a.cls, a.spec, !!a.eform, a.outfit), shade: a.shade, clones: a.clones, rime: a.rime || 0, x: a.x, z: a.z });
     }
     const seen = new Set();
     const rings = [];
@@ -4647,7 +4653,7 @@ export class Renderer {
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
-      const look = a.troop ? `keep_${a.cls}_${a.gender}:${a.rar || 0}` : a.seraph ? 'statue' : heroLook(a.cls, a.spec, !!a.eform); // (0.92) a keeper in their Seraph
+      const look = a.troop ? `keep_${a.cls}_${a.gender}:${a.rar || 0}` : a.seraph ? 'statue' : heroLook(a.cls, a.spec, !!a.eform, a.outfit); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
       if (v && (v.cls !== a.cls || v.look !== look)) {
         v.model.disposed = true;
         this.disposeGroup(v.model.group);

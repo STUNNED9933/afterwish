@@ -7241,4 +7241,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const strong = w.breachMatch();
   check('Breach (1.9.11): a hero far past their tier finds the Unbound far tougher; one at it, no different', weak.hp === 1 && weak.dmg === 1 && strong.hp > 50 && strong.dmg > 3, JSON.stringify(strong));
 }
+// (1.9.14) outfits
+{
+  const w = new World({ seed: 15, mode: 'explore', cls: 'mage' });
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  w.command({ type: 'outfit', id: 'f' }); w.step(CONFIG.TICK);
+  const kept = new World({ seed: 1, mode: 'explore', cls: 'mage', save: JSON.parse(JSON.stringify(w.toSave())) }).player.outfit;
+  w.command({ type: 'outfit', id: 'nonsense' }); w.step(CONFIG.TICK);
+  check('Outfits (1.9.14): a look is picked, kept in the save, and only the real ones are allowed', kept === 'f' && p.outfit === null);
+}
 process.exit(failed ? 1 : 0);

@@ -512,7 +512,7 @@ function start(hot = {}) {
     if (festivalOn(now, festForce)) items.push(`<li class="fest"><b>Frostlight Festival</b> until ${dateOf(FESTIVAL.end - 1)}. Lanterns drop out in the world: spend them at the stall (the Festival button) on a glow, a companion, a title and stickers.</li>`);
     items.push(`<li><b>This week's Nightmare hunts:</b> ${huntsFor(wk).map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)).join(', ')}. New ones ${dateOf(huntEnds(now))}.</li>`);
     items.push(`<li><b>Breach twists:</b> ${breachTwists(wk).map((t, i) => `${BREACH_TWISTS[t].name} (level ${TWIST_AT[i]}+)`).join(', ')}.</li>`);
-    items.push(`<li><b>New:</b> emotes and stickers (X), companions, titles, Nightmare bosses, Unbound Breaches, and the Tearwoven set. The Journal's Collection tab lists them all.</li>`);
+    items.push(`<li><b>New:</b> emotes and stickers, outfits (a man's or a woman's look for every class), companions and titles (all on X), Nightmare bosses, Unbound Breaches, and the Tearwoven set. The Journal's Collection tab lists them all.</li>`);
     $('title-news').innerHTML = `<h3>Happening now</h3><ul>${items.join('')}</ul>`;
   }
 
@@ -4709,6 +4709,7 @@ function start(hot = {}) {
     el.classList.toggle('hidden', !open);
     if (!open) return;
     const p = world.player;
+    renderer.prefetchLooks(world.cls); // (1.9.14) so a new look is ready when picked
     const em = EMOTES.map((E) => `<button type="button" class="ew-emote" data-emote="${E.id}">${E.name}</button>`).join('');
     const mine = (id) => hasSticker(p, id);
     const st = STICKERS.map((S) => {
@@ -4723,6 +4724,8 @@ function start(hot = {}) {
       const own = T.ok(p);
       return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.title === T.id && own ? ' on' : ''}" data-title="${T.id}" title="${own ? T.name : `${T.name}: ${T.how}`}">${T.name}</button>`;
     }).join('');
+    // (1.9.14) outfits: the original look, or a Keep sworn's (a man's or a woman's)
+    const looks = [[null, 'Original'], ['m', 'Sworn (man)'], ['f', 'Sworn (woman)']].map(([id, name]) => `<button type="button" class="ew-title${(p.outfit || null) === id ? ' on' : ''}" data-outfit="${id || ''}">${name}</button>`).join('');
     // (1.9.8) companions, the same way
     const pets = `<button type="button" class="ew-title${p.pet ? '' : ' on'}" data-pet="">None</button>` + COMPANIONS.map((C) => {
       const own = C.ok(p);
@@ -4730,11 +4733,16 @@ function start(hot = {}) {
     }).join('');
     el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
       <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · earn more from Nightmare bosses and Breaches</span></div><div class="ew-grid">${st}</div>
+      <div class="ew-head">Look <span>Your hero's outfit, for every class (your Eternal form shows instead while it's on)</span></div><div class="ew-row ew-titles">${looks}</div>
       <div class="ew-head">Companion <span>Floats beside you, and fetches what drops near you</span></div><div class="ew-row ew-titles">${pets}</div>
       <div class="ew-head">Title <span>Shown under your name to other players</span></div><div class="ew-row ew-titles">${titles}</div>
       <div class="ew-foot"><kbd>X</kbd> or <kbd>Esc</kbd> closes</div>`;
     for (const cv of el.querySelectorAll('canvas[data-paint]')) drawSticker(cv.getContext('2d'), cv.dataset.paint, 64);
     for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
+    for (const b of el.querySelectorAll('[data-outfit]')) b.addEventListener('click', () => {
+      applyNow({ type: 'outfit', id: b.dataset.outfit || null });
+      toggleEmoteWheel(true);
+    });
     for (const b of el.querySelectorAll('[data-pet]')) b.addEventListener('click', () => {
       if (b.classList.contains('locked')) return hud.hint(b.title, 4);
       applyNow({ type: 'pet', id: b.dataset.pet || null });

@@ -1477,8 +1477,9 @@ for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
   }
 }
 
-export function heroLook(cls, spec, eternal = false) {
+export function heroLook(cls, spec, eternal = false, outfit = null) {
   if (eternal && RIGGED[`hero_${cls}_eternal`]) return `${cls}_eternal`; // (0.76) the Eternal form comes first
+  if ((outfit === 'm' || outfit === 'f') && RIGGED[`hero_keep_${cls}_${outfit}`]) return `keep_${cls}_${outfit}`; // (1.9.14) a chosen outfit
   return cls === 'rogue' && spec ? 'ninja' : cls;
 }
 

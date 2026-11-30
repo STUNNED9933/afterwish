@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Outfits (1.9.14)
+
+- **Every class now has three looks**, free: the **Original**, and the Keep's sworn outfits, **Sworn (man)** and **Sworn (woman)**. Pick one on the emote wheel (X). Other players see it too. Your Eternal form still shows instead while it's switched on.
+
 ### Hunting together (1.9.13)
 
 - In a party, anyone who turns on **Hunt Breaches** opens them for the whole party, not just the leader. The level is the leader's pick if they're hunting, otherwise the first hunter's.

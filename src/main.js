@@ -5519,7 +5519,7 @@ function start(hot = {}) {
         hud.screenFlash(0.9);
         if (ev.kind === 'primordial') {
           // Act III's end (0.54): you carry Ending now; the fever is over, and your name holds still
-          hud.banner('Enough', 'The fever is over, for good. Your name holds still. The Deep stays open.');
+          hud.banner('Enough', 'It is over, for good. Your name holds still. The Deep stays open.');
           break;
         }
         rollCredits(ev.first); // the Unwish (0.45)

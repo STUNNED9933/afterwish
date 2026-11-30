@@ -3,12 +3,15 @@
 // sim/world.js tracks progress and pays rewards, and the UI just shows the text.
 //
 // THE STORY (spoilers, kept here so the pieces below stay consistent)
-// Nineteen years ago the ash-fever was killing the mountain kingdom of
-// Asterfell, and Queen Maren's newborn child with it. A star fell on the peak.
-// The Queen carried the child up to it and asked: "Let nothing I love be taken
-// from me." The star grants exactly what is asked. Nothing she loved could die
-// any more, and she loved her whole kingdom. They did not die; they wore out
-// and emptied, and they get back up every time they fall. Those are the Husks.
+// (1.6, docs/design/chapter-2-topdown.md) The old world is Votum, where what people want hard enough comes
+// true. Over generations its desire and malice grew the Primordials under the mountain; long ago a few drank
+// from them and rose as the Granted. Queen Maren kept Asterfell, Votum's last bright kingdom, at peace. Nineteen
+// years ago her child sickened and no physician could say why: the court's greed, aimed at the heir, fed on
+// purpose by the Granted. A star (a Primordial: Wanting) fell on the peak. The Queen carried the child up to it
+// and asked: "Let nothing I love be taken from me." It filled the child with more than a child can hold; in one
+// night it burst out and came down the mountain as light. It would have killed everyone, but nothing she loved
+// could be taken, and she loved her whole kingdom. They did not die; they wore out and emptied, and they get
+// back up every time they fall. Those are the Husks.
 //   - Captain Aldric barred the Keep's gate from the inside so the unmaking
 //     would not reach the low road. He is still guarding it: The Warden.
 //   - Brother Tobin, the royal physician, tried to grow a cure that would let
@@ -104,19 +107,19 @@ export const SIGNS = {
   green1: { map: 'greenwood', spot: 'in', title: 'Milestone', text: 'ASTERFELL, 9 leagues. By order of Queen Maren this road is kept safe for all who travel it.\n\nBelow, scratched with a knife: TURN BACK.' },
   green2: { map: 'greenwood', spot: 'out', title: 'A note nailed to a tree', text: 'Tomas. If you can read this, I have taken Pip down to Haven.\n\nWe waited four days. You walked past the door every dusk, the way you always came home, but you would not come in.\n\n— H.' },
 
-  fen1: { map: 'fen', spot: 'in', title: 'Flood marker', text: 'The fever came up with the low water in the year of the ash. Burn the bedding. Boil the water. Keep the children apart.\n\nThere is no cure. I am sorry.\n\n— Brother Tobin, Royal Physician' },
-  fen2: { map: 'fen', spot: 'out', title: "Ferryman's tally", text: 'Carried up to the Keep for the Queen\'s blessing: 40. Then 112. Then 300.\n\nThe last line, in a different hand: None come back down. None are buried, either.' },
+  fen1: { map: 'fen', spot: 'in', title: 'Flood marker', text: 'The water came up to this mark the night the light came down off the mountain. In the morning the whole low town was standing in it, and not one of them would lie down.\n\nThe heir was sick a year before that, and no physician could say why. We should have asked who wanted it sick.\n\n— Brother Tobin, Royal Physician' },
+  fen2: { map: 'fen', spot: 'out', title: "Ferryman's tally", text: 'Rowed up to the Keep to pray for the Queen\'s sick child: 40. Then 112. Then 300.\n\nThe last line, in a different hand: None come back down. None are buried, either.' },
 
-  ridge1: { map: 'ridge', spot: 'in', title: 'Scorched shrine', text: 'Here the star passed over. The whole wood burned in one breath.\n\nWe thought it was the end of the world. It was only the start of it not ending.' },
+  ridge1: { map: 'ridge', spot: 'in', title: 'Scorched shrine', text: 'Here the light came down off the peak, the night the Queen went up. The whole wood burned in one breath.\n\nWe thought it was the end of the world. It was only the start of it not ending.' },
   ridge2: { map: 'ridge', spot: 'out', title: "A soldier's letter, never sent", text: 'Bram. The Captain says the gate shuts tonight and we stay on this side of it. He says it is the only way to keep this off the low road.\n\nTell mother I chose it. Keep the forge lit.\n\n— Edric' },
 
   keep1: { map: 'keep', spot: 'in', title: 'Order posted on the gate', text: 'By my hand this gate is barred. None pass down the mountain. Not the sick, not the well, not me.\n\nIf I forget why, let the oath remember for me.\n\n— Aldric, Captain of the Queen\'s Shield' },
   keep2: { map: 'keep', spot: 'out', title: 'Scratched inside the wall', text: 'Tally marks, thousands of them. Then:\n\nI do not sleep. I do not hunger. Men I buried stand their watch again. I have stopped counting days.\n\nI still count the gate.' },
 
-  frost1: { map: 'frost', spot: 'in', title: 'Cairn', text: 'The Queen carried the child up this pass on foot, in the snow, with the fever on it. She would not let anyone else hold it.\n\nI followed as far as these stones.\n\n— W.' },
+  frost1: { map: 'frost', spot: 'in', title: 'Cairn', text: 'The Queen carried the child up this pass on foot, in the snow, with the sickness on it that no physician could name. She would not let anyone else hold it.\n\nI followed as far as these stones.\n\n— W.' },
   frost2: { map: 'frost', spot: 'out', title: 'Frozen prayer flags', text: 'The same words on every flag, in the same hand, smaller each time:\n\nLet nothing I love be taken from me.' },
 
-  dunes1: { map: 'dunes', spot: 'in', title: 'Half-buried statue', text: 'MAREN, who loved her people as her own children. Raised by the grateful city of Asterfell.\n\nThe city is under the sand now. Where the star came down, the fields turned to dust and glass.' },
+  dunes1: { map: 'dunes', spot: 'in', title: 'Half-buried statue', text: 'MAREN, who loved her people as her own children. Raised by the grateful city of Asterfell, the last bright kingdom of Votum.\n\nThe city is under the sand now. Where the star came down, the fields turned to dust and glass.' },
   dunes2: { map: 'dunes', spot: 'out', title: 'Survey stone', text: 'What the star grants, it grants exactly. Ask it for bread and there is bread. Ask that nothing die, and nothing dies.\n\nIt was not asked to let them stay themselves.\n\n— Tobin' },
 
   hollow1: { map: 'hollow', spot: 'in', title: 'Garden ledger', text: 'Gloomcap is the only thing on this mountain that still rots. If a body can be taught to rot again, they could rest.\n\nTrial 31: the wolves. No.\nTrial 32: myself.\n\n— T.' },
@@ -132,14 +135,14 @@ export const SIGNS = {
   sanctum2: { map: 'sanctum', spot: 'out', title: 'The wish, written in light', text: 'LET NOTHING I LOVE BE TAKEN FROM ME.\n\nBelow it, newer, unsteady:\n\nI cannot stop loving them. I have tried. Forgive me. Come home.' },
   // The Shattered Wilds (0.33): what the wish broke, after.
   // Act II (0.39): what Wren buried, and the city under the sand.
-  frost3: { map: 'frost', spot: [-29.4, 20.2], title: 'Under the cairn, a letter in oilcloth', text: 'Wren. If the child lives, the wish lives: it holds on to what she loved most.\n\nIt cannot be broken, but it can be let go, at the well the star made under Asterfell. It needs the child to want nothing at all. I cannot ask that of a baby. Perhaps one day someone can ask it of them grown.\n\nBurn this if you love them.\n\n— Tobin' },
+  frost3: { map: 'frost', spot: [-29.4, 20.2], title: 'Under the cairn, a letter in oilcloth', text: 'Wren. If the child lives, the wish lives: it holds on to what she loved most, and that is the child.\n\nIt cannot be broken. It can be given back, at the well the star made under Asterfell, by the one it holds: they must ask for nothing to be kept for them. Not their life, not their safety, not even the others. Then it has nothing left to hold, and everyone it holds can rest.\n\nI cannot ask that of a baby. Perhaps one day someone can ask it of them grown.\n\nBurn this if you love them.\n\n— Tobin' },
   aster1: { map: 'asterfell', spot: 'in', title: 'The city gate', text: "ASTERFELL. The Queen's city.\n\nCut underneath, fresh as if it were yesterday: POPULATION: ALL OF IT, STILL." },
   aster2: { map: 'asterfell', spot: [34, 10], title: "Tobin's survey stone, I", text: 'The glass that holds up these streets was poured in the moment the star struck. Nothing here has aged a day since. The bread in the ovens is still warm.\n\n— T.' },
   aster3: { map: 'asterfell', spot: [-12, 33], title: "Tobin's survey stone, II", text: 'A wish needs something to hold on to. Hers holds on to the child. For as long as the child lives and is loved, the wish holds.\n\n— T.' },
-  aster4: { map: 'asterfell', spot: [-34, -12], title: "Tobin's survey stone, III", text: 'Fire, iron, prayer, and at last the rot from my own garden: none of it breaks the wish. But at the well where the star came down, the one it holds on to can let it go.\n\n— T.' },
+  aster4: { map: 'asterfell', spot: [-34, -12], title: "Tobin's survey stone, III", text: 'Fire, iron, prayer, and at last the rot from my own garden: none of it breaks the wish. But at the well where the star came down, the one it holds on to can give it back.\n\n— T.' },
   // Act III (0.54): Tobin's sealed notes, and a stone at the top of each Depth
-  sealed: { map: 'asterfell', spot: [0, 22], title: "Tobin's sealed notes", text: 'Sealed with wax and buried under the court steps. Not meant for the Queen.\n\nThe fever did not come from the low town. It came from below the low water, from below the mountain, from below everything. I went down the old mine at Asterfell\'s root and found the heat coming up through the stone like breath.\n\nSomething down there was waking. Not sick. Not angry. Only waking, the way the sea comes in.\n\nThen the star fell, and the breathing stopped. I do not think the star was the answer. I think it was another one of them.\n\n— T.' },
-  deep6: { map: 'deep6', spot: 'in', title: 'Scratched on a coal', text: 'There are six of them. The star was only the one that fell.\n\nWanting. Ending. Forgetting. Growing. Remembering. Enough.\n\nThey are not gods. They are what the world does.' },
+  sealed: { map: 'asterfell', spot: [0, 22], title: "Tobin's sealed notes", text: 'Sealed with wax and buried under the court steps. Not meant for the Queen.\n\nIt is not a fever. The heir is being wanted to death. Every lord on the council wants the succession, and in Votum wanting is never only a thought: it goes where it is aimed. Theirs is aimed at the cradle.\n\nSomeone is feeding it. The same guests in white sit at every council door, and the cup in the chancellor\'s rooms is never empty.\n\nAnd under the mountain something breathes it all in. I went down the old mine at Asterfell\'s root and felt the heat coming up through the stone like breath, growing on what we want. Then the star fell, and the breathing stopped. I do not think the star was the answer. I think it was another one of them.\n\n— T.' },
+  deep6: { map: 'deep6', spot: 'in', title: 'Scratched on a coal', text: 'There are six of them. The star was only the one that fell.\n\nWanting. Ending. Forgetting. Growing. Remembering. Enough.\n\nThey are not gods. They are what Votum wanted, for so long that it grew.' },
   deep7: { map: 'deep7', spot: 'in', title: 'A name stone, worn blank', text: 'There was a name carved here. The water took it. Under the water, the shape of a city older than Asterfell, built on the same rock, by people who also thought they would be remembered.' },
   deep8: { map: 'deep8', spot: 'in', title: "A gardener's label", text: "In Tobin's hand, pushed into the roots: 'NOT A CURE. A KINDNESS. SHE LETS THINGS FINISH.'" },
   deep9: { map: 'deep9', spot: 'in', title: 'A glass pane', text: 'Pressed to it, you can hear them: the Queen humming, Edric counting, Tomas saying a name. Your own voice is in there too, from lives you have let go.' },
@@ -162,7 +165,7 @@ export const SIGNS = {
   zenith1: { map: 'zenith', spot: 'shrine1', title: 'Let it be done', text: 'Carved small, near the ground, in a hand you almost know: Every wish is a little bit of no. It has never learned that.' },
   zenith2: { map: 'zenith', spot: 'shrine2', title: 'The last answer', text: 'It answered the Queen. It answered the star. It will answer you, if you ask. Think about what you want first.' },
   deep10b: { map: 'deep10', spot: [14, 14], title: 'The last stone', text: 'Six of them. Wanting asked what you wanted. Enough will ask what you can do without.\n\nIt will wait as long as you need.' },
-  aster5: { map: 'asterfell', spot: [8, -34], title: "Tobin's survey stone, IV", text: 'Letting go means wanting nothing. Not to live, not to be saved, not even for the rest of them to be freed. I do not know that anyone could do it.\n\nI hope I am wrong about what it costs.\n\n— T.' },
+  aster5: { map: 'asterfell', spot: [8, -34], title: "Tobin's survey stone, IV", text: 'Giving it back means asking for nothing to be kept for you. Not to live, not to be saved, not even for the rest of them to be freed. I do not know that anyone could do it.\n\nI hope I am wrong about what it costs.\n\n— T.' },
   aster6: { map: 'asterfell', spot: 'out', title: 'A banner over the court doors', text: "BLESSED BE THE QUEEN'S CHILD ON THE DAY OF THEIR NAMING.\n\nThe name stitched below it is yours. The thread is still bright." },
   star1: { map: 'starwell', spot: 'in', title: 'The rim of the well', text: 'Stand close and it will ask what you want.\n\nAnswer carefully. It is listening to everything you have ever wanted.' },
   star2: { map: 'starwell', spot: 'out', title: "Written round the rim, in the Queen's hand", text: 'I asked it for too much.\n\nIt gave me exactly that.' },
@@ -240,7 +243,7 @@ export const BOSS_LINES = {
   },
   undertow: {
     tide: 'There was a city here. Do you remember it? Nor do I.',
-    lowwater: 'The low water. The fever rode it up the mountain.',
+    lowwater: 'The low water. Everything they wanted ran down into it.',
     drown: 'Let go of your name. It is heavy.',
     forget: 'What was that? Never mind.',
     nameless: 'They had names once. I keep them now.',
@@ -299,7 +302,7 @@ BOSS_LINES.oldself = {
 export const WELL = {
   first: 'The well is quiet now. Starglass all the way down, and at the bottom, very far away, a light that is waiting.\n\nIt is listening to everything you have ever wanted.',
   noGlass: 'The well is quiet now. You have no Unwishing Glass to give it. (Elder Wren has one for you: the quest Unwish.)',
-  self: 'Unwish yourself. Want nothing at all: not to live, not to be saved, not even for them to be freed. The wish lets go of the one it was holding, and everyone it held lies down.',
+  self: 'Unwish yourself. Give the wish back: ask for nothing to be kept for you, not your life, not your safety, not even for them to be freed. With nothing left to hold, it lets go, and everyone it held can lie down and rest.',
   place: 'Take her place. Wish to keep them all, the way she did. You will begin again, and the wish will begin again with you, stronger, and at the top of the mountain the Unmade will wear your face.',
   placeLocked: 'Take her place. (Only once you have seen what it means to let go.)',
 };
@@ -361,7 +364,7 @@ export const QUESTS = {
   stones: {
     giver: 'wren', level: 5, after: 'husks', name: "Other People's Words", goal: { read: 4 },
     offer: 'I am a coward about this story. Others wrote parts of it down as it happened: milestones, notes, things nailed to trees. Read four of them and spare me the telling.',
-    done: 'So you know there was a queen, and a fever, and a star. Her name was Maren. I was her nurse. That is as much as I can say today.',
+    done: 'So you know there was a queen, and a sick child, and a star. Her name was Maren. This was Votum, and she kept the last bright corner of it. I was her nurse. That is as much as I can say today.',
     reward: { exp: 0.7, gold: 80, tickets: 1 },
   },
   gate: {
@@ -391,12 +394,12 @@ export const QUESTS = {
   stair: {
     giver: 'wren', level: 90, after: 'gardener', name: 'The Last Stair', goal: { reach: 'sanctum' },
     offer: 'There is a cradle at the top of the stair. I want you to read the name on it before you hear it from me.',
-    done: 'Yes. It is yours. You were dying, and she climbed to the star and asked that nothing she loved be taken from her. You were the first thing it saved.\n\nHave you never wondered why you always wake up here?',
+    done: 'Yes. It is yours. You were dying, and no physician could say why, and she climbed to the star and asked that nothing she loved be taken from her. You were the first thing it saved.\n\nHave you never wondered why you always wake up here?',
     reward: { exp: 0.5, gold: 300, item: 4 },
   },
   unmade: {
     giver: 'wren', level: 100, after: 'stair', name: 'Let Her Rest', goal: { kill: 1, boss: 'boss3' },
-    offer: 'The thing in the Sanctum is your mother. She loved a whole kingdom, so the wish took the whole kingdom. Put her down, child. There is no one else I can ask.',
+    offer: 'The thing in the Sanctum is your mother.\n\nThe star filled you with everything it had, and you were too small and too sick to hold it. It came out of you all at once, down the mountain like light, and it would have killed them all. But she would not let anything she loved be taken, and she loved a whole kingdom. So nobody was taken. They stayed.\n\nPut her down, child. There is no one else I can ask.',
     done: 'She will rise again. The wish holds for as long as there is something left that she loves, and she will never stop loving you, and you cannot die.\n\nSo there is no ending. There is only the kindness of letting her sleep, two minutes at a time.\n\nI am sorry. I should have told you when you were small.',
     reward: { exp: 0, gold: 2000, item: 6, keys: 3, skill: 3 },
   },
@@ -438,7 +441,7 @@ export const QUESTS = {
   court: {
     giver: 'wren', level: 100, after: 'survey', name: 'The Frozen Court', goal: { kill: 1, boss: 'herald' },
     offer: 'Odile says the court is still holding your naming day. The Herald is still reading the proclamation. Nineteen years, and he never reached the end of it.\n\nLet him finish, child. Then whatever lies under the court will have to answer to you.',
-    done: 'He finished it? Then you have been named, nineteen years late, and the whole city heard it.\n\nUnder the court is the well where the star came down. It will speak to you. Whatever it offers, remember Tobin\'s last stone: wanting nothing is the only way out.',
+    done: 'He finished it? Then you have been named, nineteen years late, and the whole city heard it.\n\nUnder the court is the well where the star came down. It will speak to you. Whatever it offers, remember Tobin\'s last stone: ask it to keep nothing for you, and it lets go.',
     reward: { exp: 0, gold: 2400, item: 6, keys: 3, tickets: 3 },
   },
   starwell: {
@@ -454,18 +457,18 @@ export const QUESTS = {
   deep1: {
     giver: 'wren', level: 100, act3: true, name: 'The Low Water', goal: { sign: 'sealed' }, deep: 6,
     offer: 'You have come back again. New face, same eyes. Every time you begin again I think: this time the mountain will leave you alone.\n\nIt will not. Something under the Starwell is breathing. Tobin wrote about it once, and sealed the page so the Queen would never read it. It is under the court steps in Asterfell.\n\nRead it. Then decide whether to go down.',
-    done: 'So the fever was never a fever. And the star was never the only one.\n\nThere is a crack under the Starwell now, where it struck. The Waygate will take you down. Be careful, child: down there, only what you have let go of will protect you.',
+    done: 'So it was never a fever. It was the court, wanting, and someone feeding it, and something under the mountain growing fat on all of it. And the star was never the only one.\n\nThere is a crack under the Starwell now, where it struck. The Waygate will take you down. Be careful, child: down there, only what you have let go of will protect you.',
     reward: { exp: 0, gold: 6000, keys: 4, tickets: 4 },
   },
   deep2: {
     giver: 'wren', level: 100, act3: true, after: 'deep1', name: 'What Ends', goal: { kill: 1, boss: 'cinder' }, deep: 7,
-    offer: 'The thing at the bottom of the ash. Tobin called it a breath. It killed half the kingdom without ever meaning to.\n\nI do not know if it can be beaten. I know you have died a great many times and come back. Perhaps that is what it needs to see.',
-    done: 'It let you go? It told you that? That it was held back, and hungry, and sorry.\n\nThen the star did not save us from the fever. It only stopped the clock. Go and rest. There is more under the water. There is always more under the water.',
+    offer: 'The thing at the bottom of the ash. Tobin called it a breath. It ended half of Votum long before Asterfell, without ever meaning to.\n\nI do not know if it can be beaten. I know you have died a great many times and come back. Perhaps that is what it needs to see.',
+    done: 'It let you go? It told you that? That it was held back, and hungry, and sorry.\n\nThen the star did not save anyone. It only stopped the clock. Go and rest. There is more under the water. There is always more under the water.',
     reward: { exp: 0, gold: 7000, item: 6, keys: 4, tickets: 4 },
   },
   deep3: {
     giver: 'odile', level: 100, act3: true, after: 'deep2', name: 'The First City', goal: { kill: 1, boss: 'undertow' }, deep: 8,
-    offer: 'Wren told me what you found. The low water. Tobin wrote that the fever rode it up the mountain.\n\nThere is a city under Asterfell. Older. Forgotten on purpose, I think. If you meet what lives in that water, bring me back anything with a name on it.',
+    offer: 'Wren told me what you found. The low water. Tobin wrote that everything the court wanted ran down into it, like rain into a cellar.\n\nThere is a city under Asterfell. Older. Forgotten on purpose, I think. If you meet what lives in that water, bring me back anything with a name on it.',
     done: 'Blank. Every stone, blank. Not worn: washed. Something took the name out of it.\n\nAnd it wanted yours. You still have it? Good. Hold on to it. I think that is the only thing down there it cannot take unless you give it.',
     reward: { exp: 0, gold: 8000, item: 6, keys: 5, tickets: 4 },
   },
@@ -484,7 +487,7 @@ export const QUESTS = {
   deep6q: {
     giver: 'wren', level: 100, act3: true, after: 'deep5', name: 'Enough', goal: { kill: 1, boss: 'stillness' },
     offer: 'Six of them. Wanting, Ending, Forgetting, Growing, Remembering, and the last one at the very bottom.\n\nThe star asked her what she wanted. The last one will ask you something else. Answer it honestly. You are the only one on this mountain who has ended and begun again enough times to know.',
-    done: 'You told it you would carry it. Ending. So the Cinder never has to break out of the mountain again.\n\nThe fever is over, then. Truly over.\n\nYour name. I have known it the whole time. I am going to tell you now, and it is going to hold still.',
+    done: 'You told it you would carry it. Ending. So the Cinder never has to break out of the mountain again.\n\nIt is over, then. Truly over.\n\nYour name. I have known it the whole time. I am going to tell you now, and it is going to hold still.',
     reward: { exp: 0, gold: 15000, item: 6, keys: 8, tickets: 8, glow: 'primordial' },
   },
   // (0.63) After Enough: Mastery. The Choir sings every life the wish kept of you; learn from the others.
@@ -498,7 +501,7 @@ export const QUESTS = {
   // Waygate when sky1 is taken; the rest are walked to, map by map. Each map asks for an Animus.
   sky1: {
     giver: 'wren', level: 100, act3: true, after: 'lives', name: 'The Sky Road', goal: { kill: 1, boss: 'ianitor' },
-    offer: "Look up. No, past the clouds.\n\nEvery wish made on this mountain went somewhere. Most of them came down as the fever. Some of them went up, and were answered, completely, and the ones who made them went up after them. The Granted. They are not husks. They do not hunger. They have everything they ever asked for, and it made them into something that cannot be told no.\n\nThe Waygate will take you to the road. Something keeps the door at the end of it. A warning: up there, what you have learned from your other lives is all that stands between you and their will. They call it Animus. If you do not have enough of it, they will simply decide that you stop.",
+    offer: "Look up. No, past the clouds.\n\nLong before Maren, a few people in Votum found where all its wanting pooled, under the mountain, and drank from it. They rose. The Granted. They are not husks. They do not hunger. They have everything they ever asked for, and it made them into something that cannot be told no.\n\nAnd now you should know the rest. A queen they could not move was in their way. Tobin saw their guests in white at every council door. They fed the court\'s wanting until it reached your cradle.\n\nThe Waygate will take you to the road. Something keeps the door at the end of it. A warning: up there, what you have learned from your other lives is all that stands between you and their will. They call it Animus. If you do not have enough of it, they will simply decide that you stop.",
     done: "You came back down. Good. That is not something the Granted do.\n\nThe road goes on past the door. There is a court up there, the old stories say, where every question is answered.",
     reward: { exp: 0, gold: 25000, keys: 4, tickets: 6, dust: 20 },
   },
@@ -523,13 +526,13 @@ export const QUESTS = {
   // (0.57.6) A first look at the Deep, in the first life: you cannot touch what lives there, and learn why.
   breath: {
     giver: 'odile', level: 100, after: 'starwell', name: 'The Breath Below', goal: { reach: 'deep6' },
-    offer: "Something changed when the star's light went quiet. There is a crack under the Starwell now, and heat comes up out of it, slow, like breathing. Tobin's notes talk about a breath under the mountain. I always thought he meant the fever.\n\nGo down, just far enough to see. Do not try to win anything. The Waygate will take you to the edge of it.",
+    offer: "Something changed when the star's light went quiet. There is a crack under the Starwell now, and heat comes up out of it, slow, like breathing. Tobin's notes talk about a breath under the mountain. I always thought he meant the court.\n\nGo down, just far enough to see. Do not try to win anything. The Waygate will take you to the edge of it.",
     done: "You could not touch them. I know. Your blade went through them like smoke, and they did not even turn around.\n\nTobin wrote one line in the margin that I never understood: down there, only what you have let go of will protect you. He left this with it. A coal that never goes out. I think it was always meant for you.",
     reward: { exp: 0, gold: 4000, keys: 3, tickets: 3, ember: 8 },
   },
   unwish: {
     giver: 'wren', level: 100, after: 'breath', name: 'Unwish', goal: { ending: 1 }, give: { glass: 1 },
-    offer: 'I kept one of these for nineteen years. An Unwishing Glass. I never had the courage to use it, and it was never mine to use.\n\nIt is yours. Take it down to the well, where the star fell. Press it in, and want nothing. Or... no. I will not tell you what else you could ask. You will know.',
+    offer: 'I kept one of these for nineteen years. An Unwishing Glass. Tobin made it from the star\'s own glass, and it carries one thing down to the well: a wish to have nothing kept. I never had the courage to use it, and it was never mine to use.\n\nIt is yours. Take it down to the well, where the star fell. Press it in, and ask for nothing. Or... no. I will not tell you what else you could ask. You will know.',
     done: 'You came back. I did not think you would. I am so glad you did.\n\nSit. The fire is warm, and for the first time in a long time, it is only a fire.',
     reward: { exp: 0, gold: 5000, keys: 5, tickets: 5 },
   },
@@ -590,7 +593,7 @@ export const QUESTS = {
   stalk: {
     giver: 'odile', level: 12, name: 'Bitter Roots', goal: { kill: 10, enemy: 'stalker' },
     offer: 'The Stalkers in the Fen were the ferrymen\'s hounds. They still run the same banks. Ten of them, please. I need the fen-root they keep trampling.',
-    done: 'Thank you. This will keep a fever down. It would not have kept that fever down. Nothing did.',
+    done: 'Thank you. This will keep a fever down. It would not have helped the Queen\'s child. Nothing did. It was never that kind of sickness.',
     reward: { exp: 0.7, gold: 80, item: 2, slot: 'ring' },
   },
   rime: {

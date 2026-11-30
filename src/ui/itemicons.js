@@ -558,7 +558,10 @@ export function paintedIcon(item, spec = null) {
     const oc = et ? '#fff' : '#fff2c0', od = et ? '#ff3d4f' : '#b8861c';
     for (const [x, y] of [[5, 5], [59, 5], [5, 59], [59, 59]]) frame += `<path d="M${x} ${y - 4}L${x + 4} ${y}L${x} ${y + 4}L${x - 4} ${y}Z" fill="${od}" stroke="${oc}" stroke-width="0.9"/><circle cx="${x}" cy="${y}" r="1.1" fill="${oc}"/>`;
   }
-  const svg = `<svg class="paint" viewBox="0 0 64 64" aria-hidden="true">${defs}${tile}<g transform="translate(5.5 5.2) scale(2.2)">${obj}</g>${glints}${frame}${badge ? emblem(badge) : ''}</svg>`;
-  pcache.set(ck, svg);
-  return svg;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}${tile}<g transform="translate(5.5 5.2) scale(2.2)">${obj}</g>${glints}${frame}${badge ? emblem(badge) : ''}</svg>`;
+  // as an image: drawn once and kept by the browser (its blurs and glows are not worked out again on every
+  // redraw of the bag), and its own document, so no two icons' gradients can trip over each other
+  const img = `<img class="paint" alt="" aria-hidden="true" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
+  pcache.set(ck, img);
+  return img;
 }

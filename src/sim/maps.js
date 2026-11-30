@@ -203,7 +203,7 @@ export const MAPS = {
     portals: [{ to: 'sunmere', angle: -Math.PI / 2 }],
   },
   cairnfold: {
-    name: 'Cairnfold Hills', theme: 'ash', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
+    name: 'Cairnfold Hills', theme: 'forest', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Stone hills and old cairns. One of them has started walking',
     roster: { cairn: 3, ashwolf: 3, thornhog: 2 }, spawns: 20, trees: 16, rocks: 60, boss: 'cairnlord',
     portals: [{ to: 'sunmere', angle: Math.PI }],

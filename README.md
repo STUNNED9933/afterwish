@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Two tales come home (1.7.4)
+
+- **Dear Hesta:** after the Tear, Rowan dictates a letter to Ilse's sister and you carry it to her by the lake at Brightwater. She sends him something back.
+- **The First Unwritten Contract:** once you are in the Ninth Hand, Thessaly's first quiet job: the Unbound have carved an old cairn on Cairnfold. Touch it, and remember something.
+- Both come from the old Lacuna page, rewritten for the top-down game.
+- **Cairnfold Hills are green hills now,** strewn with boulders, not burnt ground. Lacuna is the brighter world.
+- **Gear icons are lighter on your computer:** each is drawn once and kept, so a full bag costs nothing extra to redraw.
+- One of the Wishkeep's settlers is called Mira now, not Maren (the Queen's name is hers alone), and Sunmere's watch captain is Captain Harrow.
+
 ### The tear, the story so far, and Immortals of your own (1.7.3)
 
 - **The tear is there to see:** a black wound in the air with dark tendrils clawing out of it, in the glade where you woke and at the Tear. Press G on it to look.

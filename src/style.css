@@ -372,11 +372,11 @@ button.cell:hover { background: var(--slate-2); border-color: var(--rarity, var(
 .cell.filled { border-color: var(--rarity); box-shadow: inset 0 0 12px -4px var(--rarity); }
 .cell svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* (1.7) painted item icons fill their cell: the tile and frame are the icon's own */
-.cell:has(> svg.paint) { padding: 0; border-color: transparent; background: transparent; box-shadow: none; overflow: visible; }
-.cell svg.paint { width: 100%; height: 100%; stroke: none; fill: none; display: block; border-radius: 7px; }
-button.cell:has(> svg.paint):hover { background: transparent; filter: brightness(1.12); }
-.cell.immortal:has(> svg.paint), .cell.eternal:has(> svg.paint) { background: transparent; border-color: transparent; }
-.cell.immortal:has(> svg.paint)::before { display: none; }
+.cell:has(> .paint) { padding: 0; border-color: transparent; background: transparent; box-shadow: none; overflow: visible; }
+.cell .paint { width: 100%; height: 100%; display: block; border-radius: 7px; pointer-events: none; user-select: none; }
+button.cell:has(> .paint):hover { background: transparent; filter: brightness(1.12); }
+.cell.immortal:has(> .paint), .cell.eternal:has(> .paint) { background: transparent; border-color: transparent; }
+.cell.immortal:has(> .paint)::before { display: none; }
 .cell .lvl, .cell .imm-star, .cell .arrow, .cell .lock-mark { z-index: 2; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .cell .lvl { position: absolute; right: 3px; bottom: 1px; font: 600 11px var(--body); color: var(--bone); }
 .cell .lvl small { color: var(--gold); margin-left: 2px; font-size: 10px; }
@@ -410,7 +410,7 @@ button.cell:has(> svg.paint):hover { background: transparent; filter: brightness
 #tooltip .tt-name { font: italic 600 21px/1.1 var(--display); color: var(--rarity, var(--bone)); }
 #tooltip .tt-head { display: flex; gap: 10px; align-items: center; margin-bottom: 2px; }
 #tooltip .tt-pic { flex: none; width: 56px; height: 56px; }
-#tooltip .tt-pic svg { width: 100%; height: 100%; display: block; }
+#tooltip .tt-pic .paint { width: 100%; height: 100%; display: block; }
 #tooltip .tt-head .tt-meta { margin-bottom: 0; }
 #tooltip .tt-meta { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
 #tooltip .tt-stat.main { font-weight: 600; }

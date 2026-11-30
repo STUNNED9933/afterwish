@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Pell's run, and people who stay (1.5.5)
+
+- **Pell's run.** Once you've got his kite back, Pell has a route he'd take if he were allowed on roofs. Start at the chalk line by him: up the barrels onto the cooper's roof, then down and across the plaza to the well, the tavern's sign, the chalk Hounds, and back to Pell. A gold hoop and a column of light mark each checkpoint. Your best time is kept, and bronze (30 s), silver (22 s) and gold (17 s) are each worth experience the first time.
+- **People stay where their tales left them.** Old Benno stays at his gate with Duchess, Hesta at her shrine, and Pell by the cooper's house, now flying his kite over the street. Press F for a word with them; some have something new to say after other tales.
+- **The journal** lists tales before the things you've read, puts the tales on offer first, and shows the readings still to find as one line instead of nineteen "Not yet found" rows.
+- **Fixes:**
+  - The F prompt no longer touches the speech line on short windows.
+  - The help screen lost a duplicated line and the old "M sound" key (mute is Ctrl+M).
+
 ### Overdue books, a goat called Duchess, and the Named (1.5.4)
 
 - **Two new tales:**

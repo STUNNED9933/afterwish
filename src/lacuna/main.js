@@ -39,7 +39,7 @@ import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
 import { MapUI } from './mapui.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT, PELL_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -1874,15 +1874,11 @@ function drawJournal() {
   const feats = Object.entries(SIDE_QUESTS).filter(([id, sq]) => sq.cat === 'feature');
   av.push(`<div class="jgroup qk feature">${KIND.feature.icon} New Content<small>${KIND.feature.note}</small></div>`);
   for (const [id, sq] of feats) av.push(sq.opens(story) ? `<div class="jq feature ${featureDone[id]() ? 'done' : ''}"><b>${sq.name}${featureDone[id]() ? ' ✓' : ''}</b><span>${sq.goal}</span><small>${sq.where} · reward: ${FEATURE_XP[id]} experience</small></div>` : `<div class="jq feature done"><b>${sq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
-  // (1.5.2) things read round the land
-  {
-    const got = story.lore || {}, n = Object.keys(got).length;
-    av.push(`<div class="jgroup qk feature">✎ Things you have read<small>${n} of ${LORE.length}. Signs, plaques and scratches round the land (press F by one to read it).</small></div>`);
-    for (const L of LORE) av.push(got[L.id] ? `<div class="jq feature"><b>${L.title}</b><span>${L.text}</span></div>` : `<div class="jq feature done"><b>Not yet found</b></div>`);
-  }
   // (1.5.1) the tales: side quests, by who asks
   av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note}</small></div>`);
-  for (const id of TALE_IDS) {
+  // (1.5.4) on offer first, then in hand, then later in the story, and the done ones last
+  const rank = (id) => (taleDone(id) ? 3 : !TALES[id].opens(story) ? 2 : taleAt(id) !== null ? 1 : 0);
+  for (const id of [...TALE_IDS].sort((p, q) => rank(p) - rank(q))) {
     const T = TALES[id], done = story.talesDone && story.talesDone[id], open = T.opens(story);
     av.push(`<div class="jq side ${done || !open ? 'done' : ''}"><b>${T.name}${done ? ' ✓' : ''}</b><span>${done ? 'Done.' : !open ? 'Not yet: later in the story.' : taleAt(id) !== null ? taleGoal(id) : `${CAST[T.giver].name} has something to ask you.`}</span><small>${T.where} · reward: ${T.xp} experience and a keepsake</small></div>`);
   }
@@ -1897,6 +1893,13 @@ function drawJournal() {
   av.push(`<div class="jq repeat ${farm ? '' : 'done'}"><b>The Ash Rift</b><span>Five waves of the Unbound at the circle under the old watchtower (north), then a chest for all who stood in it. Higher tiers, better chests.</span><small>${farm ? `The watchtower's circle · best cleared: tier ${gear().rift || 0} · next: tier ${(gear().rift || 0) + 1}` : 'Opens once you have chosen a path (Quest 3)'}</small></div>`);
   av.push(`<div class="jq repeat"><b>World bosses</b><span>${Object.values(BOSSES).map((B) => B.name).join(', ')}: one in each wild corner of the land, back every twelve minutes or so. Mind the red circles: get out of them, roll, or jump.</span><small>Ashmaw in the far Wakewood (south-west) · Old Gorge in the far meadows (south-east) · the Cairn King on the far stony ground (north-east)</small></div>`);
   av.push(`<div class="jq repeat"><b>Elites and rare beasts</b><span>Ash-touched beasts (ember-glowing, bigger) always drop gear. Rarer still, named beasts (violet) drop the best of it, and now and then a unique.</span><small>Anywhere wild: the further from Sunmere, the more beasts there are</small></div>`);
+  // (1.5.2) things read round the land ((1.5.4) at the end, the ones still to find as one line, not nineteen)
+  {
+    const got = story.lore || {}, n = Object.keys(got).length;
+    av.push(`<div class="jgroup qk feature">✎ Things you have read<small>${n} of ${LORE.length}. Signs, plaques and scratches round the land (press F by one to read it).</small></div>`);
+    for (const L of LORE) if (got[L.id]) av.push(`<div class="jq feature"><b>${L.title}</b><span>${L.text}</span></div>`);
+    if (n < LORE.length) av.push(`<div class="jq feature done"><b>${LORE.length - n} still to find</b><span>${n ? 'Out in the land: by roads, in the woods and on the far stones. The map (M) marks the ones you have read.' : 'Start in Sunmere: the well, the plaza and the Guild each have something to read.'}</span></div>`);
+  }
   // (1.5) the Dimension Link: who he was, and how much of it is back
   const peak = linkPower(net && net.ready ? me.link : linkNow()), mem = me.memory || 0;
   av.push(`<div class="jgroup qk feature">◈ The Dimension Link: Memories<small>Who you were in the other world (your Eternal gear there: Link ×${linkMult(peak).toFixed(2)} at your peak). Each Memory returns more of it, and a perk. What you become here strengthens every hero of yours there: +${Math.round(((me.level || 1) * 0.005 + mem * 0.02) * 100)}% health and power now.</small></div>`);
@@ -2613,7 +2616,7 @@ function nearestUse() {
   // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
   // Verge in the other world
   if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Remember: before the crack (a flashback)', fn: backThroughTear };
-  for (const u of [...uses, ...taleUses(), ...loreUses, ...drillUse()]) {
+  for (const u of [...uses, ...taleUses(), ...loreUses, ...drillUse(), ...runUse()]) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
     const d = Math.hypot(me.x - at.x, me.z - at.z);
@@ -2671,6 +2674,20 @@ function taleRefresh() {
     if (!a) { a = taleCast.thessaly = new Actor(view.scene, 'thessaly', { beastMesh: () => new THREE.Group() }); }
     a.place(THESSALY_AT.x, THESSALY_AT.z); a.face(TOWN.x, TOWN.z); a.loop('idle');
   }
+  // (1.5.4) and after a tale, its people stay where it left them (Benno at his gate, Hesta at her shrine, Pell by
+  // the cooper's), unless another tale has them elsewhere
+  for (const id of TALE_IDS) {
+    if (!taleDone(id)) continue;
+    for (const [who, sp] of Object.entries(TALES[id].after || {})) {
+      if (want.has(who) || company[who]) continue;
+      want.add(who);
+      let a = taleCast[who];
+      if (!a) a = taleCast[who] = new Actor(view.scene, who, { beastMesh: () => new THREE.Group() });
+      a.place(sp.x, sp.z);
+      if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z); else if (sp.face === 'shrine') a.face(136, 89);
+      a.loop(sp.loop || 'idle');
+    }
+  }
   for (const who of Object.keys(taleCast)) if (!want.has(who)) { taleCast[who].remove(); delete taleCast[who]; }
   for (const who of Object.keys(company)) if (company[who] && company[who].away && !want.has(who)) company[who].away = false;
   // the glints of what there is to pick, for the tales at a gathering step
@@ -2694,6 +2711,7 @@ function taleRefresh() {
 // from boxes, as the props are: grey, one horn chipped, a beard. She follows at her own pace: she stops to nibble now
 // and then, and if you run too far ahead she finds something to eat and waits for you to come back.
 let goat = null, goatStake = null;
+const BY_BENNO = { x: BENNO_AT.x + 1.3, z: BENNO_AT.z - 0.9 };
 function goatMake() {
   const M = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const coat = M(0xd2cdc2), dark = M(0x8c867c), horn = M(0x6a5a46), hoof = M(0x3a342e), black = M(0x161616);
@@ -2756,13 +2774,13 @@ function duchessShow() {
   }
 }
 function goatSnub() {
-  sound.play('ui');
+  sound.play('bleat', goat.x, goat.z, { n: 1 });
   goat.a += Math.PI; // (she turns her back)
   goat.graze = 2.5;
-  note('Duchess will not come when called. (It says so on the sign.)');
+  note(taleAt('duchess') === null ? 'The goat looks at you for a long moment, then turns round and goes on eating.' : 'Duchess will not come when called. (It says so on the sign.)');
 }
 function goatLead() {
-  sound.play('ui');
+  sound.play('bleat', goat.x, goat.z);
   goat.follow = true; goat.wait = false; goat.graze = 0; goat.nib = 9;
   note('Duchess sniffs the clover, considers you for a long moment, and follows. At her own pace.');
   showQuest();
@@ -2776,7 +2794,7 @@ function duchessTick(dt) {
     if (goat.wait) { if (d < 9) goat.wait = false; }
     else if (d > 24) { goat.wait = true; note('Duchess has found something to eat. Go back for her.'); }
     if (!goat.wait) {
-      if ((goat.nib -= dt) <= 0 && d < 14) { goat.graze = 2.2; goat.nib = 12 + Math.random() * 14; floatWord(goat.x, goat.z, 'munch'); }
+      if ((goat.nib -= dt) <= 0 && d < 14) { goat.graze = 2.2; goat.nib = 12 + Math.random() * 14; floatWord(goat.x, goat.z, 'munch'); if (Math.random() < 0.4) sound.play('bleat', goat.x, goat.z, { n: 1 }); }
       if (goat.graze <= 0 && d > 2.4) { tx = me.x; tz = me.z; speed = Math.min(9.5, 1.4 + (d - 2.4) * 1.3); }
     }
     if (Math.hypot(goat.x - GOAT_HOME.x, goat.z - GOAT_HOME.z) < TALES.duchess.steps[2].r) {
@@ -2787,7 +2805,8 @@ function duchessTick(dt) {
     }
   } else if (!goat.follow) {
     // where she is, wandering a little and grazing mostly
-    const home = taleDone('duchess') || k === 3 ? GOAT_HOME : DUCHESS_AT, tied = home === GOAT_HOME;
+    // (home but not yet told: by Benno, eating his coat, in the shot as he speaks)
+    const home = taleDone('duchess') ? GOAT_HOME : k === 3 ? BY_BENNO : DUCHESS_AT, tied = home !== DUCHESS_AT;
     if (Math.hypot(goat.x - home.x, goat.z - home.z) > 30) { goat.x = home.x; goat.z = home.z; } // (a reload mid-lead: back to her place)
     if ((goat.wan -= dt) <= 0) {
       goat.wan = 4 + Math.random() * 7;
@@ -2815,7 +2834,7 @@ function duchessTick(dt) {
   const head = goat.graze > 0 && speed === 0 ? 1.05 + Math.sin(goat.phase * 2.2) * 0.06 : speed > 3 ? 0.18 : 0;
   goat.neck.rotation.x += (head - goat.neck.rotation.x) * Math.min(1, dt * 5);
   if (goatStake) {
-    const rope = goatStake.userData.rope, tied = taleDone('duchess') || k === 3;
+    const rope = goatStake.userData.rope, tied = taleDone('duchess') && Math.hypot(goat.x - GOAT_HOME.x, goat.z - GOAT_HOME.z) < 2.2;
     rope.visible = tied && !goat.follow;
     if (rope.visible) {
       const sx = GOAT_HOME.x, sz = GOAT_HOME.z, sy = heightAt(sx, sz) + 0.62, nx = goat.x + Math.sin(goat.a) * 0.32, nz = goat.z + Math.cos(goat.a) * 0.32, ny = y + 0.66;
@@ -2827,16 +2846,51 @@ function duchessTick(dt) {
 }
 // (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
 let kite = null;
+function kiteMesh() {
+  const g = new THREE.Group();
+  const sail = new THREE.Shape([new THREE.Vector2(0, 0.55), new THREE.Vector2(0.36, 0), new THREE.Vector2(0, -0.75), new THREE.Vector2(-0.36, 0)]);
+  g.add(new THREE.Mesh(new THREE.ShapeGeometry(sail), new THREE.MeshLambertMaterial({ color: 0xd8473a, side: THREE.DoubleSide })));
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.3), new THREE.MeshLambertMaterial({ color: 0xf2c94c, side: THREE.DoubleSide }));
+  stripe.position.y = -0.1; stripe.position.z = 0.005; g.add(stripe);
+  const tail = [];
+  for (let i = 0; i < 5; i++) { const bow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.08), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xf2c94c : 0x3a7ad8, side: THREE.DoubleSide })); bow.position.set(0.05 * Math.sin(i * 1.7), -0.85 - i * 0.2, 0.01); g.add(bow); tail.push(bow); }
+  g.userData.tail = tail;
+  return g;
+}
+// (1.5.4) and once it is his again, Pell flies it: high over the street toward the plaza, on a long string
+let kiteUp = null;
+function kiteUpTick(dt) {
+  const p = taleDone('kite') ? taleCast.pell : null;
+  if (!p || !p.group) { if (kiteUp) kiteUp.g.visible = kiteUp.line.visible = false; return; }
+  if (!kiteUp) {
+    const g = kiteMesh(), geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(10 * 3), 3));
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf4f0e6 }));
+    line.frustumCulled = false;
+    view.scene.add(g, line);
+    kiteUp = { g, line, t: Math.random() * 10 };
+  }
+  const K = kiteUp, t = (K.t += dt);
+  K.g.visible = K.line.visible = Math.hypot(p.x - me.x, p.z - me.z) < 90;
+  if (!K.g.visible) return;
+  const a = Math.atan2(TOWN.z - p.z, TOWN.x - p.x), gy = heightAt(p.x, p.z);
+  const sway = Math.sin(t * 0.6) * 1.4 + Math.sin(t * 1.7) * 0.3;
+  const kx = p.x + Math.cos(a) * 6.5 - Math.sin(a) * sway, kz = p.z + Math.sin(a) * 6.5 + Math.cos(a) * sway, ky = gy + 8 + Math.sin(t * 1.1) * 0.6;
+  K.g.position.set(kx, ky, kz);
+  K.g.lookAt(p.x, gy + 0.8, p.z);
+  K.g.rotateZ(Math.sin(t * 2.1) * 0.25);
+  K.g.userData.tail.forEach((b, i) => { b.position.x = Math.sin(t * 4 - i * 0.9) * 0.06 * (i + 1); });
+  // the string, sagging a little from his hands to it
+  const hx = p.x + Math.cos(a) * 0.25, hz = p.z + Math.sin(a) * 0.25, hy = gy + 0.75, arr = K.line.geometry.attributes.position.array;
+  for (let i = 0; i < 10; i++) {
+    const u = i / 9;
+    arr[i * 3] = hx + (kx - hx) * u; arr[i * 3 + 1] = hy + (ky - hy) * u - Math.sin(u * Math.PI) * 0.9; arr[i * 3 + 2] = hz + (kz - hz) * u;
+  }
+  K.line.geometry.attributes.position.needsUpdate = true;
+}
 function kiteShow() {
   const want = !taleDone('kite') && TALES.kite.opens(story) && (taleAt('kite') ?? 0) <= 1;
   if (want && !kite) {
-    kite = new THREE.Group();
-    const sail = new THREE.Shape([new THREE.Vector2(0, 0.55), new THREE.Vector2(0.36, 0), new THREE.Vector2(0, -0.75), new THREE.Vector2(-0.36, 0)]);
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(sail), new THREE.MeshLambertMaterial({ color: 0xd8473a, side: THREE.DoubleSide }));
-    kite.add(m);
-    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.3), new THREE.MeshLambertMaterial({ color: 0xf2c94c, side: THREE.DoubleSide }));
-    stripe.position.y = -0.1; stripe.position.z = 0.005; kite.add(stripe);
-    for (let i = 0; i < 5; i++) { const bow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.08), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xf2c94c : 0x3a7ad8, side: THREE.DoubleSide })); bow.position.set(0.05 * Math.sin(i * 1.7), -0.85 - i * 0.2, 0.01); kite.add(bow); }
+    kite = kiteMesh();
     const H = world.land.houses.find((h) => Math.hypot(h.x - KITE_AT.x, h.z - KITE_AT.z) < 0.1) || KITE_AT.house; // (the land's own: it has the roof's real shape)
     const y = (topAt(H, H.x, H.z) ?? 3.5) + 0.15;
     kite.position.set(H.x, y, H.z);
@@ -2869,6 +2923,19 @@ function taleUses() {
   if (taleDone('cairn') && taleCast.thessaly) { const th = taleCast.thessaly; out.push({ at: () => th, r: 2.6, label: unw() ? 'Thessaly (the contract)' : 'Talk to Thessaly (an unwritten contract)', fn: unwrittenTalk }); }
   const U = unw();
   if (U && U.at === 1) { const m = MARKS.find((q) => q.id === U.id); out.push({ at: m.at, r: 2.6, label: 'Break the mark', fn: unwrittenBreak }); }
+  // (1.5.4) the people a tale left behind: a word, in turn (some only once another tale is done)
+  const asked = new Set();
+  for (const id of TALE_IDS) {
+    if (!taleDone(id)) continue;
+    for (const [who, sp] of Object.entries(TALES[id].after || {})) {
+      const a = taleCast[who];
+      if (!a || asked.has(who)) continue;
+      asked.add(who);
+      out.push({ at: () => a, r: 2.4, label: `Talk to ${CAST[who].name}`, fn: () => afterWord(who, sp.lines), when: () => !taleNeeds(who) });
+    }
+  }
+  // (1.5.4) Duchess before anyone has asked you to fetch her: she does what the sign says
+  if (goat && !goat.follow && taleAt('duchess') === null && !taleDone('duchess')) out.push({ at: () => goat, r: 2.8, label: 'Call the goat', fn: goatSnub });
   // (1.5.4) someone a begun tale needs now: that comes first, and a tale of their own waits until it is done
   const busy = new Set();
   for (const id of TALE_IDS) { const k = taleAt(id); const st = k !== null && !taleDone(id) && TALES[id].steps[k]; if (st && st.kind === 'talk') busy.add(st.who); }
@@ -2894,6 +2961,23 @@ function taleUses() {
     }
   }
   return out;
+}
+/** Whether a tale on offer or under way wants `who` for its next word (then that comes first). */
+function taleNeeds(who) {
+  return TALE_IDS.some((id) => { const k = taleAt(id); if (taleDone(id)) return false; if (k === null) return taleOffered(id) && TALES[id].giver === who; const st = TALES[id].steps[k]; return st && st.kind === 'talk' && st.who === who; });
+}
+const afterSaid = {};
+function afterWord(who, lines) {
+  const can = lines.map((l) => (Array.isArray(l) ? l : taleDone(l.tale) ? l.say : null)).filter(Boolean);
+  // the newest thing they have to say first (once), then round the rest
+  const fresh = lines.filter((l) => !Array.isArray(l) && taleDone(l.tale)).map((l) => l.say);
+  const n = afterSaid[who] = (afterSaid[who] ?? -1) + 1;
+  const say = n === 0 && fresh.length ? fresh[fresh.length - 1] : can[n % can.length];
+  sound.play('ui');
+  const a = taleCast[who];
+  if (a) a.face(me.x, me.z);
+  barks.length = 0; barkT = 0; // (a word to them: now, not after whatever was being said)
+  bark(say);
 }
 /** A step's scene, then on to the next (or the end). */
 async function taleStep(id) {
@@ -3198,7 +3282,7 @@ function drillEvent(ev) {
 }
 function drillTick(dt) {
   const el = $('drill');
-  if (!drill) { el.classList.add('hidden'); drillGem.visible = false; return; }
+  if (!drill) { if (!run) { el.classList.add('hidden'); drillGem.visible = false; } return; }
   if (cutscene.active || me.dead || Math.hypot(me.x - TRAINING.ring.x, me.z - TRAINING.ring.z) > 45) { drill = null; note('Practice stopped.'); return; }
   drill.t -= dt;
   drill.litT -= dt;
@@ -3227,6 +3311,93 @@ function endDrill() {
   toast(`${D.name}: ${score}`, `${score > was ? 'A new best! ' : `Best ${Math.max(was, score)}. `}${won ? `${won[0].toUpperCase() + won.slice(1)}!` : D.tiers.map((n, i) => `${TIER_NAMES[i]} ${n}`).join(' · ')}`);
   const who = D.who;
   bark([[who, score >= D.tiers[2] ? (who === 'juni' ? 'That\'s... that\'s better than me. Don\'t tell anyone.' : 'Ha! Good. Now do it again, tired.') : score >= D.tiers[0] ? (who === 'juni' ? 'Not bad. Again?' : 'Better. Feet, Sprout. Feet.') : (who === 'juni' ? 'Breathe first. Then shoot.' : 'Slower is faster. Again.')]]);
+}
+// ---- (1.5.4) Pell's run: once his kite is back, the route he would take if he were allowed on roofs. From the
+// chalk line by him: up onto the cooper's roof, down across the plaza to the well, the tavern's sign, the chalk Hounds
+// and back to Pell, through a gold hoop at each. Timed; your best is kept, and bronze, silver and gold are each worth
+// experience once (as the drills are).
+const RUN_START = { x: PELL_AT.x + 1.6, z: PELL_AT.z + 1.2 };
+const RUN_POINTS = [
+  { x: KITE_AT.x, z: KITE_AT.z, up: 1.8, r: 3.0, name: 'the cooper\'s roof' },
+  { x: 7.4, z: 3.4, r: 2.2, name: 'the well' },
+  { x: 13.0, z: 9.0, r: 2.2, name: 'the tavern\'s sign' },
+  { x: -3.4, z: -3.2, r: 2.2, name: 'the chalk Hounds' },
+  { x: RUN_START.x, z: RUN_START.z, r: 2.2, name: 'Pell' },
+];
+const RUN_TIERS = [30, 22, 17]; // seconds: bronze, silver, gold
+let run = null, runRoof = null; // { t, k }
+const runHoop = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.07, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+const runHoopNext = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.04, 6, 24), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.35 }));
+// (and a tall column of light at the next one, seen over crowds and chimneys from anywhere on the route)
+const runBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 14, 10, 1, true).translate(0, 7, 0), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+runHoop.visible = runHoopNext.visible = runBeam.visible = false;
+view.scene.add(runHoop, runHoopNext, runBeam);
+let runChalk = null;
+function runUse() {
+  if (run || drill || !taleDone('kite') || !taleCast.pell || ['hunt', 'tower', 'wards'].includes(story.stage)) {
+    if (runChalk) runChalk.visible = !!(taleDone('kite') && taleCast.pell);
+    return [];
+  }
+  if (!runChalk) {
+    // a chalk line on the ground, and a little arrow (Pell's)
+    runChalk = new THREE.Group();
+    const chalk = new THREE.MeshBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.6, depthWrite: false });
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.08).rotateX(-Math.PI / 2), chalk); runChalk.add(line);
+    const arrow = new THREE.Mesh(new THREE.CircleGeometry(0.18, 3).rotateX(-Math.PI / 2), chalk); arrow.position.z = -0.35; runChalk.add(arrow);
+    runChalk.position.set(RUN_START.x, heightAt(RUN_START.x, RUN_START.z) + 0.02, RUN_START.z);
+    runChalk.rotation.y = Math.atan2(KITE_AT.x - RUN_START.x, KITE_AT.z - RUN_START.z) + Math.PI;
+    view.scene.add(runChalk);
+  }
+  runChalk.visible = true;
+  const best = (story.runs || {}).pell;
+  return [{ at: RUN_START, r: 1.4, label: `Pell's run${best ? ` (best ${best.toFixed(1)} s)` : ''}`, fn: startRun }];
+}
+function startRun() {
+  run = { t: 0, k: 0 };
+  sound.play('ui');
+  barks.length = 0; barkT = 0;
+  bark([['pell', story.runs && story.runs.pell ? 'Again! Faster!' : 'Up the barrels, over the roof, round the well, past the tavern, the chalk Hounds, and back to me! Go!']]);
+}
+function runTick(dt) {
+  if (!run) { runHoop.visible = runHoopNext.visible = runBeam.visible = false; if (!drill) drillGem.visible = false; return; }
+  const el = $('drill');
+  if (cutscene.active || me.dead || run.t > 90 || Math.hypot(me.x - TOWN.x, me.z - TOWN.z) > 70) { run = null; note('Run abandoned.'); el.classList.add('hidden'); return; }
+  run.t += dt;
+  const P = RUN_POINTS[run.k], N = RUN_POINTS[run.k + 1];
+  const H = runRoof || (runRoof = world.land.houses.find((h) => Math.hypot(h.x - KITE_AT.x, h.z - KITE_AT.z) < 0.1) || KITE_AT.house);
+  const gy = (p) => (p.up ? (topAt(H, H.x, H.z) ?? 3.9) + 1.0 : heightAt(p.x, p.z) + 1.15);
+  const place = (m, p, q) => { m.visible = true; m.position.set(p.x, gy(p), p.z); m.rotation.set(0, q ? Math.atan2(q.x - p.x, q.z - p.z) : 0, 0); };
+  place(runHoop, P, N || P);
+  runHoop.rotation.y += Math.sin(run.t * 2) * 0.1;
+  if (N) place(runHoopNext, N, RUN_POINTS[run.k + 2] || N); else runHoopNext.visible = false;
+  runBeam.visible = true;
+  runBeam.position.set(P.x, gy(P) - (P.up ? 1.0 : 1.15), P.z);
+  drillGem.visible = true;
+  drillGem.position.set(P.x, gy(P) + 1.6 + Math.sin(run.t * 6) * 0.12, P.z);
+  drillGem.rotation.y += dt * 3;
+  const high = !P.up || me.y - heightAt(me.x, me.z) >= P.up;
+  if (Math.hypot(me.x - P.x, me.z - P.z) < P.r && high) {
+    run.k++;
+    sound.play('ui');
+    fx.ring(me.x, me.z, 1.3, 0xffd24a, 0.5);
+    if (run.k >= RUN_POINTS.length) { endRun(); el.classList.add('hidden'); return; }
+  }
+  el.classList.remove('hidden');
+  el.innerHTML = `<b>Pell's run</b><span>${run.t.toFixed(1)} s · ${run.k} of ${RUN_POINTS.length} · next: ${RUN_POINTS[run.k].name}</span>`;
+}
+function endRun() {
+  const t = Math.round(run.t * 10) / 10;
+  run = null;
+  story.runs = story.runs || {};
+  const was = story.runs.pell || 0;
+  if (!was || t < was) story.runs.pell = t;
+  story.drillTiers = story.drillTiers || {};
+  let won = '';
+  RUN_TIERS.forEach((need, i) => { const key = `run${i}`; if (t <= need && !story.drillTiers[key]) { story.drillTiers[key] = true; gainXp(TIER_XP[i], `Pell's run: ${TIER_NAMES[i]}`); won = TIER_NAMES[i]; } });
+  saveStory(story);
+  toast(`Pell's run: ${t.toFixed(1)} s`, `${!was || t < was ? 'A new best! ' : `Best ${was.toFixed(1)} s. `}${won ? `${won[0].toUpperCase() + won.slice(1)}!` : RUN_TIERS.map((n, i) => `${TIER_NAMES[i]} ${n} s`).join(' · ')}`);
+  barks.length = 0; barkT = 0;
+  bark([['pell', t <= RUN_TIERS[2] ? 'That was SO fast. I\'m telling everyone. I\'m telling Mum. ...No, I\'m not telling Mum.' : t <= RUN_TIERS[0] ? 'Faster than the cooper\'s dog! Nearly.' : 'You stopped to look at things. You can\'t stop to look at things.']]);
 }
 // ---- (1.5.2) things to read round the land (lore.js): a signpost, a stone plaque or chalk on the ground; F to read
 const loreUses = [];
@@ -4452,6 +4623,8 @@ function frame(now) {
   drawMarker();
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
   duchessTick(dt); // (1.5.4) Benno's goat
+  kiteUpTick(dt); // (1.5.4) and Pell's kite, flying
+  runTick(dt); // (1.5.4) Pell's run
   chatterTick(dt); // (1.5.1) the town talking
   loreTick();
   mapTick(dt);

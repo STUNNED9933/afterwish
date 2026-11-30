@@ -184,6 +184,16 @@ export class LandSound {
         break;
       }
       case 'dodge': this.noise(D(0.45), t, 0.22, { from: 2400, to: 900, q: 1.5, vol: 0.5, attack: 0.03 }); break;
+      case 'bleat': { // (1.5.4) a goat: a nasal "maa-a-a", the pitch wobbling as it falls
+        const d = D(0.5, 0.1), base = opt.n ? 430 : 500;
+        for (let k = 0; k < 6; k++) {
+          const f = base - k * 9 + (k % 2 ? -22 : 22), at = t + k * 0.075;
+          this.tone(d, at, 0.09, f, f - 6, { type: 'triangle', vol: 0.32 - k * 0.03, attack: 0.012 });
+          this.tone(d, at, 0.09, f * 2, f * 2 - 12, { type: 'square', vol: 0.05, attack: 0.012 });
+        }
+        this.noise(d, t, 0.45, { from: 1700, to: 1300, q: 3, vol: 0.12, attack: 0.04 });
+        break;
+      }
       // (1.3) the new fighting
       case 'finisher': { const d = D(0.6); this.noise(d, t, 0.26, { from: 500, to: 2400, q: 1.2, vol: 0.8, attack: 0.05 }); this.noise(d, t + 0.05, 0.3, { from: 1800, to: 600, q: 1, vol: 0.5, attack: 0.02 }); break; }
       // (1.3.2) a rising breath while it charges, and no ding when full (the ring shows it; the reward is in the release)

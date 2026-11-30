@@ -25,7 +25,7 @@ export const CAST = {
   pell: { model: 'v_child', name: 'Pell', height: 1.08, colour: 0x8a6a3a },
   // (0.99.26) Vesper of the Unbound
   // (0.99.29) his own model now (he was the first Company's mage, darkened: he looked like Sorrel)
-  vesper: { model: 'l_vesper', name: 'Vesper', height: 1.9, colour: 0x2a2a3a },
+  vesper: { model: 'l_vesper', name: 'Vesper', height: 1.9, magic: true /* (1.5.15) comes and goes in a puff of smoke */, colour: 0x2a2a3a },
   // (0.99.27) Thessaly, of the Ninth Hand (the crown's hand that is in no ledger)
   thessaly: { model: 'l_thessaly', name: 'Thessaly', height: 1.72, colour: 0x3a3c44 },
   // (0.99.29) the main game's wolf (it has a walk and nothing else: standing, it barely moves)

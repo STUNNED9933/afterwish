@@ -401,13 +401,16 @@ function session() {
   try { return (JSON.parse(localStorage.getItem('stunned-online-v1') || '{}') || {})[serverBase().replace(/^ws(s?):\/\//, 'http$1://')] || ''; } catch (err) { return ''; }
 }
 $('mp-name').value = savedName();
-$('mp-pass').value = savedPass();
+// (1.5.15) a saved passcode is not put back in the box: filled and then hidden as you join again (after each
+// played-alone part), Chrome took it for a login and offered to save a password. Empty, it is used from the save.
+if (savedPass()) $('mp-pass').placeholder = 'Passcode saved (type to change it)';
 function joinServer() {
   if (net) return;
   if (cutscene.active) return mpStatus('After the scene.');
   // (1.5.1) a part of the story with foes of its own: played here; you go on the server world as soon as it is done
   if (storyFoesOut()) { soloRejoin = true; return mpStatus('This part of the story is played on your own: you join the server world as soon as it is done.'); }
-  const name = $('mp-name').value.trim(), pass = $('mp-pass').value.trim();
+  const name = $('mp-name').value.trim(), pass = $('mp-pass').value.trim() || savedPass();
+  $('mp-pass').value = ''; // (never left filled in: see above)
   if (!pass) return mpStatus('Type the server world\'s passcode (the one friends use for Haven).');
   try { localStorage.setItem('lacuna-name', name); } catch (err) { /* private window */ }
   mpStatus('Connecting…');
@@ -505,7 +508,10 @@ function goSolo(why) {
 }
 /** (1.5.1) The story's own foes are out (a contract's, the wards', Vesper): made on this page, so played on it alone. */
 function storyFoesOut() {
-  return !!(boss || job || world.beasts.some((b) => b.story && !b.dead && b.type !== 'dummy'));
+  // (1.5.15) a fight of the story's under way (Vesper, a contract, the ashen wolves, the wards), or one of its foes
+  // near: not any story beast anywhere (one left standing far off kept you off the server world for good)
+  if (boss || job || (hunt && !hunt.done) || (wards && wards.some((w) => !w.broken))) return true;
+  return world.beasts.some((b) => b.story && !b.dead && b.type !== 'dummy' && Math.hypot(b.x - me.x, b.z - me.z) < 120);
 }
 setInterval(() => {
   // online while the story has foes of its own out: the server's world has none of them (the marker pointed at a wolf
@@ -1580,6 +1586,12 @@ async function runScene(script, ...args) {
   // middle of it, and the end of Act I played in the town square: the story bot found it)
   if (me.dead) { me.dead = false; me.downT = 0; me.hp = me.maxHp; me.mp = me.maxMp; me.y = me.vy = 0; }
   me.spared = true; // and nothing hurts him while it plays (a beast left awake nearby took him down mid-scene)
+  // (1.5.15) a scene moves the hero where it needs him; the server world pulled him back to where it had him (the boy
+  // missing from his own scenes, online). So a scene is played alone too; you go back on as soon as it ends, where
+  // it left you
+  if (net && net.ready) goSolo('Scenes are played alone');
+  // and whatever the walk's lines were saying stops (Rowan's 'Keep up' showed under the scene's own lines)
+  barks.length = 0; barkT = 0; $('bark').classList.add('hidden');
   questRun = null;
   if (locked()) document.exitPointerLock();
   document.body.classList.add('scene');
@@ -2493,10 +2505,15 @@ async function demoStep(cls, id) {
   if (cls === 'archer') await t.walkTo(TRAINING.line.x - 0.4, TRAINING.line.z - 2.2, { run: true });
   else if (Math.hypot(t.x - TRAINING.ring.x, t.z - TRAINING.ring.z) > 5) await t.walkTo(TRAINING.ring.x + 3.2, TRAINING.ring.z - 2.2, { run: true });
   if (!trial || trial.cls !== cls) return;
+  // (1.5.15) the line now (not queued behind the last), and a beat before the demonstration: Juni shot before saying it
+  barks.length = 0; barkT = 0;
   bark([[T.teacher, cls === 'warrior' ? 'Watch.' : 'Watch this one.']]);
+  await wait(1.1);
+  if (!trial || trial.cls !== cls) return;
+  const home = { x: t.x, z: t.z };
   if (id === 'cleave') {
-    const p = near(ringPosts);
-    await t.walkTo(p.x + (t.x - p.x) * 0.25, p.z + (t.z - p.z) * 0.25);
+    const p = near(ringPosts), dp = Math.hypot(t.x - p.x, t.z - p.z) || 1;
+    await t.walkTo(p.x + ((t.x - p.x) / dp) * 1.6, p.z + ((t.z - p.z) / dp) * 1.6); // (a sword's length off the post, not on top of it)
     t.face(p.x, p.z);
     for (let k = 0; k < 2; k++) {
       t.play('slash', { speed: 1.2 });
@@ -2564,6 +2581,8 @@ async function demoStep(cls, id) {
     fx.ring(to.x, to.z, 2.2, 0xffd24a, 0.6); hitAt(to); sound.play('crash', to.x, to.z);
     t.loop('idle');
   }
+  // (1.5.15) and back where you can see them, out of the way of your own blows (Rowan stood on the post you were to hit)
+  if (cls === 'warrior' && Math.hypot(t.x - home.x, t.z - home.z) > 0.5) t.walkTo(home.x, home.z);
   if (trial && trial.cls === cls) bark([[T.teacher, cls === 'warrior' ? 'Now you.' : 'Your turn.']]);
 }
 /** What happened, for the trial (hits on the posts, a Skyfall, blood paid, a Ricochet, a Deadeye loosed). */
@@ -3419,6 +3438,7 @@ const DRILL_AT = { x: TRAINING.line.x - 2.2, z: TRAINING.line.z + 3.2 };
   g.position.set(DRILL_AT.x, heightAt(DRILL_AT.x, DRILL_AT.z), DRILL_AT.z);
   g.rotation.y = Math.atan2(TRAINING.ring.x - DRILL_AT.x, TRAINING.ring.z - DRILL_AT.z);
   view.scene.add(g);
+  world.land.insert({ kind: 'stone', shape: 'circle', x: DRILL_AT.x, z: DRILL_AT.z, r: 0.22 }); // (1.5.15) solid: you walked through its post
 }
 // the lit post: a gold diamond bobbing over it (the ring on the ground is lost behind the posts from most angles)
 const drillGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: 0xffd24a }));

@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The web, the Hounds and the training ground (1.5.16)
+
+- **Every node in the web is worth taking.** Small nodes that don't raise damage (speed, mana, health) also add 2% damage, and the bigger themed nodes are stronger. The layout is unchanged, so nothing you've taken moves.
+- **The hexagon keystones have no downsides.** Glass Cannon is now Keen Edge. Blood Magic keeps your full mana and pays any shortfall from health. Unbreakable can hop. Vampire heals out of a fight too. Skyborn and Momentum lose their penalties.
+- **Beasts go for the Iron Hounds too,** not only you: a Hound clearly nearer than you, or one that just struck them. The Hounds take the blow and aren't hurt.
+- **Wolves no longer stand inside each other** on the chase.
+- **Juni carries a bow,** at her side as she walks and drawn down her arm when she shoots.
+- **Rowan's whirl looks like one:** blade out at arm's length, the whole of him turning behind it, trailing arcs.
+
 ### More fixes from playing (1.5.15)
 
 - **Scenes are played alone.** You leave the server world while a scene plays and rejoin where it left you. The server used to pull Sprout back to where it last had him, so he was missing from his own scenes when you were online.

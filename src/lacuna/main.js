@@ -799,6 +799,11 @@ function onEvent(ev) {
   }
   else if (ev.type === 'swipe') {
     if (ev.id) view.swiped(ev.id, net ? seen.get(ev.id) : null); // (0.99.29) a beast with a body swings it
+    if (ev.ally) { // (1.5.16) at one of the Hounds: they take it (a flinch, a spark), and are not hurt
+      const a = company[ev.ally];
+      if (a && !a.once && !cutscene.active) { a.play('flinch', { speed: 1.4, fade: 0.1 }); cfx.impact(a.x, heightAt(a.x, a.z) + 0.9, a.z, 0xd8d2c4, false); }
+      return;
+    }
     const h = heroOf(ev.pid);
     if (h) h.anim.hit = true;
     if (isMe(ev.pid)) { if (ev.dmg) { hurtT = 0.35; fx.number(heroX, heroZ, `-${ev.dmg}`, 'taken'); } else fx.number(heroX, heroZ, 'dodged', 'heal'); }
@@ -2544,17 +2549,26 @@ async function demoStep(cls, id) {
   } else if (id === 'blood') {
     const p = near(ringPosts);
     t.face(p.x, p.z);
+    // (1.5.16) the blade swept out at arm's length and the whole of him turning behind it, trailing the Whirl's arcs
+    // (it was his standing pose, spun round stiff as a post)
+    if (!t.armed) { t.draw(); await wait(0.5); }
+    t.want = null; // (a turn still easing toward the post would fight the spin)
+    t.freeze('ual_SlashB', 0.55); // (his arm out to the side at chest height, the blade level)
     sound.play('whirl', t.x, t.z);
     const t0 = performance.now(), f0 = t.facing;
+    let arc = 0;
     await new Promise((done) => {
       const step = () => {
-        const k = (performance.now() - t0) / 1600;
-        t.facing = f0 + k * 22; t.sync();
-        if (Math.random() < 0.15) fx.ring(t.x, t.z, 1.8, k > 0.5 ? 0xd0283a : 0x8ad0ff, 0.3); // (mana, then blood)
+        const k = Math.min(1, (performance.now() - t0) / 1600);
+        t.facing = f0 + (k < 0.1 ? k * k * 5 : k - 0.05) * 22; t.sync(); // (eases in)
+        arc -= 1;
+        if (arc <= 0) { arc = 4; cfx.slash(t.x, heightAt(t.x, t.z) + 0.95, t.z, Math.random() * Math.PI * 2, 3.0, 'spin', k > 0.5 ? 0xd0283a : 0x8ad0ff, 1); } // (mana, then blood)
+        if (Math.random() < 0.08) fx.ring(t.x, t.z, 1.8, k > 0.5 ? 0xd0283a : 0x8ad0ff, 0.3);
         if (k < 1) requestAnimationFrame(step); else done();
       };
       step();
     });
+    t.loop('idle');
     t.face(p.x, p.z);
   } else if (id === 'far') {
     const to = tg[2];
@@ -4061,7 +4075,9 @@ function houndsFight(foes) {
       if (who === 'juni') { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1; fx.shot({ x: a.x, z: a.z, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d, speed: 45, range: Math.max(0, d - 0.6), kind: 'arrow', y: heightAt(a.x, a.z) + 1.3 }); }
       if (who === 'sorrel') fx.ring(b.x, b.z, 1.2, 0xff8a3a, 0.4);
       world.hurt(b, world.players.get(1), HOUND_HIT[who]);
+      world.drawn(b, who); // (1.5.16) it may turn on whoever struck it
     },
+    allies: (who, a) => world.setAlly(who, a.x, a.z),
   };
 }
 function startHunt() {

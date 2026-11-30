@@ -1071,12 +1071,12 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     const mid = Math.floor(way.length / 2), r = refundFrom(way, 'warrior', way[mid]);
     check('(1.4.2) right-click a node in the middle: it goes back with everything past it, and the rest stays joined', r && r.gone === way.length - mid && r.left.length === mid && valid(r.left, 'warrior', 60) && r.left.every((i, k) => i === way[k]), r && r.gone);
   }
-  check('...Glass Cannon: more damage and crits, less health', compile([ks.id]).mods.dmg === 0.35 && compile([ks.id]).mods.crit > 0 && compile([ks.id]).mods.hp === -0.3);
+  check('...Keen Edge (was Glass Cannon): more damage and crits, and (1.5.15) no keystone takes anything away', compile([ks.id]).mods.dmg === 0.4 && compile([ks.id]).mods.crit > 0 && !compile([ks.id]).mods.hp && Object.values(KEYSTONES).every((K) => Object.values(K.mods || {}).every((v) => v > 0) && !K.text.some((t) => /^-|no longer|cannot|no mana|no health/i.test(t))));
   // in the sim: health and damage follow the web; a dishonest set is refused
   const w = new LW({ flat: true }), p = w.addPlayer(1, undefined, { cls: 'warrior', level: 60 });
   const hp0 = p.maxHp, m0 = w.might(p, 'melee');
   const ok = w.setWeb(1, way);
-  check('...in the sim: Glass Cannon and the way to it change health and might', ok && p.maxHp < hp0 && w.might(p, 'melee') > m0, `${hp0} -> ${p.maxHp}, ${m0.toFixed(1)} -> ${w.might(p, 'melee').toFixed(1)}`);
+  check('...in the sim: Keen Edge and the way to it raise might (and take no health)', ok && p.maxHp >= hp0 && w.might(p, 'melee') > m0, `${hp0} -> ${p.maxHp}, ${m0.toFixed(1)} -> ${w.might(p, 'melee').toFixed(1)}`);
   check('...and a set that is not joined up is refused (no talents at all)', !w.setWeb(1, [way[way.length - 1]]) && !p.web && p.maxHp === hp0);
   // Featherfall: a third jump
   const fk = n.find((x) => x.key === 'featherfall');
@@ -1412,6 +1412,30 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
   check('...an urgent moment (the counter, after a perfect dodge) is shown at once, ahead of the rest', c2.offer('counter', true) && c2.tick(0.01) === 'counter' && c2.want.has('dodge'));
   check('...every lesson names its key', LESSONS.every((L) => L.id && L.key && L.text) && new Set(LESSONS.map((L) => L.id)).size === LESSONS.length);
   console.log(`${pass} passed, ${failed} failed (after the coach)`);
+}
+// ---- (1.5.15) beasts on the chase keep apart
+{
+  const w = new LandWorld({ flat: true }), p = w.addPlayer(1, { x: 60, z: 60 }, { cls: 'warrior', level: 30 });
+  const a = w.borrowBeast('wolf', 64, 60), b = w.borrowBeast('wolf', 64, 60);
+  for (const q of [a, b]) { q.state = 'chase'; q.target = 1; w.chasing.add(q); }
+  for (let s = 0; s < 20; s++) w.step(TICK);
+  const d = Math.hypot(a.x - b.x, a.z - b.z);
+  check('(1.5.15) two wolves on one spot, on the chase, spread apart (not one inside the other)', d > 0.9, `${d.toFixed(2)} m apart`);
+  void p;
+}
+// ---- (1.5.16) the beasts turn on the Hounds too
+{
+  const w = new LandWorld({ flat: true }), p = w.addPlayer(1, { x: 60, z: 60 }, { cls: 'warrior', level: 30 });
+  const b = w.borrowBeast('wolf', 66, 60);
+  b.state = 'chase'; b.target = 1; w.chasing.add(b);
+  const evs = [];
+  const hp0 = p.hp;
+  for (let s = 0; s < 30 * 8; s++) { w.setAlly('rowan', 67.5, 60); w.step(TICK); evs.push(...w.events); w.events = []; }
+  const at = evs.filter((e) => e.type === 'swipe');
+  check('(1.5.16) a wolf with a Hound beside it goes for the Hound (blows at him, none at the hero)', at.length > 0 && at.every((e) => e.ally === 'rowan') && p.hp === hp0, `${at.length} blows, ${at.filter((e) => e.ally).length} at the Hound, hero ${hp0} → ${p.hp}`);
+  // no word of him for a while: he is gone, and it comes for the hero again
+  for (let s = 0; s < 30 * 8; s++) { w.step(TICK); evs.push(...w.events); w.events = []; }
+  check('(1.5.16) a Hound the page no longer tells of is forgotten (the wolf comes back for the hero)', !w.allies.size && evs.some((e) => e.type === 'swipe' && !e.ally));
 }
 // ---- (1.5.1) tales: Lacuna's side quests
 {

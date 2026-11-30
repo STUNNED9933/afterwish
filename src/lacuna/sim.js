@@ -210,6 +210,7 @@ export class LandWorld {
     this.players = new Map(); // pid -> player
     this.beasts = [];
     this.byChunk = Array.from({ length: CHUNKS * CHUNKS }, () => []); // beasts by home chunk
+    this.allies = new Map(); // (1.5.16) the page's own companions (the Iron Hounds, beside you): beasts may turn on them; they take no harm
     this.chasing = new Set(); // (1.2.1) beasts chasing or going home, stepped even when their home chunk is not
     this.shots = []; // arrows in the air
     this.shotId = 0;
@@ -268,6 +269,27 @@ export class LandWorld {
     return b;
   }
 
+  /** (1.5.15) Beasts on the chase pushed apart by their own sizes, the pair's overlap shared (in id order: the same everywhere). */
+  spread() {
+    const c = [];
+    for (const b of this.beasts) if (!b.dead && b.state === 'chase' && b.type !== 'dummy' && !b.held) c.push(b);
+    if (c.length < 2) return;
+    for (let i = 0; i < c.length; i++) {
+      const a = c[i], ra = (BEASTS[a.type].r || 0.6) * (a.size || 1);
+      for (let j = i + 1; j < c.length; j++) {
+        const b = c[j], rb = (BEASTS[b.type].r || 0.6) * (b.size || 1), want = (ra + rb) * 0.9;
+        const dx = b.x - a.x, dz = b.z - a.z;
+        if (Math.abs(dx) > want || Math.abs(dz) > want) continue;
+        let d = dHypot(dx, dz), ux, uz;
+        if (d < 1e-4) { const t = (a.id * 2.399) % 6.283; ux = dCos(t); uz = dSin(t); d = 0; } else { ux = dx / d; uz = dz / d; }
+        if (d >= want) continue;
+        const k = (want - d) / 2, wa = a.rank === 3 ? 0.1 : 1, wb = b.rank === 3 ? 0.1 : 1; // (a world boss barely moves)
+        a.x -= ux * k * wa; a.z -= uz * k * wa;
+        b.x += ux * k * wb; b.z += uz * k * wb;
+      }
+    }
+  }
+
   /** A player arrives (by default at Sunmere's south gate). */
   addPlayer(pid, at = GATE, { cls = 'warrior', link = null, linked = false, vigour = 1, level = 1, phaseOn = false, memory = 0 } = {}) {
     const p = { pid, x: at.x, z: at.z, facing: -Math.PI / 2, mx: 0, mz: 0, pace: 'run', moving: false, speed: 0, cls: KITS[cls] ? cls : 'warrior', link: link || {}, linked: !!linked, vigour: Math.max(0.5, Math.min(1, vigour)), acts: [], y: 0, vy: 0, cd: { Q: 0, E: 0, R: 0 }, basicT: 0, dead: false, downT: 0, oath: false, guard: 0, calm: 99, burst: 0, leap: null, roll: null, whirl: null, draw: null, shotN: 0, still: 0, hasteT: 0, vx: 0, vz: 0, g: 0, landT: 1, jumpBuf: 0, air2: false, kicks: 0, recoil: false, slide: null, slideCd: 0, slamAt: -9, level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), phaseOn: !!phaseOn, phase: 0, phaseT: 0 };
@@ -292,7 +314,7 @@ export class LandWorld {
     const hpK = full || !p.maxHp ? 1 : p.hp / p.maxHp, mpK = full || !p.maxMp ? 1 : p.mp / p.maxMp;
     p.mult = linkMult(power);
     p.maxHp = Math.round(kit.hp * p.mult * (p.vigour ?? 1) * levelHp(p.level || 1) * Math.max(0.3, 1 + M(p, 'hp'))); // (0.99.24) weak when he arrives; stronger day by day; (0.99.36) and by level; (0.99.37) talents
-    p.maxMp = KEY(p, 'bloodMagic') ? 0 : Math.round((kit.mp + power * 0.6) * (1 + M(p, 'mana')));
+    p.maxMp = Math.round((kit.mp + power * 0.6) * (1 + M(p, 'mana'))); // ((1.5.15) Blood Magic keeps your mana now)
     p.hp = Math.max(1, Math.round(p.maxHp * hpK));
     p.mp = p.maxMp * mpK;
   }
@@ -392,7 +414,7 @@ export class LandWorld {
 
   /** Could this hero pay `cost` mana now (a Berserker may pay what he lacks in blood)? */
   canPay(p, cost) {
-    if (KEY(p, 'bloodMagic')) return p.hp > cost + 1; // (0.99.37) Blood Magic: health for mana, one for one
+    if (KEY(p, 'bloodMagic') && p.mp < cost) return p.hp - (cost - p.mp) >= p.maxHp * 0.1; // (1.5.15) Blood Magic: short of mana, the rest from health (never below a tenth)
     if (p.mp >= cost) return true;
     if (p.cls !== 'warrior') return false;
     const B = KITS.warrior.blood;
@@ -402,7 +424,7 @@ export class LandWorld {
   /** Pay `cost` mana (or, for a Berserker, what he lacks in blood). False if it cannot be paid. */
   pay(p, cost) {
     if (!this.canPay(p, cost)) return false;
-    if (KEY(p, 'bloodMagic')) { p.hp -= cost; if (cost > 0) this.emit('blood', { pid: p.pid, n: Math.round(cost), x: p.x, z: p.z }); return true; }
+    if (KEY(p, 'bloodMagic') && p.mp < cost) { const short = cost - p.mp; p.mp = 0; p.hp -= short; if (short > 0) this.emit('blood', { pid: p.pid, n: Math.round(short), x: p.x, z: p.z }); return true; }
     if (p.mp >= cost) { p.mp -= cost; return true; }
     const blood = Math.round((cost - p.mp) * KITS.warrior.blood.perMana * p.maxHp);
     p.mp = 0;
@@ -472,7 +494,7 @@ export class LandWorld {
       } else if (p.cls === 'warrior' && this.time - p.slamAt <= MOVE.bounceWindow) {
         kind = 'bounce';
         p.vy = U * MOVE.bounceUp;
-      } else if (p.landT <= MOVE.hopWindow && sp > run * 0.9 && !KEY(p, 'unbreakable')) {
+      } else if (p.landT <= MOVE.hopWindow && sp > run * 0.9) { // ((1.5.15) Unbreakable hops again)
         kind = 'bhop';
         p.vy = U;
         const k = Math.min(sp * MOVE.hopGain, run * (MOVE.hopCap + M(p, 'hopCap'))) / sp;
@@ -571,6 +593,8 @@ export class LandWorld {
       awake++;
       this.think(b, near || { p: null, d: Infinity }, dt * this.holdOf(b, holders));
     }
+    // (1.5.15) beasts on the chase keep apart (two wolves of a pack ran into one spot and stood inside each other)
+    this.spread();
     // (1.4.2) the Phasewalk's own blows, once what they strike is held
     for (const p of holders) if (p.phaseStrike) this.phaseStrike(p, dt);
     this.stats = { awake, looked, active: live.size };
@@ -610,7 +634,7 @@ export class LandWorld {
     p.jumpBuf -= dt;
     p.slideCd -= dt;
     if (!p.driven) this.fall(p, dt);
-    if (p.calm > CALM && p.hp < this.hpCap(p) && !KEY(p, 'vampire')) p.hp = Math.min(this.hpCap(p), p.hp + p.maxHp * 0.05 * (1 + M(p, 'life')) * dt);
+    if (p.calm > CALM && p.hp < this.hpCap(p)) p.hp = Math.min(this.hpCap(p), p.hp + p.maxHp * 0.05 * (1 + M(p, 'life')) * dt);
     // Walking (moves made by the browser itself, on the server, are taken as they come: see room.js)
     if (!p.driven && !p.leap && !p.roll) this.walk(p, dt);
     else if (!p.driven) { p.vx = p.vz = 0; p.slide = null; }
@@ -858,7 +882,7 @@ export class LandWorld {
         const A = kit.steadyAim;
         p.shotN++;
         // (0.99.37) Patience: not every third Shot, but any after a second without shooting
-        const crit = KEY(p, 'patience') ? this.time - (p.lastShot ?? -9) >= 1 : p.shotN % A.every === 0;
+        const crit = p.shotN % A.every === 0 || (KEY(p, 'patience') && this.time - (p.lastShot ?? -9) >= 1); // (1.5.15) Patience adds, takes nothing away
         p.lastShot = this.time;
         if (crit) p.mp = Math.min(p.maxMp, p.mp + A.mana);
         // (1.3) the string: a pair at the third, one that flies on through at the fourth
@@ -935,8 +959,8 @@ export class LandWorld {
     // (0.99.37) talents
     const airborne = p.y > (p.g || 0) + 0.05;
     let more = M(p, 'dmg') + (kind === 'melee' ? M(p, 'melee') : kind === 'proj' ? M(p, 'proj') : 0) + (airborne ? M(p, 'air') : 0) + (p.still >= 0.6 ? M(p, 'stillDmg') : 0);
-    if (KEY(p, 'skyborn')) more += airborne ? 0.35 : -0.08; // (1.4.3) the ground costs less
-    if (KEY(p, 'momentum')) more += p.still >= 0.6 ? -0.1 : Math.min(0.4, Math.max(0, (dHypot(p.vx || 0, p.vz || 0) / SPEED.run - 1) * 0.5));
+    if (KEY(p, 'skyborn')) more += airborne ? 0.45 : 0; // (1.5.15) the ground costs nothing
+    if (KEY(p, 'momentum')) more += p.still >= 0.6 ? 0 : Math.min(0.4, Math.max(0, (dHypot(p.vx || 0, p.vz || 0) / SPEED.run - 1) * 0.5));
     return m * Math.max(0.2, 1 + more);
   }
 
@@ -1507,6 +1531,31 @@ export class LandWorld {
     return false;
   }
 
+  /** (1.5.16) Where a companion stands now (the page calls this every frame); null takes it away. */
+  setAlly(id, x, z) {
+    if (x == null) this.allies.delete(id);
+    else { const a = this.allies.get(id); if (a) { a.x = x; a.z = z; a.at = this.time; } else this.allies.set(id, { id, x, z, at: this.time }); }
+  }
+  /** (1.5.16) A companion's blow landed on b: it may turn on them. */
+  drawn(b, id) { if (b && this.allies.has(id)) { b.drawnBy = id; b.allyT = Math.min(b.allyT ?? 0, 0.3); } }
+  /** (1.5.16) Which companion b goes for (none: the hero it chases). Rethought every few seconds, not every tick, so it
+   *  does not dither between two of them. */
+  allyFor(b, d, dt) {
+    for (const a of this.allies.values()) if (this.time - a.at > 0.5) this.allies.delete(a.id); // (not told of lately: gone)
+    if (!this.allies.size || b.rank === 3 || b.state !== 'chase') { b.allyId = null; return null; }
+    if (b.allyId && !this.allies.has(b.allyId)) b.allyId = null;
+    b.allyT = (b.allyT ?? 0) - dt;
+    if (b.allyT <= 0) {
+      b.allyT = 2.5 + this.rng() * 1.5;
+      let best = null, bd = d - 1.2; // the hero still, unless a Hound is clearly nearer
+      for (const a of this.allies.values()) { const da = dHypot(a.x - b.x, a.z - b.z); if (da < 5 && da < bd) { bd = da; best = a.id; } }
+      if (b.drawnBy && this.allies.has(b.drawnBy) && dHypot(this.allies.get(b.drawnBy).x - b.x, this.allies.get(b.drawnBy).z - b.z) < 7 && this.rng() < 0.55) best = b.drawnBy;
+      b.drawnBy = null;
+      b.allyId = best;
+    }
+    return b.allyId ? this.allies.get(b.allyId) : null;
+  }
+
   /** The nearest standing player to a beast, and how far. */
   nearest(b) {
     let best = null, bd = Infinity;
@@ -1586,7 +1635,26 @@ export class LandWorld {
       this.pack(b, p); // (1.5.2)
     }
     let tx = b.x, tz = b.z, speed = 0;
-    if (b.state === 'chase') {
+    const ally = b.state === 'chase' ? this.allyFor(b, d, dt) : null; // (1.5.16) a Hound it has turned on
+    if (b.state === 'chase' && ally) {
+      const da = dHypot(ally.x - b.x, ally.z - b.z);
+      tx = ally.x; tz = ally.z; speed = def.speed;
+      b.swipeT -= dt;
+      const reach = SWIPE_REACH + def.r + 0.3 + (b.inReach ? 0.45 : 0);
+      b.inReach = da < reach;
+      if (!b.inReach) b.wind = false;
+      if (b.inReach) {
+        speed = 0;
+        b.facing = dAtan2(ally.z - b.z, ally.x - b.x);
+        if (!b.wind && b.swipeT <= WIND) { b.wind = true; b.swipeT = Math.max(b.swipeT, WIND); this.emit('wind', { id: b.id, x: b.x, z: b.z, t: WIND }); }
+        if (b.wind && b.swipeT <= 0) {
+          b.wind = false;
+          b.swipeT = def.every;
+          b.pat = 1;
+          this.emit('swipe', { id: b.id, ally: ally.id, dmg: 0, x: b.x, z: b.z }); // (the Hounds take it on a shield, a blade, a step back)
+        }
+      }
+    } else if (b.state === 'chase') {
       tx = p.x; tz = p.z; speed = def.speed;
       b.swipeT -= dt;
       // (0.99.32) in reach, it stays put until you are clearly out of it again: it used to step in and stop on

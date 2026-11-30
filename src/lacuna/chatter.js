@@ -38,6 +38,8 @@ export const CHATTER = [
   { tale: 'glass', lines: ['Wren of the Silver Sash was out on her step today. Smiling, even.'] },
   { tale: 'staff', lines: ['Sorrel\'s got a new staff. Hums to it, my sister says.'] },
   { tale: 'letter', lines: ['Rowan\'s been carrying a rag doll about. Nobody\'s brave enough to ask.'] },
+  { tale: 'overdue', lines: ['There\'s a waiting list at the Guild for a book about herbs. A waiting list! For herbs!', 'It\'s the notes in the margins, they say. Ilse\'s.'] },
+  { tale: 'overdue', lines: ['My boy came home from the Guild with a wolf book. All the wolves have hats on.', 'Why?', 'Apparently they looked cold.'] },
   // ---- (1.5.3) what else you have been up to
   { when: (s) => s.drillTiers && s.drillTiers.archer2, lines: ['They say the Hounds\' small one beat Juni at her own targets.', 'And?', 'And she\'s furious. And she\'s told everyone.'] },
   { when: (s) => s.drillTiers && s.drillTiers.warrior2, lines: ['Saw the little one at Rowan\'s posts this morning. Rowan was clapping. Rowan doesn\'t clap.'] },

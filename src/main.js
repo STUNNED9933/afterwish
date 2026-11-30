@@ -29,6 +29,7 @@ import { BOSSES, ENEMIES } from './sim/defs.js';
 import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
+import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { COMPANIONS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
@@ -233,8 +234,18 @@ function start(hot = {}) {
     w.player.acctRebirths = account.rebirths || 0; // Rebirth (0.43): every hero's EXP grows with the account's rebirths
     w.player.lives = browserLives(); // (0.63) Mastery: this browser's other classes
     w.player.keep = cleanKeep(account.keep); // (0.80) the account's Wishkeep
+    w.player.fellows = browserFellows(); // (1.9.15) Fellowship: this browser's other classes, by level
     w.recalcStats();
     return w;
+  }
+  /** (1.9.15) Fellowship: each class's level in this browser (Beyond levels count). */
+  function browserFellows() {
+    const out = {};
+    for (const c of Object.keys(CLASSES)) {
+      const s = loadSave(c);
+      if (s) out[c] = fellowLevel(s);
+    }
+    return out;
   }
   /** (0.63) What this browser's characters have done in the Deep, class by class, and their Ember. */
   function browserLives() {
@@ -3525,7 +3536,7 @@ function start(hot = {}) {
     let welcome;
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
-      welcome = await room.join(target, { name, save: save && Object.assign({}, save, { acctLives: browserLives(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);

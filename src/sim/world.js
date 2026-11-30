@@ -56,6 +56,7 @@ import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LA
 import { rollTearwoven } from './items.js';
 import { twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
+import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
@@ -745,6 +746,9 @@ export class World {
     // Rebirth perks (0.43): Starborn, never in the Weekly Echo either
     const star = this.trial ? 0 : perkRank(this.player.rebirth, 'starborn');
     if (star > 0) { m.adPct += 0.02 * star; m.hpPct += 0.02 * star; }
+    // (1.9.15) Fellowship: the account's other heroes, by their levels
+    const fel = this.trial ? 0 : fellowshipBonus(this.player.fellows, this.cls);
+    if (fel > 0) { m.adPct += fel; m.hpPct += fel; }
     this.mods = m;
   }
 

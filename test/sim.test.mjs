@@ -7251,4 +7251,16 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'outfit', id: 'nonsense' }); w.step(CONFIG.TICK);
   check('Outfits (1.9.14): a look is picked, kept in the save, and only the real ones are allowed', kept === 'f' && p.outfit === null);
 }
+// (1.9.15) Fellowship
+{
+  const { fellowshipBonus, fellowLevel } = await import('../src/sim/fellowship.js');
+  check('Fellowship (1.9.15): +1% for every 25 levels of each other class, up to 8% each; your own class never counts',
+    fellowshipBonus({ warrior: 200, archer: 50, rogue: 24, mage: 100 }, 'warrior') === 0.06 && fellowshipBonus({ archer: 200, rogue: 200, mage: 200 }, 'warrior') === 0.24 && fellowLevel({ level: 100, beyond: 37 }) === 137 && fellowLevel({ level: 60, beyond: 37 }) === 60);
+  const w = new World({ seed: 16, mode: 'explore', cls: 'archer' });
+  w.step(CONFIG.TICK);
+  const ad0 = w.player.stats.ad;
+  w.player.fellows = { warrior: 100, mage: 100 };
+  w.recalcStats();
+  check('Fellowship (1.9.15): it makes the hero stronger', w.player.stats.ad > ad0 && w.mods.adPct >= 0.08);
+}
 process.exit(failed ? 1 : 0);

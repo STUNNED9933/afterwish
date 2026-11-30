@@ -15,6 +15,7 @@ import { CONFIG } from '../config.js';
 import { MAPS } from '../sim/maps.js';
 import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
+import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
 import { FRIEND_CMDS } from './cmds.js';
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
@@ -223,6 +224,20 @@ export class ServerWorld {
    * account's characters are on this server, so they are read here; a browser character brings its own
    * (its browser's other saves, as it does offline).
    */
+  /** (1.9.15) Fellowship: the account's classes by level (online: its characters; otherwise what the browser sent). */
+  fellowsOf(pl, hello) {
+    if (pl.accountId && this.accounts) {
+      const chars = this.accounts.charsOf(pl.accountId) || {};
+      const out = {};
+      for (const c in chars) if (chars[c]) out[c] = fellowLevel(chars[c]);
+      return cleanFellows(out);
+    }
+    const given = hello && hello.save && hello.save.acctFellows;
+    if (!given) return pl.fellowsGiven || null;
+    pl.fellowsGiven = cleanFellows(given);
+    return pl.fellowsGiven;
+  }
+
   livesOf(pl, hello) {
     if (pl.accountId && this.accounts) {
       const chars = this.accounts.charsOf(pl.accountId) || {};
@@ -358,6 +373,7 @@ export class ServerWorld {
       p.tickets = Math.max(0, Number(hello.tickets) || 0);
       p.acctRebirths = pl.acctRebirths || 0;
       p.lives = this.livesOf(pl, hello); // (0.63) Mastery: the account's other classes
+      p.fellows = this.fellowsOf(pl, hello); // (1.9.15)
       p.keep = cleanKeep(hello.keep); // (0.80)
       w.recalcStats();
       copy = { key, world: w, map: to };
@@ -370,6 +386,7 @@ export class ServerWorld {
       const h = copy.world.addHero(pl.pid, hello);
       h.player.acctRebirths = pl.acctRebirths || 0;
       h.player.lives = this.livesOf(pl, hello); // (0.63)
+      h.player.fellows = this.fellowsOf(pl, hello); // (1.9.15)
       h.player.keep = cleanKeep(hello.keep); // (0.80)
       copy.world.as(h, () => copy.world.recalcStats());
       copy.world.arriveHero(h, from);

@@ -254,5 +254,22 @@ function idToken(claims, key = privateKey) {
   check('Breach leaderboard (1.9.9): highest first, the first to a level ahead of the next, never lowered', top.length === 3 && top[0].name === 'Bo' && top[0].best === 20 && top[1].name === 'Ana' && top[1].best === 12 && top[2].name === 'Cy' && top[1].cls === 'mage');
 }
 
+// (1.9.15) Fellowship online: the account's other characters, never what the browser claims
+{
+  const store = new AccountStore(tmp());
+  const a = store.signIn('google', 'g-f1', 'Fia');
+  store.importOnce(a.id, { archer: geared('archer', 30, 3), mage: geared('mage', 100, 3) }, { gold: 0, tickets: 0 }, cleanSave);
+  const token = store.newSession(a.id);
+  const inbox = new Map();
+  const sw = new ServerWorld({ send: (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Test', seed: 5, accounts: store, requireAccount: true });
+  const c = {};
+  inbox.set(c, []);
+  sw.message(c, { t: 'hello', v: NET_VERSION, pass: 'stun', name: 'Fia', cls: 'archer', session: token, save: { ...geared('archer', 30, 3), acctFellows: { mage: 200, rogue: 200, warrior: 200 } } });
+  const pl = [...sw.players.values()][0];
+  const h = pl && pl.copy && pl.copy.world.heroByPid(pl.pid);
+  const f = h && h.player.fellows;
+  check('Fellowship (1.9.15): online, it comes from the account\'s characters, not the browser', f && f.mage === 100 && !f.rogue && !f.warrior, JSON.stringify(f));
+}
+
 console.log(`\n${pass} passed, ${failed} failed`);
 if (failed) process.exit(1);

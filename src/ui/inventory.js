@@ -10,6 +10,7 @@ import { svg, gearIcon, gearClassNow, gearSpecNow } from './hud.js';
 import { paintedIcon } from './itemicons.js'; // (1.7)
 import { steadyRatings, ratingsWith, signed } from '../power.js';
 import { itemLore } from './lore.js';
+import { fellowshipBonus } from '../sim/fellowship.js';
 import { emberOf, DEEP, DEPTH_IDS } from '../sim/endgame.js';
 import { renderArmory } from './armory.js'; // (0.82)
 import { ETERNAL, ETERNAL_PASSIVES, passiveText, slotsOpen, xpToMax, feedValue, nextSlotAt, feed as feedPreview } from '../sim/eternal.js';
@@ -448,6 +449,11 @@ export class Inventory {
       const bits = [ok ? `up to Depth ${DEEP.depths[ok].numeral}` : '', next ? `Depth ${DEEP.depths[next].numeral} at ${DEEP.depths[next].ember}` : 'every Depth'].filter(Boolean);
       const head = p.headStart ? ` (${e - p.headStart} + ${p.headStart} from your other lives)` : '';
       rows.splice(1, 0, ['Ember', `${e}${head} · ${bits.join(' · ')}`]);
+    }
+    {
+      // (1.9.15) Fellowship: from the account's other heroes
+      const fel = world.trial ? 0 : fellowshipBonus(p.fellows, world.cls);
+      if (fel > 0) rows.splice(1, 0, ['Fellowship', `+${Math.round(fel * 100)}% attack and health, from your other heroes' levels`]);
     }
     if (p.animus > 0) rows.splice(2, 0, ['Animus', p.animus >= 1 - 1e-6 ? '100%: never Mind-Locked' : `${Math.round(p.animus * 100)}%: no Mind-Lock where ${Math.round(p.animus * 100)}% or less is asked`]); // (0.63); (0.71.1)
     $('stats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');

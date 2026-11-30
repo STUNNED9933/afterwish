@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Hills, and towns of their own (1.8.2)
+
+- **The land rises and falls.** Every map out in the world rolls now: forest hills, smooth ridges on the cliffs and passes, leaning dunes in the desert, gentle swells on the meadows. The hero, foes, trees, spells, shadows and the warnings on the ground all ride it, and the camera rises and falls with you. It is only the picture: where you can walk, what hits you and every number are exactly as they were (on the server too). Portals, houses, waystones, chests and people stand on level ground; town squares, the Ring, rifts and the sky maps are flat. **Settings › Hills** lays every map flat if you prefer. How and why: docs/design/elevation.md.
+- **Each town looks like its own place.** **Haven** is a refuge under the mountain: red roofs and timber, a red-roofed well, iron fire-baskets, woodpiles and sacks by the doors, red banners. **Sunmere** is a sunny guild town: gold roofs, the Adventurers' Guild hall by the Telling Glass, the temple and the records hall where the story puts them, a sandstone square with a sun laid in it, a fountain, lanterns on posts, bunting strung from a maypole, flower beds, market crates, gold and blue banners, and a second ring of houses. **The Wishkeep's** homes are blue.
+
 ### Beyond, and the Dimension Step (1.8.1)
 
 - **Levels 101 to 200.** Finish Chapter 2's Act I (An Invitation) and EXP earned in Lacuna fills **Beyond** levels: the badge reads 101, 102, and on up to 200. Each one is +2% damage, +1% health and a **Beyond point**. Lacuna's foes rise with you, a little slower, so you outgrow what you were. Back in Votum, EXP is Wishborne as before. Rebirth starts Beyond over.

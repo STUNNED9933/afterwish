@@ -1215,8 +1215,8 @@ function start(hot = {}) {
     const list = $('travel-list');
     list.innerHTML = '';
     const p = world.player;
-    {
-      // (1.9) Nightmare bosses: a switch, for bosses you have beaten at least once
+    if (p.nightmare || Object.keys(p.bossKills || {}).some((k) => STICKER_OF_BOSS[k])) {
+      // (1.9) Nightmare bosses: a switch, for bosses you have beaten at least once (shown once there is one)
       const nm = document.createElement('button');
       nm.type = 'button';
       nm.className = 'travel-row nightmare-row' + (p.nightmare ? ' on' : '');
@@ -1241,8 +1241,8 @@ function start(hot = {}) {
       });
       list.appendChild(nm);
     }
-    if (p.breach) {
-      // (1.9.1) Unbound Breaches: the level to open, hunting them, and the exchange for what they pay
+    if (p.breach && (p.worldTier || 1) >= 2) {
+      // (1.9.1) Unbound Breaches (shown from World Tier II, when they open): the level to open, hunting them, and the exchange for what they pay
       const b = p.breach;
       const open = (p.worldTier || 1) >= 2;
       const glass = (p.misc && p.misc.tearglass) || 0;

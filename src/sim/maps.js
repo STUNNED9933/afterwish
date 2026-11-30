@@ -193,7 +193,7 @@ export const MAPS = {
   sunmere: {
     name: 'Sunmere', theme: 'town', safe: true, lacuna: true, radius: 28, level: 100, levelSpan: 0,
     blurb: 'A sunny market town, the Adventurers\' Guild, and the Iron Hounds\' house',
-    roster: {}, spawns: 0, trees: 18, rocks: 0, houses: 11,
+    roster: {}, spawns: 0, trees: 18, rocks: 0, houses: 11, outer: 14, outerR: 22.5,
     portals: [{ to: 'glade', angle: Math.PI }, { to: 'brightwater', angle: Math.PI / 2 }, { to: 'cairnfold', angle: 0 }, { to: 'watchtower', angle: -Math.PI / 2 }],
   },
   brightwater: {
@@ -316,6 +316,15 @@ export function buildMap(id, custom = null) {
       const z = dSin(a) * 15;
       // A box: `rot` turns it to face the plaza; hw / hd are half the width and depth.
       obstacles.push({ kind: 'house', shape: 'box', x, z, hw: 2.6, hd: 2.2, rot: a + Math.PI / 2, height: 3 + (i % 2) * 0.8, r: 3.4 });
+    }
+    // (1.8) a bigger town (Sunmere): an outer ring of houses between the roads, clear of what you can read
+    for (let i = 0; i < (def.outer || 0); i++) {
+      const a = (i / def.outer) * Math.PI * 2 + 0.2;
+      if (portals.some((g) => Math.abs(dAtan2(dSin(a - g.angle), dCos(a - g.angle))) < 0.32)) continue;
+      const x = dCos(a) * def.outerR, z = dSin(a) * def.outerR;
+      if (Object.values(SIGNS).some((sg) => sg.map === id && Array.isArray(sg.spot) && dHypot(sg.spot[0] - x, sg.spot[1] - z) < 5.5)) continue;
+      if (obstacles.some((o) => o.kind === 'house' && dHypot(o.x - x, o.z - z) < 7.5)) continue;
+      obstacles.push({ kind: 'house', shape: 'box', x, z, hw: 2.4, hd: 2.0, rot: a + Math.PI / 2, height: 3.2, r: 3.2 });
     }
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;

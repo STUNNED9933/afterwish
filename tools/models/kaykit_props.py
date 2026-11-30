@@ -16,6 +16,7 @@ PROPS = {
     'target': 'decoration/props/target', 'tent': 'decoration/props/tent', 'rack': 'decoration/props/weaponrack',
     'barrow': 'decoration/props/wheelbarrow', 'rock_a': 'decoration/nature/rock_single_A', 'rock_b': 'decoration/nature/rock_single_B',
     'lily': 'decoration/nature/waterlily_A',
+    'flag_yellow': 'decoration/props/flag_yellow', 'flag_green': 'decoration/props/flag_green', 'crate_bs': 'decoration/props/crate_B_small', # (1.8) each town its banners
 }
 
 src, out = sys.argv[1], sys.argv[2]

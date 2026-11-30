@@ -23,6 +23,7 @@ import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , se
 import { propInstances, PROPS } from './props.js';
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
+import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps } from './towns.js'; // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
 
 const R = CONFIG.ARENA_RADIUS;
@@ -422,7 +423,14 @@ export class Renderer {
         this.stoneTex = this.groundTexture();
         this.stoneTex.userData.keep = true;
       }
-      const plaza = new THREE.Mesh(new THREE.CircleGeometry(9.5, 56).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: this.stoneTex, roughness: 0.95 }));
+      const TS = townStyle(map); // (1.8) Sunmere's square is warm sandstone with a sun laid in it
+      let ptex = this.stoneTex;
+      if (TS && TS.plaza) {
+        this.plazaTexs = this.plazaTexs || {};
+        if (!this.plazaTexs[map.id]) { this.plazaTexs[map.id] = plazaTexture(TS.plaza); this.plazaTexs[map.id].userData.keep = true; }
+        ptex = this.plazaTexs[map.id];
+      }
+      const plaza = new THREE.Mesh(new THREE.CircleGeometry(9.5, 56).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.95 }));
       plaza.position.y = 0.03;
       plaza.receiveShadow = true;
       g.add(plaza);
@@ -481,6 +489,8 @@ export class Renderer {
         house.position.set(o.x, 0, o.z);
         house.rotation.y = -o.rot; // the simulation turns the same box by `rot`
         houseFallback.add(house);
+      } else if (o.kind === 'brazier' && townStyle(map) && townStyle(map).lights === 'lantern') {
+        g.add(lantern(o.x, o.z, o.lit)); // (1.8) Sunmere: lanterns on posts, where Haven burns fire-baskets
       } else if (o.kind === 'brazier') {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.2, 6), dark);
         post.position.set(o.x, 1.1, o.z);
@@ -814,6 +824,10 @@ export class Renderer {
         gl.position.set(o.x, 0, o.z);
         g.add(gl);
         this.glimmers.push({ id: o.id, x: o.x, z: o.z, group: gl, parts: gl.userData.glimmer, phase: (o.x * 7.3 + o.z * 3.1) % 6.28, lit: 1 });
+      } else if (o.kind === 'well' && townStyle(map) && townStyle(map).well === 'fountain') {
+        const f = fountain(o.x, o.z, o.r); // (1.8) Sunmere's fountain
+        g.add(f);
+        (this.fountains = this.fountains || []).push(f);
       } else if (o.kind === 'well') {
         const ring = new THREE.Mesh(new THREE.CylinderGeometry(o.r, o.r, 0.9, 10), flat(0x6a6d78));
         ring.position.set(o.x, 0.45, o.z);
@@ -822,7 +836,7 @@ export class Renderer {
         water.position.set(o.x, 0.92, o.z);
         g.add(ring, water);
         // (0.99.3) a proper well: stone, a roof, a bucket (KayKit)
-        placeBuilding('well_blue', { x: o.x, z: o.z, rot: Math.atan2(-o.x, -o.z), fw: o.r * 2.3, fd: o.r * 2.3, turn: 0 }).then((b) => {
+        placeBuilding((townStyle(map) && townStyle(map).well) || 'well_blue', { x: o.x, z: o.z, rot: Math.atan2(-o.x, -o.z), fw: o.r * 2.3, fd: o.r * 2.3, turn: 0 }).then((b) => { // (1.8) Haven's is red-roofed
           if (!b || this.exploreGroup !== g) return;
           g.add(b);
           ring.visible = water.visible = false;
@@ -847,13 +861,38 @@ export class Renderer {
       const bram = map.id === 'town' && NPCS.bram && NPCS.bram.at;
       const smithy = bram ? houseList.reduce((b, h) => (!b || Math.hypot(h.x - bram[0], h.z - bram[1]) < Math.hypot(b.x - bram[0], b.z - bram[1]) ? h : b), null) : null;
       let home = 0, town = 0;
+      const TS = townStyle(map); // (1.8) each town its own buildings
+      const homes = (TS && TS.homes) || KEEP_HOMES;
+      const townPick = TS && TS.set ? pickTownBuildings(TS, houseList.map((h) => ({ x: h.x, z: h.z })), bram || null) : null;
       const pick = houseList.map((h, i) => {
         if (h.o.hall) return KEEP_HALLS[h.o.hall] || null;
-        if (h.o.cottage) return KEEP_HOMES[home++ % KEEP_HOMES.length];
+        if (h.o.cottage) return homes[home++ % homes.length];
+        if (townPick) return townPick[i];
         if (sandstone) return CITY_SET[(i * 5) % CITY_SET.length]; // (no two the same side by side)
         if (h === smithy) return 'blacksmith_red';
         return TOWN_SET[town++ % TOWN_SET.length];
       });
+      if (TS && TS.set) {
+        // (1.8) what hangs over the square and stands by the doors: bunting and flower beds (Sunmere), props
+        const ring = houseList.map((h) => ({ x: h.x, z: h.z, hw: h.o.hw, hd: h.o.hd })).sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+        if (TS.bunting) {
+          // from lantern to lantern round the square, and from each lantern up to a pole over the fountain
+          const posts = map.obstacles.filter((o) => o.kind === 'brazier').sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+          const well = map.obstacles.find((o) => o.kind === 'well');
+          const segs = posts.map((p, i) => { const q = posts[(i + 1) % posts.length]; return { a: [p.x, 3.1, p.z], b: [q.x, 3.1, q.z], sag: 0.8 }; });
+          if (well) for (const p of posts) segs.push({ a: [p.x, 3.1, p.z], b: [well.x, 4.6, well.z], sag: 0.5 });
+          g.add(bunting(segs, TS.bunting));
+          if (well) {
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0xc8a050, roughness: 0.5, metalness: 0.5 }));
+            pole.position.set(well.x, 3.4, well.z);
+            g.add(pole);
+          }
+        }
+        if (TS.flowers) g.add(flowerBeds(9.6, TS.flowers, map.portals.map((pt) => Math.atan2(pt.z, pt.x))));
+        const marks = new Set();
+        houseList.forEach((h, i) => { if ((TS.landmarks || []).some((lm) => lm.id === townPick[i]) || townPick[i] === TS.smithy) marks.add(i); });
+        townProps(g, TS, houseList.map((h) => ({ x: h.x, z: h.z, hw: h.o.hw, hd: h.o.hd })), marks, () => this.exploreGroup === g);
+      }
       const tint = drowned ? 0x6a8a86 : sandstone ? 0xd8c098 : null;
       const mine = houseList.map((h, i) => (pick[i] ? placeBuilding(pick[i], { x: h.x, z: h.z, rot: h.rot, fw: h.sx, fd: h.sz, tint }) : Promise.resolve(null)));
       Promise.all(mine).then((built) => {

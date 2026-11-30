@@ -255,7 +255,7 @@ export class ServerWorld {
         r = steadyRatings(w);
       } catch {}
       return {
-        pid, name: t.name, title: t.title || '', cls: w.cls, spec: p.spec || null, level: p.level, wish: p.wish || 0,
+        pid, name: t.name, title: t.title || '', cls: w.cls, spec: p.spec || null, level: p.level + (p.level >= 100 ? p.beyond || 0 : 0), wish: p.wish || 0,
         rebirths: (p.rebirth && p.rebirth.n) || 0, cp: r.cp, might: r.might, resolve: r.resolve,
         equipped: JSON.parse(JSON.stringify(p.equipped)), keepsake: p.keepsake ? JSON.parse(JSON.stringify(p.keepsake)) : null,
         talents: Object.assign({}, p.talents || {}),
@@ -532,14 +532,14 @@ export class ServerWorld {
       const h = w && w.heroByPid(o.pid);
       const p = h && (h === w.cur ? w.player : h.player);
       const haven = o.copy && o.copy.key.startsWith('town#') ? Number(o.copy.key.slice(5)) : 0;
-      return { pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level : 0, map: mapOf(w), haven, party: o.party || 0, title: o.title || '' };
+      return { pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, party: o.party || 0, title: o.title || '' };
     });
     for (const o of this.players.values()) {
       const party = o.party && this.parties.get(o.party);
       if (o.alone) {
         // (0.57.1) someone playing alone sees only themselves
         const w = o.copy && o.copy.world, h = w && w.heroByPid(o.pid), p = h && (h === w.cur ? w.player : h.player);
-        this.send(o.conn, { t: 'roster', world: this.name, alone: true, players: [{ pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level : 0, map: mapOf(w), haven: 0, party: 0 }], party: null, invites: [] });
+        this.send(o.conn, { t: 'roster', world: this.name, alone: true, players: [{ pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0 }], party: null, invites: [] });
         continue;
       }
       this.send(o.conn, { t: 'roster', world: this.name, players, party: party ? { id: party.id, leader: party.leader, members: [...party.members] } : null, invites: [...o.invites] });

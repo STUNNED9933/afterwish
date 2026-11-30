@@ -1741,3 +1741,4 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .title-news li b { color: #f2dca0; }
 .title-news li.fest b { color: #bfe8ff; }
 #emote-wheel .ew-snow { border-color: rgba(159, 216, 255, 0.6); color: #dff4ff; background: rgba(60, 110, 160, 0.35); }
+#emote-wheel .ew-emote kbd { font-size: 10px; padding: 0 4px; margin-right: 2px; opacity: 0.7; }

@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Emote keys (1.9.19)
+
+- With the emote wheel open (X), the number keys **1 to 9 and 0** play the emotes in order (7 is Dance), so X then a number does it without the mouse. The numbers are shown on the buttons.
+
 ### Snowballs (1.9.18)
 
 - During the Frostlight Festival the emote wheel (X) has a **Snowball**: it's lobbed at the nearest other player within 12 metres (or straight ahead) and splats harmlessly. Everyone sees it, and it counts for the festival's "wave, dance or send a sticker" job.

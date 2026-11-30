@@ -4716,6 +4716,16 @@ function start(hot = {}) {
   };
 
   // (1.9) The emote wheel (X): emotes on top, stickers below. A sticker not yet yours shows what earns it.
+  // (1.9.19) with the wheel open, 1 to 9 and 0 are the emotes in order (before the game sees the key)
+  window.addEventListener('keydown', (e) => {
+    if ($('emote-wheel').classList.contains('hidden') || e.repeat || !/^[0-9]$/.test(e.key)) return;
+    const E = EMOTES[(Number(e.key) + 9) % 10];
+    if (!E) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    world.command({ type: 'emote', id: E.id });
+    toggleEmoteWheel(false);
+  }, true);
   function toggleEmoteWheel(force) {
     const el = $('emote-wheel');
     const open = force != null ? force : el.classList.contains('hidden');
@@ -4723,7 +4733,7 @@ function start(hot = {}) {
     if (!open) return;
     const p = world.player;
     renderer.prefetchLooks(world.cls); // (1.9.14) so a new look is ready when picked
-    const em = EMOTES.map((E) => `<button type="button" class="ew-emote" data-emote="${E.id}">${E.name}</button>`).join('')
+    const em = EMOTES.map((E, i) => `<button type="button" class="ew-emote" data-emote="${E.id}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd> ` : ''}${E.name}</button>`).join('')
       + (festivalOn(Date.now(), festForce) ? '<button type="button" class="ew-emote ew-snow" data-snow="1">Snowball ❄</button>' : ''); // (1.9.18)
     const mine = (id) => hasSticker(p, id);
     const st = STICKERS.map((S) => {

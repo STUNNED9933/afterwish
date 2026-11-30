@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Lacuna in the book (1.7.7)
+
+- **Ex Voto has a Lacuna page,** written as Sorrel's notes: the ashen wolves, thornhogs, cairn walkers, Unbound thralls and acolytes, and how to beat Vesper, the Walking Cairn and the Circle's Keeper.
+- **Lacuna's Waygate takes you home to Haven.**
+
 ### Sharper gear (1.7.6)
 
 - **Every item fills its tile now,** larger and clearer, the way a shop's icons do.

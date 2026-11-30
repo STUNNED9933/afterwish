@@ -1212,6 +1212,18 @@ function start(hot = {}) {
       }
     }
     if (travelStone == null && world.map.safe) renderEndgame(here);
+    if (MAPS[world.map.id] && MAPS[world.map.id].lacuna && travelStone == null) {
+      // (1.7) from Lacuna's Waygate: home to Haven
+      const hv = document.createElement('button');
+      hv.type = 'button';
+      hv.className = 'travel-row fit';
+      hv.innerHTML = '<b>Haven</b><span>Home, through the crack: friends, the shops, the board</span>';
+      hv.addEventListener('click', () => {
+        setMode('play');
+        applyNow({ type: 'travel', to: 'town' });
+      });
+      here.appendChild(hv);
+    }
     if (world.map.id !== KEEP.map && world.keepOpen && world.keepOpen()) {
       // (0.80) the Wishkeep: the account's, by the Waygate, once any class has beaten the Quiet
       const kb = document.createElement('button');

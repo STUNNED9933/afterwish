@@ -2617,11 +2617,18 @@ function nearestUse() {
   // (1.5) the tear the hero came through: once he has a path (and not while Vesper waits there), the way back to the
   // Verge in the other world
   if (farmOpen() && !['hunt', 'tower', 'wards'].includes(story.stage) && Math.hypot(me.x - TEAR.x, me.z - TEAR.z) < 3.4) best = { label: 'Remember: before the crack (a flashback)', fn: backThroughTear };
+  // (1.5.9) of what is in reach, what you are looking at wins: the Hounds stand close together, and the nearest was
+  // often not the one you faced (F by Juni talked to Sorrel). Each in reach counts its distance and, a metre and a
+  // bit per radian, how far it is off the way the camera looks.
+  const look = facing();
   for (const u of [...uses, ...taleUses(), ...loreUses, ...drillUse(), ...runUse()]) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
     const d = Math.hypot(me.x - at.x, me.z - at.z);
-    if (d < (u.r || 2.2) && d < bd && (!u.when || u.when())) { bd = d; best = u; }
+    if (d >= (u.r || 2.2) || (u.when && !u.when())) continue;
+    const off = d < 0.4 ? 0 : Math.abs(wrapA(Math.atan2(at.x - me.x, -(at.z - me.z)) - look));
+    const score = d + off * 1.2;
+    if (score < bd) { bd = score; best = u; }
   }
   return best;
 }

@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Breaches together, and the Collection (1.9.10)
+
+- **Breaches scale with your party.** More of the Unbound come through and more must fall to seal it, and everyone gets **+20% Tearglass** for sealing it together.
+- **Collection** (a new tab in the Journal, J): every companion, title, weapon glow and sticker, which ones you have, and how to earn the rest.
+- The title screen has a **Happening now** board: the festival when it is on, this week's Nightmare hunts and Breach twists, and what is new. X is in the controls list.
+
 ### Breach leaderboard (1.9.9)
 
 - On a server, the player list (O) shows the **Breach leaderboard**: the ten accounts that have sealed the highest Breach, online or not. On a tie, whoever got there first ranks higher.

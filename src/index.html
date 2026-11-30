@@ -335,6 +335,7 @@
         <button type="button" id="btn-signin" class="ghost">Sign in</button>
       </div>
     </div>
+    <aside id="title-news" class="title-news" aria-label="Happening now"></aside>
     <div class="title-more">
       <button type="button" id="btn-continue" class="ghost">The Echo Ring</button>
       <button type="button" id="btn-mp" class="ghost">Play with friends</button>
@@ -361,6 +362,7 @@
       <dt><kbd>O</kbd></dt><dd>On a server world: everyone online. Inspect their gear, invite them to a party, or go to them. <kbd>Enter</kbd> chats.</dd>
       <dt><kbd>Esc</kbd></dt><dd>Closes the pop-up on top (players, someone's gear, augment priority, a check); with none open, pauses: settings, save and quit.</dd>
       <dt><kbd>Tab</kbd></dt><dd>Gear and stats.</dd>
+      <dt><kbd>X</kbd></dt><dd>Emotes and stickers; pick your companion and title.</dd>
       <dt>Right-click</dt><dd>On a person or a glimmer (a floating sliver of starlight): walk over and talk, or see what it remembers. <kbd>G</kbd> does the same when you are next to one. Right-click outside a window to close it.</dd>
     </dl>
     <div class="legend">
@@ -598,9 +600,10 @@
     <div class="journal-cols">
       <div><h3>Quests</h3><div id="journal-quests"></div></div>
       <div>
-        <div class="jtabs"><button type="button" id="jt-avail" class="on">Available quests</button><button type="button" id="jt-lore">What the road remembers</button><button type="button" id="jt-story">The story so far</button></div>
+        <div class="jtabs"><button type="button" id="jt-avail" class="on">Available quests</button><button type="button" id="jt-lore">What the road remembers</button><button type="button" id="jt-story">The story so far</button><button type="button" id="jt-coll">Collection</button></div>
         <div id="journal-avail"></div>
         <div id="journal-story" class="hidden"></div>
+        <div id="journal-coll" class="hidden"></div>
         <div id="journal-lore-wrap" class="hidden"><h3 id="journal-lore-head">What the road remembers</h3><div id="journal-lore"></div></div>
       </div>
     </div>

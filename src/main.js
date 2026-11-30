@@ -503,7 +503,21 @@ function start(hot = {}) {
     last = performance.now();
   }
 
+  /** (1.9.10) The title screen's notice board: what's on now, and this week's rotations. */
+  function titleNews() {
+    const now = Date.now();
+    const wk = huntWeek(now);
+    const dateOf = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const items = [];
+    if (festivalOn(now, festForce)) items.push(`<li class="fest"><b>Frostlight Festival</b> until ${dateOf(FESTIVAL.end - 1)}. Lanterns drop out in the world: spend them at the stall (the Festival button) on a glow, a companion, a title and stickers.</li>`);
+    items.push(`<li><b>This week's Nightmare hunts:</b> ${huntsFor(wk).map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)).join(', ')}. New ones ${dateOf(huntEnds(now))}.</li>`);
+    items.push(`<li><b>Breach twists:</b> ${breachTwists(wk).map((t, i) => `${BREACH_TWISTS[t].name} (level ${TWIST_AT[i]}+)`).join(', ')}.</li>`);
+    items.push(`<li><b>New:</b> emotes and stickers (X), companions, titles, Nightmare bosses, Unbound Breaches, and the Tearwoven set. The Journal's Collection tab lists them all.</li>`);
+    $('title-news').innerHTML = `<h3>Happening now</h3><ul>${items.join('')}</ul>`;
+  }
+
   function refreshTitle() {
+    titleNews();
     const has = !!save;
     const c = CLASSES[settings.cls];
     for (const b of $('class-picker').children) b.setAttribute('aria-pressed', b.dataset.cls === settings.cls ? 'true' : 'false');
@@ -2929,6 +2943,21 @@ function start(hot = {}) {
     }
     $('journal-avail').innerHTML = html.join('') || '<p class="setting-desc">Nothing new to take up just now. Look again after your next level, or the next part of the main story.</p>';
   }
+  /** (1.9.10) Everything there is to collect, what this hero has, and how to get the rest. */
+  function renderCollection() {
+    const p = world.player;
+    const sec = (title, list) => {
+      const got = list.filter((x) => x.own).length;
+      return `<h4 class="coll-h">${title} <span>${got} of ${list.length}</span></h4><div class="coll-grid">${list.map((x) => `<div class="coll-item${x.own ? ' own' : ''}"><b>${esc(x.name)}</b><span>${x.own ? 'Yours' : esc(x.how)}</span></div>`).join('')}</div>`;
+    };
+    const stickerHow = (S) => S.free ? 'Everyone has it' : S.boss ? `Beat ${ENEMIES[S.boss] ? ENEMIES[S.boss].name : S.boss} on Nightmare` : S.breach ? `Seal a level ${S.breach} Breach` : S.festival ? 'The Frostlight Festival stall' : '';
+    $('journal-coll').innerHTML = '<p class="setting-desc">Everything you can earn to show off, and how. Stickers, companions and titles are on the emote wheel (X); glows on the gear screen.</p>'
+      + sec('Companions', COMPANIONS.map((C) => ({ name: C.name, how: C.how, own: C.ok(p) })))
+      + sec('Titles', TITLES.map((T) => ({ name: T.name, how: T.how, own: T.ok(p) })))
+      + sec('Weapon glows', Object.entries(GLOWS).map(([id, G]) => ({ name: G.name, how: G.how, own: (p.glows || []).includes(id) })))
+      + sec('Stickers', STICKERS.filter((S) => !S.free).map((S) => ({ name: S.name, how: stickerHow(S), own: hasSticker(p, S.id) })));
+  }
+
   function renderJournal() {
     const p = world.player;
     const qs = [];
@@ -2952,6 +2981,7 @@ function start(hot = {}) {
       + (waiting.length ? `<p class="setting-desc">Work waiting in Haven: ${waiting.join(', ')}.</p>` : '')
       + `<p class="setting-desc">${done} quest${done === 1 ? '' : 's'} completed.</p>`;
     renderAvailable();
+    renderCollection();
     $('journal-lore-head').textContent = `What the road remembers · ${p.signs.length} of ${SIGN_IDS.length}`;
     // (1.7) the story so far, in plain words, as far as this hero has come
     // (everything up to the furthest part reached: a reborn hero has the early quests to do again, but has lived them)
@@ -4980,7 +5010,7 @@ function start(hot = {}) {
   });
   for (const id of ['btn-talk-close', 'btn-read-close', 'btn-journal-close', 'btn-casebook-close', 'btn-talents-close']) $(id).addEventListener('click', () => setMode('play'));
   // (1.0) the journal's right side: the quests you could take up, or what the road remembers
-  const JTABS = [['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story']]; // (1.7) and the story so far
+  const JTABS = [['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story'], ['jt-coll', 'journal-coll']]; // (1.7) and the story so far; (1.9.10) the collection
   for (const [btn, show] of JTABS) $(btn).addEventListener('click', () => {
     for (const [b, el] of JTABS) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
   });
@@ -6112,7 +6142,7 @@ function start(hot = {}) {
         break;
       case 'breachSealed':
         sfx.levelUp();
-        hud.banner(`Breach sealed${ev.first ? ` · new best: level ${ev.lv}` : ''}`, `+${ev.glass} Tearglass${ev.double ? ` (doubled: ${ev.left} more double${ev.left === 1 ? '' : 's'} today)` : ''} · radiant chest${ev.lv >= 10 ? 's' : ''} at the tear`);
+        hud.banner(`Breach sealed${ev.first ? ` · new best: level ${ev.lv}` : ''}`, `+${ev.glass} Tearglass${ev.double ? ` (doubled: ${ev.left} more double${ev.left === 1 ? '' : 's'} today)` : ''}${ev.together ? ' · +20% for sealing it together' : ''} · radiant chest${ev.lv >= 10 ? 's' : ''} at the tear`);
         if (mode === 'travel') renderTravel();
         break;
       case 'tearwovenDrop':

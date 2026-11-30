@@ -6405,6 +6405,9 @@ export class World {
       if (near(ev.r).length) {
         ev.state = 'fight';
         ev.t = BREACH.time - (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryTime : 0);
+        // (1.9.10) a party: more come through, and more must fall to seal it
+        ev.party = Math.max(1, Math.min(4, this.heroes.filter((h) => !h.player.dead).length));
+        ev.need = Math.round(breachNeed(ev.lv) * (1 + 0.6 * (ev.party - 1)));
         this.emit('breachStart', { x: ev.x, z: ev.z, lv: ev.lv, secs: Math.round(ev.t), twists: ev.twists || [] });
       } else if (ev.t <= 0) {
         this.emit('eventFail', { kind: 'breach', faded: true });
@@ -6465,9 +6468,9 @@ export class World {
     }
     if (ev.next <= 0) {
       ev.next = breachWave(ev.lv);
-      if (alive.length < 14) {
+      if (alive.length < 14 + 2 * ((ev.party || 1) - 1)) {
         const types = breachTypes(ev.lv);
-        const n = Math.min(breachPer(ev.lv), 14 - alive.length);
+        const n = Math.min(Math.round(breachPer(ev.lv) * (1 + 0.5 * ((ev.party || 1) - 1))), 14 + 2 * ((ev.party || 1) - 1) - alive.length);
         for (let i = 0; i < n; i++) this.breachSpawn(ev, types[Math.floor(this.rng() * types.length)], this.rng() * TAU, 2 + this.rng() * 2.5);
         this.emit('breachWave', { x: ev.x, z: ev.z, n });
       }
@@ -6505,7 +6508,8 @@ export class World {
       const double = b.today < BREACH.daily;
       b.today++;
       b.sealed++;
-      const glass = Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1));
+      const together = (ev.party || 1) >= 2; // (1.9.10) sealed with others: a fifth more
+      const glass = Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1) * (together ? 1.2 : 1));
       this.giveMisc('tearglass', glass);
       if (this.rng() < tearwovenChance(ev.lv)) {
         // (1.9.5) the cloth the tear leaves behind: a Tearwoven piece
@@ -6524,7 +6528,7 @@ export class World {
         }
         if (m.glow) this.unlockGlow(m.glow);
       }
-      this.emit('breachSealed', { lv: ev.lv, glass, double, left: Math.max(0, BREACH.daily - b.today), best: b.best, first, x: ev.x, z: ev.z });
+      this.emit('breachSealed', { lv: ev.lv, glass, double, together, left: Math.max(0, BREACH.daily - b.today), best: b.best, first, x: ev.x, z: ev.z });
     }
     this.use(was);
     this.eventCredit(ev, ev.r + 12);

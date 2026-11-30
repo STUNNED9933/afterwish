@@ -1723,3 +1723,20 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .breach-board li { margin: 1px 0; break-inside: avoid; }
 .breach-board span { color: var(--muted); }
 .breach-board em { font-style: normal; color: #ff9a4a; }
+/* (1.9.10) the Collection, in the Journal */
+.coll-h { margin: 12px 0 6px; color: var(--gold); font-size: 15px; }
+.coll-h span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+.coll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 5px; }
+.coll-item { display: grid; gap: 1px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.03); opacity: 0.6; }
+.coll-item b { font-size: 14px; }
+.coll-item span { font-size: 12px; color: var(--muted); }
+.coll-item.own { opacity: 1; border-color: rgba(242, 200, 96, 0.55); background: rgba(242, 200, 96, 0.08); }
+.coll-item.own span { color: #9fe0b0; }
+#journal-coll { max-height: 60vh; overflow: auto; }
+/* (1.9.10) the title screen's notice board */
+.title-news { margin-top: 14px; padding: 10px 14px; background: rgba(14, 16, 24, 0.78); border: 1px solid rgba(242, 200, 96, 0.35); border-radius: 8px; z-index: 2; }
+.title-news h3 { margin: 0 0 6px; font: 700 13px var(--body); letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); }
+.title-news ul { margin: 0; padding-left: 16px; display: grid; gap: 6px; }
+.title-news li { font-size: 13px; line-height: 1.4; color: var(--bone); }
+.title-news li b { color: #f2dca0; }
+.title-news li.fest b { color: #bfe8ff; }

@@ -165,7 +165,7 @@ export async function openingWolves(a, at) {
   a.shake(0.35, 0.45);
   a.ctx.hurt();
   a.fog(0.95, 0.2);
-  a.hero(undefined, undefined, undefined, 'land');
+  a.hero(undefined, undefined, undefined, 'lie'); // (1.5.14) knocked flat (the fog hides the fall), and down until Ilse has seen to him
   await a.say('', 'Too slow. The fog rushes in.');
   a.fog(0.8, 1.5);
   await a.walk('wolf3', R.x + Math.cos(away) * 1.4, R.z + Math.sin(away) * 1.4 + 0.6, { run: true });
@@ -205,14 +205,18 @@ export async function openingWolves(a, at) {
   a.remove('wolf3');
   // safe: Ilse at his side
   a.busy(false);
-  a.hero(undefined, undefined, Math.atan2(juniAt.z - R.z, juniAt.x - R.x));
+  // (1.5.14) still down where the wolf put him: Ilse kneels at his side, her hands over him (she knelt a metre off
+  // and healed the grass, the boy already standing beside her)
+  const lieA = Math.atan2(juniAt.z - R.z, juniAt.x - R.x);
+  a.hero(undefined, undefined, lieA, 'lie');
   await a.walk('rowan', R.x + 1.4, R.z - 1.2);
   a.talkCam(true);
   await a.say('rowan', 'Easy. Easy. You\'re all right now.');
-  await a.walk('ilse', R.x - 0.4, R.z - 1.0, { run: true });
+  const side = lieA + Math.PI / 2, IK = { x: R.x + Math.cos(side) * ILSE_KNEEL.side + Math.cos(lieA) * ILSE_KNEEL.along, z: R.z + Math.sin(side) * ILSE_KNEEL.side + Math.sin(lieA) * ILSE_KNEEL.along };
+  await a.walk('ilse', IK.x, IK.z, { run: true });
   const ilse = a.actor('ilse');
   ilse.stay = true;
-  ilse.face(R.x, R.z);
+  ilse.face(R.x + Math.cos(lieA) * ILSE_KNEEL.at, R.z + Math.sin(lieA) * ILSE_KNEEL.at);
   a.loop('ilse', 'kneel');
   await a.camera([R.x - 2.6, 1.25, R.z + 1.4], [R.x - 0.2, 0.75, R.z - 0.5], 0.6);
   await a.say('ilse', 'Hey. Hey, look at me. Stay with me.', { cam: false });
@@ -221,6 +225,7 @@ export async function openingWolves(a, at) {
   a.ctx.heal();
   a.fog(0.5, 2);
   await a.say('', 'Warmth, from her hands. The fog draws back a little. Not all the way.');
+  a.hero(undefined, undefined, undefined, 'rise'); // (up again, as she sits back)
   await a.say('ilse', '...There. Better?', { cam: false });
   await a.say('ilse', 'That should have closed in a breath. It\'s taking its time. Odd.', { to: 'rowan', cam: false });
   a.loop('ilse', 'idle');
@@ -236,6 +241,9 @@ export async function openingWolves(a, at) {
   a.bars(false);
 }
 
+/** (1.5.14) Where Ilse kneels by the boy lying in the grass, from him: across (`side`), along the way he lies
+ * (`along`), and the point on him she faces (`at` along him): her hands come down over his middle. */
+const ILSE_KNEEL = { side: 0.45, along: -0.3, at: -0.45 }; // (he lies on his back, feet the way he faces: his chest is behind him)
 /** Scene 3, the tear: Sorrel studying what is left of it, a memory, a name. */
 export async function openingTear(a) {
   const me = a.ctx.me;
@@ -620,8 +628,9 @@ export async function crystalScene(a) {
   await a.say('odile', 'The telling is closed for today. The glass is old; it wants seeing to. Come back tomorrow, all of you.', { cam: false });
   a.talkCam(true);
   await a.say('dace', 'Brilliant. Thanks a lot, stray.', { to: 'hero' });
-  a.walk('dace', ...P(-1.2, 10));
-  a.walk('wren', ...P(-0.3, 10.6));
+  // ((1.5.14) out by the door, at the hall's far end: they walked off through the side wall)
+  a.walk('dace', ...P(-6.5, 2.2)).then(() => a.walk('dace', ...P(-13.0, 0.6)));
+  a.walk('wren', ...P(-6.0, 3.0)).then(() => a.walk('wren', ...P(-13.0, 1.2)));
   a.quiet();
   // the Company closes round the hero
   a.walk('ilse', ...P(-2.5, 1.3));

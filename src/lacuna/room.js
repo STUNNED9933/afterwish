@@ -29,7 +29,8 @@ const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.m
 
 export class LandRoom {
   /** send(conn, obj) sends JSON; sendBin(conn, ArrayBuffer) sends bytes; close(conn, why) ends it. */
-  constructor({ send, sendBin, close = () => {}, passcode = '', seed, linkOf = null, progress = null } = {}) {
+  constructor({ send, sendBin, close = () => {}, passcode = '', seed, linkOf = null, progress = null, nameOf = null } = {}) {
+    this.nameOf = nameOf; // (1.5.14) (session) -> the signed-in account's name, or null
     this.linkOf = linkOf; // (session) -> Eternal levels by slot, or null (not signed in)
     this.progress = progress; // (0.99.38) { get(session), put(session, data) }: Lacuna progress kept with an account
     this.send = send;
@@ -89,7 +90,9 @@ export class LandRoom {
     if (this.byConn.size >= LAND_LIMITS.players) return no(`The land is full (${LAND_LIMITS.players} players).`);
     if (!this.world) this.world = new LandWorld(this.seed !== undefined ? { seed: this.seed } : {});
     const pid = this.nextPid++;
-    const name = String(msg.name || '').replace(/[^\p{L}\p{N} _'-]/gu, '').trim().slice(0, LAND_LIMITS.nameLen) || `Traveller ${pid}`;
+    // (1.5.14) no name typed: the signed-in account's (it was 'Traveller 2' here while it was STUNNED in the first world)
+    const clean = (v) => String(v || '').replace(/[^\p{L}\p{N} _'-]/gu, '').trim().slice(0, LAND_LIMITS.nameLen);
+    const name = clean(msg.name) || (this.nameOf && msg.session ? clean(this.nameOf(String(msg.session))) : '') || `Traveller ${pid}`;
     const k = pid % 8;
     // (1.5.1) where the page already was (inside the land, out of anything solid), so joining does not move you; a
     // spot that will not do (none given, off the edge, or in the water) is the south gate, side by side

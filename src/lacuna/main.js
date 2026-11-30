@@ -389,7 +389,9 @@ function savedPass() {
   try { return (JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}).serverPass || ''; } catch (err) { return ''; }
 }
 function savedName() {
-  try { return localStorage.getItem('lacuna-name') || ''; } catch (err) { return ''; }
+  // (1.5.14) none typed here yet: the name you play under in the first world (it was 'Traveller 2' on the server
+  // world here while it was STUNNED there)
+  try { return localStorage.getItem('lacuna-name') || ((JSON.parse(localStorage.getItem('stunned-arena-settings-v1') || '{}') || {}).name || '').trim().slice(0, 16); } catch (err) { return ''; }
 }
 function serverBase() {
   return (params.get('server') || (SERVERS[0] && SERVERS[0].url) || '').replace(/\/+$/, '');
@@ -973,6 +975,8 @@ function relock() {
 }
 addEventListener('keydown', (e) => {
   if (typing(e)) return;
+  // (1.5.14) B: report a bug, anywhere, in a scene or not (B for bug, next to V; test players moved to Shift+B)
+  if (e.code === 'KeyB' && !e.shiftKey && !e.repeat) { e.preventDefault(); openBugReport(); return; }
   if (cutscene.active) {
     // a scene is playing: Space/E/Enter for its lines and prompts, Esc to skip; nothing else
     if (!e.repeat) cutscene.key(e.code);
@@ -992,7 +996,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' && !walking && me.moving && !cutscene.active && world.slide(1)) { if (net && net.ready) net.send({ t: 'slide' }); }
   else if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') { walking = !walking; note(walking ? 'Walking (Ctrl or C to run again).' : 'Running.'); }
   if (e.code === 'F3') { overlay = !overlay; $('stats').classList.toggle('hidden', !overlay); e.preventDefault(); }
-  if (e.code === 'KeyB' && overlay) addBot(); // (1.5.3) test players: only with the test numbers up (F3), never by accident
+  if (e.code === 'KeyB' && e.shiftKey && overlay) addBot(); // (1.5.3) test players: only with the test numbers up (F3); (1.5.14) Shift+B (B reports a bug)
   if (e.code === 'KeyH') toggleHowto(); // (1.5) how to play (the tricks among it)
   // (1.5.1) the panels on keys by the left hand (Tab gear, G web, Z journal); the old ones (I, P, J) still work
   if (panelKey(e) === 'web') { e.preventDefault(); toggleWeb(); }
@@ -1437,7 +1441,7 @@ function setIndoors(on) {
 }
 crystal.group.visible = false;
 const cutscene = new Cutscene({
-  view, fx, $, me, hero, land: world.land, crystal, rift: null, indoors: (on) => setIndoors(on),
+  view, fx, $, me, hero, land: world.land, crystal, rift: null, indoors: (on) => setIndoors(on), props: () => (view.indoors ? [{ x: CRYSTAL.x, z: CRYSTAL.z }] : []),
   gift: (who, weapon) => giveGift(who, weapon), // (1.5.1) a weapon given in a tale (Sorrel's staff)
   cairnLit: (on) => cairnLit(on), // (1.5.1) the carved cairn's mark, burning or spent
   // (1.5.1) the beasts and posts nearby, for 'is anyone in the way of the shot'
@@ -1785,8 +1789,10 @@ function applyWeb() {
   if (!ok && webOf().length) { story.web[me.cls] = []; saveStory(story); world.setWeb(1, []); } // (a set the web no longer allows: given back)
   if (net && net.ready) net.send({ t: 'web', ids: webOf() });
 }
+const hasPath = () => me.cls === 'warrior' || me.cls === 'archer';
 const webUI = new WebUI($('web'), {
-  cls: () => me.cls,
+  cls: () => (hasPath() ? me.cls : 'warrior'),
+  look: () => !hasPath(), // (1.5.14) only to look at: no path yet
   have: () => webOf(),
   points: () => pointsAt(me.level || 1),
   set(ids) { story.web = story.web || {}; story.web[me.cls] = ids; saveStory(story); applyWeb(); featureCheck(); clearTimeout(gainXp.sync); gainXp.sync = setTimeout(sendProgress, 2000); },
@@ -1816,8 +1822,9 @@ function toggleWeb() {
   sound.play('ui');
   if (webUI.open) { webUI.hide(); relock(); return; }
   if (cutscene.active) return;
-  if (me.cls !== 'warrior' && me.cls !== 'archer') return note('The technique web opens once you have a path (Rowan\'s or Juni\'s). Your points wait for you.');
+  // (1.5.14) before a path: the whole web to look at (nothing to take yet), your points waiting
   document.exitPointerLock();
+  $('web-reset').style.display = hasPath() ? '' : 'none';
   webUI.show();
   coach.done('web'); // (1.5)
 }
@@ -2016,10 +2023,10 @@ function drawMenuKeys() {
   const g = gear(), fresh = Math.max(0, g.bag.length - (g.seen || 0));
   el.querySelector('[data-k="gear"]').classList.toggle('new', fresh > 0);
   el.querySelector('[data-k="gear"] i').textContent = fresh > 0 ? String(fresh) : '';
-  el.querySelector('[data-k="web"]').style.display = me.cls === 'warrior' || me.cls === 'archer' ? '' : 'none';
+  el.querySelector('[data-k="web"]').style.display = ''; // (1.5.14) always: before a path it opens as a look at what is to come
 }
 let menuKeysT = 0;
-for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else if (k === 'howto') toggleHowto(); else if (k === 'map') toggleMap(); else toggleJournal(); });
+for (const b of document.querySelectorAll('#menukeys button')) b.addEventListener('click', () => { const k = b.dataset.k; if (k === 'bug') openBugReport(); else if (k === 'gear') toggleGear(); else if (k === 'web') toggleWeb(); else if (k === 'howto') toggleHowto(); else if (k === 'map') toggleMap(); else toggleJournal(); });
 const gearUI = new GearUI($('gear'), { gear, level: () => me.level || 1, cls: () => me.cls, rng: lootRng, changed: gearChanged, toast });
 function toggleGear() {
   sound.play('ui');
@@ -3087,6 +3094,64 @@ function afterWord(who, lines) {
   barks.length = 0; barkT = 0; // (a word to them: now, not after whatever was being said)
   bark(say);
 }
+// ---- (1.5.14) Bug reports (B). The moment something looks wrong: the frame as it is (taken first, before anything
+// moves), a note if you like, and everything needed to see it again: the scene and its line, where everyone stands
+// and what they are doing, the camera, the last errors, your save. One file, saved to your Downloads.
+const errLog = [];
+addEventListener('error', (e) => { errLog.push(`${new Date().toISOString().slice(11, 19)} ${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}`); if (errLog.length > 20) errLog.shift(); });
+addEventListener('unhandledrejection', (e) => { errLog.push(`${new Date().toISOString().slice(11, 19)} (promise) ${e.reason && (e.reason.message || e.reason)}`); if (errLog.length > 20) errLog.shift(); });
+let bugDraft = null;
+function bugSnapshot() {
+  view.render();
+  const shot = view.renderer.domElement.toDataURL('image/jpeg', 0.82); // (right after a render: the frame as drawn)
+  const r2 = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+  const who = (id, a) => a && { id, x: r2(a.x), z: r2(a.z), facing: r2(a.facing), visible: a.group ? a.group.visible !== false : null, loop: a.loopName || a.cur || null, away: !!a.away };
+  const cast = [];
+  for (const [id, a] of cutscene.actors || []) cast.push(who(id, a));
+  const cam = view.camera.position, dir = new THREE.Vector3(); view.camera.getWorldDirection(dir);
+  const txt = (id) => { const el = $(id); return el && !el.classList.contains('hidden') ? el.textContent.trim() : ''; };
+  return {
+    version: typeof __VERSION__ !== 'undefined' ? __VERSION__ : '', at: new Date().toISOString(), screen: [innerWidth, innerHeight],
+    shot,
+    where: { x: r2(me.x), z: r2(me.z), y: r2(me.y), ground: r2(heightAt(me.x, me.z)), facing: r2(me.facing), cls: me.cls, level: me.level, hp: r2(me.hp), dead: !!me.dead, move: hero.anim && hero.anim.move, lie: !!(hero.anim && hero.anim.lie) },
+    camera: { at: [r2(cam.x), r2(cam.y), r2(cam.z)], dir: [r2(dir.x), r2(dir.y), r2(dir.z)], overGround: r2(cam.y - heightAt(cam.x, cam.z)) },
+    scene: cutscene.active ? { line: txt('cs-text'), speaker: txt('cs-name'), talk: cutscene.talk || null, cast } : null,
+    stage: story.stage, quest: txt('quest'), side: txt('side-quest'), bark: txt('bark'), note: txt('note'), toast: txt('toast'), use: (() => { const u = nearestUse(); return u ? u.label : null; })(),
+    company: Object.entries(company).map(([id, a]) => who(id, a)),
+    taleCast: Object.entries(taleCast).map(([id, a]) => who(id, a)),
+    beasts: world.beasts.filter((b) => !b.dead && Math.hypot(b.x - me.x, b.z - me.z) < 25).slice(0, 20).map((b) => ({ id: b.id, type: b.type, x: r2(b.x), z: r2(b.z), state: b.state })),
+    net: net && net.ready ? { server: true, name: net.name || null } : null,
+    errors: errLog.slice(),
+    save: JSON.parse(JSON.stringify(story)),
+  };
+}
+function openBugReport() {
+  if (bugDraft) return;
+  bugDraft = bugSnapshot();
+  if (locked()) document.exitPointerLock();
+  $('bug-shot').src = bugDraft.shot;
+  $('bug-note').value = '';
+  $('bug').classList.remove('hidden');
+  setTimeout(() => $('bug-note').focus(), 0);
+}
+function closeBugReport(save) {
+  if (!bugDraft) return;
+  if (save) {
+    bugDraft.report = $('bug-note').value.trim();
+    const name = `afterwish-bug-${bugDraft.at.replace(/[:.]/g, '-').slice(0, 19)}.json`;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(bugDraft, null, 1)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('Bug saved', `${name} (in your Downloads)`);
+  }
+  bugDraft = null;
+  $('bug').classList.add('hidden');
+  relock();
+}
+$('bug-save').addEventListener('click', () => closeBugReport(true));
+$('bug-cancel').addEventListener('click', () => closeBugReport(false));
+$('bug-note').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); closeBugReport(true); } if (e.key === 'Escape') { e.preventDefault(); closeBugReport(false); } });
 /** A step's scene, then on to the next (or the end). */
 async function taleStep(id) {
   const T = TALES[id];
@@ -3861,7 +3926,7 @@ function startTask() {
     let n = 0;
     const ilse = company.ilse;
     // out through the plaza and up the north road (not through the houses), to the meadow
-    ilse.walkPath([{ x: -6, z: 2 }, { x: 2, z: -6 }, { x: 2.2, z: -16 }, { x: 1.8, z: -30 }, { x: 0.5, z: -44 }, { x: HERBS[0].x - 2, z: HERBS[0].z + 2 }]).then(() => ilse.loop('crouch'));
+    ilse.walkPath([{ x: -6, z: 2 }, { x: 2, z: -6 }, { x: 2.2, z: -16 }, { x: 1.8, z: -30 }, { x: 0.5, z: -44 }, { x: HERBS[0].x - 2, z: HERBS[0].z + 2 }], { run: true }).then(() => ilse.loop('crouch')); // ((1.5.14) at a run: walking, a player reached the meadow long before her)
     for (const [k, h] of HERBS.entries()) {
       const m = glint(h.x, h.z);
       herbMeshes.push(m);

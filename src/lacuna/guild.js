@@ -204,9 +204,10 @@ export function buildGuildInterior(at) {
   const X0 = -13.6, X1 = 2.8, Z = 6.3, H = 5.4, mid = (X0 + X1) / 2, len = X1 - X0;
   // the floor: flagstones (a grid of slightly different greys), and the runner to the Glass
   for (let x = X0; x < X1; x += 1.6)
-    for (let z = -Z; z < Z; z += 1.6) box(1.56, 0.08, 1.56, ((Math.round(x / 1.6) + Math.round(z / 1.6)) & 1) ? stone : M(0x7f786c), x + 0.8, 0.04, z + 0.8);
-  box(len - 3.2, 0.02, 2.2, red, mid - 1.6, 0.09, 0);
-  box(len - 3.2, 0.021, 0.12, gold, mid - 1.6, 0.095, 1.05); box(len - 3.2, 0.021, 0.12, gold, mid - 1.6, 0.095, -1.05);
+    for (let z = -Z; z < Z; z += 1.6) box(1.56, 0.08, 1.56, ((Math.round(x / 1.6) + Math.round(z / 1.6)) & 1) ? stone : M(0x7f786c), x + 0.8, -0.04, z + 0.8);
+  // ((1.5.14) the floor's top at the ground's height, where everyone's feet are: it stood 8 cm proud and feet sank in)
+  box(len - 3.2, 0.02, 2.2, red, mid - 1.6, 0.006, 0);
+  box(len - 3.2, 0.021, 0.12, gold, mid - 1.6, 0.011, 1.05); box(len - 3.2, 0.021, 0.12, gold, mid - 1.6, 0.011, -1.05);
   // the walls: plaster above a dark wainscot; the door wall and the Glass wall
   for (const s of [-1, 1]) {
     box(len, H, 0.4, plaster, mid, H / 2, s * (Z + 0.2));

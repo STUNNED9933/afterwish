@@ -1,0 +1,320 @@
+// (1.9) Stickers, drawn in code (the same on every computer, no emoji font): the faces in a speech bubble, and the
+// bosses' stickers as round badges, a little cartoon of each, earned on Nightmare. drawSticker(g, id, size) paints
+// one into a 2D canvas; stickerCanvas(id) gives a cached 128 px canvas (for the HUD and for the sprites over heads).
+import { STICKER_BY_ID } from '../sim/emotes.js';
+
+const INK = '#2a1e2e';
+const TAU = Math.PI * 2;
+
+/** The faces, in a speech bubble (from Lacuna's emoticons). */
+function drawFace(g, id) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.fillStyle = '#ffffff';
+  g.strokeStyle = INK;
+  g.lineWidth = 5;
+  g.beginPath();
+  g.ellipse(64, 58, 52, 48, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(54, 102); g.lineTo(62, 122); g.lineTo(72, 103);
+  g.fill();
+  g.stroke();
+  g.fillRect(52, 96, 22, 7);
+  const face = (fill = '#ffd34d') => {
+    g.fillStyle = fill; g.strokeStyle = '#3a2a1a'; g.lineWidth = 4;
+    g.beginPath(); g.arc(64, 58, 34, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#3a2a1a';
+  };
+  const dot = (x, y, r = 4.5) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const arc = (x, y, r, a0, a1) => { g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke(); };
+  const cheeks = () => { g.fillStyle = 'rgba(255,110,110,0.55)'; dot(44, 66, 6); dot(84, 66, 6); g.fillStyle = '#3a2a1a'; };
+  switch (id) {
+    case 'happy': face(); dot(52, 50); dot(76, 50); cheeks(); arc(64, 60, 15, 0.2 * Math.PI, 0.8 * Math.PI); break;
+    case 'laugh':
+      face(); arc(52, 52, 6, Math.PI * 1.1, Math.PI * 1.9); arc(76, 52, 6, Math.PI * 1.1, Math.PI * 1.9);
+      g.beginPath(); g.moveTo(48, 62); g.quadraticCurveTo(64, 88, 80, 62); g.closePath(); g.fillStyle = '#7a2a2a'; g.fill(); g.stroke(); break;
+    case 'love':
+      g.fillStyle = '#ff4a6a'; g.strokeStyle = '#7a1a2a'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(64, 86); g.bezierCurveTo(24, 60, 34, 26, 64, 42); g.bezierCurveTo(94, 26, 104, 60, 64, 86); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.7)'; dot(50, 44, 5); break;
+    case 'wow': face(); dot(52, 48, 5.5); dot(76, 48, 5.5); g.beginPath(); g.ellipse(64, 70, 7, 9, 0, 0, TAU); g.fill(); break;
+    case 'sad':
+      face(); dot(52, 52); dot(76, 52); arc(64, 80, 13, 1.2 * Math.PI, 1.8 * Math.PI);
+      g.fillStyle = '#5ab4ff'; g.beginPath(); g.moveTo(80, 58); g.quadraticCurveTo(86, 70, 80, 74); g.quadraticCurveTo(74, 70, 80, 58); g.fill(); break;
+    case 'angry':
+      face('#ff7a5a'); g.lineWidth = 4.5; g.beginPath(); g.moveTo(44, 42); g.lineTo(58, 48); g.moveTo(84, 42); g.lineTo(70, 48); g.stroke();
+      dot(53, 54); dot(75, 54); arc(64, 80, 12, 1.2 * Math.PI, 1.8 * Math.PI); break;
+    case 'sweat':
+      face(); g.lineWidth = 4; g.beginPath(); g.moveTo(47, 52); g.lineTo(57, 50); g.moveTo(71, 50); g.lineTo(81, 52); g.stroke();
+      g.beginPath(); g.moveTo(52, 70); g.lineTo(76, 70); g.stroke();
+      g.fillStyle = '#5ab4ff'; g.strokeStyle = '#2a6aaa'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(90, 28); g.quadraticCurveTo(100, 44, 90, 50); g.quadraticCurveTo(80, 44, 90, 28); g.fill(); g.stroke(); break;
+    case 'question': g.fillStyle = '#3a6aff'; g.font = '900 78px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 62); break;
+    case 'exclaim': g.fillStyle = '#ff3a3a'; g.font = '900 78px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', 64, 62); break;
+    case 'music':
+      g.fillStyle = '#7a4aff'; g.strokeStyle = '#7a4aff'; g.lineWidth = 6;
+      dot(46, 76, 9); dot(82, 68, 9);
+      g.beginPath(); g.moveTo(54, 76); g.lineTo(54, 34); g.lineTo(90, 26); g.lineTo(90, 68); g.stroke();
+      g.beginPath(); g.moveTo(54, 44); g.lineTo(90, 36); g.stroke(); break;
+    default: face();
+  }
+}
+
+// --- the bosses' badges ------------------------------------------------------------------------------------------
+
+/** A round badge: a gradient disc, a dark rim, a gold edge (they are earned on Nightmare). */
+function badge(g, c0, c1) {
+  const gr = g.createRadialGradient(56, 48, 8, 64, 64, 58);
+  gr.addColorStop(0, c0);
+  gr.addColorStop(1, c1);
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(64, 64, 56, 0, TAU); g.fill();
+  g.lineWidth = 7; g.strokeStyle = INK; g.stroke();
+  g.lineWidth = 3; g.strokeStyle = '#f2c860';
+  g.beginPath(); g.arc(64, 64, 51, 0, TAU); g.stroke();
+}
+function caption(g, text, fill = '#f2c860') {
+  if (!text) return;
+  g.save();
+  g.font = '900 24px system-ui, sans-serif';
+  const w = Math.max(44, g.measureText(text).width + 22);
+  g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 4;
+  g.beginPath();
+  if (g.roundRect) g.roundRect(64 - w / 2, 92, w, 30, 10); else g.rect(64 - w / 2, 92, w, 30);
+  g.fill(); g.stroke();
+  g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 64, 108);
+  g.restore();
+}
+const P = (g, pts, fill, stroke = INK, w = 4) => {
+  g.beginPath(); g.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+  g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); }
+};
+const C = (g, x, y, r, fill, stroke = INK, w = 4) => {
+  g.beginPath(); g.arc(x, y, r, 0, TAU);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); }
+};
+const E = (g, x, y, rx, ry, fill, stroke = INK, w = 4, rot = 0) => {
+  g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); }
+};
+const L = (g, pts, w = 4, stroke = INK) => {
+  g.beginPath(); g.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+  g.strokeStyle = stroke; g.lineWidth = w; g.stroke();
+};
+const smile = (g, x, y, r, w = 4) => { g.beginPath(); g.arc(x, y, r, 0.15 * Math.PI, 0.85 * Math.PI); g.strokeStyle = INK; g.lineWidth = w; g.stroke(); };
+const eyes = (g, y, dx = 11, r = 4, x = 64) => { C(g, x - dx, y, r, INK, null); C(g, x + dx, y, r, INK, null); C(g, x - dx + 1.5, y - 1.5, r * 0.35, '#fff', null); C(g, x + dx + 1.5, y - 1.5, r * 0.35, '#fff', null); };
+
+const BADGES = {
+  // Aldric, who held the gate: a helmet, saluting
+  b_boss(g) {
+    badge(g, '#7a8aa8', '#2a3448');
+    E(g, 64, 62, 30, 32, '#c8ccd6');
+    P(g, [38, 58, 90, 58, 90, 66, 38, 66], '#2a2a34', INK, 3);
+    L(g, [64, 30, 64, 92], 4);
+    P(g, [56, 26, 72, 26, 68, 14, 60, 14], '#3a6ad8', INK, 3);
+    caption(g, 'HELD!');
+  },
+  // Tobin, asleep in his garden
+  b_boss2(g) {
+    badge(g, '#8ad87a', '#2a5a2a');
+    P(g, [42, 70, 86, 70, 80, 94, 48, 94], '#b0583a');
+    E(g, 64, 60, 22, 20, '#f2d8b0');
+    L(g, [54, 58, 60, 58], 3); L(g, [68, 58, 74, 58], 3);
+    smile(g, 64, 62, 6, 3);
+    L(g, [64, 40, 64, 26], 4, '#3a8a3a');
+    E(g, 56, 26, 9, 5, '#5ab85a', INK, 3, -0.5); E(g, 72, 24, 9, 5, '#5ab85a', INK, 3, 0.5);
+    caption(g, 'zzz', '#c8f0c0');
+  },
+  // the Queen: a crown, and a heart under it
+  b_boss3(g) {
+    badge(g, '#f0d8f8', '#6a3a8a');
+    P(g, [36, 52, 46, 30, 56, 46, 64, 26, 72, 46, 82, 30, 92, 52], '#f2c860');
+    P(g, [36, 52, 92, 52, 92, 60, 36, 60], '#e8b040', INK, 3);
+    g.fillStyle = '#ff6a8a'; g.strokeStyle = INK; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(64, 102); g.bezierCurveTo(30, 80, 40, 58, 64, 72); g.bezierCurveTo(88, 58, 98, 80, 64, 102); g.fill(); g.stroke();
+  },
+  // the Herald's bell
+  b_herald(g) {
+    badge(g, '#f8e0a0', '#a8601a');
+    P(g, [44, 78, 50, 46, 64, 34, 78, 46, 84, 78], '#f2c860');
+    C(g, 64, 84, 7, '#a86a2a');
+    L(g, [30, 44, 38, 50], 4); L(g, [98, 44, 90, 50], 4); L(g, [28, 64, 36, 64], 4); L(g, [100, 64, 92, 64], 4);
+    caption(g, 'DING!');
+  },
+  // the Cinder: a hungry little ember
+  b_cinder(g) {
+    badge(g, '#ffb05a', '#7a1a0a');
+    P(g, [64, 24, 82, 50, 88, 74, 64, 92, 40, 74, 46, 50], '#ff7a2a');
+    P(g, [64, 46, 74, 62, 72, 80, 56, 80, 54, 62], '#ffd34d', null);
+    eyes(g, 62, 8, 3.5);
+    P(g, [56, 72, 72, 72, 64, 80], '#7a1a0a', INK, 3);
+    caption(g, 'nom');
+  },
+  // the Undertow: a wave with no face, and a question
+  b_undertow(g) {
+    badge(g, '#8ad0f0', '#1a3a6a');
+    g.fillStyle = '#3a8ad8'; g.strokeStyle = INK; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(26, 86); g.bezierCurveTo(40, 40, 76, 30, 92, 50); g.bezierCurveTo(78, 46, 70, 60, 84, 70); g.bezierCurveTo(96, 78, 104, 86, 102, 86); g.closePath(); g.fill(); g.stroke();
+    C(g, 66, 56, 12, '#e8f4ff');
+    g.fillStyle = INK; g.font = '900 20px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 66, 57);
+  },
+  // the Root Mother: a flower opening
+  b_rootmother(g) {
+    badge(g, '#f8c8d8', '#5a2a3a');
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; E(g, 64 + Math.cos(a) * 18, 58 + Math.sin(a) * 18, 13, 9, '#ff8ab0', INK, 3, a); }
+    C(g, 64, 58, 12, '#ffd34d');
+    eyes(g, 56, 5, 2.2);
+    smile(g, 64, 59, 4, 2.5);
+    L(g, [64, 76, 64, 100], 4, '#3a8a3a');
+  },
+  // the Choir: a little singing face, and notes
+  b_choir(g) {
+    badge(g, '#d8f0ff', '#3a4a8a');
+    C(g, 58, 64, 24, '#f8f0e8');
+    L(g, [46, 58, 52, 56], 3); L(g, [64, 56, 70, 58], 3);
+    E(g, 58, 74, 6, 8, '#7a2a3a', INK, 3);
+    g.fillStyle = '#7a4aff'; g.strokeStyle = '#7a4aff'; g.lineWidth = 4;
+    C(g, 88, 48, 5, '#7a4aff', null); L(g, [93, 48, 93, 28], 4, '#7a4aff');
+    C(g, 98, 70, 4, '#7a4aff', null); L(g, [102, 70, 102, 54], 3, '#7a4aff');
+  },
+  // the Asker: a halo over a polite smile
+  b_asker(g) {
+    badge(g, '#fff4d8', '#a88a4a');
+    E(g, 64, 32, 24, 7, null, '#f2c860', 6);
+    C(g, 64, 64, 26, '#f8f0e0');
+    L(g, [52, 60, 58, 60], 3); L(g, [70, 60, 76, 60], 3);
+    smile(g, 64, 66, 8, 3);
+    caption(g, 'OK');
+  },
+  // the Doorkeeper: a key
+  b_ianitor(g) {
+    badge(g, '#e8e0d0', '#5a4a3a');
+    C(g, 48, 52, 15, '#f2c860');
+    C(g, 48, 52, 6, '#5a4a3a', INK, 3);
+    P(g, [60, 58, 100, 78, 96, 86, 56, 66], '#f2c860', INK, 3);
+    P(g, [84, 80, 88, 90, 94, 88, 92, 82], '#f2c860', INK, 3);
+  },
+  // the Arbiter: a gavel coming down
+  b_arbiter(g) {
+    badge(g, '#e0d8f0', '#3a2a5a');
+    P(g, [36, 40, 74, 30, 80, 46, 42, 56], '#a8703a');
+    P(g, [62, 44, 68, 42, 88, 86, 82, 88], '#7a4a2a', INK, 3);
+    P(g, [34, 84, 94, 84, 94, 90, 34, 90], '#5a3a2a', INK, 3);
+    caption(g, 'NO.');
+  },
+  // Desiderium: grabby hands
+  b_desiderium(g) {
+    badge(g, '#ffe8a0', '#8a5a1a');
+    for (const s of [-1, 1]) {
+      const x = 64 + s * 20;
+      E(g, x, 62, 14, 18, '#f8e0c0');
+      for (let k = 0; k < 4; k++) E(g, x - 9 + k * 6, 44, 3.5, 8, '#f8e0c0', INK, 3);
+    }
+    C(g, 64, 40, 6, '#f2c860');
+    caption(g, 'MINE');
+  },
+  // Fiat, told no: a stamp
+  b_fiat(g) {
+    badge(g, '#fff0d0', '#8a6a2a');
+    g.save(); g.translate(64, 60); g.rotate(-0.25);
+    g.strokeStyle = '#d83a3a'; g.lineWidth = 6;
+    if (g.roundRect) { g.beginPath(); g.roundRect(-36, -20, 72, 40, 6); g.stroke(); } else g.strokeRect(-36, -20, 72, 40);
+    g.fillStyle = '#d83a3a'; g.font = '900 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NO', 0, 2);
+    g.restore();
+  },
+  // the Stillness: a calm face, eyes shut
+  b_stillness(g) {
+    badge(g, '#e0f0f0', '#3a5a6a');
+    C(g, 64, 60, 28, '#f0f4f8');
+    g.lineWidth = 3; g.strokeStyle = INK;
+    g.beginPath(); g.arc(52, 58, 6, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
+    g.beginPath(); g.arc(76, 58, 6, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
+    L(g, [58, 74, 70, 74], 3);
+    caption(g, '...');
+  },
+  // the Cairn-Lord: a stack of stones with a stern face
+  b_cairnlord(g) {
+    badge(g, '#c8c8b8', '#4a4a3a');
+    E(g, 64, 90, 28, 12, '#8a8a7a'); E(g, 64, 68, 24, 13, '#9a9a8a'); E(g, 64, 46, 18, 12, '#aaaa9a');
+    L(g, [56, 44, 62, 46], 3); L(g, [72, 44, 66, 46], 3);
+    C(g, 58, 49, 2.5, INK, null); C(g, 70, 49, 2.5, INK, null);
+    L(g, [60, 54, 68, 54], 3);
+    g.fillStyle = 'rgba(160,160,160,0.6)'; C(g, 50, 72, 3, '#6a6a5a', null);
+  },
+  // Vesper: a smug grin, grey hair
+  b_vesper(g) {
+    badge(g, '#ffc89a', '#3a1a2a');
+    C(g, 64, 64, 28, '#e8d4c0');
+    P(g, [36, 56, 44, 30, 64, 24, 84, 30, 92, 56, 80, 42, 64, 40, 48, 42], '#c8c4c0');
+    L(g, [48, 58, 58, 61], 3); L(g, [70, 61, 80, 58], 3);
+    g.beginPath(); g.moveTo(52, 74); g.quadraticCurveTo(68, 82, 80, 70); g.strokeStyle = INK; g.lineWidth = 3.5; g.stroke();
+    E(g, 88, 34, 6, 3, '#ff7a2a', null, 0, 0.4);
+  },
+  // the Circle-Keeper: an eye in a ring
+  b_circlekeeper(g) {
+    badge(g, '#c8a8f0', '#2a1a4a');
+    C(g, 64, 62, 34, null, '#ff9a3a', 6);
+    E(g, 64, 62, 22, 13, '#f8f0ff');
+    C(g, 64, 62, 9, '#7a3aff');
+    C(g, 64, 62, 4, INK, null);
+    C(g, 67, 59, 2, '#fff', null);
+  },
+  // the Ash Mother: a grey wolf pup with big eyes
+  b_ashmother(g) {
+    badge(g, '#ffd0a0', '#5a3a2a');
+    P(g, [38, 46, 44, 22, 56, 40], '#8a8480'); P(g, [90, 46, 84, 22, 72, 40], '#8a8480');
+    E(g, 64, 62, 28, 25, '#a8a4a0');
+    E(g, 64, 76, 14, 10, '#e8e0d8', INK, 3);
+    C(g, 52, 60, 7, INK, null); C(g, 76, 60, 7, INK, null);
+    C(g, 54, 57, 2.5, '#fff', null); C(g, 78, 57, 2.5, '#fff', null);
+    E(g, 64, 72, 4, 3, INK, null);
+    E(g, 46, 40, 3, 2, '#ff7a2a', null);
+  },
+  // Ondra: unimpressed
+  b_ondra(g) {
+    badge(g, '#e8a0a8', '#3a0a1a');
+    C(g, 64, 64, 28, '#e8d0c0');
+    P(g, [36, 58, 40, 32, 64, 26, 88, 32, 92, 58, 86, 40, 64, 36, 42, 40], '#3a1a22');
+    L(g, [48, 60, 58, 60], 4); L(g, [70, 60, 80, 60], 4);
+    C(g, 54, 63, 2.5, INK, null); C(g, 74, 63, 2.5, INK, null);
+    L(g, [56, 78, 72, 78], 3.5);
+  },
+  // What Looks Back: a huge eye peeking through a crack
+  b_lookback(g) {
+    badge(g, '#5a3a8a', '#0a0414');
+    P(g, [56, 18, 70, 18, 66, 40, 76, 62, 62, 90, 70, 110, 54, 110, 46, 88, 58, 64, 50, 40], '#0a0414', '#b07aff', 3);
+    E(g, 62, 62, 14, 10, '#f8f0ff', null);
+    C(g, 64, 62, 6, '#b07aff', null);
+    C(g, 64, 62, 2.5, INK, null);
+  },
+};
+
+/** Paint sticker `id` into a 2D context, size x size. */
+export function drawSticker(g, id, size = 128) {
+  g.save();
+  g.scale(size / 128, size / 128);
+  const S = STICKER_BY_ID[id];
+  if (S && S.boss && BADGES[id]) BADGES[id](g);
+  else drawFace(g, id);
+  g.restore();
+}
+
+const cache = new Map();
+/** A 128 px canvas of the sticker (made once). */
+export function stickerCanvas(id) {
+  if (cache.has(id)) return cache.get(id);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  drawSticker(cv.getContext('2d'), id, 128);
+  cache.set(id, cv);
+  return cv;
+}

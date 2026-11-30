@@ -24,6 +24,8 @@ import { propInstances, PROPS } from './props.js';
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
+import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
+import { stickerCanvas } from '../ui/stickers.js';
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps } from './towns.js'; // (1.8) each town its own look
@@ -1952,6 +1954,66 @@ export class Renderer {
     });
   }
 
+  /**
+   * (1.9) What an emote looks like this frame on a rig: the clip, played once or looped, restarted when a new emote
+   * begins (keyed by when it began); Sit settles into its loop.
+   */
+  emoteState(holder, id, at, now) {
+    const E = id && EMOTE_BY_ID[id];
+    if (!E) {
+      holder.emoteKey = null;
+      return {};
+    }
+    const key = id + '@' + at;
+    const start = holder.emoteKey !== key;
+    holder.emoteKey = key;
+    const el = (now || 0) - (at || 0);
+    if (E.then && el >= (E.thenAt || 1.2)) return { emote: E.then };
+    return { emote: E.clip, emoteOnce: !!(E.once || E.then), emoteStart: start };
+  }
+
+  /**
+   * (1.9) Stickers over heads: a sprite that pops up, bobs and fades, for the hero and every other player near.
+   * list: [{ key, id, at, x, z, h }] (h: how tall the one under it is).
+   */
+  syncStickers(list, now, dt) {
+    this.stickerViews = this.stickerViews || new Map();
+    const seen = new Set();
+    for (const s of list) {
+      const k = s.key + ':' + s.id + '@' + s.at;
+      seen.add(k);
+      let v = this.stickerViews.get(k);
+      if (!v) {
+        this.texCache = this.texCache || new Map();
+        let tex = this.texCache.get('sticker:' + s.id);
+        if (!tex) {
+          tex = new THREE.CanvasTexture(stickerCanvas(s.id));
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.userData.keep = true;
+          this.texCache.set('sticker:' + s.id, tex);
+        }
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+        sp.renderOrder = 40;
+        this.scene.add(sp);
+        v = { sp, t: 0 };
+        this.stickerViews.set(k, v);
+      }
+      v.t += dt;
+      const age = Math.max(0, (now || 0) - (s.at || 0));
+      const pop = age < 0.25 ? 0.4 + 0.75 * (age / 0.25) : age < 0.4 ? 1.15 - (age - 0.25) * 1 : 1; // a bounce in
+      const left = STICKER_TIME - age;
+      v.sp.material.opacity = Math.max(0, Math.min(1, left / 0.4));
+      v.sp.scale.setScalar(1.7 * pop);
+      v.sp.position.set(s.x, (s.h || 2) + 1.35 + 0.08 * Math.sin(age * 5) + heightAt(s.x, s.z), s.z);
+    }
+    for (const [k, v] of this.stickerViews) {
+      if (seen.has(k)) continue;
+      this.scene.remove(v.sp);
+      v.sp.material.dispose();
+      this.stickerViews.delete(k);
+    }
+  }
+
   /** (1.8) An afterimage of the hero, where they just were: their pose, in violet light, fading. */
   afterimage(x, z, facing) {
     if (!this.hero || !this.hero.group) return;
@@ -2969,7 +3031,8 @@ export class Renderer {
       h.prevDash = !!p.dash;
       h.prevLeap = !!p.leap;
       an.move = null;
-      h.rig.update(dt, { dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0 });
+      h.rig.update(dt, { dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
+        ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9)
       g.rotation.z = 0;
       if (sera) {
         // (0.93) gliding: leaning into it, robes trailing (the idle plays on underneath)
@@ -3889,6 +3952,14 @@ export class Renderer {
     this.lastHeroPos = { x: world.player.x, z: world.player.z };
     const heroPos = this.syncHero(world, alpha, dt);
     this.syncAllies(world, alpha, dt);
+    {
+      // (1.9) stickers over heads: yours and every other player's here
+      const st = [];
+      const me = world.player;
+      if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2 });
+      if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2 });
+      this.syncStickers(st, world.time, dt);
+    }
     this.updateKeep(world, dt); // (0.81)
     this.syncExtras(world, dt);
     this.syncShadows(world, dt);
@@ -4505,7 +4576,8 @@ export class Renderer {
         if (spinning) v.spinAngle = (v.spinAngle || 0) + dt * Math.PI * 2 * 2.4;
         else v.spinAngle = 0;
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle;
-        v.model.rig.update(dt, { dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0 });
+        v.model.rig.update(dt, { dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
+          ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
       } else if (a.dead) {
         g.rotation.x = -Math.PI / 2 + 0.15;
         g.position.set(x, 0.3, z);

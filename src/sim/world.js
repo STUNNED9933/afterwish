@@ -53,6 +53,7 @@ function migrateBuilds(saved) {
   return out;
 }
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
+import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { dAtan2, dCos, dExp, dHypot, dSin } from './dmath.js';
 
 const TAU = Math.PI * 2;
@@ -403,6 +404,7 @@ export class World {
       if (h === this.cur) continue;
       const p = h.player;
       out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: p.level, moving: !!p.moving, glow: p.glow || null, eform: eternalForm(p), // (0.76) their Eternal form
+        emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
         seraph: !!p.possess, // (0.92) in their keep's Seraph
         walk: !!p.walkPace, // (0.95) walking: their model walks
@@ -555,6 +557,11 @@ export class World {
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
       skillPoints: save?.skillPoints ?? Math.max(0, (save?.level ?? 1) - 1),
       beyond: Math.max(0, Math.min(CONFIG.BEYOND.max, Math.floor(Number(save?.beyond) || 0))), // (1.8) levels past 100, earned in Lacuna
+      stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
+      nightmare: !!save?.nightmare, // (1.9) bosses on Nightmare
+      nightmareKills: save?.nightmareKills && typeof save.nightmareKills === 'object' ? Object.fromEntries(Object.entries(save.nightmareKills).filter(([k, v]) => STICKER_OF_BOSS[k] && Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.floor(v))])) : {},
+      emote: null, // (1.9) { id, at, until } what the hero is doing to say something
+      sticker: null, // (1.9) { id, until } over their head
       beyondExp: Math.max(0, Math.floor(Number(save?.beyondExp) || 0)),
       beyondPts: Math.max(0, Math.floor(Number(save?.beyondPts) || 0)), // (1.8) for skill ranks past 20
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
@@ -829,6 +836,9 @@ export class World {
       eformOff: !!p.eformOff,
       skillPoints: p.skillPoints,
       beyond: p.beyond || 0, // (1.8)
+      stickers: (p.stickers || []).slice(), // (1.9)
+      nightmare: !!p.nightmare,
+      nightmareKills: Object.assign({}, p.nightmareKills || {}),
       beyondExp: p.beyondExp || 0,
       beyondPts: p.beyondPts || 0,
       tierMax: p.tierMax,
@@ -971,6 +981,28 @@ export class World {
         this.limitBreak(); // (1.8) Dimension Step
         continue;
       }
+      if (c.type === 'emote') {
+        // (1.9) an emote: until you move or act (a once-off ends by itself)
+        const E = EMOTE_BY_ID[c.id];
+        if (!E || p.dead || p.possess || p.dash || p.leap) { if (!E) p.emote = null; continue; }
+        p.moveTarget = null;
+        p.targetId = null;
+        p.emote = { id: E.id, at: this.time, until: E.once ? this.time + (E.len || 2.5) : 1e9 };
+        continue;
+      }
+      if (c.type === 'sticker') {
+        // (1.9) a sticker over your head, if it is yours
+        if (!hasSticker(p, c.id) || (p.sticker && this.time - p.sticker.at < STICKER_GAP)) continue;
+        p.sticker = { id: c.id, at: this.time, until: this.time + STICKER_TIME };
+        continue;
+      }
+      if (c.type === 'nightmare') {
+        // (1.9) bosses on Nightmare (from the next one you meet)
+        p.nightmare = c.on == null ? !p.nightmare : !!c.on;
+        this.emit('nightmare', { on: p.nightmare });
+        continue;
+      }
+      if (p.emote && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'swing', 'dodge', 'travel', 'interact'].includes(c.type)) p.emote = null; // (1.9) doing something else
       switch (c.type) {
         case 'move': {
           const r = dHypot(c.x, c.z);
@@ -3430,6 +3462,12 @@ export class World {
   }
 
   stepPlayer(dt) {
+    {
+      // (1.9) a once-off emote ends by itself, a sticker fades; anything that moves you ends an emote
+      const p = this.player;
+      if (p.emote && (this.time >= p.emote.until || p.dead || p.dash || p.leap || p.moving)) p.emote = null;
+      if (p.sticker && this.time >= p.sticker.until) p.sticker = null;
+    }
     if (this.player.limitT > 0) return this.stepLimit(dt); // (1.8) Dimension Step: nothing else, until it lands
     if (this.player.limitFight > 0) {
       // (1.8) the gauge rises while you are fighting
@@ -4851,6 +4889,16 @@ export class World {
   /** A boss beaten out in the world: keys, tickets, a pile of gold, and (in dropLoot) a pile of gear. */
   bossRewards(e, fall = 1) {
     const p = this.player;
+    if (e.nightmare && STICKER_OF_BOSS[e.type]) {
+      // (1.9) a boss beaten on Nightmare: counted, and the first time, its sticker
+      p.nightmareKills[e.type] = (p.nightmareKills[e.type] || 0) + 1;
+      const sid = STICKER_OF_BOSS[e.type];
+      if (!p.stickers.includes(sid)) {
+        p.stickers.push(sid);
+        this.emit('stickerUnlocked', { id: sid, name: STICKER_BY_ID[sid].name, boss: e.def.name });
+      }
+      this.emit('nightmareDown', { type: e.type, name: e.def.name, n: p.nightmareKills[e.type] });
+    }
     const loot = BOSS_LOOT[e.type];
     if (!loot) return;
     const first = !p.bossKills[e.type];
@@ -5553,6 +5601,14 @@ export class World {
     e.maxHp = e.hp = Math.round(e.maxHp * hp);
     e.dmgMult *= dmg;
     if (LM) { e.campHp = hp; e.campDmg = dmg; } // (1.8.6) so what it calls to its side in Lacuna is a real threat too
+    if (e.def.boss && STICKER_OF_BOSS[e.type] && this.heroes[0].player.nightmare && !rift && !this.trial) {
+      // (1.9) Nightmare: tougher, harder-hitting, and it fights dirty; its first Nightmare fall is a sticker
+      e.nightmare = true;
+      e.maxHp = e.hp = Math.round(e.maxHp * CONFIG.NIGHTMARE.hp);
+      e.dmgMult *= CONFIG.NIGHTMARE.dmg;
+      if (e.campHp) { e.campHp *= CONFIG.NIGHTMARE.hp; e.campDmg *= CONFIG.NIGHTMARE.dmg; }
+      e.lootMult = (e.lootMult || 1) * CONFIG.NIGHTMARE.loot;
+    }
     e.expValue *= exp;
     e.goldValue = Math.round(e.goldValue * exp * (e.bars ? CAELUM.bossLoot.gold : 1)); // (0.71.1) a Granted pays for its hundred bars
     if (e.elite && e.elite.includes('shielded')) e.shield = e.maxShield = Math.round(e.maxHp * 0.4);
@@ -10335,7 +10391,7 @@ export class World {
     const wind = atk.windup * (e.enraged ? 0.82 : 1) * (e.swift ? 0.75 : 1);
     e.dur = e.pace < 1 ? Math.max(Math.min(wind, 0.3), wind * e.pace) : wind; // (0.65) faster on later tiers, never under 0.3 s
     e.feintAt = 0;
-    const cun = e.def.cunning || 0;
+    const cun = Math.min(1, (e.def.cunning || 0) + (e.nightmare ? CONFIG.NIGHTMARE.cunning : 0)); // (1.9) and more so on Nightmare
     if (cun > 0 && !isChain && atk.shape !== 'call') {
       // (1.8.6) a villain who fights dirty: sometimes the blow comes early, sometimes it is held to wait you out,
       // and sometimes it is a feint: halfway through it breaks off into something else, fast (see 'windup')
@@ -10701,7 +10757,7 @@ export class World {
       this.startWindup(e, (e.kitDef || e.def).attackByName[atk.chain], true);
     } else {
       e.state = 'recover';
-      const cun = e.def.cunning || 0; // (1.8.6) a villain who fights dirty barely pauses, and less as it is hurt
+      const cun = Math.min(1, (e.def.cunning || 0) + (e.nightmare ? CONFIG.NIGHTMARE.cunning : 0)); // (1.8.6) a villain who fights dirty barely pauses, and less as it is hurt
       const press = cun ? 1 - cun * (0.25 + 0.25 * (1 - e.hp / Math.max(1, e.maxHp))) : 1;
       e.t = atk.recover * (e.tempo || 1) * press;
       e.atkCd = (e.def.atkCd[0] + this.rng() * (e.def.atkCd[1] - e.def.atkCd[0])) * (e.tempo || 1) * press;

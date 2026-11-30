@@ -26,6 +26,8 @@ import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
 import { MAPS, MAP_IDS } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
+import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
+import { drawSticker } from './ui/stickers.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
@@ -1170,6 +1172,21 @@ function start(hot = {}) {
     const list = $('travel-list');
     list.innerHTML = '';
     const p = world.player;
+    {
+      // (1.9) Nightmare bosses: a switch, for bosses you have beaten at least once
+      const nm = document.createElement('button');
+      nm.type = 'button';
+      nm.className = 'travel-row nightmare-row' + (p.nightmare ? ' on' : '');
+      const beaten = Object.keys(p.bossKills || {}).filter((k) => STICKER_OF_BOSS[k]).length;
+      const got = STICKERS.filter((S) => S.boss && hasSticker(p, S.id)).length, all = STICKERS.filter((S) => S.boss).length;
+      nm.disabled = !beaten && !p.nightmare;
+      nm.innerHTML = `<b>Nightmare bosses: ${p.nightmare ? 'ON' : 'off'}</b><span class="lv">${got} of ${all} stickers</span><span>${beaten || p.nightmare ? 'Every boss you meet is far tougher, hits harder, feints and strikes early. Twice the loot, and the first Nightmare win over each boss earns its sticker (X).' : 'Beat a boss first.'}</span>`;
+      nm.addEventListener('click', () => {
+        applyNow({ type: 'nightmare', on: !p.nightmare });
+        renderTravel();
+      });
+      list.appendChild(nm);
+    }
     // From a waystone: the other waystones on this map come first (only you go there).
     const here = $('travel-here');
     here.innerHTML = '';
@@ -4349,6 +4366,7 @@ function start(hot = {}) {
   function closeTopOverlay() {
     const open = (id) => $(id) && !$(id).classList.contains('hidden');
     if (open('confirm-modal')) return closeConfirm(), true;
+    if (open('emote-wheel')) return toggleEmoteWheel(false), true; // (1.9)
     if (open('inspect-panel')) {
       $('inspect-panel').classList.add('hidden');
       tooltip.hide();
@@ -4430,6 +4448,7 @@ function start(hot = {}) {
   }
 
   const actions = {
+    emoteWheel: () => toggleEmoteWheel(), // (1.9)
     walkToInteract,
     cancelInteract() {
       pendingTalk = null;
@@ -4560,6 +4579,33 @@ function start(hot = {}) {
       return false;
     },
   };
+
+  // (1.9) The emote wheel (X): emotes on top, stickers below. A sticker not yet yours shows what earns it.
+  function toggleEmoteWheel(force) {
+    const el = $('emote-wheel');
+    const open = force != null ? force : el.classList.contains('hidden');
+    el.classList.toggle('hidden', !open);
+    if (!open) return;
+    const p = world.player;
+    const em = EMOTES.map((E) => `<button type="button" class="ew-emote" data-emote="${E.id}">${E.name}</button>`).join('');
+    const mine = (id) => hasSticker(p, id);
+    const st = STICKERS.map((S) => {
+      const own = mine(S.id);
+      const bossName = S.boss && ENEMIES[S.boss] ? ENEMIES[S.boss].name : '';
+      return `<button type="button" class="ew-sticker${own ? '' : ' locked'}" data-sticker="${S.id}" title="${own ? S.name : `${S.name}: beat ${bossName} on Nightmare`}"><canvas width="64" height="64" data-paint="${S.id}"></canvas></button>`;
+    }).join('');
+    const got = STICKERS.filter((S) => mine(S.id)).length;
+    el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
+      <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · beat a boss on Nightmare for its own</span></div><div class="ew-grid">${st}</div>
+      <div class="ew-foot"><kbd>X</kbd> or <kbd>Esc</kbd> closes</div>`;
+    for (const cv of el.querySelectorAll('canvas[data-paint]')) drawSticker(cv.getContext('2d'), cv.dataset.paint, 64);
+    for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
+    for (const b of el.querySelectorAll('[data-sticker]')) b.addEventListener('click', () => {
+      if (b.classList.contains('locked')) return hud.hint(b.title, 4);
+      world.command({ type: 'sticker', id: b.dataset.sticker });
+      toggleEmoteWheel(false);
+    });
+  }
 
   const input = new Input({
     canvas,
@@ -5501,6 +5547,14 @@ function start(hot = {}) {
       case 'perkBought':
         sfx.ui();
         talentBadge();
+        break;
+      case 'stickerUnlocked':
+        // (1.9) a boss beaten on Nightmare: its sticker
+        hud.banner('Sticker earned', `${ev.name}: for beating ${ev.boss} on Nightmare. Press X to use it.`);
+        sfx.levelUp();
+        break;
+      case 'nightmare':
+        hud.hint(ev.on ? 'Nightmare bosses ON: the next boss you meet is far tougher. Travel to a boss to face it.' : 'Nightmare bosses off.', 5);
         break;
       case 'limitReady':
         if (!ev.ally) {

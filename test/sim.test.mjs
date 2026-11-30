@@ -6984,4 +6984,38 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Story (1.8.6): Ilse lives', !NPCS_ilse_hidden());
   function NPCS_ilse_hidden() { return !!(w.npcHere && !w.npcHere('ilse') && w.questState('l_vesper') === 'done'); }
 }
+// (1.9) emotes, stickers and Nightmare bosses
+{
+  const { geared } = await import('./balance.mjs');
+  const { STICKERS, STICKER_OF_BOSS } = await import('../src/sim/emotes.js');
+  const w = new World({ seed: 41, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 6) });
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  w.command({ type: 'emote', id: 'dance' }); w.step(CONFIG.TICK);
+  const danced = p.emote && p.emote.id === 'dance';
+  w.command({ type: 'move', x: p.x + 5, z: p.z }); w.step(CONFIG.TICK);
+  check('Emotes (1.9): an emote holds until you move', danced && !p.emote);
+  w.command({ type: 'emote', id: 'wave' }); w.step(CONFIG.TICK);
+  for (let i = 0; i < 200; i++) w.step(CONFIG.TICK);
+  check('Emotes (1.9): a once-off ends by itself', !p.emote);
+  w.command({ type: 'sticker', id: 'happy' }); w.step(CONFIG.TICK);
+  const happy = p.sticker && p.sticker.id === 'happy';
+  w.command({ type: 'sticker', id: 'b_vesper' }); for (let i = 0; i < 120; i++) w.step(CONFIG.TICK);
+  check('Stickers (1.9): the faces are everyone\'s; a boss sticker is not, until it is earned', happy && !(p.sticker && p.sticker.id === 'b_vesper'));
+  check('Stickers (1.9): every boss sticker belongs to a real boss', STICKERS.filter((S) => S.boss).every((S) => DEFS.ENEMIES[S.boss] && DEFS.ENEMIES[S.boss].boss));
+  // Nightmare: the boss is tougher, and its first Nightmare fall earns the sticker
+  const tame = new World({ seed: 41, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 6) });
+  tame.loadMap('keep', 'town');
+  const b0 = tame.enemies.find((e) => e.def.boss);
+  w.command({ type: 'nightmare', on: true }); w.step(CONFIG.TICK);
+  w.loadMap('keep', 'town');
+  const b = w.enemies.find((e) => e.def.boss);
+  check('Nightmare (1.9): a boss on Nightmare is far tougher', b && b0 && b.nightmare && b.maxHp > b0.maxHp * 2 && b.dmgMult > b0.dmgMult * 1.5, b && `${b.type}`);
+  if (b) {
+    b.hp = 1;
+    w.hitEnemy(b, 1e9, {});
+    for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+    check('Nightmare (1.9): its first Nightmare fall earns its sticker, kept in the save', p.stickers.includes(STICKER_OF_BOSS[b.type]) && new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) }).player.stickers.includes(STICKER_OF_BOSS[b.type]));
+  }
+}
 process.exit(failed ? 1 : 0);

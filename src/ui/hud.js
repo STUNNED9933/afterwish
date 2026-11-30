@@ -642,6 +642,7 @@ export class Hud {
     // Boss bar
     const boss = world.enemies.find((e) => e.def.boss && !e.dead);
     $('boss-box').classList.toggle('hidden', !boss);
+    $('boss-box').classList.toggle('nightmare', !!(boss && boss.nightmare)); // (1.9)
     if (boss) {
       const fin = !!boss.def.final;
       const phase = boss.phase || 1;

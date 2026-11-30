@@ -8,6 +8,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { addRim } from './environment.js';
+import { lendClips } from './lend.js';
+import { EMOTE_CLIPS } from '../sim/emotes.js';
 
 /**
  * What each model is and how its clips map to what the character is doing.
@@ -401,6 +403,16 @@ export function loadRigged(id) {
           const t = typeof performance !== 'undefined' ? performance.now() : 0;
           const tpl = prepare(spec, gltf);
           if (typeof window !== 'undefined') (window.__modelMs = window.__modelMs || []).push([id, Math.round(performance.now() - t)]);
+          if (tpl && id !== 'hero_warrior' && !tpl.clips.greet_02 && tpl.scene.getObjectByName('Hip') && tpl.scene.getObjectByName('L_Upperarm')) {
+            // (1.9) a hero model made without the emote clips borrows the warrior's, once both are here
+            loadRigged('hero_warrior').then((donor) => {
+              try {
+                if (donor) lendClips(donor, tpl, EMOTE_CLIPS);
+              } catch (err) {
+                console.warn('Could not lend emote clips to', id, err && err.message);
+              }
+            });
+          }
           return warmed(tpl && tpl.scene).then(() => tpl);
         })
         .catch((err) => {

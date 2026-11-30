@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Emotes, stickers and Nightmare bosses (1.9.0)
+
+- **Emotes (X):** wave, bow, nod, shake your head, laugh, clap, dance, sit, show off or cry. Every class can do all of them, and other players in your world see them. Moving, attacking or casting stops one.
+- **Stickers:** a little picture that pops up over your head for a few seconds, also from X. Ten faces are free. Twenty more, one for each major boss, are earned by beating that boss on **Nightmare**.
+- **Nightmare:** a switch on the Waygate, open once you've beaten any boss. Bosses have about 2.6x the health, hit 1.7x as hard, feint and rush their blows far more often, and drop twice the loot. The boss bar says NIGHTMARE when it's on. The first Nightmare kill of each boss unlocks its sticker, which stays in your save.
+
 ### People who talk like people (1.8.8)
 
 - **Every NPC's lines rewritten to sound natural:** contractions, plain words, clear sentences. Wren, Bram, Odile, Pip and Lark in Haven; the Keep's settlers; every quest offer and turn-in from Haven to the Deep and Caelum; the Hounds, the Guild, the Sash, Thessaly and Harrow in Lacuna; and the human bosses' lines. Nothing about the story changes, only how it's said.

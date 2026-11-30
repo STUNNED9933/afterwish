@@ -1639,3 +1639,25 @@ body.flashback #flashback-tag { display: block; position: fixed; top: 56px; left
 /* the world holds still: grey, a violet cast, while you step */
 body.timestop #game { filter: saturate(0.25) contrast(1.15) brightness(0.92); transition: filter 0.12s; }
 body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at center, rgba(120, 60, 200, 0) 45%, rgba(70, 30, 130, 0.35) 100%); }
+
+/* (1.9) the emote wheel */
+#emote-wheel { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 30; width: min(620px, 94vw); max-height: 60vh; overflow: auto;
+  background: rgba(20, 16, 30, 0.94); border: 1px solid rgba(242, 200, 96, 0.45); border-radius: 14px; padding: 10px 14px 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+#emote-wheel .ew-head { color: #f2c860; font: 700 12px system-ui; letter-spacing: 1.5px; text-transform: uppercase; margin: 6px 0; }
+#emote-wheel .ew-head span { color: #a8a0b8; font-weight: 500; letter-spacing: 0; text-transform: none; margin-left: 8px; }
+#emote-wheel .ew-row { display: flex; flex-wrap: wrap; gap: 6px; }
+#emote-wheel .ew-emote { padding: 6px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #eee; cursor: pointer; font: 600 13px system-ui; }
+#emote-wheel .ew-emote:hover { background: rgba(242, 200, 96, 0.2); border-color: #f2c860; }
+#emote-wheel .ew-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+#emote-wheel .ew-sticker { padding: 2px; border-radius: 10px; border: 1px solid transparent; background: rgba(255,255,255,0.04); cursor: pointer; }
+#emote-wheel .ew-sticker canvas { width: 52px; height: 52px; display: block; margin: auto; }
+#emote-wheel .ew-sticker:hover { border-color: #f2c860; transform: scale(1.06); }
+#emote-wheel .ew-sticker.locked canvas { filter: grayscale(1) brightness(0.45); }
+#emote-wheel .ew-sticker.locked { cursor: help; }
+#emote-wheel .ew-foot { color: #8a8298; font: 11px system-ui; text-align: right; margin-top: 6px; }
+
+.travel-row.nightmare-row { border-color: rgba(200, 60, 80, 0.5); }
+.travel-row.nightmare-row.on { background: linear-gradient(90deg, rgba(160, 30, 50, 0.45), rgba(60, 10, 30, 0.3)); border-color: #e05a6a; }
+.travel-row.nightmare-row.on b { color: #ff8a9a; }
+#boss-box.nightmare { filter: drop-shadow(0 0 8px rgba(230, 50, 70, 0.7)); }
+#boss-box.nightmare #boss-name::after { content: ' · NIGHTMARE'; color: #ff6a7a; font-size: 0.8em; letter-spacing: 2px; }

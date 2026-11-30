@@ -109,6 +109,9 @@ export const CONFIG = {
   // (1.8.6) Lacuna's foes follow your power past the hero it was tuned for (Eternal level 10 in every slot, no
   // talents or Wishborne: about this much damage and health), `follow` of the way (world.js lacunaFoeScale)
   LACUNA_REF: { ad: 67000, hp: 447000, follow: 0.9 },
+  // (1.9) Nightmare bosses (the Waygate's switch): health and damage times these, far dirtier fighting (cunning
+  // added), and loot times `loot`; the first Nightmare kill of each boss is its sticker
+  NIGHTMARE: { hp: 2.6, dmg: 1.7, cunning: 0.4, loot: 2 },
   BEYOND: { max: 100, ranks: 25, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 },
   RANK_DAMAGE: 0.06, // +6% ability damage per rank above 1
   // Quest EXP (0.57.5): each quest pays its share of a level 4 times over, measured at your own level

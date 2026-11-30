@@ -30,7 +30,7 @@ import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js';
 import { drawSticker } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, festivalOn, stallOpen } from './sim/festival.js';
-import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex, HUNT, huntWeek, huntsFor, huntEnds } from './sim/breach.js';
+import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
@@ -1254,6 +1254,7 @@ function start(hot = {}) {
         <span>${open
           ? `Tears the Unbound push through. Stand at one and kill what comes out until it's sealed. From level 10 they can drop <em>Tearwoven</em>, a set for any class. Best sealed: <em>level ${b.best || 'none yet'}</em> · today's double pay: ${doubles} of ${BREACH.daily} left${nextM ? ` · level ${nextM.lv} earns ${nextM.label}` : ''}`
           : 'Beat The Unmade (World Tier II) to open these.'}</span>
+        ${open ? `<span class="hunt-line">This week's twists: ${breachTwists(huntWeek(Date.now())).map((t, i) => `<em>${BREACH_TWISTS[t].name}</em> from level ${TWIST_AT[i]} (${BREACH_TWISTS[t].desc.charAt(0).toLowerCase() + BREACH_TWISTS[t].desc.slice(1, -1)})`).join(' · ')}.</span>` : ''}
         ${open ? `<div class="breach-ctl">
           <button type="button" data-b="down" ${b.pick <= 1 ? 'disabled' : ''}>−</button><span class="breach-lv">Level ${b.pick}</span><button type="button" data-b="up" ${b.pick >= b.best + 1 ? 'disabled' : ''}>+</button>
           <button type="button" data-b="hunt" class="breach-hunt">${b.hunt ? 'Hunting: ON' : 'Hunt Breaches'}</button>
@@ -4336,7 +4337,7 @@ function start(hot = {}) {
       if (!mine && r.invites.includes(pl.pid)) btn += `<button type="button" data-act="partyAccept" data-pid="${pl.pid}" class="primary">Accept invite</button><button type="button" data-act="partyDecline" data-pid="${pl.pid}" class="ghost">No</button>`;
       else if (!mine && inParty) btn += `<button type="button" data-act="joinMember" data-pid="${pl.pid}" class="ghost" title="Travel to their map, into their copy of it (a map you have been to)">Go to them</button>`;
       else if (!mine && !(r.party && r.party.members.length >= 4)) btn += `<button type="button" data-act="partyInvite" data-pid="${pl.pid}" class="ghost">Invite</button>`;
-      return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
+      return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}${pl.breach ? ` <span class="tag breach-tag" title="Best Unbound Breach sealed">Breach ${pl.breach}</span>` : ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
     });
     playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3><table>${rows.join('')}</table>` +
       `<p class="setting-desc">Haven is shared by everyone here. Out on the road, your party has its own copy of each map: invite friends to fight together. Enter: chat.</p>` +
@@ -4380,7 +4381,7 @@ function start(hot = {}) {
         }).join('')
       : '<p class="setting-desc">No talents taken yet.</p>';
     box.innerHTML = `<div class="insp-head"><div><h3>${esc(w.name)}${w.title ? ` <span class="title-tag">${esc(w.title)}</span>` : ''}</h3>
-      <div class="setting-desc">${esc(CLASSES[w.cls] ? CLASSES[w.cls].name : w.cls)}${spec ? ` · ${esc(spec.name)}` : ''} · level ${w.level}${w.wish ? ` · Wishborne ${w.wish}` : ''}${w.rebirths ? ` · reborn ${w.rebirths}×` : ''}</div></div>
+      <div class="setting-desc">${esc(CLASSES[w.cls] ? CLASSES[w.cls].name : w.cls)}${spec ? ` · ${esc(spec.name)}` : ''} · level ${w.level}${w.wish ? ` · Wishborne ${w.wish}` : ''}${w.rebirths ? ` · reborn ${w.rebirths}×` : ''}${w.breach ? ` · Breach level ${w.breach} sealed` : ''}</div></div>
       <div class="insp-cp"><b>${Math.round(w.cp).toLocaleString()}</b><span>Combat power</span><small>Might ${Math.round(w.might).toLocaleString()} · Resolve ${Math.round(w.resolve).toLocaleString()}</small></div></div>
       <h4>Gear</h4><div class="insp-gear"></div><h4>Talents</h4>${talents}
       <button type="button" data-act="close" class="ghost">Close</button>`;
@@ -6085,7 +6086,8 @@ function start(hot = {}) {
         hud.feedText(`From the festival stall: ${ev.name}.`);
         break;
       case 'breachStart':
-        hud.banner(`Breach, level ${ev.lv}`, `Seal it in ${ev.secs} seconds: kill what comes through. Its captain comes at half.`);
+        hud.banner(`Breach, level ${ev.lv}`, `Seal it in ${ev.secs} seconds: kill what comes through. Its captain comes at half.${ev.twists && ev.twists.length ? ` Twists: ${ev.twists.map((t) => BREACH_TWISTS[t].name).join(', ')}.` : ''}`);
+        if (ev.twists) for (const t of ev.twists) hintOnce('twist_' + t, `Breach twist, ${BREACH_TWISTS[t].name}: ${BREACH_TWISTS[t].desc}`, 7);
         sfx.wave(true);
         break;
       case 'breachCaptain':

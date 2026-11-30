@@ -97,3 +97,25 @@ export function huntsFor(week) {
 export function cleanHunts(o) {
   return { week: Number.isFinite(o?.week) ? o.week : -1, done: Array.isArray(o?.done) ? o.done.filter((t) => HUNT_BOSSES.includes(t)).slice(0, 10) : [], total: Number.isFinite(o?.total) ? Math.max(0, Math.floor(o.total)) : 0 };
 }
+
+// --- Breach twists (1.9.7) ------------------------------------------------------------------------------------
+// Each week two twists change how Breaches fight, the same for everyone: the first from level 5, the second from 15.
+export const BREACH_TWISTS = {
+  volatile: { name: 'Volatile', desc: 'The Unbound burst a moment after they fall, so step out of the circle.' },
+  swift: { name: 'Swift', desc: 'The Unbound move a quarter faster.' },
+  bolstered: { name: 'Bolstered', desc: 'When one falls, the Unbound near it grow stronger.' },
+  tethered: { name: 'Tethered', desc: 'The Captain takes far less damage while four or more of the others still stand.' },
+  hungry: { name: 'Hungry', desc: 'The tear closes 25 seconds sooner, but pays a quarter more Tearglass.' },
+};
+export const BREACH_TWIST_IDS = Object.keys(BREACH_TWISTS);
+export const TWIST_AT = [5, 15];
+/** The week's two twists (in order: from level 5, from level 15). */
+export function breachTwists(week) {
+  const n = BREACH_TWIST_IDS.length;
+  const a = (week * 3 + 1) % n;
+  const b = (a + 1 + ((week * 7 + 2) % (n - 1))) % n;
+  return [BREACH_TWIST_IDS[a], BREACH_TWIST_IDS[b]];
+}
+/** The twists a Breach of this level has this week. */
+export const twistsFor = (week, lv) => breachTwists(week).filter((_, i) => lv >= TWIST_AT[i]);
+export const TWIST = { burstR: 2.2, burstWarn: 0.9, burstDmg: 26, bolster: 0.08, bolsterMax: 5, bolsterR: 6, tetherN: 4, tetherCut: 0.3, hungryTime: 25, hungryPay: 1.25, swift: 1.25 };

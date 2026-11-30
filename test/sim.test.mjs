@@ -7151,4 +7151,43 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   }
   check('Tearwoven (1.9.5): Breaches from level 10 drop it, more as they rise', tearwovenChance(9) === 0 && tearwovenChance(10) > 0 && tearwovenChance(30) > tearwovenChance(10));
 }
+// (1.9.7) Breach twists
+{
+  const { geared } = await import('./balance.mjs');
+  const { breachTwists, twistsFor, BREACH_TWIST_IDS } = await import('../src/sim/breach.js');
+  let ok = true;
+  for (let wk = 0; wk < 50; wk++) { const t = breachTwists(wk); if (t[0] === t[1] || !t.every((x) => BREACH_TWIST_IDS.includes(x))) ok = false; }
+  check('Breach twists (1.9.7): two different twists every week; none below level 5', ok && twistsFor(3, 4).length === 0 && twistsFor(3, 5).length === 1 && twistsFor(3, 15).length === 2);
+  const save = geared('warrior', 100, 6);
+  save.worldTier = 3;
+  const w = new World({ seed: 12, mode: 'explore', cls: 'warrior', save });
+  const p = w.player;
+  p.worldTier = 3;
+  w.step(CONFIG.TICK);
+  w.loadMap('greenwood', 'town');
+  w.startEvent('breach');
+  const ev = w.happening;
+  ev.twists = ['volatile', 'bolstered', 'tethered'];
+  p.x = ev.x + 1; p.z = ev.z;
+  for (let i = 0; i < 200 && ev.ids.length < 3; i++) { p.idleT = 0; w.step(CONFIG.TICK); }
+  const [a, b] = ev.ids.map((id) => w.enemyById(id));
+  b.x = a.x + 1; b.z = a.z;
+  w.step(CONFIG.TICK);
+  b.x = a.x + 1; b.z = a.z;
+  const hp0 = b.maxHp, falls0 = w.falls.length;
+  a.hp = 1; w.hitEnemy(a, 1e9, {});
+  w.step(CONFIG.TICK);
+  check('Breach twists (1.9.7): Volatile leaves a burst where one falls; Bolstered toughens those near it', w.falls.length > falls0 && b.maxHp > hp0);
+  const cap = w.breachSpawn(ev, 'breachcaptain', 0, 1.5);
+  ev.captain = 1; ev.captainId = cap.id;
+  for (let i = 0; i < 4; i++) w.breachSpawn(ev, 'thrall', i, 3);
+  w.step(CONFIG.TICK);
+  const before = cap.hp;
+  w.hitEnemy(cap, 1000, { canCrit: false });
+  const tethered = before - cap.hp;
+  cap.tetherN = 0;
+  const before2 = cap.hp;
+  w.hitEnemy(cap, 1000, { canCrit: false });
+  check('Breach twists (1.9.7): a Tethered captain shrugs off most of a blow while four others stand', tethered < (before2 - cap.hp) * 0.5, `${tethered} vs ${before2 - cap.hp}`);
+}
 process.exit(failed ? 1 : 0);

@@ -54,7 +54,7 @@ function migrateBuilds(saved) {
 }
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
 import { rollTearwoven } from './items.js';
-import { tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
+import { twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
@@ -6227,7 +6227,7 @@ export class World {
       // (1.9.1) an Unbound Breach, at the level the party's leader picked
       const lead = this.heroes[0].player;
       const lv = Math.max(1, Math.min((lead.breach.best || 0) + 1, lead.breach.pick || 1));
-      this.happening = { kind, x: c.x, z: c.z, r: BREACH.r, state: 'waiting', t: BREACH.wait, lv, ids: [], killed: 0, need: breachNeed(lv), seal: 0, next: 1.5, grace: BREACH.grace, captain: 0, left: 0 };
+      this.happening = { kind, x: c.x, z: c.z, r: BREACH.r, state: 'waiting', t: BREACH.wait, lv, ids: [], killed: 0, need: breachNeed(lv), seal: 0, next: 1.5, grace: BREACH.grace, captain: 0, left: 0, twists: twistsFor(huntWeek(Date.now()), lv), pos: {} };
     } else if (kind === 'meteor') {
       const M = EVENTS.meteor;
       this.happening = { kind, x: c.x, z: c.z, r: M.r, state: 'falling', t: M.warn, ids: [], left: 0 };
@@ -6384,6 +6384,7 @@ export class World {
     e.aggro = true;
     e.state = 'chase';
     e.breach = true;
+    if (ev.twists && ev.twists.includes('swift')) e.move = (e.move || 1) * TWIST.swift; // (1.9.7)
     ev.ids.push(e.id);
     this.emit('spawn', { id: e.id, x: c.x, z: c.z });
     return e;
@@ -6394,8 +6395,8 @@ export class World {
       ev.t -= dt;
       if (near(ev.r).length) {
         ev.state = 'fight';
-        ev.t = BREACH.time;
-        this.emit('breachStart', { x: ev.x, z: ev.z, lv: ev.lv, secs: BREACH.time });
+        ev.t = BREACH.time - (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryTime : 0);
+        this.emit('breachStart', { x: ev.x, z: ev.z, lv: ev.lv, secs: Math.round(ev.t), twists: ev.twists || [] });
       } else if (ev.t <= 0) {
         this.emit('eventFail', { kind: 'breach', faded: true });
         this.happening = null;
@@ -6404,10 +6405,38 @@ export class World {
     }
     // who is still standing among what came through
     const alive = [];
+    const tw = ev.twists || [];
     for (const id of ev.ids) {
       const e = this.enemyById(id);
-      if (e && !e.dead && e.hp > 0) alive.push(id);
-      else ev.killed += id === ev.captainId ? 4 : 1;
+      if (e && !e.dead && e.hp > 0) {
+        alive.push(id);
+        ev.pos[id] = [e.x, e.z];
+        continue;
+      }
+      ev.killed += id === ev.captainId ? 4 : 1;
+      const at = ev.pos[id];
+      delete ev.pos[id];
+      if (!at) continue;
+      // (1.9.7) this week's twists, as one falls
+      if (tw.includes('volatile')) {
+        const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : this.map.level || 1);
+        const dmg = TWIST.burstDmg * enemyScale(level).dmg * TIERS[this.worldTier()].dmg * breachScale(ev.lv).dmg;
+        this.falls.push({ x: at[0], z: at[1], r: TWIST.burstR, t: 0, dur: TWIST.burstWarn, dmg, level, srcId: null, tele: null, fx: 'ember' });
+      }
+      if (tw.includes('bolstered')) {
+        for (const oid of ev.ids) {
+          const o = this.enemyById(oid);
+          if (!o || o.dead || o.hp <= 0 || (o.bolster || 0) >= TWIST.bolsterMax || dist(o.x, o.z, at[0], at[1]) > TWIST.bolsterR) continue;
+          o.bolster = (o.bolster || 0) + 1;
+          o.dmgMult *= 1 + TWIST.bolster;
+          o.maxHp = Math.round(o.maxHp * (1 + TWIST.bolster));
+          o.hp = Math.round(o.hp * (1 + TWIST.bolster));
+        }
+      }
+    }
+    if (tw.includes('tethered') && ev.captainId) {
+      const cap = this.enemyById(ev.captainId);
+      if (cap) cap.tetherN = alive.length - (alive.includes(ev.captainId) ? 1 : 0);
     }
     ev.ids = alive;
     ev.left = alive.length;
@@ -6467,7 +6496,7 @@ export class World {
       const double = b.today < BREACH.daily;
       b.today++;
       b.sealed++;
-      const glass = breachPay(ev.lv) * (double ? 2 : 1);
+      const glass = Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1));
       this.giveMisc('tearglass', glass);
       if (this.rng() < tearwovenChance(ev.lv)) {
         // (1.9.5) the cloth the tear leaves behind: a Tearwoven piece
@@ -11089,7 +11118,8 @@ export class World {
     if (p.wished && p.wished.power) dmg *= 1 + 0.4 * p.wished.power; // the Asker's power (0.40)
     if (p.edricT > 0) dmg *= 1 + 0.12 * this.pot('edric') * (p.edricStacks || 0); // Edric's Sword (0.47); (0.65) stars
     if (this.mods.bluetrim && p.hp > p.stats.maxHp * 0.7) dmg *= 1 + 0.18 * this.pot('bluetrim');
-    if (this.mods.tearBane > 0 && (e.elite || e.def.boss || e.breach)) dmg *= 1 + this.mods.tearBane; // (1.9.5) Tearwoven // Edric's Colours (0.61.5: 18% above 70%)
+    if (this.mods.tearBane > 0 && (e.elite || e.def.boss || e.breach)) dmg *= 1 + this.mods.tearBane; // (1.9.5) Tearwoven
+    if (e.tetherN >= TWIST.tetherN) dmg *= TWIST.tetherCut; // (1.9.7) a Tethered captain, while enough of the others stand // Edric's Colours (0.61.5: 18% above 70%)
     if (opts.basic && !opts.noTail && this.mods.tailwind > 0 && (p.rushT > 0 || p.hurricaneT > 0 || this.galeAlways())) {
       // Tailwind (Windrunner): on-hit damage (before the crit roll since 0.43, so it crits too), and the next roll comes sooner.
       const k = opts.tails ?? 1; // (0.81.5) a folded volley carries the Tailwind of every arrow in it

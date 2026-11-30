@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Breach twists (1.9.7)
+
+- **Each week, two twists** change how Breaches fight, the same for everyone. The first applies from level 5, the second from level 15. They're listed on the Waygate, and you get a reminder when a Breach starts:
+  - *Volatile:* the Unbound burst a moment after they fall, so step out of the circle.
+  - *Swift:* they move a quarter faster.
+  - *Bolstered:* when one falls, those near it grow stronger.
+  - *Tethered:* the Captain takes far less damage while four or more of the others still stand.
+  - *Hungry:* the tear closes 25 seconds sooner, but pays a quarter more Tearglass.
+- The player list (O) and Inspect now show each player's best Breach sealed.
+
 ### See through the trees (1.9.6)
 
 - Tree crowns, tall rocks and crystals between the camera and your hero now dissolve in a soft pattern around you, so you never lose your hero (or a wind-up) under the canopy. Shadows stay as they were.

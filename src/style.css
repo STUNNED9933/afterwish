@@ -1716,3 +1716,4 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .fest-buy b { font: 600 15px var(--body); }
 .fest-buy span { font-size: 13px; color: var(--muted); }
 .fest-buy em { font-style: normal; font-size: 13px; color: #9fd8ff; }
+.tag.breach-tag { border-color: rgba(255, 122, 42, 0.6); color: #ffb070; }

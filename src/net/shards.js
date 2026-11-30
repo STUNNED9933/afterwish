@@ -257,7 +257,7 @@ export class ServerWorld {
       } catch {}
       return {
         pid, name: t.name, title: titleOf(p) || t.title || '', cls: w.cls, /* (1.9.3) the hero's own title first */ spec: p.spec || null, level: p.level + (p.level >= 100 ? p.beyond || 0 : 0), wish: p.wish || 0,
-        rebirths: (p.rebirth && p.rebirth.n) || 0, cp: r.cp, might: r.might, resolve: r.resolve,
+        rebirths: (p.rebirth && p.rebirth.n) || 0, breach: (p.breach && p.breach.best) || 0, cp: r.cp, might: r.might, resolve: r.resolve,
         equipped: JSON.parse(JSON.stringify(p.equipped)), keepsake: p.keepsake ? JSON.parse(JSON.stringify(p.keepsake)) : null,
         talents: Object.assign({}, p.talents || {}),
       };
@@ -539,7 +539,7 @@ export class ServerWorld {
       const h = w && w.heroByPid(o.pid);
       const p = h && (h === w.cur ? w.player : h.player);
       const haven = o.copy && o.copy.key.startsWith('town#') ? Number(o.copy.key.slice(5)) : 0;
-      return { pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, party: o.party || 0, title: (p && titleOf(p)) || o.title || '' };
+      return { pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, party: o.party || 0, title: (p && titleOf(p)) || o.title || '', breach: (p && p.breach && p.breach.best) || 0 };
     });
     for (const o of this.players.values()) {
       const party = o.party && this.parties.get(o.party);

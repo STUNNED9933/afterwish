@@ -1586,6 +1586,12 @@ async function runScene(script, ...args) {
   // middle of it, and the end of Act I played in the town square: the story bot found it)
   if (me.dead) { me.dead = false; me.downT = 0; me.hp = me.maxHp; me.mp = me.maxMp; me.y = me.vy = 0; }
   me.spared = true; // and nothing hurts him while it plays (a beast left awake nearby took him down mid-scene)
+  // (1.5.15) a scene moves the hero where it needs him; the server world pulled him back to where it had him (the boy
+  // missing from his own scenes, online). So a scene is played alone too; you go back on as soon as it ends, where
+  // it left you
+  if (net && net.ready) goSolo('Scenes are played alone');
+  // and whatever the walk's lines were saying stops (Rowan's 'Keep up' showed under the scene's own lines)
+  barks.length = 0; barkT = 0; $('bark').classList.add('hidden');
   questRun = null;
   if (locked()) document.exitPointerLock();
   document.body.classList.add('scene');

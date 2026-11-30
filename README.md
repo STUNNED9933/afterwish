@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Gear that looks the part (1.7.1)
+
+- **Every item has a painted icon.** Each one is a lit object on a dark tile: metal, wood or cloth by its tier, an ink outline, a bevel that catches the light, glowing runes and gems, and a frame in its rarity's colour. Mythic and better get a circle of runes behind them and motes of light.
+- **Immortals have a gilded frame** with corner ornaments, rays of gold behind them, and glints.
+- **Eternals finally have pictures of their own:** the Everblade, Everstring, Everfangs, Everflame Staff, Crown Without End, Mantle of Always, Unending Stride and the Last Ring. Each is white and red, in a frame of light that turns and breathes. Before this, they borrowed a top-tier picture.
+
 ### Chapter 2: Lacuna, in the game itself (1.7)
 
 - **Chapter 2 is here, in the top-down game.** Once all four of the Granted have fallen, the crack on the Verge opens. Step through and you wake in **the Tear Glade**, in Lacuna, where **the Iron Hounds** (Rowan, Ilse, Juni and Sorrel) find you. Your hero, level and gear come with you; your memory does not.

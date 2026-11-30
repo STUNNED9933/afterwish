@@ -182,9 +182,9 @@ export class GearUI {
     g.named = g.named || {};
     for (const i of [...g.bag, ...Object.values(g.worn)]) if (i && i.r === UNIQUE && i.u && !g.named[i.u]) g.named[i.u] = true;
     const all = Object.entries(UNIQUES), got = all.filter(([id]) => g.named[id]).length;
-    pane += `<h4 class="gcxh">The Named: ${got} of ${all.length} found</h4><div class="gcodex">${all.map(([id, U]) => g.named[id]
+    pane += `<h4 class="gcxh">The Named: ${got} of ${all.length} found</h4><p class="ghelp">Rare drops come from named beasts (violet), world bosses and the Ash Rift's chests; the rest are given at the end of a tale.</p><div class="gcodex">${all.map(([id, U]) => g.named[id]
       ? `<div class="gcx got" style="--g:#ffd24a" title="${esc(U.name)}. ${esc(U.lore)}">${glyph(U.slot, { slot: U.slot, r: UNIQUE, u: id, ilvl: 1 })}<small>${esc(U.name)}</small></div>`
-      : `<div class="gcx"><span>?</span><small>${U.tale ? 'Given in a tale' : 'From the land\'s beasts'}</small></div>`).join('')}</div>`;
+      : `<div class="gcx"><span>?</span><small>${GEAR_SLOT_NAMES[U.slot]} · ${U.tale ? 'a tale' : 'rare drop'}</small></div>`).join('')}</div>`;
     if (it) {
       const isWorn = g.worn[it.slot] && g.worn[it.slot].id === it.id;
       const rr = it.r !== UNIQUE && (it.aff || []).length ? it.aff.map(([s], k) => `<button data-act="reroll" data-k="${k}" ${g.shards < rerollCost(it) ? 'disabled' : ''}>Reroll "${esc(STAT_TEXT[s] ? STAT_TEXT[s](0).replace(/^[+-]?0%\s*/, '') : s)}" (${rerollCost(it)})</button>`).join('') : '';

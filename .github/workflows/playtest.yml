@@ -51,12 +51,13 @@ jobs:
         run: python tools/playtest/main_menus.py out/main
       - name: Lacuna story (nightly)
         id: story
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.story)
+        # (1.7) the over-the-shoulder Lacuna page is frozen (its story is in the main game now): kept, not run
+        if: false
         continue-on-error: true
         run: python tools/playtest/lacuna_story.py out/lacuna --minutes 95
       - name: Lacuna tales (nightly)
         id: tales
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.story)
+        if: false
         continue-on-error: true
         run: python tools/playtest/lacuna_tales.py out/lacuna-tales
       - name: Summary

@@ -28,6 +28,14 @@ export const BIOMES = {
     decor: [S('fern', {}, 4), S('bush', {}, 3), S('log', {}, 0.6), S('flowers', { colors: ['#ffffff', '#ffe84a', '#c8a8ff'] }, 1)], decorDensity: 0.07,
     edge: { kind: 'trees', species: [S('broadleaf', { seed: 11 }, 2), S('pine', { seed: 12 }, 2), S('broadleaf', { leaves: ['#1c3a20', '#40683a'], seed: 13 }, 1)] },
   },
+  // (1.7) Lacuna's Brightwater Road: meadow, hedges, clear ponds with reeds and lilies, flowers everywhere
+  meadow: {
+    trees: [S('broadleaf', { leaves: ['#2e5a2a', '#5a8a3e'] }, 3), S('birch', {}, 2), S('willow', { leaves: ['#2a4e2a', '#5a8a42'], seed: 6 }, 1)],
+    rocks: [S('boulder', { stone: '#7a7a82', top: '#5a8a3a', topAmt: 0.7 }, 2), S('stump', {}, 0.6)],
+    decor: [S('flowers', { colors: ['#ffffff', '#ffe84a', '#ff9ac8', '#c8a8ff'] }, 4), S('bush', { berries: '#c8304a' }, 2), S('fern', {}, 1), S('reeds', {}, 0.6)], decorDensity: 0.08,
+    pools: { kind: 'water', count: 7, size: [4, 8], edge: [S('reeds', {}, 3), S('lilypads', {}, 2)] },
+    edge: { kind: 'trees', species: [S('broadleaf', { seed: 31, leaves: ['#2e5a2a', '#5a8a3e'] }, 2), S('birch', { seed: 32 }, 1), S('bush', {}, 2)] },
+  },
   swamp: {
     trees: [S('willow', { leaves: ['#1a3224', '#3e5a30'] }, 3), S('dead', { bark: '#2e2c28', seed: 3 }, 1.5), S('willow', { leaves: ['#1e3626', '#4a5e2e'], seed: 8 }, 1)],
     rocks: [S('boulder', { stone: '#3e4a48', top: '#4a6a3a', topAmt: 0.9 }, 2), S('stump', { bark: '#2e2a22', wood: '#6a5a40' }, 1)],

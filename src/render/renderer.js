@@ -774,6 +774,27 @@ export class Renderer {
         tierRing.scale.setScalar(5);
         g.add(tierRing);
         (this.tierViews = this.tierViews || []).push({ id: o.cls, cap, ring: tierRing, tier: -1 });
+      } else if (o.kind === 'tellingglass') {
+        // (1.7) the Guild's Telling Glass: a stone plinth, a tall glass of pale sand, and in the sand a thin black
+        // line of grains that stands upright and will not fall
+        const tg = new THREE.Group();
+        tg.position.set(o.x, 0, o.z);
+        const stone = flat(0x8a8478);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.82, 0.55, 10), stone);
+        base.position.y = 0.275;
+        const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.66, 0.12, 10), stone);
+        lip.position.y = 0.61;
+        const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.95, 16), new THREE.MeshStandardMaterial({ color: 0xe8d8b0, roughness: 0.95 }));
+        sand.position.y = 0.67 + 0.475;
+        const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 2.3, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfe8ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+        glass.position.y = 0.67 + 1.15;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.035, 6, 20).rotateX(Math.PI / 2), flat(0xd8c07a));
+        rim.position.y = 0.67 + 2.3;
+        const line = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.7, 0.035), new THREE.MeshBasicMaterial({ color: 0x0a0810 }));
+        line.position.set(0.08, 0.67 + 0.95 + 0.35, 0.05);
+        for (const m of [base, lip, sand, rim]) m.castShadow = true;
+        tg.add(base, lip, sand, glass, rim, line);
+        g.add(tg);
       } else if (o.kind === 'tower') {
         // (1.7) the crown's old watchtower on Lacuna's north ridge (KayKit)
         placeBuilding('tower_a_yellow', { x: o.x, z: o.z, rot: Math.atan2(-o.x, -o.z), fw: o.r * 2.3, fd: o.r * 2.3, turn: 0 }).then((b) => {

@@ -197,7 +197,7 @@ export const MAPS = {
     portals: [{ to: 'glade', angle: Math.PI }, { to: 'brightwater', angle: Math.PI / 2 }, { to: 'cairnfold', angle: 0 }, { to: 'watchtower', angle: -Math.PI / 2 }],
   },
   brightwater: {
-    name: 'The Brightwater Road', theme: 'forest', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
+    name: 'The Brightwater Road', theme: 'meadow', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Meadows and a quick river; thornhogs in the hedges, and wolves that should not be this far south',
     roster: { thornhog: 4, ashwolf: 3, wolf: 2 }, spawns: 22, trees: 46, rocks: 16,
     portals: [{ to: 'sunmere', angle: -Math.PI / 2 }],
@@ -274,6 +274,8 @@ export function buildMap(id, custom = null) {
     obstacles.push({ kind: 'crack', shape: 'circle', id: 'crack', name: 'A crack in the air', x: 0, z: -17, r: 1.1, pickR: 2.2, reach: 1.6 });
     keepClear.push({ x: 0, z: -17, r: 6 }, { x: 0, z: 0, r: 8 });
   }
+  // (1.7) Chapter 2: Sunmere's Telling Glass, by the Guild (its glimmer, the sign l_glass, is beside it)
+  if (!custom && id === 'sunmere') obstacles.push({ kind: 'tellingglass', shape: 'circle', x: 7.8, z: -2.2, r: 0.7 });
   // (1.7) Chapter 2: the North Watchtower's tower, on the ridge behind the circle (solid, like a house)
   if (!custom && id === 'watchtower') {
     obstacles.push({ kind: 'tower', shape: 'circle', x: 0, z: -(R - 13), r: 3.4, height: 12 });

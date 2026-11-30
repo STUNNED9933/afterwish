@@ -22,6 +22,8 @@ export const QUALITY = {
 export const GROUND = {
   town: { path: '#7a6448', a: '#4a6236', b: '#2e3e24', c: '#6a5940', top: '#5a7a3a', grass: ['#4a6a2e', '#86a848'], debris: 'pebble', light: 0xffc890 },
   forest: { path: '#6a5438', a: '#3e5e30', b: '#26381f', c: '#5a4a32', top: '#4a7a36', grass: ['#3a5a26', '#7aa840'], debris: 'pebble', light: 0xffc890 },
+  // (1.7) Lacuna's Brightwater: a bright meadow with clear ponds along the river
+  meadow: { path: '#7a6444', poolColor: '#3d84b0', poolGlow: '#16405e', a: '#4f7a36', b: '#2e4a24', c: '#6a5a3a', top: '#5a8a3a', wet: 0.25, grass: ['#4a7a2e', '#9ac852'], debris: 'pebble', light: 0xfff0c8 },
   swamp: { path: '#3a3426', poolColor: '#24423e', poolGlow: '#0c2220', a: '#25393a', b: '#121e20', c: '#3a3a2a', top: '#3a5a3a', wet: 0.75, grass: ['#2a4438', '#5a7a4a'], tall: 1.8, debris: 'pebble', light: 0xc8ffd8 },
   ash: { path: '#2e2622', a: '#4a4440', b: '#2a2624', c: '#6e6862', top: '#9a948e', grass: ['#3a302a', '#6a5a48'], dry: true, debris: 'pebble', light: 0xffb070 },
   keep: { path: '#5e5c66', a: '#46464f', b: '#2a2a32', c: '#5a5862', top: '#6a6b74', stones: true, grass: ['#2e3a2a', '#4a5a3a'], sparse: 0.35, debris: 'rubble', light: 0xffc890 },

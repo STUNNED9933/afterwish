@@ -387,7 +387,7 @@ export const SONGS = {
 
 /** Which theme plays on which exploration map (by the map's `theme`). */
 export const MAP_SONG = {
-  town: 'haven', forest: 'greenwood', swamp: 'fen', ash: 'ridge', keep: 'keep',
+  town: 'haven', forest: 'greenwood', meadow: 'l_hounds', swamp: 'fen', ash: 'ridge', keep: 'keep', // (1.7) meadow: Lacuna's Brightwater
   frost: 'frost', desert: 'dunes', fungal: 'hollow', storm: 'spire', volcano: 'maw', astral: 'sanctum', glass: 'asterfell',
   // the Deep (0.54): the mountain's own songs, from far below
   deepash: 'maw', drowned: 'fen', rootdeep: 'hollow', choir: 'sanctum', quiet: 'starwell',

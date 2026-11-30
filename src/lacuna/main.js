@@ -1876,7 +1876,7 @@ function drawJournal() {
   av.push(`<div class="jgroup qk feature">${KIND.feature.icon} New Content<small>${KIND.feature.note}</small></div>`);
   for (const [id, sq] of feats) av.push(sq.opens(story) ? `<div class="jq feature ${featureDone[id]() ? 'done' : ''}"><b>${sq.name}${featureDone[id]() ? ' ✓' : ''}</b><span>${sq.goal}</span><small>${sq.where} · reward: ${FEATURE_XP[id]} experience</small></div>` : `<div class="jq feature done"><b>${sq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
   // (1.5.1) the tales: side quests, by who asks
-  av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note}</small></div>`);
+  av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note} ${TALE_IDS.filter(taleDone).length} of ${TALE_IDS.length} done.</small></div>`);
   // (1.5.4) on offer first, then in hand, then later in the story, and the done ones last
   const rank = (id) => (taleDone(id) ? 3 : !TALES[id].opens(story) ? 2 : taleAt(id) !== null ? 1 : 0);
   for (const id of [...TALE_IDS].sort((p, q) => rank(p) - rank(q))) {

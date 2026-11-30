@@ -226,7 +226,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const seen = new Set(['town']); const queue = ['town'];
   while (queue.length) for (const g of buildMap(queue.shift()).portals) if (!seen.has(g.to)) { seen.add(g.to); queue.push(g.to); }
   // (The Wilds is reached by the Waygate only, from world tier II: its one portal leads home.)
-  const road = MAP_IDS.filter((id) => !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge); // (1.0: the Verge is reached from the keep) (0.80: the Wishkeep is by the Waygate only)
+  const road = MAP_IDS.filter((id) => !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna); // (1.7: Lacuna is through the crack, tested below) // (1.0: the Verge is reached from the keep) (0.80: the Wishkeep is by the Waygate only)
   check('maps: every map on the road can be reached from town', road.every((id) => seen.has(id)), [...seen].join(' > '));
   check('maps: every portal on the road has a way back', road.every((id) => buildMap(id).portals.every((g) => buildMap(g.to).portals.some((b) => b.to === id))));
   check('maps: the Waygate-only maps lead home', MAP_IDS.filter((id) => MAPS[id].fromTier).every((id) => buildMap(id).portals.every((g) => g.to === 'town')));
@@ -239,11 +239,22 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   }
   check('maps: same layout every time', JSON.stringify(buildMap('fen')) === JSON.stringify(buildMap('fen')));
   {
+    // (1.7) Chapter 2: from the Tear Glade every Lacuna map but the Tear is walked to, and each portal has a way back
+    // (the glade's way out is to the Verge, which takes you back to it through the crack; the Tear is by the Waygate)
+    const lac = MAP_IDS.filter((id) => MAPS[id].lacuna);
+    const seen2 = new Set(['glade']), q2 = ['glade'];
+    while (q2.length) for (const g of buildMap(q2.shift()).portals) if (MAPS[g.to].lacuna && !seen2.has(g.to)) { seen2.add(g.to); q2.push(g.to); }
+    check('Lacuna: every map but the Tear is walked to from the glade', lac.filter((id) => !MAPS[id].bossOnly).every((id) => seen2.has(id)), [...seen2].join(' > '));
+    check('Lacuna: every portal between its maps has a way back', lac.every((id) => buildMap(id).portals.every((g) => !MAPS[g.to].lacuna || MAPS[id].bossOnly || buildMap(g.to).portals.some((b) => b.to === id))));
+    check('Lacuna: Sunmere is safe, has the Hounds and the Guild, and none of Haven\'s own things', (() => { const m = buildMap('sunmere'); const ids = m.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id); return m.safe && ['rowan', 'ilse', 'juni', 'sorrel', 'corve'].every((i) => ids.includes(i)) && !ids.includes('wren') && !m.obstacles.some((o) => o.id === 'ringstones' || o.id === 'bounties'); })());
+    check('Lacuna: never under World Tier V', lac.filter((id) => !MAPS[id].safe).every((id) => MAPS[id].minTier === 5));
+  }
+  {
     // Follow the portals from Haven to the end: every map is reachable and each is ten levels above the last.
     const chain = ['town'];
     for (;;) { const next = MAPS[chain[chain.length - 1]].portals.map((g) => g.to).find((to) => !chain.includes(to)); if (!next) break; chain.push(next); }
     const fields = chain.slice(1).map((id) => MAPS[id]);
-    check('maps: one road from Haven through every map', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge).length, chain.join(' > '));
+    check('maps: one road from Haven through every map', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna).length, chain.join(' > '));
     check('maps: each map picks up where the last one ended, up to level 100', fields.every((m, i) => m.level === (i === 0 ? 1 : fields[i - 1].level + fields[i - 1].levelSpan + 1)) && buildMap(chain[chain.length - 1]).spawns.some((sp) => sp.level === 100));
     check('maps: three bosses, each in its own map', ['keep', 'hollow', 'sanctum'].map((id) => buildMap(id).spawns.find((sp) => DEFS.ENEMIES[sp.type].boss).type).join() === 'boss,boss2,boss3');
     check('maps: enemies get tougher the deeper in you go', (() => { const m = buildMap('frost'); const near = m.spawns.filter((sp) => Math.hypot(sp.x - m.portals[0].x, sp.z - m.portals[0].z) < 30); const far = m.spawns.filter((sp) => Math.hypot(sp.x - m.portals[0].x, sp.z - m.portals[0].z) > 60); const av = (l) => l.reduce((a, sp) => a + sp.level, 0) / l.length; return near.length && far.length && av(far) > av(near) + 2; })());
@@ -654,7 +665,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { farm } = await import('./balance.mjs');
   for (const id of Object.keys(MAPS)) {
     const m = MAPS[id];
-    if (m.safe || m.bossOnly || m.deep || m.caelum) continue; // (a boss's chamber is not for farming; Caelum asks for Animus, tested on its own)
+    if (m.safe || m.bossOnly || m.deep || m.caelum || m.lacuna) continue; // (a boss's chamber is not for farming; Caelum asks for Animus, tested on its own; (1.7) Lacuna is World Tier V, after Caelum)
     const level = Math.min(99, m.level + Math.round(m.levelSpan / 2));
     const o = farm({ cls: 'warrior', map: id, level, minutes: 1.5, rarity: 2, parrySkill: 0.6 });
     check(`balance: a level ${level} warrior can farm ${m.name}`, o.kills >= 8 && o.downs <= 1, `${o.kills} kills, knocked out ${o.downs}x, lowest health ${Math.round(o.minHp * 100)}%`);
@@ -6711,5 +6722,42 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Lacuna echo (1.5): level 60 with every Memory back there: +42% health and power here', Math.abs(k - 1.42) < 0.01 && Math.abs(a - 1.42) < 0.01, `${k.toFixed(3)} ${a.toFixed(3)}`);
   check('...and it is kept with the hero', echoed.toSave().lacunaEcho && echoed.toSave().lacunaEcho.memory === 6);
 }
-process.exit(failed ? 1 : 0);
 
+
+// ---- (1.7) Chapter 2: Lacuna, through the crack, told in this game --------------------------------------
+{
+  const { geared } = await import('./balance.mjs');
+  const { CAELUM } = await import('../src/sim/endgame.js');
+  const { QUESTS, NPCS } = await import('../src/sim/story.js');
+  const w = new World({ seed: 4, mode: 'explore', save: geared('warrior', 100, 6) });
+  const p = w.player;
+  w.loadMap('verge', null);
+  w.command({ type: 'travel', to: 'glade' });
+  w.step(CONFIG.TICK);
+  check('Chapter 2: the crack stays shut until all four Granted have fallen', w.map.id === 'verge');
+  p.bossKills = Object.assign({}, p.bossKills);
+  for (const id of CAELUM.ids) p.bossKills[CAELUM.maps[id].boss] = 1;
+  w.command({ type: 'travel', to: 'glade' });
+  w.step(CONFIG.TICK);
+  const hounds = w.map.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id).sort().join();
+  check('Chapter 2: through the crack, into the Tear Glade, where the Iron Hounds find you', w.map.id === 'glade' && hounds === 'ilse,juni,rowan,sorrel', hounds);
+  w.acceptQuest('l_wake');
+  check('Chapter 2: Rowan asks you to help with the ashen wolves', w.questState('l_wake') === 'active' && !w.questOpen('l_sprout'));
+  w.command({ type: 'travel', to: 'tear' });
+  w.step(CONFIG.TICK);
+  check('Chapter 2: the Tear stays shut until the Telling Glass', w.map.id === 'glade');
+  // the whole of Act I, in order: every quest opens only after the one before, and each has a giver who is in Sunmere
+  const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
+  check('Chapter 2: twelve quests, one after another, each from someone in Sunmere', chain.length === 12 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
+  // Ilse is gone once the Tear is over; Thessaly comes once it is
+  for (const id of chain.slice(0, chain.indexOf('l_vesper'))) p.quests[id] = { s: 'done', n: 1 };
+  check('Chapter 2: before the Tear, Ilse is home and Thessaly is not yet', w.npcHere('ilse') && !w.npcHere('thessaly'));
+  p.quests.l_vesper = { s: 'done', n: 1 };
+  check('Chapter 2: after the Tear, Ilse is gone and Thessaly is watching', !w.npcHere('ilse') && w.npcHere('thessaly'));
+  w.loadMap('sunmere', 'glade');
+  check('Chapter 2: Sunmere without Ilse after the Tear', !w.map.obstacles.some((o) => o.kind === 'npc' && o.id === 'ilse') && w.map.obstacles.some((o) => o.kind === 'npc' && o.id === 'thessaly'));
+  w.command({ type: 'travel', to: 'tear' });
+  w.step(CONFIG.TICK);
+  check('Chapter 2: the Tear by the Waygate once the Telling Glass is done, Vesper waiting', w.map.id === 'tear' && w.enemies.some((e) => e.type === 'vesper'));
+}
+process.exit(failed ? 1 : 0);

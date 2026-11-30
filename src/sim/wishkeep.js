@@ -704,7 +704,7 @@ export const CHAPTERS = [
   {
     id: 'road', name: 'The One Who Came Back', need: () => true,
     text: [
-      'There was a village at the foot of a mountain, and a star had fallen on the mountain, and everybody\'s wishes were coming true at once. That is worse than it sounds.',
+      'There was a land called Votum, where what people wanted hard enough came true, and a star had fallen on its mountain, and everybody\'s wishes were coming true at once. That is worse than it sounds.',
       'People went up the road and came down as husks, still walking, still wanting. A small boy watched the gate. He said one of them always came back. Just one.',
       'That was you. Ysolde is not sure you knew it yet.',
     ],
@@ -736,7 +736,7 @@ export const CHAPTERS = [
   {
     id: 'granted', name: 'The Ones Who Never Said No', need: (r) => r.echoes.length >= 1,
     text: [
-      'Above the sky lives the Granted, who have never once refused a wish. You walked their white road, and you refused them.',
+      'Above the sky lived the Granted, who never once refused a wish, and who once fed a greedy court until its wanting made a baby sick. You walked their white road, and you refused them.',
       'Some of what they were came down with you. You can see it at night by the Hearth, standing guard, not quite there.',
       'Hesper says the echoes are the only thing in the keep she is afraid of. Then she brings them tea.',
     ],

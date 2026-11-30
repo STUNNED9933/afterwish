@@ -24,7 +24,7 @@ const SERVER_CMDS = new Set([...FRIEND_CMDS, 'setDepth', 'rebirth', 'unwish']);
 // players: on the whole server. perCopy: in one copy of a road map. haven: in one copy of Haven (a
 // full Haven opens another, so a crowd never costs anyone frames: each hero in view is ~15 draws).
 /** (0.99.9) Maps everyone shares, like Haven (see hubKey). */
-const HUBS = ['town', 'verge'];
+const HUBS = ['town', 'verge', 'sunmere']; // (1.7) and Lacuna's town
 export const SERVER_LIMITS = { players: 24, perCopy: 8, haven: 16, chatLen: 140, chatGap: 0.6, partyMax: CONFIG.PARTY_MAX, msgBytes: 64 * 1024 };
 
 /** The same, checked, from a browser's description of its classes. */

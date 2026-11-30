@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Chapter 2: Lacuna, in the game itself (1.7)
+
+- **Chapter 2 is here, in the top-down game.** Once all four of the Granted have fallen, the crack on the Verge opens. Step through and you wake in **the Tear Glade**, in Lacuna, where **the Iron Hounds** (Rowan, Ilse, Juni and Sorrel) find you. Your hero, level and gear come with you; your memory does not.
+- **Six new maps:** the Tear Glade, the market town of **Sunmere** (shared with everyone online, like Haven), the Brightwater Road, Cairnfold Hills, the North Watchtower and the Tear. They have their own section on the Waygate, and never drop below World Tier V.
+- **Act I as twelve main-story quests:** the Hounds taking you in, chores, the Telling Glass, Vesper of the Unbound at the Tear, three Guild contracts, and Thessaly's invitation into the Ninth Hand.
+- **New foes:** ashen wolves, thornhogs, cairn walkers, Unbound thralls and acolytes. **New bosses:** Vesper, the Walking Cairn and the Circle's Keeper.
+- **Faces in conversation.** Talking to someone shows their portrait, rendered from their own model (Haven's people too).
+- **Chapter 1 retold to match:** Votum is named; the Queen's child sickened from the court's malice, not a fever; the Granted fed that malice on purpose; the Unwish ending is explained plainly. Only the words changed. Maps, bosses and quests are as they were.
+- The over-the-shoulder Lacuna page is frozen: still online at its address, but no longer linked.
+
 ### The web, the Hounds and the training ground (1.5.16)
 
 - **Every node in the web is worth taking.** Small nodes that don't raise damage (speed, mana, health) also add 2% damage, and the bigger themed nodes are stronger. The layout is unchanged, so nothing you've taken moves.

@@ -41,8 +41,8 @@ const CASES = {
     tips: [`Its swipe can be parried; its lurch (red) cannot.`, `They are slow to turn. Fight them one at a time from the side.`],
   },
   spitter: {
-    lore: `The low-water fever, carried and coughed up. Brother Tobin wrote that there was no cure. These are what it does when nothing is allowed to finish.`,
-    more: `They keep their distance the way the sick were told to: eight paces, never closer. Somebody taught them that, and they remembered it.`,
+    lore: `The low town, the night the light came down and the water came up. They stood in it until it got into them, and since nothing is allowed to finish, they keep coughing it back up.`,
+    more: `They keep their distance: eight paces, never closer, the way the low town was told to keep back from the Keep's stair while the heir lay sick. Somebody taught them that, and they remembered it.`,
     rest: `Parry its bolt. When it rears back, the sickness lands where you stand: move, and do not fight in green.`,
     tips: [`Its bolt can be parried.`, `Retching (red) leaves sick ground for a few seconds. Step out of it.`, `It backs away to keep its distance. Corner it, or let it come to you.`],
   },

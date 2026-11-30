@@ -176,6 +176,45 @@ export const MAPS = {
     blurb: "Where the keep's road ends: a way down, a way up, and a crack in the air",
     roster: {}, spawns: 0, trees: 34, rocks: 14, houses: 0,
     portals: [{ to: 'wishkeep', angle: Math.PI / 2 }, { to: 'town', angle: Math.PI }], // (0.99.8) and a beacon down to Haven
+    // (1.7) the crack itself (an object, not a portal) takes you through to the Tear Glade (world.js 'crack')
+  },
+  // Chapter 2 (1.7, docs/design/chapter-2-topdown.md): Lacuna, through the crack on the Verge, once all four
+  // Granted have fallen. Its own row on the Waygate; at least World Tier IV everywhere (minTier).
+  glade: {
+    name: 'The Tear Glade', theme: 'forest', radius: 46, level: 100, levelSpan: 0, lacuna: true, minTier: 5,
+    blurb: 'Where you woke, beside a tear in the air that never quite closes',
+    roster: { ashwolf: 5, wolf: 2, thornhog: 1 }, spawns: 18, trees: 80, rocks: 12,
+    portals: [{ to: 'verge', angle: Math.PI }, { to: 'sunmere', angle: 0 }],
+  },
+  sunmere: {
+    name: 'Sunmere', theme: 'town', safe: true, lacuna: true, radius: 28, level: 100, levelSpan: 0,
+    blurb: 'A sunny market town, the Adventurers\' Guild, and the Iron Hounds\' house',
+    roster: {}, spawns: 0, trees: 18, rocks: 0, houses: 11,
+    portals: [{ to: 'glade', angle: Math.PI }, { to: 'brightwater', angle: Math.PI / 2 }, { to: 'cairnfold', angle: 0 }, { to: 'watchtower', angle: -Math.PI / 2 }],
+  },
+  brightwater: {
+    name: 'The Brightwater Road', theme: 'forest', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5,
+    blurb: 'Meadows and a quick river; thornhogs in the hedges, and wolves that should not be this far south',
+    roster: { thornhog: 4, ashwolf: 3, wolf: 2 }, spawns: 22, trees: 46, rocks: 16,
+    portals: [{ to: 'sunmere', angle: -Math.PI / 2 }],
+  },
+  cairnfold: {
+    name: 'Cairnfold Hills', theme: 'ash', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5,
+    blurb: 'Stone hills and old cairns. One of them has started walking',
+    roster: { cairn: 3, ashwolf: 3, thornhog: 2 }, spawns: 20, trees: 16, rocks: 60, boss: 'cairnlord',
+    portals: [{ to: 'sunmere', angle: Math.PI }],
+  },
+  watchtower: {
+    name: 'The North Watchtower', theme: 'storm', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5,
+    blurb: 'An old tower on the north ridge at dusk, and a circle of ash-wards',
+    roster: { thrall: 4, acolyte: 3, ashwolf: 2 }, spawns: 22, trees: 20, rocks: 40, boss: 'circlekeeper',
+    portals: [{ to: 'sunmere', angle: Math.PI / 2 }],
+  },
+  tear: {
+    name: 'The Tear', theme: 'forest', radius: 30, level: 100, levelSpan: 0, lacuna: true, minTier: 5, bossOnly: true, unlock: 'l_telling',
+    blurb: 'Where Ilse fell. The tear shows it again, every time you come close',
+    roster: {}, spawns: 0, trees: 40, rocks: 8, boss: 'vesper',
+    portals: [{ to: 'glade', angle: 0 }],
   },
   deep10: {
     name: 'The Quiet', theme: 'quiet', radius: 42, level: 100, levelSpan: 0, deep: 10, song: 'starwell',
@@ -247,17 +286,17 @@ export function buildMap(id, custom = null) {
     }
     obstacles.push({ kind: 'well', shape: 'circle', x: 0, z: -4.5, r: 1.3 });
     // The bounty board (0.33)
-    obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.6, pickR: 1.3 });
+    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.6, pickR: 1.3 });
     // (0.59) The Echo Ring's stones: wake the Ring from Haven. (0.61) On the west side, opposite the road
     // out and well clear of the Waygate; you walk into the circle (it blocks nobody) and press G.
-    obstacles.push({ kind: 'ring', shape: 'circle', id: 'ringstones', name: 'The Echo Ring', x: -15.2, z: -0.4, r: 2.3, pickR: 3.2, soft: true });
+    if (id === 'town') obstacles.push({ kind: 'ring', shape: 'circle', id: 'ringstones', name: 'The Echo Ring', x: -15.2, z: -0.4, r: 2.3, pickR: 3.2, soft: true });
   }
   // People to talk to (Haven) and signs to read (two on every map). See sim/story.js.
   // ((1.0) a second copy of the buried city's houses stood here, so Asterfell had them twice, on top of each other)
   if (def.theme === 'town' && !def.wishkeep) {
     // (0.58.1) Someone who is here for some heroes and not others (by their own story) never blocks the
     // way, so a shared Haven on the server moves everyone the same way whatever each of them sees.
-    for (const nid in NPCS) if (NPCS[nid].at) obstacles.push({ kind: 'npc', shape: 'circle', id: nid, name: NPCS[nid].name, x: NPCS[nid].at[0], z: NPCS[nid].at[1], r: 0.55, ...(NPCS[nid].onlyAfter || NPCS[nid].onlyFlag || nid === 'odile' ? { soft: true } : {}) });
+    for (const nid in NPCS) if (NPCS[nid].at && (NPCS[nid].map || 'town') === id) obstacles.push({ kind: 'npc', shape: 'circle', id: nid, name: NPCS[nid].name, x: NPCS[nid].at[0], z: NPCS[nid].at[1], r: 0.55, ...(NPCS[nid].onlyAfter || NPCS[nid].onlyFlag || nid === 'odile' ? { soft: true } : {}) });
   }
   for (const sid in SIGNS) {
     const sg = SIGNS[sid];

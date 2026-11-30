@@ -62,3 +62,28 @@ Names kept apart from Chapter 1: Lacuna's Magistra Odile becomes **Magistra Corv
 ## Gear look (League-style)
 Square painted icons on a dark tile: a lit, shaded object, a rarity frame, a soft background glow in the
 rarity's colour. Immortals each a bespoke picture; Eternals white and red with an animated frame.
+
+## Status (built 30 Nov 2026, 1.7.0 to 1.7.5)
+
+- **Chapter 1 retold** (words only): Votum named, the court's malice (fed by the Granted) made the child sick, the
+  burst made the Husks, the Granted's origin and part, the Unwish explained plainly; the journal's **Story so far**
+  tab tells the whole tale in plain words as the hero reaches it. The settler Maren is Mira now.
+- **Chapter 2 maps:** the Tear Glade, Sunmere (shared hub online), the Brightwater Road, Cairnfold Hills, the North
+  Watchtower (its tower), the Tear (Vesper, by the Waygate once the Telling Glass is done). World Tier V floor, plus
+  `LACUNA_POWER` (x400 health, x4.5 damage) so a hero in Eternal 10 takes one to two minutes over a boss.
+- **Way in:** Wren's quest *The Crack in the Air* after Caelum; the crack on the Verge opens into the glade.
+- **Main story:** twelve quests (`l_wake` to `l_letter`), story moments in portrait dialogue at the turning points
+  (`MOMENTS`), greetings that follow the story (`greetBy`).
+- **Side stories:** Tam and Elsie (the `find` goal), The Silver Sash, Sorrel's Notebook, Flowers for Ilse, Dear
+  Hesta, The First Unwritten Contract; repeatable A Guild Contract.
+- **People:** the Iron Hounds, Magistra Corve, Linnet and Dace, Thessaly, Captain Harrow, Hesta, Tam and Elsie, in
+  the Lacuna models; portraits in `assets/portraits` (tools/models/portraits.py).
+- **Music:** Lacuna's themes on its maps; Vesper's on his fight.
+- **Gear:** painted icons for every item (`paintedIcon`), the Eternals' own eight pictures, Immortals tinted and
+  badged by the wearer's subclass; the picture in the tooltip.
+
+### Open, for Ko Ko
+- Act II of Chapter 2: not designed yet. Threads left open for it: the white cloth and the keep of white stone (a
+  memory of Votum), the crown under the Unbound's mark, the place where the birds won't sing, what looked through
+  the wards, and whether the tear is a wound on the hero.
+- The Iron Hounds do not fight beside you in the top-down game (they did on the over-the-shoulder page).

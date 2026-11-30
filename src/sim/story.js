@@ -736,6 +736,13 @@ export const QUESTS = {
     done: 'You told it no.\n\nI do not know what happens to a wish nobody grants. Maybe it just stays a wish. Maybe that is all it was ever supposed to be.',
     reward: { exp: 0, gold: 50000, item: 6, keys: 8, tickets: 10, dust: 40 },
   },
+  // (1.7) The way into Chapter 2: once the last of the Granted has fallen, Wren sends you to the crack on the Verge
+  crack: {
+    giver: 'wren', level: 100, act3: true, after: 'sky4', name: 'The Crack in the Air', goal: { reach: 'glade' },
+    offer: 'You told it no, and something answered.\n\nThe crack out on the Verge, past your keep. It has been humming since the day you came down from the sky, and this morning it was wide enough to walk through. There is sunlight on the other side, child. Not ours. And a market, by the sound of it.\n\nI do not know what is through there. I know it has been waiting for you. I think everything has always been waiting for you.\n\nGo and look. Come back and tell me. You always come back.',
+    done: 'You came back. Of course you did.\n\nAnother world. Another town, and people who took you in without knowing what you are. Tell them thank you, from an old woman who did the same once.\n\nGo on. They will be wondering where you have got to.',
+    reward: { exp: 0, gold: 50000, item: 6, keys: 6, tickets: 8, dust: 40 },
+  },
   // (0.57.6) A first look at the Deep, in the first life: you cannot touch what lives there, and learn why.
   breath: {
     giver: 'odile', level: 100, after: 'starwell', name: 'The Breath Below', goal: { reach: 'deep6' },

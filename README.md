@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The way in (1.7.5)
+
+- **Elder Wren points the way to Chapter 2.** Once the last of the Granted has fallen, she has a new Main Story quest, *The Crack in the Air*: the crack on the Verge has opened, and she sends you through.
+- **The North Watchtower has its tower** on the ridge behind the circle.
+- The journal's *Story so far* shows everything a hero has lived, even after a rebirth.
+
 ### Two tales come home (1.7.4)
 
 - **Dear Hesta:** after the Tear, Rowan dictates a letter to Ilse's sister and you carry it to her by the lake at Brightwater. She sends him something back.

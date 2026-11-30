@@ -23,6 +23,8 @@ import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , se
 import { propInstances, PROPS } from './props.js';
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
+import { installTerrain, shapeTerrain, heightAt, groundGeometry, setHills } from './terrain.js'; // (1.8) hills, drawn only
+installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps } from './towns.js'; // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
 
@@ -412,7 +414,12 @@ export class Renderer {
     const B = BIOMES[look] || BIOMES.forest;
     const mask = groundMask(map, { pools: biome.pools, field: biome.field, poolRadius, paths: !map.safe || true });
     this.groundMask = mask;
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(R + 45, 96).rotateX(-Math.PI / 2), groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, pool: B.pools && B.pools.kind }));
+    // (1.8) hills: this map's land shaped (terrain.js), and a ground fine enough to follow it
+    this.terrainArgs = [map, look, biome.pools || []];
+    shapeTerrain(map, look, biome.pools || []);
+    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, pool: B.pools && B.pools.kind });
+    gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
+    const ground = new THREE.Mesh(groundGeometry(R + 45), gmat);
     ground.receiveShadow = true;
     g.add(ground);
     // The land itself (0.41): this map's own trees, rocks, ground cover and edge.
@@ -1136,8 +1143,20 @@ export class Renderer {
   }
 
   /** Switch between the arena ring and the exploration scenery. */
+  /** (1.8) Settings: hills on or off, now (the land reshaped under you). */
+  setHills(v) {
+    setHills(v);
+    if (v && this.terrainArgs && this.terrainExplore !== false) shapeTerrain(...this.terrainArgs);
+  }
+
   setEnvironment(mode) {
     const explore = mode === 'explore' && !!this.exploreGroup;
+    if (explore !== this.terrainExplore) {
+      // (1.8) the arena is flat; the map's hills come back with it
+      this.terrainExplore = explore;
+      if (explore && this.terrainArgs) shapeTerrain(...this.terrainArgs);
+      else shapeTerrain(null, 'quiet');
+    }
     this.arenaGroup.visible = !explore;
     if (this.exploreGroup) this.exploreGroup.visible = explore;
     const theme = this.mapRef && this.look;
@@ -1256,8 +1275,17 @@ export class Renderer {
   /** World position on the arena floor under the mouse. */
   screenToGround(clientX, clientY) {
     const ray = this.setRay(clientX, clientY);
-    const hit = ray.intersectPlane(this.groundPlane, this.tmpV);
-    return hit ? { x: hit.x, z: hit.z } : null;
+    let hit = ray.intersectPlane(this.groundPlane, this.tmpV);
+    if (!hit) return null;
+    // (1.8) on the hills: where the ray meets the drawn land (a few steps closer each time)
+    for (let k = 0; k < 4; k++) {
+      this.groundPlane.constant = -heightAt(hit.x, hit.z);
+      const h2 = ray.intersectPlane(this.groundPlane, this.tmpV);
+      if (!h2) break;
+      hit = h2;
+    }
+    this.groundPlane.constant = 0;
+    return { x: hit.x, z: hit.z };
   }
 
   /** The enemy under the mouse, if any. Generous so targets are easy to click. */
@@ -1269,8 +1297,9 @@ export class Renderer {
     let bestD = Infinity;
     // The same list the G key uses, so anything you can interact with can be right-clicked too.
     for (const o of world.interactables()) {
-      this.tmpV.set(o.x, 0.1, o.z);
-      this.tmpV2.set(o.x, 1.8, o.z);
+      const oh = heightAt(o.x, o.z); // (1.8) on the hills
+      this.tmpV.set(o.x, 0.1 + oh, o.z);
+      this.tmpV2.set(o.x, 1.8 + oh, o.z);
       const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
       if (d < (o.pickR || 0.95) && d < bestD) {
         bestD = d;
@@ -1289,8 +1318,9 @@ export class Renderer {
       const v = this.views.get(e.id);
       if (!v) continue;
       const pos = v.model.group.position;
-      this.tmpV.set(pos.x, 0.1, pos.z);
-      this.tmpV2.set(pos.x, e.def.height, pos.z);
+      const eh = heightAt(pos.x, pos.z); // (1.8)
+      this.tmpV.set(pos.x, 0.1 + eh, pos.z);
+      this.tmpV2.set(pos.x, e.def.height + eh, pos.z);
       const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
       if (d < e.radius * 1.35 + 0.35 && d < bestD) {
         bestD = d;
@@ -1302,7 +1332,7 @@ export class Renderer {
 
   /** World point -> screen pixels (for health bars and floating text). */
   project(x, y, z) {
-    const v = this.tmpV.set(x, y, z).project(this.camera);
+    const v = this.tmpV.set(x, y + heightAt(x, z), z).project(this.camera); // (1.8) over the hills
     return { x: (v.x * 0.5 + 0.5) * this.width, y: (-v.y * 0.5 + 0.5) * this.height, visible: v.z < 1 };
   }
 
@@ -1380,18 +1410,18 @@ export class Renderer {
   ringGeo() {
     return this.geo('ring', () => new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2));
   }
+  // (1.8) ground shapes with rings of points inside them, not only round the edge, so on the hills they lie
+  // over the land instead of cutting through it
   discGeo() {
-    return this.geo('disc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2));
+    return this.geo('disc', () => new THREE.RingGeometry(0.0001, 1, 48, 10).rotateX(-Math.PI / 2));
   }
   sectorGeo(angle, inner = 0) {
     const a = Math.round(angle * 100) / 100;
-    return this.geo(`sector:${a}:${inner}`, () =>
-      (inner > 0 ? new THREE.RingGeometry(inner, 1, 32, 1, -a / 2, a) : new THREE.CircleGeometry(1, 32, -a / 2, a)).rotateX(-Math.PI / 2)
-    );
+    return this.geo(`sector:${a}:${inner}`, () => new THREE.RingGeometry(inner > 0 ? inner : 0.0001, 1, 32, inner > 0 ? 3 : 10, -a / 2, a).rotateX(-Math.PI / 2));
   }
   rectGeo() {
     // Unit rectangle starting at the origin and extending along +X.
-    return this.geo('rect', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0));
+    return this.geo('rect', () => new THREE.PlaneGeometry(1, 1, 24, 3).rotateX(-Math.PI / 2).translate(0.5, 0, 0));
   }
 
   /** A flat shape on the ground that grows and fades (slashes, shockwaves, click markers). */
@@ -3872,6 +3902,7 @@ export class Renderer {
     const focus = this.camFocus || heroPos;
     this.camTarget.x = lerp(this.camTarget.x, focus.x, this.camFocus ? 1 - Math.exp(-12 * dt) : follow);
     this.camTarget.z = lerp(this.camTarget.z, focus.z * 0.92, this.camFocus ? 1 - Math.exp(-12 * dt) : follow);
+    this.camTarget.y = lerp(this.camTarget.y, heightAt(focus.x, focus.z), 1 - Math.exp(-4 * dt)); // (1.8) up and over the hills, gently
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const sh = this.shake * this.shake * 0.9;
     const ox = (Math.random() - 0.5) * sh;
@@ -3883,7 +3914,8 @@ export class Renderer {
     const tx = this.chanAtSeen ? lerp(this.camTarget.x, this.chanAtSeen.x, this.chanLook * 0.75) : this.camTarget.x;
     const tz = this.chanAtSeen ? lerp(this.camTarget.z, this.chanAtSeen.z, this.chanLook * 0.75) : this.camTarget.z;
     const zoom = this.zoom * (1 - 0.18 * this.chanLook);
-    const top = { x: tx + ox, y: this.camOffset.y * zoom, z: tz + this.camOffset.z * zoom + oz, lx: tx + ox, ly: 0.8, lz: tz + oz };
+    const cy = this.camTarget.y || 0; // (1.8)
+    const top = { x: tx + ox, y: this.camOffset.y * zoom + cy, z: tz + this.camOffset.z * zoom + oz, lx: tx + ox, ly: 0.8 + cy, lz: tz + oz };
     // (0.85) over the shoulder: eased in and out, blended with the view from above
     const S = this.shoulder;
     S.k += ((S.on ? 1 : 0) - S.k) * (1 - Math.exp(-4.5 * dt));
@@ -3907,8 +3939,8 @@ export class Renderer {
       back = this.camBack;
       const ahead = 3 + 15 * (1 - S.pitch); // where the crosshair falls
       const sh = {
-        x: hp.x - fx * back + rx * side + ox * 0.3, y: up, z: hp.z - fz * back + rz * side + oz * 0.3,
-        lx: hp.x + fx * ahead + rx * side * 0.6, ly: 0.6 + 0.7 * (1 - S.pitch), lz: hp.z + fz * ahead + rz * side * 0.6,
+        x: hp.x - fx * back + rx * side + ox * 0.3, y: up + heightAt(hp.x, hp.z), z: hp.z - fz * back + rz * side + oz * 0.3,
+        lx: hp.x + fx * ahead + rx * side * 0.6, ly: 0.6 + 0.7 * (1 - S.pitch) + heightAt(hp.x, hp.z), lz: hp.z + fz * ahead + rz * side * 0.6,
       };
       const e = S.k * S.k * (3 - 2 * S.k); // smoothstep
       // the swoop arcs over the hero rather than cutting through them
@@ -3938,7 +3970,7 @@ export class Renderer {
     this.camera.updateMatrixWorld();
 
     this.sun.position.set(this.camTarget.x + 14, 30, this.camTarget.z + 9);
-    this.sun.target.position.set(this.camTarget.x, 0, this.camTarget.z);
+    this.sun.target.position.set(this.camTarget.x, this.camTarget.y || 0, this.camTarget.z);
     this.heroLight.position.set(heroPos.x, 7.5, heroPos.z + 2.5);
     this.windClock.value = this.time;
     if (this.motes && this.exploreGroup && this.exploreGroup.visible) this.motes.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z, this.time);

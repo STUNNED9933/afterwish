@@ -5005,6 +5005,14 @@ function start(hot = {}) {
       storeSettings(settings);
     });
   }
+  // (1.8) hills (drawn only)
+  $('hills').checked = settings.hills !== false;
+  renderer.setHills(settings.hills !== false);
+  $('hills').addEventListener('change', (e) => {
+    settings.hills = e.target.checked;
+    storeSettings(settings);
+    renderer.setHills(settings.hills);
+  });
   $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
   $('held-aim').addEventListener('change', (e) => {
     settings.heldAim = e.target.checked;

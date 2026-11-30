@@ -6911,4 +6911,30 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const run = () => { const v = mk(); v.player.limit = 100; v.enemies.slice(0, 3).forEach((e, i) => { e.x = v.player.x + 3 + i; e.z = v.player.z; }); v.command({ type: 'limit' }); for (let i = 0; i < 200; i++) v.step(CONFIG.TICK); return JSON.stringify(v.enemies.map((e) => [e.id, e.hp, e.x, e.z])) + v.player.x + ',' + v.player.z; };
   check('Dimension Step (1.8): deterministic', run() === run());
 }
+// (1.8) hills: drawn only. Flat where things stand (portals, houses, the town square, water), rolling elsewhere, and
+// nothing at all in the arena; the sim never asks
+{
+  const T = await import('../src/render/terrain.js');
+  const { buildMap } = await import('../src/sim/maps.js');
+  const gw = buildMap('greenwood');
+  const peak = T.shapeTerrain(gw, 'forest', []);
+  const level = (x, z, r) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => Math.abs(T.heightAt(x + dx, z + dz) - T.heightAt(x, z)) < 0.06); // a terrace, at the land's own height
+  const portalFlat = gw.portals.every((p) => level(p.x, p.z, 2.5));
+  let rolls = 0;
+  for (let x = -30; x <= 30; x += 6) for (let z = -30; z <= 30; z += 6) if (Math.abs(T.heightAt(x, z)) > 0.5) rolls++;
+  check('Hills (1.8): a forest rolls (a few metres), level at every portal', peak > 1.5 && peak < 9 && portalFlat && rolls > 10, `peak ${peak.toFixed(2)}, ${rolls} rolling spots`);
+  const hv = buildMap('town');
+  T.shapeTerrain(hv, 'town', []);
+  const houses = hv.obstacles.filter((o) => o.kind === 'house');
+  check('Hills (1.8): Haven\'s square and every house stand on flat ground', Math.abs(T.heightAt(0, 0)) < 0.02 && Math.abs(T.heightAt(6, 3)) < 0.02 && houses.every((o) => level(o.x, o.z, 2.5)));
+  T.shapeTerrain(null, 'quiet');
+  check('Hills (1.8): the arena is flat', Math.abs(T.heightAt(5, 7)) < 1e-6);
+  T.shapeTerrain(gw, 'forest', []);
+  T.setHills(false);
+  check('Hills (1.8): Settings can lay every map flat', T.heightAt(10, 10) === 0);
+  T.setHills(true);
+  // and the sim never looks: the same fight, hills or not (the sim does not import the drawing at all)
+  const src = (await import('node:fs')).readFileSync(new URL('../src/sim/world.js', import.meta.url), 'utf8');
+  check('Hills (1.8): the simulation knows nothing of them', !src.includes('terrain.js') && !src.includes('heightAt'));
+}
 process.exit(failed ? 1 : 0);

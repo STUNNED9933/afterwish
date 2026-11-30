@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### More fixes from playing (1.5.15)
+
+- **Scenes are played alone.** You leave the server world while a scene plays and rejoin where it left you. The server used to pull Sprout back to where it last had him, so he was missing from his own scenes when you were online.
+- **"Played alone" only lasts while a story fight is going on**, or one of its foes is nearby. A stray story beast far away used to keep you off the server world.
+- **Nobody appears or vanishes in plain sight in a scene.** People run in from just outside the frame and run out of it. Vesper comes and goes in a puff of dark smoke.
+- **Chrome no longer offers to save the passcode as a password.** Once saved, the passcode box stays empty and the saved one is used.
+- **Training ground:**
+  - Juni says "Watch this one" before she shoots.
+  - Rowan demonstrates from a pace away from the post, then steps back out of your way.
+  - The practice slate is solid.
+- Walking lines (like Rowan's "Keep up") no longer show under a scene's lines.
+
 ### B for bug, and fixes from playing (1.5.14)
 
 - **B reports a bug** (or the Bug button at the bottom right), in a scene or out of one. It saves the frame as it was, a note if you add one, and everything needed to see it again: the scene and line, where everyone stands and what they're doing, the camera, recent errors and your save. It's one file in your Downloads. Test players moved to Shift+B.

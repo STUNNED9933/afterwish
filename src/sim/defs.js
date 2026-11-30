@@ -729,6 +729,41 @@ Object.assign(ENEMIES, {
   // At the watchtower's circle: the acolyte who keeps the wards, and the thing that looks through them.
   circlekeeper: L_BOSS('The Circle\'s Keeper', 'of the Unbound', [0x3a2a4a, 0xff7a2a], 7200, { radius: 1.2, height: 3.4 }),
 });
+// (1.8) Beyond: three bosses for levels 150, 175 and 200 (Thessaly's unwritten contracts)
+Object.assign(ENEMIES, {
+  // The Ash Mother: the first wolf they put the ash in, grown huge on it. Every grey wolf is her litter.
+  ashmother: L_BOSS('The Ash Mother', 'first of the grey wolves', [0x4a4440, 0xff7a2a], 9000, { radius: 1.9, height: 3.2, speed: 4.4, beyond: 50 }),
+  // Marshal Ondra: Vesper's teacher, who taught him everything except how to lose.
+  ondra: L_BOSS('Marshal Ondra', 'of the Unbound', [0x5a1a22, 0xff9a3a, 0xd8c8b0], 12000, { radius: 0.95, height: 2.3, speed: 3.9, beyond: 75 }),
+  // What Looks Back: the thing on the other side of the watchtower's wards. You shut the door on it once.
+  lookback: L_BOSS('What Looks Back', 'through the wards', [0x2a1a3a, 0xb07aff], 16000, { radius: 1.6, height: 4.6, speed: 2.8, beyond: 100 }),
+});
+ENEMIES.ashmother.attacks = [
+  ...BOSS_BASE({ size: 1.4, pace: 0.8, dmg: 40, slam: 9, shots: 9, spread: 1.6, shotSpeed: 16 }).map((a) => ({ ...a, fx: 'ember' })),
+  { name: 'howl', shape: 'ring', trigger: 10, radius: 12, inner: 3.5, windup: 1.1, recover: 1.0, dmg: 56, parryable: false, lockAt: 0, cd: 8, fx: 'ember' },
+  { name: 'pounce', shape: 'beam', trigger: 16, min: 4, length: 14, width: 3.2, windup: 0.9, recover: 1.2, dmg: 62, parryable: true, lockAt: 0.4, cd: 6, fx: 'ember' },
+  { name: 'cinders', shape: 'rain', scatter: 7, trigger: 22, windup: 0.8, recover: 1.0, dmg: 36, parryable: false, lockAt: 0, count: 9, gap: 0.14, fall: 0.85, radius: 2.4, pool: POOL('ember', 2.4, 3, 0.2), cd: 9, fx: 'ember', hpBelow: 0.7 },
+  CALL('litter', { summon: { type: 'ashwolf', count: 3, max: 6 }, cd: 16 }),
+  ...CHASE_KIT({ size: 1.4, pace: 0.8, dmg: 40 }),
+];
+ENEMIES.ondra.attacks = [
+  ...BOSS_BASE({ size: 1.05, pace: 0.75, dmg: 42, slam: 8, shots: 13, spread: 2.2, shotSpeed: 17 }).map((a) => ({ ...a, fx: 'ember' })),
+  { name: 'grasp', shape: 'circle', at: 'target', trigger: 18, radius: 4.0, offset: 0, windup: 1.0, recover: 0.9, dmg: 58, parryable: false, lockAt: 0, pull: 4, cd: 7, fx: 'ember' },
+  { name: 'lattice', shape: 'beam', cross: true, trigger: 20, length: 20, width: 2.4, windup: 1.1, recover: 1.1, dmg: 66, parryable: false, lockAt: 0.5, cd: 9, fx: 'oath' },
+  { name: 'seeker', shape: 'shot', around: true, trigger: 22, windup: 0.8, recover: 0.8, dmg: 30, parryable: true, lockAt: 0, speed: 9, count: 16, spread: 0, seek: 0.7, life: 5, cd: 8, hpBelow: 0.6, fx: 'ember' },
+  { name: 'ashfall', shape: 'rain', trigger: 26, windup: 0.6, recover: 0.9, dmg: 38, parryable: false, lockAt: 0, count: 10, gap: 0.18, fall: 0.8, radius: 2.4, pool: POOL('ember', 2.4, 3, 0.2), cd: 8, fx: 'ember', hpBelow: 0.4 },
+  CALL('cohort', { summon: { type: 'acolyte', count: 2, max: 4 }, cd: 20 }),
+  ...CHASE_KIT({ size: 1.05, pace: 0.75, dmg: 42 }),
+];
+ENEMIES.lookback.attacks = [
+  ...BOSS_BASE({ size: 1.5, pace: 0.85, dmg: 46, slam: 10, shots: 15, spread: 2.6, shotSpeed: 14 }).map((a) => ({ ...a, fx: 'oath' })),
+  { name: 'gaze', shape: 'beam', cross: true, trigger: 22, length: 24, width: 3.0, windup: 1.2, recover: 1.2, dmg: 72, parryable: false, lockAt: 0.5, cd: 9, fx: 'oath' },
+  { name: 'ward', shape: 'ring', trigger: 13, radius: 13, inner: 5, windup: 1.2, recover: 1.1, dmg: 64, parryable: false, lockAt: 0, cd: 8, fx: 'oath' },
+  { name: 'unmaking', shape: 'rain', scatter: 9, trigger: 28, windup: 0.8, recover: 1.0, dmg: 40, parryable: false, lockAt: 0, count: 12, gap: 0.12, fall: 0.9, radius: 2.6, pool: POOL('oath', 2.6, 3, 0.22), cd: 9, fx: 'oath', hpBelow: 0.6 },
+  { name: 'seeker', shape: 'shot', around: true, trigger: 24, windup: 0.8, recover: 0.8, dmg: 32, parryable: true, lockAt: 0, speed: 8, count: 20, spread: 0, seek: 0.6, life: 6, cd: 8, hpBelow: 0.35, fx: 'oath' },
+  CALL('thralls', { summon: { type: 'thrall', count: 3, max: 6 }, cd: 18 }),
+  ...CHASE_KIT({ size: 1.5, pace: 0.85, dmg: 46 }),
+];
 ENEMIES.vesper.attacks = [
   ...BOSS_BASE({ size: 1.0, pace: 0.85, dmg: 34, slam: 8, shots: 9, spread: 1.6, shotSpeed: 15 }).map((a) => ({ ...a, fx: 'ember' })),
   { name: 'grasp', shape: 'circle', at: 'target', trigger: 16, radius: 3.6, offset: 0, windup: 1.1, recover: 1.0, dmg: 46, parryable: false, lockAt: 0, pull: 3.5, cd: 8, fx: 'ember' },

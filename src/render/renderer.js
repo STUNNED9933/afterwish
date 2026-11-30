@@ -1839,6 +1839,22 @@ export class Renderer {
   }
 
   /** React to a simulation event with visuals. */
+  /**
+   * (1.8) A skill ranked past 20 shows it: violet rings where it lands, sparks climbing, and with more Beyond ranks
+   * gold in the violet, a second and third ring, and at 25 a column of light. Drawing only, never the sim.
+   */
+  beyondFlourish(ev, b) {
+    const x = ev.tx ?? ev.x, z = ev.tz ?? ev.z;
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    const tier = b >= 25 ? 4 : b >= 15 ? 3 : b >= 5 ? 2 : 1;
+    const r = ev.radius || 2.2;
+    this.flash(this.ringGeo(), { x, z, y: 0.14, color: 0xb07aff, from: 0.4, to: r * (1.2 + 0.2 * tier), dur: 0.55, opacity: 0.9 });
+    if (tier >= 2) this.flash(this.ringGeo(), { x, z, y: 0.16, color: 0xffe2a0, from: 0.2, to: r * (0.8 + 0.15 * tier), dur: 0.45, opacity: 0.7 });
+    if (tier >= 3) this.flash(this.ringGeo(), { x, z, y: 0.18, color: 0xe8d6ff, from: r * 1.6, to: 0.3, dur: 0.5, opacity: 0.6 });
+    this.burst(x, 0.5, z, { count: 10 + 8 * tier, color: tier >= 3 ? 0xffe8c0 : 0xc89aff, speed: 2 + tier, up: 6 + 2 * tier, gravity: 4, life: 0.7, size: 0.8 + 0.15 * tier });
+    if (tier >= 4) this.burst(x, 0.2, z, { count: 24, color: 0xb07aff, speed: 0.6, up: 18, gravity: 0, life: 0.8, size: 1.4 });
+  }
+
   onEvent(ev, world) {
     if (ev.ally && !ev.inner) {
       // A friend's attack or skill (0.41.1): its effects show, but only this player's own shake the camera.
@@ -1912,6 +1928,7 @@ export class Renderer {
       }
       case 'cast': {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
+        if (!ev.ally && ev.slot && 'qwer'.includes(ev.slot) && p.ranks && p.ranks[ev.slot] > 20) this.beyondFlourish(ev, p.ranks[ev.slot] - 20); // (1.8) flashier with every Beyond rank
         if (ev.seraph === 'wind') {
           // (0.93) the Seraph gathers light: its own pose, and the sky answers
           an.move = ev.fx;
@@ -2496,6 +2513,11 @@ export class Renderer {
       case 'death':
         this.burst(ev.x, 1, ev.z, { count: ev.boss ? 60 : 16, color: ev.boss ? COLORS.ember : 0xb99aa5, speed: ev.boss ? 12 : 6, up: ev.boss ? 9 : 4, size: ev.boss ? 1.6 : 1, life: ev.boss ? 1 : 0.5 });
         if (ev.boss) this.shake = 0.8;
+        break;
+      case 'beyondUp': // (1.8) violet, twice
+        this.flash(this.ringGeo(), { x: p.x, z: p.z, color: 0xb07aff, from: 0.5, to: 8, dur: 0.9, opacity: 1 });
+        this.flash(this.ringGeo(), { x: p.x, z: p.z, color: 0xffe2a0, from: 0.3, to: 5, dur: 0.7, opacity: 0.8 });
+        this.burst(p.x, 0.4, p.z, { count: 60, color: 0xc89aff, speed: 5, up: 14, gravity: 6, life: 1.1 });
         break;
       case 'levelUp':
         this.flash(this.ringGeo(), { x: p.x, z: p.z, color: 0xffe2a0, from: 0.5, to: 6, dur: 0.8, opacity: 1 });

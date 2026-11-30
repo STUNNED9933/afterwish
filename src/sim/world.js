@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -558,6 +558,9 @@ export class World {
       eternalVet: save?.eternalVet === true, // (0.74) the once-only thanks for those who beat the Granted at their hardest
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
       skillPoints: save?.skillPoints ?? Math.max(0, (save?.level ?? 1) - 1),
+      beyond: Math.max(0, Math.min(CONFIG.BEYOND.max, Math.floor(Number(save?.beyond) || 0))), // (1.8) levels past 100, earned in Lacuna
+      beyondExp: Math.max(0, Math.floor(Number(save?.beyondExp) || 0)),
+      beyondPts: Math.max(0, Math.floor(Number(save?.beyondPts) || 0)), // (1.8) for skill ranks past 20
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
       tierMax: Math.max(1, Math.min(MAX_TIER, save?.tierMax ?? 1)),
       worldTier: Math.max(1, Math.min(save?.tierMax ?? 1, save?.worldTier ?? 1)),
@@ -770,6 +773,11 @@ export class World {
     // stronger: up to +42% health and power (lacuna/memory.js)
     const echo = echoOf(p.lacunaEcho);
     if (echo > 0 && !p.possess) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + echo)); p.stats.ad = Math.round(p.stats.ad * (1 + echo)); }
+    // (1.8) Beyond: past 100, mostly damage
+    if (p.level >= CONFIG.MAX_LEVEL && p.beyond > 0 && !p.possess) {
+      p.stats.ad = Math.round(p.stats.ad * (1 + CONFIG.BEYOND.ad * p.beyond));
+      p.stats.maxHp = Math.round(p.stats.maxHp * (1 + CONFIG.BEYOND.hp * p.beyond));
+    }
     // (1.8) in Lacuna the crossing has taken most of it (lacunaMight)
     const might = this.lacunaMight();
     if (might < 1 && !p.possess) { p.stats.maxHp = Math.max(1, Math.round(p.stats.maxHp * might)); p.stats.ad = Math.max(1, Math.round(p.stats.ad * might)); }
@@ -822,6 +830,9 @@ export class World {
       autoScrapCustom: p.autoScrapCustom,
       eformOff: !!p.eformOff,
       skillPoints: p.skillPoints,
+      beyond: p.beyond || 0, // (1.8)
+      beyondExp: p.beyondExp || 0,
+      beyondPts: p.beyondPts || 0,
       tierMax: p.tierMax,
       worldTier: p.worldTier,
       riftMax: p.riftMax,
@@ -1099,6 +1110,7 @@ export class World {
             const M = MAPS[c.to];
             if (!this.caelumAll(lead)) this.emit('mapLocked', { name: M.name, quest: QUESTS.sky4.name });
             else if (M.unlock && this.questState(M.unlock) !== 'done') this.emit('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
+            else if (M.beyond && (!this.beyondOpen(lead) || (lead.beyond || 0) < M.beyond)) this.emit('mapLocked', { name: M.name, level: CONFIG.MAX_LEVEL + M.beyond }); // (1.8)
             else if (c.to === 'glade' || M.bossOnly || this.mapKnown(c.to)) this.goMap(c.to, c.to === 'glade' && this.map && this.map.verge ? 'verge' : M.portals[0].to);
           } else if (this.mode === 'explore' && CAELUM.maps[c.to]) {
             // Caelum (0.64): open from taking The Sky Road; past the first map, once you have walked there.
@@ -1286,7 +1298,7 @@ export class World {
   /** Cooldown in seconds after ranks, augments and ability haste, before Overflow's floor. */
   rawCooldown(slot) {
     const p = this.player;
-    return this.kit[slot].cd * (this.mods[slot + 'Cd'] ?? 1) * (1 - CONFIG.RANK_COOLDOWN * ((p.ranks[slot] || 1) - 1)) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste
+    return this.kit[slot].cd * (this.mods[slot + 'Cd'] ?? 1) * (1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, p.ranks[slot] || 1) - 1)) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste
   }
 
   /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest a cooldown can be. */
@@ -1370,7 +1382,7 @@ export class World {
     const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level);
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
-    const cdRank = 1 - CONFIG.RANK_COOLDOWN * (p.ranks[slot] - 1);
+    const cdRank = 1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, p.ranks[slot]) - 1); // (1.8) Beyond ranks are damage only
     return {
       flat, perLevel, adRatio, ad, iron, level: p.level, asScales, as: s.as, formula: real,
       exact: Math.abs(formula - real) <= Math.max(1e-6, Math.abs(real) * 1e-9),
@@ -4590,6 +4602,22 @@ export class World {
     return CONFIG.BAG_SIZE + 4 * perkRank(p.rebirth, 'pockets');
   }
 
+  /** (1.8) Is the hero open to Beyond (levels past 100): level 100 and Chapter 2's Act I done. */
+  beyondOpen(p = this.player) {
+    return p.level >= CONFIG.MAX_LEVEL && !!p.quests && !!p.quests.l_letter && p.quests.l_letter.s === 'done';
+  }
+
+  /** (1.8) ...and does EXP earned here go to it: in Lacuna, until 200. */
+  beyondHere() {
+    const M = this.map && MAPS[this.map.id];
+    return this.mode === 'explore' && !this.trial && !!M && !!M.lacuna && this.beyondOpen() && (this.player.beyond || 0) < CONFIG.BEYOND.max;
+  }
+
+  /** (1.8) The level shown: 100 + Beyond. */
+  shownLevel(p = this.player) {
+    return p.level + (p.level >= CONFIG.MAX_LEVEL ? p.beyond || 0 : 0);
+  }
+
   /** EXP for the next Wishborne level, with Old Wishes (Rebirth, 0.43). */
   wishNeedNow(p = this.player) {
     return Math.round(wishNeed(p.wish) * (1 - 0.05 * perkRank(p.rebirth, 'wishes')));
@@ -4600,6 +4628,20 @@ export class World {
     if (this.trial) return; // the Weekly Echo fixes your level
     amount *= expMult(p.rebirth, p.acctRebirths); // Quick Study, and every rebirth on the account (0.43)
     amount *= 1 + this.masteryExp(); // (0.70.4) and each class mastered on the account
+    if (p.level >= CONFIG.MAX_LEVEL && this.beyondHere()) {
+      // (1.8) Beyond: in Lacuna, after Act I, levels 101 to 200
+      p.beyondExp = (p.beyondExp || 0) + Math.round(amount);
+      while (p.beyond < CONFIG.BEYOND.max && p.beyondExp >= beyondNeed(p.beyond)) {
+        p.beyondExp -= beyondNeed(p.beyond);
+        p.beyond++;
+        p.beyondPts = (p.beyondPts || 0) + 1;
+        this.recalcStats();
+        this.healPlayer(p.stats.maxHp * 0.25, false);
+        this.emit('beyondUp', { beyond: p.beyond, level: CONFIG.MAX_LEVEL + p.beyond, x: p.x, z: p.z });
+      }
+      if (p.beyond >= CONFIG.BEYOND.max) p.beyondExp = 0;
+      return;
+    }
     if (p.level >= CONFIG.MAX_LEVEL) {
       // Wishborne: endless small levels past 100, each a Wish point.
       p.wishExp += Math.round(amount);
@@ -4745,7 +4787,11 @@ export class World {
   /** (1.8) Lacuna's foes match the hero's strength there, though never all the way down: a weak hero has a real fight. */
   lacunaFoeScale() {
     const f = this.lacunaMight();
-    if (f >= 1) return { hp: 1, dmg: 1 };
+    if (f >= 1) {
+      // (1.8) at full strength, they rise with your Beyond levels, a little slower than you do
+      const b = this.player.level >= CONFIG.MAX_LEVEL ? this.player.beyond || 0 : 0;
+      return { hp: 1 + CONFIG.BEYOND.foeHp * b, dmg: 1 + CONFIG.BEYOND.foeDmg * b };
+    }
     const k = Math.sqrt(f) * Math.sqrt(Math.sqrt(Math.sqrt(f))); // f to the 5/8 (sqrt is exact everywhere)
     return { hp: k, dmg: k };
   }
@@ -4774,6 +4820,7 @@ export class World {
     const st = this.questState(id);
     if (!q || (st && !(q.repeat && st === 'done'))) return false;
     if (q.after && this.questState(q.after) !== 'done') return false;
+    if (q.beyond && (this.player.level < CONFIG.MAX_LEVEL || (this.player.beyond || 0) < q.beyond)) return false; // (1.8) a Beyond level first
     if (q.perTier && this.questTiersDone(id).includes(this.worldTier())) return false; // (0.58) once on each world tier, each life
     if (q.act3) {
       // Act III (0.54): after the Unwish ending, and at least one rebirth; level 100 every life.
@@ -9793,7 +9840,7 @@ export class World {
   ranksLeft() {
     const p = this.player;
     let left = 0;
-    for (const k in p.ranks) left += CONFIG.MAX_RANK - p.ranks[k];
+    for (const k in p.ranks) left += Math.max(0, CONFIG.MAX_RANK - p.ranks[k]); // (1.8) Beyond ranks are not bought with skill points
     return left - p.skillPoints;
   }
 
@@ -9825,6 +9872,16 @@ export class World {
   /** Spend a skill point to rank up an ability. */
   rankUp(slot, n = 1) {
     const p = this.player;
+    if (!p.possess && this.kit[slot] && 'qwer'.includes(slot) && p.ranks[slot] >= CONFIG.MAX_RANK) {
+      // (1.8) Beyond ranks: past 20, with Beyond points, up to 20 + BEYOND.ranks
+      const cap = CONFIG.MAX_RANK + CONFIG.BEYOND.ranks;
+      if ((p.beyondPts || 0) <= 0 || p.ranks[slot] >= cap) return;
+      const k = Math.min(Math.max(1, Math.min(1000, Math.floor(Number(n) || 1))), p.beyondPts, cap - p.ranks[slot]);
+      p.ranks[slot] += k;
+      p.beyondPts -= k;
+      this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, beyond: true });
+      return;
+    }
     if (p.possess || !this.kit[slot] || p.skillPoints <= 0 || p.ranks[slot] >= CONFIG.MAX_RANK || !this.abilityUnlocked(slot)) return; // (0.92: not while in the Seraph)
     // (0.91.1) as many as asked (a held key or button asks for more each moment), as far as the points and
     // the cap allow

@@ -97,6 +97,10 @@ export const CONFIG = {
 
   // --- Ability ranks and augments --------------------------------------
   MAX_RANK: 20,
+  // (1.8) Beyond: levels 101 to 200, earned in Lacuna once Chapter 2's Act I is done. Each is a Beyond point
+  // (a skill rank past 20, up to 20 + ranks) and more power: mostly damage, a little health. Lacuna's foes rise
+  // with them, a little slower, so you outgrow what you were.
+  BEYOND: { max: 100, ranks: 25, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 },
   RANK_DAMAGE: 0.06, // +6% ability damage per rank above 1
   // Quest EXP (0.57.5): each quest pays its share of a level 4 times over, measured at your own level
   // (never below the quest's, and no more than QUEST_EXP_LATE above it), so a quest handed in late still moves the bar.

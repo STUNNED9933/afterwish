@@ -6833,4 +6833,42 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.hitEnemy(v, v.maxHp * 0.05, {});
   check('Weakened (1.8): when Ilse falls (Vesper at half) everything comes back at once', w.lacunaMight() === 1 && p.stats.ad > weak * 2 && w.events.some((e) => e.type === 'lacunaSurge'));
 }
+// (1.8) Beyond: levels 101 to 200 in Lacuna after Act I, Beyond points for ranks past 20, foes that rise a little slower
+{
+  const { geared } = await import('./balance.mjs');
+  const { beyondNeed } = await import('../src/sim/endgame.js');
+  const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: geared('warrior', 100, 6) });
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  p.quests.l_vesper = { s: 'done', n: 1 };
+  w.loadMap('glade', MAPS.glade.portals[0].to);
+  const wish0 = p.wishExp;
+  w.gainExp(1000);
+  check('Beyond (1.8): not before Act I is done (EXP still fills Wishborne)', !w.beyondHere() && p.wishExp > wish0 && !p.beyond);
+  p.quests.l_letter = { s: 'done', n: 1 };
+  const ad0 = p.stats.ad;
+  const foe0 = w.lacunaFoeScale().hp;
+  w.gainExp(beyondNeed(0) + beyondNeed(1) + 5);
+  check('Beyond (1.8): after Act I, in Lacuna, EXP fills levels past 100', p.beyond === 2 && p.beyondPts === 2 && w.shownLevel() === 102, `${p.beyond} ${p.beyondPts}`);
+  check('Beyond (1.8): each level is mostly more damage', p.stats.ad > ad0 * 1.03 && w.lacunaFoeScale().hp > foe0 && w.lacunaFoeScale().hp < p.stats.ad / ad0);
+  w.loadMap('town');
+  const w0 = p.wishExp;
+  w.gainExp(1000);
+  check('Beyond (1.8): back in Votum, EXP is Wishborne again, and the level stays 102', p.wishExp > w0 && w.shownLevel() === 102);
+  p.ranks.q = 20;
+  const cd20 = w.rawCooldown('q');
+  const d20 = w.abilityDamage ? w.abilityDamage('q') : 0;
+  w.command({ type: 'rankUp', slot: 'q', n: 5 });
+  w.step(CONFIG.TICK);
+  check('Beyond (1.8): Beyond points rank a skill past 20: more damage, never a shorter cooldown', p.ranks.q === 22 && p.beyondPts === 0 && Math.abs(w.rawCooldown('q') - cd20) < 1e-9 && (!w.abilityDamage || w.abilityDamage('q') > d20), `${p.ranks.q} ${p.beyondPts}`);
+  const save = JSON.parse(JSON.stringify(w.toSave()));
+  const w2 = new World({ seed: 4, mode: 'explore', cls: 'warrior', save });
+  check('Beyond (1.8): kept in the save', w2.player.beyond === 2 && w2.player.ranks.q === 22);
+  check('Beyond (1.8): three new bosses for levels 150, 175 and 200, each behind its level', ['ashden', 'ashcourt', 'brokencircle'].every((id) => MAPS[id].bossOnly && MAPS[id].beyond >= 50 && DEFS.ENEMIES[MAPS[id].boss].boss));
+  p.bossKills = Object.assign({}, p.bossKills);
+  w.events.length = 0;
+  w.command({ type: 'travel', to: 'ashden' });
+  w.step(CONFIG.TICK);
+  check('Beyond (1.8): the Ash Den waits for level 150', w.map.id !== 'ashden');
+}
 process.exit(failed ? 1 : 0);

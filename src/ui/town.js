@@ -9,7 +9,7 @@ import { holdToRank } from '../input.js'; // (0.91.1)
 import { CONFIG } from '../config.js';
 import { ABILITY_SLOTS } from '../sim/defs.js';
 import { itemTypeName, SLOTS, SLOT_NAMES, RARITIES, CACHES, MAX_PLUS, itemName, itemScore, scrapValue, upgradeCost } from '../sim/items.js';
-import { svg, abilityTooltip, gearIcon } from './hud.js';
+import { svg, abilityTooltip, gearIcon, rankPips } from './hud.js';
 import { itemCell } from './inventory.js';
 import { RING_FOCUS, RING_FOCUS_IDS, ringCost } from '../sim/ring.js';
 import { ringInfoHtml } from './ringinfo.js';
@@ -223,14 +223,14 @@ export class Town {
       icon.addEventListener('mouseleave', () => this.tooltip.hide());
       const text = document.createElement('div');
       text.className = 'town-row-text';
-      let pips = '';
-      for (let i = 0; i < CONFIG.MAX_RANK; i++) pips += `<i class="${i < rank ? 'on' : ''}"></i>`;
+      const pips = rankPips(rank); // (1.8) and the Beyond ranks
+      const bCap = CONFIG.MAX_RANK + CONFIG.BEYOND.ranks, beyondRow = 'qwer'.includes(s) && rank >= CONFIG.MAX_RANK;
       text.innerHTML = `<div class="eq-name">${a.name} <kbd>${a.key}</kbd></div><div class="pips static">${pips}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ghost';
-      btn.textContent = !unlocked ? `Level ${a.unlock}` : rank >= CONFIG.MAX_RANK ? 'Max' : 'Rank up';
-      btn.disabled = !unlocked || rank >= CONFIG.MAX_RANK || p.skillPoints <= 0;
+      btn.textContent = !unlocked ? `Level ${a.unlock}` : beyondRow ? (rank >= bCap ? 'Max' : (p.beyondPts || 0) > 0 ? 'Beyond' : 'Max') : rank >= CONFIG.MAX_RANK ? 'Max' : 'Rank up';
+      btn.disabled = !unlocked || (beyondRow ? rank >= bCap || (p.beyondPts || 0) <= 0 : rank >= CONFIG.MAX_RANK || p.skillPoints <= 0);
       holdToRank(btn, (n) => this.send({ type: 'rankUp', slot: s, n })); // (0.91.1) hold to keep going; Shift-click for all
       btn.title = 'Hold to keep going · Shift-click for as many as you can';
       row.append(icon, text, btn);

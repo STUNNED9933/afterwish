@@ -89,6 +89,10 @@ export const CREATURES = {
   vesper: { model: 'l_vesper', height: 2.15, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', tear: 'cast', pack: 'cast' } },
   cairnlord: { model: 'e_golem', height: 4.6, tint: 0x6f8060 },
   circlekeeper: { model: 'e_shaman', height: 3.6, tint: 0x3a2a52, glow: [0.3, 0.12, 0.04] },
+  // (1.8) Beyond's bosses
+  ashmother: { model: 'e_wolf', height: 3.4, beast: true, tint: 0x5a504a, glow: [0.34, 0.12, 0.02] },
+  ondra: { model: 'l_vesper', height: 2.3, tint: 0x7a3038, glow: [0.24, 0.08, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } },
+  lookback: { model: 'b_stillness', height: 5.2, tint: 0x4a2a6a, glow: [0.22, 0.1, 0.36] },
 };
 /** Haven's people. */
 export const PEOPLE = {

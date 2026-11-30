@@ -1309,14 +1309,16 @@ function start(hot = {}) {
     for (const id of MAP_IDS) {
       const m = MAPS[id];
       if (!m.lacuna || id === world.map.id) continue;
-      const locked = m.unlock && world.questState(m.unlock) !== 'done';
+      const bLocked = m.beyond && (!world.beyondOpen(p) || (p.beyond || 0) < m.beyond); // (1.8) Beyond's contracts
+      if (m.beyond && !world.beyondOpen(p)) continue;
+      const locked = (m.unlock && world.questState(m.unlock) !== 'done') || bLocked;
       const known = id === 'glade' || m.bossOnly || (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id));
       if (m.unlock && locked && !world.questState(m.unlock)) continue; // (the Tear: unseen until the Telling Glass is on its way)
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'travel-row' + (known && !locked ? ' fit' : '');
       btn.disabled = !known || locked;
-      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : 'World tier V'}</span><span>${locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there from Sunmere'}</span>`;
+      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : m.beyond ? `Level ${m.level}` : 'World tier V'}</span><span>${bLocked ? `Reach level ${m.level} first` : locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there from Sunmere'}</span>`;
       btn.addEventListener('click', () => {
         setMode('play');
         applyNow({ type: 'travel', to: id });
@@ -5490,6 +5492,13 @@ function start(hot = {}) {
         sfx.ui();
         talentBadge();
         break;
+      case 'beyondUp':
+        // (1.8) a level past 100
+        hud.float(renderer, ev.x, 3.4, ev.z, `Level ${ev.level}`, 'word perfect');
+        hud.banner(`Level ${ev.level}`, ev.beyond === CONFIG.BEYOND.max ? 'As far past what you were as anyone has gone' : 'Beyond: a Beyond point for a skill rank past 20, and more power');
+        sfx.levelUp();
+        hintOnce('beyond', 'Beyond: in Lacuna, EXP now fills levels past 100. Each gives a Beyond point: hold Shift or Alt and press Q W E R to rank a skill past 20.', 10);
+        break;
       case 'wishUp':
         hud.float(renderer, ev.x, 3.2, ev.z, `Wishborne ${ev.wish}`, 'word perfect');
         sfx.levelUp();
@@ -6296,7 +6305,7 @@ function start(hot = {}) {
         hud.hint(`${ev.name || 'The Shattered Wilds'} opens from world tier ${['', 'I', 'II', 'III', 'IV', 'V'][ev.tier] || ev.tier}. Raise the world tier at the Waygate.`, 5);
         break;
       case 'mapLocked':
-        hud.hint(`${ev.name}: finish ${ev.quest} first.`, 5);
+        hud.hint(ev.level ? `${ev.name}: reach level ${ev.level} first (Beyond levels come from Lacuna, after Act I).` : `${ev.name}: finish ${ev.quest} first.`, 5);
         break;
       case 'merchantWait':
         talkNote = `"You've been shopping with my cousin, I can tell." Come back in ${Math.ceil(ev.left / 60)} minute${ev.left > 60 ? 's' : ''}.`;

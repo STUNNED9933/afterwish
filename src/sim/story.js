@@ -281,6 +281,13 @@ Object.assign(SIGNS, {
   l_n3: { map: 'watchtower', spot: [-14, 14], title: 'A mark on the stair', text: 'Burned into the third step of the watchtower: a circle broken in one place, like a ring that will not close. The Unbound\'s mark.\n\nUnder it, older and scratched with a knife: a crown with five points.' },
   l_n4: { map: 'glade', spot: [-22, -14], title: 'Where the birds will not sing', text: 'A hollow in the grass, the shape of someone small lying curled up. No bird sings near it.\n\nThe grass grows back every day. Every night something presses it flat again.' },
   l_carved: { map: 'cairnfold', spot: [20, -14], title: 'The carved cairn', text: 'The oldest cairn on the hills, taller than Rowan, grey and lichened. Cut into its face, fresh and pale, is a ring with a single line through it. The cuts are full of ash.\n\nYou put your hand on it.\n\nThe ash in the cuts goes dark and cold, and spills out like dust. The mark is only a scratch now.' },
+  // (1.8) Beyond's places
+  l_den1: { map: 'ashden', spot: [-10, 8], title: 'Gnawed bones', text: 'Deer, mostly. A cart-horse. A wolf-sized collar with a brass tag: BRISK, BRIGHTWATER FARM.\n\nThe ash on them is warm.' },
+  l_den2: { map: 'ashden', spot: [11, -6], title: 'A tally on a charred stump', text: 'Cut with a knife, in the Unbound\'s hand: forty marks, then a line, then forty more.\n\nSomebody was counting litters.' },
+  l_court1: { map: 'ashcourt', spot: [-11, 6], title: 'A camp order', text: 'BY ORDER OF THE MARSHAL: no one speaks of Vesper. No one speaks of the stranger. No one goes near the north wards after dark.\n\nUnderneath, smaller, in another hand: she cried, you know. Once. Nobody saw.' },
+  l_court2: { map: 'ashcourt', spot: [10, -8], title: "Ondra's map table", text: 'A map of Solenne with every Guild hall marked in ash. In the middle, in a careful circle, one word: DOOR.\n\nSomeone has drawn a small, neat question mark beside it, and then crossed it out.' },
+  l_circle1: { map: 'brokencircle', spot: [-12, 7], title: 'A broken ward-stone', text: 'Split clean through, from the inside.\n\nThe crack is shaped like an eye that has just started to open.' },
+  l_circle2: { map: 'brokencircle', spot: [12, -7], title: 'Scratched into the ground', text: 'IT ASKED WHAT I WANTED. I SAID NOTHING. IT SAID: EVERYONE WANTS SOMETHING.\n\nIt is the only writing here. Whoever wrote it did not finish the last letter.' },
   l_fell: { map: 'tear', spot: [-8, 6], title: 'Where Ilse fell', text: 'Grass grows here now, greener than the rest of the glade.\n\nJuni comes here sometimes, and does not say anything.' },
 });
 for (const id in SIGNS) SIGNS[id].id = id;
@@ -492,6 +499,30 @@ Object.assign(BOSS_LINES, {
     seeker: 'Run. It is more interesting when they run.',
     low: 'What are you? Nothing in this world can touch me.',
     death: 'Nothing... in this world...',
+  },
+  // (1.8) Beyond
+  ashmother: {
+    howl: 'The whole den howls with her.',
+    litter: 'Grey shapes pour out of the ash.',
+    pounce: 'She gathers herself, low and burning.',
+    low: 'The ash in her fur is burning now. She does not seem to mind.',
+    death: 'She lies down, and the embers in her go out one by one.',
+  },
+  ondra: {
+    grasp: 'Come. Let me see what surprised him.',
+    lattice: 'Every way out is a way in.',
+    seeker: 'He was always easy to surprise. I am not.',
+    cohort: 'To me.',
+    low: 'Interesting. Vesper said you were a three.',
+    death: 'Tell them... the door was never... ours...',
+  },
+  lookback: {
+    gaze: 'Something vast looks at you, and this time you look back.',
+    ward: 'The air folds shut around you.',
+    unmaking: 'The ground forgets it was ground.',
+    thralls: 'It calls, and what is left of the Unbound answers.',
+    low: 'It is pressing harder. So are you.',
+    death: 'It looks away. For the first time, something here is afraid of you.',
   },
   circlekeeper: {
     ward: 'The circle holds.',
@@ -887,6 +918,25 @@ export const QUESTS = {
     offer: 'Your first unwritten contract. Nothing is ever written down, so listen.\n\nThere is an old cairn on Cairnfold. Shepherds have found their way by it for three hundred years. Last week, someone carved it. The Unbound mark their roads; we think that is one of their marks, and the stones up there have been restless ever since.\n\nPut your hand on the carving and tell me what you feel. Only that.\n\nWhy you? Because when you touched the Telling Glass, the sand stood up. I would like to know what one of their marks does.',
     done: 'Well?\n\n(A keep of white stone, you tell her. People you think you knew.)\n\n...There is no keep of white stone in Lacuna. I have seen every map the crown owns.\n\nAnd the mark broke when you touched it. That makes twice: the Glass, and now this.\n\nHere. Every hand of the Ninth carries one. Don\'t show anyone. It does not exist.',
     reward: { exp: 0, gold: 36000, keys: 5, tickets: 7, dust: 30, item: 6 },
+  },
+  // (1.8) Beyond: Thessaly's unwritten contracts, for levels 150, 175 and 200
+  l_beyond1: {
+    giver: 'thessaly', level: 100, side: true, after: 'l_letter', beyond: 50, name: 'Unwritten: The Ash Mother', goal: { kill: 1, boss: 'ashmother' },
+    offer: 'You are not what you were when the Hounds found you. You are not even what you were before. Good. I have a use for that.\n\nEvery grey wolf had a mother. She is in a burnt hollow east of the woods, and she has not stopped whelping. Juni found the den. Juni would like to come. I have said no, and so, for once, has Rowan.\n\n(The Waygate will take you to the Ash Den.)',
+    done: 'The wolves on the east road lay down this morning and did not get up. No more grey ones, I think. Not from her.\n\nJuni wants to know if you brought her a tooth. Did you bring her a tooth? ...Of course you did.',
+    reward: { exp: 0, gold: 120000, keys: 10, tickets: 12, dust: 60, item: 6 },
+  },
+  l_beyond2: {
+    giver: 'thessaly', level: 100, side: true, after: 'l_beyond1', beyond: 75, name: 'Unwritten: Marshal Ondra', goal: { kill: 1, boss: 'ondra' },
+    offer: 'Vesper had a teacher. Marshal Ondra, who taught him everything except how to lose. She keeps the Unbound\'s camp on the north ridge, and she has been asking after the one who broke her student.\n\nShe will not be surprised, the way he was. Do not give her the chance to be anything at all.\n\n(The Waygate will take you to the Ash Court.)',
+    done: 'The camp is ash and the wards are down. The Crown will say the Ninth Hand did it. The Ninth Hand does not exist, so that is fine.\n\nSorrel has been reading her papers all night. He says one word keeps coming up: "door". He says it with the face he makes when he is right and wishes he were not.',
+    reward: { exp: 0, gold: 160000, keys: 12, tickets: 14, dust: 80, item: 6 },
+  },
+  l_beyond3: {
+    giver: 'thessaly', level: 100, side: true, after: 'l_beyond2', beyond: 100, name: 'Unwritten: What Looks Back', goal: { kill: 1, boss: 'lookback' },
+    offer: 'You shut a door on something once, at the watchtower. Ondra\'s papers say it has been leaning on the other side ever since, and the wards were never meant to hold it. Only to slow it down.\n\nI am not going to hedge this one. Go through the Circle, and make it stop looking.\n\n(The Waygate will take you to the Broken Circle.)',
+    done: 'It is quiet. Sorrel says the air over the ridge has gone ordinary, which he finds very disappointing and also wonderful.\n\nYou have gone past everything you were, Sprout. The Hounds would like you home for dinner. So would I, as it happens. Do not tell anyone.',
+    reward: { exp: 0, gold: 240000, keys: 16, tickets: 20, dust: 120, item: 6 },
   },
   l_contract: {
     giver: 'corve', level: 100, side: true, repeat: true, after: 'l_east', name: 'A Guild Contract', goal: { kill: 20, enemy: 'ashwolf' },

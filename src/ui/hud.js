@@ -7,7 +7,7 @@ import { holdToRank } from '../input.js'; // (0.91.1)
 // Plain DOM on top of the 3D canvas.
 import { itemIconInner, paintedIcon } from './itemicons.js';
 import { steadyRatings, signed } from '../power.js';
-import { AFFIXES, wishNeed } from '../sim/endgame.js';
+import { AFFIXES, wishNeed, beyondNeed } from '../sim/endgame.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext } from '../sim/defs.js';
@@ -44,6 +44,14 @@ const trackFolded = (() => {
 })();
 
 /** A quest's goal in a few words: "Defeat 12 Husks on the Greenwood Trail". */
+/** (1.8) A skill's rank pips: twenty in gold, and past 20 the Beyond ranks in violet. */
+export function rankPips(rank) {
+  let html = '';
+  if (rank <= CONFIG.MAX_RANK) for (let i = 0; i < CONFIG.MAX_RANK; i++) html += `<i class="${i < rank ? 'on' : ''}"></i>`;
+  else for (let i = 0; i < CONFIG.BEYOND.ranks; i++) html += `<i class="${i < rank - CONFIG.MAX_RANK ? 'on b' : 'b'}"></i>`;
+  return html;
+}
+
 export function goalText(q, tier = 0) {
   const t = q.perTier && tier && TIERS[tier] ? ` on world tier ${TIERS[tier].numeral}` : ''; // (0.58)
   return goalWords(q) + t;
@@ -246,7 +254,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const unit = damageUnit(world, a);
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
-  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">Rank ${rank} of ${CONFIG.MAX_RANK} &middot; ${b.cd.final.toFixed(1)} s cooldown${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
+  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
   html += unlocked ? '</div>' : ` &middot; unlocks at level ${a.unlock}</div>`;
   if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
@@ -279,6 +287,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   }
   if (augs.length) html += `<div class="tt-diff"><b>Augments</b>${augs.join('')}</div>`;
   if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: +${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
+  else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): +${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage. Every five Beyond ranks it looks a little more like what you are.</div>`;
   if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the calculation</div>`;
   return html;
 }
@@ -426,8 +435,15 @@ export class Hud {
     } else {
       $('xp-fill').style.transform = `scaleX(${maxed ? Math.min(1, (p.wishExp || 0) / wneed) : p.exp / need})`;
       $('xp-text').textContent = maxed ? `Wishborne ${p.wish || 0} · ${p.wishExp || 0} / ${wneed}` : `${p.exp} / ${need} EXP`;
-      $('level-badge').textContent = p.level;
+      $('level-badge').textContent = world.shownLevel ? world.shownLevel(p) : p.level; // (1.8) 100 + Beyond
+      if (world.beyondHere && world.beyondHere()) {
+        // (1.8) in Lacuna after Act I the bar fills Beyond levels
+        const bneed = beyondNeed(p.beyond || 0);
+        $('xp-fill').style.transform = `scaleX(${Math.min(1, (p.beyondExp || 0) / bneed)})`;
+        $('xp-text').textContent = `Beyond · level ${CONFIG.MAX_LEVEL + (p.beyond || 0)} · ${p.beyondExp || 0} / ${bneed}`;
+      }
     }
+    document.body.classList.toggle('beyond', (p.beyond || 0) > 0 && p.level >= CONFIG.MAX_LEVEL); // (1.8)
     if (p.gold !== this.lastGold || p.tickets !== this.lastTickets) {
       this.lastGold = p.gold;
       this.lastTickets = p.tickets;
@@ -501,15 +517,16 @@ export class Hud {
       const rank = p.ranks[s];
       if (rank !== slot.rank) {
         slot.rank = rank;
-        let html = '';
-        for (let i = 0; i < CONFIG.MAX_RANK; i++) html += `<i class="${i < rank ? 'on' : ''}"></i>`;
-        slot.pips.innerHTML = html;
+        slot.pips.innerHTML = rankPips(rank);
+        slot.el.classList.toggle('beyond-rank', rank > CONFIG.MAX_RANK); // (1.8)
       }
-      const show = p.skillPoints > 0 && !locked && rank < CONFIG.MAX_RANK && !p.possess; // (0.92) the Seraph is not ranked
+      const beyondUp = 'qwer'.includes(s) && rank >= CONFIG.MAX_RANK && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks && (p.beyondPts || 0) > 0; // (1.8)
+      const show = ((p.skillPoints > 0 && rank < CONFIG.MAX_RANK) || beyondUp) && !locked && !p.possess; // (0.92) the Seraph is not ranked
       slot.up.classList.toggle('hidden', !show);
       canRank = canRank || show;
     }
-    const note = canRank ? `${p.skillPoints} skill point${p.skillPoints === 1 ? '' : 's'} · Shift or Alt + Q W E R` : '';
+    const pts = p.skillPoints > 0 && Object.keys(p.ranks).some((k) => p.ranks[k] < CONFIG.MAX_RANK) ? `${p.skillPoints} skill point${p.skillPoints === 1 ? '' : 's'}` : `${p.beyondPts} Beyond point${p.beyondPts === 1 ? '' : 's'}`; // (1.8)
+    const note = canRank ? `${pts} · Shift or Alt + Q W E R` : '';
     if (note !== this.lastNote) {
       this.lastNote = note;
       $('sp-note').textContent = note;

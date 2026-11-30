@@ -220,6 +220,25 @@ export const MAPS = {
     roster: {}, spawns: 0, trees: 40, rocks: 8, boss: 'vesper',
     portals: [{ to: 'glade', angle: 0 }],
   },
+  // (1.8) Beyond: Thessaly's unwritten contracts, by the Waygate once your Beyond level is high enough (`beyond`)
+  ashden: {
+    name: 'The Ash Den', theme: 'storm', radius: 32, level: 150, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, beyond: 50,
+    blurb: 'A burnt hollow in the east woods, where every grey wolf was whelped',
+    roster: {}, spawns: 0, trees: 30, rocks: 20, boss: 'ashmother',
+    portals: [{ to: 'sunmere', angle: 0 }],
+  },
+  ashcourt: {
+    name: 'The Ash Court', theme: 'storm', radius: 32, level: 175, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, beyond: 75,
+    blurb: 'The Unbound\'s camp in the north ridge, and the one who taught Vesper',
+    roster: {}, spawns: 0, trees: 8, rocks: 40, boss: 'ondra',
+    portals: [{ to: 'sunmere', angle: 0 }],
+  },
+  brokencircle: {
+    name: 'The Broken Circle', theme: 'storm', radius: 34, level: 200, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, beyond: 100,
+    blurb: 'Behind the watchtower\'s wards, where something vast is still looking',
+    roster: {}, spawns: 0, trees: 0, rocks: 30, boss: 'lookback',
+    portals: [{ to: 'sunmere', angle: 0 }],
+  },
   deep10: {
     name: 'The Quiet', theme: 'quiet', radius: 42, level: 100, levelSpan: 0, deep: 10, song: 'starwell',
     blurb: 'Nothing, and room for it',

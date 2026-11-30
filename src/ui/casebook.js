@@ -171,6 +171,28 @@ const CASES = {
     rest: `Close in for the quake, round it for the topple.`,
     tips: [`Quake: a ring, safe close in.`, `Topple: a long line ahead.`, `Cairnfall: stones from above.`, `Stones: two Cairn Walkers, below 60%.`],
   },
+  // (1.8) Beyond
+  ashmother: {
+    seen: `In a burnt hollow east of the woods: a wolf the size of a cart, ash in her fur, and grey pups tumbling round her feet.`,
+    hints: [`Her howl is a ring: close in is safe.`, `She pounces in a straight line, and it can be parried.`, `Below most of her health, embers fall where you stand.`],
+    lore: `The first wolf the Unbound put the ash in, grown huge on it. Every grey wolf on the roads round Sunmere was hers. Juni found the den, and wanted a tooth.`,
+    rest: `Close in for the howl, parry the pounce, keep moving through the embers.`,
+    tips: [`Howl: a ring, safe close in.`, `Pounce: a line, parryable.`, `Litter: three ashen wolves at a time.`, `Cinders: falling embers, from 70%.`],
+  },
+  ondra: {
+    seen: `At the Unbound's camp on the north ridge: a tall woman in Vesper's colours, but darker, who does not look surprised by anything.`,
+    hints: [`Her grasp pulls you in: step out of the circle before it closes.`, `The lattice is a cross of four lines.`, `Below 60% she sends seeking cinders; parry them.`],
+    lore: `Marshal Ondra, who taught Vesper everything except how to lose. Her papers say one word over and over: door.`,
+    rest: `Out of the grasp, between the lines, parry the seekers.`,
+    tips: [`Grasp: a circle that pulls.`, `Lattice: a cross of four lines.`, `Seekers: parryable, from 60%.`, `Ashfall: from 40%.`],
+  },
+  lookback: {
+    seen: `Behind the watchtower's wards, where the air folds: something vast, and an eye-shaped absence where its face should be.`,
+    hints: [`The ward is a ring: close in is safe.`, `Its gaze is a cross of four wide lines.`, `Below 60% the ground forgets itself under you; keep moving.`],
+    lore: `The thing on the other side of the Circle. It looked at you once, and you shut the door. Ondra's papers say it has been leaning on that door ever since.`,
+    rest: `Close in for the ward, between the lines of the gaze, never still.`,
+    tips: [`Ward: a ring, safe close in.`, `Gaze: a cross of four lines.`, `Unmaking: falling void, from 60%.`, `Seekers: parryable, from 35%.`],
+  },
   circlekeeper: {
     seen: `At the top of the ridge, in a circle of ash that the wind will not move: someone in the Unbound's colours, and behind them, something looking.`,
     hints: [`The ward is a ring: close in is safe.`, `Below half, its gaze is a cross of four lines.`, `It calls its thralls. Take the fight away from them.`],
@@ -448,7 +470,7 @@ export const GROUPS = [
   { title: 'Strays', ids: ['wishthief', 'oathshade'] },
   { title: 'Caelum', sub: 'the Granted', ids: ['answered', 'cantor', 'thurifer', 'colossus', 'veiled', 'wishmote', 'ianitor', 'arbiter', 'desiderium', 'fiat'] },
   { title: 'Those who wait', ids: ['boss', 'boss2', 'boss3', 'herald'] },
-  { title: 'Lacuna', sub: "Sorrel's notes", ids: ['ashwolf', 'thornhog', 'cairn', 'thrall', 'acolyte', 'cairnlord', 'vesper', 'circlekeeper'] }, // (1.7) Chapter 2
+  { title: 'Lacuna', sub: "Sorrel's notes", ids: ['ashwolf', 'thornhog', 'cairn', 'thrall', 'acolyte', 'cairnlord', 'vesper', 'circlekeeper', 'ashmother', 'ondra', 'lookback'] }, // (1.7) Chapter 2, (1.8) and Beyond's
   // The six Primordials. The note under the name shows once one of the five below the Starwell is met.
   { title: 'Arcana Mundi', sub: 'the secrets of the world', ids: ['asker', 'cinder', 'undertow', 'rootmother', 'choir', 'stillness'],
     note: 'Six of them. The star was only the one that fell.', noteAfter: ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'] },

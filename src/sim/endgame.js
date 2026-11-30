@@ -99,6 +99,11 @@ export const WISH_STATS = {
 };
 export const WISH_IDS = Object.keys(WISH_STATS);
 /** EXP for the next Wishborne level (a little more each time). */
+/** (1.8) EXP for the next Beyond level (levels 101 to 200, earned in Lacuna). */
+export function beyondNeed(b) {
+  return Math.round(expToNext(CONFIG.MAX_LEVEL - 1) * 10 * (1 + 0.04 * b)); // about 4 minutes of Lacuna for 101, 20 for 200
+}
+
 export function wishNeed(w) {
   return Math.round(expToNext(CONFIG.MAX_LEVEL - 1) * 0.6 * (1 + 0.03 * w));
 }

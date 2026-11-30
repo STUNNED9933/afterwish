@@ -2572,11 +2572,11 @@ function start(hot = {}) {
     if (talkTo === 'tomashusk') return renderTomasHusk();
     if (talkTo === 'crack') return renderCrack(); // (1.0) the Verge
     if (talkTo === 'tear') { // (1.7) Lacuna's tear: what it is, as far as anyone can say
-      $('talk-role').textContent = world.map && world.map.id === 'tear' ? 'Where Ilse fell' : 'The Tear Glade';
+      $('talk-role').textContent = world.map && world.map.id === 'tear' ? 'Where the Unbound wait' : 'The Tear Glade';
       $('talk-name').textContent = 'The tear';
       $('talk-keys').classList.add('hidden');
       $('talk-quests').innerHTML = '';
-      $('talk-line').textContent = world.questState('l_vesper') === 'done' ? 'It is narrower than it was. Since the day Ilse fell it has been closing, a hair at a time, the way a cut closes. When you stand near it the fog at the edge of your sight goes still, and listens.' : SIGNS.l_tear.text;
+      $('talk-line').textContent = world.questState('l_vesper') === 'done' ? 'It is narrower than it was. Since the day Vesper tore it open it has been closing, a hair at a time, the way a cut closes. If you look into it too long you can still see them: rows of shapes on a grey plain, standing very still. Waiting.' : SIGNS.l_tear.text;
       return;
     }
     if (world.keepVisit && (talkTo === 'keepaltar' || talkTo === 'seraph' || talkTo === 'wishes' || String(talkTo).startsWith('hall_') || WORKS[talkTo] || SETTLERS[talkTo])) {
@@ -5705,8 +5705,8 @@ function start(hot = {}) {
         hud.banner('The Asker grows', ev.grown ? `From everything that was wanted of it (${ev.grown})` : 'Nothing was wanted of it: it is only light now');
         break;
       case 'lacunaSurge':
-        // (1.8) Ilse falls, and everything the crossing took comes back at once
-        hud.banner('Everything comes back', 'Your strength, all of it, and more than you remember');
+        // (1.8.6) Vesper tears the rift open: the Unbound behind it, and your strength back through it
+        hud.banner('The tear is open', 'Your strength comes back through it, all of it. So do they.');
         hud.screenFlash(0.9);
         sfx.wave(true);
         playMoment('l_vesper:surge');

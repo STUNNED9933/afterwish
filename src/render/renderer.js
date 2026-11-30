@@ -2667,6 +2667,19 @@ export class Renderer {
         this.burst(ev.x, 1, ev.z, { count: ev.boss ? 60 : 16, color: ev.boss ? COLORS.ember : 0xb99aa5, speed: ev.boss ? 12 : 6, up: ev.boss ? 9 : 4, size: ev.boss ? 1.6 : 1, life: ev.boss ? 1 : 0.5 });
         if (ev.boss) this.shake = 0.8;
         break;
+      case 'lacunaSurge': // (1.8.6) the tear ripped open
+        if (ev.cx != null) {
+          for (let k = 0; k < 3; k++) this.flash(this.ringGeo(), { x: ev.cx, z: ev.cz, y: 0.2, color: k === 1 ? 0xffe2a0 : 0xb07aff, from: 0.5, to: 10 + 6 * k, dur: 0.6 + 0.3 * k, opacity: 1 });
+          this.burst(ev.cx, 1.5, ev.cz, { count: 80, color: 0xb07aff, speed: 10, up: 8, gravity: 4, life: 1.2, size: 1.4 });
+        }
+        this.shake = Math.max(this.shake, 1.2);
+        break;
+      case 'feint': { // (1.8.6) it broke off: a flick of light where it stands
+        const fe = this.enemyMeshes && this.enemyMeshes.get ? this.enemyMeshes.get(ev.id) : null;
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.15, color: 0xffffff, from: 2.2, to: 0.6, dur: 0.22, opacity: 0.9 });
+        if (fe) fe.hitFlash = 0.25;
+        break;
+      }
       // (1.8) Dimension Step
       case 'limitStart':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xe8d6ff, from: 14, to: 0.5, dur: 0.35, opacity: 0.9 });

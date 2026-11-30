@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Unbound, and villains who fight dirty (1.8.7)
+
+- **Ilse lives.** At the Tear, when Vesper is down to half, he drives his blade into the rift and tears it open. Behind it: a grey plain, the Unbound standing in rows, more than you can count, and something vast that turns to look at you. The first of them come through to fight beside him, and through the open tear your strength comes back, all of it, at once. Afterwards the army is still there, waiting for a door. Every line that mourned Ilse is rewritten: *Flowers for Ilse* is now *Six Steps* (Juni and the bootprints at the scorch line), and *Dear Hesta* is Ilse's own letter, asking her sister to come inside the walls.
+- **Villains fight dirty.** Vesper, Marshal Ondra, What Looks Back, the Circle-Keeper, the Ash Mother and the Cairn-Lord (and, a little, the Granted and the Wish itself) sometimes strike early, sometimes hold a blow to wait you out, and sometimes **feint**: the warning breaks off halfway (a flick of white light) and something else comes, faster. They barely pause between blows, less and less as they are hurt.
+- **Lacuna rises with you.** Its foes are matched to how strong your gear, talents and Wishborne have made you (nearly all the way past the hero it was tuned for), so no build walks through it, at 25% strength or at full. Beyond levels still let you outgrow it. What a Lacuna boss calls to its side is now as dangerous as it is, and Lacuna hits a little harder overall.
+
 ### Ponds that stay put (1.8.6)
 
 - **No more lakes appearing.** A map's ponds and ground cover no longer shift as the story moves people around (walking Tam and Elsie home rebuilt the Brightwater Road with a pond under Elsie). Water also keeps clear of every spot the story uses.

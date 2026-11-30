@@ -103,6 +103,15 @@ rarity's colour. Immortals each a bespoke picture; Eternals white and red with a
 - **The crack is violet on both sides; skill indicators are per slot** (Auto, Always, Never).
 - **Hills** (drawn only, docs/design/elevation.md) and **each town its own look** (`src/render/towns.js`).
 
+## 1.8.7: the Unbound
+
+- Ilse no longer dies. The surge beat is Vesper tearing the rift open at half health (`l_vesper:surge`): the Unbound
+  army and What Looks Back are seen behind it, five Unbound come through, and the hero's strength returns through the
+  open tear. `l_flowers` is now *Six Steps*, `l_hesta` is Ilse's letter (giver `ilse`).
+- Villains have `cunning` (defs.js, end): early or held blows, feints (`e.feintAt`, a `feint` event), shorter pauses.
+- Lacuna's foes follow the hero's power (`p.powAd`, `p.powHp` against `CONFIG.LACUNA_REF`), and its bosses' adds
+  carry the camp's power (`e.campHp`, `e.campDmg`). `LACUNA_POWER` is 440 health and 5.6 damage.
+
 ### Open, for Ko Ko
 - Act II of Chapter 2: not designed yet. Threads left open for it: the white cloth and the keep of white stone (a
   memory of Votum), the crown under the Unbound's mark, the place where the birds won't sing, what looked through

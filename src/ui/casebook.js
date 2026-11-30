@@ -160,7 +160,7 @@ const CASES = {
   vesper: {
     seen: `A man in grey, at ease in the middle of a fight, as if he has been watching it for a year. He has.`,
     hints: [`Grasp pulls you in: be ready to dodge out of what comes next.`, `Below six tenths, the tear opens in a cross of four lines. Stand between them.`, `He calls his wolves. Put them down fast, or fight him where they cannot follow.`],
-    lore: `Vesper of the Unbound, probably a high officer of theirs. He put the ash in the wolves, and watched the tear for a year to see what had come through it. He wanted the body that broke the Guild's sand. Ilse stepped in front of his blow.`,
+    lore: `Vesper of the Unbound, probably a high officer of theirs. He put the ash in the wolves, and watched the tear for a year to see what had come through it. He wanted the body that broke the Guild's sand. At the end he tore the rift open and showed everyone what was waiting behind it: an army, and something that looked back.`,
     rest: `Out of his grasp, between the lines of the tear, and kill the wolves first.`,
     tips: [`Grasp: a circle where you stand that pulls you in.`, `Cinders: falling ash that leaves burning ground.`, `Tear: a cross of four lines, below 60%.`, `Seekers: lights that follow you, below 40%.`, `Pack: two ashen wolves at a time.`],
   },

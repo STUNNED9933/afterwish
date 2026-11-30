@@ -951,3 +951,13 @@ export function buildWave(n, rng) {
   }
   return list;
 }
+
+// (1.8.6) The villains who fight dirty: their blows sometimes come early or are held to wait you out, some are
+// feints that break off into something else, and they barely pause between them (world.js startWindup, 'windup').
+// 0 to 1. The Granted and the Wish itself a little; the Unbound most of all, and what stands behind them.
+for (const [id, c] of Object.entries({ vesper: 0.8, ondra: 0.9, lookback: 1, circlekeeper: 0.6, ashmother: 0.5, cairnlord: 0.35 })) if (ENEMIES[id]) ENEMIES[id].cunning = c;
+for (const e of Object.values(ENEMIES)) {
+  if (e.boss && e.granted && !e.cunning) e.cunning = 0.5;
+  if (e.final && !e.cunning) e.cunning = 0.6;
+}
+

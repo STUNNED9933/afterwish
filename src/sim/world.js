@@ -769,6 +769,8 @@ export class World {
     // stronger: up to +42% health and power (lacuna/memory.js)
     const echo = echoOf(p.lacunaEcho);
     if (echo > 0 && !p.possess) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + echo)); p.stats.ad = Math.round(p.stats.ad * (1 + echo)); }
+    p.powAd = p.stats.ad; // (1.8.6) how strong you are, before Beyond and Lacuna (lacunaFoeScale)
+    p.powHp = p.stats.maxHp;
     // (1.8) Beyond: past 100, mostly damage
     if (p.level >= CONFIG.MAX_LEVEL && p.beyond > 0 && !p.possess) {
       p.stats.ad = Math.round(p.stats.ad * (1 + CONFIG.BEYOND.ad * p.beyond));
@@ -4632,7 +4634,7 @@ export class World {
   }
 
   /**
-   * (1.8) Dimension Step, the limit break (V): open once Ilse has fallen (l_vesper), anywhere but the trials,
+   * (1.8) Dimension Step, the limit break (V): open once the tear has been torn open (l_vesper), anywhere but the trials,
    * the Ring and the Seraph.
    */
   limitOpen(p = this.player) {
@@ -4881,7 +4883,7 @@ export class World {
   /** null (never taken) | 'active' | 'ready' (go and hand it in) | 'done' */
   /**
    * (1.8) How much of the hero's strength is theirs in Lacuna: the crossing took most of it. It comes back a little
-   * with each step of the story (LACUNA_MIGHT), and all at once when Ilse falls at the Tear (p.lacunaSurge, then
+   * with each step of the story (LACUNA_MIGHT), and all at once when Vesper tears the rift open (p.lacunaSurge, then
    * l_vesper). 1 everywhere else.
    */
   lacunaMight() {
@@ -4897,6 +4899,17 @@ export class World {
   /** (1.8) Lacuna's foes match the hero's strength there, though never all the way down: a weak hero has a real fight. */
   lacunaFoeScale() {
     const f = this.lacunaMight();
+    // (1.8.6) matched to how strong your gear, talents and Wishborne have made you (powAd/powHp, before Beyond
+    // and before the crossing took its share): past the Eternal-level-10 hero it was tuned for, Lacuna rises with
+    // you, nearly all the way, so no build walks through it. Beyond still lets you outgrow it.
+    const R = CONFIG.LACUNA_REF, p = this.player;
+    const gh = 1 + Math.max(0, (p.powAd || R.ad) / R.ad - 1) * R.follow;
+    const gd = 1 + Math.max(0, (p.powHp || R.hp) / R.hp - 1) * R.follow;
+    const k0 = this.lacunaScaleRaw(f);
+    return { hp: k0.hp * gh, dmg: k0.dmg * gd };
+  }
+
+  lacunaScaleRaw(f) {
     if (f >= 1) {
       // (1.8) at full strength, they rise with your Beyond levels, a little slower than you do
       const b = this.player.level >= CONFIG.MAX_LEVEL ? this.player.beyond || 0 : 0;
@@ -5539,6 +5552,7 @@ export class World {
     }
     e.maxHp = e.hp = Math.round(e.maxHp * hp);
     e.dmgMult *= dmg;
+    if (LM) { e.campHp = hp; e.campDmg = dmg; } // (1.8.6) so what it calls to its side in Lacuna is a real threat too
     e.expValue *= exp;
     e.goldValue = Math.round(e.goldValue * exp * (e.bars ? CAELUM.bossLoot.gold : 1)); // (0.71.1) a Granted pays for its hundred bars
     if (e.elite && e.elite.includes('shielded')) e.shield = e.maxShield = Math.round(e.maxHp * 0.4);
@@ -9124,7 +9138,7 @@ export class World {
     if (id === 'odile') return !tobinDone; // she stays in the garden (0.47)
     if (n.onlyFlag === 'tobin') return tobinDone; // Lark has her stall
     if (n.onlyAfter) return this.afterWish(p) && !p.tomasMet && !(p.choices && p.choices.scarf === 'rest'); // laid to rest, he does not come home
-    // (1.7) Chapter 2: here once a quest is done (Thessaly), gone once one is over (Ilse, after the Tear)
+    // (1.7) Chapter 2: here once a quest is done (Thessaly), gone once one is over
     const st = (q) => this.as(this.heroes[0], () => this.questState(q));
     if (n.showAfter && st(n.showAfter) !== 'done') return false;
     if (n.hideAfter && (st(n.hideAfter) === 'ready' || st(n.hideAfter) === 'done')) return false;
@@ -10320,6 +10334,16 @@ export class World {
     e.t = 0;
     const wind = atk.windup * (e.enraged ? 0.82 : 1) * (e.swift ? 0.75 : 1);
     e.dur = e.pace < 1 ? Math.max(Math.min(wind, 0.3), wind * e.pace) : wind; // (0.65) faster on later tiers, never under 0.3 s
+    e.feintAt = 0;
+    const cun = e.def.cunning || 0;
+    if (cun > 0 && !isChain && atk.shape !== 'call') {
+      // (1.8.6) a villain who fights dirty: sometimes the blow comes early, sometimes it is held to wait you out,
+      // and sometimes it is a feint: halfway through it breaks off into something else, fast (see 'windup')
+      const r = this.rng();
+      if (r < 0.34 * cun) e.dur = Math.max(0.35, e.dur * (0.5 + 0.15 * this.rng()));
+      else if (r < 0.48 * cun) e.dur *= 1.3;
+      if (!atk.leap && this.rng() < 0.3 * cun) e.feintAt = e.dur * (0.4 + 0.25 * this.rng());
+    }
     e.chaseT = 0;
     e.aim = dAtan2(p.z - e.z, p.x - e.x);
     e.facing = e.aim;
@@ -10625,6 +10649,11 @@ export class World {
         o.summoner = e.id;
         if (e.animusNeed) o.animusNeed = e.animusNeed; // (0.64) the Granted's own ask the same
         if (e.pace) this.setPace(o, e.pace, e.tempo, e.move); // (0.65) and keep their pace
+        if (e.campHp) {
+          // (1.8.6) in Lacuna, as dangerous as the one who called them (and a third as sturdy)
+          o.maxHp = o.hp = Math.round(o.maxHp * e.campHp * 0.35);
+          o.dmgMult *= e.campDmg;
+        }
         o.exp = 0;
         o.expValue = 0;
         o.goldValue = 0;
@@ -10672,8 +10701,10 @@ export class World {
       this.startWindup(e, (e.kitDef || e.def).attackByName[atk.chain], true);
     } else {
       e.state = 'recover';
-      e.t = atk.recover * (e.tempo || 1);
-      e.atkCd = (e.def.atkCd[0] + this.rng() * (e.def.atkCd[1] - e.def.atkCd[0])) * (e.tempo || 1);
+      const cun = e.def.cunning || 0; // (1.8.6) a villain who fights dirty barely pauses, and less as it is hurt
+      const press = cun ? 1 - cun * (0.25 + 0.25 * (1 - e.hp / Math.max(1, e.maxHp))) : 1;
+      e.t = atk.recover * (e.tempo || 1) * press;
+      e.atkCd = (e.def.atkCd[0] + this.rng() * (e.def.atkCd[1] - e.def.atkCd[0])) * (e.tempo || 1) * press;
     }
   }
 
@@ -10929,11 +10960,30 @@ export class World {
     }
     if (e.def.asker && e.hp > 0) this.askerCheck(e);
     if (e.type === 'vesper' && e.hp > 0 && e.hp < e.maxHp * 0.5 && !p.lacunaSurge && this.lacunaMight() < 1) {
-      // (1.8) Ilse steps in front of his blow, and everything the crossing took comes back at once
+      // (1.8.6) Vesper drives his blade into the tear and rips it open: behind it the Unbound, rank on rank, and
+      // something vast looking through. The first of them come out; and through the open tear everything the
+      // crossing took from you comes back at once.
       p.lacunaSurge = true;
       this.recalcStats();
       p.hp = p.stats.maxHp;
-      this.emit('lacunaSurge', { x: p.x, z: p.z });
+      const crack = this.obstacles.find((o) => o.id === 'tear');
+      const cx = crack ? crack.x : e.x, cz = crack ? crack.z : e.z;
+      ['acolyte', 'thrall', 'acolyte', 'thrall', 'thrall'].forEach((type, i) => {
+        const a = (i / 5) * TAU;
+        const c = this.clampToArena(cx + dCos(a) * 2.5, cz + dSin(a) * 2.5, 1);
+        const o = this.spawnEnemy(type, { x: c.x, z: c.z, level: e.level });
+        o.x = o.px = c.x;
+        o.z = o.pz = c.z;
+        if (e.campHp) { o.maxHp = o.hp = Math.round(o.maxHp * e.campHp * 0.35); o.dmgMult *= e.campDmg; }
+        o.summoner = e.id;
+        o.exp = o.expValue = o.goldValue = 0;
+        o.noLoot = true;
+        o.home = null;
+        o.aggro = true;
+        o.state = 'chase';
+        this.emit('spawn', { id: o.id, x: c.x, z: c.z });
+      });
+      this.emit('lacunaSurge', { x: p.x, z: p.z, cx, cz });
     }
     if (e.def.final && e.hp > 0) {
       // The final boss fights in three phases: new attacks at two thirds and one third health.
@@ -11406,6 +11456,26 @@ export class World {
             e.tele.cue = remain <= CONFIG.PARRY_CUE_LEAD;
           }
           e.cue = remain <= CONFIG.PARRY_CUE_LEAD ? 1 : 0;
+          if (e.feintAt && e.t >= e.feintAt) {
+            // (1.8.6) a feint: it breaks off, and something else comes, quicker than it should
+            e.feintAt = 0;
+            this.removeTelegraph(e);
+            e.cue = 0;
+            this.emit('feint', { id: e.id, x: e.x, z: e.z });
+            const next = this.chooseAttack(e, d);
+            if (next && next !== atk && next.shape !== 'call') {
+              this.startWindup(e, next, true);
+              e.dur = Math.max(0.35, e.dur * 0.65);
+              if (e.tele) e.tele.dur = e.dur;
+              if (e.teles) for (const t of e.teles) t.dur = e.dur;
+            } else {
+              this.startWindup(e, atk, true); // the same blow again, from the start, faster
+              e.dur = Math.max(0.35, e.dur * 0.6);
+              if (e.tele) e.tele.dur = e.dur;
+              if (e.teles) for (const t of e.teles) t.dur = e.dur;
+            }
+            break;
+          }
           if (remain <= 0) this.resolveAttack(e, atk);
           break;
         }
@@ -11820,7 +11890,7 @@ inTown() {
     const actor = this.cur;
     const p = this.player;
     this.radius = map.radius;
-    p.lacunaSurge = false; // (1.8) Ilse's fall is only ever in that fight
+    p.lacunaSurge = false; // (1.8) the tear torn open: only ever in that fight
     if (p.limitT > 0) { p.limitT = 0; p.limitMarks = null; } // (1.8) a Step never crosses a map
     this.stopT = 0;
     if (p.stats) this.recalcStats(); // (1.8) Lacuna takes most of your strength, and the crack gives it back

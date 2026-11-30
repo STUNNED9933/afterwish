@@ -102,11 +102,11 @@ Object.assign(NPCS, {
     greetBy: [['l_sprout', "Sprout. Have you eaten? No? Ilse will have something to say about that. What do you need?"], ['l_asking', "Sprout. House rules: boots off at the door, Juni gets the last biscuit, and nobody goes to the glade alone. What do you need?"], ['l_vesper', "Sprout. ...I keep setting five places at the table. Sit down a minute. Then go and do something useful. She'd want that."], ['l_letter', "The Ninth Hand. Hounds and all. Ilse would have laughed herself sick. What do you need, partner?"]],
   },
   ilse: {
-    name: 'Ilse', role: "The Hounds' healer", map: 'sunmere', at: [-6.6, 0.2], hideAfter: 'l_vesper',
+    name: 'Ilse', role: "The Hounds' healer", map: 'sunmere', at: [-6.6, 0.2],
     look: { robe: 0xe8e2d4, trim: 0xa02a2a, hair: 0xc8a060, scale: 0.98 },
     greet: 'Sit still a moment. Let me look at you.\n\nWhere did you come from? No, don\'t try. It will come back, or it won\'t. Either way, you\'re here now.',
     idle: 'Drink some water. Then go and do whatever you were about to do.',
-    greetBy: [['l_telling', "Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Your grip is better than last month, though. It's coming back, whatever it is. Juni says you eat like a wolf. Good."]],
+    greetBy: [['l_vesper', "Sit. You're bleeding and you haven't noticed.\n\n...I saw what was behind that tear. So did you. We'll talk about it when your hands stop shaking. Mine too."], ['l_telling', "Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Your grip is better than last month, though. It's coming back, whatever it is. Juni says you eat like a wolf. Good."]],
   },
   juni: {
     name: 'Juni', role: "The Hounds' scout", map: 'sunmere', at: [-2.0, 2.8],
@@ -120,7 +120,7 @@ Object.assign(NPCS, {
     look: { robe: 0x2f5a3a, trim: 0xd8c07a, hair: 0x6a6a6a, scale: 1.08 },
     greet: 'The tear in the glade has not closed. Torn air should heal like skin. That one has decided not to.\n\nCome and tell me if it changes.',
     idle: 'Hm? No, nothing for you. I am thinking. You can stay, if you think quietly.',
-    greetBy: [['l_lesson', "You felt the tear. I have written four pages about it and understood none of them. Come back when you feel anything else."], ['l_vesper', "The tear closed when she fell. I have not decided yet whether that means anything. I think it does."]],
+    greetBy: [['l_lesson', "You felt the tear. I have written four pages about it and understood none of them. Come back when you feel anything else."], ['l_vesper', "Rows. They stood in rows. Raiders don't stand in rows; soldiers do. And they waited for him to open the door, which means they can't open it themselves. Yet. I have written that word down and underlined it twice."]],
   },
   corve: {
     name: 'Magistra Corve', role: 'Reader of the Telling Glass', map: 'sunmere', at: [5.4, -2.6],
@@ -141,7 +141,7 @@ Object.assign(NPCS, {
     look: { robe: 0xc8ccd6, trim: 0x5a3a7a, hair: 0x2a2a2a, scale: 1.05 },
     greet: 'Ignore her. She read a nine and has been unbearable ever since.\n\n...You really broke the sand? Huh.',
     idle: 'We\'re busy. Probably.',
-    greetBy: [['l_vesper', "We heard about Ilse. ...She patched me up once, after the Brightwater job, and wouldn't take a coin. I'm sorry."]],
+    greetBy: [['l_vesper', "We heard about the glade. An army behind the tear, they're saying, and something bigger behind that.\n\n...Tell me they're exaggerating. No? Great. Wonderful."]],
   },
   thessaly: {
     name: 'Thessaly', role: 'of the Ninth Hand', map: 'sunmere', at: [6.8, 3.2], showAfter: 'l_vesper',
@@ -163,7 +163,7 @@ Object.assign(NPCS, {
     idle: 'Is it far? My leg gets tired.',
   },
   hesta: {
-    name: 'Hesta', role: "Ilse's sister, at Brightwater", where: 'brightwater', hide: [30, -9], find: true, findLabel: "Give her Rowan's letter",
+    name: 'Hesta', role: "Ilse's sister, at Brightwater", where: 'brightwater', hide: [30, -9], find: true, findLabel: "Give her Ilse's letter",
     look: { robe: 0x7a6a8a, trim: 0xe8e2d4, hair: 0xc8a060, scale: 0.97 },
     greet: 'A woman is setting a river stone on the shrine by the lake. She has Ilse\'s hair, and Ilse\'s way of looking at you as if checking for wounds.\n\n"You\'re the stranger. From the Hounds. She wrote about you."',
     idle: 'Take a stone for the shrine if you like. Everyone needs a little luck.',
@@ -288,7 +288,7 @@ Object.assign(SIGNS, {
   l_court2: { map: 'ashcourt', spot: [10, -8], title: "Ondra's map table", text: 'A map of Solenne with every Guild hall marked in ash. In the middle, in a careful circle, one word: DOOR.\n\nSomeone has drawn a small, neat question mark beside it, and then crossed it out.' },
   l_circle1: { map: 'brokencircle', spot: [-12, 7], title: 'A broken ward-stone', text: 'Split clean through, from the inside.\n\nThe crack is shaped like an eye that has just started to open.' },
   l_circle2: { map: 'brokencircle', spot: [12, -7], title: 'Scratched into the ground', text: 'IT ASKED WHAT I WANTED. I SAID NOTHING. IT SAID: EVERYONE WANTS SOMETHING.\n\nIt is the only writing here. Whoever wrote it did not finish the last letter.' },
-  l_fell: { map: 'tear', spot: [-8, 6], title: 'Where Ilse fell', text: 'Grass grows here now, greener than the rest of the glade.\n\nJuni comes here sometimes, and does not say anything.' },
+  l_fell: { map: 'tear', spot: [-8, 6], title: 'The scorch line', text: 'A long black scar across the grass, where the tear was torn open. Nothing grows on it.\n\nAt one end, pressed into the burnt ground: bootprints, in rows, coming out. They stop after six steps, as if whoever made them was called back.' },
 });
 for (const id in SIGNS) SIGNS[id].id = id;
 export const SIGN_IDS = Object.keys(SIGNS);
@@ -418,7 +418,7 @@ export const STORY_SO_FAR = [
   { after: 'l_wake', title: 'Lacuna', text: 'Through the crack is another world, Lacuna: bright, busy, full of ordinary magic. You woke in a glade beside a tear in the air, with a fog where your memories should be and most of your strength gone. Four adventurers, the Iron Hounds, found you.' },
   { after: 'l_asking', title: 'The Hounds', text: 'Nobody came looking for you. Rowan, Ilse, Juni and Sorrel kept you anyway. Juni named you Sprout.' },
   { after: 'l_telling', title: 'Three, and no colour', text: 'In Lacuna everyone\'s magic is read once, by the Guild\'s Telling Glass, and it is fixed for life. Yours read three, and the sand took no colour at all. Then the grains you had touched turned black and stood up in a row.' },
-  { after: 'l_vesper', title: 'When it counted', text: 'A year later, Vesper of the Unbound came for you at the glade. Ilse stepped in front of his blow. Something woke in you when she fell, and Vesper did not survive it.' },
+  { after: 'l_vesper', title: 'When it counted', text: 'A year later, Vesper of the Unbound came back to the glade and tore the rift wide open. Behind it stood an army, rank on rank, and something vast that turned to look at you. Your strength came back through the open tear all at once, and Vesper did not survive the day. The army is still there.' },
   { after: 'l_letter', title: 'The Ninth Hand', text: 'Ash in the beasts made a ring around Sunmere. At the watchtower something vast looked at you through the Unbound\'s wards, and something in you shut the door on it. Thessaly of the Ninth Hand asked you and the Hounds to join them. That is where the story stands.' },
 ];
 
@@ -447,35 +447,36 @@ export const MOMENTS = {
     ['juni', 'The wolves are back at the glade. Grey ones. Rowan has his serious face on.'],
   ],
   'l_vesper:surge': [
-    ['', 'Vesper\'s blade comes down at you, and Ilse is in front of it.'],
-    ['', 'She falls. And everything the crossing took from you, all of it, comes back at once. More than you remember having.'],
-    ['', 'Vesper stops. For the first time, he looks unsure.'],
+    ['', 'Vesper staggers back to the tear, and drives his blade into it.'],
+    ['', 'It rips open like cloth. Behind it: a grey plain, and on the plain the Unbound, rank on rank, more than you can count. Over them, something vast turns, slowly, to look at you.'],
+    ['', 'Vesper laughs. "You thought I was the danger? I am only the one they sent ahead to hold the door."'],
+    ['', 'Through the open tear, everything the crossing took from you comes rushing back. All of it, and more than you remember having.'],
+    ['rowan', 'Hounds! They\'re coming through. Hold the line, and keep them off Sprout!'],
   ],
   'l_vesper:ready': [
-    ['', 'Vesper falls, and does not get up. For a moment the glade is very quiet.'],
-    ['juni', 'Ilse? Ilse. Get up. You always get up first.'],
-    ['ilse', 'Let me see you. ...There. Better?'],
-    ['', 'She does not say anything after that.'],
-    ['rowan', 'Sprout. Look at me. Whatever came out of you when she fell, it\'s gone quiet now. Good. Let it.'],
-    ['sorrel', 'The tear is closing. For the first time in a year, it is closing.'],
+    ['', 'Vesper falls. Behind him the tear shudders. The army on the grey plain has stopped, and is watching.'],
+    ['rowan', 'That\'s not a war band. That\'s an army.'],
+    ['sorrel', 'And they know exactly which door to use. ...It\'s closing. Slowly. It is closing.'],
+    ['juni', 'Did everyone else see the eye? Please tell me everyone else saw the eye.'],
+    ['ilse', 'Sprout. Let me see you. ...You\'re shaking. That\'s allowed.'],
   ],
   'l_flowers:ready': [
-    ['', 'Later, Juni comes with an armful of yarrow and sits down in the grass where it grows greener than the rest.'],
-    ['juni', 'Hi, Ilse. I brought yarrow. Don\'t laugh.'],
-    ['', 'She sits a long time. You sit with her. The tear does not open.'],
-    ['juni', 'Okay. Okay. Let\'s go home.'],
+    ['', 'Juni crouches at the end of the scorch line and counts the bootprints under her breath.'],
+    ['juni', 'Six steps. They came out six steps, and then they went back. Like they were testing the floor.'],
+    ['', 'She is quiet for a while. The tear hums, very faintly.'],
+    ['juni', 'Okay. I\'m telling Thessaly. Then I\'m going home and sitting next to Ilse and not talking about it.'],
   ],
   'l_lost:ready': [
     ['', 'All the way back to Sunmere, a small hand stays wrapped round two of your fingers, and does not let go.'],
   ],
   'l_hesta:start': [
-    ['', 'Rowan paces. It takes him a long time to start, and then it does not stop: Ilse, the Hounds, the glade, the last thing she said. You write all of it down.'],
-    ['rowan', '...Don\'t read it back. Just take it to her. I\'ll know if it was wrong by her face. I don\'t want to see it.'],
+    ['', 'Ilse dictates slowly. Half of it is about the glade and what was behind the tear, and half of it is about a goat the two of them quarrelled over twelve years ago. You write all of it down.'],
+    ['ilse', '...Don\'t read it back. She\'ll know which parts I meant.'],
   ],
   'l_hesta:ready': [
-    ['', 'She reads the letter twice. The second time she laughs at something, and then she does not.'],
-    ['hesta', 'He never could spell. She used to say his letters were like being shouted at by a kind dog.'],
-    ['hesta', 'Here. Give him this. She practised on it: every stitch she ever learned is on there somewhere. He should have it.'],
+    ['', 'She reads the letter twice. The second time she laughs, at the goat part probably, and then she goes quiet.'],
+    ['hesta', 'An army. And she wants me behind walls. ...All right. I\'ll close up the house this week.'],
+    ['hesta', 'Here. Give her this. She left it with me years ago: every stitch she ever learned is on it somewhere. Tell her I want it back when all this is over.'],
   ],
   'l_unwritten:ready': [
     ['', 'For a moment, nothing. Then: a keep of white stone. A courtyard full of people, laughing. Someone calling a name that might be yours.'],
@@ -854,7 +855,7 @@ export const QUESTS = {
   l_vesper: {
     giver: 'rowan', level: 100, ch2: true, after: 'l_telling', name: 'When It Counts', goal: { kill: 1, boss: 'vesper' },
     offer: 'A year, Sprout. Can you believe it? You\'ve grown into the house. And you\'re stronger than the day we found you, if nowhere near what you look like you should be.\n\nThe ashen wolves are back at the glade, worse than before, and Sorrel says the tear has been humming. We go together, all four of us and you, the way we did the first day.\n\n(The Waygate will take you to the Tear.)',
-    done: 'She stepped in front of you. She didn\'t even think about it. Ilse never thought about the right thing; she just did it.\n\nAnd you. Whatever came out of you when she fell, Sprout, it wasn\'t a three. Vesper saw it too, at the end. He didn\'t run. He just looked surprised.\n\nGo home. Juni\'s there. Sit with her. That\'s what Ilse would tell you to do.',
+    done: 'That was an army, Sprout. Hundreds of them, standing in rows, waiting for a door. And something behind them I don\'t have a word for.\n\nVesper wasn\'t their general. He was the one they sent ahead to hold the door open.\n\nAnd you. Whatever came back into you through that tear, it wasn\'t a three. ...We\'re going to need it. Go home and eat something. Ilse\'s orders.',
     reward: { exp: 0, gold: 40000, keys: 6, tickets: 8, dust: 30, item: 6 },
   },
   l_cairn: {
@@ -902,15 +903,15 @@ export const QUESTS = {
     reward: { exp: 0, gold: 30000, keys: 4, tickets: 6, dust: 25, item: 6 },
   },
   l_flowers: {
-    giver: 'juni', level: 100, side: true, after: 'l_vesper', name: 'Flowers for Ilse', goal: { sign: 'l_fell' },
-    offer: 'I want to take her flowers. Yarrow, the stuff she always sent us out for.\n\nI can\'t go to the glade by myself yet. Will you go first? Just see that it\'s... that it\'s still there. Then I\'ll come.',
-    done: 'Greener than the rest? ...Of course it is. She\'d have something to say about that. Something about soil.\n\nThank you, Sprout.',
+    giver: 'juni', level: 100, side: true, after: 'l_vesper', name: 'Six Steps', goal: { sign: 'l_fell' },
+    offer: 'I keep thinking about them. The ones behind the tear. Standing in rows, waiting.\n\nThere\'s a burnt line in the glade where it opened. I want to look at it properly, in daylight. Not alone, though. Will you go first?',
+    done: 'Bootprints. Coming out. ...So they can cross. They just haven\'t, yet.\n\nThank you for going first, Sprout. I mean it.',
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 4, dust: 20 },
   },
   l_hesta: {
-    giver: 'rowan', level: 100, side: true, after: 'l_vesper', name: 'Dear Hesta', goal: { find: ['hesta'], what: 'letter delivered' },
-    offer: 'Sprout. You can write, can\'t you? Properly. Letters the right way round.\n\nIlse had a sister. Hesta. Lives out at Brightwater, by the lake. Somebody should have written to her months ago. Somebody was me.\n\nI\'ve tried. I get as far as "Dear Hesta" and then I\'m looking at the wall for an hour. So. I\'ll say it, you write it.',
-    done: 'Well? Did she...\n\n(You tell him she laughed, and then sent him this.)\n\nRowan turns the doll over in his big hands, reading the stitches the way you would read a letter.\n\n...These are awful. Look. They get better.\n\nThank you, Sprout. Go on. I\'m... I\'m fine. Go on.',
+    giver: 'ilse', level: 100, side: true, after: 'l_vesper', name: 'Dear Hesta', goal: { find: ['hesta'], what: 'letter delivered' },
+    offer: 'Sprout. You can write, can\'t you? Properly. Letters the right way round.\n\nMy sister Hesta lives out at Brightwater, by the lake. After what we saw at the glade, I want her in town, behind walls. She won\'t come because I ask. She might come because a stranger walked all that way to ask for me.\n\nI\'ll say it, you write it. My hands still shake a bit.',
+    done: 'She\'s coming? ...She\'s coming. Good.\n\n(You give her the doll.)\n\nOh, look at these stitches. They\'re awful. Look, they get better.\n\nThank you, Sprout. Go on. I need a minute.',
     reward: { exp: 0, gold: 26000, keys: 3, tickets: 5, dust: 20 },
   },
   l_unwritten: {

@@ -101,11 +101,14 @@ export const CONFIG = {
   // (a skill rank past 20, up to 20 + ranks) and more power: mostly damage, a little health. Lacuna's foes rise
   // with them, a little slower, so you outgrow what you were.
   // (1.8) Dimension Step (V), the limit break: time stops, strings to every foe near you, you step between them,
-  // and every blow lands at once when time starts again. Opens when Ilse falls (l_vesper); the gauge fills by
+  // and every blow lands at once when time starts again. Opens when Vesper tears the rift open (l_vesper); the gauge fills by
   // hitting things (share of your power per hit) and by parries.
   // Fills mostly with time spent fighting (perSec while you have hit something in the last `combat` s), the
   // same for every class, plus a little with every hit and more with parries.
   LIMIT: { radius: 14, max: 12, dur: 2.4, hop: 0.2, cuts: 7, cut: 3, perSec: 2.2, combat: 3, perHit: 0.08, hitCap: 0.5, parry: 6, boss: 1 },
+  // (1.8.6) Lacuna's foes follow your power past the hero it was tuned for (Eternal level 10 in every slot, no
+  // talents or Wishborne: about this much damage and health), `follow` of the way (world.js lacunaFoeScale)
+  LACUNA_REF: { ad: 67000, hp: 447000, follow: 0.9 },
   BEYOND: { max: 100, ranks: 25, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 },
   RANK_DAMAGE: 0.06, // +6% ability damage per rank above 1
   // Quest EXP (0.57.5): each quest pays its share of a level 4 times over, measured at your own level

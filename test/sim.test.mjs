@@ -6760,9 +6760,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   for (const id of chain.slice(0, chain.indexOf('l_vesper'))) p.quests[id] = { s: 'done', n: 1 };
   check('Chapter 2: before the Tear, Ilse is home and Thessaly is not yet', w.npcHere('ilse') && !w.npcHere('thessaly'));
   p.quests.l_vesper = { s: 'done', n: 1 };
-  check('Chapter 2: after the Tear, Ilse is gone and Thessaly is watching', !w.npcHere('ilse') && w.npcHere('thessaly'));
+  check('Chapter 2 (1.8.6): after the Tear, Ilse is still home and Thessaly is watching', w.npcHere('ilse') && w.npcHere('thessaly'));
   w.loadMap('sunmere', 'glade');
-  check('Chapter 2: Sunmere without Ilse after the Tear', !w.map.obstacles.some((o) => o.kind === 'npc' && o.id === 'ilse') && w.map.obstacles.some((o) => o.kind === 'npc' && o.id === 'thessaly'));
+  check('Chapter 2 (1.8.6): Sunmere with Ilse after the Tear', w.map.obstacles.some((o) => o.kind === 'npc' && o.id === 'ilse') && w.map.obstacles.some((o) => o.kind === 'npc' && o.id === 'thessaly'));
   w.command({ type: 'travel', to: 'tear' });
   w.step(CONFIG.TICK);
   check('Chapter 2: the Tear by the Waygate once the Telling Glass is done, Vesper waiting', w.map.id === 'tear' && w.enemies.some((e) => e.type === 'vesper'));
@@ -6946,5 +6946,42 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   // and the sim never looks: the same fight, hills or not (the sim does not import the drawing at all)
   const src = (await import('node:fs')).readFileSync(new URL('../src/sim/world.js', import.meta.url), 'utf8');
   check('Hills (1.8): the simulation knows nothing of them', !src.includes('terrain.js') && !src.includes('heightAt'));
+}
+// (1.8.6) Lacuna rises with your power; villains fight dirty; the tear opens and the Unbound come through
+{
+  const { geared } = await import('./balance.mjs');
+  const mk = (extra) => {
+    const sv = geared('warrior', 100, 6); sv.quests = { l_vesper: { s: 'done', n: 1 } };
+    const w = new World({ seed: 31, mode: 'explore', cls: 'warrior', save: sv });
+    w.step(CONFIG.TICK);
+    if (extra) { w.player.powAd = CONFIG.LACUNA_REF.ad * extra; w.player.powHp = CONFIG.LACUNA_REF.hp * extra; }
+    return w;
+  };
+  const base = mk(1).lacunaFoeScale(), strong = mk(4).lacunaFoeScale();
+  check('Lacuna (1.8.6): a hero four times as strong as it was tuned for finds it about that much stronger too', strong.hp > base.hp * 3.5 && strong.dmg > base.dmg * 3.5);
+  const w = mk(0);
+  const p = w.player;
+  p.powAd = p.powHp = 0;
+  for (const id of ['l_wake', 'l_sprout', 'l_asking', 'l_herbs', 'l_run', 'l_lesson', 'l_telling']) p.quests[id] = { s: 'done', n: 1 };
+  p.quests.l_vesper = { s: 'active', n: 0 };
+  w.recalcStats();
+  w.loadMap('tear', MAPS.tear.portals[0].to);
+  const v = w.enemies.find((e) => e.type === 'vesper');
+  check('Lacuna (1.8.6): Vesper fights dirty', v.def.cunning >= 0.8);
+  const n0 = w.enemies.length;
+  v.hp = v.maxHp * 0.51;
+  w.hitEnemy(v, v.maxHp * 0.05, {});
+  const adds = w.enemies.filter((e) => e.summoner === v.id);
+  check('Lacuna (1.8.6): at half, the tear opens: the Unbound come through (as dangerous as Vesper\'s own), and your strength comes back', w.lacunaMight() === 1 && adds.length >= 5 && adds.every((a) => a.dmgMult >= v.dmgMult * 0.99) && w.enemies.length >= n0 + 5);
+  // feints and early blows: over many windups, some break off and some come early
+  let feints = 0, early = 0;
+  for (let i = 0; i < 200; i++) {
+    w.startWindup(v, v.def.attacks.find((a) => a.shape === 'circle' || a.shape === 'arc'), false);
+    if (v.feintAt) feints++;
+    if (v.dur < v.atk.windup * 0.7) early++;
+  }
+  check('Lacuna (1.8.6): some of his blows are feints, some come early', feints > 20 && early > 20, `${feints} feints, ${early} early`);
+  check('Story (1.8.6): Ilse lives', !NPCS_ilse_hidden());
+  function NPCS_ilse_hidden() { return !!(w.npcHere && !w.npcHere('ilse') && w.questState('l_vesper') === 'done'); }
 }
 process.exit(failed ? 1 : 0);

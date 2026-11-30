@@ -26,7 +26,7 @@ import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
 // (1.7) Chapter 2's foes, on top of World Tier V: Lacuna opens after Caelum, for heroes in Eternal gear. Tuned so
 // a hero in Eternal level 10 in every slot brings a boss down in one to two minutes, pushed into potion range
 // (the Quiet at Depth X takes two to four), and farms its roads at a steady pace.
-export const LACUNA_POWER = { hp: 400, dmg: 4.5 };
+export const LACUNA_POWER = { hp: 440, dmg: 5.6 };
 export const MAPS = {
   town: {
     name: 'Haven', theme: 'town', safe: true, radius: 24, level: 0, levelSpan: 0,

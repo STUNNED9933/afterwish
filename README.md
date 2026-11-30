@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Afterimages (1.8.3)
+
+- **Dimension Step leaves afterimages:** a violet ghost of you, in your pose, at every place you stepped from, fading as you go; when time starts again every foe takes a fan of slashes at once.
+- **Sunmere is busy:** townsfolk in bright clothes wander the square and chat by the fountain. **Cairnfold Hills** are hillier; **the Brightwater Road** is gentler.
+- **Hills are off by default on Very low graphics** (turn them on in Settings if you like); flat maps use a lighter ground.
+
 ### Hills, and towns of their own (1.8.2)
 
 - **The land rises and falls.** Every map out in the world rolls now: forest hills, smooth ridges on the cliffs and passes, leaning dunes in the desert, gentle swells on the meadows. The hero, foes, trees, spells, shadows and the warnings on the ground all ride it, and the camera rises and falls with you. It is only the picture: where you can walk, what hits you and every number are exactly as they were (on the server too). Portals, houses, waystones, chests and people stand on level ground; town squares, the Ring, rifts and the sky maps are flat. **Settings › Hills** lays every map flat if you prefer. How and why: docs/design/elevation.md.

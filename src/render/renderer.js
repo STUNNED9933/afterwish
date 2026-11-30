@@ -23,6 +23,7 @@ import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , se
 import { propInstances, PROPS } from './props.js';
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
+import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
 import { installTerrain, shapeTerrain, heightAt, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps } from './towns.js'; // (1.8) each town its own look
@@ -1950,6 +1951,41 @@ export class Renderer {
     });
   }
 
+  /** (1.8) An afterimage of the hero, where they just were: their pose, in violet light, fading. */
+  afterimage(x, z, facing) {
+    if (!this.hero || !this.hero.group) return;
+    this.ghosts = this.ghosts || [];
+    if (this.ghosts.length >= 10) return;
+    if (!this.ghostMat) this.ghostMat = new THREE.MeshBasicMaterial({ color: 0xc89aff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    let g;
+    try {
+      g = SkeletonUtilsR.clone(this.hero.group);
+    } catch {
+      return;
+    }
+    const mat = this.ghostMat.clone();
+    g.traverse((o) => {
+      if (o.isMesh || o.isSkinnedMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; }
+      else if (o.isLight || o.isSprite || o.isPoints || o.isLine) o.visible = false;
+    });
+    g.position.set(x, this.hero.group.position.y, z);
+    if (facing != null) g.rotation.y = this.hero.group.rotation.y;
+    this.scene.add(g);
+    this.ghosts.push({ g, mat, t: 0 });
+  }
+
+  stepGhosts(dt) {
+    if (!this.ghosts || !this.ghosts.length) return;
+    this.ghosts = this.ghosts.filter((gh) => {
+      gh.t += dt;
+      gh.mat.opacity = 0.55 * Math.max(0, 1 - gh.t / 0.5);
+      if (gh.t < 0.5) return true;
+      this.scene.remove(gh.g);
+      gh.mat.dispose(); // (the geometry is the hero's own: kept)
+      return false;
+    });
+  }
+
   /** (1.8) let every held string go: it flares, then fades */
   releaseStrings() {
     for (const s of this.strings || []) { s.hold = false; s.t = 0; }
@@ -2641,7 +2677,8 @@ export class Renderer {
       case 'limitStep':
         this.addString(ev.x, ev.z, ev.tx, ev.tz, 0.9 + (ev.n % 3) * 0.25);
         this.addString(ev.tx, ev.tz, ev.ex, ev.ez, 1.4);
-        this.burst(ev.x, 1, ev.z, { count: 8, color: 0xc89aff, speed: 1, up: 1, gravity: 0, life: 0.5, size: 1.2 }); // an afterimage where you were
+        if (!ev.ally) this.afterimage(ev.x, ev.z, true); // an afterimage where you were
+        else this.burst(ev.x, 1, ev.z, { count: 8, color: 0xc89aff, speed: 1, up: 1, gravity: 0, life: 0.5, size: 1.2 });
         this.flash(this.rectGeo(), { x: (ev.tx + ev.ex) / 2, z: (ev.tz + ev.ez) / 2, y: 1.2, dir: Math.atan2(ev.ez - ev.tz, ev.ex - ev.tx) + 0.9 * ((ev.n % 2) * 2 - 1), color: 0xf6eeff, from: 2.4, to: 2.4, sz: 0.05, dur: 0.18, opacity: 0.9 });
         break;
       case 'limitEnd':
@@ -3823,6 +3860,7 @@ export class Renderer {
     this._world = world; // (0.98) for effects that follow the sim (a Hand of Heaven over its foe)
     this.time += dt;
     this.stepStrings(dt); // (1.8) Dimension Step's strings
+    this.stepGhosts(dt); // ...and afterimages
     for (const c of this.chimneys || []) {
       // (1.8) Haven's hearths
       c.t -= dt;

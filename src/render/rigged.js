@@ -403,7 +403,7 @@ export function loadRigged(id) {
           const t = typeof performance !== 'undefined' ? performance.now() : 0;
           const tpl = prepare(spec, gltf);
           if (typeof window !== 'undefined') (window.__modelMs = window.__modelMs || []).push([id, Math.round(performance.now() - t)]);
-          if (tpl && id !== 'hero_warrior' && !tpl.clips.greet_02 && tpl.scene.getObjectByName('Hip') && tpl.scene.getObjectByName('L_Upperarm')) {
+          if (tpl && /^hero_(archer|mage|rogue|ninja|warrior_eternal|archer_eternal|mage_eternal|rogue_eternal)$/.test(id) && !tpl.clips.greet_02 && tpl.scene.getObjectByName('Hip') && tpl.scene.getObjectByName('L_Upperarm')) {
             // (1.9) a hero model made without the emote clips borrows the warrior's, once both are here
             loadRigged('hero_warrior').then((donor) => {
               try {

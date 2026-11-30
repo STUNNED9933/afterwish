@@ -36,6 +36,16 @@ export function lendClips(src, tgt, names, fps = 30) {
   const hipS = S.byName.get('Hip'), hipT = T.byName.get('Hip');
   const worldY = (n) => new THREE.Vector3().setFromMatrixPosition(n.matrixWorld).y - new THREE.Vector3().setFromMatrixPosition(n.parent ? n.parent.matrixWorld : new THREE.Matrix4()).y;
   const ratio = hipS && hipT ? Math.max(0.3, Math.min(3, worldY(hipT) / Math.max(1e-4, worldY(hipS)))) : 1;
+  // (1.9.1) the feet: a lent clip never pushes them into the ground (lower hips or legs than the source's would)
+  const bones = T.order.filter((n) => n.isBone);
+  const ys = bones.map((b) => b.matrixWorld.elements[13]);
+  const lowY = Math.min(...ys), spanY = Math.max(...ys) - lowY;
+  // the lowest leaf bones (the tips of the feet, whatever the rig calls them), and anything named a foot or toe
+  const feet = bones.filter((b) => /foot|toe/i.test(b.name) || (!b.children.some((c) => c.isBone) && b.matrixWorld.elements[13] < lowY + 0.15 * spanY));
+  const footY = (mats) => Math.min(...feet.map((f) => mats.get(f).elements[13]));
+  const restFoot = feet.length ? Math.min(...feet.map((f) => f.matrixWorld.elements[13])) : 0;
+  // world 'up' in the hip's parent's own terms (a Tripo armature is often turned and scaled)
+  const upLocal = hipT && hipT.parent ? new THREE.Vector3(0, 1, 0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(hipT.parent.matrixWorld).invert()) : new THREE.Vector3(0, 1, 0);
   const out = [];
   for (const name of names) {
     const clip = src.clips[name];
@@ -57,7 +67,7 @@ export function lendClips(src, tgt, names, fps = 30) {
       const tn = T.byName.get(node.name);
       if (tn) values.set(tn, new Float32Array(n * 4));
     }
-    const hipVals = hipTrack && hipT ? new Float32Array(n * 3) : null;
+    const hipVals = hipT && (hipTrack || feet.length) ? new Float32Array(n * 3) : null; // (1.9.1) a hip track even where the source has none, to keep the feet up
     const local = new Map(), tLocal = new Map();
     const q = new THREE.Quaternion();
     for (let i = 0; i < n; i++) {
@@ -85,9 +95,29 @@ export function lendClips(src, tgt, names, fps = 30) {
         }
       }
       if (hipVals) {
-        const v = hipTrack.evaluate(t);
+        const v = hipTrack ? hipTrack.evaluate(t) : [hipS.position.x, hipS.position.y, hipS.position.z];
         // the hip's travel from its own rest, scaled, from the target's rest
         hipVals.set([hipT.position.x + (v[0] - hipS.position.x) * ratio, hipT.position.y + (v[1] - hipS.position.y) * ratio, hipT.position.z + (v[2] - hipS.position.z) * ratio], i * 3);
+        if (feet.length) {
+          // where the target's feet end up this frame; lift the hips by however far the lowest went under
+          const mats = new Map(), lq = new THREE.Quaternion(), lp = new THREE.Vector3();
+          for (const tn of T.order) {
+            const arr = values.get(tn);
+            if (arr) lq.set(arr[i * 4], arr[i * 4 + 1], arr[i * 4 + 2], arr[i * 4 + 3]);
+            else lq.copy(tn.quaternion);
+            if (tn === hipT) lp.set(hipVals[i * 3], hipVals[i * 3 + 1], hipVals[i * 3 + 2]);
+            else lp.copy(tn.position);
+            const m = new THREE.Matrix4().compose(lp, lq, tn.scale);
+            const pm = tn.parent && mats.get(tn.parent);
+            mats.set(tn, pm ? pm.clone().multiply(m) : m);
+          }
+          const under = restFoot - footY(mats);
+          if (under > 0) {
+            hipVals[i * 3] += upLocal.x * under;
+            hipVals[i * 3 + 1] += upLocal.y * under;
+            hipVals[i * 3 + 2] += upLocal.z * under;
+          }
+        }
       }
     }
     const tracks = [];

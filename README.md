@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Emotes stand on the ground (1.9.2)
+
+- Classes that borrow their emotes from the warrior no longer push a foot into the floor when they laugh or bow deep. Only the player heroes borrow them now (townsfolk, enemies and Keep heroes were picking them up too, unseen).
+
 ### Unbound Breaches (1.9.1)
 
 - **Breaches:** since the Tear opened, the Unbound push through wherever the world is thin. A Breach is a burning tear on a map out in the world. Stand in its ring and kill what pours out until it's sealed. Halfway through, an **Unbound Captain** comes through, and the tear won't close until it falls. Leave the tear alone too long, or run out of time, and it collapses.

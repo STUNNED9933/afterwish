@@ -5301,6 +5301,9 @@ export class World {
       dmg = TIERS[tier].dmg;
       exp = TIERS[tier].exp;
     }
+    // (1.7) Chapter 2: Lacuna is for heroes in Eternal gear (tuned for Eternal level 10 in every slot)
+    const LM = !rift && this.map && MAPS[this.map.id] && MAPS[this.map.id].power;
+    if (LM) { hp *= LM.hp; dmg *= LM.dmg; }
     const depth = rift ? 0 : this.depthNow();
     if (depth) {
       // The Deep (0.54): tier V times the Depth's own, and an Ember requirement on everything

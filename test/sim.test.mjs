@@ -247,7 +247,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Lacuna: every map but the Tear is walked to from the glade', lac.filter((id) => !MAPS[id].bossOnly).every((id) => seen2.has(id)), [...seen2].join(' > '));
     check('Lacuna: every portal between its maps has a way back', lac.every((id) => buildMap(id).portals.every((g) => !MAPS[g.to].lacuna || MAPS[id].bossOnly || buildMap(g.to).portals.some((b) => b.to === id))));
     check('Lacuna: Sunmere is safe, has the Hounds and the Guild, and none of Haven\'s own things', (() => { const m = buildMap('sunmere'); const ids = m.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id); return m.safe && ['rowan', 'ilse', 'juni', 'sorrel', 'corve'].every((i) => ids.includes(i)) && !ids.includes('wren') && !m.obstacles.some((o) => o.id === 'ringstones' || o.id === 'bounties'); })());
-    check('Lacuna: never under World Tier V', lac.filter((id) => !MAPS[id].safe).every((id) => MAPS[id].minTier === 5));
+    check('Lacuna: never under World Tier V, and tuned for heroes in Eternal gear', lac.filter((id) => !MAPS[id].safe).every((id) => MAPS[id].minTier === 5 && MAPS[id].power && MAPS[id].power.hp > 100));
   }
   {
     // Follow the portals from Haven to the end: every map is reachable and each is ten levels above the last.
@@ -6759,5 +6759,16 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'travel', to: 'tear' });
   w.step(CONFIG.TICK);
   check('Chapter 2: the Tear by the Waygate once the Telling Glass is done, Vesper waiting', w.map.id === 'tear' && w.enemies.some((e) => e.type === 'vesper'));
+}
+// (1.7) Chapter 2's tuning: a hero in Eternal level 10 in every slot brings Vesper down, but it takes a while
+{
+  const { farm } = await import('./balance.mjs');
+  const { rollEternal } = await import('../src/sim/eternal.js');
+  const rng = makeRng(11), equipped = {};
+  for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(rng, 100, slot, 'warrior'); it.level = 10; equipped[slot] = it; }
+  const save = { v: 2, cls: 'warrior', level: 100, equipped, bag: [], skillPoints: 99, worldTier: 5, tierMax: 5 };
+  const quick = farm({ cls: 'warrior', map: 'tear', level: 100, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
+  const full = farm({ cls: 'warrior', map: 'tear', level: 100, minutes: 3, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
+  check('Chapter 2 balance: Vesper falls to a hero in Eternal 10 within three minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 3 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
 }
 process.exit(failed ? 1 : 0);

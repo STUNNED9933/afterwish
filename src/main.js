@@ -35,7 +35,7 @@ import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
-import { WELL, CREDITS } from './sim/story.js';
+import { WELL, CREDITS, MOMENTS } from './sim/story.js';
 import { GLOWS } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
@@ -2514,7 +2514,35 @@ function start(hot = {}) {
   }
 
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
-  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant']);
+  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper']);
+  // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
+  // another; the game carries on behind them. Each line stays long enough to read, or a click moves on.
+  const momentQ = [];
+  let momentT = null;
+  const momentsSeen = new Set();
+  function playMoment(key) {
+    if (!MOMENTS[key] || momentsSeen.has(key)) return;
+    momentsSeen.add(key);
+    momentQ.push(...MOMENTS[key]);
+    if (!momentT) nextMoment();
+  }
+  function nextMoment() {
+    clearTimeout(momentT);
+    momentT = null;
+    const el = $('moment');
+    const line = momentQ.shift();
+    if (!line) { el.classList.remove('on'); return; }
+    const [who, text] = line;
+    const n = who ? NPCS[who] : null;
+    el.classList.toggle('narration', !n);
+    $('moment-name').textContent = n ? n.name : '';
+    $('moment-line').textContent = text;
+    if (n && PORTRAITS.has(who)) $('moment-face').querySelector('img').src = `portraits/${who}.webp`;
+    $('moment-face').style.visibility = n && PORTRAITS.has(who) ? '' : 'hidden';
+    el.classList.add('on');
+    momentT = setTimeout(nextMoment, 3200 + text.length * 45);
+  }
+  $('moment').addEventListener('click', () => nextMoment());
   function renderTalk() {
     const face = $('talk-face');
     if (face) {
@@ -2616,7 +2644,9 @@ function start(hot = {}) {
       renderSmith(list); // (0.75) the blacksmith's +1 to +10 again, here in Haven
       renderVault(list); // (0.62) the Warden's caches, opened at the forge
     }
-    $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
+    // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
+    const told = npc.greetBy && [...npc.greetBy].reverse().find(([q]) => ['ready', 'done'].includes(world.questState(q)));
+    $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
     if (talkTo === 'tomas' && !world.player.tomasMet) {
       // (0.70.3) once, and marked here at once: online the command goes to the server, and the flag only
       // came back with its next update, so applyNow -> renderTalk -> applyNow sent it again and again
@@ -5484,10 +5514,14 @@ function start(hot = {}) {
         persist();
         break;
       case 'quest':
-        if (ev.what === 'accepted') hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
-        else if (ev.what === 'ready') {
+        if (ev.what === 'accepted') {
+          hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
+          later(700, () => playMoment(`${ev.id}:start`)); // (1.7) once the talk panel has closed
+        } else if (ev.what === 'ready') {
           sfx.questReady(); // (1.4.1)
-          hud.banner(ev.name, `Done. Return to ${ev.giver} in Haven`);
+          const giverMap = QUESTS[ev.id] && NPCS[QUESTS[ev.id].giver] && NPCS[QUESTS[ev.id].giver].map; // (1.7) Chapter 2's people are in Sunmere
+          hud.banner(ev.name, `Done. Return to ${ev.giver} in ${giverMap && MAPS[giverMap] ? MAPS[giverMap].name : 'Haven'}`);
+          later(1200, () => playMoment(`${ev.id}:ready`));
         } else if (ev.what === 'claimed') {
           sfx.questDone(); // (1.4.1) warm and low, not the old high ding
           talkNote = QUESTS[ev.id].done;
@@ -6429,6 +6463,7 @@ function start(hot = {}) {
         break;
       case 'mapChange':
         if (world.map && world.map.id === KEEP.map) applyNow({ type: 'keepClock', now: Date.now() }); // (0.81) Faith that came in while away (online, the server's clock)
+        if (world.map && world.map.id === 'glade' && !world.questState('l_wake')) later(2200, () => playMoment('arrive:glade')); // (1.7) the first time through the crack
         $('rift-home').classList.add('hidden'); // (0.58)
         $('ring-bank').classList.add('hidden');
         if (world.mode === 'arena') {

@@ -97,56 +97,65 @@ Object.assign(NPCS, {
   rowan: {
     name: 'Rowan', role: 'Leader of the Iron Hounds', map: 'sunmere', at: [-4.2, -2.6],
     look: { robe: 0x4a4e58, trim: 0xa02a2a, hair: 0x3a2a20, scale: 1.05 },
-    greet: 'Sprout. Have you eaten? No? Ilse will have something to say about that. What do you need?',
+    greet: 'You\'re awake. Good. Stay behind me, and tell Ilse if anything hurts.',
     idle: 'Nothing on the board that needs you today. Go and be young somewhere. Not too far.',
+    greetBy: [['l_sprout', "Sprout. Have you eaten? No? Ilse will have something to say about that. What do you need?"], ['l_asking', "Sprout. House rules: boots off at the door, Juni gets the last biscuit, and nobody goes to the glade alone. What do you need?"], ['l_vesper', "Sprout. ...I keep setting five places at the table. Sit down a minute. Then go and do something useful. She'd want that."], ['l_letter', "The Ninth Hand. Hounds and all. Ilse would have laughed herself sick. What do you need, partner?"]],
   },
   ilse: {
     name: 'Ilse', role: "The Hounds' healer", map: 'sunmere', at: [-6.6, 0.2], hideAfter: 'l_vesper',
     look: { robe: 0xe8e2d4, trim: 0xa02a2a, hair: 0xc8a060, scale: 0.98 },
-    greet: 'Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Still not growing. I have no idea why, and I hate not knowing why.',
+    greet: 'Sit still a moment. Let me look at you.\n\nWhere did you come from? No, don\'t try. It will come back, or it won\'t. Either way, you\'re here now.',
     idle: 'Drink some water. Then go and do whatever you were about to do.',
+    greetBy: [['l_telling', "Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Still not growing. You're eating, though. Juni says you eat like a wolf. Good."]],
   },
   juni: {
     name: 'Juni', role: "The Hounds' scout", map: 'sunmere', at: [-2.0, 2.8],
     look: { robe: 0x4f7a3a, trim: 0xa02a2a, hair: 0x2a1c14, scale: 0.97 },
-    greet: 'Sprout! Race you to the gate. No? Coward.\n\nWhat\'s up?',
+    greet: 'Hi! You\'re very small. I mean that nicely. Are you hungry? I\'ve got a biscuit. It\'s a bit squashed.',
     idle: 'If you see anything on the roads that shouldn\'t be there, tell me first. Before Rowan. He worries.',
+    greetBy: [['l_sprout', "Sprout! Race you to the gate. No? Coward.\n\nWhat's up?"], ['l_telling', "Three! THREE. You know what I read? Five. Don't tell Linnet.\n\nWhat's up?"], ['l_vesper', "Hey, Sprout. I'm fine. I'm fine. Race you to the gate later? Not now. Later."], ['l_east', "A ring of ash around the whole town. I hate this. I hate that I'm good at finding it. What's up?"]],
   },
   sorrel: {
     name: 'Sorrel', role: "The Hounds' mage", map: 'sunmere', at: [-7.2, -4.0],
     look: { robe: 0x2f5a3a, trim: 0xd8c07a, hair: 0x6a6a6a, scale: 1.08 },
     greet: 'The tear in the glade has not closed. Torn air should heal like skin. That one has decided not to.\n\nCome and tell me if it changes.',
     idle: 'Hm? No, nothing for you. I am thinking. You can stay, if you think quietly.',
+    greetBy: [['l_lesson', "You felt the tear. I have written four pages about it and understood none of them. Come back when you feel anything else."], ['l_vesper', "The tear closed when she fell. I have not decided yet whether that means anything. I think it does."]],
   },
   corve: {
     name: 'Magistra Corve', role: 'Reader of the Telling Glass', map: 'sunmere', at: [5.4, -2.6],
     look: { robe: 0x2a3f7a, trim: 0xd8c07a, hair: 0x3a2a2a, scale: 1 },
     greet: 'The Guild reads what you are. Then the board finds out what you can do. In my experience the board is more honest.',
     idle: 'No contracts for you at the moment. The board will say when.',
+    greetBy: [['l_telling', "Ah. The three with no element. Two visitors from the Crown have asked about you. I told them the glass was cracked."], ['l_east', "Rank E, by deeds. You are the first. I am told it has caused arguments in the capital. Good."]],
   },
   linnet: {
     name: 'Linnet', role: 'of the Silver Sash', map: 'sunmere', at: [3.8, -5.2],
     look: { robe: 0x5a3a7a, trim: 0xc8ccd6, hair: 0xe8d8b0, scale: 0.98 },
     greet: 'Oh, it\'s the Hounds\' stray. Three, wasn\'t it? No element? Don\'t worry. Someone has to carry the bags.',
     idle: 'Run along.',
+    greetBy: [['l_cairn', "Fine. FINE. You killed a walking cairn. I could have done it. I was busy."]],
   },
   dace: {
     name: 'Dace', role: 'of the Silver Sash', map: 'sunmere', at: [7.0, -4.6],
     look: { robe: 0xc8ccd6, trim: 0x5a3a7a, hair: 0x2a2a2a, scale: 1.05 },
     greet: 'Ignore her. She read a nine and has been unbearable ever since.\n\n...You really broke the sand? Huh.',
     idle: 'We\'re busy. Probably.',
+    greetBy: [['l_vesper', "We heard about Ilse. ...She patched me up once, after the Brightwater job, and wouldn't take a coin. I'm sorry."]],
   },
   thessaly: {
     name: 'Thessaly', role: 'of the Ninth Hand', map: 'sunmere', at: [6.8, 3.2], showAfter: 'l_vesper',
     look: { robe: 0x6a6a72, trim: 0x2a2a30, hair: 0x1c1c22, scale: 1 },
     greet: 'I am not here. If anyone asks, you were talking to a lamp post.',
     idle: 'Patience. I will find you when I need you.',
+    greetBy: [['l_letter', "Welcome to the Hand. We do not have badges. We do have a library. Sorrel has already found it."]],
   },
   benno: {
     name: 'Captain Benno', role: 'Sunmere watch', map: 'sunmere', at: [8.6, 0.6],
     look: { robe: 0x3a4a6a, trim: 0xb8a060, hair: 0x8a8a8a, scale: 1.02 },
     greet: 'You\'re the Hounds\' little one. I looked, you know. Every roll from here to the coast. Nobody\'s missing you on any of them.\n\nI\'m sorry. That came out wrong. Nobody\'s lost you. That\'s different.',
     idle: 'Quiet day. I like quiet days.',
+    greetBy: [['l_vesper', "Heard about the glade. The watch keeps an eye on the Hounds' house now. Quietly. We're good at quiet."]],
   },
 });
 
@@ -359,6 +368,45 @@ export const BOSS_LINES = {
     low: 'The star asked what you wanted. I am asking what you do not.',
     death: 'Enough. Yes. Enough.',
   },
+};
+
+/**
+ * (1.7) Story moments: a few lines in portrait dialogue at the story's turning points (no cutscenes). Keyed by
+ * where they play: 'arrive:<map>' (the first time you walk in), '<quest>:start' (taken), '<quest>:ready' (done).
+ * '' speaks as the narrator.
+ */
+export const MOMENTS = {
+  'arrive:glade': [
+    ['', 'White. Everything is white at the edges, like fog that will not lift. Grass under your hands. Birdsong you do not know.'],
+    ['', 'Somewhere close, wolves. Under the wolves, voices, running.'],
+    ['juni', 'There! In the grass! Rowan, there\'s someone in the grass!'],
+    ['rowan', 'Hounds, on me. Ilse, stay back with the kid. Nobody does anything clever until the wolves are down.'],
+  ],
+  'l_wake:ready': [
+    ['ilse', 'Let me see you. ...No wounds. Not one. That isn\'t possible.'],
+    ['sorrel', 'Look at the air behind them. Torn. As if someone put a hand through it.'],
+    ['juni', 'Can we keep them?'],
+    ['rowan', 'Juni.'],
+  ],
+  'l_vesper:start': [
+    ['', 'A year goes by. You have your own boots now, your own chair at the Hounds\' table, and a mark on the kitchen doorframe that Juni checks every month.'],
+    ['ilse', 'You haven\'t grown a hair. I\'ve stopped worrying about it. Mostly.'],
+    ['juni', 'The wolves are back at the glade. Grey ones. Rowan has his serious face on.'],
+  ],
+  'l_vesper:ready': [
+    ['', 'Vesper falls, and does not get up. For a moment the glade is very quiet.'],
+    ['juni', 'Ilse? Ilse. Get up. You always get up first.'],
+    ['ilse', 'Let me see you. ...There. Better?'],
+    ['', 'She does not say anything after that.'],
+    ['rowan', 'Sprout. Look at me. Whatever came out of you when she fell, it\'s gone quiet now. Good. Let it.'],
+    ['sorrel', 'The tear is closing. For the first time in a year, it is closing.'],
+  ],
+  'l_letter:ready': [
+    ['', 'The last ward cracks. The circle of ash on the ridge lifts, all of it, a ring of grey hanging in the air.'],
+    ['', 'Through it, very far away, something opens an eye the size of the sky. It knows the word on the wards. It knows you.'],
+    ['', 'Something in you closes a door in its face.'],
+    ['thessaly', 'Well. That answers that.'],
+  ],
 };
 
 // Chapter 2 (1.7)

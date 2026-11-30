@@ -133,6 +133,20 @@ with sync_playwright() as pw:
             scenes()
         k, fin = at_step()
         if not fin: finding(tid, 'bad', f'not finished (stuck at step {k})')
+        # (1.5.13) the people a finished tale leaves standing: each there, and with a word for you
+        if fin:
+            time.sleep(1.0)
+            for who in bot(f"taleAfter('{tid}')"):
+                w = bot(f"taleWho('{who}')")
+                if not w: finding(tid, 'bad', f'{who} is not there after the tale'); continue
+                tp(w['x'] + 0.6, w['z'] + 1.2)
+                pg.evaluate(f"() => window.land.__look({math.atan2(-1.2, -0.6)}, 0.1, 4)"); time.sleep(0.9)
+                use = bot('state()').get('use')
+                pg.keyboard.press('KeyF'); time.sleep(0.5)
+                said = pg.evaluate("() => document.getElementById('bark').textContent")
+                if bot('state()').get('scene'): lines.append({'tale': tid, 'who': who, 'text': f'(after) {who} offers another tale first ("{use}")', 'shot': ''}); continue  # (an offer comes before small talk)
+                if not said: finding(tid, 'bad', f'no word from {who} after the tale (F did "{use}")')
+                else: lines.append({'tale': tid, 'who': who, 'text': '(after) ' + said, 'shot': ''})
         for e in errs[:3]: finding(tid, 'bad', f'page error: {e[:120]}')
         print(f'  {tid}: {"done" if fin else "NOT done"} in {time.time() - t0:.0f} s', flush=True)
         pg.close()

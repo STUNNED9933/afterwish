@@ -440,7 +440,9 @@ export async function askingScene(a) {
   for (const who of ['rowan', 'ilse', 'sorrel']) a.actor(who).face(...at(2.4, 0.4));
   a.actor('juni').face(...at(1.4, 0));
   a.loop('rowan', 'arms');
-  const c1 = at(4.6, 3.4), c2 = at(1.4, -0.2);
+  // ((1.5.10) the camera a step round from (4.6, 3.4): from there Rowan stood across the line to Sorrel. Here each
+  // speaker's line clears the others by 0.65 m or more)
+  const c1 = at(5.0, 1.2), c2 = at(1.4, -0.2);
   await a.camera([c1[0], 1.7, c1[1]], [c2[0], 1.0, c2[1]], 0);
   await a.fade(0, 1.0);
   await a.say('', 'Voices on the step outside. They think you\'re asleep. From the dark of the doorway, you can hear every word.');

@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Weekly hunts and titles (1.9.3)
+
+- **Weekly hunts:** each week (Monday to Monday, UTC) three bosses are featured, the same for everyone. The first Nightmare win over each one that week pays **40 Tearglass**. They're listed on the Waygate under Nightmare bosses, with how long until new ones.
+- **Titles:** a few words under your name that other players see (and in the player list and Inspect). Pick one on the emote wheel (X). Earn them by sealing Breaches (levels 5, 15, 30 and 50), beating bosses on Nightmare (one, ten, all of them), finishing 9 weekly hunts, reaching World Tier V, reaching level 200, or using 100 emotes and stickers.
+- The emote wheel is more compact, so the titles fit.
+
 ### Emotes stand on the ground (1.9.2)
 
 - Classes that borrow their emotes from the warrior no longer push a foot into the floor when they laugh or bow deep. Only the player heroes borrow them now (townsfolk, enemies and Keep heroes were picking them up too, unseen).

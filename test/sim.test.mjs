@@ -7064,4 +7064,38 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   low.command({ type: 'breach', hunt: true }); low.step(CONFIG.TICK);
   check('Breaches (1.9.1): locked until World Tier II', !low.player.breach.hunt);
 }
+// (1.9.3) weekly Nightmare hunts
+{
+  const { geared } = await import('./balance.mjs');
+  const { huntsFor, huntWeek, HUNT } = await import('../src/sim/breach.js');
+  let ok = true;
+  for (let wk = 0; wk < 60; wk++) { const h = huntsFor(wk); if (h.length !== 3 || new Set(h).size !== 3 || !h.every((t) => DEFS.ENEMIES[t] && DEFS.ENEMIES[t].boss)) ok = false; }
+  check('Hunts (1.9.3): every week features three different real bosses', ok);
+  const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: geared('warrior', 100, 6) });
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  const t = huntsFor(huntWeek(Date.now()))[0];
+  const kill = () => { const e = w.spawnEnemy(t, { x: p.x + 3, z: p.z, level: 100 }); e.nightmare = true; e.hp = 1; w.hitEnemy(e, 1e9, {}); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK); };
+  kill();
+  const once = p.misc.tearglass || 0;
+  kill();
+  check('Hunts (1.9.3): the first Nightmare win over a featured boss this week pays Tearglass, once', once === HUNT.pay && (p.misc.tearglass || 0) === HUNT.pay && p.hunts.done.includes(t), `${once} then ${p.misc.tearglass}`);
+  const kept = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) }).player;
+  check('Hunts (1.9.3): kept in the save', kept.hunts.done.includes(t));
+}
+// (1.9.3) titles
+{
+  const { geared } = await import('./balance.mjs');
+  const w = new World({ seed: 6, mode: 'explore', cls: 'warrior', save: geared('warrior', 100, 6) });
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  w.command({ type: 'title', id: 'sealer' }); w.step(CONFIG.TICK);
+  const refused = !p.title;
+  p.breach.best = 5;
+  w.command({ type: 'title', id: 'sealer' }); w.step(CONFIG.TICK);
+  const { titleOf } = await import('../src/sim/titles.js');
+  check('Titles (1.9.3): only an earned title can be worn; it shows to others and is kept', refused && p.title === 'sealer' && titleOf(p) === 'Tear-Sealer' && new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) }).player.title === 'sealer');
+  for (let i = 0; i < 100; i++) { w.command({ type: 'emote', id: 'wave' }); w.step(CONFIG.TICK); }
+  check('Titles (1.9.3): Chatterbox comes from using emotes', p.emotesUsed >= 100);
+}
 process.exit(failed ? 1 : 0);

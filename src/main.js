@@ -28,7 +28,8 @@ import { MAPS, MAP_IDS } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
 import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker } from './ui/stickers.js';
-import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex } from './sim/breach.js';
+import { TITLES } from './sim/titles.js';
+import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex, HUNT, huntWeek, huntsFor, huntEnds } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
@@ -1183,6 +1184,17 @@ function start(hot = {}) {
       const got = STICKERS.filter((S) => S.boss && hasSticker(p, S.id)).length, all = STICKERS.filter((S) => S.boss).length;
       nm.disabled = !beaten && !p.nightmare;
       nm.innerHTML = `<b>Nightmare bosses: ${p.nightmare ? 'ON' : 'off'}</b><span class="lv">${got} of ${all} stickers</span><span>${beaten || p.nightmare ? 'Every boss you meet is far tougher, hits harder, feints and strikes early. Twice the loot, and the first Nightmare win over each boss earns its sticker (X).' : 'Beat a boss first.'}</span>`;
+      {
+        // (1.9.3) this week's hunts
+        const wk = huntWeek(Date.now());
+        const done = p.hunts && p.hunts.week === wk ? p.hunts.done : [];
+        const days = Math.max(1, Math.ceil((huntEnds(Date.now()) - Date.now()) / 86400000));
+        const names = huntsFor(wk).map((t) => `${done.includes(t) ? '✓ ' : ''}${ENEMIES[t] ? ENEMIES[t].name : t}`);
+        const hunt = document.createElement('span');
+        hunt.className = 'hunt-line';
+        hunt.innerHTML = `This week's hunts: <em>${names.join(' · ')}</em>. First Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.`;
+        nm.appendChild(hunt);
+      }
       nm.addEventListener('click', () => {
         applyNow({ type: 'nightmare', on: !p.nightmare });
         renderTravel();
@@ -4627,14 +4639,26 @@ function start(hot = {}) {
     const st = STICKERS.map((S) => {
       const own = mine(S.id);
       const bossName = S.boss && ENEMIES[S.boss] ? ENEMIES[S.boss].name : '';
-      return `<button type="button" class="ew-sticker${own ? '' : ' locked'}" data-sticker="${S.id}" title="${own ? S.name : `${S.name}: beat ${bossName} on Nightmare`}"><canvas width="64" height="64" data-paint="${S.id}"></canvas></button>`;
+      const how = S.breach ? `seal a level ${S.breach} Unbound Breach` : `beat ${bossName} on Nightmare`;
+      return `<button type="button" class="ew-sticker${own ? '' : ' locked'}" data-sticker="${S.id}" title="${own ? S.name : `${S.name}: ${how}`}"><canvas width="64" height="64" data-paint="${S.id}"></canvas></button>`;
     }).join('');
     const got = STICKERS.filter((S) => mine(S.id)).length;
+    // (1.9.3) titles: the ones earned, then the ones still to earn (greyed, saying how)
+    const titles = `<button type="button" class="ew-title${p.title ? '' : ' on'}" data-title="">None</button>` + TITLES.map((T) => {
+      const own = T.ok(p);
+      return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.title === T.id && own ? ' on' : ''}" data-title="${T.id}" title="${own ? T.name : `${T.name}: ${T.how}`}">${T.name}</button>`;
+    }).join('');
     el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
-      <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · beat a boss on Nightmare for its own</span></div><div class="ew-grid">${st}</div>
+      <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · earn more from Nightmare bosses and Breaches</span></div><div class="ew-grid">${st}</div>
+      <div class="ew-head">Title <span>Shown under your name to other players</span></div><div class="ew-row ew-titles">${titles}</div>
       <div class="ew-foot"><kbd>X</kbd> or <kbd>Esc</kbd> closes</div>`;
     for (const cv of el.querySelectorAll('canvas[data-paint]')) drawSticker(cv.getContext('2d'), cv.dataset.paint, 64);
     for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
+    for (const b of el.querySelectorAll('[data-title]')) b.addEventListener('click', () => {
+      if (b.classList.contains('locked')) return hud.hint(b.title, 4);
+      applyNow({ type: 'title', id: b.dataset.title || null });
+      toggleEmoteWheel(true);
+    });
     for (const b of el.querySelectorAll('[data-sticker]')) b.addEventListener('click', () => {
       if (b.classList.contains('locked')) return hud.hint(b.title, 4);
       world.command({ type: 'sticker', id: b.dataset.sticker });
@@ -6002,6 +6026,10 @@ function start(hot = {}) {
         break;
       case 'meteorLands':
         sfx.slam();
+        break;
+      case 'huntDone':
+        sfx.levelUp();
+        hud.banner('Hunt done', `${ev.name} on Nightmare: +${ev.glass} Tearglass. ${ev.left ? `${ev.left} more hunt${ev.left === 1 ? '' : 's'} this week.` : 'All three this week. New ones on Monday.'}`);
         break;
       case 'breachStart':
         hud.banner(`Breach, level ${ev.lv}`, `Seal it in ${ev.secs} seconds: kill what comes through. Its captain comes at half.`);

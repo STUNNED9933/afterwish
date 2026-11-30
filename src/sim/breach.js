@@ -67,3 +67,30 @@ export function cleanBreach(b) {
 
 /** The UTC day number, for the daily double. */
 export const dayIndex = (ms) => Math.floor(ms / 86400000);
+
+// --- Weekly Nightmare hunts (1.9.3) -------------------------------------------------------------------------
+// Each week three bosses are featured. The first Nightmare win over each that week pays a pile of Tearglass.
+// Weeks run Monday to Monday (UTC), counted from the same start as the Weekly Echo.
+import { STICKERS } from './emotes.js';
+export const HUNT = { n: 3, pay: 40 };
+const HUNT_EPOCH = Date.UTC(2026, 10, 9);
+const HUNT_WEEK = 7 * 24 * 3600 * 1000;
+export const huntWeek = (ms) => Math.max(0, Math.floor((ms - HUNT_EPOCH) / HUNT_WEEK));
+/** When this week's hunts change (ms). */
+export const huntEnds = (ms) => HUNT_EPOCH + (huntWeek(ms) + 1) * HUNT_WEEK;
+const HUNT_BOSSES = STICKERS.filter((s) => s.boss).map((s) => s.boss);
+/** The bosses featured in a week: the same for everyone. One from each third of the list, so the spread varies. */
+export function huntsFor(week) {
+  let h = (week * 2654435761 + 97) >>> 0;
+  const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0), (h >>> 8) / 16777216);
+  const third = Math.ceil(HUNT_BOSSES.length / 3);
+  const out = [];
+  for (let k = 0; k < HUNT.n; k++) {
+    const part = HUNT_BOSSES.slice(k * third, (k + 1) * third);
+    out.push(part[Math.floor(r() * part.length)]);
+  }
+  return out;
+}
+export function cleanHunts(o) {
+  return { week: Number.isFinite(o?.week) ? o.week : -1, done: Array.isArray(o?.done) ? o.done.filter((t) => HUNT_BOSSES.includes(t)).slice(0, 10) : [], total: Number.isFinite(o?.total) ? Math.max(0, Math.floor(o.total)) : 0 };
+}

@@ -53,7 +53,8 @@ function migrateBuilds(saved) {
   return out;
 }
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
-import { BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex } from './breach.js';
+import { BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
+import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { dAtan2, dCos, dExp, dHypot, dSin } from './dmath.js';
 
@@ -105,7 +106,7 @@ const KEEP_CMDS = ['keepPossess', 'keepStatue', 'keepOffer', 'keepStatueSkill', 
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
+const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -407,6 +408,7 @@ export class World {
       if (h === this.cur) continue;
       const p = h.player;
       out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: p.level, moving: !!p.moving, glow: p.glow || null, eform: eternalForm(p), // (0.76) their Eternal form
+        title: titleOf(p) || undefined, // (1.9.3)
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
         seraph: !!p.possess, // (0.92) in their keep's Seraph
@@ -563,6 +565,9 @@ export class World {
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
       nightmare: !!save?.nightmare, // (1.9) bosses on Nightmare
       nightmareKills: save?.nightmareKills && typeof save.nightmareKills === 'object' ? Object.fromEntries(Object.entries(save.nightmareKills).filter(([k, v]) => STICKER_OF_BOSS[k] && Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.floor(v))])) : {},
+      hunts: cleanHunts(save?.hunts), // (1.9.3) this week's Nightmare hunts done
+      title: typeof save?.title === 'string' && TITLE_BY_ID[save.title] ? save.title : null, // (1.9.3) the title worn
+      emotesUsed: Math.max(0, Math.floor(Number(save?.emotesUsed) || 0)), // (1.9.3) for Chatterbox
       breach: cleanBreach(save?.breach), // (1.9.1) Unbound Breaches: best level sealed, the level picked, the daily double
       emote: null, // (1.9) { id, at, until } what the hero is doing to say something
       sticker: null, // (1.9) { id, until } over their head
@@ -844,6 +849,9 @@ export class World {
       nightmare: !!p.nightmare,
       nightmareKills: Object.assign({}, p.nightmareKills || {}),
       breach: Object.assign({}, p.breach || {}), // (1.9.1)
+      hunts: { week: p.hunts ? p.hunts.week : -1, done: p.hunts ? p.hunts.done.slice() : [], total: (p.hunts && p.hunts.total) || 0 }, // (1.9.3)
+      title: p.title || null,
+      emotesUsed: p.emotesUsed || 0,
       beyondExp: p.beyondExp || 0,
       beyondPts: p.beyondPts || 0,
       tierMax: p.tierMax,
@@ -993,12 +1001,19 @@ export class World {
         p.moveTarget = null;
         p.targetId = null;
         p.emote = { id: E.id, at: this.time, until: E.once ? this.time + (E.len || 2.5) : 1e9 };
+        p.emotesUsed = (p.emotesUsed || 0) + 1;
         continue;
       }
       if (c.type === 'sticker') {
         // (1.9) a sticker over your head, if it is yours
         if (!hasSticker(p, c.id) || (p.sticker && this.time - p.sticker.at < STICKER_GAP)) continue;
         p.sticker = { id: c.id, at: this.time, until: this.time + STICKER_TIME };
+        p.emotesUsed = (p.emotesUsed || 0) + 1;
+        continue;
+      }
+      if (c.type === 'title') {
+        // (1.9.3) wear a title you have earned (or none)
+        if (c.id == null || hasTitle(p, c.id)) p.title = c.id || null;
         continue;
       }
       if (c.type === 'breach') {
@@ -4915,6 +4930,15 @@ export class World {
         this.emit('stickerUnlocked', { id: sid, name: STICKER_BY_ID[sid].name, boss: e.def.name });
       }
       this.emit('nightmareDown', { type: e.type, name: e.def.name, n: p.nightmareKills[e.type] });
+      // (1.9.3) one of this week's hunts: the first Nightmare win over it this week pays Tearglass
+      const wk = huntWeek(Date.now());
+      if (!p.hunts || p.hunts.week !== wk) p.hunts = { week: wk, done: [], total: (p.hunts && p.hunts.total) || 0 };
+      if (huntsFor(wk).includes(e.type) && !p.hunts.done.includes(e.type)) {
+        p.hunts.done.push(e.type);
+        p.hunts.total = (p.hunts.total || 0) + 1;
+        this.giveMisc('tearglass', HUNT.pay);
+        this.emit('huntDone', { type: e.type, name: e.def.name, glass: HUNT.pay, left: HUNT.n - p.hunts.done.length });
+      }
     }
     const loot = BOSS_LOOT[e.type];
     if (!loot) return;

@@ -1269,11 +1269,11 @@ export class Hud {
       if (!t) {
         const el = document.createElement('div');
         el.className = 'ally-tag';
-        el.innerHTML = '<b></b><div class="abar"><div class="afill"></div></div>';
+        el.innerHTML = '<i></i><b></b><div class="abar"><div class="afill"></div></div>';
         if (a.troop) el.classList.add('troop');
         if (a.build) el.classList.add('build');
         this.worldUi.appendChild(el);
-        t = { el, name: el.firstChild, fill: el.querySelector('.afill'), key: '' };
+        t = { el, name: el.querySelector('b'), title: el.querySelector('i'), fill: el.querySelector('.afill'), key: '', tkey: null };
         this.allyTags.set(a.pid, t);
       }
       seen.add(a.pid);
@@ -1283,6 +1283,12 @@ export class Hud {
         t.name.textContent = key;
         t.name.style.color = a.color || '';
         t.el.classList.toggle('down', a.dead);
+      }
+      if (t.tkey !== (a.title || '')) {
+        // (1.9.3) the title they wear
+        t.tkey = a.title || '';
+        t.title.textContent = t.tkey;
+        t.title.style.display = t.tkey ? '' : 'none';
       }
       t.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, a.hp / a.maxHp))})`;
       // (0.82.6) over the model as it is drawn (it glides between updates), not where it is headed

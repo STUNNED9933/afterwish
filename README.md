@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Dare, and things that grow (1.5.7)
+
+- **A tenth tale: The Dare**, for Pell (after his kite, once the Hounds' contracts have begun). Everyone brave carves their name on the stone by the Hollow Oak, at the far end of the Wakewood, where the wolves are. Pell is eight, so you go. Afterwards the stone has a new line when you read it. (Pell's Bottle-Cap Badge)
+- **Things grow where the tales say they do:** pale frostbells among the high stones (white with frost after Cold Hands), silverleaf past the north gate, and Benno's purple clover. They used to be only glints.
+- **The Named** says which slot each missing piece is for, and that rare drops come from named beasts, world bosses and the Ash Rift.
+- **Fixes:**
+  - Four tale scenes put their camera in the wrong place, because the ground's height was added twice. The carved cairn's moment (since 1.5.2) was filmed from under the ground. A test now catches this.
+  - Pell's run starts 3 m from Pell, so pressing F next to him talks to him rather than starting the run.
+
 ### Cold Hands (1.5.6)
 
 - **A ninth tale: Cold Hands**, for Wren (after What the Glass Took). Her frost came back, but quiet. She wants to let it go properly, up among the frostbells where she can't freeze anyone's washing. The golems up there wake at the noise, so you keep them off her while she works. Dace turns up at the end, just walking past, two hours from town, with soup. The hollow stays white with frost afterwards. (A Silver Sash, Second-Best, a chest piece)

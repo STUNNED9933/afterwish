@@ -5006,8 +5006,9 @@ function start(hot = {}) {
     });
   }
   // (1.8) hills (drawn only)
-  $('hills').checked = settings.hills !== false;
-  renderer.setHills(settings.hills !== false);
+  const hillsWanted = () => (settings.hills == null ? settings.graphics !== 'lowest' : settings.hills); // (Very low: flat unless asked)
+  $('hills').checked = hillsWanted();
+  renderer.setHills(hillsWanted());
   $('hills').addEventListener('change', (e) => {
     settings.hills = e.target.checked;
     storeSettings(settings);

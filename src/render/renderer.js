@@ -23,7 +23,7 @@ import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , se
 import { propInstances, PROPS } from './props.js';
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
-import { installTerrain, shapeTerrain, heightAt, groundGeometry, setHills } from './terrain.js'; // (1.8) hills, drawn only
+import { installTerrain, shapeTerrain, heightAt, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps } from './towns.js'; // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
@@ -351,6 +351,8 @@ export class Renderer {
     this.tierViews = [];
     for (const w of this.walkers || []) this.disposeGroup(w.g);
     this.walkers = [];
+    this.chimneys = []; // (1.8) Haven's smoke stays in Haven
+    this.fountains = [];
     if (this.wardViews) for (const v of this.wardViews.values()) this.scene.remove(v);
     this.wardViews = new Map();
     if (map.id === 'wishkeep' || map.id === 'sunmere') {
@@ -417,10 +419,10 @@ export class Renderer {
     this.groundMask = mask;
     // (1.8) hills: this map's land shaped (terrain.js), and a ground fine enough to follow it
     this.terrainArgs = [map, look, biome.pools || []];
-    shapeTerrain(map, look, biome.pools || []);
+    if (this.terrainExplore !== false) shapeTerrain(map, look, biome.pools || []); // (not under the arena while it is up)
     const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, pool: B.pools && B.pools.kind });
     gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
-    const ground = new THREE.Mesh(groundGeometry(R + 45), gmat);
+    const ground = new THREE.Mesh(groundGeometry(R + 45, hillsOn() ? 1.25 : 6), gmat); // (flat: a coarse ground is plenty)
     ground.receiveShadow = true;
     g.add(ground);
     // The land itself (0.41): this map's own trees, rocks, ground cover and edge.
@@ -903,8 +905,11 @@ export class Renderer {
       }
       const tint = drowned ? 0x6a8a86 : sandstone ? 0xd8c098 : null;
       const mine = houseList.map((h, i) => (pick[i] ? placeBuilding(pick[i], { x: h.x, z: h.z, rot: h.rot, fw: h.sx, fd: h.sz, tint }) : Promise.resolve(null)));
+      this.chimneys = [];
       Promise.all(mine).then((built) => {
         if (this.exploreGroup !== g) return;
+        // (1.8) Haven's hearths: smoke from every other roof
+        if (TS && TS.smoke) this.chimneys = built.filter((b, i) => b && i % 2 === 0).map((b) => ({ x: b.position.x, z: b.position.z, y: (b.userData.height || 5) * 0.92, t: Math.random() }));
         if (built.some((b, i) => pick[i] && !b)) return oldProp(houseList).then((ok) => ok && (houseFallback.visible = false)); // the pack did not come: the old ones
         built.forEach((b) => b && g.add(b));
         const rest = houseList.filter((h, i) => !pick[i]);
@@ -2641,7 +2646,9 @@ export class Renderer {
         break;
       case 'limitEnd':
         this.releaseStrings();
-        for (const h of ev.hits) {
+        for (const [n, h] of ev.hits.entries()) {
+          // every cut at once: a fan of slashes through each foe
+          for (let k = 0; k < 6; k++) this.flash(this.rectGeo(), { x: h.x - Math.cos(k * 1.07 + n) * 1.6, z: h.z - Math.sin(k * 1.07 + n) * 1.6, y: 1.1 + (k % 3) * 0.3, dir: k * 1.07 + n, color: k % 2 ? 0xf6eeff : 0xc89aff, from: 3.2, to: 3.6, sz: 0.06, dur: 0.3 + k * 0.03, opacity: 1 });
           this.flash(this.ringGeo(), { x: h.x, z: h.z, y: 0.15, color: 0xb07aff, from: 0.5, to: 4.5, dur: 0.5, opacity: 1 });
           this.burst(h.x, 1.2, h.z, { count: 36, color: 0xf6eeff, speed: 9, up: 6, gravity: 8, life: 0.6, size: 1.2 });
           this.burst(h.x, 1.2, h.z, { count: 20, color: 0xb07aff, speed: 5, up: 9, gravity: 4, life: 0.8, size: 1.4 });
@@ -3816,6 +3823,13 @@ export class Renderer {
     this._world = world; // (0.98) for effects that follow the sim (a Hand of Heaven over its foe)
     this.time += dt;
     this.stepStrings(dt); // (1.8) Dimension Step's strings
+    for (const c of this.chimneys || []) {
+      // (1.8) Haven's hearths
+      c.t -= dt;
+      if (c.t > 0) continue;
+      c.t = 0.5 + Math.random() * 0.4;
+      this.burst(c.x + (Math.random() - 0.5) * 0.6, c.y, c.z + (Math.random() - 0.5) * 0.6, { count: 1, color: 0x9a948c, speed: 0.25, up: 1.4, life: 3.2, gravity: -0.15, size: 2.2 });
+    }
     const eform = eternalForm(world.player); // (0.76)
     const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
     if (seraph !== (this.heroCls === 'statue')) this.setHeroClass(seraph ? 'statue' : world.cls, seraph ? null : world.player.spec, seraph ? false : eform);

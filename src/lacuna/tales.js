@@ -20,6 +20,9 @@ export const ILSE_STONE = { x: 56.5, z: 6.0 };
 // Frostbells: the high stones to the north, past the quarry road, where it is properly cold
 export const FROST_AT = [{ x: -6, z: -158 }, { x: 9, z: -166 }, { x: -14, z: -172 }];
 
+// (1.5.6) where Wren tries her frost properly: among the frostbells on the high stones
+export const FROST_MEET = { x: -3, z: -164 };
+
 // The heart of the Wakewood: an old rowan, where the wolves have made their den this year
 export const HEART = { x: -140, z: -32 };
 export { OLD_ROWAN };
@@ -208,6 +211,37 @@ export const TALES = {
       { kind: 'gather', text: 'Pick a sprig of purple clover (the meadow east of Benno\'s)', n: 1, spots: CLOVER_AT, label: 'Pick the purple clover', look: 'clover', lead: 'Purple clover' },
       { kind: 'lead', at: DUCHESS_AT, home: GOAT_HOME, r: 4.5, text: 'Find Duchess in the east meadow and lead her home to Benno', label: 'Show Duchess the clover', lead: 'Duchess', homeLead: 'Benno\'s gate' },
       { kind: 'talk', who: 'benno', text: 'Tell Benno that Duchess is home', label: 'Talk to Old Benno', scene: duchessEnd },
+    ],
+  },
+  frost: {
+    name: 'Cold Hands',
+    giver: 'wren',
+    where: 'Wren, at the Silver Sash\'s door (east of the plaza)',
+    // after What the Glass Took (her frost is back, but quiet)
+    opens: (s) => !!(s.talesDone && s.talesDone.glass) && !['hunt', 'tower', 'wards'].includes(s.stage),
+    xp: 1000,
+    keepsake: 'sash',
+    cast: {
+      wren: [{ from: 0, to: 0, ...at(bySash(0.6, 0.8), 'out') }, { from: 1, to: 3, ...at({ x: FROST_MEET.x - 0.8, z: FROST_MEET.z - 0.6 }, 'plaza') }],
+      dace: [{ from: 3, to: 3, ...at({ x: FROST_MEET.x + 9, z: FROST_MEET.z + 7 }, 'plaza') }],
+    },
+    after: {
+      wren: { ...at(bySash(0.6, 0.8), 'out'), lines: [
+        [['wren', 'I froze the horse trough this morning. On purpose. Mostly on purpose.']],
+        [['wren', 'Dace has stopped walking past. Now he just stands there, being near.']],
+        [['wren', 'It\'s loud now, the frost. I like it loud.']],
+      ] },
+      dace: { ...at(bySash(3.0, 2.4), 'out'), lines: [
+        [['dace', 'She\'s better. Don\'t tell her I said so. She\'ll say I fuss.']],
+        [['dace', 'Still got the sash, Sprout? Don\'t wear it in front of the Guild. Or my captain. Or anyone.']],
+        [['dace', 'Eighty-one, the glass says. Every year. ...You know, I\'ve never once asked what that\'s supposed to mean.']],
+      ] },
+    },
+    steps: [
+      { kind: 'talk', who: 'wren', text: 'Wren, at the Silver Sash\'s door', label: 'Talk to Wren', scene: frostStart },
+      { kind: 'meet', at: FROST_MEET, r: 3.2, text: 'Meet Wren among the frostbells on the high stones (north, past the quarry road)', lead: 'Wren', scene: frostMeet },
+      { kind: 'hunt', type: 'golem', n: 3, at: FROST_MEET, r: 32, text: 'Keep the cairn golems off Wren while she works', lead: 'The high stones' },
+      { kind: 'talk', who: 'wren', text: 'See how Wren is doing', label: 'Talk to Wren', scene: frostEnd },
     ],
   },
 };
@@ -600,6 +634,65 @@ async function duchessEnd(a) {
   await a.say('benno', 'It was not the clover. I\'ve had clover. She likes you, is what it is. No accounting for goats.', { to: 'hero' });
   await a.say('benno', 'The sign said reward. Here. Her old bell. She ate the cord off it, so it\'s on a new one.');
   await a.say('benno', 'Ring it if you\'re ever lost. She won\'t come. But you\'ll feel better.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function frostStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('wren', 'Sprout. You\'ve got the look of someone with nothing to do. Good.', { to: 'hero' });
+  await a.say('wren', 'It\'s back, the frost. You saw. But it\'s quiet, like a voice in the next room.');
+  await a.say('wren', 'I want to try it properly. All of it, as hard as I can, somewhere I can\'t freeze anyone\'s washing.');
+  await a.say('hero', 'The high stones?', { to: 'wren' });
+  await a.say('wren', 'Where the frostbells grow. Cold helps. And if it goes wrong, the only thing I hurt is some grass.', { to: 'hero' });
+  await a.say('wren', 'The golems up there don\'t like noise, though. I\'ll need someone to keep them busy while I concentrate.');
+  await a.say('wren', 'Don\'t tell Dace. He\'ll bring a blanket. He\'ll bring soup.');
+  a.talkCam(false);
+  a.quiet();
+  await a.fade(1, 0.5); // (she goes ahead while the screen is dark)
+  a.bars(false);
+}
+
+async function frostMeet(a) {
+  const me = a.ctx.me;
+  a.bars(true);
+  await a.fade(1, 0.4);
+  const W = { x: FROST_MEET.x - 0.8, z: FROST_MEET.z - 0.6 }, out = Math.atan2(me.z - W.z, me.x - W.x);
+  a.hero(W.x + Math.cos(out) * 1.6, W.z + Math.sin(out) * 1.6, out + Math.PI);
+  a.actor('wren', W.x, W.z).face(me.x, me.z);
+  const g = heightAt(W.x, W.z);
+  await a.camera([W.x + Math.cos(out + 1.0) * 4.4, g + 1.6, W.z + Math.sin(out + 1.0) * 4.4], [W.x, g + 1.1, W.z], 0);
+  await a.fade(0, 0.8);
+  a.talkCam(true);
+  await a.say('wren', 'You came. Right. Stand back a bit. Further. ...A bit further.', { to: 'hero' });
+  await a.say('', 'She stands among the frostbells and holds both hands out over them, palms down. For a long moment, nothing.');
+  await a.say('', 'Then the cold comes up out of the ground like a breath let go. Frost runs out under her hands in feathers, across the grass, up the stems, white and glittering.');
+  await a.say('wren', 'Oh. Oh, there you are.');
+  await a.say('', 'Somewhere among the stones, something very large and very old starts to move.');
+  await a.say('wren', 'That\'ll be the noise, then. Sprout! Keep them off me. I can\'t stop now. I don\'t want to stop now.', { to: 'hero' });
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function frostEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('wren', 'Look. Look at it.', { to: 'hero' });
+  await a.say('', 'The whole hollow is white. Every frostbell is rimed to the tips, and the ground is frozen in long, curling patterns, like ferns, or writing.');
+  await a.say('wren', 'It isn\'t quiet. It was never quiet. I was being careful with it.');
+  await a.say('wren', 'The glass didn\'t take it. It just... frightened it. Frightened me.');
+  a.actor('dace');
+  a.walk('dace', ...[a.ctx.me.x + 2.0, a.ctx.me.z + 1.2]);
+  await a.say('dace', 'Wren! I was just... I happened to be... is that all you?', { to: 'wren' });
+  await a.say('wren', 'You were just walking past. On the high stones. Two hours from town.', { to: 'dace' });
+  await a.say('dace', '...I brought soup.', { to: 'wren' });
+  a.anim('wren', 'laugh');
+  await a.say('wren', 'Of course you did.', { to: 'dace' });
+  await a.say('dace', 'Sprout. Here. My old sash, from when I was new. Silver Sash don\'t give these out to anyone outside. So I lost it. Just now. Near you.', { to: 'hero' });
+  await a.say('wren', 'He means thank you.', { to: 'hero' });
   a.talkCam(false);
   a.quiet();
   a.bars(false);

@@ -38,6 +38,8 @@ export const CHATTER = [
   { tale: 'glass', lines: ['Wren of the Silver Sash was out on her step today. Smiling, even.'] },
   { tale: 'staff', lines: ['Sorrel\'s got a new staff. Hums to it, my sister says.'] },
   { tale: 'letter', lines: ['Rowan\'s been carrying a rag doll about. Nobody\'s brave enough to ask.'] },
+  { tale: 'frost', lines: ['Somebody froze the horse trough by the Sash\'s lodging. In summer.', 'Wren?', 'Wren. Smiling about it, too.'] },
+  { tale: 'duchess', lines: ['Old Benno\'s goat came home, I heard.', 'Duchess? That goat ate my hat in the spring.', 'She\'s eating his coat now. He seems happy enough.'] },
   { tale: 'overdue', lines: ['There\'s a waiting list at the Guild for a book about herbs. A waiting list! For herbs!', 'It\'s the notes in the margins, they say. Ilse\'s.'] },
   { tale: 'overdue', lines: ['My boy came home from the Guild with a wolf book. All the wolves have hats on.', 'Why?', 'Apparently they looked cold.'] },
   // ---- (1.5.3) what else you have been up to

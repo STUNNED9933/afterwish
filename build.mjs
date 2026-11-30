@@ -27,6 +27,13 @@ function copySound() {
   }
 }
 
+/** (1.7) Faces for the talk panel: assets/portraits/*.webp (rendered from each person's model), at portraits/. */
+function copyPortraits() {
+  if (!existsSync('assets/portraits')) return;
+  mkdirSync('dist/portraits', { recursive: true });
+  for (const f of readdirSync('assets/portraits')) if (f.endsWith('.webp')) copyFileSync(`assets/portraits/${f}`, `dist/portraits/${f}`);
+}
+
 /** (0.99) The game's people, out loud: assets/voice/*.mp3, served at voice/ (tools/voice/make.py). */
 function copyVoice() {
   if (!existsSync('assets/voice')) return;
@@ -80,6 +87,7 @@ writeHtml();
 copyModels();
 copyIcons();
 copyVoice();
+copyPortraits();
 copySound();
 if (watching) {
   const ctx = await context(options);

@@ -2513,7 +2513,15 @@ function start(hot = {}) {
     list.appendChild(el);
   }
 
+  /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
+  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant']);
   function renderTalk() {
+    const face = $('talk-face');
+    if (face) {
+      const has = PORTRAITS.has(talkTo);
+      face.classList.toggle('hidden', !has);
+      if (has) face.querySelector("img").src = `portraits/${talkTo}.webp`;
+    }
     if (talkTo === 'merchant') return renderMerchant();
     if (talkTo === 'bounties') return renderBounties();
     if (talkTo === 'altar') return renderAltar();

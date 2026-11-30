@@ -1,0 +1,43 @@
+<!doctype html><html><head><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/examples/jsm/":"/three/examples/jsm/"}}</script></head>
+<body style="margin:0;background:transparent"><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const S = 320;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(S, S); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+window.shoot = async (url, opts = {}) => {
+  const gltf = await loader.loadAsync(url);
+  const scene = new THREE.Scene();
+  const root = gltf.scene; scene.add(root);
+  // the pose: the first frame of its idle
+  const clip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
+  if (clip) { const mx = new THREE.AnimationMixer(root); const act = mx.clipAction(clip); act.play(); mx.update(opts.t || 0.3); }
+  root.updateMatrixWorld(true);
+  if (opts.tint) root.traverse((o) => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(opts.tint), opts.tintK || 0.3); } });
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  let head = null; root.traverse((o) => { if (!head && o.isBone && /^head$/i.test(o.name)) head = o; });
+  if (!head) root.traverse((o) => { if (!head && o.isBone && /head/i.test(o.name)) head = o; });
+  const hp = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - size.y * 0.1, (box.min.z + box.max.z) / 2);
+  const H = size.y;
+  // which way the face looks: the model's front (+z for most Tripo/UAL bodies); opts.face turns it
+  const yaw = Math.PI / 2 + (opts.face || 0);
+  const look = hp.clone().add(new THREE.Vector3(0, H * (opts.up ?? 0.0), 0));
+  const cam = new THREE.PerspectiveCamera(22, 1, 0.01, 100);
+  const dist = H * (opts.dist || 1.15);
+  cam.position.set(look.x + Math.sin(yaw + 0.35) * dist, look.y + H * 0.04, look.z + Math.cos(yaw + 0.35) * dist);
+  cam.lookAt(look);
+  scene.add(new THREE.HemisphereLight(0xfff2dc, 0x3a3048, 1.25));
+  const key = new THREE.DirectionalLight(0xffe2b8, 2.4); key.position.set(look.x + Math.sin(yaw + 1.1) * 3, look.y + 2.2, look.z + Math.cos(yaw + 1.1) * 3); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x9ab8ff, 1.6); rim.position.set(look.x - Math.sin(yaw + 0.6) * 3, look.y + 1.2, look.z - Math.cos(yaw + 0.6) * 3); scene.add(rim);
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, cam);
+  return renderer.domElement.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

@@ -4897,7 +4897,7 @@ export class World {
 
   /** (0.53) The story's own quests (Elder Wren's) start from nothing; side quests can use banked kills. */
   isSideQuest(q) {
-    return q.giver !== 'wren';
+    return q.giver !== 'wren' && !q.ch2; // (1.7) Chapter 2's story starts from nothing too
   }
 
   /** What a quest pays, with the numbers worked out for its level. */

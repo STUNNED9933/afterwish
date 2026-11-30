@@ -851,7 +851,7 @@ export function questCat(q) {
   if (!q) return 'side';
   if (q.repeat) return 'repeat';
   if (FEATURE.has(q.id)) return 'feature';
-  if (q.giver === 'wren' || q.act3 || ['survey', 'breath', 'deep3', 'deep4', 'deep5'].includes(q.id)) return 'main';
+  if (q.giver === 'wren' || q.act3 || q.ch2 || ['survey', 'breath', 'deep3', 'deep4', 'deep5'].includes(q.id)) return 'main'; // (1.7) and Chapter 2's
   if (q.side) return 'story';
   if (q.id === 'scarf') return 'story';
   return 'side';

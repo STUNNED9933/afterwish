@@ -39,7 +39,7 @@ import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
 import { MapUI } from './mapui.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -2685,8 +2685,145 @@ function taleRefresh() {
   for (const [key, m] of taleGlints) if (!glints.has(key)) { view.scene.remove(m); taleGlints.delete(key); }
   stoneShow();
   kiteShow();
+  duchessShow();
   cairnLit(!taleDone('cairn') && (taleAt('cairn') ?? 0) <= 2); // (spent once touched)
   showQuest();
+}
+// ---- (1.5.4) Duchess, Old Benno's goat (the tale 'Will Not Come When Called'): out in the east meadow, eating, until
+// she is shown purple clover and led home; then by his gate for good, tied to a stake (and still eating). Built here
+// from boxes, as the props are: grey, one horn chipped, a beard. She follows at her own pace: she stops to nibble now
+// and then, and if you run too far ahead she finds something to eat and waits for you to come back.
+let goat = null, goatStake = null;
+function goatMake() {
+  const M = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const coat = M(0xd2cdc2), dark = M(0x8c867c), horn = M(0x6a5a46), hoof = M(0x3a342e), black = M(0x161616);
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; return o; };
+  const g = new THREE.Group(), body = new THREE.Group();
+  g.add(body);
+  body.add(box(0.34, 0.36, 0.76, coat, 0, 0.56, 0));
+  body.add(box(0.3, 0.1, 0.6, dark, 0, 0.39, 0)); // (her belly, darker)
+  const tail = box(0.06, 0.14, 0.05, coat, 0, 0.76, -0.39); tail.rotation.x = -0.6; body.add(tail);
+  // the head on its neck, turned at the neck's foot (down to graze)
+  const neck = new THREE.Group();
+  neck.position.set(0, 0.66, 0.3);
+  const n1 = box(0.15, 0.32, 0.15, coat, 0, 0.13, 0.05); n1.rotation.x = 0.35; neck.add(n1);
+  neck.add(box(0.2, 0.2, 0.28, coat, 0, 0.3, 0.17));
+  neck.add(box(0.15, 0.13, 0.12, dark, 0, 0.26, 0.34));
+  for (const sd of [-1, 1]) {
+    const hn = new THREE.Mesh(new THREE.ConeGeometry(0.035, sd < 0 ? 0.12 : 0.22, 5), horn); // (the left one chipped)
+    hn.position.set(sd * 0.06, sd < 0 ? 0.44 : 0.48, 0.1); hn.rotation.x = -0.75; neck.add(hn);
+    const ear = box(0.13, 0.035, 0.07, coat, sd * 0.14, 0.33, 0.12); ear.rotation.z = sd * 0.45; neck.add(ear);
+    neck.add(box(0.03, 0.03, 0.02, black, sd * 0.1, 0.33, 0.25));
+  }
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.13, 4), dark);
+  beard.position.set(0, 0.13, 0.33); beard.rotation.x = Math.PI; neck.add(beard);
+  body.add(neck);
+  // the legs, each swung from the hip
+  const legs = [];
+  for (const [lx, lz] of [[-0.11, 0.27], [0.11, 0.27], [-0.11, -0.27], [0.11, -0.27]]) {
+    const L = new THREE.Group();
+    L.position.set(lx, 0.42, lz);
+    L.add(box(0.08, 0.38, 0.08, coat, 0, -0.19, 0));
+    L.add(box(0.09, 0.05, 0.1, hoof, 0, -0.395, 0.005));
+    body.add(L);
+    legs.push(L);
+  }
+  return { g, body, neck, legs, x: 0, z: 0, a: 0, phase: 0, amp: 0, graze: 0, nib: 8, wan: 0, wx: 0, wz: 0, follow: false, wait: false };
+}
+function duchessShow() {
+  const k = taleAt('duchess');
+  const want = taleDone('duchess') || k !== null || TALES.duchess.opens(story);
+  if (!want) { if (goat) { view.scene.remove(goat.g); goat = null; } return; }
+  if (!goat) {
+    goat = goatMake();
+    const p = taleDone('duchess') || k === 3 ? GOAT_HOME : DUCHESS_AT;
+    goat.x = p.x; goat.z = p.z; goat.wx = p.x; goat.wz = p.z; goat.a = Math.PI * 0.7;
+    view.scene.add(goat.g);
+  }
+  if (k !== 2) goat.follow = false;
+  // home: the stake she is tied to (and a rope to her)
+  const home = taleDone('duchess') || k === 3;
+  if (home && !goatStake) {
+    goatStake = new THREE.Group();
+    const wood = new THREE.MeshLambertMaterial({ color: 0x6a4a30, flatShading: true });
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.75, 6), wood);
+    post.position.y = 0.37; post.castShadow = true; goatStake.add(post);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 4).translate(0, 0.5, 0).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xb8a070 }));
+    goatStake.userData.rope = rope;
+    view.scene.add(rope);
+    goatStake.position.set(GOAT_HOME.x, heightAt(GOAT_HOME.x, GOAT_HOME.z), GOAT_HOME.z);
+    view.scene.add(goatStake);
+  }
+}
+function goatSnub() {
+  sound.play('ui');
+  goat.a += Math.PI; // (she turns her back)
+  goat.graze = 2.5;
+  note('Duchess will not come when called. (It says so on the sign.)');
+}
+function goatLead() {
+  sound.play('ui');
+  goat.follow = true; goat.wait = false; goat.graze = 0; goat.nib = 9;
+  note('Duchess sniffs the clover, considers you for a long moment, and follows. At her own pace.');
+  showQuest();
+}
+function duchessTick(dt) {
+  if (!goat) return;
+  const k = taleAt('duchess');
+  let tx = null, tz = null, speed = 0;
+  if (goat.follow && !cutscene.active) {
+    const d = Math.hypot(me.x - goat.x, me.z - goat.z);
+    if (goat.wait) { if (d < 9) goat.wait = false; }
+    else if (d > 24) { goat.wait = true; note('Duchess has found something to eat. Go back for her.'); }
+    if (!goat.wait) {
+      if ((goat.nib -= dt) <= 0 && d < 14) { goat.graze = 2.2; goat.nib = 12 + Math.random() * 14; floatWord(goat.x, goat.z, 'munch'); }
+      if (goat.graze <= 0 && d > 2.4) { tx = me.x; tz = me.z; speed = Math.min(9.5, 1.4 + (d - 2.4) * 1.3); }
+    }
+    if (Math.hypot(goat.x - GOAT_HOME.x, goat.z - GOAT_HOME.z) < TALES.duchess.steps[2].r) {
+      goat.follow = false; goat.wan = 0;
+      note('Duchess is home. She is already eating something.');
+      taleNext('duchess');
+      return;
+    }
+  } else if (!goat.follow) {
+    // where she is, wandering a little and grazing mostly
+    const home = taleDone('duchess') || k === 3 ? GOAT_HOME : DUCHESS_AT, tied = home === GOAT_HOME;
+    if (Math.hypot(goat.x - home.x, goat.z - home.z) > 30) { goat.x = home.x; goat.z = home.z; } // (a reload mid-lead: back to her place)
+    if ((goat.wan -= dt) <= 0) {
+      goat.wan = 4 + Math.random() * 7;
+      const r = tied ? 0.5 + Math.random() * 0.7 : Math.random() * 4, a = Math.random() * Math.PI * 2;
+      goat.wx = home.x + Math.cos(a) * r; goat.wz = home.z + Math.sin(a) * r;
+      goat.graze = Math.random() < 0.65 ? 2.5 + Math.random() * 3.5 : 0;
+    }
+    if (goat.graze <= 0 && Math.hypot(goat.wx - goat.x, goat.wz - goat.z) > 0.25) { tx = goat.wx; tz = goat.wz; speed = 1.0; }
+  }
+  goat.graze -= dt;
+  if (tx !== null) {
+    goat.a += wrapA(Math.atan2(tx - goat.x, tz - goat.z) - goat.a) * Math.min(1, dt * 6);
+    goat.x += Math.sin(goat.a) * speed * dt;
+    goat.z += Math.cos(goat.a) * speed * dt;
+    world.land.pushOut(goat, 0.4);
+  }
+  // how she looks: legs swung in diagonal pairs as she walks, the head down to graze, a little bob
+  const y = heightAt(goat.x, goat.z);
+  goat.g.position.set(goat.x, y, goat.z);
+  goat.g.rotation.y = goat.a;
+  goat.amp += ((speed > 0 ? Math.min(0.65, 0.3 + speed * 0.06) : 0) - goat.amp) * Math.min(1, dt * 8);
+  goat.phase += dt * (3 + speed * 1.9);
+  goat.legs.forEach((L, i) => { L.rotation.x = Math.sin(goat.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * goat.amp; });
+  goat.body.position.y = Math.abs(Math.sin(goat.phase)) * goat.amp * 0.05;
+  const head = goat.graze > 0 && speed === 0 ? 1.05 + Math.sin(goat.phase * 2.2) * 0.06 : speed > 3 ? 0.18 : 0;
+  goat.neck.rotation.x += (head - goat.neck.rotation.x) * Math.min(1, dt * 5);
+  if (goatStake) {
+    const rope = goatStake.userData.rope, tied = taleDone('duchess') || k === 3;
+    rope.visible = tied && !goat.follow;
+    if (rope.visible) {
+      const sx = GOAT_HOME.x, sz = GOAT_HOME.z, sy = heightAt(sx, sz) + 0.62, nx = goat.x + Math.sin(goat.a) * 0.32, nz = goat.z + Math.cos(goat.a) * 0.32, ny = y + 0.66;
+      rope.position.set(sx, sy, sz);
+      rope.lookAt(nx, ny, nz);
+      rope.scale.z = Math.hypot(nx - sx, ny - sy, nz - sz);
+    }
+  }
 }
 // (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
 let kite = null;
@@ -2747,6 +2884,8 @@ function taleUses() {
     }
     const step = T.steps[k];
     if (step.kind === 'talk') { const a = taleWho(step.who); if (a) out.push({ at: () => a, r: 2.6, label: step.label, fn: () => taleStep(id) }); }
+    // (1.5.4) Duchess: show her the clover and she follows (until then, calling her does what the sign says)
+    if (id === 'duchess' && goat && !goat.follow && (step.kind === 'lead' || step.kind === 'gather')) out.push({ at: () => goat, r: 2.8, label: step.kind === 'lead' ? step.label : 'Call Duchess', fn: step.kind === 'lead' ? goatLead : goatSnub });
     // (up on a roof, by the thing to reach: high enough off the ground there)
     if (step.kind === 'reach' && Math.hypot(me.x - step.at.x, me.z - step.at.z) < step.r && me.y - heightAt(me.x, me.z) >= step.up) out.push({ at: me, r: 99, label: step.label, fn: () => { kiteFly(); taleNext(id); } });
     if (step.kind === 'gather') {
@@ -3219,6 +3358,7 @@ function taleLead() {
   if (!step) return null;
   if (step.kind === 'talk') { const a = taleWho(step.who); return a ? { x: a.x, z: a.z, name: CAST[step.who].name } : null; }
   if (step.kind === 'meet' || step.kind === 'hunt' || step.kind === 'reach') return { x: step.at.x, z: step.at.z, name: step.lead };
+  if (step.kind === 'lead') return goat && goat.follow ? { x: step.home.x, z: step.home.z, name: step.homeLead } : goat ? { x: goat.x, z: goat.z, name: step.lead } : { x: step.at.x, z: step.at.z, name: step.lead };
   const got = new Set(st.got || []);
   let best = null;
   step.spots.forEach((p, i) => { if (!got.has(i) && (!best || Math.hypot(p.x - me.x, p.z - me.z) < Math.hypot(best.x - me.x, best.z - me.z))) best = { ...p, name: step.lead }; });
@@ -3332,7 +3472,7 @@ function glint(x, z, size = 0.32, look = 'leaf') {
   c.width = c.height = 64;
   const g = c.getContext('2d');
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 30);
-  const tone = look === 'frost' ? '190,225,255' : '190,240,190'; // (1.5.1) a frostbell's glint is ice-blue
+  const tone = look === 'frost' ? '190,225,255' : look === 'clover' ? '215,170,255' : '190,240,190'; // (1.5.1) a frostbell's glint is ice-blue; (1.5.4) clover, purple
   r.addColorStop(0, 'rgba(240,250,255,1)'); r.addColorStop(0.3, `rgba(${tone},0.55)`); r.addColorStop(1, `rgba(${tone},0)`);
   g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
@@ -4311,6 +4451,7 @@ function frame(now) {
   if (near) $('hint').innerHTML = `<b>F</b>${near.label}`;
   drawMarker();
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
+  duchessTick(dt); // (1.5.4) Benno's goat
   chatterTick(dt); // (1.5.1) the town talking
   loreTick();
   mapTick(dt);
@@ -4461,6 +4602,7 @@ const BOT = {
   tales() { return { offered: TALE_IDS.filter(taleOffered), at: Object.fromEntries(TALE_IDS.map((id) => [id, taleAt(id)])), done: { ...(story.talesDone || {}) }, lead: taleLead(), side: $('side-quest').textContent, marks: [...document.querySelectorAll('.talemark')].filter((e) => e.style.display !== 'none').length }; },
   taleWho(who) { const a = taleWho(who); return a ? { x: a.x, z: a.z } : null; },
   taleTalk(id) { return taleStep(id); },
+  goat() { return goat && { x: goat.x, z: goat.z, a: goat.a, follow: goat.follow, wait: goat.wait, graze: goat.graze }; },
   drillLit() { return drill && drill.lit ? drill.lit.id : null; },
   drillFinish() { if (drill) drill.t = 0.01; },
   keepActor(a) { debugActors.push(a); },

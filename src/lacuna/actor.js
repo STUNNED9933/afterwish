@@ -21,6 +21,7 @@ export const CAST = {
   // (1.5.3) Hesta, Ilse's sister, at Brightwater (a tale's)
   hesta: { model: 'v_farmer_f', name: 'Hesta', height: 1.66, colour: 0x8a5a4a },
   // (1.5.1) Pell, a boy of Sunmere (a tale's): the main game's village child
+  benno: { model: 'v_elder_m', name: 'Old Benno', height: 1.7, colour: 0x7a6a4a }, // (1.5.4) Duchess's owner, on the east road
   pell: { model: 'v_child', name: 'Pell', height: 1.08, colour: 0x8a6a3a },
   // (0.99.26) Vesper of the Unbound
   // (0.99.29) his own model now (he was the first Company's mage, darkened: he looked like Sorrel)

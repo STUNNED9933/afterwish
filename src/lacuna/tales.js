@@ -8,7 +8,7 @@
 //   meet    go to `at` (someone waits there): plays `scene`
 // `cast`: who stands where while the tale is open, by step (`from`, `to`: the steps they are there for).
 import { HOME, HERBS, STAGE_AT_LEAST, atCrystal } from './story.js';
-import { TOWN, TRAINING, heightAt, OLD_ROWAN, CAIRN, townHouses } from './land.js';
+import { TOWN, TRAINING, heightAt, OLD_ROWAN, CAIRN, townHouses, GOAT_HOME } from './land.js';
 
 // The Silver Sash's lodging: the yellow house east of the plaza (its door toward the plaza, as the Hounds' is)
 const SASH = { x: 28.0, z: -17.0 };
@@ -47,6 +47,13 @@ const SHRINE = { x: 136, z: 89 };
 // of the charter on the wall, so E is plainly for her)
 const [ox, oz] = atCrystal(-1.5, -0.6);
 export const ODILE_AT = { x: ox, z: oz };
+
+// (1.5.4) Old Benno, by the signpost on the east road (the note under it: a lost grey goat called Duchess), and where
+// she is: out in the east meadow, eating
+export const BENNO_AT = { x: 113.5, z: -6 };
+export { GOAT_HOME }; // by his gate, tied to a stake (once she is home)
+export const DUCHESS_AT = { x: 165, z: 40 };
+export const CLOVER_AT = [{ x: 138, z: 14 }];
 
 /** Where a tale's cast stand, facing whom (computed: some of them face the hero's way in). */
 const at = (p, face = null, loop = 'idle') => ({ x: p.x, z: p.z, face, loop });
@@ -167,6 +174,22 @@ export const TALES = {
       { kind: 'talk', who: 'pell', text: 'Get "Beasts of the Wakewood, with Pictures" back from Pell (by the cooper\'s house)', label: 'Ask Pell for the book', scene: overduePell },
       { kind: 'meet', at: HESTA_AT, r: 3.2, text: 'Ask Hesta for Ilse\'s book (the shrine at Brightwater, south-east)', lead: 'Hesta', scene: overdueHesta },
       { kind: 'talk', who: 'odile', text: 'Take the three books back to Magistra Odile', label: 'Give Odile the books', scene: overdueEnd },
+    ],
+  },
+  duchess: {
+    name: 'Will Not Come When Called',
+    giver: 'benno',
+    where: 'Old Benno, by the signpost on the east road',
+    // once you have the run of the land, any time but the story's hardest parts
+    opens: (s) => STAGE_AT_LEAST(s, 'ambush') && !['hunt', 'tower', 'wards'].includes(s.stage),
+    xp: 500,
+    keepsake: 'goatbell',
+    cast: { benno: [{ from: 0, to: 3, ...at(BENNO_AT, 'plaza') }] },
+    steps: [
+      { kind: 'talk', who: 'benno', text: 'An old man by the signpost on the east road', label: 'Talk to Old Benno', scene: duchessStart },
+      { kind: 'gather', text: 'Pick a sprig of purple clover (the meadow east of Benno\'s)', n: 1, spots: CLOVER_AT, label: 'Pick the purple clover', look: 'clover', lead: 'Purple clover' },
+      { kind: 'lead', at: DUCHESS_AT, home: GOAT_HOME, r: 4.5, text: 'Find Duchess in the east meadow and lead her home to Benno', label: 'Show Duchess the clover', lead: 'Duchess', homeLead: 'Benno\'s gate' },
+      { kind: 'talk', who: 'benno', text: 'Tell Benno that Duchess is home', label: 'Talk to Old Benno', scene: duchessEnd },
     ],
   },
 };
@@ -528,6 +551,37 @@ async function overdueEnd(a) {
   await a.say('odile', 'I wanted the Silver Sash. I got this desk. I have read ten thousand tellings since, and I have told every one of them the number does not change.');
   await a.say('odile', 'It doesn\'t. But I think I may have been telling people the wrong half.');
   await a.say('odile', 'Here. My first spectacles. I have stronger ones now. You seem to see what the glass doesn\'t; perhaps they will help.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function duchessStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('benno', 'You read my sign. Nobody reads my sign. I put it up the spring before last.', { to: 'hero' });
+  await a.say('hero', 'The goat?', { to: 'benno' });
+  await a.say('benno', 'Duchess. Grey, one horn chipped, opinions about everything. She went out the gate a fortnight ago and she\'s been eating the east meadow ever since.');
+  await a.say('benno', 'I can see her from here. She can see me. She will not come.');
+  await a.say('hero', 'Have you tried calling her?', { to: 'benno' });
+  await a.say('benno', 'Have I tried... Lad. It\'s on the sign.', { to: 'hero' });
+  await a.say('benno', 'She\'ll follow purple clover, though. Only the purple. There\'s a patch past my wall, going east. Wave a sprig under her nose and walk home slow.');
+  await a.say('benno', 'And don\'t let her near your laces.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function duchessEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('benno', 'Well, look at that. Look at her. Not a thought in her head.', { to: 'hero' });
+  await a.say('', 'Duchess eats the last of the clover, then starts on the hem of Benno\'s coat. He doesn\'t stop her.');
+  await a.say('benno', 'Two weeks I\'ve stood at this gate. Two weeks. And you just walk up and she trots after you like a dog.');
+  await a.say('hero', 'It was the clover.', { to: 'benno' });
+  await a.say('benno', 'It was not the clover. I\'ve had clover. She likes you, is what it is. No accounting for goats.', { to: 'hero' });
+  await a.say('benno', 'The sign said reward. Here. Her old bell. She ate the cord off it, so it\'s on a new one.');
+  await a.say('benno', 'Ring it if you\'re ever lost. She won\'t come. But you\'ll feel better.');
   a.talkCam(false);
   a.quiet();
   a.bars(false);

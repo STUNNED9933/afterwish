@@ -6871,4 +6871,44 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.step(CONFIG.TICK);
   check('Beyond (1.8): the Ash Den waits for level 150', w.map.id !== 'ashden');
 }
+// (1.8) Dimension Step (V): opens when Ilse falls; time stops, you step between every foe near you, every cut lands at once
+{
+  const { geared } = await import('./balance.mjs');
+  const mk = () => {
+    const sv = geared('warrior', 60, 6); sv.quests = { l_vesper: { s: 'done', n: 1 } };
+    const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: sv });
+    w.step(CONFIG.TICK);
+    w.loadMap('spire', MAPS.spire.portals[0].to);
+    return w;
+  };
+  const shut = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 6) });
+  check('Dimension Step (1.8): shut until Ilse falls', !shut.limitOpen());
+  const w = mk(), p = w.player;
+  check('Dimension Step (1.8): open after When It Counts, the gauge empty', w.limitOpen() && !(p.limit > 0));
+  const foes = w.enemies.slice(0, 3);
+  foes.forEach((e, i) => { e.x = p.x + 3 + i * 2; e.z = p.z + (i - 1) * 2; e.state = 'idle'; });
+  w.command({ type: 'limit' });
+  w.step(CONFIG.TICK);
+  check('Dimension Step (1.8): nothing happens with the gauge short of full', !(p.limitT > 0));
+  p.limit = 100;
+  const at = { x: p.x, z: p.z };
+  const hp0 = foes.map((e) => e.hp);
+  w.events.length = 0;
+  w.command({ type: 'limit' });
+  w.step(CONFIG.TICK);
+  const pos0 = foes.map((e) => [e.x, e.z]);
+  const started = w.events.find((e) => e.type === 'limitStart');
+  check('Dimension Step (1.8): V with a full gauge stops time and marks the foes near you', p.limitT > 0 && w.stopT > 0 && started && foes.every((e) => started.marks.some((m) => m.id === e.id)) && p.limit === 0);
+  const hpMid0 = p.hp;
+  w.hitPlayer(99999, { parryable: false });
+  let stepped = 0;
+  for (let i = 0; i < 60 && p.limitT > 0.2; i++) { w.step(CONFIG.TICK); stepped += w.events.filter((e) => e.type === 'limitStep').length; w.events.length = 0; }
+  check('Dimension Step (1.8): while you step the world holds still, nothing lands yet, and nothing can hurt you', p.hp === hpMid0 && stepped > 0 && foes.every((e, i) => e.x === pos0[i][0] && e.z === pos0[i][1] && e.hp === hp0[i]));
+  for (let i = 0; i < 120 && p.limitT > 0; i++) w.step(CONFIG.TICK);
+  w.step(CONFIG.TICK);
+  check('Dimension Step (1.8): then every cut lands at once, and you are back where you began', foes.every((e, i) => e.dead || e.hp < hp0[i]) && Math.abs(p.x - at.x) < 0.5 && Math.abs(p.z - at.z) < 0.5 && !(w.stopT > 0));
+  // the same Step, twice, the same to the bit
+  const run = () => { const v = mk(); v.player.limit = 100; v.enemies.slice(0, 3).forEach((e, i) => { e.x = v.player.x + 3 + i; e.z = v.player.z; }); v.command({ type: 'limit' }); for (let i = 0; i < 200; i++) v.step(CONFIG.TICK); return JSON.stringify(v.enemies.map((e) => [e.id, e.hp, e.x, e.z])) + v.player.x + ',' + v.player.z; };
+  check('Dimension Step (1.8): deterministic', run() === run());
+}
 process.exit(failed ? 1 : 0);

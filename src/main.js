@@ -5492,6 +5492,22 @@ function start(hot = {}) {
         sfx.ui();
         talentBadge();
         break;
+      case 'limitReady':
+        if (!ev.ally) {
+          hud.flashSlot('limit');
+          hintOnce('limit', 'Dimension Step is ready: press V. Time stops, and you step between every foe near you.', 8);
+        }
+        break;
+      case 'limitStart':
+        sfx.wave(true);
+        break;
+      case 'limitEnd':
+        sfx.impact();
+        hud.screenFlash(0.6);
+        break;
+      case 'limitEmpty':
+        hud.hint('Dimension Step: nothing close enough to step to.', 3);
+        break;
       case 'beyondUp':
         // (1.8) a level past 100
         hud.float(renderer, ev.x, 3.4, ev.z, `Level ${ev.level}`, 'word perfect');

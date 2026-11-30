@@ -1840,6 +1840,47 @@ export class Renderer {
 
   /** React to a simulation event with visuals. */
   /**
+   * (1.8) Dimension Step's strings: thin bright lines, a pale core and a violet glow, held still while time is
+   * stopped, then snapping and fading when every cut lands. Each is { line, glow, t, hold, fade }.
+   */
+  addString(ax, az, bx, bz, y = 1.1) {
+    this.strings = this.strings || [];
+    const pts = [new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz)];
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const core = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf6eeff, transparent: true, opacity: 0.95, depthTest: false }));
+    // the glow: the same line, a hair above and below, in violet, added on
+    const gpts = [new THREE.Vector3(ax, y + 0.04, az), new THREE.Vector3(bx, y + 0.04, bz), new THREE.Vector3(bx, y - 0.04, bz), new THREE.Vector3(ax, y - 0.04, az)];
+    const glow = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gpts), new THREE.LineBasicMaterial({ color: 0xb07aff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthTest: false }));
+    core.renderOrder = glow.renderOrder = 30;
+    this.scene.add(core, glow);
+    const s = { core, glow, t: 0, age: 0, hold: true, fade: 0.45 };
+    this.strings.push(s);
+    return s;
+  }
+
+  stepStrings(dt) {
+    if (!this.strings || !this.strings.length) return;
+    this.strings = this.strings.filter((s) => {
+      s.age += dt;
+      if (s.hold && s.age > 3.5) s.hold = false; // never left hanging (a Step cut short by a map change)
+      if (s.hold) return true;
+      s.t += dt;
+      const k = Math.max(0, 1 - s.t / s.fade);
+      s.core.material.opacity = 0.95 * k;
+      s.glow.material.opacity = 0.9 * k * (s.t < 0.08 ? 1.6 : 1);
+      if (k > 0) return true;
+      this.scene.remove(s.core, s.glow);
+      s.core.geometry.dispose(); s.core.material.dispose(); s.glow.geometry.dispose(); s.glow.material.dispose();
+      return false;
+    });
+  }
+
+  /** (1.8) let every held string go: it flares, then fades */
+  releaseStrings() {
+    for (const s of this.strings || []) { s.hold = false; s.t = 0; }
+  }
+
+  /**
    * (1.8) A skill ranked past 20 shows it: violet rings where it lands, sparks climbing, and with more Beyond ranks
    * gold in the violet, a second and third ring, and at 25 a column of light. Drawing only, never the sim.
    */
@@ -2513,6 +2554,29 @@ export class Renderer {
       case 'death':
         this.burst(ev.x, 1, ev.z, { count: ev.boss ? 60 : 16, color: ev.boss ? COLORS.ember : 0xb99aa5, speed: ev.boss ? 12 : 6, up: ev.boss ? 9 : 4, size: ev.boss ? 1.6 : 1, life: ev.boss ? 1 : 0.5 });
         if (ev.boss) this.shake = 0.8;
+        break;
+      // (1.8) Dimension Step
+      case 'limitStart':
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xe8d6ff, from: 14, to: 0.5, dur: 0.35, opacity: 0.9 });
+        for (const m of ev.marks) {
+          this.addString(ev.x, ev.z, m.x, m.z);
+          this.flash(this.ringGeo(), { x: m.x, z: m.z, y: 0.14, color: 0xb07aff, from: 0.3, to: 2.4, dur: 0.4, opacity: 0.9 });
+        }
+        break;
+      case 'limitStep':
+        this.addString(ev.x, ev.z, ev.tx, ev.tz, 0.9 + (ev.n % 3) * 0.25);
+        this.addString(ev.tx, ev.tz, ev.ex, ev.ez, 1.4);
+        this.burst(ev.x, 1, ev.z, { count: 8, color: 0xc89aff, speed: 1, up: 1, gravity: 0, life: 0.5, size: 1.2 }); // an afterimage where you were
+        this.flash(this.rectGeo(), { x: (ev.tx + ev.ex) / 2, z: (ev.tz + ev.ez) / 2, y: 1.2, dir: Math.atan2(ev.ez - ev.tz, ev.ex - ev.tx) + 0.9 * ((ev.n % 2) * 2 - 1), color: 0xf6eeff, from: 2.4, to: 2.4, sz: 0.05, dur: 0.18, opacity: 0.9 });
+        break;
+      case 'limitEnd':
+        this.releaseStrings();
+        for (const h of ev.hits) {
+          this.flash(this.ringGeo(), { x: h.x, z: h.z, y: 0.15, color: 0xb07aff, from: 0.5, to: 4.5, dur: 0.5, opacity: 1 });
+          this.burst(h.x, 1.2, h.z, { count: 36, color: 0xf6eeff, speed: 9, up: 6, gravity: 8, life: 0.6, size: 1.2 });
+          this.burst(h.x, 1.2, h.z, { count: 20, color: 0xb07aff, speed: 5, up: 9, gravity: 4, life: 0.8, size: 1.4 });
+        }
+        this.shake = Math.max(this.shake, 0.9);
         break;
       case 'beyondUp': // (1.8) violet, twice
         this.flash(this.ringGeo(), { x: p.x, z: p.z, color: 0xb07aff, from: 0.5, to: 8, dur: 0.9, opacity: 1 });
@@ -3681,6 +3745,7 @@ export class Renderer {
     this.lastDt = dt; // (0.81.5) for the arrow rain
     this._world = world; // (0.98) for effects that follow the sim (a Hand of Heaven over its foe)
     this.time += dt;
+    this.stepStrings(dt); // (1.8) Dimension Step's strings
     const eform = eternalForm(world.player); // (0.76)
     const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
     if (seraph !== (this.heroCls === 'statue')) this.setHeroClass(seraph ? 'statue' : world.cls, seraph ? null : world.player.spec, seraph ? false : eform);

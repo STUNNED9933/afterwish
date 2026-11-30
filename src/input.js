@@ -416,6 +416,8 @@ export class Input {
       // (0.85) R in your keep's night begins the channel: catch the mouse now (a key press allows it), so
       // the view can turn as soon as you land
       if (key === 'r' && world.tide && world.tide.state === 'on' && !(world.tide.inc > 0) && world.keepOwns && world.keepOwns()) this.lock();
+    } else if (key === 'v') {
+      if (!e.repeat) world.command({ type: 'limit' }); // (1.8) Dimension Step, with a full gauge
     } else if (key === '1') {
       if (!e.repeat) world.command({ type: 'potion' });
     } else if (key === 'a') {

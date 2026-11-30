@@ -968,6 +968,11 @@ export class World {
         continue;
       }
       if (this.tide && this.tide.chan != null && ['move', 'attack', 'attackMove', 'potion', 'parry'].includes(c.type)) continue; // (0.85) channelling: still, gathering aura
+      if (p.limitT > 0 && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'swing', 'dodge', 'limit'].includes(c.type)) continue; // (1.8) mid-Step
+      if (c.type === 'limit') {
+        this.limitBreak(); // (1.8) Dimension Step
+        continue;
+      }
       switch (c.type) {
         case 'move': {
           const r = dHypot(c.x, c.z);
@@ -3427,6 +3432,16 @@ export class World {
   }
 
   stepPlayer(dt) {
+    if (this.player.limitT > 0) return this.stepLimit(dt); // (1.8) Dimension Step: nothing else, until it lands
+    if (this.player.limitFight > 0) {
+      // (1.8) the gauge rises while you are fighting
+      const p = this.player;
+      p.limitFight -= dt;
+      if ((p.limit || 0) < 100 && !p.dead) {
+        p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.perSec * dt);
+        if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
+      }
+    }
     {
       // (0.89; 0.91) over the shoulder: the roll's cooldown and grace, a free strike landing
       const me = this.player;
@@ -3913,6 +3928,7 @@ export class World {
   }
 
   hitPlayer(rawDamage, opts = {}) {
+    if (this.player.limitT > 0) return 'none'; // (1.8) between moments
     if (opts.willHit && !this.willHit) {
       // (0.69) a friend's held Will strike, landing now: still not softened by the guard
       this.willHit = true;
@@ -4041,6 +4057,10 @@ export class World {
           this.triggerSlipstream();
         }
         this.emit('parry', { perfect, x: p.x, z: p.z, srcId: src ? src.id : null, projectile: !!proj });
+        if ((p.limit || 0) < 100 && this.limitOpen()) {
+          p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.parry * (perfect ? 1.5 : 1)); // (1.8) Dimension Step's gauge
+          if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
+        }
         this.addReckoning(1);
         if (m.parryCdrW > 0) p.cd.w = Math.max(0, p.cd.w - m.parryCdrW); // Unyielding Greaves
         if (proj) {
@@ -4511,6 +4531,7 @@ export class World {
   /** Damage that got through: the Arcane Ward first, then health (and what follows from that). */
   takeDamage(dmg, src, doom) {
     const p = this.player;
+    if (p.limitT > 0) return 'none'; // (1.8) between moments
     if (this.willGuarded()) dmg *= CONFIG.WILL.guard; // (0.69) the Will's test is the parries
     const m = this.mods;
     const cps = CLASSES[this.cls].passive;
@@ -4600,6 +4621,87 @@ export class World {
   /** Bag slots: 24, and more with Deep Pockets (Rebirth, 0.43). */
   bagSize(p = this.player) {
     return CONFIG.BAG_SIZE + 4 * perkRank(p.rebirth, 'pockets');
+  }
+
+  /**
+   * (1.8) Dimension Step, the limit break (V): open once Ilse has fallen (l_vesper), anywhere but the trials,
+   * the Ring and the Seraph.
+   */
+  limitOpen(p = this.player) {
+    if (this.trial || this.mode === 'arena' || this.ring || p.possess) return false;
+    const st = p.quests && p.quests.l_vesper;
+    return !!st && (st.s === 'done' || st.s === 'ready');
+  }
+
+  /** (1.8) V with a full gauge: time stops, strings to every foe near you (the closest first), and you step. */
+  limitBreak() {
+    const p = this.player, L = CONFIG.LIMIT;
+    if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead || p.limitT > 0) return;
+    const marks = this.enemies
+      .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= L.radius + e.radius)
+      .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z) || a.id - b.id)
+      .slice(0, L.max);
+    if (!marks.length) {
+      this.emit('limitEmpty', { x: p.x, z: p.z });
+      return;
+    }
+    p.limit = 0;
+    p.limitT = L.dur;
+    p.limitFrom = { x: p.x, z: p.z };
+    p.limitMarks = marks.map((e) => e.id);
+    p.limitHop = 0;
+    p.limitClock = 0;
+    p.dash = null;
+    p.targetId = null;
+    this.stopT = Math.max(this.stopT || 0, L.dur + 0.05);
+    this.emit('limitStart', { x: p.x, z: p.z, marks: marks.map((e) => ({ id: e.id, x: e.x, z: e.z })), dur: L.dur });
+  }
+
+  /** (1.8) Mid-Step: from one marked foe to the next, a cut at each; when the time is up, every cut lands. */
+  stepLimit(dt) {
+    const p = this.player, L = CONFIG.LIMIT;
+    p.limitT -= dt;
+    p.limitClock += dt;
+    const ids = p.limitMarks || [];
+    const hops = Math.max(8, ids.length * 2); // round them all twice; round one alone eight times
+    const hopEvery = Math.min(L.hop, (L.dur - 0.4) / hops);
+    while (p.limitClock >= hopEvery && p.limitHop < hops) {
+      p.limitClock -= hopEvery;
+      const e = this.enemyById(ids[p.limitHop % ids.length]);
+      p.limitHop++;
+      if (!e || e.dead) continue;
+      // beside it, on the far side from where you were
+      const a = dAtan2(e.z - p.z, e.x - p.x);
+      const fx = p.x, fz = p.z;
+      const r = e.radius + 1.1;
+      p.x = e.x + dCos(a) * r;
+      p.z = e.z + dSin(a) * r;
+      const lim = this.radius - p.radius;
+      const k = dHypot(p.x, p.z) > lim ? lim / dHypot(p.x, p.z) : 1;
+      p.x *= k;
+      p.z *= k;
+      p.facing = a + Math.PI;
+      this.emit('limitStep', { x: fx, z: fz, tx: p.x, tz: p.z, id: e.id, ex: e.x, ez: e.z, n: p.limitHop });
+    }
+    if (p.limitT > 0) return;
+    // time starts again: every cut, on every string, at once
+    p.limitT = 0;
+    this.stopT = 0;
+    const hits = [];
+    // each cut: a share of your hardest-hitting skill (so skill ranks, Beyond's too, make it hit harder)
+    let best = p.stats.ad;
+    for (const s of ['q', 'w', 'e', 'r']) if (this.kit[s] && this.abilityUnlocked(s)) best = Math.max(best, this.abilityDamage(s) || 0);
+    for (const id of ids) {
+      const e = this.enemyById(id);
+      if (!e || e.dead) continue;
+      hits.push({ id: e.id, x: e.x, z: e.z });
+      for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, best * L.cut, { source: 'limit', limit: true, canCrit: true });
+    }
+    const from = p.limitFrom || { x: p.x, z: p.z };
+    p.x = from.x;
+    p.z = from.z;
+    p.limitMarks = null;
+    this.emit('limitEnd', { x: p.x, z: p.z, hits });
   }
 
   /** (1.8) Is the hero open to Beyond (levels past 100): level 100 and Chapter 2's Act I done. */
@@ -10591,6 +10693,13 @@ export class World {
     if (e.offerT > 0) return; // the Asker, waiting for your answer, cannot be hurt
     const p = this.player;
     let dmg = base;
+    if (!opts.limit && !(p.limitT > 0) && (p.limit || 0) < 100 && this.limitOpen()) {
+      // (1.8) Dimension Step's gauge: a share of your power with every hit, a little more on a boss
+      const L = CONFIG.LIMIT;
+      p.limit = Math.min(100, (p.limit || 0) + Math.min(L.hitCap, (L.perHit * base) / Math.max(1, p.stats.ad)) * (e.def.boss ? 1 + L.boss : 1));
+      p.limitFight = L.combat;
+      if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
+    }
     if (this.twist === 'glass') dmg *= 1.5; // (0.60) Glass Cannon
     if (p.wished && p.wished.power) dmg *= 1 + 0.4 * p.wished.power; // the Asker's power (0.40)
     if (p.edricT > 0) dmg *= 1 + 0.12 * this.pot('edric') * (p.edricStacks || 0); // Edric's Sword (0.47); (0.65) stars
@@ -11704,6 +11813,8 @@ inTown() {
     const p = this.player;
     this.radius = map.radius;
     p.lacunaSurge = false; // (1.8) Ilse's fall is only ever in that fight
+    if (p.limitT > 0) { p.limitT = 0; p.limitMarks = null; } // (1.8) a Step never crosses a map
+    this.stopT = 0;
     if (p.stats) this.recalcStats(); // (1.8) Lacuna takes most of your strength, and the crack gives it back
     if ((id === 'town' || id === 'sunmere') && !this.travelHook) map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || this.npcHere(o.id)); // (0.45) Tomas, after; (0.58.1) on the server, each player's game shows its own
     if (id === KEEP.map) {
@@ -12367,7 +12478,10 @@ inTown() {
     this.ticks++;
     this.time += dt;
     // While a perfect parry is slowing time, enemies and their projectiles get a shorter step.
-    const edt = this.slowT > 0 ? dt * CONFIG.SLOW_FACTOR : dt;
+    // (1.8) Dimension Step stops time for everything but the one stepping
+    const stopped = this.stopT > 0; // (enemies, their hazards and their projectiles do not move at all)
+    const edt = stopped ? 0 : this.slowT > 0 ? dt * CONFIG.SLOW_FACTOR : dt;
+    if (this.stopT > 0) this.stopT = Math.max(0, this.stopT - dt);
     if (this.slowT > 0) {
       this.slowT -= dt;
       if (this.slowT <= 0) {
@@ -12381,11 +12495,13 @@ inTown() {
       this.stepZones(dt);
       this.stepShadows(dt);
       this.stepWalls(dt);
-      this.stepEnemies(edt);
-      this.stepWill(edt);
-      this.stepDoom(edt);
-      this.stepFalls(edt);
-      this.stepHazards(edt);
+      if (!stopped) {
+        this.stepEnemies(edt);
+        this.stepWill(edt);
+        this.stepDoom(edt);
+        this.stepFalls(edt);
+        this.stepHazards(edt);
+      }
       this.collide(dt);
       this.stepProjectiles(dt, edt);
       this.enemies = this.enemies.filter((e) => !e.dead);
@@ -12417,10 +12533,12 @@ inTown() {
     this.byOwner(this.zones, (list) => { this.zones = list; this.stepZones(dt); return this.zones; }, (all) => (this.zones = all));
     this.stepShadows(dt);
     this.stepWalls(dt);
-    this.stepEnemies(edt);
-    this.stepDoom(edt);
-    this.stepFalls(edt);
-    this.stepHazards(edt);
+    if (!stopped) {
+      this.stepEnemies(edt);
+      this.stepDoom(edt);
+      this.stepFalls(edt);
+      this.stepHazards(edt);
+    }
     this.use(lead);
     each(() => this.collide(dt));
     this.stepProjectiles(dt, edt);

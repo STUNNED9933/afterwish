@@ -95,6 +95,7 @@ const $ = (id) => document.getElementById(id);
 export const ICONS = {
   borrow: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/><path d="M12 8v8M8 12h8"/>', // (0.70) an empty borrowed slot
   parry: '<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  limit: '<path d="M4 6l16 12M4 18L20 6M12 3v18"/><circle cx="12" cy="12" r="2.5"/>', // (1.8) Dimension Step: strings through a still point
   q: '<path d="M4 19C5 10 11 5 20 4"/><path d="M8 20c1-6 5-10 11-11"/>',
   w: '<path d="M12 12a1.5 1.5 0 1 0 3 0 4.5 4.5 0 1 0-9 0 7.5 7.5 0 1 0 15 0"/>',
   e: '<path d="M3 12h14"/><path d="M12 6l6 6-6 6"/><path d="M3 7h5M3 17h5"/>',
@@ -372,6 +373,14 @@ export class Hud {
       this.slots[s].rank = -1;
     }
     for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : '')); // (0.70)
+    // (1.8) Dimension Step, the limit break: a gauge that fills by fighting
+    add('limit', 'limit hidden', 'V', 'limit', () => {
+      const w = this.world, L = CONFIG.LIMIT;
+      const g = w ? Math.floor(w.player.limit || 0) : 0;
+      return `<div class="tt-name">Dimension Step</div><div class="tt-meta">Limit break &middot; ${g >= 100 ? 'ready' : `${g}%`}</div>
+        <div>Time stops. Strings run from you to every foe within ${L.radius} m (up to ${L.max}), and you step between them, cutting. When time starts again, every cut lands at once.</div>
+        <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step.</div>`;
+    });
     const potion = add('potion', 'potion', '1', 'potion', () => `<div class="tt-name">Health potion</div><div class="tt-meta">${CONFIG.POTION_COOLDOWN}s cooldown</div><div>Restores ${Math.round(CONFIG.POTION_HEAL * 100)}% of your health. You get one back for every wave you clear.</div>`);
     const count = document.createElement('span');
     count.className = 'count';
@@ -531,6 +540,21 @@ export class Hud {
       this.lastNote = note;
       $('sp-note').textContent = note;
       $('sp-note').classList.toggle('hidden', !note);
+    }
+    document.body.classList.toggle('timestop', (world.stopT || 0) > 0); // (1.8) the world holds still
+    // (1.8) Dimension Step's gauge
+    const ls = this.slots.limit;
+    const lOpen = world.limitOpen ? world.limitOpen() : false;
+    if (lOpen !== ls.open) { ls.open = lOpen; ls.el.classList.toggle('hidden', !lOpen); }
+    if (lOpen) {
+      const g = Math.floor(p.limit || 0);
+      if (g !== ls.g) {
+        ls.g = g;
+        ls.el.style.setProperty('--gauge', (g / 100).toFixed(2));
+        ls.el.classList.toggle('ready', g >= 100);
+        ls.num.textContent = g >= 100 ? '' : `${g}`;
+      }
+      ls.el.classList.toggle('active', p.limitT > 0);
     }
     const ps = this.slots.parry;
     ps.el.classList.toggle('active', p.parryT > 0);

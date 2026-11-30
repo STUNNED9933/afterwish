@@ -12,7 +12,7 @@ import { heightAt } from './land.js';
 export const CAST = {
   rowan: { model: 'l_rowan', name: 'Rowan', height: 1.88, weapon: { cls: 'warrior', size: 1.15 }, colour: 0xc9783a },
   ilse: { model: 'l_ilse', name: 'Ilse', height: 1.7, colour: 0xf2e6c8 },
-  juni: { model: 'l_juni', name: 'Juni', height: 1.66, colour: 0x4f7a3a },
+  juni: { model: 'l_juni', name: 'Juni', height: 1.66, colour: 0x4f7a3a, bow: true }, // (1.5.16) her bow in her left hand (she shot with none)
   sorrel: { model: 'l_sorrel', name: 'Sorrel', height: 1.92, colour: 0x2f5a3a, staff: true }, // (1.5.1) his staff is a tale's (Rowanwood)
   // (0.99.20) the Adventurers' Guild: the crystal-reader, and the Silver Sash pair (rivals to come)
   odile: { model: 'l_odile', name: 'Magistra Odile', height: 1.68, colour: 0x2a3f7a },
@@ -34,7 +34,7 @@ export const CAST = {
 for (const k in CAST) {
   const c = CAST[k];
   // (1.5.1) one who carries a sword has a sword hand: its fingers are closed round the grip when the model loads
-  if (c.model && !RIGGED[c.model]) RIGGED[c.model] = { url: `models/${c.model}.glb`, height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'], ...(c.weapon || c.staff ? { hand: 'R_Hand' } : {}) };
+  if (c.model && !RIGGED[c.model]) RIGGED[c.model] = { url: `models/${c.model}.glb`, height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'], ...(c.weapon || c.staff ? { hand: 'R_Hand' } : {}), ...(c.bow ? { offhand: 'L_Hand' } : {}) };
 }
 
 /** Which clip plays each named thing, best first (Tripo's presets, the heroes' clips, the library's). */
@@ -205,6 +205,7 @@ export class Actor {
       // (0.99.22) the feet: where they rest in the model's own pose, so a clip that sinks them can be lifted back
       this.feet = ['L_Foot', 'R_Foot', 'L_ToeBase', 'R_ToeBase'].map((n) => root.getObjectByName(n)).filter(Boolean);
       this.limbs = limbsOf(root); // (1.5.1) hands kept out of the body, the blade out of the legs
+      if (this.spec.bow) this.takeBow(root);
       this.group.updateMatrixWorld(true);
       // (1.5.1) measured from where the body stands (not from sea level: on the hills, the ground it loaded on was
       // not the ground it walked on, and everyone floated higher the further downhill they went)
@@ -426,7 +427,53 @@ export class Actor {
     // (1.5.1) a hand inside the chest is reached out (not the sword arm while it draws or rests on the hilt)
     if (this.limbs && !this.spec.beast) keepHandsOut(this.limbs, dt, this.blade && (this.swordT < 1 || this.restW > 0.001) ? 'R' : null);
     if (this.blade) this.placeBlade(dt);
+    if (this.bow) this.placeBow(dt);
     if (this.blade && this.limbs && this.armed && this.swordT >= 1 && !this.spec.weapon.staff) keepBladeOut(this.limbs, this.blade.w, this.spec.weapon.size * 0.95, _zAxis, dt);
+  }
+
+  /** (1.5.16) An archer's bow, made here: in metres, +X toward the target, +Y up the bow. Held in the left fist,
+   *  leaning forward as she carries it; upright down the bow arm while she shoots. */
+  takeBow(root) {
+    const hand = root.getObjectByName('L_Hand'), shoulder = root.getObjectByName('L_Upperarm');
+    if (!hand || !shoulder) return;
+    const g = new THREE.Group(), L = 0.6;
+    const pts = [[-0.17, L], [-0.07, L * 0.78], [-0.012, L * 0.42], [0, 0], [-0.012, -L * 0.42], [-0.07, -L * 0.78], [-0.17, -L]].map(([x, y]) => new THREE.Vector3(x, y, 0));
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.75 });
+    const leather = new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.85 });
+    const cord = new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: 0.6 });
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.018, 6), wood));
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.17, 8), leather));
+    const a = pts[0], b = pts[6], len = a.distanceTo(b);
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, len, 4), cord);
+    str.position.set(a.x, 0, 0);
+    g.add(str);
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    g.matrixAutoUpdate = false;
+    this.group.add(g);
+    const palm = fistOf(RIGGED[this.spec.model].url, 'L_Hand');
+    this.bow = { g, hand, shoulder, palm, w: 0 };
+  }
+
+  placeBow(dt) {
+    const B = this.bow;
+    const name = this.current && this.current.getClip().name;
+    const aim = name && /arc_shot|shoot|fire/i.test(name) ? 1 : 0;
+    B.w += (aim - B.w) * Math.min(1, dt * 12);
+    this.group.updateMatrixWorld(true);
+    const inv = _m2.copy(this.group.matrixWorld).invert();
+    const hp = B.palm ? _p.copy(B.palm).applyMatrix4(B.hand.matrixWorld) : B.hand.getWorldPosition(_p);
+    hp.applyMatrix4(inv); // the grip, in the body's own space (+Z ahead of them, +Y up)
+    const sp = B.shoulder.getWorldPosition(_s).applyMatrix4(inv);
+    // aimed: down the bow arm, upright; carried: ahead of her, leaning forward
+    const X = _d.subVectors(hp, sp); X.y *= 0.3; if (X.lengthSq() < 1e-6) X.set(0, 0, 1); X.normalize();
+    const C = _v.set(0, 0, 1);
+    X.lerpVectors(C, X, B.w).normalize();
+    const Y = new THREE.Vector3(0, 1, 0).addScaledVector(X, -X.y).normalize(), Z = new THREE.Vector3().crossVectors(X, Y);
+    _q.setFromRotationMatrix(_m.makeBasis(X, Y, Z));
+    _pq.setFromAxisAngle(_zAxis, -0.5 * (1 - B.w)); // (the lean, in the bow's own frame)
+    _q.multiply(_pq);
+    B.g.matrix.compose(hp, _q, _one);
+    B.g.matrixWorldNeedsUpdate = true;
   }
 
   /** (1.5.1) How high their head is above their feet now (lying down, low): or null before the body loads. */

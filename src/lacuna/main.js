@@ -2777,7 +2777,7 @@ function goatSnub() {
   sound.play('bleat', goat.x, goat.z, { n: 1 });
   goat.a += Math.PI; // (she turns her back)
   goat.graze = 2.5;
-  note('Duchess will not come when called. (It says so on the sign.)');
+  note(taleAt('duchess') === null ? 'The goat looks at you for a long moment, then turns round and goes on eating.' : 'Duchess will not come when called. (It says so on the sign.)');
 }
 function goatLead() {
   sound.play('bleat', goat.x, goat.z);
@@ -2934,6 +2934,8 @@ function taleUses() {
       out.push({ at: () => a, r: 2.4, label: `Talk to ${CAST[who].name}`, fn: () => afterWord(who, sp.lines), when: () => !taleNeeds(who) });
     }
   }
+  // (1.5.4) Duchess before anyone has asked you to fetch her: she does what the sign says
+  if (goat && !goat.follow && taleAt('duchess') === null && !taleDone('duchess')) out.push({ at: () => goat, r: 2.8, label: 'Call the goat', fn: goatSnub });
   // (1.5.4) someone a begun tale needs now: that comes first, and a tale of their own waits until it is done
   const busy = new Set();
   for (const id of TALE_IDS) { const k = taleAt(id); const st = k !== null && !taleDone(id) && TALES[id].steps[k]; if (st && st.kind === 'talk') busy.add(st.who); }

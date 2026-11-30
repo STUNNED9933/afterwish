@@ -987,6 +987,12 @@ export function instantiate(tpl) {
       weapon.scale.setScalar((spec.weaponScale || 1) / tpl.scale); // the model is scaled by tpl.scale
       root.add(weapon); // placed at the hand every frame (see update)
     },
+    /** (1.5.4) Weapons out of sight (or back), for one with nowhere on him to stow them: the small hero, talking. */
+    putAway(on) {
+      if (weapon) weapon.visible = !on;
+      for (const h of held) h.obj.visible = !on;
+      if (bow && bow.group) bow.group.visible = !on;
+    },
     /** A second weapon, in another hand (the Rogue's off-hand dagger), held like a blade. */
     holdOffhand(w, handName) {
       const h = root.getObjectByName(handName);
@@ -1393,6 +1399,7 @@ function makeBow(wood, stringMat, scale, root, hand, palm, drawHand, shoulder, h
   const rest = new THREE.Vector3(-0.19, 0, 0);
   const nock = new THREE.Vector3();
   return {
+    group,
     update(aimW, stow = null, adjust = null) {
       root.updateMatrixWorld(true);
       inv.copy(root.matrixWorld).invert();

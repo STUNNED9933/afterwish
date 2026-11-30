@@ -2732,12 +2732,15 @@ function taleUses() {
   if (taleDone('cairn') && taleCast.thessaly) { const th = taleCast.thessaly; out.push({ at: () => th, r: 2.6, label: unw() ? 'Thessaly (the contract)' : 'Talk to Thessaly (an unwritten contract)', fn: unwrittenTalk }); }
   const U = unw();
   if (U && U.at === 1) { const m = MARKS.find((q) => q.id === U.id); out.push({ at: m.at, r: 2.6, label: 'Break the mark', fn: unwrittenBreak }); }
+  // (1.5.4) someone a begun tale needs now: that comes first, and a tale of their own waits until it is done
+  const busy = new Set();
+  for (const id of TALE_IDS) { const k = taleAt(id); const st = k !== null && !taleDone(id) && TALES[id].steps[k]; if (st && st.kind === 'talk') busy.add(st.who); }
   for (const id of TALE_IDS) {
     const T = TALES[id];
     if (taleDone(id)) continue;
     const k = taleAt(id);
     if (k === null) {
-      if (!taleOffered(id)) continue;
+      if (!taleOffered(id) || busy.has(T.giver)) continue;
       const g = taleWho(T.giver);
       out.push({ at: () => g, r: 2.6, label: T.steps[0].label || `Talk to ${CAST[T.giver].name}`, fn: () => taleStep(id) });
       continue;
@@ -4184,6 +4187,10 @@ function frame(now) {
   hero.group.visible = !scoped;
   heroY = prevY + (me.y - prevY) * alpha;
   if (cutscene.active) cutscene.beforePose();
+  // (1.5.4) in a conversation, the small hero's sword or bow is put away (he has nowhere to sheathe it: it was held
+  // out at whoever he spoke to, a boy of eight among them); back the moment the talking stops or a blow is struck
+  const away = cutscene.active && !!cutscene.talkCam && !hero.anim.move && !hero.anim.start;
+  if (hero.rig && hero.rig.putAway && (hero.awayNow !== away || hero.awayRig !== hero.rig)) { hero.rig.putAway(away); hero.awayNow = away; hero.awayRig = hero.rig; }
   pose(hero, phasing ? adt * PHASE.haste : adt, { moving: me.moving || !!hero.anim.sceneWalk, speed: hero.anim.sceneWalk ? 1.6 : me.speed, walk: (me.pace === 'walk' && me.moving) || !!hero.anim.sceneWalk, dead: me.dead, y: heroY });
   // the camera: over the right shoulder (or, scoped, through the hero's eyes), kept above the ground
   const lx = Math.cos(yaw) * Math.cos(pitch), ly = -Math.sin(pitch), lz = Math.sin(yaw) * Math.cos(pitch);

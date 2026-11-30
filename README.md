@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Shadows on the hills (1.8.4)
+
+- **Hills cast shadows:** a ridge shades the land behind it from the sun, so the shape of the land reads from above.
+- **Online, the player list and Inspect show levels past 100** (157, not 100).
+
 ### Afterimages (1.8.3)
 
 - **Dimension Step leaves afterimages:** a violet ghost of you, in your pose, at every place you stepped from, fading as you go; when time starts again every foe takes a fan of slashes at once.

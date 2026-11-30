@@ -685,6 +685,10 @@ canvas.hover-talk { cursor: pointer; }
 body[data-mode="title"] #quest-track, body[data-mode="town"] #quest-track, body[data-mode="title"] #prompt, body:not([data-mode="play"]) #prompt { display: none; }
 #talk, #read, #journal, #talents { align-items: flex-start; justify-content: center; padding: 16px; background: rgba(6, 8, 14, 0.8); }
 .story-card { width: min(600px, 100%); margin: auto; gap: 12px; padding: 22px 26px; }
+/* (1.7) the journal's story so far */
+#journal-story { display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow: auto; padding-right: 6px; }
+.so-far h4 { margin: 0 0 3px; font: italic 600 18px var(--display); color: var(--gold, #e8c87a); }
+.so-far p { margin: 0; line-height: 1.5; color: var(--bone, #e8e2d4); }
 /* (1.7) a story moment: a line of dialogue at the bottom of the screen, the game carrying on behind it */
 #moment { position: fixed; left: 50%; bottom: 196px; transform: translate(-50%, 16px); width: min(640px, calc(100% - 32px)); z-index: 40;
   display: flex; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 14px; cursor: pointer; opacity: 0; pointer-events: none;

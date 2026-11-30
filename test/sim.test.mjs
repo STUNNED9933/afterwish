@@ -6795,4 +6795,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'findNpc', id: 'elsie' }); w.step(CONFIG.TICK);
   check('...from too far away, nobody is found', (() => { const w2 = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 6) }); for (const id of ['l_wake', 'l_sprout', 'l_asking']) w2.player.quests[id] = { s: 'done', n: 1 }; w2.player.bossKills = p.bossKills; w2.acceptQuest('l_lost'); w2.loadMap('cairnfold', 'sunmere'); w2.player.x = 0; w2.player.z = 0; w2.command({ type: 'findNpc', id: 'tam' }); w2.step(CONFIG.TICK); return w2.player.quests.l_lost.n === 0; })());
 }
+// (1.7) the journal's story so far: every part opens on a quest that exists, in story order
+{
+  const { STORY_SO_FAR, QUESTS } = await import('../src/sim/story.js');
+  check('Story so far (1.7): every part opens on a real quest, and it reads from Haven to the Ninth Hand', STORY_SO_FAR.every((s) => !s.after || QUESTS[s.after]) && STORY_SO_FAR[0].title === 'Haven' && STORY_SO_FAR[STORY_SO_FAR.length - 1].after === 'l_letter', STORY_SO_FAR.length + ' parts');
+}
 process.exit(failed ? 1 : 0);

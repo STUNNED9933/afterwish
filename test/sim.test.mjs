@@ -774,7 +774,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { buildMap, MAP_IDS } = await import('../src/sim/maps.js');
   const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
   // The data hangs together.
-  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories); }), QUEST_IDS.length + ' quests');
+  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where]))); }), QUEST_IDS.length + ' quests'); // (1.7) find: someone out in the world
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
   check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
@@ -6770,5 +6770,29 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const quick = farm({ cls: 'warrior', map: 'tear', level: 100, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
   const full = farm({ cls: 'warrior', map: 'tear', level: 100, minutes: 3, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
   check('Chapter 2 balance: Vesper falls to a hero in Eternal 10 within three minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 3 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
+}
+// (1.7) Chapter 2's side stories: Tam and Elsie are out on the roads while Benno's quest is open, and found by asking them home
+{
+  const { geared } = await import('./balance.mjs');
+  const { CAELUM } = await import('../src/sim/endgame.js');
+  const w = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 6) });
+  const p = w.player;
+  p.bossKills = Object.assign({}, p.bossKills);
+  for (const id of CAELUM.ids) p.bossKills[CAELUM.maps[id].boss] = 1;
+  for (const id of ['l_wake', 'l_sprout', 'l_asking']) p.quests[id] = { s: 'done', n: 1 };
+  w.acceptQuest('l_lost');
+  w.loadMap('cairnfold', 'sunmere');
+  const tam = w.map.obstacles.find((o) => o.id === 'tam');
+  check('Tam and Elsie (1.7): Tam is out on Cairnfold while the quest is open', !!tam && w.questState('l_lost') === 'active');
+  p.x = tam.x + 1; p.z = tam.z;
+  w.command({ type: 'findNpc', id: 'tam' }); w.step(CONFIG.TICK);
+  check('...asked home, he goes, and counts', !w.map.obstacles.some((o) => o.id === 'tam') && p.quests.l_lost.n === 1);
+  w.loadMap('brightwater', 'sunmere');
+  const elsie = w.map.obstacles.find((o) => o.id === 'elsie');
+  p.x = elsie.x; p.z = elsie.z + 1;
+  w.command({ type: 'findNpc', id: 'elsie' }); w.step(CONFIG.TICK);
+  check('...and with Elsie found too, it is ready to hand in', w.questState('l_lost') === 'ready');
+  w.command({ type: 'findNpc', id: 'elsie' }); w.step(CONFIG.TICK);
+  check('...from too far away, nobody is found', (() => { const w2 = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 6) }); for (const id of ['l_wake', 'l_sprout', 'l_asking']) w2.player.quests[id] = { s: 'done', n: 1 }; w2.player.bossKills = p.bossKills; w2.acceptQuest('l_lost'); w2.loadMap('cairnfold', 'sunmere'); w2.player.x = 0; w2.player.z = 0; w2.command({ type: 'findNpc', id: 'tam' }); w2.step(CONFIG.TICK); return w2.player.quests.l_lost.n === 0; })());
 }
 process.exit(failed ? 1 : 0);

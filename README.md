@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Lacuna, lived in (1.7.2)
+
+- **Story moments.** At Chapter 2's turning points (waking in the glade, the Hounds' first look at you, a year passing, Ilse's fall, the eye behind the wards), a few lines play in portrait dialogue at the bottom of the screen while the game carries on. Click for the next line.
+- **People talk about what has happened.** The Hounds, Magistra Corve, the Silver Sash, Thessaly and Captain Benno greet you according to where the story is. And nobody calls you Sprout before Juni does.
+- **Five side stories in Lacuna:** *Tam and Elsie* (find the two children still missing from the watch roll and walk them home), *The Silver Sash* (Dace bets on you), *Sorrel's Notebook* (four strange things across Lacuna), *Flowers for Ilse*, and a repeatable *Guild Contract*.
+- **Lacuna's own music** plays on its maps, and Vesper brings his own theme.
+- **Tuned for Eternal heroes:** Lacuna's foes are much tougher than Tier V alone. A hero in Eternal level 10 gear takes one to two minutes over a boss and gets pushed hard.
+- An item's picture now shows in its tooltip, beside its name.
+- "Return to…" names the right town; the Granted's bestiary pages say who they were in Votum.
+
 ### Gear that looks the part (1.7.1)
 
 - **Every item has a painted icon.** Each one is a lit object on a dark tile: metal, wood or cloth by its tier, an ink outline, a bevel that catches the light, glowing runes and gems, and a frame in its rarity's colour. Mythic and better get a circle of runes behind them and motes of light.

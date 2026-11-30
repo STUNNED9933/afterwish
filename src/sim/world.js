@@ -101,7 +101,7 @@ const KEEP_CMDS = ['keepPossess', 'keepStatue', 'keepOffer', 'keepStatueSkill', 
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
+const TRIAL_LOCKED = new Set([ETERNAL_FORGE, ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -1156,6 +1156,9 @@ export class World {
           break;
         case 'scarfChoice':
           this.scarfChoice(c.choice);
+          break;
+        case 'findNpc': // (1.7) a quest's lost person, found where the story has them: they head home
+          this.findNpc(String(c.id || ''));
           break;
         case 'meetOdile':
           this.meetOdile();
@@ -4757,7 +4760,7 @@ export class World {
 
   /** How many of the quest's goal are needed, and how to say what it is. */
   questNeed(q) {
-    return q.goal.kill || q.goal.read || q.goal.stories || (q.goal.signs && q.goal.signs.length) || 1;
+    return q.goal.kill || q.goal.read || q.goal.stories || (q.goal.signs && q.goal.signs.length) || (q.goal.find && q.goal.find.length) || 1;
   }
 
   /** Signs read that count for a quest goal ({ read: n, map? } or { sign: id }). */
@@ -8968,6 +8971,18 @@ export class World {
       const sp = map.spawns.find((s) => s.type === 'boss2');
       if (sp) out.push({ kind: 'npc', shape: 'circle', id: 'odile', name: 'Sister Odile', x: sp.x + 3.5, z: sp.z + 2, r: 0.55, soft: true });
     }
+    // (1.7) Chapter 2: whoever a { find } quest sends you after, where they are hiding (until found)
+    for (const qid in p.quests) {
+      const q = QUESTS[qid], qs = p.quests[qid];
+      if (!q || qs.s !== 'active' || !q.goal.find) continue;
+      for (const who of q.goal.find) {
+        const n = NPCS[who];
+        if (!n || n.where !== mapId || (qs.found && qs.found.includes(who))) continue;
+        const g = map.portals[0], d = dHypot(g.x, g.z) || 1;
+        const [fwd, side] = n.hide || [22, 6];
+        out.push({ kind: 'npc', shape: 'circle', id: who, name: n.name, x: g.x - (g.x / d) * fwd - (g.z / d) * side, z: g.z - (g.z / d) * fwd + (g.x / d) * side, r: 0.5, soft: true });
+      }
+    }
     // (1.7) Chapter 2: the Iron Hounds find you in the glade, and wait there until you set out for Sunmere
     if (mapId === 'glade' && !st('l_sprout')) {
       const g = map.portals[0];
@@ -9017,6 +9032,29 @@ export class World {
     p.quests.tobin.s = 'ready';
     this.questStamp++;
     this.emit('quest', { id: 'tobin', what: 'ready', name: QUESTS.tobin.name });
+  }
+
+  /**
+   * (1.7) A quest goal { find: [ids] }: the people it names stand somewhere out in the world while it is open
+   * (storyObjects); reaching one and asking them home counts them, and they go.
+   */
+  findNpc(id) {
+    const p = this.player;
+    for (const qid in p.quests) {
+      const st = p.quests[qid], q = QUESTS[qid];
+      if (!q || st.s !== 'active' || !q.goal.find || !q.goal.find.includes(id)) continue;
+      st.found = st.found || [];
+      if (st.found.includes(id)) continue;
+      const o = this.storyObject(id);
+      if (!o || dist(p.x, p.z, o.x, o.z) > 5) continue;
+      st.found.push(id);
+      st.n = st.found.length;
+      if (st.n >= this.questNeed(q)) st.s = 'ready';
+      this.map.obstacles = this.obstacles = this.obstacles.filter((ob) => ob.id !== id);
+      this.questStamp++;
+      this.emit('npcGone', { id, x: o.x, z: o.z });
+      this.emit('quest', { id: qid, what: st.s === 'ready' ? 'ready' : 'progress', name: q.name, n: st.n, need: this.questNeed(q), giver: NPCS[this.questTaker(q.giver)].name });
+    }
   }
 
   /** The Keep's Storied knight with blue trim (Edric's Colours), once per visit while the quest is open. */

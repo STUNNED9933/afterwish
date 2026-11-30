@@ -29,13 +29,13 @@ import { BOSSES, ENEMIES } from './sim/defs.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
-import { goalText, setGearClass } from './ui/hud.js';
+import { goalText, setGearClass, townOf } from './ui/hud.js';
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
-import { WELL, CREDITS } from './sim/story.js';
+import { WELL, CREDITS, MOMENTS } from './sim/story.js';
 import { GLOWS } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
@@ -113,7 +113,7 @@ function start(hot = {}) {
     'T opens your talents; at level 10 you choose a subclass.',
     'Haven heals you. Stand in a blue portal to travel on.',
     'Immortal and Eternal gear can be auto-scrapped never: tick them under Never scrap.',
-    'Beat all four Granted in Caelum and something opens in Haven.',
+    'Beat all four Granted in Caelum and the crack on the Verge opens: Chapter 2.',
   ]);
   const arrive = (title, { min = 500, max = 9000 } = {}) => {
     loading.show(title);
@@ -2514,7 +2514,35 @@ function start(hot = {}) {
   }
 
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
-  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant']);
+  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper']);
+  // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
+  // another; the game carries on behind them. Each line stays long enough to read, or a click moves on.
+  const momentQ = [];
+  let momentT = null;
+  const momentsSeen = new Set();
+  function playMoment(key) {
+    if (!MOMENTS[key] || momentsSeen.has(key)) return;
+    momentsSeen.add(key);
+    momentQ.push(...MOMENTS[key]);
+    if (!momentT) nextMoment();
+  }
+  function nextMoment() {
+    clearTimeout(momentT);
+    momentT = null;
+    const el = $('moment');
+    const line = momentQ.shift();
+    if (!line) { el.classList.remove('on'); return; }
+    const [who, text] = line;
+    const n = who ? NPCS[who] : null;
+    el.classList.toggle('narration', !n);
+    $('moment-name').textContent = n ? n.name : '';
+    $('moment-line').textContent = text;
+    if (n && PORTRAITS.has(who)) $('moment-face').querySelector('img').src = `portraits/${who}.webp`;
+    $('moment-face').style.visibility = n && PORTRAITS.has(who) ? '' : 'hidden';
+    el.classList.add('on');
+    momentT = setTimeout(nextMoment, 3200 + text.length * 45);
+  }
+  $('moment').addEventListener('click', () => nextMoment());
   function renderTalk() {
     const face = $('talk-face');
     if (face) {
@@ -2610,13 +2638,29 @@ function start(hot = {}) {
         return;
       }
     }
+    // (1.7) someone a quest sent you to find: ask them home
+    if (npc.find) {
+      const qid = Object.keys(world.player.quests).find((id) => QUESTS[id] && QUESTS[id].goal.find && QUESTS[id].goal.find.includes(talkTo) && world.questState(id) === 'active');
+      $('talk-line').textContent = npc.greet;
+      if (qid) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'primary';
+        b.textContent = 'Walk them home';
+        b.addEventListener('click', () => { applyNow({ type: 'findNpc', id: talkTo }); setMode('play'); });
+        $('talk-quests').prepend(b);
+      }
+      return;
+    }
     const ch = world.player.choices && world.player.choices.scarf;
     if (talkTo === 'pip' && ch && !shown && !after) { $('talk-line').textContent = npc[ch]; return; }
     if (talkTo === 'bram' && world.mode === 'explore') {
       renderSmith(list); // (0.75) the blacksmith's +1 to +10 again, here in Haven
       renderVault(list); // (0.62) the Warden's caches, opened at the forge
     }
-    $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
+    // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
+    const told = npc.greetBy && [...npc.greetBy].reverse().find(([q]) => ['ready', 'done'].includes(world.questState(q)));
+    $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
     if (talkTo === 'tomas' && !world.player.tomasMet) {
       // (0.70.3) once, and marked here at once: online the command goes to the server, and the flag only
       // came back with its next update, so applyNow -> renderTalk -> applyNow sent it again and again
@@ -2752,7 +2796,7 @@ function start(hot = {}) {
       if (!list.length && !(cat === 'main' && next)) continue;
       const c = QUEST_CATS[cat];
       html.push(`<div class="avail-head qcat-${cat}">${c.icon} ${c.name}<small>${esc(c.note)}</small></div>`);
-      for (const q of list) html.push(`<div class="avail"><b>${esc(q.name)}</b><small>level ${q.level} · ${esc(NPCS[world.questTaker(q.giver)].name)}, in Haven</small></div>`);
+      for (const q of list) html.push(`<div class="avail"><b>${esc(q.name)}</b><small>level ${q.level} · ${esc(NPCS[world.questTaker(q.giver)].name)}, in ${townOf(world.questTaker(q.giver))}</small></div>`);
       if (cat === 'main' && next && !list.length) html.push(`<div class="avail locked"><b>${esc(next.name)}</b><small>The main story goes on at level ${next.level - 4} (you are ${p.level}) · ${esc(NPCS[world.questTaker(next.giver)].name)}</small></div>`);
     }
     $('journal-avail').innerHTML = html.join('') || '<p class="setting-desc">Nothing new to take up just now. Look again after your next level, or the next part of the main story.</p>';
@@ -2767,7 +2811,7 @@ function start(hot = {}) {
       if (!st) continue;
       if (st.s === 'done') { done++; continue; }
       const need = world.questNeed(q);
-      qs.push(`<div class="quest ${st.s === 'ready' ? 'ready' : ''}">${catBadge(q)}<h4>${esc(q.name)}<small>${NPCS[world.questTaker(q.giver)].name}</small></h4><div class="goal">${st.s === 'ready' ? 'Done. Return to ' + NPCS[world.questTaker(q.giver)].name + ' in Haven.' : goalText(q, st.tier) + (need > 1 ? ` · ${st.n}/${need}` : '')}</div><div class="rewards">Reward: ${rewardText(id)}</div></div>`);
+      qs.push(`<div class="quest ${st.s === 'ready' ? 'ready' : ''}">${catBadge(q)}<h4>${esc(q.name)}<small>${NPCS[world.questTaker(q.giver)].name}</small></h4><div class="goal">${st.s === 'ready' ? 'Done. Return to ' + NPCS[world.questTaker(q.giver)].name + ' in ' + townOf(world.questTaker(q.giver)) + '.' : goalText(q, st.tier) + (need > 1 ? ` · ${st.n}/${need}` : '')}</div><div class="rewards">Reward: ${rewardText(id)}</div></div>`);
     }
     const waiting = ['wren', 'bram', 'odile', 'lark', 'pip'].filter((n) => world.npcMarker(n) === '!').map((n) => NPCS[n].name);
     const wait = world.actThreeWait ? world.actThreeWait() : null; // (0.70.4) why Wren has nothing yet
@@ -5484,10 +5528,14 @@ function start(hot = {}) {
         persist();
         break;
       case 'quest':
-        if (ev.what === 'accepted') hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
-        else if (ev.what === 'ready') {
+        if (ev.what === 'accepted') {
+          hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
+          later(700, () => playMoment(`${ev.id}:start`)); // (1.7) once the talk panel has closed
+        } else if (ev.what === 'ready') {
           sfx.questReady(); // (1.4.1)
-          hud.banner(ev.name, `Done. Return to ${ev.giver} in Haven`);
+          const giverMap = QUESTS[ev.id] && NPCS[QUESTS[ev.id].giver] && NPCS[QUESTS[ev.id].giver].map; // (1.7) Chapter 2's people are in Sunmere
+          hud.banner(ev.name, `Done. Return to ${ev.giver} in ${giverMap && MAPS[giverMap] ? MAPS[giverMap].name : 'Haven'}`);
+          later(1200, () => playMoment(`${ev.id}:ready`));
         } else if (ev.what === 'claimed') {
           sfx.questDone(); // (1.4.1) warm and low, not the old high ding
           talkNote = QUESTS[ev.id].done;
@@ -6429,6 +6477,7 @@ function start(hot = {}) {
         break;
       case 'mapChange':
         if (world.map && world.map.id === KEEP.map) applyNow({ type: 'keepClock', now: Date.now() }); // (0.81) Faith that came in while away (online, the server's clock)
+        if (world.map && world.map.id === 'glade' && !world.questState('l_wake')) later(2200, () => playMoment('arrive:glade')); // (1.7) the first time through the crack
         $('rift-home').classList.add('hidden'); // (0.58)
         $('ring-bank').classList.add('hidden');
         if (world.mode === 'arena') {

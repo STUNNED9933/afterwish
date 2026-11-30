@@ -23,6 +23,10 @@ import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
 // spawns:  how many enemies live here (each returns a while after it is killed)
 // level:   enemy level at the entrance; it rises by up to levelSpan as you cross the map
 // portals: where you can go from here; `angle` places the portal on the map's edge
+// (1.7) Chapter 2's foes, on top of World Tier V: Lacuna opens after Caelum, for heroes in Eternal gear. Tuned so
+// a hero in Eternal level 10 in every slot brings a boss down in one to two minutes, pushed into potion range
+// (the Quiet at Depth X takes two to four), and farms its roads at a steady pace.
+export const LACUNA_POWER = { hp: 400, dmg: 4.5 };
 export const MAPS = {
   town: {
     name: 'Haven', theme: 'town', safe: true, radius: 24, level: 0, levelSpan: 0,
@@ -181,7 +185,7 @@ export const MAPS = {
   // Chapter 2 (1.7, docs/design/chapter-2-topdown.md): Lacuna, through the crack on the Verge, once all four
   // Granted have fallen. Its own row on the Waygate; at least World Tier IV everywhere (minTier).
   glade: {
-    name: 'The Tear Glade', theme: 'forest', radius: 46, level: 100, levelSpan: 0, lacuna: true, minTier: 5,
+    name: 'The Tear Glade', theme: 'forest', radius: 46, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Where you woke, beside a tear in the air that never quite closes',
     roster: { ashwolf: 5, wolf: 2, thornhog: 1 }, spawns: 18, trees: 80, rocks: 12,
     portals: [{ to: 'verge', angle: Math.PI }, { to: 'sunmere', angle: 0 }],
@@ -193,25 +197,25 @@ export const MAPS = {
     portals: [{ to: 'glade', angle: Math.PI }, { to: 'brightwater', angle: Math.PI / 2 }, { to: 'cairnfold', angle: 0 }, { to: 'watchtower', angle: -Math.PI / 2 }],
   },
   brightwater: {
-    name: 'The Brightwater Road', theme: 'forest', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5,
+    name: 'The Brightwater Road', theme: 'forest', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Meadows and a quick river; thornhogs in the hedges, and wolves that should not be this far south',
     roster: { thornhog: 4, ashwolf: 3, wolf: 2 }, spawns: 22, trees: 46, rocks: 16,
     portals: [{ to: 'sunmere', angle: -Math.PI / 2 }],
   },
   cairnfold: {
-    name: 'Cairnfold Hills', theme: 'ash', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5,
+    name: 'Cairnfold Hills', theme: 'ash', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Stone hills and old cairns. One of them has started walking',
     roster: { cairn: 3, ashwolf: 3, thornhog: 2 }, spawns: 20, trees: 16, rocks: 60, boss: 'cairnlord',
     portals: [{ to: 'sunmere', angle: Math.PI }],
   },
   watchtower: {
-    name: 'The North Watchtower', theme: 'storm', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5,
+    name: 'The North Watchtower', theme: 'storm', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'An old tower on the north ridge at dusk, and a circle of ash-wards',
     roster: { thrall: 4, acolyte: 3, ashwolf: 2 }, spawns: 22, trees: 20, rocks: 40, boss: 'circlekeeper',
     portals: [{ to: 'sunmere', angle: Math.PI / 2 }],
   },
   tear: {
-    name: 'The Tear', theme: 'forest', radius: 30, level: 100, levelSpan: 0, lacuna: true, minTier: 5, bossOnly: true, unlock: 'l_telling',
+    name: 'The Tear', theme: 'forest', radius: 30, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, unlock: 'l_telling',
     blurb: 'Where Ilse fell. The tear shows it again, every time you come close',
     roster: {}, spawns: 0, trees: 40, rocks: 8, boss: 'vesper',
     portals: [{ to: 'glade', angle: 0 }],

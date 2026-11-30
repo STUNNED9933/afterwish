@@ -396,9 +396,11 @@ export const MAP_SONG = {
 /** Each arena boss brings a theme of its own. */
 export const BOSS_SONG = { boss: 'keep', boss2: 'maw', boss3: 'spire' };
 /** (0.72) A map's own song, by its id, ahead of its theme's. */
-export const MAP_ID_SONG = { skyroad: 'skyroad', answers: 'answers', wants: 'wants', zenith: 'zenith', deep6: 'deepash', deep7: 'drowned', deep8: 'rootdeep', deep9: 'choir', deep10: 'quiet' };
+export const MAP_ID_SONG = { skyroad: 'skyroad', answers: 'answers', wants: 'wants', zenith: 'zenith', deep6: 'deepash', deep7: 'drowned', deep8: 'rootdeep', deep9: 'choir', deep10: 'quiet',
+  // (1.7) Chapter 2: Lacuna's own themes (lacuna-songs.js), now heard in this game
+  glade: 'l_glade', sunmere: 'l_sunmere', brightwater: 'l_hounds', cairnfold: 'l_hounds', watchtower: 'l_tower', tear: 'l_glade' };
 /** (0.72) The song for a boss fight on an ordinary map, by the boss (and its kind). */
-export const FIGHT_SONG = { herald: 'ordeal', asker: 'ordeal', stillness: 'stillness', boss: 'keep', boss2: 'maw', boss3: 'spire' };
+export const FIGHT_SONG = { herald: 'ordeal', asker: 'ordeal', stillness: 'stillness', boss: 'keep', boss2: 'maw', boss3: 'spire', vesper: 'l_vesper', cairnlord: 'l_fight', circlekeeper: 'l_fight' }; // (1.7) and Lacuna's
 /** (0.72) For kinds of boss with no song of their own: the Granted, and the Primordials. */
 export const fightSong = (def, type) => FIGHT_SONG[type] || (def.granted ? 'granted' : def.primordial ? 'primordial' : null);
 

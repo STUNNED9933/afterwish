@@ -53,7 +53,11 @@ function goalWords(q) {
   if (g.reach) return `Travel to ${MAPS[g.reach].name}`;
   if (g.read) return `Find ${g.read} glimmers (on any map)`;
   if (g.sign) return `Find the glimmer: ${SIGNS[g.sign].title} (${MAPS[SIGNS[g.sign].map].name})`;
-  if (g.signs) return `Find the ${g.signs.length} glimmers ${g.what || ''} in ${MAPS[SIGNS[g.signs[0]].map].name}`.replace('  ', ' ');
+  if (g.signs) {
+    const maps = [...new Set(g.signs.map((sid) => MAPS[SIGNS[sid].map].name))]; // (1.7) one map, or several
+    return `Find the ${g.signs.length} glimmers ${g.what || ''} in ${maps.length > 1 ? maps.slice(0, -1).join(', ') + ' and ' + maps[maps.length - 1] : maps[0]}`.replace('  ', ' ');
+  }
+  if (g.find) return `Find ${g.find.map((who) => NPCS[who].name).join(' and ')} (${[...new Set(g.find.map((who) => MAPS[NPCS[who].where].name))].join(', ')}) and walk them home`; // (1.7)
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
   if (g.choose === 'scarf') return 'Find Tomas on the Greenwood road at dusk, and choose';
@@ -64,6 +68,9 @@ function goalWords(q) {
   const who = g.enemy ? (g.kill > 1 ? plural(ENEMIES[g.enemy].name) : ENEMIES[g.enemy].name) : 'enemies';
   return `Defeat ${g.kill} ${who}${g.map ? ' in ' + MAPS[g.map].name : g.enemy ? whereIs(g.enemy, 'in') : ' (on any map)'}`;
 }
+
+/** (1.7) The town someone waits in: Haven, or Sunmere for Chapter 2's people. */
+export const townOf = (who) => (NPCS[who] && NPCS[who].map && MAPS[NPCS[who].map] ? MAPS[NPCS[who].map].name : 'Haven');
 
 const plural = (n) => (/us$/.test(n) ? n.slice(0, -2) + 'i' : /f$/.test(n) ? n.slice(0, -1) + 'ves' : /(s|sh|ch)$/.test(n) ? n + 'es' : n + 's');
 
@@ -1004,7 +1011,7 @@ export class Hud {
         const q = QUESTS[id];
         if (!q || st.s === 'done') continue;
         quests.push(st.s === 'ready'
-          ? `<div class="qt ready"><b>${qIcon(q)}${q.name}</b><span>Return to ${NPCS[world.questTaker(q.giver)].name} in Haven</span></div>`
+          ? `<div class="qt ready"><b>${qIcon(q)}${q.name}</b><span>Return to ${NPCS[world.questTaker(q.giver)].name} in ${townOf(world.questTaker(q.giver))}</span></div>`
           : `<div class="qt"><b>${qIcon(q)}${q.name}</b><span>${goalText(q, st.tier)}${world.questNeed(q) > 1 ? ` · ${st.n}/${world.questNeed(q)}` : ''}</span></div>`);
       }
       if (quests.length) groups.push({ id: 'quests', name: 'Quests', rows: quests, ready: quests.filter((r) => r.includes('qt ready')).length });

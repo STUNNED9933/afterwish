@@ -97,56 +97,77 @@ Object.assign(NPCS, {
   rowan: {
     name: 'Rowan', role: 'Leader of the Iron Hounds', map: 'sunmere', at: [-4.2, -2.6],
     look: { robe: 0x4a4e58, trim: 0xa02a2a, hair: 0x3a2a20, scale: 1.05 },
-    greet: 'Sprout. Have you eaten? No? Ilse will have something to say about that. What do you need?',
+    greet: 'You\'re awake. Good. Stay behind me, and tell Ilse if anything hurts.',
     idle: 'Nothing on the board that needs you today. Go and be young somewhere. Not too far.',
+    greetBy: [['l_sprout', "Sprout. Have you eaten? No? Ilse will have something to say about that. What do you need?"], ['l_asking', "Sprout. House rules: boots off at the door, Juni gets the last biscuit, and nobody goes to the glade alone. What do you need?"], ['l_vesper', "Sprout. ...I keep setting five places at the table. Sit down a minute. Then go and do something useful. She'd want that."], ['l_letter', "The Ninth Hand. Hounds and all. Ilse would have laughed herself sick. What do you need, partner?"]],
   },
   ilse: {
     name: 'Ilse', role: "The Hounds' healer", map: 'sunmere', at: [-6.6, 0.2], hideAfter: 'l_vesper',
     look: { robe: 0xe8e2d4, trim: 0xa02a2a, hair: 0xc8a060, scale: 0.98 },
-    greet: 'Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Still not growing. I have no idea why, and I hate not knowing why.',
+    greet: 'Sit still a moment. Let me look at you.\n\nWhere did you come from? No, don\'t try. It will come back, or it won\'t. Either way, you\'re here now.',
     idle: 'Drink some water. Then go and do whatever you were about to do.',
+    greetBy: [['l_telling', "Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Still not growing. You're eating, though. Juni says you eat like a wolf. Good."]],
   },
   juni: {
     name: 'Juni', role: "The Hounds' scout", map: 'sunmere', at: [-2.0, 2.8],
     look: { robe: 0x4f7a3a, trim: 0xa02a2a, hair: 0x2a1c14, scale: 0.97 },
-    greet: 'Sprout! Race you to the gate. No? Coward.\n\nWhat\'s up?',
+    greet: 'Hi! You\'re very small. I mean that nicely. Are you hungry? I\'ve got a biscuit. It\'s a bit squashed.',
     idle: 'If you see anything on the roads that shouldn\'t be there, tell me first. Before Rowan. He worries.',
+    greetBy: [['l_sprout', "Sprout! Race you to the gate. No? Coward.\n\nWhat's up?"], ['l_telling', "Three! THREE. You know what I read? Five. Don't tell Linnet.\n\nWhat's up?"], ['l_vesper', "Hey, Sprout. I'm fine. I'm fine. Race you to the gate later? Not now. Later."], ['l_east', "A ring of ash around the whole town. I hate this. I hate that I'm good at finding it. What's up?"]],
   },
   sorrel: {
     name: 'Sorrel', role: "The Hounds' mage", map: 'sunmere', at: [-7.2, -4.0],
     look: { robe: 0x2f5a3a, trim: 0xd8c07a, hair: 0x6a6a6a, scale: 1.08 },
     greet: 'The tear in the glade has not closed. Torn air should heal like skin. That one has decided not to.\n\nCome and tell me if it changes.',
     idle: 'Hm? No, nothing for you. I am thinking. You can stay, if you think quietly.',
+    greetBy: [['l_lesson', "You felt the tear. I have written four pages about it and understood none of them. Come back when you feel anything else."], ['l_vesper', "The tear closed when she fell. I have not decided yet whether that means anything. I think it does."]],
   },
   corve: {
     name: 'Magistra Corve', role: 'Reader of the Telling Glass', map: 'sunmere', at: [5.4, -2.6],
     look: { robe: 0x2a3f7a, trim: 0xd8c07a, hair: 0x3a2a2a, scale: 1 },
     greet: 'The Guild reads what you are. Then the board finds out what you can do. In my experience the board is more honest.',
     idle: 'No contracts for you at the moment. The board will say when.',
+    greetBy: [['l_telling', "Ah. The three with no element. Two visitors from the Crown have asked about you. I told them the glass was cracked."], ['l_east', "Rank E, by deeds. You are the first. I am told it has caused arguments in the capital. Good."]],
   },
   linnet: {
     name: 'Linnet', role: 'of the Silver Sash', map: 'sunmere', at: [3.8, -5.2],
     look: { robe: 0x5a3a7a, trim: 0xc8ccd6, hair: 0xe8d8b0, scale: 0.98 },
     greet: 'Oh, it\'s the Hounds\' stray. Three, wasn\'t it? No element? Don\'t worry. Someone has to carry the bags.',
     idle: 'Run along.',
+    greetBy: [['l_cairn', "Fine. FINE. You killed a walking cairn. I could have done it. I was busy."]],
   },
   dace: {
     name: 'Dace', role: 'of the Silver Sash', map: 'sunmere', at: [7.0, -4.6],
     look: { robe: 0xc8ccd6, trim: 0x5a3a7a, hair: 0x2a2a2a, scale: 1.05 },
     greet: 'Ignore her. She read a nine and has been unbearable ever since.\n\n...You really broke the sand? Huh.',
     idle: 'We\'re busy. Probably.',
+    greetBy: [['l_vesper', "We heard about Ilse. ...She patched me up once, after the Brightwater job, and wouldn't take a coin. I'm sorry."]],
   },
   thessaly: {
     name: 'Thessaly', role: 'of the Ninth Hand', map: 'sunmere', at: [6.8, 3.2], showAfter: 'l_vesper',
     look: { robe: 0x6a6a72, trim: 0x2a2a30, hair: 0x1c1c22, scale: 1 },
     greet: 'I am not here. If anyone asks, you were talking to a lamp post.',
     idle: 'Patience. I will find you when I need you.',
+    greetBy: [['l_letter', "Welcome to the Hand. We do not have badges. We do have a library. Sorrel has already found it."]],
+  },
+  tam: {
+    name: 'Tam Abbot', role: 'missing from the watch roll', where: 'cairnfold', hide: [24, -8], find: true,
+    look: { robe: 0x6a5a3a, trim: 0x8a3a2a, hair: 0xc0501e, scale: 0.7 },
+    greet: 'Is it gone? The big stone one? It looked at me. I\'m not going back out there while it\'s looking.',
+    idle: 'You\'ll walk me back? All the way? ...Okay.',
+  },
+  elsie: {
+    name: 'Elsie Crane', role: 'missing from the watch roll', where: 'brightwater', hide: [26, 7], find: true,
+    look: { robe: 0x5a7a9a, trim: 0xd8c8a0, hair: 0x6a4a2a, scale: 0.62 },
+    greet: 'The water went grey, and I followed it to see where the grey came from. Then I didn\'t know where I was.\n\nAre you from the town? You\'re small too.',
+    idle: 'Is it far? My leg gets tired.',
   },
   benno: {
     name: 'Captain Benno', role: 'Sunmere watch', map: 'sunmere', at: [8.6, 0.6],
     look: { robe: 0x3a4a6a, trim: 0xb8a060, hair: 0x8a8a8a, scale: 1.02 },
     greet: 'You\'re the Hounds\' little one. I looked, you know. Every roll from here to the coast. Nobody\'s missing you on any of them.\n\nI\'m sorry. That came out wrong. Nobody\'s lost you. That\'s different.',
     idle: 'Quiet day. I like quiet days.',
+    greetBy: [['l_vesper', "Heard about the glade. The watch keeps an eye on the Hounds' house now. Quietly. We're good at quiet."]],
   },
 });
 
@@ -249,6 +270,10 @@ Object.assign(SIGNS, {
   l_wt1: { map: 'watchtower', spot: 'in', title: 'The old watchtower', text: 'The crown\'s watchtower, empty for forty years. Someone has swept its steps.\n\nAt the top of the ridge, a circle drawn in ash. The wind does not move it.' },
   l_wt2: { map: 'watchtower', spot: [14, -16], title: 'An ash-ward', text: 'A post of black glass, warm to the touch, scratched with a word nobody in Sunmere can read.\n\nYou can. It is a word from the place you do not remember. It says WANT.' },
   l_ashring: { map: 'tear', spot: [9, -7], title: 'A ring of ash', text: 'Where Vesper stood to watch the tear, a year of ash has worn a ring into the grass. He did not sit, in all that time. There is no mark where he sat.' },
+  l_n1: { map: 'brightwater', spot: [18, 12], title: 'Grey sand at the bend', text: 'Where the river bends the sand is grey, then black, and a few grains stand upright in a thin line, as they did in the Telling Glass.\n\nThe river runs straight over them and does not move them.' },
+  l_n2: { map: 'cairnfold', spot: [-16, 18], title: 'A white thread on a thorn', text: 'White, threaded with gold, burned at one end: the same cloth as the scrap in the glade. Whoever wore it came this way, or something carried it here.' },
+  l_n3: { map: 'watchtower', spot: [-14, 14], title: 'A mark on the stair', text: 'Burned into the third step of the watchtower: a circle broken in one place, like a ring that will not close. The Unbound\'s mark.\n\nUnder it, older and scratched with a knife: a crown with five points.' },
+  l_n4: { map: 'glade', spot: [-22, -14], title: 'Where the birds will not sing', text: 'A hollow in the grass, the shape of someone small lying curled up. No bird sings near it.\n\nThe grass grows back every day. Every night something presses it flat again.' },
   l_fell: { map: 'tear', spot: [-8, 6], title: 'Where Ilse fell', text: 'Grass grows here now, greener than the rest of the glade.\n\nJuni comes here sometimes, and does not say anything.' },
 });
 for (const id in SIGNS) SIGNS[id].id = id;
@@ -359,6 +384,54 @@ export const BOSS_LINES = {
     low: 'The star asked what you wanted. I am asking what you do not.',
     death: 'Enough. Yes. Enough.',
   },
+};
+
+/**
+ * (1.7) Story moments: a few lines in portrait dialogue at the story's turning points (no cutscenes). Keyed by
+ * where they play: 'arrive:<map>' (the first time you walk in), '<quest>:start' (taken), '<quest>:ready' (done).
+ * '' speaks as the narrator.
+ */
+export const MOMENTS = {
+  'arrive:glade': [
+    ['', 'White. Everything is white at the edges, like fog that will not lift. Grass under your hands. Birdsong you do not know.'],
+    ['', 'Somewhere close, wolves. Under the wolves, voices, running.'],
+    ['juni', 'There! In the grass! Rowan, there\'s someone in the grass!'],
+    ['rowan', 'Hounds, on me. Ilse, stay back with the kid. Nobody does anything clever until the wolves are down.'],
+  ],
+  'l_wake:ready': [
+    ['ilse', 'Let me see you. ...No wounds. Not one. That isn\'t possible.'],
+    ['sorrel', 'Look at the air behind them. Torn. As if someone put a hand through it.'],
+    ['juni', 'Can we keep them?'],
+    ['rowan', 'Juni.'],
+  ],
+  'l_vesper:start': [
+    ['', 'A year goes by. You have your own boots now, your own chair at the Hounds\' table, and a mark on the kitchen doorframe that Juni checks every month.'],
+    ['ilse', 'You haven\'t grown a hair. I\'ve stopped worrying about it. Mostly.'],
+    ['juni', 'The wolves are back at the glade. Grey ones. Rowan has his serious face on.'],
+  ],
+  'l_vesper:ready': [
+    ['', 'Vesper falls, and does not get up. For a moment the glade is very quiet.'],
+    ['juni', 'Ilse? Ilse. Get up. You always get up first.'],
+    ['ilse', 'Let me see you. ...There. Better?'],
+    ['', 'She does not say anything after that.'],
+    ['rowan', 'Sprout. Look at me. Whatever came out of you when she fell, it\'s gone quiet now. Good. Let it.'],
+    ['sorrel', 'The tear is closing. For the first time in a year, it is closing.'],
+  ],
+  'l_flowers:ready': [
+    ['', 'Later, Juni comes with an armful of yarrow and sits down in the grass where it grows greener than the rest.'],
+    ['juni', 'Hi, Ilse. I brought yarrow. Don\'t laugh.'],
+    ['', 'She sits a long time. You sit with her. The tear does not open.'],
+    ['juni', 'Okay. Okay. Let\'s go home.'],
+  ],
+  'l_lost:ready': [
+    ['', 'All the way back to Sunmere, a small hand stays wrapped round two of your fingers, and does not let go.'],
+  ],
+  'l_letter:ready': [
+    ['', 'The last ward cracks. The circle of ash on the ridge lifts, all of it, a ring of grey hanging in the air.'],
+    ['', 'Through it, very far away, something opens an eye the size of the sky. It knows the word on the wards. It knows you.'],
+    ['', 'Something in you closes a door in its face.'],
+    ['thessaly', 'Well. That answers that.'],
+  ],
 };
 
 // Chapter 2 (1.7)
@@ -715,6 +788,38 @@ export const QUESTS = {
     offer: 'Sit. Not there. There, where the lamp is behind you.\n\nThessaly, of the Ninth Hand: the crown\'s hand that is in no ledger. I will tell you what little we know, and I will hedge every word of it.\n\nVesper was probably a high officer of the Unbound. The Unbound want to call something into this world: something old, that makes the ones who drink from it into more than people. The ash is how they are learning. There is a circle at the north watchtower, and wards around it, and someone who keeps them.\n\nBreak them, and we will see what looks back. You may say no.',
     done: 'Something vast looked at you. And something in you shut the door on it. I felt that from the foot of the ridge.\n\nIt was a test. I am sorry, and I am not. The Ninth Hand would like you, Sprout, and your Hounds with you. Rowan has already said yes for you, Juni has already said no for him, and Sorrel wants to know if there is a library.\n\nWhat you are, I do not know. I know what you did for that house. That will do, for now.\n\n(End of Chapter 2, Act I.)',
     reward: { exp: 0, gold: 60000, keys: 8, tickets: 10, dust: 40, item: 6 },
+  },
+
+  // Chapter 2's side stories (1.7) and the Guild's repeatable contract
+  l_lost: {
+    giver: 'benno', level: 100, side: true, after: 'l_asking', name: 'Tam and Elsie', goal: { find: ['tam', 'elsie'], what: 'of the missing children found' },
+    offer: 'Two names still on my roll. Tam Abbot, nine, red hair. Elsie Crane, six, walks with a limp. Nobody\'s looked past the town fields. Nobody\'s had the time.\n\nYou have, and you\'ve got the Hounds\' knack for finding people. Tam\'s da says he talked about the cairns on the east hills. Elsie loved the river. Bring them home, if they\'re out there to bring.',
+    done: 'Both of them. Both. Tam was hiding from the walking cairn in a shepherd\'s hut, eating somebody\'s cheese. Elsie followed a grey river all the way to the bend and couldn\'t find her way back.\n\nI\'ve crossed two names off my roll today. Do you know how long it\'s been since I crossed one off?\n\nThere\'s no roll with your name on it, I know. But there\'s a house with a hound on the door that would have looked for you just as hard.',
+    reward: { exp: 0, gold: 30000, keys: 4, tickets: 6, dust: 25, item: 6 },
+  },
+  l_sash: {
+    giver: 'dace', level: 100, side: true, after: 'l_telling', name: 'The Silver Sash', goal: { kill: 25, map: 'cairnfold' },
+    offer: 'Linnet has bet me a week\'s pay that a three can\'t clear the hills like the Sash can. I took the bet. On you. Without asking. Sorry.\n\nTwenty-five of whatever\'s out on Cairnfold. Make me rich.',
+    done: 'Twenty-five! Linnet is pretending she can\'t hear me. LINNET.\n\n...She says it doesn\'t count because the hills were easy this week. Here. Half the winnings. The other half is for my dignity.',
+    reward: { exp: 0, gold: 28000, keys: 3, tickets: 5, dust: 20 },
+  },
+  l_notebook: {
+    giver: 'sorrel', level: 100, side: true, after: 'l_lesson', name: "Sorrel's Notebook", goal: { signs: ['l_n1', 'l_n2', 'l_n3', 'l_n4'], what: 'of the strange things looked at' },
+    offer: 'I have a theory and no evidence. Four things I have heard of that do not fit. Grey sand at the Brightwater bend that will not wash white. A thread on a Cairnfold thorn, white and gold, like your scrap of cloth. A mark burned into the watchtower\'s stair. And somewhere in the glade the shepherds call the place the birds won\'t sing.\n\nGo and look. Write nothing down. I will ask you.',
+    done: 'Black sand that stands up. Thread from the same cloth you woke beside. The Unbound\'s mark, over a crown. And a place in the glade where nothing sings, exactly where you were found.\n\nMy theory: the tear is not a door. It is a wound, and wounds are on someone. I think it is on you.\n\nI am going to keep thinking. Tell me if anything hurts.',
+    reward: { exp: 0, gold: 30000, keys: 4, tickets: 6, dust: 25, item: 6 },
+  },
+  l_flowers: {
+    giver: 'juni', level: 100, side: true, after: 'l_vesper', name: 'Flowers for Ilse', goal: { sign: 'l_fell' },
+    offer: 'I want to take her flowers. Yarrow, the stuff she always sent us out for.\n\nI can\'t go to the glade by myself yet. Will you go first? Just see that it\'s... that it\'s still there. Then I\'ll come.',
+    done: 'Greener than the rest? ...Of course it is. She\'d have something to say about that. Something about soil.\n\nThank you, Sprout.',
+    reward: { exp: 0, gold: 24000, keys: 3, tickets: 4, dust: 20 },
+  },
+  l_contract: {
+    giver: 'corve', level: 100, side: true, repeat: true, after: 'l_east', name: 'A Guild Contract', goal: { kill: 20, enemy: 'ashwolf' },
+    offer: 'There is always ash somewhere now. The board pays for every grey wolf brought down. Twenty, and the Guild\'s thanks, which this week are mostly Wishdust.',
+    done: 'Paid. Come back when the board fills up again. It always does.',
+    reward: { exp: 0, gold: 15000, keys: 2, tickets: 3, dust: 20 },
   },
 
   // --- Bram the smith ---------------------------------------------------------

@@ -408,6 +408,10 @@ button.cell:has(> svg.paint):hover { background: transparent; filter: brightness
   background: #0c0f18; border: 1px solid var(--rarity, var(--line)); border-radius: 5px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); font-size: 15px;
 }
 #tooltip .tt-name { font: italic 600 21px/1.1 var(--display); color: var(--rarity, var(--bone)); }
+#tooltip .tt-head { display: flex; gap: 10px; align-items: center; margin-bottom: 2px; }
+#tooltip .tt-pic { flex: none; width: 56px; height: 56px; }
+#tooltip .tt-pic svg { width: 100%; height: 100%; display: block; }
+#tooltip .tt-head .tt-meta { margin-bottom: 0; }
 #tooltip .tt-meta { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
 #tooltip .tt-stat.main { font-weight: 600; }
 #tooltip .tt-diff { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; }
@@ -681,6 +685,20 @@ canvas.hover-talk { cursor: pointer; }
 body[data-mode="title"] #quest-track, body[data-mode="town"] #quest-track, body[data-mode="title"] #prompt, body:not([data-mode="play"]) #prompt { display: none; }
 #talk, #read, #journal, #talents { align-items: flex-start; justify-content: center; padding: 16px; background: rgba(6, 8, 14, 0.8); }
 .story-card { width: min(600px, 100%); margin: auto; gap: 12px; padding: 22px 26px; }
+/* (1.7) a story moment: a line of dialogue at the bottom of the screen, the game carrying on behind it */
+#moment { position: fixed; left: 50%; bottom: 196px; transform: translate(-50%, 16px); width: min(640px, calc(100% - 32px)); z-index: 40;
+  display: flex; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 14px; cursor: pointer; opacity: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(22, 19, 30, 0.94), rgba(12, 10, 18, 0.96)); border: 1px solid rgba(232, 200, 120, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); transition: opacity 0.25s, transform 0.25s; }
+#moment.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#moment-face { flex: none; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 38%, #4a4256, #191620); border: 1px solid rgba(232, 200, 120, 0.5); }
+#moment-face img { width: 118%; height: 118%; margin: -4% 0 0 -9%; object-fit: cover; display: block; }
+#moment.narration #moment-face { display: none; }
+#moment.narration #moment-line { font-style: italic; color: #d8d2e4; }
+.moment-body { min-width: 0; }
+#moment-name { display: block; color: var(--gold, #e8c87a); font: 600 13px var(--body); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 3px; }
+#moment-line { margin: 0; font-size: 17px; line-height: 1.4; color: #f2eee6; }
+.moment-body small { display: block; margin-top: 4px; color: var(--muted, #8a8494); font-size: 11px; }
 /* (1.7) who you are talking to: a face beside the name (assets/portraits, rendered from each person's model) */
 .talk-head { display: flex; align-items: center; gap: 16px; }
 #talk-face { flex: none; width: 92px; height: 92px; border-radius: 16px; overflow: hidden; position: relative;

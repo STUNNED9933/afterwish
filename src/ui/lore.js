@@ -209,7 +209,7 @@ const IMMORTAL = {
   // --- Pyromancer ---
   Emberheart: 'A coal from the hearth of Asterfell\'s great bakery, still burning after nineteen years, because the bread in its ovens is still warm. It remembers every fire it has ever touched, and it wants them all back.',
   'Crown of Cinders': 'The crown of the Ember Court, who served what ends before anyone in Asterfell had a name for it. When the star fell, no fire on the mountain was allowed to go out. The crown has been hungry ever since.',
-  'Ashen Robe': 'Woven from the ash of the Greenwood, which burned in a single breath when the star passed over. The ash remembers the fire fondly. The more that burns around you, the brighter it glows, and so do you.',
+  'Ashen Robe': 'Woven from the ash of the Greenwood, which burned in a single breath when the light came down off the peak. The ash remembers the fire fondly. The more that burns around you, the brighter it glows, and so do you.',
   Cinderwalk: 'Hesper Hale shod these in iron she heated nineteen times, once for each name on the well. They leave footprints that smoke. The ground does not seem to mind.',
   'Seal of the Second Sun': 'For one moment, as the star came down, there were two suns over Asterfell. This seal was struck in that moment, by someone who was already looking up. It calls the second sun back, briefly.',
   // --- Frostbinder ---

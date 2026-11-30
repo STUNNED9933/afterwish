@@ -227,7 +227,7 @@ export const TALES = {
     keepsake: 'sash',
     cast: {
       wren: [{ from: 0, to: 0, ...at(bySash(0.6, 0.8), 'out') }, { from: 1, to: 3, ...at({ x: FROST_MEET.x - 0.8, z: FROST_MEET.z - 0.6 }, 'plaza') }],
-      dace: [{ from: 3, to: 3, ...at({ x: FROST_MEET.x + 9, z: FROST_MEET.z + 7 }, 'plaza') }],
+      dace: [{ from: 3, to: 3, ...at({ x: FROST_MEET.x + 5, z: FROST_MEET.z + 4 }, 'plaza') }],
     },
     after: {
       wren: { ...at(bySash(0.6, 0.8), 'out'), lines: [
@@ -706,6 +706,7 @@ async function frostEnd(a) {
   await a.say('wren', 'The glass didn\'t take it. It just... frightened it. Frightened me.');
   a.actor('dace');
   a.walk('dace', ...[a.ctx.me.x + 2.0, a.ctx.me.z + 1.2]);
+  await a.say('', 'Someone is coming up the slope at a run, carrying a pot.'); // (he arrives while it is told: then he speaks, in the shot)
   await a.say('dace', 'Wren! I was just... I happened to be... is that all you?', { to: 'wren' });
   await a.say('wren', 'You were just walking past. On the high stones. Two hours from town.', { to: 'dace' });
   await a.say('dace', '...I brought soup.', { to: 'wren' });

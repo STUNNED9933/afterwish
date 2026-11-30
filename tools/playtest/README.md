@@ -38,6 +38,14 @@ a quest that does not move on, the hero unable to walk on toward the quest, a li
 `undefined`/`NaN` on screen, one of the cast inside a tree or a rock or a house, two of the cast inside each other,
 and windows that will not close. `report.html` shows every line of the story as it was on screen.
 
+## The Lacuna tale sweep: `python3 tools/playtest/lacuna_tales.py [out] [--only ID,ID]`
+
+(1.5.8) Plays every tale (side quest) from the first word to the keepsake: it talks to the giver with F (and says so
+if F did something else), picks what is to be gathered, settles the beasts a hunt wants, walks to the meeting
+places, frees the kite and leads the goat home. On every line of every scene it checks what the story bot checks
+(the speaker in shot, nobody in the way, the camera not inside something) and that the camera is not under the
+ground. About 25 minutes for all of them; nightly in the Playtest workflow. `report.html` shows every line.
+
 ## The main game's menu bot: `python3 tools/playtest/main_menus.py [out]`
 
 Goes to every map, stands on every Waygate, waystone and crossing, talks to everyone and opens every window. It

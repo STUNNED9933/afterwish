@@ -3275,7 +3275,8 @@ function start(hot = {}) {
   })();
   async function joinServer() {
     const url = $('mp-server').value.trim() || DEFAULT_SERVER;
-    const pass = $('mp-pass').value;
+    const pass = ($('mp-pass').value || settings.serverPass || '').trim();
+    $('mp-pass').value = ''; // (1.5.15) never left filled in (Chrome's save-password offer)
     if (!pass) {
       mpMsg('Type the server world\'s passcode (ask whoever runs it).', false);
       return;
@@ -3834,7 +3835,8 @@ function start(hot = {}) {
       });
     });
   }
-  $('mp-pass').value = settings.serverPass || '';
+  // (1.5.15) not filled back in (Chrome took the filled-then-hidden box for a login): empty, the saved one is used
+  if (settings.serverPass) $('mp-pass').placeholder = 'Passcode saved (type to change it)';
   // (0.57.2) Hold the eye to see the passcode; it hides again the moment you let go.
   {
     const peek = $('btn-peek');

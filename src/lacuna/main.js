@@ -3029,7 +3029,7 @@ function taleUses() {
   for (const id of TALE_IDS) {
     if (!taleDone(id)) continue;
     for (const [who, sp] of Object.entries(TALES[id].after || {})) {
-      const a = taleCast[who];
+      const a = taleWho(who); // (the tale's own, or one of the story's people already standing there: Odile at her door)
       if (!a || asked.has(who)) continue;
       asked.add(who);
       out.push({ at: () => a, r: 2.4, label: `Talk to ${CAST[who].name}`, fn: () => afterWord(who, sp.lines), when: () => !taleNeeds(who) });
@@ -3075,7 +3075,7 @@ function afterWord(who, lines) {
   const n = afterSaid[who] = (afterSaid[who] ?? -1) + 1;
   const say = n === 0 && fresh.length ? fresh[fresh.length - 1] : can[n % can.length];
   sound.play('ui');
-  const a = taleCast[who];
+  const a = taleWho(who);
   if (a) a.face(me.x, me.z);
   barks.length = 0; barkT = 0; // (a word to them: now, not after whatever was being said)
   bark(say);

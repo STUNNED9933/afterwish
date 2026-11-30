@@ -188,6 +188,11 @@ export const TALES = {
       pell: [{ from: 1, to: 2, ...at(PELL_AT, 'plaza') }],
       hesta: [{ from: 3, to: 3, ...at(HESTA_AT, 'shrine') }],
     },
+    after: { odile: { ...at(ODILE_AT, 'plaza'), lines: [
+      [['odile', 'Ilse\'s herbal has a waiting list. Three names. One of them is Juni\'s.']],
+      [['odile', 'I have started reading the margins of every book that comes back. It is a terrible habit. I recommend it.']],
+      [['odile', 'Rank E, provisional. I looked at it again this morning. I find I don\'t mind the word provisional as much as I did.']],
+    ] } },
     steps: [
       { kind: 'talk', who: 'odile', text: 'Magistra Odile wants a word (by the Guild hall\'s door)', label: 'Talk to Magistra Odile', scene: overdueStart },
       { kind: 'talk', who: 'juni', text: 'Get "On the Proper Care of Bowstrings" back from Juni', label: 'Ask Juni for the book', scene: overdueJuni },

@@ -39,7 +39,7 @@ import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
 import { MapUI } from './mapui.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -2671,6 +2671,20 @@ function taleRefresh() {
     if (!a) { a = taleCast.thessaly = new Actor(view.scene, 'thessaly', { beastMesh: () => new THREE.Group() }); }
     a.place(THESSALY_AT.x, THESSALY_AT.z); a.face(TOWN.x, TOWN.z); a.loop('idle');
   }
+  // (1.5.4) and after a tale, its people stay where it left them (Benno at his gate, Hesta at her shrine, Pell by
+  // the cooper's), unless another tale has them elsewhere
+  for (const id of TALE_IDS) {
+    if (!taleDone(id)) continue;
+    for (const [who, sp] of Object.entries(TALES[id].after || {})) {
+      if (want.has(who) || company[who]) continue;
+      want.add(who);
+      let a = taleCast[who];
+      if (!a) a = taleCast[who] = new Actor(view.scene, who, { beastMesh: () => new THREE.Group() });
+      a.place(sp.x, sp.z);
+      if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z); else if (sp.face === 'shrine') a.face(136, 89);
+      a.loop(sp.loop || 'idle');
+    }
+  }
   for (const who of Object.keys(taleCast)) if (!want.has(who)) { taleCast[who].remove(); delete taleCast[who]; }
   for (const who of Object.keys(company)) if (company[who] && company[who].away && !want.has(who)) company[who].away = false;
   // the glints of what there is to pick, for the tales at a gathering step
@@ -2694,6 +2708,7 @@ function taleRefresh() {
 // from boxes, as the props are: grey, one horn chipped, a beard. She follows at her own pace: she stops to nibble now
 // and then, and if you run too far ahead she finds something to eat and waits for you to come back.
 let goat = null, goatStake = null;
+const BY_BENNO = { x: BENNO_AT.x + 1.3, z: BENNO_AT.z - 0.9 };
 function goatMake() {
   const M = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const coat = M(0xd2cdc2), dark = M(0x8c867c), horn = M(0x6a5a46), hoof = M(0x3a342e), black = M(0x161616);
@@ -2787,7 +2802,8 @@ function duchessTick(dt) {
     }
   } else if (!goat.follow) {
     // where she is, wandering a little and grazing mostly
-    const home = taleDone('duchess') || k === 3 ? GOAT_HOME : DUCHESS_AT, tied = home === GOAT_HOME;
+    // (home but not yet told: by Benno, eating his coat, in the shot as he speaks)
+    const home = taleDone('duchess') ? GOAT_HOME : k === 3 ? BY_BENNO : DUCHESS_AT, tied = home !== DUCHESS_AT;
     if (Math.hypot(goat.x - home.x, goat.z - home.z) > 30) { goat.x = home.x; goat.z = home.z; } // (a reload mid-lead: back to her place)
     if ((goat.wan -= dt) <= 0) {
       goat.wan = 4 + Math.random() * 7;
@@ -2815,7 +2831,7 @@ function duchessTick(dt) {
   const head = goat.graze > 0 && speed === 0 ? 1.05 + Math.sin(goat.phase * 2.2) * 0.06 : speed > 3 ? 0.18 : 0;
   goat.neck.rotation.x += (head - goat.neck.rotation.x) * Math.min(1, dt * 5);
   if (goatStake) {
-    const rope = goatStake.userData.rope, tied = taleDone('duchess') || k === 3;
+    const rope = goatStake.userData.rope, tied = taleDone('duchess') && Math.hypot(goat.x - GOAT_HOME.x, goat.z - GOAT_HOME.z) < 2.2;
     rope.visible = tied && !goat.follow;
     if (rope.visible) {
       const sx = GOAT_HOME.x, sz = GOAT_HOME.z, sy = heightAt(sx, sz) + 0.62, nx = goat.x + Math.sin(goat.a) * 0.32, nz = goat.z + Math.cos(goat.a) * 0.32, ny = y + 0.66;
@@ -2869,6 +2885,17 @@ function taleUses() {
   if (taleDone('cairn') && taleCast.thessaly) { const th = taleCast.thessaly; out.push({ at: () => th, r: 2.6, label: unw() ? 'Thessaly (the contract)' : 'Talk to Thessaly (an unwritten contract)', fn: unwrittenTalk }); }
   const U = unw();
   if (U && U.at === 1) { const m = MARKS.find((q) => q.id === U.id); out.push({ at: m.at, r: 2.6, label: 'Break the mark', fn: unwrittenBreak }); }
+  // (1.5.4) the people a tale left behind: a word, in turn (some only once another tale is done)
+  const asked = new Set();
+  for (const id of TALE_IDS) {
+    if (!taleDone(id)) continue;
+    for (const [who, sp] of Object.entries(TALES[id].after || {})) {
+      const a = taleCast[who];
+      if (!a || asked.has(who)) continue;
+      asked.add(who);
+      out.push({ at: () => a, r: 2.4, label: `Talk to ${CAST[who].name}`, fn: () => afterWord(who, sp.lines), when: () => !taleNeeds(who) });
+    }
+  }
   // (1.5.4) someone a begun tale needs now: that comes first, and a tale of their own waits until it is done
   const busy = new Set();
   for (const id of TALE_IDS) { const k = taleAt(id); const st = k !== null && !taleDone(id) && TALES[id].steps[k]; if (st && st.kind === 'talk') busy.add(st.who); }
@@ -2894,6 +2921,23 @@ function taleUses() {
     }
   }
   return out;
+}
+/** Whether a tale on offer or under way wants `who` for its next word (then that comes first). */
+function taleNeeds(who) {
+  return TALE_IDS.some((id) => { const k = taleAt(id); if (taleDone(id)) return false; if (k === null) return taleOffered(id) && TALES[id].giver === who; const st = TALES[id].steps[k]; return st && st.kind === 'talk' && st.who === who; });
+}
+const afterSaid = {};
+function afterWord(who, lines) {
+  const can = lines.map((l) => (Array.isArray(l) ? l : taleDone(l.tale) ? l.say : null)).filter(Boolean);
+  // the newest thing they have to say first (once), then round the rest
+  const fresh = lines.filter((l) => !Array.isArray(l) && taleDone(l.tale)).map((l) => l.say);
+  const n = afterSaid[who] = (afterSaid[who] ?? -1) + 1;
+  const say = n === 0 && fresh.length ? fresh[fresh.length - 1] : can[n % can.length];
+  sound.play('ui');
+  const a = taleCast[who];
+  if (a) a.face(me.x, me.z);
+  barks.length = 0; barkT = 0; // (a word to them: now, not after whatever was being said)
+  bark(say);
 }
 /** A step's scene, then on to the next (or the end). */
 async function taleStep(id) {

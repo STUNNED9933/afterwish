@@ -118,6 +118,13 @@ export const TALES = {
     xp: 450,
     keepsake: 'laces',
     cast: { pell: [{ from: 0, to: 2, ...at(PELL_AT, 'roof') }] },
+    // (1.5.4) after a tale, its people stay where they were (E for a word): `after`
+    after: { pell: { ...at(PELL_AT, 'plaza'), lines: [
+      [['pell', 'I nearly touched the gutter today. Nearly.']],
+      [['pell', 'Mum says I\'m still not allowed on roofs. She didn\'t say anything about you.']],
+      [['pell', 'When I\'m a Hound I\'m going to have a kite on my sword. So people can find me.']],
+      { tale: 'overdue', say: [['pell', 'The Guild lady says I can borrow another book. If I don\'t draw in it.'], ['pell', '...I\'m going to draw in it.']] },
+    ] } },
     steps: [
       { kind: 'talk', who: 'pell', text: 'A boy by the cooper\'s house looks upset', label: 'Talk to Pell', scene: kiteStart },
       { kind: 'reach', at: KITE_AT, r: 3.0, up: 1.8, text: 'Get Pell\'s kite off the cooper\'s roof (barrels, a double jump, a kick off the wall...)', label: 'Free the kite', lead: 'The kite' },
@@ -149,6 +156,12 @@ export const TALES = {
     xp: 800,
     keepsake: 'riverstone',
     cast: { hesta: [{ from: 1, to: 1, ...at(HESTA_AT, 'shrine') }] },
+    after: { hesta: { ...at(HESTA_AT, 'shrine'), lines: [
+      [['hesta', 'Take a stone for the shrine if you like. Everyone needs a little luck.']],
+      [['hesta', 'The lake\'s quiet today. She liked it quiet.']],
+      [['hesta', 'Tell Rowan the doll isn\'t for crying on. She\'d have said that.']],
+      { tale: 'overdue', say: [['hesta', 'I miss that book already. Don\'t tell the Guild. They\'d want a fine.']] },
+    ] } },
     steps: [
       { kind: 'talk', who: 'rowan', text: 'Rowan wants a word', label: 'Talk to Rowan', scene: letterStart },
       { kind: 'meet', at: HESTA_AT, r: 3.2, text: 'Take Rowan\'s letter to Ilse\'s sister, Hesta (the shrine at Brightwater, south-east)', lead: 'Hesta', scene: letterHesta },
@@ -185,6 +198,11 @@ export const TALES = {
     xp: 500,
     keepsake: 'goatbell',
     cast: { benno: [{ from: 0, to: 3, ...at(BENNO_AT, 'plaza') }] },
+    after: { benno: { ...at(BENNO_AT, 'plaza'), lines: [
+      [['benno', 'She ate my gloves this morning. Both of them. I was wearing one.']],
+      [['benno', 'Look at her. Not a thought in her head. Lovely.']],
+      [['benno', 'I took the sign down. Then I put it back up. Just in case.']],
+    ] } },
     steps: [
       { kind: 'talk', who: 'benno', text: 'An old man by the signpost on the east road', label: 'Talk to Old Benno', scene: duchessStart },
       { kind: 'gather', text: 'Pick a sprig of purple clover (the meadow east of Benno\'s)', n: 1, spots: CLOVER_AT, label: 'Pick the purple clover', look: 'clover', lead: 'Purple clover' },

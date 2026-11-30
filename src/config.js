@@ -116,7 +116,7 @@ export const CONFIG = {
   BREACH_REF: { ad: 2500, hp: 18000, follow: 0.85 }, // health: (attack / reference) to the 2.25 (world.js breachMatch)
   // (1.9) Nightmare bosses (the Waygate's switch): health and damage times these, far dirtier fighting (cunning
   // added), and loot times `loot`; the first Nightmare kill of each boss is its sticker
-  NIGHTMARE: { hp: 2.6, dmg: 1.7, cunning: 0.4, loot: 2 },
+  NIGHTMARE: { hp: 5, dmg: 1.7, cunning: 0.4, loot: 2 }, // (1.9.12 health 2.6 to 5, on top of endgame strength and the power match)
   BEYOND: { max: 100, ranks: 25, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 },
   RANK_DAMAGE: 0.06, // +6% ability damage per rank above 1
   // Quest EXP (0.57.5): each quest pays its share of a level 4 times over, measured at your own level

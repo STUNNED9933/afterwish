@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nightmare means Nightmare (1.9.12)
+
+- **A boss on Nightmare now fights at full endgame strength wherever it is:** level 100 with World Tier V's numbers, even back on World Tier I. On top of that it rises with the strongest hero there, like Breaches do, and has more health than before (5x, was 2.6x). Before this, a fully geared hero beat every Nightmare boss in about two seconds.
+- Nightmare opens once you've beaten The Unmade (World Tier II).
+
 ### The Unbound Warlord, and Breaches that keep up (1.9.11)
 
 - **Every tenth Breach level** (10, 20, 30...), an **Unbound Warlord** comes through in the Captain's place. It's a full boss with its own health bar, fighting the way Marshal Ondra taught it: feints, grasps and a cohort of thralls. The tear gives you an extra minute to deal with it. Sealing a Warlord's Breach pays half again in Tearglass and always drops a Tearwoven piece.

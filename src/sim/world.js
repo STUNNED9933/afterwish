@@ -1048,8 +1048,8 @@ export class World {
         continue;
       }
       if (c.type === 'nightmare') {
-        // (1.9) bosses on Nightmare (from the next one you meet)
-        p.nightmare = c.on == null ? !p.nightmare : !!c.on;
+        // (1.9) bosses on Nightmare (from the next one you meet); (1.9.12) once The Unmade has fallen
+        p.nightmare = (c.on == null ? !p.nightmare : !!c.on) && (p.tierMax || 1) >= 2;
         this.emit('nightmare', { on: p.nightmare });
         continue;
       }
@@ -5646,9 +5646,11 @@ export class World {
   spawnCamp(slot, camp) {
     const rift = this.map.id === 'rift' && this.rift ? this.rift : null;
     const tier = rift ? 1 : this.worldTier();
+    // (1.9.12) a boss on Nightmare fights at endgame strength wherever it is: level 100, World Tier V's numbers
+    const nmOn = !rift && !this.trial && ENEMIES[slot.type] && ENEMIES[slot.type].boss && !!STICKER_OF_BOSS[slot.type] && !!this.heroes[0].player.nightmare;
     let at = camp.def;
     if (rift) at = Object.assign({}, camp.def, { level: Math.max(1, this.heroes[0].player.level) });
-    else if (tier >= 2) at = Object.assign({}, camp.def, { level: CONFIG.MAX_LEVEL });
+    else if (tier >= 2 || nmOn) at = Object.assign({}, camp.def, { level: CONFIG.MAX_LEVEL });
     const e = this.spawnEnemy(slot.type, at);
     let hp = 1, dmg = 1, exp = 1;
     if (rift) {
@@ -5657,9 +5659,10 @@ export class World {
       dmg = sc.dmg;
       exp = 1 + 0.08 * (rift.tier - 1);
       slot.respawn = 1e9; // nothing comes back in a rift
-    } else if (tier >= 2) {
-      hp = TIERS[tier].hp;
-      dmg = TIERS[tier].dmg;
+    } else if (tier >= 2 || nmOn) {
+      const tt = nmOn ? MAX_TIER : tier;
+      hp = TIERS[tt].hp;
+      dmg = TIERS[tt].dmg;
       exp = TIERS[tier].exp;
     }
     // (1.7) Chapter 2: Lacuna is for heroes in Eternal gear (tuned for Eternal level 10 in every slot)
@@ -5717,8 +5720,10 @@ export class World {
     if (e.def.boss && STICKER_OF_BOSS[e.type] && this.heroes[0].player.nightmare && !rift && !this.trial) {
       // (1.9) Nightmare: tougher, harder-hitting, and it fights dirty; its first Nightmare fall is a sticker
       e.nightmare = true;
-      e.maxHp = e.hp = Math.round(e.maxHp * CONFIG.NIGHTMARE.hp);
-      e.dmgMult *= CONFIG.NIGHTMARE.dmg;
+      // (1.9.12) and, like a Breach, matched to the strongest hero there (Lacuna's bosses already are)
+      const pm = LM ? { hp: 1, dmg: 1 } : this.breachMatch(MAX_TIER);
+      e.maxHp = e.hp = Math.round(e.maxHp * CONFIG.NIGHTMARE.hp * pm.hp);
+      e.dmgMult *= CONFIG.NIGHTMARE.dmg * pm.dmg;
       if (e.campHp) { e.campHp *= CONFIG.NIGHTMARE.hp; e.campDmg *= CONFIG.NIGHTMARE.dmg; }
       e.lootMult = (e.lootMult || 1) * CONFIG.NIGHTMARE.loot;
     }
@@ -6384,8 +6389,8 @@ export class World {
    * (1.9.11) How much tougher a Breach's Unbound are for the party there: matched to the strongest hero's power
    * (as Lacuna is), past what a hero on this world tier is expected to have. 1 for anyone at or below that.
    */
-  breachMatch() {
-    const R = CONFIG.BREACH_REF, T = TIERS[this.worldTier()] || TIERS[2], T2 = TIERS[2];
+  breachMatch(atTier = null) {
+    const R = CONFIG.BREACH_REF, T = TIERS[atTier || this.worldTier()] || TIERS[2], T2 = TIERS[2];
     let ad = 0, hp = 0;
     for (const h of this.heroes) {
       ad = Math.max(ad, h.player.powAd || 0);

@@ -1230,15 +1230,14 @@ function start(hot = {}) {
     const list = $('travel-list');
     list.innerHTML = '';
     const p = world.player;
-    if (p.nightmare || Object.keys(p.bossKills || {}).some((k) => STICKER_OF_BOSS[k])) {
+    if (p.nightmare || (p.tierMax || 1) >= 2) {
       // (1.9) Nightmare bosses: a switch, for bosses you have beaten at least once (shown once there is one)
       const nm = document.createElement('button');
       nm.type = 'button';
       nm.className = 'travel-row nightmare-row' + (p.nightmare ? ' on' : '');
       const beaten = Object.keys(p.bossKills || {}).filter((k) => STICKER_OF_BOSS[k]).length;
       const got = STICKERS.filter((S) => S.boss && hasSticker(p, S.id)).length, all = STICKERS.filter((S) => S.boss).length;
-      nm.disabled = !beaten && !p.nightmare;
-      nm.innerHTML = `<b>Nightmare bosses: ${p.nightmare ? 'ON' : 'off'}</b><span class="lv">${got} of ${all} stickers</span><span>${beaten || p.nightmare ? 'Every boss you meet is far tougher, hits harder, feints and strikes early. Twice the loot, and the first Nightmare win over each boss earns its sticker (X).' : 'Beat a boss first.'}</span>`;
+      nm.innerHTML = `<b>Nightmare bosses: ${p.nightmare ? 'ON' : 'off'}</b><span class="lv">${got} of ${all} stickers</span><span>Every boss you meet fights at full endgame strength, wherever it is, and rises with the strongest hero there. It hits harder, feints and strikes early. Twice the loot, and the first Nightmare win over each boss earns its sticker (X).</span>`;
       {
         // (1.9.3) this week's hunts
         const wk = huntWeek(Date.now());

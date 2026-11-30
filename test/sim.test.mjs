@@ -7008,6 +7008,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   tame.loadMap('keep', 'town');
   const b0 = tame.enemies.find((e) => e.def.boss);
   w.command({ type: 'nightmare', on: true }); w.step(CONFIG.TICK);
+  const lockedOut = !p.nightmare; // (1.9.12) not before The Unmade
+  p.tierMax = 2;
+  w.command({ type: 'nightmare', on: true }); w.step(CONFIG.TICK);
+  check('Nightmare (1.9.12): opens once The Unmade has fallen', lockedOut && p.nightmare);
   w.loadMap('keep', 'town');
   const b = w.enemies.find((e) => e.def.boss);
   check('Nightmare (1.9): a boss on Nightmare is far tougher', b && b0 && b.nightmare && b.maxHp > b0.maxHp * 2 && b.dmgMult > b0.dmgMult * 1.5, b && `${b.type}`);

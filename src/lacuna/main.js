@@ -1876,7 +1876,7 @@ function drawJournal() {
   av.push(`<div class="jgroup qk feature">${KIND.feature.icon} New Content<small>${KIND.feature.note}</small></div>`);
   for (const [id, sq] of feats) av.push(sq.opens(story) ? `<div class="jq feature ${featureDone[id]() ? 'done' : ''}"><b>${sq.name}${featureDone[id]() ? ' ✓' : ''}</b><span>${sq.goal}</span><small>${sq.where} · reward: ${FEATURE_XP[id]} experience</small></div>` : `<div class="jq feature done"><b>${sq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
   // (1.5.1) the tales: side quests, by who asks
-  av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note}</small></div>`);
+  av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note} ${TALE_IDS.filter(taleDone).length} of ${TALE_IDS.length} done.</small></div>`);
   // (1.5.4) on offer first, then in hand, then later in the story, and the done ones last
   const rank = (id) => (taleDone(id) ? 3 : !TALES[id].opens(story) ? 2 : taleAt(id) !== null ? 1 : 0);
   for (const id of [...TALE_IDS].sort((p, q) => rank(p) - rank(q))) {
@@ -1898,7 +1898,7 @@ function drawJournal() {
   {
     const got = story.lore || {}, n = Object.keys(got).length;
     av.push(`<div class="jgroup qk feature">✎ Things you have read<small>${n} of ${LORE.length}. Signs, plaques and scratches round the land (press F by one to read it).</small></div>`);
-    for (const L of LORE) if (got[L.id]) av.push(`<div class="jq feature"><b>${L.title}</b><span>${L.text}</span></div>`);
+    for (const L of LORE) if (got[L.id]) av.push(`<div class="jq feature"><b>${L.title}</b><span>${loreText(L)}</span></div>`);
     if (n < LORE.length) av.push(`<div class="jq feature done"><b>${LORE.length - n} still to find</b><span>${n ? 'Out in the land: by roads, in the woods and on the far stones. The map (M) marks the ones you have read.' : 'Start in Sunmere: the well, the plaza and the Guild each have something to read.'}</span></div>`);
   }
   // (1.5) the Dimension Link: who he was, and how much of it is back
@@ -3523,10 +3523,12 @@ const loreUses = [];
     loreUses.push({ at: L.at, r: L.look === 'chalk' ? 1.8 : 2.0, label: `Read: ${L.title}`, fn: () => readLore(L) });
   }
 }
+/** (1.5.7) What it says now: and what a tale has added to it since. */
+function loreText(L) { return L.text + [].concat(L.after || []).filter((x) => taleDone(x.tale)).map((x) => x.text).join(''); }
 function readLore(L) {
   sound.play('ui');
   $('lore-title').textContent = L.title;
-  $('lore-text').textContent = L.text + (L.after && taleDone(L.after.tale) ? L.after.text : ''); // (1.5.7) what a tale has added to it
+  $('lore-text').textContent = loreText(L);
   $('lore').classList.remove('hidden');
   story.lore = story.lore || {};
   if (!story.lore[L.id]) {

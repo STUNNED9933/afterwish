@@ -34,6 +34,7 @@ DIST = ROOT / 'dist'
 ORDER = ['new', 'stumble', 'rescued', 'waking', 'asking', 'days', 'crystal', 'path', 'ambush', 'hunt', 'mourning', 'contracts', 'report', 'invitation', 'tower', 'wards', 'act2']
 
 findings, seen_keys, shots, timeline = [], set(), [], []
+read_once = set()
 def finding(check, level, text, key=None, shot=True):
     key = key or (check, text)
     if key in seen_keys: return
@@ -152,7 +153,9 @@ with sync_playwright() as pw:
             time.sleep(0.15); continue
         if state['choose']: key('Digit1'); time.sleep(0.5); continue
         if me['hp'] < me['maxHp'] * 0.8: pg.evaluate('() => { window.land.me.hp = window.land.me.maxHp; }')  # (the bot looks for bugs, not for a hard fight)
-        if state['use'] and not any(w in state['use'] for w in ('board', 'Rift', 'bount')):
+        # (1.5.10) a sign is read once (it stood by the well re-reading the well stone instead of going home to sleep)
+        if state['use'] and not any(w in state['use'] for w in ('board', 'Rift', 'bount')) and state['use'] not in read_once:
+            if state['use'].startswith('Read:'): read_once.add(state['use'])
             bot('stop()'); key('KeyF'); time.sleep(0.4); continue
         foes = bot('foes()')
         # a story's foes are fought; a wild beast only by a hero with a path (a weaponless boy keeps to the road)

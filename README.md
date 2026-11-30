@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Signs that remember (1.5.10)
+
+- **Signs change after tales.** "FOUND" is written across the lost-goat note on the east road. The Hounds' rules board gains a sixth rule in Rowan's writing. Odile pins a notice about library books beside the Guild's charter. A kite appears in the chalk drawing in the plaza. And the dare stone has your name on it.
+- **The journal** counts the tales you've done.
+- **More for Sunmere to talk about:** Pell's dare.
+- **Fixes, found by the story bot's first full run from the beginning since 1.5.2:**
+  - In the days after the Hounds found you, the ones "out on their errands" were placed inside the windmill. They now wait out of sight on the south road.
+  - On the fifth night, Rowan stood between the camera and Sorrel as Sorrel spoke.
+  - The bot itself kept re-reading the well stone instead of going home to sleep; it now reads each sign once.
+
 ### F goes to what you're looking at (1.5.9)
 
 - **F picks what you're facing**, among the things in reach, instead of whatever is nearest. The Hounds stand close together, so F next to Juni sometimes talked to Sorrel.

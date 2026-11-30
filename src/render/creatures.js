@@ -87,6 +87,7 @@ export const CREATURES = {
   thrall: { model: 'e_husk', height: 1.9, tint: 0x6a5e58 },
   acolyte: { model: 'e_shaman', height: 2.2, tint: 0x4a3a62 },
   breachcaptain: { model: 'e_crusher', height: 3.3, tint: 0x5a4a40 }, // (1.9.1)
+  breachlord: { model: 'l_vesper', height: 2.5, tint: 0x4a3a30, glow: [0.3, 0.12, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } }, // (1.9.11)
   vesper: { model: 'l_vesper', height: 2.15, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', tear: 'cast', pack: 'cast' } },
   cairnlord: { model: 'e_golem', height: 4.6, tint: 0x6f8060 },
   circlekeeper: { model: 'e_shaman', height: 3.6, tint: 0x3a2a52, glow: [0.3, 0.12, 0.04] },

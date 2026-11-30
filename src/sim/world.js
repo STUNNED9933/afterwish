@@ -6380,15 +6380,33 @@ export class World {
     return this.breachUnlocked(this.heroes[0].player) && (this.worldTier() >= 2 || !!m.lacuna);
   }
 
+  /**
+   * (1.9.11) How much tougher a Breach's Unbound are for the party there: matched to the strongest hero's power
+   * (as Lacuna is), past what a hero on this world tier is expected to have. 1 for anyone at or below that.
+   */
+  breachMatch() {
+    const R = CONFIG.BREACH_REF, T = TIERS[this.worldTier()] || TIERS[2], T2 = TIERS[2];
+    let ad = 0, hp = 0;
+    for (const h of this.heroes) {
+      ad = Math.max(ad, h.player.powAd || 0);
+      hp = Math.max(hp, h.player.powHp || 0);
+    }
+    const refAd = R.ad * (T.hp / T2.hp), refHp = R.hp * (T.dmg / T2.dmg);
+    // health: past the reference, steeply: x to the 2.25 (x * x * the fourth root, exact in every browser)
+    const xa = Math.max(1, ad / refAd);
+    return { hp: xa * xa * Math.sqrt(Math.sqrt(xa)), dmg: 1 + Math.max(0, hp / refHp - 1) * R.follow };
+  }
+
   /** One of the Unbound through the tear, at this Breach's level. */
   breachSpawn(ev, type, a, d) {
     const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
     const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : this.map.level || 1);
     const e = this.spawnCamp({ type, respawn: 1e9 }, { def: { x: c.x, z: c.z, level, type } });
     const sc = breachScale(ev.lv);
-    e.maxHp = e.hp = Math.round(e.maxHp * sc.hp);
-    e.dmgMult = (e.dmgMult || 1) * sc.dmg;
-    if (!e.elite && this.rng() < sc.elite) this.makeElite(e, sc.affixes);
+    const pm = this.map.lacuna ? { hp: 1, dmg: 1 } : this.breachMatch(); // (1.9.11) Lacuna already matches its foes to you
+    e.maxHp = e.hp = Math.round(e.maxHp * sc.hp * pm.hp);
+    e.dmgMult = (e.dmgMult || 1) * sc.dmg * pm.dmg;
+    if (!e.elite && !e.def.boss && this.rng() < sc.elite) this.makeElite(e, sc.affixes); // (1.9.11) never the Warlord
     e.home = null;
     e.aggro = true;
     e.state = 'chase';
@@ -6461,10 +6479,18 @@ export class World {
     if (!ev.captain && ev.seal >= BREACH.captainAt) {
       // the captain comes through: an elite of the Unbound, and the tear will not close without it down
       ev.captain = 1;
-      const e = this.breachSpawn(ev, 'breachcaptain', this.rng() * TAU, 1.5);
-      if (!e.elite) this.makeElite(e, Math.max(1, breachScale(ev.lv).affixes));
+      // (1.9.11) every tenth level, an Unbound Warlord instead
+      const lord = ev.lv % 10 === 0;
+      ev.warlord = lord;
+      const e = this.breachSpawn(ev, lord ? 'breachlord' : 'breachcaptain', this.rng() * TAU, 1.5);
+      if (!lord && !e.elite) this.makeElite(e, Math.max(1, breachScale(ev.lv).affixes));
+      if (lord && (ev.party || 1) > 1) {
+        e.maxHp = Math.round(e.maxHp * (1 + 0.6 * (ev.party - 1)));
+        e.hp = e.maxHp;
+      }
       ev.captainId = e.id;
-      this.emit('breachCaptain', { x: e.x, z: e.z, id: e.id });
+      if (lord) ev.t += 60; // a boss fight: a minute more to see it through
+      this.emit('breachCaptain', { x: e.x, z: e.z, id: e.id, warlord: lord });
     }
     if (ev.next <= 0) {
       ev.next = breachWave(ev.lv);
@@ -6509,9 +6535,10 @@ export class World {
       b.today++;
       b.sealed++;
       const together = (ev.party || 1) >= 2; // (1.9.10) sealed with others: a fifth more
-      const glass = Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1) * (together ? 1.2 : 1));
+      const lordK = ev.warlord ? 1.5 : 1; // (1.9.11) a Warlord's Breach pays half again
+      const glass = Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1) * (together ? 1.2 : 1) * lordK);
       this.giveMisc('tearglass', glass);
-      if (this.rng() < tearwovenChance(ev.lv)) {
+      if (ev.warlord || this.rng() < tearwovenChance(ev.lv)) {
         // (1.9.5) the cloth the tear leaves behind: a Tearwoven piece
         const item = rollTearwoven(this.rng, Math.max(1, p.level), this.cls);
         if (!this.autoTake(item)) { if (p.bag.length < this.bagSize(p)) p.bag.push(item); else this.emit('bagFull'); }

@@ -964,3 +964,20 @@ for (const e of Object.values(ENEMIES)) {
   if (e.final && !e.cunning) e.cunning = 0.6;
 }
 
+
+// (1.9.11) The Unbound Warlord: what comes through a Breach at every tenth level instead of its Captain. Marshal
+// Ondra's way of fighting (she taught all of them), in ash and iron. Never a story boss: no quest or sticker hangs on it.
+ENEMIES.breachlord = {
+  ...JSON.parse(JSON.stringify(ENEMIES.ondra)),
+  name: 'Unbound Warlord', title: 'through the tear', look: { scale: 1.15, colors: [0x3a3430, 0xff6a1a, 0xc8b8a0] },
+  hp: 5200, exp: 700, lacuna: false, beyond: undefined, cunning: 0.7,
+};
+ENEMIES.breachlord.attacks = ENEMIES.ondra.attacks.map((a) => (a.summon ? { ...a, summon: { ...a.summon, type: 'thrall' } } : { ...a }));
+{
+  // (added after the kits were indexed above: index its own)
+  const def = ENEMIES.breachlord;
+  def.type = 'breachlord';
+  def.attackByName = {};
+  for (const a of def.attacks) def.attackByName[a.name] = a;
+  def.chainOnly = new Set(def.attacks.map((a) => a.chain).filter(Boolean));
+}

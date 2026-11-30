@@ -6137,7 +6137,8 @@ function start(hot = {}) {
         sfx.wave(true);
         break;
       case 'breachCaptain':
-        hud.feedText('An Unbound Captain is through. The Breach won\'t seal until it falls.');
+        if (ev.warlord) hud.banner('An Unbound Warlord', "It came through the tear in the Captain's place. The Breach won't seal until it falls.");
+        else hud.feedText('An Unbound Captain is through. The Breach won\'t seal until it falls.');
         sfx.slam();
         break;
       case 'breachSealed':

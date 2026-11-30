@@ -619,7 +619,7 @@ export class Hud {
       if (hv.state === 'waiting') et = `An Unbound Breach (level ${hv.lv}): stand at it to start (${Math.ceil(hv.t)} s)`;
       else {
         warnEv = hv.grace < 7.9 || hv.t < 15;
-        et = hv.grace < 7.9 ? `Breach: get back to it! (${Math.ceil(hv.grace)} s)` : `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% sealed${hv.captain === 1 ? ' · kill the Captain' : ''} · ${Math.ceil(hv.t)} s`;
+        et = hv.grace < 7.9 ? `Breach: get back to it! (${Math.ceil(hv.grace)} s)` : `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% sealed${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · kill the Warlord' : ' · kill the Captain') : ''} · ${Math.ceil(hv.t)} s`;
       }
     } else if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: clear what crawls out for a radiant chest' : `Meteor pack: ${hv.left} left · ${Math.ceil(hv.t)} s`;
     else if (hv && hv.kind === 'shrine') {

@@ -7214,4 +7214,27 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   for (let i = 0; i < 120; i++) { p.moveTarget = null; w.step(CONFIG.TICK); }
   check('Companions (1.9.8): with none out, nothing is fetched', w.loot.some((l) => l.id === 99998));
 }
+// (1.9.11) the Unbound Warlord, and Breaches matched to the strongest hero
+{
+  const { geared } = await import('./balance.mjs');
+  const save = geared('warrior', 100, 5);
+  save.worldTier = 3;
+  save.breach = { best: 9, pick: 10 };
+  const w = new World({ seed: 21, mode: 'explore', cls: 'warrior', save });
+  const p = w.player;
+  p.worldTier = 3;
+  w.step(CONFIG.TICK);
+  w.loadMap('greenwood', 'town');
+  w.startEvent('breach');
+  const ev = w.happening;
+  ev.state = 'fight'; ev.t = 100; ev.killed = Math.ceil(ev.need * 0.55);
+  p.x = ev.x + 1; p.z = ev.z; p.idleT = 0;
+  w.step(CONFIG.TICK);
+  const lord = w.enemyById(ev.captainId);
+  check('Breach (1.9.11): every tenth level an Unbound Warlord comes through instead of the Captain, never an elite', lord && lord.type === 'breachlord' && lord.def.boss && !lord.elite && ev.t > 100);
+  const weak = w.breachMatch();
+  p.powAd *= 30; p.powHp *= 30;
+  const strong = w.breachMatch();
+  check('Breach (1.9.11): a hero far past their tier finds the Unbound far tougher; one at it, no different', weak.hp === 1 && weak.dmg === 1 && strong.hp > 50 && strong.dmg > 3, JSON.stringify(strong));
+}
 process.exit(failed ? 1 : 0);

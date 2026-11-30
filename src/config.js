@@ -109,6 +109,11 @@ export const CONFIG = {
   // (1.8.6) Lacuna's foes follow your power past the hero it was tuned for (Eternal level 10 in every slot, no
   // talents or Wishborne: about this much damage and health), `follow` of the way (world.js lacunaFoeScale)
   LACUNA_REF: { ad: 67000, hp: 447000, follow: 0.9 },
+  // (1.9.11) Breaches rise with the strongest hero there, past what a hero on World Tier II is expected to have
+  // (scaled up with each tier's enemies), so a fully geared hero still has to climb; gear still helps (follow < 1).
+  // A hero's damage grows faster than its attack (crits, ranks and Eternal effects multiply), so health follows
+  // attack more steeply (hpExp) than damage follows health.
+  BREACH_REF: { ad: 2500, hp: 18000, follow: 0.85 }, // health: (attack / reference) to the 2.25 (world.js breachMatch)
   // (1.9) Nightmare bosses (the Waygate's switch): health and damage times these, far dirtier fighting (cunning
   // added), and loot times `loot`; the first Nightmare kill of each boss is its sticker
   NIGHTMARE: { hp: 2.6, dmg: 1.7, cunning: 0.4, loot: 2 },

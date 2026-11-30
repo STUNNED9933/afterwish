@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Unbound Warlord, and Breaches that keep up (1.9.11)
+
+- **Every tenth Breach level** (10, 20, 30...), an **Unbound Warlord** comes through in the Captain's place. It's a full boss with its own health bar, fighting the way Marshal Ondra taught it: feints, grasps and a cohort of thralls. The tear gives you an extra minute to deal with it. Sealing a Warlord's Breach pays half again in Tearglass and always drops a Tearwoven piece.
+- **Breaches now rise with the strongest hero there**, the way Lacuna does: past what a hero on that world tier is expected to have, the Unbound get tougher and hit harder. Fully geared heroes have to climb for a real fight instead of one-shotting the Captain, and your Breach level is a fair measure of how good you are. Gear still helps.
+- Fixed: a Warlord could also be rolled as an elite.
+- Party-wide: everyone in a party now sees the Breach start, waves and Captain.
+
 ### Breaches together, and the Collection (1.9.10)
 
 - **Breaches scale with your party.** More of the Unbound come through and more must fall to seal it, and everyone gets **+20% Tearglass** for sealing it together.

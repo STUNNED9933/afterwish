@@ -908,11 +908,21 @@ export class Renderer {
     // light with rings rising up it, not a stone gate standing alone in a field. The old arch is the Way Down now.
     if (!(map.obstacles || []).some((o) => o.kind === 'crack')) this.crackView = null;
     this.portalViews = [];
+    this.worldCracks = [];
     for (const gate of map.portals) {
-      const v = buildBeacon(this.ringGeo());
+      // (1.8) between the worlds (Lacuna and the Verge): a violet beacon, with the tear itself standing in it
+      const other = !!(MAPS[map.id] && MAPS[gate.to] && !!MAPS[map.id].lacuna !== !!MAPS[gate.to].lacuna);
+      const v = buildBeacon(this.ringGeo(), other);
       v.group.position.set(gate.x, 0, gate.z);
       g.add(v.group);
       this.portalViews.push({ ...v, gate });
+      if (other) {
+        const d = Math.hypot(gate.x, gate.z) || 1;
+        const cv = buildCrack({ x: gate.x + (gate.x / d) * 1.6, z: gate.z + (gate.z / d) * 1.6 });
+        cv.setOpen(false); // (the void side: what lies beyond is the old world)
+        g.add(cv.group);
+        this.worldCracks.push(cv);
+      }
     }
     // (1.0) The Verge's crossings: the Way Down (the old stone arch, a dark veil) and the Way Up (a white stair
     // to a ring of gold)
@@ -3686,6 +3696,7 @@ export class Renderer {
         cv.anim(dt, this.time, on ? Math.min(1, (world.gateT || 0) / 0.9) : 0);
       }
       if (this.crackView && this.crackView.group.parent) { this.crackView.setOpen(!!this.crackOpen); this.crackView.anim(dt, this.time); } // (1.5) open: main sets crackOpen
+      for (const cv of this.worldCracks || []) if (cv.group.parent) cv.anim(dt, this.time); // (1.8) the way back through the tear
     }
     if (this.wayView && this.exploreGroup && this.exploreGroup.visible) {
       // (0.61) the Waygate's rings turn; faster, lower and brighter while it carries you off

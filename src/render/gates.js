@@ -27,29 +27,31 @@ function fadeTube(r0, r1, h) {
   return geo;
 }
 
-export function buildBeacon(ringGeo) {
+// (1.8) `other`: a way into the other world (the Verge and Lacuna): violet, not the road's pale blue
+export function buildBeacon(ringGeo, other = false) {
+  const C = other ? [0xc6a6ff, 0x8a4ad8, 0x9a5ae8, 0xe0c8ff, 0xd8c0ff, 0xf2e8ff] : [0x9fdcff, 0x5fb8ff, 0x6fc4ff, 0xbfe6ff, 0xbfe8ff, 0xeaf8ff];
   const group = new THREE.Group();
-  const pad = new THREE.Mesh(ringGeo, add(0x9fdcff, 0.55));
+  const pad = new THREE.Mesh(ringGeo, add(C[0], 0.55));
   pad.position.y = 0.05;
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), add(0x5fb8ff, 0.12));
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), add(C[1], 0.12));
   glow.position.y = 0.04;
-  const colMat = add(0x6fc4ff, 0.2);
+  const colMat = add(C[2], 0.2);
   colMat.vertexColors = true;
   const column = new THREE.Mesh(fadeTube(1.25, 1.0, 3.6), colMat);
-  const coreMat = add(0xbfe6ff, 0.16);
+  const coreMat = add(C[3], 0.16);
   coreMat.vertexColors = true;
   const core = new THREE.Mesh(fadeTube(0.22, 0.12, 2.4), coreMat);
   const rings = [];
   const ringShape = new THREE.RingGeometry(0.94, 1.04, 48).rotateX(-Math.PI / 2);
   for (let i = 0; i < 3; i++) {
-    const m = new THREE.Mesh(ringShape, add(0xbfe8ff, 0.7));
+    const m = new THREE.Mesh(ringShape, add(C[4], 0.7));
     m.userData.phase = i / 3;
     rings.push(m);
   }
   const motes = [];
   const moteGeo = new THREE.OctahedronGeometry(0.06, 0);
   for (let i = 0; i < 14; i++) {
-    const m = new THREE.Mesh(moteGeo, add(0xeaf8ff, 0.9));
+    const m = new THREE.Mesh(moteGeo, add(C[5], 0.9));
     const a = (i / 14) * Math.PI * 2;
     m.userData = { a, r: 0.35 + ((i * 37) % 10) / 14, phase: ((i * 53) % 14) / 14, speed: 0.22 + ((i * 17) % 7) / 40 };
     motes.push(m);
@@ -281,7 +283,7 @@ export function buildCrack(o) {
       if (open === !!on) return;
       open = !!on;
       for (const m of [sky, sun, skyB, sunB]) m.visible = open;
-      rim.material.color.setHex(open ? 0xffe2a8 : 0xc6a6ff);
+      rim.material.color.setHex(open ? 0xe2c8ff : 0xc6a6ff); // (1.8) violet either way: a way into the other world
     },
     anim(dt, time) {
       // the rim breathes and stutters; lightning comes in bursts

@@ -5018,7 +5018,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('...but never above 49%', Math.abs(top - p.stats.maxHp * 0.49) < 1 && p.hp <= p.stats.maxHp * 0.49 + 1e-6, `${top / p.stats.maxHp}`);
   w.loadMap('frost', 'town');
   w.step(CONFIG.TICK);
-  check('...a new map turns it off (so it is never shown on when it is not)', !p.frenzyOn && 'frenzyOn' in p);
+  check('...and (1.8.5) it stays on from map to map', p.frenzyOn);
+  {
+    // online, a new map is a new copy: the server carries it (shards.js carry, restoreToggles)
+    const w2 = new World({ seed: 107, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
+    w2.loadMap('greenwood', 'town');
+    w2.restoreToggles({ frenzy: true, oath: true, limit: 80 });
+    check('Toggles (1.8.5): online, arriving on a new map, Crimson Oath is still on (Blood Oath only if you still have it), the Step gauge kept', w2.player.frenzyOn && !w2.player.oathOn && w2.player.limit === 80);
+  }
   // Glacier Spin
   const g = new World({ seed: 108, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 5), { spec: 'bulwark', talents: {}, acctLives: all, borrowed: { d: 'frostbinder' } }) });
   g.loadMap('greenwood', 'town');
@@ -6917,6 +6924,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const T = await import('../src/render/terrain.js');
   const { buildMap } = await import('../src/sim/maps.js');
   const gw = buildMap('greenwood');
+  T.setHills('full');
   const peak = T.shapeTerrain(gw, 'forest', []);
   const level = (x, z, r) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => Math.abs(T.heightAt(x + dx, z + dz) - T.heightAt(x, z)) < 0.06); // a terrace, at the land's own height
   const portalFlat = gw.portals.every((p) => level(p.x, p.z, 2.5));
@@ -6932,7 +6940,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   T.shapeTerrain(gw, 'forest', []);
   T.setHills(false);
   check('Hills (1.8): Settings can lay every map flat', T.heightAt(10, 10) === 0);
-  T.setHills(true);
+  T.setHills('gentle');
+  const gentle = T.shapeTerrain(gw, 'forest', []);
+  check('Hills (1.8.5): Gentle (the default) is lower than Full', gentle < peak * 0.7 && gentle > 0.5, `${gentle} vs ${peak}`);
   // and the sim never looks: the same fight, hills or not (the sim does not import the drawing at all)
   const src = (await import('node:fs')).readFileSync(new URL('../src/sim/world.js', import.meta.url), 'utf8');
   check('Hills (1.8): the simulation knows nothing of them', !src.includes('terrain.js') && !src.includes('heightAt'));

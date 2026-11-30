@@ -307,11 +307,7 @@ export class World {
       this.caelumWarn(map.id);
       this.questEvent('reach', map.id);
       this.autoRoadQuests(); // (0.71.3)
-      for (const h of this.heroes) if (h.player && (h.player.frenzyOn || h.player.oathOn)) {
-        // (0.71.5) a new map turns the Oaths off (online, you arrive as a new hero): never shown on when it is not
-        h.player.frenzyOn = h.player.oathOn = false;
-        this.emit('buffEnd', { name: 'Oath' });
-      }
+      // (1.8.5) a toggle left on stays on from map to map (online, the server carries it: restoreToggles)
     });
   }
 
@@ -4315,6 +4311,18 @@ export class World {
   /** (0.71.5) Is an Oath on that turns lifesteal up (Crimson Oath, or the Berserker's Blood Oath borrowed)? */
   oathLeech(p = this.player) {
     return this.frenzyActive(p) || !!(p && (p.oathOn || p.oathT > 0));
+  }
+
+  /**
+   * (1.8.5) Online, arriving on a map is arriving as a new hero in another copy: what was switched on comes along.
+   * Only what you still have: Crimson Oath is the Berserker's R, Blood Oath a borrowed Berserker skill.
+   */
+  restoreToggles(on) {
+    const p = this.player;
+    if (!on || p.dead) return;
+    if (on.frenzy && this.kit.r && this.kit.r.type === 'frenzy') p.frenzyOn = true;
+    if (on.oath && p.borrowed && (p.borrowed.d === 'berserker' || p.borrowed.f === 'berserker')) p.oathOn = true;
+    if (Number.isFinite(on.limit)) p.limit = Math.max(0, Math.min(100, on.limit));
   }
 
   /** (0.71.2) Is Crimson Oath on (the toggle, or the Crown of the Last Breath's few seconds)? */
@@ -11865,11 +11873,7 @@ inTown() {
       q.leap = null;
       q.atkWind = 0;
       if (i) this.pushOut(q, q.radius);
-      if (q.frenzyOn || q.oathOn) {
-        // (0.71.5) a new map turns the Oaths off, offline as online (where you arrive as a new hero)
-        q.frenzyOn = q.oathOn = false;
-        this.emit('buffEnd', { name: 'Oath' });
-      }
+      // (1.8.5) toggles left on stay on (they used to go off with every new map)
       this.portalT = 0;
       this.portalOn = null;
       this.portalArmed = false; // must step off the arrival portal before it works again

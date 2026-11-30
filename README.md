@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Easier on the eyes (1.8.5)
+
+- **Toggles stay on from map to map,** online and off: Crimson Oath and a borrowed Blood Oath you left on are still on when you arrive (online the server carries them to the next map), and so is Dimension Step's gauge.
+- **Gentler hills, a steadier camera.** The camera now follows the lie of the land round you, slowly and only part of the way, never each bump under your feet; the small ripples are fewer, longer and fainter. **Settings › Hills** is now Gentle (the default: lower hills), Full or Off.
+- **A loading screen on every map change.** It goes up first and the new map is built behind it, so there is no frozen frame of the old map while it builds; it goes once the new map and its people are ready.
+
 ### Shadows on the hills (1.8.4)
 
 - **Hills cast shadows:** a ridge shades the land behind it from the sun, so the shape of the land reads from above.

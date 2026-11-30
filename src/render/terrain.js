@@ -26,6 +26,7 @@ heightTex.needsUpdate = true;
 heightTex.clone = () => heightTex; // every material shares this one (three clones uniform values per material)
 
 let on = true;
+let scale = 0.6; // (1.8.5) 'gentle' (the default) or 1 ('full'): Settings › Hills
 
 /** Height of the drawn land at (x, z): bilinear, the same as the GPU's sampling. */
 export function heightAt(x, z) {
@@ -126,15 +127,18 @@ export function shapeTerrain(map, look, pools = []) {
   if (map && map.verge) amp = 0.8;
   if (map && map.bossOnly) amp *= 0.5; // a boss's ground: gentle, so its warnings read cleanly
   if (map && map.hills) amp *= map.hills; // (a map's own say: Cairnfold is hills by name)
+  amp *= scale;
   if (!on || !(amp > 0)) return upload(), 0;
   // waves: long, slow swells and a few shorter ripples, each its own way
   let s = hashStr((map && map.id) || 'x');
   const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
   const waves = [];
   for (let k = 0; k < 7; k++) {
-    const len = k < 3 ? 34 + rnd() * 26 : 16 + rnd() * 12; // wavelength, metres
+    // (1.8.5) long swells; the shorter ripples are fewer, longer and fainter than they were (walking over many small
+    // bumps is what makes a moving camera feel seasick)
+    const len = k < 3 ? 38 + rnd() * 26 : 26 + rnd() * 12; // wavelength, metres
     const a = rnd() * Math.PI * 2;
-    waves.push({ dx: Math.cos(a) * (Math.PI * 2) / len, dz: Math.sin(a) * (Math.PI * 2) / len, ph: rnd() * Math.PI * 2, w: k < 3 ? 1 : 0.35 });
+    waves.push({ dx: Math.cos(a) * (Math.PI * 2) / len, dz: Math.sin(a) * (Math.PI * 2) / len, ph: rnd() * Math.PI * 2, w: k < 3 ? 1 : 0.15 });
   }
   const wsum = waves.reduce((t, w) => t + w.w, 0);
   const shape = SHAPE[look] || 'roll';
@@ -207,9 +211,14 @@ function upload() {
   return peak;
 }
 
-/** Hills on or off (Settings). Off: the field is all zero until the next map. */
+/**
+ * Hills (Settings): 'gentle' (the default), 'full' or 'off' (true and false, from before 1.8.5, are 'gentle' and
+ * 'off'). Off: the field is all zero until the next map.
+ */
 export function setHills(v) {
-  on = !!v;
+  const mode = v === true ? 'gentle' : v === false || v == null ? (v == null ? 'gentle' : 'off') : v;
+  on = mode !== 'off';
+  scale = mode === 'full' ? 1 : 0.6;
   if (!on) {
     field.fill(0);
     upload();
@@ -217,6 +226,21 @@ export function setHills(v) {
 }
 export function hillsOn() {
   return on;
+}
+
+/**
+ * (1.8.5) The lie of the land round (x, z): the height averaged over a wide circle, so the camera rises and falls
+ * with the hills, never with each bump under your feet.
+ */
+export function heightAround(x, z, r = 10) {
+  if (!on) return 0;
+  let t = heightAt(x, z) * 2, n = 2;
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    t += heightAt(x + Math.cos(a) * r, z + Math.sin(a) * r) + heightAt(x + Math.cos(a) * r * 0.5, z + Math.sin(a) * r * 0.5);
+    n += 2;
+  }
+  return t / n;
 }
 
 /**

@@ -5006,11 +5006,12 @@ function start(hot = {}) {
     });
   }
   // (1.8) hills (drawn only)
-  const hillsWanted = () => (settings.hills == null ? settings.graphics !== 'lowest' : settings.hills); // (Very low: flat unless asked)
-  $('hills').checked = hillsWanted();
+  // (1.8.5) Gentle (the default), Full or Off; Very low graphics: flat unless asked (true/false from 1.8.4: Gentle/Off)
+  const hillsWanted = () => (settings.hills == null ? (settings.graphics === 'lowest' ? 'off' : 'gentle') : settings.hills === true ? 'gentle' : settings.hills === false ? 'off' : settings.hills);
+  $('hills').value = hillsWanted();
   renderer.setHills(hillsWanted());
   $('hills').addEventListener('change', (e) => {
-    settings.hills = e.target.checked;
+    settings.hills = e.target.value;
     storeSettings(settings);
     renderer.setHills(settings.hills);
   });
@@ -6571,10 +6572,24 @@ function start(hot = {}) {
         }
         // Arrived on another exploration map: swap the scenery and forget the old map's enemies.
         // (the same map object already built only needs showing: building scenery is not free)
-        if (renderer.mapRef !== world.map || renderer.mapId !== world.map.id) renderer.setMap(world.map);
-        else if (!renderer.exploreGroup.visible) renderer.setEnvironment('explore');
-        // (1.5) people here who have not loaded yet: the loading screen until they can be drawn (not a hitch per face)
-        { const name = world.map.name; setTimeout(() => { if (loadStats.done < loadStats.started && !loading.open) arrive(name, { min: 300, max: 6000 }); }, 80); }
+        if (renderer.mapRef !== world.map || renderer.mapId !== world.map.id) {
+          // (1.8.5) the loading screen first, and only once it is on screen the new map is built behind it (building
+          // takes a moment: before, that moment showed the old map frozen)
+          const target = world.map, name = target.name;
+          loading.show(name);
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (world.map !== target) return; // moved on again meanwhile: that arrival builds its own
+            renderer.setMap(target);
+            renderer.reset();
+            renderer.camTarget.set(world.player.x, 0, world.player.z);
+            arrive(name, { min: 350, max: 6000 }); // and until its people can be drawn
+          }));
+        } else {
+          if (!renderer.exploreGroup.visible) renderer.setEnvironment('explore');
+          // (1.5) people here who have not loaded yet: the loading screen until they can be drawn (not a hitch per face)
+          const name = world.map.name;
+          setTimeout(() => { if (loadStats.done < loadStats.started && !loading.open) arrive(name, { min: 300, max: 6000 }); }, 80);
+        }
         renderer.reset();
         renderer.camTarget.set(p.x, 0, p.z);
         tune();

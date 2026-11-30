@@ -24,7 +24,7 @@ import { propInstances, PROPS } from './props.js';
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
-import { installTerrain, shapeTerrain, heightAt, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
+import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps } from './towns.js'; // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
@@ -1154,7 +1154,7 @@ export class Renderer {
   /** (1.8) Settings: hills on or off, now (the land reshaped under you). */
   setHills(v) {
     setHills(v);
-    if (v && this.terrainArgs && this.terrainExplore !== false) shapeTerrain(...this.terrainArgs);
+    if (hillsOn() && this.terrainArgs && this.terrainExplore !== false) shapeTerrain(...this.terrainArgs);
   }
 
   setEnvironment(mode) {
@@ -3956,7 +3956,9 @@ export class Renderer {
     const focus = this.camFocus || heroPos;
     this.camTarget.x = lerp(this.camTarget.x, focus.x, this.camFocus ? 1 - Math.exp(-12 * dt) : follow);
     this.camTarget.z = lerp(this.camTarget.z, focus.z * 0.92, this.camFocus ? 1 - Math.exp(-12 * dt) : follow);
-    this.camTarget.y = lerp(this.camTarget.y, heightAt(focus.x, focus.z), 1 - Math.exp(-4 * dt)); // (1.8) up and over the hills, gently
+    // (1.8.5) up and over the hills, slowly and only part of the way: the camera follows the lie of the land round
+    // you (heightAround), not the bump under your feet, so walking never bobs the whole picture
+    this.camTarget.y = lerp(this.camTarget.y, heightAround(focus.x, focus.z) * 0.55, 1 - Math.exp(-1.5 * dt));
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const sh = this.shake * this.shake * 0.9;
     const ox = (Math.random() - 0.5) * sh;
@@ -3993,8 +3995,8 @@ export class Renderer {
       back = this.camBack;
       const ahead = 3 + 15 * (1 - S.pitch); // where the crosshair falls
       const sh = {
-        x: hp.x - fx * back + rx * side + ox * 0.3, y: up + heightAt(hp.x, hp.z), z: hp.z - fz * back + rz * side + oz * 0.3,
-        lx: hp.x + fx * ahead + rx * side * 0.6, ly: 0.6 + 0.7 * (1 - S.pitch) + heightAt(hp.x, hp.z), lz: hp.z + fz * ahead + rz * side * 0.6,
+        x: hp.x - fx * back + rx * side + ox * 0.3, y: up + (this.camTarget.y || 0), z: hp.z - fz * back + rz * side + oz * 0.3,
+        lx: hp.x + fx * ahead + rx * side * 0.6, ly: 0.6 + 0.7 * (1 - S.pitch) + (this.camTarget.y || 0), lz: hp.z + fz * ahead + rz * side * 0.6,
       };
       const e = S.k * S.k * (3 - 2 * S.k); // smoothstep
       // the swoop arcs over the hero rather than cutting through them

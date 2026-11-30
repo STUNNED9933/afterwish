@@ -382,6 +382,11 @@ export class ServerWorld {
         if (hello.potions != null) p.potions = hello.potions;
       });
     }
+    if (hello.on) {
+      // (1.8.5) a toggle you left on is still on when you arrive (if you still have it)
+      const h = copy.world.heroByPid(pl.pid);
+      copy.world.as(h, (p) => copy.world.restoreToggles(hello.on));
+    }
     this.rosterDirty = true;
   }
 
@@ -403,7 +408,8 @@ export class ServerWorld {
   carry(copy, pid) {
     const w = copy.world;
     const h = w.heroByPid(pid);
-    return w.as(h, (p) => ({ save: w.toSave(), name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep, hp: p.dead ? p.stats.maxHp : p.hp, potions: p.potions }));
+    return w.as(h, (p) => ({ save: w.toSave(), name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep, hp: p.dead ? p.stats.maxHp : p.hp, potions: p.potions,
+      on: { frenzy: !p.dead && !!p.frenzyOn, oath: !p.dead && !!p.oathOn, limit: p.limit || 0 } })); // (1.8.5) toggles left on stay on, and Dimension Step's gauge stays full
   }
 
   /** Move a hero (and, into a rift or delve, the party members with them) to another copy. */

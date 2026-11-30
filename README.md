@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### See through the trees (1.9.6)
+
+- Tree crowns, tall rocks and crystals between the camera and your hero now dissolve in a soft pattern around you, so you never lose your hero (or a wind-up) under the canopy. Shadows stay as they were.
+
 ### Tearwoven (1.9.5)
 
 - **A new gear set for any class**, only from Unbound Breaches. From level 10, each seal has a chance to drop a piece (10%, rising to 50% by level 30). The Breach exchange also sells a random piece for 60 Tearglass once you've sealed level 10.

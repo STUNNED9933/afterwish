@@ -13,7 +13,7 @@ import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
 import { GLOWS } from '../sim/cosmetics.js';
 import { NPCS } from '../sim/story.js';
-import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius } from './biomes.js';
+import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, SEE } from './biomes.js';
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, addRim } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
@@ -4153,6 +4153,15 @@ export class Renderer {
       }
     }
     this.camera.updateMatrixWorld();
+    {
+      // (1.9.6) see-through: thin out whatever stands between the camera and the hero (biomes.js SEE)
+      const on = !!(this.exploreGroup && this.exploreGroup.visible && this.seeThrough !== false);
+      SEE.awSee.value = on ? 2.6 : 0;
+      if (on) {
+        SEE.awHero.value.set(heroPos.x, heroPos.y || 0, heroPos.z);
+        SEE.awCamDir.value.copy(this.camera.position).sub(SEE.awHero.value).normalize();
+      }
+    }
 
     this.sun.position.set(this.camTarget.x + 14, 30, this.camTarget.z + 9);
     this.sun.target.position.set(this.camTarget.x, this.camTarget.y || 0, this.camTarget.z);

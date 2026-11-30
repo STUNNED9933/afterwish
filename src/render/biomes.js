@@ -367,10 +367,51 @@ export function poolRadius(p, a) {
 }
 
 /** Materials shared by every species on a map. */
+/**
+ * (1.9.6) See-through: what stands between the camera and the hero (a tree's crown, a tall rock) dissolves in a
+ * soft dither around them, so you never lose your hero under the canopy. The renderer sets these each frame.
+ *   awHero: the hero's feet (world)   awCamDir: from the hero towards the camera (unit)   awSee: radius in m (0 = off)
+ */
+export const SEE = { awHero: { value: new THREE.Vector3() }, awCamDir: { value: new THREE.Vector3(0, 1, 0) }, awSee: { value: 0 } };
+export function seeThrough(mat) {
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, SEE);
+    sh.vertexShader = 'varying vec3 awSeeW;\n' + sh.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+  {
+    vec4 awS = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+    awS = instanceMatrix * awS;
+#endif
+    awS = modelMatrix * awS;
+#if defined(AW_TERRAIN) && !defined(AW_NOLIFT)
+    awS.y += awLift(awS.xz);
+#endif
+    awSeeW = awS.xyz;
+  }`,
+    );
+    sh.fragmentShader = 'varying vec3 awSeeW;\nuniform vec3 awHero;\nuniform vec3 awCamDir;\nuniform float awSee;\n' + sh.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',
+      `#include <clipping_planes_fragment>
+  if (awSee > 0.0 && awSeeW.y > awHero.y + 0.8) {
+    // where the line from the hero up to the camera is, at this height; near it, thin the leaves out
+    vec2 awQ = awHero.xz + awCamDir.xz * ((awSeeW.y - awHero.y) / max(awCamDir.y, 0.05));
+    float awIn = 1.0 - smoothstep(awSee * 0.45, awSee, length(awSeeW.xz - awQ));
+    awIn *= smoothstep(0.8, 2.2, awSeeW.y - awHero.y);
+    float awN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    if (awIn * 0.9 > awN) discard;
+  }`,
+    );
+  };
+  mat.customProgramCacheKey = () => 'awSee';
+  return mat;
+}
+
 export function biomeMaterials() {
   return {
-    solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, side: THREE.DoubleSide }),
-    gloss: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.15 }),
+    solid: seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, side: THREE.DoubleSide })),
+    gloss: seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.15 })),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
   };
 }

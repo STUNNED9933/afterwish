@@ -372,6 +372,8 @@ export function walkToTown(actors, bark, onDone, from = ROAD_IN, land = null) {
  * Nobody is sure of anything (what is wrong with him, whether anyone is looking); only after nobody comes do they
  * decide, and then he is one of them, and does the chores like one.
  */
+/** (1.5.10) Somewhere open and out of every shot of the Hounds' door: the south road, by the gate. */
+const GATE_ROAD = { x: TOWN.x + 2, z: TOWN.z + TOWN.r + 4 };
 export async function askingScene(a) {
   const me = a.ctx.me;
   const D = HOME.door, I = Math.atan2(TOWN.z - HOME.z, TOWN.x - HOME.x), S = I + Math.PI / 2;
@@ -400,7 +402,8 @@ export async function askingScene(a) {
   // the first night: Ilse, and what she cannot explain
   a.hero(...at(0.9, 0.2), I + Math.PI);
   a.actor('ilse').place(...at(0.4, 0.9)).face(me.x, me.z);
-  for (const who of ['rowan', 'juni', 'sorrel']) a.actor(who).place(...at(40, 0)); // (out on their errands)
+  // (out on their errands: on the south road, out of every shot. (1.5.10) 40 m from the door was inside the windmill)
+  for (const [i, who] of ['rowan', 'juni', 'sorrel'].entries()) a.actor(who).place(GATE_ROAD.x + i * 1.5, GATE_ROAD.z);
   await a.fade(0, 0.8);
   await view(4.2, 2.6, 0.6, 0.4);
   await a.say('ilse', 'Still no fever. Good.', { to: 'hero', cam: false });
@@ -432,7 +435,8 @@ export async function askingScene(a) {
   await a.card(['Day five. Nobody came.']);
   // the fifth night: voices through the door (they think he is asleep)
   a.hero(...at(-0.2, 0.3), I);
-  for (const [who, o, c] of [['rowan', 1.5, -0.9], ['ilse', 1.2, 1.1], ['juni', 2.4, 0.4], ['sorrel', 2.3, -1.6]]) a.actor(who).place(...at(o, c));
+  // ((1.5.10) Sorrel a little further along the step: at (2.3, -1.6) Rowan stood across the camera's line to him)
+  for (const [who, o, c] of [['rowan', 1.5, -0.9], ['ilse', 1.2, 1.1], ['juni', 2.4, 0.4], ['sorrel', 2.6, -2.4]]) a.actor(who).place(...at(o, c));
   for (const who of ['rowan', 'ilse', 'sorrel']) a.actor(who).face(...at(2.4, 0.4));
   a.actor('juni').face(...at(1.4, 0));
   a.loop('rowan', 'arms');

@@ -13,6 +13,11 @@ export const PLACES = [
   { name: 'The old watchtower', x: 62, z: -218 },
   { name: 'The glade', x: -150, z: 50 },
   { name: 'The old rowan', x: -141, z: -44 },
+  // (1.5.10) where the tales go
+  { name: 'The Hollow Oak', x: -212, z: -90 }, // (the label's middle: the oak is at -232, by the map's edge)
+  { name: 'Benno\'s gate', x: 116, z: -16 },
+  { name: 'The frostbells', x: -22, z: -170 },
+  { name: 'The carved cairn', x: 36, z: -150 },
 ];
 
 export class MapUI {

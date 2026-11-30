@@ -131,6 +131,7 @@ export const TALES = {
       [['pell', 'Mum says I\'m still not allowed on roofs. She didn\'t say anything about you.']],
       [['pell', 'When I\'m a Hound I\'m going to have a kite on my sword. So people can find me.']],
       { tale: 'overdue', say: [['pell', 'The Guild lady says I can borrow another book. If I don\'t draw in it.'], ['pell', '...I\'m going to draw in it.']] },
+      { tale: 'dare', say: [['pell', 'I\'m practising my letters. For next year. P, E, L, L. The Ls are easy.']] },
     ] } },
     steps: [
       { kind: 'talk', who: 'pell', text: 'A boy by the cooper\'s house looks upset', label: 'Talk to Pell', scene: kiteStart },

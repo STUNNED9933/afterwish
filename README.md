@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The map knows where the tales go (1.5.11)
+
+- **New places on the map (M):** the Hollow Oak, Benno's gate, the frostbells and the carved cairn.
+- **Pell practises his letters** after The Dare (talk to him by the cooper's house).
+- **The tale sweep** played all ten tales through on 1.5.10: 226 lines, nothing found.
+
 ### Signs that remember (1.5.10)
 
 - **Signs change after tales.** "FOUND" is written across the lost-goat note on the east road. The Hounds' rules board gains a sixth rule in Rowan's writing. Odile pins a notice about library books beside the Guild's charter. A kite appears in the chalk drawing in the plaza. And the dare stone has your name on it.

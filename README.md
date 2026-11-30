@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Worlds apart (1.8.0)
+
+- **You arrive in Lacuna greatly weakened.** The crossing takes most of your strength (12%, shown at the top of the screen). Each step of Act I gives a little back, and when Ilse falls at the Tear, all of it comes back at once. The ashen wolves in the glade are a real fight now. Back in Votum it is all still there.
+- **The Hounds find a weakened stranger, not a child.** Every line that treated the hero as a kid is rewritten.
+- **The crack is a violet portal on both sides.** Crossing to Lacuna (and back) puts you in front of a violet beacon and the crack, not the usual white gate.
+- **Skill indicators, slot by slot.** Settings › Skill indicators: Auto, Always or Never for each of Q, W, E, R, D and F. Auto shows one only for skills you aim; a spin (Whirlwind, Fan of Knives, Death Lotus) or a skill you switch on (Crimson Oath, Hold the Line) casts at once.
+
 ### Lacuna's places (1.7.8)
 
 - **The Telling Glass stands in Sunmere's square,** beside Magistra Corve: a tall glass of pale sand on a stone plinth, with a thin black line of grains standing in it that will not fall.

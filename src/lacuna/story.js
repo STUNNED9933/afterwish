@@ -1179,6 +1179,8 @@ export function follow(actors, land, opts = {}) {
         }
       }
       separate(Object.keys(slot).map((w) => actors[w]).filter((a) => a && !a.away), me, 1.0, land);
+      // (1.5.16) the beasts may turn on whoever stands with you in a fight (they took no notice of the Hounds)
+      if (opts.allies && foes.length) for (const w of Object.keys(slot)) { const a = actors[w]; if (a && !a.away) opts.allies(w, a); }
       // (1.5.1) and never inside a foe (Ilse's place behind the hero was sometimes where Vesper stood)
       if (foes.length) for (const w of Object.keys(slot)) {
         const a = actors[w];

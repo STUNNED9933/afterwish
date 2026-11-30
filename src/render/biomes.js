@@ -397,7 +397,7 @@ export function seeThrough(mat) {
   if (awSee > 0.0 && awSeeW.y > awHero.y + 0.8) {
     // where the line from the hero up to the camera is, at this height; near it, thin the leaves out
     vec2 awQ = awHero.xz + awCamDir.xz * ((awSeeW.y - awHero.y) / max(awCamDir.y, 0.05));
-    float awIn = 1.0 - smoothstep(awSee * 0.72, awSee, length(awSeeW.xz - awQ));
+    float awIn = 1.0 - smoothstep(awSee * 0.82, awSee, length(awSeeW.xz - awQ));
     awIn *= smoothstep(0.8, 2.2, awSeeW.y - awHero.y);
     float awN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     if (awIn * 0.9 > awN) discard;

@@ -64,6 +64,7 @@ export const STICKERS = [
   { id: 'b_lookback', name: 'Peekaboo', boss: 'lookback' },
   // (1.9.1) Unbound Breaches: sealed at a level
   { id: 'br_seal', name: 'Sealed', breach: 5, line: 'SEALED' },
+  { id: 'br_lord', name: 'Down You Go', breach: 10, line: 'BONK' }, // (1.9.13) the first Warlord
   { id: 'br_rank', name: 'Rank on Rank', breach: 30 },
   // (1.9.4) the Frostlight Festival stall
   { id: 'f_snow', name: 'Snowpal', festival: true },

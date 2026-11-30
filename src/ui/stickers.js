@@ -333,6 +333,15 @@ const BADGES = {
     for (const y of [36, 52, 68, 84]) L(g, [48, y, 80, y + 4], 5, '#f2e6d0');
     caption(g, 'SEALED');
   },
+  // (1.9.13) a Warlord's helmet with a big dent in it, and stars going round
+  br_lord(g) {
+    badge(g, '#ffc890', '#4a1a0a');
+    P(g, [34, 74, 38, 44, 64, 30, 90, 44, 94, 74, 82, 70, 64, 76, 46, 70], '#5a5048');
+    P(g, [56, 36, 64, 52, 72, 38], '#3a3230', INK, 3);
+    L(g, [44, 60, 84, 60], 4, '#ff7a2a');
+    for (const [x, y] of [[40, 26], [64, 18], [88, 26]]) P(g, [x, y - 7, x + 2, y - 2, x + 7, y, x + 2, y + 2, x, y + 7, x - 2, y + 2, x - 7, y, x - 2, y - 2], '#f2c860', INK, 2);
+    caption(g, 'BONK');
+  },
   // (1.9.1) rank on rank: a row of little ash-grey helmets, one winking
   br_rank(g) {
     badge(g, '#ff9a3a', '#2a0a0a');

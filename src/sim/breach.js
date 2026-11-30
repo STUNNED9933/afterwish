@@ -43,6 +43,7 @@ export function breachTypes(lv) {
 /** Firsts worth keeping: a sticker, a weapon glow. */
 export const BREACH_MILESTONES = [
   { lv: 5, sticker: 'br_seal', label: 'the Sealed sticker' },
+  { lv: 10, sticker: 'br_lord', label: 'the Down You Go sticker' },
   { lv: 15, glow: 'tearlight', label: 'the Tearlight weapon glow' },
   { lv: 30, sticker: 'br_rank', label: 'the Rank on Rank sticker' },
 ];

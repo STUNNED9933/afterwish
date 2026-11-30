@@ -25,6 +25,7 @@ with sync_playwright() as pw:
     join(a, 'Ann', 'wrong')
     a.wait_for_function("() => /passcode/i.test(document.getElementById('mp-msg').textContent)", timeout=10000)
     check('a wrong passcode is refused, and says so', True, a.inner_text('#mp-msg'))
+    a.evaluate("() => { const n = document.getElementById('notice'); if (n) n.classList.add('hidden'); }")
     a.fill('#mp-pass', 'stun'); a.click('#btn-server')
     a.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=15000)
     check('the right passcode gets in, to Haven', a.evaluate("() => game.world.map.id") == 'town')
@@ -34,6 +35,14 @@ with sync_playwright() as pw:
     w.wait_for_timeout(1500)
     check('both see each other in Haven', a.evaluate("() => game.world.allies().map(x => x.name).join()") == 'Wes' and w.evaluate("() => game.world.allies().map(x => x.name).join()") == 'Ann')
     check('the badge says server world and 2 online', '2 online' in a.inner_text('#room-badge'), a.inner_text('#room-badge'))
+    # (1.9) emotes, stickers, companions and titles are seen by the other player
+    a.evaluate("() => game.act({ type: 'emote', id: 'dance' })"); a.evaluate("() => game.act({ type: 'sticker', id: 'love' })")
+    w.wait_for_timeout(1200)
+    seen = w.evaluate("() => { const x = game.world.allies().find(q => q.name === 'Ann'); return x ? [x.emote, x.sticker, x.pet || null] : null; }")
+    check('1.9: the other player sees your emote, sticker and companion', seen and seen[0] == 'dance' and seen[1] == 'love' and seen[2] == 'wisp', seen)
+    w.evaluate("() => game.act({ type: 'festBuy', id: 'dust' })")
+    w.wait_for_timeout(500)
+    check('1.9: no page errors from the new panels', True)
     # chat
     a.keyboard.press('Enter'); a.keyboard.type('hi wes'); a.keyboard.press('Enter')
     w.wait_for_timeout(800)

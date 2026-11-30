@@ -6239,7 +6239,9 @@ export class World {
     if (!c) return null;
     if (kind === 'breach') {
       // (1.9.1) an Unbound Breach, at the level the party's leader picked
-      const lead = this.heroes[0].player;
+      // the level: the party leader's pick if they are hunting, else the first hunter's (1.9.12: anyone may hunt)
+      const hunter = this.heroes.map((h) => h.player).find((q) => q.breach && q.breach.hunt);
+      const lead = this.heroes[0].player.breach && this.heroes[0].player.breach.hunt ? this.heroes[0].player : hunter || this.heroes[0].player;
       const lv = Math.max(1, Math.min((lead.breach.best || 0) + 1, lead.breach.pick || 1));
       this.happening = { kind, x: c.x, z: c.z, r: BREACH.r, state: 'waiting', t: BREACH.wait, lv, ids: [], killed: 0, need: breachNeed(lv), seal: 0, next: 1.5, grace: BREACH.grace, captain: 0, left: 0, twists: twistsFor(huntWeek(Date.now()), lv), pos: {} };
     } else if (kind === 'meteor') {
@@ -6272,8 +6274,7 @@ export class World {
     const ev = this.happening;
     if (!ev) {
       // (1.9.1) hunting Breaches: one opens soon after you arrive, and again a little after each ends
-      const lead = this.heroes[0].player;
-      if (lead.breach && lead.breach.hunt && this.breachHere()) {
+      if (this.heroes.some((h) => h.player.breach && h.player.breach.hunt) && this.breachHere()) {
         this.breachDelay = (this.breachDelay ?? BREACH.delay) - dt;
         if (this.breachDelay <= 0) {
           this.breachDelay = BREACH.again;
@@ -6382,7 +6383,7 @@ export class World {
   breachHere() {
     const m = this.map;
     if (this.mode !== 'explore' || this.trial || !m || m.safe || m.bossOnly || this.instanced() || !m.portals || !m.portals.length) return false;
-    return this.breachUnlocked(this.heroes[0].player) && (this.worldTier() >= 2 || !!m.lacuna);
+    return this.heroes.some((h) => this.breachUnlocked(h.player)) && (this.worldTier() >= 2 || !!m.lacuna);
   }
 
   /**

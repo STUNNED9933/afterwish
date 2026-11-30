@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Hunting together (1.9.13)
+
+- In a party, anyone who turns on **Hunt Breaches** opens them for the whole party, not just the leader. The level is the leader's pick if they're hunting, otherwise the first hunter's.
+- Sealing a level 10 Breach (your first Warlord) earns the **Down You Go** sticker.
+- The see-through edge is a little tighter.
+
 ### Nightmare means Nightmare (1.9.12)
 
 - **A boss on Nightmare now fights at full endgame strength wherever it is:** level 100 with World Tier V's numbers, even back on World Tier I. On top of that it rises with the strongest hero there, like Breaches do, and has more health than before (5x, was 2.6x). Before this, a fully geared hero beat every Nightmare boss in about two seconds.

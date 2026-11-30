@@ -636,6 +636,7 @@ export function scatterSpots(map, count, seed, { minGap = 0.4 } = {}) {
   const out = [];
   const blocks = [];
   for (const o of map.obstacles || []) {
+    if (o.soft) continue; // (1.8.5) what the story stands there for a while (people, a stall): the land must not change with it
     if (o.kind === 'house') blocks.push([o.x, o.z, Math.hypot(o.hw, o.hd) + 0.6]);
     else if (o.kind === 'tree') blocks.push([o.x, o.z, o.r * 0.7]);
     else blocks.push([o.x, o.z, (o.r || 1) + minGap]);

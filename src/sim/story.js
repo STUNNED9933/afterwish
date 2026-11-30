@@ -127,7 +127,7 @@ Object.assign(NPCS, {
     look: { robe: 0x2a3f7a, trim: 0xd8c07a, hair: 0x3a2a2a, scale: 1 },
     greet: 'The Guild reads what you are. Then the board finds out what you can do. In my experience the board is more honest.',
     idle: 'No contracts for you at the moment. The board will say when.',
-    greetBy: [['l_telling', "Ah. The three with no element. Two visitors from the Crown have asked about you. I told them the glass was cracked."], ['l_east', "Rank E, by deeds. You are the first. I am told it has caused arguments in the capital. Good."]],
+    greetBy: [['l_telling', "Ah, my three with no colour. Two men from the Crown came by asking about you. I told them the glass was cracked."], ['l_east', "Rank E, by deeds. You are the first. I am told it has caused arguments in the capital. Good."]],
   },
   linnet: {
     name: 'Linnet', role: 'of the Silver Sash', map: 'sunmere', at: [3.8, -5.2],
@@ -417,7 +417,7 @@ export const STORY_SO_FAR = [
   { after: 'sky4', title: 'No', text: 'You climbed to the top of the sky and told the Granted no. On the Verge, past the keep, a crack in the air began to widen.' },
   { after: 'l_wake', title: 'Lacuna', text: 'Through the crack is another world, Lacuna: bright, busy, full of ordinary magic. You woke in a glade beside a tear in the air, with a fog where your memories should be and most of your strength gone. Four adventurers, the Iron Hounds, found you.' },
   { after: 'l_asking', title: 'The Hounds', text: 'Nobody came looking for you. Rowan, Ilse, Juni and Sorrel kept you anyway. Juni named you Sprout.' },
-  { after: 'l_telling', title: 'Three, and no element', text: 'In Lacuna everyone\'s magic is read once, by the Guild\'s Telling Glass, and is fixed for life. Yours read three, with no element at all, and the sand you touched turned black and stood up in a line.' },
+  { after: 'l_telling', title: 'Three, and no colour', text: 'In Lacuna everyone\'s magic is read once, by the Guild\'s Telling Glass, and it is fixed for life. Yours read three, and the sand took no colour at all. Then the grains you had touched turned black and stood up in a row.' },
   { after: 'l_vesper', title: 'When it counted', text: 'A year later, Vesper of the Unbound came for you at the glade. Ilse stepped in front of his blow. Something woke in you when she fell, and Vesper did not survive it.' },
   { after: 'l_letter', title: 'The Ninth Hand', text: 'Ash in the beasts made a ring around Sunmere. At the watchtower something vast looked at you through the Unbound\'s wards, and something in you shut the door on it. Thessaly of the Ninth Hand asked you and the Hounds to join them. That is where the story stands.' },
 ];
@@ -847,8 +847,8 @@ export const QUESTS = {
   },
   l_telling: {
     giver: 'corve', level: 100, ch2: true, after: 'l_lesson', name: 'The Telling Glass', goal: { sign: 'l_glass' },
-    offer: 'Hands on the glass. Both. Don\'t push; it is not a door.\n\nThe sand answers your element and your measure. A three is a farmhand. A nine is a court mage. Whatever it says, it says for life. That is the law of Solenne, and for most people it is a comfort.',
-    done: 'Three. And no element at all. In twenty years I have never seen sand that did not choose.\n\n(Behind you, Linnet laughs. Dace does not.)\n\nAnd these grains you stirred: they have gone black, and they are standing up, in a line. Sand does not stand up. I am going to write this down, and then I am going to pretend I did not, because some people in this city collect that kind of thing.',
+    offer: 'Hands on the glass. Both. Don\'t push; it is not a door.\n\nThe sand takes a colour for your element and rises to your measure. Three is a farmhand. Nine is a court mage. Whatever it says, it says for life. That\'s the law in Solenne, and most people find it a comfort.',
+    done: 'Three. And the sand didn\'t take a colour. I\'ve read this glass for twenty years, and the sand has always picked something.\n\n(Behind you, Linnet laughs. Dace doesn\'t.)\n\nAnd look at the grains you touched. They\'ve gone black, and they\'re standing up in a little row. Sand doesn\'t do that.\n\nI\'ll write it down. Then I\'ll lose the page somewhere sensible. There are people in this city who collect pages like that.',
     reward: { exp: 0, gold: 26000, keys: 4, tickets: 5, dust: 20, item: 5 },
   },
   l_vesper: {

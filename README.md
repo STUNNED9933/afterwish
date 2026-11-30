@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Ponds that stay put (1.8.6)
+
+- **No more lakes appearing.** A map's ponds and ground cover no longer shift as the story moves people around (walking Tam and Elsie home rebuilt the Brightwater Road with a pond under Elsie). Water also keeps clear of every spot the story uses.
+- **Magistra Corve talks like a person:** the Telling Glass lines are rewritten.
+- The "Your strength" bar sits a little lower, clear of the travelling merchant's notice.
+
 ### Easier on the eyes (1.8.5)
 
 - **Toggles stay on from map to map,** online and off: Crimson Oath and a borrowed Blood Oath you left on are still on when you arrive (online the server carries them to the next map), and so is Dimension Step's gauge.

@@ -4,6 +4,22 @@
 import * as THREE from 'three';
 import { TREES, ROCKS, DECOR } from './species.js';
 import { makeRnd, scatterSpots } from './environment.js';
+import { NPCS, SIGNS } from '../sim/story.js';
+
+/**
+ * (1.8.5) Every place on this map where the story puts someone or something, whether or not it is there yet (a
+ * missing child waiting to be found, a sign): water never goes there. Fixed, so a map's ponds never move or appear
+ * as the story goes on (the map's own obstacles change with it).
+ */
+function storySpots(id) {
+  const out = [];
+  for (const n of Object.values(NPCS)) {
+    if (n.map === id && Array.isArray(n.at)) out.push(n.at);
+    if (n.where === id && Array.isArray(n.hide)) out.push(n.hide);
+  }
+  for (const s of Object.values(SIGNS)) if (s.map === id && Array.isArray(s.spot)) out.push(s.spot);
+  return out;
+}
 
 /** The look a map is drawn with (the Wilds have their own since 0.41). */
 export const lookOf = (map) => (map.wilds ? 'shattered' : map.riftTheme ? MAP_LOOK[map.riftTheme] || map.theme : map.theme);
@@ -237,6 +253,7 @@ export function buildBiome(map, { quality, mats }) {
   const pools = [];
   if (B.pools) {
     const spots = scatterSpots(map, B.pools.count * 40, map.id.length * 337 + 1, { minGap: 2.5 });
+    const story = storySpots(map.id);
     for (const [x, z, a, b] of spots) {
       if (pools.length >= B.pools.count) break;
       const r = B.pools.size[0] + a * (B.pools.size[1] - B.pools.size[0]);
@@ -246,7 +263,9 @@ export function buildBiome(map, { quality, mats }) {
       if ((map.portals || []).some((g) => Math.hypot(g.x - x, g.z - z) < r + 6)) continue;
       if ((map.spawns || []).some((sp) => sp.r >= 10 && Math.hypot(sp.x - x, sp.z - z) < r + 8)) continue;
       // and out from under the trees and rocks (a pine standing on a frozen pond looks wrong)
-      if (map.obstacles.some((o) => o.shape === 'circle' && Math.hypot(o.x - x, o.z - z) < r * 1.15 + (o.r || 1))) continue;
+      // (only the land's own: trees, rocks; never what the story stands there for a while, see storySpots)
+      if (map.obstacles.some((o) => o.shape === 'circle' && !o.soft && o.kind !== 'npc' && o.kind !== 'sign' && Math.hypot(o.x - x, o.z - z) < r * 1.15 + (o.r || 1))) continue;
+      if (story.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < r + 4)) continue;
       if (map.obstacles.some((o) => o.kind === 'house' && Math.hypot(o.x - x, o.z - z) < r + 6)) continue;
       pools.push({ x, z, r, turn: b * 6.28, wob: [a * 7, b * 5] });
     }

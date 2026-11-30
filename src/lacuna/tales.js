@@ -23,6 +23,10 @@ export const FROST_AT = [{ x: -6, z: -158 }, { x: 9, z: -166 }, { x: -14, z: -17
 // (1.5.6) where Wren tries her frost properly: among the frostbells on the high stones
 export const FROST_MEET = { x: -3, z: -164 };
 
+// (1.5.7) the Hollow Oak, at the far end of the Wakewood, and the dare stone by it (cut all over with initials)
+export const HOLLOW_OAK = { x: -232, z: -78 };
+export const DARE_STONE = { x: -227, z: -78 };
+
 // The heart of the Wakewood: an old rowan, where the wolves have made their den this year
 export const HEART = { x: -140, z: -32 };
 export { OLD_ROWAN };
@@ -244,6 +248,22 @@ export const TALES = {
       { kind: 'talk', who: 'wren', text: 'See how Wren is doing', label: 'Talk to Wren', scene: frostEnd },
     ],
   },
+  dare: {
+    name: 'The Dare',
+    giver: 'pell',
+    where: 'Pell, by the cooper\'s house (the green one, west of the Guild)',
+    // once his kite is back (and the Hounds' contracts have you out in the land)
+    opens: (s) => !!(s.talesDone && s.talesDone.kite) && STAGE_AT_LEAST(s, 'contracts') && !['hunt', 'tower', 'wards'].includes(s.stage),
+    xp: 750,
+    keepsake: 'capbadge',
+    cast: { pell: [{ from: 0, to: 3, ...at(PELL_AT, 'plaza') }] },
+    steps: [
+      { kind: 'talk', who: 'pell', text: 'Pell has something to ask you (by the cooper\'s house)', label: 'Talk to Pell', scene: dareStart },
+      { kind: 'hunt', type: 'wolf', n: 3, at: HOLLOW_OAK, r: 30, text: 'Drive off the wolves round the Hollow Oak (the far end of the Wakewood, west)', lead: 'The Hollow Oak' },
+      { kind: 'meet', at: DARE_STONE, r: 2.4, text: 'Carve your name on the dare stone by the Hollow Oak', lead: 'The dare stone', scene: dareCarve },
+      { kind: 'talk', who: 'pell', text: 'Tell Pell you did it', label: 'Talk to Pell', scene: dareEnd },
+    ],
+  },
 };
 export const TALE_IDS = Object.keys(TALES);
 
@@ -330,7 +350,7 @@ async function stoneEnd(a) {
   a.hero(H[0], H[1], Math.atan2(S.z - H[1], S.x - H[0]));
   a.actor('juni', J[0], J[1]).face(S.x, S.z);
   const C = side(4.4, 0.25);
-  await a.camera([C[0], heightAt(S.x, S.z) + 1.45, C[1]], [S.x, heightAt(S.x, S.z) + 0.55, S.z], 0);
+  await a.camera([C[0], 1.45, C[1]], [S.x, 0.55, S.z], 0); // (heights over the ground: the camera adds the ground itself)
   await a.fade(0, 0.9);
   await a.say('', 'A plain grey stone under a young tree, looking out over the training ground. Someone has cut ILSE into it, and under that, smaller: SHE WAS RIGHT THERE.', { cam: false });
   a.talkCam(true);
@@ -432,9 +452,10 @@ async function cairnStart(a) {
 async function cairnMeet(a) {
   const me = a.ctx.me;
   a.bars(true);
-  const C = CAIRN, out = Math.atan2(me.z - C.z, me.x - C.x), g = heightAt(C.x, C.z);
+  const C = CAIRN, out = Math.atan2(me.z - C.z, me.x - C.x);
   a.hero(C.x + Math.cos(out) * 1.25, C.z + Math.sin(out) * 1.25, out + Math.PI);
-  await a.camera([C.x + Math.cos(out + 0.7) * 4.2, g + 1.7, C.z + Math.sin(out + 0.7) * 4.2], [C.x, g + 1.3, C.z], 0.8);
+  // (1.5.7) heights over the ground (the camera adds it: given twice, at -5.7 m here, it was four metres underground)
+  await a.camera([C.x + Math.cos(out + 0.7) * 4.2, 1.7, C.z + Math.sin(out + 0.7) * 4.2], [C.x, 1.3, C.z], 0.8);
   await a.say('', 'The cairn is taller than Rowan, grey and lichened. Cut into its face, fresh and pale, is a ring with a single line through it. The cuts are full of ash.', { cam: false });
   await a.say('', 'You lay your hand on it.', { cam: false });
   if (a.ctx.cairnLit) a.ctx.cairnLit(false);
@@ -662,8 +683,7 @@ async function frostMeet(a) {
   const W = { x: FROST_MEET.x - 0.8, z: FROST_MEET.z - 0.6 }, out = Math.atan2(me.z - W.z, me.x - W.x);
   a.hero(W.x + Math.cos(out) * 1.6, W.z + Math.sin(out) * 1.6, out + Math.PI);
   a.actor('wren', W.x, W.z).face(me.x, me.z);
-  const g = heightAt(W.x, W.z);
-  await a.camera([W.x + Math.cos(out + 1.0) * 4.4, g + 1.6, W.z + Math.sin(out + 1.0) * 4.4], [W.x, g + 1.1, W.z], 0);
+  await a.camera([W.x + Math.cos(out + 1.0) * 4.4, 1.6, W.z + Math.sin(out + 1.0) * 4.4], [W.x, 1.1, W.z], 0);
   await a.fade(0, 0.8);
   a.talkCam(true);
   await a.say('wren', 'You came. Right. Stand back a bit. Further. ...A bit further.', { to: 'hero' });
@@ -693,6 +713,56 @@ async function frostEnd(a) {
   await a.say('wren', 'Of course you did.', { to: 'dace' });
   await a.say('dace', 'Sprout. Here. My old sash, from when I was new. Silver Sash don\'t give these out to anyone outside. So I lost it. Just now. Near you.', { to: 'hero' });
   await a.say('wren', 'He means thank you.', { to: 'hero' });
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function dareStart(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('pell', 'Sprout. Have you heard about the Hollow Oak?', { to: 'hero' });
+  await a.say('pell', 'It\'s in the Wakewood, right at the far end. It\'s split down the middle where the lightning got it.');
+  await a.say('pell', 'Everyone brave carves their name on the stone by it. My cousin did. She says it isn\'t even scary. She\'s lying. You can tell by her letters. They\'re all wobbly.');
+  await a.say('hero', 'Do you want to go?', { to: 'pell' });
+  await a.say('pell', 'I\'m eight. Mum would explode. Actually explode.', { to: 'hero' });
+  await a.say('pell', 'But you could. Then you could tell me what it\'s like. And next year, when I\'m nine, I\'ll know.');
+  await a.say('pell', 'There\'s wolves round it, though. Lots. That\'s why it\'s brave.');
+  a.talkCam(false);
+  a.quiet();
+  a.bars(false);
+}
+
+async function dareCarve(a) {
+  const me = a.ctx.me;
+  a.bars(true);
+  await a.fade(1, 0.4);
+  // (the pines crowd it, and their crowns hang low: the shot is from above them, looking down on the stone)
+  const S = DARE_STONE, out = 5.5;
+  void me;
+  // Sprout on the far side of the stone, facing it (and so the camera); the shot between the two of them
+  a.hero(S.x - Math.cos(out) * 0.9, S.z - Math.sin(out) * 0.9, out);
+  await a.camera([S.x + Math.cos(out + 0.25) * 3.2, 4.6, S.z + Math.sin(out + 0.25) * 3.2], [S.x - Math.cos(out) * 0.45, 0.7, S.z - Math.sin(out) * 0.45], 0); // (from above the crowns, looking down)
+  await a.fade(0, 0.8);
+  await a.say('', 'A flat stone at the foot of the split oak, cut all over with initials, dozens of them, each with a line under it. The oldest are worn almost smooth.', { cam: false });
+  await a.say('', 'The newest ones shake a little, as if whoever carved them kept looking over their shoulder.', { cam: false });
+  await a.say('', 'You find a clear space near the bottom and carve, as carefully as you can: SPROUT. Then, because it seems right, a line under it.', { cam: false });
+  await a.say('hero', '...It isn\'t that scary.', { cam: false });
+  await a.say('', 'Somewhere far off in the trees, a wolf howls.', { cam: false });
+  await a.say('hero', 'It\'s a bit scary.', { cam: false });
+  await a.fade(1, 0.5);
+  a.bars(false);
+}
+
+async function dareEnd(a) {
+  a.bars(true);
+  a.talkCam(true);
+  await a.say('pell', 'Did you do it? Did you really do it?', { to: 'hero' });
+  await a.say('hero', 'S, P, R, O, U, T. With a line under.', { to: 'pell' });
+  await a.say('pell', 'Were your letters wobbly?', { to: 'hero' });
+  await a.say('hero', '...A bit.', { to: 'pell' });
+  await a.say('pell', 'Good. That means it was really brave.', { to: 'hero' });
+  await a.say('pell', 'Here. I made it. It\'s for when I\'m a Hound. You can keep it until then.');
   a.talkCam(false);
   a.quiet();
   a.bars(false);

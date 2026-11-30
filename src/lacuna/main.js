@@ -14,6 +14,7 @@ import { GearUI, BAG_MOST, isUpgrade, wear as wearItem } from './gearui.js';
 import { gradeOf, itemName, salvageValue, UNIQUE, RIFT, RIFT_AT, BOSSES, rollItem } from './loot.js';
 import { makeRng } from '../sim/rng.js';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LandWorld, TICK, WAKE, KITS, LACUNA_CLASSES, LINK_SLOTS, linkFrom, linkPower, linkMult, JUMP, DODGE, PERFECT_HEAVY, PHASE } from './sim.js';
 import { LandView, DRAW } from './view.js';
 import { Crowd } from './crowd.js';
@@ -39,7 +40,7 @@ import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
 import { MapUI } from './mapui.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT, PELL_AT, FROST_MEET } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT, PELL_AT, FROST_MEET, FROST_AT, CLOVER_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -2845,6 +2846,68 @@ function duchessTick(dt) {
     }
   }
 }
+// (1.5.7) the frostbells themselves, growing where the tales say (they were only ever glints): little pale bells on
+// thin stems in clumps round the hollow; rimed white once Wren has let her frost go there
+let frostbells = null;
+{
+  // a stem that bends over at the top, a bell hanging from the bend, two leaves at its foot
+  const stem = new THREE.CylinderGeometry(0.016, 0.02, 0.32, 4).translate(0, 0.16, 0);
+  const bend = new THREE.CylinderGeometry(0.014, 0.016, 0.14, 4).translate(0, 0.07, 0).rotateZ(-1.1).translate(0, 0.31, 0);
+  const bell = new THREE.ConeGeometry(0.085, 0.12, 7, 1, true).translate(0, -0.02, 0).translate(0.12, 0.31, 0);
+  const leaf = new THREE.BoxGeometry(0.05, 0.16, 0.008).translate(0, 0.08, 0);
+  const stemM = new THREE.MeshLambertMaterial({ color: 0x4f7a5a, flatShading: true });
+  const bellM = new THREE.MeshLambertMaterial({ color: 0xcfe6fa, flatShading: true, side: THREE.DoubleSide, emissive: 0x283848 });
+  const g = new THREE.Group(), greens = [], bells = [];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const clumps = [...FROST_AT, { x: FROST_MEET.x + 2.5, z: FROST_MEET.z + 1.5 }, { x: FROST_MEET.x - 2.6, z: FROST_MEET.z + 2.2 }, { x: FROST_MEET.x + 0.5, z: FROST_MEET.z - 3 }];
+  for (const c of clumps) {
+    for (let i = 0; i < 9; i++) {
+      const a = rnd() * 6.283, r = 0.2 + rnd() * 1.1, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+      if (world.land.near(x, z, 0.4).some((o) => o.kind !== 'water' && Math.hypot(o.x - x, o.z - z) < (o.r || 0.5) + 0.2)) continue;
+      // (merged into two meshes, green and bells: fifty-odd flowers of five parts each were 270 draws)
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, heightAt(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.4, rnd() * 6.283, (rnd() - 0.5) * 0.4)), new THREE.Vector3().setScalar(0.8 + rnd() * 0.6));
+      greens.push(stem.clone().applyMatrix4(m), bend.clone().applyMatrix4(m));
+      for (const sd of [-1, 1]) greens.push(leaf.clone().applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, sd * 0.6, sd * 0.5))).applyMatrix4(m));
+      bells.push(bell.clone().applyMatrix4(m));
+    }
+  }
+  g.add(new THREE.Mesh(mergeGeometries(greens), stemM), new THREE.Mesh(mergeGeometries(bells), bellM));
+  view.scene.add(g);
+  frostbells = { g, bellM };
+}
+// (1.5.7) a patch of something growing: `per` plants round each spot (off anything solid), each made of parts
+// [geometry, material key], all merged into one mesh per material
+function plantPatch(spots, per, spread, mats, plant, seed0) {
+  let seed = seed0;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const geos = {};
+  for (const c of spots) for (let i = 0; i < per; i++) {
+    const a = rnd() * 6.283, r = 0.15 + rnd() * spread, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+    if (world.land.near(x, z, 0.4).some((o) => o.kind !== 'water' && Math.hypot(o.x - x, o.z - z) < (o.r || 0.5) + 0.2)) continue;
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, heightAt(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6.283, 0)), new THREE.Vector3().setScalar(0.8 + rnd() * 0.5));
+    for (const [geo, k] of plant(rnd)) (geos[k] || (geos[k] = [])).push(geo.applyMatrix4(m));
+  }
+  const g = new THREE.Group();
+  for (const [k, list] of Object.entries(geos)) g.add(new THREE.Mesh(mergeGeometries(list), mats[k]));
+  view.scene.add(g);
+  return g;
+}
+// silverleaf past the north gate (Ilse's herb: one for the cut, one for the fever, one for luck): low rosettes of
+// pale, silvery leaves
+plantPatch(HERBS, 5, 0.9, { leaf: new THREE.MeshLambertMaterial({ color: 0xb4c8b8, flatShading: true, side: THREE.DoubleSide, emissive: 0x1a2420 }) }, (rnd) => {
+  const out = [];
+  for (let k = 0; k < 6; k++) out.push([new THREE.PlaneGeometry(0.07, 0.22).translate(0, 0.11, 0).rotateX(-0.9 - rnd() * 0.3).rotateY((k / 6) * 6.283), 'leaf']);
+  return out;
+}, 11);
+// Benno's purple clover, past his wall: low leaves and round purple heads
+plantPatch(CLOVER_AT, 10, 1.4, { leaf: new THREE.MeshLambertMaterial({ color: 0x4f8a4a, flatShading: true }), head: new THREE.MeshLambertMaterial({ color: 0xa35ad0, flatShading: true, emissive: 0x2a1036 }) }, (rnd) => {
+  const out = [];
+  for (let k = 0; k < 3; k++) out.push([new THREE.CircleGeometry(0.05, 5).rotateX(-Math.PI / 2).translate(Math.cos(k * 2.1) * 0.06, 0.06 + rnd() * 0.03, Math.sin(k * 2.1) * 0.06), 'leaf']);
+  out.push([new THREE.CylinderGeometry(0.008, 0.008, 0.16, 3).translate(0, 0.08, 0), 'leaf']);
+  out.push([new THREE.IcosahedronGeometry(0.045, 0).translate(0, 0.18, 0), 'head']);
+  return out;
+}, 23);
 // (1.5.6) where Wren let her frost go (Cold Hands): the hollow white with it, in curling lines, from then on
 let frostPatch = null;
 function frostShow() {
@@ -2873,6 +2936,7 @@ function frostShow() {
     view.scene.add(frostPatch);
   }
   if (!want && frostPatch) { view.scene.remove(frostPatch); frostPatch = null; }
+  if (frostbells) { frostbells.bellM.color.setHex(want ? 0xf4faff : 0xcfe6fa); frostbells.bellM.emissive.setHex(want ? 0x405868 : 0x283848); }
 }
 // (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
 let kite = null;
@@ -3346,7 +3410,8 @@ function endDrill() {
 // chalk line by him: up onto the cooper's roof, down across the plaza to the well, the tavern's sign, the chalk Hounds
 // and back to Pell, through a gold hoop at each. Timed; your best is kept, and bronze, silver and gold are each worth
 // experience once (as the drills are).
-const RUN_START = { x: PELL_AT.x + 1.6, z: PELL_AT.z + 1.2 };
+// (3 m off toward the plaza: nearer, it took the F meant for Pell himself)
+const RUN_START = (() => { const a = Math.atan2(TOWN.z - PELL_AT.z, TOWN.x - PELL_AT.x); return { x: PELL_AT.x + Math.cos(a) * 3.2 + Math.cos(a + Math.PI / 2) * 1.0, z: PELL_AT.z + Math.sin(a) * 3.2 + Math.sin(a + Math.PI / 2) * 1.0 }; })();
 const RUN_POINTS = [
   { x: KITE_AT.x, z: KITE_AT.z, up: 1.8, r: 3.0, name: 'the cooper\'s roof' },
   { x: 7.4, z: 3.4, r: 2.2, name: 'the well' },
@@ -3454,7 +3519,7 @@ const loreUses = [];
 function readLore(L) {
   sound.play('ui');
   $('lore-title').textContent = L.title;
-  $('lore-text').textContent = L.text;
+  $('lore-text').textContent = L.text + (L.after && taleDone(L.after.tale) ? L.after.text : ''); // (1.5.7) what a tale has added to it
   $('lore').classList.remove('hidden');
   story.lore = story.lore || {};
   if (!story.lore[L.id]) {

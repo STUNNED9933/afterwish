@@ -508,7 +508,10 @@ function goSolo(why) {
 }
 /** (1.5.1) The story's own foes are out (a contract's, the wards', Vesper): made on this page, so played on it alone. */
 function storyFoesOut() {
-  return !!(boss || job || world.beasts.some((b) => b.story && !b.dead && b.type !== 'dummy'));
+  // (1.5.15) a fight of the story's under way (Vesper, a contract, the ashen wolves, the wards), or one of its foes
+  // near: not any story beast anywhere (one left standing far off kept you off the server world for good)
+  if (boss || job || (hunt && !hunt.done) || (wards && wards.some((w) => !w.broken))) return true;
+  return world.beasts.some((b) => b.story && !b.dead && b.type !== 'dummy' && Math.hypot(b.x - me.x, b.z - me.z) < 120);
 }
 setInterval(() => {
   // online while the story has foes of its own out: the server's world has none of them (the marker pointed at a wolf

@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Sharper gear (1.7.6)
+
+- **Every item fills its tile now,** larger and clearer, the way a shop's icons do.
+- **The detail shows:** visor slits, plate bands, seams, buckles, crossguards and bowstrings are drawn over the piece and inked like engraving (they were hidden underneath before). A darker trim runs round every edge.
+
 ### The way in (1.7.5)
 
 - **Elder Wren points the way to Chapter 2.** Once the last of the Granted has fallen, she has a new Main Story quest, *The Crack in the Air*: the crack on the Verge has opened, and she sends you through.

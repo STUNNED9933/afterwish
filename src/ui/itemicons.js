@@ -441,11 +441,8 @@ function paintObject(parts, mat, id, glow, cid = id) {
   // ink outlines, under everything
   for (const [k, d] of parts) {
     if (k === 'b') s += `<path d="${d}" fill="${ink}" fill-rule="evenodd" stroke="${ink}" stroke-width="2.1" stroke-linejoin="round"/>`;
-    else if (k === 'l') s += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
     else if (k === 'r') s += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="4.2" stroke-linecap="round"/>`;
   }
-  // the lines (grips, strings, guards) in leather and steel, lit along their length
-  for (const [k, d] of parts) if (k === 'l') s += `<path d="${d}" fill="none" stroke="url(#ln${id})" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>`;
   // rods: a wooden (or white, for an Eternal) shaft with a bright line down it
   for (const [k, d] of parts) if (k === 'r') s += `<path d="${d}" fill="none" stroke="url(#bd${id})" stroke-width="2.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${lighten(metal, 0.7)}" stroke-opacity="0.55" stroke-width="0.5" stroke-linecap="round" transform="translate(0.35 -0.35)"/>`;
   // the bodies: lit metal, then a bevel that catches the light, then a sheen across them
@@ -454,10 +451,14 @@ function paintObject(parts, mat, id, glow, cid = id) {
   // brushed grain, and a cool light on the side away from the sun
   s += `<rect x="-2" y="-2" width="28" height="28" fill="url(#gr${id})"/>`;
   for (const [k, d] of parts) if (k === 'b') s += `<path d="${d}" fill="none" stroke="url(#cr${id})" stroke-width="1.2" stroke-linejoin="round"/>`;
+  // a trim round every edge (a rim, a hem, a border of darker metal), then the bevel catching the light over it
+  for (const [k, d] of parts) if (k === 'b') s += `<path d="${d}" fill="none" stroke="${darken(metal, 0.45)}" stroke-opacity="0.75" stroke-width="1.5" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${lighten(metal, 0.25)}" stroke-opacity="0.35" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="0.1 1.4" stroke-linecap="round"/>`;
   for (const [k, d] of parts) if (k === 'b') s += `<path d="${d}" fill="none" stroke="url(#rm${id})" stroke-width="1.1" stroke-linejoin="round"/>`;
   s += `<path d="M-4 14L14 -4L18 -4L-4 18Z" fill="#fff" fill-opacity="0.16"/><path d="M2 22L22 2L23.5 2L2 23.5Z" fill="#fff" fill-opacity="0.08"/>`;
   for (const [k, d] of parts) if (k === 'b') s += `<path d="${d}" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="0.9" transform="translate(-0.45 0.45)"/>`;
   s += '</g>';
+  // the lines (grips, strings, guards, seams, visor slits) over the bodies, inked like engraving and lit along their length
+  for (const [k, d] of parts) if (k === 'l') s += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="url(#ln${id})" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>`;
   // runes and edges that glow, and gems, last
   for (const [k, d] of parts) if (k === 'a') s += `<path d="${d}" fill="none" stroke="${acc}" stroke-width="2.4" stroke-opacity="0.55" stroke-linecap="round" filter="url(#gl${id})"/><path d="${d}" fill="none" stroke="${lighten(acc, 0.35)}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>`;
   for (const [k, d] of parts) if (k === 'f') s += `<path d="${d}" fill="${acc}" fill-opacity="${glow ? 0.9 : 0.6}" filter="url(#gl${id})"/><path d="${d}" fill="url(#gm${id})" stroke="${ink}" stroke-width="0.45"/>`;
@@ -558,7 +559,7 @@ export function paintedIcon(item, spec = null) {
     const oc = et ? '#fff' : '#fff2c0', od = et ? '#ff3d4f' : '#b8861c';
     for (const [x, y] of [[5, 5], [59, 5], [5, 59], [59, 59]]) frame += `<path d="M${x} ${y - 4}L${x + 4} ${y}L${x} ${y + 4}L${x - 4} ${y}Z" fill="${od}" stroke="${oc}" stroke-width="0.9"/><circle cx="${x}" cy="${y}" r="1.1" fill="${oc}"/>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}${tile}<g transform="translate(5.5 5.2) scale(2.2)">${obj}</g>${glints}${frame}${badge ? emblem(badge) : ''}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}${tile}<g transform="translate(2.4 2.2) scale(2.47)">${obj}</g>${glints}${frame}${badge ? emblem(badge) : ''}</svg>`;
   // as an image: drawn once and kept by the browser (its blurs and glows are not worked out again on every
   // redraw of the bag), and its own document, so no two icons' gradients can trip over each other
   const img = `<img class="paint" alt="" aria-hidden="true" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;

@@ -2846,16 +2846,51 @@ function duchessTick(dt) {
 }
 // (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
 let kite = null;
+function kiteMesh() {
+  const g = new THREE.Group();
+  const sail = new THREE.Shape([new THREE.Vector2(0, 0.55), new THREE.Vector2(0.36, 0), new THREE.Vector2(0, -0.75), new THREE.Vector2(-0.36, 0)]);
+  g.add(new THREE.Mesh(new THREE.ShapeGeometry(sail), new THREE.MeshLambertMaterial({ color: 0xd8473a, side: THREE.DoubleSide })));
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.3), new THREE.MeshLambertMaterial({ color: 0xf2c94c, side: THREE.DoubleSide }));
+  stripe.position.y = -0.1; stripe.position.z = 0.005; g.add(stripe);
+  const tail = [];
+  for (let i = 0; i < 5; i++) { const bow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.08), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xf2c94c : 0x3a7ad8, side: THREE.DoubleSide })); bow.position.set(0.05 * Math.sin(i * 1.7), -0.85 - i * 0.2, 0.01); g.add(bow); tail.push(bow); }
+  g.userData.tail = tail;
+  return g;
+}
+// (1.5.4) and once it is his again, Pell flies it: high over the street toward the plaza, on a long string
+let kiteUp = null;
+function kiteUpTick(dt) {
+  const p = taleDone('kite') ? taleCast.pell : null;
+  if (!p || !p.group) { if (kiteUp) kiteUp.g.visible = kiteUp.line.visible = false; return; }
+  if (!kiteUp) {
+    const g = kiteMesh(), geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(10 * 3), 3));
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf4f0e6 }));
+    line.frustumCulled = false;
+    view.scene.add(g, line);
+    kiteUp = { g, line, t: Math.random() * 10 };
+  }
+  const K = kiteUp, t = (K.t += dt);
+  K.g.visible = K.line.visible = Math.hypot(p.x - me.x, p.z - me.z) < 90;
+  if (!K.g.visible) return;
+  const a = Math.atan2(TOWN.z - p.z, TOWN.x - p.x), gy = heightAt(p.x, p.z);
+  const sway = Math.sin(t * 0.6) * 1.4 + Math.sin(t * 1.7) * 0.3;
+  const kx = p.x + Math.cos(a) * 6.5 - Math.sin(a) * sway, kz = p.z + Math.sin(a) * 6.5 + Math.cos(a) * sway, ky = gy + 8 + Math.sin(t * 1.1) * 0.6;
+  K.g.position.set(kx, ky, kz);
+  K.g.lookAt(p.x, gy + 0.8, p.z);
+  K.g.rotateZ(Math.sin(t * 2.1) * 0.25);
+  K.g.userData.tail.forEach((b, i) => { b.position.x = Math.sin(t * 4 - i * 0.9) * 0.06 * (i + 1); });
+  // the string, sagging a little from his hands to it
+  const hx = p.x + Math.cos(a) * 0.25, hz = p.z + Math.sin(a) * 0.25, hy = gy + 0.75, arr = K.line.geometry.attributes.position.array;
+  for (let i = 0; i < 10; i++) {
+    const u = i / 9;
+    arr[i * 3] = hx + (kx - hx) * u; arr[i * 3 + 1] = hy + (ky - hy) * u - Math.sin(u * Math.PI) * 0.9; arr[i * 3 + 2] = hz + (kz - hz) * u;
+  }
+  K.line.geometry.attributes.position.needsUpdate = true;
+}
 function kiteShow() {
   const want = !taleDone('kite') && TALES.kite.opens(story) && (taleAt('kite') ?? 0) <= 1;
   if (want && !kite) {
-    kite = new THREE.Group();
-    const sail = new THREE.Shape([new THREE.Vector2(0, 0.55), new THREE.Vector2(0.36, 0), new THREE.Vector2(0, -0.75), new THREE.Vector2(-0.36, 0)]);
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(sail), new THREE.MeshLambertMaterial({ color: 0xd8473a, side: THREE.DoubleSide }));
-    kite.add(m);
-    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.3), new THREE.MeshLambertMaterial({ color: 0xf2c94c, side: THREE.DoubleSide }));
-    stripe.position.y = -0.1; stripe.position.z = 0.005; kite.add(stripe);
-    for (let i = 0; i < 5; i++) { const bow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.08), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xf2c94c : 0x3a7ad8, side: THREE.DoubleSide })); bow.position.set(0.05 * Math.sin(i * 1.7), -0.85 - i * 0.2, 0.01); kite.add(bow); }
+    kite = kiteMesh();
     const H = world.land.houses.find((h) => Math.hypot(h.x - KITE_AT.x, h.z - KITE_AT.z) < 0.1) || KITE_AT.house; // (the land's own: it has the roof's real shape)
     const y = (topAt(H, H.x, H.z) ?? 3.5) + 0.15;
     kite.position.set(H.x, y, H.z);
@@ -4499,6 +4534,7 @@ function frame(now) {
   drawMarker();
   taleFrame(dt); // (1.5.1) the tales: their people, their glints, their markers
   duchessTick(dt); // (1.5.4) Benno's goat
+  kiteUpTick(dt); // (1.5.4) and Pell's kite, flying
   chatterTick(dt); // (1.5.1) the town talking
   loreTick();
   mapTick(dt);

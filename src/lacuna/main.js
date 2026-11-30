@@ -4930,6 +4930,8 @@ const BOT = {
   /** (1.5.8) A tale's steps, as the tale sweep needs them (lacuna_tales.py). */
   taleSteps(id) { return TALES[id] && TALES[id].steps.map((st) => ({ kind: st.kind, who: st.who || null, at: st.at || null, home: st.home || null, spots: st.spots || null, type: st.type || null, n: st.n || 0, r: st.r || 0, up: st.up || 0 })); },
   taleIds() { return TALE_IDS.slice(); },
+  /** (1.5.13) Who a tale leaves standing, to talk to after it (the tale sweep has a word with each). */
+  taleAfter(id) { return TALES[id] ? Object.keys(TALES[id].after || {}) : []; },
   goat() { return goat && { x: goat.x, z: goat.z, a: goat.a, follow: goat.follow, wait: goat.wait, graze: goat.graze }; },
   drillLit() { return drill && drill.lit ? drill.lit.id : null; },
   drillFinish() { if (drill) drill.t = 0.01; },

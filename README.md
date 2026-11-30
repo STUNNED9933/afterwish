@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The tale sweep talks to people afterwards (1.5.13)
+
+- **The nightly tale sweep** now also talks to everyone a finished tale leaves behind (Benno, Hesta, Pell, Wren, Dace, Odile) and checks they have something to say. An offer of another tale counts, since an offer comes before small talk.
+
 ### A stone for the shrine (1.5.12)
 
 - **Brightwater's shrine:** once a day you can leave a river stone on it for luck, as Hesta suggests. Your stones make a small pile beside it that stays.

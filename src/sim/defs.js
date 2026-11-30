@@ -693,6 +693,68 @@ ENEMIES.fiat.attacks = [
 ];
 for (const id of ['answered', 'cantor', 'thurifer', 'colossus', 'veiled', 'ianitor', 'arbiter', 'desiderium', 'fiat']) ENEMIES[id].kit = true;
 
+// Chapter 2 (1.7, docs/design/chapter-2-topdown.md): Lacuna's beasts, the Unbound, and the three who wait at
+// the end of its roads. Built on bodies the game has (their kits copied, then made their own), tuned to stand
+// beside the Primordials: Lacuna opens after Caelum, at World Tier V at least.
+const LIKE = (base, more) => ({ ...JSON.parse(JSON.stringify(ENEMIES[base])), ...more });
+const ASH = (a) => ({ ...a, fx: 'ember', chill: undefined });
+Object.assign(ENEMIES, {
+  ashwolf: LIKE('wolf', { name: 'Ashen Wolf', look: { scale: 1.08, colors: [0x4a4440, 0xff7a2a] }, hp: 85, exp: 18, drop: 0.25 }),
+  thornhog: LIKE('scarab', { name: 'Thornhog', look: { scale: 1.1, colors: [0x7a5a3a, 0x3a2a1a] }, hp: 150, exp: 22 }),
+  cairn: LIKE('golem', { name: 'Cairn Walker', look: { scale: 1.1, colors: [0x8a9a7a, 0x3a4232] }, hp: 320, exp: 46 }),
+  thrall: LIKE('grunt', { name: 'Unbound Thrall', look: { scale: 1.05, colors: [0x6a6058, 0xff7a2a] }, hp: 95, exp: 16 }),
+  acolyte: LIKE('shaman', { name: 'Unbound Acolyte', look: { scale: 1.1, colors: [0x3a2a4a, 0xff7a2a] }, hp: 85, exp: 20 }),
+});
+ENEMIES.ashwolf.attacks = ENEMIES.ashwolf.attacks.map(ASH);
+ENEMIES.thornhog.attacks = [
+  ENEMIES.thornhog.attacks.find((a) => a.name === 'charge'),
+  { name: 'quills', shape: 'shot', around: true, trigger: 5, windup: 0.8, recover: 1.1, dmg: 14, parryable: true, lockAt: 0, speed: 13, count: 10, spread: 0, cd: 6 },
+];
+ENEMIES.cairn.attacks = ENEMIES.cairn.attacks.map((a) => ({ ...a, fx: undefined }));
+ENEMIES.thrall.attacks = ENEMIES.thrall.attacks.map(ASH);
+ENEMIES.acolyte.attacks = [
+  { name: 'ashbolt', shape: 'shot', trigger: 13, windup: 0.8, recover: 1.2, dmg: 12, parryable: true, lockAt: 0.12, speed: 13, count: 3, spread: 0.45, fx: 'ember', weight: 2 },
+  { name: 'ashfall', shape: 'rain', trigger: 13, windup: 0.8, recover: 1.3, dmg: 14, parryable: false, lockAt: 0, count: 1, gap: 0, fall: 1.0, radius: 2.6, pool: POOL('ember', 2.6, 3, 0.15), fx: 'ember', cd: 8 },
+];
+const L_BOSS = (name, title, colors, hp, more) => ({
+  name, title, model: 'boss', look: { scale: 1.1, colors }, hp, speed: 3.2, radius: 1.3, height: 3.6, heavy: true, boss: true, exp: 640,
+  poise: 4, parryStun: 3.4, drop: 1, cost: 0, ai: 'boss', atkCd: [0.55, 1.0], kit: true, lacuna: true, attacks: [], ...more,
+});
+Object.assign(ENEMIES, {
+  // Vesper of the Unbound: put the ash in the wolves, watched the tear for a year, and wants the body that
+  // broke the Guild's sand. Arrogant to the end. A mage: no blade, only ash, and the tear behind him.
+  vesper: L_BOSS('Vesper', 'of the Unbound', [0x2a2438, 0xff7a2a, 0xd8d2c4], 6000, { radius: 0.9, height: 2.2, speed: 3.6 }),
+  // The Walking Cairn: the hill's oldest cairn, with ash packed into its seams. A Guild contract.
+  cairnlord: L_BOSS('The Walking Cairn', 'an ashen contract', [0x8a9a7a, 0x3a4232], 4200, { radius: 1.8, height: 4.4, speed: 2.6 }),
+  // At the watchtower's circle: the acolyte who keeps the wards, and the thing that looks through them.
+  circlekeeper: L_BOSS('The Circle\'s Keeper', 'of the Unbound', [0x3a2a4a, 0xff7a2a], 7200, { radius: 1.2, height: 3.4 }),
+});
+ENEMIES.vesper.attacks = [
+  ...BOSS_BASE({ size: 1.0, pace: 0.85, dmg: 34, slam: 8, shots: 9, spread: 1.6, shotSpeed: 15 }).map((a) => ({ ...a, fx: 'ember' })),
+  { name: 'grasp', shape: 'circle', at: 'target', trigger: 16, radius: 3.6, offset: 0, windup: 1.1, recover: 1.0, dmg: 46, parryable: false, lockAt: 0, pull: 3.5, cd: 8, fx: 'ember' },
+  { name: 'cinders', shape: 'rain', scatter: 6, trigger: 20, windup: 0.8, recover: 1.0, dmg: 32, parryable: false, lockAt: 0, count: 7, gap: 0.16, fall: 0.85, radius: 2.4, pool: POOL('ember', 2.4, 3, 0.2), cd: 9, fx: 'ember' },
+  { name: 'tear', shape: 'beam', cross: true, trigger: 18, length: 18, width: 2.4, windup: 1.2, recover: 1.2, dmg: 56, parryable: false, lockAt: 0.5, cd: 10, hpBelow: 0.6, fx: 'oath' },
+  { name: 'seeker', shape: 'shot', around: true, trigger: 22, windup: 0.9, recover: 0.9, dmg: 24, parryable: true, lockAt: 0, speed: 8, count: 12, spread: 0, seek: 0.6, life: 5, cd: 9, hpBelow: 0.4, fx: 'ember' },
+  CALL('pack', { summon: { type: 'ashwolf', count: 2, max: 4 }, cd: 20 }),
+  ...CHASE_KIT({ size: 1.0, pace: 0.85, dmg: 34 }),
+];
+ENEMIES.cairnlord.attacks = [
+  ...BOSS_BASE({ size: 1.35, pace: 1.0, dmg: 36, slam: 9, shots: 7, spread: 1.4, shotSpeed: 12 }),
+  { name: 'quake', shape: 'ring', trigger: 10, radius: 11, inner: 4, windup: 1.4, recover: 1.4, dmg: 50, parryable: false, lockAt: 0, cd: 9, fx: 'sand' },
+  { name: 'topple', shape: 'beam', trigger: 12, min: 3, length: 12, width: 3.4, windup: 1.4, recover: 1.8, dmg: 58, parryable: false, lockAt: 0.3, cd: 8, fx: 'sand' },
+  { name: 'cairnfall', shape: 'rain', scatter: 5, trigger: 22, windup: 0.9, recover: 1.2, dmg: 34, parryable: false, lockAt: 0, count: 6, gap: 0.2, fall: 1.0, radius: 2.6, cd: 10, fx: 'sand' },
+  CALL('stones', { summon: { type: 'cairn', count: 2, max: 3 }, cd: 24, hpBelow: 0.6 }),
+  ...CHASE_KIT({ size: 1.3, pace: 1.0, dmg: 36 }),
+];
+ENEMIES.circlekeeper.attacks = [
+  ...BOSS_BASE({ size: 1.1, pace: 0.82, dmg: 36, slam: 9, shots: 11, spread: 2.0, shotSpeed: 15 }).map((a) => ({ ...a, fx: 'ember' })),
+  { name: 'ward', shape: 'ring', trigger: 12, radius: 12, inner: 4.5, windup: 1.3, recover: 1.2, dmg: 54, parryable: false, lockAt: 0, cd: 9, fx: 'oath' },
+  { name: 'ashfall', shape: 'rain', trigger: 26, windup: 0.6, recover: 0.9, dmg: 34, parryable: false, lockAt: 0, count: 8, gap: 0.22, fall: 0.8, radius: 2.4, pool: POOL('ember', 2.4, 3, 0.2), cd: 8, fx: 'ember' },
+  { name: 'gaze', shape: 'beam', cross: true, trigger: 18, length: 20, width: 2.6, windup: 1.3, recover: 1.2, dmg: 62, parryable: false, lockAt: 0.5, cd: 10, hpBelow: 0.5, fx: 'oath' },
+  CALL('thralls', { summon: { type: 'thrall', count: 3, max: 5 }, cd: 22 }),
+  ...CHASE_KIT({ size: 1.1, pace: 0.82, dmg: 36 }),
+];
+
 
 // New Game+ (0.45): the Unmade wears your old face. It fights with your old class's moves, and in its
 // later phases with the wish's own (the same as Maren's). These are kits only: the boss is still boss3.

@@ -80,6 +80,15 @@ export const CREATURES = {
   arbiter: { model: 'b_arbiter', height: 4.4 },
   desiderium: { model: 'b_desiderium', height: 4.5, glow: [0.3, 0.24, 0.12] },
   fiat: { model: 'b_fiat', height: 4.9, glow: [0.4, 0.36, 0.24] },
+  // Chapter 2 (1.7): Lacuna's beasts and the Unbound, in bodies made for Lacuna and the game's own (tinted)
+  ashwolf: { model: 'e_wolf', height: 1.4, beast: true, tint: 0x5a4a44 },
+  thornhog: { model: 'e_thornhog', height: 1.45, beast: true },
+  cairn: { model: 'e_golem', height: 2.9, tint: 0x7f9070 },
+  thrall: { model: 'e_husk', height: 1.9, tint: 0x6a5e58 },
+  acolyte: { model: 'e_shaman', height: 2.2, tint: 0x4a3a62 },
+  vesper: { model: 'l_vesper', height: 2.15, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', tear: 'cast', pack: 'cast' } },
+  cairnlord: { model: 'e_golem', height: 4.6, tint: 0x6f8060 },
+  circlekeeper: { model: 'e_shaman', height: 3.6, tint: 0x3a2a52, glow: [0.3, 0.12, 0.04] },
 };
 /** Haven's people. */
 export const PEOPLE = {
@@ -105,11 +114,21 @@ export const PEOPLE = {
   lark: { model: 'n_lark', height: 1.62 }, // Odile's apprentice (0.53: her own)
   tomas: { model: 'n_tomas', height: 1.85 }, // (0.53) Pip's father, home
   merchant: { model: 'n_merchant', height: 1.8 }, // (0.53) the travelling merchant
+  // Chapter 2 (1.7): Lacuna's people, in the models made for the over-the-shoulder Lacuna (Tripo, 0.99.19+)
+  rowan: { model: 'l_rowan', height: 1.88, weapon: { cls: 'warrior', size: 1.1 } },
+  ilse: { model: 'l_ilse', height: 1.7 },
+  juni: { model: 'l_juni', height: 1.66 },
+  sorrel: { model: 'l_sorrel', height: 1.92 },
+  corve: { model: 'l_odile', height: 1.68 },
+  linnet: { model: 'l_wren', height: 1.68 },
+  dace: { model: 'l_dace', height: 1.84 },
+  thessaly: { model: 'l_thessaly', height: 1.74 },
+  benno: { model: 'v_elder_m', height: 1.74, vary: 0x3a4a6a, varyK: 0.35 },
 };
 
 // The models that ship (assets/models/<id>.glb). A type whose model is not here yet keeps its
 // hand-built body, without asking the server for a file that is not there.
-export const SHIPPED = new Set(['b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child']);
+export const SHIPPED = new Set(['b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly']);
 for (const t of [CREATURES, PEOPLE]) for (const k in t) if (!SHIPPED.has(t[k].model)) delete t[k];
 /** (0.88) The villagers' models (the keep's walkers). */
 export const VILLAGER_PEOPLE = Object.keys(PEOPLE).filter((k) => k.startsWith('v_'));

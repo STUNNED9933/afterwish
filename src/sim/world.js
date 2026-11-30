@@ -1089,6 +1089,14 @@ export class World {
             // (0.99.10) the Verge by the Waygate, once the keep is open: arrive in its middle
             if (!this.keepOpen()) this.emit('keepLocked', {});
             else this.goMap('verge', null);
+          } else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].lacuna) {
+            // (1.7) Chapter 2: Lacuna, through the crack once the account has beaten all four Granted; after that
+            // by the Waygate to anywhere you have been (the Tear once The Telling Glass is done)
+            const lead = this.travelHook ? p : this.heroes[0].player;
+            const M = MAPS[c.to];
+            if (!this.caelumAll(lead)) this.emit('mapLocked', { name: M.name, quest: QUESTS.sky4.name });
+            else if (M.unlock && this.questState(M.unlock) !== 'done') this.emit('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
+            else if (c.to === 'glade' || M.bossOnly || this.mapKnown(c.to)) this.goMap(c.to, c.to === 'glade' && this.map && this.map.verge ? 'verge' : M.portals[0].to);
           } else if (this.mode === 'explore' && CAELUM.maps[c.to]) {
             // Caelum (0.64): open from taking The Sky Road; past the first map, once you have walked there.
             // Short of a map's Animus you may still go (with a warning on arrival, see caelumWarn).
@@ -5230,7 +5238,8 @@ export class World {
     // own (out on a map, a copy is one party's, and its first hero's tier holds for everyone in it).
     const own = this.travelHook && this.map && this.map.safe;
     const lead = !own && this.heroes && this.heroes[0] ? this.heroes[0].player : this.player;
-    return Math.max(1, Math.min(MAX_TIER, (lead && lead.worldTier) || 1));
+    const floor = (this.mode === 'explore' && this.map && MAPS[this.map.id] && MAPS[this.map.id].minTier) || 1; // (1.7) Chapter 2's maps: never under their floor
+    return Math.max(floor, Math.min(MAX_TIER, (lead && lead.worldTier) || 1));
   }
 
   /**
@@ -8921,6 +8930,10 @@ export class World {
     if (id === 'odile') return !tobinDone; // she stays in the garden (0.47)
     if (n.onlyFlag === 'tobin') return tobinDone; // Lark has her stall
     if (n.onlyAfter) return this.afterWish(p) && !p.tomasMet && !(p.choices && p.choices.scarf === 'rest'); // laid to rest, he does not come home
+    // (1.7) Chapter 2: here once a quest is done (Thessaly), gone once one is over (Ilse, after the Tear)
+    const st = (q) => this.as(this.heroes[0], () => this.questState(q));
+    if (n.showAfter && st(n.showAfter) !== 'done') return false;
+    if (n.hideAfter && (st(n.hideAfter) === 'ready' || st(n.hideAfter) === 'done')) return false;
     return true;
   }
 
@@ -8951,6 +8964,16 @@ export class World {
     if (mapId === 'hollow' && (st('tobin') === 'active' || st('tobin') === 'ready' || st('tobin') === 'done')) {
       const sp = map.spawns.find((s) => s.type === 'boss2');
       if (sp) out.push({ kind: 'npc', shape: 'circle', id: 'odile', name: 'Sister Odile', x: sp.x + 3.5, z: sp.z + 2, r: 0.55, soft: true });
+    }
+    // (1.7) Chapter 2: the Iron Hounds find you in the glade, and wait there until you set out for Sunmere
+    if (mapId === 'glade' && !st('l_sprout')) {
+      const g = map.portals[0];
+      const d = dHypot(g.x, g.z) || 1, ux = g.x / d, uz = g.z / d;
+      const at = (fwd, side) => ({ x: g.x - ux * fwd - uz * side, z: g.z - uz * fwd + ux * side });
+      for (const [id, fwd, side] of [['rowan', 9, 0], ['ilse', 10.5, 2.2], ['juni', 8, -2.4], ['sorrel', 11.5, -1.2]]) {
+        const q = at(fwd, side);
+        out.push({ kind: 'npc', shape: 'circle', id, name: NPCS[id].name, x: q.x, z: q.z, r: 0.55, soft: true });
+      }
     }
     if (mapId === 'town') {
       if (st('scarf2') === 'done') out.push({ kind: 'decor', what: 'lantern', shape: 'circle', id: 'lantern', x: 3.4, z: 6.6, r: 0.3, soft: true });
@@ -11544,7 +11567,7 @@ inTown() {
     const actor = this.cur;
     const p = this.player;
     this.radius = map.radius;
-    if (id === 'town' && !this.travelHook) map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || this.npcHere(o.id)); // (0.45) Tomas, after; (0.58.1) on the server, each player's game shows its own
+    if ((id === 'town' || id === 'sunmere') && !this.travelHook) map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || this.npcHere(o.id)); // (0.45) Tomas, after; (0.58.1) on the server, each player's game shows its own
     if (id === KEEP.map) {
       // (0.80) the Wishkeep: begun on the first visit; only the settlers who have come so far
       this.keepStart();
@@ -11666,7 +11689,7 @@ inTown() {
     const map = (this.map = id === KEEP.map ? buildKeepMap(info ? info.stage : keepStage(this.player.keep)) : buildMap(id)); // (0.82.1)
     this.radius = map.radius;
     if (id === 'town') this.townShown = this.townKey();
-    if (id === 'town') map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || this.npcHere(o.id));
+    if (id === 'town' || id === 'sunmere') map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || this.npcHere(o.id));
     if (id === KEEP.map) {
       const here = new Set(settlersAt(info ? info.tier : this.player.keep ? this.player.keep.tier : 1)); // (0.81) the settlers who have come, online too
       map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || here.has(o.id));
@@ -12155,6 +12178,7 @@ inTown() {
 
   /** (1.0) On the Verge, the crossing that leads to `from` (the Deep or Caelum), to arrive by. */
   crossingFor(map, from) {
+    if (map.verge && MAPS[from] && MAPS[from].lacuna) return { x: 0, z: -11 }; // (1.7) back through the crack: beside it
     if (!map.crossings || !MAPS[from]) return null;
     return map.crossings.find((c) => (c.kind === 'deep' && MAPS[from].deep) || (c.kind === 'caelum' && CAELUM.maps[from])) || null;
   }

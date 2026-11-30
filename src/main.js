@@ -256,8 +256,9 @@ function start(hot = {}) {
   let net = null;
   let leaving = false; // (1.5.1) on the way to the other world: the page may go without asking
   /** (1.5.1) Once the hero's story in Lacuna has begun, the first world is a flashback: before the crack. */
+  // (1.7) Lacuna's story is told in this game now (Chapter 2, docs/design/chapter-2-topdown.md): no flashback
   function flashback() {
-    try { const s = JSON.parse(localStorage.getItem('lacuna-story-v1') || 'null'); return !!(s && s.stage && s.stage !== 'new'); } catch { return false; }
+    return false;
   }
   document.body.classList.toggle('flashback', flashback());
   let acc = 0;
@@ -1268,7 +1269,7 @@ function start(hot = {}) {
         list.appendChild(btn);
         continue;
       }
-      if (m.deep || CAELUM.maps[id]) continue; // (0.57.2) the Primordials' domains are in the Deep's own panel (renderDeep); (0.64) Caelum in its own
+      if (m.deep || CAELUM.maps[id] || m.lacuna) continue; // (0.57.2) the Primordials' domains are in the Deep's own panel (renderDeep); (0.64) Caelum in its own; (1.7) Lacuna below
       const known = world.mapKnown ? world.mapKnown(id) : p.visited.includes(id); // (0.70.1) the whole road, once the Cinder has fallen on any class
       const top = m.level + m.levelSpan + (m.boss ? 1 : 0);
       const btn = document.createElement('button');
@@ -1276,6 +1277,34 @@ function start(hot = {}) {
       btn.className = 'travel-row' + (known && p.level >= m.level - 2 && p.level <= top ? ' fit' : '');
       btn.disabled = !known;
       btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">Levels ${m.level} to ${top}</span><span>${known ? (p.level > top ? 'You have outgrown this map' : p.level < m.level - 2 ? 'Dangerous at your level' : 'A good match for your level') + (m.boss ? ' · a boss waits in the middle' : '') + (p.visited.includes(id) ? '' : ' · open: the Cinder has fallen') : 'Not discovered yet'}</span>`;
+      btn.addEventListener('click', () => {
+        setMode('play');
+        applyNow({ type: 'travel', to: id });
+      });
+      list.appendChild(btn);
+    }
+    renderLacuna(list); // (1.7) Chapter 2
+  }
+
+  /** (1.7) Chapter 2: Lacuna's maps, once the crack has opened (all four Granted), on their own row of the Waygate. */
+  function renderLacuna(list) {
+    const p = world.player;
+    if (!world.caelumAll(p)) return;
+    const head = document.createElement('p');
+    head.className = 'travel-sub';
+    head.textContent = 'Lacuna · Chapter 2';
+    list.appendChild(head);
+    for (const id of MAP_IDS) {
+      const m = MAPS[id];
+      if (!m.lacuna || id === world.map.id) continue;
+      const locked = m.unlock && world.questState(m.unlock) !== 'done';
+      const known = id === 'glade' || m.bossOnly || (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id));
+      if (m.unlock && locked && !world.questState(m.unlock)) continue; // (the Tear: unseen until the Telling Glass is on its way)
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'travel-row' + (known && !locked ? ' fit' : '');
+      btn.disabled = !known || locked;
+      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : 'World tier V'}</span><span>${locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there from Sunmere'}</span>`;
       btn.addEventListener('click', () => {
         setMode('play');
         applyNow({ type: 'travel', to: id });
@@ -1317,30 +1346,18 @@ function start(hot = {}) {
       ? 'Since the Granted fell, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It hums, and this time it does not push you back.'
       : 'A thin crack hangs in the air, taller than a door, its edges bright. It hums when you come close and pushes you gently back. Something is on the other side. The Granted, up in Caelum, would know what.';
     if (!granted) return;
-    const echo = echoOf(lacunaEchoNow());
+    // (1.7) Chapter 2: the crack opens into Lacuna, in this game (the Tear Glade), for the whole party
     const box = $('talk-quests');
-    // (1.5.1) once the story over there has begun, all of this is a flashback: the crack is the way back to the present
-    if (flashback()) {
-      $('talk-line').textContent = 'The crack, as it was the day you stepped through. Beyond it is the present: Lacuna, where you woke.';
-      box.innerHTML = `<div class="crack-go"><p>This is a <b>flashback</b>: a memory of before the crack, played again. Step through to come back to the present, in <b>Lacuna</b>.</p>
-        <p>What you become there makes every hero here stronger${echo > 0 ? `: <b>+${Math.round(echo * 100)}%</b> health and power` : ''}.</p>
-        <button type="button" class="primary" id="crack-go">Back to the present</button></div>`;
-      $('crack-go').addEventListener('click', () => throughTheCrack());
-      return;
-    }
-    box.innerHTML = `<div class="crack-go"><p>Through it is <b>Lacuna</b>, the other side. Whoever goes through wakes there with almost nothing: a fog where their memories should be, and strength they cannot reach. It comes back, a piece at a time.</p>
-      <p>Your heroes here wait for you. What you become there makes every one of them stronger${echo > 0 ? `: <b>+${Math.round(echo * 100)}%</b> health and power already` : ''}.</p>
+    box.innerHTML = `<div class="crack-go"><p>Through it is <b>Lacuna</b>, another world. Whoever goes through wakes in a glade with a fog where their memories should be. Their strength comes with them. Their name does not.</p>
+      <p>Chapter 2 begins on the other side.</p>
       <button type="button" class="primary" id="crack-go">Step through</button></div>`;
     $('crack-go').addEventListener('click', () => throughTheCrack());
   }
   /** (1.5) Into Lacuna: saved here first, then the loading screen while the other side opens. */
   function throughTheCrack() {
-    leaving = true; // (1.5.1) the game is taking you there: no 'leave site?' question
-    persist();
-    try { localStorage.setItem('afterwish-crack-from', net ? 'online' : 'offline'); } catch { /* private window: back offline */ } // (the way back goes the same way)
     sfx.eternal();
-    loading.show(flashback() ? 'Back to the present' : 'Through the crack');
-    setTimeout(() => { location.href = 'lacuna.html?from=crack'; }, 700);
+    setMode('play');
+    applyNow({ type: 'travel', to: 'glade' }); // (1.7) Lacuna, Chapter 2: in this game now (lacuna.html is frozen)
   }
 
   // ------------------------------------------------- story: people, signs, journal

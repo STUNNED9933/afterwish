@@ -91,6 +91,65 @@ export const NPCS = {
     idle: 'I will just sit with him a while.',
   },
 };
+// Chapter 2 (1.7, docs/design/chapter-2-topdown.md): Lacuna's people, in Sunmere (map). showAfter / hideAfter:
+// here only once that quest is done / gone once it is ready or done (world.js npcHere).
+Object.assign(NPCS, {
+  rowan: {
+    name: 'Rowan', role: 'Leader of the Iron Hounds', map: 'sunmere', at: [-4.2, -2.6],
+    look: { robe: 0x4a4e58, trim: 0xa02a2a, hair: 0x3a2a20, scale: 1.05 },
+    greet: 'Sprout. Have you eaten? No? Ilse will have something to say about that. What do you need?',
+    idle: 'Nothing on the board that needs you today. Go and be young somewhere. Not too far.',
+  },
+  ilse: {
+    name: 'Ilse', role: "The Hounds' healer", map: 'sunmere', at: [-6.6, 0.2], hideAfter: 'l_vesper',
+    look: { robe: 0xe8e2d4, trim: 0xa02a2a, hair: 0xc8a060, scale: 0.98 },
+    greet: 'Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Still not growing. I have no idea why, and I hate not knowing why.',
+    idle: 'Drink some water. Then go and do whatever you were about to do.',
+  },
+  juni: {
+    name: 'Juni', role: "The Hounds' scout", map: 'sunmere', at: [-2.0, 2.8],
+    look: { robe: 0x4f7a3a, trim: 0xa02a2a, hair: 0x2a1c14, scale: 0.97 },
+    greet: 'Sprout! Race you to the gate. No? Coward.\n\nWhat\'s up?',
+    idle: 'If you see anything on the roads that shouldn\'t be there, tell me first. Before Rowan. He worries.',
+  },
+  sorrel: {
+    name: 'Sorrel', role: "The Hounds' mage", map: 'sunmere', at: [-7.2, -4.0],
+    look: { robe: 0x2f5a3a, trim: 0xd8c07a, hair: 0x6a6a6a, scale: 1.08 },
+    greet: 'The tear in the glade has not closed. Torn air should heal like skin. That one has decided not to.\n\nCome and tell me if it changes.',
+    idle: 'Hm? No, nothing for you. I am thinking. You can stay, if you think quietly.',
+  },
+  corve: {
+    name: 'Magistra Corve', role: 'Reader of the Telling Glass', map: 'sunmere', at: [5.4, -2.6],
+    look: { robe: 0x2a3f7a, trim: 0xd8c07a, hair: 0x3a2a2a, scale: 1 },
+    greet: 'The Guild reads what you are. Then the board finds out what you can do. In my experience the board is more honest.',
+    idle: 'No contracts for you at the moment. The board will say when.',
+  },
+  linnet: {
+    name: 'Linnet', role: 'of the Silver Sash', map: 'sunmere', at: [3.8, -5.2],
+    look: { robe: 0x5a3a7a, trim: 0xc8ccd6, hair: 0xe8d8b0, scale: 0.98 },
+    greet: 'Oh, it\'s the Hounds\' stray. Three, wasn\'t it? No element? Don\'t worry. Someone has to carry the bags.',
+    idle: 'Run along.',
+  },
+  dace: {
+    name: 'Dace', role: 'of the Silver Sash', map: 'sunmere', at: [7.0, -4.6],
+    look: { robe: 0xc8ccd6, trim: 0x5a3a7a, hair: 0x2a2a2a, scale: 1.05 },
+    greet: 'Ignore her. She read a nine and has been unbearable ever since.\n\n...You really broke the sand? Huh.',
+    idle: 'We\'re busy. Probably.',
+  },
+  thessaly: {
+    name: 'Thessaly', role: 'of the Ninth Hand', map: 'sunmere', at: [6.8, 3.2], showAfter: 'l_vesper',
+    look: { robe: 0x6a6a72, trim: 0x2a2a30, hair: 0x1c1c22, scale: 1 },
+    greet: 'I am not here. If anyone asks, you were talking to a lamp post.',
+    idle: 'Patience. I will find you when I need you.',
+  },
+  benno: {
+    name: 'Captain Benno', role: 'Sunmere watch', map: 'sunmere', at: [8.6, 0.6],
+    look: { robe: 0x3a4a6a, trim: 0xb8a060, hair: 0x8a8a8a, scale: 1.02 },
+    greet: 'You\'re the Hounds\' little one. I looked, you know. Every roll from here to the coast. Nobody\'s missing you on any of them.\n\nI\'m sorry. That came out wrong. Nobody\'s lost you. That\'s different.',
+    idle: 'Quiet day. I like quiet days.',
+  },
+});
+
 // (0.80) The Wishkeep's settlers (sim/wishkeep.js) talk like anyone else; they are not in Haven (no `at`).
 for (const id in SETTLERS) NPCS[id] = { name: SETTLERS[id].name, role: SETTLERS[id].role, look: SETTLERS[id].look, greet: SETTLERS[id].greet, idle: SETTLERS[id].greet, keep: true };
 
@@ -174,6 +233,24 @@ export const SIGNS = {
   wilds1: { map: 'wilds', spot: 'in', title: 'A map, drawn twice', text: 'Two maps of the same road on one sheet, the second drawn over the first.\n\nOn the first, the Greenwood ends at the Fen, the Fen at the Ridge, the Ridge at the Keep. On the second, nothing ends anywhere. Every road runs into this place.\n\nSomeone has written across both: SHE WANTED THEM ALL IN ONE PLACE. SO NOBODY COULD LEAVE.' },
   wilds2: { map: 'wilds', spot: 'out', title: 'Scratched into a shard of sky', text: 'To whoever comes next. I made it further than the others. It just keeps going.\n\nI think the wish is still growing. I think it grows a little every time somebody wants something here.\n\nSo try not to want anything. Not even to go home.' },
 };
+// Chapter 2 (1.7): Lacuna's signs
+Object.assign(SIGNS, {
+  l_tear: { map: 'glade', spot: [-12, 6], title: 'The tear', text: 'A thin rip in the air, taller than a door, its edges white and slow, like frost forming backwards. Through it, nothing: not dark, just nothing.\n\nYou know this. You do not know how you know this. The fog at the edge of your sight thickens when you look too long.' },
+  l_cloth: { map: 'glade', spot: [-30, -4], title: 'A scrap of cloth', text: 'White cloth threaded with gold, burned along one edge, caught in the grass where you woke.\n\nIt is the finest thing in the glade. It smells, very faintly, of a fire in a hall of white stone.' },
+  l_roll: { map: 'sunmere', spot: [10.6, -2.4], title: 'The watch-house roll', text: 'MISSING, this season: four children. Found: two (the Mallow twins, asleep in a hayloft). Still missing: Tam Abbot, nine, red hair. Elsie Crane, six, walks with a limp.\n\nNone of them is you. Underneath, in Juni\'s hand: we checked anyway.' },
+  l_temple: { map: 'sunmere', spot: [-10.4, 3.6], title: "The temple's book of the lost", text: 'Every name the temple has been asked to pray for since spring. Forty-one names, in forty-one hands.\n\nNot one of them asks after a child who came out of a glade with fog in their eyes.' },
+  l_records: { map: 'sunmere', spot: [2.8, -10.2], title: 'The records hall ledger', text: 'Births in the Sunmere district by the Crown\'s count, every child read at the Telling Glass at seven.\n\nYour age, near enough: three hundred and twelve children. Every one of them accounted for. The clerk has drawn a small, puzzled line under the last.' },
+  l_board: { map: 'sunmere', spot: [7.6, -6.2], title: 'The Guild board', text: 'Contracts, bounties, a lost goat (again).\n\nAnd a notice pinned by the Hounds, already curling at the corners: FOUND, IN THE TEAR GLADE. A child. No name, no memory. Ask for Rowan at the Iron Hounds\' house.\n\nNobody has written under it.' },
+  l_glass: { map: 'sunmere', spot: [6.4, -0.8], title: 'The Telling Glass', text: 'A tall glass of pale sand on a stone plinth. Hands on the glass, and the sand answers: a spiral for wind, embers for fire, frost climbing the glass for ice, a heaving column for earth. How much of it answers is your measure.\n\nWhere your hands were, a thin black line of grains stands upright in the sand, and will not fall.' },
+  l_bw1: { map: 'brightwater', spot: 'in', title: 'A Guild notice on a fencepost', text: 'THORNHOGS: a bounty paid per tusk. Do not chase them into the hedges. Do not, under any circumstances, let Juni chase them into the hedges.\n\n— the Adventurers\' Guild, Sunmere' },
+  l_bw2: { map: 'brightwater', spot: 'out', title: 'Ash in the river', text: 'The river runs clear, except at this bend, where grey flakes turn on the water and do not melt.\n\nWolves have been drinking here.' },
+  l_cf1: { map: 'cairnfold', spot: 'in', title: "A shepherd's cairn", text: 'Every shepherd who passes adds a stone, for luck. This cairn has a hole in the middle of it, as if something stepped out.' },
+  l_cf2: { map: 'cairnfold', spot: 'out', title: 'Scratched on a waystone', text: 'IT WALKS AT NIGHT. IT DOES NOT TAKE THE SHEEP. IT ONLY LOOKS AT THE TOWN.' },
+  l_wt1: { map: 'watchtower', spot: 'in', title: 'The old watchtower', text: 'The crown\'s watchtower, empty for forty years. Someone has swept its steps.\n\nAt the top of the ridge, a circle drawn in ash. The wind does not move it.' },
+  l_wt2: { map: 'watchtower', spot: [14, -16], title: 'An ash-ward', text: 'A post of black glass, warm to the touch, scratched with a word nobody in Sunmere can read.\n\nYou can. It is a word from the place you do not remember. It says WANT.' },
+  l_ashring: { map: 'tear', spot: [9, -7], title: 'A ring of ash', text: 'Where Vesper stood to watch the tear, a year of ash has worn a ring into the grass. He did not sit, in all that time. There is no mark where he sat.' },
+  l_fell: { map: 'tear', spot: [-8, 6], title: 'Where Ilse fell', text: 'Grass grows here now, greener than the rest of the glade.\n\nJuni comes here sometimes, and does not say anything.' },
+});
 for (const id in SIGNS) SIGNS[id].id = id;
 export const SIGN_IDS = Object.keys(SIGNS);
 
@@ -283,6 +360,27 @@ export const BOSS_LINES = {
     death: 'Enough. Yes. Enough.',
   },
 };
+
+// Chapter 2 (1.7)
+Object.assign(BOSS_LINES, {
+  vesper: {
+    grasp: 'Come here. I only want to look at you.',
+    cinders: 'Ash remembers being fire.',
+    tear: 'A year I watched this. Do you know what it is? Of course you do.',
+    pack: 'Up, my wolves.',
+    seeker: 'Run. It is more interesting when they run.',
+    low: 'What are you? Nothing in this world can touch me.',
+    death: 'Nothing... in this world...',
+  },
+  circlekeeper: {
+    ward: 'The circle holds.',
+    ashfall: 'Want with us.',
+    gaze: 'It is looking. Do you feel it looking?',
+    thralls: 'Rise and serve.',
+    low: 'It sees you. It knows what you are.',
+    death: 'It saw... it saw...',
+  },
+});
 
 // The Unmade in New Game+ (0.45): you, after you took her place.
 BOSS_LINES.oldself = {
@@ -542,6 +640,81 @@ export const QUESTS = {
     offer: "I lied to you. I said don't tell me. I've changed my mind.\n\nThere's one in the Keep who still stands his watch. Blue trim on the pauldron. He'll not have moved from his post in nineteen years; Edric never could stand to be relieved early.\n\nBring me his colours. And his sword. I made that sword.",
     done: "That's my work on the hilt. That's his blue.\n\nI'll hang the colours by the forge, where he can see the fire. Wear a bit of his blue, too. Not on your finger with the rest: somewhere it'll stay, whatever comes. He'd want someone still standing the watch.\n\nAnd the sword. He'd want it used, not hung on a wall. He hated walls. He was a gate-guard. Go figure.",
     reward: { exp: 1, gold: 900, scrap: 120, unique: { warrior: 'edric' }, keepsake: 'bluetrim' }, // (0.53) the ring for everyone, in its own slot
+  },
+
+  // --- Chapter 2: Lacuna (1.7, docs/design/chapter-2-topdown.md) ---------------------------------------
+  // Through the crack on the Verge once all four Granted have fallen. ch2: shown as Chapter 2 in the journal.
+  l_wake: {
+    giver: 'rowan', level: 100, ch2: true, name: 'Waking Up', goal: { kill: 6, enemy: 'ashwolf', map: 'glade' },
+    offer: 'Easy. Easy! We\'re not wolves.\n\nRowan. The Iron Hounds. That\'s Ilse, Juni, Sorrel. We heard the howling from the road.\n\nThere\'s grey in their fur. Ash. Wolves don\'t roll in ash. Help us put them down, if you can stand, and then we\'ll talk.',
+    done: 'You fight like someone three times your size. Where did you learn that?\n\n...You don\'t know. Your name? No. Where you\'re from? Ilse, look at their eyes. Like fog.\n\nAll right. Nobody\'s leaving you in a glade. Sunmere is east. Come on.',
+    reward: { exp: 0, gold: 20000, keys: 3, tickets: 4, dust: 15 },
+  },
+  l_sprout: {
+    giver: 'rowan', level: 100, ch2: true, after: 'l_wake', name: 'Sprout', goal: { reach: 'sunmere' },
+    offer: 'Stay close on the road. Juni, stop staring.\n\n"I\'m not staring. I\'m naming. They came up out of the grass like a sprout. Sprout. That\'s settled."\n\nIt\'s not settled.\n\n...It\'s a bit settled.',
+    done: 'Sunmere. The market, the Guild, and our house: the one with the hound on the door and the roof that leaks.\n\nYou\'ll have the spare room until we find your people. Somebody is looking for you, Sprout. We\'ll find them.',
+    reward: { exp: 0, gold: 20000, keys: 3, tickets: 4, dust: 15 },
+  },
+  l_asking: {
+    giver: 'ilse', level: 100, ch2: true, after: 'l_sprout', name: 'Someone Must Be Looking', goal: { signs: ['l_roll', 'l_temple', 'l_records', 'l_board'], what: 'of the places to ask' },
+    offer: 'Rowan\'s gone to the watch-house. I\'ll take the temple, Juni the records hall, Sorrel the Guild board. Come with each of us and read what they have.\n\nI can\'t explain your memory. I can\'t explain why your cuts heal so slowly, either. But I can tell you this much: somebody, somewhere, is sick with missing you.',
+    done: 'Five days. The watch, the temple, the records hall, the Guild. Nothing. Nobody.\n\n...Rowan says you stay with us. Juni has already moved her boots out of the spare room. Sorrel says you are "interesting", which from Sorrel is practically a hug.\n\nWelcome home, Sprout. For as long as you need one.',
+    reward: { exp: 0, gold: 22000, keys: 3, tickets: 4, dust: 15 },
+  },
+  l_herbs: {
+    giver: 'ilse', level: 100, ch2: true, after: 'l_asking', name: 'Herbs, and What Guards Them', goal: { kill: 10, enemy: 'thornhog', map: 'brightwater' },
+    offer: 'Chores. Everyone in this house has them, and you\'re in this house now.\n\nMine: the yarrow along the Brightwater road. The thornhogs have taken the hedges again. Ten of them, and I can get to the yarrow. Mind the quills.',
+    done: 'Ten, and not a scratch on you. Juni will be furious. She always gets quills in her—\n\nNever mind where. Thank you. Rowan wants you in the morning. Early. I\'m sorry in advance.',
+    reward: { exp: 0, gold: 24000, keys: 3, tickets: 5, dust: 18, item: 5 },
+  },
+  l_run: {
+    giver: 'rowan', level: 100, ch2: true, after: 'l_herbs', name: "Rowan's Morning Run", goal: { reach: 'cairnfold' },
+    offer: 'Every morning, before the market opens, I run to the cairns on the east hills and back. You\'re coming. No, you don\'t get breakfast first. Breakfast is the reward.\n\nIf you see the cairn that walks, leave it. That\'s a Guild contract, and you\'re not on the Guild\'s books. Yet.',
+    done: 'You beat me there. Don\'t tell Juni.\n\nThere was ash on the cairns. Same as the wolves. I don\'t like it.\n\nGo and see Sorrel. He wants you at the glade.',
+    reward: { exp: 0, gold: 24000, keys: 3, tickets: 5, dust: 18 },
+  },
+  l_lesson: {
+    giver: 'sorrel', level: 100, ch2: true, after: 'l_run', name: "Sorrel's Lesson", goal: { sign: 'l_tear' },
+    offer: 'A lesson. Magic in Lacuna is simple: everyone is born with an element and a measure, and the Guild\'s glass reads both. After that you refine your technique. Nobody grows. Nobody.\n\nThe tear in the glade: go and look at it. Properly. Then tell me what you feel. I have studied it for a week and felt nothing. I suspect you will not feel nothing.',
+    done: 'You knew it. Not remembered: knew. Like hearing your own language in a foreign market.\n\nThat tear is not natural, and you came out of it. Tomorrow the Guild reads you at the Telling Glass. Rowan says it\'s routine. Rowan is lying, nicely.',
+    reward: { exp: 0, gold: 24000, keys: 3, tickets: 5, dust: 18 },
+  },
+  l_telling: {
+    giver: 'corve', level: 100, ch2: true, after: 'l_lesson', name: 'The Telling Glass', goal: { sign: 'l_glass' },
+    offer: 'Hands on the glass. Both. Don\'t push; it is not a door.\n\nThe sand answers your element and your measure. A three is a farmhand. A nine is a court mage. Whatever it says, it says for life. That is the law of Solenne, and for most people it is a comfort.',
+    done: 'Three. And no element at all. In twenty years I have never seen sand that did not choose.\n\n(Behind you, Linnet laughs. Dace does not.)\n\nAnd these grains you stirred: they have gone black, and they are standing up, in a line. Sand does not stand up. I am going to write this down, and then I am going to pretend I did not, because some people in this city collect that kind of thing.',
+    reward: { exp: 0, gold: 26000, keys: 4, tickets: 5, dust: 20, item: 5 },
+  },
+  l_vesper: {
+    giver: 'rowan', level: 100, ch2: true, after: 'l_telling', name: 'When It Counts', goal: { kill: 1, boss: 'vesper' },
+    offer: 'A year, Sprout. Can you believe it? You\'ve grown into the house, if not into your boots.\n\nThe ashen wolves are back at the glade, worse than before, and Sorrel says the tear has been humming. We go together, all four of us and you, the way we did the first day.\n\n(The Waygate will take you to the Tear.)',
+    done: 'She stepped in front of you. She didn\'t even think about it. Ilse never thought about the right thing; she just did it.\n\nAnd you. Whatever came out of you when she fell, Sprout, it wasn\'t a three. Vesper saw it too, at the end. He didn\'t run. He just looked surprised.\n\nGo home. Juni\'s there. Sit with her. That\'s what Ilse would tell you to do.',
+    reward: { exp: 0, gold: 40000, keys: 6, tickets: 8, dust: 30, item: 6 },
+  },
+  l_cairn: {
+    giver: 'corve', level: 100, ch2: true, after: 'l_vesper', name: 'Word Gets Around: The Walking Cairn', goal: { kill: 1, boss: 'cairnlord' },
+    offer: 'The Guild has your name on its books now. By deeds, not by the glass. I wrote it in myself.\n\nThree contracts within a day\'s walk of Sunmere. The first: the cairn on Cairnfold that walks. It has stopped looking at the town. It has started coming towards it.',
+    done: 'Ash packed into its seams, like mortar. Someone built that.\n\nThe second contract is on the Brightwater road. The thornhogs there have gone strange.',
+    reward: { exp: 0, gold: 32000, keys: 5, tickets: 6, dust: 25, item: 6 },
+  },
+  l_hogs: {
+    giver: 'corve', level: 100, ch2: true, after: 'l_cairn', name: 'Word Gets Around: Brightwater', goal: { kill: 14, enemy: 'thornhog', map: 'brightwater' },
+    offer: 'Brightwater\'s farmers say the thornhogs have stopped running from dogs. Fourteen of them. Look at their eyes while you do it.',
+    done: 'Grey. Of course they were.\n\nThe third contract is the east road\'s wolves. Juni has asked to go with you. I told her it was your contract. She said that was why.',
+    reward: { exp: 0, gold: 32000, keys: 5, tickets: 6, dust: 25 },
+  },
+  l_east: {
+    giver: 'juni', level: 100, ch2: true, after: 'l_hogs', name: 'Word Gets Around: The East Road', goal: { kill: 14, enemy: 'ashwolf' },
+    offer: 'Corve gave me the map. I\'m coming. Don\'t argue.\n\nI keep thinking: if we\'d gone back to the glade a week sooner. If I\'d seen the ash on that first wolf.\n\n...Anyway. Fourteen ashen wolves, wherever they turn up. Let\'s go.',
+    done: 'Every one of them ash. Sorrel drew a line between the glade, the cairns, Brightwater and the east road, and it makes a ring. Around Sunmere.\n\nAnd there\'s a woman in a grey coat who has watched you all week from the plaza. She left this on our step. It\'s addressed to you. It\'s signed T.',
+    reward: { exp: 0, gold: 34000, keys: 5, tickets: 7, dust: 25 },
+  },
+  l_letter: {
+    giver: 'thessaly', level: 100, ch2: true, after: 'l_east', name: 'An Invitation', goal: { kill: 1, boss: 'circlekeeper' },
+    offer: 'Sit. Not there. There, where the lamp is behind you.\n\nThessaly, of the Ninth Hand: the crown\'s hand that is in no ledger. I will tell you what little we know, and I will hedge every word of it.\n\nVesper was probably a high officer of the Unbound. The Unbound want to call something into this world: something old, that makes the ones who drink from it into more than people. The ash is how they are learning. There is a circle at the north watchtower, and wards around it, and someone who keeps them.\n\nBreak them, and we will see what looks back. You may say no.',
+    done: 'Something vast looked at you. And something in you shut the door on it. I felt that from the foot of the ridge.\n\nIt was a test. I am sorry, and I am not. The Ninth Hand would like you, Sprout, and your Hounds with you. Rowan has already said yes for you, Juni has already said no for him, and Sorrel wants to know if there is a library.\n\nWhat you are, I do not know. I know what you did for that house. That will do, for now.\n\n(End of Chapter 2, Act I.)',
+    reward: { exp: 0, gold: 60000, keys: 8, tickets: 10, dust: 40, item: 6 },
   },
 
   // --- Bram the smith ---------------------------------------------------------

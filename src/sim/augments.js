@@ -28,6 +28,7 @@ export function defaultMods() {
     parryWindow: 1, riposte: 0, reflectDmg: 1, slowDur: 1,
     // Hero stats (fractions: 0.25 = +25%; crit, lifesteal and haste are flat points)
     hpPct: 0, adPct: 0, asPct: 0, msPct: 0, crit: 0, lifesteal: 0, haste: 0,
+    tearBane: 0, // (1.9.5) Tearwoven's four: more to elites, bosses and the Unbound from a Breach
     // Used by talents (sim/talents.js)
     armorPct: 0, asMult: 1, critMult: 0, dmgTaken: 0, lowHpDmg: 0, parryHeal: 0,
     // Subclass traits and talents: Berserker (Bloodied below half health), Bulwark (The Warden's Call, Shield Wall, Bastion)

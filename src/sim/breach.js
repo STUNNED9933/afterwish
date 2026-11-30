@@ -27,6 +27,8 @@ export function breachScale(lv) {
 export const breachWave = (lv) => Math.max(3.2, BREACH.wave - 0.12 * (lv - 1));
 export const breachPer = (lv) => Math.min(7, BREACH.per + Math.floor((lv - 1) / 6));
 export const breachNeed = (lv) => Math.min(50, BREACH.need + Math.floor((lv - 1) / 2));
+/** (1.9.5) The chance a seal also drops a Tearwoven piece for each hero there: from level 10, more as it rises. */
+export const tearwovenChance = (lv) => (lv < 10 ? 0 : Math.min(0.5, 0.1 + 0.02 * (lv - 10)));
 /** Tearglass for sealing a level (before the daily double). */
 export const breachPay = (lv) => 6 + lv;
 
@@ -55,6 +57,7 @@ export const BREACH_SHOP = [
   { id: 'sigil', name: 'Remnant Sigil', desc: "Calls up a beaten boss's Remnant at its altar.", cost: 14, kind: 'misc', misc: 'sigil', n: 1 },
   { id: 'dust', name: '10 Wishdust', desc: 'For reforging.', cost: 10, kind: 'dust', n: 10 },
   { id: 'glass', name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent.', cost: 30, kind: 'misc', misc: 'glass', n: 1 },
+  { id: 'tearwoven', name: 'Tearwoven piece', desc: 'A piece of the Tearwoven set (any class), in a random slot. Needs a level 10 seal.', cost: 60, kind: 'tearwoven', needBest: 10 },
 ];
 export const BREACH_SHOP_BY_ID = Object.fromEntries(BREACH_SHOP.map((s) => [s.id, s]));
 

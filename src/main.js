@@ -1252,7 +1252,7 @@ function start(hot = {}) {
       row.className = 'travel-row breach-row' + (b.hunt ? ' on' : '') + (open ? '' : ' locked');
       row.innerHTML = `<b>Unbound Breaches</b><span class="lv">${glass} Tearglass</span>
         <span>${open
-          ? `Tears the Unbound push through. Stand at one and kill what comes out until it's sealed. Best sealed: <em>level ${b.best || 'none yet'}</em> · today's double pay: ${doubles} of ${BREACH.daily} left${nextM ? ` · level ${nextM.lv} earns ${nextM.label}` : ''}`
+          ? `Tears the Unbound push through. Stand at one and kill what comes out until it's sealed. From level 10 they can drop <em>Tearwoven</em>, a set for any class. Best sealed: <em>level ${b.best || 'none yet'}</em> · today's double pay: ${doubles} of ${BREACH.daily} left${nextM ? ` · level ${nextM.lv} earns ${nextM.label}` : ''}`
           : 'Beat The Unmade (World Tier II) to open these.'}</span>
         ${open ? `<div class="breach-ctl">
           <button type="button" data-b="down" ${b.pick <= 1 ? 'disabled' : ''}>−</button><span class="breach-lv">Level ${b.pick}</span><button type="button" data-b="up" ${b.pick >= b.best + 1 ? 'disabled' : ''}>+</button>
@@ -1269,7 +1269,7 @@ function start(hot = {}) {
       if (open && breachShopOpen) {
         const shop = document.createElement('div');
         shop.className = 'breach-shop';
-        shop.innerHTML = BREACH_SHOP.map((S) => `<button type="button" data-buy="${S.id}" ${glass < S.cost ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${S.cost} Tearglass</em></button>`).join('');
+        shop.innerHTML = BREACH_SHOP.map((S) => `<button type="button" data-buy="${S.id}" ${glass < S.cost || (S.needBest && b.best < S.needBest) ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${S.cost} Tearglass</em></button>`).join('');
         shop.querySelectorAll('[data-buy]').forEach((el) => el.addEventListener('click', () => { applyNow({ type: 'breachBuy', id: el.dataset.buy }); renderTravel(); }));
         list.appendChild(shop);
       }
@@ -6096,6 +6096,10 @@ function start(hot = {}) {
         sfx.levelUp();
         hud.banner(`Breach sealed${ev.first ? ` · new best: level ${ev.lv}` : ''}`, `+${ev.glass} Tearglass${ev.double ? ` (doubled: ${ev.left} more double${ev.left === 1 ? '' : 's'} today)` : ''} · radiant chest${ev.lv >= 10 ? 's' : ''} at the tear`);
         if (mode === 'travel') renderTravel();
+        break;
+      case 'tearwovenDrop':
+        sfx.pickup(5);
+        gearToast(`From the sealed Breach: <span style="color:${RARITIES[ev.item.rarity].color}">${itemName(ev.item)}</span> (Tearwoven set)`, RARITIES[ev.item.rarity].color);
         break;
       case 'breachBought':
         sfx.pickup(ev.item ? ev.item.rarity : 3);

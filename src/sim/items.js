@@ -451,14 +451,28 @@ export const SETS = {
     two: { desc: 'Shatter deals 20% more.', apply: (m) => { m.frostDmg *= 1.2; } },
     four: { desc: 'Shatter chains: each one also Shatters the nearest other enemy within 6 m.', apply: (m) => { m.shatterChain = true; } } },
 };
+// (1.9.5) Tearwoven: cloth from a sealed Breach, for any class. Only from Breaches (level 10 and up) and their exchange.
+SETS.tearwoven = { name: 'Tearwoven', cls: null, any: true,
+  two: { desc: '+8% attack damage, and crits deal a further 10% damage.', apply: (m) => { m.adPct += 0.08; m.critMult += 0.1; } },
+  four: { desc: 'Unbound Bane: 20% more damage to elites, bosses and anything that came through a Breach.', apply: (m) => { m.tearBane += 0.2; } } };
 export const SET_IDS = Object.keys(SETS);
+const TEAR_PIECE = { helm: 'Hood', chest: 'Coat', boots: 'Boots', ring: 'Band' };
+/** (1.9.5) A Tearwoven piece: Ancient, any slot; a weapon is the wearer's class's. */
+export function rollTearwoven(rng, ilvl, cls) {
+  const slot = SLOTS[Math.floor(rng() * SLOTS.length)];
+  const item = rollItem(rng, ilvl, { weights: RARITIES.map((_, i) => (i === SET_RARITY ? 1 : 0)), slot, cls });
+  item.set = 'tearwoven';
+  if (slot === 'weapon') item.cls = cls;
+  item.name = `Tearwoven ${slot === 'weapon' ? SET_WEAPON[cls] : TEAR_PIECE[slot]}`;
+  return item;
+}
 const SET_PIECE = { helm: 'Crown', chest: 'Mantle', boots: 'Treads', ring: 'Seal' };
 const SET_WEAPON = { warrior: 'Blade', archer: 'Longbow', rogue: 'Fangs', mage: 'Staff' };
 export const SET_RARITY = 5; // Ancient
 
 /** A set piece for a class: usually of its current subclass's set, sometimes the other one. */
 export function rollSetPiece(rng, ilvl, cls, spec = null) {
-  const mine = SET_IDS.filter((id) => SETS[id].cls === cls);
+  const mine = SET_IDS.filter((id) => SETS[id].cls === cls && !SETS[id].any);
   if (!mine.length) return null;
   const pick = spec && mine.some((id) => SETS[id].spec === spec) && rng() < 0.7 ? mine.find((id) => SETS[id].spec === spec) : mine[Math.floor(rng() * mine.length)];
   const slot = SLOTS[Math.floor(rng() * SLOTS.length)];

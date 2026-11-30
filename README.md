@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Tearwoven (1.9.5)
+
+- **A new gear set for any class**, only from Unbound Breaches. From level 10, each seal has a chance to drop a piece (10%, rising to 50% by level 30). The Breach exchange also sells a random piece for 60 Tearglass once you've sealed level 10.
+- **2 pieces:** +8% attack damage, and crits deal a further 10% damage. **4 pieces:** *Unbound Bane*, 20% more damage to elites, bosses and anything that came through a Breach.
+- It's Ancient like the class sets, so whether it beats your current pieces depends on your build.
+
 ### The Frostlight Festival (1.9.4)
 
 - **A winter event, 1 December to 5 January.** Haven strings up little lights round its square and the snow comes in.

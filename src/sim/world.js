@@ -53,7 +53,8 @@ function migrateBuilds(saved) {
   return out;
 }
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
-import { BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
+import { rollTearwoven } from './items.js';
+import { tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
@@ -713,7 +714,7 @@ export class World {
     const sets = setCounts(this.player.equipped);
     for (const id in sets) {
       const set = SETS[id];
-      if (!set || set.cls !== this.cls) continue;
+      if (!set || (set.cls !== this.cls && !set.any)) continue; // (1.9.5) Tearwoven is any class's
       if (sets[id] >= 2) set.two.apply(m);
       if (sets[id] >= 4) set.four.apply(m);
     }
@@ -6468,6 +6469,12 @@ export class World {
       b.sealed++;
       const glass = breachPay(ev.lv) * (double ? 2 : 1);
       this.giveMisc('tearglass', glass);
+      if (this.rng() < tearwovenChance(ev.lv)) {
+        // (1.9.5) the cloth the tear leaves behind: a Tearwoven piece
+        const item = rollTearwoven(this.rng, Math.max(1, p.level), this.cls);
+        if (!this.autoTake(item)) { if (p.bag.length < this.bagSize(p)) p.bag.push(item); else this.emit('bagFull'); }
+        this.emit('tearwovenDrop', { item });
+      }
       const first = ev.lv > b.best;
       if (first) b.best = ev.lv;
       if (b.pick === ev.lv) b.pick = Math.min(b.best + 1, ev.lv + 1); // the next one up, next time
@@ -6492,10 +6499,15 @@ export class World {
     const p = this.player;
     const S = BREACH_SHOP_BY_ID[id];
     if (!S) return;
+    if (S.needBest && (p.breach.best || 0) < S.needBest) return;
     if (!((p.misc.tearglass || 0) >= S.cost)) return this.emit('cantAfford');
-    if (S.kind === 'gear' && p.bag.length >= this.bagSize(p)) return this.emit('bagFull');
+    if ((S.kind === 'gear' || S.kind === 'tearwoven') && p.bag.length >= this.bagSize(p)) return this.emit('bagFull');
     p.misc.tearglass -= S.cost;
-    if (S.kind === 'gear') {
+    if (S.kind === 'tearwoven') {
+      const item = rollTearwoven(this.rng, Math.max(1, p.level), this.cls);
+      if (!this.autoTake(item)) p.bag.push(item);
+      this.emit('breachBought', { id, name: S.name, item });
+    } else if (S.kind === 'gear') {
       const item = rollItem(this.rng, Math.max(1, p.level), { weights: S.weights, cls: this.cls });
       if (!this.autoTake(item)) p.bag.push(item);
       this.emit('breachBought', { id, name: S.name, item });
@@ -11076,7 +11088,8 @@ export class World {
     if (this.twist === 'glass') dmg *= 1.5; // (0.60) Glass Cannon
     if (p.wished && p.wished.power) dmg *= 1 + 0.4 * p.wished.power; // the Asker's power (0.40)
     if (p.edricT > 0) dmg *= 1 + 0.12 * this.pot('edric') * (p.edricStacks || 0); // Edric's Sword (0.47); (0.65) stars
-    if (this.mods.bluetrim && p.hp > p.stats.maxHp * 0.7) dmg *= 1 + 0.18 * this.pot('bluetrim'); // Edric's Colours (0.61.5: 18% above 70%)
+    if (this.mods.bluetrim && p.hp > p.stats.maxHp * 0.7) dmg *= 1 + 0.18 * this.pot('bluetrim');
+    if (this.mods.tearBane > 0 && (e.elite || e.def.boss || e.breach)) dmg *= 1 + this.mods.tearBane; // (1.9.5) Tearwoven // Edric's Colours (0.61.5: 18% above 70%)
     if (opts.basic && !opts.noTail && this.mods.tailwind > 0 && (p.rushT > 0 || p.hurricaneT > 0 || this.galeAlways())) {
       // Tailwind (Windrunner): on-hit damage (before the crit roll since 0.43, so it crits too), and the next roll comes sooner.
       const k = opts.tails ?? 1; // (0.81.5) a folded volley carries the Tailwind of every arrow in it

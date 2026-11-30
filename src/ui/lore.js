@@ -142,6 +142,7 @@ const PAST = {
 
 // --- set pieces: the company that wore them ----------------------------------
 const SET_LORE = {
+  tearwoven: 'Tearwoven: cloth that came through a Breach as it was sealed, still warm at the edges. Whoever wove it is on the other side. It fits anyone who wears it, which is the unsettling part.',
   bloodbound: 'Bloodbound: the kit of Corran\'s company, the soldiers who never forgave the gate. Every piece is stamped with the same oath, and none of them has ever been allowed to forget it.',
   wardstone: 'Wardstone: cut from the first wall of the Keep, which was old before the Keep was built on it. Stone remembers being stood behind.',
   farsight: 'Farsight: the gear of the Queen\'s huntresses, who watched the borders from the high places and saw everything coming. Including, in the end, the star.',

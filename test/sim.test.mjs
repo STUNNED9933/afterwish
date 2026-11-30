@@ -7126,4 +7126,29 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   for (let i = 0; i < 70; i++) off.bountyEvent('kill', { map: 'greenwood' });
   check('Festival (1.9.4): nothing when it is not on', !(off.player.misc.lantern > 0));
 }
+// (1.9.5) Tearwoven: a set for any class, from Breaches
+{
+  const { geared } = await import('./balance.mjs');
+  const { rollTearwoven, rollSetPiece, SLOTS } = await import('../src/sim/items.js');
+  const { tearwovenChance } = await import('../src/sim/breach.js');
+  let seed = 3;
+  const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let never = true;
+  for (let i = 0; i < 200; i++) if (rollSetPiece(rng, 90, ['warrior', 'archer', 'rogue', 'mage'][i % 4]).set === 'tearwoven') never = false;
+  check('Tearwoven (1.9.5): never from the ordinary set drops', never);
+  for (const cls of ['mage', 'rogue']) {
+    const w = new World({ seed: 9, mode: 'explore', cls, save: geared(cls, 100, 6) });
+    const p = w.player;
+    w.step(CONFIG.TICK);
+    const ad0 = p.stats.ad;
+    for (const slot of ['helm', 'chest', 'boots', 'ring']) {
+      let it;
+      do it = rollTearwoven(rng, 100, cls); while (it.slot !== slot);
+      p.equipped[slot] = it;
+    }
+    w.recalcStats();
+    check(`Tearwoven (1.9.5): four pieces work for a ${cls}: Unbound Bane`, w.mods.tearBane === 0.2 && w.mods.adPct >= 0.08);
+  }
+  check('Tearwoven (1.9.5): Breaches from level 10 drop it, more as they rise', tearwovenChance(9) === 0 && tearwovenChance(10) > 0 && tearwovenChance(30) > tearwovenChance(10));
+}
 process.exit(failed ? 1 : 0);

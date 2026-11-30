@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Cold Hands (1.5.6)
+
+- **A ninth tale: Cold Hands**, for Wren (after What the Glass Took). Her frost came back, but quiet. She wants to let it go properly, up among the frostbells where she can't freeze anyone's washing. The golems up there wake at the noise, so you keep them off her while she works. Dace turns up at the end, just walking past, two hours from town, with soup. The hollow stays white with frost afterwards. (A Silver Sash, Second-Best, a chest piece)
+- **Wren and Dace stay at the Silver Sash's door** afterwards, with a word each for you (F).
+- **Duchess bleats**: when you show her the clover, when you call her, and now and then while she eats. You can call the goat in the east meadow before Benno has asked you to (she ignores you).
+- **More for Sunmere to talk about**: the frozen horse trough, and Benno's goat coming home.
+
 ### Pell's run, and people who stay (1.5.5)
 
 - **Pell's run.** Once you've got his kite back, Pell has a route he'd take if he were allowed on roofs. Start at the chalk line by him: up the barrels onto the cooper's roof, then down and across the plaza to the well, the tavern's sign, the chalk Hounds, and back to Pell. A gold hoop and a column of light mark each checkpoint. Your best time is kept, and bronze (30 s), silver (22 s) and gold (17 s) are each worth experience the first time.

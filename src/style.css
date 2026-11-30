@@ -1661,3 +1661,26 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .travel-row.nightmare-row.on b { color: #ff8a9a; }
 #boss-box.nightmare { filter: drop-shadow(0 0 8px rgba(230, 50, 70, 0.7)); }
 #boss-box.nightmare #boss-name::after { content: ' · NIGHTMARE'; color: #ff6a7a; font-size: 0.8em; letter-spacing: 2px; }
+
+/* (1.9.1) Unbound Breaches on the Waygate */
+.travel-row.breach-row { border-color: rgba(255, 122, 42, 0.45); cursor: default; }
+.travel-row.breach-row:hover { border-color: rgba(255, 140, 60, 0.8); background: rgba(255, 122, 42, 0.06); }
+.travel-row.breach-row.on { background: linear-gradient(90deg, rgba(150, 60, 20, 0.4), rgba(50, 20, 10, 0.3)); border-color: #ff8a3a; }
+.travel-row.breach-row.on b { color: #ffb070; }
+.travel-row.breach-row.locked { opacity: 0.5; }
+.travel-row.breach-row .lv { color: #ff9a4a; }
+.travel-row.breach-row em { font-style: normal; color: #ffc48a; }
+.breach-ctl { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; flex-wrap: wrap; }
+.breach-ctl button { font: 600 14px var(--body); color: var(--bone); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+.breach-ctl button:hover:not(:disabled) { border-color: #ff9a4a; }
+.breach-ctl button:disabled { opacity: 0.35; cursor: default; }
+.breach-ctl .breach-lv { min-width: 64px; text-align: center; color: #ffc48a !important; font-weight: 700; }
+.breach-ctl .breach-hunt { margin-left: 8px; }
+.travel-row.breach-row.on .breach-hunt { border-color: #ff8a3a; background: rgba(255, 122, 42, 0.25); }
+.breach-shop { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 0 8px; }
+.breach-shop button { display: grid; text-align: left; gap: 2px; padding: 6px 10px; background: rgba(40, 18, 10, 0.6); border: 1px solid rgba(255, 122, 42, 0.35); border-radius: 4px; color: var(--bone); cursor: pointer; }
+.breach-shop button:hover:not(:disabled) { border-color: #ff9a4a; }
+.breach-shop button:disabled { opacity: 0.45; cursor: default; }
+.breach-shop b { font: 600 15px var(--body); }
+.breach-shop span { font-size: 13px; color: var(--muted); }
+.breach-shop em { font-style: normal; font-size: 13px; color: #ff9a4a; }

@@ -28,6 +28,7 @@ import { MAPS, MAP_IDS } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
 import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker } from './ui/stickers.js';
+import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
@@ -1165,6 +1166,7 @@ function start(hot = {}) {
     root.appendChild(box);
   }
 
+  let breachShopOpen = false; // (1.9.1)
   function renderTravel() {
     if (travelGate) return renderCrossing(travelGate);
     renderDeep();
@@ -1186,6 +1188,39 @@ function start(hot = {}) {
         renderTravel();
       });
       list.appendChild(nm);
+    }
+    if (p.breach) {
+      // (1.9.1) Unbound Breaches: the level to open, hunting them, and the exchange for what they pay
+      const b = p.breach;
+      const open = (p.worldTier || 1) >= 2;
+      const glass = (p.misc && p.misc.tearglass) || 0;
+      const doubles = b.day === dayIndex(Date.now()) ? Math.max(0, BREACH.daily - b.today) : BREACH.daily;
+      const nextM = BREACH_MILESTONES.find((m) => b.best < m.lv);
+      const row = document.createElement('div');
+      row.className = 'travel-row breach-row' + (b.hunt ? ' on' : '') + (open ? '' : ' locked');
+      row.innerHTML = `<b>Unbound Breaches</b><span class="lv">${glass} Tearglass</span>
+        <span>${open
+          ? `Tears the Unbound push through. Stand at one and kill what comes out until it's sealed. Best sealed: <em>level ${b.best || 'none yet'}</em> · today's double pay: ${doubles} of ${BREACH.daily} left${nextM ? ` · level ${nextM.lv} earns ${nextM.label}` : ''}`
+          : 'Beat The Unmade (World Tier II) to open these.'}</span>
+        ${open ? `<div class="breach-ctl">
+          <button type="button" data-b="down" ${b.pick <= 1 ? 'disabled' : ''}>−</button><span class="breach-lv">Level ${b.pick}</span><button type="button" data-b="up" ${b.pick >= b.best + 1 ? 'disabled' : ''}>+</button>
+          <button type="button" data-b="hunt" class="breach-hunt">${b.hunt ? 'Hunting: ON' : 'Hunt Breaches'}</button>
+          <button type="button" data-b="shop">Exchange${breachShopOpen ? ' ▴' : ' ▾'}</button>
+        </div>` : ''}`;
+      if (open) {
+        row.querySelector('[data-b="down"]').addEventListener('click', () => { applyNow({ type: 'breach', pick: b.pick - 1 }); renderTravel(); });
+        row.querySelector('[data-b="up"]').addEventListener('click', () => { applyNow({ type: 'breach', pick: b.pick + 1 }); renderTravel(); });
+        row.querySelector('[data-b="hunt"]').addEventListener('click', () => { applyNow({ type: 'breach', hunt: !b.hunt }); renderTravel(); });
+        row.querySelector('[data-b="shop"]').addEventListener('click', () => { breachShopOpen = !breachShopOpen; renderTravel(); });
+      }
+      list.appendChild(row);
+      if (open && breachShopOpen) {
+        const shop = document.createElement('div');
+        shop.className = 'breach-shop';
+        shop.innerHTML = BREACH_SHOP.map((S) => `<button type="button" data-buy="${S.id}" ${glass < S.cost ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${S.cost} Tearglass</em></button>`).join('');
+        shop.querySelectorAll('[data-buy]').forEach((el) => el.addEventListener('click', () => { applyNow({ type: 'breachBuy', id: el.dataset.buy }); renderTravel(); }));
+        list.appendChild(shop);
+      }
     }
     // From a waystone: the other waystones on this map come first (only you go there).
     const here = $('travel-here');
@@ -5550,7 +5585,7 @@ function start(hot = {}) {
         break;
       case 'stickerUnlocked':
         // (1.9) a boss beaten on Nightmare: its sticker
-        hud.banner('Sticker earned', `${ev.name}: for beating ${ev.boss} on Nightmare. Press X to use it.`);
+        hud.banner('Sticker earned', `${ev.name}: ${ev.why || `for beating ${ev.boss} on Nightmare`}. Press X to use it.`);
         sfx.levelUp();
         break;
       case 'nightmare':
@@ -5954,7 +5989,10 @@ function start(hot = {}) {
         break;
       case 'eventStart':
         sfx.wave(false);
-        if (ev.kind === 'meteor') {
+        if (ev.kind === 'breach') {
+          hud.banner('An Unbound Breach', `It's torn open on ${ev.map}. Follow the orange pillar and stand at it to start.`);
+          hintOnce('breach', 'An Unbound Breach: follow the orange pillar (and the red dot on the minimap). Stand in its ring, then kill what comes through until it is sealed. Stay close: leave it alone too long and it collapses.', 10);
+        } else if (ev.kind === 'meteor') {
           hud.banner('A meteor is falling', `On ${ev.map}: something will crawl out of it. Clear the crater for a radiant chest.`);
           hintOnce('meteor', 'World event: a meteor. Follow the orange pillar of light (and the orange dot on the minimap); clear the pack that comes out for a radiant chest.', 9);
         } else {
@@ -5965,14 +6003,40 @@ function start(hot = {}) {
       case 'meteorLands':
         sfx.slam();
         break;
+      case 'breachStart':
+        hud.banner(`Breach, level ${ev.lv}`, `Seal it in ${ev.secs} seconds: kill what comes through. Its captain comes at half.`);
+        sfx.wave(true);
+        break;
+      case 'breachCaptain':
+        hud.feedText('An Unbound Captain is through. The Breach won\'t seal until it falls.');
+        sfx.slam();
+        break;
+      case 'breachSealed':
+        sfx.levelUp();
+        hud.banner(`Breach sealed${ev.first ? ` · new best: level ${ev.lv}` : ''}`, `+${ev.glass} Tearglass${ev.double ? ` (doubled: ${ev.left} more double${ev.left === 1 ? '' : 's'} today)` : ''} · radiant chest${ev.lv >= 10 ? 's' : ''} at the tear`);
+        if (mode === 'travel') renderTravel();
+        break;
+      case 'breachBought':
+        sfx.pickup(ev.item ? ev.item.rarity : 3);
+        if (ev.item) gearToast(`Unbound Cache: <span style="color:${RARITIES[ev.item.rarity].color}">${itemName(ev.item)}</span>`, RARITIES[ev.item.rarity].color);
+        else hud.feedText(`Bought: ${ev.name}.`);
+        break;
+      case 'breachSet':
+        if (ev.hunt !== undefined && mode !== 'travel') hud.hint(ev.hunt ? 'Hunting Breaches: one opens soon after you arrive on any map out in the world, and again after each ends.' : 'No longer hunting Breaches.', 6);
+        break;
       case 'shrineStart':
         hud.banner('Hold the shrine', `${ev.secs} seconds. Stay in the ring.`);
         break;
       case 'eventDone':
         sfx.levelUp();
+        if (ev.kind === 'breach') break; // (1.9.1) said by breachSealed
         hud.banner(ev.kind === 'meteor' ? 'The crater is quiet' : 'The shrine holds', ev.kind === 'meteor' ? 'A radiant chest waits in it' : `A radiant chest · +${ev.dust} Wishdust · +${ev.tickets} shards`);
         break;
       case 'eventFail':
+        if (ev.kind === 'breach') {
+          hud.feedText(ev.faded ? 'The Breach closed again before anyone came.' : ev.left ? 'The Breach collapsed: nobody stayed to hold it.' : 'Out of time: the Breach closed on its own, and the Unbound pulled back.');
+          break;
+        }
         hud.feedText(ev.kind === 'meteor' ? 'The meteor pack scattered.' : ev.faded ? 'The shrine went dark again.' : 'The shrine went dark: no one held it.');
         break;
       case 'merchantArrive':

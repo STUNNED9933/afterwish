@@ -2875,7 +2875,7 @@ export class Renderer {
       this.eventView = null;
       this.eventKey = key;
       if (ev) {
-        const color = ev.kind === 'shrine' ? 0xffd27a : 0xff8a3a;
+        const color = ev.kind === 'shrine' ? 0xffd27a : ev.kind === 'breach' ? 0xff5a2a : 0xff8a3a;
         const g = new THREE.Group();
         const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
         ring.scale.setScalar(ev.r);
@@ -2883,6 +2883,25 @@ export class Renderer {
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 14, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
         beam.position.y = 7;
         g.add(ring, beam);
+        if (ev.kind === 'breach') {
+          // (1.9.1) the tear itself: a ragged black slit with burning edges, turned to the camera, and a seal ring
+          const tex = this.tearTexture || (this.tearTexture = makeTearTexture());
+          tex.userData.keep = true;
+          const tear = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+          tear.position.y = 2.9;
+          const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 7.5), new THREE.MeshBasicMaterial({ map: tex, color: 0xff6a2a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          glow.position.y = 2.9;
+          const seal = new THREE.Mesh(new THREE.RingGeometry(ev.r - 0.35, ev.r, 64, 1, 0, 0.001).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+          seal.position.y = 0.08;
+          const light = new THREE.PointLight(0xff6a2a, 40, 14, 1.8);
+          light.position.y = 3;
+          g.add(tear, glow, seal, light);
+          g.userData.tear = tear;
+          g.userData.glow = glow;
+          g.userData.seal = seal;
+          g.userData.sealAt = 0;
+          beam.scale.set(0.6, 1, 0.6);
+        }
         if (ev.kind === 'shrine') {
           const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x9a8f7a, emissive: 0xffd27a, emissiveIntensity: 0.3 }));
           stone.position.y = 1.1;
@@ -2893,6 +2912,20 @@ export class Renderer {
         this.eventView = g;
         g.userData.ring = ring;
         g.userData.beam = beam;
+      }
+    }
+    if (this.eventView && ev && ev.kind === 'breach') {
+      const u = this.eventView.userData;
+      const yaw = Math.atan2(this.camera.position.x - ev.x, this.camera.position.z - ev.z);
+      u.tear.rotation.y = u.glow.rotation.y = yaw;
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 5.3) * Math.sin(this.time * 2.1);
+      u.glow.material.opacity = 0.25 + 0.25 * pulse;
+      const sealK = Math.max(0, Math.min(1, ev.seal || 0));
+      u.tear.scale.set(1 - 0.75 * sealK, 1 - 0.35 * sealK, 1); // it narrows as it is sealed
+      if (Math.abs(sealK - u.sealAt) > 0.004) {
+        u.sealAt = sealK;
+        u.seal.geometry.dispose();
+        u.seal.geometry = new THREE.RingGeometry(ev.r - 0.35, ev.r, 64, 1, Math.PI / 2, -Math.max(0.001, sealK * Math.PI * 2)).rotateX(-Math.PI / 2);
       }
     }
     if (this.eventView && ev) {
@@ -5027,4 +5060,56 @@ export class Renderer {
     this.camTarget.set(0, 0, 0);
     this.hoverId = null;
   }
+}
+
+
+/** (1.9.1) A Breach: a ragged slit, black at the heart, with burning orange edges. Made once. */
+function makeTearTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 256;
+  const g = cv.getContext('2d');
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const left = [], right = [];
+  for (let i = 0; i <= 16; i++) {
+    const y = 12 + (i / 16) * 232;
+    const w = Math.sin((i / 16) * Math.PI) * 30 + 2;
+    const j = (rnd() - 0.5) * 16;
+    left.push([64 - w + j, y]);
+    right.push([64 + w + j * 0.6 + (rnd() - 0.5) * 8, y]);
+  }
+  const path = () => {
+    g.beginPath();
+    g.moveTo(left[0][0], left[0][1]);
+    for (const [x, y] of left) g.lineTo(x, y);
+    for (let i = right.length - 1; i >= 0; i--) g.lineTo(right[i][0], right[i][1]);
+    g.closePath();
+  };
+  g.shadowColor = '#ff6a1a';
+  g.shadowBlur = 18;
+  path();
+  g.lineWidth = 7;
+  g.strokeStyle = '#ff8a2a';
+  g.stroke();
+  g.shadowBlur = 0;
+  const grad = g.createLinearGradient(30, 0, 98, 0);
+  grad.addColorStop(0, '#2a0a10');
+  grad.addColorStop(0.5, '#050208');
+  grad.addColorStop(1, '#2a0a10');
+  path();
+  g.fillStyle = grad;
+  g.fill();
+  path();
+  g.lineWidth = 2.5;
+  g.strokeStyle = '#ffe0a0';
+  g.stroke();
+  // a few far lights inside: the ranks waiting
+  for (let i = 0; i < 9; i++) {
+    g.fillStyle = `rgba(255, ${120 + Math.floor(rnd() * 80)}, 40, ${0.5 + rnd() * 0.4})`;
+    g.fillRect(56 + (rnd() - 0.5) * 24, 60 + rnd() * 140, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }

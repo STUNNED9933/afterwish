@@ -7018,4 +7018,50 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Nightmare (1.9): its first Nightmare fall earns its sticker, kept in the save', p.stickers.includes(STICKER_OF_BOSS[b.type]) && new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) }).player.stickers.includes(STICKER_OF_BOSS[b.type]));
   }
 }
+// (1.9.1) Unbound Breaches
+{
+  const { geared } = await import('./balance.mjs');
+  const { BREACH, breachNeed } = await import('../src/sim/breach.js');
+  const save = geared('warrior', 100, 6);
+  save.worldTier = 3;
+  const w = new World({ seed: 77, mode: 'explore', cls: 'warrior', save });
+  const p = w.player;
+  p.worldTier = 3;
+  w.step(CONFIG.TICK);
+  w.command({ type: 'breach', hunt: true }); w.step(CONFIG.TICK);
+  w.loadMap('greenwood', 'town');
+  for (let i = 0; i < Math.ceil((BREACH.delay + 1) / CONFIG.TICK) && !w.happening; i++) w.step(CONFIG.TICK);
+  const ev = w.happening;
+  check('Breaches (1.9.1): hunting them, one opens soon after you arrive', ev && ev.kind === 'breach' && ev.lv === 1, ev && ev.kind);
+  if (ev) {
+    p.x = ev.x + 1; p.z = ev.z;
+    p.invuln = 1e9;
+    let started = false, captain = false, steps = 0;
+    while (w.happening && steps++ < 4000) {
+      w.step(CONFIG.TICK);
+      p.hp = p.stats.maxHp;
+      p.idleT = 0;
+      p.x = ev.x + 1; p.z = ev.z;
+      if (ev.state === 'fight') started = true;
+      if (ev.captain) captain = true;
+      for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead && e.hp > 0) { e.hp = 1; w.hitEnemy(e, 1e9, {}); } }
+    }
+    check('Breaches (1.9.1): stand at it and it starts; a captain comes through at half', started && captain);
+    check('Breaches (1.9.1): sealed, it pays Tearglass (double for the day\'s first), and the next level opens', !w.happening && (p.misc.tearglass || 0) >= 14 && p.breach.best === 1 && p.breach.pick === 2 && p.breach.today === 1, `${p.misc.tearglass} glass, best ${p.breach.best}, pick ${p.breach.pick}`);
+    const kept = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) }).player;
+    check('Breaches (1.9.1): your best and the hunt are kept in the save', kept.breach.best === 1 && kept.breach.hunt && kept.misc.tearglass === p.misc.tearglass);
+    const bag = p.bag.length, glass = p.misc.tearglass;
+    p.misc.tearglass = 100;
+    w.command({ type: 'breachBuy', id: 'cache' }); w.step(CONFIG.TICK);
+    const got = p.bag.length > bag || Object.values(p.equipped || {}).some(Boolean);
+    check('Breaches (1.9.1): the exchange sells an Unbound Cache for Tearglass', p.misc.tearglass === 76 && got);
+    p.misc.tearglass = glass;
+    // the levels climb: a level 12 breach is much tougher and needs more kills
+    check('Breaches (1.9.1): higher levels need more', breachNeed(12) > breachNeed(1));
+  }
+  const low = new World({ seed: 77, mode: 'explore', cls: 'warrior', save: geared('warrior', 40, 3) });
+  low.step(CONFIG.TICK);
+  low.command({ type: 'breach', hunt: true }); low.step(CONFIG.TICK);
+  check('Breaches (1.9.1): locked until World Tier II', !low.player.breach.hunt);
+}
 process.exit(failed ? 1 : 0);

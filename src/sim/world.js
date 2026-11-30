@@ -53,12 +53,15 @@ function migrateBuilds(saved) {
   return out;
 }
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
+import { BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex } from './breach.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { dAtan2, dCos, dExp, dHypot, dSin } from './dmath.js';
 
 const TAU = Math.PI * 2;
 const MAPS_START = 'town'; // exploration always begins, and you always wake up, in town
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
+/** (1.9.1) the heroes standing (and alive) within rad of an event */
+const near2 = (w, ev, rad) => w.heroes.filter((h) => !h.player.dead && dist(h.player.x, h.player.z, ev.x, ev.z) <= rad);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Signed smallest difference between two angles. */
@@ -102,7 +105,7 @@ const KEEP_CMDS = ['keepPossess', 'keepStatue', 'keepOffer', 'keepStatueSkill', 
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
+const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -560,6 +563,7 @@ export class World {
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
       nightmare: !!save?.nightmare, // (1.9) bosses on Nightmare
       nightmareKills: save?.nightmareKills && typeof save.nightmareKills === 'object' ? Object.fromEntries(Object.entries(save.nightmareKills).filter(([k, v]) => STICKER_OF_BOSS[k] && Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.floor(v))])) : {},
+      breach: cleanBreach(save?.breach), // (1.9.1) Unbound Breaches: best level sealed, the level picked, the daily double
       emote: null, // (1.9) { id, at, until } what the hero is doing to say something
       sticker: null, // (1.9) { id, until } over their head
       beyondExp: Math.max(0, Math.floor(Number(save?.beyondExp) || 0)),
@@ -839,6 +843,7 @@ export class World {
       stickers: (p.stickers || []).slice(), // (1.9)
       nightmare: !!p.nightmare,
       nightmareKills: Object.assign({}, p.nightmareKills || {}),
+      breach: Object.assign({}, p.breach || {}), // (1.9.1)
       beyondExp: p.beyondExp || 0,
       beyondPts: p.beyondPts || 0,
       tierMax: p.tierMax,
@@ -994,6 +999,18 @@ export class World {
         // (1.9) a sticker over your head, if it is yours
         if (!hasSticker(p, c.id) || (p.sticker && this.time - p.sticker.at < STICKER_GAP)) continue;
         p.sticker = { id: c.id, at: this.time, until: this.time + STICKER_TIME };
+        continue;
+      }
+      if (c.type === 'breach') {
+        // (1.9.1) the Breach level to open, and whether to open one on the next map out in the world
+        const b = p.breach;
+        if (c.pick != null) b.pick = Math.max(1, Math.min(b.best + 1, Math.floor(Number(c.pick) || 1)));
+        if (c.hunt != null) b.hunt = !!c.hunt && this.breachUnlocked(p);
+        this.emit('breachSet', { pick: b.pick, hunt: b.hunt });
+        continue;
+      }
+      if (c.type === 'breachBuy') {
+        this.breachBuy(c.id);
         continue;
       }
       if (c.type === 'nightmare') {
@@ -6116,9 +6133,15 @@ export class World {
   startEvent(kind) {
     if (this.happening || this.mode !== 'explore' || this.trial || this.map.safe || this.instanced() || !this.map.portals || !this.map.portals.length) return null;
     const rng = this.streamRng('event', this.surpriseN++);
-    const c = this.spotAway(rng, 18, 28);
+    if (kind === 'breach' && !this.breachHere()) return null;
+    const c = kind === 'breach' ? this.spotAway(rng, 12, 20) : this.spotAway(rng, 18, 28);
     if (!c) return null;
-    if (kind === 'meteor') {
+    if (kind === 'breach') {
+      // (1.9.1) an Unbound Breach, at the level the party's leader picked
+      const lead = this.heroes[0].player;
+      const lv = Math.max(1, Math.min((lead.breach.best || 0) + 1, lead.breach.pick || 1));
+      this.happening = { kind, x: c.x, z: c.z, r: BREACH.r, state: 'waiting', t: BREACH.wait, lv, ids: [], killed: 0, need: breachNeed(lv), seal: 0, next: 1.5, grace: BREACH.grace, captain: 0, left: 0 };
+    } else if (kind === 'meteor') {
       const M = EVENTS.meteor;
       this.happening = { kind, x: c.x, z: c.z, r: M.r, state: 'falling', t: M.warn, ids: [], left: 0 };
       this.falls.push({ x: c.x, z: c.z, r: M.hit, t: 0, dur: M.warn, dmg: 40 * enemyScale(Math.max(1, this.map.level || 1)).dmg * M.impact, level: this.map.level || 1, srcId: null, tele: null });
@@ -6147,15 +6170,30 @@ export class World {
     if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.instanced()) return;
     const ev = this.happening;
     if (!ev) {
+      // (1.9.1) hunting Breaches: one opens soon after you arrive, and again a little after each ends
+      const lead = this.heroes[0].player;
+      if (lead.breach && lead.breach.hunt && this.breachHere()) {
+        this.breachDelay = (this.breachDelay ?? BREACH.delay) - dt;
+        if (this.breachDelay <= 0) {
+          this.breachDelay = BREACH.again;
+          if (this.startEvent('breach')) return;
+          this.breachDelay = 3; // nowhere clear to open it yet: try again soon
+        }
+        return;
+      }
       this.eventClock -= dt;
       if (this.eventClock <= 0) {
         this.eventClock = this.map.wilds ? WILDS.events : EVENTS.every;
         const r = this.streamRng('eventRoll', this.surpriseN++);
-        if (r() < (this.map.wilds ? WILDS.eventChance : EVENTS.chance)) this.startEvent(r() < 0.5 ? 'meteor' : 'shrine');
+        if (r() < (this.map.wilds ? WILDS.eventChance : EVENTS.chance)) {
+          const k = r();
+          this.startEvent(this.breachHere() && k < 0.34 ? 'breach' : k < 0.67 ? 'meteor' : 'shrine'); // (1.9.1) Breaches open by themselves too, where they can
+        }
       }
       return;
     }
     const near = (rad) => this.heroes.filter((h) => !h.player.dead && dist(h.player.x, h.player.z, ev.x, ev.z) <= rad);
+    if (ev.kind === 'breach') return this.stepBreach(ev, dt, near);
     if (ev.kind === 'meteor') {
       const M = EVENTS.meteor;
       if (ev.state === 'falling') {
@@ -6228,6 +6266,159 @@ export class World {
       this.eventCredit(ev, ev.r + 6);
       this.emit('eventDone', { kind: 'shrine', x: ev.x, z: ev.z, dust: S.dust, tickets: S.tickets });
       this.happening = null;
+    }
+  }
+
+  // =========================================================================
+  // Unbound Breaches (1.9.1)
+  // =========================================================================
+  /** Has this hero opened the Breaches? From World Tier II (The Unmade beaten). */
+  breachUnlocked(p) {
+    return (p.worldTier || 1) >= 2;
+  }
+
+  /** Can a Breach open on this map? Out in the world, from World Tier II, or anywhere in Lacuna. */
+  breachHere() {
+    const m = this.map;
+    if (this.mode !== 'explore' || this.trial || !m || m.safe || m.bossOnly || this.instanced() || !m.portals || !m.portals.length) return false;
+    return this.breachUnlocked(this.heroes[0].player) && (this.worldTier() >= 2 || !!m.lacuna);
+  }
+
+  /** One of the Unbound through the tear, at this Breach's level. */
+  breachSpawn(ev, type, a, d) {
+    const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
+    const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : this.map.level || 1);
+    const e = this.spawnCamp({ type, respawn: 1e9 }, { def: { x: c.x, z: c.z, level, type } });
+    const sc = breachScale(ev.lv);
+    e.maxHp = e.hp = Math.round(e.maxHp * sc.hp);
+    e.dmgMult = (e.dmgMult || 1) * sc.dmg;
+    if (!e.elite && this.rng() < sc.elite) this.makeElite(e, sc.affixes);
+    e.home = null;
+    e.aggro = true;
+    e.state = 'chase';
+    e.breach = true;
+    ev.ids.push(e.id);
+    this.emit('spawn', { id: e.id, x: c.x, z: c.z });
+    return e;
+  }
+
+  stepBreach(ev, dt, near) {
+    if (ev.state === 'waiting') {
+      ev.t -= dt;
+      if (near(ev.r).length) {
+        ev.state = 'fight';
+        ev.t = BREACH.time;
+        this.emit('breachStart', { x: ev.x, z: ev.z, lv: ev.lv, secs: BREACH.time });
+      } else if (ev.t <= 0) {
+        this.emit('eventFail', { kind: 'breach', faded: true });
+        this.happening = null;
+      }
+      return;
+    }
+    // who is still standing among what came through
+    const alive = [];
+    for (const id of ev.ids) {
+      const e = this.enemyById(id);
+      if (e && !e.dead && e.hp > 0) alive.push(id);
+      else ev.killed += id === ev.captainId ? 4 : 1;
+    }
+    ev.ids = alive;
+    ev.left = alive.length;
+    const capDown = ev.captain === 2 || (ev.captain === 1 && !alive.includes(ev.captainId));
+    if (ev.captain === 1 && capDown) ev.captain = 2;
+    ev.seal = Math.min(ev.captain === 2 ? 1 : 0.95, ev.killed / ev.need);
+    if (ev.seal >= 1) return this.sealBreach(ev);
+    ev.t -= dt;
+    ev.next -= dt;
+    if (!ev.captain && ev.seal >= BREACH.captainAt) {
+      // the captain comes through: an elite of the Unbound, and the tear will not close without it down
+      ev.captain = 1;
+      const e = this.breachSpawn(ev, 'breachcaptain', this.rng() * TAU, 1.5);
+      if (!e.elite) this.makeElite(e, Math.max(1, breachScale(ev.lv).affixes));
+      ev.captainId = e.id;
+      this.emit('breachCaptain', { x: e.x, z: e.z, id: e.id });
+    }
+    if (ev.next <= 0) {
+      ev.next = breachWave(ev.lv);
+      if (alive.length < 14) {
+        const types = breachTypes(ev.lv);
+        const n = Math.min(breachPer(ev.lv), 14 - alive.length);
+        for (let i = 0; i < n; i++) this.breachSpawn(ev, types[Math.floor(this.rng() * types.length)], this.rng() * TAU, 2 + this.rng() * 2.5);
+        this.emit('breachWave', { x: ev.x, z: ev.z, n });
+      }
+    }
+    if (near(ev.r + 10).length) ev.grace = BREACH.grace;
+    else ev.grace -= dt;
+    if (ev.grace <= 0 || ev.t <= 0) {
+      this.emit('eventFail', { kind: 'breach', lv: ev.lv, left: ev.grace <= 0 });
+      this.happening = null;
+    }
+  }
+
+  /** Sealed: the rest of the Unbound turn to ash, chests, Tearglass for everyone there, and the next level opens. */
+  sealBreach(ev) {
+    for (const id of ev.ids) {
+      const e = this.enemyById(id);
+      if (!e || e.dead) continue;
+      e.noLoot = true;
+      e.expValue = e.goldValue = 0;
+      this.killEnemy(e, 'breach');
+    }
+    const chests = Math.min(4, 1 + Math.floor(ev.lv / 10));
+    for (let i = 0; i < chests; i++) {
+      const a = (i / chests) * TAU + 0.4;
+      const c = this.clampToArena(ev.x + dCos(a) * (i ? 2.2 : 0), ev.z + dSin(a) * (i ? 2.2 : 0), 1);
+      this.addChestAt(c.x, c.z, 'radiant');
+    }
+    const was = this.cur;
+    const day = dayIndex(Date.now());
+    for (const h of near2(this, ev, ev.r + 12)) {
+      if ((h.player.idleT || 0) >= CONFIG.IDLE_NO_REWARD) continue; // away from the keys: nothing
+      this.use(h);
+      const p = this.player, b = p.breach;
+      if (b.day !== day) { b.day = day; b.today = 0; }
+      const double = b.today < BREACH.daily;
+      b.today++;
+      b.sealed++;
+      const glass = breachPay(ev.lv) * (double ? 2 : 1);
+      this.giveMisc('tearglass', glass);
+      const first = ev.lv > b.best;
+      if (first) b.best = ev.lv;
+      if (b.pick === ev.lv) b.pick = Math.min(b.best + 1, ev.lv + 1); // the next one up, next time
+      for (const m of BREACH_MILESTONES) {
+        if (b.best < m.lv) continue;
+        if (m.sticker && !p.stickers.includes(m.sticker)) {
+          p.stickers.push(m.sticker);
+          this.emit('stickerUnlocked', { id: m.sticker, name: STICKER_BY_ID[m.sticker].name, why: `for sealing a level ${m.lv} Breach` });
+        }
+        if (m.glow) this.unlockGlow(m.glow);
+      }
+      this.emit('breachSealed', { lv: ev.lv, glass, double, left: Math.max(0, BREACH.daily - b.today), best: b.best, first, x: ev.x, z: ev.z });
+    }
+    this.use(was);
+    this.eventCredit(ev, ev.r + 12);
+    this.emit('eventDone', { kind: 'breach', x: ev.x, z: ev.z, lv: ev.lv });
+    this.happening = null;
+  }
+
+  /** Spend Tearglass at the exchange. */
+  breachBuy(id) {
+    const p = this.player;
+    const S = BREACH_SHOP_BY_ID[id];
+    if (!S) return;
+    if (!((p.misc.tearglass || 0) >= S.cost)) return this.emit('cantAfford');
+    if (S.kind === 'gear' && p.bag.length >= this.bagSize(p)) return this.emit('bagFull');
+    p.misc.tearglass -= S.cost;
+    if (S.kind === 'gear') {
+      const item = rollItem(this.rng, Math.max(1, p.level), { weights: S.weights, cls: this.cls });
+      if (!this.autoTake(item)) p.bag.push(item);
+      this.emit('breachBought', { id, name: S.name, item });
+    } else if (S.kind === 'dust') {
+      p.dust += S.n;
+      this.emit('breachBought', { id, name: S.name });
+    } else {
+      this.giveMisc(S.misc, S.n);
+      this.emit('breachBought', { id, name: S.name });
     }
   }
 
@@ -12036,6 +12227,7 @@ inTown() {
     this.hazards = [];
     this.happening = null;
     this.eventClock = EVENTS.first;
+    this.breachDelay = BREACH.delay; // (1.9.1)
     this.merchant = null;
     if (this.mode === 'explore' && !this.trial && !map.safe && map.id !== 'rift' && this.ticks - this.merchantAt > MERCHANT.gap / CONFIG.TICK && this.streamRng('merchantIn', this.surpriseN++)() < (map.wilds ? WILDS.merchant : MERCHANT.chance)) this.spawnMerchant();
     if (this.mode === 'explore' && map.safe && !this.trial) for (const h of this.heroes) { this.use(h); this.fillBounties(); } // fresh jobs on the board

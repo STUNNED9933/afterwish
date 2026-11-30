@@ -296,6 +296,22 @@ const BADGES = {
     C(g, 64, 62, 6, '#b07aff', null);
     C(g, 64, 62, 2.5, INK, null);
   },
+  // (1.9.1) a Breach sealed: a torn seam stitched shut, with a thumbs-up glow
+  br_seal(g) {
+    badge(g, '#ffb070', '#3a1a10');
+    P(g, [64, 20, 76, 44, 58, 60, 74, 82, 62, 102, 52, 82, 66, 62, 48, 44], '#1a0a08', '#ff7a2a', 3);
+    for (const y of [36, 52, 68, 84]) L(g, [48, y, 80, y + 4], 5, '#f2e6d0');
+    caption(g, 'SEALED');
+  },
+  // (1.9.1) rank on rank: a row of little ash-grey helmets, one winking
+  br_rank(g) {
+    badge(g, '#ff9a3a', '#2a0a0a');
+    for (const [x, y, s] of [[34, 52, 0.8], [94, 52, 0.8], [50, 66, 0.95], [78, 66, 0.95], [64, 80, 1.1]]) {
+      E(g, x, y, 13 * s, 12 * s, '#6a6058');
+      L(g, [x - 9 * s, y, x + 9 * s, y], 3, '#ff7a2a');
+    }
+    L(g, [58, 84, 62, 84], 3, '#ffe0a0'); C(g, 70, 84, 2, '#ffe0a0', null);
+  },
 };
 
 /** Paint sticker `id` into a 2D context, size x size. */
@@ -303,7 +319,7 @@ export function drawSticker(g, id, size = 128) {
   g.save();
   g.scale(size / 128, size / 128);
   const S = STICKER_BY_ID[id];
-  if (S && S.boss && BADGES[id]) BADGES[id](g);
+  if (S && (S.boss || S.breach) && BADGES[id]) BADGES[id](g);
   else drawFace(g, id);
   g.restore();
 }

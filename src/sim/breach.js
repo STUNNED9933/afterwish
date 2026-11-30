@@ -1,0 +1,69 @@
+// Unbound Breaches (1.9.1): the endgame's repeatable fight. Since the Tear opened, the Unbound push through
+// wherever the world is thin. A Breach is a tear that opens on a map out in the world: stand at it, kill what
+// pours out until it is sealed, before it closes on its own. Each level you seal opens the next, harder one,
+// with no top. Sealing pays Tearglass, spent at the Waygate's exchange.
+//
+// Data and small pure helpers only; world.js runs it (startEvent('breach'), stepEvents).
+
+export const BREACH = {
+  r: 7, // m: the ring around the tear
+  wait: 120, // s: an unopened tear waits this long for someone to come
+  time: 100, // s: to seal it once it starts
+  grace: 8, // s: with nobody near, it collapses
+  wave: 5.5, // s between waves at level 1 (less as it rises, never under 3.2)
+  per: 3, // Unbound per wave at level 1 (one more every 6 levels, at most 7)
+  need: 22, // kills to seal at level 1 (one more every 2 levels, at most 50)
+  captainAt: 0.5, // the captain comes through when the seal is half done
+  daily: 3, // the first seals each day (UTC) pay double
+  delay: 6, // s after arriving before a Breach opens, while hunting them
+  again: 14, // s after one ends before the next opens, while hunting
+};
+
+/** How much harder each level is (on top of the map's own enemies). */
+export function breachScale(lv) {
+  const n = Math.max(0, lv - 1);
+  return { hp: 1 + 0.16 * n, dmg: 1 + 0.07 * n, elite: Math.min(0.6, n >= 4 ? 0.08 + 0.03 * (n - 4) : 0), affixes: lv >= 20 ? 3 : lv >= 10 ? 2 : 1 };
+}
+export const breachWave = (lv) => Math.max(3.2, BREACH.wave - 0.12 * (lv - 1));
+export const breachPer = (lv) => Math.min(7, BREACH.per + Math.floor((lv - 1) / 6));
+export const breachNeed = (lv) => Math.min(50, BREACH.need + Math.floor((lv - 1) / 2));
+/** Tearglass for sealing a level (before the daily double). */
+export const breachPay = (lv) => 6 + lv;
+
+/** Which Unbound come through: thralls and acolytes, ash wolves from level 3, a cairn now and then from 8. */
+export function breachTypes(lv) {
+  const t = ['thrall', 'thrall', 'acolyte'];
+  if (lv >= 3) t.push('ashwolf');
+  if (lv >= 8) t.push('cairn');
+  return t;
+}
+
+/** Firsts worth keeping: a sticker, a weapon glow. */
+export const BREACH_MILESTONES = [
+  { lv: 5, sticker: 'br_seal', label: 'the Sealed sticker' },
+  { lv: 15, glow: 'tearlight', label: 'the Tearlight weapon glow' },
+  { lv: 30, sticker: 'br_rank', label: 'the Rank on Rank sticker' },
+];
+
+/**
+ * The exchange (at the Waygate). cost: Tearglass. kind: what you get.
+ * gear: one piece at your level on `weights` (Common to Immortal).
+ */
+export const BREACH_SHOP = [
+  { id: 'cache', name: 'Unbound Cache', desc: 'One piece of gear at your level: Mythic or better, sometimes Immortal.', cost: 24, kind: 'gear', weights: [0, 0, 0, 0, 62, 34, 4] },
+  { id: 'fragments', name: '5 Immortal Fragments', desc: 'Toward an Immortal of the slot you choose.', cost: 18, kind: 'misc', misc: 'fragment', n: 5 },
+  { id: 'sigil', name: 'Remnant Sigil', desc: "Calls up a beaten boss's Remnant at its altar.", cost: 14, kind: 'misc', misc: 'sigil', n: 1 },
+  { id: 'dust', name: '10 Wishdust', desc: 'For reforging.', cost: 10, kind: 'dust', n: 10 },
+  { id: 'glass', name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent.', cost: 30, kind: 'misc', misc: 'glass', n: 1 },
+];
+export const BREACH_SHOP_BY_ID = Object.fromEntries(BREACH_SHOP.map((s) => [s.id, s]));
+
+/** A fresh (or loaded) breach record. */
+export function cleanBreach(b) {
+  const o = b && typeof b === 'object' ? b : {};
+  const n = (v) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+  return { best: n(o.best), pick: Math.max(1, n(o.pick) || 1), hunt: !!o.hunt, day: n(o.day), today: n(o.today), sealed: n(o.sealed) };
+}
+
+/** The UTC day number, for the daily double. */
+export const dayIndex = (ms) => Math.floor(ms / 86400000);

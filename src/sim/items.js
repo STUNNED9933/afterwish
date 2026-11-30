@@ -485,6 +485,7 @@ export const MISC = {
   glass: { name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent, to spend again (on the Wishborne panel, T).', color: '#c9a6ff' },
   fragment: { name: 'Immortal Fragment', desc: 'Gather enough and craft an Immortal of your choice of slot (gear screen, from level 70).', color: '#ffd24a' },
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
+  tearglass: { name: 'Tearglass', desc: 'What is left of a sealed Unbound Breach. Spend it at a Waygate (the Breach exchange).', color: '#ff8a3a' }, // (1.9.1)
   sigil: { name: 'Remnant Sigil', desc: "Press it into a boss's altar (where it fights) to call up its Remnant at once, if you have beaten that boss three times.", color: '#a64bff' },
 };
 export const MISC_IDS = Object.keys(MISC);

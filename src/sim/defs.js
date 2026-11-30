@@ -706,6 +706,9 @@ Object.assign(ENEMIES, {
   acolyte: LIKE('shaman', { name: 'Unbound Acolyte', look: { scale: 1.1, colors: [0x3a2a4a, 0xff7a2a] }, hp: 85, exp: 20 }),
 });
 ENEMIES.ashwolf.attacks = ENEMIES.ashwolf.attacks.map(ASH);
+// (1.9.1) Unbound Breaches: the captain who comes through when a Breach is half sealed
+ENEMIES.breachcaptain = LIKE('brute', { name: 'Unbound Captain', look: { scale: 1.3, colors: [0x4a4038, 0xff7a2a] }, hp: 640, exp: 90, drop: 1, cunning: 0.45 });
+ENEMIES.breachcaptain.attacks = ENEMIES.breachcaptain.attacks.map(ASH);
 ENEMIES.thornhog.attacks = [
   ENEMIES.thornhog.attacks.find((a) => a.name === 'charge'),
   { name: 'quills', shape: 'shot', around: true, trigger: 5, windup: 0.8, recover: 1.1, dmg: 14, parryable: true, lockAt: 0, speed: 13, count: 10, spread: 0, cd: 6 },

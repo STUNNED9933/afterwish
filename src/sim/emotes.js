@@ -62,6 +62,9 @@ export const STICKERS = [
   { id: 'b_ashmother', name: 'Puppy Eyes', boss: 'ashmother' },
   { id: 'b_ondra', name: 'Unimpressed', boss: 'ondra' },
   { id: 'b_lookback', name: 'Peekaboo', boss: 'lookback' },
+  // (1.9.1) Unbound Breaches: sealed at a level
+  { id: 'br_seal', name: 'Sealed', breach: 5, line: 'SEALED' },
+  { id: 'br_rank', name: 'Rank on Rank', breach: 30 },
 ];
 export const STICKER_BY_ID = Object.fromEntries(STICKERS.map((s) => [s.id, s]));
 /** The sticker a boss gives on Nightmare, by its enemy type. */

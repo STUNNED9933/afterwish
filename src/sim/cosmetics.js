@@ -18,6 +18,7 @@ export const GLOWS = {
   afterlight: { name: 'Afterlight', color: 0xfff6d6, how: 'Unwish yourself at the Starwell' }, // (0.45)
   echoed: { name: 'Echo Champion', color: 0x9fe7ff, how: 'Finish first on a Weekly Echo board' }, // (0.60)
   wishkeep: { name: 'Kept', color: 0xff5a6a, how: 'Raise the Wishkeep to tier III' }, // (0.80)
+  tearlight: { name: 'Tearlight', color: 0xff7a2a, how: 'Seal a level 15 Unbound Breach' }, // (1.9.1)
 };
 export const GLOW_IDS = Object.keys(GLOWS);
 /** Which glow each Remnant can drop. */

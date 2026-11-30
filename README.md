@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Unbound Breaches (1.9.1)
+
+- **Breaches:** since the Tear opened, the Unbound push through wherever the world is thin. A Breach is a burning tear on a map out in the world. Stand in its ring and kill what pours out until it's sealed. Halfway through, an **Unbound Captain** comes through, and the tear won't close until it falls. Leave the tear alone too long, or run out of time, and it collapses.
+- **Levels with no top:** each level you seal opens the next. Higher levels mean tougher Unbound, more of them, elites and ash wolves, and a better payout. Pick any level up to your best + 1 on the Waygate.
+- **Hunt Breaches** (Waygate): one opens a few seconds after you arrive on any map out in the world, and another shortly after each one ends. Without hunting, they still open now and then as a world event.
+- **Tearglass:** what a sealed Breach leaves behind, plus radiant chests (more from level 10). The first 3 seals each day pay double. Spend it at the Waygate's **Exchange**: Unbound Caches (Mythic or better, sometimes Immortal), Immortal Fragments, Remnant Sigils, Wishdust and Unwishing Glasses.
+- **Firsts:** seal level 5 for the *Sealed* sticker, level 15 for the *Tearlight* weapon glow and level 30 for the *Rank on Rank* sticker.
+- Opens at World Tier II (after The Unmade) and anywhere in Lacuna.
+
 ### Emotes, stickers and Nightmare bosses (1.9.0)
 
 - **Emotes (X):** wave, bow, nod, shake your head, laugh, clap, dance, sit, show off or cry. Every class can do all of them, and other players in your world see them. Moving, attacking or casting stops one.

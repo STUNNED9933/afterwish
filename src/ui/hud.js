@@ -614,7 +614,14 @@ export class Hud {
     const hv = world.mode === 'explore' ? world.happening : null;
     let et = '';
     let warnEv = false;
-    if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: clear what crawls out for a radiant chest' : `Meteor pack: ${hv.left} left · ${Math.ceil(hv.t)} s`;
+    if (hv && hv.kind === 'breach') {
+      // (1.9.1) an Unbound Breach: waiting, or how much is sealed and how long is left
+      if (hv.state === 'waiting') et = `An Unbound Breach (level ${hv.lv}): stand at it to start (${Math.ceil(hv.t)} s)`;
+      else {
+        warnEv = hv.grace < 7.9 || hv.t < 15;
+        et = hv.grace < 7.9 ? `Breach: get back to it! (${Math.ceil(hv.grace)} s)` : `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% sealed${hv.captain === 1 ? ' · kill the Captain' : ''} · ${Math.ceil(hv.t)} s`;
+      }
+    } else if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: clear what crawls out for a radiant chest' : `Meteor pack: ${hv.left} left · ${Math.ceil(hv.t)} s`;
     else if (hv && hv.kind === 'shrine') {
       if (hv.state === 'waiting') et = `A shrine has woken: stand in its ring to start (${Math.ceil(hv.t)} s)`;
       else {
@@ -856,7 +863,7 @@ export class Hud {
     for (const ob of world.map.obstacles) if (ob.kind === 'ring') dot(ob.x, ob.z, 4, '#9fe7ff'); // (0.61) the Echo Ring
     for (const ws of world.map.waystones || []) dot(ws.x, ws.z, 3.5, '#9fe6ff');
     for (const c of world.chests || []) dot(c.x, c.z, c.tier === 'radiant' ? 3.2 : 2.4, c.tier === 'radiant' ? '#7ff5e1' : c.tier === 'gilded' ? '#f0c45a' : '#c08a4e');
-    if (world.happening) dot(world.happening.x, world.happening.z, 5, world.happening.kind === 'shrine' ? '#ffd27a' : '#ff8a3a');
+    if (world.happening) dot(world.happening.x, world.happening.z, 5, world.happening.kind === 'shrine' ? '#ffd27a' : world.happening.kind === 'breach' ? '#ff3a2a' : '#ff8a3a');
     if (world.merchant) dot(world.merchant.x, world.merchant.z, 4, '#c8a26a');
     for (const e of world.enemies) if (!e.dead) dot(e.x, e.z, e.def.boss ? 4.5 : e.rare || e.def.thief ? 3.5 : 2, e.rare || e.def.thief ? '#ffd27a' : e.aggro ? '#ff4d5a' : '#b0525c');
     const p = world.player;

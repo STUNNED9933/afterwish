@@ -65,6 +65,10 @@ export const STICKERS = [
   // (1.9.1) Unbound Breaches: sealed at a level
   { id: 'br_seal', name: 'Sealed', breach: 5, line: 'SEALED' },
   { id: 'br_rank', name: 'Rank on Rank', breach: 30 },
+  // (1.9.4) the Frostlight Festival stall
+  { id: 'f_snow', name: 'Snowpal', festival: true },
+  { id: 'f_gift', name: 'For You', festival: true },
+  { id: 'f_cocoa', name: 'Cocoa', festival: true },
 ];
 export const STICKER_BY_ID = Object.fromEntries(STICKERS.map((s) => [s.id, s]));
 /** The sticker a boss gives on Nightmare, by its enemy type. */

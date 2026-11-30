@@ -7098,4 +7098,32 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   for (let i = 0; i < 100; i++) { w.command({ type: 'emote', id: 'wave' }); w.step(CONFIG.TICK); }
   check('Titles (1.9.3): Chatterbox comes from using emotes', p.emotesUsed >= 100);
 }
+// (1.9.4) the Frostlight Festival
+{
+  const { geared } = await import('./balance.mjs');
+  const { FEST_DAILY } = await import('../src/sim/festival.js');
+  const w = new World({ seed: 8, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 6) });
+  w.festForce = true;
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  w.loadMap('greenwood', 'town');
+  for (let i = 0; i < 70; i++) { w.bountyEvent('kill', { map: 'greenwood' }); }
+  const kills = FEST_DAILY.find((d) => d.id === 'kills');
+  check('Festival (1.9.4): beating enemies drops lanterns now and then, and the day\'s kill job pays', p.festival.paid.includes('kills') && (p.misc.lantern || 0) >= kills.pay, `${p.misc.lantern} lanterns`);
+  w.command({ type: 'emote', id: 'wave' }); w.step(CONFIG.TICK);
+  check('Festival (1.9.4): a wave counts as cheer', p.festival.paid.includes('cheer'));
+  p.misc.lantern = 300;
+  w.command({ type: 'festBuy', id: 'glow' }); w.step(CONFIG.TICK);
+  w.command({ type: 'festBuy', id: 'glow' }); w.step(CONFIG.TICK);
+  w.command({ type: 'festBuy', id: 'st_snow' }); w.step(CONFIG.TICK);
+  w.command({ type: 'festBuy', id: 'title' }); w.step(CONFIG.TICK);
+  w.command({ type: 'title', id: 'lamplighter' }); w.step(CONFIG.TICK);
+  check('Festival (1.9.4): the stall sells a keepsake once; the glow, sticker and title are yours', p.misc.lantern === 60 && p.glows.includes('frostlight') && p.stickers.includes('f_snow') && p.title === 'lamplighter', `${p.misc.lantern}`);
+  const off = new World({ seed: 8, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 6) });
+  off.festForce = false;
+  off.step(CONFIG.TICK);
+  off.loadMap('greenwood', 'town');
+  for (let i = 0; i < 70; i++) off.bountyEvent('kill', { map: 'greenwood' });
+  check('Festival (1.9.4): nothing when it is not on', !(off.player.misc.lantern > 0));
+}
 process.exit(failed ? 1 : 0);

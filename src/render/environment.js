@@ -672,6 +672,7 @@ const MOTE = {
   forest: { color: 0xd8ffb0, size: 0.09, rise: 0.15, glow: 0.7 }, town: { color: 0xffe0a0, size: 0.08, rise: 0.12, glow: 0.6 },
   swamp: { color: 0xb8ffd0, size: 0.1, rise: 0.08, glow: 0.9 }, ash: { color: 0x9a948e, size: 0.1, rise: -0.45, glow: 0.55, wind: 0.8, normal: true },
   keep: { color: 0xc8c8d8, size: 0.06, rise: 0.05, glow: 0.4 }, frost: { color: 0xffffff, size: 0.11, rise: -0.9, glow: 0.8, wind: 0.6 },
+  snowfall: { color: 0xffffff, size: 0.3, rise: -1.1, glow: 1, wind: 0.5, normal: true }, // (1.9.4) the festival's snow
   desert: { color: 0xe8c890, size: 0.05, rise: 0.05, glow: 0.45, wind: 5 }, fungal: { color: 0xd890ff, size: 0.1, rise: 0.2, glow: 1 },
   storm: { color: 0xa8d8ff, size: 0.07, rise: 0.1, glow: 0.7 }, volcano: { color: 0xff6a20, size: 0.1, rise: 0.9, glow: 1.2 },
   astral: { color: 0x9fd0ff, size: 0.1, rise: 0.25, glow: 1.1 },
@@ -679,6 +680,24 @@ const MOTE = {
   shattered: { color: 0xc8a8ff, size: 0.08, rise: 0.3, glow: 1.1 },
 };
 /** Drifting specks around the camera: pollen, embers, snow, spores. Returns { points, update }. */
+let dotTex = null;
+/** (1.9.4) a soft round dot for drifting motes and snow (points are square without one) */
+function softDot() {
+  if (dotTex) return dotTex;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 32;
+  const g = cv.getContext('2d');
+  const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.85)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 32, 32);
+  dotTex = new THREE.CanvasTexture(cv);
+  dotTex.userData.keep = true;
+  return dotTex;
+}
+
 export function buildMotes(theme, count) {
   const M = MOTE[theme] || MOTE.forest;
   const rnd = makeRnd(theme.length * 31 + 7);
@@ -691,7 +710,7 @@ export function buildMotes(theme, count) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const c = new THREE.Color(M.color).multiplyScalar(M.glow);
   // (falling ash is grey, not glowing: drawn normally rather than added as light)
-  const mat = new THREE.PointsMaterial({ color: c, size: M.size, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false, blending: M.normal ? THREE.NormalBlending : THREE.AdditiveBlending, fog: true });
+  const mat = new THREE.PointsMaterial({ map: softDot(), color: c, size: M.size * 1.6, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false, blending: M.normal ? THREE.NormalBlending : THREE.AdditiveBlending, fog: true });
   const points = new THREE.Points(g, mat);
   points.frustumCulled = false;
   const update = (dt, cx, cz, t) => {

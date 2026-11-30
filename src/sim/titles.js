@@ -18,6 +18,7 @@ export const TITLES = [
   { id: 'limitless', name: 'Limitless', how: 'Reach level 200', ok: (p) => p.level >= 100 && (p.beyond || 0) >= CONFIG.BEYOND.max },
   { id: 'rankbreaker', name: 'Rank-Breaker', how: 'Seal a level 30 Breach', ok: (p) => best(p) >= 30 },
   { id: 'dreadless', name: 'Dreadless', how: 'Beat every boss on Nightmare', ok: (p) => nmBeaten(p) >= BOSSES.length },
+  { id: 'lamplighter', name: 'Lamplighter', how: 'The Frostlight Festival stall (winter)', ok: (p) => !!(p.festival && p.festival.owned.includes('title')) },
   { id: 'bane', name: "The Unbound's Bane", how: 'Seal a level 50 Breach', ok: (p) => best(p) >= 50 },
 ];
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((t) => [t.id, t]));

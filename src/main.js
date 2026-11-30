@@ -29,6 +29,7 @@ import { BOSSES, ENEMIES } from './sim/defs.js';
 import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
+import { FESTIVAL, FEST_DAILY, FEST_SHOP, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex, HUNT, huntWeek, huntsFor, huntEnds } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
@@ -469,7 +470,7 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'transfer', 'mp', 'trial']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival']) $(id).classList.toggle('hidden', mode !== id);
     $('watch-badge').classList.toggle('hidden', mode !== 'watch');
     $('inventory').classList.toggle('hidden', mode !== 'gear');
     tooltip.hide();
@@ -486,6 +487,7 @@ function start(hot = {}) {
     if (mode === 'read') renderRead();
     if (mode === 'journal') renderJournal();
     if (mode === 'casebook') openCasebook();
+    if (mode === 'festival') renderFestival();
     if (mode === 'talents') renderTalents();
     talentBadge();
     if (mode === 'title') refreshTitle();
@@ -1167,6 +1169,44 @@ function start(hot = {}) {
     root.appendChild(box);
   }
 
+  // (1.9.4) The Frostlight Festival: today's jobs, lanterns, and the stall
+  const festForce = new URLSearchParams(location.search).get('fest') === '1' ? true : undefined;
+  function festivalButton() {
+    const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore';
+    $('btn-festival').classList.toggle('hidden', !open);
+    if (!open) return;
+    const f = world.player.festival;
+    const today = f && f.day === dayIndex(Date.now()) ? f.paid.length : 0;
+    const left = festivalOn(Date.now(), festForce) ? FEST_DAILY.length - today : 0;
+    $('festival-badge').classList.toggle('hidden', !left);
+    $('festival-badge').textContent = left || '';
+  }
+  function renderFestival() {
+    const p = world.player, f = p.festival;
+    const on = festivalOn(Date.now(), festForce);
+    const day = dayIndex(Date.now());
+    const lanterns = (p.misc && p.misc.lantern) || 0;
+    const ends = new Date(FESTIVAL.end - 1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const stallEnds = new Date(FESTIVAL.end + FESTIVAL.stall - 1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const jobs = FEST_DAILY.map((d) => {
+      const n = f.day === day ? f.prog[d.id] || 0 : 0;
+      const done = f.day === day && f.paid.includes(d.id);
+      return `<div class="fest-job${done ? ' done' : ''}"><span>${done ? '✓ ' : ''}${d.text}</span><em>${done ? 'done' : d.need > 1 ? `${n} / ${d.need}` : ''}</em><b>+${d.pay}</b></div>`;
+    }).join('');
+    const shop = FEST_SHOP.map((S) => {
+      const owned = S.once && f.owned.includes(S.id);
+      return `<button type="button" class="fest-buy${owned ? ' owned' : ''}" data-fbuy="${S.id}" ${owned || lanterns < S.cost ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${owned ? 'Yours' : `${S.cost} lanterns`}</em></button>`;
+    }).join('');
+    $('festival-body').innerHTML = `
+      <p class="setting-desc">${on
+        ? `Haven has hung its lights and the snow's come in. Until ${ends}, whatever you beat out in the world might drop a <b>Frostlight Lantern</b> (elites and bosses always do), and a few small jobs each day pay more. Spend them at the stall below.`
+        : `The festival's over for this year, but the stall stays open until ${stallEnds}, so spend what you have left.`}</p>
+      <div class="fest-purse"><b>${lanterns}</b> Frostlight Lanterns</div>
+      ${on ? `<h3 class="fest-h">Today's jobs <span>(new ones every day at ${new Date(Date.UTC(2026, 0, 1)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} your time)</span></h3><div class="fest-jobs">${jobs}</div>` : ''}
+      <h3 class="fest-h">The stall <span>keepsakes are only sold during the festival</span></h3>
+      <div class="fest-shop">${shop}</div>`;
+    for (const b of $('festival-body').querySelectorAll('[data-fbuy]')) b.addEventListener('click', () => { applyNow({ type: 'festBuy', id: b.dataset.fbuy }); renderFestival(); });
+  }
   let breachShopOpen = false; // (1.9.1)
   function renderTravel() {
     if (travelGate) return renderCrossing(travelGate);
@@ -4560,7 +4600,7 @@ function start(hot = {}) {
       if (mode === 'watch') return stopWatch();
       if (mode === 'trial') return enterTown();
       if (mode === 'play') setMode('pause');
-      else if (['pause', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents'].includes(mode)) setMode('play');
+      else if (['pause', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
@@ -4928,6 +4968,9 @@ function start(hot = {}) {
     for (const [b, el] of JTABS) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
   });
   $('btn-casebook').addEventListener('click', () => actions.toggleCasebook());
+  // (1.9.4) the Frostlight Festival window
+  $('btn-festival').addEventListener('click', () => setMode(mode === 'festival' ? 'play' : 'festival'));
+  $('btn-festival-close').addEventListener('click', () => setMode('play'));
   caseBadge();
   $('btn-journal-casebook').addEventListener('click', () => actions.toggleCasebook());
   $('case-world').addEventListener('change', (e) => {
@@ -6031,6 +6074,16 @@ function start(hot = {}) {
         sfx.levelUp();
         hud.banner('Hunt done', `${ev.name} on Nightmare: +${ev.glass} Tearglass. ${ev.left ? `${ev.left} more hunt${ev.left === 1 ? '' : 's'} this week.` : 'All three this week. New ones on Monday.'}`);
         break;
+      case 'festJob':
+        sfx.levelUp();
+        hud.banner('Festival job done', `${ev.text}: +${ev.pay} Frostlight Lanterns.${ev.left ? ` ${ev.left} more today.` : ' That\'s all of today\'s.'}`);
+        festivalButton();
+        if (mode === 'festival') renderFestival();
+        break;
+      case 'festBought':
+        sfx.upgrade();
+        hud.feedText(`From the festival stall: ${ev.name}.`);
+        break;
       case 'breachStart':
         hud.banner(`Breach, level ${ev.lv}`, `Seal it in ${ev.secs} seconds: kill what comes through. Its captain comes at half.`);
         sfx.wave(true);
@@ -6503,7 +6556,7 @@ function start(hot = {}) {
         hud.banner('Away from the keys?', `After ${ev.secs} seconds without any input, kills give no EXP, gold or loot until you act again.`);
         break;
       case 'miscGot':
-        sfx.pickup(4);
+        sfx.pickup(ev.id === 'lantern' ? 1 : 4);
         hud.feedText(`Found: ${MISC[ev.id] ? MISC[ev.id].name : ev.id} (you have ${ev.total}).`);
         break;
       case 'wishReset':
@@ -6868,9 +6921,16 @@ function start(hot = {}) {
 
   let moodT = 0;
   let walkChip = null;
+  let festTick = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     const jsStart = performance.now();
+    if (world) world.festForce = festForce; // (1.9.4) ?fest=1 shows the festival whatever the date (for testing)
+    renderer.festForce = festForce;
+    if (now - festTick > 1000) {
+      festTick = now;
+      festivalButton();
+    }
     // (1.4.2) walking stays on (Ctrl or Caps Lock, easy to hit by accident): a small chip says how to run again
     {
       const on = mode === 'play' && !!(world && world.player && world.player.walkPace);

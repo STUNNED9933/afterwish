@@ -28,7 +28,8 @@ import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
 import { stickerCanvas } from '../ui/stickers.js';
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
-import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps } from './towns.js'; // (1.8) each town its own look
+import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
+import { festivalOn } from '../sim/festival.js'; // (1.9.4) // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
 
 const R = CONFIG.ARENA_RADIUS;
@@ -886,6 +887,14 @@ export class Renderer {
         if (h === smithy) return 'blacksmith_red';
         return TOWN_SET[town++ % TOWN_SET.length];
       });
+      if (map.id === 'town' && festivalOn(Date.now(), this.festForce)) {
+        // (1.9.4) the Frostlight Festival: lights strung round Haven's square and up to its middle
+        const posts = map.obstacles.filter((o) => o.kind === 'brazier').sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+        if (posts.length > 1) {
+          const segs = posts.map((p, i) => { const q = posts[(i + 1) % posts.length]; return { a: [p.x, 3.0, p.z], b: [q.x, 3.0, q.z], sag: 0.7 }; });
+          g.add(festLights(segs));
+        }
+      }
       if (TS && TS.set) {
         // (1.8) what hangs over the square and stands by the doors: bunting and flower beds (Sunmere), props
         const ring = houseList.map((h) => ({ x: h.x, z: h.z, hw: h.o.hw, hd: h.o.hd })).sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
@@ -1111,6 +1120,9 @@ export class Renderer {
     // Drifting motes: pollen, embers, snow, spores.
     this.motes = buildMotes(look, Q.motes);
     g.add(this.motes.points);
+    // (1.9.4) snow over the towns while the Frostlight Festival is on
+    this.festSnow = map.theme === 'town' && look !== 'frost' && festivalOn(Date.now(), this.festForce) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
+    if (this.festSnow) g.add(this.festSnow.points);
     // Weather (0.41): rain and lightning over Stormspire.
     this.rain = look === 'storm' ? buildRain(Math.round(Q.motes * 2.5)) : null;
     if (this.rain) g.add(this.rain.lines);
@@ -4147,6 +4159,7 @@ export class Renderer {
     this.heroLight.position.set(heroPos.x, 7.5, heroPos.z + 2.5);
     this.windClock.value = this.time;
     if (this.motes && this.exploreGroup && this.exploreGroup.visible) this.motes.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z, this.time);
+    if (this.festSnow && this.exploreGroup && this.exploreGroup.visible) this.festSnow.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z, this.time);
     if (this.rain && this.exploreGroup && this.exploreGroup.visible) this.rain.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z);
     if (this.lightning && this.exploreGroup && this.exploreGroup.visible && this.mood) {
       // Now and then the sky lights up: a double flash, then the dark again.

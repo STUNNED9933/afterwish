@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Frostlight Festival (1.9.4)
+
+- **A winter event, 1 December to 5 January.** Haven strings up little lights round its square and the snow comes in.
+- **Frostlight Lanterns:** out in the world, any enemy might drop one. Elites always drop one, bosses drop five, and world events and Breaches drop three.
+- **Today's jobs** (new each day): beat 60 enemies, see a meteor, shrine or Breach through, beat a boss, and wave, dance or send a sticker. Each pays a handful of lanterns.
+- **The stall** (the blue Festival button by Menu): the **Frostlight** weapon glow, the **Lamplighter** title, and the **Snowpal**, **For You** and **Cocoa** stickers, only sold while the festival is on. Lanterns also buy Tearglass, Immortal Fragments and Wishdust. The stall stays open a week after the festival ends, so nothing earned goes to waste.
+- Drifting motes (pollen, embers, snow, spores) are soft round specks now, not little squares.
+
 ### Weekly hunts and titles (1.9.3)
 
 - **Weekly hunts:** each week (Monday to Monday, UTC) three bosses are featured, the same for everyone. The first Nightmare win over each one that week pays **40 Tearglass**. They're listed on the Waygate under Nightmare bosses, with how long until new ones.

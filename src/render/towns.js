@@ -288,3 +288,28 @@ export function townProps(g, style, houses, landmarkIdx, alive) {
     }
   });
 }
+
+/** (1.9.4) The Frostlight Festival: strings of little lights, cold blue, warm white and gold, glowing. */
+export function festLights(segs) {
+  const per = 12;
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), segs.length * per);
+  const g = new THREE.Group();
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x2a3440 });
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const at = (sg, t) => v.set(sg.a[0] + (sg.b[0] - sg.a[0]) * t, sg.a[1] + (sg.b[1] - sg.a[1]) * t - Math.sin(t * Math.PI) * sg.sag, sg.a[2] + (sg.b[2] - sg.a[2]) * t);
+  const colors = [new THREE.Color(0x9fe0ff).multiplyScalar(2.2), new THREE.Color(0xfff2d0).multiplyScalar(2.2), new THREE.Color(0xffc860).multiplyScalar(2.2)];
+  let k = 0;
+  segs.forEach((sg, i) => {
+    const pts = [];
+    for (let s = 0; s <= 14; s++) pts.push(at(sg, s / 14).clone());
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+    for (let f = 1; f <= per; f++) {
+      mesh.setMatrixAt(k, m4.compose(at(sg, f / (per + 1)), q, one));
+      mesh.setColorAt(k, colors[(i + f) % colors.length]);
+      k++;
+    }
+  });
+  mesh.count = k;
+  g.add(mesh);
+  return g;
+}

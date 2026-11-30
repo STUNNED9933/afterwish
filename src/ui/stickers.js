@@ -296,6 +296,36 @@ const BADGES = {
     C(g, 64, 62, 6, '#b07aff', null);
     C(g, 64, 62, 2.5, INK, null);
   },
+  // (1.9.4) the Frostlight Festival: a snowman, a present, a mug of cocoa
+  f_snow(g) {
+    badge(g, '#c8e8ff', '#3a5a8a');
+    C(g, 64, 84, 24, '#ffffff');
+    C(g, 64, 48, 17, '#ffffff');
+    C(g, 58, 45, 2.6, INK, null); C(g, 70, 45, 2.6, INK, null);
+    P(g, [64, 50, 80, 54, 64, 55], '#ff8a2a', INK, 2);
+    smile(g, 64, 50, 8, 2.5);
+    P(g, [46, 62, 82, 62, 80, 68, 48, 68], '#d84a4a', INK, 3);
+    P(g, [70, 66, 78, 66, 80, 82, 72, 80], '#d84a4a', INK, 3);
+    C(g, 64, 80, 2.5, INK, null); C(g, 64, 90, 2.5, INK, null);
+  },
+  f_gift(g) {
+    badge(g, '#ffd0d8', '#7a2a3a');
+    P(g, [34, 58, 94, 58, 94, 104, 34, 104], '#e85a6a');
+    P(g, [30, 46, 98, 46, 98, 60, 30, 60], '#ff7a8a');
+    P(g, [58, 46, 70, 46, 70, 104, 58, 104], '#f2c860', INK, 3);
+    E(g, 52, 38, 12, 8, '#f2c860', INK, 3, -0.4); E(g, 76, 38, 12, 8, '#f2c860', INK, 3, 0.4);
+    C(g, 64, 42, 5, '#f2c860');
+  },
+  f_cocoa(g) {
+    badge(g, '#f0d8b8', '#5a3a2a');
+    P(g, [38, 52, 84, 52, 80, 100, 42, 100], '#c8e0f0');
+    E(g, 61, 54, 23, 6, '#7a4a2a', INK, 3);
+    E(g, 90, 72, 9, 12, null, INK, 5);
+    E(g, 52, 50, 6, 4, '#fff', null); E(g, 66, 52, 5, 3.5, '#fff', null);
+    for (const x of [52, 64, 76]) L(g, [x, 40, x - 4, 30, x, 20], 3, '#ffffff');
+    eyes(g, 76, 8, 3, 61);
+    smile(g, 61, 82, 5, 2.5);
+  },
   // (1.9.1) a Breach sealed: a torn seam stitched shut, with a thumbs-up glow
   br_seal(g) {
     badge(g, '#ffb070', '#3a1a10');
@@ -319,7 +349,7 @@ export function drawSticker(g, id, size = 128) {
   g.save();
   g.scale(size / 128, size / 128);
   const S = STICKER_BY_ID[id];
-  if (S && (S.boss || S.breach) && BADGES[id]) BADGES[id](g);
+  if (S && (S.boss || S.breach || S.festival) && BADGES[id]) BADGES[id](g);
   else drawFace(g, id);
   g.restore();
 }

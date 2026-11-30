@@ -55,6 +55,7 @@ function migrateBuilds(saved) {
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
 import { BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
+import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { dAtan2, dCos, dExp, dHypot, dSin } from './dmath.js';
 
@@ -566,6 +567,7 @@ export class World {
       nightmare: !!save?.nightmare, // (1.9) bosses on Nightmare
       nightmareKills: save?.nightmareKills && typeof save.nightmareKills === 'object' ? Object.fromEntries(Object.entries(save.nightmareKills).filter(([k, v]) => STICKER_OF_BOSS[k] && Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.floor(v))])) : {},
       hunts: cleanHunts(save?.hunts), // (1.9.3) this week's Nightmare hunts done
+      festival: cleanFestival(save?.festival), // (1.9.4) the Frostlight Festival: today's jobs, what was bought
       title: typeof save?.title === 'string' && TITLE_BY_ID[save.title] ? save.title : null, // (1.9.3) the title worn
       emotesUsed: Math.max(0, Math.floor(Number(save?.emotesUsed) || 0)), // (1.9.3) for Chatterbox
       breach: cleanBreach(save?.breach), // (1.9.1) Unbound Breaches: best level sealed, the level picked, the daily double
@@ -852,6 +854,7 @@ export class World {
       hunts: { week: p.hunts ? p.hunts.week : -1, done: p.hunts ? p.hunts.done.slice() : [], total: (p.hunts && p.hunts.total) || 0 }, // (1.9.3)
       title: p.title || null,
       emotesUsed: p.emotesUsed || 0,
+      festival: JSON.parse(JSON.stringify(p.festival || {})), // (1.9.4)
       beyondExp: p.beyondExp || 0,
       beyondPts: p.beyondPts || 0,
       tierMax: p.tierMax,
@@ -1002,6 +1005,7 @@ export class World {
         p.targetId = null;
         p.emote = { id: E.id, at: this.time, until: E.once ? this.time + (E.len || 2.5) : 1e9 };
         p.emotesUsed = (p.emotesUsed || 0) + 1;
+        this.festivalEvent('cheer');
         continue;
       }
       if (c.type === 'sticker') {
@@ -1009,6 +1013,11 @@ export class World {
         if (!hasSticker(p, c.id) || (p.sticker && this.time - p.sticker.at < STICKER_GAP)) continue;
         p.sticker = { id: c.id, at: this.time, until: this.time + STICKER_TIME };
         p.emotesUsed = (p.emotesUsed || 0) + 1;
+        this.festivalEvent('cheer');
+        continue;
+      }
+      if (c.type === 'festBuy') {
+        this.festBuy(c.id);
         continue;
       }
       if (c.type === 'title') {
@@ -4919,7 +4928,60 @@ export class World {
   }
 
   /** A boss beaten out in the world: keys, tickets, a pile of gold, and (in dropLoot) a pile of gear. */
+  // =========================================================================
+  // The Frostlight Festival (1.9.4)
+  // =========================================================================
+  festivalNow() {
+    return festivalOn(Date.now(), this.festForce);
+  }
+
+  /** Lanterns for what the acting hero just did, and today's jobs. */
+  festivalEvent(kind) {
+    const p = this.player;
+    if (this.trial || !p.festival || !this.festivalNow() || (kind !== 'cheer' && this.mode !== 'explore')) return;
+    const f = p.festival;
+    const day = dayIndex(Date.now());
+    if (f.day !== day) {
+      f.day = day;
+      for (const d of FEST_DAILY) f.prog[d.id] = 0;
+      f.paid = [];
+    }
+    let n = 0;
+    if (kind === 'kill') n = this.rng() < LANTERN.kill ? 1 : 0;
+    else if (kind === 'elite') n = LANTERN.elite;
+    else if (kind === 'boss') n = LANTERN.boss;
+    else if (kind === 'event') n = LANTERN.event;
+    if (n) this.giveMisc('lantern', n);
+    for (const d of FEST_DAILY) {
+      if (d.kind !== kind || f.paid.includes(d.id)) continue;
+      f.prog[d.id] = Math.min(d.need, (f.prog[d.id] || 0) + 1);
+      if (f.prog[d.id] >= d.need) {
+        f.paid.push(d.id);
+        p.misc.lantern = (p.misc.lantern || 0) + d.pay;
+        this.emit('festJob', { id: d.id, text: d.text, pay: d.pay, left: FEST_DAILY.length - f.paid.length });
+      }
+    }
+  }
+
+  /** Buy at the festival stall. */
+  festBuy(id) {
+    const p = this.player;
+    const S = FEST_SHOP_BY_ID[id];
+    if (!S || !stallOpen(Date.now(), this.festForce)) return;
+    const f = p.festival;
+    if (S.once && f.owned.includes(id)) return;
+    if (!((p.misc.lantern || 0) >= S.cost)) return this.emit('cantAfford');
+    p.misc.lantern -= S.cost;
+    if (S.once) f.owned.push(id);
+    if (S.kind === 'glow') this.unlockGlow(S.glow);
+    else if (S.kind === 'sticker' && !p.stickers.includes(S.sticker)) p.stickers.push(S.sticker);
+    else if (S.kind === 'dust') p.dust += S.n;
+    else if (S.kind === 'misc') p.misc[S.misc] = (p.misc[S.misc] || 0) + S.n;
+    this.emit('festBought', { id, name: S.name });
+  }
+
   bossRewards(e, fall = 1) {
+    this.festivalEvent('boss'); // (1.9.4)
     const p = this.player;
     if (e.nightmare && STICKER_OF_BOSS[e.type]) {
       // (1.9) a boss beaten on Nightmare: counted, and the first time, its sticker
@@ -6609,6 +6671,7 @@ export class World {
   /** Something a bounty might be waiting for happened (to the acting hero). */
   bountyEvent(kind, ctx = {}) {
     const p = this.player;
+    if (kind === 'kill' || kind === 'elite' || kind === 'event') this.festivalEvent(kind); // (1.9.4)
     if (!p.bounties || this.trial) return;
     let used = false;
     for (const b of p.bounties) {

@@ -439,6 +439,14 @@ export class Hud {
       $('hud-streak').classList.toggle('hidden', !this.lastStreak);
       $('hud-streak-n').textContent = `+${Math.round(this.lastStreak * CONFIG.STREAK_LOOT * 100)}%`;
     }
+    // (1.8) in Lacuna: how much of your strength the crossing has left you
+    const might = world.lacunaMight ? world.lacunaMight() : 1;
+    if (might !== this.lastMight) {
+      this.lastMight = might;
+      const el = $('might-tag');
+      el.classList.toggle('hidden', might >= 1);
+      if (might < 1) el.innerHTML = `Your strength ${Math.round(might * 100)}%<i><b style="width:${Math.round(might * 100)}%"></b></i>`;
+    }
     this.updatePower(world);
     this.drawMinimap(world);
     $('vignette').style.opacity = p.dead ? 0.9 : p.hurtT > 0 ? 0.8 : hpFrac < 0.3 ? 0.35 + Math.sin(performance.now() / 180) * 0.12 : 0;

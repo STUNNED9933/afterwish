@@ -6766,7 +6766,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { rollEternal } = await import('../src/sim/eternal.js');
   const rng = makeRng(11), equipped = {};
   for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(rng, 100, slot, 'warrior'); it.level = 10; equipped[slot] = it; }
-  const save = { v: 2, cls: 'warrior', level: 100, equipped, bag: [], skillPoints: 99, worldTier: 5, tierMax: 5 };
+  const save = { v: 2, cls: 'warrior', level: 100, equipped, bag: [], skillPoints: 99, worldTier: 5, tierMax: 5, quests: { l_vesper: { s: 'done', n: 1 } } }; // (1.8) at full strength
   const quick = farm({ cls: 'warrior', map: 'tear', level: 100, minutes: 0.5, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
   const full = farm({ cls: 'warrior', map: 'tear', level: 100, minutes: 3, parrySkill: 0.7, boss: true, save: JSON.parse(JSON.stringify(save)) });
   check('Chapter 2 balance: Vesper falls to a hero in Eternal 10 within three minutes, not within thirty seconds', full.bossKills >= 1 && full.downs === 0 && quick.bossKills === 0, `${full.bossKills} in 3 min (${full.downs} downs), ${quick.bossKills} in 30 s`);
@@ -6807,5 +6807,30 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const b = geared('warrior', 60, 2); b.spec = 'berserker';
   const w = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: b });
   check('Indicators (1.8): the Berserker\'s Whirlwind and Crimson Oath need no aiming, Cleave and Skyfall\'s kin do', previewKind(w, 'w') === 'self' && previewKind(w, 'r') === 'self' && previewKind(w, 'q') === 'cone' && previewKind(w, 'e') === 'path');
+}
+// (1.8) the weakened arrival: the crossing takes most of the hero's strength, the story gives it back, Ilse's fall all at once
+{
+  const { geared } = await import('./balance.mjs');
+  const w = new World({ seed: 2, mode: 'explore', cls: 'warrior', save: geared('warrior', 100, 6) });
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  const home = { hp: p.stats.maxHp, ad: p.stats.ad };
+  w.loadMap('glade', MAPS.glade.portals[0].to);
+  const arrive = { hp: p.stats.maxHp, ad: p.stats.ad, might: w.lacunaMight() };
+  check('Weakened (1.8): through the crack, most of your strength is gone', arrive.might === 0.12 && arrive.hp < home.hp * 0.2 && arrive.ad < home.ad * 0.2, JSON.stringify({ home, arrive }));
+  for (const id of ['l_wake', 'l_sprout', 'l_asking', 'l_herbs']) p.quests[id] = { s: 'done', n: 1 };
+  w.recalcStats();
+  check('Weakened (1.8): it comes back a little with the story', w.lacunaMight() === 0.3 && p.stats.ad > arrive.ad * 2);
+  w.loadMap('town');
+  check('Weakened (1.8): back in Votum it is all still there', w.lacunaMight() === 1 && p.stats.ad === home.ad);
+  for (const id of ['l_run', 'l_lesson', 'l_telling']) p.quests[id] = { s: 'done', n: 1 };
+  p.quests.l_vesper = { s: 'active', n: 0 };
+  w.loadMap('tear', MAPS.tear.portals[0].to);
+  const v = w.enemies.find((e) => e.type === 'vesper');
+  const weak = p.stats.ad;
+  w.events.length = 0;
+  v.hp = v.maxHp * 0.51;
+  w.hitEnemy(v, v.maxHp * 0.05, {});
+  check('Weakened (1.8): when Ilse falls (Vesper at half) everything comes back at once', w.lacunaMight() === 1 && p.stats.ad > weak * 2 && w.events.some((e) => e.type === 'lacunaSurge'));
 }
 process.exit(failed ? 1 : 0);

@@ -1612,6 +1612,12 @@ body.shoulder-on #boss-box { transform: translateY(40px); }
 
 /* (1.5.1) a flashback: the first world, once the story in Lacuna has begun. A warm faded edge (an overlay: nothing
    for the 3D to redraw) and a quiet tag, so nobody wonders why the boy is a hero again */
+/* (1.8) how much of your strength is yours, in Lacuna */
+#might-tag { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: auto;
+  padding: 3px 14px; border-radius: 10px; background: rgba(36, 18, 52, 0.62); color: #e2c8ff; border: 1px solid rgba(170, 120, 230, 0.5);
+  font: 600 11px system-ui; letter-spacing: 1.5px; text-transform: uppercase; }
+#might-tag i { display: inline-block; width: 70px; height: 5px; margin: 0 0 1px 8px; vertical-align: middle; background: rgba(255,255,255,0.15); border-radius: 3px; overflow: hidden; }
+#might-tag i b { display: block; height: 100%; background: linear-gradient(90deg, #8a5ad0, #e2c8ff); }
 #flashback-edge, #flashback-tag { display: none; }
 body.flashback #flashback-edge { display: block; position: fixed; inset: 0; z-index: 4; pointer-events: none;
   background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(120, 92, 52, 0.22) 82%, rgba(70, 50, 24, 0.5) 100%); }

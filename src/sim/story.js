@@ -98,7 +98,7 @@ Object.assign(NPCS, {
     name: 'Rowan', role: 'Leader of the Iron Hounds', map: 'sunmere', at: [-4.2, -2.6],
     look: { robe: 0x4a4e58, trim: 0xa02a2a, hair: 0x3a2a20, scale: 1.05 },
     greet: 'You\'re awake. Good. Stay behind me, and tell Ilse if anything hurts.',
-    idle: 'Nothing on the board that needs you today. Go and be young somewhere. Not too far.',
+    idle: 'Nothing on the board that needs you today. Go and get some of your strength back. Not too far.',
     greetBy: [['l_sprout', "Sprout. Have you eaten? No? Ilse will have something to say about that. What do you need?"], ['l_asking', "Sprout. House rules: boots off at the door, Juni gets the last biscuit, and nobody goes to the glade alone. What do you need?"], ['l_vesper', "Sprout. ...I keep setting five places at the table. Sit down a minute. Then go and do something useful. She'd want that."], ['l_letter', "The Ninth Hand. Hounds and all. Ilse would have laughed herself sick. What do you need, partner?"]],
   },
   ilse: {
@@ -106,12 +106,12 @@ Object.assign(NPCS, {
     look: { robe: 0xe8e2d4, trim: 0xa02a2a, hair: 0xc8a060, scale: 0.98 },
     greet: 'Sit still a moment. Let me look at you.\n\nWhere did you come from? No, don\'t try. It will come back, or it won\'t. Either way, you\'re here now.',
     idle: 'Drink some water. Then go and do whatever you were about to do.',
-    greetBy: [['l_telling', "Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Still not growing. You're eating, though. Juni says you eat like a wolf. Good."]],
+    greetBy: [['l_telling', "Sit down a moment. Let me look at you.\n\n...Still healing slower than you should. Your grip is better than last month, though. It's coming back, whatever it is. Juni says you eat like a wolf. Good."]],
   },
   juni: {
     name: 'Juni', role: "The Hounds' scout", map: 'sunmere', at: [-2.0, 2.8],
     look: { robe: 0x4f7a3a, trim: 0xa02a2a, hair: 0x2a1c14, scale: 0.97 },
-    greet: 'Hi! You\'re very small. I mean that nicely. Are you hungry? I\'ve got a biscuit. It\'s a bit squashed.',
+    greet: 'Hi! You look like a strong breeze would knock you over. I mean that nicely. Are you hungry? I\'ve got a biscuit. It\'s a bit squashed.',
     idle: 'If you see anything on the roads that shouldn\'t be there, tell me first. Before Rowan. He worries.',
     greetBy: [['l_sprout', "Sprout! Race you to the gate. No? Coward.\n\nWhat's up?"], ['l_telling', "Three! THREE. You know what I read? Five. Don't tell Linnet.\n\nWhat's up?"], ['l_vesper', "Hey, Sprout. I'm fine. I'm fine. Race you to the gate later? Not now. Later."], ['l_east', "A ring of ash around the whole town. I hate this. I hate that I'm good at finding it. What's up?"]],
   },
@@ -159,19 +159,19 @@ Object.assign(NPCS, {
   elsie: {
     name: 'Elsie Crane', role: 'missing from the watch roll', where: 'brightwater', hide: [26, 7], find: true,
     look: { robe: 0x5a7a9a, trim: 0xd8c8a0, hair: 0x6a4a2a, scale: 0.62 },
-    greet: 'The water went grey, and I followed it to see where the grey came from. Then I didn\'t know where I was.\n\nAre you from the town? You\'re small too.',
+    greet: 'The water went grey, and I followed it to see where the grey came from. Then I didn\'t know where I was.\n\nAre you from the town? You look tired too.',
     idle: 'Is it far? My leg gets tired.',
   },
   hesta: {
     name: 'Hesta', role: "Ilse's sister, at Brightwater", where: 'brightwater', hide: [30, -9], find: true, findLabel: "Give her Rowan's letter",
     look: { robe: 0x7a6a8a, trim: 0xe8e2d4, hair: 0xc8a060, scale: 0.97 },
-    greet: 'A woman is setting a river stone on the shrine by the lake. She has Ilse\'s hair, and Ilse\'s way of looking at you as if checking for wounds.\n\n"You\'re the small one. From the Hounds. She wrote about you."',
+    greet: 'A woman is setting a river stone on the shrine by the lake. She has Ilse\'s hair, and Ilse\'s way of looking at you as if checking for wounds.\n\n"You\'re the stranger. From the Hounds. She wrote about you."',
     idle: 'Take a stone for the shrine if you like. Everyone needs a little luck.',
   },
   benno: {
     name: 'Captain Harrow', role: 'Sunmere watch', map: 'sunmere', at: [8.6, 0.6],
     look: { robe: 0x3a4a6a, trim: 0xb8a060, hair: 0x8a8a8a, scale: 1.02 },
-    greet: 'You\'re the Hounds\' little one. I looked, you know. Every roll from here to the coast. Nobody\'s missing you on any of them.\n\nI\'m sorry. That came out wrong. Nobody\'s lost you. That\'s different.',
+    greet: 'You\'re the Hounds\' stray. I looked, you know. Every roll from here to the coast. Nobody\'s missing you on any of them.\n\nI\'m sorry. That came out wrong. Nobody\'s lost you. That\'s different.',
     idle: 'Quiet day. I like quiet days.',
     greetBy: [['l_vesper', "Heard about the glade. The watch keeps an eye on the Hounds' house now. Quietly. We're good at quiet."]],
   },
@@ -264,10 +264,10 @@ export const SIGNS = {
 Object.assign(SIGNS, {
   l_tear: { map: 'glade', spot: [-17, 7], title: 'The tear', text: 'A thin rip in the air, taller than a door, its edges white and slow, like frost forming backwards. Through it, nothing: not dark, just nothing.\n\nYou know this. You do not know how you know this. The fog at the edge of your sight thickens when you look too long.' },
   l_cloth: { map: 'glade', spot: [-30, -4], title: 'A scrap of cloth', text: 'White cloth threaded with gold, burned along one edge, caught in the grass where you woke.\n\nIt is the finest thing in the glade. It smells, very faintly, of a fire in a hall of white stone.' },
-  l_roll: { map: 'sunmere', spot: [10.6, -2.4], title: 'The watch-house roll', text: 'MISSING, this season: four children. Found: two (the Mallow twins, asleep in a hayloft). Still missing: Tam Abbot, nine, fair hair, a yellow coat. Elsie Crane, six, walks with a limp.\n\nNone of them is you. Underneath, in Juni\'s hand: we checked anyway.' },
-  l_temple: { map: 'sunmere', spot: [-10.4, 3.6], title: "The temple's book of the lost", text: 'Every name the temple has been asked to pray for since spring. Forty-one names, in forty-one hands.\n\nNot one of them asks after a child who came out of a glade with fog in their eyes.' },
-  l_records: { map: 'sunmere', spot: [2.8, -10.2], title: 'The records hall ledger', text: 'Births in the Sunmere district by the Crown\'s count, every child read at the Telling Glass at seven.\n\nYour age, near enough: three hundred and twelve children. Every one of them accounted for. The clerk has drawn a small, puzzled line under the last.' },
-  l_board: { map: 'sunmere', spot: [7.6, -6.2], title: 'The Guild board', text: 'Contracts, bounties, a lost goat (again).\n\nAnd a notice pinned by the Hounds, already curling at the corners: FOUND, IN THE TEAR GLADE. A child. No name, no memory. Ask for Rowan at the Iron Hounds\' house.\n\nNobody has written under it.' },
+  l_roll: { map: 'sunmere', spot: [10.6, -2.4], title: 'The watch-house roll', text: 'MISSING, this season: five names. Found: two (the Mallow twins, asleep in a hayloft). Still missing: Tam Abbot, nine, fair hair, a yellow coat. Elsie Crane, six, walks with a limp. Corin Ashby, drover, last seen on the coast road with forty sheep (the sheep came home).\n\nNone of them is you. Underneath, in Juni\'s hand: we checked anyway.' },
+  l_temple: { map: 'sunmere', spot: [-10.4, 3.6], title: "The temple's book of the lost", text: 'Every name the temple has been asked to pray for since spring. Forty-one names, in forty-one hands.\n\nNot one of them asks after a stranger who came out of a glade with fog in their eyes.' },
+  l_records: { map: 'sunmere', spot: [2.8, -10.2], title: 'The records hall ledger', text: 'Every soul in the Sunmere district by the Crown\'s count, each read at the Telling Glass at seven and written down here.\n\nYour age, near enough: three hundred and twelve people. Every one of them accounted for. The clerk has drawn a small, puzzled line under the last.' },
+  l_board: { map: 'sunmere', spot: [7.6, -6.2], title: 'The Guild board', text: 'Contracts, bounties, a lost goat (again).\n\nAnd a notice pinned by the Hounds, already curling at the corners: FOUND, IN THE TEAR GLADE. A stranger, hurt. No name, no memory. Ask for Rowan at the Iron Hounds\' house.\n\nNobody has written under it.' },
   l_glass: { map: 'sunmere', spot: [6.4, -0.8], title: 'The Telling Glass', text: 'A tall glass of pale sand on a stone plinth. Hands on the glass, and the sand answers: a spiral for wind, embers for fire, frost climbing the glass for ice, a heaving column for earth. How much of it answers is your measure.\n\nWhere your hands were, a thin black line of grains stands upright in the sand, and will not fall.' },
   l_bw1: { map: 'brightwater', spot: 'in', title: 'A Guild notice on a fencepost', text: 'THORNHOGS: a bounty paid per tusk. Do not chase them into the hedges. Do not, under any circumstances, let Juni chase them into the hedges.\n\n— the Adventurers\' Guild, Sunmere' },
   l_bw2: { map: 'brightwater', spot: 'out', title: 'Ash in the river', text: 'The river runs clear, except at this bend, where grey flakes turn on the water and do not melt.\n\nWolves have been drinking here.' },
@@ -408,7 +408,7 @@ export const STORY_SO_FAR = [
   { after: 'deep6q', title: 'Enough', text: 'You went down past all six of them, to the bottom, and told the last one: enough. Your name holds still now.' },
   { after: 'sky1', title: 'The Granted', text: 'Long ago a few people drank from what grew under the mountain, and rose above it: the Granted. A queen they could not move was in their way, so they fed her court\'s greed until it reached your cradle. They live in Caelum, above the sky.' },
   { after: 'sky4', title: 'No', text: 'You climbed to the top of the sky and told the Granted no. On the Verge, past the keep, a crack in the air began to widen.' },
-  { after: 'l_wake', title: 'Lacuna', text: 'Through the crack is another world, Lacuna: bright, busy, full of ordinary magic. You woke in a glade beside a tear in the air, with a fog where your memories should be. Four adventurers, the Iron Hounds, found you.' },
+  { after: 'l_wake', title: 'Lacuna', text: 'Through the crack is another world, Lacuna: bright, busy, full of ordinary magic. You woke in a glade beside a tear in the air, with a fog where your memories should be and most of your strength gone. Four adventurers, the Iron Hounds, found you.' },
   { after: 'l_asking', title: 'The Hounds', text: 'Nobody came looking for you. Rowan, Ilse, Juni and Sorrel kept you anyway. Juni named you Sprout.' },
   { after: 'l_telling', title: 'Three, and no element', text: 'In Lacuna everyone\'s magic is read once, by the Guild\'s Telling Glass, and is fixed for life. Yours read three, with no element at all, and the sand you touched turned black and stood up in a line.' },
   { after: 'l_vesper', title: 'When it counted', text: 'A year later, Vesper of the Unbound came for you at the glade. Ilse stepped in front of his blow. Something woke in you when she fell, and Vesper did not survive it.' },
@@ -423,20 +423,26 @@ export const STORY_SO_FAR = [
 export const MOMENTS = {
   'arrive:glade': [
     ['', 'White. Everything is white at the edges, like fog that will not lift. Grass under your hands. Birdsong you do not know.'],
+    ['', 'You try to stand, and your arms shake. Whatever you were before, most of it did not come through with you.'],
     ['', 'Somewhere close, wolves. Under the wolves, voices, running.'],
     ['juni', 'There! In the grass! Rowan, there\'s someone in the grass!'],
-    ['rowan', 'Hounds, on me. Ilse, stay back with the kid. Nobody does anything clever until the wolves are down.'],
+    ['rowan', 'Hounds, on me. Ilse, get to the stranger: they can barely stand. Nobody does anything clever until the wolves are down.'],
   ],
   'l_wake:ready': [
-    ['ilse', 'Let me see you. ...No wounds. Not one. That isn\'t possible.'],
+    ['ilse', 'Let me see you. ...Not a scratch on you, and you can barely lift your arms. As if something took your strength and left the rest.'],
     ['sorrel', 'Look at the air behind them. Torn. As if someone put a hand through it.'],
     ['juni', 'Can we keep them?'],
     ['rowan', 'Juni.'],
   ],
   'l_vesper:start': [
-    ['', 'A year goes by. You have your own boots now, your own chair at the Hounds\' table, and a mark on the kitchen doorframe that Juni checks every month.'],
-    ['ilse', 'You haven\'t grown a hair. I\'ve stopped worrying about it. Mostly.'],
+    ['', 'A year goes by. You have your own boots now, your own chair at the Hounds\' table, and a notch on the training post in the yard that Juni moves up every month, as your strength comes back a little at a time.'],
+    ['ilse', 'Still not all of you, is it? Whatever you were before. I\'ve stopped worrying about it. Mostly.'],
     ['juni', 'The wolves are back at the glade. Grey ones. Rowan has his serious face on.'],
+  ],
+  'l_vesper:surge': [
+    ['', 'Vesper\'s blade comes down at you, and Ilse is in front of it.'],
+    ['', 'She falls. And everything the crossing took from you, all of it, comes back at once. More than you remember having.'],
+    ['', 'Vesper stops. For the first time, he looks unsure.'],
   ],
   'l_vesper:ready': [
     ['', 'Vesper falls, and does not get up. For a moment the glade is very quiet.'],
@@ -560,6 +566,12 @@ export const HERALD_LINES = [
 //           item:  minimum rarity of a piece of gear (0 common .. 6 immortal), slot optional
 //           keys, tickets, skill (skill points)
 //   repeat  can be taken again after it is handed in
+// (1.8) The crossing takes most of the hero's strength: in Lacuna it comes back a little with each step of the
+// story (the last done of these, newest first), and all of it at once when Ilse falls (world.js lacunaMight).
+// Back through the crack, in Votum, it is all still there.
+export const LACUNA_MIGHT_BASE = 0.12;
+export const LACUNA_MIGHT = [['l_telling', 0.45], ['l_lesson', 0.4], ['l_run', 0.35], ['l_herbs', 0.3], ['l_asking', 0.25], ['l_sprout', 0.22], ['l_wake', 0.18]];
+
 export const QUESTS = {
   // --- Elder Wren: the main story ---------------------------------------------
   road: {
@@ -769,7 +781,7 @@ export const QUESTS = {
   l_wake: {
     giver: 'rowan', level: 100, ch2: true, name: 'Waking Up', goal: { kill: 6, enemy: 'ashwolf', map: 'glade' },
     offer: 'Easy. Easy! We\'re not wolves.\n\nRowan. The Iron Hounds. That\'s Ilse, Juni, Sorrel. We heard the howling from the road.\n\nThere\'s grey in their fur. Ash. Wolves don\'t roll in ash. Help us put them down, if you can stand, and then we\'ll talk.',
-    done: 'You fight like someone three times your size. Where did you learn that?\n\n...You don\'t know. Your name? No. Where you\'re from? Ilse, look at their eyes. Like fog.\n\nAll right. Nobody\'s leaving you in a glade. Sunmere is east. Come on.',
+    done: 'You can barely hold your weapon up, and you still fight like a veteran. Where did you learn that?\n\n...You don\'t know. Your name? No. Where you\'re from? Ilse, look at their eyes. Like fog.\n\nAll right. Nobody\'s leaving you in a glade. Sunmere is east. Come on.',
     reward: { exp: 0, gold: 20000, keys: 3, tickets: 4, dust: 15 },
   },
   l_sprout: {
@@ -780,7 +792,7 @@ export const QUESTS = {
   },
   l_asking: {
     giver: 'ilse', level: 100, ch2: true, after: 'l_sprout', name: 'Someone Must Be Looking', goal: { signs: ['l_roll', 'l_temple', 'l_records', 'l_board'], what: 'of the places to ask' },
-    offer: 'Rowan\'s gone to the watch-house. I\'ll take the temple, Juni the records hall, Sorrel the Guild board. Come with each of us and read what they have.\n\nI can\'t explain your memory. I can\'t explain why your cuts heal so slowly, either. But I can tell you this much: somebody, somewhere, is sick with missing you.',
+    offer: 'Rowan\'s gone to the watch-house. I\'ll take the temple, Juni the records hall, Sorrel the Guild board. Come with each of us and read what they have.\n\nI can\'t explain your memory. I can\'t explain why your cuts heal so slowly, either, or why someone built like you can barely lift a pack. But I can tell you this much: somebody, somewhere, is sick with missing you.',
     done: 'Five days. The watch, the temple, the records hall, the Guild. Nothing. Nobody.\n\n...Rowan says you stay with us. Juni has already moved her boots out of the spare room. Sorrel says you are "interesting", which from Sorrel is practically a hug.\n\nWelcome home, Sprout. For as long as you need one.',
     reward: { exp: 0, gold: 22000, keys: 3, tickets: 4, dust: 15 },
   },
@@ -799,7 +811,7 @@ export const QUESTS = {
   l_lesson: {
     giver: 'sorrel', level: 100, ch2: true, after: 'l_run', name: "Sorrel's Lesson", goal: { sign: 'l_tear' },
     offer: 'A lesson. Magic in Lacuna is simple: everyone is born with an element and a measure, and the Guild\'s glass reads both. After that you refine your technique. Nobody grows. Nobody.\n\nThe tear in the glade: go and look at it. Properly. Then tell me what you feel. I have studied it for a week and felt nothing. I suspect you will not feel nothing.',
-    done: 'You knew it. Not remembered: knew. Like hearing your own language in a foreign market.\n\nThat tear is not natural, and you came out of it. Tomorrow the Guild reads you at the Telling Glass. Rowan says it\'s routine. Rowan is lying, nicely.',
+    done: 'You knew it. Not remembered: knew. Like hearing your own language in a foreign market.\n\nThat tear is not natural, and you came out of it. And your strength: Ilse says you have the frame of a soldier and the grip of a convalescent. I think the tear kept something of yours. I think it is still on the other side.\n\nTomorrow the Guild reads you at the Telling Glass. Rowan says it\'s routine. Rowan is lying, nicely.',
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 5, dust: 18 },
   },
   l_telling: {
@@ -810,7 +822,7 @@ export const QUESTS = {
   },
   l_vesper: {
     giver: 'rowan', level: 100, ch2: true, after: 'l_telling', name: 'When It Counts', goal: { kill: 1, boss: 'vesper' },
-    offer: 'A year, Sprout. Can you believe it? You\'ve grown into the house, if not into your boots.\n\nThe ashen wolves are back at the glade, worse than before, and Sorrel says the tear has been humming. We go together, all four of us and you, the way we did the first day.\n\n(The Waygate will take you to the Tear.)',
+    offer: 'A year, Sprout. Can you believe it? You\'ve grown into the house. And you\'re stronger than the day we found you, if nowhere near what you look like you should be.\n\nThe ashen wolves are back at the glade, worse than before, and Sorrel says the tear has been humming. We go together, all four of us and you, the way we did the first day.\n\n(The Waygate will take you to the Tear.)',
     done: 'She stepped in front of you. She didn\'t even think about it. Ilse never thought about the right thing; she just did it.\n\nAnd you. Whatever came out of you when she fell, Sprout, it wasn\'t a three. Vesper saw it too, at the end. He didn\'t run. He just looked surprised.\n\nGo home. Juni\'s there. Sit with her. That\'s what Ilse would tell you to do.',
     reward: { exp: 0, gold: 40000, keys: 6, tickets: 8, dust: 30, item: 6 },
   },

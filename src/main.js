@@ -5669,6 +5669,13 @@ function start(hot = {}) {
       case 'askerLast':
         hud.banner('The Asker grows', ev.grown ? `From everything that was wanted of it (${ev.grown})` : 'Nothing was wanted of it: it is only light now');
         break;
+      case 'lacunaSurge':
+        // (1.8) Ilse falls, and everything the crossing took comes back at once
+        hud.banner('Everything comes back', 'Your strength, all of it, and more than you remember');
+        hud.screenFlash(0.9);
+        sfx.wave(true);
+        playMoment('l_vesper:surge');
+        break;
       case 'bossPhase':
         hud.banner(ev.phase === 2 ? `${ev.name} unravels` : `${ev.name} collapses inward`, ev.phase === 2 ? 'Stars begin to fall: keep moving' : 'It drags you in before it bursts: dash away');
         hud.screenFlash(0.5);

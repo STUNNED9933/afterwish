@@ -52,7 +52,7 @@ function migrateBuilds(saved) {
   for (const spec in saved || {}) if (Array.isArray(saved[spec])) out[spec] = saved[spec].map((id) => RENAMED_TALENTS[id] || id);
   return out;
 }
-import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES } from './story.js';
+import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
 import { dAtan2, dCos, dExp, dHypot, dSin } from './dmath.js';
 
 const TAU = Math.PI * 2;
@@ -770,6 +770,9 @@ export class World {
     // stronger: up to +42% health and power (lacuna/memory.js)
     const echo = echoOf(p.lacunaEcho);
     if (echo > 0 && !p.possess) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + echo)); p.stats.ad = Math.round(p.stats.ad * (1 + echo)); }
+    // (1.8) in Lacuna the crossing has taken most of it (lacunaMight)
+    const might = this.lacunaMight();
+    if (might < 1 && !p.possess) { p.stats.maxHp = Math.max(1, Math.round(p.stats.maxHp * might)); p.stats.ad = Math.max(1, Math.round(p.stats.ad * might)); }
     if (p.wished && p.wished.speed) {
       // The Asker's speed (0.40): for the rest of the fight
       p.stats.ms *= 1 + 0.2 * p.wished.speed;
@@ -4724,6 +4727,29 @@ export class World {
   // Quests, signs and people (the data is in sim/story.js)
   // =========================================================================
   /** null (never taken) | 'active' | 'ready' (go and hand it in) | 'done' */
+  /**
+   * (1.8) How much of the hero's strength is theirs in Lacuna: the crossing took most of it. It comes back a little
+   * with each step of the story (LACUNA_MIGHT), and all at once when Ilse falls at the Tear (p.lacunaSurge, then
+   * l_vesper). 1 everywhere else.
+   */
+  lacunaMight() {
+    const M = this.map && MAPS[this.map.id];
+    if (this.mode !== 'explore' || !M || !M.lacuna) return 1;
+    if (this.player.lacunaSurge) return 1;
+    const v = this.questState('l_vesper');
+    if (v === 'ready' || v === 'done') return 1;
+    for (const [id, f] of LACUNA_MIGHT) if (this.questState(id) === 'done') return f;
+    return LACUNA_MIGHT_BASE;
+  }
+
+  /** (1.8) Lacuna's foes match the hero's strength there, though never all the way down: a weak hero has a real fight. */
+  lacunaFoeScale() {
+    const f = this.lacunaMight();
+    if (f >= 1) return { hp: 1, dmg: 1 };
+    const k = Math.sqrt(f) * Math.sqrt(Math.sqrt(Math.sqrt(f))); // f to the 5/8 (sqrt is exact everywhere)
+    return { hp: k, dmg: k };
+  }
+
   questState(id) {
     const q = QUESTS[id];
     if (q && q.act3 && this.player.rebirth && this.player.rebirth.act3[id]) return 'done'; // (0.54) kept through rebirth
@@ -4978,6 +5004,7 @@ export class World {
     }
     if (q.reward.glow) this.unlockGlow(q.reward.glow);
     if (q.side) this.sideStoryCount();
+    if (q.ch2) this.recalcStats(); // (1.8) a little more of your strength back, in Lacuna
     this.questStamp++;
     this.emit('quest', { id, what: 'claimed', name: q.name, reward: r, item, alt: id === 'scarf2' && p.choices && p.choices.scarf === 'walk' });
     this.gainExp(r.exp);
@@ -5306,7 +5333,11 @@ export class World {
     }
     // (1.7) Chapter 2: Lacuna is for heroes in Eternal gear (tuned for Eternal level 10 in every slot)
     const LM = !rift && this.map && MAPS[this.map.id] && MAPS[this.map.id].power;
-    if (LM) { hp *= LM.hp; dmg *= LM.dmg; }
+    if (LM) {
+      const k = this.lacunaFoeScale(); // (1.8) matched to the hero's strength there
+      hp *= LM.hp * k.hp;
+      dmg *= LM.dmg * k.dmg;
+    }
     const depth = rift ? 0 : this.depthNow();
     if (depth) {
       // The Deep (0.54): tier V times the Depth's own, and an Ember requirement on everything
@@ -10723,6 +10754,13 @@ export class World {
       if (ol && ol.leech && !opts.basic && !p.dead) this.healPlayer(dmg * ol.leech, false);
     }
     if (e.def.asker && e.hp > 0) this.askerCheck(e);
+    if (e.type === 'vesper' && e.hp > 0 && e.hp < e.maxHp * 0.5 && !p.lacunaSurge && this.lacunaMight() < 1) {
+      // (1.8) Ilse steps in front of his blow, and everything the crossing took comes back at once
+      p.lacunaSurge = true;
+      this.recalcStats();
+      p.hp = p.stats.maxHp;
+      this.emit('lacunaSurge', { x: p.x, z: p.z });
+    }
     if (e.def.final && e.hp > 0) {
       // The final boss fights in three phases: new attacks at two thirds and one third health.
       const phase = e.hp < e.maxHp / 3 ? 3 : e.hp < (2 * e.maxHp) / 3 ? 2 : 1;
@@ -11608,6 +11646,8 @@ inTown() {
     const actor = this.cur;
     const p = this.player;
     this.radius = map.radius;
+    p.lacunaSurge = false; // (1.8) Ilse's fall is only ever in that fight
+    if (p.stats) this.recalcStats(); // (1.8) Lacuna takes most of your strength, and the crack gives it back
     if ((id === 'town' || id === 'sunmere') && !this.travelHook) map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || this.npcHere(o.id)); // (0.45) Tomas, after; (0.58.1) on the server, each player's game shows its own
     if (id === KEEP.map) {
       // (0.80) the Wishkeep: begun on the first visit; only the settlers who have come so far

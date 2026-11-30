@@ -126,6 +126,58 @@ const CASES = {
     tips: [`Their motes can be parried.`, `A glowing enemy near a wishling has been given something. Back off from it until the glow fades.`],
   },
   // ------------------------------------------------------------- the Deep
+  // Lacuna (1.7): Sorrel's notes, copied in (Odile has never been through the crack)
+  ashwolf: {
+    lore: `Lacuna's ordinary grey wolves, with ash in their fur and grey in their eyes. Sorrel: "Wolves do not roll in ash. Someone has been feeding them something."`,
+    more: `Where an ashen wolf falls, the grass stays grey for a day. Sorrel has a jar of it. He will not say what he wants it for.`,
+    rest: `Parry the bite. When one backs off, it is about to pounce: step aside.`,
+    tips: [`The same bite and pounce as a wolf, burning instead of freezing.`, `Lacuna's foes are tougher than World Tier V alone: fight them as you would a Depth.`],
+  },
+  thornhog: {
+    lore: `Brightwater's hedge-pigs, quilled like a bramble. Normally they run from dogs. These ones have stopped running.`,
+    more: `Juni has been quilled four times this year. She claims three of them were on purpose.`,
+    rest: `It charges in a straight line: step off the lane. When it curls up, back away from the quills.`,
+    tips: [`Charge: a long red lane. Step sideways, not back.`, `Quills: a ring of spines all round it. Parry them, or stand clear.`],
+  },
+  cairn: {
+    lore: `Stones from the shepherds' cairns on the east hills, walking, with ash packed into their seams like mortar. Somebody built them to walk.`,
+    more: `Each one is missing a stone from the middle. The hole is the shape of a hand.`,
+    rest: `Slow and heavy. Parry the fist; never stand in the quake.`,
+    tips: [`Quake: all round it, cannot be parried.`, `Topple: it falls forward in a long line.`],
+  },
+  thrall: {
+    lore: `People of Lacuna who joined the Unbound and drank what they were given. They do not talk any more. They reach.`,
+    more: `Thessaly knows some of their names. She has asked you not to ask her which.`,
+    rest: `Parry the swipe. The lurch (red) cannot be parried: step aside.`,
+    tips: [`Like a Husk of the Greenwood, burning.`],
+  },
+  acolyte: {
+    lore: `The Unbound's keepers of the wards. Ash bolts, and ash that falls where you stand.`,
+    more: `They wear the broken ring on a cord around their necks. Under it, a few of them wear a five-pointed crown.`,
+    rest: `Parry the bolts; move out of the falling ash.`,
+    tips: [`Ashbolt: three bolts in a fan, parryable.`, `Ashfall: falls where you stand and leaves burning ground.`],
+  },
+  vesper: {
+    seen: `A man in grey, at ease in the middle of a fight, as if he has been watching it for a year. He has.`,
+    hints: [`Grasp pulls you in: be ready to dodge out of what comes next.`, `Below six tenths, the tear opens in a cross of four lines. Stand between them.`, `He calls his wolves. Put them down fast, or fight him where they cannot follow.`],
+    lore: `Vesper of the Unbound, probably a high officer of theirs. He put the ash in the wolves, and watched the tear for a year to see what had come through it. He wanted the body that broke the Guild's sand. Ilse stepped in front of his blow.`,
+    rest: `Out of his grasp, between the lines of the tear, and kill the wolves first.`,
+    tips: [`Grasp: a circle where you stand that pulls you in.`, `Cinders: falling ash that leaves burning ground.`, `Tear: a cross of four lines, below 60%.`, `Seekers: lights that follow you, below 40%.`, `Pack: two ashen wolves at a time.`],
+  },
+  cairnlord: {
+    seen: `The oldest cairn on the hills, taller than a house, walking towards the town.`,
+    hints: [`The quake is a ring: stand close in, not at the edge.`, `When it topples, it falls in a long line ahead of it. Go round.`, `Below six tenths it calls stones from the hills.`],
+    lore: `The Walking Cairn, a Guild contract. Shepherds found their way by it for three hundred years. Then someone packed ash into its seams, and it stood up.`,
+    rest: `Close in for the quake, round it for the topple.`,
+    tips: [`Quake: a ring, safe close in.`, `Topple: a long line ahead.`, `Cairnfall: stones from above.`, `Stones: two Cairn Walkers, below 60%.`],
+  },
+  circlekeeper: {
+    seen: `At the top of the ridge, in a circle of ash that the wind will not move: someone in the Unbound's colours, and behind them, something looking.`,
+    hints: [`The ward is a ring: close in is safe.`, `Below half, its gaze is a cross of four lines.`, `It calls its thralls. Take the fight away from them.`],
+    lore: `The Circle's Keeper, who tends the ash-wards at the old watchtower. What looks through the circle is not the Keeper's. Thessaly calls it a test. It looked at you, and something in you shut the door.`,
+    rest: `Close in for the ward, between the lines of the gaze, away from the thralls.`,
+    tips: [`Ward: a ring, safe close in.`, `Ashfall: falling ash along your path.`, `Gaze: a cross of four lines, below half.`, `Thralls: three at a time.`],
+  },
   ashwalker: {
     lore: `The mountain's oldest dead, walked through the Cinder's heat until they were mostly ash. They fight like Crushers, because they carried the same stone.`,
     more: `Under the ash, some of them still have shackles. Some of them have crowns.`,
@@ -396,6 +448,7 @@ export const GROUPS = [
   { title: 'Strays', ids: ['wishthief', 'oathshade'] },
   { title: 'Caelum', sub: 'the Granted', ids: ['answered', 'cantor', 'thurifer', 'colossus', 'veiled', 'wishmote', 'ianitor', 'arbiter', 'desiderium', 'fiat'] },
   { title: 'Those who wait', ids: ['boss', 'boss2', 'boss3', 'herald'] },
+  { title: 'Lacuna', sub: "Sorrel's notes", ids: ['ashwolf', 'thornhog', 'cairn', 'thrall', 'acolyte', 'cairnlord', 'vesper', 'circlekeeper'] }, // (1.7) Chapter 2
   // The six Primordials. The note under the name shows once one of the five below the Starwell is met.
   { title: 'Arcana Mundi', sub: 'the secrets of the world', ids: ['asker', 'cinder', 'undertow', 'rootmother', 'choir', 'stillness'],
     note: 'Six of them. The star was only the one that fell.', noteAfter: ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'] },
@@ -588,7 +641,7 @@ export function spoilsHtml(b, id, ctx = {}) {
   const def = ENEMIES[id];
   // the Deep and the five Primordials below the Starwell are only ever met on world tier V
   const deep = GROUPS.find((g) => g.title === 'The Deep').ids.includes(id) || (def.boss && GROUPS[GROUPS.length - 1].ids.includes(id) && id !== 'asker');
-  const sky = GROUPS.find((g) => g.title === 'Caelum').ids.includes(id); // (0.64) built on tier V too
+  const sky = GROUPS.find((g) => g.title === 'Caelum').ids.includes(id) || GROUPS.find((g) => g.title === 'Lacuna').ids.includes(id); // (0.64) built on tier V too; (1.7) and Lacuna
   // (0.66) worlds I to V are the tiers; VI to X the Depths, built on tier V. The Deep's own are only met
   // there, Caelum's only above the Starwell (tier V, no Depth).
   const want = Math.max(1, Math.min(10, ctx.world || ctx.tier || 1));

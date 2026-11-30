@@ -425,6 +425,7 @@ export class Renderer {
     gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
     const ground = new THREE.Mesh(groundGeometry(R + 45, hillsOn() ? 1.25 : 6), gmat); // (flat: a coarse ground is plenty)
     ground.receiveShadow = true;
+    ground.castShadow = hillsOn(); // (1.8) a hill shades the land behind it from the sun
     g.add(ground);
     // The land itself (0.41): this map's own trees, rocks, ground cover and edge.
     g.add(biome.group);

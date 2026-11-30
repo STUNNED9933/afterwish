@@ -39,7 +39,7 @@ import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
 import { MapUI } from './mapui.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT, PELL_AT } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT, PELL_AT, FROST_MEET } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -2703,6 +2703,7 @@ function taleRefresh() {
   stoneShow();
   kiteShow();
   duchessShow();
+  frostShow();
   cairnLit(!taleDone('cairn') && (taleAt('cairn') ?? 0) <= 2); // (spent once touched)
   showQuest();
 }
@@ -2843,6 +2844,35 @@ function duchessTick(dt) {
       rope.scale.z = Math.hypot(nx - sx, ny - sy, nz - sz);
     }
   }
+}
+// (1.5.6) where Wren let her frost go (Cold Hands): the hollow white with it, in curling lines, from then on
+let frostPatch = null;
+function frostShow() {
+  const want = taleDone('frost') || (taleAt('frost') ?? 0) >= 2;
+  if (want && !frostPatch) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const r = g.createRadialGradient(128, 128, 10, 128, 128, 126);
+    r.addColorStop(0, 'rgba(240,248,255,0.85)'); r.addColorStop(0.6, 'rgba(225,240,255,0.55)'); r.addColorStop(1, 'rgba(225,240,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    // the frost's feathers: curling lines out from the middle
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2;
+    for (let k = 0; k < 14; k++) {
+      let a = (k / 14) * Math.PI * 2, x = 128, y = 128;
+      g.beginPath(); g.moveTo(x, y);
+      for (let i = 0; i < 18; i++) { a += Math.sin(k * 1.7 + i * 0.5) * 0.22; x += Math.cos(a) * 6; y += Math.sin(a) * 6; g.lineTo(x, y); if (i % 4 === 2) { g.moveTo(x, y); g.lineTo(x + Math.cos(a + 0.9) * 8, y + Math.sin(a + 0.9) * 8); g.moveTo(x, y); } }
+      g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    frostPatch = new THREE.Mesh(new THREE.CircleGeometry(5, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    // laid over the ground's rise and fall (a flat disc floats over hollows and sinks into humps)
+    const pos = frostPatch.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(FROST_MEET.x + pos.getX(i), FROST_MEET.z + pos.getZ(i)) - heightAt(FROST_MEET.x, FROST_MEET.z) + 0.04);
+    frostPatch.position.set(FROST_MEET.x, heightAt(FROST_MEET.x, FROST_MEET.z), FROST_MEET.z);
+    view.scene.add(frostPatch);
+  }
+  if (!want && frostPatch) { view.scene.remove(frostPatch); frostPatch = null; }
 }
 // (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
 let kite = null;

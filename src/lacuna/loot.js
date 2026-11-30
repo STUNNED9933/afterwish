@@ -86,6 +86,7 @@ export const UNIQUES = {
   riverstone: { slot: 'charm', tale: true, name: 'Hesta\'s River Stone', lore: 'Smooth and grey, from the shore at Brightwater. Everyone needs a little luck, she said. You keep it in your pocket, not on the shrine.', aff: { hp: 0.06, armour: 0.05, regen: 0.25 } },
   spectacles: { slot: 'helm', tale: true, name: 'Magistra\'s First Spectacles', lore: 'Thick as the bottom of a bottle. She read ten thousand tellings through them, and says the number was never the interesting part.', aff: { mana: 0.12, cdr: 0.06, critMult: 0.2 } },
   goatbell: { slot: 'charm', tale: true, name: 'Duchess\'s Bell', lore: 'A dented brass bell on a new red cord (she ate the old one). Ring it if you are ever lost. She won\'t come. But you\'ll feel better.', aff: { move: 0.04, hp: 0.05, regen: 0.25 } },
+  sash: { slot: 'chest', tale: true, name: 'A Silver Sash, Second-Best', lore: 'Dace\'s old one, from when he was new. The Silver Sash never gives these to anyone outside, so he lost it. Near you. On purpose.', aff: { armour: 0.06, hp: 0.07, move: 0.03 } },
   thimble: { slot: 'charm', tale: true, name: 'Ilse\'s Silver Thimble', lore: 'She mended every coat the Hounds owned with it. Juni says it\'s yours now. She says it twice.', aff: { regen: 0.35, life: 0.4, hp: 0.06 } },
 };
 /** The uniques that drop (the keepsakes are only ever given). */

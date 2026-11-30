@@ -2797,6 +2797,13 @@ export class Renderer {
         if (ev.boss) this.shake = 0.8;
         break;
       // (1.9.9) Unbound Breaches: what pours out, the Captain coming through, the tear sealed shut
+      case 'snowball': {
+        // (1.9.18) a snowball, lobbed
+        const ball = new THREE.Mesh(this.snowGeo || (this.snowGeo = new THREE.SphereGeometry(0.16, 10, 8)), this.snowMat || (this.snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9fd8ff, emissiveIntensity: 0.3, roughness: 0.6 })));
+        this.scene.add(ball);
+        (this.snowballs = this.snowballs || []).push({ ball, x: ev.x, z: ev.z, tx: ev.tx, tz: ev.tz, t: 0, dur: 0.25 + Math.hypot(ev.tx - ev.x, ev.tz - ev.z) * 0.05 });
+        break;
+      }
       case 'breachWave':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.15, color: 0xff7a2a, from: 0.6, to: 4.5, dur: 0.45, opacity: 0.9 });
         this.burst(ev.x, 2.6, ev.z, { count: 26, color: 0xff8a3a, speed: 6, up: 4, gravity: 6, life: 0.7, size: 1.2 });
@@ -4098,6 +4105,22 @@ export class Renderer {
         pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0 });
       }
       this.syncPets(pets, dt);
+      // (1.9.18) snowballs in the air
+      if (this.snowballs && this.snowballs.length) {
+        for (const s of this.snowballs) {
+          s.t += dt;
+          const k = Math.min(1, s.t / s.dur);
+          const x = s.x + (s.tx - s.x) * k, z = s.z + (s.tz - s.z) * k;
+          s.ball.position.set(x, 1.4 + Math.sin(k * Math.PI) * 1.6 + heightAt(x, z) - 0.3 * k, z);
+          if (k >= 1) {
+            s.done = true;
+            this.scene.remove(s.ball);
+            this.burst(s.tx, 1.2, s.tz, { count: 18, color: 0xffffff, speed: 4, up: 3, gravity: 9, life: 0.5, size: 1.2 });
+            this.flash(this.ringGeo(), { x: s.tx, z: s.tz, y: 0.1, color: 0xdff4ff, from: 0.3, to: 1.4, dur: 0.25, opacity: 0.8 });
+          }
+        }
+        this.snowballs = this.snowballs.filter((s) => !s.done);
+      }
     }
     this.updateKeep(world, dt); // (0.81)
     this.syncExtras(world, dt);

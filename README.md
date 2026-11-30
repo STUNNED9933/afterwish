@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Snowballs (1.9.18)
+
+- During the Frostlight Festival the emote wheel (X) has a **Snowball**: it's lobbed at the nearest other player within 12 metres (or straight ahead) and splats harmlessly. Everyone sees it, and it counts for the festival's "wave, dance or send a sticker" job.
+
 ### A weekly Breach race (1.9.17)
 
 - The player list (O) now has two Breach leaderboards: **this week** (it starts fresh every Monday, 00:00 UTC) and **all time**. A new week gives everyone a fresh race to the top, however far the leaders have climbed.

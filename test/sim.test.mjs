@@ -7284,4 +7284,19 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   for (let i = 0; i < 60; i++) { low.player.bounties = []; lk.add(low.makeBounty().kind); }
   check('Bounties (1.9.16): not before', !lk.has('breach') && !lk.has('nightmare'));
 }
+// (1.9.18) the festival snowball
+{
+  const w = new World({ seed: 18, mode: 'explore', cls: 'mage' });
+  w.step(CONFIG.TICK);
+  w.festForce = false;
+  w.command({ type: 'snowball' }); w.step(CONFIG.TICK);
+  const none = !w.events.some((e) => e.type === 'snowball');
+  w.festForce = true;
+  w.events.length = 0;
+  w.command({ type: 'snowball' }); w.step(CONFIG.TICK);
+  const one = w.events.filter((e) => e.type === 'snowball').length === 1;
+  w.events.length = 0;
+  w.command({ type: 'snowball' }); w.step(CONFIG.TICK);
+  check('Snowball (1.9.18): only in the festival, and not too fast', none && one && !w.events.some((e) => e.type === 'snowball'));
+}
 process.exit(failed ? 1 : 0);

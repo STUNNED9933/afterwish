@@ -4723,7 +4723,8 @@ function start(hot = {}) {
     if (!open) return;
     const p = world.player;
     renderer.prefetchLooks(world.cls); // (1.9.14) so a new look is ready when picked
-    const em = EMOTES.map((E) => `<button type="button" class="ew-emote" data-emote="${E.id}">${E.name}</button>`).join('');
+    const em = EMOTES.map((E) => `<button type="button" class="ew-emote" data-emote="${E.id}">${E.name}</button>`).join('')
+      + (festivalOn(Date.now(), festForce) ? '<button type="button" class="ew-emote ew-snow" data-snow="1">Snowball ❄</button>' : ''); // (1.9.18)
     const mine = (id) => hasSticker(p, id);
     const st = STICKERS.map((S) => {
       const own = mine(S.id);
@@ -4752,6 +4753,7 @@ function start(hot = {}) {
       <div class="ew-foot"><kbd>X</kbd> or <kbd>Esc</kbd> closes</div>`;
     for (const cv of el.querySelectorAll('canvas[data-paint]')) drawSticker(cv.getContext('2d'), cv.dataset.paint, 64);
     for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
+    for (const b of el.querySelectorAll('[data-snow]')) b.addEventListener('click', () => { world.command({ type: 'snowball' }); toggleEmoteWheel(false); });
     for (const b of el.querySelectorAll('[data-outfit]')) b.addEventListener('click', () => {
       applyNow({ type: 'outfit', id: b.dataset.outfit || null });
       toggleEmoteWheel(true);

@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every tale, played through every night (1.5.8)
+
+- **A tale sweep** (`tools/playtest/lacuna_tales.py`) plays every side quest from the first word to the keepsake, checking each line of each scene: whether the speaker is in shot, whether anyone or anything is in the way, and whether the camera is inside something or under the ground. It runs nightly alongside the story bot. On its first run it found one thing:
+- **Fix:** in Cold Hands, Dace spoke his first line off screen while still walking in. He now starts nearer, and a line of narration covers his arrival.
+
 ### The Dare, and things that grow (1.5.7)
 
 - **A tenth tale: The Dare**, for Pell (after his kite, once the Hounds' contracts have begun). Everyone brave carves their name on the stone by the Hollow Oak, at the far end of the Wakewood, where the wolves are. Pell is eight, so you go. Afterwards the stone has a new line when you read it. (Pell's Bottle-Cap Badge)

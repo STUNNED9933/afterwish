@@ -197,7 +197,7 @@ export class Input {
   }
   /** (0.99.4) Is a skill held to preview it (let go to cast), and is that wanted? */
   previewOn(world, slot) {
-    return canPreview(world, slot) && (!this.actions.skillPreview || this.actions.skillPreview());
+    return canPreview(world, slot) && (!this.actions.skillPreview || this.actions.skillPreview(slot, world)); // (1.8) slot by slot
   }
 
   onMouseDown(e) {

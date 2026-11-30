@@ -106,6 +106,21 @@ export function swapShadow(world, slot) {
   }
 }
 
+/**
+ * (1.8) What a slot's indicator would show: 'self' for a skill centred on you (a spin, a war cry, an aura you switch
+ * on), which needs no aiming; otherwise the aimed shape; null for nothing to show.
+ */
+export function previewKind(world, slot) {
+  try {
+    if (miracleOf(world, slot)) return 'circle';
+    if (swapShadow(world, slot)) return 'swap';
+    const def = world.kit && world.kit[slot];
+    return def ? shapeOf(def) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Can this slot be previewed while held (ready, open, and with something to aim)? */
 export function canPreview(world, slot) {
   try {

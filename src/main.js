@@ -1,6 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
-import { aimPreview, skillPreview } from './ui/aim.js';
+import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { TIERS, MAX_TIER, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG } from './config.js';
 import { World } from './sim/world.js';
@@ -4506,7 +4506,14 @@ function start(hot = {}) {
     },
     attackMoveNear: () => (settings.attackMoveNear === 'hero' ? 'hero' : 'cursor'),
     heldAim: () => settings.heldAim !== false, // (0.61.2) Deadeye aims while R is held
-    skillPreview: () => settings.skillPreview !== false, // (0.99.4) every skill shows where it lands while held
+    // (1.8) each slot's indicator: Auto (only skills you aim: none for a spin or a skill you switch on), Always, Never.
+    // (0.99.4's one switch, turned off, means Never for every slot until one is set)
+    skillPreview: (slot, w) => {
+      const mode = (settings.indicators && settings.indicators[slot]) || (settings.skillPreview === false ? 'off' : 'auto');
+      if (mode === 'off') return false;
+      if (mode === 'on') return true;
+      return previewKind(w || world, slot) !== 'self';
+    },
     shoulderTip: (text) => { // (0.89) a word over the shoulder (right-click does not walk)
       if (!shoulderUi) return;
       const tip = shoulderUi.querySelector('.sh-tip');
@@ -4986,11 +4993,16 @@ function start(hot = {}) {
     $('look-sens-val').textContent = `${input.sens.toFixed(1)}×`;
     storeSettings(settings);
   });
-  $('skill-preview').checked = settings.skillPreview !== false; // (0.99.4)
-  $('skill-preview').addEventListener('change', (e) => {
-    settings.skillPreview = e.target.checked;
-    storeSettings(settings);
-  });
+  // (1.8) skill indicators, slot by slot: Auto (only skills you aim), Always, Never
+  for (const sel of document.querySelectorAll('#indicators select')) {
+    const slot = sel.dataset.slot;
+    sel.innerHTML = '<option value="auto">Auto</option><option value="on">Always</option><option value="off">Never</option>';
+    sel.value = (settings.indicators && settings.indicators[slot]) || (settings.skillPreview === false ? 'off' : 'auto');
+    sel.addEventListener('change', () => {
+      settings.indicators = Object.assign({}, settings.indicators, { [slot]: sel.value });
+      storeSettings(settings);
+    });
+  }
   $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
   $('held-aim').addEventListener('change', (e) => {
     settings.heldAim = e.target.checked;

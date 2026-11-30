@@ -6800,4 +6800,12 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { STORY_SO_FAR, QUESTS } = await import('../src/sim/story.js');
   check('Story so far (1.7): every part opens on a real quest, and it reads from Haven to the Ninth Hand', STORY_SO_FAR.every((s) => !s.after || QUESTS[s.after]) && STORY_SO_FAR[0].title === 'Haven' && STORY_SO_FAR[STORY_SO_FAR.length - 1].after === 'l_letter', STORY_SO_FAR.length + ' parts');
 }
+// (1.8) skill indicators: by default only the skills you aim show one; a spin or a skill you switch on casts at once
+{
+  const { geared } = await import('./balance.mjs');
+  const { previewKind } = await import('../src/ui/aim.js');
+  const b = geared('warrior', 60, 2); b.spec = 'berserker';
+  const w = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: b });
+  check('Indicators (1.8): the Berserker\'s Whirlwind and Crimson Oath need no aiming, Cleave and Skyfall\'s kin do', previewKind(w, 'w') === 'self' && previewKind(w, 'r') === 'self' && previewKind(w, 'q') === 'cone' && previewKind(w, 'e') === 'path');
+}
 process.exit(failed ? 1 : 0);

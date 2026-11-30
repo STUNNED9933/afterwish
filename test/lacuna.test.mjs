@@ -1444,6 +1444,14 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     check('...Overdue: Odile stands clear of the Guild\'s charter (E is plainly for her), and opens only after Dear Hesta', Math.hypot(ODILE_AT.x + 7.6, ODILE_AT.z + 15.6) > 3 && !TALES.overdue.opens({ stage: 'act2', talesDone: {} }) && TALES.overdue.opens({ stage: 'act2', talesDone: { letter: true } }));
   }
   check('(1.5.4) after a tale, the people it leaves standing are of the cast, on open ground, with something to say (and any line waiting on another tale names a real one)', TALE_IDS.every((id) => Object.entries(TALES[id].after || {}).every(([w, sp]) => (!CAST || CAST[w]) && free(sp, 0.35) && sp.lines.length >= 2 && sp.lines.every((l) => Array.isArray(l) ? l.length && l.every((x) => x[0] === w) : TALES[l.tale] && l.say.length)))) && ['duchess', 'kite', 'letter'].every((id) => TALES[id].after);
+  {
+    // (1.5.7) a scene's camera takes heights over the ground (it adds the ground itself): a scene that added it too
+    // put the camera under the land on low ground (the carved cairn, at -5.7 m) and over the shot on high ground
+    const fs = await import('fs');
+    const src = ['tales.js', 'story.js'].map((f) => fs.readFileSync(new URL(`../src/lacuna/${f}`, import.meta.url), 'utf8')).join('\n');
+    const bad = src.split('\n').filter((l) => /a\.camera\(\[/.test(l) && /heightAt\(|\bg \+ |\bgy \+ /.test(l));
+    check('(1.5.7) no scene\'s camera adds the ground\'s height a second time', bad.length === 0, bad.join(' | ').slice(0, 200));
+  }
   check('...they open later in the story, not before', !TALES.glass.opens({ stage: 'report' }) && TALES.glass.opens({ stage: 'invitation' }) && !TALES.stone.opens({ stage: 'mourning' }) && TALES.stone.opens({ stage: 'act2' }) && !TALES.stone.opens({ stage: 'wards' }) && STAGE_AT_LEAST({ stage: 'act2' }, 'report'));
   check('...a hunt counts its own kind near its own place', TALES.staff.steps.some((st) => st.kind === 'hunt' && st.type === 'wolf' && st.n > 0 && st.at && st.r > 0) && TALES.staff.gift && TALES.staff.gift.sorrel.staff);
   const { OLD_ROWAN, PROP_SCALE } = await import('../src/lacuna/land.js');

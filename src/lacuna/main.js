@@ -3410,7 +3410,8 @@ function endDrill() {
 // chalk line by him: up onto the cooper's roof, down across the plaza to the well, the tavern's sign, the chalk Hounds
 // and back to Pell, through a gold hoop at each. Timed; your best is kept, and bronze, silver and gold are each worth
 // experience once (as the drills are).
-const RUN_START = { x: PELL_AT.x + 1.6, z: PELL_AT.z + 1.2 };
+// (3 m off toward the plaza: nearer, it took the F meant for Pell himself)
+const RUN_START = (() => { const a = Math.atan2(TOWN.z - PELL_AT.z, TOWN.x - PELL_AT.x); return { x: PELL_AT.x + Math.cos(a) * 3.2 + Math.cos(a + Math.PI / 2) * 1.0, z: PELL_AT.z + Math.sin(a) * 3.2 + Math.sin(a + Math.PI / 2) * 1.0 }; })();
 const RUN_POINTS = [
   { x: KITE_AT.x, z: KITE_AT.z, up: 1.8, r: 3.0, name: 'the cooper\'s roof' },
   { x: 7.4, z: 3.4, r: 2.2, name: 'the well' },
@@ -3518,7 +3519,7 @@ const loreUses = [];
 function readLore(L) {
   sound.play('ui');
   $('lore-title').textContent = L.title;
-  $('lore-text').textContent = L.text;
+  $('lore-text').textContent = L.text + (L.after && taleDone(L.after.tale) ? L.after.text : ''); // (1.5.7) what a tale has added to it
   $('lore').classList.remove('hidden');
   story.lore = story.lore || {};
   if (!story.lore[L.id]) {

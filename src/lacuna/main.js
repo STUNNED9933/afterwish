@@ -2823,6 +2823,13 @@ function duchessTick(dt) {
       goat.wx = home.x + Math.cos(a) * r; goat.wz = home.z + Math.sin(a) * r;
       goat.graze = Math.random() < 0.65 ? 2.5 + Math.random() * 3.5 : 0;
     }
+    // (1.5.12) at home, tied, she knows you: come near and she comes to the end of her rope, and says so (once a visit)
+    const dm = Math.hypot(me.x - home.x, me.z - home.z);
+    if (taleDone('duchess') && home === GOAT_HOME && dm < 6 && !cutscene.active) {
+      const reach = Math.min(1.3, dm - 0.8), a = Math.atan2(me.z - home.z, me.x - home.x);
+      if (reach > 0.2) { goat.wx = home.x + Math.cos(a) * reach; goat.wz = home.z + Math.sin(a) * reach; goat.graze = Math.min(goat.graze, 0); goat.wan = 2; }
+      if (!goat.greeted) { goat.greeted = true; sound.play('bleat', goat.x, goat.z); floatWord(goat.x, goat.z, 'meh!'); }
+    } else if (dm > 14) goat.greeted = false;
     if (goat.graze <= 0 && Math.hypot(goat.wx - goat.x, goat.wz - goat.z) > 0.25) { tx = goat.wx; tz = goat.wz; speed = 1.0; }
   }
   goat.graze -= dt;

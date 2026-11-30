@@ -628,8 +628,9 @@ export async function crystalScene(a) {
   await a.say('odile', 'The telling is closed for today. The glass is old; it wants seeing to. Come back tomorrow, all of you.', { cam: false });
   a.talkCam(true);
   await a.say('dace', 'Brilliant. Thanks a lot, stray.', { to: 'hero' });
-  a.walk('dace', ...P(-1.2, 10));
-  a.walk('wren', ...P(-0.3, 10.6));
+  // ((1.5.14) out by the door, at the hall's far end: they walked off through the side wall)
+  a.walk('dace', ...P(-6.5, 2.2)).then(() => a.walk('dace', ...P(-13.0, 0.6)));
+  a.walk('wren', ...P(-6.0, 3.0)).then(() => a.walk('wren', ...P(-13.0, 1.2)));
   a.quiet();
   // the Company closes round the hero
   a.walk('ilse', ...P(-2.5, 1.3));

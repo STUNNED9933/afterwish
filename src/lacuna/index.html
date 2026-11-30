@@ -477,8 +477,9 @@
 <div id="mp" class="folded">
   <h3 id="mp-head" title="Walk together, sound, and replaying the opening">Walk together · Sound</h3>
   <div class="only-alone">
-    <input id="mp-name" maxlength="16" placeholder="Your name">
-    <input id="mp-pass" type="password" placeholder="Server world passcode">
+    <input id="mp-name" maxlength="16" placeholder="Your name" autocomplete="off">
+    <!-- (1.5.14) a plain field shown as dots: a password field had Chrome offering to save it each time the page rejoined -->
+    <input id="mp-pass" type="text" placeholder="Server world passcode" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security: disc; text-security: disc;">
     <button id="mp-join" type="button">Join the server world's land</button>
   </div>
   <div class="only-joined"><div id="mp-who"></div><button id="mp-leave" class="ghost" type="button">Leave (walk alone)</button></div>

@@ -1441,7 +1441,7 @@ function setIndoors(on) {
 }
 crystal.group.visible = false;
 const cutscene = new Cutscene({
-  view, fx, $, me, hero, land: world.land, crystal, rift: null, indoors: (on) => setIndoors(on),
+  view, fx, $, me, hero, land: world.land, crystal, rift: null, indoors: (on) => setIndoors(on), props: () => (view.indoors ? [{ x: CRYSTAL.x, z: CRYSTAL.z }] : []),
   gift: (who, weapon) => giveGift(who, weapon), // (1.5.1) a weapon given in a tale (Sorrel's staff)
   cairnLit: (on) => cairnLit(on), // (1.5.1) the carved cairn's mark, burning or spent
   // (1.5.1) the beasts and posts nearby, for 'is anyone in the way of the shot'

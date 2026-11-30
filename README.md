@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### B for bug, and fixes from playing (1.5.14)
+
+- **B reports a bug** (or the Bug button at the bottom right), in a scene or out of one. It saves the frame as it was, a note if you add one, and everything needed to see it again: the scene and line, where everyone stands and what they're doing, the camera, recent errors and your save. It's one file in your Downloads. Test players moved to Shift+B.
+- **The technique web (G) is always on the bar.** Before you have a path it shows the whole web and how many points are waiting; nothing can be taken yet.
+- **Your name on the server world** is the one you play under in the first world, or your signed-in account's, rather than "Traveller 2".
+- **Fixes:**
+  - In the opening, Ilse heals Sprout where he lies. He stays down until she has, and her kneel holds instead of standing up every few seconds.
+  - Ilse runs to the herb meadow, so she no longer arrives long after you.
+  - In the Guild hall, Dace and Wren walk instead of sliding after cheering and laughing, leave by the door instead of through the wall, and nobody's feet sink into the floor.
+  - In the Guild hall, the camera no longer stands inside the Telling Glass, which filled the frame with grains of sand.
+
 ### The tale sweep talks to people afterwards (1.5.13)
 
 - **The nightly tale sweep** now also talks to everyone a finished tale leaves behind (Benno, Hesta, Pell, Wren, Dace, Odile) and checks they have something to say. An offer of another tale counts, since an offer comes before small talk.

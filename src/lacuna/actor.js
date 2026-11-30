@@ -352,6 +352,10 @@ export class Actor {
 
   /** Walk (or run) to a spot; resolves on arrival. */
   walkTo(x, z, { run = false, speed } = {}) {
+    // (1.5.14) a clip playing once (a cheer, a laugh) ends as they set off: until it did, they slid along in it, no
+    // steps (Dace and Wren in the Guild hall)
+    if (this.once) { const o = this.once; this.once = null; this.fade = 0.2; o.resolve(); }
+    this.held = false;
     return new Promise((resolve) => {
       this.path = { x, z, speed: speed || (run ? 5.2 : 1.9), resolve, best: Infinity, still: 0 };
       this.loop(run ? 'run' : 'walk', 0.2);

@@ -67,6 +67,9 @@ export class Cutscene {
     if (who !== 'hero' && to && to !== 'hero') others.push({ a: null, x: this.ctx.me.x, z: this.ctx.me.z });
     // (1.5.1) the training posts and any beast nearby stand in the way just the same (Thessaly behind a post)
     for (const b of this.ctx.beasts ? this.ctx.beasts() : []) if (Math.hypot(b.x - S.x, b.z - S.z) < 24) others.push({ a: null, x: b.x, z: b.z });
+    // (1.5.14) and things in the scene that are no part of the land (the Telling Glass, indoors: the camera stood in
+    // it, and its grains of sand filled the frame like snowballs)
+    for (const o of this.ctx.props ? this.ctx.props() : []) others.push({ a: null, x: o.x, z: o.z });
     const base = Math.max(1.6, Math.min(3.2, d * 0.55));
     let best = null;
     for (const [side, back, wide] of [[0.85, base, 0], [-0.85, base, 0], [1.4, base * 0.8, 0.4], [-1.4, base * 0.8, 0.4], [0.85, base + 1, 0.3], [-0.85, base + 1, 0.3], [2.2, base * 0.5, 0.6], [-2.2, base * 0.5, 0.6]]) {

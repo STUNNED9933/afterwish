@@ -14,6 +14,7 @@ import { GearUI, BAG_MOST, isUpgrade, wear as wearItem } from './gearui.js';
 import { gradeOf, itemName, salvageValue, UNIQUE, RIFT, RIFT_AT, BOSSES, rollItem } from './loot.js';
 import { makeRng } from '../sim/rng.js';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LandWorld, TICK, WAKE, KITS, LACUNA_CLASSES, LINK_SLOTS, linkFrom, linkPower, linkMult, JUMP, DODGE, PERFECT_HEAVY, PHASE } from './sim.js';
 import { LandView, DRAW } from './view.js';
 import { Crowd } from './crowd.js';
@@ -39,7 +40,7 @@ import { chatterFor } from './chatter.js';
 import { Ambient } from './ambient.js';
 import { LORE, LORE_XP } from './lore.js';
 import { MapUI } from './mapui.js';
-import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT, PELL_AT, FROST_MEET } from './tales.js';
+import { TALES, TALE_IDS, ILSE_STONE, SASH_DOOR, OLD_ROWAN, KITE_AT, CAIRN, THESSALY_AT, HESTA_AT, GOAT_HOME, DUCHESS_AT, BENNO_AT, PELL_AT, FROST_MEET, FROST_AT } from './tales.js';
 import { MARKS, markOfDay, offerLines, DONE_LINES, unwrittenXp } from './unwritten.js';
 import { openingPull, openingWolves, openingTear, TEAR, KEEPSAKE, GLADE_EDGE, HOME, WOODPILE, WELL_AT, HERBS, RUN_ROUTE, HOME_SPOTS, VIGOUR, DAY_FOG, DAYS, lessonScene, nightScene, yearScene, vesperScene, deathScene, afterScene, thessalyScene, askingScene, springScene, reportScene, CONTRACTS, letterScene, towerScene, circleScene, WARDS, FOES, MAIN_STORY, SIDE_QUESTS, BOUNTIES, bountyXp, follow, ASHEN_AT, VESPER, VESPER_FROM, walkToTown, loadStory, saveStory, QUESTS, ROAD_IN, atGuild, crystalScene, atTraining, trainingScene, TRIALS , GUILD_DOOR, ODILE_OUT, BOARD_SPOT } from './story.js';
 import { buildCrack } from '../render/gates.js';
@@ -2845,6 +2846,36 @@ function duchessTick(dt) {
     }
   }
 }
+// (1.5.7) the frostbells themselves, growing where the tales say (they were only ever glints): little pale bells on
+// thin stems in clumps round the hollow; rimed white once Wren has let her frost go there
+let frostbells = null;
+{
+  // a stem that bends over at the top, a bell hanging from the bend, two leaves at its foot
+  const stem = new THREE.CylinderGeometry(0.016, 0.02, 0.32, 4).translate(0, 0.16, 0);
+  const bend = new THREE.CylinderGeometry(0.014, 0.016, 0.14, 4).translate(0, 0.07, 0).rotateZ(-1.1).translate(0, 0.31, 0);
+  const bell = new THREE.ConeGeometry(0.085, 0.12, 7, 1, true).translate(0, -0.02, 0).translate(0.12, 0.31, 0);
+  const leaf = new THREE.BoxGeometry(0.05, 0.16, 0.008).translate(0, 0.08, 0);
+  const stemM = new THREE.MeshLambertMaterial({ color: 0x4f7a5a, flatShading: true });
+  const bellM = new THREE.MeshLambertMaterial({ color: 0xcfe6fa, flatShading: true, side: THREE.DoubleSide, emissive: 0x283848 });
+  const g = new THREE.Group(), greens = [], bells = [];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const clumps = [...FROST_AT, { x: FROST_MEET.x + 2.5, z: FROST_MEET.z + 1.5 }, { x: FROST_MEET.x - 2.6, z: FROST_MEET.z + 2.2 }, { x: FROST_MEET.x + 0.5, z: FROST_MEET.z - 3 }];
+  for (const c of clumps) {
+    for (let i = 0; i < 9; i++) {
+      const a = rnd() * 6.283, r = 0.2 + rnd() * 1.1, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+      if (world.land.near(x, z, 0.4).some((o) => o.kind !== 'water' && Math.hypot(o.x - x, o.z - z) < (o.r || 0.5) + 0.2)) continue;
+      // (merged into two meshes, green and bells: fifty-odd flowers of five parts each were 270 draws)
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, heightAt(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.4, rnd() * 6.283, (rnd() - 0.5) * 0.4)), new THREE.Vector3().setScalar(0.8 + rnd() * 0.6));
+      greens.push(stem.clone().applyMatrix4(m), bend.clone().applyMatrix4(m));
+      for (const sd of [-1, 1]) greens.push(leaf.clone().applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, sd * 0.6, sd * 0.5))).applyMatrix4(m));
+      bells.push(bell.clone().applyMatrix4(m));
+    }
+  }
+  g.add(new THREE.Mesh(mergeGeometries(greens), stemM), new THREE.Mesh(mergeGeometries(bells), bellM));
+  view.scene.add(g);
+  frostbells = { g, bellM };
+}
 // (1.5.6) where Wren let her frost go (Cold Hands): the hollow white with it, in curling lines, from then on
 let frostPatch = null;
 function frostShow() {
@@ -2873,6 +2904,7 @@ function frostShow() {
     view.scene.add(frostPatch);
   }
   if (!want && frostPatch) { view.scene.remove(frostPatch); frostPatch = null; }
+  if (frostbells) { frostbells.bellM.color.setHex(want ? 0xf4faff : 0xcfe6fa); frostbells.bellM.emissive.setHex(want ? 0x405868 : 0x283848); }
 }
 // (1.5.1) Pell's kite, caught on the cooper's roof (until it is freed): a red and yellow diamond and its tail
 let kite = null;

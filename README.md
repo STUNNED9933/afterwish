@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A weekly Breach race (1.9.17)
+
+- The player list (O) now has two Breach leaderboards: **this week** (it starts fresh every Monday, 00:00 UTC) and **all time**. A new week gives everyone a fresh race to the top, however far the leaders have climbed.
+
 ### Endgame jobs on the Bounty Board (1.9.16)
 
 - From World Tier II, Haven's Bounty Board also posts **"Seal 2 Unbound Breaches"** (+15 Tearglass) and **"Beat a boss on Nightmare"** (+20 Tearglass), alongside its usual rewards.

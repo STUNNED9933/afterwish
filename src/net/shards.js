@@ -16,6 +16,7 @@ import { MAPS } from '../sim/maps.js';
 import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
+import { huntWeek } from '../sim/breach.js';
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
 import { FRIEND_CMDS } from './cmds.js';
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
@@ -556,11 +557,13 @@ export class ServerWorld {
       this.breachTopAt = this.ticks;
       try {
         this.breachTopList = this.accounts.breachTop(10);
+        this.breachWeekList = this.accounts.breachWeekTop ? this.accounts.breachWeekTop(huntWeek(Date.now()), 10) : []; // (1.9.17)
       } catch {
         this.breachTopList = [];
       }
     }
     const breachTop = this.breachTopList || [];
+    const breachWeek = this.breachWeekList || [];
     const players = [...this.players.values()].filter((o) => !o.alone).map((o) => {
       const w = o.copy && o.copy.world;
       const h = w && w.heroByPid(o.pid);
@@ -576,7 +579,7 @@ export class ServerWorld {
         this.send(o.conn, { t: 'roster', world: this.name, alone: true, players: [{ pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0 }], party: null, invites: [] });
         continue;
       }
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, party: party ? { id: party.id, leader: party.leader, members: [...party.members] } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, party: party ? { id: party.id, leader: party.leader, members: [...party.members] } : null, invites: [...o.invites] });
     }
   }
 

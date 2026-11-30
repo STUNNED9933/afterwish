@@ -7051,6 +7051,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead && e.hp > 0) { e.hp = 1; w.hitEnemy(e, 1e9, {}); } }
     }
     check('Breaches (1.9.1): stand at it and it starts; a captain comes through at half', started && captain);
+    check('Breaches (1.9.17): this week\'s best is kept too', p.breach.weekBest === 1 && p.breach.week > 0);
     check('Breaches (1.9.1): sealed, it pays Tearglass (double for the day\'s first), and the next level opens', !w.happening && (p.misc.tearglass || 0) >= 14 && p.breach.best === 1 && p.breach.pick === 2 && p.breach.today === 1, `${p.misc.tearglass} glass, best ${p.breach.best}, pick ${p.breach.pick}`);
     const kept = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) }).player;
     check('Breaches (1.9.1): your best and the hunt are kept in the save', kept.breach.best === 1 && kept.breach.hunt && kept.misc.tearglass === p.misc.tearglass);

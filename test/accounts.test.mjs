@@ -271,5 +271,17 @@ function idToken(claims, key = privateKey) {
   check('Fellowship (1.9.15): online, it comes from the account\'s characters, not the browser', f && f.mage === 100 && !f.rogue && !f.warrior, JSON.stringify(f));
 }
 
+// (1.9.17) the weekly Breach board
+{
+  let t = 6e12;
+  const st = new AccountStore(tmp(), { now: () => t++ });
+  const a = st.signIn('google', 'g-w1', 'Wen'), b = st.signIn('google', 'g-w2', 'Xi');
+  st.putChar(a.id, 'mage', { level: 100, breach: { best: 30, week: 7, weekBest: 30 } });
+  st.putChar(b.id, 'rogue', { level: 100, breach: { best: 20, week: 8, weekBest: 12 } });
+  st.putChar(a.id, 'mage', { level: 100, breach: { best: 30, week: 8, weekBest: 9 } });
+  const w8 = st.breachWeekTop(8), w7 = st.breachWeekTop(7);
+  check('Breach weekly board (1.9.17): each week starts fresh; the all-time board keeps the best', w8.length === 2 && w8[0].name === 'Xi' && w8[0].best === 12 && w8[1].best === 9 && w7.length === 0 && st.breachTop()[0].name === 'Wen');
+}
+
 console.log(`\n${pass} passed, ${failed} failed`);
 if (failed) process.exit(1);

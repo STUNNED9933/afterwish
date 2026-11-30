@@ -133,12 +133,30 @@ export class AccountStore {
     // (1.9.9) the account's best Breach sealed, for the server's leaderboard
     const best = Math.max(0, Math.floor(Number(save.breach && save.breach.best) || 0));
     const a = this.accounts[accountId];
+    // (1.9.17) this week's best, for the weekly board
+    const wk = Math.floor(Number(save.breach && save.breach.week) || 0), wb = Math.max(0, Math.floor(Number(save.breach && save.breach.weekBest) || 0));
+    if (wb > 0 && (wk > (a.breachWeek || 0) || (wk === a.breachWeek && wb > (a.breachWeekBest || 0)))) {
+      if (wk !== a.breachWeek) a.breachWeekBest = 0;
+      a.breachWeek = wk;
+      a.breachWeekBest = Math.max(a.breachWeekBest || 0, wb);
+      a.breachWeekCls = String(cls);
+      a.breachWeekAt = this.now();
+      this.touch('accounts');
+    }
     if (best > (a.breachBest || 0)) {
       a.breachBest = best;
       a.breachCls = String(cls);
       a.breachAt = this.now();
       this.touch('accounts');
     }
+  }
+  /** (1.9.17) This week's board: the highest Breaches sealed in week `week` (first there ranks higher). */
+  breachWeekTop(week, n = 10) {
+    return Object.values(this.accounts)
+      .filter((a) => a.breachWeek === week && a.breachWeekBest > 0)
+      .sort((x, y) => y.breachWeekBest - x.breachWeekBest || (x.breachWeekAt || 0) - (y.breachWeekAt || 0))
+      .slice(0, n)
+      .map((a) => ({ name: a.name, best: a.breachWeekBest, cls: a.breachWeekCls || '' }));
   }
   /** (1.9.9) The accounts that have sealed the highest Breaches (first to get there ranks higher). */
   breachTop(n = 10) {

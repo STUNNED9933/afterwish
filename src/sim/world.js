@@ -6566,6 +6566,10 @@ export class World {
       }
       const first = ev.lv > b.best;
       if (first) b.best = ev.lv;
+      // (1.9.17) this week's best too, for the weekly leaderboard
+      const wkNow = huntWeek(Date.now());
+      if (b.week !== wkNow) { b.week = wkNow; b.weekBest = 0; }
+      if (ev.lv > (b.weekBest || 0)) b.weekBest = ev.lv;
       if (b.pick === ev.lv) b.pick = Math.min(b.best + 1, ev.lv + 1); // the next one up, next time
       for (const m of BREACH_MILESTONES) {
         if (b.best < m.lv) continue;

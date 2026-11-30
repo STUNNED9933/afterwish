@@ -66,7 +66,7 @@ export const BREACH_SHOP_BY_ID = Object.fromEntries(BREACH_SHOP.map((s) => [s.id
 export function cleanBreach(b) {
   const o = b && typeof b === 'object' ? b : {};
   const n = (v) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
-  return { best: n(o.best), pick: Math.max(1, n(o.pick) || 1), hunt: !!o.hunt, day: n(o.day), today: n(o.today), sealed: n(o.sealed) };
+  return { best: n(o.best), pick: Math.max(1, n(o.pick) || 1), hunt: !!o.hunt, day: n(o.day), today: n(o.today), sealed: n(o.sealed), week: n(o.week), weekBest: n(o.weekBest) };
 }
 
 /** The UTC day number, for the daily double. */

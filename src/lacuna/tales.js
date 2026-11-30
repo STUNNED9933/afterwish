@@ -225,6 +225,18 @@ export const TALES = {
       wren: [{ from: 0, to: 0, ...at(bySash(0.6, 0.8), 'out') }, { from: 1, to: 3, ...at({ x: FROST_MEET.x - 0.8, z: FROST_MEET.z - 0.6 }, 'plaza') }],
       dace: [{ from: 3, to: 3, ...at({ x: FROST_MEET.x + 9, z: FROST_MEET.z + 7 }, 'plaza') }],
     },
+    after: {
+      wren: { ...at(bySash(0.6, 0.8), 'out'), lines: [
+        [['wren', 'I froze the horse trough this morning. On purpose. Mostly on purpose.']],
+        [['wren', 'Dace has stopped walking past. Now he just stands there, being near.']],
+        [['wren', 'It\'s loud now, the frost. I like it loud.']],
+      ] },
+      dace: { ...at(bySash(3.0, 2.4), 'out'), lines: [
+        [['dace', 'She\'s better. Don\'t tell her I said so. She\'ll say I fuss.']],
+        [['dace', 'Still got the sash, Sprout? Don\'t wear it in front of the Guild. Or my captain. Or anyone.']],
+        [['dace', 'Eighty-one, the glass says. Every year. ...You know, I\'ve never once asked what that\'s supposed to mean.']],
+      ] },
+    },
     steps: [
       { kind: 'talk', who: 'wren', text: 'Wren, at the Silver Sash\'s door', label: 'Talk to Wren', scene: frostStart },
       { kind: 'meet', at: FROST_MEET, r: 3.2, text: 'Meet Wren among the frostbells on the high stones (north, past the quarry road)', lead: 'Wren', scene: frostMeet },

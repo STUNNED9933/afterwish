@@ -2684,7 +2684,7 @@ function taleRefresh() {
       let a = taleCast[who];
       if (!a) a = taleCast[who] = new Actor(view.scene, who, { beastMesh: () => new THREE.Group() });
       a.place(sp.x, sp.z);
-      if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z); else if (sp.face === 'shrine') a.face(136, 89);
+      if (sp.face === 'plaza') a.face(TOWN.x, TOWN.z); else if (sp.face === 'shrine') a.face(136, 89); else if (sp.face === 'out') a.face(sp.x + Math.cos(SASH_DOOR.a), sp.z + Math.sin(SASH_DOOR.a));
       a.loop(sp.loop || 'idle');
     }
   }

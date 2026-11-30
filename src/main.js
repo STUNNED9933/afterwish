@@ -29,6 +29,7 @@ import { BOSSES, ENEMIES } from './sim/defs.js';
 import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
+import { COMPANIONS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
@@ -4689,12 +4690,23 @@ function start(hot = {}) {
       const own = T.ok(p);
       return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.title === T.id && own ? ' on' : ''}" data-title="${T.id}" title="${own ? T.name : `${T.name}: ${T.how}`}">${T.name}</button>`;
     }).join('');
+    // (1.9.8) companions, the same way
+    const pets = `<button type="button" class="ew-title${p.pet ? '' : ' on'}" data-pet="">None</button>` + COMPANIONS.map((C) => {
+      const own = C.ok(p);
+      return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.pet === C.id && own ? ' on' : ''}" data-pet="${C.id}" title="${own ? C.name : `${C.name}: ${C.how}`}">${C.name}</button>`;
+    }).join('');
     el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
       <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · earn more from Nightmare bosses and Breaches</span></div><div class="ew-grid">${st}</div>
+      <div class="ew-head">Companion <span>Floats beside you, and fetches what drops near you</span></div><div class="ew-row ew-titles">${pets}</div>
       <div class="ew-head">Title <span>Shown under your name to other players</span></div><div class="ew-row ew-titles">${titles}</div>
       <div class="ew-foot"><kbd>X</kbd> or <kbd>Esc</kbd> closes</div>`;
     for (const cv of el.querySelectorAll('canvas[data-paint]')) drawSticker(cv.getContext('2d'), cv.dataset.paint, 64);
     for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
+    for (const b of el.querySelectorAll('[data-pet]')) b.addEventListener('click', () => {
+      if (b.classList.contains('locked')) return hud.hint(b.title, 4);
+      applyNow({ type: 'pet', id: b.dataset.pet || null });
+      toggleEmoteWheel(true);
+    });
     for (const b of el.querySelectorAll('[data-title]')) b.addEventListener('click', () => {
       if (b.classList.contains('locked')) return hud.hint(b.title, 4);
       applyNow({ type: 'title', id: b.dataset.title || null });

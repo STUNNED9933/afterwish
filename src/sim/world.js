@@ -56,6 +56,7 @@ import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LA
 import { rollTearwoven } from './items.js';
 import { twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
+import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { dAtan2, dCos, dExp, dHypot, dSin } from './dmath.js';
@@ -108,7 +109,7 @@ const KEEP_CMDS = ['keepPossess', 'keepStatue', 'keepOffer', 'keepStatueSkill', 
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
+const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -411,6 +412,7 @@ export class World {
       const p = h.player;
       out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: p.level, moving: !!p.moving, glow: p.glow || null, eform: eternalForm(p), // (0.76) their Eternal form
         title: titleOf(p) || undefined, // (1.9.3)
+        pet: companionOf(p) || undefined, // (1.9.8)
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
         seraph: !!p.possess, // (0.92) in their keep's Seraph
@@ -570,6 +572,7 @@ export class World {
       hunts: cleanHunts(save?.hunts), // (1.9.3) this week's Nightmare hunts done
       festival: cleanFestival(save?.festival), // (1.9.4) the Frostlight Festival: today's jobs, what was bought
       title: typeof save?.title === 'string' && TITLE_BY_ID[save.title] ? save.title : null, // (1.9.3) the title worn
+      pet: typeof save?.pet === 'string' && COMPANION_BY_ID[save.pet] ? save.pet : save?.pet === null ? null : 'wisp', // (1.9.8) the companion out (a Wisp to start)
       emotesUsed: Math.max(0, Math.floor(Number(save?.emotesUsed) || 0)), // (1.9.3) for Chatterbox
       breach: cleanBreach(save?.breach), // (1.9.1) Unbound Breaches: best level sealed, the level picked, the daily double
       emote: null, // (1.9) { id, at, until } what the hero is doing to say something
@@ -854,6 +857,7 @@ export class World {
       breach: Object.assign({}, p.breach || {}), // (1.9.1)
       hunts: { week: p.hunts ? p.hunts.week : -1, done: p.hunts ? p.hunts.done.slice() : [], total: (p.hunts && p.hunts.total) || 0 }, // (1.9.3)
       title: p.title || null,
+      pet: p.pet || null,
       emotesUsed: p.emotesUsed || 0,
       festival: JSON.parse(JSON.stringify(p.festival || {})), // (1.9.4)
       beyondExp: p.beyondExp || 0,
@@ -1019,6 +1023,11 @@ export class World {
       }
       if (c.type === 'festBuy') {
         this.festBuy(c.id);
+        continue;
+      }
+      if (c.type === 'pet') {
+        // (1.9.8) a companion you have, or none
+        if (c.id == null || hasCompanion(p, c.id)) p.pet = c.id || null;
         continue;
       }
       if (c.type === 'title') {
@@ -9789,6 +9798,7 @@ export class World {
       if (l.droppedBy === this.cur.pid && this.ticks - l.dropTick < 4 / CONFIG.TICK) continue; // dropped for a friend: not straight back up
       l.age += dt;
       const d = dist(l.x, l.z, p.x, p.z);
+      if (!l.magnet && d < FETCH && l.age > 0.6 && p.pet && companionOf(p) && !l.warned) l.magnet = true; // (1.9.8) the companion fetches it
       if (l.magnet && d > 0.01) {
         const sp = Math.min(d, 26 * dt);
         l.x += ((p.x - l.x) / d) * sp;

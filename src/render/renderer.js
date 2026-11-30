@@ -25,6 +25,8 @@ import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from '.
 import { placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
 import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
+import { COMPANION_BY_ID, companionOf } from '../sim/companions.js'; // (1.9.8)
+import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
@@ -2026,6 +2028,54 @@ export class Renderer {
     }
   }
 
+  /** (1.9.8) Companions float beside their hero, a step behind and to one side, and catch up when left. */
+  syncPets(list, dt) {
+    this.petViews = this.petViews || new Map();
+    const seen = new Set();
+    this.petClock = (this.petClock || 0) + dt;
+    for (const s of list) {
+      const C = COMPANION_BY_ID[s.id];
+      if (!C) continue;
+      seen.add(s.key);
+      let v = this.petViews.get(s.key);
+      if (v && v.id !== s.id) {
+        this.disposeGroup(v.pet.group);
+        v = null;
+      }
+      // where it wants to be: behind the hero's left shoulder
+      const f = s.facing;
+      const tx = s.x + Math.sin(f) * -0.8 + Math.cos(f) * 0.75, tz = s.z + Math.cos(f) * -0.8 - Math.sin(f) * 0.75;
+      if (!v) {
+        const pet = buildPet(C.look);
+        pet.group.position.set(tx, 1.4 + heightAt(tx, tz), tz);
+        this.scene.add(pet.group);
+        v = { id: s.id, pet, phase: this.petViews.size * 1.7 };
+        this.petViews.set(s.key, v);
+      }
+      if (v.pet.group.parent !== this.scene) this.scene.add(v.pet.group); // (a new map's scene)
+      const p = v.pet.group.position;
+      const far = Math.hypot(tx - p.x, tz - p.z);
+      if (far > 12) p.set(tx, p.y, tz); // left far behind (a portal, a dash): there at once
+      const k = 1 - Math.exp(-dt * (far > 3 ? 6 : 3.5));
+      const ox = p.x, oz = p.z;
+      p.x += (tx - p.x) * k;
+      p.z += (tz - p.z) * k;
+      p.y += (1.4 + heightAt(p.x, p.z) - p.y) * k;
+      // it looks where it is going, and where the hero looks when still
+      const mv = Math.hypot(p.x - ox, p.z - oz);
+      const want = mv > dt * 0.6 ? Math.atan2(p.x - ox, p.z - oz) : f;
+      let d = want - v.pet.group.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      v.pet.group.rotation.y += d * Math.min(1, dt * 6);
+      v.pet.update(dt, this.petClock + v.phase);
+    }
+    for (const [k, v] of this.petViews) {
+      if (seen.has(k)) continue;
+      this.disposeGroup(v.pet.group);
+      this.petViews.delete(k);
+    }
+  }
+
   /** (1.8) An afterimage of the hero, where they just were: their pose, in violet light, fading. */
   afterimage(x, z, facing) {
     if (!this.hero || !this.hero.group) return;
@@ -4004,6 +4054,20 @@ export class Renderer {
       if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2 });
       if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2 });
       this.syncStickers(st, world.time, dt);
+      // (1.9.8) companions: yours, and those of everyone with you
+      const pets = [];
+      if (world.mode === 'explore' && me && !me.dead) {
+        const id = companionOf(me);
+        const hp = this.hero && this.hero.group ? this.hero.group.position : me;
+        if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0 });
+      }
+      if (world.mode === 'explore' && world.allies) for (const a of world.allies()) {
+        if (!a.pet || a.dead || a.troop || a.build) continue;
+        const v = this.allyViews && this.allyViews.get(a.pid);
+        const at = v && v.model && v.model.group && v.model.group.visible ? v.model.group.position : a;
+        pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0 });
+      }
+      this.syncPets(pets, dt);
     }
     this.updateKeep(world, dt); // (0.81)
     this.syncExtras(world, dt);

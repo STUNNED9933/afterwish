@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Companions (1.9.8)
+
+- **A little creature that floats along beside you.** Other players see it too. It also **fetches**: anything that drops for you within 7 metres comes to you without you walking over (pick *None* if you'd rather it didn't).
+- Pick one on the emote wheel (X):
+  - **Wisp:** everyone starts with one.
+  - **Emberling:** seal a level 10 Breach.
+  - **Gloomkit:** beat 5 different bosses on Nightmare.
+  - **Starling:** reach World Tier V.
+  - **Snowpal:** 100 lanterns at the Frostlight Festival stall.
+- The festival snow is a little finer.
+
 ### Breach twists (1.9.7)
 
 - **Each week, two twists** change how Breaches fight, the same for everyone. The first applies from level 5, the second from level 15. They're listed on the Waygate, and you get a reminder when a Breach starts:

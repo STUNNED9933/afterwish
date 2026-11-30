@@ -29,6 +29,7 @@ export const FEST_DAILY = [
 export const FEST_SHOP = [
   { id: 'glow', name: 'Frostlight weapon glow', desc: 'A cold blue shine on your weapon.', cost: 90, once: true, kind: 'glow', glow: 'frostlight' },
   { id: 'title', name: 'Lamplighter title', desc: 'Shown under your name.', cost: 120, once: true, kind: 'title' },
+  { id: 'pet', name: 'Snowpal companion', desc: 'A small snowman who follows you about (and fetches).', cost: 100, once: true, kind: 'pet' },
   { id: 'st_snow', name: 'Snowpal sticker', desc: 'A grinning snowman.', cost: 30, once: true, kind: 'sticker', sticker: 'f_snow' },
   { id: 'st_gift', name: 'Gift sticker', desc: 'For you!', cost: 30, once: true, kind: 'sticker', sticker: 'f_gift' },
   { id: 'st_cocoa', name: 'Cocoa sticker', desc: 'Something warm to hold.', cost: 30, once: true, kind: 'sticker', sticker: 'f_cocoa' },

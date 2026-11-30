@@ -7190,4 +7190,28 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.hitEnemy(cap, 1000, { canCrit: false });
   check('Breach twists (1.9.7): a Tethered captain shrugs off most of a blow while four others stand', tethered < (before2 - cap.hp) * 0.5, `${tethered} vs ${before2 - cap.hp}`);
 }
+// (1.9.8) companions
+{
+  const { geared } = await import('./balance.mjs');
+  const { rollItem } = await import('../src/sim/items.js');
+  const w = new World({ seed: 14, mode: 'explore', cls: 'archer', save: geared('archer', 60, 4) });
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  const start = p.pet;
+  w.command({ type: 'pet', id: 'ember' }); w.step(CONFIG.TICK);
+  const refused = p.pet === 'wisp';
+  p.breach.best = 10;
+  w.command({ type: 'pet', id: 'ember' }); w.step(CONFIG.TICK);
+  check('Companions (1.9.8): a Wisp to start; one not earned stays put away; earned, it comes out and is kept', start === 'wisp' && refused && p.pet === 'ember' && new World({ seed: 1, mode: 'explore', cls: 'archer', save: JSON.parse(JSON.stringify(w.toSave())) }).player.pet === 'ember');
+  w.loadMap('greenwood', 'town');
+  let seed = 4;
+  const item = rollItem(() => ((seed = (seed * 16807) % 2147483647) / 2147483647), 10, { cls: 'archer' });
+  w.loot.push({ id: 99999, x: p.x + 5, z: p.z, item, age: 0, magnet: false, owner: w.cur.pid });
+  for (let i = 0; i < 120; i++) { p.moveTarget = null; w.step(CONFIG.TICK); }
+  check('Companions (1.9.8): it fetches what drops a few metres away', !w.loot.some((l) => l.id === 99999));
+  w.command({ type: 'pet', id: null }); w.step(CONFIG.TICK);
+  w.loot.push({ id: 99998, x: p.x + 5, z: p.z, item: { ...item }, age: 0, magnet: false, owner: w.cur.pid });
+  for (let i = 0; i < 120; i++) { p.moveTarget = null; w.step(CONFIG.TICK); }
+  check('Companions (1.9.8): with none out, nothing is fetched', w.loot.some((l) => l.id === 99998));
+}
 process.exit(failed ? 1 : 0);

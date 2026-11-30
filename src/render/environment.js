@@ -672,7 +672,7 @@ const MOTE = {
   forest: { color: 0xd8ffb0, size: 0.09, rise: 0.15, glow: 0.7 }, town: { color: 0xffe0a0, size: 0.08, rise: 0.12, glow: 0.6 },
   swamp: { color: 0xb8ffd0, size: 0.1, rise: 0.08, glow: 0.9 }, ash: { color: 0x9a948e, size: 0.1, rise: -0.45, glow: 0.55, wind: 0.8, normal: true },
   keep: { color: 0xc8c8d8, size: 0.06, rise: 0.05, glow: 0.4 }, frost: { color: 0xffffff, size: 0.11, rise: -0.9, glow: 0.8, wind: 0.6 },
-  snowfall: { color: 0xffffff, size: 0.3, rise: -1.1, glow: 1, wind: 0.5, normal: true }, // (1.9.4) the festival's snow
+  snowfall: { color: 0xffffff, size: 0.22, rise: -1.1, glow: 1, wind: 0.5, normal: true }, // (1.9.4) the festival's snow
   desert: { color: 0xe8c890, size: 0.05, rise: 0.05, glow: 0.45, wind: 5 }, fungal: { color: 0xd890ff, size: 0.1, rise: 0.2, glow: 1 },
   storm: { color: 0xa8d8ff, size: 0.07, rise: 0.1, glow: 0.7 }, volcano: { color: 0xff6a20, size: 0.1, rise: 0.9, glow: 1.2 },
   astral: { color: 0x9fd0ff, size: 0.1, rise: 0.25, glow: 1.1 },

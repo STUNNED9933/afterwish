@@ -124,6 +124,7 @@ export const PEOPLE = {
   dace: { model: 'l_dace', height: 1.84 },
   thessaly: { model: 'l_thessaly', height: 1.74 },
   benno: { model: 'v_elder_m', height: 1.74, vary: 0x3a4a6a, varyK: 0.35 },
+  hesta: { model: 'v_farmer_f', height: 1.68, vary: 0x7a6a8a, varyK: 0.35 },
   tam: { model: 'v_child', height: 1.3, vary: 0xc0501e, varyK: 0.3 },
   elsie: { model: 'v_child', height: 1.18, vary: 0x5a7a9a, varyK: 0.35 },
 };

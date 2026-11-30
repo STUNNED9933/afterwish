@@ -2514,7 +2514,7 @@ function start(hot = {}) {
   }
 
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
-  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper']);
+  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper']);
   // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
   // another; the game carries on behind them. Each line stays long enough to read, or a click moves on.
   const momentQ = [];
@@ -2654,7 +2654,7 @@ function start(hot = {}) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'primary';
-        b.textContent = 'Walk them home';
+        b.textContent = npc.findLabel || 'Walk them home';
         b.addEventListener('click', () => { applyNow({ type: 'findNpc', id: talkTo }); setMode('play'); });
         $('talk-quests').prepend(b);
       }

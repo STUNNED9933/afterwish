@@ -162,8 +162,14 @@ Object.assign(NPCS, {
     greet: 'The water went grey, and I followed it to see where the grey came from. Then I didn\'t know where I was.\n\nAre you from the town? You\'re small too.',
     idle: 'Is it far? My leg gets tired.',
   },
+  hesta: {
+    name: 'Hesta', role: "Ilse's sister, at Brightwater", where: 'brightwater', hide: [30, -9], find: true, findLabel: "Give her Rowan's letter",
+    look: { robe: 0x7a6a8a, trim: 0xe8e2d4, hair: 0xc8a060, scale: 0.97 },
+    greet: 'A woman is setting a river stone on the shrine by the lake. She has Ilse\'s hair, and Ilse\'s way of looking at you as if checking for wounds.\n\n"You\'re the small one. From the Hounds. She wrote about you."',
+    idle: 'Take a stone for the shrine if you like. Everyone needs a little luck.',
+  },
   benno: {
-    name: 'Captain Benno', role: 'Sunmere watch', map: 'sunmere', at: [8.6, 0.6],
+    name: 'Captain Harrow', role: 'Sunmere watch', map: 'sunmere', at: [8.6, 0.6],
     look: { robe: 0x3a4a6a, trim: 0xb8a060, hair: 0x8a8a8a, scale: 1.02 },
     greet: 'You\'re the Hounds\' little one. I looked, you know. Every roll from here to the coast. Nobody\'s missing you on any of them.\n\nI\'m sorry. That came out wrong. Nobody\'s lost you. That\'s different.',
     idle: 'Quiet day. I like quiet days.',
@@ -258,7 +264,7 @@ export const SIGNS = {
 Object.assign(SIGNS, {
   l_tear: { map: 'glade', spot: [-17, 7], title: 'The tear', text: 'A thin rip in the air, taller than a door, its edges white and slow, like frost forming backwards. Through it, nothing: not dark, just nothing.\n\nYou know this. You do not know how you know this. The fog at the edge of your sight thickens when you look too long.' },
   l_cloth: { map: 'glade', spot: [-30, -4], title: 'A scrap of cloth', text: 'White cloth threaded with gold, burned along one edge, caught in the grass where you woke.\n\nIt is the finest thing in the glade. It smells, very faintly, of a fire in a hall of white stone.' },
-  l_roll: { map: 'sunmere', spot: [10.6, -2.4], title: 'The watch-house roll', text: 'MISSING, this season: four children. Found: two (the Mallow twins, asleep in a hayloft). Still missing: Tam Abbot, nine, red hair. Elsie Crane, six, walks with a limp.\n\nNone of them is you. Underneath, in Juni\'s hand: we checked anyway.' },
+  l_roll: { map: 'sunmere', spot: [10.6, -2.4], title: 'The watch-house roll', text: 'MISSING, this season: four children. Found: two (the Mallow twins, asleep in a hayloft). Still missing: Tam Abbot, nine, fair hair, a yellow coat. Elsie Crane, six, walks with a limp.\n\nNone of them is you. Underneath, in Juni\'s hand: we checked anyway.' },
   l_temple: { map: 'sunmere', spot: [-10.4, 3.6], title: "The temple's book of the lost", text: 'Every name the temple has been asked to pray for since spring. Forty-one names, in forty-one hands.\n\nNot one of them asks after a child who came out of a glade with fog in their eyes.' },
   l_records: { map: 'sunmere', spot: [2.8, -10.2], title: 'The records hall ledger', text: 'Births in the Sunmere district by the Crown\'s count, every child read at the Telling Glass at seven.\n\nYour age, near enough: three hundred and twelve children. Every one of them accounted for. The clerk has drawn a small, puzzled line under the last.' },
   l_board: { map: 'sunmere', spot: [7.6, -6.2], title: 'The Guild board', text: 'Contracts, bounties, a lost goat (again).\n\nAnd a notice pinned by the Hounds, already curling at the corners: FOUND, IN THE TEAR GLADE. A child. No name, no memory. Ask for Rowan at the Iron Hounds\' house.\n\nNobody has written under it.' },
@@ -274,6 +280,7 @@ Object.assign(SIGNS, {
   l_n2: { map: 'cairnfold', spot: [-16, 18], title: 'A white thread on a thorn', text: 'White, threaded with gold, burned at one end: the same cloth as the scrap in the glade. Whoever wore it came this way, or something carried it here.' },
   l_n3: { map: 'watchtower', spot: [-14, 14], title: 'A mark on the stair', text: 'Burned into the third step of the watchtower: a circle broken in one place, like a ring that will not close. The Unbound\'s mark.\n\nUnder it, older and scratched with a knife: a crown with five points.' },
   l_n4: { map: 'glade', spot: [-22, -14], title: 'Where the birds will not sing', text: 'A hollow in the grass, the shape of someone small lying curled up. No bird sings near it.\n\nThe grass grows back every day. Every night something presses it flat again.' },
+  l_carved: { map: 'cairnfold', spot: [20, -14], title: 'The carved cairn', text: 'The oldest cairn on the hills, taller than Rowan, grey and lichened. Cut into its face, fresh and pale, is a ring with a single line through it. The cuts are full of ash.\n\nYou put your hand on it.\n\nThe ash in the cuts goes dark and cold, and spills out like dust. The mark is only a scratch now.' },
   l_fell: { map: 'tear', spot: [-8, 6], title: 'Where Ilse fell', text: 'Grass grows here now, greener than the rest of the glade.\n\nJuni comes here sometimes, and does not say anything.' },
 });
 for (const id in SIGNS) SIGNS[id].id = id;
@@ -447,6 +454,19 @@ export const MOMENTS = {
   ],
   'l_lost:ready': [
     ['', 'All the way back to Sunmere, a small hand stays wrapped round two of your fingers, and does not let go.'],
+  ],
+  'l_hesta:start': [
+    ['', 'Rowan paces. It takes him a long time to start, and then it does not stop: Ilse, the Hounds, the glade, the last thing she said. You write all of it down.'],
+    ['rowan', '...Don\'t read it back. Just take it to her. I\'ll know if it was wrong by her face. I don\'t want to see it.'],
+  ],
+  'l_hesta:ready': [
+    ['', 'She reads the letter twice. The second time she laughs at something, and then she does not.'],
+    ['hesta', 'He never could spell. She used to say his letters were like being shouted at by a kind dog.'],
+    ['hesta', 'Here. Give him this. She practised on it: every stitch she ever learned is on there somewhere. He should have it.'],
+  ],
+  'l_unwritten:ready': [
+    ['', 'For a moment, nothing. Then: a keep of white stone. A courtyard full of people, laughing. Someone calling a name that might be yours.'],
+    ['', 'It is gone before you can hold it. Your hand is still on the cold stone.'],
   ],
   'l_letter:ready': [
     ['', 'The last ward cracks. The circle of ash on the ridge lifts, all of it, a ring of grey hanging in the air.'],
@@ -815,7 +835,7 @@ export const QUESTS = {
   // Chapter 2's side stories (1.7) and the Guild's repeatable contract
   l_lost: {
     giver: 'benno', level: 100, side: true, after: 'l_asking', name: 'Tam and Elsie', goal: { find: ['tam', 'elsie'], what: 'of the missing children found' },
-    offer: 'Two names still on my roll. Tam Abbot, nine, red hair. Elsie Crane, six, walks with a limp. Nobody\'s looked past the town fields. Nobody\'s had the time.\n\nYou have, and you\'ve got the Hounds\' knack for finding people. Tam\'s da says he talked about the cairns on the east hills. Elsie loved the river. Bring them home, if they\'re out there to bring.',
+    offer: 'Two names still on my roll. Tam Abbot, nine, fair hair, a yellow coat. Elsie Crane, six, walks with a limp. Nobody\'s looked past the town fields. Nobody\'s had the time.\n\nYou have, and you\'ve got the Hounds\' knack for finding people. Tam\'s da says he talked about the cairns on the east hills. Elsie loved the river. Bring them home, if they\'re out there to bring.',
     done: 'Both of them. Both. Tam was hiding from the walking cairn in a shepherd\'s hut, eating somebody\'s cheese. Elsie followed a grey river all the way to the bend and couldn\'t find her way back.\n\nI\'ve crossed two names off my roll today. Do you know how long it\'s been since I crossed one off?\n\nThere\'s no roll with your name on it, I know. But there\'s a house with a hound on the door that would have looked for you just as hard.',
     reward: { exp: 0, gold: 30000, keys: 4, tickets: 6, dust: 25, item: 6 },
   },
@@ -836,6 +856,18 @@ export const QUESTS = {
     offer: 'I want to take her flowers. Yarrow, the stuff she always sent us out for.\n\nI can\'t go to the glade by myself yet. Will you go first? Just see that it\'s... that it\'s still there. Then I\'ll come.',
     done: 'Greener than the rest? ...Of course it is. She\'d have something to say about that. Something about soil.\n\nThank you, Sprout.',
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 4, dust: 20 },
+  },
+  l_hesta: {
+    giver: 'rowan', level: 100, side: true, after: 'l_vesper', name: 'Dear Hesta', goal: { find: ['hesta'], what: 'letter delivered' },
+    offer: 'Sprout. You can write, can\'t you? Properly. Letters the right way round.\n\nIlse had a sister. Hesta. Lives out at Brightwater, by the lake. Somebody should have written to her months ago. Somebody was me.\n\nI\'ve tried. I get as far as "Dear Hesta" and then I\'m looking at the wall for an hour. So. I\'ll say it, you write it.',
+    done: 'Well? Did she...\n\n(You tell him she laughed, and then sent him this.)\n\nRowan turns the doll over in his big hands, reading the stitches the way you would read a letter.\n\n...These are awful. Look. They get better.\n\nThank you, Sprout. Go on. I\'m... I\'m fine. Go on.',
+    reward: { exp: 0, gold: 26000, keys: 3, tickets: 5, dust: 20 },
+  },
+  l_unwritten: {
+    giver: 'thessaly', level: 100, side: true, after: 'l_letter', name: 'The First Unwritten Contract', goal: { sign: 'l_carved' },
+    offer: 'Your first unwritten contract. Nothing is ever written down, so listen.\n\nThere is an old cairn on Cairnfold. Shepherds have found their way by it for three hundred years. Last week, someone carved it. The Unbound mark their roads; we think that is one of their marks, and the stones up there have been restless ever since.\n\nPut your hand on the carving and tell me what you feel. Only that.\n\nWhy you? Because when you touched the Telling Glass, the sand stood up. I would like to know what one of their marks does.',
+    done: 'Well?\n\n(A keep of white stone, you tell her. People you think you knew.)\n\n...There is no keep of white stone in Lacuna. I have seen every map the crown owns.\n\nAnd the mark broke when you touched it. That makes twice: the Glass, and now this.\n\nHere. Every hand of the Ninth carries one. Don\'t show anyone. It does not exist.',
+    reward: { exp: 0, gold: 36000, keys: 5, tickets: 7, dust: 30, item: 6 },
   },
   l_contract: {
     giver: 'corve', level: 100, side: true, repeat: true, after: 'l_east', name: 'A Guild Contract', goal: { kill: 20, enemy: 'ashwolf' },

@@ -646,7 +646,7 @@ export const SETTLERS = {
     greet: '"Sit by the fire. Everyone who comes here wants the story, and I am the one who tells it. You may correct me. I will not listen."',
   },
   maren: {
-    tier: 1, name: 'Maren', role: 'Lampwright',
+    tier: 1, name: 'Mira', role: 'Lampwright', // (1.7) was Maren: the Queen's name is hers alone
     look: { robe: 0x8a5a2a, trim: 0xffd08a, hair: 0x3a2418, scale: 1 },
     greet: '"The Unmade took my wish for light. Funny thing to lose. I make lamps now, by hand, the slow way. They work better."',
   },
@@ -688,7 +688,7 @@ export const WISH_LINES = {
   ],
   offer: {
     scrap: 'The roofs leak. {n} scrap would see us through the rains.',
-    dust: 'Lamps for the long nights: {n} Wishdust, ground fine, and Maren can do the rest.',
+    dust: 'Lamps for the long nights: {n} Wishdust, ground fine, and Mira can do the rest.',
     gold: 'A wedding, if you can believe it. {n} gold would make it a feast.',
     fragment: 'The shrine wants {n} wish fragments. Old habits. They make the children feel safe.',
   },
@@ -730,7 +730,7 @@ export const CHAPTERS = [
     text: [
       'Then you did it again. Not the same you. A different hand on the hilt, a different way of standing in a doorway, the same stubbornness.',
       'Ysolde says the star remembers every life you have lived. She says that is why the keep has more than one hall.',
-      'Maren says Ysolde makes things up. Ysolde says that is what a story is for.',
+      'Mira says Ysolde makes things up. Ysolde says that is what a story is for.',
     ],
   },
   {

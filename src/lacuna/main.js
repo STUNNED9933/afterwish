@@ -1874,15 +1874,11 @@ function drawJournal() {
   const feats = Object.entries(SIDE_QUESTS).filter(([id, sq]) => sq.cat === 'feature');
   av.push(`<div class="jgroup qk feature">${KIND.feature.icon} New Content<small>${KIND.feature.note}</small></div>`);
   for (const [id, sq] of feats) av.push(sq.opens(story) ? `<div class="jq feature ${featureDone[id]() ? 'done' : ''}"><b>${sq.name}${featureDone[id]() ? ' ✓' : ''}</b><span>${sq.goal}</span><small>${sq.where} · reward: ${FEATURE_XP[id]} experience</small></div>` : `<div class="jq feature done"><b>${sq.name}</b><span>Opens once you have chosen a path (Quest 3)</span></div>`);
-  // (1.5.2) things read round the land
-  {
-    const got = story.lore || {}, n = Object.keys(got).length;
-    av.push(`<div class="jgroup qk feature">✎ Things you have read<small>${n} of ${LORE.length}. Signs, plaques and scratches round the land (press F by one to read it).</small></div>`);
-    for (const L of LORE) av.push(got[L.id] ? `<div class="jq feature"><b>${L.title}</b><span>${L.text}</span></div>` : `<div class="jq feature done"><b>Not yet found</b></div>`);
-  }
   // (1.5.1) the tales: side quests, by who asks
   av.push(`<div class="jgroup qk side">${KIND.side.icon} Side Quests<small>${KIND.side.note}</small></div>`);
-  for (const id of TALE_IDS) {
+  // (1.5.4) on offer first, then in hand, then later in the story, and the done ones last
+  const rank = (id) => (taleDone(id) ? 3 : !TALES[id].opens(story) ? 2 : taleAt(id) !== null ? 1 : 0);
+  for (const id of [...TALE_IDS].sort((p, q) => rank(p) - rank(q))) {
     const T = TALES[id], done = story.talesDone && story.talesDone[id], open = T.opens(story);
     av.push(`<div class="jq side ${done || !open ? 'done' : ''}"><b>${T.name}${done ? ' ✓' : ''}</b><span>${done ? 'Done.' : !open ? 'Not yet: later in the story.' : taleAt(id) !== null ? taleGoal(id) : `${CAST[T.giver].name} has something to ask you.`}</span><small>${T.where} · reward: ${T.xp} experience and a keepsake</small></div>`);
   }
@@ -1897,6 +1893,13 @@ function drawJournal() {
   av.push(`<div class="jq repeat ${farm ? '' : 'done'}"><b>The Ash Rift</b><span>Five waves of the Unbound at the circle under the old watchtower (north), then a chest for all who stood in it. Higher tiers, better chests.</span><small>${farm ? `The watchtower's circle · best cleared: tier ${gear().rift || 0} · next: tier ${(gear().rift || 0) + 1}` : 'Opens once you have chosen a path (Quest 3)'}</small></div>`);
   av.push(`<div class="jq repeat"><b>World bosses</b><span>${Object.values(BOSSES).map((B) => B.name).join(', ')}: one in each wild corner of the land, back every twelve minutes or so. Mind the red circles: get out of them, roll, or jump.</span><small>Ashmaw in the far Wakewood (south-west) · Old Gorge in the far meadows (south-east) · the Cairn King on the far stony ground (north-east)</small></div>`);
   av.push(`<div class="jq repeat"><b>Elites and rare beasts</b><span>Ash-touched beasts (ember-glowing, bigger) always drop gear. Rarer still, named beasts (violet) drop the best of it, and now and then a unique.</span><small>Anywhere wild: the further from Sunmere, the more beasts there are</small></div>`);
+  // (1.5.2) things read round the land ((1.5.4) at the end, the ones still to find as one line, not nineteen)
+  {
+    const got = story.lore || {}, n = Object.keys(got).length;
+    av.push(`<div class="jgroup qk feature">✎ Things you have read<small>${n} of ${LORE.length}. Signs, plaques and scratches round the land (press F by one to read it).</small></div>`);
+    for (const L of LORE) if (got[L.id]) av.push(`<div class="jq feature"><b>${L.title}</b><span>${L.text}</span></div>`);
+    if (n < LORE.length) av.push(`<div class="jq feature done"><b>${LORE.length - n} still to find</b><span>${n ? 'Out in the land: by roads, in the woods and on the far stones. The map (M) marks the ones you have read.' : 'Start in Sunmere: the well, the plaza and the Guild each have something to read.'}</span></div>`);
+  }
   // (1.5) the Dimension Link: who he was, and how much of it is back
   const peak = linkPower(net && net.ready ? me.link : linkNow()), mem = me.memory || 0;
   av.push(`<div class="jgroup qk feature">◈ The Dimension Link: Memories<small>Who you were in the other world (your Eternal gear there: Link ×${linkMult(peak).toFixed(2)} at your peak). Each Memory returns more of it, and a perk. What you become here strengthens every hero of yours there: +${Math.round(((me.level || 1) * 0.005 + mem * 0.02) * 100)}% health and power now.</small></div>`);

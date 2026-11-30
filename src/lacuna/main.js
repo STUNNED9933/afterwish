@@ -1898,7 +1898,7 @@ function drawJournal() {
   {
     const got = story.lore || {}, n = Object.keys(got).length;
     av.push(`<div class="jgroup qk feature">✎ Things you have read<small>${n} of ${LORE.length}. Signs, plaques and scratches round the land (press F by one to read it).</small></div>`);
-    for (const L of LORE) if (got[L.id]) av.push(`<div class="jq feature"><b>${L.title}</b><span>${L.text}</span></div>`);
+    for (const L of LORE) if (got[L.id]) av.push(`<div class="jq feature"><b>${L.title}</b><span>${loreText(L)}</span></div>`);
     if (n < LORE.length) av.push(`<div class="jq feature done"><b>${LORE.length - n} still to find</b><span>${n ? 'Out in the land: by roads, in the woods and on the far stones. The map (M) marks the ones you have read.' : 'Start in Sunmere: the well, the plaza and the Guild each have something to read.'}</span></div>`);
   }
   // (1.5) the Dimension Link: who he was, and how much of it is back
@@ -3523,10 +3523,12 @@ const loreUses = [];
     loreUses.push({ at: L.at, r: L.look === 'chalk' ? 1.8 : 2.0, label: `Read: ${L.title}`, fn: () => readLore(L) });
   }
 }
+/** (1.5.7) What it says now: and what a tale has added to it since. */
+function loreText(L) { return L.text + [].concat(L.after || []).filter((x) => taleDone(x.tale)).map((x) => x.text).join(''); }
 function readLore(L) {
   sound.play('ui');
   $('lore-title').textContent = L.title;
-  $('lore-text').textContent = L.text + (L.after && taleDone(L.after.tale) ? L.after.text : ''); // (1.5.7) what a tale has added to it
+  $('lore-text').textContent = loreText(L);
   $('lore').classList.remove('hidden');
   story.lore = story.lore || {};
   if (!story.lore[L.id]) {

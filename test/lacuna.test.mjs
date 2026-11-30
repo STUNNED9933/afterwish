@@ -1452,6 +1452,10 @@ void LAND; void CHUNKS; void TOWN; void chunkOf;
     const bad = src.split('\n').filter((l) => /a\.camera\(\[/.test(l) && /heightAt\(|\bg \+ |\bgy \+ /.test(l));
     check('(1.5.7) no scene\'s camera adds the ground\'s height a second time', bad.length === 0, bad.join(' | ').slice(0, 200));
   }
+  {
+    const { LORE } = await import('../src/lacuna/lore.js');
+    check('(1.5.7) what a tale adds to a sign names a real tale and reads on from it (a space first)', LORE.every((L) => [].concat(L.after || []).every((x) => TALES[x.tale] && x.text.startsWith(' ') && x.text.length > 20)) && LORE.filter((L) => L.after).length >= 5);
+  }
   check('...they open later in the story, not before', !TALES.glass.opens({ stage: 'report' }) && TALES.glass.opens({ stage: 'invitation' }) && !TALES.stone.opens({ stage: 'mourning' }) && TALES.stone.opens({ stage: 'act2' }) && !TALES.stone.opens({ stage: 'wards' }) && STAGE_AT_LEAST({ stage: 'act2' }, 'report'));
   check('...a hunt counts its own kind near its own place', TALES.staff.steps.some((st) => st.kind === 'hunt' && st.type === 'wolf' && st.n > 0 && st.at && st.r > 0) && TALES.staff.gift && TALES.staff.gift.sorrel.staff);
   const { OLD_ROWAN, PROP_SCALE } = await import('../src/lacuna/land.js');

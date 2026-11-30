@@ -534,6 +534,16 @@ export class ServerWorld {
   }
 
   roster() {
+    // (1.9.9) the server's Breach leaderboard (from every account, not just who is on), at most once a minute
+    if (this.accounts && this.accounts.breachTop && (!this.breachTopAt || this.ticks - this.breachTopAt > 1200)) {
+      this.breachTopAt = this.ticks;
+      try {
+        this.breachTopList = this.accounts.breachTop(10);
+      } catch {
+        this.breachTopList = [];
+      }
+    }
+    const breachTop = this.breachTopList || [];
     const players = [...this.players.values()].filter((o) => !o.alone).map((o) => {
       const w = o.copy && o.copy.world;
       const h = w && w.heroByPid(o.pid);
@@ -549,7 +559,7 @@ export class ServerWorld {
         this.send(o.conn, { t: 'roster', world: this.name, alone: true, players: [{ pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0 }], party: null, invites: [] });
         continue;
       }
-      this.send(o.conn, { t: 'roster', world: this.name, players, party: party ? { id: party.id, leader: party.leader, members: [...party.members] } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, party: party ? { id: party.id, leader: party.leader, members: [...party.members] } : null, invites: [...o.invites] });
     }
   }
 

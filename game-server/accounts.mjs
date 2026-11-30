@@ -130,6 +130,23 @@ export class AccountStore {
     if (!this.accounts[accountId] || !save) return;
     this.charsOf(accountId)[cls] = save;
     this.touch(accountId);
+    // (1.9.9) the account's best Breach sealed, for the server's leaderboard
+    const best = Math.max(0, Math.floor(Number(save.breach && save.breach.best) || 0));
+    const a = this.accounts[accountId];
+    if (best > (a.breachBest || 0)) {
+      a.breachBest = best;
+      a.breachCls = String(cls);
+      a.breachAt = this.now();
+      this.touch('accounts');
+    }
+  }
+  /** (1.9.9) The accounts that have sealed the highest Breaches (first to get there ranks higher). */
+  breachTop(n = 10) {
+    return Object.values(this.accounts)
+      .filter((a) => a.breachBest > 0)
+      .sort((x, y) => y.breachBest - x.breachBest || (x.breachAt || 0) - (y.breachAt || 0))
+      .slice(0, n)
+      .map((a) => ({ name: a.name, best: a.breachBest, cls: a.breachCls || '' }));
   }
   setWallet(accountId, w) {
     const a = this.accounts[accountId];

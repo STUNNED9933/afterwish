@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Breach leaderboard (1.9.9)
+
+- On a server, the player list (O) shows the **Breach leaderboard**: the ten accounts that have sealed the highest Breach, online or not. On a tie, whoever got there first ranks higher.
+- The see-through around your hero has a cleaner edge.
+- Breaches look the part: a flare as the Unbound pour out, a shockwave when the Captain comes through, and a bright burst when the tear is sealed.
+
 ### Companions (1.9.8)
 
 - **A little creature that floats along beside you.** Other players see it too. It also **fetches**: anything that drops for you within 7 metres comes to you without you walking over (pick *None* if you'd rather it didn't).

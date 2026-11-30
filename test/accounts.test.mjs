@@ -241,5 +241,18 @@ function idToken(claims, key = privateKey) {
   check('and it is still your online character, saved to the account', a.wallet.gold === 123);
 }
 
+// (1.9.9) the Breach leaderboard
+{
+  let t = 5e12;
+  const st = new AccountStore(tmp(), { now: () => t++ });
+  const a = st.signIn('google', 'g-b1', 'Ana'), b = st.signIn('google', 'g-b2', 'Bo'), c = st.signIn('discord', 'd-b3', 'Cy');
+  st.putChar(a.id, 'mage', { level: 100, breach: { best: 12 } });
+  st.putChar(b.id, 'rogue', { level: 100, breach: { best: 20 } });
+  st.putChar(c.id, 'archer', { level: 100, breach: { best: 12 } });
+  st.putChar(a.id, 'mage', { level: 100, breach: { best: 9 } }); // a lower one later never lowers it
+  const top = st.breachTop(10);
+  check('Breach leaderboard (1.9.9): highest first, the first to a level ahead of the next, never lowered', top.length === 3 && top[0].name === 'Bo' && top[0].best === 20 && top[1].name === 'Ana' && top[1].best === 12 && top[2].name === 'Cy' && top[1].cls === 'mage');
+}
+
 console.log(`\n${pass} passed, ${failed} failed`);
 if (failed) process.exit(1);

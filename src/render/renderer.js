@@ -2791,6 +2791,30 @@ export class Renderer {
         this.burst(ev.x, 1, ev.z, { count: ev.boss ? 60 : 16, color: ev.boss ? COLORS.ember : 0xb99aa5, speed: ev.boss ? 12 : 6, up: ev.boss ? 9 : 4, size: ev.boss ? 1.6 : 1, life: ev.boss ? 1 : 0.5 });
         if (ev.boss) this.shake = 0.8;
         break;
+      // (1.9.9) Unbound Breaches: what pours out, the Captain coming through, the tear sealed shut
+      case 'breachWave':
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.15, color: 0xff7a2a, from: 0.6, to: 4.5, dur: 0.45, opacity: 0.9 });
+        this.burst(ev.x, 2.6, ev.z, { count: 26, color: 0xff8a3a, speed: 6, up: 4, gravity: 6, life: 0.7, size: 1.2 });
+        break;
+      case 'breachCaptain':
+        for (let k = 0; k < 2; k++) this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.2, color: k ? 0xffe0a0 : 0xff5a1a, from: 0.5, to: 6 + 3 * k, dur: 0.5 + 0.25 * k, opacity: 1 });
+        this.burst(ev.x, 1.5, ev.z, { count: 60, color: 0xff6a1a, speed: 9, up: 9, gravity: 6, life: 1.0, size: 1.5 });
+        this.shake = Math.max(this.shake, 0.9);
+        break;
+      case 'breachStart':
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.2, color: 0xff7a2a, from: 0.5, to: 7, dur: 0.6, opacity: 1 });
+        this.shake = Math.max(this.shake, 0.4);
+        break;
+      case 'eventDone':
+        if (ev.kind === 'breach') {
+          // sealed: the light pulls in, then a clean white burst
+          this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.2, color: 0xff8a3a, from: 9, to: 0.4, dur: 0.35, opacity: 1 });
+          for (let k = 0; k < 3; k++) this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.25, color: k === 1 ? 0xffd27a : 0xfff6e0, from: 0.5, to: 8 + 5 * k, dur: 0.5 + 0.25 * k, opacity: 1 });
+          this.burst(ev.x, 2.8, ev.z, { count: 90, color: 0xfff0c8, speed: 11, up: 10, gravity: 5, life: 1.1, size: 1.5 });
+          this.burst(ev.x, 2.8, ev.z, { count: 40, color: 0xff8a3a, speed: 6, up: 12, gravity: 3, life: 1.4, size: 1.3 });
+          this.shake = Math.max(this.shake, 0.8);
+        }
+        break;
       case 'lacunaSurge': // (1.8.6) the tear ripped open
         if (ev.cx != null) {
           for (let k = 0; k < 3; k++) this.flash(this.ringGeo(), { x: ev.cx, z: ev.cz, y: 0.2, color: k === 1 ? 0xffe2a0 : 0xb07aff, from: 0.5, to: 10 + 6 * k, dur: 0.6 + 0.3 * k, opacity: 1 });

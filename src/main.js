@@ -4340,7 +4340,11 @@ function start(hot = {}) {
       else if (!mine && !(r.party && r.party.members.length >= 4)) btn += `<button type="button" data-act="partyInvite" data-pid="${pl.pid}" class="ghost">Invite</button>`;
       return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}${pl.breach ? ` <span class="tag breach-tag" title="Best Unbound Breach sealed">Breach ${pl.breach}</span>` : ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
     });
-    playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3><table>${rows.join('')}</table>` +
+    // (1.9.9) the server's best Breach sealers, online or not
+    const top = Array.isArray(r.breachTop) && r.breachTop.length
+      ? `<h4 class="breach-board-h">Breach leaderboard</h4><ol class="breach-board">${r.breachTop.map((b) => `<li><b>${esc(b.name)}</b> <span>${b.cls && CLASSES[b.cls] ? esc(CLASSES[b.cls].name) : ''}</span> <em>level ${Number(b.best) || 0}</em></li>`).join('')}</ol>`
+      : '';
+    playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3><table>${rows.join('')}</table>${top}` +
       `<p class="setting-desc">Haven is shared by everyone here. Out on the road, your party has its own copy of each map: invite friends to fight together. Enter: chat.</p>` +
       (r.party ? `<button type="button" data-act="partyLeave" class="ghost">Leave the party</button>` : '') + ` <button type="button" data-act="close" class="ghost">Close <kbd>O</kbd></button>`;
   }

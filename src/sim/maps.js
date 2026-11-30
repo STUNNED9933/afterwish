@@ -197,13 +197,13 @@ export const MAPS = {
     portals: [{ to: 'glade', angle: Math.PI }, { to: 'brightwater', angle: Math.PI / 2 }, { to: 'cairnfold', angle: 0 }, { to: 'watchtower', angle: -Math.PI / 2 }],
   },
   brightwater: {
-    name: 'The Brightwater Road', theme: 'meadow', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
+    name: 'The Brightwater Road', theme: 'meadow', hills: 0.8, radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Meadows and a quick river; thornhogs in the hedges, and wolves that should not be this far south',
     roster: { thornhog: 4, ashwolf: 3, wolf: 2 }, spawns: 22, trees: 46, rocks: 16,
     portals: [{ to: 'sunmere', angle: -Math.PI / 2 }],
   },
   cairnfold: {
-    name: 'Cairnfold Hills', theme: 'forest', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
+    name: 'Cairnfold Hills', theme: 'forest', hills: 1.5, radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Stone hills and old cairns. One of them has started walking',
     roster: { cairn: 3, ashwolf: 3, thornhog: 2 }, spawns: 20, trees: 16, rocks: 60, boss: 'cairnlord',
     portals: [{ to: 'sunmere', angle: Math.PI }],

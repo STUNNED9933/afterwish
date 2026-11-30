@@ -125,6 +125,7 @@ export function shapeTerrain(map, look, pools = []) {
   if (!map || map.wishkeep || map.id === 'rift' || map.id === 'delve' || map.id === 'ring' || map.deep || map.caelum) amp = look === 'deepash' || look === 'drowned' || look === 'rootdeep' ? amp : 0;
   if (map && map.verge) amp = 0.8;
   if (map && map.bossOnly) amp *= 0.5; // a boss's ground: gentle, so its warnings read cleanly
+  if (map && map.hills) amp *= map.hills; // (a map's own say: Cairnfold is hills by name)
   if (!on || !(amp > 0)) return upload(), 0;
   // waves: long, slow swells and a few shorter ripples, each its own way
   let s = hashStr((map && map.id) || 'x');

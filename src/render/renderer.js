@@ -353,12 +353,13 @@ export class Renderer {
     this.walkers = [];
     if (this.wardViews) for (const v of this.wardViews.values()) this.scene.remove(v);
     this.wardViews = new Map();
-    if (map.id === 'wishkeep') {
-      // (0.81) people walking about the keep: more as it grows
-      const tier = (this.keepTier && this.keepTier()) || 1;
-      const stage = (this.keepStage && this.keepStage()) || 0; // (0.82.1) more people as the keep grows
+    if (map.id === 'wishkeep' || map.id === 'sunmere') {
+      // (0.81) people walking about the keep: more as it grows; (1.8) and Sunmere's market crowd
+      const sun = map.id === 'sunmere';
+      const tier = sun ? 1 : (this.keepTier && this.keepTier()) || 1;
+      const stage = sun ? 0 : (this.keepStage && this.keepStage()) || 0; // (0.82.1) more people as the keep grows
       // (0.81.1) the keep's own folk, each with a trade: farmers, a baker, elders, children at play ...
-      for (let i = 0; i < 3 + 3 * tier + 2 * stage; i++) {
+      for (let i = 0; i < (sun ? 8 : 3 + 3 * tier + 2 * stage); i++) {
         const m = buildVillager(VILLAGER_KINDS[i % VILLAGER_KINDS.length], i + 1);
         const g = m.group;
         const a = Math.random() * Math.PI * 2, r = 4 + Math.random() * 6;
@@ -371,7 +372,7 @@ export class Renderer {
         if (VILLAGER_PEOPLE.length) {
           const base = PEOPLE[VILLAGER_PEOPLE[i % VILLAGER_PEOPLE.length]];
           w.role = villagerRole(base.model); // (0.91) farmer, miner, elder, child
-          const tints = [0xc86a4a, 0x4a7ac8, 0x6aa84a, 0xc8a84a, 0x8a5ab8, 0x4ab8a8, 0xd8d0c0, 0x6a4a3a];
+          const tints = sun ? [0xe8c050, 0x3a6ac8, 0xf0e8d8, 0xd85a3a, 0x5aa86a, 0xe8a040] : [0xc86a4a, 0x4a7ac8, 0x6aa84a, 0xc8a84a, 0x8a5ab8, 0x4ab8a8, 0xd8d0c0, 0x6a4a3a]; // (1.8) Sunmere dresses bright
           const spec = { ...base, height: base.height * (0.92 + Math.random() * 0.14), vary: tints[(i * 5 + 3) % tints.length], varyK: 0.08 + Math.random() * 0.14 };
           w.speed = base.quick ? 1.35 : 0.85 + Math.random() * 0.3;
           hideWhileLoading([...g.children], loadCreature(spec), () => !!g.parent && !w.rig);
@@ -4838,7 +4839,7 @@ export class Renderer {
       if (night) continue;
       // (0.91) the keep's people at their day's work, walking paths round the buildings (only drawn, never
       // part of the game): see village.js
-      if (!this.villageCtx) this.villageCtx = { benches: this.buildBenches(world), walkers: this.walkers };
+      if (!this.villageCtx) this.villageCtx = { benches: world.map && world.map.id === 'wishkeep' ? this.buildBenches(world) : [], walkers: this.walkers }; // (1.8) Sunmere's crowd stands
       w.speed = w.speed || 1;
       const s = stepVillager(w, world, this.villageCtx, dt);
       // (0.99.3) they make way for you (and for other heroes): nobody walks through them

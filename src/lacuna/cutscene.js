@@ -18,6 +18,7 @@ export class Cutscene {
     this.cam = null; // { from: {at, look}, to: {at, look}, t, dur, resolve }
     this.camNow = { at: new THREE.Vector3(), look: new THREE.Vector3() };
     this.actors = new Map();
+    this.leaving = new Set(); // (1.5.15) those running out of the frame after being sent off (updated until gone)
     this.line = null; // { text, shown, resolve }
     this.prompt = null; // { key, need, got, resolve }
     this.shakeT = 0;
@@ -40,6 +41,32 @@ export class Cutscene {
   /** Before the hero's clip poses them each frame: put back the turn of their head from the last frame. */
   beforePose() {
     lookRest(this.heroLook);
+  }
+
+  /** (1.5.15) Whether (x, z) is in the shot now (and the screen not faded out, nor the scene being skipped). */
+  seen(x, z) {
+    if (this.skipping) return false;
+    const f = this.$ && this.$('fade');
+    if (f && Number(f.style.opacity || 0) > 0.5) return false;
+    const cam = this.ctx.view && this.ctx.view.camera;
+    if (!cam) return false;
+    const v = new THREE.Vector3(x, heightAt(x, z) + 1, z).project(cam);
+    return v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+  }
+
+  /** (1.5.15) A spot just out of the frame, to the nearer side of (x, z), on open ground. */
+  offFrame(x, z) {
+    const cam = this.ctx.view.camera, d = new THREE.Vector3();
+    cam.getWorldDirection(d);
+    const rx = -d.z, rz = d.x, rl = Math.hypot(rx, rz) || 1; // (the camera's right, on the ground)
+    const toX = x - cam.position.x, toZ = z - cam.position.z, dist = Math.max(2, toX * d.x + toZ * d.z);
+    const half = dist * Math.tan((cam.fov * Math.PI) / 360) * (cam.aspect || 1.6);
+    const side = (toX * rx + toZ * rz) / rl >= 0 ? 1 : -1;
+    for (const extra of [2.5, 4.5, 7]) {
+      const ox = x + (rx / rl) * side * (half + extra), oz = z + (rz / rl) * side * (half + extra);
+      if (!this.solidAt(ox, oz, 1)) return { x: ox, z: oz };
+    }
+    return { x: x + (rx / rl) * side * (half + 3), z: z + (rz / rl) * side * (half + 3) };
   }
 
   /** A camera over the listener's shoulder, onto the speaker (so their face is seen). */
@@ -201,6 +228,8 @@ export class Cutscene {
       this.blur.to = this.blur.now = 0;
       this.ctx.view.renderer.domElement.style.filter = '';
       for (const id of ['cs-box', 'cs-card', 'cs-prompt']) this.$(id).classList.add('hidden');
+      for (const a of this.leaving) a.remove(); // (1.5.15) any still running off when the scene ends: gone
+      this.leaving.clear();
       this.$('cs').classList.add('hidden');
       this.$('fade').style.opacity = '0';
     }
@@ -378,8 +407,18 @@ export class Cutscene {
       /** Someone in the scene (made once; the same one if asked again). */
       actor(who, x, z, facing = 0) {
         let a = cs.actors.get(who);
+        const fresh = !a;
         if (!a) cs.actors.set(who, (a = new Actor(cs.ctx.view.scene, who, { beastMesh: cs.ctx.beastMesh })));
-        if (x !== undefined) a.place(x, z, facing);
+        if (x !== undefined) {
+          // (1.5.15) nobody appears out of thin air: arriving in plain sight, one of the land's people comes in at a run
+          // from just out of the frame, and one who walks between worlds (Vesper) comes in a puff of dark smoke
+          const entry = fresh && cs.seen(x, z) ? cs.offFrame(x, z) : null;
+          if (entry && CAST[who] && CAST[who].magic) cs.ctx.fx && cs.ctx.fx.puff(x, z, 0x2a2438);
+          if (entry && !(CAST[who] && CAST[who].magic) && !(CAST[who] && CAST[who].animal)) {
+            a.place(entry.x, entry.z, Math.atan2(z - entry.z, x - entry.x));
+            a.walkTo(x, z, { run: true, speed: 6.5 }).then(() => a.face(x + Math.cos(facing), z + Math.sin(facing)));
+          } else a.place(x, z, facing);
+        }
         return a;
       },
       walk(who, x, z, opts = {}) {
@@ -397,7 +436,17 @@ export class Cutscene {
       },
       remove(who) {
         const a = cs.actors.get(who);
-        if (a) { a.remove(); cs.actors.delete(who); }
+        if (!a) return;
+        cs.actors.delete(who);
+        // (1.5.15) and nobody vanishes in plain sight: they run off out of the frame (or go in a puff, Vesper)
+        if (cs.seen(a.x, a.z) && a.alive) {
+          if (CAST[who] && CAST[who].magic) { cs.ctx.fx && cs.ctx.fx.puff(a.x, a.z, 0x2a2438); a.remove(); return; }
+          const out = cs.offFrame(a.x, a.z);
+          a.walkTo(out.x, out.z, { run: true, speed: 6.5 }).then(() => a.remove());
+          cs.leaving.add(a);
+          return;
+        }
+        a.remove();
       },
       /** The hero: where they stand, which way they face, a move ('lie', 'rise', 'hop', 'land'). */
       hero(x, z, facing, move) {
@@ -484,6 +533,7 @@ export class Cutscene {
       if (Math.abs(d) > 0.25) me.facing += Math.sign(d) * Math.min(Math.abs(d), 4 * dt);
     }
     for (const a of this.actors.values()) a.update(dt);
+    for (const a of this.leaving) { if (a.alive) a.update(dt); else this.leaving.delete(a); } // (1.5.15) on their way out
     separate([...this.actors.values()], { x: me.x, z: me.z }, 0.95, this.ctx.land); // people and wolves alike: nobody inside anybody
     // the hero's own head, toward the speaker
     const rig = this.ctx.hero.rig;

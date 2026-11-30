@@ -2621,7 +2621,7 @@ function nearestUse() {
   // often not the one you faced (F by Juni talked to Sorrel). Each in reach counts its distance and, a metre and a
   // bit per radian, how far it is off the way the camera looks.
   const look = facing();
-  for (const u of [...uses, ...taleUses(), ...loreUses, ...drillUse(), ...runUse()]) {
+  for (const u of [...uses, ...taleUses(), ...loreUses, ...drillUse(), ...runUse(), ...shrineUse()]) {
     const at = typeof u.at === 'function' ? u.at() : u.at;
     if (!at) continue;
     const d = Math.hypot(me.x - at.x, me.z - at.z);
@@ -2823,6 +2823,13 @@ function duchessTick(dt) {
       goat.wx = home.x + Math.cos(a) * r; goat.wz = home.z + Math.sin(a) * r;
       goat.graze = Math.random() < 0.65 ? 2.5 + Math.random() * 3.5 : 0;
     }
+    // (1.5.12) at home, tied, she knows you: come near and she comes to the end of her rope, and says so (once a visit)
+    const dm = Math.hypot(me.x - home.x, me.z - home.z);
+    if (taleDone('duchess') && home === GOAT_HOME && dm < 6 && !cutscene.active) {
+      const reach = Math.min(1.3, dm - 0.8), a = Math.atan2(me.z - home.z, me.x - home.x);
+      if (reach > 0.2) { goat.wx = home.x + Math.cos(a) * reach; goat.wz = home.z + Math.sin(a) * reach; goat.graze = Math.min(goat.graze, 0); goat.wan = 2; }
+      if (!goat.greeted) { goat.greeted = true; sound.play('bleat', goat.x, goat.z); floatWord(goat.x, goat.z, 'meh!'); }
+    } else if (dm > 14) goat.greeted = false;
     if (goat.graze <= 0 && Math.hypot(goat.wx - goat.x, goat.wz - goat.z) > 0.25) { tx = goat.wx; tz = goat.wz; speed = 1.0; }
   }
   goat.graze -= dt;
@@ -3500,6 +3507,45 @@ function endRun() {
   toast(`Pell's run: ${t.toFixed(1)} s`, `${!was || t < was ? 'A new best! ' : `Best ${was.toFixed(1)} s. `}${won ? `${won[0].toUpperCase() + won.slice(1)}!` : RUN_TIERS.map((n, i) => `${TIER_NAMES[i]} ${n} s`).join(' · ')}`);
   barks.length = 0; barkT = 0;
   bark([['pell', t <= RUN_TIERS[2] ? 'That was SO fast. I\'m telling everyone. I\'m telling Mum. ...No, I\'m not telling Mum.' : t <= RUN_TIERS[0] ? 'Faster than the cooper\'s dog! Nearly.' : 'You stopped to look at things. You can\'t stop to look at things.']]);
+}
+// ---- (1.5.12) Brightwater's shrine: people leave a river stone on it for luck (Hesta said: take one if you like).
+// Once a day you can too; yours make a little pile beside it, a stone a day, that stays.
+const SHRINE_PILE = { x: 137.2, z: 88.0 };
+let shrinePile = null;
+function shrinePileShow() {
+  const n = Math.min(14, (story.stones && story.stones.n) || 0);
+  if (shrinePile && shrinePile.userData.n === n) return;
+  if (shrinePile) view.scene.remove(shrinePile);
+  if (!n) { shrinePile = null; return; }
+  shrinePile = new THREE.Group();
+  shrinePile.userData.n = n;
+  const m = new THREE.MeshLambertMaterial({ color: 0x8a8f94, flatShading: true });
+  let seed = 31; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < n; i++) {
+    // a low pile: the first few on the ground in a ring, the rest on top of them
+    const layer = i < 6 ? 0 : i < 11 ? 1 : 2, a = rnd() * 6.283, r = layer === 0 ? 0.14 + rnd() * 0.1 : layer === 1 ? 0.08 + rnd() * 0.06 : rnd() * 0.04;
+    const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.07, 0), m);
+    st.scale.set(1.2, 0.55, 1);
+    st.position.set(Math.cos(a) * r, 0.04 + layer * 0.07, Math.sin(a) * r);
+    st.rotation.y = rnd() * 6.283;
+    shrinePile.add(st);
+  }
+  shrinePile.position.set(SHRINE_PILE.x, heightAt(SHRINE_PILE.x, SHRINE_PILE.z), SHRINE_PILE.z);
+  view.scene.add(shrinePile);
+}
+function shrineUse() {
+  if (!shrinePile && story.stones) shrinePileShow();
+  const S = story.stones || {};
+  if (S.day === today()) return [];
+  return [{ at: SHRINE_PILE, r: 1.8, label: 'Leave a river stone on the shrine', fn: leaveStone }];
+}
+function leaveStone() {
+  story.stones = { n: ((story.stones && story.stones.n) || 0) + 1, day: today() };
+  saveStory(story);
+  sound.play('stone', SHRINE_PILE.x, SHRINE_PILE.z);
+  shrinePileShow();
+  const n = story.stones.n;
+  note(n === 1 ? 'You leave a smooth grey stone by the shrine, with all the others. For luck.' : `Another stone for the shrine (${n} of yours now). It is very slightly luckier here.`);
 }
 // ---- (1.5.2) things to read round the land (lore.js): a signpost, a stone plaque or chalk on the ground; F to read
 const loreUses = [];

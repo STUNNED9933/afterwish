@@ -228,6 +228,7 @@ export function makeSnapshot(world, pid, memo) {
       keepMap: world.map && world.map.id === 'wishkeep' ? { stage: world.map.keepStage || 0, tier: world.keepTierShown || 1, visit: world.keepOwner != null && world.keepOwner !== pid, owner: world.keepOwnerName || null } : undefined, // (0.82.2) whose keep, how grown
       arena: world.mode === 'arena' ? { wave: { n: world.wave.n, phase: world.wave.phase, timer: r2(world.wave.timer), cleared: world.wave.cleared, total: world.wave.total || 0, qn: world.wave.queue.length }, ring: world.ring ? { kind: world.ring.kind, slot: world.ring.slot, pot: world.ring.pot, wave: world.ring.wave, hold: !!world.ring.hold } : null, offer: world.offer, augments: world.augments, rerolls: world.rerolls, bestWave: world.bestWave, over: !!world.gameOver } : undefined,
       slowT: r2(world.slowT),
+      stopT: world.stopT > 0 ? r2(world.stopT) : undefined, // (1.8) Dimension Step: the world holds still
       me: changedOnly(lightPlayer(p), memo),
       hero: { portalT: r2(world.portalT), portalArmed: world.portalArmed, portalOn: world.portalOn && world.map ? world.map.portals.indexOf(world.portalOn) : -1, wayT: r2(world.wayT), wayArmed: world.wayArmed, respawnT: r2(world.respawnT), stats: world.stats, ckpt: world.maxCheckpoint || 1 }, // (0.61.1) how far this hero has reached in the Echo Ring
       allies: world.allies().map((a) => ({ ...a, x: r2(a.x), z: r2(a.z), px: r2(a.px), pz: r2(a.pz), facing: r2(a.facing), hp: Math.round(a.hp) })),
@@ -334,6 +335,7 @@ export function applySnapshot(world, snap, alpha = 1) {
     mapChanged = true;
   }
   world.slowT = snap.slowT;
+  world.stopT = snap.stopT || 0; // (1.8)
   const p = world.player;
   // Keep the last position as the starting point of the glide to the new one.
   const ox = at(p, 'x'), oz = at(p, 'z');

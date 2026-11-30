@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Beyond, and the Dimension Step (1.8.1)
+
+- **Levels 101 to 200.** Finish Chapter 2's Act I (An Invitation) and EXP earned in Lacuna fills **Beyond** levels: the badge reads 101, 102, and on up to 200. Each one is +2% damage, +1% health and a **Beyond point**. Lacuna's foes rise with you, a little slower, so you outgrow what you were. Back in Votum, EXP is Wishborne as before. Rebirth starts Beyond over.
+- **Skill ranks past 20.** Beyond points rank Q, W, E and R past 20, up to 45, in violet pips: damage only (the cooldown stops getting shorter at 20). A skill ranked past 20 casts with violet rings and climbing sparks, gold in the violet past 25, a third ring past 35, and a column of light at 45.
+- **Three level-200 bosses,** as Thessaly's unwritten contracts, by the Waygate: **the Ash Mother** (level 150), mother of every grey wolf; **Marshal Ondra** (175), who taught Vesper; and **What Looks Back** (200), the thing behind the watchtower's wards. Each has its own place, two things to read, and a page in Ex Voto.
+- **Dimension Step (V), the limit break.** It wakes when Ilse falls. A violet gauge in the V slot fills as you fight (about 35 seconds, every class) and with every parry. Press **V** with it full: time stops and the world greys, strings run from you to every foe within 14 m (up to 12), and you step between them, cutting. When time starts again every cut lands at once, and you are back where you began. Nothing can hurt you while you step. It hits about as hard as nine seconds of fighting a Lacuna boss, more with skill ranks.
+
 ### Worlds apart (1.8.0)
 
 - **You arrive in Lacuna greatly weakened.** The crossing takes most of your strength (12%, shown at the top of the screen). Each step of Act I gives a little back, and when Ilse falls at the Tear, all of it comes back at once. The ashen wolves in the glade are a real fight now. Back in Votum it is all still there.

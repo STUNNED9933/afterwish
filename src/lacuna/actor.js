@@ -67,6 +67,8 @@ const WORDS = {
   knock: ['ual_hit_knockback', 'ual_hit_chest'],
   flinch: ['ual_hit_chest'],
 };
+/** (1.5.14) Clips that go down, hold and come up: the part (as fractions of the clip) a loop stays in once down. */
+const LOOP_RANGE = { ual_fixing_kneeling: [0.16, 0.84] };
 function findClip(clips, what) {
   const names = Object.keys(clips);
   // (0.99.27) the chosen clips first (the library's walk before a model's own palms-forward 'walk'), then the name
@@ -308,6 +310,15 @@ export class Actor {
     }
     const still = !MOVING.has(base) && !this.action(base) && !this.action('idle'); // (an animal with only a walk: breathing)
     a.timeScale = still ? 0.12 : this.spec.animal && MOVING.has(base) ? Math.max(0.6, Math.min(2.2, v / 3.5)) : base === 'run' ? Math.max(0.7, Math.min(1.5, v / 4.6)) : base === 'walk' || base === 'stride' ? Math.max(0.6, Math.min(1.6, v / 1.6)) : 1;
+    // (1.5.14) a clip that goes down, stays and comes up again (kneeling): once down, it rocks back and forth in its
+    // low part and never stands up on its own (Ilse stood up halfway through healing the boy, every five seconds)
+    const R = a === this.current && LOOP_RANGE[a.getClip().name.toLowerCase()];
+    if (R) {
+      const d = a.getClip().duration;
+      if (a.time >= R[1] * d) this.pong = -1;
+      else if (a.time <= R[0] * d && this.pong === -1) this.pong = 1;
+      a.timeScale *= this.pong || 1;
+    } else this.pong = 1;
   }
 
   /** A clip once (a slash, a wave): resolves when it ends. hold: stay on its last pose. */

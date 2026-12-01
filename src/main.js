@@ -1197,6 +1197,7 @@ function start(hot = {}) {
 
   // (1.9.4) The Frostlight Festival: today's jobs, lanterns, and the stall
   const festForce = new URLSearchParams(location.search).get('fest') === '1' ? true : undefined;
+  let festSeen = 0; // (1.9.20) seconds in play, so the festival's hint waits for the opening ones
   function festivalButton() {
     const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore';
     $('btn-festival').classList.toggle('hidden', !open);
@@ -1206,6 +1207,9 @@ function start(hot = {}) {
     const left = festivalOn(Date.now(), festForce) ? FEST_DAILY.length - today : 0;
     $('festival-badge').classList.toggle('hidden', !left);
     $('festival-badge').textContent = left || '';
+    // (1.9.20) say so once, the first time a hero sees it
+    if (mode === 'play') festSeen++;
+    if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_2026', "The Frostlight Festival is on! Enemies out in the world drop lanterns now and then. The blue Festival button (by Menu) has today's jobs and the stall.", 10);
   }
   function renderFestival() {
     const p = world.player, f = p.festival;

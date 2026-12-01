@@ -320,12 +320,14 @@ export function buildBoard() {
 }
 
 /** A boss's altar (0.33): a low ring of standing stones round a rune, where a Remnant Sigil calls the Remnant. */
-export function buildAltar(color = 0x4b4655) {
+export function buildAltar(color = 0x4b4655, low = false) {
   const g = new THREE.Group();
   const stone = mat(color);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    g.add(box(0.32, 0.7 + (i % 2) * 0.25, 0.32, stone, Math.cos(a) * 2.4, 0.4, Math.sin(a) * 2.4));
+    // (1.9.38) low: a boss's altar, where the stones would be in the fight's way: ankle-high, stepped over
+    const h = (0.7 + (i % 2) * 0.25) * (low ? 0.4 : 1);
+    g.add(box(0.32, h, 0.32, stone, Math.cos(a) * 2.4, h / 2 + 0.05, Math.sin(a) * 2.4));
   }
   const rune = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.75, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8a2ff, transparent: true, opacity: 0.55 }));
   rune.position.y = 0.04;

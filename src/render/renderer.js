@@ -1002,7 +1002,7 @@ export class Renderer {
     this.altarRunes = [];
     for (const sp of map.spawns || []) {
       if (!ENEMIES[sp.type] || !ENEMIES[sp.type].boss || map.id === 'rift') continue;
-      const altar = buildAltar(look === 'caelum' ? 0xd8c494 : undefined); // (0.64) gold-white stone in Caelum
+      const altar = buildAltar(look === 'caelum' ? 0xd8c494 : undefined, true); // (0.64) gold-white stone in Caelum; (1.9.38) low
       altar.position.set(sp.x, 0, sp.z);
       g.add(altar);
       this.altarRunes.push(altar.userData.rune);
@@ -1087,7 +1087,7 @@ export class Renderer {
       pad.position.y = 0.06;
       const disc = new THREE.Mesh(new THREE.CircleGeometry(ws.r * 0.85, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false }));
       disc.position.y = 0.05;
-      const px = ws.r + 0.55;
+      const px = (ws.side || 1) * (ws.r + 0.55); // (1.9.38) the side the game made solid
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.3, 8), new THREE.MeshStandardMaterial({ color: 0x4d5562, roughness: 0.9 }));
       base.position.set(px, 0.15, 0);
       const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 2.3, 6), new THREE.MeshStandardMaterial({ color: 0x5c6a7a, roughness: 0.8, emissive: 0x3aa9ff, emissiveIntensity: 0.2 }));

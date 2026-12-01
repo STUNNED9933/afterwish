@@ -5823,8 +5823,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.command({ type: 'regalia', on: true }); w.runCommands();
     check('Kingdom (1.9.36): and the Royal Mantle, kept with the hero', P.regalia === true && w.toSave().regalia === true);
     const orch = w.obstacles.find((o) => o.kind === 'works' && o.id === 'fields3');
-    const trees = orch ? w.obstacles.filter((o) => o.kind === 'prop' && Math.hypot(o.x - orch.x, o.z - orch.z) < 4.5).length : 0;
+    const trees = orch ? w.obstacles.filter((o) => o.kind === 'prop' && o.r !== 0.2 && Math.hypot(o.x - orch.x, o.z - orch.z) < 4.5).length : 0;
     check('Orchard (1.9.36): its apple trees and hives are solid', trees === 8, trees);
+    const solidAt = (x, z) => w.obstacles.some((o) => !o.soft && o.kind === 'prop' && Math.hypot(o.x - x, o.z - z) < 0.3);
+    const wg = w.map.waygate;
+    check('Solid things (1.9.38): the Hearth\'s standing stones, the Waygate\'s obelisks, the halls\' banner poles, the scarecrows', solidAt(3, 0) && solidAt(wg.x + Math.cos(Math.PI / 4) * (wg.r + 0.35), wg.z + Math.sin(Math.PI / 4) * (wg.r + 0.35)) && w.obstacles.filter((o) => o.kind === 'hall').every((h) => solidAt(h.x, h.z)) && w.obstacles.filter((o) => o.kind === 'prop' && o.r === 0.2).length >= 4 + w.obstacles.filter((o) => o.kind === 'works' && o.work !== 'mine').length);
   }
   // the tithe
   const t0 = k.faith, b0 = k.stone;
@@ -7615,5 +7618,15 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'tearBack' }); w.step(CONFIG.TICK);
   const crack = w.obstacles.find((o) => o.id === 'crack');
   check('Tear Glade (1.9.21): one way in and back, the tear: no Verge portal, arrive beside it, and it takes you back beside the crack', !MAPS.glade.portals.some((g) => g.to === 'verge') && near < 9 && stayed && w.map.id === 'verge' && crack && Math.hypot(p.x - crack.x, p.z - crack.z) < 13, `${near.toFixed(1)} ${w.map.id} ${stayed} ${crack && Math.hypot(p.x - crack.x, p.z - crack.z).toFixed(1)} ${MAPS.glade.portals.map((g) => g.to)}`);
+}
+{
+  // (1.9.38) things that were drawn but walked through: solid now
+  const { buildMap } = await import('../src/sim/maps.js');
+  const t = buildMap('town'), v = buildMap('verge'), gw = buildMap('greenwood');
+  const solid = (m, x, z, d = 0.3) => m.obstacles.some((o) => !o.soft && Math.hypot(o.x - x, o.z - z) < d);
+  const stones = [0, 1, 2, 3, 4, 5, 6].every((i) => { const a = (i / 7) * Math.PI * 2 + 0.2; return solid(t, -15.2 + Math.cos(a) * 2.3, -0.4 + Math.sin(a) * 2.3); });
+  check('Solid things (1.9.38): the Echo Ring\'s standing stones, the Waygate\'s obelisks, the boards\' posts', stones && solid(t, Math.cos(Math.PI / 4) * 2.15, 5.5 + Math.sin(Math.PI / 4) * 2.15) && t.obstacles.filter((o) => o.kind === 'board').every((b) => b.r >= 0.9 && b.pickR > b.r));
+  const ws = gw.waystones[0];
+  check('Solid things (1.9.38): a waystone\'s pillar, the Way Up\'s posts', ws && solid(gw, ws.x + (ws.side || 1) * (ws.r + 0.55), ws.z) && v.obstacles.filter((o) => o.kind === 'prop' && o.r === 0.2).length >= 2);
 }
 process.exit(failed ? 1 : 0);

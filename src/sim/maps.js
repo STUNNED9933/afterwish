@@ -292,6 +292,12 @@ export function buildMap(id, custom = null) {
   const crossings = def.verge ? [{ kind: 'deep', name: 'The Way Down', x: -10, z: -7, r: 2 }, { kind: 'caelum', name: 'The Way Up', x: 10, z: -7, r: 2 }] : null;
   if (def.verge) {
     for (const c of crossings) keepClear.push({ x: c.x, z: c.z, r: 6 });
+    // (1.9.38) the Way Up's two white posts are solid (as drawn: render/gates.js, turned to face the middle)
+    for (const c of crossings) {
+      if (c.kind !== 'caelum') continue;
+      const f = dAtan2(c.x, c.z) + Math.PI, cs = dCos(f), sn = dSin(f);
+      for (const lx of [-1.15, 1.15]) obstacles.push({ kind: 'prop', shape: 'circle', x: c.x + lx * cs + 0.4 * sn, z: c.z - lx * sn + 0.4 * cs, r: 0.2 });
+    }
     obstacles.push({ kind: 'crack', shape: 'circle', id: 'crack', name: 'A crack in the air', x: 0, z: -17, r: 1.1, pickR: 2.2, reach: 1.6 });
     keepClear.push({ x: 0, z: -17, r: 6 }, { x: 0, z: 0, r: 8 });
   }
@@ -338,12 +344,17 @@ export function buildMap(id, custom = null) {
     // (1.9.24) Lark's herb stall by the garden: always there, and solid (it was the story's, so nobody's in the way)
     if (id === 'town' && NPCS.odile) obstacles.push({ kind: 'decor', what: 'stall', shape: 'box', id: 'stall', x: NPCS.odile.at[0] - 1.8, z: NPCS.odile.at[1] - 0.6, hw: 1.15, hd: 0.7, rot: 0, r: 1.4 });
     // The bounty board (0.33)
-    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.6, pickR: 1.3 });
+    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.95, pickR: 1.9 }); // (1.9.38) its posts solid
     // (1.9.35) the Nightmare Board: each class's best single Nightmare fights, and its Champions
-    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: 3.5, z: -3.5, r: 0.6, pickR: 1.4 });
+    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: 3.5, z: -3.5, r: 0.95, pickR: 1.9 });
     // (0.59) The Echo Ring's stones: wake the Ring from Haven. (0.61) On the west side, opposite the road
     // out and well clear of the Waygate; you walk into the circle (it blocks nobody) and press G.
     if (id === 'town') obstacles.push({ kind: 'ring', shape: 'circle', id: 'ringstones', name: 'The Echo Ring', x: -15.2, z: -0.4, r: 2.3, pickR: 3.2, soft: true });
+    // (1.9.38) its seven standing stones are solid (you walk between them, into the circle)
+    if (id === 'town') for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.2;
+      obstacles.push({ kind: 'prop', shape: 'circle', x: -15.2 + dCos(a) * 2.3, z: -0.4 + dSin(a) * 2.3, r: 0.32 });
+    }
   }
   // People to talk to (Haven) and signs to read (two on every map). See sim/story.js.
   // ((1.0) a second copy of the buried city's houses stood here, so Asterfell had them twice, on top of each other)
@@ -385,6 +396,11 @@ export function buildMap(id, custom = null) {
   // in the keep, between the Hearth and the Waygate, facing the Hearth; on the Verge, in the middle, facing the crack.
   const centre = def.wishkeep ? { x: 0, z: 5.5, facing: -Math.PI / 2 } : def.verge ? { x: 0, z: 0, facing: -Math.PI / 2 } : null;
   const waygate = def.wishkeep ? { x: 0, z: 9, r: 1.8 } : def.theme === 'town' ? { x: 0, z: 5.5, r: 1.8 } : null;
+  // (1.9.38) its four obelisks are solid (you walk between them, onto the pad)
+  if (waygate) for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    obstacles.push({ kind: 'prop', shape: 'circle', x: waygate.x + dCos(a) * (waygate.r + 0.35), z: waygate.z + dSin(a) * (waygate.r + 0.35), r: 0.3 });
+  }
 
   // Waystones (out in the world): one by the entrance, where fallen teammates wake up, and one
   // on the far side. Stand on one to jump to the other (just you), or travel on like the Waygate.
@@ -396,6 +412,12 @@ export function buildMap(id, custom = null) {
     if (road) waystones.push({ x: road.far.x, z: road.far.z, r: 1.5, name: 'Far waystone' }); // (0.64) on the road, before the keeper
     else waystones.push({ x: (-g.x / d) * R * 0.62, z: (-g.z / d) * R * 0.62, r: 1.5, name: 'Far waystone' });
     for (const w of waystones) keepClear.push({ x: w.x, z: w.z, r: 3.5 });
+    for (const w of waystones) {
+      // (1.9.38) its pillar is solid: on its east side, or its west if something stands there (a sign)
+      const free = (sx) => obstacles.every((o) => dHypot(o.x - (w.x + sx * (w.r + 0.55)), o.z - w.z) > (o.r || 0) + 1);
+      w.side = free(1) ? 1 : -1;
+      obstacles.push({ kind: 'prop', shape: 'circle', x: w.x + w.side * (w.r + 0.55), z: w.z, r: 0.4 });
+    }
   }
 
   // Enemy spawn points, spread over the whole map.
@@ -457,6 +479,12 @@ export function buildMap(id, custom = null) {
     while (!obstacles.filter((o) => o.kind === 'sign' || o.kind === 'npc').every(clear)) door.z += 3; // never on a sign
     for (let i = obstacles.length - 1; i >= 0; i--) if (!clear(obstacles[i]) && obstacles[i].kind !== 'sign') obstacles.splice(i, 1);
     obstacles.push(door);
+    for (let i = 0; i < 6; i++) obstacles.push({ kind: 'prop', shape: 'circle', x: door.x + dCos((i / 6) * Math.PI * 2) * 3.24, z: door.z + dSin((i / 6) * Math.PI * 2) * 3.24, r: 0.3 }); // (1.9.38) its standing stones
+    for (const sp of spawns) {
+      // (and nobody waits among them)
+      const dx = sp.x - door.x, dz = sp.z - door.z, d = dHypot(dx, dz);
+      if (d < 4.8 && !(sp.r >= 10)) { const k = 4.8 / Math.max(0.01, d); sp.x = door.x + dx * k; sp.z = door.z + dz * k; }
+    }
   }
 
   return {
@@ -494,6 +522,11 @@ function layKeep(R, obstacles, keepClear, stage = 0) {
     const x = dCos(W.a) * W.r, z = dSin(W.a) * W.r;
     obstacles.push({ kind: 'works', shape: 'circle', id, work: W.kind, name: W.name, x, z, r: 1, soft: true, pickR: 2.2, reach: 2.6 });
     // (0.99.3) the mine's rock is solid: its mouth (where you speak to it) at the spot, its body behind, away from the Hearth
+    if (W.kind !== 'mine') {
+      // (1.9.38) the scarecrow's pole (as drawn, turned to face the Hearth)
+      const th = dAtan2(-x, -z), c = dCos(th), sn = dSin(th);
+      obstacles.push({ kind: 'prop', shape: 'circle', x: x + 2.9 * c + 0.9 * sn, z: z - 2.9 * sn + 0.9 * c, r: 0.2 });
+    }
     if (id === 'fields3') {
       // (1.9.36) the Orchard's apple trees and beehives are solid (as drawn: renderer.js, turned to face the Hearth)
       const th = dAtan2(-x, -z), c = dCos(th), sn = dSin(th);
@@ -501,7 +534,8 @@ function layKeep(R, obstacles, keepClear, stage = 0) {
       for (let i = 0; i < 6; i++) at(-2.4 + (i % 3) * 2.4, -3 + Math.floor(i / 3) * 2.4, 0.55);
       for (let i = 0; i < 2; i++) at(-1 + i * 2, 0.9, 0.45);
     }
-    if (W.kind === 'mine') obstacles.push({ kind: 'minebody', shape: 'circle', id: id + '_rock', x: dCos(W.a) * (W.r + 3.3), z: dSin(W.a) * (W.r + 3.3), r: 2.7 });
+    // (1.9.38) as a box the shape of the drawn mine (5.6 by 6.6, turned to face the Hearth), not a circle inside it
+    if (W.kind === 'mine') obstacles.push({ kind: 'minebody', shape: 'box', id: id + '_rock', x: dCos(W.a) * (W.r + 3.1), z: dSin(W.a) * (W.r + 3.1), hw: 2.8, hd: 3.3, rot: -dAtan2(-x, -z), r: 4.3 });
     keepClear.push({ x, z, r: W.kind === 'mine' ? 5 : 6 });
     shut.push(W.a);
   }
@@ -531,8 +565,9 @@ function layKeep(R, obstacles, keepClear, stage = 0) {
     placed++;
   }
   obstacles.push({ kind: 'keepaltar', shape: 'circle', id: 'keepaltar', name: 'The Hearth', x: 0, z: 0, r: 1.6, pickR: 2.4 });
+  for (let i = 0; i < 6; i++) obstacles.push({ kind: 'prop', shape: 'circle', x: dCos((i / 6) * Math.PI * 2) * 3, z: dSin((i / 6) * Math.PI * 2) * 3, r: 0.28 }); // (1.9.38) the Hearth's six standing stones
   obstacles.push({ kind: 'statue', shape: 'circle', id: 'seraph', name: 'The Seraph', x: STATUE.at.x, z: STATUE.at.z, r: 1.0, pickR: 2.4 }); // (0.92) its plinth, empty until the worshippers raise it
-  obstacles.push({ kind: 'board', shape: 'circle', id: 'wishes', name: 'The Wishes', x: 4.6, z: 1.6, r: 0.6, pickR: 1.3 });
+  obstacles.push({ kind: 'board', shape: 'circle', id: 'wishes', name: 'The Wishes', x: 4.6, z: 1.6, r: 0.95, pickR: 1.9 });
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2;
     obstacles.push({ kind: 'brazier', shape: 'circle', x: dCos(a) * 8.6, z: dSin(a) * 8.6, r: 0.5, lit: true });
@@ -544,6 +579,7 @@ function layKeep(R, obstacles, keepClear, stage = 0) {
     keepClear.push({ x, z, r: 6 });
     const bx = dCos(a) * 12.4, bz = dSin(a) * 12.4;
     obstacles.push({ kind: 'hall', shape: 'circle', id: 'hall_' + cls, cls, name: 'hall', x: bx, z: bz, r: 0.5, soft: true, pickR: 1.4 });
+    obstacles.push({ kind: 'prop', shape: 'circle', x: bx, z: bz, r: 0.2 }); // (1.9.38) its banner's pole is solid
     keepClear.push({ x: bx, z: bz, r: 2 });
   }
   for (const id in SETTLER_SPOTS) {

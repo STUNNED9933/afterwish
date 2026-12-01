@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Solid where it should be (1.9.38)
+
+Every map was checked by testing each drawn model against what the game treats as solid. These were walk-through and are now solid:
+- the Waygate's four obelisks (Haven, the towns, the Wishkeep)
+- every waystone's pillar
+- the Echo Ring's seven standing stones
+- the posts of the Bounty Board, the Nightmare Board and the Wishes
+- the Hearth's six standing stones
+- the halls' banner poles and the fields' scarecrows
+- the palace stair's stones
+- the Way Up's posts on the Verge
+- the mine's whole building, not just a circle inside it
+
+A boss's altar stones are now ankle-high: solid ones would have hemmed bosses in and caught dodges.
+
+Left walk-through on purpose: grass, flowers, ferns, reeds and low bushes; tree canopies (trunks block); standing wheat; cloth banners; and story people only some players can see.
+
 ### Breaches no longer pile onto boss fights; Eternal on every enemy; Nightmare mobs pay EXP (1.9.37)
 
 - **Breach lag.** No world event opens while a boss fight is on; it waits until after. A waiting tear isn't woken by a boss fight passing over it. A Breach that fails takes its Unbound back with it (they used to stay, a growing crowd round the fight). The Unbound's models load and compile when you arrive on a map, not when they first come through.

@@ -1,7 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
-import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, NIGHTMARE_FIGHT, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, NIGHTMARE_HP, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG } from './config.js';
 import { zenithEssencePerKill, World } from './sim/world.js';
 import { trialWeek, weekIndexAt, buildTrialWorld, defaultBuild, validateBuild, trialScore, trialFinished, cleanCommand, TWISTS, WEEKLY_REWARD, bestTitle } from './sim/trial.js';
@@ -1008,14 +1008,20 @@ function start(hot = {}) {
         const days = Math.max(1, Math.ceil((huntEnds(Date.now()) - Date.now()) / 86400000));
         const names = huntsFor(wk).map((t) => `${done.includes(t) ? '✓ ' : ''}${ENEMIES[t] ? ENEMIES[t].name : t}`);
         const x = (a, b) => `${Math.round((a / b) * 10) / 10}×`;
-        // (1.9.29) what a boss would pay this hero now, in Essence: its fight length times their damage a second, against the Zenith's
-        const myDps = Math.max(p.dps || 0, (p.stats ? p.stats.ad * Math.max(0.5, p.stats.as || 1) : 1000) * 1.5, 1000);
-        const ess = (secs) => { const v = Math.round(((myDps * secs) / world.zenithHp()) * zenithEssencePerKill() * 100) / 100; return v < 0.01 ? 'under 0.01' : v; };
+        // (1.9.30) each boss: its share of the Zenith's health, how long it would take this hero (by the damage they've
+        // been doing), and what it pays (the Zenith's Essence for that much damage)
+        const Z = world.zenithHp();
+        const fmtT = (sec) => (!(sec > 0) || sec > 359999 ? 'hours' : sec >= 3600 ? `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min` : sec >= 90 ? `${Math.round(sec / 60)} min` : `${Math.max(1, Math.round(sec))} s`);
+        const bossRow = (kind, label) => {
+          const hp = Z * NIGHTMARE_HP[kind], e = Math.round((hp / Z) * zenithEssencePerKill() * 100) / 100;
+          return `<tr><th>${label}</th><td>${fmtT(p.dps > 0 ? hp / p.dps : 0)}</td><td>${e}</td></tr>`;
+        };
         const partied = (world.heroes && world.heroes.length > 1 && !(net && net.server)) || !!(net && net.roster && net.roster.party && net.roster.party.members && net.roster.party.members.length > 1);
         card.innerHTML = `<div class="nm-head"><span class="nm-num">VI</span><div><b>Nightmare</b><small>World Tier VI${on ? ' · you are on it' : open ? '' : ' · locked'}</small></div></div>
           <p class="nm-lede">The world at its worst, <b>fought alone</b>, and never an easy fight, because <b>it scales with you</b>. Every enemy starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, then rises to match you: hit harder than a Nightmare hero is expected to and their health climbs steeply; have more health and they hit harder. Every blow takes <b>at least 20% of your max health</b> (50% for a long wind-up) before armor, so dodge and parry.</p>
-          <p class="nm-lede"><b>Bosses are a long fight whatever your class or gear</b>: their health is set from the damage you've been doing, so a boss takes about ${Math.round(NIGHTMARE_FIGHT.boss / 60)} minutes, The Unmade and The Asker ${Math.round(NIGHTMARE_FIGHT.final / 60)}, a Primordial ${Math.round(NIGHTMARE_FIGHT.primordial / 60)} and the Granted ${Math.round(NIGHTMARE_FIGHT.granted / 60)}, in ${NIGHTMARE_FIGHT.bars} bars (step away and it only heals the bar it's on). They feint and strike early, and answer only to you: if anyone joins you they withdraw, and in a party the world is tier V.</p>
-          <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>Eternity Essence</b> for the damage they take, as much as that damage would earn on the Zenith's Granted (about ${ess(NIGHTMARE_FIGHT.boss)} a boss for you now, ${ess(NIGHTMARE_FIGHT.final)} The Unmade or The Asker, ${ess(NIGHTMARE_FIGHT.primordial)} a Primordial)</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
+          <p class="nm-lede"><b>Bosses are a long fight, and they pay for the damage you do.</b> Each has a set share of the Zenith's Granted's health, in ${NIGHTMARE_HP.bars} bars (step away and it only heals the bar it's on), and pays as much Eternity Essence as that damage would on the Zenith. So the harder you hit, the faster you farm. They feint and strike early, and answer only to you: if anyone joins you they withdraw, and in a party the world is tier V.</p>
+          <table class="nm-bosses"><thead><tr><th></th><th>Takes you about${p.dps > 0 ? '' : ' (fight a little first)'}</th><th>Essence</th></tr></thead><tbody>${bossRow('boss', 'A boss')}${bossRow('final', 'The Unmade, The Asker')}${bossRow('primordial', 'A Primordial')}${bossRow('granted', 'One of the Granted')}</tbody></table>
+          <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
           ${partied ? '<p class="nm-hunt"><b>You are with others:</b> Nightmare is fought alone, so out in the world you are on tier V until you are on your own.</p>' : ''}
           <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
         const go = document.createElement('button');
@@ -6379,6 +6385,8 @@ function start(hot = {}) {
         break;
       case 'nmWithdrew': // (1.9.29)
         hud.banner(`${ev.name} withdrew`, 'Nightmare is fought alone: with someone else here, the world is tier V.');
+        // (1.9.30) and why, in plain words, for anyone left wondering where their boss went
+        hud.hint(`Why did ${ev.name} leave? Nightmare (World Tier VI) is fought alone. Someone joined you on this map, so the Nightmare boss withdrew and the world here is tier V while you're together. To fight it on Nightmare, come back on your own (leave the party, or go to a map nobody else is on).`, 14);
         break;
       case 'nightmareEssence': // (1.9.28)
         hud.feedText(`${ev.name} on Nightmare: +${ev.n} Eternity Essence.`);

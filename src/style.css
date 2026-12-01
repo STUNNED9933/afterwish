@@ -1800,3 +1800,9 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .ev-pay tr.nm th { color: #ff8aa0; }
 .ev-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .case-tips li.ev-first { list-style: none; margin-left: -1em; } /* (1.9.27) ✓ or ○ instead of a bullet */
+
+/* (1.9.30) Nightmare's bosses: how long each takes you, and what it pays */
+.nm-bosses { width: 100%; border-collapse: collapse; font-size: 12px; margin: 2px 0 8px; }
+.nm-bosses th, .nm-bosses td { padding: 3px 6px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: #f0dde0; }
+.nm-bosses thead th { color: #d89aa6; font-weight: 600; }
+.nm-bosses tbody th { font-weight: 600; color: #ffd0d8; }

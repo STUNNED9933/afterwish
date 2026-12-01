@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_FIGHT, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_HP, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -5866,17 +5866,17 @@ export class World {
       e.maxHp = e.hp = Math.round(e.maxHp * pm.hp);
       e.dmgMult *= pm.dmg;
     }
+    if (e.def.boss && !e.hpBars && Object.values(DEEP.depths).some((D) => D.primordial === e.type)) e.hpBars = PRIMORDIAL_BARS; // (1.9.30) so the bar moves
     if (e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial) {
       // (1.9) Nightmare: it fights dirty, and its first Nightmare fall is a sticker (if it has one). (1.9.25) Its
       // strength is the tier's (five times V's, everything); like a Breach it is matched to the strongest hero there
       // (Lacuna's bosses already are), and it pays double
       e.nightmare = true;
-      // (1.9.29) its health: the hero's measured damage a second, times this boss's fight length (5 to 20 minutes),
-      // so every class and build gets the same long fight, in a hundred bars; its blows still follow the hero's health
-      const h0 = this.heroes[0], hp0 = h0.player;
-      const dps = Math.max(hp0.dps || 0, (hp0.stats ? hp0.stats.ad * Math.max(0.5, hp0.stats.as || 1) : 1000) * 1.5, 1000);
-      e.maxHp = e.hp = Math.round(dps * NIGHTMARE_FIGHT[this.nmKind(e)]);
-      e.hpBars = NIGHTMARE_FIGHT.bars;
+      // (1.9.30) its health: a share of the Zenith's, the same for everyone (a stronger hero kills it faster), in a
+      // hundred bars; its blows still follow the hero's health
+      const h0 = this.heroes[0];
+      e.maxHp = e.hp = Math.round(this.zenithHp() * NIGHTMARE_HP[this.nmKind(e)]);
+      e.hpBars = NIGHTMARE_HP.bars;
       e.nmOwner = h0.pid; // fought alone (it only rises with nobody else here: see worldTier)
       e.nmDealt = 0;
       const pm = LM ? { hp: 1, dmg: 1 } : this.breachMatch(NIGHTMARE_TIER);

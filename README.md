@@ -160,6 +160,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nightmare pays for damage, not time; bars that move (1.9.30)
+
+- **Nightmare bosses have a set health, the same for everyone**: a share of the Zenith's Granted's (a quarter for a
+  boss, half for The Unmade or The Asker, three quarters for a Primordial, all of it for one of the Granted). A
+  stronger hero kills them faster and so farms faster; they pay Essence for the damage done to them, as that damage
+  would on the Zenith (about 0.18, 0.35, 0.53, 0.7), so taking longer earns nothing. (In 1.9.29 their health followed
+  your damage, which kept fights the same length however strong you got.)
+- **The Nightmare card** lists each kind of boss, how long it would take you (by the damage you've been doing) and
+  what it pays.
+- **Bars that move**: Nightmare bosses and now the Primordials on every tier fight in a hundred bars, counting down
+  ×100, ×99... like the Granted's, so every bar of damage shows. If your Ember is too low for a Depth (every blow
+  lands as 1), the boss's bar says so.
+- **When a Nightmare boss withdraws** because someone joined you, a tip explains why and how to fight it again.
+
 ### Nightmare bosses: a set-length fight, fought alone, paid like the Zenith (1.9.29)
 
 - **Every Nightmare boss fight lasts about the same whatever your class or gear**: 5 minutes for a boss, 10 for

@@ -45,12 +45,14 @@ export const nightmareBlow = (windup) => {
   return B.min + (B.max - B.min) * k;
 };
 /**
- * (1.9.29) How long a Nightmare boss fight lasts, in seconds, whoever you are: its health is set from how much damage a
- * second this hero has been doing (measured as they fight, see World.noteDamage), so every class and every build
- * meets the same long fight: 5 minutes for a boss, 10 for The Unmade or The Asker, 15 for a Primordial, 20 for one of
- * the Granted. Its health is split into a hundred bars, like the Granted's, and leaving it only heals the bar it's on.
+ * (1.9.30) A Nightmare boss's health: a share of the Zenith's Granted (Fiat, on tier V), the same for everyone, so a
+ * stronger hero kills it faster and farms faster (it pays Essence by the damage, as that damage would on the Zenith:
+ * nothing for taking longer). For a hero who kills the Zenith in 20 minutes: 5 for a boss, 10 for The Unmade or The
+ * Asker, 15 for a Primordial, 20 for one of the Granted. A hundred bars, like the Granted's.
  */
-export const NIGHTMARE_FIGHT = { boss: 300, final: 600, primordial: 900, granted: 1200, bars: 100 };
+export const NIGHTMARE_HP = { boss: 0.25, final: 0.5, primordial: 0.75, granted: 1, bars: 100 };
+/** (1.9.30) The Primordials' bars on any tier (their health in one bar barely moved). */
+export const PRIMORDIAL_BARS = 100;
 
 
 /**

@@ -20,7 +20,7 @@ import { GLYPHS, CLASS_HUE } from './skillglyphs.js';
 import { QUESTS, NPCS, SIGNS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { MAPS } from '../sim/maps.js';
-import { TIERS, CAELUM } from '../sim/endgame.js';
+import { TIERS, CAELUM, emberScale, emberOf } from '../sim/endgame.js';
 import { ringWhole, ringText } from '../sim/ring.js';
 import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
 import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
@@ -682,6 +682,12 @@ export class Hud {
         delete box.dataset.bar;
       }
       box.classList.toggle('stacked', bars > 1);
+      // (1.9.30) short of a Depth's Ember, every blow is 1: say it here, where the bar won't move
+      if (boss.ember && !boss.def.final) {
+        const sc = emberScale(world.ember ? world.ember() : emberOf(world.player.rebirth), boss.ember);
+        const msg = sc.one ? `Your Ember is too low for this Depth (${boss.ember} asked): every blow lands as 1` : '';
+        if (msg !== this.lastEmberMsg) { this.lastEmberMsg = msg; $('boss-phase').textContent = msg; }
+      } else if (this.lastEmberMsg) { this.lastEmberMsg = ''; $('boss-phase').textContent = ''; }
       $('boss-fill').style.transform = `scaleX(${frac})`;
       const pk = boss.posture + ':' + boss.state;
       if (pk !== this.lastPosture) {

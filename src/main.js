@@ -1010,7 +1010,7 @@ function start(hot = {}) {
         const x = (a, b) => `${Math.round((a / b) * 10) / 10}×`;
         // (1.9.29) what a boss would pay this hero now, in Essence: its fight length times their damage a second, against the Zenith's
         const myDps = Math.max(p.dps || 0, (p.stats ? p.stats.ad * Math.max(0.5, p.stats.as || 1) : 1000) * 1.5, 1000);
-        const ess = (secs) => Math.round(((myDps * secs) / world.zenithHp()) * zenithEssencePerKill() * 100) / 100;
+        const ess = (secs) => { const v = Math.round(((myDps * secs) / world.zenithHp()) * zenithEssencePerKill() * 100) / 100; return v < 0.01 ? 'under 0.01' : v; };
         const partied = (world.heroes && world.heroes.length > 1 && !(net && net.server)) || !!(net && net.roster && net.roster.party && net.roster.party.members && net.roster.party.members.length > 1);
         card.innerHTML = `<div class="nm-head"><span class="nm-num">VI</span><div><b>Nightmare</b><small>World Tier VI${on ? ' · you are on it' : open ? '' : ' · locked'}</small></div></div>
           <p class="nm-lede">The world at its worst, <b>fought alone</b>, and never an easy fight, because <b>it scales with you</b>. Every enemy starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, then rises to match you: hit harder than a Nightmare hero is expected to and their health climbs steeply; have more health and they hit harder. Every blow takes <b>at least 20% of your max health</b> (50% for a long wind-up) before armor, so dodge and parry.</p>

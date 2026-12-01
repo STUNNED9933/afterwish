@@ -7637,7 +7637,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const stones = [0, 1, 2, 3, 4, 5, 6].every((i) => { const a = (i / 7) * Math.PI * 2 + 0.2; return solid(t, -15.2 + Math.cos(a) * 2.3, -0.4 + Math.sin(a) * 2.3); });
   check('Solid things (1.9.38): the Echo Ring\'s standing stones, the Waygate\'s obelisks, the boards\' posts', stones && solid(t, Math.cos(Math.PI / 4) * 2.15, 5.5 + Math.sin(Math.PI / 4) * 2.15) && t.obstacles.filter((o) => o.kind === 'board').every((b) => b.r >= 0.9 && b.pickR > b.r));
   const ws = gw.waystones[0];
-  check('Solid things (1.9.38): a waystone\'s pillar, the Way Up\'s posts', ws && solid(gw, ws.x + (ws.side || 1) * (ws.r + 0.55), ws.z) && v.obstacles.filter((o) => o.kind === 'prop' && o.r === 0.2).length >= 2);
+  check('Solid things (1.9.38, 1.9.52): a waystone\'s pillar, the Way Down\'s seven shards', ws && solid(gw, ws.x + (ws.side || 1) * (ws.r + 0.55), ws.z) && v.obstacles.filter((o) => o.kind === 'prop' && o.r === 0.22).length === 7);
 }
 {
   // (1.9.41) Dimension Step: an ultimate's weight (seconds of your own measured damage), outside your measure, and a

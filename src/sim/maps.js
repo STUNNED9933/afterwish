@@ -292,11 +292,16 @@ export function buildMap(id, custom = null) {
   const crossings = def.verge ? [{ kind: 'deep', name: 'The Way Down', x: -10, z: -7, r: 2 }, { kind: 'caelum', name: 'The Way Up', x: 10, z: -7, r: 2 }] : null;
   if (def.verge) {
     for (const c of crossings) keepClear.push({ x: c.x, z: c.z, r: 6 });
-    // (1.9.38) the Way Up's two white posts are solid (as drawn: render/gates.js, turned to face the middle)
+    // (1.9.52) the Way Down's seven shards of black stone round its rim are solid (as drawn: render/gates.js, turned
+    // to face the middle; the gaps between them are wide enough to walk through). The Way Up is light and a stair
+    // in the air: nothing there to bump into.
     for (const c of crossings) {
-      if (c.kind !== 'caelum') continue;
+      if (c.kind !== 'deep') continue;
       const f = dAtan2(c.x, c.z) + Math.PI, cs = dCos(f), sn = dSin(f);
-      for (const lx of [-1.15, 1.15]) obstacles.push({ kind: 'prop', shape: 'circle', x: c.x + lx * cs + 0.4 * sn, z: c.z - lx * sn + 0.4 * cs, r: 0.2 });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.3, lx = dCos(a) * 2.55, lz = dSin(a) * 2.55;
+        obstacles.push({ kind: 'prop', shape: 'circle', x: c.x + lx * cs + lz * sn, z: c.z - lx * sn + lz * cs, r: 0.22 });
+      }
     }
     obstacles.push({ kind: 'crack', shape: 'circle', id: 'crack', name: 'A crack in the air', x: 0, z: -17, r: 1.1, pickR: 2.2, reach: 1.6 });
     keepClear.push({ x: 0, z: -17, r: 6 }, { x: 0, z: 0, r: 8 });

@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Way Down and the Way Up, remade (1.9.52)
+
+- **The Way Down** is a whirlpool in the ground. Violet arms spiral into a black middle, seven shards of black stone lean over its rim, and motes of light are drawn in and down. Standing in it, the spin quickens and the shards sink.
+- **The Way Up** is a column of light rising from a gold sigil set in pale stone. A white stair winds up round the column, a halo turns at its head, and motes climb it. Standing in it, everything brightens and quickens.
+- Both lie flat so they read from the camera above; the old arch and steps looked like a doorway lying down. No scenery grows through them now. The Way Down's shards are solid; walk between them.
+
 ### Dimension Step gets a bar of its own (1.9.51)
 
 - **V is now a bar over your skills, as wide as the skill row.** It fills with violet threads as you fight and shows the percentage.

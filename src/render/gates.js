@@ -1,15 +1,15 @@
 // (1.0) The ways between maps, drawn.
 //  - buildBeacon: an ordinary exit, as in MapleStory: a ring of light on the ground, a soft column rising from it,
 //    rings drifting up the column and motes of light climbing; brighter and quicker while it carries you off.
-//  - buildWayDown: the Verge's way to the Deep: the old stone arch (the portal every map used to have), its veil
-//    gone dark violet, a slow swirl in it.
-//  - buildWayUp: the Verge's way to Caelum: three white steps floating up to a ring of gold, a warm veil in it,
-//    two slim white posts at its foot.
+//  - buildWayDown: the Verge's way to the Deep: (1.9.52) a whirlpool in the ground, violet arms into a black middle,
+//    shards of black stone leaning over it, motes drawn in and down.
+//  - buildWayUp: the Verge's way to Caelum: (1.9.52) a column of light from a gold sigil, a white stair winding up
+//    round it, a halo turning at its head, motes climbing.
 //  - buildCrack: the crack in the air: (0.99.22) a black wound taller than a door, a pale rim, lightning and
 //    dark tendrils off it, scorched ground and ash
 // Each returns { group, anim(dt, time, k) } (k: 0 at rest, rising to 1 while it is taking you).
 import * as THREE from 'three';
-import { propInstances } from './props.js';
+import { propInstances } from './props.js'; // eslint-disable-line no-unused-vars
 
 const add = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
 
@@ -87,85 +87,199 @@ export function animBeacon(v, dt, time, k) {
   }
 }
 
-/** The way to the Deep: the old stone arch, its veil dark violet and slowly turning. */
-export function buildWayDown(ringGeo, keep) {
+// (1.9.52) Shaders for the Verge's two ways, drawn flat on the ground so they read from the camera above.
+const DISC_VERT = 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+/** A whirlpool sinking into the ground: violet arms spiralling into a black middle. */
+const VORTEX_FRAG = `
+varying vec2 vUv; uniform float uTime, uK;
+void main() {
+  float r = length(vUv); if (r > 1.0) discard;
+  float a = atan(vUv.y, vUv.x);
+  float spin = uTime * (0.9 + 2.5 * uK);
+  float arms = sin(5.0 * a + 9.0 * log(max(r, 0.02)) + spin * 3.0);
+  float arms2 = sin(3.0 * a - 6.0 * log(max(r, 0.02)) + spin * 1.7);
+  float band = smoothstep(0.15, 1.0, arms) * 0.75 + smoothstep(0.4, 1.0, arms2) * 0.35;
+  float rim = smoothstep(1.0, 0.82, r);
+  float deep = smoothstep(0.05, 0.75, r);            // black in the middle
+  vec3 col = mix(vec3(0.02, 0.0, 0.05), vec3(0.36, 0.14, 0.78), band * deep);
+  col += vec3(0.85, 0.6, 1.0) * pow(band * deep, 3.0) * (0.6 + 0.8 * uK);
+  col += vec3(0.6, 0.35, 1.0) * smoothstep(0.86, 0.97, r) * smoothstep(1.0, 0.97, r) * (0.8 + 0.4 * sin(uTime * 2.0));
+  gl_FragColor = vec4(col, rim * (0.55 + 0.45 * (1.0 - deep) + 0.35 * band));
+}`;
+/** A ring of gold on the ground: three circles, turning rune-ticks between them, rays from the middle. */
+const SIGIL_FRAG = `
+varying vec2 vUv; uniform float uTime, uK;
+float ring(float r, float at, float w) { return smoothstep(w, 0.0, abs(r - at)); }
+void main() {
+  float r = length(vUv); if (r > 1.0) discard;
+  float a = atan(vUv.y, vUv.x) / 6.2831853 + 0.5;
+  float g = ring(r, 0.96, 0.025) + ring(r, 0.8, 0.018) + ring(r, 0.42, 0.02) * 0.8;
+  float ticks = step(0.55, fract(a * 36.0 + uTime * 0.12)) * step(0.83, r) * step(r, 0.93);
+  float runes = step(0.7, fract(a * 12.0 - uTime * 0.2)) * step(0.48, r) * step(r, 0.74) * step(0.35, fract(r * 9.0));
+  float rays = pow(max(0.0, sin(a * 6.2831853 * 8.0 + uTime * 0.6)), 12.0) * smoothstep(0.42, 0.1, r);
+  float core = smoothstep(0.45, 0.0, r) * 0.45;
+  float v = g + ticks * 0.8 + runes * 0.55 + rays * 0.6 + core;
+  vec3 col = mix(vec3(0.86, 0.6, 0.16), vec3(1.0, 0.92, 0.62), clamp(core * 2.0 + rays + uK, 0.0, 1.0));
+  gl_FragColor = vec4(col, clamp(v * (0.8 + 0.2 * sin(uTime * 1.5)) * (0.9 + 0.5 * uK), 0.0, 1.0));
+}`;
+const discMat = (frag, blending) => new THREE.ShaderMaterial({ vertexShader: DISC_VERT, fragmentShader: frag, uniforms: { uTime: { value: 0 }, uK: { value: 0 } }, transparent: true, depthWrite: false, blending });
+
+/** Motes: points we move ourselves each frame (cheap, and no allocation). */
+function motes(n, color, size) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+  pts.frustumCulled = false;
+  return pts;
+}
+
+/**
+ * (1.9.52) The way to the Deep: a whirlpool in the ground. Violet arms spiral into a black middle; broken shards of
+ * black stone ring it, leaning in and slowly sinking and rising; motes of violet are drawn in and down; a ring of
+ * runes burns round the rim. (Drawn flat, so it reads from above: the old arch looked like a doorway lying down.)
+ */
+export function buildWayDown(ringGeo) {
   const group = new THREE.Group();
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.16, 6, 22), new THREE.MeshBasicMaterial({ color: 0x6a4a9a }));
-  arch.position.y = 1.9;
-  const veil = new THREE.Mesh(new THREE.CircleGeometry(1.6, 32), new THREE.MeshBasicMaterial({ color: 0x140726, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
-  veil.position.y = 1.9;
-  const swirl = new THREE.Mesh(new THREE.RingGeometry(0.35, 1.5, 40, 1, 0, Math.PI * 1.4), add(0x8a4cff, 0.35));
-  swirl.position.set(0, 1.9, 0.02);
-  const swirl2 = swirl.clone();
-  swirl2.material = add(0x4a2aa0, 0.3);
-  swirl2.position.z = -0.02;
-  const pad = new THREE.Mesh(ringGeo, add(0x8a5cff, 0.75));
-  pad.position.y = 0.05;
-  pad.scale.setScalar(2);
-  group.add(arch, veil, swirl, swirl2, pad);
-  propInstances('waygate', [{ x: 0, z: 0, rot: Math.PI / 2, sx: 4.6, sz: 1.2, sy: 4.4 }]).then((mesh) => {
-    if (!mesh || !keep(mesh)) return;
-    group.add(mesh);
-    arch.visible = false;
-    for (const m of [veil, swirl, swirl2]) {
-      m.scale.set(0.62, 0.92, 1);
-      m.position.y = 1.75;
-    }
-  });
+  const R = 2.3;
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(R, 0.22, 8, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1c1726, roughness: 0.95, emissive: 0x1a0638, emissiveIntensity: 0.6 }));
+  lip.position.y = 0.06;
+  lip.receiveShadow = true;
+  const vortex = new THREE.Mesh(new THREE.CircleGeometry(R, 64).rotateX(-Math.PI / 2), discMat(VORTEX_FRAG, THREE.NormalBlending));
+  vortex.position.y = 0.08;
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(R * 1.55, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x14062a, transparent: true, opacity: 0.4, depthWrite: false })); // a bruise on the ground
+  glow.position.y = 0.03;
+  const runes = new THREE.Mesh(ringGeo, add(0x7a3ce0, 0.55));
+  runes.scale.setScalar(R + 0.45);
+  runes.position.y = 0.05;
+  group.add(glow, vortex, lip, runes);
+  // shards of black glass and stone, leaning in over the pit
+  const shardMat = new THREE.MeshStandardMaterial({ color: 0x1a1424, roughness: 0.4, metalness: 0.3, emissive: 0x4a1a90, emissiveIntensity: 0.35, flatShading: true });
+  const shards = [];
+  for (let i = 0; i < 7; i++) {
+    const h = 1.1 + ((i * 37) % 7) * 0.18;
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.22 + (i % 3) * 0.06, h, 4), shardMat);
+    const a = (i / 7) * Math.PI * 2 + 0.3;
+    const pivot = new THREE.Group();
+    pivot.position.set(Math.cos(a) * (R + 0.25), 0, Math.sin(a) * (R + 0.25));
+    pivot.rotation.y = -a;
+    m.position.y = h / 2;
+    m.castShadow = true;
+    pivot.add(m);
+    pivot.userData = { lean: 0.35 + (i % 3) * 0.1, ph: i * 1.7 };
+    pivot.rotation.z = pivot.userData.lean;
+    group.add(pivot);
+    shards.push(pivot);
+  }
+  // motes spiralling in and down
+  const N = 70, mt = motes(N, 0xc9a6ff, 0.14);
+  const seeds = [];
+  for (let i = 0; i < N; i++) seeds.push({ a: (i * 2.399) % 6.283, t: (i / N) });
+  group.add(mt);
+  const light = new THREE.PointLight(0x8a4cff, 1.4, 7, 2);
+  light.position.y = 0.8;
+  group.add(light);
   return {
     group,
     anim(dt, time, k) {
-      swirl.rotation.z -= dt * (0.5 + 3 * k);
-      swirl2.rotation.z += dt * (0.3 + 2 * k);
-      swirl.material.opacity = 0.3 + 0.12 * Math.sin(time * 1.7) + 0.4 * k;
-      pad.scale.setScalar(2 * (1 - 0.4 * k));
-      pad.material.opacity = 0.6 + 0.3 * k;
+      vortex.material.uniforms.uTime.value = time;
+      vortex.material.uniforms.uK.value = k;
+      runes.rotation.y -= dt * (0.15 + k);
+      runes.material.opacity = 0.35 + 0.2 * Math.sin(time * 2.1) + 0.3 * k;
+      for (const p of shards) {
+        p.rotation.z = p.userData.lean + Math.sin(time * 0.8 + p.userData.ph) * 0.06 + k * 0.3;
+        p.position.y = Math.sin(time * 0.9 + p.userData.ph) * 0.08 - k * 0.3;
+      }
+      const pos = mt.geometry.attributes.position.array, sp = 0.18 + 0.6 * k;
+      for (let i = 0; i < N; i++) {
+        const s = seeds[i];
+        const t = (s.t + time * sp) % 1; // 0 at the rim, 1 gone
+        const r = (R + 0.6) * (1 - t), a = s.a + t * 5.5 + time * 0.3;
+        pos[i * 3] = Math.cos(a) * r;
+        pos[i * 3 + 1] = 0.9 * (1 - t) * (1 - t) + 0.12 - t * 0.4;
+        pos[i * 3 + 2] = Math.sin(a) * r;
+      }
+      mt.geometry.attributes.position.needsUpdate = true;
+      light.intensity = 1.2 + 0.4 * Math.sin(time * 1.6) + 1.5 * k;
     },
   };
 }
 
-/** The way to Caelum: white steps floating up to a ring of gold, a warm veil in it. */
+/**
+ * (1.9.52) The way to Caelum: a column of light rising from a ring of gold. White steps wind up round the column in a
+ * spiral, each drifting a little; a halo turns at its head; motes of light climb it. (From above: a gold sigil, a
+ * bright core, and a stair turning round it.)
+ */
 export function buildWayUp(ringGeo) {
   const group = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.7 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xe9c46a, roughness: 0.35, metalness: 0.6, emissive: 0x6a4a10, emissiveIntensity: 0.4 });
+  const R = 2.1;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(R + 0.3, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.8 })); // pale stone under the sigil, so its gold reads
+  floor.position.y = 0.05;
+  floor.receiveShadow = true;
+  const rimStone = new THREE.Mesh(new THREE.TorusGeometry(R + 0.3, 0.1, 6, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd9c08a, roughness: 0.4, metalness: 0.5 }));
+  rimStone.position.y = 0.06;
+  const sigil = new THREE.Mesh(new THREE.CircleGeometry(R, 64).rotateX(-Math.PI / 2), discMat(SIGIL_FRAG, THREE.NormalBlending));
+  sigil.position.y = 0.07;
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.56, 0.16, 32), new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.6, emissive: 0xffe0a0, emissiveIntensity: 0.15 }));
+  pad.position.y = 0.08;
+  pad.receiveShadow = true;
+  const colMat = add(0xffe6b0, 0.22);
+  colMat.vertexColors = true;
+  const column = new THREE.Mesh(fadeTube(0.75, 0.45, 7), colMat);
+  const core = new THREE.Mesh(fadeTube(0.22, 0.08, 8), (() => { const m = add(0xfff6e0, 0.3); m.vertexColors = true; return m; })());
+  group.add(floor, rimStone, sigil, pad, column, core);
+  // a stair winding up round the column
+  const stone = new THREE.MeshStandardMaterial({ color: 0xf6f0e4, roughness: 0.55, emissive: 0xffe6b0, emissiveIntensity: 0.12 });
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xe9c46a, roughness: 0.3, metalness: 0.7, emissive: 0x7a5410, emissiveIntensity: 0.5 });
   const steps = [];
-  for (let i = 0; i < 3; i++) {
-    const st = new THREE.Mesh(new THREE.BoxGeometry(1.8 - i * 0.2, 0.18, 0.8), stone);
-    st.position.set(0, 0.25 + i * 0.55, -0.3 - i * 0.55);
+  const STEPS = 8;
+  for (let i = 0; i < STEPS; i++) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.8), stone); // long side out from the column
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.82), goldM);
+    edge.position.set(0.2, 0.06, 0);
+    st.add(edge);
     st.castShadow = true;
-    st.userData.y = st.position.y;
+    const a = i * 0.8, y = 0.5 + i * 0.5, r = 1.35;
+    st.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    st.rotation.y = -a;
+    st.userData = { y, a };
+    group.add(st);
     steps.push(st);
   }
-  const posts = [-1.15, 1.15].map((x) => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 2.4, 10), stone);
-    p.position.set(x, 1.2, 0.4);
-    p.castShadow = true;
-    const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), gold);
-    cap.position.set(x, 2.55, 0.4);
-    group.add(cap);
-    return p;
-  });
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.08, 10, 48), gold);
-  halo.position.set(0, 3.0, -1.4);
-  const veil = new THREE.Mesh(new THREE.CircleGeometry(1.08, 40), add(0xfff0c8, 0.45));
-  veil.position.copy(halo.position);
-  const rays = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.9, 48), add(0xffe6a8, 0.18));
-  rays.position.copy(halo.position);
-  const pad = new THREE.Mesh(ringGeo, add(0xffe9b0, 0.8));
-  pad.position.y = 0.05;
-  pad.scale.setScalar(2);
-  group.add(...steps, ...posts, halo, veil, rays, pad);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.07, 10, 56).rotateX(-Math.PI / 2), goldM);
+  halo.position.y = 4.6;
+  const haloGlow = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.5, 56).rotateX(-Math.PI / 2), add(0xffe6a8, 0.22));
+  haloGlow.position.y = 4.6;
+  group.add(halo, haloGlow);
+  const N = 60, mt = motes(N, 0xfff2cc, 0.12);
+  const seeds = [];
+  for (let i = 0; i < N; i++) seeds.push({ a: (i * 2.399) % 6.283, r: 0.3 + ((i * 7) % 10) / 10 * 1.4, t: i / N });
+  group.add(mt);
+  const light = new THREE.PointLight(0xffd98a, 1.3, 8, 2);
+  light.position.y = 1.5;
+  group.add(light);
   return {
     group,
     anim(dt, time, k) {
-      steps.forEach((st, i) => (st.position.y = st.userData.y + Math.sin(time * 1.3 + i * 0.9) * 0.05));
-      halo.position.y = veil.position.y = rays.position.y = 3.0 + Math.sin(time * 1.1) * 0.08;
-      halo.rotation.z += dt * 0.15;
-      veil.material.opacity = 0.38 + 0.08 * Math.sin(time * 2.2) + 0.45 * k;
-      rays.rotation.z -= dt * (0.2 + 1.5 * k);
-      rays.material.opacity = 0.15 + 0.35 * k;
-      pad.scale.setScalar(2 * (1 - 0.4 * k));
+      sigil.material.uniforms.uTime.value = time;
+      sigil.material.uniforms.uK.value = k;
+      sigil.rotation.y += dt * 0.05;
+      column.material.opacity = 0.18 + 0.05 * Math.sin(time * 1.7) + 0.4 * k;
+      core.material.opacity = 0.25 + 0.08 * Math.sin(time * 2.3) + 0.4 * k;
+      steps.forEach((st, i) => { st.position.y = st.userData.y + Math.sin(time * 1.2 + i * 0.7) * 0.06; });
+      halo.position.y = haloGlow.position.y = 4.6 + Math.sin(time * 1.1) * 0.12;
+      halo.rotation.y += dt * (0.3 + 2 * k);
+      haloGlow.material.opacity = 0.18 + 0.1 * Math.sin(time * 1.9) + 0.4 * k;
+      const pos = mt.geometry.attributes.position.array, sp = 0.12 + 0.5 * k;
+      for (let i = 0; i < N; i++) {
+        const s = seeds[i];
+        const t = (s.t + time * sp) % 1;
+        const a = s.a + time * 0.4 + t * 2;
+        pos[i * 3] = Math.cos(a) * s.r * (1 - 0.6 * t);
+        pos[i * 3 + 1] = 0.2 + t * 5.5;
+        pos[i * 3 + 2] = Math.sin(a) * s.r * (1 - 0.6 * t);
+      }
+      mt.geometry.attributes.position.needsUpdate = true;
+      light.intensity = 1.1 + 0.3 * Math.sin(time * 1.4) + 1.5 * k;
     },
   };
 }

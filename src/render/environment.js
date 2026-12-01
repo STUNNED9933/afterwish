@@ -642,6 +642,7 @@ export function scatterSpots(map, count, seed, { minGap = 0.4 } = {}) {
     else blocks.push([o.x, o.z, (o.r || 1) + minGap]);
   }
   for (const g of map.portals || []) if (g.x != null) blocks.push([g.x, g.z, (g.r || 2) + 1]);
+  for (const c of map.crossings || []) blocks.push([c.x, c.z, 3.4]); // (1.9.52) the Verge's two ways: nothing grows through them
   if (map.waygate) blocks.push([map.waygate.x, map.waygate.z, 4]);
   for (const ws of map.waystones || []) blocks.push([ws.x, ws.z, 2.5]);
   if (map.safe) blocks.push([0, 0, 10]);

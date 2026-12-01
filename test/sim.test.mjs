@@ -5800,6 +5800,32 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands();
   const verge = w.map.portals.find((pt) => pt.to === 'verge');
   check('Kingdom (1.9.33): next time, a wider land with its new name and a castle, and the way to the Verge clear', w.map.name === K.KINGDOM.name && w.map.radius === K.GROWTH.radius(K.KINGDOM.stage) && w.obstacles.some((o) => o.castle) && !w.obstacles.some((o) => o.kind === 'house' && Math.hypot(o.x - verge.x, o.z - verge.z) < 9));
+  {
+    // (1.9.36) what the keep gives back: the Kingdom's Favour, the Royal Tribute, a kingdom's regalia
+    const P = w.player, kk = P.keep;
+    w.recalcStats();
+    const adK = P.stats.ad, hpK = P.stats.maxHp;
+    P.keep = null; w.recalcStats();
+    const ad0 = P.stats.ad, hp0b = P.stats.maxHp;
+    P.keep = kk; w.recalcStats();
+    const fav = K.keepFavour(kk, w.cls);
+    check('Kingdom\'s Favour (1.9.36): the keep\'s growth and your class\'s hall make you stronger', fav.dmg >= K.FAVOUR.dmg[6] && Math.abs(adK / ad0 - (1 + fav.dmg)) < 0.01 && Math.abs(hpK / hp0b - (1 + fav.hp)) < 0.01, `${adK}/${ad0} ${hpK}/${hp0b} ${JSON.stringify(fav)}`);
+    kk.tributeDay = 0;
+    const fr0 = (P.misc && P.misc.fragment) || 0, es0 = P.eternalEssence || 0, bag0 = P.bag.filter(Boolean).length;
+    w.command({ type: 'keepTribute' }); w.runCommands();
+    const T = K.tributeOf(6);
+    const got = w.events.filter((e) => e.type === 'keepTribute').pop();
+    check('Royal Tribute (1.9.36): once a day, more and rarer as the keep grows (a kingdom: Immortals and Essence)', got && !got.taken && got.items.length === T.immortal && (P.misc.fragment || 0) - fr0 === T.fragments && Math.abs((P.eternalEssence || 0) - es0 - T.essence) < 1e-9, JSON.stringify(got));
+    w.command({ type: 'keepTribute' }); w.runCommands();
+    check('Royal Tribute (1.9.36): only once a day', w.events.filter((e) => e.type === 'keepTribute').pop().taken && (P.misc.fragment || 0) - fr0 === T.fragments);
+    const { hasTitle } = await import('../src/sim/titles.js');
+    check('Kingdom (1.9.36): its keeper earns the Crownlight and the Sovereign and Steward titles', P.glows.includes('crownlight') && hasTitle(P, 'sovereign') && hasTitle(P, 'steward'));
+    w.command({ type: 'regalia', on: true }); w.runCommands();
+    check('Kingdom (1.9.36): and the Royal Mantle, kept with the hero', P.regalia === true && w.toSave().regalia === true);
+    const orch = w.obstacles.find((o) => o.kind === 'works' && o.id === 'fields3');
+    const trees = orch ? w.obstacles.filter((o) => o.kind === 'prop' && Math.hypot(o.x - orch.x, o.z - orch.z) < 4.5).length : 0;
+    check('Orchard (1.9.36): its apple trees and hives are solid', trees === 8, trees);
+  }
   // the tithe
   const t0 = k.faith, b0 = k.stone;
   for (let i = 0; i < 8; i++) w.keepEvent('kill', { map: 'fen' });

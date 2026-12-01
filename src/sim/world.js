@@ -106,13 +106,13 @@ const ETERNAL_FORGE = 'forgeEternal'; // (0.74)
 const AUTO_FEED = ['low', 'weapon', 'helm', 'chest', 'boots', 'ring']; // (0.75) where new Immortals go when auto-feeding
 const ETERNAL_LOCKED = new Set(['recall', 'echoUp', 'reforge', 'ascend']); // (0.71) never on a worn Eternal; (0.75) rerolls and the blacksmith are open to it
 const WALK_PACE = 1.8; // (0.94; 0.96.1: 1.8, a natural stride and cadence for a two-metre hero; the walk is timed to it, so the feet hold the ground) over the shoulder, walking (Ctrl): the same for every hero, whatever they wear
-const KEEP_CMDS = ['keepPossess', 'keepStatue', 'keepOffer', 'keepStatueSkill', 'keepStatueTier', 'keepTrial', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock']; // (0.80; 0.81)
+const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepOffer', 'keepStatueSkill', 'keepStatueTier', 'keepTrial', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock']; // (0.80; 0.81)
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
 const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
-import { isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
+import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
 import { WEEKLY_REWARD } from './trial.js';
 const RARITY_ONLY = (r) => [0, 0, 0, 0, 0, 0, 0].map((_, i) => (i === r ? 1 : 0));
@@ -452,6 +452,7 @@ export class World {
         title: titleOf(p) || undefined, // (1.9.3)
         pet: companionOf(p) || undefined, // (1.9.8)
         outfit: p.outfit || undefined, // (1.9.14)
+        regalia: (p.regalia && isKingdom(p.keep)) || undefined, // (1.9.36) the Royal Mantle
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
         seraph: !!p.possess, // (0.92) in their keep's Seraph
@@ -595,6 +596,7 @@ export class World {
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
       nmBest: cleanNmBest(save?.nmBest), // (1.9.35) the most Essence this hero has earned from one Nightmare boss
+      regalia: !!save?.regalia, // (1.9.36) wearing the Royal Mantle (a kingdom's keeper)
       eternalPity: Math.max(0, Math.min(200, Math.floor(Number(save?.eternalPity) || 0))), // (0.71.1) kills since the last Eternal
       eternalFirsts: Array.isArray(save?.eternalFirsts) ? save.eternalFirsts.filter((t) => typeof t === 'string').slice(0, 16) : [], // (0.73) the Granted this hero has beaten once
       eternalAuto: AUTO_FEED.includes(save?.eternalAuto) ? save.eternalAuto : null, // (0.75) off unless the player turns it on
@@ -837,6 +839,9 @@ export class World {
     // stronger: up to +42% health and power (lacuna/memory.js)
     const echo = echoOf(p.lacunaEcho);
     if (echo > 0 && !p.possess) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + echo)); p.stats.ad = Math.round(p.stats.ad * (1 + echo)); }
+    // (1.9.36) the Kingdom's Favour: your Wishkeep's growth, and your own class's hall, make you stronger
+    const fav = keepFavour(p.keep, this.cls);
+    if ((fav.dmg > 0 || fav.hp > 0) && !p.possess) { p.stats.maxHp = Math.round(p.stats.maxHp * (1 + fav.hp)); p.stats.ad = Math.round(p.stats.ad * (1 + fav.dmg)); }
     p.powAd = p.stats.ad; // (1.8.6) how strong you are, before Beyond and Lacuna (lacunaFoeScale)
     p.powHp = p.stats.maxHp;
     // (1.8) Beyond: past 100, mostly damage
@@ -889,6 +894,7 @@ export class World {
       dps: Math.round(p.dps || 0),
       bossDps: Math.round(p.bossDps || 0),
       nmBest: p.nmBest || null,
+      regalia: p.regalia || undefined,
       eternalPity: p.eternalPity,
       eternalFirsts: p.eternalFirsts,
       eternalVet: p.eternalVet,
@@ -1030,6 +1036,8 @@ export class World {
       else if (c.type === 'keepAutoSalvage') this.keepAutoSalvage(c.to == null ? null : Number(c.to)); // (0.82.5)
       else if (c.type === 'keepWork') this.keepWork(c.id); // (0.82.1) the Mine and the Fields
       else if (c.type === 'keepBuildTier') this.keepBuildTier(c.id); // (0.82.1) building tiers
+      else if (c.type === 'keepTribute') this.keepTribute(); // (1.9.36)
+      else if (c.type === 'regalia') this.setRegalia(c.on); // (1.9.36)
       else if (c.type === 'keepRecruit') this.keepRecruit(c.cls); // (0.81) the keep's heroes and halls
       else if (c.type === 'keepTrain') this.keepTrain(c.id);
       else if (c.type === 'keepArm') this.keepArm(c.id);
@@ -7271,7 +7279,10 @@ export class World {
     const before = keepStage(k);
     k.spent = (k.spent || 0) + (cost.faith || 0) + 10 * (cost.stone || 0);
     const after = keepStage(k);
-    if (after > before) this.emit('keepGrew', { stage: after, name: GROWTH.names[after] });
+    if (after > before) {
+      this.emit('keepGrew', { stage: after, name: GROWTH.names[after] });
+      this.recalcStats(); // (1.9.36) the Kingdom's Favour grows with it
+    }
   }
   /** (0.82.1) Build or raise one of the works (a mine, a field). (0.88) Once the keep has grown enough for it. */
   keepWork(id) {
@@ -7304,7 +7315,42 @@ export class World {
     this.keepBuildsUp();
     if (id === 'hearth') this.keepTroopsUp();
     this.emit('keepBuildTier', { id, tier: t, name: id === 'hearth' ? 'The Hearth' : HALLS[id].name });
-    if (id === 'hearth' && isKingdom(k)) this.emit('keepKingdom', { name: KINGDOM.name }); // (1.9.33) and the keep becomes a kingdom
+    if (id === 'hearth' && isKingdom(k)) {
+      this.emit('keepKingdom', { name: KINGDOM.name }); // (1.9.33) and the keep becomes a kingdom
+      this.unlockGlow('crownlight'); // (1.9.36) and its keeper has the Crownlight, the title and the Royal Mantle
+    }
+    this.recalcStats(); // (1.9.36) the Kingdom's Favour (a hall of your class, or the kingdom)
+  }
+  /**
+   * (1.9.36) The Royal Tribute: once a day for the account, at the keep, a share of what its people make, more and
+   * rarer as it grows (TRIBUTE in wishkeep.js).
+   */
+  keepTribute() {
+    const p = this.player, k = p.keep;
+    if (!this.inKeep()) return;
+    const stage = keepStage(k), T = tributeOf(stage);
+    if (stage < 1) return this.emit('keepTribute', { none: true });
+    const day = dayIndex(Date.now());
+    if (k.tributeDay === day) return this.emit('keepTribute', { taken: true });
+    k.tributeDay = day;
+    this.giveMisc('fragment', T.fragments);
+    p.dust += T.dust;
+    p.tickets += T.tickets;
+    k.sigils = (k.sigils || 0) + T.sigils;
+    if (T.essence) p.eternalEssence = (p.eternalEssence || 0) + T.essence;
+    const items = [];
+    const n = Math.floor(T.immortal) + (this.rng() < T.immortal % 1 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const it = rollItem(this.rng, Math.max(1, p.level), { minRarity: 6, weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls });
+      this.giveItem(it);
+      items.push(it.name);
+    }
+    this.emit('keepTribute', { stage, fragments: T.fragments, dust: T.dust, tickets: T.tickets, sigils: T.sigils, essence: T.essence, items });
+  }
+  /** (1.9.36) The Royal Mantle, a kingdom's keeper's to wear (or not). */
+  setRegalia(on) {
+    const p = this.player;
+    p.regalia = !!on && isKingdom(p.keep);
   }
   inKeep() {
     return !!(this.map && this.map.id === KEEP.map && this.player.keep && this.keepOwns());

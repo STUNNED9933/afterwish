@@ -448,6 +448,27 @@ export function buildTierInfo(t) {
 export const KINGDOM = { stage: 6, name: 'The Wish Kingdom', heroes: 2 };
 export const isKingdom = (keep) => !!(keep && keep.btier && (keep.btier.hearth || 0) >= BUILD_TIER.max);
 export const heroCapOf = (keep) => KEEP.heroCap[keep.tier] + (isKingdom(keep) ? KINGDOM.heroes : 0);
+/**
+ * (1.9.36) What the keep gives back to its keeper. The Kingdom's Favour: more damage and health for every stage
+ * the keep has grown, and more damage for every tier of your own class's hall (so raising it is for you too).
+ * Royal Tribute: once a day (for the account, at the Hearth), a share of what the keep's people make, rarer
+ * things as it grows: Immortals from a Village, Eternity Essence once it is the Wishkeep Entire.
+ */
+export const FAVOUR = { dmg: [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.15], hp: [0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.1], hall: 0.01 };
+export function keepFavour(keep, cls) {
+  if (!keep) return { stage: 0, hall: 0, dmg: 0, hp: 0 };
+  const stage = keepStage(keep), hall = (keep.btier && keep.btier[cls]) || 0;
+  return { stage, hall, dmg: FAVOUR.dmg[stage] + FAVOUR.hall * hall, hp: FAVOUR.hp[stage] };
+}
+export const TRIBUTE = {
+  fragments: [0, 20, 40, 70, 100, 140, 220],
+  dust: [0, 6, 12, 20, 30, 40, 60],
+  tickets: [0, 1, 2, 3, 4, 5, 8],
+  sigils: [0, 0, 1, 1, 2, 2, 4], // Ascension Sigils, for the keep
+  immortal: [0, 0, 0, 0.25, 0.5, 1, 2], // under 1: a chance of one; 2: two
+  essence: [0, 0, 0, 0, 0, 1, 3],
+};
+export const tributeOf = (stage) => Object.fromEntries(Object.entries(TRIBUTE).map(([k, v]) => [k, v[Math.max(0, Math.min(v.length - 1, stage))]]));
 export const keepStage = (keep) => {
   if (isKingdom(keep)) return KINGDOM.stage;
   const s = (keep && keep.spent) || 0;
@@ -809,6 +830,7 @@ export function cleanKeep(raw) {
     works: {}, // (0.82.1) the Mine and the Fields
     btier: {}, // (0.82.1) each building's tier, Common (0) to Immortal (6)
     spent: int(raw.spent), // (0.82.1) everything spent on the keep, for its growth
+    tributeDay: int(raw.tributeDay, 0, 0, 1e7), // (1.9.36) the day the Royal Tribute was last taken
     acc: { faith: Math.max(0, Math.min(1, Number(raw.acc && raw.acc.faith) || 0)), stone: Math.max(0, Math.min(1, Number(raw.acc && raw.acc.stone) || 0)) },
   };
   for (const w of WORK_IDS) if (raw.works && raw.works[w]) k.works[w] = int(raw.works[w], 0, 0, WORKS[w].max);

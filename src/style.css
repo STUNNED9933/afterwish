@@ -1868,3 +1868,9 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .nm-rows li.me { outline: 1px solid rgba(242, 200, 96, 0.7); }
 .nm-mine { margin-top: 10px; color: #e8dccb; }
 .nm-champ-you { color: #ffd36a; font-weight: 700; text-shadow: 0 0 10px rgba(255, 140, 80, 0.6); }
+
+/* (1.9.36) the Kingdom's Favour at the Hearth */
+.quest .favour { display: flex; gap: 10px; margin: 4px 0 8px; }
+.quest .favour div { flex: 1; text-align: center; padding: 8px; border-radius: 8px; background: linear-gradient(180deg, rgba(255, 210, 110, 0.14), rgba(255, 90, 106, 0.08)); border: 1px solid rgba(255, 210, 110, 0.35); }
+.quest .favour b { display: block; font: 800 22px Georgia, serif; color: #ffe3a0; text-shadow: 0 0 10px rgba(255, 170, 60, 0.6); }
+.quest .favour small { color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; font-size: 10px; }

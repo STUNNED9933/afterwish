@@ -22,7 +22,7 @@ import { setWarmer } from './rigged.js';
 import { makeWarmer } from './warm.js';
 import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 import { propInstances, PROPS } from './props.js';
-import { buildChampion } from './champion.js'; // (1.9.35)
+import { buildChampion, buildMantle } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { instanceBuilding, placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
@@ -3000,6 +3000,22 @@ export class Renderer {
     }
   }
 
+  /** (1.9.36) The Royal Mantle on a hero, or not. */
+  syncMantle(model, on, dt, moving) {
+    if (!on) {
+      if (model.mantle) {
+        model.mantle.dispose();
+        model.mantle = null;
+      }
+      return;
+    }
+    if (!model.mantle) {
+      model.mantle = buildMantle();
+      model.group.add(model.mantle.group);
+    }
+    model.mantle.update(dt, moving);
+  }
+
   /** (1.9.35) A Nightmare Champion's look on a hero (place 1..3), or none (0). */
   syncChampion(key, model, rank, dt, moving, x, z) {
     let c = model.champion;
@@ -3206,6 +3222,7 @@ export class Renderer {
     g.position.set(x, y, z);
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z); // (1.9.35)
+    this.syncMantle(h, !!p.regalia && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
     // (0.89) over the shoulder, standing still and not fighting: turn to where you look
     if (this.shoulder.on && !p.moving && p.targetId == null) {
       this.shoulderFace = this.shoulderFace == null ? p.facing : this.shoulderFace;
@@ -4834,6 +4851,7 @@ export class Renderer {
       if (!v.model.keep && (a.glow || null) !== (v.model.glowId ?? null)) this.applyGlow(v.model, a.glow);
       seen.add(a.pid);
       if (!a.troop) this.syncChampion(a.pid, v.model, world.champs ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z); // (1.9.35)
+      if (!a.troop) this.syncMantle(v.model, !!a.regalia && v.look !== 'statue', dt, !!a.moving); // (1.9.36)
       const g = v.model.group;
       g.visible = true;
       g.rotation.order = 'YXZ';
@@ -4891,6 +4909,10 @@ export class Renderer {
       if (v.model.champion) {
         v.model.champion.dispose();
         v.model.champion = null;
+      }
+      if (v.model.mantle) {
+        v.model.mantle.dispose();
+        v.model.mantle = null;
       }
       this.disposeGroup(v.model.group);
       this.allyViews.delete(pid);

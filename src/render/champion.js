@@ -268,3 +268,60 @@ export function buildChampion(rank, lite = false) {
     },
   };
 }
+
+/**
+ * (1.9.36) The Royal Mantle: a kingdom's keeper's cape, crimson lined with gold, hung from the shoulders. It
+ * streams out behind when running and settles when still. Add `.group` to the hero's group; `.update(dt, moving)`.
+ */
+export function buildMantle() {
+  const W = 0.86, H = 1.25, sx = 6, sy = 10;
+  const geo = new THREE.PlaneGeometry(W, H, sx, sy);
+  geo.translate(0, -H / 2, 0); // hang from the top edge
+  const base = geo.attributes.position.array.slice();
+  const cols = new Float32Array(geo.attributes.position.count * 3);
+  const red = new THREE.Color(0x9a1020), deep = new THREE.Color(0x4a0612), gold = new THREE.Color(0xffc85a);
+  for (let i = 0; i < geo.attributes.position.count; i++) {
+    const x = base[i * 3], y = base[i * 3 + 1];
+    const edge = Math.abs(x) > W / 2 - 0.07 || y < -H + 0.09; // a gold hem
+    const c = edge ? gold : red.clone().lerp(deep, -y / H);
+    cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.15, emissive: 0x2a0408, emissiveIntensity: 0.6 });
+  const cape = new THREE.Mesh(geo, mat);
+  const pivot = new THREE.Group();
+  pivot.position.set(0, 1.5, -0.24); // the shoulders, at the back (the hero faces +z)
+  pivot.add(cape);
+  // a gold clasp at each shoulder
+  const clasp = new THREE.MeshStandardMaterial({ color: 0xffd27a, metalness: 0.8, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.5 });
+  for (const s of [-1, 1]) {
+    const c = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), clasp);
+    c.position.set(s * (W / 2 - 0.08), 0.02, 0.04);
+    pivot.add(c);
+  }
+  const group = new THREE.Group();
+  group.name = 'mantle';
+  group.add(pivot);
+  let t = 0, lift = 0.12;
+  const pos = geo.attributes.position;
+  return {
+    group,
+    update(dt, moving) {
+      t += dt;
+      lift += ((moving ? 0.75 : 0.12) - lift) * Math.min(1, dt * 4);
+      pivot.rotation.x = -lift; // swings back from the shoulders
+      for (let i = 0; i < pos.count; i++) {
+        const x = base[i * 3], y = base[i * 3 + 1], d = -y / H; // 0 at the shoulders, 1 at the hem
+        pos.array[i * 3 + 2] = -d * d * (0.12 + (moving ? 0.1 : 0.03) * Math.sin(t * (moving ? 11 : 2.5) - d * 5 + x * 3)); // a ripple down it
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+    },
+    dispose() {
+      group.parent && group.parent.remove(group);
+      geo.dispose();
+      mat.dispose();
+      clasp.dispose();
+    },
+  };
+}

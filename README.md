@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The kingdom gives back (1.9.36)
+
+- **The Kingdom's Favour.** Every hero of yours gets more damage and health as the Wishkeep grows: +2% damage / +1% health per stage, up to **+15% damage / +10% health** as a kingdom. Each tier of your own class's hall adds **+1% damage** (up to +11% at Eternal), so raising your hall helps you too.
+- **The Royal Tribute.** Once a day per account, at the Hearth: Immortal Fragments, Wishdust, shards and Ascension Sigils, more as the keep grows. From a Village it has a chance of an Immortal; the Wishkeep Entire pays one Immortal and 1 Eternity Essence; a kingdom pays **2 Immortals and 3 Essence**.
+- **Cosmetics.** The Wishkeep Entire earns the **Steward** title. A kingdom earns the **Crownlight** weapon glow, the **Sovereign** title and the **Royal Mantle**, a crimson-and-gold cape that streams out when you run (toggle it at the Hearth).
+- Everything is explained on a new **"The keep gives back"** card at the Hearth.
+- **The Orchard's apple trees and beehives are solid.**
+
 ### The Nightmare Board and its Champions; damage a minute; Nightmare's crest (1.9.35)
 
 - **The Nightmare Board**, in Haven by the Bounty Board: for each class, the most Eternity Essence one hero has earned from a single Nightmare boss, on the server world. The server records it from its own copy of the fight (a save's claim is never used).

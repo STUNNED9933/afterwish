@@ -39,7 +39,7 @@ import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf } from './ui/hud.js';
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
-import { buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
+import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
 import { WELL, CREDITS, MOMENTS, STORY_SO_FAR } from './sim/story.js';
@@ -1914,6 +1914,22 @@ function start(hot = {}) {
     tierCard('hearth', list);
     const st = keepStage(k), nextAt = GROWTH.at[st + 1];
     list.appendChild(keepCard(`The keep: ${esc(GROWTH.names[st])}`, `stage ${st + 1} of ${GROWTH.at.length}`, `<p class="setting-desc">The keep grows with what you spend on it (Faith, and Wishstone counted ten times): a wider ground, more cottages, more people. ${nextAt ? `${(k.spent || 0).toLocaleString()} of ${nextAt.toLocaleString()} spent toward ${esc(GROWTH.names[st + 1])}.` : 'It has grown as far as it can.'} The works out past the halls make Faith and Wishstone for you, and each stage opens another: ${WORK_IDS.map((w) => `<span${WORKS[w].stage > st ? ' style="opacity:0.55"' : ''}>${esc(WORKS[w].name)}${WORKS[w].stage > st ? ` (${esc(GROWTH.names[WORKS[w].stage])})` : (k.works[w] ? ` (level ${k.works[w]})` : ' (to build)')}</span>`).join(', ')}.</p>`));
+    // (1.9.36) what the keep gives back to you: the Kingdom's Favour, the Royal Tribute, and a kingdom's regalia
+    {
+      const fav = keepFavour(k, world.cls), T = tributeOf(st), nt = st + 1 < GROWTH.names.length ? tributeOf(st + 1) : null;
+      const pct = (v) => `+${Math.round(v * 100)}%`;
+      const nextFav = st + 1 < FAVOUR.dmg.length ? `${GROWTH.names[st + 1]}: ${pct(FAVOUR.dmg[st + 1] + FAVOUR.hall * fav.hall)} damage, ${pct(FAVOUR.hp[st + 1])} health.` : 'As high as it goes.';
+      const pay = (t) => [`${t.fragments} Immortal Fragments`, `${t.dust} Wishdust`, `${t.tickets} shard${t.tickets === 1 ? '' : 's'}`, t.sigils ? `${t.sigils} Ascension Sigil${t.sigils === 1 ? '' : 's'}` : '', t.immortal >= 1 ? `${t.immortal} Immortal${t.immortal === 1 ? '' : 's'}` : t.immortal > 0 ? `a ${Math.round(t.immortal * 100)}% chance of an Immortal` : '', t.essence ? `${t.essence} Eternity Essence` : ''].filter(Boolean).join(', ');
+      const today = Math.floor(Date.now() / 86400000), taken = k.tributeDay === today;
+      const king = isKingdom(k);
+      const card = keepCard('The keep gives back', esc(GROWTH.names[st]), `<div class="favour"><div><b>${pct(fav.dmg)}</b><small>damage</small></div><div><b>${pct(fav.hp)}</b><small>health</small></div></div>
+        <p class="setting-desc"><b>The Kingdom's Favour</b>, on every hero of yours: ${pct(FAVOUR.dmg[st])} damage and ${pct(FAVOUR.hp[st])} health for how far the keep has grown, and ${pct(FAVOUR.hall)} damage for each tier of your own class's hall (your ${esc(CLASSES[world.cls].name)}s' is tier ${fav.hall}: ${pct(FAVOUR.hall * fav.hall)}). Next, ${esc(nextFav)}</p>
+        <p class="setting-desc"><b>The Royal Tribute</b>, once a day for your account: ${st ? esc(pay(T)) : 'nothing yet; the keep must grow to A Few Roofs first'}.${nt ? ` As ${esc(GROWTH.names[st + 1])}: ${esc(pay(nt))}.` : ''}</p>
+        <p class="setting-desc"><b>A kingdom's keeper</b> (the Hearth raised to Eternal) earns the <b>Crownlight</b> weapon glow, the <b>Sovereign</b> title and the <b>Royal Mantle</b>, a cape of crimson and gold. The Wishkeep Entire earns the <b>Steward</b> title.</p>`);
+      card.appendChild(keepBtn(taken ? 'Tribute taken today · back tomorrow' : st ? `Take the Royal Tribute` : 'No tribute yet', () => applyNow({ type: 'keepTribute' }), { primary: !taken && st > 0, disabled: taken || !st || !world.inKeep() }));
+      if (king) card.appendChild(keepBtn(world.player.regalia ? 'Take off the Royal Mantle' : 'Wear the Royal Mantle', () => applyNow({ type: 'regalia', on: !world.player.regalia })));
+      list.appendChild(card);
+    }
     // the Altar: what the account has done
     const relic = (sl) => `<span class="relic${rec.relics.includes(sl) ? ' lit' : ''}" title="${rec.relics.includes(sl) ? `An Eternal ${SLOT_NAMES[sl].toLowerCase()}: ${RELIC_NAMES[sl]}` : `No Eternal ${SLOT_NAMES[sl].toLowerCase()} yet`}">${esc(RELIC_NAMES[sl].replace(/^the /, ''))}</span>`;
     const alt = keepCard('The Altar', 'what you have done, on every class', `<div class="relics">${SLOTS.map(relic).join('')}</div>
@@ -6462,6 +6478,15 @@ function start(hot = {}) {
         hud.banner(`${ev.name} withdrew`, 'Nightmare is fought alone: with someone else here, the world is tier V.');
         // (1.9.30) and why, in plain words, for anyone left wondering where their boss went
         hud.hint(`Why did ${ev.name} leave? Nightmare (World Tier VI) is fought alone. Someone joined you on this map, so the Nightmare boss withdrew and the world here is tier V while you're together. To fight it on Nightmare, come back on your own (leave the party, or go to a map nobody else is on).`, 14);
+        break;
+      case 'keepTribute': // (1.9.36)
+        if (ev.none) hud.feedText('The keep is too small to pay a tribute yet.');
+        else if (ev.taken) hud.feedText('The Royal Tribute has been taken today. It comes again tomorrow.');
+        else {
+          sfx.levelUp();
+          hud.banner('The Royal Tribute', `+${ev.fragments} Fragments, +${ev.dust} Wishdust, +${ev.tickets} shards${ev.sigils ? `, +${ev.sigils} Sigils` : ''}${ev.essence ? `, +${ev.essence} Eternity Essence` : ''}${ev.items.length ? `, and ${ev.items.join(', ')}` : ''}`);
+        }
+        if (mode === 'talk') renderTalk();
         break;
       case 'nightmareEssence': // (1.9.28)
         hud.feedText(`${ev.name} on Nightmare: +${ev.n} Eternity Essence.`);

@@ -494,6 +494,13 @@ function layKeep(R, obstacles, keepClear, stage = 0) {
     const x = dCos(W.a) * W.r, z = dSin(W.a) * W.r;
     obstacles.push({ kind: 'works', shape: 'circle', id, work: W.kind, name: W.name, x, z, r: 1, soft: true, pickR: 2.2, reach: 2.6 });
     // (0.99.3) the mine's rock is solid: its mouth (where you speak to it) at the spot, its body behind, away from the Hearth
+    if (id === 'fields3') {
+      // (1.9.36) the Orchard's apple trees and beehives are solid (as drawn: renderer.js, turned to face the Hearth)
+      const th = dAtan2(-x, -z), c = dCos(th), sn = dSin(th);
+      const at = (lx, lz, r) => obstacles.push({ kind: 'prop', shape: 'circle', x: x + lx * c + lz * sn, z: z - lx * sn + lz * c, r });
+      for (let i = 0; i < 6; i++) at(-2.4 + (i % 3) * 2.4, -3 + Math.floor(i / 3) * 2.4, 0.55);
+      for (let i = 0; i < 2; i++) at(-1 + i * 2, 0.9, 0.45);
+    }
     if (W.kind === 'mine') obstacles.push({ kind: 'minebody', shape: 'circle', id: id + '_rock', x: dCos(W.a) * (W.r + 3.3), z: dSin(W.a) * (W.r + 3.3), r: 2.7 });
     keepClear.push({ x, z, r: W.kind === 'mine' ? 5 : 6 });
     shut.push(W.a);

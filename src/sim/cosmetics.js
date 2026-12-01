@@ -20,6 +20,7 @@ export const GLOWS = {
   wishkeep: { name: 'Kept', color: 0xff5a6a, how: 'Raise the Wishkeep to tier III' }, // (0.80)
   frostlight: { name: 'Frostlight', color: 0x9fe0ff, how: 'The Frostlight Festival stall (winter)' }, // (1.9.4)
   tearlight: { name: 'Tearlight', color: 0xff7a2a, how: 'Seal a level 15 Unbound Breach' }, // (1.9.1)
+  crownlight: { name: 'Crownlight', color: 0xffe9a8, how: 'Raise the Wishkeep to a kingdom (its Hearth to Eternal)' }, // (1.9.36)
 };
 export const GLOW_IDS = Object.keys(GLOWS);
 /** Which glow each Remnant can drop. */

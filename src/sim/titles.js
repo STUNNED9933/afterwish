@@ -2,6 +2,7 @@
 // emote wheel (X). Each is worked out from what the hero has done, so nothing extra is kept but the choice.
 import { CONFIG } from '../config.js';
 import { STICKERS } from './emotes.js';
+import { keepStage, isKingdom } from './wishkeep.js';
 
 const BOSSES = STICKERS.filter((s) => s.boss).map((s) => s.boss);
 const nmBeaten = (p) => BOSSES.filter((b) => (p.nightmareKills || {})[b] > 0).length;
@@ -20,6 +21,8 @@ export const TITLES = [
   { id: 'dreadless', name: 'Dreadless', how: 'Beat every boss on Nightmare', ok: (p) => nmBeaten(p) >= BOSSES.length },
   { id: 'lamplighter', name: 'Lamplighter', how: 'The Frostlight Festival stall (winter)', ok: (p) => !!(p.festival && p.festival.owned.includes('title')) },
   { id: 'bane', name: "The Unbound's Bane", how: 'Seal a level 50 Breach', ok: (p) => best(p) >= 50 },
+  { id: 'steward', name: 'Steward', how: 'Grow the Wishkeep to the Wishkeep Entire', ok: (p) => !!p.keep && keepStage(p.keep) >= 5 }, // (1.9.36)
+  { id: 'sovereign', name: 'Sovereign', how: 'Raise the Wishkeep to a kingdom', ok: (p) => isKingdom(p.keep) }, // (1.9.36)
 ];
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((t) => [t.id, t]));
 export const hasTitle = (p, id) => !!TITLE_BY_ID[id] && TITLE_BY_ID[id].ok(p);

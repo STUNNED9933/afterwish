@@ -1806,3 +1806,8 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .nm-bosses th, .nm-bosses td { padding: 3px 6px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: #f0dde0; }
 .nm-bosses thead th { color: #d89aa6; font-weight: 600; }
 .nm-bosses tbody th { font-weight: 600; color: #ffd0d8; }
+
+/* (1.9.31) your name, on the title when signed in */
+.title-hero-name { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.title-hero-name input { flex: 0 1 220px; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(10, 12, 20, 0.6); color: #f2e6cf; font-size: 15px; letter-spacing: 0; text-transform: none; }
+.title-hero-name input:focus { outline: none; border-color: #f2c860; }

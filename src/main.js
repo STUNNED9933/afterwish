@@ -557,6 +557,7 @@ function start(hot = {}) {
     $('title-out').classList.toggle('hidden', !!online);
     if (online) {
       $('title-name').textContent = who || 'you';
+      if (document.activeElement !== $('title-hero-name')) $('title-hero-name').value = settings.name || ''; // (1.9.31)
       $('btn-online').textContent = online.level ? `Explore online · ${c.name} level ${online.level}` : `Explore online as ${c.name}`;
       $('btn-explore-offline').textContent = has ? `Explore offline instead · level ${save.level}` : 'Explore offline instead';
     }
@@ -4708,6 +4709,20 @@ function start(hot = {}) {
     if (e.key === 'Enter') joinGame();
   });
   $('mp-name').addEventListener('keydown', (e) => e.stopPropagation());
+  // (1.9.31) the name on the title (signed in): the same one the Play online page has, kept as you type
+  $('title-hero-name').addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') $('btn-online').click();
+  });
+  $('title-hero-name').value = settings.name || '';
+  $('title-hero-name').addEventListener('input', () => {
+    const n = $('title-hero-name').value.trim().slice(0, 16);
+    if (!n) return;
+    settings.name = n;
+    $('mp-name').value = n;
+    storeSettings(settings);
+  });
+  $('mp-name').addEventListener('input', () => { const n = $('mp-name').value.trim().slice(0, 16); if (n) $('title-hero-name').value = n; });
   $('room-badge').addEventListener('click', async () => {
     if (!net) return;
     if (net.server) return togglePlayers(); // (0.55) the server world has no code to share: show who is on

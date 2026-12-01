@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Your name, on the title (1.9.32)
+
+- Signed in, the title screen now has **Your name in Haven**: the name shown over your hero and in chat. It was only
+  on the Play online page, which "Explore online" skips, so signed-in players had no way to change it. It's saved as
+  you type, and Enter joins.
+
 ### Nightmare, sized to you (1.9.31)
 
 - **Why it was off**: Eternal passives (Sunder and Focus stack to 30 on a boss, the rest apply in full there) make a

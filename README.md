@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A freeze-on-arrival bug fixed (1.10.4)
+
+- **Fixed a rare error on arriving at a map.** It came up now and then in the automatic playtests, on the Sky Road, Wanting, the Ashen Deep and others, since 1.9.37. A material could change while its shaders were still compiling in the background, which threw an error nothing could catch. The background compile now carries on past it.
+
 ### Every major boss gets a signature (1.10.3)
 
 Each major boss now has an attack of its own, built from Act II's tricks and two new ones:

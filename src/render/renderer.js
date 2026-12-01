@@ -19,7 +19,7 @@ import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRa
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
 import { setWarmer } from './rigged.js';
-import { makeWarmer } from './warm.js';
+import { makeWarmer, compileSafe } from './warm.js';
 import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 import { propInstances, PROPS } from './props.js';
 import { buildChampion, buildMantle } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
@@ -1268,9 +1268,7 @@ export class Renderer {
     const done = () => { job.pending = false; };
     try {
       this.scene.updateMatrixWorld(true);
-      const p = this.renderer.compileAsync ? this.renderer.compileAsync(this.scene, this.camera) : null;
-      if (p && p.then) p.then(done, done);
-      else { if (!this.renderer.compileAsync) this.renderer.compile(this.scene, this.camera); done(); }
+      compileSafe(this.renderer, this.scene, this.camera).then(done, done); // (1.10.3) guarded
     } catch {
       done();
     }

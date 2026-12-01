@@ -4,6 +4,39 @@
 // one per frame and its shaders compile in the background (KHR_parallel_shader_compile, through compileAsync) before
 // it is handed to the game. One model at a time, so a crowd arriving never piles the work into one frame.
 
+/**
+ * (1.10.3) three.js's compileAsync, guarded: its own version polls every material's program and throws (outside any
+ * promise, so nothing can catch it) when a material's program is gone before it is ready: a material disposed or
+ * swapped while its shaders were compiling (a map changing under it). The playtest caught that on a few maps. Same
+ * work, same result; a material with no program now simply counts as done.
+ */
+export function compileSafe(renderer, scene, camera, target = null) {
+  if (!renderer || typeof renderer.compile !== 'function') return Promise.resolve();
+  let materials;
+  try {
+    materials = renderer.compile(scene, camera, target);
+  } catch {
+    return Promise.resolve();
+  }
+  if (!materials || typeof materials.forEach !== 'function' || !renderer.properties) return Promise.resolve();
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const check = () => {
+      try {
+        materials.forEach((m) => {
+          const prog = renderer.properties.get(m).currentProgram;
+          if (!prog || typeof prog.isReady !== 'function' || prog.isReady()) materials.delete(m);
+        });
+      } catch {
+        materials.clear();
+      }
+      if (materials.size === 0 || performance.now() - started > 8000) return resolve();
+      setTimeout(check, 10);
+    };
+    check();
+  });
+}
+
 const nextFrame = () => new Promise((r) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r, 16)));
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'specularMap', 'bumpMap'];
 
@@ -29,7 +62,7 @@ export function makeWarmer(renderer, getScene, getCamera) {
           await nextFrame();
         }
         const scene = getScene && getScene(), camera = getCamera && getCamera();
-        if (renderer.compileAsync && scene && camera) await renderer.compileAsync(obj, camera, scene);
+        if (scene && camera) await compileSafe(renderer, obj, camera, scene); // (1.10.3) guarded
       } catch {
         /* a model that will not warm is still drawn (it costs its first frame, as before) */
       }

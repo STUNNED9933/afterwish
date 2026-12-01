@@ -517,7 +517,7 @@ function start(hot = {}) {
     if (mode === 'pause') $('pause-run-note').classList.toggle('hidden', world.mode !== 'arena' || !!trialRun);
     if (mode === 'pause' && trialRun) $('btn-town').textContent = 'End this Weekly Echo run';
     else if (mode === 'pause' && net && net.server && world.mode === 'arena') $('btn-town').textContent = 'Leave the Ring (with your spoils)';
-    else if (mode === 'pause') $('btn-town').textContent = net ? (net.role === 'host' ? 'Close the room and go to the title screen' : 'Leave the room') : world.mode === 'explore' ? 'Save and go to the title screen' : 'Back to camp';
+    else if (mode === 'pause') $('btn-town').textContent = net ? (net.role === 'host' ? 'Close the room and go to the title screen' : 'Leave the room') : world.mode === 'explore' ? 'Save and go to the title screen' : 'Leave the Ring (with your spoils)'; // (1.9.23) home to Haven
     if (mode === 'pause') $('btn-wipe').classList.toggle('hidden', !!net);
     if (mode === 'pause') renderSwitch();
     last = performance.now();
@@ -623,8 +623,29 @@ function start(hot = {}) {
     arrive('The Echo Ring'); // (1.5)
   }
 
-  /** Go to town. The world there is the saved character standing in an empty arena. */
+  /**
+   * (1.9.23) Home from the Ring (left, lost, or the menu): Haven, where its stones are. The Ring's old camp page
+   * (Blacksmith, Cache vault, Trainer) is no longer where anyone ends up: it was left over from before Haven.
+   */
   function enterTown() {
+    startExplore(); // (it says where you are as you arrive)
+  }
+  /** (1.9.23) Back to the title from the Weekly Echo (opened from there), with this hero's world ready behind it. */
+  function trialHome() {
+    if (mode !== 'title') persist();
+    world = makeWorld({ save });
+    renderer.setEnvironment('arena');
+    resetViews();
+    setMode('title');
+  }
+  /** (1.9.23) A fresh world from the save, quietly (after a Weekly Echo run or watching one), for the results page. */
+  function trialReset() {
+    world = makeWorld({ save });
+    renderer.setEnvironment('arena');
+    resetViews();
+  }
+  /** The Ring's old camp: the saved character standing in an empty arena (no longer reached; see enterTown). */
+  function enterCamp() {
     if (mode !== 'title') persist();
     world = makeWorld({ save });
     renderer.setEnvironment('arena');
@@ -652,7 +673,7 @@ function start(hot = {}) {
       storeSettings(settings);
     },
     enter: (b) => enterTrial(b),
-    back: () => enterTown(),
+    back: () => trialHome(), // (1.9.23) not the old camp
     watch: (id) => watchRun(id),
     submitPending: () => submitPending(),
   });
@@ -729,7 +750,7 @@ function start(hot = {}) {
     const payload = { week: run.week.index, version: SIM_VERSION, build: run.build, endTick: score.ticks, claim: { floor: score.floor, clearTick: score.clearTick }, inputs: packed };
     const best = !stale && keepTrialRun(run.week.index, run.build.spec, score, payload);
     trialRun = null;
-    enterTown();
+    trialReset(); // (1.9.23)
     const result = { floor: score.floor, clearTick: score.clearTick, spec: run.build.spec, note: best ? 'Your best run with this subclass this week.' : 'Not better than your best this week.' };
     if (best && trialApi.online() && trialApi.identity()) {
       result.note = 'Checking your run…';
@@ -818,7 +839,7 @@ function start(hot = {}) {
 
   function stopWatch() {
     watching = null;
-    enterTown();
+    trialReset(); // (1.9.23)
     openTrial();
   }
 
@@ -2087,7 +2108,19 @@ function start(hot = {}) {
     for (const w of mine) {
       const el = document.createElement('div');
       el.className = 'quest' + (w.done ? ' ready' : '');
-      el.innerHTML = `<h4>${w.done ? 'Answered: tell the board' : 'Their wish'}</h4><p>"${esc(wishText(w))}"</p><div class="goal">${esc(wishGoal(w))}</div>`;
+      el.innerHTML = `<h4>${w.done ? 'Answered' : 'Their wish'}</h4><p>"${esc(wishText(w))}"</p><div class="goal">${esc(wishGoal(w))}</div>`;
+      if (w.done) {
+        // (1.9.23) the book over their head means this: hand it in to them, here (the board still takes it too)
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'primary';
+        go.textContent = `Tell ${S.name} it's done`;
+        go.addEventListener('click', () => {
+          talkNote = '';
+          applyNow({ type: 'keepAnswer', i: k.wishes.indexOf(w) });
+        });
+        el.appendChild(go);
+      }
       list.appendChild(el);
     }
     if (id === 'ysolde' && k.told.length) {
@@ -2235,19 +2268,7 @@ function start(hot = {}) {
     const list = $('talk-quests');
     list.innerHTML = '';
     $('talk-line').textContent = talkNote || 'Seven stones set with star-glass. Press a shard into them and they call up what the mountain remembers, wave after wave. Every wave pays out in what you came for the moment it falls, more the deeper you go, and from wave 20 the echoes come faster. Start further in and you are offered the augments the waves before would have given. After every boss, go home or push on.';
-    if (!net) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'primary';
-      b.textContent = 'Go up to the Ring (its camp)';
-      b.addEventListener('click', () => {
-        persist();
-        enterTown();
-      });
-      list.appendChild(b);
-      return;
-    }
-    if (!net.server) {
+    if (net && !net.server) {
       const el = document.createElement('p');
       el.className = 'setting-desc';
       el.textContent = 'The Ring is woken alone, or on the server world. Leave the room to go up.';
@@ -2298,6 +2319,11 @@ function start(hot = {}) {
     go.textContent = p.tickets >= cost ? `Wake it at wave ${ringStart} · ${cost} shards (you have ${p.tickets})` : `Not enough starglass shards (${cost} needed, you have ${p.tickets})`;
     go.disabled = p.tickets < cost;
     go.addEventListener('click', () => {
+      if (!net) {
+        // (1.9.23) playing in the browser: straight in from the stones, as on the server (no camp page between)
+        persist();
+        return startRun(save, ringStart);
+      }
       setMode('play');
       applyNow({ type: 'enterRing', startWave: ringStart, focus: ringFocus() });
     });
@@ -4780,7 +4806,7 @@ function start(hot = {}) {
     togglePause() {
       if (closeTopOverlay()) return; // (0.75.4) a pop-up first
       if (mode === 'watch') return stopWatch();
-      if (mode === 'trial') return enterTown();
+      if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
       else if (['pause', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
@@ -5028,7 +5054,7 @@ function start(hot = {}) {
   $('btn-explore').addEventListener('click', () => startExplore());
   // (1.5) the controls, in the pause menu too (a copy of the title screen's card)
   { const card = document.querySelector('.controls-card'); if (card) $('pause-controls').innerHTML = card.querySelector('.controls').outerHTML + (card.querySelector('.legend') ? card.querySelector('.legend').outerHTML : ''); }
-  $('btn-continue').addEventListener('click', () => (save ? enterTown() : startRun(null)));
+  $('btn-continue').addEventListener('click', () => (save ? enterTown() : startRun(null))); // (1.9.23: hidden; the Ring is in Haven)
   $('btn-title-weekly').addEventListener('click', () => {
     // (0.60) straight to the Weekly Echo from the title screen
     if (!save) save = loadSave(settings.cls);
@@ -6385,7 +6411,7 @@ function start(hot = {}) {
       case 'keepAnswered':
         sfx.questDone();
         hud.feedText(`${ev.who} is grateful: +${ev.faith} Faith${ev.stone ? `, +${ev.stone} Wishstone` : ''}${ev.level ? `. ${ev.who} is now level ${ev.level}` : ''}.`);
-        if (mode === 'talk' && talkTo === 'wishes') renderTalk();
+        if (mode === 'talk' && (talkTo === 'wishes' || SETTLERS[talkTo])) renderTalk(); // (1.9.23) or the settler, handed in to them
         break;
       case 'keepTier':
         sfx.levelUp();

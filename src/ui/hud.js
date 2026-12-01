@@ -1003,8 +1003,12 @@ export class Hud {
         this.storyStamp = -1;
       }
     }
-    if (id && this.storyStamp !== world.questStamp) {
-      this.storyStamp = world.questStamp;
+    // (1.9.23) and the Wishkeep's wishes: a wish answered at the board left its settler's book up (they change
+    // without any quest changing), so the settlers' marks are redrawn when the wishes do
+    const kw = id && world.map && world.map.id === 'wishkeep' && world.player.keep ? world.player.keep.wishes.map((w) => w.who + (w.done ? '+' : '-')).join() : '';
+    const stamp = world.questStamp + '|' + kw;
+    if (id && this.storyStamp !== stamp) {
+      this.storyStamp = stamp;
       for (const l of this.portalLabels) {
         if (l.story === 'npc') {
           l.el.innerHTML = (MARKS[world.npcMarker(l.gate.id)] || '') + l.gate.name;

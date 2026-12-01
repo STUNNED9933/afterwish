@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Honest books in the Wishkeep, and no more Ring camp (1.9.24)
+
+- **Wishkeep settlers' books** appear only when talking to them hands something in. A wish answered at the board
+  left its settler's book up (their marks didn't redraw when wishes changed); they do now. And when a settler's
+  wish is answered, talking to them hands it in ("Tell Bastian it's done"); the board still takes it too.
+- **The Echo Ring's old camp page is gone from the way.** It was left over from before Haven, and closing the
+  Weekly Echo still dropped you there. Now:
+  - The Weekly Echo's Back (or Esc) returns to the title, where it's opened.
+  - Haven's Ring stones work the same in the browser as on the server: pick what you're there for and a
+    checkpoint, and wake it right there. Leaving or losing a run brings you home to Haven.
+  - The title's "The Echo Ring" button is gone (the Ring is in Haven).
+
 ### Fair on a slow connection, an easy way online, and Help (1.9.23)
 
 - **Lag can no longer eat a parry or a dodge.** The server judges your parries by what your own screen showed,

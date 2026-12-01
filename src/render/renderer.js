@@ -3017,7 +3017,7 @@ export class Renderer {
     g.rotation.set(0, 0, 0);
     g.scale.set(1, 1, 1);
     g.updateMatrixWorld(true);
-    const box = new THREE.Box3(), tmp = new THREE.Box3();
+    const box = new THREE.Box3(), body = new THREE.Box3(), tmp = new THREE.Box3(); // (body: the skinned body alone, no weapon)
     const walk = (o) => {
       if (!o.visible || skip.has(o)) return;
       if (o.isMesh && o.geometry && !(o.material && o.material.transparent && o.material.opacity < 0.5)) {
@@ -3025,6 +3025,7 @@ export class Renderer {
           if (o.skeleton) o.skeleton.update(); // (its bones as they are now, at the origin: last frame's had the world in them)
           o.computeBoundingBox(); // (posed by its bones, in its own space: the geometry's own box is the bind pose)
           tmp.copy(o.boundingBox).applyMatrix4(o.matrixWorld);
+          body.union(tmp);
         } else {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
           tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
@@ -3039,12 +3040,45 @@ export class Renderer {
     g.scale.copy(scl);
     g.updateMatrixWorld(true);
     g.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.update(); });
-    const ok = !box.isEmpty() && box.max.y > 0.5 && box.max.y < 12;
-    model.fit = ok ? { height: box.max.y - Math.max(0, box.min.y), top: box.max.y, back: box.min.z, width: Math.min(box.max.x - box.min.x, box.max.z - box.min.z) } : { height: 1.9, top: 1.95, back: -0.3, width: 0.8 };
+    // the body when there is one (a weapon or a quiver would push the wings off its back), else everything
+    const B = !body.isEmpty() && body.max.y > 0.5 ? body : box;
+    const ok = !B.isEmpty() && B.max.y > 0.5 && B.max.y < 12;
+    // its back at shoulder height: the body's middle depth less half its depth (a T-posed or wide model's box is deep)
+    const depth = Math.min(B.max.z - B.min.z, 0.6 * (B.max.y - Math.max(0, B.min.y)));
+    model.fit = ok ? { height: B.max.y - Math.max(0, B.min.y), top: B.max.y, back: (B.max.z + B.min.z) / 2 - depth / 2, width: Math.min(B.max.x - B.min.x, B.max.z - B.min.z) } : { height: 1.9, top: 1.95, back: -0.25, width: 0.8 };
     model.fitKey = key;
     model.fitAt = now;
     model.fitDone = false;
     return model.fit;
+  }
+
+  /**
+   * (1.9.43) Where the model's head and chest are now, in its group's space (null without such bones). The bones
+   * are found once per model; their places are read each frame (an idle lean, a run's bob).
+   */
+  modelBones(model) {
+    const g = model.group;
+    const key = (model.rig && model.rig.uuid) || g.children.length;
+    if (model.boneKey !== key) {
+      model.boneKey = key;
+      let head = null, chest = null, spine = null;
+      g.traverse((o) => {
+        if (!o.isBone) return;
+        const n = o.name.toLowerCase();
+        if (!head && /head/.test(n) && !/end|top/.test(n)) head = o;
+        if (!chest && /(chest|spine2|upperchest|spine_02|spine02)/.test(n)) chest = o;
+        if (!spine && /spine/.test(n)) spine = o;
+      });
+      model.bones = { head, chest: chest || spine };
+    }
+    const B = model.bones, v = this._bv || (this._bv = new THREE.Vector3());
+    const at = (bone) => {
+      if (!bone) return null;
+      bone.getWorldPosition(v);
+      g.worldToLocal(v);
+      return { x: v.x, y: v.y, z: v.z };
+    };
+    return [at(B.head), at(B.chest)];
   }
 
   /** (1.9.36) The Royal Mantle on a hero, or not. */
@@ -3082,6 +3116,7 @@ export class Renderer {
     c.group.visible = model.group.visible;
     const f = this.modelFit(model);
     if (c.fitted !== f) { c.fit(f); c.fitted = f; } // (1.9.41) to whatever model it is on
+    c.anchor(...this.modelBones(model)); // (1.9.43) and on its head and back, as it moves
     c.update(dt, moving, x, z);
   }
 

@@ -263,7 +263,7 @@ function splitWings(scene, span, tint, glow) {
       sides[i].add(mesh);
     });
   });
-  for (const sd of sides) sd.position.y = 0.25;
+  for (const sd of sides) sd.position.y = 0.05;
   return sides;
 }
 
@@ -278,7 +278,7 @@ export function buildChampion(rank, lite = false) {
   const main = new THREE.Color(L.main), edge = new THREE.Color(L.edge);
   const group = new THREE.Group();
   group.name = 'champion';
-  const spanW = rank === 1 ? 2.5 : rank === 2 ? 2.3 : 2.1;
+  const spanW = rank === 1 ? 2.0 : rank === 2 ? 1.85 : 1.7; // (1.9.43) smaller: they were overbearing over the shoulder
 
   // the wings: drawn feathers at once, the model in their place when it has loaded
   const wings = new THREE.Group();
@@ -318,10 +318,9 @@ export function buildChampion(rank, lite = false) {
 
   // the laurel over the head
   const laurel = new THREE.Group();
-  laurel.position.y = 2.28;
-  laurel.rotation.x = 0.22;
+  laurel.position.y = 1.95; // (1.9.43) on the head, level (fit() sets it to the model's)
   group.add(laurel);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.018, 6, 40), new THREE.MeshBasicMaterial({ color: main }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.016, 6, 40), new THREE.MeshBasicMaterial({ color: main }));
   ring.rotation.x = Math.PI / 2;
   const leaves = new THREE.Group();
   const leafGeo = new THREE.SphereGeometry(0.045, 6, 4);
@@ -331,13 +330,13 @@ export function buildChampion(rank, lite = false) {
     const a = (i / 16) * Math.PI * 2;
     if (Math.abs(Math.sin(a / 2)) < 0.18) continue; // open at the back
     const lf = new THREE.Mesh(leafGeo, leafMat);
-    lf.position.set(Math.cos(a) * 0.27, 0.03, Math.sin(a) * 0.27);
+    lf.position.set(Math.cos(a) * 0.2, 0.03, Math.sin(a) * 0.2);
     lf.rotation.y = -a + Math.PI / 2 + 0.6;
     lf.rotation.z = 0.5;
     leaves.add(lf);
   }
   const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshBasicMaterial({ color: edge }));
-  gem.position.set(0, 0.06, 0.29);
+  gem.position.set(0, 0.06, 0.22);
   const drawnLaurel = new THREE.Group();
   drawnLaurel.add(ring, leaves, gem);
   laurel.add(drawnLaurel);
@@ -346,7 +345,7 @@ export function buildChampion(rank, lite = false) {
   laurel.add(laurelGlow);
   loadFx('fx_laurel').then((sc) => {
     if (!sc || disposed) return;
-    const m = fitFx(sc, 0.62, main, 1.0);
+    const m = fitFx(sc, 0.46, main, 1.0);
     laurel.add(m);
     drawnLaurel.visible = false;
   });
@@ -411,7 +410,7 @@ export function buildChampion(rank, lite = false) {
   let shedI = 0, shedT = 0, t = 0, beat = 0, disposed = false;
   // (1.9.41) fitted to the model it is on (any model, the Seraph's too): k its size against a hero's, top its crown,
   // the wings at its shoulders and against its back
-  let k = 1, top = 2.05, laurelY = 2.28;
+  let k = 1, top = 2.05, laurelY = 1.95;
 
   const light = lite ? null : new THREE.PointLight(L.main, 1.2, 5, 2);
   if (light) {
@@ -427,8 +426,9 @@ export function buildChampion(rank, lite = false) {
     fit(f) {
       k = Math.max(0.5, Math.min(3, f.height / 1.9));
       top = f.top;
-      laurelY = top + 0.2 * k;
-      wings.position.set(0, f.height * 0.72 + (f.top - f.height), Math.min(-0.15 * k, f.back + 0.05 * k));
+      laurelY = top - 0.06 * k; // (1.9.43) sitting on the head, not floating over it
+      // (1.9.43) at the shoulder blades, against the back (the wings' roots are their middle)
+      wings.position.set(0, f.top - 0.3 * f.height, f.back - 0.02 * k);
       wings.scale.setScalar(k);
       laurel.scale.setScalar(k);
       const wide = Math.max(k, f.width / 1.1);
@@ -438,22 +438,35 @@ export function buildChampion(rank, lite = false) {
       glintPts.scale.setScalar(k);
       if (light) light.position.set(0, f.height * 0.9, wings.position.z - 0.2);
     },
+    /**
+     * (1.9.43) Follow the model's own bones when it has them (head, chest; in the model group's space), so the laurel
+     * stays on the head and the wings on the back however the model leans or moves. Either may be null.
+     */
+    anchor(head, chest) {
+      if (head) { laurel.position.x = head.x; laurel.position.z = head.z; } else { laurel.position.x = 0; laurel.position.z = 0; }
+      if (chest) { wings.position.x = chest.x; wings.position.z = chest.z - 0.14 * k; wings.position.y = chest.y + 0.12 * k; }
+    },
     update(dt, moving, wx, wz) {
       t += dt;
       // the wings breathe at rest and beat when running
       beat += dt * (moving ? 7 : 1.8);
       const flap = Math.sin(beat) * (moving ? 0.16 : 0.05);
       if (halves) {
-        // each wing beats about its hinge at the back: up and down, sweeping a little back on the downstroke
-        const up = moving ? Math.sin(beat) * 0.55 + 0.1 : Math.sin(beat) * 0.1 + 0.05;
-        const sweep = moving ? Math.cos(beat) * 0.22 : 0.04;
-        halves[0].rotation.set(0.08, sweep, -up); // left (its tip toward -x)
-        halves[1].rotation.set(0.08, -sweep, up);
+        // (1.9.43) each wing beats about its root at the back on every axis: up and down, sweeping forward on the
+        // downstroke and back on the up, its leading edge twisting through the stroke; the pair lifts on the downstroke
+        const a = moving ? 1 : 0.25;
+        const up = Math.sin(beat) * 0.6 * a + 0.08;
+        const sweep = Math.cos(beat) * 0.42 * a - 0.05;
+        const twist = Math.sin(beat + 0.9) * 0.3 * a;
+        halves[0].rotation.set(0.1 + twist, -sweep, -up); // left (its tip toward -x)
+        halves[1].rotation.set(0.1 + twist, sweep, up);
+        const lift = -Math.cos(beat) * 0.06 * a * k;
+        for (const h of halves) h.position.y = 0.05 + lift;
       }
-      for (const w of drawn.children) w.rotation.y = w.userData.side * (0.35 - flap * 2);
+      for (const w of drawn.children) { w.rotation.y = w.userData.side * (0.35 - flap * 2); w.rotation.z = w.userData.side * flap * 1.5; }
       halo.material.opacity = 0.22 + 0.1 * Math.sin(t * 2);
-      laurel.rotation.y += dt * 0.35;
-      laurel.position.y = laurelY + Math.sin(t * 1.6) * 0.04 * k;
+      laurel.rotation.y += dt * 0.25;
+      laurel.position.y = laurelY + Math.sin(t * 1.6) * 0.012 * k;
       laurelGlow.material.opacity = 0.28 + 0.12 * Math.sin(t * 2.4);
       crest.rotation.z += dt * 0.15;
       if (light) light.intensity = 1.0 + 0.4 * Math.sin(t * 2);

@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Champion's laurel on the head, wings on the back, beating every way (1.9.43)
+
+- **The laurel sits level on the head**, sized to it, and follows the head as the hero moves.
+- **The wings sit at the shoulder blades**, a little smaller, and follow the chest. They were placed against a back measured with the weapon in it, which pushed them off the body. Any model with a head and a chest bone gets the same treatment (the measured fit is the fallback).
+- **The wings beat on every axis**: up and down, sweeping forward on the downstroke and back on the up, with the leading edge twisting through the stroke. The pair lifts on each downstroke; at rest they only breathe.
+
 ### Look at your hero; zoom over the shoulder (1.9.42)
 
 Walking the keep (**V**) or in the Seraph (**Y**):

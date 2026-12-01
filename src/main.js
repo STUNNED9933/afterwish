@@ -3,6 +3,7 @@
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG } from './config.js';
+import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
 import { zenithEssencePerKill, World } from './sim/world.js';
 import { trialWeek, weekIndexAt, buildTrialWorld, defaultBuild, validateBuild, trialScore, trialFinished, cleanCommand, TWISTS, WEEKLY_REWARD, bestTitle } from './sim/trial.js';
 import { SIM_VERSION } from './sim/version.js';
@@ -520,6 +521,7 @@ function start(hot = {}) {
     else if (mode === 'pause') $('btn-town').textContent = net ? (net.role === 'host' ? 'Close the room and go to the title screen' : 'Leave the room') : world.mode === 'explore' ? 'Save and go to the title screen' : 'Leave the Ring (with your spoils)'; // (1.9.23) home to Haven
     if (mode === 'pause') $('btn-wipe').classList.toggle('hidden', !!net);
     if (mode === 'pause') renderSwitch();
+    if (mode === 'pause') pauseView('main'); // (1.9.50) always opens on the short menu
     last = performance.now();
   }
 
@@ -4729,6 +4731,16 @@ function start(hot = {}) {
     if (box) box.classList.add('hidden');
   }
 
+  /** (1.9.50) The pause menu's two pages: the short menu, and every setting in sections. */
+  let pauseIn = 'main';
+  function pauseView(v) {
+    pauseIn = v;
+    document.querySelector('#pause .pause-main').classList.toggle('hidden', v !== 'main');
+    const st = document.querySelector('#pause .pause-settings');
+    st.classList.toggle('hidden', v !== 'settings');
+    if (v === 'settings') st.scrollTop = 0;
+  }
+
   /** (1.9.23) Help: every key in one place, for keys nobody would guess (X, M, G, O...). Opened with ? or its button. */
   function toggleHelp(force) {
     const el = $('help-panel');
@@ -4765,7 +4777,12 @@ function start(hot = {}) {
         ${row('M', 'Mute or unmute the sound')}
         ${row('Shift', 'Hold over an item for its full details')}
         ${row('?', 'This list')}
-      </div></div>`;
+      </div></div>
+      <div class="hp-head">How drops work</div>
+      <div class="hp-notes">
+        <p><b>Boss streak.</b> From world tier II, every tier boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> gear drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
+        <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
+      </div>`;
     $('help-close').addEventListener('click', () => toggleHelp(false));
   }
 
@@ -4939,6 +4956,7 @@ function start(hot = {}) {
       if (mode === 'watch') return stopWatch();
       if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
+      else if (mode === 'pause' && pauseIn === 'settings') pauseView('main'); // (1.9.50) Esc from Settings: back to the menu
       else if (['pause', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
@@ -5375,6 +5393,10 @@ function start(hot = {}) {
   $('btn-journal').addEventListener('click', () => actions.toggleJournal());
   $('btn-talents').addEventListener('click', () => actions.toggleTalents());
   $('btn-help').addEventListener('click', () => toggleHelp());
+  // (1.9.50) the pause menu: Settings on a page of its own, and Help
+  $('btn-settings').addEventListener('click', () => { pauseView('settings'); sfx.ui(); });
+  $('btn-settings-back').addEventListener('click', () => { pauseView('main'); sfx.ui(); });
+  $('btn-pause-help').addEventListener('click', () => toggleHelp(true));
   $('btn-respec').addEventListener('click', (e) => armThenRun(e.currentTarget, 'Click again to reset your talents', () => applyNow({ type: 'respec' })));
   $('btn-town').addEventListener('click', () => {
     if (trialRun) {

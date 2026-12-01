@@ -1911,3 +1911,15 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 @keyframes ppop-bump { 0% { transform: scale(1.06); } 100% { transform: none; } }
 .bounty-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
 .bounty-track { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+/* (1.9.50) the pause menu, short; the settings on their own page in sections */
+.pause-links { display: flex; gap: 10px; }
+.pause-links button { flex: 1; }
+.pause-settings { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; gap: 14px; }
+.ps-top { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -28px; margin: -28px -28px 0; padding: 22px 28px 12px; background: var(--slate); z-index: 1; border-bottom: 1px solid var(--line); }
+.ps-top h2 { font-size: 34px; }
+.ps-head { margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 600 15px var(--body); letter-spacing: 0.08em; color: #f2c860; }
+.pause-settings .pause-controls { margin-top: 0; }
+
+#help-panel .hp-notes { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--bone); }
+#help-panel .hp-notes p { margin: 0; }

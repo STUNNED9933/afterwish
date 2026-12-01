@@ -4815,7 +4815,8 @@ export class World {
         // Out in the wilds you are only knocked out: you wake up in town (in a party, at the map's entrance).
         this.respawnT = CONFIG.EXPLORE_RESPAWN_DELAY * (this.party ? 2 : 1);
         this.emit('playerDown', { x: p.x, z: p.z, foe: this.fellTo(p, src) });
-        if (p.streak > 0) {
+        if (p.streak > 0 && this.worldTier() !== NIGHTMARE_TIER) {
+          // (1.9.50) not in Nightmare: it is there to push your limits, so a knock-out keeps every stack
           this.emit('streakLost', { n: p.streak });
           p.streak = 0;
         }

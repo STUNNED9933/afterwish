@@ -393,83 +393,41 @@
 </section>
 
 <section id="pause" class="screen hidden">
-  <div class="menu-card">
+  <!-- (1.9.50) the menu is short; every setting is on its own page, in sections -->
+  <div class="menu-card pause-main">
     <h2>Paused</h2>
     <button type="button" id="btn-resume" class="primary">Resume</button>
-    <details class="setting pause-controls"><summary class="setting-label">Controls</summary><div id="pause-controls"></div></details>
+    <div class="pause-links">
+      <button type="button" id="btn-settings" class="ghost">Settings</button>
+      <button type="button" id="btn-pause-help" class="ghost">Help and keys <kbd>?</kbd></button>
+    </div>
     <div class="setting hidden" id="pause-switch">
       <div class="setting-label">Play as another class</div>
       <div id="switch-classes" class="segmented" role="group" aria-label="Class"></div>
       <p class="setting-desc">Saves this hero, then rejoins the server world as the other one, in a few seconds. Your party may need to invite you again.</p>
     </div>
-    <div class="setting">
-      <div class="setting-label">Attack-move (<kbd>A</kbd>, or <kbd>Shift</kbd> + click) goes for the enemy</div>
-      <div id="am-near" class="segmented" role="group" aria-label="Attack-move target">
-        <button type="button" data-key="hero">Nearest to me</button>
-        <button type="button" data-key="cursor">Nearest to my cursor</button>
-      </div>
-      <p class="setting-desc">If none is in reach, you walk to the spot and attack the first enemy you meet on the way.</p>
+    <div class="menu-foot">
+      <button type="button" id="btn-town" class="ghost">Return to town</button>
+      <button type="button" id="btn-wipe" class="ghost danger">Delete character</button>
     </div>
-    <div class="setting row">
-      <label class="setting-label" for="next-wave-key">Echo Ring: next wave key</label>
-      <select id="next-wave-key"><option value="x">X</option><option value="z">Z</option><option value="v">V</option><option value="n">N</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="enter">Enter only</option></select>
-      <span class="setting-desc">Starts the next wave at once (or pushes on after a boss). <kbd>Enter</kbd> always works too.</span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="auto-wave">Echo Ring: start the next wave by itself</label>
-      <input type="checkbox" id="auto-wave">
-      <span class="setting-desc">The moment a floor is cleared (and your augment is picked), the next one begins. After a boss it still waits for you to take your spoils home or push on.</span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label">Echo Ring: pick augments for me</label>
-      <button type="button" id="btn-augpri-set" class="ghost tiny">Auto-pick and priority…</button>
-      <span class="setting-desc">Rank every augment your class can get; with auto-pick on, each offer takes the highest.</span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="look-sens">Look sensitivity <span id="look-sens-val">1.0×</span></label>
-      <input type="range" id="look-sens" min="0.3" max="2.5" step="0.1" value="1">
-      <span class="setting-desc">How fast the view turns with the mouse while you are Incarnate, over your shoulder.</span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="held-aim">Aim Deadeye while <kbd>R</kbd> is held</label>
-      <input type="checkbox" id="held-aim" checked>
-      <span class="setting-desc">Hold <kbd>R</kbd> to see the shot on the ground and the minimap, then let go to loose it. Right-click or <kbd>Esc</kbd> puts it down. Off: it fires the moment you press.</span>
-    </div>
-    <div class="setting">
-      <span class="setting-label">Skill indicators</span>
-      <div class="ind-grid" id="indicators">
-        <label><kbd>Q</kbd><select data-slot="q"></select></label><label><kbd>W</kbd><select data-slot="w"></select></label><label><kbd>E</kbd><select data-slot="e"></select></label>
-        <label><kbd>R</kbd><select data-slot="r"></select></label><label><kbd>D</kbd><select data-slot="d"></select></label><label><kbd>F</kbd><select data-slot="f"></select></label>
-      </div>
-      <span class="setting-desc">Hold a skill key to see where it lands, then let go to cast it there; a quick tap casts as before. <b>Auto</b>: only skills you aim (a spin, or a skill you switch on, casts at once). <b>Always</b> or <b>Never</b>, slot by slot.</span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="auto-attack">Auto-attack</label>
-      <input type="checkbox" id="auto-attack" checked>
-      <span class="setting-desc">Off: you only attack what you click or attack-move onto, and stop when it falls. For enemies that punish every hit.</span>
-    </div>
+    <p class="setting-desc" id="pause-run-note">Returning to town ends this run. You keep your level, gear, gold and scrap; augments are lost.</p>
+  </div>
+  <div class="menu-card pause-settings hidden">
+    <div class="ps-top"><h2>Settings</h2><button type="button" id="btn-settings-back" class="ghost">Back <kbd>Esc</kbd></button></div>
+    <h3 class="ps-head">Sound</h3>
     <div class="setting">
       <label class="setting-label" for="volume">Sound volume</label>
       <input type="range" id="volume" min="0" max="100" step="5" value="25">
-    </div>
-    <div class="setting hidden"><!-- (0.99.2) spoken lines are off for now; back with voices -->
-      <label class="setting-label" for="voice-volume">Voice volume</label>
-      <input type="range" id="voice-volume" min="0" max="100" step="5" value="80">
     </div>
     <div class="setting">
       <label class="setting-label" for="music-volume">Music volume</label>
       <input type="range" id="music-volume" min="0" max="100" step="5" value="25">
     </div>
-    <div class="setting row">
-      <label class="setting-label" for="dmg-numbers">Damage numbers</label>
-      <select id="dmg-numbers">
-        <option value="fewer">Fewer in boss fights</option>
-        <option value="all">All</option>
-        <option value="crits">Critical hits only</option>
-        <option value="off">Off</option>
-      </select>
-      <span class="setting-desc">Fewer in boss fights leaves out burns and other damage over time, and small hits, while a boss is fighting you, so you can see what it is doing.</span>
+    <div class="setting hidden"><!-- (0.99.2) spoken lines are off for now; back with voices -->
+      <label class="setting-label" for="voice-volume">Voice volume</label>
+      <input type="range" id="voice-volume" min="0" max="100" step="5" value="80">
     </div>
+    <h3 class="ps-head">Display</h3>
     <div class="setting row">
       <label class="setting-label" for="graphics">Graphics</label>
       <select id="graphics">
@@ -482,16 +440,70 @@
       <span class="setting-desc" id="graphics-desc">Auto starts on High and steps down if the game runs slowly. Low turns off shadows, grass and glow; Very low also draws at a lower resolution, for weak computers.</span>
     </div>
     <div class="setting row">
+      <label class="setting-label" for="dmg-numbers">Damage numbers</label>
+      <select id="dmg-numbers">
+        <option value="fewer">Fewer in boss fights</option>
+        <option value="all">All</option>
+        <option value="crits">Critical hits only</option>
+        <option value="off">Off</option>
+      </select>
+      <span class="setting-desc">Fewer in boss fights leaves out burns and other damage over time, and small hits, while a boss is fighting you, so you can see what it is doing.</span>
+    </div>
+    <div class="setting row">
       <label class="setting-label" for="hills">Hills</label>
       <select id="hills"><option value="gentle">Gentle</option><option value="full">Full</option><option value="off">Off</option></select>
       <span class="setting-desc">The land rises and falls. Only the picture: where you can walk and what hits you are the same either way. Gentle: lower hills (easier on the eyes if motion bothers you). Off: every map lies flat.</span>
     </div>
-    <div class="menu-foot">
-      <button type="button" id="btn-town" class="ghost">Return to town</button>
-      <button type="button" id="btn-wipe" class="ghost danger">Delete character</button>
+    <h3 class="ps-head">Combat</h3>
+    <div class="setting row">
+      <label class="setting-label" for="auto-attack">Auto-attack</label>
+      <input type="checkbox" id="auto-attack" checked>
+      <span class="setting-desc">Off: you only attack what you click or attack-move onto, and stop when it falls. For enemies that punish every hit.</span>
     </div>
-    <p class="setting-desc" id="pause-run-note">Returning to town ends this run. You keep your level, gear, gold and scrap; augments are lost.</p>
-    <p class="setting-desc keys">Also: <kbd>G</kbd> talk or read &middot; <kbd>J</kbd> journal &middot; <kbd>T</kbd> talents &middot; <kbd>S</kbd> stop &middot; <kbd>X</kbd> or <kbd>Enter</kbd> start next wave now &middot; <kbd>O</kbd> players online &middot; <kbd>M</kbd> mute &middot; mouse wheel to zoom &middot; <kbd>I</kbd> gear &middot; <kbd>P</kbd> pause</p>
+    <div class="setting">
+      <div class="setting-label">Attack-move (<kbd>A</kbd>, or <kbd>Shift</kbd> + click) goes for the enemy</div>
+      <div id="am-near" class="segmented" role="group" aria-label="Attack-move target">
+        <button type="button" data-key="hero">Nearest to me</button>
+        <button type="button" data-key="cursor">Nearest to my cursor</button>
+      </div>
+      <p class="setting-desc">If none is in reach, you walk to the spot and attack the first enemy you meet on the way.</p>
+    </div>
+    <div class="setting">
+      <span class="setting-label">Skill indicators</span>
+      <div class="ind-grid" id="indicators">
+        <label><kbd>Q</kbd><select data-slot="q"></select></label><label><kbd>W</kbd><select data-slot="w"></select></label><label><kbd>E</kbd><select data-slot="e"></select></label>
+        <label><kbd>R</kbd><select data-slot="r"></select></label><label><kbd>D</kbd><select data-slot="d"></select></label><label><kbd>F</kbd><select data-slot="f"></select></label>
+      </div>
+      <span class="setting-desc">Hold a skill key to see where it lands, then let go to cast it there; a quick tap casts as before. <b>Auto</b>: only skills you aim (a spin, or a skill you switch on, casts at once). <b>Always</b> or <b>Never</b>, slot by slot.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="held-aim">Aim Deadeye while <kbd>R</kbd> is held</label>
+      <input type="checkbox" id="held-aim" checked>
+      <span class="setting-desc">Hold <kbd>R</kbd> to see the shot on the ground and the minimap, then let go to loose it. Right-click or <kbd>Esc</kbd> puts it down. Off: it fires the moment you press.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="look-sens">Look sensitivity <span id="look-sens-val">1.0×</span></label>
+      <input type="range" id="look-sens" min="0.3" max="2.5" step="0.1" value="1">
+      <span class="setting-desc">How fast the view turns with the mouse while you are Incarnate, over your shoulder.</span>
+    </div>
+    <h3 class="ps-head">Echo Ring</h3>
+    <div class="setting row">
+      <label class="setting-label" for="auto-wave">Echo Ring: start the next wave by itself</label>
+      <input type="checkbox" id="auto-wave">
+      <span class="setting-desc">The moment a floor is cleared (and your augment is picked), the next one begins. After a boss it still waits for you to take your spoils home or push on.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="next-wave-key">Echo Ring: next wave key</label>
+      <select id="next-wave-key"><option value="x">X</option><option value="z">Z</option><option value="v">V</option><option value="n">N</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="enter">Enter only</option></select>
+      <span class="setting-desc">Starts the next wave at once (or pushes on after a boss). <kbd>Enter</kbd> always works too.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label">Echo Ring: pick augments for me</label>
+      <button type="button" id="btn-augpri-set" class="ghost tiny">Auto-pick and priority…</button>
+      <span class="setting-desc">Rank every augment your class can get; with auto-pick on, each offer takes the highest.</span>
+    </div>
+    <h3 class="ps-head">Keys</h3>
+    <details class="setting pause-controls"><summary class="setting-label">Controls</summary><div id="pause-controls"></div></details>
   </div>
 </section>
 

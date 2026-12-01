@@ -442,6 +442,13 @@ export function buildChampion(rank, lite = false) {
      * (1.9.43) Follow the model's own bones when it has them (head, chest; in the model group's space), so the laurel
      * stays on the head and the wings on the back however the model leans or moves. Either may be null.
      */
+    /**
+     * (1.9.50) On a model with wings of its own (the Seraph), the Champion's wings would beat through them: they stay
+     * folded away, and the laurel, the light, the motes and the crest carry the look.
+     */
+    ownWings(on) {
+      wings.visible = !on;
+    },
     anchor(head, chest) {
       if (head) { laurel.position.x = head.x; laurel.position.z = head.z; } else { laurel.position.x = 0; laurel.position.z = 0; }
       if (chest) { wings.position.x = chest.x; wings.position.z = chest.z - 0.14 * k; wings.position.y = chest.y + 0.12 * k; }

@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A tidier pause menu; Nightmare keeps your streak; how drops work, in Help (1.9.50)
+
+- **The pause menu is short now:** Resume, Settings, Help and keys, switching class, and leaving.
+- **Settings has its own page,** in sections: Sound, Display, Combat, Echo Ring and Keys. Esc or Back returns to the menu.
+- **Champion wings stay hidden on the Seraph,** which has wings of its own; the champion's cut through them as they beat. The laurel, light, motes and crest still show.
+- **In Nightmare, a knock-out keeps your boss streak.** It's there to push your limits. On other tiers, a knock-out still ends it.
+- **Help (?) now explains drops:**
+  - The streak adds +10% per boss, up to +50%, to ordinary gear up to Immortal. It doesn't affect Eternal gear.
+  - Eternal gear has its own chance on a Granted, plus 2% for every Granted kill without one. A knock-out never takes that away.
+
 ### Nightmare bosses hit like they mean it, but never one-shot you (1.9.49)
 
 - **A Nightmare blow now takes its share of your health after armour.** Before, the 20–50% was applied before armour, and endgame armour let only about an eighth of it through, so a "50%" hit took roughly 6%.

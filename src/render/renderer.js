@@ -3101,7 +3101,7 @@ export class Renderer {
   }
 
   /** (1.9.35) A Nightmare Champion's look on a hero (place 1..3), or none (0). */
-  syncChampion(key, model, rank, dt, moving, x, z) {
+  syncChampion(key, model, rank, dt, moving, x, z, ownWings = false) {
     let c = model.champion;
     if (c && c.rank !== rank) {
       c.dispose();
@@ -3117,6 +3117,7 @@ export class Renderer {
     const f = this.modelFit(model);
     if (c.fitted !== f) { c.fit(f); c.fitted = f; } // (1.9.41) to whatever model it is on
     c.anchor(...this.modelBones(model)); // (1.9.43) and on its head and back, as it moves
+    c.ownWings(ownWings); // (1.9.50) the Seraph has wings of its own: the Champion's would only cut through them
     c.update(dt, moving, x, z);
   }
 
@@ -3308,7 +3309,7 @@ export class Renderer {
     else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
-    this.syncChampion('me', h, world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z); // (1.9.35)
+    this.syncChampion('me', h, world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
     this.syncMantle(h, !!p.regalia && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
     // (0.89) over the shoulder, standing still and not fighting: turn to where you look
     // (1.9.48) no longer: standing still, the hero no longer swings round to face away from the camera, so the view can
@@ -4947,7 +4948,7 @@ export class Renderer {
       }
       if (!v.model.keep && (a.glow || null) !== (v.model.glowId ?? null)) this.applyGlow(v.model, a.glow);
       seen.add(a.pid);
-      if (!a.troop) this.syncChampion(a.pid, v.model, world.champs ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z); // (1.9.35)
+      if (!a.troop) this.syncChampion(a.pid, v.model, world.champs ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)
       if (!a.troop) this.syncMantle(v.model, !!a.regalia && v.look !== 'statue', dt, !!a.moving); // (1.9.36)
       const g = v.model.group;
       g.visible = true;

@@ -7688,4 +7688,17 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Nightmare (1.9.49): a quick blow takes about a tenth', quick > 0.08 && quick < 0.12, quick.toFixed(3));
   check('Nightmare (1.9.49): no single hit takes more than 60% (never a one-shot from full)', huge <= 0.6001 && p.hp > 0, huge.toFixed(3));
 }
+{
+  // (1.9.50) a knock-out in Nightmare keeps the boss streak; elsewhere it still ends it
+  const { geared: gs } = await import('./balance.mjs');
+  const { NIGHTMARE_TIER: NT2 } = await import('../src/sim/endgame.js');
+  const down = (tier) => {
+    const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: gs('warrior', 100, 5) });
+    w.worldTier = () => tier;
+    const p = w.player; p.streak = 4; p.hp = 5;
+    w.takeDamage(1e6, null, false);
+    return p.streak;
+  };
+  check('Nightmare (1.9.50): a knock-out keeps every stack of the boss streak; on tier V it still ends it', down(NT2) === 4 && down(5) === 0, `${down(NT2)} / ${down(5)}`);
+}
 process.exit(failed ? 1 : 0);

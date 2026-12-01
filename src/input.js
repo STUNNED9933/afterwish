@@ -104,6 +104,12 @@ export class Input {
       'wheel',
       (e) => {
         e.preventDefault();
+        if (this.shoulderOn()) {
+          // (1.9.42) over the shoulder: from close up to far out (a night's enemies, from the Seraph)
+          const S = renderer.shoulder;
+          S.dist = Math.max(0.35, Math.min(4, (S.dist || 1) * (e.deltaY > 0 ? 1.12 : 1 / 1.12)));
+          return;
+        }
         renderer.zoom = Math.max(0.7, Math.min(1.3, renderer.zoom + Math.sign(e.deltaY) * 0.06));
       },
       { passive: false }
@@ -219,12 +225,14 @@ export class Input {
         this.lock(); // (0.95) caught again, and the click still counts (a strike), not a wasted one
       }
       if (e.button === 0) {
+        const S = this.renderer.shoulder;
+        if (S.front) { S.front = false; if (S.backYaw != null) { S.yaw = S.backYaw; S.pitch = S.backPitch; } } // (1.9.42) a strike: back behind them
         this.lmb = true;
         const under = this.renderer.pickEnemy(window.innerWidth / 2, window.innerHeight / 2, world);
         if (under && !under.dead) this.forceId = this.softId = under.id; // (0.89) clicked on: this one
         if (this.softId != null) this.strike(world, performance.now(), true);
         else this.freeStrike(world, performance.now()); // (0.90) nothing locked: strike where you aim
-      } else if (e.button === 2 && this.actions.shoulderTip) this.actions.shoulderTip('Move with W A S D. Hold the left button to strike; Shift dashes.');
+      } else if (e.button === 2 && this.actions.shoulderTip) this.actions.shoulderTip('Move with W A S D. Hold the left button to strike; Shift dashes. The wheel zooms in and out; F turns round to look at your hero.');
       return;
     }
     this.mouse.x = e.clientX;
@@ -457,6 +465,24 @@ export class Input {
         } else this.lastTap = { key, at: now };
       }
       this.keys.add(key);
+      return true;
+    }
+    if (key === 'f') {
+      // (1.9.42) F: turn round and look at your hero (its face: it stops turning away from you), and back
+      e.preventDefault();
+      if (e.repeat) return true;
+      const S = this.renderer.shoulder;
+      S.front = !S.front;
+      if (S.front) {
+        S.backYaw = S.yaw;
+        S.backPitch = S.pitch;
+        S.yaw = (world.player.facing || 0) + Math.PI;
+        S.pitch = 0.22;
+      } else if (S.backYaw != null) {
+        S.yaw = S.backYaw;
+        S.pitch = S.backPitch;
+      }
+      if (this.actions.shoulderTip && S.front) this.actions.shoulderTip('Looking at your hero. Move the mouse to turn round them, the wheel to come closer; F again (or a strike) to go back.');
       return true;
     }
     if (key === 'shift') {

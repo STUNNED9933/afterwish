@@ -125,7 +125,7 @@ export class Renderer {
     this.shake = 0;
     // (0.85) over the shoulder, while incarnate: on (wanted), k (0..1, eased), yaw (the way you face, as the
     // game's angles: 0 is +x, toward +z), pitch (0 looks far ahead, 1 at your feet)
-    this.shoulder = { on: false, k: 0, yaw: -Math.PI / 2, pitch: 0.45 };
+    this.shoulder = { on: false, k: 0, yaw: -Math.PI / 2, pitch: 0.45, dist: 1, front: false }; // (1.9.42) dist: zoomed in or out (the wheel); front: looking at your hero's face (F)
 
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -3276,7 +3276,7 @@ export class Renderer {
     this.syncChampion('me', h, world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z); // (1.9.35)
     this.syncMantle(h, !!p.regalia && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
     // (0.89) over the shoulder, standing still and not fighting: turn to where you look
-    if (this.shoulder.on && !p.moving && p.targetId == null) {
+    if (this.shoulder.on && !p.moving && p.targetId == null && !this.shoulder.front) { // (1.9.42) not while you look at yourself
       this.shoulderFace = this.shoulderFace == null ? p.facing : this.shoulderFace;
       let da = this.shoulder.yaw - this.shoulderFace;
       da = Math.atan2(Math.sin(da), Math.cos(da));
@@ -4421,8 +4421,10 @@ export class Renderer {
       const hp = this.hero && this.hero.group ? this.hero.group.position : heroPos;
       const fx = dCosR(S.yaw), fz = dSinR(S.yaw);
       const rx = -fz, rz = fx; // to the right
-      let back = 5.2;
-      const up = 2.3 + 1.6 * S.pitch, side = 0.75;
+      // (1.9.42) zoomed in (to see your hero up close) or out (to see a night's enemies coming): the wheel
+      const Z = S.dist || 1;
+      let back = 5.2 * Z;
+      const up = (2.3 + 1.6 * S.pitch) * (0.5 + 0.5 * Z) + (Z > 1 ? 2.2 * (Z - 1) * S.pitch : 0), side = 0.75 * Math.min(1, Z);
       // (0.91) a wall, a pillar or a house between you and the camera: the camera comes in front of it
       if (world.navFree && world.map) {
         for (let d = 0.6; d <= back; d += 0.3) {
@@ -4448,8 +4450,8 @@ export class Renderer {
       this.camera.updateProjectionMatrix();
       if (this.scene.fog) {
         if (this.fogTop == null) this.fogTop = { near: this.scene.fog.near, far: this.scene.fog.far };
-        this.scene.fog.near = lerp(this.fogTop.near, 22, e);
-        this.scene.fog.far = lerp(this.fogTop.far, 70, e);
+        this.scene.fog.near = lerp(this.fogTop.near, 22 * Math.max(1, Z), e);
+        this.scene.fog.far = lerp(this.fogTop.far, 70 * Math.max(1, Z), e);
       }
     } else {
       this.camera.position.set(top.x, top.y, top.z);

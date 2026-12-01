@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Look at your hero; zoom over the shoulder (1.9.42)
+
+Walking the keep (**V**) or in the Seraph (**Y**):
+- **The mouse wheel zooms** from a close-up of your hero out to a wide view, so you can see a night's enemies coming.
+- **F turns the camera round to look at your hero's face.** They stop turning away from you; move the mouse to circle round them. **F** again, or a strike, puts you back behind them.
+
 ### Three-minute Nightmares; Dimension Step as a true ultimate; the Champion's wings beat (1.9.41)
 
 - **Nightmare boss fights last about 3 minutes** (were 5 to 10). They still pay Essence for every point of damage.

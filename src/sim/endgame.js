@@ -39,7 +39,10 @@ export const NIGHTMARE_IMMORTAL = 4;
  * armor, which still reduces it), by how long it is wound up: 20% for a quick one (0.5 s or less) to 50% for a long,
  * telegraphed one (1.5 s or more). A volley shares it between its shots.
  */
-export const NIGHTMARE_BLOW = { min: 0.2, max: 0.5, from: 0.5, to: 1.5 };
+// (1.9.49) After armour now (before it, endgame armour let only an eighth of the 50% through). Armour still softens it
+// by up to `soften` (a quarter), and in Nightmare no one hit takes more than `cap` of max health: two of the big ones
+// and a mistake, not one.
+export const NIGHTMARE_BLOW = { min: 0.12, max: 0.45, from: 0.5, to: 1.5, soften: 0.25, cap: 0.6 };
 export const nightmareBlow = (windup) => {
   const B = NIGHTMARE_BLOW, k = Math.max(0, Math.min(1, ((windup || 0) - B.from) / (B.to - B.from)));
   return B.min + (B.max - B.min) * k;

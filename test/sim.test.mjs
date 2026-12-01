@@ -7184,7 +7184,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
 {
   const { geared } = await import('./balance.mjs');
   const { nightmareBlow } = await import('../src/sim/endgame.js');
-  check('Nightmare (1.9.28): a blow is 20% of max health wound up 0.5 s, 35% at 1 s, 50% at 1.5 s and longer', Math.abs(nightmareBlow(0.3) - 0.2) < 1e-9 && Math.abs(nightmareBlow(1) - 0.35) < 1e-9 && Math.abs(nightmareBlow(2) - 0.5) < 1e-9);
+  check('Nightmare (1.9.49): a blow is 12% of max health wound up 0.5 s, 28.5% at 1 s, 45% at 1.5 s and longer', Math.abs(nightmareBlow(0.3) - 0.12) < 1e-9 && Math.abs(nightmareBlow(1) - 0.285) < 1e-9 && Math.abs(nightmareBlow(2) - 0.45) < 1e-9);
   const mk = (tier, ad) => {
     const w = new World({ seed: 61, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: tier }) });
     if (ad) { w.player.stats.ad = ad; w.player.powAd = ad; }
@@ -7197,10 +7197,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const p = w.player;
     p.hp = p.stats.maxHp;
     w.hitPlayer(1, { parryable: false, blowPct: 0.35 });
-    return { lost: p.stats.maxHp - p.hp, want: 0.35 * p.stats.maxHp * (100 / (100 + p.stats.armor)) * (1 - w.mods.dmgTaken) };
+    return { lost: p.stats.maxHp - p.hp, want: 0.35 * p.stats.maxHp * (1 - 0.25 * (1 - 100 / (100 + p.stats.armor))) * (1 - w.mods.dmgTaken) }; // (1.9.49) after armour, softened by at most a quarter
   };
   const b6 = blow(6), b5 = blow(5);
-  check('Nightmare (1.9.28): a weak blow still takes its share of max health, after armor', Math.abs(b6.lost - b6.want) <= 2 && b5.lost < 10, `${Math.round(b6.lost)} of ${Math.round(b6.want)}; on V ${Math.round(b5.lost)}`);
+  check('Nightmare (1.9.49): a weak blow still takes its share of max health, armour softening it by at most a quarter', Math.abs(b6.lost - b6.want) <= 2 && b5.lost < 10, `${Math.round(b6.lost)} of ${Math.round(b6.want)}; on V ${Math.round(b5.lost)}`);
   // every enemy rises with the strongest hero's damage
   const foeHp = (ad) => {
     const w = mk(6);
@@ -7674,5 +7674,18 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'claimAllBounties' }); w.runCommands();
   const ev = w.events.find((e) => e.type === 'bountiesClaimed');
   check('Bounty Board (1.9.48): take every finished job\'s reward at once', ev && ev.n >= n0 && p.bounties.every((b) => !b.done) && ((p.misc.fragment || 0) >= f0), JSON.stringify(ev));
+}
+{
+  // (1.9.49) Nightmare blows land after armour (softened by at most a quarter), and none takes more than 60%
+  const { geared: gn } = await import('./balance.mjs');
+  const { NIGHTMARE_TIER: NT } = await import('../src/sim/endgame.js');
+  const w = new World({ seed: 2, mode: 'explore', cls: 'warrior', save: gn('warrior', 100, 5) });
+  w.worldTier = () => NT;
+  const p = w.player, max = p.stats.maxHp;
+  const hit = (raw, blowPct) => { p.hp = max; p.dead = false; p.iframes = 0; p.dashT = 0; p.parryT = 0; w.hitPlayer(raw, { parryable: false, blowPct }); return (max - p.hp) / max; };
+  const big = hit(1, 0.45), quick = hit(1, 0.12), huge = hit(1e9, 0.45);
+  check('Nightmare (1.9.49): a big wound-up blow takes about a third of max health through endgame armour', big > 0.3 && big < 0.4, big.toFixed(3));
+  check('Nightmare (1.9.49): a quick blow takes about a tenth', quick > 0.08 && quick < 0.12, quick.toFixed(3));
+  check('Nightmare (1.9.49): no single hit takes more than 60% (never a one-shot from full)', huge <= 0.6001 && p.hp > 0, huge.toFixed(3));
 }
 process.exit(failed ? 1 : 0);

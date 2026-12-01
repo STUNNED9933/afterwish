@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nightmare bosses hit like they mean it, but never one-shot you (1.9.49)
+
+- **A Nightmare blow now takes its share of your health after armour.** Before, the 20–50% was applied before armour, and endgame armour let only about an eighth of it through, so a "50%" hit took roughly 6%.
+- Now a quick hit takes about **10%** of your max health, and a big, long-telegraphed one about **35%**. Armour still helps, softening the hit by up to a quarter.
+- **No single hit in Nightmare takes more than 60% of your max health**, so from full health you're never one-shot. Two big hits and a careless third will still knock you out.
+- About the boss streak: it adds **+10% gear per boss, up to +50%**, and is lost on a knock-out. It counts toward the number of ordinary gear drops only. **Eternal drops don't use it**: they have their own chance, plus 2% for every Granted kill without one.
+
 ### A quest list you choose; progress as it happens; claim every bounty at once (1.9.48)
 
 - **Two tabs: Focus and All.**

@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -4342,9 +4342,17 @@ export class World {
       }
       this.emit('unparryable', { x: p.x, z: p.z });
     }
-    // (1.9.28) Nightmare: a blow takes at least its share of max health (20% to 50% by its wind-up), before armor
-    if (blowPct > 0 && this.worldTier() === NIGHTMARE_TIER) rawDamage = Math.max(rawDamage, blowPct * p.stats.maxHp);
-    return this.takeDamage(Math.max(1, Math.round(rawDamage * (100 / (100 + p.stats.armor)) * (1 - m.dmgTaken))), src, false);
+    const af = 100 / (100 + p.stats.armor);
+    let dealt = rawDamage * af * (1 - m.dmgTaken);
+    if (this.worldTier() === NIGHTMARE_TIER) {
+      // (1.9.28, 1.9.49) Nightmare: a blow takes at least its share of max health (12% quick, 45% wound up 1.5 s), after
+      // armour, which softens that by at most a quarter; and no single hit takes more than 60%, so a full-health hero
+      // is never one-shot
+      const B = NIGHTMARE_BLOW;
+      if (blowPct > 0) dealt = Math.max(dealt, blowPct * p.stats.maxHp * (1 - B.soften * (1 - af)) * (1 - m.dmgTaken));
+      dealt = Math.min(dealt, B.cap * p.stats.maxHp);
+    }
+    return this.takeDamage(Math.max(1, Math.round(dealt)), src, false);
   }
 
   /** A Reflective elite's mirror breaks (0.42): for 6 seconds it reflects nothing and takes 20% more. */

@@ -185,6 +185,9 @@ function nmOpen(save) {
   return !!save && ((save.tierMax || 0) >= NIGHTMARE_TIER || Object.keys(save.nightmareKills || {}).length > 0);
 }
 
+/** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
+const KEEP_AUTO = { wait: 8 };
+
 export class World {
   /**
    * @param {object} opts
@@ -1044,6 +1047,7 @@ export class World {
       else if (c.type === 'keepArm') this.keepArm(c.id);
       else if (c.type === 'keepLearn') this.keepLearn(c.id, c.skill, c.slot);
       else if (c.type === 'keepRaids') this.keepRaidsSet(c.on); // (0.86)
+      else if (c.type === 'keepAutoNight') this.keepAutoNightSet(c); // (1.9.53)
       else if (c.type === 'keepDismiss') this.keepDismiss(c.id);
       else if (c.type === 'keepBless') this.keepBless(c.id);
       else if (c.type === 'keepTrade') this.keepTrade(c.dir, c.n); // (0.96) n lots at once
@@ -7795,6 +7799,39 @@ export class World {
     this.raidT = null;
     this.emit('keepRaidsSet', { on: k.raidsOn });
   }
+  /**
+   * (1.9.53) Keep going: the next Night is called by itself after one is held (KEEP_AUTO.wait seconds later, so the
+   * morning's spoils can be read), until a Night held with fewer than `stars` stars, Night `stop` (0: the last), or a
+   * Night lost. { on, stop, stars } as far as given; { halt: true } stops the one counting down (and leaves it on).
+   */
+  keepAutoNightSet(c) {
+    const k = this.player.keep;
+    if (!k) return;
+    const A = k.autoNight || (k.autoNight = { on: false, stop: 0, stars: 3 });
+    if (c.halt) {
+      if (this.tide && this.tide.autoNext) {
+        this.tide.autoNext = null;
+        this.emit('autoNight', { what: 'halted' });
+      }
+      return;
+    }
+    if (c.on !== undefined) A.on = !!c.on;
+    if (c.stop !== undefined) A.stop = Math.max(0, Math.min(NIGHT.max, Math.floor(Number(c.stop)) || 0));
+    if (c.stars !== undefined) A.stars = Math.max(0, Math.min(3, Math.floor(Number(c.stars)) || 0));
+    if (!A.on && this.tide && this.tide.autoNext) this.tide.autoNext = null;
+    this.emit('keepAutoNightSet', { on: A.on, stop: A.stop, stars: A.stars });
+  }
+  /** (1.9.53) After a Night held: the next one to call by itself, or why not (null when Keep going is off). */
+  autoNightAfter(L, starCount) {
+    const A = this.player.keep.autoNight;
+    if (!A || !A.on) return null;
+    const next = L + 1;
+    if (starCount < A.stars) return { stop: 'stars', n: starCount, want: A.stars };
+    if (next > NIGHT.max) return { stop: 'last' };
+    if (A.stop && next > A.stop) return { stop: 'at', at: A.stop };
+    return { next };
+  }
+
   /** (0.86) Can raids come: a keep with heroes that has held a night, raids not turned off. */
   raidsCan() {
     const k = this.player.keep;
@@ -7956,7 +7993,19 @@ export class World {
     const t = this.tide;
     if (t.state !== 'on') {
       t.after = (t.after || 0) + dt;
-      if (t.after > 10) this.tide = null;
+      if (t.autoNext) {
+        // (1.9.53) Keep going: the next Night, once the morning has been read (and only while the keeper is still here)
+        if (!this.inKeep() || this.player.dead || this.wrecked('hearth')) {
+          t.autoNext = null;
+          this.emit('autoNight', { what: 'halted' });
+        } else if (t.after >= KEEP_AUTO.wait) {
+          const L = t.autoNext;
+          this.tide = null;
+          this.keepTideStart(L);
+          return;
+        }
+      }
+      if (t.after > 10 && !t.autoNext) this.tide = null;
       return;
     }
     for (const c in t.mcd) if (t.mcd[c] > 0) t.mcd[c] = Math.max(0, t.mcd[c] - dt);
@@ -8145,7 +8194,7 @@ export class World {
       this.statueXp(STATUE.held * STATUE.kill(L, null) * (t.raid ? 0.35 : 1) * (L >= k.statue.lvl - 2 ? 1 : STATUE.low));
     }
     if (t.raid) return this.raidEnd(won, wrecked, L);
-    if (!won) return this.emit('tideEnd', { won: false, wrecked, level: L });
+    if (!won) return this.emit('tideEnd', { won: false, wrecked, level: L, autoStop: this.player.keep.autoNight && this.player.keep.autoNight.on ? { stop: 'lost' } : null });
     // (0.82.1) a held night: the keep's people mend a quarter of every building by morning, free
     for (const b of BUILD_IDS) {
       if (k.builds[b] == null) continue;
@@ -8203,7 +8252,10 @@ export class World {
     }
     k.stone += salvaged;
     this.keepEvent('tide');
-    this.emit('tideEnd', { won: true, faith, stone, wrecked, level: L, sigils, gear: got, salvaged, auto, first, stars, newStars, omen: t.omen, omen2: t.omen2, stolen: t.stolen - t.caught, caught: t.caught, boss: t.boss });
+    // (1.9.53) Keep going: call the next one by itself, or say why it stops here
+    const go = this.autoNightAfter(L, starCount);
+    if (go && go.next) t.autoNext = go.next;
+    this.emit('tideEnd', { won: true, faith, stone, wrecked, level: L, sigils, gear: got, salvaged, auto, first, stars, newStars, omen: t.omen, omen2: t.omen2, stolen: t.stolen - t.caught, caught: t.caught, boss: t.boss, autoNext: go && go.next ? go.next : 0, autoWait: KEEP_AUTO.wait, autoStop: go && go.stop ? go : null });
   }
 
   /** Damage to a building (a ward stops it). */

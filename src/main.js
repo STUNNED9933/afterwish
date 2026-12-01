@@ -1864,6 +1864,21 @@ function start(hot = {}) {
     raidRow.innerHTML = `<span><b>Raids</b>: ${k.nightMax ? `smaller than a night (Night ${raidLevel(k)}, one wave), they come every ${RAID.every[0] / 60}–${RAID.every[1] / 60} minutes while you are here, and every ${RAID.awayEvery} hours you are away your heroes meet one alone. Each held pays about a third of a night, and sometimes Hero gear.` : 'once you have held a night, the Unmade will raid the keep now and then.'}${k.raids ? ` Held so far: ${k.raids}.` : ''}</span>`;
     raidRow.appendChild(keepBtn(k.raidsOn !== false ? 'Raids on' : 'Raids off', () => applyNow({ type: 'keepRaids', on: k.raidsOn === false }), { primary: k.raidsOn !== false, title: k.raidsOn !== false ? 'Turn raids off (in the keep and while away)' : 'Turn raids on' }));
     night.appendChild(raidRow);
+    // (1.9.53) Keep going: the next Night called by itself after one is held, until a stop
+    {
+      const A = k.autoNight || { on: false, stop: 0, stars: 3 };
+      const row = document.createElement('div');
+      row.className = 'keep-troop auto-night';
+      const top = Math.min(NIGHT.max, k.nightMax + 1);
+      const stops = [0, ...[...new Set([top, top + 5, top + 10, 40, 50, 60, 75, 100].filter((n) => n > lvl && n <= NIGHT.max))].sort((a, b) => a - b)];
+      row.innerHTML = `<span><b>Keep going</b>: when a Night is held, call the next one ${8} seconds later, by itself.
+        <span class="an-opts">Stop after Night <select data-k="stop">${stops.map((n) => `<option value="${n}" ${A.stop === n ? 'selected' : ''}>${n ? n : `${NIGHT.max} (the last)`}</option>`).join('')}${A.stop && !stops.includes(A.stop) ? `<option value="${A.stop}" selected>${A.stop}</option>` : ''}</select>
+        or if a Night is held with <select data-k="stars"><option value="3" ${A.stars === 3 ? 'selected' : ''}>fewer than 3 stars</option><option value="2" ${A.stars === 2 ? 'selected' : ''}>fewer than 2 stars</option><option value="0" ${A.stars === 0 ? 'selected' : ''}>any stars (never)</option></select>.
+        A Night lost always stops it.</span></span>`;
+      for (const sel of row.querySelectorAll('select')) sel.addEventListener('change', () => applyNow({ type: 'keepAutoNight', [sel.dataset.k]: Number(sel.value) }));
+      row.appendChild(keepBtn(A.on ? 'Keep going: on' : 'Keep going: off', () => applyNow({ type: 'keepAutoNight', on: !A.on }), { primary: A.on, title: A.on ? 'Stop calling Nights by themselves' : 'Call each next Night by itself' }));
+      night.appendChild(row);
+    }
     const deepNote = lvl > NIGHT.deep ? `<p><b>A deep Night.</b> Past Night ${NIGHT.deep} the Unmade grow slowly but bring new kinds, two omens and (from 40) a sixth wave. Each Night held past ${NIGHT.deep} teaches the Lodge and the Bastion more: a level of training per three, a point of arming per four. Immortal gear won here is <b>Starforged</b>: a fifth stronger, with a fourth line.</p>` : '';
     brief.innerHTML = `${deepNote}${oms.map((om) => `<p><b class="omen">Omen: ${OMENS[om].name}</b> (+${Math.round(OMENS[om].pay * 100)}% pay). ${OMENS[om].desc}</p>`).join('')}${kinds.size ? `<p>${[...kinds].map((f) => `<b>${FOES[f].name}</b>: ${FOES[f].desc}`).join('<br>')}</p>` : ''}<p>${star(1, 'Hold the keep')} ${star(2, 'No hall wrecked')} ${star(4, 'No hero falls')}<br><small>Each star won for the first time pays ${NIGHT.starSigils(lvl)} Sigils; all three in one night, an extra piece of Hero gear.</small></p>`;
     night.appendChild(brief);
@@ -4731,6 +4746,29 @@ function start(hot = {}) {
     if (box) box.classList.add('hidden');
   }
 
+  /** (1.9.53) Keep going's countdown to the next Night, with a button to stop it (n 0: take it away). */
+  let autoNightTimer = null;
+  function autoNightCount(n, secs = 8) {
+    clearInterval(autoNightTimer);
+    let el = $('auto-night-count');
+    if (!n) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'auto-night-count';
+      el.innerHTML = '<span></span><button type="button" class="ghost tiny">Stop</button>';
+      el.querySelector('button').addEventListener('click', () => { applyNow({ type: 'keepAutoNight', halt: true }); autoNightCount(0); });
+      document.body.appendChild(el);
+    }
+    const end = performance.now() + secs * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+      el.querySelector('span').innerHTML = `Keep going: <b>Night ${n}</b> in ${left} s`;
+      if (left <= 0) autoNightCount(0);
+    };
+    tick();
+    autoNightTimer = setInterval(tick, 250);
+  }
+
   /** (1.9.50) The pause menu's two pages: the short menu, and every setting in sections. */
   let pauseIn = 'main';
   function pauseView(v) {
@@ -6852,10 +6890,23 @@ function start(hot = {}) {
           hud.banner((ev.first ? `Night ${ev.level} held` : 'Morning') + stars, `The keep held.${ev.newStars ? ` ${ev.newStars} new star${ev.newStars > 1 ? 's' : ''}!` : ''}${ev.boss ? ' The Tidecaller fell.' : ''}${ev.stolen ? ` ${ev.stolen} thie${ev.stolen > 1 ? 'ves' : 'f'} got away.` : ''} +${ev.faith.toLocaleString()} Faith, +${ev.stone} Wishstone, +${ev.sigils} Sigil${ev.sigils > 1 ? 's' : ''}.${ev.wrecked.length ? ` Wrecked: ${ev.wrecked.join(', ')} (mend at the Hearth).` : ''}${ev.first && ev.level < NIGHT.max ? ` Night ${ev.level + 1} is open.` : ''}`);
           if (gear || ev.salvaged) gearToast(`${gear ? `Hero gear for the Armory: ${gear}` : 'No Hero gear kept'}${ev.salvaged ? ` (${ev.auto ? `${ev.auto} broken down as you chose` : 'the Armory was full'}: +${ev.salvaged} Wishstone)` : ''}`);
           if ((ev.gear || []).some((g) => g.r >= 6)) sfx.eternal();
+          if (ev.autoNext) autoNightCount(ev.autoNext, ev.autoWait); // (1.9.53) Keep going
         } else {
           sfx.denied();
           hud.banner('The Hearth went dark', `The night is lost.${ev.wrecked.length ? ` Wrecked: ${ev.wrecked.join(', ')}.` : ''} Nobody was taken. Walk to the Hearth and choose "Mend the keep" (Wishstone) before the next night; the board's wishes pay Wishstone.`);
         }
+        if (ev.autoStop) {
+          // (1.9.53) why Keep going stopped here
+          const why = { stars: `Night ${ev.level} was held with ${ev.autoStop.n} star${ev.autoStop.n === 1 ? '' : 's'}, fewer than ${ev.autoStop.want}`, last: 'that was the last Night there is', at: `you asked it to stop after Night ${ev.autoStop.at}`, lost: 'the night was lost' }[ev.autoStop.stop];
+          if (why) hud.feedText(`Keep going stopped: ${why}.`);
+        }
+        if (mode === 'talk') renderTalk();
+        break;
+      case 'autoNight':
+        if (ev.what === 'halted') { autoNightCount(0); hud.feedText('Keep going: the next Night was not called.'); }
+        break;
+      case 'keepAutoNightSet':
+        if (!ev.on) autoNightCount(0);
         if (mode === 'talk') renderTalk();
         break;
       // (0.81) the keep's heroes, halls and miracles

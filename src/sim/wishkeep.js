@@ -821,6 +821,9 @@ export function cleanKeep(raw) {
     stars: Object.fromEntries(Object.entries(raw.stars && typeof raw.stars === 'object' ? raw.stars : {}).filter(([L]) => int(L, 0, 0, NIGHT.max) >= 1).map(([L, v]) => [int(L, 1, 1, NIGHT.max), int(v, 0, 0, 7)])),
     bosses: int(raw.bosses), // (0.84) Tidecallers felled
     raidsOn: raw.raidsOn !== false, // (0.86) surprise raids in the keep (the keeper may turn them off)
+    // (1.9.53) Keep going: after a Night is held, the next is called by itself, until a Night held with fewer stars than
+    // `stars`, or Night `stop` (0: the last there is), or a Night lost
+    autoNight: { on: !!(raw.autoNight && raw.autoNight.on), stop: int(raw.autoNight && raw.autoNight.stop, 0, 0, NIGHT.max), stars: int(raw.autoNight && raw.autoNight.stars, 3, 0, 3) },
     raids: int(raw.raids), // (0.86) raids held
     raidAcc: Math.max(0, Math.min(24, Number(raw.raidAcc) || 0)), // (0.86) hours away not yet met by a raid
     raidsDue: int(raw.raidsDue, 0, 0, 3), // (0.86) raids the heroes met while you were away, fought when you come

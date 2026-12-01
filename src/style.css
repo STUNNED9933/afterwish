@@ -1957,3 +1957,9 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 @keyframes lb-sweep { 0% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
 @keyframes lb-breathe { 50% { box-shadow: 0 0 22px rgba(210, 170, 255, 0.95), 0 0 44px rgba(140, 80, 240, 0.55), inset 0 1px 6px rgba(0, 0, 0, 0.5); } }
 @keyframes lb-lit { 0% { transform: scale(1.06); box-shadow: 0 0 40px 10px rgba(255, 236, 190, 0.9); } 100% { transform: none; } }
+
+/* (1.9.53) Keep going */
+.auto-night .an-opts { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 2; }
+.auto-night select { padding: 3px 26px 3px 8px !important; font-size: 13px !important; }
+#auto-night-count { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 8; display: flex; gap: 12px; align-items: center; padding: 8px 10px 8px 16px; border-radius: 8px; background: rgba(10, 13, 22, 0.88); border: 1px solid rgba(242, 200, 96, 0.5); font: 600 14px var(--body); color: var(--bone); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); }
+#auto-night-count b { color: #ffe3a0; }

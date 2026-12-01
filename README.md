@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Call the Night: Keep going (1.9.53)
+
+- **A new "Keep going" switch in the Call the Night card.** When a Night is held, the next one is called by itself 8 seconds later. That's long enough to read the morning's spoils, and a countdown with a **Stop** button shows at the top of the screen.
+- **It stops when:**
+  - a Night is held with **fewer than 3 stars**, or fewer than 2, or never (you choose);
+  - after the Night you choose (or at the last Night there is);
+  - a Night is lost, you leave the keep, or the Hearth is wrecked.
+
+  The feed says why it stopped.
+- Stop only holds back the Night counting down; the switch stays on for the next time.
+
 ### The Way Down and the Way Up, remade (1.9.52)
 
 - **The Way Down** is a whirlpool in the ground. Violet arms spiral into a black middle, seven shards of black stone lean over its rim, and motes of light are drawn in and down. Standing in it, the spin quickens and the shards sink.

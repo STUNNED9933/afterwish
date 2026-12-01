@@ -7701,4 +7701,27 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   };
   check('Nightmare (1.9.50): a knock-out keeps every stack of the boss streak; on tier V it still ends it', down(NT2) === 4 && down(5) === 0, `${down(NT2)} / ${down(5)}`);
 }
+{
+  // (1.9.53) Keep going: a Night held calls the next by itself, until fewer stars than asked, or the Night to stop at
+  const { geared: gk } = await import('./balance.mjs');
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: gk('warrior', 100, 6) });
+  w.player.lives = { archer: { prim: [6, 7, 8, 9, 10], et: ['ring'], gr: [], wish: 100 } };
+  w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands();
+  const k = w.player.keep;
+  k.nightMax = 10;
+  w.command({ type: 'keepAutoNight', on: true, stop: 13, stars: 3 }); w.runCommands();
+  const hold = (fell = 0) => { w.tide.fell = fell; w.tideEnd(true); for (let i = 0; i < 60 * 9; i++) w.step(CONFIG.TICK); return w.tide && w.tide.state === 'on' ? w.tide.level : 0; };
+  w.command({ type: 'keepTide', level: 11 }); w.runCommands();
+  const a = hold(), b = hold(), c = hold();
+  check('Keep going (1.9.53): Nights 12 and 13 are called by themselves, and it stops after 13 as asked', a === 12 && b === 13 && c === 0, `${a} ${b} ${c}`);
+  w.command({ type: 'keepTide', level: 5 }); w.runCommands();
+  const d = hold(1);
+  w.command({ type: 'keepAutoNight', stars: 2 }); w.runCommands();
+  w.command({ type: 'keepTide', level: 5 }); w.runCommands();
+  const e = hold(1);
+  check('Keep going (1.9.53): a hero falling (two stars) stops it on "fewer than 3", not on "fewer than 2"', d === 0 && e === 6, `${d} ${e}`);
+  w.command({ type: 'keepAutoNight', halt: true }); w.runCommands();
+  for (let i = 0; i < 60 * 9; i++) w.step(CONFIG.TICK);
+  check('Keep going (1.9.53): Stop holds the next one back, and the setting stays on', k.autoNight.on && (!w.tide || w.tide.level === 6));
+}
 process.exit(failed ? 1 : 0);

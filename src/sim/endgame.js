@@ -55,6 +55,14 @@ export const nightmareBlow = (windup) => {
  * A boss pays Eternity Essence for the damage it took, as that damage would on the Zenith: the stronger you are, the
  * more you earn a minute.
  */
+/** (1.9.35) How many on each class's Nightmare board are its Champions (and wear the Champion's look). */
+export const NM_CHAMPIONS = 3;
+/** (1.9.35) The Champion's look by place: its colours, and what it is called. */
+export const CHAMPION_LOOKS = {
+  1: { name: 'Nightmare Champion', main: 0xffd36a, edge: 0xff3a5a, motes: 90 },
+  2: { name: 'Nightmare Champion', main: 0xd8e4ff, edge: 0xa45cff, motes: 72 },
+  3: { name: 'Nightmare Champion', main: 0xffb08a, edge: 0xff5a8a, motes: 60 },
+};
 export const NIGHTMARE_FIGHT = { boss: 300, final: 420, primordial: 480, granted: 600, bars: 100, calib: 30, warm: 10, mob: 3, elite: 7 }; // (calib: watched this long, judged from `warm` on, past the ramp-up)
 /** (1.9.30) The Primordials' bars on any tier (their health in one bar barely moved). */
 export const PRIMORDIAL_BARS = 100;

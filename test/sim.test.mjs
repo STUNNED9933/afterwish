@@ -7200,6 +7200,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const got = (w.player.eternalEssence || 0) - e0;
   const want = Math.round(((boss ? boss.maxHp - 1 : 0) / w.zenithHp()) * zenithEssencePerKill() * 100) / 100;
   check('Nightmare (1.9.30): it pays Essence for the damage done to it, as that damage would on the Zenith', boss && Math.abs(got - want) < 0.011 && want > 0, `${got} (expected ${want})`);
+  check('Nightmare (1.9.35): your best single fight is kept with your hero', w.player.nmBest && w.player.nmBest.ess === got && w.toSave().nmBest.ess === got, JSON.stringify(w.player.nmBest));
   {
     const d = mk(6);
     d.player.bossDps = 40000000;
@@ -7239,6 +7240,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const foe = pw.enemies.find((e) => !e.def.boss);
     if (foe) pw.hitEnemy(foe, 5, { canCrit: false, source: 'test' });
     check('boss meter (1.9.34): only bosses keep one', foe && !foe.meter);
+    check('boss meter (1.9.35): with each hero\'s damage a minute', m && m.every((r) => r[3] > 0), JSON.stringify(m));
+    const { nightmareRank } = await import('../src/ui/nmrank.js');
+    const r3 = nightmareRank(1000), r46 = nightmareRank(10 ** 4.6);
+    check('Nightmare rank (1.9.35): ten times its power of ten, with a band to name it', r3.rank === 30 && r3.band.name === 'Abyssal' && r46.rank === 46 && r46.band.name === 'Cataclysm' && nightmareRank(1).rank === 1);
   }
   {
     // everything else: at least a few seconds of your damage, never a one-shot

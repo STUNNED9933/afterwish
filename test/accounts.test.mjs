@@ -283,5 +283,38 @@ function idToken(claims, key = privateKey) {
   check('Breach weekly board (1.9.17): each week starts fresh; the all-time board keeps the best', w8.length === 2 && w8[0].name === 'Xi' && w8[0].best === 12 && w8[1].best === 9 && w7.length === 0 && st.breachTop()[0].name === 'Wen');
 }
 
+// (1.9.35) the Nightmare board: per class, best single fight, written by the server's own fight
+{
+  let t = 7e12;
+  const st = new AccountStore(tmp(), { now: () => t++ });
+  const a = st.signIn('google', 'g-n1', 'Ana'), b = st.signIn('google', 'g-n2', 'Bo'), c = st.signIn('google', 'g-n3', 'Cy');
+  st.nmRecord(a.id, 'mage', 120.5, 'The Quiet');
+  st.nmRecord(b.id, 'mage', 300, 'The Warden');
+  st.nmRecord(c.id, 'rogue', 50, 'The Mycelord');
+  st.nmRecord(b.id, 'mage', 90, 'The Warden'); // a lower one never lowers it
+  st.putChar(c.id, 'mage', { level: 100, nmBest: { ess: 99999, boss: 'x' } }); // a save's claim is not the board
+  const tops = st.nmTops(10);
+  check('Nightmare board (1.9.35): one board a class, best first, never lowered, never from a save', tops.mage && tops.mage.length === 2 && tops.mage[0].name === 'Bo' && tops.mage[0].ess === 300 && tops.mage[1].ess === 120.5 && tops.rogue.length === 1 && !tops.mage.some((r) => r.name === 'Cy'), JSON.stringify(tops));
+}
+{
+  const store = new AccountStore(tmp());
+  const a = store.signIn('google', 'g-n4', 'Nia');
+  store.importOnce(a.id, { archer: geared('archer', 60, 3) }, { gold: 0, tickets: 0 }, cleanSave);
+  const token = store.newSession(a.id);
+  const inbox = new Map();
+  const sw = new ServerWorld({ send: (cn, m) => inbox.get(cn).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Test', seed: 5, accounts: store, requireAccount: true });
+  const cn = {};
+  inbox.set(cn, []);
+  sw.message(cn, { t: 'hello', v: NET_VERSION, pass: 'stun', name: 'Nia', cls: 'archer', session: token, save: geared('archer', 60, 3) });
+  const pl = [...sw.players.values()][0];
+  const w = pl.copy.world, h = w.heroByPid(pl.pid);
+  w.as(h, () => w.emit('nightmareEssence', { n: 77.7, name: 'The Quiet', cls: 'archer', best: true }));
+  sw.tick();
+  sw.roster();
+  const r = inbox.get(cn).filter((m) => m.t === 'roster').pop();
+  const me = r && r.players.find((x) => x.pid === pl.pid);
+  check('Nightmare board (1.9.35): the server writes it when its fight pays, and its top three wear the Champion\'s look', r && r.nmTop && r.nmTop.archer && r.nmTop.archer[0].name === 'Nia' && r.nmTop.archer[0].ess === 77.7 && !('id' in r.nmTop.archer[0]) && me && me.champ === 1, JSON.stringify(r && { nm: r.nmTop, me }));
+}
+
 console.log(`\n${pass} passed, ${failed} failed`);
 if (failed) process.exit(1);

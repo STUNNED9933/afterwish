@@ -339,6 +339,8 @@ export function buildMap(id, custom = null) {
     if (id === 'town' && NPCS.odile) obstacles.push({ kind: 'decor', what: 'stall', shape: 'box', id: 'stall', x: NPCS.odile.at[0] - 1.8, z: NPCS.odile.at[1] - 0.6, hw: 1.15, hd: 0.7, rot: 0, r: 1.4 });
     // The bounty board (0.33)
     if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.6, pickR: 1.3 });
+    // (1.9.35) the Nightmare Board: each class's best single Nightmare fights, and its Champions
+    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: 3.5, z: -3.5, r: 0.6, pickR: 1.4 });
     // (0.59) The Echo Ring's stones: wake the Ring from Haven. (0.61) On the west side, opposite the road
     // out and well clear of the Waygate; you walk into the circle (it blocks nobody) and press G.
     if (id === 'town') obstacles.push({ kind: 'ring', shape: 'circle', id: 'ringstones', name: 'The Echo Ring', x: -15.2, z: -0.4, r: 2.3, pickR: 3.2, soft: true });

@@ -7,7 +7,7 @@
 // server/src/world-do.js feeds it connections and messages, and test/shards.test.mjs drives it in Node.
 // Each copy is an ordinary World (the same rules as single player); a hero who leaves one is moved
 // to another by goMap's travelHook, carried across in their save.
-import { primordialsOf, emberOf } from '../sim/endgame.js';
+import { primordialsOf, emberOf, NM_CHAMPIONS } from '../sim/endgame.js';
 import { steadyRatings } from '../power.js';
 import { World } from '../sim/world.js';
 import { CLASSES } from '../sim/classes.js';
@@ -562,6 +562,22 @@ export class ServerWorld {
         this.breachTopList = [];
       }
     }
+    // (1.9.35) the Nightmare boards, one a class; their top three are its Champions
+    if (this.accounts && this.accounts.nmTops && (!this.nmTopAt || this.ticks - this.nmTopAt > 1200)) {
+      this.nmTopAt = this.ticks;
+      try {
+        this.nmTopList = this.accounts.nmTops(10);
+      } catch {
+        this.nmTopList = {};
+      }
+    }
+    const nmFull = this.nmTopList || {};
+    const champOf = new Map(); // `${accountId}:${cls}` -> place (1..3)
+    const nmTop = {};
+    for (const [cls, list] of Object.entries(nmFull)) {
+      list.slice(0, NM_CHAMPIONS).forEach((r, i) => champOf.set(`${r.id}:${cls}`, i + 1));
+      nmTop[cls] = list.map(({ id, ...r }) => r); // (account ids stay on the server)
+    }
     const breachTop = this.breachTopList || [];
     const breachWeek = this.breachWeekList || [];
     const players = [...this.players.values()].filter((o) => !o.alone).map((o) => {
@@ -569,17 +585,19 @@ export class ServerWorld {
       const h = w && w.heroByPid(o.pid);
       const p = h && (h === w.cur ? w.player : h.player);
       const haven = o.copy && o.copy.key.startsWith('town#') ? Number(o.copy.key.slice(5)) : 0;
-      return { pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, party: o.party || 0, title: (p && titleOf(p)) || o.title || '', breach: (p && p.breach && p.breach.best) || 0 };
+      const cls = h ? (h === w.cur ? w.cls : h.cls) : '';
+      return { pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, party: o.party || 0, title: (p && titleOf(p)) || o.title || '', breach: (p && p.breach && p.breach.best) || 0 };
     });
     for (const o of this.players.values()) {
       const party = o.party && this.parties.get(o.party);
       if (o.alone) {
         // (0.57.1) someone playing alone sees only themselves
         const w = o.copy && o.copy.world, h = w && w.heroByPid(o.pid), p = h && (h === w.cur ? w.player : h.player);
-        this.send(o.conn, { t: 'roster', world: this.name, alone: true, players: [{ pid: o.pid, name: o.name, cls: h ? (h === w.cur ? w.cls : h.cls) : '', level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0 }], party: null, invites: [] });
+        const cls = h ? (h === w.cur ? w.cls : h.cls) : '';
+        this.send(o.conn, { t: 'roster', world: this.name, alone: true, nmTop, players: [{ pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0 }], party: null, invites: [] });
         continue;
       }
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, party: party ? { id: party.id, leader: party.leader, members: [...party.members] } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, party: party ? { id: party.id, leader: party.leader, members: [...party.members] } : null, invites: [...o.invites] });
     }
   }
 
@@ -601,6 +619,13 @@ export class ServerWorld {
           if (ev.type === 'eternalDrop' && ev.slot && ev.hero === h.pid && !pl.alone) {
             // (0.73.1) an Eternal piece: told to the whole server
             this.announceAll(`${pl.name} has ${ev.forged ? 'forged' : 'found'} ${ev.name}, an Eternal piece!`, h.pid);
+          }
+          if (ev.type === 'nightmareEssence' && ev.hero === h.pid && pl.accountId && this.accounts && this.accounts.nmRecord) {
+            // (1.9.35) the Nightmare board, from the server's own fight
+            if (this.accounts.nmRecord(pl.accountId, ev.cls || h.cls, ev.n, ev.name)) {
+              this.nmTopAt = 0;
+              this.rosterDirty = true;
+            }
           }
           if (ev.type === 'mapChange' || !eventFor(ev, h.pid)) continue;
           // a hero coming or going in Haven is someone passing through, not a party member

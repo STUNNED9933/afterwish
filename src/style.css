@@ -1823,5 +1823,48 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #boss-meter .bm-name { overflow: hidden; text-overflow: ellipsis; color: #f0e6d6; }
 #boss-meter li.me .bm-name { color: #ffe3a0; font-weight: 700; }
 #boss-meter .bm-num { color: #d8d0c4; font-variant-numeric: tabular-nums; }
-#boss-might { margin-top: 3px; text-align: center; font-size: 12px; color: #ff9aac; letter-spacing: 0.04em; }
-#boss-might b { color: #ffd0d8; }
+/* (1.9.35) Nightmare's crest under the boss bar: its rank in a burning badge, its band's name, five pips to the next band */
+#boss-might { --nm-c: #c9a8ff; --nm-g: #6a3cff; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; pointer-events: auto; }
+#boss-might .nm-crest { position: relative; width: 46px; height: 46px; display: grid; place-items: center; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--nm-c) 55%, #1a0610), #12040a 75%); box-shadow: 0 0 0 2px var(--nm-c) inset; animation: nm-burn 1.6s ease-in-out infinite; }
+#boss-might .nm-crest::before { content: ''; position: absolute; inset: 3px; clip-path: inherit; border: 2px solid color-mix(in srgb, var(--nm-c) 70%, transparent); }
+#boss-might .nm-num { font: 900 21px/1 Georgia, 'Times New Roman', serif; color: #fff; text-shadow: 0 0 6px var(--nm-g), 0 0 14px var(--nm-g), 0 0 2px #000; }
+#boss-might .nm-q { font: 900 22px/1 Georgia, serif; color: #e8dcff; animation: nm-q 1.2s ease-in-out infinite; }
+#boss-might .nm-crest-text { display: grid; gap: 1px; text-align: left; }
+#boss-might .nm-crest-text b { font: 800 15px Georgia, 'Times New Roman', serif; letter-spacing: 0.18em; text-transform: uppercase; color: var(--nm-c); text-shadow: 0 0 10px var(--nm-g), 0 0 2px #000; }
+#boss-might .nm-crest-text small { font-size: 11px; color: #e6d6dc; text-shadow: 0 1px 2px #000; }
+#boss-might .nm-pips { display: flex; gap: 4px; margin-top: 2px; }
+#boss-might .nm-pips i { width: 14px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
+#boss-might .nm-pips i.on { background: var(--nm-c); box-shadow: 0 0 6px var(--nm-g); }
+#boss-might.measuring .nm-crest { --nm-c: #9a8ac0; animation: nm-spin-glow 1.2s ease-in-out infinite; }
+#boss-might.measuring .nm-crest-text b { color: #d8ccf0; text-shadow: none; letter-spacing: 0.08em; font-size: 13px; }
+#boss-might.reveal .nm-crest { animation: nm-slam 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both, nm-burn 1.6s ease-in-out 0.7s infinite; }
+#boss-might.reveal .nm-crest-text { animation: nm-rise 0.6s ease-out 0.15s both; }
+@keyframes nm-burn { 0%, 100% { filter: drop-shadow(0 0 4px var(--nm-g)); } 50% { filter: drop-shadow(0 0 12px var(--nm-g)) brightness(1.15); } }
+@keyframes nm-spin-glow { 0%, 100% { filter: drop-shadow(0 0 2px #6a5a9a); } 50% { filter: drop-shadow(0 0 9px #9a7aff); } }
+@keyframes nm-q { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes nm-slam { 0% { transform: scale(2.6) rotate(-30deg); opacity: 0; filter: brightness(3) drop-shadow(0 0 24px var(--nm-g)); } 60% { opacity: 1; } 100% { transform: none; } }
+@keyframes nm-rise { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+#boss-meter { width: 270px; }
+#boss-meter li { display: grid; grid-template-columns: 1fr auto 52px; }
+#boss-meter li.bm-cols { background: none; padding: 0 6px; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+#boss-meter .bm-dpm { text-align: right; color: #ffd9a0; font-variant-numeric: tabular-nums; }
+#boss-meter-now { margin-top: 6px; font-size: 11px; color: #d8d0c4; }
+#boss-meter-now b { color: #ffe3a0; }
+#boss-meter-now .up { color: #8fe08a; }
+#boss-meter-now .down { color: #ff9a8a; }
+
+/* (1.9.35) the Nightmare Board */
+.nm-board .segmented { margin-bottom: 10px; }
+.nm-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.nm-rows li { display: grid; grid-template-columns: 28px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); }
+.nm-rows li small { grid-column: 2 / 4; color: var(--muted); font-size: 11px; }
+.nm-rows .nm-place { grid-row: 1 / 3; align-self: center; text-align: center; font-weight: 800; color: var(--muted); }
+.nm-rows em { font-style: normal; font-variant-numeric: tabular-nums; color: #ffd0a0; }
+.nm-rows li.champ { border-color: rgba(255, 90, 110, 0.45); background: linear-gradient(90deg, rgba(255, 60, 90, 0.16), rgba(255, 210, 110, 0.06)); }
+.nm-rows li.champ1 { border-color: rgba(255, 211, 106, 0.8); box-shadow: 0 0 14px rgba(255, 180, 80, 0.35) inset; }
+.nm-rows li.champ1 .nm-place { color: #ffd36a; font-size: 18px; text-shadow: 0 0 8px rgba(255, 200, 90, 0.9); }
+.nm-rows li.champ2 .nm-place { color: #d8e4ff; font-size: 17px; text-shadow: 0 0 8px rgba(170, 120, 255, 0.9); }
+.nm-rows li.champ3 .nm-place { color: #ffb08a; font-size: 16px; text-shadow: 0 0 8px rgba(255, 90, 140, 0.9); }
+.nm-rows li.me { outline: 1px solid rgba(242, 200, 96, 0.7); }
+.nm-mine { margin-top: 10px; color: #e8dccb; }
+.nm-champ-you { color: #ffd36a; font-weight: 700; text-shadow: 0 0 10px rgba(255, 140, 80, 0.6); }

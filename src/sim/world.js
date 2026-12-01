@@ -163,6 +163,13 @@ function restoreRecalled(p) {
  * five Eternals: the Eternal piece it may let fall (counting the +2% a kill pity, it falls as Essence) and the
  * Immortals it leaves (a sure one, and its best piece often), fed to an Eternal. Nightmare bosses pay by this.
  */
+/** (1.9.35) A saved Nightmare best ({ ess, boss }), or null. */
+export function cleanNmBest(b) {
+  const ess = Number(b && b.ess);
+  if (!(ess > 0) || !Number.isFinite(ess)) return null;
+  return { ess: Math.round(Math.min(ess, 1e9) * 100) / 100, boss: typeof b.boss === 'string' ? b.boss.slice(0, 40) : '' };
+}
+
 export function zenithEssencePerKill() {
   let left = 1, kills = 0; // the expected kills between drops, with the pity rising each kill without one
   for (let k = 0; k < 200 && left > 1e-9; k++) {
@@ -587,6 +594,7 @@ export class World {
       eternalEssence: Math.max(0, Number(save?.eternalEssence) || 0),
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
+      nmBest: cleanNmBest(save?.nmBest), // (1.9.35) the most Essence this hero has earned from one Nightmare boss
       eternalPity: Math.max(0, Math.min(200, Math.floor(Number(save?.eternalPity) || 0))), // (0.71.1) kills since the last Eternal
       eternalFirsts: Array.isArray(save?.eternalFirsts) ? save.eternalFirsts.filter((t) => typeof t === 'string').slice(0, 16) : [], // (0.73) the Granted this hero has beaten once
       eternalAuto: AUTO_FEED.includes(save?.eternalAuto) ? save.eternalAuto : null, // (0.75) off unless the player turns it on
@@ -880,6 +888,7 @@ export class World {
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
       bossDps: Math.round(p.bossDps || 0),
+      nmBest: p.nmBest || null,
       eternalPity: p.eternalPity,
       eternalFirsts: p.eternalFirsts,
       eternalVet: p.eternalVet,
@@ -5110,12 +5119,14 @@ export class World {
     const p = this.player;
     if (e.def.boss && real > 0) {
       // (1.9.34) the boss's damage meter: who has done how much to it (names with it, for everyone in the fight)
-      const by = e.dmgBy || (e.dmgBy = {}), names = e.dmgNames || (e.dmgNames = {}), pid = this.cur.pid;
+      const by = e.dmgBy || (e.dmgBy = {}), names = e.dmgNames || (e.dmgNames = {}), from = e.dmgFrom || (e.dmgFrom = {}), pid = this.cur.pid;
       by[pid] = (by[pid] || 0) + real;
       names[pid] = this.cur.name || '';
+      if (from[pid] == null) from[pid] = this.time; // (their first hit: damage a minute counts from here)
       if (!(e.meterAt > this.time)) {
         e.meterAt = this.time + 0.5; // (rebuilt twice a second: it goes to everyone)
-        e.meter = Object.keys(by).map((k) => [names[k] || '', Math.round(by[k]), +k]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        // [name, damage, pid, damage a minute since their first hit (at least 5 s in, so one big opener does not read as a rate)]
+        e.meter = Object.keys(by).map((k) => [names[k] || '', Math.round(by[k]), +k, Math.round((by[k] * 60) / Math.max(5, this.time - from[k]))]).sort((a, b) => b[1] - a[1]).slice(0, 8);
       }
     }
     const per = (p.dmgOn = p.dmgOn && p.dmgOnT === this.ticks ? p.dmgOn : {});
@@ -5209,7 +5220,9 @@ export class World {
       // earned killing the Zenith's Granted over and over (its Eternal drops and Immortals, fed to an Eternal)
       const ess = Math.round(((e.nmDealt || e.maxHp) / this.zenithHp()) * zenithEssencePerKill() * 100) / 100;
       p.eternalEssence = (p.eternalEssence || 0) + ess;
-      this.emit('nightmareEssence', { n: ess, name: e.def.name });
+      const best = p.nmBest ? p.nmBest.ess : 0;
+      if (ess > best) p.nmBest = { ess, boss: e.def.name }; // (1.9.35) for the Nightmare board
+      this.emit('nightmareEssence', { n: ess, name: e.def.name, cls: this.cls, best: ess > best, was: best });
     }
     const loot = BOSS_LOOT[e.type];
     if (!loot) return;

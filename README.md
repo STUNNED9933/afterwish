@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Nightmare Board and its Champions; damage a minute; Nightmare's crest (1.9.35)
+
+- **The Nightmare Board**, in Haven by the Bounty Board: for each class, the most Eternity Essence one hero has earned from a single Nightmare boss, on the server world. The server records it from its own copy of the fight (a save's claim is never used).
+- **Nightmare Champions.** The top 3 on each class's board wear the Champion's look while they hold the place: a floating crown of light, a burning aura, a turning sigil at their feet and a trail of sparks behind them. 1st is gold and crimson, 2nd silver and violet, 3rd rose. A new personal best gets a banner.
+- **Damage a minute** in the boss damage meter, for everyone fighting, plus your own rate over the last 10 seconds against your fight average, so you can try a rotation and see the difference at once.
+- **Nightmare's crest** replaces the 10^x line: a burning badge with the boss's **rank** (ten times the power of ten of its health over its tier V self, e.g. ×10,000 = rank 40) and its band, from *Restless* through *Dread*, *Abyssal*, *Cataclysm* and *Oblivion* to *Endless*. Five pips fill toward the next band, and it slams in when the boss finishes taking your measure.
+
 ### A damage meter for boss fights; Nightmare shows how hard it is (1.9.34)
 
 - **Damage to the boss.** In any boss fight, a panel on the left lists everyone fighting it: name, damage done, and share of the total, with yours highlighted. In a party (a Caelum boss, say) you can see who is carrying the fight.

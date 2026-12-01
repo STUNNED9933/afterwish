@@ -22,6 +22,7 @@ import { setWarmer } from './rigged.js';
 import { makeWarmer } from './warm.js';
 import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 import { propInstances, PROPS } from './props.js';
+import { buildChampion } from './champion.js'; // (1.9.35)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { instanceBuilding, placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
@@ -402,6 +403,7 @@ export class Renderer {
     this.mapNpcs = []; // (0.85) the map's people, as drawn (the keep's go indoors for the night)
     this.glimmers = []; // (0.56.4) and its glimmers
     this.preloadMap(map);
+    this.nmBoardFx = []; // (1.9.35) the Nightmare Board's glow, if this map has it
     const g = (this.exploreGroup = new THREE.Group());
     this.scene.add(g);
     this.mapId = map.id;
@@ -836,6 +838,23 @@ export class Renderer {
         const board = buildBoard();
         board.position.set(o.x, 0, o.z);
         board.rotation.y = Math.atan2(-o.x, -o.z);
+        if (o.id === 'nightmares') {
+          // (1.9.35) the Nightmare Board: black stone, a crimson glow, a sigil at its foot
+          board.traverse((m) => {
+            if (m.material && m.material.color) {
+              m.material = m.material.clone();
+              m.material.color.multiplyScalar(0.35);
+              if (m.material.emissive) {
+                m.material.emissive.set(0x8a1030);
+                m.material.emissiveIntensity = 0.35;
+              }
+            }
+          });
+          const glow = buildChampion(1, true);
+          glow.group.scale.setScalar(0.8);
+          board.add(glow.group);
+          (this.nmBoardFx = this.nmBoardFx || []).push(glow);
+        }
         g.add(board);
       } else if (o.kind === 'sign') {
         // (0.56.4) a glimmer where the sign stood
@@ -2981,6 +3000,23 @@ export class Renderer {
     }
   }
 
+  /** (1.9.35) A Nightmare Champion's look on a hero (place 1..3), or none (0). */
+  syncChampion(key, model, rank, dt, moving, x, z) {
+    let c = model.champion;
+    if (c && c.rank !== rank) {
+      c.dispose();
+      c = model.champion = null;
+    }
+    if (!rank) return;
+    if (!c) {
+      c = model.champion = buildChampion(rank, this.quality === 'low');
+      model.group.add(c.group);
+      this.scene.add(c.trail);
+    }
+    c.group.visible = model.group.visible;
+    c.update(dt, moving, x, z);
+  }
+
   /** Weapon glows (0.31): the weapon shines in the glow's colour, with a faint ring at the feet. */
   applyGlow(model, id) {
     const steel = model.parts && model.parts.steel;
@@ -3011,6 +3047,7 @@ export class Renderer {
 
   /** The travelling merchant and world events (0.31): a figure, a ring, a pillar of light. */
   syncExtras(world, dt) {
+    if (this.nmBoardFx) for (const fx of this.nmBoardFx) if (fx.group.parent) fx.update(dt, false); // (1.9.35)
     if (this.altarRunes && this.altarRunes.length) {
       // The rune wakes when the boss is down and you carry a Remnant Sigil.
       const ready = world.bossAltar && world.bossAltar() && world.player.misc && world.player.misc.sigil > 0;
@@ -3168,6 +3205,7 @@ export class Renderer {
     else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
+    this.syncChampion('me', h, world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z); // (1.9.35)
     // (0.89) over the shoulder, standing still and not fighting: turn to where you look
     if (this.shoulder.on && !p.moving && p.targetId == null) {
       this.shoulderFace = this.shoulderFace == null ? p.facing : this.shoulderFace;
@@ -4795,6 +4833,7 @@ export class Renderer {
       }
       if (!v.model.keep && (a.glow || null) !== (v.model.glowId ?? null)) this.applyGlow(v.model, a.glow);
       seen.add(a.pid);
+      if (!a.troop) this.syncChampion(a.pid, v.model, world.champs ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z); // (1.9.35)
       const g = v.model.group;
       g.visible = true;
       g.rotation.order = 'YXZ';
@@ -4849,6 +4888,10 @@ export class Renderer {
     }
     for (const [pid, v] of this.allyViews) {
       if (seen.has(pid)) continue;
+      if (v.model.champion) {
+        v.model.champion.dispose();
+        v.model.champion = null;
+      }
       this.disposeGroup(v.model.group);
       this.allyViews.delete(pid);
       if (this.allyAnims) this.allyAnims.delete(pid);

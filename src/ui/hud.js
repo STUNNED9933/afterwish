@@ -8,6 +8,7 @@ import { holdToRank } from '../input.js'; // (0.91.1)
 import { itemIconInner, paintedIcon } from './itemicons.js';
 import { steadyRatings, signed } from '../power.js';
 import { AFFIXES, wishNeed, beyondNeed } from '../sim/endgame.js';
+import { nightmareRank } from './nmrank.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext } from '../sim/defs.js';
@@ -720,32 +721,64 @@ export class Hud {
    */
   updateBossMeter(world, boss) {
     const rows = boss && boss.meter && boss.meter.length ? boss.meter : null;
-    const key = rows ? JSON.stringify(rows) : '';
+    const me = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0;
+    const short = (n) => (n >= 1e15 ? (n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? (n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
+    // your damage a minute over the last ten seconds, from the meter's own numbers (to try a rotation and see at once)
+    const mine = rows && rows.find((r) => r[2] === me);
+    if (!boss || (this.dpmBoss !== boss.id)) {
+      this.dpmBoss = boss ? boss.id : null;
+      this.dpmSamples = [];
+    }
+    const now = performance.now() / 1000;
+    if (mine && (!this.dpmSamples.length || this.dpmSamples[this.dpmSamples.length - 1][1] !== mine[1])) this.dpmSamples.push([now, mine[1]]);
+    while (this.dpmSamples.length > 2 && now - this.dpmSamples[1][0] > 10) this.dpmSamples.shift();
+    let recent = null;
+    if (this.dpmSamples.length >= 2) {
+      const a = this.dpmSamples[0], span = Math.max(3, now - a[0]);
+      recent = ((this.dpmSamples[this.dpmSamples.length - 1][1] - a[1]) * 60) / span;
+    }
+    const key = rows ? JSON.stringify(rows) + ':' + (recent == null ? '' : Math.round(recent / 1e3)) : '';
     if (key !== this.lastMeter) {
       this.lastMeter = key;
       $('boss-meter').classList.toggle('hidden', !rows);
       if (rows) {
-        const me = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0;
         const total = rows.reduce((a, r) => a + r[1], 0) || 1;
-        const short = (n) => (n >= 1e12 ? (n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n));
-        $('boss-meter-rows').innerHTML = rows.map((r) => {
-          const pct = (100 * r[1]) / total, mine = r[2] === me;
-          const name = r[0] || (mine ? 'You' : 'Hero');
-          return `<li class="${mine ? 'me' : ''}"><i style="width:${pct.toFixed(1)}%"></i><span class="bm-name">${esc(name)}${mine && r[0] ? ' (you)' : ''}</span><span class="bm-num">${short(r[1])} · ${pct.toFixed(pct < 10 ? 1 : 0)}%</span></li>`;
+        $('boss-meter-rows').innerHTML = `<li class="bm-cols"><span>Hero</span><span>Damage · share</span><span title="Damage a minute since their first hit">DPM</span></li>` + rows.map((r) => {
+          const pct = (100 * r[1]) / total, isMe = r[2] === me;
+          const name = r[0] || (isMe ? 'You' : 'Hero');
+          return `<li class="${isMe ? 'me' : ''}"><i style="width:${pct.toFixed(1)}%"></i><span class="bm-name">${esc(name)}${isMe && r[0] ? ' (you)' : ''}</span><span class="bm-num">${short(r[1])} · ${pct.toFixed(pct < 10 ? 1 : 0)}%</span><span class="bm-dpm">${r[3] ? short(r[3]) : '–'}</span></li>`;
         }).join('');
+        $('boss-meter-now').innerHTML = recent != null ? `Your last 10 s: <b>${short(recent)}</b> a minute${mine && mine[3] ? ` <span class="${recent >= mine[3] ? 'up' : 'down'}">${recent >= mine[3] ? '▲' : '▼'} vs your fight average</span>` : ''}` : '';
       }
     }
-    const might = boss && boss.nightmare ? (boss.nmMeasuring ? 'measuring' : boss.nmMult > 0 ? Math.log10(boss.nmMult).toFixed(1) : '') : '';
-    if (might !== this.lastMight) {
-      this.lastMight = might;
+    // Nightmare's crest: its rank (ten times the power of ten of its health over its tier V self) and band
+    const crest = boss && boss.nightmare ? (boss.nmMeasuring ? 'measuring' : boss.nmMult > 0 ? String(nightmareRank(boss.nmMult).rank) : '') : '';
+    if (crest !== this.lastMight) {
+      const was = this.lastMight;
+      this.lastMight = crest;
       const el = $('boss-might');
-      el.classList.toggle('hidden', !might);
-      if (might === 'measuring') {
-        el.textContent = 'Nightmare · taking your measure…';
-        el.title = 'For its first 30 seconds of fighting it watches how hard you hit, then sets its health to match.';
-      } else if (might) {
-        el.innerHTML = `Nightmare · <b>10<sup>${might}</sup></b> × its tier V health`;
-        el.title = `About ${Math.round(boss.nmMult).toLocaleString()} times the health it has on World Tier V: set by how hard you hit bosses. Hit harder, and the next one is stronger and pays more.`;
+      el.classList.toggle('hidden', !crest);
+      el.classList.toggle('measuring', crest === 'measuring');
+      if (crest === 'measuring') {
+        el.style.removeProperty('--nm-c');
+        el.style.removeProperty('--nm-g');
+        el.innerHTML = `<div class="nm-crest"><span class="nm-q">?</span></div><div class="nm-crest-text"><b>Taking your measure</b><small>It watches how hard you hit for 30 seconds, then rises to match.</small></div>`;
+        el.title = '';
+      } else if (crest) {
+        const R = nightmareRank(boss.nmMult);
+        const inBand = R.next ? Math.min(1, (R.rank - R.band.at) / (R.next.at - R.band.at)) : 1;
+        el.style.setProperty('--nm-c', R.band.color);
+        el.style.setProperty('--nm-g', R.band.glow);
+        let pips = '';
+        for (let i = 0; i < 5; i++) pips += `<i class="${i < Math.round(inBand * 5) ? 'on' : ''}"></i>`;
+        el.innerHTML = `<div class="nm-crest"><span class="nm-num">${R.rank}</span></div><div class="nm-crest-text"><b>${R.band.name}</b><small>Nightmare rank ${R.rank} · ×${Math.round(boss.nmMult).toLocaleString()} its tier V health</small><span class="nm-pips">${pips}</span></div>`;
+        el.title = `Rank ${R.rank}: this one has about ${Math.round(boss.nmMult).toLocaleString()} times the health it has on World Tier V, sized to how hard you hit bosses. Every ten ranks is ten times the health, and ten times the Essence for the whole fight.${R.next ? ` ${R.next.name} starts at rank ${R.next.at}.` : ''}`;
+        if (was === 'measuring' || was === '' || was == null) {
+          el.classList.remove('reveal');
+          void el.offsetWidth; // (restart the animation)
+          el.classList.add('reveal');
+          if (was === 'measuring') this.banner(`${R.band.name} ${R.rank}`, `${boss.def.name} rises to meet you.`);
+        }
       }
     }
   }
@@ -1089,7 +1122,7 @@ export class Hud {
     this.promptKey = key;
     const el = $('prompt');
     el.classList.toggle('hidden', !near);
-    if (near) el.innerHTML = `<kbd>G</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : 'Touch the glimmer: ' + near.name}`;
+    if (near) el.innerHTML = `<kbd>G</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : 'Touch the glimmer: ' + near.name}`;
   }
 
   /**

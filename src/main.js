@@ -1,7 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
-import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, NIGHTMARE_FIGHT, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG } from './config.js';
 import { zenithEssencePerKill, World } from './sim/world.js';
 import { trialWeek, weekIndexAt, buildTrialWorld, defaultBuild, validateBuild, trialScore, trialFinished, cleanCommand, TWISTS, WEEKLY_REWARD, bestTitle } from './sim/trial.js';
@@ -1024,6 +1024,7 @@ function start(hot = {}) {
           <table class="nm-bosses"><thead><tr><th></th><th>Lasts</th><th>Pays you (Essence)</th></tr></thead><tbody>${bossRow('boss', 'A boss')}${bossRow('final', 'The Unmade, The Asker')}${bossRow('primordial', 'A Primordial')}${bossRow('granted', 'One of the Granted')}</tbody></table>
           <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
           ${partied ? '<p class="nm-hunt"><b>You are with others:</b> Nightmare is fought alone, so out in the world you are on tier V until you are on your own.</p>' : ''}
+          <p class="nm-hunt"><b>The Nightmare Board</b> in Haven (by the Bounty Board) ranks each class by the most Essence from one Nightmare boss. Its top ${NM_CHAMPIONS} are <b>Nightmare Champions</b> and wear a crown of light, a burning aura and a trail of sparks while they hold the place.${p.nmBest ? ` Your best: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b>.` : ''}</p>
           <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
         const go = document.createElement('button');
         go.type = 'button';
@@ -2232,6 +2233,58 @@ function start(hot = {}) {
    * (0.59) The Echo Ring's stones in Haven. On the server world: choose what you are here for and a
    * checkpoint, and wake it (a run of your own, on the server). In the browser: up to the camp.
    */
+  /**
+   * (1.9.35) The Nightmare Board in Haven: for each class, the most Eternity Essence one hero earned from a single
+   * Nightmare boss, kept by the server world. The top three of each are its Champions, and wear the Champion's look.
+   */
+  let nmBoardCls = null;
+  function renderNightmareBoard() {
+    const p = world.player;
+    $('talk-role').textContent = 'The best single fights against a Nightmare';
+    $('talk-name').textContent = 'The Nightmare Board';
+    $('talk-keys').classList.add('hidden');
+    const list = $('talk-quests');
+    list.innerHTML = '';
+    $('talk-line').textContent = `Names cut into black stone, with what each one earned from a single Nightmare boss. A Nightmare boss pays Eternity Essence for every point of damage it takes, and it is sized to how hard you hit, so the only way up this board is to hit harder. The top ${NM_CHAMPIONS} on each class's board are its Champions: while they hold the place they wear the Champion's look, a crown of light, a burning aura and sigil, and a trail of sparks, for everyone to see.`;
+    const boards = (net && net.roster && net.roster.nmTop) || null;
+    const cls = nmBoardCls && CLASSES[nmBoardCls] ? nmBoardCls : world.cls in CLASSES ? world.cls : Object.keys(CLASSES)[0];
+    const box = document.createElement('div');
+    box.className = 'quest nm-board';
+    const seg = document.createElement('div');
+    seg.className = 'segmented wrap';
+    for (const id of Object.keys(CLASSES)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = CLASSES[id].name;
+      b.setAttribute('aria-pressed', id === cls ? 'true' : 'false');
+      b.addEventListener('click', () => {
+        nmBoardCls = id;
+        renderNightmareBoard();
+      });
+      seg.appendChild(b);
+    }
+    box.appendChild(seg);
+    const rows = boards ? boards[cls] || [] : null;
+    const myName = net && net.roster ? ((net.roster.players || []).find((pl) => pl.pid === net.pid) || {}).name : null;
+    let html = '';
+    if (!boards) html += `<p class="setting-desc">The board is kept on a server world: play there to be on it. Your best is still yours.</p>`;
+    else if (!rows.length) html += `<p class="setting-desc">No ${esc(CLASSES[cls].name)} has fought a Nightmare boss here yet. Be the first.</p>`;
+    else {
+      html += '<ol class="nm-rows">' + rows.map((r, i) => {
+        const champ = i < NM_CHAMPIONS;
+        const mine = myName && r.name === myName && cls === world.cls;
+        return `<li class="${champ ? 'champ champ' + (i + 1) : ''}${mine ? ' me' : ''}"><span class="nm-place">${champ ? '♛' : i + 1}</span><b>${esc(r.name)}</b><em>${(Number(r.ess) || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} Essence</em><small>${esc(r.boss || '')}</small></li>`;
+      }).join('') + '</ol>';
+    }
+    const mine = cls === world.cls && p.nmBest;
+    html += `<p class="nm-mine">${cls === world.cls ? (mine ? `Your best as a ${esc(CLASSES[cls].name)}: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })} Essence</b> (${esc(p.nmBest.boss || 'a Nightmare boss')}).` : `You have not taken Essence from a Nightmare boss as a ${esc(CLASSES[cls].name)} yet.`) : ''}</p>`;
+    const champHere = net && net.champs && net.champs.get(net.pid);
+    if (champHere) html += `<p class="nm-champ-you">You are a Nightmare Champion: place ${champHere} of the ${esc(CLASSES[world.cls].name)}s.</p>`;
+    const body = document.createElement('div');
+    body.innerHTML = html;
+    box.appendChild(body);
+    list.appendChild(box);
+  }
   function renderRingStones() {
     const p = world.player;
     $('talk-role').textContent = 'On the west side of Haven';
@@ -2720,6 +2773,7 @@ function start(hot = {}) {
     if (talkTo === 'altar') return renderAltar();
     if (talkTo === 'delve') return renderDelve();
     if (talkTo === 'ringstones') return renderRingStones();
+    if (talkTo === 'nightmares') return renderNightmareBoard(); // (1.9.35)
     if (talkTo === 'tomashusk') return renderTomasHusk();
     if (talkTo === 'crack') return renderCrack(); // (1.0) the Verge
     if (talkTo === 'tear') { // (1.7) Lacuna's tear: what it is, as far as anyone can say
@@ -3815,7 +3869,9 @@ function start(hot = {}) {
       showInspect(msg); // (0.62)
     } else if (msg.t === 'roster') {
       net.roster = msg;
+      net.champs = new Map((msg.players || []).filter((pl) => pl.champ > 0).map((pl) => [pl.pid, pl.champ])); // (1.9.35)
       updateRoomBadge();
+      if (talkTo === 'nightmares' && mode === 'talk') renderTalk();
       if (playersOpen) renderPlayers();
     } else if (msg.t === 'invite') {
       sfx.ui();
@@ -6409,6 +6465,7 @@ function start(hot = {}) {
         break;
       case 'nightmareEssence': // (1.9.28)
         hud.feedText(`${ev.name} on Nightmare: +${ev.n} Eternity Essence.`);
+        if (ev.best) hud.banner('A new best', `${ev.n} Essence from one Nightmare boss${ev.was ? ` (was ${ev.was})` : ''}. See where it stands on the Nightmare Board in Haven.`); // (1.9.35)
         break;
       case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
         hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);
@@ -7337,6 +7394,7 @@ function start(hot = {}) {
     hud.aim = aim && !input.held.preview ? aim : null;
     // (0.99.4) any other skill held: its range and the ground it will cover
     if (world) world.selfPid = net ? net.pid : null; // (1.4.5) who "you" are in what the server sends (aim.js)
+    if (world) world.champs = net && net.champs ? net.champs : null; // (1.9.35) who wears the Nightmare Champion's look
     let sk = null;
     if (input.held && input.held.preview && mode === 'play' && world && world.player) {
       const g = input.held.shoulder ? input.shoulderAim(input.held.slot, world) : input.ground();

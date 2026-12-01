@@ -166,6 +166,30 @@ export class AccountStore {
       .slice(0, n)
       .map((a) => ({ name: a.name, best: a.breachBest, cls: a.breachCls || '' }));
   }
+  /**
+   * (1.9.35) The Nightmare board: the most Eternity Essence one account's hero of a class has earned from a single
+   * Nightmare boss. Written by the server when its own copy of the fight pays out (not from a save).
+   */
+  nmRecord(accountId, cls, ess, boss = '') {
+    const a = this.accounts[accountId];
+    ess = Math.round(Math.min(1e9, Number(ess) || 0) * 100) / 100;
+    cls = String(cls || '').slice(0, 16);
+    if (!a || !cls || !(ess > 0)) return false;
+    const board = a.nmBoard || (a.nmBoard = {});
+    if (board[cls] && board[cls].ess >= ess) return false;
+    board[cls] = { ess, boss: String(boss || '').slice(0, 40), at: this.now() };
+    this.touch('accounts');
+    return true;
+  }
+  /** (1.9.35) Each class's Nightmare board: { cls: [{ name, ess, boss, id }] }, best first (first there ranks higher). */
+  nmTops(n = 10) {
+    const out = {};
+    for (const a of Object.values(this.accounts)) {
+      for (const [cls, r] of Object.entries(a.nmBoard || {})) (out[cls] = out[cls] || []).push({ name: a.name, ess: r.ess, boss: r.boss, at: r.at || 0, id: a.id });
+    }
+    for (const cls of Object.keys(out)) out[cls] = out[cls].sort((x, y) => y.ess - x.ess || x.at - y.at).slice(0, n).map(({ at, ...r }) => r);
+    return out;
+  }
   setWallet(accountId, w) {
     const a = this.accounts[accountId];
     if (!a) return;

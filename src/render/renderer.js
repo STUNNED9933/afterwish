@@ -124,6 +124,9 @@ export class Renderer {
     this.camOffset = new THREE.Vector3(0, 23, 15.5);
     this.camTarget = new THREE.Vector3();
     this.zoom = 1;
+    this.tryOn = null; // (1.10) a cosmetic tried on from the Cosmetics tab: { kind, id, until } (seen only by you)
+    this.frameHero = false; // (1.10) the camera closes in on the hero while the Cosmetics tab is open
+    this.frameK = 0;
     this.shake = 0;
     // (0.85) over the shoulder, while incarnate: on (wanted), k (0..1, eased), yaw (the way you face, as the
     // game's angles: 0 is +x, toward +z), pitch (0 looks far ahead, 1 at your feet)
@@ -3155,6 +3158,14 @@ export class Renderer {
     L.material.opacity = 0.65 + 0.3 * Math.sin(this.time * 9);
   }
 
+  /** (1.10) The cosmetic being tried on, if it is of this kind and still on. */
+  tried(kind) {
+    const t = this.tryOn;
+    if (!t || t.kind !== kind) return undefined;
+    if (performance.now() > t.until) { this.tryOn = null; return undefined; }
+    return t.id;
+  }
+
   /** Weapon glows (0.31): the weapon shines in the glow's colour, with a faint ring at the feet. */
   applyGlow(model, id) {
     const steel = model.parts && model.parts.steel;
@@ -3327,7 +3338,8 @@ export class Renderer {
   syncHero(world, alpha, dt) {
     const p = world.player;
     const h = this.hero;
-    const wantGlow = p.glow || (p.equipped && p.equipped.weapon && p.equipped.weapon.effect === 'edric' ? 'edricblue' : null);
+    const triedGlow = this.tried('glow');
+    const wantGlow = triedGlow !== undefined ? triedGlow : p.plain ? null : p.glow || (p.equipped && p.equipped.weapon && p.equipped.weapon.effect === 'edric' ? 'edricblue' : null);
     if ((wantGlow || null) !== (h.glowId ?? null)) this.applyGlow(h, wantGlow);
     if (h.rig) setWeaponLook(h, world.cls, weaponLook(p.equipped && p.equipped.weapon)); // its look by rarity (0.48)
     const an = this.heroAnim;
@@ -3343,8 +3355,8 @@ export class Renderer {
     else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
-    this.syncChampion('me', h, world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
-    this.syncMantle(h, !!p.regalia && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
+    this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
+    this.syncMantle(h, (this.tried('regalia') !== undefined ? !!this.tried('regalia') : !!p.regalia && !p.plain) && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
     // (0.89) over the shoulder, standing still and not fighting: turn to where you look
     // (1.9.48) no longer: standing still, the hero no longer swings round to face away from the camera, so the view can
     // be turned round to see them from the front (walking and striking still face them the way they go)
@@ -4343,9 +4355,9 @@ export class Renderer {
       c.t = 0.5 + Math.random() * 0.4;
       this.burst(c.x + (Math.random() - 0.5) * 0.6, c.y, c.z + (Math.random() - 0.5) * 0.6, { count: 1, color: 0x9a948c, speed: 0.25, up: 1.4, life: 3.2, gravity: -0.15, size: 2.2 });
     }
-    const eform = eternalForm(world.player); // (0.76)
+    const eform = this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(world.player); // (0.76); (1.10) or tried on
     const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
-    const outfit = world.player.outfit || null; // (1.9.14)
+    const outfit = this.tried('outfit') !== undefined ? this.tried('outfit') : (!world.player.plain && world.player.outfit) || null; // (1.9.14); (1.10) not while plain, or tried on
     if (seraph !== (this.heroCls === 'statue')) this.setHeroClass(seraph ? 'statue' : world.cls, seraph ? null : world.player.spec, seraph ? false : eform, seraph ? null : outfit);
     else if (world.cls === this.heroCls && heroLook(world.cls, world.player.spec, eform, outfit) !== this.heroLook) this.setHeroClass(world.cls, world.player.spec, eform, outfit);
     this.lastHeroPos = { x: world.player.x, z: world.player.z };
@@ -4361,7 +4373,7 @@ export class Renderer {
       // (1.9.8) companions: yours, and those of everyone with you
       const pets = [];
       if (world.mode === 'explore' && me && !me.dead) {
-        const id = companionOf(me);
+        const id = this.tried('pet') !== undefined ? this.tried('pet') : companionOf(me); // (1.10) or tried on
         const hp = this.hero && this.hero.group ? this.hero.group.position : me;
         if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0 });
       }
@@ -4483,7 +4495,8 @@ export class Renderer {
     if (ch) this.chanAtSeen = world.tide.chanAt;
     const tx = this.chanAtSeen ? lerp(this.camTarget.x, this.chanAtSeen.x, this.chanLook * 0.75) : this.camTarget.x;
     const tz = this.chanAtSeen ? lerp(this.camTarget.z, this.chanAtSeen.z, this.chanLook * 0.75) : this.camTarget.z;
-    const zoom = this.zoom * (1 - 0.18 * this.chanLook);
+    this.frameK += ((this.frameHero ? 1 : 0) - this.frameK) * Math.min(1, (this.lastDt || 0.016) * 5); // (1.10)
+    const zoom = this.zoom * (1 - 0.18 * this.chanLook) * (1 - 0.42 * this.frameK);
     const cy = this.camTarget.y || 0; // (1.8)
     const top = { x: tx + ox, y: this.camOffset.y * zoom + cy, z: tz + this.camOffset.z * zoom + oz, lx: tx + ox, ly: 0.8 + cy, lz: tz + oz };
     // (0.85) over the shoulder: eased in and out, blended with the view from above
@@ -4543,6 +4556,18 @@ export class Renderer {
         this.scene.fog.near = this.fogTop.near;
         this.scene.fog.far = this.fogTop.far;
         this.fogTop = null;
+      }
+    }
+    // (1.10) the Cosmetics tab: the view slides so the hero stands in the open left half, beside the gear window
+    {
+      const el = this.renderer && this.renderer.domElement;
+      const W = (el && el.clientWidth) || innerWidth, Hh = (el && el.clientHeight) || innerHeight;
+      if (this.frameK > 0.01) {
+        this.camera.setViewOffset(W, Hh, W * 0.25 * this.frameK, 0, W, Hh);
+        this.viewShifted = true;
+      } else if (this.viewShifted) {
+        this.camera.clearViewOffset();
+        this.viewShifted = false;
       }
     }
     this.camera.updateMatrixWorld();
@@ -4983,7 +5008,7 @@ export class Renderer {
       }
       if (!v.model.keep && (a.glow || null) !== (v.model.glowId ?? null)) this.applyGlow(v.model, a.glow);
       seen.add(a.pid);
-      if (!a.troop) this.syncChampion(a.pid, v.model, world.champs ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)
+      if (!a.troop) this.syncChampion(a.pid, v.model, world.champs && !a.champOff ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)
       if (!a.troop) this.syncMantle(v.model, !!a.regalia && v.look !== 'statue', dt, !!a.moving); // (1.9.36)
       const g = v.model.group;
       g.visible = true;

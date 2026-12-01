@@ -195,7 +195,8 @@ export function remakeEternal(item, cls) {
 
 /** (0.76) Wearing a full set of Eternal gear (and not choosing to hide it): the hero takes their Eternal form. */
 export function eternalForm(p) {
-  return !!p && !p.eformOff && !!p.equipped && SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);
+  return !!p && !p.eformOff && !p.plain && !!p.equipped && // (1.10) and not while the hero looks plain
+    SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);
 }
 
 /** The pieces a hero has, worn or stowed, by slot. */

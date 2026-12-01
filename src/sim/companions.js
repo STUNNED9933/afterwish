@@ -20,6 +20,6 @@ export const COMPANIONS = [
 export const COMPANION_BY_ID = Object.fromEntries(COMPANIONS.map((c) => [c.id, c]));
 export const hasCompanion = (p, id) => !!COMPANION_BY_ID[id] && COMPANION_BY_ID[id].ok(p);
 /** The companion a hero has out, or null (one they no longer hold is put away). */
-export const companionOf = (p) => (p && p.pet && hasCompanion(p, p.pet) ? p.pet : null);
+export const companionOf = (p) => (p && p.pet && !p.plain && hasCompanion(p, p.pet) ? p.pet : null); // (1.10) none while looking plain
 /** How far a companion fetches from (m). */
 export const FETCH = 7;

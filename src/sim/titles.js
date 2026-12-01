@@ -27,4 +27,4 @@ export const TITLES = [
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((t) => [t.id, t]));
 export const hasTitle = (p, id) => !!TITLE_BY_ID[id] && TITLE_BY_ID[id].ok(p);
 /** The name of the title this hero wears, or '' (one they no longer hold shows nothing). */
-export const titleOf = (p) => (p && p.title && hasTitle(p, p.title) ? TITLE_BY_ID[p.title].name : '');
+export const titleOf = (p) => (p && p.title && !p.plain && hasTitle(p, p.title) ? TITLE_BY_ID[p.title].name : ''); // (1.10) none while looking plain

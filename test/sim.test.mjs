@@ -7762,4 +7762,24 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('...and all of it stays through a rebirth', back.stepLv === 50 && back.loom.sockets === 3 && back.threads.some((x) => x.id === 999));
   }
 }
+{
+  // (1.10) Look plain: every cosmetic off at once, for you and for everyone who sees you; each choice kept
+  const { geared: gp } = await import('./balance.mjs');
+  const { companionOf } = await import('../src/sim/companions.js');
+  const { titleOf } = await import('../src/sim/titles.js');
+  const w = new World({ seed: 21, mode: 'explore', cls: 'warrior', save: gp('warrior', 100, 6) });
+  w.addHero(2, { save: gp('mage', 100, 6), name: 'B' });
+  const p = w.player;
+  p.glows = ['ember']; p.glow = 'ember'; p.pet = 'wisp'; p.outfit = 'f'; p.tierMax = 5; p.title = 'afterwish';
+  const seen = () => w.as(w.heroByPid(2), () => w.allies().find((a) => a.pid === 0));
+  const before = seen();
+  w.command({ type: 'lookPlain', on: true }); w.runCommands();
+  const after = seen();
+  check('Cosmetics (1.10): looking plain takes off glow, outfit, companion and title, as others see you', before.glow === 'ember' && before.pet === 'wisp' && before.outfit === 'f' && !after.glow && !after.pet && !after.outfit && !after.title && after.champOff && !companionOf(p) && !titleOf(p));
+  w.command({ type: 'lookPlain', on: false }); w.runCommands();
+  check('...and turning it off puts every choice back', seen().glow === 'ember' && seen().pet === 'wisp' && p.outfit === 'f');
+  w.command({ type: 'champLook', on: false }); w.runCommands();
+  const back = new World({ seed: 22, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
+  check('...the Champion\'s look can be turned off by itself, and that is saved', back.player.champOff === true && !back.player.plain && seen().champOff === true);
+}
 process.exit(failed ? 1 : 0);

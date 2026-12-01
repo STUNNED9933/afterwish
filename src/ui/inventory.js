@@ -3,6 +3,7 @@ import { sourcesOf, usesOf } from '../sim/sources.js';
 import { CONFIG } from '../config.js';
 import { ECHOES } from '../sim/rebirth.js';
 import { renderLoom } from './loom.js'; // (1.10)
+import { renderCosmetics } from './cosmetics.js';
 import { stepCost } from '../sim/loom.js';
 import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, ROLL_TIER_AT, starPotency } from '../sim/items.js';
 import { SPECS } from '../sim/talents.js';
@@ -221,7 +222,10 @@ export class Inventory {
     this.tab = 'gear';
     this.armoryUi = { hero: null, piece: null, slot: null }; // (0.82) the Armory's choices
     this.loomUi = {}; // (1.10)
-    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom']]) {
+    this.onTryOn = null; // (1.10) set by main: show a cosmetic on the hero for a while
+    this.onTab = null; // (1.10) set by main: told which tab is open (the camera frames the hero for Cosmetics)
+    this.cosUi = { tryOn: (kind, id, secs) => this.onTryOn && this.onTryOn(kind, id, secs), redraw: () => { for (const ms of [150, 700]) setTimeout(() => { if (this.world && this.tab === 'cosmetics') this.render(this.world); }, ms); } }; // (online, the change comes back a moment later)
+    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics']]) {
       $(id).addEventListener('click', () => {
         this.tab = tab;
         if (this.world) this.render(this.world);
@@ -567,6 +571,14 @@ export class Inventory {
     $('tab-loom').classList.toggle('glow', loomShown && (p.stepLv || 0) < p.loom.cap && (p.skein || 0) >= stepCost((p.stepLv || 0) + 1));
     $('inv-loom-body').classList.toggle('hidden', this.tab !== 'loom');
     if (loomShown && this.tab === 'loom') renderLoom($('loom'), world, this.loomUi, this.send, this.tooltip);
+    // (1.10) Cosmetics: every look, earned or not
+    if (world.trial && this.tab === 'cosmetics') this.tab = 'gear';
+    $('tab-cos').classList.toggle('hidden', !!world.trial);
+    $('tab-cos').classList.toggle('on', this.tab === 'cosmetics');
+    $('tab-cos').setAttribute('aria-selected', this.tab === 'cosmetics' ? 'true' : 'false');
+    $('inv-cos-body').classList.toggle('hidden', this.tab !== 'cosmetics');
+    if (this.tab === 'cosmetics') renderCosmetics($('cosmetics'), world, this.cosUi, this.send, this.tooltip);
+    if (this.onTab) this.onTab(this.tab);
     $('tab-heroes').classList.toggle('hidden', !heroesShown);
     $('inv-heroes-body').classList.toggle('hidden', this.tab !== 'heroes');
     $('tab-heroes').classList.toggle('on', this.tab === 'heroes');

@@ -357,6 +357,9 @@ function start(hot = {}) {
     },
     party: () => inParty(),
   });
+  // (1.10) Cosmetics: try a look on, and frame the hero while the tab is open
+  inventory.onTryOn = (kind, id, secs) => { if (renderer) renderer.tryOn = { kind, id, until: performance.now() + secs * 1000 }; };
+  inventory.onTab = (tab) => { if (renderer) renderer.frameHero = tab === 'cosmetics'; };
 
   /** The trade part of the gear drawer: who you can trade with, and the open trade. */
   function renderTrade() {
@@ -496,6 +499,7 @@ function start(hot = {}) {
     for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival']) $(id).classList.toggle('hidden', mode !== id);
     $('watch-badge').classList.toggle('hidden', mode !== 'watch');
     $('inventory').classList.toggle('hidden', mode !== 'gear');
+    if (mode !== 'gear' && renderer) renderer.frameHero = false; // (1.10)
     tooltip.hide();
     if (mode === 'gear') inventory.render(world);
     if (mode === 'gear') renderTrade();

@@ -454,11 +454,12 @@ export class World {
     for (const h of this.heroes) {
       if (h === this.cur) continue;
       const p = h.player;
-      out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: p.level, moving: !!p.moving, glow: p.glow || null, eform: eternalForm(p), // (0.76) their Eternal form
+      out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: p.level, moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), // (0.76) their Eternal form; (1.10) plain: none of their looks
         title: titleOf(p) || undefined, // (1.9.3)
         pet: companionOf(p) || undefined, // (1.9.8)
-        outfit: p.outfit || undefined, // (1.9.14)
-        regalia: (p.regalia && isKingdom(p.keep)) || undefined, // (1.9.36) the Royal Mantle
+        outfit: (!p.plain && p.outfit) || undefined, // (1.9.14)
+        regalia: (p.regalia && !p.plain && isKingdom(p.keep)) || undefined, // (1.9.36) the Royal Mantle
+        champOff: p.champOff || p.plain || undefined, // (1.10) the Champion's look turned off
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
         seraph: !!p.possess, // (0.92) in their keep's Seraph
@@ -607,6 +608,8 @@ export class World {
       eternalFirsts: Array.isArray(save?.eternalFirsts) ? save.eternalFirsts.filter((t) => typeof t === 'string').slice(0, 16) : [], // (0.73) the Granted this hero has beaten once
       eternalAuto: AUTO_FEED.includes(save?.eternalAuto) ? save.eternalAuto : null, // (0.75) off unless the player turns it on
       eformOff: save?.eformOff === true, // (0.76)
+      plain: save?.plain === true, // (1.10) look plain: no glow, outfit, companion, title, mantle, Eternal form or Champion's look
+      champOff: save?.champOff === true, // (1.10) the Nightmare Champion's look turned off
       keep: null, // (0.80) the account's Wishkeep, set like gold from outside (main.js, the server): never in this hero's save
       autoScrapAt: Number.isInteger(save?.autoScrapAt) && save.autoScrapAt >= 0 && save.autoScrapAt < IMMORTAL ? save.autoScrapAt : null, // (0.75.3)
       autoScrapKeep: keepList(save?.autoScrapKeep), // (1.3.2) the rarities ticked under Never scrap: auto-scrap never takes them
@@ -924,6 +927,8 @@ export class World {
       lacunaEcho: p.lacunaEcho || null, // (1.5)
       autoScrapCustom: p.autoScrapCustom,
       eformOff: !!p.eformOff,
+      plain: !!p.plain || undefined,
+      champOff: !!p.champOff || undefined,
       skillPoints: p.skillPoints,
       beyond: p.beyond || 0, // (1.8)
       stickers: (p.stickers || []).slice(), // (1.9)
@@ -1032,6 +1037,8 @@ export class World {
       else if (c.type === 'discard') this.discard(c.index);
       else if (c.type === 'lockItem') this.lockItem(c.index, c.slot); // (0.75.2)
       else if (c.type === 'eternalForm') p.eformOff = c.on === false; // (0.76) show (or hide) the Eternal form
+      else if (c.type === 'lookPlain') { p.plain = !!c.on; this.emit('looksSet', {}); } // (1.10) every cosmetic off at once (each choice is kept for when it is on again)
+      else if (c.type === 'champLook') { p.champOff = c.on === false; this.emit('looksSet', {}); } // (1.10)
       else if (c.type === 'autoScrap') this.setAutoScrap(c.to == null ? null : Number(c.to), c.keep, !!c.custom); // (0.75.3); (1.3.2) with Never scrap
       else if (c.type === 'autoScrapKeep') this.player.autoScrapKeep = keepList(c.keep); // (1.3.2) Never scrap changed
       else if (c.type === 'scrap') this.scrapNonUpgrades(c.keep);

@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Cosmetics, all in one place; Maelis gets her own look (1.10.1)
+
+- **A new Cosmetics tab in the gear window** (next to Gear, Eternal, Heroes and the Loom). It lists every look there is, earned or not:
+  - the Nightmare Champion's (first, second and third);
+  - the Eternal form and the Royal Mantle;
+  - outfits, weapon glows, companions and titles.
+- **Hover any of them for how it's earned.**
+- **Try on** shows it on your own hero for 12 seconds, earned or not. While the tab is open the camera closes in and slides your hero beside the window, so you can see it. Only you see a try-on.
+- **Wear or take off each one,** including the Champion's look and the Eternal form, which used to be automatic.
+- **Look plain** takes every cosmetic off at once; other players see you plain too. Your choices are kept for when you turn it off.
+- **Maelis, the Regent of Ash, has her own model** (silver hair, a crown of five black points, the gap-ring of the Unbound), no longer Vesper's.
+
 ### Chapter 2, Act II: The Pale Keep (1.10.0)
 
 After *An Invitation*, Sorrel has a theory about the hollow in the glade where the birds won't sing. At dusk, a keep of white stone comes through there. It isn't on any map of Lacuna, and the hero's feet know its stairs.

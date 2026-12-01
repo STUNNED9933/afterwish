@@ -1190,6 +1190,8 @@ export class Renderer {
     const types = (m) => (m ? [...Object.keys(m.roster || {}), m.boss, ...(m.obstacles || []).filter((o) => o.kind === 'npc').map((o) => o.id)].filter(Boolean) : []);
     preload(modelsFor([...types(map), ...types(MAPS[map.id])]));
     if (map.id === 'town') preload(modelsFor(Object.keys(PEOPLE)));
+    // (1.9.37) the Unbound, wherever a Breach can open: loaded and their shaders built on arrival, not mid-fight
+    if (!map.safe && !(MAPS[map.id] && MAPS[map.id].safe)) preload(modelsFor(['thrall', 'acolyte', 'ashwolf', 'cairn', 'breachcaptain', 'breachlord']));
     for (const p of (MAPS[map.id] && MAPS[map.id].portals) || []) preload(modelsFor(types(MAPS[p.to])));
   }
 

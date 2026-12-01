@@ -4939,7 +4939,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('...Colossus Breaker: 40% more to a boss (a top roll at level 1; 0.75.1)', Math.abs(ethit / plainHit - 1.4) < 0.02, `${plainHit} ${ethit}`);
   e.def = Object.assign({}, e.def, { boss: false });
   const mobHit = hit();
-  check('...(0.75.1) and half that to anything else', Math.abs(mobHit / plainHit - 1.2) < 0.02, `${plainHit} ${mobHit}`);
+  check('...(1.9.37) and the same to anything else (was half)', Math.abs(mobHit / plainHit - 1.4) < 0.02, `${plainHit} ${mobHit}`);
   e.def = Object.assign({}, e.def, { boss: true });
   dw.player.equipped.chest.passives = [{ key: 'relentless', q: 1 }];
   dw.recalcStats();
@@ -7278,6 +7278,34 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     m.loadMap('keep', 'town');
     const foe = m.enemies.find((e) => !e.def.boss && !e.elite && !e.rare && !e.remnant);
     check('Nightmare (1.9.31): small enemies take at least three seconds of your damage', foe && foe.maxHp >= 10000000 * NIGHTMARE_FIGHT.mob, foe && foe.maxHp);
+    check('Nightmare (1.9.37): ...and pay EXP for it (times how much more health they have, up to a cap)', foe && foe.nmExp > 1 && foe.nmExp <= NIGHTMARE_FIGHT.expCap, foe && foe.nmExp);
+  }
+  {
+    // (1.9.37) a lesser enemy's size never falls under part of the last boss measure
+    const m = mk(6);
+    m.player.dps = 1000; m.player.bossDps = 5e7;
+    m.loadMap('keep', 'town');
+    const foe = m.enemies.find((e) => !e.def.boss && !e.elite && !e.rare && !e.remnant);
+    check('Nightmare (1.9.37): lesser enemies are sized from your last boss measure too', foe && foe.maxHp >= 5e7 * NIGHTMARE_FIGHT.fromBoss * NIGHTMARE_FIGHT.mob * 0.999, foe && foe.maxHp);
+    // Breaches on Nightmare: sized like the rest, not the Breach's level stacked on top; and never opened mid boss fight
+    m.player.dps = 1e7; m.player.bossDps = 1e7;
+    const boss = m.enemies.find((e) => e.def.boss);
+    boss.aggro = true; m.player.x = boss.x + 5; m.player.z = boss.z;
+    m.eventClock = 0;
+    m.stepEvents(CONFIG.TICK);
+    check('Events (1.9.37): none opens in the middle of a boss fight', !m.happening && m.eventClock > 5);
+    boss.aggro = false; m.player.x = 0; m.player.z = 0;
+    for (const e of m.enemies) if (e.def.boss) e.aggro = false;
+    const ev = m.startEvent('breach');
+    const H = m.happening;
+    const u = H ? m.breachSpawn(H, 'thrall', 0, 3) : null;
+    const want = 1e7 * (u && u.elite ? NIGHTMARE_FIGHT.elite : NIGHTMARE_FIGHT.mob);
+    check('Breach (1.9.37): on Nightmare the Unbound are a few seconds of your damage, not the Breach\'s level on top', u && Math.abs(u.maxHp - want) / want < 0.01, u && `${u.maxHp} vs ${want}`);
+    // a Breach that fails takes its Unbound back
+    H.state = 'fight'; H.grace = 0.001; H.t = 50;
+    for (const h of m.heroes) { h.player.x = H.x + 200; h.player.z = H.z; }
+    m.stepEvents(CONFIG.TICK); m.stepEvents(CONFIG.TICK);
+    check('Breach (1.9.37): when it fails its Unbound go back through (no crowd left behind)', !m.happening && u && u.dead);
   }
   // the damage-a-second measure: every hit at its full weight, over fighting time
   {

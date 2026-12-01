@@ -45,22 +45,22 @@ const NAMES = {
 };
 
 /**
- * The pool (0.75.1): every passive is damage. Each is at its strongest on a boss (a Primordial, a Granted,
- * the Unmade...) and gives OTHER_SHARE of that against everything else, so it is worth wearing everywhere.
+ * The pool (0.75.1): every passive is damage. (1.9.37) Each works at full strength on every enemy (it was strongest
+ * on a boss, with OTHER_SHARE of that on everything else).
  * [lo, hi] is the range a roll lands in (q, 0 to 1); level adds potencyPerLevel on top. {v} is the boss
  * number and {o} the one for everything else, worked out, in the text.
  */
-export const OTHER_SHARE = 0.5;
+export const OTHER_SHARE = 1; // (1.9.37) full strength on everything (was half off bosses)
 export const ETERNAL_PASSIVES = {
-  colossus: { name: 'Colossus Breaker', range: [0.25, 0.4], pct: true, desc: 'You deal {v} more damage to bosses, and {o} more to everything else.' },
-  sunder: { name: 'Sunder', range: [0.005, 0.008], pct: true, dec: 1, all: true, desc: 'Each of your hits makes the enemy take {v} more from you, stacking up to 30 times on a boss and 10 on anything else (for 8 s after your last hit).' },
-  focus: { name: 'Fixed Gaze', range: [0.02, 0.03], pct: true, dec: 1, all: true, desc: 'Each hit on the same enemy deals {v} more than the last, up to 20 hits (30 on a boss). Hitting another starts again.' },
-  titanfall: { name: 'Titanfall', range: [2, 3], pct: true, desc: 'Your hits deal an extra {v} of your attack damage to a boss, {o} to anything else (at most 4 times a second).' },
-  openwound: { name: 'Open Wound', range: [0.5, 0.8], pct: true, desc: 'Your critical hits deal {v} more to bosses, and {o} more to everything else.' },
-  relentless: { name: 'Relentless', range: [0.04, 0.06], pct: true, dec: 1, desc: 'For every tenth of its health an enemy has lost, you deal {v} more to it if it is a boss ({o} otherwise): up to ten times that near the end.' },
-  guardbreak: { name: 'Guardbreaker', range: [0.5, 0.8], pct: true, desc: 'An enemy that is stunned or slowed takes {v} more from you if it is a boss (its guard broken), {o} otherwise.' },
+  colossus: { name: 'Colossus Breaker', range: [0.25, 0.4], pct: true, desc: 'You deal {v} more damage.' },
+  sunder: { name: 'Sunder', range: [0.005, 0.008], pct: true, dec: 1, all: true, desc: 'Each of your hits makes the enemy take {v} more from you, stacking up to 30 times (for 8 s after your last hit).' },
+  focus: { name: 'Fixed Gaze', range: [0.02, 0.03], pct: true, dec: 1, all: true, desc: 'Each hit on the same enemy deals {v} more than the last, up to 30 hits. Hitting another starts again.' },
+  titanfall: { name: 'Titanfall', range: [2, 3], pct: true, desc: 'Your hits deal an extra {v} of your attack damage (at most 4 times a second).' },
+  openwound: { name: 'Open Wound', range: [0.5, 0.8], pct: true, desc: 'Your critical hits deal {v} more.' },
+  relentless: { name: 'Relentless', range: [0.04, 0.06], pct: true, dec: 1, desc: 'For every tenth of its health an enemy has lost, you deal {v} more to it: up to ten times that near the end.' },
+  guardbreak: { name: 'Guardbreaker', range: [0.5, 0.8], pct: true, desc: 'An enemy that is stunned or slowed takes {v} more from you.' },
   duelist: { name: 'Duelist', range: [0.25, 0.35], pct: true, all: true, desc: 'You deal {v} more to an enemy with no other within 12 m of you. A boss counts as alone with only its lesser enemies around.' },
-  deathmark: { name: 'Death Mark', range: [3, 5], pct: true, desc: 'Every 8 seconds, your next hit deals {v} more to a boss, {o} more to anything else.' },
+  deathmark: { name: 'Death Mark', range: [3, 5], pct: true, desc: 'Every 8 seconds, your next hit deals {v} more.' },
 };
 export const ETERNAL_KEYS = Object.keys(ETERNAL_PASSIVES);
 

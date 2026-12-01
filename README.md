@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Breaches no longer pile onto boss fights; Eternal on every enemy; Nightmare mobs pay EXP (1.9.37)
+
+- **Breach lag.** No world event opens while a boss fight is on; it waits until after. A waiting tear isn't woken by a boss fight passing over it. A Breach that fails takes its Unbound back with it (they used to stay, a growing crowd round the fight). The Unbound's models load and compile when you arrive on a map, not when they first come through.
+- **Breach on Nightmare.** The Unbound are sized like everything else on Nightmare: a few seconds of your damage (7 for an elite, 14 for the captain). The Breach's own level no longer stacks on top; elites used to take about 40 seconds each.
+- **Eternal passives work at full strength on every enemy.** Colossus, Titanfall, Open Wound, Relentless, Guardbreaker and Death Mark were half strength off bosses; Sunder and Fixed Gaze now stack to 30 on anything.
+- **Nightmare enemies pay for the effort.** Each one pays EXP multiplied by how many times its Nightmare health it has been given to match you (up to 1,000×).
+- **Sizing.** A lesser Nightmare enemy is sized from your damage on such enemies (measured as you fight), and never less than 60% of your last boss measure.
+
 ### The kingdom gives back (1.9.36)
 
 - **The Kingdom's Favour.** Every hero of yours gets more damage and health as the Wishkeep grows: +2% damage / +1% health per stage, up to **+15% damage / +10% health** as a kingdom. Each tier of your own class's hall adds **+1% damage** (up to +11% at Eternal), so raising your hall helps you too.

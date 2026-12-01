@@ -5150,6 +5150,22 @@ export class World {
   }
 
   /** (1.9.31) A first guess at a hero's damage a second, before any is measured: from their attack damage and speed. */
+  /**
+   * (1.9.37) A Nightmare enemy (not a boss) sized to the hero: a few seconds of their damage (measured on such things,
+   * and never less than part of their last boss measure, now Eternal passives work on everything), never a one-shot.
+   * However many times its own Nightmare health that makes it, it pays that many times its EXP (the effort is paid).
+   */
+  nmSizeMob(e) {
+    const P = this.heroes[0].player, F = NIGHTMARE_FIGHT;
+    const base = e.nmBase || (e.nmBase = e.maxHp);
+    const rate = Math.max(P.dps || 0, (P.bossDps || 0) * F.fromBoss, this.nmDpsGuess(P));
+    const want = Math.round(Math.max(base, rate * (e.rare || e.remnant || e.breachCaptain ? F.elite * 2 : e.elite ? F.elite : F.mob)));
+    e.maxHp = e.hp = want;
+    // its EXP, times how many times its health a plain one of these now has (an elite's own extra is on top already)
+    const x = Math.max(1, Math.min(F.expCap, (rate * F.mob) / base));
+    e.expValue = (e.expValue / (e.nmExp || 1)) * x;
+    e.nmExp = x;
+  }
   nmDpsGuess(P) {
     return Math.max(1000, (P.stats ? P.stats.ad * Math.max(0.5, P.stats.as || 1) : 1000) * 1.5);
   }
@@ -5945,9 +5961,7 @@ export class World {
       // (1.9.31) and its health: at least a few seconds of the hero's own damage on such things (measured), never a
       // one-shot; past that, the tier's five times V (the old steep match made them walls for an Eternal hero)
       const pm = this.breachMatch(NIGHTMARE_TIER);
-      const P = this.heroes[0].player, F = NIGHTMARE_FIGHT;
-      const dps = Math.max(P.dps || 0, this.nmDpsGuess(P));
-      e.maxHp = e.hp = Math.round(Math.max(e.maxHp, dps * (e.rare || e.remnant ? F.elite * 2 : e.elite ? F.elite : F.mob)));
+      this.nmSizeMob(e);
       e.dmgMult *= pm.dmg;
     }
     if (e.def.boss && !e.hpBars && Object.values(DEEP.depths).some((D) => D.primordial === e.type)) e.hpBars = PRIMORDIAL_BARS; // (1.9.30) so the bar moves
@@ -6530,6 +6544,11 @@ export class World {
     this.use(was);
   }
 
+  /** (1.9.37) A boss is in a fight with someone here (awake, and near a hero). */
+  bossFightOn() {
+    return this.enemies.some((e) => e.def.boss && !e.dead && e.aggro && this.heroes.some((h) => !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) < 40));
+  }
+
   stepEvents(dt) {
     if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.instanced()) return;
     const ev = this.happening;
@@ -6546,6 +6565,7 @@ export class World {
         return;
       }
       this.eventClock -= dt;
+      if (this.eventClock <= 0 && this.bossFightOn()) this.eventClock = 10; // (1.9.37) not in the middle of a boss fight: after it
       if (this.eventClock <= 0) {
         this.eventClock = this.map.wilds ? WILDS.events : EVENTS.every;
         const r = this.streamRng('eventRoll', this.surpriseN++);
@@ -6667,6 +6687,13 @@ export class World {
     e.maxHp = e.hp = Math.round(e.maxHp * sc.hp * pm.hp);
     e.dmgMult = (e.dmgMult || 1) * sc.dmg * pm.dmg;
     if (!e.elite && !e.def.boss && this.rng() < sc.elite) this.makeElite(e, sc.affixes); // (1.9.11) never the Warlord
+    if (this.worldTier() === NIGHTMARE_TIER && !e.def.boss && !this.map.lacuna) {
+      // (1.9.37) on Nightmare the Unbound are sized like everything else there (a few seconds of your damage), not
+      // the Breach's level stacked on top of that (elites took ~40 s each)
+      e.nmBase = e.nmBase || Math.max(1, Math.round(e.maxHp / (sc.hp * pm.hp)));
+      e.breachCaptain = type === 'breachcaptain';
+      this.nmSizeMob(e);
+    }
     e.home = null;
     e.aggro = true;
     e.state = 'chase';
@@ -6680,7 +6707,7 @@ export class World {
   stepBreach(ev, dt, near) {
     if (ev.state === 'waiting') {
       ev.t -= dt;
-      if (near(ev.r).length) {
+      if (near(ev.r).length && !this.bossFightOn()) { // (1.9.37) not woken by a boss fight passing over it
         ev.state = 'fight';
         ev.t = BREACH.time - (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryTime : 0);
         // (1.9.10) a party: more come through, and more must fall to seal it
@@ -6766,6 +6793,14 @@ export class World {
     if (ev.grace <= 0 || ev.t <= 0) {
       this.emit('eventFail', { kind: 'breach', lv: ev.lv, left: ev.grace <= 0 });
       this.happening = null;
+      // (1.9.37) and the Unbound go back through the closing tear (they used to stay, a crowd round a boss fight)
+      for (const id of ev.ids) {
+        const e = this.enemyById(id);
+        if (!e || e.dead) continue;
+        e.noLoot = true;
+        e.expValue = e.goldValue = 0;
+        this.killEnemy(e, 'breach');
+      }
     }
   }
 
@@ -11546,7 +11581,7 @@ export class World {
       const ev = im.eternal; // (0.71) Eternal passives; (0.75.1) all damage, full on a boss, OTHER_SHARE on the rest
       if (ev) {
         const boss = !!e.def.boss;
-        const sh = boss ? 1 : OTHER_SHARE;
+        const sh = 1; // (1.9.37) every passive at full strength on every enemy (was OTHER_SHARE off bosses)
         const hit = !opts.dot;
         const pid = this.cur.pid;
         if (ev.colossus) dmg *= 1 + ev.colossus * sh;
@@ -11555,14 +11590,14 @@ export class World {
           if (st.t < this.time) st.n = 0; // 8 s since your last hit
           dmg *= 1 + ev.sunder * st.n;
           if (hit) {
-            st.n = Math.min(boss ? 30 : 10, st.n + 1);
+            st.n = Math.min(30, st.n + 1); // (1.9.37) 30 on anything
             st.t = this.time + 8;
           }
         }
         if (ev.focus && hit) {
           if (p.focusId !== e.id) { p.focusId = e.id; p.focusN = 0; }
           dmg *= 1 + ev.focus * (p.focusN || 0);
-          p.focusN = Math.min(boss ? 30 : 20, (p.focusN || 0) + 1);
+          p.focusN = Math.min(30, (p.focusN || 0) + 1); // (1.9.37) 30 on anything
         }
         if (ev.openwound && crit) dmg *= 1 + ev.openwound * sh;
         if (ev.relentless && e.maxHp > 0) dmg *= 1 + ev.relentless * sh * Math.min(10, Math.floor(10 * (1 - Math.max(0, e.hp) / e.maxHp)));

@@ -666,11 +666,15 @@ export function spoilsHtml(b, id, ctx = {}) {
   const sky = GROUPS.find((g) => g.title === 'Caelum').ids.includes(id) || GROUPS.find((g) => g.title === 'Lacuna').ids.includes(id); // (0.64) built on tier V too; (1.7) and Lacuna
   // (0.66) worlds I to V are the tiers; VI to X the Depths, built on tier V. The Deep's own are only met
   // there, Caelum's only above the Starwell (tier V, no Depth).
-  const want = Math.max(1, Math.min(10, ctx.world || ctx.tier || 1));
-  const W = sky ? 5 : deep ? Math.max(6, want) : want;
-  const tier = Math.min(TIERS.length - 1, W);
+  // (1.9.26) worlds I to VI are the tiers (VI: Nightmare); the Deep's are met in their own Depth's domain, and the Deep
+  // and Caelum are built on tier V (VI on Nightmare)
+  const want = Math.max(1, Math.min(TIERS.length - 1, ctx.world || ctx.tier || 1));
+  const nm = want >= 6;
+  const ownDepth = deep ? Object.values(DEEP.depths).find((D) => D.primordial === id) : null;
+  const Dz = deep ? ownDepth || DEEP.depths[6] : null;
+  const W = sky ? 5 : Dz ? Dz.n : want; // the "world" for a hoard's Immortal chance
+  const tier = sky || Dz ? (nm ? 6 : 5) : want;
   const T = TIERS[tier];
-  const Dz = W > 5 ? DEEP.depths[W] : null;
   const zoneLoot = Dz ? Dz.loot : 1;
   const luck = ctx.luck || 0;
   const floor = T.minRarity;
@@ -690,7 +694,7 @@ export function spoilsHtml(b, id, ctx = {}) {
     const L = BOSS_LOOT[id];
     if (L) {
       row('First kill', `${L.items} pieces, the first one ${rchip(L.first, rname(L.first))} for certain; and 2 skill points`);
-      row('Its best piece', oddsRow(rarityOdds({ weights: hoardTop(L.top, W), luck })));
+      row('Its best piece', oddsRow(rarityOdds({ weights: hoardTop(L.top, W, nm), luck })));
       row('The rest', `${L.items - 1} more: ${orBetter(L.min)}${L.better ? `, ${L.better === 1 ? 'one' : L.better} of them ${orBetter(L.min + 1)}` : ''}`);
       row('Also', `${L.keys} Warden key${L.keys > 1 ? 's' : ''} and ${L.tickets} shard${L.tickets > 1 ? 's' : ''}`);
       if (REMNANT_UNIQUE[id]) {
@@ -715,7 +719,7 @@ export function spoilsHtml(b, id, ctx = {}) {
     }
     row('If Storied', `a piece ${orBetter(Math.max(floor, 3))} (${pct(RARE.better)} ${orBetter(Math.max(floor, 4))}), ${pct(RARE.set)} a set piece, ${FRAGMENTS.storied} Immortal Fragments, ${RARE.dust[0]} to ${RARE.dust[1]} Wishdust, ${pct(SIGIL.storied)} a Remnant Sigil, ${pct(GLASS.storied)} an Unwishing Glass`);
   }
-  const where = Dz ? `At Depth ${Dz.numeral} (built on world tier V, ${zoneLoot}x the loot)` : sky ? 'In Caelum, which is always world tier V' : `On world tier ${T.numeral}`;
+  const where = Dz ? `At Depth ${Dz.numeral} (built on world tier ${nm ? 'VI, Nightmare' : 'V'}, ${zoneLoot}x the loot)` : sky ? `In Caelum, built on world tier ${nm ? 'VI, Nightmare' : 'V'}` : `On world tier ${T.numeral}${nm ? ', Nightmare' : ''}`;
   const moved = ctx.chosen && W !== want ? ` (${sky ? 'it is only met in Caelum' : 'it is only met in the Deep'})` : '';
   const at = def.summon ? '' : `<p class="setting-desc">${where}${moved}${floor ? `, nothing below ${rname(floor)}` : ''}, for gear of level ${ilvl}${luck ? `, with Lucky Star (${pct(luck)} a step higher)` : ''}. Boss hoards' Immortal chance grows ${IMMORTAL_PER_WORLD}% each world.</p>`;
   return `<h4>What it leaves</h4><table class="case-spoils"><tbody>${rows.join('')}</tbody></table>${at}`;

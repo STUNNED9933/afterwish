@@ -72,11 +72,27 @@ export const EVENTS = {
   first: 45, // seconds on a map before the first chance
   every: 90, // then a chance this often
   chance: 0.12, // (0.49: rarer, and better paid: 12 fragments, a sigil half the time, a richer radiant chest)
+  chanceEnd: 0.22, // (1.9.27) from World Tier II, where they matter most, more often (a Breach is one of them now)
   // A meteor: it lands, a pack crawls out of the crater; clear it for a radiant chest.
   meteor: { warn: 3, r: 9, pack: 6, time: 120, hit: 3, impact: 1.5 },
   // A shrine: step in and hold it 60 s against waves; leave it empty 6 s and it goes dark.
   shrine: { r: 6, wait: 90, hold: 60, wave: 8, per: 3, grace: 6, dust: 10, tickets: 2 },
 };
+
+/**
+ * (1.9.27) What every world event (a meteor, a shrine, an Unbound Breach) pays each hero who sees it through, by
+ * world tier (1 to 6, VI Nightmare): Immortal Fragments, Wishdust, starglass shards, and the chance of an Immortal
+ * (what an Eternal is fed with), all on top of the event's radiant chest. Breaches pay their Tearglass as well.
+ */
+export const EVENT_PAY = [
+  null,
+  { fragments: 12, dust: 4, tickets: 1, immortal: 0 },
+  { fragments: 18, dust: 6, tickets: 2, immortal: 0.04 },
+  { fragments: 24, dust: 8, tickets: 2, immortal: 0.07 },
+  { fragments: 32, dust: 10, tickets: 3, immortal: 0.1 },
+  { fragments: 40, dust: 12, tickets: 3, immortal: 0.15 },
+  { fragments: 70, dust: 20, tickets: 5, immortal: 0.35 },
+];
 
 // The travelling merchant (0.31): shows up on a map now and then for 3 minutes.
 export const MERCHANT = {
@@ -119,7 +135,7 @@ export const BOUNTY = {
     kill: { need: 40, text: (b) => `Clear ${b.need} enemies in ${b.mapName}` },
     elite: { need: 10, text: (b) => `Bring down ${b.need} elites`, from: 20 },
     storied: { need: 1, text: () => 'Bring down a Storied enemy' },
-    event: { need: 1, text: () => 'See a world event through (a meteor or a shrine)' },
+    event: { need: 1, text: () => 'See a world event through (a meteor, a shrine or a Breach)' },
     thief: { need: 1, text: () => 'Catch a Wishthief' },
     remnant: { need: 1, text: () => 'Defeat a Remnant' },
     rift: { need: 1, text: () => 'Clear an Echo Rift in time' },

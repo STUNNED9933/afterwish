@@ -3108,7 +3108,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
 // --- 0.31: unique Remnants, world events, the merchant, ascending, glows, set bonuses ------
 {
   const { geared } = await import('./balance.mjs');
-  const { REMNANT, EVENTS, MERCHANT } = await import('../src/sim/surprises.js');
+  const { REMNANT, EVENTS, MERCHANT, EVENT_PAY } = await import('../src/sim/surprises.js');
   const { rollUnique, rollSetPiece: rsp, itemStats: stats, IMMORTAL, REMNANT_UNIQUE } = await import('../src/sim/items.js');
   const { makeRng: mk } = await import('../src/sim/rng.js');
   const run = (w, sec, fn) => { for (let i = 0; i < sec * 60; i++) { if (fn) fn(); w.step(CONFIG.TICK); } };
@@ -3234,7 +3234,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const dust = p.dust, tk = p.tickets, chests = w.chests.length;
     run(w, EVENTS.shrine.hold, () => { stay(); w.enemies = []; });
     // (standing on the shrine, the radiant chest opens the moment it appears: its shard comes too)
-    check('Shrine: hold it 60 seconds for a radiant chest, Wishdust and a shard', !w.happening && (w.chests.length === chests + 1 || p.tickets >= tk + EVENTS.shrine.tickets + 1) && p.dust === dust + EVENTS.shrine.dust && p.tickets >= tk + EVENTS.shrine.tickets);
+    const pay = EVENT_PAY[w.worldTier()];
+    check('Shrine: hold it 60 seconds for a radiant chest, and (1.9.27) the world tier\'s pay in Wishdust and shards', !w.happening && (w.chests.length === chests + 1 || p.tickets >= tk + pay.tickets + 1) && p.dust === dust + pay.dust && p.tickets >= tk + pay.tickets, `dust +${p.dust - dust}, shards +${p.tickets - tk}`);
     w.eventClock = 1e9;
     const ev2 = w.startEvent('shrine');
     p.x = p.px = ev2.x; p.z = p.pz = ev2.z;
@@ -7085,18 +7086,18 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
 // (1.9.1) Unbound Breaches
 {
   const { geared } = await import('./balance.mjs');
-  const { BREACH, breachNeed } = await import('../src/sim/breach.js');
+  const { BREACH, breachNeed, breachLevelFor, breachPay } = await import('../src/sim/breach.js');
   const save = geared('warrior', 100, 6);
   save.worldTier = 3;
   const w = new World({ seed: 77, mode: 'explore', cls: 'warrior', save });
   const p = w.player;
   p.worldTier = 3;
   w.step(CONFIG.TICK);
-  w.command({ type: 'breach', hunt: true }); w.step(CONFIG.TICK);
   w.loadMap('greenwood', 'town');
-  for (let i = 0; i < Math.ceil((BREACH.delay + 1) / CONFIG.TICK) && !w.happening; i++) w.step(CONFIG.TICK);
-  const ev = w.happening;
-  check('Breaches (1.9.1): hunting them, one opens soon after you arrive', ev && ev.kind === 'breach' && ev.lv === 1, ev && ev.kind);
+  w.eventClock = 1e9;
+  const ev = w.startEvent('breach');
+  const LV = breachLevelFor(3);
+  check('Breaches (1.9.27): a world event, at the world tier\'s level (tier III: level 10)', ev && ev.kind === 'breach' && ev.lv === LV && LV === 10, ev && ev.lv);
   if (ev) {
     p.x = ev.x + 1; p.z = ev.z;
     p.invuln = 1e9;
@@ -7111,10 +7112,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead && e.hp > 0) { e.hp = 1; w.hitEnemy(e, 1e9, {}); } }
     }
     check('Breaches (1.9.1): stand at it and it starts; a captain comes through at half', started && captain);
-    check('Breaches (1.9.17): this week\'s best is kept too', p.breach.weekBest === 1 && p.breach.week > 0);
-    check('Breaches (1.9.1): sealed, it pays Tearglass (double for the day\'s first), and the next level opens', !w.happening && (p.misc.tearglass || 0) >= 14 && p.breach.best === 1 && p.breach.pick === 2 && p.breach.today === 1, `${p.misc.tearglass} glass, best ${p.breach.best}, pick ${p.breach.pick}`);
+    check('Breaches (1.9.17): this week\'s best is kept too', p.breach.weekBest === LV && p.breach.week > 0);
+    check('Breaches (1.9.1): sealed, it pays Tearglass (double for the day\'s first)', !w.happening && (p.misc.tearglass || 0) >= breachPay(LV) * 2 && p.breach.best === LV && p.breach.today === 1, `${p.misc.tearglass} glass, best ${p.breach.best}, pick ${p.breach.pick}`);
     const kept = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) }).player;
-    check('Breaches (1.9.1): your best and the hunt are kept in the save', kept.breach.best === 1 && kept.breach.hunt && kept.misc.tearglass === p.misc.tearglass);
+    check('Breaches (1.9.1): your best is kept in the save', kept.breach.best === LV && kept.misc.tearglass === p.misc.tearglass);
     const bag = p.bag.length, glass = p.misc.tearglass;
     p.misc.tearglass = 100;
     w.command({ type: 'breachBuy', id: 'cache' }); w.step(CONFIG.TICK);
@@ -7126,8 +7127,32 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   }
   const low = new World({ seed: 77, mode: 'explore', cls: 'warrior', save: geared('warrior', 40, 3) });
   low.step(CONFIG.TICK);
-  low.command({ type: 'breach', hunt: true }); low.step(CONFIG.TICK);
-  check('Breaches (1.9.1): locked until World Tier II', !low.player.breach.hunt);
+  low.loadMap('greenwood', 'town');
+  low.eventClock = 1e9;
+  check('Breaches (1.9.1): none until World Tier II', !low.startEvent('breach') && !low.player.breach.hunt);
+}
+// (1.9.27) every world event pays by the world tier, an Immortal now and then from tier II, often on Nightmare
+{
+  const { geared } = await import('./balance.mjs');
+  const { EVENT_PAY } = await import('../src/sim/surprises.js');
+  const pays = (tier, n) => {
+    const w = new World({ seed: 90 + tier, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: tier }) });
+    w.loadMap('greenwood', 'town');
+    const p = w.player;
+    let immortals = 0;
+    const f0 = (p.misc && p.misc.fragment) || 0;
+    for (let i = 0; i < n; i++) {
+      p.bag = [];
+      w.eventCredit({ kind: 'meteor', x: p.x, z: p.z }, 999);
+      immortals += w.events.filter((e) => e.type === 'eventPaid' && e.item && e.item.rarity === 6).length;
+      w.events.length = 0;
+    }
+    return { immortals, fragments: ((p.misc && p.misc.fragment) || 0) - f0 };
+  };
+  const one = pays(1, 60), five = pays(5, 200), six = pays(6, 200);
+  check('Events (1.9.27): tier I pays its fragments and no Immortal', one.immortals === 0 && one.fragments === 60 * EVENT_PAY[1].fragments, one);
+  check('Events (1.9.27): tier V pays an Immortal about 15% of the time', five.immortals > 15 && five.immortals < 50 && five.fragments === 200 * EVENT_PAY[5].fragments, five.immortals);
+  check('Events (1.9.27): Nightmare pays an Immortal about a third of the time, and far more fragments', six.immortals > 50 && six.immortals < 95 && six.fragments === 200 * EVENT_PAY[6].fragments, six.immortals);
 }
 // (1.9.3) weekly Nightmare hunts
 {

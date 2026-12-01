@@ -32,7 +32,7 @@ import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { COMPANIONS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, festivalOn, stallOpen } from './sim/festival.js';
-import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
+import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
@@ -46,7 +46,7 @@ import { WELL, CREDITS, MOMENTS, STORY_SO_FAR } from './sim/story.js';
 import { GLOWS } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
-import { BOUNTY, FRAGMENTS, REMNANT } from './sim/surprises.js';
+import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
 import { clearAllOffline, loadSave, storeSave, clearSave, loadSettings, storeSettings, loadAccount, storeAccount , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { WEAPONS } from './sim/items.js';
 import { HostRoom, JoinRoom, cleanCode } from './net/room.js';
@@ -1298,40 +1298,8 @@ function start(hot = {}) {
     // and Caelum's other maps (the rest of the world is a Waygate away, and it made the list a long scroll)
     const caelumStone = travelStone != null && !!CAELUM.maps[world.map.id];
     // (1.9.25) Nightmare bosses were a switch here: Nightmare is World Tier VI now (renderEndgame)
-    if (!caelumStone && p.breach && (p.worldTier || 1) >= 2) {
-      // (1.9.1) Unbound Breaches (shown from World Tier II, when they open): the level to open, hunting them, and the exchange for what they pay
-      const b = p.breach;
-      const open = (p.worldTier || 1) >= 2;
-      const glass = (p.misc && p.misc.tearglass) || 0;
-      const doubles = b.day === dayIndex(Date.now()) ? Math.max(0, BREACH.daily - b.today) : BREACH.daily;
-      const nextM = BREACH_MILESTONES.find((m) => b.best < m.lv);
-      const row = document.createElement('div');
-      row.className = 'travel-row breach-row' + (b.hunt ? ' on' : '') + (open ? '' : ' locked');
-      row.innerHTML = `<b>Unbound Breaches</b><span class="lv">${glass} Tearglass</span>
-        <span>${open
-          ? `Tears the Unbound push through. Stand at one and kill what comes out until it's sealed. From level 10 they can drop <em>Tearwoven</em>, a set for any class. Best sealed: <em>level ${b.best || 'none yet'}</em> · today's double pay: ${doubles} of ${BREACH.daily} left${nextM ? ` · level ${nextM.lv} earns ${nextM.label}` : ''}`
-          : 'Beat The Unmade (World Tier II) to open these.'}</span>
-        ${open ? `<span class="hunt-line">This week's twists: ${breachTwists(huntWeek(Date.now())).map((t, i) => `<em>${BREACH_TWISTS[t].name}</em> from level ${TWIST_AT[i]} (${BREACH_TWISTS[t].desc.charAt(0).toLowerCase() + BREACH_TWISTS[t].desc.slice(1, -1)})`).join(' · ')}.</span>` : ''}
-        ${open ? `<div class="breach-ctl">
-          <button type="button" data-b="down" ${b.pick <= 1 ? 'disabled' : ''}>−</button><span class="breach-lv">Level ${b.pick}</span><button type="button" data-b="up" ${b.pick >= b.best + 1 ? 'disabled' : ''}>+</button>
-          <button type="button" data-b="hunt" class="breach-hunt">${b.hunt ? 'Hunting: ON' : 'Hunt Breaches'}</button>
-          <button type="button" data-b="shop">Exchange${breachShopOpen ? ' ▴' : ' ▾'}</button>
-        </div>` : ''}`;
-      if (open) {
-        row.querySelector('[data-b="down"]').addEventListener('click', () => { applyNow({ type: 'breach', pick: b.pick - 1 }); renderTravel(); });
-        row.querySelector('[data-b="up"]').addEventListener('click', () => { applyNow({ type: 'breach', pick: b.pick + 1 }); renderTravel(); });
-        row.querySelector('[data-b="hunt"]').addEventListener('click', () => { applyNow({ type: 'breach', hunt: !b.hunt }); renderTravel(); });
-        row.querySelector('[data-b="shop"]').addEventListener('click', () => { breachShopOpen = !breachShopOpen; renderTravel(); });
-      }
-      list.appendChild(row);
-      if (open && breachShopOpen) {
-        const shop = document.createElement('div');
-        shop.className = 'breach-shop';
-        shop.innerHTML = BREACH_SHOP.map((S) => `<button type="button" data-buy="${S.id}" ${glass < S.cost || (S.needBest && b.best < S.needBest) ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${S.cost} Tearglass</em></button>`).join('');
-        shop.querySelectorAll('[data-buy]').forEach((el) => el.addEventListener('click', () => { applyNow({ type: 'breachBuy', id: el.dataset.buy }); renderTravel(); }));
-        list.appendChild(shop);
-      }
-    }
+    // (1.9.27) Unbound Breaches were a row here (a level to pick, hunting, the exchange): they are a world event now,
+    // explained with the others (and the exchange) in Ex Voto's Events pages
     // From a waystone: the other waystones on this map come first (only you go there).
     const here = $('travel-here');
     here.innerHTML = '';
@@ -3077,8 +3045,55 @@ function start(hot = {}) {
     const p = world.player;
     const here = world.depthNow && world.depthNow() ? world.depthNow() : world.worldTier ? world.worldTier() : 1;
     const ctx = { tier: Math.min(5, here), world: caseWorld || here, chosen: !!caseWorld, luck: p && p.rebirth ? 0.04 * perkRank(p.rebirth, 'luck') : 0 }; // (0.61.2) for its drop rates; (0.66) any world I to X
+    // (1.9.27) the world's events first: what they are and what they pay, by world tier (and the Tearglass exchange)
+    const evItem = (id, label) => `<button type="button" class="case-item seen ${caseSel === id ? 'on' : ''}" data-case="${id}">${label}</button>`;
+    $('case-list').innerHTML = `<h3>The world's events<small>what happens out there, and what it pays</small></h3>${evItem('ev:events', 'Meteors, shrines, Breaches')}${evItem('ev:breach', 'Breaches and Tearglass')}` + $('case-list').innerHTML;
+    if (String(caseSel).startsWith('ev:')) {
+      $('case-page').innerHTML = eventsPage(caseSel);
+      for (const el of $('case-page').querySelectorAll('[data-buy]')) el.addEventListener('click', () => { applyNow({ type: 'breachBuy', id: el.dataset.buy }); renderCasebook(); });
+      $('case-page').classList.remove('detail');
+      return;
+    }
     $('case-page').innerHTML = Casebook.pageHtml(b, caseSel, detail, visited, ctx);
     $('case-page').classList.toggle('detail', detail);
+  }
+  /** (1.9.27) Ex Voto's Events pages: the world's events, and the Breaches with their exchange. */
+  function eventsPage(id) {
+    const p = world.player;
+    const tier = world.worldTier ? world.worldTier() : 1;
+    const pct = (v) => `${Math.round(v * 100)}%`;
+    const tiers = [1, 2, 3, 4, 5, 6].filter((t) => TIERS[t]);
+    if (id === 'ev:events') {
+      const rows = tiers.map((t) => {
+        const P = EVENT_PAY[t], lv = t >= 2 ? breachLevelFor(t) : 0;
+        return `<tr class="${t === tier ? 'on' : ''}${t === NIGHTMARE_TIER ? ' nm' : ''}"><th>${TIERS[t].numeral}${t === NIGHTMARE_TIER ? ' · Nightmare' : ''}</th><td>${P.fragments}</td><td>${P.dust}</td><td>${P.tickets}</td><td>${P.immortal ? pct(P.immortal) : '–'}</td><td>${lv ? `level ${lv} · ${breachPay(lv)}` : '–'}</td></tr>`;
+      }).join('');
+      return `<h3 class="case-name">The world's events<small>meteors, shrines and Unbound Breaches</small></h3>
+        <p class="case-lore">Now and then something happens on the map you're on${tier >= 2 ? ', and more often from World Tier II' : ''}. A banner says where; your map shows it. See it through and everyone there who helped is paid: a radiant chest where it happened, and what the table below says for the world tier.</p>
+        <h4>A meteor</h4><p class="case-rest">It lands with a warning circle (step out). A pack crawls out of the crater: clear all of it within ${Math.round(EVENTS.meteor.time / 60)} minutes.</p>
+        <h4>A shrine</h4><p class="case-rest">Step into its ring to wake it, then hold it for ${EVENTS.shrine.hold} seconds while waves come at you. Leave it empty for ${EVENTS.shrine.grace} seconds and it goes dark.</p>
+        <h4>An Unbound Breach <small>(from World Tier II)</small></h4><p class="case-rest">A tear opens. Stand at it and kill what pours through until it's sealed, before it closes by itself; its captain comes at half. It's as strong as your world tier, and it pays Tearglass as well (see Breaches and Tearglass).</p>
+        <h4>What each pays, every hero there</h4>
+        <table class="ev-pay"><thead><tr><th>World tier</th><th>Immortal Fragments</th><th>Wishdust</th><th>Shards</th><th>An Immortal</th><th>Breach: level · Tearglass</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="setting-desc">You're on World Tier ${TIERS[tier] ? TIERS[tier].numeral : tier} (highlighted). Also ${pct(SIGIL.event)} a Remnant Sigil each time. An Immortal is what an Eternal is fed with. A Breach's Tearglass doubles for the first ${BREACH.daily} each day.</p>`;
+    }
+    // ev:breach
+    const b = p.breach || {};
+    const glass = (p.misc && p.misc.tearglass) || 0;
+    const doubles = b.day === dayIndex(Date.now()) ? Math.max(0, BREACH.daily - (b.today || 0)) : BREACH.daily;
+    const lv = breachLevelFor(tier);
+    const wk = huntWeek(Date.now());
+    const twists = breachTwists(wk).map((t, i) => `<li><b>${BREACH_TWISTS[t].name}</b> (level ${TWIST_AT[i]} and up): ${BREACH_TWISTS[t].desc}</li>`).join('');
+    const onTier = (lvl) => tiers.find((t) => t >= 2 && breachLevelFor(t) >= lvl);
+    const marks = BREACH_MILESTONES.map((m) => { const t = onTier(m.lv); return `<li class="ev-first">${(b.best || 0) >= m.lv ? '✓' : '○'} Level ${m.lv}${t ? ` (World Tier ${TIERS[t].numeral}${t === NIGHTMARE_TIER ? ', Nightmare' : ''})` : ''}: ${m.label}</li>`; }).join('');
+    const shop = BREACH_SHOP.map((S) => `<button type="button" data-buy="${S.id}" ${glass < S.cost || (S.needBest && (b.best || 0) < S.needBest) ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${S.cost} Tearglass</em></button>`).join('');
+    return `<h3 class="case-name">Unbound Breaches<small>and the Tearglass they pay</small></h3>
+      <p class="case-lore">Since the tear opened, the Unbound push through wherever the world is thin. From World Tier II a Breach is one of the world's events: it opens by itself, as strong as your world tier, and you seal it by killing what comes through.</p>
+      <p class="case-counts">${tier >= 2 ? `On your tier (${TIERS[tier].numeral}) a Breach is level ${lv}: ${breachPay(lv)} Tearglass, ${tearwovenChance(lv) ? `${pct(tearwovenChance(lv))} a Tearwoven piece (a set for any class)` : 'Tearwoven from tier III'}.` : 'Beat The Unmade (World Tier II) and Breaches start to open.'} Today's double pay: ${doubles} of ${BREACH.daily} left. Best sealed: ${b.best ? `level ${b.best}` : 'none yet'}.</p>
+      <h4>Firsts</h4><ul class="case-tips">${marks}</ul>
+      <h4>This week's twists</h4><ul class="case-tips">${twists}</ul>
+      <h4>The exchange <small>· you have ${glass} Tearglass</small></h4>
+      <div class="breach-shop ev-shop">${shop}</div>`;
   }
   function caseBadge() {
     const n = book().unread || 0;
@@ -6351,7 +6366,14 @@ function start(hot = {}) {
       case 'eventDone':
         sfx.levelUp();
         if (ev.kind === 'breach') break; // (1.9.1) said by breachSealed
-        hud.banner(ev.kind === 'meteor' ? 'The crater is quiet' : 'The shrine holds', ev.kind === 'meteor' ? 'A radiant chest waits in it' : `A radiant chest · +${ev.dust} Wishdust · +${ev.tickets} shards`);
+        hud.banner(ev.kind === 'meteor' ? 'The crater is quiet' : 'The shrine holds', 'A radiant chest waits there');
+        break;
+      case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
+        hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);
+        if (ev.item) {
+          sfx.levelUp();
+          hud.banner('An Immortal', `${ev.item.name || 'An Immortal'}, for seeing it through`);
+        }
         break;
       case 'eventFail':
         if (ev.kind === 'breach') {

@@ -27,7 +27,7 @@ import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, s
 import { classPower } from './balance.js';
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
-import { RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS } from './surprises.js';
+import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS } from './surprises.js';
 import { GLOWS, REMNANT_GLOW } from './cosmetics.js';
 import { CLASSES } from './classes.js';
 import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS } from './maps.js';
@@ -54,7 +54,7 @@ function migrateBuilds(saved) {
 }
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
 import { rollTearwoven } from './items.js';
-import { twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
+import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH } from './companions.js';
@@ -1097,8 +1097,8 @@ export class World {
       if (c.type === 'breach') {
         // (1.9.1) the Breach level to open, and whether to open one on the next map out in the world
         const b = p.breach;
-        if (c.pick != null) b.pick = Math.max(1, Math.min(b.best + 1, Math.floor(Number(c.pick) || 1)));
-        if (c.hunt != null) b.hunt = !!c.hunt && this.breachUnlocked(p);
+        // (1.9.27) a Breach is a world event now, at the world tier's level: nothing to pick, nothing to hunt
+        b.hunt = false;
         this.emit('breachSet', { pick: b.pick, hunt: b.hunt });
         continue;
       }
@@ -6317,9 +6317,7 @@ export class World {
     if (kind === 'breach') {
       // (1.9.1) an Unbound Breach, at the level the party's leader picked
       // the level: the party leader's pick if they are hunting, else the first hunter's (1.9.12: anyone may hunt)
-      const hunter = this.heroes.map((h) => h.player).find((q) => q.breach && q.breach.hunt);
-      const lead = this.heroes[0].player.breach && this.heroes[0].player.breach.hunt ? this.heroes[0].player : hunter || this.heroes[0].player;
-      const lv = Math.max(1, Math.min((lead.breach.best || 0) + 1, lead.breach.pick || 1));
+      const lv = breachLevelFor(this.worldTier()); // (1.9.27) the world tier's level (a world event now)
       this.happening = { kind, x: c.x, z: c.z, r: BREACH.r, state: 'waiting', t: BREACH.wait, lv, ids: [], killed: 0, need: breachNeed(lv), seal: 0, next: 1.5, grace: BREACH.grace, captain: 0, left: 0, twists: twistsFor(huntWeek(Date.now()), lv), pos: {} };
     } else if (kind === 'meteor') {
       const M = EVENTS.meteor;
@@ -6340,8 +6338,20 @@ export class World {
       if (h.player.dead || (h.player.idleT || 0) >= CONFIG.IDLE_NO_REWARD || dist(h.player.x, h.player.z, ev.x, ev.z) > reach) continue;
       this.use(h);
       this.bountyEvent('event');
-      this.giveMisc('fragment', FRAGMENTS.event);
-      if (this.rng() < SIGIL.event) this.giveMisc('sigil', 1);
+      // (1.9.27) paid by the world tier (EVENT_PAY): more on each, and a chance of an Immortal from tier II
+      const pay = EVENT_PAY[Math.max(1, Math.min(EVENT_PAY.length - 1, this.worldTier()))];
+      const p = this.player;
+      this.giveMisc('fragment', pay.fragments);
+      p.dust += pay.dust;
+      p.tickets += pay.tickets;
+      const sigil = this.rng() < SIGIL.event;
+      if (sigil) this.giveMisc('sigil', 1);
+      let immortal = null;
+      if (pay.immortal > 0 && this.rng() < pay.immortal) {
+        immortal = rollItem(this.rng, Math.max(1, p.level), { minRarity: 6, weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls });
+        this.giveItem(immortal);
+      }
+      this.emit('eventPaid', { kind: ev.kind, fragments: pay.fragments, dust: pay.dust, tickets: pay.tickets, sigil, item: immortal });
     }
     this.use(was);
   }
@@ -6350,8 +6360,9 @@ export class World {
     if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.instanced()) return;
     const ev = this.happening;
     if (!ev) {
-      // (1.9.1) hunting Breaches: one opens soon after you arrive, and again a little after each ends
-      if (this.heroes.some((h) => h.player.breach && h.player.breach.hunt) && this.breachHere()) {
+      // (1.9.1) hunting Breaches: one opens soon after you arrive, and again a little after each ends. (1.9.27) No
+      // more: a Breach is one of the world's events (below), at the tier's level
+      if (false) {
         this.breachDelay = (this.breachDelay ?? BREACH.delay) - dt;
         if (this.breachDelay <= 0) {
           this.breachDelay = BREACH.again;
@@ -6364,7 +6375,7 @@ export class World {
       if (this.eventClock <= 0) {
         this.eventClock = this.map.wilds ? WILDS.events : EVENTS.every;
         const r = this.streamRng('eventRoll', this.surpriseN++);
-        if (r() < (this.map.wilds ? WILDS.eventChance : EVENTS.chance)) {
+        if (r() < (this.map.wilds ? WILDS.eventChance : this.worldTier() >= 2 ? EVENTS.chanceEnd : EVENTS.chance)) { // (1.9.27) more often in the endgame
           const k = r();
           this.startEvent(this.breachHere() && k < 0.34 ? 'breach' : k < 0.67 ? 'meteor' : 'shrine'); // (1.9.1) Breaches open by themselves too, where they can
         }
@@ -6434,16 +6445,8 @@ export class World {
       this.happening = null;
     } else if (ev.t <= 0) {
       this.addChestAt(ev.x, ev.z, 'radiant');
-      const was = this.cur;
-      for (const h of near(ev.r + 6)) {
-        if ((h.player.idleT || 0) >= CONFIG.IDLE_NO_REWARD) continue; // away from the keys: nothing
-        this.use(h);
-        this.player.dust += S.dust;
-        this.player.tickets += S.tickets;
-      }
-      this.use(was);
-      this.eventCredit(ev, ev.r + 6);
-      this.emit('eventDone', { kind: 'shrine', x: ev.x, z: ev.z, dust: S.dust, tickets: S.tickets });
+      this.eventCredit(ev, ev.r + 6); // (1.9.27) its Wishdust and shards are in the event's pay now (EVENT_PAY), by tier
+      this.emit('eventDone', { kind: 'shrine', x: ev.x, z: ev.z });
       this.happening = null;
     }
   }

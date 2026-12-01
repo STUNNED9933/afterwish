@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Breaches are world events, and every event pays by world tier (1.9.27)
+
+- **Unbound Breaches are one of the world's events now**, like meteors and shrines: no switch and no level to pick
+  on the Waygate. From World Tier II they open by themselves, at the world tier's level (II: 5, III: 10, IV: 15,
+  V: 20, Nightmare: 30), so the stickers and the Tearlight glow come on the way, and Tearwoven from tier III.
+  Events happen more often from tier II.
+- **Every event pays by world tier**, each hero who sees it through, on top of its radiant chest: Immortal
+  Fragments (12 on I up to 70 on Nightmare), Wishdust, shards, and from tier II **a chance of an Immortal**
+  (4% on II, 15% on V, 35% on Nightmare), which is what Eternals are fed with. Breaches still pay Tearglass too.
+- **Ex Voto has an Events section**: what each event is and the full table of what it pays on every tier (yours
+  highlighted), and a Breaches page with the firsts, this week's twists and **the Tearglass exchange** (moved there
+  from the Waygate). Ex Voto's "Drops on" now offers World VI, Nightmare, instead of the old Depths.
+
 ### World Tier VI: Nightmare (1.9.26)
 
 - **Nightmare is a world tier now**, the sixth, not a switch for bosses. It opens when you beat The Unmade on

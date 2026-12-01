@@ -1,7 +1,7 @@
 // Unbound Breaches (1.9.1): the endgame's repeatable fight. Since the Tear opened, the Unbound push through
 // wherever the world is thin. A Breach is a tear that opens on a map out in the world: stand at it, kill what
 // pours out until it is sealed, before it closes on its own. Each level you seal opens the next, harder one,
-// with no top. Sealing pays Tearglass, spent at the Waygate's exchange.
+// with no top. Sealing pays Tearglass, spent at the exchange (1.9.27: in Ex Voto; a Breach is a world event now, at the world tier's level).
 //
 // Data and small pure helpers only; world.js runs it (startEvent('breach'), stepEvents).
 
@@ -18,6 +18,14 @@ export const BREACH = {
   delay: 6, // s after arriving before a Breach opens, while hunting them
   again: 14, // s after one ends before the next opens, while hunting
 };
+
+/**
+ * (1.9.27) A Breach is a world event now, not something hunted at a level you pick: its level is the world tier's
+ * (II to VI, Nightmare). So the stickers come on the way (5 on II, 10 on III, the glow on IV, 30 on Nightmare), and
+ * the Tearwoven from tier III.
+ */
+export const BREACH_TIER_LV = [0, 1, 5, 10, 15, 20, 30];
+export const breachLevelFor = (tier) => BREACH_TIER_LV[Math.max(1, Math.min(BREACH_TIER_LV.length - 1, tier || 1))];
 
 /** How much harder each level is (on top of the map's own enemies). */
 export function breachScale(lv) {

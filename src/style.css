@@ -1790,3 +1790,13 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .nm-go:hover:not(:disabled) { box-shadow: 0 0 14px rgba(255, 60, 100, 0.5); }
 .nm-card button:disabled { opacity: 0.6; cursor: default; }
 .nm-card .ghost { width: 100%; }
+
+/* (1.9.27) Ex Voto's Events pages */
+.ev-pay { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.ev-pay th, .ev-pay td { padding: 5px 8px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.ev-pay thead th { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; }
+.ev-pay tr.on { background: rgba(242, 200, 96, 0.12); }
+.ev-pay tr.on th { color: #f2c860; }
+.ev-pay tr.nm th { color: #ff8aa0; }
+.ev-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.case-tips li.ev-first { list-style: none; margin-left: -1em; } /* (1.9.27) ✓ or ○ instead of a bullet */

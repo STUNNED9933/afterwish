@@ -1,0 +1,32 @@
+{
+  "task_id": "9214be48-c4f6-48fa-b3c3-d81d1e0ec602",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Maelis Quintaine, the Regent of Ash, an elegant regal woman who looks in her late thirties, fair skin, striking sharp features, long straight silver-white hair falling behind her shoulders, a thin dark crown of five black points on her head, cool proud expression, mouth closed, not smiling, a fitted high-collared charcoal-grey coat with ember-orange trim and gold buttons ending at the hips, a short ash-grey mantle over the shoulders, a gold embroidered ring with a gap in it on the chest, black gloves, fitted dark grey trousers, tall black boots, fully clothed, no long skirt, no long cloak, no coat tails, nothing hanging between the legs, exactly two legs clearly separate, standing upright in T-pose, both legs perfectly straight and slightly apart, both feet flat on the ground, arms straight out to the sides, open empty hands, no weapon, nothing floating. Korean manhwa-inspired stylised fantasy game character, fair skin, sharp handsome features, full body, clean readable silhouette, han",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-01T21:44:21.923218Z",
+  "completed_at": "2026-12-01T21:45:23.458965Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

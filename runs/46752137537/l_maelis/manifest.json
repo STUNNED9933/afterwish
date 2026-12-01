@@ -1,0 +1,72 @@
+{
+  "id": "l_maelis",
+  "prompt": "Maelis Quintaine, the Regent of Ash, an elegant regal woman who looks in her late thirties, fair skin, striking sharp features, long straight silver-white hair falling behind her shoulders, a thin dark crown of five black points on her head, cool proud expression, mouth closed, not smiling, a fitted high-collared charcoal-grey coat with ember-orange trim and gold buttons ending at the hips, a short ash-grey mantle over the shoulders, a gold embroidered ring with a gap in it on the chest, black gloves, fitted dark grey trousers, tall black boots, fully clothed, no long skirt, no long cloak, no coat tails, nothing hanging between the legs, exactly two legs clearly separate, standing upright in T-pose, both legs perfectly straight and slightly apart, both feet flat on the ground, arms straight out to the sides, open empty hands, no weapon, nothing floating. Korean manhwa-inspired stylised fantasy game character, fair skin, sharp handsome features, full body, clean readable silhouette, han",
+  "started": "2026-12-01T21:44:20.425Z",
+  "creditsBefore": 3405,
+  "steps": {
+    "model": {
+      "task": "9214be48-c4f6-48fa-b3c3-d81d1e0ec602",
+      "result": {
+        "task_id": "9214be48-c4f6-48fa-b3c3-d81d1e0ec602",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/l_maelis/1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/l_maelis/1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48/model.glb",
+        "preview": "out/models/l_maelis/1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48/preview.png"
+      }
+    },
+    "check": {
+      "task": "2e24d786-4630-45d7-8189-afb8b92d4aaf",
+      "result": {
+        "task_id": "2e24d786-4630-45d7-8189-afb8b92d4aaf",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/l_maelis/2-check/tripo-out/rig-check-2e24d786",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "17c4b0df-09a0-4ca7-a7b6-57b3c6958eba",
+      "rigType": "biped",
+      "result": {
+        "task_id": "17c4b0df-09a0-4ca7-a7b6-57b3c6958eba",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/l_maelis/3-rig/tripo-out/rig-17c4b0df",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/l_maelis/3-rig/tripo-out/rig-17c4b0df/model.glb",
+        "preview": "out/models/l_maelis/3-rig/tripo-out/rig-17c4b0df/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 3350,
+  "creditsUsed": 55,
+  "finished": "2026-12-01T21:45:39.662Z",
+  "files": [
+    "1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48/generated_image.jpeg",
+    "1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48/model.glb",
+    "1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48/preview.png",
+    "1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48/rendered_image.webp",
+    "1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48/task.json",
+    "2-check/tripo-out/rig-check-2e24d786/task.json",
+    "3-rig/tripo-out/rig-17c4b0df/model.glb",
+    "3-rig/tripo-out/rig-17c4b0df/preview.png",
+    "3-rig/tripo-out/rig-17c4b0df/rendered_image.webp",
+    "3-rig/tripo-out/rig-17c4b0df/task.json",
+    "manifest.json"
+  ]
+}

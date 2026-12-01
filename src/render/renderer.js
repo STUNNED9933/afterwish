@@ -2764,6 +2764,34 @@ export class Renderer {
       case 'motes':
         this.burst(ev.x, 1.2, ev.z, { count: 20, color: 0xfff3b0, speed: 6, up: 3, life: 0.4 });
         break;
+      case 'cageRise': {
+        // (1.10.3) a ring of stone bursting up round you: shards with a glow at the foot, rising fast, a shake
+        const col = FX_COLOR[ev.fx] || 0xd8c8a8;
+        const g = new THREE.Group();
+        const stone = new THREE.MeshStandardMaterial({ color: 0x3a3540, roughness: 0.8, emissive: col, emissiveIntensity: 0.25, flatShading: true });
+        const geo = new THREE.ConeGeometry(0.62, 3.2, 5);
+        for (let i = 0; i < ev.n; i++) {
+          const a = (i / ev.n) * Math.PI * 2;
+          const m = new THREE.Mesh(geo, stone);
+          m.position.set(ev.x + Math.cos(a) * ev.r, -1.6, ev.z + Math.sin(a) * ev.r);
+          m.rotation.set((Math.random() - 0.5) * 0.25, Math.random() * 6, (Math.random() - 0.5) * 0.25);
+          m.castShadow = true;
+          m.userData.h = 1.2 + Math.random() * 0.5;
+          g.add(m);
+        }
+        const rim = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
+        rim.position.set(ev.x, 0.06, ev.z);
+        rim.scale.setScalar(ev.r);
+        g.add(rim);
+        this.scene.add(g);
+        (this.cageViews || (this.cageViews = [])).push({ g, t: 0, hold: ev.hold || 2.4, fall: false, x: ev.x, z: ev.z });
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; this.burst(ev.x + Math.cos(a) * ev.r, 0.3, ev.z + Math.sin(a) * ev.r, { count: 5, color: col, speed: 4, up: 8, life: 0.5 }); }
+        this.shake = Math.max(this.shake, 0.55);
+        break;
+      }
+      case 'cageFall':
+        for (const cv of this.cageViews || []) if (Math.hypot(cv.x - ev.x, cv.z - ev.z) < 0.5) cv.fall = true;
+        break;
       case 'starBolt': {
         const dir = Math.atan2(ev.tz - ev.z, ev.tx - ev.x);
         this.flash(this.rectGeo(), { x: ev.x, z: ev.z, y: 1.2, dir, color: COLORS.immortal, sx: Math.hypot(ev.tx - ev.x, ev.tz - ev.z), sz: 0.45, dur: 0.3, opacity: 1 });
@@ -3156,6 +3184,28 @@ export class Renderer {
     L.scale.set(w, w, d);
     L.material.color.setHex(stretch > 0.75 ? 0xff7a8a : T.fx === 'ember' ? 0xffb070 : 0xe8d8ff);
     L.material.opacity = 0.65 + 0.3 * Math.sin(this.time * 9);
+  }
+
+  /** (1.10.3) The cages' stone: bursting up, standing, sinking away when they fall (or when their time is long past). */
+  stepCageViews(dt) {
+    if (!this.cageViews || !this.cageViews.length) return;
+    for (const cv of this.cageViews) {
+      cv.t += dt;
+      if (cv.t > cv.hold + 0.4) cv.fall = true;
+      for (const m of cv.g.children) {
+        if (m.userData.h == null) continue;
+        const want = cv.fall ? -1.8 : m.userData.h;
+        m.position.y += (want - m.position.y) * Math.min(1, dt * (cv.fall ? 6 : 18));
+      }
+      if (cv.fall) cv.gone = (cv.gone || 0) + dt;
+      if (cv.gone > 0.5) {
+        this.scene.remove(cv.g);
+        const keep = this.ringGeo(); // (the ring is shared: never disposed)
+        cv.g.traverse((o) => { if (o.geometry && o.geometry !== keep) o.geometry.dispose(); });
+        cv.done = true;
+      }
+    }
+    this.cageViews = this.cageViews.filter((cv) => !cv.done);
   }
 
   /** (1.10) The cosmetic being tried on, if it is of this kind and still on. */
@@ -4419,6 +4469,7 @@ export class Renderer {
     this.syncIncarnate(world, dt, heroPos); // (0.85) the channel's light, the god rising
     this.syncMiracles(world, dt); // (0.87)
     this.syncTether(world); // (1.10)
+    this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)
     this.updateParticles(dt);
     this.updateFlashes(dt);
     if (this.portalViews && this.exploreGroup && this.exploreGroup.visible) {

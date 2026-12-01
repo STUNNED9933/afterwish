@@ -7057,6 +7057,12 @@ function start(hot = {}) {
         hud.feedText(`Unravelled ${ev.n} thread${ev.n === 1 ? '' : 's'}: +${ev.skein.toLocaleString()} Skeins.`);
         if (mode === 'gear') inventory.render(world);
         break;
+      case 'wounded': // (1.10.3)
+        hud.feedText(`A grievous wound: healing and lifesteal are halved for ${ev.secs} s.`);
+        break;
+      case 'cageRise':
+        sfx.slam && sfx.slam();
+        break;
       case 'tether':
         sfx.denied();
         hud.feedText('A thread binds you! Run until it snaps, or cut it with <kbd>V</kbd>.');

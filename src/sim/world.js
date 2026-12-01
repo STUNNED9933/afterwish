@@ -254,6 +254,7 @@ export class World {
     this.slowT = 0; // > 0 while a perfect parry is slowing time
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
+    this.cages = []; // (1.10.3)
     this.augments = []; // ids of augments taken this run
     this.offer = null; // { choices: [augment ids], boss } while a pick is waiting
     this.picks = []; // (0.65) picks still owed (boss: true/false), from starting the Ring further in
@@ -1531,6 +1532,7 @@ export class World {
     const p = this.player;
     if (p.dead) return 0; // a fallen teammate's level-up waits until they are back up
     const before = p.hp;
+    if (p.woundT > 0) amount *= 0.5; // (1.10.3) a grievous wound: half of every heal, lifesteal too
     p.hp = Math.min(p.stats.maxHp * (this.oathLeech(p) ? OATH.hpCap : 1), p.hp + amount); // (0.71.5) no higher than 49% under an Oath
     const healed = Math.round(p.hp - before);
     if (show && healed > 0) this.emit('heal', { x: p.x, z: p.z, amount: healed });
@@ -3925,6 +3927,7 @@ export class World {
     if (p.bastionT > 0) p.bastionT -= dt;
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
+    if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
     if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) this.stepDelve(dt);
     if (this.map && this.map.id === 'keep' && !this.edricHere && this.mode === 'explore' && (this.cur === this.heroes[0] || this.travelHook) && this.questState('edric') === 'active') this.spawnEdric(); // (0.58.1) on the server: anyone who has the quest
     if (this.rift && this.map.id === 'rift' && (this.rift.state === 'run' || this.rift.state === 'guardian') && this.cur === this.heroes[0]) {
@@ -4883,6 +4886,7 @@ export class World {
       this.telegraphs = [];
       this.delayed = [];
       this.falls = []; // the final boss's falling stars (stepFalls)
+      this.cages = []; // (1.10.3)
       if (this.mode === 'arena' && this.ring) this.ringPay(); // (0.59) what was safe at the last boss comes home
       this.emit('playerDeath', { wave: this.wave.n, foe: this.fellTo(p, src) });
     }
@@ -4926,6 +4930,55 @@ export class World {
     if (this.trial || this.mode === 'arena' || this.ring || p.possess) return false;
     const st = p.quests && p.quests.l_vesper;
     return !!st && (st.s === 'done' || st.s === 'ready');
+  }
+
+  /** (1.10.3) A ring of walls round (x, z): solid while they stand; the floor inside erupts `fuse` seconds after. */
+  raiseCage(e, atk, x, z) {
+    const R = atk.radius, n = Math.max(10, Math.round((TAU * R) / 1.45)), pr = 0.62;
+    const c = this.clampToArena(x, z, R);
+    const obs = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      obs.push({ kind: 'prop', shape: 'circle', x: c.x + dCos(a) * R, z: c.z + dSin(a) * R, r: pr, cage: true });
+    }
+    this.obstacles = this.obstacles.concat(obs); // a new array: the map's own list is never changed
+    for (const h of this.heroes) if (!h.player.dead) this.pushOut(h.player, h.player.radius);
+    for (const o of this.enemies) if (!o.dead) this.pushOut(o, o.radius);
+    (this.cages || (this.cages = [])).push({ obs, t: atk.hold || 2.4, x: c.x, z: c.z, r: R, fx: atk.fx || null });
+    // the eruption: a fall over the whole floor inside, its own telegraph filling as it comes
+    this.falls.push({ x: c.x, z: c.z, r: R - pr, t: 0, dur: atk.fuse || 1.2, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup + (atk.fuse || 1.2)), cage: true });
+    this.emit('cageRise', { id: e.id, x: c.x, z: c.z, r: R, n, fx: atk.fx || null, hold: atk.hold || 2.4, fuse: atk.fuse || 1.2 });
+  }
+  stepCages(dt) {
+    if (!this.cages || !this.cages.length) return;
+    for (const cg of this.cages) {
+      cg.t -= dt;
+      if (cg.t > 0) continue;
+      cg.done = true;
+      const gone = new Set(cg.obs);
+      this.obstacles = this.obstacles.filter((o) => !gone.has(o));
+      this.emit('cageFall', { x: cg.x, z: cg.z, r: cg.r, fx: cg.fx });
+    }
+    this.cages = this.cages.filter((cg) => !cg.done);
+  }
+  /** (1.10.3) A spiral volley: every `every` seconds, `arms` shots out of the enemy, the arms turning by `turn`. */
+  stepSpiral(e, dt) {
+    const S = e.spiral, A = S.atk;
+    S.t += dt;
+    S.next -= dt;
+    while (S.next <= 0 && S.t <= A.dur) {
+      S.next += A.every;
+      for (let i = 0; i < A.arms; i++) {
+        const pa = S.ang + (i / A.arms) * TAU;
+        this.projectiles.push({
+          id: this.nextId++, owner: 'enemy', srcId: e.id, x: e.x + dCos(pa) * (e.radius + 0.3), z: e.z + dSin(pa) * (e.radius + 0.3), px: e.x, pz: e.z,
+          vx: dCos(pa) * A.speed, vz: dSin(pa) * A.speed, radius: 0.35, dmg: A.dmg * e.dmgMult, level: e.level, parryable: A.parryable,
+          blowPct: nightmareBlow(A.windup) / Math.max(1, A.arms * 4), reflected: false, life: A.life || 3.5, dead: false, seek: 0, pool: null, fx: A.fx || null, speed: A.speed, grievous: A.grievous || 0,
+        });
+      }
+      S.ang += A.turn;
+    }
+    if (S.t > A.dur || e.dead) e.spiral = null;
   }
 
   /**
@@ -11532,6 +11585,19 @@ export class World {
       tele.kind = 'circle';
       tele.radius = 1.4;
       tele.offset = 0;
+    } else if (atk.shape === 'cage') {
+      // (1.10.3) where you stand as it begins: walls will rise round it, then the floor inside goes
+      tele.kind = 'circle';
+      tele.radius = atk.radius;
+      tele.offset = 0;
+      tele.x = e.atX = p.x;
+      tele.z = e.atZ = p.z;
+    } else if (atk.shape === 'spiral') {
+      // (1.10.3) a ring round it: the volley turns out of it for a few seconds
+      tele.kind = 'ring';
+      tele.radius = 4;
+      tele.inner = 3.2;
+      tele.offset = 0;
     } else if (atk.shape === 'tether') {
       // (1.10) a thread from it to you, drawn as a thin line
       tele.kind = 'rect';
@@ -11724,6 +11790,14 @@ export class World {
         this.falls.push({ x: at.x, z: at.z, r: atk.radius, t: -half * Lt.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: share, lattice: true });
       }
       this.emit('unravel', { id: e.id, x: p.x, z: p.z, n, cell: c, fx: atk.fx || null });
+    } else if (atk.shape === 'cage') {
+      // (1.10.3) walls rise in a ring round where you stood, and the floor inside goes after `fuse`: out before they
+      // rise (a dash), or a dash through the eruption itself; spend the dash early and you are caught in it
+      this.raiseCage(e, atk, e.atX, e.atZ);
+    } else if (atk.shape === 'spiral') {
+      // (1.10.3) shots turn out of it in arms for a while: weave between them (see stepSpiral)
+      e.spiral = { t: 0, next: 0, ang: e.aim, atk };
+      this.emit('strike', { id: e.id, shape: 'ring', x: e.x, z: e.z, radius: 4, inner: 3.2, parryable: false, fx: atk.fx || null });
     } else if (atk.shape === 'tether') {
       // (1.10) a thread binds you to it, if you are within reach as it lands (run it to breaking, or cut it with V)
       if (dist(p.x, p.z, e.x, e.z) <= (atk.snap || 15) && !p.dead && !(p.limitT > 0)) {
@@ -11811,6 +11885,7 @@ export class World {
           pool: atk.pool || null, // leaves ground that hurts where it lands (fever, spores)
           fx: atk.fx || null,
           speed: atk.speed,
+          grievous: atk.grievous || 0, // (1.10.3)
         });
       }
       this.emit('strike', { id: e.id, shape: 'shot', x: e.x, z: e.z, dir: a, parryable: atk.parryable, fx: atk.fx || null });
@@ -12492,6 +12567,7 @@ export class World {
         continue;
       }
       if (e.mirrorT > 0) e.mirrorT = Math.max(0, e.mirrorT - dt);
+      if (e.spiral) this.stepSpiral(e, dt); // (1.10.3)
       if (e.wishedT > 0) {
         // Given what it wanted by a Wishling (0.39): stronger for a while.
         e.wishedT -= dt;
@@ -12898,6 +12974,11 @@ export class World {
         }
         if (!pr.spent && !p.dead && dist(pr.x, pr.z, p.x, p.z) < pr.radius + p.radius) {
           const res = this.hitPlayer(pr.dmg, { parryable: pr.parryable, src: this.enemyById(pr.srcId), proj: pr, blowPct: pr.blowPct || 0 });
+          if (pr.grievous && res === 'hit') {
+            // (1.10.3) a grievous bolt: healing and lifesteal halved for a while (so lifesteal alone can't shrug off a boss's volleys)
+            if (!(p.woundT > 0)) this.emit('wounded', { x: p.x, z: p.z, secs: pr.grievous });
+            p.woundT = Math.max(p.woundT || 0, pr.grievous);
+          }
           if (res === 'parried') {
             this.emit('reflect', { x: pr.x, z: pr.z });
           }
@@ -13148,6 +13229,7 @@ inTown() {
     this.walls = [];
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
+    this.cages = []; // (1.10.3)
     this.slowT = 0;
     this.keepOwner = id === KEEP.map && this.cur ? this.cur.pid : null; // (0.82.2) whose keep this copy is (visitors may come)
     this.keepOwnerName = id === KEEP.map && this.cur ? this.cur.name || null : null;
@@ -13263,6 +13345,7 @@ inTown() {
     this.walls = [];
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
+    this.cages = []; // (1.10.3)
     this.camps = [];
   }
 
@@ -13807,6 +13890,7 @@ inTown() {
       this.stepZones(dt);
       this.stepShadows(dt);
       this.stepWalls(dt);
+      this.stepCages(dt); // (1.10.3)
       if (!stopped) {
         this.stepEnemies(edt);
         this.stepWill(edt);
@@ -13845,6 +13929,7 @@ inTown() {
     this.byOwner(this.zones, (list) => { this.zones = list; this.stepZones(dt); return this.zones; }, (all) => (this.zones = all));
     this.stepShadows(dt);
     this.stepWalls(dt);
+    this.stepCages(dt); // (1.10.3)
     if (!stopped) {
       this.stepEnemies(edt);
       this.stepDoom(edt);

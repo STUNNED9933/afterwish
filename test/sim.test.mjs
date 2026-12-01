@@ -7791,4 +7791,34 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w = new World({ seed: 30, mode: 'explore', cls: 'warrior', save });
   check('Act II (1.10.2): a hero past the Seneschal has a socket a skill, so The Loom can be done', w.player.loom.sockets === 1 && w.player.loom.cap === 20);
 }
+{
+  // (1.10.3) signatures: the cage rises round where you stood and its floor erupts; you can't walk out through it
+  const { geared: gs3 } = await import('./balance.mjs');
+  const w = new World({ seed: 51, mode: 'explore', cls: 'warrior', save: gs3('warrior', 100, 6) });
+  w.loadMap('keep', 'town');
+  const p = w.player, e = w.enemies.find((x) => x.def.boss);
+  p.x = e.x + 7; p.z = e.z; p.hp = p.stats.maxHp;
+  const atk = e.def.attacks.find((a) => a.name === 'lockdown');
+  w.startWindup(e, atk, false);
+  w.resolveAttack(e, atk);
+  const cx = e.atX, cz = e.atZ, n0 = w.obstacles.filter((o) => o.cage).length;
+  // try to walk straight out
+  w.command({ type: 'move', x: cx + 12, z: cz }); w.runCommands();
+  const hp0 = p.hp;
+  for (let i = 0; i < 60 * 1.4; i++) w.step(CONFIG.TICK);
+  const inside = Math.hypot(p.x - cx, p.z - cz) < atk.radius;
+  check('Signatures (1.10.3): the Warden\'s cage rises round you, holds you in, and its floor erupts', n0 >= 10 && inside && p.hp < hp0, `${n0} stones, inside ${inside}, ${Math.round(hp0 - p.hp)} taken`);
+  for (let i = 0; i < 60 * 2; i++) w.step(CONFIG.TICK);
+  check('...then it falls away', !w.obstacles.some((o) => o.cage) && !(w.cages && w.cages.length));
+  // a spiral volley: shots over time, in arms
+  const sp = { name: 'test', shape: 'spiral', trigger: 16, windup: 0.5, recover: 1, dmg: 1, parryable: true, lockAt: 0, arms: 4, every: 0.25, turn: 0.2, dur: 1.0, speed: 9, life: 3, fx: 'star' };
+  const before = w.projectiles.length;
+  w.startWindup(e, sp, false); w.resolveAttack(e, sp);
+  for (let i = 0; i < 60 * 1.2; i++) { e.state = 'recover'; w.step(CONFIG.TICK); }
+  check('...a spiral volley sends its arms out over its time (4 arms a burst; some already gone on hitting)', w.projectiles.filter((x) => x.owner === 'enemy').length - before >= 12, String(w.projectiles.length - before));
+  // a grievous wound halves healing
+  p.hp = p.stats.maxHp * 0.5; p.woundT = 4;
+  const h0 = p.hp; w.healPlayer(1000, false);
+  check('...a grievous wound halves healing (lifesteal too)', Math.abs(p.hp - h0 - 500) < 1e-6);
+}
 process.exit(failed ? 1 : 0);

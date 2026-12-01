@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every major boss gets a signature (1.10.3)
+
+Each major boss now has an attack of its own, built from Act II's tricks and two new ones:
+- **Cages**:
+  - **The Warden** (*Lockdown*), **the Cinder** (*Pyre*), **the Rootmother** (*Root Prison*) and **Ianitor** (*The Door Shuts*) raise a ring of stone round where you stood.
+  - The floor inside erupts a beat later, and you can't walk out through the stones.
+  - Get out while it winds up (a dash does it), or dash through the eruption. Spend your dash early and you're caught.
+- **Spirals**:
+  - **The Unmade** (*Lullaby*, from her second phase), **the Asker** (*Every Wish*), **the Choir** (*Hymn*) and **Fiat** (*Let It Be*) turn shots out in arms for a few seconds.
+  - Weave between them, or parry them back.
+- **Lattices**: **the Mycelord** (*Rotgarden*), **the Stillness** (*Stillwater*) and **the Arbiter** (*Judgement*) unravel the floor under you.
+- **Tethers**: **the Herald** (*Your Name*, holding you while he reads it), **the Undertow** and **Desiderium** (*Wanting*) bind you and reel you in. Run them to breaking, or cut them with V.
+- **Grievous wounds**: the Mycelord's remedy, the Unmade's lullaby, the Asker's wishes and the Cinder's fever now halve your healing and lifesteal for 4 seconds when they hit, so lifesteal alone doesn't shrug off a boss's volleys.
+
+Bot fights on Nightmare (an Eternal-10 warrior parrying 60% of blows) take about as long as before, with no more knock-outs; every new attack fired.
+
 ### Act II fixes (1.10.2)
 
 - **The Loom's first socket now opens with the Loom itself (after the Seneschal).** Before, it came after the quest *The Loom*, which asks you to weave a thread: that couldn't be done. A hero who beat the Seneschal on 1.10.0 gets the socket on loading.

@@ -693,6 +693,36 @@ ENEMIES.fiat.attacks = [
 ];
 for (const id of ['answered', 'cantor', 'thurifer', 'colossus', 'veiled', 'ianitor', 'arbiter', 'desiderium', 'fiat']) ENEMIES[id].kit = true;
 
+// (1.10.3) Signatures: one attack of each major boss's own, from the Act II toolbox and two more of its own kind.
+//  - cage: walls rise in a ring round where you stood, and the floor inside erupts a beat later. Get out while it
+//    winds up (a dash does it), or dash through the eruption; spend your dash early and you are caught.
+//  - spiral: shots turn out of the boss in arms for a few seconds: weave between them, or parry them back.
+//  - lattice and tether, as in Act II.
+//  - grievous: some volleys halve your healing and lifesteal for a few seconds when they land, so lifesteal alone
+//    doesn't shrug a boss's ranged attacks off.
+const SIG = {
+  boss: { name: 'lockdown', shape: 'cage', trigger: 16, radius: 4.5, windup: 0.9, recover: 1.0, dmg: 46, parryable: false, lockAt: 0, fuse: 1.2, hold: 2.4, cd: 13, hpBelow: 0.85, fx: 'iron' },
+  boss2: { name: 'rotgarden', shape: 'rain', lattice: { n: 3, cell: 2.6, gap: 1.1 }, trigger: 18, windup: 0.7, recover: 1.3, dmg: 34, parryable: false, lockAt: 0, count: 0, gap: 0, fall: 1.1, radius: 1.3, cd: 11, hpBelow: 0.8, fx: 'spore' },
+  boss3: { name: 'lullabyspiral', shape: 'spiral', trigger: 16, windup: 0.9, recover: 3.0, dmg: 14, parryable: true, lockAt: 0, arms: 4, every: 0.22, turn: 0.21, dur: 3.2, speed: 9, life: 3.4, phase: 2, cd: 12, fx: 'star' },
+  herald: { name: 'yourname', shape: 'tether', trigger: 20, windup: 0.9, recover: 0.8, dmg: 22, parryable: false, lockAt: 0, hold: 6, snap: 14, reel: 1.0, cd: 12, hpBelow: 0.85, fx: 'gold' },
+  asker: { name: 'everywish', shape: 'spiral', trigger: 18, windup: 1.0, recover: 3.2, dmg: 15, parryable: true, lockAt: 0, arms: 6, every: 0.25, turn: -0.17, dur: 3.4, speed: 8, life: 3.8, cd: 12, hpBelow: 0.75, fx: 'gold' },
+  cinder: { name: 'pyre', shape: 'cage', trigger: 16, radius: 5, windup: 0.85, recover: 1.0, dmg: 52, parryable: false, lockAt: 0, fuse: 1.1, hold: 2.4, cd: 12, hpBelow: 0.8, fx: 'ember' },
+  undertow: { name: 'undertow', shape: 'tether', trigger: 22, windup: 0.8, recover: 0.7, dmg: 30, parryable: false, lockAt: 0, hold: 7, snap: 15, reel: 1.6, cd: 11, fx: 'tears' },
+  rootmother: { name: 'rootprison', shape: 'cage', trigger: 16, radius: 4.8, windup: 0.9, recover: 1.0, dmg: 50, parryable: false, lockAt: 0, fuse: 1.25, hold: 2.6, cd: 12, hpBelow: 0.85, fx: 'rot' },
+  choir: { name: 'hymn', shape: 'spiral', trigger: 18, windup: 1.0, recover: 3.4, dmg: 16, parryable: true, lockAt: 0, arms: 8, every: 0.3, turn: 0.13, dur: 3.6, speed: 7, life: 4, cd: 12, fx: 'storm' },
+  stillness: { name: 'stillwater', shape: 'rain', lattice: { n: 4, cell: 2.5, gap: 1.0 }, trigger: 20, windup: 0.7, recover: 1.3, dmg: 42, parryable: false, lockAt: 0, count: 0, gap: 0, fall: 1.0, radius: 1.25, cd: 11, fx: 'hush' },
+  ianitor: { name: 'doorshuts', shape: 'cage', trigger: 16, radius: 4.6, windup: 0.8, recover: 1.0, dmg: 56, parryable: false, lockAt: 0, fuse: 1.1, hold: 2.4, cd: 12, fx: 'gold' },
+  arbiter: { name: 'judgement', shape: 'rain', lattice: { n: 4, cell: 2.5, gap: 0.95 }, trigger: 20, windup: 0.7, recover: 1.3, dmg: 46, parryable: false, lockAt: 0, count: 0, gap: 0, fall: 1.0, radius: 1.25, cd: 11, fx: 'gold' },
+  desiderium: { name: 'wanting', shape: 'tether', trigger: 22, windup: 0.8, recover: 0.7, dmg: 34, parryable: false, lockAt: 0, hold: 7, snap: 15, reel: 1.4, cd: 11, fx: 'gold' },
+  fiat: { name: 'letitbe', shape: 'spiral', trigger: 18, windup: 1.0, recover: 3.2, dmg: 18, parryable: true, lockAt: 0, arms: 6, every: 0.2, turn: 0.19, dur: 3.4, speed: 10, life: 3.6, cd: 11, hpBelow: 0.7, fx: 'gold' },
+};
+for (const [id, atk] of Object.entries(SIG)) if (ENEMIES[id]) ENEMIES[id].attacks.push(atk);
+// grievous volleys: the Mycelord's remedy, the Unmade's lullaby, the Asker's wishes, the Cinder's fever
+for (const [id, name, secs] of [['boss2', 'remedy', 4], ['boss3', 'lullaby', 4], ['asker', 'granted', 4], ['cinder', 'fever', 4]]) {
+  const a = ENEMIES[id] && ENEMIES[id].attacks.find((x) => x.name === name);
+  if (a) a.grievous = secs;
+}
+
 // Chapter 2 (1.7, docs/design/chapter-2-topdown.md): Lacuna's beasts, the Unbound, and the three who wait at
 // the end of its roads. Built on bodies the game has (their kits copied, then made their own), tuned to stand
 // beside the Primordials: Lacuna opens after Caelum, at World Tier V at least.

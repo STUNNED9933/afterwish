@@ -60,7 +60,7 @@ import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
-import { dAtan2, dCos, dExp, dHypot, dSin } from './dmath.js';
+import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
 const TAU = Math.PI * 2;
 const MAPS_START = 'town'; // exploration always begins, and you always wake up, in town
@@ -4971,13 +4971,15 @@ export class World {
     }
     if (p.level >= CONFIG.MAX_LEVEL) {
       // Wishborne: endless small levels past 100, each a Wish point.
-      // (1.9.39) one gain (a kill, a quest) fills at most one Wishborne level; what is past it is lost, not banked, so
-      // EXP that grows with your damage can never run away from what a level needs
+      // (1.9.39) a gain worth more than a level counts on a log scale past it: worth L levels, it fills 1 + log2(L)
+      // (2 → 2, 4 → 3, 1,000 → about 11), so EXP that grows with your damage can never run away from what a level needs
       const need = this.wishNeedNow();
-      p.wishExp += Math.min(Math.round(amount), need);
+      let gain = Math.round(amount);
+      if (gain > need) gain = Math.round(need * (1 + dLog2(gain / need)));
+      p.wishExp += gain;
       let n = 0;
-      if (p.wishExp >= need) {
-        p.wishExp = Math.min(p.wishExp - need, this.wishNeedNow() - 1);
+      while (p.wishExp >= this.wishNeedNow()) {
+        p.wishExp -= this.wishNeedNow();
         p.wish++;
         p.wishPts++;
         n++;

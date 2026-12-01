@@ -151,3 +151,18 @@ export function dExp(x) {
 export function dHypot(x, y) {
   return Math.sqrt(x * x + y * y);
 }
+
+/**
+ * (1.9.39) log2(x), the same on every machine: halvings for the whole part (exact), then a short series for the rest
+ * (ln of [1, 2) by atanh, z at most 1/3: twenty terms is far past double precision). 0 for x <= 0.
+ */
+export function dLog2(x) {
+  if (!(x > 0) || !Number.isFinite(x)) return 0;
+  let e = 0;
+  while (x >= 2) { x /= 2; e++; }
+  while (x < 1) { x *= 2; e--; }
+  const z = (x - 1) / (x + 1), z2 = z * z;
+  let t = z, sum = 0;
+  for (let k = 0; k < 20; k++) { sum += t / (2 * k + 1); t *= z2; }
+  return e + (2 * sum) / 0.6931471805599453;
+}

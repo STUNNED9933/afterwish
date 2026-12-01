@@ -163,7 +163,7 @@ also keeps its own beat instead of the frame that noticed it.
 ### The sound never stays gone; Nightmare EXP toned down (1.9.39)
 
 - **The bug.** A Nightmare mob's EXP (1.9.37) could give thousands of Wishborne levels in one kill. Each played its own fanfare, and the sound engine choked until a reload.
-- **Wishborne levels:** one EXP gain (a kill, a quest) now fills **at most one Wishborne level**, and the rest is lost, not banked. EXP that grows with your damage can't outrun what a level needs, and you can't jump hundreds of levels at once.
+- **Wishborne levels:** past one level's worth, an EXP gain (a kill, a quest) counts on a **log scale**: worth *L* levels, it fills 1 + log₂ *L* (2 → 2, 4 → 3, 1,000 → about 11). EXP that grows with your damage can't outrun what a level needs. A gain is one event and one fanfare, shown as *Wishborne N (+gained)*.
 - **Sound:** at most 40 sounds can start in any quarter of a second; bad values are refused. A watchdog resumes a stalled audio context and rebuilds the output if it is ever poisoned. Turning the sound back on (**M**) always rebuilds it too, so a reload is never needed.
 - **Nightmare mob EXP** is now the square root of their health multiple: 100× the health pays 10× the EXP, at most 50×.
 

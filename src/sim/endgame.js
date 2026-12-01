@@ -21,8 +21,19 @@ export const TIERS = [
   { n: 3, numeral: 'III', name: 'Hollow Stars', hp: 3.6, dmg: 1.9, exp: 2.4, loot: 2.45, elite: 0.14, affixes: 2, minRarity: 2, doom: 0.35, pace: 0.88, tempo: 0.78, move: 1.12 },
   { n: 4, numeral: 'IV', name: 'The Unmaking', hp: 6, dmg: 2.5, exp: 3.4, loot: 3.2, elite: 0.18, affixes: 2, minRarity: 3, doom: 0.45, pace: 0.84, tempo: 0.72, move: 1.16 },
   { n: 5, numeral: 'V', name: 'Afterwish', hp: 9.5, dmg: 3.2, exp: 4.6, loot: 4, elite: 0.22, affixes: 3, minRarity: 3, doom: 0.6, pace: 0.8, tempo: 0.66, move: 1.2 },
+  // (1.9.25) Nightmare, World Tier VI (it was a switch for bosses): every enemy five times tier V's health and
+  // damage, every boss fighting dirty, matched to the strongest hero there and leaving its sticker; paid for it:
+  // four times tier V's EXP and gold, twice its drops, nothing under Mythic, and a better Immortal from a hoard.
+  // The Deep and Caelum are built on tier V, and on Nightmare they are built on this.
+  { n: 6, numeral: 'VI', name: 'Nightmare', nightmare: true, hp: 47.5, dmg: 16, exp: 18.4, loot: 8, elite: 0.3, affixes: 3, minRarity: 4, doom: 0.75, pace: 0.76, tempo: 0.6, move: 1.24 },
 ];
-export const MAX_TIER = TIERS.length - 1;
+/** The top of the regular tiers (V): what the Deep and Caelum are built on, and what the Cinder opens at once. */
+export const MAX_TIER = 5;
+/** (1.9.25) Nightmare: World Tier VI, opened by beating The Unmade on tier V. */
+export const NIGHTMARE_TIER = 6;
+export const TOP_TIER = TIERS.length - 1;
+/** (1.9.25) Nightmare's boss hoards: this much more (percentage points) Immortal chance for the best piece. */
+export const NIGHTMARE_IMMORTAL = 4;
 
 /**
  * Doom (0.28): a violet circle under a hero's feet that takes a share of max health, which
@@ -176,7 +187,11 @@ export const animusShort = (have, need) => need > 0 && (have || 0) + 1e-6 < need
 // of an Immortal: the Unmade's 5% is 6% on tier V; the Stillness's 12% is 14.25% at Depth X.
 export const IMMORTAL_PER_WORLD = 0.25;
 /** A hoard's best-piece weights (out of 100) on world `n` (1 to 10). */
-export const hoardTop = (top, n) => (n > 1 && top[6] > 0 ? top.map((w, i) => (i === 6 ? w + IMMORTAL_PER_WORLD * (n - 1) : i === 5 ? Math.max(0, w - IMMORTAL_PER_WORLD * (n - 1)) : w)) : top);
+export const hoardTop = (top, n, nightmare = false) => {
+  if (!(n > 1 && top[6] > 0)) return top;
+  const more = IMMORTAL_PER_WORLD * (n - 1) + (nightmare ? NIGHTMARE_IMMORTAL : 0); // (1.9.25) and more on Nightmare
+  return top.map((w, i) => (i === 6 ? w + more : i === 5 ? Math.max(0, w - more) : w));
+};
 
 export const MASTERY = {
   quests: { deep2: 6, deep3: 7, deep4: 8, deep5: 9, deep6q: 10 }, // the Primordial quests, and their Depths

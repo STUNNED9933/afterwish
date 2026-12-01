@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -156,6 +156,11 @@ function restoreRecalled(p) {
     it.q = q;
     it.qv = qv;
   }
+}
+
+/** (1.9.25) Is Nightmare (World Tier VI) open for this save: The Unmade beaten on V (tierMax 6), or Nightmare wins already? */
+function nmOpen(save) {
+  return !!save && ((save.tierMax || 0) >= NIGHTMARE_TIER || Object.keys(save.nightmareKills || {}).length > 0);
 }
 
 export class World {
@@ -577,7 +582,7 @@ export class World {
       skillPoints: save?.skillPoints ?? Math.max(0, (save?.level ?? 1) - 1),
       beyond: Math.max(0, Math.min(CONFIG.BEYOND.max, Math.floor(Number(save?.beyond) || 0))), // (1.8) levels past 100, earned in Lacuna
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
-      nightmare: !!save?.nightmare, // (1.9) bosses on Nightmare
+      nightmare: false, // (1.9.25) Nightmare is World Tier VI now; this says whether it's the one chosen (set below and by setTier)
       nightmareKills: save?.nightmareKills && typeof save.nightmareKills === 'object' ? Object.fromEntries(Object.entries(save.nightmareKills).filter(([k, v]) => STICKER_OF_BOSS[k] && Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.floor(v))])) : {},
       hunts: cleanHunts(save?.hunts), // (1.9.3) this week's Nightmare hunts done
       festival: cleanFestival(save?.festival), // (1.9.4) the Frostlight Festival: today's jobs, what was bought
@@ -591,8 +596,8 @@ export class World {
       beyondExp: Math.max(0, Math.floor(Number(save?.beyondExp) || 0)),
       beyondPts: Math.max(0, Math.floor(Number(save?.beyondPts) || 0)), // (1.8) for skill ranks past 20
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
-      tierMax: Math.max(1, Math.min(MAX_TIER, save?.tierMax ?? 1)),
-      worldTier: Math.max(1, Math.min(save?.tierMax ?? 1, save?.worldTier ?? 1)),
+      tierMax: nmOpen(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(TOP_TIER, save?.tierMax ?? 1)), // (1.9.25) VI: The Unmade on V, or Nightmare wins already
+      worldTier: Math.max(1, Math.min(nmOpen(save) ? NIGHTMARE_TIER : save?.tierMax ?? 1, save?.worldTier ?? 1)), // (1.9.25) up to VI where it is open
       riftMax: Math.max(1, save?.riftMax ?? 1),
       riftBest: save?.riftBest || null, // { tier, secs }
       wish: save?.wish ?? 0,
@@ -614,7 +619,7 @@ export class World {
       misc: Object.assign({}, save?.misc), // stackable things in the pouch (0.32): { glass: 2, ... }
       bounties: Array.isArray(save?.bounties) ? save.bounties.map((b) => Object.assign({}, b)) : [], // jobs from the board (0.33)
       bank: { b: Object.assign({}, save?.bank?.b), q: Object.assign({}, save?.bank?.q) }, // (0.53) progress no job was waiting for
-      depth: Math.max(0, Math.floor(Number(save?.depth) || 0)), // (0.54) the Depth chosen (0: the world above)
+      depth: 0, // (1.9.25) Depths are no longer world tiers: only their domains (a save's choice is let go)
       keepsake: save?.keepsake ? migrateItem(save.keepsake) : null, // (0.53) the keepsake slot: Edric's Colours, kept through rebirth, at your level
       bountyN: save?.bountyN ?? 0,
       lsPool: 0, // lifesteal you can still heal this second (0.32)
@@ -1103,8 +1108,13 @@ export class World {
       }
       if (c.type === 'nightmare') {
         // (1.9) bosses on Nightmare (from the next one you meet); (1.9.12) once The Unmade has fallen
-        p.nightmare = (c.on == null ? !p.nightmare : !!c.on) && (p.tierMax || 1) >= 2;
-        this.emit('nightmare', { on: p.nightmare });
+        // (1.9.25) Nightmare is World Tier VI now: on (if open) picks it, off goes back to V
+        if ((this.cur === this.heroes[0] || this.travelHook) && this.mode === 'explore' && this.map.safe) {
+          const on = c.on == null ? p.worldTier !== NIGHTMARE_TIER : !!c.on;
+          p.worldTier = on && p.tierMax >= NIGHTMARE_TIER ? NIGHTMARE_TIER : Math.min(p.worldTier, MAX_TIER);
+          p.nightmare = p.worldTier === NIGHTMARE_TIER;
+          this.emit('tierSet', { tier: p.worldTier, numeral: TIERS[p.worldTier].numeral, name: TIERS[p.worldTier].name });
+        }
         continue;
       }
       if (p.emote && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'swing', 'dodge', 'travel', 'interact'].includes(c.type)) p.emote = null; // (1.9) doing something else
@@ -1266,7 +1276,7 @@ export class World {
           // The Deep (0.54): choose a Depth (0: back to the world above), in Haven, by the party's leader
           if ((this.cur === this.heroes[0] || this.travelHook) && this.mode === 'explore' && this.map.safe) {
             const d = Math.floor(Number(c.depth) || 0);
-            if (d === 0 || this.depthOpen(p, d)) {
+            if (d === 0) { // (1.9.25) the Depths are no longer world tiers: only the world above
               p.depth = d;
               this.emit('depthSet', d ? { depth: d, numeral: DEEP.depths[d].numeral, name: DEEP.depths[d].name, need: DEEP.depths[d].ember, ember: this.ember(p) } : { depth: 0 });
             }
@@ -1276,6 +1286,7 @@ export class World {
           if ((this.cur === this.heroes[0] || this.travelHook) && this.mode === 'explore' && this.map.safe) {
             p.depth = 0; // a world tier is the world above
             p.worldTier = Math.max(1, Math.min(p.tierMax, Math.floor(Number(c.tier) || 1)));
+            p.nightmare = p.worldTier === NIGHTMARE_TIER; // (1.9.25)
             this.emit('tierSet', { tier: p.worldTier, numeral: TIERS[p.worldTier].numeral, name: TIERS[p.worldTier].name });
           }
           break;
@@ -4985,7 +4996,7 @@ export class World {
       if (e.elite && !e.rare && !def.boss && i === count - 1 && this.mode === 'explore') opts = { weights: ELITE_SPOILS.weights.map((w, r) => (r < floor ? 0 : w)), cls: this.cls }; // its sure piece leans Mythic (0.49)
       if (hoard) {
         // The first item is the prize: guaranteed top rarity on your first kill, good odds after.
-        if (i === 0) opts = e.firstKill ? { minRarity: hoard.first, weights: RARITY_ONLY(hoard.first), cls: this.cls } : { weights: e.bars ? CAELUM.bossLoot.top : hoardTop(hoard.top, this.depthNow() || T.n), cls: this.cls }; // (0.66) better each world; (0.71.1) a Granted's best
+        if (i === 0) opts = e.firstKill ? { minRarity: hoard.first, weights: RARITY_ONLY(hoard.first), cls: this.cls } : { weights: e.bars ? CAELUM.bossLoot.top : hoardTop(hoard.top, this.depthNow() || T.n, this.worldTier() === NIGHTMARE_TIER), cls: this.cls }; // (0.66) better each world; (0.71.1) a Granted's best
         else opts = { minRarity: hoard.min + (i <= hoard.better ? 1 : 0), cls: this.cls };
       }
       let item = rollItem(this.rng, ilvl, opts);
@@ -5086,7 +5097,7 @@ export class World {
     if (e.type === 'boss3') {
       // Beating The Unmade opens the next world tier.
       const t = this.worldTier();
-      if (t >= p.tierMax && t < MAX_TIER) {
+      if (t >= p.tierMax && t < TOP_TIER) { // (1.9.25) on V it opens VI, Nightmare
         p.tierMax = t + 1;
         this.emit('tierUnlocked', { tier: t + 1, numeral: TIERS[t + 1].numeral, name: TIERS[t + 1].name });
       }
@@ -5659,14 +5670,15 @@ export class World {
   /** The world tier the party plays on (the leader's choice). */
   worldTier() {
     if (this.syncTier) return this.syncTier; // a joiner's copy: the host says
-    if (this.depthNow()) return MAX_TIER; // the Deep is built on tier V (0.54)
-    if (this.mode === 'explore' && this.map && CAELUM.maps[this.map.id]) return MAX_TIER; // and Caelum (0.64)
     // (0.61.3) On the server, Haven is shared with strangers on every tier: there each hero's tier is their
     // own (out on a map, a copy is one party's, and its first hero's tier holds for everyone in it).
     const own = this.travelHook && this.map && this.map.safe;
     const lead = !own && this.heroes && this.heroes[0] ? this.heroes[0].player : this.player;
+    const chosen = Math.min(TOP_TIER, (lead && lead.worldTier) || 1);
+    // the Deep (0.54) and Caelum (0.64) are built on tier V, whatever is chosen; (1.9.25) on Nightmare, on VI
+    if (this.depthNow() || (this.mode === 'explore' && this.map && CAELUM.maps[this.map.id])) return chosen === NIGHTMARE_TIER ? NIGHTMARE_TIER : MAX_TIER;
     const floor = (this.mode === 'explore' && this.map && MAPS[this.map.id] && MAPS[this.map.id].minTier) || 1; // (1.7) Chapter 2's maps: never under their floor
-    return Math.max(floor, Math.min(MAX_TIER, (lead && lead.worldTier) || 1));
+    return Math.max(floor, chosen);
   }
 
   /**
@@ -5678,8 +5690,7 @@ export class World {
     if (this.map.deep) return this.map.deep;
     if (CAELUM.maps[this.map.id]) return 0; // Caelum (0.64) is its own place, whatever Depth is chosen in Haven
     if (this.syncDepth != null) return this.syncDepth;
-    const lead = this.heroes && this.heroes[0] ? this.heroes[0].player : this.player;
-    return lead && lead.depth && this.depthOpen(lead, lead.depth) ? lead.depth : 0;
+    return 0; // (1.9.25) a Depth is its domain alone; chosen Depths no longer turn every map into one
   }
 
   /**
@@ -5712,8 +5723,8 @@ export class World {
   spawnCamp(slot, camp) {
     const rift = this.map.id === 'rift' && this.rift ? this.rift : null;
     const tier = rift ? 1 : this.worldTier();
-    // (1.9.12) a boss on Nightmare fights at endgame strength wherever it is: level 100, World Tier V's numbers
-    const nmOn = !rift && !this.trial && ENEMIES[slot.type] && ENEMIES[slot.type].boss && !!STICKER_OF_BOSS[slot.type] && !!this.heroes[0].player.nightmare;
+    // (1.9.25) Nightmare is World Tier VI: everything there is at its numbers (the tier does it, below)
+    const nmOn = false;
     let at = camp.def;
     if (rift) at = Object.assign({}, camp.def, { level: Math.max(1, this.heroes[0].player.level) });
     else if (tier >= 2 || nmOn) at = Object.assign({}, camp.def, { level: CONFIG.MAX_LEVEL });
@@ -5783,14 +5794,14 @@ export class World {
     e.maxHp = e.hp = Math.round(e.maxHp * hp);
     e.dmgMult *= dmg;
     if (LM) { e.campHp = hp; e.campDmg = dmg; } // (1.8.6) so what it calls to its side in Lacuna is a real threat too
-    if (e.def.boss && STICKER_OF_BOSS[e.type] && this.heroes[0].player.nightmare && !rift && !this.trial) {
-      // (1.9) Nightmare: tougher, harder-hitting, and it fights dirty; its first Nightmare fall is a sticker
+    if (e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial) {
+      // (1.9) Nightmare: it fights dirty, and its first Nightmare fall is a sticker (if it has one). (1.9.25) Its
+      // strength is the tier's (five times V's, everything); like a Breach it is matched to the strongest hero there
+      // (Lacuna's bosses already are), and it pays double
       e.nightmare = true;
-      // (1.9.12) and, like a Breach, matched to the strongest hero there (Lacuna's bosses already are)
       const pm = LM ? { hp: 1, dmg: 1 } : this.breachMatch(MAX_TIER);
-      e.maxHp = e.hp = Math.round(e.maxHp * CONFIG.NIGHTMARE.hp * pm.hp);
-      e.dmgMult *= CONFIG.NIGHTMARE.dmg * pm.dmg;
-      if (e.campHp) { e.campHp *= CONFIG.NIGHTMARE.hp; e.campDmg *= CONFIG.NIGHTMARE.dmg; }
+      e.maxHp = e.hp = Math.round(e.maxHp * pm.hp);
+      e.dmgMult *= pm.dmg;
       e.lootMult = (e.lootMult || 1) * CONFIG.NIGHTMARE.loot;
     }
     e.expValue *= exp;
@@ -6773,7 +6784,7 @@ export class World {
     if (Object.values(p.bossKills).some((n) => n >= REMNANT.after)) kinds.push('remnant');
     if (p.bossKills.boss > 0) kinds.push('rift');
     if (this.breachUnlocked(p)) kinds.push('breach', 'breach'); // (1.9.16) the endgame's jobs
-    if ((p.tierMax || 1) >= 2) kinds.push('nightmare');
+    if ((p.tierMax || 1) >= NIGHTMARE_TIER) kinds.push('nightmare'); // (1.9.25) once Nightmare (tier VI) is open
     // No two of the same job on the board (two kill jobs, but on different maps).
     const onBoard = new Set((p.bounties || []).filter((b) => b && b.kind !== 'kill').map((b) => b.kind));
     const free = kinds.filter((k) => !onBoard.has(k));

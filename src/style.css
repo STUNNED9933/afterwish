@@ -1771,3 +1771,22 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .title-duo > button { flex: 1; }
 .title-invited { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(63, 174, 106, 0.6); background: rgba(63, 174, 106, 0.12); color: #c8f0d6; font-size: 14px; }
 .title-duo > button { min-height: 64px; padding: 10px 16px; } /* (1.9.23) the two the same size */
+
+/* (1.9.25) World Tier VI: Nightmare */
+.nm-card { margin: 10px 0 6px; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(220, 60, 90, 0.55); background: linear-gradient(160deg, rgba(70, 10, 30, 0.85), rgba(24, 8, 22, 0.9)); box-shadow: inset 0 0 30px rgba(180, 20, 60, 0.18); }
+.nm-card.on { border-color: #ff4a6a; box-shadow: 0 0 18px rgba(255, 60, 100, 0.3), inset 0 0 30px rgba(180, 20, 60, 0.25); }
+.nm-card.locked { filter: saturate(0.5); opacity: 0.85; }
+.nm-head { display: flex; align-items: center; gap: 12px; }
+.nm-num { font: 700 26px/1 Georgia, serif; font-style: italic; color: #ff6a84; text-shadow: 0 0 12px rgba(255, 60, 100, 0.6); min-width: 34px; text-align: center; }
+.nm-head b { display: block; font-size: 18px; color: #ffd0d8; letter-spacing: 0.04em; }
+.nm-head small { color: #d89aa6; font-size: 12px; }
+.nm-lede { margin: 8px 0; font-size: 13px; color: #ecd4d8; line-height: 1.45; }
+.nm-lede b, .nm-pay b { color: #ff9aac; }
+.nm-pay { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+.nm-pay span { font-size: 12px; padding: 4px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); color: #f0dde0; }
+.nm-hunt { font-size: 12px; color: #c8a8b0; margin: 4px 0 10px; }
+.nm-hunt em { color: #ffb0bf; font-style: normal; }
+.nm-go { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ff4a6a; background: linear-gradient(180deg, #a01838, #6a0c24); color: #fff; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.nm-go:hover:not(:disabled) { box-shadow: 0 0 14px rgba(255, 60, 100, 0.5); }
+.nm-card button:disabled { opacity: 0.6; cursor: default; }
+.nm-card .ghost { width: 100%; }

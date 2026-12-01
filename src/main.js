@@ -1,7 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
-import { TIERS, MAX_TIER, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG } from './config.js';
 import { World } from './sim/world.js';
 import { trialWeek, weekIndexAt, buildTrialWorld, defaultBuild, validateBuild, trialScore, trialFinished, cleanCommand, TWISTS, WEEKLY_REWARD, bestTitle } from './sim/trial.js';
@@ -949,7 +949,7 @@ function start(hot = {}) {
   function myTier() {
     const p = world.player;
     const lead = !(net && net.role === 'client') || !!(net && net.server);
-    if (lead && world.map && world.map.safe && p && p.worldTier) return Math.max(1, Math.min(MAX_TIER, p.worldTier));
+    if (lead && world.map && world.map.safe && p && p.worldTier) return Math.max(1, Math.min(TOP_TIER, p.worldTier));
     return world.worldTier();
   }
   /** (0.62) The Ring's next-wave key: X unless chosen otherwise ('enter' means Enter only). */
@@ -982,7 +982,7 @@ function start(hot = {}) {
       const row = document.createElement('div');
       row.className = 'tier-row';
       const cur = myTier();
-      for (let t = 1; t <= MAX_TIER; t++) {
+      for (let t = 1; t <= MAX_TIER; t++) { // (1.9.25) VI, Nightmare, is its own (below)
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'ghost tiny' + (t === cur ? ' on' : '');
@@ -997,6 +997,35 @@ function start(hot = {}) {
         row.appendChild(b);
       }
       root.appendChild(row);
+      // (1.9.25) World Tier VI: Nightmare. Its own button and a card that says what it is, what it pays, and how to open it
+      {
+        const open = p.tierMax >= NIGHTMARE_TIER, on = cur === NIGHTMARE_TIER, T = TIERS[NIGHTMARE_TIER], V = TIERS[MAX_TIER];
+        const card = document.createElement('div');
+        card.className = 'nm-card' + (on ? ' on' : '') + (open ? '' : ' locked');
+        const got = STICKERS.filter((S) => S.boss && hasSticker(p, S.id)).length, all = STICKERS.filter((S) => S.boss).length;
+        const wk = huntWeek(Date.now());
+        const done = p.hunts && p.hunts.week === wk ? p.hunts.done : [];
+        const days = Math.max(1, Math.ceil((huntEnds(Date.now()) - Date.now()) / 86400000));
+        const names = huntsFor(wk).map((t) => `${done.includes(t) ? '✓ ' : ''}${ENEMIES[t] ? ENEMIES[t].name : t}`);
+        const x = (a, b) => `${Math.round((a / b) * 10) / 10}×`;
+        card.innerHTML = `<div class="nm-head"><span class="nm-num">VI</span><div><b>Nightmare</b><small>World Tier VI${on ? ' · you are on it' : open ? '' : ' · locked'}</small></div></div>
+          <p class="nm-lede">The world at its worst. Every enemy, everywhere, has <b>${x(T.hp, V.hp)} tier V's health and damage</b>, more of them are elites, and they come at you faster. Bosses fight dirty (they feint and strike early) and rise to match the strongest hero there. The Deep and Caelum are built on it too. Come here when tier V is easy.</p>
+          <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
+          <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = on ? 'ghost' : 'nm-go';
+        go.textContent = !open ? 'Beat The Unmade on tier V to open it' : on ? `Back to tier ${V.numeral}` : 'Enter Nightmare';
+        go.disabled = !open || !lead;
+        go.addEventListener('click', () => {
+          const t = on ? MAX_TIER : NIGHTMARE_TIER;
+          applyNow({ type: 'setTier', tier: t });
+          if (net && net.server && t <= p.tierMax) p.worldTier = t; // (shown at once; the server's next update agrees)
+          renderTravel();
+        });
+        card.appendChild(go);
+        root.appendChild(card);
+      }
       note(lead ? 'Every map out in the world uses this tier. Beat The Unmade on your highest tier to open the next.' : 'The party leader picks the world tier.');
     }
     sub('Echo Rift');
@@ -1063,35 +1092,20 @@ function start(hot = {}) {
       <p class="deep-note">Ember is what you let go of, and it stays with you through every rebirth: up to +${DEEP.emberMax} each time you are reborn, by everything you give up (what you wear and what is in your bag), and +${DEEP.kindlingMax} from each Depth's Kindling.</p>`;
     const stair = document.createElement('div');
     stair.className = 'deep-stair';
-    const above = document.createElement('button');
-    above.type = 'button';
-    above.className = 'deep-above' + (!p.depth ? ' on' : '');
-    above.textContent = p.depth ? 'Climb back to the world above' : 'You are in the world above';
-    above.disabled = !lead || !p.depth;
-    above.addEventListener('click', () => {
-      applyNow({ type: 'setDepth', depth: 0 });
-      renderTravel();
-    });
-    stair.appendChild(above);
+    // (1.9.25) a Depth is its domain now (Descend), not a world tier for every map: nothing to choose up here
     DEPTH_IDS.forEach((d, i) => {
       const D = DEEP.depths[d];
       const open = world.depthOpen(p, d);
       const seen = (rb.deepMax || 0) >= d || open; // (0.57.6) the first Depth's domain opens in the main story
       const s = emberScale(ember, D.ember);
       const row = document.createElement('div');
-      row.className = 'deep-step' + (p.depth === d ? ' on' : '') + (open ? '' : ' sealed') + (open && s.one ? ' futile' : open && s.dealt < 1 ? ' short' : '');
+      row.className = 'deep-step' + (world.map.id === DEEP.depths[d].map ? ' on' : '') + (open ? '' : ' sealed') + (open && s.one ? ' futile' : open && s.dealt < 1 ? ' short' : '');
       row.style.setProperty('--step', i);
       const state = !open ? (p.level < DEEP.level ? 'Sealed · level 100 first, in this life' : 'Sealed · the story opens it') : s.one ? 'You cannot hurt anything here' : s.dealt < 1 ? `Your blows land at ${Math.round(s.dealt * 100)}%` : 'You are ready';
-      const pick = document.createElement('button');
-      pick.type = 'button';
+      const pick = document.createElement('div'); // (1.9.25) what this Depth is (no longer a choice for every map)
       pick.className = 'deep-pick';
-      pick.disabled = !open || !lead || p.depth === d;
-      pick.title = open ? `Every map at Depth ${D.numeral}: enemies ${D.hp}x tier V health and ${D.dmg}x damage, ${D.exp}x EXP.` : '';
-      pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}</b><small>${D.title} · Ember ${D.ember}</small><em>${p.depth === d ? 'You are here · ' : ''}${state}</em></span>`;
-      pick.addEventListener('click', () => {
-        applyNow({ type: 'setDepth', depth: d });
-        renderTravel();
-      });
+      pick.title = open ? `${MAPS[D.map] ? MAPS[D.map].name : D.name}: enemies ${D.hp}x tier V health and ${D.dmg}x damage, ${D.exp}x EXP.` : '';
+      pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}</b><small>${D.title} · Ember ${D.ember}</small><em>${world.map.id === D.map ? 'You are here · ' : ''}${state}</em></span>`;
       row.appendChild(pick);
       const dom = DEEP.depths[d].map;
       if (seen && MAPS[dom]) {
@@ -1113,7 +1127,7 @@ function start(hot = {}) {
     if (!lead) {
       const n = document.createElement('p');
       n.className = 'deep-note';
-      n.textContent = 'The party leader chooses the Depth.';
+      n.textContent = 'The party leader leads the way down.';
       box.appendChild(n);
     }
     root.appendChild(box);
@@ -1283,31 +1297,7 @@ function start(hot = {}) {
     // (1.9.23) at a waystone up in Caelum, only where you'd go from there: this map's other stones, Haven, the Verge
     // and Caelum's other maps (the rest of the world is a Waygate away, and it made the list a long scroll)
     const caelumStone = travelStone != null && !!CAELUM.maps[world.map.id];
-    if (!caelumStone && (p.nightmare || (p.tierMax || 1) >= 2)) {
-      // (1.9) Nightmare bosses: a switch, for bosses you have beaten at least once (shown once there is one)
-      const nm = document.createElement('button');
-      nm.type = 'button';
-      nm.className = 'travel-row nightmare-row' + (p.nightmare ? ' on' : '');
-      const beaten = Object.keys(p.bossKills || {}).filter((k) => STICKER_OF_BOSS[k]).length;
-      const got = STICKERS.filter((S) => S.boss && hasSticker(p, S.id)).length, all = STICKERS.filter((S) => S.boss).length;
-      nm.innerHTML = `<b>Nightmare bosses: ${p.nightmare ? 'ON' : 'off'}</b><span class="lv">${got} of ${all} stickers</span><span>Every boss you meet fights at full endgame strength, wherever it is, and rises with the strongest hero there. It hits harder, feints and strikes early. Twice the loot, and the first Nightmare win over each boss earns its sticker (X).</span>`;
-      {
-        // (1.9.3) this week's hunts
-        const wk = huntWeek(Date.now());
-        const done = p.hunts && p.hunts.week === wk ? p.hunts.done : [];
-        const days = Math.max(1, Math.ceil((huntEnds(Date.now()) - Date.now()) / 86400000));
-        const names = huntsFor(wk).map((t) => `${done.includes(t) ? '✓ ' : ''}${ENEMIES[t] ? ENEMIES[t].name : t}`);
-        const hunt = document.createElement('span');
-        hunt.className = 'hunt-line';
-        hunt.innerHTML = `This week's hunts: <em>${names.join(' · ')}</em>. First Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.`;
-        nm.appendChild(hunt);
-      }
-      nm.addEventListener('click', () => {
-        applyNow({ type: 'nightmare', on: !p.nightmare });
-        renderTravel();
-      });
-      list.appendChild(nm);
-    }
+    // (1.9.25) Nightmare bosses were a switch here: Nightmare is World Tier VI now (renderEndgame)
     if (!caelumStone && p.breach && (p.worldTier || 1) >= 2) {
       // (1.9.1) Unbound Breaches (shown from World Tier II, when they open): the level to open, hunting them, and the exchange for what they pay
       const b = p.breach;

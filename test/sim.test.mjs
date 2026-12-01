@@ -4020,8 +4020,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('the Deep: a Depth not yet opened cannot be chosen', p.depth === 0);
   w.command({ type: 'setDepth', depth: 6 }); w.step(CONFIG.TICK);
   w.loadMap('ridge', 'fen');
-  const e = w.enemies.find((x) => !x.def.boss);
-  check('the Deep: every map out in the world is at that Depth: level 100, an Ember requirement, tier V and more', p.depth === 6 && w.depthNow() === 6 && e.ember === DEEP.depths[6].ember && e.level === 100 && w.worldTier() === 5);
+  const plain = w.enemies.find((x) => !x.def.boss);
+  check('the Deep (1.9.25): a Depth is no longer a world tier: the maps up top stay as they are', p.depth === 0 && w.depthNow() === 0 && plain && !plain.ember);
+  w.loadMap('deep6', 'town');
+  const e = w.enemies.find((x) => !x.def.boss) || w.enemies[0];
+  check('the Deep: a Depth\'s domain is at that Depth: level 100, an Ember requirement, tier V and more', w.depthNow() === 6 && e.ember === DEEP.depths[6].ember && e.level === 100 && w.worldTier() === 5);
   const hit = (ember) => { p.rebirth.ember = ember; e.hp = e.maxHp = 1e9; w.hitEnemy(e, 1000, { canCrit: false, source: 'q' }); return 1e9 - e.hp; };
   const full = hit(20), short = hit(0);
   check('the Deep: with Ember short of half its requirement, every hit is 1', short === 1 && full > 100, `${Math.round(full)} vs ${short}`);
@@ -4441,6 +4444,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   }
   // drops by world
   check('Hoards: a quarter of a percent more Immortal each world (the Unmade 5% on I, 6% on V)', hoardTop(BL.boss3.top, 1)[6] === 5 && hoardTop(BL.boss3.top, 5)[6] === 6 && hoardTop(BL.stillness.top, 10)[6] === 14.25 && hoardTop(BL.boss3.top, 5).reduce((a, b) => a + b, 0) === 100);
+  check('Hoards (1.9.25): Nightmare adds 4 points more, and only on Nightmare (not in a Depth by its number)', hoardTop(BL.boss3.top, 6, true)[6] === 10.25 && hoardTop(BL.stillness.top, 10)[6] === 14.25 && hoardTop(BL.boss3.top, 6, true).reduce((a, b) => a + b, 0) === 100);
   check('Primordials: the first kill of each gives an Immortal', ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'].every((id) => BL[id].first === 6));
   // the Ring's deep waves
   check('Ring (0.66): Ember from wave 25 (15, rising to 155), Animus from wave 50 (25% to 100%, 0.71.1)', R.ember(24) === 0 && R.ember(25) === 15 && R.ember(60) === 155 && R.ember(90) === 155 && R.animus(49) === 0 && R.animus(50) === 0.25 && R.animus(80) === 1);
@@ -7044,14 +7048,33 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const tame = new World({ seed: 41, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 6) });
   tame.loadMap('keep', 'town');
   const b0 = tame.enemies.find((e) => e.def.boss);
-  w.command({ type: 'nightmare', on: true }); w.step(CONFIG.TICK);
-  const lockedOut = !p.nightmare; // (1.9.12) not before The Unmade
-  p.tierMax = 2;
-  w.command({ type: 'nightmare', on: true }); w.step(CONFIG.TICK);
-  check('Nightmare (1.9.12): opens once The Unmade has fallen', lockedOut && p.nightmare);
+  // (1.9.25) Nightmare is World Tier VI: opened by The Unmade on V; everything five times tier V
+  w.loadMap('town', 'greenwood');
+  p.tierMax = 5; p.worldTier = 5;
+  w.command({ type: 'setTier', tier: 6 }); w.step(CONFIG.TICK);
+  const lockedOut = p.worldTier === 5 && !p.nightmare;
   w.loadMap('keep', 'town');
-  const b = w.enemies.find((e) => e.def.boss);
-  check('Nightmare (1.9): a boss on Nightmare is far tougher', b && b0 && b.nightmare && b.maxHp > b0.maxHp * 2 && b.dmgMult > b0.dmgMult * 1.5, b && `${b.type}`);
+  const plainFoe = (e) => !e.def.boss && !e.elite && !e.rare && !e.remnant;
+  const b5 = w.enemies.find((e) => e.def.boss), m5 = w.enemies.find(plainFoe);
+  const b5hp = b5 && b5.maxHp, b5dmg = b5 && b5.dmgMult, m5hp = m5 && m5.maxHp, m5dmg = m5 && m5.dmgMult;
+  w.loadMap('town', 'keep');
+  p.tierMax = 6;
+  w.command({ type: 'setTier', tier: 6 }); w.step(CONFIG.TICK);
+  check('Nightmare (1.9.25): World Tier VI, opened only once The Unmade has fallen on V', lockedOut && p.worldTier === 6 && p.nightmare && w.worldTier() === 6);
+  w.loadMap('keep', 'town');
+  const b = w.enemies.find((e) => e.def.boss), m6 = w.enemies.find((e) => plainFoe(e) && (!m5 || e.type === m5.type)) || w.enemies.find(plainFoe);
+  check('Nightmare (1.9.25): every enemy has five times tier V\'s health and damage', m6 && m5 && Math.abs(m6.dmgMult / m5dmg - 5) < 0.6 && m6.maxHp / m5hp > 4.2, m6 && m5 && `${(m6.maxHp / m5hp).toFixed(2)}x hp, ${(m6.dmgMult / m5dmg).toFixed(2)}x dmg`);
+  check('Nightmare (1.9.25): bosses too, and they fight Nightmare-style', b && b5 && b.nightmare && b.maxHp >= b5hp * 4.5 && b.dmgMult >= b5dmg * 4.5, b && b5 && `${(b.maxHp / b5hp).toFixed(1)}x hp, ${(b.dmgMult / b5dmg).toFixed(1)}x dmg`);
+  {
+    // beating The Unmade on V opens VI
+    const u = new World({ seed: 44, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 5, worldTier: 5 }) });
+    u.loadMap('sanctum', 'town');
+    const un = u.enemies.find((e) => e.type === 'boss3');
+    if (un) { un.hp = 1; u.hitEnemy(un, 1e9, {}); for (let i = 0; i < 5; i++) u.step(CONFIG.TICK); }
+    check('Nightmare (1.9.25): The Unmade beaten on tier V opens VI', !un || u.player.tierMax === 6, un ? u.player.tierMax : 'no Unmade on its map');
+    const old = new World({ seed: 45, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 2, nightmare: true, nightmareKills: { boss: 1 } }) });
+    check('Nightmare (1.9.25): someone who already won on Nightmare keeps it open, and isn\'t dropped onto it', old.player.tierMax === 6 && old.player.worldTier <= 2 && !old.player.nightmare);
+  }
   if (b) {
     b.hp = 1;
     w.hitEnemy(b, 1e9, {});
@@ -7314,7 +7337,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   for (let i = 0; i < 60; i++) { p.bounties = []; kinds.add(w.makeBounty().kind); }
   p.bounties = [{ ...w.makeBounty(), kind: 'breach', n: 0, need: 2, done: false, reward: { fragments: 6, tearglass: 15 } }];
   w.bountyEvent('breach'); w.bountyEvent('breach');
-  check('Bounties (1.9.16): from World Tier II the board offers Breach and Nightmare jobs, paying Tearglass', kinds.has('breach') && kinds.has('nightmare') && p.bounties[0].done);
+  const paid = !!(p.bounties[0] && p.bounties[0].done);
+  const kinds6 = new Set();
+  p.tierMax = 6;
+  for (let i = 0; i < 60; i++) { p.bounties = []; kinds6.add(w.makeBounty().kind); }
+  check('Bounties (1.9.16): from World Tier II the board offers Breach jobs, paying Tearglass; (1.9.25) Nightmare jobs once tier VI is open', kinds.has('breach') && !kinds.has('nightmare') && kinds6.has('nightmare') && paid);
   const low = new World({ seed: 17, mode: 'explore', cls: 'warrior', save: geared('warrior', 40, 3) });
   low.step(CONFIG.TICK);
   const lk = new Set();

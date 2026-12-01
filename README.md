@@ -160,6 +160,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### World Tier VI: Nightmare (1.9.26)
+
+- **Nightmare is a world tier now**, the sixth, not a switch for bosses. It opens when you beat The Unmade on
+  tier V (anyone who has already won on Nightmare keeps it open, and stays on the tier they were on).
+- **Every enemy, everywhere, has five times tier V's health and damage**, more of them are elites, and they come
+  faster. Bosses fight Nightmare-style (feints, early strikes), rise to match the strongest hero there, and leave
+  their sticker. The Deep and Caelum count as tier V, so on Nightmare they're five times stronger too.
+- **Paid for it:** four times tier V's EXP and gold, twice its drops, nothing under Mythic, double boss loot, and
+  4 points more Immortal chance from a boss's hoard.
+- **On the Waygate** it has its own card under the tier buttons: what it is, what it pays, this week's hunts, and
+  one button to enter (or go back to V). Nightmare jobs on the Bounty Board appear once it's open.
+- **The Deep's Depths are no longer world tiers.** Picking Depth VI to X used to turn every map into that Depth;
+  now each Depth is its own domain (Descend), as strong as ever, and the maps up top stay as they are.
+
 ### Nothing solid to walk through (1.9.25)
 
 - **Lark's herb stall** is a solid part of Haven now, for everyone (it was the story's, so it was in nobody's way

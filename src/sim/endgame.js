@@ -45,16 +45,13 @@ export const nightmareBlow = (windup) => {
   return B.min + (B.max - B.min) * k;
 };
 /**
- * (1.9.28) What a Nightmare boss pays in Eternity Essence, for the time it takes: its own size, times how hard the
- * hero hits (attack damage against what a tier V hero has; past it, to the 1.25, as the boss's health grows to the
- * 2.25 with it). A tank with little damage gets little; the bosses that take longest pay most.
+ * (1.9.29) How long a Nightmare boss fight lasts, in seconds, whoever you are: its health is set from how much damage a
+ * second this hero has been doing (measured as they fight, see World.noteDamage), so every class and every build
+ * meets the same long fight: 5 minutes for a boss, 10 for The Unmade or The Asker, 15 for a Primordial, 20 for one of
+ * the Granted. Its health is split into a hundred bars, like the Granted's, and leaving it only heals the bar it's on.
  */
-export const NIGHTMARE_ESSENCE = { boss: 2, final: 4, primordial: 5, granted: 6, refAd: 2500 * (9.5 / 2.2) };
-export function nightmareEssence(kind, ad) {
-  const N = NIGHTMARE_ESSENCE;
-  const x = Math.max(1, (ad || 0) / N.refAd);
-  return Math.round((N[kind] || N.boss) * x * Math.sqrt(Math.sqrt(x)));
-}
+export const NIGHTMARE_FIGHT = { boss: 300, final: 600, primordial: 900, granted: 1200, bars: 100 };
+
 
 /**
  * Doom (0.28): a violet circle under a hero's feet that takes a share of max health, which

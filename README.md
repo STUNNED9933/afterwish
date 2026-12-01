@@ -160,6 +160,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nightmare bosses: a set-length fight, fought alone, paid like the Zenith (1.9.29)
+
+- **Every Nightmare boss fight lasts about the same whatever your class or gear**: 5 minutes for a boss, 10 for
+  The Unmade or The Asker, 15 for a Primordial, 20 for one of the Granted. Its health is set from the damage you've
+  actually been doing (measured as you fight: the most you do to one enemy a second, over fighting time, kept in
+  the save), split into a hundred bars like the Granted's; step away and it only heals back the bar it's on. (The
+  Primordials were tanky because of the steep power match; that's gone for bosses, which now use this instead.)
+- **Essence by the Zenith**: a Nightmare boss pays Eternity Essence for the damage it took, as much as that damage
+  would earn killing the Zenith's Granted (its Eternal piece, which falls as Essence, and its Immortals, fed to an
+  Eternal: about 0.7 Essence a kill on average). So the reward rate matches farming the Zenith.
+- **Nightmare is fought alone.** In a party or a room, out in the world you're on tier V. A Nightmare boss answers
+  only to the hero it rose for (nobody else's blows land on it), and if anyone joins you, it withdraws.
+- The Nightmare card says all of this, with what each boss would pay you now.
+
 ### Nightmare scales with you, hits for real, and pays Eternity Essence (1.9.28)
 
 - **Every enemy on Nightmare rises to match the strongest hero there**, not only bosses: past the attack damage a

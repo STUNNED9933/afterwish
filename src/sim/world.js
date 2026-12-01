@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, nightmareEssence, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_FIGHT, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -158,6 +158,21 @@ function restoreRecalled(p) {
   }
 }
 
+/**
+ * (1.9.29) What one kill of the Zenith's Granted (Fiat) is worth in Eternity Essence, on average, to a hero with all
+ * five Eternals: the Eternal piece it may let fall (counting the +2% a kill pity, it falls as Essence) and the
+ * Immortals it leaves (a sure one, and its best piece often), fed to an Eternal. Nightmare bosses pay by this.
+ */
+export function zenithEssencePerKill() {
+  let left = 1, kills = 0; // the expected kills between drops, with the pity rising each kill without one
+  for (let k = 0; k < 200 && left > 1e-9; k++) {
+    kills += left;
+    left *= 1 - Math.min(1, ETERNAL.chance.zenith + ETERNAL.pity * k);
+  }
+  const immortals = CAELUM.bossLoot.immortal + CAELUM.bossLoot.top[6] / 100;
+  return ETERNAL.essencePerDrop / kills + (immortals * ETERNAL.immortalXp) / ETERNAL.essenceXp;
+}
+
 /** (1.9.25) Is Nightmare (World Tier VI) open for this save: The Unmade beaten on V (tierMax 6), or Nightmare wins already? */
 function nmOpen(save) {
   return !!save && ((save.tierMax || 0) >= NIGHTMARE_TIER || Object.keys(save.nightmareKills || {}).length > 0);
@@ -299,6 +314,7 @@ export class World {
 
   /** Server: hero `h` (just added) arrives on this copy's map from `from`, as loadMap would place them. */
   arriveHero(h, from) {
+    this.nightmareAlone(); // (1.9.29) someone else here: a Nightmare boss withdraws
     this.as(h, (p) => {
       const map = this.map;
       const gate = map.portals.find((g) => g.to === from) || this.crossingFor(map, from);
@@ -397,6 +413,7 @@ export class World {
     this.heroes.push(h);
     this.use(back);
     this.emit('partyJoin', { pid, name: h.name });
+    this.nightmareAlone(); // (1.9.29) Nightmare is fought alone: its bosses withdraw
     return h;
   }
 
@@ -568,6 +585,7 @@ export class World {
       oathOn: false,
       eternals: cleanEternals(save?.eternals), // (0.71) the Eternal pieces not being worn (sim/eternal.js)
       eternalEssence: Math.max(0, Number(save?.eternalEssence) || 0),
+      dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured (Nightmare bosses are set by it)
       eternalPity: Math.max(0, Math.min(200, Math.floor(Number(save?.eternalPity) || 0))), // (0.71.1) kills since the last Eternal
       eternalFirsts: Array.isArray(save?.eternalFirsts) ? save.eternalFirsts.filter((t) => typeof t === 'string').slice(0, 16) : [], // (0.73) the Granted this hero has beaten once
       eternalAuto: AUTO_FEED.includes(save?.eternalAuto) ? save.eternalAuto : null, // (0.75) off unless the player turns it on
@@ -859,6 +877,7 @@ export class World {
       borrowed: p.borrowed,
       eternals: p.eternals,
       eternalEssence: p.eternalEssence,
+      dps: Math.round(p.dps || 0),
       eternalPity: p.eternalPity,
       eternalFirsts: p.eternalFirsts,
       eternalVet: p.eternalVet,
@@ -3589,6 +3608,16 @@ export class World {
 
   stepPlayer(dt) {
     {
+      // (1.9.29) how much damage a second this hero does while fighting: a slow average over fighting time only
+      // (not while walking about), kept in the save; Nightmare bosses' health is set from it
+      const p = this.player;
+      if (this.time - (p.lastHitT ?? -1e9) < 2) {
+        const k = Math.min(1, dt / 30);
+        p.dps = (p.dps || 0) * (1 - k) + ((p.dmgStep || 0) / dt) * k;
+      }
+      p.dmgStep = 0;
+    }
+    {
       // (1.9) a once-off emote ends by itself, a sticker fades; anything that moves you ends an emote
       const p = this.player;
       if (p.emote && (this.time >= p.emote.until || p.dead || p.dash || p.leap || p.moving)) p.emote = null;
@@ -5068,6 +5097,31 @@ export class World {
     this.emit('festBought', { id, name: S.name });
   }
 
+  /** (1.9.29) Which Nightmare fight this boss is: 'granted', 'primordial', 'final' (The Unmade, The Asker) or 'boss'. */
+  nmKind(e) {
+    if (e.def.granted) return 'granted';
+    if (Object.values(DEEP.depths).some((D) => D.primordial === e.type)) return 'primordial';
+    if (e.def.final || e.type === 'boss3' || e.type === 'asker') return 'final';
+    return 'boss';
+  }
+  /** (1.9.29) The health of the Zenith's Granted (Fiat) for this hero, as it would spawn there on tier V. */
+  zenithHp() {
+    const C = CAELUM.maps.zenith;
+    const ng = this.mode === 'explore' && !this.trial ? this.ngLevel() : 0;
+    return ENEMIES.fiat.hp * enemyScale(CONFIG.MAX_LEVEL).hp * (1 + 0.33 * ng) * TIERS[MAX_TIER].hp * C.hp * CAELUM.hard.hp * CAELUM.bossHp;
+  }
+  /** (1.9.29) Nightmare is fought alone: with someone else arriving, its bosses withdraw (they come back as tier V). */
+  nightmareAlone() {
+    if (this.heroes.length < 2) return;
+    for (const e of this.enemies) {
+      if (!e.nightmare || e.dead) continue;
+      e.dead = true;
+      e.noLoot = true;
+      this.emit('nmWithdrew', { name: e.def.name, hero: e.nmOwner });
+    }
+    this.enemies = this.enemies.filter((e) => !e.dead);
+  }
+
   bossRewards(e, fall = 1) {
     this.festivalEvent('boss'); // (1.9.4)
     const p = this.player;
@@ -5091,10 +5145,10 @@ export class World {
         this.emit('huntDone', { type: e.type, name: e.def.name, glass: HUNT.pay, left: HUNT.n - p.hunts.done.length });
       }
     }
-    if (e.nightmare && fall > 0) {
-      // (1.9.28) a Nightmare boss pays Eternity Essence for the time it took: by its size and how hard you hit
-      const kind = e.bars ? 'granted' : Object.values(DEEP.depths).some((D) => D.primordial === e.type) ? 'primordial' : e.def.final || e.type === 'boss3' || e.type === 'asker' ? 'final' : 'boss';
-      const ess = nightmareEssence(kind, p.powAd || (p.stats && p.stats.ad) || 0);
+    if (e.nightmare && e.nmOwner === this.cur.pid) {
+      // (1.9.29) a Nightmare boss pays Eternity Essence for the damage it took: as much as that damage would have
+      // earned killing the Zenith's Granted over and over (its Eternal drops and Immortals, fed to an Eternal)
+      const ess = Math.round(((e.nmDealt || e.maxHp) / this.zenithHp()) * zenithEssencePerKill() * 100) / 100;
       p.eternalEssence = (p.eternalEssence || 0) + ess;
       this.emit('nightmareEssence', { n: ess, name: e.def.name });
     }
@@ -5683,7 +5737,9 @@ export class World {
     // own (out on a map, a copy is one party's, and its first hero's tier holds for everyone in it).
     const own = this.travelHook && this.map && this.map.safe;
     const lead = !own && this.heroes && this.heroes[0] ? this.heroes[0].player : this.player;
-    const chosen = Math.min(TOP_TIER, (lead && lead.worldTier) || 1);
+    let chosen = Math.min(TOP_TIER, (lead && lead.worldTier) || 1);
+    // (1.9.29) Nightmare is played alone: with anyone else here (a party, a room), the world is tier V
+    if (chosen === NIGHTMARE_TIER && !own && this.heroes && this.heroes.length > 1) chosen = MAX_TIER;
     // the Deep (0.54) and Caelum (0.64) are built on tier V, whatever is chosen; (1.9.25) on Nightmare, on VI
     if (this.depthNow() || (this.mode === 'explore' && this.map && CAELUM.maps[this.map.id])) return chosen === NIGHTMARE_TIER ? NIGHTMARE_TIER : MAX_TIER;
     const floor = (this.mode === 'explore' && this.map && MAPS[this.map.id] && MAPS[this.map.id].minTier) || 1; // (1.7) Chapter 2's maps: never under their floor
@@ -5815,8 +5871,15 @@ export class World {
       // strength is the tier's (five times V's, everything); like a Breach it is matched to the strongest hero there
       // (Lacuna's bosses already are), and it pays double
       e.nightmare = true;
-      const pm = LM ? { hp: 1, dmg: 1 } : this.breachMatch(MAX_TIER);
-      e.maxHp = e.hp = Math.round(e.maxHp * pm.hp);
+      // (1.9.29) its health: the hero's measured damage a second, times this boss's fight length (5 to 20 minutes),
+      // so every class and build gets the same long fight, in a hundred bars; its blows still follow the hero's health
+      const h0 = this.heroes[0], hp0 = h0.player;
+      const dps = Math.max(hp0.dps || 0, (hp0.stats ? hp0.stats.ad * Math.max(0.5, hp0.stats.as || 1) : 1000) * 1.5, 1000);
+      e.maxHp = e.hp = Math.round(dps * NIGHTMARE_FIGHT[this.nmKind(e)]);
+      e.hpBars = NIGHTMARE_FIGHT.bars;
+      e.nmOwner = h0.pid; // fought alone (it only rises with nobody else here: see worldTier)
+      e.nmDealt = 0;
+      const pm = LM ? { hp: 1, dmg: 1 } : this.breachMatch(NIGHTMARE_TIER);
       e.dmgMult *= pm.dmg;
       e.lootMult = (e.lootMult || 1) * CONFIG.NIGHTMARE.loot;
     }
@@ -11434,6 +11497,22 @@ export class World {
       dmg = (dmg / Math.max(1, this.player.stats.ad)) * (this.player.possess ? this.seraphAtk() : INCARNATE.atk * ((this.tide && this.tide.night) || 1));
       if (e.veiled) dmg *= 1 - FOES.veilbearer.veil.cut; // (0.84)
     }
+    if (e.nmOwner != null && this.cur.pid !== e.nmOwner) {
+      // (1.9.29) a Nightmare boss is fought alone: only the hero it rose for can hurt it
+      if (!this.cur.nmToldAt || this.time - this.cur.nmToldAt > 8) { this.cur.nmToldAt = this.time; this.emit('nmSolo', { name: e.def.name }); }
+      return;
+    }
+    {
+      const real = Math.min(dmg, Math.max(0, e.hp));
+      // (1.9.29) for the damage-a-second measure: the most done to any one enemy this moment (a boss is one enemy;
+      // a skill that hits a whole pack doesn't count the pack)
+      const per = (p.dmgOn = p.dmgOn && p.dmgOnT === this.ticks ? p.dmgOn : {});
+      p.dmgOnT = this.ticks;
+      per[e.id] = (per[e.id] || 0) + real;
+      if (per[e.id] > (p.dmgStep || 0)) p.dmgStep = per[e.id];
+      p.lastHitT = this.time;
+      if (e.nmOwner != null) e.nmDealt = (e.nmDealt || 0) + real;
+    }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
     e.hp -= dmg;
     e.hitFlash = 0.12;
@@ -12893,9 +12972,10 @@ inTown() {
     }
     if (e.returning || dh > 7) {
       // heals on the walk home; (0.74) a boss of many bars only back to the top of the bar it is on
-      const per = e.bars > 1 ? e.maxHp / e.bars : 0;
+      const nb = e.bars || e.hpBars || 0; // (1.9.29) a Nightmare boss's hundred bars too
+      const per = nb > 1 ? e.maxHp / nb : 0;
       const top = per ? Math.min(e.maxHp, Math.ceil(e.hp / per - 1e-9) * per) : e.maxHp;
-      if (e.hp < top) e.hp = Math.min(top, e.hp + e.maxHp * (per ? 0.3 / e.bars : 0.3) * dt);
+      if (e.hp < top) e.hp = Math.min(top, e.hp + e.maxHp * (per ? 0.3 / nb : 0.3) * dt);
       if (dh < 3) {
         e.returning = false;
       } else {

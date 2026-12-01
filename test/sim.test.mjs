@@ -7065,7 +7065,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.loadMap('keep', 'town');
   const b = w.enemies.find((e) => e.def.boss), m6 = w.enemies.find((e) => plainFoe(e) && (!m5 || e.type === m5.type)) || w.enemies.find(plainFoe);
   check('Nightmare (1.9.25): every enemy has five times tier V\'s health and damage', m6 && m5 && Math.abs(m6.dmgMult / m5dmg - 5) < 0.6 && m6.maxHp / m5hp > 4.2, m6 && m5 && `${(m6.maxHp / m5hp).toFixed(2)}x hp, ${(m6.dmgMult / m5dmg).toFixed(2)}x dmg`);
-  check('Nightmare (1.9.25): bosses too, and they fight Nightmare-style', b && b5 && b.nightmare && b.maxHp >= b5hp * 4.5 && b.dmgMult >= b5dmg * 4.5, b && b5 && `${(b.maxHp / b5hp).toFixed(1)}x hp, ${(b.dmgMult / b5dmg).toFixed(1)}x dmg`);
+  check('Nightmare (1.9.25): bosses hit five times as hard and fight Nightmare-style; (1.9.29) their health is set by your damage', b && b5 && b.nightmare && b.hpBars === 100 && b.dmgMult >= b5dmg * 4.5, b && b5 && `${(b.dmgMult / b5dmg).toFixed(1)}x dmg`);
   {
     // beating The Unmade on V opens VI
     const u = new World({ seed: 44, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 5, worldTier: 5 }) });
@@ -7134,7 +7134,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
 // (1.9.28) Nightmare scales with you: blows take a share of max health, enemies match your power, bosses pay Essence
 {
   const { geared } = await import('./balance.mjs');
-  const { nightmareBlow, nightmareEssence, NIGHTMARE_ESSENCE } = await import('../src/sim/endgame.js');
+  const { nightmareBlow } = await import('../src/sim/endgame.js');
   check('Nightmare (1.9.28): a blow is 20% of max health wound up 0.5 s, 35% at 1 s, 50% at 1.5 s and longer', Math.abs(nightmareBlow(0.3) - 0.2) < 1e-9 && Math.abs(nightmareBlow(1) - 0.35) < 1e-9 && Math.abs(nightmareBlow(2) - 0.5) < 1e-9);
   const mk = (tier, ad) => {
     const w = new World({ seed: 61, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: tier }) });
@@ -7163,16 +7163,67 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   };
   const weak = foeHp(30000), strong = foeHp(150000);
   check('Nightmare (1.9.28): every enemy rises with the strongest hero there', weak && strong && strong > weak * 4, `${weak} vs ${strong}`);
-  // a Nightmare boss pays Eternity Essence, more the harder you hit; a tank with little damage, the least
-  check('Nightmare (1.9.28): Essence grows with damage (to the 1.25), and a hard-hitting hero earns far more', nightmareEssence('boss', 0) === NIGHTMARE_ESSENCE.boss && nightmareEssence('boss', NIGHTMARE_ESSENCE.refAd * 16) === NIGHTMARE_ESSENCE.boss * 32 && nightmareEssence('final', 60000) > nightmareEssence('boss', 60000));
+  // (1.9.29) Nightmare bosses: a long fight set by the damage you do, in a hundred bars, paying Essence by the Zenith's
+  const { NIGHTMARE_FIGHT } = await import('../src/sim/endgame.js');
+  const { zenithEssencePerKill } = await import('../src/sim/world.js');
+  {
+    const z = mk(5);
+    z.player.tierMax = 6; z.player.worldTier = 5;
+    z.loadMap('zenith', 'town');
+    const fiat = z.enemies.find((e) => e.type === 'fiat');
+    check('Nightmare (1.9.29): the Zenith\'s Granted, worked out, is the one that spawns there', fiat && Math.abs(fiat.maxHp - z.zenithHp()) / fiat.maxHp < 0.001, fiat && `${fiat.maxHp} vs ${Math.round(z.zenithHp())}`);
+    const ev = zenithEssencePerKill();
+    check('Nightmare (1.9.29): one Zenith kill is worth under an Essence on average (its Eternal drop and Immortals)', ev > 0.4 && ev < 1.5, ev.toFixed(3));
+  }
   const w = mk(6);
+  w.player.dps = 50000000; // a maxed Eternal hero
   w.loadMap('keep', 'town');
-  w.player.powAd = 60000;
   const boss = w.enemies.find((e) => e.def.boss);
+  check('Nightmare (1.9.29): a boss\'s health is five minutes of your damage, in a hundred bars, and it is yours alone', boss && boss.nightmare && boss.maxHp === 50000000 * NIGHTMARE_FIGHT.boss && boss.hpBars === 100 && boss.nmOwner === w.heroes[0].pid, boss && boss.maxHp);
   const e0 = w.player.eternalEssence || 0;
-  if (boss) { boss.hp = 1; w.hitEnemy(boss, 1e12, {}); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK); }
+  if (boss) { boss.nmDealt = boss.maxHp - 1; boss.hp = 1; w.hitEnemy(boss, 1e12, {}); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK); }
   const got = (w.player.eternalEssence || 0) - e0;
-  check('Nightmare (1.9.28): a boss beaten on Nightmare pays its Essence', boss && boss.nightmare && got >= nightmareEssence('boss', 60000), `${got} (expected ${nightmareEssence('boss', 60000)})`);
+  const want = Math.round((50000000 * NIGHTMARE_FIGHT.boss / w.zenithHp()) * zenithEssencePerKill() * 100) / 100;
+  check('Nightmare (1.9.29): it pays Essence for its damage, as that damage would on the Zenith', boss && Math.abs(got - want) < 0.011 && want > 0, `${got} (expected ${want})`);
+  {
+    const d = mk(6, 0);
+    d.player.dps = 40000;
+    d.player.rebirth = Object.assign(d.player.rebirth || {}, { ember: 999 });
+    d.loadMap('deep6', 'town');
+    const prim = d.enemies.find((e) => e.type === 'cinder');
+    check('Nightmare (1.9.29): a Primordial is fifteen minutes of your damage', prim && prim.nightmare && prim.maxHp === 40000 * NIGHTMARE_FIGHT.primordial, prim && prim.maxHp);
+  }
+  // the damage-a-second measure: what you do to one enemy while fighting
+  {
+    const m = mk(5);
+    m.loadMap('greenwood', 'town');
+    const p = m.player;
+    p.dps = 0;
+    const dummy = m.spawnHere(p.x + 3, p.z);
+    for (let i = 0; i < 60 * 90; i++) {
+      dummy.hp = dummy.maxHp = 1e15; dummy.dead = false;
+      if (i % 6 === 0) m.hitEnemy(dummy, 1000, { canCrit: false, source: 'test' }); // 10 hits a second
+      m.step(CONFIG.TICK);
+    }
+    check('Nightmare (1.9.29): the damage-a-second measure settles on what you actually do', p.dps > 0, Math.round(p.dps));
+  }
+  // solo: with anyone else here the world is tier V, a Nightmare boss withdraws, and nobody else can hurt it
+  {
+    const r = mk(6);
+    r.player.dps = 30000;
+    r.loadMap('keep', 'town');
+    const b = r.enemies.find((e) => e.nightmare);
+    const before = r.worldTier();
+    r.addHero(7, { save: geared('rogue', 100, 6), name: 'Friend' });
+    check('Nightmare (1.9.29): fought alone: with a friend here the world is tier V, and its boss withdraws', before === 6 && r.worldTier() === 5 && b && !r.enemies.includes(b) && r.events.some((e) => e.type === 'nmWithdrew'));
+    const s2 = mk(6);
+    s2.loadMap('keep', 'town');
+    const nb = s2.enemies.find((e) => e.nightmare);
+    nb.nmOwner = 99; // as if it had risen for someone else
+    const hp = nb.hp;
+    s2.hitEnemy(nb, 1e6, {});
+    check('Nightmare (1.9.29): only the hero it rose for can hurt a Nightmare boss', nb.hp === hp && s2.events.some((e) => e.type === 'nmSolo'));
+  }
 }
 // (1.9.27) every world event pays by the world tier, an Immortal now and then from tier II, often on Nightmare
 {

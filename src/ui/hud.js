@@ -664,7 +664,7 @@ export class Hud {
         $('boss-phase').textContent = fin ? ['', 'Phase one', 'Phase two · stars fall', 'Phase three · it pulls you in'][phase] : '';
       }
       // (0.71) a Granted in Caelum: a hundred bars, counting down (x100 ... x1)
-      const bars = boss.bars || (boss.def.granted && world.map && CAELUM.maps[world.map.id] ? CAELUM.bossBars : 0);
+      const bars = boss.bars || boss.hpBars || (boss.def.granted && world.map && CAELUM.maps[world.map.id] ? CAELUM.bossBars : 0); // (1.9.29) Nightmare's hundred too
       let frac = Math.max(0, boss.hp / boss.maxHp);
       const box = $('boss-box');
       if (bars > 1) {

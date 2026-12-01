@@ -1,9 +1,9 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
-import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareEssence, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, NIGHTMARE_FIGHT, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG } from './config.js';
-import { World } from './sim/world.js';
+import { zenithEssencePerKill, World } from './sim/world.js';
 import { trialWeek, weekIndexAt, buildTrialWorld, defaultBuild, validateBuild, trialScore, trialFinished, cleanCommand, TWISTS, WEEKLY_REWARD, bestTitle } from './sim/trial.js';
 import { SIM_VERSION } from './sim/version.js';
 import { TrialScreen, clock as trialClock } from './ui/trial.js';
@@ -1008,9 +1008,15 @@ function start(hot = {}) {
         const days = Math.max(1, Math.ceil((huntEnds(Date.now()) - Date.now()) / 86400000));
         const names = huntsFor(wk).map((t) => `${done.includes(t) ? '✓ ' : ''}${ENEMIES[t] ? ENEMIES[t].name : t}`);
         const x = (a, b) => `${Math.round((a / b) * 10) / 10}×`;
+        // (1.9.29) what a boss would pay this hero now, in Essence: its fight length times their damage a second, against the Zenith's
+        const myDps = Math.max(p.dps || 0, (p.stats ? p.stats.ad * Math.max(0.5, p.stats.as || 1) : 1000) * 1.5, 1000);
+        const ess = (secs) => Math.round(((myDps * secs) / world.zenithHp()) * zenithEssencePerKill() * 100) / 100;
+        const partied = (world.heroes && world.heroes.length > 1 && !(net && net.server)) || !!(net && net.roster && net.roster.party && net.roster.party.members && net.roster.party.members.length > 1);
         card.innerHTML = `<div class="nm-head"><span class="nm-num">VI</span><div><b>Nightmare</b><small>World Tier VI${on ? ' · you are on it' : open ? '' : ' · locked'}</small></div></div>
-          <p class="nm-lede">The world at its worst, and it is never an easy fight: it <b>scales with you</b>. Every enemy, everywhere, starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, and then <b>rises to match the strongest hero there</b>: hit harder than a Nightmare hero is expected to and their health climbs steeply; have more health and they hit harder. <b>Bosses scale far more</b> (against a tier V hero, not a Nightmare one), feint and strike early. Every blow takes <b>at least 20% of your max health</b> (50% for a long wind-up) before armor, so dodge and parry. More elites, faster attacks. The Deep and Caelum are built on it too.</p>
-          <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>Eternity Essence</b> (more the harder you hit, about ${nightmareEssence('boss', p.powAd || 0)} each now, ${nightmareEssence('final', p.powAd || 0)} from The Unmade or The Asker)</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
+          <p class="nm-lede">The world at its worst, <b>fought alone</b>, and never an easy fight, because <b>it scales with you</b>. Every enemy starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, then rises to match you: hit harder than a Nightmare hero is expected to and their health climbs steeply; have more health and they hit harder. Every blow takes <b>at least 20% of your max health</b> (50% for a long wind-up) before armor, so dodge and parry.</p>
+          <p class="nm-lede"><b>Bosses are a long fight whatever your class or gear</b>: their health is set from the damage you've been doing, so a boss takes about ${Math.round(NIGHTMARE_FIGHT.boss / 60)} minutes, The Unmade and The Asker ${Math.round(NIGHTMARE_FIGHT.final / 60)}, a Primordial ${Math.round(NIGHTMARE_FIGHT.primordial / 60)} and the Granted ${Math.round(NIGHTMARE_FIGHT.granted / 60)}, in ${NIGHTMARE_FIGHT.bars} bars (step away and it only heals the bar it's on). They feint and strike early, and answer only to you: if anyone joins you they withdraw, and in a party the world is tier V.</p>
+          <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>Eternity Essence</b> for the damage they take, as much as that damage would earn on the Zenith's Granted (about ${ess(NIGHTMARE_FIGHT.boss)} a boss for you now, ${ess(NIGHTMARE_FIGHT.final)} The Unmade or The Asker, ${ess(NIGHTMARE_FIGHT.primordial)} a Primordial)</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
+          ${partied ? '<p class="nm-hunt"><b>You are with others:</b> Nightmare is fought alone, so out in the world you are on tier V until you are on your own.</p>' : ''}
           <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
         const go = document.createElement('button');
         go.type = 'button';
@@ -6367,6 +6373,12 @@ function start(hot = {}) {
         sfx.levelUp();
         if (ev.kind === 'breach') break; // (1.9.1) said by breachSealed
         hud.banner(ev.kind === 'meteor' ? 'The crater is quiet' : 'The shrine holds', 'A radiant chest waits there');
+        break;
+      case 'nmSolo': // (1.9.29)
+        hud.feedText(`${ev.name} answers only to the one it rose for: Nightmare bosses are fought alone.`);
+        break;
+      case 'nmWithdrew': // (1.9.29)
+        hud.banner(`${ev.name} withdrew`, 'Nightmare is fought alone: with someone else here, the world is tier V.');
         break;
       case 'nightmareEssence': // (1.9.28)
         hud.feedText(`${ev.name} on Nightmare: +${ev.n} Eternity Essence.`);

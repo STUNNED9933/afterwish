@@ -1592,6 +1592,18 @@
         "b08dd9f4-fff1-43c5-8024-ed6af339893f"
       ],
       "prompt": "(download of an animation task that already ran: t_cinderling_run)"
+    },
+    "fx_wings": {
+      "rig": false,
+      "style": "stylised fantasy game cosmetic, one single object floating on its own, no body, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures, white and pale gold",
+      "faceLimit": 4000,
+      "prompt": "a pair of large ornate angelic wings spread wide and slightly raised, long layered feathers made of white-gold light, elegant and noble, symmetrical, joined at the centre where they would meet a back, seen from behind"
+    },
+    "fx_laurel": {
+      "rig": false,
+      "style": "stylised fantasy game cosmetic, one single object floating on its own, no body, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures, white and pale gold",
+      "faceLimit": 2500,
+      "prompt": "a slender golden laurel wreath crown, two curved branches of small pointed leaves meeting at the front with a small radiant star gem, an open ring shape, delicate and noble"
     }
   }
 }

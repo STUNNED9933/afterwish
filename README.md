@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Nightmare Champion, remade (1.9.40)
+
+- **The look.** The Champion's look is noble now rather than busy: **wings of white-gold light** on the back (a new Tripo model) that breathe at rest and beat when running, a **golden laurel** with a star gem turning over the head (another new model), motes of light drifting down from the wings, star glints flaring and fading round the hero, a faint crest at the feet and a trail of golden dust. 1st place is radiant gold, 2nd silver-blue, 3rd rose gold.
+- Gone: the flat magic circle, the pillar and the flame aura.
+
 ### The sound never stays gone; Nightmare EXP toned down (1.9.39)
 
 - **The bug.** A Nightmare mob's EXP (1.9.37) could give thousands of Wishborne levels in one kill. Each played its own fanfare, and the sound engine choked until a reload.

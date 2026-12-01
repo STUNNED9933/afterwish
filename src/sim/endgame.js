@@ -59,10 +59,10 @@ export const nightmareBlow = (windup) => {
 export const NM_CHAMPIONS = 3;
 /** (1.9.35) The Champion's look by place: its colours, and what it is called. */
 export const CHAMPION_LOOKS = {
-  1: { name: 'Nightmare Champion', main: 0xffd36a, edge: 0xff3a5a, motes: 90 },
-  2: { name: 'Nightmare Champion', main: 0xd8e4ff, edge: 0xa45cff, motes: 72 },
-  3: { name: 'Nightmare Champion', main: 0xffb08a, edge: 0xff5a8a, motes: 60 },
-};
+  1: { name: 'Nightmare Champion', main: 0xffe3a0, edge: 0xfff8e8, motes: 70 }, // (1.9.40) radiant gold and white
+  2: { name: 'Nightmare Champion', main: 0xd6e6ff, edge: 0x9cc4ff, motes: 56 }, // silver and pale blue
+  3: { name: 'Nightmare Champion', main: 0xffc8a8, edge: 0xffa0b8, motes: 48 }, // rose gold
+}
 export const NIGHTMARE_FIGHT = { boss: 300, final: 420, primordial: 480, granted: 600, bars: 100, calib: 30, warm: 10, mob: 3, elite: 7, fromBoss: 0.6, expCap: 50 }; // (1.9.37) fromBoss: share of the boss measure a lesser enemy's size never falls under; expCap: most times its EXP (1.9.39: the square root of its health multiple, at most 50) // (calib: watched this long, judged from `warm` on, past the ramp-up)
 /** (1.9.30) The Primordials' bars on any tier (their health in one bar barely moved). */
 export const PRIMORDIAL_BARS = 100;

@@ -95,173 +95,340 @@ function sigil() {
   return sigilTex;
 }
 
+/** A four-pointed star of light, for the glints. */
+let starTex = null;
+function star() {
+  if (starTex) return starTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.15, 'rgba(255,255,255,0.6)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(255,255,255,0.95)';
+  for (const [w, h] of [[3, 30], [30, 3]]) {
+    g.beginPath();
+    g.ellipse(32, 32, w, h, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  starTex = new THREE.CanvasTexture(c);
+  return starTex;
+}
+
+/** A feather of light, for the wings drawn by hand (before, or without, the model). */
+let featherTex = null;
+function feather() {
+  if (featherTex) return featherTex;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 256, 0, 0);
+  grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+  grd.addColorStop(1, 'rgba(255,255,255,0.15)');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.moveTo(32, 2);
+  g.bezierCurveTo(62, 70, 52, 200, 32, 254);
+  g.bezierCurveTo(12, 200, 2, 70, 32, 2);
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.9)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(32, 8);
+  g.lineTo(32, 250);
+  g.stroke();
+  featherTex = new THREE.CanvasTexture(c);
+  return featherTex;
+}
+
+// (1.9.40) the Champion's wings and laurel, made with Tripo: loaded once, shared
+const fxCache = new Map();
+function loadFx(name) {
+  if (!fxCache.has(name)) {
+    fxCache.set(name, (async () => {
+      if (typeof location !== 'undefined' && location.protocol === 'file:') return null;
+      try {
+        const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+        const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        const g = await loader.loadAsync(`models/${name}.glb`);
+        return g.scene;
+      } catch {
+        return null;
+      }
+    })());
+  }
+  return fxCache.get(name);
+}
+/** The model fitted: its longest side across `span` metres, centred, every surface lit in `tint`. */
+function fitFx(scene, span, tint, glow) {
+  const root = scene.clone(true);
+  const box = new THREE.Box3().setFromObject(root), size = new THREE.Vector3(), mid = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(mid);
+  const turn = size.z > size.x ? Math.PI / 2 : 0; // (lay its span along x)
+  const holder = new THREE.Group();
+  root.position.sub(mid);
+  holder.add(root);
+  holder.rotation.y = turn;
+  holder.scale.setScalar(span / Math.max(size.x, size.z, 1e-3));
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material.clone();
+    if (m.color) m.color.lerp(tint, 0.35);
+    if (m.emissive) {
+      m.emissive.copy(tint);
+      m.emissiveMap = m.map || null;
+      m.emissiveIntensity = glow;
+    }
+    m.transparent = true;
+    m.opacity = 0.94;
+    o.material = m;
+    o.castShadow = false;
+    o.userData.shared = true; // (its geometry and textures are the loaded model's, shared by every Champion)
+  });
+  const out = new THREE.Group();
+  out.add(holder);
+  return out;
+}
+
 /**
- * Build a Champion's look for place `rank` (1..3). Add `.group` to the hero's group; call `.update(dt, moving,
- * worldX, worldZ)` each frame. `lite`: fewer motes (the lowest graphics setting).
+ * Build a Champion's look for place `rank` (1..3). Add `.group` to the hero's group and `.trail` to the scene; call
+ * `.update(dt, moving, worldX, worldZ)` each frame. `lite`: fewer motes, no light (the lowest graphics setting).
+ * (1.9.40) Noble rather than busy: wings of light on the back that breathe and beat when running, a laurel of
+ * gold over the head, motes of light falling from the wings, glints coming and going, a faint crest at the feet.
  */
 export function buildChampion(rank, lite = false) {
   const L = CHAMPION_LOOKS[rank] || CHAMPION_LOOKS[3];
   const main = new THREE.Color(L.main), edge = new THREE.Color(L.edge);
   const group = new THREE.Group();
   group.name = 'champion';
+  const spanW = rank === 1 ? 2.5 : rank === 2 ? 2.3 : 2.1;
 
-  // the crown: a ring of light with points, floating over the head
-  const crown = new THREE.Group();
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 40), new THREE.MeshBasicMaterial({ color: main, ...ADD, opacity: 0.95 }));
-  band.rotation.x = Math.PI / 2;
-  crown.add(band);
-  const spikeGeo = new THREE.ConeGeometry(0.05, 0.22, 6);
-  const spikeMat = new THREE.MeshBasicMaterial({ color: main, ...ADD, opacity: 0.9 });
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const s = new THREE.Mesh(spikeGeo, spikeMat);
-    s.position.set(Math.cos(a) * 0.34, 0.11 + (i % 2 ? 0 : 0.05), Math.sin(a) * 0.34);
-    s.scale.y = i % 2 ? 0.8 : 1.25;
-    crown.add(s);
+  // the wings: drawn feathers at once, the model in their place when it has loaded
+  const wings = new THREE.Group();
+  wings.position.set(0, 1.42, -0.3);
+  group.add(wings);
+  const drawn = new THREE.Group();
+  const fmat = new THREE.MeshBasicMaterial({ map: feather(), color: main, ...ADD, opacity: 0.8 });
+  const fgeo = new THREE.PlaneGeometry(0.28, 1.1);
+  fgeo.translate(0, 0.55, 0);
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Group();
+    wing.position.x = side * 0.12;
+    for (let i = 0; i < 9; i++) {
+      const f = new THREE.Mesh(fgeo, fmat);
+      const a = side * (0.25 + i * 0.17);
+      f.rotation.z = -a;
+      f.position.set(side * i * 0.05, 0.05 - i * 0.02, -i * 0.012);
+      f.scale.setScalar(0.75 + 0.06 * i - (i > 6 ? (i - 6) * 0.12 : 0));
+      wing.add(f);
+    }
+    wing.userData.side = side;
+    drawn.add(wing);
   }
-  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), new THREE.MeshBasicMaterial({ color: edge, ...ADD, opacity: 1 }));
-  gem.position.y = 0.32;
-  crown.add(gem);
-  crown.position.y = 2.35;
-  crown.scale.setScalar(1.25);
-  group.add(crown);
+  drawn.scale.setScalar(spanW / 2.6);
+  wings.add(drawn);
+  let model = null;
+  loadFx('fx_wings').then((sc) => {
+    if (!sc || disposed) return;
+    model = fitFx(sc, spanW, main, 0.9);
+    model.position.y = 0.25;
+    wings.add(model);
+    drawn.visible = false;
+  });
+  // a soft glow behind them
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(spanW * 1.1, spanW * 0.8), new THREE.MeshBasicMaterial({ map: dot(), color: main, ...ADD, opacity: 0.3 }));
+  halo.position.set(0, 0.25, -0.08);
+  wings.add(halo);
 
-  // the aura: two sheets of flame wrapped round the hero, rising and turning opposite ways
-  const auras = [];
-  for (const [r0, r1, h, col, op, rep] of [[0.62, 0.22, 2.3, main, 0.42, 1], [0.8, 0.3, 2.8, edge, 0.32, 1]]) {
-    const tex = flame().clone();
-    tex.needsUpdate = true;
-    tex.repeat.set(rep, 1);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 28, 1, true), new THREE.MeshBasicMaterial({ map: tex, color: col, ...ADD, opacity: op }));
-    m.position.y = h / 2 + 0.02;
-    group.add(m);
-    auras.push(m);
+  // the laurel over the head
+  const laurel = new THREE.Group();
+  laurel.position.y = 2.28;
+  laurel.rotation.x = 0.22;
+  group.add(laurel);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.018, 6, 40), new THREE.MeshBasicMaterial({ color: main }));
+  ring.rotation.x = Math.PI / 2;
+  const leaves = new THREE.Group();
+  const leafGeo = new THREE.SphereGeometry(0.045, 6, 4);
+  leafGeo.scale(1, 0.45, 2.2);
+  const leafMat = new THREE.MeshBasicMaterial({ color: main });
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    if (Math.abs(Math.sin(a / 2)) < 0.18) continue; // open at the back
+    const lf = new THREE.Mesh(leafGeo, leafMat);
+    lf.position.set(Math.cos(a) * 0.27, 0.03, Math.sin(a) * 0.27);
+    lf.rotation.y = -a + Math.PI / 2 + 0.6;
+    lf.rotation.z = 0.5;
+    leaves.add(lf);
   }
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshBasicMaterial({ color: edge }));
+  gem.position.set(0, 0.06, 0.29);
+  const drawnLaurel = new THREE.Group();
+  drawnLaurel.add(ring, leaves, gem);
+  laurel.add(drawnLaurel);
+  const laurelGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: dot(), color: main, ...ADD, opacity: 0.35 }));
+  laurelGlow.rotation.x = -Math.PI / 2;
+  laurel.add(laurelGlow);
+  loadFx('fx_laurel').then((sc) => {
+    if (!sc || disposed) return;
+    const m = fitFx(sc, 0.62, main, 1.0);
+    laurel.add(m);
+    drawnLaurel.visible = false;
+  });
 
-  // the sigil at the feet, and a second, larger one turning the other way
-  const sig = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: sigil(), color: main, ...ADD, opacity: 0.75 }));
-  sig.rotation.x = -Math.PI / 2;
-  sig.position.y = 0.06;
-  group.add(sig);
-  const sig2 = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: sigil(), color: edge, ...ADD, opacity: 0.35 }));
-  sig2.rotation.x = -Math.PI / 2;
-  sig2.position.y = 0.05;
-  group.add(sig2);
+  // a faint crest at the feet: one fine ring and the sigil, slow
+  const crest = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ map: sigil(), color: main, ...ADD, opacity: 0.32 }));
+  crest.rotation.x = -Math.PI / 2;
+  crest.position.y = 0.05;
+  group.add(crest);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: dot(), color: main, ...ADD, opacity: 0.22 }));
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = 0.04;
+  group.add(pool);
 
-  // a faint pillar of light, brightest at the feet
-  const pillarGeo = new THREE.CylinderGeometry(0.75, 1.0, 3.6, 24, 1, true);
-  const pc = new Float32Array(pillarGeo.attributes.position.count * 3);
-  for (let i = 0; i < pillarGeo.attributes.position.count; i++) {
-    const y = pillarGeo.attributes.position.getY(i) / 3.6 + 0.5; // 0 at the feet, 1 at the top
-    const k = 1 - y;
-    pc[i * 3] = k * edge.r + (1 - k) * 0;
-    pc[i * 3 + 1] = k * edge.g;
-    pc[i * 3 + 2] = k * edge.b;
-  }
-  pillarGeo.setAttribute('color', new THREE.BufferAttribute(pc, 3));
-  const pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ vertexColors: true, ...ADD, opacity: 0.32 }));
-  pillar.position.y = 1.8;
-  group.add(pillar);
-
-  // motes: spiral up round the hero; when running, some are left behind in world space (the trail)
-  const n = lite ? Math.round(L.motes / 3) : L.motes;
+  // motes of light falling from the wings, swaying as they go
+  const n = lite ? Math.round(L.motes / 4) : Math.round(L.motes / 2);
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
   const motes = [];
+  const seedMote = (m, fresh) => {
+    m.x = (Math.random() * 2 - 1) * spanW * 0.5;
+    m.y = fresh ? Math.random() * 2.4 : 1.6 + Math.random() * 1.0;
+    m.z = -0.35 + (Math.random() - 0.5) * 0.4;
+    m.sp = 0.25 + Math.random() * 0.35;
+    m.ph = Math.random() * 6.28;
+  };
   for (let i = 0; i < n; i++) {
-    motes.push({ a: Math.random() * Math.PI * 2, y: Math.random() * 2.6, r: 0.45 + Math.random() * 0.5, sp: 0.6 + Math.random() * 0.9, w: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 1.6) });
-    const c = Math.random() < 0.6 ? main : edge;
+    const m = {};
+    seedMote(m, true);
+    motes.push(m);
+    const c = Math.random() < 0.7 ? main : edge;
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   const mg = new THREE.BufferGeometry();
   mg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   mg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const points = new THREE.Points(mg, new THREE.PointsMaterial({ size: 0.24, map: dot(), vertexColors: true, ...ADD, opacity: 0.95, sizeAttenuation: true }));
+  const points = new THREE.Points(mg, new THREE.PointsMaterial({ size: 0.13, map: dot(), vertexColors: true, ...ADD, opacity: 0.95, sizeAttenuation: true }));
   points.frustumCulled = false;
   group.add(points);
 
-  // the trail: motes shed where the hero was, drifting up and fading (in the scene, not on the hero)
+  // glints: stars that flare and fade round the hero
+  const gn = lite ? 3 : 7;
+  const gpos = new Float32Array(gn * 3);
+  const glints = [];
+  for (let i = 0; i < gn; i++) glints.push({ t: Math.random() * 2, life: 0.9 + Math.random() * 0.6 });
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute('position', new THREE.BufferAttribute(gpos, 3));
+  const glintMat = new THREE.PointsMaterial({ size: 0.55, map: star(), color: edge.clone().lerp(new THREE.Color(0xffffff), 0.5), ...ADD, opacity: 0.9, sizeAttenuation: true });
+  const glintPts = new THREE.Points(gg, glintMat);
+  glintPts.frustumCulled = false;
+  group.add(glintPts);
+
+  // the trail: golden dust left where the hero runs (in the scene, not on the hero)
   const tn = lite ? 12 : 36;
   const tpos = new Float32Array(tn * 3), tcol = new Float32Array(tn * 3);
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.BufferAttribute(tpos, 3));
   tg.setAttribute('color', new THREE.BufferAttribute(tcol, 3));
-  const trail = new THREE.Points(tg, new THREE.PointsMaterial({ size: 0.28, map: dot(), vertexColors: true, ...ADD, opacity: 1, sizeAttenuation: true }));
+  const trail = new THREE.Points(tg, new THREE.PointsMaterial({ size: 0.16, map: dot(), vertexColors: true, ...ADD, opacity: 1, sizeAttenuation: true }));
   trail.frustumCulled = false;
   const shed = [];
   for (let i = 0; i < tn; i++) shed.push({ life: 0, x: 0, y: -99, z: 0 });
-  let shedI = 0, shedT = 0, t = 0;
+  let shedI = 0, shedT = 0, t = 0, beat = 0, disposed = false;
 
-  const light = lite ? null : new THREE.PointLight(L.main, 1.6, 6, 2);
+  const light = lite ? null : new THREE.PointLight(L.main, 1.2, 5, 2);
   if (light) {
-    light.position.y = 1.4;
+    light.position.set(0, 1.8, -0.4);
     group.add(light);
   }
 
   return {
     group,
-    trail, // add this to the scene
+    trail,
     rank,
     update(dt, moving, wx, wz) {
       t += dt;
-      crown.rotation.y += dt * 0.9;
-      crown.position.y = 2.35 + Math.sin(t * 2.2) * 0.06;
-      gem.rotation.y -= dt * 3;
-      sig.rotation.z += dt * 0.6;
-      sig2.rotation.z -= dt * 0.35;
-      const pulse = 0.5 + 0.5 * Math.sin(t * 3);
-      sig.material.opacity = 0.55 + 0.3 * pulse;
-      pillar.material.opacity = 0.22 + 0.14 * pulse;
-      if (light) light.intensity = 1.2 + 0.8 * pulse;
-      auras.forEach((m, i) => {
-        m.material.map.offset.y -= dt * (0.9 + i * 0.4);
-        m.rotation.y += dt * (i ? -0.8 : 0.6);
-        m.scale.set(1 + 0.04 * Math.sin(t * 7 + i), 1 + 0.06 * Math.sin(t * 5 + i * 2), 1 + 0.04 * Math.sin(t * 7 + i));
-      });
+      // the wings breathe at rest and beat when running
+      beat += dt * (moving ? 7 : 1.8);
+      const flap = Math.sin(beat) * (moving ? 0.16 : 0.05);
+      if (model) {
+        model.rotation.x = 0.08 + flap * 0.5;
+        model.scale.set(1 + flap * 0.35, 1 + flap * 0.15, 1);
+      }
+      for (const w of drawn.children) w.rotation.y = w.userData.side * (0.35 - flap * 2);
+      halo.material.opacity = 0.22 + 0.1 * Math.sin(t * 2);
+      laurel.rotation.y += dt * 0.35;
+      laurel.position.y = 2.28 + Math.sin(t * 1.6) * 0.04;
+      laurelGlow.material.opacity = 0.28 + 0.12 * Math.sin(t * 2.4);
+      crest.rotation.z += dt * 0.15;
+      if (light) light.intensity = 1.0 + 0.4 * Math.sin(t * 2);
       for (let i = 0; i < n; i++) {
         const m = motes[i];
-        m.y += dt * m.sp;
-        m.a += dt * m.w;
-        if (m.y > 2.8) m.y = 0;
-        const rr = m.r * (1 - m.y / 4);
-        pos[i * 3] = Math.cos(m.a) * rr;
+        m.y -= dt * m.sp;
+        m.x += Math.sin(t * 1.3 + m.ph) * dt * 0.2;
+        if (m.y < 0.05) seedMote(m, false);
+        pos[i * 3] = m.x;
         pos[i * 3 + 1] = m.y;
-        pos[i * 3 + 2] = Math.sin(m.a) * rr;
+        pos[i * 3 + 2] = m.z;
       }
       mg.attributes.position.needsUpdate = true;
-      // shed motes behind while running
+      for (let i = 0; i < gn; i++) {
+        const g = glints[i];
+        g.t += dt;
+        if (g.t > g.life) {
+          g.t = 0;
+          g.life = 0.7 + Math.random() * 0.8;
+          const a = Math.random() * 6.28;
+          g.x = Math.cos(a) * (0.4 + Math.random() * 0.7);
+          g.y = 0.6 + Math.random() * 1.9;
+          g.z = Math.sin(a) * (0.4 + Math.random() * 0.7) - 0.1;
+        }
+        const k = Math.sin((Math.PI * g.t) / g.life); // flares and fades
+        gpos[i * 3] = g.x ?? 0;
+        gpos[i * 3 + 1] = k > 0.05 ? g.y ?? -99 : -99;
+        gpos[i * 3 + 2] = g.z ?? 0;
+      }
+      glintMat.opacity = 0.9;
+      gg.attributes.position.needsUpdate = true;
       shedT -= dt;
       if (moving && shedT <= 0 && wx != null) {
-        shedT = 0.04;
-        const s = shed[shedI];
+        shedT = 0.035;
+        const sd = shed[shedI];
         shedI = (shedI + 1) % tn;
-        s.life = 1;
-        s.x = wx + (Math.random() - 0.5) * 0.7;
-        s.y = 0.3 + Math.random() * 1.6;
-        s.z = wz + (Math.random() - 0.5) * 0.7;
-        s.c = Math.random() < 0.5 ? main : edge;
+        sd.life = 1;
+        sd.x = wx + (Math.random() - 0.5) * 0.6;
+        sd.y = 0.2 + Math.random() * 1.4;
+        sd.z = wz + (Math.random() - 0.5) * 0.6;
+        sd.c = Math.random() < 0.65 ? main : edge;
       }
       for (let i = 0; i < tn; i++) {
-        const s = shed[i];
-        if (s.life > 0) {
-          s.life -= dt * 1.4;
-          s.y += dt * 0.7;
+        const sd = shed[i];
+        if (sd.life > 0) {
+          sd.life -= dt * 1.3;
+          sd.y -= dt * 0.25; // (settling, like dust)
         }
-        const k = Math.max(0, s.life);
-        tpos[i * 3] = s.x;
-        tpos[i * 3 + 1] = k > 0 ? s.y : -99;
-        tpos[i * 3 + 2] = s.z;
-        const c = s.c || main;
+        const k = Math.max(0, sd.life);
+        tpos[i * 3] = sd.x;
+        tpos[i * 3 + 1] = k > 0 ? sd.y : -99;
+        tpos[i * 3 + 2] = sd.z;
+        const c = sd.c || main;
         tcol[i * 3] = c.r * k; tcol[i * 3 + 1] = c.g * k; tcol[i * 3 + 2] = c.b * k;
       }
       tg.attributes.position.needsUpdate = true;
       tg.attributes.color.needsUpdate = true;
     },
     dispose() {
+      disposed = true;
       for (const o of [group, trail]) {
         o.parent && o.parent.remove(o);
         o.traverse((m) => {
-          if (m.geometry) m.geometry.dispose();
-          if (m.material && m.material.map && m.material.map !== dotTex && m.material.map !== sigilTex && m.material.map !== flameTex) m.material.map.dispose();
+          if (m.geometry && !m.userData.shared) m.geometry.dispose();
+          if (m.material && m.material.map && !m.userData.shared && ![dotTex, sigilTex, flameTex, starTex, featherTex].includes(m.material.map)) m.material.map.dispose();
           if (m.material && m.material.dispose) m.material.dispose();
         });
       }

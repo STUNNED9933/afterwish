@@ -1024,7 +1024,7 @@ function start(hot = {}) {
           <table class="nm-bosses"><thead><tr><th></th><th>Lasts</th><th>Pays you (Essence)</th></tr></thead><tbody>${bossRow('boss', 'A boss')}${bossRow('final', 'The Unmade, The Asker')}${bossRow('primordial', 'A Primordial')}${bossRow('granted', 'One of the Granted')}</tbody></table>
           <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
           ${partied ? '<p class="nm-hunt"><b>You are with others:</b> Nightmare is fought alone, so out in the world you are on tier V until you are on your own.</p>' : ''}
-          <p class="nm-hunt"><b>The Nightmare Board</b> in Haven (by the Bounty Board) ranks each class by the most Essence from one Nightmare boss. Its top ${NM_CHAMPIONS} are <b>Nightmare Champions</b> and wear a crown of light, a burning aura and a trail of sparks while they hold the place.${p.nmBest ? ` Your best: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b>.` : ''}</p>
+          <p class="nm-hunt"><b>The Nightmare Board</b> in Haven (by the Bounty Board) ranks each class by the most Essence from one Nightmare boss. Its top ${NM_CHAMPIONS} are <b>Nightmare Champions</b> and wear wings of light, a laurel of gold and a trail of golden dust while they hold the place.${p.nmBest ? ` Your best: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b>.` : ''}</p>
           <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
         const go = document.createElement('button');
         go.type = 'button';
@@ -2261,7 +2261,7 @@ function start(hot = {}) {
     $('talk-keys').classList.add('hidden');
     const list = $('talk-quests');
     list.innerHTML = '';
-    $('talk-line').textContent = `Names cut into black stone, with what each one earned from a single Nightmare boss. A Nightmare boss pays Eternity Essence for every point of damage it takes, and it is sized to how hard you hit, so the only way up this board is to hit harder. The top ${NM_CHAMPIONS} on each class's board are its Champions: while they hold the place they wear the Champion's look, a crown of light, a burning aura and sigil, and a trail of sparks, for everyone to see.`;
+    $('talk-line').textContent = `Names cut into black stone, with what each one earned from a single Nightmare boss. A Nightmare boss pays Eternity Essence for every point of damage it takes, and it is sized to how hard you hit, so the only way up this board is to hit harder. The top ${NM_CHAMPIONS} on each class's board are its Champions: while they hold the place they wear the Champion's look, wings of white-gold light, a laurel of gold over the head and a trail of golden dust, for everyone to see.`;
     const boards = (net && net.roster && net.roster.nmTop) || null;
     const cls = nmBoardCls && CLASSES[nmBoardCls] ? nmBoardCls : world.cls in CLASSES ? world.cls : Object.keys(CLASSES)[0];
     const box = document.createElement('div');

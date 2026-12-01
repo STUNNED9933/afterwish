@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nightmare, sized to you (1.9.31)
+
+- **Why it was off**: Eternal passives (Sunder and Focus stack to 30 on a boss, the rest apply in full there) make a
+  hero's damage on a boss many times what it is on anything else: a level-10 Eternal warrior did about 75 times more
+  a second to the Cinder than to its packs. So a boss sized by the Zenith fell in under a minute, while the small
+  enemies, on the old steep power match, were walls.
+- **Now the game measures you, two ways**: your damage a second on bosses, and on everything else (each hit at its
+  full weight, overkill too, the most on any one enemy each moment, over fighting time; kept in the save).
+- **Bosses last 5 to 10 minutes for every class**: 5 for a boss, 7 for The Unmade or The Asker, 8 for a Primordial,
+  10 for one of the Granted, at your boss damage. The first Nightmare boss you meet takes your measure for 30 seconds
+  (judged after the first 10, past your ramp-up), then sets its health. Tested with level-10 Eternal heroes of each
+  class: about 8 minutes for the warrior's Primordial, 5 for the rogue's first (it keeps ramping; its next uses the
+  long average).
+- **Small enemies are never a one-shot**: at least 3 seconds of your damage (7 for an elite), over Nightmare's 5x V.
+- Essence is still paid by the damage done, as it would be on the Zenith: the harder you hit, the more a minute.
+
 ### Nightmare pays for damage, not time; bars that move (1.9.30)
 
 - **Nightmare bosses have a set health, the same for everyone**: a share of the Zenith's Granted's (a quarter for a

@@ -45,12 +45,17 @@ export const nightmareBlow = (windup) => {
   return B.min + (B.max - B.min) * k;
 };
 /**
- * (1.9.30) A Nightmare boss's health: a share of the Zenith's Granted (Fiat, on tier V), the same for everyone, so a
- * stronger hero kills it faster and farms faster (it pays Essence by the damage, as that damage would on the Zenith:
- * nothing for taking longer). For a hero who kills the Zenith in 20 minutes: 5 for a boss, 10 for The Unmade or The
- * Asker, 15 for a Primordial, 20 for one of the Granted. A hundred bars, like the Granted's.
+ * (1.9.31) Nightmare, sized to you. Eternal passives make a hero's damage on a boss many times what it is on anything
+ * else (Sunder and Focus stack to 30 there), so no one number fits every class and every gear. The game measures two
+ * things as you fight (World.noteDamage): your damage a second on bosses, and on everything else. Then:
+ * - a boss lasts its fight (seconds) at your boss damage: 5 minutes for a boss, 7 for The Unmade or The Asker, 8 for
+ *   a Primordial, 10 for one of the Granted; never measured on bosses yet, it takes your measure for `calib` seconds
+ *   of fighting first, and sets its health from that;
+ * - anything else takes at least `mob` seconds of your damage (`elite` for an elite): never a one-shot.
+ * A boss pays Eternity Essence for the damage it took, as that damage would on the Zenith: the stronger you are, the
+ * more you earn a minute.
  */
-export const NIGHTMARE_HP = { boss: 0.25, final: 0.5, primordial: 0.75, granted: 1, bars: 100 };
+export const NIGHTMARE_FIGHT = { boss: 300, final: 420, primordial: 480, granted: 600, bars: 100, calib: 30, warm: 10, mob: 3, elite: 7 }; // (calib: watched this long, judged from `warm` on, past the ramp-up)
 /** (1.9.30) The Primordials' bars on any tier (their health in one bar barely moved). */
 export const PRIMORDIAL_BARS = 100;
 

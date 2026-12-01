@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_HP, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -585,7 +585,8 @@ export class World {
       oathOn: false,
       eternals: cleanEternals(save?.eternals), // (0.71) the Eternal pieces not being worn (sim/eternal.js)
       eternalEssence: Math.max(0, Number(save?.eternalEssence) || 0),
-      dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured (Nightmare bosses are set by it)
+      dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
+      bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
       eternalPity: Math.max(0, Math.min(200, Math.floor(Number(save?.eternalPity) || 0))), // (0.71.1) kills since the last Eternal
       eternalFirsts: Array.isArray(save?.eternalFirsts) ? save.eternalFirsts.filter((t) => typeof t === 'string').slice(0, 16) : [], // (0.73) the Granted this hero has beaten once
       eternalAuto: AUTO_FEED.includes(save?.eternalAuto) ? save.eternalAuto : null, // (0.75) off unless the player turns it on
@@ -878,6 +879,7 @@ export class World {
       eternals: p.eternals,
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
+      bossDps: Math.round(p.bossDps || 0),
       eternalPity: p.eternalPity,
       eternalFirsts: p.eternalFirsts,
       eternalVet: p.eternalVet,
@@ -3610,12 +3612,12 @@ export class World {
     {
       // (1.9.29) how much damage a second this hero does while fighting: a slow average over fighting time only
       // (not while walking about), kept in the save; Nightmare bosses' health is set from it
+      // (1.9.31) the damage-a-second measures (noteDamage): averaged over fighting time, a slow average
       const p = this.player;
-      if (this.time - (p.lastHitT ?? -1e9) < 2) {
-        const k = Math.min(1, dt / 30);
-        p.dps = (p.dps || 0) * (1 - k) + ((p.dmgStep || 0) / dt) * k;
-      }
+      if (this.time - (p.lastHitT ?? -1e9) < 1) p.dps = (p.dps || 0) + ((p.dmgStep || 0) / dt - (p.dps || 0)) * Math.min(1, dt / 10);
+      if (this.time - (p.lastBossHitT ?? -1e9) < 1) p.bossDps = (p.bossDps || 0) + ((p.bossStep || 0) / dt - (p.bossDps || 0)) * Math.min(1, dt / 30);
       p.dmgStep = 0;
+      p.bossStep = 0;
     }
     {
       // (1.9) a once-off emote ends by itself, a sticker fades; anything that moves you ends an emote
@@ -5097,6 +5099,50 @@ export class World {
     this.emit('festBought', { id, name: S.name });
   }
 
+  /**
+   * (1.9.31) The hero's damage a second, as they fight: every hit at its full weight (overkill too: a one-shot says
+   * how hard you hit, not how much the enemy had), the most on any one enemy each moment (a pack doesn't count as
+   * more), over fighting time (within a second of a hit), apart for bosses (Eternal passives make it far more).
+   * Folded into averages in stepPlayer.
+   */
+  noteDamage(e, raw) {
+    if (!(raw > 0)) return;
+    const p = this.player;
+    const per = (p.dmgOn = p.dmgOn && p.dmgOnT === this.ticks ? p.dmgOn : {});
+    p.dmgOnT = this.ticks;
+    per[e.id] = (per[e.id] || 0) + raw;
+    if (e.def.boss) {
+      if (per[e.id] > (p.bossStep || 0)) p.bossStep = per[e.id];
+      p.lastBossHitT = this.time;
+    } else {
+      if (per[e.id] > (p.dmgStep || 0)) p.dmgStep = per[e.id];
+      p.lastHitT = this.time;
+    }
+  }
+
+  /** (1.9.31) A first guess at a hero's damage a second, before any is measured: from their attack damage and speed. */
+  nmDpsGuess(P) {
+    return Math.max(1000, (P.stats ? P.stats.ad * Math.max(0.5, P.stats.as || 1) : 1000) * 1.5);
+  }
+  /**
+   * (1.9.31) A Nightmare boss that has never seen this hero fight one: for its first `calib` seconds of being hit it
+   * watches how hard, then sets its health to the rest of its fight at that pace (and the hero's boss measure with it).
+   */
+  nmCalibrate(e, real) {
+    const C = e.nmCalib, F = NIGHTMARE_FIGHT;
+    if (C.last >= 0) C.t += Math.min(1, this.time - C.last); // fighting time (a pause doesn't count past a second)
+    C.last = this.time;
+    C.dealt += real;
+    if (C.t >= F.warm) C.late = (C.late || 0) + real; // judged past the first seconds' ramp-up (stacks building)
+    if (C.t < F.calib) return;
+    const rate = Math.max(1, (C.late || C.dealt) / Math.max(1, C.t - F.warm));
+    e.nmCalib = null;
+    e.maxHp = Math.round(rate * e.nmFight);
+    e.hp = Math.max(1, e.maxHp - (C.dealt - real)); // (this hit comes off just after)
+    this.player.bossDps = rate; // the hero's boss measure from here (better than the average still catching up)
+    this.emit('nmMeasured', { name: e.def.name, mins: Math.round(e.nmFight / 60) });
+  }
+
   /** (1.9.29) Which Nightmare fight this boss is: 'granted', 'primordial', 'final' (The Unmade, The Asker) or 'boss'. */
   nmKind(e) {
     if (e.def.granted) return 'granted';
@@ -5862,8 +5908,12 @@ export class World {
     if (!e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial && !LM) {
       // (1.9.28) everything on Nightmare rises with the strongest hero there: past what a Nightmare hero is expected
       // to hit for, health climbs steeply, and its blows follow the hero's health
+      // (1.9.31) and its health: at least a few seconds of the hero's own damage on such things (measured), never a
+      // one-shot; past that, the tier's five times V (the old steep match made them walls for an Eternal hero)
       const pm = this.breachMatch(NIGHTMARE_TIER);
-      e.maxHp = e.hp = Math.round(e.maxHp * pm.hp);
+      const P = this.heroes[0].player, F = NIGHTMARE_FIGHT;
+      const dps = Math.max(P.dps || 0, this.nmDpsGuess(P));
+      e.maxHp = e.hp = Math.round(Math.max(e.maxHp, dps * (e.rare || e.remnant ? F.elite * 2 : e.elite ? F.elite : F.mob)));
       e.dmgMult *= pm.dmg;
     }
     if (e.def.boss && !e.hpBars && Object.values(DEEP.depths).some((D) => D.primordial === e.type)) e.hpBars = PRIMORDIAL_BARS; // (1.9.30) so the bar moves
@@ -5874,9 +5924,16 @@ export class World {
       e.nightmare = true;
       // (1.9.30) its health: a share of the Zenith's, the same for everyone (a stronger hero kills it faster), in a
       // hundred bars; its blows still follow the hero's health
-      const h0 = this.heroes[0];
-      e.maxHp = e.hp = Math.round(this.zenithHp() * NIGHTMARE_HP[this.nmKind(e)]);
-      e.hpBars = NIGHTMARE_HP.bars;
+      // (1.9.31) its health: its fight length at the hero's measured damage a second on bosses (5 to 10 minutes,
+      // every class); never measured, it takes the hero's measure first (nmCalibrate) and can't fall meanwhile
+      const h0 = this.heroes[0], P = h0.player, F = NIGHTMARE_FIGHT;
+      e.nmFight = F[this.nmKind(e)];
+      if (P.bossDps > 0) e.maxHp = e.hp = Math.round(P.bossDps * e.nmFight);
+      else {
+        e.nmCalib = { t: 0, dealt: 0, last: -1 };
+        e.maxHp = e.hp = Math.round(Math.max(this.nmDpsGuess(P), P.dps || 0) * 1000 * e.nmFight); // more than it can lose before it knows
+      }
+      e.hpBars = F.bars;
       e.nmOwner = h0.pid; // fought alone (it only rises with nobody else here: see worldTier)
       e.nmDealt = 0;
       const pm = LM ? { hp: 1, dmg: 1 } : this.breachMatch(NIGHTMARE_TIER);
@@ -11506,12 +11563,11 @@ export class World {
       const real = Math.min(dmg, Math.max(0, e.hp));
       // (1.9.29) for the damage-a-second measure: the most done to any one enemy this moment (a boss is one enemy;
       // a skill that hits a whole pack doesn't count the pack)
-      const per = (p.dmgOn = p.dmgOn && p.dmgOnT === this.ticks ? p.dmgOn : {});
-      p.dmgOnT = this.ticks;
-      per[e.id] = (per[e.id] || 0) + real;
-      if (per[e.id] > (p.dmgStep || 0)) p.dmgStep = per[e.id];
-      p.lastHitT = this.time;
-      if (e.nmOwner != null) e.nmDealt = (e.nmDealt || 0) + real;
+      this.noteDamage(e, dmg); // (1.9.31) its full weight
+      if (e.nmOwner != null) {
+        e.nmDealt = (e.nmDealt || 0) + real;
+        if (e.nmCalib) this.nmCalibrate(e, real);
+      }
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
     e.hp -= dmg;

@@ -7156,19 +7156,18 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const foeHp = (ad) => {
     const w = mk(6);
     w.loadMap('greenwood', 'town');
-    w.player.powAd = ad; // (loading a map works it out again: set it after)
+    w.player.dps = ad * 60; // (1.9.31) by the damage you do now (measured): loading a map works stats out again, so set after
     let e = null;
     for (let i = 0; i < 20 && !(e && !e.elite && !e.rare && !e.remnant); i++) e = w.spawnHere(w.player.x + 6, w.player.z);
     return e && Math.round(e.maxHp / (e.def.hp || 1));
   };
   const weak = foeHp(30000), strong = foeHp(150000);
-  check('Nightmare (1.9.28): every enemy rises with the strongest hero there', weak && strong && strong > weak * 4, `${weak} vs ${strong}`);
-  // (1.9.29) Nightmare bosses: a long fight set by the damage you do, in a hundred bars, paying Essence by the Zenith's
-  const { NIGHTMARE_HP } = await import('../src/sim/endgame.js');
+  check('Nightmare (1.9.28): every enemy rises with the hero there (1.9.31: by the damage they do)', weak && strong && strong > weak * 4, `${weak} vs ${strong}`);
+  // (1.9.31) Nightmare sized to you: bosses last their fight at your boss damage, everything else a few seconds of yours
+  const { NIGHTMARE_FIGHT } = await import('../src/sim/endgame.js');
   const { zenithEssencePerKill } = await import('../src/sim/world.js');
   {
     const z = mk(5);
-    z.player.tierMax = 6; z.player.worldTier = 5;
     z.loadMap('zenith', 'town');
     const fiat = z.enemies.find((e) => e.type === 'fiat');
     check('Nightmare (1.9.29): the Zenith\'s Granted, worked out, is the one that spawns there', fiat && Math.abs(fiat.maxHp - z.zenithHp()) / fiat.maxHp < 0.001, fiat && `${fiat.maxHp} vs ${Math.round(z.zenithHp())}`);
@@ -7176,46 +7175,67 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Nightmare (1.9.29): one Zenith kill is worth under an Essence on average (its Eternal drop and Immortals)', ev > 0.4 && ev < 1.5, ev.toFixed(3));
   }
   const w = mk(6);
-  w.player.dps = 50000000; // (no longer matters: the health is the same for everyone)
+  w.player.bossDps = 50000000;
   w.loadMap('keep', 'town');
   const boss = w.enemies.find((e) => e.def.boss);
-  check('Nightmare (1.9.30): a boss\'s health is a quarter of the Zenith\'s, whoever you are, in a hundred bars, and it is yours alone', boss && boss.nightmare && boss.maxHp === Math.round(w.zenithHp() * NIGHTMARE_HP.boss) && boss.hpBars === 100 && boss.nmOwner === w.heroes[0].pid, boss && boss.maxHp);
+  check('Nightmare (1.9.31): a boss lasts its five minutes at your damage a second on bosses, in a hundred bars, yours alone', boss && boss.nightmare && boss.maxHp === 50000000 * NIGHTMARE_FIGHT.boss && boss.hpBars === 100 && boss.nmOwner === w.heroes[0].pid && !boss.nmCalib, boss && boss.maxHp);
   const e0 = w.player.eternalEssence || 0;
   if (boss) { boss.nmDealt = boss.maxHp - 1; boss.hp = 1; w.hitEnemy(boss, 1e12, {}); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK); }
   const got = (w.player.eternalEssence || 0) - e0;
   const want = Math.round(((boss ? boss.maxHp - 1 : 0) / w.zenithHp()) * zenithEssencePerKill() * 100) / 100;
-  check('Nightmare (1.9.30): it pays Essence for the damage done to it, as that damage would on the Zenith (no more for taking longer)', boss && Math.abs(got - want) < 0.011 && want > 0, `${got} (expected ${want})`);
+  check('Nightmare (1.9.30): it pays Essence for the damage done to it, as that damage would on the Zenith', boss && Math.abs(got - want) < 0.011 && want > 0, `${got} (expected ${want})`);
   {
-    const d = mk(6, 0);
-    d.player.dps = 40000;
+    const d = mk(6);
+    d.player.bossDps = 40000000;
     d.player.rebirth = Object.assign(d.player.rebirth || {}, { ember: 999 });
     d.loadMap('deep6', 'town');
     const prim = d.enemies.find((e) => e.type === 'cinder');
-    check('Nightmare (1.9.30): a Primordial is three quarters of the Zenith\'s health, whatever your damage', prim && prim.nightmare && prim.maxHp === Math.round(d.zenithHp() * NIGHTMARE_HP.primordial), prim && prim.maxHp);
+    check('Nightmare (1.9.31): a Primordial lasts eight minutes at your boss damage', prim && prim.nightmare && prim.maxHp === 40000000 * NIGHTMARE_FIGHT.primordial, prim && prim.maxHp);
     const v = mk(5);
     v.player.rebirth = Object.assign(v.player.rebirth || {}, { ember: 999 });
     v.loadMap('deep10', 'town');
     const still = v.enemies.find((e) => e.type === 'stillness');
     check('Primordials (1.9.30): a hundred bars on any tier, so the bar moves', still && still.hpBars === 100 && !still.nightmare);
   }
-  // the damage-a-second measure: what you do to one enemy while fighting
+  {
+    // never measured on bosses: the first one takes your measure, then lasts its fight at that pace
+    const c = mk(6);
+    c.player.bossDps = 0;
+    c.loadMap('keep', 'town');
+    const b = c.enemies.find((e) => e.nightmare);
+    const calibrating = !!(b && b.nmCalib);
+    const rate = 2000000; // 2M a second: 10 hits a second of 200k
+    for (let i = 0; i < 60 * 40 && b && b.nmCalib; i++) { if (i % 6 === 0) c.hitEnemy(b, rate / 10, { canCrit: false, source: 'test' }); c.step(CONFIG.TICK); }
+    const secs = b && c.player.bossDps > 0 ? b.maxHp / c.player.bossDps : 0; // at the pace it measured (your bonuses on each hit)
+    check('Nightmare (1.9.31): your first Nightmare boss takes your measure, then lasts its fight at that pace', calibrating && b && !b.nmCalib && Math.abs(secs - NIGHTMARE_FIGHT.boss) < NIGHTMARE_FIGHT.boss * 0.25 && c.player.bossDps > 0, b && `${Math.round(secs)} s`);
+  }
+  {
+    // everything else: at least a few seconds of your damage, never a one-shot
+    const m = mk(6);
+    m.player.dps = 10000000;
+    m.loadMap('keep', 'town');
+    const foe = m.enemies.find((e) => !e.def.boss && !e.elite && !e.rare && !e.remnant);
+    check('Nightmare (1.9.31): small enemies take at least three seconds of your damage', foe && foe.maxHp >= 10000000 * NIGHTMARE_FIGHT.mob, foe && foe.maxHp);
+  }
+  // the damage-a-second measure: every hit at its full weight, over fighting time
   {
     const m = mk(5);
     m.loadMap('greenwood', 'town');
     const p = m.player;
     p.dps = 0;
     const dummy = m.spawnHere(p.x + 3, p.z);
-    for (let i = 0; i < 60 * 90; i++) {
-      dummy.hp = dummy.maxHp = 1e15; dummy.dead = false;
-      if (i % 6 === 0) m.hitEnemy(dummy, 1000, { canCrit: false, source: 'test' }); // 10 hits a second
+    let landed = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      dummy.hp = 10; dummy.maxHp = 10; dummy.dead = false; // a one-shot every time: the measure still sees how hard
+      if (i % 6 === 0) { const before = p.dps; m.hitEnemy(dummy, 1000, { canCrit: false, source: 'test' }); landed++; }
       m.step(CONFIG.TICK);
     }
-    check('Nightmare (1.9.29): the damage-a-second measure settles on what you actually do', p.dps > 0, Math.round(p.dps));
+    check('Nightmare (1.9.31): the damage measure sees how hard you hit even on things that die at once', p.dps > 1000, Math.round(p.dps));
   }
   // solo: with anyone else here the world is tier V, a Nightmare boss withdraws, and nobody else can hurt it
   {
     const r = mk(6);
-    r.player.dps = 30000;
+    r.player.bossDps = 30000000;
     r.loadMap('keep', 'town');
     const b = r.enemies.find((e) => e.nightmare);
     const before = r.worldTier();

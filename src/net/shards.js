@@ -154,9 +154,9 @@ export class ServerWorld {
     let acct = null;
     if (this.accounts && hello.session) {
       acct = this.accounts.bySession(String(hello.session));
-      if (!acct) return say('Your sign-in has run out. Sign in again (Play with friends, Your account).');
+      if (!acct) return say('Your sign-in has run out. Sign in again (Play online, on the title screen).');
       if ([...this.players.values()].some((o) => o.accountId === acct.id)) return say('You are already in this server world, in another tab or on another computer.');
-    } else if (this.requireAccount) return say('Sign in with Google or Discord to play in this server world (Play with friends, Your account). Your characters come with you once.');
+    } else if (this.requireAccount) return say('Sign in with Google or Discord to play in this server world (Play online, on the title screen). Your characters come with you once.');
     const pid = this.nextPid++;
     let name = clean(hello.name, 16) || 'Player';
     const taken = new Set([...this.players.values()].map((p) => p.name));

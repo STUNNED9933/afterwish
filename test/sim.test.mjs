@@ -1040,6 +1040,43 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const early = fp.hp;
     stepN(12);
     check('lag: an unparried hit lands about one lag later', early === fp.stats.maxHp && fp.hp < fp.stats.maxHp, `${early} then ${fp.hp}`);
+    // (1.9.23) On the server every player plays from across the network, the first one into a map copy (alone
+    // there) included: their parries are judged by their screen, and a roll pressed in time dodges red hits too.
+    {
+      const sw = new World({ seed: 37, mode: 'explore', save: geared('warrior', 45, 2) });
+      sw.travelHook = () => {};
+      sw.loadMap('greenwood', 'town');
+      for (const e of sw.enemies) e.dead = true;
+      sw.enemies = [];
+      const me = sw.heroes[0], mp = me.player, pid = me.pid || 0;
+      const stepS = (n) => { for (let i = 0; i < n; i++) sw.step(CONFIG.TICK); };
+      for (let i = 0; i < 6; i++) { sw.command({ type: 'stop', pid, seen: sw.ticks - 12 }); stepS(1); }
+      check('server lag: a lone player on a map copy is judged by their own screen too', Math.abs((me.lag || 0) - 0.2) < 0.03, me.lag);
+      mp.parryCd = 0; mp.hp = mp.stats.maxHp;
+      const t0 = sw.ticks;
+      const r = sw.hitPlayer(100, { parryable: true });
+      stepS(8);
+      sw.command({ type: 'parry', pid, seen: t0 - 4 }); stepS(1);
+      check('server lag: alone, a parry pressed in time on screen still counts', r === 'held' && mp.hp === mp.stats.maxHp, `${r}, hp ${mp.hp}/${mp.stats.maxHp}`);
+      // a red hit, and a roll (the warrior's E) pressed on screen 3 ticks before it landed
+      stepS(120); mp.parryT = 0; mp.hp = mp.stats.maxHp; mp.cd = Object.assign({}, mp.cd, { e: 0 }); mp.ranks = Object.assign({}, mp.ranks, { e: Math.max(1, (mp.ranks || {}).e || 0) });
+      // a slow stretch (0.5 s) just before: the hit waits that long, and this roll is over well before then
+      me.lag = 0.5; me.lagRecent = [0.5]; me.lagHi = 0.5;
+      const t1 = sw.ticks;
+      const red = sw.hitPlayer(100, { parryable: false });
+      stepS(8);
+      sw.command({ type: 'cast', slot: 'e', x: mp.x + 6, z: mp.z, pid, seen: t1 - 3 }); stepS(1);
+      const rolled = !!(mp.dash || mp.leap);
+      const rollTicks = Math.round(((mp.dash || mp.leap || {}).dur || 0) / CONFIG.TICK);
+      stepS(40);
+      check('server lag: a red hit waits too, and a roll pressed in time on screen dodges it', red === 'held' && (!rolled || mp.hp === mp.stats.maxHp), `${red}, rolled ${rolled}, hp ${mp.hp}/${mp.stats.maxHp}`);
+      check('server lag: (the warrior\'s E is a roll, and over before the hit was due, so the dodge was really tested)', rolled && 9 + rollTicks < 30, rollTicks);
+      // and with no roll at all, the red hit still lands, one lag later
+      stepS(200); mp.hp = mp.stats.maxHp;
+      sw.hitPlayer(100, { parryable: false });
+      stepS(40); // (at most the 0.5 s cap later)
+      check('server lag: an undodged red hit still lands', mp.hp < mp.stats.maxHp);
+    }
     // the host's own hero is never held
     const hostHit = lw.hitPlayer(100, { parryable: true });
     check("lag: the host's own hits land at once", hostHit !== 'held');

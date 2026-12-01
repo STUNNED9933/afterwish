@@ -254,6 +254,14 @@ export class World {
   get party() {
     return this.heroes.length > 1;
   }
+  /**
+   * (1.9.23) Does this hero play from across a network (their screen a little behind this World)? A friend in a
+   * room, and on the server every player: there the first hero into a copy is no host, though it was judged as
+   * one, with no allowance at all for its delay (a parry pressed in time on screen arrived too late, alone on a map).
+   */
+  remote(h = this.cur) {
+    return this.travelHook ? true : this.party && h !== this.heroes[0];
+  }
 
   // -------------------------------------------------------------------------
   // The server world (0.55): one World per map copy. A hero who leaves goes alone, to another
@@ -905,7 +913,7 @@ export class World {
   runCommands() {
     const cmds = this.commands;
     this.commands = [];
-    if (!this.party) return this.applyCommands(cmds);
+    if (!this.party && !this.travelHook) return this.applyCommands(cmds);
     const lead = this.heroes[0];
     for (const h of this.heroes.slice()) {
       const mine = cmds.filter((c) => (c.pid || 0) === h.pid);
@@ -913,12 +921,24 @@ export class World {
       // A friend's commands say which moment of the host's world their screen showed (0.41.1):
       // how far behind that is (there and back) is how long their hits wait for a parry.
       for (const c of mine) {
-        if (h === lead || typeof c.seen !== 'number') continue;
+        if (!this.remote(h) || typeof c.seen !== 'number') continue;
         const lag = Math.max(0, Math.min(LAG_CAP, (this.ticks - c.seen) * CONFIG.TICK));
         h.lag = h.lag == null ? lag : h.lag * 0.8 + lag * 0.2;
+        // (1.9.23) and the worst of the last few: a hit waits that long, so one slow packet doesn't eat a parry
+        const r = (h.lagRecent = h.lagRecent || []);
+        r.push(lag);
+        if (r.length > 24) r.shift();
+        h.lagHi = Math.max(...r);
       }
       this.use(h);
+      const wasDodging = !!(h.player.dash || h.player.leap);
       this.applyCommands(mine);
+      // (1.9.23) a roll or a leap pressed on their screen while hits were already flying at them: the hits
+      // that landed (here) after that moment, and within the roll, are dodged, as they were on their screen
+      if (!wasDodging && (this.player.dash || this.player.leap) && h.lateHits && h.lateHits.length) {
+        const c = mine.find((c) => (c.type === 'cast' || c.type === 'dodge') && typeof c.seen === 'number');
+        if (c) this.dodgeLate(c.seen);
+      }
       this.tagOwned();
     }
     this.use(lead);
@@ -1363,7 +1383,7 @@ export class World {
     p.atkWind = 0;
     this.emit('parryStart');
     const h = this.cur;
-    if (typeof seen === 'number' && h !== this.heroes[0] && this.party) {
+    if (typeof seen === 'number' && this.remote(h)) {
       // A friend pressed this on their screen a little while ago (0.41.1): the window opened then.
       const age = Math.max(0, Math.min(LAG_CAP, (this.ticks - seen) * CONFIG.TICK));
       // Hits that landed since then were held back (hitPlayer): parry the ones that fall inside it.
@@ -1377,6 +1397,16 @@ export class World {
       p.parryAge = Math.max(p.parryAge, age);
       p.parryT = p.parryHit ? Math.max(0.15, window - age) : Math.max(0, window - age);
     }
+  }
+
+  /** (1.9.23) Held hits that fall inside a roll the hero began on their own screen at tick `seen`: dodged. */
+  dodgeLate(seen) {
+    const h = this.cur, p = this.player;
+    const dur = p.dash ? p.dash.dur : p.leap ? p.leap.dur : 0;
+    const late = h.lateHits.filter((x) => x.tick >= seen - 1 && (x.tick - seen) * CONFIG.TICK <= dur);
+    if (!late.length) return;
+    h.lateHits = h.lateHits.filter((x) => !late.includes(x));
+    for (const x of late) this.hitPlayer(x.dmg, Object.assign({}, x.opts, { held: true })); // (mid-roll: each is dodged)
   }
 
   /** Hits held back for a friend's parry (0.41.1) land once that friend's lag has passed. */
@@ -4062,7 +4092,7 @@ export class World {
     // (0.64) Mind-Lock riders: `lock` seconds of Mind-Lock if the hit lands; `need` is the Animus the
     // map asks (it decides chains, immunity and Dominion); `dominion`: one of the Granted's great attacks.
     const { dominion = false, lock = 0, need = 0, held = false, noParry = false, src = null, proj = null, parryWin = null } = opts;
-    if (dominion && !this.player.dead && (held || !(this.party && this.cur !== this.heroes[0] && this.cur.lag > 0.02 && !(this.player.parryT > 0) && !this.player.dash && !this.player.leap))) {
+    if (dominion && !this.player.dead && (held || !(this.remote() && this.cur.lag > 0.02 && !(this.player.parryT > 0) && !this.player.dash && !this.player.leap))) {
       const p = this.player;
       const short = animusShort(p.animus, need);
       const D = CONFIG.DOMINION;
@@ -4087,11 +4117,12 @@ export class World {
     const p = this.player;
     const m = this.mods;
     if (p.dead) return 'none';
-    if (!held && !doom && parryable && this.party && this.cur !== this.heroes[0] && this.cur.lag > 0.02 && !(p.parryT > 0) && !p.dash && !p.leap) {
+    if (!held && this.remote() && this.cur.lag > 0.02 && !(p.parryT > 0) && !p.dash && !p.leap) {
       // A friend sees this hit late and their parry arrives late (0.41.1): hold it for as long as
-      // their lag, so a parry they pressed in time on their own screen still counts.
+      // their lag, so a parry they pressed in time on their own screen still counts. (1.9.23) Red hits and
+      // Doom too, for a roll pressed in time (dodgeLate), and for the worst recent lag, not the average.
       const h = this.cur;
-      (h.lateHits = h.lateHits || []).push({ tick: this.ticks, due: this.time + Math.min(LAG_CAP, h.lag), dmg: rawDamage, opts: { parryable, src, proj: proj ? { level: proj.level, srcId: proj.srcId } : null, dominion, lock, need, parryWin, willHit: !!this.willHit } });
+      (h.lateHits = h.lateHits || []).push({ tick: this.ticks, due: this.time + Math.min(LAG_CAP, Math.max(h.lag, h.lagHi || 0)), dmg: rawDamage, opts: { parryable, src, proj: proj ? { level: proj.level, srcId: proj.srcId } : null, dominion, lock, need, parryWin, doom, willHit: !!this.willHit } });
       if (proj) proj.dead = true;
       return 'held';
     }
@@ -4311,7 +4342,7 @@ export class World {
     const L = CONFIG.MIND_LOCK;
     let age = p.lockAge;
     // A friend pressed this on their screen a little while ago (as tryParry): judge it then.
-    if (typeof seen === 'number' && this.party && this.cur !== this.heroes[0]) age -= Math.max(0, Math.min(LAG_CAP, (this.ticks - seen) * CONFIG.TICK));
+    if (typeof seen === 'number' && this.remote()) age -= Math.max(0, Math.min(LAG_CAP, (this.ticks - seen) * CONFIG.TICK));
     const into = age - L.first - Math.floor((age - L.first) / L.every) * L.every;
     if (age >= L.first - 1e-9 && into <= L.crack + 1e-9) {
       this.stats.lockBreaks = (this.stats.lockBreaks || 0) + 1;
@@ -13035,6 +13066,7 @@ inTown() {
     }
     if (!this.party) {
       this.stepPlayer(dt);
+      this.landLateHits(); // (1.9.23) alone on a server copy, hits held for the delay land here too
       this.stepDelayed(dt);
       this.stepZones(dt);
       this.stepShadows(dt);

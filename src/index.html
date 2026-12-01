@@ -330,17 +330,18 @@
     </div>
     <!-- Signed out: straight in, and clear that it stays in this browser -->
     <div id="title-out" class="title-panel">
-      <button type="button" id="btn-explore" class="primary big">Explore</button>
-      <p class="title-hint"><span class="tag-offline">Offline</span> Saved in this browser only. Clearing your browsing data deletes it.</p>
-      <div class="title-cta">
-        <div><b>Play online</b><span>Sign in to keep your hero on the server, safe from a cleared browser, and meet other players in Haven.</span></div>
-        <button type="button" id="btn-signin" class="ghost">Sign in</button>
+      <!-- (1.9.23) online first: one press, and the page walks you through it -->
+      <p id="title-invited" class="title-invited hidden">You've been invited to the server world. Press <b>Play online</b>, sign in, and you're in.</p>
+      <div class="title-duo">
+        <button type="button" id="btn-signin" class="primary big">Play online</button>
+        <button type="button" id="btn-explore" class="ghost big">Play offline</button>
       </div>
+      <p class="title-hint"><b>Online:</b> everyone meets in Haven, and your hero is kept safe on the server. <span class="tag-offline">Offline</span> saved in this browser only; clearing your browsing data deletes it.</p>
     </div>
     <aside id="title-news" class="title-news" aria-label="Happening now"></aside>
     <div class="title-more">
       <button type="button" id="btn-continue" class="ghost">The Echo Ring</button>
-      <button type="button" id="btn-mp" class="ghost">Play with friends</button>
+      <button type="button" id="btn-mp" class="ghost">Private room</button>
       <button type="button" id="btn-title-weekly" class="ghost">The Weekly Echo</button>
     </div>
     <p id="title-save" class="save-line"></p>
@@ -491,20 +492,11 @@
 
 <section id="mp" class="screen hidden">
   <div class="menu-card story-card">
-    <p class="eyebrow">Co-op exploration</p>
-    <h2>Play with friends</h2>
-    <p class="setting-desc">One of you hosts and gets a room code. Everyone else types the code to join (up to 4 players). You explore the same map together; each of you keeps your own character, loot and quest progress, and it saves on your own computer.</p>
-    <label class="setting-label" for="mp-name">Your name</label>
-    <input id="mp-name" maxlength="16" autocomplete="off" spellcheck="false" />
-    <h3 class="transfer-h">Host</h3>
-    <p class="setting-desc" id="mp-host-desc"></p>
-    <div class="transfer-row"><button type="button" id="btn-host" class="primary">Host a room</button></div>
-    <h3 class="transfer-h">Join</h3>
-    <div class="transfer-row"><input id="mp-code" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" /><button type="button" id="btn-join" class="primary">Join</button></div>
-    <h3 class="transfer-h">Server world</h3>
-    <p class="setting-desc">Always open, no host needed: everyone meets in Haven, and each party gets its own copy of the maps outside. Ask whoever runs it for the passcode.</p>
-    <div class="transfer-row"><select id="mp-server-pick"></select></div>
-    <div class="transfer-row hidden" id="mp-server-row"><input id="mp-server" placeholder="wss://play.example.com" autocomplete="off" spellcheck="false" /></div>
+    <p class="eyebrow">Online</p>
+    <h2>Play online</h2>
+    <p class="setting-desc">Everyone meets in Haven on the server world, and each party gets its own copy of the maps outside. Your hero is kept on the server: safe from a cleared browser, and the same on any computer.</p>
+    <!-- (1.9.23) three steps and one button; everything else is under "More" -->
+    <h3 class="join-step" id="js-acct">Sign in</h3>
     <div id="acct" class="acct hidden" aria-live="polite">
       <div class="acct-head"><span class="setting-label">Your account</span><span class="acct-tag" id="acct-tag">Signed out</span></div>
       <div id="acct-out">
@@ -524,9 +516,30 @@
       </div>
       <p id="acct-msg" class="setting-desc"></p>
     </div>
-    <div class="transfer-row"><div class="pass-wrap"><input id="mp-pass" type="password" placeholder="Passcode" autocomplete="off" spellcheck="false" /><button type="button" id="btn-peek" class="peek" aria-label="Hold to show the passcode" title="Hold to show the passcode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div><button type="button" id="btn-server" class="primary">Join the server world</button></div>
+    <h3 class="join-step">Your name in Haven</h3>
+    <input id="mp-name" maxlength="16" autocomplete="off" spellcheck="false" />
+    <h3 class="join-step" id="js-pass">Passcode</h3>
+    <p class="setting-desc" id="mp-pass-desc"></p>
+    <div class="transfer-row"><div class="pass-wrap"><input id="mp-pass" type="password" placeholder="Passcode" autocomplete="off" spellcheck="false" /><button type="button" id="btn-peek" class="peek" aria-label="Hold to show the passcode" title="Hold to show the passcode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div></div>
+    <button type="button" id="btn-server" class="primary big join-go">Join Haven</button>
     <p id="mp-msg" class="setting-desc"></p>
-    <p class="setting-desc">Rooms: friends join through a free matchmaking service and then connect straight to the host. Some school or work networks block this; home internet and phone hotspots usually work.</p>
+    <details id="mp-more" class="mp-more">
+      <summary>More: invite a friend, another server, private rooms</summary>
+      <h3 class="transfer-h">Invite a friend</h3>
+      <p class="setting-desc">A link to the game that fills in the passcode for them, so all they do is sign in and press Join. Share it only with people you'd give the passcode to.</p>
+      <div class="transfer-row"><button type="button" id="btn-invite" class="ghost">Copy invite link</button><span id="invite-msg" class="setting-desc"></span></div>
+      <h3 class="transfer-h">Server</h3>
+    <div class="transfer-row"><select id="mp-server-pick"></select></div>
+    <div class="transfer-row hidden" id="mp-server-row"><input id="mp-server" placeholder="wss://play.example.com" autocomplete="off" spellcheck="false" /></div>
+      <h3 class="transfer-h">Private room (no server)</h3>
+      <p class="setting-desc">One of you hosts and gets a room code; the others type it to join (up to 4 players). Each of you keeps your own character, saved on your own computer.</p>
+    <h3 class="transfer-h sub">Host</h3>
+    <p class="setting-desc" id="mp-host-desc"></p>
+    <div class="transfer-row"><button type="button" id="btn-host" class="primary">Host a room</button></div>
+    <h3 class="transfer-h sub">Join</h3>
+    <div class="transfer-row"><input id="mp-code" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" /><button type="button" id="btn-join" class="primary">Join</button></div>
+      <p class="setting-desc">Rooms: friends join through a free matchmaking service and then connect straight to the host. Some school or work networks block this; home internet and phone hotspots usually work.</p>
+    </details>
     <button type="button" id="btn-mp-close" class="ghost">Back <kbd>Esc</kbd></button>
   </div>
 </section>

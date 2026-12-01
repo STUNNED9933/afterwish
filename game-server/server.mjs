@@ -109,13 +109,41 @@ const wss = new WebSocketServer({
   verifyClient: ({ req, origin }, done) => {
     if (!originOk(origin)) return done(false, 403, 'Not from the game');
     const ip = ipOf(req);
+    if (String(req.url || '').startsWith('/probe')) return done((probes.get(ip) || 0) < 2, 429, 'Too many probes'); // (1.9.23)
     if ((perIp.get(ip) || 0) >= PER_IP) return done(false, 429, 'Too many connections');
     done(true);
   },
 });
 
+// (1.9.23) The ping probe: a second, tiny connection that only echoes. The game measures its ping on it from a
+// background worker, so the number is the network's alone (the game's own messages wait for a free moment on the
+// page, which made the ping look worse and jumpier than the connection was). No login; a few per address.
+const probes = new Map();
+function probe(ws, ip) {
+  probes.set(ip, (probes.get(ip) || 0) + 1);
+  ws.alive = true; // (the sweep below drops connections that stop answering; this one answers)
+  ws.on('pong', () => (ws.alive = true));
+  let tokens = 5, at = performance.now();
+  const bye = setTimeout(() => ws.close(1000, 'Probe done'), 3 * 3600 * 1000);
+  ws.on('message', (data, isBinary) => {
+    const now = performance.now();
+    tokens = Math.min(5, tokens + ((now - at) / 1000) * 3);
+    at = now;
+    if (--tokens < 0) return ws.close(4008, 'Too many probes');
+    if (!isBinary && data.length <= 32) ws.send(data, { binary: false });
+  });
+  ws.on('close', () => {
+    clearTimeout(bye);
+    const n = (probes.get(ip) || 1) - 1;
+    if (n > 0) probes.set(ip, n);
+    else probes.delete(ip);
+  });
+  ws.on('error', () => {});
+}
+
 wss.on('connection', (ws, req) => {
   const ip = ipOf(req);
+  if (String(req.url || '').startsWith('/probe')) return probe(ws, ip);
   perIp.set(ip, (perIp.get(ip) || 0) + 1);
   ws.alive = true;
   ws.tokens = BURST;

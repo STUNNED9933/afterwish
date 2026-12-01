@@ -160,7 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
-### Help, and the whole gem (1.9.23)
+### Fair on a slow connection, an easy way online, and Help (1.9.23)
+
+- **Lag can no longer eat a parry or a dodge.** The server judges your parries by what your own screen showed,
+  and holds hits on you for your delay so a parry pressed in time still counts. But on the server world the
+  first player into a map copy (usually you, alone on a map) was treated as the host, with no allowance at all,
+  so any delay turned into a missed parry. Now every player on the server gets it. Red hits and Doom wait too,
+  and a roll or leap you pressed in time on your screen dodges them. Hits wait for the slowest of your last few
+  messages, not the average, so one slow packet doesn't cost you.
+- **The ping is the network's alone, and steady.** It was timed on the page, so every slow frame showed up as
+  ping (a local test: 1 ms of network read as 120 to 260 ms). A small background connection now times only the
+  network, once a second, and shows the middle of the last five. F3 shows both.
+- **Play online, in three steps.** On the title, **Play online** sits beside Play offline. It opens one page:
+  sign in, your name, the passcode, then **Join Haven**. Private rooms and other servers are under "More".
+  **Invite links**: "Copy invite link" (under More) makes a link that fills in the passcode, so a friend only
+  signs in and presses Join. The passcode rides after the # in the link, which browsers never send anywhere.
+- **Caelum's waystones** list only where you'd go from there: the map's other waystone, Haven, the Verge and
+  Caelum's floors. Floors below say Descend, above say Ascend, and your own floor says You are here.
 
 - **Help.** A new Help button (or press ?) lists every key in one place, including the ones nobody would guess:
   X for emotes and stickers, M to mute, G to use what's nearby, O for who's playing, S to stop, and Shift + Q W E R

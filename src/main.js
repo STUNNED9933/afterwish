@@ -51,6 +51,7 @@ import { clearAllOffline, loadSave, storeSave, clearSave, loadSettings, storeSet
 import { WEAPONS } from './sim/items.js';
 import { HostRoom, JoinRoom, cleanCode } from './net/room.js';
 import { ServerRoom } from './net/server-room.js';
+import { startProbe } from './net/probe.js'; // (1.9.23)
 import { SERVERS, serverHealth } from './net/servers.js';
 import * as Online from './net/online.js';
 import * as Casebook from './ui/casebook.js';
@@ -559,7 +560,7 @@ function start(hot = {}) {
       $('btn-online').textContent = online.level ? `Explore online · ${c.name} level ${online.level}` : `Explore online as ${c.name}`;
       $('btn-explore-offline').textContent = has ? `Explore offline instead · level ${save.level}` : 'Explore offline instead';
     }
-    $('btn-explore').textContent = has ? `Explore · ${c.name} level ${save.level}` : `Explore as ${c.name}`;
+    $('btn-explore').textContent = has ? `Play offline · ${c.name} level ${save.level}` : `Play offline as ${c.name}`; // (1.9.23) beside Play online
     // The Echo Ring runs in this browser: an offline hero's (wake it with a shard if this class has none yet)
     const ring = $('btn-continue');
     ring.classList.toggle('hidden', !has && account.tickets < 1);
@@ -1164,7 +1165,8 @@ function start(hot = {}) {
     box.className = 'deep caelum';
     box.setAttribute('aria-label', 'Caelum');
     const marks = CAELUM.ids.map((id) => `<i style="left:${(CAELUM.maps[id].animus / MASTERY.animusMax) * 100}%" title="${CAELUM.maps[id].name}: Animus ${pct(CAELUM.maps[id].animus)}"></i>`).join('');
-    box.innerHTML = `<p class="deep-eyebrow">Above the Starwell</p>
+    const compact = travelStone != null && inCaelum; // (1.9.23) at a waystone up here: just the floors
+    box.innerHTML = compact ? `<p class="travel-sub">Caelum</p>` : `<p class="deep-eyebrow">Above the Starwell</p>
       <h3 class="deep-name">Caelum</h3>
       <p class="deep-lede">Where the Granted live. They do not care how strong you are; they ask for Animus, which only Mastery gives. Short of what a map asks, their Dominions (the amber warnings) take most of your health and lock your mind, the ground flickers, and only a near-perfect parry turns them. Nearly impossible. Never quite.</p>
       <div class="deep-ember">
@@ -1189,7 +1191,8 @@ function start(hot = {}) {
       const go = document.createElement('button');
       go.type = 'button';
       go.className = 'deep-go';
-      go.textContent = 'Ascend';
+      const hereN = inCaelum ? CAELUM.maps[world.map.id].n : 0; // (1.9.23) down a floor is a descent
+      go.textContent = world.map.id === id ? 'You are here' : C.n < hereN ? 'Descend' : 'Ascend';
       go.title = open ? `Travel to ${C.name}${short ? `. You have ${pct(animus)} of the ${pct(C.animus)} Animus it asks: you may go, but it will not be fair.` : ''}` : '';
       go.disabled = !open || world.map.id === id;
       go.addEventListener('click', () => {
@@ -1256,7 +1259,10 @@ function start(hot = {}) {
     const list = $('travel-list');
     list.innerHTML = '';
     const p = world.player;
-    if (p.nightmare || (p.tierMax || 1) >= 2) {
+    // (1.9.23) at a waystone up in Caelum, only where you'd go from there: this map's other stones, Haven, the Verge
+    // and Caelum's other maps (the rest of the world is a Waygate away, and it made the list a long scroll)
+    const caelumStone = travelStone != null && !!CAELUM.maps[world.map.id];
+    if (!caelumStone && (p.nightmare || (p.tierMax || 1) >= 2)) {
       // (1.9) Nightmare bosses: a switch, for bosses you have beaten at least once (shown once there is one)
       const nm = document.createElement('button');
       nm.type = 'button';
@@ -1281,7 +1287,7 @@ function start(hot = {}) {
       });
       list.appendChild(nm);
     }
-    if (p.breach && (p.worldTier || 1) >= 2) {
+    if (!caelumStone && p.breach && (p.worldTier || 1) >= 2) {
       // (1.9.1) Unbound Breaches (shown from World Tier II, when they open): the level to open, hunting them, and the exchange for what they pay
       const b = p.breach;
       const open = (p.worldTier || 1) >= 2;
@@ -1369,7 +1375,7 @@ function start(hot = {}) {
       });
       here.appendChild(hv);
     }
-    if (world.map.id !== KEEP.map && world.keepOpen && world.keepOpen()) {
+    if (!caelumStone && world.map.id !== KEEP.map && world.keepOpen && world.keepOpen()) {
       // (0.80) the Wishkeep: the account's, by the Waygate, once any class has beaten the Quiet
       const kb = document.createElement('button');
       kb.type = 'button';
@@ -1392,7 +1398,7 @@ function start(hot = {}) {
       });
       here.prepend(home);
     }
-    if (world.map.id !== 'verge' && world.keepOpen && world.keepOpen()) {
+    if (world.map.id !== 'verge' && ((world.keepOpen && world.keepOpen()) || caelumStone)) {
       // (0.99.10) the Verge by the Waygate (arriving in its middle), once the keep is open
       const vb = document.createElement('button');
       vb.type = 'button';
@@ -1404,6 +1410,7 @@ function start(hot = {}) {
       });
       here.appendChild(vb);
     }
+    if (caelumStone) return; // (1.9.23) Caelum's own maps are in their panel below
     for (const id of MAP_IDS) {
       const m = MAPS[id];
       if (m.safe || id === world.map.id) continue;
@@ -3426,7 +3433,7 @@ function start(hot = {}) {
     // (0.54.8) the round trip: the friend's own, or the slowest friend's for the host
     let ping = 0, relay = false;
     if (net && net.role === 'client') {
-      ping = net.ping || 0;
+      ping = net.netPing != null ? net.netPing : net.ping || 0; // (1.9.23) the network's own, when the probe is up
       relay = !!net.relay;
     }
     else if (net) for (const f of net.room.friends.values()) ping = Math.max(ping, f.rtt || 0);
@@ -3438,9 +3445,16 @@ function start(hot = {}) {
     $('mp-name').value = settings.name;
     const c = CLASSES[settings.cls];
     $('mp-host-desc').textContent = `You play your ${c.name}${save ? ' (level ' + save.level + ')' : ''}; friends bring their own characters. Your browser runs the game for everyone, so keep this tab open.`;
+    // (1.9.23) the passcode step says where to get one, or that it's already done
+    $('mp-pass-desc').textContent = settings.serverPass ? 'Saved on this computer. Type here only to change it.' : 'Ask whoever invited you. An invite link fills it in for you.';
+    $('mp-pass').placeholder = settings.serverPass ? 'Passcode saved' : 'Passcode';
+    $('js-pass').classList.toggle('done', !!settings.serverPass);
     mpMsg('');
     setMode('mp');
+    refreshAccount();
+    if (mpHealth) mpHealth();
   }
+  let mpHealth = null; // (1.9.23) the server list's "N of 24 online", checked once (set below)
 
   async function hostGame() {
     const name = playerName();
@@ -3475,7 +3489,7 @@ function start(hot = {}) {
     world.cur.name = name;
     net = { role: 'host', room, pid: 0, code, tick: 0 };
     updateRoomBadge();
-    hud.banner(`Room ${code}`, 'Tell your friends this code. They join from "Play with friends".');
+    hud.banner(`Room ${code}`, 'Tell your friends this code. They join from "Private room" on the title screen.');
     hud.feedText(`Hosting room ${code}. Click the room code at the top to copy it.`);
   }
 
@@ -3546,7 +3560,8 @@ function start(hot = {}) {
     const pass = ($('mp-pass').value || settings.serverPass || '').trim();
     $('mp-pass').value = ''; // (1.5.15) never left filled in (Chrome's save-password offer)
     if (!pass) {
-      mpMsg('Type the server world\'s passcode (ask whoever runs it).', false);
+      mpMsg('Type the passcode (step 3): ask whoever invited you.', false);
+      $('mp-pass').focus();
       return;
     }
     settings.serverUrl = url === DEFAULT_SERVER ? undefined : url;
@@ -3589,6 +3604,16 @@ function start(hot = {}) {
     world.cur.name = name;
     world.alliesList = [];
     net = { role: 'client', room, pid: welcome.pid, code, server: !!welcome.server, online: !!welcome.online, alone: !!welcome.alone, base: Online.baseOf(target), url: target, pass: extra.pass, roster: null, snapAt: performance.now(), snapGap: 50, queue: [], nextAt: 0, lastTick: null, gapTicks: 3, intent: null, lagEst: 0.2, jitter: 0, ping: 0, dry: true };
+    if (welcome.server && typeof target === 'string' && /^wss?:/.test(target)) {
+      // (1.9.23) the ping as League shows it: the network alone, measured off the page (net/probe.js)
+      const mine = net;
+      mine.stopProbe = startProbe(target, (r) => {
+        if (net !== mine) return;
+        mine.netPing = r ? r.ping : null;
+        mine.netJitter = r ? r.jitter : null;
+        updateRoomBadge();
+      });
+    }
     if (welcome.server && welcome.online) {
       // (0.60) the Weekly Echo: this browser's board name, so the server can reward this online character
       const me = trialApi.identity();
@@ -3627,6 +3652,7 @@ function start(hot = {}) {
     hud.banner(`Becoming your ${CLASSES[cls].name}`, 'Saving this hero, then rejoining the server world');
     await finalSave(was);
     net = null;
+    if (was.stopProbe) was.stopProbe(); // (1.9.23)
     was.room.close();
     hud.setRoom(null);
     closePlayers();
@@ -3894,6 +3920,7 @@ function start(hot = {}) {
     if (!net) return;
     const was = net;
     net = null;
+    if (was.stopProbe) was.stopProbe(); // (1.9.23)
     if (was.role === 'host') {
       for (const pid of was.room.friends.keys()) {
         const h = world.heroByPid(pid);
@@ -4094,14 +4121,29 @@ function start(hot = {}) {
     pick.addEventListener('change', sync);
     sync();
     let checked = false;
-    $('btn-mp').addEventListener('click', () => {
+    mpHealth = () => {
       if (checked) return;
       checked = true;
       for (const s of list) serverHealth(s.url).then((h) => {
         const o = [...pick.options].find((x) => x.value === s.url);
         if (o) o.textContent = `${s.name}${s.region ? ' · ' + s.region : ''} · ${h ? (h.open ? `${h.players} of ${h.max} online` : 'closed') : 'not answering'}`;
       });
-    });
+    };
+  }
+  // (1.9.23) Opened from an invite link (#join=passcode): saved, taken out of the address bar, and the title says so
+  try {
+    const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const inv = (h.get('join') || '').trim();
+    if (inv && inv.length <= 64) {
+      settings.serverPass = inv;
+      const srv = h.get('server');
+      if (srv && /^wss:\/\//.test(srv)) settings.serverUrl = srv;
+      storeSettings(settings);
+      history.replaceState(null, '', location.pathname + location.search);
+      $('title-invited').classList.remove('hidden');
+    }
+  } catch (err) {
+    /* no address bar */
   }
   // (1.5.15) not filled back in (Chrome took the filled-then-hidden box for a login): empty, the saved one is used
   if (settings.serverPass) $('mp-pass').placeholder = 'Passcode saved (type to change it)';
@@ -4169,6 +4211,7 @@ function start(hot = {}) {
   function renderAccount() {
     const box = $('acct');
     box.classList.toggle('hidden', !acct.cfg);
+    $('js-acct').classList.toggle('hidden', !acct.cfg); // (1.9.23) no accounts on this server: no step for it
     if (!acct.cfg) return;
     const inn = !!acct.info;
     $('acct-tag').textContent = inn ? 'Signed in' : 'Signed out';
@@ -4178,6 +4221,7 @@ function start(hot = {}) {
     $('acct-out').classList.toggle('hidden', inn);
     $('acct-in').classList.toggle('hidden', !inn);
     $('btn-acct-discord').classList.toggle('hidden', !acct.cfg.discord);
+    $('js-acct').classList.toggle('done', inn); // (1.9.23)
     if (!inn) {
       acct.googleMode = 'login';
       drawGoogle($('acct-google'), 'signin_with');
@@ -4298,7 +4342,8 @@ function start(hot = {}) {
     const pass = (settings.serverPass || '').trim();
     if (!pass) {
       openMp();
-      mpMsg('Type the server world\'s passcode once (ask whoever runs it), then join.', false);
+      mpMsg('One more step: the passcode (3), then Join Haven.', false);
+      $('mp-pass').focus();
       return;
     }
     mpMsg('Joining the server world...');
@@ -4332,7 +4377,29 @@ function start(hot = {}) {
   }));
   $('mp-server-pick').addEventListener('change', () => refreshAccount());
   $('mp-server').addEventListener('change', () => refreshAccount());
-  $('btn-mp').addEventListener('click', () => refreshAccount());
+  // (1.9.23) "Private room" on the title: the same page, opened at the rooms
+  $('btn-mp').addEventListener('click', () => {
+    $('mp-more').open = true;
+    $('mp-host-desc').scrollIntoView({ block: 'center' });
+  });
+  // (1.9.23) Invite links: the game's address with the passcode after the #, which never leaves the browser
+  // (the part after # is not sent to any server, so it stays out of logs); opening one saves it and says so
+  $('btn-invite').addEventListener('click', async () => {
+    const pass = ($('mp-pass').value || settings.serverPass || '').trim();
+    const msg = $('invite-msg');
+    if (!pass) {
+      msg.textContent = 'Type the passcode in step 3 first.';
+      return;
+    }
+    const custom = settings.serverUrl ? `&server=${encodeURIComponent(settings.serverUrl)}` : '';
+    const link = `${location.origin === 'null' ? 'https://afterwish.stunnedgames.net/' : location.origin + location.pathname}#join=${encodeURIComponent(pass)}${custom}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      msg.textContent = 'Copied. Paste it to a friend.';
+    } catch (err) {
+      msg.textContent = link; // (no clipboard here: shown, to copy by hand)
+    }
+  });
   for (const id of ['mp-server', 'mp-pass']) $(id).addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Enter') joinServer();
@@ -4971,8 +5038,8 @@ function start(hot = {}) {
   $('btn-explore-offline').addEventListener('click', () => startExplore());
   $('btn-online-alone').addEventListener('click', (e) => playAlone(DEFAULT_SERVER, e.currentTarget));
   $('btn-signin').addEventListener('click', () => {
-    openMp();
-    refreshAccount().then(() => $('acct').scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    $('mp-more').open = false;
+    openMp(); // (1.9.23) "Play online": the page is the three steps now, sign-in first
   });
   // (0.57.2) Start fresh: every offline hero, gold, shards, rebirths and Ex Voto in this browser go
   // (a backup is kept first). Online characters, settings and the sign-in are not touched.
@@ -7075,7 +7142,7 @@ function start(hot = {}) {
     const gapMs = Math.max(16, (net.gapTicks || 3) * CONFIG.TICK * 1000);
     const ping = net.ping || 0;
     const click = ping + CONFIG.TICK * 500 + gapMs / 2 + (net.cushion || 1) * gapMs + gapMs / 2;
-    return `ping ${Math.round(ping)} ms · ${Math.round(1000 / gapMs)} updates a second · a click shows after about ${Math.round(click)} ms · jitter ${Math.round(net.jitter || 0)} ms${net.relay ? ' · via relay' : ''}`;
+    return `${net.netPing != null ? `network ${Math.round(net.netPing)} ms (±${Math.round(net.netJitter || 0)}) · ` : ''}ping ${Math.round(ping)} ms · ${Math.round(1000 / gapMs)} updates a second · a click shows after about ${Math.round(click)} ms · jitter ${Math.round(net.jitter || 0)} ms${net.relay ? ' · via relay' : ''}`;
   }
 
   let moodT = 0;

@@ -2165,6 +2165,24 @@ function start(hot = {}) {
       return;
     }
     const swap = Math.round(BOUNTY.swapGold * (1 + p.level / 10));
+    {
+      // (1.9.48) every finished job's reward at once, and a switch to track all the jobs (in the tracker and as they move)
+      const top = document.createElement('div');
+      top.className = 'bounty-top';
+      const ready = p.bounties.filter((b) => b && b.done).length;
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = ready ? 'primary' : 'ghost';
+      all.disabled = !ready;
+      all.textContent = ready ? `Take all ${ready} reward${ready === 1 ? '' : 's'}` : 'No rewards to take yet';
+      all.addEventListener('click', () => { talkNote = ''; applyNow({ type: 'claimAllBounties' }); });
+      const tr = document.createElement('label');
+      tr.className = 'bounty-track';
+      tr.innerHTML = `<input type="checkbox" ${hud.isTracked('b:*') ? 'checked' : ''}/> Track every job (in the quest list, and as each one moves)`;
+      tr.querySelector('input').addEventListener('change', (e) => { hud.setTrackAllBounties(e.target.checked); });
+      top.append(all, tr);
+      list.appendChild(top);
+    }
     p.bounties.forEach((b, i) => {
       const el = document.createElement('div');
       el.className = 'quest' + (b.done ? ' ready done-bounty' : '');
@@ -6111,6 +6129,9 @@ function start(hot = {}) {
         persist();
         break;
       case 'quest':
+        // (1.9.48) every step a quest takes, near the top of the screen (no need to open the journal)
+        if (ev.what === 'progress' || ev.what === 'ready') hud.progress('q:' + ev.id, ev.name, ev.n, ev.need, ev.what === 'ready');
+        if (ev.what === 'progress') sfx.questTick(); // (the ready chime plays below)
         if (ev.what === 'accepted') {
           hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
           later(700, () => playMoment(`${ev.id}:start`)); // (1.7) once the talk panel has closed
@@ -6908,8 +6929,16 @@ function start(hot = {}) {
         hud.feedText(ev.id === 'hearth' ? 'The Hearth can be raised through the tiers once the keep is at tier III.' : 'A building can be raised through the tiers once its hall is at its last level.');
         break;
       case 'bountyDone':
-        sfx.pickup(3);
         hud.feedText(`Bounty done: ${ev.text}. Claim it at the board in Haven.`);
+        if (hud.isTracked('b:' + ev.text)) { hud.progress('b:' + ev.text, ev.text, 1, 1, true); sfx.questReady(); } // (1.9.48)
+        else sfx.pickup(3);
+        break;
+      case 'bountyStep': // (1.9.48) a tracked job moves
+        if (hud.isTracked('b:' + ev.text)) { hud.progress('b:' + ev.text, ev.text, ev.n, ev.need); sfx.questTick(); }
+        break;
+      case 'bountiesClaimed': // (1.9.48)
+        if (ev.n > 1) hud.feedText(`Took the rewards for ${ev.n} jobs.`);
+        if (mode === 'talk') renderTalk();
         break;
       case 'bountyClaimed':
         sfx.upgrade();

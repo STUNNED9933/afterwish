@@ -7661,4 +7661,18 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Dimension Step (1.9.41): seconds of your own damage on a boss (an ultimate), not counted in your measure', took >= m0 * CONFIG.LIMIT.bossSecs * 0.99 && Math.abs(p.bossDps - m0) / m0 < 0.01, `${took} vs ${m0 * CONFIG.LIMIT.bossSecs}; measure ${m0} -> ${p.bossDps}`);
   check('Dimension Step (1.9.41): on the damage meter', b.meter && b.meter[0][1] >= took * 0.99, JSON.stringify(b.meter));
 }
+{
+  // (1.9.48) every finished Bounty Board job's reward at once
+  const { geared: gq } = await import('./balance.mjs');
+  const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: gq('warrior', 40, 3) });
+  w.loadMap('town', 'town');
+  const p = w.player;
+  if (!p.bounties || !p.bounties.length) w.refreshBounties && w.refreshBounties();
+  for (const b of p.bounties) { b.done = true; b.n = b.need; }
+  const f0 = (p.misc && p.misc.fragment) || 0, n0 = p.bounties.length;
+  w.events.length = 0;
+  w.command({ type: 'claimAllBounties' }); w.runCommands();
+  const ev = w.events.find((e) => e.type === 'bountiesClaimed');
+  check('Bounty Board (1.9.48): take every finished job\'s reward at once', ev && ev.n >= n0 && p.bounties.every((b) => !b.done) && ((p.misc.fragment || 0) >= f0), JSON.stringify(ev));
+}
 process.exit(failed ? 1 : 0);

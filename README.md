@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A quest list you choose; progress as it happens; claim every bounty at once (1.9.48)
+
+- **Two tabs: Focus and All.**
+  - **All** shows everything in its own foldable section: Main Story, New Content, Side Story, Side Quest, Repeatable, the Bounty Board and the Wishkeep.
+  - **Focus** shows only what you pin with **☆** on any row. Until you pin anything, it suggests your main story and whatever's ready to hand in.
+  - The tab, your pins and folded sections are kept in this browser.
+- **Progress as it happens.** Every step a quest takes pops up at the top middle of the screen (*"Scrap for the Forge 2/10"*, with a bar), with a soft pluck. When it's done, it turns green and the ready chime plays. No need to open the journal.
+- **Bounty Board jobs** show (and pop up) only if you pin them, or tick **Track every job** at the board.
+- **At the Bounty Board, Take all** claims every finished job's reward in one go.
+
 ### Fifteen-second events with a surge; V cuts down anything but a boss; a calmer camera (1.9.47)
 
 - **Every world event is a short burst.** Breaches, shrines and meteors bring a fixed number of foes in waves and are over in **15 seconds** (or sooner, once they're all down).

@@ -45,6 +45,29 @@ const trackFolded = (() => {
   }
 })();
 
+/** (1.9.48) What's pinned to the tracker's Focus tab, and which tab is showing: kept in this browser. */
+const PIN_KEY = 'stunned-track-pins', TAB_KEY = 'stunned-track-tab';
+const trackPins = (() => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(PIN_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+})();
+let trackTab = (() => {
+  try {
+    return localStorage.getItem(TAB_KEY) === 'all' ? 'all' : 'focus';
+  } catch {
+    return 'focus';
+  }
+})();
+const saveTrack = () => {
+  try {
+    localStorage.setItem(PIN_KEY, JSON.stringify([...trackPins]));
+    localStorage.setItem(TAB_KEY, trackTab);
+  } catch {}
+};
+
 /** A quest's goal in a few words: "Defeat 12 Husks on the Greenwood Trail". */
 /** (1.8) A skill's rank pips: twenty in gold, and past 20 the Beyond ranks in violet. */
 export function rankPips(rank) {
@@ -1156,28 +1179,38 @@ export class Hud {
       el.style.top = top ? `${top}px` : '';
       el.style.maxHeight = top ? `calc(100vh - ${top}px - 190px)` : '';
     }
+    // (1.9.48) every row is { key, html, ready, cat }; the All tab shows them in groups by kind (each folds), the Focus
+    // tab only what's pinned (☆ on any row), or until anything is, the main story and whatever's ready to hand in
     const groups = [];
     const p = world.player;
+    const pin = (key) => `<button type="button" class="qt-pin${trackPins.has(key) ? ' on' : ''}" data-pin="${escT(key)}" title="${trackPins.has(key) ? 'Unpin from Focus' : 'Pin to Focus'}">${trackPins.has(key) ? '★' : '☆'}</button>`;
     if (world.mode === 'explore' && !world.trial) {
-      const quests = [];
+      const byCat = {};
       for (const id in p.quests) {
         const st = p.quests[id];
         const q = QUESTS[id];
         if (!q || st.s === 'done') continue;
-        quests.push(st.s === 'ready'
-          ? `<div class="qt ready"><b>${qIcon(q)}${q.name}</b><span>Return to ${NPCS[world.questTaker(q.giver)].name} in ${townOf(world.questTaker(q.giver))}</span></div>`
-          : `<div class="qt"><b>${qIcon(q)}${q.name}</b><span>${goalText(q, st.tier)}${world.questNeed(q) > 1 ? ` · ${st.n}/${world.questNeed(q)}` : ''}</span></div>`);
+        const key = 'q:' + id, ready = st.s === 'ready';
+        const html = ready
+          ? `<div class="qt ready">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>Return to ${NPCS[world.questTaker(q.giver)].name} in ${townOf(world.questTaker(q.giver))}</span></div>`
+          : `<div class="qt">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${goalText(q, st.tier)}${world.questNeed(q) > 1 ? ` · ${st.n}/${world.questNeed(q)}` : ''}</span></div>`;
+        const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
+        (byCat[cat] = byCat[cat] || []).push({ key, html, ready, cat });
       }
-      if (quests.length) groups.push({ id: 'quests', name: 'Quests', rows: quests, ready: quests.filter((r) => r.includes('qt ready')).length });
-      const jobs = (p.bounties || []).filter(Boolean).map((b) => b.done
-        ? `<div class="qt ready bounty"><b>${escT(b.text)}</b><span>Done · claim it at the Bounty Board in Haven</span></div>`
-        : `<div class="qt bounty"><b>${escT(b.text)}</b><span>${b.need > 1 ? `${b.n}/${b.need}` : 'Not yet'}</span></div>`);
-      if (jobs.length) groups.push({ id: 'bounties', name: 'Bounty Board', rows: jobs, ready: (p.bounties || []).filter((b) => b && b.done).length });
+      for (const cat of Object.keys(QUEST_CATS)) if (byCat[cat]) groups.push({ id: 'cat_' + cat, name: QUEST_CATS[cat].name, rows: byCat[cat] });
+      const jobs = (p.bounties || []).filter(Boolean).map((b) => {
+        const key = 'b:' + b.text;
+        return { key, ready: !!b.done, cat: 'bounty', html: b.done
+          ? `<div class="qt ready bounty">${pin(key)}<b>${escT(b.text)}</b><span>Done · claim it at the Bounty Board in Haven</span></div>`
+          : `<div class="qt bounty">${pin(key)}<b>${escT(b.text)}</b><span>${b.need > 1 ? `${b.n}/${b.need}` : 'Not yet'}</span></div>` };
+      });
+      if (jobs.length) groups.push({ id: 'bounties', name: 'Bounty Board', rows: jobs });
       const k = p.keep;
       if (k && k.wishes.length) {
         const wishes = k.wishes.map((w) => {
           const who = SETTLERS[w.who] ? SETTLERS[w.who].name : '';
-          if (w.done) return `<div class="qt ready keep"><b>${escT(who)}'s wish</b><span>Answered · tell the Wishes board in the Wishkeep</span></div>`;
+          const key = 'w:' + w.id;
+          if (w.done) return { key, ready: true, cat: 'keep', html: `<div class="qt ready keep">${pin(key)}<b>${escT(who)}'s wish</b><span>Answered · tell the Wishes board in the Wishkeep</span></div>` };
           let how = '';
           if (w.kind === 'kill') how = `${w.n}/${w.need}`;
           else if (w.kind === 'offer') {
@@ -1187,24 +1220,39 @@ export class Hud {
           else if (w.kind === 'tell') how = 'at the Wishes board';
           // (0.81.2) where to go, then how far along, then whose wish it is (a name, not a place)
           const where = wishWhere(w, true);
-          return `<div class="qt keep"><b>${escT(w.kind === 'kill' ? `Defeat ${w.need} enemies` : wishGoal(w))}</b><span>${where ? `${escT(where)} · ` : ''}${how ? `${escT(how)} · ` : ''}for ${escT(who)}</span></div>`;
+          return { key, ready: false, cat: 'keep', html: `<div class="qt keep">${pin(key)}<b>${escT(w.kind === 'kill' ? `Defeat ${w.need} enemies` : wishGoal(w))}</b><span>${where ? `${escT(where)} · ` : ''}${how ? `${escT(how)} · ` : ''}for ${escT(who)}</span></div>` };
         });
         // (0.81.1) the keep's hurts at the top, with what to do about them
         const hurt = Object.keys(k.builds || {}).length;
         if (hurt) {
           const dark = k.builds.hearth != null && k.builds.hearth <= 0;
           const cost = world.keepRepairCost ? world.keepRepairCost() : 0;
-          wishes.unshift(`<div class="qt keep${dark ? ' urgent' : ''}"><b>${dark ? 'The Hearth is dark' : 'Mend the keep'}</b><span>${dark ? 'No night until it is mended · ' : ''}${cost} Wishstone at the Hearth (you have ${k.stone})</span></div>`);
+          wishes.unshift({ key: 'keep:mend', ready: false, cat: 'keep', urgent: true, html: `<div class="qt keep${dark ? ' urgent' : ''}">${pin('keep:mend')}<b>${dark ? 'The Hearth is dark' : 'Mend the keep'}</b><span>${dark ? 'No night until it is mended · ' : ''}${cost} Wishstone at the Hearth (you have ${k.stone})</span></div>` });
         }
-        groups.push({ id: 'keep', name: 'The Wishkeep', rows: wishes, ready: k.wishes.filter((w) => w.done).length });
+        groups.push({ id: 'keep', name: 'The Wishkeep', rows: wishes });
       }
     }
-    const html = groups.map((g) => {
-      const folded = trackFolded.has(g.id);
-      const head = `<div class="qt-head${folded ? ' folded' : ''}" data-group="${g.id}" title="${folded ? 'Show' : 'Hide'} these">${g.name}${g.ready ? ` <i>${g.ready} done</i>` : ''}<span>${folded ? g.rows.length : '−'}</span></div>`;
-      if (folded) return head;
-      return head + g.rows.slice(0, 5).join('') + (g.rows.length > 5 ? `<div class="qt more">and ${g.rows.length - 5} more · <kbd>J</kbd></div>` : '');
-    }).join('');
+    const all = groups.flatMap((g) => g.rows);
+    const pinned = all.filter((r) => this.isTracked(r.key));
+    // the Focus tab: what's pinned (Bounty Board jobs only that way, or all of them if you track every job); or, before
+    // anything is, the main story, what's ready to hand in, and a dark Hearth
+    const suggested = !all.some((r) => trackPins.has(r.key));
+    const focus = suggested ? all.filter((r) => (r.cat === 'main' || r.ready || r.urgent) && r.cat !== 'bounty').concat(pinned.filter((r) => r.cat === 'bounty')) : pinned;
+    const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆)">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
+    let body;
+    if (trackTab === 'focus') {
+      body = focus.slice(0, 8).map((r) => r.html).join('') + (focus.length > 8 ? `<div class="qt more">and ${focus.length - 8} more · <kbd>J</kbd></div>` : '');
+      if (suggested) body = (focus.length ? `<div class="qt-note">Suggested. Pin what you want here with ☆ (in All, or on any row).</div>` : `<div class="qt-note">Nothing pinned. Pin quests, jobs and wishes with ☆ in the All tab.</div>`) + body;
+    } else {
+      body = groups.map((g) => {
+        const folded = trackFolded.has(g.id);
+        const ready = g.rows.filter((r) => r.ready).length;
+        const head = `<div class="qt-head${folded ? ' folded' : ''}" data-group="${g.id}" title="${folded ? 'Show' : 'Hide'} these">${g.name}${ready ? ` <i>${ready} done</i>` : ''}<span>${folded ? g.rows.length : '−'}</span></div>`;
+        if (folded) return head;
+        return head + g.rows.slice(0, 6).map((r) => r.html).join('') + (g.rows.length > 6 ? `<div class="qt more">and ${g.rows.length - 6} more · <kbd>J</kbd></div>` : '');
+      }).join('');
+    }
+    const html = groups.length ? tabs + body : '';
     this.trackOn = groups.length > 0;
     if (html === this.trackHtml) return; // (0.80.1) only when something changed: it runs every frame while there is anything to show
     this.trackHtml = html;
@@ -1213,18 +1261,77 @@ export class Hud {
     if (!el.dataset.wired) {
       el.dataset.wired = '1';
       el.addEventListener('click', (e) => {
+        const pinBtn = e.target.closest('.qt-pin');
+        const tab = e.target.closest('.qt-tabs button');
         const h = e.target.closest('.qt-head');
-        if (!h) return;
-        const g = h.dataset.group;
-        if (trackFolded.has(g)) trackFolded.delete(g);
-        else trackFolded.add(g);
-        try {
-          localStorage.setItem(TRACK_KEY, JSON.stringify([...trackFolded]));
-        } catch {}
+        if (pinBtn) {
+          const k = pinBtn.dataset.pin;
+          if (trackPins.has(k)) trackPins.delete(k);
+          else trackPins.add(k);
+        } else if (tab) trackTab = tab.dataset.tab;
+        else if (h) {
+          const g = h.dataset.group;
+          if (trackFolded.has(g)) trackFolded.delete(g);
+          else trackFolded.add(g);
+          try {
+            localStorage.setItem(TRACK_KEY, JSON.stringify([...trackFolded]));
+          } catch {}
+        } else return;
+        saveTrack();
         this.trackHtml = null;
-        this.drawQuestTracker(world);
+        this.drawQuestTracker(this.world || world);
       });
     }
+  }
+
+  /** (1.9.48) Is this tracker row pinned to Focus (or, for a Bounty Board job, are all jobs being tracked)? */
+  isTracked(key) {
+    return trackPins.has(key) || (key.startsWith('b:') && trackPins.has('b:*'));
+  }
+  setTrackAllBounties(on) {
+    if (on) trackPins.add('b:*');
+    else trackPins.delete('b:*');
+    saveTrack();
+    this.trackHtml = null;
+  }
+  /**
+   * (1.9.48) A quest's progress as it happens, near the top of the screen ("Husks · 2/15"), so nobody has to open the
+   * journal to see it. One line per quest, updated in place, gone a few seconds after it last moved.
+   */
+  progress(key, label, n, need, ready = false) {
+    let box = $('progress-pops');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'progress-pops';
+      document.body.appendChild(box);
+    }
+    this.pops = this.pops || new Map();
+    let it = this.pops.get(key);
+    if (!it) {
+      const el = document.createElement('div');
+      el.className = 'ppop';
+      el.innerHTML = '<b></b><span></span><i><u></u></i>';
+      box.appendChild(el);
+      it = { el };
+      this.pops.set(key, it);
+      while (box.children.length > 4) {
+        const first = box.firstElementChild;
+        for (const [k, v] of this.pops) if (v.el === first) this.pops.delete(k);
+        first.remove();
+      }
+    }
+    it.el.classList.toggle('ready', ready);
+    it.el.children[0].textContent = label;
+    it.el.children[1].textContent = ready ? 'Done! Hand it in' : `${n}/${need}`;
+    it.el.querySelector('u').style.transform = `scaleX(${Math.min(1, n / Math.max(1, need))})`;
+    it.el.classList.remove('bump');
+    void it.el.offsetWidth;
+    it.el.classList.add('bump');
+    clearTimeout(it.timer);
+    it.timer = setTimeout(() => {
+      it.el.remove();
+      if (this.pops.get(key) === it) this.pops.delete(key);
+    }, ready ? 4500 : 3000);
   }
 
   /** Text that pops up at a world position and drifts upward. */

@@ -546,6 +546,14 @@ export class Sfx {
     this.note('bells', 72, { delay: b * 8.1, dur: 3.5, vol: 0.24, wet: 0.6 });
     this.note('bells', 79, { delay: b * 8.4, dur: 3.5, vol: 0.16, wet: 0.6 });
   }
+  /** (1.9.48) A quest's count going up (2/15): one quiet pluck, at most about five a second. */
+  questTick() {
+    const now = performance.now();
+    if (now - (this.tickAt || 0) < 180) return;
+    this.tickAt = now;
+    if (this.note('celesta', 79, { dur: 0.25, vol: 0.09, wet: 0.2 })) return;
+    this.tone(1175, 0.06, { type: 'sine', vol: 0.04 });
+  }
   /** (1.4.1) A quest's work done (go back to them): a soft two-note harp, nothing sharp. */
   questReady() {
     if (this.note('harp', 62, { vol: 0.3, wet: 0.3 })) { this.note('harp', 69, { delay: 0.09, vol: 0.3, wet: 0.3 }); this.note('celesta', 74, { delay: 0.2, vol: 0.14, wet: 0.4 }); return; }

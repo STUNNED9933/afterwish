@@ -1020,6 +1020,7 @@ export class World {
       else if (c.type === 'buyMerchant') this.buyMerchant(c.i);
       else if (c.type === 'wishReset') this.wishReset();
       else if (c.type === 'claimBounty') this.claimBounty(c.i);
+      else if (c.type === 'claimAllBounties') this.claimAllBounties(); // (1.9.48)
       else if (c.type === 'keepAnswer') this.keepAnswer(c.i); // (0.80) the Wishkeep
       else if (c.type === 'keepSkip') this.keepSkip(c.i);
       else if (c.type === 'keepTier') this.keepTier();
@@ -7169,7 +7170,7 @@ export class World {
       if (b.n >= b.need) {
         b.done = true;
         this.emit('bountyDone', { text: b.text });
-      }
+      } else this.emit('bountyStep', { text: b.text, n: b.n, need: b.need }); // (1.9.48) for the progress pop-up
     }
     // (0.53) nothing on the board wanted it: it is kept, and a job like it later starts with it done
     if (!used) {
@@ -9475,6 +9476,21 @@ export class World {
     if (r.tearglass) this.giveMisc('tearglass', r.tearglass); // (1.9.16)
     p.bounties[i] = this.makeBounty();
     this.emit('bountyClaimed', { text: b.text, reward: r });
+  }
+
+  /** (1.9.48) Take every finished job's reward at once (a new job can come up already done: those too). */
+  claimAllBounties() {
+    const p = this.player;
+    if (!p.bounties || !this.map.safe) return;
+    let n = 0;
+    for (let round = 0; round < 10; round++) {
+      let any = false;
+      for (let i = 0; i < p.bounties.length; i++) {
+        if (p.bounties[i] && p.bounties[i].done) { this.claimBounty(i); any = true; n++; }
+      }
+      if (!any) break;
+    }
+    this.emit('bountiesClaimed', { n });
   }
 
   /** Swap a job you do not want for another, for a little gold. */

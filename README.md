@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A damage meter for boss fights; Nightmare shows how hard it is (1.9.34)
+
+- **Damage to the boss.** In any boss fight, a panel on the left lists everyone fighting it: name, damage done, and share of the total, with yours highlighted. In a party (a Caelum boss, say) you can see who is carrying the fight.
+- **Nightmare's difficulty on its bar.** For its first 30 seconds a new Nightmare boss says it is *taking your measure*. After that, under its bar, it shows how many times its tier V health it has, as a power of ten (e.g. *10^4.0 × its tier V health*). Hit harder, and the next one shows a bigger number and pays more.
+
 ### Past Immortal, to a kingdom; the Verge's way clear (1.9.33)
 
 - **The way to the Verge is clear.** As the Wishkeep grew, cottages went up round the edge avoiding the old gates,

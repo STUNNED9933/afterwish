@@ -5105,9 +5105,19 @@ export class World {
    * more), over fighting time (within a second of a hit), apart for bosses (Eternal passives make it far more).
    * Folded into averages in stepPlayer.
    */
-  noteDamage(e, raw) {
+  noteDamage(e, raw, real = 0) {
     if (!(raw > 0)) return;
     const p = this.player;
+    if (e.def.boss && real > 0) {
+      // (1.9.34) the boss's damage meter: who has done how much to it (names with it, for everyone in the fight)
+      const by = e.dmgBy || (e.dmgBy = {}), names = e.dmgNames || (e.dmgNames = {}), pid = this.cur.pid;
+      by[pid] = (by[pid] || 0) + real;
+      names[pid] = this.cur.name || '';
+      if (!(e.meterAt > this.time)) {
+        e.meterAt = this.time + 0.5; // (rebuilt twice a second: it goes to everyone)
+        e.meter = Object.keys(by).map((k) => [names[k] || '', Math.round(by[k]), +k]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      }
+    }
     const per = (p.dmgOn = p.dmgOn && p.dmgOnT === this.ticks ? p.dmgOn : {});
     p.dmgOnT = this.ticks;
     per[e.id] = (per[e.id] || 0) + raw;
@@ -5130,6 +5140,7 @@ export class World {
    */
   nmCalibrate(e, real) {
     const C = e.nmCalib, F = NIGHTMARE_FIGHT;
+    e.nmMeasuring = true;
     if (C.last >= 0) C.t += Math.min(1, this.time - C.last); // fighting time (a pause doesn't count past a second)
     C.last = this.time;
     C.dealt += real;
@@ -5137,8 +5148,10 @@ export class World {
     if (C.t < F.calib) return;
     const rate = Math.max(1, (C.late || C.dealt) / Math.max(1, C.t - F.warm));
     e.nmCalib = null;
+    e.nmMeasuring = false;
     e.maxHp = Math.round(rate * e.nmFight);
     e.hp = Math.max(1, e.maxHp - (C.dealt - real)); // (this hit comes off just after)
+    e.nmMult = e.maxHp / (e.nmBaseHp || e.maxHp); // (1.9.34)
     this.player.bossDps = rate; // the hero's boss measure from here (better than the average still catching up)
     this.emit('nmMeasured', { name: e.def.name, mins: Math.round(e.nmFight / 60) });
   }
@@ -5928,9 +5941,13 @@ export class World {
       // every class); never measured, it takes the hero's measure first (nmCalibrate) and can't fall meanwhile
       const h0 = this.heroes[0], P = h0.player, F = NIGHTMARE_FIGHT;
       e.nmFight = F[this.nmKind(e)];
-      if (P.bossDps > 0) e.maxHp = e.hp = Math.round(P.bossDps * e.nmFight);
-      else {
+      e.nmBaseHp = Math.max(1, e.maxHp * (TIERS[MAX_TIER].hp / TIERS[NIGHTMARE_TIER].hp)); // (1.9.34) what it has on tier V, for its difficulty
+      if (P.bossDps > 0) {
+        e.maxHp = e.hp = Math.round(P.bossDps * e.nmFight);
+        e.nmMult = e.maxHp / e.nmBaseHp; // (1.9.34) how many times its tier V health: shown on its bar
+      } else {
         e.nmCalib = { t: 0, dealt: 0, last: -1 };
+        e.nmMeasuring = true; // (1.9.34) shown on its bar while it takes your measure
         e.maxHp = e.hp = Math.round(Math.max(this.nmDpsGuess(P), P.dps || 0) * 1000 * e.nmFight); // more than it can lose before it knows
       }
       e.hpBars = F.bars;
@@ -11568,7 +11585,7 @@ export class World {
       const real = Math.min(dmg, Math.max(0, e.hp));
       // (1.9.29) for the damage-a-second measure: the most done to any one enemy this moment (a boss is one enemy;
       // a skill that hits a whole pack doesn't count the pack)
-      this.noteDamage(e, dmg); // (1.9.31) its full weight
+      this.noteDamage(e, dmg, real); // (1.9.31) its full weight
       if (e.nmOwner != null) {
         e.nmDealt = (e.nmDealt || 0) + real;
         if (e.nmCalib) this.nmCalibrate(e, real);

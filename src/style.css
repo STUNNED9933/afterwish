@@ -1811,3 +1811,17 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .title-hero-name { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .title-hero-name input { flex: 0 1 220px; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(10, 12, 20, 0.6); color: #f2e6cf; font-size: 15px; letter-spacing: 0; text-transform: none; }
 .title-hero-name input:focus { outline: none; border-color: #f2c860; }
+
+/* (1.9.34) the boss's damage meter, and Nightmare's difficulty under its bar */
+#boss-meter { position: fixed; left: 12px; top: 38%; width: 230px; z-index: 6; padding: 8px 10px; border-radius: 10px; background: rgba(12, 14, 22, 0.78); border: 1px solid rgba(255, 255, 255, 0.1); font-size: 12px; pointer-events: none; }
+#boss-meter .bm-head { font: 700 10px system-ui; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+#boss-meter ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+#boss-meter li { position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 5px; overflow: hidden; background: rgba(255, 255, 255, 0.04); }
+#boss-meter li i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 120, 90, 0.28); z-index: 0; }
+#boss-meter li.me i { background: rgba(242, 200, 96, 0.38); }
+#boss-meter li span { position: relative; z-index: 1; white-space: nowrap; }
+#boss-meter .bm-name { overflow: hidden; text-overflow: ellipsis; color: #f0e6d6; }
+#boss-meter li.me .bm-name { color: #ffe3a0; font-weight: 700; }
+#boss-meter .bm-num { color: #d8d0c4; font-variant-numeric: tabular-nums; }
+#boss-might { margin-top: 3px; text-align: center; font-size: 12px; color: #ff9aac; letter-spacing: 0.04em; }
+#boss-might b { color: #ffd0d8; }

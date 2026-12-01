@@ -7224,6 +7224,21 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     for (let i = 0; i < 60 * 40 && b && b.nmCalib; i++) { if (i % 6 === 0) c.hitEnemy(b, rate / 10, { canCrit: false, source: 'test' }); c.step(CONFIG.TICK); }
     const secs = b && c.player.bossDps > 0 ? b.maxHp / c.player.bossDps : 0; // at the pace it measured (your bonuses on each hit)
     check('Nightmare (1.9.31): your first Nightmare boss takes your measure, then lasts its fight at that pace', calibrating && b && !b.nmCalib && Math.abs(secs - NIGHTMARE_FIGHT.boss) < NIGHTMARE_FIGHT.boss * 0.25 && c.player.bossDps > 0, b && `${Math.round(secs)} s`);
+  check('Nightmare (1.9.34): while it takes your measure its bar says so; after, it shows how many times its tier V health it has', calibrating && b && !b.nmMeasuring && b.nmMult > 1 && Math.abs(b.nmMult - b.maxHp / b.nmBaseHp) < 1e-6, b && b.nmMult);
+  }
+  check('Nightmare (1.9.34): a boss sized from your measured damage shows its difficulty from the start', boss && !boss.nmMeasuring && boss.nmMult > 1 && Number.isFinite(Math.log10(boss.nmMult)), boss && boss.nmMult);
+  {
+    // (1.9.34) the boss's damage meter: who did how much, by name, most first, for everyone in the fight
+    const pw = new World({ seed: 5, mode: 'explore', save: geared('warrior', 30, 2), name: 'Ash' });
+    pw.addHero(1, { save: geared('mage', 30, 2), name: 'Mia' });
+    pw.loadMap('keep', 'town');
+    const bb = pw.enemies.find((e) => e.def.boss);
+    if (bb) { bb.maxHp = bb.hp = 1e9; pw.hitEnemy(bb, 1000, { canCrit: false, source: 'test' }); pw.as(pw.heroByPid(1), () => { pw.hitEnemy(bb, 3000, { canCrit: false, source: 'test' }); bb.meterAt = 0; pw.hitEnemy(bb, 1, { canCrit: false, source: 'test' }); }); }
+    const m = bb && bb.meter;
+    check('boss meter (1.9.34): each hero\'s damage to a boss, named, most first', m && m.length === 2 && m[0][0] === 'Mia' && m[0][2] === 1 && m[1][2] === 0 && m[0][1] > m[1][1] && m[1][1] > 0, JSON.stringify(m));
+    const foe = pw.enemies.find((e) => !e.def.boss);
+    if (foe) pw.hitEnemy(foe, 5, { canCrit: false, source: 'test' });
+    check('boss meter (1.9.34): only bosses keep one', foe && !foe.meter);
   }
   {
     // everything else: at least a few seconds of your damage, never a one-shot

@@ -314,6 +314,8 @@ export function borrowedTooltip(world, slot) {
   return html;
 }
 
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
 export class Hud {
   /**
    * @param {object} tooltip  shared Tooltip
@@ -700,6 +702,7 @@ export class Hud {
       }
     }
 
+    this.updateBossMeter(world, boss);
     this.updateEnemyBars(world, renderer);
     this.updateAllies(world, renderer);
     this.updatePortalLabels(world, renderer);
@@ -708,6 +711,42 @@ export class Hud {
     if (this.hintTimer > 0) {
       this.hintTimer -= dt;
       if (this.hintTimer <= 0) $('hint').classList.add('hidden');
+    }
+  }
+
+  /**
+   * (1.9.34) During a boss fight: who has done how much to it (name, damage, share), you highlighted; and on
+   * Nightmare, how hard this one is (its health over its tier V self, as a power of ten), once it has your measure.
+   */
+  updateBossMeter(world, boss) {
+    const rows = boss && boss.meter && boss.meter.length ? boss.meter : null;
+    const key = rows ? JSON.stringify(rows) : '';
+    if (key !== this.lastMeter) {
+      this.lastMeter = key;
+      $('boss-meter').classList.toggle('hidden', !rows);
+      if (rows) {
+        const me = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0;
+        const total = rows.reduce((a, r) => a + r[1], 0) || 1;
+        const short = (n) => (n >= 1e12 ? (n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n));
+        $('boss-meter-rows').innerHTML = rows.map((r) => {
+          const pct = (100 * r[1]) / total, mine = r[2] === me;
+          const name = r[0] || (mine ? 'You' : 'Hero');
+          return `<li class="${mine ? 'me' : ''}"><i style="width:${pct.toFixed(1)}%"></i><span class="bm-name">${esc(name)}${mine && r[0] ? ' (you)' : ''}</span><span class="bm-num">${short(r[1])} · ${pct.toFixed(pct < 10 ? 1 : 0)}%</span></li>`;
+        }).join('');
+      }
+    }
+    const might = boss && boss.nightmare ? (boss.nmMeasuring ? 'measuring' : boss.nmMult > 0 ? Math.log10(boss.nmMult).toFixed(1) : '') : '';
+    if (might !== this.lastMight) {
+      this.lastMight = might;
+      const el = $('boss-might');
+      el.classList.toggle('hidden', !might);
+      if (might === 'measuring') {
+        el.textContent = 'Nightmare · taking your measure…';
+        el.title = 'For its first 30 seconds of fighting it watches how hard you hit, then sets its health to match.';
+      } else if (might) {
+        el.innerHTML = `Nightmare · <b>10<sup>${might}</sup></b> × its tier V health`;
+        el.title = `About ${Math.round(boss.nmMult).toLocaleString()} times the health it has on World Tier V: set by how hard you hit bosses. Hit harder, and the next one is stronger and pays more.`;
+      }
     }
   }
 

@@ -188,7 +188,8 @@ export const MAPS = {
     name: 'The Tear Glade', theme: 'forest', radius: 46, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Where you woke, beside a tear in the air that never quite closes',
     roster: { ashwolf: 5, wolf: 2, thornhog: 1 }, spawns: 18, trees: 80, rocks: 12,
-    portals: [{ to: 'verge', angle: Math.PI }, { to: 'sunmere', angle: 0 }],
+    // (1.9.21) no portal back to the Verge: the tear itself is the way back (a flashback; world.js 'tearBack')
+    portals: [{ to: 'sunmere', angle: 0 }],
   },
   sunmere: {
     name: 'Sunmere', theme: 'town', safe: true, lacuna: true, radius: 28, level: 100, levelSpan: 0,

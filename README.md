@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Smoother arrivals, the tear home, and less memory (1.9.21)
+
+- **No more freeze after the loading screen.** The loading screen now also waits for the scenery's shaders to compile. Before, some compiled on the first frames after it closed, which on many PCs (Windows above all) froze the game for a few seconds with your hero stuck.
+- **The Tear Glade has one way home: the tear.** The separate "To The Verge" portal is gone. Look at the tear and choose *Remember the way back*: it plays out as a flashback, and you're standing on the Verge beside the crack. Coming through the crack, you now arrive beside the tear. (Fixed: arriving back on the Verge from Lacuna was meant to put you by the crack but put you in the middle.)
+- **Less memory over a long session.** Each map change left its ground textures (the paths and land patterns) behind in graphics memory, and they piled up. They're freed now, along with every other texture a cleared-away model held.
+
 ### The festival says hello (1.9.20)
 
 - The first time a hero plays during the Frostlight Festival, a hint (after the opening ones) points to the lanterns and the blue Festival button.

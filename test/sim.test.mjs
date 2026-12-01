@@ -7299,4 +7299,23 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'snowball' }); w.step(CONFIG.TICK);
   check('Snowball (1.9.18): only in the festival, and not too fast', none && one && !w.events.some((e) => e.type === 'snowball'));
 }
+// (1.9.21) the Tear Glade: no portal to the Verge; the tear itself takes you back (a flashback)
+{
+  const { MAPS } = await import('../src/sim/maps.js');
+  const { geared } = await import('./balance.mjs');
+  const w = new World({ seed: 19, mode: 'explore', cls: 'warrior', save: geared('warrior', 100, 5) });
+  const p = w.player;
+  w.step(CONFIG.TICK);
+  w.loadMap('glade', 'verge');
+  const tear = w.obstacles.find((o) => o.id === 'tear');
+  const near = Math.hypot(p.x - tear.x, p.z - tear.z);
+  const far = { x: p.x, z: p.z };
+  p.x = 20; p.z = 0;
+  w.command({ type: 'tearBack' }); w.step(CONFIG.TICK);
+  const stayed = w.map.id === 'glade';
+  p.x = tear.x + 2; p.z = tear.z;
+  w.command({ type: 'tearBack' }); w.step(CONFIG.TICK);
+  const crack = w.obstacles.find((o) => o.id === 'crack');
+  check('Tear Glade (1.9.21): one way in and back, the tear: no Verge portal, arrive beside it, and it takes you back beside the crack', !MAPS.glade.portals.some((g) => g.to === 'verge') && near < 9 && stayed && w.map.id === 'verge' && crack && Math.hypot(p.x - crack.x, p.z - crack.z) < 13, `${near.toFixed(1)} ${w.map.id} ${stayed} ${crack && Math.hypot(p.x - crack.x, p.z - crack.z).toFixed(1)} ${MAPS.glade.portals.map((g) => g.to)}`);
+}
 process.exit(failed ? 1 : 0);

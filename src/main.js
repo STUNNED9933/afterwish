@@ -124,10 +124,18 @@ function start(hot = {}) {
   ]);
   const arrive = (title, { min = 500, max = 9000 } = {}) => {
     loading.show(title);
+    // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
+    let sceneJob = null, warmedAll = false;
     return loading.until(() => {
       const r = loadStats.started ? loadStats.done / loadStats.started : 1;
       const warm = !renderer.warm || renderer.warm.stats.pending === 0;
-      return r >= 1 && warm ? 1 : 0.15 + 0.75 * r;
+      if (!sceneJob && renderer.warmScene) sceneJob = renderer.warmScene();
+      if (r >= 1 && warm && sceneJob && !sceneJob.pending && !warmedAll) {
+        warmedAll = true;
+        sceneJob = renderer.warmScene(); // everything is in the scene now: whatever is new compiles too
+      }
+      const shaders = !sceneJob || !sceneJob.pending;
+      return r >= 1 && warm && warmedAll && shaders ? 1 : 0.15 + 0.75 * r * (shaders ? 1 : 0.9);
     }, { min, max });
   };
   const canvas = $('game');
@@ -1238,6 +1246,7 @@ function start(hot = {}) {
     for (const b of $('festival-body').querySelectorAll('[data-fbuy]')) b.addEventListener('click', () => { applyNow({ type: 'festBuy', id: b.dataset.fbuy }); renderFestival(); });
   }
   let breachShopOpen = false; // (1.9.1)
+  let flashbackNext = false; // (1.9.21) the next arrival is back through the tear
   function renderTravel() {
     if (travelGate) return renderCrossing(travelGate);
     renderDeep();
@@ -2712,6 +2721,16 @@ function start(hot = {}) {
       $('talk-keys').classList.add('hidden');
       $('talk-quests').innerHTML = '';
       $('talk-line').textContent = world.questState('l_vesper') === 'done' ? 'It is narrower than it was. Since the day Vesper tore it open it has been closing, a hair at a time, the way a cut closes. If you look into it too long you can still see them: rows of shapes on a grey plain, standing very still. Waiting.' : SIGNS.l_tear.text;
+      if (world.map && world.map.id === 'glade') {
+        // (1.9.21) the way back to the Verge: through the tear you came by, as a flashback
+        $('talk-quests').innerHTML = `<div class="crack-go"><p>It only opens one way. But you came through it, and if you put your hand to it, it gives you that back: the Verge, the way it was the moment before you crossed. It plays out like a memory, and then you are standing there.</p>
+          <button type="button" class="primary" id="tear-back">Remember the way back (to the Verge)</button></div>`;
+        $('tear-back').addEventListener('click', () => {
+          sfx.eternal();
+          setMode('play');
+          applyNow({ type: 'tearBack' });
+        });
+      }
       return;
     }
     if (world.keepVisit && (talkTo === 'keepaltar' || talkTo === 'seraph' || talkTo === 'wishes' || String(talkTo).startsWith('hall_') || WORKS[talkTo] || SETTLERS[talkTo])) {
@@ -6157,6 +6176,10 @@ function start(hot = {}) {
         sfx.levelUp();
         hud.banner('Hunt done', `${ev.name} on Nightmare: +${ev.glass} Tearglass. ${ev.left ? `${ev.left} more hunt${ev.left === 1 ? '' : 's'} this week.` : 'All three this week. New ones on Monday.'}`);
         break;
+      case 'flashback':
+        // (1.9.21) back through the tear: said on arriving (the arrival's own banner would cover it)
+        flashbackNext = true;
+        break;
       case 'festJob':
         sfx.levelUp();
         hud.banner('Festival job done', `${ev.text}: +${ev.pay} Frostlight Lanterns.${ev.left ? ` ${ev.left} more today.` : ' That\'s all of today\'s.'}`);
@@ -6882,7 +6905,9 @@ function start(hot = {}) {
         renderer.camTarget.set(p.x, 0, p.z);
         tune();
         hud.reset();
-        hud.banner(ev.name, world.zone().sub);
+        if (flashbackNext && world.map && world.map.id === 'verge') hud.banner('A flashback', 'The Verge, the way it was the moment before you crossed. The crack hums at your back, the way it did then.');
+        else hud.banner(ev.name, world.zone().sub);
+        flashbackNext = false;
         hud.screenFlash(0.5);
         sfx.cast('e');
         {

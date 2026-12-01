@@ -1028,6 +1028,14 @@ export class World {
         this.festivalEvent('cheer');
         continue;
       }
+      if (c.type === 'tearBack') {
+        // (1.9.21) back to the Verge through the tear you came by: a flashback (the glade's only way back)
+        const tear = this.map && this.map.id === 'glade' && this.obstacles.find((o) => o.id === 'tear');
+        if (!tear || this.mode !== 'explore' || p.dead || dist(p.x, p.z, tear.x, tear.z) > 6) continue;
+        this.emit('flashback', { to: 'verge' });
+        this.goMap('verge', 'glade');
+        continue;
+      }
       if (c.type === 'snowball') {
         // (1.9.18) the festival's snowball: at the nearest friend within 12 m, or ahead; harmless, just fun
         if (!this.festivalNow() || p.dead || (p.snowT || 0) > this.time) continue;
@@ -1223,7 +1231,7 @@ export class World {
             if (!this.caelumAll(lead)) this.emit('mapLocked', { name: M.name, quest: QUESTS.sky4.name });
             else if (M.unlock && this.questState(M.unlock) !== 'done') this.emit('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
             else if (M.beyond && (!this.beyondOpen(lead) || (lead.beyond || 0) < M.beyond)) this.emit('mapLocked', { name: M.name, level: CONFIG.MAX_LEVEL + M.beyond }); // (1.8)
-            else if (c.to === 'glade' || M.bossOnly || this.mapKnown(c.to)) this.goMap(c.to, c.to === 'glade' && this.map && this.map.verge ? 'verge' : M.portals[0].to);
+            else if (c.to === 'glade' || M.bossOnly || this.mapKnown(c.to)) this.goMap(c.to, c.to === 'glade' && this.map && this.map.id === 'verge' ? 'verge' : M.portals[0].to);
           } else if (this.mode === 'explore' && CAELUM.maps[c.to]) {
             // Caelum (0.64): open from taking The Sky Road; past the first map, once you have walked there.
             // Short of a map's Animus you may still go (with a warning on arrival, see caelumWarn).
@@ -12962,7 +12970,8 @@ inTown() {
 
   /** (1.0) On the Verge, the crossing that leads to `from` (the Deep or Caelum), to arrive by. */
   crossingFor(map, from) {
-    if (map.verge && MAPS[from] && MAPS[from].lacuna) return { x: 0, z: -11 }; // (1.7) back through the crack: beside it
+    if (map.id === 'verge' && MAPS[from] && MAPS[from].lacuna) return { x: 0, z: -11 }; // (1.7) back through the crack: beside it ((1.9.21) by id: a built map has no .verge, so this never ran)
+    if (map.id === 'glade' && from === 'verge') return { x: -12, z: 10 }; // (1.9.21) through the crack: beside the tear (maps.js TEAR_AT)
     if (!map.crossings || !MAPS[from]) return null;
     return map.crossings.find((c) => (c.kind === 'deep' && MAPS[from].deep) || (c.kind === 'caelum' && CAELUM.maps[from])) || null;
   }

@@ -1213,6 +1213,26 @@ export class Renderer {
     }
   }
 
+  /**
+   * (1.9.21) Compile every shader the scene now needs, in the background (KHR_parallel_shader_compile), before the
+   * loading screen lets go. Models were warmed one by one (warm.js), but the land, its lights and the town were not:
+   * arriving in Haven from the title compiled some 30 programs on the first frames after it closed, a freeze of
+   * seconds on many PCs (Windows above all), with the hero standing stuck. sceneWarm.pending: still at it.
+   */
+  warmScene() {
+    const job = (this.sceneWarm = { pending: true });
+    const done = () => { job.pending = false; };
+    try {
+      this.scene.updateMatrixWorld(true);
+      const p = this.renderer.compileAsync ? this.renderer.compileAsync(this.scene, this.camera) : null;
+      if (p && p.then) p.then(done, done);
+      else { if (!this.renderer.compileAsync) this.renderer.compile(this.scene, this.camera); done(); }
+    } catch {
+      done();
+    }
+    return job;
+  }
+
   /** (1.9.14) Start loading a class's outfit models (the emote wheel is open: one may be picked). */
   prefetchLooks(cls) {
     for (const g of ['m', 'f']) if (RIGGED[`hero_keep_${cls}_${g}`]) loadRigged(`hero_keep_${cls}_${g}`).catch(() => {});
@@ -3455,13 +3475,22 @@ export class Renderer {
   disposeGroup(group) {
     this.scene.remove(group);
     const shared = new Set(this.geoCache.values());
+    // (1.9.21) every texture a material holds, not just its colour map: the ground's own (its paths and lands, kept
+    // in its shader's uniforms) were left on the graphics card at every map change, and memory grew until the
+    // browser froze. Shared and kept ones stay.
+    const freeTex = (t) => { if (t && t.isTexture && !(t.userData && t.userData.keep)) t.dispose(); };
+    const freeMat = (m) => {
+      if (!m || !m.isMaterial) return;
+      for (const k of DISPOSE_TEX) freeTex(m[k]);
+      const u = (m.userData && m.userData.uniforms) || m.uniforms;
+      if (u) for (const k in u) freeTex(u[k] && u[k].value);
+      if (!m.userData.keep && !m.userData.shared) m.dispose(); // (0.81.1) the keep's people share theirs
+    };
     group.traverse((o) => {
       if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); // (1.5) a rig's copy of its bones (a texture each): a Shadowdancer's every shadow left one
       if (o.geometry && !shared.has(o.geometry) && !o.geometry.userData.keep) o.geometry.dispose();
-      if (o.material) {
-        if (o.material.map && !o.material.map.userData.keep) o.material.map.dispose();
-        if (!o.material.userData.keep) o.material.dispose(); // (0.81.1) the keep's people share theirs
-      }
+      if (Array.isArray(o.material)) o.material.forEach(freeMat);
+      else freeMat(o.material);
     });
   }
 
@@ -5201,6 +5230,9 @@ export class Renderer {
   }
 }
 
+
+/** (1.9.21) The texture slots disposeGroup frees. */
+const DISPOSE_TEX = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'specularMap', 'bumpMap', 'lightMap', 'displacementMap'];
 
 /** (1.9.1) A Breach: a ragged slit, black at the heart, with burning orange edges. Made once. */
 function makeTearTexture() {

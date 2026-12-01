@@ -1,0 +1,88 @@
+// (1.10) The Loom: a tab in the gear window (docs/design/chapter-2-act-ii.md). Lengthen Dimension Step with Skeins,
+// weave Threads onto Q W E R, unravel the ones you won't use.
+import { RARITIES } from '../sim/items.js';
+import { STEP, stepCost, stepSecs, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums } from '../sim/loom.js';
+
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const SL = ['q', 'w', 'e', 'r'];
+
+/** A thread's lines: each kind it carries, at its value. */
+export function threadLines(t) {
+  return (t.k2 ? [t.k, t.k2] : [t.k]).map((k) => `<b>${THREADS[k].name}</b>: ${THREADS[k].desc(threadValue(k, t.r, t.v))}`);
+}
+
+export function renderLoom(root, world, ui, send, tooltip) {
+  const p = world.player, L = p.loom || {};
+  if (!L.open) {
+    root.innerHTML = '<p class="setting-desc">The Loom is in the Pale Keep, in Chapter 2\'s second act.</p>';
+    return;
+  }
+  const lv = p.stepLv || 0, capped = lv >= L.cap, next = capped ? 0 : stepCost(lv + 1);
+  const can = !capped && p.skein >= next;
+  // how many levels the Skeins in hand would buy now
+  let afford = 0, left = p.skein;
+  for (let l = lv + 1; l <= L.cap && left >= stepCost(l); l++) { left -= stepCost(l); afford++; }
+  const secs = stepSecs(lv), mult = secs / STEP.base;
+  const ms = STEP.milestones.map((m) => `<li class="${lv >= m.at ? 'got' : m.at > L.cap ? 'far' : ''}"><b>${m.at}</b> ${m.name}: ${m.desc}${m.at > L.cap ? ' <i>(later in the story)</i>' : ''}</li>`).join('');
+  const sums = wovenSums(p);
+  const byId = new Map((p.threads || []).map((t) => [t.id, t]));
+  const woven = new Set(SL.flatMap((s) => (p.woven && p.woven[s]) || []));
+  const col = (s) => {
+    const def = world.kit && world.kit[s];
+    const ids = (p.woven && p.woven[s]) || [];
+    let socks = '';
+    for (let i = 0; i < 3; i++) {
+      const t = byId.get(ids[i]);
+      if (t) socks += `<button type="button" class="lm-sock full r${t.r}" data-unweave="${t.id}" title="Take it off" style="--rc:${RARITIES[t.r].color}">${threadLines(t).join('<br>')}</button>`;
+      else if (i < L.sockets) socks += `<div class="lm-sock empty">An empty socket: pick a thread below, then <b>${s.toUpperCase()}</b></div>`;
+      else socks += `<div class="lm-sock shut">Opens later in the story</div>`;
+    }
+    const sum = sums[s] || {};
+    const tot = Object.keys(sum).length ? Object.entries(sum).map(([k, v]) => `${THREADS[k].name} ${k === 'sever' ? v : `+${Math.round(v * 10) / 10}`}`).join(' · ') : 'nothing woven';
+    return `<div class="lm-col"><div class="lm-skill"><kbd>${s.toUpperCase()}</kbd> ${esc(def ? def.name : '')}</div>${socks}<div class="lm-sum">${tot}</div></div>`;
+  };
+  const sorted = (p.threads || []).slice().sort((a, b) => b.r - a.r || a.k.localeCompare(b.k) || b.v - a.v || a.id - b.id);
+  const bag = sorted.map((t) => {
+    const on = woven.has(t.id);
+    return `<div class="lm-thread r${t.r}${on ? ' on' : ''}${ui.pick === t.id ? ' pick' : ''}" data-id="${t.id}" style="--rc:${RARITIES[t.r].color}">
+      <div class="lm-tn" style="color:${RARITIES[t.r].color}">${esc(threadName(t, RARITIES[t.r].name))}${t.lock ? ' 🔒' : ''}</div>
+      <div class="lm-tl">${threadLines(t).join('<br>')}</div>
+      <div class="lm-tb">${SL.map((s) => `<button type="button" class="ghost tiny" data-weave="${t.id}" data-slot="${s}"${L.sockets ? '' : ' disabled'}>${s.toUpperCase()}</button>`).join('')}
+        <button type="button" class="ghost tiny" data-lock="${t.id}" title="${t.lock ? 'Unlock' : 'Lock: never unravelled'}">${t.lock ? 'Unlock' : 'Lock'}</button>
+        <button type="button" class="ghost tiny" data-unravel="${t.id}"${on || t.lock ? ' disabled' : ''} title="Unravel into Skeins">Unravel +${UNRAVEL[t.r]}</button></div>
+    </div>`;
+  }).join('');
+  const lowR = [0, 1, 2, 3, 4, 5].filter((r) => sorted.some((t) => t.r <= r && !woven.has(t.id) && !t.lock));
+  root.innerHTML = `
+    <div class="lm-top"><h3>The Loom</h3><span class="lm-skein"><b>${(p.skein || 0).toLocaleString()}</b> Skeins</span></div>
+    <p class="setting-desc">Technique remembered, not power given. Weave Threads onto your skills, and lengthen Dimension Step with Skeins. Skeins come from the Pale Keep's foes, Act II's bosses, Nightmare bosses, and Threads you unravel.</p>
+    <div class="lm-step">
+      <div class="lm-step-h"><b>Dimension Step</b> <span class="lm-lv">Level ${lv} <small>of ${L.cap}${L.cap < STEP.max ? ` (${STEP.max} later)` : ''}</small></span></div>
+      <div class="lm-step-n">Each Step deals <b>${secs} seconds</b> of your measured boss damage${lv ? ` (${mult.toFixed(1)}× the first Step)` : ''}.${capped ? '' : ` Next level: ${stepSecs(lv + 1)} s, for <b>${next.toLocaleString()}</b> Skeins.`}</div>
+      <div class="lm-step-b">
+        <button type="button" class="${can ? 'primary' : 'ghost'}" data-step="1"${can ? '' : ' disabled'}>${capped ? (L.cap < STEP.max ? 'Longest the story allows, for now' : 'As long as it goes') : 'Lengthen the Step'}</button>
+        ${afford > 1 ? `<button type="button" class="ghost" data-step="${afford}">Lengthen ${afford} levels</button>` : ''}
+      </div>
+      <ul class="lm-ms">${ms}</ul>
+      <p class="setting-desc lm-note">Nightmare bosses are sized for the first Step, so a longer one ends fights sooner. It never changes the Eternity Essence a fight pays, or the leaderboard.</p>
+    </div>
+    <h4 class="lm-h">Woven <small>${L.sockets} socket${L.sockets === 1 ? '' : 's'} a skill</small></h4>
+    <div class="lm-cols">${SL.map(col).join('')}</div>
+    <h4 class="lm-h">Threads <small>${(p.threads || []).length} of ${THREAD_BAG}</small>
+      ${lowR.length ? `<span class="lm-bulk">Unravel every unlocked, unwoven thread up to <select id="lm-bulk-r">${lowR.map((r) => `<option value="${r}">${RARITIES[r].name}</option>`).join('')}</select> <button type="button" class="ghost tiny" id="lm-bulk">Unravel</button></span>` : ''}</h4>
+    <div class="lm-bag">${bag || '<p class="setting-desc">No threads yet. The Unwoven drop them, and every boss in Act II.</p>'}</div>`;
+  root.onclick = (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.step) send({ type: 'loomStep', n: Number(b.dataset.step) });
+    else if (b.dataset.weave) send({ type: 'loomWeave', id: Number(b.dataset.weave), slot: b.dataset.slot });
+    else if (b.dataset.unweave) send({ type: 'loomUnweave', id: Number(b.dataset.unweave) });
+    else if (b.dataset.lock) send({ type: 'loomLock', id: Number(b.dataset.lock) });
+    else if (b.dataset.unravel) send({ type: 'loomUnravel', ids: [Number(b.dataset.unravel)] });
+    else if (b.id === 'lm-bulk') {
+      const top = Number(root.querySelector('#lm-bulk-r').value);
+      const ids = sorted.filter((t) => t.r <= top && !woven.has(t.id) && !t.lock).map((t) => t.id);
+      if (ids.length) send({ type: 'loomUnravel', ids });
+    }
+  };
+}

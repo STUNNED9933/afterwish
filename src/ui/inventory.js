@@ -2,6 +2,8 @@
 import { sourcesOf, usesOf } from '../sim/sources.js';
 import { CONFIG } from '../config.js';
 import { ECHOES } from '../sim/rebirth.js';
+import { renderLoom } from './loom.js'; // (1.10)
+import { stepCost } from '../sim/loom.js';
 import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, ROLL_TIER_AT, starPotency } from '../sim/items.js';
 import { SPECS } from '../sim/talents.js';
 import { GLOWS, GLOW_IDS } from '../sim/cosmetics.js';
@@ -218,7 +220,8 @@ export class Inventory {
     // (0.74.1) Eternal gear in a tab of its own
     this.tab = 'gear';
     this.armoryUi = { hero: null, piece: null, slot: null }; // (0.82) the Armory's choices
-    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes']]) {
+    this.loomUi = {}; // (1.10)
+    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom']]) {
       $(id).addEventListener('click', () => {
         this.tab = tab;
         if (this.world) this.render(this.world);
@@ -556,7 +559,14 @@ export class Inventory {
     // (0.74.1) in its own tab
     const shown = !world.trial && (owned.length || p.eternalEssence > 0 || p.level >= 100);
     const heroesShown = !world.trial && !!p.keep; // (0.82) the Armory, once the keep is founded
-    if ((!shown && this.tab === 'eternal') || (!heroesShown && this.tab === 'heroes')) this.tab = 'gear';
+    const loomShown = !world.trial && !!(p.loom && p.loom.open); // (1.10) the Loom, once Act II opens it
+    if ((!shown && this.tab === 'eternal') || (!heroesShown && this.tab === 'heroes') || (!loomShown && this.tab === 'loom')) this.tab = 'gear';
+    $('tab-loom').classList.toggle('hidden', !loomShown);
+    $('tab-loom').classList.toggle('on', this.tab === 'loom');
+    $('tab-loom').setAttribute('aria-selected', this.tab === 'loom' ? 'true' : 'false');
+    $('tab-loom').classList.toggle('glow', loomShown && (p.stepLv || 0) < p.loom.cap && (p.skein || 0) >= stepCost((p.stepLv || 0) + 1));
+    $('inv-loom-body').classList.toggle('hidden', this.tab !== 'loom');
+    if (loomShown && this.tab === 'loom') renderLoom($('loom'), world, this.loomUi, this.send, this.tooltip);
     $('tab-heroes').classList.toggle('hidden', !heroesShown);
     $('inv-heroes-body').classList.toggle('hidden', this.tab !== 'heroes');
     $('tab-heroes').classList.toggle('on', this.tab === 'heroes');

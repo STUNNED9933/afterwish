@@ -241,6 +241,26 @@ export const MAPS = {
     roster: {}, spawns: 0, trees: 0, rocks: 30, boss: 'lookback',
     portals: [{ to: 'sunmere', angle: 0 }],
   },
+  // (1.10) Chapter 2, Act II (docs/design/chapter-2-act-ii.md): the Pale Keep, the Drowned Archive, the Unspun Throne.
+  // `act2`: its foes drop Skeins and Threads (world.js loomDrops)
+  palekeep: {
+    name: 'The Pale Keep', theme: 'pale', radius: 46, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, unlock: 'l2_dusk',
+    blurb: 'A keep of white stone that comes through at dusk, where the birds won\'t sing. The court is still here, coming apart',
+    roster: { unwoven: 5, courtier: 2, spindle: 1 }, spawns: 22, trees: 30, rocks: 34, boss: 'seneschal',
+    portals: [{ to: 'glade', angle: 0 }],
+  },
+  archive: {
+    name: 'The Drowned Archive', theme: 'drowned', radius: 44, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, unlock: 'l2_loom',
+    blurb: 'The Crown\'s old archive, under Brightwater\'s lake since the flood. Someone has been reading here',
+    roster: { inkwraith: 3, clerk: 3, spindle: 1 }, spawns: 22, trees: 10, rocks: 40,
+    portals: [{ to: 'brightwater', angle: 0 }],
+  },
+  throne: {
+    name: 'The Unspun Throne', theme: 'pale', radius: 32, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, unlock: 'l2_follow',
+    blurb: 'The Pale Keep\'s throne room, where the Regent of Ash waits for the door',
+    roster: {}, spawns: 0, trees: 12, rocks: 18, boss: 'regent',
+    portals: [{ to: 'palekeep', angle: 0 }],
+  },
   deep10: {
     name: 'The Quiet', theme: 'quiet', radius: 42, level: 100, levelSpan: 0, deep: 10, song: 'starwell',
     blurb: 'Nothing, and room for it',

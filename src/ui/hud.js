@@ -1,4 +1,5 @@
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
+import { stepSecs } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
 import { holdToRank } from '../input.js'; // (0.91.1)
@@ -93,6 +94,7 @@ function goalWords(q) {
   if (g.find) return g.find.length === 1 && NPCS[g.find[0]].findLabel ? `${NPCS[g.find[0]].findLabel.replace(/^Give her/, 'Give ' + NPCS[g.find[0]].name)} (${MAPS[NPCS[g.find[0]].where].name})` : `Find ${g.find.map((who) => NPCS[who].name).join(' and ')} (${[...new Set(g.find.map((who) => MAPS[NPCS[who].where].name))].join(', ')}) and walk them home`; // (1.7)
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
+  if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your gear)'; // (1.10)
   if (g.choose === 'scarf') return 'Find Tomas on the Greenwood road at dusk, and choose';
   if (g.meet === 'odile') return "Reach Odile at the heart of Gloomcap Hollow's garden";
   if (g.stories) return `Finish the side stories of Pip, Bram and Odile`;
@@ -418,7 +420,7 @@ export class Hud {
       }
       return `<div class="tt-name">Dimension Step</div><div class="tt-meta">Limit break &middot; ${g >= 100 ? 'ready' : `${g}%`}</div>
         <div>Time stops. Strings run from you to every foe within ${L.radius} m (up to ${L.max}), and you step between them, cutting. When time starts again, every cut lands at once.</div>
-        <div><b>Damage:</b> anything that isn't a boss is cut down outright, on every tier. A boss takes <b>${L.bossSecs} seconds of your damage</b>: your measured damage a second on bosses${rate ? ` (now ${short(rate)}/s, so about <b>${short(rate * L.bossSecs)}</b> a boss)` : ' (measured as you fight)'}, all at once, with no crits (your measure already has them in it).</div>
+        <div><b>Damage:</b> anything that isn't a boss is cut down outright, on every tier. A boss takes <b>${stepSecs(p && p.stepLv)} seconds of your damage</b>${p && p.stepLv ? ` (level ${p.stepLv}, from the Loom)` : ''}: your measured damage a second on bosses${rate ? ` (now ${short(rate)}/s, so about <b>${short(rate * stepSecs(p && p.stepLv))}</b> a boss)` : ' (measured as you fight)'}, all at once, with no crits (your measure already has them in it).</div>
         <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step, and the moment it takes doesn't count against your damage measure. Its damage is never counted into how strong Nightmare makes your next boss.</div>`;
     };
     add('limit', 'limit hidden', 'V', 'limit', limitTip);

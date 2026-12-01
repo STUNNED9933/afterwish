@@ -1604,6 +1604,15 @@
       "style": "stylised fantasy game cosmetic, one single object floating on its own, no body, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures, white and pale gold",
       "faceLimit": 2500,
       "prompt": "a slender golden laurel wreath crown, two curved branches of small pointed leaves meeting at the front with a small radiant star gem, an open ring shape, delicate and noble"
+    },
+    "l_maelis": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "style": "Korean manhwa-inspired stylised fantasy game character, fair skin, sharp handsome features, full body, clean readable silhouette, hand-painted PBR-style textures, bright fantasy adventure, attractive adult character design",
+      "faceLimit": 10000,
+      "prompt": "Maelis Quintaine, the Regent of Ash, an elegant regal woman who looks in her late thirties, fair skin, striking sharp features, long straight silver-white hair falling behind her shoulders, a thin dark crown of five black points on her head, cool proud expression, mouth closed, not smiling, a fitted high-collared charcoal-grey coat with ember-orange trim and gold buttons ending at the hips, a short ash-grey mantle over the shoulders, a gold embroidered ring with a gap in it on the chest, black gloves, fitted dark grey trousers, tall black boots, fully clothed, no long skirt, no long cloak, no coat tails, nothing hanging between the legs, exactly two legs clearly separate, standing upright in T-pose, both legs perfectly straight and slightly apart, both feet flat on the ground, arms straight out to the sides, open empty hands, no weapon, nothing floating",
+      "animations": [],
+      "note": "1.10: Maelis, the Regent of Ash (Chapter 2, Act II's villain). Her own model, so she is not mistaken for Thessaly or Vesper."
     }
   }
 }

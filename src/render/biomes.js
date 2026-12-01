@@ -143,6 +143,13 @@ export const BIOMES = {
     decor: [S('smallCrystals', { color: '#cfe4ff' }, 3)], decorDensity: 0.03,
     edge: { kind: 'cliff', species: [S('crystal', { color: '#a8c8f0', seed: 105 }), S('iceRock', { seed: 106 })] },
   },
+  // (1.10) the Pale Keep: Votum's white stone, coming apart into thread
+  pale: {
+    trees: [S('pillar', { stone: '#ece6ee', moss: '#b08aff', seed: 31 }, 3), S('glassSpire', { glass: '#e6d4ff', stone: '#ece6ee', seed: 32 }, 1)],
+    rocks: [S('ruinWall', { stone: '#eee8ec', mortar: '#b08aff', moss: '#f8f4f8', seed: 33 }, 3), S('boulder', { stone: '#f0ecf0', top: '#ffffff', topAmt: 0.7, flat: 0.62, seed: 34 }, 1)],
+    decor: [S('smallCrystals', { color: '#d8c0ff' }, 2), S('flowers', { colors: ['#ffffff', '#e0d0ff'] }, 1)], decorDensity: 0.025,
+    edge: { kind: 'void', species: [S('floating', { stone: '#ece6ee', crystal: '#c8a6ff', seed: 109 })] },
+  },
   caelum: {
     trees: [S('glassSpire', { glass: '#ffe8b0', stone: '#e8dcc0', seed: 21 }, 3), S('pillar', { stone: '#e8e2d4', moss: '#d8b25a', seed: 22 }, 2)],
     rocks: [S('boulder', { stone: '#f0ece2', top: '#ffffff', topAmt: 0.8, flat: 0.62, seed: 23 }, 3), S('ruinWall', { stone: '#e8e0cc', mortar: '#c8a050', moss: '#f4efe4', seed: 24 }, 1)],

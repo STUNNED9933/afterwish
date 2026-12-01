@@ -160,6 +160,45 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Chapter 2, Act II: The Pale Keep (1.10.0)
+
+After *An Invitation*, Sorrel has a theory about the hollow in the glade where the birds won't sing. At dusk, a keep of white stone comes through there. It isn't on any map of Lacuna, and the hero's feet know its stairs.
+
+- **Nine new main quests** (Sorrel, Juni, Rowan, Thessaly, Corve), from *Where the Birds Won't Sing* to *The Regent of Ash*. Plus three side stories: *Sorrel's Library*, *The Last Dance*, and the repeatable *Loose Threads*.
+- **Three new places, by the Waygate as the story opens them:**
+  - **The Pale Keep**: white stone at dusk, and the Unwoven, a court made of thread that is coming apart.
+  - **The Drowned Archive**: the Crown's old library under Brightwater's lake, and its ink-wraiths.
+  - **The Unspun Throne**: where the Regent of Ash waits.
+- **Two new bosses:**
+  - **The Seneschal**: he asks your name. You don't have one.
+  - **Maelis, the Regent of Ash**: the head of the Unbound.
+- **New boss tricks:**
+  - **Tethers**: a thread binds you, drains you and reels you in. Run until it snaps, or cut it with **V**.
+  - **The unravelling floor**: the ground comes apart in a lattice, half the tiles and then the other half. Read the pattern and step between them.
+  - **Gauge theft**: Maelis's quick cut takes a quarter of your Dimension Step gauge. Parry it, and you take a quarter instead.
+- **New music:** *The Naming Day (the box)*, the hero's own naming-day tune from Asterfell as a music box gone wrong, heard in the Pale Keep.
+- **Eleven new glimmers** in the hero's own voice.
+
+#### The Loom (a new tab in your gear)
+- **Lengthen the Step.** Dimension Step gets levels, paid in **Skeins**.
+  - Each level adds 30% of the base Step's seconds: from 30 seconds of your boss damage at level 0 to 480 at level 50 (16x). In a three-minute Nightmare fight that's roughly ten times your own damage.
+  - Milestones change how it works:
+    - 10: the gauge fills faster.
+    - 20: it reaches further and more foes.
+    - 30: a boss stays held after the Step.
+    - 40: the gauge fills faster again.
+    - 50: it reaches every foe within 30 m.
+  - The Seneschal opens levels up to 20, the Regent up to 50.
+- **Nightmare bosses are still sized for the first Step,** so a longer Step ends fights faster. It never changes the Eternal Essence a fight pays, so the leaderboard still rewards your own damage.
+- **Threads.** Weave a thread onto Q, W, E or R: Common up to Eternal.
+  - Keen (damage), Swift (cooldown), Wide (reach and size) and Sure (crit chance).
+  - Kindle (fills Dimension Step's gauge), Echo (hits repeat, softer, half a second later), Ruin (against bosses and elites), and Immortal-or-better Sever (frays a boss: more damage from you a stack).
+  - An Eternal thread carries two kinds.
+  - Sockets: one a skill after *The Loom*, two after *Ink in the Water*, three after the Regent.
+- **Unravel** threads you won't use into Skeins (one at a time, or every unlocked one up to a rarity). Lock the ones to keep.
+- **Where they come from:** the Pale Keep's and the Archive's foes, Act II's bosses, *Loose Threads*, and, once the Loom is open, **every Nightmare boss** (Skeins always, a Thread often, Epic and up).
+- **The Loom stays with you through rebirths,** like your Eternals.
+
 ### Call the Night: Keep going (1.9.53)
 
 - **A new "Keep going" switch in the Call the Night card.** When a Night is held, the next one is called by itself 8 seconds later. That's long enough to read the morning's spoils, and a countdown with a **Stop** button shows at the top of the screen.

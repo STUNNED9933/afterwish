@@ -41,7 +41,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const SET_COLOR = 0x6fe08a; // set pieces (0.29)
 /** What an enemy's attack is made of (0.44): its trail, its pool, its burst. */
-const FX_COLOR = { fever: 0x9cff4a, spore: 0xc07aff, ember: 0xff7a2a, frost: 0x9fe6ff, storm: 0xbfd8ff, star: 0x7ff5e1, gold: 0xffd27a, tears: 0x8fd0ff, iron: 0xc9c4b0, glass: 0xffe0a0, rot: 0x7a8a3a, oath: 0xa98bff, sand: 0xe0c070, ash: 0x8a6a5a, hush: 0x2a2440 };
+const FX_COLOR = { fever: 0x9cff4a, spore: 0xc07aff, ember: 0xff7a2a, frost: 0x9fe6ff, storm: 0xbfd8ff, star: 0x7ff5e1, gold: 0xffd27a, tears: 0x8fd0ff, iron: 0xc9c4b0, glass: 0xffe0a0, rot: 0x7a8a3a, oath: 0xa98bff, sand: 0xe0c070, ash: 0x8a6a5a, hush: 0x2a2440, ink: 0x3ad8c8, thread: 0xe8d8ff };
 
 const COLORS = {
   parry: 0x9fe8ff,
@@ -78,6 +78,8 @@ const MAP_THEMES = {
   choir: { ground: '#2a3038', hue: 205, light: 40, sky: 0x0c1018, tree: 0xd8eaff, trunk: 0x8aa0b8, rock: 0xa8c0d8, edge: 0x141a22, crown: 'crystal', crownGlow: 0x6a9ac8, glossGlow: 0x3a5a7a },
   quiet: { ground: '#18161e', hue: 260, sky: 0x020204, tree: 0x2a2830, trunk: 0x14121a, rock: 0x2a2832, edge: 0x040406, crown: 'spike', glossGlow: 0x14102a },
   // Caelum (0.64): white stone and gold above the clouds; 'rocks' are cloud banks, 'trees' gold spires
+  // (1.10) the Pale Keep: white stone at dusk, threads of violet and gold
+  pale: { ground: '#b8b0b4', hue: 280, light: 50, sky: 0x2a2238, tree: 0xf0e8f4, trunk: 0xe0d8e4, rock: 0xf2eef0, edge: 0x4a4258, crown: 'crystal', crownGlow: 0xb08aff, glossGlow: 0x6a4aa0 },
   caelum: { ground: '#bdb6a6', hue: 42, light: 58, sky: 0x8a96aa, tree: 0xffe8b0, trunk: 0xe8dcc0, rock: 0xf4f0ea, edge: 0x9aa4b8, crown: 'crystal', crownGlow: 0xc8a050, glossGlow: 0x8a7040 },
   // The Shattered Wilds (0.41): pieces of four lands, with violet light in the seams between them.
   shattered: { ground: '#3a3a30', hue: 270, sky: 0x120c1c, tree: 0x3a5a2a, trunk: 0x3a2c22, rock: 0x5a5466, edge: 0x140c1c, glossGlow: 0x3a1a6a },
@@ -3121,6 +3123,38 @@ export class Renderer {
     c.update(dt, moving, x, z);
   }
 
+  /**
+   * (1.10) A thread from a boss to the hero while it holds them (world.player.tether): a thin bright line that thins
+   * and reddens as it is stretched toward its snapping point.
+   */
+  syncTether(world) {
+    const p = world.player, T = p && p.tether;
+    const src = T && world.enemyById ? world.enemyById(T.src) : null;
+    if (!T || !src || !this.hero) {
+      if (this.tetherLine) this.tetherLine.visible = false;
+      return;
+    }
+    if (!this.tetherLine) {
+      const geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+      this.tetherLine = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xe8d8ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+      this.tetherLine.frustumCulled = false;
+      this.scene.add(this.tetherLine);
+    }
+    const hp = this.hero.group.position;
+    const ax = src.x, az = src.z, ay = (src.def && src.def.height ? src.def.height * 0.55 : 1.6);
+    const bx = hp.x, bz = hp.z, by = hp.y + 1.1;
+    const d = Math.hypot(bx - ax, by - ay, bz - az) || 1;
+    const stretch = Math.min(1, Math.hypot(bx - ax, bz - az) / (T.snap || 15));
+    const L = this.tetherLine;
+    L.visible = true;
+    L.position.set(ax, ay, az);
+    L.lookAt(bx, by, bz);
+    const w = 0.07 * (1 - 0.6 * stretch) + 0.015 * Math.sin(this.time * 18);
+    L.scale.set(w, w, d);
+    L.material.color.setHex(stretch > 0.75 ? 0xff7a8a : T.fx === 'ember' ? 0xffb070 : 0xe8d8ff);
+    L.material.opacity = 0.65 + 0.3 * Math.sin(this.time * 9);
+  }
+
   /** Weapon glows (0.31): the weapon shines in the glow's colour, with a faint ring at the feet. */
   applyGlow(model, id) {
     const steel = model.parts && model.parts.steel;
@@ -4372,6 +4406,7 @@ export class Renderer {
     this.syncSkillAim(); // (0.99.4)
     this.syncIncarnate(world, dt, heroPos); // (0.85) the channel's light, the god rising
     this.syncMiracles(world, dt); // (0.87)
+    this.syncTether(world); // (1.10)
     this.updateParticles(dt);
     this.updateFlashes(dt);
     if (this.portalViews && this.exploreGroup && this.exploreGroup.visible) {

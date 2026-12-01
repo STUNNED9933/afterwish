@@ -95,6 +95,16 @@ export const CREATURES = {
   ashmother: { model: 'e_wolf', height: 3.4, beast: true, tint: 0x5a504a, glow: [0.34, 0.12, 0.02] },
   ondra: { model: 'l_vesper', height: 2.3, tint: 0x7a3038, glow: [0.24, 0.08, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } },
   lookback: { model: 'b_stillness', height: 5.2, tint: 0x4a2a6a, glow: [0.22, 0.1, 0.36] },
+  // (1.10) Act II: the Pale Keep's court in white thread, the Unbound's Spindle Knights, the Drowned Archive's ink
+  unwoven: { model: 'e_glassbound', height: 2.2, tint: 0xe8e0f4, glow: [0.2, 0.14, 0.32] },
+  courtier: { model: 'p_wishling', height: 1.1, float: 0.9, tint: 0xe0d0ff, glow: [0.24, 0.18, 0.4] },
+  spindle: { model: 'e_courtguard', height: 2.5, tint: 0x3a3048, glow: [0.16, 0.06, 0.3] },
+  inkwraith: { model: 'e_wraith', height: 2.6, tint: 0x1a3a40, glow: [0.02, 0.24, 0.22] },
+  clerk: { model: 'e_husk', height: 2.0, tint: 0x3a5a60, glow: [0.02, 0.1, 0.1] },
+  // the Seneschal: Votum's steward in white thread (the Herald was Maren's chamberlain: the same court)
+  seneschal: { model: 'b_herald', height: 3.3, tint: 0xece4f6, glow: [0.26, 0.16, 0.44], kinds: { whoasks: 'cast', unravel: 'cast', doors: 'cast', court: 'bow' } },
+  // Maelis, the Regent of Ash: her own model once it is made (tools/models/roster.json l_maelis); Vesper's frame in grey and ember until then
+  regent: { model: 'l_vesper', height: 2.25, tint: 0x5a5058, glow: [0.3, 0.12, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', due: 'cast', leash: 'cast', unspun: 'cast', fivefold: 'cast', ashfall: 'cast', knights: 'cast', lunge: 'cast', leap: 'cast' } },
 };
 /** Haven's people. */
 export const PEOPLE = {

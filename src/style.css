@@ -1963,3 +1963,58 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .auto-night select { padding: 3px 26px 3px 8px !important; font-size: 13px !important; }
 #auto-night-count { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 8; display: flex; gap: 12px; align-items: center; padding: 8px 10px 8px 16px; border-radius: 8px; background: rgba(10, 13, 22, 0.88); border: 1px solid rgba(242, 200, 96, 0.5); font: 600 14px var(--body); color: var(--bone); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); }
 #auto-night-count b { color: #ffe3a0; }
+
+/* (1.10) The Loom (ui/loom.js) */
+.lm-tab { color: #d8c0ff; }
+.lm-tab.glow { box-shadow: 0 0 0 1px #b98cff, 0 0 12px rgba(185, 140, 255, 0.7); }
+.lm-page { display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; }
+.lm-top { display: flex; align-items: baseline; justify-content: space-between; }
+.lm-top h3 { font: italic 600 26px var(--display); color: #ecdcff; }
+.lm-skein { font-size: 14px; color: var(--muted); }
+.lm-skein b { color: #ffe3a0; font-size: 18px; }
+.lm-step { padding: 14px 16px; border-radius: 10px; background: linear-gradient(135deg, rgba(60, 30, 110, 0.55), rgba(20, 14, 34, 0.7)); border: 1px solid rgba(185, 140, 255, 0.4); display: flex; flex-direction: column; gap: 8px; }
+.lm-step-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; color: #f0e4ff; }
+.lm-lv { font-weight: 700; color: #ffe3a0; }
+.lm-lv small { color: var(--muted); font-weight: 500; }
+.lm-step-n { font-size: 14px; color: var(--bone); }
+.lm-step-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.lm-ms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+.lm-ms li b { display: inline-block; min-width: 26px; color: #b98cff; }
+.lm-ms li.got { color: #ecdcff; }
+.lm-ms li.got b { color: #ffe3a0; }
+.lm-ms li.got::after { content: ' ✓'; color: #7fe0a0; }
+.lm-ms li.far { opacity: 0.55; }
+.lm-note { font-size: 12px !important; }
+.lm-h { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font: 600 14px var(--body); letter-spacing: 0.08em; color: #d8c0ff; margin: 4px 0 0; }
+.lm-h small { color: var(--muted); letter-spacing: 0; font-weight: 500; }
+.lm-bulk { margin-left: auto; font-size: 12px; color: var(--muted); letter-spacing: 0; font-weight: 500; display: flex; gap: 6px; align-items: center; }
+.lm-bulk select { padding: 2px 22px 2px 6px !important; font-size: 12px !important; }
+.lm-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.lm-col { display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
+.lm-skill { font: 600 13px var(--body); color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-sock { min-height: 44px; padding: 6px 7px; border-radius: 6px; font-size: 11.5px; line-height: 1.35; text-align: left; }
+.lm-sock.empty { border: 1px dashed rgba(185, 140, 255, 0.45); color: var(--muted); }
+.lm-sock.shut { border: 1px dashed rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.3); }
+.lm-sock.full { border: 1px solid var(--rc); background: rgba(0, 0, 0, 0.35); color: var(--bone); cursor: pointer; font: inherit; font-size: 11.5px; }
+.lm-sock.full:hover { filter: brightness(1.25); }
+.lm-sum { font-size: 11px; color: #c8b0f0; }
+.lm-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.lm-thread { position: relative; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.32); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); display: flex; flex-direction: column; gap: 5px; }
+.lm-thread.on { box-shadow: inset 0 0 0 1px var(--rc); background: rgba(185, 140, 255, 0.08); }
+.lm-thread.on::after { content: 'Woven'; position: absolute; right: 8px; top: 7px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #b98cff; }
+.lm-tn { font: 600 13px var(--body); }
+.lm-tl { font-size: 12.5px; color: var(--bone); line-height: 1.4; }
+.lm-tb { display: flex; gap: 4px; flex-wrap: wrap; }
+.lm-tb .tiny { padding: 2px 7px; font-size: 11px; }
+/* Immortal and Eternal threads: their own moving edge, threads of light running round */
+.lm-thread.r6, .lm-thread.r7, .lm-sock.full.r6, .lm-sock.full.r7 { border-color: transparent; background: linear-gradient(#141019, #141019) padding-box, linear-gradient(var(--lm-a, 0deg), var(--rc), #ffffff, var(--rc), transparent 70%, var(--rc)) border-box; animation: lm-edge 3s linear infinite; }
+.lm-thread.r7, .lm-sock.full.r7 { background: linear-gradient(#170d14, #170d14) padding-box, conic-gradient(from var(--lm-a, 0deg), #ff3d4f, #ffffff, #b98cff, #ff3d4f) border-box; }
+@property --lm-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes lm-edge { to { --lm-a: 360deg; } }
+@media (max-width: 760px) { .lm-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.float.thread span { color: #e8d8ff; text-shadow: 0 0 8px #b98cff, 0 1px 2px #000; font-weight: 700; }
+.float.skein span { color: #d8c0ff; font-size: 12px; }
+#inv-loom-body { display: block; }
+#inv-loom-body.hidden { display: none; }
+.lm-page { max-width: 900px; margin: 0 auto; }
+.lm-top h3 { letter-spacing: 0.04em; text-transform: none; font: italic 600 28px var(--display); color: #ecdcff; margin: 0; }

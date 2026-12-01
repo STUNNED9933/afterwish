@@ -4,6 +4,7 @@ import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
+import { threadName } from './sim/loom.js'; // (1.10)
 import { zenithEssencePerKill, World } from './sim/world.js';
 import { trialWeek, weekIndexAt, buildTrialWorld, defaultBuild, validateBuild, trialScore, trialFinished, cleanCommand, TWISTS, WEEKLY_REWARD, bestTitle } from './sim/trial.js';
 import { SIM_VERSION } from './sim/version.js';
@@ -1459,7 +1460,7 @@ function start(hot = {}) {
       const bLocked = m.beyond && (!world.beyondOpen(p) || (p.beyond || 0) < m.beyond); // (1.8) Beyond's contracts
       if (m.beyond && !world.beyondOpen(p)) continue;
       const locked = (m.unlock && world.questState(m.unlock) !== 'done') || bLocked;
-      const known = id === 'glade' || m.bossOnly || (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id));
+      const known = id === 'glade' || m.bossOnly || m.act2 || (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id)); // (1.10) Act II's maps are reached by the Waygate
       if (m.unlock && locked && !world.questState(m.unlock)) continue; // (the Tear: unseen until the Telling Glass is on its way)
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1535,6 +1536,8 @@ function start(hot = {}) {
     if (r.skill) parts.push(`${r.skill} skill points`);
     if (r.fragments) parts.push(`<span style="color:${RARITIES[6].color}">${r.fragments} Immortal Fragments</span>`);
     if (r.dust) parts.push(`${r.dust} Wishdust`);
+    if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.skein) parts.push(`${QUESTS[id].reward.skein} Skeins`); // (1.10)
+    if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.thread) parts.push('a Thread');
     const q = QUESTS[id];
     if (q.reward.unique && q.reward.unique[world.cls]) parts.push(`<span style="color:${RARITIES[6].color}">Edric's Sword (unique)</span>`);
     if (r.ember) parts.push(`<span style="color:#ff8a4a">+${r.ember} Ember, kept through every rebirth</span>`);
@@ -7009,6 +7012,62 @@ function start(hot = {}) {
       case 'bountyStep': // (1.9.48) a tracked job moves
         if (hud.isTracked('b:' + ev.text)) { hud.progress('b:' + ev.text, ev.text, ev.n, ev.need); sfx.questTick(); }
         break;
+      // (1.10) the Loom, and Act II's tricks
+      case 'threadFound': {
+        const t = { k: ev.k, k2: ev.k2, r: ev.r };
+        const nm = threadName(t, RARITIES[ev.r].name);
+        hud.feedText(`<span style="color:${RARITIES[ev.r].color}">${nm}</span> found. Weave it in the Loom (your gear).`);
+        if (ev.r >= 6) sfx.eternal(); else sfx.pickup(Math.min(5, ev.r + 1));
+        if (ev.x != null) hud.float(renderer, ev.x, 2.6, ev.z, '❋ Thread', 'word thread');
+        if (mode === 'gear') inventory.render(world);
+        break;
+      }
+      case 'skeinFound':
+        if (ev.x != null && ev.n > 0) hud.float(renderer, ev.x, 2.2, ev.z, `+${ev.n} Skein${ev.n === 1 ? '' : 's'}`, 'word skein');
+        break;
+      case 'loomOpen':
+        hud.banner('The Loom', ev.sockets ? `Threads can be woven onto each skill (${ev.sockets} a skill). Dimension Step can be lengthened up to level ${ev.cap}. Open your gear, and choose the Loom.` : `Dimension Step can be lengthened, up to level ${ev.cap}. Open your gear, and choose the Loom.`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'stepLonger':
+        sfx.levelUp();
+        hud.banner(`Dimension Step: level ${ev.lv}`, `Each Step now deals ${ev.secs} seconds of your boss damage.${ev.milestones && ev.milestones.length ? ` New: ${ev.milestones.join(', ')}.` : ''}`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'loomShort':
+        sfx.denied();
+        hud.feedText(ev.capped ? 'The Step is as long as the story allows for now.' : `Not enough Skeins: ${ev.need.toLocaleString()} needed, ${ev.have.toLocaleString()} in hand.`);
+        break;
+      case 'loomFull':
+        sfx.denied();
+        hud.feedText(`${ev.slot.toUpperCase()} has no free socket (${ev.sockets} a skill for now). Take a thread off it first.`);
+        break;
+      case 'threadWoven':
+      case 'threadUnwoven':
+      case 'threadLock':
+        sfx.ui();
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'threadsUnravelled':
+        sfx.scrapSoft();
+        hud.feedText(`Unravelled ${ev.n} thread${ev.n === 1 ? '' : 's'}: +${ev.skein.toLocaleString()} Skeins.`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'tether':
+        sfx.denied();
+        hud.feedText('A thread binds you! Run until it snaps, or cut it with <kbd>V</kbd>.');
+        break;
+      case 'tetherEnd':
+        if (ev.why === 'snap' || ev.why === 'cut') { sfx.parry(false); hud.feedText(ev.why === 'cut' ? 'The Step cuts the thread.' : 'The thread snaps.'); }
+        break;
+      case 'gaugeStolen':
+        sfx.denied();
+        hud.feedText(`${ev.by} takes ${ev.n}% of your Dimension Step gauge. Parry the next one!`);
+        break;
+      case 'gaugeWon':
+        sfx.parry(true);
+        hud.feedText(`Parried! You take ${ev.n}% of Dimension Step's gauge from ${ev.from}.`);
+        break;
       case 'bountiesClaimed': // (1.9.48)
         if (ev.n > 1) hud.feedText(`Took the rewards for ${ev.n} jobs.`);
         if (mode === 'talk') renderTalk();
@@ -7266,6 +7325,7 @@ function start(hot = {}) {
       case 'mapChange':
         if (world.map && world.map.id === KEEP.map) applyNow({ type: 'keepClock', now: Date.now() }); // (0.81) Faith that came in while away (online, the server's clock)
         if (world.map && world.map.id === 'glade' && !world.questState('l_wake')) later(2200, () => playMoment('arrive:glade')); // (1.7) the first time through the crack
+        if (world.map && world.map.id === 'palekeep' && ['active', 'ready'].includes(world.questState('l2_keep'))) later(1800, () => playMoment('arrive:palekeep')); // (1.10) the first time into the Pale Keep
         $('rift-home').classList.add('hidden'); // (0.58)
         $('ring-bank').classList.add('hidden');
         if (world.mode === 'arena') {

@@ -101,7 +101,7 @@ export function installTerrain() {
 /** Metres of rise for each look (0: flat). */
 const AMP = {
   town: 1.2, forest: 2.4, meadow: 1.8, swamp: 0.7, ash: 2.0, keep: 0.8, frost: 2.8, desert: 2.6, fungal: 1.8, storm: 3.0,
-  volcano: 2.4, astral: 0, deepash: 1.4, drowned: 0.8, rootdeep: 1.5, choir: 0, caelum: 0, quiet: 0, shattered: 1.8, glass: 1.0,
+  volcano: 2.4, astral: 0, deepash: 1.4, drowned: 0.8, rootdeep: 1.5, choir: 0, caelum: 0, pale: 0, quiet: 0, shattered: 1.8, glass: 1.0,
 };
 /** How the land rolls: 'roll' (round hills), 'ridge' (sharp crests: cliffs, passes), 'dune' (one steep face). */
 const SHAPE = { storm: 'ridge', frost: 'ridge', volcano: 'ridge', ash: 'ridge', desert: 'dune' };

@@ -8,6 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
+import { STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
@@ -185,6 +186,8 @@ function nmOpen(save) {
   return !!save && ((save.tierMax || 0) >= NIGHTMARE_TIER || Object.keys(save.nightmareKills || {}).length > 0);
 }
 
+/** (1.10) The four skills threads are woven on. */
+const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
 const KEEP_AUTO = { wait: 8 };
 
@@ -627,6 +630,7 @@ export class World {
       sticker: null, // (1.9) { id, until } over their head
       beyondExp: Math.max(0, Math.floor(Number(save?.beyondExp) || 0)),
       beyondPts: Math.max(0, Math.floor(Number(save?.beyondPts) || 0)), // (1.8) for skill ranks past 20
+      ...cleanLoom(save), // (1.10) the Loom: Dimension Step's level, Skeins, Threads and what is woven where
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
       tierMax: nmOpen(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(TOP_TIER, save?.tierMax ?? 1)), // (1.9.25) VI: The Unmade on V, or Nightmare wins already
       worldTier: Math.max(1, Math.min(nmOpen(save) ? NIGHTMARE_TIER : save?.tierMax ?? 1, save?.worldTier ?? 1)), // (1.9.25) up to VI where it is open
@@ -794,6 +798,19 @@ export class World {
     // (1.9.15) Fellowship: the account's other heroes, by their levels
     const fel = this.trial ? 0 : fellowshipBonus(this.player.fellows, this.cls);
     if (fel > 0) { m.adPct += fel; m.hpPct += fel; }
+    // (1.10) the Loom's threads, woven on Q W E R (never in the Weekly Echo: its build is fixed)
+    m.threadFx = null;
+    if (!this.trial && this.player.loom && this.player.loom.open) {
+      const sums = wovenSums(this.player);
+      for (const sl of SLOT4) {
+        const t = sums[sl];
+        if (!t || !Object.keys(t).length) continue;
+        if (t.keen) m[sl + 'Dmg'] = (m[sl + 'Dmg'] ?? 1) * (1 + t.keen / 100);
+        if (t.swift) m[sl + 'Cd'] = (m[sl + 'Cd'] ?? 1) * (1 - Math.min(60, t.swift) / 100);
+        if (t.wide) { m[sl + 'Radius'] = (m[sl + 'Radius'] || 1) * (1 + t.wide / 100); m[sl + 'Range'] = (m[sl + 'Range'] || 1) * (1 + t.wide / 100); }
+        (m.threadFx || (m.threadFx = {}))[sl] = t;
+      }
+    }
     this.mods = m;
   }
 
@@ -921,6 +938,12 @@ export class World {
       festival: JSON.parse(JSON.stringify(p.festival || {})), // (1.9.4)
       beyondExp: p.beyondExp || 0,
       beyondPts: p.beyondPts || 0,
+      stepLv: p.stepLv || 0, // (1.10) the Loom
+      skein: p.skein || 0,
+      threads: (p.threads || []).map((t) => Object.assign({}, t)),
+      woven: JSON.parse(JSON.stringify(p.woven || {})),
+      threadN: p.threadN || 0,
+      loom: Object.assign({}, p.loom || {}),
       tierMax: p.tierMax,
       worldTier: p.worldTier,
       riftMax: p.riftMax,
@@ -1048,6 +1071,11 @@ export class World {
       else if (c.type === 'keepLearn') this.keepLearn(c.id, c.skill, c.slot);
       else if (c.type === 'keepRaids') this.keepRaidsSet(c.on); // (0.86)
       else if (c.type === 'keepAutoNight') this.keepAutoNightSet(c); // (1.9.53)
+      else if (c.type === 'loomStep') this.loomLengthen(c.n); // (1.10) the Loom
+      else if (c.type === 'loomWeave') this.loomWeave(Math.floor(Number(c.id)), c.slot);
+      else if (c.type === 'loomUnweave') this.loomUnweave(Math.floor(Number(c.id)));
+      else if (c.type === 'loomUnravel') this.loomUnravel(c.ids);
+      else if (c.type === 'loomLock') this.loomLock(Math.floor(Number(c.id)));
       else if (c.type === 'keepDismiss') this.keepDismiss(c.id);
       else if (c.type === 'keepBless') this.keepBless(c.id);
       else if (c.type === 'keepTrade') this.keepTrade(c.dir, c.n); // (0.96) n lots at once
@@ -3651,12 +3679,22 @@ export class World {
       if (p.sticker && this.time >= p.sticker.until) p.sticker = null;
     }
     if (this.player.limitT > 0) return this.stepLimit(dt); // (1.8) Dimension Step: nothing else, until it lands
+    if (this.player.echoQ && this.player.echoQ.length) {
+      // (1.10) Echo threads: hits coming again, softer
+      const q = this.player.echoQ;
+      while (q.length && q[0].at <= this.time) {
+        const it = q.shift();
+        const e = this.enemyById(it.id);
+        if (e && !e.dead) this.hitEnemy(e, Math.max(1, it.dmg), { source: 'echo', echo: true, raw: true, canCrit: false });
+      }
+    }
+    if (this.player.tether) this.stepTether(dt); // (1.10)
     if (this.player.limitFight > 0) {
       // (1.8) the gauge rises while you are fighting
       const p = this.player;
       p.limitFight -= dt;
       if ((p.limit || 0) < 100 && !p.dead) {
-        p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.perSec * dt);
+        p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.perSec * dt * stepGauge(p.stepLv)); // (1.10) faster with the Step's level
         if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
       }
     }
@@ -4048,7 +4086,7 @@ export class World {
     }
 
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.channel ? 1 - p.channel.slow : 1); // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1); // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -4277,7 +4315,7 @@ export class World {
         }
         this.emit('parry', { perfect, x: p.x, z: p.z, srcId: src ? src.id : null, projectile: !!proj });
         if ((p.limit || 0) < 100 && this.limitOpen()) {
-          p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.parry * (perfect ? 1.5 : 1)); // (1.8) Dimension Step's gauge
+          p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.parry * (perfect ? 1.5 : 1) * stepGauge(p.stepLv)); // (1.8) Dimension Step's gauge
           if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
         }
         this.addReckoning(1);
@@ -4875,21 +4913,62 @@ export class World {
     return !!st && (st.s === 'done' || st.s === 'ready');
   }
 
+  /**
+   * (1.10) Held by a thread: it drains you every half second, slows you and reels you in, until you run it to breaking
+   * (past its snap length), it runs out, its maker falls, or you cut it with Dimension Step.
+   */
+  stepTether(dt) {
+    const p = this.player, T = p.tether;
+    const src = this.enemyById(T.src);
+    T.t -= dt;
+    if (!src || src.dead || p.dead || T.t <= 0 || this.mode !== 'explore') {
+      p.tether = null;
+      this.emit('tetherEnd', { why: 'gone' });
+      return;
+    }
+    const d = dist(p.x, p.z, src.x, src.z);
+    if (d > T.snap) {
+      p.tether = null;
+      this.emit('tetherEnd', { why: 'snap', x: p.x, z: p.z, ex: src.x, ez: src.z });
+      return;
+    }
+    // reeled in, a little at a time
+    if (d > src.radius + 2) {
+      const k = Math.min(T.reel * dt, d - src.radius - 2) / d;
+      const c = this.clampToArena(p.x + (src.x - p.x) * k, p.z + (src.z - p.z) * k, p.radius);
+      p.x = c.x;
+      p.z = c.z;
+    }
+    T.tick += dt;
+    if (T.tick >= 0.5) {
+      T.tick -= 0.5;
+      this.hitPlayer(T.dmg * 0.25, { parryable: false, src, blowPct: 0.02, noParry: true });
+    }
+  }
+  /** (1.10) Is the hero held by a thread (slowed while it lasts)? */
+  tethered(p = this.player) {
+    return !!p.tether;
+  }
+
   /** (1.8) V with a full gauge: time stops, strings to every foe near you (the closest first), and you step. */
   limitBreak() {
     if (this.surgeOn()) return this.eventSurge(); // (1.9.47) in an event, V is its own power
     const p = this.player, L = CONFIG.LIMIT;
     if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead || p.limitT > 0) return;
+    // (1.10) a longer Step reaches further, and more foes
+    const all = stepHas(p.stepLv, 'all'), far = stepHas(p.stepLv, 'reach');
+    const R = all ? 30 : far ? 18 : L.radius, most = all ? 99 : far ? 16 : L.max;
     const marks = this.enemies
-      .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= L.radius + e.radius)
+      .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= R + e.radius)
       .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z) || a.id - b.id)
-      .slice(0, L.max);
+      .slice(0, most);
     if (!marks.length) {
       this.emit('limitEmpty', { x: p.x, z: p.z });
       return;
     }
     p.limit = 0;
     p.limitT = L.dur;
+    if (p.tether) { p.tether = null; this.emit('tetherEnd', { why: 'cut', x: p.x, z: p.z }); } // (1.10) the Step cuts any thread on you
     p.limitFrom = { x: p.x, z: p.z };
     p.limitMarks = marks.map((e) => e.id);
     p.limitHop = 0;
@@ -4978,8 +5057,9 @@ export class World {
         // (1.9.47) anything that is not a boss is cut down, on every tier, Nightmare too
         this.hitEnemy(e, Math.max(1, e.hp + (e.shield || 0)), { source: 'limit', limit: true, canCrit: false, raw: true, execute: true });
       } else {
-        const cut = (bossRate * L.bossSecs) / L.cuts;
+        const cut = (bossRate * stepSecs(P.stepLv)) / L.cuts; // (1.10) longer with each level the Loom gives it
         for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut, { source: 'limit', limit: true, canCrit: false, raw: true });
+        if (!e.dead && stepHas(P.stepLv, 'held')) this.stun(e, 1.5); // (1.10) The Held Moment
       }
       if (e.dmgFrom && e.dmgFrom[this.cur.pid] != null) e.dmgFrom[this.cur.pid] += L.dur; // (its damage a minute: the stopped moment doesn't count)
       if (e.nmCalib) e.nmCalib.last = -1; // (nor in its measure of your pace)
@@ -5556,6 +5636,10 @@ export class World {
       } else if (kind === 'ending' && g.ending) {
         hit = true;
         st.n = 1;
+      } else if (kind === 'weave' && g.weave) {
+        // (1.10) the Loom: a thread woven onto a skill
+        hit = true;
+        st.n = 1;
       } else if (kind === 'read' && (g.read || g.sign || g.signs)) {
         hit = true;
         st.n = Math.min(this.questNeed(q), this.signsFor(g));
@@ -5600,6 +5684,7 @@ export class World {
     const r = this.questReward(id);
     const was = p.quests[id] || {};
     p.quests[id] = { s: 'done', n: this.questNeed(q) };
+    this.loomUnlocks(id); // (1.10) Act II opens the Loom a step at a time
     if (q.perTier) p.quests[id].tiers = [...new Set([...(was.tiers || []), was.tier || this.worldTier()])]; // (0.58)
     if (q.act3 && p.rebirth) {
       // (0.54) Act III stays done through rebirth, and opens the next Depth for good
@@ -5628,6 +5713,8 @@ export class World {
     p.skillPoints += r.skill;
     if (r.fragments) this.giveMisc('fragment', r.fragments); // (0.58) Immortal Fragments
     if (r.dust) p.dust += r.dust;
+    if (q.reward && q.reward.skein) this.giveSkein(q.reward.skein, p.x, p.z); // (1.10) the Loom's
+    if (q.reward && q.reward.thread) this.giveThread(q.reward.thread, p.x, p.z, true);
     let item = null;
     if (r.item !== null) {
       // Gear of your own level (within reason), so a quest handed in late is still worth having.
@@ -7821,6 +7908,114 @@ export class World {
     if (!A.on && this.tide && this.tide.autoNext) this.tide.autoNext = null;
     this.emit('keepAutoNightSet', { on: A.on, stop: A.stop, stars: A.stars });
   }
+  // =========================================================================
+  // The Loom (1.10, Chapter 2 Act II: sim/loom.js)
+  // =========================================================================
+  /** What Act II's story has opened: the Loom, its cap on the Step, sockets per skill. Kept through rebirths. */
+  loomUnlocks(id) {
+    const p = this.player;
+    const L = p.loom || (p.loom = { open: false, sockets: 0, cap: 0 });
+    let changed = false;
+    for (const [q, cap] of STEP.capBy) if (q === id && cap > L.cap) { L.cap = cap; L.open = true; changed = true; }
+    for (const [q, n] of LOOM_SOCKETS) if (q === id && n > L.sockets) { L.sockets = n; L.open = true; changed = true; }
+    if (changed) {
+      this.recalcMods();
+      this.emit('loomOpen', { cap: L.cap, sockets: L.sockets });
+    }
+  }
+  /** Lengthen the Step `n` levels (as many as the Skeins and the cap allow). */
+  loomLengthen(n = 1) {
+    const p = this.player, L = p.loom;
+    if (!L || !L.open) return;
+    let k = 0;
+    const want = Math.max(1, Math.min(STEP.max, Math.floor(Number(n) || 1)));
+    while (k < want && p.stepLv < L.cap && p.skein >= stepCost(p.stepLv + 1)) {
+      p.skein -= stepCost(p.stepLv + 1);
+      p.stepLv++;
+      k++;
+    }
+    if (!k) return this.emit('loomShort', { need: p.stepLv >= L.cap ? 0 : stepCost(p.stepLv + 1), have: p.skein, capped: p.stepLv >= L.cap });
+    const ms = STEP.milestones.filter((m) => m.at > p.stepLv - k && m.at <= p.stepLv).map((m) => m.name);
+    this.emit('stepLonger', { lv: p.stepLv, secs: stepSecs(p.stepLv), n: k, milestones: ms });
+  }
+  /** Weave thread `id` onto a skill (taking it off wherever else it was). */
+  loomWeave(id, slot) {
+    const p = this.player, L = p.loom;
+    if (!L || !L.open || !SLOT4.has(slot) || !L.sockets) return;
+    const t = (p.threads || []).find((x) => x.id === id);
+    if (!t) return;
+    for (const sl of SLOT4) p.woven[sl] = (p.woven[sl] || []).filter((x) => x !== id);
+    if (p.woven[slot].length >= L.sockets) return this.emit('loomFull', { slot, sockets: L.sockets });
+    p.woven[slot].push(id);
+    this.recalcMods();
+    this.emit('threadWoven', { id, slot, k: t.k, r: t.r });
+    this.questEvent('weave');
+  }
+  loomUnweave(id) {
+    const p = this.player;
+    for (const sl of SLOT4) if (p.woven && p.woven[sl]) p.woven[sl] = p.woven[sl].filter((x) => x !== id);
+    this.recalcMods();
+    this.emit('threadUnwoven', { id });
+  }
+  /** Unravel threads into Skeins (never one woven or locked). */
+  loomUnravel(ids) {
+    const p = this.player;
+    const want = new Set((Array.isArray(ids) ? ids : [ids]).map((x) => Math.floor(Number(x))));
+    const woven = new Set(Object.values(p.woven || {}).flat());
+    let got = 0, n = 0;
+    p.threads = (p.threads || []).filter((t) => {
+      if (!want.has(t.id) || woven.has(t.id) || t.lock) return true;
+      got += UNRAVEL[t.r] || 0;
+      n++;
+      return false;
+    });
+    if (!n) return;
+    p.skein += got;
+    this.emit('threadsUnravelled', { n, skein: got });
+  }
+  loomLock(id) {
+    const t = (this.player.threads || []).find((x) => x.id === id);
+    if (t) { t.lock = !t.lock; this.emit('threadLock', { id, lock: t.lock }); }
+  }
+  /** A thread found (`kind` a key of THREAD_DROP); a full bag unravels the least of them. */
+  giveThread(kind, x, z, sure = false) {
+    const p = this.player, D = THREAD_DROP[kind];
+    if (!D || this.trial || (!sure && this.rng() >= D.chance)) return null;
+    const t = rollThread(() => this.rng(), p.threadN++, D);
+    p.threads.push(t);
+    if (p.threads.length > THREAD_BAG) {
+      // the bag is full: the least of the unwoven, unlocked ones comes apart into Skeins
+      const woven = new Set(Object.values(p.woven || {}).flat());
+      const spare = p.threads.filter((o) => !woven.has(o.id) && !o.lock).sort((a, b) => a.r - b.r || a.id - b.id)[0];
+      if (spare) {
+        p.threads = p.threads.filter((o) => o !== spare);
+        p.skein += UNRAVEL[spare.r] || 0;
+      }
+    }
+    this.emit('threadFound', { id: t.id, k: t.k, k2: t.k2, r: t.r, x, z });
+    return t;
+  }
+  giveSkein(n, x, z) {
+    if (!(n > 0) || this.trial) return;
+    this.player.skein += n;
+    this.emit('skeinFound', { n, x, z });
+  }
+  /** What a kill pays from the Loom: Act II's foes and bosses, and Nightmare bosses once the Loom is open. */
+  loomDrops(e) {
+    const p = this.player;
+    if (this.mode !== 'explore' || this.trial || e.def.summon || e.noLoot) return;
+    const M = this.map && MAPS[this.map.id];
+    const nmBoss = e.def.boss && this.worldTier() === NIGHTMARE_TIER && p.loom && p.loom.open;
+    if (e.type === 'regent') { this.giveSkein(SKEIN_DROP.regent, e.x, e.z); this.giveThread('regent', e.x, e.z); return; }
+    if (e.type === 'seneschal') { this.giveSkein(SKEIN_DROP.boss, e.x, e.z); this.giveThread('boss', e.x, e.z); return; }
+    if (nmBoss) { this.giveSkein(SKEIN_DROP.nightmare, e.x, e.z); this.giveThread('nightmare', e.x, e.z); return; }
+    if (!M || !M.act2) return;
+    if (e.elite || e.rare) { this.giveSkein(SKEIN_DROP.elite, e.x, e.z); this.giveThread('elite', e.x, e.z); return; }
+    const S = SKEIN_DROP.mob;
+    if (this.rng() < S.chance) this.giveSkein(S.min + Math.floor(this.rng() * (S.max - S.min + 1)), e.x, e.z);
+    this.giveThread('mob', e.x, e.z);
+  }
+
   /** (1.9.53) After a Night held: the next one to call by itself, or why not (null when Keep going is off). */
   autoNightAfter(L, starCount) {
     const A = this.player.keep.autoNight;
@@ -11321,6 +11516,11 @@ export class World {
       tele.kind = 'circle';
       tele.radius = 1.4;
       tele.offset = 0;
+    } else if (atk.shape === 'tether') {
+      // (1.10) a thread from it to you, drawn as a thin line
+      tele.kind = 'rect';
+      tele.length = Math.min(atk.snap || 15, dist(p.x, p.z, e.x, e.z) + 1);
+      tele.width = 0.45;
     } else if (atk.shape === 'rect') {
       tele.length = atk.length;
       tele.width = atk.width;
@@ -11496,6 +11696,24 @@ export class World {
       const ap = dAtan2(p.z - e.z, p.x - e.x);
       hit = d <= atk.range + p.radius * 0.5 && (d < e.radius + p.radius || Math.abs(angDiff(ap, a)) <= atk.angle / 2 + 0.15);
       this.emit('strike', { id: e.id, shape: 'arc', x: e.x, z: e.z, dir: a, range: atk.range, angle: atk.angle, parryable: atk.parryable });
+    } else if (atk.shape === 'rain' && atk.lattice) {
+      // (1.10) the floor comes apart under you in a lattice: one half of the tiles, then the other
+      const Lt = atk.lattice, n = Lt.n, c = Lt.cell;
+      const cells = [];
+      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) cells.push([i, j]);
+      const share = nightmareBlow(atk.windup) / 2;
+      for (const [i, j] of cells) {
+        const half = (i + j) & 1; // 0: the first to go, 1: a beat later
+        const at = this.clampToArena(p.x + i * c, p.z + j * c, 0.5);
+        this.falls.push({ x: at.x, z: at.z, r: atk.radius, t: -half * Lt.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: share, lattice: true });
+      }
+      this.emit('unravel', { id: e.id, x: p.x, z: p.z, n, cell: c, fx: atk.fx || null });
+    } else if (atk.shape === 'tether') {
+      // (1.10) a thread binds you to it, if you are within reach as it lands (run it to breaking, or cut it with V)
+      if (dist(p.x, p.z, e.x, e.z) <= (atk.snap || 15) && !p.dead && !(p.limitT > 0)) {
+        p.tether = { src: e.id, t: atk.hold || 7, tick: 0, dmg: atk.dmg * e.dmgMult, level: e.level, snap: atk.snap || 15, reel: atk.reel || 1, fx: atk.fx || null };
+        this.emit('tether', { id: e.id, x: e.x, z: e.z, tx: p.x, tz: p.z, fx: atk.fx || null, hold: p.tether.t });
+      } else this.emit('strike', { id: e.id, shape: 'beam', x: e.x, z: e.z, dir: a, length: atk.snap || 15, width: 0.45, parryable: false, fx: atk.fx || null });
     } else if (atk.shape === 'rain') {
       const vx = (p.x - p.px) / CONFIG.TICK, vz = (p.z - p.pz) / CONFIG.TICK;
       const ld = dist(p.x, p.z, e.x, e.z);
@@ -11618,6 +11836,18 @@ export class World {
     if (hit) {
       const res = this.hitPlayer(atk.dmg * e.dmgMult, { parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) });
       if (atk.chill && res === 'hit') p.chillT = Math.max(p.chillT || 0, atk.chill);
+      if (atk.steal && this.limitOpen() && !(p.limitT > 0)) {
+        // (1.10) the crown's due: landed, it takes a share of your Dimension Step's gauge; parried, you take it from her
+        if (res === 'hit') {
+          const took = Math.min(p.limit || 0, atk.steal);
+          p.limit = (p.limit || 0) - took;
+          if (took > 0) this.emit('gaugeStolen', { n: Math.round(took), by: e.def.name, x: p.x, z: p.z });
+        } else if (res === 'parried') {
+          p.limit = Math.min(100, (p.limit || 0) + atk.steal);
+          this.emit('gaugeWon', { n: atk.steal, from: e.def.name, x: p.x, z: p.z });
+          if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
+        }
+      }
       if (atk.seal && res === 'hit' && p.lastSlot) {
         // (0.54) Unasked, Forget, Enough: the last skill you used is sealed for a while
         p.sealSlot = p.lastSlot;
@@ -11680,7 +11910,8 @@ export class World {
     if (!opts.limit && !(p.limitT > 0) && (p.limit || 0) < 100 && this.limitOpen()) {
       // (1.8) Dimension Step's gauge: a share of your power with every hit, a little more on a boss
       const L = CONFIG.LIMIT;
-      p.limit = Math.min(100, (p.limit || 0) + Math.min(L.hitCap, (L.perHit * base) / Math.max(1, p.stats.ad)) * (e.def.boss ? 1 + L.boss : 1));
+      const tf = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) Kindle
+      p.limit = Math.min(100, (p.limit || 0) + Math.min(L.hitCap, (L.perHit * base) / Math.max(1, p.stats.ad)) * (e.def.boss ? 1 + L.boss : 1) * stepGauge(p.stepLv) * (tf && tf.kindle ? 1 + tf.kindle / 100 : 1));
       p.limitFight = L.combat;
       if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
     }
@@ -11697,7 +11928,8 @@ export class World {
       if (p.cd.e > 0) p.cd.e = Math.max(0, p.cd.e - this.mods.tailwindCdr * k);
     }
     let crit = false;
-    const chance = p.stats.crit + (opts.critBonus || 0);
+    const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
+    const chance = p.stats.crit + (opts.critBonus || 0) + (tfx && tfx.sure ? tfx.sure : 0);
     if (opts.canCrit !== false && (opts.forceCrit || this.rng() < chance / 100)) {
       dmg *= this.critMultiplier(opts.critBonus || 0);
       crit = true;
@@ -11747,6 +11979,18 @@ export class World {
         if (oath === OATH.shadowdancer && opts.source === 'w' && this.kit.w && this.kit.w.type === 'kunai') dmg *= oath.kunai;
       }
       if (im.wBurning > 0 && opts.source === 'w' && e.burnT > 0) dmg *= 1 + im.wBurning; // (0.70) Ember Brand
+      if (tfx && tfx.ruin && (e.def.boss || e.elite)) dmg *= 1 + tfx.ruin / 100; // (1.10) Ruin
+      if (e.fray) {
+        // (1.10) Sever: a boss frayed by your threads takes more from everything you do
+        const fr = e.fray[this.cur.pid];
+        if (fr && fr.n > 0 && fr.t > this.time) dmg *= 1 + FRAY * fr.n;
+      }
+      if (tfx && tfx.sever && e.def.boss && !opts.dot) {
+        const fr = (e.fray || (e.fray = {}))[this.cur.pid] || (e.fray[this.cur.pid] = { n: 0, t: 0 });
+        if (fr.t < this.time) fr.n = 0;
+        fr.n = Math.min(tfx.sever, fr.n + 1);
+        fr.t = this.time + 10;
+      }
       if (im.oathDmg > 0 && this.frenzyActive(p)) dmg *= 1 + im.oathDmg; // (0.71.2) Oathsworn, Oathblood Signet
       if (im.qFar > 0 && opts.source === 'q' && dist(p.x, p.z, e.x, e.z) > 10) dmg *= 1 + im.qFar; // Bullseye Loop
       if (im.pctHp && !opts.dot && (opts.source === 'q' || opts.source === 'w' || opts.source === 'e' || opts.source === 'r')) {
@@ -11857,6 +12101,11 @@ export class World {
     }
     {
       const real = Math.min(dmg, Math.max(0, e.hp));
+      if (tfx && tfx.echo && !opts.echo && !opts.dot && real > 0 && this.rng() < tfx.echo / 100) {
+        // (1.10) Echo: the hit comes again, softer, half a second later
+        (p.echoQ || (p.echoQ = [])).push({ id: e.id, dmg: dmg * ECHO.share, at: this.time + ECHO.delay });
+        if (p.echoQ.length > 40) p.echoQ.shift();
+      }
       // (1.9.29) for the damage-a-second measure: the most done to any one enemy this moment (a boss is one enemy;
       // a skill that hits a whole pack doesn't count the pack)
       this.noteDamage(e, dmg, real, !!opts.limit); // (1.9.31) its full weight
@@ -12186,6 +12435,7 @@ export class World {
         this.emit('streak', { n: p.streak, pct: Math.round(p.streak * CONFIG.STREAK_LOOT * 100) });
       }
     }
+    this.loomDrops(e); // (1.10) Skeins and Threads
     this.questEvent('kill', e);
   }
 

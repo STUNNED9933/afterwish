@@ -1,0 +1,175 @@
+// (1.10) Chapter 2, Act II: the Loom (docs/design/chapter-2-act-ii.md).
+//  - Lengthening the Step: Dimension Step levels, paid in Skeins. Each level adds seconds of your own measured boss
+//    damage to every Step (30 at level 0, 480 at 50), and some levels change how it works.
+//  - Threads: technique remembered, woven onto a skill (Q W E R), Common to Eternal. Unravel the ones you won't use
+//    into Skeins.
+// Pure rules and numbers: no world state here (world.js applies them). Deterministic: no Math.pow/log at run time
+// (the sim must give the same answer in every browser), so the tables are worked out once, below, with plain loops.
+
+/** Rarity names and colours are the gear's (items.js RARITIES); 7 is Eternal. */
+export const THREAD_RARITY_MAX = 7;
+
+export const STEP = {
+  base: 30, // seconds of your boss damage in a Step, at level 0 (CONFIG.LIMIT.bossSecs)
+  per: 0.3, // and this much more of it for each level (level 50: 30 * 16 = 480 s)
+  max: 50, // the most there is (the story's cap is lower until the Regent falls)
+  capBy: [['l2_seneschal', 20], ['l2_regent', 50]], // the cap, by Act II's story
+  costBase: 15, // Skeins for level 1 is 15 * 1.1; each level after costs 10% more (rounded)
+  costGrow: 1.1,
+  milestones: [
+    { at: 10, id: 'quick', name: 'Quickened', desc: 'the gauge fills 25% faster' },
+    { at: 20, id: 'reach', name: 'Long Strings', desc: 'reaches 18 m and up to 16 foes (from 14 m and 12)' },
+    { at: 30, id: 'held', name: 'The Held Moment', desc: 'a boss stays held, still, for 1.5 s after the Step' },
+    { at: 40, id: 'quick2', name: 'Quickened Again', desc: 'the gauge fills a further 25% faster' },
+    { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'the Step reaches every foe within 30 m, with no limit on how many' },
+  ],
+};
+
+// cost of each level, worked out once with a loop (no Math.pow in the sim)
+const COSTS = [0];
+{
+  let c = STEP.costBase;
+  for (let lv = 1; lv <= STEP.max; lv++) {
+    c *= STEP.costGrow;
+    COSTS.push(Math.round(c));
+  }
+}
+/** Skeins to go from `lv - 1` to `lv`. */
+export const stepCost = (lv) => COSTS[Math.max(1, Math.min(STEP.max, lv))];
+/** Seconds of your measured boss damage in each Step at this level. */
+export const stepSecs = (lv) => STEP.base * (1 + STEP.per * Math.max(0, Math.min(STEP.max, lv || 0)));
+/** Has this level reached the milestone `id`? */
+export const stepHas = (lv, id) => STEP.milestones.some((m) => m.id === id && (lv || 0) >= m.at);
+/** How much faster the gauge fills at this level. */
+export const stepGauge = (lv) => 1 + (stepHas(lv, 'quick') ? 0.25 : 0) + (stepHas(lv, 'quick2') ? 0.25 : 0);
+
+/** The Loom's cap and sockets, by Act II's story (kept through rebirths: see cleanLoom). */
+export const LOOM_SOCKETS = [['l2_loom', 1], ['l2_ink', 2], ['l2_regent', 3]];
+
+/** Thread kinds: `from` the lowest rarity it comes in; `v` its value by rarity (Common..Eternal; null below `from`). */
+export const THREADS = {
+  keen: { name: 'Keen', from: 0, unit: '%', v: [6, 8, 11, 14, 18, 23, 30, 40], desc: (x) => `+${x}% damage` },
+  swift: { name: 'Swift', from: 0, unit: '%', v: [3, 4, 5, 6, 8, 10, 12, 15], desc: (x) => `−${x}% cooldown` },
+  wide: { name: 'Wide', from: 0, unit: '%', v: [5, 7, 9, 12, 15, 19, 24, 30], desc: (x) => `+${x}% reach and size` },
+  sure: { name: 'Sure', from: 0, unit: '', v: [3, 4, 6, 8, 10, 13, 16, 20], desc: (x) => `+${x} crit chance` },
+  kindle: { name: 'Kindle', from: 2, unit: '%', v: [null, null, 10, 14, 18, 24, 30, 38], desc: (x) => `its hits fill Dimension Step's gauge ${x}% more` },
+  echo: { name: 'Echo', from: 3, unit: '%', v: [null, null, null, 10, 13, 17, 22, 28], desc: (x) => `${x}% of its hits repeat at 40%, half a second later` },
+  ruin: { name: 'Ruin', from: 4, unit: '%', v: [null, null, null, null, 15, 20, 27, 36], desc: (x) => `+${x}% against bosses and elites` },
+  sever: { name: 'Sever', from: 6, unit: '', v: [null, null, null, null, null, null, 10, 15], desc: (x) => `each hit frays a boss: +2% damage from you a stack, up to ${x} stacks` },
+};
+export const THREAD_IDS = Object.keys(THREADS);
+/** What a thread unravels into, by rarity. */
+export const UNRAVEL = [5, 10, 20, 40, 80, 160, 320, 640];
+export const THREAD_BAG = 60;
+/** Echo's repeat: how much of the hit, and how long after. */
+export const ECHO = { share: 0.4, delay: 0.5 };
+/** Sever: per stack, from this hero. */
+export const FRAY = 0.02;
+
+/** A thread kind's value at a rarity, with its roll (0.85..1.15), rounded as shown. Sever is a stack count (no roll). */
+export function threadValue(k, r, v = 1) {
+  const T = THREADS[k];
+  const base = T && T.v[Math.max(0, Math.min(THREAD_RARITY_MAX, r))];
+  if (base == null) return 0;
+  if (k === 'sever') return base;
+  return Math.round(base * v * 10) / 10;
+}
+
+/** Can a kind come at this rarity? */
+export const kindAt = (k, r) => THREADS[k] && THREADS[k].v[r] != null;
+
+/**
+ * Roll a thread. `rng` the world's; `floor` the lowest rarity; `weights` by rarity (from `floor` up). An Eternal
+ * thread carries a second kind (`k2`), a double weave.
+ */
+export function rollThread(rng, id, { floor = 0, weights = [50, 28, 14, 6, 1.6, 0.4, 0, 0] } = {}) {
+  let total = 0;
+  for (let r = floor; r <= THREAD_RARITY_MAX; r++) total += weights[r] || 0;
+  let x = rng() * total, r = floor;
+  for (let q = floor; q <= THREAD_RARITY_MAX; q++) {
+    x -= weights[q] || 0;
+    if (x < 0) { r = q; break; }
+    r = q;
+  }
+  const kinds = THREAD_IDS.filter((k) => kindAt(k, r));
+  const k = kinds[Math.floor(rng() * kinds.length)];
+  const t = { id, k, r, v: Math.round((0.85 + rng() * 0.3) * 100) / 100 };
+  if (r === THREAD_RARITY_MAX) {
+    const rest = kinds.filter((x) => x !== k);
+    t.k2 = rest[Math.floor(rng() * rest.length)];
+  }
+  return t;
+}
+
+/** Where threads come from, and how good. */
+export const THREAD_DROP = {
+  mob: { chance: 0.06, weights: [50, 28, 14, 6, 1.6, 0.4, 0, 0] },
+  elite: { chance: 0.35, weights: [0, 40, 34, 16, 7, 3, 0, 0] },
+  boss: { chance: 1, floor: 2, weights: [0, 0, 50, 30, 12, 4, 4, 0] }, // the Seneschal
+  regent: { chance: 1, floor: 3, weights: [0, 0, 0, 40, 26, 17, 15, 2] },
+  nightmare: { chance: 0.35, floor: 3, weights: [0, 0, 0, 60, 24, 10.4, 5, 0.6] },
+};
+/** Skeins: from Act II's foes (1 to 3, now and then), its bosses, Nightmare bosses (once the Loom is open). */
+export const SKEIN_DROP = { mob: { chance: 0.3, min: 1, max: 3 }, elite: 8, boss: 80, regent: 200, nightmare: 60, loose: 150 };
+
+/** A hero's Loom, made safe from a save. */
+export function cleanLoom(save) {
+  const p = save || {};
+  const threads = [];
+  const seen = new Set();
+  for (const t of Array.isArray(p.threads) ? p.threads : []) {
+    if (!t || typeof t !== 'object' || !THREADS[t.k]) continue;
+    const id = Math.floor(Number(t.id));
+    const r = Math.max(0, Math.min(THREAD_RARITY_MAX, Math.floor(Number(t.r) || 0)));
+    if (!Number.isFinite(id) || seen.has(id) || !kindAt(t.k, r)) continue;
+    seen.add(id);
+    const c = { id, k: t.k, r, v: Math.max(0.85, Math.min(1.15, Number(t.v) || 1)) };
+    if (r === THREAD_RARITY_MAX && THREADS[t.k2] && t.k2 !== t.k) c.k2 = t.k2;
+    if (t.lock) c.lock = true;
+    threads.push(c);
+    if (threads.length >= THREAD_BAG) break;
+  }
+  const loom = p.loom && typeof p.loom === 'object' ? p.loom : {};
+  const sockets = Math.max(0, Math.min(3, Math.floor(Number(loom.sockets) || 0)));
+  const woven = { q: [], w: [], e: [], r: [] };
+  const used = new Set();
+  for (const s of Object.keys(woven)) {
+    for (const id of Array.isArray(p.woven && p.woven[s]) ? p.woven[s] : []) {
+      if (woven[s].length >= sockets || used.has(id) || !seen.has(id)) continue;
+      used.add(id);
+      woven[s].push(id);
+    }
+  }
+  return {
+    stepLv: Math.max(0, Math.min(STEP.max, Math.floor(Number(p.stepLv) || 0))),
+    skein: Math.max(0, Math.floor(Number(p.skein) || 0)),
+    threads,
+    woven,
+    threadN: Math.max(threads.reduce((m, t) => Math.max(m, t.id + 1), 0), Math.floor(Number(p.threadN) || 0)),
+    loom: { open: !!loom.open, sockets, cap: Math.max(0, Math.min(STEP.max, Math.floor(Number(loom.cap) || 0))) },
+  };
+}
+
+/** What every woven thread adds, per skill: { q: { keen, swift, wide, sure, kindle, echo, ruin, sever }, ... }. */
+export function wovenSums(p) {
+  const out = {};
+  const byId = new Map((p.threads || []).map((t) => [t.id, t]));
+  for (const s of ['q', 'w', 'e', 'r']) {
+    const sum = {};
+    for (const id of (p.woven && p.woven[s]) || []) {
+      const t = byId.get(id);
+      if (!t) continue;
+      for (const k of t.k2 ? [t.k, t.k2] : [t.k]) {
+        const x = threadValue(k, t.r, t.v);
+        sum[k] = k === 'sever' ? Math.max(sum[k] || 0, x) : (sum[k] || 0) + x;
+      }
+    }
+    out[s] = sum;
+  }
+  return out;
+}
+
+/** A thread's name as shown: "Mythic Keen Thread", an Eternal's "Eternal Keen-and-Echo Thread". */
+export function threadName(t, rarityName) {
+  return `${rarityName} ${THREADS[t.k].name}${t.k2 ? `-and-${THREADS[t.k2].name}` : ''} Thread`;
+}

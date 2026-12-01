@@ -244,8 +244,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const lac = MAP_IDS.filter((id) => MAPS[id].lacuna);
     const seen2 = new Set(['glade']), q2 = ['glade'];
     while (q2.length) for (const g of buildMap(q2.shift()).portals) if (MAPS[g.to].lacuna && !seen2.has(g.to)) { seen2.add(g.to); q2.push(g.to); }
-    check('Lacuna: every map but the Tear is walked to from the glade', lac.filter((id) => !MAPS[id].bossOnly).every((id) => seen2.has(id)), [...seen2].join(' > '));
-    check('Lacuna: every portal between its maps has a way back', lac.every((id) => buildMap(id).portals.every((g) => !MAPS[g.to].lacuna || MAPS[id].bossOnly || buildMap(g.to).portals.some((b) => b.to === id))));
+    // (1.10) maps the story opens (`unlock`: the Tear, Act II's) are reached by the Waygate, and walk out to the map they belong to
+    check('Lacuna: every map but those the story opens is walked to from the glade', lac.filter((id) => !MAPS[id].bossOnly && !MAPS[id].unlock).every((id) => seen2.has(id)), [...seen2].join(' > '));
+    check('Lacuna: every portal between its maps has a way back', lac.every((id) => buildMap(id).portals.every((g) => !MAPS[g.to].lacuna || MAPS[id].bossOnly || MAPS[id].unlock || buildMap(g.to).portals.some((b) => b.to === id))));
     check('Lacuna: Sunmere is safe, has the Hounds and the Guild, and none of Haven\'s own things', (() => { const m = buildMap('sunmere'); const ids = m.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id); return m.safe && ['rowan', 'ilse', 'juni', 'sorrel', 'corve'].every((i) => ids.includes(i)) && !ids.includes('wren') && !m.obstacles.some((o) => o.id === 'ringstones' || o.id === 'bounties'); })());
     check('Lacuna: never under World Tier V, and tuned for heroes in Eternal gear', lac.filter((id) => !MAPS[id].safe).every((id) => MAPS[id].minTier === 5 && MAPS[id].power && MAPS[id].power.hp > 100));
   }
@@ -774,7 +775,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { buildMap, MAP_IDS } = await import('../src/sim/maps.js');
   const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
   // The data hangs together.
-  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where]))); }), QUEST_IDS.length + ' quests'); // (1.7) find: someone out in the world
+  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where]))); }), QUEST_IDS.length + ' quests'); // (1.7) find: someone out in the world
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
   check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
@@ -6843,9 +6844,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'travel', to: 'tear' });
   w.step(CONFIG.TICK);
   check('Chapter 2: the Tear stays shut until the Telling Glass', w.map.id === 'glade');
-  // the whole of Act I, in order: every quest opens only after the one before, and each has a giver who is in Sunmere
+  // the whole of Acts I and II, in order: every quest opens only after the one before, and each has a giver who is in Sunmere
   const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
-  check('Chapter 2: twelve quests, one after another, each from someone in Sunmere', chain.length === 12 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
+  check('Chapter 2: twenty-one quests (Act I twelve, Act II nine), one after another, each from someone in Sunmere', chain.length === 21 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
   // Ilse is gone once the Tear is over; Thessaly comes once it is
   for (const id of chain.slice(0, chain.indexOf('l_vesper'))) p.quests[id] = { s: 'done', n: 1 };
   check('Chapter 2: before the Tear, Ilse is home and Thessaly is not yet', w.npcHere('ilse') && !w.npcHere('thessaly'));
@@ -7723,5 +7724,42 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'keepAutoNight', halt: true }); w.runCommands();
   for (let i = 0; i < 60 * 9; i++) w.step(CONFIG.TICK);
   check('Keep going (1.9.53): Stop holds the next one back, and the setting stays on', k.autoNight.on && (!w.tide || w.tide.level === 6));
+}
+{
+  // (1.10) Chapter 2, Act II: the Loom opens a step at a time with the story, and stays through a rebirth
+  const { geared: g2 } = await import('./balance.mjs');
+  const LM = await import('../src/sim/loom.js');
+  const w = new World({ seed: 12, mode: 'explore', cls: 'mage', save: g2('mage', 100, 6) });
+  const p = w.player;
+  const done = (id) => { p.quests[id] = { s: 'ready', n: 1 }; w.claimQuest(id); };
+  check('Act II (1.10): the Loom is shut before the Seneschal', !p.loom.open && !w.mods.threadFx);
+  done('l2_seneschal');
+  check('...the Seneschal opens it: the Step to level 20, no sockets yet', p.loom.open && p.loom.cap === 20 && p.loom.sockets === 0 && p.skein >= 120);
+  p.quests.l2_loom = { s: 'active', n: 0 };
+  done('l2_loom');
+  check('...The Loom gives a socket a skill and a thread', p.loom.sockets === 1 && p.threads.length >= 1);
+  done('l2_ink'); done('l2_regent');
+  check('...Ink in the Water a second socket; the Regent a third, and the Step to 50', p.loom.sockets === 3 && p.loom.cap === 50);
+  // weaving counts for the quest, and Keen lands on the skill
+  const t = { id: 999, k: 'keen', r: 5, v: 1 };
+  p.threads.push(t);
+  p.quests.l2_loom = { s: 'active', n: 0 };
+  const q0 = w.abilityDamage('q');
+  w.command({ type: 'loomWeave', id: 999, slot: 'q' }); w.runCommands();
+  check('...a Keen thread on Q raises Q\'s damage by its value, and weaving finishes The Loom', Math.abs(w.abilityDamage('q') / q0 - 1.23) < 1e-6 && w.questState('l2_loom') === 'ready', (w.abilityDamage('q') / q0).toFixed(3));
+  // unravel: never a woven one; others into Skeins
+  p.threads.push({ id: 1000, k: 'swift', r: 2, v: 1 });
+  const s0 = p.skein;
+  w.command({ type: 'loomUnravel', ids: [999, 1000] }); w.runCommands();
+  check('...unravelling turns threads into Skeins (never a woven one)', p.skein === s0 + LM.UNRAVEL[2] && p.threads.some((x) => x.id === 999) && !p.threads.some((x) => x.id === 1000));
+  // lengthening: Skeins in, seconds out
+  p.skein = 1e6;
+  w.command({ type: 'loomStep', n: 99 }); w.runCommands();
+  check('...lengthening the Step: level 50, 480 seconds of boss damage, 16 times the first', p.stepLv === 50 && LM.stepSecs(p.stepLv) === 480);
+  const { rebirthSave } = await import('../src/sim/rebirth.js').catch(() => ({}));
+  if (rebirthSave) {
+    const back = rebirthSave(w.toSave(), (cls) => ({ name: 'stick', slot: 'weapon', cls }));
+    check('...and all of it stays through a rebirth', back.stepLv === 50 && back.loom.sockets === 3 && back.threads.some((x) => x.id === 999));
+  }
 }
 process.exit(failed ? 1 : 0);

@@ -794,6 +794,55 @@ ENEMIES.circlekeeper.attacks = [
 ];
 
 
+// (1.10) Chapter 2, Act II: the Pale Keep (docs/design/chapter-2-act-ii.md). The court the wish still holds, made of
+// white thread and coming apart; the Unbound who followed the Hounds in; the Drowned Archive's ink; and two bosses with
+// the Act's new tricks: tethers (a thread binds you: run it to breaking, or cut it with V), the unravelling floor (a
+// lattice: half the tiles burn, then the other half), and gauge theft (a parryable blow that takes a quarter of your
+// Dimension Step gauge; parried, it gives you a quarter).
+const THREAD = (a) => ({ ...a, fx: 'oath', chill: undefined });
+Object.assign(ENEMIES, {
+  unwoven: LIKE('glassbound', { name: 'Unwoven', look: { scale: 1.1, colors: [0xf2eef4, 0xb08aff, 0xffffff] }, hp: 120, exp: 22, drop: 0.3 }),
+  courtier: LIKE('wishling', { name: 'Unwoven Courtier', look: { scale: 0.75, colors: [0xece4f4, 0xb08aff] }, hp: 70, exp: 20, drop: 0.3 }),
+  spindle: LIKE('courtguard', { name: 'Spindle Knight', look: { scale: 0.72, colors: [0x2a2430, 0xb08aff, 0xd8c07a] }, hp: 210, exp: 34, drop: 0.45, cunning: 0.3 }),
+  inkwraith: LIKE('wraith', { name: 'Ink-Wraith', look: { scale: 1.2, colors: [0x0c1a22, 0x3ad8c8] }, hp: 75, exp: 20, drop: 0.3 }),
+  clerk: LIKE('grunt', { name: 'Drowned Clerk', look: { scale: 1.05, colors: [0x2a4a50, 0x8ad8d0] }, hp: 120, exp: 20, drop: 0.3 }),
+});
+ENEMIES.unwoven.attacks = ENEMIES.unwoven.attacks.map(THREAD);
+ENEMIES.unwoven.shatter = { r: 2.8, mult: 1.6, thread: true }; // comes apart into thread a moment after it falls
+ENEMIES.courtier.attacks = ENEMIES.courtier.attacks.map(THREAD);
+ENEMIES.spindle.attacks = ENEMIES.spindle.attacks.map(THREAD);
+ENEMIES.inkwraith.attacks = [{ name: 'ink', shape: 'shot', trigger: 12, windup: 0.7, recover: 1.0, dmg: 13, parryable: true, lockAt: 0.08, speed: 15, count: 3, spread: 0.35, fx: 'ink' }];
+ENEMIES.clerk.attacks = ENEMIES.clerk.attacks.map((a) => ({ ...a, fx: 'ink' }));
+Object.assign(ENEMIES, {
+  // The Seneschal: the keep's steward, still keeping its doors. He asks every visitor's name. You don't have one.
+  seneschal: L_BOSS('The Seneschal', 'who keeps the doors', [0xece6ee, 0xb08aff, 0xd8c07a], 10500, { radius: 1.1, height: 3.0, speed: 3.4 }),
+  // Maelis Quintaine, the Regent of Ash: last of Solenne's five-crowned house, and the head of the Unbound.
+  regent: L_BOSS('Maelis', 'the Regent of Ash', [0x2a1a22, 0xff9a3a, 0xd8c07a], 14500, { radius: 0.95, height: 2.4, speed: 4.0 }),
+});
+ENEMIES.seneschal.attacks = [
+  ...BOSS_BASE({ size: 1.1, pace: 0.85, dmg: 40, slam: 8, shots: 11, spread: 1.8, shotSpeed: 15 }).map(THREAD),
+  // "And who is asking?" A thread from him to you: it drains you and slows you until you run it to breaking (or cut it)
+  { name: 'whoasks', shape: 'tether', trigger: 20, windup: 0.9, recover: 0.8, dmg: 26, parryable: false, lockAt: 0, cd: 11, hold: 7, snap: 15, reel: 0.9, fx: 'oath' },
+  // The floor comes apart in a lattice under you: half the tiles, then the other half
+  { name: 'unravel', shape: 'rain', lattice: { n: 3, cell: 2.6, gap: 1.0 }, trigger: 18, windup: 0.6, recover: 1.4, dmg: 44, parryable: false, lockAt: 0, count: 0, gap: 0, fall: 1.1, radius: 1.3, cd: 10, fx: 'oath', hpBelow: 0.85 },
+  { name: 'doors', shape: 'ring', trigger: 12, radius: 12, inner: 4.5, windup: 1.2, recover: 1.1, dmg: 56, parryable: false, lockAt: 0, cd: 9, fx: 'oath' },
+  CALL('court', { summon: { type: 'unwoven', count: 2, max: 4 }, cd: 20 }),
+  ...CHASE_KIT({ size: 1.1, pace: 0.85, dmg: 40 }),
+];
+ENEMIES.regent.attacks = [
+  ...BOSS_BASE({ size: 1.0, pace: 0.75, dmg: 44, slam: 8, shots: 13, spread: 2.2, shotSpeed: 17 }).map((a) => ({ ...a, fx: 'ember' })),
+  // The crown's due: a quick, parryable cut that takes a quarter of your Dimension Step's gauge. Parried, you take a quarter of hers
+  { name: 'due', shape: 'arc', trigger: 3.4, range: 4.2, angle: 1.9, windup: 0.6, recover: 0.9, dmg: 40, parryable: true, lockAt: 0.25, steal: 25, cd: 6, fx: 'gold' },
+  { name: 'leash', shape: 'tether', trigger: 22, windup: 0.8, recover: 0.7, dmg: 30, parryable: false, lockAt: 0, cd: 10, hold: 7, snap: 16, reel: 1.2, fx: 'ember' },
+  { name: 'unspun', shape: 'rain', lattice: { n: 4, cell: 2.5, gap: 0.9 }, trigger: 20, windup: 0.6, recover: 1.3, dmg: 48, parryable: false, lockAt: 0, count: 0, gap: 0, fall: 1.0, radius: 1.25, cd: 9, fx: 'ember', hpBelow: 0.8 },
+  { name: 'fivefold', shape: 'beam', cross: true, trigger: 20, length: 20, width: 2.4, windup: 1.1, recover: 1.1, dmg: 64, parryable: false, lockAt: 0.5, cd: 9, fx: 'gold', hpBelow: 0.6 },
+  { name: 'ashfall', shape: 'rain', trigger: 26, windup: 0.6, recover: 0.9, dmg: 38, parryable: false, lockAt: 0, count: 10, gap: 0.18, fall: 0.8, radius: 2.4, pool: POOL('ember', 2.4, 3, 0.2), cd: 9, fx: 'ember', hpBelow: 0.4 },
+  CALL('knights', { summon: { type: 'spindle', count: 2, max: 4 }, cd: 22 }),
+  ...CHASE_KIT({ size: 1.0, pace: 0.75, dmg: 44 }),
+];
+ENEMIES.seneschal.cunning = 0.6;
+ENEMIES.regent.cunning = 0.95;
+
 // New Game+ (0.45): the Unmade wears your old face. It fights with your old class's moves, and in its
 // later phases with the wish's own (the same as Maren's). These are kits only: the boss is still boss3.
 const WISH_LATE = ENEMIES.boss3.attacks.filter((a) => a.phase >= 2);

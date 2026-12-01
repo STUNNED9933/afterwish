@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Glimmers you can follow (1.9.44)
+
+All 85 glimmers are rewritten in plainer words, so a new player can follow them without losing the mystery.
+- Each opens with what you're looking at and who wrote it, linked to people you meet: Pip at Haven's gate, Bram the smith, Sister Odile, Brother Tobin the Queen's physician.
+- Then come the words themselves, simpler, ending on a question or a hook that makes you want the next one.
+- The big reveals stay hidden until their place: the nurse, the cradle, the wish.
+
 ### The Champion's laurel on the head, wings on the back, beating every way (1.9.43)
 
 - **The laurel sits level on the head**, sized to it, and follows the head as the hero moves.

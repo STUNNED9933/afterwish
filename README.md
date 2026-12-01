@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Past Immortal, to a kingdom; the Verge's way clear (1.9.33)
+
+- **The way to the Verge is clear.** As the Wishkeep grew, cottages went up round the edge avoiding the old gates,
+  but the Verge's portal came later and they crowded it. Cottages now keep well clear of every portal (and still
+  all fit, a third ring deeper where needed).
+- **Buildings past Immortal**: once Immortal, a building (the Hearth or a hall) can be raised to Immortal +1, +2,
+  +3, +4 and then Eternal, the last. Each step is far sturdier (up to 100 times its health at Eternal) and its work
+  stronger; past Immortal it also takes the Night's Sigils.
+- **A kingdom**: raise the Hearth to Eternal and the Wishkeep becomes **The Wish Kingdom**. The land grows a last
+  stage (wider, with more cottages), a castle rises out past the halls, a stone wall goes round the edge with a
+  tower either side of each portal, and it can hold two more heroes. (Castle and wall: KayKit, CC0, in ASSETS.md.)
+
 ### Your name, on the title (1.9.32)
 
 - Signed in, the title screen now has **Your name in Haven**: the name shown over your hero and in chat. It was only

@@ -39,7 +39,7 @@ import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf } from './ui/hud.js';
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
-import { KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
+import { buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
 import { WELL, CREDITS, MOMENTS, STORY_SO_FAR } from './sim/story.js';
@@ -1779,17 +1779,18 @@ function start(hot = {}) {
     const r = keepRates(k, world.hallWorks('rogue'));
     list.appendChild(keepCard('All the keep makes', 'an hour', `<p>${Math.round(r.faith * 10) / 10} Faith (the Hearth's faithful ${KEEP.produce.base}, the Market, the fields) and ${Math.round(r.stone * 10) / 10} Wishstone (the mines). ${(() => { const st = keepStage(k); const next = WORK_IDS.find((w) => WORKS[w].stage > st); return next ? `As the keep grows to ${GROWTH.names[WORKS[next].stage]}, ${WORKS[next].name} opens.` : 'Every site the keep can hold is open.'; })()} The road pays a tithe too: a little Faith for every kill, and Faith and Wishstone for every boss.</p>`));
   }
-  /** (0.82.1) A building's tier card: Common to Immortal once its hall is at its last level. */
+  /** (0.82.1) A building's tier card: Common to Immortal once its hall is at its last level; (1.9.33) then Immortal +1 to +4, and Eternal. */
   function tierCard(id, list) {
     const k = world.player.keep;
     const t = k.btier[id] || 0;
     const ready = id === 'hearth' ? k.tier >= 3 : (k.halls[id] || 0) >= KEEP.hallMax;
-    const R = RARITIES[t];
-    const card = keepCard(`Tier: <span style="color:${R.color}">${R.name}</span>`, ready ? (t < BUILD_TIER.max ? `next: ${RARITIES[t + 1].name}` : 'the last') : id === 'hearth' ? 'opens at keep tier III' : 'opens at its last level', `<p class="setting-desc">${t ? esc(BUILD_TIER.perk[id](t)) + ' ' : ''}Each tier makes it far sturdier (×${BUILD_TIER.hp[t]} health now) and its work stronger.${t < BUILD_TIER.max ? ` Next: ${esc(BUILD_TIER.perk[id](t + 1))}` : ''}</p>`);
-    if (ready && t < BUILD_TIER.max) {
+    const R = buildTierInfo(t), N = t < BUILD_TIER.max ? buildTierInfo(t + 1) : null;
+    const crown = id === 'hearth' ? (isKingdom(k) ? ` The Hearth is Eternal: this is ${esc(KINGDOM.name)}.` : ` Raise the Hearth to Eternal and the Wishkeep becomes a kingdom: the land grows, a castle rises, a wall goes round it, and it can hold ${KINGDOM.heroes} more heroes.`) : '';
+    const card = keepCard(`Tier: <span style="color:${R.color}">${R.name}</span>`, ready ? (N ? `next: ${N.name}` : 'the last') : id === 'hearth' ? 'opens at keep tier III' : 'opens at its last level', `<p class="setting-desc">${t ? esc(BUILD_TIER.perk[id](t)) + ' ' : ''}Each tier makes it far sturdier (×${BUILD_TIER.hp[t]} health now) and its work stronger.${N ? ` Next: ${esc(BUILD_TIER.perk[id](t + 1))}` : ''}${t >= 6 && N ? ' Past Immortal it takes the Night\'s Sigils as well.' : ''}${crown}</p>`);
+    if (ready && N) {
       const c = BUILD_TIER.cost(t + 1);
-      const b = keepBtn(`Raise it to ${RARITIES[t + 1].name} · ${keepCost(c)}`, () => applyNow({ type: 'keepBuildTier', id }), { primary: true, disabled: k.faith < c.faith || k.stone < c.stone || (world.tide && world.tide.state === 'on') });
-      b.style.borderColor = RARITIES[t + 1].color;
+      const b = keepBtn(`Raise it to ${N.name} · ${keepCost(c)}${c.sigils ? `, ${c.sigils} Sigils` : ''}`, () => applyNow({ type: 'keepBuildTier', id }), { primary: true, disabled: k.faith < c.faith || k.stone < c.stone || (k.sigils || 0) < (c.sigils || 0) || (world.tide && world.tide.state === 'on') });
+      b.style.borderColor = N.color;
       card.appendChild(b);
     }
     list.appendChild(card);
@@ -1869,7 +1870,7 @@ function start(hot = {}) {
     }, { primary: true, disabled: on || world.wrecked('hearth') }));
     list.appendChild(night);
     // the heroes
-    const cap = KEEP.heroCap[k.tier];
+    const cap = heroCapOf(k); // (1.9.33) a kingdom holds more
     const heroes = keepCard('Your heroes', `${k.troops.length} of ${cap} at tier ${T.numeral}`, `<p class="setting-desc">Few, and good. Arm them at the Bastion, train and teach them at the Lodge and the Observatory. A hero of a class comes from that class's hall, once it is open.</p>`);
     for (const t of k.troops) {
       const row = document.createElement('div');
@@ -6784,6 +6785,10 @@ function start(hot = {}) {
       case 'keepProduced':
         hud.feedText(`While you were away (${ev.hours} hours): +${ev.faith.toLocaleString()} Faith${ev.stone ? `, +${ev.stone.toLocaleString()} Wishstone` : ''} from the keep's works.`);
         break;
+      case 'keepKingdom': // (1.9.33)
+        sfx.eternal();
+        hud.banner(`${ev.name}`, 'The Hearth burns Eternal, and the Wishkeep is a kingdom: the land grows, a castle rises and a wall goes round it, and it can hold more heroes. You will see it the next time you come through the Waygate.');
+        break;
       case 'keepGrew':
         sfx.levelUp();
         hud.banner(`The keep grows: ${ev.name}`, 'More room, more roofs, more people. You will see it the next time you come through the Waygate.');
@@ -6796,7 +6801,7 @@ function start(hot = {}) {
       case 'keepBuildTier':
         sfx.upgrade();
         if (ev.tier >= 6) sfx.eternal();
-        hud.banner(`${ev.name}: ${RARITIES[ev.tier].name}`, BUILD_TIER.perk[ev.id](ev.tier));
+        hud.banner(`${ev.name}: ${buildTierInfo(ev.tier).name}`, BUILD_TIER.perk[ev.id](ev.tier)); // (1.9.33) Immortal +N, Eternal
         if (mode === 'talk') renderTalk();
         break;
       case 'keepTierShut':

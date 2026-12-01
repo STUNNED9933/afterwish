@@ -15,7 +15,7 @@
 // Everything solid is in `obstacles`. The simulation stops heroes and enemies
 // walking through them, and the renderer draws them, from this one list.
 import { NPCS, SIGNS } from './story.js';
-import { SETTLERS, SETTLER_SPOTS, GROWTH, WORKS, WORK_IDS, STATUE } from './wishkeep.js';
+import { KINGDOM, SETTLERS, SETTLER_SPOTS, GROWTH, WORKS, WORK_IDS, STATUE } from './wishkeep.js';
 import { makeRng } from './rng.js';
 import { townPropSpots } from './townprops.js'; // (1.9.24)
 import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
@@ -468,9 +468,10 @@ export function buildMap(id, custom = null) {
 /** (0.82.1) The Wishkeep's map at a stage of its growth: wider, with more trees and cottages. */
 export function buildKeepMap(stage = 0) {
   const st = Math.max(0, Math.min(GROWTH.at.length - 1, Math.floor(stage) || 0));
-  const def = Object.assign({}, MAPS.wishkeep, { radius: GROWTH.radius(st), trees: MAPS.wishkeep.trees + 6 * st, rocks: MAPS.wishkeep.rocks + 2 * st, keepStage: st });
+  const def = Object.assign({}, MAPS.wishkeep, { radius: GROWTH.radius(st), trees: MAPS.wishkeep.trees + 6 * st, rocks: MAPS.wishkeep.rocks + 2 * st, keepStage: st }, st >= KINGDOM.stage ? { name: KINGDOM.name, kingdom: true } : {}); // (1.9.33) a kingdom
   const m = buildMap('wishkeep', { def, key: 'wishkeep' });
   m.keepStage = st;
+  if (def.kingdom) m.kingdom = true;
   return m;
 }
 
@@ -480,6 +481,7 @@ export function buildKeepMap(stage = 0) {
  * (world.js leaves out those who have not come yet).
  */
 function layKeep(R, obstacles, keepClear, stage = 0) {
+  for (const o of keepClear) o.gate = true; // (1.9.33) what's in already are the portals: cottages keep well clear of them
   keepClear.push({ x: 0, z: 0, r: 11 }, { x: 0, z: 9, r: 3 });
   // (0.82.1) the works, out past the halls: mines (a mouth in the rock) and fields (rows of grain);
   // (0.88) more of them as the keep grows
@@ -494,13 +496,27 @@ function layKeep(R, obstacles, keepClear, stage = 0) {
     keepClear.push({ x, z, r: W.kind === 'mine' ? 5 : 6 });
     shut.push(W.a);
   }
+  // (1.9.33) a kingdom's castle: out past the halls, where nothing else stands, the first free spot round
+  if (stage >= KINGDOM.stage) {
+    for (let i = 0; i < 64; i++) {
+      const a = 2.36 + i * 0.3927, rr = 25 + (i % 2) * 3; // from behind the rogues' hall, round
+      const x = dCos(a) * rr, z = dSin(a) * rr;
+      if (!keepClear.every((o) => dHypot(o.x - x, o.z - z) >= o.r + (o.gate ? 8 : 4))) continue;
+      obstacles.push({ kind: 'house', shape: 'box', x, z, hw: 4.6, hd: 4.2, rot: a + Math.PI / 2, height: 8, r: 6.3, castle: true });
+      keepClear.push({ x, z, r: 8 });
+      break;
+    }
+  }
   // (0.82.1) cottages, more as the keep grows, round the edge (never on a gate, the road home or the works)
   let placed = 0;
-  for (let i = 0; i < 40 && placed < 2 * stage; i++) {
+  for (let i = 0; i < 200 && placed < 2 * stage; i++) { // (1.9.33: more tries, now they keep clear of more)
     const a = ((i * 0.618034) % 1) * Math.PI * 2;
     if (shut.some((b) => Math.abs(dAtan2(dSin(a - b), dCos(a - b))) < 0.22)) continue;
-    const rr = R - 7 - (placed % 2) * 2;
+    const rr = R - 7 - (i % 3) * 2.5; // (1.9.33: three rings deep, so they fit round what's kept clear)
     const x = dCos(a) * rr, z = dSin(a) * rr;
+    // (1.9.33) and never by a portal (the Verge's came after the gates above, and cottages crowded it), the halls or
+    // the works: everything kept clear, with room for a cottage and a path round it
+    if (!keepClear.every((o) => dHypot(o.x - x, o.z - z) >= o.r + (o.gate ? 6 : 1))) continue;
     obstacles.push({ kind: 'house', shape: 'box', x, z, hw: 2.1, hd: 1.8, rot: a + Math.PI / 2, height: 3.2, r: 3.1, cottage: true });
     keepClear.push({ x, z, r: 4 });
     placed++;

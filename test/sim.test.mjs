@@ -5784,13 +5784,29 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'travel', to: 'town' }); w.runCommands();
   w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands();
   check('...and the keep is wider (and has cottages) the next time you come', w.map.radius === K.GROWTH.radius(K.keepStage(k)) && w.map.radius > 32 && w.obstacles.some((o) => o.cottage));
+  // (1.9.33) past Immortal: Immortal +1 to +4, then Eternal, with the Night's Sigils too
+  k.sigils = 0;
+  w.command({ type: 'keepBuildTier', id: 'archer' }); w.runCommands();
+  check('Building tiers (1.9.33): past Immortal it takes the Night\'s Sigils too', k.btier.archer === 6 && w.events.some((e) => e.type === 'keepShort' && e.what === 'sigils'));
+  k.faith = 1e7; k.stone = 1e6; k.sigils = 1000;
+  for (let i = 0; i < 6; i++) { w.command({ type: 'keepBuildTier', id: 'archer' }); w.runCommands(); }
+  check('Building tiers (1.9.33): Immortal +1 to +4, then Eternal, the last, each far sturdier', k.btier.archer === 11 && K.buildTierInfo(7).name === 'Immortal +1' && K.buildTierInfo(10).name === 'Immortal +4' && K.buildTierInfo(11).name === 'Eternal' && K.buildMax('archer', k) === hp0 * 100 && k.sigils < 1000, k.btier.archer);
+  // the Hearth at Eternal: a kingdom
+  k.tier = 3; k.btier.hearth = 10;
+  const cap0 = K.heroCapOf(k);
+  w.command({ type: 'keepBuildTier', id: 'hearth' }); w.runCommands();
+  check('Kingdom (1.9.33): the Hearth raised to Eternal makes the keep a kingdom, holding more heroes', K.isKingdom(k) && w.events.some((e) => e.type === 'keepKingdom') && K.keepStage(k) === K.KINGDOM.stage && K.heroCapOf(k) === cap0 + K.KINGDOM.heroes);
+  w.command({ type: 'travel', to: 'town' }); w.runCommands();
+  w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands();
+  const verge = w.map.portals.find((pt) => pt.to === 'verge');
+  check('Kingdom (1.9.33): next time, a wider land with its new name and a castle, and the way to the Verge clear', w.map.name === K.KINGDOM.name && w.map.radius === K.GROWTH.radius(K.KINGDOM.stage) && w.obstacles.some((o) => o.castle) && !w.obstacles.some((o) => o.kind === 'house' && Math.hypot(o.x - verge.x, o.z - verge.z) < 9));
   // the tithe
   const t0 = k.faith, b0 = k.stone;
   for (let i = 0; i < 8; i++) w.keepEvent('kill', { map: 'fen' });
   w.keepEvent('boss', { type: 'boss' });
   check('The road\'s tithe: Faith for kills, Faith and Wishstone for a boss', k.faith - t0 === 2 + 12 && k.stone - b0 === 2, `${k.faith - t0} ${k.stone - b0}`);
   const back = K.cleanKeep(JSON.parse(JSON.stringify(k)));
-  check('...works, tiers and growth survive a save', back.works.fields === 2 && back.btier.archer === 6 && back.spent === k.spent);
+  check('...works, tiers and growth survive a save (1.9.33: Eternal and the kingdom too)', back.works.fields === 2 && back.btier.archer === 11 && back.btier.hearth === 11 && K.isKingdom(back) && back.spent === k.spent);
 }
 
 // --- 0.82.3: the keep's clock survives a save; the night is the heroes' -----------------------------------

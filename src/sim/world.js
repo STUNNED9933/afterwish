@@ -112,7 +112,7 @@ export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roll
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
 const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
-import { nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
+import { isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
 import { WEEKLY_REWARD } from './trial.js';
 const RARITY_ONLY = (r) => [0, 0, 0, 0, 0, 0, 0].map((_, i) => (i === r ? 1 : 0));
@@ -7264,12 +7264,17 @@ export class World {
     const t = (k.btier[id] || 0) + 1;
     if (t > BUILD_TIER.max) return this.emit('keepMaxed', { name: id, what: 'tier' });
     const hurt = k.builds[id] != null ? buildMax(id, k) - k.builds[id] : 0;
-    if (!this.keepPay(BUILD_TIER.cost(t))) return;
+    const cost = BUILD_TIER.cost(t);
+    // (1.9.33) past Immortal, the Night's Sigils too
+    if ((cost.sigils || 0) > (k.sigils || 0)) return this.emit('keepShort', { what: 'sigils', need: cost.sigils, have: k.sigils || 0 });
+    if (!this.keepPay(cost)) return;
+    k.sigils = (k.sigils || 0) - (cost.sigils || 0);
     k.btier[id] = t;
     if (k.builds[id] != null) k.builds[id] = Math.max(0, buildMax(id, k) - hurt); // (what it had taken, it still has)
     this.keepBuildsUp();
     if (id === 'hearth') this.keepTroopsUp();
     this.emit('keepBuildTier', { id, tier: t, name: id === 'hearth' ? 'The Hearth' : HALLS[id].name });
+    if (id === 'hearth' && isKingdom(k)) this.emit('keepKingdom', { name: KINGDOM.name }); // (1.9.33) and the keep becomes a kingdom
   }
   inKeep() {
     return !!(this.map && this.map.id === KEEP.map && this.player.keep && this.keepOwns());
@@ -7284,7 +7289,7 @@ export class World {
     const k = this.player.keep;
     if (!this.inKeep() || !TROOPS[cls] || (this.tide && this.tide.state === 'on')) return;
     if (!this.keepRecord().halls.includes(cls)) return this.emit('keepHallShut', { name: HALLS[cls].name, cls });
-    if (k.troops.length >= KEEP.heroCap[k.tier]) return this.emit('keepFull', { cap: KEEP.heroCap[k.tier] });
+    if (k.troops.length >= heroCapOf(k)) return this.emit('keepFull', { cap: heroCapOf(k) }); // (1.9.33) a kingdom holds more
     if (!this.keepPay(KEEP.recruit(k.troops.length))) return;
     k.troopN++;
     const names = TROOP_NAMES[cls];

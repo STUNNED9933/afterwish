@@ -2,6 +2,7 @@
 // events; it never changes the game. Everything visual (camera, models,
 // attack telegraphs, particles) lives here.
 import * as THREE from 'three';
+import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
 import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
@@ -22,7 +23,7 @@ import { makeWarmer } from './warm.js';
 import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 import { propInstances, PROPS } from './props.js';
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
-import { placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
+import { instanceBuilding, placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
 import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
 import { COMPANION_BY_ID, companionOf } from '../sim/companions.js'; // (1.9.8)
@@ -884,6 +885,7 @@ export class Renderer {
       const townPick = TS && TS.set ? pickTownBuildings(TS, houseList.map((h) => ({ x: h.x, z: h.z })), bram || null) : null;
       const pick = houseList.map((h, i) => {
         if (h.o.hall) return KEEP_HALLS[h.o.hall] || null;
+        if (h.o.castle) return 'castle_red'; // (1.9.33) a kingdom's castle
         if (h.o.cottage) return homes[home++ % homes.length];
         if (townPick) return townPick[i];
         if (sandstone) return CITY_SET[(i * 5) % CITY_SET.length]; // (no two the same side by side)
@@ -930,6 +932,23 @@ export class Renderer {
         if (!rest.length) return (houseFallback.visible = false);
         return oldProp(rest).then((ok) => ok && (houseFallback.visible = false));
       });
+    }
+    if (map.kingdom) {
+      // (1.9.33) a kingdom's wall: stone all round its edge, open where each portal goes out, a tower either side
+      const gaps = map.portals.map((pt) => Math.atan2(pt.z, pt.x));
+      const RW = R + 1.6, seg = 4.2, n = Math.round((2 * Math.PI * RW) / seg), walls = [], towers = [];
+      const gapAt = (a) => gaps.some((b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 6 / RW);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        if (gapAt(a)) continue;
+        walls.push({ x: Math.cos(a) * RW, z: Math.sin(a) * RW, rot: -(a + Math.PI / 2), len: seg * 1.04 });
+      }
+      for (const b of gaps) for (const sd of [-1, 1]) {
+        const a = b + sd * (7.5 / RW);
+        towers.push({ x: Math.cos(a) * RW, z: Math.sin(a) * RW, rot: -a, len: 4.4 });
+      }
+      instanceBuilding('wall_straight', walls).then((w) => w && this.exploreGroup === g && g.add(w));
+      instanceBuilding('wall_tower', towers).then((t) => t && this.exploreGroup === g && g.add(t));
     }
     // The Deep (0.54): each domain's own landmark, in a ring beyond its edge
     const DEEP_PROP = { deepash: 'ashspire', drowned: 'drownedarch', rootdeep: 'rootheart', choir: 'glasspillar', quiet: 'stillstone' };
@@ -5167,10 +5186,10 @@ export class Renderer {
         const t = (kp.btier && kp.btier[v.id]) || 0;
         if (t === v.tier) continue;
         v.tier = t;
-        const c = t ? RARITIES[t].color : '#ff3d4f';
+        const c = t ? buildTierInfo(t).color : '#ff3d4f'; // (1.9.33) past Immortal too
         v.cap.material.color.set(c);
         v.ring.material.color.set(c);
-        v.ring.material.opacity = t ? 0.35 + 0.08 * t : 0;
+        v.ring.material.opacity = t ? Math.min(0.95, 0.35 + 0.08 * t) : 0;
       }
     }
     // (0.81.1) the incarnate god's light

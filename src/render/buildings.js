@@ -95,6 +95,39 @@ export function placeBuilding(id, { x, z, rot = 0, fw, fd, tint = null, scale = 
   });
 }
 
+/**
+ * (1.9.33) Many copies of one building, drawn as instances (a kingdom's wall): list of { x, z, rot, len } (len: how
+ * long along its local x, metres; its height follows). Resolves to a group, or null.
+ */
+export function instanceBuilding(id, list) {
+  return loadBuilding(id).then((b) => {
+    if (!b || !list.length) return null;
+    const g = new THREE.Group();
+    b.scene.updateMatrixWorld(true);
+    const meshes = [];
+    b.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const place = new THREE.Matrix4(), out = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    for (const m of meshes) {
+      const inst = new THREE.InstancedMesh(m.geometry, m.material, list.length);
+      inst.castShadow = inst.receiveShadow = true;
+      inst.frustumCulled = false; // (a ring round the whole map)
+      list.forEach((L, i) => {
+        const k = (L.len || b.size.x) / b.size.x;
+        q.setFromAxisAngle(up, L.rot || 0);
+        pos.set(L.x, 0, L.z);
+        sc.set(k, k, k);
+        place.compose(pos, q, sc);
+        out.multiplyMatrices(place, m.matrixWorld);
+        inst.setMatrixAt(i, out);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      g.add(inst);
+    }
+    g.userData.size = b.size;
+    return g;
+  });
+}
+
 // Which building each house becomes, map by map (cycled in order of the map's houses).
 export const TOWN_SET = ['tavern_yellow', 'home_a_blue', 'church_blue', 'home_b_yellow', 'windmill_yellow', 'home_a_green'];
 export const KEEP_HOMES = ['home_a_red', 'home_b_red', 'tavern_red', 'windmill_red', 'lumbermill_red', 'home_b_yellow', 'home_a_green', 'watermill_blue'];

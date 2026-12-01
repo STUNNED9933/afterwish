@@ -7,6 +7,7 @@
 //
 // The keep is the account's, like gold (player.keep, carried with the wallet). These are its rules and
 // numbers; world.js runs them.
+import { RARITIES } from './items.js'; // (1.9.33) a building's tier names and colours past Immortal
 
 export const KEEP = {
   map: 'wishkeep',
@@ -410,9 +411,11 @@ export function keepRates(keep, marketWorks = false) {
  * stronger (BUILD_TIER.perk).
  */
 export const BUILD_TIER = {
-  max: 6,
-  hp: [1, 1.7, 2.8, 4.6, 7.5, 12, 20],
-  cost: (t) => ({ faith: 800 * t * t, stone: 60 * t * t }),
+  // (1.9.33) past Immortal: Immortal +1 to +4, then Eternal. The Hearth at Eternal makes the keep a kingdom (KINGDOM).
+  max: 11,
+  hp: [1, 1.7, 2.8, 4.6, 7.5, 12, 20, 28, 38, 50, 65, 100],
+  // Immortal and under: Faith and Wishstone; past it, the Night's Sigils too (as the Seraph's highest steps)
+  cost: (t) => (t <= 6 ? { faith: 800 * t * t, stone: 60 * t * t } : t < 11 ? { faith: 1200 * t * t, stone: 90 * t * t, sigils: 15 * (t - 6) } : { faith: 200000, stone: 15000, sigils: 120 }),
   perk: {
     hearth: (t) => `Every hero deals ${4 * t}% more, and every answered wish gives ${5 * t}% more Faith.`,
     warrior: (t) => `${t} more points of arms a hero can take.`,
@@ -427,11 +430,26 @@ export const BUILD_TIER = {
  * map, more cottages, lanterns and people. GROWTH.at are the spends for each stage.
  */
 export const GROWTH = {
-  at: [0, 1500, 6000, 18000, 45000, 110000],
-  names: ['A Fire in the Dark', 'A Few Roofs', 'A Hamlet', 'A Village', 'A Market Town', 'The Wishkeep Entire'],
+  at: [0, 1500, 6000, 18000, 45000, 110000, Infinity], // (1.9.33) the last is not bought: a Hearth raised to Eternal
+  names: ['A Fire in the Dark', 'A Few Roofs', 'A Hamlet', 'A Village', 'A Market Town', 'The Wishkeep Entire', 'A Kingdom'],
   radius: (stage) => 32 + 3 * stage,
 };
+/** (1.9.33) A building's tier by name and colour: the rarities to Immortal, then Immortal +1 to +4, then Eternal. */
+export function buildTierInfo(t) {
+  t = Math.max(0, Math.min(BUILD_TIER.max, t || 0));
+  if (t <= 6) return { name: RARITIES[t].name, color: RARITIES[t].color };
+  if (t < BUILD_TIER.max) return { name: `Immortal +${t - 6}`, color: RARITIES[6].color, plus: t - 6 };
+  return { name: 'Eternal', color: RARITIES[7].color, eternal: true };
+}
+/**
+ * (1.9.33) The Wishkeep as a kingdom: once its Hearth is Eternal. The map grows a last stage, a castle rises and a
+ * wall goes round it, it takes a new name, and it can hold more heroes.
+ */
+export const KINGDOM = { stage: 6, name: 'The Wish Kingdom', heroes: 2 };
+export const isKingdom = (keep) => !!(keep && keep.btier && (keep.btier.hearth || 0) >= BUILD_TIER.max);
+export const heroCapOf = (keep) => KEEP.heroCap[keep.tier] + (isKingdom(keep) ? KINGDOM.heroes : 0);
 export const keepStage = (keep) => {
+  if (isKingdom(keep)) return KINGDOM.stage;
   const s = (keep && keep.spent) || 0;
   let st = 0;
   while (st + 1 < GROWTH.at.length && s >= GROWTH.at[st + 1]) st++;

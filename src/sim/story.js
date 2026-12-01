@@ -65,7 +65,7 @@ export const NPCS = {
     look: { robe: 0xb0522e, trim: 0xd8b060, hair: 0x5a3a20, scale: 0.68 },
     greet: 'Are you going out the gate? You always come back. Nobody else always comes back.',
     idle: 'I\'m all right. I\'m watching the gate. Somebody has to.',
-    after: 'He came in. Dad came in, and sat by the fire, and he knew me. Then he went to sleep. Wren says that is all right now. I think it is.',
+    after: "He came in. Da came in, and sat by the fire, and he knew me. Then he went to sleep. Wren says that's all right now. I think it is.",
     rest: "I wear the scarf every day. Wren says it's too big for me. I'll grow into it.",
     walk: 'I walked next to Da today, all the way to the bridge. He didn\'t know who I was. But he slowed down a bit. I think he slowed down for me.',
   },
@@ -191,7 +191,7 @@ export const SIGNS = {
   haven2: { map: "town", spot: [2,-5.9], title: "The well stone", text: "Nineteen names are carved round the rim of Haven's well: the people who died in the first hard winter, before the star fell.\n\nNobody in Haven has carved a name since. Nobody here has died since.", id: "haven2" },
 
   green1: { map: "greenwood", spot: "in", title: "A milestone", text: "ASTERFELL, 9 LEAGUES. By order of Queen Maren, this road is kept safe for everyone.\n\nBelow it, someone has scratched with a knife: TURN BACK.\n\nAsterfell was the Queen's city, at the top of this road. What happened up there?", id: "green1" },
-  green2: { map: "greenwood", spot: "out", title: "A note nailed to a tree", text: "A note left for a man named Tomas, from someone who loved him. (Pip, the child who watches Haven's gate, is his daughter.)\n\n\"Tomas, I've taken Pip down to Haven, where it's safe.\n\nWe waited four days. Every evening you walked past our door, the way you always did coming home. But you never came in.\n\n— H.\"\n\nWhy would a man walk past his own door?", id: "green2" },
+  green2: { map: "greenwood", spot: "out", title: "A note nailed to a tree", text: "A note left for a man named Tomas, from someone who loved him. (Pip, the boy who watches Haven's gate, is his son.)\n\n\"Tomas, I've taken Pip down to Haven, where it's safe.\n\nWe waited four days. Every evening you walked past our door, the way you always did coming home. But you never came in.\n\n— H.\"\n\nWhy would a man walk past his own door?", id: "green2" },
 
   fen1: { map: "fen", spot: "in", title: "A flood marker", text: "A post with a line cut into it, and a note from Brother Tobin, the Queen's physician:\n\n\"The water rose to this line the night the light fell from the mountain. By morning the whole low town was standing in it, and none of them would lie down.\n\nA year before, the Queen's baby fell sick, and no doctor knew why. We should have asked who wanted the child sick.\"", id: "fen1" },
   fen2: { map: "fen", spot: "out", title: "The ferryman's tally", text: "The ferryman counted everyone he rowed up to the Keep to pray for the Queen's sick baby: 40. Then 112. Then 300.\n\nThe last line is in someone else's writing: \"None of them came back down. None of them were buried, either.\"", id: "fen2" },
@@ -620,7 +620,7 @@ export const QUESTS = {
   },
   stones: {
     giver: 'wren', level: 5, after: 'husks', name: "Other People's Words", goal: { read: 4 },
-    offer: 'I\'m a coward about this story. Other people wrote bits of it down while it was happening: on milestones, in notes, on things nailed to trees. Read four of them, and spare me the telling.',
+    offer: "I'm a coward about this story. Other people wrote bits of it down while it was happening, and you'll find their words along the road: the little glimmers of light on milestones, notes and things nailed to trees. Read four of them, and spare me the telling.",
     done: 'So now you know. There was a queen, and a sick child, and a star. The queen\'s name was Maren. This was Votum, and she kept the last bright corner of it going. I was her nurse. That\'s as much as I can manage today.',
     reward: { exp: 0.7, gold: 80, tickets: 1 },
   },
@@ -638,8 +638,8 @@ export const QUESTS = {
   },
   pass: {
     giver: 'wren', level: 42, after: 'warden', name: 'Past the Gate', goal: { reach: 'frost' },
-    offer: 'Above the Keep is the pass the Queen climbed with her child in her arms. I walked behind her. There\'s a cairn where I stopped. Find it.',
-    done: 'I should have carried you. Carried the child, I mean. She wouldn\'t let go. She hadn\'t let go in three days.',
+    offer: "Above the Keep is the frozen pass the Queen climbed with her child in her arms. I walked behind her, until I couldn't any more. There's a cairn where I stopped. Find it.",
+    done: "I should have carried you. Carried the child, I mean. She wouldn't let go. She hadn't let go in three days.\n\n...You heard that. Never mind. Not yet.",
     reward: { exp: 0.5, gold: 160, item: 3 },
   },
   gardener: {
@@ -663,7 +663,7 @@ export const QUESTS = {
   // (0.58) Once on each world tier, every life: the higher the tier, the more she has kept for you.
   again: {
     giver: 'wren', level: 100, after: 'unmade', repeat: true, perTier: true, name: 'Come Home', goal: { kill: 1, boss: 'boss3' },
-    offer: 'She asks every knight who reaches her whether the child is safe. Go up and let her see that you are. Then let her sleep. On a harder road she\'ll have more to give you; she keeps whatever the knights before you left behind.',
+    offer: "She asks every knight who reaches her whether the child is safe. Go up and let her see that you are. Then let her sleep.\n\nOn a harder World Tier she has more to give you: she keeps whatever the knights before you left behind.",
     done: 'Two minutes of quiet on the mountain. That\'s not nothing. It\'s all any of us have managed in nineteen years. Take these. They were left for whoever came home.',
     reward: { exp: 0, gold: 900, item: 4, keys: 2 },
     tiers: {
@@ -678,13 +678,13 @@ export const QUESTS = {
   // --- Act II: The Asker (0.39; see docs/design/act-ii.md) ----------------------
   w: {
     giver: 'wren', level: 100, after: 'unmade', name: 'W.', goal: { sign: 'frost3' },
-    offer: 'I told you there was no ending. That was a lie, and I\'ve been telling it for nineteen years.\n\nThere\'s something buried under the cairn on the pass, where I stopped following her. I put it there the night I carried you down. Go and read it. Then come back and be angry with me.',
+    offer: "I told you there was no ending. That was a lie, and I've been telling it for nineteen years.\n\nThere's a letter buried under the cairn on the frozen pass, where I stopped following her. I put it there the night I carried you down. Go and read it. Then come back and be angry with me.",
     done: 'I didn\'t burn it. I couldn\'t even do that. I buried it, and I raised you, and I told myself there was no ending, because the ending was you.\n\nThe Waygate will find the city now that you know it\'s there. I won\'t stop you. I never could stop any of you.',
     reward: { exp: 0, gold: 1500, item: 5, keys: 2, tickets: 2 },
   },
   sand: {
     giver: 'wren', level: 100, after: 'w', name: 'Under the Sand', goal: { reach: 'asterfell' },
-    offer: 'Asterfell isn\'t gone. It\'s under the Dunes, held up by the glass the star made, and everyone who was in it is still in it. The Waygate will take you there from world tier II.\n\nGo carefully. They\'re celebrating.',
+    offer: "Asterfell isn't gone. It's under the Dunes, held up by the glass the star made, and everyone who was in it is still in it. Once you're on World Tier II, the Waygate can take you there.\n\nGo carefully. They're celebrating.",
     done: 'Banners. Of course there are banners. It was your naming day, child. The whole city came out for it, and then the star came down, and the day never ended.',
     reward: { exp: 0, gold: 1200, item: 5, tickets: 2 },
   },
@@ -713,8 +713,8 @@ export const QUESTS = {
   // next Depth, and stays done through every rebirth after (the rebirth record keeps it).
   deep1: {
     giver: 'wren', level: 100, act3: true, name: 'The Low Water', goal: { sign: 'sealed' }, deep: 6,
-    offer: 'You\'ve come back again. New face, same eyes. Every time you start over, I think: this time the mountain will leave you alone.\n\nIt won\'t. Something under the Starwell is breathing. Tobin wrote about it once, then sealed the page so the Queen would never read it. It\'s under the court steps in Asterfell.\n\nRead it. Then decide whether to go down.',
-    done: 'So it was never a fever. It was the court, wanting, and someone feeding that wanting, and something under the mountain growing fat on all of it. And the star was never the only one.\n\nThere\'s a crack under the Starwell now, where the star struck. The Waygate will take you down. Be careful, child. Down there, the only thing that protects you is what you\'ve let go of.',
+    offer: "You've come back again. A new life, the same eyes. Every time you start over, I think: this time the mountain will leave you alone.\n\nIt won't. Something under the Starwell is breathing. Tobin wrote about it once, then sealed the page so the Queen would never read it. It's buried under the court steps in Asterfell.\n\nFind it and read it. Then decide whether to go down.",
+    done: "So it was never a fever. It was the court, wanting, and someone feeding that wanting, and something under the mountain growing fat on all of it. And the star was never the only one.\n\nThere's a crack under the Starwell now, where the star struck. The Waygate will take you down into it: the Deep. Be careful, child. Down there, the only thing that protects you is Ember, and Ember is what you've let go of: every life you've given up to start again.",
     reward: { exp: 0, gold: 6000, keys: 4, tickets: 4 },
   },
   deep2: {
@@ -751,14 +751,14 @@ export const QUESTS = {
   lives: {
     giver: 'wren', level: 100, act3: true, after: 'deep6q', name: 'The Other Lives', goal: { reach: 'deep9' },
     offer: 'There\'s something I haven\'t told you, because I didn\'t understand it until you came back from the bottom.\n\nThe Choir sings every voice the star ever took. Every one. Yours too. "All your yous," it said to you. I thought it meant the lives before this one. It doesn\'t. It means every shape the wish kept of you. The one with the sword. The one with the bow. The one in the shadows, and the one who calls the fire down.\n\nGo back to the Glass Choir. Don\'t fight. Just listen.',
-    done: "So you heard them. Four of you, and each one learned something the others never had to.\n\nHere's what it means, as far as I can follow it: whenever one of you beats one of the old powers, all of you remember it. Face the Cinder with a bow, and the swordsman in you learns it too.\n\nOne thing, and listen, because it matters. It only counts if you're standing there with the Ember yourself, or if nobody next to you has it either. Getting carried down by someone stronger teaches you nothing, and the Choir won't sing it. Don't waste your nights on that.\n\nThere are others on the mountain now. The ones whose wishes the star granted completely. They aren't husks. They're something more. To face them, you'll need every one of you.",
+    done: "So you heard them. Four of you, and each one learned something the others never had to.\n\nHere's what it means, as far as I can follow it: whenever one of you beats one of the old powers at the bottom of the Deep, all of you remember it. Beat the Cinder with a bow, and the one with the sword learns from it too.\n\nOne rule, and it matters: it only counts if you could stand in that fight yourself, with enough Ember of your own. Being carried by someone stronger teaches you nothing.\n\nThere are others on the mountain now: the ones whose wishes the star granted completely. They aren't husks. They're something more. To face them, you'll need what every one of you has learned.",
     reward: { exp: 0, gold: 20000, keys: 4, tickets: 6 },
   },
   // Caelum (0.64, docs/design/mastery.md): the Granted, above the Starwell. The Sky Road opens on the
   // Waygate when sky1 is taken; the rest are walked to, map by map. Each map asks for an Animus.
   sky1: {
     giver: 'wren', level: 100, act3: true, after: 'lives', name: 'The Sky Road', goal: { kill: 1, boss: 'ianitor' },
-    offer: "Look up. No, past the clouds.\n\nLong before Maren, a few people in Votum found the place where all its wanting pooled, under the mountain, and they drank from it. They rose. The Granted. They aren't husks. They don't hunger. They have everything they ever asked for, and it turned them into something that can't be told no.\n\nAnd you should know the rest. A queen they couldn't move was standing in their way. Tobin saw their guests in white at every council door. They fed the court's wanting until it reached your cradle.\n\nThe Waygate will take you to the road. Something guards the door at the end of it. A warning: up there, what you've learned from your other lives is all that stands between you and their will. They call it Animus. If you don't have enough of it, they'll simply decide that you stop.",
+    offer: "Look up. No, past the clouds.\n\nLong before Maren, a few people found the place where all this land's wanting pooled, under the mountain, and they drank from it. They rose. The Granted. They don't hunger. They have everything they ever asked for, and it has made them into something that can't be told no.\n\nAnd you should know the rest. A queen they couldn't move stood in their way. Tobin saw their guests in white at every council door. They fed the court's wanting until it reached your cradle.\n\nThe Waygate will take you to the Sky Road. A warning: up there, the Granted can simply decide that you stop moving. The only thing that resists them is Animus: what your other lives have learned, from every old power you've beaten at the bottom of the Deep. Without enough of it, their will holds you still.",
     done: "You came back down. Good. The Granted don't do that.\n\nThe road goes on past the door. The old stories say there's a court up there where every question gets answered.",
     reward: { exp: 0, gold: 25000, keys: 4, tickets: 6, dust: 20 },
   },
@@ -791,7 +791,7 @@ export const QUESTS = {
   breath: {
     giver: 'odile', level: 100, after: 'starwell', name: 'The Breath Below', goal: { reach: 'deep6' },
     offer: "Something changed when the star's light went quiet. There's a crack under the Starwell now, and heat comes up out of it, slowly, like breathing. Tobin's notes talk about a breath under the mountain. I always thought he meant the court.\n\nGo down, just far enough to see. Don't try to win anything. The Waygate will take you to the edge of it.",
-    done: "You couldn't touch them. I know. Your blade went straight through them like smoke, and they didn't even turn around.\n\nTobin wrote one line in a margin that I never understood: down there, only what you've let go of will protect you. He left this with it. A coal that never goes out. I think it was always meant for you.",
+    done: "You couldn't touch them. I know. Your blade went straight through them like smoke, and they didn't even turn around.\n\nTobin wrote one line in a margin that I never understood: down there, only what you've let go of will protect you. He called it Ember. Every time you give up a life and start again, you carry a little more of it. He left this with the note: a coal that never goes out. I think it was always meant for you.",
     reward: { exp: 0, gold: 4000, keys: 3, tickets: 3, ember: 8 },
   },
   unwish: {
@@ -803,7 +803,7 @@ export const QUESTS = {
 
   edric: {
     giver: 'bram', level: 45, after: 'knights', name: "Edric's Colours", side: true, goal: { kill: 1, enemy: 'edric', map: 'keep' },
-    offer: "I lied to you. I said don't tell me. I've changed my mind.\n\nThere's one in the Keep who still stands his watch. Blue trim on the pauldron. He won't have moved from his post in nineteen years. Edric never could stand being relieved early.\n\nBring me his colours. And his sword. I made that sword.",
+    offer: "I lied to you. I said don't tell me. I've changed my mind.\n\nThere's one knight in the Keep who still stands his watch. Blue trim on his shoulder armour. He won't have moved from his post in nineteen years. Edric never could stand being relieved early.\n\nFind him, and bring me his colours. And his sword. I made that sword.",
     done: "That's my work on the hilt. That's his blue.\n\nI'll hang the colours by the forge, where he can see the fire. You wear a bit of his blue too. Not on your finger with the rest; somewhere it'll stay put, whatever happens. He'd want someone still standing the watch.\n\nAnd the sword. He'd want it used, not hung on a wall. He hated walls. Funny, for a gate guard.",
     reward: { exp: 1, gold: 900, scrap: 120, unique: { warrior: 'edric' }, keepsake: 'bluetrim' }, // (0.53) the ring for everyone, in its own slot
   },
@@ -842,7 +842,7 @@ export const QUESTS = {
   },
   l_lesson: {
     giver: 'sorrel', level: 100, ch2: true, after: 'l_run', name: "Sorrel's Lesson", goal: { sign: 'l_tear' },
-    offer: 'A lesson. Magic in Lacuna is simple. Everyone\'s born with an element and a strength, and the Guild\'s glass reads both. After that you can sharpen your technique, but nobody grows. Nobody.\n\nNow, the tear in the glade. Go and look at it. Properly. Then tell me what you feel. I\'ve studied it for a week and felt nothing. I suspect you won\'t feel nothing.',
+    offer: "A lesson. Magic here in Lacuna is simple. Everyone is born with an element and a strength, and the Guild's Telling Glass reads both. After that you can sharpen your technique, but nobody gets stronger. Nobody.\n\nNow, the tear in the glade where we found you. Go and look at it. Properly. Then tell me what you feel. I've studied it for a week and felt nothing. I suspect you won't feel nothing.",
     done: 'You knew it. Not remembered it. Knew it. Like hearing your own language in a foreign market.\n\nThat tear isn\'t natural, and you came out of it. And your strength: Ilse says you\'ve got the frame of a soldier and the grip of someone just out of a sickbed. I think the tear kept something of yours. I think it\'s still on the other side.\n\nTomorrow the Guild reads you at the Telling Glass. Rowan says it\'s routine. Rowan\'s lying, but nicely.',
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 5, dust: 18 },
   },
@@ -878,7 +878,7 @@ export const QUESTS = {
   },
   l_letter: {
     giver: 'thessaly', level: 100, ch2: true, after: 'l_east', name: 'An Invitation', goal: { kill: 1, boss: 'circlekeeper' },
-    offer: 'Sit. Not there. There, with the lamp behind you.\n\nI\'m Thessaly, of the Ninth Hand: the hand of the Crown that isn\'t written down in any ledger. I\'ll tell you what little we know, and I\'ll warn you now that most of it is guesswork.\n\nVesper was probably a high officer of the Unbound. The Unbound want to call something into this world. Something old, that turns anyone who drinks from it into more than a person. The ash is how they\'re practising. There\'s a circle at the north watchtower, with wards around it and someone who guards them.\n\nBreak those wards, and we\'ll see what looks back. You\'re allowed to say no.',
+    offer: "Sit. Not there. There, with the lamp behind you.\n\nI'm Thessaly, of the Ninth Hand: the part of the Crown's service that isn't written down anywhere. I'll tell you what little we know, and most of it is guesswork.\n\nVesper was probably a high officer of the Unbound. The Unbound want to call something into this world: something old, that turns anyone who drinks from it into more than a person. The ash is how they're practising. There's a circle at the north watchtower, with wards around it and someone guarding them.\n\nBreak those wards, and we'll see what looks back. You're allowed to say no.",
     done: 'Something vast looked at you. And something in you slammed the door on it. I felt that from the bottom of the ridge.\n\nIt was a test. I\'m sorry, and also I\'m not. The Ninth Hand would like to have you, and the Hounds with you. Rowan\'s already said yes for you, Juni\'s already said no for him, and Sorrel wants to know if there\'s a library.\n\nWhat you are, I don\'t know. I know what you did for those four. That\'s enough for now.\n\n(End of Chapter 2, Act I.)',
     reward: { exp: 0, gold: 60000, keys: 8, tickets: 10, dust: 40, item: 6 },
   },
@@ -961,7 +961,7 @@ export const QUESTS = {
   },
   knights: {
     giver: 'bram', level: 32, name: "My Brother's Colours", goal: { kill: 12, enemy: 'knight' },
-    offer: 'My brother Edric stayed behind the gate with the Captain. Blue trim on the pauldron; he was proud of that. If you see blue trim... no. Don\'t tell me. Just put down twelve of them so they can rest a minute.',
+    offer: "My brother Edric stayed behind the Keep's gate with the Captain. Blue trim on his shoulder armour; he was proud of that. If you see blue trim... no. Don't tell me. Just put twelve of the Keep's knights down so they can rest a minute.",
     done: 'Twelve. Was one of them... no. I said don\'t tell me. Here. I kept the forge lit like he asked. It ought to be for something.',
     reward: { exp: 1, gold: 180, scrap: 30, item: 3, slot: 'chest' },
   },
@@ -986,7 +986,7 @@ export const QUESTS = {
   },
   havengrows: {
     giver: 'wren', level: 25, name: 'Haven Grows', side: true, goal: { stories: 3 },
-    offer: "Do you know what Haven used to be? A waystation. A fire and a roof for people who had to keep moving.\n\nEvery time you help one of them let go, something here changes. Someone stays. Someone builds. Help Pip, and Bram, and Odile finish what they're carrying, then come and tell me. I want to see what Haven turns into.",
+    offer: "Do you know what Haven used to be? A waystation. A fire and a roof for people who had to keep moving.\n\nEvery time you help one of them let go, something here changes. Someone stays. Someone builds. Help Pip, Bram and Odile finish what they're carrying (their story quests), then come and tell me. I want to see what Haven turns into.",
     done: "Look at it. A lantern on the gate for Tomas. Edric's blue over the forge. Lark at Odile's stall, singing out of tune.\n\nIt's not a waystation anymore. It's a town. Thank you, child.",
     reward: { exp: 1, gold: 3000, keys: 5, glow: 'hearth' },
   },
@@ -1012,7 +1012,7 @@ export const QUESTS = {
   },
   ringglass: {
     giver: 'odile', level: 6, name: 'What the Glass Remembers', goal: { wave: 5 },
-    offer: 'There\'s a ring of standing stones on the hill behind Haven. My master set starglass into them years ago, to study the star. Now the glass remembers things. Press a shard into the stones and they\'ll show you. Get through five waves of whatever they show, then tell me if you saw anything you recognised.',
+    offer: "There's a ring of standing stones on the hill behind Haven: the Echo Ring. My master set starglass into them years ago, to study the star, and now the glass remembers. Press a starglass shard into the stones (the things on the road drop them) and they'll show you what the mountain has made, wave after wave. Get through five waves, then tell me if you saw anything you recognised.",
     done: 'Husks, and spitters, and at the end something wearing a captain\'s armour. Brother Tobin wanted those stones to show him the star. Instead they show us everything it took.\n\nKeep any shards you find on the road. Every one of those poor things carries a sliver of it inside.',
     reward: { exp: 0.6, gold: 80, tickets: 2 },
   },
@@ -1038,7 +1038,7 @@ export const QUESTS = {
   // --- Side stories (0.47): each ends with someone letting go. Choices cannot be undone. ---
   scarf2: {
     giver: 'pip', level: 25, after: 'scarf', name: 'Red Scarf, Part Two', side: true, goal: { choose: 'scarf' },
-    offer: "The others all lay down. Da didn't. He walks the Greenwood road every evening, the same way, like he's coming home and forgets the last bit.\n\nHe's still got the scarf. Mam knitted it. Could you... I don't know what I'm asking. You'll know when you see him.",
+    offer: "The others all lay down. Da didn't. He walks the Greenwood road every evening, the same way, like he's coming home and forgets the last bit.\n\nHe's still got the red scarf. Mam knitted it. Could you... I don't know what I'm asking. You'll know what to do when you see him.",
     done: "You brought it. It still smells like the fire at home. So that's... that's him, then. That's all of him.\n\nI'm going to keep it on. Even in summer. Don't tell Wren.",
     doneAlt: "You let him keep walking. Good. I mean... good. As long as he's walking, he's going somewhere.\n\nI'm going to stop waving at him from far away. Tomorrow I'll walk next to him for a bit.",
     reward: { exp: 0.9, gold: 400, keys: 2 },

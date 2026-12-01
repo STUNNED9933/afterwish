@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Quests that say what they mean (1.9.45)
+
+The quest and dialogue text already read naturally in each character's voice, so it stays. Only the places that leaned on unexplained terms or vague asks are clarified:
+- **Glimmers named:** Wren's first reading quest now says the glimmers along the road are what to read.
+- **Ember** is what you carry from every life you've given up to start again; it protects you in the Deep (Odile, Wren).
+- **Animus** is what your other lives learned from beating the old powers in the Deep; it resists the Granted on the Sky Road (Wren).
+- **How the four lives share a victory** is plainer, with one clear rule: it only counts if you could stand in that fight yourself.
+- **Clearer directions:** the Deep, the Echo Ring (and that its shards drop on the road), World Tiers, which knights Bram means, and where the letter under the cairn is.
+- **Pip** is consistently Tomas's son and calls him "Da".
+
 ### Glimmers you can follow (1.9.44)
 
 All 85 glimmers are rewritten in plainer words, so a new player can follow them without losing the mystery.

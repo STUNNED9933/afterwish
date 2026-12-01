@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A stranger, not a foundling; and wading (1.9.22)
+
+- **Chapter 2 retold.** You wake with no name and no memory, and nobody gives you one: you are a stranger. The
+  Iron Hounds no longer take you in as family. They get you to Sunmere, pay for a room at the Guild hall, and from
+  then on they are your guides and teachers: Rowan drills you, Ilse patches you up, Juni knows every road and
+  Sorrel asks questions. Every "Sprout", "spare room" and "welcome home" is gone; the first quest is now
+  "The Road to Sunmere" (same quest underneath, so saves carry on).
+- **Ponds are water now.** Walk into a pond or a glowing pool and you sink to the waist, with rings spreading as you
+  move and a splash as you go in. Friends wade too. Drawn only: moving and fighting are exactly as before. Ice
+  still holds you up.
+
 ### Smoother arrivals, the tear home, and less memory (1.9.21)
 
 - **No more freeze after the loading screen.** The loading screen now also waits for the scenery's shaders to compile. Before, some compiled on the first frames after it closed, which on many PCs (Windows above all) froze the game for a few seconds with your hero stuck.

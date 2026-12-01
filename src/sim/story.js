@@ -99,7 +99,7 @@ Object.assign(NPCS, {
     look: { robe: 0x4a4e58, trim: 0xa02a2a, hair: 0x3a2a20, scale: 1.05 },
     greet: 'You\'re awake. Good. Stay behind me, and tell Ilse if anything hurts.',
     idle: 'Nothing on the board for you today. Go and get some strength back. Don\'t wander too far.',
-    greetBy: [['l_sprout', "Sprout. Have you eaten? No? Ilse's going to have something to say about that. What do you need?"], ['l_asking', "Sprout. House rules: boots off at the door, Juni gets the last biscuit, and nobody goes to the glade alone. What do you need?"], ['l_vesper', "Sprout. I keep thinking about those rows of them behind the tear. ...Never mind. Sit down a minute, then go and do something useful. Ilse's orders, not mine."], ['l_letter', "The Ninth Hand. The whole pack of us. Ilse laughed until she had to sit down. What do you need, partner?"]],
+    greetBy: [['l_sprout', "Morning. Have you eaten? No? Ilse's going to have something to say about that. What do you need?"], ['l_asking', "Drills at dawn in the Guild yard, same as yesterday. And nobody goes to the glade alone. What do you need?"], ['l_vesper', "I keep thinking about those rows of them behind the tear. ...Never mind. Sit down a minute, then go and do something useful. Ilse's orders, not mine."], ['l_letter', "The Ninth Hand. The whole pack of us. Ilse laughed until she had to sit down. What do you need, partner?"]],
   },
   ilse: {
     name: 'Ilse', role: "The Hounds' healer", map: 'sunmere', at: [-6.6, 0.2],
@@ -113,7 +113,7 @@ Object.assign(NPCS, {
     look: { robe: 0x4f7a3a, trim: 0xa02a2a, hair: 0x2a1c14, scale: 0.97 },
     greet: 'Hi! You look like a strong breeze could knock you over. I mean that nicely. Are you hungry? I\'ve got a biscuit. It\'s a bit squashed.',
     idle: 'If you see anything on the roads that shouldn\'t be there, tell me first. Before Rowan. He worries.',
-    greetBy: [['l_sprout', "Sprout! Race you to the gate. No? Coward.\n\nWhat's up?"], ['l_telling', "A three! You got a THREE. Want to know what I got? Five. Don't tell Linnet.\n\nWhat's up?"], ['l_vesper', "Hey, Sprout. I'm fine. Really. I just keep seeing that eye when I close mine. Race you to the gate later? Not now. Later."], ['l_east', "There's a ring of ash around the whole town. I hate this. I hate that I'm good at finding it. What's up?"]],
+    greetBy: [['l_sprout', "Hey! Race you to the gate. No? Coward.\n\nWhat's up?"], ['l_telling', "A three! You got a THREE. Want to know what I got? Five. Don't tell Linnet.\n\nWhat's up?"], ['l_vesper', "Hey. I'm fine. Really. I just keep seeing that eye when I close mine. Race you to the gate later? Not now. Later."], ['l_east', "There's a ring of ash around the whole town. I hate this. I hate that I'm good at finding it. What's up?"]],
   },
   sorrel: {
     name: 'Sorrel', role: "The Hounds' mage", map: 'sunmere', at: [-7.2, -4.0],
@@ -416,7 +416,7 @@ export const STORY_SO_FAR = [
   { after: 'sky1', title: 'The Granted', text: 'Long ago a few people drank from what grew under the mountain, and rose above it: the Granted. A queen they could not move was in their way, so they fed her court\'s greed until it reached your cradle. They live in Caelum, above the sky.' },
   { after: 'sky4', title: 'No', text: 'You climbed to the top of the sky and told the Granted no. On the Verge, past the keep, a crack in the air began to widen.' },
   { after: 'l_wake', title: 'Lacuna', text: 'Through the crack is another world, Lacuna: bright, busy, full of ordinary magic. You woke in a glade beside a tear in the air, with a fog where your memories should be and most of your strength gone. Four adventurers, the Iron Hounds, found you.' },
-  { after: 'l_asking', title: 'The Hounds', text: 'Nobody came looking for you. Rowan, Ilse, Juni and Sorrel kept you anyway. Juni named you Sprout.' },
+  { after: 'l_asking', title: 'The Hounds', text: 'Nobody came looking for you, and your own name is still lost in the fog. Until it comes back, the Iron Hounds have taken it on themselves to show you around Lacuna and help you get your strength back: Rowan drills you, Ilse patches you up, Juni knows every road, and Sorrel asks questions.' },
   { after: 'l_telling', title: 'Three, and no colour', text: 'In Lacuna everyone\'s magic is read once, by the Guild\'s Telling Glass, and it is fixed for life. Yours read three, and the sand took no colour at all. Then the grains you had touched turned black and stood up in a row.' },
   { after: 'l_vesper', title: 'When it counted', text: 'A year later, Vesper of the Unbound came back to the glade and tore the rift wide open. Behind it stood an army, rank on rank, and something vast that turned to look at you. Your strength came back through the open tear all at once, and Vesper did not survive the day. The army is still there.' },
   { after: 'l_letter', title: 'The Ninth Hand', text: 'Ash in the beasts made a ring around Sunmere. At the watchtower something vast looked at you through the Unbound\'s wards, and something in you shut the door on it. Thessaly of the Ninth Hand asked you and the Hounds to join them. That is where the story stands.' },
@@ -438,11 +438,11 @@ export const MOMENTS = {
   'l_wake:ready': [
     ['ilse', 'Let me see you. ...Not a scratch on you, and you can barely lift your arms. As if something took your strength and left the rest.'],
     ['sorrel', 'Look at the air behind them. Torn. As if someone put a hand through it.'],
-    ['juni', 'Can we keep them?'],
-    ['rowan', 'Juni.'],
+    ['juni', 'Are they going to be all right?'],
+    ['rowan', 'They will be. We get them to Sunmere, and we get them back on their feet. Then we find out who they are.'],
   ],
   'l_vesper:start': [
-    ['', 'A year goes by. You have your own boots now, your own chair at the Hounds\' table, and a notch on the training post in the yard that Juni moves up every month, as your strength comes back a little at a time.'],
+    ['', 'A year goes by. Most mornings the Hounds find you at the Guild yard: Rowan\'s drills, Ilse\'s salves, Juni\'s maps. There\'s a notch on the training post that Juni moves up every month, as your strength comes back a little at a time.'],
     ['ilse', 'Still not all of you, is it? Whatever you were before. I\'ve stopped worrying about it. Mostly.'],
     ['juni', 'The wolves are back at the glade. Grey ones. Rowan has his serious face on.'],
   ],
@@ -451,14 +451,14 @@ export const MOMENTS = {
     ['', 'It rips open like cloth. Behind it: a grey plain, and on the plain the Unbound, rank on rank, more than you can count. Over them, something vast turns, slowly, to look at you.'],
     ['', 'Vesper laughs. "You thought I was the danger? I am only the one they sent ahead to hold the door."'],
     ['', 'Through the open tear, everything the crossing took from you comes rushing back. All of it, and more than you remember having.'],
-    ['rowan', 'Hounds! They\'re coming through. Hold the line, and keep them off Sprout!'],
+    ['rowan', 'Hounds! They\'re coming through. Hold the line, and keep them off our friend!'],
   ],
   'l_vesper:ready': [
     ['', 'Vesper falls. Behind him the tear shudders. The army on the grey plain has stopped, and is watching.'],
     ['rowan', 'That\'s not a war band. That\'s an army.'],
     ['sorrel', 'And they know exactly which door to use. ...It\'s closing. Slowly. It is closing.'],
     ['juni', 'Did everyone else see the eye? Please tell me everyone else saw the eye.'],
-    ['ilse', 'Sprout. Let me see you. ...You\'re shaking. That\'s allowed.'],
+    ['ilse', 'Let me see you. ...You\'re shaking. That\'s allowed.'],
   ],
   'l_flowers:ready': [
     ['', 'Juni crouches at the end of the scorch line and counts the bootprints under her breath.'],
@@ -817,20 +817,20 @@ export const QUESTS = {
     reward: { exp: 0, gold: 20000, keys: 3, tickets: 4, dust: 15 },
   },
   l_sprout: {
-    giver: 'rowan', level: 100, ch2: true, after: 'l_wake', name: 'Sprout', goal: { reach: 'sunmere' },
-    offer: 'Stay close on the road. Juni, stop staring.\n\n"I\'m not staring. I\'m naming. They popped up out of the grass like a sprout. So: Sprout. That\'s settled."\n\nIt\'s not settled.\n\n...Okay, it\'s a bit settled.',
-    done: 'Sunmere. There\'s the market, the Guild, and our house: the one with the hound on the door and the roof that leaks.\n\nYou\'ll have the spare room until we find your people. Somebody\'s out there looking for you, Sprout. We\'ll find them.',
+    giver: 'rowan', level: 100, ch2: true, after: 'l_wake', name: 'The Road to Sunmere', goal: { reach: 'sunmere' },
+    offer: 'Stay close on the road. If anything else comes out of the trees, get behind me.\n\nNo name, no home, no memory of how you got here. That\'s all right. Out here people will call you "the stranger" for a while. There\'s no shame in it. Half the Guild started out as somebody\'s stranger.',
+    done: 'Sunmere. There\'s the market, the Guild, and the Guild hall, where travellers can take a room. I\'ve paid for your first week.\n\nWe\'ll come by in the morning. Until your memory comes back, the Hounds will show you around and get your strength back up. And somebody out there must be looking for you. We\'ll start asking tomorrow.',
     reward: { exp: 0, gold: 20000, keys: 3, tickets: 4, dust: 15 },
   },
   l_asking: {
     giver: 'ilse', level: 100, ch2: true, after: 'l_sprout', name: 'Someone Must Be Looking', goal: { signs: ['l_roll', 'l_temple', 'l_records', 'l_board'], what: 'of the places to ask' },
     offer: 'Rowan\'s gone to the watch-house. I\'ll take the temple, Juni the records hall, Sorrel the Guild board. Come along with each of us and read what they\'ve got.\n\nI can\'t explain your memory. I can\'t explain why your cuts heal so slowly either, or why someone built like you can barely lift a pack. But I can tell you this: somebody, somewhere, is sick with missing you.',
-    done: 'Five days. The watch, the temple, the records hall, the Guild. Nothing. Nobody.\n\n...Rowan says you\'re staying with us. Juni\'s already moved her boots out of the spare room. Sorrel says you\'re "interesting", which from Sorrel is basically a hug.\n\nWelcome home, Sprout. For as long as you need one.',
+    done: 'Five days. The watch, the temple, the records hall, the Guild. Nothing. Nobody.\n\n...So here\'s what we do instead. Rowan drills you every morning until your arms remember what they\'re for. I patch up whatever he breaks. Juni shows you every road out of town, and Sorrel asks you questions you can\'t answer. Sorrel says you\'re "interesting", which from Sorrel is high praise.\n\nWe\'ll get you back on your feet. The rest will come.',
     reward: { exp: 0, gold: 22000, keys: 3, tickets: 4, dust: 15 },
   },
   l_herbs: {
     giver: 'ilse', level: 100, ch2: true, after: 'l_asking', name: 'Herbs, and What Guards Them', goal: { kill: 10, enemy: 'thornhog', map: 'brightwater' },
-    offer: 'Chores. Everyone in this house has them, and you live here now.\n\nMine is the yarrow along the Brightwater road. The thornhogs have taken over the hedges again. Clear out ten of them and I can get to it. Mind the quills.',
+    offer: 'Part of getting your strength back is using it. So: a job.\n\nI need yarrow from along the Brightwater road. The thornhogs have taken over the hedges again. Clear out ten of them and I can get to it. Mind the quills.',
     done: 'Ten, and not a scratch on you. Juni\'s going to be furious. She always gets quills in her...\n\nNever mind where. Thank you. Rowan wants you in the morning. Early. Sorry in advance.',
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 5, dust: 18, item: 5 },
   },
@@ -854,8 +854,8 @@ export const QUESTS = {
   },
   l_vesper: {
     giver: 'rowan', level: 100, ch2: true, after: 'l_telling', name: 'When It Counts', goal: { kill: 1, boss: 'vesper' },
-    offer: 'A year, Sprout. Can you believe it? You\'re part of the house now. And you\'re stronger than the day we found you, even if you\'re nowhere near what you look like you should be.\n\nThe ashen wolves are back at the glade, worse than before, and Sorrel says the tear\'s been humming. We go together, all four of us and you, like the first day.\n\n(The Waygate will take you to the Tear.)',
-    done: 'That was an army, Sprout. Hundreds of them, standing in rows, waiting for a door. And something behind them I don\'t have a word for.\n\nVesper wasn\'t their general. He was the one they sent ahead to hold the door open.\n\nAnd you. Whatever came back into you through that tear, it wasn\'t a three. ...We\'re going to need it. Go home and eat something. Ilse\'s orders.',
+    offer: 'A year. Can you believe it? You\'re stronger than the day we found you, even if you\'re nowhere near what you look like you should be. Still no name, but you\'ve got a reputation now, and that\'s a start.\n\nThe ashen wolves are back at the glade, worse than before, and Sorrel says the tear\'s been humming. We go together, all four of us and you, like the first day.\n\n(The Waygate will take you to the Tear.)',
+    done: 'That was an army. Hundreds of them, standing in rows, waiting for a door. And something behind them I don\'t have a word for.\n\nVesper wasn\'t their general. He was the one they sent ahead to hold the door open.\n\nAnd you. Whatever came back into you through that tear, it wasn\'t a three. ...We\'re going to need it. Go and eat something. Ilse\'s orders.',
     reward: { exp: 0, gold: 40000, keys: 6, tickets: 8, dust: 30, item: 6 },
   },
   l_cairn: {
@@ -879,7 +879,7 @@ export const QUESTS = {
   l_letter: {
     giver: 'thessaly', level: 100, ch2: true, after: 'l_east', name: 'An Invitation', goal: { kill: 1, boss: 'circlekeeper' },
     offer: 'Sit. Not there. There, with the lamp behind you.\n\nI\'m Thessaly, of the Ninth Hand: the hand of the Crown that isn\'t written down in any ledger. I\'ll tell you what little we know, and I\'ll warn you now that most of it is guesswork.\n\nVesper was probably a high officer of the Unbound. The Unbound want to call something into this world. Something old, that turns anyone who drinks from it into more than a person. The ash is how they\'re practising. There\'s a circle at the north watchtower, with wards around it and someone who guards them.\n\nBreak those wards, and we\'ll see what looks back. You\'re allowed to say no.',
-    done: 'Something vast looked at you. And something in you slammed the door on it. I felt that from the bottom of the ridge.\n\nIt was a test. I\'m sorry, and also I\'m not. The Ninth Hand would like to have you, Sprout, and your Hounds with you. Rowan\'s already said yes for you, Juni\'s already said no for him, and Sorrel wants to know if there\'s a library.\n\nWhat you are, I don\'t know. I know what you did for that house. That\'s enough for now.\n\n(End of Chapter 2, Act I.)',
+    done: 'Something vast looked at you. And something in you slammed the door on it. I felt that from the bottom of the ridge.\n\nIt was a test. I\'m sorry, and also I\'m not. The Ninth Hand would like to have you, and the Hounds with you. Rowan\'s already said yes for you, Juni\'s already said no for him, and Sorrel wants to know if there\'s a library.\n\nWhat you are, I don\'t know. I know what you did for those four. That\'s enough for now.\n\n(End of Chapter 2, Act I.)',
     reward: { exp: 0, gold: 60000, keys: 8, tickets: 10, dust: 40, item: 6 },
   },
 
@@ -887,7 +887,7 @@ export const QUESTS = {
   l_lost: {
     giver: 'benno', level: 100, side: true, after: 'l_asking', name: 'Tam and Elsie', goal: { find: ['tam', 'elsie'], what: 'of the missing children found' },
     offer: 'There are two names still on my roll. Tam Abbot, nine, fair hair, a yellow coat. Elsie Crane, six, walks with a limp. Nobody\'s searched past the town fields. Nobody\'s had the time.\n\nYou do, and you\'ve picked up the Hounds\' knack for finding people. Tam\'s da says he wouldn\'t stop talking about the cairns on the east hills. Elsie loved the river. Bring them home, if they\'re out there.',
-    done: 'Both of them. Both! Tam was hiding from the walking cairn in a shepherd\'s hut, eating somebody else\'s cheese. Elsie followed a grey river all the way to the bend and couldn\'t find her way back.\n\nI crossed two names off my roll today. Do you know how long it\'s been since I crossed one off?\n\nThere\'s no roll with your name on it, I know. But there\'s a house with a hound on the door that would\'ve looked for you just as hard.',
+    done: 'Both of them. Both! Tam was hiding from the walking cairn in a shepherd\'s hut, eating somebody else\'s cheese. Elsie followed a grey river all the way to the bend and couldn\'t find her way back.\n\nI crossed two names off my roll today. Do you know how long it\'s been since I crossed one off?\n\nThere\'s no roll with your name on it, I know. But four Hounds looked for yours as hard as anyone could.',
     reward: { exp: 0, gold: 30000, keys: 4, tickets: 6, dust: 25, item: 6 },
   },
   l_sash: {
@@ -905,13 +905,13 @@ export const QUESTS = {
   l_flowers: {
     giver: 'juni', level: 100, side: true, after: 'l_vesper', name: 'Six Steps', goal: { sign: 'l_fell' },
     offer: 'I keep thinking about them. The ones behind the tear. Standing in rows, waiting.\n\nThere\'s a burnt line in the glade where it opened. I want to look at it properly, in daylight. Not alone, though. Will you go first?',
-    done: 'Bootprints. Coming out. ...So they can cross. They just haven\'t, yet.\n\nThank you for going first, Sprout. I mean it.',
+    done: 'Bootprints. Coming out. ...So they can cross. They just haven\'t, yet.\n\nThank you for going first. I mean it.',
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 4, dust: 20 },
   },
   l_hesta: {
     giver: 'ilse', level: 100, side: true, after: 'l_vesper', name: 'Dear Hesta', goal: { find: ['hesta'], what: 'letter delivered' },
-    offer: 'Sprout. You can write, can\'t you? Properly. Letters the right way round.\n\nMy sister Hesta lives out at Brightwater, by the lake. After what we saw at the glade, I want her in town, behind walls. She won\'t come because I ask. She might come because a stranger walked all that way to ask for me.\n\nI\'ll say it, you write it. My hands still shake a bit.',
-    done: 'She\'s coming? ...She\'s coming. Good.\n\n(You give her the doll.)\n\nOh, look at these stitches. They\'re awful. Look, they get better.\n\nThank you, Sprout. Go on. I need a minute.',
+    offer: 'You can write, can\'t you? Properly. Letters the right way round.\n\nMy sister Hesta lives out at Brightwater, by the lake. After what we saw at the glade, I want her in town, behind walls. She won\'t come because I ask. She might come because a stranger walked all that way to ask for me.\n\nI\'ll say it, you write it. My hands still shake a bit.',
+    done: 'She\'s coming? ...She\'s coming. Good.\n\n(You give her the doll.)\n\nOh, look at these stitches. They\'re awful. Look, they get better.\n\nThank you. Go on. I need a minute.',
     reward: { exp: 0, gold: 26000, keys: 3, tickets: 5, dust: 20 },
   },
   l_unwritten: {
@@ -936,7 +936,7 @@ export const QUESTS = {
   l_beyond3: {
     giver: 'thessaly', level: 100, side: true, after: 'l_beyond2', beyond: 100, name: 'Unwritten: What Looks Back', goal: { kill: 1, boss: 'lookback' },
     offer: 'You shut a door on something once, at the watchtower. Ondra\'s papers say it\'s been leaning on the other side ever since, and that the wards were never meant to hold it back. Only to slow it down.\n\nI\'m not going to soften this one. Go through the Circle, and make it stop looking.\n\n(The Waygate will take you to the Broken Circle.)',
-    done: 'It\'s quiet. Sorrel says the air over the ridge has gone completely ordinary, which he finds very disappointing, and also wonderful.\n\nYou\'ve gone past everything you ever were, Sprout. The Hounds want you home for dinner. So do I, as it happens. Don\'t tell anyone.',
+    done: 'It\'s quiet. Sorrel says the air over the ridge has gone completely ordinary, which he finds very disappointing, and also wonderful.\n\nYou\'ve gone past everything you ever were. The Hounds are buying dinner tonight, and they\'d like you there. So would I, as it happens. Don\'t tell anyone.',
     reward: { exp: 0, gold: 240000, keys: 16, tickets: 20, dust: 120, item: 6 },
   },
   l_contract: {

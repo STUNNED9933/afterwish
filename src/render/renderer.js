@@ -420,6 +420,7 @@ export class Renderer {
     // The land first (0.41): its pools and regions shape how the ground is painted.
     const biome = buildBiome(map, { quality: this.quality, mats: this.biomeMats(look) });
     this.biome = biome;
+    if (this.wades) this.wades.clear(); // (1.9.22) nobody is still mid-pond on a new map
     const B = BIOMES[look] || BIOMES.forest;
     const mask = groundMask(map, { pools: biome.pools, field: biome.field, poolRadius, paths: !map.safe || true });
     this.groundMask = mask;
@@ -1495,6 +1496,46 @@ export class Renderer {
   later(t, fn) {
     if (t <= 0) return fn();
     (this.laters = this.laters || []).push({ t, fn });
+  }
+
+  /**
+   * (1.9.22) Wading: how far a body standing at (x, z) sits down into a pond, in metres (0 on land). Ponds and the
+   * glowing pools only: ice holds you up, and the void pools are only a sheen. Drawn only, like the hills: the
+   * game's ground is the same flat field, so nothing about moving or fighting changes. The water's own ground hides
+   * the legs, and each body leaves rings as it moves.
+   */
+  waterDepth(x, z) {
+    const B = BIOMES[this.look];
+    const kind = B && B.pools && B.pools.kind;
+    const pools = this.biome && this.biome.pools;
+    if ((kind !== 'water' && kind !== 'glow') || !pools || !pools.length || this.terrainExplore === false) return 0;
+    let k = 0;
+    for (const p of pools) {
+      const dx = x - p.x, dz = z - p.z;
+      const d = Math.hypot(dx, dz);
+      if (d > p.r * 1.3) continue;
+      const into = poolRadius(p, Math.atan2(dz, dx)) - d; // metres in from the shore
+      if (into > 0) k = Math.max(k, Math.min(1, into / 2.2));
+    }
+    return k * (kind === 'glow' ? 0.45 : 0.8);
+  }
+
+  /** (1.9.22) One body's wading, eased in and out, with rings on the water while it moves. Returns how far to sink. */
+  wade(key, x, z, dt, moving) {
+    const W = (this.wades ||= new Map());
+    let w = W.get(key);
+    if (!w) W.set(key, (w = { d: 0, ring: 0 }));
+    const want = this.waterDepth(x, z);
+    if (want > 0.25 && w.d < 0.1) this.burst(x, 0.3, z, { count: 6, color: 0xdff4ff, speed: 2, up: 3, size: 0.6, life: 0.45 });
+    w.d += (want - w.d) * (1 - Math.exp(-7 * dt));
+    if (w.d > 0.12) {
+      w.ring -= dt;
+      if (w.ring <= 0) {
+        w.ring = moving ? 0.32 : 1.4;
+        this.flash(this.ringGeo(), { x, z, y: 0.06, color: 0xeaf8ff, from: 0.45, to: moving ? 1.5 : 1.1, dur: moving ? 0.7 : 1.3, opacity: 0.32 });
+      }
+    } else w.ring = 0;
+    return w.d < 0.005 ? 0 : w.d;
   }
 
   /** (0.93) The Seraph's hover: a slow bob, higher and leaning forward while it glides. Returns the height. */
@@ -3107,6 +3148,7 @@ export class Renderer {
     if (p.leap) y = Math.sin(Math.PI * Math.min(1, p.leap.t / p.leap.dur)) * 5.5;
     const sera = this.heroCls === 'statue';
     if (sera) y += this.seraphHover(h, !!p.moving && !p.dash && !p.leap, dt); // (0.93) the Seraph hovers and glides
+    else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     // (0.89) over the shoulder, standing still and not fighting: turn to where you look
@@ -4764,7 +4806,7 @@ export class Renderer {
         const hov = sera ? this.seraphHover(v.model, !!a.moving && !a.dash && !a.leap, dt) : 0;
         g.rotation.order = 'YXZ';
         g.rotation.x = sera ? v.model.seraLean || 0 : 0;
-        g.position.set(x, hov + (a.leap ? 0 : 0), z);
+        g.position.set(x, hov - (sera || a.leap ? 0 : this.wade(a.pid, x, z, dt, !!a.moving)), z); // (1.9.22) wading
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         let move = an.move;
         let moveDur = 0;

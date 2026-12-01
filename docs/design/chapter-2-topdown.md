@@ -32,7 +32,7 @@ What changes in the words (the rest already agrees):
 ## Chapter 2: Lacuna (top-down)
 
 The crack on the Verge opens once all four Granted have fallen. Stepping through: the Tear Glade, in Lacuna.
-Lacuna maps have their own row on the Waygate. Story told to "you"; the Hounds call you Sprout (no pronouns, as
+Lacuna maps have their own row on the Waygate. Story told to "you"; the Hounds call you nothing in particular: you are an amnesiac stranger (1.9.22: no nickname; the Hounds are guides and mentors who show you around and help you get stronger, not a family that takes you in) (no pronouns, as
 the hero may be any class).
 
 Names kept apart from Chapter 1: Lacuna's Magistra Odile becomes **Magistra Corve**; the Silver Sash's Wren becomes
@@ -51,7 +51,7 @@ Names kept apart from Chapter 1: Lacuna's Magistra Odile becomes **Magistra Corv
 | # | Quest | Goal | Beat |
 | --- | --- | --- | --- |
 | 1 | Through the Crack | Survive the glade: put down ashen wolves | White fog; the Iron Hounds come running |
-| 2 | Sprout | Reach Sunmere | Juni names you; Rowan's rules |
+| 2 | The Road to Sunmere | Reach Sunmere | Rowan: "the stranger" for now; a room at the Guild hall, the Hounds will help |
 | 3 | Someone Must Be Looking | Ask the watch, the temple, the records hall and the Guild | Nobody comes; they keep you |
 | 4 | Days with the Hounds | Ilse's herbs (thornhogs), Rowan's run (Cairnfold), Sorrel's lesson (the tear) | Attachment, teasing |
 | 5 | The Telling Glass | Magistra Corve at the Guild | Three, no element; the black line |

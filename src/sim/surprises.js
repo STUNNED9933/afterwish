@@ -77,6 +77,17 @@ export const EVENTS = {
   meteor: { warn: 3, r: 9, pack: 6, time: 120, hit: 3, impact: 1.5 },
   // A shrine: step in and hold it 60 s against waves; leave it empty 6 s and it goes dark.
   shrine: { r: 6, wait: 90, hold: 60, wave: 8, per: 3, grace: 6, dust: 10, tickets: 2 },
+  // (1.9.47) every event, once started, is a short burst: a fixed number of foes in waves ([seconds in, how many]),
+  // over in `time` seconds at most, and paid by the share of their health you took. While one is on, V is the
+  // event's own power (the surge): every `surgeCd` seconds, cut down up to `surgeMax` foes within `surgeR` m.
+  quick: {
+    time: 15,
+    waves: { breach: [[0, 8], [3, 8], [6, 8], [9, 8], [12, 6]], meteor: [[0, 10], [5, 8], [9, 6]], shrine: [[0, 8], [4, 8], [8, 8], [11, 6]] },
+    surgeCd: 1, surgeR: 9, surgeMax: 6, surgeBoss: 4, // a boss in one (a Warlord) takes surgeBoss seconds of your damage a cut
+    leaderSecs: 8, // a Breach's Captain or Warlord: at most this many seconds of the strongest hero's damage
+    sealAt: 0.7, // a Breach is sealed if this much of its foes' health was taken by the end (all of it: at once)
+    least: 0.02, // under this share of it, a hero there took no part
+  },
 };
 
 /**

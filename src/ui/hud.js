@@ -11,6 +11,7 @@ import { AFFIXES, wishNeed, beyondNeed } from '../sim/endgame.js';
 import { nightmareRank } from './nmrank.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
+import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { SPECS } from '../sim/talents.js';
@@ -380,9 +381,21 @@ export class Hud {
     add('limit', 'limit hidden', 'V', 'limit', () => {
       const w = this.world, L = CONFIG.LIMIT;
       const g = w ? Math.floor(w.player.limit || 0) : 0;
+      // (1.9.47) what it does, in numbers: your own measured damage
+      const p = w ? w.player : null;
+      const rate = p ? Math.max(p.bossDps || 0, p.dps || 0) : 0;
+      const short = (n) => (n >= 1e12 ? (n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
+      const surge = w && w.surgeOn && w.surgeOn();
+      if (surge) {
+        const Q = EVENTS.quick;
+        return `<div class="tt-name">Surge</div><div class="tt-meta">World event &middot; every ${Q.surgeCd} s &middot; hold V</div>
+          <div>While a world event is on, V needs no gauge. Every ${Q.surgeCd} second${Q.surgeCd === 1 ? '' : 's'}, it cuts down up to ${Q.surgeMax} foes within ${Q.surgeR} m: anything that isn't a boss falls at once; a boss takes <b>${Q.surgeBoss} seconds of your boss damage</b>${rate ? ` (about <b>${short(rate * Q.surgeBoss)}</b>)` : ''}.</div>
+          <div class="tt-desc">You are paid for your share of the event's damage, so cut down as much as you can.</div>`;
+      }
       return `<div class="tt-name">Dimension Step</div><div class="tt-meta">Limit break &middot; ${g >= 100 ? 'ready' : `${g}%`}</div>
         <div>Time stops. Strings run from you to every foe within ${L.radius} m (up to ${L.max}), and you step between them, cutting. When time starts again, every cut lands at once.</div>
-        <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step.</div>`;
+        <div><b>Damage:</b> anything that isn't a boss is cut down outright, on every tier. A boss takes <b>${L.bossSecs} seconds of your damage</b>: your measured damage a second on bosses${rate ? ` (now ${short(rate)}/s, so about <b>${short(rate * L.bossSecs)}</b> a boss)` : ' (measured as you fight)'}, all at once, with no crits (your measure already has them in it).</div>
+        <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step, and the moment it takes doesn't count against your damage measure. Its damage is never counted into how strong Nightmare makes your next boss.</div>`;
     });
     const potion = add('potion', 'potion', '1', 'potion', () => `<div class="tt-name">Health potion</div><div class="tt-meta">${CONFIG.POTION_COOLDOWN}s cooldown</div><div>Restores ${Math.round(CONFIG.POTION_HEAL * 100)}% of your health. You get one back for every wave you clear.</div>`);
     const count = document.createElement('span');
@@ -547,7 +560,9 @@ export class Hud {
     document.body.classList.toggle('timestop', (world.stopT || 0) > 0); // (1.8) the world holds still
     // (1.8) Dimension Step's gauge
     const ls = this.slots.limit;
-    const lOpen = world.limitOpen ? world.limitOpen() : false;
+    const surge = !!(world.surgeOn && world.surgeOn()); // (1.9.47) in an event, V is its surge, for everyone
+    ls.el.classList.toggle('surge', surge);
+    const lOpen = (world.limitOpen ? world.limitOpen() : false) || surge;
     if (lOpen !== ls.open) { ls.open = lOpen; ls.el.classList.toggle('hidden', !lOpen); }
     if (lOpen) {
       const g = Math.floor(p.limit || 0);
@@ -618,18 +633,18 @@ export class Hud {
     let et = '';
     let warnEv = false;
     if (hv && hv.kind === 'breach') {
-      // (1.9.1) an Unbound Breach: waiting, or how much is sealed and how long is left
+      // (1.9.1) an Unbound Breach: waiting, or how much of it has fallen and how long is left; (1.9.47) fifteen seconds
       if (hv.state === 'waiting') et = `An Unbound Breach (level ${hv.lv}): stand at it to start (${Math.ceil(hv.t)} s)`;
       else {
-        warnEv = hv.grace < 7.9 || hv.t < 15;
-        et = hv.grace < 7.9 ? `Breach: get back to it! (${Math.ceil(hv.grace)} s)` : `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% sealed${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · kill the Warlord' : ' · kill the Captain') : ''} · ${Math.ceil(hv.t)} s`;
+        warnEv = hv.t < 5;
+        et = `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% cut down${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · the Warlord' : ' · the Captain') : ''} · ${Math.ceil(hv.t)} s · hold V`;
       }
-    } else if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: clear what crawls out for a radiant chest' : `Meteor pack: ${hv.left} left · ${Math.ceil(hv.t)} s`;
+    } else if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: be there when it lands' : `Meteor: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · hold V`;
     else if (hv && hv.kind === 'shrine') {
       if (hv.state === 'waiting') et = `A shrine has woken: stand in its ring to start (${Math.ceil(hv.t)} s)`;
       else {
-        warnEv = hv.grace < 5.9;
-        et = warnEv ? `Shrine: get back in the ring! (${Math.ceil(hv.grace)} s)` : `Hold the shrine: ${Math.ceil(hv.t)} s`;
+        warnEv = hv.t < 5;
+        et = `Shrine: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · hold V`;
       }
     }
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;

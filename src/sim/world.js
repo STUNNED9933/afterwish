@@ -4863,6 +4863,7 @@ export class World {
 
   /** (1.8) V with a full gauge: time stops, strings to every foe near you (the closest first), and you step. */
   limitBreak() {
+    if (this.surgeOn()) return this.eventSurge(); // (1.9.47) in an event, V is its own power
     const p = this.player, L = CONFIG.LIMIT;
     if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead || p.limitT > 0) return;
     const marks = this.enemies
@@ -4883,6 +4884,37 @@ export class World {
     p.targetId = null;
     this.stopT = Math.max(this.stopT || 0, L.dur + 0.05);
     this.emit('limitStart', { x: p.x, z: p.z, marks: marks.map((e) => ({ id: e.id, x: e.x, z: e.z })), dur: L.dur });
+  }
+
+  /** (1.9.47) Is an event on, with this hero in it? Then V is the event's surge (for everyone, gauge or none). */
+  surgeOn(p = this.player) {
+    const ev = this.happening;
+    if (!ev || this.mode !== 'explore' || p.dead || p.possess) return false;
+    const live = ev.state === 'fight' || ev.state === 'hold';
+    return live && dist(p.x, p.z, ev.x, ev.z) <= (ev.r || 8) + 30;
+  }
+  /**
+   * (1.9.47) The surge: a quick Dimension Step without stopping time. Every second, up to six foes within 9 m are cut
+   * down (a boss among them takes a few seconds of your damage). Spam it through the waves.
+   */
+  eventSurge() {
+    const p = this.player, Q = EVENTS.quick;
+    if ((p.surgeAt || -1e9) > this.time) return;
+    const marks = this.enemies
+      .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= Q.surgeR + e.radius)
+      .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z) || a.id - b.id)
+      .slice(0, Q.surgeMax);
+    if (!marks.length) return this.emit('limitEmpty', { x: p.x, z: p.z, surge: true });
+    p.surgeAt = this.time + Q.surgeCd;
+    this.emit('limitStart', { x: p.x, z: p.z, marks: marks.map((e) => ({ id: e.id, x: e.x, z: e.z })), dur: 0.2, quick: true });
+    const bossRate = Math.max(p.bossDps || 0, p.dps || 0, this.nmDpsGuess(p));
+    const hits = [];
+    for (const e of marks) {
+      hits.push({ id: e.id, x: e.x, z: e.z });
+      if (e.def.boss) this.hitEnemy(e, bossRate * Q.surgeBoss, { source: 'limit', limit: true, canCrit: false, raw: true });
+      else this.hitEnemy(e, Math.max(1, e.hp + (e.shield || 0)), { source: 'limit', limit: true, canCrit: false, raw: true, execute: true });
+    }
+    this.emit('limitEnd', { x: p.x, z: p.z, hits, quick: true });
   }
 
   /** (1.8) Mid-Step: from one marked foe to the next, a cut at each; when the time is up, every cut lands. */
@@ -4928,8 +4960,13 @@ export class World {
       const e = this.enemyById(id);
       if (!e || e.dead) continue;
       hits.push({ id: e.id, x: e.x, z: e.z });
-      const cut = e.def.boss ? (bossRate * L.bossSecs) / L.cuts : (mobRate * L.mobSecs) / L.cuts;
-      for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut, { source: 'limit', limit: true, canCrit: false, raw: true });
+      if (!e.def.boss) {
+        // (1.9.47) anything that is not a boss is cut down, on every tier, Nightmare too
+        this.hitEnemy(e, Math.max(1, e.hp + (e.shield || 0)), { source: 'limit', limit: true, canCrit: false, raw: true, execute: true });
+      } else {
+        const cut = (bossRate * L.bossSecs) / L.cuts;
+        for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut, { source: 'limit', limit: true, canCrit: false, raw: true });
+      }
       if (e.dmgFrom && e.dmgFrom[this.cur.pid] != null) e.dmgFrom[this.cur.pid] += L.dur; // (its damage a minute: the stopped moment doesn't count)
       if (e.nmCalib) e.nmCalib.last = -1; // (nor in its measure of your pace)
     }
@@ -6553,24 +6590,33 @@ export class World {
   /** Everyone who saw a world event through, nearby and at the keys: bounty credit, fragments, maybe a sigil. */
   eventCredit(ev, reach) {
     const was = this.cur;
+    const mult = this.quickMult(ev);
     for (const h of this.heroes) {
       if (h.player.dead || (h.player.idleT || 0) >= CONFIG.IDLE_NO_REWARD || dist(h.player.x, h.player.z, ev.x, ev.z) > reach) continue;
+      // (1.9.47) by the share of the event's foes this hero took (none: no part in it), times how tough they were
+      const share = ev.total > 0 ? this.quickShare(ev, h.pid) : 1;
+      if (share < EVENTS.quick.least) continue;
       this.use(h);
       this.bountyEvent('event');
       // (1.9.27) paid by the world tier (EVENT_PAY): more on each, and a chance of an Immortal from tier II
       const pay = EVENT_PAY[Math.max(1, Math.min(EVENT_PAY.length - 1, this.worldTier()))];
-      const p = this.player;
-      this.giveMisc('fragment', pay.fragments);
-      p.dust += pay.dust;
-      p.tickets += pay.tickets;
-      const sigil = this.rng() < SIGIL.event;
+      const p = this.player, k = share * mult;
+      const fragments = Math.max(1, Math.round(pay.fragments * k)), dust = Math.max(1, Math.round(pay.dust * k)), tickets = Math.max(share >= 0.5 ? 1 : 0, Math.round(pay.tickets * k));
+      this.giveMisc('fragment', fragments);
+      p.dust += dust;
+      p.tickets += tickets;
+      const sigil = this.rng() < SIGIL.event * share;
       if (sigil) this.giveMisc('sigil', 1);
-      let immortal = null;
-      if (pay.immortal > 0 && this.rng() < pay.immortal) {
-        immortal = rollItem(this.rng, Math.max(1, p.level), { minRarity: 6, weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls });
-        this.giveItem(immortal);
+      // Immortals: as many as it's worth (the chance times share times toughness: the whole part for sure, the rest a chance)
+      const want = (pay.immortal || 0) * k;
+      const n = Math.floor(want) + (this.rng() < want % 1 ? 1 : 0);
+      const items = [];
+      for (let i = 0; i < Math.min(5, n); i++) {
+        const it = rollItem(this.rng, Math.max(1, p.level), { minRarity: 6, weights: [0, 0, 0, 0, 0, 0, 1], cls: this.cls });
+        this.giveItem(it);
+        items.push(it);
       }
-      this.emit('eventPaid', { kind: ev.kind, fragments: pay.fragments, dust: pay.dust, tickets: pay.tickets, sigil, item: immortal });
+      this.emit('eventPaid', { kind: ev.kind, fragments, dust, tickets, sigil, item: items[0] || null, items: items.length, share: Math.round(share * 100), mult: Math.round(mult * 10) / 10 });
     }
     this.use(was);
   }
@@ -6615,27 +6661,15 @@ export class World {
         ev.t -= dt;
         if (ev.t > 0) return;
         ev.state = 'fight';
-        ev.t = M.time;
-        for (let i = 0; i < M.pack; i++) {
-          const a = (i / M.pack) * TAU, d = 2 + (i % 3);
-          const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
-          ev.ids.push(this.spawnHere(c.x, c.z).id);
-        }
-        this.emit('meteorLands', { x: ev.x, z: ev.z, n: M.pack });
+        this.quickStart(ev); // (1.9.47) a fixed pack in waves, fifteen seconds
+        this.emit('meteorLands', { x: ev.x, z: ev.z, n: this.quickTotal(ev) });
         return;
       }
-      ev.t -= dt;
-      ev.left = ev.ids.filter((id) => this.enemyById(id)).length;
-      if (ev.left === 0) {
-        this.addChestAt(ev.x, ev.z, 'radiant');
-        this.eventCredit(ev, 30);
-        this.emit('eventDone', { kind: 'meteor', x: ev.x, z: ev.z });
-        this.happening = null;
-      } else if (ev.t <= 0) {
-        this.emit('eventFail', { kind: 'meteor' });
-        this.happening = null;
-      }
-      return;
+      return this.quickStep(ev, dt, (i, n) => {
+        const a = (i / n) * TAU + ev.wave * 0.7, d = 2.5 + (i % 4) * 1.5 + ev.wave;
+        const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
+        return this.spawnHere(c.x, c.z);
+      });
     }
     // The shrine
     const S = EVENTS.shrine;
@@ -6643,37 +6677,103 @@ export class World {
       ev.t -= dt;
       if (near(ev.r).length) {
         ev.state = 'hold';
-        ev.t = S.hold;
-        ev.next = 2;
-        this.emit('shrineStart', { x: ev.x, z: ev.z, secs: S.hold });
+        this.quickStart(ev); // (1.9.47) a fixed number in waves, fifteen seconds
+        this.emit('shrineStart', { x: ev.x, z: ev.z, secs: ev.t });
       } else if (ev.t <= 0) {
         this.emit('eventFail', { kind: 'shrine', faded: true });
         this.happening = null;
       }
       return;
     }
+    return this.quickStep(ev, dt, () => {
+      const a = this.rng() * TAU, d = 6 + this.rng() * 5;
+      const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
+      return this.spawnHere(c.x, c.z);
+    });
+  }
+
+  // =========================================================================
+  // (1.9.47) Quick events: every world event, once it starts, is a short burst. A fixed number of foes in waves, over
+  // in fifteen seconds at most (or as soon as they're all down), and it pays each hero there by the share of their
+  // health that hero took, times how much tougher than usual they were (Nightmare). V is its surge meanwhile.
+  // =========================================================================
+  quickStart(ev) {
+    const Q = EVENTS.quick;
+    ev.key = (this.evKeyN = (this.evKeyN || 0) + 1);
+    ev.t = Q.time;
+    ev.clock = 0;
+    ev.wave = 0;
+    ev.ids = [];
+    ev.total = 0;
+    ev.dealt = 0;
+    ev.dmgBy = {};
+    ev.mults = [];
+    ev.party = Math.max(1, Math.min(4, this.heroes.filter((h) => !h.player.dead).length));
+    ev.grace = ev.grace || 8;
+  }
+  /** How many foes the event brings in all (more for a party). */
+  quickTotal(ev) {
+    return (EVENTS.quick.waves[ev.kind] || []).reduce((a, w) => a + this.quickWaveN(ev, w[1]), 0);
+  }
+  quickWaveN(ev, n) {
+    return Math.round(n * (1 + 0.5 * ((ev.party || 1) - 1)));
+  }
+  /** One of the event's foes: counted in its total, and its share of the pay. */
+  quickMark(ev, e) {
+    if (!e) return e;
+    e.evKey = ev.key;
+    ev.ids.push(e.id);
+    ev.total += e.maxHp + (e.maxShield || 0);
+    ev.mults.push(e.nmExp || 1);
+    return e;
+  }
+  /** A step of an event under way: the next wave when it's due, then done when they're down or the time is up. */
+  quickStep(ev, dt, spawn) {
+    const waves = EVENTS.quick.waves[ev.kind] || [];
+    ev.clock += dt;
     ev.t -= dt;
-    ev.next -= dt;
-    if (ev.next <= 0) {
-      ev.next = S.wave;
+    while (ev.wave < waves.length && ev.clock >= waves[ev.wave][0]) {
+      const n = this.quickWaveN(ev, waves[ev.wave][1]);
+      for (let i = 0; i < n; i++) this.quickMark(ev, spawn(i, n));
       ev.wave++;
-      for (let i = 0; i < S.per; i++) {
-        const a = this.rng() * TAU, d = 10 + this.rng() * 3;
-        const c = this.clampToArena(ev.x + dCos(a) * d, ev.z + dSin(a) * d, 1);
-        this.spawnHere(c.x, c.z);
-      }
+      if (ev.kind === 'breach') this.emit('breachWave', { x: ev.x, z: ev.z, n });
     }
-    if (near(ev.r).length) ev.grace = S.grace;
+    ev.ids = ev.ids.filter((id) => { const e = this.enemyById(id); return e && !e.dead && e.hp > 0; });
+    ev.left = ev.ids.length;
+    ev.seal = ev.total > 0 ? Math.min(1, ev.dealt / ev.total) : 0;
+    const near = (rad) => this.heroes.some((h) => !h.player.dead && dist(h.player.x, h.player.z, ev.x, ev.z) <= rad);
+    if (near((ev.r || 8) + 18)) ev.grace = 8;
     else ev.grace -= dt;
-    if (ev.grace <= 0) {
-      this.emit('eventFail', { kind: 'shrine' });
-      this.happening = null;
-    } else if (ev.t <= 0) {
-      this.addChestAt(ev.x, ev.z, 'radiant');
-      this.eventCredit(ev, ev.r + 6); // (1.9.27) its Wishdust and shards are in the event's pay now (EVENT_PAY), by tier
-      this.emit('eventDone', { kind: 'shrine', x: ev.x, z: ev.z });
-      this.happening = null;
+    const cleared = ev.wave >= waves.length && ev.left === 0;
+    if (cleared || ev.t <= 0 || ev.grace <= 0) this.quickEnd(ev, cleared);
+  }
+  /** It's over: the rest go back where they came from, a chest if all of them fell, and everyone's share paid. */
+  quickEnd(ev, cleared) {
+    for (const id of ev.ids) {
+      const e = this.enemyById(id);
+      if (!e || e.dead) continue;
+      e.noLoot = true;
+      e.expValue = e.goldValue = 0;
+      this.killEnemy(e, 'breach');
     }
+    ev.ids = [];
+    const sealed = ev.kind === 'breach' && (cleared || (ev.total > 0 && ev.dealt / ev.total >= EVENTS.quick.sealAt));
+    if (ev.kind === 'breach') return this.sealBreach(ev, sealed, cleared);
+    if (cleared) this.addChestAt(ev.x, ev.z, 'radiant');
+    this.eventCredit(ev, (ev.r || 8) + 30);
+    this.emit(cleared ? 'eventDone' : 'eventOver', { kind: ev.kind, x: ev.x, z: ev.z, share: Math.round(ev.seal * 100) });
+    this.happening = null;
+  }
+  /** (1.9.47) This hero's share of an event's foes' health (in a party, of their part of it), 0 to 1. */
+  quickShare(ev, pid) {
+    if (!(ev.total > 0)) return 1;
+    const mine = (ev.dmgBy && ev.dmgBy[pid]) || 0;
+    return Math.min(1, mine / (ev.total / Math.max(1, ev.party || 1)));
+  }
+  /** (1.9.47) How much more it pays than usual: on Nightmare, as much more as its foes' EXP (their health, square-rooted). */
+  quickMult(ev) {
+    const m = ev.mults || [];
+    return m.length ? m.reduce((a, b) => a + b, 0) / m.length : 1;
   }
 
   // =========================================================================
@@ -6730,7 +6830,7 @@ export class World {
     e.state = 'chase';
     e.breach = true;
     if (ev.twists && ev.twists.includes('swift')) e.move = (e.move || 1) * TWIST.swift; // (1.9.7)
-    ev.ids.push(e.id);
+    // (1.9.47) the event counts it in (quickMark), once
     this.emit('spawn', { id: e.id, x: c.x, z: c.z });
     return e;
   }
@@ -6740,32 +6840,23 @@ export class World {
       ev.t -= dt;
       if (near(ev.r).length && !this.bossFightOn()) { // (1.9.37) not woken by a boss fight passing over it
         ev.state = 'fight';
-        ev.t = BREACH.time - (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryTime : 0);
-        // (1.9.10) a party: more come through, and more must fall to seal it
-        ev.party = Math.max(1, Math.min(4, this.heroes.filter((h) => !h.player.dead).length));
-        ev.need = Math.round(breachNeed(ev.lv) * (1 + 0.6 * (ev.party - 1)));
-        this.emit('breachStart', { x: ev.x, z: ev.z, lv: ev.lv, secs: Math.round(ev.t), twists: ev.twists || [] });
+        this.quickStart(ev); // (1.9.47) a fixed number in waves, fifteen seconds
+        ev.pos = {};
+        this.emit('breachStart', { x: ev.x, z: ev.z, lv: ev.lv, secs: Math.round(ev.t), twists: ev.twists || [], n: this.quickTotal(ev) + 1 });
       } else if (ev.t <= 0) {
         this.emit('eventFail', { kind: 'breach', faded: true });
         this.happening = null;
       }
       return;
     }
-    // who is still standing among what came through
-    const alive = [];
+    // (1.9.7) this week's twists, as each one falls
     const tw = ev.twists || [];
     for (const id of ev.ids) {
       const e = this.enemyById(id);
-      if (e && !e.dead && e.hp > 0) {
-        alive.push(id);
-        ev.pos[id] = [e.x, e.z];
-        continue;
-      }
-      ev.killed += id === ev.captainId ? 4 : 1;
+      if (e && !e.dead && e.hp > 0) { ev.pos[id] = [e.x, e.z]; continue; }
       const at = ev.pos[id];
       delete ev.pos[id];
       if (!at) continue;
-      // (1.9.7) this week's twists, as one falls
       if (tw.includes('volatile')) {
         const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : this.map.level || 1);
         const dmg = TWIST.burstDmg * enemyScale(level).dmg * TIERS[this.worldTier()].dmg * breachScale(ev.lv).dmg;
@@ -6784,67 +6875,39 @@ export class World {
     }
     if (tw.includes('tethered') && ev.captainId) {
       const cap = this.enemyById(ev.captainId);
-      if (cap) cap.tetherN = alive.length - (alive.includes(ev.captainId) ? 1 : 0);
+      if (cap) cap.tetherN = ev.ids.filter((id) => id !== ev.captainId && this.enemyById(id)).length;
     }
-    ev.ids = alive;
-    ev.left = alive.length;
-    const capDown = ev.captain === 2 || (ev.captain === 1 && !alive.includes(ev.captainId));
-    if (ev.captain === 1 && capDown) ev.captain = 2;
-    ev.seal = Math.min(ev.captain === 2 ? 1 : 0.95, ev.killed / ev.need);
-    if (ev.seal >= 1) return this.sealBreach(ev);
-    ev.t -= dt;
-    ev.next -= dt;
-    if (!ev.captain && ev.seal >= BREACH.captainAt) {
-      // the captain comes through: an elite of the Unbound, and the tear will not close without it down
-      ev.captain = 1;
-      // (1.9.11) every tenth level, an Unbound Warlord instead
-      const lord = ev.lv % 10 === 0;
-      ev.warlord = lord;
-      const e = this.breachSpawn(ev, lord ? 'breachlord' : 'breachcaptain', this.rng() * TAU, 1.5);
-      if (!lord && !e.elite) this.makeElite(e, Math.max(1, breachScale(ev.lv).affixes));
-      if (lord && (ev.party || 1) > 1) {
-        e.maxHp = Math.round(e.maxHp * (1 + 0.6 * (ev.party - 1)));
-        e.hp = e.maxHp;
+    if (ev.captain === 1 && !this.enemyById(ev.captainId)) ev.captain = 2; // (its captain is down)
+    const types = breachTypes(ev.lv);
+    return this.quickStep(ev, dt, (i) => {
+      if (ev.wave === 1 && i === 0 && !ev.captain) {
+        // with the second wave, its captain: an elite of the Unbound (every tenth level, a Warlord)
+        ev.captain = 1;
+        const lord = ev.lv % 10 === 0;
+        ev.warlord = lord;
+        const e = this.breachSpawn(ev, lord ? 'breachlord' : 'breachcaptain', this.rng() * TAU, 2);
+        if (!lord && !e.elite) this.makeElite(e, Math.max(1, breachScale(ev.lv).affixes));
+        // (1.9.47) in a fifteen-second event, its leader is a few seconds of the strongest hero's damage at most (a
+        // Warlord with a boss's health took the whole event, and swamped everyone's share of it)
+        const P = this.heroes[0].player, rate = Math.max(P.bossDps || 0, P.dps || 0, this.nmDpsGuess(P));
+        const cap = Math.round(rate * EVENTS.quick.leaderSecs * (1 + 0.6 * ((ev.party || 1) - 1)));
+        if (e.maxHp > cap) e.maxHp = e.hp = cap;
+        ev.captainId = e.id;
+        this.emit('breachCaptain', { x: e.x, z: e.z, id: e.id, warlord: lord });
+        return e;
       }
-      ev.captainId = e.id;
-      if (lord) ev.t += 60; // a boss fight: a minute more to see it through
-      this.emit('breachCaptain', { x: e.x, z: e.z, id: e.id, warlord: lord });
-    }
-    if (ev.next <= 0) {
-      ev.next = breachWave(ev.lv);
-      if (alive.length < 14 + 2 * ((ev.party || 1) - 1)) {
-        const types = breachTypes(ev.lv);
-        const n = Math.min(Math.round(breachPer(ev.lv) * (1 + 0.5 * ((ev.party || 1) - 1))), 14 + 2 * ((ev.party || 1) - 1) - alive.length);
-        for (let i = 0; i < n; i++) this.breachSpawn(ev, types[Math.floor(this.rng() * types.length)], this.rng() * TAU, 2 + this.rng() * 2.5);
-        this.emit('breachWave', { x: ev.x, z: ev.z, n });
-      }
-    }
-    if (near(ev.r + 10).length) ev.grace = BREACH.grace;
-    else ev.grace -= dt;
-    if (ev.grace <= 0 || ev.t <= 0) {
-      this.emit('eventFail', { kind: 'breach', lv: ev.lv, left: ev.grace <= 0 });
-      this.happening = null;
-      // (1.9.37) and the Unbound go back through the closing tear (they used to stay, a crowd round a boss fight)
-      for (const id of ev.ids) {
-        const e = this.enemyById(id);
-        if (!e || e.dead) continue;
-        e.noLoot = true;
-        e.expValue = e.goldValue = 0;
-        this.killEnemy(e, 'breach');
-      }
-    }
+      return this.breachSpawn(ev, types[Math.floor(this.rng() * types.length)], this.rng() * TAU, 2.5 + this.rng() * 7);
+    });
   }
 
-  /** Sealed: the rest of the Unbound turn to ash, chests, Tearglass for everyone there, and the next level opens. */
-  sealBreach(ev) {
-    for (const id of ev.ids) {
-      const e = this.enemyById(id);
-      if (!e || e.dead) continue;
-      e.noLoot = true;
-      e.expValue = e.goldValue = 0;
-      this.killEnemy(e, 'breach');
-    }
-    const chests = Math.min(4, 1 + Math.floor(ev.lv / 10));
+  /**
+   * Sealed: the rest of the Unbound turn to ash, chests, Tearglass for everyone there, and the next level opens.
+   * (1.9.47) Over in fifteen seconds: sealed if most of it was cut down, chests only if all of it was, and everyone
+   * paid by their share of it (not sealed: their share of the Tearglass and the event's pay, no more).
+   */
+  sealBreach(ev, sealed = true, cleared = true) {
+    const mult = this.quickMult(ev);
+    const chests = cleared ? Math.min(4, 1 + Math.floor(ev.lv / 10)) : 0;
     for (let i = 0; i < chests; i++) {
       const a = (i / chests) * TAU + 0.4;
       const c = this.clampToArena(ev.x + dCos(a) * (i ? 2.2 : 0), ev.z + dSin(a) * (i ? 2.2 : 0), 1);
@@ -6852,10 +6915,19 @@ export class World {
     }
     const was = this.cur;
     const day = dayIndex(Date.now());
-    for (const h of near2(this, ev, ev.r + 12)) {
+    for (const h of near2(this, ev, ev.r + 30)) {
       if ((h.player.idleT || 0) >= CONFIG.IDLE_NO_REWARD) continue; // away from the keys: nothing
+      const share = ev.total > 0 ? this.quickShare(ev, h.pid) : 1;
+      if (share < EVENTS.quick.least) continue; // (1.9.47) no part in it
       this.use(h);
       const p = this.player, b = p.breach;
+      if (!sealed) {
+        // (1.9.47) not sealed in time: your share of its Tearglass, nothing more
+        const glass = Math.max(1, Math.round(breachPay(ev.lv) * share * mult * 0.5));
+        this.giveMisc('tearglass', glass);
+        this.emit('breachSealed', { lv: ev.lv, glass, partial: true, share: Math.round(share * 100), x: ev.x, z: ev.z });
+        continue;
+      }
       if (b.day !== day) { b.day = day; b.today = 0; }
       const double = b.today < BREACH.daily;
       b.today++;
@@ -6863,7 +6935,7 @@ export class World {
       this.bountyEvent('breach'); // (1.9.16) a job on the board
       const together = (ev.party || 1) >= 2; // (1.9.10) sealed with others: a fifth more
       const lordK = ev.warlord ? 1.5 : 1; // (1.9.11) a Warlord's Breach pays half again
-      const glass = Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1) * (together ? 1.2 : 1) * lordK);
+      const glass = Math.max(1, Math.round(breachPay(ev.lv) * (double ? 2 : 1) * (ev.twists && ev.twists.includes('hungry') ? TWIST.hungryPay : 1) * (together ? 1.2 : 1) * lordK * share * mult)); // (1.9.47) by your share, and how tough they were
       this.giveMisc('tearglass', glass);
       if (ev.warlord || this.rng() < tearwovenChance(ev.lv)) {
         // (1.9.5) the cloth the tear leaves behind: a Tearwoven piece
@@ -6889,8 +6961,8 @@ export class World {
       this.emit('breachSealed', { lv: ev.lv, glass, double, together, left: Math.max(0, BREACH.daily - b.today), best: b.best, first, x: ev.x, z: ev.z });
     }
     this.use(was);
-    this.eventCredit(ev, ev.r + 12);
-    this.emit('eventDone', { kind: 'breach', x: ev.x, z: ev.z, lv: ev.lv });
+    this.eventCredit(ev, ev.r + 30);
+    this.emit(sealed ? 'eventDone' : 'eventOver', { kind: 'breach', x: ev.x, z: ev.z, lv: ev.lv, share: Math.round((ev.seal || 0) * 100) });
     this.happening = null;
   }
 
@@ -11711,6 +11783,12 @@ export class World {
       // (1.9.29) for the damage-a-second measure: the most done to any one enemy this moment (a boss is one enemy;
       // a skill that hits a whole pack doesn't count the pack)
       this.noteDamage(e, dmg, real, !!opts.limit); // (1.9.31) its full weight
+      if (e.evKey && this.happening && this.happening.key === e.evKey) {
+        // (1.9.47) an event's foe: your share of the event's damage, what it pays you by
+        const H = this.happening, pid = this.cur.pid;
+        (H.dmgBy || (H.dmgBy = {}))[pid] = (H.dmgBy[pid] || 0) + real;
+        H.dealt = (H.dealt || 0) + real;
+      }
       if (e.nmOwner != null) {
         e.nmDealt = (e.nmDealt || 0) + real;
         if (e.nmCalib && !opts.limit) this.nmCalibrate(e, real); // (1.9.41) not Dimension Step: it would read as your pace

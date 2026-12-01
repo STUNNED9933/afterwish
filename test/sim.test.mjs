@@ -3212,11 +3212,13 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Meteor: it falls somewhere away from you', ev && ev.state === 'falling' && Math.hypot(ev.x - w.player.x, ev.z - w.player.z) >= 17);
     run(w, EVENTS.meteor.warn + 0.1);
     const pack = w.enemies.filter((e) => ev.ids.includes(e.id));
-    check('Meteor: a pack crawls out of the crater', ev.state === 'fight' && pack.length === EVENTS.meteor.pack);
-    const chests = w.chests.length;
-    for (const e of pack) w.killEnemy(e, 'basic');
-    run(w, 0.1);
-    check('Meteor: clear it and a radiant chest waits in the crater', !w.happening && w.chests.length === chests + 1 && w.chests[w.chests.length - 1].tier === 'radiant' && Math.hypot(w.chests[w.chests.length - 1].x - ev.x, w.chests[w.chests.length - 1].z - ev.z) < 0.1);
+    check('Meteor: a pack crawls out of the crater (1.9.47: the first of its waves)', ev.state === 'fight' && pack.length === EVENTS.quick.waves.meteor[0][1] && ev.t <= EVENTS.quick.time);
+    const chests = w.chests.length, frag0 = (w.player.misc && w.player.misc.fragment) || 0;
+    w.player.x = ev.x + 2; w.player.z = ev.z;
+    // cut down everything it brings as it comes (every point of their health yours)
+    run(w, EVENTS.quick.time, () => { w.player.idleT = 0; for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead) w.hitEnemy(e, e.hp + 1, { raw: true, canCrit: false }); } });
+    const pay = EVENT_PAY[w.worldTier()];
+    check('Meteor: clear it and a radiant chest waits in the crater, paid for your share (all of it)', !w.happening && w.chests.length === chests + 1 && w.chests[w.chests.length - 1].tier === 'radiant' && ((w.player.misc.fragment || 0) - frag0) >= pay.fragments, `${(w.player.misc.fragment || 0) - frag0} fragments`);
   }
   {
     const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: geared('warrior', 40, 3) });
@@ -3229,19 +3231,20 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const stay = () => { p.x = ev.x; p.z = ev.z; p.hp = p.stats.maxHp; w.command({ type: 'stop' }); w.runCommands(); };
     run(w, 0.2, stay);
     check('Shrine: step into the ring to start it', ev.state === 'hold');
-    run(w, 10, stay);
-    check('Shrine: waves come at you while you hold it', w.enemies.length >= EVENTS.shrine.per);
+    check('Shrine: waves come at you while you hold it', ev.ids.length >= EVENTS.quick.waves.shrine[0][1]);
     const dust = p.dust, tk = p.tickets, chests = w.chests.length;
-    run(w, EVENTS.shrine.hold, () => { stay(); w.enemies = []; });
+    run(w, EVENTS.quick.time, () => { stay(); for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead) w.hitEnemy(e, e.hp + 1, { raw: true, canCrit: false }); } });
     // (standing on the shrine, the radiant chest opens the moment it appears: its shard comes too)
     const pay = EVENT_PAY[w.worldTier()];
-    check('Shrine: hold it 60 seconds for a radiant chest, and (1.9.27) the world tier\'s pay in Wishdust and shards', !w.happening && (w.chests.length === chests + 1 || p.tickets >= tk + pay.tickets + 1) && p.dust === dust + pay.dust && p.tickets >= tk + pay.tickets, `dust +${p.dust - dust}, shards +${p.tickets - tk}`);
+    check('Shrine (1.9.47): over in 15 seconds; all of it cut down, a radiant chest and the tier\'s pay in full', !w.happening && (w.chests.length === chests + 1 || p.tickets >= tk + pay.tickets + 1) && p.dust >= dust + pay.dust && p.tickets >= tk + pay.tickets, `dust +${p.dust - dust}, shards +${p.tickets - tk}`);
     w.eventClock = 1e9;
     const ev2 = w.startEvent('shrine');
     p.x = p.px = ev2.x; p.z = p.pz = ev2.z;
     run(w, 0.2, () => { p.x = ev2.x; p.z = ev2.z; w.command({ type: 'stop' }); w.runCommands(); });
-    run(w, EVENTS.shrine.grace + 0.5, () => { p.x = ev2.x + 20; p.z = ev2.z; p.hp = p.stats.maxHp; w.enemies = []; });
-    check('Shrine: leave it empty for 6 seconds and it goes dark', !w.happening);
+    w.events.length = 0;
+    let paid = false;
+    run(w, EVENTS.quick.time + 0.5, () => { p.x = ev2.x + 60; p.z = ev2.z; p.hp = p.stats.maxHp; if (w.events.some((e) => e.type === 'eventPaid')) paid = true; });
+    check('Shrine (1.9.47): walk away and it ends, paying nothing to someone who took no part', !w.happening && !paid);
   }
   // The travelling merchant
   {
@@ -7132,6 +7135,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
 {
   const { geared } = await import('./balance.mjs');
   const { BREACH, breachNeed, breachLevelFor, breachPay } = await import('../src/sim/breach.js');
+  const { EVENTS } = await import('../src/sim/surprises.js');
   const save = geared('warrior', 100, 6);
   save.worldTier = 3;
   const w = new World({ seed: 77, mode: 'explore', cls: 'warrior', save });
@@ -7154,9 +7158,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       p.x = ev.x + 1; p.z = ev.z;
       if (ev.state === 'fight') started = true;
       if (ev.captain) captain = true;
-      for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead && e.hp > 0) { e.hp = 1; w.hitEnemy(e, 1e9, {}); } }
+      for (const id of ev.ids) { const e = w.enemyById(id); if (e && !e.dead && e.hp > 0) w.hitEnemy(e, e.hp + 1, { raw: true, canCrit: false }); }
     }
-    check('Breaches (1.9.1): stand at it and it starts; a captain comes through at half', started && captain);
+    check('Breaches (1.9.1): stand at it and it starts; a captain comes through (1.9.47: with its second wave), over in 15 seconds', started && captain && steps <= 60 * EVENTS.quick.time + 5, steps);
     check('Breaches (1.9.17): this week\'s best is kept too', p.breach.weekBest === LV && p.breach.week > 0);
     check('Breaches (1.9.1): sealed, it pays Tearglass (double for the day\'s first)', !w.happening && (p.misc.tearglass || 0) >= breachPay(LV) * 2 && p.breach.best === LV && p.breach.today === 1, `${p.misc.tearglass} glass, best ${p.breach.best}, pick ${p.breach.pick}`);
     const kept = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) }).player;
@@ -7311,7 +7315,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const want = 1e7 * (u && u.elite ? NIGHTMARE_FIGHT.elite : NIGHTMARE_FIGHT.mob);
     check('Breach (1.9.37): on Nightmare the Unbound are a few seconds of your damage, not the Breach\'s level on top', u && Math.abs(u.maxHp - want) / want < 0.01, u && `${u.maxHp} vs ${want}`);
     // a Breach that fails takes its Unbound back
-    H.state = 'fight'; H.grace = 0.001; H.t = 50;
+    H.state = 'fight'; m.quickStart(H); H.pos = {}; H.clock = 99; H.wave = 99; m.quickMark(H, u); H.grace = 0.001; H.t = 50;
     for (const h of m.heroes) { h.player.x = H.x + 200; h.player.z = H.z; }
     m.stepEvents(CONFIG.TICK); m.stepEvents(CONFIG.TICK);
     check('Breach (1.9.37): when it fails its Unbound go back through (no crowd left behind)', !m.happening && u && u.dead);
@@ -7528,6 +7532,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const save = geared('warrior', 100, 5);
   save.worldTier = 3;
   save.breach = { best: 9, pick: 10 };
+  const { EVENTS } = await import('../src/sim/surprises.js');
   const w = new World({ seed: 21, mode: 'explore', cls: 'warrior', save });
   const p = w.player;
   p.worldTier = 3;
@@ -7535,11 +7540,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.loadMap('greenwood', 'town');
   w.startEvent('breach');
   const ev = w.happening;
-  ev.state = 'fight'; ev.t = 100; ev.killed = Math.ceil(ev.need * 0.55);
-  p.x = ev.x + 1; p.z = ev.z; p.idleT = 0;
-  w.step(CONFIG.TICK);
+  p.x = ev.x + 1; p.z = ev.z;
+  for (let i = 0; i < 60 * 5 && !ev.captainId; i++) { p.idleT = 0; p.invuln = 1e9; w.step(CONFIG.TICK); }
   const lord = w.enemyById(ev.captainId);
-  check('Breach (1.9.11): every tenth level an Unbound Warlord comes through instead of the Captain, never an elite', lord && lord.type === 'breachlord' && lord.def.boss && !lord.elite && ev.t > 100);
+  check('Breach (1.9.11): every tenth level an Unbound Warlord comes through instead of the Captain, never an elite (1.9.47: no extra minute)', lord && lord.type === 'breachlord' && lord.def.boss && !lord.elite && ev.t <= EVENTS.quick.time);
   const weak = w.breachMatch();
   p.powAd *= 30; p.powHp *= 30;
   const strong = w.breachMatch();

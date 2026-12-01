@@ -1880,3 +1880,7 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #mp .mp-rooms-desc { display: none; }
 #mp.rooms-only .mp-rooms-desc { display: block; }
 #mp.rooms-only .mp-online-desc, #mp.rooms-only .srv-only { display: none !important; }
+
+/* (1.9.47) V in an event: the surge, ready every second */
+.slot.surge { --gauge: 1 !important; box-shadow: 0 0 0 2px #c89aff, 0 0 18px rgba(200, 154, 255, 0.8); animation: surge-pulse 0.9s ease-in-out infinite; }
+@keyframes surge-pulse { 50% { box-shadow: 0 0 0 2px #f0e0ff, 0 0 28px rgba(220, 180, 255, 1); } }

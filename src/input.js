@@ -433,7 +433,7 @@ export class Input {
       // the view can turn as soon as you land
       if (key === 'r' && world.tide && world.tide.state === 'on' && !(world.tide.inc > 0) && world.keepOwns && world.keepOwns()) this.lock();
     } else if (key === 'v') {
-      if (!e.repeat) world.command({ type: 'limit' }); // (1.8) Dimension Step, with a full gauge
+      if (!e.repeat || (world.surgeOn && world.surgeOn())) world.command({ type: 'limit' }); // (1.8) Dimension Step, with a full gauge; (1.9.47) in an event, hold it: the surge
     } else if (key === '1') {
       if (!e.repeat) world.command({ type: 'potion' });
     } else if (key === 'a') {

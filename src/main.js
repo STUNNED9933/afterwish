@@ -4727,7 +4727,7 @@ function start(hot = {}) {
         ${row('Q | W | E | R', 'Your skills (some you hold to aim, and let go to cast)')}
         ${row('Space', 'Parry: just as a blow lands')}
         ${row('D | F', 'Borrowed skills, when you have them')}
-        ${row('V', 'Dimension Step, once its gauge is full')}
+        ${row('V', 'Dimension Step, once its gauge is full · in a world event, hold it: the surge')}
         ${row('1', 'Drink a potion')}
         ${row('Ctrl | Caps Lock', 'Walk or run')}
         ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; any of Q W E R)')}
@@ -6019,11 +6019,11 @@ function start(hot = {}) {
         }
         break;
       case 'limitStart':
-        sfx.wave(true);
+        if (!ev.quick) sfx.wave(true);
         break;
       case 'limitEnd':
         sfx.impact();
-        hud.screenFlash(0.6);
+        hud.screenFlash(ev.quick ? 0.15 : 0.6); // (1.9.47) the surge: lighter, it comes every second
         break;
       case 'limitEmpty':
         hud.hint('Dimension Step: nothing close enough to step to.', 3);
@@ -6417,12 +6417,14 @@ function start(hot = {}) {
           hud.banner('A meteor is falling', `On ${ev.map}: something will crawl out of it. Clear the crater for a radiant chest.`);
           hintOnce('meteor', 'World event: a meteor. Follow the orange pillar of light (and the orange dot on the minimap); clear the pack that comes out for a radiant chest.', 9);
         } else {
-          hud.banner('A shrine has woken', `On ${ev.map}: stand in its ring to start, then hold it for 60 seconds.`);
-          hintOnce('shrine', 'World event: a shrine. Follow the gold pillar of light; stand in its ring and hold it for 60 seconds while waves come at you. Leave it empty for 6 seconds and it goes dark.', 10);
+          hud.banner('A shrine has woken', `On ${ev.map}: stand in its ring to start. Then 15 seconds of waves.`);
+          hintOnce('shrine', 'World event: a shrine. Follow the gold pillar of light and stand in its ring: waves come at you for 15 seconds. Hold V to cut them down. You are paid for your share of the damage.', 10);
         }
         break;
       case 'meteorLands':
         sfx.slam();
+        hud.banner('A meteor has landed', `${ev.n} things are crawling out. 15 seconds: hold V to cut them down!`);
+        hintOnce('surge', 'During a world event, V is a surge: hold it, and every second it cuts down everything close to you (up to 6 within 9 m). You are paid for your share of the damage, so get stuck in.', 9);
         break;
       case 'huntDone':
         sfx.levelUp();
@@ -6443,18 +6445,20 @@ function start(hot = {}) {
         hud.feedText(`From the festival stall: ${ev.name}.`);
         break;
       case 'breachStart':
-        hud.banner(`Breach, level ${ev.lv}`, `Seal it in ${ev.secs} seconds: kill what comes through. Its captain comes at half.${ev.twists && ev.twists.length ? ` Twists: ${ev.twists.map((t) => BREACH_TWISTS[t].name).join(', ')}.` : ''}`);
+        hud.banner(`Breach, level ${ev.lv}`, `${ev.n} Unbound in ${ev.secs} seconds. Hold V to cut them down!${ev.twists && ev.twists.length ? ` Twists: ${ev.twists.map((t) => BREACH_TWISTS[t].name).join(', ')}.` : ''}`);
+        hintOnce('surge', 'During a world event, V is a surge: hold it, and every second it cuts down everything close to you (up to 6 within 9 m). You are paid for your share of the damage, so get stuck in.', 9);
         if (ev.twists) for (const t of ev.twists) hintOnce('twist_' + t, `Breach twist, ${BREACH_TWISTS[t].name}: ${BREACH_TWISTS[t].desc}`, 7);
         sfx.wave(true);
         break;
       case 'breachCaptain':
-        if (ev.warlord) hud.banner('An Unbound Warlord', "It came through the tear in the Captain's place. The Breach won't seal until it falls.");
-        else hud.feedText('An Unbound Captain is through. The Breach won\'t seal until it falls.');
+        if (ev.warlord) hud.banner('An Unbound Warlord', "It came through the tear in the Captain's place.");
+        else hud.feedText('An Unbound Captain is through.');
         sfx.slam();
         break;
       case 'breachSealed':
         sfx.levelUp();
-        hud.banner(`Breach sealed${ev.first ? ` · new best: level ${ev.lv}` : ''}`, `+${ev.glass} Tearglass${ev.double ? ` (doubled: ${ev.left} more double${ev.left === 1 ? '' : 's'} today)` : ''}${ev.together ? ' · +20% for sealing it together' : ''} · radiant chest${ev.lv >= 10 ? 's' : ''} at the tear`);
+        if (ev.partial) { hud.banner('The Breach closed', `It closed before it was sealed. Your ${ev.share}% of it: +${ev.glass} Tearglass.`); break; } // (1.9.47)
+        hud.banner(`Breach sealed${ev.first ? ` · new best: level ${ev.lv}` : ''}`, `+${ev.glass} Tearglass${ev.double ? ` (doubled: ${ev.left} more double${ev.left === 1 ? '' : 's'} today)` : ''}${ev.together ? ' · +20% for sealing it together' : ''}`);
         if (mode === 'travel') renderTravel();
         break;
       case 'tearwovenDrop':
@@ -6470,12 +6474,16 @@ function start(hot = {}) {
         if (ev.hunt !== undefined && mode !== 'travel') hud.hint(ev.hunt ? 'Hunting Breaches: one opens soon after you arrive on any map out in the world, and again after each ends.' : 'No longer hunting Breaches.', 6);
         break;
       case 'shrineStart':
-        hud.banner('Hold the shrine', `${ev.secs} seconds. Stay in the ring.`);
+        hud.banner('The shrine wakes', `${Math.round(ev.secs)} seconds of waves. Hold V to cut them down!`);
+        hintOnce('surge', 'During a world event, V is a surge: hold it, and every second it cuts down everything close to you (up to 6 within 9 m). You are paid for your share of the damage, so get stuck in.', 9);
+        break;
+      case 'eventOver': // (1.9.47) over before they all fell: paid by your share
+        if (ev.kind !== 'breach') hud.banner(ev.kind === 'meteor' ? 'The meteor pack scattered' : 'The shrine went quiet', `Time's up. ${ev.share}% of it fell.`);
         break;
       case 'eventDone':
         sfx.levelUp();
         if (ev.kind === 'breach') break; // (1.9.1) said by breachSealed
-        hud.banner(ev.kind === 'meteor' ? 'The crater is quiet' : 'The shrine holds', 'A radiant chest waits there');
+        hud.banner(ev.kind === 'meteor' ? 'The crater is quiet' : 'The shrine holds', 'Every one of them fell: a radiant chest waits there');
         break;
       case 'nmSolo': // (1.9.29)
         hud.feedText(`${ev.name} answers only to the one it rose for: Nightmare bosses are fought alone.`);
@@ -6502,10 +6510,10 @@ function start(hot = {}) {
         if (ev.best) hud.banner('A new best', `${ev.n} Essence from one Nightmare boss${ev.was ? ` (was ${ev.was})` : ''}. See where it stands on the Nightmare Board in Haven.`); // (1.9.35)
         break;
       case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
-        hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);
+        hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays you for ${ev.share}% of its damage${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);
         if (ev.item) {
           sfx.levelUp();
-          hud.banner('An Immortal', `${ev.item.name || 'An Immortal'}, for seeing it through`);
+          hud.banner(ev.items > 1 ? `${ev.items} Immortals` : 'An Immortal', `${ev.item.name || 'An Immortal'}${ev.items > 1 ? ' and more' : ''}, for your part in it`);
         }
         break;
       case 'eventFail':

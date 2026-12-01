@@ -3311,7 +3311,9 @@ export class Renderer {
     this.syncChampion('me', h, world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z); // (1.9.35)
     this.syncMantle(h, !!p.regalia && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
     // (0.89) over the shoulder, standing still and not fighting: turn to where you look
-    if (this.shoulder.on && !p.moving && p.targetId == null && !this.shoulder.front) { // (1.9.42) not while you look at yourself
+    // (1.9.48) no longer: standing still, the hero no longer swings round to face away from the camera, so the view can
+    // be turned round to see them from the front (walking and striking still face them the way they go)
+    if (false) {
       this.shoulderFace = this.shoulderFace == null ? p.facing : this.shoulderFace;
       let da = this.shoulder.yaw - this.shoulderFace;
       da = Math.atan2(Math.sin(da), Math.cos(da));
@@ -4461,7 +4463,9 @@ export class Renderer {
       let back = 5.2 * Z;
       const up = (2.3 + 1.6 * S.pitch) * (0.5 + 0.5 * Z) + (Z > 1 ? 2.2 * (Z - 1) * S.pitch : 0), side = 0.75 * Math.min(1, Z);
       // (0.91) a wall, a pillar or a house between you and the camera: the camera comes in front of it
-      if (world.navFree && world.map) {
+      // (1.9.48) only close in (zoomed out, it stays put and what's in the way goes see-through: snapping in and out past
+      // every building made people queasy), and gently, holding its place a moment before it eases back out
+      if (world.navFree && world.map && Z <= 1.25) {
         for (let d = 0.6; d <= back; d += 0.3) {
           if (!world.navFree(hp.x - fx * d + rx * side * (d / back), hp.z - fz * d + rz * side * (d / back))) {
             back = Math.max(1.6, d - 0.5);
@@ -4469,7 +4473,11 @@ export class Renderer {
           }
         }
       }
-      this.camBack = this.camBack == null ? back : lerp(this.camBack, back, 1 - Math.exp(-(back < this.camBack ? 14 : 3) * dt));
+      if (this.camBack != null && back > this.camBack + 0.05) {
+        this.camHold = (this.camHold || 0) + dt;
+        if (this.camHold < 0.6) back = this.camBack; // (a moment's pause before easing out again: no flicker)
+      } else this.camHold = 0;
+      this.camBack = this.camBack == null ? back : lerp(this.camBack, back, 1 - Math.exp(-(back < this.camBack ? 6 : 1.6) * dt));
       back = this.camBack;
       const ahead = 3 + 15 * (1 - S.pitch); // where the crosshair falls
       const sh = {

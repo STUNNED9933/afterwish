@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fifteen-second events with a surge; V cuts down anything but a boss; a calmer camera (1.9.47)
+
+- **Every world event is a short burst.** Breaches, shrines and meteors bring a fixed number of foes in waves and are over in **15 seconds** (or sooner, once they're all down).
+- **Paid by your share.** You're paid for your share of their health (in a party, of your part of it), times how much tougher than usual they were: on Nightmare, the same health ratio as a Nightmare mob's EXP. The radiant chest comes only if every one of them fell. A Breach is sealed if 70% of it was cut down; if not, you get your share of its Tearglass.
+- **The surge.** While an event is on, **V** needs no gauge, and everyone gets it. Hold it, and every second it cuts down up to 6 foes within 9 m (a boss among them takes 4 seconds of your damage). The V slot glows while it's yours.
+- **Breach leaders.** A Breach's Captain or Warlord comes with its second wave, at most 8 seconds of your damage. A Warlord with a boss's health used to swamp the whole event and everyone's share of it.
+- **Dimension Step cuts down anything that isn't a boss**, on every tier, Nightmare included. A boss still takes 30 seconds of your measured damage.
+- **V's tooltip shows the numbers**: what it does to a boss, worked out from your own measured damage.
+- **Over the shoulder (keep, Seraph):**
+  - Zoomed out, the camera no longer snaps in and out past buildings (what's in the way turns see-through). Close in, it eases gently.
+  - Standing still, your hero no longer swings round to face away from you, so you can turn the view round to see them from the front.
+
 ### Glimmers in the hero's own words (1.9.46)
 
 Every glimmer is now the thing itself, then a line or two of the hero's own thoughts: young, curious, a bit unsure, sometimes rattled. Nothing explained to you in brackets any more. For example: *"Pip. The boy who watches the gate every evening. So that's who he's waiting for. Why would a man walk past his own door?"*

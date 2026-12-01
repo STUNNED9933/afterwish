@@ -915,9 +915,7 @@ export class Renderer {
           }
         }
         if (TS.flowers) g.add(flowerBeds(9.6, TS.flowers, map.portals.map((pt) => Math.atan2(pt.z, pt.x))));
-        const marks = new Set();
-        houseList.forEach((h, i) => { if ((TS.landmarks || []).some((lm) => lm.id === townPick[i]) || townPick[i] === TS.smithy) marks.add(i); });
-        townProps(g, TS, houseList.map((h) => ({ x: h.x, z: h.z, hw: h.o.hw, hd: h.o.hd })), marks, () => this.exploreGroup === g);
+        townProps(g, map.id, houseList.map((h) => h.o), bram || null, () => this.exploreGroup === g); // (1.9.24) laid out in sim/townprops.js
       }
       const tint = drowned ? 0x6a8a86 : sandstone ? 0xd8c098 : null;
       const mine = houseList.map((h, i) => (pick[i] ? placeBuilding(pick[i], { x: h.x, z: h.z, rot: h.rot, fw: h.sx, fd: h.sz, tint }) : Promise.resolve(null)));

@@ -17,6 +17,7 @@
 import { NPCS, SIGNS } from './story.js';
 import { SETTLERS, SETTLER_SPOTS, GROWTH, WORKS, WORK_IDS, STATUE } from './wishkeep.js';
 import { makeRng } from './rng.js';
+import { townPropSpots } from './townprops.js'; // (1.9.24)
 import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
 
 // roster:  enemy types and how common each is on this map
@@ -332,6 +333,10 @@ export function buildMap(id, custom = null) {
       obstacles.push({ kind: 'brazier', shape: 'circle', x: dCos(a) * 8, z: dSin(a) * 8, r: 0.5, lit: i % 2 === 0 });
     }
     obstacles.push({ kind: 'well', shape: 'circle', x: 0, z: -4.5, r: 1.3 });
+    // (1.9.24) the barrels, crates and woodpiles by the doors, and the landmarks' banners: solid (they were only drawn)
+    if (!custom) for (const pr of townPropSpots(id, obstacles.filter((o) => o.kind === 'house'), id === 'town' && NPCS.bram ? NPCS.bram.at : null)) obstacles.push({ kind: 'prop', shape: 'circle', x: pr.x, z: pr.z, r: pr.r });
+    // (1.9.24) Lark's herb stall by the garden: always there, and solid (it was the story's, so nobody's in the way)
+    if (id === 'town' && NPCS.odile) obstacles.push({ kind: 'decor', what: 'stall', shape: 'box', id: 'stall', x: NPCS.odile.at[0] - 1.8, z: NPCS.odile.at[1] - 0.6, hw: 1.15, hd: 0.7, rot: 0, r: 1.4 });
     // The bounty board (0.33)
     if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.6, pickR: 1.3 });
     // (0.59) The Echo Ring's stones: wake the Ring from Haven. (0.61) On the west side, opposite the road
@@ -521,6 +526,18 @@ function layKeep(R, obstacles, keepClear, stage = 0) {
     obstacles.push({ kind: 'npc', shape: 'circle', id, name: SETTLERS[id].name, x, z, r: 0.55 }); // (0.99.3) solid: in nobody's keep only some see them
   }
   keepClear.push({ x: -R + 4.5, z: 0, r: 8 }); // the road home
+  // (1.9.24) the benches round the plaza, where the old folk sit: laid here (they were only drawn, so you walked
+  // through them), solid, and drawn from this list (render/village.js benchSpots)
+  const clear = (px, pz) => obstacles.every((o) => o.soft || dHypot(o.x - px, o.z - pz) > (o.shape === 'box' ? dHypot(o.hw, o.hd) : o.r) + 0.9);
+  let benches = 0;
+  for (let i = 0; i < 10 && benches < 4; i++) {
+    const a = 0.4 + i * ((Math.PI * 2) / 10), x = dCos(a) * 9.5, z = dSin(a) * 9.5;
+    if (!clear(x, z) || !clear(x + dCos(a) * 1.5, z + dSin(a) * 1.5)) continue;
+    if (obstacles.some((o) => o.kind === 'bench' && dHypot(o.x - x, o.z - z) < 5)) continue;
+    const face = a + Math.PI; // facing in, toward the Hearth
+    obstacles.push({ kind: 'bench', shape: 'box', x, z, hw: 0.8, hd: 0.3, rot: face - Math.PI / 2, face, r: 0.9 });
+    benches++;
+  }
 }
 
 /**

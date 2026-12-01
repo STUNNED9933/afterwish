@@ -9694,7 +9694,7 @@ export class World {
     if (mapId === 'town') {
       if (st('scarf2') === 'done') out.push({ kind: 'decor', what: 'lantern', shape: 'circle', id: 'lantern', x: 3.4, z: 6.6, r: 0.3, soft: true });
       if (st('edric') === 'done') out.push({ kind: 'decor', what: 'banner', shape: 'circle', id: 'banner', x: NPCS.bram.at[0] + 1.8, z: NPCS.bram.at[1] - 1.6, r: 0.3, soft: true });
-      if (st('tobin') === 'done') out.push({ kind: 'decor', what: 'stall', shape: 'circle', id: 'stall', x: NPCS.odile.at[0] - 1.6, z: NPCS.odile.at[1] - 0.6, r: 1.0, soft: true });
+      // (1.9.24) the herb stall is Haven's own now (maps.js), solid, for everyone
     }
     return out;
   }

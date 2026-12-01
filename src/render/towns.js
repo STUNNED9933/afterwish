@@ -9,25 +9,19 @@
 //   The Wishkeep: blue roofs (its halls keep their own colours).
 import * as THREE from 'three';
 import { loadProps } from './buildings.js';
+import { TOWN_LAYOUT, pickTownBuildings as pickShared, townPropSpots } from '../sim/townprops.js'; // (1.9.24) solid, so the game lays them out
 
 export const TOWN_STYLES = {
   town: {
-    set: ['tavern_red', 'home_a_red', 'church_red', 'home_b_red', 'windmill_red', 'home_a_green'],
-    smithy: 'blacksmith_red',
+    ...TOWN_LAYOUT.town, // (1.9.24) the buildings, props and banners: sim/townprops.js
     well: 'well_red',
     lights: 'fire',
-    props: [['lumber', 'sack'], ['barrel', 'barrel', 'sack'], ['crate', 'barrow'], ['lumber', 'crate_s'], ['sack', 'sack', 'barrel'], ['crate_open', 'barrel']],
-    flags: ['flag_red'],
   },
   sunmere: {
-    set: ['home_a_yellow', 'tavern_yellow', 'home_b_yellow', 'market_yellow', 'blacksmith_yellow', 'windmill_yellow', 'home_a_yellow', 'home_b_yellow'],
-    // the story's places, each the house nearest where its sign stands (story.js SIGNS)
-    landmarks: [{ at: [7.8, -2.2], id: 'barracks_yellow', name: 'guild' }, { at: [-10.4, 3.6], id: 'church_yellow', name: 'temple' }, { at: [2.8, -10.2], id: 'tower_b_yellow', name: 'records' }],
+    ...TOWN_LAYOUT.sunmere, // (1.9.24) the buildings, landmarks, props and banners: sim/townprops.js
     well: 'fountain',
     lights: 'lantern',
     plaza: { stone: [34, 40, 56, 66], line: 'rgba(110, 70, 36, 0.6)', sun: true },
-    props: [['crate', 'crate_s'], ['barrel', 'crate_bs'], ['crate_long', 'sack'], ['crate_open', 'barrel'], ['sack', 'crate_s', 'crate_s']],
-    flags: ['flag_yellow', 'flag_blue'],
     bunting: [0xf0c040, 0x3a7ad8, 0xf6f0e0, 0xd84a3a, 0x5ab870],
     flowers: [0xf0d040, 0xe85a6a, 0xf6f0f8, 0x9a6ad8, 0xf0a040],
   },
@@ -44,29 +38,7 @@ export function townStyle(map) {
  * Which building each of a town's houses becomes: the story's places first (each the nearest free house to its
  * spot), then the town's set in turn. houses: [{ x, z }]. Returns ids, one a house.
  */
-export function pickTownBuildings(style, houses, smithyAt = null) {
-  const out = new Array(houses.length).fill(null);
-  const near = (x, z) => {
-    let best = -1, bd = 1e9;
-    houses.forEach((h, i) => {
-      if (out[i]) return;
-      const d = Math.hypot(h.x - x, h.z - z);
-      if (d < bd) { bd = d; best = i; }
-    });
-    return best;
-  };
-  for (const lm of style.landmarks || []) {
-    const i = near(lm.at[0], lm.at[1]);
-    if (i >= 0) out[i] = lm.id;
-  }
-  if (smithyAt && style.smithy) {
-    const i = near(smithyAt[0], smithyAt[1]);
-    if (i >= 0) out[i] = style.smithy;
-  }
-  let k = 0;
-  for (let i = 0; i < out.length; i++) if (!out[i]) out[i] = style.set[k++ % style.set.length];
-  return out;
-}
+export const pickTownBuildings = pickShared; // (1.9.24) moved to sim/townprops.js
 
 /** A town square's stones, painted: warm sandstone rings, a sun laid in the middle (Sunmere). */
 export function plazaTexture(P) {
@@ -253,27 +225,10 @@ export function flowerBeds(radius, colors, gaps) {
  * KayKit's props by the houses (each town its own: Haven's woodpiles and sacks, Sunmere's market crates) and a
  * banner either side of each landmark's door. Resolves when drawn; `alive()` false: the map changed meanwhile.
  */
-export function townProps(g, style, houses, landmarkIdx, alive) {
+export function townProps(g, mapId, houses, smithyAt, alive) {
   return loadProps().then((meshes) => {
     if (!meshes || !alive()) return;
-    const SC = 3.4;
-    const R = { barrel: 0.45, crate: 0.5, crate_s: 0.32, crate_bs: 0.32, crate_long: 0.6, crate_open: 0.55, sack: 0.3, lumber: 1.1, barrow: 0.7 };
-    const list = [];
-    houses.forEach((h, i) => {
-      const a = Math.atan2(h.z, h.x), tx = -Math.sin(a), tz = Math.cos(a), ix = -Math.cos(a), iz = -Math.sin(a);
-      if (landmarkIdx.has(i)) {
-        // banners either side of the door (the door faces the square)
-        const flags = style.flags || ['flag_red'];
-        for (const sd of [-1, 1]) list.push({ id: flags[(i + (sd > 0 ? 1 : 0)) % flags.length], x: h.x + ix * (h.hd + 0.9) + tx * sd * (h.hw + 0.3), z: h.z + iz * (h.hd + 0.9) + tz * sd * (h.hw + 0.3), rot: a + Math.PI / 2, s: 2.6 });
-        return;
-      }
-      const set = style.props[i % style.props.length];
-      const side = i % 2 ? 1 : -1;
-      set.forEach((id, k) => {
-        const along = h.hw + 0.6 + (R[id] || 0.4) * SC * 0.6, back = (k - (set.length - 1) / 2) * 1.1;
-        list.push({ id, x: h.x + tx * side * along + ix * back, z: h.z + tz * side * along + iz * back, rot: a + k * 0.7 + i, s: SC });
-      });
-    });
+    const list = townPropSpots(mapId, houses, smithyAt); // (1.9.24) the same spots the game makes solid
     const by = new Map();
     for (const p of list) { if (!meshes[p.id]) continue; if (!by.has(p.id)) by.set(p.id, []); by.get(p.id).push(p); }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);

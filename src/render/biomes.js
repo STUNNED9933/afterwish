@@ -40,8 +40,8 @@ export const BIOMES = {
   },
   forest: {
     trees: [S('broadleaf', {}, 3), S('broadleaf', { leaves: ['#1c3a20', '#40683a'], seed: 7 }, 2), S('birch', {}, 1.5), S('pine', {}, 1.5)],
-    rocks: [S('boulder', { stone: '#5e626a', top: '#4a7a30', topAmt: 0.85 }, 2), S('stump', {}, 1)],
-    decor: [S('fern', {}, 4), S('bush', {}, 3), S('log', {}, 0.6), S('flowers', { colors: ['#ffffff', '#ffe84a', '#c8a8ff'] }, 1)], decorDensity: 0.07,
+    rocks: [S('boulder', { stone: '#5e626a', top: '#4a7a30', topAmt: 0.85 }, 2), S('stump', {}, 1), S('log', {}, 0.6)], // (1.9.24) the log is solid now
+    decor: [S('fern', {}, 4), S('bush', {}, 3), S('flowers', { colors: ['#ffffff', '#ffe84a', '#c8a8ff'] }, 1)], decorDensity: 0.07,
     edge: { kind: 'trees', species: [S('broadleaf', { seed: 11 }, 2), S('pine', { seed: 12 }, 2), S('broadleaf', { leaves: ['#1c3a20', '#40683a'], seed: 13 }, 1)] },
   },
   // (1.7) Lacuna's Brightwater Road: meadow, hedges, clear ponds with reeds and lilies, flowers everywhere
@@ -67,8 +67,8 @@ export const BIOMES = {
   },
   keep: {
     trees: [S('pillar', {}, 2), S('dead', { bark: '#1e1e24', seed: 4 }, 2)],
-    rocks: [S('ruinWall', {}, 3), S('boulder', { stone: '#585a66', top: '#3e4a36', topAmt: 0.5 }, 1)],
-    decor: [S('tombstone', {}, 2), S('fern', { color: ['#22301e', '#3e5030'] }, 2)], decorDensity: 0.035,
+    rocks: [S('ruinWall', {}, 3), S('boulder', { stone: '#585a66', top: '#3e4a36', topAmt: 0.5 }, 1), S('tombstone', {}, 2)], // (1.9.24) solid now
+    decor: [S('fern', { color: ['#22301e', '#3e5030'] }, 2)], decorDensity: 0.035,
     edge: { kind: 'wall', species: [S('ruinWall', { seed: 30 })], towers: true },
   },
   frost: {
@@ -132,8 +132,8 @@ export const BIOMES = {
   },
   rootdeep: {
     trees: [S('dead', { bark: '#2a1e12', seed: 11, tall: 1.6 }, 3), S('mushroom', { cap: '#3a4a1a', gills: '#9ad04a', seed: 12, h: 3.2, w: 2 }, 1)],
-    rocks: [S('stump', { bark: '#2a1e12', wood: '#5a4428' }, 2), S('boulder', { stone: '#3a3426', top: '#4a6a2a', topAmt: 1 }, 2)],
-    decor: [S('fern', { color: ['#1e2a12', '#4a6a24'] }, 3), S('sporeCaps', { cap: '#9ad04a', seed: 13 }, 2), S('log', {}, 1)], decorDensity: 0.07,
+    rocks: [S('stump', { bark: '#2a1e12', wood: '#5a4428' }, 2), S('boulder', { stone: '#3a3426', top: '#4a6a2a', topAmt: 1 }, 2), S('log', {}, 1)], // (1.9.24) solid now
+    decor: [S('fern', { color: ['#1e2a12', '#4a6a24'] }, 3), S('sporeCaps', { cap: '#9ad04a', seed: 13 }, 2)], decorDensity: 0.07,
     pools: { kind: 'glow', count: 4, size: [3, 6], edge: [S('fern', { color: ['#1e2a12', '#4a6a24'] }, 1)] },
     edge: { kind: 'trees', species: [S('dead', { bark: '#22180e', seed: 103, tall: 2 }, 2), S('mushroom', { cap: '#3a4a1a', gills: '#9ad04a', seed: 104, h: 4.4, w: 2.6 }, 1)] },
   },

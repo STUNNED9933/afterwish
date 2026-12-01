@@ -17,15 +17,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 /** Benches round the plaza, where the free ground allows. */
 export function benchSpots(world) {
-  const out = [];
-  for (let i = 0; i < 10 && out.length < 4; i++) {
-    const a = 0.4 + i * (Math.PI * 2 / 10), r = 9.5;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (!world.navFree || !world.navFree(x, z) || !world.navFree(x + Math.cos(a) * 1.5, z + Math.sin(a) * 1.5)) continue;
-    if (out.some((b) => Math.hypot(b.x - x, b.z - z) < 5)) continue;
-    out.push({ x, z, face: a + Math.PI, used: null }); // facing in, toward the Hearth
-  }
-  return out;
+  // (1.9.24) the map lays them (sim/maps.js layKeep), solid; the old folk sit on them here
+  return (world.obstacles || []).filter((o) => o.kind === 'bench').map((o) => ({ x: o.x, z: o.z, face: o.face, used: null }));
 }
 
 /** A villager's role, from their model. */

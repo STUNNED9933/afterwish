@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nothing solid to walk through (1.9.25)
+
+- **Lark's herb stall** is a solid part of Haven now, for everyone (it was the story's, so it was in nobody's way
+  and you walked inside it).
+- **The barrels, crates, woodpiles and barrows** by Haven's and Sunmere's houses, and the banners by the
+  landmarks' doors, were only drawn. The game lays them out now (sim/townprops.js) and they're solid; they're
+  drawn from the same list, so what you see is what blocks you.
+- **The Wishkeep's benches** are solid too (the old folk still sit on them).
+- **Logs and tombstones** out in the world were walk-through ground cover; they stand on the game's own solid
+  rocks now.
+
 ### Honest books in the Wishkeep, and no more Ring camp (1.9.24)
 
 - **Wishkeep settlers' books** appear only when talking to them hands something in. A wish answered at the board

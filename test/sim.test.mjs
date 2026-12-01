@@ -2362,8 +2362,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   {
     const w = hero();
     const p = w.player;
-    w.gainExp(wishNeed(0) + wishNeed(1) + 5);
-    check('Wishborne: past level 100, EXP fills Wishborne levels', p.level === 100 && p.wish === 2 && p.wishPts === 2 && p.wishExp === 5);
+    w.gainExp(wishNeed(0)); w.gainExp(wishNeed(1) + 5); // (1.9.39) one level a gain at most
+    check('Wishborne: past level 100, EXP fills Wishborne levels', p.level === 100 && p.wish === 2 && p.wishPts === 2 && p.wishExp === 0); // (1.9.39: what is past a level is lost)
     const ad0 = p.stats.ad;
     w.command({ type: 'wishSpend', stat: 'might', n: 10 }); w.runCommands();
     check('Wishborne: points go into bonuses (no more than you have)', p.wishStats.might === 2 && p.wishPts === 0 && p.stats.ad > ad0);
@@ -7282,6 +7282,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const foe = m.enemies.find((e) => !e.def.boss && !e.elite && !e.rare && !e.remnant);
     check('Nightmare (1.9.31): small enemies take at least three seconds of your damage', foe && foe.maxHp >= 10000000 * NIGHTMARE_FIGHT.mob, foe && foe.maxHp);
     check('Nightmare (1.9.37): ...and pay EXP for it (times how much more health they have, up to a cap)', foe && foe.nmExp > 1 && foe.nmExp <= NIGHTMARE_FIGHT.expCap, foe && foe.nmExp);
+    check('Nightmare (1.9.39): ...the square root of it (a hundred times the health, ten times the EXP)', foe && Math.abs(foe.nmExp - Math.min(NIGHTMARE_FIGHT.expCap, Math.sqrt(foe.maxHp / foe.nmBase))) < 0.05, foe && `${foe.nmExp} vs ${Math.sqrt(foe.maxHp / foe.nmBase)}`);
+    m.player.level = 100; m.events.length = 0; m.gainExp(1e12);
+    const ups = m.events.filter((e) => e.type === 'wishUp');
+    check('Wishborne (1.9.39): one gain fills at most one level, however much EXP it is (no runaway)', ups.length === 1 && ups[0].n === 1 && m.player.wishExp < m.wishNeedNow(), JSON.stringify(ups));
   }
   {
     // (1.9.37) a lesser enemy's size never falls under part of the last boss measure

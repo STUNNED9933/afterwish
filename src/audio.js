@@ -1,7 +1,7 @@
 // Sound effects synthesised with the Web Audio API. (1.2) Some are now played on recorded instruments
 // (music/samples.js: harp, celesta, bells, horn, taiko), with the synthesised version until those load.
 import { Sampler } from './music/samples.js';
-import { guardOf } from './audio-guard.js';
+import { guardOf, resetGuard, guardPoisoned } from './audio-guard.js';
 
 export class Sfx {
   constructor() {
@@ -18,14 +18,7 @@ export class Sfx {
         if (!AC) return;
         this.ctx = new AC();
         this.master = this.ctx.createGain();
-        // (1.4.1) a limiter: a boss's pile of drops, a crit and a wave horn together never pile up into a blast
-        try {
-          const lim = this.ctx.createDynamicsCompressor();
-          lim.threshold.value = -18; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.25; // (1.4.3) firmer
-          this.master.connect(lim).connect(guardOf(this.ctx)); // (1.4.3) and a ceiling past it
-        } catch {
-          this.master.connect(guardOf(this.ctx));
-        }
+        this.wireOut(guardOf(this.ctx));
         // (0.93) a hall's reverb for the big sounds: a decaying stereo noise tail (made here, no file)
         try {
           const sr = this.ctx.sampleRate, len = Math.floor(sr * 2.4);
@@ -34,22 +27,64 @@ export class Sfx {
             const d = ir.getChannelData(c);
             for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
           }
-          this.verb = this.ctx.createConvolver();
-          this.verb.buffer = ir;
+          this.irBuf = ir;
           this.verbIn = this.ctx.createGain();
           this.verbIn.gain.value = 0.55;
-          this.verbIn.connect(this.verb).connect(this.master);
+          this.wireVerb();
         } catch {
           this.verb = null;
         }
         this.applyVolume();
         this.sampler = new Sampler(this.ctx); // (1.2)
+        // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
+        // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
+        this.watch = setInterval(() => this.heal(), 1500);
         for (const k of ['harp', 'celesta', 'glock', 'bells', 'horn', 'taiko', 'cello', 'woodblock', 'strings', 'choir']) this.sampler.load(k);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     } catch (err) {
       this.ctx = null; // no audio available; the game plays silently
     }
+  }
+
+  /** (1.4.1) master → a limiter (a boss's pile of drops never blasts) → the guard. (1.9.39) Rebuildable. */
+  wireOut(guard) {
+    try { if (this.lim) this.lim.disconnect(); } catch {}
+    try { this.master.disconnect(); } catch {}
+    try {
+      const lim = (this.lim = this.ctx.createDynamicsCompressor());
+      lim.threshold.value = -18; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.25; // (1.4.3) firmer
+      this.master.connect(lim).connect(guard);
+    } catch {
+      this.lim = null;
+      this.master.connect(guard);
+    }
+  }
+  wireVerb() {
+    if (!this.verbIn || !this.irBuf) return;
+    try { this.verbIn.disconnect(); } catch {}
+    try { if (this.verb) this.verb.disconnect(); } catch {}
+    this.verb = this.ctx.createConvolver();
+    this.verb.buffer = this.irBuf;
+    this.verbIn.connect(this.verb).connect(this.master);
+  }
+  /** (1.9.39) Keep the sound alive: resume a stalled context, rebuild a poisoned output. True if it rebuilt. */
+  heal(force = false) {
+    const c = this.ctx;
+    if (!c || c.state === 'closed') return false;
+    if (c.state !== 'running') c.resume().catch(() => {});
+    if (!force && !guardPoisoned(c)) return false;
+    const g = resetGuard(c); // (the music's and Lacuna's outputs reconnect themselves: onGuardReset)
+    this.wireOut(g);
+    this.wireVerb();
+    this.healed = (this.healed || 0) + 1;
+    return true;
+  }
+  /** (1.9.39) At most this many sounds started in a quarter of a second: a flood is cut short, never piled up. */
+  budget() {
+    const now = this.ctx.currentTime;
+    if (now - (this.budgetAt || -9) > 0.25) { this.budgetAt = now; this.budgetN = 0; }
+    return ++this.budgetN <= 40;
   }
 
   applyVolume() {
@@ -65,7 +100,7 @@ export class Sfx {
   }
 
   tone(freq, dur, { type = 'sine', vol = 0.3, slide = 0, delay = 0, attack = 0.004, wet = 0, detune = 0 } = {}) {
-    if (!this.ctx) return;
+    if (!this.ctx || !(freq > 0 && freq < 20000 && dur > 0 && vol > 0 && Number.isFinite(slide + delay + detune)) || !this.budget()) return; // (1.9.39) never a bad value in
     const t = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -87,7 +122,7 @@ export class Sfx {
   }
 
   noise(dur, { vol = 0.3, freq = 1200, type = 'lowpass', slide = 0, delay = 0, q = 0.8, wet = 0, attack = 0 } = {}) {
-    if (!this.ctx) return;
+    if (!this.ctx || !(freq > 0 && freq < 20000 && dur > 0 && dur < 10 && vol > 0 && Number.isFinite(slide + delay + q)) || !this.budget()) return; // (1.9.39)
     const t = this.ctx.currentTime + delay;
     const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
     const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -389,12 +424,16 @@ export class Sfx {
   /** (1.2) A recorded note (music/samples.js), if it has loaded; false if not (the caller plays its synth). */
   note(inst, midi, { delay = 0, dur = 0.6, vol = 0.4, wet = 0.3 } = {}) {
     if (!this.ctx || !this.sampler || !this.sampler.ready(inst)) return false;
+    if (!(Number.isFinite(midi) && vol > 0 && dur > 0 && Number.isFinite(delay)) || !this.budget()) return true; // (1.9.39) (true: no synth stand-in either)
     const t = this.ctx.currentTime + delay;
     this.sampler.play(inst, midi, t, dur, vol, this.master);
     if (wet && this.verbIn) this.sampler.play(inst, midi, t, dur, vol * wet, this.verbIn);
     return true;
   }
   levelUp() {
+    // (1.9.39) once in a while, however many come together
+    if (!this.ctx || this.ctx.currentTime - (this.levelAt ?? -9) < 0.6) return;
+    this.levelAt = this.ctx.currentTime;
     // (1.4.1) an octave lower at the top: the old celesta at the end was a needle
     if (this.note('harp', 60)) { [60, 64, 67, 72, 76].forEach((m, i) => this.note('harp', m, { delay: i * 0.07, vol: 0.42, wet: 0.3 })); this.note('celesta', 84, { delay: 0.4, vol: 0.22 }); this.note('cello', 48, { dur: 1.2, vol: 0.25 }); return; }
     [392, 494, 587, 784].forEach((f, i) => this.tone(f, 0.35, { type: 'triangle', vol: 0.18, delay: i * 0.08 }));

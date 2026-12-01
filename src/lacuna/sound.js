@@ -3,7 +3,7 @@
 // bowstring, celesta and bells for loot) and from shaped noise (whooshes, footsteps, growls). Sounds away from the
 // hero are quieter with distance and placed left or right of the camera.
 import { Music } from '../music/player.js';
-import { guardOf } from '../audio-guard.js';
+import { guardOf, onGuardReset } from '../audio-guard.js';
 import { Sampler } from '../music/samples.js';
 
 const KEY = 'lacuna-sound-v1';
@@ -41,6 +41,7 @@ export class LandSound {
     const ctx = this.ctx;
     this.out = ctx.createGain();
     this.out.connect(guardOf(ctx)); // (1.4.3) the ceiling: a pile of sounds at once is rounded off, never a blast
+    onGuardReset(ctx, (g) => { try { this.out.disconnect(); } catch {} this.out.connect(g); }); // (1.9.39) rebuilt: reconnect
     // a little room for the effects (a short decaying noise tail)
     const len = Math.floor(ctx.sampleRate * 1.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }

@@ -4971,13 +4971,18 @@ export class World {
     }
     if (p.level >= CONFIG.MAX_LEVEL) {
       // Wishborne: endless small levels past 100, each a Wish point.
-      p.wishExp += Math.round(amount);
-      while (p.wishExp >= this.wishNeedNow()) {
-        p.wishExp -= this.wishNeedNow();
+      // (1.9.39) one gain (a kill, a quest) fills at most one Wishborne level; what is past it is lost, not banked, so
+      // EXP that grows with your damage can never run away from what a level needs
+      const need = this.wishNeedNow();
+      p.wishExp += Math.min(Math.round(amount), need);
+      let n = 0;
+      if (p.wishExp >= need) {
+        p.wishExp = Math.min(p.wishExp - need, this.wishNeedNow() - 1);
         p.wish++;
         p.wishPts++;
-        this.emit('wishUp', { wish: p.wish, x: p.x, z: p.z });
+        n++;
       }
+      if (n) this.emit('wishUp', { wish: p.wish, n, x: p.x, z: p.z }); // (1.9.39) once, however many came at once (a hundred fanfares at once choked the sound)
       return;
     }
     p.exp += Math.round(amount);
@@ -5162,7 +5167,9 @@ export class World {
     const want = Math.round(Math.max(base, rate * (e.rare || e.remnant || e.breachCaptain ? F.elite * 2 : e.elite ? F.elite : F.mob)));
     e.maxHp = e.hp = want;
     // its EXP, times how many times its health a plain one of these now has (an elite's own extra is on top already)
-    const x = Math.max(1, Math.min(F.expCap, (rate * F.mob) / base));
+    // (1.9.39) the square root of it: a hundred times the health pays ten times the EXP (in full it was a flood of
+    // Wishborne levels)
+    const x = Math.max(1, Math.min(F.expCap, Math.sqrt((rate * F.mob) / base)));
     e.expValue = (e.expValue / (e.nmExp || 1)) * x;
     e.nmExp = x;
   }

@@ -63,7 +63,7 @@ export const CHAMPION_LOOKS = {
   2: { name: 'Nightmare Champion', main: 0xd8e4ff, edge: 0xa45cff, motes: 72 },
   3: { name: 'Nightmare Champion', main: 0xffb08a, edge: 0xff5a8a, motes: 60 },
 };
-export const NIGHTMARE_FIGHT = { boss: 300, final: 420, primordial: 480, granted: 600, bars: 100, calib: 30, warm: 10, mob: 3, elite: 7, fromBoss: 0.6, expCap: 1000 }; // (1.9.37) fromBoss: share of the boss measure a lesser enemy's size never falls under; expCap: most times its EXP // (calib: watched this long, judged from `warm` on, past the ramp-up)
+export const NIGHTMARE_FIGHT = { boss: 300, final: 420, primordial: 480, granted: 600, bars: 100, calib: 30, warm: 10, mob: 3, elite: 7, fromBoss: 0.6, expCap: 50 }; // (1.9.37) fromBoss: share of the boss measure a lesser enemy's size never falls under; expCap: most times its EXP (1.9.39: the square root of its health multiple, at most 50) // (calib: watched this long, judged from `warm` on, past the ramp-up)
 /** (1.9.30) The Primordials' bars on any tier (their health in one bar barely moved). */
 export const PRIMORDIAL_BARS = 100;
 

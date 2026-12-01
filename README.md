@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Glimmers in the hero's own words (1.9.46)
+
+Every glimmer is now the thing itself, then a line or two of the hero's own thoughts: young, curious, a bit unsure, sometimes rattled. Nothing explained to you in brackets any more. For example: *"Pip. The boy who watches the gate every evening. So that's who he's waiting for. Why would a man walk past his own door?"*
+
 ### Quests that say what they mean (1.9.45)
 
 The quest and dialogue text already read naturally in each character's voice, so it stays. Only the places that leaned on unexplained terms or vague asks are clarified:

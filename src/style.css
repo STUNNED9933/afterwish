@@ -119,7 +119,7 @@ body.slowmo #slowtint { opacity: 1; }
 .ench-panel { margin: 2px 0 10px 0; padding: 8px 10px; border: 1px solid rgba(201, 166, 255, 0.35); border-radius: 6px; background: rgba(40, 28, 64, 0.35); }
 .ench-panel .setting-desc { margin: 0 0 6px; font-size: 12px; }
 .ench-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 4px 0; font-size: 13px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
-.ench-row .ench-stat { grid-column: 1; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ench-row .ench-stat { grid-column: 1; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 9px 0; margin: -9px 0; } /* (1.9.23) room above and below for the gem's glint, so the clip never cuts it */
 .ench-row .ench-q { grid-column: 1; grid-row: 2; }
 .ench-row .ench-btns { grid-column: 1; grid-row: 3; margin-top: 4px; } /* (0.62.1) own row: Reroll never moves */
 .ench-row small { color: var(--muted); }
@@ -130,7 +130,7 @@ body.slowmo #slowtint { opacity: 1; }
 .ench-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 6px 18px; font-size: 12px; color: var(--muted); }
 .ench-btn.ascend { border-color: #ffd24a; color: #ffd24a; }
 /* Roll quality (0.43): a diamond in the colour of how well the line rolled */
-.roll-pip { display: inline-block; width: 8px; height: 8px; margin: 0 7px 1px 1px; transform: rotate(45deg); background: var(--tier); box-shadow: 0 0 6px -1px var(--tier); vertical-align: middle; }
+.roll-pip { display: inline-block; width: 8px; height: 8px; margin: 0 7px 1px 3px; transform: rotate(45deg); background: var(--tier); box-shadow: 0 0 6px -1px var(--tier); vertical-align: middle; }
 .ebar.rare { border-color: #ffd27a; box-shadow: 0 0 10px rgba(255, 210, 122, 0.8); }
 .ebar .rarename { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); white-space: nowrap; font: italic 600 13px var(--display, serif); color: #ffe29a; text-shadow: 0 1px 3px #000, 0 0 8px rgba(255, 200, 90, 0.6); }
 .ebar.thief { border-color: #ffe29a; }
@@ -1294,7 +1294,7 @@ button.cell:active { transform: scale(0.96); }
 .et-food .cell:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* (0.75.3) an Eternal-tier roll on Eternal gear: a white and red diamond, turning, pulsing, with a glint */
-.roll-pip.eter { position: relative; width: 10px; height: 10px; margin: 0 8px 1px 2px; background: conic-gradient(from var(--imm-turn), #ffffff, #ff3d4f, #ffffff 30%, #6a0a18, #ff3d4f 60%, #ffffff, #ff3d4f, #ffffff); outline: 1px solid rgba(255, 255, 255, 0.9); outline-offset: 1px; box-shadow: 0 0 6px 1px #ff3d4f, 0 0 12px 2px rgba(255, 255, 255, 0.45); animation: imm-turn 1.6s linear infinite, eter-pulse 1.4s ease-in-out infinite; }
+.roll-pip.eter { position: relative; width: 10px; height: 10px; margin: 0 8px 1px 6px; background: conic-gradient(from var(--imm-turn), #ffffff, #ff3d4f, #ffffff 30%, #6a0a18, #ff3d4f 60%, #ffffff, #ff3d4f, #ffffff); outline: 1px solid rgba(255, 255, 255, 0.9); outline-offset: 1px; box-shadow: 0 0 6px 1px #ff3d4f, 0 0 12px 2px rgba(255, 255, 255, 0.45); animation: imm-turn 1.6s linear infinite, eter-pulse 1.4s ease-in-out infinite; }
 .roll-pip.eter::after { content: ''; position: absolute; inset: -6px; pointer-events: none; background: linear-gradient(0deg, transparent 44%, rgba(255, 255, 255, 0.95) 50%, transparent 56%), linear-gradient(90deg, transparent 44%, rgba(255, 255, 255, 0.95) 50%, transparent 56%); animation: eter-glint 2.2s ease-in-out infinite; }
 @keyframes eter-pulse { 50% { box-shadow: 0 0 10px 3px #ff3d4f, 0 0 20px 5px rgba(255, 255, 255, 0.7); } }
 @keyframes eter-glint { 0%, 100% { opacity: 0; transform: scale(0.3); } 45%, 55% { opacity: 1; transform: scale(1); } }
@@ -1742,3 +1742,14 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .title-news li.fest b { color: #bfe8ff; }
 #emote-wheel .ew-snow { border-color: rgba(159, 216, 255, 0.6); color: #dff4ff; background: rgba(60, 110, 160, 0.35); }
 #emote-wheel .ew-emote kbd { font-size: 10px; padding: 0 4px; margin-right: 2px; opacity: 0.7; }
+
+/* (1.9.23) Help: every key */
+#help-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 31; width: min(760px, 94vw); max-height: calc(100vh - 60px); overflow: auto;
+  background: rgba(14, 16, 26, 0.96); border: 1px solid rgba(242, 200, 96, 0.45); border-radius: 14px; padding: 12px 16px 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.55); font-size: 13px; }
+#help-panel .hp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+#help-panel .hp-top b { font-size: 16px; }
+#help-panel .hp-cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+@media (max-width: 640px) { #help-panel .hp-cols { grid-template-columns: 1fr; } }
+#help-panel .hp-head { color: #f2c860; font: 700 11px system-ui; letter-spacing: 1.5px; text-transform: uppercase; margin: 10px 0 4px; }
+#help-panel .hp-row { display: grid; grid-template-columns: 128px 1fr; gap: 10px; padding: 3px 0; border-top: 1px solid rgba(255, 255, 255, 0.05); align-items: baseline; }
+#help-panel .hp-keys { white-space: nowrap; color: var(--muted); font-size: 12px; }

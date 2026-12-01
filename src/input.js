@@ -361,6 +361,10 @@ export class Input {
       this.actions.togglePause();
       return;
     }
+    if (!typing && !e.repeat && key === '?' && this.actions.help) {
+      this.actions.help(); // (1.9.23) every key, in one place
+      return;
+    }
     if (!typing && !e.repeat && key === 'x' && this.actions.emoteWheel) {
       this.actions.emoteWheel(); // (1.9) emotes and stickers
       return;

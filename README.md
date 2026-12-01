@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Help, and the whole gem (1.9.23)
+
+- **Help.** A new Help button (or press ?) lists every key in one place, including the ones nobody would guess:
+  X for emotes and stickers, M to mute, G to use what's nearby, O for who's playing, S to stop, and Shift + Q W E R
+  to spend skill points. A one-time tip a minute into play points out X, M and Help. Esc closes it.
+- The rank gem at the start of each line in the Enchant panel (most visibly the big red-and-white Eternal one) was
+  being cut off at its corners. It now has room, so the whole gem and its glint show.
+
 ### A stranger, not a foundling; and wading (1.9.22)
 
 - **Chapter 2 retold.** You wake with no name and no memory, and nobody gives you one: you are a stranger. The

@@ -1217,6 +1217,8 @@ function start(hot = {}) {
     $('festival-badge').textContent = left || '';
     // (1.9.20) say so once, the first time a hero sees it
     if (mode === 'play') festSeen++;
+    // (1.9.23) the keys nobody guesses, told once, after the opening minute
+    if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Tip: press X for emotes and stickers, and M to mute the sound. The Help button (or ?) lists every key.', 9);
     if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_2026', "The Frostlight Festival is on! Enemies out in the world drop lanterns now and then. The blue Festival button (by Menu) has today's jobs and the stall.", 10);
   }
   function renderFestival() {
@@ -4517,6 +4519,46 @@ function start(hot = {}) {
     if (box) box.classList.add('hidden');
   }
 
+  /** (1.9.23) Help: every key in one place, for keys nobody would guess (X, M, G, O...). Opened with ? or its button. */
+  function toggleHelp(force) {
+    const el = $('help-panel');
+    const open = force != null ? force : el.classList.contains('hidden');
+    el.classList.toggle('hidden', !open);
+    if (!open || el.firstChild) return;
+    const row = (keys, what) => `<div class="hp-row"><span class="hp-keys">${keys.split(' | ').map((k) => k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')).join(' or ')}</span><span>${what}</span></div>`;
+    el.innerHTML = `<div class="hp-top"><b>Controls</b><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
+      <div class="hp-cols"><div>
+        <div class="hp-head">Moving and fighting</div>
+        ${row('Right-click', 'Move; on an enemy, attack; on a person or a sign, talk or read')}
+        ${row('A | Shift + Click', 'Attack-move: walk there, fighting anything on the way')}
+        ${row('S', 'Stop')}
+        ${row('Q | W | E | R', 'Your skills (some you hold to aim, and let go to cast)')}
+        ${row('Space', 'Parry: just as a blow lands')}
+        ${row('D | F', 'Borrowed skills, when you have them')}
+        ${row('V', 'Dimension Step, once its gauge is full')}
+        ${row('1', 'Drink a potion')}
+        ${row('Ctrl | Caps Lock', 'Walk or run')}
+        ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; any of Q W E R)')}
+      </div><div>
+        <div class="hp-head">Menus</div>
+        ${row('Tab | I | C', 'Gear')}
+        ${row('T', 'Talents')}
+        ${row('J', 'Journal')}
+        ${row('B', 'Ex Voto (the bestiary)')}
+        ${row('G', 'Use whatever is nearby')}
+        ${row('Esc | P', 'Menu and settings')}
+        <div class="hp-head">With other people</div>
+        ${row('X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
+        ${row('Enter', 'Chat (online)')}
+        ${row('O', 'Who is playing (online)')}
+        <div class="hp-head">Handy</div>
+        ${row('M', 'Mute or unmute the sound')}
+        ${row('Shift', 'Hold over an item for its full details')}
+        ${row('?', 'This list')}
+      </div></div>`;
+    $('help-close').addEventListener('click', () => toggleHelp(false));
+  }
+
   /**
    * (0.75.4) Escape closes the pop-up on top first (a check, a player's gear, the players list, augment
    * priority), and only then pauses or leaves a screen. True if it closed one.
@@ -4525,6 +4567,7 @@ function start(hot = {}) {
     const open = (id) => $(id) && !$(id).classList.contains('hidden');
     if (open('confirm-modal')) return closeConfirm(), true;
     if (open('emote-wheel')) return toggleEmoteWheel(false), true; // (1.9)
+    if (open('help-panel')) return toggleHelp(false), true; // (1.9.23)
     if (open('inspect-panel')) {
       $('inspect-panel').classList.add('hidden');
       tooltip.hide();
@@ -4607,6 +4650,7 @@ function start(hot = {}) {
 
   const actions = {
     emoteWheel: () => toggleEmoteWheel(), // (1.9)
+    help: () => toggleHelp(), // (1.9.23)
     walkToInteract,
     cancelInteract() {
       pendingTalk = null;
@@ -5105,6 +5149,7 @@ function start(hot = {}) {
   });
   $('btn-journal').addEventListener('click', () => actions.toggleJournal());
   $('btn-talents').addEventListener('click', () => actions.toggleTalents());
+  $('btn-help').addEventListener('click', () => toggleHelp());
   $('btn-respec').addEventListener('click', (e) => armThenRun(e.currentTarget, 'Click again to reset your talents', () => applyNow({ type: 'respec' })));
   $('btn-town').addEventListener('click', () => {
     if (trialRun) {

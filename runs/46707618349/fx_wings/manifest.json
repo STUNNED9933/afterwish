@@ -1,0 +1,37 @@
+{
+  "id": "fx_wings",
+  "prompt": "a pair of large ornate angelic wings spread wide and slightly raised, long layered feathers made of white-gold light, elegant and noble, symmetrical, joined at the centre where they would meet a back, seen from behind. stylised fantasy game cosmetic, one single object floating on its own, no body, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures, white and pale gold",
+  "started": "2026-12-01T17:49:54.755Z",
+  "creditsBefore": 965,
+  "steps": {
+    "model": {
+      "task": "f608b778-1e50-4b01-961c-f69675ea90ae",
+      "result": {
+        "task_id": "f608b778-1e50-4b01-961c-f69675ea90ae",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/fx_wings/1-model/tripo-out/a-pair-of-large-ornate-angelic-w-f608b778",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/fx_wings/1-model/tripo-out/a-pair-of-large-ornate-angelic-w-f608b778/model.glb",
+        "preview": "out/models/fx_wings/1-model/tripo-out/a-pair-of-large-ornate-angelic-w-f608b778/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 935,
+  "creditsUsed": 30,
+  "finished": "2026-12-01T17:51:30.547Z",
+  "files": [
+    "1-model/tripo-out/a-pair-of-large-ornate-angelic-w-f608b778/generated_image.jpeg",
+    "1-model/tripo-out/a-pair-of-large-ornate-angelic-w-f608b778/model.glb",
+    "1-model/tripo-out/a-pair-of-large-ornate-angelic-w-f608b778/preview.png",
+    "1-model/tripo-out/a-pair-of-large-ornate-angelic-w-f608b778/rendered_image.webp",
+    "1-model/tripo-out/a-pair-of-large-ornate-angelic-w-f608b778/task.json",
+    "manifest.json"
+  ]
+}

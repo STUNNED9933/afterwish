@@ -1,0 +1,32 @@
+{
+  "task_id": "b0ca0fd5-f9ad-4ae5-a141-f668067527cc",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "a slender golden laurel wreath crown, two curved branches of small pointed leaves meeting at the front with a small radiant star gem, an open ring shape, delicate and noble. stylised fantasy game cosmetic, one single object floating on its own, no body, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures, white and pale gold",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 2500,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-01T17:51:31.381360Z",
+  "completed_at": "2026-12-01T17:52:35.885448Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

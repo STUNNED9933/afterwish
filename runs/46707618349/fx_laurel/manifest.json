@@ -1,0 +1,37 @@
+{
+  "id": "fx_laurel",
+  "prompt": "a slender golden laurel wreath crown, two curved branches of small pointed leaves meeting at the front with a small radiant star gem, an open ring shape, delicate and noble. stylised fantasy game cosmetic, one single object floating on its own, no body, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures, white and pale gold",
+  "started": "2026-12-01T17:51:30.549Z",
+  "creditsBefore": 935,
+  "steps": {
+    "model": {
+      "task": "b0ca0fd5-f9ad-4ae5-a141-f668067527cc",
+      "result": {
+        "task_id": "b0ca0fd5-f9ad-4ae5-a141-f668067527cc",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/fx_laurel/1-model/tripo-out/a-slender-golden-laurel-wreath-c-b0ca0fd5",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/fx_laurel/1-model/tripo-out/a-slender-golden-laurel-wreath-c-b0ca0fd5/model.glb",
+        "preview": "out/models/fx_laurel/1-model/tripo-out/a-slender-golden-laurel-wreath-c-b0ca0fd5/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 905,
+  "creditsUsed": 30,
+  "finished": "2026-12-01T17:53:06.315Z",
+  "files": [
+    "1-model/tripo-out/a-slender-golden-laurel-wreath-c-b0ca0fd5/generated_image.jpeg",
+    "1-model/tripo-out/a-slender-golden-laurel-wreath-c-b0ca0fd5/model.glb",
+    "1-model/tripo-out/a-slender-golden-laurel-wreath-c-b0ca0fd5/preview.png",
+    "1-model/tripo-out/a-slender-golden-laurel-wreath-c-b0ca0fd5/rendered_image.webp",
+    "1-model/tripo-out/a-slender-golden-laurel-wreath-c-b0ca0fd5/task.json",
+    "manifest.json"
+  ]
+}

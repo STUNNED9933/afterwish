@@ -400,8 +400,9 @@ export class Hud {
       this.slots[s].rank = -1;
     }
     for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : '')); // (0.70)
+    window.addEventListener('resize', () => this.sizeLimitBar());
     // (1.8) Dimension Step, the limit break: a gauge that fills by fighting
-    add('limit', 'limit hidden', 'V', 'limit', () => {
+    const limitTip = () => {
       const w = this.world, L = CONFIG.LIMIT;
       const g = w ? Math.floor(w.player.limit || 0) : 0;
       // (1.9.47) what it does, in numbers: your own measured damage
@@ -419,7 +420,9 @@ export class Hud {
         <div>Time stops. Strings run from you to every foe within ${L.radius} m (up to ${L.max}), and you step between them, cutting. When time starts again, every cut lands at once.</div>
         <div><b>Damage:</b> anything that isn't a boss is cut down outright, on every tier. A boss takes <b>${L.bossSecs} seconds of your damage</b>: your measured damage a second on bosses${rate ? ` (now ${short(rate)}/s, so about <b>${short(rate * L.bossSecs)}</b> a boss)` : ' (measured as you fight)'}, all at once, with no crits (your measure already has them in it).</div>
         <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step, and the moment it takes doesn't count against your damage measure. Its damage is never counted into how strong Nightmare makes your next boss.</div>`;
-    });
+    };
+    add('limit', 'limit hidden', 'V', 'limit', limitTip);
+    { const bar = $('limit-bar'); bar.addEventListener('mouseenter', () => this.tooltip.show(limitTip, bar)); bar.addEventListener('mouseleave', () => this.tooltip.hide()); }
     const potion = add('potion', 'potion', '1', 'potion', () => `<div class="tt-name">Health potion</div><div class="tt-meta">${CONFIG.POTION_COOLDOWN}s cooldown</div><div>Restores ${Math.round(CONFIG.POTION_HEAL * 100)}% of your health. You get one back for every wave you clear.</div>`);
     const count = document.createElement('span');
     count.className = 'count';
@@ -586,16 +589,34 @@ export class Hud {
     const surge = !!(world.surgeOn && world.surgeOn()); // (1.9.47) in an event, V is its surge, for everyone
     ls.el.classList.toggle('surge', surge);
     const lOpen = (world.limitOpen ? world.limitOpen() : false) || surge;
-    if (lOpen !== ls.open) { ls.open = lOpen; ls.el.classList.toggle('hidden', !lOpen); }
+    const lbar = $('limit-bar');
+    if (lOpen !== ls.open) { ls.open = lOpen; ls.el.classList.toggle('hidden', !lOpen); lbar.classList.toggle('hidden', !lOpen); this.sizeLimitBar(); }
     if (lOpen) {
       const g = Math.floor(p.limit || 0);
-      if (g !== ls.g) {
+      if (g !== ls.g || surge !== ls.surge) {
+        const was = ls.g;
         ls.g = g;
+        ls.surge = surge;
         ls.el.style.setProperty('--gauge', (g / 100).toFixed(2));
         ls.el.classList.toggle('ready', g >= 100);
         ls.num.textContent = g >= 100 ? '' : `${g}`;
+        // (1.9.51) the lbar over the skills: fills, then lights up with strings running round its edge
+        lbar.style.setProperty('--gauge', surge ? 1 : (g / 100).toFixed(3));
+        lbar.setAttribute('aria-valuenow', surge ? 100 : g);
+        const ready = surge || g >= 100;
+        lbar.classList.toggle('ready', ready);
+        lbar.classList.toggle('surge', surge);
+        lbar.querySelector('.lb-val').textContent = surge ? 'Surge · hold' : g >= 100 ? 'Ready' : `${g}%`;
+        if (g >= 100 && was !== undefined && was < 100 && !surge) {
+          lbar.classList.remove('lit');
+          void lbar.offsetWidth;
+          lbar.classList.add('lit'); // a flash the moment it fills
+        }
       }
+      const lv = (p.stepLv || 0) > 0 ? `Lv ${p.stepLv}` : ''; // (1.9.52) its own level, once the Loom is open
+      if (lv !== ls.lv) { ls.lv = lv; lbar.querySelector('.lb-lv').textContent = lv; }
       ls.el.classList.toggle('active', p.limitT > 0);
+      lbar.classList.toggle('active', p.limitT > 0);
     }
     const ps = this.slots.parry;
     ps.el.classList.toggle('active', p.parryT > 0);
@@ -1282,6 +1303,15 @@ export class Hud {
         this.drawQuestTracker(this.world || world);
       });
     }
+  }
+
+  /** (1.9.51) The Dimension Step bar spans the skills under it, and its strings are drawn to its size. */
+  sizeLimitBar() {
+    const bar = $('limit-bar');
+    if (!bar || bar.classList.contains('hidden')) return;
+    const w = Math.max(240, $('abilities').offsetWidth);
+    bar.style.width = w + 'px';
+    for (const r of bar.querySelectorAll('rect')) { r.setAttribute('width', w - 2); r.setAttribute('height', 20); }
   }
 
   /** (1.9.48) Is this tracker row pinned to Focus (or, for a Bounty Board job, are all jobs being tracked)? */

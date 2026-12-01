@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Dimension Step gets a bar of its own (1.9.51)
+
+- **V is now a bar over your skills, as wide as the skill row.** It fills with violet threads as you fight and shows the percentage.
+- **When it's full, it lights up.** It flashes once, then strings of light (one pale, one gold) run round its edge in opposite directions: the strings it steps along. A light sweeps through it until you use it.
+- In a world event the bar shows **Surge · hold** and pulses faster. Hover the bar for the damage numbers, as before.
+
 ### A tidier pause menu; Nightmare keeps your streak; how drops work, in Help (1.9.50)
 
 - **The pause menu is short now:** Resume, Settings, Help and keys, switching class, and leaving.

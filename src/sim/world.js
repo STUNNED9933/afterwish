@@ -3631,8 +3631,11 @@ export class World {
       // (not while walking about), kept in the save; Nightmare bosses' health is set from it
       // (1.9.31) the damage-a-second measures (noteDamage): averaged over fighting time, a slow average
       const p = this.player;
-      if (this.time - (p.lastHitT ?? -1e9) < 1) p.dps = (p.dps || 0) + ((p.dmgStep || 0) / dt - (p.dps || 0)) * Math.min(1, dt / 10);
-      if (this.time - (p.lastBossHitT ?? -1e9) < 1) p.bossDps = (p.bossDps || 0) + ((p.bossStep || 0) / dt - (p.bossDps || 0)) * Math.min(1, dt / 30);
+      // (1.9.41) not while time stands still (Dimension Step): the moment it takes costs you nothing in the measure
+      const held = this.stopT > 0 || p.limitT > 0;
+      if (held) { p.lastHitT = (p.lastHitT ?? -1e9) + dt; p.lastBossHitT = (p.lastBossHitT ?? -1e9) + dt; }
+      if (!held && this.time - (p.lastHitT ?? -1e9) < 1) p.dps = (p.dps || 0) + ((p.dmgStep || 0) / dt - (p.dps || 0)) * Math.min(1, dt / 10);
+      if (!held && this.time - (p.lastBossHitT ?? -1e9) < 1) p.bossDps = (p.bossDps || 0) + ((p.bossStep || 0) / dt - (p.bossDps || 0)) * Math.min(1, dt / 30);
       p.dmgStep = 0;
       p.bossStep = 0;
     }
@@ -4916,11 +4919,19 @@ export class World {
     // each cut: a share of your hardest-hitting skill (so skill ranks, Beyond's too, make it hit harder)
     let best = p.stats.ad;
     for (const s of ['q', 'w', 'e', 'r']) if (this.kit[s] && this.abilityUnlocked(s)) best = Math.max(best, this.abilityDamage(s) || 0);
+    // (1.9.41) and an ultimate's weight: a set number of seconds of your own measured damage, many on a boss
+    // (in a Nightmare fight, a large share of all you do), all of it raw (your measure already has every bonus in it)
+    const P = this.player;
+    const bossRate = Math.max(P.bossDps || 0, P.dps || 0, this.nmDpsGuess(P));
+    const mobRate = Math.max(P.dps || 0, (P.bossDps || 0) * NIGHTMARE_FIGHT.fromBoss, this.nmDpsGuess(P));
     for (const id of ids) {
       const e = this.enemyById(id);
       if (!e || e.dead) continue;
       hits.push({ id: e.id, x: e.x, z: e.z });
-      for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, best * L.cut, { source: 'limit', limit: true, canCrit: true });
+      const cut = e.def.boss ? (bossRate * L.bossSecs) / L.cuts : (mobRate * L.mobSecs) / L.cuts;
+      for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut, { source: 'limit', limit: true, canCrit: false, raw: true });
+      if (e.dmgFrom && e.dmgFrom[this.cur.pid] != null) e.dmgFrom[this.cur.pid] += L.dur; // (its damage a minute: the stopped moment doesn't count)
+      if (e.nmCalib) e.nmCalib.last = -1; // (nor in its measure of your pace)
     }
     const from = p.limitFrom || { x: p.x, z: p.z };
     p.x = from.x;
@@ -5129,7 +5140,7 @@ export class World {
    * more), over fighting time (within a second of a hit), apart for bosses (Eternal passives make it far more).
    * Folded into averages in stepPlayer.
    */
-  noteDamage(e, raw, real = 0) {
+  noteDamage(e, raw, real = 0, limit = false) {
     if (!(raw > 0)) return;
     const p = this.player;
     if (e.def.boss && real > 0) {
@@ -5138,12 +5149,14 @@ export class World {
       by[pid] = (by[pid] || 0) + real;
       names[pid] = this.cur.name || '';
       if (from[pid] == null) from[pid] = this.time; // (their first hit: damage a minute counts from here)
+      if (limit) e.meterAt = 0; // (1.9.41) a Dimension Step shows on the meter at once
       if (!(e.meterAt > this.time)) {
         e.meterAt = this.time + 0.5; // (rebuilt twice a second: it goes to everyone)
         // [name, damage, pid, damage a minute since their first hit (at least 5 s in, so one big opener does not read as a rate)]
         e.meter = Object.keys(by).map((k) => [names[k] || '', Math.round(by[k]), +k, Math.round((by[k] * 60) / Math.max(5, this.time - from[k]))]).sort((a, b) => b[1] - a[1]).slice(0, 8);
       }
     }
+    if (limit) return; // (1.9.41) Dimension Step: on the meter, but not in the damage-a-second measure (it would size the next boss up)
     const per = (p.dmgOn = p.dmgOn && p.dmgOnT === this.ticks ? p.dmgOn : {});
     p.dmgOnT = this.ticks;
     per[e.id] = (per[e.id] || 0) + raw;
@@ -5175,6 +5188,15 @@ export class World {
     e.expValue = (e.expValue / (e.nmExp || 1)) * x;
     e.nmExp = x;
   }
+  /**
+   * (1.9.41) How much more health a Nightmare boss has for a hero with Dimension Step: one Step's worth (bossSecs of
+   * their damage) for each time the gauge should fill in the fight, so it still lasts its three minutes, and the
+   * Step is a large share of it (and pays for it).
+   */
+  nmStepRoom(P) {
+    const L = CONFIG.LIMIT;
+    return this.limitOpen(P) ? 1 + L.bossSecs / L.every : 1;
+  }
   nmDpsGuess(P) {
     return Math.max(1000, (P.stats ? P.stats.ad * Math.max(0.5, P.stats.as || 1) : 1000) * 1.5);
   }
@@ -5194,10 +5216,10 @@ export class World {
     e.nmCalib = null;
     e.nmMeasuring = false;
     e.maxHp = Math.round(rate * e.nmFight);
-    e.hp = Math.max(1, e.maxHp - (C.dealt - real)); // (this hit comes off just after)
+    e.hp = Math.max(1, e.maxHp - ((e.nmDealt || C.dealt) - real)); // (this hit comes off just after; 1.9.41: and whatever Dimension Step took)
     e.nmMult = e.maxHp / (e.nmBaseHp || e.maxHp); // (1.9.34)
     this.player.bossDps = rate; // the hero's boss measure from here (better than the average still catching up)
-    this.emit('nmMeasured', { name: e.def.name, mins: Math.round(e.nmFight / 60) });
+    this.emit('nmMeasured', { name: e.def.name, mins: Math.round(e.nmFight / this.nmStepRoom(this.player) / 60) });
   }
 
   /** (1.9.29) Which Nightmare fight this boss is: 'granted', 'primordial', 'final' (The Unmade, The Asker) or 'boss'. */
@@ -5984,7 +6006,7 @@ export class World {
       // (1.9.31) its health: its fight length at the hero's measured damage a second on bosses (5 to 10 minutes,
       // every class); never measured, it takes the hero's measure first (nmCalibrate) and can't fall meanwhile
       const h0 = this.heroes[0], P = h0.player, F = NIGHTMARE_FIGHT;
-      e.nmFight = F[this.nmKind(e)];
+      e.nmFight = F[this.nmKind(e)] * this.nmStepRoom(P); // (1.9.41) its health has room for your Dimension Steps too
       e.nmBaseHp = Math.max(1, e.maxHp * (TIERS[MAX_TIER].hp / TIERS[NIGHTMARE_TIER].hp)); // (1.9.34) what it has on tier V, for its difficulty
       if (P.bossDps > 0) {
         e.maxHp = e.hp = Math.round(P.bossDps * e.nmFight);
@@ -11688,10 +11710,10 @@ export class World {
       const real = Math.min(dmg, Math.max(0, e.hp));
       // (1.9.29) for the damage-a-second measure: the most done to any one enemy this moment (a boss is one enemy;
       // a skill that hits a whole pack doesn't count the pack)
-      this.noteDamage(e, dmg, real); // (1.9.31) its full weight
+      this.noteDamage(e, dmg, real, !!opts.limit); // (1.9.31) its full weight
       if (e.nmOwner != null) {
         e.nmDealt = (e.nmDealt || 0) + real;
-        if (e.nmCalib) this.nmCalibrate(e, real);
+        if (e.nmCalib && !opts.limit) this.nmCalibrate(e, real); // (1.9.41) not Dimension Step: it would read as your pace
       }
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));

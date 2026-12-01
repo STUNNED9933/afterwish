@@ -174,6 +174,7 @@ export class ServerWorld {
     if (acct) {
       // (0.57) an online character: everything from the account, nothing from the browser
       pl.accountId = acct.id;
+      if (this.accounts.setHeroName) { this.accounts.setHeroName(acct.id, name); this.nmTopAt = 0; this.breachTopAt = 0; } // (1.9.41) the boards show your name in Haven
       save = this.accounts.getChar(acct.id, cls);
       // (1.5) the echo of the other side, from the account's own Lacuna record (not the browser's word)
       const lac = this.accounts.lacunaOf ? this.accounts.lacunaOf(acct.id) : null;

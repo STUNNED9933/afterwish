@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Three-minute Nightmares; Dimension Step as a true ultimate; the Champion's wings beat (1.9.41)
+
+- **Nightmare boss fights last about 3 minutes** (were 5 to 10). They still pay Essence for every point of damage.
+- **Dimension Step**:
+  - Hits like an ultimate: **30 seconds of your own measured boss damage** to a boss (8 seconds' worth to anything else). It's raw damage, since your measure already includes every bonus.
+  - Stays off both damage measures and a boss's calibration, so using it never makes the next boss or mob stronger.
+  - Pauses every fight timer while time stands still: the damage measures, a boss's calibration and the meter's damage per minute.
+  - Shows on the damage meter at once.
+  - For heroes who have it, a Nightmare boss gets room in its health for a Step each time the gauge should fill (about every 40 s). The fight still lasts about 3 minutes, Step is about 40% of the damage, and the extra health pays out as extra Essence.
+- **The Champion's look**:
+  - The wings are two wings, each hinged at the back, beating up and down when running.
+  - The crest at the feet is runes between two rings, with nothing in the middle.
+  - The wings, laurel, crest and Royal Mantle fit themselves to whatever model they're on (the Seraph's too).
+- **The boards show your name in Haven** (the name you last played under on the server), never your Google or Discord name.
+- **Sign out** from the title screen. **Private room** opens a page of its own, called that, with only your name and host/join.
+
 ### The Nightmare Champion, remade (1.9.40)
 
 - **The look.** The Champion's look is noble now rather than busy: **wings of white-gold light** on the back (a new Tripo model) that breathe at rest and beat when running, a **golden laurel** with a star gem turning over the head (another new model), motes of light drifting down from the wings, star glints flaring and fading round the hero, a faint crest at the feet and a trail of golden dust. 1st place is radiant gold, 2nd silver-blue, 3rd rose gold.

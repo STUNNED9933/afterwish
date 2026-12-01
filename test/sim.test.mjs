@@ -7635,4 +7635,26 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const ws = gw.waystones[0];
   check('Solid things (1.9.38): a waystone\'s pillar, the Way Up\'s posts', ws && solid(gw, ws.x + (ws.side || 1) * (ws.r + 0.55), ws.z) && v.obstacles.filter((o) => o.kind === 'prop' && o.r === 0.2).length >= 2);
 }
+{
+  // (1.9.41) Dimension Step: an ultimate's weight (seconds of your own measured damage), outside your measure, and a
+  // Nightmare boss with room for it (still about three minutes)
+  const { NIGHTMARE_FIGHT } = await import('../src/sim/endgame.js');
+  const { geared: gearedL } = await import('./balance.mjs');
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: Object.assign(gearedL('warrior', 100, 6), { tierMax: 6, worldTier: 6, bossKills: { boss: 1, boss2: 1, boss3: 1 } }) });
+  const p = w.player;
+  p.quests.l_vesper = { s: 'done' };
+  p.tierMax = 6; p.worldTier = 6; p.bossDps = 4e7; p.dps = 4e6;
+  w.loadMap('keep', 'town');
+  const b = w.enemies.find((e) => e.nightmare);
+  check('Nightmare (1.9.41): about three minutes, with room in its health for your Dimension Steps', b && NIGHTMARE_FIGHT.boss === 180 && Math.abs(b.maxHp - 4e7 * 180 * (1 + CONFIG.LIMIT.bossSecs / CONFIG.LIMIT.every)) < 10, b && b.maxHp);
+  for (let i = 0; i < 60 * 3; i++) w.step(CONFIG.TICK); // (it rises out of its spawn first)
+  w.hitPlayer = () => 0; w.hitPlayerCore = () => 0;
+  p.x = b.x + 3; p.z = b.z; b.aggro = true; b.state = b.state === 'spawn' ? 'chase' : b.state; p.limit = 100;
+  const hp0 = b.hp, m0 = p.bossDps;
+  w.limitBreak();
+  for (let i = 0; i < 60 * 4 && (p.limitT > 0 || w.stopT > 0); i++) w.step(CONFIG.TICK);
+  const took = hp0 - b.hp;
+  check('Dimension Step (1.9.41): seconds of your own damage on a boss (an ultimate), not counted in your measure', took >= m0 * CONFIG.LIMIT.bossSecs * 0.99 && Math.abs(p.bossDps - m0) / m0 < 0.01, `${took} vs ${m0 * CONFIG.LIMIT.bossSecs}; measure ${m0} -> ${p.bossDps}`);
+  check('Dimension Step (1.9.41): on the damage meter', b.meter && b.meter[0][1] >= took * 0.99, JSON.stringify(b.meter));
+}
 process.exit(failed ? 1 : 0);

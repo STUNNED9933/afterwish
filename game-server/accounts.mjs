@@ -156,7 +156,7 @@ export class AccountStore {
       .filter((a) => a.breachWeek === week && a.breachWeekBest > 0)
       .sort((x, y) => y.breachWeekBest - x.breachWeekBest || (x.breachWeekAt || 0) - (y.breachWeekAt || 0))
       .slice(0, n)
-      .map((a) => ({ name: a.name, best: a.breachWeekBest, cls: a.breachWeekCls || '' }));
+      .map((a) => ({ name: a.heroName || a.name, best: a.breachWeekBest, cls: a.breachWeekCls || '' }));
   }
   /** (1.9.9) The accounts that have sealed the highest Breaches (first to get there ranks higher). */
   breachTop(n = 10) {
@@ -164,7 +164,18 @@ export class AccountStore {
       .filter((a) => a.breachBest > 0)
       .sort((x, y) => y.breachBest - x.breachBest || (x.breachAt || 0) - (y.breachAt || 0))
       .slice(0, n)
-      .map((a) => ({ name: a.name, best: a.breachBest, cls: a.breachCls || '' }));
+      .map((a) => ({ name: a.heroName || a.name, best: a.breachBest, cls: a.breachCls || '' }));
+  }
+  /**
+   * (1.9.41) The name this account last played under on a server (its name in Haven): what the boards show, never
+   * the name on its Google or Discord sign-in.
+   */
+  setHeroName(accountId, name) {
+    const a = this.accounts[accountId];
+    name = String(name || '').trim().slice(0, 16);
+    if (!a || !name || a.heroName === name) return;
+    a.heroName = name;
+    this.touch('accounts');
   }
   /**
    * (1.9.35) The Nightmare board: the most Eternity Essence one account's hero of a class has earned from a single
@@ -185,7 +196,7 @@ export class AccountStore {
   nmTops(n = 10) {
     const out = {};
     for (const a of Object.values(this.accounts)) {
-      for (const [cls, r] of Object.entries(a.nmBoard || {})) (out[cls] = out[cls] || []).push({ name: a.name, ess: r.ess, boss: r.boss, at: r.at || 0, id: a.id });
+      for (const [cls, r] of Object.entries(a.nmBoard || {})) (out[cls] = out[cls] || []).push({ name: a.heroName || a.name, ess: r.ess, boss: r.boss, at: r.at || 0, id: a.id });
     }
     for (const cls of Object.keys(out)) out[cls] = out[cls].sort((x, y) => y.ess - x.ess || x.at - y.at).slice(0, n).map(({ at, ...r }) => r);
     return out;

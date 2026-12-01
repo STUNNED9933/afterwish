@@ -3002,6 +3002,51 @@ export class Renderer {
     }
   }
 
+  /**
+   * (1.9.41) The model's size in its own space, without what we hang on it: { height, top, back, width }. Worked out
+   * again when the model changes (it loads, a look swaps in, the Seraph is possessed), and now and then besides.
+   */
+  modelFit(model) {
+    const g = model.group;
+    const key = `${(model.rig && model.rig.uuid) || 'hand'}:${g.children.length}:${model.weaponLook || ''}`;
+    const now = performance.now();
+    if (model.fitKey === key && model.fit && now - (model.fitAt || 0) < 3000) return model.fit;
+    const skip = new Set([model.champion && model.champion.group, model.mantle && model.mantle.group, model.glowRing].filter(Boolean));
+    const pos = g.position.clone(), rot = g.rotation.clone(), scl = g.scale.clone();
+    g.position.set(0, 0, 0);
+    g.rotation.set(0, 0, 0);
+    g.scale.set(1, 1, 1);
+    g.updateMatrixWorld(true);
+    const box = new THREE.Box3(), tmp = new THREE.Box3();
+    const walk = (o) => {
+      if (!o.visible || skip.has(o)) return;
+      if (o.isMesh && o.geometry && !(o.material && o.material.transparent && o.material.opacity < 0.5)) {
+        if (o.isSkinnedMesh) {
+          if (o.skeleton) o.skeleton.update(); // (its bones as they are now, at the origin: last frame's had the world in them)
+          o.computeBoundingBox(); // (posed by its bones, in its own space: the geometry's own box is the bind pose)
+          tmp.copy(o.boundingBox).applyMatrix4(o.matrixWorld);
+        } else {
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+        }
+        box.union(tmp);
+      }
+      for (const c of o.children) walk(c);
+    };
+    walk(g);
+    g.position.copy(pos);
+    g.rotation.copy(rot);
+    g.scale.copy(scl);
+    g.updateMatrixWorld(true);
+    g.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.update(); });
+    const ok = !box.isEmpty() && box.max.y > 0.5 && box.max.y < 12;
+    model.fit = ok ? { height: box.max.y - Math.max(0, box.min.y), top: box.max.y, back: box.min.z, width: Math.min(box.max.x - box.min.x, box.max.z - box.min.z) } : { height: 1.9, top: 1.95, back: -0.3, width: 0.8 };
+    model.fitKey = key;
+    model.fitAt = now;
+    model.fitDone = false;
+    return model.fit;
+  }
+
   /** (1.9.36) The Royal Mantle on a hero, or not. */
   syncMantle(model, on, dt, moving) {
     if (!on) {
@@ -3014,7 +3059,10 @@ export class Renderer {
     if (!model.mantle) {
       model.mantle = buildMantle();
       model.group.add(model.mantle.group);
+      model.mantleFit = null;
     }
+    const f = this.modelFit(model);
+    if (model.mantleFit !== f) { model.mantle.fit(f); model.mantleFit = f; } // (1.9.41) to whatever model it is on
     model.mantle.update(dt, moving);
   }
 
@@ -3032,6 +3080,8 @@ export class Renderer {
       this.scene.add(c.trail);
     }
     c.group.visible = model.group.visible;
+    const f = this.modelFit(model);
+    if (c.fitted !== f) { c.fit(f); c.fitted = f; } // (1.9.41) to whatever model it is on
     c.update(dt, moving, x, z);
   }
 

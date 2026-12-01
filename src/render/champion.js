@@ -53,43 +53,54 @@ function flame() {
   return flameTex;
 }
 
-/** A sigil: a ring with six notches, drawn once to a texture. */
+/** A sigil: (1.9.41) two fine rings with runes between them, nothing in the middle; drawn once to a texture. */
 let sigilTex = null;
 function sigil() {
   if (sigilTex) return sigilTex;
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.translate(128, 128);
+  g.translate(256, 256);
   g.strokeStyle = '#fff';
-  g.lineWidth = 7;
+  g.lineCap = 'round';
+  g.lineWidth = 6;
   g.beginPath();
-  g.arc(0, 0, 112, 0, Math.PI * 2);
+  g.arc(0, 0, 236, 0, Math.PI * 2);
   g.stroke();
   g.lineWidth = 3;
   g.beginPath();
-  g.arc(0, 0, 92, 0, Math.PI * 2);
+  g.arc(0, 0, 176, 0, Math.PI * 2);
   g.stroke();
-  // a six-pointed star of two triangles, and runes (short ticks) between the rings
-  g.lineWidth = 4;
-  for (const off of [0, Math.PI / 3]) {
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(0, 0, 166, 0, Math.PI * 2);
+  g.stroke();
+  // runes: each a few strokes of its own (the same every time), upright to the ring, in the band between
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const N = 18;
+  g.lineWidth = 5;
+  for (let i = 0; i < N; i++) {
+    g.save();
+    g.rotate((i / N) * Math.PI * 2);
+    g.translate(0, -206);
+    const strokes = 2 + Math.floor(rnd() * 3);
     g.beginPath();
-    for (let i = 0; i <= 3; i++) {
-      const a = off + (i / 3) * Math.PI * 2 - Math.PI / 2;
-      const x = Math.cos(a) * 88, y = Math.sin(a) * 88;
-      if (i) g.lineTo(x, y);
-      else g.moveTo(x, y);
+    g.moveTo(0, -18);
+    g.lineTo(0, 18); // the stave
+    for (let k = 0; k < strokes; k++) {
+      const y0 = -16 + rnd() * 32, side = rnd() < 0.5 ? -1 : 1, len = 8 + rnd() * 9, up = rnd() < 0.5 ? -1 : 1;
+      g.moveTo(0, y0);
+      g.lineTo(side * len, y0 + up * len * 0.8);
     }
     g.stroke();
-  }
-  g.lineWidth = 5;
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const r0 = i % 2 ? 96 : 99, r1 = i % 2 ? 104 : 108;
+    g.restore();
+    // a dot between runes
+    const a2 = ((i + 0.5) / N) * Math.PI * 2;
     g.beginPath();
-    g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
-    g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
-    g.stroke();
+    g.arc(Math.sin(a2) * 206, -Math.cos(a2) * 206, 3.5, 0, Math.PI * 2);
+    g.fillStyle = '#fff';
+    g.fill();
   }
   sigilTex = new THREE.CanvasTexture(c);
   return sigilTex;
@@ -198,6 +209,65 @@ function fitFx(scene, span, tint, glow) {
 }
 
 /**
+ * (1.9.41) The wings model as two wings, each on a hinge at the middle of the back: the model fitted (its span across
+ * `span` metres along x, centred, its height up y), then each triangle given to the side its middle is on. Its
+ * surfaces lit in `tint`, like fitFx.
+ */
+function splitWings(scene, span, tint, glow) {
+  const root = scene.clone(true);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root), size = new THREE.Vector3(), mid = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(mid);
+  const turn = size.z > size.x ? Math.PI / 2 : 0;
+  const k = span / Math.max(size.x, size.z, 1e-3);
+  const M = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeRotationY(turn)).multiply(new THREE.Matrix4().makeTranslation(-mid.x, -mid.y, -mid.z));
+  const sides = [new THREE.Group(), new THREE.Group()];
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    // (the packed model keeps positions and normals as small integers, -1 to 1: made full numbers before they are
+    // moved, or anything past a metre is clipped)
+    const geo = new THREE.BufferGeometry();
+    for (const name in o.geometry.attributes) {
+      const a = o.geometry.attributes[name];
+      if (name === 'position' || name === 'normal') {
+        const f = new Float32Array(a.count * 3);
+        for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); }
+        geo.setAttribute(name, new THREE.BufferAttribute(f, 3));
+      } else geo.setAttribute(name, a);
+    }
+    if (o.geometry.index) geo.setIndex(o.geometry.index);
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(M, o.matrixWorld));
+    const pos = geo.attributes.position;
+    const idx = geo.index ? geo.index.array : Array.from({ length: pos.count }, (_, i) => i);
+    const parts = [[], []];
+    for (let t = 0; t < idx.length; t += 3) {
+      const cx = (pos.getX(idx[t]) + pos.getX(idx[t + 1]) + pos.getX(idx[t + 2])) / 3;
+      parts[cx < 0 ? 0 : 1].push(idx[t], idx[t + 1], idx[t + 2]);
+    }
+    const m = o.material.clone();
+    if (m.color) m.color.lerp(tint, 0.35);
+    if (m.emissive) {
+      m.emissive.copy(tint);
+      m.emissiveMap = m.map || null;
+      m.emissiveIntensity = glow;
+    }
+    m.side = THREE.DoubleSide;
+    parts.forEach((list, i) => {
+      if (!list.length) return;
+      const g = new THREE.BufferGeometry();
+      for (const name in geo.attributes) g.setAttribute(name, geo.attributes[name]);
+      g.setIndex(list);
+      const mesh = new THREE.Mesh(g, m);
+      mesh.castShadow = false;
+      sides[i].add(mesh);
+    });
+  });
+  for (const sd of sides) sd.position.y = 0.25;
+  return sides;
+}
+
+/**
  * Build a Champion's look for place `rank` (1..3). Add `.group` to the hero's group and `.trail` to the scene; call
  * `.update(dt, moving, worldX, worldZ)` each frame. `lite`: fewer motes, no light (the lowest graphics setting).
  * (1.9.40) Noble rather than busy: wings of light on the back that breathe and beat when running, a laurel of
@@ -234,12 +304,11 @@ export function buildChampion(rank, lite = false) {
   }
   drawn.scale.setScalar(spanW / 2.6);
   wings.add(drawn);
-  let model = null;
+  let halves = null; // (1.9.41) [left, right]: each wing on its own hinge, so they flap
   loadFx('fx_wings').then((sc) => {
     if (!sc || disposed) return;
-    model = fitFx(sc, spanW, main, 0.9);
-    model.position.y = 0.25;
-    wings.add(model);
+    halves = splitWings(sc, spanW, main, 0.9);
+    for (const h of halves) wings.add(h);
     drawn.visible = false;
   });
   // a soft glow behind them
@@ -340,6 +409,9 @@ export function buildChampion(rank, lite = false) {
   const shed = [];
   for (let i = 0; i < tn; i++) shed.push({ life: 0, x: 0, y: -99, z: 0 });
   let shedI = 0, shedT = 0, t = 0, beat = 0, disposed = false;
+  // (1.9.41) fitted to the model it is on (any model, the Seraph's too): k its size against a hero's, top its crown,
+  // the wings at its shoulders and against its back
+  let k = 1, top = 2.05, laurelY = 2.28;
 
   const light = lite ? null : new THREE.PointLight(L.main, 1.2, 5, 2);
   if (light) {
@@ -351,19 +423,37 @@ export function buildChampion(rank, lite = false) {
     group,
     trail,
     rank,
+    /** (1.9.41) { height, top, back, width } of the model it is on, in its own space. */
+    fit(f) {
+      k = Math.max(0.5, Math.min(3, f.height / 1.9));
+      top = f.top;
+      laurelY = top + 0.2 * k;
+      wings.position.set(0, f.height * 0.72 + (f.top - f.height), Math.min(-0.15 * k, f.back + 0.05 * k));
+      wings.scale.setScalar(k);
+      laurel.scale.setScalar(k);
+      const wide = Math.max(k, f.width / 1.1);
+      crest.scale.setScalar(wide);
+      pool.scale.setScalar(wide);
+      points.scale.setScalar(k);
+      glintPts.scale.setScalar(k);
+      if (light) light.position.set(0, f.height * 0.9, wings.position.z - 0.2);
+    },
     update(dt, moving, wx, wz) {
       t += dt;
       // the wings breathe at rest and beat when running
       beat += dt * (moving ? 7 : 1.8);
       const flap = Math.sin(beat) * (moving ? 0.16 : 0.05);
-      if (model) {
-        model.rotation.x = 0.08 + flap * 0.5;
-        model.scale.set(1 + flap * 0.35, 1 + flap * 0.15, 1);
+      if (halves) {
+        // each wing beats about its hinge at the back: up and down, sweeping a little back on the downstroke
+        const up = moving ? Math.sin(beat) * 0.55 + 0.1 : Math.sin(beat) * 0.1 + 0.05;
+        const sweep = moving ? Math.cos(beat) * 0.22 : 0.04;
+        halves[0].rotation.set(0.08, sweep, -up); // left (its tip toward -x)
+        halves[1].rotation.set(0.08, -sweep, up);
       }
       for (const w of drawn.children) w.rotation.y = w.userData.side * (0.35 - flap * 2);
       halo.material.opacity = 0.22 + 0.1 * Math.sin(t * 2);
       laurel.rotation.y += dt * 0.35;
-      laurel.position.y = 2.28 + Math.sin(t * 1.6) * 0.04;
+      laurel.position.y = laurelY + Math.sin(t * 1.6) * 0.04 * k;
       laurelGlow.material.opacity = 0.28 + 0.12 * Math.sin(t * 2.4);
       crest.rotation.z += dt * 0.15;
       if (light) light.intensity = 1.0 + 0.4 * Math.sin(t * 2);
@@ -473,6 +563,12 @@ export function buildMantle() {
   const pos = geo.attributes.position;
   return {
     group,
+    /** (1.9.41) hung from the shoulders and back of whatever model it is on */
+    fit(f) {
+      const k = Math.max(0.5, Math.min(3, f.height / 1.9));
+      pivot.position.set(0, (f.top - f.height) + f.height * 0.79, Math.min(-0.12 * k, f.back + 0.04 * k));
+      pivot.scale.setScalar(k);
+    },
     update(dt, moving) {
       t += dt;
       lift += ((moving ? 0.75 : 0.12) - lift) * Math.min(1, dt * 4);

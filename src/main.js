@@ -1014,7 +1014,7 @@ function start(hot = {}) {
         const Z = world.zenithHp();
         const bossRow = (kind, label) => {
           const secs = NIGHTMARE_FIGHT[kind];
-          const e = p.bossDps > 0 ? Math.round(((p.bossDps * secs) / Z) * zenithEssencePerKill() * 100) / 100 : null;
+          const e = p.bossDps > 0 ? Math.round(((p.bossDps * secs * world.nmStepRoom(p)) / Z) * zenithEssencePerKill() * 100) / 100 : null; // (1.9.41) with room for your Dimension Steps
           return `<tr><th>${label}</th><td>${Math.round(secs / 60)} min</td><td>${e == null ? 'once it has your measure' : e < 0.01 ? 'under 0.01' : e}</td></tr>`;
         };
         const partied = (world.heroes && world.heroes.length > 1 && !(net && net.server)) || !!(net && net.roster && net.roster.party && net.roster.party.members && net.roster.party.members.length > 1);
@@ -3556,6 +3556,9 @@ function start(hot = {}) {
     hud.setRoom(net ? { code: net.code, players, host: net.role === 'host', server: !!net.server, alone: !!net.alone, ping: Math.round(ping), relay } : null);
   }
   function openMp() {
+    $('mp').classList.remove('rooms-only'); // (1.9.41) the Play online page (Private room makes it its own, after this)
+    $('mp-eyebrow').textContent = 'Online';
+    $('mp-title').textContent = 'Play online';
     if (!settings.name) settings.name = 'Player ' + Math.floor(100 + Math.random() * 900);
     $('mp-name').value = settings.name;
     const c = CLASSES[settings.cls];
@@ -4496,9 +4499,14 @@ function start(hot = {}) {
   $('mp-server').addEventListener('change', () => refreshAccount());
   // (1.9.23) "Private room" on the title: the same page, opened at the rooms
   $('btn-mp').addEventListener('click', () => {
+    // (1.9.41) its own page, called what the button says: only your name and the room (not the server's steps)
+    $('mp').classList.add('rooms-only');
+    $('mp-eyebrow').textContent = 'No server needed';
+    $('mp-title').textContent = 'Private room';
     $('mp-more').open = true;
-    $('mp-host-desc').scrollIntoView({ block: 'center' });
   });
+  // (1.9.41) sign out from the title too (it was only on the Play online page)
+  $('btn-title-out').addEventListener('click', () => $('btn-acct-out').click());
   // (1.9.23) Invite links: the game's address with the passcode after the #, which never leaves the browser
   // (the part after # is not sent to any server, so it stays out of logs); opening one saves it and says so
   $('btn-invite').addEventListener('click', async () => {

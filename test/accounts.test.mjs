@@ -298,8 +298,9 @@ function idToken(claims, key = privateKey) {
 }
 {
   const store = new AccountStore(tmp());
-  const a = store.signIn('google', 'g-n4', 'Nia');
+  const a = store.signIn('google', 'g-n4', 'Nia Sign-In Name');
   store.importOnce(a.id, { archer: geared('archer', 60, 3) }, { gold: 0, tickets: 0 }, cleanSave);
+  const st0Name = (st, id) => st.accounts[id].heroName;
   const token = store.newSession(a.id);
   const inbox = new Map();
   const sw = new ServerWorld({ send: (cn, m) => inbox.get(cn).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Test', seed: 5, accounts: store, requireAccount: true });
@@ -313,6 +314,7 @@ function idToken(claims, key = privateKey) {
   sw.roster();
   const r = inbox.get(cn).filter((m) => m.t === 'roster').pop();
   const me = r && r.players.find((x) => x.pid === pl.pid);
+  check('Boards (1.9.41): show your name in Haven, not your sign-in name', st0Name(store, a.id) === 'Nia' && r && r.nmTop.archer[0].name === 'Nia');
   check('Nightmare board (1.9.35): the server writes it when its fight pays, and its top three wear the Champion\'s look', r && r.nmTop && r.nmTop.archer && r.nmTop.archer[0].name === 'Nia' && r.nmTop.archer[0].ess === 77.7 && !('id' in r.nmTop.archer[0]) && me && me.champ === 1, JSON.stringify(r && { nm: r.nmTop, me }));
 }
 

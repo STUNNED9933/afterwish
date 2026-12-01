@@ -52,8 +52,8 @@ the hero carries that Lacuna doesn't have. Nothing in the names says "power".
   - `k` is its kind and `r` its rarity, 0 to 7 (the gear rarities, Common to Eternal);
   - `v` is its roll, 0.85 to 1.15;
   - an Eternal thread also has `k2`, a second kind.
-- Woven per skill, Q W E R: `p.woven = { q: [ids], ... }`. Each skill has 1 socket after The Loom, 2 after Ink in the
-  Water, and 3 after the Regent.
+- Woven per skill, Q W E R: `p.woven = { q: [ids], ... }`. Each skill has 1 socket when the Loom opens (after the
+  Seneschal), 2 after Ink in the Water, and 3 after the Regent.
 - Kinds (values by rarity, before the roll):
 
 | Kind | From | Effect | Common → Eternal |

@@ -44,7 +44,7 @@ export const stepHas = (lv, id) => STEP.milestones.some((m) => m.id === id && (l
 export const stepGauge = (lv) => 1 + (stepHas(lv, 'quick') ? 0.25 : 0) + (stepHas(lv, 'quick2') ? 0.25 : 0);
 
 /** The Loom's cap and sockets, by Act II's story (kept through rebirths: see cleanLoom). */
-export const LOOM_SOCKETS = [['l2_loom', 1], ['l2_ink', 2], ['l2_regent', 3]];
+export const LOOM_SOCKETS = [['l2_seneschal', 1], ['l2_ink', 2], ['l2_regent', 3]]; // (1.10.2) the first with the Loom itself: The Loom's quest is to weave one
 
 /** Thread kinds: `from` the lowest rarity it comes in; `v` its value by rarity (Common..Eternal; null below `from`). */
 export const THREADS = {

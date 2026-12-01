@@ -7734,10 +7734,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const done = (id) => { p.quests[id] = { s: 'ready', n: 1 }; w.claimQuest(id); };
   check('Act II (1.10): the Loom is shut before the Seneschal', !p.loom.open && !w.mods.threadFx);
   done('l2_seneschal');
-  check('...the Seneschal opens it: the Step to level 20, no sockets yet', p.loom.open && p.loom.cap === 20 && p.loom.sockets === 0 && p.skein >= 120);
+  check('...the Seneschal opens it: the Step to level 20, and a socket a skill (The Loom\'s quest is to weave one)', p.loom.open && p.loom.cap === 20 && p.loom.sockets === 1 && p.skein >= 120);
   p.quests.l2_loom = { s: 'active', n: 0 };
   done('l2_loom');
-  check('...The Loom gives a socket a skill and a thread', p.loom.sockets === 1 && p.threads.length >= 1);
+  check('...The Loom gives a thread', p.loom.sockets === 1 && p.threads.length >= 1);
   done('l2_ink'); done('l2_regent');
   check('...Ink in the Water a second socket; the Regent a third, and the Step to 50', p.loom.sockets === 3 && p.loom.cap === 50);
   // weaving counts for the quest, and Keen lands on the skill
@@ -7781,5 +7781,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'champLook', on: false }); w.runCommands();
   const back = new World({ seed: 22, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
   check('...the Champion\'s look can be turned off by itself, and that is saved', back.player.champOff === true && !back.player.plain && seen().champOff === true);
+}
+{
+  // (1.10.2) a hero saved having beaten the Seneschal on 1.10.0 (no socket then) is given the socket on loading
+  const { geared: gc } = await import('./balance.mjs');
+  const save = gc('warrior', 100, 6);
+  save.quests = Object.assign({}, save.quests, { l2_seneschal: { s: 'done', n: 1 }, l2_loom: { s: 'active', n: 0 } });
+  save.loom = { open: true, sockets: 0, cap: 20 };
+  const w = new World({ seed: 30, mode: 'explore', cls: 'warrior', save });
+  check('Act II (1.10.2): a hero past the Seneschal has a socket a skill, so The Loom can be done', w.player.loom.sockets === 1 && w.player.loom.cap === 20);
 }
 process.exit(failed ? 1 : 0);

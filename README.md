@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Act II fixes (1.10.2)
+
+- **The Loom's first socket now opens with the Loom itself (after the Seneschal).** Before, it came after the quest *The Loom*, which asks you to weave a thread: that couldn't be done. A hero who beat the Seneschal on 1.10.0 gets the socket on loading.
+- **A thread already woven counts** if you take *The Loom* afterwards.
+- **The Waygate takes you to the Pale Keep and the Drowned Archive** the moment the story opens them. Before, it wanted you to have walked there first, and there's no road to either.
+
 ### Cosmetics, all in one place; Maelis gets her own look (1.10.1)
 
 - **A new Cosmetics tab in the gear window** (next to Gear, Eternal, Heroes and the Loom). It lists every look there is, earned or not:
@@ -206,7 +212,7 @@ After *An Invitation*, Sorrel has a theory about the hollow in the glade where t
   - Keen (damage), Swift (cooldown), Wide (reach and size) and Sure (crit chance).
   - Kindle (fills Dimension Step's gauge), Echo (hits repeat, softer, half a second later), Ruin (against bosses and elites), and Immortal-or-better Sever (frays a boss: more damage from you a stack).
   - An Eternal thread carries two kinds.
-  - Sockets: one a skill after *The Loom*, two after *Ink in the Water*, three after the Regent.
+  - Sockets: one a skill when the Loom opens (after the Seneschal), two after *Ink in the Water*, three after the Regent.
 - **Unravel** threads you won't use into Skeins (one at a time, or every unlocked one up to a rarity). Lock the ones to keep.
 - **Where they come from:** the Pale Keep's and the Archive's foes, Act II's bosses, *Loose Threads*, and, once the Loom is open, **every Nightmare boss** (Skeins always, a Thread often, Epic and up).
 - **The Loom stays with you through rebirths,** like your Eternals.

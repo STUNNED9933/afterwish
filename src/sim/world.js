@@ -716,6 +716,14 @@ export class World {
       p.equipped.weapon = starterWeapon(this.cls);
     }
     this.player = p;
+    {
+      // (1.10.2) what Act II's story has already opened, for a hero saved before a change to it (the first socket
+      // moved to the Seneschal: a hero who beat him on 1.10.0 had none, and could not weave for The Loom)
+      const L = p.loom;
+      const done = (id) => p.quests && p.quests[id] && p.quests[id].s === 'done';
+      for (const [q, cap] of STEP.capBy) if (done(q) && cap > L.cap) { L.cap = cap; L.open = true; }
+      for (const [q, n] of LOOM_SOCKETS) if (done(q) && n > L.sockets) { L.sockets = n; L.open = true; }
+    }
     restoreRecalled(p); // (0.62) pieces recalled before 0.62 get their prime back
     if (p.level >= CONFIG.MAX_LEVEL && p.tierMax < MAX_TIER && this.roadOpen(p)) p.tierMax = MAX_TIER; // (0.66) see cinderTiers; (0.70.4) any class's Cinder
     if (!p.keepsake && p.quests && p.quests.edric && p.quests.edric.s === 'done') {
@@ -1339,7 +1347,7 @@ export class World {
             if (!this.caelumAll(lead)) this.emit('mapLocked', { name: M.name, quest: QUESTS.sky4.name });
             else if (M.unlock && this.questState(M.unlock) !== 'done') this.emit('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
             else if (M.beyond && (!this.beyondOpen(lead) || (lead.beyond || 0) < M.beyond)) this.emit('mapLocked', { name: M.name, level: CONFIG.MAX_LEVEL + M.beyond }); // (1.8)
-            else if (c.to === 'glade' || M.bossOnly || this.mapKnown(c.to)) this.goMap(c.to, c.to === 'glade' && this.map && this.map.id === 'verge' ? 'verge' : M.portals[0].to);
+            else if (c.to === 'glade' || M.bossOnly || M.act2 || this.mapKnown(c.to)) this.goMap(c.to, c.to === 'glade' && this.map && this.map.id === 'verge' ? 'verge' : M.portals[0].to); // (1.10.2) Act II's maps: by the Waygate from the start
           } else if (this.mode === 'explore' && CAELUM.maps[c.to]) {
             // Caelum (0.64): open from taking The Sky Road; past the first map, once you have walked there.
             // Short of a map's Animus you may still go (with a warning on arrival, see caelumWarn).
@@ -5547,6 +5555,7 @@ export class World {
     if (q.goal.reach && p.visited.includes(q.goal.reach)) st.n = 1;
     if (q.goal.read || q.goal.sign || q.goal.signs) st.n = Math.min(this.questNeed(q), this.signsFor(q.goal));
     if (q.goal.wave && this.bestWave >= q.goal.wave) st.n = 1;
+    if (q.goal.weave && Object.values(p.woven || {}).some((ids) => ids && ids.length)) st.n = 1; // (1.10.2) a thread already woven counts
     if (st.n < this.questNeed(q)) this.autoRoadQuests(); // (0.71.3) the road's steps, done for you
     if (q.goal.kill && !q.goal.boss && this.isSideQuest(q) && !(q.goal.enemy && !ENEMIES[q.goal.enemy])) {
       // (0.53) kills you made before taking it count: taken from the bank, enemy by enemy, map by map

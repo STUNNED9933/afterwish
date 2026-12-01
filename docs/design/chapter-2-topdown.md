@@ -113,7 +113,9 @@ rarity's colour. Immortals each a bespoke picture; Eternals white and red with a
   carry the camp's power (`e.campHp`, `e.campDmg`). `LACUNA_POWER` is 440 health and 5.6 damage.
 
 ### Open, for Ko Ko
-- Act II of Chapter 2: not designed yet. Threads left open for it: the white cloth and the keep of white stone (a
+- Act II of Chapter 2: designed and built 2 Dec 2026 (1.10): see `chapter-2-act-ii.md`. What follows were the threads
+  left for it; Act II answers the white cloth and keep, the birds that won't sing, and the crown under the mark.
+- (was) Act II of Chapter 2: not designed yet. Threads left open for it: the white cloth and the keep of white stone (a
   memory of Votum), the crown under the Unbound's mark, the place where the birds won't sing, what looked through
   the wards, and whether the tear is a wound on the hero.
 - The Iron Hounds do not fight beside you in the top-down game (they did on the over-the-shoulder page).

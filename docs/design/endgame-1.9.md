@@ -64,6 +64,7 @@ simulates, but a one-time import from a browser could carry an inflated `breach.
 
 ## Open, for Ko Ko
 
-- Chapter 2, Act II is still to be designed (see `chapter-2-topdown.md`).
+- Chapter 2, Act II: built in 1.10 (`chapter-2-act-ii.md`). Its Loom feeds back into Nightmare: Skeins and Threads
+  from every Nightmare boss, and a longer Dimension Step ends Nightmare fights sooner.
 - Whether Nightmare should also count for the Weekly Echo or the bounty board.
 - The next season after the Frostlight Festival.

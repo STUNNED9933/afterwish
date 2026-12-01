@@ -1,7 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
-import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareEssence, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG } from './config.js';
 import { World } from './sim/world.js';
 import { trialWeek, weekIndexAt, buildTrialWorld, defaultBuild, validateBuild, trialScore, trialFinished, cleanCommand, TWISTS, WEEKLY_REWARD, bestTitle } from './sim/trial.js';
@@ -1009,8 +1009,8 @@ function start(hot = {}) {
         const names = huntsFor(wk).map((t) => `${done.includes(t) ? '✓ ' : ''}${ENEMIES[t] ? ENEMIES[t].name : t}`);
         const x = (a, b) => `${Math.round((a / b) * 10) / 10}×`;
         card.innerHTML = `<div class="nm-head"><span class="nm-num">VI</span><div><b>Nightmare</b><small>World Tier VI${on ? ' · you are on it' : open ? '' : ' · locked'}</small></div></div>
-          <p class="nm-lede">The world at its worst. Every enemy, everywhere, has <b>${x(T.hp, V.hp)} tier V's health and damage</b>, more of them are elites, and they come at you faster. Bosses fight dirty (they feint and strike early) and rise to match the strongest hero there. The Deep and Caelum are built on it too. Come here when tier V is easy.</p>
-          <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
+          <p class="nm-lede">The world at its worst, and it is never an easy fight: it <b>scales with you</b>. Every enemy, everywhere, starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, and then <b>rises to match the strongest hero there</b>: hit harder than a Nightmare hero is expected to and their health climbs steeply; have more health and they hit harder. <b>Bosses scale far more</b> (against a tier V hero, not a Nightmare one), feint and strike early. Every blow takes <b>at least 20% of your max health</b> (50% for a long wind-up) before armor, so dodge and parry. More elites, faster attacks. The Deep and Caelum are built on it too.</p>
+          <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Bosses: <b>Eternity Essence</b> (more the harder you hit, about ${nightmareEssence('boss', p.powAd || 0)} each now, ${nightmareEssence('final', p.powAd || 0)} from The Unmade or The Asker)</span><span>Bosses: <b>double</b> loot, a better Immortal, and their <b>sticker</b> (${got} of ${all})</span></div>
           <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
         const go = document.createElement('button');
         go.type = 'button';
@@ -6367,6 +6367,9 @@ function start(hot = {}) {
         sfx.levelUp();
         if (ev.kind === 'breach') break; // (1.9.1) said by breachSealed
         hud.banner(ev.kind === 'meteor' ? 'The crater is quiet' : 'The shrine holds', 'A radiant chest waits there');
+        break;
+      case 'nightmareEssence': // (1.9.28)
+        hud.feedText(`${ev.name} on Nightmare: +${ev.n} Eternity Essence.`);
         break;
       case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
         hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);

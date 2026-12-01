@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, nightmareEssence, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -4124,7 +4124,7 @@ export class World {
     return res;
   }
 
-  hitPlayerCore(rawDamage, { parryable = true, src = null, proj = null, doom = 0, held = false, noParry = false, dominion = false, lock = 0, need = 0, parryWin = null } = {}) {
+  hitPlayerCore(rawDamage, { parryable = true, src = null, proj = null, doom = 0, held = false, noParry = false, dominion = false, lock = 0, need = 0, parryWin = null, blowPct = 0 } = {}) {
     const p = this.player;
     const m = this.mods;
     if (p.dead) return 'none';
@@ -4133,7 +4133,7 @@ export class World {
       // their lag, so a parry they pressed in time on their own screen still counts. (1.9.23) Red hits and
       // Doom too, for a roll pressed in time (dodgeLate), and for the worst recent lag, not the average.
       const h = this.cur;
-      (h.lateHits = h.lateHits || []).push({ tick: this.ticks, due: this.time + Math.min(LAG_CAP, Math.max(h.lag, h.lagHi || 0)), dmg: rawDamage, opts: { parryable, src, proj: proj ? { level: proj.level, srcId: proj.srcId } : null, dominion, lock, need, parryWin, doom, willHit: !!this.willHit } });
+      (h.lateHits = h.lateHits || []).push({ tick: this.ticks, due: this.time + Math.min(LAG_CAP, Math.max(h.lag, h.lagHi || 0)), dmg: rawDamage, opts: { parryable, src, proj: proj ? { level: proj.level, srcId: proj.srcId } : null, dominion, lock, need, parryWin, doom, blowPct, willHit: !!this.willHit } });
       if (proj) proj.dead = true;
       return 'held';
     }
@@ -4290,6 +4290,8 @@ export class World {
       }
       this.emit('unparryable', { x: p.x, z: p.z });
     }
+    // (1.9.28) Nightmare: a blow takes at least its share of max health (20% to 50% by its wind-up), before armor
+    if (blowPct > 0 && this.worldTier() === NIGHTMARE_TIER) rawDamage = Math.max(rawDamage, blowPct * p.stats.maxHp);
     return this.takeDamage(Math.max(1, Math.round(rawDamage * (100 / (100 + p.stats.armor)) * (1 - m.dmgTaken))), src, false);
   }
 
@@ -5089,6 +5091,13 @@ export class World {
         this.emit('huntDone', { type: e.type, name: e.def.name, glass: HUNT.pay, left: HUNT.n - p.hunts.done.length });
       }
     }
+    if (e.nightmare && fall > 0) {
+      // (1.9.28) a Nightmare boss pays Eternity Essence for the time it took: by its size and how hard you hit
+      const kind = e.bars ? 'granted' : Object.values(DEEP.depths).some((D) => D.primordial === e.type) ? 'primordial' : e.def.final || e.type === 'boss3' || e.type === 'asker' ? 'final' : 'boss';
+      const ess = nightmareEssence(kind, p.powAd || (p.stats && p.stats.ad) || 0);
+      p.eternalEssence = (p.eternalEssence || 0) + ess;
+      this.emit('nightmareEssence', { n: ess, name: e.def.name });
+    }
     const loot = BOSS_LOOT[e.type];
     if (!loot) return;
     const first = !p.bossKills[e.type];
@@ -5794,6 +5803,13 @@ export class World {
     e.maxHp = e.hp = Math.round(e.maxHp * hp);
     e.dmgMult *= dmg;
     if (LM) { e.campHp = hp; e.campDmg = dmg; } // (1.8.6) so what it calls to its side in Lacuna is a real threat too
+    if (!e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial && !LM) {
+      // (1.9.28) everything on Nightmare rises with the strongest hero there: past what a Nightmare hero is expected
+      // to hit for, health climbs steeply, and its blows follow the hero's health
+      const pm = this.breachMatch(NIGHTMARE_TIER);
+      e.maxHp = e.hp = Math.round(e.maxHp * pm.hp);
+      e.dmgMult *= pm.dmg;
+    }
     if (e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial) {
       // (1.9) Nightmare: it fights dirty, and its first Nightmare fall is a sticker (if it has one). (1.9.25) Its
       // strength is the tier's (five times V's, everything); like a Breach it is matched to the strongest hero there
@@ -10843,6 +10859,7 @@ export class World {
     e.state = 'windup';
     e.atk = atk;
     e.t = 0;
+    e.lastWind = atk.windup; // (1.9.28) how long this blow is wound up (Nightmare's share of max health goes by it)
     const wind = atk.windup * (e.enraged ? 0.82 : 1) * (e.swift ? 0.75 : 1);
     e.dur = e.pace < 1 ? Math.max(Math.min(wind, 0.3), wind * e.pace) : wind; // (0.65) faster on later tiers, never under 0.3 s
     e.feintAt = 0;
@@ -11011,7 +11028,7 @@ export class World {
         }
         this.use(h);
         if (f.doom) this.hitPlayer(0, { doom: f.doom, src });
-        else this.hitPlayer(f.dmg, src ? { parryable: false, src, lock: f.lock || 0, need: f.need || 0 } : { parryable: false, proj: { level: f.level, srcId: f.srcId }, lock: f.lock || 0, need: f.need || 0 });
+        else this.hitPlayer(f.dmg, src ? { parryable: false, src, lock: f.lock || 0, need: f.need || 0, blowPct: f.blowPct || 0 } : { parryable: false, proj: { level: f.level, srcId: f.srcId }, lock: f.lock || 0, need: f.need || 0 });
       }
       this.use(was);
       if (f.doom) {
@@ -11083,7 +11100,7 @@ export class World {
           const ang = this.rng() * TAU;
           c = this.clampToArena(p.x + vx * lead + dCos(ang) * s, p.z + vz * lead + dSin(ang) * s, 1);
         }
-        this.falls.push({ x: c.x, z: c.z, r: atk.radius, t: -i * atk.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, lock: atk.lock || 0, need: e.animusNeed || 0 });
+        this.falls.push({ x: c.x, z: c.z, r: atk.radius, t: -i * atk.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: atk.pool || null, fx: atk.fx || null, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) / Math.max(1, atk.count || 1) });
       }
       this.emit('starfall', { id: e.id, x: e.x, z: e.z, fx: atk.fx || null });
     } else if (atk.shape === 'ring') {
@@ -11136,6 +11153,7 @@ export class World {
           dmg: atk.dmg * e.dmgMult,
           level: e.level,
           parryable: atk.parryable,
+          blowPct: nightmareBlow(atk.windup) / Math.max(1, atk.count || 1), // (1.9.28) a volley shares it
           reflected: false,
           life: atk.life || 3,
           dead: false,
@@ -11182,7 +11200,7 @@ export class World {
     }
 
     if (hit) {
-      const res = this.hitPlayer(atk.dmg * e.dmgMult, { parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0 });
+      const res = this.hitPlayer(atk.dmg * e.dmgMult, { parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0, blowPct: nightmareBlow(atk.windup) });
       if (atk.chill && res === 'hit') p.chillT = Math.max(p.chillT || 0, atk.chill);
       if (atk.seal && res === 'hit' && p.lastSlot) {
         // (0.54) Unasked, Forget, Enough: the last skill you used is sealed for a while
@@ -11202,7 +11220,7 @@ export class World {
           const d = dist(q.x, q.z, e.x, e.z);
           also = d <= atk.range + q.radius * 0.5 && (d < e.radius + q.radius || Math.abs(angDiff(dAtan2(q.z - e.z, q.x - e.x), a)) <= atk.angle / 2 + 0.15);
         } else also = dist(q.x, q.z, e.x + dCos(a) * atk.offset, e.z + dSin(a) * atk.offset) <= atk.radius + q.radius * 0.4;
-        if (also) this.as(h, () => this.hitPlayer(atk.dmg * e.dmgMult, { parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0 }));
+        if (also) this.as(h, () => this.hitPlayer(atk.dmg * e.dmgMult, { blowPct: nightmareBlow(atk.windup), parryable: atk.parryable, src: e, dominion: !!atk.dominion, lock: atk.lock || 0, need: e.animusNeed || 0 }));
       }
     }
     if (e.dead || e.state === 'stunned') return; // its guard was broken by the parry
@@ -12002,7 +12020,7 @@ export class World {
           e.moving = true;
           if (!e.chargeHit && d < e.radius + p.radius + 0.45) {
             e.chargeHit = true;
-            this.hitPlayer(atk.dmg * e.dmgMult, { parryable: false, src: e });
+            this.hitPlayer(atk.dmg * e.dmgMult, { parryable: false, src: e, blowPct: nightmareBlow(atk.windup) });
           }
           const edge = dHypot(e.x, e.z) > this.radius - e.radius;
           if (e.t >= e.dur || edge) {
@@ -12176,7 +12194,7 @@ export class World {
           }
         }
         if (!pr.spent && !p.dead && dist(pr.x, pr.z, p.x, p.z) < pr.radius + p.radius) {
-          const res = this.hitPlayer(pr.dmg, { parryable: pr.parryable, src: this.enemyById(pr.srcId), proj: pr });
+          const res = this.hitPlayer(pr.dmg, { parryable: pr.parryable, src: this.enemyById(pr.srcId), proj: pr, blowPct: pr.blowPct || 0 });
           if (res === 'parried') {
             this.emit('reflect', { x: pr.x, z: pr.z });
           }

@@ -160,6 +160,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nightmare scales with you, hits for real, and pays Eternity Essence (1.9.28)
+
+- **Every enemy on Nightmare rises to match the strongest hero there**, not only bosses: past the attack damage a
+  Nightmare hero is expected to have, their health climbs steeply, and with more health of yours they hit harder.
+  **Bosses scale far more** (measured against a tier V hero), as before.
+- **Every blow is a threat**: on Nightmare an enemy's attack takes at least 20% of your max health (a quick one,
+  wound up 0.5 s or less) up to 50% (a long, telegraphed one, 1.5 s or more), before armor, which still reduces
+  it. A volley or a rain of blows shares it between its pieces. Parry and dodge still take it all away.
+- **Nightmare bosses pay Eternity Essence** for the time they take: 2 from a boss, 4 from The Unmade or The Asker,
+  5 from a Primordial and 6 from one of the Granted, times how hard you hit (attack damage against a tier V hero's,
+  to the 1.25, as the boss's health grows with it). A hero hitting for 60,000 earns about 17 from a boss and 34
+  from The Asker; a tank with little damage, the least.
+- The Nightmare card on the Waygate says all of this, with what a boss would pay you right now.
+
 ### Breaches are world events, and every event pays by world tier (1.9.27)
 
 - **Unbound Breaches are one of the world's events now**, like meteors and shrines: no switch and no level to pick

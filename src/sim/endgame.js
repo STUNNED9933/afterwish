@@ -34,6 +34,27 @@ export const NIGHTMARE_TIER = 6;
 export const TOP_TIER = TIERS.length - 1;
 /** (1.9.25) Nightmare's boss hoards: this much more (percentage points) Immortal chance for the best piece. */
 export const NIGHTMARE_IMMORTAL = 4;
+/**
+ * (1.9.28) On Nightmare an enemy's blow is a threat whatever your gear: at least this share of your max health (before
+ * armor, which still reduces it), by how long it is wound up: 20% for a quick one (0.5 s or less) to 50% for a long,
+ * telegraphed one (1.5 s or more). A volley shares it between its shots.
+ */
+export const NIGHTMARE_BLOW = { min: 0.2, max: 0.5, from: 0.5, to: 1.5 };
+export const nightmareBlow = (windup) => {
+  const B = NIGHTMARE_BLOW, k = Math.max(0, Math.min(1, ((windup || 0) - B.from) / (B.to - B.from)));
+  return B.min + (B.max - B.min) * k;
+};
+/**
+ * (1.9.28) What a Nightmare boss pays in Eternity Essence, for the time it takes: its own size, times how hard the
+ * hero hits (attack damage against what a tier V hero has; past it, to the 1.25, as the boss's health grows to the
+ * 2.25 with it). A tank with little damage gets little; the bosses that take longest pay most.
+ */
+export const NIGHTMARE_ESSENCE = { boss: 2, final: 4, primordial: 5, granted: 6, refAd: 2500 * (9.5 / 2.2) };
+export function nightmareEssence(kind, ad) {
+  const N = NIGHTMARE_ESSENCE;
+  const x = Math.max(1, (ad || 0) / N.refAd);
+  return Math.round((N[kind] || N.boss) * x * Math.sqrt(Math.sqrt(x)));
+}
 
 /**
  * Doom (0.28): a violet circle under a hero's feet that takes a share of max health, which

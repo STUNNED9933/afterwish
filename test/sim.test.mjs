@@ -7131,6 +7131,49 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   low.eventClock = 1e9;
   check('Breaches (1.9.1): none until World Tier II', !low.startEvent('breach') && !low.player.breach.hunt);
 }
+// (1.9.28) Nightmare scales with you: blows take a share of max health, enemies match your power, bosses pay Essence
+{
+  const { geared } = await import('./balance.mjs');
+  const { nightmareBlow, nightmareEssence, NIGHTMARE_ESSENCE } = await import('../src/sim/endgame.js');
+  check('Nightmare (1.9.28): a blow is 20% of max health wound up 0.5 s, 35% at 1 s, 50% at 1.5 s and longer', Math.abs(nightmareBlow(0.3) - 0.2) < 1e-9 && Math.abs(nightmareBlow(1) - 0.35) < 1e-9 && Math.abs(nightmareBlow(2) - 0.5) < 1e-9);
+  const mk = (tier, ad) => {
+    const w = new World({ seed: 61, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: tier }) });
+    if (ad) { w.player.stats.ad = ad; w.player.powAd = ad; }
+    return w;
+  };
+  // a tiny blow on Nightmare still takes its share (armor still counts); on V it doesn't
+  const blow = (tier) => {
+    const w = mk(tier);
+    w.loadMap('town', 'greenwood');
+    const p = w.player;
+    p.hp = p.stats.maxHp;
+    w.hitPlayer(1, { parryable: false, blowPct: 0.35 });
+    return { lost: p.stats.maxHp - p.hp, want: 0.35 * p.stats.maxHp * (100 / (100 + p.stats.armor)) * (1 - w.mods.dmgTaken) };
+  };
+  const b6 = blow(6), b5 = blow(5);
+  check('Nightmare (1.9.28): a weak blow still takes its share of max health, after armor', Math.abs(b6.lost - b6.want) <= 2 && b5.lost < 10, `${Math.round(b6.lost)} of ${Math.round(b6.want)}; on V ${Math.round(b5.lost)}`);
+  // every enemy rises with the strongest hero's damage
+  const foeHp = (ad) => {
+    const w = mk(6);
+    w.loadMap('greenwood', 'town');
+    w.player.powAd = ad; // (loading a map works it out again: set it after)
+    let e = null;
+    for (let i = 0; i < 20 && !(e && !e.elite && !e.rare && !e.remnant); i++) e = w.spawnHere(w.player.x + 6, w.player.z);
+    return e && Math.round(e.maxHp / (e.def.hp || 1));
+  };
+  const weak = foeHp(30000), strong = foeHp(150000);
+  check('Nightmare (1.9.28): every enemy rises with the strongest hero there', weak && strong && strong > weak * 4, `${weak} vs ${strong}`);
+  // a Nightmare boss pays Eternity Essence, more the harder you hit; a tank with little damage, the least
+  check('Nightmare (1.9.28): Essence grows with damage (to the 1.25), and a hard-hitting hero earns far more', nightmareEssence('boss', 0) === NIGHTMARE_ESSENCE.boss && nightmareEssence('boss', NIGHTMARE_ESSENCE.refAd * 16) === NIGHTMARE_ESSENCE.boss * 32 && nightmareEssence('final', 60000) > nightmareEssence('boss', 60000));
+  const w = mk(6);
+  w.loadMap('keep', 'town');
+  w.player.powAd = 60000;
+  const boss = w.enemies.find((e) => e.def.boss);
+  const e0 = w.player.eternalEssence || 0;
+  if (boss) { boss.hp = 1; w.hitEnemy(boss, 1e12, {}); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK); }
+  const got = (w.player.eternalEssence || 0) - e0;
+  check('Nightmare (1.9.28): a boss beaten on Nightmare pays its Essence', boss && boss.nightmare && got >= nightmareEssence('boss', 60000), `${got} (expected ${nightmareEssence('boss', 60000)})`);
+}
 // (1.9.27) every world event pays by the world tier, an Immortal now and then from tier II, often on Nightmare
 {
   const { geared } = await import('./balance.mjs');

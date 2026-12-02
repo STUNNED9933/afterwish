@@ -1,7 +1,7 @@
 // (1.10) The Loom: a tab in the gear window (docs/design/chapter-2-act-ii.md). Lengthen Dimension Step with Skeins,
 // weave Threads onto Q W E R, unravel the ones you won't use.
 import { RARITIES } from '../sim/items.js';
-import { STEP, stepCost, stepSecs, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums } from '../sim/loom.js';
+import { STEP, stepCost, stepSecs, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums, PATTERNS, patternCounts, MEND, MEND_MAX } from '../sim/loom.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const SL = ['q', 'w', 'e', 'r'];
@@ -41,6 +41,13 @@ export function renderLoom(root, world, ui, send, tooltip) {
     const tot = Object.keys(sum).length ? Object.entries(sum).map(([k, v]) => `${THREADS[k].name} ${k === 'sever' ? v : `+${Math.round(v * 10) / 10}`}`).join(' · ') : 'nothing woven';
     return `<div class="lm-col"><div class="lm-skill"><kbd>${s.toUpperCase()}</kbd> ${esc(def ? def.name : '')}</div>${socks}<div class="lm-sum">${tot}</div></div>`;
   };
+  const mendBtn = (t, on) => {
+    const qs2 = p.quests && p.quests.l3_patterns;
+    if (!qs2 || !['active', 'ready', 'done'].includes(qs2.s) || t.r > MEND_MAX) return '';
+    const picked = (ui.mend || []).includes(t.id);
+    const first = (ui.mend || [])[0], other = first != null && byId.get(first) && byId.get(first).r !== t.r;
+    return ` <button type="button" class="ghost tiny${picked ? ' picked' : ''}" data-mend="${t.id}"${on || t.lock || (other && !picked) ? ' disabled' : ''} title="Pick for Mending">${picked ? 'Picked' : 'Mend'}</button>`;
+  };
   const sorted = (p.threads || []).slice().sort((a, b) => b.r - a.r || a.k.localeCompare(b.k) || b.v - a.v || a.id - b.id);
   const bag = sorted.map((t) => {
     const on = woven.has(t.id);
@@ -49,9 +56,24 @@ export function renderLoom(root, world, ui, send, tooltip) {
       <div class="lm-tl">${threadLines(t).join('<br>')}</div>
       <div class="lm-tb">${SL.map((s) => `<button type="button" class="ghost tiny" data-weave="${t.id}" data-slot="${s}"${L.sockets ? '' : ' disabled'}>${s.toUpperCase()}</button>`).join('')}
         <button type="button" class="ghost tiny" data-lock="${t.id}" title="${t.lock ? 'Unlock' : 'Lock: never unravelled'}">${t.lock ? 'Unlock' : 'Lock'}</button>
-        <button type="button" class="ghost tiny" data-unravel="${t.id}"${on || t.lock ? ' disabled' : ''} title="Unravel into Skeins">Unravel +${UNRAVEL[t.r]}</button></div>
+        <button type="button" class="ghost tiny" data-unravel="${t.id}"${on || t.lock ? ' disabled' : ''} title="Unravel into Skeins">Unravel +${UNRAVEL[t.r]}</button>${mendBtn(t, on)}</div>
     </div>`;
   }).join('');
+  // (1.11) Patterns: the same kind on 2 skills, and on all 4
+  const pc = patternCounts(p);
+  const pats = Object.keys(PATTERNS).map((k) => {
+    const n = pc[k] || 0;
+    return `<div class="lm-pat${n >= 2 ? ' on' : ''}"><div class="lm-pat-h"><b>${THREADS[k].name}</b> <span>${n}/4 skills</span></div>
+      <div class="${n >= 2 ? 'got' : ''}"><i>2</i> ${PATTERNS[k].two}</div><div class="${n >= 4 ? 'got' : ''}"><i>4</i> ${PATTERNS[k].four}</div></div>`;
+  }).join('');
+  // (1.11) Mending: three spare threads of one rarity (to Ancient) and Skeins make one of the next
+  const qs = p.quests && p.quests.l3_patterns;
+  const mendOpen = !!qs && ['active', 'ready', 'done'].includes(qs.s);
+  ui.mend = (ui.mend || []).filter((id) => byId.has(id) && !woven.has(id) && !byId.get(id).lock);
+  const mr = ui.mend.length ? byId.get(ui.mend[0]).r : -1;
+  const mendBar = !mendOpen ? '' : `<div class="lm-mend"><b>Mending</b> ${ui.mend.length ? `${ui.mend.length}/3 ${RARITIES[mr].name}` : 'pick three spare threads of one rarity (Mend, on each)'}
+      ${ui.mend.length === 3 ? `<button type="button" class="${p.skein >= MEND[mr] ? 'primary' : 'ghost'} tiny" id="lm-mend"${p.skein >= MEND[mr] ? '' : ' disabled'}>Mend into ${RARITIES[mr + 1].name} (${MEND[mr].toLocaleString()} Skeins)</button>` : ''}
+      ${ui.mend.length ? '<button type="button" class="ghost tiny" id="lm-mend-clear">Clear</button>' : ''}</div>`;
   const lowR = [0, 1, 2, 3, 4, 5].filter((r) => sorted.some((t) => t.r <= r && !woven.has(t.id) && !t.lock));
   root.innerHTML = `
     <div class="lm-top"><h3>The Loom</h3><span class="lm-skein"><b>${(p.skein || 0).toLocaleString()}</b> Skeins</span></div>
@@ -68,6 +90,9 @@ export function renderLoom(root, world, ui, send, tooltip) {
     </div>
     <h4 class="lm-h">Woven <small>${L.sockets} socket${L.sockets === 1 ? '' : 's'} a skill</small></h4>
     <div class="lm-cols">${SL.map(col).join('')}</div>
+    <h4 class="lm-h">Patterns <small>the same kind on 2 skills, and on all 4 (an Eternal's second kind counts)</small></h4>
+    <div class="lm-pats">${pats}</div>
+    ${mendBar}
     <h4 class="lm-h">Threads <small>${(p.threads || []).length} of ${THREAD_BAG}</small>
       ${lowR.length ? `<span class="lm-bulk">Unravel every unlocked, unwoven thread up to <select id="lm-bulk-r">${lowR.map((r) => `<option value="${r}">${RARITIES[r].name}</option>`).join('')}</select> <button type="button" class="ghost tiny" id="lm-bulk">Unravel</button></span>` : ''}</h4>
     <div class="lm-bag">${bag || '<p class="setting-desc">No threads yet. The Unwoven drop them, and every boss in Act II.</p>'}</div>`;
@@ -79,6 +104,13 @@ export function renderLoom(root, world, ui, send, tooltip) {
     else if (b.dataset.unweave) send({ type: 'loomUnweave', id: Number(b.dataset.unweave) });
     else if (b.dataset.lock) send({ type: 'loomLock', id: Number(b.dataset.lock) });
     else if (b.dataset.unravel) send({ type: 'loomUnravel', ids: [Number(b.dataset.unravel)] });
+    else if (b.dataset.mend) {
+      const id = Number(b.dataset.mend), i = ui.mend.indexOf(id);
+      if (i >= 0) ui.mend.splice(i, 1);
+      else if (ui.mend.length < 3) ui.mend.push(id);
+      renderLoom(root, world, ui, send, tooltip);
+    } else if (b.id === 'lm-mend') { send({ type: 'loomMend', ids: ui.mend.slice() }); ui.mend = []; }
+    else if (b.id === 'lm-mend-clear') { ui.mend = []; renderLoom(root, world, ui, send, tooltip); }
     else if (b.id === 'lm-bulk') {
       const top = Number(root.querySelector('#lm-bulk-r').value);
       const ids = sorted.filter((t) => t.r <= top && !woven.has(t.id) && !t.lock).map((t) => t.id);

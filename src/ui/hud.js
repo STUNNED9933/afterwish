@@ -95,6 +95,8 @@ function goalWords(q) {
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
   if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your gear)'; // (1.10)
+  if (g.pattern) return 'Make a Pattern: the same kind of thread on two skills (the Loom)'; // (1.11)
+  if (g.mend) return 'Mend three spare threads into one (the Loom)'; // (1.11)
   if (g.choose === 'scarf') return 'Find Tomas on the Greenwood road at dusk, and choose';
   if (g.meet === 'odile') return "Reach Odile at the heart of Gloomcap Hollow's garden";
   if (g.stories) return `Finish the side stories of Pip, Bram and Odile`;
@@ -1470,7 +1472,12 @@ export class Hud {
   feedText(text) {
     const el = document.createElement('div');
     el.className = 'feed-item';
-    el.textContent = text;
+    // (1.11) plain text, except a key in <kbd>…</kbd> (built as an element, never parsed as HTML)
+    String(text).split(/(<kbd>[^<]{1,12}<\/kbd>)/).forEach((part) => {
+      const k = /^<kbd>([^<]{1,12})<\/kbd>$/.exec(part);
+      if (k) { const kb = document.createElement('kbd'); kb.textContent = k[1]; el.appendChild(kb); }
+      else if (part) el.appendChild(document.createTextNode(part));
+    });
     this.feedPush(el);
   }
   feedPush(el) {

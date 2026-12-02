@@ -79,6 +79,7 @@ const MAP_THEMES = {
   quiet: { ground: '#18161e', hue: 260, sky: 0x020204, tree: 0x2a2830, trunk: 0x14121a, rock: 0x2a2832, edge: 0x040406, crown: 'spike', glossGlow: 0x14102a },
   // Caelum (0.64): white stone and gold above the clouds; 'rocks' are cloud banks, 'trees' gold spires
   // (1.10) the Pale Keep: white stone at dusk, threads of violet and gold
+  seam: { ground: '#a8a094', hue: 38, light: 46, sky: 0x2e2218, tree: 0xe8dcc4, trunk: 0xd8ccb4, rock: 0xd8d0c0, edge: 0x3a3028, crown: 'crystal', crownGlow: 0xffb04a, glossGlow: 0x8a5a20 }, // (1.11) the Seam
   pale: { ground: '#b8b0b4', hue: 280, light: 50, sky: 0x2a2238, tree: 0xf0e8f4, trunk: 0xe0d8e4, rock: 0xf2eef0, edge: 0x4a4258, crown: 'crystal', crownGlow: 0xb08aff, glossGlow: 0x6a4aa0 },
   caelum: { ground: '#bdb6a6', hue: 42, light: 58, sky: 0x8a96aa, tree: 0xffe8b0, trunk: 0xe8dcc0, rock: 0xf4f0ea, edge: 0x9aa4b8, crown: 'crystal', crownGlow: 0xc8a050, glossGlow: 0x8a7040 },
   // The Shattered Wilds (0.41): pieces of four lands, with violet light in the seams between them.
@@ -2866,8 +2867,8 @@ export class Renderer {
         break;
       case 'blink': {
         // a Storm Wraith steps through the air
-        this.burst(ev.x, 1.2, ev.z, { count: 14, color: FX_COLOR.storm, speed: 4, up: 3, life: 0.4 });
-        this.burst(ev.tx, 1.2, ev.tz, { count: 14, color: FX_COLOR.storm, speed: 4, up: 3, life: 0.4 });
+        this.burst(ev.x, 1.2, ev.z, { count: 14, color: FX_COLOR[ev.fx] || FX_COLOR.storm, speed: 4, up: 3, life: 0.4 });
+        this.burst(ev.tx, 1.2, ev.tz, { count: 14, color: FX_COLOR[ev.fx] || FX_COLOR.storm, speed: 4, up: 3, life: 0.4 });
         const v = this.views.get(ev.id);
         if (v) v.model.group.position.set(ev.tx, v.model.group.position.y, ev.tz);
         break;
@@ -2971,6 +2972,18 @@ export class Renderer {
         break;
       }
       // (1.8) Dimension Step
+      case 'tick': {
+        // (1.11) the Clockless's tick: a hard ring of gold off it, and everything it held lands
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.2, color: 0xf2d68a, from: 1.5, to: 16, dur: 0.45, opacity: 0.8 });
+        this.shake = Math.max(this.shake, 0.12);
+        break;
+      }
+      case 'stolenStart':
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xffb04a, from: 12, to: 0.6, dur: 0.4, opacity: 0.9 });
+        break;
+      case 'stolenBroken':
+        this.burst(ev.x, 1.2, ev.z, { count: 40, color: 0xf6e2b0, speed: 10, up: 6, life: 0.6, size: 1.3 });
+        break;
       case 'limitStart':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xe8d6ff, from: 14, to: 0.5, dur: 0.35, opacity: 0.9 });
         for (const m of ev.marks) {

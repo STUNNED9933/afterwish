@@ -873,6 +873,49 @@ ENEMIES.regent.attacks = [
 ENEMIES.seneschal.cunning = 0.6;
 ENEMIES.regent.cunning = 0.95;
 
+// (1.11) Chapter 2, Act III: the Seam (docs/design/chapter-2-act-iii.md). Votum's last day, held still moment by moment.
+// Its foes move in held moments too: still, then a lurch (`jerk`). The Hourglass Sentinels and the Clockless keep a
+// `tick`: their 'mark' attacks wait on the floor, filling, until the tick, and then all of them land together.
+const HELD = (a) => ({ ...a, fx: 'gold', chill: undefined });
+Object.assign(ENEMIES, {
+  stilled: LIKE('thrall', { name: 'Stilled Courtier', look: { scale: 1.0, colors: [0xd8d0c4, 0xf2d68a] }, hp: 130, exp: 24, drop: 0.32, jerk: true }),
+  hourglass: LIKE('golem', { name: 'Hourglass Sentinel', look: { scale: 1.05, colors: [0xbcb4a6, 0xffb04a] }, hp: 300, exp: 38, drop: 0.5, tick: 4 }),
+});
+ENEMIES.stilled.attacks = ENEMIES.stilled.attacks.map(HELD);
+ENEMIES.hourglass.attacks = [
+  ...ENEMIES.hourglass.attacks.filter((a) => a.name === 'fist').map(HELD),
+  { name: 'sand', shape: 'mark', pattern: 'scatter', trigger: 14, windup: 0.8, recover: 1.0, dmg: 30, parryable: false, lockAt: 0, radius: 1.7, cd: 7, fx: 'gold' },
+];
+Object.assign(ENEMIES, {
+  // The Clockless: the Seam's keeper. It has no face, only a clock without hands. Every moment it holds is let go on its tick.
+  clockless: L_BOSS('The Clockless', 'keeper of the Seam', [0xc8c0b4, 0xd8a24a, 0xf6e2b0], 12500, { radius: 1.25, height: 3.8, speed: 2.9, tick: 5 }),
+  // Maelis, Thread-Bearer: the Regent of Ash with the hero's own thread wound round her finger. She can stop time with it.
+  threadbearer: L_BOSS('Maelis', 'Thread-Bearer', [0x2a1a22, 0xffb04a, 0xf6e2b0], 19000, { radius: 0.95, height: 2.4, speed: 4.2 }),
+});
+ENEMIES.clockless.attacks = [
+  // a slow swipe for anyone who stands too close (its only blow that lands when it's made)
+  { name: 'sweep', shape: 'arc', trigger: 4.6, range: 5.2, angle: 2.2, windup: 0.95, recover: 1.1, dmg: 46, parryable: true, lockAt: 0.3, fx: 'gold' },
+  // held moments: around you, in a line at you, and scattered; all land on the tick (every 5 s)
+  { name: 'around', shape: 'mark', pattern: 'around', trigger: 22, windup: 0.6, recover: 0.6, dmg: 50, parryable: false, lockAt: 0, radius: 2.2, cd: 6, fx: 'gold' },
+  { name: 'line', shape: 'mark', pattern: 'line', trigger: 24, windup: 0.6, recover: 0.6, dmg: 50, parryable: false, lockAt: 0, radius: 2.0, cd: 7, fx: 'gold' },
+  { name: 'scatter', shape: 'mark', pattern: 'scatter', trigger: 24, windup: 0.5, recover: 0.5, dmg: 44, parryable: false, lockAt: 0, radius: 2.4, cd: 5, fx: 'gold', hpBelow: 0.7 },
+  { name: 'stillring', shape: 'ring', trigger: 12, radius: 13, inner: 5, windup: 1.4, recover: 1.2, dmg: 58, parryable: false, lockAt: 0, cd: 11, fx: 'gold', hpBelow: 0.45 },
+  CALL('held', { summon: { type: 'stilled', count: 2, max: 4 }, cd: 20 }),
+  ...CHASE_KIT({ size: 1.2, pace: 0.9, dmg: 42 }),
+];
+ENEMIES.threadbearer.attacks = [
+  ...BOSS_BASE({ size: 1.0, pace: 0.72, dmg: 46, slam: 8, shots: 13, spread: 2.2, shotSpeed: 17 }).map((a) => ({ ...a, fx: 'ember' })),
+  // The Stolen Step: she stops time with your thread. Parry as it restarts, or V inside it with a full gauge
+  { name: 'stolen', shape: 'stolenstep', trigger: 16, windup: 0.9, recover: 1.2, dmg: 22, parryable: false, lockAt: 0, hold: 1.3, cuts: 5, radius: 1.6, cd: 13, fx: 'gold' },
+  { name: 'due', shape: 'arc', trigger: 3.4, range: 4.2, angle: 1.9, windup: 0.6, recover: 0.9, dmg: 42, parryable: true, lockAt: 0.25, steal: 25, cd: 6, fx: 'gold' },
+  { name: 'leash', shape: 'tether', trigger: 22, windup: 0.8, recover: 0.7, dmg: 32, parryable: false, lockAt: 0, cd: 12, hold: 7, snap: 16, reel: 1.2, fx: 'ember', hpBelow: 0.8 },
+  { name: 'fivefold', shape: 'beam', cross: true, trigger: 20, length: 20, width: 2.4, windup: 1.1, recover: 1.1, dmg: 66, parryable: false, lockAt: 0.5, cd: 10, fx: 'gold', hpBelow: 0.6 },
+  { name: 'ashfall', shape: 'rain', trigger: 26, windup: 0.6, recover: 0.9, dmg: 40, parryable: false, lockAt: 0, count: 10, gap: 0.18, fall: 0.8, radius: 2.4, pool: POOL('ember', 2.4, 3, 0.2), cd: 10, fx: 'ember', hpBelow: 0.35 },
+  ...CHASE_KIT({ size: 1.0, pace: 0.72, dmg: 46 }),
+];
+ENEMIES.clockless.cunning = 0.5;
+ENEMIES.threadbearer.cunning = 0.95;
+
 // New Game+ (0.45): the Unmade wears your old face. It fights with your old class's moves, and in its
 // later phases with the wish's own (the same as Maren's). These are kits only: the boss is still boss3.
 const WISH_LATE = ENEMIES.boss3.attacks.filter((a) => a.phase >= 2);

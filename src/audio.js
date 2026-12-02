@@ -604,6 +604,12 @@ export class Sfx {
     if (this.note('cello', 52, { dur: 0.5, vol: 0.45 })) { [48, 43, 36].forEach((m, i) => this.note('cello', m, { delay: 0.18 * (i + 1), dur: i === 2 ? 2 : 0.5, vol: 0.45 })); return; }
     [330, 262, 196, 131].forEach((f, i) => this.tone(f, 0.5, { type: 'triangle', vol: 0.2, delay: i * 0.18 }));
   }
+  /** (1.11) The Clockless's tick: a dry, deep clock-tock, with a bell under it. */
+  tick() {
+    this.noise(0.05, { vol: 0.32, freq: 2600, type: 'bandpass' });
+    this.tone(196, 0.5, { type: 'triangle', vol: 0.12, slide: -20 });
+    this.tone(392, 0.9, { type: 'sine', vol: 0.05, delay: 0.02 });
+  }
   slow() {
     // Time slowing: a long falling tone under a soft wash.
     this.tone(880, 0.9, { type: 'sine', vol: 0.16, slide: -700 });

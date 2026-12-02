@@ -2047,3 +2047,25 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .cs-how { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .cs-btns { display: flex; gap: 4px; flex-wrap: wrap; }
 .cs-btns .tiny { padding: 2px 8px; font-size: 11px; }
+
+/* (1.11) Maelis's Stolen Step: the world goes grey and still while she holds it */
+#stolen-veil { position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 0.12s ease-out;
+  backdrop-filter: grayscale(0.9) contrast(1.1); -webkit-backdrop-filter: grayscale(0.9) contrast(1.1);
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(40, 24, 10, 0.55) 100%); }
+#stolen-veil.on { opacity: 1; }
+#stolen-veil.v::after { content: 'V'; position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font: 700 42px/1 var(--font-display, serif);
+  color: #f6e2b0; text-shadow: 0 0 18px #ffb04a, 0 0 4px #000; animation: stolenV 0.5s ease-in-out infinite alternate; }
+@keyframes stolenV { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.18); } }
+
+/* (1.11) The Loom: Patterns and Mending */
+.lm-pats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.lm-pat { border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 6px 8px; font-size: 12px; color: #8a8494; background: rgba(0,0,0,0.18); }
+.lm-pat-h { display: flex; justify-content: space-between; color: #b8b2c2; margin-bottom: 2px; }
+.lm-pat-h span { font-size: 11px; opacity: 0.8; }
+.lm-pat i { display: inline-block; width: 14px; font-style: normal; font-weight: 700; opacity: 0.7; }
+.lm-pat .got { color: #7ee08a; }
+.lm-pat.on { border-color: rgba(126, 224, 138, 0.45); box-shadow: 0 0 10px rgba(126, 224, 138, 0.12) inset; }
+.lm-pat.on .lm-pat-h b { color: #9ff0a8; }
+.lm-mend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin: 4px 0 10px; border-radius: 6px; background: rgba(255, 176, 74, 0.08); border: 1px solid rgba(255, 176, 74, 0.25); font-size: 13px; }
+.lm-tb button.picked { border-color: #ffb04a; color: #ffd890; }
+@media (max-width: 900px) { .lm-pats { grid-template-columns: repeat(2, 1fr); } }

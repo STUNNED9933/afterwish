@@ -144,6 +144,13 @@ export const BIOMES = {
     edge: { kind: 'cliff', species: [S('crystal', { color: '#a8c8f0', seed: 105 }), S('iceRock', { seed: 106 })] },
   },
   // (1.10) the Pale Keep: Votum's white stone, coming apart into thread
+  // (1.11) the Seam: Votum's last day held still. Pale stone, brass, and fire caught mid-flicker.
+  seam: {
+    trees: [S('pillar', { stone: '#e2d8c6', moss: '#d8a24a', seed: 41 }, 3), S('dead', { bark: '#3a2c22', ember: '#ffb04a', seed: 42, tall: 1.0 }, 2)],
+    rocks: [S('ruinWall', { stone: '#ddd2bc', mortar: '#d8a24a', moss: '#efe6d4', seed: 43 }, 3), S('boulder', { stone: '#cfc6b4', top: '#f2e8d4', topAmt: 0.6, flat: 0.62, seed: 44 }, 1)],
+    decor: [S('embers', {}, 2), S('ashPile', {}, 1), S('smallCrystals', { color: '#ffd890' }, 1)], decorDensity: 0.03,
+    edge: { kind: 'void', species: [S('floating', { stone: '#ddd2bc', crystal: '#ffc870', seed: 110 })] },
+  },
   pale: {
     trees: [S('pillar', { stone: '#ece6ee', moss: '#b08aff', seed: 31 }, 3), S('glassSpire', { glass: '#e6d4ff', stone: '#ece6ee', seed: 32 }, 1)],
     rocks: [S('ruinWall', { stone: '#eee8ec', mortar: '#b08aff', moss: '#f8f4f8', seed: 33 }, 3), S('boulder', { stone: '#f0ecf0', top: '#ffffff', topAmt: 0.7, flat: 0.62, seed: 34 }, 1)],

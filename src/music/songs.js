@@ -201,6 +201,18 @@ export const SONGS = {
   },
   // (1.10) The Pale Keep: the naming-day tune again, in the hero's own home, as a music box gone wrong. The same
   // melody over minor chords, a bell for the box, a harp turning under it, and the last line falling to D, not F.
+  // (1.11) The Seam: the music box from the Pale Keep, wound down and held between two notes. A minor, slow, ticking.
+  seam: {
+    name: 'Between Two Seconds', bpm: 60,
+    style: { lead: 'bell', pad: 'strings', arp: 'harp16', arpInst: 'bell', bass: 'half', stabs: false, drums: null },
+    chords: ['Am', 'E/G#', 'F', 'C', 'Dm', 'Am', 'B7', 'E', 'Am', 'G', 'F', 'C', 'Dm', 'E', 'F', 'E'],
+    melody: [
+      'E5:8 C5:4 A4:4', 'B4:6 G#4:2 E4:8', 'A4:4 C5:4 F5:8', 'E5:6 D5:2 C5:8',
+      'D5:4 F5:4 A5:6 G5:2', 'E5:8 r:8', 'D#5:4 F#5:4 B5:6 A5:2', 'G#5:12 r:4',
+      'A5:8 E5:4 C5:4', 'B4:4 D5:4 G5:8', 'F5:6 E5:2 C5:8', 'E5:4 D5:4 C5:8',
+      'D5:6 E5:2 F5:4 A5:4', 'G#5:8 E5:8', 'A5:4 F5:4 D5:4 C5:4', 'B4:12 r:4',
+    ],
+  },
   pale: {
     name: 'The Naming Day (the box)', bpm: 64,
     style: { lead: 'bell', pad: 'strings', arp: 'harp16', arpInst: 'bell', bass: 'half', stabs: false, drums: null },
@@ -403,7 +415,7 @@ export const MAP_SONG = {
   town: 'haven', forest: 'greenwood', meadow: 'l_hounds', swamp: 'fen', ash: 'ridge', keep: 'keep', // (1.7) meadow: Lacuna's Brightwater
   frost: 'frost', desert: 'dunes', fungal: 'hollow', storm: 'spire', volcano: 'maw', astral: 'sanctum', glass: 'asterfell',
   // the Deep (0.54): the mountain's own songs, from far below
-  deepash: 'maw', drowned: 'fen', rootdeep: 'hollow', choir: 'sanctum', quiet: 'starwell', pale: 'pale', // (1.10) the Pale Keep's music box
+  deepash: 'maw', drowned: 'fen', rootdeep: 'hollow', choir: 'sanctum', quiet: 'starwell', pale: 'pale', seam: 'seam', // (1.11) the Seam; (1.10) the Pale Keep's music box
   caelum: 'asterfell', // (0.64) the Granted: the Queen's city's gold, played high
 };
 /** Each arena boss brings a theme of its own. */
@@ -413,7 +425,7 @@ export const MAP_ID_SONG = { skyroad: 'skyroad', answers: 'answers', wants: 'wan
   // (1.7) Chapter 2: Lacuna's own themes (lacuna-songs.js), now heard in this game
   glade: 'l_glade', sunmere: 'l_sunmere', brightwater: 'l_hounds', cairnfold: 'l_hounds', watchtower: 'l_tower', tear: 'l_glade', ashden: 'l_tower', ashcourt: 'l_tower', brokencircle: 'l_tower', palekeep: 'pale', throne: 'pale', archive: 'drowned' }; // (1.10) Act II // (1.8) Beyond's
 /** (0.72) The song for a boss fight on an ordinary map, by the boss (and its kind). */
-export const FIGHT_SONG = { herald: 'ordeal', asker: 'ordeal', stillness: 'stillness', boss: 'keep', boss2: 'maw', boss3: 'spire', vesper: 'l_vesper', cairnlord: 'l_fight', circlekeeper: 'l_fight', ashmother: 'l_fight', ondra: 'l_vesper', lookback: 'l_vesper', seneschal: 'l_fight', regent: 'l_vesper' }; // (1.7) and Lacuna's
+export const FIGHT_SONG = { herald: 'ordeal', asker: 'ordeal', stillness: 'stillness', boss: 'keep', boss2: 'maw', boss3: 'spire', vesper: 'l_vesper', cairnlord: 'l_fight', circlekeeper: 'l_fight', ashmother: 'l_fight', ondra: 'l_vesper', lookback: 'l_vesper', seneschal: 'l_fight', regent: 'l_vesper', clockless: 'stillness', threadbearer: 'l_vesper' }; // (1.7) and Lacuna's
 /** (0.72) For kinds of boss with no song of their own: the Granted, and the Primordials. */
 export const fightSong = (def, type) => FIGHT_SONG[type] || (def.granted ? 'granted' : def.primordial ? 'primordial' : null);
 

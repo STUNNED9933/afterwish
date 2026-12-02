@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Chapter 2, Act III: The Seam (1.11.0)
+
+Maelis took a thread of you through the door behind the throne. It was your Step. The door won't shut while it's on the other side, so the Hounds go through, into **the Seam**: Votum's last day, held still moment by moment. Eight main quests follow the Regent (from Sorrel, Rowan, Ilse, Juni, Thessaly and Corve), plus **Mended** (Ilse) and the repeatable **Stopped Clocks** (Corve).
+
+- **Two maps.** *The Seam* (behind the Unspun Throne), with the Stilled (courtiers who move in held moments: still, then a lurch), Hourglass Sentinels and Spindle Knights; and *The Last Moment*, for the act's last fight. New look (pale stone, brass, fire caught mid-flicker) and a new song, *Between Two Seconds*.
+- **The Clockless.** Its attacks don't land when they're made. They wait on the floor, filling, until its **tick** (every 5 s), and then all land at once. Read the whole floor and find the gap. Right after each tick it has to wind itself back up: for 1.5 s it starts nothing and **takes 40% more damage**. The Hourglass Sentinels keep a smaller tick of their own, so you learn it first.
+- **Maelis, Thread-Bearer.** With your thread she can **stop time on you**: you can't move while she marks cuts around you, and they land a moment after time restarts. **Parry as it restarts** to turn them all (a parry pressed in the last moment of the hold is kept). Or, with a full gauge, **press V inside her stopped moment**: you Step, and her cuts never land. The screen greys while she holds it, and a V pulses when you can break it.
+- **Patterns (the Loom).** The same Thread kind on two skills gives its 2-pattern; on all four, its 4-pattern too. Shown in the Loom, green when on. For example: Keen +5% damage, then +15% to bosses; Swift −5% cooldowns, then each skill used takes 0.3 s off the others; Echo repeats at 55%, then an echo can echo again.
+- **Mending (the Loom).** Three spare threads of one rarity (Common to Ancient) plus Skeins make one random thread of the next rarity, up to Immortal. Eternal still only drops.
+- **The Step to 75.** Thread-Bearer lifts the cap from 50 to 75, with two new milestones: **Afterstep** (60: for 4 s after a Step, skills come back 50% faster) and **Twice** (75: the Step's cuts land twice, the second at 40%). Level 75 is 705 seconds of measured boss damage per Step.
+- **New models** for the Clockless and the Hourglass Sentinel.
+- **Fixed:** feed messages that name a key (such as the tether's "cut it with V") showed the raw `<kbd>` tag. A clumsy loading tip about auto-scrap is clearer.
+
 ### The surge in events works as it says (1.10.5)
 
 - **"Hold V" in a Breach, meteor or shrine now reaches 14 m**, the same as Dimension Step; it was 9 m. From where people actually fought, V often found nothing near enough and seemed to do nothing.

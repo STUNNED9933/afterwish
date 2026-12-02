@@ -122,7 +122,7 @@ function start(hot = {}) {
     'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
     'T opens your talents; at level 10 you choose a subclass.',
     'Haven heals you. Stand in a blue portal to travel on.',
-    'Immortal and Eternal gear can be auto-scrapped never: tick them under Never scrap.',
+    'Auto-scrap never takes an Immortal, a set piece or a locked piece. Tick a rarity under Never scrap to keep it safe too.',
     'Beat all four Granted in Caelum and the crack on the Verge opens: Chapter 2.',
   ]);
   const arrive = (title, { min = 500, max = 9000 } = {}) => {
@@ -7062,6 +7062,41 @@ function start(hot = {}) {
         break;
       case 'cageRise':
         sfx.slam && sfx.slam();
+        break;
+      // (1.11) Act III: the Clockless's tick, Maelis's Stolen Step, and Mending
+      case 'tick':
+        sfx.tick();
+        break;
+      case 'blink':
+        sfx.blink();
+        break;
+      case 'stolenStart': {
+        sfx.slow();
+        let veil = document.getElementById('stolen-veil');
+        if (!veil) { veil = document.createElement('div'); veil.id = 'stolen-veil'; document.body.appendChild(veil); }
+        veil.className = 'on' + (ev.gauge ? ' v' : '');
+        clearTimeout(veil._t);
+        veil._t = setTimeout(() => (veil.className = ''), ev.hold * 1000 + 300);
+        hud.feedText(ev.gauge ? 'Time stops. Press <kbd>V</kbd> now to Step inside it, or parry as it restarts!' : 'Time stops. Parry the moment it restarts!');
+        break;
+      }
+      case 'stolenEnd':
+      case 'stolenBroken': {
+        const veil = document.getElementById('stolen-veil');
+        if (veil) veil.className = '';
+        if (ev.type === 'stolenEnd') { sfx.parryStart(); break; }
+        sfx.eternal();
+        hud.feedText('You Step inside her stopped moment. Her cuts never land.');
+        break;
+      }
+      case 'threadMended':
+        sfx.upgrade();
+        hud.feedText(`Mended: ${threadName({ k: ev.k, k2: ev.k2, r: ev.r }, RARITIES[ev.r].name)} (−${ev.cost.toLocaleString()} Skeins).`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'loomMendNo':
+        sfx.denied();
+        hud.feedText(ev.why === 'skein' ? `Mending needs ${ev.need.toLocaleString()} Skeins (you have ${ev.have.toLocaleString()}).` : 'Mending takes three spare, unlocked threads of the same rarity.');
         break;
       case 'tether':
         sfx.denied();

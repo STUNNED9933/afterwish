@@ -105,6 +105,11 @@ export const CREATURES = {
   seneschal: { model: 'b_herald', height: 3.3, tint: 0xece4f6, glow: [0.26, 0.16, 0.44], kinds: { whoasks: 'cast', unravel: 'cast', doors: 'cast', court: 'bow' } },
   // Maelis, the Regent of Ash: her own model (Tripo run 46752137537, Vesper's clips copied onto her rig)
   regent: { model: 'l_maelis', height: 2.25, glow: [0.12, 0.05, 0.01], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', due: 'cast', leash: 'cast', unspun: 'cast', fivefold: 'cast', ashfall: 'cast', knights: 'cast', lunge: 'cast', leap: 'cast' } },
+  // (1.11) Act III: the Seam. Votum's court held still, its sentinels, the Clockless, and Maelis with the stolen thread
+  stilled: { model: 'e_husk', height: 1.95, tint: 0xd8cfc0, glow: [0.22, 0.16, 0.06] },
+  hourglass: { model: 'e_hourglass', height: 2.7, dark: 0.8, kinds: { sand: 'cast' } }, // its own model (Tripo run 46856455673)
+  clockless: { model: 'b_clockless', height: 4.4, dark: 0.75, kinds: { around: 'cast', line: 'cast', scatter: 'cast', stillring: 'cast', held: 'cast', sweep: 'slash' } }, // its own model (Tripo run 46856455673)
+  threadbearer: { model: 'l_maelis', height: 2.25, glow: [0.22, 0.14, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', fan: 'cast', stolen: 'cast', due: 'cast', leash: 'cast', fivefold: 'cast', ashfall: 'cast', lunge: 'cast', leap: 'cast' } },
 };
 /** Haven's people. */
 export const PEOPLE = {
@@ -147,7 +152,7 @@ export const PEOPLE = {
 
 // The models that ship (assets/models/<id>.glb). A type whose model is not here yet keeps its
 // hand-built body, without asking the server for a file that is not there.
-export const SHIPPED = new Set(['b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis']); // (1.10) Maelis
+export const SHIPPED = new Set(['b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
 for (const t of [CREATURES, PEOPLE]) for (const k in t) if (!SHIPPED.has(t[k].model)) delete t[k];
 /** (0.88) The villagers' models (the keep's walkers). */
 export const VILLAGER_PEOPLE = Object.keys(PEOPLE).filter((k) => k.startsWith('v_'));

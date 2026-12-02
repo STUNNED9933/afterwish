@@ -12,8 +12,8 @@ export const THREAD_RARITY_MAX = 7;
 export const STEP = {
   base: 30, // seconds of your boss damage in a Step, at level 0 (CONFIG.LIMIT.bossSecs)
   per: 0.3, // and this much more of it for each level (level 50: 30 * 16 = 480 s)
-  max: 50, // the most there is (the story's cap is lower until the Regent falls)
-  capBy: [['l2_seneschal', 20], ['l2_regent', 50]], // the cap, by Act II's story
+  max: 75, // the most there is (the story's cap is lower until Act III ends)
+  capBy: [['l2_seneschal', 20], ['l2_regent', 50], ['l3_maelis', 75]], // the cap, by Chapter 2's story (Act III: 75)
   costBase: 15, // Skeins for level 1 is 15 * 1.1; each level after costs 10% more (rounded)
   costGrow: 1.1,
   milestones: [
@@ -22,6 +22,8 @@ export const STEP = {
     { at: 30, id: 'held', name: 'The Held Moment', desc: 'a boss stays held, still, for 1.5 s after the Step' },
     { at: 40, id: 'quick2', name: 'Quickened Again', desc: 'the gauge fills a further 25% faster' },
     { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'the Step reaches every foe within 30 m, with no limit on how many' },
+    { at: 60, id: 'after', name: 'Afterstep', desc: 'for 4 s after a Step, your skills come back 50% faster' }, // (1.11) Act III
+    { at: 75, id: 'twice', name: 'Twice', desc: 'the Step\'s cuts land twice (the second at 40%)' },
   ],
 };
 
@@ -173,3 +175,48 @@ export function wovenSums(p) {
 export function threadName(t, rarityName) {
   return `${rarityName} ${THREADS[t.k].name}${t.k2 ? `-and-${THREADS[t.k2].name}` : ''} Thread`;
 }
+
+// =========================================================================================
+// (1.11) Chapter 2, Act III (docs/design/chapter-2-act-iii.md): Patterns and Mending
+// =========================================================================================
+
+/**
+ * Patterns: set bonuses. A kind counts once for each skill with at least one thread of it woven (an Eternal's second
+ * kind too): on 2 skills, its 2-pattern; on all 4, its 4-pattern as well.
+ */
+export const PATTERNS = {
+  keen: { two: '+5% damage (all of it)', four: '+15% damage to bosses' },
+  swift: { two: '−5% cooldowns (all four skills)', four: 'each skill you use takes 0.3 s off the others\' cooldowns' },
+  wide: { two: '+8% reach and size (all four skills)', four: 'your skill hits slow for 1 s (20%)' },
+  sure: { two: '+5 crit chance', four: '+25% crit damage' },
+  kindle: { two: 'the gauge fills 15% faster', four: 'Dimension Step lands 25% harder' },
+  echo: { two: 'echoes repeat at 55% (not 40%)', four: 'an echo can echo once more' },
+  ruin: { two: '+8% against elites and bosses', four: 'bosses below 30% health take +20%' },
+  sever: { two: '+5 most stacks', four: 'a fray never fades while the fight lasts' },
+};
+/** How many skills carry each kind: { keen: 2, echo: 1, ... }. */
+export function patternCounts(p) {
+  const byId = new Map((p.threads || []).map((t) => [t.id, t]));
+  const out = {};
+  for (const s of ['q', 'w', 'e', 'r']) {
+    const kinds = new Set();
+    for (const id of (p.woven && p.woven[s]) || []) {
+      const t = byId.get(id);
+      if (!t) continue;
+      kinds.add(t.k);
+      if (t.k2) kinds.add(t.k2);
+    }
+    for (const k of kinds) out[k] = (out[k] || 0) + 1;
+  }
+  return out;
+}
+/** The patterns on: { keen: 2, echo: 4, ... } (2 or 4). */
+export function patternsOn(p) {
+  const c = patternCounts(p), on = {};
+  for (const k in c) if (c[k] >= 2) on[k] = c[k] >= 4 ? 4 : 2;
+  return on;
+}
+
+/** Mending: three of a rarity (Common to Ancient) and these Skeins make one of the next. */
+export const MEND = [20, 40, 80, 160, 320, 640];
+export const MEND_MAX = 5; // Ancient + Ancient + Ancient → Immortal; Eternal only ever drops

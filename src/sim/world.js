@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
+import { patternsOn, MEND, MEND_MAX, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
@@ -822,6 +822,14 @@ export class World {
         if (t.wide) { m[sl + 'Radius'] = (m[sl + 'Radius'] || 1) * (1 + t.wide / 100); m[sl + 'Range'] = (m[sl + 'Range'] || 1) * (1 + t.wide / 100); }
         (m.threadFx || (m.threadFx = {}))[sl] = t;
       }
+      // (1.11) Patterns: the same kind on 2 skills, and on all 4 (sim/loom.js PATTERNS)
+      const pat = patternsOn(this.player);
+      m.patterns = pat;
+      if (pat.keen) m.adPct += 0.05;
+      if (pat.swift) for (const sl of SLOT4) m[sl + 'Cd'] = (m[sl + 'Cd'] ?? 1) * 0.95;
+      if (pat.wide) for (const sl of SLOT4) { m[sl + 'Radius'] = (m[sl + 'Radius'] || 1) * 1.08; m[sl + 'Range'] = (m[sl + 'Range'] || 1) * 1.08; }
+      if (pat.sure) m.crit += 5;
+      if (pat.sure === 4) m.critMult += 0.25;
     }
     this.mods = m;
   }
@@ -1092,6 +1100,7 @@ export class World {
       else if (c.type === 'loomUnweave') this.loomUnweave(Math.floor(Number(c.id)));
       else if (c.type === 'loomUnravel') this.loomUnravel(c.ids);
       else if (c.type === 'loomLock') this.loomLock(Math.floor(Number(c.id)));
+      else if (c.type === 'loomMend') this.loomMend(c.ids); // (1.11)
       else if (c.type === 'keepDismiss') this.keepDismiss(c.id);
       else if (c.type === 'keepBless') this.keepBless(c.id);
       else if (c.type === 'keepTrade') this.keepTrade(c.dir, c.n); // (0.96) n lots at once
@@ -1111,6 +1120,12 @@ export class World {
         if (this.ring) this.ring.hold = false; // (0.59) pushing on
       }
       if (p.dead) continue;
+      if (p.heldT > 0) {
+        // (1.11) held in Maelis's stopped moment: nothing, except V with a full gauge (it breaks the moment)
+        if (c.type === 'limit' && (p.limit || 0) >= 100 && this.limitOpen()) this.stolenBreak();
+        else if (c.type === 'parry' && p.heldT < 0.35) p.heldParry = true; // pressed just before it restarts: parry the instant it does
+        continue;
+      }
       if (p.lockT > 0) {
         if (c.type === 'parry') this.breakLock(c.seen); // (0.64) the only way out of a Mind-Lock
         continue;
@@ -2573,6 +2588,7 @@ export class World {
     }
 
     p.cd[slot] = this.abilityCooldown(slot);
+    if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
     if (slot === 'q' && m.bloodQcd && p.bloodied) p.cd.q *= 0.5; // Bloodreaver
     if (m.bloodCost > 0 && !this.recasting && (slot === 'q' || slot === 'w')) {
@@ -3702,7 +3718,7 @@ export class World {
       while (q.length && q[0].at <= this.time) {
         const it = q.shift();
         const e = this.enemyById(it.id);
-        if (e && !e.dead) this.hitEnemy(e, Math.max(1, it.dmg), { source: 'echo', echo: true, raw: true, canCrit: false });
+        if (e && !e.dead) this.hitEnemy(e, Math.max(1, it.dmg), { source: 'echo', echo: true, echoSlot: it.slot, echoDepth: it.depth || 0, raw: true, canCrit: false });
       }
     }
     if (this.player.tether) this.stepTether(dt); // (1.10)
@@ -3711,7 +3727,7 @@ export class World {
       const p = this.player;
       p.limitFight -= dt;
       if ((p.limit || 0) < 100 && !p.dead) {
-        p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.perSec * dt * stepGauge(p.stepLv)); // (1.10) faster with the Step's level
+        p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.perSec * dt * this.gaugeRate()); // (1.10) faster with the Step's level
         if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
       }
     }
@@ -3737,7 +3753,8 @@ export class World {
 
     // Slipstream on a Rogue or Mage: cooldowns run 60% faster while it lasts.
     const cdRate = (p.slipT > 0 && this.mods.slipstream && CASTER_CLASSES.has(this.cls) ? 1 + 0.6 * this.pot('slipstream') : 1) * (p.possess && p.ascendT > 0 ? 2 : 1); // (0.98) Ascension
-    for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt * cdRate);
+    if (p.afterT > 0) p.afterT -= dt; // (1.11) Afterstep: skills come back 50% faster for a while after a Step
+    for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt * cdRate * (p.afterT > 0 && SLOT4.has(k) ? 1.5 : 1));
     if (p.fangT > 0) p.fangT -= dt;
     p.idleT = (p.idleT || 0) + dt; // reset by any input (applyCommands)
     // Lifesteal budget (0.32): it fills at LIFESTEAL_RATE of max health a second, holding one second's worth.
@@ -3758,6 +3775,20 @@ export class World {
     // 25 times over, uncapped, see hitEnemy), not by waiting.
     if (p.frenzyOn && !(this.kit.r && this.kit.r.type === 'frenzy')) p.frenzyOn = false; // no longer a Berserker (a respec)
     if (!p.dead && this.oathLeech(p) && p.hp > p.stats.maxHp * OATH.hpCap) p.hp = p.stats.maxHp * OATH.hpCap;
+    if (p.heldT > 0) {
+      // (1.11) held in Maelis's stopped moment: still, until it restarts (then parry!)
+      p.heldT -= dt;
+      p.moveTarget = null;
+      p.atkWind = 0;
+      p.barrage = null;
+      if (p.heldT <= 0) {
+        p.heldT = 0;
+        this.emit('stolenEnd', { x: p.x, z: p.z });
+        if (p.heldParry) p.heldParryAt = this.time + 0.12; // a parry held over: it rises with the cuts (they land 0.3 s after the restart, like any cue)
+        p.heldParry = false;
+      } else return;
+    }
+    if (p.heldParryAt && this.time >= p.heldParryAt) { p.heldParryAt = 0; this.tryParry(); }
     if (p.lockT > 0) {
       // Mind-Locked (0.64): nothing but a parry press (applyCommands) until it ends or breaks.
       const L = CONFIG.MIND_LOCK;
@@ -4333,7 +4364,7 @@ export class World {
         }
         this.emit('parry', { perfect, x: p.x, z: p.z, srcId: src ? src.id : null, projectile: !!proj });
         if ((p.limit || 0) < 100 && this.limitOpen()) {
-          p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.parry * (perfect ? 1.5 : 1) * stepGauge(p.stepLv)); // (1.8) Dimension Step's gauge
+          p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.parry * (perfect ? 1.5 : 1) * this.gaugeRate()); // (1.8) Dimension Step's gauge
           if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
         }
         this.addReckoning(1);
@@ -4932,6 +4963,79 @@ export class World {
     return !!st && (st.s === 'done' || st.s === 'ready');
   }
 
+  /** (1.11) The Clockless's tick: every `tick` seconds, and everything it marked lands with it. */
+  stepTick(e) {
+    if (e.tickAt == null) e.tickAt = this.time + e.def.tick;
+    if (this.time < e.tickAt) return;
+    e.tickAt += e.def.tick;
+    if (e.def.boss) {
+      // (1.11) it rewinds after letting everything go: open for a moment (and it starts nothing new)
+      e.rewindT = 1.5;
+      e.atkCd = Math.max(e.atkCd || 0, 1.5);
+    }
+    this.emit('tick', { id: e.id, x: e.x, z: e.z, next: e.def.tick, rewind: !!e.def.boss });
+  }
+  /** (1.11) Marks that land on the next tick (or the one after, if the next is too close to see coming). */
+  markMoments(e, atk, p) {
+    const tick = e.def.tick || 6;
+    if (e.tickAt == null) e.tickAt = this.time + tick;
+    let wait = e.tickAt - this.time;
+    if (wait < 0.9) wait += tick;
+    const R = atk.radius || 2, pts = [];
+    if (atk.pattern === 'around') {
+      pts.push([p.x, p.z]);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + this.rng(); pts.push([p.x + dCos(a) * 3.8, p.z + dSin(a) * 3.8]); }
+    } else if (atk.pattern === 'line') {
+      const a = dAtan2(p.z - e.z, p.x - e.x);
+      for (let i = 0; i < 7; i++) pts.push([e.x + dCos(a) * (2.5 + i * 3), e.z + dSin(a) * (2.5 + i * 3)]);
+    } else {
+      for (let i = 0; i < 5; i++) pts.push([p.x + (this.rng() - 0.5) * 12, p.z + (this.rng() - 0.5) * 12]);
+    }
+    for (const [x, z] of pts) {
+      const c = this.clampToArena(x, z, R);
+      this.falls.push({ x: c.x, z: c.z, r: R, t: 0, dur: wait, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(1.0) / 2 });
+    }
+    this.emit('marked', { id: e.id, n: pts.length, at: wait });
+  }
+  /**
+   * (1.11) The Stolen Step. The hero is held (no moving, no skills) for `hold` seconds while Maelis steps round them
+   * and leaves cuts that land a moment after time restarts. Parry as it restarts and every cut is turned; with a full
+   * gauge, V inside her stopped moment breaks it (stolenBreak): her cuts never land, and you Step.
+   */
+  stolenStep(e, atk, p) {
+    if (p.dead || p.limitT > 0) return;
+    const hold = atk.hold || 1.3;
+    p.heldT = hold;
+    p.heldBy = e.id;
+    p.moveTarget = null;
+    p.dash = null;
+    // she steps to the far side of you
+    const a = dAtan2(p.z - e.z, p.x - e.x);
+    const to = this.clampToArena(p.x + dCos(a) * 4, p.z + dSin(a) * 4, e.radius);
+    this.emit('blink', { id: e.id, x: e.x, z: e.z, tx: to.x, tz: to.z, fx: 'gold' });
+    e.x = to.x;
+    e.z = to.z;
+    const n = atk.cuts || 5;
+    for (let i = 0; i < n; i++) {
+      const ca = (i / n) * TAU, rr = i === 0 ? 0 : 2.2;
+      this.falls.push({ x: p.x + dCos(ca) * rr, z: p.z + dSin(ca) * rr, r: atk.radius || 1.6, t: 0, dur: hold + 0.3, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(1.5) / n, parry: true, stolen: true });
+    }
+    const h = this.heroes.find((x) => x.player === p);
+    p.heldParry = false;
+    this.emit('stolenStart', { id: e.id, hold, x: p.x, z: p.z, gauge: (p.limit || 0) >= 100, hero: h ? h.pid : 0 });
+  }
+  /** (1.11) V with a full gauge, inside the Stolen Step: her cuts are gone, time is yours, and you Step. */
+  stolenBreak() {
+    const p = this.player;
+    const gone = this.falls.filter((f) => f.stolen && f.srcId === p.heldBy);
+    const teles = new Set(gone.map((f) => f.tele).filter(Boolean));
+    if (teles.size) this.telegraphs = this.telegraphs.filter((x) => !teles.has(x));
+    this.falls = this.falls.filter((f) => !gone.includes(f));
+    p.heldT = 0;
+    this.emit('stolenBroken', { x: p.x, z: p.z });
+    this.limitBreak();
+  }
+
   /** (1.10.3) A ring of walls round (x, z): solid while they stand; the floor inside erupts `fuse` seconds after. */
   raiseCage(e, atk, x, z) {
     const R = atk.radius, n = Math.max(10, Math.round((TAU * R) / 1.45)), pr = 0.62;
@@ -5112,6 +5216,7 @@ export class World {
     // time starts again: every cut, on every string, at once
     p.limitT = 0;
     this.stopT = 0;
+    if (stepHas(p.stepLv, 'after')) p.afterT = 4; // (1.11) Afterstep
     const hits = [];
     // each cut: a share of your hardest-hitting skill (so skill ranks, Beyond's too, make it hit harder)
     let best = p.stats.ad;
@@ -5129,8 +5234,10 @@ export class World {
         // (1.9.47) anything that is not a boss is cut down, on every tier, Nightmare too
         this.hitEnemy(e, Math.max(1, e.hp + (e.shield || 0)), { source: 'limit', limit: true, canCrit: false, raw: true, execute: true });
       } else {
-        const cut = (bossRate * stepSecs(P.stepLv)) / L.cuts; // (1.10) longer with each level the Loom gives it
+        const pat = this.mods.patterns || {};
+        const cut = (bossRate * stepSecs(P.stepLv) * (pat.kindle === 4 ? 1.25 : 1)) / L.cuts; // (1.10) longer with each level the Loom gives it; (1.11) Kindle's 4-pattern
         for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut, { source: 'limit', limit: true, canCrit: false, raw: true });
+        if (stepHas(P.stepLv, 'twice')) for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut * 0.4, { source: 'limit', limit: true, canCrit: false, raw: true }); // (1.11) Twice
         if (!e.dead && stepHas(P.stepLv, 'held')) this.stun(e, 1.5); // (1.10) The Held Moment
       }
       if (e.dmgFrom && e.dmgFrom[this.cur.pid] != null) e.dmgFrom[this.cur.pid] += L.dur; // (its damage a minute: the stopped moment doesn't count)
@@ -5711,6 +5818,10 @@ export class World {
         st.n = 1;
       } else if (kind === 'weave' && g.weave) {
         // (1.10) the Loom: a thread woven onto a skill
+        hit = true;
+        st.n = 1;
+      } else if ((kind === 'pattern' && g.pattern) || (kind === 'mend' && g.mend)) {
+        // (1.11) a Pattern on; a thread mended
         hit = true;
         st.n = 1;
       } else if (kind === 'read' && (g.read || g.sign || g.signs)) {
@@ -8023,6 +8134,7 @@ export class World {
     this.recalcMods();
     this.emit('threadWoven', { id, slot, k: t.k, r: t.r });
     this.questEvent('weave');
+    if (Object.values(this.mods.patterns || {}).some((n) => n >= 2)) this.questEvent('pattern'); // (1.11)
   }
   loomUnweave(id) {
     const p = this.player;
@@ -8050,6 +8162,38 @@ export class World {
     const t = (this.player.threads || []).find((x) => x.id === id);
     if (t) { t.lock = !t.lock; this.emit('threadLock', { id, lock: t.lock }); }
   }
+  /** (1.11) How fast Dimension Step's gauge fills: the Step's own level, and Kindle's 2-pattern. */
+  gaugeRate() {
+    const pat = this.mods && this.mods.patterns;
+    return stepGauge(this.player.stepLv) * (pat && pat.kindle ? 1.15 : 1);
+  }
+  /** (1.11) Mending: three spare threads of one rarity (to Ancient) and Skeins make one of the next. */
+  loomMend(ids) {
+    const p = this.player;
+    const L = p.loom;
+    if (!L || !L.open || !(L.mend || this.loomMendOpen())) return;
+    const want = [...new Set((Array.isArray(ids) ? ids : []).map((x) => Math.floor(Number(x))))];
+    const woven = new Set(Object.values(p.woven || {}).flat());
+    const ts = want.map((id) => p.threads.find((t) => t.id === id)).filter((t) => t && !woven.has(t.id) && !t.lock);
+    if (ts.length !== 3 || ts.some((t) => t.r !== ts[0].r) || ts[0].r > MEND_MAX) return this.emit('loomMendNo', { why: 'three' });
+    const r = ts[0].r, cost = MEND[r];
+    if (p.skein < cost) return this.emit('loomMendNo', { why: 'skein', need: cost, have: p.skein });
+    p.skein -= cost;
+    const gone = new Set(ts.map((t) => t.id));
+    p.threads = p.threads.filter((t) => !gone.has(t.id));
+    const w = [0, 0, 0, 0, 0, 0, 0, 0];
+    w[r + 1] = 1;
+    const t = rollThread(() => this.rng(), p.threadN++, { floor: r + 1, weights: w });
+    p.threads.push(t);
+    this.emit('threadMended', { id: t.id, k: t.k, k2: t.k2, r: t.r, cost });
+    this.questEvent('mend');
+  }
+  /** (1.11) Mending opens with Act III's Patterns quest. */
+  loomMendOpen() {
+    const st = this.player.quests && this.player.quests.l3_patterns;
+    return !!st && (st.s === 'done' || st.s === 'ready' || st.s === 'active');
+  }
+
   /** A thread found (`kind` a key of THREAD_DROP); a full bag unravels the least of them. */
   giveThread(kind, x, z, sure = false) {
     const p = this.player, D = THREAD_DROP[kind];
@@ -8079,7 +8223,8 @@ export class World {
     if (this.mode !== 'explore' || this.trial || e.def.summon || e.noLoot) return;
     const M = this.map && MAPS[this.map.id];
     const nmBoss = e.def.boss && this.worldTier() === NIGHTMARE_TIER && p.loom && p.loom.open;
-    if (e.type === 'regent') { this.giveSkein(SKEIN_DROP.regent, e.x, e.z); this.giveThread('regent', e.x, e.z); return; }
+    if (e.type === 'regent' || e.type === 'threadbearer') { this.giveSkein(SKEIN_DROP.regent * (e.type === 'threadbearer' ? 2 : 1), e.x, e.z); this.giveThread('regent', e.x, e.z); return; } // (1.11) Thread-Bearer: twice the Skeins
+    if (e.type === 'clockless') { this.giveSkein(SKEIN_DROP.regent, e.x, e.z); this.giveThread('regent', e.x, e.z); return; } // (1.11)
     if (e.type === 'seneschal') { this.giveSkein(SKEIN_DROP.boss, e.x, e.z); this.giveThread('boss', e.x, e.z); return; }
     if (nmBoss) { this.giveSkein(SKEIN_DROP.nightmare, e.x, e.z); this.giveThread('nightmare', e.x, e.z); return; }
     if (!M || !M.act2) return;
@@ -11596,6 +11741,12 @@ export class World {
       tele.offset = 0;
       tele.x = e.atX = p.x;
       tele.z = e.atZ = p.z;
+    } else if (atk.shape === 'mark' || atk.shape === 'stolenstep') {
+      // (1.11) the Clockless marks the floor (it lands on its tick); Maelis lifts the stolen thread
+      tele.kind = 'ring';
+      tele.radius = 3.4;
+      tele.inner = 2.6;
+      tele.offset = 0;
     } else if (atk.shape === 'spiral') {
       // (1.10.3) a ring round it: the volley turns out of it for a few seconds
       tele.kind = 'ring';
@@ -11730,7 +11881,7 @@ export class World {
         }
         this.use(h);
         if (f.doom) this.hitPlayer(0, { doom: f.doom, src });
-        else this.hitPlayer(f.dmg, src ? { parryable: false, src, lock: f.lock || 0, need: f.need || 0, blowPct: f.blowPct || 0 } : { parryable: false, proj: { level: f.level, srcId: f.srcId }, lock: f.lock || 0, need: f.need || 0 });
+        else this.hitPlayer(f.dmg, src ? { parryable: !!f.parry, src, lock: f.lock || 0, need: f.need || 0, blowPct: f.blowPct || 0 } : { parryable: false, proj: { level: f.level, srcId: f.srcId }, lock: f.lock || 0, need: f.need || 0 });
       }
       this.use(was);
       if (f.doom) {
@@ -11794,6 +11945,12 @@ export class World {
         this.falls.push({ x: at.x, z: at.z, r: atk.radius, t: -half * Lt.gap, dur: atk.fall, dmg: atk.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: atk.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: share, lattice: true });
       }
       this.emit('unravel', { id: e.id, x: p.x, z: p.z, n, cell: c, fx: atk.fx || null });
+    } else if (atk.shape === 'mark') {
+      // (1.11) held moments: marks on the floor that wait for the Clockless's tick, every one landing together
+      this.markMoments(e, atk, p);
+    } else if (atk.shape === 'stolenstep') {
+      // (1.11) Maelis stops time with your thread: you are held while she marks cuts round you, landing as time restarts
+      this.stolenStep(e, atk, p);
     } else if (atk.shape === 'cage') {
       // (1.10.3) walls rise in a ring round where you stood, and the floor inside goes after `fuse`: out before they
       // rise (a dash), or a dash through the eruption itself; spend the dash early and you are caught in it
@@ -12006,7 +12163,7 @@ export class World {
       // (1.8) Dimension Step's gauge: a share of your power with every hit, a little more on a boss
       const L = CONFIG.LIMIT;
       const tf = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) Kindle
-      p.limit = Math.min(100, (p.limit || 0) + Math.min(L.hitCap, (L.perHit * base) / Math.max(1, p.stats.ad)) * (e.def.boss ? 1 + L.boss : 1) * stepGauge(p.stepLv) * (tf && tf.kindle ? 1 + tf.kindle / 100 : 1));
+      p.limit = Math.min(100, (p.limit || 0) + Math.min(L.hitCap, (L.perHit * base) / Math.max(1, p.stats.ad)) * (e.def.boss ? 1 + L.boss : 1) * this.gaugeRate() * (tf && tf.kindle ? 1 + tf.kindle / 100 : 1));
       p.limitFight = L.combat;
       if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
     }
@@ -12075,6 +12232,13 @@ export class World {
       }
       if (im.wBurning > 0 && opts.source === 'w' && e.burnT > 0) dmg *= 1 + im.wBurning; // (0.70) Ember Brand
       if (tfx && tfx.ruin && (e.def.boss || e.elite)) dmg *= 1 + tfx.ruin / 100; // (1.10) Ruin
+      if (e.rewindT > 0) dmg *= 1.4; // (1.11) the Clockless rewinding: hit it on the tick
+      const pat = this.mods.patterns; // (1.11) Patterns
+      if (pat) {
+        if (pat.keen === 4 && e.def.boss) dmg *= 1.15;
+        if (pat.ruin && (e.def.boss || e.elite)) dmg *= 1.08;
+        if (pat.ruin === 4 && e.def.boss && e.hp < e.maxHp * 0.3) dmg *= 1.2;
+      }
       if (e.fray) {
         // (1.10) Sever: a boss frayed by your threads takes more from everything you do
         const fr = e.fray[this.cur.pid];
@@ -12083,8 +12247,9 @@ export class World {
       if (tfx && tfx.sever && e.def.boss && !opts.dot) {
         const fr = (e.fray || (e.fray = {}))[this.cur.pid] || (e.fray[this.cur.pid] = { n: 0, t: 0 });
         if (fr.t < this.time) fr.n = 0;
-        fr.n = Math.min(tfx.sever, fr.n + 1);
-        fr.t = this.time + 10;
+        const pat = this.mods.patterns || {};
+        fr.n = Math.min(tfx.sever + (pat.sever ? 5 : 0), fr.n + 1);
+        fr.t = this.time + (pat.sever === 4 ? 1e6 : 10); // (1.11) Sever's 4-pattern: it never fades while the fight lasts
       }
       if (im.oathDmg > 0 && this.frenzyActive(p)) dmg *= 1 + im.oathDmg; // (0.71.2) Oathsworn, Oathblood Signet
       if (im.qFar > 0 && opts.source === 'q' && dist(p.x, p.z, e.x, e.z) > 10) dmg *= 1 + im.qFar; // Bullseye Loop
@@ -12196,9 +12361,12 @@ export class World {
     }
     {
       const real = Math.min(dmg, Math.max(0, e.hp));
-      if (tfx && tfx.echo && !opts.echo && !opts.dot && real > 0 && this.rng() < tfx.echo / 100) {
-        // (1.10) Echo: the hit comes again, softer, half a second later
-        (p.echoQ || (p.echoQ = [])).push({ id: e.id, dmg: dmg * ECHO.share, at: this.time + ECHO.delay });
+      const pat = this.mods.patterns || {};
+      if (pat.wide === 4 && SLOT4.has(opts.source) && !e.def.boss) e.slowT = Math.max(e.slowT || 0, 1); // (1.11) Wide's 4-pattern
+      const echoOf = opts.echo ? this.mods.threadFx && this.mods.threadFx[opts.echoSlot] : tfx; // (1.11) an echo, echoing again (Echo's 4-pattern)
+      if (echoOf && echoOf.echo && (!opts.echo || (pat.echo === 4 && !(opts.echoDepth > 0))) && !opts.dot && real > 0 && this.rng() < echoOf.echo / 100) {
+        // (1.10) Echo: the hit comes again, softer, half a second later; (1.11) its 2-pattern: at 55%
+        (p.echoQ || (p.echoQ = [])).push({ id: e.id, dmg: dmg * (pat.echo ? 0.55 : ECHO.share), at: this.time + ECHO.delay, slot: opts.echo ? opts.echoSlot : opts.source, depth: opts.echo ? 1 : 0 });
         if (p.echoQ.length > 40) p.echoQ.shift();
       }
       // (1.9.29) for the damage-a-second measure: the most done to any one enemy this moment (a boss is one enemy;
@@ -12572,6 +12740,7 @@ export class World {
       }
       if (e.mirrorT > 0) e.mirrorT = Math.max(0, e.mirrorT - dt);
       if (e.spiral) this.stepSpiral(e, dt); // (1.10.3)
+      if (e.def.tick && !e.dead) this.stepTick(e); // (1.11) the Clockless
       if (e.wishedT > 0) {
         // Given what it wanted by a Wishling (0.39): stronger for a while.
         e.wishedT -= dt;
@@ -12597,6 +12766,7 @@ export class World {
         }
       }
       if (e.vulnT > 0) e.vulnT -= dt;
+      if (e.rewindT > 0) e.rewindT -= dt; // (1.11) the Clockless, rewinding after its tick
       if (e.slowT > 0) e.slowT -= dt;
       if (e.tauntT > 0) e.tauntT -= dt;
       if (e.exposedT > 0) e.exposedT -= dt;
@@ -12703,7 +12873,7 @@ export class World {
           }
           let mx = 0;
           let mz = 0;
-          let sp = e.def.speed * (e.slowT > 0 ? 1 - e.slow : 1) * (e.swift ? 1.4 : 1) * (e.move || 1);
+          let sp = e.def.speed * (e.slowT > 0 ? 1 - e.slow : 1) * (e.swift ? 1.4 : 1) * (e.move || 1) * (e.def.jerk ? (Math.floor(this.time * 1.25) % 2 ? 2.4 : 0) : 1); // (1.11) the Seam's held: still, then a lurch
           if (e.def.ai === 'ranged') {
             const [min, max] = e.def.band;
             if (d > max) {

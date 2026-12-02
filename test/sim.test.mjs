@@ -775,7 +775,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { buildMap, MAP_IDS } = await import('../src/sim/maps.js');
   const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
   // The data hangs together.
-  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where]))); }), QUEST_IDS.length + ' quests'); // (1.7) find: someone out in the world
+  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where]))); }), QUEST_IDS.length + ' quests'); // (1.7) find: someone out in the world
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
   check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
@@ -6846,7 +6846,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Chapter 2: the Tear stays shut until the Telling Glass', w.map.id === 'glade');
   // the whole of Acts I and II, in order: every quest opens only after the one before, and each has a giver who is in Sunmere
   const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
-  check('Chapter 2: twenty-one quests (Act I twelve, Act II nine), one after another, each from someone in Sunmere', chain.length === 21 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
+  check('Chapter 2: twenty-nine quests (Act I twelve, Act II nine, Act III eight), one after another, each from someone in Sunmere', chain.length === 29 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
   // Ilse is gone once the Tear is over; Thessaly comes once it is
   for (const id of chain.slice(0, chain.indexOf('l_vesper'))) p.quests[id] = { s: 'done', n: 1 };
   check('Chapter 2: before the Tear, Ilse is home and Thessaly is not yet', w.npcHere('ilse') && !w.npcHere('thessaly'));
@@ -7842,5 +7842,107 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const surged = w.events.some((e) => e.type === 'limitStart' && e.quick);
   const bursts = w.falls.filter((f) => f.srcId == null).length; // a Volatile burst has no source
   check('Breach surge (1.10.5): V reaches a foe 12 m away, and what it cuts down doesn\'t burst', surged && (foe.dead || foe.hp <= 0) && bursts === 0, `surged ${surged} dead ${foe.dead} bursts ${bursts}`);
+}
+{
+  // (1.11) Chapter 2, Act III: Patterns, Mending, the Step to 75, the Clockless's tick, Maelis's Stolen Step
+  const { geared: g3 } = await import('./balance.mjs');
+  const LM = await import('../src/sim/loom.js');
+  const w = new World({ seed: 31, mode: 'explore', cls: 'warrior', save: g3('warrior', 100, 6) });
+  const p = w.player;
+  const done = (id) => { p.quests[id] = { s: 'ready', n: 1 }; w.claimQuest(id); };
+  done('l2_seneschal'); done('l2_ink'); done('l2_regent');
+  check('Act III (1.11): the Step stops at 50 until Maelis, Thread-Bearer falls', p.loom.cap === 50);
+  done('l3_maelis');
+  check('...and Thread-Bearer takes it to 75 (Afterstep at 60, Twice at 75)', p.loom.cap === 75 && LM.stepHas(60, 'after') && !LM.stepHas(59, 'after') && LM.stepHas(75, 'twice') && LM.stepSecs(75) === 705);
+  // Patterns: Keen on two skills is on; three kinds on one skill is not a pattern
+  p.threads.push({ id: 501, k: 'keen', r: 3, v: 1 }, { id: 502, k: 'keen', r: 3, v: 1 }, { id: 503, k: 'sure', r: 3, v: 1 }, { id: 504, k: 'sure', r: 3, v: 1 }, { id: 505, k: 'sure', r: 3, v: 1 }, { id: 506, k: 'sure', r: 3, v: 1 });
+  const ad0 = w.mods.adPct, cr0 = w.mods.crit;
+  w.command({ type: 'loomWeave', id: 501, slot: 'q' }); w.runCommands();
+  check('...one skill with Keen is no Pattern', !w.mods.patterns.keen);
+  w.command({ type: 'loomWeave', id: 502, slot: 'w' }); w.runCommands();
+  check('...Keen on two skills: its 2-pattern, +5% damage', w.mods.patterns.keen === 2 && Math.abs(w.mods.adPct - ad0 - 0.05) < 1e-9, `${w.mods.adPct - ad0}`);
+  for (const [id, sl] of [[503, 'q'], [504, 'w'], [505, 'e'], [506, 'r']]) { w.command({ type: 'loomWeave', id, slot: sl }); w.runCommands(); }
+  check('...Sure on all four skills: both its patterns (+5 crit, +25% crit damage)', w.mods.patterns.sure === 4 && w.mods.crit === cr0 + 5 && w.mods.critMult >= 0.25, JSON.stringify(w.mods.patterns));
+  check('...an Eternal\'s second kind counts too', LM.patternCounts({ threads: [{ id: 1, k: 'echo', k2: 'ruin', r: 7 }, { id: 2, k: 'ruin', r: 3 }], woven: { q: [1], w: [2] } }).ruin === 2);
+  // Mending: closed until Patterns; three of a rarity and Skeins make one of the next
+  p.threads.push({ id: 601, k: 'swift', r: 2, v: 1 }, { id: 602, k: 'wide', r: 2, v: 1 }, { id: 603, k: 'echo', r: 2, v: 1 });
+  p.skein = 1000;
+  w.command({ type: 'loomMend', ids: [601, 602, 603] }); w.runCommands();
+  check('...Mending is shut before the Patterns quest', p.threads.some((x) => x.id === 601) && p.skein === 1000);
+  p.quests.l3_patterns = { s: 'done', n: 1 };
+  p.quests.l3_mended = { s: 'active', n: 0 };
+  const n0 = p.threads.length;
+  w.command({ type: 'loomMend', ids: [601, 602, 603] }); w.runCommands();
+  const made = p.threads[p.threads.length - 1];
+  check('...three Rare threads and 80 Skeins mend into one Epic', p.threads.length === n0 - 2 && made.r === 3 && p.skein === 1000 - LM.MEND[2] && w.questState('l3_mended') === 'ready', `${made.r} ${p.skein}`);
+  p.threads.push({ id: 611, k: 'swift', r: 2, v: 1 }, { id: 612, k: 'wide', r: 3, v: 1 }, { id: 613, k: 'echo', r: 2, v: 1 });
+  const n1 = p.threads.length;
+  w.command({ type: 'loomMend', ids: [611, 612, 613] }); w.runCommands();
+  check('...never mixed rarities, and never a woven or locked one', p.threads.length === n1);
+  w.command({ type: 'loomMend', ids: [501, 611, 613] }); w.runCommands();
+  check('...(a woven one refused)', p.threads.length === n1);
+}
+{
+  // (1.11) The Clockless: everything it marks waits for the tick, and lands together
+  const w = new World({ seed: 32, mode: 'explore', cls: 'warrior' });
+  const p = w.player;
+  const e = w.spawnEnemy('clockless', { x: 8, z: 0 });
+  e.state = 'recover'; e.t = 999;
+  w.step(CONFIG.TICK);
+  const atk = e.def.attacks.find((a) => a.name === 'around');
+  w.markMoments(e, atk, p);
+  const fs = w.falls.filter((f) => f.srcId === e.id);
+  const lands = fs.map((f) => Math.round((w.time + f.dur - f.t) * 100) / 100);
+  check('Act III (1.11): the Clockless\'s marks (7 round you) all land on its tick, together', fs.length === 7 && lands.every((x) => x === lands[0]) && Math.abs(lands[0] - e.tickAt) < 0.02 + e.def.tick, `${lands[0]} ${e.tickAt}`);
+  w.time = e.tickAt - 0.5;
+  const before = w.falls.length;
+  w.markMoments(e, atk, p);
+  const late = w.falls.slice(before);
+  check('...one made too close to the tick waits for the next (never less than 0.9 s to see it)', late.every((f) => f.dur >= 0.9));
+  const st = w.spawnEnemy('stilled', { x: -20, z: 0 });
+  check('...the Seam\'s Stilled move in held moments (still, then a lurch)', st.def.jerk === true);
+}
+{
+  // (1.11) Maelis, Thread-Bearer's Stolen Step: held; parry on the restart turns it; V inside it breaks it
+  const mk = () => {
+    const w = new World({ seed: 33, mode: 'explore', cls: 'warrior' });
+    for (let i = 0; i < 5; i++) w.step(CONFIG.TICK); // (the first step puts you at the map's start)
+    w.player.quests.l_vesper = { s: 'done', n: 1 }; // V is open
+    const e = w.spawnEnemy('threadbearer', { x: w.player.x + 6, z: w.player.z });
+    e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.dmgMult = 1; e.level = 100; // (spawned outside the Last Moment)
+    w.player.hp = w.player.stats.maxHp = 1e7;
+    const got = []; // what each blow did (health is no measure: your own blows rally it back)
+    const hp = w.hitPlayer.bind(w);
+    w.hitPlayer = (d, o) => { const r = hp(d, o); got.push(r); return r; };
+    return { w, e, p: w.player, got, atk: e.def.attacks.find((a) => a.name === 'stolen') };
+  };
+  {
+    const { w, e, p, atk, got } = mk();
+    w.stolenStep(e, atk, p);
+    const x0 = p.x;
+    w.command({ type: 'move', x: x0 + 10, z: 0 }); w.runCommands();
+    for (let i = 0; i < 20; i++) w.step(CONFIG.TICK);
+    check('Act III (1.11): the Stolen Step holds you (no moving)', p.heldT > 0 && Math.abs(p.x - x0) < 1e-6);
+    for (let i = 0; i < 60 * 3; i++) w.step(CONFIG.TICK);
+    check('...and its cuts land after time restarts, if you do nothing', p.heldT === 0 && got.filter((r) => r === 'hit').length >= 1, got.join(' '));
+  }
+  {
+    const { w, e, p, atk, got } = mk();
+    w.stolenStep(e, atk, p);
+    while (p.heldT > 0.2) w.step(CONFIG.TICK);
+    w.command({ type: 'parry' }); w.runCommands();
+    for (let i = 0; i < 60 * 2; i++) w.step(CONFIG.TICK);
+    check('...a parry pressed just before the restart is kept, and turns the cuts', got.length >= 1 && !got.includes('hit'), got.join(' '));
+  }
+  {
+    const { w, e, p, atk, got } = mk();
+    p.limit = 100;
+    w.stolenStep(e, atk, p);
+    for (let i = 0; i < 10; i++) w.step(CONFIG.TICK);
+    w.command({ type: 'limit' }); w.runCommands();
+    const left = w.falls.filter((f) => f.stolen).length;
+    for (let i = 0; i < 60 * 3; i++) w.step(CONFIG.TICK);
+    check('...V with a full gauge inside it: you Step, and her cuts never land', left === 0 && p.heldT === 0 && !got.includes('hit') && e.hp < e.maxHp, `${left} ${got.join(' ')}`);
+  }
 }
 process.exit(failed ? 1 : 0);

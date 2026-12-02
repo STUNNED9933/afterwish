@@ -259,7 +259,20 @@ export const MAPS = {
     name: 'The Unspun Throne', theme: 'pale', radius: 32, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, unlock: 'l2_follow',
     blurb: 'The Pale Keep\'s throne room, where the Regent of Ash waits for the door',
     roster: {}, spawns: 0, trees: 12, rocks: 18, boss: 'regent',
-    portals: [{ to: 'palekeep', angle: 0 }],
+    portals: [{ to: 'palekeep', angle: 0 }, { to: 'seam', angle: Math.PI }], // (1.11) the door behind the throne
+  },
+  // (1.11) Chapter 2, Act III (docs/design/chapter-2-act-iii.md): the Seam, between Lacuna and Votum, and its last moment.
+  seam: {
+    name: 'The Seam', theme: 'seam', radius: 46, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, unlock: 'l3_door',
+    blurb: 'The wound between Lacuna and Votum, where Votum\'s last day is held still. The fire is caught mid-flicker',
+    roster: { stilled: 5, hourglass: 1, spindle: 1 }, spawns: 22, trees: 26, rocks: 36, boss: 'clockless',
+    portals: [{ to: 'throne', angle: 0 }, { to: 'lastmoment', angle: Math.PI }],
+  },
+  lastmoment: {
+    name: 'The Last Moment', theme: 'seam', radius: 32, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, unlock: 'l3_knights',
+    blurb: 'The last held moment of all. Someone in white and gold is standing very still at the far end of it',
+    roster: {}, spawns: 0, trees: 10, rocks: 16, boss: 'threadbearer',
+    portals: [{ to: 'seam', angle: 0 }],
   },
   deep10: {
     name: 'The Quiet', theme: 'quiet', radius: 42, level: 100, levelSpan: 0, deep: 10, song: 'starwell',

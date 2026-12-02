@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### After the chapter (1.12.1)
+
+- Orison is easier to see against the pale ground of the Loosening.
+- Once Chapter 2 ends, the Story so far no longer looks finished: the page after the last one is blank, waiting to be written on.
+- A new line from Ilse after the end, and Rowan's morning question makes sense again.
+
 ### Chapter 2, Act IV: Letting Go (1.12.0)
 
 The end of Chapter 2. With your thread back, the last moment has started to move, and things are coming through from behind the woman in white and gold. Eight quests follow Act III, from Rowan, Juni, Thessaly, Corve, Sorrel and Ilse.

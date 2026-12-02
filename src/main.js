@@ -3148,7 +3148,7 @@ function start(hot = {}) {
     // (everything up to the furthest part reached: a reborn hero has the early quests to do again, but has lived them)
     const reached = STORY_SO_FAR.reduce((m, s, i) => (!s.after || world.questState(s.after) === 'done' || (s.after === 'unwish' && world.afterWish()) ? i : m), 0);
     const told = STORY_SO_FAR.slice(0, reached + 1);
-    $('journal-story').innerHTML = told.map((s) => `<div class="so-far"><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></div>`).join('') + (told.length < STORY_SO_FAR.length ? '<p class="setting-desc">More is written here as the story goes on.</p>' : '');
+    $('journal-story').innerHTML = told.map((s) => `<div class="so-far"><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></div>`).join('') + (told.length < STORY_SO_FAR.length ? '<p class="setting-desc">More is written here as the story goes on.</p>' : '<p class="setting-desc">The page after this one is blank. Not empty: blank, the way a page is before someone writes on it.</p>'); // (1.12.1) the end of Chapter 2 leaves the book open
     $('journal-lore').innerHTML = SIGN_IDS.map((id) => {
       const sg = SIGNS[id];
       return p.signs.includes(id)

@@ -1302,7 +1302,8 @@ Object.assign(MOMENTS, {
   "l4_letgo:ready": [["", "You pick up the ribbon. When you look up, she's watching you, and her hands are shaking."], ["", "You don't remember deciding. You just say it: you can stop now. It's all right. You can let go."], ["", "She smiles. It's the smile from the painting."], ["", "Then the light goes out, gently, like a breath let go."], ["", "When it comes back, she isn't there."], ["", "Far away, in a room of white stone in the Pale Keep, nobody sees the painting change: the hole is gone. The woman holds a baby in her arms again. Its face is turned away."]],
 });
 NPCS.ilse.greetBy = [...(NPCS.ilse.greetBy || []), ...[["l4_maelis", "She said it was a question. I keep wondering who asked it. Sit. Let me look at you."]]];
-NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l4_letgo", "Morning. Have you eaten? ...Good. Me neither. Let's fix that. What do you need?"]]];
+NPCS.ilse.greetBy = [...(NPCS.ilse.greetBy || []), ...[["l4_letgo", "Everyone came home. I counted at the gate, and again at supper. ...Every time, I counted one more than there were. Sit down. Let me look at you."]]]; // (1.12.1)
+NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l4_letgo", "Morning. Have you eaten? ...No? Me neither. Let's fix that before Ilse finds out. What do you need?"]]];
 NPCS.thessaly.greetBy = [...(NPCS.thessaly.greetBy || []), ...[["l4_letgo", "I'm not going to tell you what the page says. Not yet. Partly because I don't understand it. Mostly because I do."]]];
 NPCS.juni.greetBy = [...(NPCS.juni.greetBy || []), ...[["l4_letgo", "I definitely heard someone laugh. Definitely! Ilse says it was the wind. There's no wind in there. What's up?"]]];
 NPCS.sorrel.greetBy = [...(NPCS.sorrel.greetBy || []), ...[["l4_letgo", "I've started a new notebook. The first page just says \"who answers it first?\" I don't like that it's my handwriting."]]];

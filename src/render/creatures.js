@@ -113,7 +113,7 @@ export const CREATURES = {
   remembered: { model: 'e_husk', height: 1.95, tint: 0xe8e0f0, glow: [0.2, 0.14, 0.32] },
   uncalled: { model: 'e_veiled', height: 2.2, tint: 0x1a1420, glow: [0.3, 0.22, 0.04] },
   weight: { model: 'b_weight', height: 5.0, dark: 0.85, kinds: { hold: 'cast', press: 'cast', unmake: 'cast', again: 'cast', through: 'cast' } }, // its own model (Tripo run 46889929869)
-  orison: { model: 'b_orison', height: 4.0, dark: 0.85, kinds: { again: 'cast', amen: 'cast', kneel: 'cast', remember: 'cast' } }, // its own model (Tripo run 46889929869)
+  orison: { model: 'b_orison', height: 4.0, dark: 0.62, kinds: { again: 'cast', amen: 'cast', kneel: 'cast', remember: 'cast' } }, // its own model (Tripo run 46889929869)
   threadbearer: { model: 'l_maelis', height: 2.25, glow: [0.22, 0.14, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', fan: 'cast', stolen: 'cast', due: 'cast', leash: 'cast', fivefold: 'cast', ashfall: 'cast', lunge: 'cast', leap: 'cast' } },
 };
 /** Haven's people. */

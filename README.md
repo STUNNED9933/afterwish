@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The casebook reaches the Pale Keep (1.11.4)
+
+- **The casebook has a new page group, *The Pale Keep*,** for Acts II and III: the Unwoven, Courtiers, Spindle Knights, Ink-Wraiths and Drowned Clerks; the Stilled and Hourglass Sentinels; and the Seneschal, Maelis (both fights) and the Clockless, with hints and tips like every other boss.
+- **The Seneschal, Maelis and the Clockless have lines in their fights** (the Clockless's are what you see, not what it says: it has no voice).
+- **The Loom marks a skill button with ✦ when weaving that thread there would make a Pattern,** and its tooltip says which.
+- **Fixed:** a hero knocked out while held by the Stolen Step, or moved to a new map, could still be held when they got up.
+
 ### The Clockless's hand, and Nightmare wins that count (1.11.3)
 
 - **Fixed: a Nightmare win over the Seneschal, Maelis (either fight) or the Clockless counted for nothing.** It added no kill record and no progress on a "beat a Nightmare boss" job. Act II's bosses never had a sticker, and a Nightmare win only counts for a boss with one. Each now has its own: *Name, Please*, *Hold Still*, *Tick Tock* and *Wait For It*.

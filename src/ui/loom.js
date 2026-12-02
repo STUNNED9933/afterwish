@@ -1,7 +1,8 @@
 // (1.10) The Loom: a tab in the gear window (docs/design/chapter-2-act-ii.md). Lengthen Dimension Step with Skeins,
 // weave Threads onto Q W E R, unravel the ones you won't use.
 import { RARITIES } from '../sim/items.js';
-import { STEP, stepCost, stepSecs, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums, PATTERNS, patternCounts, MEND, MEND_MAX } from '../sim/loom.js';
+import { DETAIL_HINT } from './detail.js';
+import { STEP, stepCost, stepSecs, stepSecsText, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums, PATTERNS, patternCounts, MEND, MEND_MAX } from '../sim/loom.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const SL = ['q', 'w', 'e', 'r'];
@@ -10,6 +11,7 @@ const SL = ['q', 'w', 'e', 'r'];
 export function threadLines(t) {
   return (t.k2 ? [t.k, t.k2] : [t.k]).map((k) => `<b>${THREADS[k].name}</b>: ${THREADS[k].desc(threadValue(k, t.r, t.v))}`);
 }
+
 
 export function renderLoom(root, world, ui, send, tooltip) {
   const p = world.player, L = p.loom || {};
@@ -23,7 +25,9 @@ export function renderLoom(root, world, ui, send, tooltip) {
   let afford = 0, left = p.skein;
   for (let l = lv + 1; l <= L.cap && left >= stepCost(l); l++) { left -= stepCost(l); afford++; }
   const secs = stepSecs(lv), mult = secs / STEP.base;
-  const ms = STEP.milestones.map((m) => `<li class="${lv >= m.at ? 'got' : m.at > L.cap ? 'far' : ''}"><b>${m.at}</b> ${m.name}: ${m.desc}${m.at > L.cap ? ' <i>(later in the story)</i>' : ''}</li>`).join('');
+  // (1.12.8) Simple: what you have, and the next one to reach; Detailed: every milestone, to 100
+  const nextMs = STEP.milestones.find((m) => lv < m.at);
+  const ms = STEP.milestones.map((m) => `<li class="${lv >= m.at ? 'got' : m.at > L.cap ? 'far' : ''}${lv >= m.at || m === nextMs ? '' : ' x-detail'}"><b>${m.at}</b> ${m.name}: ${m.desc}${m.at > L.cap ? ' <i>(later in the story)</i>' : ''}</li>`).join('');
   const sums = wovenSums(p);
   const byId = new Map((p.threads || []).map((t) => [t.id, t]));
   const woven = new Set(SL.flatMap((s) => (p.woven && p.woven[s]) || []));
@@ -93,21 +97,21 @@ export function renderLoom(root, world, ui, send, tooltip) {
       ${ui.mend.length ? '<button type="button" class="ghost tiny" id="lm-mend-clear">Clear</button>' : ''}</div>`;
   const lowR = [0, 1, 2, 3, 4, 5].filter((r) => sorted.some((t) => t.r <= r && !woven.has(t.id) && !t.lock));
   root.innerHTML = `
-    <div class="lm-top"><h3>The Loom</h3><span class="lm-skein"><b>${(p.skein || 0).toLocaleString()}</b> Skeins</span></div>
-    <p class="setting-desc">Technique remembered, not power given. Weave Threads onto your skills, and lengthen Dimension Step with Skeins. Skeins come from the Pale Keep's foes, Act II's bosses, Nightmare bosses, and Threads you unravel.</p>
+    <div class="lm-top"><h3>The Loom</h3>${DETAIL_HINT}<span class="lm-skein"><b>${(p.skein || 0).toLocaleString()}</b> Skeins</span></div>
+    <p class="setting-desc"><span class="x-detail">Technique remembered, not power given. </span>Weave Threads onto your skills, and spend Skeins to lengthen Dimension Step.<span class="x-detail"> Skeins come from the Pale Keep's foes, Act II's bosses, Nightmare bosses, and Threads you unravel.</span></p>
     <div class="lm-step">
       <div class="lm-step-h"><b>Dimension Step</b> <span class="lm-lv">Level ${lv} <small>of ${L.cap}${L.cap < STEP.max ? ` (${STEP.max} later)` : ''}</small></span></div>
-      <div class="lm-step-n">Each Step deals <b>${secs} seconds</b> of your measured boss damage${lv ? ` (${mult.toFixed(1)}× the first Step)` : ''}.${capped ? '' : ` Next level: ${stepSecs(lv + 1)} s, for <b>${next.toLocaleString()}</b> Skeins.`}</div>
+      <div class="lm-step-n">Each Step deals <b>${stepSecsText(lv)} seconds</b> of your <span class="x-detail">measured </span>boss damage<span class="x-detail">${lv ? ` (${mult.toFixed(1)}× the first Step)` : ''}</span>.${capped ? '' : ` Next level: ${stepSecsText(lv + 1)} s, for <b>${next.toLocaleString()}</b> Skeins.`}</div>
       <div class="lm-step-b">
         <button type="button" class="${can ? 'primary' : 'ghost'}" data-step="1"${can ? '' : ' disabled'}>${capped ? (L.cap < STEP.max ? 'Longest the story allows, for now' : 'As long as it goes') : 'Lengthen the Step'}</button>
         ${afford > 1 ? `<button type="button" class="ghost" data-step="${afford}">Lengthen ${afford} levels</button>` : ''}
       </div>
       <ul class="lm-ms">${ms}</ul>
-      <p class="setting-desc lm-note">Nightmare bosses are sized for the first Step, so a longer one ends fights sooner. It never changes the Eternity Essence a fight pays, or the leaderboard.</p>
+      <p class="setting-desc lm-note x-detail">Nightmare bosses are sized for the first Step, so a longer one ends fights sooner. It never changes the Eternity Essence a fight pays, or the leaderboard.</p>
     </div>
     <h4 class="lm-h">Woven <small>${L.sockets} socket${L.sockets === 1 ? '' : 's'} a skill</small></h4>
     <div class="lm-cols">${SL.map(col).join('')}</div>
-    <h4 class="lm-h">Patterns <small>the same kind on 2 skills, and on all 4 (an Eternal's second kind counts)</small></h4>
+    <h4 class="lm-h">Patterns <small>the same kind on 2 skills, and on all 4<span class="x-detail"> (an Eternal's second kind counts)</span></small></h4>
     <div class="lm-pats">${pats}</div>
     ${mendBar}
     <h4 class="lm-h">Threads <small>${(p.threads || []).length} of ${THREAD_BAG}</small>

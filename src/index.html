@@ -152,7 +152,7 @@
   <div class="drawer-body hidden" id="inv-eternal-body">
     <div id="eternal-box" class="et-page">
       <h3>Eternal gear <small id="eternal-ess"></small></h3>
-      <p class="setting-desc">The tier above Immortal, one piece a slot for each class, from Caelum's Granted (or forged from Eternity Essence). Soulbound: never traded, scrapped or lost, and kept through every rebirth. Wear it here; feed it Immortals from your gear box, or Essence, to level it.</p>
+      <p class="setting-desc"><span class="x-simple">Gear above Immortal, kept forever (even through rebirth). Level it up with Immortals or Eternity Essence.</span><span class="x-detail">The tier above Immortal, one piece a slot for each class, from Caelum's Granted (or forged from Eternity Essence). Soulbound: never traded, scrapped or lost, and kept through every rebirth. Wear it here; feed it Immortals from your gear box, or Essence, to level it.</span></p>
       <div id="eternal"></div>
     </div>
   </div>
@@ -445,6 +445,11 @@
       <input type="range" id="voice-volume" min="0" max="100" step="5" value="80">
     </div>
     <h3 class="ps-head">Display</h3>
+    <div class="setting row">
+      <label class="setting-label" for="detail-level">Explanations</label>
+      <select id="detail-level"><option value="simple">Simple</option><option value="full">Detailed</option></select>
+      <span class="setting-desc">Simple says what you need to play; Detailed adds every number and rule. Either way, hold <kbd>Shift</kbd> in any window to see the detailed version for a moment.</span>
+    </div>
     <div class="setting row">
       <label class="setting-label" for="graphics">Graphics</label>
       <select id="graphics">

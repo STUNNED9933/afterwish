@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Simple or detailed (1.12.8)
+
+- **Explanations: Simple or Detailed** (Settings → Display). Simple, the default, says what you need to play. Detailed adds every number and rule. Either way, **hold Shift** in any window to see the detailed version for a moment, or click the *Simple · Shift for more* switch on a panel to flip it.
+- Simpler so far: the **Loom** (a short intro; the Step's milestones you have and the next one), **Nightmare's** card (two sentences, the table and what it pays), the **Eternal** tab, the **stats** list, and **item tooltips** (lore and rule notes on Shift).
+- The Loom no longer shows the Step as "191.99999999999997 seconds".
+
 ### A tidier Gear window (1.12.7)
 
 - **The head:** the title and Close on top, then every currency on one row of chips. Big numbers are shortened (2.28B, 6.32M), and the full figure is on hover.

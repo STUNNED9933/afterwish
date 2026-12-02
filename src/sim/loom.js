@@ -42,6 +42,8 @@ const COSTS = [0];
 export const stepCost = (lv) => COSTS[Math.max(1, Math.min(STEP.max, lv))];
 /** Seconds of your measured boss damage in each Step at this level. */
 export const stepSecs = (lv) => STEP.base * (1 + STEP.per * Math.max(0, Math.min(STEP.max, lv || 0)));
+/** (1.12.8) For reading: 192, 30.5 (the sum itself can come out as 191.99999999999997). */
+export const stepSecsText = (lv) => String(Math.round(stepSecs(lv) * 10) / 10);
 /** Has this level reached the milestone `id`? */
 export const stepHas = (lv, id) => STEP.milestones.some((m) => m.id === id && (lv || 0) >= m.at);
 /** How much faster the gauge fills at this level. */

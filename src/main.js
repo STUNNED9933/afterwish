@@ -26,6 +26,7 @@ import { Sfx } from './audio.js';
 import { Voice } from './voice.js'; // (0.99)
 import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
+import { DETAIL_HINT } from './ui/detail.js';
 import { MAPS, MAP_IDS, waygateName } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
 import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
@@ -1023,13 +1024,14 @@ function start(hot = {}) {
         };
         const partied = (world.heroes && world.heroes.length > 1 && !(net && net.server)) || !!(net && net.roster && net.roster.party && net.roster.party.members && net.roster.party.members.length > 1);
         card.innerHTML = `<div class="nm-head"><span class="nm-num">VI</span><div><b>Nightmare</b><small>World Tier VI${on ? ' · you are on it' : open ? '' : ' · locked'}</small></div></div>
-          <p class="nm-lede">The world at its worst, <b>fought alone</b>, and never an easy fight, because <b>it scales with you</b>. Every enemy starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, then rises to match you: however hard you hit, nothing falls to a single blow, and the more health you have, the harder they hit. Every blow takes <b>at least 20% of your max health</b> (50% for a long wind-up) before armor, so dodge and parry.</p>
-          <p class="nm-lede"><b>Bosses are a long fight for every class, sized to you.</b> The game measures how much damage you do a second, on bosses and on everything else (the second never below part of the first). A boss lasts its fight at your pace, in ${NIGHTMARE_FIGHT.bars} bars (step away and it only heals the bar it's on); the first one you meet takes your measure for ${NIGHTMARE_FIGHT.calib} seconds. Everything else takes at least ${NIGHTMARE_FIGHT.mob} seconds of your damage (${NIGHTMARE_FIGHT.elite} for an elite): never a one-shot, and each pays more EXP the more health that gives it (a hundred times the health, ten times the EXP). A boss pays as much Eternity Essence as its damage would on the Zenith's Granted, so the harder you hit, the more you earn a minute. They feint and strike early, and answer only to you: if anyone joins you they withdraw, and in a party the world is tier V.</p>
+          <p class="nm-lede x-simple">The hardest tier: <b>fought alone</b>, and every enemy grows to match you, so nothing is ever easy. Bosses are long fights that pay <b>Eternity Essence</b>, the real prize. ${DETAIL_HINT}</p>
+          <p class="nm-lede x-detail">The world at its worst, <b>fought alone</b>, and never an easy fight, because <b>it scales with you</b>. Every enemy starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, then rises to match you: however hard you hit, nothing falls to a single blow, and the more health you have, the harder they hit. Every blow takes <b>at least 20% of your max health</b> (50% for a long wind-up) before armor, so dodge and parry.</p>
+          <p class="nm-lede x-detail"><b>Bosses are a long fight for every class, sized to you.</b> The game measures how much damage you do a second, on bosses and on everything else (the second never below part of the first). A boss lasts its fight at your pace, in ${NIGHTMARE_FIGHT.bars} bars (step away and it only heals the bar it's on); the first one you meet takes your measure for ${NIGHTMARE_FIGHT.calib} seconds. Everything else takes at least ${NIGHTMARE_FIGHT.mob} seconds of your damage (${NIGHTMARE_FIGHT.elite} for an elite): never a one-shot, and each pays more EXP the more health that gives it (a hundred times the health, ten times the EXP). A boss pays as much Eternity Essence as its damage would on the Zenith's Granted, so the harder you hit, the more you earn a minute. They feint and strike early, and answer only to you: if anyone joins you they withdraw, and in a party the world is tier V.</p>
           <table class="nm-bosses"><thead><tr><th></th><th>Lasts</th><th>Pays you (Essence)</th></tr></thead><tbody>${bossRow('boss', 'A boss')}${bossRow('final', 'The Unmade, The Asker')}${bossRow('primordial', 'A Primordial')}${bossRow('granted', 'One of the Granted')}</tbody></table>
           <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Chapter 1's bosses: half as much again from their hoard (less in the Deep), and a better Immortal</span><span>Every boss: its <b>sticker</b> (${got} of ${all})</span></div>
-          <p class="nm-hunt"><b>Eternity Essence is the real prize.</b> A longer Dimension Step (the Loom) ends a Nightmare boss sooner for the same Essence: more an hour.</p>
+          <p class="nm-hunt x-detail"><b>Eternity Essence is the real prize.</b> A longer Dimension Step (the Loom) ends a Nightmare boss sooner for the same Essence: more an hour.</p>
           ${partied ? '<p class="nm-hunt"><b>You are with others:</b> Nightmare is fought alone, so out in the world you are on tier V until you are on your own.</p>' : ''}
-          <p class="nm-hunt"><b>The Nightmare Board</b> in Haven (by the Bounty Board) ranks each class by the most Essence from one Nightmare boss. Its top ${NM_CHAMPIONS} are <b>Nightmare Champions</b> and wear wings of light, a laurel of gold and a trail of golden dust while they hold the place.${p.nmBest ? ` Your best: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b>.` : ''}</p>
+          <p class="nm-hunt x-detail"><b>The Nightmare Board</b> in Haven (by the Bounty Board) ranks each class by the most Essence from one Nightmare boss. Its top ${NM_CHAMPIONS} are <b>Nightmare Champions</b> and wear wings of light, a laurel of gold and a trail of golden dust while they hold the place.${p.nmBest ? ` Your best: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b>.` : ''}</p>
           <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
         const go = document.createElement('button');
         go.type = 'button';
@@ -5732,6 +5734,30 @@ function start(hot = {}) {
     if (!net || net.role === 'host') world.player.autoAttack = settings.autoAttack; // a joiner's goes to the host below
     world.command({ type: 'setAutoAttack', on: settings.autoAttack });
   });
+  // (1.12.8) Simple or Detailed explanations: the detail is marked .x-detail (and a simple wording .x-simple), and hidden
+  // unless Detailed is on or Shift is held. A .detail-hint anywhere flips it with a click.
+  const applyDetail = () => {
+    document.body.classList.toggle('detail', settings.detail === 'full');
+    $('detail-level').value = settings.detail === 'full' ? 'full' : 'simple';
+  };
+  applyDetail();
+  $('detail-level').addEventListener('change', (e) => {
+    settings.detail = e.target.value;
+    storeSettings(settings);
+    applyDetail();
+  });
+  document.addEventListener('click', (e) => {
+    const h = e.target.closest('.detail-hint');
+    if (!h) return;
+    e.preventDefault();
+    settings.detail = settings.detail === 'full' ? 'simple' : 'full';
+    storeSettings(settings);
+    applyDetail();
+  });
+  const peek = (on) => document.body.classList.toggle('detail-peek', on);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Shift') peek(true); });
+  window.addEventListener('keyup', (e) => { if (e.key === 'Shift') peek(false); });
+  window.addEventListener('blur', () => peek(false));
   $('dmg-numbers').value = settings.dmgNumbers || 'fewer'; // (0.72.1)
   $('dmg-numbers').addEventListener('change', (e) => {
     settings.dmgNumbers = e.target.value;

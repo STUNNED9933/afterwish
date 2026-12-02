@@ -1,5 +1,5 @@
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
-import { stepSecs } from '../sim/loom.js'; // (1.10)
+import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
 import { holdToRank } from '../input.js'; // (0.91.1)
@@ -424,7 +424,7 @@ export class Hud {
       }
       return `<div class="tt-name">Dimension Step</div><div class="tt-meta">Limit break &middot; ${g >= 100 ? 'ready' : `${g}%`}</div>
         <div>Time stops. Strings run from you to every foe within ${L.radius} m (up to ${L.max}), and you step between them, cutting. When time starts again, every cut lands at once.</div>
-        <div><b>Damage:</b> anything that isn't a boss is cut down outright, on every tier. A boss takes <b>${stepSecs(p && p.stepLv)} seconds of your damage</b>${p && p.stepLv ? ` (level ${p.stepLv}, from the Loom)` : ''}: your measured damage a second on bosses${rate ? ` (now ${short(rate)}/s, so about <b>${short(rate * stepSecs(p && p.stepLv))}</b> a boss)` : ' (measured as you fight)'}, all at once, with no crits (your measure already has them in it).</div>
+        <div><b>Damage:</b> anything that isn't a boss is cut down outright, on every tier. A boss takes <b>${stepSecsText(p && p.stepLv)} seconds of your damage</b>${p && p.stepLv ? ` (level ${p.stepLv}, from the Loom)` : ''}: your measured damage a second on bosses${rate ? ` (now ${short(rate)}/s, so about <b>${short(rate * stepSecs(p && p.stepLv))}</b> a boss)` : ' (measured as you fight)'}, all at once, with no crits (your measure already has them in it).</div>
         <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step, and the moment it takes doesn't count against your damage measure. Its damage is never counted into how strong Nightmare makes your next boss.</div>`;
     };
     add('limit', 'limit hidden', 'V', 'limit', limitTip);
@@ -1680,7 +1680,8 @@ export class Tooltip {
     const flip = (on) => {
       if (Tooltip.shift === on) return;
       Tooltip.shift = on;
-      // a tooltip built from a function is built again, so it shows (or hides) the details at once
+      document.body.classList.toggle('detail-peek', on); // (1.12.8) the detailed wording, everywhere (set here first, so the size below is the new one)
+      // a tooltip is built again (and placed again: the detail makes it taller), so it shows or hides the details at once
       if (this.last && !this.el.classList.contains('hidden')) this.show(...this.last);
     };
     window.addEventListener('keydown', (e) => e.key === 'Shift' && flip(true));
@@ -1688,7 +1689,7 @@ export class Tooltip {
     window.addEventListener('blur', () => flip(false));
   }
   show(content, anchor, rarityColor, immortal = false) {
-    this.last = typeof content === 'function' ? [content, anchor, rarityColor, immortal] : null;
+    this.last = [content, anchor, rarityColor, immortal];
     const html = typeof content === 'function' ? content() : content;
     if (!html) return;
     this.el.innerHTML = html;

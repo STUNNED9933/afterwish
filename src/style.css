@@ -2123,3 +2123,15 @@ body[data-gfx="low"] .hud-btn, body[data-gfx="lowest"] .hud-btn { backdrop-filte
 #inventory .inv-all-item.hg-tab { border-color: rgba(255, 255, 255, 0.08) !important; }
 #inventory .inv-all-item.hg-tab:hover { border-color: var(--gold) !important; }
 #inventory .inv-all-item.on { border-color: rgba(242, 200, 96, 0.7) !important; }
+
+/* (1.12.8) Simple or Detailed explanations: Settings, or hold Shift to peek */
+body:not(.detail):not(.detail-peek) .x-detail { display: none !important; }
+body.detail .x-simple, body.detail-peek .x-simple { display: none !important; }
+.detail-hint { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; background: rgba(255, 255, 255, 0.04); color: var(--muted); font-size: 11.5px; cursor: pointer; white-space: nowrap; user-select: none; }
+.detail-hint:hover { color: var(--bone); border-color: rgba(255, 255, 255, 0.3); }
+.detail-hint kbd { font-size: 10px; }
+.detail-hint .on-d { display: none; }
+body.detail .detail-hint .on-s, body.detail-peek .detail-hint .on-s { display: none; }
+body.detail .detail-hint .on-d, body.detail-peek .detail-hint .on-d { display: inline; }
+.lm-top .detail-hint { margin: 0 auto 0 14px; align-self: center; }
+.tt-more { margin-top: 6px; font-size: 11.5px; color: var(--muted); opacity: 0.8; } .tt-more kbd { font-size: 10px; }

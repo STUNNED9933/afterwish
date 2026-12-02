@@ -40,7 +40,7 @@ export function itemTooltip(item, compareTo) {
   if (item.eternal) {
     // (0.75) every stat, at ten times a made Immortal's; the speeds have a ceiling
     const cap = CONFIG.ETERNAL_GEAR_CAP;
-    html += `<div class="tt-as">At least ten times a made Immortal's every line. Gear limits with Eternal on: Attack Speed +${cap.as}%, Move Speed +${cap.ms}%, Haste ${cap.haste}, Crit ${cap.crit}%.</div>`;
+    html += `<div class="tt-as x-detail">At least ten times a made Immortal's every line. Gear limits with Eternal on: Attack Speed +${cap.as}%, Move Speed +${cap.ms}%, Haste ${cap.haste}, Crit ${cap.crit}%.</div>`;
   }
   if (item.set && SETS[item.set]) {
     // A set piece (0.29): its set's bonuses, lit when enough pieces are worn.
@@ -51,13 +51,13 @@ export function itemTooltip(item, compareTo) {
   if (item.effect && EFFECTS[item.effect]) {
     const k = starPotency(item); // (0.65) the passive grows with the stars; (0.67) its numbers worked out, the grown ones in gold
     const fx = effectFor(item.effect, item.cls || gearClassNow(), gearSpecNow(), k, true);
-    const as = fx.spec && SPECS[fx.spec] ? `<div class="tt-as">As a ${SPECS[fx.spec].name}. An Immortal's effect follows the subclass you play.</div>` : !EFFECTS[item.effect].unique && !gearSpecNow() ? '<div class="tt-as">From level 15 its effect becomes your subclass\'s own.</div>' : '';
-    const pot = k > 1 ? `<div class="tt-as pot-note">${'★'.repeat(item.stars)} The numbers in gold have grown with its stars (${Math.round(k * 100)}% of the passive at one).</div>` : '';
+    const as = fx.spec && SPECS[fx.spec] ? `<div class="tt-as x-detail">As a ${SPECS[fx.spec].name}. An Immortal's effect follows the subclass you play.</div>` : !EFFECTS[item.effect].unique && !gearSpecNow() ? '<div class="tt-as x-detail">From level 15 its effect becomes your subclass\'s own.</div>' : '';
+    const pot = k > 1 ? `<div class="tt-as pot-note x-detail">${'★'.repeat(item.stars)} The numbers in gold have grown with its stars (${Math.round(k * 100)}% of the passive at one).</div>` : '';
     html += `<div class="tt-effect"><b>${fx.name}</b> ${fx.desc}${pot}${as}</div>`;
   }
   // (0.61.2) what the item is, and for an Immortal, its story
   const lore = itemLore(item, item.effect && EFFECTS[item.effect] ? effectFor(item.effect, item.cls || gearClassNow(), gearSpecNow()) : null);
-  if (lore.text) html += `<div class="tt-lore ${lore.kind}">${lore.text}</div>`;
+  if (lore.text) html += `<div class="tt-lore ${lore.kind} x-detail">${lore.text}</div>`;
   if (compareTo && compareTo !== item) {
     const other = itemStats(compareTo);
     let diff = '';
@@ -73,8 +73,9 @@ export function itemTooltip(item, compareTo) {
   }
   if (item.gift) html += '<div class="tt-gift">A gift from a friend: yours to use. It cannot be passed on, and gives the star nothing at a rebirth.</div>'; // (0.58)
   const dust = dustValue(item);
-  if (item.locked) html += `<div class="tt-lock">${LOCK_SVG} Locked: never scrapped, fed, traded, dropped or used to ascend. Alt+click (or Lock mode) to unlock.</div>`; // (0.75.2)
+  if (item.locked) html += `<div class="tt-lock">${LOCK_SVG} Locked<span class="x-detail">: never scrapped, fed, traded, dropped or used to ascend. Alt+click (or Lock mode) to unlock</span>.</div>`; // (0.75.2)
   if (!item.eternal) html += `<div class="tt-desc">Scraps for ${scrapValue(item)} scrap${dust ? ` and ${dust} Wishdust` : ""}</div>`; // (0.71) an Eternal is never scrapped
+  if (html.includes('x-detail')) html += '<div class="tt-more x-simple">Hold <kbd>Shift</kbd> for more</div>'; // (1.12.8)
   return html;
 }
 
@@ -84,7 +85,7 @@ function eternalHead(item) {
   const max = lv >= ETERNAL.maxLevel;
   const need = max ? 0 : ETERNAL.xpFor(lv);
   const pct = max ? 100 : Math.round(((item.xp || 0) / need) * 100);
-  return `<div class="tt-eternal">Level <b>${lv}</b> of ${ETERNAL.maxLevel}${max ? '' : ` &middot; ${Math.round(item.xp || 0)} / ${need} to the next`}<div class="et-xp"><i style="width:${pct}%"></i></div><small>Soulbound: never traded, scrapped or lost. Kept through rebirth. Grows by Feeding.</small></div>`;
+  return `<div class="tt-eternal">Level <b>${lv}</b> of ${ETERNAL.maxLevel}${max ? '' : ` &middot; ${Math.round(item.xp || 0)} / ${need} to the next`}<div class="et-xp"><i style="width:${pct}%"></i></div><small class="x-detail">Soulbound: never traded, scrapped or lost. Kept through rebirth. Grows by Feeding.</small></div>`;
 }
 /** (0.71) An Eternal's passives, open and still to open. */
 function eternalPassives(item) {
@@ -112,7 +113,7 @@ function cpLine(item) {
   if (!r) return '';
   const now = powerProbe.now;
   const d = r.cp - now.cp;
-  return `<div class="tt-cp ${d >= 0 ? 'plus' : 'minus'}">Combat Power ${signed(d)} <span style="opacity:.75;font-weight:400">(Might ${signed(r.might - now.might)}, Resolve ${signed(r.resolve - now.resolve)})</span></div>`;
+  return `<div class="tt-cp ${d >= 0 ? 'plus' : 'minus'}">Combat Power ${signed(d)} <span style="opacity:.75;font-weight:400"><span class="x-detail">(Might ${signed(r.might - now.might)}, Resolve ${signed(r.resolve - now.resolve)})</span></span></div>`;
 }
 
 /** A square item tile. */
@@ -457,11 +458,11 @@ export class Inventory {
       ['Armor', `${s.armor} (${reduction}% less damage)`],
       ['Attack Speed', s.as.toFixed(2) + ' / s'],
       ['Move Speed', s.ms.toFixed(1)],
-      ['Ability Haste', s.haste + (world.rawCooldown && world.overflowMult('q') > 1 ? ` (cooldowns at 1 s; ${world.kit.q.name} ${Math.round(world.overflowMult('q') * 100)}% power)` : '')],
+      ['Ability Haste', s.haste + (world.rawCooldown && world.overflowMult('q') > 1 ? `<span class="x-detail"> (cooldowns at 1 s; ${world.kit.q.name} ${Math.round(world.overflowMult('q') * 100)}% power)</span>` : '')],
       ['Crit Chance', Math.min(100, s.crit) + '%'],
-      ['Crit Damage', Math.round(world.critMultiplier() * 100) + '%' + (s.crit > 100 ? ` (+${s.crit - 100}% from overflow)` : '')],
+      ['Crit Damage', Math.round(world.critMultiplier() * 100) + '%' + (s.crit > 100 ? `<span class="x-detail"> (+${s.crit - 100}% from overflow)</span>` : '')],
       ['Lifesteal', s.lifesteal > CONFIG.LIFESTEAL_CAP ? `${CONFIG.LIFESTEAL_CAP}% (${s.lifesteal}%, capped)` : s.lifesteal + '%'],
-      ['Best wave', world.bestWave],
+      ['Best wave', world.bestWave, true], // (1.12.8) the third: only in Detailed
     ];
     if (p.rebirth && p.rebirth.n) {
       // (0.62.1) Ember, for the Deep: the Depth it is enough for
@@ -470,15 +471,15 @@ export class Inventory {
       const next = DEPTH_IDS.find((d) => e < DEEP.depths[d].ember);
       const bits = [ok ? `up to Depth ${DEEP.depths[ok].numeral}` : '', next ? `Depth ${DEEP.depths[next].numeral} at ${DEEP.depths[next].ember}` : 'every Depth'].filter(Boolean);
       const head = p.headStart ? ` (${e - p.headStart} + ${p.headStart} from your other lives)` : '';
-      rows.splice(1, 0, ['Ember', `${e}${head} · ${bits.join(' · ')}`]);
+      rows.splice(1, 0, ['Ember', `${e}<span class="x-detail">${head} · ${bits.join(' · ')}</span>`]);
     }
     {
       // (1.9.15) Fellowship: from the account's other heroes
       const fel = world.trial ? 0 : fellowshipBonus(p.fellows, world.cls);
-      if (fel > 0) rows.splice(1, 0, ['Fellowship', `+${Math.round(fel * 100)}% attack and health, from your other heroes' levels`]);
+      if (fel > 0) rows.splice(1, 0, ['Fellowship', `+${Math.round(fel * 100)}% attack and health<span class="x-detail">, from your other heroes' levels</span>`]);
     }
     if (p.animus > 0) rows.splice(2, 0, ['Animus', p.animus >= 1 - 1e-6 ? '100%: never Mind-Locked' : `${Math.round(p.animus * 100)}%: no Mind-Lock where ${Math.round(p.animus * 100)}% or less is asked`]); // (0.63); (0.71.1)
-    $('stats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    $('stats').innerHTML = rows.map(([k, v, more]) => `<dt${more ? ' class="x-detail"' : ''}>${k}</dt><dd${more ? ' class="x-detail"' : ''}>${v}</dd>`).join('');
 
     const bag = $('bag');
     bag.innerHTML = '';

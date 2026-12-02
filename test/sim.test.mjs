@@ -8071,4 +8071,28 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const e = w.enemies.find((x) => x.def.boss);
   check('Story bosses (1.11.11): fifteen seconds idle in the Last Moment, and Maelis (waiting) casts no Doom', e.state === 'waiting' && dooms === 0, `${e.state} ${dooms}`);
 }
+{
+  // (Act IV, 1.12.1) Held Breath (Step 90): after a Step the gauge starts a quarter full. Shared (Step 100): a quarter
+  // of a gauge to every ally within 20 m, none to one farther off, and never past full.
+  const { geared } = await import('./balance.mjs');
+  const run = (lv) => {
+    const w = new World({ seed: 11, mode: 'explore', save: geared('warrior', 60, 2) });
+    w.addHero(1, { save: geared('mage', 60, 2), name: 'Near' });
+    w.addHero(2, { save: geared('rogue', 60, 2), name: 'Far' });
+    w.loadMap('ridge', 'fen');
+    const p = w.player, near = w.heroByPid(1).player, far = w.heroByPid(2).player;
+    for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+    for (const e of w.enemies) { e.x = p.x + 80; e.z = p.z + 80; }
+    const foe = w.enemies.find((e) => !e.def.boss); foe.x = p.x + 4; foe.z = p.z; foe.hp = foe.maxHp = 1e15; foe.state = 'chase';
+    p.quests.l_vesper = { s: 'done', n: 1 }; // (the Step opens with Act I)
+    p.stepLv = lv; p.limit = 100; near.limit = 90; far.limit = 0;
+    near.x = p.x + 6; near.z = p.z; far.x = p.x + 60; far.z = p.z;
+    w.command({ type: 'limit' });
+    for (let i = 0; i < 60 * 6; i++) { w.runCommands(); w.step(CONFIG.TICK); }
+    return { mine: p.limit, near: near.limit, far: far.limit };
+  };
+  const at89 = run(89), at90 = run(90), at100 = run(100);
+  check('The Step at 90 (Held Breath): after a Step your gauge starts at least a quarter full (not at 89)', at90.mine >= 25 && at89.mine < 25, JSON.stringify([at89, at90]));
+  check('The Step at 100 (Shared): a near ally gets a quarter of a gauge (capped at full), a far one nothing; not below 100', at100.near === 100 && at100.far < 25 && at90.near < 100, JSON.stringify([at90, at100]));
+}
 process.exit(failed ? 1 : 0);

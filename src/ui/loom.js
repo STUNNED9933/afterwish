@@ -27,6 +27,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
   const sums = wovenSums(p);
   const byId = new Map((p.threads || []).map((t) => [t.id, t]));
   const woven = new Set(SL.flatMap((s) => (p.woven && p.woven[s]) || []));
+  const pc = patternCounts(p); // (1.11) how many skills carry each kind
   const col = (s) => {
     const def = world.kit && world.kit[s];
     const ids = (p.woven && p.woven[s]) || [];
@@ -41,6 +42,23 @@ export function renderLoom(root, world, ui, send, tooltip) {
     const tot = Object.keys(sum).length ? Object.entries(sum).map(([k, v]) => `${THREADS[k].name} ${k === 'sever' ? v : `+${Math.round(v * 10) / 10}`}`).join(' · ') : 'nothing woven';
     return `<div class="lm-col"><div class="lm-skill"><kbd>${s.toUpperCase()}</kbd> ${esc(def ? def.name : '')}</div>${socks}<div class="lm-sum">${tot}</div></div>`;
   };
+  // (1.11.4) would weaving this thread on that skill make a Pattern? ("Keen 2-pattern", or null)
+  const kindsOn = (s) => {
+    const ks = new Set();
+    for (const id of (p.woven && p.woven[s]) || []) { const x = byId.get(id); if (x) { ks.add(x.k); if (x.k2) ks.add(x.k2); } }
+    return ks;
+  };
+  const makesPattern = (t, s, on) => {
+    if (on) return null;
+    const have = kindsOn(s);
+    for (const k of t.k2 ? [t.k, t.k2] : [t.k]) {
+      if (have.has(k)) continue;
+      const n = pc[k] || 0;
+      if (n === 1) return `${THREADS[k].name} 2-pattern`;
+      if (n === 3) return `${THREADS[k].name} 4-pattern`;
+    }
+    return null;
+  };
   const mendBtn = (t, on) => {
     const qs2 = p.quests && p.quests.l3_patterns;
     if (!qs2 || !['active', 'ready', 'done'].includes(qs2.s) || t.r > MEND_MAX) return '';
@@ -54,13 +72,12 @@ export function renderLoom(root, world, ui, send, tooltip) {
     return `<div class="lm-thread r${t.r}${on ? ' on' : ''}${ui.pick === t.id ? ' pick' : ''}" data-id="${t.id}" style="--rc:${RARITIES[t.r].color}">
       <div class="lm-tn" style="color:${RARITIES[t.r].color}">${esc(threadName(t, RARITIES[t.r].name))}${t.lock ? ' 🔒' : ''}</div>
       <div class="lm-tl">${threadLines(t).join('<br>')}</div>
-      <div class="lm-tb">${SL.map((s) => `<button type="button" class="ghost tiny" data-weave="${t.id}" data-slot="${s}"${L.sockets ? '' : ' disabled'}>${s.toUpperCase()}</button>`).join('')}
+      <div class="lm-tb">${SL.map((s) => { const mk = makesPattern(t, s, on); return `<button type="button" class="ghost tiny${mk ? ' lm-mk' : ''}" data-weave="${t.id}" data-slot="${s}"${L.sockets ? '' : ' disabled'}${mk ? ` title="Weave on ${s.toUpperCase()}: makes the ${mk}"` : ''}>${s.toUpperCase()}${mk ? ' ✦' : ''}</button>`; }).join('')}
         <button type="button" class="ghost tiny" data-lock="${t.id}" title="${t.lock ? 'Unlock' : 'Lock: never unravelled'}">${t.lock ? 'Unlock' : 'Lock'}</button>
         <button type="button" class="ghost tiny" data-unravel="${t.id}"${on || t.lock ? ' disabled' : ''} title="Unravel into Skeins">Unravel +${UNRAVEL[t.r]}</button>${mendBtn(t, on)}</div>
     </div>`;
   }).join('');
   // (1.11) Patterns: the same kind on 2 skills, and on all 4
-  const pc = patternCounts(p);
   const pats = Object.keys(PATTERNS).map((k) => {
     const n = pc[k] || 0;
     return `<div class="lm-pat${n >= 2 ? ' on' : ''}"><div class="lm-pat-h"><b>${THREADS[k].name}</b> <span>${n}/4 skills</span></div>

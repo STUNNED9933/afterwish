@@ -2069,3 +2069,4 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .lm-mend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin: 4px 0 10px; border-radius: 6px; background: rgba(255, 176, 74, 0.08); border: 1px solid rgba(255, 176, 74, 0.25); font-size: 13px; }
 .lm-tb button.picked { border-color: #ffb04a; color: #ffd890; }
 @media (max-width: 900px) { .lm-pats { grid-template-columns: repeat(2, 1fr); } }
+.lm-tb button.lm-mk { border-color: rgba(126, 224, 138, 0.6); color: #9ff0a8; } /* (1.11.4) weaving here makes a Pattern */

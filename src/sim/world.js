@@ -5166,6 +5166,11 @@ export class World {
   limitBreak() {
     if (this.surgeOn()) return this.eventSurge(); // (1.9.47) in an event, V is its own power
     const p = this.player, L = CONFIG.LIMIT;
+    const H = this.happening;
+    if (H && (H.state === 'fight' || H.state === 'hold') && this.mode === 'explore' && !p.dead && (p.limit || 0) < 100) {
+      // (1.11.5) an event is on, but too far away for its surge (and the gauge isn't full): say so, rather than nothing
+      return this.emit('surgeFar', { d: Math.round(dist(p.x, p.z, H.x, H.z)), reach: Math.round((H.r || 8) + 30), kind: H.kind });
+    }
     if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead || p.limitT > 0) return;
     // (1.10) a longer Step reaches further, and more foes
     const all = stepHas(p.stepLv, 'all'), far = stepHas(p.stepLv, 'reach');

@@ -7993,4 +7993,20 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Footfalls (1.11.2): standing still, your past catches you', still.hits >= 5, JSON.stringify(still));
   check('...walking on at a steady pace, it never does', walking.hits === 0, JSON.stringify(walking));
 }
+{
+  // (1.11.5) V far from a Breach: it says how far (it did nothing at all, while the tracker said "hold V")
+  const { geared: g5 } = await import('./balance.mjs');
+  const save = Object.assign(g5('warrior', 100, 6), { worldTier: 6, tierMax: 6, bossKills: { boss: 1 }, quests: { l_vesper: { s: 'done', n: 1 } } });
+  const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save });
+  const p = w.player;
+  w.step(CONFIG.TICK); w.loadMap('greenwood', 'town'); w.eventClock = 1e9;
+  const ev = w.startEvent('breach');
+  w.hitPlayer = () => 0; w.hitPlayerCore = () => 0;
+  for (let i = 0; i < 60 * 8 && ev.state === 'waiting'; i++) { p.x = ev.x; p.z = ev.z; w.step(CONFIG.TICK); }
+  p.x = ev.x + 60; p.z = ev.z; p.limit = 0;
+  w.events.length = 0;
+  w.command({ type: 'limit' }); w.runCommands();
+  const far = w.events.find((e) => e.type === 'surgeFar');
+  check('Events (1.11.5): V far from a live Breach says how far to go', ev.state === 'fight' && !!far && far.d >= 59 && far.reach >= 30, JSON.stringify(far || ev.state));
+}
 process.exit(failed ? 1 : 0);

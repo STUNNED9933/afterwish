@@ -679,20 +679,22 @@ export class Hud {
     // World events (0.31): what is going on and how long is left.
     const hv = world.mode === 'explore' ? world.happening : null;
     let et = '';
+    // (1.11.5) "hold V" only where the surge reaches; further off, how far to go
+    const holdV = !hv || !world.surgeOn || world.surgeOn() ? 'hold V' : `get closer (${Math.max(0, Math.round(Math.hypot(world.player.x - hv.x, world.player.z - hv.z) - (hv.r || 8) - 30))} m), then hold V`;
     let warnEv = false;
     if (hv && hv.kind === 'breach') {
       // (1.9.1) an Unbound Breach: waiting, or how much of it has fallen and how long is left; (1.9.47) fifteen seconds
       if (hv.state === 'waiting') et = `An Unbound Breach (level ${hv.lv}): stand at it to start (${Math.ceil(hv.t)} s)`;
       else {
         warnEv = hv.t < 5;
-        et = `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% cut down${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · the Warlord' : ' · the Captain') : ''} · ${Math.ceil(hv.t)} s · hold V`;
+        et = `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% cut down${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · the Warlord' : ' · the Captain') : ''} · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
-    } else if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: be there when it lands' : `Meteor: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · hold V`;
+    } else if (hv && hv.kind === 'meteor') et = hv.state === 'falling' ? 'A meteor is falling: be there when it lands' : `Meteor: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`;
     else if (hv && hv.kind === 'shrine') {
       if (hv.state === 'waiting') et = `A shrine has woken: stand in its ring to start (${Math.ceil(hv.t)} s)`;
       else {
         warnEv = hv.t < 5;
-        et = `Shrine: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · hold V`;
+        et = `Shrine: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
     }
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;

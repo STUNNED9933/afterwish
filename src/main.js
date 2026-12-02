@@ -7090,6 +7090,9 @@ function start(hot = {}) {
         hud.feedText(ev.gauge ? 'Time stops. Press <kbd>V</kbd> now to Step inside it, or parry as it restarts!' : 'Time stops. Parry the moment it restarts!');
         break;
       }
+      case 'surgeFar': // (1.11.5)
+        hud.hint(`The surge works near the ${ev.kind === 'breach' ? 'Breach' : ev.kind === 'meteor' ? 'meteor' : 'shrine'}: it is ${ev.d} m away. Get within ${ev.reach} m, then hold V.`, 3);
+        break;
       case 'stolenEnd':
       case 'stolenBroken': {
         const veil = document.getElementById('stolen-veil');

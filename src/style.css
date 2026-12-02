@@ -2049,10 +2049,10 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .cs-btns .tiny { padding: 2px 8px; font-size: 11px; }
 
 /* (1.11) Maelis's Stolen Step: the world goes grey and still while she holds it */
-#stolen-veil { position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 0.12s ease-out;
-  backdrop-filter: grayscale(0.9) contrast(1.1); -webkit-backdrop-filter: grayscale(0.9) contrast(1.1);
+#stolen-veil { position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 0.12s ease-out; visibility: hidden;
   background: radial-gradient(ellipse at center, transparent 35%, rgba(40, 24, 10, 0.55) 100%); }
-#stolen-veil.on { opacity: 1; }
+/* (1.11.8) the grey only while it shows: a backdrop filter left on, even unseen, costs some browsers every frame */
+#stolen-veil.on { opacity: 1; visibility: visible; backdrop-filter: grayscale(0.9) contrast(1.1); -webkit-backdrop-filter: grayscale(0.9) contrast(1.1); }
 #stolen-veil.v::after { content: 'V'; position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font: 700 42px/1 var(--font-display, serif);
   color: #f6e2b0; text-shadow: 0 0 18px #ffb04a, 0 0 4px #000; animation: stolenV 0.5s ease-in-out infinite alternate; }
 @keyframes stolenV { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.18); } }

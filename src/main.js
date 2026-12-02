@@ -7101,6 +7101,10 @@ function start(hot = {}) {
       case 'limitNotReady': // (1.11.5) V pressed before the gauge is full
         hud.hint(`Dimension Step is ${ev.pct}% charged. It fills as you fight, and faster when you parry.`, 2);
         break;
+      case 'bossWakes': // (1.11.7) a story boss that was waiting for you: the fight starts
+        sfx.wave(true);
+        hud.feedText(`${ev.name} stirs.`);
+        break;
       case 'surgeFar': // (1.11.5)
         hud.hint(`The surge works near the ${ev.kind === 'breach' ? 'Breach' : ev.kind === 'meteor' ? 'meteor' : 'shrine'}: it is ${ev.d} m away. Get within ${ev.reach} m, then hold V.`, 3);
         break;

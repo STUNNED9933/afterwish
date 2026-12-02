@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Small fixes, and Help explains the Loom (1.11.2)
+
+- **Help (the ? key) now explains the Loom** once you have it: Threads, lengthening the Step, Patterns and Mending. Help is rebuilt each time it opens, so it follows the story.
+- **Fixed: "Thread found" in the feed showed a raw `<span>` tag** around the thread's name. The name now shows in its rarity's colour.
+- Behind the scenes, for Act IV: *Footfalls*, an attack that marks where each hero stood a moment ago (keep moving forward and it never catches you). Not on any foe yet.
+
 ### Tapping V in an event works every time (1.11.1)
 
 - **Fixed: in a Breach, meteor or shrine, tapping V about once a second only surged on every other tap.** The surge comes once a second, and a press exactly a second after the last was refused by a hair of rounding, so half the taps seemed to do nothing. (Holding V was fine: the key repeats.) Every tap with a foe in reach now surges.

@@ -704,6 +704,8 @@ body[data-mode="title"] #quest-track, body[data-mode="town"] #quest-track, body[
   background: linear-gradient(180deg, rgba(22, 19, 30, 0.94), rgba(12, 10, 18, 0.96)); border: 1px solid rgba(232, 200, 120, 0.45);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); transition: opacity 0.25s, transform 0.25s; }
 #moment.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+/* (1.12) a story moment and a tip never share the screen: the tip waits underneath */
+body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 #moment-face { flex: none; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 38%, #4a4256, #191620); border: 1px solid rgba(232, 200, 120, 0.5); }
 #moment-face img { width: 118%; height: 118%; margin: -4% 0 0 -9%; object-fit: cover; display: block; }
 #moment.narration #moment-face { display: none; }

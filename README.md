@@ -171,6 +171,7 @@ The end of Chapter 2. With your thread back, the last moment has started to move
 - **The Weight:** whatever has been pushing on the wall. It fights with everything the chapter has taught you: a binding thread, held marks on a tick, the floor coming apart, and your own footsteps. Three times it shuts itself away, and **her light** opens on the floor near you. Stand in it for two seconds to break the shield.
 - **The Loom:** a fourth socket on every skill, and a new quest for a Pattern on all four. **The Step goes to 100:** *Held Breath* at 90 (after a Step, the gauge starts a quarter full) and *Shared* at 100 (your Step gives nearby allies a quarter of a gauge).
 - **New models** for Orison and the Weight.
+- A story moment no longer shares the screen with a tip: the tip waits underneath until the moment ends.
 - It ends the way a good story chapter should: with one thing settled, and more questions than before.
 
 ### A waiting boss Dooms no one (1.11.11)

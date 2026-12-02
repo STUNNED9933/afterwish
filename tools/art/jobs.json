@@ -88,8 +88,8 @@
    "kind": "land",
    "title": "Haven, Frostlight",
    "line": "Lanterns for the ones who came home, and for the ones who did not.",
-   "prompt": "A small cosy fantasy town square at night in winter: a round stone plaza ringed with small standing stones, timber houses with red roofs, warm windows, hundreds of paper lanterns strung overhead glowing gold and pale blue, gentle snowfall, a few townsfolk in cloaks, a tall stone archway gate glowing faintly at the edge. Warm, festive, a little wistful. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal skin, fabric, stone and wood, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A small cosy fantasy town square at night in winter: a round stone plaza ringed with small standing stones, timber houses with red roofs, warm windows, hundreds of paper lanterns strung overhead glowing gold and pale blue, gentle snowfall, a few townsfolk in cloaks, a tall stone archway gate glowing faintly at the edge. Warm, festive, a little wistful. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "town"
   },
   {
@@ -97,8 +97,8 @@
    "kind": "dark",
    "title": "What was Votum",
    "line": "A queen wished once, with everything she had. This is what the wish left.",
-   "prompt": "The ruined throne hall of a fallen kingdom: shattered white marble columns, a toppled gilded throne, a torn white and gold veil lying on the cracked floor, ash drifting down like slow snow through a broken dome, a single cold beam of pale starlight, dead ivy, silence. Sad, beautiful, haunting, no people. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal skin, fabric, stone and wood, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper"
+   "prompt": "The ruined throne hall of a fallen kingdom: shattered white marble columns, a toppled gilded throne, a torn white and gold veil lying on the cracked floor, ash drifting down like slow snow through a broken dome, a single cold beam of pale starlight, dead ivy, silence. Sad, beautiful, haunting, no people. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
   },
   {
    "id": "npc_rowan_hr",
@@ -117,8 +117,8 @@
    "kind": "land",
    "title": "Greenwood Trail",
    "line": "Where every hero's road begins. The things you cut down here get back up.",
-   "prompt": "A sunlit forest trail at early morning: a winding dirt road between tall old oaks and birches, wildflowers, a small mossy stone waymarker, dew and drifting pollen in golden god-rays, a distant village roof and chimney smoke. Cheerful, hopeful, inviting, no people. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A sunlit forest trail at early morning: a winding dirt road between tall old oaks and birches, wildflowers, a small mossy stone waymarker, dew and drifting pollen in golden god-rays, a distant village roof and chimney smoke. Cheerful, hopeful, inviting, no people. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "greenwood"
   },
   {
@@ -126,8 +126,8 @@
    "kind": "land",
    "title": "Sunmere",
    "line": "A bright town on the other side of the wall. It feels like it has been waiting for you.",
-   "prompt": "A bright sunny medieval market town beside a sparkling river: colourful awnings and stalls, white plaster and timber buildings, a big guild hall with banners, a stone bridge, a few distant townsfolk, swallows in a clear blue sky, green hills. Joyful, Mediterranean light. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A bright sunny medieval market town beside a sparkling river: colourful awnings and stalls, white plaster and timber buildings, a big guild hall with banners, a stone bridge, a few distant townsfolk, swallows in a clear blue sky, green hills. Joyful, Mediterranean light. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "sunmere"
   },
   {
@@ -135,16 +135,16 @@
    "kind": "dark",
    "title": "The Road at Dusk",
    "line": "They always get back up. Nobody in Haven asks why any more.",
-   "prompt": "A muddy country road at dusk under a bruised purple sky: grey hollow faceless figures slowly rising from the mud and standing, seen from a distance, a single lantern abandoned on the road still burning, bare trees, crows, the warm lights of a small town far away. Melancholy and eerie, not gory. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper"
+   "prompt": "A muddy country road at dusk under a bruised purple sky: grey hollow faceless figures slowly rising from the mud and standing, seen from a distance, a single lantern abandoned on the road still burning, bare trees, crows, the warm lights of a small town far away. Melancholy and eerie, not gory. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
   },
   {
    "id": "land_fen",
    "kind": "land",
    "title": "Spitter Fen",
    "line": "The water is warm, and something in it is always watching the bank.",
-   "prompt": "A misty swamp at late afternoon: black still water, twisted mangrove roots, hanging moss, lily pads and bulbous glowing pods, a rotting plank boardwalk, fireflies, green-gold haze. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A misty swamp at late afternoon: black still water, twisted mangrove roots, hanging moss, lily pads and bulbous glowing pods, a rotting plank boardwalk, fireflies, green-gold haze. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "fen"
   },
   {
@@ -152,8 +152,8 @@
    "kind": "land",
    "title": "Ashen Ridge",
    "line": "The fire ended here long ago. The ash never stopped falling.",
-   "prompt": "A long mountain ridge of grey ash and charred pines under a hazy orange sky, ash drifting like snow, a narrow trail along the crest, distant smouldering valleys, a lone burnt watch post. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A long mountain ridge of grey ash and charred pines under a hazy orange sky, ash drifting like snow, a narrow trail along the crest, distant smouldering valleys, a lone burnt watch post. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "ridge"
   },
   {
@@ -161,8 +161,8 @@
    "kind": "land",
    "title": "Warden's Keep",
    "line": "A gate kept for a hundred years by someone who no longer remembers why.",
-   "prompt": "A massive old stone fortress gate set into a frozen mountain pass, iron portcullis half raised, rusted chains, frost on the battlements, a faded blue and gold banner torn by wind, snow drifting through a cold blue dusk. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A massive old stone fortress gate set into a frozen mountain pass, iron portcullis half raised, rusted chains, frost on the battlements, a faded blue and gold banner torn by wind, snow drifting through a cold blue dusk. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "keep"
   },
   {
@@ -170,8 +170,8 @@
    "kind": "land",
    "title": "Frostfall Pass",
    "line": "Every step up is a step closer to the sky, and further from anyone who could help.",
-   "prompt": "A high snowy mountain pass at blue hour: deep snow, wind-carved ice ridges, a frozen waterfall, a narrow path marked by leaning wooden poles, distant peaks glowing pink, a storm rolling in. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A high snowy mountain pass at blue hour: deep snow, wind-carved ice ridges, a frozen waterfall, a narrow path marked by leaning wooden poles, distant peaks glowing pink, a storm rolling in. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "frost"
   },
   {
@@ -179,8 +179,8 @@
    "kind": "land",
    "title": "Sunscar Dunes",
    "line": "Under the sand there is a city. Under the city, there is another.",
-   "prompt": "A vast golden desert of rolling dunes at sunset: the tip of a buried glass spire glinting out of the sand, old stone pillars half swallowed, long blue shadows, heat shimmer, a few vultures circling. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A vast golden desert of rolling dunes at sunset: the tip of a buried glass spire glinting out of the sand, old stone pillars half swallowed, long blue shadows, heat shimmer, a few vultures circling. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "dunes"
   },
   {
@@ -188,8 +188,8 @@
    "kind": "land",
    "title": "Gloomcap Hollow",
    "line": "The mushrooms glow brightest where the most was lost.",
-   "prompt": "A deep forest hollow full of giant glowing mushrooms in violet and teal, spores drifting like snow in the dark, gnarled roots, a narrow stream reflecting the light, mysterious and beautiful. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A deep forest hollow full of giant glowing mushrooms in violet and teal, spores drifting like snow in the dark, gnarled roots, a narrow stream reflecting the light, mysterious and beautiful. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "hollow"
   },
   {
@@ -197,8 +197,8 @@
    "kind": "land",
    "title": "Stormspire Cliffs",
    "line": "The wind up here remembers every name it was ever told.",
-   "prompt": "Towering sea cliffs in a thunderstorm: lightning striking a ruined spire on the edge, rain sheets, crashing waves far below, a cliff path with broken railings, dramatic dark clouds lit from within. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "Towering sea cliffs in a thunderstorm: lightning striking a ruined spire on the edge, rain sheets, crashing waves far below, a cliff path with broken railings, dramatic dark clouds lit from within. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "spire"
   },
   {
@@ -206,8 +206,8 @@
    "kind": "land",
    "title": "Obsidian Maw",
    "line": "The mountain opened its mouth once. It has not closed it since.",
-   "prompt": "An enormous volcanic crater of black obsidian glass, rivers of glowing lava, cracked basalt columns, a narrow natural bridge over the abyss, embers and smoke rising into a red-black sky. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "An enormous volcanic crater of black obsidian glass, rivers of glowing lava, cracked basalt columns, a narrow natural bridge over the abyss, embers and smoke rising into a red-black sky. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "maw"
   },
   {
@@ -215,8 +215,8 @@
    "kind": "land",
    "title": "Starfall Sanctum",
    "line": "Where the star touched the world first. The ground is still warm.",
-   "prompt": "A ruined celestial temple on a mountain top at night: white marble arches open to a sky full of stars and a vivid galaxy, a crater of glittering crystal in the centre, floating motes of starlight, deep blue and silver. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A ruined celestial temple on a mountain top at night: white marble arches open to a sky full of stars and a vivid galaxy, a crater of glittering crystal in the centre, floating motes of starlight, deep blue and silver. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "sanctum"
   },
   {
@@ -224,8 +224,8 @@
    "kind": "land",
    "title": "The Shattered Wilds",
    "line": "Nothing here stays where it was. Not even the ground.",
-   "prompt": "A huge shattered wild land: floating broken chunks of earth and rock drifting above deep chasms, waterfalls spilling into nothing, wild forest on each fragment, a volcano smoking in the distance, golden storm light. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A huge shattered wild land: floating broken chunks of earth and rock drifting above deep chasms, waterfalls spilling into nothing, wild forest on each fragment, a volcano smoking in the distance, golden storm light. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "wilds"
   },
   {
@@ -233,8 +233,8 @@
    "kind": "land",
    "title": "Asterfell",
    "line": "The Queen's city under the Dunes, still celebrating your naming day.",
-   "prompt": "A grand city of glass and white stone in a vast underground cavern beneath a desert, its towers glowing from within, festival banners and garlands strung between them, light falling through cracks in the sand ceiling far above. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A grand city of glass and white stone in a vast underground cavern beneath a desert, its towers glowing from within, festival banners and garlands strung between them, light falling through cracks in the sand ceiling far above. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "asterfell"
   },
   {
@@ -242,8 +242,8 @@
    "kind": "land",
    "title": "The Starwell",
    "line": "Where the star came down. It will ask you what you want.",
-   "prompt": "An ancient colossal circular well of hand-carved, weathered white stone set with old leaded crystal panes (nothing modern, no steel, no concrete) open to a night sky, spiral stairs winding down its walls, at the bottom a pool of liquid starlight glowing white-gold, everything utterly silent and still. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "An ancient colossal circular well of hand-carved, weathered white stone set with old leaded crystal panes (nothing modern, no steel, no concrete) open to a night sky, spiral stairs winding down its walls, at the bottom a pool of liquid starlight glowing white-gold, everything utterly silent and still. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "starwell"
   },
   {
@@ -251,8 +251,8 @@
    "kind": "land",
    "title": "The Wishkeep",
    "line": "The people the Unmade took from, and the fire they keep for you.",
-   "prompt": "A small walled sanctuary at night in a quiet valley: timber halls and stone walls around a great communal hearth fire in a courtyard, warm light spilling from windows, prayer ribbons on a tree, snow on the hills around. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A small walled sanctuary at night in a quiet valley: timber halls and stone walls around a great communal hearth fire in a courtyard, warm light spilling from windows, prayer ribbons on a tree, snow on the hills around. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "wishkeep"
   },
   {
@@ -260,8 +260,8 @@
    "kind": "land",
    "title": "The Verge",
    "line": "Where the keep's road ends: a way down, a way up, and a crack in the air.",
-   "prompt": "The end of a forest road on a cliff edge at twilight: a path leading down into a dark valley, a ruined stair climbing up into clouds, and in the middle of the clearing a thin glowing crack hanging in the empty air like a tear in glass. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "The end of a forest road on a cliff edge at twilight: a path leading down into a dark valley, a ruined stair climbing up into clouds, and in the middle of the clearing a thin glowing crack hanging in the empty air like a tear in glass. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "verge"
   },
   {
@@ -269,8 +269,8 @@
    "kind": "land",
    "title": "The Ashen Deep",
    "line": "Embers that never cool, and ash falling upward.",
-   "prompt": "A vast underground cavern of black rock lit by countless glowing embers, grey ash drifting upward instead of down, broken stone stairs descending into orange darkness, an eerie, heavy, ancient atmosphere. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A vast underground cavern of black rock lit by countless glowing embers, grey ash drifting upward instead of down, broken stone stairs descending into orange darkness, an eerie, heavy, ancient atmosphere. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "deep6"
   },
   {
@@ -278,8 +278,8 @@
    "kind": "land",
    "title": "The Drowned Court",
    "line": "The first Asterfell, under the second, forgotten on purpose.",
-   "prompt": "A flooded ancient royal court deep underground: marble columns and a throne half under still black water, drowned chandeliers, pale blue light from cracks above, reflections, total silence. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A flooded ancient royal court deep underground: marble columns and a throne half under still black water, drowned chandeliers, pale blue light from cracks above, reflections, total silence. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "deep7"
   },
   {
@@ -287,8 +287,8 @@
    "kind": "land",
    "title": "The Undergrowth",
    "line": "Roots older than the mountain. Everything here is still growing.",
-   "prompt": "An immense underground cavern filled with colossal ancient roots and vines, bioluminescent moss and flowers, roots thick as towers twisting through broken stone, green-gold glow, a sense of something alive and enormous. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "An immense underground cavern filled with colossal ancient roots and vines, bioluminescent moss and flowers, roots thick as towers twisting through broken stone, green-gold glow, a sense of something alive and enormous. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "deep8"
   },
   {
@@ -296,8 +296,8 @@
    "kind": "land",
    "title": "The Glass Choir",
    "line": "Every voice the mountain lost, still singing.",
-   "prompt": "A cathedral-sized cavern grown with tall singing crystals of glass in pale rose and blue, light refracting into rainbows, thin mist, crystal pillars like frozen voices, haunting and beautiful. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A cathedral-sized cavern grown with tall singing crystals of glass in pale rose and blue, light refracting into rainbows, thin mist, crystal pillars like frozen voices, haunting and beautiful. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "deep9"
   },
   {
@@ -305,8 +305,8 @@
    "kind": "land",
    "title": "The Quiet",
    "line": "Nothing, and room for it.",
-   "prompt": "An endless calm grey-white void plain under a soft featureless sky, a perfectly still shallow mirror of water to the horizon, a single small stone standing in it, minimalist, serene, a little frightening. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "An endless calm grey-white void plain under a soft featureless sky, a perfectly still shallow mirror of water to the horizon, a single small stone standing in it, minimalist, serene, a little frightening. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "deep10"
   },
   {
@@ -314,8 +314,8 @@
    "kind": "land",
    "title": "The Sky Road",
    "line": "White stone over nothing, and a door at the end of it.",
-   "prompt": "A narrow road of white stone slabs floating in an endless sky above a sea of clouds, leading to a tall closed golden door standing alone at the far end, sunrise light, vertigo, grand and lonely. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A narrow road of white stone slabs floating in an endless sky above a sea of clouds, leading to a tall closed golden door standing alone at the far end, sunrise light, vertigo, grand and lonely. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "skyroad"
   },
   {
@@ -323,8 +323,8 @@
    "kind": "land",
    "title": "The Court of Answers",
    "line": "Every question asked on the mountain, answered, and filed.",
-   "prompt": "An infinite hall in the sky of white marble shelves and gold filing drawers rising out of sight, ladders, floating sheets of paper glowing faintly, shafts of heavenly light, orderly, vast and cold. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "An infinite hall in the sky of white marble shelves and gold filing drawers rising out of sight, ladders, floating sheets of paper glowing faintly, shafts of heavenly light, orderly, vast and cold. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "answers"
   },
   {
@@ -332,8 +332,8 @@
    "kind": "land",
    "title": "The Hall of Wants",
    "line": "Everything anyone ever wished for, heaped up and still wanted.",
-   "prompt": "A colossal golden hall in the clouds piled high with heaps of treasures, toys, crowns, letters, dolls, swords and jewels, mountains of wished-for things, gilded columns, warm haze, beautiful and sad. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A colossal golden hall in the clouds piled high with heaps of treasures, toys, crowns, letters, dolls, swords and jewels, mountains of wished-for things, gilded columns, warm haze, beautiful and sad. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "wants"
   },
   {
@@ -341,8 +341,8 @@
    "kind": "land",
    "title": "The Zenith",
    "line": "The top of the sky. Something there has never once said no.",
-   "prompt": "The very top of the sky: a small circular platform of white gold above a dazzling sea of light and clouds, the stars visible by day, a single tall empty throne of light, overwhelming brightness and silence. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "The very top of the sky: a small circular platform of white gold above a dazzling sea of light and clouds, the stars visible by day, a single tall empty throne of light, overwhelming brightness and silence. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "zenith"
   },
   {
@@ -350,8 +350,8 @@
    "kind": "land",
    "title": "The Tear Glade",
    "line": "Where you woke, beside a tear in the air that never quite closes.",
-   "prompt": "A quiet forest glade in morning light: soft grass, wildflowers and birch trees, and in the middle a thin vertical glowing tear hanging in the air with faint white fog drifting from it, peaceful but strange. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A quiet forest glade in morning light: soft grass, wildflowers and birch trees, and in the middle a thin vertical glowing tear hanging in the air with faint white fog drifting from it, peaceful but strange. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "glade"
   },
   {
@@ -359,8 +359,8 @@
    "kind": "land",
    "title": "The Brightwater Road",
    "line": "Meadows and a quick river, and wolves that should not be this far south.",
-   "prompt": "A rutted dirt cart track (no tarmac, no modern fences, no power lines, no cars) along a quick clear river through wide green meadows full of wildflowers, hedgerows, an old stone bridge, a lake glinting in the distance, white clouds, summer afternoon. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A rutted dirt cart track (no tarmac, no modern fences, no power lines, no cars) along a quick clear river through wide green meadows full of wildflowers, hedgerows, an old stone bridge, a lake glinting in the distance, white clouds, summer afternoon. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "brightwater"
   },
   {
@@ -368,8 +368,8 @@
    "kind": "land",
    "title": "Cairnfold Hills",
    "line": "Stone hills and old cairns. One of them has started walking.",
-   "prompt": "Rolling grey-green hills scattered with ancient stone cairns under low dramatic clouds, mist in the hollows, one huge cairn far off looking almost like a hunched figure, wind in the long grass. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "Rolling grey-green hills scattered with ancient stone cairns under low dramatic clouds, mist in the hollows, one huge cairn far off looking almost like a hunched figure, wind in the long grass. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "cairnfold"
   },
   {
@@ -377,8 +377,8 @@
    "kind": "land",
    "title": "The North Watchtower",
    "line": "An old tower on the north ridge at dusk, and a circle of ash-wards.",
-   "prompt": "An old crooked stone watchtower on a windswept northern ridge at dusk, a ring of tall carved ward-stones dusted with ash around it, a red sky, distant dark forest, a single lit window. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "An old crooked stone watchtower on a windswept northern ridge at dusk, a ring of tall carved ward-stones dusted with ash around it, a red sky, distant dark forest, a single lit window. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "watchtower"
   },
   {
@@ -386,8 +386,8 @@
    "kind": "dark",
    "title": "The Pale Keep",
    "line": "A keep of white stone that comes through at dusk, where the birds won't sing.",
-   "prompt": "A tall keep of pale white stone looming out of evening mist where no keep should be, its edges faintly dissolving into the air, dead silent trees, no birds, a cold lavender dusk. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A tall keep of pale white stone looming out of evening mist where no keep should be, its edges faintly dissolving into the air, dead silent trees, no birds, a cold lavender dusk. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "palekeep"
   },
   {
@@ -395,8 +395,8 @@
    "kind": "dark",
    "title": "The Drowned Archive",
    "line": "The Crown's old archive, under the lake since the flood. Someone has been reading here.",
-   "prompt": "A flooded stone archive hall under a lake, water up to the shelves, floating books and scrolls, pale green light filtering down from the surface far above, one dry reading desk with a candle burning on it. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A flooded stone archive hall under a lake, water up to the shelves, floating books and scrolls, pale green light filtering down from the surface far above, one dry reading desk with a candle burning on it. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "archive"
   },
   {
@@ -404,8 +404,8 @@
    "kind": "dark",
    "title": "The Seam",
    "line": "Votum's last day, held still. The fire is caught mid-flicker.",
-   "prompt": "A burning city frozen in a single instant: flames stopped mid-flicker, embers and ash hanging motionless in the air, smoke solid as glass, toppled carts, a cracked palace far behind under a bruised sky, eerie silence. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A burning city frozen in a single instant: flames stopped mid-flicker, embers and ash hanging motionless in the air, smoke solid as glass, toppled carts, a cracked palace far behind under a bruised sky, eerie silence. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "seam"
   },
   {
@@ -413,8 +413,8 @@
    "kind": "dark",
    "title": "The Last Moment",
    "line": "Someone in white and gold is standing very still at the far end of it.",
-   "prompt": "A long ruined palace corridor where time has stopped, motes of dust frozen in the air, cracked white walls, and at the very far end, tiny and distant, a lone figure in white and gold standing still with their back turned, light behind them. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A long ruined palace corridor where time has stopped, motes of dust frozen in the air, cracked white walls, and at the very far end, tiny and distant, a lone figure in white and gold standing still with their back turned, light behind them. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "lastmoment"
   },
   {
@@ -422,24 +422,24 @@
    "kind": "dark",
    "title": "The Nursery",
    "line": "There is a painting on the wall. The baby in it has turned its face away.",
-   "prompt": "An abandoned royal nursery covered in dust and cobwebs, an ornate white and gold cradle, empty, a faded portrait on the wall of a queen holding a baby whose face is turned away from the viewer, cold moonlight through a broken window. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper"
+   "prompt": "An abandoned royal nursery covered in dust and cobwebs, an ornate white and gold cradle, empty, a faded portrait on the wall of a queen holding a baby whose face is turned away from the viewer, cold moonlight through a broken window. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
   },
   {
    "id": "dark_naming",
    "kind": "dark",
    "title": "Your Naming Day",
    "line": "The tables are set. The candles are lit. Nobody has come.",
-   "prompt": "A grand festival hall of glass and white stone set for a celebration: long tables with food, flowers and lit candles, garlands and banners for a child's naming day, everything perfect and completely empty, the food untouched, eerie and sad. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper"
+   "prompt": "A grand festival hall of glass and white stone set for a celebration: long tables with food, flowers and lit candles, garlands and banners for a child's naming day, everything perfect and completely empty, the food untouched, eerie and sad. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
   },
   {
    "id": "dark_tear",
    "kind": "dark",
    "title": "The Tear",
    "line": "Where Ilse fell. The tear shows it again, every time you come close.",
-   "prompt": "A forest clifftop at grey dawn, a thin glowing tear hanging in the air at the edge, a dropped leather healer's satchel and scattered herbs on the wet grass, broken branches, fog in the valley below, quiet grief. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
-   "style": "hyper",
+   "prompt": "A forest clifftop at grey dawn, a thin glowing tear hanging in the air at the edge, a dropped leather healer's satchel and scattered herbs on the wet grass, broken branches, fog in the valley below, quiet grief. Painted by hand as a traditional oil painting on coarse linen canvas by a seasoned fantasy landscape painter, in the manner of the 19th-century Romantic landscape painters: visible confident brushstrokes and palette-knife marks, loose broken edges in the distance and crisp, carefully observed detail in the foreground (moss, cracked and weathered stone, worn wood, wet mud, small wildflowers, scattered lived-in objects), deep atmospheric perspective, a restrained earthy palette with one warm accent, natural uneven light, slightly imperfect drawing like a real painting. Clearly a painting, never a photograph; not a smooth digital render: no lens flare, no oversaturated colours, no glossy surfaces, nothing modern. A 16:9 widescreen composition. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
    "where": "tear"
   },
   {

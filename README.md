@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### One painting per journey (1.13.7)
+
+- **Each journey shows one painting from start to finish.** A trip opens the loading screen twice behind the scenes (once to build the map, again while its people load), and each time it picked a new painting, so on a quick trip one flashed by and was replaced half a second later. Now the painting stays until the screen closes. If another loading screen opens within a moment of the last one closing, it keeps the same painting too.
+
 ### Fifty-nine paintings (1.13.6)
 
 - **The full set of loading paintings: 59 in all.** Every region in Votum, the Deep and Caelum, the darker places (the burning Seam, the empty naming-day hall, the nursery), and the people you'll meet, from Bram at his anvil to Thessaly in the archive. You won't see the same one again for about 30 journeys.

@@ -27,7 +27,11 @@ export class Loading {
   /** Show it again (a journey: through the crack, to another map): `title` over the bar. */
   show(title = '', prefer = null) {
     if (!this.el) return;
-    if (window.awPickArt) window.awPickArt(prefer); // (1.13.5) a new painting each journey (sometimes of where you are going)
+    // (1.13.5) a new painting each journey (sometimes of where you are going). (1.13.6) But only one per journey: a
+    // journey opens it more than once (once to build the map behind it, again until its people are drawn), so while it
+    // is still up, fading, or was only just let go, the painting already showing stays
+    const fresh = !this.open || this.el.classList.contains('fading') ? performance.now() - (this.hiddenAt || -1e9) > 1500 : false;
+    if (fresh && window.awPickArt) window.awPickArt(prefer);
     this.el.classList.remove('gone', 'fading');
     this.shownAt = performance.now();
     this.title(title);
@@ -49,6 +53,7 @@ export class Loading {
     if (!this.el || this.el.classList.contains('gone')) return;
     this.set(1);
     this.el.classList.add('fading');
+    this.hiddenAt = performance.now();
     clearTimeout(this.goneT);
     this.goneT = setTimeout(() => this.el.classList.add('gone'), 450);
   }

@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A waiting boss Dooms no one (1.11.11)
+
+- **Fixed: a story boss waiting in its room could still Doom you.** Bosses Doom anyone who stands idle within 26 m, and from World Tier II on a timer as well. You arrive in the Last Moment about 20 m from Maelis, so reading her scene could cost you a Doom. A boss that's waiting for you now casts nothing until the fight starts.
+
 ### Foes without a fall of their own go down properly (1.11.10)
 
 - **A foe whose model has no death animation (the Stalker, and the Frost Wolf that shares it) now goes over onto its side when it dies,** then sinks away. Before, it stood upright until the ground took it.

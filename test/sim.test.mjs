@@ -8062,4 +8062,13 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.hitEnemy(e, 100, { raw: true, canCrit: false });
   check('...then it can be hurt again, down to the next light', e.hp === 650 && !e.lightShield);
 }
+{
+  // (1.11.11) A waiting story boss Dooms nobody, even a hero standing still nearby reading its scene
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: { v: 2, worldTier: 3, tierMax: 3 } });
+  w.step(CONFIG.TICK); w.loadMap('lastmoment', 'seam');
+  let dooms = 0;
+  for (let i = 0; i < 60 * 15; i++) { w.step(CONFIG.TICK); dooms += w.events.filter((e) => e.type === 'doomCast').length; w.events.length = 0; }
+  const e = w.enemies.find((x) => x.def.boss);
+  check('Story bosses (1.11.11): fifteen seconds idle in the Last Moment, and Maelis (waiting) casts no Doom', e.state === 'waiting' && dooms === 0, `${e.state} ${dooms}`);
+}
 process.exit(failed ? 1 : 0);

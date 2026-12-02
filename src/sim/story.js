@@ -492,6 +492,40 @@ export const MOMENTS = {
 
 // Chapter 2 (1.7)
 Object.assign(BOSS_LINES, {
+  // (1.11.3) Chapter 2, Acts II and III
+  seneschal: {
+    whoasks: 'And who is asking?',
+    unravel: 'Mind the floor. It has not been mended.',
+    doors: 'The doors are closed to the unexpected.',
+    court: 'The court will see you now.',
+    low: 'You stand like someone I knew.',
+    death: 'Highness...',
+  },
+  regent: {
+    due: 'That\'s mine now.',
+    leash: 'Hold still.',
+    unspun: 'My mother\'s floor. Mind your step.',
+    fivefold: 'Five points. Count them.',
+    knights: 'Knights.',
+    low: 'They laughed too. At first.',
+    death: 'That will do.',
+  },
+  clockless: {
+    around: 'Somewhere, a second is held.',
+    line: 'The floor remembers where you were going.',
+    stillring: 'Every clock in the Seam stops at once.',
+    held: 'The Stilled turn towards you, very slowly.',
+    low: 'Its face has a crack in it now.',
+    death: 'Its face cracks between two ticks.',
+  },
+  threadbearer: {
+    stolen: 'Hold still. I\'ve been practising.',
+    due: 'That\'s mine too.',
+    leash: 'Don\'t run. You\'ll only stretch it.',
+    fivefold: 'Five points. You remember.',
+    low: 'Why does it listen to you, and not to me?',
+    death: '...Oh. It\'s warm in here.',
+  },
   vesper: {
     grasp: 'Come here. I only want to look at you.',
     cinders: 'Ash remembers being fire.',

@@ -186,6 +186,73 @@ const CASES = {
     rest: `Out of the grasp, between the lines, parry the seekers.`,
     tips: [`Grasp: a circle that pulls.`, `Lattice: a cross of four lines.`, `Seekers: parryable, from 60%.`, `Ashfall: from 40%.`],
   },
+  // (1.11.3) Chapter 2, Acts II and III: the Pale Keep, the Drowned Archive and the Seam
+  unwoven: {
+    lore: `The Pale Keep's court, still held by the wish: people made of white thread, coming apart a little more every time they move.`,
+    more: `Ilse watched one try to do up a button it doesn't have any more. For an hour.`,
+    rest: `A moment after one falls, it comes apart in a burst of thread: step away from it.`,
+    tips: [`Like Asterfell's Glassbound, in white thread.`, `Now and then one drops a thread for the Loom.`],
+  },
+  courtier: {
+    lore: `Courtiers in white thread, still drifting through the halls on an errand nobody remembers.`,
+    rest: `Parry the motes they throw, or step aside.`,
+    tips: [`Like a Wishling, in the keep's colours.`],
+  },
+  spindle: {
+    lore: `Maelis's knights, in black and violet: Unbound who learned to cut the Loom's threads and carry them off.`,
+    more: `The last of them said "The Regent is already at the throne." It was.`,
+    rest: `Parry the cuts. Red blows can't be parried: step aside.`,
+    tips: [`Like Asterfell's Court Guards, in the Unbound's colours.`],
+  },
+  inkwraith: {
+    lore: `Ink that rose out of the Drowned Archive's water and walked. It eats pages, and only ever the ones about the door.`,
+    rest: `It throws three blots at a time, all parryable. Parry, or close in.`,
+    tips: [`Corve's contract: once enough have fallen, the ink lies still again.`],
+  },
+  clerk: {
+    lore: `The Crown's clerks, drowned at their desks in the great flood and still filing.`,
+    rest: `Parry the swipe, as you would a Husk's.`,
+    tips: [`Slow, but they hit like a stack of ledgers.`],
+  },
+  stilled: {
+    lore: `Votum's court on its last day, held between one second and the next. They are not dead. They are waiting.`,
+    more: `When you strike one, its second finally comes. Ilse heard one finish a sentence: "...and then we'll go home."`,
+    rest: `They move in held moments: still, then a lurch. Hit them while they're still.`,
+    tips: [`Like a Thrall, but held.`],
+  },
+  hourglass: {
+    lore: `Stone sentinels with an hourglass for a heart. They keep a little tick of their own.`,
+    rest: `Their sand lands on the tick, not when they throw it. Read the marks, and step out before it.`,
+    tips: [`Learn the tick on them before the Clockless.`],
+  },
+  seneschal: {
+    seen: `Before the Pale Keep's inner doors: a tall steward of white thread, with a staff, asking everyone's name.`,
+    hints: [`His thread binds you: run until it snaps, or cut it with V.`, `The floor comes apart in a lattice: half the tiles, then the other half.`, `The doors are a ring: close in is safe.`],
+    lore: `Votum's steward, still keeping the doors. He asked your name, and you had none. When he fell, he called you Highness.`,
+    rest: `Run the thread to breaking, stand on the lattice's quiet half, close in for the doors.`,
+    tips: [`Who asks: a tether.`, `Unravel: a lattice, from 85%.`, `Doors: a ring, safe close in.`, `Court: two Unwoven.`],
+  },
+  regent: {
+    seen: `On the Unspun Throne, with ash falling on white stone: a woman in grey, sitting as if she was born there.`,
+    hints: [`Her quick cut takes a quarter of your Step's gauge. Parry it, and take a quarter of hers.`, `Her leash binds you: run it to breaking, or cut it with V.`, `Below 60%, Fivefold is a cross of lines.`],
+    lore: `Maelis Quintaine, the Regent of Ash: last of Solenne's five-crowned house, who read a two at the Glass, and leads the Unbound.`,
+    rest: `Parry the due, break the leash, stand between the lines.`,
+    tips: [`Due: parryable, steals gauge.`, `Leash: a tether.`, `Unspun: a lattice, from 80%.`, `Fivefold from 60%, Ashfall from 40%.`],
+  },
+  clockless: {
+    seen: `In the middle of the Seam: a tall shape in stone-grey robes, with a brass clock for a face and no hands on it.`,
+    hints: [`Its attacks wait on the floor until its tick, then all land at once.`, `Its hand is on the floor: it sweeps round once between ticks.`, `Right after each tick it winds itself back: hit it then.`],
+    lore: `The Seam's keeper. It holds every moment of Votum's last day until the next tick, then lets them all go at once.`,
+    rest: `Watch the floor, not the arms. Hit it on the tick.`,
+    tips: [`Around, line, scatter: held marks.`, `Still ring: a held ring, from 45%.`, `Sweep: parryable, close in.`, `Rewind: +40% damage for 1.5 s after each tick.`],
+  },
+  threadbearer: {
+    seen: `In the Last Moment, in front of the woman in white and gold: Maelis, winding your thread round her finger.`,
+    hints: [`She stops time on you: parry the instant it restarts.`, `With a full gauge, press V inside her stopped moment: you Step, and her cuts never land.`, `She still steals gauge with her quick cut: parry it.`],
+    lore: `Maelis, with the Step she took from you. She has been practising.`,
+    rest: `Parry the restart, or Step inside it.`,
+    tips: [`Stolen Step: parry the restart, or V.`, `Due: parryable, steals gauge.`, `Leash from 80%.`, `Fivefold from 60%, Ashfall from 35%.`],
+  },
   lookback: {
     seen: `Behind the watchtower's wards, where the air folds: something vast, and an eye-shaped absence where its face should be.`,
     hints: [`The ward is a ring: close in is safe.`, `Its gaze is a cross of four wide lines.`, `Below 60% the ground forgets itself under you; keep moving.`],
@@ -471,6 +538,7 @@ export const GROUPS = [
   { title: 'Caelum', sub: 'the Granted', ids: ['answered', 'cantor', 'thurifer', 'colossus', 'veiled', 'wishmote', 'ianitor', 'arbiter', 'desiderium', 'fiat'] },
   { title: 'Those who wait', ids: ['boss', 'boss2', 'boss3', 'herald'] },
   { title: 'Lacuna', sub: "Sorrel's notes", ids: ['ashwolf', 'thornhog', 'cairn', 'thrall', 'acolyte', 'cairnlord', 'vesper', 'circlekeeper', 'ashmother', 'ondra', 'lookback'] }, // (1.7) Chapter 2, (1.8) and Beyond's
+  { title: 'The Pale Keep', sub: 'and the Seam', ids: ['unwoven', 'courtier', 'spindle', 'inkwraith', 'clerk', 'seneschal', 'regent', 'stilled', 'hourglass', 'clockless', 'threadbearer'] }, // (1.11.3) Acts II and III
   // The six Primordials. The note under the name shows once one of the five below the Starwell is met.
   { title: 'Arcana Mundi', sub: 'the secrets of the world', ids: ['asker', 'cinder', 'undertow', 'rootmother', 'choir', 'stillness'],
     note: 'Six of them. The star was only the one that fell.', noteAfter: ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'] },

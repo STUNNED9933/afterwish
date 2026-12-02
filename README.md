@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Clockless's hand, and Nightmare wins that count (1.11.3)
+
+- **Fixed: a Nightmare win over the Seneschal, Maelis (either fight) or the Clockless counted for nothing.** It added no kill record and no progress on a "beat a Nightmare boss" job. Act II's bosses never had a sticker, and a Nightmare win only counts for a boss with one. Each now has its own: *Name, Please*, *Hold Still*, *Tick Tock* and *Wait For It*.
+- **The Clockless's hand is on the floor.** A long gold hand sweeps round it once between ticks, so you can see the next one coming without counting. It shows from its first tick.
+- **Its late "still ring" is held too:** a ring of marks round it that lands on the tick, like everything else it does. Only its close swipe lands when it's made.
+- **The Seam's ash hangs in the air,** barely moving. The tick's flash is softer, and a Hourglass Sentinel's tick is only heard near you.
+- **Online, a hero held by the Stolen Step (or Mind-Locked) no longer seems to walk on their own screen** and snap back.
+
 ### Small fixes, and Help explains the Loom (1.11.2)
 
 - **Help (the ? key) now explains the Loom** once you have it: Threads, lengthening the Step, Patterns and Mending. Help is rebuilt each time it opens, so it follows the story.

@@ -296,6 +296,44 @@ const BADGES = {
     C(g, 64, 62, 6, '#b07aff', null);
     C(g, 64, 62, 2.5, INK, null);
   },
+  // (1.11.3) the Seneschal: a face of white thread, one eyebrow up, waiting for a name
+  b_seneschal(g) {
+    badge(g, '#e8dcff', '#3a2a5a');
+    E(g, 64, 62, 24, 30, '#f4f0f8');
+    for (let i = 0; i < 5; i++) L(g, [44 + i * 10, 36, 46 + i * 9, 88], 1.5, '#c8b8e8');
+    L(g, [50, 52, 60, 50], 3); L(g, [68, 46, 80, 50], 3);
+    C(g, 55, 59, 2.8, INK, null); C(g, 73, 59, 2.8, INK, null);
+    L(g, [58, 76, 70, 76], 3);
+    caption(g, 'NAME?');
+  },
+  // Maelis, the Regent of Ash: silver hair, a crown of five black points, not impressed
+  b_regent(g) {
+    badge(g, '#ffb070', '#2a1a22');
+    C(g, 64, 66, 26, '#f0dccc');
+    P(g, [38, 70, 40, 40, 64, 34, 88, 40, 90, 70, 84, 50, 64, 44, 44, 50], '#e8e8f0');
+    P(g, [44, 40, 48, 24, 54, 36, 59, 20, 64, 34, 69, 20, 74, 36, 80, 24, 84, 40], '#2a2430', INK, 3);
+    L(g, [50, 62, 59, 64], 3); L(g, [69, 64, 78, 62], 3);
+    C(g, 55, 67, 2.4, INK, null); C(g, 73, 67, 2.4, INK, null);
+    L(g, [58, 80, 70, 80], 3);
+  },
+  // the Clockless: a brass clock face with no hands, a ring of gears
+  b_clockless(g) {
+    badge(g, '#f2d68a', '#3a2c1a');
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; C(g, 64 + Math.cos(a) * 34, 60 + Math.sin(a) * 34, 7, '#c89a4a', INK, 2.5); }
+    C(g, 64, 60, 28, '#e8c070', INK, 4);
+    C(g, 64, 60, 22, '#f6e2b0', '#a07a3a', 2);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; L(g, [64 + Math.cos(a) * 17, 60 + Math.sin(a) * 17, 64 + Math.cos(a) * 20, 60 + Math.sin(a) * 20], 2); }
+    C(g, 64, 60, 2.5, INK, null);
+    caption(g, 'TICK');
+  },
+  // Thread-Bearer: a hand with a gold thread wound round one finger
+  b_threadbearer(g) {
+    badge(g, '#ffd27a', '#2a1a22');
+    P(g, [44, 96, 44, 64, 50, 58, 56, 62, 56, 34, 62, 28, 68, 34, 68, 56, 74, 52, 80, 56, 82, 96], '#2a2430', INK, 3.5);
+    for (let i = 0; i < 4; i++) E(g, 62, 40 + i * 5, 8, 2.4, null, '#ffd27a', 2.5);
+    g.beginPath(); g.moveTo(70, 44); g.quadraticCurveTo(96, 40, 92, 18); g.strokeStyle = '#ffd27a'; g.lineWidth = 2.5; g.stroke();
+    caption(g, 'WAIT');
+  },
   // (1.9.4) the Frostlight Festival: a snowman, a present, a mug of cocoa
   f_snow(g) {
     badge(g, '#c8e8ff', '#3a5a8a');

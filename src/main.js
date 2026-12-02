@@ -4040,7 +4040,7 @@ function start(hot = {}) {
   function predictedOffset(alpha) {
     const p = world.player;
     const it = net && net.intent;
-    if (!it || p.dead || p.dash || p.leap) {
+    if (!it || p.dead || p.dash || p.leap || p.heldT > 0 || p.lockT > 0) { // (1.11.3) held still (the Stolen Step) or Mind-Locked: no lead
       if (net) net.intent = null;
       return null;
     }

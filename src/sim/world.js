@@ -5017,6 +5017,10 @@ export class World {
     if (atk.pattern === 'around') {
       pts.push([p.x, p.z]);
       for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + this.rng(); pts.push([p.x + dCos(a) * 3.8, p.z + dSin(a) * 3.8]); }
+    } else if (atk.pattern === 'ring') {
+      // a ring of moments round the Clockless itself: in close to its feet, or out past the ring
+      const n = atk.n || 12, rr = atk.ring || 8;
+      for (let i = 0; i < n; i++) { const a = (i / n) * TAU; pts.push([e.x + dCos(a) * rr, e.z + dSin(a) * rr]); }
     } else if (atk.pattern === 'line') {
       const a = dAtan2(p.z - e.z, p.x - e.x);
       for (let i = 0; i < 7; i++) pts.push([e.x + dCos(a) * (2.5 + i * 3), e.z + dSin(a) * (2.5 + i * 3)]);

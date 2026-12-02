@@ -2974,7 +2974,8 @@ export class Renderer {
       // (1.8) Dimension Step
       case 'tick': {
         // (1.11) the Clockless's tick: a hard ring of gold off it, and everything it held lands
-        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.2, color: 0xf2d68a, from: 1.5, to: 16, dur: 0.45, opacity: 0.8 });
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.2, color: 0xd8a24a, from: 1.5, to: ev.rewind ? 11 : 4.5, dur: 0.4, opacity: ev.rewind ? 0.4 : 0.3 }); // (1.11.3) softer: it comes every few seconds (a Sentinel's, smaller)
+        if (ev.rewind) (this.tickHands || (this.tickHands = new Map())).set(ev.id, { age: 0, every: ev.next, mesh: (this.tickHands.get(ev.id) || {}).mesh || null }); // (1.11.3) its hand starts round again
         this.shake = Math.max(this.shake, 0.12);
         break;
       }
@@ -3198,6 +3199,36 @@ export class Renderer {
   }
 
   /** (1.10.3) The cages' stone: bursting up, standing, sinking away when they fall (or when their time is long past). */
+  /**
+   * (1.11.3) The Clockless has no hands on its face: its hand is on the floor. A long gold hand sweeps round it once
+   * between ticks, so you can count without counting. Known from its first tick (the client has no clock of its own).
+   */
+  syncTickHands(world, dt) {
+    if (!this.tickHands || !this.tickHands.size) return;
+    for (const [id, h] of this.tickHands) {
+      const e = world.enemies.find((x) => x.id === id);
+      if (!e || e.dead) {
+        if (h.mesh) { this.scene.remove(h.mesh); h.mesh.geometry.dispose(); h.mesh.material.dispose(); }
+        this.tickHands.delete(id);
+        continue;
+      }
+      if (!h.mesh) {
+        const geo = new THREE.PlaneGeometry(7, 0.16);
+        geo.translate(3.5, 0, 0); // turns about its end, at the Clockless's feet
+        geo.rotateX(-Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xf2d68a, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending });
+        h.mesh = new THREE.Mesh(geo, mat);
+        h.mesh.renderOrder = 3;
+        this.scene.add(h.mesh);
+      }
+      h.age += dt;
+      const f = Math.min(1, h.age / (h.every || 5));
+      h.mesh.position.set(e.px ?? e.x, 0.12, e.pz ?? e.z);
+      h.mesh.rotation.y = Math.PI / 2 - f * Math.PI * 2; // from twelve o'clock, clockwise
+      h.mesh.material.opacity = 0.45 + 0.5 * f * f; // brighter as the tick comes
+    }
+  }
+
   stepCageViews(dt) {
     if (!this.cageViews || !this.cageViews.length) return;
     for (const cv of this.cageViews) {
@@ -4481,6 +4512,7 @@ export class Renderer {
     this.syncMiracles(world, dt); // (0.87)
     this.syncTether(world); // (1.10)
     this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)
+    this.syncTickHands(world, this.lastDt || 1 / 60); // (1.11.3)
     this.updateParticles(dt);
     this.updateFlashes(dt);
     if (this.portalViews && this.exploreGroup && this.exploreGroup.visible) {

@@ -7071,9 +7071,12 @@ function start(hot = {}) {
         sfx.slam && sfx.slam();
         break;
       // (1.11) Act III: the Clockless's tick, Maelis's Stolen Step, and Mending
-      case 'tick':
-        sfx.tick();
+      case 'tick': {
+        // (1.11.3) the Clockless's, or a Sentinel's near you (not every Sentinel's on the map)
+        const me = world.player;
+        if (ev.rewind || (me && Math.hypot(ev.x - me.x, ev.z - me.z) < 16)) sfx.tick();
         break;
+      }
       case 'blink':
         sfx.blink();
         break;

@@ -681,6 +681,7 @@ const MOTE = {
   astral: { color: 0x9fd0ff, size: 0.1, rise: 0.25, glow: 1.1 },
   glass: { color: 0xffe8a8, size: 0.07, rise: 0.05, glow: 1.1 },
   shattered: { color: 0xc8a8ff, size: 0.08, rise: 0.3, glow: 1.1 },
+  seam: { color: 0x5a524a, size: 0.17, rise: 0.012, glow: 0.3, wind: 0.04, normal: true }, // (1.11.3) ash held in the air: it barely moves
 };
 /** Drifting specks around the camera: pollen, embers, snow, spores. Returns { points, update }. */
 let dotTex = null;

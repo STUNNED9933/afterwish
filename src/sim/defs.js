@@ -899,7 +899,7 @@ ENEMIES.clockless.attacks = [
   { name: 'around', shape: 'mark', pattern: 'around', trigger: 22, windup: 0.6, recover: 0.6, dmg: 50, parryable: false, lockAt: 0, radius: 2.2, cd: 6, fx: 'gold' },
   { name: 'line', shape: 'mark', pattern: 'line', trigger: 24, windup: 0.6, recover: 0.6, dmg: 50, parryable: false, lockAt: 0, radius: 2.0, cd: 7, fx: 'gold' },
   { name: 'scatter', shape: 'mark', pattern: 'scatter', trigger: 24, windup: 0.5, recover: 0.5, dmg: 44, parryable: false, lockAt: 0, radius: 2.4, cd: 5, fx: 'gold', hpBelow: 0.7 },
-  { name: 'stillring', shape: 'ring', trigger: 12, radius: 13, inner: 5, windup: 1.4, recover: 1.2, dmg: 58, parryable: false, lockAt: 0, cd: 11, fx: 'gold', hpBelow: 0.45 },
+  { name: 'stillring', shape: 'mark', pattern: 'ring', n: 12, ring: 8, trigger: 14, windup: 0.8, recover: 0.8, dmg: 56, parryable: false, lockAt: 0, radius: 2.6, cd: 11, fx: 'gold', hpBelow: 0.45 }, // (1.11.3) held too
   CALL('held', { summon: { type: 'stilled', count: 2, max: 4 }, cd: 20 }),
   ...CHASE_KIT({ size: 1.2, pace: 0.9, dmg: 42 }),
 ];

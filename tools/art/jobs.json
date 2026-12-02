@@ -65,7 +65,7 @@
    "refs": [
     "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45939994405/l_rowan/1-model/tripo-out/rowan-leader-of-the-iron-hounds-78d2faf1/generated_image.jpeg"
    ],
-   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He leads a band of adventurers called the Iron Hounds: he sits on the wooden steps of their house in a sunny market town, relaxed, one arm on his knee, grinning at someone off to the side, a mug beside him and an iron hound-head banner over the door, golden afternoon light. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He leads a band of adventurers called the Iron Hounds: he sits on the wooden steps of their house in a sunny market town, relaxed, one arm on his knee, looking calmly at someone off to the side, mouth closed, a mug beside him and an iron hound-head banner over the door, golden afternoon light. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
    "style": "painterly",
    "where": "sunmere"
   },
@@ -108,9 +108,545 @@
    "refs": [
     "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45939994405/l_rowan/1-model/tripo-out/rowan-leader-of-the-iron-hounds-78d2faf1/generated_image.jpeg"
    ],
-   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but as a real person photographed in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He leads a band of adventurers called the Iron Hounds: he sits on the wooden steps of their house in a sunny market town, relaxed, one arm on his knee, grinning at someone off to the side, a mug beside him and an iron hound-head banner over the door, golden afternoon light. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal skin, fabric, stone and wood, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but as a real person photographed in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He leads a band of adventurers called the Iron Hounds: he sits on the wooden steps of their house in a sunny market town, relaxed, one arm on his knee, looking calmly at someone off to the side, mouth closed, a mug beside him and an iron hound-head banner over the door, golden afternoon light. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal skin, fabric, stone and wood, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
    "style": "hyper",
    "where": "sunmere"
+  },
+  {
+   "id": "land_greenwood_hr",
+   "kind": "land",
+   "title": "Greenwood Trail",
+   "line": "Where every hero's road begins. The things you cut down here get back up.",
+   "prompt": "A sunlit forest trail at early morning: a winding dirt road between tall old oaks and birches, wildflowers, a small mossy stone waymarker, dew and drifting pollen in golden god-rays, a distant village roof and chimney smoke. Cheerful, hopeful, inviting, no people. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "greenwood"
+  },
+  {
+   "id": "land_sunmere_hr",
+   "kind": "land",
+   "title": "Sunmere",
+   "line": "A bright town on the other side of the wall. It feels like it has been waiting for you.",
+   "prompt": "A bright sunny medieval market town beside a sparkling river: colourful awnings and stalls, white plaster and timber buildings, a big guild hall with banners, a stone bridge, a few distant townsfolk, swallows in a clear blue sky, green hills. Joyful, Mediterranean light. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "sunmere"
+  },
+  {
+   "id": "dark_husks_hr",
+   "kind": "dark",
+   "title": "The Road at Dusk",
+   "line": "They always get back up. Nobody in Haven asks why any more.",
+   "prompt": "A muddy country road at dusk under a bruised purple sky: grey hollow faceless figures slowly rising from the mud and standing, seen from a distance, a single lantern abandoned on the road still burning, bare trees, crows, the warm lights of a small town far away. Melancholy and eerie, not gory. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper"
+  },
+  {
+   "id": "land_fen",
+   "kind": "land",
+   "title": "Spitter Fen",
+   "line": "The water is warm, and something in it is always watching the bank.",
+   "prompt": "A misty swamp at late afternoon: black still water, twisted mangrove roots, hanging moss, lily pads and bulbous glowing pods, a rotting plank boardwalk, fireflies, green-gold haze. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "fen"
+  },
+  {
+   "id": "land_ridge",
+   "kind": "land",
+   "title": "Ashen Ridge",
+   "line": "The fire ended here long ago. The ash never stopped falling.",
+   "prompt": "A long mountain ridge of grey ash and charred pines under a hazy orange sky, ash drifting like snow, a narrow trail along the crest, distant smouldering valleys, a lone burnt watch post. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "ridge"
+  },
+  {
+   "id": "land_keep",
+   "kind": "land",
+   "title": "Warden's Keep",
+   "line": "A gate kept for a hundred years by someone who no longer remembers why.",
+   "prompt": "A massive old stone fortress gate set into a frozen mountain pass, iron portcullis half raised, rusted chains, frost on the battlements, a faded blue and gold banner torn by wind, snow drifting through a cold blue dusk. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "keep"
+  },
+  {
+   "id": "land_frost",
+   "kind": "land",
+   "title": "Frostfall Pass",
+   "line": "Every step up is a step closer to the sky, and further from anyone who could help.",
+   "prompt": "A high snowy mountain pass at blue hour: deep snow, wind-carved ice ridges, a frozen waterfall, a narrow path marked by leaning wooden poles, distant peaks glowing pink, a storm rolling in. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "frost"
+  },
+  {
+   "id": "land_dunes",
+   "kind": "land",
+   "title": "Sunscar Dunes",
+   "line": "Under the sand there is a city. Under the city, there is another.",
+   "prompt": "A vast golden desert of rolling dunes at sunset: the tip of a buried glass spire glinting out of the sand, old stone pillars half swallowed, long blue shadows, heat shimmer, a few vultures circling. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "dunes"
+  },
+  {
+   "id": "land_hollow",
+   "kind": "land",
+   "title": "Gloomcap Hollow",
+   "line": "The mushrooms glow brightest where the most was lost.",
+   "prompt": "A deep forest hollow full of giant glowing mushrooms in violet and teal, spores drifting like snow in the dark, gnarled roots, a narrow stream reflecting the light, mysterious and beautiful. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "hollow"
+  },
+  {
+   "id": "land_spire",
+   "kind": "land",
+   "title": "Stormspire Cliffs",
+   "line": "The wind up here remembers every name it was ever told.",
+   "prompt": "Towering sea cliffs in a thunderstorm: lightning striking a ruined spire on the edge, rain sheets, crashing waves far below, a cliff path with broken railings, dramatic dark clouds lit from within. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "spire"
+  },
+  {
+   "id": "land_maw",
+   "kind": "land",
+   "title": "Obsidian Maw",
+   "line": "The mountain opened its mouth once. It has not closed it since.",
+   "prompt": "An enormous volcanic crater of black obsidian glass, rivers of glowing lava, cracked basalt columns, a narrow natural bridge over the abyss, embers and smoke rising into a red-black sky. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "maw"
+  },
+  {
+   "id": "land_sanctum",
+   "kind": "land",
+   "title": "Starfall Sanctum",
+   "line": "Where the star touched the world first. The ground is still warm.",
+   "prompt": "A ruined celestial temple on a mountain top at night: white marble arches open to a sky full of stars and a vivid galaxy, a crater of glittering crystal in the centre, floating motes of starlight, deep blue and silver. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "sanctum"
+  },
+  {
+   "id": "land_wilds",
+   "kind": "land",
+   "title": "The Shattered Wilds",
+   "line": "Nothing here stays where it was. Not even the ground.",
+   "prompt": "A huge shattered wild land: floating broken chunks of earth and rock drifting above deep chasms, waterfalls spilling into nothing, wild forest on each fragment, a volcano smoking in the distance, golden storm light. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "wilds"
+  },
+  {
+   "id": "land_asterfell",
+   "kind": "land",
+   "title": "Asterfell",
+   "line": "The Queen's city under the Dunes, still celebrating your naming day.",
+   "prompt": "A grand city of glass and white stone in a vast underground cavern beneath a desert, its towers glowing from within, festival banners and garlands strung between them, light falling through cracks in the sand ceiling far above. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "asterfell"
+  },
+  {
+   "id": "land_starwell",
+   "kind": "land",
+   "title": "The Starwell",
+   "line": "Where the star came down. It will ask you what you want.",
+   "prompt": "A colossal circular well of glass and white stone open to a night sky, spiral stairs winding down its walls, at the bottom a pool of liquid starlight glowing white-gold, everything utterly silent and still. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "starwell"
+  },
+  {
+   "id": "land_wishkeep",
+   "kind": "land",
+   "title": "The Wishkeep",
+   "line": "The people the Unmade took from, and the fire they keep for you.",
+   "prompt": "A small walled sanctuary at night in a quiet valley: timber halls and stone walls around a great communal hearth fire in a courtyard, warm light spilling from windows, prayer ribbons on a tree, snow on the hills around. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "wishkeep"
+  },
+  {
+   "id": "land_verge",
+   "kind": "land",
+   "title": "The Verge",
+   "line": "Where the keep's road ends: a way down, a way up, and a crack in the air.",
+   "prompt": "The end of a forest road on a cliff edge at twilight: a path leading down into a dark valley, a ruined stair climbing up into clouds, and in the middle of the clearing a thin glowing crack hanging in the empty air like a tear in glass. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "verge"
+  },
+  {
+   "id": "land_deep_ash",
+   "kind": "land",
+   "title": "The Ashen Deep",
+   "line": "Embers that never cool, and ash falling upward.",
+   "prompt": "A vast underground cavern of black rock lit by countless glowing embers, grey ash drifting upward instead of down, broken stone stairs descending into orange darkness, an eerie, heavy, ancient atmosphere. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "deep6"
+  },
+  {
+   "id": "land_drowned",
+   "kind": "land",
+   "title": "The Drowned Court",
+   "line": "The first Asterfell, under the second, forgotten on purpose.",
+   "prompt": "A flooded ancient royal court deep underground: marble columns and a throne half under still black water, drowned chandeliers, pale blue light from cracks above, reflections, total silence. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "deep7"
+  },
+  {
+   "id": "land_undergrowth",
+   "kind": "land",
+   "title": "The Undergrowth",
+   "line": "Roots older than the mountain. Everything here is still growing.",
+   "prompt": "An immense underground cavern filled with colossal ancient roots and vines, bioluminescent moss and flowers, roots thick as towers twisting through broken stone, green-gold glow, a sense of something alive and enormous. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "deep8"
+  },
+  {
+   "id": "land_choir",
+   "kind": "land",
+   "title": "The Glass Choir",
+   "line": "Every voice the mountain lost, still singing.",
+   "prompt": "A cathedral-sized cavern grown with tall singing crystals of glass in pale rose and blue, light refracting into rainbows, thin mist, crystal pillars like frozen voices, haunting and beautiful. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "deep9"
+  },
+  {
+   "id": "land_quiet",
+   "kind": "land",
+   "title": "The Quiet",
+   "line": "Nothing, and room for it.",
+   "prompt": "An endless calm grey-white void plain under a soft featureless sky, a perfectly still shallow mirror of water to the horizon, a single small stone standing in it, minimalist, serene, a little frightening. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "deep10"
+  },
+  {
+   "id": "land_skyroad",
+   "kind": "land",
+   "title": "The Sky Road",
+   "line": "White stone over nothing, and a door at the end of it.",
+   "prompt": "A narrow road of white stone slabs floating in an endless sky above a sea of clouds, leading to a tall closed golden door standing alone at the far end, sunrise light, vertigo, grand and lonely. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "skyroad"
+  },
+  {
+   "id": "land_answers",
+   "kind": "land",
+   "title": "The Court of Answers",
+   "line": "Every question asked on the mountain, answered, and filed.",
+   "prompt": "An infinite hall in the sky of white marble shelves and gold filing drawers rising out of sight, ladders, floating sheets of paper glowing faintly, shafts of heavenly light, orderly, vast and cold. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "answers"
+  },
+  {
+   "id": "land_wants",
+   "kind": "land",
+   "title": "The Hall of Wants",
+   "line": "Everything anyone ever wished for, heaped up and still wanted.",
+   "prompt": "A colossal golden hall in the clouds piled high with heaps of treasures, toys, crowns, letters, dolls, swords and jewels, mountains of wished-for things, gilded columns, warm haze, beautiful and sad. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "wants"
+  },
+  {
+   "id": "land_zenith",
+   "kind": "land",
+   "title": "The Zenith",
+   "line": "The top of the sky. Something there has never once said no.",
+   "prompt": "The very top of the sky: a small circular platform of white gold above a dazzling sea of light and clouds, the stars visible by day, a single tall empty throne of light, overwhelming brightness and silence. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "zenith"
+  },
+  {
+   "id": "land_glade",
+   "kind": "land",
+   "title": "The Tear Glade",
+   "line": "Where you woke, beside a tear in the air that never quite closes.",
+   "prompt": "A quiet forest glade in morning light: soft grass, wildflowers and birch trees, and in the middle a thin vertical glowing tear hanging in the air with faint white fog drifting from it, peaceful but strange. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "glade"
+  },
+  {
+   "id": "land_brightwater",
+   "kind": "land",
+   "title": "The Brightwater Road",
+   "line": "Meadows and a quick river, and wolves that should not be this far south.",
+   "prompt": "A country road along a quick clear river through wide green meadows full of wildflowers, hedgerows, an old stone bridge, a lake glinting in the distance, white clouds, summer afternoon. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "brightwater"
+  },
+  {
+   "id": "land_cairnfold",
+   "kind": "land",
+   "title": "Cairnfold Hills",
+   "line": "Stone hills and old cairns. One of them has started walking.",
+   "prompt": "Rolling grey-green hills scattered with ancient stone cairns under low dramatic clouds, mist in the hollows, one huge cairn far off looking almost like a hunched figure, wind in the long grass. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "cairnfold"
+  },
+  {
+   "id": "land_watchtower",
+   "kind": "land",
+   "title": "The North Watchtower",
+   "line": "An old tower on the north ridge at dusk, and a circle of ash-wards.",
+   "prompt": "An old crooked stone watchtower on a windswept northern ridge at dusk, a ring of tall carved ward-stones dusted with ash around it, a red sky, distant dark forest, a single lit window. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "watchtower"
+  },
+  {
+   "id": "land_palekeep",
+   "kind": "dark",
+   "title": "The Pale Keep",
+   "line": "A keep of white stone that comes through at dusk, where the birds won't sing.",
+   "prompt": "A tall keep of pale white stone looming out of evening mist where no keep should be, its edges faintly dissolving into the air, dead silent trees, no birds, a cold lavender dusk. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "palekeep"
+  },
+  {
+   "id": "land_archive",
+   "kind": "dark",
+   "title": "The Drowned Archive",
+   "line": "The Crown's old archive, under the lake since the flood. Someone has been reading here.",
+   "prompt": "A flooded stone archive hall under a lake, water up to the shelves, floating books and scrolls, pale green light filtering down from the surface far above, one dry reading desk with a candle burning on it. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "archive"
+  },
+  {
+   "id": "dark_seam",
+   "kind": "dark",
+   "title": "The Seam",
+   "line": "Votum's last day, held still. The fire is caught mid-flicker.",
+   "prompt": "A burning city frozen in a single instant: flames stopped mid-flicker, embers and ash hanging motionless in the air, smoke solid as glass, toppled carts, a cracked palace far behind under a bruised sky, eerie silence. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "seam"
+  },
+  {
+   "id": "dark_lastmoment",
+   "kind": "dark",
+   "title": "The Last Moment",
+   "line": "Someone in white and gold is standing very still at the far end of it.",
+   "prompt": "A long ruined palace corridor where time has stopped, motes of dust frozen in the air, cracked white walls, and at the very far end, tiny and distant, a lone figure in white and gold standing still with their back turned, light behind them. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "lastmoment"
+  },
+  {
+   "id": "dark_cradle",
+   "kind": "dark",
+   "title": "The Nursery",
+   "line": "There is a painting on the wall. The baby in it has turned its face away.",
+   "prompt": "An abandoned royal nursery covered in dust and cobwebs, an ornate white and gold cradle, empty, a faded portrait on the wall of a queen holding a baby whose face is turned away from the viewer, cold moonlight through a broken window. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper"
+  },
+  {
+   "id": "dark_naming",
+   "kind": "dark",
+   "title": "Your Naming Day",
+   "line": "The tables are set. The candles are lit. Nobody has come.",
+   "prompt": "A grand festival hall of glass and white stone set for a celebration: long tables with food, flowers and lit candles, garlands and banners for a child's naming day, everything perfect and completely empty, the food untouched, eerie and sad. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper"
+  },
+  {
+   "id": "dark_tear",
+   "kind": "dark",
+   "title": "The Tear",
+   "line": "Where Ilse fell. The tear shows it again, every time you come close.",
+   "prompt": "A forest clifftop at grey dawn, a thin glowing tear hanging in the air at the edge, a dropped leather healer's satchel and scattered herbs on the wet grass, broken branches, fog in the valley below, quiet grief. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal stone, wood, water, plants and sky, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper",
+   "where": "tear"
+  },
+  {
+   "id": "npc_bram",
+   "kind": "npc",
+   "title": "Bram",
+   "line": "Haven's smith. He mends what comes back broken, and never asks how.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/43884387353/n_bram/1-model/tripo-out/bram-the-smith-a-burly-middle-ag-74adb838/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He works at the anvil of his village smithy at night, hammer raised, sparks flying, the forge glowing orange on his face and arms, tools hanging on the timber walls. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "town"
+  },
+  {
+   "id": "npc_odile",
+   "kind": "npc",
+   "title": "Sister Odile",
+   "line": "She keeps the herbs, and the names of everyone they could not save.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/43884387353/n_odile/1-model/tripo-out/sister-odile-a-herbalist-in-her-55e9d644/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). She stands in a small walled herb garden behind a stone chapel at golden hour, sorting bundles of dried herbs into her apron pockets, a gentle serious face, bees and foxgloves around her. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "town"
+  },
+  {
+   "id": "npc_pip",
+   "kind": "npc",
+   "title": "Pip",
+   "line": "He watches the road every evening. Someone said they would come back.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/43884387353/n_pip/1-model/tripo-out/pip-a-small-orphan-child-about-n-49aeab5b/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). The small boy sits on a wooden fence at the edge of a village at sunset, his toy wooden sword across his knees, watching the empty road into the hills, wary and hopeful. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "town"
+  },
+  {
+   "id": "npc_tomas",
+   "kind": "npc",
+   "title": "Tomas",
+   "line": "Home at last. He doesn't seem to know how long he was away.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/44015611318/n_tomas/1-model/tripo-out/tomas-a-tired-gentle-woodsman-fa-99b34e5f/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He stands in the doorway of a small woodsman's cottage in falling snow at dusk, faint and slightly translucent with a soft pale blue glow at his edges, his long red scarf the only warm colour, a lamp in the window behind him, gentle and sad. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "town"
+  },
+  {
+   "id": "npc_lark",
+   "kind": "npc",
+   "title": "Lark",
+   "line": "An apprentice with ink on her fingers and a question for everything.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/44015611318/n_lark/1-model/tripo-out/lark-a-young-herbalist-apprentic-c5d93a0b/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). The young apprentice works at a cluttered wooden table in a herbalist's attic by candlelight, surrounded by drying herbs, open notebooks and jars, writing quickly, eager and determined. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "town"
+  },
+  {
+   "id": "npc_merchant",
+   "kind": "npc",
+   "title": "The Travelling Merchant",
+   "line": "He has walked every road in Votum. He says some of them twice.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/44015611318/n_merchant/1-model/tripo-out/a-travelling-merchant-a-weathere-31c7bb6f/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). The old travelling merchant walks along a country road at dusk under his enormous pack hung with lanterns and trinkets, the lanterns glowing, fields and a first star behind him, kind and weathered. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "npc_ilse",
+   "kind": "npc",
+   "title": "Ilse",
+   "line": "The Iron Hounds' healer. Her hands are steady. Her eyes are not always.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/46009426516/l_ilse/1-model/tripo-out/ilse-the-healer-of-the-iron-houn-6bf02413/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). Their expression is calm and neutral, mouth closed, not smiling. She tends a small fire inside the Iron Hounds' house at night, rolling bandages at a wooden table, a copper kettle and herb jars on the shelves, warm firelight on her face. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "sunmere"
+  },
+  {
+   "id": "npc_juni",
+   "kind": "npc",
+   "title": "Juni",
+   "line": "The Iron Hounds' scout. She can hear a wolf breathe across a field.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45939994405/l_juni/1-model/tripo-out/juni-the-scout-of-the-iron-hound-0bdf7b80/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). Their expression is calm and neutral, mouth closed, not smiling. She crouches on a rocky outcrop above misty meadows at dawn, bow in hand, watching the valley below, the wind moving her long braid. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "brightwater"
+  },
+  {
+   "id": "npc_sorrel",
+   "kind": "npc",
+   "title": "Sorrel",
+   "line": "The Iron Hounds' mage. Bad at names, good at charts.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45941171305/l_sorrel/1-model/tripo-out/sorrel-the-mage-of-the-iron-houn-0966ac81/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). Their expression is calm and neutral, mouth closed, not smiling. He studies a large hand-drawn chart spread across a table in a lamplit study, pins and string marking places, books piled high, his spectacles reflecting the lamp. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "sunmere"
+  },
+  {
+   "id": "npc_dace_wren",
+   "kind": "npc",
+   "title": "Dace and Wren",
+   "line": "The Guild's rising stars. They intend to stay that way.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45953668692/l_dace/1-model/tripo-out/dace-a-cocky-young-adventurer-in-01f6a9f6/generated_image.jpeg",
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45953668692/l_wren/1-model/tripo-out/wren-a-sharp-young-mage-in-her-e-22b8e12f/generated_image.jpeg"
+   ],
+   "prompt": "Paint the young knight from image[1] and the young mage from image[2] together, each the same person as in their reference with the same face, hair, clothes and colours, painted realistically. Their expressions are calm and neutral, mouths closed, not smiling. They stand on the steps of a grand adventurers' guild hall in a sunny market town, confident, the guild's blue banners above them. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "sunmere"
+  },
+  {
+   "id": "npc_thessaly",
+   "kind": "npc",
+   "title": "Thessaly of the Ninth Hand",
+   "line": "The Crown's hidden hand. She already knows what you were going to say.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/46019287911/l_thessaly/1-model/tripo-out/thessaly-of-the-ninth-hand-the-c-45bd2e74/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). Their expression is calm and neutral, mouth closed, not smiling. She stands in the shadows between tall archive shelves holding a single candle, half her face in darkness, watchful and composed, dust in the candlelight. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "archive"
+  },
+  {
+   "id": "npc_magistra",
+   "kind": "npc",
+   "title": "Magistra Odile",
+   "line": "She reads the Guild's crystals. She did not like what yours said.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45953668692/l_odile/1-model/tripo-out/magistra-odile-the-crystal-reade-871d5e8b/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). Their expression is calm and neutral, mouth closed, not smiling. She sits in a high-ceilinged guild chamber before a large glowing crystal on a stand, examining it through her half-moon glasses, deep blue robes, tall arched windows behind her. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "sunmere"
+  },
+  {
+   "id": "npc_maelis",
+   "kind": "npc",
+   "title": "Maelis Quintaine",
+   "line": "The Regent of Ash. She has been waiting at the door for a very long time.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/46752137537/l_maelis/1-model/tripo-out/maelis-quintaine-the-regent-of-a-9214be48/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). Their expression is calm and neutral, mouth closed, not smiling. She sits upright on a cold pale stone throne in a vast white throne room that is slowly coming apart into drifting flakes of ash, regal and still, looking toward a great closed door. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "throne"
+  },
+  {
+   "id": "npc_vesper",
+   "kind": "npc",
+   "title": "Vesper of the Unbound",
+   "line": "He taught himself to stop asking permission. He is still learning to stop.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/46024613757/l_vesper/1-model/tripo-out/vesper-of-the-unbound-an-elegant-d1e7b19d/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He stands at the edge of a camp of black and violet tents on a burnt ridge at night, ash drifting, watch fires behind him, looking down at a distant town with cold interest. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "ashcourt"
+  },
+  {
+   "id": "hounds",
+   "kind": "hero",
+   "title": "The Iron Hounds",
+   "line": "Loud, warm, and nothing like a family. Almost.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45939994405/l_rowan/1-model/tripo-out/rowan-leader-of-the-iron-hounds-78d2faf1/generated_image.jpeg",
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/46009426516/l_ilse/1-model/tripo-out/ilse-the-healer-of-the-iron-houn-6bf02413/generated_image.jpeg",
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45939994405/l_juni/1-model/tripo-out/juni-the-scout-of-the-iron-hound-0bdf7b80/generated_image.jpeg",
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45941171305/l_sorrel/1-model/tripo-out/sorrel-the-mage-of-the-iron-houn-0966ac81/generated_image.jpeg"
+   ],
+   "prompt": "Paint the four adventurers from image[1], image[2], image[3] and image[4] together, each the same person as in their reference with the same face, hair, clothes and colours, painted realistically. Calm, relaxed expressions. They sit around a long wooden table in their warm house at night after a job: food, mugs, a map, a dog asleep under the table, firelight, a hound's-head banner on the wall. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "sunmere"
+  },
+  {
+   "id": "boss_unmade",
+   "kind": "dark",
+   "title": "The Unmade",
+   "line": "She wished for one thing. She was given everything else.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/43880376710/b_unmade/1-model/tripo-out/the-unmade-once-queen-maren-a-so-f8ce33ea/generated_image.jpeg"
+   ],
+   "prompt": "Paint the figure from image[1] as the same being, painted realistically. She stands alone in a ruined moonlit throne hall, her long ragged gown trailing over cracked marble, starlight glowing through the cracks in her skin, sorrowful rather than monstrous, ash falling. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "boss_warden",
+   "kind": "dark",
+   "title": "The Warden",
+   "line": "He has guarded the gate for a hundred years. He has forgotten what is behind it.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/43880376710/b_warden/1-model/tripo-out/the-warden-captain-aldric-a-towe-985c74f0/generated_image.jpeg"
+   ],
+   "prompt": "Paint the figure from image[1] as the same being, painted realistically. He stands guard before a huge iron gate in a snowstorm, frost on his dented armour, leaning on his great sword, utterly patient and very tired. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly",
+   "where": "keep"
   }
  ]
 }

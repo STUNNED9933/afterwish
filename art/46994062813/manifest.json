@@ -1,0 +1,18 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-02T23:22:59.394Z",
+ "jobs": [
+  {
+   "id": "npc_sorrel",
+   "path": "/generation/image-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"bfdac19c-8219",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"29ff2074-398e"
+   ],
+   "size": "2K",
+   "task": "20fa5fe5-4cb1-40e4-9325-3afd789d2a5d",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

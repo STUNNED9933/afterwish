@@ -66,7 +66,8 @@ export class ServerWorld {
     this.players = new Map(); // pid -> player
     this.byConn = new Map(); // conn -> pid
     this.copies = new Map(); // key -> { key, world, map }
-    this.parties = new Map(); // id -> { id, leader, members: Set }
+    this.parties = new Map(); // id -> { id, leader (pid, 0 while offline), leaderKey, keys: Set (everyone), names, members: Set (pids online) }
+    this.partyOfKey = new Map(); // (1.12.10) member key -> party id, online or not
     this.nextPid = 1;
     this.nextParty = 1;
     this.ticks = 0;
@@ -162,8 +163,12 @@ export class ServerWorld {
     const taken = new Set([...this.players.values()].map((p) => p.name));
     for (let i = 2; taken.has(name); i++) name = `${clean(hello.name, 13) || 'Player'} ${i}`;
     const pl = { pid, conn, name, memo: {}, pending: [], copy: null, party: null, invites: new Set(), seen: 0, rtt: 0, chatAt: -1e9, savedKey: '', alone: !!hello.alone };
+    // (1.12.10) who this is beyond this connection, so a party keeps them through a class change or a night offline:
+    // their account when signed in, else this browser's own id
+    pl.key = acct ? `a:${acct.id}` : hello.who ? `g:${clean(String(hello.who), 40)}` : `p:${pid}`;
     this.players.set(pid, pl);
     this.byConn.set(conn, pid);
+    this.partyRejoin(pl); // (1.12.10) back in your party, before Haven is picked (so it's theirs)
     const cls = CLASSES[hello.cls] ? hello.cls : 'warrior';
     this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone });
     let save = hello.save && typeof hello.save === 'object' ? hello.save : null;
@@ -295,7 +300,7 @@ export class ServerWorld {
       if (h) w.as(h, () => w.ringPay());
     }
     if (polite || pl.accountId) this.sendSave(pl, true); // (an online character is kept even if they just vanish)
-    this.partyLeave(pl, true);
+    this.partyOffline(pl); // (1.12.10) gone for now, still in the party
     for (const other of this.players.values()) other.invites.delete(pid);
     if (pl.copy) this.removeFrom(pl.copy, pid);
     this.players.delete(pid);
@@ -467,6 +472,10 @@ export class ServerWorld {
         return;
       case 'partyLeave':
         return this.partyLeave(pl);
+      case 'partyKick':
+        return this.partyKick(pl, Number(cmd.mid));
+      case 'partyLead':
+        return this.partyLead(pl, Number(cmd.mid));
       case 'joinMember':
         return this.joinMember(pl, Number(cmd.pid));
     }
@@ -496,11 +505,53 @@ export class ServerWorld {
     }
   }
 
+  // (1.12.10) A party lasts until its members leave it. Changing class (a new connection) or going offline keeps your
+  // place: you're back in it when you return. The leader invites, removes members and can hand the lead on; if the
+  // leader is offline, the first member online acts for them.
+  partyOf(pl) {
+    return (pl.party && this.parties.get(pl.party)) || null;
+  }
+  /** Who can lead right now: the leader, or while they're away, the first member online. */
+  actingLeader(party) {
+    if (party.members.has(party.leader)) return party.leader;
+    return [...party.members][0] || 0;
+  }
+  partyRejoin(pl) {
+    if (pl.alone) return;
+    const id = this.partyOfKey.get(pl.key), party = id && this.parties.get(id);
+    if (!party) return;
+    pl.party = party.id;
+    party.members.add(pl.pid);
+    party.names.set(pl.key, pl.name);
+    party.emptySince = 0;
+    if (party.leaderKey === pl.key) party.leader = pl.pid;
+    for (const m of party.members) if (m !== pl.pid) this.send(this.players.get(m).conn, { t: 'chat', text: `${pl.name} is back with the party.` });
+    this.rosterDirty = true;
+  }
+  partyOffline(pl) {
+    const party = this.partyOf(pl);
+    if (!party) return;
+    party.members.delete(pl.pid);
+    if (party.leader === pl.pid) party.leader = 0;
+    if (!party.members.size) party.emptySince = Date.now();
+    for (const m of party.members) this.send(this.players.get(m).conn, { t: 'chat', text: `${pl.name} went offline (still in the party).` });
+    this.rosterDirty = true;
+  }
+  /** Parties nobody has been online in for a day are let go (the server keeps them in memory only). */
+  partySweep(now = Date.now()) {
+    for (const party of [...this.parties.values()]) {
+      if (party.members.size || !party.emptySince || now - party.emptySince < 24 * 3600e3) continue;
+      for (const k of party.keys) this.partyOfKey.delete(k);
+      this.parties.delete(party.id);
+    }
+  }
+
   partyInvite(pl, pid) {
     const o = this.players.get(pid);
     if (!o || o === pl || o.alone || pl.alone || (pl.party && pl.party === o.party)) return;
-    const party = pl.party && this.parties.get(pl.party);
-    if (party && party.members.size >= SERVER_LIMITS.partyMax) return this.send(pl.conn, { t: 'chat', text: `Your party is full (${SERVER_LIMITS.partyMax}).` });
+    const party = this.partyOf(pl);
+    if (party && this.actingLeader(party) !== pl.pid) return this.send(pl.conn, { t: 'chat', text: 'Only the party leader can invite.' });
+    if (party && party.keys.size >= SERVER_LIMITS.partyMax) return this.send(pl.conn, { t: 'chat', text: `Your party is full (${SERVER_LIMITS.partyMax}).` });
     o.invites.add(pl.pid);
     this.send(o.conn, { t: 'invite', pid: pl.pid, name: pl.name });
     this.rosterDirty = true;
@@ -510,32 +561,86 @@ export class ServerWorld {
     const inviter = this.players.get(pid);
     if (!inviter || !pl.invites.has(pid)) return;
     pl.invites.delete(pid);
-    let party = inviter.party && this.parties.get(inviter.party);
-    if (party && party.members.size >= SERVER_LIMITS.partyMax) return this.send(pl.conn, { t: 'chat', text: 'That party is full.' });
+    let party = this.partyOf(inviter);
+    if (party && party.keys.size >= SERVER_LIMITS.partyMax) return this.send(pl.conn, { t: 'chat', text: 'That party is full.' });
     if (pl.party) this.partyLeave(pl, true);
     if (!party) {
-      party = { id: this.nextParty++, leader: inviter.pid, members: new Set([inviter.pid]) };
+      party = { id: this.nextParty++, leader: inviter.pid, leaderKey: inviter.key, keys: new Set([inviter.key]), names: new Map([[inviter.key, inviter.name]]), ids: new Map([[inviter.key, 1]]), nextMid: 2, members: new Set([inviter.pid]), emptySince: 0 };
       this.parties.set(party.id, party);
+      this.partyOfKey.set(inviter.key, party.id);
       inviter.party = party.id;
     }
+    party.keys.add(pl.key);
+    party.names.set(pl.key, pl.name);
+    if (!party.ids.has(pl.key)) party.ids.set(pl.key, party.nextMid++);
     party.members.add(pl.pid);
+    this.partyOfKey.set(pl.key, party.id);
     pl.party = party.id;
     for (const m of party.members) this.send(this.players.get(m).conn, { t: 'chat', text: `${pl.name} joined ${m === pl.pid ? `${inviter.name}'s` : 'your'} party.` });
     this.rosterDirty = true;
   }
 
-  partyLeave(pl, quiet = false) {
-    const party = pl.party && this.parties.get(pl.party);
-    pl.party = null;
-    if (!party) return;
-    party.members.delete(pl.pid);
-    if (party.leader === pl.pid) party.leader = [...party.members][0];
-    for (const m of party.members) this.send(this.players.get(m).conn, { t: 'chat', text: `${pl.name} left the party.` });
-    if (party.members.size <= 1) {
-      for (const m of party.members) this.players.get(m).party = null;
+  /** Someone leaves the party for good (by choice, or removed by the leader). */
+  partyDrop(party, key, why) {
+    const name = party.names.get(key) || 'Someone';
+    party.keys.delete(key);
+    party.names.delete(key);
+    party.ids.delete(key);
+    this.partyOfKey.delete(key);
+    for (const o of this.players.values()) {
+      if (o.key !== key) continue;
+      party.members.delete(o.pid);
+      o.party = null;
+    }
+    if (party.leaderKey === key) {
+      // the lead goes to someone online, if anyone is
+      const next = [...party.members][0];
+      const nextKey = next ? this.players.get(next).key : [...party.keys][0];
+      party.leaderKey = nextKey || '';
+      party.leader = next || 0;
+    }
+    for (const m of party.members) this.send(this.players.get(m).conn, { t: 'chat', text: `${name} ${why}.` });
+    if (party.keys.size <= 1) {
+      // one left: no party
+      for (const k of party.keys) this.partyOfKey.delete(k);
+      for (const m of party.members) {
+        this.players.get(m).party = null;
+        this.send(this.players.get(m).conn, { t: 'chat', text: 'The party is over: no one else is left in it.' });
+      }
       this.parties.delete(party.id);
     }
+    this.rosterDirty = true;
+  }
+
+  partyLeave(pl, quiet = false) {
+    const party = this.partyOf(pl);
+    pl.party = null;
+    if (!party) return;
+    this.partyDrop(party, pl.key, 'left the party');
     if (!quiet) this.send(pl.conn, { t: 'chat', text: 'You left the party.' });
+  }
+
+  /** (1.12.10) The leader removes someone (online or not), by their place in the party. */
+  partyKick(pl, mid) {
+    const party = this.partyOf(pl);
+    if (!party || this.actingLeader(party) !== pl.pid) return;
+    const key = [...party.ids].find(([, n]) => n === mid)?.[0];
+    if (!key || key === pl.key) return;
+    const gone = [...this.players.values()].find((o) => o.key === key);
+    this.partyDrop(party, key, 'was removed from the party');
+    if (gone) this.send(gone.conn, { t: 'chat', text: 'You were removed from the party.' });
+  }
+
+  /** (1.12.10) The leader hands the lead to someone else. */
+  partyLead(pl, mid) {
+    const party = this.partyOf(pl);
+    if (!party || this.actingLeader(party) !== pl.pid) return;
+    const key = [...party.ids].find(([, n]) => n === mid)?.[0];
+    if (!key || key === party.leaderKey) return;
+    party.leaderKey = key;
+    const o = [...this.players.values()].find((x) => x.key === key);
+    party.leader = o && party.members.has(o.pid) ? o.pid : 0;
+    for (const m of party.members) this.send(this.players.get(m).conn, { t: 'chat', text: `${party.names.get(key)} leads the party now.` });
     this.rosterDirty = true;
   }
 
@@ -598,7 +703,12 @@ export class ServerWorld {
         this.send(o.conn, { t: 'roster', world: this.name, alone: true, nmTop, players: [{ pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0 }], party: null, invites: [] });
         continue;
       }
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, party: party ? { id: party.id, leader: party.leader, members: [...party.members] } : null, invites: [...o.invites] });
+      // (1.12.10) the party's whole list, offline members too (by their place in it: no account ids leave the server)
+      const everyone = party ? [...party.keys].map((k) => {
+        const on = [...party.members].find((m) => this.players.get(m).key === k) || 0;
+        return { mid: party.ids.get(k), name: party.names.get(k) || '?', pid: on, lead: k === party.leaderKey, me: k === o.key };
+      }) : null;
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, party: party ? { id: party.id, leader: this.actingLeader(party), members: [...party.members], everyone } : null, invites: [...o.invites] });
     }
   }
 
@@ -608,6 +718,7 @@ export class ServerWorld {
   /** One step of every copy (call 60 times a second). */
   tick() {
     this.ticks++;
+    if (this.ticks % 36000 === 0) this.partySweep(); // (1.12.10) every ten minutes
     for (const copy of [...this.copies.values()]) {
       const w = copy.world;
       w.step(CONFIG.TICK);

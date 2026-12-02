@@ -2145,3 +2145,16 @@ body.detail .detail-hint .on-d, body.detail-peek .detail-hint .on-d { display: i
 .tier-row button.tier-nm { border-color: rgba(255, 80, 110, 0.45); color: #ff9aae; }
 .tier-row button.tier-nm.on { border-color: #ff5a78; color: #ffd0da; box-shadow: 0 0 12px rgba(255, 70, 100, 0.4); background: rgba(70, 10, 24, 0.6); }
 .tier-row .nm-about { font-size: 12.5px; margin-left: 4px; }
+
+/* (1.12.10) the party list in the players panel */
+.party-box { margin: 6px 0 12px; padding: 10px 12px; border: 1px solid rgba(240, 196, 90, 0.35); border-radius: 8px; background: rgba(40, 32, 14, 0.35); }
+.party-box h4 { margin: 0 0 6px; font-size: 14px; }
+.party-box h4 small { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 12px; }
+.party-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.party-box li { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.party-box li.off { opacity: 0.6; }
+.party-box .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; flex-shrink: 0; }
+.party-box li.on .dot { background: #5ad17a; box-shadow: 0 0 6px rgba(90, 209, 122, 0.6); }
+.party-box .lead-tag { color: var(--gold); font-size: 12px; }
+.party-box .party-acts { margin-left: auto; display: flex; gap: 4px; }
+.party-box .party-acts .warn { color: #ff9a9a; border-color: rgba(255, 120, 120, 0.4); }

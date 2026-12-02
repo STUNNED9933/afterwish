@@ -147,7 +147,13 @@ sw.leave(d);
 sw.leave(a);
 run(3);
 check('when one leaves, the other carries on in the rift', !sw.players.has(A) && where(B).world.map.id === 'rift' && where(B).world.heroes.length === 1);
-check('...and is no longer in a party', !sw.players.get(B).party);
+{
+  // (1.12.10) going offline keeps your place in the party
+  const pb = sw.players.get(B), party = sw.parties.get(pb.party);
+  run(2);
+  const ros = last(b, 'roster');
+  check('...and stays in the party, the one who left shown as offline (1.12.10)', !!party && party.members.size === 1 && party.keys.size === 2 && ros.party && ros.party.everyone.length === 2 && ros.party.everyone.some((m) => !m.pid && m.name === 'Ann'), JSON.stringify(ros.party));
+}
 sw.leave(b);
 sw.leave(c);
 run(3);
@@ -618,4 +624,63 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
 }
 
 console.log(`${pass} passed, ${failed} failed`);
-if (failed) process.exitCode = 1;
+if (failed) process.exitCode = 1;{
+  // (1.12.10) A party lasts: through a class change (a new connection), time offline, and only ends when people leave.
+  const sv = new ServerWorld({ send: (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Party World', seed: 3 });
+  const pidOf = (c) => last(c, 'welcome').pid;
+  const c1 = conn('c1'), c2 = conn('c2'), c3 = conn('c3');
+  sv.message(c1, hello('Lead', 'warrior', { who: 'dev-one' }));
+  sv.message(c2, hello('Pal', 'mage', { who: 'dev-two' }));
+  sv.message(c3, hello('Third', 'rogue', { who: 'dev-three' }));
+  sv.message(c1, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(c2) } });
+  sv.message(c2, { t: 'cmd', cmd: { type: 'partyAccept', pid: pidOf(c1) } });
+  run2(sv, 2);
+  const party0 = sv.parties.get(sv.players.get(pidOf(c1)).party);
+  check('Party (1.12.10): the one who invited leads it', party0 && party0.leader === pidOf(c1) && party0.keys.size === 2);
+  // only the leader invites
+  sv.message(c2, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(c3) } });
+  check('Party: a member who does not lead cannot invite', !sv.players.get(pidOf(c3)).invites.size && /leader/.test(last(c2, 'chat').text));
+  // Pal changes class: a new connection, the same browser
+  sv.leave(c2);
+  run2(sv, 2);
+  const c2b = conn('c2b');
+  sv.message(c2b, hello('Pal', 'archer', { who: 'dev-two' }));
+  run2(sv, 2);
+  const back = sv.players.get(pidOf(c2b));
+  check('Party: changing class (a new connection) keeps you in the party', back.party === party0.id && party0.members.has(back.pid) && party0.keys.size === 2);
+  check('...and back in the same Haven as them', back.copy === sv.players.get(pidOf(c1)).copy);
+  // the leader goes offline: the member online acts for them, and can invite
+  sv.leave(c1);
+  run2(sv, 2);
+  check('Party: with the leader offline, the party stays, and the member online acts as leader', sv.parties.has(party0.id) && sv.actingLeader(party0) === back.pid && last(c2b, 'roster').party.leader === back.pid);
+  sv.message(c2b, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(c3) } });
+  sv.message(c3, { t: 'cmd', cmd: { type: 'partyAccept', pid: back.pid } });
+  check('...who can invite more', party0.keys.size === 3 && sv.players.get(pidOf(c3)).party === party0.id);
+  // the leader comes back, and is still the leader
+  const c1b = conn('c1b');
+  sv.message(c1b, hello('Lead', 'warrior', { who: 'dev-one' }));
+  run2(sv, 2);
+  check('Party: the leader comes back and leads again', party0.leader === pidOf(c1b) && sv.actingLeader(party0) === pidOf(c1b));
+  // the leader removes Third, then hands the lead to Pal
+  const ev = last(c1b, 'roster').party.everyone;
+  const third = ev.find((m) => m.name === 'Third'), pal = ev.find((m) => m.name === 'Pal');
+  sv.message(c2b, { t: 'cmd', cmd: { type: 'partyKick', mid: third.mid } });
+  check('Party: only the leader can remove someone', party0.keys.size === 3);
+  sv.message(c1b, { t: 'cmd', cmd: { type: 'partyKick', mid: third.mid } });
+  check('Party: the leader removes a member', party0.keys.size === 2 && !sv.players.get(pidOf(c3)).party && /removed/.test(last(c3, 'chat').text));
+  sv.message(c1b, { t: 'cmd', cmd: { type: 'partyLead', mid: pal.mid } });
+  check('Party: the leader hands on the lead', party0.leader === back.pid && party0.leaderKey === back.key);
+  // only leaving ends it
+  sv.message(c2b, { t: 'cmd', cmd: { type: 'partyLeave' } });
+  check('Party: leaving by hand ends it when one is left', !sv.parties.has(party0.id) && !sv.players.get(pidOf(c1b)).party && !back.party);
+  // a day with nobody online, and it is let go
+  sv.message(c1b, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(c3) } });
+  sv.message(c3, { t: 'cmd', cmd: { type: 'partyAccept', pid: pidOf(c1b) } });
+  const p2 = sv.parties.get(sv.players.get(pidOf(c3)).party);
+  sv.leave(c1b); sv.leave(c3); sv.leave(c2b);
+  sv.partySweep(Date.now() + 23 * 3600e3);
+  const kept = sv.parties.has(p2.id);
+  sv.partySweep(Date.now() + 25 * 3600e3);
+  check('Party: kept while everyone is offline, let go after a day', kept && !sv.parties.has(p2.id) && !sv.partyOfKey.has('g:dev-one'));
+}
+

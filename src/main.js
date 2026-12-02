@@ -3881,13 +3881,27 @@ function start(hot = {}) {
     return joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (why, code) => serverDropped(why, code) }), url, null, $('btn-server'), { pass });
   }
 
+  /** (1.12.10) This browser's own id (random, made once): how a server's party knows a guest again after a class change. */
+  function browserWho() {
+    try {
+      let id = localStorage.getItem('afterwish-who');
+      if (!id) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('afterwish-who', id);
+      }
+      return id;
+    } catch {
+      return '';
+    }
+  }
+
   async function joinWith(room, target, code, button, extra = {}) {
     const name = playerName();
     button.disabled = true;
     let welcome;
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
-      welcome = await room.join(target, { name, save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -4778,6 +4792,7 @@ function start(hot = {}) {
     }
     const me = net.pid;
     const party = r.party ? new Set(r.party.members) : new Set();
+    const canInvite = !r.party || r.party.leader === me; // (1.12.10) the leader invites
     const where = (pl) => (pl.map === 'town' && pl.haven ? `Haven ${pl.haven}` : MAP_NAME(pl.map));
     const rows = r.players.map((pl) => {
       const mine = pl.pid === me;
@@ -4787,7 +4802,7 @@ function start(hot = {}) {
       if (!mine) btn = `<button type="button" data-act="inspect" data-pid="${pl.pid}" class="ghost" title="Their gear, combat power and talents">Inspect</button>`; // (0.62)
       if (!mine && r.invites.includes(pl.pid)) btn += `<button type="button" data-act="partyAccept" data-pid="${pl.pid}" class="primary">Accept invite</button><button type="button" data-act="partyDecline" data-pid="${pl.pid}" class="ghost">No</button>`;
       else if (!mine && inParty) btn += `<button type="button" data-act="joinMember" data-pid="${pl.pid}" class="ghost" title="Travel to their map, into their copy of it (a map you have been to)">Go to them</button>`;
-      else if (!mine && !(r.party && r.party.members.length >= 4)) btn += `<button type="button" data-act="partyInvite" data-pid="${pl.pid}" class="ghost">Invite</button>`;
+      else if (!mine && canInvite && !(r.party && r.party.everyone && r.party.everyone.length >= 4)) btn += `<button type="button" data-act="partyInvite" data-pid="${pl.pid}" class="ghost">Invite</button>`;
       return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}${pl.breach ? ` <span class="tag breach-tag" title="Best Unbound Breach sealed">Breach ${pl.breach}</span>` : ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
     });
     // (1.9.9) the server's best Breach sealers, online or not
@@ -4795,7 +4810,13 @@ function start(hot = {}) {
       ? `<h4 class="breach-board-h">${title}</h4><ol class="breach-board">${list.map((b) => `<li><b>${esc(b.name)}</b> <span>${b.cls && CLASSES[b.cls] ? esc(CLASSES[b.cls].name) : ''}</span> <em>level ${Number(b.best) || 0}</em></li>`).join('')}</ol>`
       : '';
     const top = board('Breach leaderboard: this week', r.breachWeek) + board('Breach leaderboard: all time', r.breachTop); // (1.9.17)
-    playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3><table>${rows.join('')}</table>${top}` +
+    // (1.12.10) your party, offline members too: the leader can remove someone or hand on the lead
+    let partyBox = '';
+    if (r.party && r.party.everyone) {
+      const lead = r.party.leader === me;
+      partyBox = `<div class="party-box"><h4>Your party <small>${lead ? 'you lead it' : 'stays together through class changes and time offline'}</small></h4><ul>${r.party.everyone.map((m) => `<li class="${m.pid ? 'on' : 'off'}"><span class="dot" title="${m.pid ? 'Online' : 'Offline'}"></span><b>${esc(m.name)}</b>${m.lead ? ' <span class="lead-tag" title="Party leader">♛ leader</span>' : ''}${m.me ? ' <i>(you)</i>' : ''}${m.pid ? '' : ' <i>offline</i>'}${lead && !m.me ? `<span class="party-acts"><button type="button" data-act="partyLead" data-mid="${m.mid}" class="ghost tiny" title="Make them the leader">Make leader</button><button type="button" data-act="partyKick" data-mid="${m.mid}" class="ghost tiny warn" title="Remove them from the party">Remove</button></span>` : ''}</li>`).join('')}</ul>${lead ? '<p class="setting-desc">Invite more from the list below.</p>' : '<p class="setting-desc">The leader invites and removes members.</p>'}</div>`;
+    }
+    playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3>${partyBox}<table>${rows.join('')}</table>${top}` +
       `<p class="setting-desc">Haven is shared by everyone here. Out on the road, your party has its own copy of each map: invite friends to fight together. Enter: chat.</p>` +
       (r.party ? `<button type="button" data-act="partyLeave" class="ghost">Leave the party</button>` : '') + ` <button type="button" data-act="close" class="ghost">Close <kbd>O</kbd></button>`;
   }
@@ -4803,7 +4824,7 @@ function start(hot = {}) {
     const b = e.target.closest('button');
     if (!b || !net) return;
     if (b.dataset.act === 'close') return closePlayers();
-    net.room.send({ t: 'cmd', cmd: { type: b.dataset.act, pid: Number(b.dataset.pid) || 0 } });
+    net.room.send({ t: 'cmd', cmd: { type: b.dataset.act, pid: Number(b.dataset.pid) || 0, mid: Number(b.dataset.mid) || 0 } });
   });
   /** (0.62) Another player's gear, combat power and talents, from the server. */
   function showInspect(msg) {

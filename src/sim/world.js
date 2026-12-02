@@ -346,6 +346,7 @@ export class World {
       p.leap = null;
       p.atkWind = 0;
       p.lockT = 0;
+      p.heldT = 0; // (1.11.3)
       h.will = null; // (0.68) a new map asks afresh
       this.portalT = this.wayT = 0;
       this.portalOn = null;
@@ -4906,6 +4907,9 @@ export class World {
     if (p.hp <= 0) {
       p.hp = 0;
       p.dead = true;
+      p.heldT = 0; // (1.11.3) a hero knocked out while held is not still held when they get up
+      p.heldParry = false;
+      p.heldParryAt = 0;
       p.parryT = 0;
       p.spin = null;
       if (this.mode === 'explore') {

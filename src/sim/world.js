@@ -188,6 +188,8 @@ function nmOpen(save) {
 
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
+/** (1.11.5) Story bosses that wait in their rooms for you (their scene plays as you arrive). */
+const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer']);
 /** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
 const KEEP_AUTO = { wait: 8 };
 
@@ -11616,6 +11618,8 @@ export class World {
     }
     this.enemies.push(e);
     this.emit('spawn', { id: e.id, enemyType: type, x, z });
+    // (1.11.5) a story boss in its own room waits, watching, until a hero comes close or strikes it: its scene plays first
+    if (STORY_WAITS.has(type) && this.mode === 'explore' && this.map && MAPS[this.map.id] && MAPS[this.map.id].boss === type) e.waits = true;
     return e;
   }
 
@@ -12886,7 +12890,17 @@ export class World {
       switch (e.state) {
         case 'spawn':
           e.t -= dt;
-          if (e.t <= 0) e.state = 'chase';
+          if (e.t <= 0) e.state = e.waits ? 'waiting' : 'chase';
+          break;
+
+        case 'waiting':
+          // (1.11.5) a story boss, watching you from its room: it starts when a hero comes within 9 m, or hits it
+          e.facing = turnToward(e.facing, toPlayer, 2 * dt);
+          if (e.hp < e.maxHp || this.heroes.some((h) => !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) <= 9 + e.radius)) {
+            e.waits = false;
+            e.state = 'chase';
+            this.emit('bossWakes', { id: e.id, name: e.def.name, x: e.x, z: e.z });
+          }
           break;
 
         case 'stunned':

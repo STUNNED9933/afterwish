@@ -2796,6 +2796,9 @@ function start(hot = {}) {
   const momentQ = [];
   let momentT = null;
   const momentsSeen = new Set();
+  /** (1.11.5) Quests whose ':start' scene happens in the boss's room (played on arrival there, not on accepting). */
+  const AT_BOSS = new Set(['l2_seneschal', 'l2_regent', 'l3_clockless', 'l3_maelis']);
+  const bossHere = (id) => !!(world.map && MAPS[world.map.id] && QUESTS[id] && MAPS[world.map.id].boss === QUESTS[id].goal.boss);
   function playMoment(key) {
     if (!MOMENTS[key] || momentsSeen.has(key)) return;
     momentsSeen.add(key);
@@ -6212,7 +6215,8 @@ function start(hot = {}) {
         if (ev.what === 'progress') sfx.questTick(); // (the ready chime plays below)
         if (ev.what === 'accepted') {
           hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
-          later(700, () => playMoment(`${ev.id}:start`)); // (1.7) once the talk panel has closed
+          // (1.7) once the talk panel has closed; (1.11.5) a boss's own scene waits until you are in its room
+          if (!AT_BOSS.has(ev.id) || bossHere(ev.id)) later(700, () => playMoment(`${ev.id}:start`));
         } else if (ev.what === 'ready') {
           sfx.questReady(); // (1.4.1)
           const giverMap = QUESTS[ev.id] && NPCS[QUESTS[ev.id].giver] && NPCS[QUESTS[ev.id].giver].map; // (1.7) Chapter 2's people are in Sunmere
@@ -7391,6 +7395,10 @@ function start(hot = {}) {
         if (world.map && world.map.id === KEEP.map) applyNow({ type: 'keepClock', now: Date.now() }); // (0.81) Faith that came in while away (online, the server's clock)
         if (world.map && world.map.id === 'glade' && !world.questState('l_wake')) later(2200, () => playMoment('arrive:glade')); // (1.7) the first time through the crack
         if (world.map && world.map.id === 'palekeep' && ['active', 'ready'].includes(world.questState('l2_keep'))) later(1800, () => playMoment('arrive:palekeep')); // (1.10) the first time into the Pale Keep
+        // (1.11.5) Act III's arrivals, and a boss's scene when you walk into its room with its quest in hand
+        if (world.map && world.map.id === 'seam' && ['active', 'ready'].includes(world.questState('l3_through'))) later(1800, () => playMoment('arrive:seam'));
+        if (world.map && world.map.id === 'lastmoment' && world.questState('l3_maelis') === 'active') later(1200, () => playMoment('arrive:lastmoment'));
+        for (const id of AT_BOSS) if (world.questState(id) === 'active' && bossHere(id)) later(id === 'l3_maelis' ? 5200 : 1800, () => playMoment(`${id}:start`));
         $('rift-home').classList.add('hidden'); // (0.58)
         $('ring-bank').classList.add('hidden');
         if (world.mode === 'arena') {

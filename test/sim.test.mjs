@@ -8009,4 +8009,24 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const far = w.events.find((e) => e.type === 'surgeFar');
   check('Events (1.11.5): V far from a live Breach says how far to go', ev.state === 'fight' && !!far && far.d >= 59 && far.reach >= 30, JSON.stringify(far || ev.state));
 }
+{
+  // (1.11.5) A story boss waits in its room until you come close or strike it (its scene plays as you arrive)
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior' });
+  w.step(CONFIG.TICK);
+  w.loadMap('lastmoment', 'seam'); // (by its door, as the Waygate brings you)
+  for (let i = 0; i < 60 * 4; i++) w.step(CONFIG.TICK);
+  const e = w.enemies.find((x) => x.def.boss), p = w.player;
+  const far = e && Math.hypot(e.x - p.x, e.z - p.z);
+  check('Story bosses (1.11.5): Maelis waits in the Last Moment while you stand at the door', e && e.state === 'waiting' && far > 12, e && `${e.state} ${far.toFixed(1)}`);
+  p.x = e.x + 6; p.z = e.z; p.moveTarget = null;
+  for (let i = 0; i < 10; i++) w.step(CONFIG.TICK);
+  check('...and starts when you come within reach', e.state !== 'waiting');
+  const w2 = new World({ seed: 9, mode: 'explore', cls: 'warrior' });
+  w2.step(CONFIG.TICK); w2.loadMap('throne', 'palekeep');
+  for (let i = 0; i < 60 * 3; i++) w2.step(CONFIG.TICK);
+  const r = w2.enemies.find((x) => x.def.boss);
+  w2.hitEnemy(r, 1, { raw: true, canCrit: false });
+  for (let i = 0; i < 5; i++) w2.step(CONFIG.TICK);
+  check('...or when you hit it from afar', r.state !== 'waiting');
+}
 process.exit(failed ? 1 : 0);

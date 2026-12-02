@@ -1646,6 +1646,42 @@
       "faceLimit": 9000,
       "prompt": "Hourglass Sentinel, a stocky armoured stone guardian whose whole chest is a large glass hourglass with glowing amber sand running through it, brass bands around the glass, a heavy square stone helmet with a narrow visor slit, thick stone arms with brass gauntlets, short sturdy legs, standing upright in T-pose, arms straight out to the sides, both legs straight and apart, feet flat on the ground, open empty hands, no weapon",
       "note": "1.11: Hourglass Sentinel (Chapter 2, Act III, the Seam). A small tick of its own."
+    },
+    "b_orison": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [
+        "preset:biped:idle",
+        "preset:biped:walk",
+        "preset:biped:slash",
+        "preset:biped:chop",
+        "preset:biped:cast_a_spell",
+        "preset:biped:hit_to_body_01",
+        "preset:biped:fall",
+        "preset:biped:angry_02"
+      ],
+      "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and solemn rather than gory, no blood, ivory, pale violet and soft gold",
+      "faceLimit": 12000,
+      "prompt": "Orison, the First Through, a tall slender faceless figure wrapped in long ivory and pale violet prayer cloths, its smooth blank oval head bowed slightly, many pairs of pale slender hands folded together in prayer down the front of its body and along its arms, thin gold threads wound loosely around its wrists, a soft gold halo ring behind its head, standing upright in T-pose, arms straight out to the sides, both legs straight and slightly apart, feet flat on the ground, open empty hands, no weapon",
+      "note": "Act IV: Orison, the First Through (the Loosening's boss)."
+    },
+    "b_weight": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [
+        "preset:biped:idle",
+        "preset:biped:walk",
+        "preset:biped:slash",
+        "preset:biped:chop",
+        "preset:biped:cast_a_spell",
+        "preset:biped:hit_to_body_01",
+        "preset:biped:fall",
+        "preset:biped:angry_02"
+      ],
+      "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and solemn rather than gory, no blood, ash grey, deep shadow and dull gold",
+      "faceLimit": 12000,
+      "prompt": "The Weight, a huge hunched faceless giant made of grey smoke-like stone and countless pale hands pressed outward all over its body as if pushing through a wall, a dark hollow where its face should be with a faint dull gold glow deep inside, a heavy cloak of tattered grey veils, long arms ending in large stone hands, standing upright in T-pose, arms straight out to the sides, both legs straight and apart, feet flat on the ground, open empty hands, no weapon",
+      "note": "Act IV: what pushes on the wall behind Maren (the final boss). Never named in the game beyond 'the Weight'."
     }
   }
 }

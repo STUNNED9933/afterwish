@@ -165,6 +165,7 @@ also keeps its own beat instead of the frame that noticed it.
 - Juni's *Footsteps* now sends you to the Loosening, where the Remembered actually are (it said the Seam).
 - Corve's *The First Through* describes Orison right: things fall where you were standing, it doesn't stand there itself.
 - Maelis stops in the middle of a sentence, not "the middle of the word".
+- The Casebook's pages for the Remembered and the Uncalled describe everything they do (the Uncalled doesn't come back behind you: it steps in beside you and opens amber under your feet).
 
 ### Slams you can feel (1.12.2)
 

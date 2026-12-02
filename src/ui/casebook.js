@@ -255,13 +255,13 @@ const CASES = {
   },
   remembered: {
     lore: `People of Votum's last day who have started to move again, and remember only one thing: where you walked.`,
-    rest: `Where you were a moment ago, it strikes. Keep moving on; never double back.`,
+    rest: `Parry the swipe; step aside from the red lurch. Then it strikes where you were a moment ago: keep moving on, never double back.`,
     tips: [`Like a Thrall, with your own footsteps.`],
   },
   uncalled: {
     lore: `Things from behind the woman in white and gold, coming through where she has started to tire. Nobody called them.`,
-    rest: `Parry the cuts. When it vanishes, it comes back behind you.`,
-    tips: [`Like Caelum's Veiled, from the other side of the wall.`],
+    rest: `Parry the two quick cuts. When it vanishes, it steps in beside you and amber opens under your feet: step out.`,
+    tips: [`Like Caelum's Veiled, from the other side of the wall.`, `Unseen: it steps beside you and strikes where you stand.`],
   },
   weight: {
     seen: `Where she holds the wall: something on the other side, coming through the gap like smoke under a door. Hands, a great many, and no face.`,

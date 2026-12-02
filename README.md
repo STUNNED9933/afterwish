@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A tidier Gear window (1.12.7)
+
+- **The head:** the title and Close on top, then every currency on one row of chips. Big numbers are shortened (2.28B, 6.32M), and the full figure is on hover.
+- **The tabs** (Gear, Eternal, Heroes, Loom, Cosmetics) have their own strip, underlined in each one's colour. When there are more than fit, it scrolls sideways (arrows, or the mouse wheel) with faded edges. **All** opens every system you have as a grid, each with a line on what it's for, so you can jump straight to one.
+- **The title screen:** the old *Echo Ring · offline* button is gone. The Ring has been in Haven since 1.9.23.
+
 ### Waygates by region (1.12.6)
 
 - **The Waygate in tabs:** Lacuna, The World, The Deep and Caelum, each on its own tab instead of one long scroll with Lacuna at the bottom. It opens on the part of the world you're standing in. From Haven it opens on the last tab you used (Lacuna, to begin with).

@@ -126,17 +126,25 @@
 </footer>
 
 <section id="inventory" class="drawer hidden" aria-label="Gear">
-  <div class="drawer-head">
+  <div class="drawer-head inv-head">
     <h2>Gear</h2>
-    <div class="inv-tabs" role="tablist">
-      <button type="button" id="tab-gear" class="ghost inv-tab on" role="tab" aria-selected="true">Gear</button>
-      <button type="button" id="tab-eternal" class="ghost inv-tab et-tab hidden" role="tab" aria-selected="false">✧ Eternal</button>
-      <button type="button" id="tab-heroes" class="ghost inv-tab hg-tab hidden" role="tab" aria-selected="false">⚔ Heroes</button>
-      <button type="button" id="tab-loom" class="ghost inv-tab lm-tab hidden" role="tab" aria-selected="false">❋ Loom</button>
-      <button type="button" id="tab-cos" class="ghost inv-tab cs-tab" role="tab" aria-selected="false">✿ Cosmetics</button>
-    </div>
-    <span class="drawer-note" id="inv-res"></span>
     <button type="button" id="inv-close" class="ghost">Close <kbd>Tab</kbd></button>
+    <span class="drawer-note" id="inv-res"></span>
+  </div>
+  <!-- (1.12.7) the power systems on their own strip under the head: it scrolls sideways when there are more than fit,
+       and All opens every one at once, as a grid -->
+  <div class="inv-tabbar">
+    <button type="button" class="inv-scroll left" aria-label="Scroll the tabs left" tabindex="-1">‹</button>
+    <div class="inv-tabs" role="tablist">
+      <button type="button" id="tab-gear" class="ghost inv-tab on" role="tab" aria-selected="true" data-icon="◈" data-desc="What you wear, your stats, and everything in your bag">◈ Gear</button>
+      <button type="button" id="tab-eternal" class="ghost inv-tab et-tab hidden" role="tab" aria-selected="false" data-icon="✧" data-desc="Soulbound gear above Immortal, kept through every rebirth">✧ Eternal</button>
+      <button type="button" id="tab-heroes" class="ghost inv-tab hg-tab hidden" role="tab" aria-selected="false" data-icon="⚔" data-desc="The Armory: your other heroes and what they lend you">⚔ Heroes</button>
+      <button type="button" id="tab-loom" class="ghost inv-tab lm-tab hidden" role="tab" aria-selected="false" data-icon="❋" data-desc="Threads in your skills, Patterns, and the Step">❋ Loom</button>
+      <button type="button" id="tab-cos" class="ghost inv-tab cs-tab" role="tab" aria-selected="false" data-icon="✿" data-desc="How you look: outfits, trails and more">✿ Cosmetics</button>
+    </div>
+    <button type="button" class="inv-scroll right" aria-label="Scroll the tabs right" tabindex="-1">›</button>
+    <button type="button" id="inv-all" class="ghost inv-all" aria-haspopup="true" aria-expanded="false" title="Every system at once">All <span aria-hidden="true">▾</span></button>
+    <div id="inv-all-pop" class="inv-all-pop hidden" role="menu"></div>
   </div>
   <div class="drawer-body hidden" id="inv-heroes-body"><div id="armory" class="arm-page"></div></div>
   <div class="drawer-body hidden" id="inv-loom-body"><div id="loom" class="lm-page"></div></div>
@@ -355,7 +363,6 @@
     </div>
     <aside id="title-news" class="title-news" aria-label="Happening now"></aside>
     <div class="title-more">
-      <button type="button" id="btn-continue" class="ghost hidden">The Echo Ring</button><!-- (1.9.23) the Ring is in Haven now -->
       <button type="button" id="btn-mp" class="ghost">Private room</button>
       <button type="button" id="btn-title-weekly" class="ghost">The Weekly Echo</button>
     </div>

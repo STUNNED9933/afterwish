@@ -157,7 +157,7 @@ with sync_playwright() as pw:
     check('defeat -> town', ev("() => game.mode") == 'town')
     page.click('#town-title')
     page.wait_for_timeout(200)
-    check('town -> title, Continue offered', ev("() => game.mode") == 'title' and page.is_visible('#btn-continue'))
+    check('town -> title, the hero offered again', ev("() => game.mode") == 'title' and ' level ' in page.inner_text('#btn-explore'))  # (1.12.7: the Echo Ring button is gone)
 
     # --- Exploration -----------------------------------------------------------
     tickets = ev("() => game.account.tickets")
@@ -257,7 +257,7 @@ with sync_playwright() as pw:
     page.click('#btn-town'); page.wait_for_timeout(300)
     page.click('#class-picker button[data-cls="warrior"]')
     page.wait_for_timeout(200)
-    check('the warrior keeps its earlier progress', ev("() => game.world.cls") == 'warrior' and page.is_visible('#btn-continue'))
+    check('the warrior keeps its earlier progress', ev("() => game.world.cls") == 'warrior' and ' level ' in page.inner_text('#btn-explore'))
     # --- A pre-0.5 pair of saves (arena + explorer) is folded into one character -------
     ev("""() => {
       const item = (name) => ({ id: name, name, slot: 'helm', rarity: 1, ilvl: 2, stats: { hp: 40 }, plus: 0 });

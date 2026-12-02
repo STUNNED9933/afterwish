@@ -127,6 +127,19 @@ function miscTooltip(id, n) {
 }
 
 // (0.62.1) What the gear window's wallet shows: each resource, its icon, what it is for, and where it comes from.
+/** (1.12.7) A wallet figure short enough for one row of chips: 8,151 · 63.2K · 6.33M · 2.29B (the full one is on hover). */
+function shortNum(n) {
+  n = Math.floor(n || 0);
+  if (n < 10000) return n.toLocaleString();
+  for (const [v, s] of [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) {
+    if (n >= v) {
+      const x = n / v;
+      return (x >= 100 ? Math.floor(x) : x >= 10 ? Math.floor(x * 10) / 10 : Math.floor(x * 100) / 100) + s;
+    }
+  }
+  return String(n);
+}
+
 const WALLET = [
   { key: 'gold', name: 'Gold', color: '#ffd24a', shared: true,
     icon: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5v9M9.5 9.5c.6-1 1.6-1.4 2.6-1.4 1.5 0 2.4.8 2.4 1.8 0 2.4-5 1.4-5 4 0 1 1 1.8 2.6 1.8 1 0 2-.5 2.6-1.4"/>', },
@@ -226,11 +239,13 @@ export class Inventory {
     this.onTab = null; // (1.10) set by main: told which tab is open (the camera frames the hero for Cosmetics)
     this.cosUi = { tryOn: (kind, id, secs) => this.onTryOn && this.onTryOn(kind, id, secs), redraw: () => { for (const ms of [150, 700]) setTimeout(() => { if (this.world && this.tab === 'cosmetics') this.render(this.world); }, ms); } }; // (online, the change comes back a moment later)
     for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics']]) {
+      $(id).dataset.tab = tab;
       $(id).addEventListener('click', () => {
         this.tab = tab;
         if (this.world) this.render(this.world);
       });
     }
+    this.wireTabStrip();
     // (0.75.3) Auto-scrap new gear up to a rarity (Ancient at most), saved on the hero. (1.3.2) Never a rarity ticked
     // under Never scrap; and Custom: every rarity that is not ticked there
     const as = $('auto-scrap');
@@ -592,6 +607,7 @@ export class Inventory {
     }
     $('inv-gear-body').classList.toggle('hidden', this.tab !== 'gear');
     $('inv-eternal-body').classList.toggle('hidden', this.tab !== 'eternal');
+    this.settleTabStrip(); // (1.12.7)
     if (!shown) return;
     $('eternal-ess').innerHTML = `${owned.length} of 5 &middot; <b>${(p.eternalEssence || 0).toFixed(1)}</b> Eternity Essence &middot; ${owned.length ? 'feed it, or forge a piece you lack' : 'from the Granted, in Caelum: forge a piece with it, or keep it to feed one'}`;
     const root = $('eternal');
@@ -735,6 +751,68 @@ export class Inventory {
     }
   }
 
+  /**
+   * (1.12.7) The tab strip: arrows (and a wheel) scroll it sideways when the tabs don't all fit, the open tab is kept
+   * in view, and All lists every system you have, in a grid, to jump straight to one. More systems arrive as you go:
+   * add a button to the strip in index.html (with data-icon and data-desc) and it shows up in both.
+   */
+  wireTabStrip() {
+    const strip = document.querySelector('#inventory .inv-tabs');
+    const bar = strip.parentElement;
+    const pop = $('inv-all-pop'), all = $('inv-all');
+    const edges = () => {
+      const over = strip.scrollWidth > strip.clientWidth + 2;
+      bar.classList.toggle('over', over);
+      bar.classList.toggle('at-start', strip.scrollLeft <= 2);
+      bar.classList.toggle('at-end', strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2);
+    };
+    this.tabEdges = edges;
+    for (const b of bar.querySelectorAll('.inv-scroll')) {
+      b.addEventListener('click', () => strip.scrollBy({ left: (b.classList.contains('left') ? -1 : 1) * strip.clientWidth * 0.7, behavior: 'smooth' }));
+    }
+    strip.addEventListener('scroll', edges, { passive: true });
+    strip.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || strip.scrollWidth <= strip.clientWidth) return;
+      strip.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }, { passive: false });
+    window.addEventListener('resize', edges);
+    const close = () => {
+      pop.classList.add('hidden');
+      all.setAttribute('aria-expanded', 'false');
+    };
+    all.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!pop.classList.contains('hidden')) return close();
+      const tabs = [...strip.querySelectorAll('.inv-tab')].filter((t) => !t.classList.contains('hidden'));
+      pop.innerHTML = tabs.map((t) => `<button type="button" role="menuitem" class="inv-all-item ${[...t.classList].filter((c) => /-tab$/.test(c) && c !== 'inv-tab').join(' ')}${t.classList.contains('on') ? ' on' : ''}${t.classList.contains('glow') ? ' glow' : ''}" data-for="${t.id}"><i aria-hidden="true">${t.dataset.icon || ''}</i><b>${t.textContent.replace(t.dataset.icon || '', '').trim()}</b><span>${t.dataset.desc || ''}</span></button>`).join('');
+      pop.classList.remove('hidden');
+      all.setAttribute('aria-expanded', 'true');
+    });
+    pop.addEventListener('click', (e) => {
+      const it = e.target.closest('.inv-all-item');
+      if (!it) return;
+      close();
+      $(it.dataset.for).click();
+    });
+    document.addEventListener('click', (e) => { if (!pop.contains(e.target) && e.target !== all) close(); });
+    this.closeAllPop = close;
+  }
+
+  /** (1.12.7) After the tabs are drawn: the open one scrolled into view, and the strip's arrows only where needed. */
+  settleTabStrip() {
+    const strip = document.querySelector('#inventory .inv-tabs');
+    if (!strip || !this.tabEdges) return;
+    const on = strip.querySelector('.inv-tab.on');
+    if (on && this.tabShownFor !== this.tab) {
+      this.tabShownFor = this.tab;
+      const l = on.offsetLeft - strip.offsetLeft, r = l + on.offsetWidth;
+      if (l < strip.scrollLeft) strip.scrollLeft = l - 24;
+      else if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth + 24;
+    }
+    this.tabEdges();
+  }
+
   /** (0.62.1) The wallet in the gear window's head: big numbers with icons, and what each is for on hover. */
   wallet(world) {
     const p = world.player;
@@ -747,7 +825,7 @@ export class Inventory {
       const el = document.createElement('span');
       el.className = 'wallet-chip';
       el.style.setProperty('--c', w.color);
-      el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${w.icon}</svg><b>${have[w.key].toLocaleString()}</b><span class="wallet-name">${w.name}</span>`;
+      el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${w.icon}</svg><b>${shortNum(have[w.key])}</b><span class="wallet-name">${w.name}</span>`; // (1.12.7) 2.29B; the whole number on hover
       el.setAttribute('aria-label', `${w.name}: ${have[w.key]}`);
       el.addEventListener('mouseenter', () => this.tooltip.show(walletTooltip(w, have[w.key]), el, w.color));
       el.addEventListener('mouseleave', () => this.tooltip.hide());

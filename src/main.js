@@ -569,10 +569,7 @@ function start(hot = {}) {
       $('btn-explore-offline').textContent = has ? `Explore offline instead · level ${save.level}` : 'Explore offline instead';
     }
     $('btn-explore').textContent = has ? `Play offline · ${c.name} level ${save.level}` : `Play offline as ${c.name}`; // (1.9.23) beside Play online
-    // The Echo Ring runs in this browser: an offline hero's (wake it with a shard if this class has none yet)
-    const ring = $('btn-continue');
-    ring.classList.toggle('hidden', !has && account.tickets < 1);
-    ring.textContent = (has ? 'The Echo Ring' : 'Wake the Echo Ring · 1 shard') + (online ? ' · offline' : '');
+    // (1.12.7) the title's Echo Ring button is gone: the Ring is in Haven (since 1.9.23)
     $('btn-transfer').textContent = online ? 'Move offline saves to another browser' : 'Move saves to another browser';
     $('btn-fresh').dataset.armed = '';
     $('btn-fresh').textContent = 'Start fresh';
@@ -5371,7 +5368,6 @@ function start(hot = {}) {
   $('btn-explore').addEventListener('click', () => startExplore());
   // (1.5) the controls, in the pause menu too (a copy of the title screen's card)
   { const card = document.querySelector('.controls-card'); if (card) $('pause-controls').innerHTML = card.querySelector('.controls').outerHTML + (card.querySelector('.legend') ? card.querySelector('.legend').outerHTML : ''); }
-  $('btn-continue').addEventListener('click', () => (save ? enterTown() : startRun(null))); // (1.9.23: hidden; the Ring is in Haven)
   $('btn-title-weekly').addEventListener('click', () => {
     // (0.60) straight to the Weekly Echo from the title screen
     if (!save) save = loadSave(settings.cls);

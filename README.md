@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Patterns already on count (1.12.4)
+
+- **The Fourth Thread** (and Act III's **Patterns**): take the quest with that Pattern already woven, and it's done at once. It used to wait for you to weave something again. If yours is stuck that way, it is fixed the next time you load in.
+
 ### Act IV, read again (1.12.3)
 
 - Juni's *Footsteps* now sends you to the Loosening, where the Remembered actually are (it said the Seam).

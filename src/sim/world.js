@@ -727,6 +727,12 @@ export class World {
       const done = (id) => p.quests && p.quests[id] && p.quests[id].s === 'done';
       for (const [q, cap] of STEP.capBy) if (done(q) && cap > L.cap) { L.cap = cap; L.open = true; }
       for (const [q, n] of LOOM_SOCKETS) if (done(q) && n > L.sockets) { L.sockets = n; L.open = true; }
+      // (1.12.4) a Pattern quest taken while that Pattern was already on (it waited for a weave that never came)
+      const most = Math.max(0, ...Object.values(patternsOn(p)));
+      for (const id in p.quests || {}) {
+        const st = p.quests[id], g = QUESTS[id] && QUESTS[id].goal;
+        if (st && st.s === 'active' && g && g.pattern && most >= (g.pattern === true ? 2 : g.pattern)) { st.n = 1; st.s = 'ready'; }
+      }
     }
     restoreRecalled(p); // (0.62) pieces recalled before 0.62 get their prime back
     if (p.level >= CONFIG.MAX_LEVEL && p.tierMax < MAX_TIER && this.roadOpen(p)) p.tierMax = MAX_TIER; // (0.66) see cinderTiers; (0.70.4) any class's Cinder
@@ -5804,6 +5810,11 @@ export class World {
     if (q.goal.read || q.goal.sign || q.goal.signs) st.n = Math.min(this.questNeed(q), this.signsFor(q.goal));
     if (q.goal.wave && this.bestWave >= q.goal.wave) st.n = 1;
     if (q.goal.weave && Object.values(p.woven || {}).some((ids) => ids && ids.length)) st.n = 1; // (1.10.2) a thread already woven counts
+    if (q.goal.pattern) {
+      // (1.12.4) a Pattern already on counts: no unweaving and weaving it again to be noticed
+      const most = Math.max(0, ...Object.values(patternsOn(p)));
+      if (most >= (q.goal.pattern === true ? 2 : q.goal.pattern)) st.n = 1;
+    }
     if (st.n < this.questNeed(q)) this.autoRoadQuests(); // (0.71.3) the road's steps, done for you
     if (q.goal.kill && !q.goal.boss && this.isSideQuest(q) && !(q.goal.enemy && !ENEMIES[q.goal.enemy])) {
       // (0.53) kills you made before taking it count: taken from the bank, enemy by enemy, map by map

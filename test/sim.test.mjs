@@ -8095,4 +8095,21 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('The Step at 90 (Held Breath): after a Step your gauge starts at least a quarter full (not at 89)', at90.mine >= 25 && at89.mine < 25, JSON.stringify([at89, at90]));
   check('The Step at 100 (Shared): a near ally gets a quarter of a gauge (capped at full), a far one nothing; not below 100', at100.near === 100 && at100.far < 25 && at90.near < 100, JSON.stringify([at90, at100]));
 }
+{
+  // (1.12.4) A Pattern quest taken with that Pattern already on is done at once; a save stuck that way is put right
+  const { geared } = await import('./balance.mjs');
+  const { QUESTS } = await import('../src/sim/story.js');
+  const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
+  const w = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 5) });
+  w.step(CONFIG.TICK);
+  const p = w.player;
+  for (const q of chain.slice(0, chain.indexOf('l4_fourth'))) { p.quests[q] = { s: 'done', n: 1 }; w.loomUnlocks(q); }
+  [0, 1, 2, 3].forEach((i) => p.threads.push({ id: 700 + i, k: 'keen', r: 4, v: 1 }));
+  ['q', 'w', 'e', 'r'].forEach((s, i) => w.loomWeave(700 + i, s));
+  w.acceptQuest('l4_fourth');
+  check('The Fourth Thread (1.12.4): taken with a Pattern already on all four skills, it is done at once', w.questState('l4_fourth') === 'ready', w.questState('l4_fourth'));
+  p.quests.l4_fourth = { s: 'active', n: 0 };
+  const w2 = new World({ seed: 5, mode: 'explore', save: JSON.parse(JSON.stringify(w.toSave())) });
+  check('...and a save left waiting for a weave that never came is ready when it loads', w2.questState('l4_fourth') === 'ready', w2.questState('l4_fourth'));
+}
 process.exit(failed ? 1 : 0);

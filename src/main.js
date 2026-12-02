@@ -4791,7 +4791,7 @@ function start(hot = {}) {
     const el = $('help-panel');
     const open = force != null ? force : el.classList.contains('hidden');
     el.classList.toggle('hidden', !open);
-    if (!open || el.firstChild) return;
+    if (!open) return; // (1.11.2) built each time it opens: what it says follows the story (the Loom)
     const row = (keys, what) => `<div class="hp-row"><span class="hp-keys">${keys.split(' | ').map((k) => k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')).join(' or ')}</span><span>${what}</span></div>`;
     el.innerHTML = `<div class="hp-top"><b>Controls</b><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
       <div class="hp-cols"><div>
@@ -4827,7 +4827,14 @@ function start(hot = {}) {
       <div class="hp-notes">
         <p><b>Boss streak.</b> From world tier II, every tier boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> gear drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
         <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
-      </div>`;
+      </div>
+      ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
+      <div class="hp-notes">
+        <p><b>Threads</b> drop in the Pale Keep, the Drowned Archive and the Seam, from every boss there, and now and then from Nightmare bosses. Weave them onto Q, W, E and R in the Loom (your gear). Unravel the ones you don't need for <b>Skeins</b>.</p>
+        <p><b>Dimension Step</b> grows longer with Skeins: each level is more seconds of your measured boss damage in one Step. The story raises how far it can go (20, 50, then 75).</p>
+        <p><b>Patterns.</b> The same kind of thread on two skills gives a small bonus to everything; on all four, a bigger one. An Eternal thread's second kind counts too. Green in the Loom means on.</p>
+        <p><b>Mending</b> (after Act III's Patterns quest): three spare threads of one rarity, and Skeins, make one random thread of the next rarity, up to Immortal. Eternal threads only drop.</p>
+      </div>` : ''}`;
     $('help-close').addEventListener('click', () => toggleHelp(false));
   }
 
@@ -7020,7 +7027,7 @@ function start(hot = {}) {
       case 'threadFound': {
         const t = { k: ev.k, k2: ev.k2, r: ev.r };
         const nm = threadName(t, RARITIES[ev.r].name);
-        hud.feedText(`<span style="color:${RARITIES[ev.r].color}">${nm}</span> found. Weave it in the Loom (your gear).`);
+        hud.feedColored(nm, RARITIES[ev.r].color, ' found. Weave it in the Loom (your gear).'); // (1.11.2) it showed the raw <span>
         if (ev.r >= 6) sfx.eternal(); else sfx.pickup(Math.min(5, ev.r + 1));
         if (ev.x != null) hud.float(renderer, ev.x, 2.6, ev.z, '❋ Thread', 'word thread');
         if (mode === 'gear') inventory.render(world);

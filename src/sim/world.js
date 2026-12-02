@@ -3754,6 +3754,12 @@ export class World {
     // Slipstream on a Rogue or Mage: cooldowns run 60% faster while it lasts.
     const cdRate = (p.slipT > 0 && this.mods.slipstream && CASTER_CLASSES.has(this.cls) ? 1 + 0.6 * this.pot('slipstream') : 1) * (p.possess && p.ascendT > 0 ? 2 : 1); // (0.98) Ascension
     if (p.afterT > 0) p.afterT -= dt; // (1.11) Afterstep: skills come back 50% faster for a while after a Step
+    // (1.11.2) where you have been, a tenth of a second at a time, for Footfalls (only the last 4 s: never saved)
+    if (!p.trail) p.trail = [];
+    if (!p.trail.length || this.time - p.trail[p.trail.length - 1].t >= 0.1) {
+      p.trail.push({ t: this.time, x: p.x, z: p.z });
+      if (p.trail.length > 40) p.trail.shift();
+    }
     for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt * cdRate * (p.afterT > 0 && SLOT4.has(k) ? 1.5 : 1));
     if (p.fangT > 0) p.fangT -= dt;
     p.idleT = (p.idleT || 0) + dt; // reset by any input (applyCommands)
@@ -4961,6 +4967,32 @@ export class World {
     if (this.trial || this.mode === 'arena' || this.ring || p.possess) return false;
     const st = p.quests && p.quests.l_vesper;
     return !!st && (st.s === 'done' || st.s === 'ready');
+  }
+
+  /** (1.11.2) Where a hero stood `ago` seconds back (their trail; now, if it doesn't go back that far). */
+  pastAt(p, ago) {
+    const T = this.time - ago, tr = p.trail || [];
+    for (let i = tr.length - 1; i >= 0; i--) if (tr[i].t <= T) return tr[i];
+    return tr.length ? tr[0] : { x: p.x, z: p.z };
+  }
+  /**
+   * (1.11.2) Footfalls: every `every` seconds for `dur`, a mark where each hero near stood `lag` seconds ago, landing
+   * `fall` later. Standing still or doubling back walks you into your own past; moving on keeps you clear.
+   */
+  stepFootfalls(e, dt) {
+    const F = e.footfalls, A = F.atk;
+    if (e.dead || e.stunT > 0) { e.footfalls = null; return; }
+    F.t += dt;
+    if (F.t >= (A.dur || 6)) { e.footfalls = null; return; }
+    if (F.t < F.next) return;
+    F.next += A.every || 0.4;
+    for (const h of this.heroes) {
+      const P = h.player;
+      if (P.dead || dist(P.x, P.z, e.x, e.z) > (A.reach || 30)) continue;
+      const at = this.pastAt(P, A.lag || 1.6);
+      const c = this.clampToArena(at.x, at.z, A.radius || 1.5);
+      this.falls.push({ x: c.x, z: c.z, r: A.radius || 1.5, t: 0, dur: A.fall || 0.9, dmg: A.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: A.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(A.fall || 0.9) / 4, footfall: true });
+    }
   }
 
   /** (1.11) The Clockless's tick: every `tick` seconds, and everything it marked lands with it. */
@@ -11741,7 +11773,7 @@ export class World {
       tele.offset = 0;
       tele.x = e.atX = p.x;
       tele.z = e.atZ = p.z;
-    } else if (atk.shape === 'mark' || atk.shape === 'stolenstep') {
+    } else if (atk.shape === 'mark' || atk.shape === 'stolenstep' || atk.shape === 'footfalls') {
       // (1.11) the Clockless marks the floor (it lands on its tick); Maelis lifts the stolen thread
       tele.kind = 'ring';
       tele.radius = 3.4;
@@ -11955,6 +11987,9 @@ export class World {
       // (1.10.3) walls rise in a ring round where you stood, and the floor inside goes after `fuse`: out before they
       // rise (a dash), or a dash through the eruption itself; spend the dash early and you are caught in it
       this.raiseCage(e, atk, e.atX, e.atZ);
+    } else if (atk.shape === 'footfalls') {
+      // (1.11.2) your past catches up: for a while, marks fall where each hero stood a moment ago (see stepFootfalls)
+      e.footfalls = { t: 0, next: 0, atk };
     } else if (atk.shape === 'spiral') {
       // (1.10.3) shots turn out of it in arms for a while: weave between them (see stepSpiral)
       e.spiral = { t: 0, next: 0, ang: e.aim, atk };
@@ -12740,6 +12775,7 @@ export class World {
       }
       if (e.mirrorT > 0) e.mirrorT = Math.max(0, e.mirrorT - dt);
       if (e.spiral) this.stepSpiral(e, dt); // (1.10.3)
+      if (e.footfalls) this.stepFootfalls(e, dt); // (1.11.2)
       if (e.def.tick && !e.dead) this.stepTick(e); // (1.11) the Clockless
       if (e.wishedT > 0) {
         // Given what it wanted by a Wishling (0.39): stronger for a while.

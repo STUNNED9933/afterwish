@@ -26,6 +26,8 @@ export const ALLY_FX = new Set(['swing', 'cast']);
 export function isPublic(ev) {
   return PUBLIC.has(ev.type) || ALLY_FX.has(ev.type) || (ev.type === 'damage' && ev.who === 'enemy');
 }
+/** (1.11.2) Hero state the server keeps to itself: where they have been (Footfalls), never sent. */
+const LOCAL = new Set(['trail']);
 /** (0.66) The merchant's stock as this player sees it (what they bought marked sold), only when it changed. */
 function merchantStock(mc, pid, memo) {
   const stock = mc.stock.map((s) => Object.assign({}, s, { bought: undefined, sold: !!(s.sold || (s.bought && s.bought[pid])) }));
@@ -68,7 +70,7 @@ function keepStatueOf(world) {
 }
 function lightPlayer(p) {
   const out = {};
-  for (const k in p) if (!HEAVY.includes(k)) out[k] = p[k];
+  for (const k in p) if (!HEAVY.includes(k) && !LOCAL.has(k)) out[k] = p[k];
   return out;
 }
 function heavyPlayer(p) {

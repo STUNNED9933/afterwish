@@ -7968,4 +7968,29 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   }
   check('Events (1.11.1): tapping V once a second in a Breach surges every time there is a foe in reach', presses >= 3 && cut === presses, `${cut} of ${presses}`);
 }
+{
+  // (1.11.2) Footfalls (ready for Act IV): marks where you stood a moment ago. Standing still is hit; walking on is not
+  const run = (moving) => {
+    const w = new World({ seed: 41, mode: 'explore', cls: 'warrior' });
+    for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+    const p = w.player;
+    const e = w.spawnEnemy('clockless', { x: p.x + 20, z: p.z });
+    e.state = 'recover'; e.t = 999; e.dmgMult = 1; e.level = 100;
+    w.enemies = w.enemies.filter((x) => x === e);
+    const cx = p.x, cz = p.z; let a = 0; // walking a circle 8 m round, at 6 m/s
+    const walk = () => { a += (6 / 8) / 60; p.x = cx + Math.cos(a) * 8 - 8; p.z = cz + Math.sin(a) * 8; p.moveTarget = null; };
+    const got = [];
+    const hp = w.hitPlayer.bind(w);
+    w.hitPlayer = (d, o) => { const r = hp(d, o); got.push(r); return r; };
+    w.hitPlayerCore = ((f) => (d, o) => f(d, o))(w.hitPlayerCore.bind(w));
+    p.hp = p.stats.maxHp = 1e7;
+    for (let i = 0; i < 60 * 2; i++) { if (moving) walk(); w.step(CONFIG.TICK); } // a trail first
+    e.footfalls = { t: 0, next: 0, atk: { dmg: 10, dur: 4, every: 0.4, lag: 1.6, fall: 0.9, radius: 1.5 } };
+    for (let i = 0; i < 60 * 5; i++) { if (moving) walk(); w.step(CONFIG.TICK); }
+    return { hits: got.filter((r) => r === 'hit').length, marks: w.events.length };
+  };
+  const still = run(false), walking = run(true);
+  check('Footfalls (1.11.2): standing still, your past catches you', still.hits >= 5, JSON.stringify(still));
+  check('...walking on at a steady pace, it never does', walking.hits === 0, JSON.stringify(walking));
+}
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,72 @@
+# Afterwish: Chapter 2, Act IV (proposal), Letting Go
+
+Written 2 Dec 2026 (evening), after Act III shipped (1.11.0). **Not built.** The ending decides what the queen, the
+hero and Maelis become, and it touches Chapter 1's Unwish, so it is Ko Ko's call. Three endings are below. The
+mechanics and systems work with any of them, so they can be built as soon as an ending is chosen.
+
+## Where Act III leaves us
+
+- The hero has the Step back (cap 75). Maelis is held at the edge of the last moment, still.
+- The woman in white and gold (the queen, unnamed) holds the moment so nothing she loved can be taken. Her hands
+  relaxed a little when the hero came. "She is still waiting."
+- Behind her: what made the old gods (the Drowned Archive's prophecy: "whoever drinks first wears the crown that
+  does not end"). Maelis wanted to drink from it.
+- Chapter 1's Unwish: the wish holds on to what she loved most, and lets go only if it is given back.
+
+## Three endings (choose one)
+
+| | A. Letting go | B. Bringing her through | C. Holding the door |
+| --- | --- | --- | --- |
+| What happens | The hero gives back what the wish keeps for them. The queen lets the moment end and rests. The door closes. | The hero carries the queen's moment into Lacuna. She wakes in Sunmere, with no memory of the wish. | The queen can't let go without the thing behind her coming through, so the hero takes her place, holding the door, until a way is found. The Hounds pull them back. |
+| Tone | Bittersweet, closed. Echoes Chapter 1 (Unwish). | Hopeful, open. A new character in town. | Tense, open. A cliffhanger. |
+| Maelis | Free, with nothing left to want. She stays in Sunmere, watched by Thessaly: a redemption thread for later. | She follows the queen through: the two of them, mother's court and daughter's grudge, in one town. | Held where she is, beside the door. |
+| Chapter 3 hook | What made the old gods is still behind a shut door, and someone else is looking for it. | The queen remembers, a piece at a time. Each piece is a door. | Find another way to shut it. |
+| Risk | Least new lore to keep straight. | The biggest change: a new major NPC. | It may feel like it ends on a "no". |
+
+My lean is **A**. It closes Chapter 2 on its own theme (letting go), keeps Chapter 1's rule, and leaves a clean,
+ominous hook.
+
+## New flavours (with any ending)
+
+| Flavour | Where | What it does |
+| --- | --- | --- |
+| **Footfalls** | the act's foes, then the final boss | Your past catches up: marks appear where you stood about 1.6 s ago and land 0.9 s later. Keep moving forward; never double back. It is the first mechanic in the game that reads *your* movement, not the boss's. (Foreshadowed by Maelis's pacing footprints in the Last Moment.) |
+| **Her light** | the final fight | The final boss shields itself three times (at 75%, 50% and 25%). The queen opens a pool of light. Stand in it for 2 s to break the shield and stagger the boss, while its attacks keep coming. A positional objective, one new rule, readable at a glance. |
+| **Give back** (only with ending A) | the last phase | One button: give back a woven thread (your choice) to end the last phase at once. The thread is gone for good, with a keepsake in its place (cosmetic). Optional: you can also just win the fight. |
+
+Why these, from research:
+- Players say they would rather have existing systems deepened than another separate framework to learn. So the
+  act's systems extend the Loom and the Step rather than adding a third currency.
+- Elaborate mechanics land best in small doses, on a base players already know. So the act gets one new rule per fight,
+  with Footfalls, then Her light, each taught on foes first.
+- One well-tuned mechanic is enough, with clear visual feedback. Footfalls marks glow where you were, so the cause is
+  never in doubt.
+
+## Systems
+
+- **A fourth socket on each skill** (after the act's second boss). More room for Patterns.
+- **The Step to 100.**
+  - At 90, *Held Breath*: a Step's stopped moment lasts 50% longer, so more hops and strings, and in co-op allies see it.
+  - At 100, *Shared*: your Step fills every ally within 20 m by a quarter of a gauge. Co-op's first Step-to-Step link.
+- **Eternal Mending** (late in the act): three Immortal threads and a big pile of Skeins mend into an Eternal. It's
+  rare, and a reason to keep Immortals rather than unravel them.
+
+## Story sketch (ending A)
+
+1. **Morning in the Seam** (Rowan): the Seam has started to move, very slowly. The ash is falling now.
+2. **Footsteps** (Juni): new foes, the Remembered, walk where you walked. Learn Footfalls on 15 of them.
+3. **The Thing Behind** (Thessaly): as the moment loosens, things come through from behind the queen.
+4. **Maelis** (Ilse): speak to Maelis, held at the edge. She tells you what the crown that does not end was for.
+   No fight: a talk, and a choice of words with no wrong answer.
+5. **A Mid-Act Boss** (Corve): the first thing to come through whole.
+6. **The Fourth Thread** (Sorrel): a fourth socket; make a Pattern on all four skills.
+7. **What She Kept** (all of them): reach the queen; the final fight, with Her light.
+8. **Letting Go** (Rowan): give back what was kept for you. She says your name (the reader never sees it). She rests.
+   The door closes. End of Chapter 2.
+
+## Open questions for Ko Ko
+
+1. Which ending, A, B or C (or another)?
+2. Does the hero learn their name at the end, kept off screen (my suggestion), or stay nameless?
+3. The final boss, "what made the old gods": a thing with a face, or a place (a well, a light), fought through its
+   guardians?

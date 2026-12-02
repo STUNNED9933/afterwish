@@ -1480,6 +1480,16 @@ export class Hud {
     });
     this.feedPush(el);
   }
+  /** (1.11.2) A feed line that starts with a name in its colour (a rarity), then plain text. */
+  feedColored(name, color, rest = '') {
+    const el = document.createElement('div');
+    el.className = 'feed-item';
+    const b = document.createElement('span');
+    b.style.color = color;
+    b.textContent = name;
+    el.append(b, document.createTextNode(rest));
+    this.feedPush(el);
+  }
   feedPush(el) {
     const feed = $('feed');
     feed.appendChild(el);

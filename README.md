@@ -165,6 +165,7 @@ also keeps its own beat instead of the frame that noticed it.
 - **A boss's opening scene now plays when you walk into its room, not when you accept the quest in Sunmere.** That covers the Seneschal, the Regent of Ash, the Clockless and Maelis, Thread-Bearer. Before, "The throne room is open to the sky..." played in the middle of town.
 - **Those four bosses wait for you,** watching from their rooms, until you come within a few metres or strike them, so the scene isn't read under attack. You choose when the fight starts.
 - **Fixed: arriving in the Seam and in the Last Moment played no scene.** Both now do.
+- **Fixed: the Dreadless title could be lost.** It counts every boss beaten on Nightmare, and 1.11.3's four new boss stickers added four bosses to it. Dreadless is back to the twenty it was earned on, and a new title, **Unheld**, is for beating the Seneschal, the Regent of Ash, the Clockless and Maelis, Thread-Bearer on Nightmare.
 
 ### V tells you why, and the story so far reaches Act III (1.11.5)
 

@@ -8029,4 +8029,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   for (let i = 0; i < 5; i++) w2.step(CONFIG.TICK);
   check('...or when you hit it from afar', r.state !== 'waiting');
 }
+{
+  // (1.11.6) Dreadless stays earned when new bosses get stickers (1.11.3 raised it from 20 bosses to 24 by accident)
+  const T = await import('../src/sim/titles.js');
+  const old20 = Object.fromEntries(['boss', 'boss2', 'boss3', 'herald', 'cinder', 'undertow', 'rootmother', 'choir', 'asker', 'ianitor', 'arbiter', 'desiderium', 'fiat', 'stillness', 'cairnlord', 'vesper', 'circlekeeper', 'ashmother', 'ondra', 'lookback'].map((b) => [b, 1]));
+  check('Titles (1.11.6): Dreadless, earned on the first twenty Nightmare bosses, is kept', T.hasTitle({ nightmareKills: old20 }, 'dreadless'));
+  check('...and Unheld is for the Pale Keep\'s and the Seam\'s four', T.hasTitle({ nightmareKills: { seneschal: 1, regent: 1, clockless: 1, threadbearer: 1 } }, 'unheld') && !T.hasTitle({ nightmareKills: { seneschal: 1, regent: 1, clockless: 1 } }, 'unheld'));
+}
 process.exit(failed ? 1 : 0);

@@ -6,6 +6,10 @@ import { keepStage, isKingdom } from './wishkeep.js';
 
 const BOSSES = STICKERS.filter((s) => s.boss).map((s) => s.boss);
 const nmBeaten = (p) => BOSSES.filter((b) => (p.nightmareKills || {})[b] > 0).length;
+// (1.11.6) Chapter 2's Acts II and III got their stickers (so their Nightmare wins count) in 1.11.3. Dreadless keeps to
+// the bosses it was earned on, so nobody loses it; these four have a title of their own.
+const UNHELD = ['seneschal', 'regent', 'clockless', 'threadbearer'];
+const DREAD = BOSSES.filter((b) => !UNHELD.includes(b));
 const best = (p) => (p.breach && p.breach.best) || 0;
 
 export const TITLES = [
@@ -18,7 +22,8 @@ export const TITLES = [
   { id: 'hunter', name: 'Hunter', how: 'Finish 9 weekly hunts', ok: (p) => ((p.hunts && p.hunts.total) || 0) >= 9 },
   { id: 'limitless', name: 'Limitless', how: 'Reach level 200', ok: (p) => p.level >= 100 && (p.beyond || 0) >= CONFIG.BEYOND.max },
   { id: 'rankbreaker', name: 'Rank-Breaker', how: 'Seal a level 30 Breach', ok: (p) => best(p) >= 30 },
-  { id: 'dreadless', name: 'Dreadless', how: 'Beat every boss on Nightmare', ok: (p) => nmBeaten(p) >= BOSSES.length },
+  { id: 'dreadless', name: 'Dreadless', how: 'Beat every boss of Chapter 1, and Lacuna\'s before the Pale Keep, on Nightmare', ok: (p) => DREAD.every((b) => (p.nightmareKills || {})[b] > 0) },
+  { id: 'unheld', name: 'Unheld', how: 'Beat the Seneschal, the Regent of Ash, the Clockless and Maelis, Thread-Bearer on Nightmare', ok: (p) => UNHELD.every((b) => (p.nightmareKills || {})[b] > 0) }, // (1.11.6)
   { id: 'lamplighter', name: 'Lamplighter', how: 'The Frostlight Festival stall (winter)', ok: (p) => !!(p.festival && p.festival.owned.includes('title')) },
   { id: 'bane', name: "The Unbound's Bane", how: 'Seal a level 50 Breach', ok: (p) => best(p) >= 50 },
   { id: 'steward', name: 'Steward', how: 'Grow the Wishkeep to the Wishkeep Entire', ok: (p) => !!p.keep && keepStage(p.keep) >= 5 }, // (1.9.36)

@@ -1,0 +1,26 @@
+{
+  "task_id": "7b3ec9ea-08a6-4f2e-8a32-4b106ed91f3f",
+  "type": "animate_retarget",
+  "status": "success",
+  "input": {
+    "animations": [
+      "preset:biped:idle",
+      "preset:biped:walk",
+      "preset:biped:slash",
+      "preset:biped:hit_to_body_01",
+      "preset:biped:fall"
+    ],
+    "out_format": "glb",
+    "animate_in_place": true,
+    "original_model_id": "2828c053-fb3d-4b1e-854f-22565a2112f8"
+  },
+  "output_fields": [
+    "model_url"
+  ],
+  "credits_consumed": 50,
+  "created_at": "2026-12-02T10:02:54.778503Z",
+  "completed_at": "2026-12-02T10:03:05.541975Z",
+  "files": [
+    "model.glb"
+  ]
+}

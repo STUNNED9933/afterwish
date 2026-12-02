@@ -1,0 +1,96 @@
+{
+  "id": "e_hourglass",
+  "prompt": "Hourglass Sentinel, a stocky armoured stone guardian whose whole chest is a large glass hourglass with glowing amber sand running through it, brass bands around the glass, a heavy square stone helmet with a narrow visor slit, thick stone arms with brass gauntlets, short sturdy legs, standing upright in T-pose, arms straight out to the sides, both legs straight and apart, feet flat on the ground, open empty hands, no weapon. dark fairy-tale fantasy game enemy, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, pale stone and tarnished brass with amber glowing sand",
+  "started": "2026-12-02T10:00:44.378Z",
+  "creditsBefore": 3215,
+  "steps": {
+    "model": {
+      "task": "f7192387-6749-4596-8607-175338a32fa5",
+      "result": {
+        "task_id": "f7192387-6749-4596-8607-175338a32fa5",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/e_hourglass/1-model/tripo-out/hourglass-sentinel-a-stocky-armo-f7192387",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/e_hourglass/1-model/tripo-out/hourglass-sentinel-a-stocky-armo-f7192387/model.glb",
+        "preview": "out/models/e_hourglass/1-model/tripo-out/hourglass-sentinel-a-stocky-armo-f7192387/preview.png"
+      }
+    },
+    "check": {
+      "task": "84b4921c-ce12-4a40-9aab-fc4f3b7e6485",
+      "result": {
+        "task_id": "84b4921c-ce12-4a40-9aab-fc4f3b7e6485",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/e_hourglass/2-check/tripo-out/rig-check-2-84b4921c",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "2828c053-fb3d-4b1e-854f-22565a2112f8",
+      "rigType": "biped",
+      "result": {
+        "task_id": "2828c053-fb3d-4b1e-854f-22565a2112f8",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/e_hourglass/3-rig/tripo-out/rig-2-2828c053",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/e_hourglass/3-rig/tripo-out/rig-2-2828c053/model.glb",
+        "preview": "out/models/e_hourglass/3-rig/tripo-out/rig-2-2828c053/preview.png"
+      }
+    },
+    "animations": [
+      {
+        "task": "7b3ec9ea-08a6-4f2e-8a32-4b106ed91f3f",
+        "presets": [
+          "preset:biped:idle",
+          "preset:biped:walk",
+          "preset:biped:slash",
+          "preset:biped:hit_to_body_01",
+          "preset:biped:fall"
+        ],
+        "result": {
+          "task_id": "7b3ec9ea-08a6-4f2e-8a32-4b106ed91f3f",
+          "type": "animate_retarget",
+          "status": "success",
+          "credits_consumed": 50,
+          "output_dir": "out/models/e_hourglass/4-anim-1/tripo-out/retarget-3-7b3ec9ea",
+          "files": [
+            "model.glb"
+          ],
+          "model_file": "out/models/e_hourglass/4-anim-1/tripo-out/retarget-3-7b3ec9ea/model.glb"
+        }
+      }
+    ]
+  },
+  "creditsAfter": 3110,
+  "creditsUsed": 105,
+  "finished": "2026-12-02T10:03:12.079Z",
+  "files": [
+    "1-model/tripo-out/hourglass-sentinel-a-stocky-armo-f7192387/generated_image.jpeg",
+    "1-model/tripo-out/hourglass-sentinel-a-stocky-armo-f7192387/model.glb",
+    "1-model/tripo-out/hourglass-sentinel-a-stocky-armo-f7192387/preview.png",
+    "1-model/tripo-out/hourglass-sentinel-a-stocky-armo-f7192387/rendered_image.webp",
+    "1-model/tripo-out/hourglass-sentinel-a-stocky-armo-f7192387/task.json",
+    "2-check/tripo-out/rig-check-2-84b4921c/task.json",
+    "3-rig/tripo-out/rig-2-2828c053/model.glb",
+    "3-rig/tripo-out/rig-2-2828c053/preview.png",
+    "3-rig/tripo-out/rig-2-2828c053/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-2828c053/task.json",
+    "4-anim-1/tripo-out/retarget-3-7b3ec9ea/model.glb",
+    "4-anim-1/tripo-out/retarget-3-7b3ec9ea/task.json",
+    "manifest.json"
+  ]
+}

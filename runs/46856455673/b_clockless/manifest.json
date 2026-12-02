@@ -1,0 +1,117 @@
+{
+  "id": "b_clockless",
+  "prompt": "The Clockless, a tall thin faceless figure in long pale grey robes stiff as carved stone, its head a smooth blank brass disc like a clock face with no hands and no numbers, a halo ring of small floating brass gears and broken clock hands around its shoulders, long thin arms with brass fingers, a cracked hourglass hanging from a chain at its waist, frozen ash flakes clinging to its robes, standing upright in T-pose, arms straight out to the sides, both legs straight and slightly apart, feet flat on the ground, open empty hands, no weapon. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, pale stone grey, tarnished brass and soft amber light, eerie and still rather than gory",
+  "started": "2026-12-02T09:59:03.705Z",
+  "creditsBefore": 3350,
+  "steps": {
+    "model": {
+      "task": "172108ea-7199-4729-9881-59038b4cdbf2",
+      "result": {
+        "task_id": "172108ea-7199-4729-9881-59038b4cdbf2",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/b_clockless/1-model/tripo-out/the-clockless-a-tall-thin-facele-172108ea",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_clockless/1-model/tripo-out/the-clockless-a-tall-thin-facele-172108ea/model.glb",
+        "preview": "out/models/b_clockless/1-model/tripo-out/the-clockless-a-tall-thin-facele-172108ea/preview.png"
+      }
+    },
+    "check": {
+      "task": "8a2ee59a-9212-45ce-877f-c559c1ba83d7",
+      "result": {
+        "task_id": "8a2ee59a-9212-45ce-877f-c559c1ba83d7",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/b_clockless/2-check/tripo-out/rig-check-8a2ee59a",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "a22f6541-c37d-4a9d-9533-4f403ee78804",
+      "rigType": "biped",
+      "result": {
+        "task_id": "a22f6541-c37d-4a9d-9533-4f403ee78804",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/b_clockless/3-rig/tripo-out/rig-a22f6541",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_clockless/3-rig/tripo-out/rig-a22f6541/model.glb",
+        "preview": "out/models/b_clockless/3-rig/tripo-out/rig-a22f6541/preview.png"
+      }
+    },
+    "animations": [
+      {
+        "task": "6973692b-d27c-4c54-9aa3-31fa46a5a5dc",
+        "presets": [
+          "preset:biped:idle",
+          "preset:biped:walk",
+          "preset:biped:slash",
+          "preset:biped:chop",
+          "preset:biped:cast_a_spell"
+        ],
+        "result": {
+          "task_id": "6973692b-d27c-4c54-9aa3-31fa46a5a5dc",
+          "type": "animate_retarget",
+          "status": "success",
+          "credits_consumed": 50,
+          "output_dir": "out/models/b_clockless/4-anim-1/tripo-out/retarget-6973692b",
+          "files": [
+            "model.glb"
+          ],
+          "model_file": "out/models/b_clockless/4-anim-1/tripo-out/retarget-6973692b/model.glb"
+        }
+      },
+      {
+        "task": "3fce6d11-e386-4461-96b5-6176d5bd04c4",
+        "presets": [
+          "preset:biped:hit_to_body_01",
+          "preset:biped:fall",
+          "preset:biped:angry_02"
+        ],
+        "result": {
+          "task_id": "3fce6d11-e386-4461-96b5-6176d5bd04c4",
+          "type": "animate_retarget",
+          "status": "success",
+          "credits_consumed": 30,
+          "output_dir": "out/models/b_clockless/4-anim-2/tripo-out/retarget-2-3fce6d11",
+          "files": [
+            "model.glb"
+          ],
+          "model_file": "out/models/b_clockless/4-anim-2/tripo-out/retarget-2-3fce6d11/model.glb"
+        }
+      }
+    ]
+  },
+  "creditsAfter": 3215,
+  "creditsUsed": 135,
+  "finished": "2026-12-02T10:00:44.377Z",
+  "files": [
+    "1-model/tripo-out/the-clockless-a-tall-thin-facele-172108ea/generated_image.jpeg",
+    "1-model/tripo-out/the-clockless-a-tall-thin-facele-172108ea/model.glb",
+    "1-model/tripo-out/the-clockless-a-tall-thin-facele-172108ea/preview.png",
+    "1-model/tripo-out/the-clockless-a-tall-thin-facele-172108ea/rendered_image.webp",
+    "1-model/tripo-out/the-clockless-a-tall-thin-facele-172108ea/task.json",
+    "2-check/tripo-out/rig-check-8a2ee59a/task.json",
+    "3-rig/tripo-out/rig-a22f6541/model.glb",
+    "3-rig/tripo-out/rig-a22f6541/preview.png",
+    "3-rig/tripo-out/rig-a22f6541/rendered_image.webp",
+    "3-rig/tripo-out/rig-a22f6541/task.json",
+    "4-anim-1/tripo-out/retarget-6973692b/model.glb",
+    "4-anim-1/tripo-out/retarget-6973692b/task.json",
+    "4-anim-2/tripo-out/retarget-2-3fce6d11/model.glb",
+    "4-anim-2/tripo-out/retarget-2-3fce6d11/task.json",
+    "manifest.json"
+  ]
+}

@@ -551,51 +551,85 @@ export function buildChampion(rank, lite = false) {
  * streams out behind when running and settles when still. Add `.group` to the hero's group; `.update(dt, moving)`.
  */
 export function buildMantle() {
-  const W = 0.86, H = 1.25, sx = 6, sy = 10;
+  // (1.12.10) a kingdom's mantle that looks it: deeper red, a white ermine collar flecked black, a double gold hem and
+  // a gold crest down the back; pinned to the chest as the body moves (anchor), and hung clear of the back and legs
+  const W = 1.04, H = 1.5, sx = 12, sy = 16;
   const geo = new THREE.PlaneGeometry(W, H, sx, sy);
   geo.translate(0, -H / 2, 0); // hang from the top edge
   const base = geo.attributes.position.array.slice();
   const cols = new Float32Array(geo.attributes.position.count * 3);
-  const red = new THREE.Color(0x9a1020), deep = new THREE.Color(0x4a0612), gold = new THREE.Color(0xffc85a);
+  const red = new THREE.Color(0xb01428), deep = new THREE.Color(0x3e0410), gold = new THREE.Color(0xffcf5a), dark = new THREE.Color(0x7a5a14);
   for (let i = 0; i < geo.attributes.position.count; i++) {
-    const x = base[i * 3], y = base[i * 3 + 1];
-    const edge = Math.abs(x) > W / 2 - 0.07 || y < -H + 0.09; // a gold hem
-    const c = edge ? gold : red.clone().lerp(deep, -y / H);
+    const x = base[i * 3], y = base[i * 3 + 1], d = -y / H, ax = Math.abs(x);
+    let c = red.clone().lerp(deep, d * 0.9);
+    const hem = ax > W / 2 - 0.06 || d > 0.95; // the outer gold edge
+    const hem2 = (ax > W / 2 - 0.15 && ax < W / 2 - 0.11) || (d > 0.87 && d < 0.9); // and a line inside it
+    const crest = ax < 0.05 + (d > 0.18 && d < 0.42 ? (0.13 - Math.abs(d - 0.3)) * 0.9 : 0) && d > 0.08 && d < 0.8; // a gold band, a diamond on it
+    if (hem) c = gold.clone();
+    else if (hem2 || crest) c = gold.clone().lerp(dark, 0.25);
     cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.15, emissive: 0x2a0408, emissiveIntensity: 0.6 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.2, emissive: 0x3a0610, emissiveIntensity: 0.55 });
   const cape = new THREE.Mesh(geo, mat);
   const pivot = new THREE.Group();
-  pivot.position.set(0, 1.5, -0.24); // the shoulders, at the back (the hero faces +z)
+  pivot.position.set(0, 1.5, -0.3); // the shoulders, at the back (the hero faces +z)
   pivot.add(cape);
+  // the ermine collar: a half ring around the back of the neck, white with black flecks
+  const furGeo = new THREE.TorusGeometry(W / 2 - 0.04, 0.085, 8, 18, Math.PI);
+  furGeo.rotateX(Math.PI / 2);
+  furGeo.rotateY(Math.PI); // the half behind the neck
+  const furCols = new Float32Array(furGeo.attributes.position.count * 3);
+  for (let i = 0; i < furGeo.attributes.position.count; i++) {
+    const fleck = (i * 7919) % 23 === 0;
+    const v = fleck ? 0.08 : 0.92 + ((i * 31) % 7) / 100;
+    furCols[i * 3] = v; furCols[i * 3 + 1] = v; furCols[i * 3 + 2] = fleck ? 0.1 : v * 0.97;
+  }
+  furGeo.setAttribute('color', new THREE.BufferAttribute(furCols, 3));
+  const furMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  const fur = new THREE.Mesh(furGeo, furMat);
+  fur.position.set(0, 0.03, 0.2);
+  pivot.add(fur);
   // a gold clasp at each shoulder
-  const clasp = new THREE.MeshStandardMaterial({ color: 0xffd27a, metalness: 0.8, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.5 });
+  const clasp = new THREE.MeshStandardMaterial({ color: 0xffd27a, metalness: 0.85, roughness: 0.25, emissive: 0x7a5410, emissiveIntensity: 0.6 });
   for (const s of [-1, 1]) {
-    const c = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), clasp);
-    c.position.set(s * (W / 2 - 0.08), 0.02, 0.04);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), clasp);
+    c.position.set(s * (W / 2 - 0.1), 0.0, 0.16);
     pivot.add(c);
   }
   const group = new THREE.Group();
   group.name = 'mantle';
   group.add(pivot);
-  let t = 0, lift = 0.12;
+  let t = 0, lift = 0.2, k = 1, baseY = 1.5, baseZ = -0.3;
   const pos = geo.attributes.position;
   return {
     group,
     /** (1.9.41) hung from the shoulders and back of whatever model it is on */
     fit(f) {
-      const k = Math.max(0.5, Math.min(3, f.height / 1.9));
-      pivot.position.set(0, (f.top - f.height) + f.height * 0.79, Math.min(-0.12 * k, f.back + 0.04 * k));
+      k = Math.max(0.5, Math.min(3, f.height / 1.9));
+      baseY = (f.top - f.height) + f.height * 0.79;
+      baseZ = Math.min(-0.2 * k, f.back - 0.05 * k); // (1.12.10) clear of the back
+      pivot.position.set(0, baseY, baseZ);
       pivot.scale.setScalar(k);
+    },
+    /** (1.12.10) the shoulders follow the chest bone as the body leans and turns (null: as fitted) */
+    anchor(chest) {
+      if (!chest) return;
+      pivot.position.x = chest.x;
+      pivot.position.z = Math.min(chest.z - 0.24 * k, baseZ);
+      pivot.position.y = Math.max(baseY - 0.25 * k, Math.min(baseY + 0.15 * k, chest.y + 0.22 * k));
     },
     update(dt, moving) {
       t += dt;
-      lift += ((moving ? 0.75 : 0.12) - lift) * Math.min(1, dt * 4);
+      // (1.12.10) it never hangs straight down (the legs would go through it), and flies further when running
+      lift += ((moving ? 0.85 : 0.2) - lift) * Math.min(1, dt * 4);
       pivot.rotation.x = -lift; // swings back from the shoulders
       for (let i = 0; i < pos.count; i++) {
         const x = base[i * 3], y = base[i * 3 + 1], d = -y / H; // 0 at the shoulders, 1 at the hem
-        pos.array[i * 3 + 2] = -d * d * (0.12 + (moving ? 0.1 : 0.03) * Math.sin(t * (moving ? 11 : 2.5) - d * 5 + x * 3)); // a ripple down it
+        const wrap = (x / (W / 2)) ** 2 * 0.1; // its sides curve round a little, for some body
+        const pleat = Math.sin(x * 19) * 0.035 * (0.3 + d); // folds that deepen toward the hem
+        pos.array[i * 3] = x * (0.78 + 0.34 * d); // narrow at the shoulders, full at the hem
+        pos.array[i * 3 + 2] = wrap + pleat - d * d * (0.14 + (moving ? 0.12 : 0.03) * Math.sin(t * (moving ? 11 : 2.5) - d * 5 + x * 3)); // a ripple down it
       }
       pos.needsUpdate = true;
       geo.computeVertexNormals();
@@ -605,6 +639,8 @@ export function buildMantle() {
       geo.dispose();
       mat.dispose();
       clasp.dispose();
+      furGeo.dispose();
+      furMat.dispose();
     },
   };
 }

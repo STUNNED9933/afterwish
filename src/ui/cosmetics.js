@@ -1,6 +1,8 @@
 // (1.10) Cosmetics: a tab of the gear window with every look a hero can wear, earned or not. Hover any of them for how
-// it is earned; Try on shows it on your own hero for a few seconds (only you see it, earned or not); each can be worn or
-// taken off, and "Look plain" takes them all off at once (each choice is kept for when it is on again).
+// it is earned; Try on shows it on your own hero (only you see it, earned or not) until you stop, leave the tab or close
+// the window (1.12.10: no timer); each can be worn or taken off, and "Look plain" takes them all off at once (each choice
+// is kept for when it is on again). (1.12.10) While Plain is on, a chosen look is "chosen", not "worn", its button stays
+// Wear, and Wear asks whether to turn Plain off (else nothing would seem to happen).
 import { GLOWS, GLOW_IDS } from '../sim/cosmetics.js';
 import { COMPANIONS } from '../sim/companions.js';
 import { TITLES } from '../sim/titles.js';
@@ -11,7 +13,6 @@ import { RIGGED } from '../render/rigged.js';
 
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const TRY_SECS = 12;
 
 /**
  * `ui.tryOn(kind, id)`: show it on your hero for a while (the renderer's tryOn); `send`: a command.
@@ -25,18 +26,23 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   const king = isKingdom(p.keep);
   const glows = p.glows || [];
 
+  const trying = ui.trying ? ui.trying() : null;
   // a card: its swatch or mark, its name, worn or not, how it's earned (on hover), Try on, Wear / Take off
-  const card = ({ key, kind, id, name, mark, own, on, how, wear, off, note }) => `
-    <div class="cs-card${own ? '' : ' locked'}${on ? ' on' : ''}" data-how="${esc(how)}" data-name="${esc(name)}" data-own="${own ? 1 : 0}">
+  const card = ({ key, kind, id, name, mark, own, on, how, wear, off, note }) => {
+    const tried = trying && kind && trying.kind === kind && String(trying.id ?? '') === String(id ?? '');
+    const shown = on && !plain; // (1.12.10) while plain, nothing is worn: it's only chosen
+    return `
+    <div class="cs-card${own ? '' : ' locked'}${shown ? ' on' : ''}${on && plain ? ' chosen' : ''}${tried ? ' trying' : ''}" data-how="${esc(how)}" data-name="${esc(name)}" data-own="${own ? 1 : 0}">
       <div class="cs-mark">${mark}</div>
-      <div class="cs-name">${esc(name)}${on ? ' <i>worn</i>' : ''}</div>
+      <div class="cs-name">${esc(name)}${shown ? ' <i>worn</i>' : on && plain ? ' <i class="hid" title="Plain is on: it shows again when Plain is off">chosen · hidden</i>' : ''}</div>
       <div class="cs-how">${own ? (note ? esc(note) : 'Yours') : `🔒 ${esc(how)}`}</div>
       <div class="cs-btns">
-        ${kind ? `<button type="button" class="ghost tiny" data-try="${kind}" data-id="${esc(id ?? '')}">Try on</button>` : ''}
-        ${own && !on && wear ? `<button type="button" class="tiny primary" data-cmd='${esc(JSON.stringify(wear))}'>Wear</button>` : ''}
-        ${own && on && off ? `<button type="button" class="ghost tiny" data-cmd='${esc(JSON.stringify(off))}'>Take off</button>` : ''}
+        ${kind ? `<button type="button" class="${tried ? 'primary' : 'ghost'} tiny" data-try="${tried ? '' : kind}" data-id="${esc(id ?? '')}">${tried ? 'Stop trying' : 'Try on'}</button>` : ''}
+        ${own && (!on || plain) && wear ? `<button type="button" class="tiny primary" data-cmd='${esc(JSON.stringify(wear))}' data-wear="1">Wear</button>` : ''}
+        ${own && on && !plain && off ? `<button type="button" class="ghost tiny" data-cmd='${esc(JSON.stringify(off))}'>Take off</button>` : ''}
       </div>
     </div>`;
+  };
 
   const champ = [1, 2, 3].slice(0, NM_CHAMPIONS).map((r) => card({
     kind: 'champ', id: r, name: `${CHAMPION_LOOKS[r].name} (${['first', 'second', 'third'][r - 1]})`,
@@ -76,7 +82,8 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
       <div><b>Look plain</b><br><span class="setting-desc">Take off every cosmetic at once: glow, outfit, companion, title, mantle, Eternal form and the Champion's look. Your choices are kept for when you turn it off. Other players see you plain too.</span></div>
       <button type="button" class="${plain ? 'primary' : 'ghost'}" data-cmd='${JSON.stringify({ type: 'lookPlain', on: !plain })}'>${plain ? 'Plain: on' : 'Plain: off'}</button>
     </div>
-    <p class="setting-desc">Hover any of them to see how it's earned. <b>Try on</b> shows it on your hero for ${TRY_SECS} seconds, earned or not; only you see that.</p>
+    <p class="setting-desc">Hover any of them to see how it's earned. <b>Try on</b> shows it on your hero, earned or not, until you stop or leave this tab; only you see that.</p>
+    <div id="cs-plain-ask" class="cs-ask hidden" role="alertdialog" aria-live="assertive"></div>
     <h4 class="cs-h">Nightmare Champion <small>wings, a laurel and light, for the top ${NM_CHAMPIONS} of each class</small></h4><div class="cs-grid">${champ}</div>
     <h4 class="cs-h">Forms <small>the Eternal form (your Eternal gear's look) and the kingdom's mantle</small></h4><div class="cs-grid">${forms}</div>
     <h4 class="cs-h">Outfit</h4><div class="cs-grid">${outfits}</div>
@@ -86,11 +93,34 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   root.onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
+    const ask = root.querySelector('#cs-plain-ask');
+    if (b.dataset.ask) {
+      // (1.12.10) the answer to "Plain is on"
+      const cmd = JSON.parse(b.dataset.cmdJson || 'null');
+      ask.classList.add('hidden');
+      if (b.dataset.ask === 'unplain') {
+        send({ type: 'lookPlain', on: false });
+        if (cmd) send(cmd);
+        if (ui.redraw) ui.redraw();
+      } else if (b.dataset.ask === 'keep' && cmd) {
+        send(cmd); // chosen, still hidden
+        if (ui.redraw) ui.redraw();
+      }
+      return;
+    }
+    if (b.dataset.wear && plain) {
+      // (1.12.10) Plain is on: say so, instead of wearing it where nothing would show
+      ask.innerHTML = `<b>Plain is on</b>, so no cosmetics show, on you or to others.<div class="cs-ask-btns"><button type="button" class="primary tiny" data-ask="unplain" data-cmd-json='${esc(b.dataset.cmd)}'>Turn Plain off and wear it</button><button type="button" class="ghost tiny" data-ask="keep" data-cmd-json='${esc(b.dataset.cmd)}'>Choose it, stay plain</button><button type="button" class="ghost tiny" data-ask="cancel">Cancel</button></div>`;
+      ask.classList.remove('hidden');
+      ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
     if (b.dataset.cmd) { send(JSON.parse(b.dataset.cmd)); if (ui.redraw) ui.redraw(); }
-    else if (b.dataset.try) {
+    else if ('try' in b.dataset) {
       const kind = b.dataset.try, raw = b.dataset.id;
+      if (!kind) return ui.tryOn(null); // Stop trying
       const id = kind === 'champ' ? Number(raw) : kind === 'eform' || kind === 'regalia' ? true : kind === 'outfit' ? raw || null : raw;
-      ui.tryOn(kind, id, TRY_SECS);
+      ui.tryOn(kind, id);
     }
   };
   root.onmouseover = (ev) => {

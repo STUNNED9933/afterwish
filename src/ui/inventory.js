@@ -238,7 +238,7 @@ export class Inventory {
     this.loomUi = {}; // (1.10)
     this.onTryOn = null; // (1.10) set by main: show a cosmetic on the hero for a while
     this.onTab = null; // (1.10) set by main: told which tab is open (the camera frames the hero for Cosmetics)
-    this.cosUi = { tryOn: (kind, id, secs) => this.onTryOn && this.onTryOn(kind, id, secs), redraw: () => { for (const ms of [150, 700]) setTimeout(() => { if (this.world && this.tab === 'cosmetics') this.render(this.world); }, ms); } }; // (online, the change comes back a moment later)
+    this.cosUi = { tryOn: (kind, id) => { this.trying = kind ? { kind, id } : null; if (this.onTryOn) this.onTryOn(kind, id); if (this.world) this.render(this.world); }, trying: () => this.trying, redraw: () => { for (const ms of [150, 700]) setTimeout(() => { if (this.world && this.tab === 'cosmetics') this.render(this.world); }, ms); } }; // (online, the change comes back a moment later)
     for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics']]) {
       $(id).dataset.tab = tab;
       $(id).addEventListener('click', () => {
@@ -293,6 +293,7 @@ export class Inventory {
     const keep = new Set(this.keep.get());
     for (const b of $('keep-rarities').children) b.setAttribute('aria-pressed', keep.has(Number(b.dataset.rarity)) ? 'true' : 'false');
     this.tooltip.hide();
+    if (this.tab !== 'cosmetics' && this.trying) { this.trying = null; if (this.onTryOn) this.onTryOn(null); } // (1.12.10) a try-on ends with the tab
     this.wallet(world); // (0.62.1) gold, shards, scrap, Wishdust, keys and Echo Essence, each with an icon and its uses
     setsWorn = setCounts(p.equipped);
 

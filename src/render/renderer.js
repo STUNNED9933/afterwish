@@ -106,6 +106,16 @@ const dCosR = Math.cos, dSinR = Math.sin; // (0.85) (rendering only: Math is fin
 const TIDE_KIND = { veilbearer: 'cast', mourner: 'cast', gatebreaker: 'chop', echo: 'fire', tidecaller: 'slash', rotmother: 'chop' };
 const TROOP_AS = { warrior: 1, archer: 1 / 0.9, mage: 1 / 1.3, rogue: 1 / 0.55 };
 
+
+/** (1.12.10) Each weapon glow's kind of aura (see Renderer.makeGlowFx). */
+const GLOW_STYLE = {
+  ember: 'fire', tearlight: 'fire', hearth: 'fire', dawn: 'fire', primordial: 'fire', wishkeep: 'fire',
+  spore: 'spore', gloomcap: 'spore',
+  void: 'void', evermore: 'void',
+  rift: 'frost', thrice: 'frost', frostlight: 'frost', echoed: 'frost', edricblue: 'frost',
+  gold: 'glitter', star: 'glitter', eternal: 'glitter', afterlight: 'glitter', crownlight: 'glitter',
+};
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -2155,12 +2165,14 @@ export class Renderer {
         this.disposeGroup(v.pet.group);
         v = null;
       }
-      // where it wants to be: behind the hero's left shoulder
-      const f = s.facing;
-      const tx = s.x + Math.sin(f) * -0.8 + Math.cos(f) * 0.75, tz = s.z + Math.cos(f) * -0.8 - Math.sin(f) * 0.75;
+      // where it wants to be: behind the hero's left shoulder (a walker: at the heel, on the ground)
+      const f = s.facing, walk = !!C.look.walk;
+      const bk = walk ? -1.0 : -0.8, sd = walk ? 0.55 : 0.75;
+      const tx = s.x + Math.sin(f) * bk + Math.cos(f) * sd, tz = s.z + Math.cos(f) * bk - Math.sin(f) * sd;
+      const fly = walk ? 0 : 1.4;
       if (!v) {
         const pet = buildPet(C.look);
-        pet.group.position.set(tx, 1.4 + heightAt(tx, tz), tz);
+        pet.group.position.set(tx, fly + heightAt(tx, tz), tz);
         this.scene.add(pet.group);
         v = { id: s.id, pet, phase: this.petViews.size * 1.7 };
         this.petViews.set(s.key, v);
@@ -2173,14 +2185,14 @@ export class Renderer {
       const ox = p.x, oz = p.z;
       p.x += (tx - p.x) * k;
       p.z += (tz - p.z) * k;
-      p.y += (1.4 + heightAt(p.x, p.z) - p.y) * k;
+      p.y += (fly + heightAt(p.x, p.z) - p.y) * (walk ? 1 : k);
       // it looks where it is going, and where the hero looks when still
       const mv = Math.hypot(p.x - ox, p.z - oz);
       const want = mv > dt * 0.6 ? Math.atan2(p.x - ox, p.z - oz) : f;
       let d = want - v.pet.group.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       v.pet.group.rotation.y += d * Math.min(1, dt * 6);
-      v.pet.update(dt, this.petClock + v.phase);
+      v.pet.update(dt, this.petClock + v.phase, dt > 0 ? mv / dt : 0);
     }
     for (const [k, v] of this.petViews) {
       if (seen.has(k)) continue;
@@ -3162,6 +3174,7 @@ export class Renderer {
     }
     const f = this.modelFit(model);
     if (model.mantleFit !== f) { model.mantle.fit(f); model.mantleFit = f; } // (1.9.41) to whatever model it is on
+    model.mantle.anchor(this.modelBones(model)[1]); // (1.12.10) on the chest as it moves, not just the model's root
     model.mantle.update(dt, moving);
   }
 
@@ -3316,15 +3329,21 @@ export class Renderer {
     const g = id && (GLOWS[id] || (id === 'edricblue' ? { color: 0x4a7aff } : null)); // Edric's Sword keeps his blue (0.47)
     if (steel) {
       steel.emissive.set(g ? g.color : 0x7fd8ff);
-      steel.emissiveIntensity = g ? 1.3 : 0.25;
+      steel.emissiveIntensity = g ? 1.6 : 0.25;
     }
-    // a weapon model (0.38.1) glows softly in the chosen colour, and not at all without one
+    // a weapon model (0.38.1) glows in the chosen colour, and not at all without one; (1.12.10) much brighter, and
+    // with a living aura of its own kind (glowFx below)
     const radiant = !g && model.weaponLook === 'immortal'; // an Immortal weapon has a light of its own (0.48)
     for (const m of (model.parts && model.parts.weaponMats) || []) {
       if (!m.emissive) continue;
       m.emissive.set(g ? g.color : radiant ? 0xffc860 : 0x000000);
-      m.emissiveIntensity = g ? 0.45 : radiant ? 0.35 : 0;
+      m.emissiveIntensity = g ? 1.1 : radiant ? 0.35 : 0;
     }
+    if (model.glowFx && model.glowFx.id !== id) {
+      this.dropGlowFx(model.glowFx);
+      model.glowFx = null;
+    }
+    if (g && !model.glowFx && !model.keep) model.glowFx = this.makeGlowFx(model, id, g.color);
     // (the weapon model may arrive after the glow was set: apply it again then)
     if (model.parts) model.applyGlowAgain = () => this.applyGlow(model, model.glowId);
     if (!model.glowRing) {
@@ -3336,6 +3355,118 @@ export class Renderer {
     model.glowRing.visible = !!g;
     if (g) model.glowRing.material.color.set(g.color);
     model.glowId = id || null;
+  }
+
+  /**
+   * (1.12.10) A weapon glow's aura: particles of its own kind streaming off the blade (or the bow hand), so each glow
+   * reads at a glance and none look alike: fire sparks rise, spores drift, void wisps spiral in, frost glints fall,
+   * starlight twinkles. A few dozen points, one draw each, updated in stepGlowFx.
+   */
+  makeGlowFx(model, id, color) {
+    const style = GLOW_STYLE[id] || 'glitter';
+    const n = this.quality === 'low' ? 12 : this.quality === 'medium' ? 20 : 28;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (!this.glowDot) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const x = c.getContext('2d');
+      const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.25, 'rgba(255,255,255,0.8)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr;
+      x.fillRect(0, 0, 64, 64);
+      this.glowDot = new THREE.CanvasTexture(c);
+    }
+    const size = { fire: 0.46, spore: 0.44, void: 0.5, frost: 0.4, glitter: 0.42 }[style];
+    const mat = new THREE.PointsMaterial({ size, map: this.glowDot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    this.scene.add(pts);
+    const fx = { id, model, style, pts, geo, pos, col, n, base: new THREE.Color(color), life: new Float32Array(n), max: new Float32Array(n), vel: new Float32Array(n * 3), ang: new Float32Array(n), t: 0, a: new THREE.Vector3(), b: new THREE.Vector3() };
+    for (let i = 0; i < n; i++) fx.life[i] = -Math.random(); // start staggered
+    // the ring at the feet breathes with it
+    (this.glowFxs || (this.glowFxs = new Set())).add(fx);
+    return fx;
+  }
+
+  dropGlowFx(fx) {
+    if (!fx) return;
+    this.scene.remove(fx.pts);
+    fx.geo.dispose();
+    fx.pts.material.dispose();
+    if (this.glowFxs) this.glowFxs.delete(fx);
+  }
+
+  stepGlowFx(dt) {
+    if (!this.glowFxs || !this.glowFxs.size) return;
+    for (const fx of [...this.glowFxs]) {
+      const m = fx.model;
+      if (m.disposed || !m.group.parent) { this.dropGlowFx(fx); m.glowFx = null; continue; }
+      const vis = m.group.visible;
+      fx.pts.visible = vis;
+      if (!vis) continue;
+      fx.t += dt;
+      // where it streams from: along the blade, or the bow hand
+      const A = fx.a, B = fx.b;
+      if (!(m.rig && m.rig.blade && m.rig.blade(A, B))) {
+        m.group.updateMatrixWorld();
+        A.set(0.25, 1.1, 0.35).applyMatrix4(m.group.matrixWorld);
+        B.set(0.25, 1.6, 0.55).applyMatrix4(m.group.matrixWorld);
+      }
+      if (m.glowRing && m.glowRing.visible) m.glowRing.material.opacity = 0.38 + 0.2 * Math.sin(fx.t * 3);
+      const { pos, col, vel, life, max, ang, n, base, style } = fx;
+      for (let i = 0; i < n; i++) {
+        const j = i * 3;
+        life[i] -= dt;
+        if (life[i] <= 0) {
+          // born somewhere along the weapon
+          const k = Math.random();
+          pos[j] = A.x + (B.x - A.x) * k + (Math.random() - 0.5) * 0.12;
+          pos[j + 1] = A.y + (B.y - A.y) * k + (Math.random() - 0.5) * 0.12;
+          pos[j + 2] = A.z + (B.z - A.z) * k + (Math.random() - 0.5) * 0.12;
+          const r = () => Math.random() - 0.5;
+          max[i] = life[i] = style === 'spore' ? 1.4 + Math.random() : style === 'void' ? 0.9 + Math.random() * 0.4 : 0.5 + Math.random() * 0.5;
+          ang[i] = Math.random() * 6.283;
+          if (style === 'fire') { vel[j] = r() * 0.6; vel[j + 1] = 1.4 + Math.random() * 1.2; vel[j + 2] = r() * 0.6; }
+          else if (style === 'spore') { vel[j] = r() * 0.5; vel[j + 1] = 0.25 + Math.random() * 0.3; vel[j + 2] = r() * 0.5; }
+          else if (style === 'frost') { vel[j] = r() * 0.4; vel[j + 1] = -0.6 - Math.random() * 0.6; vel[j + 2] = r() * 0.4; }
+          else if (style === 'void') { vel[j] = 0; vel[j + 1] = 0.15; vel[j + 2] = 0; }
+          else { vel[j] = r() * 0.15; vel[j + 1] = r() * 0.15; vel[j + 2] = r() * 0.15; }
+          continue;
+        }
+        if (style === 'void') {
+          // a wisp circling the blade, drawn in as it fades
+          ang[i] += dt * 5;
+          const rad = 0.35 * (life[i] / max[i]);
+          pos[j] += Math.cos(ang[i]) * rad * dt * 6;
+          pos[j + 2] += Math.sin(ang[i]) * rad * dt * 6;
+          pos[j + 1] += vel[j + 1] * dt;
+        } else if (style === 'spore') {
+          ang[i] += dt * 2;
+          pos[j] += (vel[j] + Math.cos(ang[i]) * 0.3) * dt;
+          pos[j + 1] += vel[j + 1] * dt;
+          pos[j + 2] += (vel[j + 2] + Math.sin(ang[i]) * 0.3) * dt;
+        } else {
+          pos[j] += vel[j] * dt;
+          pos[j + 1] += vel[j + 1] * dt;
+          pos[j + 2] += vel[j + 2] * dt;
+        }
+        // brightness: a fade in and out (glitter flickers, a star's twinkle)
+        const f = life[i] / max[i];
+        let k = Math.sin(Math.PI * f);
+        if (style === 'glitter') k *= 0.45 + 0.55 * Math.abs(Math.sin(fx.t * 14 + i * 1.7));
+        if (style === 'fire') k *= 0.6 + 0.4 * f; // hotter near the blade
+        col[j] = base.r * k;
+        col[j + 1] = base.g * k;
+        col[j + 2] = base.b * k;
+      }
+      fx.geo.attributes.position.needsUpdate = true;
+      fx.geo.attributes.color.needsUpdate = true;
+    }
   }
 
   /** The travelling merchant and world events (0.31): a figure, a ring, a pillar of light. */
@@ -4495,6 +4626,7 @@ export class Renderer {
     this.time += dt;
     this.stepStrings(dt); // (1.8) Dimension Step's strings
     this.stepGhosts(dt); // ...and afterimages
+    this.stepGlowFx(dt); // (1.12.10) weapon glows' auras
     for (const c of this.chimneys || []) {
       // (1.8) Haven's hearths
       c.t -= dt;

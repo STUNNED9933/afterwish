@@ -358,7 +358,7 @@ function start(hot = {}) {
     party: () => inParty(),
   });
   // (1.10) Cosmetics: try a look on, and frame the hero while the tab is open
-  inventory.onTryOn = (kind, id, secs) => { if (renderer) renderer.tryOn = { kind, id, until: performance.now() + secs * 1000 }; };
+  inventory.onTryOn = (kind, id) => { if (renderer) renderer.tryOn = kind ? { kind, id, until: Infinity } : null; }; // (1.12.10) until you leave the Cosmetics tab
   inventory.onTab = (tab) => { if (renderer) renderer.frameHero = tab === 'cosmetics'; };
 
   /** The trade part of the gear drawer: who you can trade with, and the open trade. */
@@ -491,6 +491,7 @@ function start(hot = {}) {
   // ----------------------------------------------------------------- modes
   function setMode(next) {
     if (next !== mode) rebirthSure = false; // (0.66) closing the panel takes the "Are you sure?" back
+    if (next !== 'gear' && renderer && renderer.tryOn) { renderer.tryOn = null; inventory.trying = null; } // (1.12.10) a try-on lasts while the Gear window is open
     mode = next;
     document.body.dataset.mode = mode;
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';

@@ -4798,7 +4798,11 @@ function start(hot = {}) {
     }
     const me = net.pid;
     const party = r.party ? new Set(r.party.members) : new Set();
-    const canInvite = !r.party || r.party.leader === me; // (1.12.10) the leader invites
+    // (1.13.4) anyone may invite someone who has no party (with none of your own, you lead the new one); someone in
+    // a party is asked instead (the request goes to its leader); only the leader removes or hands on the lead
+    const myParty = r.party ? r.party.id : 0;
+    const full = !!(r.party && r.party.everyone && r.party.everyone.length >= 4);
+    const asks = new Set((r.party && r.party.asks) || []);
     const where = (pl) => (pl.map === 'town' && pl.haven ? `Haven ${pl.haven}` : MAP_NAME(pl.map));
     const rows = r.players.map((pl) => {
       const mine = pl.pid === me;
@@ -4807,8 +4811,10 @@ function start(hot = {}) {
       if (!mine && r.invites.includes(pl.pid)) btn = `<button type="button" data-act="partyAccept" data-pid="${pl.pid}" class="primary">Accept invite</button><button type="button" data-act="partyDecline" data-pid="${pl.pid}" class="ghost">No</button>`;
       if (!mine) btn = `<button type="button" data-act="inspect" data-pid="${pl.pid}" class="ghost" title="Their gear, combat power and talents">Inspect</button>`; // (0.62)
       if (!mine && r.invites.includes(pl.pid)) btn += `<button type="button" data-act="partyAccept" data-pid="${pl.pid}" class="primary">Accept invite</button><button type="button" data-act="partyDecline" data-pid="${pl.pid}" class="ghost">No</button>`;
+      else if (!mine && asks.has(pl.pid)) btn += `<button type="button" data-act="partyAdmit" data-pid="${pl.pid}" class="primary" title="They asked to join your party">Let them in</button><button type="button" data-act="partyRefuse" data-pid="${pl.pid}" class="ghost">No</button>`;
       else if (!mine && inParty) btn += `<button type="button" data-act="joinMember" data-pid="${pl.pid}" class="ghost" title="Travel to their map, into their copy of it (a map you have been to)">Go to them</button>`;
-      else if (!mine && canInvite && !(r.party && r.party.everyone && r.party.everyone.length >= 4)) btn += `<button type="button" data-act="partyInvite" data-pid="${pl.pid}" class="ghost">Invite</button>`;
+      else if (!mine && pl.party && pl.party !== myParty) btn += `<button type="button" data-act="partyAsk" data-pid="${pl.pid}" class="ghost" title="They are in a party: ask its leader to let you in${myParty ? ' (you would leave yours)' : ''}">Ask to join</button>`;
+      else if (!mine && !full) btn += `<button type="button" data-act="partyInvite" data-pid="${pl.pid}" class="ghost" title="${myParty ? 'Invite them into your party' : 'Start a party with them: you lead it'}">Invite to party</button>`;
       return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}${pl.breach ? ` <span class="tag breach-tag" title="Best Unbound Breach sealed">Breach ${pl.breach}</span>` : ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
     });
     // (1.9.9) the server's best Breach sealers, online or not
@@ -4820,7 +4826,7 @@ function start(hot = {}) {
     let partyBox = '';
     if (r.party && r.party.everyone) {
       const lead = r.party.leader === me;
-      partyBox = `<div class="party-box"><h4>Your party <small>${lead ? 'you lead it' : 'stays together through class changes and time offline'}</small></h4><ul>${r.party.everyone.map((m) => `<li class="${m.pid ? 'on' : 'off'}"><span class="dot" title="${m.pid ? 'Online' : 'Offline'}"></span><b>${esc(m.name)}</b>${m.lead ? ' <span class="lead-tag" title="Party leader">♛ leader</span>' : ''}${m.me ? ' <i>(you)</i>' : ''}${m.pid ? '' : ' <i>offline</i>'}${lead && !m.me ? `<span class="party-acts"><button type="button" data-act="partyLead" data-mid="${m.mid}" class="ghost tiny" title="Make them the leader">Make leader</button><button type="button" data-act="partyKick" data-mid="${m.mid}" class="ghost tiny warn" title="Remove them from the party">Remove</button></span>` : ''}</li>`).join('')}</ul>${lead ? '<p class="setting-desc">Invite more from the list below.</p>' : '<p class="setting-desc">The leader invites and removes members.</p>'}</div>`;
+      partyBox = `<div class="party-box"><h4>Your party <small>${lead ? 'you lead it' : 'stays together through class changes and time offline'}</small></h4><ul>${r.party.everyone.map((m) => `<li class="${m.pid ? 'on' : 'off'}"><b>${esc(m.name)}</b>${m.lead ? ' <span class="lead-tag" title="Party leader">♛ leader</span>' : ''}${m.me ? ' <i>(you)</i>' : ''}<span class="pstat ${m.pid ? 'on' : 'off'}"><span class="dot"></span>${m.pid ? 'Online' : 'Offline'}</span>${lead && !m.me ? `<span class="party-acts"><button type="button" data-act="partyLead" data-mid="${m.mid}" class="ghost tiny" title="Make them the leader">Make leader</button><button type="button" data-act="partyKick" data-mid="${m.mid}" class="ghost tiny warn" title="Remove them from the party">Remove</button></span>` : ''}</li>`).join('')}</ul>${lead ? '<p class="setting-desc">Anyone in the party can invite; you lead, so you can also remove members or hand on the lead.</p>' : '<p class="setting-desc">Anyone in the party can invite. The leader removes members.</p>'}</div>`;
     }
     playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3>${partyBox}<table>${rows.join('')}</table>${top}` +
       `<p class="setting-desc">Haven is shared by everyone here. Out on the road, your party has its own copy of each map: invite friends to fight together. Enter: chat.</p>` +

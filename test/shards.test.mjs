@@ -637,9 +637,10 @@ if (failed) process.exitCode = 1;{
   run2(sv, 2);
   const party0 = sv.parties.get(sv.players.get(pidOf(c1)).party);
   check('Party (1.12.10): the one who invited leads it', party0 && party0.leader === pidOf(c1) && party0.keys.size === 2);
-  // only the leader invites
+  // (1.13.4) any member may invite
   sv.message(c2, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(c3) } });
-  check('Party: a member who does not lead cannot invite', !sv.players.get(pidOf(c3)).invites.size && /leader/.test(last(c2, 'chat').text));
+  check('Party (1.13.4): a member who does not lead can invite too', sv.players.get(pidOf(c3)).invites.has(pidOf(c2)));
+  sv.message(c3, { t: 'cmd', cmd: { type: 'partyDecline', pid: pidOf(c2) } });
   // Pal changes class: a new connection, the same browser
   sv.leave(c2);
   run2(sv, 2);
@@ -682,5 +683,34 @@ if (failed) process.exitCode = 1;{
   const kept = sv.parties.has(p2.id);
   sv.partySweep(Date.now() + 25 * 3600e3);
   check('Party: kept while everyone is offline, let go after a day', kept && !sv.parties.has(p2.id) && !sv.partyOfKey.has('g:dev-one'));
+}
+{
+  // (1.13.4) Ask to join: someone in a party is asked, not invited; the leader lets you in (you leave your own)
+  const sv = new ServerWorld({ send: (c, m) => inbox.get(c).push(JSON.parse(JSON.stringify(m))), close: () => {}, passcode: 'stun', name: 'Ask World', seed: 4 });
+  const pidOf = (c) => last(c, 'welcome').pid;
+  const L = conn('L'), M = conn('M'), X = conn('X'), Y = conn('Y');
+  sv.message(L, hello('Leader', 'warrior', { who: 'k-l' }));
+  sv.message(M, hello('Member', 'mage', { who: 'k-m' }));
+  sv.message(X, hello('Asker', 'rogue', { who: 'k-x' }));
+  sv.message(Y, hello('Friend', 'archer', { who: 'k-y' }));
+  sv.message(L, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(M) } });
+  sv.message(M, { t: 'cmd', cmd: { type: 'partyAccept', pid: pidOf(L) } });
+  sv.message(X, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(Y) } });
+  sv.message(Y, { t: 'cmd', cmd: { type: 'partyAccept', pid: pidOf(X) } });
+  const P = sv.parties.get(sv.players.get(pidOf(L)).party), Q = sv.parties.get(sv.players.get(pidOf(X)).party);
+  sv.message(X, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(M) } });
+  check('Ask (1.13.4): someone in a party cannot be invited into another', !sv.players.get(pidOf(M)).invites.has(pidOf(X)) && /ask to join/.test(last(X, 'chat').text));
+  sv.message(X, { t: 'cmd', cmd: { type: 'partyAsk', pid: pidOf(M) } });
+  run2(sv, 2);
+  check('Ask: asking a member reaches the leader, not the member', P.asks && P.asks.has(pidOf(X)) && last(L, 'roster').party.asks.includes(pidOf(X)) && last(M, 'roster').party.asks.length === 0);
+  sv.message(M, { t: 'cmd', cmd: { type: 'partyAdmit', pid: pidOf(X) } });
+  check('Ask: only the leader can let them in', !P.keys.has('g:k-x'));
+  sv.message(L, { t: 'cmd', cmd: { type: 'partyAdmit', pid: pidOf(X) } });
+  check('Ask: the leader lets them in, and they leave the party they were in', P.keys.has('g:k-x') && sv.players.get(pidOf(X)).party === P.id && !sv.parties.has(Q.id) && !sv.players.get(pidOf(Y)).party);
+  sv.message(Y, { t: 'cmd', cmd: { type: 'partyAsk', pid: pidOf(L) } });
+  sv.message(L, { t: 'cmd', cmd: { type: 'partyRefuse', pid: pidOf(Y) } });
+  check('Ask: ...or says no, and they are told', !P.asks.has(pidOf(Y)) && /said no/.test(last(Y, 'chat').text) && !sv.players.get(pidOf(Y)).party);
+  sv.message(M, { t: 'cmd', cmd: { type: 'partyKick', mid: P.ids.get('g:k-x') } });
+  check('Ask: a member still cannot remove anyone', P.keys.has('g:k-x'));
 }
 

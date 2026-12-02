@@ -301,6 +301,7 @@ export class ServerWorld {
     }
     if (polite || pl.accountId) this.sendSave(pl, true); // (an online character is kept even if they just vanish)
     this.partyOffline(pl); // (1.12.10) gone for now, still in the party
+    for (const party of this.parties.values()) if (party.asks) party.asks.delete(pid); // (1.13.4)
     for (const other of this.players.values()) other.invites.delete(pid);
     if (pl.copy) this.removeFrom(pl.copy, pid);
     this.players.delete(pid);
@@ -474,6 +475,12 @@ export class ServerWorld {
         return this.partyLeave(pl);
       case 'partyKick':
         return this.partyKick(pl, Number(cmd.mid));
+      case 'partyAsk':
+        return this.partyAsk(pl, Number(cmd.pid));
+      case 'partyAdmit':
+        return this.partyAdmit(pl, Number(cmd.pid));
+      case 'partyRefuse':
+        return this.partyRefuse(pl, Number(cmd.pid));
       case 'partyLead':
         return this.partyLead(pl, Number(cmd.mid));
       case 'joinMember':
@@ -550,7 +557,8 @@ export class ServerWorld {
     const o = this.players.get(pid);
     if (!o || o === pl || o.alone || pl.alone || (pl.party && pl.party === o.party)) return;
     const party = this.partyOf(pl);
-    if (party && this.actingLeader(party) !== pl.pid) return this.send(pl.conn, { t: 'chat', text: 'Only the party leader can invite.' });
+    // (1.13.4) anyone in a party may invite (only the leader removes); someone already in a party is asked, not invited
+    if (o.party) return this.send(pl.conn, { t: 'chat', text: `${o.name} is in a party already: ask to join it instead.` });
     if (party && party.keys.size >= SERVER_LIMITS.partyMax) return this.send(pl.conn, { t: 'chat', text: `Your party is full (${SERVER_LIMITS.partyMax}).` });
     o.invites.add(pl.pid);
     this.send(o.conn, { t: 'invite', pid: pl.pid, name: pl.name });
@@ -618,6 +626,48 @@ export class ServerWorld {
     if (!party) return;
     this.partyDrop(party, pl.key, 'left the party');
     if (!quiet) this.send(pl.conn, { t: 'chat', text: 'You left the party.' });
+  }
+
+  /** (1.13.4) Ask to join someone's party: the request goes to whoever leads it right now. */
+  partyAsk(pl, pid) {
+    const o = this.players.get(pid);
+    if (!o || o === pl || o.alone || pl.alone || !o.party || o.party === pl.party) return;
+    const party = this.partyOf(o);
+    if (!party) return;
+    if (party.keys.size >= SERVER_LIMITS.partyMax) return this.send(pl.conn, { t: 'chat', text: 'That party is full.' });
+    party.asks = party.asks || new Set();
+    if (party.asks.has(pl.pid)) return;
+    party.asks.add(pl.pid);
+    const lead = this.players.get(this.actingLeader(party));
+    if (lead) this.send(lead.conn, { t: 'chat', text: `${pl.name} asks to join your party (the players list, O).` });
+    this.send(pl.conn, { t: 'chat', text: `Asked to join ${o.name}'s party.` });
+    this.rosterDirty = true;
+  }
+
+  /** (1.13.4) The leader lets someone in who asked (they leave any party they were in). */
+  partyAdmit(pl, pid) {
+    const party = this.partyOf(pl), o = this.players.get(pid);
+    if (!party || this.actingLeader(party) !== pl.pid || !party.asks || !party.asks.has(pid)) return;
+    party.asks.delete(pid);
+    if (!o || o.alone) return;
+    if (party.keys.size >= SERVER_LIMITS.partyMax) return this.send(pl.conn, { t: 'chat', text: `Your party is full (${SERVER_LIMITS.partyMax}).` });
+    if (o.party) this.partyLeave(o, true);
+    party.keys.add(o.key);
+    party.names.set(o.key, o.name);
+    if (!party.ids.has(o.key)) party.ids.set(o.key, party.nextMid++);
+    party.members.add(o.pid);
+    this.partyOfKey.set(o.key, party.id);
+    o.party = party.id;
+    for (const m of party.members) this.send(this.players.get(m).conn, { t: 'chat', text: m === o.pid ? `You joined ${pl.name}'s party.` : `${o.name} joined the party.` });
+    this.rosterDirty = true;
+  }
+
+  partyRefuse(pl, pid) {
+    const party = this.partyOf(pl);
+    if (!party || this.actingLeader(party) !== pl.pid || !party.asks || !party.asks.delete(pid)) return;
+    const o = this.players.get(pid);
+    if (o) this.send(o.conn, { t: 'chat', text: `${pl.name} said no to your request to join.` });
+    this.rosterDirty = true;
   }
 
   /** (1.12.10) The leader removes someone (online or not), by their place in the party. */
@@ -708,7 +758,7 @@ export class ServerWorld {
         const on = [...party.members].find((m) => this.players.get(m).key === k) || 0;
         return { mid: party.ids.get(k), name: party.names.get(k) || '?', pid: on, lead: k === party.leaderKey, me: k === o.key };
       }) : null;
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, party: party ? { id: party.id, leader: this.actingLeader(party), members: [...party.members], everyone } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, party: party ? { id: party.id, leader: this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
     }
   }
 

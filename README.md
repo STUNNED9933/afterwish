@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Invite or ask to join (1.13.4)
+
+- **Each party member shows Online or Offline** beside their name in your party list. Members who are offline stay in the party.
+- **Two ways in.** Someone with no party gets **Invite to party**. If you aren't in one either, you lead the new party. Someone already in a party gets **Ask to join**: the request goes to that party's leader, who can **Let them in** or say **No**. (Joining one party leaves the one you were in.)
+- **Anyone in a party can invite.** Only the leader can remove someone or hand on the lead.
+
 ### Patience where the fight is (1.13.3)
 
 - **An enemy you're fighting no longer gives up on you.** While it has been hit in the last 6 seconds, its patience (and its leash) counts from where its attacker stands, not from its home. An archer can kite it back without watching its patience run out and its health reset. Leave it alone for a few seconds and it goes home as before, and no camp follows you more than 90 m from where it lives.

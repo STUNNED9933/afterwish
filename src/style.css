@@ -2312,3 +2312,9 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 }
 .primary.big, .menu-card > .primary { padding-left: 52px; padding-right: 52px; } /* (the flourishes: only on the big standalone ones; small gold buttons in rows keep their size) */
 .primary:disabled { filter: saturate(0.35) brightness(0.8); }
+
+/* (1.13.4) each party member's status, beside their name */
+.party-box .pstat { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; border: 1px solid rgba(255, 255, 255, 0.14); }
+.party-box .pstat.on { color: #9fe8b4; border-color: rgba(90, 209, 122, 0.4); background: rgba(30, 80, 45, 0.3); }
+.party-box .pstat.off { color: var(--muted); }
+.party-box li.off { opacity: 0.75; }

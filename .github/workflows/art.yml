@@ -1,0 +1,46 @@
+# (1.13.5) Loading-screen art with Tripo's image API (tools/art/make.mjs, prompts in tools/art/jobs.json).
+# Started by hand only (Actions → Make loading art, or `gh workflow run art.yml -f ids="..."`). Needs TRIPO_API_KEY.
+# Results go to the tripo-models branch under art/<run id>/ for review; nothing touches the game automatically.
+name: Make loading art
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 'Ids from tools/art/jobs.json, space-separated (empty: all of them)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Plan only (free): no credits spent'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # only to push results to the tripo-models branch
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Make the pictures
+        env:
+          TRIPO_API_KEY: ${{ secrets.TRIPO_API_KEY }}
+          IDS: ${{ inputs.ids }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node tools/art/make.mjs $DRY $IDS
+      - name: Save results to the tripo-models branch
+        if: always() && !inputs.dry_run
+        run: |
+          [ -d out/art ] || exit 0
+          mv out/art /tmp/art
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth 1 origin tripo-models && git checkout -B tripo-models FETCH_HEAD
+          mkdir -p art && cp -r /tmp/art "art/${{ github.run_id }}"
+          git add art && git commit -qm "Loading art (run ${{ github.run_id }})"
+          for i in 1 2 3 4 5 6 7 8; do git push -q origin tripo-models && exit 0; sleep $((i * 4)); git fetch -q --depth 50 origin tripo-models && git rebase -q FETCH_HEAD || git rebase --abort; done; exit 1

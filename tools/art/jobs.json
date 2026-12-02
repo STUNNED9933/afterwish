@@ -1,0 +1,109 @@
+{
+ "model": "seedream_v5",
+ "size": "2560x1440",
+ "jobs": [
+  {
+   "id": "land_greenwood",
+   "kind": "land",
+   "title": "Greenwood Trail",
+   "line": "Where every hero's road begins. The things you cut down here get back up.",
+   "prompt": "A sunlit forest trail at early morning in a gentle fantasy world: a winding dirt road between tall old oaks and birches, wildflowers, a small stone waymarker, dew and drifting pollen in golden god-rays, a distant village roof and smoke. Cheerful, hopeful, inviting. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "land_haven_frost",
+   "kind": "land",
+   "title": "Haven, Frostlight",
+   "line": "Lanterns for the ones who came home, and for the ones who did not.",
+   "prompt": "A small cosy fantasy town square at night in winter: a round stone plaza ringed with small standing stones, timber houses with red roofs, warm windows, hundreds of paper lanterns strung overhead glowing gold and pale blue, gentle snowfall, a few townsfolk in cloaks, a tall stone archway gate glowing faintly at the edge. Warm, festive, a little wistful. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "land_sunmere",
+   "kind": "land",
+   "title": "Sunmere",
+   "line": "A bright town on the other side of the wall. It feels like it has been waiting for you.",
+   "prompt": "A bright sunny market town beside a sparkling river in a cheerful fantasy world: colourful awnings and stalls, white plaster and timber buildings, a big guild hall with banners, a stone bridge, people and children busy in the square, swallows in a clear blue sky, distant green hills. Joyful and lively, Mediterranean light. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "dark_fallen_throne",
+   "kind": "dark",
+   "title": "What was Votum",
+   "line": "A queen wished once, with everything she had. This is what the wish left.",
+   "prompt": "The ruined throne hall of a fallen kingdom: shattered white marble columns, a toppled gilded throne, a torn white and gold veil lying on the cracked floor, ash drifting down like slow snow through a broken dome, a single cold beam of pale starlight, dead ivy, silence. Sad, beautiful, haunting, no people. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "dark_husks",
+   "kind": "dark",
+   "title": "The Road at Dusk",
+   "line": "They always get back up. Nobody in Haven asks why any more.",
+   "prompt": "A muddy country road at dusk under a bruised purple sky: grey hollow faceless figures slowly rising up out of the ground and standing, one already walking away, a single lantern abandoned on the road still burning, bare trees, crows, distant warm lights of a small town far away. Melancholy and eerie, not gory. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "npc_wren",
+   "kind": "npc",
+   "title": "Elder Wren",
+   "line": "She has buried this town's dead more than once. She still sets out the bread.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/43880396166/n_wren/1-model/tripo-out/elder-wren-an-elderly-woman-who-0a62d7db/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). She is the old elder of a small fantasy town: she stands at the edge of a round stone plaza at evening, leaning on her walking stick, looking out toward the road with a quiet, worried, kind expression, warm lantern light on her face, timber houses and a stone archway behind her. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "npc_rowan",
+   "kind": "npc",
+   "title": "Rowan of the Iron Hounds",
+   "line": "Leader of the Iron Hounds. Loud, warm, and never asks where you came from.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45939994405/l_rowan/1-model/tripo-out/rowan-leader-of-the-iron-hounds-78d2faf1/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but painted realistically in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He leads a band of adventurers called the Iron Hounds: he sits on the wooden steps of their house in a sunny market town, relaxed, one arm on his knee, grinning at someone off to the side, a mug beside him and an iron hound-head banner over the door, golden afternoon light. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "heroes_four",
+   "kind": "hero",
+   "title": "Four Roads, One Hero",
+   "line": "The same wish, walking four roads at once.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45813592898/young_warrior/1-model/tripo-out/youthful-teenage-boy-warrior-aro-1583ed20/generated_image.jpeg",
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45813592898/young_archer/1-model/tripo-out/youthful-teenage-girl-ranger-arc-6f8b1569/generated_image.jpeg",
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45813592898/young_rogue/1-model/tripo-out/lean-youthful-teenage-boy-rogue-5ff466d4/generated_image.jpeg",
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45813592898/young_mage/1-model/tripo-out/youthful-teenage-girl-mage-aroun-4c5404f6/generated_image.jpeg"
+   ],
+   "prompt": "Paint the four young heroes from image[1] (a warrior boy), image[2] (an archer girl), image[3] (a rogue boy) and image[4] (a mage girl) together, each the same person as in their reference with the same face, hair, clothes, colours and weapon, painted realistically. They stand together on a grassy cliff edge at sunset, seen slightly from behind and to the side, looking out over a vast fantasy valley with a winding road, distant mountains and a faint star falling in the sky. Hopeful, epic, a little lonely. Cinematic fantasy concept art in painterly realism, a wide establishing matte painting, rich warm and cool light, soft volumetric atmosphere, fine detail, gentle film grain, a 16:9 widescreen composition with space to breathe. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "painterly"
+  },
+  {
+   "id": "land_haven_frost_hr",
+   "kind": "land",
+   "title": "Haven, Frostlight",
+   "line": "Lanterns for the ones who came home, and for the ones who did not.",
+   "prompt": "A small cosy fantasy town square at night in winter: a round stone plaza ringed with small standing stones, timber houses with red roofs, warm windows, hundreds of paper lanterns strung overhead glowing gold and pale blue, gentle snowfall, a few townsfolk in cloaks, a tall stone archway gate glowing faintly at the edge. Warm, festive, a little wistful. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal skin, fabric, stone and wood, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper"
+  },
+  {
+   "id": "dark_fallen_throne_hr",
+   "kind": "dark",
+   "title": "What was Votum",
+   "line": "A queen wished once, with everything she had. This is what the wish left.",
+   "prompt": "The ruined throne hall of a fallen kingdom: shattered white marble columns, a toppled gilded throne, a torn white and gold veil lying on the cracked floor, ash drifting down like slow snow through a broken dome, a single cold beam of pale starlight, dead ivy, silence. Sad, beautiful, haunting, no people. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal skin, fabric, stone and wood, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper"
+  },
+  {
+   "id": "npc_rowan_hr",
+   "kind": "npc",
+   "title": "Rowan of the Iron Hounds",
+   "line": "Leader of the Iron Hounds. Loud, warm, and never asks where you came from.",
+   "refs": [
+    "https://raw.githubusercontent.com/STUNNED9933/afterwish/tripo-models/runs/45939994405/l_rowan/1-model/tripo-out/rowan-leader-of-the-iron-hounds-78d2faf1/generated_image.jpeg"
+   ],
+   "prompt": "Paint the character from image[1] as the same person: the same face, hair, clothes and colours as in the reference, but as a real person photographed in the scene, naturally posed (not a 3D render, not a T-pose, not facing the viewer stiffly). He leads a band of adventurers called the Iron Hounds: he sits on the wooden steps of their house in a sunny market town, relaxed, one arm on his knee, grinning at someone off to the side, a mug beside him and an iron hound-head banner over the door, golden afternoon light. Hyper-realistic cinematic photograph, as if shot on a full-frame camera with a 35mm lens: natural light, real materials and textures, photoreal skin, fabric, stone and wood, subtle depth of field, true-to-life colour, a 16:9 widescreen frame. No text, no letters, no watermark, no logo, no border, no UI.",
+   "style": "hyper"
+  }
+ ]
+}

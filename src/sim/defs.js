@@ -944,6 +944,21 @@ ENEMIES.orison.attacks = [
   ...CHASE_KIT({ size: 1.2, pace: 0.85, dmg: 42 }),
 ];
 ENEMIES.orison.cunning = 0.6;
+Object.assign(ENEMIES, {
+  // The Weight: whatever has been pushing on the wall behind Maren. Never seen whole; never named past that. It fights
+  // with everything this chapter has taught you, and three times Maren opens her light for you (Her light: `lights`).
+  weight: L_BOSS('The Weight', 'behind the wall', [0x2a2830, 0xb8a878, 0x0c0a10], 22000, { radius: 1.6, height: 4.6, speed: 2.8, tick: 6, lights: [0.75, 0.5, 0.25] }),
+});
+ENEMIES.weight.attacks = [
+  ...BOSS_BASE({ size: 1.4, pace: 0.85, dmg: 46, slam: 9, shots: 12, spread: 2.0, shotSpeed: 15 }).map(LOOSE),
+  { name: 'hold', shape: 'tether', trigger: 22, windup: 0.9, recover: 0.8, dmg: 30, parryable: false, lockAt: 0, cd: 13, hold: 7, snap: 16, reel: 1.1, fx: 'gold' },
+  { name: 'press', shape: 'mark', pattern: 'around', trigger: 22, windup: 0.6, recover: 0.6, dmg: 48, parryable: false, lockAt: 0, radius: 2.2, cd: 9, fx: 'gold' },
+  { name: 'unmake', shape: 'rain', lattice: { n: 3, cell: 2.6, gap: 1.0 }, trigger: 18, windup: 0.6, recover: 1.3, dmg: 46, parryable: false, lockAt: 0, count: 0, gap: 0, fall: 1.1, radius: 1.3, cd: 11, fx: 'gold', hpBelow: 0.7 },
+  { name: 'again', shape: 'footfalls', trigger: 24, windup: 0.7, recover: 0.6, dmg: 36, parryable: false, lockAt: 0, dur: 5, every: 0.45, lag: 1.6, fall: 0.9, radius: 1.5, cd: 12, fx: 'gold', hpBelow: 0.5 },
+  CALL('through', { summon: { type: 'uncalled', count: 2, max: 4 }, cd: 22 }),
+  ...CHASE_KIT({ size: 1.4, pace: 0.85, dmg: 46 }),
+];
+ENEMIES.weight.cunning = 0.7;
 
 // New Game+ (0.45): the Unmade wears your old face. It fights with your old class's moves, and in its
 // later phases with the wish's own (the same as Maren's). These are kits only: the boss is still boss3.

@@ -12,8 +12,8 @@ export const THREAD_RARITY_MAX = 7;
 export const STEP = {
   base: 30, // seconds of your boss damage in a Step, at level 0 (CONFIG.LIMIT.bossSecs)
   per: 0.3, // and this much more of it for each level (level 50: 30 * 16 = 480 s)
-  max: 75, // the most there is (the story's cap is lower until Act III ends)
-  capBy: [['l2_seneschal', 20], ['l2_regent', 50], ['l3_maelis', 75]], // the cap, by Chapter 2's story (Act III: 75)
+  max: 100, // the most there is (the story's cap is lower until Chapter 2 ends)
+  capBy: [['l2_seneschal', 20], ['l2_regent', 50], ['l3_maelis', 75], ['l4_letgo', 100]], // the cap, by Chapter 2's story (Act III: 75; Act IV: 100)
   costBase: 15, // Skeins for level 1 is 15 * 1.1; each level after costs 10% more (rounded)
   costGrow: 1.1, costGrowLate: 1.04,
   milestones: [
@@ -24,6 +24,8 @@ export const STEP = {
     { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'the Step reaches every foe within 30 m, with no limit on how many' },
     { at: 60, id: 'after', name: 'Afterstep', desc: 'for 4 s after a Step, your skills come back 50% faster' }, // (1.11) Act III
     { at: 75, id: 'twice', name: 'Twice', desc: 'the Step\'s cuts land twice (the second at 40%)' },
+    { at: 90, id: 'breath', name: 'Held Breath', desc: 'after a Step, the gauge starts again a quarter full' }, // (Act IV)
+    { at: 100, id: 'shared', name: 'Shared', desc: 'your Step fills a quarter of the gauge of every ally within 20 m' },
   ],
 };
 
@@ -32,7 +34,7 @@ const COSTS = [0];
 {
   let c = STEP.costBase;
   for (let lv = 1; lv <= STEP.max; lv++) {
-    c *= lv > 50 ? STEP.costGrowLate : STEP.costGrow; // (1.11.7) past 50, gentler: 10% a level made 50 to 75 cost 190,000 (about 32 hours)
+    c *= lv > 75 ? 1 : lv > 50 ? STEP.costGrowLate : STEP.costGrow; // (1.11.7) past 50, gentler: 10% a level made 50 to 75 cost 190,000 (about 32 hours); (Act IV) past 75, the same each
     COSTS.push(Math.round(c));
   }
 }

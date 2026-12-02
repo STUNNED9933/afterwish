@@ -3256,17 +3256,23 @@ export class Renderer {
       }
       if (!L.mesh) {
         const g = new THREE.Group();
-        const disc = new THREE.Mesh(new THREE.CircleGeometry(L.r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(L.r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd770, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
         disc.position.y = 0.09;
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(L.r * 0.8, L.r, 9, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe8b0, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-        col.position.y = 4.5;
-        g.add(disc, col);
+        // (on pale ground white light vanishes: a dark edge under it, and a bright gold ring on it)
+        const edge = new THREE.Mesh(new THREE.RingGeometry(L.r, L.r + 0.55, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a1008, transparent: true, opacity: 0.45, depthWrite: false }));
+        edge.position.y = 0.08;
+        const ring = new THREE.Mesh(new THREE.RingGeometry(L.r - 0.22, L.r, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+        ring.position.y = 0.11;
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(L.r * 0.8, L.r, 12, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd770, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+        col.position.y = 6;
+        g.add(disc, col, edge, ring);
         g.position.set(L.x, 0, L.z);
         L.mesh = g;
         this.scene.add(g);
       }
       L.t = (L.t || 0) + dt;
-      L.mesh.children[0].material.opacity = 0.3 + 0.12 * Math.sin(L.t * 3) + 0.4 * L.k;
+      L.mesh.children[0].material.opacity = 0.42 + 0.12 * Math.sin(L.t * 3) + 0.4 * L.k;
+      L.mesh.children[3].scale.setScalar(1 + 0.06 * Math.sin(L.t * 4)); // the ring breathes
     }
   }
 

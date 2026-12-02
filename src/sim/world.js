@@ -189,7 +189,7 @@ function nmOpen(save) {
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.11.5) Story bosses that wait in their rooms for you (their scene plays as you arrive). */
-const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer', 'orison']);
+const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer', 'orison', 'weight']);
 /** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
 const KEEP_AUTO = { wait: 8 };
 
@@ -4986,9 +4986,12 @@ export class World {
     if (i >= L.length || e.hp > e.maxHp * L[i]) return;
     e.hp = e.maxHp * L[i]; // not past it in one blow
     e.lightIdx = i + 1;
-    const a = dAtan2(-e.z, -e.x) + (this.rng() - 0.5) * 1.2; // across the arena from it
-    const R = (this.map && this.map.radius) || 30;
-    const c = this.clampToArena(dCos(a) * R * 0.55, dSin(a) * R * 0.55, 3);
+    // a few metres past the nearest hero, away from it: always on their screen, and it draws them out of its reach
+    let near = null, nd = 1e9;
+    for (const h of this.heroes) { const d = dist(h.player.x, h.player.z, e.x, e.z); if (!h.player.dead && d < nd) { nd = d; near = h.player; } }
+    const hx = near ? near.x : e.x + 6, hz = near ? near.z : e.z;
+    const a = dAtan2(hz - e.z, hx - e.x) + (this.rng() - 0.5) * 1.2;
+    const c = this.clampToArena(hx + dCos(a) * 7, hz + dSin(a) * 7, 3);
     e.lightShield = { x: c.x, z: c.z, r: 2.6, need: 2, got: 0, sent: 0 };
     this.emit('lightOpen', { id: e.id, x: c.x, z: c.z, r: 2.6, need: 2, n: i + 1, of: L.length });
   }
@@ -5293,6 +5296,11 @@ export class World {
     p.limitT = 0;
     this.stopT = 0;
     if (stepHas(p.stepLv, 'after')) p.afterT = 4; // (1.11) Afterstep
+    if (stepHas(p.stepLv, 'breath')) p.limit = Math.max(p.limit || 0, 25); // (Act IV) Held Breath
+    if (stepHas(p.stepLv, 'shared')) {
+      // (Act IV) Shared: a quarter of a gauge to every ally near
+      for (const h of this.heroes) if (h.player !== p && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 20) h.player.limit = Math.min(100, (h.player.limit || 0) + 25);
+    }
     const hits = [];
     // each cut: a share of your hardest-hitting skill (so skill ranks, Beyond's too, make it hit harder)
     let best = p.stats.ad;
@@ -8301,6 +8309,7 @@ export class World {
     const M = this.map && MAPS[this.map.id];
     const nmBoss = e.def.boss && this.worldTier() === NIGHTMARE_TIER && p.loom && p.loom.open;
     if (e.type === 'regent' || e.type === 'threadbearer') { this.giveSkein(SKEIN_DROP.regent * (e.type === 'threadbearer' ? 2 : 1), e.x, e.z); this.giveThread('regent', e.x, e.z); return; } // (1.11) Thread-Bearer: twice the Skeins
+    if (e.type === 'weight') { this.giveSkein(SKEIN_DROP.regent * 2, e.x, e.z); this.giveThread('regent', e.x, e.z); this.giveThread('regent', e.x, e.z); return; } // (Act IV)
     if (e.type === 'clockless' || e.type === 'orison') { this.giveSkein(SKEIN_DROP.regent, e.x, e.z); this.giveThread('regent', e.x, e.z); return; } // (1.11); (Act IV) Orison
     if (e.type === 'seneschal') { this.giveSkein(SKEIN_DROP.boss, e.x, e.z); this.giveThread('boss', e.x, e.z); return; }
     if (nmBoss) { this.giveSkein(SKEIN_DROP.nightmare, e.x, e.z); this.giveThread('nightmare', e.x, e.z); return; }
@@ -13557,6 +13566,7 @@ inTown() {
     for (const camp of this.camps) {
       const left = (this.campDown[camp.key] || 0) - this.ticks;
       for (const slot of camp.slots) {
+        if (slot.type === 'weight' && this.questState('l4_kept') === 'done' && this.questState('l4_letgo') !== 'done') { slot.timer = 1e9; continue; } // (Act IV) her last moment is yours alone
         if (left > 0) slot.timer = left * CONFIG.TICK;
         else slot.id = this.spawnCamp(slot, camp).id;
       }

@@ -425,7 +425,7 @@ export const MAP_ID_SONG = { skyroad: 'skyroad', answers: 'answers', wants: 'wan
   // (1.7) Chapter 2: Lacuna's own themes (lacuna-songs.js), now heard in this game
   glade: 'l_glade', sunmere: 'l_sunmere', brightwater: 'l_hounds', cairnfold: 'l_hounds', watchtower: 'l_tower', tear: 'l_glade', ashden: 'l_tower', ashcourt: 'l_tower', brokencircle: 'l_tower', palekeep: 'pale', throne: 'pale', archive: 'drowned' }; // (1.10) Act II // (1.8) Beyond's
 /** (0.72) The song for a boss fight on an ordinary map, by the boss (and its kind). */
-export const FIGHT_SONG = { herald: 'ordeal', asker: 'ordeal', stillness: 'stillness', boss: 'keep', boss2: 'maw', boss3: 'spire', vesper: 'l_vesper', cairnlord: 'l_fight', circlekeeper: 'l_fight', ashmother: 'l_fight', ondra: 'l_vesper', lookback: 'l_vesper', seneschal: 'l_fight', regent: 'l_vesper', clockless: 'stillness', threadbearer: 'l_vesper', orison: 'stillness' }; // (1.7) and Lacuna's
+export const FIGHT_SONG = { herald: 'ordeal', asker: 'ordeal', stillness: 'stillness', boss: 'keep', boss2: 'maw', boss3: 'spire', vesper: 'l_vesper', cairnlord: 'l_fight', circlekeeper: 'l_fight', ashmother: 'l_fight', ondra: 'l_vesper', lookback: 'l_vesper', seneschal: 'l_fight', regent: 'l_vesper', clockless: 'stillness', threadbearer: 'l_vesper', orison: 'stillness', weight: 'stillness' }; // (1.7) and Lacuna's
 /** (0.72) For kinds of boss with no song of their own: the Granted, and the Primordials. */
 export const fightSong = (def, type) => FIGHT_SONG[type] || (def.granted ? 'granted' : def.primordial ? 'primordial' : null);
 

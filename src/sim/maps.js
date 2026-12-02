@@ -272,7 +272,7 @@ export const MAPS = {
     name: 'The Last Moment', theme: 'seam', radius: 32, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, unlock: 'l3_knights',
     blurb: 'The last held moment of all. Someone in white and gold is standing very still at the far end of it',
     roster: {}, spawns: 0, trees: 10, rocks: 16, boss: 'threadbearer',
-    portals: [{ to: 'seam', angle: 0 }],
+    portals: [{ to: 'seam', angle: 0 }, { to: 'holding', angle: Math.PI }], // (Act IV) on, past her
   },
   // (Act IV, act-iv branch) the Seam, loosening: the held moment has begun to move
   loosening: {
@@ -280,6 +280,13 @@ export const MAPS = {
     blurb: 'The Seam, starting to move. The ash is falling now, and things are coming through from behind her',
     roster: { remembered: 4, uncalled: 2, stilled: 2 }, spawns: 22, trees: 24, rocks: 36, boss: 'orison',
     portals: [{ to: 'seam', angle: 0 }],
+  },
+  // (Act IV) behind the Last Moment: where she holds the wall
+  holding: {
+    name: 'Where She Holds', theme: 'seam', radius: 34, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, unlock: 'l4_maelis',
+    blurb: 'The far side of the last moment. A woman in white and gold, holding a wall made of herself, and something on the other side, pushing',
+    roster: {}, spawns: 0, trees: 8, rocks: 18, boss: 'weight',
+    portals: [{ to: 'lastmoment', angle: 0 }],
   },
   deep10: {
     name: 'The Quiet', theme: 'quiet', radius: 42, level: 100, levelSpan: 0, deep: 10, song: 'starwell',

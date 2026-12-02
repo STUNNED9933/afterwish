@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Chapter 2, Act IV: Letting Go (1.12.0)
+
+The end of Chapter 2. With your thread back, the last moment has started to move, and things are coming through from behind the woman in white and gold. Eight quests follow Act III, from Rowan, Juni, Thessaly, Corve, Sorrel and Ilse.
+
+- **Two new maps.**
+  - *The Loosening*, off the Seam: ash falling like late snow. Its foes are the Remembered, who strike where you were a moment ago, and the Uncalled, from behind the wall.
+  - *Where She Holds*, past the Last Moment.
+- **Orison, the First Through:** wherever you stood a moment ago, something falls. Keep moving on and never double back.
+- **The Weight:** whatever has been pushing on the wall. It fights with everything the chapter has taught you: a binding thread, held marks on a tick, the floor coming apart, and your own footsteps. Three times it shuts itself away, and **her light** opens on the floor near you. Stand in it for two seconds to break the shield.
+- **The Loom:** a fourth socket on every skill, and a new quest for a Pattern on all four. **The Step goes to 100:** *Held Breath* at 90 (after a Step, the gauge starts a quarter full) and *Shared* at 100 (your Step gives nearby allies a quarter of a gauge).
+- **New models** for Orison and the Weight.
+- It ends the way a good story chapter should: with one thing settled, and more questions than before.
+
 ### A waiting boss Dooms no one (1.11.11)
 
 - **The Nightmare card says what bosses really drop.** It promised "double loot". In fact Chapter 1's bosses give half as much again from their hoard (less in the Deep), and only they have the better Immortal. Lacuna's bosses drop as on any tier. The card says so now, and adds that a longer Dimension Step earns more Essence an hour.

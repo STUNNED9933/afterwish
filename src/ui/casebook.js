@@ -263,6 +263,13 @@ const CASES = {
     rest: `Parry the cuts. When it vanishes, it comes back behind you.`,
     tips: [`Like Caelum's Veiled, from the other side of the wall.`],
   },
+  weight: {
+    seen: `Where she holds the wall: something on the other side, coming through the gap like smoke under a door. Hands, a great many, and no face.`,
+    hints: [`It fights with all of it: a thread that binds, a floor that comes apart, marks that wait for its tick, your own footsteps.`, `Three times it shuts itself away. Light opens on the floor: stand in it and it breaks.`, `Right after its tick it rewinds: hit it then.`],
+    lore: `Whatever has been pushing on the wall behind her. Nobody has seen it whole. Thessaly will not guess at its name.`,
+    rest: `Into the light when it opens, out of your own footsteps, hit it on the tick.`,
+    tips: [`Hold: a tether.`, `Press: held marks, on its tick.`, `Unmake: a lattice, from 70%; Again: Footfalls, from 50%.`, `Her light: at 75%, 50% and 25%.`],
+  },
   orison: {
     seen: `At the far end of the Loosening, unfolding out of the light like a letter: a faceless thing with a great many hands.`,
     hints: [`For a while, wherever you stood a moment ago, something falls: keep moving on.`, `Below 70% its hands open in a spiral of parryable shots.`, `Below 45% the floor bows in a ring: close in is safe.`],
@@ -555,7 +562,7 @@ export const GROUPS = [
   { title: 'Caelum', sub: 'the Granted', ids: ['answered', 'cantor', 'thurifer', 'colossus', 'veiled', 'wishmote', 'ianitor', 'arbiter', 'desiderium', 'fiat'] },
   { title: 'Those who wait', ids: ['boss', 'boss2', 'boss3', 'herald'] },
   { title: 'Lacuna', sub: "Sorrel's notes", ids: ['ashwolf', 'thornhog', 'cairn', 'thrall', 'acolyte', 'cairnlord', 'vesper', 'circlekeeper', 'ashmother', 'ondra', 'lookback'] }, // (1.7) Chapter 2, (1.8) and Beyond's
-  { title: 'The Pale Keep', sub: 'and the Seam', ids: ['unwoven', 'courtier', 'spindle', 'inkwraith', 'clerk', 'seneschal', 'regent', 'stilled', 'hourglass', 'clockless', 'threadbearer', 'remembered', 'uncalled', 'orison'] }, // (1.11.3) Acts II and III; (Act IV)
+  { title: 'The Pale Keep', sub: 'and the Seam', ids: ['unwoven', 'courtier', 'spindle', 'inkwraith', 'clerk', 'seneschal', 'regent', 'stilled', 'hourglass', 'clockless', 'threadbearer', 'remembered', 'uncalled', 'orison', 'weight'] }, // (1.11.3) Acts II and III; (Act IV)
   // The six Primordials. The note under the name shows once one of the five below the Starwell is met.
   { title: 'Arcana Mundi', sub: 'the secrets of the world', ids: ['asker', 'cinder', 'undertow', 'rootmother', 'choir', 'stillness'],
     note: 'Six of them. The star was only the one that fell.', noteAfter: ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'] },

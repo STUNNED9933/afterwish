@@ -1,4 +1,4 @@
-# Afterwish: Chapter 2, Act IV (proposal), Letting Go
+# Afterwish: Chapter 2, Act IV, Letting Go
 
 Written 2 Dec 2026 (evening), after Act III shipped (1.11.0). **Not built.** The ending decides what the queen, the
 hero and Maelis become, and it touches Chapter 1's Unwish, so it is Ko Ko's call. Three endings are below. The
@@ -100,4 +100,31 @@ Everything that holds for any ending, ready to ship once the ending is chosen:
 - **Not yet:** the last three quests (Maelis, the final fight with Her light, the ending), the Step to 100 and its
   milestones, Eternal Mending. Those wait on the ending. No sticker for Orison yet: a `late` one would change what
   the Unheld title asks for.
+
+## Built (1.12.0), ending A with more mystery
+
+Ko Ko (2 Dec, 21:16): "I trust the direction... However, I would like a bit more mystery rather than a clear cut answer
+in the end of the acts (like many popular series)." So the act answers one question (she lets go) and opens more:
+- **What happens:** you ask her to let go, and she does. The door behind the throne closes on its own, "like someone
+  closing it from the other side".
+- **Left open on purpose:**
+  - Where she went: when the light comes back she is gone, and nobody saw her go. Juni heard someone laugh softly.
+  - Where Maelis went: her footprints lead to where the queen stood, and stop.
+  - What is behind the wall: Maelis says "It isn't a god behind there. It's a question. Whoever answers it first..."
+    and is caught mid-word. The Weight is never named past that, never seen whole, and only goes back through.
+  - Your name: spoken, never shown. You can never quite say it back.
+  - A new page in the archive's locked case. Thessaly won't read it aloud.
+  - The painting in the Pale Keep: the baby is back in her arms, its face turned away.
+- **The last three quests:** What Maelis Wanted (Ilse, her words in the Last Moment), What She Kept (Rowan, the Weight)
+  and Letting Go (Rowan, a white-and-gold ribbon on the floor). The Weight's room stays empty during Letting Go.
+- **The Weight** (22,000): a tether, held marks on a tick (with the rewind window), a lattice from 70%, Footfalls from
+  50%, and it calls the Uncalled. Her light opens three times (75%, 50%, 25%), about 7 m from the nearest hero on the
+  side away from it, so it is always on screen. Bots: 106 s (strong warrior), 143 s (weaker), 238 s (mage), 182 s at
+  Nightmare; no knock-outs.
+- **The Step to 100:** Held Breath at 90 (after a Step the gauge starts a quarter full) and Shared at 100 (your Step
+  fills a quarter of the gauge of allies within 20 m). Past 75, every level costs the same (4,694): 75 to 100 is
+  117,350 Skeins.
+- **Models:** Orison and the Weight, Tripo run 46889929869. The Remembered and the Uncalled still use stand-ins (the
+  Husk and the Veiled, tinted).
+- **Not built:** Eternal Mending; Let go (the optional thread sacrifice). They're left for later if wanted.
 

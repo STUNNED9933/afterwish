@@ -7821,4 +7821,26 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const h0 = p.hp; w.healPlayer(1000, false);
   check('...a grievous wound halves healing (lifesteal too)', Math.abs(p.hp - h0 - 500) < 1e-6);
 }
+{
+  // (1.10.5) the surge: reaches 14 m, and what it cuts down never bursts (a Volatile week used to kill whoever held V)
+  const { geared: gv } = await import('./balance.mjs');
+  const save = gv('warrior', 100, 6); save.worldTier = 5; save.tierMax = 5;
+  const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save });
+  w.loadMap('hollow', 'town');
+  const p = w.player;
+  const ev = w.startEvent('breach');
+  ev.twists = ['volatile'];
+  p.x = ev.x + 3; p.z = ev.z;
+  for (let t = 0; t < 30; t++) { w.runCommands(); w.step(CONFIG.TICK); }
+  // a foe 12 m off: in reach now (it wasn't at 9)
+  // just one foe, 12 m off: in reach now (it wasn't at 9)
+  const foe = w.enemies.find((e) => !e.dead && w.happening.ids.includes(e.id));
+  for (const e of w.enemies) if (e !== foe) { e.x = p.x + 60; e.z = p.z + 60; }
+  foe.x = p.x + 12; foe.z = p.z; foe.state = 'chase';
+  w.events.length = 0;
+  for (let t = 0; t < 4; t++) { if (t === 0) w.command({ type: 'limit' }); w.runCommands(); w.step(CONFIG.TICK); }
+  const surged = w.events.some((e) => e.type === 'limitStart' && e.quick);
+  const bursts = w.falls.filter((f) => f.srcId == null).length; // a Volatile burst has no source
+  check('Breach surge (1.10.5): V reaches a foe 12 m away, and what it cuts down doesn\'t burst', surged && (foe.dead || foe.hp <= 0) && bursts === 0, `surged ${surged} dead ${foe.dead} bursts ${bursts}`);
+}
 process.exit(failed ? 1 : 0);

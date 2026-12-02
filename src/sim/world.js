@@ -5065,8 +5065,12 @@ export class World {
       .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= Q.surgeR + e.radius)
       .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z) || a.id - b.id)
       .slice(0, Q.surgeMax);
-    if (!marks.length) return this.emit('limitEmpty', { x: p.x, z: p.z, surge: true });
+    if (!marks.length) return this.emit('limitEmpty', { x: p.x, z: p.z, surge: true, reach: Q.surgeR });
     p.surgeAt = this.time + Q.surgeCd;
+    // (1.10.5) what the surge cuts down leaves nothing to burst (a Volatile week): six bursts at once at your feet
+    // killed a hero who did as the event said and held V
+    const H = this.happening;
+    if (H) for (const e of marks) if (!e.def.boss) (H.calm || (H.calm = {}))[e.id] = 1;
     this.emit('limitStart', { x: p.x, z: p.z, marks: marks.map((e) => ({ id: e.id, x: e.x, z: e.z })), dur: 0.2, quick: true });
     const bossRate = Math.max(p.bossDps || 0, p.dps || 0, this.nmDpsGuess(p));
     const hits = [];
@@ -7027,7 +7031,7 @@ export class World {
       const at = ev.pos[id];
       delete ev.pos[id];
       if (!at) continue;
-      if (tw.includes('volatile')) {
+      if (tw.includes('volatile') && !(ev.calm && ev.calm[id])) {
         const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.MAX_LEVEL : this.map.level || 1);
         const dmg = TWIST.burstDmg * enemyScale(level).dmg * TIERS[this.worldTier()].dmg * breachScale(ev.lv).dmg;
         this.falls.push({ x: at[0], z: at[1], r: TWIST.burstR, t: 0, dur: TWIST.burstWarn, dmg, level, srcId: null, tele: null, fx: 'ember' });

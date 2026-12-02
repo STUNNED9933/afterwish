@@ -6111,7 +6111,7 @@ function start(hot = {}) {
         hud.screenFlash(ev.quick ? 0.15 : 0.6); // (1.9.47) the surge: lighter, it comes every second
         break;
       case 'limitEmpty':
-        hud.hint('Dimension Step: nothing close enough to step to.', 3);
+        hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Dimension Step: nothing close enough to step to.', 3);
         break;
       case 'beyondUp':
         // (1.8) a level past 100

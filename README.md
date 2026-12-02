@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The surge in events works as it says (1.10.5)
+
+- **"Hold V" in a Breach, meteor or shrine now reaches 14 m**, the same as Dimension Step; it was 9 m. From where people actually fought, V often found nothing near enough and seemed to do nothing.
+- **Foes cut down by the surge never burst.** On a Volatile week they did, all at once at your feet, which could knock out a hero who did exactly what the event said.
+- **When nothing is in reach,** the hint now says how far the surge reaches and to get closer.
+
 ### A freeze-on-arrival bug fixed (1.10.4)
 
 - **Fixed a rare error on arriving at a map.** It came up now and then in the automatic playtests, on the Sky Road, Wanting, the Ashen Deep and others, since 1.9.37. A material could change while its shaders were still compiling in the background, which threw an error nothing could catch. The background compile now carries on past it.

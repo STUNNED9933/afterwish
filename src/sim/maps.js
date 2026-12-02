@@ -297,6 +297,14 @@ export const MAPS = {
 };
 export const MAP_IDS = Object.keys(MAPS);
 
+/** (1.12.6) Each region's Waygate has its own name, so it's clear which part of the world it opens on first. */
+export function waygateName(id) {
+  const m = MAPS[id];
+  if (m && m.lacuna) return "Lacuna's Waygate";
+  if (id === 'town') return "Haven's Waygate";
+  return 'Waygate';
+}
+
 function hash(text) {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);

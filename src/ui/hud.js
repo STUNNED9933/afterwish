@@ -22,7 +22,7 @@ import { GLYPHS, CLASS_HUE } from './skillglyphs.js';
 
 import { QUESTS, NPCS, SIGNS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
-import { MAPS } from '../sim/maps.js';
+import { MAPS, waygateName } from '../sim/maps.js';
 import { TIERS, CAELUM, emberScale, emberOf } from '../sim/endgame.js';
 import { ringWhole, ringText } from '../sim/ring.js';
 import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
@@ -1117,7 +1117,7 @@ export class Hud {
         if (world.map.waygate) {
           const el = document.createElement('div');
           el.className = 'plabel way';
-          el.textContent = 'Waygate';
+          el.textContent = waygateName(world.map.id); // (1.12.6) Haven's, Lacuna's
           this.worldUi.appendChild(el);
           this.portalLabels.push({ el, gate: world.map.waygate });
         }

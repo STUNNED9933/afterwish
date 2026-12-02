@@ -2077,3 +2077,15 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .lm-tb button.lm-mk { border-color: rgba(126, 224, 138, 0.6); color: #9ff0a8; } /* (1.11.4) weaving here makes a Pattern */
 /* (1.11.8) on Low and Very low, no blur behind the HUD buttons (it is redrawn every frame over the moving world) */
 body[data-gfx="low"] .hud-btn, body[data-gfx="lowest"] .hud-btn { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(12, 16, 26, 0.92); }
+
+/* (1.12.6) the Waygate in tabs, one per part of the world; ◆ marks a map one of your quests needs */
+.travel-tabs { display: flex; gap: 6px; margin: 4px 0 10px; position: sticky; top: -1px; z-index: 2; padding: 6px 0; background: inherit; }
+.travel-tab { flex: 1; padding: 7px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(10, 13, 22, 0.6); color: var(--muted); font: 600 13px var(--body); letter-spacing: 0.04em; cursor: pointer; }
+.travel-tab:hover { color: var(--bone); }
+.travel-tab.on { color: var(--bone); border-color: rgba(242, 200, 96, 0.7); background: rgba(40, 32, 14, 0.85); }
+.travel-tab i { font-style: normal; color: #9fd6ff; letter-spacing: 0; margin-left: 4px; }
+.region-off { display: none !important; }
+.travel-row .travel-quest { font: italic 500 12px var(--body); color: #9fd6ff; margin-left: 10px; white-space: nowrap; }
+.travel-card.tabbed .travel-sub[data-region] { display: none; }
+#travel-here:empty { display: none; }
+.travel-row.quest-here { border-color: rgba(159, 214, 255, 0.55); }

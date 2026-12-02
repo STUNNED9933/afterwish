@@ -26,7 +26,7 @@ import { Sfx } from './audio.js';
 import { Voice } from './voice.js'; // (0.99)
 import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
-import { MAPS, MAP_IDS } from './sim/maps.js';
+import { MAPS, MAP_IDS, waygateName } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
 import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
 import { drawSticker } from './ui/stickers.js';
@@ -1101,6 +1101,7 @@ function start(hot = {}) {
     const top = DEEP.depths[DEPTH_IDS[DEPTH_IDS.length - 1]].ember;
     const box = document.createElement('section');
     box.className = 'deep';
+    box.dataset.region = 'deep'; // (1.12.6) its own Waygate tab
     box.setAttribute('aria-label', 'The Deep');
     const marks = DEPTH_IDS.map((d) => `<i style="left:${(DEEP.depths[d].ember / top) * 100}%" title="Depth ${DEEP.depths[d].numeral}: Ember ${DEEP.depths[d].ember}"></i>`).join('');
     box.innerHTML = `<p class="deep-eyebrow">Below the Starwell</p>
@@ -1220,6 +1221,7 @@ function start(hot = {}) {
     const pct = (v) => `${Math.round(v * 100)}%`;
     const box = document.createElement('section');
     box.className = 'deep caelum';
+    box.dataset.region = 'caelum'; // (1.12.6) its own Waygate tab
     box.setAttribute('aria-label', 'Caelum');
     const marks = CAELUM.ids.map((id) => `<i style="left:${(CAELUM.maps[id].animus / MASTERY.animusMax) * 100}%" title="${CAELUM.maps[id].name}: Animus ${pct(CAELUM.maps[id].animus)}"></i>`).join('');
     const compact = travelStone != null && inCaelum; // (1.9.23) at a waystone up here: just the floors
@@ -1309,8 +1311,91 @@ function start(hot = {}) {
   }
   let breachShopOpen = false; // (1.9.1)
   let flashbackNext = false; // (1.9.21) the next arrival is back through the tear
+  // (1.12.6) The Waygate in tabs, one per part of the world (Lacuna, the world below, the Deep, Caelum): it opens on
+  // the part you're standing in (from Haven, the last one you looked at), and in each, the maps one of your quests
+  // needs you on come first. It was one long scroll, with Lacuna at the very bottom.
+  const TRAVEL_REGIONS = [['lacuna', 'Lacuna'], ['world', 'The World'], ['deep', 'The Deep'], ['caelum', 'Caelum']];
+  let travelTab = (() => { try { return localStorage.getItem('afterwish-travel-tab') || ''; } catch { return ''; } })();
+  let travelTabAt = null; // (a tab picked on this map, at this gate, wins over the map's own region)
+  const regionOfMap = (id) => { const m = MAPS[id]; return !m ? 'world' : m.lacuna ? 'lacuna' : m.deep ? 'deep' : CAELUM.maps[id] ? 'caelum' : 'world'; };
+  /** Which maps your active quests need you on: { mapId: [quest names] }. */
+  function questMapsNow() {
+    const out = {};
+    const p = world.player;
+    const add = (m, name) => { if (m && MAPS[m]) { const l = (out[m] = out[m] || []); if (!l.includes(name)) l.push(name); } };
+    for (const id in p.quests || {}) {
+      const st = p.quests[id], q = QUESTS[id];
+      if (!q || st.s !== 'active') continue;
+      const g = q.goal || {};
+      add(g.map, q.name);
+      add(g.reach, q.name);
+      if (g.sign && SIGNS[g.sign]) add(SIGNS[g.sign].map, q.name);
+      if (g.signs) for (const sg of g.signs) if (SIGNS[sg]) add(SIGNS[sg].map, q.name);
+      if (g.boss) for (const m of MAP_IDS) if (MAPS[m].boss === g.boss) add(m, q.name);
+    }
+    return out;
+  }
+  /** A map row's quest marker, and the row tagged so it can be sorted to the top of its part. */
+  function markQuestRow(btn, id, qm) {
+    const names = qm[id];
+    if (!names) return;
+    btn.classList.add('quest-here');
+    btn.dataset.quest = '1';
+    btn.querySelector('b').insertAdjacentHTML('beforeend', `<i class="travel-quest" title="${esc(names.join(', '))}">◆ ${esc(names.length > 1 ? `${names.length} quests` : names[0])}</i>`);
+  }
+  /** Move a part's quest rows to its top (keeping their order), after any heading. */
+  function questRowsFirst(rows) {
+    const q = rows.filter((b) => b.dataset.quest), rest = rows.filter((b) => !b.dataset.quest);
+    return q.concat(rest);
+  }
+  function applyTravelTabs() {
+    const card = $('travel-list').parentElement;
+    let bar = $('travel-tabs');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'travel-tabs';
+      bar.className = 'travel-tabs';
+      card.insertBefore(bar, $('travel-here'));
+      bar.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-region]');
+        if (!b) return;
+        travelTab = b.dataset.region;
+        travelTabAt = `${world.map.id}|${travelStone}`;
+        try { localStorage.setItem('afterwish-travel-tab', travelTab); } catch {}
+        applyTravelTabs();
+      });
+    }
+    const els = [...card.querySelectorAll('[data-region]:not(.travel-tab)')];
+    const regions = TRAVEL_REGIONS.filter(([r]) => els.some((e) => e.dataset.region === r));
+    card.classList.toggle('tabbed', regions.length >= 2); // (the "Lacuna · Chapter 2" heading is the tab's name then)
+    if (regions.length < 2) {
+      bar.innerHTML = '';
+      bar.classList.add('hidden');
+      for (const e of els) e.classList.remove('region-off');
+      return;
+    }
+    const has = (r) => regions.some(([x]) => x === r);
+    const here = regionOfMap(world.map.id);
+    const picked = travelTabAt === `${world.map.id}|${travelStone}` && has(travelTab);
+    // on a map out in a region, that region; in Haven (or anywhere else), the last tab you looked at, else Lacuna
+    const tab = picked ? travelTab : (here !== 'world' || !world.map.safe) && has(here) ? here : has(travelTab) ? travelTab : has('lacuna') ? 'lacuna' : regions[0][0];
+    const quests = (r) => els.filter((e) => e.dataset.region === r && e.dataset.quest).length;
+    bar.classList.remove('hidden');
+    bar.innerHTML = regions.map(([r, name]) => `<button type="button" class="travel-tab${r === tab ? ' on' : ''}" data-region="${r}">${name}${quests(r) ? ` <i title="Maps your quests need you on">◆ ${quests(r)}</i>` : ''}</button>`).join('');
+    for (const e of els) e.classList.toggle('region-off', e.dataset.region !== tab);
+  }
+
   function renderTravel() {
-    if (travelGate) return renderCrossing(travelGate);
+    if (travelGate) {
+      const bar = $('travel-tabs');
+      if (bar) bar.classList.add('hidden');
+      return renderCrossing(travelGate);
+    }
+    renderTravelBody();
+    applyTravelTabs();
+  }
+
+  function renderTravelBody() {
     renderDeep();
     renderCaelum();
     const list = $('travel-list');
@@ -1326,10 +1411,12 @@ function start(hot = {}) {
     const here = $('travel-here');
     here.innerHTML = '';
     const stones = travelStone != null ? world.map.waystones || [] : [];
-    $('travel-eyebrow').textContent = travelStone != null ? 'Waystone' : 'Waygate';
+    $('travel-eyebrow').textContent = travelStone != null ? 'Waystone' : waygateName(world.map.id);
     $('travel-desc').textContent = travelStone != null
       ? (world.party || (net && net.role === 'client') ? 'Jump to another waystone on this map (just you), or take the whole party to another map.' : 'Jump to another waystone on this map, or travel to another map.')
-      : 'The Waygate reaches any map you have walked into. Maps you have not found yet stay locked: get there on foot through the portals first.';
+      : MAPS[world.map.id] && MAPS[world.map.id].lacuna
+        ? "Lacuna's Waygate opens on Lacuna first. Haven and the world below are a tab away. ◆ marks a map one of your quests needs you on."
+        : 'The Waygate reaches any map you have walked into. Maps you have not found yet stay locked: get there on foot through the portals first. ◆ marks a map one of your quests needs you on.';
     if (stones.length) {
       const h = document.createElement('p');
       h.className = 'travel-sub';
@@ -1363,7 +1450,12 @@ function start(hot = {}) {
         here.appendChild(home);
       }
     }
-    if (travelStone == null && world.map.safe) renderEndgame(here);
+    if (travelStone == null && world.map.safe) {
+      // (1.12.6) the world tier and the Echo Rift are the world below's: in its tab
+      const before = here.children.length;
+      renderEndgame(here);
+      [...here.children].slice(before).forEach((c) => { c.dataset.region = 'world'; });
+    }
     if (MAPS[world.map.id] && MAPS[world.map.id].lacuna && travelStone == null) {
       // (1.7) from Lacuna's Waygate: home to Haven
       const hv = document.createElement('button');
@@ -1412,6 +1504,8 @@ function start(hot = {}) {
       here.appendChild(vb);
     }
     if (caelumStone) return; // (1.9.23) Caelum's own maps are in their panel below
+    const qm = questMapsNow();
+    const worldRows = [];
     for (const id of MAP_IDS) {
       const m = MAPS[id];
       if (m.safe || id === world.map.id) continue;
@@ -1431,7 +1525,9 @@ function start(hot = {}) {
           setMode('play');
           applyNow({ type: 'travel', to: id });
         });
-        list.appendChild(btn);
+        btn.dataset.region = 'world';
+        if (open) markQuestRow(btn, id, qm);
+        worldRows.push(btn);
         continue;
       }
       if (m.deep || CAELUM.maps[id] || m.lacuna) continue; // (0.57.2) the Primordials' domains are in the Deep's own panel (renderDeep); (0.64) Caelum in its own; (1.7) Lacuna below
@@ -1446,19 +1542,24 @@ function start(hot = {}) {
         setMode('play');
         applyNow({ type: 'travel', to: id });
       });
-      list.appendChild(btn);
+      btn.dataset.region = 'world';
+      if (known) markQuestRow(btn, id, qm);
+      worldRows.push(btn);
     }
-    renderLacuna(list); // (1.7) Chapter 2
+    for (const b of questRowsFirst(worldRows)) list.appendChild(b);
+    renderLacuna(list, qm); // (1.7) Chapter 2
   }
 
   /** (1.7) Chapter 2: Lacuna's maps, once the crack has opened (all four Granted), on their own row of the Waygate. */
-  function renderLacuna(list) {
+  function renderLacuna(list, qm = questMapsNow()) {
     const p = world.player;
     if (!world.caelumAll(p)) return;
     const head = document.createElement('p');
     head.className = 'travel-sub';
     head.textContent = 'Lacuna · Chapter 2';
+    head.dataset.region = 'lacuna';
     list.appendChild(head);
+    const rows = [];
     for (const id of MAP_IDS) {
       const m = MAPS[id];
       if (!m.lacuna || id === world.map.id) continue;
@@ -1476,8 +1577,14 @@ function start(hot = {}) {
         setMode('play');
         applyNow({ type: 'travel', to: id });
       });
-      list.appendChild(btn);
+      btn.dataset.region = 'lacuna';
+      if (known && !locked) markQuestRow(btn, id, qm);
+      rows.push(btn);
     }
+    // (1.12.6) safe towns first (Sunmere is home here), then the maps your quests need, then the rest in story order
+    const towns = rows.filter((b) => b.querySelector('.lv').textContent === 'Safe' && !b.dataset.quest);
+    for (const b of questRowsFirst(rows.filter((b) => !towns.includes(b)))) towns.push(b);
+    for (const b of towns) list.appendChild(b);
   }
 
   /** (1.0) A crossing on the Verge: only where it goes (the Deep's Depths, or Caelum's maps). */

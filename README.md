@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Waygates by region (1.12.6)
+
+- **The Waygate in tabs:** Lacuna, The World, The Deep and Caelum, each on its own tab instead of one long scroll with Lacuna at the bottom. It opens on the part of the world you're standing in. From Haven it opens on the last tab you used (Lacuna, to begin with).
+- **Named gates:** Sunmere's gate is now *Lacuna's Waygate* (and opens on Lacuna), and Haven's is *Haven's Waygate*.
+- **◆ Quest maps first:** a map one of your quests needs you on is marked ◆ with the quest's name and moves to the top of its tab. Each tab shows how many it has.
+- **The quest list** (under the minimap) no longer fades out its last row half-cut: it shows the rows that fit whole, then "3 more below". Click that line to open the journal.
+
 ### Mends count too (1.12.5)
 
 - **Mended** (Act III): a thread you mended before taking the quest now counts. Mending opens a quest earlier, so this was easy to hit. (It counts mends from now on: if you mended before 1.12.5, mend once more.)

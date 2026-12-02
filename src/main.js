@@ -1397,9 +1397,12 @@ function start(hot = {}) {
       });
     }
     // (1.12.9) difficulty first (it's every world's), then the tabs
-    card.querySelectorAll(':scope > .tier-block').forEach((x) => x.remove()); // (the last time's)
+    // (1.13.2) a newly drawn one replaces the last; a tab switch (nothing new drawn) keeps the one there
     const tb = $('travel-here').querySelector('.tier-block');
-    if (tb) bar.before(tb);
+    if (tb) {
+      card.querySelectorAll(':scope > .tier-block').forEach((x) => x.remove());
+      bar.before(tb);
+    }
     const els = [...card.querySelectorAll('[data-region]:not(.travel-tab)')];
     const homeR = regionOfMap(world.map.id);
     const regions = TRAVEL_REGIONS.filter(([r]) => els.some((e) => e.dataset.region === r)).sort((a, b) => (b[0] === homeR) - (a[0] === homeR));

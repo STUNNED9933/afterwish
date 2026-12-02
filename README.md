@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Difficulty stays (1.13.2)
+
+- The Waygate's difficulty row stays above the tabs when you switch tabs. It used to vanish after the first switch.
+
 ### Corners that stay put (1.13.1)
 
 - A panel's gold corner brackets stay in its corners when it scrolls (Settings, for one). They used to scroll away with the text.

@@ -3770,6 +3770,9 @@ export class Renderer {
         c.deathT += dt / 1.8;
         const k = Math.min(1, c.deathT);
         c.model.group.position.y = -Math.max(0, k - 0.65) * 2.2;
+        // (1.11.9) no fall of its own (the Stalker and the Frost Wolf): it goes over onto its side, then sinks away,
+        // instead of standing there until the ground takes it
+        if (c.rig.hasDeath === false) c.model.group.rotation.z = 1.35 * easeOut(Math.min(1, k / 0.35));
         if (k >= 1) {
           this.disposeGroup(c.model.group);
           c.done = true;

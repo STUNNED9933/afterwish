@@ -981,6 +981,7 @@ export function instantiate(tpl) {
     get clipName() {
       return current ? current.getClip().name : null;
     },
+    hasDeath: !!actions.death, // (1.11.9) a body with no fall of its own is toppled by the renderer instead
     group: holder,
     mats,
     hand,

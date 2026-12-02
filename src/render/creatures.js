@@ -306,6 +306,10 @@ export function makeCreature(tpl, spec) {
   return {
     group: holder,
     mats,
+    /** (1.11.9) whether it has a fall of its own (if not, the renderer tips it over as it dies) */
+    get hasDeath() {
+      return !!action('fall', true);
+    },
     /** Wind-ups, strikes and the rest. */
     update(dt, s) {
       this.pose(dt, s);

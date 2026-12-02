@@ -166,6 +166,7 @@ also keeps its own beat instead of the frame that noticed it.
 - **The Seneschal, Maelis and the Clockless have lines in their fights** (the Clockless's are what you see, not what it says: it has no voice).
 - **The Loom marks a skill button with ✦ when weaving that thread there would make a Pattern,** and its tooltip says which.
 - **Fixed:** a hero knocked out while held by the Stolen Step, or moved to a new map, could still be held when they got up.
+- **The story agrees with Chapter 1.** Before Thread-Bearer, Maelis said the woman in white and gold held the moment "so nothing she loved could be taken", as if the wish still held, but you gave the wish back in Chapter 1. Now she says the wish is long gone, and she holds the moment anyway, by her own will. Two smaller lines were fixed the same way: Maelis no longer calls the Pale Keep's floor her mother's (it isn't), and Thessaly says the court wanted the heir *gone*, as Chapter 1 tells it.
 
 ### The Clockless's hand, and Nightmare wins that count (1.11.3)
 

@@ -2876,7 +2876,11 @@ function start(hot = {}) {
     list.innerHTML = '';
     let shown = 0, later = null;
     let keyNo = 0;
-    for (const id of QUEST_IDS) {
+    // (1.11.5) a reward waiting first, then the main story, then side stories, then the repeatable ones (in the
+    // order they were written within each): a new act's quest no longer sits under every older side story
+    const rank = (id) => (world.questState(id) === 'ready' ? 0 : QUESTS[id].cat === 'main' ? 1 : QUESTS[id].repeat ? 3 : 2);
+    const ordered = QUEST_IDS.map((id, i) => [id, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+    for (const id of ordered) {
       const q = QUESTS[id];
       if (q.giver !== (npc.as || talkTo)) continue; // (0.47) Lark keeps Odile's quests
       if (talkTo === 'odile' && world.map && world.map.id === 'hollow' && id !== 'tobin') continue; // in the garden, only her ending

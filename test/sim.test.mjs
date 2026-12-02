@@ -6896,7 +6896,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
 // (1.7) the journal's story so far: every part opens on a quest that exists, in story order
 {
   const { STORY_SO_FAR, QUESTS } = await import('../src/sim/story.js');
-  check('Story so far (1.7): every part opens on a real quest, and it reads from Haven to the Ninth Hand', STORY_SO_FAR.every((s) => !s.after || QUESTS[s.after]) && STORY_SO_FAR[0].title === 'Haven' && STORY_SO_FAR[STORY_SO_FAR.length - 1].after === 'l_letter', STORY_SO_FAR.length + ' parts');
+  check('Story so far (1.7): every part opens on a real quest, and it reads from Haven to the end of Act III (1.11.5)', STORY_SO_FAR.every((s) => !s.after || QUESTS[s.after]) && STORY_SO_FAR[0].title === 'Haven' && STORY_SO_FAR[STORY_SO_FAR.length - 1].after === 'l3_maelis' && STORY_SO_FAR.filter((s) => /where the story stands/.test(s.text)).length === 1 && /where the story stands/.test(STORY_SO_FAR[STORY_SO_FAR.length - 1].text), STORY_SO_FAR.length + ' parts');
 }
 // (1.8) skill indicators: by default only the skills you aim show one; a spin or a skill you switch on casts at once
 {

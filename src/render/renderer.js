@@ -2979,6 +2979,21 @@ export class Renderer {
         this.shake = Math.max(this.shake, 0.12);
         break;
       }
+      case 'lightOpen': // (1.11.8) a pool of white-gold light, and a ring that fills as a hero stands in it
+      case 'lightStep':
+        this.flash(this.discGeo(), { x: ev.x, z: ev.z, y: 0.1, color: 0xfff2cc, from: ev.r || 2.6, to: ev.r || 2.6, dur: 0.6, opacity: ev.type === 'lightOpen' ? 0.7 : 0.35 + 0.4 * (ev.k || 0) });
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xffe2a0, from: (ev.r || 2.6) * (ev.type === 'lightOpen' ? 2 : 1), to: ev.r || 2.6, dur: 0.6, opacity: 0.9 });
+        if (ev.type === 'lightOpen') {
+          this.burst(ev.x, 2, ev.z, { count: 30, color: 0xfff2cc, speed: 2, up: 7, gravity: 1, life: 1.2 });
+          (this.lightPools || (this.lightPools = new Map())).set(ev.id, { x: ev.x, z: ev.z, r: ev.r || 2.6, k: 0, mesh: null });
+        } else if (this.lightPools && this.lightPools.get(ev.id)) this.lightPools.get(ev.id).k = ev.k || 0;
+        break;
+      case 'lightBreak':
+        if (this.lightPools && this.lightPools.get(ev.id)) this.lightPools.get(ev.id).gone = true;
+        this.burst(ev.x, 1, ev.z, { count: 40, color: 0xfff2cc, speed: 8, up: 6, life: 0.6 });
+        this.burst(ev.ex, 1.5, ev.ez, { count: 40, color: 0xffe2a0, speed: 9, up: 5, life: 0.6 });
+        this.shake = Math.max(this.shake, 0.3);
+        break;
       case 'stolenStart':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xffb04a, from: 12, to: 0.6, dur: 0.4, opacity: 0.9 });
         break;
@@ -3226,6 +3241,32 @@ export class Renderer {
       h.mesh.position.set(e.px ?? e.x, 0.12, e.pz ?? e.z);
       h.mesh.rotation.y = Math.PI / 2 - f * Math.PI * 2; // from twelve o'clock, clockwise
       h.mesh.material.opacity = 0.45 + 0.5 * f * f; // brighter as the tick comes
+    }
+  }
+
+  /** (1.11.8) Her light: a soft pool and a column of light where it opened, until the shield breaks or the boss falls. */
+  syncLightPools(world, dt) {
+    if (!this.lightPools || !this.lightPools.size) return;
+    for (const [id, L] of this.lightPools) {
+      const e = world.enemies.find((x) => x.id === id);
+      if (L.gone || !e || e.dead) {
+        if (L.mesh) { this.scene.remove(L.mesh); L.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+        this.lightPools.delete(id);
+        continue;
+      }
+      if (!L.mesh) {
+        const g = new THREE.Group();
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(L.r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+        disc.position.y = 0.09;
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(L.r * 0.8, L.r, 9, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe8b0, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+        col.position.y = 4.5;
+        g.add(disc, col);
+        g.position.set(L.x, 0, L.z);
+        L.mesh = g;
+        this.scene.add(g);
+      }
+      L.t = (L.t || 0) + dt;
+      L.mesh.children[0].material.opacity = 0.3 + 0.12 * Math.sin(L.t * 3) + 0.4 * L.k;
     }
   }
 
@@ -4513,6 +4554,7 @@ export class Renderer {
     this.syncTether(world); // (1.10)
     this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)
     this.syncTickHands(world, this.lastDt || 1 / 60); // (1.11.3)
+    this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)
     this.updateParticles(dt);
     this.updateFlashes(dt);
     if (this.portalViews && this.exploreGroup && this.exploreGroup.visible) {

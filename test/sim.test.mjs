@@ -8041,4 +8041,25 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const B = await import('../src/sim/breach.js');
   check('Hunts (1.11.7): week 3 is still the Cinder, Desiderium and the Walking Cairn', B.huntsFor(3).join() === 'cinder,desiderium,cairnlord', B.huntsFor(3).join());
 }
+{
+  // (1.11.8) Her light (ready for Act IV): a shield at 75%, broken by standing in the light
+  const w = new World({ seed: 51, mode: 'explore', cls: 'warrior' });
+  for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+  const p = w.player;
+  const e = w.spawnEnemy('clockless', { x: p.x + 10, z: p.z });
+  e.def = Object.assign({}, e.def, { lights: [0.75, 0.5, 0.25] }); // (this boss only: no foe has it yet)
+  e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1000;
+  w.hitPlayer = () => 0; w.hitPlayerCore = () => 0;
+  w.hitEnemy(e, 400, { raw: true, canCrit: false });
+  const S = e.lightShield;
+  check('Her light (1.11.8): a blow past 75% stops there, and the shield rises', e.hp === 750 && !!S, `${e.hp}`);
+  w.hitEnemy(e, 300, { raw: true, canCrit: false });
+  check('...while it holds, nothing hurts it', e.hp === 750);
+  for (let i = 0; i < 60; i++) { p.x = S.x; p.z = S.z; p.moveTarget = null; w.step(CONFIG.TICK); }
+  check('...one second in the light is not enough', !!e.lightShield);
+  for (let i = 0; i < 70; i++) { p.x = S.x; p.z = S.z; p.moveTarget = null; w.step(CONFIG.TICK); }
+  check('...two seconds break it, and it staggers', !e.lightShield && (e.state === 'stunned' || e.stunT > 0));
+  w.hitEnemy(e, 100, { raw: true, canCrit: false });
+  check('...then it can be hurt again, down to the next light', e.hp === 650 && !e.lightShield);
+}
 process.exit(failed ? 1 : 0);

@@ -7101,6 +7101,14 @@ function start(hot = {}) {
       case 'limitNotReady': // (1.11.5) V pressed before the gauge is full
         hud.hint(`Dimension Step is ${ev.pct}% charged. It fills as you fight, and faster when you parry.`, 2);
         break;
+      case 'lightOpen': // (1.11.8) Her light (Act IV)
+        sfx.eternal();
+        hud.hint('A pool of light opens. Stand in it to break the shield!', 4);
+        break;
+      case 'lightBreak':
+        sfx.parry(true);
+        hud.feedText('The light breaks the shield. It staggers!');
+        break;
       case 'bossWakes': // (1.11.7) a story boss that was waiting for you: the fight starts
         sfx.wave(true);
         hud.feedText(`${ev.name} stirs.`);

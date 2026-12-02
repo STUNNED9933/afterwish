@@ -4975,6 +4975,34 @@ export class World {
     return !!st && (st.s === 'done' || st.s === 'ready');
   }
 
+  /**
+   * (1.11.8) Her light (ready for Act IV, docs/design/chapter-2-act-iv.md): a boss with `lights` (shares of its health,
+   * e.g. [0.75, 0.5, 0.25]) shields itself as it passes each one (it can't fall past one at once), and a pool of light
+   * opens across the arena from it. A hero standing in the pool for `need` seconds in all breaks the shield, and the
+   * boss staggers. Its attacks never stop meanwhile: the light is the objective, and the fight goes on around it.
+   */
+  checkLights(e) {
+    const L = e.def.lights, i = e.lightIdx || 0;
+    if (i >= L.length || e.hp > e.maxHp * L[i]) return;
+    e.hp = e.maxHp * L[i]; // not past it in one blow
+    e.lightIdx = i + 1;
+    const a = dAtan2(-e.z, -e.x) + (this.rng() - 0.5) * 1.2; // across the arena from it
+    const R = (this.map && this.map.radius) || 30;
+    const c = this.clampToArena(dCos(a) * R * 0.55, dSin(a) * R * 0.55, 3);
+    e.lightShield = { x: c.x, z: c.z, r: 2.6, need: 2, got: 0, sent: 0 };
+    this.emit('lightOpen', { id: e.id, x: c.x, z: c.z, r: 2.6, need: 2, n: i + 1, of: L.length });
+  }
+  stepLight(e, dt) {
+    const S = e.lightShield;
+    if (e.dead) { e.lightShield = null; return; }
+    if (this.heroes.some((h) => !h.player.dead && dist(h.player.x, h.player.z, S.x, S.z) <= S.r)) S.got += dt;
+    if (S.got - S.sent >= 0.5) { S.sent = S.got; this.emit('lightStep', { id: e.id, x: S.x, z: S.z, k: Math.min(1, S.got / S.need) }); }
+    if (S.got < S.need) return;
+    e.lightShield = null;
+    this.stun(e, 3);
+    this.emit('lightBreak', { id: e.id, x: S.x, z: S.z, ex: e.x, ez: e.z });
+  }
+
   /** (1.11.2) Where a hero stood `ago` seconds back (their trail; now, if it doesn't go back that far). */
   pastAt(p, ago) {
     const T = this.time - ago, tr = p.trail || [];
@@ -12210,6 +12238,7 @@ export class World {
   hitEnemy(e, base, opts = {}) {
     if (e.dead) return;
     if (e.offerT > 0) return; // the Asker, waiting for your answer, cannot be hurt
+    if (e.lightShield) return; // (1.11.8) Her light (ready for Act IV): shielded until a hero stands in the light
     const p = this.player;
     let dmg = base;
     if (!opts.limit && !(p.limitT > 0) && (p.limit || 0) < 100 && this.limitOpen()) {
@@ -12438,6 +12467,7 @@ export class World {
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
     e.hp -= dmg;
+    if (e.def.lights && e.hp > 0) this.checkLights(e); // (1.11.8)
     e.hitFlash = 0.12;
     e.hitAt = this.time; // (0.74) a boss being fought keeps its patience
     if (e.def.thief && dmg > 0 && e.hp > 0) {
@@ -12794,6 +12824,7 @@ export class World {
       if (e.mirrorT > 0) e.mirrorT = Math.max(0, e.mirrorT - dt);
       if (e.spiral) this.stepSpiral(e, dt); // (1.10.3)
       if (e.footfalls) this.stepFootfalls(e, dt); // (1.11.2)
+      if (e.lightShield) this.stepLight(e, dt); // (1.11.8)
       if (e.def.tick && !e.dead) this.stepTick(e); // (1.11) the Clockless
       if (e.wishedT > 0) {
         // Given what it wanted by a Wishling (0.39): stronger for a while.

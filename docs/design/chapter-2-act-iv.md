@@ -45,6 +45,13 @@ Why these, from research:
 - One well-tuned mechanic is enough, with clear visual feedback. Footfalls marks glow where you were, so the cause is
   never in doubt.
 
+**Built and tested, on no foe yet:**
+- *Footfalls* (1.11.2): attack shape `footfalls` (`dur`, `every`, `lag`, `fall`, `radius`). The server keeps each
+  hero's last 4 s of positions; they are never sent over the network.
+- *Her light* (1.11.8): a boss def's `lights: [0.75, 0.5, 0.25]`. It has a shield, a pool across the arena, 2 s of
+  standing in it to break the shield, and a 3 s stagger. Events `lightOpen`, `lightStep` and `lightBreak` (all public),
+  with a pool and a light column drawn until the shield breaks.
+
 ## Systems
 
 - **A fourth socket on each skill** (after the act's second boss). More room for Patterns.

@@ -160,12 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Step past 50 costs less (1.11.8)
+
+- **The Step past level 50 costs much less.** Each level past 50 now costs 4% more than the last, instead of 10%. All of 50 to 75 is about 76,000 Skeins rather than 190,000: at a good pace in the Seam (*Stopped Clocks* again and again), about 13 hours rather than 32. Levels up to 50 cost the same as before.
+- **A boss that was waiting for you stirs** with a sound and a line when the fight starts, for everyone there.
+
 ### Dreadless kept, and a title for Acts II and III (1.11.7)
 
 - **Fixed: the Dreadless title could be lost.** It counts every boss beaten on Nightmare, and 1.11.3's four new boss stickers added four bosses to it. Dreadless is back to the twenty it was earned on, and a new title, **Unheld**, is for beating the Seneschal, the Regent of Ash, the Clockless and Maelis, Thread-Bearer on Nightmare.
 - **Fixed: this week's hunts changed in the middle of the week.** They are chosen from the bosses with stickers, and 1.11.3 added four. The hunts are back to what they were (this week: the Cinder, Desiderium and the Walking Cairn), and new stickers are kept out of the hunts from now on.
-- **The Step past level 50 costs much less.** Each level past 50 now costs 4% more than the last, instead of 10%. All of 50 to 75 is about 76,000 Skeins rather than 190,000: at a good pace in the Seam (*Stopped Clocks* again and again), about 13 hours rather than 32. Levels up to 50 cost the same as before.
-- **A boss that was waiting for you stirs** with a sound and a line when the fight starts, for everyone there.
 - A few lines in Act III read more clearly: why Rowan can't follow you into the Last Moment, the small bed in the Seam, and Maelis's footprints.
 
 ### Boss scenes play in the boss's room (1.11.6)

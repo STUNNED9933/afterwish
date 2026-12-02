@@ -165,6 +165,7 @@ also keeps its own beat instead of the frame that noticed it.
 - Orison is easier to see against the pale ground of the Loosening.
 - Once Chapter 2 ends, the Story so far no longer looks finished: the page after the last one is blank, waiting to be written on.
 - A new line from Ilse after the end, and Rowan's morning question makes sense again.
+- Orison's descriptions now match how it looks (it was described with the Weight's many hands).
 
 ### Chapter 2, Act IV: Letting Go (1.12.0)
 

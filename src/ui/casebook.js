@@ -271,9 +271,9 @@ const CASES = {
     tips: [`Hold: a tether.`, `Press: held marks, on its tick.`, `Unmake: a lattice, from 70%; Again: Footfalls, from 50%.`, `Her light: at 75%, 50% and 25%.`],
   },
   orison: {
-    seen: `At the far end of the Loosening, unfolding out of the light like a letter: a faceless thing with a great many hands.`,
-    hints: [`For a while, wherever you stood a moment ago, something falls: keep moving on.`, `Below 70% its hands open in a spiral of parryable shots.`, `Below 45% the floor bows in a ring: close in is safe.`],
-    lore: `Orison, the First Through: the first thing from behind the queen to arrive whole. The old books' word for a prayer.`,
+    seen: `At the far end of the Loosening, unfolding out of the light like a letter: tall and faceless in pale robes, hands pressed together, a ring of light above its head.`,
+    hints: [`For a while, wherever you stood a moment ago, something falls: keep moving on.`, `Below 70% its hands come apart in a spiral of parryable shots.`, `Below 45% the floor bows in a ring: close in is safe.`],
+    lore: `Orison, the First Through: the first thing from behind the wall to arrive whole. The old books' word for a prayer.`,
     rest: `Keep walking, parry the spiral, close in for the ring.`,
     tips: [`Again: Footfalls, for 6 s.`, `Amen: a spiral, from 70%.`, `Kneel: a ring, from 45%.`, `Remember: two Remembered.`],
   },

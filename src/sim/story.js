@@ -543,7 +543,7 @@ Object.assign(BOSS_LINES, {
   },
   orison: { // (Act IV) it has no voice either: what you see
     again: 'Where you stood, it remembers.',
-    amen: 'Its hands open, all at once.',
+    amen: 'Its hands come apart, and light pours out between them.',
     kneel: 'The floor bows towards it.',
     remember: 'Your footprints stand up and walk.',
     low: 'Some of its hands let go.',
@@ -1275,8 +1275,8 @@ Object.assign(QUESTS, {
 });
 Object.assign(MOMENTS, {
   "arrive:loosening": [["", "The Seam is moving. Not much. A flame flickers after all this time. A Stilled courtier slowly finishes a step."], ["", "The ash is falling, like late snow. And from the far end, behind the woman in white and gold, comes a sound like a crowd on the other side of a wall."], ["juni", "It's snowing! It's... ash. It's ash snowing. Is that bad? Rowan, is that bad?"], ["rowan", "Stay close. All of you."]],
-  "l4_first:start": [["", "It comes through the light at the far end, folding itself out like a letter. It has no face. It has a great many hands, held together."], ["", "Where you stand, it watches. Where you stood, it remembers."], ["corve", "Keep moving. Hit it when you can. That's the whole plan, and I'm very proud of it."]],
-  "l4_first:ready": [["", "Orison folds back into the light, hands last. The sound behind the wall goes quiet for a moment, as if it's listening."], ["", "Far away, on the Loom in the Pale Keep, a fourth string goes taut."], ["sorrel", "Did you feel that? The Loom. Something's opened. I'm going to look. Nobody stop me. ...Somebody come with me."]],
+  "l4_first:start": [["", "It comes through the light at the far end, folding itself out like a letter. It has no face, only a thin ring of light above where one should be. Its hands are pressed together, the way you'd hold them to ask for something."], ["", "Where you stand, it watches. Where you stood, it remembers."], ["corve", "Keep moving. Hit it when you can. That's the whole plan, and I'm very proud of it."]],
+  "l4_first:ready": [["", "Orison folds back into the light, hands still pressed together. The sound behind the wall goes quiet for a moment, as if it's listening."], ["", "Far away, on the Loom in the Pale Keep, a fourth string goes taut."], ["sorrel", "Did you feel that? The Loom. Something's opened. I'm going to look. Nobody stop me. ...Somebody come with me."]],
 });
 NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l4_morning", "It's moving in there now. I don't know if that's better. I'm watching it anyway. What do you need?"]]];
 NPCS.juni.greetBy = [...(NPCS.juni.greetBy || []), ...[["l4_steps", "I've started walking in circles everywhere, just in case. Ilse says it's very tiring to watch. What's up?"]]];

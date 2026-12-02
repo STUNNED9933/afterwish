@@ -12498,6 +12498,10 @@ export class World {
     if (e.def.lights && e.hp > 0) this.checkLights(e); // (1.11.8)
     e.hitFlash = 0.12;
     e.hitAt = this.time; // (0.74) a boss being fought keeps its patience
+    // (1.13.3) where it was hit from: while it is being fought, its patience is measured from its attacker, not its
+    // home (an archer kiting it back from range no longer watches it give up and walk home healing)
+    e.fightX = this.player.x;
+    e.fightZ = this.player.z;
     if (e.def.thief && dmg > 0 && e.hp > 0) {
       // The Wishthief spills gold as it is hit.
       if (!e.fleeing) {
@@ -13929,6 +13933,7 @@ inTown() {
   /** Patience drains while an enemy is dragged far from home, whatever it is doing (0.44: kits keep it busy). */
   drainPatience(e, dh, dt) {
     const boss = !!e.def.boss;
+    dh = this.leashDist(e, dh); // (1.13.3) from its attacker while it is being fought
     // (0.74) A boss someone hit in the last 6 seconds is being fought, wherever it has been dragged: its
     // patience holds. (Long fights drifted past 22 m, it lost patience and walked home healing to full.)
     if (boss && this.time - (e.hitAt ?? -99) < 6) {
@@ -13939,6 +13944,17 @@ inTown() {
     else if (e.patience < 1) e.patience = Math.min(1, e.patience + dt / 2);
   }
 
+  /**
+   * (1.13.3) How far an enemy counts as from where it belongs: its home, or while it has been hit in the last 6 s,
+   * where its attacker stood (whichever is nearer), so a fight that moves takes its patience with it. Never more
+   * than 3 leashes from home, though: a camp is not dragged across the map.
+   */
+  leashDist(e, dh) {
+    if (this.time - (e.hitAt ?? -99) >= 6 || e.fightX == null) return dh;
+    if (dh > CONFIG.LEASH_RANGE * 3) return dh;
+    return Math.min(dh, dist(e.x, e.z, e.fightX, e.fightZ));
+  }
+
   stepLeash(e, d, dt) {
     const p = this.player;
     const dh = dist(e.x, e.z, e.home.x, e.home.z);
@@ -13946,7 +13962,8 @@ inTown() {
     this.drainPatience(e, dh, dt);
     const boss = !!e.def.boss;
     const fought = boss && this.time - (e.hitAt ?? -99) < 6; // (0.74) not leashed while it is being fought
-    if (e.aggro && (p.dead || this.inTown(p) || (!fought && dh > (boss ? CONFIG.LEASH_RANGE_BOSS : CONFIG.LEASH_RANGE)) || e.patience <= 0)) {
+    const dl = this.leashDist(e, dh); // (1.13.3) from its attacker while fought
+    if (e.aggro && (p.dead || this.inTown(p) || (!fought && dl > (boss ? CONFIG.LEASH_RANGE_BOSS : CONFIG.LEASH_RANGE)) || e.patience <= 0)) {
       e.aggro = false;
       e.returning = true;
     }

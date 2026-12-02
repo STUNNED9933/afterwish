@@ -8148,4 +8148,31 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w2.acceptQuest('l3_mended');
   check('Mended (1.12.5): a thread mended before the quest was taken counts, after a save and load', p.mends === 1 && w2.player.mends === 1 && w2.questState('l3_mended') === 'ready', `${p.mends} ${w2.player.mends} ${w2.questState('l3_mended')}`);
 }
+{
+  // (1.13.3) An enemy being fought measures its patience from its attacker, not its home: kited 25 m out by an archer
+  // who keeps hitting it, it keeps fighting; once the hits stop, it loses patience and goes home
+  const { geared } = await import('./balance.mjs');
+  const w = new World({ seed: 9, mode: 'explore', save: geared('archer', 60, 2) });
+  w.loadMap('ridge', 'fen');
+  for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+  const p = w.player;
+  p.hp = p.stats.maxHp = 1e9;
+  const e = w.enemies.find((x) => !x.def.boss && x.home);
+  for (const o of w.enemies) if (o !== e) { o.x += 200; o.z += 200; o.home = { x: o.x, z: o.z }; o.aggro = false; }
+  e.hp = e.maxHp = 1e12;
+  e.state = 'chase';
+  e.aggro = true;
+  // out past its patience range, the archer 8 m further on
+  const ang = 0.4;
+  const place = () => { e.x = e.home.x + Math.cos(ang) * 25; e.z = e.home.z + Math.sin(ang) * 25; p.x = e.x + Math.cos(ang) * 8; p.z = e.z + Math.sin(ang) * 8; };
+  place();
+  for (let t = 0; t < 12 * 60; t++) {
+    if (t % 45 === 0) { place(); w.hitEnemy(e, 1, { source: 'basic', canCrit: false }); }
+    w.step(CONFIG.TICK);
+  }
+  const kept = e.aggro && !e.returning && e.patience > 0.5;
+  const away = () => { e.x = e.home.x + Math.cos(ang) * 25; e.z = e.home.z + Math.sin(ang) * 25; p.x = e.x + 60; p.z = e.z; }; // (out of the archer's reach: no auto-attacks)
+  for (let t = 0; t < 14 * 60; t++) { away(); w.step(CONFIG.TICK); }
+  check('Patience (1.13.3): kited 25 m from home but hit every 0.75 s, an enemy keeps fighting; left alone, it goes home', kept && (e.returning || !e.aggro), `kept ${kept} then returning ${e.returning} aggro ${e.aggro} patience ${e.patience.toFixed(2)}`);
+}
 process.exit(failed ? 1 : 0);

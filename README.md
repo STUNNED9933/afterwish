@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Patience where the fight is (1.13.3)
+
+- **An enemy you're fighting no longer gives up on you.** While it has been hit in the last 6 seconds, its patience (and its leash) counts from where its attacker stands, not from its home. An archer can kite it back without watching its patience run out and its health reset. Leave it alone for a few seconds and it goes home as before, and no camp follows you more than 90 m from where it lives.
+- **The gold buttons** (Resume, Play online and the like) have an engraved double edge, a brushed-gold grain, engraved lettering, and a filigree flourish either side.
+- Changing class online now says you stay in your party (it said they may need to invite you again).
+
 ### Difficulty stays (1.13.2)
 
 - The Waygate's difficulty row stays above the tabs when you switch tabs. It used to vanish after the first switch.

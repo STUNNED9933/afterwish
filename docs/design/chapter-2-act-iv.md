@@ -7,24 +7,27 @@ mechanics and systems work with any of them, so they can be built as soon as an 
 ## Where Act III leaves us
 
 - The hero has the Step back (cap 75). Maelis is held at the edge of the last moment, still.
-- The woman in white and gold (the queen, unnamed) holds the moment so nothing she loved can be taken. Her hands
-  relaxed a little when the hero came. "She is still waiting."
+- The woman in white and gold is Maren, the hero's mother (Chapter 1). The wish is gone (the hero gave it back in
+  Chapter 1's Unwish), but she holds the last moment anyway, by her own will, with nothing but her own two hands.
+  Her hands relaxed a little when the hero came. "She is still waiting."
 - Behind her: what made the old gods (the Drowned Archive's prophecy: "whoever drinks first wears the crown that
   does not end"). Maelis wanted to drink from it.
-- Chapter 1's Unwish: the wish holds on to what she loved most, and lets go only if it is given back.
+- Chapter 1's Unwish is done: the wish let go of everyone. What holds now is Maren herself. No wish can be given back
+  to free her: she can only be asked. (Act III's own text says only "the queen". The player knows from Chapter 1's
+  Story so far; the hero, without memories in Lacuna, does not, yet.)
 
 ## Three endings (choose one)
 
 | | A. Letting go | B. Bringing her through | C. Holding the door |
 | --- | --- | --- | --- |
-| What happens | The hero gives back what the wish keeps for them. The queen lets the moment end and rests. The door closes. | The hero carries the queen's moment into Lacuna. She wakes in Sunmere, with no memory of the wish. | The queen can't let go without the thing behind her coming through, so the hero takes her place, holding the door, until a way is found. The Hounds pull them back. |
-| Tone | Bittersweet, closed. Echoes Chapter 1 (Unwish). | Hopeful, open. A new character in town. | Tense, open. A cliffhanger. |
+| What happens | The hero asks her to let go, and she does: the moment ends, and she rests. The door closes. | The hero carries the queen's moment into Lacuna. She wakes in Sunmere, with no memory of the wish. | The queen can't let go without the thing behind her coming through, so the hero takes her place, holding the door, until a way is found. The Hounds pull them back. |
+| Tone | Bittersweet, closed. Mirrors Chapter 1: then the wish let go; now she does. | Hopeful, open. A new character in town. | Tense, open. A cliffhanger. |
 | Maelis | Free, with nothing left to want. She stays in Sunmere, watched by Thessaly: a redemption thread for later. | She follows the queen through: the two of them, mother's court and daughter's grudge, in one town. | Held where she is, beside the door. |
 | Chapter 3 hook | What made the old gods is still behind a shut door, and someone else is looking for it. | The queen remembers, a piece at a time. Each piece is a door. | Find another way to shut it. |
 | Risk | Least new lore to keep straight. | The biggest change: a new major NPC. | It may feel like it ends on a "no". |
 
-My lean is **A**. It closes Chapter 2 on its own theme (letting go), keeps Chapter 1's rule, and leaves a clean,
-ominous hook.
+My lean is **A**. It closes Chapter 2 on its own theme (letting go), mirrors Chapter 1 without repeating it (a wish
+gave way there; a person does here), and leaves a clean, ominous hook.
 
 ## New flavours (with any ending)
 
@@ -32,7 +35,7 @@ ominous hook.
 | --- | --- | --- |
 | **Footfalls** | the act's foes, then the final boss | Your past catches up: marks appear where you stood about 1.6 s ago and land 0.9 s later. Keep moving forward; never double back. It is the first mechanic in the game that reads *your* movement, not the boss's. (Foreshadowed by Maelis's pacing footprints in the Last Moment.) |
 | **Her light** | the final fight | The final boss shields itself three times (at 75%, 50% and 25%). The queen opens a pool of light. Stand in it for 2 s to break the shield and stagger the boss, while its attacks keep coming. A positional objective, one new rule, readable at a glance. |
-| **Give back** (only with ending A) | the last phase | One button: give back a woven thread (your choice) to end the last phase at once. The thread is gone for good, with a keepsake in its place (cosmetic). Optional: you can also just win the fight. |
+| **Let go** (only with ending A) | the last phase | One button: let go of a woven thread (your choice) and end the last phase at once. The thread is gone for good, with a keepsake in its place (cosmetic). It's optional: you can also just win the fight. It mirrors what you will ask of her. |
 
 Why these, from research:
 - Players say they would rather have existing systems deepened than another separate framework to learn. So the
@@ -61,7 +64,7 @@ Why these, from research:
 5. **A Mid-Act Boss** (Corve): the first thing to come through whole.
 6. **The Fourth Thread** (Sorrel): a fourth socket; make a Pattern on all four skills.
 7. **What She Kept** (all of them): reach the queen; the final fight, with Her light.
-8. **Letting Go** (Rowan): give back what was kept for you. She says your name (the reader never sees it). She rests.
+8. **Letting Go** (Rowan): you ask her to let go. She opens her eyes and says your name (the reader never sees it). She rests.
    The door closes. End of Chapter 2.
 
 ## Open questions for Ko Ko

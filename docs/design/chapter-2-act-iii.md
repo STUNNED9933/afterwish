@@ -10,7 +10,8 @@ shut, because part of the hero is on the other side. The Hounds go through, into
 and Votum, where the last day of Votum is held still, moment by moment. Courtiers stand mid-step, the fire is caught
 mid-flicker, and ash hangs in the air. Its keeper, **the Clockless**, holds every moment until its tick, then lets them
 all go at once. At the end, in the last held moment of all, Maelis waits with the stolen thread. Beyond her, frozen
-mid-wish, is a woman in white and gold: the queen, still holding the moment from ending. "She is still waiting."
+still, is a woman in white and gold: the queen (Maren, the hero's mother), still holding the moment from ending. Not with
+the wish (the hero gave it back in Chapter 1), but with her own two hands. "She is still waiting."
 
 ## New flavours
 
@@ -76,7 +77,7 @@ Ancient + Ancient becoming Immortal.
 | 5 | Patterns | Sorrel | weave the same kind onto two skills (a 2-pattern) | Technique has a shape |
 | 6 | What the Fire Was | Thessaly | three held moments in the Seam (signs) | The officials, the sick child, the wish going wrong |
 | 7 | Knights in the Seam | Corve | 10 Spindle Knights in the Seam | Maelis's last knights |
-| 8 | The Last Moment | Rowan | Maelis, Thread-Bearer | You take your thread back. The queen, frozen mid-wish. End of Act III |
+| 8 | The Last Moment | Rowan | Maelis, Thread-Bearer | You take your thread back. The queen, holding the moment by her own will. End of Act III |
 
 ### Side and repeatable
 - **Mended** (Ilse): mend three threads into one.
@@ -105,4 +106,8 @@ Everything above is in, with these changes found while building and testing it:
 - **Bots:** a strong warrior with no knock-outs: the Clockless 86 s, Thread-Bearer 81 s (Regent 70 s); at Nightmare
   none either (Thread-Bearer 189 s, Regent 186 s; the Clockless longer for a bot that dashes from every mark).
 - **Models:** the Clockless and the Hourglass Sentinel, Tripo run 46856455673 (240 credits).
+- **Lore check (1.11.4):** Chapter 1's hero already gave the wish back (the Unwish), and the queen is Maren, the
+  hero's mother. So Maren holds the last moment *without* the wish, by her own will (Maelis says so at the start of
+  the Thread-Bearer fight). Before, it said "so nothing she loved could be taken", which meant the wish still held.
+  Maelis's "My mother's floor" in the Pale Keep is now "A queen's floor": the keep is Maren's, not the Quintaines'.
 

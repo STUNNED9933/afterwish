@@ -15,7 +15,7 @@ export const STEP = {
   max: 75, // the most there is (the story's cap is lower until Act III ends)
   capBy: [['l2_seneschal', 20], ['l2_regent', 50], ['l3_maelis', 75]], // the cap, by Chapter 2's story (Act III: 75)
   costBase: 15, // Skeins for level 1 is 15 * 1.1; each level after costs 10% more (rounded)
-  costGrow: 1.1,
+  costGrow: 1.1, costGrowLate: 1.04,
   milestones: [
     { at: 10, id: 'quick', name: 'Quickened', desc: 'the gauge fills 25% faster' },
     { at: 20, id: 'reach', name: 'Long Strings', desc: 'reaches 18 m and up to 16 foes (from 14 m and 12)' },
@@ -32,7 +32,7 @@ const COSTS = [0];
 {
   let c = STEP.costBase;
   for (let lv = 1; lv <= STEP.max; lv++) {
-    c *= STEP.costGrow;
+    c *= lv > 50 ? STEP.costGrowLate : STEP.costGrow; // (1.11.7) past 50, gentler: 10% a level made 50 to 75 cost 190,000 (about 32 hours)
     COSTS.push(Math.round(c));
   }
 }

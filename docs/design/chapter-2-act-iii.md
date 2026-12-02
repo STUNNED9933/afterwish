@@ -123,4 +123,7 @@ Everything above is in, with these changes found while building and testing it:
 - **V explains itself** (1.11.1, 1.11.5): a tap a second apart always surges (a rounding bug refused every other
   tap); out of a surge's reach, it says how far; before the gauge is full, how charged it is.
 - **Footfalls** (1.11.2): built and tested for Act IV, not on any foe yet (docs/design/chapter-2-act-iv.md).
+- **Step costs past 50** (1.11.7): 4% more a level, not 10%. To 75: 95,473 Skeins in all (50 to 75: 76,266), from
+  209,699. Measured income for a strong hero in the Seam is about 6,000 Skeins an hour, mostly the repeatable *Stopped
+  Clocks* (180 Skeins and an elite thread for 25 Stilled): about 3 hours to 50, then about 13 more to 75.
 

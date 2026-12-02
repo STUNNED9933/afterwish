@@ -1613,6 +1613,39 @@
       "prompt": "Maelis Quintaine, the Regent of Ash, an elegant regal woman who looks in her late thirties, fair skin, striking sharp features, long straight silver-white hair falling behind her shoulders, a thin dark crown of five black points on her head, cool proud expression, mouth closed, not smiling, a fitted high-collared charcoal-grey coat with ember-orange trim and gold buttons ending at the hips, a short ash-grey mantle over the shoulders, a gold embroidered ring with a gap in it on the chest, black gloves, fitted dark grey trousers, tall black boots, fully clothed, no long skirt, no long cloak, no coat tails, nothing hanging between the legs, exactly two legs clearly separate, standing upright in T-pose, both legs perfectly straight and slightly apart, both feet flat on the ground, arms straight out to the sides, open empty hands, no weapon, nothing floating",
       "animations": [],
       "note": "1.10: Maelis, the Regent of Ash (Chapter 2, Act II's villain). Her own model, so she is not mistaken for Thessaly or Vesper."
+    },
+    "b_clockless": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [
+        "preset:biped:idle",
+        "preset:biped:walk",
+        "preset:biped:slash",
+        "preset:biped:chop",
+        "preset:biped:cast_a_spell",
+        "preset:biped:hit_to_body_01",
+        "preset:biped:fall",
+        "preset:biped:angry_02"
+      ],
+      "style": "dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, pale stone grey, tarnished brass and soft amber light, eerie and still rather than gory",
+      "faceLimit": 12000,
+      "prompt": "The Clockless, a tall thin faceless figure in long pale grey robes stiff as carved stone, its head a smooth blank brass disc like a clock face with no hands and no numbers, a halo ring of small floating brass gears and broken clock hands around its shoulders, long thin arms with brass fingers, a cracked hourglass hanging from a chain at its waist, frozen ash flakes clinging to its robes, standing upright in T-pose, arms straight out to the sides, both legs straight and slightly apart, feet flat on the ground, open empty hands, no weapon",
+      "note": "1.11: the Clockless, keeper of the Seam (Chapter 2, Act III). Holds every moment until its tick."
+    },
+    "e_hourglass": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [
+        "preset:biped:idle",
+        "preset:biped:walk",
+        "preset:biped:slash",
+        "preset:biped:hit_to_body_01",
+        "preset:biped:fall"
+      ],
+      "style": "dark fairy-tale fantasy game enemy, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, pale stone and tarnished brass with amber glowing sand",
+      "faceLimit": 9000,
+      "prompt": "Hourglass Sentinel, a stocky armoured stone guardian whose whole chest is a large glass hourglass with glowing amber sand running through it, brass bands around the glass, a heavy square stone helmet with a narrow visor slit, thick stone arms with brass gauntlets, short sturdy legs, standing upright in T-pose, arms straight out to the sides, both legs straight and apart, feet flat on the ground, open empty hands, no weapon",
+      "note": "1.11: Hourglass Sentinel (Chapter 2, Act III, the Seam). A small tick of its own."
     }
   }
 }

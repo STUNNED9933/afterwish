@@ -1283,10 +1283,16 @@ export class Hud {
     }
     const html = groups.length ? tabs + body : '';
     this.trackOn = groups.length > 0;
-    if (html === this.trackHtml) return; // (0.80.1) only when something changed: it runs every frame while there is anything to show
+    const fitKey = `${top}|${window.innerHeight}`;
+    if (html === this.trackHtml) {
+      // (0.80.1) only when something changed: it runs every frame while there is anything to show
+      if (fitKey !== this.trackFitKey) this.fitQuestTracker(el, fitKey);
+      return;
+    }
     this.trackHtml = html;
     el.classList.toggle('hidden', !groups.length);
     el.innerHTML = html;
+    this.fitQuestTracker(el, fitKey);
     if (!el.dataset.wired) {
       el.dataset.wired = '1';
       el.addEventListener('click', (e) => {
@@ -1298,6 +1304,12 @@ export class Hud {
           if (trackPins.has(k)) trackPins.delete(k);
           else trackPins.add(k);
         } else if (tab) trackTab = tab.dataset.tab;
+        else if (e.target.closest('.qt-overflow')) {
+          // (1.12.6) the rows that didn't fit are all in the journal
+          const jb = document.getElementById('btn-journal');
+          if (jb) jb.click();
+          return;
+        }
         else if (h) {
           const g = h.dataset.group;
           if (trackFolded.has(g)) trackFolded.delete(g);
@@ -1311,6 +1323,37 @@ export class Hud {
         this.drawQuestTracker(this.world || world);
       });
     }
+  }
+
+  /**
+   * (1.12.6) Show only the rows that fit whole, then "N more": the list used to fade out its last 28 px, which cut
+   * whatever sat there in half. A heading left with none of its rows under it goes too.
+   */
+  fitQuestTracker(el, fitKey) {
+    this.trackFitKey = fitKey;
+    const old = el.querySelector('.qt-overflow');
+    if (old) old.remove();
+    const kids = [...el.children];
+    for (const c of kids) c.style.display = '';
+    if (el.scrollHeight <= el.clientHeight + 1) return;
+    const room = el.clientHeight - 30; // (the "more" line, and the gap above it)
+    let cut = kids.findIndex((c) => c.offsetTop + c.offsetHeight > room);
+    if (cut < 0) return;
+    while (cut > 0 && kids[cut - 1].classList.contains('qt-head')) cut--; // never a heading on its own at the bottom
+    let hidden = 0;
+    for (let i = cut; i < kids.length; i++) {
+      const c = kids[i];
+      c.style.display = 'none';
+      if (c.classList.contains('qt') && !c.classList.contains('more')) hidden++;
+      else if (c.classList.contains('qt-head') && c.classList.contains('folded')) hidden += Number(c.querySelector('span') && c.querySelector('span').textContent) || 0;
+      else if (c.classList.contains('more')) hidden += Number((c.textContent.match(/\d+/) || [0])[0]);
+    }
+    if (!hidden) return;
+    const more = document.createElement('div');
+    more.className = 'qt more qt-overflow';
+    more.title = 'Open the journal to see everything';
+    more.innerHTML = `${hidden} more below · <kbd>J</kbd>`;
+    el.appendChild(more);
   }
 
   /** (1.9.51) The Dimension Step bar spans the skills under it, and its strings are drawn to its size. */

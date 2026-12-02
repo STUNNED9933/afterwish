@@ -672,7 +672,7 @@ canvas.hover-talk { cursor: pointer; }
   position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 6; padding: 7px 16px; pointer-events: none;
   background: rgba(10, 13, 22, 0.88); border: 1px solid var(--gold); border-radius: 4px; font: 600 16px var(--body); color: var(--bone); white-space: nowrap;
 }
-#quest-track { position: fixed; right: 16px; top: 176px; width: 210px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; z-index: 4; max-height: calc(100vh - 176px - 190px); overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); } /* (0.80.1) never over the buttons below it */
+#quest-track { position: fixed; right: 16px; top: 176px; width: 210px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; z-index: 4; max-height: calc(100vh - 176px - 190px); overflow: hidden; } /* (0.80.1) never over the buttons below it; (1.12.6) whole rows only, then a "more" line, no fade */
 .qt { padding: 5px 9px; background: rgba(10, 13, 22, 0.72); border-left: 3px solid var(--gold); border-radius: 2px; }
 .qt b { display: block; font: 600 14px var(--body); color: var(--bone); }
 .qt span, .qt.more { font-size: 13px; color: var(--muted); }
@@ -1897,6 +1897,9 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .qt .qt-pin:hover { color: #ffe3a0; }
 .qt .qt-pin.on { color: #f2c860; }
 .qt b { padding-right: 16px; }
+.qt.qt-overflow { pointer-events: auto; cursor: pointer; flex-shrink: 0; padding: 3px 9px; border-left-color: rgba(255, 255, 255, 0.22); background: rgba(10, 13, 22, 0.6); font-size: 12px; text-align: center; }
+.qt.qt-overflow:hover { color: var(--bone); }
+.qt.qt-overflow kbd { font-size: 10px; }
 .qt-note { font-size: 11px; color: var(--muted); padding: 0 4px 2px; pointer-events: none; }
 
 /* (1.9.48) a quest's progress as it happens, near the top of the screen */

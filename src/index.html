@@ -30,22 +30,68 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&display=swap" rel="stylesheet">
 <style>/*__CSS__*/
   /* (1.5) the loading screen: in the page itself, so it shows before any script runs. Its ring turns on the
-     compositor (transform only), so it keeps moving even while a script holds the page */
-  #boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #1a1630 0%, #0a0a14 70%); color: #e8e3ff; font-family: system-ui, sans-serif; transition: opacity 0.45s ease; }
+     compositor (transform only), so it keeps moving even while a script holds the page. (1.13.5) With a painting of
+     the world behind it, a different one each time (assets/art, listed in AW_ART below), drifting slowly; its name
+     and a line of lore at the bottom left, the bar and a tip along the bottom */
+  #boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #1a1630 0%, #0a0a14 70%); color: #e8e3ff; font-family: system-ui, sans-serif; transition: opacity 0.45s ease; }
   #boot.fading { opacity: 0; pointer-events: none; }
   #boot.gone { display: none; }
-  #boot .boot-in { width: min(440px, 80vw); text-align: center; }
+  #boot .boot-art { position: absolute; inset: -4%; background: center / cover no-repeat; opacity: 0; transition: opacity 0.9s ease; will-change: transform; }
+  #boot .boot-art.in { opacity: 1; animation: boot-drift 16s ease-out forwards; }
+  @keyframes boot-drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.09) translate(-1.2%, -0.8%); } }
+  #boot .boot-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(4, 5, 12, 0.55) 100%), linear-gradient(180deg, rgba(4, 5, 12, 0.35) 0%, transparent 22%, transparent 55%, rgba(4, 5, 12, 0.88) 100%); }
+  #boot .boot-in { position: relative; width: min(440px, 80vw); text-align: center; }
+  #boot.art .boot-in { position: absolute; left: 0; right: 0; bottom: 0; width: auto; padding: 0 clamp(18px, 4vw, 56px) clamp(16px, 3vh, 34px); text-align: left; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "cap cap" "bar bar" "tip what"; column-gap: 20px; }
   #boot .boot-name { font: 800 34px/1.1 Georgia, serif; letter-spacing: 1px; color: #f5e6c4; text-shadow: 0 0 24px rgba(255, 200, 120, 0.35); }
+  #boot.art .boot-name { display: none; }
   #boot .boot-what { margin-top: 6px; font: 600 13px system-ui; letter-spacing: 2px; text-transform: uppercase; color: #a99fd0; }
+  #boot.art .boot-what { grid-area: what; align-self: end; color: #e9d3a1; opacity: 0.85; margin: 0; }
   #boot .boot-ring { width: 54px; height: 54px; margin: 26px auto 22px; border-radius: 50%; border: 3px solid rgba(255, 220, 150, 0.15); border-top-color: #ffd36a; border-right-color: #c8a4ff; animation: boot-spin 1s linear infinite; will-change: transform; }
+  #boot.art .boot-ring { position: fixed; right: clamp(18px, 4vw, 56px); top: clamp(18px, 4vh, 40px); width: 30px; height: 30px; margin: 0; border-width: 2px; }
   @keyframes boot-spin { to { transform: rotate(360deg); } }
   #boot .boot-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  #boot.art .boot-bar { grid-area: bar; height: 3px; margin: 14px 0 10px; background: rgba(255, 255, 255, 0.14); }
   #boot .boot-bar i { display: block; height: 100%; width: 4%; border-radius: 3px; background: linear-gradient(90deg, #c8a4ff, #ffd36a); transition: width 0.2s; }
+  #boot.art .boot-bar i { background: linear-gradient(90deg, #b58a3a, #ffe3a0); box-shadow: 0 0 10px rgba(255, 220, 150, 0.6); }
   #boot .boot-tip { display: block; min-height: 2.6em; margin-top: 16px; font: 400 13.5px/1.45 system-ui; color: #b8b2d6; }
+  #boot.art .boot-tip { grid-area: tip; margin: 0; min-height: 0; color: #d8d2e8; text-shadow: 0 1px 3px #000; }
+  #boot .boot-cap { display: none; }
+  #boot.art .boot-cap { display: block; grid-area: cap; max-width: 62ch; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85); }
+  #boot .boot-cap b { display: block; font: italic 600 clamp(26px, 3.4vw, 44px)/1.05 'Cormorant Garamond', Georgia, serif; color: #f6dc94; letter-spacing: 0.01em; }
+  #boot .boot-cap span { display: block; margin-top: 6px; font: italic 500 clamp(15px, 1.4vw, 19px)/1.4 'Cormorant Garamond', Georgia, serif; color: #ece5d6; }
+  #boot .boot-cap small { display: block; margin-top: 8px; font: 600 11px system-ui; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(233, 211, 161, 0.75); }
 </style>
 </head>
 <body>
-<div id="boot"><div class="boot-in"><div class="boot-name">Afterwish</div><div class="boot-what">Loading</div><div class="boot-ring"></div><div class="boot-bar"><i></i></div><span class="boot-tip"></span></div></div>
+<div id="boot"><div class="boot-art"></div><div class="boot-shade"></div><div class="boot-in"><div class="boot-name">Afterwish</div><div class="boot-cap"><b></b><span></span><small>Afterwish</small></div><div class="boot-what">Loading</div><div class="boot-ring"></div><div class="boot-bar"><i></i></div><span class="boot-tip"></span></div></div>
+<script>
+/* (1.13.5) The loading screen's paintings (assets/art): one picked at once, before the game's script, never one of
+   the last few seen. Loading (src/ui/loading.js) picks again for each journey. Add a picture: put its .webp in
+   assets/art and a line here. */
+window.AW_ART = [{"id": "dark_fallen_throne", "kind": "dark", "title": "What was Votum", "line": "A queen wished once, with everything she had. This is what the wish left."}, {"id": "dark_husks", "kind": "dark", "title": "The Road at Dusk", "line": "They always get back up. Nobody in Haven asks why any more."}, {"id": "heroes_four", "kind": "hero", "title": "Four Roads, One Hero", "line": "The same wish, walking four roads at once."}, {"id": "land_greenwood", "kind": "land", "title": "Greenwood Trail", "line": "Where every hero's road begins. The things you cut down here get back up.", "where": "greenwood"}, {"id": "land_haven_frost", "kind": "land", "title": "Haven, Frostlight", "line": "Lanterns for the ones who came home, and for the ones who did not.", "where": "town"}, {"id": "land_sunmere", "kind": "land", "title": "Sunmere", "line": "A bright town on the other side of the wall. It feels like it has been waiting for you.", "where": "sunmere"}, {"id": "npc_rowan", "kind": "npc", "title": "Rowan of the Iron Hounds", "line": "Leader of the Iron Hounds. Loud, warm, and never asks where you came from.", "where": "sunmere"}, {"id": "npc_wren", "kind": "npc", "title": "Elder Wren", "line": "She has buried this town's dead more than once. She still sets out the bread.", "where": "town"}];
+window.awPickArt = function (prefer) {
+  var A = window.AW_ART, el = document.getElementById('boot');
+  if (!A.length || !el) return;
+  var seen = [];
+  try { seen = JSON.parse(localStorage.getItem('afterwish-art-seen') || '[]'); } catch (e) {}
+  var pool = A.filter(function (a) { return seen.indexOf(a.id) < 0; });
+  if (!pool.length) pool = A.slice();
+  if (prefer) { var near = pool.filter(function (a) { return a.where === prefer; }); if (near.length && Math.random() < 0.5) pool = near; }
+  var a = pool[Math.floor(Math.random() * pool.length)];
+  seen.unshift(a.id);
+  try { localStorage.setItem('afterwish-art-seen', JSON.stringify(seen.slice(0, Math.min(12, Math.max(1, A.length - 2))))); } catch (e) {}
+  var art = el.querySelector('.boot-art');
+  art.classList.remove('in');
+  var img = new Image();
+  img.onload = function () { art.style.backgroundImage = 'url(' + img.src + ')'; void art.offsetWidth; art.classList.add('in'); };
+  img.src = 'art/' + a.id + '.webp';
+  el.classList.add('art');
+  el.querySelector('.boot-cap b').textContent = a.title;
+  el.querySelector('.boot-cap span').textContent = a.line;
+  el.querySelector('.boot-cap small').textContent = a.kind === 'npc' ? 'Afterwish · Someone you will meet' : a.kind === 'dark' ? 'Afterwish · What the world remembers' : 'Afterwish';
+};
+window.awPickArt();
+</script>
 <canvas id="game"></canvas>
 <div id="slowtint" aria-hidden="true"></div>
 <div id="world-ui" aria-hidden="true"></div>

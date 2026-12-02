@@ -27,6 +27,13 @@ function copySound() {
   }
 }
 
+/** (1.13.5) The loading screen's paintings: assets/art/*.webp (tools/art), at art/. */
+function copyArt() {
+  if (!existsSync('assets/art')) return;
+  mkdirSync('dist/art', { recursive: true });
+  for (const f of readdirSync('assets/art')) if (f.endsWith('.webp')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
+}
+
 /** (1.7) Faces for the talk panel: assets/portraits/*.webp (rendered from each person's model), at portraits/. */
 function copyPortraits() {
   if (!existsSync('assets/portraits')) return;
@@ -88,6 +95,7 @@ copyModels();
 copyIcons();
 copyVoice();
 copyPortraits();
+copyArt();
 copySound();
 if (watching) {
   const ctx = await context(options);

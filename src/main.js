@@ -7668,7 +7668,7 @@ function start(hot = {}) {
           // (1.8.5) the loading screen first, and only once it is on screen the new map is built behind it (building
           // takes a moment: before, that moment showed the old map frozen)
           const target = world.map, name = target.name;
-          loading.show(name);
+          loading.show(name, target.id); // (1.13.5) sometimes a painting of where you are going
           requestAnimationFrame(() => requestAnimationFrame(() => {
             if (world.map !== target) return; // moved on again meanwhile: that arrival builds its own
             renderer.setMap(target);

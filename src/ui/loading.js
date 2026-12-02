@@ -25,8 +25,9 @@ export class Loading {
   }
 
   /** Show it again (a journey: through the crack, to another map): `title` over the bar. */
-  show(title = '') {
+  show(title = '', prefer = null) {
     if (!this.el) return;
+    if (window.awPickArt) window.awPickArt(prefer); // (1.13.5) a new painting each journey (sometimes of where you are going)
     this.el.classList.remove('gone', 'fading');
     this.shownAt = performance.now();
     this.title(title);

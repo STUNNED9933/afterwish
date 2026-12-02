@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Loading-screen paintings (1.13.5)
+
+- **The loading screen shows a painting of the world**, a different one each time and never one of the last few. It drifts slowly behind the bar, with its name and a line of lore. Some are landscapes, some show the world's darker side, and some show a person you'll meet. Travelling sometimes shows a painting of where you're going.
+- The first eight: Greenwood Trail, Haven at Frostlight, Sunmere, what was Votum, the road at dusk, Elder Wren, Rowan of the Iron Hounds, and the four heroes. More to come.
+
 ### Invite or ask to join (1.13.4)
 
 - **Each party member shows Online or Offline** beside their name in your party list. Members who are offline stay in the party.

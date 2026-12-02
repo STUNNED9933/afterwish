@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Slams you can feel (1.12.2)
+
+- **The Lacuna:** knocking a beast into a tree, rock, wall or barrel has a proper slam again: "Slam!", a shake, a thud, and the coach counts it as learnt. Since 1.5.1 it had shared a name with a skill's ground slam, so all of that was skipped (and it drew a broken ring instead).
+- New tests for Held Breath and Shared, the Step's last two milestones.
+
 ### After the chapter (1.12.1)
 
 - Orison is easier to see against the pale ground of the Loosening.

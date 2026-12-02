@@ -1743,7 +1743,7 @@ export class LandWorld {
       // into a tree or a rock: dazed (a moment to punish it)
       b.ch = null;
       b.stunUntil = Math.max(b.stunUntil || 0, this.time + C.daze);
-      this.emit('slam', { id: b.id, pid: 0, x: b.x, z: b.z, self: 1 });
+      this.emit('wallSlam', { id: b.id, pid: 0, x: b.x, z: b.z, self: 1 }); // (1.12.1) its own name: as 'slam' it was taken for a skill's slam
       return;
     }
     if (K.left <= 0 || stopped) b.ch = null;
@@ -1777,7 +1777,7 @@ export class LandWorld {
       const p = this.players.get(K.pid);
       if (p) this.hurt(b, p, K.dmg);
       if (!b.dead) { b.stunUntil = Math.max(b.stunUntil || 0, this.time + KNOCK.stun); b.wind = false; }
-      this.emit('slam', { id: b.id, pid: K.pid, x: b.x, z: b.z });
+      this.emit('wallSlam', { id: b.id, pid: K.pid, x: b.x, z: b.z });
       return;
     }
     if (K.t <= 0 || stopped) b.kb = null;

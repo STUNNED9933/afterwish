@@ -717,7 +717,7 @@ function combatEvent(ev) {
   else if (ev.type === 'swipe' && mine && ev.dmg) shake(0.14);
   else if (ev.type === 'crash') cfx.shock(ev.x, ev.z, ev.r, 0xff5a3a, 0.6);
   // (1.5.1) slammed into something solid; pinned against it
-  else if (ev.type === 'slam') { cfx.shock(ev.x, ev.z, 1.6, 0xffd27a, 0.5); fx.puff(ev.x, ev.z, 0xbfae92); if (mine) { shake(0.22); hitStop(0.08); floatWord(ev.x, ev.z, 'Slam!'); learnt('slam'); } }
+  else if (ev.type === 'wallSlam') { cfx.shock(ev.x, ev.z, 1.6, 0xffd27a, 0.5); fx.puff(ev.x, ev.z, 0xbfae92); if (mine) { shake(0.22); hitStop(0.08); floatWord(ev.x, ev.z, 'Slam!'); learnt('slam'); } }
   else if (ev.type === 'glance') { cfx.shock(ev.x, ev.z, 0.6, 0xfff0b0, 0.25); if (mine) learnt('slam'); } // (1.5.1) a Ricochet banked off a tree
   else if (ev.type === 'pin') { cfx.shock(ev.x, ev.z, 1.1, 0x9fd8ff, 0.4); if (mine) { floatWord(ev.x, ev.z, 'Pinned!'); learnt('slam'); } }
 }
@@ -1719,7 +1719,7 @@ function soundEvent(ev) {
     case 'loot': if (mine && ev.item) sound.play('loot', null, null, { r: ev.item.r }); break;
     case 'tele': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 50 }); break;
     case 'crash': sound.play('crash', ev.x, ev.z, { range: 60 }); break;
-    case 'slam': sound.play('crash', ev.x, ev.z, { range: 30 }); break; // (1.5.1)
+    case 'wallSlam': sound.play('crash', ev.x, ev.z, { range: 30 }); break; // (1.5.1; its own name since 1.12.1, so this is heard)
     case 'lane': sound.play('tele', ev.x, ev.z, { warn: ev.warn, range: 40 }); break; // (1.5.2) a charge coming
     case 'howl': sound.play('bite', ev.x, ev.z); break; // (1.5.2) the pack answering
     case 'boss': if (!cutscene.active && story.path) sound.play('boss'); break; // (1.3.2) as its message

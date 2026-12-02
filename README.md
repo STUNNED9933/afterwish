@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Corners that stay put (1.13.1)
+
+- A panel's gold corner brackets stay in its corners when it scrolls (Settings, for one). They used to scroll away with the text.
+
 ### Parties that last, a look of its own (1.13.0)
 
 - **Parties last.** Changing class or going offline keeps your place: you're back in your party when you return. Only *Leave the party* takes you out. Your party is listed in the players panel (<kbd>O</kbd>), offline members too. The **leader** invites, can *Remove* someone and can *Make leader* someone else. While the leader is away, the first member online acts for them. (The server keeps parties in memory, so a server restart still ends them.)

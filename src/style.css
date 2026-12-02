@@ -2215,14 +2215,16 @@ body.tags-bossing .ally-tag.mine { display: none; }
   box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.07), inset 0 0 0 1px rgba(255, 255, 255, 0.02), 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 .menu-card { position: relative; }
-.menu-card::before {
-  content: ''; position: absolute; inset: 6px; pointer-events: none; border-radius: 4px;
+/* (1.12.11) the corner brackets are part of the card's own background: a background stays put on a card that scrolls,
+   where a pseudo-element inside it scrolled away with the text */
+.menu-card {
   --c: rgba(233, 200, 130, 0.75);
   background:
-    linear-gradient(var(--c), var(--c)) top left / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) top left / 1px 16px no-repeat,
-    linear-gradient(var(--c), var(--c)) top right / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) top right / 1px 16px no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom left / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) bottom left / 1px 16px no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom right / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) bottom right / 1px 16px no-repeat;
+    linear-gradient(var(--c), var(--c)) left 6px top 6px / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) left 6px top 6px / 1px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) right 6px top 6px / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) right 6px top 6px / 1px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) left 6px bottom 6px / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) left 6px bottom 6px / 1px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) right 6px bottom 6px / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) right 6px bottom 6px / 1px 16px no-repeat,
+    var(--starfield), linear-gradient(180deg, var(--panel-top), var(--panel-bot));
 }
 .drawer { border-left-color: rgba(233, 205, 140, 0.35); }
 .drawer-head h2, .menu-card h2 { background: linear-gradient(180deg, #fff6dc, var(--gold-hi) 55%, var(--gold-mid)); -webkit-background-clip: text; background-clip: text; color: transparent; }

@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Foes without a fall of their own go down properly (1.11.10)
+
+- **A foe whose model has no death animation (the Stalker, and the Frost Wolf that shares it) now goes over onto its side when it dies,** then sinks away. Before, it stood upright until the ground took it.
+
 ### A version bump (1.11.9)
 
 - No change to play. This makes every open page pick up the newest build: two changes after 1.11.8 (the performance changes listed there, and groundwork for Act IV) went out under the same version number.

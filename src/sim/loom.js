@@ -150,6 +150,7 @@ export function cleanLoom(save) {
     threads,
     woven,
     threadN: Math.max(threads.reduce((m, t) => Math.max(m, t.id + 1), 0), Math.floor(Number(p.threadN) || 0)),
+    mends: Math.max(0, Math.floor(Number(p.mends) || 0)), // (1.12.5) threads mended, ever
     loom: { open: !!loom.open, sockets, cap: Math.max(0, Math.min(STEP.max, Math.floor(Number(loom.cap) || 0))) },
   };
 }

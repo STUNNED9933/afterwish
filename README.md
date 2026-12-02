@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Mends count too (1.12.5)
+
+- **Mended** (Act III): a thread you mended before taking the quest now counts. Mending opens a quest earlier, so this was easy to hit. (It counts mends from now on: if you mended before 1.12.5, mend once more.)
+
 ### Patterns already on count (1.12.4)
 
 - **The Fourth Thread** (and Act III's **Patterns**): take the quest with that Pattern already woven, and it's done at once. It used to wait for you to weave something again. If yours is stuck that way, it is fixed the next time you load in.

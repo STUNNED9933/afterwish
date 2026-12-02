@@ -974,6 +974,7 @@ export class World {
       threads: (p.threads || []).map((t) => Object.assign({}, t)),
       woven: JSON.parse(JSON.stringify(p.woven || {})),
       threadN: p.threadN || 0,
+      mends: p.mends || 0, // (1.12.5)
       loom: Object.assign({}, p.loom || {}),
       tierMax: p.tierMax,
       worldTier: p.worldTier,
@@ -5810,6 +5811,7 @@ export class World {
     if (q.goal.read || q.goal.sign || q.goal.signs) st.n = Math.min(this.questNeed(q), this.signsFor(q.goal));
     if (q.goal.wave && this.bestWave >= q.goal.wave) st.n = 1;
     if (q.goal.weave && Object.values(p.woven || {}).some((ids) => ids && ids.length)) st.n = 1; // (1.10.2) a thread already woven counts
+    if (q.goal.mend && p.mends > 0) st.n = 1; // (1.12.5) a thread mended before you took the quest counts
     if (q.goal.pattern) {
       // (1.12.4) a Pattern already on counts: no unweaving and weaving it again to be noticed
       const most = Math.max(0, ...Object.values(patternsOn(p)));
@@ -8282,6 +8284,7 @@ export class World {
     const t = rollThread(() => this.rng(), p.threadN++, { floor: r + 1, weights: w });
     p.threads.push(t);
     this.emit('threadMended', { id: t.id, k: t.k, k2: t.k2, r: t.r, cost });
+    p.mends = (p.mends || 0) + 1; // (1.12.5) remembered, so a mend before the quest counts
     this.questEvent('mend');
   }
   /** (1.11) Mending opens with Act III's Patterns quest. */

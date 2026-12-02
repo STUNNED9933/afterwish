@@ -8112,4 +8112,22 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w2 = new World({ seed: 5, mode: 'explore', save: JSON.parse(JSON.stringify(w.toSave())) });
   check('...and a save left waiting for a weave that never came is ready when it loads', w2.questState('l4_fourth') === 'ready', w2.questState('l4_fourth'));
 }
+{
+  // (1.12.5) A thread mended before Mended was taken (Mending opens with Patterns) counts, through a save
+  const { geared } = await import('./balance.mjs');
+  const { QUESTS } = await import('../src/sim/story.js');
+  const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
+  const w = new World({ seed: 5, mode: 'explore', save: geared('warrior', 100, 5) });
+  w.step(CONFIG.TICK);
+  const p = w.player;
+  for (const q of chain.slice(0, chain.indexOf('l3_patterns'))) { p.quests[q] = { s: 'done', n: 1 }; w.loomUnlocks(q); }
+  w.acceptQuest('l3_patterns');
+  p.skein = 1e6; [0, 1, 2].forEach((i) => p.threads.push({ id: 800 + i, k: 'keen', r: 1, v: 1 }));
+  w.loomMend([800, 801, 802]);
+  p.quests.l3_patterns = { s: 'done', n: 1 };
+  const w2 = new World({ seed: 5, mode: 'explore', save: JSON.parse(JSON.stringify(w.toSave())) });
+  w2.step(CONFIG.TICK);
+  w2.acceptQuest('l3_mended');
+  check('Mended (1.12.5): a thread mended before the quest was taken counts, after a save and load', p.mends === 1 && w2.player.mends === 1 && w2.questState('l3_mended') === 'ready', `${p.mends} ${w2.player.mends} ${w2.questState('l3_mended')}`);
+}
 process.exit(failed ? 1 : 0);

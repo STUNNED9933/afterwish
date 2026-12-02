@@ -32,7 +32,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
     const def = world.kit && world.kit[s];
     const ids = (p.woven && p.woven[s]) || [];
     let socks = '';
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < Math.max(3, L.sockets || 0); i++) { // (Act IV) a fourth socket, once it opens
       const t = byId.get(ids[i]);
       if (t) socks += `<button type="button" class="lm-sock full r${t.r}" data-unweave="${t.id}" title="Take it off" style="--rc:${RARITIES[t.r].color}">${threadLines(t).join('<br>')}</button>`;
       else if (i < L.sockets) socks += `<div class="lm-sock empty">An empty socket: pick a thread below, then <b>${s.toUpperCase()}</b></div>`;

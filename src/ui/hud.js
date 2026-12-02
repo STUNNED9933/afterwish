@@ -95,6 +95,7 @@ function goalWords(q) {
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
   if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your gear)'; // (1.10)
+  if (g.pattern === 4) return 'Make a 4-pattern: the same kind of thread on all four skills (the Loom)'; // (Act IV)
   if (g.pattern) return 'Make a Pattern: the same kind of thread on two skills (the Loom)'; // (1.11)
   if (g.mend) return 'Mend three spare threads into one (the Loom)'; // (1.11)
   if (g.choose === 'scarf') return 'Find Tomas on the Greenwood road at dusk, and choose';
@@ -109,7 +110,8 @@ function goalWords(q) {
 /** (1.7) The town someone waits in: Haven, or Sunmere for Chapter 2's people. */
 export const townOf = (who) => (NPCS[who] && NPCS[who].map && MAPS[NPCS[who].map] ? MAPS[NPCS[who].map].name : 'Haven');
 
-const plural = (n) => (/us$/.test(n) ? n.slice(0, -2) + 'i' : /f$/.test(n) ? n.slice(0, -1) + 'ves' : /(s|sh|ch)$/.test(n) ? n + 'es' : n + 's');
+// (Act IV) names that are their own plural (the Remembered, the Uncalled)
+const plural = (n) => (/(Remembered|Uncalled)$/.test(n) ? n : /us$/.test(n) ? n.slice(0, -2) + 'i' : /f$/.test(n) ? n.slice(0, -1) + 'ves' : /(s|sh|ch)$/.test(n) ? n + 'es' : n + 's');
 
 /** (0.54.7) Where on the road an enemy or boss lives, for the quest text: " in Ashen Ridge or Spitter Fen". */
 function whereIs(type, word) {

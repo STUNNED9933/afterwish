@@ -46,7 +46,7 @@ export const stepHas = (lv, id) => STEP.milestones.some((m) => m.id === id && (l
 export const stepGauge = (lv) => 1 + (stepHas(lv, 'quick') ? 0.25 : 0) + (stepHas(lv, 'quick2') ? 0.25 : 0);
 
 /** The Loom's cap and sockets, by Act II's story (kept through rebirths: see cleanLoom). */
-export const LOOM_SOCKETS = [['l2_seneschal', 1], ['l2_ink', 2], ['l2_regent', 3]]; // (1.10.2) the first with the Loom itself: The Loom's quest is to weave one
+export const LOOM_SOCKETS = [['l2_seneschal', 1], ['l2_ink', 2], ['l2_regent', 3], ['l4_first', 4]]; // (Act IV) a fourth after the First Through // (1.10.2) the first with the Loom itself: The Loom's quest is to weave one
 
 /** Thread kinds: `from` the lowest rarity it comes in; `v` its value by rarity (Common..Eternal; null below `from`). */
 export const THREADS = {
@@ -132,7 +132,7 @@ export function cleanLoom(save) {
     if (threads.length >= THREAD_BAG) break;
   }
   const loom = p.loom && typeof p.loom === 'object' ? p.loom : {};
-  const sockets = Math.max(0, Math.min(3, Math.floor(Number(loom.sockets) || 0)));
+  const sockets = Math.max(0, Math.min(4, Math.floor(Number(loom.sockets) || 0))); // (Act IV: up to four)
   const woven = { q: [], w: [], e: [], r: [] };
   const used = new Set();
   for (const s of Object.keys(woven)) {

@@ -80,3 +80,24 @@ Why these, from research:
 2. Does the hero learn their name at the end, kept off screen (my suggestion), or stay nameless?
 3. The final boss, "what made the old gods": a thing with a face, or a place (a well, a light), fought through its
    guardians?
+
+## Part one, built on the `act-iv` branch (not released)
+
+Everything that holds for any ending, ready to ship once the ending is chosen:
+- **The Loosening** (`loosening`), off the Seam (opens after Act III). The held moment starting to move: ash falling,
+  a crowd's sound behind the wall. Its foes are the Remembered (Footfalls, a short trail, 14 m reach), the Uncalled
+  (from behind the wall) and the Stilled. Four glimmers: Ash, falling; A crowd behind the wall; A wall made of her;
+  Her hands.
+- **Orison, the First Through** (15,500): Footfalls for 6 s (a mark every 0.45 s); a spiral below 70%; a ring below
+  45%; it calls the Remembered. It waits in its room like Act III's bosses. Bots: 91 s (strong warrior), 118 s (weaker),
+  218 s (mage); at Nightmare, 156 s with one knock-out, for a bot that never moves (which Footfalls punishes).
+- **Five quests:** Morning in the Seam (Rowan, reach it), Footsteps (Juni, 15 Remembered), The Thing Behind (Thessaly,
+  three glimmers), The First Through (Corve, Orison), The Fourth Thread (Sorrel, a 4-pattern, new goal `pattern: 4`).
+- **A fourth Loom socket** after Orison. Casebook pages, boss lines, scenes (arrival, Orison's start and end),
+  greetings, and a Story so far entry.
+- **Stand-in models:** the Remembered on the Husk, the Uncalled on the Veiled, Orison on the Choir. Each wants its own
+  Tripo model (about 105 to 135 credits each) once the act is approved.
+- **Not yet:** the last three quests (Maelis, the final fight with Her light, the ending), the Step to 100 and its
+  milestones, Eternal Mending. Those wait on the ending. No sticker for Orison yet: a `late` one would change what
+  the Unheld title asks for.
+

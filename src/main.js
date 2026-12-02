@@ -2797,7 +2797,7 @@ function start(hot = {}) {
   let momentT = null;
   const momentsSeen = new Set();
   /** (1.11.5) Quests whose ':start' scene happens in the boss's room (played on arrival there, not on accepting). */
-  const AT_BOSS = new Set(['l2_seneschal', 'l2_regent', 'l3_clockless', 'l3_maelis']);
+  const AT_BOSS = new Set(['l2_seneschal', 'l2_regent', 'l3_clockless', 'l3_maelis', 'l4_first']);
   const bossHere = (id) => !!(world.map && MAPS[world.map.id] && QUESTS[id] && MAPS[world.map.id].boss === QUESTS[id].goal.boss);
   function playMoment(key) {
     if (!MOMENTS[key] || momentsSeen.has(key)) return;
@@ -7410,6 +7410,7 @@ function start(hot = {}) {
         // (1.11.5) Act III's arrivals, and a boss's scene when you walk into its room with its quest in hand
         if (world.map && world.map.id === 'seam' && ['active', 'ready'].includes(world.questState('l3_through'))) later(1800, () => playMoment('arrive:seam'));
         if (world.map && world.map.id === 'lastmoment' && world.questState('l3_maelis') === 'active') later(1200, () => playMoment('arrive:lastmoment'));
+        if (world.map && world.map.id === 'loosening' && ['active', 'ready'].includes(world.questState('l4_morning'))) later(1800, () => playMoment('arrive:loosening')); // (Act IV)
         for (const id of AT_BOSS) if (world.questState(id) === 'active' && bossHere(id)) later(id === 'l3_maelis' ? 5200 : 1800, () => playMoment(`${id}:start`));
         $('rift-home').classList.add('hidden'); // (0.58)
         $('ring-bank').classList.add('hidden');

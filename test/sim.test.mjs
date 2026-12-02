@@ -6846,7 +6846,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Chapter 2: the Tear stays shut until the Telling Glass', w.map.id === 'glade');
   // the whole of Acts I and II, in order: every quest opens only after the one before, and each has a giver who is in Sunmere
   const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
-  check('Chapter 2: twenty-nine quests (Act I twelve, Act II nine, Act III eight), one after another, each from someone in Sunmere', chain.length === 29 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
+  check('Chapter 2: thirty-four quests (Act I twelve, Act II nine, Act III eight, Act IV so far five), one after another, each from someone in Sunmere', chain.length === 34 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
   // Ilse is gone once the Tear is over; Thessaly comes once it is
   for (const id of chain.slice(0, chain.indexOf('l_vesper'))) p.quests[id] = { s: 'done', n: 1 };
   check('Chapter 2: before the Tear, Ilse is home and Thessaly is not yet', w.npcHere('ilse') && !w.npcHere('thessaly'));
@@ -6896,7 +6896,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
 // (1.7) the journal's story so far: every part opens on a quest that exists, in story order
 {
   const { STORY_SO_FAR, QUESTS } = await import('../src/sim/story.js');
-  check('Story so far (1.7): every part opens on a real quest, and it reads from Haven to the end of Act III (1.11.5)', STORY_SO_FAR.every((s) => !s.after || QUESTS[s.after]) && STORY_SO_FAR[0].title === 'Haven' && STORY_SO_FAR[STORY_SO_FAR.length - 1].after === 'l3_maelis' && STORY_SO_FAR.filter((s) => /where the story stands/.test(s.text)).length === 1 && /where the story stands/.test(STORY_SO_FAR[STORY_SO_FAR.length - 1].text), STORY_SO_FAR.length + ' parts');
+  check('Story so far (1.7): every part opens on a real quest, and it reads from Haven to the end of Act III (1.11.5)', STORY_SO_FAR.every((s) => !s.after || QUESTS[s.after]) && STORY_SO_FAR[0].title === 'Haven' && STORY_SO_FAR[STORY_SO_FAR.length - 1].after === 'l4_first' && STORY_SO_FAR.filter((s) => /where the story stands/.test(s.text)).length === 1 && /where the story stands/.test(STORY_SO_FAR[STORY_SO_FAR.length - 1].text), STORY_SO_FAR.length + ' parts');
 }
 // (1.8) skill indicators: by default only the skills you aim show one; a spin or a skill you switch on casts at once
 {

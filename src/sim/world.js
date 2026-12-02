@@ -189,7 +189,7 @@ function nmOpen(save) {
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.11.5) Story bosses that wait in their rooms for you (their scene plays as you arrive). */
-const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer']);
+const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer', 'orison']);
 /** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
 const KEEP_AUTO = { wait: 8 };
 
@@ -5025,7 +5025,7 @@ export class World {
       if (P.dead || dist(P.x, P.z, e.x, e.z) > (A.reach || 30)) continue;
       const at = this.pastAt(P, A.lag || 1.6);
       const c = this.clampToArena(at.x, at.z, A.radius || 1.5);
-      this.falls.push({ x: c.x, z: c.z, r: A.radius || 1.5, t: 0, dur: A.fall || 0.9, dmg: A.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: A.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(A.fall || 0.9) / 4, footfall: true });
+      this.falls.push({ x: c.x, z: c.z, r: A.radius || 1.5, t: 0, dur: A.fall || 0.9, dmg: A.dmg * e.dmgMult, level: e.level, srcId: e.id, tele: null, pool: null, fx: A.fx || null, lock: 0, need: e.animusNeed || 0, blowPct: nightmareBlow(A.fall || 0.9) / 5, footfall: true });
     }
   }
 
@@ -5896,7 +5896,7 @@ export class World {
         // (1.10) the Loom: a thread woven onto a skill
         hit = true;
         st.n = 1;
-      } else if ((kind === 'pattern' && g.pattern) || (kind === 'mend' && g.mend)) {
+      } else if ((kind === 'pattern' && g.pattern && (g.pattern === true || (data || 0) >= g.pattern)) || (kind === 'mend' && g.mend)) { // (Act IV) `pattern: 4`: one on all four skills
         // (1.11) a Pattern on; a thread mended
         hit = true;
         st.n = 1;
@@ -8210,7 +8210,8 @@ export class World {
     this.recalcMods();
     this.emit('threadWoven', { id, slot, k: t.k, r: t.r });
     this.questEvent('weave');
-    if (Object.values(this.mods.patterns || {}).some((n) => n >= 2)) this.questEvent('pattern'); // (1.11)
+    const most = Math.max(0, ...Object.values(this.mods.patterns || {}));
+    if (most >= 2) this.questEvent('pattern', most); // (1.11); (Act IV) how big: 2 or 4
   }
   loomUnweave(id) {
     const p = this.player;
@@ -8300,7 +8301,7 @@ export class World {
     const M = this.map && MAPS[this.map.id];
     const nmBoss = e.def.boss && this.worldTier() === NIGHTMARE_TIER && p.loom && p.loom.open;
     if (e.type === 'regent' || e.type === 'threadbearer') { this.giveSkein(SKEIN_DROP.regent * (e.type === 'threadbearer' ? 2 : 1), e.x, e.z); this.giveThread('regent', e.x, e.z); return; } // (1.11) Thread-Bearer: twice the Skeins
-    if (e.type === 'clockless') { this.giveSkein(SKEIN_DROP.regent, e.x, e.z); this.giveThread('regent', e.x, e.z); return; } // (1.11)
+    if (e.type === 'clockless' || e.type === 'orison') { this.giveSkein(SKEIN_DROP.regent, e.x, e.z); this.giveThread('regent', e.x, e.z); return; } // (1.11); (Act IV) Orison
     if (e.type === 'seneschal') { this.giveSkein(SKEIN_DROP.boss, e.x, e.z); this.giveThread('boss', e.x, e.z); return; }
     if (nmBoss) { this.giveSkein(SKEIN_DROP.nightmare, e.x, e.z); this.giveThread('nightmare', e.x, e.z); return; }
     if (!M || !M.act2) return;

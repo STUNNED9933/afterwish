@@ -253,6 +253,23 @@ const CASES = {
     rest: `Parry the restart, or Step inside it.`,
     tips: [`Stolen Step: parry the restart, or V.`, `Due: parryable, steals gauge.`, `Leash from 80%.`, `Fivefold from 60%, Ashfall from 35%.`],
   },
+  remembered: {
+    lore: `People of Votum's last day who have started to move again, and remember only one thing: where you walked.`,
+    rest: `Where you were a moment ago, it strikes. Keep moving on; never double back.`,
+    tips: [`Like a Thrall, with your own footsteps.`],
+  },
+  uncalled: {
+    lore: `Things from behind the woman in white and gold, coming through where she has started to tire. Nobody called them.`,
+    rest: `Parry the cuts. When it vanishes, it comes back behind you.`,
+    tips: [`Like Caelum's Veiled, from the other side of the wall.`],
+  },
+  orison: {
+    seen: `At the far end of the Loosening, unfolding out of the light like a letter: a faceless thing with a great many hands.`,
+    hints: [`For a while, wherever you stood a moment ago, something falls: keep moving on.`, `Below 70% its hands open in a spiral of parryable shots.`, `Below 45% the floor bows in a ring: close in is safe.`],
+    lore: `Orison, the First Through: the first thing from behind the queen to arrive whole. The old books' word for a prayer.`,
+    rest: `Keep walking, parry the spiral, close in for the ring.`,
+    tips: [`Again: Footfalls, for 6 s.`, `Amen: a spiral, from 70%.`, `Kneel: a ring, from 45%.`, `Remember: two Remembered.`],
+  },
   lookback: {
     seen: `Behind the watchtower's wards, where the air folds: something vast, and an eye-shaped absence where its face should be.`,
     hints: [`The ward is a ring: close in is safe.`, `Its gaze is a cross of four wide lines.`, `Below 60% the ground forgets itself under you; keep moving.`],
@@ -538,7 +555,7 @@ export const GROUPS = [
   { title: 'Caelum', sub: 'the Granted', ids: ['answered', 'cantor', 'thurifer', 'colossus', 'veiled', 'wishmote', 'ianitor', 'arbiter', 'desiderium', 'fiat'] },
   { title: 'Those who wait', ids: ['boss', 'boss2', 'boss3', 'herald'] },
   { title: 'Lacuna', sub: "Sorrel's notes", ids: ['ashwolf', 'thornhog', 'cairn', 'thrall', 'acolyte', 'cairnlord', 'vesper', 'circlekeeper', 'ashmother', 'ondra', 'lookback'] }, // (1.7) Chapter 2, (1.8) and Beyond's
-  { title: 'The Pale Keep', sub: 'and the Seam', ids: ['unwoven', 'courtier', 'spindle', 'inkwraith', 'clerk', 'seneschal', 'regent', 'stilled', 'hourglass', 'clockless', 'threadbearer'] }, // (1.11.3) Acts II and III
+  { title: 'The Pale Keep', sub: 'and the Seam', ids: ['unwoven', 'courtier', 'spindle', 'inkwraith', 'clerk', 'seneschal', 'regent', 'stilled', 'hourglass', 'clockless', 'threadbearer', 'remembered', 'uncalled', 'orison'] }, // (1.11.3) Acts II and III; (Act IV)
   // The six Primordials. The note under the name shows once one of the five below the Starwell is met.
   { title: 'Arcana Mundi', sub: 'the secrets of the world', ids: ['asker', 'cinder', 'undertow', 'rootmother', 'choir', 'stillness'],
     note: 'Six of them. The star was only the one that fell.', noteAfter: ['cinder', 'undertow', 'rootmother', 'choir', 'stillness'] },

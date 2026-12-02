@@ -109,6 +109,10 @@ export const CREATURES = {
   stilled: { model: 'e_husk', height: 1.95, tint: 0xd8cfc0, glow: [0.22, 0.16, 0.06] },
   hourglass: { model: 'e_hourglass', height: 2.7, dark: 0.8, kinds: { sand: 'cast' } }, // its own model (Tripo run 46856455673)
   clockless: { model: 'b_clockless', height: 4.4, dark: 0.75, kinds: { around: 'cast', line: 'cast', scatter: 'cast', stillring: 'cast', held: 'cast', sweep: 'slash' } }, // its own model (Tripo run 46856455673)
+  // (Act IV, act-iv branch) stand-ins until their own models
+  remembered: { model: 'e_husk', height: 1.95, tint: 0xe8e0f0, glow: [0.2, 0.14, 0.32] },
+  uncalled: { model: 'e_veiled', height: 2.2, tint: 0x1a1420, glow: [0.3, 0.22, 0.04] },
+  orison: { model: 'b_choir', height: 4.0, tint: 0x2a2030, glow: [0.34, 0.26, 0.06] },
   threadbearer: { model: 'l_maelis', height: 2.25, glow: [0.22, 0.14, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', fan: 'cast', stolen: 'cast', due: 'cast', leash: 'cast', fivefold: 'cast', ashfall: 'cast', lunge: 'cast', leap: 'cast' } },
 };
 /** Haven's people. */

@@ -916,6 +916,35 @@ ENEMIES.threadbearer.attacks = [
 ENEMIES.clockless.cunning = 0.5;
 ENEMIES.threadbearer.cunning = 0.95;
 
+// (Act IV, on the act-iv branch: docs/design/chapter-2-act-iv.md) The Loosening: the Seam's held moment starting to
+// move. The Remembered walk where you walked (Footfalls); the Uncalled come through from behind the queen; Orison, the
+// First Through, is the first thing from there to arrive whole.
+const LOOSE = (a) => ({ ...a, fx: 'gold', chill: undefined });
+Object.assign(ENEMIES, {
+  remembered: LIKE('thrall', { name: 'Remembered', look: { scale: 1.0, colors: [0xe8e0f0, 0xb08aff] }, hp: 140, exp: 26, drop: 0.34 }),
+  uncalled: LIKE('veiled', { name: 'Uncalled', look: { scale: 1.1, colors: [0x14101a, 0xf2d68a] }, hp: 150, exp: 28, drop: 0.36 }),
+});
+ENEMIES.remembered.attacks = [
+  ...ENEMIES.remembered.attacks.map(LOOSE),
+  // a short trail of your own steps, a moment behind you: keep moving on
+  { name: 'steps', shape: 'footfalls', trigger: 12, windup: 0.5, recover: 0.6, dmg: 20, parryable: false, lockAt: 0, dur: 2.4, every: 0.5, lag: 1.4, fall: 0.9, radius: 1.3, reach: 14, cd: 10, fx: 'gold' },
+];
+ENEMIES.uncalled.attacks = ENEMIES.uncalled.attacks.map(LOOSE);
+Object.assign(ENEMIES, {
+  // Orison, the First Through: something from behind the queen, made of every prayer anyone ever said there. It
+  // repeats you: where you have been, it falls.
+  orison: L_BOSS('Orison', 'the First Through', [0x14101a, 0xf2d68a, 0xb08aff], 15500, { radius: 1.3, height: 3.6, speed: 3.1 }),
+});
+ENEMIES.orison.attacks = [
+  ...BOSS_BASE({ size: 1.2, pace: 0.85, dmg: 42, slam: 8, shots: 12, spread: 2.0, shotSpeed: 15 }).map(LOOSE),
+  { name: 'again', shape: 'footfalls', trigger: 24, windup: 0.7, recover: 0.6, dmg: 40, parryable: false, lockAt: 0, dur: 6, every: 0.45, lag: 1.6, fall: 0.9, radius: 1.6, cd: 11, fx: 'gold' },
+  { name: 'amen', shape: 'spiral', trigger: 18, windup: 1.0, recover: 2.6, dmg: 16, parryable: true, lockAt: 0, arms: 5, every: 0.28, turn: 0.15, dur: 3.2, speed: 8, life: 3.6, cd: 12, hpBelow: 0.7, fx: 'gold' },
+  { name: 'kneel', shape: 'ring', trigger: 11, radius: 11, inner: 4, windup: 1.2, recover: 1.1, dmg: 54, parryable: false, lockAt: 0, cd: 9, fx: 'gold', hpBelow: 0.45 },
+  CALL('remember', { summon: { type: 'remembered', count: 2, max: 4 }, cd: 20 }),
+  ...CHASE_KIT({ size: 1.2, pace: 0.85, dmg: 42 }),
+];
+ENEMIES.orison.cunning = 0.6;
+
 // New Game+ (0.45): the Unmade wears your old face. It fights with your old class's moves, and in its
 // later phases with the wish's own (the same as Maren's). These are kits only: the boss is still boss3.
 const WISH_LATE = ENEMIES.boss3.attacks.filter((a) => a.phase >= 2);

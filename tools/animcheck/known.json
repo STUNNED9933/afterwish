@@ -1,3 +1,20 @@
 [
-  { "model": "hero_statue", "clip": "slash", "check": "tear", "why": "the Seraph's wings fold through each other for a moment in its leap (slash 1.6-2.8 s); small, waiting on a remake of k_statue" }
+  {
+    "model": "hero_statue",
+    "clip": "slash",
+    "check": "tear",
+    "why": "the Seraph's wings fold through each other for a moment in its leap (slash 1.6-2.8 s); small, waiting on a remake of k_statue"
+  },
+  {
+    "model": "e_hourglass",
+    "clip": "idle",
+    "check": "float",
+    "why": "not hovering: its feet are thick stone blocks and the foot bones sit high inside them, so the bones read as off the ground (checked frame by frame, 2 Dec 2026)"
+  },
+  {
+    "model": "e_hourglass",
+    "clip": "walk",
+    "check": "float",
+    "why": "not hovering: its feet are thick stone blocks and the foot bones sit high inside them, so the bones read as off the ground (checked frame by frame, 2 Dec 2026)"
+  }
 ]

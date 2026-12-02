@@ -38,6 +38,9 @@ with sync_playwright() as pw:
     pg.route('http://game.local/**', handle)
     pg.goto('http://game.local/index.html'); pg.wait_for_timeout(2500)
     pg.click('#btn-explore'); pg.wait_for_timeout(4000)
+    # (1.11.8) a level-1 bot on level-100 maps was knocked out between its health top-ups, and a knocked-out hero
+    # can't use a waystone: "standing on it opened nothing" on the Lacuna maps was that. Nothing hurts the bot now.
+    pg.evaluate("() => { const w = game.world; w.hitPlayer = () => 'none'; w.hitPlayerCore = () => 'none'; w.takeDamage = () => 0; }")
     ev = pg.evaluate
     def screen_text(): return ev("() => [...document.querySelectorAll('section.screen:not(.hidden), #hud')].map((e) => e.innerText).join(' | ')")
     def check_text(ctx):

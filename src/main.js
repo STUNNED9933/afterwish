@@ -26,7 +26,6 @@ import { Sfx } from './audio.js';
 import { Voice } from './voice.js'; // (0.99)
 import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
-import { DETAIL_HINT } from './ui/detail.js';
 import { MAPS, MAP_IDS, waygateName } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
 import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
@@ -968,6 +967,7 @@ function start(hot = {}) {
     return k ? `${k.toUpperCase()} or Enter` : 'Enter';
   }
   /** The Waygate's endgame part (0.26): the world tier and Echo Rifts. */
+  let nmAbout = false; // (1.12.9) Nightmare's card, closed until "What's Nightmare?" (so the tabs stay near the top)
   function renderEndgame(root) {
     const p = world.player;
     const lead = !(net && net.role === 'client') || !!(net && net.server); // (0.55.2) on the server, everyone leads themselves
@@ -984,7 +984,14 @@ function start(hot = {}) {
       root.appendChild(d);
     };
     if (p.tierMax >= 2) {
-      sub('World tier');
+      // (1.12.9) Difficulty: its own block above the Waygate's tabs (whichever world you look at), I to V and Nightmare
+      // in one row; Nightmare's card behind "What's Nightmare?"
+      const block = document.createElement('div');
+      block.className = 'tier-block';
+      root.appendChild(block);
+      const outer = root;
+      root = block;
+      sub('Difficulty');
       const row = document.createElement('div');
       row.className = 'tier-row';
       const cur = myTier();
@@ -1006,8 +1013,30 @@ function start(hot = {}) {
       // (1.9.25) World Tier VI: Nightmare. Its own button and a card that says what it is, what it pays, and how to open it
       {
         const open = p.tierMax >= NIGHTMARE_TIER, on = cur === NIGHTMARE_TIER, T = TIERS[NIGHTMARE_TIER], V = TIERS[MAX_TIER];
+        const shown = nmAbout;
+        {
+          // (1.12.9) Nightmare in the same row as I to V
+          const nb = document.createElement('button');
+          nb.type = 'button';
+          nb.className = 'ghost tiny tier-nm' + (on ? ' on' : '');
+          nb.textContent = 'Nightmare';
+          nb.disabled = !open || !lead;
+          nb.title = open ? 'The hardest difficulty: fought alone, and it grows to match you' : 'Beat The Unmade on tier V to open Nightmare';
+          nb.addEventListener('click', () => {
+            applyNow({ type: 'setTier', tier: NIGHTMARE_TIER });
+            if (net && net.server) p.worldTier = NIGHTMARE_TIER;
+            renderTravel();
+          });
+          row.appendChild(nb);
+          const about = document.createElement('button');
+          about.type = 'button';
+          about.className = 'link-btn nm-about';
+          about.textContent = shown ? "Hide Nightmare's card ▴" : "What's Nightmare? ▾";
+          about.addEventListener('click', () => { nmAbout = !shown; renderTravel(); });
+          row.appendChild(about);
+        }
         const card = document.createElement('div');
-        card.className = 'nm-card' + (on ? ' on' : '') + (open ? '' : ' locked');
+        card.className = 'nm-card' + (on ? ' on' : '') + (open ? '' : ' locked') + (shown ? '' : ' hidden');
         const got = STICKERS.filter((S) => S.boss && hasSticker(p, S.id)).length, all = STICKERS.filter((S) => S.boss).length;
         const wk = huntWeek(Date.now());
         const done = p.hunts && p.hunts.week === wk ? p.hunts.done : [];
@@ -1023,8 +1052,8 @@ function start(hot = {}) {
           return `<tr><th>${label}</th><td>${Math.round(secs / 60)} min</td><td>${e == null ? 'once it has your measure' : e < 0.01 ? 'under 0.01' : e}</td></tr>`;
         };
         const partied = (world.heroes && world.heroes.length > 1 && !(net && net.server)) || !!(net && net.roster && net.roster.party && net.roster.party.members && net.roster.party.members.length > 1);
-        card.innerHTML = `<div class="nm-head"><span class="nm-num">VI</span><div><b>Nightmare</b><small>World Tier VI${on ? ' · you are on it' : open ? '' : ' · locked'}</small></div></div>
-          <p class="nm-lede x-simple">The hardest tier: <b>fought alone</b>, and every enemy grows to match you, so nothing is ever easy. Bosses are long fights that pay <b>Eternity Essence</b>, the real prize. ${DETAIL_HINT}</p>
+        card.innerHTML = `<div class="nm-head"><span class="nm-num">☾</span><div><b>Nightmare</b><small>${on ? 'You are on it' : open ? 'Open to you' : 'Locked'}</small></div></div>
+          <p class="nm-lede x-simple">The hardest tier: <b>fought alone</b>, and every enemy grows to match you, so nothing is ever easy. Bosses are long fights that pay <b>Eternity Essence</b>, the real prize.</p>
           <p class="nm-lede x-detail">The world at its worst, <b>fought alone</b>, and never an easy fight, because <b>it scales with you</b>. Every enemy starts at <b>${x(T.hp, V.hp)} tier V's health and damage</b>, then rises to match you: however hard you hit, nothing falls to a single blow, and the more health you have, the harder they hit. Every blow takes <b>at least 20% of your max health</b> (50% for a long wind-up) before armor, so dodge and parry.</p>
           <p class="nm-lede x-detail"><b>Bosses are a long fight for every class, sized to you.</b> The game measures how much damage you do a second, on bosses and on everything else (the second never below part of the first). A boss lasts its fight at your pace, in ${NIGHTMARE_FIGHT.bars} bars (step away and it only heals the bar it's on); the first one you meet takes your measure for ${NIGHTMARE_FIGHT.calib} seconds. Everything else takes at least ${NIGHTMARE_FIGHT.mob} seconds of your damage (${NIGHTMARE_FIGHT.elite} for an elite): never a one-shot, and each pays more EXP the more health that gives it (a hundred times the health, ten times the EXP). A boss pays as much Eternity Essence as its damage would on the Zenith's Granted, so the harder you hit, the more you earn a minute. They feint and strike early, and answer only to you: if anyone joins you they withdraw, and in a party the world is tier V.</p>
           <table class="nm-bosses"><thead><tr><th></th><th>Lasts</th><th>Pays you (Essence)</th></tr></thead><tbody>${bossRow('boss', 'A boss')}${bossRow('final', 'The Unmade, The Asker')}${bossRow('primordial', 'A Primordial')}${bossRow('granted', 'One of the Granted')}</tbody></table>
@@ -1047,7 +1076,8 @@ function start(hot = {}) {
         card.appendChild(go);
         root.appendChild(card);
       }
-      note(lead ? 'Every map out in the world uses this tier. Beat The Unmade on your highest tier to open the next.' : 'The party leader picks the world tier.');
+      note(lead ? 'Every map out in the world uses this difficulty. Beat The Unmade on your highest one to open the next.' : 'The party leader picks the difficulty.');
+      root = outer;
     }
     sub('Echo Rift');
     if (!(p.bossKills.boss > 0)) {
@@ -1313,8 +1343,10 @@ function start(hot = {}) {
   // (1.12.6) The Waygate in tabs, one per part of the world (Lacuna, the world below, the Deep, Caelum): it opens on
   // the part you're standing in (from Haven, the last one you looked at), and in each, the maps one of your quests
   // needs you on come first. It was one long scroll, with Lacuna at the very bottom.
-  const TRAVEL_REGIONS = [['lacuna', 'Lacuna'], ['world', 'The World'], ['deep', 'The Deep'], ['caelum', 'Caelum']];
-  let travelTab = (() => { try { return localStorage.getItem('afterwish-travel-tab') || ''; } catch { return ''; } })();
+  // (1.12.9) The first tab is the world the gate stands in (Votum's gates open on Votum, Lacuna's on Lacuna); the
+  // others follow in the order the story opens them. More worlds join this list in their turn.
+  const TRAVEL_REGIONS = [['world', 'Votum'], ['deep', 'The Deep'], ['caelum', 'Caelum'], ['lacuna', 'Lacuna']];
+  let travelTab = '';
   let travelTabAt = null; // (a tab picked on this map, at this gate, wins over the map's own region)
   const regionOfMap = (id) => { const m = MAPS[id]; return !m ? 'world' : m.lacuna ? 'lacuna' : m.deep ? 'deep' : CAELUM.maps[id] ? 'caelum' : 'world'; };
   /** Which maps your active quests need you on: { mapId: [quest names] }. */
@@ -1360,12 +1392,16 @@ function start(hot = {}) {
         if (!b) return;
         travelTab = b.dataset.region;
         travelTabAt = `${world.map.id}|${travelStone}`;
-        try { localStorage.setItem('afterwish-travel-tab', travelTab); } catch {}
         applyTravelTabs();
       });
     }
+    // (1.12.9) difficulty first (it's every world's), then the tabs
+    card.querySelectorAll(':scope > .tier-block').forEach((x) => x.remove()); // (the last time's)
+    const tb = $('travel-here').querySelector('.tier-block');
+    if (tb) bar.before(tb);
     const els = [...card.querySelectorAll('[data-region]:not(.travel-tab)')];
-    const regions = TRAVEL_REGIONS.filter(([r]) => els.some((e) => e.dataset.region === r));
+    const homeR = regionOfMap(world.map.id);
+    const regions = TRAVEL_REGIONS.filter(([r]) => els.some((e) => e.dataset.region === r)).sort((a, b) => (b[0] === homeR) - (a[0] === homeR));
     card.classList.toggle('tabbed', regions.length >= 2); // (the "Lacuna · Chapter 2" heading is the tab's name then)
     if (regions.length < 2) {
       bar.innerHTML = '';
@@ -1374,10 +1410,9 @@ function start(hot = {}) {
       return;
     }
     const has = (r) => regions.some(([x]) => x === r);
-    const here = regionOfMap(world.map.id);
     const picked = travelTabAt === `${world.map.id}|${travelStone}` && has(travelTab);
-    // on a map out in a region, that region; in Haven (or anywhere else), the last tab you looked at, else Lacuna
-    const tab = picked ? travelTab : (here !== 'world' || !world.map.safe) && has(here) ? here : has(travelTab) ? travelTab : has('lacuna') ? 'lacuna' : regions[0][0];
+    // the world this gate stands in, unless you picked another tab at this gate
+    const tab = picked ? travelTab : has(homeR) ? homeR : regions[0][0];
     const quests = (r) => els.filter((e) => e.dataset.region === r && e.dataset.quest).length;
     bar.classList.remove('hidden');
     bar.innerHTML = regions.map(([r, name]) => `<button type="button" class="travel-tab${r === tab ? ' on' : ''}" data-region="${r}">${name}${quests(r) ? ` <i title="Maps your quests need you on">◆ ${quests(r)}</i>` : ''}</button>`).join('');
@@ -1388,6 +1423,7 @@ function start(hot = {}) {
     if (travelGate) {
       const bar = $('travel-tabs');
       if (bar) bar.classList.add('hidden');
+      document.querySelectorAll('.travel-card > .tier-block').forEach((x) => x.remove());
       return renderCrossing(travelGate);
     }
     renderTravelBody();
@@ -1414,7 +1450,7 @@ function start(hot = {}) {
     $('travel-desc').textContent = travelStone != null
       ? (world.party || (net && net.role === 'client') ? 'Jump to another waystone on this map (just you), or take the whole party to another map.' : 'Jump to another waystone on this map, or travel to another map.')
       : MAPS[world.map.id] && MAPS[world.map.id].lacuna
-        ? "Lacuna's Waygate opens on Lacuna first. Haven and the world below are a tab away. ◆ marks a map one of your quests needs you on."
+        ? "Lacuna's Waygate opens on Lacuna first. Haven and Votum are a tab away. ◆ marks a map one of your quests needs you on."
         : 'The Waygate reaches any map you have walked into. Maps you have not found yet stay locked: get there on foot through the portals first. ◆ marks a map one of your quests needs you on.';
     if (stones.length) {
       const h = document.createElement('p');
@@ -1453,7 +1489,7 @@ function start(hot = {}) {
       // (1.12.6) the world tier and the Echo Rift are the world below's: in its tab
       const before = here.children.length;
       renderEndgame(here);
-      [...here.children].slice(before).forEach((c) => { c.dataset.region = 'world'; });
+      [...here.children].slice(before).forEach((c) => { if (!c.classList.contains('tier-block')) c.dataset.region = 'world'; }); // (1.12.9) difficulty above every tab
     }
     if (MAPS[world.map.id] && MAPS[world.map.id].lacuna && travelStone == null) {
       // (1.7) from Lacuna's Waygate: home to Haven

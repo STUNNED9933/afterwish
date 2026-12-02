@@ -1927,6 +1927,24 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const hp0 = p.hp;
     w.hitEnemy(e, 1000, { basic: true, source: 'basic', canCrit: false });
     check('Reflective: a basic attack comes back at you', p.hp < hp0);
+    {
+      // (1.12.9) however hard and fast you hit, a mirror sends back at most a tenth of your health a second
+      const e2 = dummy(w, 8);
+      e2.elite = ['reflective'];
+      run(w, 1.2);
+      p.hp = p.stats.maxHp;
+      p.reflectAt = undefined; // (a fresh second: the archer swung at it while we waited)
+      const back = () => w.events.filter((ev) => ev.type === 'damage' && ev.reflected).reduce((t, ev) => t + ev.amount, 0); // (lifesteal heals it straight back, so count what came back)
+      w.events.length = 0;
+      for (let i = 0; i < 10; i++) w.hitEnemy(e2, 1e6, { basic: true, source: 'basic', canCrit: false });
+      const once = back();
+      w.events.length = 0;
+      w.time += 1.01;
+      w.hitEnemy(e2, 1e6, { basic: true, source: 'basic', canCrit: false });
+      const later = back();
+      check('Reflective (1.12.9): ten huge basic hits in a second send back at most 10% of max health, and more the next second', once > 0 && once <= Math.floor(p.stats.maxHp * 0.1) && later > 0, `${once} of ${p.stats.maxHp}, then ${later}`);
+      p.hp = hp0;
+    }
     w.hitEnemy(e, 10, { source: 'q', canCrit: false });
     check('Reflective: one ability hit cracks the mirror', e.mirrorCracks === 1 && !(e.mirrorT > 0));
     w.hitEnemy(e, 10, { source: 'w', canCrit: false });

@@ -12443,8 +12443,12 @@ export class World {
       else this.emit('mirrorCrack', { id: e.id, x: e.x, z: e.z });
     }
     if (opts.basic && !opts.gale && e.elite && e.elite.includes('reflective') && !(e.mirrorT > 0) && !p.dead && dmg > 0) {
-      // Reflective elites: a fifth of a basic attack comes back (abilities are safe). Never fatal.
-      const back = Math.min(Math.round(dmg * 0.2), Math.floor(p.hp) - 1);
+      // Reflective elites: a fifth of a basic attack comes back (abilities are safe). Never fatal. (1.12.9) And never
+      // more than a tenth of your health in any one second: fast hits used to take a hero to 1 at once.
+      if (!(this.time - (p.reflectAt ?? -9) < 1)) { p.reflectAt = this.time; p.reflectSum = 0; }
+      const room = Math.max(0, Math.floor(p.stats.maxHp * 0.1) - (p.reflectSum || 0));
+      const back = Math.min(Math.round(dmg * 0.2), Math.floor(p.hp) - 1, room);
+      if (back > 0) p.reflectSum = (p.reflectSum || 0) + back;
       if (back > 0) {
         p.hp -= back;
         this.emit('damage', { who: 'player', x: p.x, z: p.z, amount: back, reflected: true });

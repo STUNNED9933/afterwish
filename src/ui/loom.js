@@ -1,7 +1,6 @@
 // (1.10) The Loom: a tab in the gear window (docs/design/chapter-2-act-ii.md). Lengthen Dimension Step with Skeins,
 // weave Threads onto Q W E R, unravel the ones you won't use.
 import { RARITIES } from '../sim/items.js';
-import { DETAIL_HINT } from './detail.js';
 import { STEP, stepCost, stepSecs, stepSecsText, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums, PATTERNS, patternCounts, MEND, MEND_MAX } from '../sim/loom.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -97,7 +96,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
       ${ui.mend.length ? '<button type="button" class="ghost tiny" id="lm-mend-clear">Clear</button>' : ''}</div>`;
   const lowR = [0, 1, 2, 3, 4, 5].filter((r) => sorted.some((t) => t.r <= r && !woven.has(t.id) && !t.lock));
   root.innerHTML = `
-    <div class="lm-top"><h3>The Loom</h3>${DETAIL_HINT}<span class="lm-skein"><b>${(p.skein || 0).toLocaleString()}</b> Skeins</span></div>
+    <div class="lm-top"><h3>The Loom</h3><span class="lm-skein"><b>${(p.skein || 0).toLocaleString()}</b> Skeins</span></div>
     <p class="setting-desc"><span class="x-detail">Technique remembered, not power given. </span>Weave Threads onto your skills, and spend Skeins to lengthen Dimension Step.<span class="x-detail"> Skeins come from the Pale Keep's foes, Act II's bosses, Nightmare bosses, and Threads you unravel.</span></p>
     <div class="lm-step">
       <div class="lm-step-h"><b>Dimension Step</b> <span class="lm-lv">Level ${lv} <small>of ${L.cap}${L.cap < STEP.max ? ` (${STEP.max} later)` : ''}</small></span></div>

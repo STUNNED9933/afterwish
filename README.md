@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Waygates by world, difficulty up top (1.12.9)
+
+- **The Waygate's first tab is the world it stands in.** Haven's Waygate opens on **Votum** (the tab that was "The World"), and Lacuna's on Lacuna. The other worlds follow in the order the story opens them.
+- **Difficulty has its own row**, above the tabs: I to V and **Nightmare** side by side, with no "World Tier VI". Nightmare's card opens with *What's Nightmare?* and closes again.
+- **Detailed can always go back to Simple.** The switch is in the head of the Gear window and the Waygate. Before, it vanished once you switched, as it sat inside the simple text.
+- **Reflective elites** send back at most 10% of your max health a second. Fast attacks used to take you to 1 at once.
+
 ### Simple or detailed (1.12.8)
 
 - **Explanations: Simple or Detailed** (Settings → Display). Simple, the default, says what you need to play. Detailed adds every number and rule. Either way, **hold Shift** in any window to see the detailed version for a moment, or click the *Simple · Shift for more* switch on a panel to flip it.

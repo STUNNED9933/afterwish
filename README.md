@@ -160,6 +160,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Parties that last, a look of its own (1.13.0)
+
+- **Parties last.** Changing class or going offline keeps your place: you're back in your party when you return. Only *Leave the party* takes you out. Your party is listed in the players panel (<kbd>O</kbd>), offline members too. The **leader** invites, can *Remove* someone and can *Make leader* someone else. While the leader is away, the first member online acts for them. (The server keeps parties in memory, so a server restart still ends them.)
+- **Name tags.** Your name and title show over you as well as over others when you have company. *Settings → Name tags* (names and titles, names only, or off), or click **Names** at the top of the screen. Near a living boss they shrink, fade and drop their titles.
+- **Enemy health you can read.** Taller bars with a light edge, a brighter red, quarter marks, and a white trail that shows the damage you just did. Elites, rares, bosses and everything on Nightmare also show how much is left as a number.
+- **Cosmetics with presence.**
+  - **Weapon glows** shine brighter, each with an aura of its own kind: fire glows throw sparks, spore glows drift motes, void glows spiral wisps, frost glows drop glints, and star and gold glows twinkle.
+  - **The Royal Mantle** has an ermine collar, a double gold hem and a crest. It follows your chest as you move and hangs clear of your back and legs, so you no longer show through it.
+  - **Four walking companions**: the Hearth Pup (level 25), the Ember Fox (World Tier III), the Frost Hare (World Tier IV, it hops) and Mossback the tortoise (be reborn once).
+  - **Try on** lasts until you stop or leave the Cosmetics tab, instead of 12 seconds.
+  - **Plain:** with it on, a chosen look says *chosen · hidden*, and *Wear* asks whether to turn Plain off. Before, it silently turned into *Take off*.
+- **A look of its own.** Panels are night blue with a little starlight, a gold hairline and corner work. The main buttons are gold and the rest are night glass. Hovering lifts a button and sweeps light across it.
+- **Sounds.** A soft tick on hover and a warmer click. Each class has its own sound when picked: steel for the Warrior, a bowstring for the Archer, two blades for the Rogue, a chime for the Mage.
+- The *Delete character* button is readable again (it was red on red).
+
 ### Waygates by world, difficulty up top (1.12.9)
 
 - **The Waygate's first tab is the world it stands in.** Haven's Waygate opens on **Votum** (the tab that was "The World"), and Lacuna's on Lacuna. The other worlds follow in the order the story opens them.

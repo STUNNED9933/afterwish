@@ -1,0 +1,138 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-02T22:07:46.625Z",
+ "jobs": [
+  {
+   "id": "land_greenwood",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"43ee5c08-99b4",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"576fc705-5b8d"
+   ],
+   "size": "2K",
+   "task": "ba1e5cb1-4694-4ae1-8553-13082811e70d",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "land_haven_frost",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"5eba719d-a539",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"b490e1d4-bf13"
+   ],
+   "size": "2K",
+   "task": "89b56a77-0ff0-4d0a-88df-b7b7a8a9b837",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "land_sunmere",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"b8f9495c-adab",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"a61bdba0-7930"
+   ],
+   "size": "2K",
+   "task": "84ca9521-847a-47d8-bb18-e9768cb8801c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "dark_fallen_throne",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"007a8e09-f984",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"62df3589-a109"
+   ],
+   "size": "2K",
+   "task": "8e060e0c-da8d-424e-b1ba-4fc72ea9dc76",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "dark_husks",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"bbef18ec-cb68",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"a0f5516c-b4d7"
+   ],
+   "size": "2K",
+   "task": "5ca5c4cf-e2b2-4685-a633-ad2aed433ced",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "npc_wren",
+   "path": "/generation/image-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"5a289300-c210",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"f5fc88dc-acf0"
+   ],
+   "size": "2K",
+   "task": "f1dc8843-fe1a-476e-ac5f-b261d36f5829",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "npc_rowan",
+   "path": "/generation/image-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"5e56bae7-66a1",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"3f2e582c-adf6"
+   ],
+   "size": "2K",
+   "task": "d059cd04-34cd-4e46-adac-86d59898c97e",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "heroes_four",
+   "path": "/generation/image-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"0009a1df-d8a6",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"29fc5ead-7464"
+   ],
+   "size": "2K",
+   "task": "427f3e61-2dff-41ae-8c9b-31a1abd79d83",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "land_haven_frost_hr",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"ccd7846c-8f73",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"7d6be113-bb47"
+   ],
+   "size": "2K",
+   "task": "8d53b027-69e0-4380-86b7-059f57fc4cbc",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "dark_fallen_throne_hr",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"4f538841-9b9a",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"e00dfca2-d617"
+   ],
+   "size": "2K",
+   "task": "5129e37c-4dac-42d4-b4a4-1e9d846fa582",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "npc_rowan_hr",
+   "path": "/generation/image-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"5875466f-8364",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"ed8de40d-2e7f"
+   ],
+   "size": "2K",
+   "task": "85850861-d1fd-4240-a12a-f4bac2e46587",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

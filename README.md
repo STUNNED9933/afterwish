@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### V tells you why, and the story so far reaches Act III (1.11.5)
+
+- **"Hold V" only shows where V's surge actually reaches.** In a Breach, meteor or shrine, the event line said "hold V" anywhere on the map. But the surge only reaches about 30 m past the event, and further off V did nothing at all. Now the line says how much closer to get, and pressing V out of reach says how far away the event is.
+- **Pressing V before Dimension Step's gauge is full says how charged it is,** instead of doing nothing.
+- **The journal's Story so far now tells Acts II and III** in plain words: the Pale Keep, the Regent of Ash, the Seam, and the last moment.
+- **Talking to someone lists a reward waiting first, then the main story, then side stories, then repeatables.** A new act's quest no longer sits under every older side story.
+
 ### The casebook reaches the Pale Keep (1.11.4)
 
 - **The casebook has a new page group, *The Pale Keep*,** for Acts II and III: the Unwoven, Courtiers, Spindle Knights, Ink-Wraiths and Drowned Clerks; the Stilled and Hourglass Sentinels; and the Seneschal, Maelis (both fights) and the Clockless, with hints and tips like every other boss.

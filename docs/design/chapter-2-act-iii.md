@@ -111,3 +111,16 @@ Everything above is in, with these changes found while building and testing it:
   the Thread-Bearer fight). Before, it said "so nothing she loved could be taken", which meant the wish still held.
   Maelis's "My mother's floor" in the Pale Keep is now "A queen's floor": the keep is Maren's, not the Quintaines'.
 
+### After release (1.11.1 to 1.11.7, the same evening)
+- **The Clockless's hand on the floor** (1.11.3): it sweeps round once between ticks, so the tick can be seen coming.
+  Its late still ring is held too (a ring of marks on the tick). The ash in the Seam's air hangs, barely moving.
+- **Stickers for the Seneschal, Maelis (twice) and the Clockless** (1.11.3). A Nightmare win only counts (record,
+  jobs) for a boss with a sticker, and Act II's bosses had none.
+- **Casebook pages** for every Act II and III foe, and **boss lines** (1.11.4).
+- **Boss scenes in the boss's room** (1.11.6). The four story bosses wait (state `waiting`) until a hero comes within
+  9 m or strikes them, so their scene isn't read under attack. Arriving in the Seam and the Last Moment now plays
+  its scene (they had no trigger).
+- **V explains itself** (1.11.1, 1.11.5): a tap a second apart always surges (a rounding bug refused every other
+  tap); out of a surge's reach, it says how far; before the gauge is full, how charged it is.
+- **Footfalls** (1.11.2): built and tested for Act IV, not on any foe yet (docs/design/chapter-2-act-iv.md).
+

@@ -1,0 +1,66 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-02T22:48:52.258Z",
+ "jobs": [
+  {
+   "id": "npc_wren",
+   "path": "/generation/image-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"a847edb0-bb70",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"f2da5084-05e3"
+   ],
+   "size": "2K",
+   "task": "ed9fae22-ed45-40de-8357-a5c7c7d81491",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "heroes_four",
+   "path": "/generation/image-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"5d229950-90eb",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"5423b87d-7c56"
+   ],
+   "size": "2K",
+   "task": "97fcccfd-5710-4555-be76-4e674b416d19",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "land_starwell",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"e6aa4146-e92e",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"a636000f-eaac"
+   ],
+   "size": "2K",
+   "task": "3ebfb351-fe9b-49e4-9df6-c93fb38dbf0b",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "land_brightwater",
+   "path": "/generation/text-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"d6289a42-13e2",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"5bf51658-2379"
+   ],
+   "size": "2K",
+   "task": "ccb73285-4be9-4b31-b9ef-ad462d0b42d3",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "npc_bram",
+   "path": "/generation/image-to-image",
+   "sizeErr": [
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"729a3a4e-9aad",
+    "400 {\"code\":1004,\"status\":\"error\",\"message\":\"invalid size for seedream: total pixels below minimum\",\"suggestion\":\"Refer to the API documentation for parameter requirements\",\"request_id\":\"3eb5209d-8dee"
+   ],
+   "size": "2K",
+   "task": "a9504e38-bccc-413b-9068-2314be68dd2b",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

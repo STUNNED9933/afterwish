@@ -1,0 +1,117 @@
+{
+  "id": "b_orison",
+  "prompt": "Orison, the First Through, a tall slender faceless figure wrapped in long ivory and pale violet prayer cloths, its smooth blank oval head bowed slightly, many pairs of pale slender hands folded together in prayer down the front of its body and along its arms, thin gold threads wound loosely around its wrists, a soft gold halo ring behind its head, standing upright in T-pose, arms straight out to the sides, both legs straight and slightly apart, feet flat on the ground, open empty hands, no weapon. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and solemn rather than gory, no blood, ivory, pale violet and soft gold",
+  "started": "2026-12-02T13:18:03.071Z",
+  "creditsBefore": 3110,
+  "steps": {
+    "model": {
+      "task": "e312c89d-d2bc-47c7-9340-3aa5cfe58293",
+      "result": {
+        "task_id": "e312c89d-d2bc-47c7-9340-3aa5cfe58293",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/b_orison/1-model/tripo-out/orison-the-first-through-a-tall-e312c89d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_orison/1-model/tripo-out/orison-the-first-through-a-tall-e312c89d/model.glb",
+        "preview": "out/models/b_orison/1-model/tripo-out/orison-the-first-through-a-tall-e312c89d/preview.png"
+      }
+    },
+    "check": {
+      "task": "ede9d196-0752-4309-a48b-3224a49d8a42",
+      "result": {
+        "task_id": "ede9d196-0752-4309-a48b-3224a49d8a42",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/b_orison/2-check/tripo-out/rig-check-ede9d196",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "72db36e1-c22c-4963-8bee-9f9c80bd74dd",
+      "rigType": "biped",
+      "result": {
+        "task_id": "72db36e1-c22c-4963-8bee-9f9c80bd74dd",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/b_orison/3-rig/tripo-out/rig-72db36e1",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_orison/3-rig/tripo-out/rig-72db36e1/model.glb",
+        "preview": "out/models/b_orison/3-rig/tripo-out/rig-72db36e1/preview.png"
+      }
+    },
+    "animations": [
+      {
+        "task": "0fc5dad3-c06c-4997-a345-927696abea65",
+        "presets": [
+          "preset:biped:idle",
+          "preset:biped:walk",
+          "preset:biped:slash",
+          "preset:biped:chop",
+          "preset:biped:cast_a_spell"
+        ],
+        "result": {
+          "task_id": "0fc5dad3-c06c-4997-a345-927696abea65",
+          "type": "animate_retarget",
+          "status": "success",
+          "credits_consumed": 50,
+          "output_dir": "out/models/b_orison/4-anim-1/tripo-out/retarget-0fc5dad3",
+          "files": [
+            "model.glb"
+          ],
+          "model_file": "out/models/b_orison/4-anim-1/tripo-out/retarget-0fc5dad3/model.glb"
+        }
+      },
+      {
+        "task": "5a73a8a1-b75e-47b0-9938-db2ce6dc3fe8",
+        "presets": [
+          "preset:biped:hit_to_body_01",
+          "preset:biped:fall",
+          "preset:biped:angry_02"
+        ],
+        "result": {
+          "task_id": "5a73a8a1-b75e-47b0-9938-db2ce6dc3fe8",
+          "type": "animate_retarget",
+          "status": "success",
+          "credits_consumed": 30,
+          "output_dir": "out/models/b_orison/4-anim-2/tripo-out/retarget-2-5a73a8a1",
+          "files": [
+            "model.glb"
+          ],
+          "model_file": "out/models/b_orison/4-anim-2/tripo-out/retarget-2-5a73a8a1/model.glb"
+        }
+      }
+    ]
+  },
+  "creditsAfter": 2975,
+  "creditsUsed": 135,
+  "finished": "2026-12-02T13:19:51.888Z",
+  "files": [
+    "1-model/tripo-out/orison-the-first-through-a-tall-e312c89d/generated_image.jpeg",
+    "1-model/tripo-out/orison-the-first-through-a-tall-e312c89d/model.glb",
+    "1-model/tripo-out/orison-the-first-through-a-tall-e312c89d/preview.png",
+    "1-model/tripo-out/orison-the-first-through-a-tall-e312c89d/rendered_image.webp",
+    "1-model/tripo-out/orison-the-first-through-a-tall-e312c89d/task.json",
+    "2-check/tripo-out/rig-check-ede9d196/task.json",
+    "3-rig/tripo-out/rig-72db36e1/model.glb",
+    "3-rig/tripo-out/rig-72db36e1/preview.png",
+    "3-rig/tripo-out/rig-72db36e1/rendered_image.webp",
+    "3-rig/tripo-out/rig-72db36e1/task.json",
+    "4-anim-1/tripo-out/retarget-0fc5dad3/model.glb",
+    "4-anim-1/tripo-out/retarget-0fc5dad3/task.json",
+    "4-anim-2/tripo-out/retarget-2-5a73a8a1/model.glb",
+    "4-anim-2/tripo-out/retarget-2-5a73a8a1/task.json",
+    "manifest.json"
+  ]
+}

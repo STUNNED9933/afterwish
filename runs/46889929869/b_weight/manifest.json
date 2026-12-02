@@ -1,0 +1,117 @@
+{
+  "id": "b_weight",
+  "prompt": "The Weight, a huge hunched faceless giant made of grey smoke-like stone and countless pale hands pressed outward all over its body as if pushing through a wall, a dark hollow where its face should be with a faint dull gold glow deep inside, a heavy cloak of tattered grey veils, long arms ending in large stone hands, standing upright in T-pose, arms straight out to the sides, both legs straight and apart, feet flat on the ground, open empty hands, no weapon. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and solemn rather than gory, no blood, ash grey, deep shadow and dull gold",
+  "started": "2026-12-02T13:19:51.889Z",
+  "creditsBefore": 2975,
+  "steps": {
+    "model": {
+      "task": "6619f1df-8155-424c-bce6-a54baf578fce",
+      "result": {
+        "task_id": "6619f1df-8155-424c-bce6-a54baf578fce",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/b_weight/1-model/tripo-out/the-weight-a-huge-hunched-facele-6619f1df",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_weight/1-model/tripo-out/the-weight-a-huge-hunched-facele-6619f1df/model.glb",
+        "preview": "out/models/b_weight/1-model/tripo-out/the-weight-a-huge-hunched-facele-6619f1df/preview.png"
+      }
+    },
+    "check": {
+      "task": "b7a3d8b0-1c26-4540-a4e7-cdd941248106",
+      "result": {
+        "task_id": "b7a3d8b0-1c26-4540-a4e7-cdd941248106",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/b_weight/2-check/tripo-out/rig-check-2-b7a3d8b0",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "87f7603e-2ea0-428b-8f28-ab794c8af22d",
+      "rigType": "biped",
+      "result": {
+        "task_id": "87f7603e-2ea0-428b-8f28-ab794c8af22d",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/b_weight/3-rig/tripo-out/rig-2-87f7603e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/b_weight/3-rig/tripo-out/rig-2-87f7603e/model.glb",
+        "preview": "out/models/b_weight/3-rig/tripo-out/rig-2-87f7603e/preview.png"
+      }
+    },
+    "animations": [
+      {
+        "task": "df147b20-d03b-4445-9a64-988670d4fd9d",
+        "presets": [
+          "preset:biped:idle",
+          "preset:biped:walk",
+          "preset:biped:slash",
+          "preset:biped:chop",
+          "preset:biped:cast_a_spell"
+        ],
+        "result": {
+          "task_id": "df147b20-d03b-4445-9a64-988670d4fd9d",
+          "type": "animate_retarget",
+          "status": "success",
+          "credits_consumed": 50,
+          "output_dir": "out/models/b_weight/4-anim-1/tripo-out/retarget-3-df147b20",
+          "files": [
+            "model.glb"
+          ],
+          "model_file": "out/models/b_weight/4-anim-1/tripo-out/retarget-3-df147b20/model.glb"
+        }
+      },
+      {
+        "task": "23733d78-c417-4dff-9301-f6920ed86006",
+        "presets": [
+          "preset:biped:hit_to_body_01",
+          "preset:biped:fall",
+          "preset:biped:angry_02"
+        ],
+        "result": {
+          "task_id": "23733d78-c417-4dff-9301-f6920ed86006",
+          "type": "animate_retarget",
+          "status": "success",
+          "credits_consumed": 30,
+          "output_dir": "out/models/b_weight/4-anim-2/tripo-out/retarget-4-23733d78",
+          "files": [
+            "model.glb"
+          ],
+          "model_file": "out/models/b_weight/4-anim-2/tripo-out/retarget-4-23733d78/model.glb"
+        }
+      }
+    ]
+  },
+  "creditsAfter": 2840,
+  "creditsUsed": 135,
+  "finished": "2026-12-02T13:23:35.639Z",
+  "files": [
+    "1-model/tripo-out/the-weight-a-huge-hunched-facele-6619f1df/generated_image.jpeg",
+    "1-model/tripo-out/the-weight-a-huge-hunched-facele-6619f1df/model.glb",
+    "1-model/tripo-out/the-weight-a-huge-hunched-facele-6619f1df/preview.png",
+    "1-model/tripo-out/the-weight-a-huge-hunched-facele-6619f1df/rendered_image.webp",
+    "1-model/tripo-out/the-weight-a-huge-hunched-facele-6619f1df/task.json",
+    "2-check/tripo-out/rig-check-2-b7a3d8b0/task.json",
+    "3-rig/tripo-out/rig-2-87f7603e/model.glb",
+    "3-rig/tripo-out/rig-2-87f7603e/preview.png",
+    "3-rig/tripo-out/rig-2-87f7603e/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-87f7603e/task.json",
+    "4-anim-1/tripo-out/retarget-3-df147b20/model.glb",
+    "4-anim-1/tripo-out/retarget-3-df147b20/task.json",
+    "4-anim-2/tripo-out/retarget-4-23733d78/model.glb",
+    "4-anim-2/tripo-out/retarget-4-23733d78/task.json",
+    "manifest.json"
+  ]
+}

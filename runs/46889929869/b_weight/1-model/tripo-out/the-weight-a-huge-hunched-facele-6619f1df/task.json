@@ -1,0 +1,32 @@
+{
+  "task_id": "6619f1df-8155-424c-bce6-a54baf578fce",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "The Weight, a huge hunched faceless giant made of grey smoke-like stone and countless pale hands pressed outward all over its body as if pushing through a wall, a dark hollow where its face should be with a faint dull gold glow deep inside, a heavy cloak of tattered grey veils, long arms ending in large stone hands, standing upright in T-pose, arms straight out to the sides, both legs straight and apart, feet flat on the ground, open empty hands, no weapon. dark fairy-tale fantasy game boss, full body, clean readable silhouette, stylised-realistic, hand-painted PBR-style textures, eerie and solemn rather than gory, no blood, ash grey, deep shadow and dull gold",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 12000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-02T13:19:53.596598Z",
+  "completed_at": "2026-12-02T13:21:26.584392Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

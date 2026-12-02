@@ -504,7 +504,7 @@ Object.assign(BOSS_LINES, {
   regent: {
     due: 'That\'s mine now.',
     leash: 'Hold still.',
-    unspun: 'My mother\'s floor. Mind your step.',
+    unspun: 'A queen\'s floor. Mind your step.',
     fivefold: 'Five points. Count them.',
     knights: 'Knights.',
     low: 'They laughed too. At first.',
@@ -1224,7 +1224,7 @@ Object.assign(MOMENTS, {
   "l3_clockless:start": [["", "It turns towards you without turning, the way a clock face is always facing you."], ["", "No hands. No numbers. Only the sound: tick. And around you, on the floor, small lights begin to fill."], ["juni", "Don't watch its arms! Watch the floor! One... two... three..."], ["juni", "And right after it ticks, hit it! It has to wind itself back up, and it can't do anything while it does!"]],
   "l3_clockless:ready": [["", "The Clockless stops between two ticks. Its brass face cracks down the middle, quietly, like ice on a pond."], ["", "And all across the Seam, faintly, the other clocks start again."], ["juni", "Do you hear that? DO YOU HEAR THAT?"], ["ilse", "We hear it, Juni. We hear it."]],
   "arrive:lastmoment": [["", "The last held moment of all is very quiet. The ash here doesn't hang. It shines."], ["", "At the far end, a woman in white and gold stands with her eyes shut and both hands raised, as if holding shut a door the size of the sky."]],
-  "l3_maelis:start": [["", "Maelis stands between you and the woman in white and gold, winding your thread round and round her finger."], ["", "\"Do you know what this is? It's the Step. Your Step. With it I can walk between seconds.\" She smiles. \"I've been practising.\""], ["", "\"She's held this moment for longer than anyone remembers, so nothing she loved could be taken. Not even you.\" Maelis lifts her hand. \"Let's see how you like being held.\""]],
+  "l3_maelis:start": [["", "Maelis stands between you and the woman in white and gold, winding your thread round and round her finger."], ["", "\"Do you know what this is? It's the Step. Your Step. With it I can walk between seconds.\" She smiles. \"I've been practising.\""], ["", "\"The wish is long gone, you know. You gave it back. She's held this moment anyway, longer than anyone remembers, with nothing but her own two hands.\" Maelis lifts her hand. \"Let's see how you like being held.\""]],
   "l3_maelis:ready": [["", "Maelis stumbles. Your thread slips off her finger and comes back to you like a sigh: into your chest, warm, and the strings you walk go further than ever."], ["", "She looks past you at the woman in white and gold, and something on her face gives way. \"I only wanted them to stop laughing,\" she says, very quietly."], ["", "Then she steps backwards into the held light, and is still."], ["", "The woman in white and gold doesn't open her eyes. But her hands, very slightly, relax."], ["", "She is still waiting."]],
 });
 NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l3_through", "The Seam, then. I've stopped asking if you're sure. I'm just asking if you've eaten. Have you eaten? What do you need?"], ["l3_maelis", "You've got your Step back. You're standing like you again. I keep noticing. What do you need?"]]];

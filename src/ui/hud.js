@@ -1,4 +1,5 @@
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
+import { titleOf } from '../sim/titles.js';
 import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
@@ -1552,10 +1553,24 @@ export class Hud {
     }
   }
 
-  /** Name, level and health over each party member. */
+  /**
+   * Name, level and health over each party member. (1.12.10) And over you, your name and title (no bar: yours is
+   * below). Name tags: 'all' (names and titles), 'names', or 'off' (just the health bars), from Settings or the
+   * Names chip in the server bar; near a living boss they shrink and fade, and the titles go, so the fight reads.
+   */
   updateAllies(world, renderer) {
     if (!this.allyTags) this.allyTags = new Map();
     const list = world.mode === 'explore' && world.allies ? world.allies().slice() : [];
+    const tagMode = this.nameTags || 'all';
+    document.body.dataset.tags = tagMode;
+    const me = world.player;
+    if (world.mode === 'explore' && list.length && tagMode !== 'off' && !me.dead && renderer.heroGroup) {
+      // (1.12.10) your own, so you see what others see over you (only with company: alone it would just be clutter)
+      const g = renderer.heroGroup();
+      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: me.level, title: titleOf(me) || undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1 });
+    }
+    const bossNear = list.length > 0 && world.enemies.some((e) => e.def.boss && !e.dead && Math.hypot(e.x - me.x, e.z - me.z) < 30);
+    document.body.classList.toggle('tags-bossing', bossNear);
     // (0.81) the Wishkeep's heroes, and (when hurt or in a Tide) its buildings, with the same plates
     for (const tr of world.troops || []) list.push({ pid: 'troop:' + tr.id, name: tr.name, level: `level ${tr.lvl}`, dead: !!tr.dead, hp: tr.hp, maxHp: tr.maxHp, x: tr.x, z: tr.z, troop: true, color: tr.rar ? RARITIES[tr.rar].color : null }); // (0.82) in their rarity's colour
     const night = world.tide && world.tide.state === 'on';
@@ -1571,6 +1586,7 @@ export class Hud {
         el.className = 'ally-tag';
         el.innerHTML = '<i></i><b></b><div class="abar"><div class="afill"></div></div>';
         if (a.troop) el.classList.add('troop');
+        if (a.mine) el.classList.add('mine');
         if (a.build) el.classList.add('build');
         this.worldUi.appendChild(el);
         t = { el, name: el.querySelector('b'), title: el.querySelector('i'), fill: el.querySelector('.afill'), key: '', tkey: null };
@@ -1592,7 +1608,7 @@ export class Hud {
       }
       t.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, a.hp / a.maxHp))})`;
       // (0.82.6) over the model as it is drawn (it glides between updates), not where it is headed
-      const v = !a.build && renderer.allyViews && renderer.allyViews.get(a.pid);
+      const v = !a.build && !a.mine && renderer.allyViews && renderer.allyViews.get(a.pid);
       const at = v && v.model.group.visible ? v.model.group.position : a;
       const s = renderer.project(at.x, a.y || 2.9, at.z);
       t.el.style.visibility = s.visible ? '' : 'hidden'; // (0.85) nothing behind the camera, over the shoulder
@@ -1645,6 +1661,7 @@ export class Hud {
 
   /** "Room K7QXM · 3 players", top of the screen, while in a room. */
   setRoom(info) {
+    this.roomInfo = info;
     const el = $('room-badge');
     el.classList.toggle('hidden', !info);
     document.body.classList.toggle('in-room', !!info);
@@ -1653,7 +1670,7 @@ export class Hud {
     const html = info.alone
       ? `Playing alone · <b>online</b>${ping}` // (0.57.1) your online character, a Haven of your own
       : info.server
-      ? `Server world <b>${info.code}</b> · ${info.players} online${ping} · <span class="rb-players" title="Everyone on this world (press O)"><kbd>O</kbd> players</span> · <kbd>Enter</kbd> chat`
+      ? `Server world <b>${info.code}</b> · ${info.players} online${ping} · <span class="rb-players" title="Everyone on this world (press O)"><kbd>O</kbd> players</span> · <kbd>Enter</kbd> chat · <button type="button" class="rb-names" title="Name tags over other players: click to change">Names: ${{ all: 'on', names: 'no titles', off: 'off' }[this.nameTags || 'all']}</button>`
       : `Room <b>${info.code}</b> · ${info.players} player${info.players === 1 ? '' : 's'}${info.host ? ' · hosting' : ''}${ping}`;
     if (el.innerHTML !== html) el.innerHTML = html;
   }

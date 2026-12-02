@@ -3901,6 +3901,7 @@ function start(hot = {}) {
     let welcome;
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
+      hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
       welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
@@ -4093,6 +4094,7 @@ function start(hot = {}) {
     } else if (msg.t === 'inspect') {
       showInspect(msg); // (0.62)
     } else if (msg.t === 'roster') {
+      hud.myName = ((msg.players || []).find((pl) => pl.pid === net.pid) || {}).name || hud.myName; // (1.12.10) your own name tag
       net.roster = msg;
       net.champs = new Map((msg.players || []).filter((pl) => pl.champ > 0).map((pl) => [pl.pid, pl.champ])); // (1.9.35)
       updateRoomBadge();
@@ -5062,8 +5064,8 @@ function start(hot = {}) {
     storeSettings(settings);
   });
   $('mp-name').addEventListener('input', () => { const n = $('mp-name').value.trim().slice(0, 16); if (n) $('title-hero-name').value = n; });
-  $('room-badge').addEventListener('click', async () => {
-    if (!net) return;
+  $('room-badge').addEventListener('click', async (e) => {
+    if (!net || e.target.closest('.rb-names')) return; // (1.12.10) the Names chip has its own click
     if (net.server) return togglePlayers(); // (0.55) the server world has no code to share: show who is on
     try {
       await navigator.clipboard.writeText(net.code);
@@ -5810,6 +5812,25 @@ function start(hot = {}) {
     settings.detail = settings.detail === 'full' ? 'simple' : 'full';
     storeSettings(settings);
     applyDetail();
+  });
+  // (1.12.10) name tags over other players: Settings, or the Names chip in the server bar (it cycles)
+  const applyTags = () => {
+    hud.nameTags = ['all', 'names', 'off'].includes(settings.nameTags) ? settings.nameTags : 'all';
+    $('name-tags').value = hud.nameTags;
+    hud.roomStamp = '';
+  };
+  applyTags();
+  $('name-tags').addEventListener('change', (e) => {
+    settings.nameTags = e.target.value;
+    storeSettings(settings);
+    applyTags();
+  });
+  $('room-badge').addEventListener('click', (e) => {
+    if (!e.target.closest('.rb-names')) return;
+    settings.nameTags = { all: 'names', names: 'off', off: 'all' }[hud.nameTags] || 'all';
+    storeSettings(settings);
+    applyTags();
+    hud.setRoom(hud.roomInfo);
   });
   const peek = (on) => document.body.classList.toggle('detail-peek', on);
   window.addEventListener('keydown', (e) => { if (e.key === 'Shift') peek(true); });

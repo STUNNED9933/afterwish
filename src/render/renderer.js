@@ -1423,6 +1423,11 @@ export class Renderer {
   }
 
   /** World point -> screen pixels (for health bars and floating text). */
+  /** (1.12.10) Where your own hero is drawn (smoothed), for your name tag. */
+  heroGroup() {
+    return this.hero && this.hero.group && this.hero.group.visible ? this.hero.group.position : null;
+  }
+
   project(x, y, z) {
     const v = this.tmpV.set(x, y + heightAt(x, z), z).project(this.camera); // (1.8) over the hills
     return { x: (v.x * 0.5 + 0.5) * this.width, y: (-v.y * 0.5 + 0.5) * this.height, visible: v.z < 1 };

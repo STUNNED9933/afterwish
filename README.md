@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A version bump (1.11.9)
+
+- No change to play. This makes every open page pick up the newest build: two changes after 1.11.8 (the performance changes listed there, and groundwork for Act IV) went out under the same version number.
+
 ### The Step past 50 costs less (1.11.8)
 
 - **Smoother on modest computers:** the Stolen Step's grey filter only exists while it shows, and on Low and Very low graphics the HUD buttons no longer blur what's behind them.

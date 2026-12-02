@@ -824,7 +824,7 @@ ENEMIES.circlekeeper.attacks = [
 ];
 
 
-// (1.10) Chapter 2, Act II: the Pale Keep (docs/design/chapter-2-act-ii.md). The court the wish still holds, made of
+// (1.10) Chapter 2, Act II: the Pale Keep (docs/design/chapter-2-act-ii.md). The court still held in Votum's last day (by Maren, not the wish: see chapter-2-act-iii.md), made of
 // white thread and coming apart; the Unbound who followed the Hounds in; the Drowned Archive's ink; and two bosses with
 // the Act's new tricks: tethers (a thread binds you: run it to breaking, or cut it with V), the unravelling floor (a
 // lattice: half the tiles burn, then the other half), and gauge theft (a parryable blow that takes a quarter of your

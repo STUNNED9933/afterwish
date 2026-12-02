@@ -188,7 +188,7 @@ const CASES = {
   },
   // (1.11.3) Chapter 2, Acts II and III: the Pale Keep, the Drowned Archive and the Seam
   unwoven: {
-    lore: `The Pale Keep's court, still held by the wish: people made of white thread, coming apart a little more every time they move.`,
+    lore: `The Pale Keep's court, still held in their last day long after the wish let go: people made of white thread, coming apart a little more every time they move.`,
     more: `Ilse watched one try to do up a button it doesn't have any more. For an hour.`,
     rest: `A moment after one falls, it comes apart in a burst of thread: step away from it.`,
     tips: [`Like Asterfell's Glassbound, in white thread.`, `Now and then one drops a thread for the Loom.`],

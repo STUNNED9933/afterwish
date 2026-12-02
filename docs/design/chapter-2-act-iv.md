@@ -111,7 +111,7 @@ in the end of the acts (like many popular series)." So the act answers one quest
   - Where she went: when the light comes back she is gone, and nobody saw her go. Juni heard someone laugh softly.
   - Where Maelis went: her footprints lead to where the queen stood, and stop.
   - What is behind the wall: Maelis says "It isn't a god behind there. It's a question. Whoever answers it first..."
-    and is caught mid-word. The Weight is never named past that, never seen whole, and only goes back through.
+    and is caught mid-sentence. The Weight is never named past that, never seen whole, and only goes back through.
   - Your name: spoken, never shown. You can never quite say it back.
   - A new page in the archive's locked case. Thessaly won't read it aloud.
   - The painting in the Pale Keep: the baby is back in her arms, its face turned away.

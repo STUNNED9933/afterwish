@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Act IV, read again (1.12.3)
+
+- Juni's *Footsteps* now sends you to the Loosening, where the Remembered actually are (it said the Seam).
+- Corve's *The First Through* describes Orison right: things fall where you were standing, it doesn't stand there itself.
+- Maelis stops in the middle of a sentence, not "the middle of the word".
+
 ### Slams you can feel (1.12.2)
 
 - **The Lacuna:** knocking a beast into a tree, rock, wall or barrel has a proper slam again: "Slam!", a shake, a thud, and the coach counts it as learnt. Since 1.5.1 it had shared a name with a skill's ground slam, so all of that was skipped (and it drew a broken ring instead).

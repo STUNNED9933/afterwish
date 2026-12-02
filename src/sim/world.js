@@ -11890,7 +11890,7 @@ export class World {
     if (this.mode !== 'explore' || this.trial) return;
     const pct = this.doomPct();
     for (const e of this.enemies) {
-      if (!e.def.boss || e.dead || e.state === 'spawn' || !e.aggro || e.returning || e.trial) continue; // (0.98: the Eternal trial's foe has its own ways)
+      if (!e.def.boss || e.dead || e.state === 'spawn' || e.state === 'waiting' || !e.aggro || e.returning || e.trial) continue; // (0.98: the Eternal trial's foe has its own ways; 1.11.11: a story boss waiting for you Dooms no one)
       const near = this.heroes.filter((h) => !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) <= DOOM.range);
       if (!near.length) continue;
       if (e.remnant) this.stepRemnant(e, near, dt); // each Remnant's own mechanic (0.31)

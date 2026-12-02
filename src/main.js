@@ -186,7 +186,7 @@ function start(hot = {}) {
   const GFX_STEPS = ['high', 'medium', 'low', 'lowest'];
   const GFX_NAMES = { high: 'High', medium: 'Medium', low: 'Low', lowest: 'Very low' };
   const gfx = { level: settings.graphics === 'auto' ? (softGPU ? 'lowest' : 'high') : settings.graphics, t: 0, frames: 0, warm: 3, drops: 0 };
-  renderer.setQuality(gfx.level);
+  renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
   if (softGPU) {
     const w = document.getElementById('gpu-warn');
     w.innerHTML = '<b>This browser is drawing the game without your graphics card</b>, so it will be slow. Turn on <b>hardware acceleration</b>: in Chrome, Settings → System → "Use graphics acceleration when available" (in Opera: Settings → Browser → System), then restart the browser. On a laptop, plug it in, and in Windows Settings → Display → Graphics, set the browser to High performance. (Until then, Auto graphics starts on Very low.)';
@@ -5639,7 +5639,7 @@ function start(hot = {}) {
     gfx.level = settings.graphics === 'auto' ? (softGPU ? 'lowest' : 'high') : settings.graphics;
     gfx.t = gfx.frames = gfx.drops = 0;
     gfx.warm = 3;
-    renderer.setQuality(gfx.level);
+    renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
     storeSettings(settings);
   });
 
@@ -7614,7 +7614,7 @@ function start(hot = {}) {
             gfx.level = GFX_STEPS[Math.min(GFX_STEPS.length - 1, GFX_STEPS.indexOf(gfx.level) + 1)];
             gfx.drops++;
             gfx.warm = 3;
-            renderer.setQuality(gfx.level);
+            renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
             hud.hint(`Graphics stepped down to ${GFX_NAMES[gfx.level]} for a smoother game (${Math.round(fps)} frames a second). Change it any time in the Menu.`, 6);
           } else gfx.drops = 3; // fast enough: stop checking
         }

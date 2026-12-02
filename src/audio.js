@@ -101,6 +101,7 @@ export class Sfx {
 
   tone(freq, dur, { type = 'sine', vol = 0.3, slide = 0, delay = 0, attack = 0.004, wet = 0, detune = 0 } = {}) {
     if (!this.ctx || !(freq > 0 && freq < 20000 && dur > 0 && vol > 0 && Number.isFinite(slide + delay + detune)) || !this.budget()) return; // (1.9.39) never a bad value in
+    if (vol > 0.03) this.lastPlay = performance.now(); // (1.12.10) so a button that has its own sound gets no second one
     const t = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -123,6 +124,7 @@ export class Sfx {
 
   noise(dur, { vol = 0.3, freq = 1200, type = 'lowpass', slide = 0, delay = 0, q = 0.8, wet = 0, attack = 0 } = {}) {
     if (!this.ctx || !(freq > 0 && freq < 20000 && dur > 0 && dur < 10 && vol > 0 && Number.isFinite(slide + delay + q)) || !this.budget()) return; // (1.9.39)
+    if (vol > 0.03) this.lastPlay = performance.now();
     const t = this.ctx.currentTime + delay;
     const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
     const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -644,7 +646,38 @@ export class Sfx {
     this.tone(1800, 0.3, { type: 'sine', vol: 0.14, delay: 0.08 });
   }
   ui() {
-    this.tone(880, 0.05, { type: 'sine', vol: 0.08 });
+    // (1.12.10) a button: a soft wooden tap under a little bell, warmer than the old beep
+    this.noise(0.03, { vol: 0.05, freq: 2200, type: 'bandpass', q: 1.4 });
+    this.tone(1320, 0.09, { type: 'sine', vol: 0.05, wet: 0.15 });
+    this.tone(660, 0.06, { type: 'triangle', vol: 0.04 });
+  }
+  /** (1.12.10) The pointer over a button: the faintest tick (at most one every 60 ms, so a sweep is not a rattle). */
+  uiHover() {
+    const now = performance.now();
+    if (now - (this.hoverAt || 0) < 60) return;
+    this.hoverAt = now;
+    this.tone(2400, 0.025, { type: 'sine', vol: 0.018 });
+  }
+  /** (1.12.10) A class picked: its own sound. Steel on steel, a bowstring, two blades, a chime. */
+  classPick(cls) {
+    if (cls === 'warrior') {
+      this.noise(0.12, { vol: 0.16, freq: 3200, type: 'bandpass', q: 2.5 });
+      for (const [f, v] of [[540, 0.09], [1210, 0.06], [1980, 0.04], [2870, 0.025]]) this.tone(f, 0.55, { type: 'sine', vol: v, wet: 0.35, detune: 6 });
+      this.tone(90, 0.18, { type: 'sine', vol: 0.12, slide: -30 });
+    } else if (cls === 'archer') {
+      this.tone(220, 0.32, { type: 'triangle', vol: 0.14, slide: -40 });
+      this.tone(440, 0.22, { type: 'sine', vol: 0.05, slide: -60 });
+      this.noise(0.05, { vol: 0.08, freq: 900, type: 'lowpass' });
+      this.noise(0.22, { vol: 0.05, freq: 3000, type: 'highpass', slide: -1800, delay: 0.05 }); // the arrow away
+    } else if (cls === 'rogue') {
+      for (const d of [0, 0.09]) {
+        this.noise(0.07, { vol: 0.1, freq: 5200, type: 'bandpass', q: 3, delay: d, slide: 1800 });
+        this.tone(3100 + d * 4000, 0.12, { type: 'sine', vol: 0.03, delay: d + 0.02, wet: 0.2 });
+      }
+    } else if (cls === 'mage') {
+      for (const [i, f] of [523.25, 783.99, 1046.5, 1567.98].entries()) this.tone(f, 0.7, { type: 'sine', vol: 0.06, delay: i * 0.055, wet: 0.5, detune: 4 });
+      this.noise(0.6, { vol: 0.025, freq: 6000, type: 'highpass', wet: 0.6 });
+    } else this.ui();
   }
   denied() {
     this.tone(160, 0.08, { type: 'square', vol: 0.05 });

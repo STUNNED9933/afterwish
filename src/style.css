@@ -2191,3 +2191,96 @@ body.tags-bossing .ally-tag.mine { display: none; }
 .cs-name i.hid { color: var(--muted); font-style: italic; }
 .cs-ask { position: sticky; top: 0; z-index: 6; margin: 8px 0; padding: 10px 12px; border: 1px solid #f0c45a; border-radius: 8px; background: rgba(36, 28, 10, 0.97); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); font-size: 14px; }
 .cs-ask-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* =========================================================================================================
+   (1.12.10) Starlit reliquary: Afterwish's own look. Night-blue panels lit by a little starlight, gold edges and
+   corner work for what you can press, wish-blue for focus. Hover gives a gold edge, a sweep of light and a lift;
+   pressing sinks it. All of it transforms, opacity and small paints: nothing that costs the game a frame.
+   ========================================================================================================= */
+:root {
+  --gold-hi: #f6dc94;
+  --gold-mid: #d9b062;
+  --gold-deep: #7a5a22;
+  --wish: #9fd6ff;
+  --panel-top: #161c2f;
+  --panel-bot: #0c1020;
+  --edge: rgba(233, 205, 140, 0.26);
+  --starfield: radial-gradient(1px 1px at 12% 18%, rgba(255, 245, 220, 0.5), transparent 60%), radial-gradient(1px 1px at 68% 9%, rgba(200, 225, 255, 0.45), transparent 60%), radial-gradient(1.5px 1.5px at 84% 62%, rgba(255, 235, 200, 0.35), transparent 60%), radial-gradient(1px 1px at 30% 78%, rgba(190, 215, 255, 0.4), transparent 60%), radial-gradient(1px 1px at 52% 44%, rgba(255, 255, 255, 0.25), transparent 60%);
+}
+
+/* panels: a deep gradient, a few stars, a gold hairline and corner brackets */
+.menu-card, .drawer, #players-panel, #inspect-panel {
+  background: var(--starfield), linear-gradient(180deg, var(--panel-top), var(--panel-bot));
+  border-color: var(--edge);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.07), inset 0 0 0 1px rgba(255, 255, 255, 0.02), 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.menu-card { position: relative; }
+.menu-card::before {
+  content: ''; position: absolute; inset: 6px; pointer-events: none; border-radius: 4px;
+  --c: rgba(233, 200, 130, 0.75);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) top left / 1px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) top right / 1px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) bottom left / 1px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) bottom right / 1px 16px no-repeat;
+}
+.drawer { border-left-color: rgba(233, 205, 140, 0.35); }
+.drawer-head h2, .menu-card h2 { background: linear-gradient(180deg, #fff6dc, var(--gold-hi) 55%, var(--gold-mid)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.drawer-head h2 .detail-hint, .menu-card h2 .detail-hint { -webkit-text-fill-color: initial; color: var(--muted); }
+.eyebrow { color: var(--gold-mid); text-shadow: 0 0 12px rgba(217, 176, 98, 0.25); }
+
+/* buttons: gold for the main thing, night glass for the rest; hover lifts them and sweeps light across */
+.primary, .ghost { position: relative; }
+.primary::after, .ghost::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%) no-repeat;
+  background-size: 260% 100%; background-position: 130% 0; opacity: 0; transition: background-position 0.5s ease, opacity 0.2s;
+}
+.primary:hover:not(:disabled)::after, .ghost:hover:not(:disabled)::after { opacity: 1; background-position: -30% 0; }
+.primary {
+  background: linear-gradient(180deg, #fff1c8 0%, var(--gold-hi) 38%, var(--gold-mid) 100%); color: #1c1408;
+  border: 1px solid rgba(255, 246, 214, 0.9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(122, 90, 34, 0.45), 0 2px 10px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.primary:hover:not(:disabled) { background: linear-gradient(180deg, #fff6dc 0%, #fbe3a2 38%, #e2bb6c 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -2px 0 rgba(122, 90, 34, 0.45), 0 0 22px rgba(246, 220, 148, 0.45), 0 4px 14px rgba(0, 0, 0, 0.4); transform: translateY(-1px); }
+.ghost {
+  background: linear-gradient(180deg, rgba(30, 38, 60, 0.55), rgba(14, 18, 32, 0.55)); border-color: rgba(233, 205, 140, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.ghost:hover:not(:disabled) { border-color: rgba(246, 220, 148, 0.75); color: #fff6dc; background: linear-gradient(180deg, rgba(48, 56, 84, 0.7), rgba(20, 24, 40, 0.7)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 14px rgba(246, 220, 148, 0.18); transform: translateY(-1px); }
+.ghost.danger:hover:not(:disabled), .ghost.warn:hover:not(:disabled) { border-color: #ff7a8a; color: #ffd0d6; box-shadow: 0 0 14px rgba(255, 90, 110, 0.25); }
+.primary:active:not(:disabled), .ghost:active:not(:disabled) { transform: translateY(1px) scale(0.985); transition-duration: 0.05s; }
+.hud-btn:hover:not(:disabled) { border-color: rgba(246, 220, 148, 0.7); transform: translateY(-1px); box-shadow: 0 0 14px rgba(246, 220, 148, 0.2); }
+.hud-btn { transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s; }
+
+/* rows and cards you can pick: a gold edge and a small lift */
+.travel-row, .cs-card, .inv-all-item { transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s, background-color 0.15s; }
+.travel-row:hover:not(:disabled), .cs-card:hover, .inv-all-item:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(246, 220, 148, 0.35), 0 6px 18px rgba(0, 0, 0, 0.35); }
+
+/* the class picker: each class lit in its own colour when chosen */
+#class-picker button { position: relative; transition: background-color 0.15s, color 0.15s, box-shadow 0.15s; }
+#class-picker button:hover { background: rgba(255, 255, 255, 0.05); }
+#class-picker button[aria-pressed="true"][data-cls="warrior"] { background: linear-gradient(180deg, rgba(255, 140, 90, 0.28), rgba(120, 30, 20, 0.35)); color: #ffd8c4; box-shadow: inset 0 -2px 0 #ff8a5a; }
+#class-picker button[aria-pressed="true"][data-cls="archer"] { background: linear-gradient(180deg, rgba(140, 220, 120, 0.25), rgba(30, 90, 40, 0.35)); color: #dcffd0; box-shadow: inset 0 -2px 0 #8fe07a; }
+#class-picker button[aria-pressed="true"][data-cls="rogue"] { background: linear-gradient(180deg, rgba(190, 130, 255, 0.26), rgba(60, 20, 100, 0.38)); color: #ecdcff; box-shadow: inset 0 -2px 0 #b98aff; }
+#class-picker button[aria-pressed="true"][data-cls="mage"] { background: linear-gradient(180deg, rgba(120, 200, 255, 0.26), rgba(20, 60, 120, 0.38)); color: #d8f0ff; box-shadow: inset 0 -2px 0 #7fd0ff; }
+
+/* fields: a gold edge when in use */
+select, input[type="text"], input[type="password"], input:not([type]) { border-color: rgba(233, 205, 140, 0.25); }
+select:focus, input:focus { border-color: var(--gold-hi); box-shadow: 0 0 0 2px rgba(246, 220, 148, 0.18); outline: none; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--wish); outline-offset: 2px; }
+
+/* thin gold scrollbars in panels */
+.drawer *, .menu-card, .menu-card * { scrollbar-width: thin; scrollbar-color: rgba(217, 176, 98, 0.45) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(217, 176, 98, 0.35); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(246, 220, 148, 0.6); }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .primary::after, .ghost::after { display: none; }
+  .primary:hover, .ghost:hover, .hud-btn:hover, .travel-row:hover, .cs-card:hover, .inv-all-item:hover { transform: none !important; }
+}
+/* (1.12.10) an outlined danger button stays outlined (button.danger's red fill is for the solid ones): red text on red was unreadable */
+button.ghost.danger { background: linear-gradient(180deg, rgba(70, 14, 24, 0.55), rgba(30, 8, 14, 0.55)); color: #ff9aa6; border-color: rgba(255, 90, 110, 0.45); }
+button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a; }

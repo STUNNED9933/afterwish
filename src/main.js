@@ -5423,7 +5423,11 @@ function start(hot = {}) {
     b.type = 'button';
     b.dataset.cls = id;
     b.textContent = CLASSES[id].name;
-    b.addEventListener('click', () => selectClass(id));
+    b.addEventListener('click', () => {
+      sfx.unlock && sfx.unlock();
+      sfx.classPick(id); // (1.12.10) each class its own sound
+      selectClass(id);
+    });
     $('class-picker').appendChild(b);
   }
 
@@ -5814,6 +5818,21 @@ function start(hot = {}) {
     storeSettings(settings);
     applyDetail();
   });
+  // (1.12.10) Buttons answer: the faintest tick as the pointer finds one, and a click when pressed (unless it plays a
+  // sound of its own: a class, a purchase, a level-up). Cheap: one listener each, the sounds are synthesised.
+  const UI_HOVER = 'button:not(:disabled), .travel-row, .cs-card, .inv-tab, .detail-hint, .tier-row button';
+  document.addEventListener('pointerover', (e) => {
+    const t = e.target.closest && e.target.closest(UI_HOVER);
+    if (!t || t.contains(e.relatedTarget)) return;
+    if (mode === 'play') return; // (not over the game itself)
+    sfx.uiHover();
+  }, { passive: true });
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('button:not(:disabled), .travel-row');
+    if (!t || t.dataset.sfx === 'none') return;
+    const at = performance.now();
+    setTimeout(() => { if (!((sfx.lastPlay || 0) >= at)) sfx.ui(); }, 0);
+  }, true);
   // (1.12.10) name tags over other players: Settings, or the Names chip in the server bar (it cycles)
   const applyTags = () => {
     hud.nameTags = ['all', 'names', 'off'].includes(settings.nameTags) ? settings.nameTags : 'all';

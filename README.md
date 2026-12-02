@@ -162,6 +162,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### A waiting boss Dooms no one (1.11.11)
 
+- **The Nightmare card says what bosses really drop.** It promised "double loot". In fact Chapter 1's bosses give half as much again from their hoard (less in the Deep), and only they have the better Immortal. Lacuna's bosses drop as on any tier. The card says so now, and adds that a longer Dimension Step earns more Essence an hour.
 - **Fixed: a story boss waiting in its room could still Doom you.** Bosses Doom anyone who stands idle within 26 m, and from World Tier II on a timer as well. You arrive in the Last Moment about 20 m from Maelis, so reading her scene could cost you a Doom. A boss that's waiting for you now casts nothing until the fight starts.
 
 ### Foes without a fall of their own go down properly (1.11.10)

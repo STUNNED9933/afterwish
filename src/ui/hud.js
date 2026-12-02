@@ -1,4 +1,5 @@
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
+const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
 import { titleOf } from '../sim/titles.js';
 import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
@@ -862,11 +863,14 @@ export class Hud {
       if (!bar) {
         const el = document.createElement('div');
         el.className = 'ebar';
-        const width = e.def.boss ? 90 : Math.round(34 + e.radius * 28);
+        const width = e.def.boss ? 110 : Math.round(44 + e.radius * 30); // (1.12.10) wider, to read at a glance
         el.style.width = width + 'px';
-        el.innerHTML = '<div class="fill"></div><div class="tag"></div><div class="lvl"></div><div class="patience"><i></i></div><div class="shieldfill"></div><div class="affix"></div>';
+        // (1.12.10) a white trail behind the fill shows the damage just done, draining a moment later; quarter marks;
+        // and for elites, rares, bosses and anything on Nightmare, how much is left as a number
+        el.innerHTML = '<div class="fill"></div><div class="tag"></div><div class="lvl"></div><div class="patience"><i></i></div><div class="shieldfill"></div><div class="affix"></div><div class="trail"></div><div class="ticks"></div><div class="pct"></div>';
         this.worldUi.appendChild(el);
-        bar = { el, fill: el.firstChild, tag: el.children[1], lvl: el.children[2], pat: el.children[3], shieldEl: el.children[4], affix: el.children[5], width, hp: -1, status: null, gap: null, patience: 1, shield: -1 };
+        bar = { el, fill: el.firstChild, tag: el.children[1], lvl: el.children[2], pat: el.children[3], shieldEl: el.children[4], affix: el.children[5], trail: el.children[6], pctEl: el.children[8], width, hp: -1, status: null, gap: null, patience: 1, shield: -1, pct: '' };
+        el.classList.toggle('boss', !!e.def.boss);
         // Elites: a gold frame and their modifiers by name.
         el.classList.toggle('elite', !!e.elite);
         bar.affix.textContent = e.elite ? e.elite.map((a) => AFFIXES[a].name).join(' · ') : '';
@@ -890,8 +894,19 @@ export class Hud {
       bar.el.style.visibility = s.visible ? '' : 'hidden'; // (0.85)
       bar.el.style.transform = `translate(${Math.round(s.x - bar.width / 2)}px, ${Math.round(s.y)}px)`;
       if (bar.hp !== e.hp) {
+        const k = Math.max(0, e.hp / e.maxHp);
+        bar.fill.style.transform = `scaleX(${k})`;
+        // the trail follows after a beat when hurt; at once when healed
+        if (e.hp > bar.hp) bar.trail.style.transition = 'none';
+        else bar.trail.style.transition = '';
+        bar.trail.style.transform = `scaleX(${k})`;
         bar.hp = e.hp;
-        bar.fill.style.transform = `scaleX(${Math.max(0, e.hp / e.maxHp)})`;
+        const showPct = e.elite || e.rare || e.def.boss || (world.worldTier && world.worldTier() === NIGHTMARE_TIER_HUD);
+        const pct = showPct ? `${k >= 0.995 ? 100 : k > 0 && k < 0.01 ? '<1' : Math.floor(k * 100)}%` : '';
+        if (pct !== bar.pct) {
+          bar.pct = pct;
+          bar.pctEl.textContent = pct;
+        }
       }
       const sh = e.shield > 0 && e.maxShield ? e.shield / e.maxShield : 0;
       if (sh !== bar.shield) {

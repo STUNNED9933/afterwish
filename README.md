@@ -162,6 +162,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### The Step past 50 costs less (1.11.8)
 
+- **Smoother on modest computers:** the Stolen Step's grey filter only exists while it shows, and on Low and Very low graphics the HUD buttons no longer blur what's behind them.
 - **The Step past level 50 costs much less.** Each level past 50 now costs 4% more than the last, instead of 10%. All of 50 to 75 is about 76,000 Skeins rather than 190,000: at a good pace in the Seam (*Stopped Clocks* again and again), about 13 hours rather than 32. Levels up to 50 cost the same as before.
 - **A boss that was waiting for you stirs** with a sound and a line when the fight starts, for everyone there.
 

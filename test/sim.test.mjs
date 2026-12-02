@@ -7945,4 +7945,27 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('...V with a full gauge inside it: you Step, and her cuts never land', left === 0 && p.heldT === 0 && !got.includes('hit') && e.hp < e.maxHp, `${left} ${got.join(' ')}`);
   }
 }
+{
+  // (1.11.1) The surge: a tap of V once a second works every time (a press exactly a cooldown later was refused by
+  // a hair of rounding, so every other tap did nothing)
+  const { geared: g4 } = await import('./balance.mjs');
+  const save = Object.assign(g4('warrior', 100, 6), { worldTier: 6, tierMax: 6, bossKills: { boss: 1 } });
+  const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save });
+  const p = w.player; p.worldTier = 6; p.bossDps = 5e6; p.dps = 1e6;
+  w.step(CONFIG.TICK); w.loadMap('greenwood', 'town'); w.eventClock = 1e9;
+  const ev = w.startEvent('breach');
+  w.hitPlayer = () => 0; w.hitPlayerCore = () => 0;
+  let presses = 0, cut = 0, steps = 0;
+  while (w.happening && steps++ < 60 * 12) {
+    p.x = ev.x + 1; p.z = ev.z; p.idleT = 0;
+    if (steps % 60 === 0 && ev.state === 'fight' && w.enemies.some((e) => !e.dead && e.state !== 'spawn' && Math.hypot(e.x - p.x, e.z - p.z) < 13)) {
+      w.events.length = 0;
+      w.command({ type: 'limit' }); w.runCommands();
+      presses++;
+      if (w.events.some((e) => e.type === 'limitStart')) cut++;
+    }
+    w.step(CONFIG.TICK);
+  }
+  check('Events (1.11.1): tapping V once a second in a Breach surges every time there is a foe in reach', presses >= 3 && cut === presses, `${cut} of ${presses}`);
+}
 process.exit(failed ? 1 : 0);

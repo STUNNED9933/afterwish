@@ -5164,7 +5164,7 @@ export class World {
    */
   eventSurge() {
     const p = this.player, Q = EVENTS.quick;
-    if ((p.surgeAt || -1e9) > this.time) return;
+    if ((p.surgeAt || -1e9) > this.time + 1e-6) return; // (1.11.1) a press exactly a cooldown later counts (it was refused by a hair of rounding: every other tap did nothing)
     const marks = this.enemies
       .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= Q.surgeR + e.radius)
       .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z) || a.id - b.id)

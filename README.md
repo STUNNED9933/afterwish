@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Tapping V in an event works every time (1.11.1)
+
+- **Fixed: in a Breach, meteor or shrine, tapping V about once a second only surged on every other tap.** The surge comes once a second, and a press exactly a second after the last was refused by a hair of rounding, so half the taps seemed to do nothing. (Holding V was fine: the key repeats.) Every tap with a foe in reach now surges.
+
 ### Chapter 2, Act III: The Seam (1.11.0)
 
 Maelis took a thread of you through the door behind the throne. It was your Step. The door won't shut while it's on the other side, so the Hounds go through, into **the Seam**: Votum's last day, held still moment by moment. Eight main quests follow the Regent (from Sorrel, Rowan, Ilse, Juni, Thessaly and Corve), plus **Mended** (Ilse) and the repeatable **Stopped Clocks** (Corve).

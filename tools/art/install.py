@@ -19,7 +19,7 @@ for f in files:
     print('ok', id, im.size, (out / f'{id}.webp').stat().st_size // 1024, 'KB')
 jobs = {j['id']: j for j in json.loads((ROOT / 'tools/art/jobs.json').read_text())['jobs']}
 have = sorted(p.stem for p in out.glob('*.webp') if p.stem in jobs)
-art = [{k: v for k, v in {'id': i, 'kind': jobs[i]['kind'], 'title': jobs[i]['title'], 'line': jobs[i]['line'], 'where': jobs[i].get('where')}.items() if v} for i in have]
+art = [{k: v for k, v in {'id': i, 'kind': jobs[i]['kind'], 'title': jobs[i]['title'], 'line': jobs[i]['line'], 'where': jobs[i].get('where'), 'paint': 1 if jobs[i].get('style') == 'painterly' else None}.items() if v} for i in have]
 page = ROOT / 'src/index.html'
 s = page.read_text()
 s2 = re.sub(r'window\.AW_ART = \[.*?\];', 'window.AW_ART = ' + json.dumps(art, ensure_ascii=False) + ';', s, count=1, flags=re.S)

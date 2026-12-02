@@ -38,7 +38,13 @@
   #boot.gone { display: none; }
   #boot .boot-art { position: absolute; inset: -4%; background: center / cover no-repeat; opacity: 0; transition: opacity 0.9s ease; will-change: transform; }
   #boot .boot-art.in { opacity: 1; animation: boot-drift 16s ease-out forwards; }
+  #boot .boot-art.now { transition: none; }
   @keyframes boot-drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.09) translate(-1.2%, -0.8%); } }
+  /* (1.13.6) a fine film grain over every picture (it stays still while the picture drifts, like a real print), and on the
+     painted ones a faint canvas weave as well, so they read as made things, not smooth renders */
+  #boot .boot-grain { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s ease; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 220px 220px; mix-blend-mode: overlay; }
+  #boot.art .boot-grain { opacity: 0.16; }
+  #boot.art.paint .boot-grain { opacity: 0.2; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), repeating-linear-gradient(0deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 1px, transparent 1px 3px); background-size: 220px 220px, auto, auto; }
   #boot .boot-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(4, 5, 12, 0.55) 100%), linear-gradient(180deg, rgba(4, 5, 12, 0.35) 0%, transparent 22%, transparent 55%, rgba(4, 5, 12, 0.88) 100%); }
   #boot .boot-in { position: relative; width: min(440px, 80vw); text-align: center; }
   #boot.art .boot-in { position: absolute; left: 0; right: 0; bottom: 0; width: auto; padding: 0 clamp(18px, 4vw, 56px) clamp(16px, 3vh, 34px); text-align: left; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "cap cap" "bar bar" "tip what"; column-gap: 20px; }
@@ -63,33 +69,77 @@
 </style>
 </head>
 <body>
-<div id="boot"><div class="boot-art"></div><div class="boot-shade"></div><div class="boot-in"><div class="boot-name">Afterwish</div><div class="boot-cap"><b></b><span></span><small>Afterwish</small></div><div class="boot-what">Loading</div><div class="boot-ring"></div><div class="boot-bar"><i></i></div><span class="boot-tip"></span></div></div>
+<div id="boot"><div class="boot-art"></div><div class="boot-grain"></div><div class="boot-shade"></div><div class="boot-in"><div class="boot-name">Afterwish</div><div class="boot-cap"><b></b><span></span><small>Afterwish</small></div><div class="boot-what">Loading</div><div class="boot-ring"></div><div class="boot-bar"><i></i></div><span class="boot-tip"></span></div></div>
 <script>
 /* (1.13.5) The loading screen's paintings (assets/art): one picked at once, before the game's script, never one of
    the last few seen. Loading (src/ui/loading.js) picks again for each journey. Add a picture: put its .webp in
    assets/art and a line here. */
-window.AW_ART = [{"id": "dark_fallen_throne", "kind": "dark", "title": "What was Votum", "line": "A queen wished once, with everything she had. This is what the wish left."}, {"id": "dark_husks", "kind": "dark", "title": "The Road at Dusk", "line": "They always get back up. Nobody in Haven asks why any more."}, {"id": "heroes_four", "kind": "hero", "title": "Four Roads, One Hero", "line": "The same wish, walking four roads at once."}, {"id": "land_greenwood", "kind": "land", "title": "Greenwood Trail", "line": "Where every hero's road begins. The things you cut down here get back up.", "where": "greenwood"}, {"id": "land_haven_frost", "kind": "land", "title": "Haven, Frostlight", "line": "Lanterns for the ones who came home, and for the ones who did not.", "where": "town"}, {"id": "land_sunmere", "kind": "land", "title": "Sunmere", "line": "A bright town on the other side of the wall. It feels like it has been waiting for you.", "where": "sunmere"}, {"id": "npc_rowan", "kind": "npc", "title": "Rowan of the Iron Hounds", "line": "Leader of the Iron Hounds. Loud, warm, and never asks where you came from.", "where": "sunmere"}, {"id": "npc_wren", "kind": "npc", "title": "Elder Wren", "line": "She has buried this town's dead more than once. She still sets out the bread.", "where": "town"}];
-window.awPickArt = function (prefer) {
-  var A = window.AW_ART, el = document.getElementById('boot');
-  if (!A.length || !el) return;
-  var seen = [];
-  try { seen = JSON.parse(localStorage.getItem('afterwish-art-seen') || '[]'); } catch (e) {}
-  var pool = A.filter(function (a) { return seen.indexOf(a.id) < 0; });
-  if (!pool.length) pool = A.slice();
-  if (prefer) { var near = pool.filter(function (a) { return a.where === prefer; }); if (near.length && Math.random() < 0.5) pool = near; }
-  var a = pool[Math.floor(Math.random() * pool.length)];
-  seen.unshift(a.id);
-  try { localStorage.setItem('afterwish-art-seen', JSON.stringify(seen.slice(0, Math.min(12, Math.max(1, A.length - 2))))); } catch (e) {}
-  var art = el.querySelector('.boot-art');
-  art.classList.remove('in');
-  var img = new Image();
-  img.onload = function () { art.style.backgroundImage = 'url(' + img.src + ')'; void art.offsetWidth; art.classList.add('in'); };
-  img.src = 'art/' + a.id + '.webp';
-  el.classList.add('art');
-  el.querySelector('.boot-cap b').textContent = a.title;
-  el.querySelector('.boot-cap span').textContent = a.line;
-  el.querySelector('.boot-cap small').textContent = a.kind === 'npc' ? 'Afterwish · Someone you will meet' : a.kind === 'dark' ? 'Afterwish · What the world remembers' : 'Afterwish';
-};
+window.AW_ART = [{"id": "boss_unmade", "kind": "dark", "title": "The Unmade", "line": "She wished for one thing. She was given everything else.", "paint": 1}, {"id": "boss_warden", "kind": "dark", "title": "The Warden", "line": "He has guarded the gate for a hundred years. He has forgotten what is behind it.", "where": "keep", "paint": 1}, {"id": "dark_cradle", "kind": "dark", "title": "The Nursery", "line": "There is a painting on the wall. The baby in it has turned its face away.", "paint": 1}, {"id": "dark_fallen_throne_hr", "kind": "dark", "title": "What was Votum", "line": "A queen wished once, with everything she had. This is what the wish left.", "paint": 1}, {"id": "dark_husks_hr", "kind": "dark", "title": "The Road at Dusk", "line": "They always get back up. Nobody in Haven asks why any more.", "paint": 1}, {"id": "dark_lastmoment", "kind": "dark", "title": "The Last Moment", "line": "Someone in white and gold is standing very still at the far end of it.", "where": "lastmoment", "paint": 1}, {"id": "dark_naming", "kind": "dark", "title": "Your Naming Day", "line": "The tables are set. The candles are lit. Nobody has come.", "paint": 1}, {"id": "dark_seam", "kind": "dark", "title": "The Seam", "line": "Votum's last day, held still. The fire is caught mid-flicker.", "where": "seam", "paint": 1}, {"id": "dark_tear", "kind": "dark", "title": "The Tear", "line": "Where Ilse fell. The tear shows it again, every time you come close.", "where": "tear", "paint": 1}, {"id": "heroes_four", "kind": "hero", "title": "Four Roads, One Hero", "line": "The same wish, walking four roads at once.", "paint": 1}, {"id": "hounds", "kind": "hero", "title": "The Iron Hounds", "line": "Loud, warm, and nothing like a family. Almost.", "where": "sunmere", "paint": 1}, {"id": "land_answers", "kind": "land", "title": "The Court of Answers", "line": "Every question asked on the mountain, answered, and filed.", "where": "answers", "paint": 1}, {"id": "land_archive", "kind": "dark", "title": "The Drowned Archive", "line": "The Crown's old archive, under the lake since the flood. Someone has been reading here.", "where": "archive", "paint": 1}, {"id": "land_asterfell", "kind": "land", "title": "Asterfell", "line": "The Queen's city under the Dunes, still celebrating your naming day.", "where": "asterfell", "paint": 1}, {"id": "land_brightwater", "kind": "land", "title": "The Brightwater Road", "line": "Meadows and a quick river, and wolves that should not be this far south.", "where": "brightwater", "paint": 1}, {"id": "land_cairnfold", "kind": "land", "title": "Cairnfold Hills", "line": "Stone hills and old cairns. One of them has started walking.", "where": "cairnfold", "paint": 1}, {"id": "land_choir", "kind": "land", "title": "The Glass Choir", "line": "Every voice the mountain lost, still singing.", "where": "deep9", "paint": 1}, {"id": "land_deep_ash", "kind": "land", "title": "The Ashen Deep", "line": "Embers that never cool, and ash falling upward.", "where": "deep6", "paint": 1}, {"id": "land_drowned", "kind": "land", "title": "The Drowned Court", "line": "The first Asterfell, under the second, forgotten on purpose.", "where": "deep7", "paint": 1}, {"id": "land_dunes", "kind": "land", "title": "Sunscar Dunes", "line": "Under the sand there is a city. Under the city, there is another.", "where": "dunes", "paint": 1}, {"id": "land_fen", "kind": "land", "title": "Spitter Fen", "line": "The water is warm, and something in it is always watching the bank.", "where": "fen", "paint": 1}, {"id": "land_frost", "kind": "land", "title": "Frostfall Pass", "line": "Every step up is a step closer to the sky, and further from anyone who could help.", "where": "frost", "paint": 1}, {"id": "land_glade", "kind": "land", "title": "The Tear Glade", "line": "Where you woke, beside a tear in the air that never quite closes.", "where": "glade", "paint": 1}, {"id": "land_greenwood_hr", "kind": "land", "title": "Greenwood Trail", "line": "Where every hero's road begins. The things you cut down here get back up.", "where": "greenwood", "paint": 1}, {"id": "land_haven_frost_hr", "kind": "land", "title": "Haven, Frostlight", "line": "Lanterns for the ones who came home, and for the ones who did not.", "where": "town", "paint": 1}, {"id": "land_hollow", "kind": "land", "title": "Gloomcap Hollow", "line": "The mushrooms glow brightest where the most was lost.", "where": "hollow", "paint": 1}, {"id": "land_keep", "kind": "land", "title": "Warden's Keep", "line": "A gate kept for a hundred years by someone who no longer remembers why.", "where": "keep", "paint": 1}, {"id": "land_maw", "kind": "land", "title": "Obsidian Maw", "line": "The mountain opened its mouth once. It has not closed it since.", "where": "maw", "paint": 1}, {"id": "land_palekeep", "kind": "dark", "title": "The Pale Keep", "line": "A keep of white stone that comes through at dusk, where the birds won't sing.", "where": "palekeep", "paint": 1}, {"id": "land_quiet", "kind": "land", "title": "The Quiet", "line": "Nothing, and room for it.", "where": "deep10", "paint": 1}, {"id": "land_ridge", "kind": "land", "title": "Ashen Ridge", "line": "The fire ended here long ago. The ash never stopped falling.", "where": "ridge", "paint": 1}, {"id": "land_sanctum", "kind": "land", "title": "Starfall Sanctum", "line": "Where the star touched the world first. The ground is still warm.", "where": "sanctum", "paint": 1}, {"id": "land_skyroad", "kind": "land", "title": "The Sky Road", "line": "White stone over nothing, and a door at the end of it.", "where": "skyroad", "paint": 1}, {"id": "land_spire", "kind": "land", "title": "Stormspire Cliffs", "line": "The wind up here remembers every name it was ever told.", "where": "spire", "paint": 1}, {"id": "land_starwell", "kind": "land", "title": "The Starwell", "line": "Where the star came down. It will ask you what you want.", "where": "starwell", "paint": 1}, {"id": "land_sunmere_hr", "kind": "land", "title": "Sunmere", "line": "A bright town on the other side of the wall. It feels like it has been waiting for you.", "where": "sunmere", "paint": 1}, {"id": "land_undergrowth", "kind": "land", "title": "The Undergrowth", "line": "Roots older than the mountain. Everything here is still growing.", "where": "deep8", "paint": 1}, {"id": "land_verge", "kind": "land", "title": "The Verge", "line": "Where the keep's road ends: a way down, a way up, and a crack in the air.", "where": "verge", "paint": 1}, {"id": "land_wants", "kind": "land", "title": "The Hall of Wants", "line": "Everything anyone ever wished for, heaped up and still wanted.", "where": "wants", "paint": 1}, {"id": "land_watchtower", "kind": "land", "title": "The North Watchtower", "line": "An old tower on the north ridge at dusk, and a circle of ash-wards.", "where": "watchtower", "paint": 1}, {"id": "land_wilds", "kind": "land", "title": "The Shattered Wilds", "line": "Nothing here stays where it was. Not even the ground.", "where": "wilds", "paint": 1}, {"id": "land_wishkeep", "kind": "land", "title": "The Wishkeep", "line": "The people the Unmade took from, and the fire they keep for you.", "where": "wishkeep", "paint": 1}, {"id": "land_zenith", "kind": "land", "title": "The Zenith", "line": "The top of the sky. Something there has never once said no.", "where": "zenith", "paint": 1}, {"id": "npc_bram", "kind": "npc", "title": "Bram", "line": "Haven's smith. He mends what comes back broken, and never asks how.", "where": "town", "paint": 1}, {"id": "npc_dace_wren", "kind": "npc", "title": "Dace and Wren", "line": "The Guild's rising stars. They intend to stay that way.", "where": "sunmere", "paint": 1}, {"id": "npc_ilse", "kind": "npc", "title": "Ilse", "line": "The Iron Hounds' healer. Her hands are steady. Her eyes are not always.", "where": "sunmere", "paint": 1}, {"id": "npc_juni", "kind": "npc", "title": "Juni", "line": "The Iron Hounds' scout. She can hear a wolf breathe across a field.", "where": "brightwater", "paint": 1}, {"id": "npc_lark", "kind": "npc", "title": "Lark", "line": "An apprentice with ink on her fingers and a question for everything.", "where": "town", "paint": 1}, {"id": "npc_maelis", "kind": "npc", "title": "Maelis Quintaine", "line": "The Regent of Ash. She has been waiting at the door for a very long time.", "where": "throne", "paint": 1}, {"id": "npc_magistra", "kind": "npc", "title": "Magistra Odile", "line": "She reads the Guild's crystals. She did not like what yours said.", "where": "sunmere", "paint": 1}, {"id": "npc_merchant", "kind": "npc", "title": "The Travelling Merchant", "line": "He has walked every road in Votum. He says some of them twice.", "paint": 1}, {"id": "npc_odile", "kind": "npc", "title": "Sister Odile", "line": "She keeps the herbs, and the names of everyone they could not save.", "where": "town", "paint": 1}, {"id": "npc_pip", "kind": "npc", "title": "Pip", "line": "He watches the road every evening. Someone said they would come back.", "where": "town", "paint": 1}, {"id": "npc_rowan", "kind": "npc", "title": "Rowan of the Iron Hounds", "line": "Leader of the Iron Hounds. Loud, warm, and never asks where you came from.", "where": "sunmere", "paint": 1}, {"id": "npc_sorrel", "kind": "npc", "title": "Sorrel", "line": "The Iron Hounds' mage. Bad at names, good at charts.", "where": "sunmere", "paint": 1}, {"id": "npc_thessaly", "kind": "npc", "title": "Thessaly of the Ninth Hand", "line": "The Crown's hidden hand. She already knows what you were going to say.", "where": "archive", "paint": 1}, {"id": "npc_tomas", "kind": "npc", "title": "Tomas", "line": "Home at last. He doesn't seem to know how long he was away.", "where": "town", "paint": 1}, {"id": "npc_vesper", "kind": "npc", "title": "Vesper of the Unbound", "line": "He taught himself to stop asking permission. He is still learning to stop.", "where": "ashcourt", "paint": 1}, {"id": "npc_wren", "kind": "npc", "title": "Elder Wren", "line": "She has buried this town's dead more than once. She still sets out the bread.", "where": "town", "paint": 1}];
+// (1.13.6) The picture is chosen one journey ahead and loaded and decoded in the background, so when the loading
+// screen opens it is already there: no blank first. The next one is remembered between visits too, so the browser
+// has it cached the next time the page opens.
+(function () {
+  var ready = {}; // id -> decoded Image (kept, so the browser keeps it decoded)
+  function load(a, done) {
+    if (ready[a.id]) { if (done) done(ready[a.id]); return; }
+    var img = new Image();
+    img.decoding = 'async';
+    try { img.fetchPriority = done ? 'high' : 'low'; } catch (e) {}
+    img.src = 'art/' + a.id + '.webp';
+    var ok = function () { ready[a.id] = img; if (done) done(img); };
+    if (img.decode) img.decode().then(ok, function () { if (img.complete && img.naturalWidth) ok(); });
+    else img.onload = ok;
+  }
+  function seenList() { try { return JSON.parse(localStorage.getItem('afterwish-art-seen') || '[]'); } catch (e) { return []; } }
+  function choose(prefer, avoid) {
+    var A = window.AW_ART, seen = seenList();
+    var pool = A.filter(function (a) { return seen.indexOf(a.id) < 0 && a.id !== avoid; });
+    if (!pool.length) pool = A.filter(function (a) { return a.id !== avoid; });
+    if (!pool.length) pool = A.slice();
+    if (prefer) { var near = pool.filter(function (a) { return a.where === prefer && ready[a.id]; }); if (near.length && Math.random() < 0.5) pool = near; }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function byId(id) { var A = window.AW_ART; for (var i = 0; i < A.length; i++) if (A[i].id === id) return A[i]; return null; }
+  var next = null;
+  try { next = byId(localStorage.getItem('afterwish-art-next')); } catch (e) {}
+  // Pick and fetch the following picture, quietly, once this one is up and the page has a moment.
+  window.awPrepArt = function () {
+    var cur = window.awArtNow;
+    next = choose(null, cur);
+    try { localStorage.setItem('afterwish-art-next', next.id); } catch (e) {}
+    var go = function () { load(next); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+  };
+  window.awPickArt = function (prefer) {
+    var A = window.AW_ART, el = document.getElementById('boot');
+    if (!A.length || !el) return;
+    // A picture of where you are going, if one is already loaded; else the one prepared for this journey.
+    var a = null;
+    if (prefer && Math.random() < 0.5) { var near = A.filter(function (x) { return x.where === prefer && ready[x.id]; }); if (near.length) a = near[Math.floor(Math.random() * near.length)]; }
+    if (!a) a = next && byId(next.id) ? next : choose(prefer);
+    next = null;
+    window.awArtNow = a.id;
+    var seen = seenList(); seen = seen.filter(function (x) { return x !== a.id; }); seen.unshift(a.id);
+    try { localStorage.setItem('afterwish-art-seen', JSON.stringify(seen.slice(0, Math.min(30, Math.max(1, A.length - 4))))); } catch (e) {}
+    var art = el.querySelector('.boot-art');
+    el.classList.add('art');
+    el.classList.toggle('paint', !!a.paint);
+    el.querySelector('.boot-cap b').textContent = a.title;
+    el.querySelector('.boot-cap span').textContent = a.line;
+    el.querySelector('.boot-cap small').textContent = a.kind === 'npc' ? 'Afterwish · Someone you will meet' : a.kind === 'dark' ? 'Afterwish · What the world remembers' : 'Afterwish';
+    var put = function (img, now) {
+      if (window.awArtNow !== a.id) return; // (a newer journey already replaced it)
+      art.classList.remove('in', 'now');
+      art.style.backgroundImage = 'url(' + img.src + ')';
+      void art.offsetWidth;
+      art.classList.add('in');
+      if (now) art.classList.add('now'); // already decoded: on screen at once, no fade up from black
+    };
+    if (ready[a.id]) put(ready[a.id], true);
+    else { art.classList.remove('in', 'now'); load(a, function (img) { put(img, false); }); }
+    window.awPrepArt();
+  };
+})();
 window.awPickArt();
 </script>
 <canvas id="game"></canvas>

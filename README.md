@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fifty-nine paintings (1.13.6)
+
+- **The full set of loading paintings: 59 in all.** Every region in Votum, the Deep and Caelum, the darker places (the burning Seam, the empty naming-day hall, the nursery), and the people you'll meet, from Bram at his anvil to Thessaly in the archive. You won't see the same one again for about 30 journeys.
+- **All of them are hand-painted in oils** (brushwork, canvas, lived-in detail), so they read as paintings, not photos or smooth renders. A fine grain sits over each one.
+- **No more blank first.** The next painting is chosen and loaded in the background while you play, so the loading screen opens with it already there. The first one you see when the game opens is usually ready too.
+
 ### Loading-screen paintings (1.13.5)
 
 - **The loading screen shows a painting of the world**, a different one each time and never one of the last few. It drifts slowly behind the bar, with its name and a line of lore. Some are landscapes, some show the world's darker side, and some show a person you'll meet. Travelling sometimes shows a painting of where you're going.

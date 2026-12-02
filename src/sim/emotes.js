@@ -62,11 +62,12 @@ export const STICKERS = [
   { id: 'b_ashmother', name: 'Puppy Eyes', boss: 'ashmother' },
   { id: 'b_ondra', name: 'Unimpressed', boss: 'ondra' },
   { id: 'b_lookback', name: 'Peekaboo', boss: 'lookback' },
-  // (1.11.3) Chapter 2, Acts II and III (they had none, so a Nightmare win over them counted for nothing)
-  { id: 'b_seneschal', name: 'Name, Please', boss: 'seneschal', line: 'NAME?' },
-  { id: 'b_regent', name: 'Hold Still', boss: 'regent' },
-  { id: 'b_clockless', name: 'Tick Tock', boss: 'clockless', line: 'TICK' },
-  { id: 'b_threadbearer', name: 'Wait For It', boss: 'threadbearer', line: 'WAIT' },
+  // (1.11.3) Chapter 2, Acts II and III (they had none, so a Nightmare win over them counted for nothing). `late`:
+  // added after the weekly hunts and Dreadless were set, so neither changes (breach.js, titles.js)
+  { id: 'b_seneschal', late: true, name: 'Name, Please', boss: 'seneschal', line: 'NAME?' },
+  { id: 'b_regent', late: true, name: 'Hold Still', boss: 'regent' },
+  { id: 'b_clockless', late: true, name: 'Tick Tock', boss: 'clockless', line: 'TICK' },
+  { id: 'b_threadbearer', late: true, name: 'Wait For It', boss: 'threadbearer', line: 'WAIT' },
   // (1.9.1) Unbound Breaches: sealed at a level
   { id: 'br_seal', name: 'Sealed', breach: 5, line: 'SEALED' },
   { id: 'br_lord', name: 'Down You Go', breach: 10, line: 'BONK' }, // (1.9.13) the first Warlord

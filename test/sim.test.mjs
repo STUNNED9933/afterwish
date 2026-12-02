@@ -8036,4 +8036,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Titles (1.11.6): Dreadless, earned on the first twenty Nightmare bosses, is kept', T.hasTitle({ nightmareKills: old20 }, 'dreadless'));
   check('...and Unheld is for the Pale Keep\'s and the Seam\'s four', T.hasTitle({ nightmareKills: { seneschal: 1, regent: 1, clockless: 1, threadbearer: 1 } }, 'unheld') && !T.hasTitle({ nightmareKills: { seneschal: 1, regent: 1, clockless: 1 } }, 'unheld'));
 }
+{
+  // (1.11.7) New boss stickers don't reshuffle the weekly hunts (1.11.3's four did, mid-week)
+  const B = await import('../src/sim/breach.js');
+  check('Hunts (1.11.7): week 3 is still the Cinder, Desiderium and the Walking Cairn', B.huntsFor(3).join() === 'cinder,desiderium,cairnlord', B.huntsFor(3).join());
+}
 process.exit(failed ? 1 : 0);

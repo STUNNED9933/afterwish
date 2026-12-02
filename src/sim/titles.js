@@ -8,8 +8,8 @@ const BOSSES = STICKERS.filter((s) => s.boss).map((s) => s.boss);
 const nmBeaten = (p) => BOSSES.filter((b) => (p.nightmareKills || {})[b] > 0).length;
 // (1.11.6) Chapter 2's Acts II and III got their stickers (so their Nightmare wins count) in 1.11.3. Dreadless keeps to
 // the bosses it was earned on, so nobody loses it; these four have a title of their own.
-const UNHELD = ['seneschal', 'regent', 'clockless', 'threadbearer'];
-const DREAD = BOSSES.filter((b) => !UNHELD.includes(b));
+const UNHELD = STICKERS.filter((s) => s.boss && s.late).map((s) => s.boss);
+const DREAD = STICKERS.filter((s) => s.boss && !s.late).map((s) => s.boss);
 const best = (p) => (p.breach && p.breach.best) || 0;
 
 export const TITLES = [

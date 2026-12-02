@@ -163,6 +163,7 @@ also keeps its own beat instead of the frame that noticed it.
 ### Dreadless kept, and a title for Acts II and III (1.11.7)
 
 - **Fixed: the Dreadless title could be lost.** It counts every boss beaten on Nightmare, and 1.11.3's four new boss stickers added four bosses to it. Dreadless is back to the twenty it was earned on, and a new title, **Unheld**, is for beating the Seneschal, the Regent of Ash, the Clockless and Maelis, Thread-Bearer on Nightmare.
+- **Fixed: this week's hunts changed in the middle of the week.** They are chosen from the bosses with stickers, and 1.11.3 added four. The hunts are back to what they were (this week: the Cinder, Desiderium and the Walking Cairn), and new stickers are kept out of the hunts from now on.
 - A few lines in Act III read more clearly: why Rowan can't follow you into the Last Moment, the small bed in the Seam, and Maelis's footprints.
 
 ### Boss scenes play in the boss's room (1.11.6)

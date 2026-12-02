@@ -90,7 +90,7 @@ const HUNT_WEEK = 7 * 24 * 3600 * 1000;
 export const huntWeek = (ms) => Math.max(0, Math.floor((ms - HUNT_EPOCH) / HUNT_WEEK));
 /** When this week's hunts change (ms). */
 export const huntEnds = (ms) => HUNT_EPOCH + (huntWeek(ms) + 1) * HUNT_WEEK;
-const HUNT_BOSSES = STICKERS.filter((s) => s.boss).map((s) => s.boss);
+const HUNT_BOSSES = STICKERS.filter((s) => s.boss && !s.late).map((s) => s.boss); // (1.11.7) not the late ones: a new sticker must not reshuffle the weeks
 /** The bosses featured in a week: the same for everyone. One from each third of the list, so the spread varies. */
 export function huntsFor(week) {
   let h = (week * 2654435761 + 97) >>> 0;

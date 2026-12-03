@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A training dummy in the Wishkeep (1.15.1)
+
+- **A Training Dummy stands by the Hearth.** Walk the Keep and hit it: the damage meter opens as in a boss fight (damage, damage a minute, your last ten seconds), so you can try a rotation, a talent or a form and see the numbers, or just look at your form's model. It never falls, mends four seconds after your last blow, and its meter starts over after ten quiet seconds. It is put away during a Night. Your hero never wanders over to it on their own.
+
 ### Painted skill icons (1.15.1)
 
 - **Every skill has a hand-painted icon now**, the forms' skills too (71 in all), in the same oil-painted style as the loading screens. The Crimson Fiend's demon over your head is painted as well.

@@ -201,6 +201,9 @@ const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer',
 /** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
 const KEEP_AUTO = { wait: 8 };
 
+/** (1.15) Where the Wishkeep's training dummy stands (by the Hearth, clear of the board and the braziers). */
+const DUMMY_AT = { x: -7, z: 4 };
+
 export class World {
   /**
    * @param {object} opts
@@ -2317,7 +2320,7 @@ export class World {
     const m = this.mods;
     let bonus = def.behind && exposed ? 1 + def.behind + (m[slot + 'Behind'] || 0) : 1;
     // Shadowstrike (Assassin): double damage on an enemy already below 30% health.
-    const execute = def.execute > 0 && !target.def.boss && target.hp < target.maxHp * (def.execute + (m.qExecute || 0)); // (Nightfang: 40%)
+    const execute = def.execute > 0 && !target.def.boss && !target.def.dummy && target.hp < target.maxHp * (def.execute + (m.qExecute || 0)); // (Nightfang: 40%)
     if (execute) bonus *= 2;
     if (m[slot + 'Bleed'] > 0) {
       target.bleedT = 3;
@@ -4249,7 +4252,7 @@ export class World {
       let best = null;
       let bestD = Math.max(CONFIG.ACQUIRE_RANGE, this.basicRange());
       for (const e of this.enemies) {
-        if (e.dead || e.state === 'spawn') continue;
+        if (e.dead || e.state === 'spawn' || e.def.dummy) continue; // (1.15) the training dummy: only when you mean it
         const d = dist(e.x, e.z, p.x, p.z) - e.radius;
         if (d < bestD) {
           bestD = d;
@@ -5722,8 +5725,8 @@ export class World {
   noteDamage(e, raw, real = 0, limit = false) {
     if (!(raw > 0)) return;
     const p = this.player;
-    if (e.def.boss && real > 0) {
-      // (1.9.34) the boss's damage meter: who has done how much to it (names with it, for everyone in the fight)
+    if ((e.def.boss || e.def.dummy) && real > 0) {
+      // (1.9.34) the boss's damage meter (1.15: and the training dummy's): who has done how much to it (names with it, for everyone in the fight)
       const by = e.dmgBy || (e.dmgBy = {}), names = e.dmgNames || (e.dmgNames = {}), from = e.dmgFrom || (e.dmgFrom = {}), pid = this.cur.pid;
       by[pid] = (by[pid] || 0) + real;
       names[pid] = this.cur.name || '';
@@ -7789,6 +7792,33 @@ export class World {
     if (!this.inKeep()) return;
     this.keepTroopsUp();
     this.keepBuildsUp();
+    this.dummyUp();
+  }
+
+  /** (1.15) The training dummy by the Hearth: try your damage on it (its meter shows, as in a boss fight), or a form. */
+  dummyUp() {
+    if (!this.inKeep() || this.enemies.some((e) => e.def.dummy && !e.dead)) return;
+    if (this.tide && this.tide.state === 'on') return;
+    const e = this.spawnEnemy('training_dummy', { x: DUMMY_AT.x, z: DUMMY_AT.z, level: this.player.level });
+    if (!e) return;
+    e.x = e.px = e.homeX = DUMMY_AT.x;
+    e.z = e.pz = e.homeZ = DUMMY_AT.z;
+    e.facing = Math.PI / 2;
+    e.state = 'idle';
+    e.dummy = true;
+  }
+  stepDummy(e, dt) {
+    // it stays where it stands (a pull, a push), faces the Hearth, and mends 4 seconds after the last blow;
+    // after 10 quiet seconds its meter starts over
+    if (this.tide && this.tide.state === 'on') { e.dead = true; return; } // (put away for the night: back when it is over)
+    e.x = e.px = DUMMY_AT.x;
+    e.z = e.pz = DUMMY_AT.z;
+    e.kx = e.kz = 0;
+    e.state = 'idle';
+    e.t = 0;
+    const quiet = this.time - (e.dummyHitT ?? -1e9);
+    if (quiet > 4 && e.hp < e.maxHp) e.hp = e.maxHp;
+    if (quiet > 10 && e.dmgBy) { e.dmgBy = null; e.dmgFrom = null; e.dmgNames = null; e.meter = null; }
   }
 
   /** Faith answered wishes bring, times this: the Observatory, the Altar's relics and the settlers' levels. */
@@ -8899,6 +8929,7 @@ export class World {
     const t = this.tide, k = this.player.keep;
     t.state = won ? 'won' : 'lost';
     t.after = 0;
+    this.dummyUp(); // (1.15) the dummy back by the Hearth
     t.inc = 0; // (0.81.1)
     t.chan = null; // (0.85)
     this.enemies = this.enemies.filter((e) => !e.tide || e.dead); // (on a loss, the rest melt back into the dark)
@@ -10172,7 +10203,7 @@ export class World {
     const p = this.player;
     let best = null, bd = 7;
     for (const e of this.enemies) {
-      if (e.dead || e.state === 'spawn' || dist(e.x, e.z, p.x, p.z) > range + e.radius) continue;
+      if (e.dead || e.state === 'spawn' || e.def.dummy || dist(e.x, e.z, p.x, p.z) > range + e.radius) continue;
       const d = dist(e.x, e.z, x, z) - e.radius;
       if (d < bd) [best, bd] = [e, d];
     }
@@ -10180,7 +10211,7 @@ export class World {
     const a = dAtan2(z - p.z, x - p.x);
     let ba = 0.7;
     for (const e of this.enemies) {
-      if (e.dead || e.state === 'spawn' || dist(e.x, e.z, p.x, p.z) > range + e.radius) continue;
+      if (e.dead || e.state === 'spawn' || e.def.dummy || dist(e.x, e.z, p.x, p.z) > range + e.radius) continue;
       let da = dAtan2(e.z - p.z, e.x - p.x) - a;
       da = Math.abs(dAtan2(dSin(da), dCos(da)));
       if (da < ba) [best, ba] = [e, da];
@@ -12631,7 +12662,7 @@ export class World {
         const H = im.pctHp;
         const k = Math.min(1, Math.max(0, ((e.level || p.level) - p.level + H.span) / (2 * H.span)));
         let extra = e.maxHp * (H.max + (H.min - H.max) * k);
-        if (e.def.boss || e.rare || e.remnant) extra = Math.min(extra, p.stats.ad * H.cap);
+        if (e.def.boss || e.def.dummy || e.rare || e.remnant) extra = Math.min(extra, p.stats.ad * H.cap);
         dmg += extra;
       }
       const ev = im.eternal; // (0.71) Eternal passives; (0.75.1) all damage, full on a boss, OTHER_SHARE on the rest
@@ -12761,6 +12792,11 @@ export class World {
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
     e.hp -= dmg;
+    if (e.def.dummy) {
+      // (1.15) the dummy: never falls (it mends instead), and remembers when it was last hit
+      e.dummyHitT = this.time;
+      if (e.hp < 1) e.hp = e.maxHp;
+    }
     if (e.def.lights && e.hp > 0) this.checkLights(e); // (1.11.8)
     e.hitFlash = 0.12;
     e.hitAt = this.time; // (0.74) a boss being fought keeps its patience
@@ -12865,6 +12901,7 @@ export class World {
   }
 
   killEnemy(e, source) {
+    if (e.def.dummy) { e.hp = e.maxHp; return; } // (1.15) the training dummy never falls
     const p = this.player;
     const m = this.mods;
     e.hp = 0;
@@ -13096,6 +13133,10 @@ export class World {
       e.moving = false;
       if (e.dead) continue;
       if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.def.dummy) {
+        this.stepDummy(e, dt); // (1.15) the training dummy
+        continue;
+      }
       if (e.trial) {
         this.stepTrialFoe(e, dt); // (0.98) the Eternal trial's own
         continue;

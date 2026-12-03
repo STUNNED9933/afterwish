@@ -76,6 +76,11 @@ const CHASE_ATTACKS = (o) => [
 ];
 
 export const ENEMIES = {
+  // (1.15) the Wishkeep's training dummy: stands, takes your blows, shows your damage (it never falls, and mends when left)
+  training_dummy: {
+    name: 'Training Dummy', model: 'dummy', hp: 1e12, speed: 0, radius: 0.8, height: 2.3, exp: 0, poise: 99, parryStun: 0, drop: 0, cost: 0, ai: 'none', dummy: true, still: true, atkCd: [99, 99],
+    attacks: [],
+  },
   grunt: {
     name: 'Husk',
     hp: 55,

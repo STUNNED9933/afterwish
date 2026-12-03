@@ -6627,7 +6627,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const a = foe(10, 2);
   p.attackCd = 0;
   w.freeSwing(a.x, a.z);
-  run(40);
+  run(80); // (1.15: time for a longer flight; where the foe lands moves with what else the keep has spawned)
   check('Seraph (0.98): its strike is a bolt of holy light that seeks the foe aimed at (22 m)', w.basic.shot === 'holy' && a.hp < 1e12);
   const row = [foe(14, -2), foe(18, 2), foe(22, -2), foe(26, 2)];
   p.cd.q = 0;

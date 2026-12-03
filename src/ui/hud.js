@@ -831,7 +831,7 @@ export class Hud {
     }
 
     // Boss bar
-    const boss = world.enemies.find((e) => e.def.boss && !e.dead);
+    const boss = world.enemies.find((e) => e.def.boss && !e.dead) || world.enemies.find((e) => e.def.dummy && !e.dead && e.meter); // (1.15) the training dummy, while you hit it
     $('boss-box').classList.toggle('hidden', !boss);
     $('boss-box').classList.toggle('nightmare', !!(boss && boss.nightmare)); // (1.9)
     if (boss) {
@@ -902,6 +902,7 @@ export class Hud {
    */
   updateBossMeter(world, boss) {
     const rows = boss && boss.meter && boss.meter.length ? boss.meter : null;
+    { const head = document.querySelector('#boss-meter .bm-head'); const want = boss && boss.def.dummy ? 'Damage to the dummy' : 'Damage to the boss'; if (head && head.textContent !== want) head.textContent = want; } // (1.15)
     const me = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0;
     const short = (n) => (n >= 1e15 ? (n / 1e15).toFixed(2) + 'Q' : n >= 1e12 ? (n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
     // your damage a minute over the last ten seconds, from the meter's own numbers (to try a rotation and see at once)

@@ -413,7 +413,48 @@ function buildEyelet() {
   g.add(body);
   return finish(g, [gold, ...e.mats], { body, wings, stars: addStunStars(g, 2.2) });
 }
-const BUILDERS = { grunt: buildGrunt, spitter: buildSpitter, brute: buildBrute, stalker: buildStalker, boss: buildBoss, watcher: buildWatcher, eyelet: buildEyelet };
+/** (1.15) The Wishkeep's training dummy: a straw man on a post, a painted target on his chest. */
+function buildDummy() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a5232, roughness: 0.9 });
+  const straw = new THREE.MeshStandardMaterial({ color: 0xd8b25a, roughness: 1 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0xc9b48a, roughness: 0.95 });
+  const paint = new THREE.MeshStandardMaterial({ color: 0xb8322a, roughness: 0.8 });
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.3, 8), wood);
+  post.position.y = 1.15;
+  g.add(post);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.18, 10), wood);
+  base.position.y = 0.09;
+  g.add(base);
+  const body = new THREE.Group();
+  body.position.y = 1.45;
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.55, 4, 10), cloth);
+  body.add(torso);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.7, 6), wood);
+  arm.rotation.z = Math.PI / 2;
+  arm.position.y = 0.3;
+  body.add(arm);
+  for (const sx of [-1, 1]) {
+    const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), straw);
+    tuft.rotation.z = (sx * Math.PI) / 2;
+    tuft.position.set(sx * 0.95, 0.3, 0);
+    body.add(tuft);
+  }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 10), cloth);
+  head.position.y = 0.82;
+  body.add(head);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.32, 8), straw);
+  hat.position.y = 1.1;
+  body.add(hat);
+  for (const [r, m, z] of [[0.3, paint, 0.39], [0.2, cloth, 0.395], [0.1, paint, 0.4]]) {
+    const ring = new THREE.Mesh(new THREE.CircleGeometry(r, 20), m);
+    ring.position.set(0, 0.05, z);
+    body.add(ring);
+  }
+  g.add(body);
+  return finish(g, [cloth, wood, straw, paint], { body, stars: addStunStars(g, 2.6) });
+}
+const BUILDERS = { dummy: buildDummy, grunt: buildGrunt, spitter: buildSpitter, brute: buildBrute, stalker: buildStalker, boss: buildBoss, watcher: buildWatcher, eyelet: buildEyelet };
 
 /**
  * Build the model for an enemy type. Later enemies reuse one of the five body

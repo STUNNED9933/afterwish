@@ -26,6 +26,7 @@ import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, check
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare } from './balance.js';
+import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
 import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS } from './surprises.js';
@@ -5808,6 +5809,24 @@ export class World {
    * and never less than part of their last boss measure, now Eternal passives work on everything), never a one-shot.
    * However many times its own Nightmare health that makes it, it pays that many times its EXP (the effort is paid).
    */
+  /**
+   * (1.16.20) The Nightmare rank of this map's plain foes right now: how many times their tier V health they have (the
+   * middle one of those here), as a rank and band (ui/nmrank.js), or null with none about yet.
+   */
+  nightmareMobRank() {
+    const ratio = TIERS[MAX_TIER].hp / TIERS[NIGHTMARE_TIER].hp;
+    const m = [];
+    for (const e of this.enemies) {
+      if (e.dead || e.def.boss || e.elite || e.rare || e.remnant || !(e.nmBase > 0)) continue;
+      m.push(e.maxHp / (e.nmBase * ratio));
+    }
+    if (!m.length) return this.nmRankKeep || null; // (the last one seen, while the map is empty between packs)
+    m.sort((a, b) => a - b);
+    const mult = m[m.length >> 1];
+    const R = nightmareRank(mult);
+    this.nmRankKeep = { rank: R.rank, band: R.band, mult };
+    return this.nmRankKeep;
+  }
   nmSizeMob(e) {
     const P = this.heroes[0].player, F = NIGHTMARE_FIGHT;
     const base = e.nmBase || (e.nmBase = e.maxHp);
@@ -12688,10 +12707,10 @@ export class World {
         if (lv && dist(p.x, p.z, e.x, e.z) - e.radius <= CONFIG.CRESCENT.closeAt) dmg *= 1 + CONFIG.CRESCENT.close[lv] + (im.closeExtra || 0); // (0.61.1) Blood Embrace
       }
       if (e.tauntT > 0 && e.tauntVuln > 0) dmg *= 1 + e.tauntVuln; // Wardbreaker (anyone's hits)
-      // (1.16.19) the Pyromancer's and Frostbinder's masteries: double against the burning, or the frosted (not the burn itself)
+      // (1.16.19) the Pyromancer's and Frostbinder's masteries: 50% more against the burning, or the frosted (not the burn itself; 1.16.20: was double)
       if (!opts.dot && opts.source !== 'burn') {
-        if (this.mods.vsBurning > 0 && e.burnT > 0 && e.burnStacks > 0) dmg *= 2;
-        if (this.mods.vsFrosted > 0 && e.frostT > 0 && e.frostStacks > 0) dmg *= 2;
+        if (this.mods.vsBurning > 0 && e.burnT > 0 && e.burnStacks > 0) dmg *= 1.5;
+        if (this.mods.vsFrosted > 0 && e.frostT > 0 && e.frostStacks > 0) dmg *= 1.5;
       }
       if (this.mods.bloodPact > 0) {
         // (1.16.13) the Blood Pact: what your subclass lives by hits far harder
@@ -13870,7 +13889,12 @@ inTown() {
     const dn = this.depthNow();
     if (dn) return { name: m.name, sub: `Depth ${DEEP.depths[dn].numeral} · Ember ${this.ember()} of ${DEEP.depths[dn].ember}` }; // (0.54)
     const tier = this.worldTier();
-    if (tier >= 2 && !m.safe) return { name: m.name, sub: `Tier ${TIERS[tier].numeral} · ${TIERS[tier].name} · enemy level ${CONFIG.MAX_LEVEL}` };
+    if (tier >= 2 && !m.safe) {
+      // (1.16.20) on Nightmare, how hard its foes are now, as a boss's crest says it: the rank of their health over
+      // their tier V selves (they rise to match the strongest hero here), boss or no boss
+      const nm = tier === NIGHTMARE_TIER ? this.nightmareMobRank() : null;
+      return { name: m.name, sub: `Tier ${TIERS[tier].numeral} · ${TIERS[tier].name}${nm ? ` · ${nm.band.name} ${nm.rank} (×${Math.round(nm.mult).toLocaleString('en-US')} tier V health)` : ''} · enemy level ${CONFIG.MAX_LEVEL}` };
+    }
     if (this.portalOn && this.portalArmed) return { name: m.name, sub: `travelling to ${this.portalOn.name}…` };
     if (m.safe) return { name: m.name, sub: 'safe · you heal here' };
     return { name: m.name, sub: m.level === m.levelMax ? `enemy level ${m.level}` : `enemy levels ${m.level} to ${m.levelMax}` };
@@ -13881,6 +13905,7 @@ inTown() {
    * arrive at the portal that leads back to it (or in the middle if there is none).
    */
   loadMap(id, from = null) {
+    this.nmRankKeep = null; // (1.16.20) a new map, new foes
     this.player.keepWalk = false; // (0.91) walking over the shoulder ends at the Waygate
     if (this.player.possess) {
       this.leaving = true;

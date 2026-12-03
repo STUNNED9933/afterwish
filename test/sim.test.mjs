@@ -4846,8 +4846,18 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       const plain = hit();
       mark(e);
       const marked = hit();
-      check(`Mastery (1.16.19): the ${spec === 'pyromancer' ? 'Pyromancer\'s' : 'Frostbinder\'s'} doubles your hits on ${spec === 'pyromancer' ? 'burning' : 'frosted'} enemies`, Math.abs(marked / plain - 2) < 0.05, (marked / plain).toFixed(2));
+      check(`Mastery (1.16.20): the ${spec === 'pyromancer' ? 'Pyromancer\'s' : 'Frostbinder\'s'} adds 50% to your hits on ${spec === 'pyromancer' ? 'burning' : 'frosted'} enemies`, Math.abs(marked / plain - 1.5) < 0.05, (marked / plain).toFixed(2));
     }
+  }
+  {
+    // (1.16.20) a Nightmare map says how hard its foes are, boss or no boss
+    const s = geared('warrior', 100, 6); s.tierMax = 6; s.worldTier = 6;
+    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: s });
+    w.player.worldTier = 6; w.player.tierMax = 6;
+    w.loadMap('spire', MAPS.spire.portals[0].to);
+    for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
+    const sub = w.zone().sub;
+    check('Nightmare (1.16.20): the map title gives its foes\' rank and their health over tier V', w.worldTier() === 6 && /Nightmare · \w+ \d+ \(×[\d,]+ tier V health\)/.test(sub), sub);
   }
   // Rogue's Fire Bomb and Frost Trap: passives that set the status on every blow
   {
@@ -4932,7 +4942,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     for (let t = 0; t < 5.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
     const s5 = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
-    check('Wyrmshot (1.16.19): five stages, a second each; drawn to the fifth (Perfect), about three times one drawn to the first', s5 && s5.stage === 5 && s5.perfect && (h5 - e.hp) > big * 2.2, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / big).toFixed(1)}x the first stage`);
+    const eye = w.baseSkillDamage('r', 'deadeye');
+    check('Wyrmshot (1.16.20): five stages, a second each; at the fifth (Perfect), the weight of fifty Deadeyes', s5 && s5.stage === 5 && s5.perfect && h5 - e.hp > eye * 45, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / eye).toFixed(0)} Deadeyes`);
     check('Dragonsight (1.16.18): every 3 fully drawn shots that strike renew it in full', renewed >= 1 && p.form && p.form.t > 10, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);

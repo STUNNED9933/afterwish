@@ -19,12 +19,12 @@ const gale = (m, atkN, atkDmg, castN, castDmg) => {
 };
 
 // Burns and Hoarfrost for a class without them (the numbers a Pyromancer or Frostbinder starts with)
-// (1.16.19) and the Pyromancer's and Frostbinder's masteries each carry a passive besides: your hits deal double to
+// (1.16.19) and the Pyromancer's and Frostbinder's masteries each carry a passive besides: your hits deal 50% more to
 // burning enemies (fire) or to enemies carrying Hoarfrost (ice)
 export const lendBurn = (m) => { m.burnPerStack = Math.max(m.burnPerStack, 0.15); m.burnPerLevel = Math.max(m.burnPerLevel, 1.5); m.burnMax = Math.max(m.burnMax || 0, 5); m.burnTime = Math.max(m.burnTime || 0, 4); m.vsBurning = 1; };
 export const lendFrost = (m) => { if (!(m.frostMax > 0)) m.frostMax = 6; m.vsFrosted = 1; };
-const FIRE_PASSIVE = ' Passive while slotted: your hits deal double damage to burning enemies.';
-const ICE_PASSIVE = ' Passive while slotted: your hits deal double damage to enemies carrying Hoarfrost.';
+const FIRE_PASSIVE = ' Passive while slotted: your hits deal 50% more damage to burning enemies.';
+const ICE_PASSIVE = ' Passive while slotted: your hits deal 50% more damage to enemies carrying Hoarfrost.';
 
 /** What a Blood Oath does for each subclass's signature move, while it holds. */
 export const OATH = {

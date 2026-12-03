@@ -291,9 +291,9 @@ export const SPECS = {
         desc: 'A lance of ice, there at once, through everything in a 26 m line 3 m wide: each enemy takes 2 Hoarfrost.',
       },
       e: {
-        key: 'E', name: 'Rimestep', type: 'blinkTo', icon: 'rimestep', fx: 'rimestep', unlock: 3, cd: 8, range: 8.5, minRange: 2, decoy: { delay: 1.1, radius: 3.8, frost: 3, under: 12 }, // (1.16.6: and a fissure under every enemy near)
+        key: 'E', name: 'Rimestep', type: 'blinkTo', icon: 'rimestep', fx: 'rimestep', unlock: 3, cd: 8, range: 8.5, minRange: 2, decoy: { delay: 1.1, radius: 3.8, frost: 3, under: 12, n: 2 }, // (1.16.6: and fissures under the enemies near; 1.16.7: the two nearest)
         dmg: (s, lvl) => 1.3 * s.ad + 14 + 5 * lvl,
-        desc: 'Blink toward your cursor: a fissure of ice opens where you stood, and under every enemy within 12 m of where you land. A second later they all burst, hitting everything within 3.8 m and giving it 3 Hoarfrost.',
+        desc: 'Blink toward your cursor: a fissure of ice opens where you stood, and under the two enemies nearest where you land (within 12 m). A second later they all burst, hitting everything within 3.8 m and giving it 3 Hoarfrost.',
       },
       r: {
         key: 'R', name: "Winter's Edge", type: 'transform', icon: 'winters_edge', unlock: 6, cd: 36, burst: true, burstR: 5, frost: 3,

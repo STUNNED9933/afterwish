@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Lighter fissures (1.16.7)
+
+- Rimestep opens fissures under the **two** enemies nearest where you land, not every enemy near (a crowd made it stutter).
+
 ### The Frostbinder, further and faster (1.16.6)
 
 - **Frost Lance** reaches 26 m and is 3 m wide. **Frozen Orb** flies twice as fast and twice as far. **Rimestep** opens a **fissure** of ice where you stood and **under every enemy within 12 m of where you land**; a second later they all burst.

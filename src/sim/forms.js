@@ -721,9 +721,11 @@ export const formMethods = {
           this.delayed.push({ t: def.decoy.delay, kind: 'decoyBurst', pid: this.cur.pid, x: fx, z: fz, r: def.decoy.radius, dmg, slot, frost: fr });
           this.emit('fissure', { x: fx, z: fz, delay: def.decoy.delay, radius: def.decoy.radius });
           if (def.decoy.under > 0) {
-            // (1.16.6) and a fissure under every enemy near where you land: they all burst together
-            for (const e of this.enemies) {
-              if (e.dead || e.state === 'spawn' || dist(e.x, e.z, to.x, to.z) > def.decoy.under + e.radius) continue;
+            // (1.16.6) and a fissure under the enemies nearest where you land (1.16.7: the two nearest; every one was too
+            // many effects at once in a crowd): they all burst together
+            const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, to.x, to.z) <= def.decoy.under + e.radius)
+              .sort((u, v) => dist(u.x, u.z, to.x, to.z) - dist(v.x, v.z, to.x, to.z)).slice(0, def.decoy.n || 2);
+            for (const e of near) {
               this.delayed.push({ t: def.decoy.delay, kind: 'decoyBurst', pid: this.cur.pid, x: e.x, z: e.z, r: def.decoy.radius * 0.8, dmg: dmg * 0.8, slot, frost: fr });
               this.emit('fissure', { x: e.x, z: e.z, delay: def.decoy.delay, radius: def.decoy.radius * 0.8 });
             }

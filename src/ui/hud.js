@@ -21,6 +21,7 @@ import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
 import { AUGMENTS } from '../sim/augments.js';
 import { GLYPHS, CLASS_HUE } from './skillglyphs.js';
+import { FORMS, FORM } from '../sim/forms.js'; // (1.14)
 
 import { QUESTS, NPCS, SIGNS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
@@ -279,7 +280,25 @@ let gearSpec = null;
 export const gearSpecNow = () => gearSpec;
 // (1.3) the skill icons shared with Lacuna (src/ui/skillglyphs.js) over the older line art
 Object.assign(ICONS, GLYPHS);
-export const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.hero}</svg>`;
+// (1.14) the new kits' skills: their own glyph where one fits, until their painted icons come (PAINTED)
+const ALIAS = {
+  bloodletter: 'cleave', red_whirl: 'whirl', hellcleave: 'cleave', inferno: 'whirl', demon_leap: 'plunge', shield_bash: 'counter', aegis_charge: 'breakthrough', judgment: 'skyfall',
+  wyrmfang: 'charged', wyrmstep: 'blink', dragonfire: 'barrage', gale_hop: 'roll', tempest: 'fan', cyclone: 'hurricane', requiem: 'rites', reap: 'cleave', scythe_throw: 'whirl',
+  death_stride: 'phase', final_harvest: 'whirl', cast_shadow: 'veil', verdict: 'rites', kunai_storm: 'kunai', eclipse: 'knives', searing_chain: 'ricochet', fire_line: 'smoulder',
+  flamestep: 'starwake', phoenix: 'firebolt', sunfeathers: 'fan', phoenix_dive: 'meteor', wingbeat: 'fan', rebirth_nova: 'meteor', frost_lance: 'icebolt', rimestep: 'blink',
+  winters_edge: 'cleave', rime_slash: 'cleave', snow_waltz: 'whirl', riposte: 'counter', absolute_zero: 'heavy',
+};
+/** (1.14) Skills with a painted icon (assets/icons/<id>.webp, tools/art/icons.json), filled in as they are made. */
+export const PAINTED = new Set([]);
+export const svg = (name) => (PAINTED.has(name) ? `<img class="skill-art" src="icons/${name}.webp" alt="" aria-hidden="true" draggable="false">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS[ALIAS[name]] || ICONS.hero}</svg>`);
+/** (1.14) Put a skill's icon in a button (whatever icon it showed before). */
+export function setIcon(el, name) {
+  const old = el.querySelector('svg, img.skill-art');
+  if (!old) return;
+  const t = document.createElement('template');
+  t.innerHTML = svg(name);
+  old.replaceWith(t.content.firstChild);
+}
 
 const fmtN = (n) => Math.round(n).toLocaleString('en-US');
 const pctN = (x) => `${Math.round(x * 100)}%`;
@@ -584,10 +603,31 @@ export class Hud {
       this.cls = world.cls;
       $('abilities').style.setProperty('--hue', CLASS_HUE[world.cls] || CLASS_HUE.warrior); // (1.3) the class's colour on its skills
       for (const s of ABILITY_SLOTS) {
-        this.slots[s].el.querySelector('svg').outerHTML = svg(world.kit[s].icon || s);
+        setIcon(this.slots[s].el, world.kit[s].icon || s);
         this.slots[s].up.setAttribute('aria-label', `Rank up ${world.kit[s].name}`);
       }
-      for (const s of BORROW_SLOTS) this.slots[s].el.querySelector('svg').outerHTML = svg((world.kit[s] && world.kit[s].icon) || 'borrow');
+      for (const s of BORROW_SLOTS) setIcon(this.slots[s].el, (world.kit[s] && world.kit[s].icon) || 'borrow');
+    }
+    {
+      // (1.14) a bossing form: its name and how long it has left over the bar; the Gale (Windrunner) on R
+      const F = p.form;
+      const bar = $('form-bar') || (() => { const b = document.createElement('div'); b.id = 'form-bar'; b.innerHTML = '<b></b><i><span></span></i>'; $('abilities').prepend(b); return b; })();
+      bar.classList.toggle('hidden', !F);
+      $('abilities').classList.toggle('formed', !!F);
+      $('abilities').dataset.form = F ? F.id : '';
+      if (F) {
+        const name = (FORMS[F.id] && FORMS[F.id].name) || '';
+        const fin = F.dur === Infinity || !(F.dur > 0);
+        bar.querySelector('b').textContent = fin ? `${name} · while Crimson Oath burns` : `${name} · ${Math.ceil(Math.max(0, F.t))}s`;
+        bar.querySelector('span').style.width = fin ? '100%' : `${Math.max(0, Math.min(1, F.t / F.dur)) * 100}%`;
+      }
+      const r = this.slots.r && this.slots.r.el;
+      if (r) {
+        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : 0;
+        r.style.setProperty('--gale', gale);
+        r.classList.toggle('gale', gale > 0);
+        r.classList.toggle('gale-full', gale >= 1);
+      }
     }
     for (const s of BORROW_SLOTS) {
       // (0.70) the borrowed skills: hidden until there is something to borrow

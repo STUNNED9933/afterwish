@@ -1,0 +1,602 @@
+// Every skill's look (1.14): what the renderer draws for each cast and each skill event, with the effects in
+// vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
+// shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
+import { F } from './vfx.js';
+
+const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
+
+/** Colours by subclass (and class, for the base kits). */
+const HUE = {
+  warrior: [0xe8f4ff, 0x7ab8ff], berserker: [0xff3a2a, 0x7a0a10], bulwark: [0xffe08a, 0xd08a20],
+  archer: [0xfff0b0, 0xd0a040], sharpshooter: [0xffc23a, 0xff6a10], windrunner: [0xc8ffe8, 0x40c890],
+  rogue: [0xd8c0ff, 0x7a4adf], assassin: [0xc070ff, 0xff2a5a], shadowdancer: [0xd8e4ff, 0x5a4adf],
+  mage: [0xbfe6ff, 0x5a8aff], pyromancer: [0xffa040, 0xff2a08], frostbinder: [0xd8f6ff, 0x5ab8ff],
+};
+const hueOf = (r, ev) => {
+  const spec = ev.ally ? (r.allyViews.get(ev.hero) || {}).spec : r.heroSpec;
+  const cls = ev.ally ? (r.allyViews.get(ev.hero) || {}).cls : r.heroCls;
+  return HUE[spec] || HUE[cls] || HUE.warrior;
+};
+
+/** Where the caster stands now (the model), else the event's own place. */
+function casterAt(r, ev) {
+  const v = ev.ally ? r.allyViews.get(ev.hero) : null;
+  const g = v ? v.model && v.model.group : r.hero && r.hero.group;
+  return g ? { x: g.position.x, y: g.position.y, z: g.position.z, rot: g.rotation.y } : { x: ev.x, y: 0, z: ev.z, rot: 0 };
+}
+
+export function skillFx(r, ev, world, an, fx) {
+  const V = r.vfx;
+  if (!V) return false;
+  const [c1, c2] = hueOf(r, ev);
+  const x = ev.x, z = ev.z;
+  const swing = (dur = 0.2, move = null) => {
+    an.swing = 0;
+    an.swingDur = dur;
+    if (move && !ev.echo && !ev.noMove) an.move = move;
+  };
+  const shake = (s) => { if (!ev.echo) r.shake = Math.max(r.shake, s); };
+  switch (fx) {
+    // ---------------------------------------------------------------- blades
+    case 'cone': {
+      swing(0.2, 'cone');
+      if (ev.fire) {
+        V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: 0xffb040, color2: 0xff3a08, dur: 0.45, width: 0.9, tail: 0.8 });
+        for (let i = 0; i < 14; i++) {
+          const a = ev.dir + rnd(ev.angle * 0.45), d = ev.range * (0.2 + Math.random() * 0.8);
+          V.emit({ x: x + Math.cos(a) * d, y: 0.8, z: z + Math.sin(a) * d, n: 2, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.1, size1: 0.3, life: 0.6, up: 2, speed: 2, dir: a, grav: -1.5 });
+        }
+        V.decal({ x: x + Math.cos(ev.dir) * ev.range * 0.5, z: z + Math.sin(ev.dir) * ev.range * 0.5, kind: 'scorch', size: ev.range, color: 0x401008, dur: 3, alpha: 0.6, additive: false });
+        shake(0.3);
+        return true;
+      }
+      const berserk = r.heroSpec === 'berserker' && !ev.ally;
+      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: ev.echo ? 0xffe2a0 : berserk ? 0xff5a4a : c1, color2: ev.echo ? 0xc08020 : berserk ? 0x700810 : c2, dur: 0.3, flip: (r.swingFlip = !r.swingFlip) });
+      V.emit({ x: x + Math.cos(ev.dir) * ev.range * 0.6, y: 0.4, z: z + Math.sin(ev.dir) * ev.range * 0.6, n: 5, frame: F.SMOKE, smoke: true, color: 0x8a7a6a, alpha: 0.35, size: 0.8, size1: 1.6, life: 0.6, speed: 2, dir: ev.dir, drag: 3 });
+      shake(0.22);
+      return true;
+    }
+    case 'bloodletter':
+    case 'hellcleave': {
+      swing(0.2, 'cone');
+      const hell = fx === 'hellcleave';
+      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: hell ? 0xff7a2a : 0xff3a3a, color2: hell ? 0x8a1000 : 0x5a0008, dur: 0.34, width: 0.55, flip: (r.swingFlip = !r.swingFlip) });
+      V.emit({ x: x + Math.cos(ev.dir) * ev.range * 0.7, y: 1, z: z + Math.sin(ev.dir) * ev.range * 0.7, n: hell ? 16 : 12, frame: hell ? F.FLAME : F.DOT, color: hell ? 0xffa040 : 0xff2a2a, color2: 0x400000, size: hell ? 0.7 : 0.22, life: 0.6, speed: 6, dir: ev.dir, cone: ev.angle * 0.5, up: 2, grav: hell ? -1 : 9 });
+      if (ev.spin) V.ring({ x, z, r0: 1, r1: 5.5, color: 0xff2a2a, dur: 0.4 });
+      shake(hell ? 0.35 : 0.25);
+      return true;
+    }
+    case 'bash': {
+      swing(0.18, 'cone');
+      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: 0xffe9a0, color2: 0xc08020, dur: 0.28, width: 0.7, tail: 0.3 });
+      const fx2 = x + Math.cos(ev.dir) * ev.range * 0.6, fz = z + Math.sin(ev.dir) * ev.range * 0.6;
+      V.ring({ x: fx2, z: fz, r0: 0.4, r1: 3, color: 0xffd36a, dur: 0.35 });
+      V.emit({ x: fx2, y: 1, z: fz, n: 18, frame: F.SPARK, color: 0xfff2c8, color2: 0xffb030, size: 0.25, life: 0.4, speed: 9, dir: ev.dir, cone: 1, stretch: 2, up: 2, drag: 3 });
+      shake(0.35);
+      return true;
+    }
+    case 'reap':
+    case 'zero':
+    case 'rime1':
+    case 'rime2':
+    case 'rime3':
+    case 'wingbeat':
+    case 'arc': {
+      const look = {
+        reap: [0xd080ff, 0x5a0020, 0.6, 0.38], zero: [0xeaffff, 0x3a8aff, 0.85, 0.6], rime1: [0xeaffff, 0x5ab8ff, 0.4, 0.26], rime2: [0xeaffff, 0x5ab8ff, 0.4, 0.26],
+        rime3: [0xffffff, 0x7ad0ff, 0.9, 0.3], wingbeat: [0xffd060, 0xff3a08, 0.9, 0.42], arc: [c1, c2, 0.5, 0.3],
+      }[fx];
+      swing(0.2, fx === 'wingbeat' ? 'orb' : 'cone');
+      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: look[0], color2: look[1], dur: look[3], width: look[2], flip: fx === 'rime2' ? true : fx === 'rime1' ? false : (r.swingFlip = !r.swingFlip), tilt: fx === 'rime2' ? 0.4 : 0 });
+      if (fx === 'reap') {
+        V.arc({ x, z, y: 1.05, dir: ev.dir, range: ev.range * 0.82, angle: ev.angle * 0.9, color: 0xff3a6a, color2: 0x200010, dur: 0.42, width: 0.25 });
+        V.emit({ x, y: 1, z, n: 22, frame: F.WISP, color: 0xb070ff, size: 0.6, life: 0.6, speed: 8, up: 1, stretch: 1.2, drag: 2 });
+        shake(0.35);
+      } else if (fx === 'zero') {
+        V.iceSpikes({ x, z, to: { x: x + Math.cos(ev.dir) * ev.range, z: z + Math.sin(ev.dir) * ev.range }, n: 16, dur: 1.6 });
+        V.emit({ x, y: 1, z, n: 40, frame: F.SNOW, color: 0xffffff, size: 0.3, life: 1.2, speed: 14, dir: ev.dir, cone: ev.angle * 0.5, up: 1, drag: 2 });
+        shake(0.5);
+      } else if (fx === 'rime3') {
+        V.emit({ x, y: 1, z, n: 18, frame: F.PETAL, color: 0xe8f6ff, color2: 0x9ad8ff, size: 0.25, life: 0.9, speed: 12, dir: ev.dir, cone: 0.3, up: 0.5, drag: 3, spin: 6 });
+      } else if (fx === 'rime1' || fx === 'rime2') {
+        V.emit({ x: x + Math.cos(ev.dir) * 2, y: 1, z: z + Math.sin(ev.dir) * 2, n: 10, frame: F.PETAL, color: 0xf0fbff, size: 0.2, life: 0.8, speed: 5, up: 1, drag: 2, spin: 6 });
+      } else if (fx === 'wingbeat') {
+        for (let i = 0; i < 16; i++) {
+          const a = ev.dir + rnd(ev.angle * 0.5);
+          V.emit({ x, y: 1.2, z, n: 1, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.1, size1: 0.4, life: 0.5, speed: 16, dir: a, cone: 0.05, drag: 3, up: 0.5 });
+        }
+        V.emit({ x, y: 1.4, z, n: 8, frame: F.FEATHER, color: 0xffb040, size: 0.4, life: 0.8, speed: 9, dir: ev.dir, cone: ev.angle * 0.5, drag: 2, spin: 5 });
+        shake(0.3);
+      }
+      return true;
+    }
+    case 'nova': {
+      an.spin = 1;
+      if (ev.pull) {
+        V.ring({ x, z, r0: ev.radius * 1.1, r1: 0.5, color: 0xb99cff, dur: 0.38 });
+        V.emit({ x, y: 0.6, z, n: 24, frame: F.WISP, color: 0xd2c2ff, size: 0.5, life: 0.45, swirl: 0, pull: 8, cx: x, cz: z, speed: 0, spread: ev.radius * 0.8, stretch: 1 });
+        shake(0.28);
+        return true;
+      }
+      const isRogue = (ev.ally ? (r.allyViews.get(ev.hero) || {}).cls : r.heroCls) === 'rogue';
+      V.arc({ x, z, dir: Math.random() * 6, range: ev.radius, angle: Math.PI * 2, color: c1, color2: c2, dur: 0.32, width: 0.35, tail: 0.9 });
+      V.ring({ x, z, r0: 0.6, r1: ev.radius * 1.1, color: c1, dur: 0.42 });
+      if (isRogue) for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; V.emit({ x, y: 1, z, n: 1, frame: F.BLADE, color: c1, size: 0.45, life: ev.radius / 18, speed: 18, dir: a, cone: 0, stretch: 0.5, spin: 0, always: true }); }
+      V.emit({ x, y: 0.4, z, n: 12, frame: F.SMOKE, smoke: true, color: 0x9a9080, alpha: 0.35, size: 0.9, size1: 1.8, life: 0.6, speed: ev.radius * 2, drag: 3 });
+      shake(0.26);
+      return true;
+    }
+    case 'spin': {
+      an.spin = 1;
+      V.ring({ x, z, r0: 0.5, r1: ev.radius, color: r.heroSpec === 'berserker' ? 0xff4a3a : c1, dur: 0.35 });
+      return false; // (the spin itself is drawn beat by beat: spinTick)
+    }
+    case 'strike': {
+      swing(0.14);
+      const col = ev.execute ? 0xff4a5c : ev.exposed ? 0xffe27a : 0xdff4ff;
+      for (const s of [-1, 1]) V.arc({ x: x - 1.1, z: z + s * 0.8, y: 1.1, dir: -s * 0.7, range: 2.2, angle: 1.1, color: col, color2: 0x6a3adf, dur: 0.24, width: 0.3, tilt: 1.2 });
+      V.emit({ x, y: 1.2, z, n: ev.exposed ? 22 : 12, frame: F.SPARK, color: col, size: 0.25, life: 0.35, speed: 9, up: 3, stretch: 2, drag: 3 });
+      if (ev.execute) V.emit({ x, y: 1, z, n: 14, frame: F.DOT, color: 0xff2a3a, size: 0.2, life: 0.6, speed: 6, up: 3, grav: 10 });
+      if (ev.exposed) shake(0.3);
+      return true;
+    }
+    // ---------------------------------------------------------------- movement
+    case 'dash':
+    case 'flamestep':
+    case 'wyrmstep':
+    case 'rimestep':
+    case 'castShadow': {
+      const ex = ev.ex == null ? x : ev.ex, ez = ev.ez == null ? z : ev.ez;
+      const L = Math.hypot(ex - x, ez - z) || 1;
+      const dir = Math.atan2(ez - z, ex - x);
+      const col = { flamestep: 0xffa040, wyrmstep: 0xffc23a, rimestep: 0xd8f6ff, castShadow: 0x8a6aff }[fx] || c1;
+      if (fx === 'castShadow') {
+        // the shadow flung forward: ink along the way, a pool where it lands
+        V.every(0.18, 0.02, (i) => { const k = i / 9; V.emit({ x: x + (ex - x) * k, y: 0.9, z: z + (ez - z) * k, n: 3, frame: F.SMOKE, smoke: true, color: 0x120818, alpha: 0.6, size: 0.7, size1: 0.2, life: 0.4, speed: 0.5 }); });
+        V.inkPool({ x: ex, z: ez, dur: 0.8, radius: 1.1 });
+        return true;
+      }
+      for (let i = 0; i < L * 4; i++) {
+        const k = i / (L * 4);
+        V.emit({ x: x + (ex - x) * k + rnd(0.3), y: 0.4 + Math.random() * 1.2, z: z + (ez - z) * k + rnd(0.3), n: 1, frame: fx === 'rimestep' ? F.SNOW : fx === 'wyrmstep' ? F.STAR : fx === 'flamestep' ? F.FLAME : F.SPARK, color: col, color2: c2, size: fx === 'flamestep' ? 0.6 : 0.25, life: 0.35, speed: 0.5, vx: Math.cos(dir) * 6, vz: Math.sin(dir) * 6, stretch: fx === 'flamestep' ? 0 : 3, drag: 6, always: true });
+      }
+      V.emit({ x, y: 0.3, z, n: 8, frame: F.SMOKE, smoke: true, color: 0x8a8070, alpha: 0.4, size: 0.7, size1: 1.4, life: 0.5, speed: 2, drag: 3 });
+      V.emit({ x: ex, y: 1, z: ez, n: 14, frame: F.SPARK, color: col, size: 0.25, life: 0.3, speed: 7, up: 2, stretch: 2, drag: 4 });
+      if (fx === 'wyrmstep') V.ring({ x: ex, z: ez, r0: 0.4, r1: 2.6, color: 0xffc23a, dur: 0.35 });
+      if (fx !== 'dash') r.afterimage && r.afterimage(x, z, dir);
+      return fx !== 'dash' || true;
+    }
+    case 'leap':
+      V.emit({ x, y: 0.3, z, n: 14, frame: F.SMOKE, smoke: true, color: 0x8a8070, alpha: 0.45, size: 0.8, size1: 1.8, life: 0.7, speed: 3, up: 1, drag: 3 });
+      V.decal({ x: ev.ex, z: ev.ez, kind: 'rune', size: 4, color: c1, dur: 0.6, spin: 3, alpha: 0.6 });
+      return true;
+    // ---------------------------------------------------------------- arrows and spells
+    case 'line':
+    case 'frostlance': {
+      swing(0.2, fx === 'line' ? 'line' : 'bolt');
+      const ice = fx === 'frostlance';
+      const ex = x + Math.cos(ev.dir) * ev.range, ez = z + Math.sin(ev.dir) * ev.range;
+      const rb = V.ribbon({ n: 10, width: (ev.width || 1) * (ice ? 0.7 : 0.45), color: ice ? 0xeaffff : 0xfff2c0, color2: ice ? 0x3a8aff : 0xd09020, alpha: 1.5 });
+      let t = 0;
+      V.items.push({ update: (dt) => {
+        t += dt;
+        const k = Math.min(1, t / 0.12);
+        rb.push(x + (ex - x) * k, 1.1 + V.h(x, z), z + (ez - z) * k);
+        rb.mat.uniforms.uA.value = 1.5 * (1 - Math.max(0, (t - 0.12) / 0.25));
+        rb.draw(t);
+        if (t < 0.37) return true;
+        rb.dispose();
+        return false;
+      } });
+      if (ice) V.iceSpikes({ x, z, to: { x: ex, z: ez }, n: Math.round(ev.range / 1.6), dur: 0.9 });
+      V.emit({ x: ex, y: 1.1, z: ez, n: 10, frame: ice ? F.SHARD : F.SPARK, color: ice ? 0xeaffff : 0xfff2c0, size: 0.25, life: 0.4, speed: 6, up: 2, drag: 3 });
+      return true;
+    }
+    case 'deadeye': {
+      an.swing = 0;
+      an.swingDur = 0.32;
+      const tx = ev.hit ? ev.tx : x + Math.cos(ev.dir) * ev.range, tz = ev.hit ? ev.tz : z + Math.sin(ev.dir) * ev.range;
+      const sx = x + Math.cos(ev.dir) * 0.9, sz = z + Math.sin(ev.dir) * 0.9;
+      V.emit({ x: sx, y: 1.2, z: sz, n: 1, frame: F.GLOW, color: 0xfff0c0, size: 2.5, size1: 4, life: 0.2, always: true });
+      V.ring({ x: sx, z: sz, r0: 0.3, r1: 2.6, color: 0xffd27a, dur: 0.3, flat: false });
+      V.dragon({ x: sx, z: sz, tx, tz, speed: 95, scale: ev.echo ? 0.7 : 1.1, len: 34 });
+      shake(0.5);
+      return true;
+    }
+    case 'aim':
+      V.emit({ x: x + Math.cos(ev.dir) * 0.8, y: 1.3, z: z + Math.sin(ev.dir) * 0.8, n: 20, frame: F.STAR, color: 0xffe9a0, size: 0.2, life: (ev.channel || 0.5) * 0.9, speed: 0, swirl: 0, pull: 6, cx: x, cz: z, spread: 1.5 });
+      return false;
+    case 'focus':
+      V.decal({ x, z, kind: 'rune', size: 3.4, color: 0xffe2a0, dur: 1, spin: -2, alpha: 0.7 });
+      V.emit({ x, y: 1.4, z, n: 18, frame: F.STAR, color: 0xffe9b0, size: 0.2, life: 0.6, spread: 2.2, pull: 9, cx: x, cz: z });
+      return true;
+    case 'ricochet': {
+      swing(0.18, 'ricochet');
+      let t = 0;
+      for (let i = 1; i < ev.pts.length; i++) {
+        const [x0, z0] = ev.pts[i - 1], [x1, z1] = ev.pts[i];
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        V.later(t, () => V.dragon({ x: x0, z: z0, tx: x1, tz: z1, speed: ev.speed || 42, scale: 0.35, len: 10, sway: 0.4 }));
+        t += len / (ev.speed || 40);
+      }
+      return true;
+    }
+    case 'barrage':
+      swing(0.12);
+      return true;
+    case 'zone':
+      V.decal({ x, z, kind: 'rune', size: (ev.radius || 4) * 2.1, color: 0xfff0b0, dur: 3.4, spin: 0.6, alpha: 0.55 });
+      return false;
+    case 'meteor': {
+      swing(0.22);
+      const fire = (r.heroCls === 'mage' && !(world.mods && world.mods.frostMax > 0)) || ev.ally;
+      V.meteor({ x, z, delay: ev.delay || 0.6, radius: ev.radius || 6, color: fire ? 0xff8a2a : 0x9ad8ff, color2: fire ? 0xff2a10 : 0x3a6aff });
+      return true;
+    }
+    case 'bolt':
+    case 'orb':
+    case 'kunai':
+      swing(0.22);
+      { const at = casterAt(r, ev); V.emit({ x: at.x + Math.cos(ev.dir || 0) * 0.7, y: 1.3, z: at.z + Math.sin(ev.dir || 0) * 0.7, n: 8, frame: F.SPARK, color: c1, size: 0.25, life: 0.25, speed: 5, dir: ev.dir, cone: 0.8, stretch: 1.5 }); }
+      return true;
+    case 'chain': {
+      swing(0.2, 'bolt');
+      const pts = ev.pts || [];
+      for (let i = 1; i < pts.length; i++) {
+        const [x0, z0] = pts[i - 1], [x1, z1] = pts[i];
+        V.later((ev.gap || 0.06) * (i - 1), () => {
+          // a lash of fire, jagged
+          const rb = V.ribbon({ n: 9, width: 0.55, color: 0xffd060, color2: 0xff2a08, alpha: 1.6, taper: false });
+          for (let k = 8; k >= 0; k--) { const u = k / 8; rb.push(x0 + (x1 - x0) * u + (k % 8 ? rnd(0.35) : 0), 1.1 + V.h(x0, z0) + (k % 8 ? rnd(0.3) : 0), z0 + (z1 - z0) * u + (k % 8 ? rnd(0.35) : 0)); }
+          let t = 0;
+          V.items.push({ update: (dt) => { t += dt; rb.mat.uniforms.uA.value = 1.6 * (1 - t / 0.3); rb.draw(t); if (t < 0.3) return true; rb.dispose(); return false; } });
+          V.emit({ x: x1, y: 1.1, z: z1, n: 10, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 0.8, size1: 0.2, life: 0.45, speed: 3, up: 2, grav: -1 });
+        });
+      }
+      return true;
+    }
+    case 'draw':
+      swing(0.3, 'orb');
+      return true;
+    case 'dragonfire':
+      an.move = 'barrage';
+      V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffb040, size: 2, size1: 3, life: 0.3, always: true });
+      return true;
+    case 'wyrmfang':
+      swing(0.18, 'line');
+      return true;
+    case 'tempest':
+      swing(0.12, 'barrage');
+      V.emit({ x, y: 1.3, z, n: 22, frame: F.WISP, color: 0xc8ffe8, size: 0.5, life: 0.5, speed: 12, dir: ev.dir, cone: (ev.spread || 1.2) * 0.6, stretch: 2, drag: 3 });
+      return true;
+    case 'cyclone':
+      an.move = 'zone';
+      V.cyclone({ x, z, radius: ev.radius || 5, dur: ev.dur || 4 });
+      return true;
+    case 'feathers':
+      swing(0.18, 'bolt');
+      return true;
+    case 'kunaistorm':
+      swing(0.12, 'kunai');
+      return true;
+    case 'scythe':
+      swing(0.22, 'cone');
+      return true;
+    // ---------------------------------------------------------------- bursts that end a form
+    case 'judgment': {
+      an.move = 'leap';
+      V.later(0.05, () => {
+        V.ring({ x, z, r0: 1, r1: ev.radius * 1.1, color: 0xffe08a, dur: 0.6, thick: 0.14 });
+        V.decal({ x, z, kind: 'rune', size: ev.radius * 2.2, color: 0xffd36a, dur: 1.6, spin: 1, alpha: 0.8 });
+        V.emit({ x, y: 6, z, n: 1, frame: F.GLOW, color: 0xffffff, size: 3, size1: 14, life: 0.35, always: true });
+        for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * ev.radius; V.emit({ x: x + Math.cos(a) * d, y: 0.2, z: z + Math.sin(a) * d, n: 1, frame: F.SPARK, color: 0xfff2c8, color2: 0xffb030, size: 0.3, life: 0.8, up: 9, stretch: 3, drag: 1 }); }
+      });
+      shake(0.6);
+      return true;
+    }
+    case 'harvest': {
+      swing(0.3, 'cone');
+      V.arc({ x, z, dir: Math.random() * 6, range: ev.radius, angle: Math.PI * 2, color: 0xe08aff, color2: 0x6a0020, dur: 0.55, width: 0.5, tail: 1 });
+      V.arc({ x, z, y: 1.2, dir: Math.random() * 6, range: ev.radius * 0.75, angle: Math.PI * 2, color: 0xff3a6a, color2: 0x200010, dur: 0.5, width: 0.3, tail: 1, flip: true });
+      V.ring({ x, z, r0: 1, r1: ev.radius * 1.1, color: 0xc070ff, dur: 0.55 });
+      V.emit({ x, y: 1, z, n: 40, frame: F.WISP, color: 0xd8b0ff, size: 0.6, life: 0.9, speed: 2, spread: ev.radius * 0.8, pull: 6, cx: x, cz: z, up: 2 });
+      shake(0.55);
+      return true;
+    }
+    case 'rebirth': {
+      an.move = 'meteor';
+      V.impact({ x, z, radius: ev.radius || 9, color: 0xffa040, color2: 0xff2a08 });
+      V.emit({ x, y: 1.5, z, n: 30, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.6, life: 1, speed: 16, up: 4, drag: 2, spin: 4 });
+      shake(0.6);
+      return true;
+    }
+    case 'eclipse': {
+      an.move = 'strike';
+      for (const c of ev.centres || [{ x, z }]) {
+        V.ring({ x: c.x, z: c.z, r0: 0.4, r1: (ev.radius || 5) * 1.1, color: 0x9a8aff, dur: 0.5, thick: 0.15 });
+        V.inkPool({ x: c.x, z: c.z, dur: 0.9, radius: (ev.radius || 5) * 0.5 });
+        V.emit({ x: c.x, y: 1.4, z: c.z, n: 1, frame: F.RING, color: 0xd8e4ff, size: 2, size1: 6, life: 0.4, always: true });
+      }
+      shake(0.5);
+      return true;
+    }
+    case 'riposte':
+      V.decal({ x, z, kind: 'rune', size: 3.2, color: 0x9ad8ff, dur: ev.dur || 0.9, spin: -4, alpha: 0.7 });
+      V.emit({ x, y: 1.2, z, n: 16, frame: F.SNOW, color: 0xffffff, size: 0.2, life: ev.dur || 0.9, swirl: 6, cx: x, cz: z, spread: 1.6, speed: 0 });
+      an.move = 'cone';
+      return true;
+    case 'requiem':
+      return true;
+    case 'verdict':
+      return true;
+    case 'transform':
+      return true; // (formOn draws it)
+    case 'frenzy':
+      V.ring({ x, z, r0: 0.6, r1: ev.radius || 4.5, color: 0xff3a2a, dur: 0.45, thick: 0.14 });
+      V.decal({ x, z, kind: 'crack', size: (ev.radius || 4.5) * 1.6, color: 0x8a0008, dur: 2, alpha: 0.8, additive: false });
+      V.emit({ x, y: 1.2, z, n: 30, frame: F.FLAME, color: 0xff5a2a, color2: 0x400000, size: 0.8, size1: 0.2, life: 0.7, speed: 6, up: 4, grav: -1 });
+      shake(0.35);
+      return true;
+    case 'bastion':
+      an.spin = 1;
+      V.ring({ x, z, r0: ev.radius, r1: 0.8, color: 0xffd27a, dur: 0.45 });
+      V.dome({ x, z, radius: ev.radius || 8, dur: 5, color: 0xffd36a, follow: ev.ally ? null : () => r.hero && r.hero.group.position });
+      shake(0.35);
+      return true;
+    case 'hurricane':
+      V.cyclone({ x, z, radius: 4, dur: 0.8 });
+      return true;
+  }
+  return false;
+}
+
+/** Skill events other than casts. Returns true when drawn. */
+export function skillEvent(r, ev, world) {
+  const V = r.vfx;
+  if (!V) return false;
+  switch (ev.type) {
+    case 'fx2': {
+      const [c1] = hueOf(r, ev);
+      if (ev.fx === 'aegischarge') {
+        V.dome({ x: ev.x, z: ev.z, radius: 1.6, dur: ev.dur + 0.2, color: 0xffd36a, follow: ev.ally ? null : () => r.hero && r.hero.group.position });
+        V.every(ev.dur, 0.03, () => { const p = r.hero.group.position; V.emit({ x: p.x, y: 1, z: p.z, n: 3, frame: F.SPARK, color: 0xfff2c8, color2: 0xffb030, size: 0.3, life: 0.4, speed: 2, stretch: 2 }); });
+      } else if (ev.fx === 'deathstride') {
+        V.inkPool({ x: ev.x, z: ev.z, dur: 0.6, radius: 1 });
+        V.inkPool({ x: ev.ex, z: ev.ez, dur: 0.9, radius: 1 });
+        const L = Math.hypot(ev.ex - ev.x, ev.ez - ev.z);
+        for (let i = 0; i < L * 3; i++) { const k = i / (L * 3); V.emit({ x: ev.x + (ev.ex - ev.x) * k, y: 0.9, z: ev.z + (ev.ez - ev.z) * k, n: 1, frame: F.WISP, color: 0xb070ff, size: 0.6, life: 0.5, speed: 0.5, stretch: 1 }); }
+      } else if (ev.fx === 'waltz') {
+        V.every(ev.dur, 0.05, (i) => { const p = r.hero.group.position; V.arc({ x: p.x, z: p.z, dir: i * 1.7, range: 2.6, angle: Math.PI * 1.4, color: 0xeaffff, color2: 0x5ab8ff, dur: 0.25, width: 0.4, glowParts: false }); V.emit({ x: p.x, y: 1, z: p.z, n: 4, frame: F.PETAL, color: 0xf0fbff, size: 0.2, life: 0.8, speed: 4, up: 1, spin: 6 }); });
+      } else if (ev.fx === 'inferno') {
+        V.ring({ x: ev.x, z: ev.z, r0: 1, r1: ev.radius || 5.5, color: 0xff7a2a, dur: 0.4 });
+      } else if (ev.fx === 'demonleap' || ev.fx === 'phoenixdive') {
+        const fire = ev.fx === 'phoenixdive';
+        V.emit({ x: ev.x, y: 0.5, z: ev.z, n: 20, frame: F.FLAME, color: fire ? 0xffc040 : 0xff4a2a, color2: fire ? 0xff2a08 : 0x400000, size: 0.9, size1: 0.2, life: 0.6, up: 4, speed: 3 });
+        V.decal({ x: ev.ex, z: ev.ez, kind: 'rune', size: (ev.radius || 4.5) * 2, color: fire ? 0xffa040 : 0xff3a2a, dur: (ev.dur || 0.4) + 0.2, spin: 4, alpha: 0.7 });
+      }
+      return true;
+    }
+    case 'impact':
+      if (ev.kind === 'demonleap') { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4.5, color: 0xff5a2a, color2: 0x8a0008, kind: 'crack' }); r.shake = Math.max(r.shake, 0.5); return true; }
+      if (ev.kind === 'phoenixdive') { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 5, color: 0xffb040, color2: 0xff2a08 }); V.emit({ x: ev.x, y: 1, z: ev.z, n: 16, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.5, life: 1, speed: 10, up: 5, drag: 2 }); r.shake = Math.max(r.shake, 0.5); return true; }
+      if (ev.kind === 'skyfall' && !ev.seraph) { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4, color: 0xbfe6ff, color2: 0x5a8aff, kind: 'crack' }); r.shake = Math.max(r.shake, 0.45); return false; }
+      return false;
+    case 'spinTick': {
+      const berserk = r.heroSpec === 'berserker';
+      V.arc({ x: ev.x, z: ev.z, dir: Math.random() * 6, range: ev.radius, angle: Math.PI * 1.6, color: ev.fire ? 0xffa040 : berserk ? 0xff4a3a : 0xe8f4ff, color2: ev.fire ? 0xff2a08 : berserk ? 0x5a0008 : 0x7ab8ff, dur: 0.26, width: 0.35, tail: 0.9, glowParts: false });
+      if (ev.fire) V.emit({ x: ev.x, y: 0.6, z: ev.z, n: 8, frame: F.FLAME, color: 0xffb040, color2: 0xff2a08, size: 0.8, size1: 0.2, life: 0.5, spread: ev.radius * 0.7, up: 2 });
+      return true;
+    }
+    case 'spinFed':
+    case 'spinPrimed':
+      V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 3, color: 0xff2a2a, dur: 0.35, flat: false });
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 14, frame: F.DOT, color: 0xff3a3a, size: 0.18, life: 0.6, speed: 5, up: 3, grav: 8 });
+      return true;
+    case 'formOn':
+      formBurst(r, ev, true);
+      return true;
+    case 'formOff':
+      formBurst(r, ev, false);
+      return true;
+    case 'shadowSink':
+      V.inkPool({ x: ev.x, z: ev.z, dur: (ev.dur || 0.3) + 3.4, radius: 1.5, follow: ev.ally ? null : () => r.hero && r.hero.group.position });
+      r.sinkAt = performance.now();
+      return true;
+    case 'shadowRise':
+      V.inkPool({ x: ev.x, z: ev.z, dur: 0.9, radius: 1.4 });
+      V.emit({ x: ev.x, y: 1, z: ev.z, n: 20, frame: F.WISP, color: ev.kind === 'assassin' ? 0xc070ff : 0xb8c8ff, size: 0.6, life: 0.7, speed: 4, up: 4, stretch: 1.5 });
+      return true;
+    case 'requiemCut': {
+      // a violet afterimage streaks in and cuts
+      const dir = Math.atan2(ev.z - ev.tz, ev.x - ev.tx);
+      V.arc({ x: ev.x, z: ev.z, y: 1.1, dir: dir + Math.PI, range: 2.6, angle: 1.6, color: ev.last ? 0xff3a6a : 0xd080ff, color2: 0x30001a, dur: 0.3, width: 0.35, tilt: (ev.n % 2 ? 1 : -1) * 0.9 });
+      const rb = V.ribbon({ n: 6, width: 0.5, color: 0xc070ff, color2: 0x200030, alpha: 1.4 });
+      rb.push(ev.fx, 1.1 + V.h(ev.fx, ev.fz), ev.fz); rb.push(ev.tx, 1.1 + V.h(ev.tx, ev.tz), ev.tz);
+      let t = 0;
+      V.items.push({ update: (dt) => { t += dt; rb.mat.uniforms.uA.value = 1.4 * (1 - t / 0.25); rb.draw(t); if (t < 0.25) return true; rb.dispose(); return false; } });
+      if (r.afterimage) r.afterimage(ev.tx, ev.tz, Math.atan2(ev.z - ev.tz, ev.x - ev.tx));
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: ev.last ? 30 : 14, frame: F.SPARK, color: 0xf0d0ff, color2: 0xff3a6a, size: 0.3, life: 0.4, speed: 10, up: 3, stretch: 2, drag: 3 });
+      r.shake = Math.max(r.shake, ev.last ? 0.5 : 0.25);
+      return true;
+    }
+    case 'wyrmmark':
+      V.decal({ x: ev.x, z: ev.z, kind: 'rune', size: 2 + ev.n * 0.6, color: 0xffc23a, dur: 1.2, spin: 3, alpha: 0.7 });
+      V.emit({ x: ev.x, y: 2.6, z: ev.z, n: 6 * ev.n, frame: F.STAR, color: 0xffd27a, size: 0.3, life: 0.8, speed: 1.5, up: 1, spread: 0.4 });
+      return true;
+    case 'mark':
+      if (ev.kind === 'shadowmark') {
+        const e = world.enemies && world.enemies.find((o) => o.id === ev.id);
+        V.decal({ x: ev.x, z: ev.z, kind: 'sigil', size: 3, color: 0xb8a0ff, dur: 3.4, spin: 0.8, alpha: 0.85, follow: e ? () => (e.dead ? null : e) : null });
+        return true;
+      }
+      return false;
+    case 'markPop':
+      V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 4, color: 0xb8a0ff, dur: 0.5, thick: 0.15 });
+      V.emit({ x: ev.x, y: 1.4, z: ev.z, n: 30, frame: F.STAR, color: 0xffffff, color2: 0x8a6aff, size: 0.35, life: 0.7, speed: 9, up: 3, drag: 2 });
+      r.shake = Math.max(r.shake, 0.4);
+      return false;
+    case 'fireLine':
+      V.fireLine({ pts: ev.pts, life: ev.life || 5, width: ev.width || 1.5 });
+      return true;
+    case 'drawLine': {
+      const [a, b] = ev.pts;
+      if (a && b) V.emit({ x: b.x, y: V.h(b.x, b.z) + 0.3, z: b.z, n: 3, frame: F.FLAME, color: 0xffd060, color2: 0xff3a08, size: 0.6, size1: 0.2, life: 0.4, up: 1.5, always: true });
+      return true;
+    }
+    case 'iceDouble':
+      if (r.afterimage) r.afterimage(ev.x, ev.z, ev.facing || 0);
+      V.decal({ x: ev.x, z: ev.z, kind: 'frost', size: 2.4, color: 0x9ad8ff, dur: (ev.delay || 1) + 0.3, alpha: 0.7 });
+      V.emit({ x: ev.x, y: 1, z: ev.z, n: 12, frame: F.SNOW, color: 0xffffff, size: 0.2, life: ev.delay || 1, spread: 0.6, swirl: 4, cx: ev.x, cz: ev.z });
+      return true;
+    case 'decoyBurst':
+      V.iceSpikes({ x: ev.x, z: ev.z, radius: ev.radius || 3.8, n: 12 });
+      V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: (ev.radius || 3.8) * 1.1, color: 0xbfeaff, dur: 0.4 });
+      V.emit({ x: ev.x, y: 1, z: ev.z, n: 24, frame: F.SHARD, color: 0xeaffff, size: 0.3, life: 0.7, speed: 8, up: 4, grav: 10 });
+      return true;
+    case 'riposte':
+      V.arc({ x: ev.x, z: ev.z, dir: Math.random() * 6, range: ev.radius || 5, angle: Math.PI * 2, color: 0xffffff, color2: 0x5ab8ff, dur: 0.45, width: 0.5, tail: 1 });
+      V.iceSpikes({ x: ev.x, z: ev.z, radius: ev.radius || 5, n: 14 });
+      r.shake = Math.max(r.shake, 0.45);
+      return true;
+    case 'frostShatter':
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 18, frame: F.SHARD, color: 0xeaffff, color2: 0x7ad0ff, size: 0.3, life: 0.7, speed: 7, up: 4, grav: 10, spin: 8 });
+      V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 3, color: 0xbfeaff, dur: 0.35 });
+      return false;
+    case 'galeFull':
+      V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 3.5, color: 0xc8ffe8, dur: 0.5 });
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 24, frame: F.LEAF, color: 0xc8ffe8, size: 0.25, life: 0.9, swirl: 7, cx: ev.x, cz: ev.z, spread: 1.5, up: 1.5 });
+      return true;
+    case 'shadowSwap':
+      V.inkPool({ x: ev.x, z: ev.z, dur: 0.6, radius: 1 });
+      V.inkPool({ x: ev.fx, z: ev.fz, dur: 0.6, radius: 1 });
+      return false;
+    case 'reflect':
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 8, frame: F.SNOW, color: 0xeaffff, size: 0.25, life: 0.4, speed: 5, stretch: 1 });
+      return false;
+  }
+  return false;
+}
+
+/** Becoming the form (or leaving it): a burst in the form's own colours, and what it wears. */
+function formBurst(r, ev, on) {
+  const V = r.vfx;
+  const x = ev.x, z = ev.z;
+  const look = {
+    berserker: [0xff3a2a, 0x400000, F.FLAME], bulwark: [0xffe08a, 0xc08020, F.STAR], sharpshooter: [0xffc23a, 0xff6a10, F.STAR], windrunner: [0xc8ffe8, 0x40c890, F.LEAF],
+    assassin: [0xc070ff, 0xff2a5a, F.WISP], shadowdancer: [0xd8e4ff, 0x5a4adf, F.STAR], pyromancer: [0xffb040, 0xff2a08, F.FEATHER], frostbinder: [0xeaffff, 0x5ab8ff, F.PETAL],
+  }[ev.spec] || [0xffffff, 0x8888ff, F.STAR];
+  const [c1, c2, part] = look;
+  V.ring({ x, z, r0: 0.5, r1: on ? 6 : 3, color: c1, dur: 0.6, thick: 0.14 });
+  V.emit({ x, y: 1.2, z, n: on ? 40 : 16, frame: part, color: c1, color2: c2, size: 0.4, life: 1, speed: on ? 9 : 4, up: 4, drag: 2, spin: 5 });
+  V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: c1, size: 3, size1: on ? 8 : 4, life: 0.35, always: true });
+  if (!on) return;
+  V.decal({ x, z, kind: 'rune', size: 5, color: c1, dur: 1.4, spin: 2, alpha: 0.8 });
+  r.shake = Math.max(r.shake, 0.45);
+  const follow = () => r.hero && r.hero.group.position;
+  if (ev.spec === 'berserker') {
+    // the demon face above the head, painted if it is there
+    V.demon({ follow: () => r.hero && r.hero.group.position, img: r.demonImg || null });
+  }
+  if (ev.spec === 'pyromancer') {
+    V.wings({ anchor: () => { const p = r.hero && r.hero.group.position; return p ? { x: p.x, y: p.y + 1.25, z: p.z, rot: r.hero.group.rotation.y + (r.heroTurn || 0) } : null; }, alive: () => !!(r.formNow === 'pyromancer') });
+  }
+  if (ev.spec === 'sharpshooter') V.dragon({ x: x - 6, z: z - 4, tx: x + 6, tz: z + 4, speed: 30, scale: 0.8, sway: 2, len: 30 });
+  void follow;
+}
+
+/** While a form lasts: what drifts off the hero (embers, petals, smoke, wind...). Called every frame. */
+export function formAura(r, world, dt) {
+  const V = r.vfx;
+  const p = world.player;
+  const id = p && p.form && p.form.id;
+  r.formNow = id || null;
+  if (!V || !id || !r.hero) return;
+  const g = r.hero.group.position;
+  const q = V.quality;
+  if (Math.random() > 0.55 * q) return;
+  const at = { x: g.x + rnd(0.5), y: g.y + 0.4 + Math.random() * 1.6, z: g.z + rnd(0.5) };
+  switch (id) {
+    case 'berserker': V.emit({ ...at, n: 1, frame: F.FLAME, color: 0xff4a2a, color2: 0x300000, size: 0.45, life: 0.6, up: 1.8, grav: -0.5 }); if (Math.random() < 0.3) V.emit({ ...at, n: 1, frame: F.SMOKE, smoke: true, color: 0x1a0606, alpha: 0.5, size: 0.6, size1: 1.2, life: 0.9, up: 1 }); break;
+    case 'bulwark': V.emit({ ...at, n: 1, frame: F.STAR, color: 0xffe08a, size: 0.18, life: 0.8, up: 1.2 }); break;
+    case 'sharpshooter': V.emit({ ...at, n: 1, frame: F.EMBER, color: 0xffc23a, color2: 0xff6a10, size: 0.16, life: 0.9, up: 1.4, speed: 0.4 }); break;
+    case 'windrunner': V.emit({ ...at, n: 1, frame: Math.random() < 0.3 ? F.LEAF : F.WISP, color: 0xc8ffe8, size: 0.3, life: 0.7, swirl: 6, cx: g.x, cz: g.z, vx: rnd(3), vz: rnd(3), up: 0.6, stretch: 1 }); break;
+    case 'assassin': V.emit({ ...at, n: 1, frame: F.SMOKE, smoke: true, color: 0x140820, alpha: 0.55, size: 0.5, size1: 1.1, life: 0.9, up: 0.8 }); if (Math.random() < 0.4) V.emit({ ...at, n: 1, frame: F.WISP, color: 0xc070ff, size: 0.3, life: 0.6, up: 1 }); break;
+    case 'shadowdancer': V.emit({ ...at, n: 1, frame: F.STAR, color: 0xd8e4ff, size: 0.14, life: 0.9, up: 0.6 }); if (Math.random() < 0.3) V.emit({ ...at, n: 1, frame: F.SMOKE, smoke: true, color: 0x0a0818, alpha: 0.45, size: 0.5, size1: 1, life: 0.8, up: 0.6 }); break;
+    case 'pyromancer': V.emit({ ...at, n: 1, frame: F.FLAME, color: 0xffc040, color2: 0xff2a08, size: 0.5, life: 0.5, up: 2 }); break;
+    case 'frostbinder': V.emit({ ...at, n: 1, frame: Math.random() < 0.5 ? F.PETAL : F.SNOW, color: 0xf0fbff, color2: 0x9ad8ff, size: 0.16, life: 1.4, up: -0.3, speed: 0.4, spin: 3 }); break;
+  }
+}
+
+/** A shot in flight, drawn as what it is. Returns true to hide the old ball. */
+export function shotFx(r, pr, m) {
+  const V = r.vfx;
+  if (!V) return false;
+  const x = m.position.x, y = m.position.y, z = m.position.z;
+  const vx = (pr.vx || 0), vz = (pr.vz || 0);
+  const sp = Math.hypot(vx, vz) || 1;
+  const q = V.quality;
+  const seen = m.userData.seen = (m.userData.seen || 0) + 1;
+  switch (pr.kind === 'shot2' ? pr.fx : pr.kind) {
+    case 'arrow':
+      V.emit({ x, y, z, n: 1, frame: F.SPARK, color: pr.gale ? 0xc8ffe8 : 0xfff0c0, size: 0.22, life: 0.07, vx: vx * 0.5, vz: vz * 0.5, stretch: 5, always: true });
+      return true;
+    case 'spark':
+      V.emit({ x, y, z, n: 1, frame: F.GLOW, color: pr.ice ? 0x9fe6ff : 0x9fd0ff, size: 0.6, life: 0.06, always: true });
+      if (Math.random() < 0.6 * q) V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xd8ecff, size: 0.15, life: 0.25, speed: 0.5 });
+      return true;
+    case 'bolt':
+      if (pr.ice) {
+        V.emit({ x, y, z, n: 1, frame: F.SHARD, color: 0xeaffff, size: 0.9, life: 0.05, always: true });
+        V.emit({ x, y, z, n: 2, frame: F.SNOW, color: 0xbfeaff, size: 0.25, life: 0.4, speed: 1, drag: 2 });
+      } else {
+        V.emit({ x, y, z, n: 1, frame: F.GLOW, color: 0xffd08a, size: 1.4, life: 0.05, always: true });
+        V.emit({ x, y, z, n: 3, frame: F.FLAME, color: 0xffc050, color2: 0xff2a08, size: 0.9, size1: 0.2, life: 0.35, speed: 0.8, vx: -vx * 0.08, vz: -vz * 0.08, up: 0.6, grav: -1 });
+      }
+      return true;
+    case 'orb':
+      V.emit({ x, y, z, n: 1, frame: F.GLOW, color: 0xbfeaff, size: 3.2, life: 0.05, always: true });
+      V.emit({ x, y, z, n: 1, frame: F.SNOW, color: 0xffffff, size: 1.4, life: 0.05, always: true });
+      V.emit({ x, y, z, n: 3, frame: F.SHARD, color: 0xe8fbff, size: 0.25, life: 0.6, speed: 3, swirl: 10, cx: x, cz: z, drag: 1 });
+      return true;
+    case 'mote':
+      V.emit({ x, y, z, n: 1, frame: F.STAR, color: 0xfff3b0, size: 0.6, life: 0.05, always: true });
+      if (Math.random() < 0.5) V.emit({ x, y, z, n: 1, frame: F.DOT, color: 0xfff3b0, size: 0.2, life: 0.4 });
+      return true;
+    case 'kunai':
+      V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xe4d6ff, size: 0.18, life: 0.08, vx: vx * 0.4, vz: vz * 0.4, stretch: 4, always: true });
+      if (pr.kind === 'shot2') {
+        if (!m.userData.blade) { m.scale.set(0.45, 0.45, 2.4); m.userData.blade = true; }
+        m.rotation.set(0, Math.atan2(vx, vz), 0);
+        return false;
+      }
+      return false;
+    case 'crescent':
+      return false;
+    case 'wyrmfang':
+      if (seen === 1) V.dragon({ x, z, tx: x + (vx / sp) * 16, tz: z + (vz / sp) * 16, speed: sp, scale: 0.45, len: 14, sway: 0.3 });
+      return true;
+    case 'dragonlet':
+      if (seen === 1) {
+        const t = pr.targetId != null && r.enemyViews && r.enemyViews.get ? null : null;
+        void t;
+        V.dragon({ x, z, tx: x + (vx / sp) * 14, tz: z + (vz / sp) * 14, speed: sp, scale: 0.28, len: 8, sway: 0.6, color: 0xffa040, color2: 0xff3a08 });
+      }
+      return true;
+    case 'feathers':
+      V.emit({ x, y, z, n: 1, frame: F.FEATHER, color: 0xffd060, size: 0.8, life: 0.05, always: true });
+      V.emit({ x, y, z, n: 2, frame: F.FLAME, color: 0xffb040, color2: 0xff2a08, size: 0.5, size1: 0.1, life: 0.3, speed: 0.6, up: 0.4 });
+      return true;
+    case 'tempest':
+      V.emit({ x, y, z, n: 1, frame: F.WISP, color: 0xc8ffe8, size: 0.5, life: 0.12, vx: vx * 0.4, vz: vz * 0.4, stretch: 3, always: true });
+      return true;
+    case 'kunaistorm':
+      V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xd8e4ff, size: 0.18, life: 0.08, vx: vx * 0.4, vz: vz * 0.4, stretch: 4, always: true });
+      return true;
+    case 'scythe': {
+      // a wheel of shadow
+      V.arc({ x, z, y: 1.1, dir: seen * 0.9, range: 2, angle: Math.PI * 1.2, color: 0xd080ff, color2: 0x30001a, dur: 0.16, width: 0.35, glowParts: false, tail: 0.6 });
+      return true;
+    }
+  }
+  return false;
+}

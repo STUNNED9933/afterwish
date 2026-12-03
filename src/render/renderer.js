@@ -30,6 +30,8 @@ import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
 import { COMPANION_BY_ID, companionOf } from '../sim/companions.js'; // (1.9.8)
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
+import { Vfx } from './vfx.js'; // (1.14) real skill effects
+import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
@@ -166,6 +168,7 @@ export class Renderer {
     this.buildArena();
     this.buildHero();
     this.buildParticles();
+    this.vfx = new Vfx(this.scene, this.camera); // (1.14)
     this.buildMarkers();
     this.resize();
   }
@@ -218,6 +221,7 @@ export class Renderer {
     const Q = QUALITY[q];
     const changed = q !== this.quality;
     this.quality = q;
+    if (this.vfx) this.vfx.setQuality(q); // (1.14) fewer particles on a slow machine
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pixelRatio));
     this.sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap);
     if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
@@ -1294,8 +1298,8 @@ export class Renderer {
   }
 
   /** Swap the hero model when a different class is played. */
-  setHeroClass(cls, spec = null, eternal = false, outfit = null) {
-    const look = heroLook(cls, spec, eternal, outfit);
+  setHeroClass(cls, spec = null, eternal = false, outfit = null, form = null) {
+    const look = heroLook(cls, spec, eternal, outfit, form);
     if (cls === this.heroCls && look === this.heroLook) return;
     const ascended = look.endsWith('_eternal') && this.heroLook && !this.heroLook.endsWith('_eternal') && cls === this.heroCls;
     this.heroCls = cls;
@@ -2363,6 +2367,7 @@ export class Renderer {
       return;
     }
     const p = world.player;
+    if (ev.type !== 'cast' && this.vfx && skillEvent(this, ev, world)) return; // (1.14) the new kits' events, drawn
     switch (ev.type) {
       case 'swing': {
         // (a friend's swing animates their model, not this player's: 0.41.1)
@@ -2371,7 +2376,13 @@ export class Renderer {
         an.swingDur = Math.max(0.12, ev.dur * 1.5);
         // the swipe only for melee swings (0.37: the Archer's draw showed a sword arc in front of her)
         if (ev.seraph) break; // (0.93) the Seraph's strike draws its own crescent as it lands (seraphFx)
-        if ((ev.ally ? an.cls : this.heroCls) !== 'archer' && (ev.ally ? an.cls : this.heroCls) !== 'mage') this.flash(this.sectorGeo(2.4, 0.55), { x: ev.x, z: ev.z, y: 1.0, dir: ev.dir, color: 0xdff4ff, from: 2.4, to: 3.0, dur: 0.2, opacity: 0.5 });
+        if ((ev.ally ? an.cls : this.heroCls) !== 'archer' && ((ev.ally ? an.cls : this.heroCls) !== 'mage' || (!ev.ally && p.form && p.form.id === 'frostbinder'))) {
+          // (1.14) a real slash, in the hero's colours (a Frostblade's in ice)
+          const sp = ev.ally ? null : p.form ? p.form.id : p.spec;
+          const col = { berserker: [0xff5a4a, 0x6a0810], frostbinder: [0xeaffff, 0x5ab8ff], assassin: [0xd080ff, 0x400020], bulwark: [0xffe9a0, 0xc08020] }[sp] || [0xe8f4ff, 0x7ab8ff];
+          if (this.vfx) this.vfx.arc({ x: ev.x, z: ev.z, dir: ev.dir, range: sp === 'assassin' && p.form ? 3.8 : 2.6, angle: 2.3, color: col[0], color2: col[1], dur: 0.24, width: 0.35, flip: (this.swingFlip = !this.swingFlip), glowParts: false });
+          else this.flash(this.sectorGeo(2.4, 0.55), { x: ev.x, z: ev.z, y: 1.0, dir: ev.dir, color: 0xdff4ff, from: 2.4, to: 3.0, dur: 0.2, opacity: 0.5 });
+        }
         break;
       }
       case 'galeRain':
@@ -2458,6 +2469,7 @@ export class Renderer {
         // Warrior abilities send no fx name, so fall back on the slot.
         const fx = ev.fx || { q: 'cone', w: 'nova', e: 'dash', r: 'leap' }[ev.slot];
         if (fx !== 'cone' && !ev.noMove && !ev.echo) an.move = fx; // a skill with its own animation (0.96: a shade's copy moves the shade, not you) (rigged.js moves; noMove: the shot that ends a channel, already animated)
+        if (this.vfx && skillFx(this, ev, world, an, fx)) break; // (1.14) drawn with real effects
         if (fx === 'cone') {
           an.swing = 0;
           an.swingDur = 0.2;
@@ -4151,7 +4163,7 @@ export class Renderer {
       seen.add(pr.id);
       let m = this.projViews.get(pr.id);
       if (!m) {
-        if (pr.kind === 'crescent') {
+        if (pr.kind === 'crescent' || (pr.kind === 'shot2' && pr.fx === 'crescent')) {
           // (0.60.2) Crimson Reach: a flat red arc, bowed the way it flies
           const geo = new THREE.TorusGeometry(1, 0.11, 6, 22, Math.PI * 0.85);
           geo.rotateZ(-Math.PI * 0.425);
@@ -4170,7 +4182,7 @@ export class Renderer {
       }
       if (pr.volley > 0) m.userData.volley = pr.volley; // (0.81.5) arrows folded into this one
       m.userData.kind = pr.kind;
-      const own = pr.ice ? 0x9fe6ff : { arrow: 0xfff0b0, spark: 0x8fd0ff, bolt: 0xff9a3a, orb: 0xc8f0ff, kunai: 0xe4d6ff, mote: 0xfff3b0, crescent: 0xff3a3a, lance: 0xfff0c0, eye: 0xffffff, holy: 0xfff4d8 }[pr.kind]; // the hero's own shots (0.94: the Seraph's lance and eyes)
+      const own = pr.ice ? 0x9fe6ff : { arrow: 0xfff0b0, spark: 0x8fd0ff, bolt: 0xff9a3a, orb: 0xc8f0ff, kunai: 0xe4d6ff, mote: 0xfff3b0, crescent: 0xff3a3a, lance: 0xfff0c0, eye: 0xffffff, holy: 0xfff4d8, shot2: pr.fx === 'crescent' ? 0xff3a3a : 0xe4d6ff }[pr.kind]; // the hero's own shots (0.94: the Seraph's lance and eyes)
       m.userData.color = own || 0xd78bff;
       const want = own || (pr.reflected ? 0xbff2ff : pr.parryable ? 0xe7a8ff : COLORS.danger);
       if (m.material.userData.shared) {
@@ -4178,6 +4190,10 @@ export class Renderer {
       } else m.material.color.set(want);
       m.position.set(lerp(pr.px, pr.x, alpha), 1.2, lerp(pr.pz, pr.z, alpha));
       m.scale.setScalar(pr.kind === 'orb' ? 2.5 : pr.kind === 'bolt' ? 1.7 : pr.kind === 'spark' ? 0.75 : pr.kind ? 0.55 : pr.reflected ? 1.3 : 1);
+      if (this.vfx && (pr.kind || pr.fx === 'kunai') && shotFx(this, pr, m)) {
+        m.visible = false; // (1.14) drawn as what it is (vfx), not a ball
+        continue;
+      }
       if (pr.kind === 'bolt' || pr.kind === 'spark') {
         // (0.56.3) a Mage's bolts burn a trail behind them
         const big = pr.kind === 'bolt';
@@ -4191,7 +4207,7 @@ export class Renderer {
         m.scale.setScalar(0.8); // (0.95) a lighter wake: many of them fly at once
         if (Math.random() < 0.3) this.burst(m.position.x, 1.2, m.position.z, { count: 1, color: 0xfff3b0, speed: 0.4, up: 0.3, gravity: 0, life: 0.35, size: 1 });
       }
-      if (pr.kind === 'crescent') {
+      if (pr.kind === 'crescent' || (pr.kind === 'shot2' && pr.fx === 'crescent')) {
         const a = Math.atan2(pr.z - pr.pz, pr.x - pr.px);
         const w = Math.max(0.6, (pr.radius || 0.8) * 1.25);
         m.scale.set(w, 1, w);
@@ -4748,10 +4764,20 @@ export class Renderer {
     const eform = this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(world.player); // (0.76); (1.10) or tried on
     const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
     const outfit = this.tried('outfit') !== undefined ? this.tried('outfit') : (!world.player.plain && world.player.outfit) || null; // (1.9.14); (1.10) not while plain, or tried on
-    if (seraph !== (this.heroCls === 'statue')) this.setHeroClass(seraph ? 'statue' : world.cls, seraph ? null : world.player.spec, seraph ? false : eform, seraph ? null : outfit);
-    else if (world.cls === this.heroCls && heroLook(world.cls, world.player.spec, eform, outfit) !== this.heroLook) this.setHeroClass(world.cls, world.player.spec, eform, outfit);
+    const form = (!seraph && world.player.form && world.player.form.id) || null; // (1.14) a bossing form: its own model
+    if (world.player.spec && this.formReady !== world.player.spec && RIGGED[`hero_form_${world.player.spec}`]) {
+      // ready before it is needed, with its weapon, so the change is instant
+      this.formReady = world.player.spec;
+      const fid = `hero_form_${world.player.spec}`;
+      loadRigged(fid).catch(() => {});
+      loadWeapon(world.cls, RIGGED[fid].weaponScale || 1, RIGGED[fid].weaponLook || null).catch(() => {});
+    }
+    if (seraph !== (this.heroCls === 'statue')) this.setHeroClass(seraph ? 'statue' : world.cls, seraph ? null : world.player.spec, seraph ? false : eform, seraph ? null : outfit, form);
+    else if (world.cls === this.heroCls && heroLook(world.cls, world.player.spec, eform, outfit, form) !== this.heroLook) this.setHeroClass(world.cls, world.player.spec, eform, outfit, form);
     this.lastHeroPos = { x: world.player.x, z: world.player.z };
+    this.heroSpec = world.player.form ? world.player.form.id : world.player.spec; // (1.14) whose colours the skills wear
     const heroPos = this.syncHero(world, alpha, dt);
+    if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict); // (1.14) melted into the shadow
     this.syncAllies(world, alpha, dt);
     {
       // (1.9) stickers over heads: yours and every other player's here
@@ -4814,6 +4840,7 @@ export class Renderer {
     this.syncLightPools(world, this.lastDt || 1 / 60); // (1.11.8)
     this.updateParticles(dt);
     this.updateFlashes(dt);
+    if (this.vfx) { formAura(this, world, dt); this.vfx.update(dt * (this.fxSlow || 1)); } // (1.14) (fxSlow: slowed to look at, in tests)
     if (this.portalViews && this.exploreGroup && this.exploreGroup.visible) {
       for (const pv of this.portalViews) {
         const active = world.portalOn === pv.gate && world.portalArmed;
@@ -5148,7 +5175,7 @@ export class Renderer {
     if (p && !p.dead) who.push({ pid: me, cls: world.cls, look: this.heroLook || world.cls, shade: p.shadeAt, clones: p.fireClones, rime: p.rimeT > 0 ? p.rimeR : 0, x: p.x, z: p.z });
     for (const a of world.mode === 'explore' && world.allies ? world.allies() : []) {
       if (a.dead) continue;
-      who.push({ pid: a.pid, cls: a.cls, look: heroLook(a.cls, a.spec, !!a.eform, a.outfit), shade: a.shade, clones: a.clones, rime: a.rime || 0, x: a.x, z: a.z });
+      who.push({ pid: a.pid, cls: a.cls, look: heroLook(a.cls, a.spec, !!a.eform, a.outfit, a.form), shade: a.shade, clones: a.clones, rime: a.rime || 0, x: a.x, z: a.z });
     }
     const seen = new Set();
     const rings = [];
@@ -5370,7 +5397,7 @@ export class Renderer {
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
-      const look = a.troop ? `keep_${a.cls}_${a.gender}:${a.rar || 0}` : a.seraph ? 'statue' : heroLook(a.cls, a.spec, !!a.eform, a.outfit); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
+      const look = a.troop ? `keep_${a.cls}_${a.gender}:${a.rar || 0}` : a.seraph ? 'statue' : heroLook(a.cls, a.spec, !!a.eform, a.outfit, a.form); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
       if (v && (v.cls !== a.cls || v.look !== look)) {
         v.model.disposed = true;
         this.disposeGroup(v.model.group);

@@ -173,6 +173,17 @@ export const RIGGED = {
   get hero_rogue_eternal() {
     return { ...RIGGED.hero_rogue, url: 'models/rogue_eternal.glb' };
   },
+  // (1.14) The bossing forms: one androgynous model each (Tripo, tools/models/roster.json form_*), every move their
+  // class's (tools/models/copy-clips.mjs); the Reaper and the Frostblade fight with a sword's swings (the Warrior's,
+  // copied across) and hold their own weapon, as does the Crimson Fiend.
+  get hero_form_berserker() { return { ...RIGGED.hero_warrior, url: 'models/form_berserker.glb', weaponLook: 'demon' }; },
+  get hero_form_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/form_bulwark.glb', weaponLook: 'immortal' }; },
+  get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter.glb' }; },
+  get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner.glb' }; },
+  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin.glb', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null }; },
+  get hero_form_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/form_shadowdancer.glb' }; },
+  get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
+  get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder.glb', weaponLook: 'icesword', stow: null }; },
   // The Mage (0.37.3): Tripo's idle and flinch; Frozen Orb is an overhand throw from the
   // library; her run, sparks, Fire Bolt, Starwake, Meteor and the fall are our own
   // (tools/models/mage-moves.js). Her staff stays upright, leaning with her forearm.
@@ -259,6 +270,10 @@ export const WEAPON_MODELS = {
   mage_fine: { url: 'models/w_staff_fine.glb', tip: [-0.001, 0.5, 0.003], butt: [0.001, -0.5, -0.001], grip: 0.4, length: 1.85 },
   mage_ancient: { url: 'models/w_staff_ancient.glb', tip: [0.001, 0.498, -0.005], butt: [0.001, -0.5, 0.012], grip: 0.4, length: 1.85 },
   mage_immortal: { url: 'models/w_staff_immortal.glb', tip: [-0.028, 0.486, -0.407], butt: [0.077, -0.509, 0.401], grip: 0.4, length: 1.9 },
+  // (1.14) the forms' own weapons (Tripo, tools/models/roster.json w_*; measured by tools/models/calib.mjs)
+  warrior_demon: { url: 'models/w_demonblade.glb', tip: [0.082, -0.493, -0.407], butt: [-0.063, 0.502, 0.394], grip: 0.12, length: 1.3, side: [-0.131, 0.61, -0.781], tint: 0xff2a1a },
+  rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.051, 0.488, -0.355], butt: [0.107, -0.494, 0.498], grip: 0.3, length: 2.1, side: [-0.411, 0.559, 0.72] },
+  mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
 const weaponCache = new Map();
 
@@ -309,6 +324,13 @@ export function loadWeapon(cls, weaponScale = 1, look = null) {
       if (!o.isMesh) return;
       o.material = o.material.clone();
       o.castShadow = true;
+      if ((w.tint || w.glow) && o.material.emissive) {
+        // (1.14) the Fiend's blade glows red through its cracks, the ice sword with its own cold light
+        if (w.tint && o.material.color) o.material.color.lerp(new THREE.Color(0x3a0a08), 0.55);
+        o.material.emissive.set(w.tint || w.glow);
+        o.material.emissiveIntensity = w.tint ? 0.55 : 0.35;
+        if (o.material.emissiveMap === null && o.material.map) o.material.emissiveMap = o.material.map;
+      }
       mats.push(o.material);
     });
     const tip = new THREE.Vector3(...w.tip), butt = new THREE.Vector3(...w.butt);
@@ -1556,7 +1578,8 @@ for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
   }
 }
 
-export function heroLook(cls, spec, eternal = false, outfit = null) {
+export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {
+  if (form && RIGGED[`hero_form_${form}`]) return `form_${form}`; // (1.14) a bossing form comes before everything
   if (eternal && RIGGED[`hero_${cls}_eternal`]) return `${cls}_eternal`; // (0.76) the Eternal form comes first
   if ((outfit === 'm' || outfit === 'f') && RIGGED[`hero_keep_${cls}_${outfit}`]) return `keep_${cls}_${outfit}`; // (1.9.14) a chosen outfit
   return cls === 'rogue' && spec ? 'ninja' : cls;
@@ -1566,7 +1589,7 @@ export function upgradeHero(model, cls, look = cls) {
   const id = `hero_${look}`;
   model.lookId = look;
   if (!RIGGED[id]) return;
-  const both = Promise.all([loadRigged(id), loadWeapon(cls, (RIGGED[id] && RIGGED[id].weaponScale) || 1)]);
+  const both = Promise.all([loadRigged(id), loadWeapon(cls, (RIGGED[id] && RIGGED[id].weaponScale) || 1, (RIGGED[id] && RIGGED[id].weaponLook) || null)]);
   hideWhileLoading([model.parts.body], both.then(([tpl]) => !!tpl), () => !model.disposed && !model.rig); // (0.56.2) no blocky hero first
   both.then(([tpl, made]) => {
     if (!tpl || model.disposed || model.rig) return;
@@ -1641,6 +1664,8 @@ const BOW_LOOKS = {
  * (and the Rogue's second dagger) gets the new model; the bow its new wood.
  */
 export function setWeaponLook(model, cls, look) {
+  const own = RIGGED[`hero_${model.lookId || cls}`];
+  if (own && own.weaponLook) look = own.weaponLook; // (1.14) a form holds its own weapon, whatever is worn
   if (!model.rig || model.weaponLook === look) return;
   model.weaponLook = look;
   if (model.parts.bowWood) {

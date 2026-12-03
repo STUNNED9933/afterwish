@@ -2373,3 +2373,14 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 @keyframes cs-run { to { --cs-a: 360deg; } }
 .cs-card.blocked { opacity: 0.5; filter: grayscale(0.6); }
 .cs-card.blocked.on::before { animation: none; opacity: 0.3; }
+/* (1.13.8) an event's Surge: its own bar, in the event's ember and gold (Dimension Step's stays violet, and waits) */
+#surge-bar { position: relative; width: 420px; height: 20px; margin-bottom: 4px; border-radius: 8px; background: rgba(26, 12, 6, 0.85); border: 1px solid rgba(255, 150, 70, 0.5); box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.6), 0 0 10px rgba(255, 120, 40, 0.25); pointer-events: auto; overflow: hidden; }
+#surge-bar .sb-fill { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) * var(--gauge, 0)); border-radius: 6px; background: linear-gradient(90deg, #a23a12, #ff8a3a 60%, #ffd27a); }
+#surge-bar.ready { box-shadow: 0 0 14px rgba(255, 150, 70, 0.75), inset 0 1px 6px rgba(0, 0, 0, 0.5); animation: sb-pulse 1s ease-in-out infinite; }
+#surge-bar .lb-text { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 700 11px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: #fff0dc; text-shadow: 0 1px 2px #000; pointer-events: none; }
+#surge-bar .lb-name { flex: 0 0 auto; }
+#surge-bar .sb-what { flex: 1; font-weight: 500; letter-spacing: 0.04em; text-transform: none; color: rgba(255, 230, 200, 0.8); }
+#surge-bar .lb-val { font-variant-numeric: tabular-nums; }
+#surge-bar kbd { font-size: 10px; padding: 0 5px; }
+@keyframes sb-pulse { 50% { box-shadow: 0 0 22px rgba(255, 170, 90, 0.95), inset 0 1px 6px rgba(0, 0, 0, 0.5); } }
+#limit-bar.standby { opacity: 0.55; filter: saturate(0.5); }

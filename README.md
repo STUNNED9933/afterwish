@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Buff skills grow with their ranks; the Surge gets its own bar (1.13.13)
+
+- **Skills that deal no damage now grow with their ranks.** Evasive Roll's attack speed, Nightstep's and Ambush's boost to your next ability, and Skirmish Step's quick shots get +3% of their effect per rank (Beyond ranks too), instead of a "+6% damage" that did nothing for them. Their tooltips and the trainer say so.
+- **Clearer Beyond text.** "Every five Beyond ranks it looks a little more like what you are" now says what actually happens: the skill's effects grow grander to look at, at Beyond ranks 5, 15 and 25.
+- **The event Surge has its own bar.** While a world event is on, an ember-and-gold *Surge* bar sits over the skills and shows when V can cut again. Dimension Step's violet bar dims and keeps its charge for after the event, so the two are never confused.
+- **Help (?) is simpler too.** The notes on drops and the Loom have a short version, with the full one on Shift (or with Detailed on). Mending's note now includes Eternal Mending.
+- **Dimension Step draws its strings as you go.** It used to draw every string at once, before the first step. Now each step leaves its own string behind, and they all snap when the cuts land.
+
 ### Gear while walking the keep, and a sharper Step (1.13.12)
 
 - **Dimension Step goes for the boss.** While a boss is alive on the map, each step goes to the foe in reach that is closest to the boss, and takes the boss as soon as it's in reach, so the chain can't wander off the other way. When the chain runs out, it picks up again from an earlier step, so the foes it passed on the way are taken too.

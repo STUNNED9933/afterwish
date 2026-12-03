@@ -5071,7 +5071,7 @@ function start(hot = {}) {
     el.classList.toggle('hidden', !open);
     if (!open) return; // (1.11.2) built each time it opens: what it says follows the story (the Loom)
     const row = (keys, what) => `<div class="hp-row"><span class="hp-keys">${keys.split(' | ').map((k) => k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')).join(' or ')}</span><span>${what}</span></div>`;
-    el.innerHTML = `<div class="hp-top"><b>Controls</b><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
+    el.innerHTML = `<div class="hp-top"><b>Controls</b><span class="hp-shift setting-desc">Hold <kbd>Shift</kbd> for the details</span><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
       <div class="hp-cols"><div>
         <div class="hp-head">Moving and fighting</div>
         ${row('Right-click', 'Move; on an enemy, attack; on a person or a sign, talk or read')}
@@ -5080,7 +5080,7 @@ function start(hot = {}) {
         ${row('Q | W | E | R', 'Your skills (some you hold to aim, and let go to cast)')}
         ${row('Space', 'Parry: just as a blow lands')}
         ${row('D | F', 'Borrowed skills, when you have them')}
-        ${row('V', 'Dimension Step, once its gauge is full · in a world event, hold it: the surge')}
+        ${row('V', 'Dimension Step, once its gauge is full · in a world event, hold it: the Surge (its own bar)')}
         ${row('1', 'Drink a potion')}
         ${row('Ctrl | Caps Lock', 'Walk or run')}
         ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; any of Q W E R)')}
@@ -5102,16 +5102,18 @@ function start(hot = {}) {
         ${row('?', 'This list')}
       </div></div>
       <div class="hp-head">How drops work</div>
-      <div class="hp-notes">
+      <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more gear drops. <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
+      <div class="hp-notes x-detail">
         <p><b>Boss streak.</b> From world tier II, every tier boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> gear drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
         <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
       </div>
       ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
-      <div class="hp-notes">
+      <div class="hp-notes x-simple"><p>Weave <b>Threads</b> onto your skills (the Loom, in your gear) and unravel spares into <b>Skeins</b>. Skeins make Dimension Step longer. The same thread on two or four skills is a <b>Pattern</b>: a bonus to everything. Three spare threads <b>mend</b> into a better one.</p></div>
+      <div class="hp-notes x-detail">
         <p><b>Threads</b> drop in the Pale Keep, the Drowned Archive and the Seam, from every boss there, and now and then from Nightmare bosses. Weave them onto Q, W, E and R in the Loom (your gear). Unravel the ones you don't need for <b>Skeins</b>.</p>
         <p><b>Dimension Step</b> grows longer with Skeins: each level is more seconds of your measured boss damage in one Step. The story raises how far it can go (20, 50, then 75).</p>
         <p><b>Patterns.</b> The same kind of thread on two skills gives a small bonus to everything; on all four, a bigger one. An Eternal thread's second kind counts too. Green in the Loom means on.</p>
-        <p><b>Mending</b> (after Act III's Patterns quest): three spare threads of one rarity, and Skeins, make one random thread of the next rarity, up to Immortal. Eternal threads only drop.</p>
+        <p><b>Mending</b> (after Act III's Patterns quest): three spare threads of one rarity, and Skeins, make one random thread of the next rarity, up to Immortal. From Act IV's <i>The Fourth Thread</i>, three Immortals and 2,000 Skeins make an <b>Eternal</b>.</p>
       </div>` : ''}`;
     $('help-close').addEventListener('click', () => toggleHelp(false));
   }

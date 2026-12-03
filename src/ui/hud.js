@@ -303,6 +303,8 @@ function damageUnit(world, def) {
 /** A skill that deals no damage itself: what it gives instead, Overflow included (0.52). */
 function buffLines(world, def, slot, b) {
   const m = world.mods, out = [];
+  const rk = 1 + CONFIG.RANK_BUFF * Math.max(0, ((world.player.ranks && world.player.ranks[slot]) || 1) - 1); // (1.13.8) its ranks make it stronger
+  b = Object.assign({}, b, { over: (b.over || 1) * rk });
   if (def.rush) out.push(`+${pctN((def.rush.as + (m.eRush || 0)) * b.over)} attack speed for ${numN(def.rush.time + (m.eRushTime || 0))} s`);
   if (def.empower) out.push(`your next ability within ${numN(def.empower.time)} s deals +${pctN((def.empower.mult - 1 + (m[slot + 'Empower'] || 0)) * b.over)}`);
   if (def.quick) out.push(`your next ${def.quick.shots} shots leave the string at once, +${pctN((def.quick.mult - 1) * b.over)} damage`);
@@ -363,8 +365,11 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     html += `<div class="tt-calc"><b>Cooldown</b><div>${cd}</div></div>`;
   }
   if (augs.length) html += `<div class="tt-diff"><b>Augments</b>${augs.join('')}</div>`;
-  if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: +${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
-  else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): +${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage. Every five Beyond ranks it looks a little more like what you are.</div>`;
+  // (1.13.8) a skill that deals no damage grows its effect instead (Evasive Roll's attack speed, Nightstep's next hit)
+  const buffOnly = !!(a.rush || a.empower || a.quick) && !(a.dmg && a.dmg(world.player.stats, world.player.level) > 0);
+  const gain = buffOnly ? `+${Math.round(CONFIG.RANK_BUFF * 100)}% to its effect` : `+${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage`;
+  if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
+  else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 5, 15 and 25.</div>`;
   if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the calculation</div>`;
   return html;
 }
@@ -473,6 +478,7 @@ export class Hud {
         <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step, and the moment it takes doesn't count against your damage measure. Its damage is never counted into how strong Nightmare makes your next boss.</div>`;
     };
     add('limit', 'limit hidden', 'V', 'limit', limitTip);
+    { const sb = $('surge-bar'); if (sb) { sb.addEventListener('mouseenter', () => this.tooltip.show(limitTip(), sb)); sb.addEventListener('mouseleave', () => this.tooltip.hide()); } } // (1.13.8)
     { const bar = $('limit-bar'); bar.addEventListener('mouseenter', () => this.tooltip.show(limitTip, bar)); bar.addEventListener('mouseleave', () => this.tooltip.hide()); }
     const potion = add('potion', 'potion', '1', 'potion', () => `<div class="tt-name">Health potion</div><div class="tt-meta">${CONFIG.POTION_COOLDOWN}s cooldown</div><div>Restores ${Math.round(CONFIG.POTION_HEAL * 100)}% of your health. You get one back for every wave you clear.</div>`);
     const count = document.createElement('span');
@@ -639,8 +645,21 @@ export class Hud {
     const ls = this.slots.limit;
     const surge = !!(world.surgeOn && world.surgeOn()); // (1.9.47) in an event, V is its surge, for everyone
     ls.el.classList.toggle('surge', surge);
-    const lOpen = (world.limitOpen ? world.limitOpen() : false) || surge;
+    const lOpen = world.limitOpen ? world.limitOpen() : false; // (1.13.8) the Surge has its own bar now
     const lbar = $('limit-bar');
+    {
+      // (1.13.8) the Surge on its own bar: how soon V cuts again (every surgeCd seconds), held while an event is on
+      const sb = $('surge-bar');
+      if (sb && surge !== sb.classList.contains('shown')) { sb.classList.toggle('hidden', !surge); sb.classList.toggle('shown', surge); this.sizeLimitBar(); }
+      if (sb && surge) {
+        const Q = EVENTS.quick, left = Math.max(0, (p.surgeAt || 0) - (world.time || 0));
+        const k = Math.max(0, Math.min(1, 1 - left / Q.surgeCd));
+        sb.style.setProperty('--gauge', k.toFixed(3));
+        sb.classList.toggle('ready', k >= 1);
+        const txt = k >= 1 ? 'Ready · hold' : `${left.toFixed(1)} s`;
+        if (sb.dataset.t !== txt) { sb.dataset.t = txt; sb.querySelector('.lb-val').textContent = txt; }
+      }
+    }
     if (lOpen !== ls.open) { ls.open = lOpen; ls.el.classList.toggle('hidden', !lOpen); lbar.classList.toggle('hidden', !lOpen); this.sizeLimitBar(); }
     if (lOpen) {
       const g = Math.floor(p.limit || 0);
@@ -652,13 +671,13 @@ export class Hud {
         ls.el.classList.toggle('ready', g >= 100);
         ls.num.textContent = g >= 100 ? '' : `${g}`;
         // (1.9.51) the lbar over the skills: fills, then lights up with strings running round its edge
-        lbar.style.setProperty('--gauge', surge ? 1 : (g / 100).toFixed(3));
-        lbar.setAttribute('aria-valuenow', surge ? 100 : g);
-        const ready = surge || g >= 100;
+        lbar.style.setProperty('--gauge', (g / 100).toFixed(3));
+        lbar.setAttribute('aria-valuenow', g);
+        const ready = g >= 100 && !surge; // (1.13.8) during an event V is the Surge (its own bar): the Step waits, filled
         lbar.classList.toggle('ready', ready);
-        lbar.classList.toggle('surge', surge);
+        lbar.classList.toggle('standby', surge);
         if (!ready) lbar.classList.remove('lit'); // (1.13.8) its flash-and-breathe ends once it's spent: it kept pulsing while it refilled
-        lbar.querySelector('.lb-val').textContent = surge ? 'Surge · hold' : g >= 100 ? 'Ready' : `${g}%`;
+        lbar.querySelector('.lb-val').textContent = surge ? `${g}% · after the event` : g >= 100 ? 'Ready' : `${g}%`;
         if (g >= 100 && was !== undefined && was < 100 && !surge) {
           lbar.classList.remove('lit');
           void lbar.offsetWidth;
@@ -1460,8 +1479,10 @@ export class Hud {
   /** (1.9.51) The Dimension Step bar spans the skills under it, and its strings are drawn to its size. */
   sizeLimitBar() {
     const bar = $('limit-bar');
-    if (!bar || bar.classList.contains('hidden')) return;
     const w = Math.max(240, $('abilities').offsetWidth);
+    const sb = $('surge-bar');
+    if (sb) sb.style.width = w + 'px'; // (1.13.8)
+    if (!bar || bar.classList.contains('hidden')) return;
     bar.style.width = w + 'px';
     for (const r of bar.querySelectorAll('rect')) { r.setAttribute('width', w - 2); r.setAttribute('height', 20); }
   }

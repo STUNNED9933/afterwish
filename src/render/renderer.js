@@ -3117,10 +3117,9 @@ export class Renderer {
         break;
       case 'limitStart':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xe8d6ff, from: 14, to: 0.5, dur: 0.35, opacity: 0.9 });
-        for (const m of ev.marks) {
-          this.addString(ev.x, ev.z, m.x, m.z);
-          this.flash(this.ringGeo(), { x: m.x, z: m.z, y: 0.14, color: 0xb07aff, from: 0.3, to: 2.4, dur: 0.4, opacity: 0.9 });
-        }
+        // (1.13.8) no strings yet: each is left behind by a step as you take it (they were all drawn at once, first)
+        if (!ev.quick) for (const m of ev.marks) this.flash(this.ringGeo(), { x: m.x, z: m.z, y: 0.14, color: 0xb07aff, from: 0.3, to: 1.6, dur: 0.3, opacity: 0.6 });
+        else for (const m of ev.marks) this.addString(ev.x, ev.z, m.x, m.z); // (the event's Surge: no steps, so its strings at once)
         break;
       case 'limitStep':
         this.addString(ev.x, ev.z, ev.tx, ev.tz, 0.9 + (ev.n % 3) * 0.25);
@@ -3135,7 +3134,6 @@ export class Renderer {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
         if (an) { an.swing = 0; an.swingDur = Math.max(0.2, ev.dur * 0.9); }
         if (!ev.ally) this.afterimage(ev.fx, ev.fz, true);
-        for (const m of ev.marks || []) this.addString(ev.x, ev.z, m.x, m.z, 1.3);
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xe8d6ff, from: 7, to: 0.4, dur: ev.dur, opacity: 0.95 });
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.16, color: 0xffe2a0, from: 4.5, to: 0.3, dur: ev.dur * 0.85, opacity: 0.8 });
         this.burst(ev.x, 1.1, ev.z, { count: 26, color: 0xd8bfff, speed: 0.6, up: 5, gravity: 0, life: ev.dur, size: 0.8 });

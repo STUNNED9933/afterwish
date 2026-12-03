@@ -4038,7 +4038,7 @@ export class World {
       }
       if (k >= 1) {
         p.dash = null;
-        const over = ds.slot === 'dodge' ? 1 : this.overflowMult(ds.slot); // (0.50) haste past the 1 s floor makes the buff stronger
+        const over = ds.slot === 'dodge' ? 1 : this.overflowMult(ds.slot) * (1 + CONFIG.RANK_BUFF * Math.max(0, (p.ranks[ds.slot] || 1) - 1)); // (0.50) haste past the 1 s floor makes the buff stronger; (1.13.8) and so do its ranks
         if (ds.rush) {
           p.rushT = ds.rush.time + (this.mods.eRushTime || 0);
           p.rushAs = (ds.rush.as + (this.mods.eRush || 0)) * over;

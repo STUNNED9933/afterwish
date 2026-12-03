@@ -207,7 +207,7 @@ export class Town {
     }
 
     // --- Trainer ---------------------------------------------------------
-    $('trainer-points').textContent = `Skill points to spend: ${p.skillPoints}. You earn one each level and one per boss. Each rank adds ${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage and shortens the cooldown by ${Math.round(CONFIG.RANK_COOLDOWN * 100)}%.`;
+    $('trainer-points').textContent = `Skill points to spend: ${p.skillPoints}. You earn one each level and one per boss. Each rank adds ${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage (${Math.round(CONFIG.RANK_BUFF * 100)}% to the effect of a skill that deals none, like a roll or a blink that boosts you) and shortens the cooldown by ${Math.round(CONFIG.RANK_COOLDOWN * 100)}%.`;
     const tr = $('trainer-list');
     tr.innerHTML = '';
     for (const s of ABILITY_SLOTS) {

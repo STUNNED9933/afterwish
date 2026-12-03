@@ -119,6 +119,7 @@ export const CONFIG = {
   NIGHTMARE: { hp: 5, dmg: 1.7, cunning: 0.4, loot: 2 }, // (1.9.12 health 2.6 to 5, on top of endgame strength and the power match)
   BEYOND: { max: 100, ranks: 25, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 },
   RANK_DAMAGE: 0.06, // +6% ability damage per rank above 1
+  RANK_BUFF: 0.03, // (1.13.8) a skill that deals no damage itself (Evasive Roll, Nightstep, Ambush...): +3% of its effect per rank above 1
   // Quest EXP (0.57.5): each quest pays its share of a level 4 times over, measured at your own level
   // (never below the quest's, and no more than QUEST_EXP_LATE above it), so a quest handed in late still moves the bar.
   QUEST_EXP: 4,

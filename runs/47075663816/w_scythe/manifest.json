@@ -1,0 +1,37 @@
+{
+  "id": "w_scythe",
+  "prompt": "a classic grim reaper's war scythe, clearly a scythe and not a pickaxe or an axe: a very long straight black shaft, a small side grip handle partway down it, and at the very top ONE single long crescent blade of dark steel that sweeps out sideways to one side only, at a right angle to the shaft, the blade nearly half as long as the shaft and tapering to a fine curved point, its sharp edge on the inner curve with a faint violet glow, nothing sticking out on the other side of the shaft, violet cloth wrapped below the blade, seen from the side, the shaft straight and upright. stylised fantasy game weapon, one single object floating on its own, no hands, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T09:24:28.904Z",
+  "creditsBefore": 1225,
+  "steps": {
+    "model": {
+      "task": "38d96979-812f-4a0f-a8c2-46b91ce01159",
+      "result": {
+        "task_id": "38d96979-812f-4a0f-a8c2-46b91ce01159",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_scythe/1-model/tripo-out/a-classic-grim-reaper-s-war-scyt-38d96979",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_scythe/1-model/tripo-out/a-classic-grim-reaper-s-war-scyt-38d96979/model.glb",
+        "preview": "out/models/w_scythe/1-model/tripo-out/a-classic-grim-reaper-s-war-scyt-38d96979/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1195,
+  "creditsUsed": 30,
+  "finished": "2026-12-03T09:25:13.677Z",
+  "files": [
+    "1-model/tripo-out/a-classic-grim-reaper-s-war-scyt-38d96979/generated_image.jpeg",
+    "1-model/tripo-out/a-classic-grim-reaper-s-war-scyt-38d96979/model.glb",
+    "1-model/tripo-out/a-classic-grim-reaper-s-war-scyt-38d96979/preview.png",
+    "1-model/tripo-out/a-classic-grim-reaper-s-war-scyt-38d96979/rendered_image.webp",
+    "1-model/tripo-out/a-classic-grim-reaper-s-war-scyt-38d96979/task.json",
+    "manifest.json"
+  ]
+}

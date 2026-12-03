@@ -764,6 +764,26 @@ export const formMethods = {
         this.enterForm(spec);
         return true;
       }
+      case 'pact': {
+        // (1.14) the Crimson Pact (borrowed from the Berserker): blood for your own form, now
+        const floor = p.stats.maxHp * 0.5;
+        if (p.hp > floor) {
+          this.emit('bloodCost', { x: p.x, z: p.z, amount: Math.round(p.hp - floor) });
+          p.hp = floor;
+        }
+        p.castLock = 0.2;
+        const spec = p.spec && FORMS[p.spec] && FORMS[p.spec].dur !== Infinity ? p.spec : null;
+        if (p.form && p.form.t !== Infinity) {
+          p.form.t += 4;
+          p.form.dur += 4;
+        } else if (spec && !p.form) {
+          p.formRestT = 0;
+          if (this.enterForm(spec)) { p.form.t = Math.min(p.form.t, 9); p.form.dur = p.form.t; p.form.pact = true; }
+        } else this.addSurge(0.25, 1, 9);
+        this.emit('cast', { slot, fx: 'frenzy', x: p.x, z: p.z, radius: 3, noMove: true });
+        this.emit('formOn', { spec: 'berserker', x: p.x, z: p.z, name: 'Crimson Pact', dur: 0, pact: true });
+        return true;
+      }
       case 'cyclone': {
         const at = c.aimPoint();
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: at.x, z: at.z, dir: 0, radius: c.radius, t: 0, dur: def.duration, parryable: false };

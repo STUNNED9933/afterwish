@@ -4686,39 +4686,27 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const w2 = new World({ seed: 92, mode: 'explore', cls: 'archer', save: Object.assign(sv, { acctLives: all }) });
     check('...and both are kept in the save', w2.kit.f && w2.kit.f.name === "Dragon's Breath" && w2.kit.d && w2.kit.d.name === 'Anchor Shot');
   }
-  // Blood Oath: 40% and held there; a Sharpshooter's Deadeye has no draw
+  // (1.14) Crimson Pact (borrowed from the Berserker, in place of the Blood Oath): blood for your own form, now
   {
-    const w = make('archer', 'sharpshooter');
+    const w = make('mage', 'pyromancer');
     w.command({ type: 'borrow', slot: 'd', spec: 'berserker' }); w.runCommands();
     const e = near(w);
-    w.player.cd.d = 0; // (changed outside town: a 5 s wait)
-    w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z }); w.runCommands(); w.step(CONFIG.TICK);
     const p = w.player;
-    const at = p.hp / p.stats.maxHp;
-    p.hp = p.stats.maxHp;
-    w.step(CONFIG.TICK);
-    check('Blood Oath: drains you to 40% health and holds you there while it lasts', Math.abs(at - OATH.hpTo) < 0.02 && p.hp <= p.stats.maxHp * OATH.hpCap + 1e-6 && p.oathOn, `${at} ${p.hp / p.stats.maxHp} ${p.oathOn}`);
-    for (let i = 0; i < 20; i++) w.step(CONFIG.TICK);
-    p.cd.r = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands(); w.step(CONFIG.TICK);
-    check('...and a Sharpshooter\'s Deadeye fires at once, no draw', !p.channel && p.cd.r > 0);
-    for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
+    p.formRestT = 15; // (resting after a form: the Pact does not care)
     p.cd.d = 0;
     w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z }); w.runCommands(); w.step(CONFIG.TICK);
-    p.hp = p.stats.maxHp; w.step(CONFIG.TICK);
-    check('...(0.71.2) a toggle: pressed again, it lets go', !p.oathOn && p.hp > p.stats.maxHp * 0.9);
+    check('Crimson Pact (1.14): paid in blood (down to half), it wakes your own form at once, rest or not', w.kit.d.name === 'Crimson Pact' && p.form && p.form.id === 'pyromancer' && p.form.t <= 9 && p.hp <= p.stats.maxHp * 0.5 + 1, `${p.form && p.form.id} ${(p.hp / p.stats.maxHp).toFixed(2)}`);
+    const t0 = p.form.t;
+    p.cd.d = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z }); w.runCommands();
+    check('...and in the form already, it holds it longer', p.form && p.form.t > t0 + 3);
   }
-  // Blood Oath: +20% to everything
   {
-    const w = make('rogue', 'shadowdancer');
+    const w = make('rogue', null);
     w.command({ type: 'borrow', slot: 'f', spec: 'berserker' }); w.runCommands();
     const e = near(w);
-    e.hp = e.maxHp = 1e7;
-    const hit = () => { const b = e.hp; w.hitEnemy(e, 100, { source: 'e', forceCrit: false }); /* (1.14: Q is the kunai now, which an Oath makes harder still) */ const d = b - e.hp; e.hp = b; return d; };
-    const plain = hit();
-    w.player.oathOn = true;
-    const sworn = hit();
-    check('...everything you deal is 20% harder', plain > 0 && Math.abs(sworn / plain - (1 + OATH.dmg)) < 0.02, `${plain} ${sworn}`);
+    w.player.cd.f = 0;
+    w.command({ type: 'cast', slot: 'f', x: e.x, z: e.z }); w.runCommands();
+    check('Crimson Pact: with no subclass yet, a surge of strength instead', !w.player.form && w.player.surgeT > 8 && w.player.surgePer === 0.25);
   }
   // Rogue's Fire Bomb and Frost Trap: passives that set the status on every blow
   {
@@ -5066,7 +5054,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const w2 = new World({ seed: 107, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
     w2.loadMap('greenwood', 'town');
     w2.restoreToggles({ frenzy: true, oath: true, limit: 80 });
-    check('Toggles (1.8.5): online, arriving on a new map, Crimson Oath is still on (Blood Oath only if you still have it), the Step gauge kept', w2.player.frenzyOn && !w2.player.oathOn && w2.player.limit === 80);
+    check('Toggles (1.8.5): online, arriving on a new map, Crimson Oath is still on (no Blood Oath any more), the Step gauge kept', w2.player.frenzyOn && !w2.player.oathOn && w2.player.limit === 80);
   }
   // Glacier Spin
   const g = new World({ seed: 108, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 5), { spec: 'bulwark', talents: {}, acctLives: all, borrowed: { d: 'frostbinder' } }) });

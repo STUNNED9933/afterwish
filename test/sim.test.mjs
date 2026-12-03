@@ -7962,6 +7962,24 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('...never mixed rarities, and never a woven or locked one', p.threads.length === n1);
   w.command({ type: 'loomMend', ids: [501, 611, 613] }); w.runCommands();
   check('...(a woven one refused)', p.threads.length === n1);
+  // (1.13.8) Weave the best, and auto-unravel
+  {
+    const L0 = p.loom.sockets;
+    p.loom.sockets = 2;
+    w.command({ type: 'loomBest' }); w.runCommands();
+    const wov = Object.values(p.woven).flat();
+    const best = p.threads.slice().sort((a, b) => b.r - a.r)[0];
+    check('Loom (1.13.8): Weave the best fills every socket, the best thread among them', ['q', 'w', 'e', 'r'].every((s) => p.woven[s].length === Math.min(2, Math.ceil(p.threads.length / 4))) || wov.length === Math.min(8, p.threads.length), JSON.stringify(p.woven));
+    check('...the best thread is woven', wov.includes(best.id));
+    p.loom.sockets = L0;
+    w.command({ type: 'loomAuto', at: 2, keep: [1] }); w.runCommands();
+    const n0 = p.threads.length, sk0 = p.skein;
+    let got = 0;
+    for (let i = 0; i < 200; i++) { const t = w.giveThread('mob', p.x, p.z, true); if (t) got++; }
+    const low = p.threads.slice(n0).filter((t) => t.r <= 2 && t.r !== 1).length;
+    check('Loom (1.13.8): auto-unravel turns new threads at or under its rarity into Skeins (not one ticked Never unravel)', low === 0 && p.skein > sk0, `${low} low kept, skein ${sk0}->${p.skein}`);
+    w.command({ type: 'loomAuto', at: null }); w.runCommands();
+  }
   // (1.13.8) Eternal Mending: three Immortals and 2,000 Skeins make an Eternal, once The Fourth Thread is taken
   p.threads.push({ id: 621, k: 'keen', r: 6, v: 1 }, { id: 622, k: 'sure', r: 6, v: 1 }, { id: 623, k: 'ruin', r: 6, v: 1 });
   p.skein = 5000;

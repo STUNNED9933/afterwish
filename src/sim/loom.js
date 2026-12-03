@@ -153,6 +153,8 @@ export function cleanLoom(save) {
     woven,
     threadN: Math.max(threads.reduce((m, t) => Math.max(m, t.id + 1), 0), Math.floor(Number(p.threadN) || 0)),
     mends: Math.max(0, Math.floor(Number(p.mends) || 0)), // (1.12.5) threads mended, ever
+    loomAutoAt: p.loomAutoAt == null || !(Number(p.loomAutoAt) >= 0) ? null : Math.min(5, Math.floor(Number(p.loomAutoAt))), // (1.13.8) auto-unravel up to this rarity
+    loomKeep: Array.isArray(p.loomKeep) ? [...new Set(p.loomKeep.map((r) => Math.floor(Number(r))).filter((r) => r >= 0 && r <= 7))] : [], // (1.13.8) never unravel these (in bulk or automatically)
     loom: { open: !!loom.open, sockets, cap: Math.max(0, Math.min(STEP.max, Math.floor(Number(loom.cap) || 0))) },
   };
 }

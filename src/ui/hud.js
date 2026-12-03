@@ -121,7 +121,7 @@ function goalWords(q) {
   if (g.find) return g.find.length === 1 && NPCS[g.find[0]].findLabel ? `${NPCS[g.find[0]].findLabel.replace(/^Give her/, 'Give ' + NPCS[g.find[0]].name)} (${MAPS[NPCS[g.find[0]].where].name})` : `Find ${g.find.map((who) => NPCS[who].name).join(' and ')} (${[...new Set(g.find.map((who) => MAPS[NPCS[who].where].name))].join(', ')}) and walk them home`; // (1.7)
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
-  if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your gear)'; // (1.10)
+  if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your Inventory)'; // (1.10)
   if (g.pattern === 4) return 'Make a 4-pattern: the same kind of thread on all four skills (the Loom)'; // (Act IV)
   if (g.pattern) return 'Make a Pattern: the same kind of thread on two skills (the Loom)'; // (1.11)
   if (g.mend) return 'Mend three spare threads into one (the Loom)'; // (1.11)

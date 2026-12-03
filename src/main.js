@@ -4523,6 +4523,7 @@ function start(hot = {}) {
     }
     else if (mode === 'talk') renderTalk();
     else if (mode === 'talents') renderTalents();
+    else if (mode === 'festival') renderFestival(); // (1.13.8)
     else if (mode === 'journal') renderJournal();
     hud.setGearBadge(Inventory.upgradeCount(world));
     talentBadge();
@@ -5086,7 +5087,7 @@ function start(hot = {}) {
         ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; any of Q W E R)')}
       </div><div>
         <div class="hp-head">Menus</div>
-        ${row('Tab | I | C', 'Gear')}
+        ${row('Tab | I | C', 'Inventory (Gear, Eternal, the Loom, Cosmetics)')}
         ${row('T', 'Talents')}
         ${row('J', 'Journal')}
         ${row('B', 'Ex Voto (the bestiary)')}
@@ -5108,9 +5109,9 @@ function start(hot = {}) {
         <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
       </div>
       ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
-      <div class="hp-notes x-simple"><p>Weave <b>Threads</b> onto your skills (the Loom, in your gear) and unravel spares into <b>Skeins</b>. Skeins make Dimension Step longer. The same thread on two or four skills is a <b>Pattern</b>: a bonus to everything. Three spare threads <b>mend</b> into a better one.</p></div>
+      <div class="hp-notes x-simple"><p>Weave <b>Threads</b> onto your skills (the Loom, in your Inventory) and unravel spares into <b>Skeins</b>. Skeins make Dimension Step longer. The same thread on two or four skills is a <b>Pattern</b>: a bonus to everything. Three spare threads <b>mend</b> into a better one.</p></div>
       <div class="hp-notes x-detail">
-        <p><b>Threads</b> drop in the Pale Keep, the Drowned Archive and the Seam, from every boss there, and now and then from Nightmare bosses. Weave them onto Q, W, E and R in the Loom (your gear). Unravel the ones you don't need for <b>Skeins</b>.</p>
+        <p><b>Threads</b> drop in the Pale Keep, the Drowned Archive and the Seam, from every boss there, and now and then from Nightmare bosses. Weave them onto Q, W, E and R in the Loom (your Inventory). Unravel the ones you don't need for <b>Skeins</b>.</p>
         <p><b>Dimension Step</b> grows longer with Skeins: each level is more seconds of your measured boss damage in one Step. The story raises how far it can go (20, 50, then 75).</p>
         <p><b>Patterns.</b> The same kind of thread on two skills gives a small bonus to everything; on all four, a bigger one. An Eternal thread's second kind counts too. Green in the Loom means on.</p>
         <p><b>Mending</b> (after Act III's Patterns quest): three spare threads of one rarity, and Skeins, make one random thread of the next rarity, up to Immortal. From Act IV's <i>The Fourth Thread</i>, three Immortals and 2,000 Skeins make an <b>Eternal</b>.</p>
@@ -6505,7 +6506,7 @@ function start(hot = {}) {
           $('trade-ask').classList.add('hidden');
           if (first && mode === 'play') setMode('gear'); // open the drawer when the trade starts, not on every change
           else redraw();
-          if (!first && mode !== 'gear') hud.feedText(`${ev.with} changed the trade · open Gear (Tab) to see it`);
+          if (!first && mode !== 'gear') hud.feedText(`${ev.with} changed the trade · open your Inventory (Tab) to see it`);
         } else if (ev.state === 'closed') {
           trade = null;
           $('trade-ask').classList.add('hidden');
@@ -6867,7 +6868,7 @@ function start(hot = {}) {
       case 'meteorLands':
         sfx.slam();
         hud.banner('A meteor has landed', `${ev.n} things are crawling out. 15 seconds: hold V to cut them down!`);
-        hintOnce('surge', 'During a world event, V is a surge: hold it, and every second it cuts down everything close to you (up to 6 within 9 m). You are paid for your share of the damage, so get stuck in.', 9);
+        hintOnce('surge', `During a world event, V is the Surge (its own bar over your skills): hold it, and every second it cuts down everything close to you (up to ${EVENTS.quick.surgeMax} within ${EVENTS.quick.surgeR} m). You are paid for your share of the damage, so get stuck in.`, 9);
         break;
       case 'huntDone':
         sfx.levelUp();
@@ -6883,13 +6884,22 @@ function start(hot = {}) {
         festivalButton();
         if (mode === 'festival') renderFestival();
         break;
+      case 'threadAutoUnravel': // (1.13.8)
+        hud.feedText(`A ${RARITIES[ev.r] ? RARITIES[ev.r].name : ''} thread came apart into ${ev.skein} Skeins (auto-unravel).`);
+        break;
+      case 'loomBest':
+        hud.feedText(ev.n ? `Woven: your best ${ev.n} threads, the same kinds spread across your skills.` : 'No threads to weave yet.');
+        if (mode === 'gear') inventory.render(world);
+        break;
       case 'festBought':
         sfx.upgrade();
         hud.feedText(`From the festival stall: ${ev.name}.`);
+        festivalButton();
+        if (mode === 'festival') renderFestival(); // (1.13.8) online the purchase lands a moment later: redraw then
         break;
       case 'breachStart':
         hud.banner(`Breach, level ${ev.lv}`, `${ev.n} Unbound in ${ev.secs} seconds. Hold V to cut them down!${ev.twists && ev.twists.length ? ` Twists: ${ev.twists.map((t) => BREACH_TWISTS[t].name).join(', ')}.` : ''}`);
-        hintOnce('surge', 'During a world event, V is a surge: hold it, and every second it cuts down everything close to you (up to 6 within 9 m). You are paid for your share of the damage, so get stuck in.', 9);
+        hintOnce('surge', `During a world event, V is the Surge (its own bar over your skills): hold it, and every second it cuts down everything close to you (up to ${EVENTS.quick.surgeMax} within ${EVENTS.quick.surgeR} m). You are paid for your share of the damage, so get stuck in.`, 9);
         if (ev.twists) for (const t of ev.twists) hintOnce('twist_' + t, `Breach twist, ${BREACH_TWISTS[t].name}: ${BREACH_TWISTS[t].desc}`, 7);
         sfx.wave(true);
         break;
@@ -6918,7 +6928,7 @@ function start(hot = {}) {
         break;
       case 'shrineStart':
         hud.banner('The shrine wakes', `${Math.round(ev.secs)} seconds of waves. Hold V to cut them down!`);
-        hintOnce('surge', 'During a world event, V is a surge: hold it, and every second it cuts down everything close to you (up to 6 within 9 m). You are paid for your share of the damage, so get stuck in.', 9);
+        hintOnce('surge', `During a world event, V is the Surge (its own bar over your skills): hold it, and every second it cuts down everything close to you (up to ${EVENTS.quick.surgeMax} within ${EVENTS.quick.surgeR} m). You are paid for your share of the damage, so get stuck in.`, 9);
         break;
       case 'eventOver': // (1.9.47) over before they all fell: paid by your share
         if (ev.kind !== 'breach') hud.banner(ev.kind === 'meteor' ? 'The meteor pack scattered' : 'The shrine went quiet', `Time's up. ${ev.share}% of it fell.`);
@@ -7375,7 +7385,7 @@ function start(hot = {}) {
       case 'threadFound': {
         const t = { k: ev.k, k2: ev.k2, r: ev.r };
         const nm = threadName(t, RARITIES[ev.r].name);
-        hud.feedColored(nm, RARITIES[ev.r].color, ' found. Weave it in the Loom (your gear).'); // (1.11.2) it showed the raw <span>
+        hud.feedColored(nm, RARITIES[ev.r].color, ' found. Weave it in the Loom (your Inventory).'); // (1.11.2) it showed the raw <span>
         if (ev.r >= 6) sfx.eternal(); else sfx.pickup(Math.min(5, ev.r + 1));
         if (ev.x != null) hud.float(renderer, ev.x, 2.6, ev.z, '❋ Thread', 'word thread');
         if (mode === 'gear') inventory.render(world);
@@ -7538,7 +7548,7 @@ function start(hot = {}) {
         break;
       case 'glowUnlocked':
         sfx.levelUp();
-        hud.banner('A new weapon glow', `${ev.name} · choose it on the gear screen (Tab)`);
+        hud.banner('A new weapon glow', `${ev.name} · choose it in your Inventory (Tab)`);
         refreshMenus();
         break;
       case 'idleNoReward':
@@ -7606,14 +7616,14 @@ function start(hot = {}) {
         // (0.71) the tier above Immortal
         sfx.eternal(); // (0.72)
         hud.screenFlash(0.35);
-        if (ev.forged) hud.banner(`Forged: ${ev.name}`, 'An Eternal piece, from Eternity Essence · wear and feed it in the Eternal panel (Tab)');
-        else if (ev.first) hud.banner(`${ev.boss} falls for the first time`, `+${ev.essence} Eternity Essence · food for Eternal gear, kept in the Eternal panel (Tab) through every rebirth, waiting for your first piece`);
+        if (ev.forged) hud.banner(`Forged: ${ev.name}`, 'An Eternal piece, from Eternity Essence · wear and feed it in the Eternal tab of your Inventory (Tab)');
+        else if (ev.first) hud.banner(`${ev.boss} falls for the first time`, `+${ev.essence} Eternity Essence · food for Eternal gear, kept in the Eternal tab of your Inventory (Tab) through every rebirth, waiting for your first piece`);
         else if (ev.essence) hud.banner('Eternity Essence', `+${ev.essence} · every Eternal piece is yours: feed it to them (Tab)`);
         else {
           // (1.4.1) a piece itself, straight to you: its fanfare
           sfx.eternalFanfare();
           music.hush(6);
-          hud.banner(`An Eternal falls: ${ev.name}`, 'Soulbound, kept through every rebirth · wear and feed it in the Eternal panel (Tab)');
+          hud.banner(`An Eternal falls: ${ev.name}`, 'Soulbound, kept through every rebirth · wear and feed it in the Eternal tab of your Inventory (Tab)');
         }
         refreshMenus();
         break;

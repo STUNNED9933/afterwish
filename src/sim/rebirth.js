@@ -226,7 +226,7 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     eternals, // (0.71)
     eternalEssence: old.eternalEssence || 0,
     // (1.10) the Loom stays with the hero, like the Eternals: what is woven, Skeins, and how long the Step is
-    stepLv: old.stepLv || 0, skein: old.skein || 0, threads: old.threads || [], woven: old.woven || {}, threadN: old.threadN || 0, mends: old.mends || 0, loom: old.loom || {},
+    stepLv: old.stepLv || 0, skein: old.skein || 0, threads: old.threads || [], woven: old.woven || {}, threadN: old.threadN || 0, mends: old.mends || 0, loomAutoAt: old.loomAutoAt == null ? null : old.loomAutoAt, loomKeep: old.loomKeep || [], loom: old.loom || {},
     eternalPity: old.eternalPity || 0,
     eternalFirsts: old.eternalFirsts || [], // (0.73) once a hero, ever
     eternalVet: !!old.eternalVet,

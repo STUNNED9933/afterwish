@@ -94,7 +94,8 @@ export function renderLoom(root, world, ui, send, tooltip) {
   const mendBar = !mendOpen ? '' : `<div class="lm-mend"><b>Mending</b> ${ui.mend.length ? `${ui.mend.length}/3 ${RARITIES[mr].name}` : (mendTop(p.quests) > 5 ? 'pick three spare threads of one rarity, up to Immortal: three Immortals make an <b>Eternal</b> (Mend, on each)' : 'pick three spare threads of one rarity (Mend, on each)')}
       ${ui.mend.length === 3 ? `<button type="button" class="${p.skein >= MEND[mr] ? 'primary' : 'ghost'} tiny" id="lm-mend"${p.skein >= MEND[mr] ? '' : ' disabled'}>Mend into ${RARITIES[mr + 1].name} (${MEND[mr].toLocaleString()} Skeins)</button>` : ''}
       ${ui.mend.length ? '<button type="button" class="ghost tiny" id="lm-mend-clear">Clear</button>' : ''}</div>`;
-  const lowR = [0, 1, 2, 3, 4, 5].filter((r) => sorted.some((t) => t.r <= r && !woven.has(t.id) && !t.lock));
+  const keepR = new Set(p.loomKeep || []); // (1.13.8) Never unravel
+  const lowR = [0, 1, 2, 3, 4, 5].filter((r) => sorted.some((t) => t.r <= r && !woven.has(t.id) && !t.lock && !keepR.has(t.r)));
   root.innerHTML = `
     <div class="lm-top"><h3>The Loom</h3><span class="lm-skein"><b>${(p.skein || 0).toLocaleString()}</b> Skeins</span></div>
     <p class="setting-desc"><span class="x-detail">Technique remembered, not power given. </span>Weave Threads onto your skills, and spend Skeins to lengthen Dimension Step.<span class="x-detail"> Skeins come from the Pale Keep's foes, Act II's bosses, Nightmare bosses, and Threads you unravel.</span></p>
@@ -113,12 +114,28 @@ export function renderLoom(root, world, ui, send, tooltip) {
     <h4 class="lm-h">Patterns <small>the same kind on 2 skills, and on all 4<span class="x-detail"> (an Eternal's second kind counts)</span></small></h4>
     <div class="lm-pats">${pats}</div>
     ${mendBar}
+    <div class="lm-tools">
+      <button type="button" class="primary tiny" id="lm-best"${L.sockets && (p.threads || []).length ? '' : ' disabled'} title="Fill every socket with your best threads (by rarity, then value), the same kinds spread across your skills so they make Patterns">Weave the best</button>
+      <div class="keep-row"><span>Never unravel:</span><span class="lm-keep">${[0, 1, 2, 3, 4, 5, 6, 7].map((r) => `<button type="button" class="keep-chip" data-lkeep="${r}" aria-pressed="${keepR.has(r) ? 'true' : 'false'}" style="--rc:${RARITIES[r].color}">${RARITIES[r].name}</button>`).join('')}</span></div>
+      <label class="keep-row" title="New threads of this rarity or lower turn straight into Skeins as they drop (never one ticked under Never unravel)"><span>Auto-unravel new threads:</span><select id="lm-auto"><option value="">Off</option>${[0, 1, 2, 3, 4, 5].map((r) => `<option value="${r}"${p.loomAutoAt === r ? ' selected' : ''}>${r ? `${RARITIES[r].name} and below` : 'Common only'}</option>`).join('')}</select></label>
+    </div>
     <h4 class="lm-h">Threads <small>${(p.threads || []).length} of ${THREAD_BAG}</small>
       ${lowR.length ? `<span class="lm-bulk">Unravel every unlocked, unwoven thread up to <select id="lm-bulk-r">${lowR.map((r) => `<option value="${r}">${RARITIES[r].name}</option>`).join('')}</select> <button type="button" class="ghost tiny" id="lm-bulk">Unravel</button></span>` : ''}</h4>
     <div class="lm-bag">${bag || '<p class="setting-desc">No threads yet. The Unwoven drop them, and every boss in Act II.</p>'}</div>`;
+  const auto = root.querySelector('#lm-auto');
+  if (auto) auto.onchange = () => { p.loomAutoAt = auto.value === '' ? null : Number(auto.value); send({ type: 'loomAuto', at: auto.value === '' ? null : Number(auto.value) }); };
   root.onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
+    if (b.id === 'lm-best') { send({ type: 'loomBest' }); return; } // (1.13.8)
+    if (b.dataset.lkeep != null) {
+      const r = Number(b.dataset.lkeep), k = new Set(p.loomKeep || []);
+      if (k.has(r)) k.delete(r); else k.add(r);
+      p.loomKeep = [...k]; // (shown at once; online the server agrees a moment later)
+      send({ type: 'loomAuto', at: p.loomAutoAt == null ? null : p.loomAutoAt, keep: [...k] });
+      renderLoom(root, world, ui, send, tooltip);
+      return;
+    }
     if (b.dataset.step) send({ type: 'loomStep', n: Number(b.dataset.step) });
     else if (b.dataset.weave) send({ type: 'loomWeave', id: Number(b.dataset.weave), slot: b.dataset.slot });
     else if (b.dataset.unweave) send({ type: 'loomUnweave', id: Number(b.dataset.unweave) });
@@ -133,7 +150,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
     else if (b.id === 'lm-mend-clear') { ui.mend = []; renderLoom(root, world, ui, send, tooltip); }
     else if (b.id === 'lm-bulk') {
       const top = Number(root.querySelector('#lm-bulk-r').value);
-      const ids = sorted.filter((t) => t.r <= top && !woven.has(t.id) && !t.lock).map((t) => t.id);
+      const ids = sorted.filter((t) => t.r <= top && !woven.has(t.id) && !t.lock && !keepR.has(t.r)).map((t) => t.id); // (1.13.8) never a rarity ticked under Never unravel
       if (ids.length) send({ type: 'loomUnravel', ids });
     }
   };

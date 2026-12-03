@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Inventory, and the Loom's own tools (1.13.14)
+
+- **The window Tab opens is now the Inventory.** It holds the *Gear*, *Eternal*, *Loom* and *Cosmetics* tabs, so "Gear" means only the tab of what you wear and carry. Help and the game's messages say Inventory too.
+- **The Loom gets the Gear tab's tools:**
+  - **Weave the best** fills every socket with your best threads (by rarity, then value) and spreads the same kinds across your skills so they make Patterns.
+  - **Never unravel** a rarity: tick it and *Unravel every...* and auto-unravel leave those threads alone.
+  - **Auto-unravel new threads** up to a rarity: they turn straight into Skeins as they drop.
+- **The festival stall updates as you buy.** Online, a purchase lands a moment later, and the stall didn't redraw until you reopened it.
+
 ### Buff skills grow with their ranks; the Surge gets its own bar (1.13.13)
 
 - **Skills that deal no damage now grow with their ranks.** Evasive Roll's attack speed, Nightstep's and Ambush's boost to your next ability, and Skirmish Step's quick shots get +3% of their effect per rank (Beyond ranks too), instead of a "+6% damage" that did nothing for them. Their tooltips and the trainer say so.

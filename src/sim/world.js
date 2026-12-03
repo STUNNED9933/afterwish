@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { patternsOn, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
+import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
@@ -975,6 +975,7 @@ export class World {
       woven: JSON.parse(JSON.stringify(p.woven || {})),
       threadN: p.threadN || 0,
       mends: p.mends || 0, // (1.12.5)
+      loomAutoAt: p.loomAutoAt == null ? null : p.loomAutoAt, loomKeep: p.loomKeep || [], // (1.13.8)
       loom: Object.assign({}, p.loom || {}),
       tierMax: p.tierMax,
       worldTier: p.worldTier,
@@ -1108,6 +1109,8 @@ export class World {
       else if (c.type === 'loomStep') this.loomLengthen(c.n); // (1.10) the Loom
       else if (c.type === 'loomWeave') this.loomWeave(Math.floor(Number(c.id)), c.slot);
       else if (c.type === 'loomUnweave') this.loomUnweave(Math.floor(Number(c.id)));
+      else if (c.type === 'loomBest') this.loomBest(); // (1.13.8)
+      else if (c.type === 'loomAuto') this.loomAuto(c.at, c.keep); // (1.13.8)
       else if (c.type === 'loomUnravel') this.loomUnravel(c.ids);
       else if (c.type === 'loomLock') this.loomLock(Math.floor(Number(c.id)));
       else if (c.type === 'loomMend') this.loomMend(c.ids); // (1.11)
@@ -8276,6 +8279,35 @@ export class World {
     const most = Math.max(0, ...Object.values(this.mods.patterns || {}));
     if (most >= 2) this.questEvent('pattern', most); // (1.11); (Act IV) how big: 2 or 4
   }
+  /**
+   * (1.13.8) Weave the best: every socket filled with the best threads you have (woven or not, by rarity, then value),
+   * each kind spread across different skills so the same kinds make Patterns.
+   */
+  loomBest() {
+    const p = this.player, L = p.loom;
+    if (!L || !L.open || !L.sockets) return;
+    const SL = ['q', 'w', 'e', 'r'];
+    const score = (t) => t.r * 1000 + threadValue(t.k, t.r, t.v) + (t.k2 ? 500 : 0);
+    const pick = (p.threads || []).slice().sort((a, b) => score(b) - score(a) || a.id - b.id).slice(0, SL.length * L.sockets);
+    // group by kind (the most common kinds first), then deal them round the four skills
+    const n = {};
+    for (const t of pick) n[t.k] = (n[t.k] || 0) + 1;
+    pick.sort((a, b) => n[b.k] - n[a.k] || a.k.localeCompare(b.k) || score(b) - score(a));
+    const woven = { q: [], w: [], e: [], r: [] };
+    pick.forEach((t, i) => woven[SL[i % SL.length]].push(t.id));
+    p.woven = woven;
+    this.recalcMods();
+    this.emit('loomBest', { n: pick.length });
+    if (pick.length) this.questEvent('weave');
+    const most = Math.max(0, ...Object.values(this.mods.patterns || {}));
+    if (most >= 2) this.questEvent('pattern', most);
+  }
+  /** (1.13.8) The Loom's auto-unravel (null: off; a rarity, 0 to 5) and its Never-unravel rarities. */
+  loomAuto(at, keep) {
+    const p = this.player;
+    p.loomAutoAt = at == null || at === '' ? null : Math.max(0, Math.min(5, Math.floor(Number(at))));
+    if (Array.isArray(keep)) p.loomKeep = [...new Set(keep.map((r) => Math.floor(Number(r))).filter((r) => r >= 0 && r <= 7))];
+  }
   loomUnweave(id) {
     const p = this.player;
     for (const sl of SLOT4) if (p.woven && p.woven[sl]) p.woven[sl] = p.woven[sl].filter((x) => x !== id);
@@ -8340,6 +8372,12 @@ export class World {
     const p = this.player, D = THREAD_DROP[kind];
     if (!D || this.trial || (!sure && this.rng() >= D.chance)) return null;
     const t = rollThread(() => this.rng(), p.threadN++, D);
+    if (p.loomAutoAt != null && t.r <= p.loomAutoAt && !(p.loomKeep || []).includes(t.r)) {
+      // (1.13.8) auto-unravel: a new thread at or under the chosen rarity goes straight to Skeins
+      p.skein += UNRAVEL[t.r] || 0;
+      this.emit('threadAutoUnravel', { k: t.k, r: t.r, skein: UNRAVEL[t.r] || 0, x, z });
+      return null;
+    }
     p.threads.push(t);
     if (p.threads.length > THREAD_BAG) {
       // the bag is full: the least of the unwoven, unlocked ones comes apart into Skeins

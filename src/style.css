@@ -2384,3 +2384,7 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 #surge-bar kbd { font-size: 10px; padding: 0 5px; }
 @keyframes sb-pulse { 50% { box-shadow: 0 0 22px rgba(255, 170, 90, 0.95), inset 0 1px 6px rgba(0, 0, 0, 0.5); } }
 #limit-bar.standby { opacity: 0.55; filter: saturate(0.5); }
+/* (1.13.8) the Loom's own tools: weave the best, never unravel, auto-unravel */
+.lm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.2); }
+.lm-tools .keep-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
+.lm-keep { display: inline-flex; flex-wrap: wrap; gap: 4px; }

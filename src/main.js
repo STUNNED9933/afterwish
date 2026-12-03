@@ -3858,16 +3858,18 @@ function start(hot = {}) {
       auto.type = 'button';
       auto.className = 'tal-auto';
       const kept = (p.talentBuilds && p.talentBuilds[p.spec]) || [];
-      auto.textContent = kept.length ? `Spend ${pts} point${pts === 1 ? '' : 's'} like last time` : `Spend ${pts} point${pts === 1 ? '' : 's'} for me`;
+      auto.textContent = kept.length ? `Auto-spend ${pts} point${pts === 1 ? '' : 's'} like last time` : `Auto-spend ${pts} point${pts === 1 ? '' : 's'}`;
       auto.title = kept.length
         ? `Puts your points back where you had them as ${sp.name} (in the order you spent them); any left over go to the deepest open row.`
         : 'Fills the deepest open row first, evening out the ranks. You can respec later for gold.';
-      // a second click confirms (0.37.3), so a stray click cannot spend them
-      auto.addEventListener('click', () => armThenRun(auto, `Click again to spend ${pts} point${pts === 1 ? '' : 's'}`, () => applyNow({ type: 'autoTalents' })));
+      // (1.16.11) one click: its name says what it does (it asked twice before, 0.37.3)
+      auto.addEventListener('click', () => applyNow({ type: 'autoTalents' }));
       body.prepend(auto);
     }
     respec.classList.remove('hidden');
-    respec.textContent = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;
+    const forget = `Forget this path and choose again · ${world.respecCost().toLocaleString()} gold`;
+    if (respec.dataset.armed === '1') respec.dataset.label = forget; // (1.16.11) a redraw keeps it asking, not looking unasked
+    else respec.textContent = forget;
     respec.disabled = p.gold < world.respecCost();
   }
 
@@ -5548,8 +5550,9 @@ function start(hot = {}) {
   // --------------------------------------------------------------- buttons
   const armThenRun = (btn, armedText, run) => {
     if (btn.dataset.armed === '1') {
-      // A double-click must never count as "yes, delete": the second click has to come a moment later.
-      if (performance.now() - (btn._armedAt || 0) < 700) return;
+      // A double-click must never count as "yes, delete": the second click has to come a moment later. (1.16.11: a
+      // quarter second, not 0.7 s: a quick but deliberate second click was being swallowed, so it took three)
+      if (performance.now() - (btn._armedAt || 0) < 250) return;
       btn.dataset.armed = '';
       run();
     } else {

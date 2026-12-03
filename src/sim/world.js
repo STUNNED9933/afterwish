@@ -798,8 +798,8 @@ export class World {
         this.kit[ks] = Object.assign({}, W, {
           name: 'Long Kunai', type: 'kunai', icon: 'kunai', range: L.range, speed: L.speed, width: Math.max(L.width, W.type === 'kunai' ? W.width || 1 : 0),
           seek: L.seek, mark: L.mark, pierce: L.pierce, longKunai: true,
-          dmg: (st, lvl) => W.dmg(st, lvl) + L.dmg(st, lvl),
-          desc: `A starglass kunai thrown a long way (${L.range} m), for ${W.name}'s damage and the Long Kunai's together${W.type === 'kunai' ? ' (one from you and from each afterimage, as before)' : ''}. It flies on through up to ${L.pierce} enemies, and what it hits is Marked: ${L.mark * 100}% more damage from everyone for 5 seconds. (Long Kunai, borrowed from the Sharpshooter, in place of ${W.name}.)`,
+          dmg: L.scale ? (st, lvl) => W.dmg(st, lvl) * L.scale : (st, lvl) => W.dmg(st, lvl) + L.dmg(st, lvl), // (1.16.11) a share of the kunai's own
+          desc: `A starglass kunai thrown a long way (${L.range} m), for ${L.scale ? `${Math.round(L.scale * 100)}% of ${W.name}'s damage` : `${W.name}'s damage and the Long Kunai's together`}${W.type === 'kunai' ? ' (one from you and from each afterimage, as before)' : ''}. It flies on through up to ${L.pierce} enemies, and what it hits is Marked: ${L.mark * 100}% more damage from everyone for 5 seconds. (Long Kunai, borrowed from the Sharpshooter, in place of ${W.name}.)`,
         });
       }
     }

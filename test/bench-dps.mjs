@@ -41,6 +41,8 @@ function hero(cls, spec) {
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
+  // (1.16.11) BORROW=sharpshooter: carry that subclass's mastery in D (the Long Kunai, for a Shadowdancer)
+  if (process.env.BORROW) { const b = process.env.BORROW; w.borrowable = () => [b]; w.command({ type: 'borrow', slot: 'd', spec: b }); w.step(CONFIG.TICK); p.cd.d = 0; }
   return w;
 }
 function bot(w, near, nd, ranged) {

@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Kunai out of the dark, a darker scythe, and warnings you can see on the hills (1.16.11)
+
+- **The Umbral's kunai**: the three hunting shadows are gone (they were three more bodies to move and draw). Instead, every Kunai Storm drives a hand of kunai out of the dark into each of the 3 enemies nearest you in its reach (the Long Kunai's reach, if you carry it), as the Stormborne's arrows fall. They hit as your kunai do (a Long Kunai's Mark too).
+- **A new sound** as the Umbral wakes: a breath drawn in out of the dark, a low uneasy drone, and blades drawn all at once (it rang like a doorbell before).
+- **The Long Kunai** on a Shadowdancer now hits for 85% of a Starglass Kunai (it was both damages together, and thrown three times a second by Night's Verdict it came to over three times a Shadowdancer's damage). With its Mark it is now about 10% ahead of going without, and its Mark helps the whole party.
+- **The Reaper's scythe** is the darker one (black and violet), and it no longer sinks into the ground on low swings: any long weapon tilts just enough to stay above your feet.
+- **Warnings on the hills**: enemy attack warnings were drawn at sea level, so on high ground the land hid them. They lie on the land now, and every shape on the ground (yours too) follows the hills more closely.
+- **Talents**: Auto-spend is one click (its name says what it does), and Forget this path takes two clicks, not three (a quick second click was being ignored).
+
 ### The Reaper's scythe and harvest, and a gentler road to Nightmare (1.16.10)
 
 - **A real reaper's scythe**: the Reaper's weapon is remade (it looked like a pickaxe): a long twisted black shaft hung with thorns, and one huge sweeping crescent blade with a violet edge. It's bigger in the hand too.

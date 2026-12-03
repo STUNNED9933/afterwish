@@ -272,7 +272,7 @@ export const WEAPON_MODELS = {
   mage_immortal: { url: 'models/w_staff_immortal.glb', tip: [-0.028, 0.486, -0.407], butt: [0.077, -0.509, 0.401], grip: 0.4, length: 1.9 },
   // (1.14) the forms' own weapons (Tripo, tools/models/roster.json w_*; measured by tools/models/calib.mjs)
   warrior_demon: { url: 'models/w_demonblade.glb', tip: [0.082, -0.493, -0.407], butt: [-0.063, 0.502, 0.394], grip: 0.12, length: 1.3, side: [-0.131, 0.61, -0.781], tint: 0xff2a1a },
-  rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.024, 0.422, -0.283], butt: [0.083, -0.522, 0.377], grip: 0.3, length: 2.8, side: [-0.174, 0.551, 0.816] }, // (1.16.10) the remade scythe, bigger
+  rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.004, 0.481, -0.235], butt: [0.003, -0.505, 0.131], grip: 0.3, length: 2.8, side: [0.004, 0.348, 0.937] }, // (1.16.11) the darker of the two remade scythes
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
 const weaponCache = new Map();
@@ -804,6 +804,8 @@ export function instantiate(tpl) {
   let slash = 0; // how strongly the blade trails light (0..1)
   let weapon = null;
   let bladeLen = 1;
+  let buttLen = 0; // (1.16.11) how far the weapon reaches behind the hand (a scythe's long shaft)
+  const clrA = new THREE.Vector3(), clrB = new THREE.Vector3(), clrD = new THREE.Vector3(), clrQ = new THREE.Quaternion();
   const held = []; // other things in hand: { obj, hand, mode: 'blade' | 'staff', grip }
   // The grip that points a blade (+Z) forward from a fist, for a hand: worked out from the bind
   // pose (a T-pose: the thumb up, so a held blade points forward). Library clips assume it.
@@ -1042,7 +1044,7 @@ export function instantiate(tpl) {
         root.add(w);
         return;
       }
-      bladeLen = Math.max(0.5, new THREE.Box3().setFromObject(w).max.z || 1); // (not yet scaled or placed)
+      { const bb = new THREE.Box3().setFromObject(w); bladeLen = Math.max(0.5, bb.max.z || 1); buttLen = Math.max(0, -bb.min.z || 0); } // (not yet scaled or placed)
       weapon.scale.setScalar((spec.weaponScale || 1) / tpl.scale); // the model is scaled by tpl.scale
       root.add(weapon); // placed at the hand every frame (see update)
     },
@@ -1301,6 +1303,26 @@ export function instantiate(tpl) {
         const runW = actions.run && actions.run.isRunning() && !s.dead && !s.spinning && !move && attackLeft <= 0 ? actions.run.getEffectiveWeight() : 0;
         if (spec.trail && runW > 0.01) weapon.quaternion.slerp(trailQ, runW);
         if (walkMainQ && walkW > 0.01) weapon.quaternion.slerp(walkMainQ, walkW * spec.walkCarry.w);
+        // (1.16.11) never into the ground: a long weapon (the Reaper's scythe) swung low by a sword's moves is tilted
+        // about the hand just enough that neither end goes under the feet
+        if (!stowed) {
+          weapon.updateMatrix();
+          clrA.set(0, 0, bladeLen).applyMatrix4(weapon.matrix);
+          clrB.set(0, 0, -buttLen).applyMatrix4(weapon.matrix);
+          const reach = clrA.distanceTo(weapon.position), back = clrB.distanceTo(weapon.position);
+          const floor = 0.04 * (reach + back);
+          if (reach > 1e-4 && (clrA.y < floor || (back > 1e-4 && clrB.y < floor))) {
+            clrD.copy(clrA).sub(weapon.position).divideScalar(reach);
+            const lo = (floor - weapon.position.y) / reach;
+            const hi = back > 1e-4 ? (weapon.position.y - floor) / back : 1;
+            const want = THREE.MathUtils.clamp(lo <= hi ? THREE.MathUtils.clamp(clrD.y, lo, hi) : (lo + hi) / 2, -0.98, 0.98);
+            if (Math.abs(want - clrD.y) > 1e-3) {
+              const flat = Math.hypot(clrD.x, clrD.z) || 1, k = Math.sqrt(1 - want * want) / flat;
+              clrQ.setFromUnitVectors(clrD, clrB.set(clrD.x * k, want, clrD.z * k).normalize());
+              weapon.quaternion.premultiply(clrQ);
+            }
+          }
+        }
         const sh = sheathFor('main', weapon);
         if (sh) { putAway(sh, 'main'); sh.scale.copy(weapon.scale); }
         if (stowed && stows.main) {

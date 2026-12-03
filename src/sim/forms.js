@@ -116,13 +116,12 @@ export const FORMS = {
   },
   shadowdancer: {
     name: 'Umbral', look: 'form_shadowdancer', dur: 10,
-    // (1.16.9) shadows that hunt: they stand by enemies (bosses first) for as long as the Umbral lasts, and move on to
-    // another when theirs falls or gets away
-    hunters: { n: 3, range: 22, leash: 9, near: 2.4 },
-    blurb: 'Out of the Verdict she stays half in the shadow: kunai by the handful, every shadow throws with her, and three shadows hunt by her enemies (bosses first) until it ends, moving on when theirs falls or gets away.',
+    // (1.16.11) no more hunting shadows (three more bodies to draw and move): their kunai simply come out of the dark
+    // onto the nearest enemies, as the Stormborne's arrows fall
+    blurb: 'Out of the Verdict she stays half in the shadow: kunai by the handful, every shadow throws with her, and with every Kunai Storm the dark itself drives kunai into the three enemies nearest her.',
     kit: {
-      q: { key: 'Q', name: 'Kunai Storm', type: 'fan', icon: 'kunai_storm', fx: 'kunaistorm', unlock: 1, cd: 1.6, range: 16, count: 5, spread: 0.55, speed: 40, radius: 0.55, seek: 8, shadows: true, kunai: true, dmg: ad(0.6, 7, 2.5),
-        desc: 'Throw 5 starglass kunai in a narrow fan toward the enemy nearest your cursor; every shadow throws 5 too.' },
+      q: { key: 'Q', name: 'Kunai Storm', type: 'fan', icon: 'kunai_storm', fx: 'kunaistorm', unlock: 1, cd: 1.6, range: 16, count: 5, spread: 0.55, speed: 40, radius: 0.55, seek: 8, shadows: true, kunai: true, strikes: 3, dmg: ad(0.6, 7, 2.5),
+        desc: 'Throw 5 starglass kunai in a narrow fan toward the enemy nearest your cursor; every shadow throws 5 too, and out of the dark a hand of kunai strikes each of the 3 enemies nearest you in range.' },
       r: { key: 'R', name: 'Eclipse', type: 'nova2', icon: 'eclipse', fx: 'eclipse', unlock: 6, cd: 1, radius: 5.5, finale: true, fromShadows: true, dmg: ad(4.2, 60, 15),
         desc: 'You and every shadow burst at once, hitting everything within 5.5 m of each. Ends the Umbral.' },
     },
@@ -265,52 +264,9 @@ export const formMethods = {
     }
     if (p.form && p.form.id === 'windrunner') this.stepWind(dt);
     if (p.form && p.form.id === 'pyromancer') this.stepFeathers(dt);
-    if (p.form && p.form.id === 'shadowdancer') this.stepHunters(dt);
-    else if (this.shadows.some((s) => s.src === 'hunter' && s.pid === this.cur.pid)) this.shadows = this.shadows.filter((s) => !(s.src === 'hunter' && s.pid === this.cur.pid));
     if (p.hold) this.stepHold(dt);
     if (p.requiem) this.stepRequiem(dt);
     if (p.verdict) this.stepVerdict(dt);
-  },
-
-  /** (1.16.9) The Umbral's hunting shadows: each by an enemy (bosses first), moving on when it falls or gets away. */
-  stepHunters(dt) {
-    const p = this.player;
-    p.hunterT = (p.hunterT || 0) - dt;
-    if (p.hunterT > 0) return;
-    p.hunterT = 0.25;
-    const H = FORMS.shadowdancer.hunters;
-    const pid = this.cur.pid;
-    const mine = this.shadows.filter((s) => s.src === 'hunter' && s.pid === pid);
-    const left = p.form ? p.form.t : 0;
-    const valid = (e) => e && !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= H.range;
-    const taken = new Set();
-    for (const s of mine) {
-      const e = this.enemyById(s.huntId);
-      if (e && !e.dead && dist(e.x, e.z, s.x, s.z) <= H.leash && dist(e.x, e.z, p.x, p.z) <= H.range + 6) { taken.add(e.id); s.t = s.dur = Math.max(0.3, left); s.facing = dAtan2(e.z - s.z, e.x - s.x); }
-      else s.huntId = null;
-    }
-    const pool = this.enemies.filter(valid).sort((a, b) => (b.def.boss ? 1 : 0) - (a.def.boss ? 1 : 0) || dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z));
-    const pick = () => pool.find((e) => !taken.has(e.id)) || pool.find((e) => e.def.boss) || pool[0] || null;
-    let slots = mine.filter((s) => s.huntId == null);
-    while (mine.length < H.n && pool.length) {
-      // (one more to raise)
-      const s = { id: this.nextId++, pid, src: 'hunter', x: p.x, z: p.z, t: left, dur: left, facing: p.facing, cls: this.cls, throwT: 0, huntId: null };
-      this.shadows.push(s);
-      mine.push(s);
-      slots.push(s);
-    }
-    for (const s of slots) {
-      const e = pick();
-      if (!e) { s.t = 0; continue; }
-      taken.add(e.id);
-      const a = this.rng() * Math.PI * 2;
-      const spot = this.clampToArena(e.x + dCos(a) * (e.radius + H.near), e.z + dSin(a) * (e.radius + H.near), 0.5);
-      if (s.huntId == null && (s.x !== p.x || s.z !== p.z)) this.emit('shadowSwap', { x: spot.x, z: spot.z, fx: s.x, fz: s.z });
-      s.x = spot.x; s.z = spot.z; s.huntId = e.id; s.t = s.dur = Math.max(0.3, left);
-      s.facing = dAtan2(e.z - s.z, e.x - s.x);
-      this.emit('shadowRise', { x: s.x, z: s.z, kind: 'shadowdancer' });
-    }
-    this.shadows = this.shadows.filter((s) => s.t > 0);
   },
 
   /** (1.16.5) The Phoenix: burning feathers leave the wings for the enemies near, on their own. */
@@ -747,6 +703,14 @@ export const formMethods = {
             const tgt = picks.length ? picks[i % picks.length] : null;
             this.shot2(f, fa + k * def.spread, def, f.self ? dmg : dmg * 0.6, slot, { targetId: tgt ? tgt.id : seek && Math.abs(k) < 0.01 ? seek.id : null, curve: def.seekEach ? 0.16 : 0, ...(def.seekEach ? { life: (range / (def.speed || 40)) * 2.4 } : {}) });
           }
+        }
+        if (def.strikes > 0) {
+          // (1.16.11) the Umbral: a hand of kunai out of the dark into each of the nearest enemies in range, as if a
+          // shadow had thrown them from beside it (the same kunai: a Long Kunai's Mark too)
+          const near = this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && dist(o.x, o.z, p.x, p.z) <= range + o.radius)
+            .sort((u, v) => dist(u.x, u.z, p.x, p.z) - dist(v.x, v.z, p.x, p.z)).slice(0, def.strikes);
+          for (const o of near) this.applyHit2(o, dmg * 0.6 * def.count, slot, def, o.x, o.z);
+          if (near.length) this.emit('kunaiRain', { pts: near.map((o) => [Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10, def.count]), long: !!def.longKunai });
         }
         this.emit('cast', { slot, fx: def.fx || 'fan', x: p.x, z: p.z, dir: ta, count: def.count, spread: def.spread, range });
         return true;

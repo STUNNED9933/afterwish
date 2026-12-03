@@ -225,10 +225,16 @@ export class Sfx {
         this.tone(1990, 1.0, { type: 'sine', vol: 0.08, delay: 0.27, wet: 0.6 });
         N('cello', 38, { vol: 0.35, dur: 1.4 });
         break;
-      case 'shadowdancer': // the Umbral: a swell out of nothing, a low hum, glass
-        this.noise(0.8, { vol: 0.3, freq: 200, type: 'lowpass', slide: 1400, attack: 0.6, wet: 0.6 });
-        this.tone(55, 1.4, { type: 'sine', vol: 0.3, attack: 0.3, wet: 0.4 });
-        N('celesta', 75, { vol: 0.3, delay: 0.55 }); N('celesta', 70, { vol: 0.25, delay: 0.7 });
+      case 'shadowdancer': // the Umbral (1.16.11: no more celesta, which rang like a doorbell): a breath drawn in out of
+        // the dark, a low uneasy drone, then a fistful of blades drawn at once
+        this.noise(0.75, { vol: 0.32, freq: 180, type: 'lowpass', slide: 1600, attack: 0.65, wet: 0.6 });
+        this.tone(55, 1.5, { type: 'sine', vol: 0.3, attack: 0.25, wet: 0.4 });
+        this.tone(58.3, 1.5, { type: 'sine', vol: 0.22, attack: 0.3, wet: 0.4 }); // (beats against the 55: unease)
+        N('cello', 33, { vol: 0.32, dur: 1.4 });
+        this.noise(0.18, { vol: 0.3, freq: 5200, type: 'highpass', delay: 0.62 });
+        this.tone(2100, 0.22, { type: 'sawtooth', vol: 0.05, slide: 1300, delay: 0.62 });
+        this.tone(2650, 0.18, { type: 'sawtooth', vol: 0.04, slide: 1100, delay: 0.66, detune: 25 });
+        N('taiko', 31, { vol: 0.38, delay: 0.64 });
         break;
       case 'pyromancer': // the Phoenix: a rush of fire and its cry
         this.fireBreath();

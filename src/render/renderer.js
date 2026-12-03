@@ -33,7 +33,7 @@ import { stickerCanvas } from '../ui/stickers.js';
 import { Vfx } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
-import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
+import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn, heightTex, T_HALF, T_SIZE } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
 import { festivalOn } from '../sim/festival.js'; // (1.9.4) // (1.8) each town its own look
@@ -126,8 +126,15 @@ const GLOW_STYLE = {
  */
 function teleMaterial(shape, inner) {
   return new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Color(0xff3030) }, uK: { value: 0 }, uT: { value: 0 }, uOp: { value: 0.24 }, uCue: { value: 0 }, uSize: { value: 3 }, uLen: { value: 3 }, uShape: { value: shape }, uInner: { value: inner } },
-    vertexShader: 'varying vec2 vL; void main() { vL = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    uniforms: { uCol: { value: new THREE.Color(0xff3030) }, uK: { value: 0 }, uT: { value: 0 }, uOp: { value: 0.24 }, uCue: { value: 0 }, uSize: { value: 3 }, uLen: { value: 3 }, uShape: { value: shape }, uInner: { value: inner }, awHeight: { value: heightTex } },
+    // (1.16.11) lifted onto the hills like everything else (it was drawn at sea level, so on high ground the land hid it)
+    vertexShader: `uniform sampler2D awHeight; varying vec2 vL;
+      void main() {
+        vL = position.xz;
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        w.y += texture2D(awHeight, (w.xz + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
     fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uT; uniform float uOp; uniform float uCue; uniform float uSize; uniform float uLen; uniform float uShape; uniform float uInner;
       varying vec2 vL;
       void main() {
@@ -149,7 +156,7 @@ function teleMaterial(shape, inner) {
         float a = uOp * (0.55 + 0.35 * bands) + inside * (0.22 + 0.18 * uK) + rim * (0.75 + 0.25 * uK) + front * 0.8 + uCue * 0.25;
         gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
       }`,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   });
 }
 
@@ -1549,6 +1556,11 @@ export class Renderer {
     if (this.pMesh.instanceColor) this.pMesh.instanceColor.needsUpdate = true;
   }
 
+  /** (1.16.11) The drawn land's height at (x, z) (for tests and the console). */
+  landHeight(x, z) {
+    return heightAt(x, z);
+  }
+
   geo(key, make) {
     let g = this.geoCache.get(key);
     if (!g) {
@@ -1563,15 +1575,15 @@ export class Renderer {
   // (1.8) ground shapes with rings of points inside them, not only round the edge, so on the hills they lie
   // over the land instead of cutting through it
   discGeo() {
-    return this.geo('disc', () => new THREE.RingGeometry(0.0001, 1, 48, 10).rotateX(-Math.PI / 2));
+    return this.geo('disc', () => new THREE.RingGeometry(0.0001, 1, 64, 20).rotateX(-Math.PI / 2));
   }
   sectorGeo(angle, inner = 0) {
     const a = Math.round(angle * 100) / 100;
-    return this.geo(`sector:${a}:${inner}`, () => new THREE.RingGeometry(inner > 0 ? inner : 0.0001, 1, 32, inner > 0 ? 3 : 10, -a / 2, a).rotateX(-Math.PI / 2));
+    return this.geo(`sector:${a}:${inner}`, () => new THREE.RingGeometry(inner > 0 ? inner : 0.0001, 1, 40, inner > 0 ? 6 : 16, -a / 2, a).rotateX(-Math.PI / 2));
   }
   rectGeo() {
     // Unit rectangle starting at the origin and extending along +X.
-    return this.geo('rect', () => new THREE.PlaneGeometry(1, 1, 24, 3).rotateX(-Math.PI / 2).translate(0.5, 0, 0));
+    return this.geo('rect', () => new THREE.PlaneGeometry(1, 1, 48, 6).rotateX(-Math.PI / 2).translate(0.5, 0, 0));
   }
 
   /** A flat shape on the ground that grows and fades (slashes, shockwaves, click markers). */
@@ -2422,6 +2434,13 @@ export class Renderer {
         }
         break;
       }
+      case 'kunaiRain':
+        // (1.16.11) the Umbral: a hand of kunai out of the dark into each of the nearest
+        for (const [x, z, n] of ev.pts || []) {
+          this.rainArrows(x, z, Math.min(5, n), 'kunai');
+          this.burst(x, heightAt(x, z) + 0.5, z, { count: 4, color: 0x7a3cff, speed: 1.4, up: 2, life: 0.4, size: 0.6 });
+        }
+        break;
       case 'galeRain':
         // (0.96) the wind's arrows fall on them (instanced: a handful each, however many land)
         for (const [x, z, n] of ev.pts || []) this.rainArrows(x, z, Math.min(3, n));
@@ -4307,20 +4326,23 @@ export class Renderer {
    * (0.81.5) Arrows raining down where a Windrunner's volley lands: drawn only (the damage came with the
    * arrow that carried them), all in one instanced mesh, so a sky full of them costs one draw.
    */
-  rainArrows(x, z, n) {
-    if (!this.arrowRain) {
+  rainArrows(x, z, n, kind = 'arrow') {
+    // (1.16.11) a second kind: the Umbral's kunai out of the dark (violet, short, broad blades)
+    const key = kind === 'kunai' ? 'kunaiRain' : 'arrowRain';
+    if (!this[key]) {
       const N = 256;
-      const geo = new THREE.BoxGeometry(0.09, 0.09, 1.6);
-      geo.translate(0, 0, -0.8); // the tip at the origin, the shaft trailing behind
-      const mat = new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+      const kunai = kind === 'kunai';
+      const geo = kunai ? new THREE.ConeGeometry(0.13, 0.95, 4).rotateX(-Math.PI / 2).translate(0, 0, -0.47) : new THREE.BoxGeometry(0.09, 0.09, 1.6);
+      if (!kunai) geo.translate(0, 0, -0.8); // the tip at the origin, the shaft trailing behind
+      const mat = new THREE.MeshBasicMaterial({ color: kunai ? 0xc79bff : 0xfff0b0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
       const mesh = new THREE.InstancedMesh(geo, mat, N);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
-      this.arrowRain = { mesh, live: [], N, next: 0, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), d: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), z: new THREE.Vector3(0, 0, 1) };
+      this[key] = { mesh, live: [], N, next: 0, spark: kunai ? 0x9a5cff : 0xfff0b0, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), d: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), z: new THREE.Vector3(0, 0, 1) };
       const zero = new THREE.Matrix4().makeScale(0, 0, 0);
       for (let i = 0; i < N; i++) mesh.setMatrixAt(i, zero);
     }
-    const R = this.arrowRain;
+    const R = this[key];
     if (R.mesh.parent !== this.scene) this.scene.add(R.mesh);
     const shown = Math.min(6, Math.max(1, Math.round(n)));
     for (let i = 0; i < shown; i++) {
@@ -4333,7 +4355,10 @@ export class Renderer {
     if (R.live.length > R.N) R.live.splice(0, R.live.length - R.N);
   }
   stepRain() {
-    const R = this.arrowRain;
+    this.stepRainOf(this.arrowRain);
+    this.stepRainOf(this.kunaiRain);
+  }
+  stepRainOf(R) {
     if (!R || !R.live.length) return;
     const dt = this.lastDt || 1 / 60;
     const zero = R.m.clone().makeScale(0, 0, 0);
@@ -4345,7 +4370,7 @@ export class Renderer {
       }
       if (a.t >= a.dur) {
         R.mesh.setMatrixAt(a.slot, zero);
-        if (Math.random() < 0.5) this.burst(a.ex, 0.2, a.ez, { count: 1, color: 0xfff0b0, speed: 1.5, up: 1.2, life: 0.25 });
+        if (Math.random() < 0.5) this.burst(a.ex, heightAt(a.ex, a.ez) + 0.2, a.ez, { count: 1, color: R.spark, speed: 1.5, up: 1.2, life: 0.25 });
         return false;
       }
       const k = a.t / a.dur;
@@ -4533,8 +4558,8 @@ export class Renderer {
         const base = new THREE.Mesh(geo, teleMaterial(t.kind === 'rect' ? 1 : 0, t.kind === 'ring' ? Math.max(0.05, Math.min(0.95, (t.inner || 0) / Math.max(0.1, t.radius))) : 0)); // (1.14) a warning that reads: rim, filling sweep, running bands
         const fill = new THREE.Mesh(geo, mk(0.4));
         fill.visible = false;
-        base.position.y = 0.03;
-        fill.position.y = 0.045;
+        base.position.y = 0.06;
+        fill.position.y = 0.075;
         const group = new THREE.Group();
         group.add(base, fill);
         this.scene.add(group);

@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Readable skill ranks (1.16.1)
+
+- The rank pips under each skill sit on a dark strip now, so they read on any painted icon, light or dark.
+
 ### The Phoenix, the Bulwark and the Windrunner (1.16)
 
 - **Pyromancer: you become the Phoenix.** No more mage with wings: you turn into a great bird of fire that glides while still, beats hard as it flies, banks into turns and gives a great wingbeat with every skill. **Sunfeathers** now looses 6 feathers that fan out, then each curves onto a different enemy near your cursor and bursts on it. **Wingbeat** carries you 8 m in a sheet of flame, leaves fire where you flew, and blasts everything where you land back and burning. **Skyfall Dive** comes down like a comet and lands as a sun (a pillar of flame, a ring of fire, embers raining back).

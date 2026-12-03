@@ -34,6 +34,13 @@ function copyArt() {
   for (const f of readdirSync('assets/art')) if (f.endsWith('.webp')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
 }
 
+/** (1.15) The skills' painted icons: assets/icons/*.webp (tools/art, icons.json), at icons/. */
+function copySkillIcons() {
+  if (!existsSync('assets/icons')) return;
+  mkdirSync('dist/icons', { recursive: true });
+  for (const f of readdirSync('assets/icons')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/${f}`, `dist/icons/${f}`);
+}
+
 /** (1.7) Faces for the talk panel: assets/portraits/*.webp (rendered from each person's model), at portraits/. */
 function copyPortraits() {
   if (!existsSync('assets/portraits')) return;
@@ -96,6 +103,7 @@ copyIcons();
 copyVoice();
 copyPortraits();
 copyArt();
+copySkillIcons();
 copySound();
 if (watching) {
   const ctx = await context(options);

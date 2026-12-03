@@ -95,7 +95,7 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Ricochet', type: 'ricochet', icon: 'line', unlock: 1, cd: 6, range: 11, bounces: 3, speed: 42,
+        key: 'Q', name: 'Ricochet', type: 'ricochet', icon: 'ricochet', unlock: 1, cd: 6, range: 11, bounces: 3, speed: 42,
         dmg: (s, lvl) => 0.55 * s.ad + 5 + 2 * lvl,
         desc: 'Loose an arrow at the enemy nearest your cursor (up to 11 m). It glances off to the next enemy within 11 m of the last one, and the next, hitting up to 4 different enemies for full damage. Enough to clear a road.',
       },
@@ -162,18 +162,18 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Shadowstrike', type: 'strike', icon: 'strike', unlock: 1, cd: 15, range: 7.5, gap: true, behind: 0.6, execute: 0.3,
+        key: 'Q', name: 'Shadowstrike', type: 'strike', icon: 'shadowstrike', unlock: 1, cd: 15, range: 7.5, gap: true, behind: 0.6, execute: 0.3,
         // (0.42: cooldown 2.5x, damage 2.4x; 0.43: cooldown 1.5x again, damage 1.9x: rarer, heavier, and a kill still brings it back at once)
         dmg: (s, lvl) => 8 * s.ad + 52 + 21 * lvl,
         desc: 'Leap to the enemy nearest your cursor and stab it. 60% more damage from behind, on a stunned enemy or on one Death Lotus has Exposed, and double damage on an enemy below 30% health (not bosses).',
       },
       w: {
-        key: 'W', name: 'Death Lotus', type: 'nova', icon: 'w', unlock: 2, cd: 20, radius: 5.5, knockback: 0, bleed: 3, expose: 4,
+        key: 'W', name: 'Death Lotus', type: 'nova', icon: 'lotus', unlock: 2, cd: 20, radius: 5.5, knockback: 0, bleed: 3, expose: 4,
         dmg: (s, lvl) => 3.6 * s.ad + 36 + 15 * lvl,
         desc: 'Spin a ring of knives around you. Everything hit bleeds for 300% attack damage over 3 seconds and is Exposed for 4 seconds: it takes 15% more damage from you, and every side of it counts as its back (bosses keep their guard: only the 15%).',
       },
       e: {
-        key: 'E', name: 'Ambush', type: 'dash', icon: 'e', unlock: 3, cd: 16, range: 9, minRange: 2, duration: 0.16, width: 0, ambush: true,
+        key: 'E', name: 'Ambush', type: 'dash', icon: 'ambush', unlock: 3, cd: 16, range: 9, minRange: 2, duration: 0.16, width: 0, ambush: true,
         empower: { mult: 2.2, time: 3 },
         dmg: () => 0,
         desc: 'Blink behind the enemy nearest your cursor (or toward your cursor, with no one there), facing its back. The next ability you use within 3 seconds deals 120% more.',

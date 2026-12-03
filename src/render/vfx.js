@@ -830,6 +830,11 @@ export class Vfx {
   /** The Crimson Fiend's demon face, rising over the head and fading (`img`: the painted one, when there is one). */
   demon({ follow, img = null, dur = 2.4 }) {
     if (!this.demonTex) this.demonTex = demonTexture();
+    if (!this.demonPaint) {
+      // (1.15) the painted demon (tools/art icons.json, fx_demon_sigil), drawn once it has loaded; the drawn one until then
+      this.demonPaint = new THREE.TextureLoader().load('icons/fx_demon_sigil.webp', (t) => { t.colorSpace = THREE.SRGBColorSpace; this.demonPaint.ready = true; }, undefined, () => {});
+    }
+    if (!img && this.demonPaint.ready) img = this.demonPaint;
     const mat = new THREE.SpriteMaterial({ map: img || this.demonTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
     const sp = new THREE.Sprite(mat);
     this.scene.add(sp);

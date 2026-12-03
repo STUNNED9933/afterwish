@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Painted skill icons (1.15.1)
+
+- **Every skill has a hand-painted icon now**, the forms' skills too (71 in all), in the same oil-painted style as the loading screens. The Crimson Fiend's demon over your head is painted as well.
+
 ### Talents that hit harder (1.15)
 
 - **Every subclass's talents are about damage now**, and each point is worth having: +4% attack damage or spell power a rank (was 2%), +8% to a signature skill a rank, crit damage +8% a rank, and majors worth 10 to 15% a rank. Each subclass has a talent for its form: more damage while transformed (and, for most, a longer form). Points already spent stay where they are; the names changed where the talent did (Heavy Hand, Shield Edge, Iron Turn, Dragon's Patience, Fletching, Gale Arrows, Ride the Storm, Sharpened Glass, Hot Line, Chainfire, Lancer).

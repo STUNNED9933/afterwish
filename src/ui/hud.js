@@ -283,6 +283,7 @@ export const gearSpecNow = () => gearSpec;
 Object.assign(ICONS, GLYPHS);
 // (1.14) the new kits' skills: their own glyph where one fits, until their painted icons come (PAINTED)
 const ALIAS = {
+  shadowstrike: 'strike', lotus: 'w', ambush: 'e', // (1.15) named for their painted icons
   bloodletter: 'cleave', red_whirl: 'whirl', hellcleave: 'cleave', inferno: 'whirl', demon_leap: 'plunge', shield_bash: 'counter', aegis_charge: 'breakthrough', judgment: 'skyfall',
   wyrmfang: 'charged', wyrmstep: 'blink', gale_hop: 'roll', tempest: 'fan', cyclone: 'hurricane', requiem: 'rites', reap: 'cleave', scythe_throw: 'whirl',
   death_stride: 'phase', final_harvest: 'whirl', cast_shadow: 'veil', verdict: 'rites', kunai_storm: 'kunai', eclipse: 'knives', searing_chain: 'ricochet', fire_line: 'smoulder',
@@ -290,7 +291,8 @@ const ALIAS = {
   winters_edge: 'cleave', rime_slash: 'cleave', snow_waltz: 'whirl', riposte: 'counter', absolute_zero: 'heavy',
 };
 /** (1.14) Skills with a painted icon (assets/icons/<id>.webp, tools/art/icons.json), filled in as they are made. */
-export const PAINTED = new Set([]);
+// (1.15) the painted icons (tools/art/icons.json, Tripo images, assets/icons): a skill whose icon is here shows the painting
+export const PAINTED = new Set(['absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep']);
 export const svg = (name) => (PAINTED.has(name) ? `<img class="skill-art" src="icons/${name}.webp" alt="" aria-hidden="true" draggable="false">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS[ALIAS[name]] || ICONS.hero}</svg>`);
 /** (1.14) Put a skill's icon in a button (whatever icon it showed before). */
 export function setIcon(el, name) {

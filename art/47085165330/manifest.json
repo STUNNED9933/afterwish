@@ -1,0 +1,14 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-03T10:21:21.286Z",
+ "jobs": [
+  {
+   "id": "ic_whiteout",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "b78f8c2d-36aa-4b4a-93b7-8a72529202f9",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

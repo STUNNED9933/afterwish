@@ -1619,7 +1619,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const sh = w.events.find((ev) => ev.type === 'frostShatter' && ev.id === e.id);
     check('Hoarfrost: the 6th stack Shatters (stacks reset, the enemy freezes)', !!sh && e.frostStacks === 0 && e.state === 'stunned', `${e.frostStacks} ${e.state}`);
     const big = hitsOn(w, e).map((ev) => ev.amount).sort((a, b) => b - a)[0];
-    const expect = (1.4 * p.stats.ad + 35 + 9 * p.level) * (1 + CONFIG.RANK_DAMAGE * (p.ranks.q - 1));
+    const expect = (1.4 * p.stats.ad + 35 + 9 * p.level) * (1 + CONFIG.RANK_DAMAGE * (p.ranks.q - 1)) * Math.min(1, classPower('mage', p.spec, p.level)); // (1.16.17: times class power, when that is under 1)
     check('Shatter: deals 140% spell power + 35 + 9 per level, growing with Q rank', big >= expect * 0.95, `${big} vs ${Math.round(expect)}`);
     check('Shatter: no new Hoarfrost for a moment afterwards', (w.addFrost(e, 6), e.frostStacks === 0));
     w.enemies = []; run(w, 2);
@@ -1683,7 +1683,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const cuts = [];
     for (let i = 0; i < 60 * 7 && p.form; i++) { w.step(CONFIG.TICK); cuts.push(...w.events.filter((ev) => ev.type === 'whiteoutCut')); w.events.length = 0; }
     const sides = new Set(cuts.map((c) => Math.round(c.dir * 2)));
-    check('Whiteout: ten long cuts, the boss struck, round its sides, untouchable meanwhile, then the Frostblade ends', cuts.length === 10 && wboss.hp < wboss.maxHp && sides.size >= 2 && !p.form && w.kit.r.name === "Winter's Edge", `${cuts.length} cuts, ${sides.size} sides`);
+    check('Whiteout (1.16.17): sixteen long drawing cuts, the boss struck, round its sides, untouchable meanwhile, then the Frostblade ends', cuts.length === 16 && wboss.hp < wboss.maxHp && sides.size >= 2 && !p.form && w.kit.r.name === "Winter's Edge", `${cuts.length} cuts, ${sides.size} sides`);
     void others;
   }
   // Scrap filter

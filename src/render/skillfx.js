@@ -558,19 +558,30 @@ export function skillEvent(r, ev, world) {
       V.emit({ x: ev.x, y: 1, z: ev.z, n: 20, frame: F.WISP, color: ev.kind === 'assassin' ? 0xc070ff : 0xb8c8ff, size: 0.6, life: 0.7, speed: 4, up: 4, stretch: 1.5 });
       return true;
     case 'whiteoutCut': {
-      // (1.16.13) a long downward cut of white light along its line, a streak from where she was, ice thrown up behind
-      const dir = ev.dir, len = ev.len || 10;
-      V.arc({ x: ev.x, z: ev.z, y: 1.0, dir, range: len * 0.62, angle: 2.5, color: ev.last ? 0xffffff : 0xeaf8ff, color2: 0x5ab8ff, dur: 0.34, width: 0.3, tilt: Math.PI / 2, flip: !!(ev.n % 2) });
-      V.iceSpikes({ x: ev.x + Math.cos(dir) * 1.2, z: ev.z + Math.sin(dir) * 1.2, to: { x: ev.ex, z: ev.ez }, n: 12, dur: 0.9 });
-      if (Number.isFinite(ev.fx)) {
-        const rb = V.ribbon({ n: 6, width: 0.45, color: 0xe8f8ff, color2: 0x4aa0ff, alpha: 1.3 });
-        rb.push(ev.fx, 1.1 + V.h(ev.fx, ev.fz), ev.fz); rb.push(ev.x, 1.1 + V.h(ev.x, ev.z), ev.z);
-        let t = 0;
-        V.items.push({ update: (dt) => { t += dt; rb.mat.uniforms.uA.value = 1.3 * (1 - t / 0.25); rb.draw(t); if (t < 0.25) return true; rb.dispose(); return false; } });
-      }
+      // (1.16.17) an Iai cut: she is drawn through the line in a streak of white, and a heartbeat later the cut itself
+      // opens along all of it, a long flat blade of light, with ice thrown up where it ran
+      const dir = ev.dir, len = ev.len || 18;
+      const mx = (ev.x + ev.ex) / 2, mz = (ev.z + ev.ez) / 2;
+      // her sword moves with every cut: a lunge, then a great cleave, by turns
+      const an = ev.ally ? r.allyAnim && r.allyAnim(ev.hero) : r.heroAnim;
+      if (an) an.move = ev.n % 2 ? 'dash' : 'cone';
+      const rb = V.ribbon({ n: 8, width: 0.7, color: 0xffffff, color2: 0x5ab8ff, alpha: 1.6 });
+      for (let i = 0; i <= 6; i++) { const k = i / 6, px = ev.x + (ev.ex - ev.x) * k, pz = ev.z + (ev.ez - ev.z) * k; rb.push(px, 1.1 + V.h(px, pz), pz); }
+      let t = 0;
+      V.items.push({ update: (dt) => { t += dt; rb.mat.uniforms.uA.value = 1.6 * (1 - t / 0.35); rb.draw(t); if (t < 0.35) return true; rb.dispose(); return false; } });
       if (r.afterimage) r.afterimage(ev.x, ev.z, dir);
-      for (let i = 1; i <= 4; i++) V.emit({ x: ev.x + (ev.ex - ev.x) * i / 4, y: 0.6, z: ev.z + (ev.ez - ev.z) * i / 4, n: 5, frame: F.SNOW, color: 0xffffff, size: 0.28, life: 0.8, speed: 4, up: 4, drag: 2 });
-      r.shake = Math.max(r.shake, ev.last ? 0.6 : 0.3);
+      V.later(0.07, () => {
+        // the cut: a wide flat crescent the length of the line, and a thin white seam along it
+        const seam = V.ribbon({ n: 8, width: 0.28, color: 0xffffff, color2: 0xbfeaff, alpha: 2 });
+        for (let i = 0; i <= 6; i++) { const k = i / 6, px = ev.x + (ev.ex - ev.x) * k, pz = ev.z + (ev.ez - ev.z) * k; seam.push(px, 1.15 + V.h(px, pz), pz); }
+        let st = 0;
+        V.items.push({ update: (dt) => { st += dt; seam.mat.uniforms.uA.value = 2 * (1 - st / 0.3); seam.draw(st); if (st < 0.3) return true; seam.dispose(); return false; } });
+        V.arc({ x: mx, z: mz, y: 1.15, dir: dir + Math.PI / 2, range: 2.6, angle: 2.8, color: 0xffffff, color2: 0x7ad0ff, dur: 0.22, width: 0.25, glowParts: false });
+        V.iceSpikes({ x: ev.x + Math.cos(dir) * 1.5, z: ev.z + Math.sin(dir) * 1.5, to: { x: ev.ex, z: ev.ez }, n: 16, dur: 0.8 });
+        for (let i = 1; i <= 6; i++) V.emit({ x: ev.x + (ev.ex - ev.x) * i / 6, y: 0.7, z: ev.z + (ev.ez - ev.z) * i / 6, n: 4, frame: F.SNOW, color: 0xffffff, size: 0.28, life: 0.7, speed: 5, up: 4, drag: 2 });
+        V.emit({ x: mx, y: 1.2, z: mz, n: 1, frame: F.GLOW, color: 0xdff6ff, size: 5, size1: 8, life: 0.2, always: true });
+        r.shake = Math.max(r.shake, ev.last ? 0.6 : 0.28);
+      });
       return true;
     }
     case 'whiteoutFull':

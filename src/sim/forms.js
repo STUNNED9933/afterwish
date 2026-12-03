@@ -146,21 +146,22 @@ export const FORMS = {
   frostbinder: {
     name: 'Frostblade', look: 'form_frostbinder', dur: 15, weapon: 'icesword', basic: { range: 3.2, mult: 1.7, deflect: 3.4 },
     // (1.16.13) her guard is on Space (in place of the parry), and every blow she lands fills Whiteout (R)
-    guard: { stance: 1.5, cd: 4, radius: 5, frost: 3, gap: 0.25, dmg: ad(4.2, 50, 15) },
-    whiteout: { max: 100, basic: 5, skill: 10, rate: 25, slashes: 10, gap: 0.5, reach: 30, len: 10, width: 2.8 },
-    blurb: 'Winter in the hand: a sword of ice, a dance of slashes that reach far, ice doubles that dance with you, a guard on Space that answers every blow, and when Whiteout is full, ten blinding cuts from enemy to enemy to end it.',
+    guard: { stance: 1.5, cd: 4, radius: 5, frost: 3, gap: 0.25, dmg: ad(4.2, 50, 15), name: 'Moonlit Riposte',
+      desc: 'On Space, in place of the parry: take a guard for 1.5 seconds. Every blow that meets it, red ones that cannot be parried too, does you no harm and is answered by a freezing counter-slash round you (5 m, 3 Hoarfrost), and starts the guard over; shots that meet it fly back. 4 second cooldown.' },
+    whiteout: { max: 100, basic: 5, skill: 10, rate: 25, slashes: 16, gap: 0.28, reach: 30, len: 18, width: 3, lead: 0.35 }, // (1.16.17) quicker, more, longer: Iai cuts through
+    blurb: 'Winter in the hand: a sword of ice, a dance of slashes that reach far, ice doubles that dance with you, a guard on Space that answers every blow (red ones too), and when Whiteout is full, sixteen drawing cuts through everything in their way to end it.',
     kit: {
       q: { key: 'Q', name: 'Rime Slash', type: 'combo', icon: 'rime_slash', unlock: 1, cd: 3, step: 0.3, reset: 2, frost: 1, deflect: true,
         steps: [{ range: 9, angle: 2.6, fx: 'rime1' }, { range: 10, angle: 2.2, fx: 'rime2', mult: 1.2 }, { range: 15, angle: 0.9, fx: 'rime3', mult: 1.8 }], // (1.16.6) far longer and wider, each its own
-        dmg: ad(1.0, 12, 4),
-        desc: 'A string of three, Q after Q: a wide crescent (9 m), a rising cross-cut (10 m, 20% more), then a lunge that drives a road of ice spikes 15 m ahead (80% more). Every slash gives 1 Hoarfrost and turns back the shots it touches.' },
+        autoAim: true, dmg: ad(1.0, 12, 4),
+        desc: 'A string of three, Q after Q, each aimed for you at the enemy by your cursor (or the nearest in reach): a wide crescent (9 m), a rising cross-cut (10 m, 20% more), then a lunge that drives a road of ice spikes 15 m ahead (80% more). Every slash gives 1 Hoarfrost and turns back the shots it touches.' },
       // (1.16.13) Absolute Zero moved down from R: quicker (0.2 s) and closer (12 m), and the form goes on after it
       w: { key: 'W', name: 'Absolute Zero', type: 'zero', icon: 'absolute_zero', fx: 'zero2', unlock: 2, cd: 8, radius: 12, delay: 0.2, shatter: true, frost: 3, dmg: ad(3.4, 40, 12),
         desc: 'Raise the sword and call winter down: a breath (0.2 s), then everything within 12 m is struck by ice from the sky, gets 3 Hoarfrost and Shatters at once.' },
       e: { key: 'E', name: 'Snowfall Waltz', type: 'dash', icon: 'snow_waltz', fx2: 'waltz', unlock: 3, cd: 5, range: 14, minRange: 3, duration: 0.26, width: 3.4, frost: 2, deflect: true, doubles: { n: 2, spread: 0.45 }, dmg: ad(2.3, 26, 8),
         desc: 'A spinning dash 14 m through your enemies, cutting all you pass (2 Hoarfrost) and turning back every shot on the way; two ice doubles of you dance out beside you and do the same.' },
-      r: { key: 'R', name: 'Whiteout', type: 'whiteout', icon: 'whiteout', fx: 'whiteout', unlock: 6, cd: 1, finale: true, dmg: ad(5.5, 64, 18),
-        desc: 'Every blow you land as the Frostblade fills Whiteout. Full, R: for 5 seconds you vanish into the snow and flash from enemy to enemy (bosses first, round to a new side when it is the same one), ten long downward cuts that each run 10 m through all in their way. Nothing touches you meanwhile. Ends the Frostblade.' },
+      r: { key: 'R', name: 'Whiteout', type: 'whiteout', icon: 'whiteout', fx: 'whiteout', unlock: 6, cd: 1, finale: true, dmg: ad(11, 130, 36),
+        desc: 'Every blow you land as the Frostblade fills Whiteout. Full, R: you vanish into the snow and cut sixteen times in under 5 seconds, each a drawing cut 18 m long that you pass right through, laid where it runs through the most enemies (bosses first; round to a new side when it is the same one). Each hits very hard. Nothing touches you meanwhile. Ends the Frostblade.' },
     },
   },
 };
@@ -979,6 +980,13 @@ export const formMethods = {
       case 'combo': {
         const n = p.combo && p.combo.slot === slot ? p.combo.n : 0;
         const st = def.steps[n];
+        let a = c.a;
+        if (def.autoAim) {
+          // (1.16.17) Rime Slash finds its own mark: the enemy by the cursor, else the nearest in reach
+          const sr0 = st.range * (m[slot + 'Range'] || 1);
+          const t = this.enemyNear(x, z, 5, sr0 + 2) || this.enemyNear(p.x, p.z, sr0 + 2, sr0 + 2);
+          if (t) a = dAtan2(t.z - p.z, t.x - p.x);
+        }
         p.facing = a;
         p.castLock = 0.16;
         const sr = st.range * (m[slot + 'Range'] || 1);
@@ -1161,21 +1169,25 @@ export const formMethods = {
     F.meter = Math.min(W.max, was + add);
     if (was < W.max && F.meter >= W.max) this.emit('whiteoutFull', { x: p.x, z: p.z });
   },
-  /** The cuts' line: from beside `t`, along the way that runs through the most of them (a new side if `t` again). */
+  /**
+   * (1.16.17) A drawing cut's line through `t`: 18 m, `t` a third of the way along, laid the way that runs through the
+   * most of them (a boss counts thrice), and round to a new side when it is `t` again. She stands at its start and
+   * comes out at its end.
+   */
   whiteoutLine(t, W, lastId, lastA) {
     let best = null;
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU + (t.id % 7) * 0.13;
-      if (t.id === lastId && lastA != null && angGap(a, lastA) < Math.PI / 2) continue; // round to another side
-      const back = t.radius + 1.6;
-      const sx = t.x - dCos(a) * back, sz = t.z - dSin(a) * back;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU + (t.id % 7) * 0.11;
+      if (t.id === lastId && lastA != null && angGap(a, lastA) < Math.PI / 2) continue;
+      const c = dCos(a), sn = dSin(a);
+      const sx = t.x - c * W.len * W.lead, sz = t.z - sn * W.len * W.lead;
       let n = 0;
       for (const e of this.enemies) {
         if (e.dead || e.state === 'spawn') continue;
         const rx = e.x - sx, rz = e.z - sz;
-        const along = rx * dCos(a) + rz * dSin(a);
+        const along = rx * c + rz * sn;
         if (along < -e.radius || along > W.len + e.radius) continue;
-        if (Math.abs(rz * dCos(a) - rx * dSin(a)) > W.width / 2 + e.radius) continue;
+        if (Math.abs(rz * c - rx * sn) > W.width / 2 + e.radius) continue;
         n += e.def.boss ? 3 : 1;
       }
       if (!best || n > best.n) best = { a, sx, sz, n };
@@ -1195,7 +1207,7 @@ export const formMethods = {
     if (v.next > 0) return;
     if (v.n >= v.max || p.dead) return this.endWhiteout();
     v.next = W.gap;
-    const live = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !(e.def.dummy && e.state === 'gone') && dist(e.x, e.z, p.x, p.z) <= W.reach + e.radius);
+    const live = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= W.reach + e.radius);
     if (!live.length) {
       v.idle = (v.idle || 0) + W.gap;
       if (v.idle >= 1) return this.endWhiteout();
@@ -1211,26 +1223,27 @@ export const formMethods = {
     }
     if (!pick) return;
     const { t, l } = pick;
-    const from = { x: p.x, z: p.z };
-    const to = this.clampToArena(l.sx, l.sz, p.radius);
-    p.x = p.px = to.x;
-    p.z = p.pz = to.z;
-    p.facing = l.a;
+    const c = dCos(l.a), sn = dSin(l.a);
+    const from = this.clampToArena(l.sx, l.sz, p.radius);
+    const end = this.clampToArena(from.x + c * W.len, from.z + sn * W.len, p.radius);
     v.n++;
     v.lastId = t.id;
     v.lastA = l.a;
-    const ex = to.x + dCos(l.a) * W.len, ez = to.z + dSin(l.a) * W.len;
     const def = Object.assign({}, this.kit.r, { frost: 2 });
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn') continue;
-      const rx = e.x - to.x, rz = e.z - to.z;
-      const along = rx * dCos(l.a) + rz * dSin(l.a);
+      const rx = e.x - from.x, rz = e.z - from.z;
+      const along = rx * c + rz * sn;
       if (along < -e.radius || along > W.len + e.radius) continue;
-      if (Math.abs(rz * dCos(l.a) - rx * dSin(l.a)) > W.width / 2 + e.radius) continue;
+      if (Math.abs(rz * c - rx * sn) > W.width / 2 + e.radius) continue;
       if (this.mods.frostMax > 0) this.addFrost(e, 2);
-      this.applyHit2(e, v.dmg, 'r', def, to.x, to.z);
+      this.applyHit2(e, v.dmg, 'r', def, from.x, from.z);
     }
-    this.emit('whiteoutCut', { fx: from.x, fz: from.z, x: to.x, z: to.z, ex: Math.round(ex * 10) / 10, ez: Math.round(ez * 10) / 10, dir: l.a, len: W.len, n: v.n, last: v.n >= v.max });
+    // through it: she comes out at the far end
+    p.x = p.px = end.x;
+    p.z = p.pz = end.z;
+    p.facing = l.a;
+    this.emit('whiteoutCut', { x: Math.round(from.x * 10) / 10, z: Math.round(from.z * 10) / 10, ex: Math.round(end.x * 10) / 10, ez: Math.round(end.z * 10) / 10, dir: l.a, len: W.len, n: v.n, last: v.n >= v.max });
   },
   endWhiteout() {
     const p = this.player;

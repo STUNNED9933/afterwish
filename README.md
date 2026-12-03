@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Whiteout as drawing cuts, and an easier Rime Slash (1.16.17)
+
+- **Whiteout** is reworked as Iai cuts:
+  - Sixteen cuts in under 5 seconds (one every 0.28 s, it was ten at 0.5 s), each hitting far harder.
+  - Each is a drawing cut 18 m long that she passes right through, so it reaches well beyond the first enemy.
+  - Each cut is laid along the line that runs through the most enemies (bosses first; round to a new side on the same one).
+  - Her sword moves with every cut, a lunge then a great cleave, and each shows as a streak of white with a bright seam opening along it and ice thrown up.
+- **Rime Slash** (the Frostblade's Q) aims itself at the enemy by your cursor, or the nearest in reach.
+- **Moonlit Riposte** has its own tooltip on Space as the Frostblade: it blocks every blow, red ones that can't be parried too, and counters each.
+
 ### Dragonsight for the whole fight, a true dragon, and sealed portals (1.16.16)
 
 - **Dragonsight**:

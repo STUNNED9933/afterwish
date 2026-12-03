@@ -455,6 +455,9 @@ export class Hud {
     };
     add('parry', 'parry', 'Space', 'parry', () => {
       const w = this.world;
+      // (1.16.17) as the Frostblade, Space is her guard: say so
+      const G = w && w.player && w.player.form && FORMS[w.player.form.id] && FORMS[w.player.form.id].guard;
+      if (G) return `<div class="tt-name">${G.name}</div><div class="tt-meta">Space &middot; ${G.cd} s cooldown</div><div>${G.desc}</div>`;
       const pr = CONFIG.PARRY_PRESETS[(w && w.parryPreset) || CONFIG.DEFAULT_PARRY_PRESET];
       const win = Math.round(pr.window * (w ? w.mods.parryWindow : 1) * 1000);
       const augs = w ? w.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === 'parry').map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`) : [];

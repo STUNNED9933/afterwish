@@ -1,0 +1,78 @@
+{
+ "model": "seedream_v5",
+ "size": "2048x2048",
+ "jobs": [
+  {
+   "id": "fx_rune_a",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "An ornate glowing magic circle for a game spell effect: three concentric rings of pale white-gold light, an inner ring of elegant curling runes, small diamond glyphs around the outer ring, fine radiant lines. Pale, almost white, so it can be tinted. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_rune_b",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A radiant sun-sigil magic circle for a game spell effect: a ring of pale white-gold light with a many-pointed star woven inside it, sharp rays reaching out between the points, small orbiting dots of light. Pale, almost white, so it can be tinted. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_sigil",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "An ominous mark seal for a game effect: a thin ring of pale violet-white light around a crescent and a slit eye shape made of brushed light, three small hooked glyphs around it, wisps curling off. Pale, almost white. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_scorch",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A scorch mark burnt into the ground by fire, seen from above: a ragged charred black blotch fading to soft brown-grey ash at its edges, a few streaks radiating outward, roughly round. On a pure white background with nothing else, the white completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game artist in a painterly oil style, visible brushstrokes. No text, no border, no frame."
+  },
+  {
+   "id": "fx_crack",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A star-shaped burst of cracks in the earth from a great impact, seen from above: jagged branching fissures glowing white-hot from inside, brightest at the centre, fading toward their thin tips, roughly round overall. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_frost",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A round patch of frost and ice crystals spreading over the ground, seen from above: fern-like feathery frost patterns of pale blue-white light growing out from the centre, glittering points. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_ink",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A round pool of black ink spreading on the ground, seen from above: soft feathered edges, a few splashed droplets and tendrils reaching out, deep black at the centre. On a pure white background with nothing else, the white completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game artist in a painterly oil style, visible brushstrokes. No text, no border, no frame."
+  },
+  {
+   "id": "fx_flame",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A single tongue of flame for a game particle, rising upward: bright white-yellow core, orange then deep red edges, soft wisping tip. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_smoke",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A single soft puff of smoke for a game particle: billowing rounded cloud, pale grey-white, soft wispy edges fading out. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_spark",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A single bright star-shaped spark for a game particle: a white-hot four-pointed star with long thin rays and a soft glow around it. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_feather",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A single feather made of fire for a game particle: long elegant feather of glowing gold and orange flame, ember-bright tip, curving gently. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  },
+  {
+   "id": "fx_leaf",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A single small leaf carried by the wind for a game particle: slender pale green-white glowing leaf with a soft trail of light. Floating alone on a pure black background with nothing else, the black completely flat and empty, seen straight from above, perfectly centred, nothing touching the edges. Hand-painted by a seasoned fantasy game VFX artist in a painterly oil style, visible brushstrokes, glowing light. No text, no border, no frame, no ground."
+  }
+ ]
+}

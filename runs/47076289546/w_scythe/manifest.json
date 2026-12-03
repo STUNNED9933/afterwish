@@ -1,0 +1,37 @@
+{
+  "id": "w_scythe",
+  "prompt": "a grim reaper's great war scythe with a dark twist: a long straight shaft of twisted black wood and iron, wrapped in torn tattered grey cloth strips, with jagged thorn-like spikes jutting from the head where the blade joins; ONE enormous sweeping crescent blade on one side only, at a right angle to the shaft, nearly as long as the shaft itself, curving to a long needle point, dark steel fading into a glowing violet cutting edge along the inner curve; nothing on the other side of the shaft; seen from the side, the shaft straight. stylised fantasy game weapon, one single object floating on its own, no hands, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T09:28:14.585Z",
+  "creditsBefore": 1195,
+  "steps": {
+    "model": {
+      "task": "f9f7ffe9-e9bf-482f-b899-84d514a1d0ba",
+      "result": {
+        "task_id": "f9f7ffe9-e9bf-482f-b899-84d514a1d0ba",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_scythe/1-model/tripo-out/a-grim-reaper-s-great-war-scythe-f9f7ffe9",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_scythe/1-model/tripo-out/a-grim-reaper-s-great-war-scythe-f9f7ffe9/model.glb",
+        "preview": "out/models/w_scythe/1-model/tripo-out/a-grim-reaper-s-great-war-scythe-f9f7ffe9/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1165,
+  "creditsUsed": 30,
+  "finished": "2026-12-03T09:29:23.873Z",
+  "files": [
+    "1-model/tripo-out/a-grim-reaper-s-great-war-scythe-f9f7ffe9/generated_image.jpeg",
+    "1-model/tripo-out/a-grim-reaper-s-great-war-scythe-f9f7ffe9/model.glb",
+    "1-model/tripo-out/a-grim-reaper-s-great-war-scythe-f9f7ffe9/preview.png",
+    "1-model/tripo-out/a-grim-reaper-s-great-war-scythe-f9f7ffe9/rendered_image.webp",
+    "1-model/tripo-out/a-grim-reaper-s-great-war-scythe-f9f7ffe9/task.json",
+    "manifest.json"
+  ]
+}

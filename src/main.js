@@ -1626,7 +1626,7 @@ function start(hot = {}) {
         continue;
       }
       if (m.deep || CAELUM.maps[id] || m.lacuna) continue; // (0.57.2) the Primordials' domains are in the Deep's own panel (renderDeep); (0.64) Caelum in its own; (1.7) Lacuna below
-      const known = world.mapKnown ? world.mapKnown(id) : p.visited.includes(id); // (0.70.1) the whole road, once the Cinder has fallen on any class
+      const known = (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id)) || !!qm[id]; // (0.70.1) the whole road, once the Cinder has fallen on any class; (1.13.8) and any map a quest of yours needs
       const top = m.level + m.levelSpan + (m.boss ? 1 : 0);
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1661,13 +1661,13 @@ function start(hot = {}) {
       const bLocked = m.beyond && (!world.beyondOpen(p) || (p.beyond || 0) < m.beyond); // (1.8) Beyond's contracts
       if (m.beyond && !world.beyondOpen(p)) continue;
       const locked = (m.unlock && world.questState(m.unlock) !== 'done') || bLocked;
-      const known = id === 'glade' || m.bossOnly || m.act2 || (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id)); // (1.10) Act II's maps are reached by the Waygate
+      const known = id === 'glade' || m.bossOnly || m.act2 || !!qm[id] || (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id)); // (1.10) Act II's maps are reached by the Waygate; (1.13.8) any map a quest of yours needs
       if (m.unlock && locked && !world.questState(m.unlock)) continue; // (the Tear: unseen until the Telling Glass is on its way)
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'travel-row' + (known && !locked ? ' fit' : '');
       btn.disabled = !known || locked;
-      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : m.beyond ? `Level ${m.level}` : myTier() === NIGHTMARE_TIER ? 'Nightmare' : 'World tier V'}</span><span>${bLocked ? `Reach level ${m.level} first` : locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there from Sunmere'}</span>`;
+      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : m.beyond ? `Level ${m.level}` : myTier() === NIGHTMARE_TIER ? 'Nightmare' : 'World tier V'}</span><span>${bLocked ? `Reach level ${m.level} first` : locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there through the portals'}</span>`;
       btn.addEventListener('click', () => {
         setMode('play');
         applyNow({ type: 'travel', to: id });

@@ -64,7 +64,7 @@ export const MAPS = {
   dunes: {
     name: 'Sunscar Dunes', theme: 'desert', radius: 52, level: 50, levelSpan: 9,
     roster: { scarab: 4, golem: 2, imp: 3 }, spawns: 18, trees: 16, rocks: 30,
-    portals: [{ to: 'frost', angle: Math.PI + 0.6 }, { to: 'hollow', angle: -0.3 }],
+    portals: [{ to: 'frost', angle: Math.PI + 0.6 }, { to: 'hollow', angle: -0.3 }, { to: 'asterfell', angle: 2.0 }],
   },
   hollow: {
     name: 'Gloomcap Hollow', theme: 'fungal', radius: 46, level: 60, levelSpan: 9,
@@ -75,7 +75,7 @@ export const MAPS = {
   spire: {
     name: 'Stormspire Cliffs', theme: 'storm', radius: 50, level: 70, levelSpan: 9,
     roster: { wraith: 4, knight: 3, wolf: 2 }, spawns: 18, trees: 24, rocks: 44,
-    portals: [{ to: 'hollow', angle: Math.PI + 0.8 }, { to: 'maw', angle: -0.6 }],
+    portals: [{ to: 'hollow', angle: Math.PI + 0.8 }, { to: 'maw', angle: -0.6 }, { to: 'wilds', angle: 2.0 }],
   },
   maw: {
     name: 'Obsidian Maw', theme: 'volcano', radius: 50, level: 80, levelSpan: 9,
@@ -86,7 +86,7 @@ export const MAPS = {
     name: 'Starfall Sanctum', theme: 'astral', radius: 48, level: 90, levelSpan: 9,
     roster: { wraith: 3, knight: 3, shaman: 3, golem: 2 }, spawns: 18, trees: 34, rocks: 28,
     boss: 'boss3', // The Unmade: the level 100 fight
-    portals: [{ to: 'maw', angle: Math.PI + 0.4 }],
+    portals: [{ to: 'maw', angle: Math.PI + 0.4 }, { to: 'starwell', angle: 0 }],
   },
   // The Wilds (0.33): one big open map for world tier II and up (so always level 100), with a bit of
   // every late region in it, more events, thieves, Storied enemies and merchants. Only by the Waygate.
@@ -94,7 +94,7 @@ export const MAPS = {
     name: 'The Shattered Wilds', theme: 'volcano', radius: 92, level: 90, levelSpan: 9, wilds: true, fromTier: 2,
     blurb: 'Huge and restless: world events, Wishthieves, Storied enemies and the merchant turn up far more often',
     roster: { wraith: 3, knight: 3, golem: 2, shaman: 2, wolf: 2, scarab: 2, sporecap: 2, imp: 2 }, spawns: 56, trees: 110, rocks: 80,
-    portals: [{ to: 'town', angle: 0 }],
+    portals: [{ to: 'town', angle: 0 }, { to: 'spire', angle: Math.PI }],
   },
   // Act II (0.39): the Queen's city under the Dunes, held up by star-glass. By the Waygate only,
   // once Wren has told you about it (quest 'w') and from world tier II (so level 100).
@@ -103,14 +103,14 @@ export const MAPS = {
     blurb: "The Queen's city under the Dunes, still celebrating your naming day",
     roster: { glassbound: 4, courtguard: 3, wishling: 2, knight: 2, wraith: 1 }, spawns: 32, trees: 40, rocks: 30, houses: 22,
     boss: 'herald', // in the Frozen Court, the middle of the city (0.40)
-    portals: [{ to: 'town', angle: 0 }],
+    portals: [{ to: 'town', angle: 0 }, { to: 'dunes', angle: Math.PI }],
   },
   // The Starwell (0.40): the round chamber where the star came down. Only the Asker is here.
   starwell: {
     name: 'The Starwell', theme: 'glass', radius: 30, level: 90, levelSpan: 9, fromTier: 2, unlock: 'court', song: 'starwell', bossOnly: true,
     blurb: 'Where the star came down. It will ask you what you want',
     roster: {}, spawns: 0, trees: 14, rocks: 10, boss: 'asker',
-    portals: [{ to: 'town', angle: 0 }],
+    portals: [{ to: 'town', angle: 0 }, { to: 'sanctum', angle: Math.PI }],
   },
   // The Deep (0.54, Act III): each Primordial's own domain, at the bottom of its Depth (sim/endgame.js DEEP).
   // Reached by the Waygate once that Depth is open; always at its own Depth, whatever is chosen in Haven.
@@ -190,7 +190,7 @@ export const MAPS = {
     blurb: 'Where you woke, beside a tear in the air that never quite closes',
     roster: { ashwolf: 5, wolf: 2, thornhog: 1 }, spawns: 18, trees: 80, rocks: 12,
     // (1.9.21) no portal back to the Verge: the tear itself is the way back (a flashback; world.js 'tearBack')
-    portals: [{ to: 'sunmere', angle: 0 }],
+    portals: [{ to: 'sunmere', angle: 0 }, { to: 'tear', angle: 2.6 }, { to: 'palekeep', angle: -Math.PI / 2 }],
   },
   sunmere: {
     name: 'Sunmere', theme: 'town', safe: true, lacuna: true, radius: 28, level: 100, levelSpan: 0,
@@ -202,19 +202,19 @@ export const MAPS = {
     name: 'The Brightwater Road', theme: 'meadow', hills: 0.8, radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Meadows and a quick river; thornhogs in the hedges, and wolves that should not be this far south',
     roster: { thornhog: 4, ashwolf: 3, wolf: 2 }, spawns: 22, trees: 46, rocks: 16,
-    portals: [{ to: 'sunmere', angle: -Math.PI / 2 }],
+    portals: [{ to: 'sunmere', angle: -Math.PI / 2 }, { to: 'archive', angle: Math.PI / 2 }],
   },
   cairnfold: {
     name: 'Cairnfold Hills', theme: 'forest', hills: 1.5, radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'Stone hills and old cairns. One of them has started walking',
     roster: { cairn: 3, ashwolf: 3, thornhog: 2 }, spawns: 20, trees: 16, rocks: 60, boss: 'cairnlord',
-    portals: [{ to: 'sunmere', angle: Math.PI }],
+    portals: [{ to: 'sunmere', angle: Math.PI }, { to: 'ashden', angle: 0 }],
   },
   watchtower: {
     name: 'The North Watchtower', theme: 'storm', radius: 50, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER,
     blurb: 'An old tower on the north ridge at dusk, and a circle of ash-wards',
     roster: { thrall: 4, acolyte: 3, ashwolf: 2 }, spawns: 22, trees: 20, rocks: 40, boss: 'circlekeeper',
-    portals: [{ to: 'sunmere', angle: Math.PI / 2 }],
+    portals: [{ to: 'sunmere', angle: Math.PI / 2 }, { to: 'ashcourt', angle: -0.6 }, { to: 'brokencircle', angle: -2.5 }],
   },
   tear: {
     name: 'The Tear', theme: 'forest', radius: 30, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, unlock: 'l_telling',
@@ -227,19 +227,19 @@ export const MAPS = {
     name: 'The Ash Den', theme: 'storm', radius: 32, level: 150, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, beyond: 50,
     blurb: 'A burnt hollow in the east woods, where every grey wolf was whelped',
     roster: {}, spawns: 0, trees: 30, rocks: 20, boss: 'ashmother',
-    portals: [{ to: 'sunmere', angle: 0 }],
+    portals: [{ to: 'sunmere', angle: 0 }, { to: 'cairnfold', angle: Math.PI }],
   },
   ashcourt: {
     name: 'The Ash Court', theme: 'storm', radius: 32, level: 175, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, beyond: 75,
     blurb: 'The Unbound\'s camp in the north ridge, and the one who taught Vesper',
     roster: {}, spawns: 0, trees: 8, rocks: 40, boss: 'ondra',
-    portals: [{ to: 'sunmere', angle: 0 }],
+    portals: [{ to: 'sunmere', angle: 0 }, { to: 'watchtower', angle: Math.PI }],
   },
   brokencircle: {
     name: 'The Broken Circle', theme: 'storm', radius: 34, level: 200, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, beyond: 100,
     blurb: 'Behind the watchtower\'s wards, where something vast is still looking',
     roster: {}, spawns: 0, trees: 0, rocks: 30, boss: 'lookback',
-    portals: [{ to: 'sunmere', angle: 0 }],
+    portals: [{ to: 'sunmere', angle: 0 }, { to: 'watchtower', angle: Math.PI }],
   },
   // (1.10) Chapter 2, Act II (docs/design/chapter-2-act-ii.md): the Pale Keep, the Drowned Archive, the Unspun Throne.
   // `act2`: its foes drop Skeins and Threads (world.js loomDrops)
@@ -247,7 +247,7 @@ export const MAPS = {
     name: 'The Pale Keep', theme: 'pale', radius: 46, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, unlock: 'l2_dusk',
     blurb: 'A keep of white stone that comes through at dusk, where the birds won\'t sing. The court is still here, coming apart',
     roster: { unwoven: 5, courtier: 2, spindle: 1 }, spawns: 22, trees: 30, rocks: 34, boss: 'seneschal',
-    portals: [{ to: 'glade', angle: 0 }],
+    portals: [{ to: 'glade', angle: 0 }, { to: 'throne', angle: Math.PI }],
   },
   archive: {
     name: 'The Drowned Archive', theme: 'drowned', radius: 44, level: 100, levelSpan: 0, lacuna: true, act2: true, minTier: 5, power: LACUNA_POWER, unlock: 'l2_loom',

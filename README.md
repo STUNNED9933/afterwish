@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every map on foot (1.13.16)
+
+- **Every map can be walked to through the white portals**, not just reached by Waygate:
+  - **Votum:** Asterfell from Sunscar Dunes, the Starwell from Starfall Sanctum, the Shattered Wilds from Stormspire Cliffs.
+  - **Lacuna:** the Tear and the Pale Keep from the Tear Glade, the Pale Keep's throne room from the Pale Keep, the Drowned Archive from the Brightwater Road, the Ash Den from Cairnfold Hills, and the Ash Court and the Broken Circle from the North Watchtower.
+  - Each has a portal back the way you came.
+- A portal to a map the story hasn't opened yet (or a higher world tier's) says what opens it, as the Waygate does. (The Deep and Caelum are still reached by the Verge's crossings.)
+- **The Waygate and waystones take you to any map a quest of yours needs**, even one you haven't been to yet.
+
 ### Livelier emotes, drawing your weapon, a tidier HUD (1.13.15)
 
 - **Emotes have more snap.** Each plays a little quicker (Wave, Yes and No most of all), so they read clearly from across a square.

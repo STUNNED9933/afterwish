@@ -4621,7 +4621,23 @@ export class World {
 
   /** (0.70.1) Can the Waygate take this hero to this ordinary map (found already, or the road open)? */
   mapKnown(id, p = this.player) {
-    return p.visited.includes(id) || (ROAD_MAPS.includes(id) && this.roadOpen(p));
+    return p.visited.includes(id) || (ROAD_MAPS.includes(id) && this.roadOpen(p)) || this.questWantsMap(id, p); // (1.13.8) or a quest sends you there
+  }
+
+  /** (1.13.8) Does one of this hero's active quests need them on this map (so the Waygate takes them, found or not)? */
+  questWantsMap(id, p = this.player) {
+    for (const qid in p.quests || {}) {
+      const st = p.quests[qid], q = QUESTS[qid];
+      if (!q || !st || st.s !== 'active') continue;
+      const g = q.goal || {};
+      if (g.reach === id || g.map === id) return true;
+      if (g.sign && SIGNS[g.sign] && SIGNS[g.sign].map === id) return true;
+      if (g.signs && g.signs.some((sg) => SIGNS[sg] && SIGNS[sg].map === id)) return true;
+      if (g.find && g.find.some((who) => NPCS[who] && NPCS[who].where === id)) return true;
+      const t = g.boss || g.enemy;
+      if (t && !g.map && MAPS[id] && !MAPS[id].safe && (MAPS[id].boss === t || (MAPS[id].roster && MAPS[id].roster[t]))) return true;
+    }
+    return false;
   }
 
   /** (0.65) How strong a worn class or unique Immortal's passive is, by its stars: 1 to 2. */
@@ -14200,6 +14216,12 @@ inTown() {
    * one says why (once, until you step out). The keep is still yours alone offline, as by the Waygate.
    */
   portalShut(to) {
+    // (1.13.8) every map can be walked to now: a portal to one the story hasn't opened yet (or a higher world tier's)
+    // says so instead, as the Waygate does
+    const M = MAPS[to];
+    const shut = (ev, data) => { this.emit(ev, data); this.portalArmed = false; this.portalT = 0; return true; };
+    if (M && M.unlock && QUESTS[M.unlock] && this.questState(M.unlock) !== 'done') return shut('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
+    if (M && M.fromTier && this.worldTier() < M.fromTier) return shut('wildsLocked', { tier: M.fromTier, name: M.name });
     if (to !== KEEP.map && to !== 'verge') return false;
     const why = !this.keepOpen() ? 'keepLocked' : to === KEEP.map && this.heroes.length > 1 && !this.travelHook ? 'keepAlone' : null;
     if (!why) return false;

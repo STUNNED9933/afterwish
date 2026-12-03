@@ -229,7 +229,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const road = MAP_IDS.filter((id) => !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna); // (1.7: Lacuna is through the crack, tested below) // (1.0: the Verge is reached from the keep) (0.80: the Wishkeep is by the Waygate only)
   check('maps: every map on the road can be reached from town', road.every((id) => seen.has(id)), [...seen].join(' > '));
   check('maps: every portal on the road has a way back', road.every((id) => buildMap(id).portals.every((g) => buildMap(g.to).portals.some((b) => b.to === id))));
-  check('maps: the Waygate-only maps lead home', MAP_IDS.filter((id) => MAPS[id].fromTier).every((id) => buildMap(id).portals.every((g) => g.to === 'town')));
+  check('maps (1.13.8): the tier maps lead home, and back to the road map you walked in from', MAP_IDS.filter((id) => MAPS[id].fromTier).every((id) => buildMap(id).portals.every((g) => g.to === 'town' || buildMap(g.to).portals.some((b) => b.to === id))));
   for (const id of MAP_IDS) {
     const m = buildMap(id);
     const types = new Set(m.spawns.map((sp) => sp.type));
@@ -253,7 +253,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   {
     // Follow the portals from Haven to the end: every map is reachable and each is ten levels above the last.
     const chain = ['town'];
-    for (;;) { const next = MAPS[chain[chain.length - 1]].portals.map((g) => g.to).find((to) => !chain.includes(to)); if (!next) break; chain.push(next); }
+    for (;;) { const next = MAPS[chain[chain.length - 1]].portals.map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier); if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
     const fields = chain.slice(1).map((id) => MAPS[id]);
     check('maps: one road from Haven through every map', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna).length, chain.join(' > '));
     check('maps: each map picks up where the last one ended, up to level 100', fields.every((m, i) => m.level === (i === 0 ? 1 : fields[i - 1].level + fields[i - 1].levelSpan + 1)) && buildMap(chain[chain.length - 1]).spawns.some((sp) => sp.level === 100));

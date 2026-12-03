@@ -18,10 +18,10 @@ export const STEP = {
   costGrow: 1.1, costGrowLate: 1.04,
   milestones: [
     { at: 10, id: 'quick', name: 'Quickened', desc: 'the gauge fills 25% faster' },
-    { at: 20, id: 'reach', name: 'Long Strings', desc: 'reaches 18 m and up to 16 foes (from 14 m and 12)' },
+    { at: 20, id: 'reach', name: 'Long Strings', desc: 'each step reaches 18 m (from 14), so the chain goes further' },
     { at: 30, id: 'held', name: 'The Held Moment', desc: 'a boss stays held, still, for 1.5 s after the Step' },
     { at: 40, id: 'quick2', name: 'Quickened Again', desc: 'the gauge fills a further 25% faster' },
-    { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'the Step reaches every foe within 30 m, with no limit on how many' },
+    { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'each step reaches 30 m, so the chain spans almost any map' },
     { at: 60, id: 'after', name: 'Afterstep', desc: 'for 4 s after a Step, your skills come back 50% faster' }, // (1.11) Act III
     { at: 75, id: 'twice', name: 'Twice', desc: 'the Step\'s cuts land twice (the second at 40%)' },
     { at: 90, id: 'breath', name: 'Held Breath', desc: 'after a Step, the gauge starts again a quarter full' }, // (Act IV)

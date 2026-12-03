@@ -5216,11 +5216,24 @@ export class World {
     if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead || p.limitT > 0) return;
     // (1.10) a longer Step reaches further, and more foes
     const all = stepHas(p.stepLv, 'all'), far = stepHas(p.stepLv, 'reach');
-    const R = all ? 30 : far ? 18 : L.radius, most = all ? 99 : far ? 16 : L.max;
-    const marks = this.enemies
-      .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= R + e.radius)
-      .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z) || a.id - b.id)
-      .slice(0, most);
+    const R = all ? 30 : far ? 18 : L.radius;
+    // (1.13.8) a chain: the nearest foe in reach of you, then the nearest not yet marked in reach of *that* one, and on,
+    // until nothing is left in reach of the last (so a packed map can be cleared end to end); time is stopped, so
+    // where they stand now is where they will be
+    const can = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0));
+    const marks = [];
+    let fx = p.x, fz = p.z;
+    for (;;) {
+      let best = null, bd = Infinity;
+      for (const e of can) {
+        if (marks.includes(e)) continue;
+        const d = dist(e.x, e.z, fx, fz);
+        if (d <= R + e.radius && (d < bd || (d === bd && best && e.id < best.id))) { best = e; bd = d; }
+      }
+      if (!best || marks.length >= L.chainMax) break;
+      marks.push(best);
+      fx = best.x; fz = best.z;
+    }
     if (!marks.length) {
       this.emit('limitEmpty', { x: p.x, z: p.z });
       return;
@@ -5279,7 +5292,7 @@ export class World {
     p.limitT -= dt;
     p.limitClock += dt;
     const ids = p.limitMarks || [];
-    const hops = Math.max(8, ids.length * 2); // round them all twice; round one alone eight times
+    const hops = Math.max(L.minHops, ids.length); // (1.13.8) along the chain once; at least four steps (a lone boss: four times round it)
     const hopEvery = Math.min(L.hop, (L.dur - 0.4) / hops);
     while (p.limitClock >= hopEvery && p.limitHop < hops) {
       p.limitClock -= hopEvery;
@@ -14044,7 +14057,7 @@ inTown() {
       this.respawnT -= dt;
       if (this.respawnT <= 0) {
         p.dead = false;
-        this.goMap(MAPS_START, null); // wake up in town
+        this.goMap(this.map && MAPS[this.map.id] && MAPS[this.map.id].lacuna && MAPS.sunmere ? 'sunmere' : MAPS_START, null); // wake up in town: (1.13.8) Sunmere, if you fell in Lacuna
         p.hp = p.stats.maxHp;
         this.emit('respawn');
       }

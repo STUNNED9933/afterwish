@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A Step that chains, and waking in Sunmere (1.13.10)
+
+- **Dimension Step chains from foe to foe.** It used to mark only the foes within reach of where you pressed V. Now it steps to the nearest foe in reach, then to the nearest unmarked foe in reach of *that* one, and so on until nothing is left in reach of the last. A crowded map can be cleared end to end. It always takes at least four steps: a lone boss is stepped round four times. Then every cut lands at once, as before.
+- **Fall in Lacuna, wake in Sunmere.** Being knocked out on any Lacuna map now sends you back to Sunmere instead of Haven.
+
 ### Quest marks that say what kind (1.13.9)
 
 - **Every map a quest needs is marked** on the Waygate, the waystones, and the Deep's and Caelum's panels. Before, only some goals were: a quest to beat foes that live on two maps (*Word Gets Around: The East Road*), someone to find, a choice to make, or a boss in Caelum showed nothing.

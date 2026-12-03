@@ -7026,6 +7026,43 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   // the same Step, twice, the same to the bit
   const run = () => { const v = mk(); v.player.limit = 100; v.enemies.slice(0, 3).forEach((e, i) => { e.x = v.player.x + 3 + i; e.z = v.player.z; }); v.command({ type: 'limit' }); for (let i = 0; i < 200; i++) v.step(CONFIG.TICK); return JSON.stringify(v.enemies.map((e) => [e.id, e.hp, e.x, e.z])) + v.player.x + ',' + v.player.z; };
   check('Dimension Step (1.8): deterministic', run() === run());
+  // (1.13.8) a chain: each foe in reach of the last (a line far past the first reach is all marked), and a lone foe
+  // stepped round at least four times
+  {
+    const v = mk(), q = v.player;
+    q.limit = 100;
+    const line = v.enemies.slice(0, 6);
+    line.forEach((e, i) => { e.x = q.x + 10 + i * 12; e.z = q.z; e.state = 'idle'; });
+    for (const e of v.enemies.slice(6)) { e.x = q.x - 200; e.z = q.z - 200; }
+    v.events.length = 0;
+    v.command({ type: 'limit' }); v.step(CONFIG.TICK);
+    const st = v.events.find((e) => e.type === 'limitStart');
+    check('Dimension Step (1.13.8): it chains from foe to foe, each in reach of the last (a line 70 m long)', st && line.every((e) => st.marks.some((m) => m.id === e.id)), st && st.marks.length);
+    const u = mk(), r = u.player;
+    r.limit = 100;
+    const lone = u.enemies[0];
+    lone.x = r.x + 6; lone.z = r.z; lone.state = 'idle';
+    for (const e of u.enemies.slice(1)) { e.x = r.x - 200; e.z = r.z - 200; }
+    u.events.length = 0;
+    u.command({ type: 'limit' });
+    let hops = 0;
+    for (let i = 0; i < 200; i++) { u.step(CONFIG.TICK); hops += u.events.filter((e) => e.type === 'limitStep').length; u.events.length = 0; }
+    check('Dimension Step (1.13.8): a lone foe is stepped round at least four times', hops >= 4, hops);
+  }
+}
+{
+  // (1.13.8) fall in Lacuna, wake in Sunmere (not Haven)
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior' });
+  w.loadMap('brightwater', 'sunmere');
+  const p = w.player;
+  p.hp = 0; p.dead = true; w.respawnT = 0;
+  w.step(CONFIG.TICK);
+  check('Lacuna (1.13.8): a hero who falls there wakes in Sunmere', w.map.id === 'sunmere' && !p.dead, w.map.id);
+  const v = new World({ seed: 9, mode: 'explore', cls: 'warrior' });
+  v.loadMap('greenwood', 'town');
+  v.player.hp = 0; v.player.dead = true; v.respawnT = 0;
+  v.step(CONFIG.TICK);
+  check('...and one who falls in Votum still wakes in Haven', v.map.id === 'town', v.map.id);
 }
 // (1.8) hills: drawn only. Flat where things stand (portals, houses, the town square, water), rolling elsewhere, and
 // nothing at all in the arena; the sim never asks

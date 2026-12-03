@@ -105,7 +105,7 @@ export const CONFIG = {
   // hitting things (share of your power per hit) and by parries.
   // Fills mostly with time spent fighting (perSec while you have hit something in the last `combat` s), the
   // same for every class, plus a little with every hit and more with parries.
-  LIMIT: { radius: 14, max: 12, dur: 2.4, hop: 0.2, cuts: 7, cut: 3, bossSecs: 30, mobSecs: 8, every: 40, perSec: 2.2, combat: 3, perHit: 0.08, hitCap: 0.5, parry: 6, boss: 1 }, // (1.9.41) bossSecs/mobSecs: Dimension Step deals that many seconds of your measured damage; every: about how often its gauge fills in a boss fight
+  LIMIT: { radius: 14, max: 12, chainMax: 120, minHops: 4, dur: 2.4, hop: 0.2, cuts: 7, cut: 3, bossSecs: 30, mobSecs: 8, every: 40, perSec: 2.2, combat: 3, perHit: 0.08, hitCap: 0.5, parry: 6, boss: 1 }, // (1.9.41) bossSecs/mobSecs: Dimension Step deals that many seconds of your measured damage; every: about how often its gauge fills in a boss fight
   // (1.8.6) Lacuna's foes follow your power past the hero it was tuned for (Eternal level 10 in every slot, no
   // talents or Wishborne: about this much damage and health), `follow` of the way (world.js lacunaFoeScale)
   LACUNA_REF: { ad: 67000, hp: 447000, follow: 0.9 },

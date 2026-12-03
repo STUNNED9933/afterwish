@@ -6438,7 +6438,7 @@ function start(hot = {}) {
       case 'limitReady':
         if (!ev.ally) {
           hud.flashSlot('limit');
-          hintOnce('limit', 'Dimension Step is ready: press V. Time stops, and you step between every foe near you.', 8);
+          hintOnce('limit', 'Dimension Step is ready: press V. Time stops, and you step from foe to foe, as far as the chain reaches.', 8);
         }
         break;
       case 'limitStart':

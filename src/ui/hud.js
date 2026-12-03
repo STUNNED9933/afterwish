@@ -468,7 +468,7 @@ export class Hud {
           <div class="tt-desc">You are paid for your share of the event's damage, so cut down as much as you can.</div>`;
       }
       return `<div class="tt-name">Dimension Step</div><div class="tt-meta">Limit break &middot; ${g >= 100 ? 'ready' : `${g}%`}</div>
-        <div>Time stops. Strings run from you to every foe within ${L.radius} m (up to ${L.max}), and you step between them, cutting. When time starts again, every cut lands at once.</div>
+        <div>Time stops. You step to the nearest foe within ${L.radius} m, then to the nearest foe within ${L.radius} m of that one, and on down the chain until none is left in reach, cutting each (at least four steps: a lone boss is stepped round four times). When time starts again, every cut lands at once.</div>
         <div><b>Damage:</b> anything that isn't a boss is cut down outright, on every tier. A boss takes <b>${stepSecsText(p && p.stepLv)} seconds of your damage</b>${p && p.stepLv ? ` (level ${p.stepLv}, from the Loom)` : ''}: your measured damage a second on bosses${rate ? ` (now ${short(rate)}/s, so about <b>${short(rate * stepSecs(p && p.stepLv))}</b> a boss)` : ' (measured as you fight)'}, all at once, with no crits (your measure already has them in it).</div>
         <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step, and the moment it takes doesn't count against your damage measure. Its damage is never counted into how strong Nightmare makes your next boss.</div>`;
     };

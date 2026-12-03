@@ -1,0 +1,37 @@
+{
+  "id": "w_firestaff",
+  "prompt": "a fire mage's staff of dark charred wood bound with gold bands, its head a curling golden claw cradling a glowing ember-orange crystal like a captured flame, two small red feathers tied below the head. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T10:02:12.329Z",
+  "creditsBefore": 1055,
+  "steps": {
+    "model": {
+      "task": "16b1d592-6598-44b2-b6d5-73d71062592c",
+      "result": {
+        "task_id": "16b1d592-6598-44b2-b6d5-73d71062592c",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_firestaff/1-model/tripo-out/a-fire-mage-s-staff-of-dark-char-16b1d592",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_firestaff/1-model/tripo-out/a-fire-mage-s-staff-of-dark-char-16b1d592/model.glb",
+        "preview": "out/models/w_firestaff/1-model/tripo-out/a-fire-mage-s-staff-of-dark-char-16b1d592/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1025,
+  "creditsUsed": 30,
+  "finished": "2026-12-03T10:03:21.451Z",
+  "files": [
+    "1-model/tripo-out/a-fire-mage-s-staff-of-dark-char-16b1d592/generated_image.jpeg",
+    "1-model/tripo-out/a-fire-mage-s-staff-of-dark-char-16b1d592/model.glb",
+    "1-model/tripo-out/a-fire-mage-s-staff-of-dark-char-16b1d592/preview.png",
+    "1-model/tripo-out/a-fire-mage-s-staff-of-dark-char-16b1d592/rendered_image.webp",
+    "1-model/tripo-out/a-fire-mage-s-staff-of-dark-char-16b1d592/task.json",
+    "manifest.json"
+  ]
+}

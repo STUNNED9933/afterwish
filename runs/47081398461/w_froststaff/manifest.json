@@ -1,0 +1,37 @@
+{
+  "id": "w_froststaff",
+  "prompt": "an ice mage's staff of pale silver-white wood, its head a cluster of sharp clear pale-blue ice crystals around a glowing frost core, a silver snowflake ring just below the head. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T10:03:21.452Z",
+  "creditsBefore": 1025,
+  "steps": {
+    "model": {
+      "task": "c0a778d9-c382-49f7-abf0-59ddb4eff2b0",
+      "result": {
+        "task_id": "c0a778d9-c382-49f7-abf0-59ddb4eff2b0",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_froststaff/1-model/tripo-out/an-ice-mage-s-staff-of-pale-silv-c0a778d9",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_froststaff/1-model/tripo-out/an-ice-mage-s-staff-of-pale-silv-c0a778d9/model.glb",
+        "preview": "out/models/w_froststaff/1-model/tripo-out/an-ice-mage-s-staff-of-pale-silv-c0a778d9/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 995,
+  "creditsUsed": 30,
+  "finished": "2026-12-03T10:04:30.732Z",
+  "files": [
+    "1-model/tripo-out/an-ice-mage-s-staff-of-pale-silv-c0a778d9/generated_image.jpeg",
+    "1-model/tripo-out/an-ice-mage-s-staff-of-pale-silv-c0a778d9/model.glb",
+    "1-model/tripo-out/an-ice-mage-s-staff-of-pale-silv-c0a778d9/preview.png",
+    "1-model/tripo-out/an-ice-mage-s-staff-of-pale-silv-c0a778d9/rendered_image.webp",
+    "1-model/tripo-out/an-ice-mage-s-staff-of-pale-silv-c0a778d9/task.json",
+    "manifest.json"
+  ]
+}

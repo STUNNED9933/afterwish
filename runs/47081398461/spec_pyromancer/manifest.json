@@ -1,0 +1,72 @@
+{
+  "id": "spec_pyromancer",
+  "prompt": "young adult woman fire mage, long silver-white hair tied back with a red and gold ribbon, warm amber eyes, a fitted high-collared knee-length coat of deep crimson and charcoal with gold trim and glowing orange ember embroidery at the hems and cuffs, gold flame-shaped clasps down the front, a wide dark leather belt with a brass buckle and small pouches, fitted dark trousers, tall blackened leather boots with gold toe caps, standing in T-pose with arms straight out to the sides, open empty hands, no staff, no weapon, no hat, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T09:58:56.124Z",
+  "creditsBefore": 1165,
+  "steps": {
+    "model": {
+      "task": "36f4735f-9de7-4e46-b4d4-3bee7fbce2a8",
+      "result": {
+        "task_id": "36f4735f-9de7-4e46-b4d4-3bee7fbce2a8",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_pyromancer/1-model/tripo-out/young-adult-woman-fire-mage-long-36f4735f",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_pyromancer/1-model/tripo-out/young-adult-woman-fire-mage-long-36f4735f/model.glb",
+        "preview": "out/models/spec_pyromancer/1-model/tripo-out/young-adult-woman-fire-mage-long-36f4735f/preview.png"
+      }
+    },
+    "check": {
+      "task": "e2a9d950-cf28-43a7-a8ee-35b0fd877854",
+      "result": {
+        "task_id": "e2a9d950-cf28-43a7-a8ee-35b0fd877854",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_pyromancer/2-check/tripo-out/rig-check-e2a9d950",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "1e88290f-bb5c-423f-a2c4-25fcffc6cfe7",
+      "rigType": "biped",
+      "result": {
+        "task_id": "1e88290f-bb5c-423f-a2c4-25fcffc6cfe7",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_pyromancer/3-rig/tripo-out/rig-1e88290f",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_pyromancer/3-rig/tripo-out/rig-1e88290f/model.glb",
+        "preview": "out/models/spec_pyromancer/3-rig/tripo-out/rig-1e88290f/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1110,
+  "creditsUsed": 55,
+  "finished": "2026-12-03T10:00:16.055Z",
+  "files": [
+    "1-model/tripo-out/young-adult-woman-fire-mage-long-36f4735f/generated_image.jpeg",
+    "1-model/tripo-out/young-adult-woman-fire-mage-long-36f4735f/model.glb",
+    "1-model/tripo-out/young-adult-woman-fire-mage-long-36f4735f/preview.png",
+    "1-model/tripo-out/young-adult-woman-fire-mage-long-36f4735f/rendered_image.webp",
+    "1-model/tripo-out/young-adult-woman-fire-mage-long-36f4735f/task.json",
+    "2-check/tripo-out/rig-check-e2a9d950/task.json",
+    "3-rig/tripo-out/rig-1e88290f/model.glb",
+    "3-rig/tripo-out/rig-1e88290f/preview.png",
+    "3-rig/tripo-out/rig-1e88290f/rendered_image.webp",
+    "3-rig/tripo-out/rig-1e88290f/task.json",
+    "manifest.json"
+  ]
+}

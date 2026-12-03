@@ -801,7 +801,18 @@ export class World {
     this.spine = this.kit;
     const form = this.player.form && FORMS[this.player.form.id];
     if (form) {
+      const under = this.kit;
       this.kit = Object.assign({}, this.kit, form.kit);
+      // (1.14.2) a mastery that took a slot's place carries into the form: a Long Kunai in Q makes Kunai Storm a fan of
+      // Long Kunai (far, piercing, Marking), not a plain one
+      for (const k of ['q', 'w', 'e']) {
+        const was = under[k], now = this.kit[k];
+        if (!was || !now || now === was || !form.kit[k]) continue;
+        if (was.longKunai && now.kunai) {
+          this.kit[k] = Object.assign({}, now, { name: 'Long ' + now.name, longKunai: true, range: Math.max(now.range || 0, was.range || 0), speed: Math.max(now.speed || 0, was.speed || 0), pierce: Math.max(now.pierce || 1, was.pierce || 1), mark: was.mark, seek: Math.max(now.seek || 0, was.seek || 0),
+            desc: now.desc + ` Your Long Kunai flies with them: each one goes ${Math.max(now.range || 0, was.range || 0)} m, through up to ${was.pierce} enemies, and Marks what it hits (${Math.round((was.mark || 0) * 100)}% more damage from everyone for 5 seconds).` });
+        }
+      }
       if (form.basic) this.basic = Object.assign({}, this.basic, form.basic);
       if (form.ms) m.msPct += form.ms;
     }
@@ -2607,7 +2618,12 @@ export class World {
         return;
       }
     }
-    if (p.requiem || p.verdict || (p.hold && !this.recasting)) return; // (1.14) in the shadow, or pouring a held skill
+    if (p.requiem || p.verdict) return; // (1.14) in the shadow
+    if (p.hold && !this.recasting) {
+      // (1.14) pouring a held skill: nothing else, unless it pours freely (Dragonfire: Q and E still go)
+      const hd = this.kit[p.hold.slot];
+      if (!(hd && hd.free && slot !== p.hold.slot)) return;
+    }
     if (slot === 'r' && !this.recasting && p.spec === 'windrunner' && !p.form && (p.gale || 0) >= FORM.galeMax && this.abilityUnlocked('r') && !p.dead) {
       // (1.14) the Gale is full: R calls the storm (Stormborne), Hurricane or not
       p.gale = 0;
@@ -2619,7 +2635,7 @@ export class World {
     if (def && def.type === 'shadowcast' && !this.recasting) {
       // (1.14) Cast Shadow, again: trade places with it
       const sh = this.shadows.find((s) => s.pid === this.cur.pid && s.src === 'cast' && s.swappable);
-      if (sh && (p.cd[slot] > 0 || dist(x, z, sh.x, sh.z) < 3)) {
+      if (sh) { // (1.14.2) always, while it stands (a ready W used to throw a new shadow unless you aimed at the old one)
         const ox = p.x, oz = p.z;
         p.x = p.px = sh.x;
         p.z = p.pz = sh.z;

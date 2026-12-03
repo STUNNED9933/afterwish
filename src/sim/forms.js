@@ -38,7 +38,7 @@ const angGap = (a, b) => {
 /** How long forms last, and the wait before a form's own R can go (so the press that opened it cannot end it). */
 // rest: after a form ends, the seconds before its R (or its marks, or the Gale) can bring it back; fixed, haste does
 // not shorten it, so a form is a part of the fight (about a third of it), not all of it
-export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, rest: 22 };
+export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, rest: 22, restMin: 8 };
 
 export const FORMS = {
   // ------------------------------------------------------------------ Warrior
@@ -76,8 +76,8 @@ export const FORMS = {
       e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 7, minRange: 2,
         dmg: () => 0,
         desc: 'Blink 7 m toward your cursor in a flash of scales.' },
-      r: { key: 'R', name: 'Dragonfire', type: 'stream', icon: 'dragonfire', fx: 'dragonfire', hold: true, unlock: 6, cd: 5, range: 17, every: 0.12, maxT: 3.6, speed: 46, slow: 0.45, dmg: ad(0.62, 7, 2.2),
-        desc: 'Hold R: small dragons of fire pour from your bow at the enemy nearest your cursor, eight a second, for as long as you hold (up to 3.6 s). You walk slowly while you pour.' },
+      r: { key: 'R', name: 'Dragonfire', type: 'stream', icon: 'dragonfire', fx: 'dragonfire', hold: true, free: true, unlock: 6, cd: 0.5, range: 17, every: 0.5, maxT: 30, speed: 40, slow: 0.25, dmg: ad(2.48, 28, 8.8),
+        desc: 'Hold R: a dragon of fire leaves your bow every half second for the enemy nearest your cursor, for as long as you hold. Q and E still work while you pour; you walk a little slower.' },
     },
   },
   windrunner: {
@@ -190,7 +190,9 @@ export const formMethods = {
     if (p.form.rCd > 0) p.cd.r = Math.max(p.cd.r || 0, p.form.rCd);
     if (F && F.dur !== Infinity) {
       // the rest: R (what opens most forms) waits, and nothing else can open it meanwhile
-      const rest = Math.max(0, (F.rest ?? FORM.rest) - (this.mods.formRest || 0));
+      // (1.14.2) and ability haste shortens it too (it ignored haste, so R sat at 22 s on a 1 s cooldown), never below 8 s
+      const hf = 100 / (100 + Math.max(0, p.stats.haste || 0));
+      const rest = Math.max(Math.min(FORM.restMin, F.rest ?? FORM.rest), ((F.rest ?? FORM.rest) - (this.mods.formRest || 0)) * hf);
       p.formRestT = rest;
       if (F.viaR !== false) p.cd.r = Math.max(p.cd.r || 0, rest);
     }
@@ -260,6 +262,12 @@ export const formMethods = {
       e.burnStacks = 0;
     } else this.hitEnemy(e, d, { source: slot, forceCrit: !!def.sureCrit });
     if (e.dead) return;
+    if (def.mark > 0 && !e.dead) {
+      // (1.14.2) a Long Kunai's Mark, in a form too
+      e.vulnT = Math.max(e.vulnT || 0, 5);
+      e.vuln = Math.max(e.vuln || 0, def.mark);
+      this.emit('mark', { id: e.id, x: e.x, z: e.z });
+    }
     if (def.burn > 0) this.addBurn(e, def.burn, true); // (burn: exact stacks)
     if (def.frost > 0) this.addFrost(e, def.frost);
     if (def.stun > 0) {
@@ -390,7 +398,8 @@ export const formMethods = {
       if (Number.isFinite(a)) p.facing = a;
       while (h.next <= 0) {
         h.next += def.every;
-        this.shot2(p, p.facing, def, h.dmg, h.slot, { targetId: t ? t.id : null, fx: 'dragonlet' });
+        this.shot2(p, p.facing, def, h.dmg, h.slot, { targetId: t ? t.id : null, fx: 'wyrmburst' });
+        h.target = t ? t.id : null;
       }
       if (h.t >= def.maxT) this.endHold(true);
     } else if (h.type === 'draw') {

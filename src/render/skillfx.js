@@ -535,9 +535,23 @@ function formBurst(r, ev, on) {
 }
 
 /** While a form lasts: what drifts off the hero (embers, petals, smoke, wind...). Called every frame. */
+/** (1.14.2) Dragonfire, held: a gold reticle on the enemy it is pouring into, and its reach round you. */
+function holdMarks(r, world) {
+  const V = r.vfx, p = world.player, h = p && p.hold;
+  const def = h && world.kit && world.kit[h.slot];
+  const on = !!(h && h.type === 'stream' && !p.dead);
+  const e = on && h.target != null && world.enemies ? world.enemies.find((o) => o.id === h.target && !o.dead) : null;
+  const want = e ? e.id : null;
+  if (r.holdMark && r.holdMark.id !== want) { r.holdMark.it.end(); r.holdMark = null; }
+  if (want != null && !r.holdMark) r.holdMark = { id: want, it: V.decal({ x: e.x, z: e.z, kind: 'sigil', size: 2.2 + (e.radius || 0.6) * 1.6, color: 0xffc23a, dur: 9999, spin: 1.6, alpha: 0.9, follow: () => world.enemies.find((o) => o.id === want && !o.dead) || null }) };
+  if (on && !r.holdRing) r.holdRing = V.decal({ x: p.x, z: p.z, kind: 'rune', size: ((def && def.range) || 17) * 2, color: 0xff9a30, dur: 9999, alpha: 0.08, spin: 0.15, follow: () => (r.hero ? r.hero.group.position : null) });
+  if (!on && r.holdRing) { r.holdRing.end(); r.holdRing = null; }
+}
+
 export function formAura(r, world, dt) {
   const V = r.vfx;
   const p = world.player;
+  if (V && p) holdMarks(r, world);
   const id = p && p.form && p.form.id;
   r.formNow = id || null;
   if (!V || !id || !r.hero) return;
@@ -626,6 +640,14 @@ export function shotFx(r, pr, m) {
     case 'wyrmfang':
       if (seen === 1) V.dragon({ x, z, tx: x + (vx / sp) * 16, tz: z + (vz / sp) * 16, speed: sp, scale: 0.45, len: 14, sway: 0.3 });
       return true;
+    case 'wyrmburst':
+      // (1.14.2) Dragonfire: one dragon every half second, not a spray
+      if (seen === 1) {
+        V.dragon({ x, z, tx: x + (vx / sp) * 15, tz: z + (vz / sp) * 15, speed: sp, scale: 0.5, len: 13, sway: 0.5, color: 0xffb040, color2: 0xff3a08 });
+        V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffc060, size: 2.4, size1: 3.4, life: 0.22, always: true });
+        V.emit({ x, y: 1.3, z, n: 10, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.22, life: 0.5, speed: 6, dir: Math.atan2(vz, vx), cone: 0.5, drag: 3 });
+      }
+      return true;
     case 'dragonlet':
       if (seen === 1) {
         const t = pr.targetId != null && r.enemyViews && r.enemyViews.get ? null : null;
@@ -641,7 +663,9 @@ export function shotFx(r, pr, m) {
       V.emit({ x, y, z, n: 1, frame: F.WISP, color: 0xc8ffe8, size: 0.5, life: 0.12, vx: vx * 0.4, vz: vz * 0.4, stretch: 3, always: true });
       return true;
     case 'kunaistorm':
-      V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xd8e4ff, size: 0.18, life: 0.08, vx: vx * 0.4, vz: vz * 0.4, stretch: 4, always: true });
+      // (1.14.2) easy to see in flight: a bright blade with a violet tail (they were only seen where they landed)
+      V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xffffff, color2: 0xb8c8ff, size: 0.42, life: 0.1, vx: vx * 0.15, vz: vz * 0.15, stretch: 7, always: true });
+      V.emit({ x, y, z, n: 1, frame: F.WISP, color: 0x9a7aff, size: 0.35, size1: 0.1, life: 0.22, speed: 0.2, always: true });
       return true;
     case 'scythe': {
       // a wheel of shadow

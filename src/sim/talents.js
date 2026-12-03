@@ -210,7 +210,7 @@ export const SPECS = {
       w: {
         key: 'W', name: 'Cast Shadow', type: 'shadowcast', icon: 'cast_shadow', unlock: 2, cd: 9, range: 8.5, dur: 6,
         dmg: () => 0,
-        desc: 'Throw your shadow up to 8.5 m toward your cursor, where it stays for 6 seconds, throwing your kunai and copying your attacks. Press W again (while it stands) to trade places with it.',
+        desc: 'Throw your shadow up to 8.5 m toward your cursor, where it stays for 6 seconds, throwing your kunai and copying your attacks. While it stands, W trades places with it (cooldown or not); once you have traded, the next W throws a new shadow.',
       },
       r: {
         key: 'R', name: "Night's Verdict", type: 'verdict', icon: 'verdict', unlock: 6, cd: 36, range: 12, hide: 3, every: 0.14, pop: 0.35,

@@ -671,7 +671,7 @@ export class Input {
       this.holdCast.next = now + 66;
       const g = this.ground();
       if (g) world.command({ type: 'aim', x: g.x, z: g.z });
-      if (now - (this.holdCast.at || (this.holdCast.at = now)) > 6000) this.letGoHold(); // (never held for ever)
+      if (now - (this.holdCast.at || (this.holdCast.at = now)) > 30000) this.letGoHold(); // (never held for ever)
     }
     if (this.rankHold && now >= this.rankHold.next) {
       // (0.91.1) a held rank-up: every 70 ms, more each time the longer it is held

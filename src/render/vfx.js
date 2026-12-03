@@ -262,7 +262,7 @@ void main() {
   float d = head - vUv.x;
   float lead = smoothstep(-0.02, 0.04, d);
   float tail = 1.0 - smoothstep(0.0, uTail, d);
-  float edge = pow(vUv.y, 2.2);
+  float edge = pow(clamp(vUv.y, 0.0, 1.0), 2.2);
   float n = noise(vec2(vUv.x * 9.0 + uSeed, vUv.y * 4.0 - uT * 3.0));
   float a = lead * tail * (0.12 + edge * 1.15) * (0.6 + 0.6 * n) * (1.0 - uFade);
   a *= smoothstep(0.0, 0.08, vUv.x) * (1.0 - smoothstep(0.92, 1.0, vUv.x));
@@ -305,7 +305,7 @@ ${NOISE}
 void main() {
   float side = abs(vUv.y - 0.5) * 2.0;
   float core = 1.0 - smoothstep(0.0, 1.0, side);
-  float a = core * pow(vK, 0.7) * uA;
+  float a = core * pow(clamp(vK, 0.0, 1.0), 0.7) * uA;
   vec3 c = mix(uCol2, uCol, core * vK);
   if (uScales > 0.5) {
     // a dragon's scales: rows of bright crescents running down the body
@@ -535,7 +535,11 @@ function dragonHead(color, scale) {
 // ------------------------------------------------------------------------------------------------ Vfx
 export class Vfx {
   constructor(scene, camera) {
-    this.scene = scene;
+    // (1.14.2) every effect mesh lives under one group, so a map change can sweep them all away
+    this.root = new THREE.Group();
+    this.root.name = 'vfx';
+    scene.add(this.root);
+    this.scene = this.root;
     this.camera = camera;
     this.atlas = makeAtlas();
     this.glow = new Sprites(scene, this.atlas, 2600, true);
@@ -912,7 +916,7 @@ export class Vfx {
       vertexShader: `varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uCol; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
         ${NOISE}
-        void main() { float f = pow(1.0 - abs(dot(vN, vV)), 2.5); float hex = step(0.92, fract(vUv.x * 40.0)) + step(0.92, fract(vUv.y * 20.0 - uT * 0.5));
+        void main() { float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 2.5); float hex = step(0.92, fract(vUv.x * 40.0)) + step(0.92, fract(vUv.y * 20.0 - uT * 0.5));
           float n = noise(vUv * 30.0 + uT); float a = (f * 0.9 + hex * 0.12 * n) * uA; gl_FragColor = vec4(uCol * a, 1.0); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -1016,8 +1020,25 @@ export class Vfx {
 
   update(dt) {
     this.time += dt;
-    if (this.items.length) this.items = this.items.filter((it) => it.update(dt));
+    if (!(dt >= 0) || !Number.isFinite(dt)) dt = 0;
+    // (1.14.2) one effect that throws used to stop every effect, leaving rings frozen on the
+    // ground for good; now only that one goes.
+    if (this.items.length) this.items = this.items.filter((it) => {
+      try { return it.update(dt); } catch (e) {
+        if (!this.warned) { this.warned = true; console.warn('[vfx] an effect failed and was dropped', e); }
+        return false;
+      }
+    });
     this.glow.update(dt);
     this.smoke.update(dt);
+  }
+  /** (1.14.2) Clears every effect (a new map). */
+  reset() {
+    this.items = [];
+    for (const c of [...this.root.children]) {
+      this.root.remove(c);
+      c.traverse?.((o) => { if (o.material && !o.material.isShared) { for (const m of [].concat(o.material)) if (m.type === 'ShaderMaterial') m.dispose(); } });
+    }
+    for (const sp of [this.glow, this.smoke]) sp.ps.length = 0;
   }
 }

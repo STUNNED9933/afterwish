@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fixes for the new forms (1.14.2)
+
+- **No more black boxes on High graphics.** Some effects (the Sharpshooter's dragons, the Warrior's swings) could leave a bad pixel at their edges, and the bloom spread it into a black square. Fixed at the source, with a guard in front of the bloom in case any other effect ever does it.
+- **Rings no longer stay on the ground.** One effect that went wrong used to freeze every effect on screen, for good and onto the next map. Now only that one effect goes, and changing maps clears them all.
+- **Forms online.** On the server your screen never switched to the form's skills: the bar, the icons and the descriptions stayed the old ones, and held skills (Dragonfire) could only be tapped. They follow the form now.
+- **Dragonfire (Dragonsight R):** hold R and a dragon of fire leaves the bow every half second, for as long as you hold, at the same damage per second as before. A gold reticle marks the enemy it is locked on; Q and E still work while you pour. Its own icon too.
+- **Cast Shadow:** while your shadow stands, W always trades places with it (a ready W used to throw a new one unless you aimed right at it). The button says SWAP while it can.
+- **Long Kunai in the Umbral:** Kunai Storm becomes a fan of Long Kunai (they fly far, pass through enemies and Mark them), and the kunai are easy to see in flight.
+- **The rest after a form** is shorter with ability haste (22 s at most, 8 s at the least), and R says REST while it waits (its tooltip says how long). Damage at Lv30 Eternal is evened out again across all eight subclasses.
+
 ### Burning crescents (1.14.1)
 - The Berserker's crescents (Crimson Reach, and the ones a fed spin throws) are blades of red light now: a glowing edge, embers and smoke torn off behind them; in the Crimson Fiend, they burn.
 

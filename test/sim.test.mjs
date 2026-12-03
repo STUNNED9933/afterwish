@@ -1251,6 +1251,13 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Cast Shadow: your shadow lands where you threw it', !!sh && Math.abs(sh.x - 6) < 0.3 && Math.hypot(p.x, p.z) < 0.3, sh ? `${sh.x.toFixed(1)}` : 'none');
   cast(w, 'w', 6, 0);
   check('Cast Shadow: W again trades places with it', Math.abs(p.x - 6) < 0.3 && Math.hypot(sh.x, sh.z) < 0.3 && w.events.some((ev) => ev.type === 'shadowSwap'));
+  // (1.14.2) W ready again, walked far off, aimed elsewhere: it still trades places (it used to throw a new shadow)
+  w.shadows = []; p.x = p.px = 0; p.z = p.pz = 0; p.cd.w = 0; p.castLock = 0;
+  cast(w, 'w', 6, 0);
+  p.x = p.px = -12; p.z = p.pz = 5; p.cd.w = 0;
+  cast(w, 'w', -12, 14);
+  check('Cast Shadow (1.14.2): ready, far off and aimed away, W still trades places', Math.abs(p.x - 6) < 0.3 && Math.abs(p.z) < 0.3 && w.shadows.filter((x) => x.src === 'cast').length === 1, `${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+  w.shadows = [sh]; // (the tests below use the first shadow)
   p.x = p.px = 0; p.z = p.pz = 0;
   // Kunai: one from you, one from the shadow; a second on the same enemy deals 60% (100% for the Shadowdancer, whose shadows always copy)
   const a = dummy(w, 3, 0), b = dummy(w, 6, 0);
@@ -4757,6 +4764,36 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z });
     for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
     check('...and it flies on through: the enemies behind are hit too (up to 4 in all)', line.filter((o) => o.hp < o.maxHp).length >= 2, line.map((o) => Math.round(o.maxHp - o.hp)).join());
+    // (1.14.2) in the Umbral form, Kunai Storm becomes a fan of Long Kunai
+    w.enterForm('shadowdancer');
+    const K = w.kit.q;
+    check('Long Kunai (1.14.2): in the Umbral, Kunai Storm is a fan of Long Kunai (far, piercing, Marking)', K.type === 'fan' && K.longKunai && K.range === 26 && K.pierce === 4 && K.mark > 0 && /Long Kunai/.test(K.name), `${K.name} ${K.range} ${K.pierce}`);
+  }
+  // (1.14.2) Dragonfire: held, a dragon every half second for as long as R is held; Q still goes meanwhile
+  {
+    const w = make('archer', 'sharpshooter');
+    const p = w.player;
+    w.player.level = 30; w.recalcStats && w.recalcStats();
+    w.enterForm('sharpshooter');
+    const e = near(w);
+    e.hp = e.maxHp = 1e12; e.state = 'recover'; e.t = 1e9;
+    p.cd.r = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
+    let shots = 0;
+    const T = 4.2;
+    for (let t = 0; t < T; t += CONFIG.TICK) {
+      if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z });
+      const n0 = w.projectiles.length;
+      w.step(CONFIG.TICK);
+      shots += w.projectiles.filter((pr) => pr.kind === 'shot2' && pr.fx === 'wyrmburst' && !pr.counted && (pr.counted = true)).length;
+      void n0;
+    }
+    check('Dragonfire (1.14.2): held, it keeps pouring past the old 3.6 s, a dragon every half second', !!p.hold && shots >= 8 && shots <= 10, `${shots} shots, hold ${!!p.hold}`);
+    p.cd.q = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.command({ type: 'aim', x: e.x, z: e.z }); w.runCommands(); w.step(CONFIG.TICK);
+    check('Dragonfire: Q still goes while you pour', p.cd.q > 0 && !!p.hold);
+    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
+    check('Dragonfire: letting go stops it', !p.hold);
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);
 }

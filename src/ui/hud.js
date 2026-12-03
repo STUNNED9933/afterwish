@@ -195,6 +195,7 @@ export const ICONS = {
   orb: '<circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',
   bolt: '<path d="M12 3c4 4 6 7 6 11a6 6 0 0 1-12 0c0-2 1-4 2-5 0 2 1 3 2 3 0-3 0-6 2-9z"/>',
   hurricane: '<path d="M4 8c4-3 12-3 16 0"/><path d="M6 12c3-2 9-2 12 0"/><path d="M8 16c2-1.4 6-1.4 8 0"/><path d="M10 20h4"/>',
+  dragonfire: '<path d="M3 15c3-1 5-4 8-4 2 0 3 2 5 2 2 0 3-2 5-4-1 4-3 7-6 7-2 0-3-1-5-1-3 0-4 2-7 0z"/><path d="M7 9c1-2 3-3 5-3M16 6l2-3M19 9l3-1"/><circle cx="17" cy="10" r="0.8"/>', // (1.14.2) the dragon, held
   deadeye: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   frenzy: '<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/><path d="M9 14l2 2 4-5"/>',
   bastion: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8 12h8M12 8v8"/>',
@@ -283,7 +284,7 @@ Object.assign(ICONS, GLYPHS);
 // (1.14) the new kits' skills: their own glyph where one fits, until their painted icons come (PAINTED)
 const ALIAS = {
   bloodletter: 'cleave', red_whirl: 'whirl', hellcleave: 'cleave', inferno: 'whirl', demon_leap: 'plunge', shield_bash: 'counter', aegis_charge: 'breakthrough', judgment: 'skyfall',
-  wyrmfang: 'charged', wyrmstep: 'blink', dragonfire: 'barrage', gale_hop: 'roll', tempest: 'fan', cyclone: 'hurricane', requiem: 'rites', reap: 'cleave', scythe_throw: 'whirl',
+  wyrmfang: 'charged', wyrmstep: 'blink', gale_hop: 'roll', tempest: 'fan', cyclone: 'hurricane', requiem: 'rites', reap: 'cleave', scythe_throw: 'whirl',
   death_stride: 'phase', final_harvest: 'whirl', cast_shadow: 'veil', verdict: 'rites', kunai_storm: 'kunai', eclipse: 'knives', searing_chain: 'ricochet', fire_line: 'smoulder',
   flamestep: 'starwake', phoenix: 'firebolt', sunfeathers: 'fan', phoenix_dive: 'meteor', wingbeat: 'fan', rebirth_nova: 'meteor', frost_lance: 'icebolt', rimestep: 'blink',
   winters_edge: 'cleave', rime_slash: 'cleave', snow_waltz: 'whirl', riposte: 'counter', absolute_zero: 'heavy',
@@ -357,6 +358,8 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
   html += `<div>${a.desc}</div>`;
+  // (1.14.2) after a form, R rests a while (haste shortens it, to 8 s at the least): say so, or the cooldown looks broken
+  if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
   if (detail) {
     if (b.final > 0) {
       const rows = [];
@@ -653,7 +656,11 @@ export class Hud {
       const me = p.id || 0;
       const again = (s === 'e' && world.mods.shadowStep && (world.shadows || []).some((x) => x.pid === me && x.src === 'e' && !x.swapped))
         || (def.type === 'orb' && world.projectiles.some((pr) => pr.kind === 'orb' && (pr.pid ?? 0) === me));
-      slot.el.classList.toggle('recast', !!again);
+      // (1.14.2) Cast Shadow: while your shadow stands, W trades places with it; the slot says so
+      const swapNow = def.type === 'shadowcast' && (world.shadows || []).some((x) => x.pid === (world.selfPid != null ? world.selfPid : me) && x.src === 'cast' && x.swappable);
+      slot.el.classList.toggle('recast', !!again || swapNow);
+      slot.el.classList.toggle('swap-now', swapNow);
+      slot.el.classList.toggle('form-rest', s === 'r' && p.formRestT > 0 && !p.form); // (1.14.2)
       slot.el.classList.toggle('sealed', p.sealT > 0 && p.sealSlot === s); // (0.54) a Primordial took it for a while
       slot.el.classList.toggle('empowered', (p.empowerT > 0 && s !== 'e' && !locked) || (s === 'r' && !!p.frenzyOn)); // Nightstep: the next ability hits harder; (0.71.2) Crimson Oath on
       // Reckoning (Bulwark): stacks for the next Whirlwind, shown on W.

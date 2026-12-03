@@ -102,7 +102,7 @@ void main() {
   float rim = smoothstep(1.0, 0.82, r);
   float deep = smoothstep(0.05, 0.75, r);            // black in the middle
   vec3 col = mix(vec3(0.02, 0.0, 0.05), vec3(0.36, 0.14, 0.78), band * deep);
-  col += vec3(0.85, 0.6, 1.0) * pow(band * deep, 3.0) * (0.6 + 0.8 * uK);
+  col += vec3(0.85, 0.6, 1.0) * pow(max(band * deep, 0.0), 3.0) * (0.6 + 0.8 * uK);
   col += vec3(0.6, 0.35, 1.0) * smoothstep(0.86, 0.97, r) * smoothstep(1.0, 0.97, r) * (0.8 + 0.4 * sin(uTime * 2.0));
   gl_FragColor = vec4(col, rim * (0.55 + 0.45 * (1.0 - deep) + 0.35 * band));
 }`;

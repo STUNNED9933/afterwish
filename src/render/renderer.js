@@ -405,6 +405,7 @@ export class Renderer {
    * map.obstacles, the same list the simulation uses to stop you walking through it.
    */
   setMap(map) {
+    if (this.vfx) { this.vfx.reset(); this.holdMark = this.holdRing = null; } // (1.14.2) no effect follows you to the next map
     this.villageCtx = null; // (0.91) the day's life of the keep (benches, who is where)
     this.heroLife = new Map();
     for (const b of this.benchViews || []) this.disposeGroup(b);

@@ -343,7 +343,11 @@ export function applySnapshot(world, snap, alpha = 1) {
   const p = world.player;
   // Keep the last position as the starting point of the glide to the new one.
   const ox = at(p, 'x'), oz = at(p, 'z');
+  const formWas = (p.form && p.form.id) || '', specWas = p.spec || '';
   Object.assign(p, snap.me);
+  // (1.14.2) a form (or a new subclass) changes the Q W E R: this screen's kit follows, so the bar shows the
+  // form's skills and a held skill (Dragonfire) is held here too, not just tapped
+  if (((p.form && p.form.id) || '') !== formWas || (p.spec || '') !== specWas) { if (!snap.heavy) world.recalcMods(); }
   p.px = mapChanged ? p.x : ox;
   p.pz = mapChanged ? p.z : oz;
   if (snap.heavy) {

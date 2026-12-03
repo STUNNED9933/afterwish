@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Phoenix, the Bulwark and the Windrunner (1.16)
+
+- **Pyromancer: you become the Phoenix.** No more mage with wings: you turn into a great bird of fire that glides while still, beats hard as it flies, banks into turns and gives a great wingbeat with every skill. **Sunfeathers** now looses 6 feathers that fan out, then each curves onto a different enemy near your cursor and bursts on it. **Wingbeat** carries you 8 m in a sheet of flame, leaves fire where you flew, and blasts everything where you land back and burning. **Skyfall Dive** comes down like a comet and lands as a sun (a pillar of flame, a ring of fire, embers raining back).
+- **Bulwark.** Cleave reaches 9 m. **Whirlwind is wound up while you hold W** (you walk slowly), and let go it spins: fully wound (1.2 s) it reaches 2.2 times as far and hits 2.6 times as hard. **In the Aegis:** Q is **Dawnbreaker**, a three-blow combo (a rising sweep, a shield-edge cut, a great overhead blow that lands far ahead), each blow harder in the outer third of its reach (the sweet spot); Whirlwind comes fully wound the moment you press it; **Aegis Charge stuns bosses too** for a second, on a 1 s cooldown. Hold the Line's text now says what the golden dome is (35% less damage: stand in it), and hovering the form's name over the skill bar shows what any form does.
+- **Windrunner.** Q is **Skirmisher**, a passive: every basic attack is a gust (30% more, through everything in its path), nothing to keep up. **Evasive Roll** comes back twice as often, and ability haste can bring it down to half a second (the usual floor is 1 s). Ability haste fills the **Gale** faster. Full, R and **she becomes the wind**: untouchable for 12 seconds, her skills fall quiet, and arrows rain on every enemy within 38 m, ten volleys a second, harder the faster she shoots.
+- Evened out again: all eight subclasses deal the same mid-game and at Lv30 Eternal.
+
 ### A training dummy in the Wishkeep (1.15.1)
 
 - **A Training Dummy stands by the Hearth.** Walk the Keep and hit it: the damage meter opens as in a boss fight (damage, damage a minute, your last ten seconds), so you can try a rotation, a talent or a form and see the numbers, or just look at your form's model. It never falls, mends four seconds after your last blow, and its meter starts over after ten quiet seconds. It is put away during a Night. Your hero never wanders over to it on their own.

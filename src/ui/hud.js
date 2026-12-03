@@ -616,7 +616,19 @@ export class Hud {
     {
       // (1.14) a bossing form: its name and how long it has left over the bar; the Gale (Windrunner) on R
       const F = p.form;
-      const bar = $('form-bar') || (() => { const b = document.createElement('div'); b.id = 'form-bar'; b.innerHTML = '<b></b><i><span></span></i>'; $('abilities').prepend(b); return b; })();
+      const bar = $('form-bar') || (() => {
+        const b = document.createElement('div'); b.id = 'form-bar'; b.innerHTML = '<b></b><i><span></span></i>'; $('abilities').prepend(b);
+        // (1.16) hover the form's name: what the form is and what each of its skills does
+        b.addEventListener('mouseenter', () => {
+          const f = this.lastWorld && this.lastWorld.player.form && FORMS[this.lastWorld.player.form.id];
+          if (!f) return;
+          const rows = Object.values(f.kit).map((d) => `<div class="plus"><b>${d.key} · ${d.name}</b>: ${d.desc}</div>`).join('');
+          this.tooltip.show(`<div class="tt-name">${f.name}</div><div>${f.blurb || ''}</div>${rows}`, b);
+        });
+        b.addEventListener('mouseleave', () => this.tooltip.hide());
+        return b;
+      })();
+      this.lastWorld = world;
       bar.classList.toggle('hidden', !F);
       $('abilities').classList.toggle('formed', !!F);
       $('abilities').dataset.form = F ? F.id : '';

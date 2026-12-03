@@ -80,11 +80,15 @@ export function skillFx(r, ev, world, an, fx) {
     case 'rime1':
     case 'rime2':
     case 'rime3':
+    case 'aegis1':
+    case 'aegis2':
+    case 'aegis3':
     case 'wingbeat':
     case 'arc': {
       const look = {
         reap: [0xd080ff, 0x5a0020, 0.6, 0.38], zero: [0xeaffff, 0x3a8aff, 0.85, 0.6], rime1: [0xeaffff, 0x5ab8ff, 0.4, 0.26], rime2: [0xeaffff, 0x5ab8ff, 0.4, 0.26],
         rime3: [0xffffff, 0x7ad0ff, 0.9, 0.3], wingbeat: [0xffd060, 0xff3a08, 0.9, 0.42], arc: [c1, c2, 0.5, 0.3],
+        aegis1: [0xfff4c8, 0xffb83a, 0.55, 0.26], aegis2: [0xffffff, 0xffd36a, 0.7, 0.24], aegis3: [0xffffff, 0xffc23a, 1.1, 0.34], // (1.16) Dawnbreaker
       }[fx];
       swing(0.2, fx === 'wingbeat' ? 'orb' : 'cone');
       V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: look[0], color2: look[1], dur: look[3], width: look[2], flip: fx === 'rime2' ? true : fx === 'rime1' ? false : (r.swingFlip = !r.swingFlip), tilt: fx === 'rime2' ? 0.4 : 0 });
@@ -96,6 +100,20 @@ export function skillFx(r, ev, world, an, fx) {
         V.iceSpikes({ x, z, to: { x: x + Math.cos(ev.dir) * ev.range, z: z + Math.sin(ev.dir) * ev.range }, n: 16, dur: 1.6 });
         V.emit({ x, y: 1, z, n: 40, frame: F.SNOW, color: 0xffffff, size: 0.3, life: 1.2, speed: 14, dir: ev.dir, cone: ev.angle * 0.5, up: 1, drag: 2 });
         shake(0.5);
+      } else if (fx === 'aegis1') {
+        // a rising sweep: light thrown up off the edge
+        V.emit({ x, y: 0.8, z, n: 16, frame: F.SPARK, color: 0xfff4c8, color2: 0xffb83a, size: 0.3, life: 0.5, speed: 9, dir: ev.dir, cone: ev.angle * 0.5, up: 5, grav: 8, stretch: 1.6 });
+      } else if (fx === 'aegis2') {
+        // a shield-edge cut: a second, crossing arc and a flash of gold
+        V.arc({ x, z, y: 1.3, dir: ev.dir, range: ev.range * 0.9, angle: ev.angle * 0.8, color: 0xffe08a, color2: 0x8a5a10, dur: 0.22, width: 0.35, flip: !r.swingFlip, tilt: -0.5 });
+        V.emit({ x, y: 1.2, z, n: 1, frame: F.GLOW, color: 0xffd36a, size: 3, size1: 4.5, life: 0.18, always: true });
+        shake(0.2);
+      } else if (fx === 'aegis3') {
+        // the great overhead blow: it lands far ahead in a column of light
+        const lx = x + Math.cos(ev.dir) * ev.range * 0.7, lz = z + Math.sin(ev.dir) * ev.range * 0.7;
+        V.impact({ x: lx, z: lz, radius: 3.4, color: 0xffe08a, color2: 0xffb83a, kind: 'rune', dust: true });
+        V.emit({ x: lx, y: 2, z: lz, n: 1, frame: F.GLOW, color: 0xfff4c8, size: 4, size1: 6, life: 0.25, always: true });
+        shake(0.55);
       } else if (fx === 'rime3') {
         V.emit({ x, y: 1, z, n: 18, frame: F.PETAL, color: 0xe8f6ff, color2: 0x9ad8ff, size: 0.25, life: 0.9, speed: 12, dir: ev.dir, cone: 0.3, up: 0.5, drag: 3, spin: 6 });
       } else if (fx === 'rime1' || fx === 'rime2') {
@@ -255,6 +273,12 @@ export function skillFx(r, ev, world, an, fx) {
       }
       return true;
     }
+    case 'wingbeat2':
+      // (1.16) Wingbeat: a sheet of flame from where you were to where you land
+      swing(0.2, 'orb');
+      V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffb040, size: 3, size1: 4, life: 0.25, always: true });
+      if (ev.ex != null) for (let i = 0; i <= 8; i++) { const k = i / 8; V.emit({ x: x + (ev.ex - x) * k, y: 1.2, z: z + (ev.ez - z) * k, n: 3, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.1, size1: 0.2, life: 0.5, speed: 2, up: 1.5 }); }
+      return true;
     case 'draw':
       swing(0.3, 'orb');
       return true;
@@ -373,12 +397,28 @@ export function skillEvent(r, ev, world) {
         const fire = ev.fx === 'phoenixdive';
         V.emit({ x: ev.x, y: 0.5, z: ev.z, n: 20, frame: F.FLAME, color: fire ? 0xffc040 : 0xff4a2a, color2: fire ? 0xff2a08 : 0x400000, size: 0.9, size1: 0.2, life: 0.6, up: 4, speed: 3 });
         V.decal({ x: ev.ex, z: ev.ez, kind: 'rune', size: (ev.radius || 4.5) * 2, color: fire ? 0xffa040 : 0xff3a2a, dur: (ev.dur || 0.4) + 0.2, spin: 4, alpha: 0.7 });
+        if (fire) {
+          // (1.16) the dive: a comet of fire along its arc, feathers shed behind it
+          const d = ev.dur || 0.4;
+          V.every(d, 0.02, (i, t) => { const k = Math.min(1, t / d); const x = ev.x + (ev.ex - ev.x) * k, z = ev.z + (ev.ez - ev.z) * k, y = 0.6 + Math.sin(k * Math.PI) * 3.2; V.emit({ x, y, z, n: 3, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.2, size1: 0.2, life: 0.45, speed: 1.5, up: 0.5 }); if (i % 3 === 0) V.emit({ x, y, z, n: 1, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.5, life: 0.9, speed: 2, up: -1, spin: 4 }); });
+        }
       }
       return true;
     }
     case 'impact':
       if (ev.kind === 'demonleap') { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4.5, color: 0xff5a2a, color2: 0x8a0008, kind: 'crack' }); r.shake = Math.max(r.shake, 0.5); return true; }
-      if (ev.kind === 'phoenixdive') { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 5, color: 0xffb040, color2: 0xff2a08 }); V.emit({ x: ev.x, y: 1, z: ev.z, n: 16, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.5, life: 1, speed: 10, up: 5, drag: 2 }); r.shake = Math.max(r.shake, 0.5); return true; }
+      if (ev.kind === 'phoenixdive') {
+        // (1.16) it lands as a sun: a pillar of flame, a ring of fire racing out, embers raining back down
+        const R = ev.radius || 5;
+        V.impact({ x: ev.x, z: ev.z, radius: R, color: 0xffb040, color2: 0xff2a08 });
+        V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: R * 1.35, color: 0xffd060, dur: 0.6, thick: 0.18 });
+        V.emit({ x: ev.x, y: 0.5, z: ev.z, n: 26, frame: F.FLAME, color: 0xfff0a0, color2: 0xff3a08, size: 1.6, size1: 0.3, life: 0.8, speed: 1.2, up: 9, grav: -2 });
+        V.emit({ x: ev.x, y: 1, z: ev.z, n: 24, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.55, life: 1.3, speed: 12, up: 6, grav: 5, drag: 2, spin: 5 });
+        V.later(0.35, () => V.emit({ x: ev.x, y: 6, z: ev.z, n: 30, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.2, life: 1.2, speed: R * 0.8, up: -1, grav: 4, spread: R * 0.6 }));
+        V.decal({ x: ev.x, z: ev.z, kind: 'scorch', size: R * 2.2, color: 0x401008, dur: 4, alpha: 0.6, additive: false });
+        r.shake = Math.max(r.shake, 0.6);
+        return true;
+      }
       if (ev.kind === 'skyfall' && !ev.seraph) { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4, color: 0xbfe6ff, color2: 0x5a8aff, kind: 'crack' }); r.shake = Math.max(r.shake, 0.45); return false; }
       return false;
     case 'spinTick': {
@@ -492,6 +532,27 @@ export function skillEvent(r, ev, world) {
       V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 18, frame: F.SHARD, color: 0xeaffff, color2: 0x7ad0ff, size: 0.3, life: 0.7, speed: 7, up: 4, grav: 10, spin: 8 });
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 3, color: 0xbfeaff, dur: 0.35 });
       return false;
+    case 'wingBurst': {
+      // (1.16) Wingbeat lands: the wind of the wings throws fire outward in a ring
+      const R = ev.radius || 6;
+      V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: R * 1.1, color: 0xffc060, dur: 0.45, thick: 0.2 });
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; V.emit({ x: ev.x + Math.cos(a), y: 0.9, z: ev.z + Math.sin(a), n: 2, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 0.9, size1: 0.2, life: 0.5, vx: Math.cos(a) * R * 2.2, vz: Math.sin(a) * R * 2.2, drag: 2, stretch: 1.2 }); }
+      V.emit({ x: ev.x, y: 1.4, z: ev.z, n: 1, frame: F.GLOW, color: 0xffd060, size: R * 1.2, size1: R * 1.8, life: 0.25, always: true });
+      V.wings && V.wings({ anchor: () => ({ x: ev.x, y: 1.6, z: ev.z }), alive: (() => { let t = 0; return (dt) => (t += dt || 0.016) < 0.5; })(), scale: 1.4 });
+      r.shake = Math.max(r.shake, 0.35);
+      return true;
+    }
+    case 'featherBurst':
+      // (1.16) a Sunfeather bursts on its enemy
+      V.emit({ x: ev.x, y: 1.1, z: ev.z, n: 1, frame: F.GLOW, color: 0xffc060, size: (ev.radius || 2.5) * 1.4, size1: (ev.radius || 2.5) * 2, life: 0.18, always: true });
+      V.emit({ x: ev.x, y: 1, z: ev.z, n: 8, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 0.7, size1: 0.1, life: 0.45, speed: 5, up: 2 });
+      V.emit({ x: ev.x, y: 1, z: ev.z, n: 3, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.4, life: 0.8, speed: 4, up: 3, grav: 4, spin: 5 });
+      return true;
+    case 'sweetSpot':
+      // (1.16) the sweet spot: a bright star where the blow caught it right
+      V.emit({ x: ev.x, y: 1.4, z: ev.z, n: 1, frame: F.STAR, color: 0xffffff, color2: 0xffd36a, size: 1.4, size1: 0.2, life: 0.35, always: true });
+      V.emit({ x: ev.x, y: 1.4, z: ev.z, n: 10, frame: F.SPARK, color: 0xfff4c8, size: 0.25, life: 0.4, speed: 7, stretch: 1.5 });
+      return true;
     case 'galeFull':
       V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 3.5, color: 0xc8ffe8, dur: 0.5 });
       V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 24, frame: F.LEAF, color: 0xc8ffe8, size: 0.25, life: 0.9, swirl: 7, cx: ev.x, cz: ev.z, spread: 1.5, up: 1.5 });
@@ -528,7 +589,7 @@ function formBurst(r, ev, on) {
     V.demon({ follow: () => r.hero && r.hero.group.position, img: r.demonImg || null });
   }
   if (ev.spec === 'pyromancer') {
-    V.wings({ anchor: () => { const p = r.hero && r.hero.group.position; return p ? { x: p.x, y: p.y + 1.25, z: p.z, rot: r.hero.group.rotation.y + (r.heroTurn || 0) } : null; }, alive: () => !!(r.formNow === 'pyromancer') });
+    if (!(r.phoenix && r.phoenix.ready)) V.wings({ anchor: () => { const p = r.hero && r.hero.group.position; return p ? { x: p.x, y: p.y + 1.25, z: p.z, rot: r.hero.group.rotation.y + (r.heroTurn || 0) } : null; }, alive: () => !!(r.formNow === 'pyromancer') && !r.phoenixOn }); // (1.16) until the Phoenix's body has come
   }
   if (ev.spec === 'sharpshooter') V.dragon({ x: x - 6, z: z - 4, tx: x + 6, tz: z + 4, speed: 30, scale: 0.8, sway: 2, len: 30 });
   void follow;
@@ -546,6 +607,15 @@ function holdMarks(r, world) {
   if (want != null && !r.holdMark) r.holdMark = { id: want, it: V.decal({ x: e.x, z: e.z, kind: 'sigil', size: 2.2 + (e.radius || 0.6) * 1.6, color: 0xffc23a, dur: 9999, spin: 1.6, alpha: 0.9, follow: () => world.enemies.find((o) => o.id === want && !o.dead) || null }) };
   if (on && !r.holdRing) r.holdRing = V.decal({ x: p.x, z: p.z, kind: 'rune', size: ((def && def.range) || 17) * 2, color: 0xff9a30, dur: 9999, alpha: 0.08, spin: 0.15, follow: () => (r.hero ? r.hero.group.position : null) });
   if (!on && r.holdRing) { r.holdRing.end(); r.holdRing = null; }
+  // (1.16) a Whirlwind winding up: a ring at your feet grows to where it will reach, brightening when full
+  if (h && h.type === 'charge' && def && def.charge && r.hero && !p.dead) {
+    const k = Math.min(1, (h.t || 0) / def.charge.maxT);
+    const R = (def.radius || 4) * ((world.mods && world.mods.wRadius) || 1) * (1 + (def.charge.r1 - 1) * k);
+    const g = r.hero.group.position;
+    r.chargeTick = (r.chargeTick || 0) + 1;
+    if (r.chargeTick % 4 === 0) V.ring({ x: g.x, z: g.z, r0: R * 0.96, r1: R, color: k >= 1 ? 0xfff4c8 : 0xffb83a, dur: 0.2, thick: k >= 1 ? 0.06 : 0.035 });
+    if (Math.random() < 0.5) { const a = Math.random() * Math.PI * 2; V.emit({ x: g.x + Math.cos(a) * R, y: 0.4, z: g.z + Math.sin(a) * R, n: 1, frame: F.SPARK, color: 0xffd36a, size: 0.22, life: 0.35, vx: -Math.cos(a) * R * 2, vz: -Math.sin(a) * R * 2, stretch: 2 }); }
+  }
 }
 
 export function formAura(r, world, dt) {
@@ -554,6 +624,7 @@ export function formAura(r, world, dt) {
   if (V && p) holdMarks(r, world);
   const id = p && p.form && p.form.id;
   r.formNow = id || null;
+  if (r.windRing && id !== 'windrunner') { r.windRing.end(); r.windRing = null; } // (1.16)
   if (!V || !id || !r.hero) return;
   const g = r.hero.group.position;
   const q = V.quality;
@@ -563,7 +634,15 @@ export function formAura(r, world, dt) {
     case 'berserker': V.emit({ ...at, n: 1, frame: F.FLAME, color: 0xff4a2a, color2: 0x300000, size: 0.45, life: 0.6, up: 1.8, grav: -0.5 }); if (Math.random() < 0.3) V.emit({ ...at, n: 1, frame: F.SMOKE, smoke: true, color: 0x1a0606, alpha: 0.5, size: 0.6, size1: 1.2, life: 0.9, up: 1 }); break;
     case 'bulwark': V.emit({ ...at, n: 1, frame: F.STAR, color: 0xffe08a, size: 0.18, life: 0.8, up: 1.2 }); break;
     case 'sharpshooter': V.emit({ ...at, n: 1, frame: F.EMBER, color: 0xffc23a, color2: 0xff6a10, size: 0.16, life: 0.9, up: 1.4, speed: 0.4 }); break;
-    case 'windrunner': V.emit({ ...at, n: 1, frame: Math.random() < 0.3 ? F.LEAF : F.WISP, color: 0xc8ffe8, size: 0.3, life: 0.7, swirl: 6, cx: g.x, cz: g.z, vx: rnd(3), vz: rnd(3), up: 0.6, stretch: 1 }); break;
+    case 'windrunner': {
+      // (1.16) she is the wind: a living whirlwind where she stands, leaves and light spun up in it
+      for (let i = 0; i < 3; i++) {
+        const a = Math.random() * Math.PI * 2, rr = 0.4 + Math.random() * 1.4, y = 0.2 + Math.random() * 3.2;
+        V.emit({ x: g.x + Math.cos(a) * rr * (0.4 + y * 0.25), y, z: g.z + Math.sin(a) * rr * (0.4 + y * 0.25), n: 1, frame: i === 0 && Math.random() < 0.4 ? F.LEAF : F.WISP, color: 0xd8fff0, color2: 0x6affc8, size: 0.35 + y * 0.12, life: 0.6, swirl: 9, cx: g.x, cz: g.z, up: 2.2, stretch: 1.4, always: i === 0 });
+      }
+      if (!r.windRing || r.windRing.done) r.windRing = V.decal({ x: g.x, z: g.z, kind: 'rune', size: 5, color: 0x6affc8, dur: 9999, alpha: 0.35, spin: 3, follow: () => (r.hero && world.player.form && world.player.form.id === 'windrunner' ? r.hero.group.position : null) });
+      break;
+    }
     case 'assassin': V.emit({ ...at, n: 1, frame: F.SMOKE, smoke: true, color: 0x140820, alpha: 0.55, size: 0.5, size1: 1.1, life: 0.9, up: 0.8 }); if (Math.random() < 0.4) V.emit({ ...at, n: 1, frame: F.WISP, color: 0xc070ff, size: 0.3, life: 0.6, up: 1 }); break;
     case 'shadowdancer': V.emit({ ...at, n: 1, frame: F.STAR, color: 0xd8e4ff, size: 0.14, life: 0.9, up: 0.6 }); if (Math.random() < 0.3) V.emit({ ...at, n: 1, frame: F.SMOKE, smoke: true, color: 0x0a0818, alpha: 0.45, size: 0.5, size1: 1, life: 0.8, up: 0.6 }); break;
     case 'pyromancer': V.emit({ ...at, n: 1, frame: F.FLAME, color: 0xffc040, color2: 0xff2a08, size: 0.5, life: 0.5, up: 2 }); break;

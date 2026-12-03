@@ -23,6 +23,7 @@
 //   transform enter the form
 //   cyclone   a storm at the cursor that pulls and cuts; a finale
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+import { CONFIG } from '../config.js';
 
 const TAU = Math.PI * 2;
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
@@ -56,12 +57,15 @@ export const FORMS = {
   },
   bulwark: {
     name: 'Aegis', look: 'form_bulwark', dur: 12,
-    blurb: 'Hold the Line raises the Aegis: radiant plate, a shield that answers blows with blows.',
+    blurb: 'Hold the Line raises the Aegis for 12 seconds: radiant plate, a three-blow combo on Q, Whirlwind fully wound the moment you press it, a charge that stuns even bosses, and Judgment to end it.',
     kit: {
-      q: { key: 'Q', name: 'Shield Bash', type: 'arc', icon: 'shield_bash', fx: 'bash', unlock: 1, cd: 3, range: 4, angle: 1.8, stun: 0.8, dmg: ad(2.4, 30, 9),
-        desc: 'Bash everything in front of you with your shield (4 m): normal enemies are stunned for 0.8 s, bosses stagger.' },
-      e: { key: 'E', name: 'Aegis Charge', type: 'dash', icon: 'aegis_charge', fx2: 'aegischarge', unlock: 3, cd: 5, range: 9, minRange: 3, duration: 0.26, width: 2.6, dmg: ad(1.9, 24, 7),
-        desc: 'Charge 9 m behind your shield, hitting everything you run through. Nothing can hit you mid-charge.' },
+      q: { key: 'Q', name: 'Dawnbreaker', type: 'combo', icon: 'shield_bash', unlock: 1, cd: 2.6, step: 0.34, reset: 2.2, stun: 0.5,
+        steps: [{ range: 6.5, angle: 2.6, fx: 'aegis1' }, { range: 7, angle: 2.0, fx: 'aegis2', mult: 1.35 }, { range: 8.5, angle: 1.1, fx: 'aegis3', mult: 2.1 }],
+        sweet: { from: 0.65, mult: 0.6 },
+        dmg: ad(3.0, 36, 11),
+        desc: 'Three blows, Q after Q: a rising sweep, a shield-edge cut, then a great overhead blow that lands far ahead (the last two hit 35% and 110% harder). Each strikes harder at the end of its reach: enemies in the outer third take 60% more (the sweet spot). Normal enemies are stunned for a moment, bosses stagger.' },
+      e: { key: 'E', name: 'Aegis Charge', type: 'dash', icon: 'aegis_charge', fx2: 'aegischarge', unlock: 3, cd: 1, range: 9, minRange: 3, duration: 0.26, width: 2.6, stunAll: 1, dmg: ad(1.9, 24, 7),
+        desc: 'Charge 9 m behind your shield, hitting everything you run through and stunning it for 1 second, bosses too. Nothing can hit you mid-charge. 1 second cooldown.' },
       r: { key: 'R', name: 'Judgment', type: 'nova2', icon: 'judgment', fx: 'judgment', unlock: 6, cd: 1, radius: 8.5, stun: 1.2, finale: true, dmg: ad(6.5, 90, 22),
         desc: 'Bring the Aegis down: a column of light hits everything within 8.5 m and stuns it for 1.2 s (bosses stagger hard). Ends the Aegis.' },
     },
@@ -81,15 +85,15 @@ export const FORMS = {
     },
   },
   windrunner: {
-    name: 'Stormborne', look: 'form_windrunner', dur: 12,
-    blurb: 'Every arrow that lands fills the Gale. Full, R calls the storm: she rides it, and it shoots with her.',
+    name: 'Stormborne', look: 'form_windrunner', dur: 12, ms: 0.25,
+    // (1.16) she becomes the wind: untouchable, no skills, and arrows fall on everything near (wind below)
+    wind: { every: 0.1, range: 38, targets: 6, dmg: ad(0.42, 5, 1.6) },
+    blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, her skills fall quiet, and arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots).',
     kit: {
-      q: { key: 'Q', name: 'Gale Hop', type: 'dash', icon: 'gale_hop', unlock: 1, cd: 2.4, range: 5, minRange: 3, duration: 0.14, width: 0, quick: { shots: 5, time: 3, mult: 1.8 }, dmg: () => 0,
-        desc: 'Hop toward your cursor; your next 5 basic attacks within 3 seconds leave the string at once, for 80% more, gusts that blow through every enemy in their path.' },
-      w: { key: 'W', name: 'Tempest Volley', type: 'fan', icon: 'tempest', fx: 'tempest', unlock: 2, cd: 5, range: 15, count: 9, spread: 1.3, speed: 42, pierce: 3, radius: 0.7, dmg: ad(1.05, 12, 4),
-        desc: 'Loose 9 arrows of wind in a fan toward your cursor; each flies through up to 3 enemies.' },
-      r: { key: 'R', name: 'Cyclone', type: 'cyclone', icon: 'cyclone', fx: 'cyclone', unlock: 6, cd: 1, range: 14, radius: 5.5, duration: 4, tick: 0.25, pull: 6, finale: true, dmg: ad(0.7, 8, 2.5),
-        desc: 'Set a cyclone down at your cursor for 4 seconds: it drags everything within 5.5 m to its eye and cuts it 4 times a second. Ends Stormborne.' },
+      q: { key: 'Q', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
+      w: { key: 'W', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
+      e: { key: 'E', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
+      r: { key: 'R', name: 'Stormborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. It ends when the storm does.' },
     },
   },
   // -------------------------------------------------------------------- Rogue
@@ -122,12 +126,12 @@ export const FORMS = {
     name: 'Phoenix', look: 'form_pyromancer', dur: 12, ms: 0.3,
     blurb: 'Reborn in fire: wings of flame, 30% faster, and four skills that set the world alight.',
     kit: {
-      q: { key: 'Q', name: 'Sunfeathers', type: 'fan', icon: 'sunfeathers', fx: 'feathers', unlock: 1, cd: 1.5, range: 15, count: 5, spread: 0.9, speed: 46, radius: 0.7, burn: 2, dmg: ad(0.5, 6, 2), // each
-        desc: 'Loose a fan of 5 burning feathers toward your cursor; each sets 2 burns.' },
+      q: { key: 'Q', name: 'Sunfeathers', type: 'fan', icon: 'sunfeathers', fx: 'feathers', unlock: 1, cd: 1.5, range: 16, count: 6, spread: 1.6, speed: 34, radius: 0.7, burn: 2, seekEach: 9, splash: 2.6, splashMult: 0.6, dmg: ad(0.55, 7, 2.2), // each
+        desc: 'Loose 6 burning feathers: they fan out, then each turns onto a different enemy near your cursor and bursts on it (2.6 m, 60% to the others), setting 2 burns.' },
       w: { key: 'W', name: 'Skyfall Dive', type: 'leap', icon: 'phoenix_dive', fx2: 'phoenixdive', unlock: 2, cd: 5, range: 11, radius: 5.2, duration: 0.4, burnLand: 4, dmg: ad(3.2, 40, 12),
         desc: 'Dive 11 m onto your cursor and burst on landing: everything within 5.2 m is hit and gets 4 burns.' },
-      e: { key: 'E', name: 'Wingbeat', type: 'arc', icon: 'wingbeat', fx: 'wingbeat', unlock: 3, cd: 4, range: 7.5, angle: 1.9, knock: 9, burn: 3, dmg: ad(1.9, 22, 7),
-        desc: 'One beat of your wings: a wave of fire 7.5 m in front of you, throwing enemies back and setting 3 burns.' },
+      e: { key: 'E', name: 'Wingbeat', type: 'blinkTo', icon: 'wingbeat', fx: 'wingbeat2', unlock: 3, cd: 3, range: 8, minRange: 4, wingBurst: { radius: 6, knock: 8, burn: 3 }, trailFire: { life: 3, width: 1.8, burn: 2 }, dmg: ad(2.0, 24, 7.5),
+        desc: 'One great beat of your wings carries you 8 m toward your cursor in a sheet of flame, leaving fire where you flew (3 s). Where you land, the wind of your wings blasts everything within 6 m away and sets 3 burns.' },
       r: { key: 'R', name: 'Rebirth Nova', type: 'nova2', icon: 'rebirth_nova', fx: 'rebirth', unlock: 6, cd: 1, radius: 9.5, finale: true, detonate: 1.5, dmg: ad(5, 70, 18),
         desc: 'Burst into a nova 9.5 m round you, and every burn on everything it hits goes off at once, for 150% of what it had left to burn. Ends the Phoenix.' },
     },
@@ -227,9 +231,30 @@ export const formMethods = {
         if (p.form.t <= 0) this.leaveForm('time');
       }
     }
+    if (p.form && p.form.id === 'windrunner') this.stepWind(dt);
     if (p.hold) this.stepHold(dt);
     if (p.requiem) this.stepRequiem(dt);
     if (p.verdict) this.stepVerdict(dt);
+  },
+
+  /** (1.16) The Stormborne: she is the wind (untouchable, no attacks of her own), and arrows fall on all near. */
+  stepWind(dt) {
+    const p = this.player;
+    const W = FORMS.windrunner.wind;
+    p.hideT = Math.max(p.hideT || 0, 0.15);
+    p.attackCd = Math.max(p.attackCd, 0.2);
+    p.windT = (p.windT || 0) + dt;
+    if (p.windT < W.every) return;
+    p.windT -= W.every;
+    const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= W.range + e.radius)
+      .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z)).slice(0, W.targets);
+    if (!near.length) return;
+    const m = this.mods;
+    // an arrow's weight: the wind's own, with the R's ranks, as fast as she shoots (two attacks a second is the measure)
+    const rank = p.ranks.r || 1;
+    const d = W.dmg(p.stats, p.level) * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * Math.max(0.5, p.stats.as / 2) * (m.rDmg ?? 1);
+    for (const e of near) this.hitEnemy(e, d, { source: 'r' });
+    this.emit('galeRain', { pts: near.map((e) => [Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10, 1]), wind: true });
   },
 
   /** The hits of a sweep in front of a point: everything within range and angle. */
@@ -242,7 +267,12 @@ export const formMethods = {
       if (angle < TAU - 0.01 && d > e.radius + 0.6 && angGap(dAtan2(e.z - z, e.x - x), a) > angle / 2) continue;
       hit.push(e);
     }
-    for (const e of hit) this.applyHit2(e, dmg * (opts.mult || 1), slot, def, x, z);
+    for (const e of hit) {
+      // (1.16) a sweet spot: the outer part of the swing hits harder
+      const sweet = def.sweet && dist(e.x, e.z, x, z) - e.radius * 0.5 >= range * def.sweet.from;
+      if (sweet) this.emit('sweetSpot', { id: e.id, x: e.x, z: e.z });
+      this.applyHit2(e, dmg * (opts.mult || 1) * (sweet ? 1 + def.sweet.mult : 1), slot, def, x, z);
+    }
     return hit;
   },
   /** One of the 1.14 skills lands on an enemy: damage, then what the skill adds (burns, frost, stun, push). */
@@ -329,7 +359,18 @@ export const formMethods = {
       const t = this.enemyById(pr.targetId);
       if (t && !t.dead) {
         const d = dist(t.x, t.z, pr.x, pr.z);
-        if (d > 0.05) {
+        if (pr.curve > 0) {
+          // (1.16) it flies out on its own line first, then turns onto its enemy (a feather's curve)
+          pr.curveT = (pr.curveT || 0) + dt;
+          if (pr.curveT > pr.curve && d > 0.05) {
+            const want = dAtan2(t.z - pr.z, t.x - pr.x), cur = dAtan2(pr.vz, pr.vx);
+            let df = want - cur;
+            df = dAtan2(dSin(df), dCos(df));
+            const step = Math.sign(df) * Math.min(Math.abs(df), 11 * dt + (pr.curveT > pr.curve + 0.5 ? 1 : 0));
+            pr.vx = dCos(cur + step) * pr.speed;
+            pr.vz = dSin(cur + step) * pr.speed;
+          }
+        } else if (d > 0.05) {
           pr.vx = ((t.x - pr.x) / d) * pr.speed;
           pr.vz = ((t.z - pr.z) / d) * pr.speed;
         }
@@ -353,6 +394,12 @@ export const formMethods = {
       if (dist(pr.x, pr.z, e.x, e.z) > pr.radius + e.radius) continue;
       pr.struck.add(e.id);
       this.applyHit2(e, pr.dmg, pr.slot, pr.def, pr.x - pr.vx * 0.05, pr.z - pr.vz * 0.05);
+      if (pr.def.splash > 0) {
+        // (1.16) Sunfeathers: each bursts on what it hits
+        const sd = Object.assign({}, pr.def, { splash: 0 });
+        for (const o of this.enemies) if (o !== e && !o.dead && o.state !== 'spawn' && dist(o.x, o.z, e.x, e.z) <= pr.def.splash + o.radius) this.applyHit2(o, pr.dmg * (pr.def.splashMult || 0.5), pr.slot, sd, e.x, e.z);
+        this.emit('featherBurst', { x: e.x, z: e.z, radius: pr.def.splash });
+      }
       if (pr.onHit) this.shotHit(pr, e);
       if (!pr.boomerang && pr.struck.size >= pr.pierce) {
         pr.dead = true;
@@ -386,10 +433,16 @@ export const formMethods = {
     const p = this.player;
     const h = p.hold;
     const def = this.kit[h.slot];
-    if (!def || def.type !== h.type || p.dead) { this.endHold(false); return; }
+    if (!def || (h.type === 'charge' ? !def.charge : def.type !== h.type) || p.dead) { this.endHold(false); return; }
     h.t += dt;
     p.attackCd = Math.max(p.attackCd, 0.15);
     if (h.t - (h.lastAim || 0) > 0.6) { this.endHold(true); return; } // nobody holding the key any more (a tap, a bot, a dropped connection): it lets go
+    if (h.type === 'charge') {
+      // (1.16) winding up: full at maxT; held well past it, it goes by itself
+      const C = def.charge || { maxT: 1 };
+      if (h.t >= C.maxT + 1.2) this.endHold(true);
+      return;
+    }
     if (h.type === 'stream') {
       h.next -= dt;
       const aim = h.aim;
@@ -425,6 +478,13 @@ export const formMethods = {
     p.hold = null;
     const def = this.kit[h.slot];
     if (h.type === 'stream') this.emit('streamEnd', { x: p.x, z: p.z });
+    if (h.type === 'charge' && def && def.charge && fire) {
+      // (1.16) let go: the wound-up Whirlwind, as big and as hard as the wind-up
+      const k = clamp(h.t / def.charge.maxT, 0, 1);
+      this.charging = { mult: 1 + def.charge.mult * k, scale: 1 + (def.charge.r1 - 1) * k, k };
+      try { this.castAbility(h.slot, h.aim.x, h.aim.z); } finally { this.charging = null; }
+      return;
+    }
     if (h.type === 'draw' && def && h.pts.length < 2) {
       // a quick tap draws a straight line from you toward the cursor
       const a = dAtan2(h.aim.z - p.z, h.aim.x - p.x);
@@ -555,9 +615,12 @@ export const formMethods = {
         for (const f of from) {
           const fa = f.self ? ta : seek ? dAtan2(seek.z - f.z, seek.x - f.x) : ta;
           if (!f.self) f.facing = fa;
+          // (1.16) seekEach: the feathers fan out, then each turns onto a different enemy near the cursor
+          const picks = def.seekEach ? this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && dist(o.x, o.z, x, z) <= def.seekEach && dist(o.x, o.z, p.x, p.z) <= range + 2).sort((u, v) => dist(u.x, u.z, x, z) - dist(v.x, v.z, x, z)) : [];
           for (let i = 0; i < def.count; i++) {
             const k = def.count > 1 ? i / (def.count - 1) - 0.5 : 0;
-            this.shot2(f, fa + k * def.spread, def, f.self ? dmg : dmg * 0.6, slot, { targetId: seek && Math.abs(k) < 0.01 ? seek.id : null });
+            const tgt = picks.length ? picks[i % picks.length] : null;
+            this.shot2(f, fa + k * def.spread, def, f.self ? dmg : dmg * 0.6, slot, { targetId: tgt ? tgt.id : seek && Math.abs(k) < 0.01 ? seek.id : null, curve: def.seekEach ? 0.16 : 0, ...(def.seekEach ? { life: (range / (def.speed || 40)) * 2.4 } : {}) });
           }
         }
         this.emit('cast', { slot, fx: def.fx || 'fan', x: p.x, z: p.z, dir: ta, count: def.count, spread: def.spread, range });
@@ -576,6 +639,13 @@ export const formMethods = {
           this.zones = this.zones.filter((zz) => !(zz.line && zz.slot === slot && (zz.pid ?? this.cur.pid) === this.cur.pid)); // one trail at a time
           this.zones.push({ x: fx, z: fz, radius: 0, segs: [[fx, fz, to.x, to.z]], width: def.trailFire.width || 1.6, left: def.trailFire.life, dur: def.trailFire.life, next: 0, tick: 0.5, dmg: dmg, burn: def.trailFire.burn || 2, exact: true, slow: 0, slowDur: 0, slot, fire: true, line: true });
           this.emit('fireLine', { pts: [{ x: fx, z: fz }, { x: to.x, z: to.z }], life: def.trailFire.life, width: def.trailFire.width || 1.6 });
+        }
+        if (def.wingBurst) {
+          // (1.16) Wingbeat: where you land, the wind of your wings throws them back, burning
+          const B = def.wingBurst;
+          const hitDef = Object.assign({}, def, { knock: B.knock, burn: B.burn });
+          for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, to.x, to.z) <= B.radius + e.radius) this.applyHit2(e, dmg, slot, hitDef, to.x, to.z);
+          this.emit('wingBurst', { x: to.x, z: to.z, radius: B.radius, dir: a });
         }
         if (def.decoy) {
           this.delayed.push({ t: def.decoy.delay, kind: 'decoyBurst', pid: this.cur.pid, x: fx, z: fz, r: def.decoy.radius, dmg, slot, frost: (def.decoy.frost || 0) + Math.max(0, (m.moteFrost || 1) - 1) }); // (Frostwalkers)

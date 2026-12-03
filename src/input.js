@@ -436,7 +436,7 @@ export class Input {
       if (kdef && kdef.hold && !kdef.passive) {
         // (1.14) a held skill (Dragonfire, Line of Fire): it starts now, follows the mouse, and stops when the key comes up
         const g0 = this.ground() || { x: world.player.x, z: world.player.z };
-        world.command({ type: 'cast', slot: key, x: g0.x, z: g0.z });
+        world.command({ type: 'cast', slot: key, x: g0.x, z: g0.z, hold: true });
         this.holdCast = { slot: key, next: 0 };
         return;
       }

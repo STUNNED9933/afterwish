@@ -31,6 +31,7 @@ import { COMPANION_BY_ID, companionOf } from '../sim/companions.js'; // (1.9.8)
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
 import { Vfx } from './vfx.js'; // (1.14) real skill effects
+import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
@@ -405,7 +406,7 @@ export class Renderer {
    * map.obstacles, the same list the simulation uses to stop you walking through it.
    */
   setMap(map) {
-    if (this.vfx) { this.vfx.reset(); this.holdMark = this.holdRing = null; } // (1.14.2) no effect follows you to the next map
+    if (this.vfx) { this.vfx.reset(); this.holdMark = this.holdRing = this.windRing = null; } // (1.14.2) no effect follows you to the next map
     this.villageCtx = null; // (0.91) the day's life of the keep (benches, who is where)
     this.heroLife = new Map();
     for (const b of this.benchViews || []) this.disposeGroup(b);
@@ -2505,6 +2506,7 @@ export class Renderer {
         // Warrior abilities send no fx name, so fall back on the slot.
         const fx = ev.fx || { q: 'cone', w: 'nova', e: 'dash', r: 'leap' }[ev.slot];
         if (fx !== 'cone' && !ev.noMove && !ev.echo) an.move = fx; // a skill with its own animation (0.96: a shade's copy moves the shade, not you) (rigged.js moves; noMove: the shot that ends a channel, already animated)
+        if (this.phoenix && this.formNow === 'pyromancer') this.phoenix.flap(); // (1.16) a great wingbeat with every skill
         if (this.vfx && skillFx(this, ev, world, an, fx)) break; // (1.14) drawn with real effects
         if (fx === 'cone') {
           an.swing = 0;
@@ -4825,7 +4827,14 @@ export class Renderer {
     this.lastHeroPos = { x: world.player.x, z: world.player.z };
     this.heroSpec = world.player.form ? world.player.form.id : world.player.spec; // (1.14) whose colours the skills wear
     const heroPos = this.syncHero(world, alpha, dt);
-    if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict); // (1.14) melted into the shadow
+    {
+      // (1.16) the Phoenix: the hero becomes the bird (once its model has come)
+      const pf = !!(world.player.form && world.player.form.id === 'pyromancer' && !world.player.dead);
+      if (pf && !this.phoenix) this.phoenix = new PhoenixBody(this.scene);
+      if (this.phoenix) this.phoenix.update(dt, pf, this.hero && this.hero.group.position, this.hero && this.hero.group.rotation.y, !!world.player.moving);
+      this.phoenixOn = pf && !!(this.phoenix && this.phoenix.ready);
+    }
+    if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict || (world.player.form && world.player.form.id === 'windrunner') || this.phoenixOn); // (1.14) melted into the shadow; (1.16) or become the wind, or the Phoenix
     this.syncAllies(world, alpha, dt);
     {
       // (1.9) stickers over heads: yours and every other player's here

@@ -931,7 +931,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       for (const t of SPECS[id].talents) save.talents[t.id] = t.max; // a level 75 hero with a level 100 tree: the most a tree can do
       const o = farm({ cls, map: 'spire', level: 75, minutes: 3, rarity: 2, parrySkill: 0.6, save });
       out.push(`${SPECS[id].name} ${o.kills}`);
-      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 3) ok = false; // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass)
+      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 3.3) ok = false; // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass; 1.16: 3.3x, the Bulwark's 9 m Cleave clears packs)
     }
     check(`talents: ${cls} subclasses help without breaking the game (kills in 3 minutes)`, ok, out.join(', '));
   }
@@ -1180,6 +1180,38 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     dummy(w2, 2); const hp2 = p2.hp;
     w2.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w2.runCommands();
     check('Bulwark pays nothing for Cleave', p2.hp === hp2);
+  }
+  // (1.16) Bulwark: Cleave reaches 9 m; Whirlwind winds up while held; the Aegis: Dawnbreaker, instant full Whirlwind, Aegis Charge stuns bosses
+  {
+    const { w, p } = setup('warrior', 'bulwark');
+    p.autoAttack = false;
+    const far = dummy(w, 8);
+    w.command({ type: 'cast', slot: 'q', x: 8, z: 0 }); w.runCommands();
+    check('Bulwark (1.16): Cleave reaches 9 m', far.hp < far.maxHp);
+    w.enemies = [];
+    const out = dummy(w, 0, 7.5);
+    p.cd.w = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'w', x: 0, z: 0, hold: true }); w.runCommands();
+    const held = !!p.hold && p.hold.type === 'charge' && p.cd.w === 0;
+    for (let t = 0; t < 1.3; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: 0, z: 0 }); w.step(CONFIG.TICK); }
+    const before = out.hp;
+    w.command({ type: 'castUp', slot: 'w', x: 0, z: 0 }); w.runCommands();
+    check('Bulwark (1.16): Whirlwind held winds up, and let go fully wound it reaches 7.5 m (twice as far)', held && out.hp < before && p.cd.w > 0 && !p.hold, `${held} ${before - out.hp}`);
+    w.enterForm('bulwark');
+    p.cd.w = 0; p.castLock = 0; const o2 = out.hp;
+    w.command({ type: 'cast', slot: 'w', x: 0, z: 0, hold: true }); w.runCommands();
+    check('Bulwark (1.16): in the Aegis, Whirlwind comes fully wound at once', !p.hold && out.hp < o2 && p.cd.w > 0);
+    check('...Q is Dawnbreaker (a three-blow combo) and Aegis Charge stuns bosses on a 1 s cooldown', w.kit.q.type === 'combo' && w.kit.q.steps.length === 3 && w.kit.e.stunAll === 1 && w.kit.e.cd === 1);
+    w.enemies = [];
+    const near = dummy(w, 2.5), tip = dummy(w, 6, 0.3);
+    p.x = p.px = 0; p.z = p.pz = 0; p.cd.q = 0; p.castLock = 0; p.combo = null; p.stats.crit = 0;
+    w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+    check('...and a Dawnbreaker blow hits harder at the end of its reach (the sweet spot)', (tip.maxHp - tip.hp) > (near.maxHp - near.hp) * 1.4, `${Math.round(near.maxHp - near.hp)} vs ${Math.round(tip.maxHp - tip.hp)}`);
+    const boss = w.spawnEnemy('boss', { x: 5, z: 0, level: p.level }); boss.x = boss.px = 5; boss.z = boss.pz = 0; boss.hp = boss.maxHp = 1e12; boss.state = 'recover'; boss.t = 999;
+    p.cd.e = 0; p.castLock = 0; p.dash = null;
+    w.command({ type: 'cast', slot: 'e', x: 9, z: 0 }); w.runCommands();
+    for (let i = 0; i < 20; i++) w.step(CONFIG.TICK);
+    check('...Aegis Charge stuns a boss it runs through', boss.state === 'stunned' || boss.stunT > 0, boss.state);
   }
   // Bulwark: The Warden's Call, Gravity Well, Shield Wall, Bastion
   {
@@ -1892,18 +1924,15 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       check('Deadeye: the 2nd is Marked, the 3rd Pinned, the 4th Splinters onto its neighbours', line[1].vulnT > 0 && line[2].state === 'stunned' && got(side) > 0);
     }
   }
-  // Windrunner (0.42): Skirmish Step
+  // Windrunner (1.16): Skirmisher, a passive Q: every basic attack is a gust
   {
     const { w, p } = setup('archer', 'windrunner');
-    check('Windrunner: Q is Skirmish Step', w.kit.q.name === 'Skirmish Step');
+    check('Windrunner (1.16): Q is Skirmisher, a passive (nothing to keep up)', w.kit.q.name === 'Skirmisher' && w.kit.q.passive && w.mods.alwaysGust === 1.3);
     const e = dummy(w, 7);
-    p.cd.q = 0;
-    cast(w, 'q', -4, 0);
-    run(w, 0.25);
-    check('Skirmish Step: a short hop, and three quick shots ready', p.x < -1.5 && p.quickShots === 3, `${p.x.toFixed(1)}, ${p.quickShots}`);
     w.command({ type: 'attack', id: e.id }); w.runCommands();
-    run(w, 0.6);
-    check('Skirmish Step: all three leave almost at once', p.quickShots === 0 && w.projectiles.filter((pr) => pr.gale).length + w.events.filter((ev) => ev.type === 'damage' && ev.id === e.id).length >= 3);
+    run(w, 1.2);
+    check('Skirmisher: her basic attacks are gusts', w.projectiles.filter((pr) => pr.gale && pr.basic).length + w.events.filter((ev) => ev.type === 'damage' && ev.id === e.id).length >= 1 && w.projectiles.filter((pr) => pr.basic && !pr.shade && !pr.noTail).every((pr) => pr.gale));
+    check('Windrunner (1.16): Evasive Roll every 4.5 s, and haste can bring it to half a second', w.kit.e.cd === 4.5 && (() => { p.stats.haste = 5000; return Math.abs(w.abilityCooldown('e') - 0.5) < 1e-9; })(), String(w.abilityCooldown('e')));
   }
   // Reflective (0.42): crack the mirror
   {
@@ -5639,15 +5668,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const e = w.enemies.find((o) => !o.dead && !o.def.boss && o.state !== 'spawn');
   e.hp = e.maxHp = 1e9;
   p.x = p.px = e.x + 8; p.z = p.pz = e.z;
-  p.cd.q = 0; w.events = [];
-  w.command({ type: 'cast', slot: 'q', x: e.x - 20, z: e.z });
-  let dashes = 0, was = false, most = 0, gusts = 0;
-  for (let i = 0; i < 60; i++) {
-    p.hp = p.stats.maxHp; w.step(CONFIG.TICK);
-    if (p.dash && !was) dashes++; was = !!p.dash; most = Math.max(most, p.quickShots || 0);
-    gusts += w.projectiles.filter((pr) => pr.gale && !pr.counted && (pr.counted = true)).length;
-  }
-  check('...with Umbra Gemina, Skirmish Step hops once, and the shadow\'s copy gives more shots, harder, instead of a second hop', dashes === 1 && gusts >= 5 && p.quickMult > 1.5, `${dashes} hops, ${gusts} gusts (most ${most}) x${p.quickMult}`);
+  check('...(1.16) the Windrunner\'s Q is a passive now: nothing to press, so nothing for Umbra Gemina to copy', w.kit.q.passive === true);
   // the shadow's arrow carries Hurricane's and Crosswind's arrows in its damage
   p.quickShots = 0;
   w.projectiles = [];

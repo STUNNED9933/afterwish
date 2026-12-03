@@ -1323,7 +1323,9 @@ export class World {
           p.atkWind = 0;
           break;
         case 'cast':
+          this.castHeld = !!c.hold; // (1.16) pressed and held from the keys (a charged skill winds up; a bot's cast goes at once)
           this.castAbility(c.slot, c.x, c.z);
+          this.castHeld = false;
           break;
         case 'aim':
           // (1.14) where a held skill points now (Dragonfire, Line of Fire)
@@ -1632,7 +1634,7 @@ export class World {
   /** Cooldown in seconds after ranks, augments and ability haste. */
   abilityCooldown(slot) {
     const raw = this.rawCooldown(slot);
-    const floor = this.overflowFloor();
+    const floor = this.kit[slot].cdFloor ?? this.overflowFloor(); // (1.16) a skill can have its own (the Windrunner's roll: 0.5 s)
     return floor > 0 && this.kit[slot].cd > floor ? Math.max(floor, raw) : raw;
   }
 
@@ -1679,7 +1681,7 @@ export class World {
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
     const rank = def.borrowed ? p.ranks.q || 1 : p.ranks[slot] || 1;
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
-    return (this.recasting || 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * this.overflowMult(slot);
+    return (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * this.overflowMult(slot);
   }
 
   /**
@@ -2411,12 +2413,12 @@ export class World {
     // Steady Aim: every third shot gets +100% crit chance; anything over 100% becomes crit damage.
     const critBonus = this.cls === 'archer' && !p.possess && p.swingCount % this.mods.critEvery === 0 ? 100 : 0;
     const forceCrit = false;
-    let gale = false;
+    let gale = false, galeMult = p.quickMult || 1.25;
     if (p.quickShots > 0 && dmgOverride === null) {
       // Skirmish Step's shots are gusts: harder, and no mirror turns them back (0.42)
       p.quickShots--;
       gale = true;
-    }
+    } else if (this.mods.alwaysGust > 0 && dmgOverride === null) { gale = true; galeMult = this.mods.alwaysGust; } // (1.16) the Windrunner's Skirmisher: every shot a gust
     let mainShot = null; // (0.81.5) what Crosswind and Hurricane fold into
     if (b.shot) {
       const a = dAtan2(target.z - p.z, target.x - p.x);
@@ -2424,7 +2426,7 @@ export class World {
         id: this.nextId++, owner: 'player', kind: b.shot, basic: true, gale, targetId: target.id, forceCrit, critBonus, pierce: gale || (critBonus > 0 && this.mods.steadyPierce) ? [] : null,
         x: p.x + dCos(a) * 0.7, z: p.z + dSin(a) * 0.7, px: p.x, pz: p.z,
         vx: dCos(a) * b.speed, vz: dSin(a) * b.speed, speed: b.speed,
-        radius: 0.3, dmg: gale ? dmg * (p.quickMult || 1.25) : dmg, parryable: false, reflected: false, life: 1.2, dead: false,
+        radius: 0.3, dmg: gale ? dmg * galeMult : dmg, parryable: false, reflected: false, life: 1.2, dead: false,
       });
     } else if (this.bloodReach()) {
       // (0.60.2) Crimson Reach: a Bloodied Berserker's swing flies on as a red crescent, cutting all in its
@@ -2470,7 +2472,7 @@ export class World {
           const a3 = dAtan2(target.z - sz, target.x - sx);
           // (0.81.4) a Windrunner's shadow looses everything her bow does, as one heavier arrow: Hurricane's
           // and Crosswind's extra arrows are folded into its damage, not flown (fewer arrows in the air)
-          const more = (1 + this.windExtras()) * (gale ? p.quickMult || 1.25 : 1); // (and a Skirmish Step shot's strength)
+          const more = (1 + this.windExtras()) * (gale ? galeMult : 1); // (and a Skirmish Step shot's strength)
           this.projectiles.push({ id: this.nextId++, owner: 'player', kind: b.shot, basic: true, noTail: true, targetId: target.id, critBonus: 0, shade: true, x: sx, z: sz, px: sx, pz: sz, vx: dCos(a3) * b.speed, vz: dSin(a3) * b.speed, speed: b.speed, radius: more > 1 ? 0.4 : 0.3, dmg: dmg * m2.shadeEcho * more, parryable: false, reflected: false, life: 1.2, dead: false, volley: more > 1.5 ? 2 : undefined });
         } else this.hitEnemy(target, dmg * m2.shadeEcho, { source: 'shade' });
         this.emit('shadowSlash', { x: sx, z: sz, tx: target.x, tz: target.z, veil: true });
@@ -2653,6 +2655,14 @@ export class World {
       }
     }
     if (!def || def.passive || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.dash || p.leap || p.castLock > 0.05 || p.channel || (p.sealT > 0 && p.sealSlot === slot)) return; // (0.60.2) a passive is never cast
+    if (def.charge && !this.charging && (this.castHeld || (p.form && p.form.id === 'bulwark'))) {
+      // (1.16) a charged skill (the Bulwark's Whirlwind): held, it winds up; let go and it goes, bigger the longer you held.
+      // In the Aegis it comes fully wound at once.
+      if (p.form && p.form.id === 'bulwark') { this.charging = { mult: 1 + def.charge.mult, scale: def.charge.r1, k: 1 }; try { this.castAbility(slot, x, z); } finally { this.charging = null; } return; }
+      p.hold = { slot, type: 'charge', t: 0, lastAim: 0, next: 0, aim: { x, z }, dmg: 0, pts: [], len: 0 };
+      this.emit('chargeStart', { slot, x: p.x, z: p.z, maxT: def.charge.maxT });
+      return;
+    }
     let a = dAtan2(z - p.z, x - p.x);
     if (!Number.isFinite(a)) a = p.facing;
     const d = dist(x, z, p.x, p.z);
@@ -2661,7 +2671,7 @@ export class World {
     const reach = slot === 'q' || slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] : 1; // (0.60.2) Crimson Reach
     const oath = this.oathOf(); // (0.70) Blood Oath
     const range = (def.range || 0) * (m[slot + 'Range'] || 1) * reach * (oath && oath.range && slot === 'q' ? oath.range : 1);
-    let radius = (def.radius || 0) * (m[slot + "Radius"] || 1) * reach;
+    let radius = (def.radius || 0) * (m[slot + "Radius"] || 1) * reach * (this.charging ? this.charging.scale : 1); // (1.16) a charged Whirlwind reaches further
 
     // Single-target abilities need someone to hit before they go on cooldown.
     let target = null;
@@ -2783,7 +2793,7 @@ export class World {
         if (slot === 'e' && m.shadowStep) this.addShadow('e', p.x, p.z, a);
         if (def.veil) this.addShadow(slot, p.x, p.z, a); // Veilstep leaves one too
         if (def.hide > 0) p.hideT = Math.max(p.hideT || 0, def.duration + def.hide); // (1.14) Death's Stride
-        p.dash = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: false, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null };
+        p.dash = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: false, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null, stunAll: def.stunAll || 0 };
         if (def.wake) {
           // (0.98) Radiant Wake: light left along the glide burns what stands in it, again and again
           const W = def.wake;
@@ -4147,6 +4157,7 @@ export class World {
           ds.hit.add(e.id);
           this.hitEnemy(e, ds.dmg, { source: ds.slot });
           if (ds.frost > 0 && !e.dead) this.addFrost(e, ds.frost); // (1.14) Snowfall Waltz
+          if (ds.stunAll > 0 && !e.dead && !e.def.dummy) this.stun(e, ds.stunAll); // (1.16) Aegis Charge: a boss too
         }
       }
       if (ds.deflect) this.deflectAround(p.x, p.z, Math.max(2.4, ds.width)); // (1.14) and it turns shots back
@@ -12556,8 +12567,9 @@ export class World {
     if (e.lightShield) return; // (1.11.8) Her light (ready for Act IV): shielded until a hero stands in the light
     const p = this.player;
     if (opts.basic && p.spec === 'windrunner' && !p.form && (p.gale || 0) < FORM.galeMax) {
-      // (1.14) the Gale fills with every arrow that lands; full, R calls the storm
-      p.gale = (p.gale || 0) + 1;
+      // (1.14) the Gale fills with every arrow that lands; full, R calls the storm. (1.16) Ability haste fills it faster
+      // (by its log: 100 haste nearly 1.7 times as fast, 700 about 3 times)
+      p.gale = Math.min(FORM.galeMax, (p.gale || 0) + 1 + dLog2(1 + Math.max(0, p.stats.haste || 0) / 100) * 0.6931471805599453);
       if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z });
     }
     let dmg = base;

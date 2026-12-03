@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Forms: every subclass has a bossing mode (1.14)
+
+Every subclass now has a **form**: a new model (androgynous, made for it), its own weapon where it fits, and a new Q W E R for a while. The timer shows over the skill bar. When a form ends, the base skills come back, and the form rests 22 s (haste does not shorten it) before it can come again. Every skill, old and new, now draws with real effects: sweeping slashes, shockwaves, trails, fire and frost on the ground, a dragon of light. A **combo counter** counts your hits in a row at the right (Settings can turn it off). Design: `docs/design/kits-2.md`.
+
+- **Berserker**: Q is **Bloodletter**, which feeds Whirlwind: press it while you spin (or just before) and the spin lasts longer, hits harder and throws crescents. Two presses a spin, no mashing. **Crimson Oath** wakes the **Crimson Fiend** (horns, a demon over your head, a blade of black iron): Hellcleave, Inferno, Demon Leap, for as long as the Oath burns.
+- **Bulwark**: Hold the Line raises the **Aegis** for 12 s: Shield Bash, Aegis Charge, and Judgment to end it.
+- **Sharpshooter**: Deadeye is a **dragon of light**, every 18 s instead of 40 (lighter), and leaves a **Wyrmmark** on what it hits (two after Steady Breath). Three on one enemy wake **Dragonsight** for 12 s: Wyrmfang (one heavy arrow, no ricochet), Wyrmstep (a blink), and **Dragonfire**: hold R to pour small dragons at the enemy under your cursor.
+- **Windrunner**: every arrow that lands fills the **Gale** (on the R button). Full, press R: **Stormborne** for 12 s (Gale Hop, Tempest Volley, Cyclone).
+- **Assassin**: R is **Requiem**: melt into the shadow (untouchable) and strike the marked enemy 5 times, each heavy. You come out as the **Reaper** for 12 s, with a scythe that reaches far: Reaping Arc, Scythe Throw, Death's Stride (an untouchable dash), Final Harvest.
+- **Shadowdancer**, fewer buttons: Q **Starglass Kunai**, W **Cast Shadow** (throw your shadow; W again swaps with it), E a plain Nightstep. R **Night's Verdict**: blink to an enemy, sink into the shadow (untouchable) and the kunai fly on their own, every shadow throwing too, until its Shadowmark bursts; then the **Umbral** for 10 s (Kunai Storm, Eclipse).
+- **Mage**: Fire Bolt, Frozen Orb, Starwake and Meteor are faster, and the Orb and Meteor much bigger.
+- **Pyromancer**: Q **Searing Chain** (auto-aimed, leaps between burning enemies), W **Line of Fire** (hold W and draw on the ground; let go and it burns), E **Flamestep** (a blink that leaves fire), R **Phoenix**: 12 s reborn in fire, wings and all (Sunfeathers, Skyfall Dive, Wingbeat, Rebirth Nova).
+- **Frostbinder**: Q **Frost Lance**, E **Rimestep** (an ice double that bursts), R **Winter's Edge**: a sword of ice for 15 s. Slashes turn enemy shots back: Rime Slash (a string of three), Snowfall Waltz, Moonlit Riposte (a counter stance), Absolute Zero.
+- **Mastery**: borrowing from the Berserker is now the **Crimson Pact**: pay in blood and wake your own form at once (or hold it longer). A borrowed shade (the Shadowdancer's) copies form skills too.
+- **Balance**: with every slot a level 30 Eternal, every subclass now deals about the same to a boss (the bench, `ETERNAL=1 node test/bench-dps.mjs`). The weaker ones were raised to meet the strongest, growing with the Eternal levels you wear, so the road there is unchanged. Bosses below the Nightmare tier have 30% more health and hit 12% harder. Boss warnings have a bright rim and fill as the blow comes; their shots glow, and their blows land with real effects.
+
 ### Immortals are safe (1.13.18)
 - **Feed my Immortals**: a button in the Eternal tab feeds the unlocked Immortals already in your gear box to your Eternal gear: to the piece auto-feed names first, else always the lowest-level piece that isn't full, so levels spread evenly. Auto-feed itself still only takes new Immortals.
 - **A check before Immortals are scrapped**: Shift-click, Scrap everything, and the blacksmith's scrap button now ask first. The Scrap button only arms after a second, Cancel has focus (a stray Enter cancels), and "Feed them instead" is the highlighted choice. "Don't ask me again" turns it off; turn it back on beside Never scrap.

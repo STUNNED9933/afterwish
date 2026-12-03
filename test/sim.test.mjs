@@ -4686,6 +4686,20 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const w2 = new World({ seed: 92, mode: 'explore', cls: 'archer', save: Object.assign(sv, { acctLives: all }) });
     check('...and both are kept in the save', w2.kit.f && w2.kit.f.name === "Dragon's Breath" && w2.kit.d && w2.kit.d.name === 'Anchor Shot');
   }
+  // (1.14) the Shadowdancer's borrowed shade still copies you in a form (a Pyromancer's Phoenix here)
+  {
+    const w = make('mage', 'pyromancer');
+    w.command({ type: 'borrow', slot: 'd', spec: 'shadowdancer' }); w.runCommands();
+    const e = near(w);
+    w.enterForm('pyromancer');
+    const p = w.player;
+    p.cd.q = 0; p.castLock = 0;
+    w.events.length = 0;
+    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.runCommands();
+    for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
+    const copies = w.events.filter((ev) => ev.type === 'cast' && ev.echo && ev.fx === 'feathers').length;
+    check('Mastery (1.14): a borrowed shade copies form skills too (Echo Caster, the Phoenix\'s Sunfeathers)', p.form && w.kit.d.passive && copies >= 1, `${copies}`);
+  }
   // (1.14) Crimson Pact (borrowed from the Berserker, in place of the Blood Oath): blood for your own form, now
   {
     const w = make('mage', 'pyromancer');

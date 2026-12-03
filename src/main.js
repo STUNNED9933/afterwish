@@ -5036,6 +5036,29 @@ function start(hot = {}) {
    * (0.75.4) A check in the middle of the screen before something that cannot be taken back. Its button
    * ignores clicks for a moment after it opens, so a double-click on what opened it does not go through.
    */
+  // (1.14) Hits in a row, big at the right while they keep coming: it pops with every hit, climbs through colours
+  // (white, gold, ember, crimson, violet at 25, 100, 300, 1000), counts the kills among them, and starts again after
+  // three seconds without a hit.
+  let comboN = 0, comboKills = 0, comboUntil = 0, comboTimer = null, comboTier = 0;
+  function comboHit(kill) {
+    const el = $('combo');
+    if (!el) return;
+    const now = performance.now();
+    if (now > comboUntil) { comboN = 0; comboKills = 0; comboTier = 0; }
+    if (kill) comboKills++;
+    else comboN++;
+    comboUntil = now + 3000;
+    el.firstChild.textContent = comboN;
+    el.querySelector('i').textContent = comboKills ? `${comboKills} kill${comboKills === 1 ? '' : 's'}` : '';
+    const tier = comboN >= 1000 ? 4 : comboN >= 300 ? 3 : comboN >= 100 ? 2 : comboN >= 25 ? 1 : 0;
+    el.dataset.tier = tier;
+    el.classList.toggle('hidden', comboN < 3);
+    if (!kill) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    if (tier > comboTier) { comboTier = tier; el.classList.remove('rank'); void el.offsetWidth; el.classList.add('rank'); }
+    clearTimeout(comboTimer);
+    comboTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+  }
+
   function confirmModal({ title, html, ok = 'Confirm', cancel = 'Cancel', onOk, arm = 450, extra = null, okClass = 'primary' }) {
     let box = $('confirm-modal');
     if (!box) {
@@ -5945,6 +5968,11 @@ function start(hot = {}) {
     storeSettings(settings);
     renderer.setHills(settings.hills);
   });
+  { // (1.14) the combo counter, on or off
+    const sc = $('show-combo');
+    sc.checked = settings.showCombo !== false;
+    sc.addEventListener('change', () => { settings.showCombo = sc.checked; storeSettings(settings); if (!sc.checked) $('combo').classList.add('hidden'); });
+  }
   $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
   $('held-aim').addEventListener('change', (e) => {
     settings.heldAim = e.target.checked;
@@ -6235,6 +6263,7 @@ function start(hot = {}) {
         break;
       case 'damage':
         if (ev.who === 'enemy') {
+          if (!ev.dot && !ev.ally && !ev.troop && settings.showCombo !== false) comboHit(false); // (1.14) the combo counter
           if (!ev.dot) sfx.hit(ev.crit);
           if (showNumber(ev)) hud.float(renderer, ev.x, 2.3, ev.z, shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot ? 'dot' : '') + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : ''));
         } else {
@@ -6338,6 +6367,7 @@ function start(hot = {}) {
         break;
       case 'death':
         sfx.death(ev.boss);
+        if (comboN >= 3 && performance.now() < comboUntil && settings.showCombo !== false) comboHit(true); // (1.14) a kill in the combo
         // Ex Voto: a death close to your hero is one you helped with (in the Echo Ring, all of them).
         if (world.mode === 'arena' || Casebook.near(world.player, ev.x, ev.z, Casebook.RANGES.kill)) caseNote('kill', ev.enemyType, { remnant: ev.remnant, old: ev.old });
         break;
@@ -6942,6 +6972,24 @@ function start(hot = {}) {
       case 'loomBest':
         hud.feedText(ev.n ? `Woven: your best ${ev.n} threads, the same kinds spread across your skills.` : 'No threads to weave yet.');
         if (mode === 'gear') inventory.render(world);
+        break;
+      case 'formOn': // (1.14) a form wakes: its sound, and its name for a moment
+        if (ev.pact) { sfx.oathOn(); break; }
+        sfx.eternal ? sfx.eternal() : sfx.oathOn();
+        sfx.impact();
+        if (ev.name) hud.feedText(`${ev.name}${ev.dur ? ` · ${Math.round(ev.dur)}s` : ''}`);
+        break;
+      case 'formOff':
+        if (ev.why !== 'oath') sfx.cast('e');
+        break;
+      case 'shadowSink':
+        sfx.blink();
+        break;
+      case 'requiemCut':
+        if (ev.last) sfx.impact(); else sfx.hit(true);
+        break;
+      case 'galeFull':
+        sfx.ping && sfx.ping();
         break;
       case 'feedBag': // (1.13.8)
         sfx.upgrade();

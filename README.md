@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Talents that hit harder (1.15)
+
+- **Every subclass's talents are about damage now**, and each point is worth having: +4% attack damage or spell power a rank (was 2%), +8% to a signature skill a rank, crit damage +8% a rank, and majors worth 10 to 15% a rank. Each subclass has a talent for its form: more damage while transformed (and, for most, a longer form). Points already spent stay where they are; the names changed where the talent did (Heavy Hand, Shield Edge, Iron Turn, Dragon's Patience, Fletching, Gale Arrows, Ride the Storm, Sharpened Glass, Hot Line, Chainfire, Lancer).
+- **The road's enemies take a few blows now.** Ordinary enemies have 1.5x health early, 1.8x from level 6 and 2x from level 15 (the Nightmare keeps its five times on top), and bosses have 1.6x (was 1.3x). With the talents, most heroes were killing them in one hit from the Fen on.
+- **Evened out again with the talents counted:** all eight subclasses deal the same damage mid-game (about 52k on the level-75 bench) and at Lv30 Eternal (about 132B, up from 80B).
+- New: `node test/ttk.mjs` shows how many hits and seconds a hero of each level needs for that level's ordinary enemies.
+
 ### Fixes for the new forms (1.14.2)
 
 - **No more black boxes on High graphics.** Some effects (the Sharpshooter's dragons, the Warrior's swings) could leave a bad pixel at their edges, and the bloom spread it into a black square. Fixed at the source, with a guard in front of the bloom in case any other effect ever does it.

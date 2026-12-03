@@ -931,7 +931,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       for (const t of SPECS[id].talents) save.talents[t.id] = t.max; // a level 75 hero with a level 100 tree: the most a tree can do
       const o = farm({ cls, map: 'spire', level: 75, minutes: 3, rarity: 2, parrySkill: 0.6, save });
       out.push(`${SPECS[id].name} ${o.kills}`);
-      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 2) ok = false;
+      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 3) ok = false; // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass)
     }
     check(`talents: ${cls} subclasses help without breaking the game (kills in 3 minutes)`, ok, out.join(', '));
   }

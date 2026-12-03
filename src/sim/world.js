@@ -11838,6 +11838,13 @@ export class World {
       if (this.worldTier() < NIGHTMARE_TIER) scale.hp *= CONFIG.BOSS_14.hp;
       scale.dmg *= CONFIG.BOSS_14.dmg;
     }
+    if (!def.boss && this.mode === 'explore' && !this.trial && level <= 100 && !(this.map && MAPS[this.map.id] && (MAPS[this.map.id].lacuna || MAPS[this.map.id].caelum))) {
+      // (1.14.2) the road's ordinary enemies take a few blows now, not one (the damage talents and the new kits had them
+      // falling to a single hit from the Fen on): more health, a little less early on (test/ttk.mjs)
+      let k = 1;
+      for (const [lv, m] of CONFIG.MOB_14.hp) if (level >= lv) k = m;
+      scale.hp *= k;
+    }
     if (!at) {
       // Arena: later waves hit harder and last longer whatever the level, and pay less EXP.
       scale.hp *= 1 + CONFIG.ARENA_WAVE_HP * (this.wave.n - 1);
@@ -12566,6 +12573,7 @@ export class World {
         far = bonus >= 0.25;
       }
       if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
+      if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
       if (stunned) dmg *= CONFIG.STUN_DAMAGE_BONUS;
       if (e.vulnT > 0) dmg *= 1 + e.vuln;
       if (e.exposedT > 0 && e.exposedPid === this.cur.pid) dmg *= 1.15;

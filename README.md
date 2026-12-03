@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Shadowdancer's Verdict and Kunai Storm (1.16.9)
+
+- **Night's Verdict throws your Q, and hits far harder**: from the shadow you throw Starglass Kunai (or the Long Kunai, if you carry it) at the marked enemy three times a second whatever its cooldown, 80% harder, and your shadows throw with you; the Shadowmark then bursts for 70% of what it took (was 35%). It used to throw weaker kunai of its own.
+- **The Umbral's hunting shadows:** three shadows stand by your enemies (bosses first) for as long as the Umbral lasts, throwing and striking with you; when theirs falls or gets away, they move on to another.
+- **Kunai Storm's kunai show in flight**, as blades, like your Q's.
+- **Online, W's indicator goes back to your shadow** while you hold it (a line to it, a ring on it, the view drawn to it), and the SWAP tag shows: the server never said which shadow could be swapped with.
+
 ### A quicker dive (1.16.8)
 
 - The Phoenix's Skyfall Dive takes half a second now (was nearly a full second): the climb, the fold and the dive are all quicker.

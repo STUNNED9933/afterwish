@@ -882,10 +882,12 @@ export function shotFx(r, pr, m) {
       V.emit({ x, y, z, n: 1, frame: F.WISP, color: 0xc8ffe8, size: 0.5, life: 0.12, vx: vx * 0.4, vz: vz * 0.4, stretch: 3, always: true });
       return true;
     case 'kunaistorm':
-      // (1.14.2) easy to see in flight: a bright blade with a violet tail (they were only seen where they landed)
+      // (1.14.2) easy to see in flight: a bright blade with a violet tail; (1.16.8) the blade itself shown, as a kunai's is
       V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xffffff, color2: 0xb8c8ff, size: 0.42, life: 0.1, vx: vx * 0.15, vz: vz * 0.15, stretch: 7, always: true });
       V.emit({ x, y, z, n: 1, frame: F.WISP, color: 0x9a7aff, size: 0.35, size1: 0.1, life: 0.22, speed: 0.2, always: true });
-      return true;
+      if (!m.userData.blade) { m.scale.set(0.45, 0.45, 2.4); m.userData.blade = true; }
+      m.rotation.set(0, Math.atan2(vx, vz), 0);
+      return false;
     case 'scythe': {
       // a wheel of shadow
       V.arc({ x, z, y: 1.1, dir: seen * 0.9, range: 2, angle: Math.PI * 1.2, color: 0xd080ff, color2: 0x30001a, dur: 0.16, width: 0.35, glowParts: false, tail: 0.6 });

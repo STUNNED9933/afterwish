@@ -1326,7 +1326,24 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w2.events.length = 0;
     let pop = null, kunai = 0;
     for (let i = 0; i < 60 * 5 && !pop; i++) { w2.step(CONFIG.TICK); kunai += w2.events.filter((ev) => ev.type === 'damage' && ev.id === e.id).length; pop = pop || w2.events.find((ev) => ev.type === 'markPop'); w2.events.length = 0; }
-    check("Night's Verdict: kunai fly on their own, then the Shadowmark bursts", kunai >= 12 && !!pop, `${kunai} hits, ${pop ? 'popped' : 'no pop'}`);
+    check("Night's Verdict (1.16.8): your Q is thrown on its own, three a second, then the Shadowmark bursts", kunai >= 8 && !!pop && w2.events !== null, `${kunai} hits, ${pop ? 'popped' : 'no pop'}`);
+    {
+      // (1.16.9) the Umbral's hunters: three shadows by enemies, a boss first, until the form ends
+      const boss = w2.spawnEnemy('boss', { x: 12, z: 4, level: p2.level }); boss.x = boss.px = 12; boss.z = boss.pz = 4; boss.hp = boss.maxHp = 1e12; boss.state = 'recover'; boss.t = 999;
+      const m1 = dummy(w2, -5, 3), m2 = dummy(w2, -4, -6);
+      if (!p2.form) w2.enterForm('shadowdancer');
+      for (let i = 0; i < 30; i++) w2.step(CONFIG.TICK);
+      const hs = w2.shadows.filter((x) => x.src === 'hunter');
+      check('Umbral (1.16.9): three shadows hunt by enemies, one by the boss', hs.length === 3 && hs.some((x) => x.huntId === boss.id) && hs.every((x) => w2.enemyById(x.huntId)), hs.map((x) => x.huntId).join());
+      m1.dead = true; w2.step(CONFIG.TICK);
+      for (let i = 0; i < 30; i++) w2.step(CONFIG.TICK);
+      check('...and one whose enemy falls moves on to another', w2.shadows.filter((x) => x.src === 'hunter').every((x) => x.huntId !== m1.id && w2.enemyById(x.huntId) && !w2.enemyById(x.huntId).dead));
+      w2.leaveForm('test'); w2.step(CONFIG.TICK);
+      check('...and they go with the form', !w2.shadows.some((x) => x.src === 'hunter'));
+      void m2;
+      w2.enterForm('shadowdancer'); // (back, for the checks below)
+      for (const o of [boss, m1, m2]) o.dead = true;
+    }
     run(w2, 0.1);
     check("Night's Verdict: then the Umbral (Q is Kunai Storm)", p2.form && p2.form.id === 'shadowdancer' && w2.kit.q.name === 'Kunai Storm' && !p2.verdict);
     run(w2, 11);

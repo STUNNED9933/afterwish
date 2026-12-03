@@ -219,9 +219,9 @@ export const SPECS = {
         desc: 'Throw your shadow up to 8.5 m toward your cursor, where it stays for 6 seconds, throwing your kunai and copying your attacks. While it stands, W trades places with it (cooldown or not); once you have traded, the next W throws a new shadow.',
       },
       r: {
-        key: 'R', name: "Night's Verdict", type: 'verdict', icon: 'verdict', unlock: 6, cd: 36, range: 12, hide: 3, every: 0.14, pop: 0.35,
+        key: 'R', name: "Night's Verdict", type: 'verdict', icon: 'verdict', unlock: 6, cd: 36, range: 12, hide: 3, every: 0.14, qEvery: 0.3, qMult: 1.8, pop: 0.7, // (1.16.9) much harder: each Q 80% more, the mark bursts for 70%
         dmg: (s, lvl) => 0.8 * s.ad + 9 + 3 * lvl, // each kunai
-        desc: 'Blink to the enemy nearest your cursor and sink into the shadow for 3 seconds: untouchable, you throw kunai at it on your own, seven a second, and every shadow throws with you (60%). It carries a Shadowmark: when the Verdict ends, it takes 35% of everything it took meanwhile, again. Then you are the Umbral for 10 seconds (Kunai Storm, and Eclipse to end it).',
+        desc: 'Blink to the enemy nearest your cursor and sink into the shadow for 3 seconds: untouchable, you throw your Q at it on your own, three times a second whatever its cooldown and 80% harder (Starglass Kunai, or the Long Kunai if you carry it), and every shadow throws with you. It carries a Shadowmark: when the Verdict ends, it takes 70% of everything it took meanwhile, again. Then you are the Umbral for 10 seconds (Kunai Storm, and Eclipse to end it).',
       },
     },
     talents: [

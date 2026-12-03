@@ -1681,7 +1681,7 @@ export class World {
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
     const rank = def.borrowed ? p.ranks.q || 1 : p.ranks[slot] || 1;
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
-    return (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * this.overflowMult(slot);
+    return (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * this.overflowMult(slot);
   }
 
   /**
@@ -2629,7 +2629,7 @@ export class World {
         return;
       }
     }
-    if (p.requiem || p.verdict) return; // (1.14) in the shadow
+    if ((p.requiem || p.verdict) && !this.verdictCast) return; // (1.14) in the shadow (1.16.8: but the Verdict throws her Q)
     if (p.hold && !this.recasting) {
       // (1.14) pouring a held skill: nothing else, unless it pours freely (Dragonfire: Q and E still go)
       const hd = this.kit[p.hold.slot];

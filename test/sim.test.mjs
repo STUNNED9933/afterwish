@@ -4943,7 +4943,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
     const s5 = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
     const eye = w.baseSkillDamage('r', 'deadeye');
-    check('Wyrmshot (1.16.20): five stages, a second each; at the fifth (Perfect), the weight of fifty Deadeyes', s5 && s5.stage === 5 && s5.perfect && h5 - e.hp > eye * 45, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / eye).toFixed(0)} Deadeyes`);
+    check('Wyrmshot (1.16.21): five stages, a second each; at the fifth (Perfect), the weight of twenty-five Deadeyes', s5 && s5.stage === 5 && s5.perfect && h5 - e.hp > eye * 22, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / eye).toFixed(0)} Deadeyes`);
     check('Dragonsight (1.16.18): every 3 fully drawn shots that strike renew it in full', renewed >= 1 && p.form && p.form.t > 10, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);

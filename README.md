@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Wyrmshot at five Deadeyes a second (1.16.21)
+
+- **Wyrmshot's draw adds the weight of five Deadeyes a second** (twenty-five at the fifth stage), down from ten: still well above the other forms, since her damage comes in fewer, bigger, less certain shots.
+
 ### Wyrmshot at its full weight, and Nightmare ranks on every map (1.16.20)
 
 - **Wyrmshot's draw now adds the weight of ten of her Deadeyes for every second** (fifty at the fifth stage), as asked, to be tuned by play. Dragonsight now far outdamages every other form, on purpose for now.

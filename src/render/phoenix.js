@@ -30,7 +30,7 @@ function loadBody() {
  * How the model sits. fx_phoenix stands upright as Tripo made it (head +y, wings along z, its back toward +x):
  * laid flat for flight, the head goes forward (+z, as the heroes face), the wings out to the sides (x), its back up.
  */
-export const PHOENIX = { span: 4.6, hover: 1.7, wing: 'z', up: 'x', upSign: 1, fwd: 'y' };
+export const PHOENIX = { span: 7, hover: 2.1, wing: 'z', up: 'x', upSign: 1, fwd: 'y' };
 export class PhoenixBody {
   constructor(scene) {
     this.scene = scene;
@@ -71,8 +71,8 @@ export class PhoenixBody {
       o.frustumCulled = false;
       const mat = o.material.clone();
       if (mat.emissive) {
-        mat.emissive.set(0xff6a1a);
-        mat.emissiveIntensity = 0.55;
+        mat.emissive.set(0xff7a2a);
+        mat.emissiveIntensity = 0.95;
         if (mat.map && !mat.emissiveMap) mat.emissiveMap = mat.map;
       }
       mat.side = THREE.DoubleSide;
@@ -104,6 +104,25 @@ export class PhoenixBody {
     this.boost = Math.max(this.boost, 0.35 * k);
   }
 
+  /** (1.16.5) Skyfall Dive: beat up into the sky, fold the wings, and come down like a spear. */
+  dive(dur) {
+    this.diveT = 0;
+    this.diveDur = Math.max(0.3, dur || 0.9);
+    this.boost = 0.6;
+  }
+
+  /** Where the wingtips are now (for the fire that streams off them). */
+  tips() {
+    if (!this.group.visible) return null;
+    const half = PHOENIX.span / 2;
+    const out = [];
+    for (const sx of [-1, 1]) {
+      const v = new THREE.Vector3(sx * half * 0.92, Math.sin(this.uniforms.uPhase.value - 1.2) * this.uniforms.uAmp.value * half * 0.9, -0.2);
+      out.push(this.group.localToWorld(v));
+    }
+    return out;
+  }
+
   /**
    * Each frame: where the hero is, which way it faces, whether it moves. `on`: the Phoenix is up.
    */
@@ -115,9 +134,18 @@ export class PhoenixBody {
     }
     this.t += dt;
     this.boost = Math.max(0, this.boost - dt * 0.9);
+    // the dive: climbing hard for the first part, wings folded for the fall
+    let lift = 0, pitch = 0, fold = 1;
+    if (this.diveT != null) {
+      this.diveT += dt;
+      const k = this.diveT / this.diveDur;
+      if (k >= 1) this.diveT = null;
+      else if (k < 0.45) { const u = k / 0.45; lift = Math.sin(u * Math.PI * 0.5) * 6.5; pitch = -0.6 * (1 - u * 0.4); this.boost = Math.max(this.boost, 0.55); }
+      else { const u = (k - 0.45) / 0.55; lift = (1 - u * u) * 6.5; pitch = 0.9 * Math.min(1, u * 2); fold = 0.25; }
+    }
     const speed = (moving ? 10 : 5.2) + this.boost * 14;
     this.uniforms.uPhase.value += dt * speed;
-    this.uniforms.uAmp.value = (moving ? 0.26 : 0.16) + this.boost;
+    this.uniforms.uAmp.value = ((moving ? 0.26 : 0.16) + this.boost) * fold;
     // lean into a turn
     if (this.lastFacing != null && facing != null) {
       let d = facing - this.lastFacing;
@@ -127,10 +155,10 @@ export class PhoenixBody {
     this.lastFacing = facing;
     const g = this.group;
     const bob = Math.sin(this.uniforms.uPhase.value) * 0.12 * (0.5 + this.uniforms.uAmp.value);
-    g.position.set(pos.x, (pos.y || 0) + PHOENIX.hover + bob, pos.z);
+    g.position.set(pos.x, (pos.y || 0) + PHOENIX.hover + bob + lift, pos.z);
     if (facing != null) g.rotation.set(0, facing, 0);
     g.rotateZ(this.bank);
-    g.rotateX((moving ? 0.18 : 0.05) + this.boost * 0.2); // nose down a little when it flies on
+    g.rotateX((moving ? 0.18 : 0.05) + this.boost * 0.2 + pitch); // nose down a little when it flies on (and on the dive)
   }
 
   dispose() {

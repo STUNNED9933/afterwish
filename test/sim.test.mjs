@@ -1584,7 +1584,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Line of Fire: drawn with the mouse, the line burns what touches it', w.zones.some((z) => z.segs && z.fire) && f.burnStacks >= 2 && f.hp < 1e9, `${f.burnStacks}`);
     // Phoenix
     p.cd.r = 0; p.castLock = 0; cast(w, 'r', 5, 0); run(w, 0.1);
-    check('Phoenix: R becomes the Phoenix (Sunfeathers, Skyfall Dive, Wingbeat, Rebirth Nova)', p.form && p.form.id === 'pyromancer' && w.kit.q.name === 'Sunfeathers' && w.kit.r.name === 'Rebirth Nova');
+    check('Phoenix: R becomes the Phoenix (Sunwave, Skyfall Dive, Wingbeat, Rebirth Nova)', p.form && p.form.id === 'pyromancer' && w.kit.q.name === 'Sunwave' && w.kit.r.name === 'Rebirth Nova');
     run(w, 1.5); p.castLock = 0; cast(w, 'r', 5, 0); run(w, 0.6);
     check('Rebirth Nova ends the Phoenix, and R waits its full cooldown', !p.form && w.kit.r.name === 'Phoenix' && p.cd.r > 15, `${p.cd.r}`);
   }
@@ -4755,8 +4755,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.events.length = 0;
     w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.runCommands();
     for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
-    const copies = w.events.filter((ev) => ev.type === 'cast' && ev.echo && ev.fx === 'feathers').length;
-    check('Mastery (1.14): a borrowed shade copies form skills too (Echo Caster, the Phoenix\'s Sunfeathers)', p.form && w.kit.d.passive && copies >= 1, `${copies}`);
+    const copies = w.events.filter((ev) => ev.type === 'cast' && ev.echo && ev.fx === 'sunwave').length;
+    check('Mastery (1.14): a borrowed shade copies form skills too (Echo Caster, the Phoenix\'s Sunwave)', p.form && w.kit.d.passive && copies >= 1, `${copies}`);
   }
   // (1.14) Crimson Pact (borrowed from the Berserker, in place of the Blood Oath): blood for your own form, now
   {

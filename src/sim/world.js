@@ -4909,7 +4909,7 @@ export class World {
     const p = this.player, m = this.mods;
     if (!def || def.passive || ['bloodoath', 'frenzy', 'focus', 'hurricane', 'veil'].includes(def.type)) return; // (a toggle or a buff of your own: nothing to copy)
     if (['transform', 'requiem', 'verdict', 'stream', 'draw', 'shadowcast', 'riposte'].includes(def.type)) return void (dmg > 0 && this.delayed.push({ t: 0.35, kind: 'shadeStrike', x, z, r: 3.5, dmg: dmg * mult, slot })); // (1.14) one of yours alone: the shade strikes where you aimed
-    const SAFE = ['cone', 'nova', 'line', 'bolt', 'smoulder', 'meteor', 'kunai', 'ricochet', 'breath', 'anchor', 'wall', 'trap', 'fireclones', 'arc', 'fan', 'shot', 'chain', 'lance', 'boomerang', 'combo', 'feed', 'nova2', 'cyclone']; // (1.14) and the new kits' (a form's too)
+    const SAFE = ['cone', 'nova', 'line', 'bolt', 'smoulder', 'meteor', 'kunai', 'ricochet', 'breath', 'anchor', 'wall', 'trap', 'fireclones', 'arc', 'fan', 'shot', 'chain', 'lance', 'boomerang', 'combo', 'feed', 'nova2', 'cyclone', 'waves', 'kindle']; // (1.14) and the new kits' (a form's too)
     if (SAFE.includes(def.type) || (def.type === 'zone' && !def.channel) || (def.type === 'dash' && def.quick)) return void this.delayed.push({ t: 0.3, kind: 'recast', slot, x, z, mult });
     const a = dAtan2(z - p.z, x - p.x), d = Math.min(dist(x, z, p.x, p.z), def.range || 6);
     const aim = Number.isFinite(a) ? this.clampToArena(p.x + dCos(a) * d, p.z + dSin(a) * d, 0.5) : { x: p.x, z: p.z };
@@ -14233,7 +14233,8 @@ inTown() {
   collide(dt) {
     if (!this.obstacles.length) return;
     const p = this.player;
-    if (!p.leap && !p.dead) {
+    const flying = !!(p.form && p.form.id === 'pyromancer'); // (1.16.5) the Phoenix flies over trees, rocks and houses
+    if (!p.leap && !p.dead && !flying) {
       if (this.moveSolid(p, p.radius)) {
         const c = this.clampToArena(p.x, p.z, p.radius);
         p.x = c.x;

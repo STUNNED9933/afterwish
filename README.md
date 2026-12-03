@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Pyromancer reborn, and every form its own sound (1.16.5)
+
+- **Pyromancer:** Searing Chain lashes **every enemy within 12 m at once**, no aiming (it goes the moment you press it). Line of Fire is **twice as wide** (3 m). Flamestep sends **two trails of fire running on after the two nearest enemies**, burning the ground behind them.
+- **The Phoenix:** a bigger, brighter bird with fire streaming off its wingtips, and it **flies over trees, rocks and houses**. Q is **Sunwave**: three great waves of fire roll out 22 m, 6 m wide, through everything. **Skyfall Dive reaches 22 m**: the bird beats up into the sky, folds its wings and dives, and explodes on landing. **Burning feathers seek out the enemies near you on their own**, two every half second.
+- **Every form wakes with its own sound:** the Fiend's growl and drums, the Aegis's choir and bell, the dragon's roar and horns, a rising gale, the Reaper's scythe ringing out of a hush, the Umbral's swell and glass, the Phoenix's cry through fire, and ice drawn out of the air.
+- Fixes: after a map change online, a form's timer no longer stays frozen on the screen. The talent page updates as soon as you confirm a subclass or forget it.
+
 ### Dragonsight reworked, and the rings that never faded (1.16.4)
 
 - **The rings left on the ground are gone, for real.** An effect started by another effect as it played (a dragon's burst ring, a delayed dragon) was dropped from the list of things to animate, so it stayed where it was drawn for good. Every effect now finishes and clears itself.

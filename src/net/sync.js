@@ -344,6 +344,11 @@ export function applySnapshot(world, snap, alpha = 1) {
   // Keep the last position as the starting point of the glide to the new one.
   const ox = at(p, 'x'), oz = at(p, 'z');
   const formWas = (p.form && p.form.id) || '', specWas = p.spec || '';
+  if (mapChanged && snap.me) {
+    // (1.16.5) a new map is a new picture: what the server no longer says of you (a form that ended on the way, a held
+    // skill) is gone, not frozen (the Phoenix's timer stuck on the screen after a map change)
+    for (const k of ['form', 'hold']) if (!(k in snap.me)) p[k] = null; // (both change every tick while they last, so a live one is always in the snapshot)
+  }
   Object.assign(p, snap.me);
   // (1.14.2) a form (or a new subclass) changes the Q W E R: this screen's kit follows, so the bar shows the
   // form's skills and a held skill (Dragonfire) is held here too, not just tapped

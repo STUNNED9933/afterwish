@@ -39,7 +39,7 @@ export class Sfx {
         // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
         // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
         this.watch = setInterval(() => this.heal(), 1500);
-        for (const k of ['harp', 'celesta', 'glock', 'bells', 'horn', 'taiko', 'cello', 'woodblock', 'strings', 'choir']) this.sampler.load(k);
+        for (const k of ['harp', 'celesta', 'glock', 'bells', 'horn', 'taiko', 'cello', 'woodblock', 'strings', 'choir', 'flute']) this.sampler.load(k);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     } catch (err) {
@@ -196,6 +196,55 @@ export class Sfx {
   }
   // --- (0.72) the borrowed skills, the Oaths, the Eternal -------------------------------------
   /** Dragon's Breath: a roar of flame that rises, and a crackle in it. */
+  /** (1.16.5) Each form wakes with its own sound. */
+  formOn(spec) {
+    const N = (inst, midi, o = {}) => this.note(inst, midi, Object.assign({ vol: 0.4, wet: 0.4 }, o));
+    switch (spec) {
+      case 'berserker': // the Crimson Fiend: a demon's growl, a drum
+        this.tone(48, 1.1, { type: 'sawtooth', vol: 0.3, slide: -14, attack: 0.05, wet: 0.3 });
+        this.tone(97, 0.9, { type: 'sawtooth', vol: 0.16, slide: -30, attack: 0.04, detune: 18 });
+        this.noise(0.9, { vol: 0.42, freq: 260, type: 'bandpass', slide: 500, q: 1.5, wet: 0.3 });
+        N('taiko', 33, { vol: 0.5 }); N('taiko', 36, { vol: 0.4, delay: 0.18 });
+        break;
+      case 'bulwark': // the Aegis: a chord of voices and a bell
+        N('choir', 60, { vol: 0.32, dur: 1.6 }); N('choir', 64, { vol: 0.28, dur: 1.6 }); N('choir', 67, { vol: 0.28, dur: 1.6 });
+        N('bells', 72, { vol: 0.35, delay: 0.05 }); N('taiko', 38, { vol: 0.3 });
+        break;
+      case 'sharpshooter': // Dragonsight: the dragon wakes
+        this.dragonRoar(true);
+        N('horn', 50, { vol: 0.35, dur: 1.2 }); N('horn', 57, { vol: 0.3, dur: 1.2, delay: 0.12 });
+        break;
+      case 'windrunner': // the wind: a rising gale
+        this.noise(1.3, { vol: 0.4, freq: 300, type: 'bandpass', slide: 2600, q: 1.1, attack: 0.25, wet: 0.5 });
+        this.noise(1.0, { vol: 0.18, freq: 5000, type: 'highpass', delay: 0.3, attack: 0.2 });
+        N('flute', 79, { vol: 0.25, dur: 1, delay: 0.2 }); N('flute', 84, { vol: 0.22, dur: 1, delay: 0.4 });
+        break;
+      case 'assassin': // the Reaper: a hush, then the scythe rings
+        this.noise(0.6, { vol: 0.25, freq: 900, type: 'bandpass', slide: -600, q: 2, attack: 0.2, wet: 0.5 });
+        this.tone(1560, 1.2, { type: 'triangle', vol: 0.14, delay: 0.25, wet: 0.6 });
+        this.tone(1990, 1.0, { type: 'sine', vol: 0.08, delay: 0.27, wet: 0.6 });
+        N('cello', 38, { vol: 0.35, dur: 1.4 });
+        break;
+      case 'shadowdancer': // the Umbral: a swell out of nothing, a low hum, glass
+        this.noise(0.8, { vol: 0.3, freq: 200, type: 'lowpass', slide: 1400, attack: 0.6, wet: 0.6 });
+        this.tone(55, 1.4, { type: 'sine', vol: 0.3, attack: 0.3, wet: 0.4 });
+        N('celesta', 75, { vol: 0.3, delay: 0.55 }); N('celesta', 70, { vol: 0.25, delay: 0.7 });
+        break;
+      case 'pyromancer': // the Phoenix: a rush of fire and its cry
+        this.fireBreath();
+        this.tone(880, 0.7, { type: 'sine', vol: 0.18, slide: 900, attack: 0.08, delay: 0.15, wet: 0.5 });
+        this.tone(1320, 0.5, { type: 'triangle', vol: 0.1, slide: 700, delay: 0.22, wet: 0.5 });
+        N('horn', 62, { vol: 0.3, dur: 1.2, delay: 0.1 });
+        break;
+      case 'frostbinder': // the Frostblade: ice drawn out of the air
+        [84, 88, 91, 96].forEach((m, i) => N('glock', m, { vol: 0.3, delay: 0.06 * i }));
+        this.noise(0.5, { vol: 0.25, freq: 6000, type: 'highpass', wet: 0.5 });
+        this.tone(2400, 0.6, { type: 'sine', vol: 0.08, slide: -400, delay: 0.25, wet: 0.6 });
+        break;
+      default:
+        this.oathOn();
+    }
+  }
   /** (1.16.4) Dragonfire: a dragon's roar with each one, a deep growl under a rush of fire; louder for a great one. */
   dragonRoar(big = false) {
     const k = big ? 1.25 : 1;

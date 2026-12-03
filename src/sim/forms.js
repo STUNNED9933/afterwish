@@ -127,12 +127,14 @@ export const FORMS = {
   // --------------------------------------------------------------------- Mage
   pyromancer: {
     name: 'Phoenix', look: 'form_pyromancer', dur: 12, ms: 0.3,
-    blurb: 'Reborn in fire: wings of flame, 30% faster, and four skills that set the world alight.',
+    // (1.16.5) as she flies, burning feathers leave her wings for the enemies near, two every half second
+    feathers: { every: 0.5, n: 2, range: 18, dmg: ad(0.55, 7, 2.2) },
+    blurb: 'Reborn as the Phoenix: you fly (over trees, rocks and houses), 30% faster, burning feathers seek out the enemies near you on their own, and four skills set the world alight.',
     kit: {
-      q: { key: 'Q', name: 'Sunfeathers', type: 'fan', icon: 'sunfeathers', fx: 'feathers', unlock: 1, cd: 1.5, range: 16, count: 6, spread: 1.6, speed: 34, radius: 0.7, burn: 2, seekEach: 9, splash: 2.6, splashMult: 0.6, dmg: ad(0.55, 7, 2.2), // each
-        desc: 'Loose 6 burning feathers: they fan out, then each turns onto a different enemy near your cursor and bursts on it (2.6 m, 60% to the others), setting 2 burns.' },
-      w: { key: 'W', name: 'Skyfall Dive', type: 'leap', icon: 'phoenix_dive', fx2: 'phoenixdive', unlock: 2, cd: 5, range: 11, radius: 5.2, duration: 0.4, burnLand: 4, dmg: ad(3.2, 40, 12),
-        desc: 'Dive 11 m onto your cursor and burst on landing: everything within 5.2 m is hit and gets 4 burns.' },
+      q: { key: 'Q', name: 'Sunwave', type: 'waves', icon: 'sunfeathers', fx: 'sunwave', unlock: 1, cd: 2.5, range: 22, count: 3, gap: 0.2, speed: 24, radius: 3, burn: 2, dmg: ad(1.6, 20, 6), // each wave
+        desc: 'Three great waves of fire roll out toward your cursor one after another, 22 m, each 6 m wide: everything they pass through is hit and gets 2 burns, by every wave.' },
+      w: { key: 'W', name: 'Skyfall Dive', type: 'leap', icon: 'phoenix_dive', fx2: 'phoenixdive', unlock: 2, cd: 5, range: 22, radius: 6, duration: 0.95, burnLand: 4, dmg: ad(3.2, 40, 12),
+        desc: 'Beat your wings and climb, then dive up to 22 m onto your cursor and explode on landing: everything within 6 m is hit and gets 4 burns.' },
       e: { key: 'E', name: 'Wingbeat', type: 'blinkTo', icon: 'wingbeat', fx: 'wingbeat2', unlock: 3, cd: 3, range: 8, minRange: 4, wingBurst: { radius: 6, knock: 8, burn: 3 }, trailFire: { life: 3, width: 1.8, burn: 2 }, dmg: ad(2.0, 24, 7.5),
         desc: 'One great beat of your wings carries you 8 m toward your cursor in a sheet of flame, leaving fire where you flew (3 s). Where you land, the wind of your wings blasts everything within 6 m away and sets 3 burns.' },
       r: { key: 'R', name: 'Rebirth Nova', type: 'nova2', icon: 'rebirth_nova', fx: 'rebirth', unlock: 6, cd: 1, radius: 9.5, finale: true, detonate: 1.5, dmg: ad(5, 70, 18),
@@ -240,9 +242,28 @@ export const formMethods = {
       }
     }
     if (p.form && p.form.id === 'windrunner') this.stepWind(dt);
+    if (p.form && p.form.id === 'pyromancer') this.stepFeathers(dt);
     if (p.hold) this.stepHold(dt);
     if (p.requiem) this.stepRequiem(dt);
     if (p.verdict) this.stepVerdict(dt);
+  },
+
+  /** (1.16.5) The Phoenix: burning feathers leave the wings for the enemies near, on their own. */
+  stepFeathers(dt) {
+    const p = this.player;
+    const Fd = FORMS.pyromancer.feathers;
+    p.featherT = (p.featherT || 0) + dt;
+    if (p.featherT < Fd.every) return;
+    p.featherT -= Fd.every;
+    const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !e.def.dummy && dist(e.x, e.z, p.x, p.z) <= Fd.range + e.radius).sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z));
+    if (!near.length) return;
+    const rank = p.ranks.r || 1;
+    const d = Fd.dmg(p.stats, p.level) * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * (this.mods.rDmg ?? 1);
+    for (let i = 0; i < Fd.n; i++) {
+      const t = near[i % near.length];
+      const side = i % 2 ? 1 : -1;
+      this.shot2(p, (p.facing || 0) + side * 1.6, { speed: 26, range: Fd.range, radius: 0.6, fx: 'feathers', burn: 1 }, d, 'r', { targetId: t.id, curve: 0.12, life: 1.6 });
+    }
   },
 
   /** (1.16) The Stormborne: she is the wind (untouchable, no attacks of her own), and arrows fall on all near. */
@@ -387,6 +408,17 @@ export const formMethods = {
     pr.x += pr.vx * dt;
     pr.z += pr.vz * dt;
     pr.life -= dt;
+    if (pr.trailZone) {
+      // (1.16.5) a Flamestep trail: the ground burns behind it
+      pr.trailAcc += dt;
+      if (pr.trailAcc >= 0.12) {
+        pr.trailAcc = 0;
+        pr.trailZone.segs.push([pr.lastX, pr.lastZ, pr.x, pr.z]);
+        this.emit('fireLine', { pts: [{ x: pr.lastX, z: pr.lastZ }, { x: pr.x, z: pr.z }], life: Math.max(1, pr.trailZone.left), width: pr.trailZone.width });
+        pr.lastX = pr.x;
+        pr.lastZ = pr.z;
+      }
+    }
     if (pr.boomerang && !pr.back && (pr.life <= pr.turnAt || dHypot(pr.x, pr.z) > this.radius + 2)) {
       pr.back = true;
       pr.struck = new Set();
@@ -665,6 +697,18 @@ export const formMethods = {
           this.zones.push({ x: fx, z: fz, radius: 0, segs: [[fx, fz, to.x, to.z]], width: def.trailFire.width || 1.6, left: def.trailFire.life, dur: def.trailFire.life, next: 0, tick: 0.5, dmg: dmg, burn: def.trailFire.burn || 2, exact: true, slow: 0, slowDur: 0, slot, fire: true, line: true });
           this.emit('fireLine', { pts: [{ x: fx, z: fz }, { x: to.x, z: to.z }], life: def.trailFire.life, width: def.trailFire.width || 1.6 });
         }
+        if (def.seekers) {
+          // (1.16.5) Flamestep: two trails of fire run on, each after an enemy, burning the ground behind them
+          const S = def.seekers;
+          const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, to.x, to.z) <= S.range).sort((u, v) => dist(u.x, u.z, to.x, to.z) - dist(v.x, v.z, to.x, to.z));
+          for (let i = 0; i < S.n; i++) {
+            const t = near[i % Math.max(1, near.length)] || null;
+            const ang = t ? dAtan2(t.z - to.z, t.x - to.x) : a + (i ? 0.5 : -0.5);
+            const zone = { x: to.x, z: to.z, radius: 0, segs: [], width: S.width, left: S.life + (def.trailFire ? def.trailFire.life : 3), dur: S.life + 3, next: 0, tick: 0.5, dmg, burn: 2, exact: true, slow: 0, slowDur: 0, slot, fire: true, line: true, seeker: true };
+            this.zones.push(zone);
+            this.shot2({ x: to.x, z: to.z }, ang + (i ? 0.35 : -0.35), { speed: S.speed, range: S.speed * S.life, radius: 0.8, pierce: 99, fx: 'firetrail', burn: 2 }, dmg, slot, { targetId: t ? t.id : null, curve: 0.12, life: S.life, trailZone: zone, lastX: to.x, lastZ: to.z, trailAcc: 0 });
+          }
+        }
         if (def.wingBurst) {
           // (1.16) Wingbeat: where you land, the wind of your wings throws them back, burning
           const B = def.wingBurst;
@@ -677,6 +721,17 @@ export const formMethods = {
           this.emit('iceDouble', { x: fx, z: fz, facing: a, delay: def.decoy.delay });
         }
         this.emit('cast', { slot, fx: def.fx || 'blink', x: fx, z: fz, ex: to.x, ez: to.z, dir: a, noMove: true });
+        return true;
+      }
+      case 'waves': {
+        // (1.16.5) Sunwave: great waves of fire, one after another
+        p.facing = a;
+        p.castLock = 0.12;
+        for (let i = 0; i < def.count; i++) {
+          if (i === 0) this.shot2(p, a, def, dmg, slot, { pierce: 999, fx: 'sunwave' });
+          else this.delayed.push({ t: def.gap * i, kind: 'wave', pid: this.cur.pid, a, dmg, slot });
+        }
+        this.emit('cast', { slot, fx: 'sunwave', x: p.x, z: p.z, dir: a, range, count: def.count });
         return true;
       }
       case 'kindle': {
@@ -724,6 +779,20 @@ export const formMethods = {
         const bounces = def.bounces + (m.qBounces || 0) + (oath && oath.chain ? oath.chain : 0);
         const cdmg = dmg * (oath && oath.chain ? oath.mult : 1);
         const burn = Math.max(def.burn || 0, (m.chainBurn || 0) - 2); // (Everything Burns already sets 2; Second Sun and its kin set more)
+        if (def.all) {
+          // (1.16.5) every enemy within reach, at once
+          const all = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) - e.radius <= range);
+          if (!all.length) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+          const pts = [];
+          all.forEach((e, i) => {
+            const hot = 1 + (def.perStack || 0) * Math.min(e.burnT > 0 ? e.burnStacks || 0 : 0, 60);
+            this.delayed.push({ t: 0.04 + 0.01 * (i % 6), kind: 'chainHit', pid: this.cur.pid, id: e.id, dmg: cdmg * hot, slot, burn });
+            pts.push([p.x, p.z], [e.x, e.z]);
+          });
+          p.castLock = 0.12;
+          this.emit('cast', { slot, fx: def.fx || 'chain', x: p.x, z: p.z, pts, gap: 0, star: true, range });
+          return true;
+        }
         let t = this.enemyNear(x, z, 4, range) || pick(p.x, p.z, range, skip);
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
         const pts = [[p.x, p.z]];
@@ -968,6 +1037,12 @@ export function runDelayed2(w, d) {
   const p = w.player;
   if (d.kind === 'formEnd') {
     if (p.form) w.leaveForm('finale');
+    return true;
+  }
+  if (d.kind === 'wave') {
+    // (1.16.5) the next of Sunwave's waves, from where she is now
+    const def = w.kit[d.slot];
+    if (def && def.type === 'waves' && !p.dead) w.shot2(p, d.a, def, d.dmg, d.slot, { pierce: 999, fx: 'sunwave' });
     return true;
   }
   if (d.kind === 'chainHit') {

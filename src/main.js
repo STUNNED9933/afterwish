@@ -6682,6 +6682,7 @@ function start(hot = {}) {
       case 'spec':
         sfx.pickup(5);
         hud.banner(ev.name, 'Subclass chosen');
+        if (mode === 'talents') setTimeout(() => mode === 'talents' && renderTalents(), 0); // (1.16.5) its talents and points at once
         break;
       case 'talent':
         sfx.ui();
@@ -6692,6 +6693,7 @@ function start(hot = {}) {
         break;
       case 'respec':
         hud.feedText('Talents reset. Choose a path again.');
+        if (mode === 'talents') setTimeout(() => mode === 'talents' && renderTalents(), 0); // (1.16.5) the page follows at once
         break;
       case 'bossReward':
         hud.feedText('Warden key and a skill point earned');
@@ -6998,7 +7000,8 @@ function start(hot = {}) {
         break;
       case 'formOn': // (1.14) a form wakes: its sound, and its name for a moment
         if (ev.pact) { sfx.oathOn(); break; }
-        sfx.eternal ? sfx.eternal() : sfx.oathOn();
+        if (sfx.formOn) sfx.formOn(ev.spec); // (1.16.5) each its own
+        else sfx.oathOn();
         sfx.impact();
         if (ev.name) hud.feedText(`${ev.name}${ev.dur ? ` · ${Math.round(ev.dur)}s` : ''}`);
         break;

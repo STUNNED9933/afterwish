@@ -85,6 +85,7 @@ function miracleOf(world, slot) {
 
 function shapeOf(def) {
   if (!def) return null;
+  if (def.noAim) return null; // (1.16.5) nothing to aim (Searing Chain hits all within reach): it goes at once
   if (def.blink) return 'circle'; // the Seraph's wings and halo: they go to where you aim
   if (SHAPE[def.type]) return SHAPE[def.type];
   if (def.radius && def.range) return 'circle';

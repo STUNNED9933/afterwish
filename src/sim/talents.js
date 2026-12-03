@@ -245,19 +245,19 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Searing Chain', type: 'chain', icon: 'searing_chain', unlock: 1, cd: 3.2, range: 15, bounces: 4, bounceRange: 8, perStack: 0.006, // (its 2 burns: Everything Burns, as Fire Bolt's were)
+        key: 'Q', name: 'Searing Chain', type: 'chain', all: true, noAim: true, icon: 'searing_chain', unlock: 1, cd: 3.2, range: 12, bounces: 0, bounceRange: 8, perStack: 0.006, // (its 2 burns: Everything Burns, as Fire Bolt's were)
         dmg: (s, lvl) => 1.35 * s.ad + 14 + 5 * lvl,
-        desc: 'No aiming needed: a lash of fire leaps from you to the enemy nearest your cursor (or nearest you), then on to 4 more within 8 m, burning ones first. Each hit sets 2 burns, and deals 0.6% more for every burn already on it (up to 36% more).',
+        desc: 'No aiming: lashes of fire leap from you to every enemy within 12 m at once. Each hit sets 2 burns, and deals 0.6% more for every burn already on it (up to 36% more).',
       },
       w: {
-        key: 'W', name: 'Line of Fire', type: 'draw', icon: 'fire_line', hold: true, unlock: 2, cd: 9, range: 16, maxLen: 16, maxT: 2.5, width: 1.5, life: 5, tick: 0.5, burn: 2,
+        key: 'W', name: 'Line of Fire', type: 'draw', icon: 'fire_line', hold: true, unlock: 2, cd: 9, range: 16, maxLen: 16, maxT: 2.5, width: 3, life: 5, tick: 0.5, burn: 2, // (1.16.5: twice as wide)
         dmg: (s, lvl) => 0.42 * s.ad + 5 + 2 * lvl, // every half second
-        desc: 'Hold W and draw on the ground with your mouse (up to 16 m of line, within 16 m of you); let go and the line bursts into a wall of fire for 5 seconds. Everything that touches it is hurt and gets 2 burns every half second, and walks slower.',
+        desc: 'Hold W and draw on the ground with your mouse (up to 16 m of line, within 16 m of you); let go and the line bursts into a broad wall of fire (3 m wide) for 5 seconds. Everything that touches it is hurt and gets 2 burns every half second, and walks slower.',
       },
       e: {
-        key: 'E', name: 'Flamestep', type: 'blinkTo', icon: 'flamestep', fx: 'flamestep', unlock: 3, cd: 7, range: 8.5, minRange: 2, trailFire: { life: 4, width: 1.6, burn: 2 },
+        key: 'E', name: 'Flamestep', type: 'blinkTo', icon: 'flamestep', fx: 'flamestep', unlock: 3, cd: 7, range: 8.5, minRange: 2, trailFire: { life: 4, width: 1.6, burn: 2 }, seekers: { n: 2, range: 16, speed: 16, life: 2.4, width: 1.8 },
         dmg: (s, lvl) => 0.4 * s.ad + 5 + 2 * lvl,
-        desc: 'Blink toward your cursor and leave a line of fire where you passed, burning for 4 seconds (2 burns every half second).',
+        desc: 'Blink toward your cursor and leave a line of fire where you passed, burning for 4 seconds (2 burns every half second). Two trails of fire run on from where you land, each chasing an enemy (the two nearest within 16 m) and burning the ground behind them.',
       },
       r: {
         key: 'R', name: 'Phoenix', type: 'transform', icon: 'phoenix', unlock: 6, cd: 38, burst: true, burstR: 6,

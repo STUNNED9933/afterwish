@@ -273,6 +273,11 @@ export function skillFx(r, ev, world, an, fx) {
       }
       return true;
     }
+    case 'sunwave':
+      // (1.16.5) the first wave leaves with a great beat of the wings
+      V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffb040, size: 5, size1: 7, life: 0.25, always: true });
+      shake(0.25);
+      return true;
     case 'kindle':
       // (1.16.4) Kindle: the coals breathed on, fire round the bow
       V.ring({ x, z, r0: 0.4, r1: 3.2, color: 0xffc060, dur: 0.4, thick: 0.14 });
@@ -306,6 +311,23 @@ export function skillFx(r, ev, world, an, fx) {
     case 'cyclone':
       an.move = 'zone';
       V.cyclone({ x, z, radius: ev.radius || 5, dur: ev.dur || 4 });
+      return true;
+    case 'sunwave': {
+      // (1.16.5) a great wave of fire rolling forward: flames along its whole width, bright at its crest
+      const len = Math.hypot(vx, vz) || 1, nx = -vz / len, nz = vx / len;
+      const W = (pr.radius || 3);
+      for (let i = -3; i <= 3; i++) {
+        const k = i / 3, bend = (1 - k * k) * 0.8;
+        V.emit({ x: x + nx * W * k + (vx / len) * bend, y: 0.9, z: z + nz * W * k + (vz / len) * bend, n: 1, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.5 - Math.abs(k) * 0.5, size1: 0.2, life: 0.35, speed: 0.6, up: 2.5, always: i === 0 });
+      }
+      V.emit({ x, y: 1.1, z, n: 1, frame: F.GLOW, color: 0xffa040, size: W * 2.6, life: 0.08, always: true });
+      if (Math.random() < 0.7 * q) V.emit({ x: x + nx * W * rnd(1), y: 0.5, z: z + nz * W * rnd(1), n: 1, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.22, life: 0.6, up: 1.5, speed: 1 });
+      return true;
+    }
+    case 'firetrail':
+      // (1.16.5) a Flamestep trail's running head
+      V.emit({ x, y: 0.6, z, n: 2, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.1, size1: 0.2, life: 0.35, up: 2, always: true });
+      V.emit({ x, y: 0.7, z, n: 1, frame: F.GLOW, color: 0xff8a30, size: 2.2, life: 0.08, always: true });
       return true;
     case 'feathers':
       swing(0.18, 'bolt');
@@ -407,6 +429,7 @@ export function skillEvent(r, ev, world) {
         const fire = ev.fx === 'phoenixdive';
         V.emit({ x: ev.x, y: 0.5, z: ev.z, n: 20, frame: F.FLAME, color: fire ? 0xffc040 : 0xff4a2a, color2: fire ? 0xff2a08 : 0x400000, size: 0.9, size1: 0.2, life: 0.6, up: 4, speed: 3 });
         V.decal({ x: ev.ex, z: ev.ez, kind: 'rune', size: (ev.radius || 4.5) * 2, color: fire ? 0xffa040 : 0xff3a2a, dur: (ev.dur || 0.4) + 0.2, spin: 4, alpha: 0.7 });
+        if (fire && r.phoenix && r.phoenix.dive) r.phoenix.dive(ev.dur || 0.9); // (1.16.5) the bird climbs, folds and dives
         if (fire) {
           // (1.16) the dive: a comet of fire along its arc, feathers shed behind it
           const d = ev.dur || 0.4;
@@ -666,7 +689,17 @@ export function formAura(r, world, dt) {
     }
     case 'assassin': V.emit({ ...at, n: 1, frame: F.SMOKE, smoke: true, color: 0x140820, alpha: 0.55, size: 0.5, size1: 1.1, life: 0.9, up: 0.8 }); if (Math.random() < 0.4) V.emit({ ...at, n: 1, frame: F.WISP, color: 0xc070ff, size: 0.3, life: 0.6, up: 1 }); break;
     case 'shadowdancer': V.emit({ ...at, n: 1, frame: F.STAR, color: 0xd8e4ff, size: 0.14, life: 0.9, up: 0.6 }); if (Math.random() < 0.3) V.emit({ ...at, n: 1, frame: F.SMOKE, smoke: true, color: 0x0a0818, alpha: 0.45, size: 0.5, size1: 1, life: 0.8, up: 0.6 }); break;
-    case 'pyromancer': V.emit({ ...at, n: 1, frame: F.FLAME, color: 0xffc040, color2: 0xff2a08, size: 0.5, life: 0.5, up: 2 }); break;
+    case 'pyromancer': {
+      // (1.16.5) the Phoenix: fire streaming off its wingtips, embers falling from it
+      const tips = r.phoenix && r.phoenix.tips && r.phoenix.tips();
+      if (tips) {
+        for (const tp of tips) V.emit({ x: tp.x, y: tp.y, z: tp.z, n: 2, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 0.9, size1: 0.1, life: 0.5, speed: 0.6, up: 0.4, always: true });
+        const c = r.phoenix.group.position;
+        V.emit({ x: c.x + rnd(1.2), y: c.y - 0.3, z: c.z + rnd(1.2), n: 1, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.2, life: 0.9, up: -1.2, grav: 2 });
+        if (Math.random() < 0.3) V.emit({ x: c.x, y: c.y, z: c.z, n: 1, frame: F.GLOW, color: 0xff8a30, size: 4.5, life: 0.12, always: true });
+      } else V.emit({ ...at, n: 1, frame: F.FLAME, color: 0xffc040, color2: 0xff2a08, size: 0.5, life: 0.5, up: 2 });
+      break;
+    }
     case 'frostbinder': V.emit({ ...at, n: 1, frame: Math.random() < 0.5 ? F.PETAL : F.SNOW, color: 0xf0fbff, color2: 0x9ad8ff, size: 0.16, life: 1.4, up: -0.3, speed: 0.4, spin: 3 }); break;
   }
 }
@@ -766,6 +799,23 @@ export function shotFx(r, pr, m) {
         void t;
         V.dragon({ x, z, tx: x + (vx / sp) * 14, tz: z + (vz / sp) * 14, speed: sp, scale: 0.28, len: 8, sway: 0.6, color: 0xffa040, color2: 0xff3a08 });
       }
+      return true;
+    case 'sunwave': {
+      // (1.16.5) a great wave of fire rolling forward: flames along its whole width, bright at its crest
+      const len = Math.hypot(vx, vz) || 1, nx = -vz / len, nz = vx / len;
+      const W = (pr.radius || 3);
+      for (let i = -3; i <= 3; i++) {
+        const k = i / 3, bend = (1 - k * k) * 0.8;
+        V.emit({ x: x + nx * W * k + (vx / len) * bend, y: 0.9, z: z + nz * W * k + (vz / len) * bend, n: 1, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.5 - Math.abs(k) * 0.5, size1: 0.2, life: 0.35, speed: 0.6, up: 2.5, always: i === 0 });
+      }
+      V.emit({ x, y: 1.1, z, n: 1, frame: F.GLOW, color: 0xffa040, size: W * 2.6, life: 0.08, always: true });
+      if (Math.random() < 0.7 * q) V.emit({ x: x + nx * W * rnd(1), y: 0.5, z: z + nz * W * rnd(1), n: 1, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.22, life: 0.6, up: 1.5, speed: 1 });
+      return true;
+    }
+    case 'firetrail':
+      // (1.16.5) a Flamestep trail's running head
+      V.emit({ x, y: 0.6, z, n: 2, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.1, size1: 0.2, life: 0.35, up: 2, always: true });
+      V.emit({ x, y: 0.7, z, n: 1, frame: F.GLOW, color: 0xff8a30, size: 2.2, life: 0.08, always: true });
       return true;
     case 'feathers':
       V.emit({ x, y, z, n: 1, frame: F.FEATHER, color: 0xffd060, size: 0.8, life: 0.05, always: true });

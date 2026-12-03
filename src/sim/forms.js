@@ -59,11 +59,11 @@ export const FORMS = {
     name: 'Aegis', look: 'form_bulwark', dur: 12,
     blurb: 'Hold the Line raises the Aegis for 12 seconds: radiant plate, a three-blow combo on Q, Whirlwind fully wound the moment you press it, a charge that stuns even bosses, and Judgment to end it.',
     kit: {
-      q: { key: 'Q', name: 'Dawnbreaker', type: 'combo', icon: 'shield_bash', unlock: 1, cd: 2.6, step: 0.34, reset: 2.2, stun: 0.5,
-        steps: [{ range: 6.5, angle: 2.6, fx: 'aegis1' }, { range: 7, angle: 2.0, fx: 'aegis2', mult: 1.35 }, { range: 8.5, angle: 1.1, fx: 'aegis3', mult: 2.1 }],
+      q: { key: 'Q', name: 'Dawnbreaker', type: 'combo', icon: 'shield_bash', unlock: 1, cd: 4.5, step: 0.34, reset: 2.2, stun: 0.5, thirds: true,
+        steps: [{ range: 10.5, angle: 2.4, fx: 'aegis1' }, { range: 11.5, angle: 1.9, fx: 'aegis2', mult: 1.35 }, { range: 13.5, angle: 1.05, fx: 'aegis3', mult: 2.1 }], // (1.16.2) further than the Cleave's 9 m
         sweet: { from: 0.65, mult: 0.6 },
         dmg: ad(3.0, 36, 11),
-        desc: 'Three blows, Q after Q: a rising sweep, a shield-edge cut, then a great overhead blow that lands far ahead (the last two hit 35% and 110% harder). Each strikes harder at the end of its reach: enemies in the outer third take 60% more (the sweet spot). Normal enemies are stunned for a moment, bosses stagger.' },
+        desc: 'Three blows, Q after Q, each reaching further than Cleave: a rising sweep (10.5 m), a shield-edge cut (11.5 m), then a great overhead blow that lands far ahead (13.5 m); the last two hit 35% and 110% harder. Each strikes harder at the end of its reach: enemies in the outer third take 60% more (the sweet spot, shown in gold on the ground while you are the Aegis). The cooldown runs from the first blow; each next blow is ready a third of the way through it. Normal enemies are stunned for a moment, bosses stagger.' },
       e: { key: 'E', name: 'Aegis Charge', type: 'dash', icon: 'aegis_charge', fx2: 'aegischarge', unlock: 3, cd: 1, range: 9, minRange: 3, duration: 0.26, width: 2.6, stunAll: 1, dmg: ad(1.9, 24, 7),
         desc: 'Charge 9 m behind your shield, hitting everything you run through and stunning it for 1 second, bosses too. Nothing can hit you mid-charge. 1 second cooldown.' },
       r: { key: 'R', name: 'Judgment', type: 'nova2', icon: 'judgment', fx: 'judgment', unlock: 6, cd: 1, radius: 8.5, stun: 1.2, finale: true, dmg: ad(6.5, 90, 22),
@@ -223,7 +223,12 @@ export const formMethods = {
       p.guardT = Math.max(0, p.guardT - dt);
       if (p.guardT > 0) { p.frostSpinT = Math.max(p.frostSpinT || 0, 0.05); p.frostSpinR = Math.max(p.frostSpinR || 0, 2.4); }
     }
-    if (p.combo && this.time > p.combo.until) p.combo = null;
+    if (p.combo && this.time > p.combo.until) {
+      // a combo let lapse: (1.16.2) Dawnbreaker's whole cooldown still counts from its first blow
+      const c = p.combo;
+      p.combo = null;
+      if (c.full > 0) p.cd[c.slot] = Math.max(p.cd[c.slot] || 0, c.full - (this.time - c.start));
+    }
     if (p.form) {
       if (p.dead) this.leaveForm('fell');
       else if (p.form.t !== Infinity) {
@@ -766,7 +771,18 @@ export const formMethods = {
           p.z = p.pz = to.z;
         }
         if (!this.recasting) {
-          if (n + 1 < def.steps.length) {
+          if (def.thirds) {
+            // (1.16.2) Dawnbreaker: the whole cooldown runs from the first blow; each next blow comes a third of it later
+            const full = this.abilityCooldown(slot);
+            const start = n === 0 ? this.time : (p.combo && p.combo.start) || this.time;
+            if (n + 1 < def.steps.length) {
+              p.combo = { slot, n: n + 1, start, full, until: this.time + full / 3 + def.reset };
+              p.cd[slot] = full / 3;
+            } else {
+              p.combo = null;
+              p.cd[slot] = Math.max(0, full - (this.time - start));
+            }
+          } else if (n + 1 < def.steps.length) {
             p.combo = { slot, n: n + 1, until: this.time + def.reset };
             p.cd[slot] = def.step; // the next step comes quickly
           } else p.combo = null; // the full cooldown, set by castAbility, stands

@@ -8149,6 +8149,12 @@ function start(hot = {}) {
       const g = input.held.shoulder ? input.shoulderAim(input.held.slot, world) : input.ground();
       const hp = renderer.hero && renderer.hero.group ? renderer.hero.group.position : world.player;
       if (g) sk = skillPreview(world, input.held.slot, g.x, g.z, hp.x, hp.z);
+    } else if (mode === 'play' && world && world.player && world.player.form && world.kit && world.kit.q && world.kit.q.sweet && !world.player.dead) {
+      // (1.16.2) a skill with a sweet spot (Dawnbreaker): always shown while its form is up, toward the cursor
+      const g = input.ground();
+      const hp = renderer.hero && renderer.hero.group ? renderer.hero.group.position : world.player;
+      if (g) sk = skillPreview(world, 'q', g.x, g.z, hp.x, hp.z);
+      if (sk) sk.ambient = true;
     }
     renderer.skillAim = sk;
     renderer.camFocus = sk && sk.shape === 'swap' && !(renderer.shoulder && renderer.shoulder.k > 0.5) ? { x: sk.tx, z: sk.tz } : null; // (1.4.1)

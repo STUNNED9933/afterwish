@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Dawnbreaker, further and timed (1.16.2)
+
+- **Dawnbreaker reaches further than Cleave:** 10.5 m, 11.5 m, then 13.5 m for the overhead blow.
+- **Its sweet spot shows on the ground** in gold whenever you are the Aegis, toward your cursor, for the next blow.
+- **Its cooldown runs from the first blow** (4.5 s before haste), and each next blow is ready a third of the way through it.
+
 ### Readable skill ranks (1.16.1)
 
 - The rank pips under each skill sit on a dark strip now, so they read on any painted icon, light or dark.

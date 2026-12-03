@@ -1203,10 +1203,24 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Bulwark (1.16): in the Aegis, Whirlwind comes fully wound at once', !p.hold && out.hp < o2 && p.cd.w > 0);
     check('...Q is Dawnbreaker (a three-blow combo) and Aegis Charge stuns bosses on a 1 s cooldown', w.kit.q.type === 'combo' && w.kit.q.steps.length === 3 && w.kit.e.stunAll === 1 && w.kit.e.cd === 1);
     w.enemies = [];
-    const near = dummy(w, 2.5), tip = dummy(w, 6, 0.3);
+    const near = dummy(w, 2.5), tip = dummy(w, 9.5, 0.3);
     p.x = p.px = 0; p.z = p.pz = 0; p.cd.q = 0; p.castLock = 0; p.combo = null; p.stats.crit = 0;
     w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
     check('...and a Dawnbreaker blow hits harder at the end of its reach (the sweet spot)', (tip.maxHp - tip.hp) > (near.maxHp - near.hp) * 1.4, `${Math.round(near.maxHp - near.hp)} vs ${Math.round(tip.maxHp - tip.hp)}`);
+    {
+      // (1.16.2) the cooldown runs from the first blow; each next blow a third of it later
+      p.combo = null; p.cd.q = 0; p.castLock = 0;
+      const full = w.abilityCooldown('q');
+      w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+      const c1 = p.cd.q;
+      for (let t = 0; t < full / 3 + 0.02; t += CONFIG.TICK) w.step(CONFIG.TICK);
+      p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+      const c2 = p.cd.q;
+      for (let t = 0; t < full / 3 + 0.02; t += CONFIG.TICK) w.step(CONFIG.TICK);
+      p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+      const c3 = p.cd.q;
+      check('Dawnbreaker (1.16.2): each next blow a third of the cooldown later, the whole counted from the first', Math.abs(c1 - full / 3) < 0.02 && Math.abs(c2 - full / 3) < 0.02 && c3 > 0 && c3 < full / 3 + 0.1 && !p.combo, `${full.toFixed(2)}: ${c1.toFixed(2)} ${c2.toFixed(2)} ${c3.toFixed(2)}`);
+    }
     const boss = w.spawnEnemy('boss', { x: 5, z: 0, level: p.level }); boss.x = boss.px = 5; boss.z = boss.pz = 0; boss.hp = boss.maxHp = 1e12; boss.state = 'recover'; boss.t = 999;
     p.cd.e = 0; p.castLock = 0; p.dash = null;
     w.command({ type: 'cast', slot: 'e', x: 9, z: 0 }); w.runCommands();

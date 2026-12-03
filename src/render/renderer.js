@@ -4681,6 +4681,21 @@ export class Renderer {
       v.cone.rotation.y = -a.dir;
       v.cone.scale.setScalar(Math.max(0.5, a.len || a.range));
     }
+    // (1.16.2) the sweet spot: the outer part of the swing in gold (Dawnbreaker)
+    if (!v.sweet) {
+      v.sweet = new THREE.Mesh(this.sectorGeo(1.6, 0.65), new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));
+      v.sweet.renderOrder = 4;
+      v.group.add(v.sweet);
+    }
+    v.sweet.visible = a.shape === 'cone' && a.sweet > 0;
+    if (v.sweet.visible) {
+      const g = this.sectorGeo(a.angle, a.sweet);
+      if (v.sweet.geometry !== g) v.sweet.geometry = g;
+      v.sweet.position.set(a.hx, y + 0.006, a.hz);
+      v.sweet.rotation.y = -a.dir;
+      v.sweet.scale.setScalar(Math.max(0.5, a.len || a.range));
+      v.sweet.material.opacity = 0.26 + 0.1 * Math.sin(performance.now() / 180);
+    }
   }
 
   /**

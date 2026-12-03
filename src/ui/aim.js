@@ -175,6 +175,14 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
     const toLock = lock ? Math.hypot(lock.x - hx, lock.z - hz) : range;
     return { shape: 'line', hx, hz, dir, range, radius: 0, width: (def.width || 1) * (m[slot + 'Radius'] || 1), len: def.pierce > 1 ? range : Math.min(range, toLock), tx: ax, tz: az, lock: lock ? { x: lock.x, z: lock.z, r: (lock.radius || 0.6) + 0.35 } : null };
   }
+  if (def.type === 'combo' && def.steps) {
+    // (1.16.2) a combo: the next blow's reach and width, and its sweet spot
+    const st = def.steps[p.combo && p.combo.slot === slot ? p.combo.n : 0] || def.steps[0];
+    const range = st.range * (m[slot + 'Range'] || 1);
+    let dir = Math.atan2(gz - hz, gx - hx);
+    if (!Number.isFinite(dir)) dir = p.facing || 0;
+    return { shape: 'cone', hx, hz, dir, range, radius: 0, width: 1.2, angle: Math.min(Math.PI * 2, st.angle * (m[slot + 'Angle'] || 1)), len: range, tx: hx + Math.cos(dir) * range, tz: hz + Math.sin(dir) * range, sweet: def.sweet ? def.sweet.from : null };
+  }
   const range = (def.blink || def.range || 0) * (m[slot + 'Range'] || 1);
   const radius = (def.radius || 0) * (m[slot + 'Radius'] || 1);
   let dir = Math.atan2(gz - hz, gx - hx);

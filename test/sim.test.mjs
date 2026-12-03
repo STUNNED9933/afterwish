@@ -4963,8 +4963,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     for (let t = 0; t < 5.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
     const s5 = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
-    const eye = w.baseSkillDamage('r', 'deadeye');
-    check('Wyrmshot (1.16.21): five stages, a second each; at the fifth (Perfect), the weight of twenty-five Deadeyes', s5 && s5.stage === 5 && s5.perfect && h5 - e.hp > eye * 22, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / eye).toFixed(0)} Deadeyes`);
+    check('Wyrmshot (1.16.24): five stages, a second each; drawn to the fifth (Perfect), far heavier than one drawn to the first', s5 && s5.stage === 5 && s5.perfect && s5.timing === 'perfect' && (h5 - e.hp) > big * 1.8, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / big).toFixed(1)}x the first`);
+    // (1.16.24) and how it went is told: early, late, Perfect
+    p.cd.r = 0; p.castLock = 0; w.events.length = 0;
+    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
+    for (let t = 0; t < 1.6; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
+    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
+    const late = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
+    check('Wyrmshot (1.16.24): let go between stages, it says how late (and it is not Perfect)', late && !late.perfect && late.timing === 'late' && late.off > 0.2, late && `${late.timing} ${late.off}`);
     check('Dragonsight (1.16.18): every 3 fully drawn shots that strike renew it in full', renewed >= 1 && p.form && p.form.t > 10, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);

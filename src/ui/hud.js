@@ -617,6 +617,7 @@ export class Hud {
       }
       for (const s of BORROW_SLOTS) setIcon(this.slots[s].el, (world.kit[s] && world.kit[s].icon) || 'borrow');
     }
+    this.updateDrawMeter(world); // (1.16.24) Wyrmshot's timing
     {
       // (1.14) a bossing form: its name and how long it has left over the bar; the Gale (Windrunner) on R
       const F = p.form;
@@ -1699,6 +1700,49 @@ export class Hud {
     el.textContent = text;
     el.classList.remove('hidden');
     this.hintTimer = seconds;
+  }
+
+  /**
+   * (1.16.24) While a Wyrmshot is drawn: a timing bar over the skill bar. Five stages, a second each; the gold notch
+   * just after each stage is the Perfect moment (let go while the needle is in it). The stages reached light up.
+   */
+  updateDrawMeter(world) {
+    const p = world.player, h = p && p.hold;
+    const def = h && world.kit && world.kit[h.slot];
+    const on = !!(def && def.type === 'wyrmshot' && h.type === 'charge' && !p.dead);
+    let el = $('draw-meter');
+    if (!on) { if (el && !el.classList.contains('hidden') && !el.classList.contains('result')) el.classList.add('hidden'); return; }
+    const C = def.charge, step = C.step || C.maxT, n = C.stages || 1, span = n * step + C.perfect + 0.35;
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'draw-meter';
+      document.body.appendChild(el);
+    }
+    if (el.dataset.built !== String(n)) {
+      el.dataset.built = String(n);
+      let zones = '';
+      for (let i = 1; i <= n; i++) zones += `<i class="dm-perfect" style="left:${((i * step) / span) * 100}%;width:${(C.perfect / span) * 100}%"></i><b class="dm-stage" style="left:${((i * step) / span) * 100}%">${i}</b>`;
+      el.innerHTML = `<div class="dm-title">Wyrmshot · let go in the gold for a Perfect shot</div><div class="dm-track"><span class="dm-fill"></span>${zones}<span class="dm-needle"></span></div><div class="dm-result"></div>`;
+    }
+    el.classList.remove('hidden', 'result', 'hit', 'miss');
+    const t = Math.min(span, h.t || 0);
+    const stage = Math.min(n, Math.floor(t / step + 1e-6));
+    const inGold = stage >= 1 && t - stage * step <= C.perfect;
+    el.querySelector('.dm-fill').style.width = `${(t / span) * 100}%`;
+    el.querySelector('.dm-needle').style.left = `${(t / span) * 100}%`;
+    el.classList.toggle('gold', inGold);
+    el.querySelectorAll('.dm-stage').forEach((b, i) => b.classList.toggle('lit', i < stage));
+  }
+  /** (1.16.24) A Wyrmshot let go: the meter shows how it went for a moment (Perfect, or how early or late). */
+  drawResult(ev) {
+    const el = $('draw-meter');
+    if (!el) return;
+    el.classList.remove('hidden', 'gold');
+    el.classList.add('result', ev.timing === 'perfect' ? 'hit' : 'miss');
+    const r = el.querySelector('.dm-result');
+    if (r) r.textContent = ev.timing === 'perfect' ? `PERFECT · stage ${ev.stage}` : ev.timing === 'early' ? `${ev.off.toFixed(2)} s too early for stage ${ev.stage + 1} · stage ${ev.stage}` : ev.timing === 'late' ? `${ev.off.toFixed(2)} s late · stage ${ev.stage}` : 'A tap: hold to draw';
+    clearTimeout(this.drawResultT);
+    this.drawResultT = setTimeout(() => { el.classList.remove('result', 'hit', 'miss'); el.classList.add('hidden'); }, 1400);
   }
 
   screenFlash(strength) {

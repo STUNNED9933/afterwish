@@ -6351,6 +6351,12 @@ function start(hot = {}) {
         else if (ev.fx === 'wyrmshot') {
           sfx.dragonScream(ev.k || 0, !!ev.perfect); // (1.16.18) Dragonsight's great shot
           if (!ev.echo && ev.full) hud.screenFlash(ev.perfect ? 0.35 : 0.2);
+          if (!ev.echo && !ev.ally) {
+            // (1.16.24) how the timing went, said and heard: Perfect rings bright; early or late, a dull knock
+            hud.drawResult(ev);
+            if (ev.timing === 'perfect') { sfx.tone(2637, 0.35, { type: 'triangle', vol: 0.16 }); sfx.tone(3951, 0.45, { type: 'sine', vol: 0.1, delay: 0.05 }); sfx.tone(5274, 0.5, { type: 'sine', vol: 0.05, delay: 0.1 }); }
+            else if (ev.timing === 'early' || ev.timing === 'late') { sfx.tone(196, 0.16, { type: 'square', vol: 0.08, slide: -60 }); sfx.noise(0.08, { vol: 0.15, freq: 400, type: 'lowpass' }); }
+          }
         } else if (ev.fx === 'deadeye') {
           sfx.sniper(!!ev.echo); // (0.93: the shadow's copy quieter)
           if (!ev.echo) sfx.dragonScream(0.7, false); // (1.16.18) and the dragon in it screams

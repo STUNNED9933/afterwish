@@ -74,7 +74,7 @@ export const FORMS = {
   sharpshooter: {
     // (1.16.18) remade for the sniper's fantasy: one huge dragon shot at a time, drawn and loosed, across the whole field
     name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, renew: 3, // (opened by Wyrmmarks, not by R; every 3 full-drawn Wyrmshots that strike renew it)
-    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every second adding the weight of five Deadeyes; let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot. Every 3 stages drawn in shots that strike renew Dragonsight in full, so it can last the whole fight. Dragonfire Round (Q) makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, which takes more from every shot.',
+    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every second adding as much again; let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot. Every 3 stages drawn in shots that strike renew Dragonsight in full, so it can last the whole fight. Dragonfire Round (Q) makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, which takes more from every shot.',
     kit: {
       q: { key: 'Q', name: 'Dragonfire Round', type: 'kindle', icon: 'wyrmfang', unlock: 1, cd: 6, kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: () => 0,
         desc: 'Load a round of dragonfire: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes (60% of the shot). Works while you draw.' },
@@ -84,9 +84,9 @@ export const FORMS = {
         dmg: () => 0,
         desc: 'Blink 7 m toward your cursor in a flash of scales. A Wyrmshot being drawn stays drawn.' },
       r: { key: 'R', name: 'Wyrmshot', type: 'wyrmshot', icon: 'dragonfire', fx: 'wyrmshot', hold: true, free: true, unlock: 6, cd: 0.6, range: 46, width: 2.6, slow: 0.35,
-        charge: { maxT: 5, step: 1, stages: 5, mult: 2.34, r1: 1, perfect: 0.25, perfectMult: 1.3, perSecond: 5 }, seek: 5, // (1.16.19) five stages, a second each; perSecond: Deadeyes added for every second drawn (Ko Ko: literal, to be tuned by play)
+        charge: { maxT: 5, step: 1, stages: 5, mult: 2.34, r1: 1, perfect: 0.25, perfectMult: 1.3, perSecond: 0.5 }, seek: 5, // (1.16.19) five stages, a second each; perSecond: Deadeyes (before her attack speed) added for every second drawn; (1.16.24) 0.5, evened for an average player (AVG=1 bench)
         dmg: ad(1.2, 14, 4.4), // (a tap: 30% of a full draw; drawn: up to 100%, Perfect 130%)
-        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and every second adds the weight of five Deadeyes (twenty-five at the fifth). A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot, 30% harder. Every 3 stages drawn in shots that strike renew Dragonsight in full.' },
+        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and every second adds as much again as the first (five times at the fifth). A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot, 30% harder. Every 3 stages drawn in shots that strike renew Dragonsight in full.' },
     },
   },
   windrunner: {
@@ -869,11 +869,16 @@ export const formMethods = {
         if (!Number.isFinite(sa)) sa = p.facing;
         const window = C.perfect + (gz0 && gz0.gazeT > 0 && t === gz0 ? 0.15 : 0);
         const perfect = full && held - stage * (C.step || C.maxT) <= window;
+        // (1.16.24) how the timing went, for the player to learn it: Perfect, or how early or late it was let go
+        const stepT = C.step || C.maxT, since = held - stage * stepT, toNext = stage < (C.stages || 1) ? (stage + 1) * stepT - held : Infinity;
+        const timing = !full ? 'tap' : perfect ? 'perfect' : toNext < since - window ? 'early' : 'late';
+        const off = timing === 'early' ? toNext : timing === 'late' ? since - window : 0;
         const kin = p.kindle && p.kindle.n > 0 ? p.kindle : null;
         if (kin) { kin.n--; if (kin.n <= 0) p.kindle = null; }
         // (1.16.19) every second of draw adds perSecond of her Deadeyes (1.16.21: five), up to five seconds: one enormous shot
         const drawn = Math.min(held, C.maxT);
-        const more = drawn > 0 && C.perSecond > 0 ? this.baseSkillDamage('r', 'deadeye') * C.perSecond * drawn : 0;
+        // (1.16.24) a Deadeye's weight before her attack speed multiplies it (so the draw grows the same through the game)
+        const more = drawn > 0 && C.perSecond > 0 ? (this.baseSkillDamage('r', 'deadeye') / Math.max(1, p.stats.as || 1)) * C.perSecond * drawn : 0;
         let hd = (dmg + more) * (perfect ? C.perfectMult : 1) * (kin ? kin.mult : 1);
         const width = def.width * (m[slot + 'Radius'] || 1) * (full ? 1.25 : 1);
         const cs = dCos(sa), sn = dSin(sa);
@@ -906,7 +911,7 @@ export const formMethods = {
           }
         }
         const ex = p.x + cs * range, ez = p.z + sn * range;
-        this.emit('cast', { slot, fx: 'wyrmshot', x: p.x, z: p.z, dir: sa, range, ex: Math.round(ex * 10) / 10, ez: Math.round(ez * 10) / 10, k: Math.round(k * 100) / 100, stage, perfect, full, kindled: !!kin, width, hits: pts.slice(0, 20) });
+        this.emit('cast', { slot, fx: 'wyrmshot', x: p.x, z: p.z, dir: sa, range, ex: Math.round(ex * 10) / 10, ez: Math.round(ez * 10) / 10, k: Math.round(k * 100) / 100, stage, perfect, full, timing, off: Math.round(off * 100) / 100, kindled: !!kin, width, hits: pts.slice(0, 20) });
         return true;
       }
       case 'kindle': {

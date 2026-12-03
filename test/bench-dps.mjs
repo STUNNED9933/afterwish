@@ -1,6 +1,6 @@
 // Boss DPS bench (0.51): level 100, Immortals +10/5 stars, 120 Wish, world tier V.
 // Single target: 60 s on The Unmade (frozen, huge health). Also packs (mob clearing), optional.
-// node test/bench-dps.mjs [filter]   env MID=1: level 75 in Epic gear instead; MOBS=1: pack clear times too;
+// node test/bench-dps.mjs [filter]   env AVG=1: an average player (the balance target, 1.16.24); MID=1: level 75 in Epic gear instead; MOBS=1: pack clear times too;
 //   HP=0.45: fight at that share of health (0.61.5: a Bloodied Berserker; the default is full health)
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
@@ -45,21 +45,65 @@ function hero(cls, spec) {
   if (process.env.BORROW) { const b = process.env.BORROW; w.borrowable = () => [b]; w.command({ type: 'borrow', slot: 'd', spec: b }); w.step(CONFIG.TICK); p.cd.d = 0; }
   return w;
 }
+// (1.16.24) AVG=1: an average player, not a perfect one. They react to a skill coming back a moment late (about a
+// third of a second), miss one aimed skill in five, spend a little time every few seconds dodging instead of
+// attacking (more for melee, who must walk back in), and let a Wyrmshot go at a stage of their choosing, a little off
+// the Perfect moment. The classes are balanced on this (the default, every skill the instant it is back and every
+// timing perfect, is the ceiling).
+const AVG = process.env.AVG === '1';
+function avgState(w, ranged) {
+  if (!w._avg) {
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    w._avg = { rnd, ready: {}, ranged, stage: 0, release: 0 };
+  }
+  return w._avg;
+}
 function bot(w, near, nd, ranged) {
   const p = w.player;
+  if (AVG) {
+    const A = avgState(w, ranged);
+    // dodging: every 8 seconds, a moment spent moving instead of fighting (1.2 s melee, 0.7 s ranged)
+    const ph = w.time % 8, off = ranged ? 0.7 : 1.2;
+    if (ph < off) { if (!A.dodging) { A.dodging = true; w.command({ type: 'stop' }); if (p.hold) w.command({ type: 'castUp', slot: p.hold.slot }); } return; }
+    A.dodging = false;
+  }
   if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
-  if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150) w.command({ type: 'cast', slot: 'r', x: near.x, z: near.z }); // (1.14) the storm when the Gale is full
-  // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment
+  const ok = (k) => {
+    if (!AVG) return true;
+    // the reaction: a skill that has just come back is pressed a moment later
+    const A = w._avg;
+    if (p.cd[k] > 0) { A.ready[k] = null; return false; }
+    if (A.ready[k] == null) A.ready[k] = w.time + Math.min(1, -Math.log(1 - A.rnd() * 0.999) * 0.3);
+    return w.time >= A.ready[k];
+  };
+  const aimAt = (k) => {
+    // one aimed skill in five goes wide (an auto-aimed one still finds its mark, as it would)
+    if (AVG && w._avg.rnd() < 0.2) { const a = Math.atan2(near.z - p.z, near.x - p.x) + Math.PI / 2; return { x: near.x + Math.cos(a) * 6, z: near.z + Math.sin(a) * 6 }; }
+    return { x: near.x, z: near.z };
+  };
+  const castK = (k, hold = false) => { const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
+  if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150 && ok('r')) castK('r'); // (1.14) the storm when the Gale is full
+  // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment; (1.16.24) an average player picks a
+  // stage (2 to 5) and lets go a little off the moment (late by about a tenth of a second, give or take 0.15)
   if (p.form && w.kit.r && w.kit.r.type === 'wyrmshot' && near) {
+    const C = w.kit.r.charge, step = C.step || C.maxT;
     if (p.hold && p.hold.slot === 'r') {
-      if (p.hold.t >= w.kit.r.charge.maxT + 0.05) w.command({ type: 'castUp', slot: 'r' });
+      if (p.hold.t >= (AVG ? w._avg.release : C.maxT + 0.05)) w.command({ type: 'castUp', slot: 'r' });
       else w.command({ type: 'aim', x: near.x, z: near.z });
-    } else if (p.cd.r <= 0) w.command({ type: 'cast', slot: 'r', x: near.x, z: near.z, hold: true });
-    for (const k of ['q', 'w', 'e']) if (k !== 'e' && p.cd[k] <= 0 && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; }
+    } else if (ok('r')) {
+      if (AVG) {
+        const A = w._avg, stage = 2 + Math.floor(A.rnd() * 4);
+        const g = (A.rnd() + A.rnd() + A.rnd() - 1.5) * 0.3; // (about normal, spread 0.15)
+        A.release = Math.max(0.2, stage * step + 0.1 + g);
+      }
+      castK('r', true);
+    }
+    for (const k of ['q', 'w']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k)) { castK(k); break; }
     return;
   }
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
-  if (near && nd < (ranged ? 12 : 6)) for (const k of ['w', 'q', 'r', 'e']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; }
+  if (near && nd < (ranged ? 12 : 6)) for (const k of ['w', 'q', 'r', 'e']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { castK(k); break; }
 }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }
 function single(cls, spec) {

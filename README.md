@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Balanced for an average player, and Wyrmshot's timing made plain (1.16.24)
+
+- **Balance is now set for an average player, not a perfect one** (the bench's AVG mode, `AVG=1 node test/bench-dps.mjs`). That player:
+  - presses each skill about a third of a second after it comes back;
+  - misses one aimed skill in five;
+  - spends a moment every 8 seconds dodging instead of fighting (longer for melee, who must walk back in);
+  - lets a Wyrmshot go at a stage of their choosing, a little off the Perfect moment.
+
+  Played like that, all eight subclasses deal the same to a boss, mid-game and at the endgame. Played perfectly, the harder kits reach further (a Bulwark or Pyromancer about twice the average at the endgame, a Windrunner or Sharpshooter about the same). Every subclass is at least as strong as it was for an average player, most a good deal stronger.
+- **Wyrmshot's timing is shown and heard** while you draw: a bar over the skill bar with five stages and a gold notch just after each stage (the Perfect moment). The needle glows gold while you're in it, and each stage is reached with a chime.
+  - Let go and it tells you how it went: **PERFECT** in gold with a bright ring, or how many tenths of a second early or late you were, with a dull knock.
+  - Each second drawn now adds as much again as the first (five times at the fifth stage).
+
 ### The Reaper's long reach (1.16.23)
 
 - **The Reaper's swings** reach as far as Reaping Arc, 7.5 m (they reached 3.8 m). Nothing is thrown: past arm's length the swing resonates through the air in rings of violet, and a ghost of the scythe cuts the enemy where it stands.

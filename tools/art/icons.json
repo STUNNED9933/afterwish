@@ -433,6 +433,12 @@
    "kind": "icon",
    "size": "2048x2048",
    "prompt": "A snarling horned demon face made of crimson fire and smoke, front view, symmetrical, glowing red eyes, centred, floating alone on a pure black background with nothing else, the black background completely flat and empty. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator, visible brushstrokes, glowing flame edges fading into the black. No text, no border, no frame."
+  },
+  {
+   "id": "ic_whiteout",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A blinding blizzard torn open by a single long vertical stroke of an ice sword, the bright downward cut of white light splitting the falling snow from top to bottom. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing icy pale blue and white accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
   }
  ]
 }

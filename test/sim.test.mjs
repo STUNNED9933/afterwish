@@ -7068,7 +7068,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     bw.events.length = 0;
     bw.command({ type: 'limit' }); bw.step(CONFIG.TICK);
     const bs = bw.events.find((e) => e.type === 'limitStart');
-    check('Dimension Step (1.13.8): with a boss on the map, the chain heads for it first', bs && bs.marks.map((m) => m.id).indexOf(boss.id) === 2 && bs.marks[0].id === foes[3].id && bs.marks.length === 6, bs && JSON.stringify(bs.marks.map((m) => m.id)));
+    check('Dimension Step (1.13.8): everything joined to you is marked (both ways, and the boss at the end of the line), nearest first', bs && bs.marks.length === 6 && bs.marks.some((m) => m.id === boss.id) && bs.marks[0].id === foes[0].id, bs && JSON.stringify(bs.marks.map((m) => m.id)));
     // and it ends soon after the last step (no long wait)
     let t = 0;
     while (bp.limitT > 0 && t < 5) { bw.step(CONFIG.TICK); t += CONFIG.TICK; }

@@ -5240,29 +5240,25 @@ export class World {
     // until nothing is left in reach of the last (so a packed map can be cleared end to end); time is stopped, so
     // where they stand now is where they will be
     const can = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0));
+    // (1.13.8) everything joined to you: every foe in reach of you, then every foe in reach of any of those, and so on
+    // until no new one is found (so nothing near is missed). Only then the steps: from you to the nearest marked foe,
+    // then always to the nearest one not yet stepped to.
+    const found = [], seen = new Set();
+    const near = (x, z, e) => dist(e.x, e.z, x, z) <= R + e.radius;
+    for (const e of can) if (near(p.x, p.z, e)) { found.push(e); seen.add(e); }
+    for (let i = 0; i < found.length && found.length < L.chainMax; i++) {
+      const f = found[i];
+      for (const e of can) if (!seen.has(e) && near(f.x, f.z, e)) { found.push(e); seen.add(e); if (found.length >= L.chainMax) break; }
+    }
     const marks = [];
-    // (1.13.8) bosses first: one in reach is taken at once; while one lives anywhere on the map and isn't marked yet,
-    // each step goes to the foe in reach that is nearest *it*, so the chain heads its way instead of wandering off
-    const bosses = can.filter((e) => e.def.boss);
-    const from = [{ x: p.x, z: p.z }]; // (and when the chain runs out where it is, it picks up again from an earlier step)
-    const pick = (fx, fz) => {
-      const goal = bosses.filter((b) => !marks.includes(b)).sort((a, b) => dist(a.x, a.z, fx, fz) - dist(b.x, b.z, fx, fz) || a.id - b.id)[0] || null;
-      let best = null, bk = Infinity;
-      for (const e of can) {
-        if (marks.includes(e)) continue;
-        const d = dist(e.x, e.z, fx, fz);
-        if (d > R + e.radius) continue;
-        const k = e.def.boss ? -1e9 + d : goal ? dist(e.x, e.z, goal.x, goal.z) : d;
-        if (k < bk || (k === bk && best && e.id < best.id)) { best = e; bk = k; }
-      }
-      return best;
-    };
-    while (marks.length < L.chainMax) {
-      let best = null;
-      for (let i = from.length - 1; i >= 0 && !best; i--) best = pick(from[i].x, from[i].z);
-      if (!best) break;
+    let fx = p.x, fz = p.z;
+    const left = new Set(found);
+    while (left.size) {
+      let best = null, bd = Infinity;
+      for (const e of left) { const d = dist(e.x, e.z, fx, fz); if (d < bd || (d === bd && e.id < best.id)) { best = e; bd = d; } }
       marks.push(best);
-      from.push({ x: best.x, z: best.z });
+      left.delete(best);
+      fx = best.x; fz = best.z;
     }
     if (!marks.length) {
       this.emit('limitEmpty', { x: p.x, z: p.z });

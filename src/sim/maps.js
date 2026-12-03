@@ -218,7 +218,7 @@ export const MAPS = {
   },
   tear: {
     name: 'The Tear', theme: 'forest', radius: 30, level: 100, levelSpan: 0, lacuna: true, minTier: 5, power: LACUNA_POWER, bossOnly: true, unlock: 'l_telling',
-    blurb: 'Where Ilse fell. The tear shows it again, every time you come close',
+    blurb: 'A tear in the air at the edge of the woods. Come close and it shows you something', // (1.13.8) it named who falls there before the story does
     roster: {}, spawns: 0, trees: 40, rocks: 8, boss: 'vesper',
     portals: [{ to: 'glade', angle: 0 }],
   },
@@ -312,6 +312,22 @@ function hash(text) {
 }
 
 /** Build the full layout of a map. */
+/**
+ * (1.13.8) The nearest clear spot round the middle of a town for something new (the Nightmare Board): out of everyone's
+ * way, `gap` metres from anything solid or anyone standing there, and `fromGate` from the Waygate.
+ */
+function clearSpot(obstacles, { from = 4, to = 13, gap = 1.7, gate = null, fromGate = 4, avoid = [] } = {}) {
+  for (let r = from; r <= to; r += 0.5) {
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2 + 0.13, x = dCos(a) * r, z = dSin(a) * r;
+      if (gate && dHypot(gate.x - x, gate.z - z) < fromGate + (gate.r || 0)) continue;
+      if (avoid.some((q) => dHypot(q.x - x, q.z - z) < q.r)) continue;
+      if (obstacles.every((o) => dHypot(o.x - x, o.z - z) - (o.shape === 'box' ? dHypot(o.hw, o.hd) : o.r) >= gap)) return { x, z };
+    }
+  }
+  return null;
+}
+
 export function buildMap(id, custom = null) {
   // `custom` (Echo Rifts): { def, key } builds a map from a made-up description instead.
   const def = custom ? custom.def : MAPS[id] || MAPS.town;
@@ -422,6 +438,12 @@ export function buildMap(id, custom = null) {
     // (0.58.1) Someone who is here for some heroes and not others (by their own story) never blocks the
     // way, so a shared Haven on the server moves everyone the same way whatever each of them sees.
     for (const nid in NPCS) if (NPCS[nid].at && (NPCS[nid].map || 'town') === id) obstacles.push({ kind: 'npc', shape: 'circle', id: nid, name: NPCS[nid].name, x: NPCS[nid].at[0], z: NPCS[nid].at[1], r: 0.55, ...(NPCS[nid].onlyAfter || NPCS[nid].onlyFlag || nid === 'odile' ? { soft: true } : {}) });
+    // (1.13.8) every town has the Nightmare Board: Sunmere's at the nearest clear spot round its square (signs too)
+    if (!custom && id === 'sunmere') {
+      const signs = Object.values(SIGNS).filter((sg) => sg.map === id && Array.isArray(sg.spot)).map((sg) => ({ x: sg.spot[0], z: sg.spot[1], r: 2.5 }));
+      const at = clearSpot(obstacles, { gate: { x: 0, z: 5.5, r: 1.8 }, avoid: signs });
+      if (at) obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: at.x, z: at.z, r: 0.95, pickR: 1.9 });
+    }
   }
   for (const sid in SIGNS) {
     const sg = SIGNS[sid];
@@ -647,6 +669,10 @@ function layKeep(R, obstacles, keepClear, stage = 0) {
     obstacles.push({ kind: 'npc', shape: 'circle', id, name: SETTLERS[id].name, x, z, r: 0.55 }); // (0.99.3) solid: in nobody's keep only some see them
   }
   keepClear.push({ x: -R + 4.5, z: 0, r: 8 }); // the road home
+  { // (1.13.8) the Nightmare Board, by the plaza, wherever is clear of the settlers and the stones
+    const at = clearSpot(obstacles, { from: 5, to: 10, avoid: [{ x: 0, z: 9, r: 4.5 }, { x: 0, z: 5.5, r: 3.5 }] }); // (never on the way in from the Waygate)
+    if (at) { obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: at.x, z: at.z, r: 0.95, pickR: 1.9 }); keepClear.push({ x: at.x, z: at.z, r: 2.5 }); }
+  }
   // (1.9.24) the benches round the plaza, where the old folk sit: laid here (they were only drawn, so you walked
   // through them), solid, and drawn from this list (render/village.js benchSpots)
   const clear = (px, pz) => obstacles.every((o) => o.soft || dHypot(o.x - px, o.z - pz) > (o.shape === 'box' ? dHypot(o.hw, o.hd) : o.r) + 0.9);

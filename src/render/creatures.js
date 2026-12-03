@@ -37,7 +37,7 @@ export const CREATURES = {
   stalker: { model: 'e_stalker', height: 1.3, beast: true },
   wolf: { model: 'e_wolf', height: 1.3, beast: true },
   scarab: { model: 'e_scarab', height: 1.5, beast: true },
-  imp: { model: 'e_imp', height: 1.25 },
+  imp: { model: 'e_imp', height: 1.25, walkMax: 8 }, // (1.13.8) small and quick, with no run of its own: its walk is played fast enough to keep its feet planted (a scurry), not slid
   knight: { model: 'e_knight', height: 2.3 },
   oathshade: { model: 'e_oathshade', height: 2.3 }, // the Warden's men, called back as shades (0.53: their own)
   heraldguard: { model: 'e_heraldguard', height: 2.4 }, // the Herald's honour guard (0.53: their own)
@@ -417,7 +417,7 @@ export function makeCreature(tpl, spec) {
           // (1.1.4) played so its planted feet keep pace with the ground (its own step speed, measured when it loaded);
           // a floating thing, or one whose step could not be measured, keeps the old rule
           const k = holder.scale.x * (s.scale || 1);
-          w.timeScale = tpl.step > 0.02 && spec.float == null && !s.walkKind ? Math.max(0.45, Math.min(3.6, (s.speed || 3) / (tpl.step * k))) : Math.max(0.6, Math.min(2.2, (s.speed || 3) / (spec.beast ? 4 : 2.6)));
+          w.timeScale = tpl.step > 0.02 && spec.float == null && !s.walkKind ? Math.max(0.45, Math.min(spec.walkMax || 3.6, (s.speed || 3) / (tpl.step * k))) : Math.max(0.6, Math.min(2.2, (s.speed || 3) / (spec.beast ? 4 : 2.6)));
         }
       } else {
         const idle = (s.idleKind && action(s.idleKind)) || action('idle'); // (0.91) a villager's work, a seat, a chat

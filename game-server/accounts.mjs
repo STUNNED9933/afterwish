@@ -20,6 +20,13 @@ const hash = (token) => crypto.createHash('sha256').update(String(token)).digest
 const newId = () => crypto.randomBytes(9).toString('base64url'); // 12 characters
 const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Player';
 
+/**
+ * (1.13.8) Scores corrected by hand, at the owner's request. Ko Ko's own Berserker run came after levelling on a test
+ * build's EXP (Nightmare's prototype EXP from lesser foes), so its 13,687.78 Essence would put everyone else off: it is
+ * set to about 13, as he asked.
+ */
+const SCORE_FIXES = [{ id: 'nm-stunned-1.13.8', heroName: 'STUNNED', cls: 'warrior', from: 13687.78, to: 13.69 }];
+
 export class AccountStore {
   /** `dir`: the folder to keep everything in (made if missing). `now`: a clock, for tests. */
   constructor(dir, { now = () => Date.now() } = {}) {
@@ -35,6 +42,16 @@ export class AccountStore {
     this.chars = new Map(); // account id -> { cls: save } (loaded when first needed)
     this.dirty = new Set(); // 'accounts' and/or account ids whose characters changed
     this.timer = null;
+    // (1.13.8) one-off corrections, each applied once (and only where the record matches exactly what was reported)
+    for (const a of Object.values(this.accounts)) {
+      for (const F of SCORE_FIXES) {
+        const r = a.nmBoard && a.nmBoard[F.cls];
+        if ((a.fixes || []).includes(F.id) || a.heroName !== F.heroName || !r || Math.abs(r.ess - F.from) > 0.5) continue;
+        r.ess = F.to;
+        (a.fixes = a.fixes || []).push(F.id);
+        this.touch('accounts');
+      }
+    }
   }
 
   // --------------------------------------------------------------- accounts
@@ -120,6 +137,12 @@ export class AccountStore {
     if (!this.chars.has(accountId)) {
       const f = path.join(this.dir, 'chars', `${accountId}.json`);
       this.chars.set(accountId, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {});
+      // (1.13.8) and the hero's own "best" in its save, for a corrected score
+      const a = this.accounts[accountId], cs = this.chars.get(accountId);
+      for (const F of SCORE_FIXES) {
+        const b = a && (a.fixes || []).includes(F.id) && cs[F.cls] && cs[F.cls].nmBest;
+        if (b && Math.abs(b.ess - F.from) <= 0.5) { b.ess = F.to; this.touch(accountId); }
+      }
     }
     return this.chars.get(accountId);
   }

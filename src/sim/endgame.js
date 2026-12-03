@@ -31,6 +31,10 @@ export const TIERS = [
 export const MAX_TIER = 5;
 /** (1.9.25) Nightmare: World Tier VI, opened by beating The Unmade on tier V. */
 export const NIGHTMARE_TIER = 6;
+/** (1.13.8) How a tier is named on screen: "World Tier III", and Nightmare simply "Nightmare" (never "VI"). */
+export const tierLabel = (t) => (t === NIGHTMARE_TIER ? 'Nightmare' : TIERS[t] ? `World Tier ${TIERS[t].numeral}` : `World Tier ${t}`);
+/** ...and short, for a row or a bracket: "III", or "Nightmare". */
+export const tierShort = (t) => (t === NIGHTMARE_TIER ? 'Nightmare' : TIERS[t] ? TIERS[t].numeral : String(t));
 export const TOP_TIER = TIERS.length - 1;
 /** (1.9.25) Nightmare's boss hoards: this much more (percentage points) Immortal chance for the best piece. */
 export const NIGHTMARE_IMMORTAL = 4;
@@ -42,7 +46,9 @@ export const NIGHTMARE_IMMORTAL = 4;
 // (1.9.49) After armour now (before it, endgame armour let only an eighth of the 50% through). Armour still softens it
 // by up to `soften` (a quarter), and in Nightmare no one hit takes more than `cap` of max health: two of the big ones
 // and a mistake, not one.
-export const NIGHTMARE_BLOW = { min: 0.12, max: 0.45, from: 0.5, to: 1.5, soften: 0.25, cap: 0.6 };
+// (1.13.8) a blow's share of max health is now true damage on top of the blow itself (no armour, no damage reduction),
+// so tanks feel it too; still never more than 60% of max health in one hit, so a hero at full health is never one-shot
+export const NIGHTMARE_BLOW = { min: 0.12, max: 0.45, from: 0.5, to: 1.5, cap: 0.6 };
 export const nightmareBlow = (windup) => {
   const B = NIGHTMARE_BLOW, k = Math.max(0, Math.min(1, ((windup || 0) - B.from) / (B.to - B.from)));
   return B.min + (B.max - B.min) * k;

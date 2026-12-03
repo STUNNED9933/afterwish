@@ -1,7 +1,7 @@
 // (1.10) The Loom: a tab in the gear window (docs/design/chapter-2-act-ii.md). Lengthen Dimension Step with Skeins,
 // weave Threads onto Q W E R, unravel the ones you won't use.
 import { RARITIES } from '../sim/items.js';
-import { STEP, stepCost, stepSecs, stepSecsText, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums, PATTERNS, patternCounts, MEND, MEND_MAX } from '../sim/loom.js';
+import { STEP, stepCost, stepSecs, stepSecsText, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums, PATTERNS, patternCounts, MEND, mendTop } from '../sim/loom.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const SL = ['q', 'w', 'e', 'r'];
@@ -64,7 +64,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
   };
   const mendBtn = (t, on) => {
     const qs2 = p.quests && p.quests.l3_patterns;
-    if (!qs2 || !['active', 'ready', 'done'].includes(qs2.s) || t.r > MEND_MAX) return '';
+    if (!qs2 || !['active', 'ready', 'done'].includes(qs2.s) || t.r > mendTop(p.quests)) return ''; // (1.13.8) Immortals too, once Eternal Mending opens
     const picked = (ui.mend || []).includes(t.id);
     const first = (ui.mend || [])[0], other = first != null && byId.get(first) && byId.get(first).r !== t.r;
     return ` <button type="button" class="ghost tiny${picked ? ' picked' : ''}" data-mend="${t.id}"${on || t.lock || (other && !picked) ? ' disabled' : ''} title="Pick for Mending">${picked ? 'Picked' : 'Mend'}</button>`;
@@ -91,7 +91,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
   const mendOpen = !!qs && ['active', 'ready', 'done'].includes(qs.s);
   ui.mend = (ui.mend || []).filter((id) => byId.has(id) && !woven.has(id) && !byId.get(id).lock);
   const mr = ui.mend.length ? byId.get(ui.mend[0]).r : -1;
-  const mendBar = !mendOpen ? '' : `<div class="lm-mend"><b>Mending</b> ${ui.mend.length ? `${ui.mend.length}/3 ${RARITIES[mr].name}` : 'pick three spare threads of one rarity (Mend, on each)'}
+  const mendBar = !mendOpen ? '' : `<div class="lm-mend"><b>Mending</b> ${ui.mend.length ? `${ui.mend.length}/3 ${RARITIES[mr].name}` : (mendTop(p.quests) > 5 ? 'pick three spare threads of one rarity, up to Immortal: three Immortals make an <b>Eternal</b> (Mend, on each)' : 'pick three spare threads of one rarity (Mend, on each)')}
       ${ui.mend.length === 3 ? `<button type="button" class="${p.skein >= MEND[mr] ? 'primary' : 'ghost'} tiny" id="lm-mend"${p.skein >= MEND[mr] ? '' : ' disabled'}>Mend into ${RARITIES[mr + 1].name} (${MEND[mr].toLocaleString()} Skeins)</button>` : ''}
       ${ui.mend.length ? '<button type="button" class="ghost tiny" id="lm-mend-clear">Clear</button>' : ''}</div>`;
   const lowR = [0, 1, 2, 3, 4, 5].filter((r) => sorted.some((t) => t.r <= r && !woven.has(t.id) && !t.lock));

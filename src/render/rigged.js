@@ -161,8 +161,11 @@ export const RIGGED = {
   get hero_warrior_eternal() {
     return { ...RIGGED.hero_warrior, url: 'models/warrior_eternal.glb' };
   },
+  // (1.13.8) The Archer's run, copied onto her Eternal form, held her arms stiff against her chest and barely lifted
+  // her feet: she runs with the Mage's Eternal run instead (copied across, tools/models/copy-clips.mjs), and walks
+  // with her own form's walk (the Archer's); the Mage's Eternal form likewise walks and stands as the Mage does.
   get hero_archer_eternal() {
-    return { ...RIGGED.hero_archer, url: 'models/archer_eternal.glb' };
+    return { ...RIGGED.hero_archer, url: 'models/archer_eternal.glb', run: 'mag_run', runRef: 5.6 };
   },
   get hero_mage_eternal() {
     return { ...RIGGED.hero_mage, url: 'models/mage_eternal.glb' };

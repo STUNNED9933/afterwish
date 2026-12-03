@@ -25,7 +25,7 @@ import { GLYPHS, CLASS_HUE } from './skillglyphs.js';
 import { QUESTS, NPCS, SIGNS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { MAPS, waygateName } from '../sim/maps.js';
-import { TIERS, CAELUM, emberScale, emberOf } from '../sim/endgame.js';
+import { TIERS, CAELUM, emberScale, emberOf, tierLabel } from '../sim/endgame.js';
 import { ringWhole, ringText } from '../sim/ring.js';
 import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
 import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
@@ -64,7 +64,32 @@ let trackTab = (() => {
     return 'focus';
   }
 })();
+// (1.13.8) quests hidden from the tracker (from the Journal): still in the Journal, just not on screen
+const HIDE_KEY = 'stunned-track-hidden';
+const trackHidden = (() => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+})();
+/** (1.13.8) Pinning and hiding, for the Journal (the tracker's ☆ uses the same pins). */
+export const questPins = {
+  pinned: (key) => trackPins.has(key),
+  hidden: (key) => trackHidden.has(key),
+  pin(key) {
+    if (trackPins.has(key)) trackPins.delete(key);
+    else { trackPins.add(key); trackHidden.delete(key); }
+    saveTrack();
+  },
+  hide(key) {
+    if (trackHidden.has(key)) trackHidden.delete(key);
+    else { trackHidden.add(key); trackPins.delete(key); }
+    saveTrack();
+  },
+};
 const saveTrack = () => {
+  try { localStorage.setItem(HIDE_KEY, JSON.stringify([...trackHidden])); } catch {}
   try {
     localStorage.setItem(PIN_KEY, JSON.stringify([...trackPins]));
     localStorage.setItem(TAB_KEY, trackTab);
@@ -81,7 +106,7 @@ export function rankPips(rank) {
 }
 
 export function goalText(q, tier = 0) {
-  const t = q.perTier && tier && TIERS[tier] ? ` on world tier ${TIERS[tier].numeral}` : ''; // (0.58)
+  const t = q.perTier && tier && TIERS[tier] ? ` on ${tierLabel(tier).replace('World Tier', 'world tier')}` : ''; // (0.58)
   return goalWords(q) + t;
 }
 function goalWords(q) {
@@ -614,6 +639,7 @@ export class Hud {
         const ready = surge || g >= 100;
         lbar.classList.toggle('ready', ready);
         lbar.classList.toggle('surge', surge);
+        if (!ready) lbar.classList.remove('lit'); // (1.13.8) its flash-and-breathe ends once it's spent: it kept pulsing while it refilled
         lbar.querySelector('.lb-val').textContent = surge ? 'Surge · hold' : g >= 100 ? 'Ready' : `${g}%`;
         if (g >= 100 && was !== undefined && was < 100 && !surge) {
           lbar.classList.remove('lit');
@@ -982,6 +1008,27 @@ export class Hud {
     this.cpWorld = world;
   }
 
+  /**
+   * (1.13.8) The glimmers your active quests want read: their ids, plus '@<map>' (or '@*') for a quest that wants any
+   * glimmers read on a map. Worked out again only when a quest or a glimmer changes.
+   */
+  soughtSigns(world) {
+    const p = world.player;
+    const key = `${world.questStamp}|${p.signs.length}`;
+    if (this.soughtKey === key && this.sought) return this.sought;
+    const out = new Set();
+    for (const id in p.quests || {}) {
+      const st = p.quests[id], q = QUESTS[id];
+      if (!q || !st || st.s !== 'active') continue;
+      const gl = q.goal || {};
+      if (gl.sign && !p.signs.includes(gl.sign)) out.add(gl.sign);
+      if (gl.signs) for (const sg of gl.signs) if (!p.signs.includes(sg)) out.add(sg);
+      if (gl.read && (st.n || 0) < gl.read) out.add('@' + (gl.map || '*'));
+    }
+    this.soughtKey = key;
+    return (this.sought = out);
+  }
+
   drawMinimap(world) {
     const cv = $('minimap');
     const on = world.mode === 'explore';
@@ -1011,9 +1058,25 @@ export class Hud {
       else if (ob.kind === 'tree') dot(ob.x, ob.z, 1.3, 'rgba(88,201,139,0.45)');
       else if (ob.kind === 'rock') dot(ob.x, ob.z, 1.3, 'rgba(154,162,182,0.5)');
     }
+    const sought = this.soughtSigns(world);
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 260);
     for (const ob of world.map.obstacles) {
       if (ob.kind === 'npc') dot(ob.x, ob.z, 2.6, '#ffd27a');
-      else if (ob.kind === 'sign' && !world.player.signs.includes(ob.id)) dot(ob.x, ob.z, 2.2, '#ffe2a0'); // an unread glimmer (0.56.4)
+      else if (ob.kind === 'sign' && !world.player.signs.includes(ob.id)) {
+        if (sought.has(ob.id) || sought.has('@' + world.map.id) || sought.has('@*')) {
+          // (1.13.8) a glimmer one of your quests wants: a beacon, pulsing, so it is easy to find
+          g.save();
+          g.strokeStyle = `rgba(255, 214, 110, ${0.35 + 0.5 * pulse})`;
+          g.lineWidth = 2;
+          g.beginPath(); g.arc(X(ob.x), Y(ob.z), 6 + 4 * pulse, 0, 7); g.stroke();
+          g.fillStyle = '#ffd36a';
+          g.beginPath(); // a diamond, like the quest marks elsewhere
+          g.moveTo(X(ob.x), Y(ob.z) - 5); g.lineTo(X(ob.x) + 4, Y(ob.z)); g.lineTo(X(ob.x), Y(ob.z) + 5); g.lineTo(X(ob.x) - 4, Y(ob.z)); g.closePath();
+          g.fill();
+          g.strokeStyle = '#2a1d08'; g.lineWidth = 1; g.stroke();
+          g.restore();
+        } else dot(ob.x, ob.z, 2.2, '#ffe2a0'); // an unread glimmer (0.56.4)
+      }
     }
     for (const gate of world.map.portals) {
       dot(gate.x, gate.z, 5, '#6fb4ff');
@@ -1175,7 +1238,9 @@ export class Hud {
           l.el.innerHTML = (MARKS[world.npcMarker(l.gate.id)] || '') + l.gate.name;
         } else if (l.story === 'sign') {
           const unread = !world.player.signs.includes(l.gate.id);
-          l.el.textContent = unread ? 'A glimmer' : '';
+          const want = unread && (() => { const S = this.soughtSigns(world); return S.has(l.gate.id) || S.has('@' + world.map.id) || S.has('@*'); })();
+          l.el.textContent = !unread ? '' : want ? '◆ A glimmer' : 'A glimmer'; // (1.13.8) the one a quest wants, marked
+          l.el.classList.toggle('quest', !!want);
           l.el.classList.toggle('hidden', !unread);
         }
       }
@@ -1277,6 +1342,8 @@ export class Hud {
         groups.push({ id: 'keep', name: 'The Wishkeep', rows: wishes });
       }
     }
+    for (const g of groups) g.rows = g.rows.filter((r) => !trackHidden.has(r.key)); // (1.13.8) hidden in the Journal
+    for (let i = groups.length - 1; i >= 0; i--) if (!groups[i].rows.length) groups.splice(i, 1);
     const all = groups.flatMap((g) => g.rows);
     const pinned = all.filter((r) => this.isTracked(r.key));
     // the Focus tab: what's pinned (Bounty Board jobs only that way, or all of them if you track every job); or, before

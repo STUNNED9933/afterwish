@@ -866,10 +866,12 @@ export class Renderer {
               }
             }
           });
-          const glow = buildChampion(1, true);
-          glow.group.scale.setScalar(0.8);
-          board.add(glow.group);
-          (this.nmBoardFx = this.nmBoardFx || []).push(glow);
+          // (1.13.8) a beacon instead of the pulsing ring: a crimson shaft of light you can see across town, a sigil of
+          // gold and crimson rings turning over the board with shards circling it, and embers rising
+          const fx = this.buildNmBeacon();
+          board.add(fx.group);
+          fx.x = o.x; fx.z = o.z;
+          (this.nmBoardFx = this.nmBoardFx || []).push(fx);
         }
         g.add(board);
       } else if (o.kind === 'sign') {
@@ -1577,6 +1579,72 @@ export class Renderer {
     return k * (kind === 'glow' ? 0.45 : 0.8);
   }
 
+  /** (1.13.8) The Nightmare Board's beacon (see where it is built). update(dt) turns it and sends up embers. */
+  buildNmBeacon() {
+    const g = new THREE.Group();
+    const add = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    // the shaft: two open cylinders, a bright core and a soft sheath, fading upward (vertex alpha by height)
+    const shaft = (r, h, c, o) => {
+      const geo = new THREE.CylinderGeometry(r * 0.7, r, h, 20, 6, true);
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+      const base = new THREE.Color(c);
+      for (let i = 0; i < pos.count; i++) { const k = 1 - (pos.getY(i) + h / 2) / h; col[i * 3] = base.r * k; col[i * 3 + 1] = base.g * k; col[i * 3 + 2] = base.b * k; }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      m.position.y = h / 2 + 0.1;
+      return m;
+    };
+    const core = shaft(0.28, 9, 0xff4a5e, 0.55), sheath = shaft(0.85, 7, 0xb01838, 0.3);
+    const sig = new THREE.Group();
+    sig.position.y = 3.1;
+    const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 8, 48), add(0xffd27a, 0.95));
+    const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 40), add(0xff3a52, 0.9));
+    const r3 = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.02, 6, 56), add(0xffb0c0, 0.55));
+    // a crescent: a disc with a darker disc taken out of it (drawn as two discs, the cut one in front)
+    const moon = new THREE.Mesh(new THREE.CircleGeometry(0.32, 28), add(0xfff1cf, 0.95));
+    const cut = new THREE.Mesh(new THREE.CircleGeometry(0.28, 28), new THREE.MeshBasicMaterial({ color: 0x1a0610, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide }));
+    cut.position.set(0.13, 0.06, 0.01);
+    const face = new THREE.Group();
+    face.add(moon, cut);
+    sig.add(r1, r2, r3, face);
+    const shards = [];
+    for (let i = 0; i < 6; i++) {
+      const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), add(i % 2 ? 0xffd27a : 0xff4a5e, 0.95));
+      sh.scale.set(0.7, 1.6, 0.7);
+      sig.add(sh);
+      shards.push(sh);
+    }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color: 0xff3a52, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.set(3.2, 3.2, 1);
+    sig.add(halo);
+    const floor = new THREE.Mesh(this.ringGeo(), add(0xff3a52, 0.35));
+    floor.rotation.x = 0; floor.position.y = 0.06; floor.scale.setScalar(1.5);
+    g.add(core, sheath, sig, floor);
+    let t = Math.random() * 6, ember = 0;
+    const fq = new THREE.Quaternion();
+    const fx = {
+      group: g,
+      update: (dt) => {
+        t += dt;
+        sig.position.y = 3.1 + Math.sin(t * 1.3) * 0.12;
+        r1.rotation.set(Math.PI / 2 + Math.sin(t * 0.7) * 0.35, t * 0.9, 0);
+        r2.rotation.set(Math.PI / 2 + Math.cos(t * 0.8) * 0.4, -t * 1.4, 0.3);
+        r3.rotation.set(Math.PI / 2, 0, t * 0.35);
+        face.parent.getWorldQuaternion(fq).invert(); face.quaternion.copy(fq.multiply(this.camera.quaternion)); // the crescent always faces you
+        shards.forEach((sh, i) => { const a = t * 1.1 + (i / shards.length) * Math.PI * 2; sh.position.set(Math.cos(a) * 1.0, Math.sin(a * 2 + i) * 0.18, Math.sin(a) * 1.0); sh.rotation.y = a * 2; });
+        halo.material.opacity = 0.45 + 0.15 * Math.sin(t * 2.1);
+        core.material.opacity = 0.45 + 0.12 * Math.sin(t * 1.7);
+        ember -= dt;
+        if (ember <= 0 && fx.x != null) {
+          ember = 0.14;
+          const a = Math.random() * Math.PI * 2, rr = 0.3 + Math.random() * 0.9;
+          this.burst(fx.x + Math.cos(a) * rr, 0.3, fx.z + Math.sin(a) * rr, { count: 1, color: Math.random() < 0.6 ? 0xff4a5e : 0xffd27a, speed: 0.2, up: 2.6, gravity: -0.4, life: 1.6, size: 0.55 });
+        }
+      },
+    };
+    return fx;
+  }
+
   /** (1.9.22) One body's wading, eased in and out, with rings on the water while it moves. Returns how far to sink. */
   wade(key, x, z, dt, moving) {
     const W = (this.wades ||= new Map());
@@ -2257,6 +2325,35 @@ export class Renderer {
     if (tier >= 4) this.burst(x, 0.2, z, { count: 24, color: 0xb07aff, speed: 0.6, up: 18, gravity: 0, life: 0.8, size: 1.4 });
   }
 
+  /**
+   * (1.13.8) The Eternal forms' skills carry their own mark: a white and crimson sigil opens under the hero, embers of
+   * crimson and white-gold rise from it, and where the skill lands (a leap, a meteor, a zone) a second ring answers.
+   * The ultimate (R) is grander: a column of light and a ring that sweeps wide.
+   */
+  eternalFlourish(ev) {
+    const x = ev.x, z = ev.z;
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    const big = ev.slot === 'r';
+    const g = heightAt(x, z); // (on the hills: drawn on the land, not under it)
+    this.flash(this.ringGeo(), { x, z, y: g + 0.12, color: 0xfff4e6, from: 0.3, to: big ? 4.2 : 2.6, dur: big ? 0.85 : 0.6, opacity: 0.85 });
+    this.flash(this.ringGeo(), { x, z, y: g + 0.14, color: 0xd8203c, from: big ? 3.4 : 2.0, to: 0.4, dur: big ? 0.75 : 0.52, opacity: 0.8 });
+    this.burst(x, g + 0.4, z, { count: big ? 30 : 16, color: 0xff3048, speed: 1.6, up: big ? 9 : 6, gravity: 1.5, life: big ? 1.1 : 0.8, size: 0.7 });
+    this.burst(x, g + 0.6, z, { count: big ? 22 : 10, color: 0xfff0c8, speed: 1.1, up: big ? 11 : 7, gravity: 0.5, life: big ? 1.2 : 0.9, size: 0.55 });
+    if (big) {
+      this.burst(x, g + 0.2, z, { count: 26, color: 0xfff6ea, speed: 0.35, up: 20, gravity: 0, life: 0.85, size: 1.3 });
+      this.shake = Math.max(this.shake, 0.18);
+    }
+    const tx = ev.tx ?? ev.ex, tz = ev.tz ?? ev.ez;
+    if (Number.isFinite(tx) && Number.isFinite(tz) && Math.hypot(tx - x, tz - z) > 1.5) {
+      const r = ev.radius || 2.4, tg = heightAt(tx, tz);
+      this.flash(this.ringGeo(), { x: tx, z: tz, y: tg + 0.13, color: 0xd8203c, from: 0.3, to: r * 1.25, dur: 0.55, opacity: 0.8 });
+      this.flash(this.ringGeo(), { x: tx, z: tz, y: tg + 0.15, color: 0xfff4e6, from: r * 1.5, to: 0.3, dur: 0.5, opacity: 0.6 });
+      this.burst(tx, tg + 0.4, tz, { count: 14, color: 0xff3048, speed: 2.4, up: 6, gravity: 3, life: 0.7, size: 0.65 });
+      // a trail of embers along the way (a dash, a shot, a leap)
+      for (let i = 1; i < 6; i++) this.burst(x + ((tx - x) * i) / 6, heightAt(x + ((tx - x) * i) / 6, z + ((tz - z) * i) / 6) + 0.9, z + ((tz - z) * i) / 6, { count: 2, color: i % 2 ? 0xfff0c8 : 0xff3048, speed: 0.6, up: 2.5, gravity: 0.5, life: 0.6, size: 0.5 });
+    }
+  }
+
   onEvent(ev, world) {
     if (ev.ally && !ev.inner) {
       // A friend's attack or skill (0.41.1): its effects show, but only this player's own shake the camera.
@@ -2331,6 +2428,7 @@ export class Renderer {
       case 'cast': {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
         if (!ev.ally && ev.slot && 'qwer'.includes(ev.slot) && p.ranks && p.ranks[ev.slot] > 20) this.beyondFlourish(ev, p.ranks[ev.slot] - 20); // (1.8) flashier with every Beyond rank
+        if (ev.slot && 'qwer'.includes(ev.slot) && /_eternal$/.test((ev.ally ? (this.allyViews.get(ev.hero) || {}).look : this.heroLook) || '')) this.eternalFlourish(ev); // (1.13.8) the Eternal forms' mark
         if (ev.seraph === 'wind') {
           // (0.93) the Seraph gathers light: its own pose, and the sky answers
           an.move = ev.fx;
@@ -3471,7 +3569,7 @@ export class Renderer {
 
   /** The travelling merchant and world events (0.31): a figure, a ring, a pillar of light. */
   syncExtras(world, dt) {
-    if (this.nmBoardFx) for (const fx of this.nmBoardFx) if (fx.group.parent) fx.update(dt, false); // (1.9.35)
+    if (this.nmBoardFx) for (const fx of this.nmBoardFx) if (fx.group.parent) fx.update(dt); // (1.9.35); (1.13.8) its beacon
     if (this.altarRunes && this.altarRunes.length) {
       // The rune wakes when the boss is down and you carry a Remnant Sigil.
       const ready = world.bossAltar && world.bossAltar() && world.player.misc && world.player.misc.sigil > 0;
@@ -3783,6 +3881,8 @@ export class Renderer {
         });
       }
       group.position.set(lerp(e.px, e.x, alpha), 0, lerp(e.pz, e.z, alpha));
+      if (v.wades == null) { const cs = creatureSpec(e.type, e); v.wades = !(cs && (cs.float != null || cs.fly)); } // (1.13.8) floaters stay up
+      if (v.wades) group.position.y = -this.wade('e' + e.id, group.position.x, group.position.z, dt, !!e.moving) * Math.min(1, 1.9 / Math.max(1, e.def.height || 1.9)); // (1.13.8) beasts wade too (big ones less deep)
       group.rotation.y = Math.PI / 2 - e.facing;
 
       // Spawn-in
@@ -3898,6 +3998,7 @@ export class Renderer {
     for (const [id, v] of this.views) {
       if (!seen.has(id)) {
         this.views.delete(id);
+        if (this.wades) this.wades.delete("e" + id); // (1.13.8)
         v.deathT = 0;
         this.setEmissive(v.model.mats, 0.6, 0.6, 0.6);
         if (v.model.parts.stars) v.model.parts.stars.visible = false;

@@ -160,6 +160,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Eternal forms move better, Nightmare bites tanks, an easier Journal (1.13.8)
+
+- **The Archer's Eternal form runs properly.** Her run kept her arms stiff against her chest and her feet barely left the ground. She now uses the same run as the Mage's Eternal form. Both Eternal women also walk like their everyday selves, and the Mage's Eternal form no longer stands with her arms held stiffly out.
+- **Eternal forms' skills leave a mark.** Every Q, W, E and R in an Eternal form opens a white and crimson ring under you, with crimson and gold sparks rising from it, and an answering ring where the skill lands (with a trail on dashes and shots). R is bigger: a column of light and a wide ring.
+- **Nightmare: every blow's share of your max health is now true damage, added to the blow.** Before, it was a minimum that armour softened, so tanks barely felt big attacks and could outlast bosses. Now armour and damage reduction don't lower it: 12% of your max health for a quick blow, up to 45% for a long wind-up. Taking more damage (a frenzy) makes it more. No single hit takes more than 60%, so at full health you can't be one-shot, but when you're already low you can. Nightmare's card says so, and the rest of the card has been checked against the game.
+- **Eternal Mending.** Once you take Act IV's *The Fourth Thread*, three Immortal threads and 2,000 Skeins mend into an **Eternal** thread (two kinds in one). It's a slow grind for more power, and a reason to keep your Immortals instead of unravelling them. *Let go* (giving up a thread to end a fight) won't be added: the story never asks you to give up power.
+- **The Journal holds still.** The window keeps its size, and the quest list and each tab scroll on their own. Quests are grouped by kind (Main Story, New Content, Side Story, Side Quest, Repeatable). Each one can be **pinned** (it shows in the tracker's Focus tab) or **hidden** from the tracker (it stays in the Journal, under *Hidden from the tracker*). *What the road remembers* is now **Glimmers found**.
+- **Quest glimmers are marked.** While a quest wants a glimmer, it pulses gold with a ◆ on the minimap, and its label says ◆ A glimmer.
+- **Waygate difficulty.** The Deep, Caelum and Lacuna are always built on World Tier V, so on their tabs the row is just **Standard** or **Nightmare**. Tiers I to V show only on Votum's tab. Nightmare is never called "World Tier VI" anywhere now.
+- **Ex Voto's simple view is useful on its own.** It shows how to beat each enemy and a short list of everything it does (Parry or Dodge for each move). The detailed view adds warning times, drops and Odile's longer notes. The Deep's and Caelum's panels also have short Simple text now.
+- **The Cinder Imp scurries.** It has no run of its own, so its walk is played fast enough to keep its feet on the ground instead of gliding.
+- **The Nightmare Board is in every town:** Haven, Sunmere and the Wishkeep. Its pulsing ring is replaced by a beacon: a crimson shaft of light you can see across town, a gold and crimson sigil with a crescent turning over the board, shards circling it, and embers rising.
+- **A story's closing scene plays before "Done".** After Vesper (and every quest with a closing scene), the "Done. Return to..." banner and chime now come once the scene has finished, not on top of it.
+- **Enemies wade too.** In ponds they sink in to the waist and leave ripples, like you, instead of walking on the water. Floating things stay up.
+- **The Dimension Step bar stays still while it fills.** Only a full bar moves and glows. Before, it kept breathing after being used.
+- **The Warrior board's top score is corrected.** Ko Ko's own Berserker run (13,687.78 Essence) came after levelling on EXP from a test build, so it now reads about 13, where it belongs.
+- **No spoilers on the Tear.** Its Waygate line and its loading painting gave away what happens there before the story did.
+
 ### One painting per journey (1.13.7)
 
 - **Each journey shows one painting from start to finish.** A trip opens the loading screen twice behind the scenes (once to build the map, again while its people load), and each time it picked a new painting, so on a quick trip one flashed by and was replaced half a second later. Now the painting stays until the screen closes. If another loading screen opens within a moment of the last one closing, it keeps the same painting too.
@@ -4438,7 +4456,6 @@ src/
 test/
   sim.test.mjs      headless bot playtest
   balance.mjs       report: a bot farms every map at the right level
-  browser.py        optional: plays the built game in headless Chromium
 ```
 
 Easy first edits:

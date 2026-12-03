@@ -1966,7 +1966,8 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #limit-bar { position: relative; width: 420px; height: 22px; border-radius: 8px; background: rgba(14, 10, 26, 0.82); border: 1px solid rgba(176, 122, 255, 0.35); box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.6); overflow: visible; cursor: default; pointer-events: auto; }
 #limit-bar .lb-fill { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) * var(--gauge, 0)); border-radius: 6px; overflow: hidden; transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   background: linear-gradient(90deg, #3b1d78, #7a46d8 60%, #b98cff); }
-#limit-bar .lb-threads { position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 9px, rgba(230, 210, 255, 0.28) 9px 10px, rgba(255, 255, 255, 0) 10px 17px); background-size: 60px 100%; animation: lb-threads 2.4s linear infinite; }
+#limit-bar .lb-threads { position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 9px, rgba(230, 210, 255, 0.28) 9px 10px, rgba(255, 255, 255, 0) 10px 17px); background-size: 60px 100%; } /* (1.13.8) still while it fills: only a ready bar moves */
+#limit-bar.ready .lb-threads, #limit-bar.surge .lb-threads { animation: lb-threads 0.9s linear infinite; }
 #limit-bar .lb-edge { position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background: #f4eaff; box-shadow: 0 0 8px 2px #c9a6ff; }
 #limit-bar .lb-text { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 700 11px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: #ecdcff; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8); pointer-events: none; }
 #limit-bar .lb-name { flex: 1; }
@@ -1979,7 +1980,6 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #limit-bar .lb-s2 { stroke: #ffd98a; stroke-dasharray: 10 38; animation: lb-run-back 3.1s linear infinite; filter: drop-shadow(0 0 3px #ffcc66); }
 #limit-bar.ready { border-color: transparent; box-shadow: 0 0 14px rgba(185, 140, 255, 0.75), 0 0 32px rgba(120, 70, 220, 0.4), inset 0 1px 6px rgba(0, 0, 0, 0.5); animation: lb-breathe 1.6s ease-in-out infinite; }
 #limit-bar.ready .lb-strings { opacity: 1; }
-#limit-bar.ready .lb-threads { animation-duration: 0.9s; }
 #limit-bar.ready .lb-fill { background: linear-gradient(90deg, #5a2bb0, #9a66f0 50%, #d6b8ff); }
 #limit-bar.ready .lb-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 236, 190, 0.75) 50%, transparent 70%); background-size: 250% 100%; animation: lb-sweep 1.8s ease-in-out infinite; }
 #limit-bar.ready .lb-val { color: #fff2c8; }
@@ -2318,3 +2318,39 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .party-box .pstat.on { color: #9fe8b4; border-color: rgba(90, 209, 122, 0.4); background: rgba(30, 80, 45, 0.3); }
 .party-box .pstat.off { color: var(--muted); }
 .party-box li.off { opacity: 0.75; }
+
+/* (1.13.8) the Waygate's difficulty: I to V on Votum's tab; on the Deep's, Caelum's and Lacuna's, Standard (tier V) or Nightmare */
+.tier-block .tier-std, .tier-block .tier-note-fixed { display: none; }
+.tier-block.fixed .tier-n, .tier-block.fixed .tier-note-full { display: none; }
+.tier-block.fixed .tier-std { display: inline-flex; }
+.tier-block.fixed .tier-note-fixed { display: block; }
+/* (1.13.8) a glimmer one of your quests wants */
+.plabel.sign.quest { color: #2a1d08; background: linear-gradient(180deg, #ffe7a6, #f0c45a); border-color: #ffd36a; box-shadow: 0 0 10px rgba(255, 211, 106, 0.6); font-weight: 700; }
+/* (1.13.8) The Journal holds still: its height is fixed and each column (the quests, and whichever tab is open) scrolls
+   on its own */
+@media (min-width: 761px) {
+  #journal .wide-card { height: min(92vh, 980px); display: flex; flex-direction: column; }
+  #journal .journal-cols { flex: 1; min-height: 0; }
+  #journal .jcol { display: flex; flex-direction: column; min-height: 0; }
+  #journal-quests, #journal-avail, #journal-story, #journal-coll, #journal-lore { flex: 1; min-height: 0; max-height: none; overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
+  #journal-lore-wrap:not(.hidden) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+}
+.jq-head { display: flex; align-items: baseline; gap: 6px; margin: 14px 0 6px; font: 600 12px var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+#journal-quests > .jq-head:first-child, #journal-quests > .quest.next + .jq-head { margin-top: 0; }
+.jq-head i { font-style: normal; color: var(--muted); letter-spacing: 0; }
+.jq-head small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); font-size: 11px; }
+.jq-top { display: flex; align-items: center; gap: 8px; }
+.jq-tools { margin-left: auto; display: flex; gap: 4px; opacity: 0.55; transition: opacity 0.15s; }
+.quest:hover .jq-tools, .jq-tools .on { opacity: 1; }
+.jq-tools button { padding: 1px 8px; font: 600 11px var(--body); background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.jq-tools button:hover { color: var(--bone); border-color: var(--gold); }
+.jq-pin.on { color: #ffd36a; border-color: #ffd36a; }
+.quest.muted { opacity: 0.6; }
+.jq-hidden > summary { list-style: none; cursor: pointer; }
+.jq-hidden > summary::-webkit-details-marker { display: none; }
+.jq-hidden > summary .jq-head::after { content: '▾'; color: var(--muted); }
+.jq-hidden:not([open]) > summary .jq-head::after { content: '▸'; }
+/* (1.13.8) Ex Voto's simple view: its moves as a short list */
+.case-moves-simple { margin: 4px 0 6px; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.case-moves-simple li { line-height: 1.45; }
+.case-moves-simple .tag { margin-right: 4px; }

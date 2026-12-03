@@ -189,7 +189,7 @@ export function checkModel(id, tpl, uses = {}) {
       let ts;
       // as creatures.js plays it
       if (tpl.gait) ts = uses.speed / Math.max(1e-3, (tpl.gait.walk || foot / k) * k);
-      else if (tpl.step > 0.02 && !uses.float) ts = Math.max(0.45, Math.min(3.6, uses.speed / (tpl.step * k)));
+      else if (tpl.step > 0.02 && !uses.float) ts = Math.max(0.45, Math.min(uses.walkMax || 3.6, uses.speed / (tpl.step * k)));
       else ts = Math.max(0.6, Math.min(2.2, uses.speed / (uses.beast ? 4 : 2.6)));
       if (tpl.gait && uses.speed > tpl.gait.walk * k * 1.7) ts = null; // it trots at that speed (checked below)
       if (tpl.runStep > 0.02 && uses.speed > tpl.step * k * 1.8) ts = null; // it runs at that speed (checked below)
@@ -209,7 +209,7 @@ export function inventory() {
     const def = ENEMIES[type];
     // (an enemy that never strikes, the Wishthief, needs no attack clip)
     const strikes = !!def && (def.attacks || []).some((a) => a.dmg > 0 && a.name !== 'none');
-    if (!list.has(c.model)) list.set(c.model, { enemy: !!def, strikes, beast: !!c.beast, float: c.float != null, height: c.height, speed: def && def.speed, types: [] });
+    if (!list.has(c.model)) list.set(c.model, { enemy: !!def, strikes, beast: !!c.beast, float: c.float != null, height: c.height, speed: def && def.speed, walkMax: c.walkMax, types: [] });
     else if (strikes) list.get(c.model).strikes = true;
     list.get(c.model).types.push(type);
   }

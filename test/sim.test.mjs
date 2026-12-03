@@ -7216,10 +7216,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const p = w.player;
     p.hp = p.stats.maxHp;
     w.hitPlayer(1, { parryable: false, blowPct: 0.35 });
-    return { lost: p.stats.maxHp - p.hp, want: 0.35 * p.stats.maxHp * (1 - 0.25 * (1 - 100 / (100 + p.stats.armor))) * (1 - w.mods.dmgTaken) }; // (1.9.49) after armour, softened by at most a quarter
+    const base = 1 * (100 / (100 + p.stats.armor)) * (1 - w.mods.dmgTaken);
+    return { lost: p.stats.maxHp - p.hp, want: Math.round(base + 0.35 * p.stats.maxHp * Math.max(1, 1 - w.mods.dmgTaken)) }; // (1.13.8) true damage on top: armour doesn't touch it
   };
   const b6 = blow(6), b5 = blow(5);
-  check('Nightmare (1.9.49): a weak blow still takes its share of max health, armour softening it by at most a quarter', Math.abs(b6.lost - b6.want) <= 2 && b5.lost < 10, `${Math.round(b6.lost)} of ${Math.round(b6.want)}; on V ${Math.round(b5.lost)}`);
+  check('Nightmare (1.13.8): a weak blow still takes its share of max health, as true damage on top (armour doesn\'t soften it)', Math.abs(b6.lost - b6.want) <= 2 && b5.lost < 10, `${Math.round(b6.lost)} of ${Math.round(b6.want)}; on V ${Math.round(b5.lost)}`);
   // every enemy rises with the strongest hero's damage
   const foeHp = (ad) => {
     const w = mk(6);
@@ -7695,7 +7696,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Bounty Board (1.9.48): take every finished job\'s reward at once', ev && ev.n >= n0 && p.bounties.every((b) => !b.done) && ((p.misc.fragment || 0) >= f0), JSON.stringify(ev));
 }
 {
-  // (1.9.49) Nightmare blows land after armour (softened by at most a quarter), and none takes more than 60%
+  // (1.13.8) Nightmare blows carry their share as true damage (armour doesn't touch it), and none takes more than 60%
   const { geared: gn } = await import('./balance.mjs');
   const { NIGHTMARE_TIER: NT } = await import('../src/sim/endgame.js');
   const w = new World({ seed: 2, mode: 'explore', cls: 'warrior', save: gn('warrior', 100, 5) });
@@ -7703,8 +7704,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const p = w.player, max = p.stats.maxHp;
   const hit = (raw, blowPct) => { p.hp = max; p.dead = false; p.iframes = 0; p.dashT = 0; p.parryT = 0; w.hitPlayer(raw, { parryable: false, blowPct }); return (max - p.hp) / max; };
   const big = hit(1, 0.45), quick = hit(1, 0.12), huge = hit(1e9, 0.45);
-  check('Nightmare (1.9.49): a big wound-up blow takes about a third of max health through endgame armour', big > 0.3 && big < 0.4, big.toFixed(3));
-  check('Nightmare (1.9.49): a quick blow takes about a tenth', quick > 0.08 && quick < 0.12, quick.toFixed(3));
+  check('Nightmare (1.13.8): a big wound-up blow takes its whole 45% through endgame armour', big > 0.449 && big < 0.46, big.toFixed(3));
+  check('Nightmare (1.13.8): a quick blow takes its 12%', quick > 0.119 && quick < 0.13, quick.toFixed(3));
   check('Nightmare (1.9.49): no single hit takes more than 60% (never a one-shot from full)', huge <= 0.6001 && p.hp > 0, huge.toFixed(3));
 }
 {
@@ -7899,6 +7900,16 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('...never mixed rarities, and never a woven or locked one', p.threads.length === n1);
   w.command({ type: 'loomMend', ids: [501, 611, 613] }); w.runCommands();
   check('...(a woven one refused)', p.threads.length === n1);
+  // (1.13.8) Eternal Mending: three Immortals and 2,000 Skeins make an Eternal, once The Fourth Thread is taken
+  p.threads.push({ id: 621, k: 'keen', r: 6, v: 1 }, { id: 622, k: 'sure', r: 6, v: 1 }, { id: 623, k: 'ruin', r: 6, v: 1 });
+  p.skein = 5000;
+  const n2 = p.threads.length;
+  w.command({ type: 'loomMend', ids: [621, 622, 623] }); w.runCommands();
+  check('Eternal Mending (1.13.8): shut before The Fourth Thread', p.threads.length === n2 && p.skein === 5000);
+  p.quests.l4_fourth = { s: 'active', n: 0 };
+  w.command({ type: 'loomMend', ids: [621, 622, 623] }); w.runCommands();
+  const et = p.threads[p.threads.length - 1];
+  check('...then three Immortals and 2,000 Skeins make one Eternal, with two kinds', p.threads.length === n2 - 2 && et.r === 7 && !!et.k2 && p.skein === 5000 - LM.MEND[6] && LM.MEND[6] === 2000, `${et.r} ${et.k2} ${p.skein}`);
 }
 {
   // (1.11) The Clockless: everything it marks waits for the tick, and lands together

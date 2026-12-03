@@ -811,7 +811,7 @@ export function spoilsHtml(b, id, ctx = {}) {
     }
     row('If Storied', `a piece ${orBetter(Math.max(floor, 3))} (${pct(RARE.better)} ${orBetter(Math.max(floor, 4))}), ${pct(RARE.set)} a set piece, ${FRAGMENTS.storied} Immortal Fragments, ${RARE.dust[0]} to ${RARE.dust[1]} Wishdust, ${pct(SIGIL.storied)} a Remnant Sigil, ${pct(GLASS.storied)} an Unwishing Glass`);
   }
-  const where = Dz ? `At Depth ${Dz.numeral} (built on world tier ${nm ? 'VI, Nightmare' : 'V'}, ${zoneLoot}x the loot)` : sky ? `In Caelum, built on world tier ${nm ? 'VI, Nightmare' : 'V'}` : `On world tier ${T.numeral}${nm ? ', Nightmare' : ''}`;
+  const where = Dz ? `At Depth ${Dz.numeral} (${nm ? 'on Nightmare' : 'built on world tier V'}, ${zoneLoot}x the loot)` : sky ? `In Caelum, ${nm ? 'on Nightmare' : 'built on world tier V'}` : nm ? 'On Nightmare' : `On world tier ${T.numeral}`;
   const moved = ctx.chosen && W !== want ? ` (${sky ? 'it is only met in Caelum' : 'it is only met in the Deep'})` : '';
   const at = def.summon ? '' : `<p class="setting-desc">${where}${moved}${floor ? `, nothing below ${rname(floor)}` : ''}, for gear of level ${ilvl}${luck ? `, with Lucky Star (${pct(luck)} a step higher)` : ''}. Boss hoards' Immortal chance grows ${IMMORTAL_PER_WORLD}% each world.</p>`;
   return `<h4>What it leaves</h4><table class="case-spoils"><tbody>${rows.join('')}</tbody></table>${at}`;
@@ -892,8 +892,20 @@ export function pageHtml(b, id, detail, visited, ctx = {}) {
       h.push(`</tbody></table><p class="setting-desc">Parry: press parry as it flashes white. Red: cannot be parried; walk out or dash through. The last column is how long it warns you.</p>`);
     }
     h.push(spoilsHtml(b, id, ctx)); // (0.61.2) its drop rates
-  } else if (c.tips && c.tips.length) {
-    h.push(`<p class="setting-desc">More in the detailed view.</p>`);
+  } else {
+    // (1.13.8) Simple is still enough to win: how to beat it, and each of its moves with what to do about it. The
+    // detailed view adds the warning times, Odile's longer notes, its Remnant and what it drops.
+    if (c.tips && c.tips.length) h.push(`<h4>How to beat it</h4><ul class="case-tips">${c.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`);
+    const mv = movesOf(id);
+    if (mv.length) {
+      h.push(`<h4>What it does</h4><ul class="case-moves-simple">`);
+      for (const m of mv) {
+        const tag = m.call ? '<span class="tag call">Call</span>' : m.parry ? '<span class="tag parry">Parry</span>' : '<span class="tag red">Dodge</span>';
+        h.push(`<li>${tag} <b>${esc(m.label)}</b>: ${esc(cap(m.what))}</li>`);
+      }
+      h.push(`</ul><p class="setting-desc"><b>Parry</b>: press parry as it flashes white. <b>Dodge</b>: it can't be parried, so step out of the red or dash through.</p>`);
+    }
+    h.push(`<p class="setting-desc">Detailed view (or hold Shift): warning times, what it drops, and Odile's longer notes.</p>`);
   }
   return h.join('');
 }

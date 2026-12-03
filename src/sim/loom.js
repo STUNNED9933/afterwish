@@ -223,5 +223,9 @@ export function patternsOn(p) {
 }
 
 /** Mending: three of a rarity (Common to Ancient) and these Skeins make one of the next. */
-export const MEND = [20, 40, 80, 160, 320, 640];
-export const MEND_MAX = 5; // Ancient + Ancient + Ancient → Immortal; Eternal only ever drops
+export const MEND = [20, 40, 80, 160, 320, 640, 2000];
+export const MEND_MAX = 5; // Ancient + Ancient + Ancient → Immortal
+/** (1.13.8) Eternal Mending: three Immortal threads and 2,000 Skeins make an Eternal (two kinds in one). It opens with
+ * Act IV's The Fourth Thread: a long grind for power, and a reason to keep Immortals rather than unravel them. */
+export const MEND_ETERNAL_QUEST = 'l4_fourth';
+export const mendTop = (quests) => { const st = quests && quests[MEND_ETERNAL_QUEST]; return st && ['active', 'ready', 'done'].includes(st.s) ? 6 : MEND_MAX; };

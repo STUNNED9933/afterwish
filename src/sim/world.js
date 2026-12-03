@@ -8,7 +8,7 @@
 // that boundary is what makes multiplayer possible later: commands can come
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
-import { patternsOn, MEND, MEND_MAX, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
+import { patternsOn, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
@@ -4452,11 +4452,12 @@ export class World {
     const af = 100 / (100 + p.stats.armor);
     let dealt = rawDamage * af * (1 - m.dmgTaken);
     if (this.worldTier() === NIGHTMARE_TIER) {
-      // (1.9.28, 1.9.49) Nightmare: a blow takes at least its share of max health (12% quick, 45% wound up 1.5 s), after
-      // armour, which softens that by at most a quarter; and no single hit takes more than 60%, so a full-health hero
-      // is never one-shot
+      // (1.9.28) Nightmare: every blow carries a share of max health (12% quick, 45% wound up 1.5 s). (1.13.8) It is
+      // true damage added to the blow (it was a floor that armour softened, so tanks barely felt it): armour and
+      // damage reduction don't touch it, but taking more damage (a Berserker's frenzy) makes it more. No single hit
+      // takes more than 60% of max health, so a hero at full health is never one-shot; one already low can be.
       const B = NIGHTMARE_BLOW;
-      if (blowPct > 0) dealt = Math.max(dealt, blowPct * p.stats.maxHp * (1 - B.soften * (1 - af)) * (1 - m.dmgTaken));
+      if (blowPct > 0) dealt += blowPct * p.stats.maxHp * Math.max(1, 1 - m.dmgTaken);
       dealt = Math.min(dealt, B.cap * p.stats.maxHp);
     }
     return this.takeDamage(Math.max(1, Math.round(dealt)), src, false);
@@ -8273,7 +8274,7 @@ export class World {
     const want = [...new Set((Array.isArray(ids) ? ids : []).map((x) => Math.floor(Number(x))))];
     const woven = new Set(Object.values(p.woven || {}).flat());
     const ts = want.map((id) => p.threads.find((t) => t.id === id)).filter((t) => t && !woven.has(t.id) && !t.lock);
-    if (ts.length !== 3 || ts.some((t) => t.r !== ts[0].r) || ts[0].r > MEND_MAX) return this.emit('loomMendNo', { why: 'three' });
+    if (ts.length !== 3 || ts.some((t) => t.r !== ts[0].r) || ts[0].r > mendTop(p.quests)) return this.emit('loomMendNo', { why: 'three' }); // (1.13.8) Immortals too, with Eternal Mending
     const r = ts[0].r, cost = MEND[r];
     if (p.skein < cost) return this.emit('loomMendNo', { why: 'skein', need: cost, have: p.skein });
     p.skein -= cost;

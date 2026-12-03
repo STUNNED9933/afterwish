@@ -445,6 +445,12 @@
    "kind": "icon",
    "size": "2048x2048",
    "prompt": "A glowing crimson heart of light bound by a ring of thorned red chain, the chain's links shining like hot iron, a pact sealed in red fire. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing deep crimson and ember-red accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "fx_blood_sigil",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A blazing crimson heart of fire bound by a ring of thorned dark-red chain, sparks and embers rising from it, front view, symmetrical, centred, floating alone on a pure black background with nothing else, the black background completely flat and empty. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator, visible brushstrokes, glowing flame edges fading into the black. No face, no skull, no text, no border, no frame."
   }
  ]
 }

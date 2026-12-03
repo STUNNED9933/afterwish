@@ -3657,6 +3657,51 @@ export class Renderer {
     }
   }
 
+  /**
+   * (1.17) The cursed Wishglass chest: a dark chest bound in violet light, cracks glowing, a thin beam over it so it can
+   * be found; carried, it floats over its bearer's head, flickering, shedding motes.
+   */
+  syncGlassChest(world, dt) {
+    const C = world.mode === 'explore' ? world.glassChest : null;
+    if (!C) { if (this.chestView) this.chestView.visible = false; return; }
+    if (!this.chestView) {
+      const g = new THREE.Group();
+      const wood = new THREE.MeshStandardMaterial({ color: 0x2a1a3a, roughness: 0.7, metalness: 0.2, emissive: 0x2a0a4a, emissiveIntensity: 0.5 });
+      const metal = new THREE.MeshStandardMaterial({ color: 0x8a7aa8, roughness: 0.35, metalness: 0.9, emissive: 0x6a3aff, emissiveIntensity: 0.6 });
+      const glow = new THREE.MeshBasicMaterial({ color: 0xc79bff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 0.7), wood); body.position.y = 0.3;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.0, 12, 1, false, 0, Math.PI), wood); lid.rotation.z = Math.PI / 2; lid.rotation.y = Math.PI / 2; lid.position.y = 0.58;
+      const band1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.74), metal); band1.position.set(-0.3, 0.45, 0);
+      const band2 = band1.clone(); band2.position.x = 0.3;
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.05, 0.72), glow); seam.position.y = 0.58;
+      const lock = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), glow); lock.position.set(0, 0.45, 0.37);
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xb07aff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 9, 10, 1, true), beamMat); beam.position.y = 4.8;
+      const light = new THREE.PointLight(0xb07aff, 2.2, 7);
+      light.position.y = 1;
+      g.add(body, lid, band1, band2, seam, lock, beam, light);
+      g.userData = { beam, seam, lock, beamMat };
+      this.scene.add(g);
+      this.chestView = g;
+    }
+    const g = this.chestView, U = g.userData;
+    g.visible = true;
+    this.chestT = (this.chestT || 0) + dt;
+    const carried = C.carried != null;
+    // carried: over its bearer (the server moves it with them; here, follow our own hero smoothly if it is ours)
+    const mine = carried && (C.carried === (world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0));
+    const at = mine && this.hero ? this.hero.group.position : { x: C.x, z: C.z };
+    const base = heightAt(at.x, at.z);
+    g.position.set(at.x, base + (carried ? 2.9 + Math.sin(this.chestT * 4) * 0.08 : 0), at.z);
+    g.scale.setScalar(carried ? 0.6 : 1);
+    g.rotation.y += dt * (carried ? 2 : 0.4);
+    U.beam.visible = !carried;
+    const fl = 0.6 + 0.4 * Math.sin(this.chestT * (carried ? 11 : 3));
+    U.seam.material.opacity = 0.5 + 0.45 * fl;
+    U.beamMat.opacity = 0.18 + 0.1 * fl;
+    if (this.vfx && Math.random() < (carried ? 0.5 : 0.25)) this.vfx.emit({ x: at.x + (Math.random() - 0.5) * 0.8, y: base + (carried ? 3 : 0.8), z: at.z + (Math.random() - 0.5) * 0.8, n: 1, frame: 8, color: 0xe0c8ff, color2: 0x7a3aff, size: 0.22, life: 0.8, up: 1.2, speed: 0.3 });
+  }
+
   /** The travelling merchant and world events (0.31): a figure, a ring, a pillar of light. */
   syncExtras(world, dt) {
     if (this.nmBoardFx) for (const fx of this.nmBoardFx) if (fx.group.parent) fx.update(dt); // (1.9.35); (1.13.8) its beacon
@@ -3666,6 +3711,7 @@ export class Renderer {
       this.altarT = (this.altarT || 0) + dt;
       for (const rune of this.altarRunes) rune.material.opacity = ready ? 0.6 + 0.35 * Math.sin(this.altarT * 3) : 0.18;
     }
+    this.syncGlassChest(world, dt); // (1.17)
     const mc = world.mode === 'explore' ? world.merchant : null;
     if (mc && !this.merchantView) {
       const g = buildNpc({ robe: 0x7a5a2a, trim: 0xffd27a, hair: 0x3a2a1a, scale: 1 });

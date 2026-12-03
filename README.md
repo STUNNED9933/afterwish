@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Potentials, the rank wager and the cursed chest (1.17)
+
+- **Potentials.** Every Eternal or Immortal piece can carry a Potential: a grade (Rare, Epic, Mythic, Wish) and three random lines. Lines include damage, boss damage, Nightmare-boss damage, critical damage, ability haste, softer unparryable blows, a longer bossing form, a burst on every parry, and a falling star every 7th hit. A **Wishglass** rolls all three again and may raise the grade; the first line is always of the grade, and a piece rolled often enough at one grade always rises (Rare within 25 rolls, Epic within 60, Mythic within 140). A **Starseal** keeps one line through a roll. The new Potential tab in the inventory shows every piece, its lines, the pity bar and the roll button.
+- **Nightmare never measures Potentials.** Its bosses are sized to your damage without them, so Potentials shorten every Nightmare fight. They work everywhere else too.
+- **The rank wager.** On Nightmare, the Waygate now has a slider: fight bosses up to 30 ranks above your measure. Every ten ranks is ten times the health, and each rank makes the boss hit 3% harder. A wagered boss pays Wishglass (one, plus one every four ranks) and has a chance of a Starseal. The crest shows both ranks: *measured rank X · fighting at Y*.
+- **The cursed Wishglass chest.** Half of Nightmare's maps hide one (it shows on the minimap, under a violet beam). Pick it up and carry it to a Waystone to open it for 3 to 5 Wishglass and sometimes a Starseal. While you carry it, every blow lands 35% harder, and any blow knocks it from your hands.
+- Nightmare elites now and then drop a Wishglass. Wishglass and Starseals are never sold.
+- Note: like EXP and gear, Potentials are kept in your save and not yet checked by the server.
+
 ### Balanced for an average player, and Wyrmshot's timing made plain (1.16.24)
 
 - **Balance is now set for an average player, not a perfect one** (the bench's AVG mode, `AVG=1 node test/bench-dps.mjs`). That player:

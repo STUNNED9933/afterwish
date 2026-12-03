@@ -3,6 +3,8 @@ import { sourcesOf, usesOf } from '../sim/sources.js';
 import { CONFIG } from '../config.js';
 import { ECHOES } from '../sim/rebirth.js';
 import { renderLoom } from './loom.js'; // (1.10)
+import { renderPotentials } from './potentials.js'; // (1.17)
+import { canPotential } from '../sim/potentials.js';
 import { renderCosmetics } from './cosmetics.js';
 import { stepCost } from '../sim/loom.js';
 import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, ROLL_TIER_AT, starPotency } from '../sim/items.js';
@@ -239,7 +241,8 @@ export class Inventory {
     this.onTryOn = null; // (1.10) set by main: show a cosmetic on the hero for a while
     this.onTab = null; // (1.10) set by main: told which tab is open (the camera frames the hero for Cosmetics)
     this.cosUi = { tryOn: (kind, id) => { this.trying = kind ? { kind, id } : null; if (this.onTryOn) this.onTryOn(kind, id); if (this.world) this.render(this.world); }, trying: () => this.trying, redraw: () => { for (const ms of [150, 700]) setTimeout(() => { if (this.world && this.tab === 'cosmetics') this.render(this.world); }, ms); } }; // (online, the change comes back a moment later)
-    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics']]) {
+    this.potUi = { lock: {} }; // (1.17) which line is kept, piece by piece
+    for (const [id, tab] of [['tab-gear', 'gear'], ['tab-eternal', 'eternal'], ['tab-heroes', 'heroes'], ['tab-loom', 'loom'], ['tab-cos', 'cosmetics'], ['tab-pot', 'potential']]) {
       $(id).dataset.tab = tab;
       $(id).addEventListener('click', () => {
         this.tab = tab;
@@ -589,6 +592,15 @@ export class Inventory {
     $('inv-loom-body').classList.toggle('hidden', this.tab !== 'loom');
     if (loomShown && this.tab === 'loom') renderLoom($('loom'), world, this.loomUi, this.send, this.tooltip);
     // (1.10) Cosmetics: every look, earned or not
+    // (1.17) Potentials: once anything worn can carry one, or there is Wishglass to roll with
+    const potShown = !world.trial && (SLOTS.some((sl) => canPotential(p.equipped[sl])) || (p.wishglass || 0) > 0);
+    if (!potShown && this.tab === 'potential') this.tab = 'gear';
+    $('tab-pot').classList.toggle('hidden', !potShown);
+    $('tab-pot').classList.toggle('on', this.tab === 'potential');
+    $('tab-pot').setAttribute('aria-selected', this.tab === 'potential' ? 'true' : 'false');
+    $('tab-pot').classList.toggle('glow', potShown && (p.wishglass || 0) > 0);
+    $('inv-pot-body').classList.toggle('hidden', this.tab !== 'potential');
+    if (potShown && this.tab === 'potential') renderPotentials($('potentials'), world, this.potUi, this.send, () => this.render(world));
     if (world.trial && this.tab === 'cosmetics') this.tab = 'gear';
     $('tab-cos').classList.toggle('hidden', !!world.trial);
     $('tab-cos').classList.toggle('on', this.tab === 'cosmetics');

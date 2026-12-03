@@ -2481,3 +2481,29 @@ body.cinematic #combo, body.menu-open #combo { display: none; }
 #draw-meter.result.miss .dm-track { box-shadow: inset 0 0 0 2px #ff5a4a; }
 #draw-meter:not(.result) .dm-result { display: none; }
 @keyframes dmPop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
+
+/* (1.17) Potentials */
+.pt-page { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 20px; }
+.pt-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
+.pt-have { color: #cfc6ff; font-size: 13px; }
+.pt-have b { color: #e6dcff; }
+.pt-rows { display: flex; flex-direction: column; gap: 8px; }
+.pt-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'slot grade' 'lines lines' 'pity pity' 'roll roll'; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: rgba(20, 18, 30, 0.7); border: 1px solid color-mix(in srgb, var(--pt, #8a8f9c) 55%, transparent); box-shadow: inset 0 0 18px color-mix(in srgb, var(--pt, #8a8f9c) 14%, transparent); }
+.pt-row.off { grid-template-areas: 'slot lines'; opacity: 0.55; border-color: rgba(255, 255, 255, 0.08); box-shadow: none; align-items: center; }
+.pt-slot { grid-area: slot; font-weight: 600; display: flex; flex-direction: column; }
+.pt-slot small { font-weight: 400; opacity: 0.7; font-size: 11px; }
+.pt-grade { grid-area: grade; justify-self: end; color: var(--pt); font-weight: 700; text-shadow: 0 0 8px color-mix(in srgb, var(--pt) 60%, transparent); align-self: center; }
+.pt-lines, .pt-none { grid-area: lines; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.pt-row.off .pt-none { text-align: right; font-size: 12px; }
+.pt-line { cursor: pointer; display: flex; gap: 8px; align-items: center; padding: 3px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); }
+.pt-line.kept { color: #ffe9a8; background: rgba(255, 220, 120, 0.1); }
+.pt-pity { grid-area: pity; position: relative; height: 18px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); overflow: hidden; align-self: center; }
+.pt-pity i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--pt) 40%, transparent), var(--pt)); }
+.pt-pity span { position: relative; font-size: 11px; padding-left: 8px; line-height: 18px; white-space: nowrap; }
+.pt-pity.top { background: none; }
+.pt-roll { grid-area: roll; white-space: nowrap; }
+.inv-tab.pt-tab.glow { box-shadow: 0 0 10px rgba(176, 122, 255, 0.6); }
+.nm-wager { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(40, 10, 60, 0.45); border: 1px solid rgba(176, 122, 255, 0.35); }
+.nm-wager-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.nm-wager-head span { color: #d9c4ff; }
+.nm-wager input[type='range'] { width: 100%; margin: 6px 0 2px; accent-color: #b07aff; }

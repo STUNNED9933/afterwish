@@ -1126,6 +1126,23 @@ function start(hot = {}) {
         });
         card.appendChild(go);
         root.appendChild(card);
+        if (on) {
+          // (1.17) the rank wager: fight bosses above your measure, for Wishglass
+          const w = p.nmWager || 0;
+          const wr = document.createElement('div');
+          wr.className = 'nm-wager';
+          wr.innerHTML = `<div class="nm-wager-head"><b>Rank wager</b><span>${w > 0 ? `+${w} ranks: ${Math.round(Math.pow(10, w / 10) * 10) / 10}× health, ${w * 3}% harder hits, ${1 + Math.floor(w / 4)} Wishglass a boss${w ? ` and a ${Math.min(100, Math.round(w * 2.5))}% Starseal chance` : ''}` : 'Off: bosses are sized to your measure alone'}</span></div>
+            <input type="range" min="0" max="30" step="1" value="${w}" aria-label="Ranks to wager above your measure">
+            <p class="setting-desc">Nightmare's bosses never measure your Potentials, so the stronger they are, the higher you can wager and still win. Every ten ranks is ten times the boss's health. The wager is set from the next boss you meet.</p>`;
+          const range = wr.querySelector('input');
+          range.addEventListener('input', () => { wr.querySelector('.nm-wager-head span').textContent = range.value > 0 ? `+${range.value} ranks` : 'Off'; });
+          range.addEventListener('change', () => {
+            applyNow({ type: 'nmWager', n: +range.value });
+            if (net && net.server) p.nmWager = +range.value;
+            renderTravel();
+          });
+          root.appendChild(wr);
+        }
       }
       note(lead ? 'Every map out in Votum uses this difficulty. Beat The Unmade on your highest one to open the next.' : 'The party leader picks the difficulty.');
       root.lastChild.classList.add('tier-note-full');
@@ -5321,6 +5338,10 @@ function start(hot = {}) {
       if (!near) return;
       world.command({ type: 'stop' });
       sfx.ui();
+      if (near.kind === 'glasschest') {
+        applyNow({ type: 'takeChest' }); // (1.17) the cursed chest: picked up, not talked to
+        return;
+      }
       if (near.kind === 'sign') {
         reading = near.id;
         applyNow({ type: 'readSign', id: near.id });
@@ -7037,6 +7058,33 @@ function start(hot = {}) {
         break;
       case 'formRenew': // (1.16.16) Dragonsight renewed by its dragons
         if (!ev.ally) { hud.float(renderer, ev.x, 3.4, ev.z, 'Dragonsight renewed', 'word perfect'); sfx.ping && sfx.ping(); }
+        break;
+      case 'chestAppears': // (1.17)
+        if (!ev.ally) hud.hint('A Cursed Wishglass Chest is somewhere on this map (it shows on your minimap). Carry it to a Waystone to open it, but every blow lands harder while you hold it, and any blow knocks it from your hands.', 8);
+        break;
+      case 'chestTaken':
+        sfx.pickup && sfx.pickup(3);
+        if (!ev.ally) hud.banner('Cursed Wishglass Chest', 'Carry it to a Waystone. Don\'t get hit.');
+        break;
+      case 'chestDropped':
+        sfx.denied();
+        if (!ev.ally) hud.float(renderer, ev.fx, 3.0, ev.fz, 'Dropped the chest!', 'word warn');
+        break;
+      case 'chestOpened':
+        sfx.levelUp && sfx.levelUp();
+        break;
+      case 'wishglass':
+        if (!ev.ally) { hud.float(renderer, ev.x, 3.4, ev.z, `+${ev.n} Wishglass${ev.seal ? ' · +1 Starseal' : ''}`, 'word perfect'); hud.feedText(`+${ev.n} Wishglass${ev.seal ? ' and a Starseal' : ''} (${ev.why}).`); }
+        break;
+      case 'potRolled':
+        if (ev.up) { sfx.levelUp && sfx.levelUp(); hud.banner(`${ev.name} Potential`, 'The grade rose.'); } else sfx.ui();
+        break;
+      case 'potNo':
+        sfx.denied();
+        hud.hint(ev.why, 4);
+        break;
+      case 'nmWager':
+        sfx.ui();
         break;
       case 'windHold': // (1.16.13) R pressed again too soon: the wind holds
         if (!ev.ally) hud.float(renderer, ev.x, 3.0, ev.z, `The wind holds ${ev.left}s`, 'word');

@@ -44,7 +44,7 @@ export function eventFor(ev, pid) {
 
 const r2 = (n) => (typeof n === 'number' ? Math.round(n * 100) / 100 : n);
 // What an enemy is (sent once, and again only if it changes) and what it is doing (sent every update).
-const ENEMY_FIXED = ['type', 'elite', 'maxShield', 'riftGuardian', 'maxHp', 'level', 'radius', 'rare', 'remnant', 'nightmare', 'hpBars', 'meter', 'nmMult', 'nmMeasuring', 'nmBase']; // (1.9.29) a Nightmare boss's hundred bars; (1.9.34) a boss's damage meter, its difficulty; (1.16.20) a Nightmare foe's own size, for the map's rank
+const ENEMY_FIXED = ['type', 'elite', 'maxShield', 'riftGuardian', 'maxHp', 'level', 'radius', 'rare', 'remnant', 'nightmare', 'hpBars', 'meter', 'nmMult', 'nmMeasuring', 'nmBase', 'nmMeasured', 'nmWager']; // (1.9.29) a Nightmare boss's hundred bars; (1.9.34) a boss's damage meter, its difficulty; (1.16.20) a Nightmare foe's own size, for the map's rank
 const ENEMY_KEYS = ['id', 'phase', 'shield', 'x', 'z', 'facing', 'state', 't', 'dur', 'moving', 'hitFlash', 'vulnT', 'slowT', 'bleedT', 'markT', 'burnT', 'burnStacks', 'smoulderT', 'frostStacks', 'frostT', 'frostLock', 'mirrorT', 'brittle', 'bleedFire', 'patience', 'returning', 'enraged', 'cue', 'atkName', 'hp', 'aggro', 'dead', 'exposedT', 'oldCls', 'ember', 'burnCap', 'loot', 'enraged', 'judgedT'];
 const PROJ_KEYS = ['id', 'owner', 'kind', 'x', 'z', 'px', 'pz', 'parryable', 'reflected', 'radius', 'pid', 'ice', 'fx', 'volley']; // (0.81.5) volley: arrows folded into this one, rained down where it lands
 const TELE_KEYS = ['id', 'kind', 'x', 'z', 'dir', 'radius', 'range', 'angle', 'length', 'width', 't', 'dur', 'parryable', 'friendly', 'cue', 'doom', 'pool', 'inner', 'poolKind', 'dominion', 'will']; // (0.68) dominion: amber online too (it was missing)
@@ -247,6 +247,7 @@ export function makeSnapshot(world, pid, memo) {
       tier: world.worldTier(),
       depth: world.depthNow() || undefined, // (0.54)
       happening: world.happening ? { kind: world.happening.kind, x: r2(world.happening.x), z: r2(world.happening.z), r: world.happening.r, state: world.happening.state, t: r2(world.happening.t), left: world.happening.left || 0, grace: r2(world.happening.grace || 0), lv: world.happening.lv || 0, seal: r2(world.happening.seal || 0), captain: world.happening.captain || 0 } : null,
+      glassChest: world.glassChest ? { x: r2(world.glassChest.x), z: r2(world.glassChest.z), carried: world.glassChest.carried } : null, // (1.17) the cursed chest
       merchant: world.merchant ? { id: world.merchant.id, x: r2(world.merchant.x), z: r2(world.merchant.z), left: r2(world.merchant.left), level: world.merchant.level, stock: merchantStock(world.merchant, pid, memo) } : null, // (0.66) what this player has bought, only when it changes
       // (0.81) the Wishkeep: its night, its heroes and its buildings
       keep: world.map && world.map.id === 'wishkeep' ? {
@@ -420,6 +421,7 @@ export function applySnapshot(world, snap, alpha = 1) {
   world.happening = snap.happening || null;
   if (snap.merchant && !snap.merchant.stock && world.merchant && world.merchant.id === snap.merchant.id) snap.merchant.stock = world.merchant.stock; // (0.66) unchanged: keep what we have
   world.merchant = snap.merchant || null;
+  if ('glassChest' in snap) world.glassChest = snap.glassChest || null; // (1.17)
   return mapChanged;
 }
 

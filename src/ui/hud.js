@@ -958,7 +958,7 @@ export class Hud {
       }
     }
     // Nightmare's crest: its rank (ten times the power of ten of its health over its tier V self) and band
-    const crest = boss && boss.nightmare ? (boss.nmMeasuring ? 'measuring' : boss.nmMult > 0 ? String(nightmareRank(boss.nmMult).rank) : '') : '';
+    const crest = boss && boss.nightmare ? (boss.nmMeasuring ? 'measuring' : boss.nmMult > 0 ? String(nightmareRank(boss.nmMult).rank) + (boss.nmWager > 0 ? '+' + boss.nmWager : '') : '') : '';
     if (crest !== this.lastMight) {
       const was = this.lastMight;
       this.lastMight = crest;
@@ -977,8 +977,8 @@ export class Hud {
         el.style.setProperty('--nm-g', R.band.glow);
         let pips = '';
         for (let i = 0; i < 5; i++) pips += `<i class="${i < Math.round(inBand * 5) ? 'on' : ''}"></i>`;
-        el.innerHTML = `<div class="nm-crest"><span class="nm-num">${R.rank}</span></div><div class="nm-crest-text"><b>${R.band.name}</b><small>Nightmare rank ${R.rank} · ×${Math.round(boss.nmMult).toLocaleString()} its tier V health</small><span class="nm-pips">${pips}</span></div>`;
-        el.title = `Rank ${R.rank}: this one has about ${Math.round(boss.nmMult).toLocaleString()} times the health it has on World Tier V, sized to how hard you hit bosses. Every ten ranks is ten times the health, and ten times the Essence for the whole fight.${R.next ? ` ${R.next.name} starts at rank ${R.next.at}.` : ''}`;
+        el.innerHTML = `<div class="nm-crest"><span class="nm-num">${R.rank}</span></div><div class="nm-crest-text"><b>${R.band.name}</b><small>${boss.nmWager > 0 && boss.nmMeasured > 0 ? `Measured rank ${nightmareRank(boss.nmMeasured).rank} · fighting at ${R.rank} (wagered +${boss.nmWager})` : `Nightmare rank ${R.rank} · ×${Math.round(boss.nmMult).toLocaleString()} its tier V health`}</small><span class="nm-pips">${pips}</span></div>`;
+        el.title = `Rank ${R.rank}: this one has about ${Math.round(boss.nmMult).toLocaleString()} times the health it has on World Tier V, sized to how hard you hit bosses. Every ten ranks is ten times the health, and ten times the Essence for the whole fight.${boss.nmWager > 0 ? ` You wagered ${boss.nmWager} ranks above your measure: it hits ${Math.round(boss.nmWager * 3)}% harder, and pays Wishglass when it falls.` : ''}${R.next ? ` ${R.next.name} starts at rank ${R.next.at}.` : ''}`;
         if (was === 'measuring' || was === '' || was == null) {
           el.classList.remove('reveal');
           void el.offsetWidth; // (restart the animation)
@@ -1200,6 +1200,7 @@ export class Hud {
     for (const c of world.chests || []) dot(c.x, c.z, c.tier === 'radiant' ? 3.2 : 2.4, c.tier === 'radiant' ? '#7ff5e1' : c.tier === 'gilded' ? '#f0c45a' : '#c08a4e');
     if (world.happening) dot(world.happening.x, world.happening.z, 5, world.happening.kind === 'shrine' ? '#ffd27a' : world.happening.kind === 'breach' ? '#ff3a2a' : '#ff8a3a');
     if (world.merchant) dot(world.merchant.x, world.merchant.z, 4, '#c8a26a');
+    if (world.glassChest) dot(world.glassChest.x, world.glassChest.z, 5, '#c79bff'); // (1.17) the cursed Wishglass chest
     for (const e of world.enemies) if (!e.dead) dot(e.x, e.z, e.def.boss ? 4.5 : e.rare || e.def.thief ? 3.5 : 2, e.rare || e.def.thief ? '#ffd27a' : e.aggro ? '#ff4d5a' : '#b0525c');
     const p = world.player;
     if (world.allies) for (const a of world.allies()) dot(a.x, a.z, 3, a.dead ? '#8a8f9c' : '#7fd0ff');
@@ -1393,7 +1394,7 @@ export class Hud {
     this.promptKey = key;
     const el = $('prompt');
     el.classList.toggle('hidden', !near);
-    if (near) el.innerHTML = `<kbd>G</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : 'Touch the glimmer: ' + near.name}`;
+    if (near) el.innerHTML = `<kbd>G</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 
   /**

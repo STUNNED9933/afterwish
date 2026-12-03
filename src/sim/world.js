@@ -26,6 +26,7 @@ import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, check
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare } from './balance.js';
+import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
@@ -120,7 +121,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
+const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -204,6 +205,13 @@ const KEEP_AUTO = { wait: 8 };
 
 /** (1.16.10) The Quiet (the Deep's tenth depth, its Primordial): Nightmare opens only once it has fallen. */
 const QUIET_BOSS = 'stillness';
+// (1.17) Nightmare's rank wager: up to 30 ranks above your measure (each a tenth of a power of ten more health, 3%
+// harder blows); a wagered boss pays Wishglass (one, and one more for every 4 ranks), now and then a Starseal
+const NM_WAGER = { max: 30, dmg: 0.03, glassPer: 4, sealChance: 0.025 };
+// (1.17) the cursed Wishglass chest: found on half of Nightmare's maps; carried to a Waystone it opens (3 to 5
+// Wishglass, a Starseal one time in four), but while you carry it every blow lands 35% harder and any blow knocks it
+// from your hands
+const GLASS_CHEST = { chance: 0.5, harder: 1.35, glass: [3, 5], seal: 0.25 };
 
 /** (1.15) Where the Wishkeep's training dummy stands: (1.16.2) out past the plaza, away from the people, the roads and the Unmade's ways in. */
 const DUMMY_AT = { x: 22.5, z: 13 };
@@ -622,6 +630,9 @@ export class World {
       eternalEssence: Math.max(0, Number(save?.eternalEssence) || 0),
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
+      wishglass: Math.max(0, Math.floor(Number(save?.wishglass) || 0)), // (1.17) Potentials' rolls
+      starseal: Math.max(0, Math.floor(Number(save?.starseal) || 0)), // (1.17) a line kept through a roll
+      nmWager: Math.max(0, Math.min(30, Math.round(Number(save?.nmWager) || 0))), // (1.17) ranks above your measure on Nightmare
       nmBest: cleanNmBest(save?.nmBest), // (1.9.35) the most Essence this hero has earned from one Nightmare boss
       regalia: !!save?.regalia, // (1.9.36) wearing the Royal Mantle (a kingdom's keeper)
       eternalPity: Math.max(0, Math.min(200, Math.floor(Number(save?.eternalPity) || 0))), // (0.71.1) kills since the last Eternal
@@ -879,6 +890,12 @@ export class World {
       if (pat.sure) m.crit += 5;
       if (pat.sure === 4) m.critMult += 0.25;
     }
+    // (1.17) Potentials on what is worn: their sums (the damage lines are used in hitEnemy)
+    const PT = potentialTotals(this.player.equipped);
+    m.pot = PT;
+    if (PT.crit) m.critMult += PT.crit / 100;
+    if (PT.haste) m.haste += PT.haste;
+    if (PT.form) m.formTime = (m.formTime || 0) + PT.form;
     this.mods = m;
   }
 
@@ -981,6 +998,7 @@ export class World {
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
       bossDps: Math.round(p.bossDps || 0),
+      wishglass: p.wishglass || undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
       nmBest: p.nmBest || null,
       regalia: p.regalia || undefined,
       eternalPity: p.eternalPity,
@@ -1233,6 +1251,20 @@ export class World {
       }
       if (c.type === 'festBuy') {
         this.festBuy(c.id);
+        continue;
+      }
+      if (c.type === 'potRoll') {
+        this.potRoll(c.slot, c.lock); // (1.17) roll a piece's Potential with a Wishglass
+        continue;
+      }
+      if (c.type === 'nmWager') {
+        // (1.17) fight Nightmare's bosses above your measure: 0 to 30 ranks
+        p.nmWager = Math.max(0, Math.min(NM_WAGER.max, Math.round(Number(c.n) || 0)));
+        this.emit('nmWager', { n: p.nmWager });
+        continue;
+      }
+      if (c.type === 'takeChest') {
+        this.takeChest(); // (1.17) pick up the cursed Wishglass chest
         continue;
       }
       if (c.type === 'outfit') {
@@ -4407,6 +4439,7 @@ export class World {
 
   hitPlayer(rawDamage, opts = {}) {
     if (this.player.limitT > 0) return 'none'; // (1.8) between moments
+    if (this.mods.pot && this.mods.pot.doom > 0 && (opts.parryable === false || opts.doom)) rawDamage *= Math.max(0.2, 1 - this.mods.pot.doom / 100); // (1.17) a Potential: what cannot be parried hits softer
     if (opts.willHit && !this.willHit) {
       // (0.69) a friend's held Will strike, landing now: still not softened by the guard
       this.willHit = true;
@@ -4546,6 +4579,12 @@ export class World {
           this.triggerSlipstream();
         }
         this.emit('parry', { perfect, x: p.x, z: p.z, srcId: src ? src.id : null, projectile: !!proj });
+        if (this.mods.pot && this.mods.pot.parry > 0) {
+          // (1.17) a Potential: the parry bursts round you
+          const R = 5;
+          for (const o of this.enemies) if (!o.dead && o.state !== 'spawn' && dist(o.x, o.z, p.x, p.z) <= R + o.radius) this.hitEnemy(o, p.stats.ad * this.mods.pot.parry / 100, { source: 'potential' });
+          this.emit('potBurst', { x: p.x, z: p.z, radius: R });
+        }
         if ((p.limit || 0) < 100 && this.limitOpen()) {
           p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.parry * (perfect ? 1.5 : 1) * this.gaugeRate()); // (1.8) Dimension Step's gauge
           if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
@@ -4828,6 +4867,25 @@ export class World {
     this.emit('borrowed', { slot, spec: p.borrowed[slot] });
   }
 
+  /**
+   * (1.17) Roll the Potential of what is worn in `slot` (an Eternal or Immortal) with a Wishglass; `lock` (a line's
+   * index) keeps that line as it is, for a Starseal besides.
+   */
+  potRoll(slot, lock = null) {
+    const p = this.player;
+    const it = p.equipped && p.equipped[slot];
+    if (!canPotential(it)) return this.emit('potNo', { why: 'Only Eternal and Immortal pieces carry a Potential.' });
+    if (!(p.wishglass > 0)) return this.emit('potNo', { why: 'You have no Wishglass.' });
+    const locking = lock != null && it.pot && it.pot.l && it.pot.l[lock];
+    if (locking && !(p.starseal > 0)) return this.emit('potNo', { why: 'Keeping a line takes a Starseal.' });
+    p.wishglass--;
+    if (locking) p.starseal--;
+    const was = it.pot ? it.pot.g : 0;
+    const r = rollPotential(it, () => this.rng(), locking ? lock : null);
+    this.recalcStats();
+    this.emit('potRolled', { slot, grade: it.pot.g, up: r.up || !was, lines: it.pot.l, name: POT_GRADES[it.pot.g].name });
+  }
+
   /** (0.71.5) Is an Oath on that turns lifesteal up (Crimson Oath, or the Berserker's Blood Oath borrowed)? */
   oathLeech(p = this.player) {
     return this.frenzyActive(p) || !!(p && (p.oathOn || p.oathT > 0)) || (p === this.player && this.mods.bloodPact > 0); // (1.16.13) the Blood Pact caps health the same
@@ -5074,6 +5132,11 @@ export class World {
     const p = this.player;
     if (p.limitT > 0) return 'none'; // (1.8) between moments
     if (p.hideT > 0) return 'none'; // (1.14) in the shadow
+    if (this.glassChest && this.glassChest.carried === this.cur.pid && dmg > 0) {
+      // (1.17) carrying the cursed chest: they hit harder, and any blow knocks it from your hands
+      dmg *= GLASS_CHEST.harder;
+      this.dropChest();
+    }
     if (this.willGuarded()) dmg *= CONFIG.WILL.guard; // (0.69) the Will's test is the parries
     const m = this.mods;
     const cps = CLASSES[this.cls].passive;
@@ -5869,7 +5932,8 @@ export class World {
     const rate = Math.max(1, (C.late || C.dealt) / Math.max(1, C.t - F.warm));
     e.nmCalib = null;
     e.nmMeasuring = false;
-    e.maxHp = Math.round(rate * e.nmFight);
+    e.nmMeasured = (rate * e.nmFight) / (e.nmBaseHp || rate * e.nmFight); // (1.17) by your measure alone
+    e.maxHp = Math.round(rate * e.nmFight * (e.nmWagerHp || 1)); // (1.17) and the ranks you wagered
     e.hp = Math.max(1, e.maxHp - ((e.nmDealt || C.dealt) - real)); // (this hit comes off just after; 1.9.41: and whatever Dimension Step took)
     e.nmMult = e.maxHp / (e.nmBaseHp || e.maxHp); // (1.9.34)
     this.player.bossDps = rate; // the hero's boss measure from here (better than the average still catching up)
@@ -5904,6 +5968,14 @@ export class World {
   bossRewards(e, fall = 1) {
     this.festivalEvent('boss'); // (1.9.4)
     const p = this.player;
+    if (e.nightmare && e.nmWager > 0) {
+      // (1.17) a wagered Nightmare boss: Wishglass, more the higher the wager, and now and then a Starseal
+      const glass = 1 + Math.floor(e.nmWager / NM_WAGER.glassPer);
+      const seal = this.rng() < NM_WAGER.sealChance * e.nmWager ? 1 : 0;
+      p.wishglass = (p.wishglass || 0) + glass;
+      p.starseal = (p.starseal || 0) + seal;
+      this.emit('wishglass', { n: glass, seal, x: e.x, z: e.z, why: `a boss wagered ${e.nmWager} ranks up` });
+    }
     if (e.nightmare && STICKER_OF_BOSS[e.type]) {
       // (1.9) a boss beaten on Nightmare: counted, and the first time, its sticker
       p.nightmareKills[e.type] = (p.nightmareKills[e.type] || 0) + 1;
@@ -6332,6 +6404,7 @@ export class World {
     const alt = this.bossAltar(); // a boss's altar, while its boss is down (0.33)
     if (alt) list.push(Object.assign(alt, { reach: SIGIL.altar - alt.r, pickR: 1.4 }));
     if (this.merchant) list.push({ kind: 'merchant', id: 'merchant', name: 'Travelling Merchant', x: this.merchant.x, z: this.merchant.z, r: 0.6 }); // (0.31)
+    if (this.glassChest && this.glassChest.carried == null) list.push({ kind: 'glasschest', id: 'glasschest', name: 'Cursed Wishglass Chest', x: this.glassChest.x, z: this.glassChest.z, r: 0.8 }); // (1.17)
     return list;
   }
 
@@ -6691,8 +6764,14 @@ export class World {
       const h0 = this.heroes[0], P = h0.player, F = NIGHTMARE_FIGHT;
       e.nmFight = F[this.nmKind(e)] * this.nmStepRoom(P); // (1.9.41) its health has room for your Dimension Steps too
       e.nmBaseHp = Math.max(1, e.maxHp * (TIERS[MAX_TIER].hp / TIERS[NIGHTMARE_TIER].hp)); // (1.9.34) what it has on tier V, for its difficulty
+      // (1.17) the rank wager: ranks you chose above your measure (each a tenth of a power of ten more health,
+      // harder blows, and more Wishglass when it falls)
+      e.nmWager = Math.max(0, Math.min(NM_WAGER.max, P.nmWager || 0));
+      e.nmWagerHp = dExp((e.nmWager / 10) * 2.302585092994046); // (10 to the wager over ten)
+      if (e.nmWager > 0) e.dmgMult *= 1 + NM_WAGER.dmg * e.nmWager;
       if (P.bossDps > 0) {
-        e.maxHp = e.hp = Math.round(P.bossDps * e.nmFight);
+        e.nmMeasured = (P.bossDps * e.nmFight) / e.nmBaseHp; // (1.17) its rank by your measure alone, for the crest
+        e.maxHp = e.hp = Math.round(P.bossDps * e.nmFight * e.nmWagerHp);
         e.nmMult = e.maxHp / e.nmBaseHp; // (1.9.34) how many times its tier V health: shown on its bar
       } else {
         e.nmCalib = { t: 0, dealt: 0, last: -1 };
@@ -12718,9 +12797,12 @@ export class World {
     }
     let crit = false;
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
+    let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)
     const chance = p.stats.crit + (opts.critBonus || 0) + (tfx && tfx.sure ? tfx.sure : 0);
     if (opts.canCrit !== false && (opts.forceCrit || this.rng() < chance / 100)) {
-      dmg *= this.critMultiplier(opts.critBonus || 0);
+      const cm = this.critMultiplier(opts.critBonus || 0);
+      dmg *= cm;
+      if (this.mods.pot && this.mods.pot.crit > 0) potM *= cm / Math.max(1, cm - this.mods.pot.crit / 100); // (1.17) a Potential's crit damage: not measured either
       crit = true;
     }
     const stunned = e.state === 'stunned';
@@ -12760,6 +12842,12 @@ export class World {
         if (lv && dist(p.x, p.z, e.x, e.z) - e.radius <= CONFIG.CRESCENT.closeAt) dmg *= 1 + CONFIG.CRESCENT.close[lv] + (im.closeExtra || 0); // (0.61.1) Blood Embrace
       }
       if (e.tauntT > 0 && e.tauntVuln > 0) dmg *= 1 + e.tauntVuln; // Wardbreaker (anyone's hits)
+      // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
+      const PT = this.mods.pot;
+      if (PT && (PT.all || PT.boss || PT.nm)) {
+        potM = (1 + (PT.all || 0) / 100) * (e.def.boss ? 1 + (PT.boss || 0) / 100 : 1) * (e.nightmare ? 1 + (PT.nm || 0) / 100 : 1);
+        dmg *= potM;
+      }
       // (1.16.19) the Pyromancer's and Frostbinder's masteries: 50% more against the burning, or the frosted (not the burn itself; 1.16.20: was double)
       if (!opts.dot && opts.source !== 'burn') {
         if (this.mods.vsBurning > 0 && e.burnT > 0 && e.burnStacks > 0) dmg *= 1.5;
@@ -12923,7 +13011,7 @@ export class World {
       }
       // (1.9.29) for the damage-a-second measure: the most done to any one enemy this moment (a boss is one enemy;
       // a skill that hits a whole pack doesn't count the pack)
-      this.noteDamage(e, dmg, real, !!opts.limit); // (1.9.31) its full weight
+      this.noteDamage(e, dmg / potM, real, !!opts.limit); // (1.9.31) its full weight; (1.17) less what Potentials added
       if (e.evKey && this.happening && this.happening.key === e.evKey) {
         // (1.9.47) an event's foe: your share of the event's damage, what it pays you by
         const H = this.happening, pid = this.cur.pid;
@@ -12996,6 +13084,15 @@ export class World {
       if (heal > 0) this.healPlayer(heal, false);
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot });
+    if (!opts.dot && dmg > 0 && e.hp > 0 && this.mods.pot && this.mods.pot.star > 0 && opts.source !== 'potential' && !opts.echo) {
+      // (1.17) a Potential: every 7th hit calls down a falling star on what it hit
+      p.potHits = (p.potHits || 0) + 1;
+      if (p.potHits >= 7) {
+        p.potHits = 0;
+        this.emit('potStar', { x: e.x, z: e.z, id: e.id });
+        this.hitEnemy(e, p.stats.ad * this.mods.pot.star / 100, { source: 'potential' });
+      }
+    }
     if (!opts.dot && dmg > 0 && e.hp > 0) {
       // (0.70) borrowed: blows that set burns or Hoarfrost (a moment apart on each enemy), Cleave's burns, a Blood Oath's leech
       const bm = this.mods;
@@ -13215,6 +13312,11 @@ export class World {
         const chest = !this.instanced() && this.rng() < S.chest;
         if (chest) this.addChestAt(e.x, e.z, 'radiant');
         this.emit('eliteSpoils', { x: e.x, z: e.z, dust, frag, chest });
+        if (this.worldTier() === NIGHTMARE_TIER && this.rng() < 0.04) {
+          // (1.17) a Nightmare elite, now and then: a Wishglass
+          p.wishglass = (p.wishglass || 0) + 1;
+          this.emit('wishglass', { n: 1, seal: 0, x: e.x, z: e.z, why: 'a Nightmare elite' });
+        }
       }
     }
     if (this.mode === 'explore' && !this.trial) {
@@ -13915,6 +14017,8 @@ inTown() {
    */
   loadMap(id, from = null) {
     this.nmRankKeep = null; // (1.16.20) a new map, new foes
+    this.glassChest = null; // (1.17) and no chest until it is looked for
+    this.chestLooked = false;
     this.player.keepWalk = false; // (0.91) walking over the shoulder ends at the Waygate
     if (this.player.possess) {
       this.leaving = true;
@@ -14438,6 +14542,51 @@ inTown() {
     return false;
   }
 
+  /** (1.17) The cursed Wishglass chest: looked for once a map on Nightmare; carried to a Waystone, it opens. */
+  stepGlassChest(dt) {
+    void dt;
+    const p = this.player;
+    if (!this.chestLooked && this.map && !this.map.safe && this.worldTier() === NIGHTMARE_TIER && !this.map.lacuna && !this.trial && (this.map.waystones || []).length) {
+      this.chestLooked = true;
+      if (this.rng() < GLASS_CHEST.chance) {
+        const a = this.rng() * TAU, d = this.radius * (0.4 + this.rng() * 0.3);
+        const at = this.clampToArena(dCos(a) * d, dSin(a) * d, 1.2);
+        this.glassChest = { x: at.x, z: at.z, carried: null };
+        this.emit('chestAppears', { x: at.x, z: at.z });
+      }
+    } else if (!this.chestLooked && this.map) this.chestLooked = this.worldTier() !== NIGHTMARE_TIER || !!this.map.safe;
+    const C = this.glassChest;
+    if (!C || C.carried !== this.cur.pid) return;
+    if (p.dead) { this.dropChest(); return; }
+    C.x = p.x; C.z = p.z;
+    for (const w of this.map.waystones || []) {
+      if (dist(p.x, p.z, w.x, w.z) > w.r + 0.6) continue;
+      const n = GLASS_CHEST.glass[0] + Math.floor(this.rng() * (GLASS_CHEST.glass[1] - GLASS_CHEST.glass[0] + 1));
+      const seal = this.rng() < GLASS_CHEST.seal ? 1 : 0;
+      p.wishglass = (p.wishglass || 0) + n;
+      p.starseal = (p.starseal || 0) + seal;
+      this.glassChest = null;
+      this.emit('chestOpened', { x: p.x, z: p.z, n, seal });
+      this.emit('wishglass', { n, seal, x: p.x, z: p.z, why: 'the cursed chest, carried home' });
+      return;
+    }
+  }
+  takeChest() {
+    const p = this.player, C = this.glassChest;
+    if (!C || C.carried != null || p.dead || dist(p.x, p.z, C.x, C.z) > CONFIG.INTERACT_RANGE + 1.2) return;
+    C.carried = this.cur.pid;
+    this.emit('chestTaken', { x: p.x, z: p.z });
+  }
+  dropChest() {
+    const p = this.player, C = this.glassChest;
+    if (!C || C.carried !== this.cur.pid) return;
+    C.carried = null;
+    const a = this.rng() * TAU;
+    const at = this.clampToArena(p.x + dCos(a) * 2.2, p.z + dSin(a) * 2.2, 1);
+    C.x = at.x; C.z = at.z;
+    this.emit('chestDropped', { x: at.x, z: at.z, fx: p.x, fz: p.z });
+  }
+
   /** Waystones: stand on one for a moment to open the travel menu (see the 'warp' command). */
   stepWaystones(dt) {
     const p = this.player;
@@ -14464,6 +14613,7 @@ inTown() {
     if (this.tide) this.stepTide(dt); // (0.80)
     else this.stepRaidClock(dt); // (0.86)
     this.stepStatue(dt); // (0.92)
+    this.stepGlassChest(dt); // (1.17)
     this.stepTrial(dt); // (0.98)
     const p = this.player;
     if (p.dead) {

@@ -478,6 +478,20 @@ export function skillEvent(r, ev, world) {
   const V = r.vfx;
   if (!V) return false;
   switch (ev.type) {
+    case 'potStar': {
+      // (1.17) a Potential's falling star: a streak down from the sky, a flash and a ring where it lands
+      const h = 9;
+      for (let i = 0; i < 14; i++) { const k = i / 14; V.emit({ x: ev.x - 2 + 2 * k, y: h * (1 - k) + 0.5, z: ev.z - 1 + k, n: 1, frame: F.SPARK, color: 0xfff6c8, color2: 0x7affd8, size: 0.5 - 0.02 * i, life: 0.35, speed: 0.4, stretch: 3 }); }
+      V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: 2.6, color: 0x7affd8, dur: 0.4 });
+      V.emit({ x: ev.x, y: 0.6, z: ev.z, n: 16, frame: F.SPARK, color: 0xfffbe0, color2: 0x7affd8, size: 0.35, life: 0.5, speed: 5, up: 2 });
+      return true;
+    }
+    case 'potBurst': {
+      // (1.17) a Potential's parry burst
+      V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: ev.radius || 5, color: 0xffb84a, dur: 0.35 });
+      V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: (ev.radius || 5) * 0.7, color: 0xfff2c8, dur: 0.25, thick: 0.05 });
+      return true;
+    }
     case 'fx2': {
       const [c1] = hueOf(r, ev);
       if (ev.fx === 'aegischarge') {

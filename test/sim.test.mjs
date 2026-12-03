@@ -8471,4 +8471,90 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   for (let t = 0; t < 14 * 60; t++) { away(); w.step(CONFIG.TICK); }
   check('Patience (1.13.3): kited 25 m from home but hit every 0.75 s, an enemy keeps fighting; left alone, it goes home', kept && (e.returning || !e.aggro), `kept ${kept} then returning ${e.returning} aggro ${e.aggro} patience ${e.patience.toFixed(2)}`);
 }
+{
+  // (1.17) Potentials: random lines on Eternal and Immortal gear, rolled with Wishglass; Nightmare never measures them
+  const PT = await import('../src/sim/potentials.js');
+  const { geared } = await import('./balance.mjs');
+  const { NIGHTMARE_FIGHT } = await import('../src/sim/endgame.js');
+  const rng = makeRng(7);
+  const it = { rarity: 6, slot: 'weapon' };
+  PT.rollPotential(it, rng, null);
+  check('Potentials (1.17): the first roll gives a Rare Potential with three lines, the first of its grade', it.pot && it.pot.g === 1 && it.pot.l.length === 3 && it.pot.l[0][1] === PT.lineValue(it.pot.l[0][0], 1), JSON.stringify(it.pot));
+  check('Potentials (1.17): only Eternal and Immortal pieces carry one', PT.canPotential({ rarity: 6 }) && PT.canPotential({ eternal: true, rarity: 0 }) && !PT.canPotential({ rarity: 5 }) && !PT.canPotential(null));
+  // pity: from Rare, never more than 25 rolls without rising
+  let worst = 0;
+  for (let k = 0; k < 40; k++) {
+    const x = { rarity: 6 };
+    PT.rollPotential(x, rng, null);
+    let n = 0;
+    while (x.pot.g === 1 && n < 100) { PT.rollPotential(x, rng, null); n++; }
+    worst = Math.max(worst, n);
+  }
+  check('Potentials (1.17): bad luck is not forever: Rare always rises to Epic within its pity', worst <= PT.POT_UP[1].pity, worst);
+  // the lock keeps its line through a roll that does not raise the grade
+  let kept = true;
+  for (let k = 0; k < 30; k++) {
+    const x = { rarity: 6 };
+    PT.rollPotential(x, rng, null);
+    const g = x.pot.g, line = JSON.stringify(x.pot.l[1]);
+    PT.rollPotential(x, rng, 1);
+    if (x.pot.g === g && JSON.stringify(x.pot.l[1]) !== line) kept = false;
+  }
+  check('Potentials (1.17): a Starseal keeps the line it is set on', kept);
+  // in the world: a roll spends a Wishglass, a lock a Starseal; none left, no roll
+  const w = new World({ seed: 71, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: 6 }) });
+  const p = w.player;
+  p.equipped.weapon.rarity = 6;
+  p.wishglass = 2; p.starseal = 0;
+  w.potRoll('weapon');
+  const once = p.wishglass === 1 && p.equipped.weapon.pot && p.equipped.weapon.pot.g >= 1;
+  const glass = p.wishglass;
+  w.potRoll('weapon', 0); // a lock with no Starseal: refused, nothing spent
+  const refused = p.wishglass === glass;
+  w.potRoll('weapon'); w.potRoll('weapon');
+  check('Potentials (1.17): a roll costs a Wishglass, a kept line a Starseal, and with none there is no roll', once && refused && p.wishglass === 0, `${once} ${refused} ${p.wishglass}`);
+  // the damage line counts in your blows but not in Nightmare's measure of you
+  p.equipped.weapon.pot = { g: 4, l: [['all', 10], ['all', 10], ['boss', 13]], n: 0 };
+  w.recalcStats();
+  w.loadMap('town', 'greenwood');
+  const dummy = w.spawnEnemy('grunt', { x: p.x + 3, z: p.z, level: 100 });
+  dummy.hp = dummy.maxHp = 1e15;
+  const b0 = dummy.hp;
+  w.hitEnemy(dummy, 1000, { canCrit: false, source: 'test' });
+  const dealt = b0 - dummy.hp;
+  p.equipped.weapon.pot = null;
+  w.recalcStats();
+  const b1 = dummy.hp;
+  w.hitEnemy(dummy, 1000, { canCrit: false, source: 'test' });
+  const plain = b1 - dummy.hp;
+  check('Potentials (1.17): +10% and +10% damage lines make a blow 20% harder (lines of one kind add)', Math.abs(dealt / plain - 1.2) < 0.01, `${dealt} vs ${plain}`);
+  // the rank wager: ten ranks is ten times the health, and pays Wishglass
+  const m = new World({ seed: 72, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: 6, nmWager: 10 }) });
+  m.player.bossDps = 50000000;
+  m.loadMap('keep', 'town');
+  const boss = m.enemies.find((e) => e.def.boss);
+  check('Rank wager (1.17): ten ranks above your measure is ten times the boss\'s health, and the crest knows both', boss && boss.nmWager === 10 && Math.abs(boss.maxHp / (50000000 * NIGHTMARE_FIGHT.boss) - 10) < 0.01 && boss.nmMeasured > 0 && Math.abs(boss.nmMult / boss.nmMeasured - 10) < 0.01, boss && `${boss.maxHp} ${boss.nmMeasured} ${boss.nmMult}`);
+  const g0 = m.player.wishglass || 0;
+  if (boss) { boss.nmDealt = boss.maxHp - 1; boss.hp = 1; m.hitEnemy(boss, 1e15, {}); for (let i = 0; i < 5; i++) m.step(CONFIG.TICK); }
+  check('Rank wager (1.17): a wagered boss pays Wishglass (one, and one more every four ranks)', (m.player.wishglass || 0) - g0 === 1 + Math.floor(10 / 4), (m.player.wishglass || 0) - g0);
+  // the cursed chest: carried, a blow lands harder and knocks it loose; carried to a Waystone, it opens
+  const c = new World({ seed: 73, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: 6 }) });
+  let mapId = null;
+  for (const id of ['greenwood', 'fen', 'ridge', ...Object.keys(MAPS)]) { if (!MAPS[id] || MAPS[id].safe) continue; c.loadMap(id, 'town'); if (c.map && !c.map.safe && (c.map.waystones || []).length) { mapId = id; break; } }
+  c.chestLooked = true;
+  const cp = c.player;
+  c.glassChest = { x: cp.x + 1, z: cp.z, carried: null };
+  c.takeChest();
+  const taken = c.glassChest.carried === c.cur.pid;
+  cp.hp = cp.stats.maxHp = 1e9;
+  c.hitPlayer(1000, { parryable: false });
+  const dropped = c.glassChest && c.glassChest.carried == null;
+  c.glassChest.x = cp.x; c.glassChest.z = cp.z;
+  c.takeChest();
+  const ws = c.map.waystones[0];
+  cp.x = cp.px = ws.x; cp.z = cp.pz = ws.z;
+  const gl = cp.wishglass || 0;
+  c.stepGlassChest(CONFIG.TICK);
+  check('Cursed chest (1.17): taken, a blow knocks it loose; carried to a Waystone, it opens for 3 to 5 Wishglass', mapId && taken && dropped && !c.glassChest && (cp.wishglass || 0) - gl >= 3 && (cp.wishglass || 0) - gl <= 5, `${mapId} ${taken} ${dropped} ${(cp.wishglass || 0) - gl}`);
+}
 process.exit(failed ? 1 : 0);

@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Livelier emotes, drawing your weapon, a tidier HUD (1.13.15)
+
+- **Emotes have more snap.** Each plays a little quicker (Wave, Yes and No most of all), so they read clearly from across a square.
+- **A new emote: Disappointed.** Your hero lets out a long sigh, slumps, drops their head and slowly shakes it.
+- **Clapping hands meet.** As the hands come together they're drawn to each other, so they actually clap.
+- **Emoting puts your weapon away**, sheathed or slung with the same animation as walking (no animation if it's already away).
+- **Drawing your weapon is animated too.** It used to jump from its sheath to your hand. Now the hand goes to the scabbard and draws it: quickly when you attack, more slowly when you simply start to run.
+- **The emote wheel (X) is just emotes and stickers.** Looks, companions and titles are in your Inventory's Cosmetics tab.
+- **Tidier HUD buttons.** Two rows of four: Inventory, Talents, Journal, Ex Voto, then **Emotes (X)**, Help, Menu, and the Festival when it's on.
+- **Border lights keep their place.** The light running round a worn cosmetic, an Immortal or an Eternal piece used to jump back to the start whenever the window redrew (wearing something, rerolling). They all run on one clock now.
+- **The Wishkeep's title** read "next: Night 42 ([ ])". It now says "[ or ] to change".
+
 ### The Inventory, and the Loom's own tools (1.13.14)
 
 - **The window Tab opens is now the Inventory.** It holds the *Gear*, *Eternal*, *Loom* and *Cosmetics* tabs, so "Gear" means only the tab of what you wear and carry. Help and the game's messages say Inventory too.

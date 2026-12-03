@@ -216,10 +216,12 @@ window.awPickArt();
   </div>
   <div id="hud-buttons">
     <div id="purse">Gold <b id="hud-gold">0</b> · Shards <b id="hud-tickets">0</b> · <span id="hud-streak" class="hidden" title="Tier bosses beaten in a row without being knocked out: more loot on tier II and up. Being knocked out ends it.">Streak <b id="hud-streak-n">0</b> · </span><span title="Combat Power: how strong your hero is, from level, gear, talents and subclass. It balances how hard you hit (Might) with how much you can take (Resolve).">Power <b id="hud-cp">0</b></span><span id="cp-pop" class="hidden"></span></div>
+    <!-- (1.13.8) two tidy rows: what you carry and grow, then saying things, help and the menu -->
+    <button type="button" id="btn-gear" class="hud-btn" title="Your Inventory: Gear, Eternal, the Loom and Cosmetics">Inventory <kbd>Tab</kbd><span id="gear-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-talents" class="hud-btn">Talents <kbd>T</kbd><span id="talent-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-journal" class="hud-btn">Journal <kbd>J</kbd></button>
     <button type="button" id="btn-casebook" class="hud-btn" title="Ex Voto: the bestiary. Everything the wish made, and how to give it rest">Ex Voto <kbd>B</kbd><span id="casebook-badge" class="badge hidden"></span></button>
-    <button type="button" id="btn-gear" class="hud-btn">Gear <kbd>Tab</kbd><span id="gear-badge" class="badge hidden"></span></button>
+    <button type="button" id="btn-emotes" class="hud-btn" title="Emotes and stickers">Emotes <kbd>X</kbd></button>
     <button type="button" id="btn-help" class="hud-btn" title="Every key, and a few tips">Help <kbd>?</kbd></button>
     <button type="button" id="btn-menu" class="hud-btn">Menu <kbd>Esc</kbd></button>
     <button type="button" id="btn-festival" class="hud-btn festival-btn hidden" title="The Frostlight Festival: today's jobs and the stall">Festival<span id="festival-badge" class="badge hidden"></span></button>

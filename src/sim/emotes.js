@@ -16,10 +16,15 @@ export const EMOTES = [
   { id: 'sit', name: 'Sit', clip: 'ual_Sitting_Enter', then: 'ual_Sitting_Idle_Loop', thenAt: 1.3 },
   { id: 'swagger', name: 'Show off', clip: 'swagger', once: true, len: 3.2 },
   { id: 'sob', name: 'Cry', clip: 'sob', once: true, len: 3.4 },
+  { id: 'sigh', name: 'Disappointed', clip: 'disappointed', once: true, len: 3.4 }, // (1.13.8) posed by the rig itself (head down, a slow shake, shoulders slumping)
 ];
 export const EMOTE_BY_ID = Object.fromEntries(EMOTES.map((e) => [e.id, e]));
 /** The clips every hero model needs for these (rigged.js lends them to any model that lacks them). */
-export const EMOTE_CLIPS = [...new Set(EMOTES.flatMap((e) => [e.clip, e.then].filter(Boolean)).concat(['ual_Sitting_Exit']))];
+/** (1.13.8) posed in code by the rig (rigged.js), not a clip */
+export const POSED_EMOTES = new Set(['disappointed']);
+export const EMOTE_CLIPS = [...new Set(EMOTES.flatMap((e) => [e.clip, e.then].filter(Boolean)).concat(['ual_Sitting_Exit']))].filter((c) => !POSED_EMOTES.has(c));
+/** (1.13.8) emotes played a little quicker, with more snap (the clips were slow and soft) */
+export const EMOTE_SPEED = { greet_02: 1.25, bow: 1.15, ual_Yes: 1.3, ual_Idle_No_Loop: 1.3, laugh_01: 1.2, clap: 1.25, ual_Dance_Loop: 1.15, swagger: 1.15, sob: 1.1 };
 
 export const STICKER_TIME = 3.2; // seconds over your head
 export const STICKER_GAP = 1.5; // seconds before you can send another (nobody likes a wall of them)

@@ -2388,3 +2388,9 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .lm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.2); }
 .lm-tools .keep-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
 .lm-keep { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+/* (1.13.8) the HUD's buttons in a tidy grid: four a row, the purse across the top */
+#hud-buttons { display: grid; grid-template-columns: repeat(4, auto); gap: 5px; width: auto; justify-content: end; align-items: stretch; }
+#hud-buttons #purse { grid-column: 1 / -1; justify-self: end; }
+#hud-buttons .hud-btn { padding: 5px 9px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+#hud-buttons .hud-btn kbd { font-size: 10px; }

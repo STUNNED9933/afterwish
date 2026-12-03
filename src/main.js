@@ -5400,10 +5400,7 @@ function start(hot = {}) {
     }).join('');
     el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
       <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · earn more from Nightmare bosses and Breaches</span></div><div class="ew-grid">${st}</div>
-      <div class="ew-head">Look <span>Your hero's outfit, for every class (your Eternal form shows instead while it's on)</span></div><div class="ew-row ew-titles">${looks}</div>
-      <div class="ew-head">Companion <span>Floats beside you, and fetches what drops near you</span></div><div class="ew-row ew-titles">${pets}</div>
-      <div class="ew-head">Title <span>Shown under your name to other players</span></div><div class="ew-row ew-titles">${titles}</div>
-      <div class="ew-foot"><kbd>X</kbd> or <kbd>Esc</kbd> closes</div>`;
+      <div class="ew-foot">Looks, companions and titles are in your Inventory's Cosmetics tab (<kbd>Tab</kbd>) · <kbd>X</kbd> or <kbd>Esc</kbd> closes</div>`; // (1.13.8) they moved there
     for (const cv of el.querySelectorAll('canvas[data-paint]')) drawSticker(cv.getContext('2d'), cv.dataset.paint, 64);
     for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
     for (const b of el.querySelectorAll('[data-snow]')) b.addEventListener('click', () => { world.command({ type: 'snowball' }); toggleEmoteWheel(false); });
@@ -5729,6 +5726,21 @@ function start(hot = {}) {
   $('btn-journal').addEventListener('click', () => actions.toggleJournal());
   $('btn-talents').addEventListener('click', () => actions.toggleTalents());
   $('btn-help').addEventListener('click', () => toggleHelp());
+  $('btn-emotes').addEventListener('click', () => { if (mode === 'play') toggleEmoteWheel(); }); // (1.13.8)
+  // (1.13.8) One clock for the lights that run round borders (worn cosmetics, Immortal and Eternal pieces, the Loom's
+  // edges): a redrawn window made each start again from the top, so the light jumped. Every one of them is set to the
+  // same start, so a redraw carries on where the light was.
+  {
+    const LOOPS = new Set(['cs-run', 'imm-turn', 'lm-edge', 'eternal-shine', 'eternal-glow', 'immortal', 'eter-pulse', 'eter-glint']);
+    let queued = false;
+    const sync = () => {
+      queued = false;
+      if (!document.getAnimations) return;
+      for (const a of document.getAnimations()) if (a.animationName && LOOPS.has(a.animationName) && a.startTime !== 0) a.startTime = 0;
+    };
+    const mo = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(sync); } });
+    for (const id of ['inventory', 'tooltip', 'inspect-panel']) if ($(id)) mo.observe($(id), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
   // (1.9.50) the pause menu: Settings on a page of its own, and Help
   $('btn-settings').addEventListener('click', () => { pauseView('settings'); sfx.ui(); });
   $('btn-settings-back').addEventListener('click', () => { pauseView('main'); sfx.ui(); });

@@ -13553,7 +13553,7 @@ inTown() {
     if (m.id === KEEP.map && this.player.keep) {
       const k = this.player.keep, top = Math.min(NIGHT.max, (k.nightMax || 0) + 1), nx = Math.max(1, Math.min(top, k.night || top));
       // (0.99.4) and the Night that holding N (or the Hearth) will call, which [ and ] change
-      const next = this.keepVisit ? '' : ` · next: Night ${nx}${nx > (k.nightMax || 0) ? ' (new)' : ''} ([ ])`;
+      const next = this.keepVisit ? '' : ` · next: Night ${nx}${nx > (k.nightMax || 0) ? ' (new)' : ''} · [ or ] to change`; // (1.13.8) it read "([ ])"
       return { name: m.name, sub: `Tier ${KEEP.tiers[k.tier].numeral} · ${k.faith.toLocaleString('en-US')} Faith · ${k.stone} Wishstone${next}` };
     }
     const dn = this.depthNow();

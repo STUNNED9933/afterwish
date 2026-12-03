@@ -9,7 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { addRim } from './environment.js';
 import { lendClips } from './lend.js';
-import { EMOTE_CLIPS } from '../sim/emotes.js';
+import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 
 /**
  * What each model is and how its clips map to what the character is doing.
@@ -881,6 +881,9 @@ export function instantiate(tpl) {
   // and the arm goes back to the walk. Drawing is instant (the blow needs it).
   const SH_TURN = 0.4, SH_HOME = 0.66; // shares of the time: turned by, home by
   const sheathing = {}; // stow key -> seconds since it began
+  // (1.13.8) and drawing: the same, run backwards (the hand goes to the scabbard, draws, and comes back): it was instant
+  const drawing = {}; // stow key -> seconds since it began
+  let drawT = 0.4;
   let wasStowed = null;
   const ikRest = [];
   const shSmooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -952,7 +955,7 @@ export function instantiate(tpl) {
   let staffSpan = null; // the staff's own ends (its local z), measured once
   // where the weapon is while it is being sheathed (in hand at palmPos / inHandQ to begin with)
   const sheathPose = (k, pos, quat) => {
-    const st = stows[k], f = sheathing[k] / ((spec.stow && spec.stow.time) || 0.7);
+    const st = stows[k], f = sheathing[k] != null ? sheathing[k] / ((spec.stow && spec.stow.time) || 0.7) : 1 - drawing[k] / drawT; // (1.13.8) drawing: backwards
     if (f >= SH_HOME) { pos.copy(st.pos); quat.copy(st.quat); return; }
     if (f < SH_TURN) { quat.slerp(st.quat, shSmooth(f / SH_TURN)); return; }
     quat.copy(st.quat);
@@ -971,6 +974,24 @@ export function instantiate(tpl) {
   };
   fadeTo(actions.idle, 0);
   const emotes = {}; // (0.99.19) emote clips, made when first played
+  // (1.13.8) the bones the code-posed emotes move
+  const byName = (n) => root.getObjectByName(n) || null;
+  const lh = byName('L_Hand'), rh = byName('R_Hand');
+  const handL = lh ? { hand: lh, palm: gripAt(lh) } : null, handR = rh ? { hand: rh, palm: gripAt(rh) } : null;
+  const clavL = byName('L_Clavicle'), clavR = byName('R_Clavicle'), spine1 = byName('Spine01'), spine2 = byName('Spine02'), neckB = byName('NeckTwist01'), headB = byName('Head');
+  let posedAt = 0;
+  const bendQ = new THREE.Quaternion(), bendW = new THREE.Quaternion(), bendP = new THREE.Quaternion();
+  const bendBone = (bone, axisW, ang) => {
+    // turn a bone about a world axis (kept to be put back before the clips pose it again)
+    if (!bone || !bone.parent || Math.abs(ang) < 1e-5) return;
+    ikRest.push([bone, bone.quaternion.clone()]);
+    bendQ.setFromAxisAngle(axisW, ang);
+    bone.getWorldQuaternion(bendW);
+    bone.parent.getWorldQuaternion(bendP);
+    bendW.premultiply(bendQ).premultiply(bendP.invert());
+    bone.quaternion.copy(bendW);
+    bone.updateWorldMatrix(false, true);
+  };
   const hand = spec.hand ? root.getObjectByName(spec.hand) : null;
   const fistHole = hand && fistAt[hand.name] ? new THREE.Vector3(...fistAt[hand.name].hole) : null;
   const handRest = new THREE.Quaternion(); // the wrist as the clips left it, before the staff bend
@@ -1116,10 +1137,15 @@ export function instantiate(tpl) {
           const wa = emotes[s.walkAs] || (emotes[s.walkAs] = act(s.walkAs));
           wa.timeScale = Math.max(0.7, Math.min(1.6, (s.speed || 1.4) / 1.4));
           fadeTo(wa, endFade || 0.25);
+        } else if (s.emote === 'disappointed' && !s.moving) {
+          // (1.13.8) Disappointed: the idle, posed over below (head down, a slow shake, the shoulders slumping)
+          if (s.emoteStart) posedAt = 0;
+          fadeTo(actions.idle, endFade || 0.25);
         } else if (s.emote && !s.moving && clips[s.emote]) {
           // (0.99.19) an emote (Lacuna): a clip by name, looped or once, until the player moves or acts
           const key = s.emote + (s.emoteOnce ? '#1' : '');
           const ea = emotes[key] || (emotes[key] = act(s.emote, !!s.emoteOnce));
+          ea.timeScale = EMOTE_SPEED[s.emote] || 1; // (1.13.8) with more snap
           fadeTo(ea, endFade || 0.25, !!s.emoteStart);
         } else if (s.moving && actions.walk && (s.walk || (s.speed || 6) < (spec.walkBelow || 4.2))) {
           // (0.95) walking (Ctrl or Caps Lock, or simply slow): a walk, not a slowed run
@@ -1141,14 +1167,31 @@ export function instantiate(tpl) {
       ikRest.length = 0;
       mixer.update(dt);
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
-      const stowed = !!s.walk && !s.dead && !s.spinning && !move && attackLeft <= 0;
+      const stowed = (!!s.walk || (!!s.emote && !s.moving)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
       if (spec.stow) {
         root.updateMatrixWorld(true);
         placeStows(tmpM.copy(root.matrixWorld).invert());
         if (stowed && wasStowed === false) for (const k of Object.keys(stows)) if (stows[k].hand) sheathing[k] = 0;
         if (!stowed) for (const k of Object.keys(sheathing)) delete sheathing[k];
+        if (!stowed && wasStowed === true) {
+          // (1.13.8) drawn: quickly for a blow (it needs the weapon now), unhurried when you simply start to run
+          drawT = move || attackLeft > 0 ? 0.16 : 0.42 * (spec.stow.time || 0.7) / 0.7;
+          for (const k of Object.keys(stows)) if (stows[k].hand) drawing[k] = 0;
+        }
+        if (stowed) for (const k of Object.keys(drawing)) delete drawing[k];
         wasStowed = stowed;
         const T = spec.stow.time || 0.7;
+        for (const k of Object.keys(drawing)) {
+          drawing[k] += dt;
+          const f = 1 - drawing[k] / drawT;
+          if (f <= 0) { delete drawing[k]; continue; }
+          const st = stows[k];
+          const w = f < 0.3 ? shSmooth(f / 0.3) : f < SH_HOME ? 1 : 1 - shSmooth((f - SH_HOME) / (1 - SH_HOME));
+          const out = tmpP.set(0, 0, -st.slide).applyQuaternion(st.quat).add(st.pos);
+          if (st.reach) out.copy(st.reach.pos);
+          else if (f >= SH_TURN) out.lerp(st.pos, shSmooth((f - SH_TURN) / (SH_HOME - SH_TURN)));
+          reachArm(st, root.localToWorld(out.clone()), w);
+        }
         for (const k of Object.keys(sheathing)) {
           sheathing[k] += dt;
           const f = sheathing[k] / T;
@@ -1161,7 +1204,39 @@ export function instantiate(tpl) {
           else if (f >= SH_TURN) out.lerp(st.pos, shSmooth((f - SH_TURN) / (SH_HOME - SH_TURN)));
           reachArm(st, root.localToWorld(out.clone()), w);
         }
-        if (Object.keys(sheathing).length) root.updateMatrixWorld(true);
+        if (Object.keys(sheathing).length || Object.keys(drawing).length) root.updateMatrixWorld(true);
+      }
+      if (s.emote === 'clap' && !s.moving && handL && handR) {
+        // (1.13.8) the clap's hands meet: as they come together, both are drawn to the point between them
+        root.updateMatrixWorld(true);
+        const a = handL.palm.clone().applyMatrix4(handL.hand.matrixWorld), b = handR.palm.clone().applyMatrix4(handR.hand.matrixWorld);
+        const sw = clavL && clavR ? clavL.getWorldPosition(tmpP).distanceTo(clavR.getWorldPosition(new THREE.Vector3())) : 0.3;
+        const d = a.distanceTo(b), far = sw * 1.25, near = sw * 0.12;
+        const w = d < far ? shSmooth((far - d) / Math.max(1e-4, far - near)) : 0;
+        if (w > 0.01) {
+          const mid = a.clone().add(b).multiplyScalar(0.5);
+          const toward = (from, to) => from.clone().lerp(to, 0.5 - 0.04 * sw / Math.max(1e-4, d));
+          reachArm(handL, toward(a, mid).lerp(mid, 0.9), w);
+          reachArm(handR, toward(b, mid).lerp(mid, 0.9), w);
+          root.updateMatrixWorld(true);
+        }
+      }
+      if (s.emote === 'disappointed' && !s.moving && headB) {
+        // (1.13.8) Disappointed: eased in and out over the emote; head down, a slow shake, a sigh in the shoulders
+        posedAt += dt;
+        const T = 3.4, t = posedAt, env = Math.min(1, t / 0.45) * Math.min(1, Math.max(0, (T - t) / 0.5));
+        if (env > 0.001) {
+          root.updateMatrixWorld(true);
+          const L = clavL.getWorldPosition(new THREE.Vector3()), R = clavR.getWorldPosition(new THREE.Vector3());
+          const right = R.clone().sub(L).normalize(), up = new THREE.Vector3(0, 1, 0), fwd = up.clone().cross(right).normalize();
+          const sigh = Math.sin(Math.min(1, t / 1.6) * Math.PI) * 0.6; // one long sigh
+          const shake = t > 1.1 && t < 2.9 ? Math.sin((t - 1.1) * Math.PI * 2 * 0.9) * 0.14 : 0;
+          for (const [b, ang] of [[spine1, -0.10], [spine2, -0.16 - 0.06 * sigh], [neckB, -0.18], [headB, -0.34]]) if (b) bendBone(b, right, ang * env);
+          if (headB) bendBone(headB, up, shake * env);
+          if (clavL) bendBone(clavL, fwd, -0.12 * env * (0.6 + 0.4 * sigh));
+          if (clavR) bendBone(clavR, fwd, 0.12 * env * (0.6 + 0.4 * sigh));
+          root.updateMatrixWorld(true);
+        }
       }
       if (anchors.idle || anchors.run) {
         // (0.97.2) how much she stands or runs (and nothing else moves her arms): the staff held her own way
@@ -1184,8 +1259,8 @@ export function instantiate(tpl) {
       if (bow) {
         let aimW = 0;
         for (const a of aiming) if (a.isRunning() || a === current) aimW += a.getEffectiveWeight();
-        const slung = !!s.walk && !s.dead && !move && attackLeft <= 0 && aimW < 0.05 && stows.main;
-        bow.update(s.dead ? 0 : Math.min(1, aimW), slung && sheathing.main == null ? stows.main : null, slung && sheathing.main != null ? (p, q) => sheathPose('main', p, q) : null);
+        const slung = (!!s.walk || (!!s.emote && !s.moving)) && !s.dead && !move && attackLeft <= 0 && aimW < 0.05 && stows.main;
+        bow.update(s.dead ? 0 : Math.min(1, aimW), slung && sheathing.main == null ? stows.main : null, (slung && sheathing.main != null) || (!slung && drawing.main != null && stows.main) ? (p, q) => sheathPose('main', p, q) : null); // (1.13.8) drawn from her back too
       }
       // (0.96.2) how much the walk is playing (and nothing else is moving the arms): weapons are carried clear of the legs
       const walkW = actions.walk && (actions.walk.isRunning() || actions.walk === current) && !s.dead && !s.spinning && !move && attackLeft <= 0 ? actions.walk.getEffectiveWeight() : 0;
@@ -1209,7 +1284,7 @@ export function instantiate(tpl) {
         if (stowed && stows.main) {
           if (sheathing.main != null) sheathPose('main', weapon.position, weapon.quaternion);
           else putAway(weapon, 'main');
-        }
+        } else if (drawing.main != null && stows.main) sheathPose('main', weapon.position, weapon.quaternion); // (1.13.8)
       }
       if (held.length) {
         root.updateMatrixWorld(true);
@@ -1227,7 +1302,7 @@ export function instantiate(tpl) {
               if (stowed) {
                 if (sheathing.off != null) sheathPose('off', h.obj.position, h.obj.quaternion);
                 else putAway(h.obj, 'off');
-              }
+              } else if (drawing.off != null) sheathPose('off', h.obj.position, h.obj.quaternion); // (1.13.8)
             }
           } else {
             // a staff stays upright, leaning the way the forearm points (forward when casting)
@@ -1285,7 +1360,7 @@ export function instantiate(tpl) {
               // (0.97) across her back
               if (sheathing.main != null) sheathPose('main', h.obj.position, h.obj.quaternion);
               else putAway(h.obj, 'main');
-            }
+            } else if (drawing.main != null && stows.main) sheathPose('main', h.obj.position, h.obj.quaternion); // (1.13.8)
           }
         }
       }

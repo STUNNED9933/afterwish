@@ -38,7 +38,7 @@ import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tear
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
-import { goalText, setGearClass, townOf } from './ui/hud.js';
+import { goalText, setGearClass, townOf, questMaps } from './ui/hud.js';
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
@@ -1167,6 +1167,7 @@ function start(hot = {}) {
     const stair = document.createElement('div');
     stair.className = 'deep-stair';
     // (1.9.25) a Depth is its domain now (Descend), not a world tier for every map: nothing to choose up here
+    const qmD = questMapsNow(); // (1.13.8)
     DEPTH_IDS.forEach((d, i) => {
       const D = DEEP.depths[d];
       const open = world.depthOpen(p, d);
@@ -1179,7 +1180,7 @@ function start(hot = {}) {
       const pick = document.createElement('div'); // (1.9.25) what this Depth is (no longer a choice for every map)
       pick.className = 'deep-pick';
       pick.title = open ? `${MAPS[D.map] ? MAPS[D.map].name : D.name}: enemies ${D.hp}x tier V health and ${D.dmg}x damage, ${D.exp}x EXP.` : '';
-      pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}</b><small>${D.title} · Ember ${D.ember}</small><em>${world.map.id === D.map ? 'You are here · ' : ''}${state}</em></span>`;
+      pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}${qmD[D.map] ? questMarks(qmD[D.map]) : ''}</b><small>${D.title} · Ember ${D.ember}</small><em>${world.map.id === D.map ? 'You are here · ' : ''}${state}</em></span>`;
       row.appendChild(pick);
       const dom = DEEP.depths[d].map;
       if (seen && MAPS[dom]) {
@@ -1287,6 +1288,7 @@ function start(hot = {}) {
       <p class="deep-note">${world.caelumAll(p) ? 'All four of the Granted have fallen to your account: every map of Caelum is open, on every class.' : taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
     const stair = document.createElement('div');
     stair.className = 'deep-stair';
+    const qmC = questMapsNow(); // (1.13.8)
     CAELUM.ids.forEach((id, i) => {
       const C = CAELUM.maps[id];
       const open = world.caelumOpen(id, p);
@@ -1297,7 +1299,7 @@ function start(hot = {}) {
       const state = !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Animus: nearly impossible` : 'You are ready';
       const info = document.createElement('div');
       info.className = 'deep-pick';
-      info.innerHTML = `<span class="deep-num">${C.numeral}</span><span class="deep-what"><b>${C.name}</b><small>Animus ${pct(C.animus)} · ${C.points} Mastery</small><em>${state}</em></span>`;
+      info.innerHTML = `<span class="deep-num">${C.numeral}</span><span class="deep-what"><b>${C.name}${qmC[id] ? questMarks(qmC[id]) : ''}</b><small>Animus ${pct(C.animus)} · ${C.points} Mastery</small><em>${state}</em></span>`;
       row.appendChild(info);
       const go = document.createElement('button');
       go.type = 'button';
@@ -1373,29 +1375,49 @@ function start(hot = {}) {
   let travelTabAt = null; // (a tab picked on this map, at this gate, wins over the map's own region)
   const regionOfMap = (id) => { const m = MAPS[id]; return !m ? 'world' : m.lacuna ? 'lacuna' : m.deep ? 'deep' : CAELUM.maps[id] ? 'caelum' : 'world'; };
   /** Which maps your active quests need you on: { mapId: [quest names] }. */
+  /**
+   * Which maps your quests need you on: { mapId: [{ id, name, cat, text, ready }] }. (1.13.8) Every kind of goal (a foe
+   * or a boss wherever it lives, someone to find, a choice to make), and a town for each quest ready to hand in there.
+   */
   function questMapsNow() {
     const out = {};
     const p = world.player;
-    const add = (m, name) => { if (m && MAPS[m]) { const l = (out[m] = out[m] || []); if (!l.includes(name)) l.push(name); } };
+    const add = (m, e) => { if (m && MAPS[m]) { const l = (out[m] = out[m] || []); if (!l.some((x) => x.id === e.id)) l.push(e); } };
     for (const id in p.quests || {}) {
       const st = p.quests[id], q = QUESTS[id];
-      if (!q || st.s !== 'active') continue;
-      const g = q.goal || {};
-      add(g.map, q.name);
-      add(g.reach, q.name);
-      if (g.sign && SIGNS[g.sign]) add(SIGNS[g.sign].map, q.name);
-      if (g.signs) for (const sg of g.signs) if (SIGNS[sg]) add(SIGNS[sg].map, q.name);
-      if (g.boss) for (const m of MAP_IDS) if (MAPS[m].boss === g.boss) add(m, q.name);
+      if (!q || (st.s !== 'active' && st.s !== 'ready')) continue;
+      const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
+      if (st.s === 'ready') {
+        const giver = world.questTaker(q.giver), town = (NPCS[giver] && NPCS[giver].map) || 'town';
+        add(town, { id, name: q.name, cat, ready: true, text: `Done: hand it in to ${NPCS[giver] ? NPCS[giver].name : 'its giver'}` });
+        continue;
+      }
+      const need = world.questNeed(q);
+      const text = goalText(q, st.tier) + (need > 1 ? ` · ${st.n || 0}/${need}` : '');
+      for (const m of questMaps(q)) add(m, { id, name: q.name, cat, text });
     }
     return out;
   }
-  /** A map row's quest marker, and the row tagged so it can be sorted to the top of its part. */
+  /** (1.13.8) A map's quest marks: an icon for each kind of quest there (main story, side story...), each with its quests on hover. */
+  function questMarks(list) {
+    const order = Object.keys(QUEST_CATS);
+    const by = {};
+    for (const e of list) (by[e.ready ? 'ready' : e.cat] = by[e.ready ? 'ready' : e.cat] || []).push(e);
+    const kinds = Object.keys(by).sort((a, b) => (a === 'ready' ? -1 : order.indexOf(a)) - (b === 'ready' ? -1 : order.indexOf(b)));
+    const icons = kinds.map((k) => {
+      const C = k === 'ready' ? { icon: '✔', name: 'Ready to hand in' } : QUEST_CATS[k];
+      const tip = `<b>${esc(C.name)}</b>` + by[k].map((e) => `<div class="tq-tip"><b>${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join('');
+      return `<i class="tq tq-${k}" data-tq="${esc(tip).replace(/"/g, '&quot;')}">${C.icon}${by[k].length > 1 ? `<sub>${by[k].length}</sub>` : ''}</i>`;
+    }).join('');
+    return `<span class="travel-quests">${icons}${list.length === 1 ? `<em>${esc(list[0].name)}</em>` : ''}</span>`;
+  }
+  /** A map row's quest marks, and the row tagged so it can be sorted to the top of its part. */
   function markQuestRow(btn, id, qm) {
-    const names = qm[id];
-    if (!names) return;
+    const list = qm[id];
+    if (!list) return;
     btn.classList.add('quest-here');
     btn.dataset.quest = '1';
-    btn.querySelector('b').insertAdjacentHTML('beforeend', `<i class="travel-quest" title="${esc(names.join(', '))}">◆ ${esc(names.length > 1 ? `${names.length} quests` : names[0])}</i>`);
+    btn.querySelector('b').insertAdjacentHTML('beforeend', questMarks(list));
   }
   /** Move a part's quest rows to its top (keeping their order), after any heading. */
   function questRowsFirst(rows) {
@@ -1448,6 +1470,14 @@ function start(hot = {}) {
     tierFixed(tab);
   }
 
+  // (1.13.8) a quest mark's details on hover (the kind, and each quest there with its goal)
+  {
+    const card = $('travel-list') && $('travel-list').closest('.menu-card');
+    if (card) {
+      card.addEventListener('mouseover', (e) => { const t = e.target.closest('.tq'); if (t && t.dataset.tq) tooltip.show(t.dataset.tq, t); });
+      card.addEventListener('mouseout', (e) => { if (e.target.closest('.tq')) tooltip.hide(); });
+    }
+  }
   function renderTravel() {
     if (travelGate) {
       const bar = $('travel-tabs');
@@ -1507,6 +1537,7 @@ function start(hot = {}) {
         home.type = 'button';
         home.className = 'travel-row';
         home.innerHTML = '<b>Haven</b><span>Back to town: heal, shop, and the Waygate</span>';
+        markQuestRow(home, 'town', questMapsNow()); // (1.13.8) quests to hand in there
         home.addEventListener('click', () => {
           setMode('play');
           applyNow({ type: 'travel', to: 'town' });

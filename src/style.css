@@ -2354,3 +2354,11 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .case-moves-simple { margin: 4px 0 6px; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
 .case-moves-simple li { line-height: 1.45; }
 .case-moves-simple .tag { margin-right: 4px; }
+/* (1.13.8) quest marks on the Waygate's and waystones' rows: an icon for each kind of quest there, its quests on hover */
+.travel-quests { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; vertical-align: middle; }
+.travel-quests em { font: italic 500 12px var(--body); color: #9fd6ff; white-space: nowrap; margin-left: 2px; }
+.tq { position: relative; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; border: 1px solid currentColor; font: 700 11px var(--body); font-style: normal; background: rgba(10, 12, 20, 0.6); cursor: help; }
+.tq sub { font-size: 9px; margin-left: 1px; vertical-align: baseline; }
+.tq-main { color: #ffcf4a; } .tq-feature { color: #6ec0ff; } .tq-story { color: #d6a4ff; } .tq-side { color: #e8dcb0; } .tq-repeat { color: #8fdca0; } .tq-ready { color: #8fffb0; box-shadow: 0 0 8px rgba(143, 255, 176, 0.5); }
+.tq:hover { background: rgba(255, 255, 255, 0.08); }
+.tq-tip { margin-top: 6px; } .tq-tip b { display: block; } .tq-tip span { color: var(--muted, #aab); font-size: 12px; }

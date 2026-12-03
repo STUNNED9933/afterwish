@@ -134,6 +134,24 @@ function goalWords(q) {
   return `Defeat ${g.kill} ${who}${g.map ? ' in ' + MAPS[g.map].name : g.enemy ? whereIs(g.enemy, 'in') : ' (on any map)'}`;
 }
 
+/**
+ * (1.13.8) The maps a quest sends you to (as its goal's words name them): for the Waygate's and waystones' markers.
+ */
+export function questMaps(q) {
+  const g = (q && q.goal) || {}, out = new Set();
+  const enemyMaps = (type) => Object.entries(MAPS).filter(([, m]) => !m.safe && (m.boss === type || (m.roster && m.roster[type]))).sort(([, a], [, b]) => (a.boss === type ? -1 : 0) - (b.boss === type ? -1 : 0) || (a.level || 0) - (b.level || 0)).slice(0, 2).map(([id]) => id);
+  if (g.reach) out.add(g.reach);
+  if (g.map) out.add(g.map);
+  if (g.sign && SIGNS[g.sign]) out.add(SIGNS[g.sign].map);
+  if (g.signs) for (const sid of g.signs) if (SIGNS[sid]) out.add(SIGNS[sid].map);
+  if (g.find) for (const who of g.find) if (NPCS[who] && NPCS[who].where) out.add(NPCS[who].where);
+  if (g.meet === 'odile') out.add('hollow');
+  if (g.choose === 'scarf') out.add('greenwood');
+  if (g.boss) for (const id of enemyMaps(g.boss)) out.add(id);
+  else if (g.enemy && !g.map) for (const id of enemyMaps(g.enemy)) out.add(id);
+  return [...out].filter((id) => MAPS[id]);
+}
+
 /** (1.7) The town someone waits in: Haven, or Sunmere for Chapter 2's people. */
 export const townOf = (who) => (NPCS[who] && NPCS[who].map && MAPS[NPCS[who].map] ? MAPS[NPCS[who].map].name : 'Haven');
 

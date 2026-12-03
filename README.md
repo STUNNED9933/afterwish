@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Quest marks that say what kind (1.13.9)
+
+- **Every map a quest needs is marked** on the Waygate, the waystones, and the Deep's and Caelum's panels. Before, only some goals were: a quest to beat foes that live on two maps (*Word Gets Around: The East Road*), someone to find, a choice to make, or a boss in Caelum showed nothing.
+- **An icon for each kind of quest**, in its colour: ✦ Main Story, ✚ New Content, ❖ Side Story, ! Side Quest, ↻ Repeatable, and a green ✔ on the town where a finished quest waits to be handed in. Hover an icon to see its quests and what each one asks.
+
 ### Eternal forms move better, Nightmare bites tanks, an easier Journal (1.13.8)
 
 - **The Archer's Eternal form runs properly.** Her run kept her arms stiff against her chest and her feet barely left the ground. She now uses the same run as the Mage's Eternal form. Both Eternal women also walk like their everyday selves, and the Mage's Eternal form no longer stands with her arms held stiffly out.

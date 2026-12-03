@@ -72,8 +72,8 @@ export const FORMS = {
   },
   // ------------------------------------------------------------------- Archer
   sharpshooter: {
-    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, // (opened by Wyrmmarks, not by R)
-    blurb: 'Three Wyrmmarks on one enemy wake the dragon. Hold R to pour dragons of fire, one every half second; Kindle (Q) makes the next four great ones, and Dragon\'s Gaze (W) fixes the pour on one enemy, which takes more with every dragon.',
+    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, renew: 3, // (opened by Wyrmmarks, not by R; 1.16.16: every 3 dragons that strike renew it)
+    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Dragonfire is ready at once. Hold R to pour dragons of fire, one every half second, at whatever is in its reach (bosses first); every three dragons that strike renew Dragonsight in full, so while you keep pouring it lasts the whole fight. Kindle (Q) makes the next four great ones, and Dragon\'s Gaze (W) fixes the pour on one enemy, which takes more with every dragon.',
     kit: {
       // (1.16.4) Q and W feed the pour (both go while R is held)
       q: { key: 'Q', name: 'Kindle', type: 'kindle', icon: 'wyrmfang', unlock: 1, cd: 6, kindle: { n: 4, mult: 1.7, splash: 4 }, dmg: () => 0,
@@ -84,7 +84,7 @@ export const FORMS = {
         dmg: () => 0,
         desc: 'Blink 7 m toward your cursor in a flash of scales.' },
       r: { key: 'R', name: 'Dragonfire', type: 'stream', icon: 'dragonfire', fx: 'dragonfire', hold: true, free: true, unlock: 6, cd: 0.5, range: 17, every: 0.5, maxT: 30, speed: 40, slow: 0.25, dmg: ad(2.48, 28, 8.8),
-        desc: 'Hold R: a dragon of fire leaves your bow every half second for the enemy nearest your cursor, for as long as you hold. Q and E still work while you pour; you walk a little slower.' },
+        desc: 'Hold R: a dragon of fire leaves your bow every half second for the enemy nearest your cursor, or anywhere in its 17 m reach (bosses first), for as long as you hold. Every 3 dragons that strike renew Dragonsight in full. Q and E still work while you pour; you walk a little slower.' },
     },
   },
   windrunner: {
@@ -181,7 +181,8 @@ export const formMethods = {
     // the form's skills come back where they were left (less the time since), so going in and out gains nothing
     const kept = (p.formCd && p.formCd[spec]) || null;
     const since = kept ? this.time - kept.at : 0;
-    for (const k of ['q', 'w', 'e', 'r']) if (F.kit[k]) p.cd[k] = Math.max(k === 'r' ? FORM.rWait : 0, kept ? (kept[k] || 0) - since : 0);
+    for (const k of ['q', 'w', 'e', 'r']) if (F.kit[k]) p.cd[k] = Math.max(k === 'r' && !F.rReady ? FORM.rWait : 0, kept ? (kept[k] || 0) - since : 0);
+    if (F.rReady) p.cd.r = 0; // (1.16.16) Dragonsight: Dragonfire is ready the moment the dragon wakes
     this.recalcMods();
     this.recalcStats();
     this.emit('formOn', { spec, x: p.x, z: p.z, name: F.name, dur: dur === Infinity ? 0 : dur });
@@ -492,6 +493,32 @@ export const formMethods = {
   },
   shotHit(pr, e) {
     if (pr.onHit === 'wyrm' && !e.dead) this.addWyrmmark(e, 1);
+    if (pr.onHit === 'dragon' && !pr.renewed) {
+      // (1.16.16) Dragonsight: every 3 dragons that strike renew it in full (once a dragon, however many it burns)
+      pr.renewed = true;
+      const p = this.player, F = p.form, D = F && FORMS[F.id];
+      if (D && D.renew > 0) {
+        F.dragons = (F.dragons || 0) + 1;
+        if (F.dragons >= D.renew) {
+          F.dragons = 0;
+          F.t = F.dur;
+          this.emit('formRenew', { spec: F.id, x: p.x, z: p.z });
+        }
+      }
+    }
+  },
+  /** (1.16.16) What Dragonfire pours at with nothing by the cursor: anything in its reach, a boss first, then the nearest. */
+  streamPick(range) {
+    const p = this.player;
+    let best = null, bs = Infinity;
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn') continue;
+      const d = dist(e.x, e.z, p.x, p.z) - e.radius;
+      if (d > range) continue;
+      const score = d - (e.def.boss ? 1000 : 0);
+      if (score < bs) { bs = score; best = e; }
+    }
+    return best;
   },
 
   /** (Sharpshooter) a Wyrmmark on an enemy; at three the dragon wakes (Dragonsight). */
@@ -528,7 +555,8 @@ export const formMethods = {
     if (h.type === 'stream') {
       h.next -= dt;
       const aim = h.aim;
-      const t = this.enemyNear(aim.x, aim.z, 4, def.range) || this.enemyNear(p.x, p.z, def.range, def.range);
+      // (1.16.16) the one by the cursor; else anything in its whole reach, a boss first
+      const t = this.enemyNear(aim.x, aim.z, 4, def.range) || this.streamPick(def.range);
       const a = t ? dAtan2(t.z - p.z, t.x - p.x) : dAtan2(aim.z - p.z, aim.x - p.x);
       if (Number.isFinite(a)) p.facing = a;
       while (h.next <= 0) {
@@ -539,7 +567,7 @@ export const formMethods = {
         const gz = p.gazeId != null ? this.enemyById(p.gazeId) : null;
         const tt = gz && !gz.dead && gz.gazeT > 0 && dist(gz.x, gz.z, p.x, p.z) <= def.range + 4 ? gz : t;
         if (tt) p.facing = dAtan2(tt.z - p.z, tt.x - p.x);
-        this.shot2(p, p.facing, def, h.dmg * (k ? k.mult : 1), h.slot, { targetId: tt ? tt.id : null, fx: k ? 'wyrmburst2' : 'wyrmburst', kindled: k ? k.splash : 0, radius: k ? 1.1 : 0.8 });
+        this.shot2(p, p.facing, def, h.dmg * (k ? k.mult : 1), h.slot, { targetId: tt ? tt.id : null, fx: k ? 'wyrmburst2' : 'wyrmburst', kindled: k ? k.splash : 0, radius: k ? 1.1 : 0.8, onHit: 'dragon' });
         this.emit('dragonRoar', { x: p.x, z: p.z, big: !!k });
         h.target = tt ? tt.id : null;
       }

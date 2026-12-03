@@ -647,6 +647,7 @@ button:disabled:hover { border-color: var(--line); }
 .travel-row:disabled { opacity: 0.45; cursor: default; }
 .travel-row.fit { border-color: rgba(255, 210, 122, 0.55); }
 .plabel.way { border-color: #ffd27a; color: #ffe9bd; }
+.plabel.sealed { border-color: #6a6f7c; color: #a9aebb; background: rgba(10, 12, 18, 0.78); font-style: italic; } /* (1.16.16) a portal the story hasn't opened */
 
 /* ---------- Story: people, signs, quests, journal ---------- */
 .plabel.npc { border-color: #ffd27a; color: #fff3d6; }

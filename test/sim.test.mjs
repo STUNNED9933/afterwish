@@ -4907,7 +4907,15 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     let great = 0;
     for (let t = 0; t < 2.6; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); great += w.projectiles.filter((pr) => pr.fx === 'wyrmburst2' && !pr.cg && (pr.cg = true)).length; }
     check('...Kindle: the next 4 dragons are great ones, and the Gaze makes it take more with each', great === 4 && e.gazeN >= 3, `${great} great, gaze ${e.gazeN}`);
+    // (1.16.16) every 3 dragons that strike renew Dragonsight in full
+    p.form.t = 2;
+    let renewed = 0; w.events.length = 0;
+    for (let t = 0; t < 2.2; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0; }
+    check('Dragonsight (1.16.16): every 3 dragons that strike renew it in full', renewed >= 1 && p.form && p.form.t > 8, `${renewed} renewed, ${p.form && p.form.t.toFixed(1)} s left`);
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
+    w.leaveForm('test'); p.formRestT = 0;
+    w.enterForm('sharpshooter');
+    check('Dragonsight (1.16.16): Dragonfire is ready the moment it wakes', p.form && !(p.cd.r > 0), p.cd.r);
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);
 }

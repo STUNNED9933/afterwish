@@ -253,12 +253,16 @@ export class Sfx {
   }
   /** (1.16.4) Dragonfire: a dragon's roar with each one, a deep growl under a rush of fire; louder for a great one. */
   dragonRoar(big = false) {
-    const k = big ? 1.25 : 1;
-    this.tone(62, 0.55 * k, { type: 'sawtooth', vol: 0.22 * k, slide: -22, attack: 0.02 });
-    this.tone(124, 0.4 * k, { type: 'sawtooth', vol: 0.12 * k, slide: -50, attack: 0.015, detune: 12 });
-    this.noise(0.5 * k, { vol: 0.38 * k, freq: 380, type: 'bandpass', slide: 1900, q: 0.7, wet: 0.25 });
-    this.noise(0.35, { vol: 0.16, freq: 3800, type: 'highpass', delay: 0.04 });
-    if (big) this.note('taiko', 38, { vol: 0.32, wet: 0.35 });
+    // (1.16.16) a real roar: two rough growls a few hertz apart (they beat against each other like a throat), a
+    // throaty band of breath sinking, a rush of fire, and a drum under it
+    const k = big ? 1.3 : 1;
+    this.tone(78, 0.75 * k, { type: 'sawtooth', vol: 0.26 * k, slide: -34, attack: 0.04 });
+    this.tone(84.5, 0.7 * k, { type: 'sawtooth', vol: 0.2 * k, slide: -38, attack: 0.05, detune: 20 });
+    this.tone(156, 0.5 * k, { type: 'square', vol: 0.06 * k, slide: -70, attack: 0.03 });
+    this.noise(0.7 * k, { vol: 0.42 * k, freq: 700, type: 'bandpass', slide: -420, q: 2.2, attack: 0.04, wet: 0.3 });
+    this.noise(0.5 * k, { vol: 0.34 * k, freq: 380, type: 'bandpass', slide: 1900, q: 0.7, wet: 0.25, delay: 0.05 });
+    this.noise(0.35, { vol: 0.14, freq: 3800, type: 'highpass', delay: 0.08 });
+    this.note('taiko', big ? 33 : 38, { vol: big ? 0.42 : 0.26, wet: 0.35 });
   }
   fireBreath() {
     this.noise(0.7, { vol: 0.42, freq: 300, type: 'bandpass', slide: 1600, q: 0.6 });

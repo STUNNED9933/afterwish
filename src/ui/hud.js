@@ -1283,6 +1283,7 @@ export class Hud {
       this.labelMap = id;
       for (const l of this.portalLabels || []) l.el.remove();
       this.portalLabels = [];
+      this.storyStamp = null; // (1.16.16) a new map's labels: look at the story for them at once
       if (id) {
         for (const gate of world.map.portals) {
           const el = document.createElement('div');
@@ -1290,7 +1291,7 @@ export class Hud {
           const to = world.homeOf ? world.homeOf(gate.to) : gate.to; // (1.0) home from the Deep or Caelum: the Verge, for a keep's owner
           el.textContent = 'To ' + (to !== gate.to && MAPS[to] ? MAPS[to].name : gate.name);
           this.worldUi.appendChild(el);
-          this.portalLabels.push({ el, gate });
+          this.portalLabels.push({ el, gate, to, sealed: null });
         }
         for (const c of world.map.crossings || []) {
           // (1.0) the Verge's crossings
@@ -1341,6 +1342,17 @@ export class Hud {
     if (id && this.storyStamp !== stamp) {
       this.storyStamp = stamp;
       for (const l of this.portalLabels) {
+        if (l.to && !l.story) {
+          // (1.16.16) a portal the story hasn't opened yet says so on its label (the Pale Keep, before its quest)
+          const M = MAPS[l.to];
+          const sealed = !!(M && M.unlock && QUESTS[M.unlock] && world.questState(M.unlock) !== 'done');
+          if (sealed !== l.sealed) {
+            l.sealed = sealed;
+            l.el.classList.toggle('sealed', sealed);
+            l.el.textContent = (sealed ? '🔒 ' : 'To ') + (l.to !== l.gate.to && M ? M.name : l.gate.name) + (sealed ? ' · sealed' : '');
+            l.el.title = sealed ? `Opens with "${QUESTS[M.unlock].name}"` : '';
+          }
+        }
         if (l.story === 'npc') {
           l.el.innerHTML = (MARKS[world.npcMarker(l.gate.id)] || '') + l.gate.name;
         } else if (l.story === 'sign') {

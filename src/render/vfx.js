@@ -755,7 +755,7 @@ export class Vfx {
 
   // --- creatures of light ----------------------------------------------------------------------
   /** A dragon of light from (x, z) to (tx, tz): head, scaled body, whiskers of fire; it bursts where it lands. */
-  dragon({ x, z, tx, tz, y = 1.3, color = 0xffc23a, color2 = 0xff6a10, speed = 70, scale = 1, onHit = null, sway = 1.2, len = 30 }) {
+  dragon({ x, z, tx, tz, y = 1.3, color = 0xffc23a, color2 = 0xff6a10, speed = 70, scale = 1, onHit = null, sway = 1.2, len = 30, wings = false }) {
     const head = dragonHead(color, 0.9 * scale);
     this.scene.add(head);
     const body = this.ribbon({ n: len, width: 0.55 * scale, color, color2, alpha: 1.3, scales: true });
@@ -782,6 +782,17 @@ export class Vfx {
         for (let i = 0; i < 3; i++) { const q = at(t - (i / 3) * dt); body.push(q.px, q.py, q.pz); }
         mane.push(a.px, a.py + 0.25 * scale, a.pz);
         if (Math.random() < 0.9 * this.quality) this.emit({ x: a.px, y: a.py, z: a.pz, n: 2, frame: F.EMBER, color: 0xffe59a, color2: color2, size: 0.25 * scale, life: 0.5, speed: 1.2, up: 0.5, grav: -0.5, drag: 2 });
+        if (wings) {
+          // (1.16.16) wings of fire at its shoulders, beating as it flies, and flame streaming off its mane
+          const dx = a.px - b.px, dz = a.pz - b.pz, dl = Math.hypot(dx, dz) || 1, wx = -dz / dl, wz = dx / dl;
+          const beat = 0.6 + 0.4 * Math.sin(t * 22);
+          for (const sd of [-1, 1]) {
+            const reach = 1.4 * scale * beat;
+            this.emit({ x: a.px - (dx / dl) * 0.6 * scale + wx * sd * reach, y: a.py + 0.35 * scale * beat, z: a.pz - (dz / dl) * 0.6 * scale + wz * sd * reach, n: 1, frame: F.FLAME, color: 0xffd27a, color2, size: 1.0 * scale, size1: 0.15, life: 0.28, vx: wx * sd * 4, vz: wz * sd * 4, up: 1.5, always: true });
+          }
+          this.emit({ x: a.px, y: a.py + 0.3 * scale, z: a.pz, n: 1, frame: F.FLAME, color: 0xfff0b0, color2: color, size: 0.7 * scale, size1: 0.1, life: 0.35, up: 2, speed: 0.5, always: true });
+          this.emit({ x: a.px, y: a.py, z: a.pz, n: 1, frame: F.GLOW, color: color, size: 2.2 * scale, life: 0.05, always: true });
+        }
         if (t >= T) {
           landed = true;
           head.visible = false;

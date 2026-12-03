@@ -880,12 +880,16 @@ export function shotFx(r, pr, m) {
       // (1.14.2) Dragonfire: one dragon every half second, not a spray; (1.16.4) a big one, and Kindled a great one
       const big = pr.fx === 'wyrmburst2';
       if (seen === 1) {
-        const sc = big ? 1.35 : 0.85;
-        V.dragon({ x, z, tx: x + (vx / sp) * 17, tz: z + (vz / sp) * 17, speed: sp, scale: sc, len: big ? 32 : 22, sway: big ? 0.9 : 0.6, color: big ? 0xffd060 : 0xffb040, color2: big ? 0xff2a08 : 0xff3a08 });
-        V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffc060, size: big ? 5 : 3.4, size1: big ? 7 : 4.6, life: 0.26, always: true });
-        V.emit({ x, y: 1.3, z, n: big ? 26 : 14, frame: F.FLAME, color: 0xffd27a, color2: 0xff3a08, size: big ? 1.1 : 0.7, size1: 0.1, life: 0.45, speed: 9, dir: Math.atan2(vz, vx), cone: 0.6, drag: 3 });
-        V.emit({ x, y: 1.3, z, n: big ? 20 : 10, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.25, life: 0.6, speed: 7, dir: Math.atan2(vz, vx), cone: 0.7, drag: 3 });
-        if (big) r.shake = Math.max(r.shake, 0.25);
+        // (1.16.16) a true dragon, not a snake: twice the size, wings of fire beating at its shoulders, a mane of flame,
+        // and a blast of fire and a ring of light at the bow as it leaves
+        const sc = big ? 2.3 : 1.65;
+        const dir = Math.atan2(vz, vx);
+        V.dragon({ x, z, y: 1.9, tx: x + (vx / sp) * 18, tz: z + (vz / sp) * 18, speed: sp, scale: sc, len: big ? 44 : 34, sway: big ? 1.0 : 0.75, color: big ? 0xffd060 : 0xffb040, color2: big ? 0xff2a08 : 0xff3a08, wings: true });
+        V.emit({ x, y: 1.5, z, n: 1, frame: F.GLOW, color: 0xffc060, size: big ? 8 : 6, size1: big ? 12 : 9, life: 0.3, always: true });
+        V.emit({ x, y: 1.5, z, n: big ? 40 : 26, frame: F.FLAME, color: 0xffd27a, color2: 0xff3a08, size: big ? 1.8 : 1.3, size1: 0.2, life: 0.55, speed: 13, dir, cone: 0.55, drag: 3 });
+        V.emit({ x, y: 1.5, z, n: big ? 26 : 16, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.3, life: 0.7, speed: 10, dir, cone: 0.7, drag: 3 });
+        V.ring({ x, z, r0: 0.6, r1: big ? 5.5 : 4, color: 0xffb040, dur: 0.4, thick: 0.16 });
+        r.shake = Math.max(r.shake, big ? 0.4 : 0.18);
       }
       return true;
     }

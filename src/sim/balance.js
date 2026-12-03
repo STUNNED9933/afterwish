@@ -18,7 +18,7 @@ export const POWER = {
     base: { warrior: 1, archer: 1.05, rogue: 1, mage: 0.9 }, // (0.56.3) 1.55 -> 0.9, measured fairly
     // (1.14) the new kits, set so each sits about 10% above where it was mid-game (the bench, MID=1);
     // (1.14.2) with the damage talents, all eight even at about 52k (bench MID=1)
-    spec: { berserker: 0.997, bulwark: 1.375, sharpshooter: 0.845, windrunner: 0.921, assassin: 0.655, shadowdancer: 0.484, pyromancer: 1.225, frostbinder: 1.306 },
+    spec: { berserker: 0.997, bulwark: 1.375, sharpshooter: 0.663, windrunner: 0.921, assassin: 0.655, shadowdancer: 0.484, pyromancer: 1.225, frostbinder: 1.306 },
   },
   late: {
     base: { warrior: 1.6, archer: 1.95, rogue: 1, mage: 1.22 }, // (0.56.3) mage 2.55 -> 1.22: measured fairly (the bench no longer drifts off the map)
@@ -32,7 +32,7 @@ export const POWER = {
  * strongest, never the other way; it grows with the Eternal levels worn (eterShare: 0 with none, 1 with five at
  * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
  */
-export const ETERNAL_POWER = { berserker: 2.899, bulwark: 0.493, sharpshooter: 11.62, windrunner: 4.863, assassin: 2.871, shadowdancer: 2.394, pyromancer: 0.722, frostbinder: 2.277 };
+export const ETERNAL_POWER = { berserker: 2.899, bulwark: 0.493, sharpshooter: 13.21, windrunner: 4.863, assassin: 2.871, shadowdancer: 2.394, pyromancer: 0.722, frostbinder: 2.277 };
 
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
 export function classPower(cls, spec, level = 1, eterShare = 0) {

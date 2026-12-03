@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Dragonsight for the whole fight, a true dragon, and sealed portals (1.16.16)
+
+- **Dragonsight**:
+  - Dragonfire is ready the moment the dragon wakes (no 1 second wait).
+  - Every 3 dragons that strike renew Dragonsight in full, so while you keep pouring it lasts the whole fight.
+  - With nothing by your cursor, Dragonfire pours at anything in its 17 m reach, bosses first.
+- **Dragonfire looks and sounds like a dragon**: each one is twice the size, with wings of fire beating at its shoulders and a mane of flame. It leaves the bow in a blast of fire and a ring of light, and every dragon roars, two rough growls over a rush of fire and a drum.
+- **Portals the story hasn't opened** say so on their label (a lock and "sealed", in grey), so a new arrival in Lacuna heads for the town first. The Pale Keep was already shut until its quest; now you can see that before you walk to it.
+
 ### A clearer Gale, and the ultimate is the big button (1.16.15)
 
 - **The Gale on the R button** reads at a glance: a bright level rises inside the button with a lit line at its surface, a ring round the rim fills with it, and the art stays dimmed until it's full. Full, the button glows and breathes. Whiteout fills the same way, in frost.

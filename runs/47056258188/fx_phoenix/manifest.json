@@ -1,0 +1,37 @@
+{
+  "id": "fx_phoenix",
+  "prompt": "a majestic phoenix in flight seen from above and slightly behind, both wings spread fully out flat to the sides, long sweeping tail feathers trailing behind, slender graceful neck and crested head facing forward, feathers of flame in gold, orange and crimson, glowing ember tips, perfectly symmetrical. stylised fantasy game creature figure, one single object floating on its own, no rider, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T07:14:21.194Z",
+  "creditsBefore": 1315,
+  "steps": {
+    "model": {
+      "task": "957eb463-56ad-4322-8748-0ca15a75c6bd",
+      "result": {
+        "task_id": "957eb463-56ad-4322-8748-0ca15a75c6bd",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/fx_phoenix/1-model/tripo-out/a-majestic-phoenix-in-flight-see-957eb463",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/fx_phoenix/1-model/tripo-out/a-majestic-phoenix-in-flight-see-957eb463/model.glb",
+        "preview": "out/models/fx_phoenix/1-model/tripo-out/a-majestic-phoenix-in-flight-see-957eb463/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1285,
+  "creditsUsed": 30,
+  "finished": "2026-12-03T07:15:58.640Z",
+  "files": [
+    "1-model/tripo-out/a-majestic-phoenix-in-flight-see-957eb463/generated_image.jpeg",
+    "1-model/tripo-out/a-majestic-phoenix-in-flight-see-957eb463/model.glb",
+    "1-model/tripo-out/a-majestic-phoenix-in-flight-see-957eb463/preview.png",
+    "1-model/tripo-out/a-majestic-phoenix-in-flight-see-957eb463/rendered_image.webp",
+    "1-model/tripo-out/a-majestic-phoenix-in-flight-see-957eb463/task.json",
+    "manifest.json"
+  ]
+}

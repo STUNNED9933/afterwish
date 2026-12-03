@@ -1748,13 +1748,13 @@
    "style": "stylised fantasy game weapon, one single object floating on its own, no hands, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
    "faceLimit": 2500,
    "prompt": "a heavy jagged one-handed greatsword of black iron with glowing crimson cracks along the blade and a horned guard"
+  },
+  "fx_phoenix": {
+   "rig": false,
+   "style": "stylised fantasy game creature figure, one single object floating on its own, no rider, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
+   "faceLimit": 6000,
+   "prompt": "a majestic phoenix in flight seen from above and slightly behind, both wings spread fully out flat to the sides, long sweeping tail feathers trailing behind, slender graceful neck and crested head facing forward, feathers of flame in gold, orange and crimson, glowing ember tips, perfectly symmetrical",
+   "note": "1.16: the Pyromancer's Phoenix form (the body; its wings beat in a shader, renderer)"
   }
- },
- "fx_phoenix": {
-  "rig": false,
-  "style": "stylised fantasy game creature figure, one single object floating on its own, no rider, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
-  "faceLimit": 6000,
-  "prompt": "a majestic phoenix in flight seen from above and slightly behind, both wings spread fully out flat to the sides, long sweeping tail feathers trailing behind, slender graceful neck and crested head facing forward, feathers of flame in gold, orange and crimson, glowing ember tips, perfectly symmetrical",
-  "note": "1.16: the Pyromancer's Phoenix form (the body; its wings beat in a shader, renderer)"
  }
 }

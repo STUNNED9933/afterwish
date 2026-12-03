@@ -1463,7 +1463,7 @@ function start(hot = {}) {
     const picked = travelTabAt === `${world.map.id}|${travelStone}` && has(travelTab);
     // the world this gate stands in, unless you picked another tab at this gate
     const tab = picked ? travelTab : has(homeR) ? homeR : regions[0][0];
-    const quests = (r) => els.filter((e) => e.dataset.region === r && e.dataset.quest).length;
+    const quests = (r) => els.filter((e) => e.dataset.region === r).reduce((n, e) => n + (e.dataset.quest ? 1 : e.querySelectorAll('.deep-what .travel-quests').length), 0); // (1.13.8) and the maps marked inside the Deep's and Caelum's panels
     bar.classList.remove('hidden');
     bar.innerHTML = regions.map(([r, name]) => `<button type="button" class="travel-tab${r === tab ? ' on' : ''}" data-region="${r}">${name}${quests(r) ? ` <i title="Maps your quests need you on">◆ ${quests(r)}</i>` : ''}</button>`).join('');
     for (const e of els) e.classList.toggle('region-off', e.dataset.region !== tab);
@@ -4510,7 +4510,12 @@ function start(hot = {}) {
 
   function refreshMenus() {
     if (mode === 'gear') {
-      inventory.render(world);
+      // (1.13.8) not while a choice is open in it (a drop-down, a box being ticked): redrawn then, it closed under the
+      // pointer and the choice was lost, so it took several tries online, where it redraws whenever the bag changes
+      const a = document.activeElement;
+      if (a && /^(SELECT|INPUT)$/.test(a.tagName) && a.closest('#inventory')) {
+        if (!a.dataset.later) { a.dataset.later = '1'; a.addEventListener('blur', () => { if (mode === 'gear') refreshMenus(); }, { once: true }); }
+      } else inventory.render(world);
       renderTrade();
     }
     else if (mode === 'talk') renderTalk();
@@ -5917,16 +5922,19 @@ function start(hot = {}) {
   // (1.12.10) Buttons answer: the faintest tick as the pointer finds one, and a click when pressed (unless it plays a
   // sound of its own: a class, a purchase, a level-up). Cheap: one listener each, the sounds are synthesised.
   const UI_HOVER = 'button:not(:disabled), .travel-row, .cs-card, .inv-tab, .detail-hint, .tier-row button';
+  let lastUiClick = -1e9;
   document.addEventListener('pointerover', (e) => {
     const t = e.target.closest && e.target.closest(UI_HOVER);
     if (!t || t.contains(e.relatedTarget)) return;
     if (mode === 'play') return; // (not over the game itself)
+    if (performance.now() - lastUiClick < 400) return; // (1.13.8) a window redrawn under the pointer by a click isn't a new hover (it ticked again)
     sfx.uiHover();
   }, { passive: true });
   document.addEventListener('click', (e) => {
     const t = e.target.closest && e.target.closest('button:not(:disabled), .travel-row');
     if (!t || t.dataset.sfx === 'none') return;
     const at = performance.now();
+    lastUiClick = at;
     setTimeout(() => { if (!((sfx.lastPlay || 0) >= at)) sfx.ui(); }, 0);
   }, true);
   // (1.12.10) name tags over other players: Settings, or the Names chip in the server bar (it cycles)
@@ -6298,8 +6306,7 @@ function start(hot = {}) {
         sfx.levelUp();
         break;
       case 'tierSet':
-        hud.feedText(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare' : `World tier ${ev.numeral}: ${ev.name}`);
-        sfx.ui();
+        hud.feedText(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare' : `World tier ${ev.numeral}: ${ev.name}`); // (1.13.8) no sound of its own: the click already made one (online the server's echo made a second, later)
         break;
       case 'riftStart':
         hud.banner(`Echo Rift · Tier ${ev.tier}`, `An echo of ${ev.name}. Clear enough of it to call the guardian`);
@@ -6938,7 +6945,7 @@ function start(hot = {}) {
         break;
       case 'nightmareEssence': // (1.9.28)
         hud.feedText(`${ev.name} on Nightmare: +${ev.n} Eternity Essence.`);
-        if (ev.best) hud.banner('A new best', `${ev.n} Essence from one Nightmare boss${ev.was ? ` (was ${ev.was})` : ''}. See where it stands on the Nightmare Board in Haven.`); // (1.9.35)
+        if (ev.best) hud.banner('A new best', `${ev.n} Essence from one Nightmare boss${ev.was ? ` (was ${ev.was})` : ''}. See where it stands on the Nightmare Board in any town.`); // (1.9.35)
         break;
       case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
         hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays you for ${ev.share}% of its damage${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);

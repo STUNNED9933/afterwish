@@ -2362,3 +2362,14 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .tq-main { color: #ffcf4a; } .tq-feature { color: #6ec0ff; } .tq-story { color: #d6a4ff; } .tq-side { color: #e8dcb0; } .tq-repeat { color: #8fdca0; } .tq-ready { color: #8fffb0; box-shadow: 0 0 8px rgba(143, 255, 176, 0.5); }
 .tq:hover { background: rgba(255, 255, 255, 0.08); }
 .tq-tip { margin-top: 6px; } .tq-tip b { display: block; } .tq-tip span { color: var(--muted, #aab); font-size: 12px; }
+/* (1.13.8) cosmetics: a light running round the edge of what you wear, and outfits greyed under the Eternal form */
+@property --cs-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.cs-card { position: relative; }
+.cs-card.on::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: conic-gradient(from var(--cs-a), transparent 0deg 200deg, rgba(127, 224, 160, 0.35) 250deg, #b8ffd0 300deg, #ffffff 318deg, rgba(127, 224, 160, 0.35) 330deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: cs-run 2.6s linear infinite; }
+.cs-card.on { box-shadow: inset 0 0 0 1px rgba(127, 224, 160, 0.25), 0 0 12px rgba(127, 224, 160, 0.25); }
+@keyframes cs-run { to { --cs-a: 360deg; } }
+.cs-card.blocked { opacity: 0.5; filter: grayscale(0.6); }
+.cs-card.blocked.on::before { animation: none; opacity: 0.3; }

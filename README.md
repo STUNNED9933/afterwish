@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Auto-feed that feeds, and cosmetics that make sense (1.13.11)
+
+- **Auto-feed and the Eternal form box keep your choice.** Online, the Gear window redrew whenever your bag or a quest changed, which happens all the time in a fight. That closed the drop-down under your pointer and lost your pick, and right after a change it briefly showed the old choice, so it took several tries. Now it shows your choice at once and doesn't redraw while a drop-down or box is in use.
+- **Auto-feed actually feeds.** It skips any Immortal that would be an upgrade for you, and a young Eternal often scores lower than a fresh Immortal, so nearly every Immortal counted as an "upgrade" and went to your bag. Where you wear an Eternal, an Immortal can never replace it, so it is now fed. *Never scrap* has nothing to do with auto-feed, and the note beside the setting now says so.
+- **Outfits and the Eternal form.** The Eternal form covers any outfit, so while it shows, the outfits in Cosmetics are greyed out. Wear or Try on one and you'll be asked to take the form off first, with a button that does both.
+- **What you wear stands out.** A worn cosmetic has a light running round its border.
+- **One click per Waygate button.** Choosing a difficulty played a second click (and online, a third when the server answered), and redrawing the window under the pointer played a hover tick. Now it's one click.
+- **The Deep's and Caelum's tabs count their quests** (◆ n), like the others.
+
 ### A Step that chains, and waking in Sunmere (1.13.10)
 
 - **Dimension Step chains from foe to foe.** It used to mark only the foes within reach of where you pressed V. Now it steps to the nearest foe in reach, then to the nearest unmarked foe in reach of *that* one, and so on until nothing is left in reach of the last. A crowded map can be cleared end to end. It always takes at least four steps: a lone boss is stepped round four times. Then every cut lands at once, as before.

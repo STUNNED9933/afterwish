@@ -27,18 +27,20 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   const glows = p.glows || [];
 
   const trying = ui.trying ? ui.trying() : null;
+  // (1.13.8) the Eternal form covers any outfit: while it shows, outfits are greyed, and Wear or Try on asks to take it off first
+  const formOn = allEternal && eformModel && !p.eformOff && !plain;
   // a card: its swatch or mark, its name, worn or not, how it's earned (on hover), Try on, Wear / Take off
-  const card = ({ key, kind, id, name, mark, own, on, how, wear, off, note }) => {
+  const card = ({ key, kind, id, name, mark, own, on, how, wear, off, note, blocked }) => {
     const tried = trying && kind && trying.kind === kind && String(trying.id ?? '') === String(id ?? '');
     const shown = on && !plain; // (1.12.10) while plain, nothing is worn: it's only chosen
     return `
-    <div class="cs-card${own ? '' : ' locked'}${shown ? ' on' : ''}${on && plain ? ' chosen' : ''}${tried ? ' trying' : ''}" data-how="${esc(how)}" data-name="${esc(name)}" data-own="${own ? 1 : 0}">
+    <div class="cs-card${own ? '' : ' locked'}${blocked ? ' blocked' : ''}${shown ? ' on' : ''}${on && plain ? ' chosen' : ''}${tried ? ' trying' : ''}" data-how="${esc(how)}" data-name="${esc(name)}" data-own="${own ? 1 : 0}">
       <div class="cs-mark">${mark}</div>
       <div class="cs-name">${esc(name)}${shown ? ' <i>worn</i>' : on && plain ? ' <i class="hid" title="Plain is on: it shows again when Plain is off">chosen · hidden</i>' : ''}</div>
-      <div class="cs-how">${own ? (note ? esc(note) : 'Yours') : `🔒 ${esc(how)}`}</div>
+      <div class="cs-how">${blocked ? 'Hidden while your Eternal form shows' : own ? (note ? esc(note) : 'Yours') : `🔒 ${esc(how)}`}</div>
       <div class="cs-btns">
-        ${kind ? `<button type="button" class="${tried ? 'primary' : 'ghost'} tiny" data-try="${tried ? '' : kind}" data-id="${esc(id ?? '')}">${tried ? 'Stop trying' : 'Try on'}</button>` : ''}
-        ${own && (!on || plain) && wear ? `<button type="button" class="tiny primary" data-cmd='${esc(JSON.stringify(wear))}' data-wear="1">Wear</button>` : ''}
+        ${kind ? `<button type="button" class="${tried ? 'primary' : 'ghost'} tiny" data-try="${tried ? '' : kind}" data-id="${esc(id ?? '')}"${blocked ? ' data-blocked="1"' : ''}>${tried ? 'Stop trying' : 'Try on'}</button>` : ''}
+        ${own && (!on || plain) && wear ? `<button type="button" class="tiny primary" data-cmd='${esc(JSON.stringify(wear))}' data-wear="1"${blocked ? ' data-blocked="1"' : ''}>Wear</button>` : ''}
         ${own && on && !plain && off ? `<button type="button" class="ghost tiny" data-cmd='${esc(JSON.stringify(off))}'>Take off</button>` : ''}
       </div>
     </div>`;
@@ -48,7 +50,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     kind: 'champ', id: r, name: `${CHAMPION_LOOKS[r].name} (${['first', 'second', 'third'][r - 1]})`,
     mark: `<span class="cs-orb" style="--c:${hex(CHAMPION_LOOKS[r].main)};--e:${hex(CHAMPION_LOOKS[r].edge)}">✦</span>`,
     own: champRank === r, on: champRank === r && !p.champOff,
-    how: `Hold ${['first', 'second', 'third'][r - 1]} place on your class's Nightmare board in Haven (most Eternity Essence from one Nightmare boss fight, online)`,
+    how: `Hold ${['first', 'second', 'third'][r - 1]} place on your class's Nightmare board (in any town; most Eternity Essence from one Nightmare boss fight, online)`,
     wear: { type: 'champLook', on: true }, off: { type: 'champLook', on: false }, note: 'Yours while you hold the place',
   })).join('');
   const forms = [
@@ -59,7 +61,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   ].join('');
   const outfits = [[null, 'Original'], ['m', 'Sworn (man)'], ['f', 'Sworn (woman)']].map(([id, name]) => card({
     kind: 'outfit', id: id || '', name, mark: `<span class="cs-orb" style="--c:#9aa4b8;--e:#5a6478">${id ? (id === 'm' ? '♂' : '♀') : '◎'}</span>`,
-    own: true, on: (p.outfit || null) === id, how: 'Everyone has these', wear: { type: 'outfit', id }, note: id ? "A Keep sworn's look, for every class" : 'Your class\'s own look',
+    own: true, on: (p.outfit || null) === id, blocked: formOn, how: 'Everyone has these', wear: { type: 'outfit', id }, note: id ? "A Keep sworn's look, for every class" : 'Your class\'s own look',
   })).join('');
   const glowCards = GLOW_IDS.map((id) => card({
     kind: 'glow', id, name: GLOWS[id].name, mark: `<span class="cs-orb" style="--c:${hex(GLOWS[id].color)};--e:${hex(GLOWS[id].color)}"></span>`,
@@ -98,6 +100,15 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
       // (1.12.10) the answer to "Plain is on"
       const cmd = JSON.parse(b.dataset.cmdJson || 'null');
       ask.classList.add('hidden');
+      if (b.dataset.ask === 'unform') {
+        // (1.13.8) take the Eternal form off, then wear (or try on) the outfit
+        p.eformOff = true; // (shown at once; online the server agrees a moment later)
+        send({ type: 'eternalForm', on: false });
+        if (cmd && cmd.tryId !== undefined) ui.tryOn('outfit', cmd.tryId);
+        else if (cmd) send(cmd);
+        if (ui.redraw) ui.redraw();
+        return;
+      }
       if (b.dataset.ask === 'unplain') {
         send({ type: 'lookPlain', on: false });
         if (cmd) send(cmd);
@@ -106,6 +117,15 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
         send(cmd); // chosen, still hidden
         if (ui.redraw) ui.redraw();
       }
+      return;
+    }
+    if (b.dataset.blocked) {
+      // (1.13.8) the Eternal form shows: an outfit can't be seen under it, so say so rather than seem to do nothing
+      const tryIt = 'try' in b.dataset;
+      const cmd = tryIt ? JSON.stringify({ tryId: b.dataset.id || null }) : b.dataset.cmd;
+      ask.innerHTML = `<b>Your Eternal form is showing</b>, and it covers any outfit${tryIt ? ', even one you try on' : ''}. Take the form off first (you can put it back on under Forms, or in the Eternal tab).<div class="cs-ask-btns"><button type="button" class="primary tiny" data-ask="unform" data-cmd-json='${esc(cmd)}'>Take off the form and ${tryIt ? 'try it on' : 'wear it'}</button><button type="button" class="ghost tiny" data-ask="cancel">Keep the form</button></div>`;
+      ask.classList.remove('hidden');
+      ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
     if (b.dataset.wear && plain) {

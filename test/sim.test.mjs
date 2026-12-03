@@ -5268,6 +5268,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('...turned on, the next one is fed to an Eternal instead', fp.eternalAuto === 'low' && fp.bag.length === n0 + 1 && fp.eternals.ring.xp + fp.eternals.ring.level * 1e6 > lv0, `${fp.bag.length} ${n0}`);
   loot(Object.assign(im(), { stats: { ms: 1 }, set: 'shadowmark' }));
   check('...but never a set piece', fp.bag.length === n0 + 2);
+  {
+    // (1.13.8) where an Eternal is worn, even a strong Immortal is fed (it could never replace the Eternal)
+    fp.equipped.ring = fp.eternals.ring;
+    const strong = Object.assign(im(), { slot: 'ring' });
+    const xp0 = fp.eternals.ring.xp + fp.eternals.ring.level * 1e6, b0 = fp.bag.length;
+    loot(strong);
+    check('Auto-feed (1.13.8): with an Eternal worn in its slot, even a strong Immortal is fed', fp.bag.length === b0 && fp.eternals.ring.xp + fp.eternals.ring.level * 1e6 > xp0, `${fp.bag.length} ${b0}`);
+  }
   fw.command({ type: 'eternalAuto', to: 'nonsense' }); fw.runCommands();
   check('...and it can be turned off again', fp.eternalAuto === null);
 }

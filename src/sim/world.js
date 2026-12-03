@@ -11244,7 +11244,8 @@ export class World {
   autoFeed(item) {
     const p = this.player;
     if (!p.eternalAuto || this.trial || !item || item.rarity !== IMMORTAL || item.eternal || item.set || item.heirloom) return false;
-    if (itemScore(item) > itemScore(p.equipped[item.slot])) return false;
+    const worn = p.equipped[item.slot];
+    if (!(worn && worn.eternal) && itemScore(item) > itemScore(worn)) return false; // (1.13.8) an upgrade is kept, unless an Eternal is worn there (it could never replace that: a young Eternal scored lower, so nothing was ever fed)
     const lv = (s) => (this.eternalAt(s) ? this.eternalAt(s).level || 1 : 99);
     const order = [...(p.eternalAuto === 'low' ? [] : [p.eternalAuto]), ...SLOTS.slice().sort((a, b) => lv(a) - lv(b))];
     const slot = order.find((s) => this.eternalAt(s) && xpToMax(this.eternalAt(s)) > 0);

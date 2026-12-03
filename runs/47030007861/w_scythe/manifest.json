@@ -1,0 +1,37 @@
+{
+  "id": "w_scythe",
+  "prompt": "a long war scythe with a slim black shaft wrapped in violet cloth and a huge curved blade of dark steel with a faint violet edge, seen from the side, straight shaft. stylised fantasy game weapon, one single object floating on its own, no hands, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T03:56:47.439Z",
+  "creditsBefore": 1745,
+  "steps": {
+    "model": {
+      "task": "2316db3d-983c-4b2e-988b-2f7a4d1ea0a8",
+      "result": {
+        "task_id": "2316db3d-983c-4b2e-988b-2f7a4d1ea0a8",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_scythe/1-model/tripo-out/a-long-war-scythe-with-a-slim-bl-2316db3d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_scythe/1-model/tripo-out/a-long-war-scythe-with-a-slim-bl-2316db3d/model.glb",
+        "preview": "out/models/w_scythe/1-model/tripo-out/a-long-war-scythe-with-a-slim-bl-2316db3d/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1715,
+  "creditsUsed": 30,
+  "finished": "2026-12-03T03:57:52.944Z",
+  "files": [
+    "1-model/tripo-out/a-long-war-scythe-with-a-slim-bl-2316db3d/generated_image.jpeg",
+    "1-model/tripo-out/a-long-war-scythe-with-a-slim-bl-2316db3d/model.glb",
+    "1-model/tripo-out/a-long-war-scythe-with-a-slim-bl-2316db3d/preview.png",
+    "1-model/tripo-out/a-long-war-scythe-with-a-slim-bl-2316db3d/rendered_image.webp",
+    "1-model/tripo-out/a-long-war-scythe-with-a-slim-bl-2316db3d/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "w_icesword",
+  "prompt": "a slender single-edged curved sword made of clear pale blue ice, a small round snowflake guard, a white wrapped grip, straight and elegant. stylised fantasy game weapon, one single object floating on its own, no hands, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T03:57:52.945Z",
+  "creditsBefore": 1715,
+  "steps": {
+    "model": {
+      "task": "ecb6e337-7f19-487a-a508-29472b56a84f",
+      "result": {
+        "task_id": "ecb6e337-7f19-487a-a508-29472b56a84f",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_icesword/1-model/tripo-out/a-slender-single-edged-curved-sw-ecb6e337",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_icesword/1-model/tripo-out/a-slender-single-edged-curved-sw-ecb6e337/model.glb",
+        "preview": "out/models/w_icesword/1-model/tripo-out/a-slender-single-edged-curved-sw-ecb6e337/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1685,
+  "creditsUsed": 30,
+  "finished": "2026-12-03T03:58:59.430Z",
+  "files": [
+    "1-model/tripo-out/a-slender-single-edged-curved-sw-ecb6e337/generated_image.jpeg",
+    "1-model/tripo-out/a-slender-single-edged-curved-sw-ecb6e337/model.glb",
+    "1-model/tripo-out/a-slender-single-edged-curved-sw-ecb6e337/preview.png",
+    "1-model/tripo-out/a-slender-single-edged-curved-sw-ecb6e337/rendered_image.webp",
+    "1-model/tripo-out/a-slender-single-edged-curved-sw-ecb6e337/task.json",
+    "manifest.json"
+  ]
+}

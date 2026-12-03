@@ -1,0 +1,72 @@
+{
+  "id": "form_windrunner",
+  "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a storm-spirit archer transformed: wind-tossed pale jade hair, long flowing jade and white scarves and ribbons, a light feathered mantle over a fitted white and green tunic, soft leather bracers, slim trousers and wrapped boots, pale glowing eyes, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T03:49:47.852Z",
+  "creditsBefore": 2020,
+  "steps": {
+    "model": {
+      "task": "c4e6fb21-a309-4b15-9747-9c400039fe91",
+      "result": {
+        "task_id": "c4e6fb21-a309-4b15-9747-9c400039fe91",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_windrunner/1-model/tripo-out/androgynous-youthful-teenager-ar-4-c4e6fb21",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_windrunner/1-model/tripo-out/androgynous-youthful-teenager-ar-4-c4e6fb21/model.glb",
+        "preview": "out/models/form_windrunner/1-model/tripo-out/androgynous-youthful-teenager-ar-4-c4e6fb21/preview.png"
+      }
+    },
+    "check": {
+      "task": "0110c5e6-1284-465f-bf02-52eac32de0c3",
+      "result": {
+        "task_id": "0110c5e6-1284-465f-bf02-52eac32de0c3",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_windrunner/2-check/tripo-out/rig-check-4-0110c5e6",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "23358cd6-ffa2-4e92-a096-eb8b2457d540",
+      "rigType": "biped",
+      "result": {
+        "task_id": "23358cd6-ffa2-4e92-a096-eb8b2457d540",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_windrunner/3-rig/tripo-out/rig-4-23358cd6",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_windrunner/3-rig/tripo-out/rig-4-23358cd6/model.glb",
+        "preview": "out/models/form_windrunner/3-rig/tripo-out/rig-4-23358cd6/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1965,
+  "creditsUsed": 55,
+  "finished": "2026-12-03T03:51:01.769Z",
+  "files": [
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-4-c4e6fb21/generated_image.jpeg",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-4-c4e6fb21/model.glb",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-4-c4e6fb21/preview.png",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-4-c4e6fb21/rendered_image.webp",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-4-c4e6fb21/task.json",
+    "2-check/tripo-out/rig-check-4-0110c5e6/task.json",
+    "3-rig/tripo-out/rig-4-23358cd6/model.glb",
+    "3-rig/tripo-out/rig-4-23358cd6/preview.png",
+    "3-rig/tripo-out/rig-4-23358cd6/rendered_image.webp",
+    "3-rig/tripo-out/rig-4-23358cd6/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "form_pyromancer",
+  "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a phoenix-born fire mage transformed: flame-orange hair rising like fire at the tips, a high-collared robe of crimson and gold with feather-shaped layered hems that glow orange at the edges, golden feather ornaments at the shoulders, fitted dark trousers and gold-trimmed boots, glowing amber eyes, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T03:53:38.532Z",
+  "creditsBefore": 1855,
+  "steps": {
+    "model": {
+      "task": "bff3a4ba-abb9-4e90-9e00-d900cbcc0741",
+      "result": {
+        "task_id": "bff3a4ba-abb9-4e90-9e00-d900cbcc0741",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_pyromancer/1-model/tripo-out/androgynous-youthful-teenager-ar-7-bff3a4ba",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_pyromancer/1-model/tripo-out/androgynous-youthful-teenager-ar-7-bff3a4ba/model.glb",
+        "preview": "out/models/form_pyromancer/1-model/tripo-out/androgynous-youthful-teenager-ar-7-bff3a4ba/preview.png"
+      }
+    },
+    "check": {
+      "task": "8111f712-56eb-440b-ae51-409771d8479e",
+      "result": {
+        "task_id": "8111f712-56eb-440b-ae51-409771d8479e",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_pyromancer/2-check/tripo-out/rig-check-7-8111f712",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "cdc12c9e-0538-4bf7-9f82-2b1434214c84",
+      "rigType": "biped",
+      "result": {
+        "task_id": "cdc12c9e-0538-4bf7-9f82-2b1434214c84",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_pyromancer/3-rig/tripo-out/rig-7-cdc12c9e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_pyromancer/3-rig/tripo-out/rig-7-cdc12c9e/model.glb",
+        "preview": "out/models/form_pyromancer/3-rig/tripo-out/rig-7-cdc12c9e/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1800,
+  "creditsUsed": 55,
+  "finished": "2026-12-03T03:55:03.480Z",
+  "files": [
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-7-bff3a4ba/generated_image.jpeg",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-7-bff3a4ba/model.glb",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-7-bff3a4ba/preview.png",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-7-bff3a4ba/rendered_image.webp",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-7-bff3a4ba/task.json",
+    "2-check/tripo-out/rig-check-7-8111f712/task.json",
+    "3-rig/tripo-out/rig-7-cdc12c9e/model.glb",
+    "3-rig/tripo-out/rig-7-cdc12c9e/preview.png",
+    "3-rig/tripo-out/rig-7-cdc12c9e/rendered_image.webp",
+    "3-rig/tripo-out/rig-7-cdc12c9e/task.json",
+    "manifest.json"
+  ]
+}

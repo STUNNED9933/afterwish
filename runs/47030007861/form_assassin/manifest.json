@@ -1,0 +1,72 @@
+{
+  "id": "form_assassin",
+  "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a reaper transformed: short black hair falling over one eye, a deep black hooded coat with the hood down and torn ragged hems, violet and crimson inner lining, a silver mask covering the lower face, bone-white gauntlets, dark fitted trousers and soft boots, violet glowing eyes, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T03:51:01.770Z",
+  "creditsBefore": 1965,
+  "steps": {
+    "model": {
+      "task": "9586d338-be41-410d-b402-13d11f973738",
+      "result": {
+        "task_id": "9586d338-be41-410d-b402-13d11f973738",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_assassin/1-model/tripo-out/androgynous-youthful-teenager-ar-5-9586d338",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_assassin/1-model/tripo-out/androgynous-youthful-teenager-ar-5-9586d338/model.glb",
+        "preview": "out/models/form_assassin/1-model/tripo-out/androgynous-youthful-teenager-ar-5-9586d338/preview.png"
+      }
+    },
+    "check": {
+      "task": "ba63c15c-d6b5-4b3b-b9d7-27b79a93ee0e",
+      "result": {
+        "task_id": "ba63c15c-d6b5-4b3b-b9d7-27b79a93ee0e",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_assassin/2-check/tripo-out/rig-check-5-ba63c15c",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "b4adb8f1-ccee-41d3-94cb-06f7b41b679a",
+      "rigType": "biped",
+      "result": {
+        "task_id": "b4adb8f1-ccee-41d3-94cb-06f7b41b679a",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_assassin/3-rig/tripo-out/rig-5-b4adb8f1",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_assassin/3-rig/tripo-out/rig-5-b4adb8f1/model.glb",
+        "preview": "out/models/form_assassin/3-rig/tripo-out/rig-5-b4adb8f1/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1910,
+  "creditsUsed": 55,
+  "finished": "2026-12-03T03:52:19.928Z",
+  "files": [
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-5-9586d338/generated_image.jpeg",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-5-9586d338/model.glb",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-5-9586d338/preview.png",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-5-9586d338/rendered_image.webp",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-5-9586d338/task.json",
+    "2-check/tripo-out/rig-check-5-ba63c15c/task.json",
+    "3-rig/tripo-out/rig-5-b4adb8f1/model.glb",
+    "3-rig/tripo-out/rig-5-b4adb8f1/preview.png",
+    "3-rig/tripo-out/rig-5-b4adb8f1/rendered_image.webp",
+    "3-rig/tripo-out/rig-5-b4adb8f1/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "form_bulwark",
+  "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a radiant shield-guardian transformed: short silver-blond hair, a slim gold crest-circlet, polished white-steel plate armour with gold trim and a sunburst emblem on the chest, a short white tabard, gauntlets and armoured boots, soft golden light in the eyes, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-03T03:46:40.159Z",
+  "creditsBefore": 2130,
+  "steps": {
+    "model": {
+      "task": "53f380bd-bf9d-46ea-9948-ee18dca76b78",
+      "result": {
+        "task_id": "53f380bd-bf9d-46ea-9948-ee18dca76b78",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_bulwark/1-model/tripo-out/androgynous-youthful-teenager-ar-2-53f380bd",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_bulwark/1-model/tripo-out/androgynous-youthful-teenager-ar-2-53f380bd/model.glb",
+        "preview": "out/models/form_bulwark/1-model/tripo-out/androgynous-youthful-teenager-ar-2-53f380bd/preview.png"
+      }
+    },
+    "check": {
+      "task": "ee957a77-387b-4b49-940d-b43ec9c00a1e",
+      "result": {
+        "task_id": "ee957a77-387b-4b49-940d-b43ec9c00a1e",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_bulwark/2-check/tripo-out/rig-check-2-ee957a77",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "951d19d2-4561-4cda-870b-f44fa1b6ebe4",
+      "rigType": "biped",
+      "result": {
+        "task_id": "951d19d2-4561-4cda-870b-f44fa1b6ebe4",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_bulwark/3-rig/tripo-out/rig-2-951d19d2",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_bulwark/3-rig/tripo-out/rig-2-951d19d2/model.glb",
+        "preview": "out/models/form_bulwark/3-rig/tripo-out/rig-2-951d19d2/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 2075,
+  "creditsUsed": 55,
+  "finished": "2026-12-03T03:47:58.865Z",
+  "files": [
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-53f380bd/generated_image.jpeg",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-53f380bd/model.glb",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-53f380bd/preview.png",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-53f380bd/rendered_image.webp",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-53f380bd/task.json",
+    "2-check/tripo-out/rig-check-2-ee957a77/task.json",
+    "3-rig/tripo-out/rig-2-951d19d2/model.glb",
+    "3-rig/tripo-out/rig-2-951d19d2/preview.png",
+    "3-rig/tripo-out/rig-2-951d19d2/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-951d19d2/task.json",
+    "manifest.json"
+  ]
+}

@@ -102,16 +102,16 @@ export const FORMS = {
   // -------------------------------------------------------------------- Rogue
   assassin: {
     name: 'Reaper', look: 'form_assassin', dur: 12, weapon: 'scythe', basic: { range: 3.8, mult: 1.35, sweep: 2.2 },
-    blurb: 'After Requiem he comes out of the shadow with a scythe: every blow reaches far and cuts wide.',
+    blurb: 'After Requiem he comes out of the shadow with a scythe: every blow reaches far and cuts wide, and half of all he deals is stored on each enemy, to be reaped at once by Final Harvest when the Reaper ends (or sooner, with R).',
     kit: {
-      q: { key: 'Q', name: 'Reaping Arc', type: 'arc', icon: 'reap', fx: 'reap', unlock: 1, cd: 3, range: 7.5, angle: 3.7, dmg: ad(3.6, 40, 13),
-        desc: 'Sweep the scythe round in a great arc, 7.5 m. A kill brings it back at once (Clean Kill).' },
-      w: { key: 'W', name: 'Scythe Throw', type: 'boomerang', icon: 'scythe_throw', fx: 'scythe', unlock: 2, cd: 6, range: 13, speed: 26, radius: 2, dmg: ad(2.4, 28, 9),
-        desc: 'Throw the scythe spinning 13 m toward your cursor; it cuts everything on the way out and again on the way back.' },
+      q: { key: 'Q', name: 'Reaping Arc', type: 'arc', icon: 'reap', fx: 'reap', unlock: 1, cd: 3, range: 7.5, angle: 3.7, twice: 0.2, dmg: ad(3.6, 40, 13),
+        desc: 'Sweep the scythe round in a great arc, 7.5 m, then back the other way: two cuts. A kill brings it back at once (Clean Kill).' },
+      w: { key: 'W', name: 'Scythe Throw', type: 'boomerang', icon: 'scythe_throw', fx: 'scythe', unlock: 2, cd: 6, range: 20, speed: 34, radius: 2.2, seek: 7, dmg: ad(2.4, 28, 9),
+        desc: 'Throw the scythe spinning 20 m at the enemy nearest your cursor (or toward your cursor); it cuts everything on the way out and again on the way back.' },
       e: { key: 'E', name: "Death's Stride", type: 'dash', icon: 'death_stride', fx2: 'deathstride', unlock: 3, cd: 5, range: 8, minRange: 2, duration: 0.18, width: 2.2, hide: 0.7, dmg: ad(1.6, 20, 6),
         desc: 'Stride 8 m through the shadow, cutting what you pass; you stay in it a moment longer, untouchable (0.7 s).' },
-      r: { key: 'R', name: 'Final Harvest', type: 'nova2', icon: 'final_harvest', fx: 'harvest', unlock: 6, cd: 1, radius: 10, finale: true, missing: 1.5, dmg: ad(6.5, 90, 22),
-        desc: 'One sweep 10 m round you: it hits harder the more each enemy is hurt (up to 2.5 times on one nearly dead). Ends the Reaper.' },
+      r: { key: 'R', name: 'Final Harvest', type: 'harvest', icon: 'final_harvest', fx: 'harvest', unlock: 6, cd: 1, radius: 20, finale: true, dmg: () => 0,
+        desc: 'As the Reaper, half of all the damage you deal is stored, enemy by enemy. Final Harvest reaps it: every enemy within 20 m takes all that was stored on it at once. It comes by itself when the Reaper ends; press R to reap it now (and end the Reaper).' },
     },
   },
   shadowdancer: {
@@ -185,9 +185,28 @@ export const formMethods = {
     return true;
   },
   /** Leave the form: the base cooldowns come back, less the time that passed (the R that opened it starts now). */
+  /** (1.16.10) Final Harvest: every enemy within reach takes all that was stored on it while you were the Reaper. */
+  reapHarvest() {
+    const p = this.player, pid = this.cur.pid;
+    if (p.harvested) return;
+    p.harvested = true;
+    const R = FORMS.assassin.kit.r.radius * (this.mods.rRadius || 1);
+    const pts = [];
+    for (const e of this.enemies) {
+      const st = e.harvest && e.harvest[pid];
+      if (!(st > 0)) continue;
+      delete e.harvest[pid];
+      if (e.dead || dist(e.x, e.z, p.x, p.z) > R + e.radius) continue;
+      this.hitEnemy(e, st, { raw: true, canCrit: false, source: 'r', harvest: true });
+      pts.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
+    }
+    this.emit('cast', { slot: 'r', fx: 'harvest', x: p.x, z: p.z, radius: R, pts: pts.slice(0, 40) });
+  },
   leaveForm(why = 'time') {
     const p = this.player;
     if (!p.form) return;
+    if (p.form.id === 'assassin' && !p.harvested && why !== 'respec') this.reapHarvest(); // (1.16.10) it comes by itself as the Reaper ends
+    p.harvested = false;
     const F = FORMS[p.form.id];
     const gone = this.time - p.form.at;
     const sv = p.form.saved || {};
@@ -692,6 +711,7 @@ export const formMethods = {
         p.castLock = 0.18;
         const angle = def.angle * (m[slot + 'Angle'] || 1);
         const hit = this.sweepHit(p.x, p.z, a, range, angle, dmg, slot, def);
+        if (def.twice > 0) this.delayed.push({ t: def.twice, kind: 'arc2', pid: this.cur.pid, a, range, angle, dmg, slot }); // (1.16.10) and back the other way
         if (def.deflect) this.deflectAround(p.x, p.z, range, a, angle + 0.4);
         if (def.crescent > 0) this.shot2(p, a, { speed: 34, radius: 1.6, range: def.crescent, fx: 'crescent', pierce: 99 }, dmg * 0.6, slot);
         if (def.feeds && !this.recasting) this.feedSpin(def);
@@ -780,6 +800,13 @@ export const formMethods = {
           }
         }
         this.emit('cast', { slot, fx: def.fx || 'blink', x: fx, z: fz, ex: to.x, ez: to.z, dir: a, noMove: true });
+        return true;
+      }
+      case 'harvest': {
+        // (1.16.10) Final Harvest: reap what was stored, then the Reaper ends
+        this.reapHarvest();
+        p.castLock = 0.3;
+        if (!this.recasting) this.delayed.push({ t: 0.35, kind: 'formEnd', pid: this.cur.pid });
         return true;
       }
       case 'zero': {
@@ -902,11 +929,17 @@ export const formMethods = {
         return true;
       }
       case 'boomerang': {
-        p.facing = a;
+        let ba = a;
+        if (def.seek) {
+          // (1.16.10) it flies at the enemy nearest your cursor
+          const t = this.enemyNear(x, z, def.seek, range + 2);
+          if (t) ba = dAtan2(t.z - p.z, t.x - p.x);
+        }
+        p.facing = ba;
         p.castLock = 0.16;
         const life = (range / def.speed) * 2.2;
-        this.shot2(p, a, def, dmg, slot, { boomerang: true, turnAt: life - range / def.speed, life, pierce: 999 });
-        this.emit('cast', { slot, fx: def.fx || 'boomerang', x: p.x, z: p.z, dir: a, range });
+        this.shot2(p, ba, def, dmg, slot, { boomerang: true, turnAt: life - range / def.speed, life, pierce: 999 });
+        this.emit('cast', { slot, fx: def.fx || 'boomerang', x: p.x, z: p.z, dir: ba, range });
         return true;
       }
       case 'lance': {
@@ -1104,6 +1137,15 @@ export function runDelayed2(w, d) {
   const p = w.player;
   if (d.kind === 'formEnd') {
     if (p.form) w.leaveForm('finale');
+    return true;
+  }
+  if (d.kind === 'arc2') {
+    // (1.16.10) Reaping Arc's second cut, back the other way
+    const def = w.kit[d.slot];
+    if (def && !p.dead) {
+      w.sweepHit(p.x, p.z, d.a, d.range, d.angle, d.dmg, d.slot, def);
+      w.emit('cast', { slot: d.slot, fx: 'reapBack', x: p.x, z: p.z, dir: d.a, range: d.range, angle: d.angle });
+    }
     return true;
   }
   if (d.kind === 'zeroFall') {

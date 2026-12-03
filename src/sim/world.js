@@ -201,6 +201,9 @@ const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer',
 /** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
 const KEEP_AUTO = { wait: 8 };
 
+/** (1.16.10) The Quiet (the Deep's tenth depth, its Primordial): Nightmare opens only once it has fallen. */
+const QUIET_BOSS = 'stillness';
+
 /** (1.15) Where the Wishkeep's training dummy stands: (1.16.2) out past the plaza, away from the people, the roads and the Unmade's ways in. */
 const DUMMY_AT = { x: 22.5, z: 13 };
 
@@ -652,6 +655,7 @@ export class World {
       ...cleanLoom(save), // (1.10) the Loom: Dimension Step's level, Skeins, Threads and what is woven where
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
       tierMax: nmOpen(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(TOP_TIER, save?.tierMax ?? 1)), // (1.9.25) VI: The Unmade on V, or Nightmare wins already
+      unmadeOnV: !!save?.unmadeOnV, // (1.16.10) The Unmade beaten on V: Nightmare opens when The Quiet falls too
       worldTier: Math.max(1, Math.min(nmOpen(save) ? NIGHTMARE_TIER : save?.tierMax ?? 1, save?.worldTier ?? 1)), // (1.9.25) up to VI where it is open
       riftMax: Math.max(1, save?.riftMax ?? 1),
       riftBest: save?.riftBest || null, // { tier, secs }
@@ -1012,6 +1016,7 @@ export class World {
       loomAutoAt: p.loomAutoAt == null ? null : p.loomAutoAt, loomKeep: p.loomKeep || [], // (1.13.8)
       loom: Object.assign({}, p.loom || {}),
       tierMax: p.tierMax,
+      unmadeOnV: p.unmadeOnV || undefined,
       worldTier: p.worldTier,
       riftMax: p.riftMax,
       riftBest: p.riftBest,
@@ -5901,9 +5906,20 @@ export class World {
       // Beating The Unmade opens the next world tier.
       const t = this.worldTier();
       if (t >= p.tierMax && t < TOP_TIER) { // (1.9.25) on V it opens VI, Nightmare
-        p.tierMax = t + 1;
-        this.emit('tierUnlocked', { tier: t + 1, numeral: TIERS[t + 1].numeral, name: TIERS[t + 1].name });
+        if (t + 1 === NIGHTMARE_TIER && !(p.bossKills[QUIET_BOSS] > 0)) {
+          // (1.16.10) Nightmare waits for The Quiet too: a smaller step up from V
+          p.unmadeOnV = true;
+          this.emit('nightmareWaits', {});
+        } else {
+          p.tierMax = t + 1;
+          this.emit('tierUnlocked', { tier: t + 1, numeral: TIERS[t + 1].numeral, name: TIERS[t + 1].name });
+        }
       }
+    }
+    if (e.type === QUIET_BOSS && p.unmadeOnV && p.tierMax < NIGHTMARE_TIER) {
+      // (1.16.10) The Quiet falls, The Unmade on V already beaten: Nightmare opens
+      p.tierMax = NIGHTMARE_TIER;
+      this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
     }
     p.bossKills[e.type] = (p.bossKills[e.type] || 0) + 1;
     this.eternalDrop(e); // (0.71) a Granted, in Caelum
@@ -12824,6 +12840,11 @@ export class World {
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
     e.hp -= dmg;
+    if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {
+      // (1.16.10) the Reaper stores half of all he deals, enemy by enemy, for Final Harvest
+      const hv = e.harvest || (e.harvest = {});
+      hv[this.cur.pid] = (hv[this.cur.pid] || 0) + dmg * 0.5;
+    }
     if (e.def.dummy) {
       // (1.15) the dummy: never falls (it mends instead), and remembers when it was last hit
       e.dummyHitT = this.time;

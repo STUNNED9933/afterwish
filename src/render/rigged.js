@@ -272,7 +272,7 @@ export const WEAPON_MODELS = {
   mage_immortal: { url: 'models/w_staff_immortal.glb', tip: [-0.028, 0.486, -0.407], butt: [0.077, -0.509, 0.401], grip: 0.4, length: 1.9 },
   // (1.14) the forms' own weapons (Tripo, tools/models/roster.json w_*; measured by tools/models/calib.mjs)
   warrior_demon: { url: 'models/w_demonblade.glb', tip: [0.082, -0.493, -0.407], butt: [-0.063, 0.502, 0.394], grip: 0.12, length: 1.3, side: [-0.131, 0.61, -0.781], tint: 0xff2a1a },
-  rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.051, 0.488, -0.355], butt: [0.107, -0.494, 0.498], grip: 0.3, length: 2.1, side: [-0.411, 0.559, 0.72] },
+  rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.024, 0.422, -0.283], butt: [0.083, -0.522, 0.377], grip: 0.3, length: 2.8, side: [-0.174, 0.551, 0.816] }, // (1.16.10) the remade scythe, bigger
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
 const weaponCache = new Map();

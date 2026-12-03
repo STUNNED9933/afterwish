@@ -4761,6 +4761,19 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const w2 = new World({ seed: 92, mode: 'explore', cls: 'archer', save: Object.assign(sv, { acctLives: all }) });
     check('...and both are kept in the save', w2.kit.f && w2.kit.f.name === "Dragon's Breath" && w2.kit.d && w2.kit.d.name === 'Anchor Shot');
   }
+  // (1.16.10) the Reaper: half of all he deals is stored on each enemy, and Final Harvest reaps it as the Reaper ends
+  {
+    const w = make('rogue', 'assassin');
+    const p = w.player;
+    const e = near(w); e.hp = e.maxHp = 1e12; e.state = 'recover'; e.t = 1e9;
+    p.x = p.px = e.x - 3; p.z = p.pz = e.z;
+    w.enterForm('assassin');
+    w.hitEnemy(e, 100000, { source: 'q', canCrit: false });
+    const stored = e.harvest && e.harvest[w.cur.pid];
+    const before = e.hp;
+    w.leaveForm('time');
+    check('Reaper (1.16.10): half of what he deals is stored, and Final Harvest reaps it when the Reaper ends', stored > 0 && before - e.hp >= stored * 0.99 && !(e.harvest && e.harvest[w.cur.pid]), `${Math.round(stored)} stored, ${Math.round(before - e.hp)} reaped`);
+  }
   // (1.14) the Shadowdancer's borrowed shade still copies you in a form (a Pyromancer's Phoenix here)
   {
     const w = make('mage', 'pyromancer');
@@ -7296,7 +7309,16 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     u.loadMap('sanctum', 'town');
     const un = u.enemies.find((e) => e.type === 'boss3');
     if (un) { un.hp = 1; u.hitEnemy(un, 1e9, {}); for (let i = 0; i < 5; i++) u.step(CONFIG.TICK); }
-    check('Nightmare (1.9.25): The Unmade beaten on tier V opens VI', !un || u.player.tierMax === 6, un ? u.player.tierMax : 'no Unmade on its map');
+    check('Nightmare (1.16.10): The Unmade beaten on tier V does not open VI alone', !un || (u.player.tierMax === 5 && u.player.unmadeOnV), un ? u.player.tierMax : 'no Unmade on its map');
+    // ...The Quiet falls too: now it opens
+    const q = u.spawnEnemy('stillness', { x: u.player.x + 3, z: u.player.z, level: 100 });
+    if (q) { q.hp = 1; u.hitEnemy(q, 1e12, {}); for (let i = 0; i < 5; i++) u.step(CONFIG.TICK); }
+    check('Nightmare (1.16.10): ...and opens once The Quiet has fallen too', !un || u.player.tierMax === 6, un ? u.player.tierMax : 'no Unmade');
+    const u2 = new World({ seed: 45, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 5, worldTier: 5, bossKills: { stillness: 1 } }) });
+    u2.loadMap('sanctum', 'town');
+    const un2 = u2.enemies.find((e) => e.type === 'boss3');
+    if (un2) { un2.hp = 1; u2.hitEnemy(un2, 1e9, {}); for (let i = 0; i < 5; i++) u2.step(CONFIG.TICK); }
+    check('Nightmare (1.16.10): with The Quiet already fallen, The Unmade on V opens it at once', !un2 || u2.player.tierMax === 6, un2 ? u2.player.tierMax : 'no Unmade');
     const old = new World({ seed: 45, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 2, nightmare: true, nightmareKills: { boss: 1 } }) });
     check('Nightmare (1.9.25): someone who already won on Nightmare keeps it open, and isn\'t dropped onto it', old.player.tierMax === 6 && old.player.worldTier <= 2 && !old.player.nightmare);
   }

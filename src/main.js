@@ -1072,7 +1072,7 @@ function start(hot = {}) {
           nb.className = 'ghost tiny tier-nm' + (on ? ' on' : '');
           nb.textContent = 'Nightmare';
           nb.disabled = !open || !lead;
-          nb.title = open ? 'The hardest difficulty: fought alone, and it grows to match you' : 'Beat The Unmade on tier V to open Nightmare';
+          nb.title = open ? 'The hardest difficulty: fought alone, and it grows to match you' : 'Beat The Unmade on tier V, and The Quiet, to open Nightmare';
           nb.addEventListener('click', () => {
             applyNow({ type: 'setTier', tier: NIGHTMARE_TIER });
             if (net && net.server) p.worldTier = NIGHTMARE_TIER;
@@ -1116,7 +1116,7 @@ function start(hot = {}) {
         const go = document.createElement('button');
         go.type = 'button';
         go.className = on ? 'ghost' : 'nm-go';
-        go.textContent = !open ? 'Beat The Unmade on tier V to open it' : on ? `Back to tier ${V.numeral}` : 'Enter Nightmare';
+        go.textContent = !open ? 'Beat The Unmade on tier V, and The Quiet, to open it' : on ? `Back to tier ${V.numeral}` : 'Enter Nightmare';
         go.disabled = !open || !lead;
         go.addEventListener('click', () => {
           const t = on ? MAX_TIER : NIGHTMARE_TIER;
@@ -6408,6 +6408,9 @@ function start(hot = {}) {
         setTimeout(() => hud.banner(`The ${ev.name} is mastered`, text), 6000);
         break;
       }
+      case 'nightmareWaits': // (1.16.10)
+        hud.banner('Nightmare waits', 'The Unmade has fallen on tier V. Nightmare opens once The Quiet falls too (the Deep\'s tenth depth).');
+        break;
       case 'tierUnlocked':
         if (ev.all) hud.banner('Every world tier is open', 'The Cinder has fallen: tiers I to V are yours to choose at the Waygate in Haven, in this life and every one after.');
         else hud.banner(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare unlocked' : `World tier ${ev.numeral} unlocked`, `${ev.name} · choose it at the Waygate in Haven`);

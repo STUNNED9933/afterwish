@@ -380,9 +380,21 @@ export function skillFx(r, ev, world, an, fx) {
       V.arc({ x, z, y: 1.2, dir: Math.random() * 6, range: ev.radius * 0.75, angle: Math.PI * 2, color: 0xff3a6a, color2: 0x200010, dur: 0.5, width: 0.3, tail: 1, flip: true });
       V.ring({ x, z, r0: 1, r1: ev.radius * 1.1, color: 0xc070ff, dur: 0.55 });
       V.emit({ x, y: 1, z, n: 40, frame: F.WISP, color: 0xd8b0ff, size: 0.6, life: 0.9, speed: 2, spread: ev.radius * 0.8, pull: 6, cx: x, cz: z, up: 2 });
+      // (1.16.10) what was stored is reaped: a scythe-stroke of violet over every enemy it falls on, souls drawn up
+      (ev.pts || []).forEach(([px, pz], i) => V.later(0.03 * (i % 12), () => {
+        V.arc({ x: px, z: pz, dir: Math.random() * 6.28, range: 2.6, angle: 2.4, color: 0xffffff, color2: 0xb040ff, dur: 0.3, width: 0.45, glowParts: false });
+        V.decal({ x: px, z: pz, kind: 'sigil', size: 3, color: 0xc070ff, dur: 0.9, spin: 3, alpha: 0.8 });
+        V.emit({ x: px, y: 1, z: pz, n: 10, frame: F.WISP, color: 0xe0c0ff, color2: 0x6a20a0, size: 0.5, life: 0.9, speed: 1, up: 5 });
+      }));
       shake(0.55);
       return true;
     }
+    case 'reapBack':
+      // (1.16.10) Reaping Arc's second cut, back the other way
+      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: 0xd080ff, color2: 0x5a0020, dur: 0.36, width: 0.6, flip: true });
+      V.arc({ x, z, y: 1.05, dir: ev.dir, range: ev.range * 0.82, angle: ev.angle * 0.9, color: 0xff3a6a, color2: 0x200010, dur: 0.4, width: 0.25, flip: true });
+      shake(0.3);
+      return true;
     case 'rebirth': {
       an.move = 'meteor';
       V.impact({ x, z, radius: ev.radius || 9, color: 0xffa040, color2: 0xff2a08 });

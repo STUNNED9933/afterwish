@@ -1,0 +1,14 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-03T10:40:40.002Z",
+ "jobs": [
+  {
+   "id": "fx_blood_sigil",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "c2104c01-0f8f-44f6-8b70-81fb0aefd054",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

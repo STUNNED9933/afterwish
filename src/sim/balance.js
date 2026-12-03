@@ -16,7 +16,8 @@
 export const POWER = {
   mid: {
     base: { warrior: 1, archer: 1.05, rogue: 1, mage: 0.9 }, // (0.56.3) 1.55 -> 0.9, measured fairly
-    spec: { berserker: 1.33, bulwark: 1.36, sharpshooter: 0.9, windrunner: 1.09, assassin: 0.91, shadowdancer: 1, pyromancer: 0.7, frostbinder: 1.05 },
+    // (1.14) the new kits, set so each sits about 10% above where it was mid-game (the bench, MID=1)
+    spec: { berserker: 1.3, bulwark: 1.2, sharpshooter: 0.8, windrunner: 1.01, assassin: 0.75, shadowdancer: 1.13, pyromancer: 1.0, frostbinder: 1.5 },
   },
   late: {
     base: { warrior: 1.6, archer: 1.95, rogue: 1, mage: 1.22 }, // (0.56.3) mage 2.55 -> 1.22: measured fairly (the bench no longer drifts off the map)
@@ -24,9 +25,24 @@ export const POWER = {
   },
 };
 
+/**
+ * (1.14) The Eternal endgame (docs/design/kits-2.md): with every slot a level 30 Eternal, every subclass deals
+ * about the same to a boss (the bench: ETERNAL=1 node test/bench-dps.mjs). The weaker ones are raised to meet the
+ * strongest, never the other way; it grows with the Eternal levels worn (eterShare: 0 with none, 1 with five at
+ * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
+ */
+export const ETERNAL_POWER = { berserker: 1.8, bulwark: 6.2, sharpshooter: 5.1, windrunner: 3.1, assassin: 4.7, shadowdancer: 5.6, pyromancer: 1.12, frostbinder: 1 };
+
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
-export function classPower(cls, spec, level = 1) {
+export function classPower(cls, spec, level = 1, eterShare = 0) {
   const k = Math.min(1, Math.max(0, (level - 75) / 25));
   const a = one(POWER.mid, cls, spec), b = one(POWER.late, cls, spec);
-  return a + (b - a) * k;
+  const e = spec && eterShare > 0 ? 1 + ((ETERNAL_POWER[spec] || 1) - 1) * Math.min(1, eterShare) : 1;
+  return (a + (b - a) * k) * e;
+}
+/** (1.14) How far into the Eternal endgame a hero is: their worn Eternal pieces' levels (up to 30 each) over 150. */
+export function eternalShare(equipped) {
+  let n = 0;
+  for (const k in equipped || {}) { const it = equipped[k]; if (it && it.eternal) n += Math.min(30, it.level || 1); }
+  return n / 150;
 }

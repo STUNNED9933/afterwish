@@ -15,10 +15,28 @@ function lateSave(cls) {
   return s;
 }
 const MID = process.env.MID === '1';
+// (1.14) ETERNAL=1: the endgame the classes are balanced at: every slot a level 30 Eternal (rolled at 0.7)
+const ETER = process.env.ETERNAL === '1';
+const BOSS_HP = ETER ? 1e17 : 1e11;
+const { rollEternal, fillSlots } = await import(repo + '/src/sim/eternal.js');
+function eternalSave(cls) {
+  const s = lateSave(cls);
+  let k = 0.31;
+  const rng = () => (k = (k * 9301 + 0.4927) % 1);
+  for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) {
+    const it = rollEternal(() => 0.7, 100, slot, cls);
+    it.level = 30;
+    fillSlots(it, rng);
+    for (const ps of it.passives) ps.q = 0.7;
+    s.equipped[slot] = it;
+  }
+  s.level = 100;
+  return s;
+}
 const LV = MID ? 75 : 100;
 const HPF = Number(process.env.HP) || 1;
 function hero(cls, spec) {
-  const w = new World({ seed: 3, mode: 'explore', cls, save: MID ? geared(cls, 75, 3) : lateSave(cls) });
+  const w = new World({ seed: 3, mode: 'explore', cls, save: MID ? geared(cls, 75, 3) : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
@@ -28,6 +46,7 @@ function hero(cls, spec) {
 function bot(w, near, nd, ranged) {
   const p = w.player;
   if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
+  if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150) w.command({ type: 'cast', slot: 'r', x: near.x, z: near.z }); // (1.14) the storm when the Gale is full
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
   if (near && nd < (ranged ? 12 : 6)) for (const k of ['w', 'q', 'r', 'e']) if (p.cd[k] <= 0 && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; }
 }
@@ -40,20 +59,20 @@ function single(cls, spec) {
   const hx = p.x, hz = p.z, bx = hx + (ranged ? 9 : 2.5);
   const e = w.spawnEnemy('boss3', { x: bx, z: hz, level: LV });
   e.x = e.px = bx; e.z = e.pz = hz;
-  e.hp = e.maxHp = 1e11; e.state = 'recover'; e.t = 1e9; e.atkCds = {};
+  e.hp = e.maxHp = BOSS_HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {};
   const by = {}; const orig = w.hitEnemy.bind(w);
   w.hitEnemy = (en, dmg, opts = {}) => { const h0 = en.hp; const r = orig(en, dmg, opts); if (en === e) { const k = opts.basic ? 'basic' : opts.source || '?'; by[k] = (by[k] || 0) + (h0 - en.hp); } return r; };
   let at30 = 0;
   for (let t = 0; t < 60 * 60; t++) {
-    if (t === 30 * 60) at30 = 1e11 - e.hp;
+    if (t === 30 * 60) at30 = BOSS_HP - e.hp;
     e.state = 'recover'; e.t = 1e9; e.x = e.px = bx; e.z = e.pz = hz; e.doomT = 1e9; // (0.61.5) and no Doom: at low health (HP=) it would end the fight
     if (t % 10 === 0) bot(w, e, Math.hypot(e.x - p.x, e.z - p.z), ranged);
     p.hp = p.stats.maxHp * HPF;
     w.step(CONFIG.TICK); w.events.length = 0;
     if (!p.dash && !p.leap && !p.channel) { p.x = p.px = hx; p.z = p.pz = hz; }
   }
-  const tot = 1e11 - e.hp;
-  single.late = Math.round((1e11 - e.hp - at30) / 30);
+  const tot = BOSS_HP - e.hp;
+  single.late = Math.round((BOSS_HP - e.hp - at30) / 30);
   single.last = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round((100 * v) / tot)}%`).join(' ');
   return Math.round(tot / 60);
 }

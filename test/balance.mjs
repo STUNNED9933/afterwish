@@ -33,11 +33,11 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
       if (e.state !== 'windup') continue;
       const remain = e.dur - e.t;
       if (e.atk.parryable && e.atk.shape !== 'shot' && e.cue && p.parryT <= 0 && remain < 0.2 && rnd() < parrySkill) w.command({ type: 'parry' });
-      if (!e.atk.parryable && remain < 0.3 && p.cd.e <= 0 && rnd() < parrySkill) w.command({ type: 'cast', slot: 'e', x: p.x - (e.x - p.x), z: p.z - (e.z - p.z) });
+      if (!e.atk.parryable && remain < 0.3 && p.cd.e <= 0 && rnd() < parrySkill) w.command(w.kit.e && w.kit.e.type === 'leap' ? { type: 'cast', slot: 'e', x: e.x, z: e.z } : { type: 'cast', slot: 'e', x: p.x - (e.x - p.x), z: p.z - (e.z - p.z) }); // (1.14: a leap that hits lands on it)
     }
     for (const pr of w.projectiles) if (pr.owner === 'enemy' && pr.parryable !== false && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
     if (near && nd < (ranged ? 12 : 4)) {
-      for (const k of ['q', 'w', 'r']) if (p.cd[k] <= 0 && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; }
+      for (const k of ['q', 'w', 'r']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
     }
     if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
     w.step(CONFIG.TICK);

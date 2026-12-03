@@ -36,7 +36,9 @@ const angGap = (a, b) => {
 };
 
 /** How long forms last, and the wait before a form's own R can go (so the press that opened it cannot end it). */
-export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150 };
+// rest: after a form ends, the seconds before its R (or its marks, or the Gale) can bring it back; fixed, haste does
+// not shorten it, so a form is a part of the fight (about a third of it), not all of it
+export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, rest: 22 };
 
 export const FORMS = {
   // ------------------------------------------------------------------ Warrior
@@ -44,9 +46,9 @@ export const FORMS = {
     name: 'Crimson Fiend', look: 'form_berserker', dur: Infinity, // for as long as Crimson Oath holds
     blurb: 'Crimson Oath wakes the demon in the blood: horns, embers under the skin, and three skills made for tearing.',
     kit: {
-      q: { key: 'Q', name: 'Hellcleave', type: 'arc', icon: 'hellcleave', fx: 'hellcleave', unlock: 1, cd: 3.5, range: 6, angle: 2.6, crescent: 9, dmg: ad(2.6, 30, 9),
+      q: { key: 'Q', name: 'Hellcleave', type: 'arc', icon: 'hellcleave', fx: 'hellcleave', unlock: 1, cd: 3.5, range: 6.5, angle: 2.8, crescent: 9, dmg: ad(2.1, 24, 7),
         desc: 'A cleave of hellfire 6 m wide in front of you, and its crescent flies on 9 m, cutting everything in its path. Feeds a Whirlwind that is spinning, as Bloodletter does.', feeds: true },
-      w: { key: 'W', name: 'Inferno', type: 'spin', icon: 'inferno', fx2: 'inferno', unlock: 2, cd: 8, radius: 5.6, duration: 4, tick: 0.5, tickMult: 0.3, interrupt: true, crescents: true, dmg: ad(1.3, 18, 6),
+      w: { key: 'W', name: 'Inferno', type: 'spin', icon: 'inferno', fx2: 'inferno', unlock: 2, cd: 8, radius: 5.6, duration: 4, tick: 0.5, tickMult: 0.25, interrupt: true, crescents: true, dmg: ad(1.2, 16, 5),
         desc: 'A Whirlwind of fire, 5.6 m, for 4 seconds, that you can run with; every beat throws a red crescent at the nearest enemy.' },
       e: { key: 'E', name: 'Demon Leap', type: 'leap', icon: 'demon_leap', fx2: 'demonleap', unlock: 3, cd: 6, range: 9, radius: 4.5, duration: 0.42, stun: 0.6, dmg: ad(2.2, 28, 8),
         desc: 'Leap 9 m and come down like a falling star: everything within 4.5 m is hit and stunned for a moment (bosses stagger).' },
@@ -66,7 +68,7 @@ export const FORMS = {
   },
   // ------------------------------------------------------------------- Archer
   sharpshooter: {
-    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12,
+    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, // (opened by Wyrmmarks, not by R)
     blurb: 'Three Wyrmmarks on one enemy wake the dragon: her shots go to one target, and she can pour dragonfire.',
     kit: {
       q: { key: 'Q', name: 'Wyrmfang', type: 'shot', icon: 'wyrmfang', fx: 'wyrmfang', unlock: 1, cd: 2.2, range: 17, speed: 62, sureCrit: false, dmg: ad(3.1, 36, 11),
@@ -109,7 +111,7 @@ export const FORMS = {
     name: 'Umbral', look: 'form_shadowdancer', dur: 10,
     blurb: 'Out of the Verdict she stays half in the shadow: kunai by the handful, and every shadow throws with her.',
     kit: {
-      q: { key: 'Q', name: 'Kunai Storm', type: 'fan', icon: 'kunai_storm', fx: 'kunaistorm', unlock: 1, cd: 1.6, range: 16, count: 5, spread: 0.55, speed: 40, radius: 0.55, seek: 8, shadows: true, kunai: true, dmg: ad(1.0, 11, 4),
+      q: { key: 'Q', name: 'Kunai Storm', type: 'fan', icon: 'kunai_storm', fx: 'kunaistorm', unlock: 1, cd: 1.6, range: 16, count: 5, spread: 0.55, speed: 40, radius: 0.55, seek: 8, shadows: true, kunai: true, dmg: ad(0.6, 7, 2.5),
         desc: 'Throw 5 starglass kunai in a narrow fan toward the enemy nearest your cursor; every shadow throws 5 too.' },
       r: { key: 'R', name: 'Eclipse', type: 'nova2', icon: 'eclipse', fx: 'eclipse', unlock: 6, cd: 1, radius: 5.5, finale: true, fromShadows: true, dmg: ad(4.2, 60, 15),
         desc: 'You and every shadow burst at once, hitting everything within 5.5 m of each. Ends the Umbral.' },
@@ -120,7 +122,7 @@ export const FORMS = {
     name: 'Phoenix', look: 'form_pyromancer', dur: 12, ms: 0.3,
     blurb: 'Reborn in fire: wings of flame, 30% faster, and four skills that set the world alight.',
     kit: {
-      q: { key: 'Q', name: 'Sunfeathers', type: 'fan', icon: 'sunfeathers', fx: 'feathers', unlock: 1, cd: 1.5, range: 15, count: 5, spread: 0.9, speed: 46, radius: 0.7, burn: 2, dmg: ad(1.4, 16, 5),
+      q: { key: 'Q', name: 'Sunfeathers', type: 'fan', icon: 'sunfeathers', fx: 'feathers', unlock: 1, cd: 1.5, range: 15, count: 5, spread: 0.9, speed: 46, radius: 0.7, burn: 2, dmg: ad(0.5, 6, 2), // each
         desc: 'Loose a fan of 5 burning feathers toward your cursor; each sets 2 burns.' },
       w: { key: 'W', name: 'Skyfall Dive', type: 'leap', icon: 'phoenix_dive', fx2: 'phoenixdive', unlock: 2, cd: 5, range: 11, radius: 5.2, duration: 0.4, burnLand: 4, dmg: ad(3.2, 40, 12),
         desc: 'Dive 11 m onto your cursor and burst on landing: everything within 5.2 m is hit and gets 4 burns.' },
@@ -136,7 +138,7 @@ export const FORMS = {
     kit: {
       q: { key: 'Q', name: 'Rime Slash', type: 'combo', icon: 'rime_slash', unlock: 1, cd: 3, step: 0.38, reset: 1.8, frost: 1, deflect: true,
         steps: [{ range: 4.6, angle: 2.3, fx: 'rime1' }, { range: 4.6, angle: 2.3, fx: 'rime2' }, { range: 8, angle: 0.5, fx: 'rime3', mult: 1.6 }],
-        dmg: ad(1.8, 20, 7),
+        dmg: ad(1.0, 12, 4),
         desc: 'A string of three: two wide slashes (4.6 m), then a long thrust (8 m, 60% more); press again for each. Every slash gives 1 Hoarfrost and turns back the shots it touches.' },
       w: { key: 'W', name: 'Snowfall Waltz', type: 'dash', icon: 'snow_waltz', fx2: 'waltz', unlock: 2, cd: 5, range: 7.5, minRange: 3, duration: 0.34, width: 3.2, frost: 2, deflect: true, dmg: ad(2.3, 26, 8),
         desc: 'A spinning dash 7.5 m through your enemies, cutting all you pass (2 Hoarfrost) and turning back every shot on the way.' },
@@ -158,6 +160,7 @@ export const formMethods = {
     const F = FORMS[spec];
     if (!F || p.dead || p.possess || this.trial === 'locked') return false;
     if (p.form) return false;
+    if (p.formRestT > 0 && F.dur !== Infinity) return false; // (resting after the last one)
     const dur = F.dur + (F.dur === Infinity ? 0 : this.mods.formTime || 0); // (Chain Kill, Second Sun, Heart of Frostfall)
     p.form = { id: spec, t: dur, dur, saved: { ...p.cd }, at: this.time, rCd };
     // the form's skills come back where they were left (less the time since), so going in and out gains nothing
@@ -185,6 +188,12 @@ export const formMethods = {
       p.cd[k] = Math.max(0, (sv[k] || 0) - gone);
     }
     if (p.form.rCd > 0) p.cd.r = Math.max(p.cd.r || 0, p.form.rCd);
+    if (F && F.dur !== Infinity) {
+      // the rest: R (what opens most forms) waits, and nothing else can open it meanwhile
+      const rest = Math.max(0, (F.rest ?? FORM.rest) - (this.mods.formRest || 0));
+      p.formRestT = rest;
+      if (F.viaR !== false) p.cd.r = Math.max(p.cd.r || 0, rest);
+    }
     p.form = null;
     p.combo = null;
     p.hold = null;
@@ -197,6 +206,7 @@ export const formMethods = {
     const p = this.player;
     if (p.hideT > 0) p.hideT = Math.max(0, p.hideT - dt);
     if (p.primeT > 0) p.primeT = Math.max(0, p.primeT - dt);
+    if (p.formRestT > 0) p.formRestT = Math.max(0, p.formRestT - dt);
     if (p.spec === 'shadowdancer') p.veilT = Math.max(p.veilT || 0, 0.1); // (1.14) the shadows always copy you (Veilstep is gone)
     if (p.spec === 'berserker') {
       // the Crimson Fiend is Crimson Oath: on with it, off with it
@@ -350,7 +360,7 @@ export const formMethods = {
   /** (Sharpshooter) a Wyrmmark on an enemy; at three the dragon wakes (Dragonsight). */
   addWyrmmark(e, n) {
     const p = this.player;
-    if (this.player.spec !== 'sharpshooter' || p.form || e.dead) return;
+    if (this.player.spec !== 'sharpshooter' || p.form || e.dead || p.formRestT > 0) return; // (no marks while the dragon rests)
     const pid = this.cur.pid;
     const w = e.wyrm && e.wyrm.pid === pid && e.wyrm.t > this.time ? e.wyrm : { pid, n: 0, t: 0 };
     w.n = Math.min(FORM.wyrmMarks, w.n + n);
@@ -416,6 +426,7 @@ export const formMethods = {
       // the line burns: a row of small fire zones along it, each adding burns
       const segs = [];
       for (let i = 1; i < h.pts.length; i++) segs.push([h.pts[i - 1].x, h.pts[i - 1].z, h.pts[i].x, h.pts[i].z]);
+      this.zones = this.zones.filter((z) => !(z.line && z.slot === h.slot && (z.pid ?? this.cur.pid) === this.cur.pid)); // one line of yours burns at a time
       this.zones.push({ x: h.pts[0].x, z: h.pts[0].z, radius: 0, segs, width: h.width || def.width, left: def.life, dur: def.life, next: 0, tick: def.tick, dmg: h.dmg, burn: def.burn, exact: true, slow: 0.25, slowDur: 1, slot: h.slot, fire: true, line: true });
       this.emit('fireLine', { pts: h.pts, life: def.life, width: h.width || def.width });
     }
@@ -553,6 +564,7 @@ export const formMethods = {
         p.moveTarget = null;
         p.hideT = Math.max(p.hideT || 0, 0.15);
         if (def.trailFire) {
+          this.zones = this.zones.filter((zz) => !(zz.line && zz.slot === slot && (zz.pid ?? this.cur.pid) === this.cur.pid)); // one trail at a time
           this.zones.push({ x: fx, z: fz, radius: 0, segs: [[fx, fz, to.x, to.z]], width: def.trailFire.width || 1.6, left: def.trailFire.life, dur: def.trailFire.life, next: 0, tick: 0.5, dmg: dmg, burn: def.trailFire.burn || 2, exact: true, slow: 0, slowDur: 0, slot, fire: true, line: true });
           this.emit('fireLine', { pts: [{ x: fx, z: fz }, { x: to.x, z: to.z }], life: def.trailFire.life, width: def.trailFire.width || 1.6 });
         }

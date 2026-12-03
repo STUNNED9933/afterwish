@@ -2,6 +2,7 @@
 // Change a value, run `npm run build`, refresh the page.
 
 export const CONFIG = {
+  BOSS_14: { hp: 1.3, dmg: 1.12 }, // (1.14) bosses below the Nightmare tier: more health, a little more bite (see spawnEnemy)
   // (0.61) Sharing a map: for each hero beyond the first in the same copy, enemies come back this much
   // faster (so each can farm a stretch of it), and a boss has this much more health and poise (still
   // faster to kill together: two heroes deal twice as much against 1.7 times the health)

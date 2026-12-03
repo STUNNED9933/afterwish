@@ -25,7 +25,7 @@ import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult } from './defs.js';
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
-import { classPower } from './balance.js';
+import { classPower, eternalShare } from './balance.js';
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
 import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS } from './surprises.js';
@@ -1688,7 +1688,7 @@ export class World {
     const rank = 1 + CONFIG.RANK_DAMAGE * (p.ranks[slot] - 1);
     const mods = m[slot + 'Dmg'];
     const over = this.overflowMult(slot);
-    const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level);
+    const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped)); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
     const cdRank = 1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, p.ranks[slot]) - 1); // (1.8) Beyond ranks are damage only
@@ -3957,7 +3957,7 @@ export class World {
         if (sp.crescents) {
           // (1.14) a fed or primed spin (or Inferno) throws a red crescent at the nearest enemy every beat
           const t = this.enemyNear(p.x, p.z, 12, 12);
-          if (t) this.shot2(p, dAtan2(t.z - p.z, t.x - p.x), { speed: 34, radius: 1.3, range: 10, fx: 'crescent', pierce: 99 }, sp.dmg * 1.2, sp.slot, {});
+          if (t) this.shot2(p, dAtan2(t.z - p.z, t.x - p.x), { speed: 34, radius: 1.3, range: 10, fx: 'crescent', pierce: 99 }, sp.dmg * 0.6, sp.slot, {});
         }
         sp.first = false;
         sp.left--;
@@ -11815,6 +11815,13 @@ export class World {
       scale.hp *= 1 + 0.33 * ng;
       scale.dmg *= 1 + 0.2 * ng;
     }
+    if (def.boss && this.mode === 'explore' && !this.trial && level <= 100 && !(this.map && MAPS[this.map.id] && (MAPS[this.map.id].lacuna || MAPS[this.map.id].caelum))) {
+      // (1.14) the new kits hit harder and dodge more (forms, untouchable moments): the road's bosses stand up to them,
+      // with more health below the Nightmare tier (the Nightmare sets its own from the hero's damage) and a little more
+      // bite everywhere (so the Nightmare is still five times tier V)
+      if (this.worldTier() < NIGHTMARE_TIER) scale.hp *= CONFIG.BOSS_14.hp;
+      scale.dmg *= CONFIG.BOSS_14.dmg;
+    }
     if (!at) {
       // Arena: later waves hit harder and last longer whatever the level, and pay less EXP.
       scale.hp *= 1 + CONFIG.ARENA_WAVE_HP * (this.wave.n - 1);
@@ -12534,7 +12541,7 @@ export class World {
       if (!p.possess) {
         // (0.92) the Seraph's blows are its own, whatever hero is in it
         dmg *= this.gapScale(e.level).dealt;
-        dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level); // class power (0.51, balance.js)
+        dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped)); // class power (0.51, balance.js; 1.14: and the Eternal endgame)
       }
       if (this.mods.farShot > 0 && !opts.dot) {
         // Long Watch (Sharpshooter): the further the target, the harder the hit.

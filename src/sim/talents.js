@@ -35,7 +35,7 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Bloodletter', type: 'feed', icon: 'bloodletter', unlock: 1, cd: 6, range: 3.6, angle: 2.2, feed: { add: 1.5, max: 6, mult: 0.5 },
+        key: 'Q', name: 'Bloodletter', type: 'feed', icon: 'bloodletter', unlock: 1, cd: 4, range: 4, angle: 2.6, feed: { add: 1.5, max: 6, mult: 0.5 },
         dmg: (s, lvl) => 1.9 * s.ad + 16 + 6 * lvl,
         desc: 'A red cleave in front of you that feeds Whirlwind. Pressed while you spin: the spin lasts 1.5 seconds longer (up to 6 more in all), deals 50% more, and throws a red crescent at the nearest enemy on every beat. Pressed first: the next Whirlwind within 4 seconds starts that way. Two presses a spin, no more.',
       },
@@ -239,8 +239,8 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Searing Chain', type: 'chain', icon: 'searing_chain', unlock: 1, cd: 2.6, range: 15, bounces: 4, bounceRange: 8, perStack: 0.006, // (its 2 burns: Everything Burns, as Fire Bolt's were)
-        dmg: (s, lvl) => 1.55 * s.ad + 16 + 6 * lvl,
+        key: 'Q', name: 'Searing Chain', type: 'chain', icon: 'searing_chain', unlock: 1, cd: 3.2, range: 15, bounces: 4, bounceRange: 8, perStack: 0.006, // (its 2 burns: Everything Burns, as Fire Bolt's were)
+        dmg: (s, lvl) => 1.35 * s.ad + 14 + 5 * lvl,
         desc: 'No aiming needed: a lash of fire leaps from you to the enemy nearest your cursor (or nearest you), then on to 4 more within 8 m, burning ones first. Each hit sets 2 burns, and deals 0.6% more for every burn already on it (up to 36% more).',
       },
       w: {
@@ -278,7 +278,7 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Frost Lance', type: 'lance', icon: 'frost_lance', fx: 'frostlance', unlock: 1, cd: 2.4, range: 18, width: 1.7, frost: 2,
+        key: 'Q', name: 'Frost Lance', type: 'lance', icon: 'frost_lance', fx: 'frostlance', unlock: 1, cd: 2.8, range: 18, width: 1.7, frost: 2,
         dmg: (s, lvl) => 1.55 * s.ad + 16 + 6 * lvl,
         desc: 'A lance of ice, there at once, through everything in an 18 m line: each enemy takes 2 Hoarfrost.',
       },

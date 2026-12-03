@@ -7025,6 +7025,15 @@ function start(hot = {}) {
       case 'requiemCut':
         if (ev.last) sfx.impact(); else sfx.hit(true);
         break;
+      case 'whiteoutCut': // (1.16.13)
+        if (ev.last) sfx.impact(); else { sfx.swing(); sfx.hit(true); }
+        break;
+      case 'whiteoutFull':
+        if (!ev.ally) { sfx.ping && sfx.ping(); hintOnce('whiteout', 'Whiteout is full: press R to end the Frostblade in ten cuts.', 6); }
+        break;
+      case 'whiteoutEmpty':
+        if (!ev.ally) { sfx.denied(); hud.float(renderer, ev.x, 3.0, ev.z, `Whiteout ${ev.meter}%`, 'word warn'); }
+        break;
       case 'galeFull':
         sfx.ping && sfx.ping();
         break;

@@ -63,7 +63,7 @@ export const FORMS = {
         steps: [{ range: 10.5, angle: 2.4, fx: 'aegis1' }, { range: 11.5, angle: 1.9, fx: 'aegis2', mult: 1.35 }, { range: 13.5, angle: 1.05, fx: 'aegis3', mult: 2.1 }], // (1.16.2) further than the Cleave's 9 m
         sweet: { from: 0.65, mult: 0.6 },
         dmg: ad(3.0, 36, 11),
-        desc: 'Three blows, Q after Q, each reaching further than Cleave: a rising sweep (10.5 m), a shield-edge cut (11.5 m), then a great overhead blow that lands far ahead (13.5 m); the last two hit 35% and 110% harder. Each strikes harder at the end of its reach: enemies in the outer third take 60% more (the sweet spot, shown in gold on the ground while you are the Aegis). The cooldown runs from the first blow; each next blow is ready a third of the way through it. Normal enemies are stunned for a moment, bosses stagger.' },
+        desc: 'Three blows, Q after Q, each reaching further than Cleave: a rising sweep (10.5 m), a shield-edge cut (11.5 m), then a great overhead blow that lands far ahead (13.5 m); the last two hit 35% and 110% harder. Each strikes harder at the end of its reach: enemies in the outer third take 60% more (the sweet spot, shown in gold on the ground while you are the Aegis), and only there does it stun for a moment (bosses stagger). The cooldown runs from the first blow; each next blow is ready a third of the way through it.' },
       e: { key: 'E', name: 'Aegis Charge', type: 'dash', icon: 'aegis_charge', fx2: 'aegischarge', unlock: 3, cd: 1, range: 9, minRange: 3, duration: 0.26, width: 2.6, stunAll: 1, dmg: ad(1.9, 24, 7),
         desc: 'Charge 9 m behind your shield, hitting everything you run through and stunning it for 1 second, bosses too. Nothing can hit you mid-charge. 1 second cooldown.' },
       r: { key: 'R', name: 'Judgment', type: 'nova2', icon: 'judgment', fx: 'judgment', unlock: 6, cd: 1, radius: 8.5, stun: 1.2, finale: true, dmg: ad(6.5, 90, 22),
@@ -145,18 +145,22 @@ export const FORMS = {
   },
   frostbinder: {
     name: 'Frostblade', look: 'form_frostbinder', dur: 15, weapon: 'icesword', basic: { range: 3.2, mult: 1.7, deflect: 3.4 },
-    blurb: 'Winter in the hand: a sword of ice, a dance of slashes that reach far, ice doubles that dance with you, and at the end, winter called down on everything near.',
+    // (1.16.13) her guard is on Space (in place of the parry), and every blow she lands fills Whiteout (R)
+    guard: { stance: 1.5, cd: 4, radius: 5, frost: 3, gap: 0.25, dmg: ad(4.2, 50, 15) },
+    whiteout: { max: 100, basic: 5, skill: 10, rate: 25, slashes: 10, gap: 0.5, reach: 30, len: 10, width: 2.8 },
+    blurb: 'Winter in the hand: a sword of ice, a dance of slashes that reach far, ice doubles that dance with you, a guard on Space that answers every blow, and when Whiteout is full, ten blinding cuts from enemy to enemy to end it.',
     kit: {
       q: { key: 'Q', name: 'Rime Slash', type: 'combo', icon: 'rime_slash', unlock: 1, cd: 3, step: 0.3, reset: 2, frost: 1, deflect: true,
         steps: [{ range: 9, angle: 2.6, fx: 'rime1' }, { range: 10, angle: 2.2, fx: 'rime2', mult: 1.2 }, { range: 15, angle: 0.9, fx: 'rime3', mult: 1.8 }], // (1.16.6) far longer and wider, each its own
         dmg: ad(1.0, 12, 4),
         desc: 'A string of three, Q after Q: a wide crescent (9 m), a rising cross-cut (10 m, 20% more), then a lunge that drives a road of ice spikes 15 m ahead (80% more). Every slash gives 1 Hoarfrost and turns back the shots it touches.' },
-      w: { key: 'W', name: 'Snowfall Waltz', type: 'dash', icon: 'snow_waltz', fx2: 'waltz', unlock: 2, cd: 5, range: 14, minRange: 3, duration: 0.26, width: 3.4, frost: 2, deflect: true, doubles: { n: 2, spread: 0.45 }, dmg: ad(2.3, 26, 8),
+      // (1.16.13) Absolute Zero moved down from R: quicker (0.2 s) and closer (12 m), and the form goes on after it
+      w: { key: 'W', name: 'Absolute Zero', type: 'zero', icon: 'absolute_zero', fx: 'zero2', unlock: 2, cd: 8, radius: 12, delay: 0.2, shatter: true, frost: 3, dmg: ad(3.4, 40, 12),
+        desc: 'Raise the sword and call winter down: a breath (0.2 s), then everything within 12 m is struck by ice from the sky, gets 3 Hoarfrost and Shatters at once.' },
+      e: { key: 'E', name: 'Snowfall Waltz', type: 'dash', icon: 'snow_waltz', fx2: 'waltz', unlock: 3, cd: 5, range: 14, minRange: 3, duration: 0.26, width: 3.4, frost: 2, deflect: true, doubles: { n: 2, spread: 0.45 }, dmg: ad(2.3, 26, 8),
         desc: 'A spinning dash 14 m through your enemies, cutting all you pass (2 Hoarfrost) and turning back every shot on the way; two ice doubles of you dance out beside you and do the same.' },
-      e: { key: 'E', name: 'Moonlit Riposte', type: 'riposte', icon: 'riposte', fx: 'riposte', unlock: 3, cd: 6, stance: 0.9, radius: 5, frost: 3, dmg: ad(4.2, 50, 15),
-        desc: 'Take a guard for 0.9 s: shots that meet it fly back, and the first blow that would land is answered by a freezing counter-slash round you (5 m, 3 Hoarfrost). Nothing hurts you while you guard.' },
-      r: { key: 'R', name: 'Absolute Zero', type: 'zero', icon: 'absolute_zero', fx: 'zero2', unlock: 6, cd: 1, radius: 34, delay: 1.1, shatter: true, finale: true, frost: 3, dmg: ad(7, 90, 22),
-        desc: 'Raise the sword and call winter down: for a moment the world holds still, then everything within 34 m is struck by ice from the sky, gets 3 Hoarfrost and Shatters at once. Ends the Frostblade.' },
+      r: { key: 'R', name: 'Whiteout', type: 'whiteout', icon: 'whiteout', fx: 'whiteout', unlock: 6, cd: 1, finale: true, dmg: ad(5.5, 64, 18),
+        desc: 'Every blow you land as the Frostblade fills Whiteout. Full, R: for 5 seconds you vanish into the snow and flash from enemy to enemy (bosses first, round to a new side when it is the same one), ten long downward cuts that each run 10 m through all in their way. Nothing touches you meanwhile. Ends the Frostblade.' },
     },
   },
 };
@@ -229,6 +233,9 @@ export const formMethods = {
     p.form = null;
     p.combo = null;
     p.hold = null;
+    p.whiteout = null; // (1.16.13)
+    if (p.guard && p.guard.renew) { p.guard = null; p.guardT = 0; } // (the Space guard is the Frostblade's alone)
+    if (spec === 'frostbinder') p.parryCd = Math.min(p.parryCd || 0, this.parry.cooldown); // (and the parry is back at once)
     this.recalcMods();
     this.recalcStats();
     this.emit('formOff', { spec, x: p.x, z: p.z, why });
@@ -264,6 +271,8 @@ export const formMethods = {
     }
     if (p.form && p.form.id === 'windrunner') this.stepWind(dt);
     if (p.form && p.form.id === 'pyromancer') this.stepFeathers(dt);
+    if (p.form && p.form.id === 'frostbinder') p.form.wBudget = Math.min(FORMS.frostbinder.whiteout.rate, (p.form.wBudget ?? FORMS.frostbinder.whiteout.rate) + FORMS.frostbinder.whiteout.rate * dt); // (1.16.13) Whiteout fills no faster than this
+    if (p.whiteout) this.stepWhiteout(dt);
     if (p.hold) this.stepHold(dt);
     if (p.requiem) this.stepRequiem(dt);
     if (p.verdict) this.stepVerdict(dt);
@@ -321,7 +330,9 @@ export const formMethods = {
       // (1.16) a sweet spot: the outer part of the swing hits harder
       const sweet = def.sweet && dist(e.x, e.z, x, z) - e.radius * 0.5 >= range * def.sweet.from;
       if (sweet) this.emit('sweetSpot', { id: e.id, x: e.x, z: e.z });
-      this.applyHit2(e, dmg * (opts.mult || 1) * (sweet ? 1 + def.sweet.mult : 1), slot, def, x, z);
+      // (1.16.13) a skill with a sweet spot stuns (bosses stagger) only with it
+      const hd = def.sweet && def.stun > 0 && !sweet ? Object.assign({}, def, { stun: 0 }) : def;
+      this.applyHit2(e, dmg * (opts.mult || 1) * (sweet ? 1 + def.sweet.mult : 1), slot, hd, x, z);
     }
     return hit;
   },
@@ -586,7 +597,7 @@ export const formMethods = {
     r.next -= dt;
     p.hideT = Math.max(p.hideT || 0, 0.3);
     p.attackCd = Math.max(p.attackCd, 0.2);
-    p.moveTarget = null;
+    // (1.16.13) no longer held still: she can move and reposition in the shadow
     const t = this.enemyById(r.id);
     if (!t || t.dead || r.n >= r.max) {
       if (r.next > 0 && r.n < r.max && t && !t.dead) return;
@@ -622,7 +633,7 @@ export const formMethods = {
     v.next -= dt;
     p.hideT = Math.max(p.hideT || 0, 0.3);
     p.attackCd = Math.max(p.attackCd, 0.2);
-    p.moveTarget = null;
+    // (1.16.13) no longer held still: she can move and reposition in the shadow
     const t = this.enemyById(v.id);
     if (!t || t.dead || v.t <= 0) return this.endVerdict(t);
     if (v.next > 0) return;
@@ -773,6 +784,18 @@ export const formMethods = {
         if (!this.recasting) this.delayed.push({ t: 0.35, kind: 'formEnd', pid: this.cur.pid });
         return true;
       }
+      case 'whiteout': {
+        // (1.16.13) Whiteout: only when full; then ten cuts from enemy to enemy (stepWhiteout), and the form ends
+        const F = p.form, W = FORMS.frostbinder.whiteout;
+        if (!F || (F.meter || 0) < W.max) { this.emit('whiteoutEmpty', { x: p.x, z: p.z, meter: Math.floor(F ? F.meter || 0 : 0) }); p.cd[slot] = 0; return true; }
+        F.meter = 0;
+        p.whiteout = { n: 0, max: W.slashes, next: 0.15, dmg };
+        p.hideT = Math.max(p.hideT || 0, 0.4);
+        p.guardT = 0;
+        p.guard = null;
+        this.emit('cast', { slot, fx: def.fx || 'whiteout', x: p.x, z: p.z, noMove: true });
+        return true;
+      }
       case 'zero': {
         // (1.16.6) Absolute Zero: a held breath, then ice from the sky on everything near
         p.castLock = def.delay + 0.2;
@@ -833,7 +856,7 @@ export const formMethods = {
           return best;
         };
         const skip = new Set();
-        const oath = this.oathOf && this.oathOf();
+        const oath = this.perkOf && this.perkOf(); // (1.16.13: the Blood Pact's too)
         const bounces = def.bounces + (m.qBounces || 0) + (oath && oath.chain ? oath.chain : 0);
         const cdmg = dmg * (oath && oath.chain ? oath.mult : 1);
         const burn = Math.max(def.burn || 0, (m.chainBurn || 0) - 2); // (Everything Burns already sets 2; Second Sun and its kin set more)
@@ -909,7 +932,7 @@ export const formMethods = {
       case 'lance': {
         p.facing = a;
         p.castLock = 0.12;
-        const oath = this.oathOf && this.oathOf();
+        const oath = this.perkOf && this.perkOf(); // (1.16.13: the Blood Pact's too)
         const lw = def.width * (m[slot + 'Radius'] || 1) * (oath && oath.lanceW ? oath.lanceW : 1);
         const ldmg = dmg * (oath && oath.lanceW ? oath.mult : 1);
         const ldef = (m.qFrost || 0) > (def.frost || 0) ? Object.assign({}, def, { frost: m.qFrost }) : def; // (Rimecaller)
@@ -1079,14 +1102,131 @@ export const formMethods = {
       this.emit('spinPrimed', { x: p.x, z: p.z });
     }
   },
+  /** (1.16.13) The Frostblade's guard, on Space in place of the parry: 1.5 s, answering every blow. */
+  formGuard() {
+    const p = this.player;
+    const G = FORMS.frostbinder.guard;
+    if (p.whiteout || p.castLock > 0.15) return;
+    if (p.parryCd > 0) { this.emit('parryNotReady'); return; }
+    const rank = p.ranks.e || 1;
+    const dmg = G.dmg(p.stats, p.level) * (this.mods.eDmg ?? 1) * (1 + CONFIG.RANK_DAMAGE * (rank - 1));
+    p.guardT = G.stance;
+    p.guard = { slot: 'e', dmg, radius: G.radius, frost: G.frost, renew: G.stance, gap: G.gap, def: { frost: G.frost } };
+    p.parryCd = G.cd;
+    p.castLock = 0.1;
+    this.deflectAround(p.x, p.z, 3);
+    this.emit('cast', { slot: 'e', fx: 'riposte', x: p.x, z: p.z, dir: p.facing, dur: G.stance, guard: true });
+  },
+  /** (1.16.13) A blow landed as the Frostblade: Whiteout fills (once a swing or a skill, however many it hits). */
+  whiteoutGain(src) {
+    const p = this.player;
+    const F = p.form;
+    if (!F || F.id !== 'frostbinder' || p.whiteout) return;
+    const W = FORMS.frostbinder.whiteout;
+    const key = this.ticks + ':' + src;
+    if (F.wKey === key) return;
+    F.wKey = key;
+    const add = Math.min(src === 'basic' ? W.basic : W.skill, F.wBudget ?? W.rate);
+    if (!(add > 0)) return;
+    F.wBudget = (F.wBudget ?? W.rate) - add;
+    const was = F.meter || 0;
+    F.meter = Math.min(W.max, was + add);
+    if (was < W.max && F.meter >= W.max) this.emit('whiteoutFull', { x: p.x, z: p.z });
+  },
+  /** The cuts' line: from beside `t`, along the way that runs through the most of them (a new side if `t` again). */
+  whiteoutLine(t, W, lastId, lastA) {
+    let best = null;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU + (t.id % 7) * 0.13;
+      if (t.id === lastId && lastA != null && angGap(a, lastA) < Math.PI / 2) continue; // round to another side
+      const back = t.radius + 1.6;
+      const sx = t.x - dCos(a) * back, sz = t.z - dSin(a) * back;
+      let n = 0;
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn') continue;
+        const rx = e.x - sx, rz = e.z - sz;
+        const along = rx * dCos(a) + rz * dSin(a);
+        if (along < -e.radius || along > W.len + e.radius) continue;
+        if (Math.abs(rz * dCos(a) - rx * dSin(a)) > W.width / 2 + e.radius) continue;
+        n += e.def.boss ? 3 : 1;
+      }
+      if (!best || n > best.n) best = { a, sx, sz, n };
+    }
+    return best;
+  },
+  stepWhiteout(dt) {
+    const p = this.player;
+    const v = p.whiteout;
+    const W = FORMS.frostbinder.whiteout;
+    v.next -= dt;
+    p.hideT = Math.max(p.hideT || 0, 0.3);
+    p.attackCd = Math.max(p.attackCd, 0.2);
+    p.castLock = Math.max(p.castLock, 0.2);
+    p.moveTarget = null;
+    if (p.form) p.form.t = Math.max(p.form.t, 1); // (the form waits for the last cut)
+    if (v.next > 0) return;
+    if (v.n >= v.max || p.dead) return this.endWhiteout();
+    v.next = W.gap;
+    const live = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !(e.def.dummy && e.state === 'gone') && dist(e.x, e.z, p.x, p.z) <= W.reach + e.radius);
+    if (!live.length) {
+      v.idle = (v.idle || 0) + W.gap;
+      if (v.idle >= 1) return this.endWhiteout();
+      return;
+    }
+    v.idle = 0;
+    // bosses first; otherwise the one whose cut runs through the most
+    const bosses = live.filter((e) => e.def.boss);
+    let pick = null;
+    for (const t of bosses.length ? bosses : live) {
+      const l = this.whiteoutLine(t, W, v.lastId, v.lastA);
+      if (l && (!pick || l.n > pick.l.n || (l.n === pick.l.n && t.id !== v.lastId && pick.t.id === v.lastId))) pick = { t, l };
+    }
+    if (!pick) return;
+    const { t, l } = pick;
+    const from = { x: p.x, z: p.z };
+    const to = this.clampToArena(l.sx, l.sz, p.radius);
+    p.x = p.px = to.x;
+    p.z = p.pz = to.z;
+    p.facing = l.a;
+    v.n++;
+    v.lastId = t.id;
+    v.lastA = l.a;
+    const ex = to.x + dCos(l.a) * W.len, ez = to.z + dSin(l.a) * W.len;
+    const def = Object.assign({}, this.kit.r, { frost: 2 });
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn') continue;
+      const rx = e.x - to.x, rz = e.z - to.z;
+      const along = rx * dCos(l.a) + rz * dSin(l.a);
+      if (along < -e.radius || along > W.len + e.radius) continue;
+      if (Math.abs(rz * dCos(l.a) - rx * dSin(l.a)) > W.width / 2 + e.radius) continue;
+      if (this.mods.frostMax > 0) this.addFrost(e, 2);
+      this.applyHit2(e, v.dmg, 'r', def, to.x, to.z);
+    }
+    this.emit('whiteoutCut', { fx: from.x, fz: from.z, x: to.x, z: to.z, ex: Math.round(ex * 10) / 10, ez: Math.round(ez * 10) / 10, dir: l.a, len: W.len, n: v.n, last: v.n >= v.max });
+  },
+  endWhiteout() {
+    const p = this.player;
+    p.whiteout = null;
+    p.hideT = 0.35;
+    p.castLock = 0;
+    if (p.form) this.leaveForm('finale');
+  },
   /** A blow aimed at a guarding Frostblade: answered. */
   riposteAnswer() {
     const p = this.player;
     const g = p.guard;
     if (!g || !(p.guardT > 0)) return false;
-    p.guardT = 0;
-    p.guard = null;
-    p.hideT = Math.max(p.hideT || 0, 0.4);
+    if (g.renew) {
+      // (1.16.13) the Space guard holds: each blow it meets starts it over, and blows in a flurry are turned aside
+      // without a fresh counter for each
+      p.guardT = g.renew;
+      if (this.time - (g.at ?? -9) < g.gap) return true;
+      g.at = this.time;
+    } else {
+      p.guardT = 0;
+      p.guard = null;
+      p.hideT = Math.max(p.hideT || 0, 0.4);
+    }
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn' || dist(e.x, e.z, p.x, p.z) > g.radius + e.radius) continue;
       this.applyHit2(e, g.dmg, g.slot, g.def, p.x, p.z);
@@ -1123,7 +1263,7 @@ export function runDelayed2(w, d) {
       hit.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
     }
     w.emit('zeroFall', { x: d.x, z: d.z, radius: d.r, pts: hit.slice(0, 40) });
-    if (p.form) w.leaveForm('finale');
+    if (p.form && def.finale) w.leaveForm('finale'); // (1.16.13: not as a W)
     return true;
   }
   if (d.kind === 'wave') {

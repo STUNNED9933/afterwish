@@ -50,7 +50,7 @@ function bot(w, near, nd, ranged) {
   if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
   if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150) w.command({ type: 'cast', slot: 'r', x: near.x, z: near.z }); // (1.14) the storm when the Gale is full
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
-  if (near && nd < (ranged ? 12 : 6)) for (const k of ['w', 'q', 'r', 'e']) if (p.cd[k] <= 0 && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; }
+  if (near && nd < (ranged ? 12 : 6)) for (const k of ['w', 'q', 'r', 'e']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; }
 }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }
 function single(cls, spec) {

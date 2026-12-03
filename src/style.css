@@ -2417,12 +2417,14 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 #abilities.formed .slot { box-shadow: 0 0 0 1px var(--form-c), 0 0 12px -2px var(--form-c); }
 .slot.gale::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--gale) * 100%); background: linear-gradient(0deg, rgba(120, 255, 200, 0.35), rgba(120, 255, 200, 0.05)); pointer-events: none; border-radius: inherit; }
 .slot.gale-full { box-shadow: 0 0 0 1px #c8ffe8, 0 0 14px #6affc8; animation: galePulse 1.2s ease-in-out infinite; }
+.slot.gale.frosty::after { background: linear-gradient(0deg, rgba(190, 235, 255, 0.45), rgba(190, 235, 255, 0.06)); } /* (1.16.13) Whiteout */
+.slot.gale-full.frosty { box-shadow: 0 0 0 1px #ffffff, 0 0 14px #9ad8ff; }
 @keyframes galePulse { 50% { box-shadow: 0 0 0 1px #c8ffe8, 0 0 22px #6affc8; } }
 img.skill-art { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; pointer-events: none; }
 #abilities { position: relative; } /* (1.14) for the form bar */
 .slot img.skill-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* (1.14) the combo counter */
-#combo { position: fixed; right: 7%; top: 38%; pointer-events: none; text-align: right; z-index: 6; transition: opacity 0.35s; --c: #fff; --g: rgba(255, 200, 120, 0.55); }
+#combo { position: fixed; left: calc(50% + 120px); bottom: 150px; pointer-events: none; text-align: left; /* (1.16.13) by the hero, clear of the quest list and the boss's damage panel */ z-index: 6; transition: opacity 0.35s; --c: #fff; --g: rgba(255, 200, 120, 0.55); }
 #combo b { display: inline-block; font: 900 italic 52px/0.9 var(--title, system-ui); color: var(--c); text-shadow: 0 0 16px var(--g), 0 3px 4px rgba(0, 0, 0, 0.8); letter-spacing: -1px; }
 #combo span { display: block; font: 800 12px/1.4 var(--body, system-ui); letter-spacing: 5px; color: var(--c); opacity: 0.85; text-shadow: 0 1px 3px #000; }
 #combo i { display: block; font: 700 italic 13px/1.3 var(--body, system-ui); color: #ffd27a; text-shadow: 0 1px 3px #000; min-height: 1em; }

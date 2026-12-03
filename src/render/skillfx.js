@@ -285,6 +285,14 @@ export function skillFx(r, ev, world, an, fx) {
       V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffb040, size: 5, size1: 7, life: 0.25, always: true });
       shake(0.25);
       return true;
+    case 'whiteout': {
+      // (1.16.13) Whiteout: she is gone into a burst of snow and white light
+      V.emit({ x, y: 1.2, z, n: 1, frame: F.GLOW, color: 0xffffff, size: 5, size1: 9, life: 0.35, always: true });
+      V.emit({ x, y: 0.8, z, n: 40, frame: F.SNOW, color: 0xffffff, size: 0.35, life: 1.1, speed: 9, up: 4, drag: 2, swirl: 2, cx: x, cz: z });
+      V.ring({ x, z, r0: 0.5, r1: 7, color: 0xdff6ff, dur: 0.45, thick: 0.2 });
+      r.shake = Math.max(r.shake, 0.3);
+      return true;
+    }
     case 'zero2': {
       // (1.16.6) Absolute Zero, called: the sword raised in a column of cold light, a great circle of winter opening
       // round her, snow drawn up into the sky
@@ -534,6 +542,10 @@ export function skillEvent(r, ev, world) {
     case 'formOn':
       formBurst(r, ev, true);
       return true;
+    case 'borrowed':
+      // (1.16.13) the Blood Pact taken up: the same blood sigil as the Crimson Fiend's rises over you
+      if (ev.spec === 'berserker' && !ev.ally && r.hero) V.demon({ follow: () => r.hero && r.hero.group.position, img: r.demonImg || null });
+      return false;
     case 'formOff':
       formBurst(r, ev, false);
       return true;
@@ -544,6 +556,27 @@ export function skillEvent(r, ev, world) {
     case 'shadowRise':
       V.inkPool({ x: ev.x, z: ev.z, dur: 0.9, radius: 1.4 });
       V.emit({ x: ev.x, y: 1, z: ev.z, n: 20, frame: F.WISP, color: ev.kind === 'assassin' ? 0xc070ff : 0xb8c8ff, size: 0.6, life: 0.7, speed: 4, up: 4, stretch: 1.5 });
+      return true;
+    case 'whiteoutCut': {
+      // (1.16.13) a long downward cut of white light along its line, a streak from where she was, ice thrown up behind
+      const dir = ev.dir, len = ev.len || 10;
+      V.arc({ x: ev.x, z: ev.z, y: 1.0, dir, range: len * 0.62, angle: 2.5, color: ev.last ? 0xffffff : 0xeaf8ff, color2: 0x5ab8ff, dur: 0.34, width: 0.3, tilt: Math.PI / 2, flip: !!(ev.n % 2) });
+      V.iceSpikes({ x: ev.x + Math.cos(dir) * 1.2, z: ev.z + Math.sin(dir) * 1.2, to: { x: ev.ex, z: ev.ez }, n: 12, dur: 0.9 });
+      if (Number.isFinite(ev.fx)) {
+        const rb = V.ribbon({ n: 6, width: 0.45, color: 0xe8f8ff, color2: 0x4aa0ff, alpha: 1.3 });
+        rb.push(ev.fx, 1.1 + V.h(ev.fx, ev.fz), ev.fz); rb.push(ev.x, 1.1 + V.h(ev.x, ev.z), ev.z);
+        let t = 0;
+        V.items.push({ update: (dt) => { t += dt; rb.mat.uniforms.uA.value = 1.3 * (1 - t / 0.25); rb.draw(t); if (t < 0.25) return true; rb.dispose(); return false; } });
+      }
+      if (r.afterimage) r.afterimage(ev.x, ev.z, dir);
+      for (let i = 1; i <= 4; i++) V.emit({ x: ev.x + (ev.ex - ev.x) * i / 4, y: 0.6, z: ev.z + (ev.ez - ev.z) * i / 4, n: 5, frame: F.SNOW, color: 0xffffff, size: 0.28, life: 0.8, speed: 4, up: 4, drag: 2 });
+      r.shake = Math.max(r.shake, ev.last ? 0.6 : 0.3);
+      return true;
+    }
+    case 'whiteoutFull':
+      // (1.16.13) Whiteout is ready: a cold flash round her
+      V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: 3.2, color: 0xffffff, dur: 0.5, thick: 0.18 });
+      V.emit({ x: ev.x, y: 1.4, z: ev.z, n: 22, frame: F.STAR, color: 0xffffff, color2: 0x8ad0ff, size: 0.3, life: 0.7, speed: 5, up: 3, drag: 2 });
       return true;
     case 'requiemCut': {
       // a violet afterimage streaks in and cuts

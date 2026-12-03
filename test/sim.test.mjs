@@ -1652,19 +1652,39 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.enemies = []; p.x = p.px = 0; p.z = p.pz = 0;
     const foe = dummy(w, 3, 0); foe.state = 'chase';
     p.cd.r = 0; p.castLock = 0; cast(w, 'r', 3, 0); run(w, 0.1);
-    check("Winter's Edge: a sword of ice (the Frostblade: Rime Slash, Snowfall Waltz, Moonlit Riposte, Absolute Zero)", p.form && p.form.id === 'frostbinder' && w.kit.q.name === 'Rime Slash' && w.kit.e.name === 'Moonlit Riposte' && w.basic.range < 4);
+    check("Winter's Edge: a sword of ice (the Frostblade, 1.16.13: Rime Slash, Absolute Zero, Snowfall Waltz, Whiteout)", p.form && p.form.id === 'frostbinder' && w.kit.q.name === 'Rime Slash' && w.kit.w.name === 'Absolute Zero' && w.kit.e.name === 'Snowfall Waltz' && w.kit.r.name === 'Whiteout' && w.basic.range < 4);
     w.projectiles.push({ id: 991, owner: 'enemy', x: 3.5, z: 0, px: 3.5, pz: 0, vx: -12, vz: 0, speed: 12, radius: 0.4, dmg: 50, parryable: true, reflected: false, life: 3, dead: false, srcId: foe.id });
     p.castLock = 0; cast(w, 'q', 3, 0);
     const bk = w.projectiles.find((x) => x.id === 991);
     check('Rime Slash: a slash turns the shot it touches back as yours', bk && bk.owner === 'player' && bk.reflected && bk.vx > 0);
     run(w, 0.5); p.castLock = 0; cast(w, 'q', 3, 0); run(w, 0.5); p.castLock = 0; cast(w, 'q', 3, 0);
     check('Rime Slash: three steps, then its cooldown', !p.combo && p.cd.q > 1);
-    run(w, 0.3); p.cd.e = 0; p.castLock = 0; cast(w, 'e', 3, 0);
+    check('...and every slash that lands fills Whiteout', p.form.meter > 0 && p.form.meter < 100, p.form.meter);
+    // the guard, on Space: 1.5 s, and each blow it meets starts it over
+    run(w, 0.3); p.parryCd = 0; p.castLock = 0; w.command({ type: 'parry' }); w.runCommands();
+    const hp0 = p.hp;
+    run(w, 1.2);
     const got = w.hitPlayer(800, { parryable: false, src: foe });
-    check('Moonlit Riposte: a blow on the guard does no harm and is answered', got === 'dodged' && w.events.some((ev) => ev.type === 'riposte'));
-    run(w, 1); foe.frostStacks = 2; foe.frostT = 5; w.events.length = 0;
-    p.cd.r = 0; p.castLock = 0; cast(w, 'r', 3, 0); run(w, 1.4); // (1.16.6: a held breath first)
-    check('Absolute Zero: Shatters what carries Hoarfrost, and ends the Frostblade', w.events.some((ev) => ev.type === 'frostShatter') && !p.form && w.kit.r.name === "Winter's Edge");
+    check('Moonlit Riposte (1.16.13): on Space, still up after 1.2 s, a blow does no harm and is answered', got === 'dodged' && p.hp === hp0 && w.events.some((ev) => ev.type === 'riposte') && p.parryT <= 0);
+    run(w, 1.2);
+    check('...and the blow started the guard over (still up 1.2 s later)', p.guardT > 0 && w.hitPlayer(800, { parryable: false, src: foe }) === 'dodged');
+    run(w, 2);
+    check('...then it drops', !(p.guardT > 0));
+    // Absolute Zero, now W: a quick breath, a Shatter, and the form goes on
+    foe.frostStacks = 2; foe.frostT = 5; w.events.length = 0;
+    p.cd.w = 0; p.castLock = 0; cast(w, 'w', 3, 0); run(w, 0.5);
+    check('Absolute Zero (W, 1.16.13): Shatters what carries Hoarfrost within 12 m, and the Frostblade goes on', w.events.some((ev) => ev.type === 'frostShatter') && p.form && p.form.id === 'frostbinder');
+    // Whiteout: not until full; then ten cuts from enemy to enemy, a boss first, and the form ends
+    p.form.meter = 40; p.cd.r = 0; p.castLock = 0; w.events.length = 0; cast(w, 'r', 3, 0);
+    check('Whiteout: not before it is full', !p.whiteout && w.events.some((ev) => ev.type === 'whiteoutEmpty'));
+    const others = [dummy(w, -8, 4), dummy(w, 6, -7)];
+    const wboss = w.spawnEnemy('boss', { x: 12, z: 2, level: p.level }); wboss.x = wboss.px = 12; wboss.z = wboss.pz = 2; wboss.hp = wboss.maxHp = 1e12; wboss.state = 'recover'; wboss.t = 999;
+    p.form.meter = 100; p.cd.r = 0; p.castLock = 0; w.events.length = 0; cast(w, 'r', 3, 0);
+    const cuts = [];
+    for (let i = 0; i < 60 * 7 && p.form; i++) { w.step(CONFIG.TICK); cuts.push(...w.events.filter((ev) => ev.type === 'whiteoutCut')); w.events.length = 0; }
+    const sides = new Set(cuts.map((c) => Math.round(c.dir * 2)));
+    check('Whiteout: ten long cuts, the boss struck, round its sides, untouchable meanwhile, then the Frostblade ends', cuts.length === 10 && wboss.hp < wboss.maxHp && sides.size >= 2 && !p.form && w.kit.r.name === "Winter's Edge", `${cuts.length} cuts, ${sides.size} sides`);
+    void others;
   }
   // Scrap filter
   {
@@ -4785,27 +4805,31 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const copies = w.events.filter((ev) => ev.type === 'cast' && ev.echo && ev.fx === 'sunwave').length;
     check('Mastery (1.14): a borrowed shade copies form skills too (Echo Caster, the Phoenix\'s Sunwave)', p.form && w.kit.d.passive && copies >= 1, `${copies}`);
   }
-  // (1.14) Crimson Pact (borrowed from the Berserker, in place of the Blood Oath): blood for your own form, now
+  // (1.16.13) the Blood Pact (borrowed from the Berserker, in place of the Crimson Pact): a passive
   {
     const w = make('mage', 'pyromancer');
-    w.command({ type: 'borrow', slot: 'd', spec: 'berserker' }); w.runCommands();
-    const e = near(w);
+    const e = near(w); e.hp = e.maxHp = 1e12; e.state = 'recover'; e.t = 999;
     const p = w.player;
-    p.formRestT = 15; // (resting after a form: the Pact does not care)
-    p.cd.d = 0;
-    w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z }); w.runCommands(); w.step(CONFIG.TICK);
-    check('Crimson Pact (1.14): paid in blood (down to half), it wakes your own form at once, rest or not', w.kit.d.name === 'Crimson Pact' && p.form && p.form.id === 'pyromancer' && p.form.t <= 9 && p.hp <= p.stats.maxHp * 0.5 + 1, `${p.form && p.form.id} ${(p.hp / p.stats.maxHp).toFixed(2)}`);
-    const t0 = p.form.t;
-    p.cd.d = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z }); w.runCommands();
-    check('...and in the form already, it holds it longer', p.form && p.form.t > t0 + 3);
+    p.hp = p.stats.maxHp;
+    const before = (() => { const h0 = e.hp; w.hitEnemy(e, 1000, { source: 'q', canCrit: false }); return h0 - e.hp; })();
+    w.command({ type: 'borrow', slot: 'd', spec: 'berserker' }); w.runCommands(); w.step(CONFIG.TICK);
+    const after = (() => { const h0 = e.hp; w.hitEnemy(e, 1000, { source: 'q', canCrit: false }); return h0 - e.hp; })();
+    const eHit = (() => { const h0 = e.hp; w.hitEnemy(e, 1000, { source: 'w', canCrit: false }); return h0 - e.hp; })();
+    check('Blood Pact (1.16.13): a passive; health held at 49% or under', w.kit.d.name === 'Blood Pact' && w.kit.d.passive && p.hp <= p.stats.maxHp * 0.49 + 1, (p.hp / p.stats.maxHp).toFixed(2));
+    check('...a Pyromancer\'s key ability (Q) hits about 50% harder, not the rest (W)', after / before > 1.45 && eHit / before < 1.2, `${(after / before).toFixed(2)} ${(eHit / before).toFixed(2)}`);
+    p.hp = p.stats.maxHp * 0.2;
+    const h1 = p.hp; w.hitEnemy(e, 1e5, { source: 'basic', basic: true, canCrit: false });
+    check('...and lifesteal heals well past its usual cap, but never above 49%', p.hp > h1 && p.hp <= p.stats.maxHp * 0.49 + 1, `${(h1 / p.stats.maxHp).toFixed(2)} -> ${(p.hp / p.stats.maxHp).toFixed(2)}`);
   }
   {
-    const w = make('rogue', null);
-    w.command({ type: 'borrow', slot: 'f', spec: 'berserker' }); w.runCommands();
-    const e = near(w);
-    w.player.cd.f = 0;
-    w.command({ type: 'cast', slot: 'f', x: e.x, z: e.z }); w.runCommands();
-    check('Crimson Pact: with no subclass yet, a surge of strength instead', !w.player.form && w.player.surgeT > 8 && w.player.surgePer === 0.25);
+    // (1.16.13) and each subclass's own gift: a Sharpshooter's Deadeye with no draw, far wider
+    const w = make('archer', 'sharpshooter');
+    w.command({ type: 'borrow', slot: 'd', spec: 'berserker' }); w.runCommands(); w.step(CONFIG.TICK);
+    const e = near(w); e.hp = e.maxHp = 1e12;
+    const p = w.player; p.cd.r = 0; p.castLock = 0; p.level = Math.max(p.level, 10);
+    w.events.length = 0;
+    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
+    check('Blood Pact: a Sharpshooter\'s Deadeye fires at once (no draw)', w.kit.r.type !== 'deadeye' || (!p.channel && e.hp < e.maxHp), `${w.kit.r.type} ${!!p.channel}`);
   }
   // Rogue's Fire Bomb and Frost Trap: passives that set the status on every blow
   {

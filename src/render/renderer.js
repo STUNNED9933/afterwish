@@ -3525,7 +3525,7 @@ export class Renderer {
     for (const m of (model.parts && model.parts.weaponMats) || []) {
       if (!m.emissive) continue;
       m.emissive.set(g ? g.color : radiant ? 0xffc860 : 0x000000);
-      m.emissiveIntensity = g ? 1.1 : radiant ? 0.35 : 0;
+      m.emissiveIntensity = g ? 1.3 : radiant ? 0.35 : 0;
     }
     if (model.glowFx && model.glowFx.id !== id) {
       this.dropGlowFx(model.glowFx);
@@ -4619,6 +4619,7 @@ export class Renderer {
     const a = this.skillAim;
     if (!a) {
       if (this.skView) this.skView.group.visible = false;
+      if (this.ambSweet) this.ambSweet.visible = false;
       return;
     }
     if (!this.skView) {
@@ -4709,6 +4710,14 @@ export class Renderer {
         v.tip.scale.setScalar(0.7);
       }
     }
+    // (1.16.13) shown on its own all the while (Dawnbreaker's sweet spot as the Aegis): no blue cone, only a soft gold
+    // crescent where the sweet spot lies, brightest at its outer edge, fading at its sides, turning smoothly after the cursor
+    if (a.ambient) {
+      for (const m of [v.range, v.fill, v.edge, v.band, v.sideL, v.sideR, v.tip, v.cone, v.wall, v.lock, v.sweet]) if (m) m.visible = false;
+      this.syncAmbientSweet(a, y);
+      return;
+    }
+    if (this.ambSweet) this.ambSweet.visible = false;
     v.cone.visible = a.shape === 'cone';
     if (v.cone.visible) {
       const g = this.sectorGeo(a.angle);
@@ -4732,6 +4741,55 @@ export class Renderer {
       v.sweet.scale.setScalar(Math.max(0.5, a.len || a.range));
       v.sweet.material.opacity = 0.26 + 0.1 * Math.sin(performance.now() / 180);
     }
+  }
+
+  /** (1.16.13) The sweet spot shown on its own (see syncSkillAim): a soft gold crescent, lifted onto the hills. */
+  syncAmbientSweet(a, y) {
+    if (!this.ambSweet) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uIn: { value: 0.65 }, uHalf: { value: 0.8 }, uOp: { value: 0.3 }, uT: { value: 0 }, awHeight: { value: heightTex } },
+        vertexShader: `uniform sampler2D awHeight; varying vec2 vL;
+          void main() {
+            vL = vec2(position.x, -position.z);
+            vec4 w = modelMatrix * vec4(position, 1.0);
+            w.y += texture2D(awHeight, (w.xz + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r;
+            gl_Position = projectionMatrix * viewMatrix * w;
+          }`,
+        fragmentShader: `uniform float uIn; uniform float uHalf; uniform float uOp; uniform float uT; varying vec2 vL;
+          void main() {
+            float r = length(vL);
+            float t = clamp((r - uIn) / max(0.01, 1.0 - uIn), 0.0, 1.0);
+            float ang = abs(atan(vL.y, vL.x));
+            float side = 1.0 - smoothstep(uHalf * 0.72, uHalf, ang);
+            float body = smoothstep(0.0, 0.35, t) * (0.25 + 0.55 * t);
+            float rim = smoothstep(0.9, 0.985, r) * (1.0 - smoothstep(0.985, 1.0, r));
+            float inner = smoothstep(uIn - 0.02, uIn + 0.01, r) * (1.0 - smoothstep(uIn + 0.01, uIn + 0.04, r));
+            float shimmer = 0.85 + 0.15 * sin(uT * 3.0 + r * 9.0);
+            vec3 col = mix(vec3(1.0, 0.66, 0.2), vec3(1.0, 0.93, 0.7), rim);
+            gl_FragColor = vec4(col, uOp * side * shimmer * (body + rim * 1.6 + inner * 0.5));
+          }`,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7,
+      });
+      this.ambSweet = new THREE.Mesh(this.sectorGeo(1.6, 0.55), mat);
+      this.ambSweet.renderOrder = 4;
+      this.scene.add(this.ambSweet);
+      this.ambDir = a.dir;
+    }
+    const m = this.ambSweet, U = m.material.uniforms;
+    if (!Number.isFinite(this.ambDir)) this.ambDir = a.dir;
+    let d = a.dir - this.ambDir;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.ambDir += d * Math.min(1, (this.lastDt || 1 / 60) * 14); // (turns after the cursor, never snaps)
+    const inner = Math.max(0.05, Math.min(0.95, a.sweet - 0.08));
+    const g = this.sectorGeo(a.angle, inner);
+    if (m.geometry !== g) m.geometry = g;
+    U.uIn.value = a.sweet;
+    U.uHalf.value = a.angle / 2;
+    U.uT.value = this.time;
+    m.position.set(a.hx, y + 0.01, a.hz);
+    m.rotation.y = -this.ambDir;
+    m.scale.setScalar(Math.max(0.5, a.len || a.range));
+    m.visible = true;
   }
 
   /**

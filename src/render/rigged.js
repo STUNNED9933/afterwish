@@ -330,6 +330,9 @@ export function loadWeapon(cls, weaponScale = 1, look = null) {
       if (!o.isMesh) return;
       o.material = o.material.clone();
       o.castShadow = true;
+      // (1.16.13) a weapon glow lights the weapon's own painting, not a flat colour over it (the dark scythe came
+      // out a white cut-out under a pale glow)
+      if (o.material.emissive && o.material.map && !o.material.emissiveMap) o.material.emissiveMap = o.material.map;
       if ((w.tint || w.glow) && o.material.emissive) {
         // (1.14) the Fiend's blade glows red through its cracks, the ice sword with its own cold light
         if (w.tint && o.material.color) o.material.color.lerp(new THREE.Color(0x3a0a08), 0.55);

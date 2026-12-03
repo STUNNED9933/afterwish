@@ -160,6 +160,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Frostblade's guard and Whiteout, and the Blood Pact (1.16.13)
+
+- **The Frostblade, reworked**:
+  - **Space is her guard** (Moonlit Riposte) in place of the parry: 1.5 seconds, and every blow it meets is answered by a freezing counter-slash and starts the guard over.
+  - **W is Absolute Zero**: a breath of 0.2 s, then ice from the sky on everything within 12 m (3 Hoarfrost and a Shatter). The form goes on after it.
+  - **E is Snowfall Waltz.**
+  - **R is Whiteout**: every swing and skill that lands fills it (shown on the R button). Full, R: for 5 seconds she vanishes into the snow and flashes from enemy to enemy, bosses first (round to a new side when it's the same one, and along the line that runs through the most of them), ten long downward cuts of 10 m that hit hard. Nothing touches her meanwhile, and the Frostblade ends after.
+- **Requiem and Night's Verdict**: you can move and reposition while you're in the shadow pool.
+- **The Blood Pact** replaces the Crimson Pact as the Berserker's mastery. It's a passive with its own icon:
+  - While you carry it, your health never rises above 49%, but your lifesteal is 5 times over, with no cap (at least 4%).
+  - The abilities your subclass lives by hit 40% harder (50% for a Mage).
+  - Each subclass also gets a gift of its own: a Sharpshooter's Deadeye fires at once with no draw, 2.2 times as wide and through everything; a Windrunner's Hurricane looses 3 more arrows; an Assassin's Shadowstrike reaches 60% further and every ability heals; a Shadowdancer's shadows copy her blows twice as hard; a Pyromancer's Searing Chain leaps 3 more times; a Frostbinder's Frost Lance is twice as wide and Shatter hits 40% harder.
+  - All told, about a third more damage, paid for in health.
+- **Dawnbreaker (the Aegis's Q)** stuns (bosses stagger) only with its sweet spot. Its always-on guide is now a soft gold crescent over the sweet spot alone, which turns smoothly after your cursor, in place of the blue cone.
+- **The blood sigil**: the Crimson Fiend's demon face is replaced by a painted heart of fire bound in thorned chain, and the same sigil rises over anyone who takes up the Blood Pact.
+- **Weapon glows** light the weapon's own painting instead of covering it in a flat colour (the dark scythe looked white under a pale glow).
+- **The combo counter** sits by the hero, clear of the quest list and the boss's damage panel.
+
 ### The Pyromancer and the Frostbinder dress for it (1.16.12)
 
 - **Their own looks**: once she chooses, the Mage wears her subclass. The **Pyromancer** wears a crimson and charcoal coat with gold flame clasps and embers glowing at the hems, and carries a staff of charred wood whose golden claw holds a captured flame. The **Frostbinder** wears a white and frost-blue coat with ice crystals at the hems and a white fur collar, and carries a pale silver staff crowned with ice crystals. Every move is the Mage's.

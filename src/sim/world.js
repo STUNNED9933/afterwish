@@ -33,7 +33,7 @@ import { GLOWS, REMNANT_GLOW } from './cosmetics.js';
 import { CLASSES } from './classes.js';
 import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS } from './maps.js';
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
-import { BORROW_SLOTS, borrowable, borrowedKit, OATH } from './borrowed.js';
+import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
@@ -1546,6 +1546,7 @@ export class World {
   tryParry(seen = null) {
     const p = this.player;
     if (p.dash || p.leap) return;
+    if (p.form && FORMS[p.form.id] && FORMS[p.form.id].guard) return this.formGuard(); // (1.16.13) the Frostblade guards on Space
     if (p.parryT > 0) return;
     if (p.parryCd > 0) {
       // Pressed a touch early: remember it and parry the moment the cooldown ends.
@@ -1926,7 +1927,7 @@ export class World {
     e.frostT = 0;
     // a moment before it can build Hoarfrost again (Deep Winter, 0.43: shorter with ability haste, never under 0.3 s)
     e.frostLock = m.frostHaste ? Math.max(0.3, 1.5 * (100 / (100 + p.stats.haste))) : 1.5;
-    const ow = this.oathOf();
+    const ow = this.perkOf();
     const dmg = (1.7 * p.stats.ad + 40 + 10 * p.level) * (1 + CONFIG.RANK_DAMAGE * ((p.ranks.q || 1) - 1)) * (m.frostDmg || 1) * (ow && ow.shatter ? ow.shatter : 1); // (0.70) Blood Oath
     // Shards fly further as Ice Bolt grows (0.28): 3 m, plus half a metre a rank.
     const reach = (m.frostReach || 3) + 0.5 * ((p.ranks.q || 1) - 1);
@@ -2400,7 +2401,7 @@ export class World {
   /** (1.16.2) How much further a slot reaches than its own numbers say right now (Crimson Reach, an Oath): for its indicator. */
   skillReach(slot) {
     const reach = slot === 'q' || slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] || 1 : 1;
-    const oath = this.oathOf();
+    const oath = this.perkOf();
     return { range: reach * (oath && oath.range && slot === 'q' ? oath.range : 1), radius: reach };
   }
   bloodReach() {
@@ -2464,7 +2465,7 @@ export class World {
           s.facing = dAtan2(target.z - s.z, target.x - s.x);
           s.throwT = 0.25;
           this.emit('shadowSlash', { x: s.x, z: s.z, tx: target.x, tz: target.z, veil: true });
-          this.hitEnemy(target, dmg * this.mods.veilCopy * (this.oathOf() && this.oathOf().copy ? this.oathOf().copy : 1), { source: 'veil' }); // (0.70) Blood Oath: twice the strength
+          this.hitEnemy(target, dmg * this.mods.veilCopy * (this.perkOf() && this.perkOf().copy ? this.perkOf().copy : 1), { source: 'veil' }); // (0.70) Blood Oath: twice the strength
         }
       }
     }
@@ -2508,7 +2509,7 @@ export class World {
     if (b.shot && hur && hur.passive && hur.extra && dmgOverride === null && this.abilityUnlocked('r')) {
       // Hurricane (Windrunner, passive since 0.60.2): every real basic attack also looses arrows that sweep
       // out wide and curve in (like a gust), at other enemies nearby, or at the target if there are none.
-      const oh = this.oathOf();
+      const oh = this.perkOf();
       const n = hur.extra + (this.mods.hurricaneExtra || 0) + (oh && oh.extra ? oh.extra : 0); // (0.70) Blood Oath: more
       const reach = this.basicRange() + 1.5;
       const others = this.enemies.filter((e) => e !== target && !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= reach + e.radius)
@@ -2557,7 +2558,7 @@ export class World {
     let more = 0;
     const hur = (this.spine || this.kit).r;
     if (hur && hur.passive && hur.extra && this.abilityUnlocked('r')) {
-      const oh = this.oathOf();
+      const oh = this.perkOf();
       const n = hur.extra + (m.hurricaneExtra || 0) + (oh && oh.extra ? oh.extra : 0);
       more += n * Math.max(hur.extraMult, m.hurricaneMult || 0) * (1 + (hur.rankMult || 0) * Math.max(0, (p.ranks.r || 1) - 1)) * (m.hurricaneDmg || 1) * (oh && oh.extra ? oh.mult : 1);
     }
@@ -2686,7 +2687,7 @@ export class World {
     const cos = dCos(a);
     const sin = dSin(a);
     const reach = slot === 'q' || slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] : 1; // (0.60.2) Crimson Reach
-    const oath = this.oathOf(); // (0.70) Blood Oath
+    const oath = this.perkOf(); // (0.70) Blood Oath
     const range = (def.range || 0) * (m[slot + 'Range'] || 1) * reach * (oath && oath.range && slot === 'q' ? oath.range : 1);
     let radius = (def.radius || 0) * (m[slot + "Radius"] || 1) * reach * (this.charging ? this.charging.scale : 1); // (1.16) a charged Whirlwind reaches further
 
@@ -3523,7 +3524,7 @@ export class World {
     hits.sort((x, y) => x.along - y.along);
     const P = DEADEYE_PIERCE;
     const def = this.kit[slot] || {};
-    const oath = this.oathOf();
+    const oath = this.perkOf();
     const all = !!(oath && oath.noChannel && slot === 'r'); // (0.70) a Blood Oath Deadeye goes through everything
     const struck = all ? hits : hits.slice(0, P.mult.length);
     struck.forEach(({ e }, i) => {
@@ -4302,7 +4303,7 @@ export class World {
     }
 
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) * (p.requiem || p.verdict ? 0 : 1); // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -4824,7 +4825,7 @@ export class World {
 
   /** (0.71.5) Is an Oath on that turns lifesteal up (Crimson Oath, or the Berserker's Blood Oath borrowed)? */
   oathLeech(p = this.player) {
-    return this.frenzyActive(p) || !!(p && (p.oathOn || p.oathT > 0));
+    return this.frenzyActive(p) || !!(p && (p.oathOn || p.oathT > 0)) || (p === this.player && this.mods.bloodPact > 0); // (1.16.13) the Blood Pact caps health the same
   }
 
   /**
@@ -4842,6 +4843,17 @@ export class World {
   /** (0.71.2) Is Crimson Oath on (the toggle, or the Crown of the Last Breath's few seconds)? */
   frenzyActive(p = this.player) {
     return !!(p && (p.frenzyOn || p.frenzyT > 0));
+  }
+
+  /**
+   * (1.16.13) What your subclass's own moves gain beyond their numbers: the Blood Oath's, or the Blood Pact's (the same
+   * gifts without the Oath's extra damage: Deadeye with no draw and far wider, more Hurricane arrows, and so on).
+   */
+  perkOf() {
+    const o = this.oathOf();
+    if (o) return o;
+    const p = this.player;
+    return p && this.mods.bloodPact > 0 ? BLOOD_PACT.perks[p.spec] || null : null;
   }
 
   /** (0.70) The Blood Oath your subclass gets, while it holds (null otherwise). */
@@ -12673,6 +12685,11 @@ export class World {
         if (lv && dist(p.x, p.z, e.x, e.z) - e.radius <= CONFIG.CRESCENT.closeAt) dmg *= 1 + CONFIG.CRESCENT.close[lv] + (im.closeExtra || 0); // (0.61.1) Blood Embrace
       }
       if (e.tauntT > 0 && e.tauntVuln > 0) dmg *= 1 + e.tauntVuln; // Wardbreaker (anyone's hits)
+      if (this.mods.bloodPact > 0) {
+        // (1.16.13) the Blood Pact: what your subclass lives by hits far harder
+        const keys = BLOOD_PACT.keys[p.spec];
+        if (keys ? keys.includes(opts.source) : ['q', 'w', 'e', 'r'].includes(opts.source)) dmg *= keys ? BLOOD_PACT.multOf[p.spec] || BLOOD_PACT.mult : BLOOD_PACT.noneMult;
+      }
       const oath = this.oathOf();
       if (oath) {
         // (0.70) Blood Oath: everything harder, and the subclass's own push
@@ -12840,6 +12857,7 @@ export class World {
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
     e.hp -= dmg;
+    if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
     if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {
       // (1.16.10) the Reaper stores half of all he deals, enemy by enemy, for Final Harvest
       const hv = e.harvest || (e.harvest = {});
@@ -12881,9 +12899,10 @@ export class World {
       // Lifesteal: full from basic attacks, a third from abilities, capped (see CONFIG).
       // (0.71.5) Under an Oath (Crimson or Blood): no cap and no budget, 25 times over, up to 49% health.
       const oath = this.oathLeech(p);
-      let ls = (oath ? Math.max(p.stats.lifesteal, OATH.leechFloor) : Math.min(p.stats.lifesteal, CONFIG.LIFESTEAL_CAP)) + (p.bloodied ? this.mods.bloodLeech : 0);
+      const pact = oath && !this.frenzyActive(p) && !(p.oathOn || p.oathT > 0); // (1.16.13) the Blood Pact alone: 5 times, not 25
+      let ls = (oath ? Math.max(p.stats.lifesteal, pact ? BLOOD_PACT.leechFloor : OATH.leechFloor) : Math.min(p.stats.lifesteal, CONFIG.LIFESTEAL_CAP)) + (p.bloodied ? this.mods.bloodLeech : 0);
       if (!opts.basic) ls *= CONFIG.ABILITY_LIFESTEAL;
-      if (oath) ls *= OATH.leech;
+      if (oath) ls *= pact ? BLOOD_PACT.leech : OATH.leech;
       let heal = (dmg * ls) / 100;
       if (oath) heal = Math.min(heal, Math.max(0, p.stats.maxHp * OATH.hpCap - p.hp));
       else {
@@ -12905,7 +12924,7 @@ export class World {
       if (bm.qBurn > 0 && opts.source === 'q' && this.kit.q && this.kit.q.type !== 'bolt' && !e.dead) this.addBurn(e, bm.qBurn);
       if (bm.wFrost > 0 && opts.source === 'w' && !e.dead && !(e.wFrostT > this.time)) { e.wFrostT = this.time + 0.2; this.addFrost(e, bm.wFrost); } // (0.71.4) Glacier Spin
       if (bm.wBurn > 0 && opts.source === 'w' && !e.dead && !(e.wBurnT > this.time)) { e.wBurnT = this.time + 0.25; this.addBurn(e, bm.wBurn); } // Ember Brand on Whirlwind
-      const ol = this.oathOf();
+      const ol = this.perkOf();
       if (ol && ol.leech && !opts.basic && !p.dead) this.healPlayer(dmg * ol.leech, false);
     }
     if (e.def.asker && e.hp > 0) this.askerCheck(e);

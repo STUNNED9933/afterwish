@@ -39,7 +39,9 @@ export function aimPreview(world, slot, gx, gz) {
   let dir = Math.atan2(gz - p.z, gx - p.x);
   if (!Number.isFinite(dir)) dir = p.facing || 0;
   const range = (def.range || 0) * ((world.mods && world.mods[slot + 'Range']) || 1);
-  const width = def.width || 1;
+  const perk = world.perkOf && slot === 'r' ? world.perkOf() : null; // (1.16.13) a Blood Pact or Oath Deadeye: far wider, through all
+  const all = !!(perk && perk.noChannel);
+  const width = (def.width || 1) * (all ? perk.width || 1 : 1);
   const cos = Math.cos(dir), sin = Math.sin(dir);
   const hits = [];
   for (const e of world.enemies || []) {
@@ -52,7 +54,7 @@ export function aimPreview(world, slot, gx, gz) {
     hits.push({ e, along });
   }
   hits.sort((a, b) => a.along - b.along);
-  return { x: p.x, z: p.z, dir, range, width, hits: hits.slice(0, PIERCES) };
+  return { x: p.x, z: p.z, dir, range, width, hits: all ? hits : hits.slice(0, PIERCES) };
 }
 
 // ------------------------------------------------------------------------------------------------ (0.99.4)

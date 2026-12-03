@@ -292,7 +292,7 @@ const ALIAS = {
 };
 /** (1.14) Skills with a painted icon (assets/icons/<id>.webp, tools/art/icons.json), filled in as they are made. */
 // (1.15) the painted icons (tools/art/icons.json, Tripo images, assets/icons): a skill whose icon is here shows the painting
-export const PAINTED = new Set(['absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep']);
+export const PAINTED = new Set(['absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'blood_pact', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'whiteout', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep']);
 export const svg = (name) => (PAINTED.has(name) ? `<img class="skill-art" src="icons/${name}.webp" alt="" aria-hidden="true" draggable="false">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS[ALIAS[name]] || ICONS.hero}</svg>`);
 /** (1.14) Put a skill's icon in a button (whatever icon it showed before). */
 export function setIcon(el, name) {
@@ -640,10 +640,13 @@ export class Hud {
       }
       const r = this.slots.r && this.slots.r.el;
       if (r) {
-        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : 0;
+        // (1.16.13) the Frostblade's Whiteout fills the same way, in frost
+        const white = F && F.id === 'frostbinder' && !p.whiteout ? Math.min(1, (F.meter || 0) / 100) : 0;
+        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : white;
         r.style.setProperty('--gale', gale);
         r.classList.toggle('gale', gale > 0);
         r.classList.toggle('gale-full', gale >= 1);
+        r.classList.toggle('frosty', !!white);
       }
     }
     for (const s of BORROW_SLOTS) {
@@ -751,8 +754,12 @@ export class Hud {
       lbar.classList.toggle('active', p.limitT > 0);
     }
     const ps = this.slots.parry;
-    ps.el.classList.toggle('active', p.parryT > 0);
-    this.setCooldown(ps, p.parryT > 0 ? 0 : p.parryCd, world.parry.cooldown);
+    // (1.16.13) as the Frostblade, Space is her guard (Moonlit Riposte)
+    const guardF = p.form && FORMS[p.form.id] && FORMS[p.form.id].guard;
+    const pIcon = guardF ? 'riposte' : 'parry';
+    if (ps.iconNow !== pIcon) { ps.iconNow = pIcon; setIcon(ps.el, pIcon); }
+    ps.el.classList.toggle('active', p.parryT > 0 || (guardF && p.guardT > 0));
+    this.setCooldown(ps, p.parryT > 0 || (guardF && p.guardT > 0) ? 0 : p.parryCd, guardF ? guardF.cd : world.parry.cooldown);
     const pot = this.slots.potion;
     pot.count.textContent = p.potions;
     this.setCooldown(pot, p.potions > 0 ? p.potionCd : 0, CONFIG.POTION_COOLDOWN);

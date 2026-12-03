@@ -5276,6 +5276,15 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     loot(strong);
     check('Auto-feed (1.13.8): with an Eternal worn in its slot, even a strong Immortal is fed', fp.bag.length === b0 && fp.eternals.ring.xp + fp.eternals.ring.level * 1e6 > xp0, `${fp.bag.length} ${b0}`);
   }
+  {
+    // (1.13.8) feed the bag's Immortals: the unlocked ones, each to the lowest-level Eternal that isn't full
+    fp.eternals.helm = rollEternal(() => 0.5, 100, 'helm', 'rogue');
+    const a = im(), b2 = im(), c2 = Object.assign(im(), { locked: true });
+    fp.bag.push(a, b2, c2);
+    const before = fp.bag.length;
+    fw.command({ type: 'feedBag', to: 'low' }); fw.runCommands();
+    check('Feed the bag (1.13.8): every unlocked Immortal in the gear box is fed, a locked one kept', !fp.bag.includes(a) && !fp.bag.includes(b2) && fp.bag.includes(c2) && fp.bag.length < before, `${before} -> ${fp.bag.length}`);
+  }
   fw.command({ type: 'eternalAuto', to: 'nonsense' }); fw.runCommands();
   check('...and it can be turned off again', fp.eternalAuto === null);
 }

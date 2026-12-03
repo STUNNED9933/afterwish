@@ -39,7 +39,7 @@ import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } fr
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps } from './ui/hud.js';
-import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS } from './sim/items.js';
+import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
@@ -339,7 +339,40 @@ function start(hot = {}) {
   if (!Array.isArray(settings.keepRarities)) settings.keepRarities = [6]; // Immortal items are safe from bulk scrapping unless you say so
   let trade = null; // the trade window's latest state (from 'trade' events), while one is open
   const inParty = () => !!(world.party || (net && net.role === 'client'));
-  const inventory = new Inventory(tooltip, applyNow, {
+  /**
+   * (1.13.8) Sends from the Inventory, with a check before Immortals are lost: scrapping them (Shift-click, Scrap all)
+   * asks first, its button armed only after a moment so a fast double-click can't go through, with a way to feed them
+   * to an Eternal instead and a box to stop asking. Feeding the bag's Immortals asks too.
+   */
+  const invSend = (cmd) => {
+    const p = world.player;
+    const ask = settings.askImmortalScrap !== false;
+    const trading = trade && trade.state === 'open' ? new Set(trade.mine.ids) : new Set();
+    let n = 0;
+    if (cmd.type === 'discard') { const it = p.bag[cmd.index]; if (it && it.rarity === 6 && !it.locked) n = 1; }
+    else if (cmd.type === 'scrap') {
+      const kept = new Set(cmd.keep || []);
+      n = p.bag.filter((it) => it && it.rarity === 6 && !it.locked && !kept.has(6) && !trading.has(it.id) && itemScore(it) <= itemScore(p.equipped[it.slot])).length;
+    }
+    if (cmd.type === 'feedBag') {
+      return confirmModal({ title: `Feed ${cmd.n} Immortal${cmd.n === 1 ? '' : 's'}?`, html: `<p>The unlocked Immortals in your gear box go to your Eternal gear${cmd.to && cmd.to !== 'low' ? `, your ${SLOT_NAMES[cmd.to]} first` : ''}, each to the lowest-level piece that isn't full. Any left when every piece is full stay in the box.</p>`, ok: 'Feed them', arm: 900, onOk: () => applyNow({ type: 'feedBag', to: cmd.to }) });
+    }
+    if (n > 0 && ask) {
+      const owned = SLOTS.some((s) => world.eternalAt && world.eternalAt(s));
+      return confirmModal({
+        title: n === 1 ? 'Scrap an Immortal?' : `Scrap ${n} Immortals?`,
+        html: `<p>${n === 1 ? 'This is an <b>Immortal</b> piece.' : `This scraps <b>${n} Immortal pieces</b>.`} Scrapping can't be undone.${owned ? ' Fed to your Eternal gear instead, they would level it up (the Eternal tab).' : ''}</p><label class="cm-check"><input type="checkbox" id="cm-noask"> Don't ask me again (you can turn this back on beside Never scrap)</label>`,
+        ok: n === 1 ? 'Scrap it' : `Scrap all ${n}`, arm: 1000, okClass: owned ? 'ghost danger' : 'primary',
+        extra: owned ? { label: 'Feed them instead', run: () => applyNow({ type: 'feedBag', to: p.eternalAuto || 'low' }) } : null,
+        onOk: () => {
+          if ($('cm-noask') && $('cm-noask').checked) { settings.askImmortalScrap = false; storeSettings(settings); }
+          applyNow(cmd);
+        },
+      });
+    }
+    applyNow(cmd);
+  };
+  const inventory = new Inventory(tooltip, invSend, {
     get: () => settings.keepRarities,
     set: (list) => {
       settings.keepRarities = list;
@@ -416,7 +449,7 @@ function start(hot = {}) {
   });
   // (0.59) What the Echo Ring's spoils are, kept with the settings
   const ringFocus = () => (settings.ringFocus && RING_FOCUS[settings.ringFocus.kind] ? settings.ringFocus : { kind: 'gold', slot: 'weapon' });
-  const town = new Town(tooltip, applyNow, (startWave) => startRun(save, startWave), {
+  const town = new Town(tooltip, (cmd) => (cmd.type === 'scrap' ? invSend({ ...cmd, keep: settings.keepRarities }) : applyNow(cmd)), (startWave) => startRun(save, startWave), {
     get: ringFocus,
     set: (f) => {
       settings.ringFocus = f;
@@ -5003,7 +5036,7 @@ function start(hot = {}) {
    * (0.75.4) A check in the middle of the screen before something that cannot be taken back. Its button
    * ignores clicks for a moment after it opens, so a double-click on what opened it does not go through.
    */
-  function confirmModal({ title, html, ok = 'Confirm', cancel = 'Cancel', onOk }) {
+  function confirmModal({ title, html, ok = 'Confirm', cancel = 'Cancel', onOk, arm = 450, extra = null, okClass = 'primary' }) {
     let box = $('confirm-modal');
     if (!box) {
       box = document.createElement('div');
@@ -5013,14 +5046,17 @@ function start(hot = {}) {
       box.setAttribute('aria-modal', 'true');
       document.body.appendChild(box);
     }
-    box.innerHTML = `<div class="cm-card"><h3>${esc(title)}</h3><div class="cm-body">${html}</div><div class="cm-btns"><button type="button" class="ghost" data-act="no">${esc(cancel)} <kbd>Esc</kbd></button><button type="button" class="primary" data-act="yes" disabled>${esc(ok)}</button></div></div>`;
+    box.innerHTML = `<div class="cm-card"><h3>${esc(title)}</h3><div class="cm-body">${html}</div><div class="cm-btns"><button type="button" class="ghost" data-act="no">${esc(cancel)} <kbd>Esc</kbd></button>${extra ? `<button type="button" class="${okClass === 'primary' ? 'ghost' : 'primary'}" data-act="extra">${esc(extra.label)}</button>` : ''}<button type="button" class="${okClass}" data-act="yes" disabled>${esc(ok)}</button></div></div>`;
     box.classList.remove('hidden');
     tooltip.hide();
     const yes = box.querySelector('[data-act="yes"]');
-    setTimeout(() => (yes.disabled = false), 450);
+    const shownAt = performance.now();
+    box.querySelector('[data-act="no"]').focus(); // (1.13.8) a stray Enter or Space cancels, never confirms
+    setTimeout(() => (yes.disabled = false), arm); // (1.13.8) longer for what can't be undone
     box.onclick = (e) => {
       const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.act === 'no')) return closeConfirm();
+      if (b && b.dataset.act === 'extra' && extra && performance.now() - shownAt > 300) { closeConfirm(); return extra.run(); }
       if (b && b.dataset.act === 'yes' && !b.disabled) {
         closeConfirm();
         onOk();
@@ -5727,6 +5763,10 @@ function start(hot = {}) {
   $('btn-talents').addEventListener('click', () => actions.toggleTalents());
   $('btn-help').addEventListener('click', () => toggleHelp());
   $('btn-emotes').addEventListener('click', () => { if (mode === 'play') toggleEmoteWheel(); }); // (1.13.8)
+  { // (1.13.8) the Immortal-scrap check, on or off
+    const ai = $('ask-imm');
+    if (ai) { ai.checked = settings.askImmortalScrap !== false; ai.addEventListener('change', () => { settings.askImmortalScrap = ai.checked; storeSettings(settings); }); }
+  }
   // (1.13.8) One clock for the lights that run round borders (worn cosmetics, Immortal and Eternal pieces, the Loom's
   // edges): a redrawn window made each start again from the top, so the light jumped. Every one of them is set to the
   // same start, so a redraw carries on where the light was.
@@ -6902,6 +6942,14 @@ function start(hot = {}) {
       case 'loomBest':
         hud.feedText(ev.n ? `Woven: your best ${ev.n} threads, the same kinds spread across your skills.` : 'No threads to weave yet.');
         if (mode === 'gear') inventory.render(world);
+        break;
+      case 'feedBag': // (1.13.8)
+        sfx.upgrade();
+        hud.feedText(`Fed ${ev.eaten} Immortal${ev.eaten === 1 ? '' : 's'} to your Eternal gear${ev.back > 0 ? ` (+${ev.back.toFixed(1)} Essence back, every piece full)` : ''}.`);
+        if (mode === 'gear') inventory.render(world);
+        break;
+      case 'feedBagNone':
+        hud.feedText('No Immortal could be fed: none unlocked in your gear box, or every Eternal piece is full.');
         break;
       case 'festBought':
         sfx.upgrade();

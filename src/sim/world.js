@@ -111,7 +111,7 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepPossess', 'keepStatue', 'keepO
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
+const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -1060,6 +1060,7 @@ export class World {
       else if (c.type === 'stowEternal') this.stowEternal(c.slot);
       else if (c.type === 'feedEternal') this.feedEternal(c.slot, c.index, c.essence, c.ids);
       else if (c.type === 'eternalAuto') p.eternalAuto = AUTO_FEED.includes(c.to) ? c.to : null; // (0.75)
+      else if (c.type === 'feedBag') this.feedBag(c.to); // (1.13.8)
       else if (c.type === 'forgeEternal') this.forgeEternal(c.slot); // (0.74)
       else if (c.type === 'autoEquip') this.equipUpgrades();
       else if (c.type === 'discard') this.discard(c.index);
@@ -11243,6 +11244,38 @@ export class World {
     if (over > 0) p.eternalEssence += over / ETERNAL.essenceXp; // the rest comes back
     this.recalcStats();
     this.emit('eternalFed', { slot, name: it.name, level: it.level, from: before, back: over / ETERNAL.essenceXp, slots: it.passives.length, eaten });
+  }
+
+  /**
+   * (1.13.8) Feed the Immortals already in the bag (not locked, not on offer in a trade) to Eternals: to the chosen
+   * piece first, else always the lowest-level one that isn't full (so they spread evenly). Stops when all are full.
+   */
+  feedBag(to) {
+    const p = this.player;
+    if (this.trial) return;
+    const pick = AUTO_FEED.includes(to) ? to : p.eternalAuto || 'low';
+    const trading = new Set(this.tradeFor(this.cur.pid)?.items[this.cur.pid] || []);
+    const lv = (s) => (this.eternalAt(s) ? this.eternalAt(s).level || 1 : 99);
+    let eaten = 0, back = 0;
+    const fed = {};
+    for (let i = 0; i < p.bag.length; ) {
+      const food = p.bag[i];
+      if (!food || food.locked || food.rarity !== IMMORTAL || food.eternal || trading.has(food.id)) { i++; continue; }
+      const order = [...(pick === 'low' ? [] : [pick]), ...SLOTS.slice().sort((a, b) => lv(a) - lv(b))];
+      const slot = order.find((s) => this.eternalAt(s) && xpToMax(this.eternalAt(s)) > 0);
+      if (!slot) break;
+      const it = this.eternalAt(slot);
+      const xp = feedValue(food);
+      const over = feedEternalXp(it, xp, this.streamRng('eternal', this.ticks + it.level * 7 + xp + eaten));
+      if (over > 0) { p.eternalEssence += over / ETERNAL.essenceXp; back += over / ETERNAL.essenceXp; }
+      this.tradeItemGone(food.id);
+      p.bag.splice(i, 1);
+      eaten++;
+      fed[slot] = (fed[slot] || 0) + 1;
+    }
+    if (!eaten) return this.emit('feedBagNone', {});
+    this.recalcStats();
+    this.emit('feedBag', { eaten, back, fed });
   }
 
   /** (0.75.3) A piece coming to the hero: auto-scrapped, auto-fed, or neither (false: it goes to the bag). */

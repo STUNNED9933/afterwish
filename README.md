@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Immortals are safe (1.13.18)
+- **Feed my Immortals**: a button in the Eternal tab feeds the unlocked Immortals already in your gear box to your Eternal gear: to the piece auto-feed names first, else always the lowest-level piece that isn't full, so levels spread evenly. Auto-feed itself still only takes new Immortals.
+- **A check before Immortals are scrapped**: Shift-click, Scrap everything, and the blacksmith's scrap button now ask first. The Scrap button only arms after a second, Cancel has focus (a stray Enter cancels), and "Feed them instead" is the highlighted choice. "Don't ask me again" turns it off; turn it back on beside Never scrap.
+- The blacksmith's "Scrap bag items that are not upgrades" now keeps locked pieces and your Never scrap rarities (it used to scrap Immortals too).
+
 ### A Step that misses nothing (1.13.17)
 
 - **Dimension Step marks everything joined to you first.** Every foe in reach of you is marked, then every foe in reach of any of those, and so on until nothing new turns up. Only then do you start stepping, always to the nearest marked foe you haven't reached yet, leaving a string behind each step. Nothing nearby is missed, a boss included if anything leads to it, and there are no pauses: the Step lasts as long as its steps, then the flourish and the cuts.

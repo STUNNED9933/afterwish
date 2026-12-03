@@ -2394,3 +2394,4 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 #hud-buttons #purse { grid-column: 1 / -1; justify-self: end; }
 #hud-buttons .hud-btn { padding: 5px 9px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
 #hud-buttons .hud-btn kbd { font-size: 10px; }
+.cm-check { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted, #aab); }

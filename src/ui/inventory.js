@@ -619,10 +619,17 @@ export class Inventory {
       // (0.75) Auto-feed: off unless chosen. New Immortals (not set pieces, Heirlooms or upgrades) go to an Eternal.
       const auto = document.createElement('label');
       auto.className = 'et-auto setting-desc';
-      const opts = [[null, 'Off'], ['low', 'The lowest-level piece'], ...SLOTS.filter((s) => world.eternalAt(s)).map((s) => [s, SLOT_NAMES[s]])];
+      const opts = [[null, 'Off'], ['low', 'The lowest-level piece (spreads them evenly)'], ...SLOTS.filter((s) => world.eternalAt(s)).map((s) => [s, SLOT_NAMES[s]])];
       auto.innerHTML = `Auto-feed new Immortals to <select>${opts.map(([v, l]) => `<option value="${v || ''}"${(p.eternalAuto || null) === v ? ' selected' : ''}>${l}</option>`).join('')}</select> <small>(every new Immortal you pick up, except set pieces, Heirlooms, and an upgrade for a slot where you don't wear an Eternal; the ones already in your gear box are never touched, and <i>Never scrap</i> doesn't stop it)</small>`;
       auto.querySelector('select').addEventListener('change', (e) => { p.eternalAuto = e.target.value || null; this.send({ type: 'eternalAuto', to: e.target.value || null }); }); // (1.13.8) shown at once: online the server's answer came a moment later, and the window showed the old choice
       root.appendChild(auto);
+      // (1.13.8) and the Immortals already in the bag: fed on the same choice (to the lowest-level piece if it's Off)
+      const bagImm = p.bag.filter((it) => it && it.rarity === 6 && !it.locked && !it.eternal).length;
+      const fb = document.createElement('div');
+      fb.className = 'et-auto setting-desc';
+      fb.innerHTML = `<button type="button" class="${bagImm ? 'primary' : 'ghost'} tiny" id="et-feedbag"${bagImm ? '' : ' disabled'}>Feed my ${bagImm} Immortal${bagImm === 1 ? '' : 's'}</button> <small>the unlocked ones in your gear box, to ${p.eternalAuto && p.eternalAuto !== 'low' ? `your ${SLOT_NAMES[p.eternalAuto]} first, then ` : ''}the lowest-level Eternal each time (spread evenly)</small>`;
+      fb.querySelector('button').addEventListener('click', () => this.send({ type: 'feedBag', to: p.eternalAuto || 'low', n: bagImm }));
+      root.appendChild(fb);
       // (0.76) the Eternal form: with all five pieces worn the hero ascends (others see it too)
       const full = SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);
       const form = document.createElement('label');

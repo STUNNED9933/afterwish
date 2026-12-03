@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Five stages of Wyrmshot, and the mages' masteries burn hotter (1.16.19)
+
+- **Wyrmshot draws through five stages**, one a second, each adding as much again: drawn to the fifth it hits about ten times a tap and three times a shot drawn to the first. From the first stage it always crits, and letting go in the bright moment just after any stage (a quarter second) is Perfect. Every 3 stages drawn in shots that strike renew Dragonsight.
+- **The draw is shown**: she draws the bow back slowly and holds it. Fire spirals in to a point at the bow, more and brighter with each stage (gold, orange, crimson, violet, white). A ring bursts round her and a chime rings higher at each stage. Five pips over her bow light up as she climbs, embers rise off her, and the shot itself grows with every stage.
+- **The Windrunner's Gale** comes with her from map to map on a server (it emptied with every new map).
+- **The Pyromancer's and Frostbinder's masteries** each carry a passive besides: your hits deal double damage to burning enemies (fire), or to enemies carrying Hoarfrost (ice).
+
 ### Dragonsight remade: Wyrmshot (1.16.18)
 
 - **Dragonsight is a sniper's form again.** R is now **Wyrmshot**:

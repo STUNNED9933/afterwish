@@ -1988,6 +1988,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.enterForm('windrunner');
     const was = !!p.form;
     w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); w.runCommands();
+    { const w2 = setup('archer', 'windrunner').w; w2.player.gale = 0; w2.restoreToggles({ gale: 120 }); check('Windrunner (1.16.19): the Gale comes along to a new map online (restoreToggles)', w2.player.gale === 120, w2.player.gale); }
     check('Windrunner (1.16.13): R again in the first 3 seconds does nothing (a double press)', was && p.form && p.form.id === 'windrunner');
     for (let i = 0; i < 60 * 3.1; i++) w.step(CONFIG.TICK);
     w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); w.runCommands();
@@ -4834,6 +4835,20 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
     check('Blood Pact: a Sharpshooter\'s Deadeye fires at once (no draw)', w.kit.r.type !== 'deadeye' || (!p.channel && e.hp < e.maxHp), `${w.kit.r.type} ${!!p.channel}`);
   }
+  {
+    // (1.16.19) the Pyromancer's and Frostbinder's masteries: double damage to the burning, and to the frosted
+    for (const [spec, mark] of [['pyromancer', (e) => { e.burnT = 5; e.burnStacks = 3; }], ['frostbinder', (e) => { e.frostT = 5; e.frostStacks = 2; }]]) {
+      const w = make('warrior', 'berserker');
+      const e = near(w); e.hp = e.maxHp = 1e12; e.state = 'recover'; e.t = 1e9;
+      w.command({ type: 'borrow', slot: 'd', spec }); w.runCommands(); w.step(CONFIG.TICK);
+      const hit = () => { const h0 = e.hp; w.hitEnemy(e, 1000, { source: 'q', canCrit: false }); return h0 - e.hp; };
+      e.burnT = 0; e.burnStacks = 0; e.frostT = 0; e.frostStacks = 0;
+      const plain = hit();
+      mark(e);
+      const marked = hit();
+      check(`Mastery (1.16.19): the ${spec === 'pyromancer' ? 'Pyromancer\'s' : 'Frostbinder\'s'} doubles your hits on ${spec === 'pyromancer' ? 'burning' : 'frosted'} enemies`, Math.abs(marked / plain - 2) < 0.05, (marked / plain).toFixed(2));
+    }
+  }
   // Rogue's Fire Bomb and Frost Trap: passives that set the status on every blow
   {
     const w = make('rogue', null);
@@ -4896,7 +4911,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     p.cd.q = 0; p.cd.w = 0; p.castLock = 0;
     w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z }); w.runCommands();
     check('...Dragonfire Round and Dragon\'s Gaze go while you draw', !!p.hold && p.kindle && p.kindle.n === 1 && e.gazeT > 0);
-    for (let t = 0; t < 1.25; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
+    for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
     const shot = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
     const big = hp0 - e.hp;
@@ -4907,9 +4922,17 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     for (let n = 0; n < 3; n++) {
       p.form.t = 3; p.cd.r = 0; p.castLock = 0;
       w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
-      for (let t = 0; t < 1.25; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0; }
+      for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0; }
       w.command({ type: 'castUp', slot: 'r' }); w.runCommands(); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0;
     }
+    // (1.16.19) five stages: drawn to the fifth, fifty Deadeyes' weight in one shot
+    for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
+    const h5 = e.hp; p.cd.r = 0; p.castLock = 0; w.events.length = 0;
+    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
+    for (let t = 0; t < 5.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
+    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
+    const s5 = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
+    check('Wyrmshot (1.16.19): five stages, a second each; drawn to the fifth (Perfect), about three times one drawn to the first', s5 && s5.stage === 5 && s5.perfect && (h5 - e.hp) > big * 2.2, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / big).toFixed(1)}x the first stage`);
     check('Dragonsight (1.16.18): every 3 fully drawn shots that strike renew it in full', renewed >= 1 && p.form && p.form.t > 10, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);

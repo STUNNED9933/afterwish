@@ -233,8 +233,10 @@ export function skillFx(r, ev, world, an, fx) {
       // (1.16.18) Dragonsight's great shot: a dragon that crosses the whole line in a blink, a seam of fire left along
       // it, rings of force thrown off as it goes; drawn in full it is bigger, Perfect it burns white-gold
       const k = ev.k || 0, big = !!ev.full, pf = !!ev.perfect;
+      if (an && !ev.echo) an.move = 'loose'; // (1.16.19) the arrow goes: the draw let go
       const sx = x + Math.cos(ev.dir) * 0.9, sz = z + Math.sin(ev.dir) * 0.9;
-      const sc = (pf ? 2.6 : big ? 2.2 : 1.1 + k) * (ev.echo ? 0.6 : 1);
+      const stg = ev.stage || 0;
+      const sc = (1.1 + Math.min(5, stg) * 0.38 + (pf ? 0.3 : 0)) * (ev.echo ? 0.6 : 1); // (1.16.19) bigger with every stage drawn
       const col = pf ? 0xfff4d0 : 0xffc040, col2 = pf ? 0xffb020 : 0xff3a08;
       V.dragon({ x: sx, z: sz, tx: ev.ex, tz: ev.ez, y: 1.7, speed: 210, scale: sc, len: big ? 56 : 34, sway: 0.2, color: col, color2: col2, wings: true, streak: true });
       const seam = V.ribbon({ n: 8, width: (ev.width || 2.6) * 0.45, color: col, color2: col2, alpha: big ? 1.8 : 1.1 });
@@ -246,7 +248,7 @@ export function skillFx(r, ev, world, an, fx) {
       V.ring({ x: sx, z: sz, r0: 0.6, r1: big ? 7 : 3.5, color: col, dur: 0.45, thick: 0.2 });
       if (big) for (let i = 1; i <= 4; i++) { const q = i / 5; V.later(q * 0.2, () => V.ring({ x: sx + (ev.ex - sx) * q, z: sz + (ev.ez - sz) * q, r0: 0.5, r1: 3.2, color: col, dur: 0.35, thick: 0.12, flat: false })); }
       for (const [hx, hz] of ev.hits || []) V.later(0.05, () => V.emit({ x: hx, y: 1.3, z: hz, n: big ? 24 : 10, frame: F.SPARK, color: 0xfff4c8, color2: col, size: 0.35, life: 0.45, speed: 12, up: 3, stretch: 3, drag: 3 }));
-      shake(pf ? 0.75 : big ? 0.55 : 0.2);
+      shake(Math.min(1, 0.2 + stg * 0.15 + (pf ? 0.15 : 0)));
       return true;
     }
     case 'aim':
@@ -563,6 +565,13 @@ export function skillEvent(r, ev, world) {
     case 'formOn':
       formBurst(r, ev, true);
       return true;
+    case 'chargeStart': {
+      // (1.16.19) a Wyrmshot drawn: she draws the bow back, slowly, and holds it
+      const def = world.kit && world.kit[ev.slot];
+      const an = ev.ally ? r.allyAnim && r.allyAnim(ev.hero) : r.heroAnim;
+      if (def && def.type === 'wyrmshot' && an) an.move = 'drawHold';
+      return false;
+    }
     case 'borrowed':
       // (1.16.13) the Blood Pact taken up: the same blood sigil as the Crimson Fiend's rises over you
       if (ev.spec === 'berserker' && !ev.ally && r.hero) V.demon({ follow: () => r.hero && r.hero.group.position, img: r.demonImg || null });
@@ -781,20 +790,41 @@ function holdMarks(r, world) {
   if (!on && r.holdRing) { r.holdRing.end(); r.holdRing = null; }
   // (1.16) a Whirlwind winding up: a ring at your feet grows to where it will reach, brightening when full
   if (h && h.type === 'charge' && def && def.type === 'wyrmshot' && r.hero && !p.dead) {
-    // (1.16.18) a Wyrmshot being drawn: fire gathers to a point at the bow, brighter as it fills; then the Perfect
-    // moment, a white-gold blaze and a ring, until it passes
-    const C = def.charge, t = h.t || 0, k = Math.min(1, t / C.maxT);
+    // (1.16.19) a Wyrmshot being drawn, stage by stage: fire spirals in to a point at the bow, more and brighter each
+    // stage (gold, orange, crimson, violet, white), a ring round her and a rising chime as each stage is reached, a
+    // pip of light over her bow per stage, and the bright Perfect moment after each
+    const C = def.charge, t = h.t || 0, step = C.step || C.maxT;
+    const stage = Math.min(C.stages || 1, Math.floor(t / step + 1e-6));
+    const frac = stage >= (C.stages || 1) ? 1 : (t - stage * step) / step;
+    const COLS = [0xffb040, 0xffd060, 0xff8a2a, 0xff3a3a, 0xc070ff, 0xffffff];
+    const col = COLS[Math.min(COLS.length - 1, stage + 1)], colNow = COLS[stage];
     const g = r.hero.group.position, a = p.facing || 0;
-    const bx = g.x + Math.cos(a) * 1.1, bz = g.z + Math.sin(a) * 1.1;
-    const inPerfect = t >= C.maxT && t <= C.maxT + C.perfect + 0.15;
-    if (Math.random() < 0.4 + k * 0.6) { const ang = Math.random() * Math.PI * 2, rr = 1.6 - k; V.emit({ x: bx + Math.cos(ang) * rr, y: 1.4 + Math.sin(ang) * rr * 0.6, z: bz + Math.sin(ang) * rr, n: 1, frame: F.FLAME, color: 0xffd27a, color2: 0xff3a08, size: 0.3 + k * 0.4, size1: 0.1, life: 0.2, pull: 8, cx: bx, cz: bz, always: true }); }
-    V.emit({ x: bx, y: 1.4, z: bz, n: 1, frame: F.GLOW, color: inPerfect ? 0xffffff : 0xffa030, size: 0.8 + k * (inPerfect ? 3.4 : 1.8), life: 0.05, always: true });
-    if (k < 1) r.wsCued = false; // (on the renderer, not the hold: online the hold is new every snapshot)
-    if (k >= 1 && !r.wsCued) {
-      r.wsCued = true;
-      V.ring({ x: g.x, z: g.z, r0: 0.4, r1: 3.4, color: 0xfff4d0, dur: 0.3, thick: 0.18 });
-      V.emit({ x: bx, y: 1.4, z: bz, n: 18, frame: F.STAR, color: 0xffffff, color2: 0xffc23a, size: 0.3, life: 0.4, speed: 6, up: 1.5, drag: 3 });
-      if (r.onPerfectCue) r.onPerfectCue();
+    const bx = g.x + Math.cos(a) * 1.1, bz = g.z + Math.sin(a) * 1.1, by = 1.4;
+    const inPerfect = stage >= 1 && t - stage * step <= C.perfect + 0.1;
+    const q = V.quality;
+    // the spiral: fire drawn in from a ring that tightens as the stage fills
+    const n = Math.round((1 + stage * 1.5) * (0.5 + q));
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, rr = 0.6 + (1 - frac) * (1.4 + stage * 0.3);
+      V.emit({ x: bx + Math.cos(ang) * rr, y: by + Math.sin(ang * 1.3) * rr * 0.5, z: bz + Math.sin(ang) * rr, n: 1, frame: i % 3 ? F.FLAME : F.SPARK, color: col, color2: 0xff3a08, size: 0.25 + stage * 0.08, size1: 0.05, life: 0.22, pull: 9 + stage * 2, cx: bx, cz: bz, stretch: i % 3 ? 0 : 2, always: i === 0 });
+    }
+    // embers rising off her, more each stage
+    if (stage > 0 && Math.random() < 0.3 * stage * q) V.emit({ x: g.x + rnd(0.6), y: 0.3, z: g.z + rnd(0.6), n: 1, frame: F.EMBER, color: colNow, size: 0.18, life: 0.9, up: 2.5, speed: 0.3 });
+    // the point at the bow
+    V.emit({ x: bx, y: by, z: bz, n: 1, frame: F.GLOW, color: inPerfect ? 0xffffff : col, size: 0.9 + stage * 0.55 + frac * 0.5 + (inPerfect ? 2 : 0), life: 0.05, always: true });
+    // the stage pips over her bow
+    for (let i = 0; i < (C.stages || 1); i++) {
+      const lit = i < stage;
+      V.emit({ x: g.x + Math.cos(a + Math.PI / 2) * (i - 2) * 0.32, y: 2.7, z: g.z + Math.sin(a + Math.PI / 2) * (i - 2) * 0.32, n: 1, frame: F.DOT, color: lit ? COLS[i + 1] : 0x4a3a30, size: lit ? 0.32 : 0.18, life: 0.05, always: true });
+    }
+    if (stage < (r.wsStage || 0) || t < 0.05) r.wsStage = 0; // (on the renderer, not the hold: online the hold is new every snapshot)
+    if (stage > (r.wsStage || 0)) {
+      r.wsStage = stage;
+      V.ring({ x: g.x, z: g.z, r0: 0.4, r1: 1.8 + stage * 0.5, color: colNow, dur: 0.3, thick: 0.05 + stage * 0.01 });
+      V.emit({ x: bx, y: by, z: bz, n: 10 + stage * 6, frame: F.STAR, color: 0xffffff, color2: colNow, size: 0.3, life: 0.45, speed: 5 + stage, up: 1.5, drag: 3 });
+      if (stage >= (C.stages || 1)) V.emit({ x: g.x, y: 1.2, z: g.z, n: 1, frame: F.GLOW, color: 0xffffff, size: 4, size1: 7, life: 0.3, always: true });
+      r.shake = Math.max(r.shake, 0.06 + stage * 0.04);
+      if (r.onPerfectCue) r.onPerfectCue(stage);
     }
     return;
   }

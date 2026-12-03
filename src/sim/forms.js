@@ -74,7 +74,7 @@ export const FORMS = {
   sharpshooter: {
     // (1.16.18) remade for the sniper's fantasy: one huge dragon shot at a time, drawn and loosed, across the whole field
     name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, renew: 3, // (opened by Wyrmmarks, not by R; every 3 full-drawn Wyrmshots that strike renew it)
-    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw, let go to loose one great dragon straight through everything on a 46 m line; fully drawn it always crits, and let go in the bright moment just after for a Perfect shot. Every 3 fully drawn shots that strike renew Dragonsight in full, so it can last the whole fight. Dragonfire Round (Q) makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, which takes more from every shot.',
+    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every one adding as much again; let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot. Every 3 stages drawn in shots that strike renew Dragonsight in full, so it can last the whole fight. Dragonfire Round (Q) makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, which takes more from every shot.',
     kit: {
       q: { key: 'Q', name: 'Dragonfire Round', type: 'kindle', icon: 'wyrmfang', unlock: 1, cd: 6, kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: () => 0,
         desc: 'Load a round of dragonfire: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes (60% of the shot). Works while you draw.' },
@@ -84,9 +84,9 @@ export const FORMS = {
         dmg: () => 0,
         desc: 'Blink 7 m toward your cursor in a flash of scales. A Wyrmshot being drawn stays drawn.' },
       r: { key: 'R', name: 'Wyrmshot', type: 'wyrmshot', icon: 'dragonfire', fx: 'wyrmshot', hold: true, free: true, unlock: 6, cd: 0.6, range: 46, width: 2.6, slow: 0.35,
-        charge: { maxT: 1.2, mult: 2.34, r1: 1, perfect: 0.25, perfectMult: 1.3 }, seek: 5,
+        charge: { maxT: 5, step: 1, stages: 5, mult: 2.34, r1: 1, perfect: 0.25, perfectMult: 1.3, perSecond: 1.4 }, seek: 5, // (1.16.19) five stages, a second each; perSecond: taps' worth added for every second drawn
         dmg: ad(1.2, 14, 4.4), // (a tap: 30% of a full draw; drawn: up to 100%, Perfect 130%)
-        desc: 'Hold R to draw (1.2 s; you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The longer the draw the harder it hits (a tap, under a third); fully drawn it always crits, and let go in the bright moment just after (a quarter second) for a Perfect shot, 30% harder. Every 3 fully drawn shots that strike renew Dragonsight in full.' },
+        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, each adding as much again: drawn to the fifth it hits about ten times a tap and three times a shot drawn to the first. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot, 30% harder. Every 3 stages drawn in shots that strike renew Dragonsight in full.' },
     },
   },
   windrunner: {
@@ -688,6 +688,15 @@ export const formMethods = {
     this.emit('shadowRise', { x: p.x, z: p.z, kind: 'shadowdancer' });
     this.enterForm('shadowdancer');
   },
+  /** (1.16.19) What the subclass's own skill in `slot` would deal now (Deadeye, under the form), if it is of `type`. */
+  baseSkillDamage(slot, type) {
+    const base = this.spine || this.kit;
+    if (!base[slot] || (type && base[slot].type !== type)) return 0;
+    const keep = this.kit, ch = this.charging;
+    this.kit = base;
+    this.charging = null;
+    try { return this.abilityDamage(slot); } finally { this.kit = keep; this.charging = ch; }
+  },
   rawCooldownOf(slot) {
     // the base kit's cooldown for this slot (the form's is not what comes after it)
     const keep = this.kit;
@@ -850,16 +859,24 @@ export const formMethods = {
         // (1.16.18) Wyrmshot: one dragon straight through everything on its line
         const C = def.charge;
         const k = this.charging ? this.charging.k : 0, held = this.charging ? this.charging.t : 0;
-        const full = k >= 0.999;
+        // (1.16.19) five stages, one a second: a shot from the first stage on is drawn (it always crits), and let go in
+        // the bright moment just after any stage it is Perfect
+        const stage = Math.min(C.stages || 1, Math.floor(held / (C.step || C.maxT) + 1e-6));
+        const full = stage >= 1;
         const gz0 = p.gazeId != null ? this.enemyById(p.gazeId) : null;
         const t = this.enemyNear(x, z, def.seek || 5, range + 2);
         let sa = t ? dAtan2(t.z - p.z, t.x - p.x) : a;
         if (!Number.isFinite(sa)) sa = p.facing;
         const window = C.perfect + (gz0 && gz0.gazeT > 0 && t === gz0 ? 0.15 : 0);
-        const perfect = full && held <= C.maxT + window;
+        const perfect = full && held - stage * (C.step || C.maxT) <= window;
         const kin = p.kindle && p.kindle.n > 0 ? p.kindle : null;
         if (kin) { kin.n--; if (kin.n <= 0) p.kindle = null; }
-        let hd = dmg * (perfect ? C.perfectMult : 1) * (kin ? kin.mult : 1);
+        // (1.16.19) every second of draw adds perSecond taps' worth more, up to five seconds: one enormous shot (a tap's
+        // worth is the shot's own damage before the draw's multiplier)
+        const drawn = Math.min(held, C.maxT);
+        const tap = dmg / ((this.charging && this.charging.mult) || 1);
+        const more = drawn > 0 && C.perSecond > 0 ? tap * C.perSecond * drawn : 0;
+        let hd = (dmg + more) * (perfect ? C.perfectMult : 1) * (kin ? kin.mult : 1);
         const width = def.width * (m[slot + 'Radius'] || 1) * (full ? 1.25 : 1);
         const cs = dCos(sa), sn = dSin(sa);
         p.facing = sa;
@@ -883,15 +900,15 @@ export const formMethods = {
         }
         if (kin) for (const q of pts) this.emit('kindleBurst', { x: q[0], z: q[1], radius: kin.splash });
         if (full && struck > 0) {
-          // every 3 fully drawn shots that strike renew Dragonsight in full
+          // every 3 stages drawn in shots that strike renew Dragonsight in full (a shot drawn to the 3rd renews it alone)
           const F = p.form, D = F && FORMS[F.id];
           if (D && D.renew > 0) {
-            F.dragons = (F.dragons || 0) + 1;
+            F.dragons = (F.dragons || 0) + stage;
             if (F.dragons >= D.renew) { F.dragons = 0; F.t = F.dur; this.emit('formRenew', { spec: F.id, x: p.x, z: p.z }); }
           }
         }
         const ex = p.x + cs * range, ez = p.z + sn * range;
-        this.emit('cast', { slot, fx: 'wyrmshot', x: p.x, z: p.z, dir: sa, range, ex: Math.round(ex * 10) / 10, ez: Math.round(ez * 10) / 10, k: Math.round(k * 100) / 100, perfect, full, kindled: !!kin, width, hits: pts.slice(0, 20) });
+        this.emit('cast', { slot, fx: 'wyrmshot', x: p.x, z: p.z, dir: sa, range, ex: Math.round(ex * 10) / 10, ez: Math.round(ez * 10) / 10, k: Math.round(k * 100) / 100, stage, perfect, full, kindled: !!kin, width, hits: pts.slice(0, 20) });
         return true;
       }
       case 'kindle': {

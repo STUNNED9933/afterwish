@@ -8246,7 +8246,7 @@ function start(hot = {}) {
   }
 
   // Handy in the browser console while developing: game.world.player etc.
-  renderer.onPerfectCue = () => { sfx.tone(2093, 0.18, { type: 'triangle', vol: 0.12 }); sfx.tone(3136, 0.22, { type: 'sine', vol: 0.08, delay: 0.03 }); }; // (1.16.18) a Wyrmshot fully drawn: now
+  renderer.onPerfectCue = (stage = 1) => { const f = 1568 * Math.pow(1.19, stage - 1); sfx.tone(f, 0.2, { type: 'triangle', vol: 0.12 }); sfx.tone(f * 1.5, 0.24, { type: 'sine', vol: 0.08, delay: 0.03 }); if (stage >= 5) sfx.tone(f * 2, 0.4, { type: 'sine', vol: 0.08, delay: 0.06 }); }; // (1.16.19) each Wyrmshot stage reached: a chime, higher each stage (let go now: Perfect)
   window.game = {
     get world() {
       return world;

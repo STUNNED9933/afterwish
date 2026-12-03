@@ -4840,6 +4840,7 @@ export class World {
     if (on.frenzy && (this.spine || this.kit).r && (this.spine || this.kit).r.type === 'frenzy') p.frenzyOn = true;
     if (on.oath && p.borrowed && (p.borrowed.d === 'berserker' || p.borrowed.f === 'berserker')) p.oathOn = true;
     if (Number.isFinite(on.limit)) p.limit = Math.max(0, Math.min(100, on.limit));
+    if (Number.isFinite(on.gale) && on.gale > 0) p.gale = Math.max(p.gale || 0, Math.min(FORM.galeMax, on.gale)); // (1.16.19) the Gale comes along too
   }
 
   /** (0.71.2) Is Crimson Oath on (the toggle, or the Crown of the Last Breath's few seconds)? */
@@ -12687,6 +12688,11 @@ export class World {
         if (lv && dist(p.x, p.z, e.x, e.z) - e.radius <= CONFIG.CRESCENT.closeAt) dmg *= 1 + CONFIG.CRESCENT.close[lv] + (im.closeExtra || 0); // (0.61.1) Blood Embrace
       }
       if (e.tauntT > 0 && e.tauntVuln > 0) dmg *= 1 + e.tauntVuln; // Wardbreaker (anyone's hits)
+      // (1.16.19) the Pyromancer's and Frostbinder's masteries: double against the burning, or the frosted (not the burn itself)
+      if (!opts.dot && opts.source !== 'burn') {
+        if (this.mods.vsBurning > 0 && e.burnT > 0 && e.burnStacks > 0) dmg *= 2;
+        if (this.mods.vsFrosted > 0 && e.frostT > 0 && e.frostStacks > 0) dmg *= 2;
+      }
       if (this.mods.bloodPact > 0) {
         // (1.16.13) the Blood Pact: what your subclass lives by hits far harder
         const keys = BLOOD_PACT.keys[p.spec];

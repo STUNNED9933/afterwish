@@ -126,10 +126,11 @@ export class PhoenixBody {
   /**
    * Each frame: where the hero is, which way it faces, whether it moves. `on`: the Phoenix is up.
    */
-  update(dt, on, pos, facing, moving) {
+  update(dt, on, pos, facing, moving, floor = null) {
     this.group.visible = !!(on && this.ready && pos);
     if (!this.group.visible) {
       this.lastFacing = null;
+      this.alt = null;
       return;
     }
     this.t += dt;
@@ -155,7 +156,11 @@ export class PhoenixBody {
     this.lastFacing = facing;
     const g = this.group;
     const bob = Math.sin(this.uniforms.uPhase.value) * 0.12 * (0.5 + this.uniforms.uAmp.value);
-    g.position.set(pos.x, (pos.y || 0) + PHOENIX.hover + bob + lift, pos.z);
+    // over a tower, a tree or a hill: up and clear of it, gliding back down after
+    const base = (pos.y || 0) + PHOENIX.hover;
+    const want = floor != null ? Math.max(base, floor + 2.4) : base;
+    this.alt = this.alt == null ? want : this.alt + (want - this.alt) * Math.min(1, dt * (want > this.alt ? 6 : 2.5));
+    g.position.set(pos.x, this.alt + bob + lift, pos.z);
     if (facing != null) g.rotation.set(0, facing, 0);
     g.rotateZ(this.bank);
     g.rotateX((moving ? 0.18 : 0.05) + this.boost * 0.2 + pitch); // nose down a little when it flies on (and on the dive)

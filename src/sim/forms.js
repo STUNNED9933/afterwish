@@ -133,7 +133,7 @@ export const FORMS = {
     kit: {
       q: { key: 'Q', name: 'Sunwave', type: 'waves', icon: 'sunfeathers', fx: 'sunwave', unlock: 1, cd: 2.5, range: 22, count: 3, gap: 0.2, speed: 24, radius: 3, burn: 2, dmg: ad(1.6, 20, 6), // each wave
         desc: 'Three great waves of fire roll out toward your cursor one after another, 22 m, each 6 m wide: everything they pass through is hit and gets 2 burns, by every wave.' },
-      w: { key: 'W', name: 'Skyfall Dive', type: 'leap', icon: 'phoenix_dive', fx2: 'phoenixdive', unlock: 2, cd: 5, range: 22, radius: 6, duration: 0.95, burnLand: 4, dmg: ad(3.2, 40, 12),
+      w: { key: 'W', name: 'Skyfall Dive', type: 'leap', icon: 'phoenix_dive', fx2: 'phoenixdive', unlock: 2, cd: 5, range: 22, radius: 6, duration: 0.5 /* 1.16.8: was 0.95 */, burnLand: 4, dmg: ad(3.2, 40, 12),
         desc: 'Beat your wings and climb, then dive up to 22 m onto your cursor and explode on landing: everything within 6 m is hit and gets 4 burns.' },
       e: { key: 'E', name: 'Wingbeat', type: 'blinkTo', icon: 'wingbeat', fx: 'wingbeat2', unlock: 3, cd: 3, range: 8, minRange: 4, wingBurst: { radius: 6, knock: 8, burn: 3 }, trailFire: { life: 3, width: 1.8, burn: 2 }, dmg: ad(2.0, 24, 7.5),
         desc: 'One great beat of your wings carries you 8 m toward your cursor in a sheet of flame, leaving fire where you flew (3 s). Where you land, the wind of your wings blasts everything within 6 m away and sets 3 burns.' },
@@ -701,12 +701,12 @@ export const formMethods = {
           // (1.16.5) Flamestep: two trails of fire run on, each after an enemy, burning the ground behind them
           const S = def.seekers;
           const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, to.x, to.z) <= S.range).sort((u, v) => dist(u.x, u.z, to.x, to.z) - dist(v.x, v.z, to.x, to.z));
-          for (let i = 0; i < S.n; i++) {
-            const t = near[i % Math.max(1, near.length)] || null;
-            const ang = t ? dAtan2(t.z - to.z, t.x - to.x) : a + (i ? 0.5 : -0.5);
+          for (let i = 0; i < Math.min(S.n, near.length); i++) { // (1.16.8) only when there is someone to chase
+            const t = near[i];
+            const ang = dAtan2(t.z - to.z, t.x - to.x);
             const zone = { x: to.x, z: to.z, radius: 0, segs: [], width: S.width, left: S.life + (def.trailFire ? def.trailFire.life : 3), dur: S.life + 3, next: 0, tick: 0.5, dmg, burn: 2, exact: true, slow: 0, slowDur: 0, slot, fire: true, line: true, seeker: true };
             this.zones.push(zone);
-            this.shot2({ x: to.x, z: to.z }, ang + (i ? 0.35 : -0.35), { speed: S.speed, range: S.speed * S.life, radius: 0.8, pierce: 99, fx: 'firetrail', burn: 2 }, dmg, slot, { targetId: t ? t.id : null, curve: 0.12, life: S.life, trailZone: zone, lastX: to.x, lastZ: to.z, trailAcc: 0 });
+            this.shot2({ x: to.x, z: to.z }, ang + (i ? 0.35 : -0.35), { speed: S.speed, range: S.speed * S.life, radius: 0.8, pierce: 99, fx: 'firetrail', burn: 2 }, dmg, slot, { targetId: t.id, curve: 0.12, life: S.life, trailZone: zone, lastX: to.x, lastZ: to.z, trailAcc: 0 });
           }
         }
         if (def.wingBurst) {

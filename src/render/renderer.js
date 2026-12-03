@@ -3009,6 +3009,12 @@ export class Renderer {
         break;
       case 'parryStart':
         this.flash(this.ringGeo(), { x: p.x, z: p.z, color: COLORS.parry, from: 1.6, to: 1.2, dur: 0.2, opacity: 0.5 });
+        if (this.phoenixOn && this.phoenix) {
+          // (1.16.8) the Phoenix guards too, where you can see it: its wings flare and a ring of light round it
+          const g = this.phoenix.group.position;
+          this.phoenix.flap(0.8);
+          this.flash(this.ringGeo(), { x: g.x, z: g.z, y: g.y, color: COLORS.parry, from: 3.6, to: 2.6, dur: 0.3, opacity: 0.8 });
+        }
         break;
       case 'parry': {
         const big = ev.perfect;
@@ -3017,6 +3023,11 @@ export class Renderer {
         this.burst(ev.x + Math.cos(p.facing) * 0.9, 1.3, ev.z + Math.sin(p.facing) * 0.9, { count: big ? 40 : 22, color: big ? 0xffffff : COLORS.parry, speed: big ? 13 : 9, up: 5, size: 1.2, life: 0.45 });
         this.shake = Math.max(this.shake, big ? 0.45 : 0.25);
         this.hero.parts.guardMat.opacity = 1;
+        if (this.phoenixOn && this.phoenix) {
+          const g = this.phoenix.group.position;
+          this.flash(this.ringGeo(), { x: g.x, z: g.z, y: g.y, color: 0xffffff, from: 1, to: big ? 7 : 5, dur: big ? 0.45 : 0.32, opacity: 1 });
+          this.phoenix.flap(1.4);
+        }
         break;
       }
       case 'stagger':
@@ -4846,7 +4857,25 @@ export class Renderer {
       // (1.16) the Phoenix: the hero becomes the bird (once its model has come)
       const pf = !!(world.player.form && world.player.form.id === 'pyromancer' && !world.player.dead);
       if (pf && !this.phoenix) this.phoenix = new PhoenixBody(this.scene);
-      if (this.phoenix) this.phoenix.update(dt, pf, this.hero && this.hero.group.position, this.hero && this.hero.group.rotation.y, !!world.player.moving);
+      if (this.phoenix && pf && this.hero && this.exploreGroup) {
+        // (1.16.8) it flies over what it passes over: what stands under it (a tower, a tree, a hill), felt for a few
+        // times a second straight down, lifts it clear
+        this.phoenixTick = (this.phoenixTick || 0) + 1;
+        if (this.phoenixTick % 5 === 0) {
+          const hp = this.hero.group.position;
+          this.phoenixRay = this.phoenixRay || new THREE.Raycaster();
+          this.phoenixRay.set(new THREE.Vector3(hp.x, 60, hp.z), new THREE.Vector3(0, -1, 0));
+          this.phoenixRay.far = 80;
+          this.phoenixRay.camera = this.camera; // (sprites in the map need it)
+          try {
+            const hit = this.phoenixRay.intersectObject(this.exploreGroup, true).find((h) => h.object.visible !== false && !h.object.isSprite && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5));
+            this.phoenixFloor = hit ? hit.point.y : null;
+          } catch {
+            this.phoenixFloor = null;
+          }
+        }
+      }
+      if (this.phoenix) this.phoenix.update(dt, pf, this.hero && this.hero.group.position, this.hero && this.hero.group.rotation.y, !!world.player.moving, this.phoenixFloor);
       this.phoenixOn = pf && !!(this.phoenix && this.phoenix.ready);
     }
     if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict || (world.player.form && world.player.form.id === 'windrunner') || this.phoenixOn); // (1.14) melted into the shadow; (1.16) or become the wind, or the Phoenix

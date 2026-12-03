@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A quicker dive (1.16.8)
+
+- The Phoenix's Skyfall Dive takes half a second now (was nearly a full second): the climb, the fold and the dive are all quicker.
+- **The Phoenix rises over what it flies across** (towers, houses, trees, hills) and glides back down after, instead of passing through them.
+- **Parrying shows on the Phoenix** too: its wings flare and a ring of light opens round it (the parry always worked; with the hero hidden it couldn't be seen).
+- Flamestep's chasing trails only leave when there are enemies to chase (one each, up to two).
+
 ### Lighter fissures (1.16.7)
 
 - Rimestep opens fissures under the **two** enemies nearest where you land, not every enemy near (a crowd made it stutter).

@@ -1,0 +1,14 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-03T10:32:27.463Z",
+ "jobs": [
+  {
+   "id": "ic_blood_pact",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "248f41f1-bc9d-410a-baae-7363203046cf",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

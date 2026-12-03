@@ -167,6 +167,7 @@ also keeps its own beat instead of the frame that noticed it.
   - Every 3 dragons that strike renew Dragonsight in full, so while you keep pouring it lasts the whole fight.
   - With nothing by your cursor, Dragonfire pours at anything in its 17 m reach, bosses first.
 - **Dragonfire looks and sounds like a dragon**: each one is twice the size, with wings of fire beating at its shoulders and a mane of flame. It leaves the bow in a blast of fire and a ring of light, and every dragon roars, two rough growls over a rush of fire and a drum.
+- **The Frostbinder's own model** walks with her legs apart (they passed through each other).
 - **Portals the story hasn't opened** say so on their label (a lock and "sealed", in grey), so a new arrival in Lacuna heads for the town first. The Pale Keep was already shut until its quest; now you can see that before you walk to it.
 
 ### A clearer Gale, and the ultimate is the big button (1.16.15)

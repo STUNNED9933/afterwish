@@ -13157,6 +13157,7 @@ export class World {
       e.moving = false;
       if (e.dead) continue;
       if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.gazeT > 0) { e.gazeT -= dt; if (e.gazeT <= 0) e.gazeN = 0; } // (1.16.4) Dragon's Gaze
       if (e.def.dummy) {
         this.stepDummy(e, dt); // (1.15) the training dummy
         continue;

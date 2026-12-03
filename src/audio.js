@@ -196,6 +196,15 @@ export class Sfx {
   }
   // --- (0.72) the borrowed skills, the Oaths, the Eternal -------------------------------------
   /** Dragon's Breath: a roar of flame that rises, and a crackle in it. */
+  /** (1.16.4) Dragonfire: a dragon's roar with each one, a deep growl under a rush of fire; louder for a great one. */
+  dragonRoar(big = false) {
+    const k = big ? 1.25 : 1;
+    this.tone(62, 0.55 * k, { type: 'sawtooth', vol: 0.22 * k, slide: -22, attack: 0.02 });
+    this.tone(124, 0.4 * k, { type: 'sawtooth', vol: 0.12 * k, slide: -50, attack: 0.015, detune: 12 });
+    this.noise(0.5 * k, { vol: 0.38 * k, freq: 380, type: 'bandpass', slide: 1900, q: 0.7, wet: 0.25 });
+    this.noise(0.35, { vol: 0.16, freq: 3800, type: 'highpass', delay: 0.04 });
+    if (big) this.note('taiko', 38, { vol: 0.32, wet: 0.35 });
+  }
   fireBreath() {
     this.noise(0.7, { vol: 0.42, freq: 300, type: 'bandpass', slide: 1600, q: 0.6 });
     this.noise(0.5, { vol: 0.18, freq: 4000, type: 'highpass', delay: 0.05 });

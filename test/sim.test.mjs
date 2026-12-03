@@ -4845,6 +4845,15 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Dragonfire: Q still goes while you pour', p.cd.q > 0 && !!p.hold);
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
     check('Dragonfire: letting go stops it', !p.hold);
+    // (1.16.4) Kindle and Dragon's Gaze, while R is held
+    p.cd.r = 0; p.cd.q = 0; p.cd.w = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
+    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z }); w.runCommands();
+    check('Dragonsight (1.16.4): Kindle and Dragon\'s Gaze go while R is held', !!p.hold && p.kindle && p.kindle.n === 4 && e.gazeT > 0, `${!!p.hold} ${p.kindle && p.kindle.n} ${e.gazeT}`);
+    let great = 0;
+    for (let t = 0; t < 2.6; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); great += w.projectiles.filter((pr) => pr.fx === 'wyrmburst2' && !pr.cg && (pr.cg = true)).length; }
+    check('...Kindle: the next 4 dragons are great ones, and the Gaze makes it take more with each', great === 4 && e.gazeN >= 3, `${great} great, gaze ${e.gazeN}`);
+    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);
 }

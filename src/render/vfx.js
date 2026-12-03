@@ -1066,12 +1066,19 @@ export class Vfx {
     if (!(dt >= 0) || !Number.isFinite(dt)) dt = 0;
     // (1.14.2) one effect that throws used to stop every effect, leaving rings frozen on the
     // ground for good; now only that one goes.
-    if (this.items.length) this.items = this.items.filter((it) => {
-      try { return it.update(dt); } catch (e) {
-        if (!this.warned) { this.warned = true; console.warn('[vfx] an effect failed and was dropped', e); }
-        return false;
+    if (this.items.length) {
+      // (1.16.4) effects started by an effect as it runs (a dragon's burst, a ring, a delayed dragonlet) go into a fresh
+      // list: filtering in place lost them, their meshes left on the ground for good (the rings that never faded)
+      const cur = this.items;
+      this.items = [];
+      const keep = [];
+      for (const it of cur) {
+        try { if (it.update(dt)) keep.push(it); } catch (e) {
+          if (!this.warned) { this.warned = true; console.warn('[vfx] an effect failed and was dropped', e); }
+        }
       }
-    });
+      this.items = keep.concat(this.items);
+    }
     this.glow.update(dt);
     this.smoke.update(dt);
   }

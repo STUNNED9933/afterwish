@@ -6993,6 +6993,9 @@ function start(hot = {}) {
         hud.feedText(ev.n ? `Woven: your best ${ev.n} threads, the same kinds spread across your skills.` : 'No threads to weave yet.');
         if (mode === 'gear') inventory.render(world);
         break;
+      case 'dragonRoar': // (1.16.4) Dragonfire: each dragon roars
+        if (sfx.dragonRoar) sfx.dragonRoar(!!ev.big);
+        break;
       case 'formOn': // (1.14) a form wakes: its sound, and its name for a moment
         if (ev.pact) { sfx.oathOn(); break; }
         sfx.eternal ? sfx.eternal() : sfx.oathOn();

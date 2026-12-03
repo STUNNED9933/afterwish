@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Dragonsight reworked, and the rings that never faded (1.16.4)
+
+- **The rings left on the ground are gone, for real.** An effect started by another effect as it played (a dragon's burst ring, a delayed dragon) was dropped from the list of things to animate, so it stayed where it was drawn for good. Every effect now finishes and clears itself.
+- **Online, shots fly the right way.** The server doesn't send a shot's speed, so the dragons (and other shots drawn from their direction) had nowhere to fly and didn't show. They work out their direction from where they were a moment before.
+- **Dragonsight:** hold R and a dragon leaves the bow every half second, **bigger now, and each one roars.** **Q is Kindle**: your next 4 dragons are great ones (70% stronger, bursting over 4 m). **W is Dragon's Gaze**: the pour goes for one enemy first, and it takes 6% more from every dragon that strikes it (up to 60%). Both work while you hold R.
+
 ### Painted effects, and a stronger wind (1.16.3)
 
 - **The skill effects use painted textures now**, not drawn shapes: the magic circles on the ground (an arcane circle, and a sun-sigil for the holy and dragon marks), the Shadowmark, cracks glowing from inside, frost, scorch marks and pools of ink, and the flames, smoke, stars, feathers and leaves the effects throw off. All hand-painted, in the game's oil style.

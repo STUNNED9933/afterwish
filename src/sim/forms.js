@@ -73,10 +73,13 @@ export const FORMS = {
   // ------------------------------------------------------------------- Archer
   sharpshooter: {
     name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, // (opened by Wyrmmarks, not by R)
-    blurb: 'Three Wyrmmarks on one enemy wake the dragon: her shots go to one target, and she can pour dragonfire.',
+    blurb: 'Three Wyrmmarks on one enemy wake the dragon. Hold R to pour dragons of fire, one every half second; Kindle (Q) makes the next four great ones, and Dragon\'s Gaze (W) fixes the pour on one enemy, which takes more with every dragon.',
     kit: {
-      q: { key: 'Q', name: 'Wyrmfang', type: 'shot', icon: 'wyrmfang', fx: 'wyrmfang', unlock: 1, cd: 2.2, range: 17, speed: 62, sureCrit: false, dmg: ad(3.1, 36, 11),
-        desc: 'One heavy arrow at the enemy nearest your cursor (17 m). It never glances off: everything goes into the one.' },
+      // (1.16.4) Q and W feed the pour (both go while R is held)
+      q: { key: 'Q', name: 'Kindle', type: 'kindle', icon: 'wyrmfang', unlock: 1, cd: 6, kindle: { n: 4, mult: 1.7, splash: 4 }, dmg: () => 0,
+        desc: 'Breathe on the coals: your next 4 Dragonfire dragons are great ones, 70% stronger, and each bursts over 4 m round what it strikes. Works while you hold R.' },
+      w: { key: 'W', name: "Dragon's Gaze", type: 'gaze', icon: 'deadeye', unlock: 2, cd: 10, range: 22, gaze: { dur: 8, per: 0.06, max: 10 }, dmg: () => 0,
+        desc: "Fix the dragon's eye on the enemy nearest your cursor (22 m) for 8 seconds: Dragonfire pours into it first, and every dragon that strikes it makes it take 6% more from Dragonfire (up to 60%). Works while you hold R." },
       e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 7, minRange: 2,
         dmg: () => 0,
         desc: 'Blink 7 m toward your cursor in a flash of scales.' },
@@ -398,7 +401,17 @@ export const formMethods = {
       if (e.dead || e.state === 'spawn' || pr.struck.has(e.id)) continue;
       if (dist(pr.x, pr.z, e.x, e.z) > pr.radius + e.radius) continue;
       pr.struck.add(e.id);
-      this.applyHit2(e, pr.dmg, pr.slot, pr.def, pr.x - pr.vx * 0.05, pr.z - pr.vz * 0.05);
+      let hd = pr.dmg;
+      if (pr.def.type === 'stream' && e.gazeT > 0) {
+        // (1.16.4) Dragon's Gaze: every dragon that strikes it, it takes more from the next
+        hd *= 1 + (e.gazeN || 0) * (e.gazePer || 0.06);
+        e.gazeN = Math.min(e.gazeMax || 10, (e.gazeN || 0) + 1);
+      }
+      this.applyHit2(e, hd, pr.slot, pr.def, pr.x - pr.vx * 0.05, pr.z - pr.vz * 0.05);
+      if (pr.kindled > 0) {
+        for (const o of this.enemies) if (o !== e && !o.dead && o.state !== 'spawn' && dist(o.x, o.z, e.x, e.z) <= pr.kindled + o.radius) this.applyHit2(o, hd * 0.6, pr.slot, pr.def, e.x, e.z);
+        this.emit('kindleBurst', { x: e.x, z: e.z, radius: pr.kindled });
+      }
       if (pr.def.splash > 0) {
         // (1.16) Sunfeathers: each bursts on what it hits
         const sd = Object.assign({}, pr.def, { splash: 0 });
@@ -456,8 +469,15 @@ export const formMethods = {
       if (Number.isFinite(a)) p.facing = a;
       while (h.next <= 0) {
         h.next += def.every;
-        this.shot2(p, p.facing, def, h.dmg, h.slot, { targetId: t ? t.id : null, fx: 'wyrmburst' });
-        h.target = t ? t.id : null;
+        // (1.16.4) Kindle: a great dragon; Dragon's Gaze: it goes for the gazed enemy first
+        const k = p.kindle && p.kindle.n > 0 ? p.kindle : null;
+        if (k) k.n--;
+        const gz = p.gazeId != null ? this.enemyById(p.gazeId) : null;
+        const tt = gz && !gz.dead && gz.gazeT > 0 && dist(gz.x, gz.z, p.x, p.z) <= def.range + 4 ? gz : t;
+        if (tt) p.facing = dAtan2(tt.z - p.z, tt.x - p.x);
+        this.shot2(p, p.facing, def, h.dmg * (k ? k.mult : 1), h.slot, { targetId: tt ? tt.id : null, fx: k ? 'wyrmburst2' : 'wyrmburst', kindled: k ? k.splash : 0, radius: k ? 1.1 : 0.8 });
+        this.emit('dragonRoar', { x: p.x, z: p.z, big: !!k });
+        h.target = tt ? tt.id : null;
       }
       if (h.t >= def.maxT) this.endHold(true);
     } else if (h.type === 'draw') {
@@ -657,6 +677,22 @@ export const formMethods = {
           this.emit('iceDouble', { x: fx, z: fz, facing: a, delay: def.decoy.delay });
         }
         this.emit('cast', { slot, fx: def.fx || 'blink', x: fx, z: fz, ex: to.x, ez: to.z, dir: a, noMove: true });
+        return true;
+      }
+      case 'kindle': {
+        // (1.16.4) Kindle: the next dragons are great ones
+        p.kindle = { n: def.kindle.n, mult: def.kindle.mult, splash: def.kindle.splash };
+        this.emit('cast', { slot, fx: 'kindle', x: p.x, z: p.z, noMove: true });
+        return true;
+      }
+      case 'gaze': {
+        // (1.16.4) Dragon's Gaze: the dragon's eye on one enemy
+        const t = this.enemyNear(x, z, 6, range) || this.enemyNear(p.x, p.z, range, range);
+        if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        t.gazeT = def.gaze.dur; t.gazeN = 0; t.gazePer = def.gaze.per; t.gazeMax = def.gaze.max;
+        p.gazeId = t.id;
+        this.emit('cast', { slot, fx: 'gaze', x: p.x, z: p.z, tx: t.x, tz: t.z, id: t.id, noMove: true });
+        this.emit('mark', { id: t.id, x: t.x, z: t.z, kind: 'gaze', dur: def.gaze.dur });
         return true;
       }
       case 'stream':

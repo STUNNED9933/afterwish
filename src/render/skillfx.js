@@ -273,6 +273,16 @@ export function skillFx(r, ev, world, an, fx) {
       }
       return true;
     }
+    case 'kindle':
+      // (1.16.4) Kindle: the coals breathed on, fire round the bow
+      V.ring({ x, z, r0: 0.4, r1: 3.2, color: 0xffc060, dur: 0.4, thick: 0.14 });
+      V.emit({ x, y: 1.2, z, n: 24, frame: F.FLAME, color: 0xffd27a, color2: 0xff3a08, size: 0.9, size1: 0.1, life: 0.6, speed: 4, up: 3 });
+      V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffb040, size: 3.5, size1: 5, life: 0.3, always: true });
+      return true;
+    case 'gaze':
+      // (1.16.4) Dragon's Gaze: a line of gold from her to it
+      if (ev.tx != null) for (let i = 0; i <= 10; i++) { const k = i / 10; V.emit({ x: x + (ev.tx - x) * k, y: 1.4, z: z + (ev.tz - z) * k, n: 1, frame: F.SPARK, color: 0xffd27a, size: 0.35, life: 0.35, speed: 0.5, always: true }); }
+      return true;
     case 'wingbeat2':
       // (1.16) Wingbeat: a sheet of flame from where you were to where you land
       swing(0.2, 'orb');
@@ -494,6 +504,12 @@ export function skillEvent(r, ev, world) {
       V.emit({ x: ev.x, y: 2.6, z: ev.z, n: 6 * ev.n, frame: F.STAR, color: 0xffd27a, size: 0.3, life: 0.8, speed: 1.5, up: 1, spread: 0.4 });
       return true;
     case 'mark':
+      if (ev.kind === 'gaze') {
+        // (1.16.4) Dragon's Gaze: the dragon's eye over the one it is fixed on
+        const e = world.enemies && world.enemies.find((o) => o.id === ev.id);
+        V.decal({ x: ev.x, z: ev.z, kind: 'sun', size: 3.6, color: 0xffb040, dur: ev.dur || 8, spin: 1.2, alpha: 0.85, follow: e ? () => (e.dead ? null : e) : null });
+        return true;
+      }
       if (ev.kind === 'shadowmark') {
         const e = world.enemies && world.enemies.find((o) => o.id === ev.id);
         V.decal({ x: ev.x, z: ev.z, kind: 'sigil', size: 3, color: 0xb8a0ff, dur: 3.4, spin: 0.8, alpha: 0.85, follow: e ? () => (e.dead ? null : e) : null });
@@ -547,6 +563,11 @@ export function skillEvent(r, ev, world) {
       V.emit({ x: ev.x, y: 1.1, z: ev.z, n: 1, frame: F.GLOW, color: 0xffc060, size: (ev.radius || 2.5) * 1.4, size1: (ev.radius || 2.5) * 2, life: 0.18, always: true });
       V.emit({ x: ev.x, y: 1, z: ev.z, n: 8, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 0.7, size1: 0.1, life: 0.45, speed: 5, up: 2 });
       V.emit({ x: ev.x, y: 1, z: ev.z, n: 3, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.4, life: 0.8, speed: 4, up: 3, grav: 4, spin: 5 });
+      return true;
+    case 'kindleBurst':
+      // (1.16.4) a great dragon bursts over everything round what it struck
+      V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4, color: 0xffc060, color2: 0xff3a08 });
+      r.shake = Math.max(r.shake, 0.3);
       return true;
     case 'sweetSpot':
       // (1.16) the sweet spot: a bright star where the blow caught it right
@@ -655,7 +676,13 @@ export function shotFx(r, pr, m) {
   const V = r.vfx;
   if (!V) return false;
   const x = m.position.x, y = m.position.y, z = m.position.z;
-  const vx = (pr.vx || 0), vz = (pr.vz || 0);
+  // (1.16.4) online a shot comes without its velocity: from where it was a tick ago
+  let vx = pr.vx, vz = pr.vz;
+  if (!(Number.isFinite(vx) && Number.isFinite(vz)) || (vx === 0 && vz === 0)) {
+    const dx = (pr.x ?? 0) - (pr.px ?? pr.x ?? 0), dz = (pr.z ?? 0) - (pr.pz ?? pr.z ?? 0);
+    vx = Number.isFinite(dx) ? dx * 60 : 0;
+    vz = Number.isFinite(dz) ? dz * 60 : 0;
+  }
   const sp = Math.hypot(vx, vz) || 1;
   const q = V.quality;
   const seen = m.userData.seen = (m.userData.seen || 0) + 1;
@@ -720,13 +747,19 @@ export function shotFx(r, pr, m) {
       if (seen === 1) V.dragon({ x, z, tx: x + (vx / sp) * 16, tz: z + (vz / sp) * 16, speed: sp, scale: 0.45, len: 14, sway: 0.3 });
       return true;
     case 'wyrmburst':
-      // (1.14.2) Dragonfire: one dragon every half second, not a spray
+    case 'wyrmburst2': {
+      // (1.14.2) Dragonfire: one dragon every half second, not a spray; (1.16.4) a big one, and Kindled a great one
+      const big = pr.fx === 'wyrmburst2';
       if (seen === 1) {
-        V.dragon({ x, z, tx: x + (vx / sp) * 15, tz: z + (vz / sp) * 15, speed: sp, scale: 0.5, len: 13, sway: 0.5, color: 0xffb040, color2: 0xff3a08 });
-        V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffc060, size: 2.4, size1: 3.4, life: 0.22, always: true });
-        V.emit({ x, y: 1.3, z, n: 10, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.22, life: 0.5, speed: 6, dir: Math.atan2(vz, vx), cone: 0.5, drag: 3 });
+        const sc = big ? 1.35 : 0.85;
+        V.dragon({ x, z, tx: x + (vx / sp) * 17, tz: z + (vz / sp) * 17, speed: sp, scale: sc, len: big ? 32 : 22, sway: big ? 0.9 : 0.6, color: big ? 0xffd060 : 0xffb040, color2: big ? 0xff2a08 : 0xff3a08 });
+        V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffc060, size: big ? 5 : 3.4, size1: big ? 7 : 4.6, life: 0.26, always: true });
+        V.emit({ x, y: 1.3, z, n: big ? 26 : 14, frame: F.FLAME, color: 0xffd27a, color2: 0xff3a08, size: big ? 1.1 : 0.7, size1: 0.1, life: 0.45, speed: 9, dir: Math.atan2(vz, vx), cone: 0.6, drag: 3 });
+        V.emit({ x, y: 1.3, z, n: big ? 20 : 10, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.25, life: 0.6, speed: 7, dir: Math.atan2(vz, vx), cone: 0.7, drag: 3 });
+        if (big) r.shake = Math.max(r.shake, 0.25);
       }
       return true;
+    }
     case 'dragonlet':
       if (seen === 1) {
         const t = pr.targetId != null && r.enemyViews && r.enemyViews.get ? null : null;

@@ -260,8 +260,13 @@ export class Input {
     if (e.button === 2) {
       e.preventDefault();
       this.mouse.right = true;
-      const prop = enemy ? null : this.renderer.pickInteractable(e.clientX, e.clientY, world);
-      if (prop && this.actions.walkToInteract) {
+      const pet = enemy || !this.renderer.pickPet ? null : this.renderer.pickPet(e.clientX, e.clientY);
+      const prop = enemy || pet ? null : this.renderer.pickInteractable(e.clientX, e.clientY, world);
+      if (pet && this.actions.patPet) {
+        // (1.18) right-click your companion: a pat
+        this.actions.patPet(pet);
+        this.mouse.right = false;
+      } else if (prop && this.actions.walkToInteract) {
         // Right-click a person or a sign: walk over and talk to them / read it.
         this.actions.walkToInteract(prop);
         this.renderer.moveMarker(prop.x, prop.z, false);

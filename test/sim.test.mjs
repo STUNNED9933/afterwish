@@ -8557,4 +8557,53 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   c.stepGlassChest(CONFIG.TICK);
   check('Cursed chest (1.17): taken, a blow knocks it loose; carried to a Waystone, it opens for 3 to 5 Wishglass', mapId && taken && dropped && !c.glassChest && (cp.wishglass || 0) - gl >= 3 && (cp.wishglass || 0) - gl <= 5, `${mapId} ${taken} ${dropped} ${(cp.wishglass || 0) - gl}`);
 }
+{
+  // (1.18) Companion bonds: grown in fights and by pats, a name you give, jobs as the bond grows
+  const CP = await import('../src/sim/companions.js');
+  const { geared } = await import('./balance.mjs');
+  const long = CP.cleanPetName('  Sir <b>Biscuit</b> the 3rd!!! ');
+  check('Bonds (1.18): a name keeps letters, digits, spaces, \' and -, at most 14, trimmed', CP.cleanPetName('Biscuit!') === 'Biscuit' && CP.cleanPetName("Mo-Mo's") === "Mo-Mo's" && long.length <= 14 && long === long.trim() && !/[<>!]/.test(long), long);
+  check('Bonds (1.18): levels climb with points, to ten', CP.bondLevel(0) === 1 && CP.bondLevel(CP.BOND_AT[2]) === 2 && CP.bondLevel(1e9) === CP.BOND_MAX);
+  const w = new World({ seed: 81, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 5), { tierMax: 5, worldTier: 5, pet: 'wisp' }) });
+  w.loadMap('greenwood', 'town');
+  for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
+  const p = w.player;
+  const foe = w.spawnEnemy('grunt', { x: p.x + 3, z: p.z, level: 100 });
+  w.killEnemy(foe, 'test');
+  const one = CP.bondOf(p, 'wisp').xp;
+  w.petPat(); w.petPat(); // the second, too soon, gives nothing
+  const pat = CP.bondOf(p, 'wisp').xp - one;
+  check('Bonds (1.18): a foe felled with it out, and one pat every few minutes, grow the bond', one === CP.BOND.kill && pat === CP.BOND.pat, `${one} ${pat}`);
+  w.command({ type: 'petName', id: 'wisp', name: 'Biscuit' }); w.step(CONFIG.TICK);
+  const saved = w.toSave();
+  const w2 = new World({ seed: 82, mode: 'explore', cls: 'warrior', save: saved });
+  check('Bonds (1.18): the name and bond are kept in the save', CP.bondOf(w2.player, 'wisp').name === 'Biscuit' && CP.bondOf(w2.player, 'wisp').xp === one + pat, JSON.stringify(saved.bonds));
+  // the jobs: fetching reaches further, the pocket potion once a map below 30%, the daily find
+  p.bonds.wisp.x = CP.BOND_AT[7];
+  check('Bonds (1.18): fetching reaches half a metre further each bond level', Math.abs(CP.fetchRange(p) - (CP.FETCH + 3)) < 1e-9, CP.fetchRange(p));
+  const ev = [];
+  const em = w.emit.bind(w);
+  w.emit = (t, d) => { ev.push(t); return em(t, d); };
+  p.hp = p.stats.maxHp * 0.2;
+  const g0 = p.gold;
+  p.bondGift = 0;
+  w.step(CONFIG.TICK); w.step(CONFIG.TICK);
+  const healed = p.hp > p.stats.maxHp * 0.4;
+  p.hp = p.stats.maxHp * 0.2;
+  w.step(CONFIG.TICK);
+  check('Bonds (1.18): at bond 5 it gives a potion once a map when health falls low', healed && p.hp < p.stats.maxHp * 0.3 && ev.filter((t) => t === 'petPocket').length === 1, `${healed} ${(p.hp / p.stats.maxHp).toFixed(2)}`);
+  check('Bonds (1.18): at bond 7, once a day, it brings gold', p.gold - g0 === CP.BOND.gift * p.level && ev.filter((t) => t === 'petGift').length === 1, p.gold - g0);
+  // keen nose: an elite within 22 m is pointed out, once
+  for (let i = 0; i < 30; i++) w.step(CONFIG.TICK); // (whatever was already near, pointed out)
+  ev.length = 0;
+  const el = w.spawnEnemy('grunt', { x: p.x + 10, z: p.z, level: 100, elite: true });
+  el.elite = true;
+  for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
+  check('Bonds (1.18): at bond 3 it points out an elite nearby, once', ev.filter((t) => t === 'petSpots').length === 1, ev.filter((t) => t === 'petSpots').length);
+  // nothing without a companion out
+  p.pet = null;
+  const before = JSON.stringify(p.bonds);
+  w.killEnemy(w.spawnEnemy('grunt', { x: p.x + 3, z: p.z, level: 100 }), 'test');
+  check('Bonds (1.18): with no companion out, no bond', JSON.stringify(p.bonds) === before);
+}
 process.exit(failed ? 1 : 0);

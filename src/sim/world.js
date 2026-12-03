@@ -61,7 +61,7 @@ import { rollTearwoven } from './items.js';
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
-import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH } from './companions.js';
+import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
@@ -484,6 +484,7 @@ export class World {
       out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: p.level, moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), // (0.76) their Eternal form; (1.10) plain: none of their looks
         title: titleOf(p) || undefined, // (1.9.3)
         pet: companionOf(p) || undefined, // (1.9.8)
+        petName: (companionOf(p) && bondOf(p, companionOf(p)).lv >= BOND_MAX && bondOf(p, companionOf(p)).name) || undefined, // (1.18) a Kindred companion's name shows to others
         outfit: (!p.plain && p.outfit) || undefined, // (1.9.14)
         regalia: (p.regalia && !p.plain && isKingdom(p.keep)) || undefined, // (1.9.36) the Royal Mantle
         champOff: p.champOff || p.plain || undefined, // (1.10) the Champion's look turned off
@@ -631,6 +632,8 @@ export class World {
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
       wishglass: Math.max(0, Math.floor(Number(save?.wishglass) || 0)), // (1.17) Potentials' rolls
+      bonds: cleanBonds(save?.bonds), // (1.18) each companion's bond and name
+      bondGift: Number.isInteger(save?.bondGift) ? save.bondGift : 0, // (1.18) the day of its last find
       starseal: Math.max(0, Math.floor(Number(save?.starseal) || 0)), // (1.17) a line kept through a roll
       nmWager: Math.max(0, Math.min(30, Math.round(Number(save?.nmWager) || 0))), // (1.17) ranks above your measure on Nightmare
       nmBest: cleanNmBest(save?.nmBest), // (1.9.35) the most Essence this hero has earned from one Nightmare boss
@@ -999,6 +1002,7 @@ export class World {
       dps: Math.round(p.dps || 0),
       bossDps: Math.round(p.bossDps || 0),
       wishglass: p.wishglass || undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
+      bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       nmBest: p.nmBest || null,
       regalia: p.regalia || undefined,
       eternalPity: p.eternalPity,
@@ -1270,6 +1274,21 @@ export class World {
       if (c.type === 'outfit') {
         // (1.9.14) every class has three looks, free
         p.outfit = c.id === 'm' || c.id === 'f' ? c.id : null;
+        continue;
+      }
+      if (c.type === 'petName') {
+        // (1.18) name a companion you have
+        if (hasCompanion(p, c.id)) {
+          const n = cleanPetName(c.name);
+          p.bonds = p.bonds || {};
+          const b = p.bonds[c.id] || (p.bonds[c.id] = { x: 0 });
+          if (n) b.n = n; else delete b.n;
+          this.emit('petNamed', { id: c.id, name: n });
+        }
+        continue;
+      }
+      if (c.type === 'petPat') {
+        this.petPat(); // (1.18) a pat for the companion out
         continue;
       }
       if (c.type === 'pet') {
@@ -11320,13 +11339,15 @@ export class World {
 
   stepLoot(dt) {
     const p = this.player;
+    this.stepCompanion(dt); // (1.18)
     if (p.dead) return;
+    const reach = companionOf(p) ? fetchRange(p) : 0;
     for (const l of this.loot) {
       if (l.owner !== undefined && l.owner !== this.cur.pid) continue;
       if (l.droppedBy === this.cur.pid && this.ticks - l.dropTick < 4 / CONFIG.TICK) continue; // dropped for a friend: not straight back up
       l.age += dt;
       const d = dist(l.x, l.z, p.x, p.z);
-      if (!l.magnet && d < FETCH && l.age > 0.6 && p.pet && companionOf(p) && !l.warned) l.magnet = true; // (1.9.8) the companion fetches it
+      if (!l.magnet && d < reach && l.age > 0.6 && !l.warned) l.magnet = true; // (1.9.8) the companion fetches it; (1.18) further as the bond grows
       if (l.magnet && d > 0.01) {
         const sp = Math.min(d, 26 * dt);
         l.x += ((p.x - l.x) / d) * sp;
@@ -13175,6 +13196,11 @@ export class World {
     if (e.tide && this.tide && p.possess && source !== 'troop') this.statueXp(STATUE.kill(this.tide.level || 1, FOES[e.type]) * (this.tide.level >= this.statueLvl() - 2 ? 1 : STATUE.low)); // (0.92) the Seraph learns from what it fells
     if (this.quietKills && e.tide) return; // (0.86) a raid fought while you were away: no kills of yours
     this.stats.kills++;
+    if (this.mode === 'explore' && !e.tide && companionOf(p)) {
+      // (1.18) a fight it saw you through
+      this.bondGain(e.def.boss ? BOND.boss : e.rare ? BOND.rare : e.elite ? BOND.elite : BOND.kill, 'fight');
+      if (e.def.boss) this.emit('petReact', { kind: 'cheer', id: companionOf(p) });
+    }
     if (this.mode === 'explore') {
       for (const camp of this.camps) {
         for (const slot of camp.slots) {
@@ -14540,6 +14566,72 @@ inTown() {
       }
     }
     return false;
+  }
+
+  /** (1.18) The companion out: its state for this hero on this map (what it has pointed out, its pocket potion, its last pat). */
+  petState() {
+    this.petStates = this.petStates || new Map();
+    const pid = this.cur ? this.cur.pid : 0, mapId = this.map ? this.map.id : '';
+    let S = this.petStates.get(pid);
+    if (!S) this.petStates.set(pid, (S = { map: mapId, seen: new Set(), pocket: false, pat: -1e9 }));
+    if (S.map !== mapId) { S.map = mapId; S.seen = new Set(); S.pocket = false; }
+    return S;
+  }
+  /** (1.18) Bond for the companion out. */
+  bondGain(n, why) {
+    const p = this.player, id = companionOf(p);
+    if (!id || this.trial || !(n > 0)) return;
+    p.bonds = p.bonds || {};
+    const b = p.bonds[id] || (p.bonds[id] = { x: 0 });
+    const was = bondOf(p, id).lv;
+    b.x = (b.x || 0) + n;
+    const now = bondOf(p, id).lv;
+    if (now > was) this.emit('bondUp', { id, lv: now, name: b.n || COMPANION_BY_ID[id].name, x: p.x, z: p.z, why });
+  }
+  petPat() {
+    const p = this.player, id = companionOf(p);
+    if (!id || p.dead) return;
+    const S = this.petState();
+    const fresh = this.time - S.pat >= BOND.patEvery;
+    if (fresh) { S.pat = this.time; this.bondGain(BOND.pat, 'pat'); }
+    this.emit('petReact', { kind: 'heart', id, pat: true });
+  }
+  /** (1.18) What the companion does for you as the bond grows: points things out, keeps a potion, brings a daily find. */
+  stepCompanion(dt) {
+    void dt;
+    const p = this.player, id = companionOf(p);
+    if (!id || p.dead || this.trial || this.mode !== 'explore' || !this.map) return;
+    const B = bondOf(p, id);
+    if (B.lv < BOND.spotAt) return;
+    const S = this.petState();
+    if ((this.ticks + (this.cur ? this.cur.pid : 0)) % 12 === 0 && !this.map.safe) {
+      // Keen nose: a chest, an elite or a rare beast within reach, pointed out once
+      const R = BOND.spot;
+      let found = null;
+      for (const c of this.chests) if (!S.seen.has('c' + c.id) && dist(c.x, c.z, p.x, p.z) < R) { found = { key: 'c' + c.id, x: c.x, z: c.z, what: 'chest' }; break; }
+      if (!found) for (const e of this.enemies) {
+        if (e.dead || !(e.elite || e.rare) || e.def.boss || S.seen.has('e' + e.id) || dist(e.x, e.z, p.x, p.z) >= R) continue;
+        found = { key: 'e' + e.id, x: e.x, z: e.z, what: e.rare ? 'rare' : 'elite' };
+        break;
+      }
+      if (found) { S.seen.add(found.key); this.emit('petSpots', { id, x: found.x, z: found.z, what: found.what }); }
+    }
+    // Pocket potion: once a map, when health falls low
+    if (B.lv >= BOND.pocketAt && !S.pocket && p.hp > 0 && p.hp < p.stats.maxHp * BOND.pocketBelow && !p.possess) {
+      S.pocket = true;
+      this.healPlayer(p.stats.maxHp * BOND.pocketHeal, true);
+      this.emit('petPocket', { id, x: p.x, z: p.z });
+    }
+    // A daily find
+    if (B.lv >= BOND.giftAt && !this.map.safe) {
+      const day = dayIndex(Date.now());
+      if (p.bondGift !== day) {
+        p.bondGift = day;
+        const gold = BOND.gift * Math.max(1, p.level || 1);
+        p.gold = (p.gold || 0) + gold;
+        this.emit('petGift', { id, gold, x: p.x, z: p.z });
+      }
+    }
   }
 
   /** (1.17) The cursed Wishglass chest: looked for once a map on Nightmare; carried to a Waystone, it opens. */

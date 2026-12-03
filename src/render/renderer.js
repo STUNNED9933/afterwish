@@ -27,7 +27,7 @@ import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from '.
 import { instanceBuilding, placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
 import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
-import { COMPANION_BY_ID, companionOf } from '../sim/companions.js'; // (1.9.8)
+import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companions.js'; // (1.9.8); (1.18) bonds
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
 import { Vfx } from './vfx.js'; // (1.14) real skill effects
@@ -2272,6 +2272,65 @@ export class Renderer {
     }
   }
 
+  /** (1.18) A small bubble over your own companion: a heart, a cheer, "look!", a potion, a gift. */
+  petReact(kind, key = 'me') {
+    const v = this.petViews && this.petViews.get(key);
+    if (!v) return;
+    const now = this.petClock || 0;
+    if (v.react && v.react.kind === kind && now - v.react.at < 1.2) return; // (no stutter of the same one)
+    const glyph = { heart: '❤', love: '❤', cheer: '✦', spot: '!', potion: '✚', gift: '★', worry: '?' }[kind] || '❤';
+    const col = { heart: '#ff6a8a', love: '#ff6a8a', cheer: '#ffd860', spot: '#ffe08a', potion: '#7aff9a', gift: '#ffd860', worry: '#9fd0ff' }[kind] || '#fff';
+    this.texCache = this.texCache || new Map();
+    const tk = 'petreact:' + kind;
+    let tex = this.texCache.get(tk);
+    if (!tex) {
+      const c = document.createElement('canvas'); c.width = c.height = 96;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(20,16,30,0.82)'; g.beginPath(); g.arc(48, 44, 34, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(38, 74); g.lineTo(48, 92); g.lineTo(58, 74); g.fill();
+      g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(48, 44, 34, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = col; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(glyph, 48, 46);
+      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.keep = true;
+      this.texCache.set(tk, tex);
+    }
+    if (v.react && v.react.sp) { this.scene.remove(v.react.sp); v.react.sp.material.dispose(); }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    sp.renderOrder = 41;
+    sp.scale.set(0.7, 0.7, 1);
+    this.scene.add(sp);
+    v.react = { sp, at: now, kind, t: 0 };
+  }
+
+  /** (1.18) A companion's name, as a small sprite. */
+  petNameSprite(text, kindred) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 48;
+    const g = c.getContext('2d');
+    g.font = '600 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 5; g.strokeStyle = 'rgba(10,8,18,0.85)'; g.strokeText(text, 128, 25);
+    g.fillStyle = kindred ? '#ffe9a8' : '#e8f0ff'; g.fillText(text, 128, 25);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    sp.renderOrder = 39;
+    sp.scale.set(3.0, 0.56, 1);
+    return sp;
+  }
+
+  /** Under the cursor: your own companion, or one resting in the Wishkeep (right-click to pat). (1.18) */
+  pickPet(clientX, clientY) {
+    if (!this.petViews) return null;
+    const ray = this.setRay(clientX, clientY);
+    let best = null, bestD = 0.9;
+    for (const [k, v] of this.petViews) {
+      if (k !== 'me' && !String(k).startsWith('keep:')) continue;
+      const P = v.pet.group.position;
+      this.tmpV.set(P.x, P.y - 0.3, P.z);
+      this.tmpV2.set(P.x, P.y + 0.6, P.z);
+      const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
+      if (d < bestD) { bestD = d; best = { key: k, id: v.id, x: P.x, z: P.z }; }
+    }
+    return best;
+  }
+
   /** (1.9.8) Companions float beside their hero, a step behind and to one side, and catch up when left. */
   syncPets(list, dt) {
     this.petViews = this.petViews || new Map();
@@ -2314,9 +2373,37 @@ export class Renderer {
       d = Math.atan2(Math.sin(d), Math.cos(d));
       v.pet.group.rotation.y += d * Math.min(1, dt * 6);
       v.pet.update(dt, this.petClock + v.phase, dt > 0 ? mv / dt : 0);
+      // (1.18) its name over it (yours; a Kindred one's to others too), a light of its own when Kindred, its reactions
+      const label = s.name || '';
+      if (label !== (v.labelText || '') || !!s.kindred !== !!v.labelKin) {
+        if (v.label) { this.scene.remove(v.label); v.label.material.map.dispose(); v.label.material.dispose(); v.label = null; }
+        v.labelText = label; v.labelKin = !!s.kindred;
+        if (label) { v.label = this.petNameSprite(label, s.kindred); this.scene.add(v.label); }
+      }
+      const top = p.y + (walk ? 1.05 : 0.75);
+      if (v.label) { if (v.label.parent !== this.scene) this.scene.add(v.label); v.label.position.set(p.x, top + 0.05, p.z); }
+      if (s.kindred && !v.halo) {
+        v.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color: 0xffe2a0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+        v.halo.scale.set(1.6, 1.6, 1);
+        v.pet.group.add(v.halo);
+        v.halo.position.y = walk ? 0.4 : 0;
+      }
+      if (v.halo) { v.halo.visible = !!s.kindred; v.halo.material.opacity = 0.35 + 0.15 * Math.sin(this.petClock * 2 + v.phase); }
+      if (v.react) {
+        v.react.t += dt;
+        const k2 = v.react.t / 1.8;
+        if (v.react.sp.parent !== this.scene) this.scene.add(v.react.sp);
+        v.react.sp.position.set(p.x, top + (v.label ? 0.55 : 0.35) + 0.3 * Math.min(1, k2 * 3), p.z);
+        v.react.sp.material.opacity = k2 < 0.75 ? 1 : Math.max(0, (1 - k2) / 0.25);
+        const pop = k2 < 0.1 ? 0.5 + 2 * k2 * 2.5 : 1;
+        v.react.sp.scale.set(0.7 * Math.min(1, pop), 0.7 * Math.min(1, pop), 1);
+        if (k2 >= 1) { this.scene.remove(v.react.sp); v.react.sp.material.dispose(); v.react = null; }
+      }
     }
     for (const [k, v] of this.petViews) {
       if (seen.has(k)) continue;
+      if (v.label) { this.scene.remove(v.label); v.label.material.map.dispose(); v.label.material.dispose(); }
+      if (v.react) { this.scene.remove(v.react.sp); v.react.sp.material.dispose(); }
       this.disposeGroup(v.pet.group);
       this.petViews.delete(k);
     }
@@ -2416,6 +2503,12 @@ export class Renderer {
       return;
     }
     const p = world.player;
+    if (!ev.ally && !ev.inner && (ev.type === 'petReact' || ev.type === 'petSpots' || ev.type === 'petPocket' || ev.type === 'petGift' || ev.type === 'bondUp')) {
+      // (1.18) your companion's small reactions, over its head
+      const kind = ev.type === 'petReact' ? ev.kind : ev.type === 'petSpots' ? 'spot' : ev.type === 'petPocket' ? 'potion' : ev.type === 'petGift' ? 'gift' : 'love';
+      this.petReact(kind);
+      if (ev.type === 'petSpots' && this.vfx) this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 2.2, color: 0xffe08a, dur: 0.8 });
+    }
     if (ev.type !== 'cast' && this.vfx && skillEvent(this, ev, world)) return; // (1.14) the new kits' events, drawn
     switch (ev.type) {
       case 'swing': {
@@ -5021,13 +5114,24 @@ export class Renderer {
       if (world.mode === 'explore' && me && !me.dead) {
         const id = this.tried('pet') !== undefined ? this.tried('pet') : companionOf(me); // (1.10) or tried on
         const hp = this.hero && this.hero.group ? this.hero.group.position : me;
-        if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0 });
+        const B = id && !this.tried('pet') ? bondOf(me, id) : null;
+        if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0, name: B ? B.name : '', kindred: !!B && B.lv >= BOND_MAX });
+        // (1.18) in the Wishkeep, the companions you have bonded with rest round the Hearth
+        if (world.map && world.map.wishkeep && me.bonds) {
+          const rest = Object.keys(me.bonds).filter((cid) => cid !== id && COMPANION_BY_ID[cid] && COMPANION_BY_ID[cid].ok(me) && bondOf(me, cid).lv >= 2);
+          rest.forEach((cid, i) => {
+            const a = (i / Math.max(1, rest.length)) * Math.PI * 2 + 0.4 + Math.sin(this.petClock * 0.07 + i) * 0.25;
+            const R = 4.2 + Math.sin(this.petClock * 0.13 + i * 2) * 0.6;
+            const B2 = bondOf(me, cid);
+            pets.push({ key: 'keep:' + cid, id: cid, x: Math.cos(a) * R, z: Math.sin(a) * R, facing: a + Math.PI / 2, name: B2.name, kindred: B2.lv >= BOND_MAX });
+          });
+        }
       }
       if (world.mode === 'explore' && world.allies) for (const a of world.allies()) {
         if (!a.pet || a.dead || a.troop || a.build) continue;
         const v = this.allyViews && this.allyViews.get(a.pid);
         const at = v && v.model && v.model.group && v.model.group.visible ? v.model.group.position : a;
-        pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0 });
+        pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0, name: a.petName || '', kindred: !!a.petName });
       }
       this.syncPets(pets, dt);
       // (1.9.18) snowballs in the air

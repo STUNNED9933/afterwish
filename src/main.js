@@ -32,7 +32,7 @@ import { EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js';
 import { drawSticker } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
-import { COMPANIONS } from './sim/companions.js';
+import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
@@ -5324,6 +5324,13 @@ function start(hot = {}) {
     emoteWheel: () => toggleEmoteWheel(), // (1.9)
     help: () => toggleHelp(), // (1.9.23)
     walkToInteract,
+    /** (1.18) Right-click a companion: a pat (yours gains a little bond, now and then; one resting in the Wishkeep just likes it). */
+    patPet(pet) {
+      if (mode !== 'play') return;
+      if (pet.key === 'me') applyNow({ type: 'petPat' });
+      else renderer.petReact('heart', pet.key);
+      sfx.ui();
+    },
     cancelInteract() {
       pendingTalk = null;
     },
@@ -7059,6 +7066,22 @@ function start(hot = {}) {
       case 'formRenew': // (1.16.16) Dragonsight renewed by its dragons
         if (!ev.ally) { hud.float(renderer, ev.x, 3.4, ev.z, 'Dragonsight renewed', 'word perfect'); sfx.ping && sfx.ping(); }
         break;
+      case 'bondUp': // (1.18)
+        if (!ev.ally) {
+          const J = BOND_JOBS.find((j) => j.at === ev.lv);
+          sfx.levelUp && sfx.levelUp();
+          hud.banner(`${ev.name} · Bond ${ev.lv}`, J ? `New: ${J.name}. ${J.text}.` : 'You grow closer.');
+        }
+        break;
+      case 'petSpots':
+        if (!ev.ally) hud.float(renderer, ev.x, 2.6, ev.z, ev.what === 'chest' ? 'A chest!' : ev.what === 'rare' ? 'A rare beast!' : 'An elite!', 'word');
+        break;
+      case 'petPocket':
+        if (!ev.ally) { sfx.potion ? sfx.potion() : sfx.ui(); hud.float(renderer, ev.x, 3.2, ev.z, 'Your companion\'s potion!', 'word perfect'); }
+        break;
+      case 'petGift':
+        if (!ev.ally) { hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold.toLocaleString()} gold`, 'word perfect'); hud.feedText(`Your companion found ${ev.gold.toLocaleString()} gold for you today.`); }
+        break;
       case 'chestAppears': // (1.17)
         if (!ev.ally) hud.hint('A Cursed Wishglass Chest is somewhere on this map (it shows on your minimap). Carry it to a Waystone to open it, but every blow lands harder while you hold it, and any blow knocks it from your hands.', 8);
         break;
@@ -8201,7 +8224,7 @@ function start(hot = {}) {
       else if (inReach) actions.interact(want);
     }
     if (mode === 'play' && world.mode === 'explore' && ((frameNo = (frameNo + 1) % 6) === 0)) {
-      canvas.classList.toggle('hover-talk', !!renderer.pickInteractable(input.mouse.x, input.mouse.y, world));
+      canvas.classList.toggle('hover-talk', !!(renderer.pickPet && renderer.pickPet(input.mouse.x, input.mouse.y)) || !!renderer.pickInteractable(input.mouse.x, input.mouse.y, world));
     }
 
     let alpha = Math.min(1, acc / CONFIG.TICK);

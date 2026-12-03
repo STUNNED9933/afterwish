@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Companion bonds (1.18)
+
+- **Each companion now has its own bond** (1 to 10) with you. It grows through the fights it sees you through (a foe 1, an elite 4, a rare beast 10, a boss 30) and from a pat: **right-click your companion** (a pat counts once every three minutes, but it always likes it). Nothing is bought.
+- **Name it.** The companion's card in the Cosmetics tab has a name field. The name shows over it, to you.
+- **It takes on jobs as the bond grows:** Bond 1 fetches drops from further away (7 m, plus half a metre each level). Bond 3, *Keen nose*, points out chests, elites and rare beasts within 22 m. Bond 5, *Pocket potion*, gives you a quarter of your health once a map when you fall below 30%. Bond 7, *A daily find*, brings gold once a day. Bond 10, *Kindred*, gives it a soft light of its own, and its name shows to the players you are with.
+- **It reacts:** a heart when patted or when it grows closer, a cheer when a boss falls, "!" when it spots something, a cross with its potion, a star with its find.
+- **In the Wishkeep, the other companions you have bonded with rest round the Hearth.** You can pat them too.
+
 ### Potentials, the rank wager and the cursed chest (1.17)
 
 - **Potentials.** Every Eternal or Immortal piece can carry a Potential: a grade (Rare, Epic, Mythic, Wish) and three random lines. Lines include damage, boss damage, Nightmare-boss damage, critical damage, ability haste, softer unparryable blows, a longer bossing form, a burst on every parry, and a falling star every 7th hit. A **Wishglass** rolls all three again and may raise the grade; the first line is always of the grade, and a piece rolled often enough at one grade always rises (Rare within 25 rolls, Epic within 60, Mythic within 140). A **Starseal** keeps one line through a roll. The new Potential tab in the inventory shows every piece, its lines, the pity bar and the roll button.

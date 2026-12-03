@@ -2507,3 +2507,19 @@ body.cinematic #combo, body.menu-open #combo { display: none; }
 .nm-wager-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
 .nm-wager-head span { color: #d9c4ff; }
 .nm-wager input[type='range'] { width: 100%; margin: 6px 0 2px; accent-color: #b07aff; }
+
+/* (1.18) a companion's bond */
+.bd-card { margin: 6px 0 10px; padding: 12px; border-radius: 12px; background: rgba(20, 18, 30, 0.7); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); box-shadow: inset 0 0 18px color-mix(in srgb, var(--c) 14%, transparent); }
+.bd-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bd-who { display: flex; flex-direction: column; flex: 1; min-width: 120px; }
+.bd-who b { font-size: 16px; }
+.bd-who small { opacity: 0.75; }
+.bd-name { display: flex; gap: 6px; }
+.bd-name input { width: 140px; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(0, 0, 0, 0.3); color: inherit; }
+.bd-bar { position: relative; height: 18px; margin: 10px 0 6px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.bd-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 35%, transparent), var(--c)); }
+.bd-bar span { position: relative; font-size: 11px; padding-left: 8px; line-height: 18px; }
+.bd-jobs { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.bd-jobs li { display: flex; gap: 8px; opacity: 0.55; }
+.bd-jobs li.on { opacity: 1; }
+.bd-jobs li b { min-width: 52px; color: var(--c); }

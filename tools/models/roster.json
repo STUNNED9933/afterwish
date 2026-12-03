@@ -1735,8 +1735,8 @@
    "rig": false,
    "style": "stylised fantasy game weapon, one single object floating on its own, no hands, no person, no ground, no base plate, clean readable silhouette, hand-painted PBR-style textures",
    "faceLimit": 3000,
-   "prompt": "a classic grim reaper's war scythe, clearly a scythe and not a pickaxe or an axe: a very long straight black shaft, a small side grip handle partway down it, and at the very top ONE single long crescent blade of dark steel that sweeps out sideways to one side only, at a right angle to the shaft, the blade nearly half as long as the shaft and tapering to a fine curved point, its sharp edge on the inner curve with a faint violet glow, nothing sticking out on the other side of the shaft, violet cloth wrapped below the blade, seen from the side, the shaft straight and upright",
-   "note": "1.16.10: remade (the first looked like a pickaxe: its blade curved both ways)"
+   "prompt": "a grim reaper's great war scythe with a dark twist: a long straight shaft of twisted black wood and iron, wrapped in torn tattered grey cloth strips, with jagged thorn-like spikes jutting from the head where the blade joins; ONE enormous sweeping crescent blade on one side only, at a right angle to the shaft, nearly as long as the shaft itself, curving to a long needle point, dark steel fading into a glowing violet cutting edge along the inner curve; nothing on the other side of the shaft; seen from the side, the shaft straight",
+   "note": "1.16.10: remade twice (the first looked like a pickaxe; the second was plain): a reaper's scythe with a twist, a huge sweeping blade"
   },
   "w_icesword": {
    "rig": false,

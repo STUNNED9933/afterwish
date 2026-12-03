@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A clearer Gale, and the ultimate is the big button (1.16.15)
+
+- **The Gale on the R button** reads at a glance: a bright level rises inside the button with a lit line at its surface, a ring round the rim fills with it, and the art stays dimmed until it's full. Full, the button glows and breathes. Whiteout fills the same way, in frost.
+- **R is the biggest button on the bar** for every class. The big one had been landing on E.
+
 ### A grace for the Stormborne (1.16.14)
 
 - **The Stormborne** can't be stepped out of in its first 3 seconds, so a double press of R no longer throws it away.

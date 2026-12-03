@@ -444,6 +444,7 @@ export class Hud {
     const add = (key, cls, label, icon, tipHtml) => {
       const el = document.createElement('div');
       el.className = 'slot ' + cls;
+      el.dataset.slot = key; // (1.16.14) so the R can be found by name, not by place (the big one was landing on E)
       const sh = { W: 'E', E: 'Shift', D: 'Z', F: 'X' }[label]; // (0.90) the keys over the shoulder: the W skill on E, the dash on Shift (Q, R, Space and 1 stay)
       el.innerHTML = `${svg(icon)}<div class="cd"></div><div class="num"></div><div class="lock"></div><kbd${sh ? ` data-sh="${sh}"` : ''}>${label}</kbd>`;
       el.addEventListener('mouseenter', () => this.tooltip.show(tipHtml, el)); // (0.52: a function, so Shift can rebuild it)

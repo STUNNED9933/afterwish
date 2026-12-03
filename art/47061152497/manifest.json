@@ -1,0 +1,102 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-03T07:49:56.396Z",
+ "jobs": [
+  {
+   "id": "fx_rune_a",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "f0421bc2-f283-4dc8-b14d-673596c91775",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_rune_b",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "b3aae498-3edf-45e4-a61b-894f5da74197",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_sigil",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "7f253122-d560-41e2-ac20-88ec19761489",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_scorch",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "78260a93-6aa8-4d41-96a7-e004d7aad24d",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_crack",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "1493dc3d-5a15-44ab-8aed-fa619b27a18b",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_frost",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "54ac9e91-1b6a-43a8-891d-2b8325980635",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_ink",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "b8083894-2c91-42a2-bd75-0203707085bc",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_flame",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "7a964336-d9c0-4b4b-b517-87ed01544f46",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_smoke",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "ccfbc87e-54a9-4885-9890-b179781ac76a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_spark",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "582f2bb2-0826-424a-beea-eeb383df3a94",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_feather",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "3666b1ed-0e7f-48a2-a907-2d2cdd0249a0",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "fx_leaf",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "40d8f2d8-5ac1-4a15-8ee5-6ce44acb3459",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

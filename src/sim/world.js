@@ -201,8 +201,8 @@ const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer',
 /** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
 const KEEP_AUTO = { wait: 8 };
 
-/** (1.15) Where the Wishkeep's training dummy stands (by the Hearth, clear of the board and the braziers). */
-const DUMMY_AT = { x: -7, z: 4 };
+/** (1.15) Where the Wishkeep's training dummy stands: (1.16.2) out past the plaza, away from the people, the roads and the Unmade's ways in. */
+const DUMMY_AT = { x: 22.5, z: 13 };
 
 export class World {
   /**
@@ -2392,6 +2392,12 @@ export class World {
    * (0.60.2) Crimson Reach (Berserker): 0 normally, 1 while Bloodied, 2 while Crimson Oath burns.
    * It stretches his swings into red crescents, and Cleave and Whirlwind further and wider.
    */
+  /** (1.16.2) How much further a slot reaches than its own numbers say right now (Crimson Reach, an Oath): for its indicator. */
+  skillReach(slot) {
+    const reach = slot === 'q' || slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] || 1 : 1;
+    const oath = this.oathOf();
+    return { range: reach * (oath && oath.range && slot === 'q' ? oath.range : 1), radius: reach };
+  }
   bloodReach() {
     const p = this.player;
     if (!this.mods.bloodRage || !p) return 0;

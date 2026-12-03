@@ -165,6 +165,9 @@ also keeps its own beat instead of the frame that noticed it.
 - **Dawnbreaker reaches further than Cleave:** 10.5 m, 11.5 m, then 13.5 m for the overhead blow.
 - **Its sweet spot shows on the ground** in gold whenever you are the Aegis, toward your cursor, for the next blow.
 - **Its cooldown runs from the first blow** (4.5 s before haste), and each next blow is ready a third of the way through it.
+- Skill indicators now include the extra reach of Crimson Reach and an Oath (the Berserker's Q looked short with Crimson Oath on).
+- **Walk the Keep is on K now** (it was V), so V is Dimension Step in the Wishkeep too, on the dummy.
+- The Training Dummy stands out past the plaza now, away from the townsfolk, and its bar no longer overflows with stun pips.
 
 ### Readable skill ranks (1.16.1)
 
@@ -179,7 +182,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### A training dummy in the Wishkeep (1.15.1)
 
-- **A Training Dummy stands by the Hearth.** Walk the Keep and hit it: the damage meter opens as in a boss fight (damage, damage a minute, your last ten seconds), so you can try a rotation, a talent or a form and see the numbers, or just look at your form's model. It never falls, mends four seconds after your last blow, and its meter starts over after ten quiet seconds. It is put away during a Night. Your hero never wanders over to it on their own.
+- **A Training Dummy stands in the Wishkeep** (out past the plaza since 1.16.2). Walk the Keep and hit it: the damage meter opens as in a boss fight (damage, damage a minute, your last ten seconds), so you can try a rotation, a talent or a form and see the numbers, or just look at your form's model. It never falls, mends four seconds after your last blow, and its meter starts over after ten quiet seconds. It is put away during a Night. Your hero never wanders over to it on their own.
 
 ### Painted skill icons (1.15.1)
 

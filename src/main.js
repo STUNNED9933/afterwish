@@ -2859,7 +2859,7 @@ function start(hot = {}) {
     const t = world && world.tide;
     const mine = !!(t && t.state === 'on' && !world.keepVisit);
     const inKeep = !!(world && world.map && world.map.id === 'wishkeep');
-    const walk = inKeep && !!(world.player && world.player.keepWalk) && !(t && t.state === 'on'); // (0.91) walking the keep (V)
+    const walk = inKeep && !!(world.player && world.player.keepWalk) && !(t && t.state === 'on'); // (0.91) walking the keep (K since 1.16.2; was V)
     const pos = inKeep && !world.keepVisit && !!(world.player && world.player.possess); // (0.92) in the Seraph
     const on = ((mine && t.inc > 0) || walk || pos) && mode === 'play';
     const view = on || (walk && mode === 'gear'); // (1.13.8) walking the keep, the Gear window opens over the same view (try cosmetics on and see them)
@@ -2875,7 +2875,7 @@ function start(hot = {}) {
     if (!shoulderUi) {
       shoulderUi = document.createElement('div');
       shoulderUi.id = 'shoulder-ui';
-      shoulderUi.innerHTML = '<div class="xhair"></div><button class="sh-walk" type="button">Walk the keep <kbd>V</kbd></button><button class="sh-pos" type="button">Possess the Seraph <kbd>Y</kbd></button><div class="sh-target"><b></b><i><u></u></i></div><div class="sh-tip"></div><div class="sh-pill"><span class="sh-pillk">Hold <kbd>H</kbd> for controls</span><span class="sh-altk">The mouse is yours: let go of <kbd>Alt</kbd> to look again</span></div><div class="sh-keys"><h5>Controls <small>(hold <kbd>H</kbd>)</small></h5><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · mouse looks</div><div><b>Hold left click</b> strike · <kbd>Tab</kbd> next target</div><div><kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> skills · <kbd>Shift</kbd> dash</div><div>Double-tap a direction: <span class="sh-dodge">roll</span> · <kbd>Space</kbd> parry</div><div><kbd>Ctrl</kbd> or <kbd>Caps</kbd> <span class="sh-pace">walk</span></div><div>Wheel: zoom in or out · <kbd>F</kbd> look at your hero</div><div>Hold <kbd>Alt</kbd> for the mouse</div><div class="sh-posk"><kbd>Y</kbd> leave the Seraph</div><div class="sh-posin"><kbd>Y</kbd> take up the Seraph</div><div class="sh-nightk">Hold <kbd>N</kbd> to call the night · <kbd>[</kbd> <kbd>]</kbd> its level</div><div class="sh-stop"><kbd>V</kbd> back above</div></div><div class="sh-night"><b></b><i><u></u></i><small>keep holding <kbd>N</kbd> · let go to stop</small></div><div class="sh-chan"><b>Gathering aura</b><span class="sh-pct"></span><i><u></u></i><small><kbd>R</kbd> again to land now (less aura)</small></div><div class="sh-compass"><div class="sh-cstrip"></div><div class="sh-cmark"></div></div><div class="sh-heroes"></div>';
+      shoulderUi.innerHTML = '<div class="xhair"></div><button class="sh-walk" type="button">Walk the keep <kbd>K</kbd></button><button class="sh-pos" type="button">Possess the Seraph <kbd>Y</kbd></button><div class="sh-target"><b></b><i><u></u></i></div><div class="sh-tip"></div><div class="sh-pill"><span class="sh-pillk">Hold <kbd>H</kbd> for controls</span><span class="sh-altk">The mouse is yours: let go of <kbd>Alt</kbd> to look again</span></div><div class="sh-keys"><h5>Controls <small>(hold <kbd>H</kbd>)</small></h5><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · mouse looks</div><div><b>Hold left click</b> strike · <kbd>Tab</kbd> next target</div><div><kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> skills · <kbd>Shift</kbd> dash</div><div>Double-tap a direction: <span class="sh-dodge">roll</span> · <kbd>Space</kbd> parry</div><div><kbd>Ctrl</kbd> or <kbd>Caps</kbd> <span class="sh-pace">walk</span></div><div>Wheel: zoom in or out · <kbd>F</kbd> look at your hero</div><div>Hold <kbd>Alt</kbd> for the mouse</div><div class="sh-posk"><kbd>Y</kbd> leave the Seraph</div><div class="sh-posin"><kbd>Y</kbd> take up the Seraph</div><div class="sh-nightk">Hold <kbd>N</kbd> to call the night · <kbd>[</kbd> <kbd>]</kbd> its level</div><div class="sh-stop"><kbd>K</kbd> back above</div></div><div class="sh-night"><b></b><i><u></u></i><small>keep holding <kbd>N</kbd> · let go to stop</small></div><div class="sh-chan"><b>Gathering aura</b><span class="sh-pct"></span><i><u></u></i><small><kbd>R</kbd> again to land now (less aura)</small></div><div class="sh-compass"><div class="sh-cstrip"></div><div class="sh-cmark"></div></div><div class="sh-heroes"></div>';
       document.body.appendChild(shoulderUi);
       shoulderUi.querySelector('.sh-walk').addEventListener('click', () => input.toggleWalk());
       shoulderUi.querySelector('.sh-pos').addEventListener('click', () => input.togglePossess()); // (0.92)
@@ -7266,7 +7266,7 @@ function start(hot = {}) {
         if (ev.on) {
           renderer.shoulder.yaw = -Math.PI / 2;
           renderer.shoulder.pitch = 0.45;
-          hud.feedText('Walking your keep over your shoulder: W A S D to move, the mouse to look. V to go back above.');
+          hud.feedText('Walking your keep over your shoulder: W A S D to move, the mouse to look. K to go back above.');
         }
         break;
       case 'incarnateChannel':

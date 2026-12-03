@@ -158,7 +158,10 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   const def = world.kit && world.kit[slot];
   const shape = shapeOf(def);
   if (!shape) return null;
-  const m = world.mods || {};
+  // (1.16.2) what makes it reach further right now (the Berserker's Crimson Reach, an Oath), as the cast itself does
+  let R = { range: 1, radius: 1 };
+  try { if (world.skillReach) R = world.skillReach(slot); } catch { /* an older world */ }
+  const m = Object.assign({}, world.mods || {}, { [slot + 'Range']: ((world.mods && world.mods[slot + 'Range']) || 1) * R.range, [slot + 'Radius']: ((world.mods && world.mods[slot + 'Radius']) || 1) * R.radius });
   if (def.type === 'kunai') {
     // (1.4.1) a kunai: it flies at the enemy nearest the cursor (within its seek) and follows it; a Long Kunai that
     // pierces flies its whole range. The line it takes, and a ring on the one it will chase

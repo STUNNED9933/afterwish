@@ -339,8 +339,9 @@ export class Input {
       }
     }
 
-    // (0.91) V: walk a keep over your shoulder between nights (and back above)
-    if (key === 'v' && !typing && this.isPlaying() && !e.repeat) {
+    // (0.91) walk a keep over your shoulder between nights (and back above): (1.16.2) K, so V stays Dimension Step there
+    // (on the training dummy too)
+    if (key === 'k' && !typing && this.isPlaying() && !e.repeat) {
       const w = this.getWorld();
       if (w.map && w.map.id === 'wishkeep' && !(w.tide && w.tide.state === 'on') && !(w.player && w.player.possess)) {
         e.preventDefault();

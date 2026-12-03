@@ -889,7 +889,7 @@ export class Hud {
       if (pk !== this.lastPosture) {
         this.lastPosture = pk;
         let html = '';
-        for (let i = 0; i < boss.def.poise; i++) html += `<i class="${i < boss.posture || boss.state === 'stunned' ? 'on' : ''}"></i>`;
+        for (let i = 0; i < (boss.def.dummy ? 0 : Math.min(12, boss.def.poise || 0)); i++) html += `<i class="${i < boss.posture || boss.state === 'stunned' ? 'on' : ''}"></i>`; // (1.16.2) none on the dummy, and never more than fit
         $('boss-posture').innerHTML = html;
         const bname = boss.remnant ? remnantName(boss.def) : boss.def.name; // a Remnant (0.29)
         $('boss-name').textContent = boss.state === 'stunned' ? `${bname} — guard broken` : bname;

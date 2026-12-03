@@ -7,7 +7,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
 const want = args.filter((a) => !a.startsWith('--'));
-const conf = JSON.parse(readFileSync(new URL('./jobs.json', import.meta.url)));
+// (1.14) --jobs=icons.json: another list (the painted skill icons)
+const jobsFile = (args.find((a) => a.startsWith('--jobs=')) || '--jobs=jobs.json').slice(7);
+const conf = JSON.parse(readFileSync(new URL('./' + jobsFile.replace(/[^\w.-]/g, ''), import.meta.url)));
 const jobs = conf.jobs.filter((j) => !want.length || want.includes(j.id));
 const missing = want.filter((id) => !conf.jobs.some((j) => j.id === id));
 if (missing.length) { console.error('Unknown ids:', missing.join(' ')); process.exit(1); }
@@ -37,7 +39,7 @@ async function call(path, body) {
 }
 
 for (const job of jobs) {
-  const body = { model: conf.model, prompt: job.prompt, size: conf.size, output_format: 'png' };
+  const body = { model: conf.model, prompt: job.prompt, size: job.size || conf.size, output_format: 'png' };
   const path = job.refs && job.refs.length ? '/generation/image-to-image' : '/generation/text-to-image';
   if (job.refs && job.refs.length === 1) body.input = job.refs[0];
   else if (job.refs) body.inputs = job.refs;
@@ -47,7 +49,8 @@ for (const job of jobs) {
   manifest.jobs.push(rec);
   try {
     let made;
-    for (const size of [conf.size, '2048x1152', '2K']) {
+    const square = /^(\d+)x\1$/.test(job.size || conf.size); // (1.14) icons are square
+    for (const size of square ? [job.size || conf.size, '1024x1024', '2K'] : [conf.size, '2048x1152', '2K']) {
       try { made = await call(path, Object.assign({}, body, { size })); rec.size = size; break; }
       catch (e) { rec.sizeErr = (rec.sizeErr || []).concat(String(e.message).slice(0, 200)); if (!/size|resolution|param/i.test(e.message)) throw e; }
     }

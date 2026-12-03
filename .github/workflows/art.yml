@@ -10,6 +10,10 @@ on:
         description: 'Ids from tools/art/jobs.json, space-separated (empty: all of them)'
         required: false
         default: ''
+      jobs:
+        description: 'Which list: jobs.json (loading art) or icons.json (skill icons)'
+        required: false
+        default: 'jobs.json'
       dry_run:
         description: 'Plan only (free): no credits spent'
         type: boolean
@@ -32,7 +36,8 @@ jobs:
           TRIPO_API_KEY: ${{ secrets.TRIPO_API_KEY }}
           IDS: ${{ inputs.ids }}
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
-        run: node tools/art/make.mjs $DRY $IDS
+          JOBS: ${{ inputs.jobs || 'jobs.json' }}
+        run: node tools/art/make.mjs $DRY --jobs=$JOBS $IDS
       - name: Save results to the tripo-models branch
         if: always() && !inputs.dry_run
         run: |

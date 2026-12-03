@@ -1633,7 +1633,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.enemies = []; run(w, 0.2);
     const by = dummy(w, 0.5, 1);
     p.x = p.px = 0; p.z = p.pz = 0; p.cd.e = 0; p.castLock = 0; cast(w, 'e', 8, 0); run(w, 1.3);
-    check('Rimestep: blinks, and the ice double left behind bursts with Hoarfrost', p.x > 6 && by.hp < 1e9 && by.frostStacks >= 3);
+    check('Rimestep: blinks, and the fissure left behind (and one under it, 1.16.6) bursts with Hoarfrost', p.x > 6 && by.hp < 1e9 && (by.frostStacks >= 3 || w.events.some((ev) => ev.type === 'frostShatter')));
     // Winter's Edge: the Frostblade
     w.enemies = []; p.x = p.px = 0; p.z = p.pz = 0;
     const foe = dummy(w, 3, 0); foe.state = 'chase';
@@ -1649,7 +1649,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const got = w.hitPlayer(800, { parryable: false, src: foe });
     check('Moonlit Riposte: a blow on the guard does no harm and is answered', got === 'dodged' && w.events.some((ev) => ev.type === 'riposte'));
     run(w, 1); foe.frostStacks = 2; foe.frostT = 5; w.events.length = 0;
-    p.cd.r = 0; p.castLock = 0; cast(w, 'r', 3, 0); run(w, 0.6);
+    p.cd.r = 0; p.castLock = 0; cast(w, 'r', 3, 0); run(w, 1.4); // (1.16.6: a held breath first)
     check('Absolute Zero: Shatters what carries Hoarfrost, and ends the Frostblade', w.events.some((ev) => ev.type === 'frostShatter') && !p.form && w.kit.r.name === "Winter's Edge");
   }
   // Scrap filter

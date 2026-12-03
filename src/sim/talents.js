@@ -279,19 +279,21 @@ export const SPECS = {
     blurb: 'Pile Hoarfrost on everything, then watch it Shatter. When it is time, draw a sword of ice and dance: every slash cuts, freezes, and turns their shots back on them.',
     perk: {
       name: 'Hoarfrost',
-      desc: "Frost Lance, Frozen Orb, Rimestep's ice double and your basic attacks build Hoarfrost on enemies. At 6 stacks the enemy Shatters: it takes heavy damage that grows with Ice Bolt's rank, freezes solid for 1 second (heavy enemies 0.4 s; bosses turn Brittle instead and take 15% more damage for 4 s), and the shards give 2 Hoarfrost to enemies within 3 m (half a metre further for each rank of Ice Bolt past the first). Frozen Orb comes back 20% sooner. Deep Winter: after a Shatter an enemy normally waits 1.5 seconds before it can gather Hoarfrost again; ability haste shortens the wait (down to 0.3 s), so the faster you cast the more often it Shatters. The freeze itself still comes at most once every few seconds. Fire Bolt becomes Frost Lance, Starwake becomes Rimestep, and Meteor becomes Winter's Edge: a sword of ice for 15 seconds (Rime Slash, Snowfall Waltz, Moonlit Riposte, and Absolute Zero to end it), every slash turning enemy shots back.",
+      desc: "Frost Lance, Frozen Orb, Rimestep's fissures and your basic attacks build Hoarfrost on enemies. At 6 stacks the enemy Shatters: it takes heavy damage that grows with Ice Bolt's rank, freezes solid for 1 second (heavy enemies 0.4 s; bosses turn Brittle instead and take 15% more damage for 4 s), and the shards give 2 Hoarfrost to enemies within 3 m (half a metre further for each rank of Ice Bolt past the first). Frozen Orb comes back 20% sooner. Deep Winter: after a Shatter an enemy normally waits 1.5 seconds before it can gather Hoarfrost again; ability haste shortens the wait (down to 0.3 s), so the faster you cast the more often it Shatters. The freeze itself still comes at most once every few seconds. Fire Bolt becomes Frost Lance, Starwake becomes Rimestep, and Meteor becomes Winter's Edge: a sword of ice for 15 seconds (Rime Slash, Snowfall Waltz, Moonlit Riposte, and Absolute Zero to end it), every slash turning enemy shots back.",
       apply: (m) => { m.frostHaste = true; m.frostMax = 6; m.basicFrost = 1; m.qFrost = Math.max(m.qFrost, 2); m.orbFrost = 1; m.moteFrost = 1; m.wCd *= 0.8; },
     },
     kit: {
+      // (1.16.6) the Frostbinder's Frozen Orb flies twice as fast and twice as far
+      w: Object.assign({}, CLASSES.mage.abilities.w, { speed: 30, range: 32, desc: CLASSES.mage.abilities.w.desc + ' (A Frostbinder\'s flies twice as fast and twice as far.)' }),
       q: {
-        key: 'Q', name: 'Frost Lance', type: 'lance', icon: 'frost_lance', fx: 'frostlance', unlock: 1, cd: 2.8, range: 18, width: 1.7, frost: 2,
+        key: 'Q', name: 'Frost Lance', type: 'lance', icon: 'frost_lance', fx: 'frostlance', unlock: 1, cd: 2.8, range: 26, width: 3.2, frost: 2, // (1.16.6: further and wider)
         dmg: (s, lvl) => 1.55 * s.ad + 16 + 6 * lvl,
-        desc: 'A lance of ice, there at once, through everything in an 18 m line: each enemy takes 2 Hoarfrost.',
+        desc: 'A lance of ice, there at once, through everything in a 26 m line 3 m wide: each enemy takes 2 Hoarfrost.',
       },
       e: {
-        key: 'E', name: 'Rimestep', type: 'blinkTo', icon: 'rimestep', fx: 'rimestep', unlock: 3, cd: 8, range: 8.5, minRange: 2, decoy: { delay: 1.1, radius: 3.8, frost: 3 },
+        key: 'E', name: 'Rimestep', type: 'blinkTo', icon: 'rimestep', fx: 'rimestep', unlock: 3, cd: 8, range: 8.5, minRange: 2, decoy: { delay: 1.1, radius: 3.8, frost: 3, under: 12 }, // (1.16.6: and a fissure under every enemy near)
         dmg: (s, lvl) => 1.3 * s.ad + 14 + 5 * lvl,
-        desc: 'Blink toward your cursor and leave an ice double where you stood; a second later it bursts, hitting everything within 3.8 m and giving it 3 Hoarfrost.',
+        desc: 'Blink toward your cursor: a fissure of ice opens where you stood, and under every enemy within 12 m of where you land. A second later they all burst, hitting everything within 3.8 m and giving it 3 Hoarfrost.',
       },
       r: {
         key: 'R', name: "Winter's Edge", type: 'transform', icon: 'winters_edge', unlock: 6, cd: 36, burst: true, burstR: 5, frost: 3,

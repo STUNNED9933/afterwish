@@ -6995,6 +6995,11 @@ function start(hot = {}) {
         hud.feedText(ev.n ? `Woven: your best ${ev.n} threads, the same kinds spread across your skills.` : 'No threads to weave yet.');
         if (mode === 'gear') inventory.render(world);
         break;
+      case 'zeroFall': // (1.16.6) Absolute Zero lands: the world cracks with cold
+        sfx.impact();
+        if (sfx.shatter) { sfx.shatter(); setTimeout(() => sfx.shatter(), 120); }
+        if (sfx.formOn) sfx.formOn('frostbinder');
+        break;
       case 'dragonRoar': // (1.16.4) Dragonfire: each dragon roars
         if (sfx.dragonRoar) sfx.dragonRoar(!!ev.big);
         break;

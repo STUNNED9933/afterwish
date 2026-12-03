@@ -143,18 +143,18 @@ export const FORMS = {
   },
   frostbinder: {
     name: 'Frostblade', look: 'form_frostbinder', dur: 15, weapon: 'icesword', basic: { range: 3.2, mult: 1.7, deflect: 3.4 },
-    blurb: 'Winter in the hand: a sword of ice, a dance of slashes, and every slash turns enemy shots back.',
+    blurb: 'Winter in the hand: a sword of ice, a dance of slashes that reach far, ice doubles that dance with you, and at the end, winter called down on everything near.',
     kit: {
-      q: { key: 'Q', name: 'Rime Slash', type: 'combo', icon: 'rime_slash', unlock: 1, cd: 3, step: 0.38, reset: 1.8, frost: 1, deflect: true,
-        steps: [{ range: 4.6, angle: 2.3, fx: 'rime1' }, { range: 4.6, angle: 2.3, fx: 'rime2' }, { range: 8, angle: 0.5, fx: 'rime3', mult: 1.6 }],
+      q: { key: 'Q', name: 'Rime Slash', type: 'combo', icon: 'rime_slash', unlock: 1, cd: 3, step: 0.3, reset: 2, frost: 1, deflect: true,
+        steps: [{ range: 9, angle: 2.6, fx: 'rime1' }, { range: 10, angle: 2.2, fx: 'rime2', mult: 1.2 }, { range: 15, angle: 0.9, fx: 'rime3', mult: 1.8 }], // (1.16.6) far longer and wider, each its own
         dmg: ad(1.0, 12, 4),
-        desc: 'A string of three: two wide slashes (4.6 m), then a long thrust (8 m, 60% more); press again for each. Every slash gives 1 Hoarfrost and turns back the shots it touches.' },
-      w: { key: 'W', name: 'Snowfall Waltz', type: 'dash', icon: 'snow_waltz', fx2: 'waltz', unlock: 2, cd: 5, range: 7.5, minRange: 3, duration: 0.34, width: 3.2, frost: 2, deflect: true, dmg: ad(2.3, 26, 8),
-        desc: 'A spinning dash 7.5 m through your enemies, cutting all you pass (2 Hoarfrost) and turning back every shot on the way.' },
+        desc: 'A string of three, Q after Q: a wide crescent (9 m), a rising cross-cut (10 m, 20% more), then a lunge that drives a road of ice spikes 15 m ahead (80% more). Every slash gives 1 Hoarfrost and turns back the shots it touches.' },
+      w: { key: 'W', name: 'Snowfall Waltz', type: 'dash', icon: 'snow_waltz', fx2: 'waltz', unlock: 2, cd: 5, range: 14, minRange: 3, duration: 0.26, width: 3.4, frost: 2, deflect: true, doubles: { n: 2, spread: 0.45 }, dmg: ad(2.3, 26, 8),
+        desc: 'A spinning dash 14 m through your enemies, cutting all you pass (2 Hoarfrost) and turning back every shot on the way; two ice doubles of you dance out beside you and do the same.' },
       e: { key: 'E', name: 'Moonlit Riposte', type: 'riposte', icon: 'riposte', fx: 'riposte', unlock: 3, cd: 6, stance: 0.9, radius: 5, frost: 3, dmg: ad(4.2, 50, 15),
         desc: 'Take a guard for 0.9 s: shots that meet it fly back, and the first blow that would land is answered by a freezing counter-slash round you (5 m, 3 Hoarfrost). Nothing hurts you while you guard.' },
-      r: { key: 'R', name: 'Absolute Zero', type: 'arc', icon: 'absolute_zero', fx: 'zero', unlock: 6, cd: 1, range: 15, angle: 1.3, shatter: true, finale: true, deflect: true, dmg: ad(6.2, 80, 20),
-        desc: 'One great crescent of ice 15 m long: everything it cuts with any Hoarfrost on it Shatters at once. Ends the Frostblade.' },
+      r: { key: 'R', name: 'Absolute Zero', type: 'zero', icon: 'absolute_zero', fx: 'zero2', unlock: 6, cd: 1, radius: 34, delay: 1.1, shatter: true, finale: true, frost: 3, dmg: ad(7, 90, 22),
+        desc: 'Raise the sword and call winter down: for a moment the world holds still, then everything within 34 m is struck by ice from the sky, gets 3 Hoarfrost and Shatters at once. Ends the Frostblade.' },
     },
   },
 };
@@ -717,10 +717,27 @@ export const formMethods = {
           this.emit('wingBurst', { x: to.x, z: to.z, radius: B.radius, dir: a });
         }
         if (def.decoy) {
-          this.delayed.push({ t: def.decoy.delay, kind: 'decoyBurst', pid: this.cur.pid, x: fx, z: fz, r: def.decoy.radius, dmg, slot, frost: (def.decoy.frost || 0) + Math.max(0, (m.moteFrost || 1) - 1) }); // (Frostwalkers)
-          this.emit('iceDouble', { x: fx, z: fz, facing: a, delay: def.decoy.delay });
+          const fr = (def.decoy.frost || 0) + Math.max(0, (m.moteFrost || 1) - 1); // (Frostwalkers)
+          this.delayed.push({ t: def.decoy.delay, kind: 'decoyBurst', pid: this.cur.pid, x: fx, z: fz, r: def.decoy.radius, dmg, slot, frost: fr });
+          this.emit('fissure', { x: fx, z: fz, delay: def.decoy.delay, radius: def.decoy.radius });
+          if (def.decoy.under > 0) {
+            // (1.16.6) and a fissure under every enemy near where you land: they all burst together
+            for (const e of this.enemies) {
+              if (e.dead || e.state === 'spawn' || dist(e.x, e.z, to.x, to.z) > def.decoy.under + e.radius) continue;
+              this.delayed.push({ t: def.decoy.delay, kind: 'decoyBurst', pid: this.cur.pid, x: e.x, z: e.z, r: def.decoy.radius * 0.8, dmg: dmg * 0.8, slot, frost: fr });
+              this.emit('fissure', { x: e.x, z: e.z, delay: def.decoy.delay, radius: def.decoy.radius * 0.8 });
+            }
+          }
         }
         this.emit('cast', { slot, fx: def.fx || 'blink', x: fx, z: fz, ex: to.x, ez: to.z, dir: a, noMove: true });
+        return true;
+      }
+      case 'zero': {
+        // (1.16.6) Absolute Zero: a held breath, then ice from the sky on everything near
+        p.castLock = def.delay + 0.2;
+        p.hideT = Math.max(p.hideT || 0, def.delay + 0.2); // (nothing touches her while she calls it)
+        this.delayed.push({ t: def.delay, kind: 'zeroFall', pid: this.cur.pid, x: p.x, z: p.z, r: def.radius, dmg, slot });
+        this.emit('cast', { slot, fx: 'zero2', x: p.x, z: p.z, radius: def.radius, delay: def.delay, noMove: true });
         return true;
       }
       case 'waves': {
@@ -1036,6 +1053,20 @@ export const formMethods = {
 export function runDelayed2(w, d) {
   const p = w.player;
   if (d.kind === 'formEnd') {
+    if (p.form) w.leaveForm('finale');
+    return true;
+  }
+  if (d.kind === 'zeroFall') {
+    // (1.16.6) the ice falls: 3 Hoarfrost and a Shatter on everything within reach, then the form ends
+    const def = w.kit[d.slot] && w.kit[d.slot].type === 'zero' ? w.kit[d.slot] : FORMS.frostbinder.kit.r;
+    const hit = [];
+    for (const e of w.enemies) {
+      if (e.dead || e.state === 'spawn' || dist(e.x, e.z, d.x, d.z) > d.r + e.radius) continue;
+      if (w.mods.frostMax > 0) w.addFrost(e, def.frost || 3);
+      w.applyHit2(e, d.dmg, d.slot, def, d.x, d.z);
+      hit.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
+    }
+    w.emit('zeroFall', { x: d.x, z: d.z, radius: d.r, pts: hit.slice(0, 40) });
     if (p.form) w.leaveForm('finale');
     return true;
   }

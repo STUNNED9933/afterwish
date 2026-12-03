@@ -114,7 +114,14 @@ export function skillFx(r, ev, world, an, fx) {
         V.impact({ x: lx, z: lz, radius: 3.4, color: 0xffe08a, color2: 0xffb83a, kind: 'sun', dust: true });
         V.emit({ x: lx, y: 2, z: lz, n: 1, frame: F.GLOW, color: 0xfff4c8, size: 4, size1: 6, life: 0.25, always: true });
         shake(0.55);
+      } else if (fx === 'rime2') {
+        // (1.16.6) a rising cross-cut: a second crescent across the first, and snow thrown up
+        V.arc({ x, z, y: 1.4, dir: ev.dir, range: ev.range * 0.92, angle: ev.angle * 0.85, color: 0xffffff, color2: 0x7ad0ff, dur: 0.24, width: 0.5, flip: true, tilt: -0.6 });
+        V.emit({ x, y: 0.6, z, n: 26, frame: F.SNOW, color: 0xffffff, size: 0.28, life: 0.9, speed: 9, dir: ev.dir, cone: ev.angle * 0.5, up: 6, grav: 7, drag: 2 });
       } else if (fx === 'rime3') {
+        // (1.16.6) the lunge: a road of ice spikes driven far ahead
+        V.iceSpikes({ x: x + Math.cos(ev.dir) * 1.5, z: z + Math.sin(ev.dir) * 1.5, to: { x: x + Math.cos(ev.dir) * ev.range, z: z + Math.sin(ev.dir) * ev.range }, n: 22, dur: 1.4 });
+        shake(0.35);
         V.emit({ x, y: 1, z, n: 18, frame: F.PETAL, color: 0xe8f6ff, color2: 0x9ad8ff, size: 0.25, life: 0.9, speed: 12, dir: ev.dir, cone: 0.3, up: 0.5, drag: 3, spin: 6 });
       } else if (fx === 'rime1' || fx === 'rime2') {
         V.emit({ x: x + Math.cos(ev.dir) * 2, y: 1, z: z + Math.sin(ev.dir) * 2, n: 10, frame: F.PETAL, color: 0xf0fbff, size: 0.2, life: 0.8, speed: 5, up: 1, drag: 2, spin: 6 });
@@ -278,6 +285,17 @@ export function skillFx(r, ev, world, an, fx) {
       V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffb040, size: 5, size1: 7, life: 0.25, always: true });
       shake(0.25);
       return true;
+    case 'zero2': {
+      // (1.16.6) Absolute Zero, called: the sword raised in a column of cold light, a great circle of winter opening
+      // round her, snow drawn up into the sky
+      const R = ev.radius || 34, d = ev.delay || 1.1;
+      V.decal({ x, z, kind: 'rune', size: R * 2, color: 0x9ad8ff, dur: d + 0.6, fadeIn: d * 0.7, spin: 0.6, alpha: 0.75, grow: 1.05 });
+      V.decal({ x, z, kind: 'sun', size: 9, color: 0xeaffff, dur: d + 0.4, fadeIn: 0.2, spin: -2, alpha: 0.9 });
+      V.every(d, 0.03, () => { V.emit({ x: x + rnd(1.2), y: 0.5, z: z + rnd(1.2), n: 2, frame: F.SPARK, color: 0xffffff, color2: 0x7ad0ff, size: 0.4, life: 0.6, vx: 0, vz: 0, up: 22, stretch: 4, always: true }); V.emit({ x: x + rnd(R * 0.6), y: 0.4, z: z + rnd(R * 0.6), n: 2, frame: F.SNOW, color: 0xffffff, size: 0.3, life: 1, swirl: 3, cx: x, cz: z, up: 2.5 }); });
+      V.emit({ x, y: 3, z, n: 1, frame: F.GLOW, color: 0xbfeaff, size: 6, size1: 10, life: d, always: true });
+      r.shake = Math.max(r.shake, 0.25);
+      return true;
+    }
     case 'kindle':
       // (1.16.4) Kindle: the coals breathed on, fire round the bow
       V.ring({ x, z, r0: 0.4, r1: 3.2, color: 0xffc060, dur: 0.4, thick: 0.14 });
@@ -311,6 +329,12 @@ export function skillFx(r, ev, world, an, fx) {
     case 'cyclone':
       an.move = 'zone';
       V.cyclone({ x, z, radius: ev.radius || 5, dur: ev.dur || 4 });
+      return true;
+    case 'icedouble':
+      // (1.16.6) an ice double dancing out beside her: a pale figure of light, snow spun off it
+      V.emit({ x, y: 1.2, z, n: 1, frame: F.GLOW, color: 0xbfeaff, size: 2.6, life: 0.06, always: true });
+      V.emit({ x, y: 1.1, z, n: 2, frame: F.WISP, color: 0xeaffff, color2: 0x5ab8ff, size: 0.8, size1: 0.2, life: 0.35, speed: 1, up: 0.8, always: true });
+      if (Math.random() < 0.5) V.arc({ x, z, dir: Math.random() * 6.28, range: 2.4, angle: Math.PI * 1.5, color: 0xeaffff, color2: 0x5ab8ff, dur: 0.18, width: 0.3, glowParts: false });
       return true;
     case 'sunwave': {
       // (1.16.5) a great wave of fire rolling forward: flames along its whole width, bright at its crest
@@ -552,6 +576,15 @@ export function skillEvent(r, ev, world) {
       if (a && b) V.emit({ x: b.x, y: V.h(b.x, b.z) + 0.3, z: b.z, n: 3, frame: F.FLAME, color: 0xffd060, color2: 0xff3a08, size: 0.6, size1: 0.2, life: 0.4, up: 1.5, always: true });
       return true;
     }
+    case 'fissure': {
+      // (1.16.6) Rimestep's fissure: the ground cracks open with cold light, frost creeping out, then it bursts
+      const R = ev.radius || 3.8, d = ev.delay || 1.1;
+      V.decal({ x: ev.x, z: ev.z, kind: 'crack', size: R * 1.6, color: 0x9ad8ff, dur: d + 0.25, fadeIn: 0.25, alpha: 0.9, grow: 1.25 });
+      V.decal({ x: ev.x, z: ev.z, kind: 'frost', size: R * 2, color: 0xbfeaff, dur: d + 0.4, fadeIn: 0.5, alpha: 0.55 });
+      V.emit({ x: ev.x, y: 0.4, z: ev.z, n: 10, frame: F.SNOW, color: 0xffffff, size: 0.2, life: d, spread: R * 0.4, up: 1.2 });
+      V.later(d * 0.6, () => V.emit({ x: ev.x, y: 0.3, z: ev.z, n: 1, frame: F.GLOW, color: 0x8ad0ff, size: R * 1.8, size1: R * 2.4, life: d * 0.4, always: true }));
+      return true;
+    }
     case 'iceDouble':
       if (r.afterimage) r.afterimage(ev.x, ev.z, ev.facing || 0);
       V.decal({ x: ev.x, z: ev.z, kind: 'frost', size: 2.4, color: 0x9ad8ff, dur: (ev.delay || 1) + 0.3, alpha: 0.7 });
@@ -592,6 +625,24 @@ export function skillEvent(r, ev, world) {
       V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4, color: 0xffc060, color2: 0xff3a08 });
       r.shake = Math.max(r.shake, 0.3);
       return true;
+    case 'zeroFall': {
+      // (1.16.6) the ice falls on everything: a white flash, a ring of winter racing out, a spear of ice on each enemy
+      const R = ev.radius || 34;
+      V.ring({ x: ev.x, z: ev.z, r0: 1, r1: R, color: 0xeaffff, dur: 0.7, thick: 0.05 });
+      V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: R * 0.6, color: 0x7ad0ff, dur: 0.5, thick: 0.1 });
+      V.emit({ x: ev.x, y: 4, z: ev.z, n: 1, frame: F.GLOW, color: 0xffffff, size: R * 1.2, size1: R * 1.6, life: 0.35, always: true });
+      V.decal({ x: ev.x, z: ev.z, kind: 'frost', size: R * 1.6, color: 0xbfeaff, dur: 3, alpha: 0.6, fadeIn: 0.1 });
+      (ev.pts || []).forEach(([px, pz], i) => {
+        V.later(0.02 * (i % 10), () => {
+          V.emit({ x: px, y: 14, z: pz, n: 1, frame: F.SPARK, color: 0xffffff, color2: 0x7ad0ff, size: 1.2, life: 0.18, vx: 0, vz: 0, up: -70, stretch: 7, always: true });
+          V.iceSpikes({ x: px, z: pz, radius: 2.2, n: 7, dur: 1.4 });
+          V.emit({ x: px, y: 1, z: pz, n: 10, frame: F.SHARD, color: 0xeaffff, size: 0.3, life: 0.7, speed: 7, up: 4, grav: 10 });
+        });
+      });
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, rr = R * (0.3 + Math.random() * 0.6); V.iceSpikes({ x: ev.x + Math.cos(a) * rr, z: ev.z + Math.sin(a) * rr, radius: 2.5, n: 6, dur: 1.4 }); }
+      r.shake = Math.max(r.shake, 0.85);
+      return true;
+    }
     case 'sweetSpot':
       // (1.16) the sweet spot: a bright star where the blow caught it right
       V.emit({ x: ev.x, y: 1.4, z: ev.z, n: 1, frame: F.STAR, color: 0xffffff, color2: 0xffd36a, size: 1.4, size1: 0.2, life: 0.35, always: true });
@@ -799,6 +850,12 @@ export function shotFx(r, pr, m) {
         void t;
         V.dragon({ x, z, tx: x + (vx / sp) * 14, tz: z + (vz / sp) * 14, speed: sp, scale: 0.28, len: 8, sway: 0.6, color: 0xffa040, color2: 0xff3a08 });
       }
+      return true;
+    case 'icedouble':
+      // (1.16.6) an ice double dancing out beside her: a pale figure of light, snow spun off it
+      V.emit({ x, y: 1.2, z, n: 1, frame: F.GLOW, color: 0xbfeaff, size: 2.6, life: 0.06, always: true });
+      V.emit({ x, y: 1.1, z, n: 2, frame: F.WISP, color: 0xeaffff, color2: 0x5ab8ff, size: 0.8, size1: 0.2, life: 0.35, speed: 1, up: 0.8, always: true });
+      if (Math.random() < 0.5) V.arc({ x, z, dir: Math.random() * 6.28, range: 2.4, angle: Math.PI * 1.5, color: 0xeaffff, color2: 0x5ab8ff, dur: 0.18, width: 0.3, glowParts: false });
       return true;
     case 'sunwave': {
       // (1.16.5) a great wave of fire rolling forward: flames along its whole width, bright at its crest

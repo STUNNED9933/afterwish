@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Frostbinder, further and faster (1.16.6)
+
+- **Frost Lance** reaches 26 m and is 3 m wide. **Frozen Orb** flies twice as fast and twice as far. **Rimestep** opens a **fissure** of ice where you stood and **under every enemy within 12 m of where you land**; a second later they all burst.
+- **The Frostblade:** **Rime Slash** reaches far and looks different blow by blow: a wide crescent (9 m), a rising cross-cut (10 m), then a lunge that drives a road of ice spikes 15 m ahead. **Snowfall Waltz** dashes 14 m, fast, and **two ice doubles dance out beside you** cutting all they pass. **Absolute Zero** is winter called down: a held breath in a column of cold light as a great circle opens round you, then ice falls on **everything within 34 m**, gives it Hoarfrost and Shatters it.
+
 ### The Pyromancer reborn, and every form its own sound (1.16.5)
 
 - **Pyromancer:** Searing Chain lashes **every enemy within 12 m at once**, no aiming (it goes the moment you press it). Line of Fire is **twice as wide** (3 m). Flamestep sends **two trails of fire running on after the two nearest enemies**, burning the ground behind them.

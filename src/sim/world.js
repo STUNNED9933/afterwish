@@ -2804,6 +2804,14 @@ export class World {
         }
         if (slot === 'e' && m.shadowStep) this.addShadow('e', p.x, p.z, a);
         if (def.veil) this.addShadow(slot, p.x, p.z, a); // Veilstep leaves one too
+        if (def.doubles) {
+          // (1.16.6) Snowfall Waltz: ice doubles of you dance out beside you and cut all they pass, as you do
+          for (let i = 0; i < def.doubles.n; i++) {
+            const da = a + (i % 2 ? 1 : -1) * def.doubles.spread * (1 + Math.floor(i / 2));
+            const sp = len / Math.max(0.1, def.duration);
+            this.shot2(p, da, { speed: sp, range: len, radius: (def.width || 2) * 0.6, pierce: 999, frost: def.frost || 0, fx: 'icedouble' }, dmg, slot, { life: def.duration + 0.05, deflectShots: true });
+          }
+        }
         if (def.hide > 0) p.hideT = Math.max(p.hideT || 0, def.duration + def.hide); // (1.14) Death's Stride
         p.dash = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: false, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null, stunAll: def.stunAll || 0 };
         if (def.wake) {

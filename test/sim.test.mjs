@@ -4850,6 +4850,27 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     }
   }
   {
+    // (1.16.22) every class that takes a mage's mastery sets its status with every blow (it gets the passive's bonus)
+    for (const [cls, b, has] of [['archer', 'frostbinder', (e) => e.frostStacks > 0 || e.frostLock > 0], ['warrior', 'pyromancer', (e) => e.burnStacks > 0], ['rogue', 'frostbinder', (e) => e.frostStacks > 0 || e.frostLock > 0]]) {
+      const w = make(cls, null);
+      w.command({ type: 'borrow', slot: 'd', spec: b }); w.runCommands(); w.step(CONFIG.TICK);
+      const e = near(w); e.hp = e.maxHp = 1e12; e.state = 'recover'; e.t = 1e9;
+      w.hitEnemy(e, 100, { source: 'basic', basic: true });
+      check(`Mastery (1.16.22): a${cls === 'archer' ? 'n' : ''} ${cls} with the ${b === 'pyromancer' ? 'Pyromancer\'s' : 'Frostbinder\'s'} mastery sets ${b === 'pyromancer' ? 'burns' : 'Hoarfrost'} with a plain blow`, has(e));
+    }
+  }
+  {
+    // (1.16.22) the training dummy takes burns and Hoarfrost like anything else: they burn, and wear off
+    const w = make('rogue', null);
+    w.command({ type: 'borrow', slot: 'd', spec: 'pyromancer' }); w.runCommands(); w.step(CONFIG.TICK);
+    const p = w.player;
+    const d = w.spawnEnemy('training_dummy', { x: p.x + 3, z: p.z, level: p.level }); d.x = d.px = p.x + 3; d.z = d.pz = p.z;
+    w.hitEnemy(d, 100, { source: 'basic', basic: true });
+    const hp0 = d.hp, b0 = d.burnT;
+    for (let i = 0; i < 90; i++) w.step(CONFIG.TICK);
+    check('Training dummy (1.16.22): a mastery\'s burn lands on it, burns it, and runs down', d.burnStacks > 0 && b0 > 0 && d.burnT < b0 && d.hp < hp0, `${d.burnStacks} ${b0} -> ${d.burnT && d.burnT.toFixed(2)}`);
+  }
+  {
     // (1.16.20) a Nightmare map says how hard its foes are, boss or no boss
     const s = geared('warrior', 100, 6); s.tierMax = 6; s.worldTier = 6;
     const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: s });

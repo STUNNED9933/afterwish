@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every class lights the mage masteries (1.16.22)
+
+- **The Pyromancer's and Frostbinder's masteries** now make every class's blows set burns, or give Hoarfrost, whoever carries them (only a Rogue's did, and a Warrior's on Q and W), so the 50% bonus against burning or frosted enemies always works.
+- **The Wishkeep's training dummy** takes burns, Hoarfrost and every other status like anything else: burns burn it (so its meter counts them) and they wear off (before, they never ticked on it).
+
 ### Wyrmshot at five Deadeyes a second (1.16.21)
 
 - **Wyrmshot's draw adds the weight of five Deadeyes a second** (twenty-five at the fifth stage), down from ten: still well above the other forms, since her damage comes in fewer, bigger, less certain shots.

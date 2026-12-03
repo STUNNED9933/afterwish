@@ -7888,6 +7888,57 @@ export class World {
     e.state = 'idle';
     e.dummy = true;
   }
+  /** (1.16.22) An enemy's statuses run down (and burns and bleeds hurt); true if it fell. The training dummy's too. */
+  tickStatuses(e, dt) {
+    if (e.vulnT > 0) e.vulnT -= dt;
+    if (e.rewindT > 0) e.rewindT -= dt; // (1.11) the Clockless, rewinding after its tick
+    if (e.slowT > 0) e.slowT -= dt;
+    if (e.tauntT > 0) e.tauntT -= dt;
+    if (e.exposedT > 0) e.exposedT -= dt;
+    if (e.markT > 0) {
+      e.markT -= dt;
+      if (e.markT <= 0) {
+        this.popMark(e);
+        if (e.dead) return true;
+      }
+    }
+    if (e.burnT > 0) {
+      e.burnT -= dt;
+      e.burnAcc = (e.burnAcc || 0) + dt;
+      if (e.burnAcc >= 0.5) {
+        e.burnAcc -= 0.5;
+        const h = this.heroByPid(e.burnPid) || this.heroes[0];
+        // Roaring (0.56.3): a burn gets hotter as it piles up, every stack burning more the fuller it is.
+        const roar = 1 + CONFIG.BURN.roar * Math.min(1, e.burnStacks / (e.burnCap || 50));
+        const amount = e.burnDps * e.burnStacks * roar * 0.5 * (e.smoulderT > 0 ? 1 + e.smoulderAmp : 1);
+        // Searing (0.43): a Pyromancer's burns can crit
+        this.as(h, () => this.hitEnemy(e, amount, { canCrit: !!this.mods.burnCrit, source: 'burn', dot: true, burn: true }));
+        if (e.dead) return true;
+      }
+      if (e.burnT <= 0) e.burnStacks = 0;
+    }
+    if (e.smoulderT > 0) e.smoulderT -= dt;
+    if (e.frostT > 0) {
+      e.frostT -= dt;
+      if (e.frostT <= 0) e.frostStacks = 0;
+    }
+    if (e.frostLock > 0) e.frostLock -= dt;
+    if (e.atkCds) for (const k in e.atkCds) if (e.atkCds[k] > 0) e.atkCds[k] -= dt; // each move's own cooldown (0.44)
+    if (e.voiceT > 0) e.voiceT -= dt;
+    if (e.freezeWait > 0) e.freezeWait -= dt;
+    if (e.brittle && !(e.vulnT > 0)) e.brittle = false;
+    if (e.bleedT > 0) {
+      e.bleedT -= dt;
+      e.bleedAcc += dt;
+      if (e.bleedAcc >= 0.5) {
+        e.bleedAcc -= 0.5;
+        this.hitEnemy(e, e.bleedDps * 0.5, { canCrit: false, source: 'bleed', dot: true });
+        if (e.dead) return true;
+      }
+    }
+    return false;
+  }
+
   stepDummy(e, dt) {
     // it stays where it stands (a pull, a push), faces the Hearth, and mends 4 seconds after the last blow;
     // after 10 quiet seconds its meter starts over
@@ -13235,6 +13286,7 @@ export class World {
       if (e.gazeT > 0) { e.gazeT -= dt; if (e.gazeT <= 0) e.gazeN = 0; } // (1.16.4) Dragon's Gaze
       if (e.def.dummy) {
         this.stepDummy(e, dt); // (1.15) the training dummy
+        this.tickStatuses(e, dt); // (1.16.22) burns burn on it and Hoarfrost wears off, as on anything (it never falls)
         continue;
       }
       if (e.trial) {
@@ -13289,52 +13341,7 @@ export class World {
           }
         }
       }
-      if (e.vulnT > 0) e.vulnT -= dt;
-      if (e.rewindT > 0) e.rewindT -= dt; // (1.11) the Clockless, rewinding after its tick
-      if (e.slowT > 0) e.slowT -= dt;
-      if (e.tauntT > 0) e.tauntT -= dt;
-      if (e.exposedT > 0) e.exposedT -= dt;
-      if (e.markT > 0) {
-        e.markT -= dt;
-        if (e.markT <= 0) {
-          this.popMark(e);
-          if (e.dead) continue;
-        }
-      }
-      if (e.burnT > 0) {
-        e.burnT -= dt;
-        e.burnAcc = (e.burnAcc || 0) + dt;
-        if (e.burnAcc >= 0.5) {
-          e.burnAcc -= 0.5;
-          const h = this.heroByPid(e.burnPid) || this.heroes[0];
-          // Roaring (0.56.3): a burn gets hotter as it piles up, every stack burning more the fuller it is.
-          const roar = 1 + CONFIG.BURN.roar * Math.min(1, e.burnStacks / (e.burnCap || 50));
-          const amount = e.burnDps * e.burnStacks * roar * 0.5 * (e.smoulderT > 0 ? 1 + e.smoulderAmp : 1);
-          // Searing (0.43): a Pyromancer's burns can crit
-          this.as(h, () => this.hitEnemy(e, amount, { canCrit: !!this.mods.burnCrit, source: 'burn', dot: true, burn: true }));
-          if (e.dead) continue;
-        }
-        if (e.burnT <= 0) e.burnStacks = 0;
-      }
-      if (e.smoulderT > 0) e.smoulderT -= dt;
-      if (e.frostT > 0) {
-        e.frostT -= dt;
-        if (e.frostT <= 0) e.frostStacks = 0;
-      }
-      if (e.frostLock > 0) e.frostLock -= dt;
-      if (e.atkCds) for (const k in e.atkCds) if (e.atkCds[k] > 0) e.atkCds[k] -= dt; // each move's own cooldown (0.44)
-      if (e.voiceT > 0) e.voiceT -= dt;
-      if (e.freezeWait > 0) e.freezeWait -= dt;
-      if (e.brittle && !(e.vulnT > 0)) e.brittle = false;
-      if (e.bleedT > 0) {
-        e.bleedT -= dt;
-        e.bleedAcc += dt;
-        if (e.bleedAcc >= 0.5) {
-          e.bleedAcc -= 0.5;
-          this.hitEnemy(e, e.bleedDps * 0.5, { canCrit: false, source: 'bleed', dot: true });
-          if (e.dead) continue;
-        }
-      }
+      if (this.tickStatuses(e, dt)) continue; // (1.16.22) its burns, Hoarfrost, marks and bleeds (the dummy's too)
       if (e.kx || e.kz) {
         e.x += e.kx * dt;
         e.z += e.kz * dt;

@@ -21,10 +21,10 @@ const gale = (m, atkN, atkDmg, castN, castDmg) => {
 // Burns and Hoarfrost for a class without them (the numbers a Pyromancer or Frostbinder starts with)
 // (1.16.19) and the Pyromancer's and Frostbinder's masteries each carry a passive besides: your hits deal 50% more to
 // burning enemies (fire) or to enemies carrying Hoarfrost (ice)
-export const lendBurn = (m) => { m.burnPerStack = Math.max(m.burnPerStack, 0.15); m.burnPerLevel = Math.max(m.burnPerLevel, 1.5); m.burnMax = Math.max(m.burnMax || 0, 5); m.burnTime = Math.max(m.burnTime || 0, 4); m.vsBurning = 1; };
-export const lendFrost = (m) => { if (!(m.frostMax > 0)) m.frostMax = 6; m.vsFrosted = 1; };
-const FIRE_PASSIVE = ' Passive while slotted: your hits deal 50% more damage to burning enemies.';
-const ICE_PASSIVE = ' Passive while slotted: your hits deal 50% more damage to enemies carrying Hoarfrost.';
+export const lendBurn = (m) => { m.burnPerStack = Math.max(m.burnPerStack, 0.15); m.burnPerLevel = Math.max(m.burnPerLevel, 1.5); m.burnMax = Math.max(m.burnMax || 0, 5); m.burnTime = Math.max(m.burnTime || 0, 4); m.vsBurning = 1; m.hitBurn = Math.max(m.hitBurn || 0, 1); }; // (1.16.22) and every class's blows set burns with it
+export const lendFrost = (m) => { if (!(m.frostMax > 0)) m.frostMax = 6; m.vsFrosted = 1; m.hitFrost = Math.max(m.hitFrost || 0, 1); }; // (1.16.22) and every class's blows give Hoarfrost with it
+const FIRE_PASSIVE = ' Passive while slotted: your blows set burns, and your hits deal 50% more damage to burning enemies.';
+const ICE_PASSIVE = ' Passive while slotted: your blows give Hoarfrost (6 freezes and Shatters), and your hits deal 50% more damage to enemies carrying Hoarfrost.';
 
 /** What a Blood Oath does for each subclass's signature move, while it holds. */
 export const OATH = {
@@ -119,8 +119,8 @@ export const BORROWED = {
     berserker: pactFor('an Assassin\'s Q and R (Shadowstrike and Requiem, or the Reaper\'s), a Shadowdancer\'s kunai (Q)', 'An Assassin\'s Shadowstrike reaches 60% further, and every ability heals for 10% of what it deals. A Shadowdancer\'s shadows copy her blows at twice the strength.'), // (1.16.13: was the Crimson Pact)
     bulwark: { name: 'Smoke Snare', type: 'snare', icon: 'bastion', unlock: 1, cd: 11, radius: 8, stun: 1.5, dmg: ad(3.0, 35, 9), desc: 'Burst into smoke: everything within 8 m is dragged to you, hit, and stunned for 1.5 s (and so Exposed to you).' },
     // (0.81.3) Fire Bomb became Ember Clones, Glass Ward became Rime Halo
-    pyromancer: { name: 'Ember Clones', type: 'fireclones', icon: 'smoulder', unlock: 1, cd: 10, count: 3, strikes: 4, speed: 20, seek: 11, burn: 2, burst: 2.6, life: 4.5, apply: (m) => { lendBurn(m); m.hitBurn = Math.max(m.hitBurn || 0, 1); }, dmg: ad(0.85, 10, 2.6), desc: 'Three clones of you, made of fire, fly out at the nearest enemies. Each strikes four times, leaping to a new enemy after every blow, and sets 2 burns with each strike. Its last blow bursts over 2.6 m. Passive while slotted: your blows set burns.' + FIRE_PASSIVE },
-    frostbinder: { name: 'Rime Halo', type: 'rimehalo', icon: 'wall', unlock: 1, cd: 12, radius: 4.5, duration: 6, tick: 0.5, burst: 2.4, frost: 2, tickFrost: 1, apply: (m) => { lendFrost(m); m.hitFrost = Math.max(m.hitFrost || 0, 1); }, dmg: ad(0.55, 7, 1.7), desc: 'A ring of rime, 4.5 m, round you and round each of your Shadows, for 6 seconds. Nothing stops you walking through it, but enemy shots that cross it fly back, faster, as yours. It bursts when it forms (2 Hoarfrost) and cuts everything inside it twice a second (1 Hoarfrost each time). Passive while slotted: your blows give Hoarfrost.' + ICE_PASSIVE },
+    pyromancer: { name: 'Ember Clones', type: 'fireclones', icon: 'smoulder', unlock: 1, cd: 10, count: 3, strikes: 4, speed: 20, seek: 11, burn: 2, burst: 2.6, life: 4.5, apply: (m) => { lendBurn(m); m.hitBurn = Math.max(m.hitBurn || 0, 1); }, dmg: ad(0.85, 10, 2.6), desc: 'Three clones of you, made of fire, fly out at the nearest enemies. Each strikes four times, leaping to a new enemy after every blow, and sets 2 burns with each strike. Its last blow bursts over 2.6 m.' + FIRE_PASSIVE },
+    frostbinder: { name: 'Rime Halo', type: 'rimehalo', icon: 'wall', unlock: 1, cd: 12, radius: 4.5, duration: 6, tick: 0.5, burst: 2.4, frost: 2, tickFrost: 1, apply: (m) => { lendFrost(m); m.hitFrost = Math.max(m.hitFrost || 0, 1); }, dmg: ad(0.55, 7, 1.7), desc: 'A ring of rime, 4.5 m, round you and round each of your Shadows, for 6 seconds. Nothing stops you walking through it, but enemy shots that cross it fly back, faster, as yours. It bursts when it forms (2 Hoarfrost) and cuts everything inside it twice a second (1 Hoarfrost each time).' + ICE_PASSIVE },
   },
 };
 

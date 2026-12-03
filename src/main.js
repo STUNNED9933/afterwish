@@ -7025,6 +7025,9 @@ function start(hot = {}) {
       case 'requiemCut':
         if (ev.last) sfx.impact(); else sfx.hit(true);
         break;
+      case 'windHold': // (1.16.13) R pressed again too soon: the wind holds
+        if (!ev.ally) hud.float(renderer, ev.x, 3.0, ev.z, `The wind holds ${ev.left}s`, 'word');
+        break;
       case 'whiteoutCut': // (1.16.13)
         if (ev.last) sfx.impact(); else { sfx.swing(); sfx.hit(true); }
         break;

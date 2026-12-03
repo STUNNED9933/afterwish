@@ -2642,7 +2642,9 @@ export class World {
       if (!(hd && hd.free && slot !== p.hold.slot)) return;
     }
     if (slot === 'r' && !this.recasting && p.form && p.form.id === 'windrunner') {
-      // (1.16.3) R again: out of the wind, bow in hand
+      // (1.16.3) R again: out of the wind, bow in hand; (1.16.13) not in its first 3 seconds, so a double press
+      // cannot throw it away
+      if (this.time - p.form.at < FORM.calmGrace) { this.emit('windHold', { x: p.x, z: p.z, left: Math.ceil(FORM.calmGrace - (this.time - p.form.at)) }); return; }
       this.leaveForm('cancel');
       this.emit('cast', { slot, fx: 'windCalm', x: p.x, z: p.z, noMove: true });
       return;

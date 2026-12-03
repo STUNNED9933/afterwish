@@ -39,7 +39,7 @@ const angGap = (a, b) => {
 /** How long forms last, and the wait before a form's own R can go (so the press that opened it cannot end it). */
 // rest: after a form ends, the seconds before its R (or its marks, or the Gale) can bring it back; fixed, haste does
 // not shorten it, so a form is a part of the fight (about a third of it), not all of it
-export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, rest: 0, restMin: 0 }; // (1.14.2) no rest after a form: R's own cooldown is the only wait (spam it)
+export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, calmGrace: 3, rest: 0, restMin: 0 }; // (1.14.2) no rest after a form: R's own cooldown is the only wait (spam it)
 
 export const FORMS = {
   // ------------------------------------------------------------------ Warrior
@@ -91,12 +91,12 @@ export const FORMS = {
     name: 'Stormborne', look: 'form_windrunner', dur: 12, ms: 0.25,
     // (1.16) she becomes the wind: untouchable, no skills, and arrows fall on everything near (wind below)
     wind: { every: 0.1, range: 38, targets: 6, dmg: ad(0.95, 11, 3.6) }, // (1.16.3) well above what she does on foot
-    blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, her skills fall quiet, and arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots).',
+    blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, her skills fall quiet, and arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots). R again steps out of the wind, but not in its first 3 seconds.',
     kit: {
       q: { key: 'Q', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
       w: { key: 'W', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
       e: { key: 'E', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
-      r: { key: 'R', name: 'Stormborne', type: 'calm', icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. Press R to step out of the wind early and take back your bow.' },
+      r: { key: 'R', name: 'Stormborne', type: 'calm', icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. Press R to step out of the wind early and take back your bow (not in its first 3 seconds, so a double press cannot end it).' },
     },
   },
   // -------------------------------------------------------------------- Rogue

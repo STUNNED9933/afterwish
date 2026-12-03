@@ -1988,7 +1988,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.enterForm('windrunner');
     const was = !!p.form;
     w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); w.runCommands();
-    check('Windrunner (1.16.3): R again steps out of the wind', was && !p.form);
+    check('Windrunner (1.16.13): R again in the first 3 seconds does nothing (a double press)', was && p.form && p.form.id === 'windrunner');
+    for (let i = 0; i < 60 * 3.1; i++) w.step(CONFIG.TICK);
+    w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); w.runCommands();
+    check('Windrunner (1.16.3): R again (after that) steps out of the wind', was && !p.form);
   }
   // Reflective (0.42): crack the mirror
   {

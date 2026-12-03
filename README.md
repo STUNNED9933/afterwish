@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A grace for the Stormborne (1.16.14)
+
+- **The Stormborne** can't be stepped out of in its first 3 seconds, so a double press of R no longer throws it away.
+
 ### The Frostblade's guard and Whiteout, and the Blood Pact (1.16.13)
 
 - **The Frostblade, reworked**:

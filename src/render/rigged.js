@@ -184,6 +184,10 @@ export const RIGGED = {
   get hero_form_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/form_shadowdancer.glb' }; },
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
   get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder.glb', weaponLook: 'icesword', stow: null }; },
+  // (1.16.12) the Mage's subclasses wear their own clothes and staff (Tripo, roster spec_*, w_*staff), every move the Mage's
+  // (copied across with tools/models/copy-clips.mjs); a chosen outfit or an Eternal form still comes first
+  get hero_spec_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/spec_pyromancer.glb', weaponLook: 'firestaff' }; },
+  get hero_spec_frostbinder() { return { ...RIGGED.hero_mage, url: 'models/spec_frostbinder.glb', weaponLook: 'froststaff' }; },
   // The Mage (0.37.3): Tripo's idle and flinch; Frozen Orb is an overhand throw from the
   // library; her run, sparks, Fire Bolt, Starwake, Meteor and the fall are our own
   // (tools/models/mage-moves.js). Her staff stays upright, leaning with her forearm.
@@ -273,6 +277,8 @@ export const WEAPON_MODELS = {
   // (1.14) the forms' own weapons (Tripo, tools/models/roster.json w_*; measured by tools/models/calib.mjs)
   warrior_demon: { url: 'models/w_demonblade.glb', tip: [0.082, -0.493, -0.407], butt: [-0.063, 0.502, 0.394], grip: 0.12, length: 1.3, side: [-0.131, 0.61, -0.781], tint: 0xff2a1a },
   rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.004, 0.481, -0.235], butt: [0.003, -0.505, 0.131], grip: 0.3, length: 2.8, side: [0.004, 0.348, 0.937] }, // (1.16.11) the darker of the two remade scythes
+  mage_firestaff: { url: 'models/w_firestaff.glb', tip: [-0.001, 0.488, -0.444], butt: [0, -0.509, 0.434], grip: 0.4, length: 1.9 }, // (1.16.12) the Pyromancer's own
+  mage_froststaff: { url: 'models/w_froststaff.glb', tip: [0.006, 0.478, -0.517], butt: [0.008, -0.496, 0.487], grip: 0.4, length: 1.9 }, // (1.16.12) the Frostbinder's own
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
 const weaponCache = new Map();
@@ -1604,6 +1610,7 @@ export function heroLook(cls, spec, eternal = false, outfit = null, form = null)
   if (form && RIGGED[`hero_form_${form}`]) return `form_${form}`; // (1.14) a bossing form comes before everything
   if (eternal && RIGGED[`hero_${cls}_eternal`]) return `${cls}_eternal`; // (0.76) the Eternal form comes first
   if ((outfit === 'm' || outfit === 'f') && RIGGED[`hero_keep_${cls}_${outfit}`]) return `keep_${cls}_${outfit}`; // (1.9.14) a chosen outfit
+  if (cls === 'mage' && spec && RIGGED[`hero_spec_${spec}`]) return `spec_${spec}`; // (1.16.12)
   return cls === 'rogue' && spec ? 'ninja' : cls;
 }
 

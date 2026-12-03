@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Pyromancer and the Frostbinder dress for it (1.16.12)
+
+- **Their own looks**: once she chooses, the Mage wears her subclass. The **Pyromancer** wears a crimson and charcoal coat with gold flame clasps and embers glowing at the hems, and carries a staff of charred wood whose golden claw holds a captured flame. The **Frostbinder** wears a white and frost-blue coat with ice crystals at the hems and a white fur collar, and carries a pale silver staff crowned with ice crystals. Every move is the Mage's.
+- The subclass staff is the same whatever your weapon's rarity. A chosen Keep outfit or an Eternal form still comes first, and the Phoenix and the Frostblade are unchanged.
+
 ### Kunai out of the dark, a darker scythe, and warnings you can see on the hills (1.16.11)
 
 - **The Umbral's kunai**: the three hunting shadows are gone (they were three more bodies to move and draw). Instead, every Kunai Storm drives a hand of kunai out of the dark into each of the 3 enemies nearest you in its reach (the Long Kunai's reach, if you carry it), as the Stormborne's arrows fall. They hit as your kunai do (a Long Kunai's Mark too).

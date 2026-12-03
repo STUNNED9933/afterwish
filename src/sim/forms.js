@@ -38,7 +38,7 @@ const angGap = (a, b) => {
 /** How long forms last, and the wait before a form's own R can go (so the press that opened it cannot end it). */
 // rest: after a form ends, the seconds before its R (or its marks, or the Gale) can bring it back; fixed, haste does
 // not shorten it, so a form is a part of the fight (about a third of it), not all of it
-export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, rest: 22, restMin: 8 };
+export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, rest: 0, restMin: 0 }; // (1.14.2) no rest after a form: R's own cooldown is the only wait (spam it)
 
 export const FORMS = {
   // ------------------------------------------------------------------ Warrior

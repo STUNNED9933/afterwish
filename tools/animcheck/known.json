@@ -16,5 +16,29 @@
     "clip": "walk",
     "check": "float",
     "why": "not hovering: its feet are thick stone blocks and the foot bones sit high inside them, so the bones read as off the ground (checked frame by frame, 2 Dec 2026)"
+  },
+  {
+    "model": "hero_form_frostbinder",
+    "clip": "swagger",
+    "check": "tear",
+    "why": "her long robe and sleeves stretch between the legs and arms in the widest poses (looked at frame by frame, 3 Dec 2026): cloth, not shards; waiting on a remake of form_frostbinder with a shorter robe"
+  },
+  {
+    "model": "hero_form_frostbinder",
+    "clip": "ual_Cleave",
+    "check": "tear",
+    "why": "her long robe and sleeves stretch between the legs and arms in the widest poses (looked at frame by frame, 3 Dec 2026): cloth, not shards; waiting on a remake of form_frostbinder with a shorter robe"
+  },
+  {
+    "model": "hero_form_frostbinder",
+    "clip": "ual_Lunge",
+    "check": "tear",
+    "why": "her long robe and sleeves stretch between the legs and arms in the widest poses (looked at frame by frame, 3 Dec 2026): cloth, not shards; waiting on a remake of form_frostbinder with a shorter robe"
+  },
+  {
+    "model": "hero_form_frostbinder",
+    "clip": "ual_SlashB",
+    "check": "tear",
+    "why": "her long robe and sleeves stretch between the legs and arms in the widest poses (looked at frame by frame, 3 Dec 2026): cloth, not shards; waiting on a remake of form_frostbinder with a shorter robe"
   }
 ]

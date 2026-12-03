@@ -168,7 +168,8 @@ also keeps its own beat instead of the frame that noticed it.
 - **Dragonfire (Dragonsight R):** hold R and a dragon of fire leaves the bow every half second, for as long as you hold, at the same damage per second as before. A gold reticle marks the enemy it is locked on; Q and E still work while you pour. Its own icon too.
 - **Cast Shadow:** while your shadow stands, W always trades places with it (a ready W used to throw a new one unless you aimed right at it). The button says SWAP while it can.
 - **Long Kunai in the Umbral:** Kunai Storm becomes a fan of Long Kunai (they fly far, pass through enemies and Mark them), and the kunai are easy to see in flight.
-- **The rest after a form** is shorter with ability haste (22 s at most, 8 s at the least), and R says REST while it waits (its tooltip says how long). Damage at Lv30 Eternal is evened out again across all eight subclasses.
+- **The Aegis and Frostblade models walk with their legs apart** (their knees passed through each other).
+- **No rest after a form.** R's own cooldown (which ability haste shortens) is the only wait, so with enough haste you can stay transformed. Damage at Lv30 Eternal is evened out again across all eight subclasses.
 
 ### Burning crescents (1.14.1)
 - The Berserker's crescents (Crimson Reach, and the ones a fed spin throws) are blades of red light now: a glowing edge, embers and smoke torn off behind them; in the Crimson Fiend, they burn.

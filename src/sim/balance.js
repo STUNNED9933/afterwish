@@ -31,7 +31,7 @@ export const POWER = {
  * strongest, never the other way; it grows with the Eternal levels worn (eterShare: 0 with none, 1 with five at
  * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
  */
-export const ETERNAL_POWER = { berserker: 2.09, bulwark: 5.21, sharpshooter: 4.35, windrunner: 3.41, assassin: 4.31, shadowdancer: 5.79, pyromancer: 1.146, frostbinder: 1.045 };
+export const ETERNAL_POWER = { berserker: 2.885, bulwark: 5.506, sharpshooter: 4.49, windrunner: 4.636, assassin: 4.317, shadowdancer: 8.01, pyromancer: 0.894, frostbinder: 0.788 };
 
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
 export function classPower(cls, spec, level = 1, eterShare = 0) {

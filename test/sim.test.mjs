@@ -4874,48 +4874,43 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const K = w.kit.q;
     check('Long Kunai (1.14.2): in the Umbral, Kunai Storm is a fan of Long Kunai (far, piercing, Marking)', K.type === 'fan' && K.longKunai && K.range === 26 && K.pierce === 4 && K.mark > 0 && /Long Kunai/.test(K.name), `${K.name} ${K.range} ${K.pierce}`);
   }
-  // (1.14.2) Dragonfire: held, a dragon every half second for as long as R is held; Q still goes meanwhile
+  // (1.16.18) Dragonsight remade: Wyrmshot, drawn and loosed, straight through everything on its line
   {
     const w = make('archer', 'sharpshooter');
     const p = w.player;
     w.player.level = 30; w.recalcStats && w.recalcStats();
     w.enterForm('sharpshooter');
-    const e = near(w);
-    e.hp = e.maxHp = 1e12; e.state = 'recover'; e.t = 1e9;
-    p.cd.r = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
-    let shots = 0;
-    const T = 4.2;
-    for (let t = 0; t < T; t += CONFIG.TICK) {
-      if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z });
-      const n0 = w.projectiles.length;
-      w.step(CONFIG.TICK);
-      shots += w.projectiles.filter((pr) => pr.kind === 'shot2' && pr.fx === 'wyrmburst' && !pr.counted && (pr.counted = true)).length;
-      void n0;
-    }
-    check('Dragonfire (1.14.2): held, it keeps pouring past the old 3.6 s, a dragon every half second', !!p.hold && shots >= 8 && shots <= 10, `${shots} shots, hold ${!!p.hold}`);
-    p.cd.q = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.command({ type: 'aim', x: e.x, z: e.z }); w.runCommands(); w.step(CONFIG.TICK);
-    check('Dragonfire: Q still goes while you pour', p.cd.q > 0 && !!p.hold);
-    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
-    check('Dragonfire: letting go stops it', !p.hold);
-    // (1.16.4) Kindle and Dragon's Gaze, while R is held
-    p.cd.r = 0; p.cd.q = 0; p.cd.w = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
+    check('Dragonsight (1.16.18): Wyrmshot is ready the moment it wakes', p.form && w.kit.r.name === 'Wyrmshot' && !(p.cd.r > 0), p.cd.r);
+    for (const o of w.enemies) o.dead = true;
+    const mk = (dx) => { const o = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z; o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; return o; };
+    const e = mk(8), far = mk(30), off = w.spawnEnemy('grunt', { x: p.x, z: p.z + 20, level: p.level }); off.x = off.px = p.x; off.z = off.pz = p.z + 20; off.hp = off.maxHp = 1e12; off.state = 'recover'; off.t = 1e9;
+    // a tap: a light shot
+    p.castLock = 0; w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
+    const tap = e.maxHp - e.hp;
+    check('Wyrmshot: a tap looses a light shot at once, through everything on its line (and nothing off it)', tap > 0 && far.hp < far.maxHp && off.hp === off.maxHp);
+    // drawn in full, let go in the Perfect moment
+    for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
+    const hp0 = e.hp; p.cd.r = 0; p.castLock = 0; w.events.length = 0;
+    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
+    check('Wyrmshot: held, it draws', !!p.hold && p.hold.type === 'charge');
+    p.cd.q = 0; p.cd.w = 0; p.castLock = 0;
     w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z }); w.runCommands();
-    check('Dragonsight (1.16.4): Kindle and Dragon\'s Gaze go while R is held', !!p.hold && p.kindle && p.kindle.n === 4 && e.gazeT > 0, `${!!p.hold} ${p.kindle && p.kindle.n} ${e.gazeT}`);
-    let great = 0;
-    for (let t = 0; t < 2.6; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); great += w.projectiles.filter((pr) => pr.fx === 'wyrmburst2' && !pr.cg && (pr.cg = true)).length; }
-    check('...Kindle: the next 4 dragons are great ones, and the Gaze makes it take more with each', great === 4 && e.gazeN >= 3, `${great} great, gaze ${e.gazeN}`);
-    // (1.16.16) every 3 dragons that strike renew Dragonsight in full
-    p.form.t = 2;
-    let renewed = 0; w.events.length = 0;
-    for (let t = 0; t < 2.2; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0; }
-    check('Dragonsight (1.16.16): every 3 dragons that strike renew it in full', renewed >= 1 && p.form && p.form.t > 8, `${renewed} renewed, ${p.form && p.form.t.toFixed(1)} s left`);
+    check('...Dragonfire Round and Dragon\'s Gaze go while you draw', !!p.hold && p.kindle && p.kindle.n === 1 && e.gazeT > 0);
+    for (let t = 0; t < 1.25; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
-    w.leaveForm('test'); p.formRestT = 0;
-    w.enterForm('sharpshooter');
-    check('Dragonsight (1.16.16): Dragonfire is ready the moment it wakes', p.form && !(p.cd.r > 0), p.cd.r);
+    const shot = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
+    const big = hp0 - e.hp;
+    check('Wyrmshot: drawn in full and let go in time, a Perfect shot, far heavier than a tap (and it bursts, Kindled)', shot && shot.full && shot.perfect && shot.kindled && big > tap * 4, `${shot && shot.perfect} ${(big / tap).toFixed(1)}x`);
+    // three full shots that strike renew Dragonsight
+    let renewed = 0;
+    p.form.dragons = 0;
+    for (let n = 0; n < 3; n++) {
+      p.form.t = 3; p.cd.r = 0; p.castLock = 0;
+      w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
+      for (let t = 0; t < 1.25; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0; }
+      w.command({ type: 'castUp', slot: 'r' }); w.runCommands(); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0;
+    }
+    check('Dragonsight (1.16.18): every 3 fully drawn shots that strike renew it in full', renewed >= 1 && p.form && p.form.t > 10, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);
 }

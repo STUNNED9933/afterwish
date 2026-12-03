@@ -40,8 +40,8 @@ export function aimPreview(world, slot, gx, gz) {
   if (!Number.isFinite(dir)) dir = p.facing || 0;
   const range = (def.range || 0) * ((world.mods && world.mods[slot + 'Range']) || 1);
   const perk = world.perkOf && slot === 'r' ? world.perkOf() : null; // (1.16.13) a Blood Pact or Oath Deadeye: far wider, through all
-  const all = !!(perk && perk.noChannel);
-  const width = (def.width || 1) * (all ? perk.width || 1 : 1);
+  const all = !!(perk && perk.noChannel) || def.type === 'wyrmshot'; // (1.16.18) a Wyrmshot goes through everything too
+  const width = (def.width || 1) * (perk && perk.noChannel ? perk.width || 1 : 1);
   const cos = Math.cos(dir), sin = Math.sin(dir);
   const hits = [];
   for (const e of world.enemies || []) {

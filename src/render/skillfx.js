@@ -224,8 +224,29 @@ export function skillFx(r, ev, world, an, fx) {
       const sx = x + Math.cos(ev.dir) * 0.9, sz = z + Math.sin(ev.dir) * 0.9;
       V.emit({ x: sx, y: 1.2, z: sz, n: 1, frame: F.GLOW, color: 0xfff0c0, size: 2.5, size1: 4, life: 0.2, always: true });
       V.ring({ x: sx, z: sz, r0: 0.3, r1: 2.6, color: 0xffd27a, dur: 0.3, flat: false });
-      V.dragon({ x: sx, z: sz, tx, tz, speed: 95, scale: ev.echo ? 0.7 : 1.1, len: 34 });
-      shake(0.5);
+      V.dragon({ x: sx, z: sz, tx, tz, speed: 190, scale: ev.echo ? 0.9 : 1.7, len: 46, sway: 0.25, wings: !ev.echo, streak: true }); // (1.16.18) far faster and bigger
+      V.emit({ x: sx, y: 1.3, z: sz, n: 30, frame: F.FLAME, color: 0xffe08a, color2: 0xff4a10, size: 1.2, size1: 0.2, life: 0.45, speed: 14, dir: ev.dir, cone: 0.4, drag: 3 });
+      shake(0.6);
+      return true;
+    }
+    case 'wyrmshot': {
+      // (1.16.18) Dragonsight's great shot: a dragon that crosses the whole line in a blink, a seam of fire left along
+      // it, rings of force thrown off as it goes; drawn in full it is bigger, Perfect it burns white-gold
+      const k = ev.k || 0, big = !!ev.full, pf = !!ev.perfect;
+      const sx = x + Math.cos(ev.dir) * 0.9, sz = z + Math.sin(ev.dir) * 0.9;
+      const sc = (pf ? 2.6 : big ? 2.2 : 1.1 + k) * (ev.echo ? 0.6 : 1);
+      const col = pf ? 0xfff4d0 : 0xffc040, col2 = pf ? 0xffb020 : 0xff3a08;
+      V.dragon({ x: sx, z: sz, tx: ev.ex, tz: ev.ez, y: 1.7, speed: 210, scale: sc, len: big ? 56 : 34, sway: 0.2, color: col, color2: col2, wings: true, streak: true });
+      const seam = V.ribbon({ n: 8, width: (ev.width || 2.6) * 0.45, color: col, color2: col2, alpha: big ? 1.8 : 1.1 });
+      for (let i = 0; i <= 6; i++) { const q = i / 6, px = sx + (ev.ex - sx) * q, pz = sz + (ev.ez - sz) * q; seam.push(px, 1.4 + V.h(px, pz), pz); }
+      let st = 0;
+      V.items.push({ update: (dt) => { st += dt; seam.mat.uniforms.uA.value = (big ? 1.8 : 1.1) * Math.max(0, 1 - st / 0.6); seam.draw(st); if (st < 0.6) return true; seam.dispose(); return false; } });
+      V.emit({ x: sx, y: 1.5, z: sz, n: 1, frame: F.GLOW, color: col, size: big ? 4.5 : 2.8, size1: big ? 7 : 4, life: 0.25, always: true });
+      V.emit({ x: sx, y: 1.5, z: sz, n: big ? 46 : 20, frame: F.FLAME, color: 0xffe08a, color2: col2, size: big ? 1.8 : 1.1, size1: 0.2, life: 0.5, speed: 16, dir: ev.dir, cone: 0.5, drag: 3 });
+      V.ring({ x: sx, z: sz, r0: 0.6, r1: big ? 7 : 3.5, color: col, dur: 0.45, thick: 0.2 });
+      if (big) for (let i = 1; i <= 4; i++) { const q = i / 5; V.later(q * 0.2, () => V.ring({ x: sx + (ev.ex - sx) * q, z: sz + (ev.ez - sz) * q, r0: 0.5, r1: 3.2, color: col, dur: 0.35, thick: 0.12, flat: false })); }
+      for (const [hx, hz] of ev.hits || []) V.later(0.05, () => V.emit({ x: hx, y: 1.3, z: hz, n: big ? 24 : 10, frame: F.SPARK, color: 0xfff4c8, color2: col, size: 0.35, life: 0.45, speed: 12, up: 3, stretch: 3, drag: 3 }));
+      shake(pf ? 0.75 : big ? 0.55 : 0.2);
       return true;
     }
     case 'aim':
@@ -759,6 +780,24 @@ function holdMarks(r, world) {
   if (on && !r.holdRing) r.holdRing = V.decal({ x: p.x, z: p.z, kind: 'rune', size: ((def && def.range) || 17) * 2, color: 0xff9a30, dur: 9999, alpha: 0.08, spin: 0.15, follow: () => (r.hero ? r.hero.group.position : null) });
   if (!on && r.holdRing) { r.holdRing.end(); r.holdRing = null; }
   // (1.16) a Whirlwind winding up: a ring at your feet grows to where it will reach, brightening when full
+  if (h && h.type === 'charge' && def && def.type === 'wyrmshot' && r.hero && !p.dead) {
+    // (1.16.18) a Wyrmshot being drawn: fire gathers to a point at the bow, brighter as it fills; then the Perfect
+    // moment, a white-gold blaze and a ring, until it passes
+    const C = def.charge, t = h.t || 0, k = Math.min(1, t / C.maxT);
+    const g = r.hero.group.position, a = p.facing || 0;
+    const bx = g.x + Math.cos(a) * 1.1, bz = g.z + Math.sin(a) * 1.1;
+    const inPerfect = t >= C.maxT && t <= C.maxT + C.perfect + 0.15;
+    if (Math.random() < 0.4 + k * 0.6) { const ang = Math.random() * Math.PI * 2, rr = 1.6 - k; V.emit({ x: bx + Math.cos(ang) * rr, y: 1.4 + Math.sin(ang) * rr * 0.6, z: bz + Math.sin(ang) * rr, n: 1, frame: F.FLAME, color: 0xffd27a, color2: 0xff3a08, size: 0.3 + k * 0.4, size1: 0.1, life: 0.2, pull: 8, cx: bx, cz: bz, always: true }); }
+    V.emit({ x: bx, y: 1.4, z: bz, n: 1, frame: F.GLOW, color: inPerfect ? 0xffffff : 0xffa030, size: 0.8 + k * (inPerfect ? 3.4 : 1.8), life: 0.05, always: true });
+    if (k < 1) r.wsCued = false; // (on the renderer, not the hold: online the hold is new every snapshot)
+    if (k >= 1 && !r.wsCued) {
+      r.wsCued = true;
+      V.ring({ x: g.x, z: g.z, r0: 0.4, r1: 3.4, color: 0xfff4d0, dur: 0.3, thick: 0.18 });
+      V.emit({ x: bx, y: 1.4, z: bz, n: 18, frame: F.STAR, color: 0xffffff, color2: 0xffc23a, size: 0.3, life: 0.4, speed: 6, up: 1.5, drag: 3 });
+      if (r.onPerfectCue) r.onPerfectCue();
+    }
+    return;
+  }
   if (h && h.type === 'charge' && def && def.charge && r.hero && !p.dead) {
     const k = Math.min(1, (h.t || 0) / def.charge.maxT);
     const R = (def.radius || 4) * ((world.mods && world.mods.wRadius) || 1) * (1 + (def.charge.r1 - 1) * k);

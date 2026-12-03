@@ -96,7 +96,7 @@ export const SPECS = {
     blurb: 'One arrow, one problem solved. Built for the big fights: breathe, take aim, and put a single shot through a boss from across the map. Ricochet keeps the small fry honest on the way there.',
     perk: {
       name: 'Long Watch',
-      desc: 'Your hits deal 4% more for every metre between you and the target past the first 2, up to 40% more (about 30% at your normal range). Damage numbers turn gold at long range. Piercing Shot becomes Ricochet, Barrage becomes Steady Breath, and Arrow Storm becomes Deadeye. Wyrmmarks: every enemy Deadeye hits takes a Wyrmmark (two after Steady Breath; they last 20 s). Three on one enemy wake the dragon: Dragonsight, 12 seconds of Wyrmfang, Wyrmstep and Dragonfire.',
+      desc: 'Your hits deal 4% more for every metre between you and the target past the first 2, up to 40% more (about 30% at your normal range). Damage numbers turn gold at long range. Piercing Shot becomes Ricochet, Barrage becomes Steady Breath, and Arrow Storm becomes Deadeye. Wyrmmarks: every enemy Deadeye hits takes a Wyrmmark (two after Steady Breath; they last 20 s). Three on one enemy wake the dragon: Dragonsight, 12 seconds of Dragonfire Round, Dragon's Gaze, Wyrmstep and Wyrmshot (renewed by every 3 fully drawn shots that strike).',
       apply: (m) => { m.farShot = Math.max(m.farShot, 0.04); m.farShotMax = Math.max(m.farShotMax, 0.4); },
     },
     kit: {
@@ -113,7 +113,7 @@ export const SPECS = {
       r: {
         key: 'R', name: 'Deadeye', type: 'deadeye', icon: 'deadeye', unlock: 6, cd: 18, range: 44, width: 1.3, channel: 0.5, channelSlow: 0.6, // (0.51) drawn, slowed (0.52: half a second)
         // one shot, multiplied by attacks per second: the faster your hands, the harder the one shot lands
-        dmg: (s, lvl) => (1.45 * s.ad + 27 + 7 * lvl) * Math.max(1, s.as || 1), // (1.14) every 18 s instead of 40: lighter, and it leaves Wyrmmarks
+        dmg: (s, lvl) => (3.4 * s.ad + 60 + 16 * lvl) * Math.max(1, s.as || 1), // (1.14) every 18 s instead of 40, and it leaves Wyrmmarks; (1.16.18) a true sniper's shot again: far heavier
         desc: 'Draw for half a second (you can walk, slowly), then loose a dragon of light across the whole map at your cursor. It always crits, leaves a Wyrmmark on everything it hits (two after Steady Breath; three wake Dragonsight), its damage is multiplied by your attacks per second, and it pierces up to 3 times: the 2nd enemy takes 70% and is Marked (20% more damage for 5 s), the 3rd takes 50% and is Pinned (stunned 1.5 s; bosses less), the 4th takes 35% and Splinters, shards hitting everything within 3 m for 35%. Long Watch makes a far one hurt most.',
       },
     },

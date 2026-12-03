@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Dragonsight remade: Wyrmshot (1.16.18)
+
+- **Dragonsight is a sniper's form again.** R is now **Wyrmshot**:
+  - Hold R to draw (1.2 s, walking slowly); a golden line shows where it will go and who it goes through. Let go to loose one great dragon straight through everything on a 46 m line, at the enemy by your cursor.
+  - The longer the draw, the harder it hits (a tap is under a third). Fully drawn, it always crits.
+  - When the draw fills, fire blazes white-gold at the bow with a bright chime: let go in that moment (a quarter second) for a **Perfect** shot, 30% harder.
+  - Every 3 fully drawn shots that strike renew Dragonsight in full.
+- **Dragonfire Round (Q)**: the next shot hits 35% harder and bursts 5 m round everything it strikes.
+- **Dragon's Gaze (W)** reaches 46 m. Each shot that strikes the gazed enemy makes it take 12% more from the next (up to 60%), and the Perfect moment is longer while you aim at it.
+- **Wyrmstep (E)** keeps a shot drawn.
+- **Deadeye** (her base R) hits more than twice as hard.
+- **The dragons are redrawn**: twice as fast, bigger, with wings of fire, long white speed streaks and a hot glow at the head, leaving a seam of fire along the line with rings of force along a full shot. Each shot screams as it leaves: a shriek tearing down from high, rough growls, the crack of the shot and a drum.
+
 ### Whiteout as drawing cuts, and an easier Rime Slash (1.16.17)
 
 - **Whiteout** is reworked as Iai cuts:

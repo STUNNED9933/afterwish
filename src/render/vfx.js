@@ -755,7 +755,7 @@ export class Vfx {
 
   // --- creatures of light ----------------------------------------------------------------------
   /** A dragon of light from (x, z) to (tx, tz): head, scaled body, whiskers of fire; it bursts where it lands. */
-  dragon({ x, z, tx, tz, y = 1.3, color = 0xffc23a, color2 = 0xff6a10, speed = 70, scale = 1, onHit = null, sway = 1.2, len = 30, wings = false }) {
+  dragon({ x, z, tx, tz, y = 1.3, color = 0xffc23a, color2 = 0xff6a10, speed = 70, scale = 1, onHit = null, sway = 1.2, len = 30, wings = false, streak = false }) {
     const head = dragonHead(color, 0.9 * scale);
     this.scene.add(head);
     const body = this.ribbon({ n: len, width: 0.55 * scale, color, color2, alpha: 1.3, scales: true });
@@ -782,6 +782,12 @@ export class Vfx {
         for (let i = 0; i < 3; i++) { const q = at(t - (i / 3) * dt); body.push(q.px, q.py, q.pz); }
         mane.push(a.px, a.py + 0.25 * scale, a.pz);
         if (Math.random() < 0.9 * this.quality) this.emit({ x: a.px, y: a.py, z: a.pz, n: 2, frame: F.EMBER, color: 0xffe59a, color2: color2, size: 0.25 * scale, life: 0.5, speed: 1.2, up: 0.5, grav: -0.5, drag: 2 });
+        if (streak) {
+          // (1.16.18) speed: long white streaks thrown back off it, a hot glow at its head, the air rippling behind
+          const dx = a.px - b.px, dz = a.pz - b.pz, dl = Math.hypot(dx, dz) || 1;
+          for (let i = 0; i < 3; i++) this.emit({ x: a.px + rnd(0.6 * scale), y: a.py + rnd(0.5 * scale), z: a.pz + rnd(0.6 * scale), n: 1, frame: F.SPARK, color: 0xffffff, color2: color, size: 0.35 * scale, life: 0.16, vx: -(dx / dl) * 40, vz: -(dz / dl) * 40, stretch: 9, always: true });
+          this.emit({ x: a.px, y: a.py, z: a.pz, n: 1, frame: F.GLOW, color: 0xfff2c8, size: 3.2 * scale, life: 0.05, always: true });
+        }
         if (wings) {
           // (1.16.16) wings of fire at its shoulders, beating as it flies, and flame streaming off its mane
           const dx = a.px - b.px, dz = a.pz - b.pz, dl = Math.hypot(dx, dz) || 1, wx = -dz / dl, wz = dx / dl;

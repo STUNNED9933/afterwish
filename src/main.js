@@ -6348,8 +6348,12 @@ function start(hot = {}) {
         else if (ev.seraphRel) {
           /* (0.93) the gathered skill landing: seraphFx sounds it */
         } else if (world.player && world.player.possess && !ev.echo && ev.slot === 'e' && ev.fx === 'dash') sfx.seraph('glide');
-        else if (ev.fx === 'deadeye') {
+        else if (ev.fx === 'wyrmshot') {
+          sfx.dragonScream(ev.k || 0, !!ev.perfect); // (1.16.18) Dragonsight's great shot
+          if (!ev.echo && ev.full) hud.screenFlash(ev.perfect ? 0.35 : 0.2);
+        } else if (ev.fx === 'deadeye') {
           sfx.sniper(!!ev.echo); // (0.93: the shadow's copy quieter)
+          if (!ev.echo) sfx.dragonScream(0.7, false); // (1.16.18) and the dragon in it screams
           if (!ev.echo) hud.screenFlash(0.25); // (0.81.3) the twin shadow's copy is quieter
         } else if (ev.fx === 'focus') sfx.breath();
         else if (ev.fire) sfx.fireBreath(); // (0.72)
@@ -8191,8 +8195,13 @@ function start(hot = {}) {
       const g = input.ground();
       if (g && !input.held.preview) aim = aimPreview(world, input.held.slot, g.x, g.z);
     }
-    renderer.aim = aim && !input.held.preview ? aim : null;
-    hud.aim = aim && !input.held.preview ? aim : null;
+    // (1.16.18) a Wyrmshot being drawn: its whole line, and who it will go through
+    if (!aim && mode === 'play' && world && world.player && world.player.hold && world.kit && world.kit[world.player.hold.slot] && world.kit[world.player.hold.slot].type === 'wyrmshot') {
+      const g = input.ground();
+      if (g) aim = aimPreview(world, world.player.hold.slot, g.x, g.z);
+    }
+    renderer.aim = aim && !(input.held && input.held.preview) ? aim : null;
+    hud.aim = aim && !(input.held && input.held.preview) ? aim : null;
     // (0.99.4) any other skill held: its range and the ground it will cover
     if (world) world.selfPid = net ? net.pid : null; // (1.4.5) who "you" are in what the server sends (aim.js)
     if (world) world.champs = net && net.champs ? net.champs : null; // (1.9.35) who wears the Nightmare Champion's look
@@ -8237,6 +8246,7 @@ function start(hot = {}) {
   }
 
   // Handy in the browser console while developing: game.world.player etc.
+  renderer.onPerfectCue = () => { sfx.tone(2093, 0.18, { type: 'triangle', vol: 0.12 }); sfx.tone(3136, 0.22, { type: 'sine', vol: 0.08, delay: 0.03 }); }; // (1.16.18) a Wyrmshot fully drawn: now
   window.game = {
     get world() {
       return world;

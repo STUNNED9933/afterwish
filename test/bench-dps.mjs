@@ -49,6 +49,15 @@ function bot(w, near, nd, ranged) {
   const p = w.player;
   if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
   if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150) w.command({ type: 'cast', slot: 'r', x: near.x, z: near.z }); // (1.14) the storm when the Gale is full
+  // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment
+  if (p.form && w.kit.r && w.kit.r.type === 'wyrmshot' && near) {
+    if (p.hold && p.hold.slot === 'r') {
+      if (p.hold.t >= w.kit.r.charge.maxT + 0.05) w.command({ type: 'castUp', slot: 'r' });
+      else w.command({ type: 'aim', x: near.x, z: near.z });
+    } else if (p.cd.r <= 0) w.command({ type: 'cast', slot: 'r', x: near.x, z: near.z, hold: true });
+    for (const k of ['q', 'w', 'e']) if (k !== 'e' && p.cd[k] <= 0 && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; }
+    return;
+  }
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
   if (near && nd < (ranged ? 12 : 6)) for (const k of ['w', 'q', 'r', 'e']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; }
 }

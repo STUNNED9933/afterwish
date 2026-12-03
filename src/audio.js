@@ -323,6 +323,26 @@ export class Sfx {
    * Deadeye (0.42): a hard crack, a deep boom and a long rolling echo. (0.93) Heavier: a supersonic snap,
    * a chest-deep sub that falls away, the air tearing behind the shot, and the echo off the mountains.
    */
+  /**
+   * (1.16.18) A dragon's scream as a great shot leaves the bow: a shriek that tears down from high, two rough growls
+   * beating under it, the crack of the shot, and the air ripping behind. power: 0 (a tap) to 1 (drawn), perfect: brighter.
+   */
+  dragonScream(power = 1, perfect = false) {
+    const k = 0.55 + 0.45 * power;
+    this.tone(1900, 0.5, { type: 'sawtooth', vol: 0.09 * k, slide: -1300, attack: 0.01, detune: 30 });
+    this.tone(2600, 0.38, { type: 'square', vol: 0.05 * k, slide: -1900, attack: 0.01 });
+    this.noise(0.55, { vol: 0.4 * k, freq: 1600, type: 'bandpass', slide: -1100, q: 3, attack: 0.01, wet: 0.25 });
+    this.tone(70, 0.9 * k, { type: 'sawtooth', vol: 0.3 * k, slide: -30, attack: 0.02 });
+    this.tone(76.5, 0.85 * k, { type: 'sawtooth', vol: 0.24 * k, slide: -34, attack: 0.03, detune: 25 });
+    this.noise(0.06, { vol: 0.9 * k, freq: 4800, type: 'highpass', q: 0.7 }); // the crack
+    this.tone(45, 1.2, { type: 'sine', vol: 0.8 * k, slide: -20, wet: 0.3 });
+    this.noise(0.6, { vol: 0.45 * k, freq: 2200, type: 'bandpass', slide: -1800, q: 0.6, delay: 0.02 }); // the air torn behind it
+    this.note('taiko', 31, { vol: 0.5 * k, wet: 0.4 });
+    if (perfect) {
+      this.tone(1568, 0.6, { type: 'triangle', vol: 0.16, delay: 0.02, wet: 0.6 });
+      this.tone(2349, 0.5, { type: 'sine', vol: 0.1, delay: 0.05, wet: 0.6 });
+    }
+  }
   sniper(echo = false) {
     const k = echo ? 0.45 : 1;
     this.noise(0.05, { vol: 0.9 * k, freq: 5200, type: 'highpass', q: 0.7, wet: 0.4 });

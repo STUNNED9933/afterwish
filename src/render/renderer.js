@@ -118,6 +118,40 @@ const GLOW_STYLE = {
   gold: 'glitter', star: 'glitter', eternal: 'glitter', afterlight: 'glitter', crownlight: 'glitter',
 };
 
+/**
+ * (1.14) An enemy's warning on the ground: a bright rim, faint running bands inside, and a sweep that fills toward
+ * the rim (or along the line) as the blow comes; white-hot while it can be parried (the cue). shape 0: round or a
+ * cone (the unit disc or sector it is drawn on), 1: a line (the unit rectangle, 0..1 along x).
+ */
+function teleMaterial(shape, inner) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(0xff3030) }, uK: { value: 0 }, uT: { value: 0 }, uOp: { value: 0.24 }, uCue: { value: 0 }, uSize: { value: 3 }, uLen: { value: 3 }, uShape: { value: shape }, uInner: { value: inner } },
+    vertexShader: 'varying vec2 vL; void main() { vL = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uT; uniform float uOp; uniform float uCue; uniform float uSize; uniform float uLen; uniform float uShape; uniform float uInner;
+      varying vec2 vL;
+      void main() {
+        float d, rim, front, inside;
+        if (uShape < 0.5) {
+          d = (length(vL) - uInner) / max(0.05, 1.0 - uInner);
+          float rimW = 0.16 / uSize;
+          rim = smoothstep(1.0 - rimW * 1.6, 1.0, length(vL)) + (uInner > 0.01 ? 1.0 - smoothstep(uInner, uInner + rimW * 1.6, length(vL)) : 0.0);
+        } else {
+          d = vL.x;
+          float side = 0.5 - abs(vL.y);
+          rim = 1.0 - smoothstep(0.0, 0.14 / uSize, side);
+          rim = max(rim, smoothstep(1.0 - 0.1 / uLen, 1.0, vL.x));
+        }
+        inside = step(d, uK);
+        front = smoothstep(uK - 0.06, uK, d) * (1.0 - smoothstep(uK, uK + 0.015, d)) * step(0.02, uK);
+        float bands = 0.5 + 0.5 * sin(d * 26.0 - uT * 7.0);
+        vec3 col = mix(uCol, vec3(1.0), uCue * 0.55 + front * 0.5);
+        float a = uOp * (0.55 + 0.35 * bands) + inside * (0.22 + 0.18 * uK) + rim * (0.75 + 0.25 * uK) + front * 0.8 + uCue * 0.25;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+}
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -169,6 +203,7 @@ export class Renderer {
     this.buildHero();
     this.buildParticles();
     this.vfx = new Vfx(this.scene, this.camera); // (1.14)
+    this.fxColorOf = (fx) => (fx && FX_COLOR[fx]) || null;
     this.buildMarkers();
     this.resize();
   }
@@ -4190,7 +4225,9 @@ export class Renderer {
       } else m.material.color.set(want);
       m.position.set(lerp(pr.px, pr.x, alpha), 1.2, lerp(pr.pz, pr.z, alpha));
       m.scale.setScalar(pr.kind === 'orb' ? 2.5 : pr.kind === 'bolt' ? 1.7 : pr.kind === 'spark' ? 0.75 : pr.kind ? 0.55 : pr.reflected ? 1.3 : 1);
-      if (this.vfx && (pr.kind || pr.fx === 'kunai') && shotFx(this, pr, m)) {
+      m.userData.want = want; // (1.14) the shot's colour, for its look (red: cannot be parried; violet: can)
+      m.userData.trailCol = !pr.kind && pr.fx && FX_COLOR[pr.fx] ? FX_COLOR[pr.fx] : null;
+      if (this.vfx && shotFx(this, pr, m)) {
         m.visible = false; // (1.14) drawn as what it is (vfx), not a ball
         continue;
       }
@@ -4479,8 +4516,9 @@ export class Renderer {
         else if (t.kind === 'circle') geo = this.discGeo();
         else geo = this.rectGeo();
         const mk = (opacity) => new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
-        const base = new THREE.Mesh(geo, mk(0.24));
+        const base = new THREE.Mesh(geo, teleMaterial(t.kind === 'rect' ? 1 : 0, t.kind === 'ring' ? Math.max(0.05, Math.min(0.95, (t.inner || 0) / Math.max(0.1, t.radius))) : 0)); // (1.14) a warning that reads: rim, filling sweep, running bands
         const fill = new THREE.Mesh(geo, mk(0.4));
+        fill.visible = false;
         base.position.y = 0.03;
         fill.position.y = 0.045;
         const group = new THREE.Group();
@@ -4490,6 +4528,7 @@ export class Renderer {
         this.teleViews.set(t.id, v);
       }
       const k = Math.min(1, t.t / t.dur);
+      v.k = k;
       v.group.position.set(t.x, 0, t.z);
       v.group.rotation.y = -t.dir;
       const color = t.friendly ? COLORS.friendly : t.doom ? COLORS.doom : t.pool ? FX_COLOR[t.poolKind] || 0x9cff4a : !t.parryable ? COLORS.danger : t.cue ? COLORS.cue : t.dominion != null ? COLORS.dominion : COLORS.parryable;
@@ -4502,11 +4541,18 @@ export class Renderer {
         v.group.visible = true;
         v.base.material.opacity = t.dominion != null ? 0.42 : 0.24;
       }
-      v.base.material.color.set(color);
+      const U = v.base.material.uniforms;
+      U.uCol.value.set(color);
+      U.uK.value = k;
+      U.uT.value = now + t.id * 0.13;
+      U.uOp.value = v.base.material.opacity;
+      U.uCue.value = t.cue && t.parryable ? 1 : 0;
+      U.uSize.value = t.kind === 'rect' ? Math.max(1, t.width || 1) : Math.max(1, t.kind === 'arc' ? t.range : t.radius);
       v.fill.material.color.set(color);
       v.fill.material.opacity = t.doom || t.pool ? 0.6 : t.cue && t.parryable ? 0.7 : t.dominion != null ? 0.62 : 0.4;
       if (t.kind === 'rect') {
         v.base.scale.set(t.length, 1, t.width);
+        U.uLen.value = Math.max(1, t.length || 1);
         v.fill.scale.set(t.length * k, 1, t.width);
       } else {
         const size = t.kind === 'arc' ? t.range : t.radius;
@@ -4520,6 +4566,7 @@ export class Renderer {
         v.base.material.dispose();
         v.fill.material.dispose();
         this.teleViews.delete(id);
+        if (this.vfx && v.k > 0.97 && v.group.visible) this.vfx.emit({ x: v.group.position.x, y: 0.3, z: v.group.position.z, n: 6, frame: 1, color: v.base.material.uniforms.uCol.value.getHex(), size: 0.3, life: 0.3, speed: 4, up: 2, stretch: 1.5 }); // (1.14) a spark where it went off
       }
     }
   }

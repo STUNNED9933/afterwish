@@ -392,6 +392,36 @@ export function skillEvent(r, ev, world) {
       V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 3, color: 0xff2a2a, dur: 0.35, flat: false });
       V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 14, frame: F.DOT, color: 0xff3a3a, size: 0.18, life: 0.6, speed: 5, up: 3, grav: 8 });
       return true;
+    case 'strike': {
+      // (1.14) an enemy's blow landing: a real slash, a shockwave, the ground cracking, a beam of force
+      if (ev.ally) return false;
+      const v = r.views && r.views.get(ev.id);
+      if (v) v.strikeT = 0.25;
+      const col = ev.parryable ? 0xffe8c0 : 0xff3a2a;
+      const tint = r.fxColorOf ? r.fxColorOf(ev.fx) : null;
+      const c2 = tint || (ev.parryable ? 0xc08020 : 0x6a0008);
+      if (ev.shape === 'arc') {
+        V.arc({ x: ev.x, z: ev.z, dir: ev.dir, range: ev.range, angle: ev.angle, color: tint && !ev.parryable ? tint : col, color2: c2, dur: 0.3, width: 0.5, flip: (r.swingFlip = !r.swingFlip) });
+        V.emit({ x: ev.x + Math.cos(ev.dir) * ev.range * 0.7, y: 0.4, z: ev.z + Math.sin(ev.dir) * ev.range * 0.7, n: 6, frame: F.SMOKE, smoke: true, color: 0x6a5a4a, alpha: 0.4, size: 0.9, size1: 1.8, life: 0.6, speed: 2, drag: 3 });
+      } else if (ev.shape === 'ring') {
+        V.ring({ x: ev.x, z: ev.z, r0: ev.inner, r1: ev.radius * 1.15, color: tint || col, dur: 0.45, thick: 0.14 });
+        V.decal({ x: ev.x, z: ev.z, kind: 'crack', size: ev.radius * 2.2, color: tint || 0x3a1010, dur: 1.6, alpha: 0.6, additive: false });
+        for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, rr = (ev.inner + ev.radius) / 2; V.emit({ x: ev.x + Math.cos(a) * rr, y: 0.3, z: ev.z + Math.sin(a) * rr, n: 2, frame: F.SMOKE, smoke: true, color: 0x7a6a5a, alpha: 0.5, size: 0.8, size1: 1.6, life: 0.7, up: 2.5, speed: 1.5 }); }
+        r.shake = Math.max(r.shake, 0.35);
+      } else if (ev.shape === 'beam') {
+        const ex = ev.x + Math.cos(ev.dir) * ev.length, ez = ev.z + Math.sin(ev.dir) * ev.length;
+        const rb = V.ribbon({ n: 2, width: (ev.width || 2) * 0.6, color: 0xffffff, color2: tint || col, alpha: 1.6, taper: false, flat: true });
+        rb.push(ex, V.h(ex, ez) + 0.25, ez); rb.push(ev.x, V.h(ev.x, ev.z) + 0.25, ev.z);
+        let t = 0;
+        V.items.push({ update: (dt) => { t += dt; rb.mat.uniforms.uA.value = 1.6 * (1 - t / 0.45); rb.draw(t); if (t < 0.45) return true; rb.dispose(); return false; } });
+        for (let i = 0; i < 12; i++) { const k = (i + 0.5) / 12 * ev.length; V.emit({ x: ev.x + Math.cos(ev.dir) * k, y: 0.4, z: ev.z + Math.sin(ev.dir) * k, n: 2, frame: F.SPARK, color: tint || col, size: 0.3, life: 0.5, up: 6, stretch: 2, drag: 1 }); }
+        r.shake = Math.max(r.shake, 0.3);
+      } else if (ev.shape === 'circle') {
+        V.impact({ x: ev.x, z: ev.z, radius: ev.radius, color: tint || col, color2: tint || 0x5a1010, kind: 'crack' });
+        r.shake = Math.max(r.shake, ev.radius > 5 ? 0.6 : 0.3);
+      } else return false;
+      return true;
+    }
     case 'formOn':
       formBurst(r, ev, true);
       return true;
@@ -536,6 +566,18 @@ export function shotFx(r, pr, m) {
   const sp = Math.hypot(vx, vz) || 1;
   const q = V.quality;
   const seen = m.userData.seen = (m.userData.seen || 0) + 1;
+  if (!pr.kind) {
+    // an enemy's shot: a glowing core in its warning colour, white at the heart, a streak behind it, and a wake of
+    // what it is made of; a boss's (a big one) bigger, with a ring round it
+    const col = m.userData.want || 0xff3030;
+    const r = Math.max(0.3, pr.radius || 0.4) * (pr.reflected ? 1.2 : 1);
+    V.emit({ x, y, z, n: 1, frame: F.GLOW, color: col, size: r * 4.2, life: 0.05, always: true });
+    V.emit({ x, y, z, n: 1, frame: F.DOT, color: 0xffffff, size: r * 1.6, life: 0.05, always: true });
+    V.emit({ x, y, z, n: 1, frame: F.SPARK, color: col, size: r * 1.4, life: 0.12, vx: vx * 0.5, vz: vz * 0.5, stretch: 3, always: true });
+    if (r > 0.6) V.emit({ x, y, z, n: 1, frame: F.RING, color: col, size: r * 3.6 + Math.sin(seen * 0.5) * 0.3, life: 0.05, always: true });
+    if (Math.random() < 0.6 * q) V.emit({ x, y, z, n: 1, frame: m.userData.trailCol ? F.SMOKE : F.EMBER, smoke: false, color: m.userData.trailCol || col, size: r * 0.9, size1: 0.1, life: 0.4, speed: 0.6, up: 0.3, drag: 2 });
+    return true;
+  }
   switch (pr.kind === 'shot2' ? pr.fx : pr.kind) {
     case 'arrow':
       V.emit({ x, y, z, n: 1, frame: F.SPARK, color: pr.gale ? 0xc8ffe8 : 0xfff0c0, size: 0.22, life: 0.07, vx: vx * 0.5, vz: vz * 0.5, stretch: 5, always: true });

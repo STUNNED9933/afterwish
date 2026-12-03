@@ -19,7 +19,7 @@ const INTERACT_KINDS = new Set(['npc', 'sign', 'board', 'delve', 'ring', 'hall',
 const r2n = (n) => Math.round((n || 0) * 100) / 100;
 // How long a friend's hits may wait for their parry to arrive (0.41.1): about a slow connection's round trip.
 const LAG_CAP = 0.5;
-const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'parry', 'potion', 'warp', 'travel']);
+const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'warp', 'travel']);
 import { CONFIG } from '../config.js';
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult } from './defs.js';
@@ -37,6 +37,7 @@ import { BORROW_SLOTS, borrowable, borrowedKit, OATH } from './borrowed.js';
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
+import { FORMS, FORM, formMethods, runDelayed2 } from './forms.js'; // (1.14) bossing forms and the new skill types
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -69,6 +70,13 @@ const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 /** (1.9.1) the heroes standing (and alive) within rad of an event */
 const near2 = (w, ev, rad) => w.heroes.filter((h) => !h.player.dead && dist(h.player.x, h.player.z, ev.x, ev.z) <= rad);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** (1.14) Distance from a point to a segment [ax, az, bx, bz] (lines of fire). */
+const segDist = (x, z, g) => {
+  const dx = g[2] - g[0], dz = g[3] - g[1];
+  const L = dx * dx + dz * dz;
+  const t = L > 1e-9 ? Math.max(0, Math.min(1, ((x - g[0]) * dx + (z - g[1]) * dz) / L)) : 0;
+  return dHypot(x - (g[0] + dx * t), z - (g[1] + dz * t));
+};
 
 /** Signed smallest difference between two angles. */
 /** (0.74) Loot lying on the ground is scrapped for its owner after this long, or past this many pieces. */
@@ -99,7 +107,7 @@ function turnToward(current, target, maxStep) {
  * so all the single-hero code below works unchanged for whichever hero is
  * acting (casting, being attacked, picking up loot ...).
  */
-const HERO_KEYS = ['player', 'cls', 'kit', 'basic', 'mods', 'augments', 'offer', 'picks', 'rerolls', 'portalT', 'portalArmed', 'portalOn', 'wayT', 'wayArmed', 'gateT', 'gateArmed', 'stoneT', 'stoneArmed', 'stoneOn', 'respawnT', 'stats', 'bestWave', 'maxCheckpoint', 'parryPreset'];
+const HERO_KEYS = ['player', 'cls', 'kit', 'spine', 'basic', 'mods', 'augments', 'offer', 'picks', 'rerolls', 'portalT', 'portalArmed', 'portalOn', 'wayT', 'wayArmed', 'gateT', 'gateArmed', 'stoneT', 'stoneArmed', 'stoneOn', 'respawnT', 'stats', 'bestWave', 'maxCheckpoint', 'parryPreset'];
 
 /** Rarity weights that allow exactly one rarity. */
 /** Commands the Weekly Echo ignores: its gear and build are fixed by the week. */
@@ -468,6 +476,7 @@ export class World {
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
         seraph: !!p.possess, // (0.92) in their keep's Seraph
         walk: !!p.walkPace, // (0.95) walking: their model walks
+        form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
         dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, lock: p.lockT > 0,
         shade: p.shadeAt || null, clones: p.fireClones && p.fireClones.length ? p.fireClones : null, rime: p.rimeT > 0 ? p.rimeR : 0 }); // (0.81.3)
     }
@@ -754,6 +763,7 @@ export class World {
       // (0.92) in the Seraph: its own kit and strike, and nothing of the hero's (talents, sets, augments)
       this.kit = statueKit(this.player.keep && this.player.keep.statue); // (0.94) as chosen
       this.basic = STATUE_BASIC;
+      this.spine = this.kit;
       this.mods = m;
       return;
     }
@@ -774,16 +784,26 @@ export class World {
       if (def.apply) def.apply(m);
       // (1.3.2) the Long Kunai: your W thrown as a kunai, for its damage and the Long Kunai's together, piercing;
       // (1.4.1) a Shadowdancer's only (it sits in the slot as a passive); anyone else throws it from D or F
-      if (def.replacesW && this.kit.w && this.player.spec === def.replacesW.spec) {
+      const ks = def.replacesW ? ['w', 'q'].find((k) => this.kit[k] && this.kit[k].type === 'kunai') : null; // (1.14) the Shadowdancer's kunai is Q now
+      if (def.replacesW && ks && this.player.spec === def.replacesW.spec) {
         this.kit[slot] = Object.assign({}, def, { passive: true, type: undefined, desc: def.replacesW.desc });
-        const W = this.kit.w, L = def.replacesW;
-        this.kit.w = Object.assign({}, W, {
+        const W = this.kit[ks], L = def.replacesW;
+        this.kit[ks] = Object.assign({}, W, {
           name: 'Long Kunai', type: 'kunai', icon: 'kunai', range: L.range, speed: L.speed, width: Math.max(L.width, W.type === 'kunai' ? W.width || 1 : 0),
           seek: L.seek, mark: L.mark, pierce: L.pierce, longKunai: true,
           dmg: (st, lvl) => W.dmg(st, lvl) + L.dmg(st, lvl),
           desc: `A starglass kunai thrown a long way (${L.range} m), for ${W.name}'s damage and the Long Kunai's together${W.type === 'kunai' ? ' (one from you and from each afterimage, as before)' : ''}. It flies on through up to ${L.pierce} enemies, and what it hits is Marked: ${L.mark * 100}% more damage from everyone for 5 seconds. (Long Kunai, borrowed from the Sharpshooter, in place of ${W.name}.)`,
         });
       }
+    }
+    // (1.14) a form lays its own Q W E R over the subclass's (D and F stay); the subclass's kit is kept as the spine,
+    // for everything that reads what the hero really is (Hurricane, Crimson Oath, Hold the Line)
+    this.spine = this.kit;
+    const form = this.player.form && FORMS[this.player.form.id];
+    if (form) {
+      this.kit = Object.assign({}, this.kit, form.kit);
+      if (form.basic) this.basic = Object.assign({}, this.basic, form.basic);
+      if (form.ms) m.msPct += form.ms;
     }
     if (spec) for (const t of spec.talents) if (this.player.talents[t.id] > 0) t.apply(m, this.player.talents[t.id]);
     // Sets (0.29): two pieces worn give the first bonus, four the second too.
@@ -1290,6 +1310,17 @@ export class World {
           break;
         case 'cast':
           this.castAbility(c.slot, c.x, c.z);
+          break;
+        case 'aim':
+          // (1.14) where a held skill points now (Dragonfire, Line of Fire)
+          if (p.hold && Number.isFinite(c.x) && Number.isFinite(c.z)) { p.hold.aim = { x: c.x, z: c.z }; p.hold.lastAim = p.hold.t; }
+          break;
+        case 'castUp':
+          if (p.hold && (!c.slot || c.slot === p.hold.slot)) {
+            if (Number.isFinite(c.x) && Number.isFinite(c.z)) p.hold.aim = { x: c.x, z: c.z };
+            if (p.hold.type === 'draw') this.stepHold(0); // (the last stretch of the line)
+            this.endHold(true);
+          }
           break;
         case 'dodge':
           this.dodge(c.x, c.z); // (0.89)
@@ -2337,7 +2368,7 @@ export class World {
 
   /** (0.60.2) Hurricane (Windrunner, passive from level 6): the wind never leaves her back, so Tailwind is always on. */
   galeAlways() {
-    const r = this.kit && this.kit.r;
+    const r = (this.spine || this.kit) && (this.spine || this.kit).r;
     return !!(r && r.passive && r.tailwind && this.abilityUnlocked('r'));
   }
 
@@ -2446,7 +2477,7 @@ export class World {
         mainShot.volley = (mainShot.volley || 0) + n;
       }
     }
-    const hur = this.kit.r;
+    const hur = (this.spine || this.kit).r;
     if (b.shot && hur && hur.passive && hur.extra && dmgOverride === null && this.abilityUnlocked('r')) {
       // Hurricane (Windrunner, passive since 0.60.2): every real basic attack also looses arrows that sweep
       // out wide and curve in (like a gust), at other enemies nearby, or at the target if there are none.
@@ -2497,7 +2528,7 @@ export class World {
   windExtras() {
     const p = this.player, m = this.mods;
     let more = 0;
-    const hur = this.kit.r;
+    const hur = (this.spine || this.kit).r;
     if (hur && hur.passive && hur.extra && this.abilityUnlocked('r')) {
       const oh = this.oathOf();
       const n = hur.extra + (m.hurricaneExtra || 0) + (oh && oh.extra ? oh.extra : 0);
@@ -2573,6 +2604,32 @@ export class World {
           p.cd.q = 0;
           this.emit('veil', { x: p.x, z: p.z, time: p.veilT });
         }
+        return;
+      }
+    }
+    if (p.requiem || p.verdict || (p.hold && !this.recasting)) return; // (1.14) in the shadow, or pouring a held skill
+    if (slot === 'r' && !this.recasting && p.spec === 'windrunner' && !p.form && (p.gale || 0) >= FORM.galeMax && this.abilityUnlocked('r') && !p.dead) {
+      // (1.14) the Gale is full: R calls the storm (Stormborne), Hurricane or not
+      p.gale = 0;
+      p.castLock = 0.3;
+      this.emit('cast', { slot, fx: 'transform', spec: 'windrunner', x: p.x, z: p.z, noMove: true });
+      this.enterForm('windrunner');
+      return;
+    }
+    if (def && def.type === 'shadowcast' && !this.recasting) {
+      // (1.14) Cast Shadow, again: trade places with it
+      const sh = this.shadows.find((s) => s.pid === this.cur.pid && s.src === 'cast' && s.swappable);
+      if (sh && (p.cd[slot] > 0 || dist(x, z, sh.x, sh.z) < 3)) {
+        const ox = p.x, oz = p.z;
+        p.x = p.px = sh.x;
+        p.z = p.pz = sh.z;
+        sh.x = ox;
+        sh.z = oz;
+        sh.swappable = false;
+        p.moveTarget = null;
+        p.dash = null;
+        if (m.swapVeil) p.cd[slot] = 0; // (1.14) the set's four: Cast Shadow straight back
+        this.emit('shadowSwap', { x: p.x, z: p.z, fx: ox, fz: oz });
         return;
       }
     }
@@ -2668,7 +2725,16 @@ export class World {
         // Red Tempo (0.43): the spin keeps time with your hands, one beat per basic attack (2 to 10 a second)
         const tick = m.spinTempo ? clamp(1 / Math.max(0.1, p.stats.as), 0.1, def.tick) : def.tick;
         const ticks = Math.max(1, Math.round((def.duration + (m.wSpinTime || 0)) / tick)); // Bloodbound: longer
-        p.spin = { left: ticks, next: 0, tick, dmg: dmg * def.tickMult, radius: radius / reach, slot, first: true }; // (0.60.2) its reach is taken beat by beat
+        p.spin = { left: ticks, next: 0, tick, dmg: dmg * def.tickMult, radius: radius / reach, slot, first: true, crescents: !!def.crescents }; // (0.60.2) its reach is taken beat by beat
+        if (p.primeT > 0 && p.prime && !this.recasting) {
+          // (1.14) Bloodletter primed it: longer, harder, and it throws crescents
+          p.spin.left += Math.round(p.prime.add / tick);
+          p.spin.dmg *= 1 + p.prime.mult;
+          p.spin.fedMult = true;
+          p.spin.crescents = true;
+          p.primeT = 0;
+          this.emit('spinFed', { x: p.x, z: p.z, add: p.prime.add, primed: true });
+        }
         this.emit('cast', { slot, fx: 'spin', x: p.x, z: p.z, radius, dur: def.duration });
         break;
       }
@@ -2697,7 +2763,8 @@ export class World {
         }
         if (slot === 'e' && m.shadowStep) this.addShadow('e', p.x, p.z, a);
         if (def.veil) this.addShadow(slot, p.x, p.z, a); // Veilstep leaves one too
-        p.dash = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: false, slot, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null };
+        if (def.hide > 0) p.hideT = Math.max(p.hideT || 0, def.duration + def.hide); // (1.14) Death's Stride
+        p.dash = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: false, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null };
         if (def.wake) {
           // (0.98) Radiant Wake: light left along the glide burns what stands in it, again and again
           const W = def.wake;
@@ -2713,7 +2780,7 @@ export class World {
       case 'leap': {
         p.facing = a;
         const end = aimPoint();
-        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0 };
+        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, slot, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
         p.moveTarget = null;
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false };
         this.telegraphs.push(tele);
@@ -2933,7 +3000,7 @@ export class World {
           this.projectiles.push({
             id: this.nextId++, owner: 'player', kind: 'kunai', slot, pid: this.cur.pid,
             x: f.x + c * 0.6, z: f.z + sn * 0.6, px: f.x, pz: f.z, vx: c * def.speed, vz: sn * def.speed, speed: def.speed,
-            radius: width / 2, dmg: kdmg, group, repeat: p.veilT > 0 ? 1 : def.repeat || 0.6, slow: m[slot + 'Slow'] || 0, mark: def.mark || 0,
+            radius: width / 2, dmg: kdmg, group, repeat: p.veilT > 0 || p.spec === 'shadowdancer' ? 1 : def.repeat || 0.6, /* (1.14: a Shadowdancer's shadows always copy in full) */ slow: m[slot + 'Slow'] || 0, mark: def.mark || 0,
             pierce: def.pierce || 1, struck: def.pierce > 1 ? new Set() : null, // (1.3.2) the Long Kunai flies on through
             targetId: seek ? seek.id : null, // afterimages may be further off: a homing kunai flies a little longer
             parryable: false, reflected: false, life: (range / def.speed) * (seek ? 1.6 : 1), dead: false,
@@ -3064,7 +3131,7 @@ export class World {
           this.fireDeadeye(a, range, def.width * oath.width, dmg * oath.mult, slot);
           p.castLock = 0.2;
         } else if (def.channel) {
-          p.channel = { kind: 'deadeye', t: def.channel, dur: def.channel, slow: def.channelSlow || 0.6, slot, a, range, width: def.width, dmg };
+          p.channel = { kind: 'deadeye', t: def.channel, dur: def.channel, slow: def.channelSlow || 0.6, slot, a, range, width: def.width, dmg, marks: empCrit ? 2 : 1 }; // (1.14) Steady Breath: two Wyrmmarks
           p.castLock = 0.05;
           this.emit('cast', { slot, fx: 'aim', x: p.x, z: p.z, dir: a, range, channel: def.channel });
         } else {
@@ -3178,6 +3245,7 @@ export class World {
         p.bastionT = def.duration + (m.rDuration || 0);
         this.emit('cast', { slot, fx: 'bastion', x: p.x, z: p.z, radius });
         this.emit('buff', { name: 'Hold the Line', x: p.x, z: p.z });
+        if (p.spec === 'bulwark' && !this.recasting) this.enterForm('bulwark'); // (1.14) the Aegis
         break;
       }
       case 'seraphLance': {
@@ -3314,7 +3382,10 @@ export class World {
         this.emit('cast', { slot, fx: 'meteor', x: c.x, z: c.z, radius, delay, fist: def.fist || undefined, tele: tele.id });
         break;
       }
+      default:
+        this.castKit2(def, slot, x, z, { a, d, range, radius, dmg, aimPoint }); // (1.14) the new kinds of skill (sim/forms.js)
     }
+    if (def.fx2) this.emit('fx2', { fx: def.fx2, slot, x: p.x, z: p.z, dir: p.facing, ex: p.dash ? p.dash.ex : p.leap ? p.leap.ex : p.x, ez: p.dash ? p.dash.ez : p.leap ? p.leap.ez : p.z, dur: p.dash ? p.dash.dur : p.leap ? p.leap.dur : def.duration || 0, radius, echo: this.recasting ? true : undefined }); // (1.14) its own look
     if (!this.recasting) {
       // (0.70) borrowed passives that answer a cast
       if (m.echoQ > 0 && slot === 'q') this.delayed.push({ t: 0.3, kind: 'recast', slot, x, z, mult: m.echoQ }); // a shade casts it again
@@ -3383,7 +3454,7 @@ export class World {
    * and something more: the 2nd is Marked (takes 20% more for 5 s), the 3rd Pinned (stunned 1.5 s), and the
    * 4th Splinters, the arrow bursting into shards that hit everything near it.
    */
-  fireDeadeye(a, range, width, dmg, slot) {
+  fireDeadeye(a, range, width, dmg, slot, marks = 1) {
     const p = this.player;
     const cos = dCos(a), sin = dSin(a);
     const hits = [];
@@ -3405,6 +3476,7 @@ export class World {
       if (e.dead) return;
       this.hitEnemy(e, dmg * P.mult[Math.min(i, P.mult.length - 1)], { source: slot, forceCrit: true, heavy: true });
       if (e.dead) return;
+      if (slot === 'r' && !this.shadeFiring && !this.recasting) this.addWyrmmark(e, marks); // (1.14) Wyrmmarks: three wake the dragon
       if (def.lance) {
         // (0.70) Elemental Lance: burns for a Pyromancer, Hoarfrost for a Frostbinder, both (halved) before either
         const sp = this.player.spec;
@@ -3434,20 +3506,30 @@ export class World {
     for (const zn of this.zones) {
       zn.left -= dt;
       zn.next -= dt;
-      zn.tele.t = zn.dur - zn.left;
+      if (zn.tele) zn.tele.t = zn.dur - zn.left;
+      if (zn.pull > 0) {
+        // (1.14) Cyclone: drags everything in it to its eye
+        for (const e of this.enemies) {
+          if (e.dead || e.state === 'spawn' || e.def.boss) continue;
+          const de = dist(e.x, e.z, zn.x, zn.z);
+          if (de > zn.radius + e.radius || de < 0.6) continue;
+          e.kx = ((zn.x - e.x) / de) * Math.min(zn.pull, de * 3);
+          e.kz = ((zn.z - e.z) / de) * Math.min(zn.pull, de * 3);
+        }
+      }
       if (zn.next <= 0) {
         zn.next += zn.tick;
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;
-          if (dist(e.x, e.z, zn.x, zn.z) > zn.radius + e.radius) continue;
+          if (zn.segs ? !zn.segs.some((g) => segDist(e.x, e.z, g) <= zn.width / 2 + e.radius) : dist(e.x, e.z, zn.x, zn.z) > zn.radius + e.radius) continue; // (1.14) a line of fire
           if (zn.slow) {
             e.slowT = zn.slowDur;
             e.slow = zn.slow;
           }
-          if (zn.burn) this.addBurn(e, zn.burn);
+          if (zn.burn) this.addBurn(e, zn.burn, !!zn.exact); // (1.14: the new kits count exact stacks)
           if (zn.dmg > 0) this.hitEnemy(e, zn.dmg, { source: zn.slot });
         }
-        this.emit(zn.fire ? 'emberTick' : 'zoneTick', { x: zn.x, z: zn.z, radius: zn.radius });
+        if (!zn.segs) this.emit(zn.fire ? 'emberTick' : 'zoneTick', { x: zn.x, z: zn.z, radius: zn.radius, storm: zn.storm || undefined });
       }
       if (zn.left <= 0) {
         zn.done = true;
@@ -3482,6 +3564,7 @@ export class World {
       }
       if (d.t > 0) continue;
       d.done = true;
+      if (runDelayed2(this, d)) continue; // (1.14)
       if (d.kind === 'recast' && this.kit[d.slot] && this.kit[d.slot].type === 'dash') {
         // (0.81.4) a shade never hops you a second time: it feeds the hop's gift instead (Skirmish Step:
         // more shots at once, each harder)
@@ -3726,6 +3809,7 @@ export class World {
       if (p.sticker && this.time >= p.sticker.until) p.sticker = null;
     }
     if (this.player.limitT > 0) return this.stepLimit(dt); // (1.8) Dimension Step: nothing else, until it lands
+    this.stepForm(dt); // (1.14) forms, held skills, the shadow sequences
     if (this.player.echoQ && this.player.echoQ.length) {
       // (1.10) Echo threads: hits coming again, softer
       const q = this.player.echoQ;
@@ -3793,7 +3877,7 @@ export class World {
     if (p.oathT > 0) p.oathT -= dt;
     // (0.71.5) While an Oath is on, nothing takes you above 49%: you stay alive by hitting (lifesteal
     // 25 times over, uncapped, see hitEnemy), not by waiting.
-    if (p.frenzyOn && !(this.kit.r && this.kit.r.type === 'frenzy')) p.frenzyOn = false; // no longer a Berserker (a respec)
+    if (p.frenzyOn && !((this.spine || this.kit).r && (this.spine || this.kit).r.type === 'frenzy')) p.frenzyOn = false; // no longer a Berserker (a respec)
     if (!p.dead && this.oathLeech(p) && p.hp > p.stats.maxHp * OATH.hpCap) p.hp = p.stats.maxHp * OATH.hpCap;
     if (p.heldT > 0) {
       // (1.11) held in Maelis's stopped moment: still, until it restarts (then parry!)
@@ -3869,7 +3953,12 @@ export class World {
         const spinR = sp.radius * (sp.slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] : 1); // (0.60.2) Crimson Reach, beat by beat
         const hits = this.novaHit(sp.slot, def, sp.dmg, spinR, sp.first, sp.first);
         this.battleRhythm(sp.slot, hits * sp.tick); // every beat gives Battle Rhythm for its share of the spin (four beats: half each)
-        this.emit('spinTick', { x: p.x, z: p.z, radius: spinR, first: sp.first });
+        this.emit('spinTick', { x: p.x, z: p.z, radius: spinR, first: sp.first, fire: !!(def && def.fx2 === 'inferno') || undefined });
+        if (sp.crescents) {
+          // (1.14) a fed or primed spin (or Inferno) throws a red crescent at the nearest enemy every beat
+          const t = this.enemyNear(p.x, p.z, 12, 12);
+          if (t) this.shot2(p, dAtan2(t.z - p.z, t.x - p.x), { speed: 34, radius: 1.3, range: 10, fx: 'crescent', pierce: 99 }, sp.dmg * 1.2, sp.slot, {});
+        }
         sp.first = false;
         sp.left--;
         sp.next += sp.tick;
@@ -3891,7 +3980,7 @@ export class World {
       } else if (ch.t <= 0) {
         p.channel = null;
         if (ch.kind === 'zone') this.startZone(ch.zone);
-        else if (ch.kind === 'deadeye') this.fireDeadeye(ch.a, ch.range, ch.width, ch.dmg, ch.slot);
+        else if (ch.kind === 'deadeye') this.fireDeadeye(ch.a, ch.range, ch.width, ch.dmg, ch.slot, ch.marks || 1);
       } else p.facing = ch.kind === 'zone' ? dAtan2(ch.zone.z - p.z, ch.zone.x - p.x) : ch.a;
     }
     if (p.sealT > 0) p.sealT = Math.max(0, p.sealT - dt);
@@ -4038,8 +4127,10 @@ export class World {
         if (dist(e.x, e.z, p.x, p.z) <= ds.width + e.radius) {
           ds.hit.add(e.id);
           this.hitEnemy(e, ds.dmg, { source: ds.slot });
+          if (ds.frost > 0 && !e.dead) this.addFrost(e, ds.frost); // (1.14) Snowfall Waltz
         }
       }
+      if (ds.deflect) this.deflectAround(p.x, p.z, Math.max(2.4, ds.width)); // (1.14) and it turns shots back
       if (k >= 1) {
         p.dash = null;
         const over = ds.slot === 'dodge' ? 1 : this.overflowMult(ds.slot) * (1 + CONFIG.RANK_BUFF * Math.max(0, (p.ranks[ds.slot] || 1) - 1)); // (0.50) haste past the 1 s floor makes the buff stronger; (1.13.8) and so do its ranks
@@ -4099,12 +4190,13 @@ export class World {
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;
           if (dist(e.x, e.z, p.x, p.z) > lp.radius + e.radius) continue;
-          this.hitEnemy(e, lp.dmg, { source: 'r' });
+          this.hitEnemy(e, lp.dmg, { source: lp.slot || 'r' });
           if (e.dead) continue;
+          if (lp.burn > 0) this.addBurn(e, lp.burn, true);
           if (e.def.boss) this.addPosture(e, 1, false);
-          else this.stun(e, lp.stun);
+          else if (lp.stun > 0) this.stun(e, lp.stun);
         }
-        this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: 'skyfall', seraph: p.possess ? true : undefined }); // (0.93) the Seraph's Descent lands as light
+        this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: lp.fx2 || 'skyfall', seraph: p.possess ? true : undefined }); // (0.93) the Seraph's Descent lands as light
         if (this.mods.rAftershock > 0) {
           const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: p.x, z: p.z, dir: 0, radius: lp.radius, t: 0, dur: 1, parryable: false };
           this.telegraphs.push(tele);
@@ -4155,7 +4247,7 @@ export class World {
     }
 
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1); // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) * (p.requiem || p.verdict ? 0 : 1); // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -4291,6 +4383,16 @@ export class World {
     const p = this.player;
     const m = this.mods;
     if (p.dead) return 'none';
+    if (p.hideT > 0) {
+      // (1.14) melted into the shadow (Requiem, the Verdict, Death's Stride): nothing reaches you
+      if (proj) proj.dead = true;
+      this.emit('dodge', { x: p.x, z: p.z, shadow: true });
+      return 'dodged';
+    }
+    if (p.guardT > 0 && this.riposteAnswer()) {
+      if (proj) proj.dead = true;
+      return 'dodged'; // (1.14) Moonlit Riposte: answered
+    }
     if (!held && this.remote() && this.cur.lag > 0.02 && !(p.parryT > 0) && !p.dash && !p.leap) {
       // A friend sees this hit late and their parry arrives late (0.41.1): hold it for as long as
       // their lag, so a parry they pressed in time on their own screen still counts. (1.9.23) Red hits and
@@ -4320,7 +4422,7 @@ export class World {
     else if (this.twist === 'haste') rawDamage *= 1.3; // (0.60) Haste
     // Hold the Line (Bulwark): you and friends near a Bulwark holding the line take less.
     const holder = this.heroes.find((h) => h.player.bastionT > 0 && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 8);
-    if (holder) rawDamage *= 1 - Math.min(0.75, holder.kit.r.dr || 0.35);
+    if (holder) rawDamage *= 1 - Math.min(0.75, ((holder.spine || holder.kit).r || {}).dr || 0.35);
     // Subclass Immortals that make you harder to hurt in the right moment (0.32).
     if (p.bloodied && m.bloodGuard > 0) rawDamage *= 1 - m.bloodGuard; // Blood Rage
     if (m.oathDr > 0 && this.frenzyActive(p)) rawDamage *= 1 - m.oathDr; // (0.71.2) Oathsworn
@@ -4335,7 +4437,7 @@ export class World {
         if (m.galeHurricane > 0 && p.dash.slot === 'e') {
           // Galeborn: rolling through an attack whips up a short Hurricane.
           p.hurricaneT = Math.max(p.hurricaneT || 0, m.galeHurricane);
-          p.hurricaneAs = Math.max(p.hurricaneAs || 0, (this.kit.r && this.kit.r.as) || 0.4);
+          p.hurricaneAs = Math.max(p.hurricaneAs || 0, ((this.spine || this.kit).r && (this.spine || this.kit).r.as) || 0.4);
           this.recalcStats();
           this.emit('galeburst', { x: p.x, z: p.z });
         }
@@ -4677,7 +4779,7 @@ export class World {
   restoreToggles(on) {
     const p = this.player;
     if (!on || p.dead) return;
-    if (on.frenzy && this.kit.r && this.kit.r.type === 'frenzy') p.frenzyOn = true;
+    if (on.frenzy && (this.spine || this.kit).r && (this.spine || this.kit).r.type === 'frenzy') p.frenzyOn = true;
     if (on.oath && p.borrowed && (p.borrowed.d === 'berserker' || p.borrowed.f === 'berserker')) p.oathOn = true;
     if (Number.isFinite(on.limit)) p.limit = Math.max(0, Math.min(100, on.limit));
   }
@@ -4764,7 +4866,8 @@ export class World {
     // dash down the same line, a leap's landing, a Deadeye from its place, an orb of its own...)
     const p = this.player, m = this.mods;
     if (!def || def.passive || ['bloodoath', 'frenzy', 'focus', 'hurricane', 'veil'].includes(def.type)) return; // (a toggle or a buff of your own: nothing to copy)
-    const SAFE = ['cone', 'nova', 'line', 'bolt', 'smoulder', 'meteor', 'kunai', 'ricochet', 'breath', 'anchor', 'wall', 'trap', 'fireclones'];
+    if (['transform', 'requiem', 'verdict', 'stream', 'draw', 'shadowcast', 'riposte'].includes(def.type)) return void (dmg > 0 && this.delayed.push({ t: 0.35, kind: 'shadeStrike', x, z, r: 3.5, dmg: dmg * mult, slot })); // (1.14) one of yours alone: the shade strikes where you aimed
+    const SAFE = ['cone', 'nova', 'line', 'bolt', 'smoulder', 'meteor', 'kunai', 'ricochet', 'breath', 'anchor', 'wall', 'trap', 'fireclones', 'arc', 'fan', 'shot', 'chain', 'lance', 'boomerang', 'combo', 'feed', 'nova2', 'cyclone']; // (1.14) and the new kits' (a form's too)
     if (SAFE.includes(def.type) || (def.type === 'zone' && !def.channel) || (def.type === 'dash' && def.quick)) return void this.delayed.push({ t: 0.3, kind: 'recast', slot, x, z, mult });
     const a = dAtan2(z - p.z, x - p.x), d = Math.min(dist(x, z, p.x, p.z), def.range || 6);
     const aim = Number.isFinite(a) ? this.clampToArena(p.x + dCos(a) * d, p.z + dSin(a) * d, 0.5) : { x: p.x, z: p.z };
@@ -4897,6 +5000,7 @@ export class World {
   takeDamage(dmg, src, doom) {
     const p = this.player;
     if (p.limitT > 0) return 'none'; // (1.8) between moments
+    if (p.hideT > 0) return 'none'; // (1.14) in the shadow
     if (this.willGuarded()) dmg *= CONFIG.WILL.guard; // (0.69) the Will's test is the parries
     const m = this.mods;
     const cps = CLASSES[this.cls].passive;
@@ -12390,6 +12494,11 @@ export class World {
     if (e.offerT > 0) return; // the Asker, waiting for your answer, cannot be hurt
     if (e.lightShield) return; // (1.11.8) Her light (ready for Act IV): shielded until a hero stands in the light
     const p = this.player;
+    if (opts.basic && p.spec === 'windrunner' && !p.form && (p.gale || 0) < FORM.galeMax) {
+      // (1.14) the Gale fills with every arrow that lands; full, R calls the storm
+      p.gale = (p.gale || 0) + 1;
+      if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z });
+    }
     let dmg = base;
     if (!opts.limit && !(p.limitT > 0) && (p.limit || 0) < 100 && this.limitOpen()) {
       // (1.8) Dimension Step's gauge: a share of your power with every hit, a little more on a boss
@@ -12444,7 +12553,7 @@ export class World {
       if (im.missingDmg > 0) dmg *= 1 + Math.min(9 * im.missingDmg, im.missingDmg * Math.floor(Math.max(0, 1 - p.hp / p.stats.maxHp) * 10 + 1e-9)); // Crown of the Last Breath
       if (im.farDmg > 0 && p.farClear) dmg *= 1 + im.farDmg; // Rangekeeper's Coat
       if (im.rushDmg > 0 && p.rushT > 0) dmg *= 1 + im.rushDmg; // Quickstep Boots
-      if (im.veilDmg > 0 && p.veilT > 0) dmg *= 1 + im.veilDmg; // Shadowweave
+      if (im.veilDmg > 0 && this.shadows.some((s) => s.pid === this.cur.pid)) dmg *= 1 + im.veilDmg; // Shadowweave (1.14: while a shadow of yours stands)
       if (im.burnRage > 0 && p.ashN > 0) dmg *= 1 + Math.min(0.24, p.ashN * im.burnRage); // Ashen Robe
       if (p.surgeT > 0 && p.surgeN > 0) dmg *= 1 + p.surgeN * (p.surgePer || 0); // Undying, Shroud of Last Rites, Rimeguard Mantle
       if (im.bloodQW > 0 && p.bloodied && (opts.source === 'q' || opts.source === 'w')) dmg *= 1 + im.bloodQW; // Bloodreaver
@@ -12460,7 +12569,7 @@ export class World {
         dmg *= 1 + OATH.dmg;
         if (oath === OATH.none && ['q', 'w', 'e', 'r'].includes(opts.source)) dmg *= oath.mult;
         if (oath === OATH.assassin && opts.source === 'q') dmg *= oath.mult;
-        if (oath === OATH.shadowdancer && opts.source === 'w' && this.kit.w && this.kit.w.type === 'kunai') dmg *= oath.kunai;
+        if (oath === OATH.shadowdancer && (opts.source === 'w' || opts.source === 'q') && this.kit[opts.source] && this.kit[opts.source].type === 'kunai') dmg *= oath.kunai; // (1.14) the kunai is Q now
       }
       if (im.wBurning > 0 && opts.source === 'w' && e.burnT > 0) dmg *= 1 + im.wBurning; // (0.70) Ember Brand
       if (tfx && tfx.ruin && (e.def.boss || e.elite)) dmg *= 1 + tfx.ruin / 100; // (1.10) Ruin
@@ -13303,6 +13412,10 @@ export class World {
       }
       if (pr.kind === 'kunai') {
         this.stepKunai(pr, d);
+        continue;
+      }
+      if (pr.kind === 'shot2') {
+        this.stepShot2(pr, d); // (1.14)
         continue;
       }
       if (pr.targetId != null) {
@@ -14554,3 +14667,4 @@ inTown() {
     this.use(lead);
   }
 }
+Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill types (sim/forms.js)

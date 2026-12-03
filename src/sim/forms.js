@@ -1,0 +1,828 @@
+// Forms (1.14, docs/design/kits-2.md): every subclass has a bossing mode, a form with its own model and its own
+// Q W E R for a while. FORMS[spec] is the form; its kit lays over the subclass's (D and F, the borrowed skills,
+// stay, so a borrowed shade keeps copying, form skills included). Also here: the new kinds of skill the 1.14 kits
+// are made of (`castKit2`), mixed into World (see the bottom of world.js).
+//
+// New skill types:
+//   arc       a sweep in front of you (range, angle); fx names its look; may deflect shots, knock back, freeze, burn
+//   shot      one heavy homing shot at the enemy nearest the cursor
+//   fan       several shots in a fan toward the cursor (feathers, kunai, arrows)
+//   blinkTo   appear toward the cursor at once; may leave fire, or an ice double that bursts
+//   stream    held: pours shots at the enemy nearest the cursor until let go (or it runs out)
+//   draw      held: draw a line on the ground with the mouse; let go and it burns
+//   chain     auto-aimed: leaps from enemy to enemy, burning ones first
+//   feed      the Berserker's Bloodletter: a cleave that feeds Whirlwind
+//   nova2     a great burst round you (or at the cursor: at); a form's last skill (finale) ends the form
+//   boomerang thrown out and back, hitting on both ways
+//   lance     a fast piercing line that gives Hoarfrost
+//   combo     a string of steps, each press the next one
+//   riposte   a counter stance: what meets it is answered
+//   requiem   the Assassin's R: vanish, strike the marked enemy up to 5 times, then the Reaper
+//   verdict   the Shadowdancer's R: hide in the shadow, kunai pour on their own until the mark bursts
+//   shadowcast throw your shadow; again to swap with it
+//   transform enter the form
+//   cyclone   a storm at the cursor that pulls and cuts; a finale
+import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+
+const TAU = Math.PI * 2;
+const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ad = (k, flat = 0, lvl = 0) => (s, l) => k * s.ad + flat + lvl * l;
+const angGap = (a, b) => {
+  let d = (a - b) % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return Math.abs(d);
+};
+
+/** How long forms last, and the wait before a form's own R can go (so the press that opened it cannot end it). */
+export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150 };
+
+export const FORMS = {
+  // ------------------------------------------------------------------ Warrior
+  berserker: {
+    name: 'Crimson Fiend', look: 'form_berserker', dur: Infinity, // for as long as Crimson Oath holds
+    blurb: 'Crimson Oath wakes the demon in the blood: horns, embers under the skin, and three skills made for tearing.',
+    kit: {
+      q: { key: 'Q', name: 'Hellcleave', type: 'arc', icon: 'hellcleave', fx: 'hellcleave', unlock: 1, cd: 3.5, range: 6, angle: 2.6, crescent: 9, dmg: ad(2.6, 30, 9),
+        desc: 'A cleave of hellfire 6 m wide in front of you, and its crescent flies on 9 m, cutting everything in its path. Feeds a Whirlwind that is spinning, as Bloodletter does.', feeds: true },
+      w: { key: 'W', name: 'Inferno', type: 'spin', icon: 'inferno', fx2: 'inferno', unlock: 2, cd: 8, radius: 5.6, duration: 4, tick: 0.5, tickMult: 0.3, interrupt: true, crescents: true, dmg: ad(1.3, 18, 6),
+        desc: 'A Whirlwind of fire, 5.6 m, for 4 seconds, that you can run with; every beat throws a red crescent at the nearest enemy.' },
+      e: { key: 'E', name: 'Demon Leap', type: 'leap', icon: 'demon_leap', fx2: 'demonleap', unlock: 3, cd: 6, range: 9, radius: 4.5, duration: 0.42, stun: 0.6, dmg: ad(2.2, 28, 8),
+        desc: 'Leap 9 m and come down like a falling star: everything within 4.5 m is hit and stunned for a moment (bosses stagger).' },
+    },
+  },
+  bulwark: {
+    name: 'Aegis', look: 'form_bulwark', dur: 12,
+    blurb: 'Hold the Line raises the Aegis: radiant plate, a shield that answers blows with blows.',
+    kit: {
+      q: { key: 'Q', name: 'Shield Bash', type: 'arc', icon: 'shield_bash', fx: 'bash', unlock: 1, cd: 3, range: 4, angle: 1.8, stun: 0.8, dmg: ad(2.4, 30, 9),
+        desc: 'Bash everything in front of you with your shield (4 m): normal enemies are stunned for 0.8 s, bosses stagger.' },
+      e: { key: 'E', name: 'Aegis Charge', type: 'dash', icon: 'aegis_charge', fx2: 'aegischarge', unlock: 3, cd: 5, range: 9, minRange: 3, duration: 0.26, width: 2.6, dmg: ad(1.9, 24, 7),
+        desc: 'Charge 9 m behind your shield, hitting everything you run through. Nothing can hit you mid-charge.' },
+      r: { key: 'R', name: 'Judgment', type: 'nova2', icon: 'judgment', fx: 'judgment', unlock: 6, cd: 1, radius: 8.5, stun: 1.2, finale: true, dmg: ad(6.5, 90, 22),
+        desc: 'Bring the Aegis down: a column of light hits everything within 8.5 m and stuns it for 1.2 s (bosses stagger hard). Ends the Aegis.' },
+    },
+  },
+  // ------------------------------------------------------------------- Archer
+  sharpshooter: {
+    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12,
+    blurb: 'Three Wyrmmarks on one enemy wake the dragon: her shots go to one target, and she can pour dragonfire.',
+    kit: {
+      q: { key: 'Q', name: 'Wyrmfang', type: 'shot', icon: 'wyrmfang', fx: 'wyrmfang', unlock: 1, cd: 2.2, range: 17, speed: 62, sureCrit: false, dmg: ad(3.1, 36, 11),
+        desc: 'One heavy arrow at the enemy nearest your cursor (17 m). It never glances off: everything goes into the one.' },
+      e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 7, minRange: 2,
+        dmg: () => 0,
+        desc: 'Blink 7 m toward your cursor in a flash of scales.' },
+      r: { key: 'R', name: 'Dragonfire', type: 'stream', icon: 'dragonfire', fx: 'dragonfire', hold: true, unlock: 6, cd: 5, range: 17, every: 0.12, maxT: 3.6, speed: 46, slow: 0.45, dmg: ad(0.62, 7, 2.2),
+        desc: 'Hold R: small dragons of fire pour from your bow at the enemy nearest your cursor, eight a second, for as long as you hold (up to 3.6 s). You walk slowly while you pour.' },
+    },
+  },
+  windrunner: {
+    name: 'Stormborne', look: 'form_windrunner', dur: 12,
+    blurb: 'Every arrow that lands fills the Gale. Full, R calls the storm: she rides it, and it shoots with her.',
+    kit: {
+      q: { key: 'Q', name: 'Gale Hop', type: 'dash', icon: 'gale_hop', unlock: 1, cd: 2.4, range: 5, minRange: 3, duration: 0.14, width: 0, quick: { shots: 5, time: 3, mult: 1.8 }, dmg: () => 0,
+        desc: 'Hop toward your cursor; your next 5 basic attacks within 3 seconds leave the string at once, for 80% more, gusts that blow through every enemy in their path.' },
+      w: { key: 'W', name: 'Tempest Volley', type: 'fan', icon: 'tempest', fx: 'tempest', unlock: 2, cd: 5, range: 15, count: 9, spread: 1.3, speed: 42, pierce: 3, radius: 0.7, dmg: ad(1.05, 12, 4),
+        desc: 'Loose 9 arrows of wind in a fan toward your cursor; each flies through up to 3 enemies.' },
+      r: { key: 'R', name: 'Cyclone', type: 'cyclone', icon: 'cyclone', fx: 'cyclone', unlock: 6, cd: 1, range: 14, radius: 5.5, duration: 4, tick: 0.25, pull: 6, finale: true, dmg: ad(0.7, 8, 2.5),
+        desc: 'Set a cyclone down at your cursor for 4 seconds: it drags everything within 5.5 m to its eye and cuts it 4 times a second. Ends Stormborne.' },
+    },
+  },
+  // -------------------------------------------------------------------- Rogue
+  assassin: {
+    name: 'Reaper', look: 'form_assassin', dur: 12, weapon: 'scythe', basic: { range: 3.8, mult: 1.35, sweep: 2.2 },
+    blurb: 'After Requiem he comes out of the shadow with a scythe: every blow reaches far and cuts wide.',
+    kit: {
+      q: { key: 'Q', name: 'Reaping Arc', type: 'arc', icon: 'reap', fx: 'reap', unlock: 1, cd: 3, range: 7.5, angle: 3.7, dmg: ad(3.6, 40, 13),
+        desc: 'Sweep the scythe round in a great arc, 7.5 m. A kill brings it back at once (Clean Kill).' },
+      w: { key: 'W', name: 'Scythe Throw', type: 'boomerang', icon: 'scythe_throw', fx: 'scythe', unlock: 2, cd: 6, range: 13, speed: 26, radius: 2, dmg: ad(2.4, 28, 9),
+        desc: 'Throw the scythe spinning 13 m toward your cursor; it cuts everything on the way out and again on the way back.' },
+      e: { key: 'E', name: "Death's Stride", type: 'dash', icon: 'death_stride', fx2: 'deathstride', unlock: 3, cd: 5, range: 8, minRange: 2, duration: 0.18, width: 2.2, hide: 0.7, dmg: ad(1.6, 20, 6),
+        desc: 'Stride 8 m through the shadow, cutting what you pass; you stay in it a moment longer, untouchable (0.7 s).' },
+      r: { key: 'R', name: 'Final Harvest', type: 'nova2', icon: 'final_harvest', fx: 'harvest', unlock: 6, cd: 1, radius: 10, finale: true, missing: 1.5, dmg: ad(6.5, 90, 22),
+        desc: 'One sweep 10 m round you: it hits harder the more each enemy is hurt (up to 2.5 times on one nearly dead). Ends the Reaper.' },
+    },
+  },
+  shadowdancer: {
+    name: 'Umbral', look: 'form_shadowdancer', dur: 10,
+    blurb: 'Out of the Verdict she stays half in the shadow: kunai by the handful, and every shadow throws with her.',
+    kit: {
+      q: { key: 'Q', name: 'Kunai Storm', type: 'fan', icon: 'kunai_storm', fx: 'kunaistorm', unlock: 1, cd: 1.6, range: 16, count: 5, spread: 0.55, speed: 40, radius: 0.55, seek: 8, shadows: true, kunai: true, dmg: ad(1.0, 11, 4),
+        desc: 'Throw 5 starglass kunai in a narrow fan toward the enemy nearest your cursor; every shadow throws 5 too.' },
+      r: { key: 'R', name: 'Eclipse', type: 'nova2', icon: 'eclipse', fx: 'eclipse', unlock: 6, cd: 1, radius: 5.5, finale: true, fromShadows: true, dmg: ad(4.2, 60, 15),
+        desc: 'You and every shadow burst at once, hitting everything within 5.5 m of each. Ends the Umbral.' },
+    },
+  },
+  // --------------------------------------------------------------------- Mage
+  pyromancer: {
+    name: 'Phoenix', look: 'form_pyromancer', dur: 12, ms: 0.3,
+    blurb: 'Reborn in fire: wings of flame, 30% faster, and four skills that set the world alight.',
+    kit: {
+      q: { key: 'Q', name: 'Sunfeathers', type: 'fan', icon: 'sunfeathers', fx: 'feathers', unlock: 1, cd: 1.5, range: 15, count: 5, spread: 0.9, speed: 46, radius: 0.7, burn: 2, dmg: ad(1.4, 16, 5),
+        desc: 'Loose a fan of 5 burning feathers toward your cursor; each sets 2 burns.' },
+      w: { key: 'W', name: 'Skyfall Dive', type: 'leap', icon: 'phoenix_dive', fx2: 'phoenixdive', unlock: 2, cd: 5, range: 11, radius: 5.2, duration: 0.4, burnLand: 4, dmg: ad(3.2, 40, 12),
+        desc: 'Dive 11 m onto your cursor and burst on landing: everything within 5.2 m is hit and gets 4 burns.' },
+      e: { key: 'E', name: 'Wingbeat', type: 'arc', icon: 'wingbeat', fx: 'wingbeat', unlock: 3, cd: 4, range: 7.5, angle: 1.9, knock: 9, burn: 3, dmg: ad(1.9, 22, 7),
+        desc: 'One beat of your wings: a wave of fire 7.5 m in front of you, throwing enemies back and setting 3 burns.' },
+      r: { key: 'R', name: 'Rebirth Nova', type: 'nova2', icon: 'rebirth_nova', fx: 'rebirth', unlock: 6, cd: 1, radius: 9.5, finale: true, detonate: 1.5, dmg: ad(5, 70, 18),
+        desc: 'Burst into a nova 9.5 m round you, and every burn on everything it hits goes off at once, for 150% of what it had left to burn. Ends the Phoenix.' },
+    },
+  },
+  frostbinder: {
+    name: 'Frostblade', look: 'form_frostbinder', dur: 15, weapon: 'icesword', basic: { range: 3.2, mult: 1.7, deflect: 3.4 },
+    blurb: 'Winter in the hand: a sword of ice, a dance of slashes, and every slash turns enemy shots back.',
+    kit: {
+      q: { key: 'Q', name: 'Rime Slash', type: 'combo', icon: 'rime_slash', unlock: 1, cd: 3, step: 0.38, reset: 1.8, frost: 1, deflect: true,
+        steps: [{ range: 4.6, angle: 2.3, fx: 'rime1' }, { range: 4.6, angle: 2.3, fx: 'rime2' }, { range: 8, angle: 0.5, fx: 'rime3', mult: 1.6 }],
+        dmg: ad(1.8, 20, 7),
+        desc: 'A string of three: two wide slashes (4.6 m), then a long thrust (8 m, 60% more); press again for each. Every slash gives 1 Hoarfrost and turns back the shots it touches.' },
+      w: { key: 'W', name: 'Snowfall Waltz', type: 'dash', icon: 'snow_waltz', fx2: 'waltz', unlock: 2, cd: 5, range: 7.5, minRange: 3, duration: 0.34, width: 3.2, frost: 2, deflect: true, dmg: ad(2.3, 26, 8),
+        desc: 'A spinning dash 7.5 m through your enemies, cutting all you pass (2 Hoarfrost) and turning back every shot on the way.' },
+      e: { key: 'E', name: 'Moonlit Riposte', type: 'riposte', icon: 'riposte', fx: 'riposte', unlock: 3, cd: 6, stance: 0.9, radius: 5, frost: 3, dmg: ad(4.2, 50, 15),
+        desc: 'Take a guard for 0.9 s: shots that meet it fly back, and the first blow that would land is answered by a freezing counter-slash round you (5 m, 3 Hoarfrost). Nothing hurts you while you guard.' },
+      r: { key: 'R', name: 'Absolute Zero', type: 'arc', icon: 'absolute_zero', fx: 'zero', unlock: 6, cd: 1, range: 15, angle: 1.3, shatter: true, finale: true, deflect: true, dmg: ad(6.2, 80, 20),
+        desc: 'One great crescent of ice 15 m long: everything it cuts with any Hoarfrost on it Shatters at once. Ends the Frostblade.' },
+    },
+  },
+};
+
+/** The form a hero is in now (null if none). */
+export const formOf = (p) => (p && p.form && FORMS[p.form.id] ? FORMS[p.form.id] : null);
+
+export const formMethods = {
+  /** Enter the subclass's form (keep the base cooldowns aside, the form's skills ready). */
+  enterForm(spec, { rCd = 0 } = {}) {
+    const p = this.player;
+    const F = FORMS[spec];
+    if (!F || p.dead || p.possess || this.trial === 'locked') return false;
+    if (p.form) return false;
+    const dur = F.dur + (F.dur === Infinity ? 0 : this.mods.formTime || 0); // (Chain Kill, Second Sun, Heart of Frostfall)
+    p.form = { id: spec, t: dur, dur, saved: { ...p.cd }, at: this.time, rCd };
+    // the form's skills come back where they were left (less the time since), so going in and out gains nothing
+    const kept = (p.formCd && p.formCd[spec]) || null;
+    const since = kept ? this.time - kept.at : 0;
+    for (const k of ['q', 'w', 'e', 'r']) if (F.kit[k]) p.cd[k] = Math.max(k === 'r' ? FORM.rWait : 0, kept ? (kept[k] || 0) - since : 0);
+    this.recalcMods();
+    this.recalcStats();
+    this.emit('formOn', { spec, x: p.x, z: p.z, name: F.name, dur: dur === Infinity ? 0 : dur });
+    return true;
+  },
+  /** Leave the form: the base cooldowns come back, less the time that passed (the R that opened it starts now). */
+  leaveForm(why = 'time') {
+    const p = this.player;
+    if (!p.form) return;
+    const F = FORMS[p.form.id];
+    const gone = this.time - p.form.at;
+    const sv = p.form.saved || {};
+    const spec = p.form.id;
+    // the form's own cooldowns are kept for next time (see enterForm)
+    (p.formCd || (p.formCd = {}))[spec] = { at: this.time, q: 0, w: 0, e: 0, r: 0 };
+    for (const k of ['q', 'w', 'e', 'r']) if (F && F.kit[k]) p.formCd[spec][k] = p.cd[k] || 0;
+    for (const k of ['q', 'w', 'e', 'r']) {
+      if (!F || !F.kit[k]) continue; // a skill the form left alone kept its own cooldown
+      p.cd[k] = Math.max(0, (sv[k] || 0) - gone);
+    }
+    if (p.form.rCd > 0) p.cd.r = Math.max(p.cd.r || 0, p.form.rCd);
+    p.form = null;
+    p.combo = null;
+    p.hold = null;
+    this.recalcMods();
+    this.recalcStats();
+    this.emit('formOff', { spec, x: p.x, z: p.z, why });
+  },
+  /** Every step: the form's clock, held skills, the Assassin's and Shadowdancer's shadow sequences. */
+  stepForm(dt) {
+    const p = this.player;
+    if (p.hideT > 0) p.hideT = Math.max(0, p.hideT - dt);
+    if (p.primeT > 0) p.primeT = Math.max(0, p.primeT - dt);
+    if (p.spec === 'shadowdancer') p.veilT = Math.max(p.veilT || 0, 0.1); // (1.14) the shadows always copy you (Veilstep is gone)
+    if (p.spec === 'berserker') {
+      // the Crimson Fiend is Crimson Oath: on with it, off with it
+      if (p.frenzyOn && !p.form) this.enterForm('berserker');
+      else if (!p.frenzyOn && p.form && p.form.id === 'berserker') this.leaveForm('oath');
+    } else if (p.form && p.form.id !== p.spec) this.leaveForm('respec');
+    if (p.guardT > 0) {
+      p.guardT = Math.max(0, p.guardT - dt);
+      if (p.guardT > 0) { p.frostSpinT = Math.max(p.frostSpinT || 0, 0.05); p.frostSpinR = Math.max(p.frostSpinR || 0, 2.4); }
+    }
+    if (p.combo && this.time > p.combo.until) p.combo = null;
+    if (p.form) {
+      if (p.dead) this.leaveForm('fell');
+      else if (p.form.t !== Infinity) {
+        p.form.t -= dt;
+        if (p.form.t <= 0) this.leaveForm('time');
+      }
+    }
+    if (p.hold) this.stepHold(dt);
+    if (p.requiem) this.stepRequiem(dt);
+    if (p.verdict) this.stepVerdict(dt);
+  },
+
+  /** The hits of a sweep in front of a point: everything within range and angle. */
+  sweepHit(x, z, a, range, angle, dmg, slot, def, opts = {}) {
+    const hit = [];
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn') continue;
+      const d = dist(e.x, e.z, x, z);
+      if (d > range + e.radius) continue;
+      if (angle < TAU - 0.01 && d > e.radius + 0.6 && angGap(dAtan2(e.z - z, e.x - x), a) > angle / 2) continue;
+      hit.push(e);
+    }
+    for (const e of hit) this.applyHit2(e, dmg * (opts.mult || 1), slot, def, x, z);
+    return hit;
+  },
+  /** One of the 1.14 skills lands on an enemy: damage, then what the skill adds (burns, frost, stun, push). */
+  applyHit2(e, dmg, slot, def, fx, fz) {
+    const p = this.player;
+    let d = dmg;
+    if (def.missing > 0) d *= 1 + def.missing * clamp(1 - e.hp / Math.max(1, e.maxHp), 0, 1);
+    if (def.shatter && e.frostStacks > 0 && e.frostT > 0 && this.mods.frostMax > 0) {
+      this.hitEnemy(e, d, { source: slot });
+      if (!e.dead) this.shatterFrost(e);
+      return;
+    }
+    if (def.detonate > 0 && e.burnT > 0 && e.burnStacks > 0) {
+      const left = e.burnDps * Math.min(e.burnStacks, 400) * e.burnT * 0.25 * def.detonate; // what it had left to burn (roughly)
+      this.hitEnemy(e, d + left, { source: slot });
+      e.burnT = 0;
+      e.burnStacks = 0;
+    } else this.hitEnemy(e, d, { source: slot, forceCrit: !!def.sureCrit });
+    if (e.dead) return;
+    if (def.burn > 0) this.addBurn(e, def.burn, true); // (burn: exact stacks)
+    if (def.frost > 0) this.addFrost(e, def.frost);
+    if (def.stun > 0) {
+      if (e.def.boss || e.def.heavy) this.addPosture(e, e.def.boss ? 2 : 1, false);
+      else this.stun(e, def.stun);
+    }
+    if (def.knock > 0 && !e.def.boss && !e.def.heavy) {
+      const de = Math.max(0.4, dist(e.x, e.z, fx, fz));
+      e.kx = ((e.x - fx) / de) * def.knock;
+      e.kz = ((e.z - fz) / de) * def.knock;
+    }
+  },
+  /** Enemy shots near a point turn back as the hero's (Frostblade slashes, a Riposte). */
+  deflectAround(x, z, r, a = null, angle = TAU) {
+    const p = this.player;
+    let n = 0;
+    for (const pr of this.projectiles) {
+      if (pr.dead || pr.owner !== 'enemy' || pr.reflected) continue;
+      const d = dist(pr.x, pr.z, x, z);
+      if (d > r + (pr.radius || 0.3)) continue;
+      if (a != null && angle < TAU - 0.01 && d > 1 && angGap(dAtan2(pr.z - z, pr.x - x), a) > angle / 2) continue;
+      const oa = dAtan2(pr.z - z, pr.x - x);
+      const sp = Math.max(pr.speed || 12, dHypot(pr.vx, pr.vz)) * 1.6;
+      pr.vx = dCos(oa) * sp;
+      pr.vz = dSin(oa) * sp;
+      pr.owner = 'player';
+      pr.reflected = true;
+      pr.pid = this.cur.pid;
+      pr.life = 3;
+      pr.seek = 0;
+      pr.dmg = pr.dmg * 2.5 + p.stats.ad;
+      this.emit('reflect', { x: pr.x, z: pr.z });
+      n++;
+    }
+    return n;
+  },
+  /** A homing or straight shot of the 1.14 kits (kind 'shot2', see stepShot2). */
+  shot2(from, a, def, dmg, slot, extra = {}) {
+    const sp = def.speed || 40;
+    const c = dCos(a), s = dSin(a);
+    this.projectiles.push(Object.assign({
+      id: this.nextId++, owner: 'player', kind: 'shot2', slot, pid: this.cur.pid, fx: def.fx || 'shot',
+      x: from.x + c * 0.6, z: from.z + s * 0.6, px: from.x, pz: from.z, vx: c * sp, vz: s * sp, speed: sp,
+      radius: def.radius || 0.6, dmg, def, pierce: def.pierce || 1, struck: new Set(), life: ((def.range || 14) / sp) * 1.4, parryable: false, reflected: false, dead: false,
+    }, extra));
+  },
+  stepShot2(pr, dt) {
+    pr.px = pr.x;
+    pr.pz = pr.z;
+    if (pr.back) {
+      // a scythe on its way home
+      const h = this.heroByPid(pr.pid);
+      const hp = h ? h.player : this.player;
+      const d = dist(hp.x, hp.z, pr.x, pr.z);
+      if (d < 1) { pr.dead = true; return; }
+      pr.vx = ((hp.x - pr.x) / d) * pr.speed;
+      pr.vz = ((hp.z - pr.z) / d) * pr.speed;
+    } else if (pr.targetId != null) {
+      const t = this.enemyById(pr.targetId);
+      if (t && !t.dead) {
+        const d = dist(t.x, t.z, pr.x, pr.z);
+        if (d > 0.05) {
+          pr.vx = ((t.x - pr.x) / d) * pr.speed;
+          pr.vz = ((t.z - pr.z) / d) * pr.speed;
+        }
+      } else pr.targetId = null;
+    }
+    pr.x += pr.vx * dt;
+    pr.z += pr.vz * dt;
+    pr.life -= dt;
+    if (pr.boomerang && !pr.back && (pr.life <= pr.turnAt || dHypot(pr.x, pr.z) > this.radius + 2)) {
+      pr.back = true;
+      pr.struck = new Set();
+      pr.life = 3;
+      this.emit('shotTurn', { id: pr.id, x: pr.x, z: pr.z });
+    }
+    if (pr.life <= 0 || (!pr.boomerang && dHypot(pr.x, pr.z) > this.radius + 4)) {
+      pr.dead = true;
+      return;
+    }
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || pr.struck.has(e.id)) continue;
+      if (dist(pr.x, pr.z, e.x, e.z) > pr.radius + e.radius) continue;
+      pr.struck.add(e.id);
+      this.applyHit2(e, pr.dmg, pr.slot, pr.def, pr.x - pr.vx * 0.05, pr.z - pr.vz * 0.05);
+      if (pr.onHit) this.shotHit(pr, e);
+      if (!pr.boomerang && pr.struck.size >= pr.pierce) {
+        pr.dead = true;
+        this.emit('shotHit', { fx: pr.fx, x: pr.x, z: pr.z });
+        return;
+      }
+    }
+  },
+  shotHit(pr, e) {
+    if (pr.onHit === 'wyrm' && !e.dead) this.addWyrmmark(e, 1);
+  },
+
+  /** (Sharpshooter) a Wyrmmark on an enemy; at three the dragon wakes (Dragonsight). */
+  addWyrmmark(e, n) {
+    const p = this.player;
+    if (this.player.spec !== 'sharpshooter' || p.form || e.dead) return;
+    const pid = this.cur.pid;
+    const w = e.wyrm && e.wyrm.pid === pid && e.wyrm.t > this.time ? e.wyrm : { pid, n: 0, t: 0 };
+    w.n = Math.min(FORM.wyrmMarks, w.n + n);
+    w.t = this.time + FORM.wyrmTime;
+    e.wyrm = w;
+    this.emit('wyrmmark', { id: e.id, x: e.x, z: e.z, n: w.n });
+    if (w.n >= FORM.wyrmMarks) {
+      e.wyrm = null;
+      this.enterForm('sharpshooter');
+    }
+  },
+
+  /** Held skills: Dragonfire pours, Line of Fire is drawn. */
+  stepHold(dt) {
+    const p = this.player;
+    const h = p.hold;
+    const def = this.kit[h.slot];
+    if (!def || def.type !== h.type || p.dead) { this.endHold(false); return; }
+    h.t += dt;
+    p.attackCd = Math.max(p.attackCd, 0.15);
+    if (h.t - (h.lastAim || 0) > 0.6) { this.endHold(true); return; } // nobody holding the key any more (a tap, a bot, a dropped connection): it lets go
+    if (h.type === 'stream') {
+      h.next -= dt;
+      const aim = h.aim;
+      const t = this.enemyNear(aim.x, aim.z, 4, def.range) || this.enemyNear(p.x, p.z, def.range, def.range);
+      const a = t ? dAtan2(t.z - p.z, t.x - p.x) : dAtan2(aim.z - p.z, aim.x - p.x);
+      if (Number.isFinite(a)) p.facing = a;
+      while (h.next <= 0) {
+        h.next += def.every;
+        this.shot2(p, p.facing, def, h.dmg, h.slot, { targetId: t ? t.id : null, fx: 'dragonlet' });
+      }
+      if (h.t >= def.maxT) this.endHold(true);
+    } else if (h.type === 'draw') {
+      const last = h.pts[h.pts.length - 1];
+      const aim = this.clampToArena(h.aim.x, h.aim.z, 0.5);
+      if (dist(aim.x, aim.z, p.x, p.z) <= def.range) {
+        const d = dist(aim.x, aim.z, last.x, last.z);
+        if (d >= 0.7 && h.len < def.maxLen) {
+          const take = Math.min(d, def.maxLen - h.len);
+          const nx = last.x + ((aim.x - last.x) / d) * take, nz = last.z + ((aim.z - last.z) / d) * take;
+          h.pts.push({ x: nx, z: nz });
+          h.len += take;
+          this.emit('drawLine', { pts: h.pts.slice(-2), live: true });
+        }
+      }
+      if (h.len >= def.maxLen - 0.01 || h.t >= def.maxT) this.endHold(true);
+    }
+  },
+  endHold(fire = true) {
+    const p = this.player;
+    const h = p.hold;
+    if (!h) return;
+    p.hold = null;
+    const def = this.kit[h.slot];
+    if (h.type === 'stream') this.emit('streamEnd', { x: p.x, z: p.z });
+    if (h.type === 'draw' && def && h.pts.length < 2) {
+      // a quick tap draws a straight line from you toward the cursor
+      const a = dAtan2(h.aim.z - p.z, h.aim.x - p.x);
+      const len = Math.min(def.maxLen, Math.max(4, dist(h.aim.x, h.aim.z, p.x, p.z)));
+      if (Number.isFinite(a)) h.pts = [{ x: p.x + dCos(a) * 1.2, z: p.z + dSin(a) * 1.2 }, this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, 0.5)];
+    }
+    if (h.type === 'draw' && def && h.pts.length > 1) {
+      // the line burns: a row of small fire zones along it, each adding burns
+      const segs = [];
+      for (let i = 1; i < h.pts.length; i++) segs.push([h.pts[i - 1].x, h.pts[i - 1].z, h.pts[i].x, h.pts[i].z]);
+      this.zones.push({ x: h.pts[0].x, z: h.pts[0].z, radius: 0, segs, width: h.width || def.width, left: def.life, dur: def.life, next: 0, tick: def.tick, dmg: h.dmg, burn: def.burn, exact: true, slow: 0.25, slowDur: 1, slot: h.slot, fire: true, line: true });
+      this.emit('fireLine', { pts: h.pts, life: def.life, width: h.width || def.width });
+    }
+  },
+
+  /** (Assassin) Requiem: vanish and strike the marked enemy until it falls or has been struck 5 times. */
+  stepRequiem(dt) {
+    const p = this.player;
+    const r = p.requiem;
+    r.next -= dt;
+    p.hideT = Math.max(p.hideT || 0, 0.3);
+    p.attackCd = Math.max(p.attackCd, 0.2);
+    p.moveTarget = null;
+    const t = this.enemyById(r.id);
+    if (!t || t.dead || r.n >= r.max) {
+      if (r.next > 0 && r.n < r.max && t && !t.dead) return;
+      return this.endRequiem();
+    }
+    if (r.next > 0) return;
+    r.next = r.gap;
+    // from a new side each time, round the target
+    const a = r.a0 + r.n * 2.4;
+    const stand = t.radius + p.radius + 0.5;
+    const to = this.clampToArena(t.x + dCos(a) * stand, t.z + dSin(a) * stand, p.radius);
+    const fx = p.x, fz = p.z;
+    p.x = p.px = to.x;
+    p.z = p.pz = to.z;
+    p.facing = dAtan2(t.z - p.z, t.x - p.x);
+    r.n++;
+    this.emit('requiemCut', { id: t.id, x: t.x, z: t.z, fx, fz, tx: to.x, tz: to.z, n: r.n, last: r.n >= r.max });
+    this.hitEnemy(t, r.dmg, { source: 'r', forceCrit: r.n === r.max });
+    if (t.dead) r.next = Math.min(r.next, 0.12);
+  },
+  endRequiem() {
+    const p = this.player;
+    p.requiem = null;
+    p.hideT = 0.35;
+    this.emit('shadowRise', { x: p.x, z: p.z, kind: 'assassin' });
+    this.enterForm('assassin');
+  },
+  /** (Shadowdancer) Night's Verdict: hidden, kunai pour at the marked enemy from you and every shadow. */
+  stepVerdict(dt) {
+    const p = this.player;
+    const v = p.verdict;
+    v.t -= dt;
+    v.next -= dt;
+    p.hideT = Math.max(p.hideT || 0, 0.3);
+    p.attackCd = Math.max(p.attackCd, 0.2);
+    p.moveTarget = null;
+    const t = this.enemyById(v.id);
+    if (!t || t.dead || v.t <= 0) return this.endVerdict(t);
+    if (v.next > 0) return;
+    v.next = v.every;
+    const from = [{ x: p.x, z: p.z }, ...this.shadows.filter((s) => s.pid === this.cur.pid)];
+    const kdef = { speed: 44, radius: 0.5, range: 20, fx: 'kunai', pierce: 1 };
+    for (const f of from) {
+      const a = dAtan2(t.z - f.z, t.x - f.x);
+      if (f !== from[0]) { f.facing = a; f.throwT = 0.2; }
+      this.shot2(f, Number.isFinite(a) ? a : p.facing, kdef, f === from[0] ? v.dmg : v.dmg * 0.6, 'r', { targetId: t.id, fx: 'kunai' });
+    }
+  },
+  endVerdict(t) {
+    const p = this.player;
+    const v = p.verdict;
+    p.verdict = null;
+    p.hideT = 0.35;
+    if (t && !t.dead && t.markPid === this.cur.pid && t.markT > 0) this.popMark(t);
+    this.emit('shadowRise', { x: p.x, z: p.z, kind: 'shadowdancer' });
+    this.enterForm('shadowdancer');
+  },
+  rawCooldownOf(slot) {
+    // the base kit's cooldown for this slot (the form's is not what comes after it)
+    const keep = this.kit;
+    if (this.spine) this.kit = this.spine;
+    try { return this.abilityCooldown(slot); } finally { this.kit = keep; }
+  },
+
+  /**
+   * The 1.14 skill types. Returns true if it handled the cast. `c` carries what castAbility worked out:
+   * a (angle), d (distance), range, radius, dmg, aimPoint().
+   */
+  castKit2(def, slot, x, z, c) {
+    const p = this.player;
+    const m = this.mods;
+    const { a, range, dmg } = c;
+    switch (def.type) {
+      case 'arc': {
+        p.facing = a;
+        p.castLock = 0.18;
+        const angle = def.angle * (m[slot + 'Angle'] || 1);
+        const hit = this.sweepHit(p.x, p.z, a, range, angle, dmg, slot, def);
+        if (def.deflect) this.deflectAround(p.x, p.z, range, a, angle + 0.4);
+        if (def.crescent > 0) this.shot2(p, a, { speed: 34, radius: 1.6, range: def.crescent, fx: 'crescent', pierce: 99 }, dmg * 0.6, slot);
+        if (def.feeds && !this.recasting) this.feedSpin(def);
+        this.emit('cast', { slot, fx: def.fx || 'arc', x: p.x, z: p.z, dir: a, range, angle, hits: hit.length });
+        if (def.finale && !this.recasting) this.delayed.push({ t: 0.35, kind: 'formEnd', pid: this.cur.pid });
+        return true;
+      }
+      case 'shot': {
+        const t = this.enemyNear(x, z, 4, range) || this.enemyNear(p.x, p.z, range + 2, range);
+        if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        const ta = dAtan2(t.z - p.z, t.x - p.x);
+        p.facing = ta;
+        p.castLock = 0.16;
+        this.shot2(p, ta, def, dmg, slot, { targetId: t.id });
+        this.emit('cast', { slot, fx: def.fx || 'shot', x: p.x, z: p.z, dir: ta, tx: t.x, tz: t.z, id: t.id });
+        return true;
+      }
+      case 'fan': {
+        let ta = a;
+        const seek = def.seek ? this.enemyNear(x, z, def.seek, range) : null;
+        if (seek) ta = dAtan2(seek.z - p.z, seek.x - p.x);
+        p.facing = ta;
+        p.castLock = 0.14;
+        const from = [{ x: p.x, z: p.z, self: true }];
+        if (def.shadows) for (const s of this.shadows) if (s.pid === this.cur.pid) { from.push(s); s.throwT = 0.25; }
+        for (const f of from) {
+          const fa = f.self ? ta : seek ? dAtan2(seek.z - f.z, seek.x - f.x) : ta;
+          if (!f.self) f.facing = fa;
+          for (let i = 0; i < def.count; i++) {
+            const k = def.count > 1 ? i / (def.count - 1) - 0.5 : 0;
+            this.shot2(f, fa + k * def.spread, def, f.self ? dmg : dmg * 0.6, slot, { targetId: seek && Math.abs(k) < 0.01 ? seek.id : null });
+          }
+        }
+        this.emit('cast', { slot, fx: def.fx || 'fan', x: p.x, z: p.z, dir: ta, count: def.count, spread: def.spread, range });
+        return true;
+      }
+      case 'blinkTo': {
+        const len = clamp(c.d, def.minRange || 0, range);
+        const to = this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, p.radius);
+        const fx = p.x, fz = p.z;
+        p.x = p.px = to.x;
+        p.z = p.pz = to.z;
+        p.facing = a;
+        p.moveTarget = null;
+        p.hideT = Math.max(p.hideT || 0, 0.15);
+        if (def.trailFire) {
+          this.zones.push({ x: fx, z: fz, radius: 0, segs: [[fx, fz, to.x, to.z]], width: def.trailFire.width || 1.6, left: def.trailFire.life, dur: def.trailFire.life, next: 0, tick: 0.5, dmg: dmg, burn: def.trailFire.burn || 2, exact: true, slow: 0, slowDur: 0, slot, fire: true, line: true });
+          this.emit('fireLine', { pts: [{ x: fx, z: fz }, { x: to.x, z: to.z }], life: def.trailFire.life, width: def.trailFire.width || 1.6 });
+        }
+        if (def.decoy) {
+          this.delayed.push({ t: def.decoy.delay, kind: 'decoyBurst', pid: this.cur.pid, x: fx, z: fz, r: def.decoy.radius, dmg, slot, frost: (def.decoy.frost || 0) + Math.max(0, (m.moteFrost || 1) - 1) }); // (Frostwalkers)
+          this.emit('iceDouble', { x: fx, z: fz, facing: a, delay: def.decoy.delay });
+        }
+        this.emit('cast', { slot, fx: def.fx || 'blink', x: fx, z: fz, ex: to.x, ez: to.z, dir: a, noMove: true });
+        return true;
+      }
+      case 'stream':
+      case 'draw': {
+        p.hold = { slot, type: def.type, t: 0, lastAim: 0, next: 0, dmg, aim: { x, z }, pts: [{ x: p.x, z: p.z }], len: 0, width: (def.width || 1) * (m[slot + 'Radius'] || 1) };
+        if (def.type === 'draw') {
+          const s = this.clampToArena(clamp(x, -1e6, 1e6), z, 0.5);
+          p.hold.pts = [dist(s.x, s.z, p.x, p.z) <= def.range ? s : { x: p.x, z: p.z }];
+        }
+        p.facing = a;
+        this.emit('cast', { slot, fx: def.fx || def.type, x: p.x, z: p.z, dir: a, hold: true, noMove: def.type === 'draw' });
+        return true;
+      }
+      case 'chain': {
+        // burning enemies first, then the nearest; auto-aimed from you
+        const pick = (fx, fz, reach, skip) => {
+          let best = null, bs = 1e9;
+          for (const e of this.enemies) {
+            if (e.dead || e.state === 'spawn' || skip.has(e.id)) continue;
+            const d = dist(e.x, e.z, fx, fz) - e.radius;
+            if (d > reach) continue;
+            const s = d - (e.burnT > 0 ? 100 : 0) - (e.def.boss ? 20 : 0);
+            if (s < bs) { bs = s; best = e; }
+          }
+          return best;
+        };
+        const skip = new Set();
+        const oath = this.oathOf && this.oathOf();
+        const bounces = def.bounces + (m.qBounces || 0) + (oath && oath.chain ? oath.chain : 0);
+        const cdmg = dmg * (oath && oath.chain ? oath.mult : 1);
+        const burn = Math.max(def.burn || 0, (m.chainBurn || 0) - 2); // (Everything Burns already sets 2; Second Sun and its kin set more)
+        let t = this.enemyNear(x, z, 4, range) || pick(p.x, p.z, range, skip);
+        if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        const pts = [[p.x, p.z]];
+        p.facing = dAtan2(t.z - p.z, t.x - p.x);
+        p.castLock = 0.14;
+        for (let i = 0; i <= bounces && t; i++) {
+          skip.add(t.id);
+          pts.push([t.x, t.z]);
+          const hot = 1 + (def.perStack || 0) * Math.min(t.burnT > 0 ? t.burnStacks || 0 : 0, 60);
+          this.delayed.push({ t: 0.06 * (i + 1), kind: 'chainHit', pid: this.cur.pid, id: t.id, dmg: cdmg * hot, slot, burn });
+          t = pick(t.x, t.z, def.bounceRange, skip);
+        }
+        this.emit('cast', { slot, fx: def.fx || 'chain', x: p.x, z: p.z, pts, gap: 0.06 });
+        return true;
+      }
+      case 'feed': {
+        // Bloodletter: a red cleave that feeds a spinning Whirlwind, or primes the next one
+        p.facing = a;
+        p.castLock = 0.16;
+        const hit = this.sweepHit(p.x, p.z, a, range, def.angle * (m[slot + 'Angle'] || 1), dmg, slot, def);
+        if (!this.recasting) this.feedSpin(def);
+        this.emit('cast', { slot, fx: 'bloodletter', x: p.x, z: p.z, dir: a, range, angle: def.angle, spin: !!p.spin, hits: hit.length });
+        return true;
+      }
+      case 'nova2': {
+        const at = def.at ? c.aimPoint() : { x: p.x, z: p.z };
+        const centres = [at];
+        if (def.fromShadows) for (const s of this.shadows) if (s.pid === this.cur.pid) centres.push({ x: s.x, z: s.z });
+        const struck = new Set();
+        p.castLock = 0.3;
+        for (const cc of centres) {
+          for (const e of this.enemies) {
+            if (e.dead || e.state === 'spawn' || struck.has(e.id) || dist(e.x, e.z, cc.x, cc.z) > c.radius + e.radius) continue;
+            struck.add(e.id);
+            this.applyHit2(e, dmg, slot, def, cc.x, cc.z);
+          }
+        }
+        this.emit('cast', { slot, fx: def.fx || 'nova2', x: at.x, z: at.z, radius: c.radius, centres: centres.length > 1 ? centres : undefined });
+        if (def.finale && !this.recasting) this.delayed.push({ t: 0.4, kind: 'formEnd', pid: this.cur.pid });
+        return true;
+      }
+      case 'boomerang': {
+        p.facing = a;
+        p.castLock = 0.16;
+        const life = (range / def.speed) * 2.2;
+        this.shot2(p, a, def, dmg, slot, { boomerang: true, turnAt: life - range / def.speed, life, pierce: 999 });
+        this.emit('cast', { slot, fx: def.fx || 'boomerang', x: p.x, z: p.z, dir: a, range });
+        return true;
+      }
+      case 'lance': {
+        p.facing = a;
+        p.castLock = 0.12;
+        const oath = this.oathOf && this.oathOf();
+        const lw = def.width * (m[slot + 'Radius'] || 1) * (oath && oath.lanceW ? oath.lanceW : 1);
+        const ldmg = dmg * (oath && oath.lanceW ? oath.mult : 1);
+        const ldef = (m.qFrost || 0) > (def.frost || 0) ? Object.assign({}, def, { frost: m.qFrost }) : def; // (Rimecaller)
+        const cs = dCos(a), sn = dSin(a);
+        for (const e of this.enemies) {
+          if (e.dead || e.state === 'spawn') continue;
+          const rx = e.x - p.x, rz = e.z - p.z;
+          const along = rx * cs + rz * sn;
+          if (along < -e.radius || along > range + e.radius) continue;
+          if (Math.abs(rz * cs - rx * sn) > lw / 2 + e.radius) continue;
+          this.applyHit2(e, ldmg, slot, ldef, p.x, p.z);
+        }
+        this.emit('cast', { slot, fx: def.fx || 'lance', x: p.x, z: p.z, dir: a, range, width: lw });
+        return true;
+      }
+      case 'combo': {
+        const n = p.combo && p.combo.slot === slot ? p.combo.n : 0;
+        const st = def.steps[n];
+        p.facing = a;
+        p.castLock = 0.16;
+        const sr = st.range * (m[slot + 'Range'] || 1);
+        this.sweepHit(p.x, p.z, a, sr, st.angle, dmg, slot, def, { mult: st.mult || 1 });
+        if (def.deflect) this.deflectAround(p.x, p.z, sr, a, st.angle + 0.5);
+        if (st.angle < 1) {
+          // the thrust carries you a little way forward
+          const to = this.clampToArena(p.x + dCos(a) * 1.6, p.z + dSin(a) * 1.6, p.radius);
+          p.x = p.px = to.x;
+          p.z = p.pz = to.z;
+        }
+        if (!this.recasting) {
+          if (n + 1 < def.steps.length) {
+            p.combo = { slot, n: n + 1, until: this.time + def.reset };
+            p.cd[slot] = def.step; // the next step comes quickly
+          } else p.combo = null; // the full cooldown, set by castAbility, stands
+        }
+        this.emit('cast', { slot, fx: st.fx, x: p.x, z: p.z, dir: a, range: sr, angle: st.angle, step: n });
+        return true;
+      }
+      case 'riposte': {
+        p.guardT = def.stance;
+        p.guard = { slot, dmg, radius: def.radius, frost: def.frost || 0, def };
+        p.castLock = 0.1;
+        this.deflectAround(p.x, p.z, 3);
+        this.emit('cast', { slot, fx: def.fx || 'riposte', x: p.x, z: p.z, dir: p.facing, dur: def.stance });
+        return true;
+      }
+      case 'requiem': {
+        const t = this.enemyNear(x, z, 4, range) || this.enemyNear(p.x, p.z, range + 2, range);
+        if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        const strikes = def.strikes + (m.rStrikes || 0);
+        p.requiem = { id: t.id, n: 0, max: strikes, gap: def.gap, next: def.sink, dmg, a0: dAtan2(p.z - t.z, p.x - t.x) };
+        p.hideT = def.sink + def.gap * strikes + 0.5;
+        p.moveTarget = null;
+        this.emit('cast', { slot, fx: 'requiem', x: p.x, z: p.z, tx: t.x, tz: t.z, id: t.id, sink: def.sink, noMove: true });
+        this.emit('shadowSink', { x: p.x, z: p.z, kind: 'assassin', dur: def.sink });
+        return true;
+      }
+      case 'verdict': {
+        const t = this.enemyNear(x, z, 4, range) || this.enemyNear(p.x, p.z, range + 2, range);
+        if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        const back = dAtan2(p.z - t.z, p.x - t.x);
+        const stand = t.radius + p.radius + 2.2;
+        const to = this.clampToArena(t.x + dCos(back) * stand, t.z + dSin(back) * stand, p.radius);
+        const fx = p.x, fz = p.z;
+        p.x = p.px = to.x;
+        p.z = p.pz = to.z;
+        p.facing = dAtan2(t.z - p.z, t.x - p.x);
+        p.moveTarget = null;
+        const hide = def.hide + (m.verdictTime || 0);
+        if (m.rShadow) this.addShadow('verdict', fx, fz, p.facing); // (Crowd of One)
+        p.verdict = { id: t.id, t: hide, every: def.every, next: 0.25, dmg };
+        p.hideT = hide + 0.4;
+        // the Shadowmark: a share of everything it takes meanwhile bursts when the Verdict ends
+        t.markT = hide + 0.5;
+        t.markPid = this.cur.pid;
+        t.markAcc = 0;
+        t.markPct = def.pop + (m.verdictPop || 0);
+        this.emit('mark', { id: t.id, x: t.x, z: t.z, kind: 'shadowmark' });
+        this.emit('cast', { slot, fx: 'verdict', x: fx, z: fz, ex: to.x, ez: to.z, id: t.id, dur: hide, noMove: true });
+        this.emit('shadowSink', { x: to.x, z: to.z, kind: 'shadowdancer', dur: 0.2 });
+        return true;
+      }
+      case 'shadowcast': {
+        // W again: trade places with it
+        const mine = this.shadows.find((s) => s.pid === this.cur.pid && s.src === 'cast');
+        const len = clamp(c.d, 2, range);
+        const to = this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, 0.5);
+        this.addShadow('cast', to.x, to.z, a);
+        const sh = this.shadows[this.shadows.length - 1];
+        sh.t = sh.dur = def.dur;
+        sh.swappable = true;
+        p.facing = a;
+        this.emit('cast', { slot, fx: 'castShadow', x: p.x, z: p.z, ex: to.x, ez: to.z, dir: a, noMove: true, again: !!mine });
+        return true;
+      }
+      case 'transform': {
+        if (this.recasting) return true;
+        const spec = this.player.spec;
+        p.castLock = 0.35;
+        this.emit('cast', { slot, fx: 'transform', spec, x: p.x, z: p.z, noMove: true });
+        if (def.stun > 0 || def.burst) {
+          const R = def.burstR || 5;
+          for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= R + e.radius) this.applyHit2(e, dmg, slot, def, p.x, p.z);
+        }
+        this.enterForm(spec);
+        return true;
+      }
+      case 'cyclone': {
+        const at = c.aimPoint();
+        const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: at.x, z: at.z, dir: 0, radius: c.radius, t: 0, dur: def.duration, parryable: false };
+        this.telegraphs.push(tele);
+        this.zones.push({ x: at.x, z: at.z, radius: c.radius, left: def.duration, dur: def.duration, next: 0, tick: def.tick, dmg, slow: 0.4, slowDur: 0.5, slot, tele, pull: def.pull, storm: true });
+        this.emit('cast', { slot, fx: 'cyclone', x: at.x, z: at.z, radius: c.radius, dur: def.duration });
+        if (def.finale && !this.recasting) this.delayed.push({ t: 0.5, kind: 'formEnd', pid: this.cur.pid });
+        return true;
+      }
+    }
+    return false;
+  },
+  /** Bloodletter and Hellcleave feed a spin under way, or prime the next. */
+  feedSpin(def) {
+    const p = this.player;
+    const F = def.feed || { add: 1.5, max: 6, mult: 0.5 };
+    if (p.spin) {
+      const room = Math.max(0, F.max - (p.spin.fed || 0));
+      const add = Math.min(F.add * (this.mods.feedMore || 1), room);
+      p.spin.left += add;
+      p.spin.fed = (p.spin.fed || 0) + add;
+      p.spin.dmg *= p.spin.fedMult ? 1 : 1 + F.mult;
+      p.spin.fedMult = true;
+      p.spin.crescents = true;
+      this.emit('spinFed', { x: p.x, z: p.z, add });
+    } else {
+      p.primeT = 4;
+      p.prime = F;
+      this.emit('spinPrimed', { x: p.x, z: p.z });
+    }
+  },
+  /** A blow aimed at a guarding Frostblade: answered. */
+  riposteAnswer() {
+    const p = this.player;
+    const g = p.guard;
+    if (!g || !(p.guardT > 0)) return false;
+    p.guardT = 0;
+    p.guard = null;
+    p.hideT = Math.max(p.hideT || 0, 0.4);
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || dist(e.x, e.z, p.x, p.z) > g.radius + e.radius) continue;
+      this.applyHit2(e, g.dmg, g.slot, g.def, p.x, p.z);
+    }
+    this.emit('riposte', { x: p.x, z: p.z, radius: g.radius });
+    return true;
+  },
+};
+
+/** Delayed actions of the 1.14 kits (stepDelayed hands them here). */
+export function runDelayed2(w, d) {
+  const p = w.player;
+  if (d.kind === 'formEnd') {
+    if (p.form) w.leaveForm('finale');
+    return true;
+  }
+  if (d.kind === 'chainHit') {
+    const t = w.enemyById(d.id);
+    if (t && !t.dead) {
+      w.hitEnemy(t, d.dmg, { source: d.slot });
+      if (d.burn > 0 && !t.dead) w.addBurn(t, d.burn, true);
+    }
+    return true;
+  }
+  if (d.kind === 'decoyBurst') {
+    for (const e of w.enemies) {
+      if (e.dead || e.state === 'spawn' || dist(e.x, e.z, d.x, d.z) > d.r + e.radius) continue;
+      w.hitEnemy(e, d.dmg, { source: d.slot });
+      if (d.frost > 0 && !e.dead) w.addFrost(e, d.frost);
+    }
+    w.emit('decoyBurst', { x: d.x, z: d.z, radius: d.r });
+    return true;
+  }
+  return false;
+}

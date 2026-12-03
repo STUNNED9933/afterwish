@@ -28,6 +28,7 @@ export function defaultMods() {
     parryWindow: 1, riposte: 0, reflectDmg: 1, slowDur: 1,
     // Hero stats (fractions: 0.25 = +25%; crit, lifesteal and haste are flat points)
     hpPct: 0, adPct: 0, asPct: 0, msPct: 0, crit: 0, lifesteal: 0, haste: 0,
+    feedMore: 1, formTime: 0, rStrikes: 0, verdictPop: 0, verdictTime: 0, chainBurn: 0, // (1.14) the new kits' talents
     tearBane: 0, // (1.9.5) Tearwoven's four: more to elites, bosses and the Unbound from a Breach
     // Used by talents (sim/talents.js)
     armorPct: 0, asMult: 1, critMult: 0, dmgTaken: 0, lowHpDmg: 0, parryHeal: 0,
@@ -101,34 +102,34 @@ const CLASS_AUGMENTS = {
   archer_w_fast: { name: 'Quick Draw', slot: 'w', cls: 'archer', tier: 1, desc: 'Barrage comes back 35% sooner.', apply: (m) => { m.wCd *= 0.65; } },
   archer_e_rush: { name: 'Second Wind', slot: 'e', cls: 'archer', tier: 1, desc: 'Evasive Roll makes you attack 100% faster instead of 50%, for 2 seconds longer.', apply: (m) => { m.eRush += 0.5; m.eRushTime += 2; } },
   archer_range: { name: 'Eagle Eye', slot: 'hero', cls: 'archer', tier: 1, desc: 'Your basic attacks reach 25% further.', apply: (m) => { m.rangePct += 0.25; } },
-  archer_r_rain: { name: 'Endless Rain', slot: 'r', cls: 'archer', tier: 2, desc: 'Arrow Storm lasts 2 seconds longer and covers a 25% wider area.', apply: (m) => { m.rDuration += 2; m.rRadius *= 1.25; } },
+  archer_r_rain: { notSpec: ['sharpshooter', 'windrunner'], name: 'Endless Rain', slot: 'r', cls: 'archer', tier: 2, desc: 'Arrow Storm lasts 2 seconds longer and covers a 25% wider area.', apply: (m) => { m.rDuration += 2; m.rRadius *= 1.25; } },
   archer_rapid: { name: 'Rapid Aim', slot: 'hero', cls: 'archer', tier: 2, desc: 'Steady Aim works on every second basic attack, instead of every third.', apply: (m) => { m.critEvery = 2; } },
   // --- Rogue -----------------------------------------------------------------
-  rogue_q_reset: { name: 'Assassinate', slot: 'q', cls: 'rogue', tier: 1, desc: 'Mercy Stroke kills reset its cooldown.', apply: (m) => { m.qResetOnKill = true; } },
-  rogue_q_bleed: { name: 'Serrated Blade', slot: 'q', cls: 'rogue', tier: 1, desc: 'Mercy Stroke makes its target bleed for 100% attack damage over 3 seconds.', apply: (m) => { m.qBleed = 1; } },
-  rogue_q_cheap: { name: 'Cheap Shot', slot: 'q', cls: 'rogue', tier: 2, desc: 'Mercy Stroke deals 120% more from behind or on a stunned enemy, instead of 60%.', apply: (m) => { m.qBehind += 0.6; } },
-  rogue_w_venom: { name: 'Venom', slot: 'w', cls: 'rogue', tier: 1, desc: 'Fan of Knives is 25% wider and slows enemies by 45% for 3 seconds.', apply: (m) => { m.wSlow = 0.45; m.wRadius *= 1.25; } },
+  rogue_q_reset: { notSpec: ['shadowdancer'], name: 'Assassinate', slot: 'q', cls: 'rogue', tier: 1, desc: 'Mercy Stroke kills reset its cooldown.', apply: (m) => { m.qResetOnKill = true; } },
+  rogue_q_bleed: { notSpec: ['shadowdancer'], name: 'Serrated Blade', slot: 'q', cls: 'rogue', tier: 1, desc: 'Mercy Stroke makes its target bleed for 100% attack damage over 3 seconds.', apply: (m) => { m.qBleed = 1; } },
+  rogue_q_cheap: { notSpec: ['shadowdancer'], name: 'Cheap Shot', slot: 'q', cls: 'rogue', tier: 2, desc: 'Mercy Stroke deals 120% more from behind or on a stunned enemy, instead of 60%.', apply: (m) => { m.qBehind += 0.6; } },
+  rogue_w_venom: { notSpec: ['shadowdancer'], name: 'Venom', slot: 'w', cls: 'rogue', tier: 1, desc: 'Fan of Knives is 25% wider and slows enemies by 45% for 3 seconds.', apply: (m) => { m.wSlow = 0.45; m.wRadius *= 1.25; } },
   rogue_e_ambush: { name: 'From Nowhere', slot: 'e', cls: 'rogue', tier: 1, desc: 'The ability after Nightstep deals 100% more damage instead of 35%.', apply: (m) => { m.eEmpower += 0.65; } },
-  rogue_r_daze: { name: 'Dazing Blow', slot: 'r', cls: 'rogue', tier: 1, desc: 'Last Rites stuns its target for 1.5 seconds.', apply: (m) => { m.rStun = 1.5; } },
-  rogue_r_chain: { name: 'Chain Kill', slot: 'r', cls: 'rogue', tier: 2, desc: 'A Last Rites kill resets its cooldown completely.', apply: (m) => { m.rResetOnKill = true; } },
+  rogue_r_daze: { notSpec: ['assassin', 'shadowdancer'], name: 'Dazing Blow', slot: 'r', cls: 'rogue', tier: 1, desc: 'Last Rites stuns its target for 1.5 seconds.', apply: (m) => { m.rStun = 1.5; } },
+  rogue_r_chain: { notSpec: ['assassin', 'shadowdancer'], name: 'Chain Kill', slot: 'r', cls: 'rogue', tier: 2, desc: 'A Last Rites kill resets its cooldown completely.', apply: (m) => { m.rResetOnKill = true; } },
   // --- Mage ------------------------------------------------------------------
-  mage_q_ball: { name: 'Fireball', slot: 'q', cls: 'mage', notSpec: ['frostbinder'], tier: 1, desc: 'Fire Bolt bursts 60% wider and the burst deals full damage.', apply: (m) => { m.qRadius *= 1.6; m.qSplashFull = true; } },
+  mage_q_ball: { name: 'Fireball', slot: 'q', cls: 'mage', notSpec: ['frostbinder', 'pyromancer'], tier: 1, desc: 'Fire Bolt bursts 60% wider and the burst deals full damage.', apply: (m) => { m.qRadius *= 1.6; m.qSplashFull = true; } },
   mage_q_burn: { name: 'Ignite', slot: 'q', cls: 'mage', notSpec: ['frostbinder', 'pyromancer'], tier: 1, desc: 'Fire Bolt sets its target burning for 90% spell power over 3 seconds.', apply: (m) => { m.qBleed = 0.9; } },
-  mage_q_twin: { name: 'Twin Bolt', slot: 'q', cls: 'mage', tier: 2, desc: 'Your Q fires two bolts, each dealing 65% damage.', apply: (m) => { m.qBolts = 2; } },
-  mage_w_freeze: { name: 'Deep Freeze', slot: 'w', cls: 'mage', tier: 1, desc: "Frozen Orb's shatter freezes normal enemies solid for 1.2 seconds.", apply: (m) => { m.wStun = 1.2; } },
-  mage_w_big: { name: 'Glacier', slot: 'w', cls: 'mage', tier: 1, desc: 'Frozen Orb is 30% bigger: a wider trail of shards and a wider shatter.', apply: (m) => { m.wRadius *= 1.3; } },
-  mage_e_rift: { name: 'Rift', slot: 'e', cls: 'mage', tier: 1, desc: 'Starwake leaves a blast where you were standing for 120% spell power.', apply: (m) => { m.eBlast = 1.2; } },
-  mage_e_motes: { name: 'Constellation', slot: 'e', cls: 'mage', tier: 1, desc: 'Starwake looses 2 more motes.', apply: (m) => { m.eMotes = (m.eMotes || 0) + 2; } },
-  mage_r_fast: { name: 'Falling Star', slot: 'r', cls: 'mage', tier: 1, desc: 'Meteor lands twice as fast and its cooldown is 20% shorter.', apply: (m) => { m.rDelay *= 0.5; m.rCd *= 0.8; } },
+  mage_q_twin: { notSpec: ['frostbinder', 'pyromancer'], name: 'Twin Bolt', slot: 'q', cls: 'mage', tier: 2, desc: 'Your Q fires two bolts, each dealing 65% damage.', apply: (m) => { m.qBolts = 2; } },
+  mage_w_freeze: { notSpec: ['pyromancer'], name: 'Deep Freeze', slot: 'w', cls: 'mage', tier: 1, desc: "Frozen Orb's shatter freezes normal enemies solid for 1.2 seconds.", apply: (m) => { m.wStun = 1.2; } },
+  mage_w_big: { notSpec: ['pyromancer'], name: 'Glacier', slot: 'w', cls: 'mage', tier: 1, desc: 'Frozen Orb is 30% bigger: a wider trail of shards and a wider shatter.', apply: (m) => { m.wRadius *= 1.3; } },
+  mage_e_rift: { notSpec: ['pyromancer', 'frostbinder'], name: 'Rift', slot: 'e', cls: 'mage', tier: 1, desc: 'Starwake leaves a blast where you were standing for 120% spell power.', apply: (m) => { m.eBlast = 1.2; } },
+  mage_e_motes: { notSpec: ['pyromancer', 'frostbinder'], name: 'Constellation', slot: 'e', cls: 'mage', tier: 1, desc: 'Starwake looses 2 more motes.', apply: (m) => { m.eMotes = (m.eMotes || 0) + 2; } },
+  mage_r_fast: { notSpec: ['pyromancer', 'frostbinder'], name: 'Falling Star', slot: 'r', cls: 'mage', tier: 1, desc: 'Meteor lands twice as fast and its cooldown is 20% shorter.', apply: (m) => { m.rDelay *= 0.5; m.rCd *= 0.8; } },
   // Subclass augments (offered only to that subclass).
-  py_pyre: { name: 'Pyre', slot: 'w', cls: 'mage', spec: 'pyromancer', tier: 1, desc: 'Smoulder bursts 30% wider and adds 6 burn stacks instead of 4.', apply: (m) => { m.wRadius *= 1.3; m.smoulderStacks = Math.max(m.smoulderStacks, 3); } },
+  py_pyre: { name: 'Pyre', slot: 'w', cls: 'mage', spec: 'pyromancer', tier: 1, desc: 'Line of Fire burns 30% wider and Searing Chain sets 3 burns instead of 2.', apply: (m) => { m.wRadius *= 1.3; m.chainBurn = Math.max(m.chainBurn || 0, 3); } },
   py_inferno: { name: 'Inferno', slot: 'hero', cls: 'mage', spec: 'pyromancer', tier: 2, desc: 'Burns stack up to 30 more times.', apply: (m) => { m.burnMax += 3; } },
-  fb_hard: { name: 'Hard Frost', slot: 'q', cls: 'mage', spec: 'frostbinder', tier: 1, desc: 'Ice Bolt gives 1 more Hoarfrost, and its splinters give 2 instead of 1.', apply: (m) => { m.qFrost += 1; m.qSplashFrost = Math.max(m.qSplashFrost, 2); } },
+  fb_hard: { name: 'Hard Frost', slot: 'q', cls: 'mage', spec: 'frostbinder', tier: 1, desc: 'Frost Lance gives 1 more Hoarfrost and is 30% wider.', apply: (m) => { m.qFrost += 1; m.qRadius *= 1.3; } },
   fb_avalanche: { name: 'Avalanche', slot: 'hero', cls: 'mage', spec: 'frostbinder', tier: 2, desc: 'Shatter deals 40% more, and its shards reach 1.5 m further.', apply: (m) => { m.frostDmg *= 1.4; m.frostReach += 1.5; } },
-  mage_r_twin: { name: 'Second Impact', slot: 'r', cls: 'mage', tier: 2, desc: 'One second after Meteor lands, the ground erupts again for 60% damage.', apply: (m) => { m.rAftershock = 0.6; } },
+  mage_r_twin: { notSpec: ['pyromancer', 'frostbinder'], name: 'Second Impact', slot: 'r', cls: 'mage', tier: 2, desc: 'One second after Meteor lands, the ground erupts again for 60% damage.', apply: (m) => { m.rAftershock = 0.6; } },
   // (0.61.1) More for each subclass, built on what makes it itself
   py_ember: { name: 'Embers', slot: 'hero', cls: 'mage', spec: 'pyromancer', tier: 2, desc: 'Every burn stack burns 25% more.', apply: (m) => { m.burnMult *= 1.25; } },
-  fb_glacial: { name: 'Glacial Spite', slot: 'hero', cls: 'mage', spec: 'frostbinder', tier: 1, desc: 'Shatter deals 25% more, and Ice Bolt gives 1 more Hoarfrost.', apply: (m) => { m.frostDmg *= 1.25; m.qFrost += 1; } },
+  fb_glacial: { name: 'Glacial Spite', slot: 'hero', cls: 'mage', spec: 'frostbinder', tier: 1, desc: 'Shatter deals 25% more, and Frost Lance gives 1 more Hoarfrost.', apply: (m) => { m.frostDmg *= 1.25; m.qFrost += 1; } },
   bz_arc: { name: 'Crimson Arc', slot: 'hero', cls: 'warrior', spec: 'berserker', tier: 1, desc: "Crimson Reach's crescents fly 40% further and cut 40% wider.", apply: (m) => { m.crescentFar *= 1.4; m.crescentWide *= 1.4; } },
   bz_embrace: { name: 'Blood Embrace', slot: 'hero', cls: 'warrior', spec: 'berserker', tier: 2, desc: 'Red Embrace deals a further 20% up close.', apply: (m) => { m.closeExtra += 0.2; } },
   bz_oath: { name: 'Oathsworn', slot: 'r', cls: 'warrior', spec: 'berserker', tier: 2, desc: 'While Crimson Oath is on, you take 12% less damage and deal 8% more.', apply: (m) => { m.oathDr += 0.12; m.oathDmg += 0.08; } }, // (0.71.2) for the toggle
@@ -136,12 +137,12 @@ const CLASS_AUGMENTS = {
   bw_call: { name: 'Answer the Call', slot: 'w', cls: 'warrior', spec: 'bulwark', tier: 1, desc: 'Enemies you have taunted take 15% more damage from everyone.', apply: (m) => { m.tauntVuln += 0.15; } },
   ss_deadeye: { name: 'Dead Centre', slot: 'r', cls: 'archer', spec: 'sharpshooter', tier: 2, desc: 'Deadeye deals 30% more and comes back 20% sooner.', apply: (m) => { m.rDmg *= 1.3; m.rCd *= 0.8; } },
   ss_glance: { name: 'Glancing Volley', slot: 'q', cls: 'archer', spec: 'sharpshooter', tier: 1, desc: 'Ricochet glances off 2 more enemies and deals 15% more.', apply: (m) => { m.qBounces += 2; m.qDmg *= 1.15; } },
-  wr_gale: { name: 'Gale Force', slot: 'r', cls: 'archer', spec: 'windrunner', tier: 2, desc: 'Hurricane looses 1 more arrow.', apply: (m) => { m.hurricaneExtra += 1; } },
+  wr_gale: { name: 'Gale Force', slot: 'r', cls: 'archer', spec: 'windrunner', tier: 2, desc: 'Hurricane looses 1 more arrow (and Stormborne\'s too).', apply: (m) => { m.hurricaneExtra += 1; } },
   wr_tail: { name: 'Strong Tailwind', slot: 'hero', cls: 'archer', spec: 'windrunner', tier: 1, desc: 'Tailwind adds a further 15% attack damage on hit.', apply: (m) => { m.tailwind += 0.15; } },
   as_execute: { name: 'Executioner', slot: 'q', cls: 'rogue', spec: 'assassin', tier: 1, desc: "Shadowstrike deals 30% more, and its double damage works on enemies below 40% health (instead of 30%).", apply: (m) => { m.qDmg *= 1.3; m.qExecute += 0.1; } },
-  as_rites: { name: 'Contract Killer', slot: 'r', cls: 'rogue', spec: 'assassin', tier: 2, desc: 'Every kill takes 5 seconds off Last Rites.', apply: (m) => { m.killResetR += 5; } },
-  sd_veil: { name: 'Deeper Veil', slot: 'hero', cls: 'rogue', spec: 'shadowdancer', tier: 1, desc: 'Veil lasts 2 seconds longer, and kunai thrown while Veiled deal 30% more.', apply: (m) => { m.veilTime += 2; m.veilKunai += 0.3; } },
-  sd_shades: { name: 'Lingering Shades', slot: 'hero', cls: 'rogue', spec: 'shadowdancer', tier: 2, desc: 'Afterimages last 3 seconds longer.', apply: (m) => { m.shadowDur += 3; } },
+  as_rites: { name: 'Contract Killer', slot: 'r', cls: 'rogue', spec: 'assassin', tier: 2, desc: 'Every kill takes 5 seconds off Requiem.', apply: (m) => { m.killResetR += 5; } },
+  sd_veil: { name: 'Deeper Shadow', slot: 'hero', cls: 'rogue', spec: 'shadowdancer', tier: 1, desc: "Starglass Kunai deal 30% more, and Night's Verdict lasts 1 second longer.", apply: (m) => { m.veilKunai += 0.3; m.verdictTime = (m.verdictTime || 0) + 1; } },
+  sd_shades: { name: 'Lingering Shades', slot: 'hero', cls: 'rogue', spec: 'shadowdancer', tier: 2, desc: 'Shadows last 3 seconds longer.', apply: (m) => { m.shadowDur += 3; } },
 };
 Object.assign(AUGMENTS, CLASS_AUGMENTS);
 for (const id in AUGMENTS) if (/^[qwer]_/.test(id)) AUGMENTS[id].cls = 'warrior';

@@ -29,9 +29,9 @@ export const OATH = {
   sharpshooter: { name: 'Deadeye', text: 'Deadeye fires with no draw, 2.2 times as wide, and deals 40% more.', width: 2.2, mult: 1.4, noChannel: true },
   windrunner: { name: 'Hurricane', text: 'Hurricane looses 3 more arrows, each 50% stronger.', extra: 3, mult: 1.5 },
   assassin: { name: 'Shadowstrike', text: 'Shadowstrike reaches 60% further and deals 50% more, and every ability heals you for 15% of what it deals.', range: 1.6, mult: 1.5, leech: 0.15 },
-  shadowdancer: { name: 'Afterimages', text: 'Your afterimages copy your blows at twice the strength, and Starglass Kunai deal 40% more.', copy: 2, kunai: 1.4 },
-  pyromancer: { name: 'Cinderfall', text: 'Cinderfall lands at once, 40% wider, for 40% more.', radius: 1.4, mult: 1.4, instant: true },
-  frostbinder: { name: 'Rimewall', text: 'Rimewall is half as long again, stuns 50% longer, and Shatter deals 40% more.', length: 1.5, stun: 1.5, shatter: 1.4 },
+  shadowdancer: { name: 'Shadows', text: 'Your shadows copy your blows at twice the strength, and Starglass Kunai deal 40% more.', copy: 2, kunai: 1.4 },
+  pyromancer: { name: 'Searing Chain', text: 'Searing Chain leaps 3 more times and deals 40% more.', chain: 3, mult: 1.4 },
+  frostbinder: { name: 'Frost Lance', text: 'Frost Lance is twice as wide and deals 40% more, and Shatter deals 40% more.', lanceW: 2, mult: 1.4, shatter: 1.4 },
   none: { name: 'your abilities', text: 'Your abilities deal 25% more.', mult: 1.25 },
 };
 const bloodOath = {

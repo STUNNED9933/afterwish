@@ -153,10 +153,10 @@ export const EFFECTS = {
 // (before that, the class effect above). The item keeps its slot and name; only the effect follows you.
 export const SPEC_IMMORTALS = {
   berserker: {
-    weapon: { name: 'Bloodreaver', desc: 'While Bloodied, Cleave and Whirlwind deal [25%] more, and Cleave comes back twice as fast.', apply: (m) => { m.bloodQW += 0.25; m.bloodQcd = true; } },
+    weapon: { name: 'Bloodreaver', desc: 'While Bloodied, Bloodletter and Whirlwind deal [25%] more, and Bloodletter comes back twice as fast.', apply: (m) => { m.bloodQW += 0.25; m.bloodQcd = true; } },
     helm: { name: 'Crown of the Last Breath', desc: "You deal [3%] more damage for every 10% of health you are missing (up to [3%*9]), and Blood Rage's last breath gives you [s3] seconds of Crimson Oath.", apply: (m) => { m.missingDmg = Math.max(m.missingDmg, 0.03); m.lastBreathOath = 3; } },
     chest: { name: 'Scarred Hauberk', desc: 'While Bloodied, you deal a further [15%] damage.', apply: (m) => { m.lowHpDmg += 0.15; } },
-    boots: { name: 'Red Stride', desc: 'While Bloodied, Cleave and Whirlwind deal [15%] more, and Whirlwind spins [s1] second{s} longer.', apply: (m) => { m.bloodQW += 0.15; m.wSpinTime += 1; } },
+    boots: { name: 'Red Stride', desc: 'While Bloodied, Bloodletter and Whirlwind deal [15%] more, and Whirlwind spins [s1] second{s} longer.', apply: (m) => { m.bloodQW += 0.15; m.wSpinTime += 1; } },
     ring: { name: 'Oathblood Signet', desc: 'While Crimson Oath is on, you deal [15%] more damage, and its roar (each time you turn it on) deals [100%] more.', apply: (m) => { m.oathDmg += 0.15; m.oathRoar += 1; } }, // (0.71.2) for the toggle
   },
   bulwark: {
@@ -185,27 +185,27 @@ export const SPEC_IMMORTALS = {
     helm: { name: 'Mask of the Unseen', desc: "Ambush's empowered ability deals [75+50%] more (instead of 75%).", apply: (m) => { m.eEmpower += 0.5; } },
     chest: { name: 'Shroud of Last Rites', desc: 'Every Clean Kill makes you deal [8%] more damage for 6 seconds, up to 5 times ([8%*5]).', apply: (m) => { m.killSurge = Math.max(m.killSurge, 0.08); } },
     boots: { name: 'Silent Step', desc: 'Shadowstrike leaps [50%] further and deals [20%] more, and Ambush comes back [-30%] sooner.', apply: (m) => { m.qRange *= 1.5; m.qDmg *= 1.2; m.eCd *= 0.7; } },
-    ring: { name: 'Contract Seal', desc: 'Every Clean Kill also takes [s8] seconds off Last Rites.', apply: (m) => { m.killResetR += 8; } },
+    ring: { name: 'Contract Seal', desc: 'Every Clean Kill also takes [s8] seconds off Requiem.', apply: (m) => { m.killResetR += 8; } },
   },
   shadowdancer: {
-    weapon: { name: 'Starglass Edge', desc: 'Starglass Kunai thrown while Veiled deal [40%] more, and each afterimage throws two.', apply: (m) => { m.veilKunai += 0.4; m.kunaiTwice = true; } },
-    helm: { name: 'Mirror Veil', desc: 'Afterimages last [s3] seconds longer, and Veil lasts [s2] seconds longer.', apply: (m) => { m.shadowDur += 3; m.veilTime += 2; } },
-    chest: { name: 'Shadowweave', desc: 'While Veiled, you deal [20%] more damage.', apply: (m) => { m.veilDmg += 0.2; } },
-    boots: { name: 'Twinstep', desc: 'Veilstep comes back [-40%] sooner.', apply: (m) => { m.qCd *= 0.6; } },
-    ring: { name: 'Loop of the Second Death', desc: 'Second Death repeats a further [25%], and Last Rites comes back [-25%] sooner.', apply: (m) => { m.rMark += 0.25; m.rCd *= 0.75; } },
+    weapon: { name: 'Starglass Edge', desc: 'Starglass Kunai deal [40%] more, and each shadow throws two.', apply: (m) => { m.veilKunai += 0.4; m.kunaiTwice = true; } },
+    helm: { name: 'Mirror Veil', desc: "Shadows last [s3] seconds longer, and Night's Verdict lasts [s1] second{s} longer.", apply: (m) => { m.shadowDur += 3; m.verdictTime = (m.verdictTime || 0) + 1; } },
+    chest: { name: 'Shadowweave', desc: 'You deal [20%] more damage while a shadow of yours stands.', apply: (m) => { m.veilDmg += 0.2; } },
+    boots: { name: 'Twinstep', desc: 'Cast Shadow comes back [-40%] sooner.', apply: (m) => { m.wCd *= 0.6; } },
+    ring: { name: 'Loop of the Second Death', desc: "The Shadowmark bursts for a further [25%], and Night's Verdict comes back [-25%] sooner.", apply: (m) => { m.rMark += 0.25; m.rCd *= 0.75; } },
   },
   pyromancer: {
     weapon: { name: 'Emberheart', desc: 'Burns stack [n30] higher, and every stack burns [20%] more.', apply: (m) => { m.burnMax += 3; m.burnMult *= 1.2; } },
-    helm: { name: 'Crown of Cinders', desc: 'Smoulder bursts [50%] wider and gives [4+n2] burn stacks instead of 4.', apply: (m) => { m.wRadius *= 1.5; m.smoulderStacks = Math.max(m.smoulderStacks, 3); } },
+    helm: { name: 'Crown of Cinders', desc: 'Line of Fire burns [50%] wider, and Searing Chain sets [2+n2] burns instead of 2.', apply: (m) => { m.wRadius *= 1.5; m.chainBurn = Math.max(m.chainBurn || 0, 4); } },
     chest: { name: 'Ashen Robe', desc: 'For each burning enemy within 8 m, you deal [4%] more damage (up to [4%*6]).', apply: (m) => { m.burnRage += 0.04; } },
-    boots: { name: 'Cinderwalk', desc: 'Fire Bolt comes back [-30%] sooner and deals [25%] more.', apply: (m) => { m.qCd *= 0.7; m.qDmg *= 1.25; } },
-    ring: { name: 'Seal of the Second Sun', desc: 'Cinderfall comes back [-40%] sooner and erupts again for [70%].', apply: (m) => { m.rCd *= 0.6; m.rAftershock = Math.max(m.rAftershock, 0.7); } },
+    boots: { name: 'Cinderwalk', desc: 'Searing Chain comes back [-30%] sooner and deals [25%] more.', apply: (m) => { m.qCd *= 0.7; m.qDmg *= 1.25; } },
+    ring: { name: 'Seal of the Second Sun', desc: 'The Phoenix comes back [-40%] sooner, and Rebirth Nova deals [70%] more.', apply: (m) => { m.rCd *= 0.6; m.rDmg *= 1.7; } },
   },
   frostbinder: {
-    weapon: { name: 'Rimecaller', desc: 'Ice Bolt gives [n3] Hoarfrost instead of 2, and Shatter deals [30%] more.', apply: (m) => { m.qFrost = Math.max(m.qFrost, 3); m.frostDmg *= 1.3; } },
+    weapon: { name: 'Rimecaller', desc: 'Frost Lance gives [n3] Hoarfrost instead of 2, and Shatter deals [30%] more.', apply: (m) => { m.qFrost = Math.max(m.qFrost, 3); m.frostDmg *= 1.3; } },
     helm: { name: 'Glacial Crown', desc: 'Frozen enemies stay frozen [50%] longer, and Brittle bosses take [15+10%] more (instead of 15%).', apply: (m) => { m.frostFreeze *= 1.5; m.brittle = Math.max(m.brittle, 0.25); } },
     chest: { name: 'Rimeguard Mantle', desc: 'Every Shatter makes you deal [4%] more damage for 6 seconds, up to 5 times ([4%*5]).', apply: (m) => { m.shatterSurge = Math.max(m.shatterSurge, 0.04); } },
-    boots: { name: 'Frostwalkers', desc: "Starwake's motes give [n2] Hoarfrost each, and Starwake comes back [-30%] sooner.", apply: (m) => { m.moteFrost = Math.max(m.moteFrost, 2); m.eCd *= 0.7; } },
+    boots: { name: 'Frostwalkers', desc: "Rimestep's ice double gives [n2] more Hoarfrost, and Rimestep comes back [-30%] sooner.", apply: (m) => { m.moteFrost = Math.max(m.moteFrost, 2); m.eCd *= 0.7; } },
     ring: { name: "Winter's Loop", desc: "Frozen Orb comes back [-30%] sooner, and its shattering burst gives [n3] Hoarfrost.", apply: (m) => { m.wCd *= 0.7; m.orbBurstFrost = Math.max(m.orbBurstFrost, 3); } },
   },
 };
@@ -443,7 +443,7 @@ export const SETS = {
     four: { desc: 'After a Clean Kill, your next Shadowstrike within 3 seconds also cuts every enemy within 3 m of its target.', apply: (m) => { m.nightcutChain = true; } } },
   veilweave: { name: 'Veilweave', cls: 'rogue', spec: 'shadowdancer',
     two: { desc: 'Veil lasts 1 second longer.', apply: (m) => { m.veilTime += 1; } },
-    four: { desc: 'Trading places with your Nightstep afterimage Veils you and brings Veilstep straight back.', apply: (m) => { m.swapVeil = true; } } },
+    four: { desc: 'Trading places with your shadow (Cast Shadow, W again) brings Cast Shadow straight back.', apply: (m) => { m.swapVeil = true; } } },
   ashen: { name: 'Ashen', cls: 'mage', spec: 'pyromancer',
     two: { desc: 'Burns deal 15% more.', apply: (m) => { m.burnMult *= 1.15; } },
     four: { desc: 'A burning enemy that dies bursts: everything within 5 m catches its burn, every stack of it.', apply: (m) => { m.burnSpread = Math.max(m.burnSpread, 99); m.ashBurst = true; } } },

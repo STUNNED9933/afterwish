@@ -134,6 +134,7 @@ export class Input {
       if (this.rankHold && (e.code === this.rankHold.code || (!e.ctrlKey && !e.altKey && !e.shiftKey))) this.rankHold = null;
       if (e.key === ' ' && this.isPlaying()) e.preventDefault();
       if (this.held && (e.key || '').toLowerCase() === (this.held.key || this.held.slot)) this.release(true);
+      if (this.holdCast && kk === this.holdCast.slot) this.letGoHold();
     });
     window.addEventListener('blur', () => {
       this.keys.clear();
@@ -144,7 +145,17 @@ export class Input {
       this.lmb = false;
       this.mouse.right = false;
       this.release(false); // tabbing away puts the bow down
+      this.letGoHold();
     });
+  }
+  /** (1.14) Let go of a held skill: it stops (Dragonfire) or burns (Line of Fire). */
+  letGoHold() {
+    const h = this.holdCast;
+    if (!h) return;
+    this.holdCast = null;
+    const world = this.getWorld();
+    const g = this.ground() || { x: world.player.x, z: world.player.z };
+    world.command({ type: 'castUp', slot: h.slot, x: g.x, z: g.z });
   }
 
   ground() {
@@ -421,6 +432,14 @@ export class Input {
       if (e.repeat) return;
       if (this.held && this.held.slot === key) return; // other abilities still work while aiming (roll, then loose)
       if (this.held && this.held.preview) this.release(true); // (0.99.4) another skill while one is held: the held one goes first
+      const kdef = world.kit && world.kit[key];
+      if (kdef && kdef.hold && !kdef.passive) {
+        // (1.14) a held skill (Dragonfire, Line of Fire): it starts now, follows the mouse, and stops when the key comes up
+        const g0 = this.ground() || { x: world.player.x, z: world.player.z };
+        world.command({ type: 'cast', slot: key, x: g0.x, z: g0.z });
+        this.holdCast = { slot: key, next: 0 };
+        return;
+      }
       if (canAim(world, key) && (!this.actions.heldAim || this.actions.heldAim())) {
         this.held = { slot: key }; // (0.61.2) held: aim now, loose it when the key comes up
         return;
@@ -647,6 +666,13 @@ export class Input {
       if (k && !(w.tide && w.tide.state === 'on')) w.command({ type: 'keepTide', level: k.night || Math.min(NIGHT_MAX, (k.nightMax || 0) + 1) });
     }
     const world = this.getWorld();
+    if (this.holdCast && now >= this.holdCast.next) {
+      // (1.14) a held skill follows the mouse: where it points, 15 times a second
+      this.holdCast.next = now + 66;
+      const g = this.ground();
+      if (g) world.command({ type: 'aim', x: g.x, z: g.z });
+      if (now - (this.holdCast.at || (this.holdCast.at = now)) > 6000) this.letGoHold(); // (never held for ever)
+    }
     if (this.rankHold && now >= this.rankHold.next) {
       // (0.91.1) a held rank-up: every 70 ms, more each time the longer it is held
       const held = (now - this.rankHold.at) / 1000;

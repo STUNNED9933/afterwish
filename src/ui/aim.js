@@ -64,6 +64,9 @@ export function aimPreview(world, slot, gx, gz) {
 const SHAPE = {
   cone: 'cone', nova: 'self', dash: 'path', leap: 'circle', line: 'line', barrage: 'target', zone: 'circle', strike: 'target',
   bolt: 'line', orb: 'circle', meteor: 'circle', seraphLaser: 'line', seraphChoir: 'target', seraphRain: 'circle', seraphBeam: 'circle',
+  // (1.14) the new kits
+  feed: 'cone', arc: 'cone', combo: 'cone', shot: 'target', chain: 'target', requiem: 'target', verdict: 'target', fan: 'cone', lance: 'line',
+  boomerang: 'line', blinkTo: 'path', shadowcast: 'path', cyclone: 'circle', nova2: 'self', riposte: 'self', transform: 'self',
 };
 
 /** Is a Night's god aiming a miracle with this key (not a hero's skill)? */
@@ -96,10 +99,13 @@ function shapeOf(def) {
  */
 export function swapShadow(world, slot) {
   try {
-    if (slot !== 'e' || !(world.mods && world.mods.shadowStep)) return null;
+    const k = world.kit && world.kit[slot];
+    const cast = !!(k && k.type === 'shadowcast'); // (1.14) Cast Shadow: W again trades places
+    if (!cast && (slot !== 'e' || !(world.mods && world.mods.shadowStep))) return null;
     // (1.4.5) on a server the page's own copy calls you 0, but the afterimages it is sent carry the server's id for
     // you (main.js keeps it as world.selfPid): the swap was never found online
     const pid = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : world.player && world.player.pid;
+    if (cast) return (world.shadows || []).find((s) => s.pid === pid && s.src === 'cast' && s.swappable) || null;
     return (world.shadows || []).find((s) => s.pid === pid && s.src === 'e' && !s.swapped) || null;
   } catch {
     return null;

@@ -1131,8 +1131,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const mid = dummy(w, 4, 0.5), end = dummy(w, 8.4), off = dummy(w, 4, 6);
     w.command({ type: 'cast', slot: 'w', x: 8, z: 0 }); w.runCommands();
     const orb = w.projectiles.find((pr) => pr.kind === 'orb');
-    check('Frozen Orb: casting sends out a slow orb', !!orb && orb.speed < 10);
-    run(w, 0.55);
+    check('Frozen Orb: casting sends out an orb (1.14: faster than a bolt is not its job)', !!orb && orb.speed < 20);
+    run(w, 0.3); // (1.14: it flies faster now)
     check('Frozen Orb: shards cut and chill what it passes', mid.hp < 1e9 && mid.slowT > 0 && off.hp === 1e9 && end.hp === 1e9);
     run(w, 0.6);
     const shattered = w.events.some((ev) => ev.type === 'shatter' && Math.abs(ev.x - 8) < 0.6);
@@ -1238,71 +1238,52 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const cast = (w, slot, x, z) => { w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
 
   const { w, p } = setup();
-  check('Shadowdancer: W becomes Starglass Kunai', w.kit.w.name === 'Starglass Kunai' && CLASSES.rogue.abilities.w.name === 'Fan of Knives');
+  check('Shadowdancer (1.14): Q is Starglass Kunai, W Cast Shadow, R Night\'s Verdict', w.kit.q.name === 'Starglass Kunai' && w.kit.w.name === 'Cast Shadow' && w.kit.r.name === "Night's Verdict" && CLASSES.rogue.abilities.w.name === 'Fan of Knives');
   check('Last Rites (no more League names on the Rogue R)', CLASSES.rogue.abilities.r.name === 'Last Rites');
-  { const k = setup({}, 'assassin').w.kit; check('Assassin: Q, W and E become Shadowstrike, Death Lotus and Ambush', k.q.name === 'Shadowstrike' && k.w.name === 'Death Lotus' && k.e.name === 'Ambush' && k.r.name === 'Last Rites'); }
-  // Nightstep leaves a Shadow; E again swaps with it, once.
+  { const k = setup({}, 'assassin').w.kit; check('Assassin: Q, W and E become Shadowstrike, Death Lotus and Ambush, R Requiem', k.q.name === 'Shadowstrike' && k.w.name === 'Death Lotus' && k.e.name === 'Ambush' && k.r.name === 'Requiem'); }
+  // Nightstep is a plain dash now
   cast(w, 'e', 7, 0); run(w, 0.3);
-  const sh = w.shadows.find((x) => x.src === 'e');
-  check('Nightstep leaves a Shadow where you stood', !!sh && Math.hypot(sh.x, sh.z) < 0.5 && p.x > 5, sh ? `${sh.x.toFixed(1)}, hero at ${p.x.toFixed(1)}` : 'none');
-  const hx = p.x;
-  cast(w, 'e', 7, 0);
-  check('E again swaps places with the Shadow', Math.hypot(p.x, p.z) < 0.5 && Math.abs(sh.x - hx) < 0.01 && sh.swapped && w.events.some((ev) => ev.type === 'shadowSwap'));
-  cast(w, 'e', 7, 0);
-  check('...only once per Shadow (then E is just on cooldown)', Math.hypot(p.x, p.z) < 0.5 && !p.dash);
-  // Kunai: one from you, one from the afterimage, both at the cursor. Each stops in the first enemy;
-  // a second kunai on the same enemy deals 60%.
-  const a = dummy(w, 3, 0), b = dummy(w, 6, 0);
-  sh.x = 4.5; sh.z = 6; // an afterimage off to the side, so its throw comes at b from another angle
-  w.events.length = 0;
-  p.stats.crit = 0; // no crits, so the numbers can be compared
+  check('Shadowdancer (1.14): Nightstep leaves no shadow', !w.shadows.length && p.x > 5);
+  p.x = p.px = 0; p.z = p.pz = 0;
+  // Cast Shadow: thrown ahead, W again trades places
   cast(w, 'w', 6, 0);
+  const sh = w.shadows.find((x) => x.src === 'cast');
+  check('Cast Shadow: your shadow lands where you threw it', !!sh && Math.abs(sh.x - 6) < 0.3 && Math.hypot(p.x, p.z) < 0.3, sh ? `${sh.x.toFixed(1)}` : 'none');
+  cast(w, 'w', 6, 0);
+  check('Cast Shadow: W again trades places with it', Math.abs(p.x - 6) < 0.3 && Math.hypot(sh.x, sh.z) < 0.3 && w.events.some((ev) => ev.type === 'shadowSwap'));
+  p.x = p.px = 0; p.z = p.pz = 0;
+  // Kunai: one from you, one from the shadow; a second on the same enemy deals 60% (100% for the Shadowdancer, whose shadows always copy)
+  const a = dummy(w, 3, 0), b = dummy(w, 6, 0);
+  sh.x = 4.5; sh.z = 6;
+  w.events.length = 0;
+  p.stats.crit = 0;
+  p.autoAttack = false;
+  cast(w, 'q', 6, 0);
   const ku = w.projectiles.filter((pr) => pr.kind === 'kunai');
-  check('Starglass Kunai: one from you and one from each afterimage', ku.length === 2, String(ku.length));
+  check('Starglass Kunai: one from you and one from each shadow', ku.length === 2, String(ku.length));
   run(w, 0.8);
-  // (only the kunai hits: the rogue also auto-attacks the dummy next to it)
   const dmgs = (e) => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === e.id && !ev.basic).map((ev) => ev.amount);
   check('Starglass Kunai: yours stops in the first enemy in its path', dmgs(a).length === 1 && dmgs(b).length === 1, `${dmgs(a)} / ${dmgs(b)}`);
-  a.x = a.px = 40; w.events.length = 0; p.cd.w = 0;
-  run(w, 0.2);
-  cast(w, 'w', 6, 0); run(w, 0.8);
-  const db = dmgs(b);
-  check('Starglass Kunai: with the way clear, both land and the second deals 60%', db.length === 2 && Math.abs(db[1] / db[0] - 0.6) < 0.01, `${db}`);
-  run(w, 5);
-  check('Shadows fade after 5 seconds', w.shadows.length === 0);
-  // Marked for Death
+  // Night's Verdict: hidden, kunai on their own, the mark bursts, then the Umbral
   {
-    const { w: w2, p: p2 } = setup({ sd_fleet: 5, sd_bleed: 3 });
-    const e = dummy(w2, 3);
-    cast(w2, 'r', 3, 0); run(w2, 0.3);
-    check('Marked for Death: Death Mark marks its target', e.markT > 2 && e.markAcc > 0);
-    for (let i = 0; i < 5; i++) w2.hitEnemy(e, 1000, { canCrit: false, source: 'basic', basic: true });
+    const { w: w2, p: p2 } = setup({ sd_bleed: 3 });
+    const e = dummy(w2, 6);
+    cast(w2, 'r', 6, 0); run(w2, 0.5);
+    check("Night's Verdict: you blink to it and sink into the shadow (untouchable)", p2.verdict && p2.hideT > 0 && Math.hypot(p2.x - 6, p2.z) < 4 && w2.hitPlayer(500, { parryable: false }) === 'dodged');
     w2.events.length = 0;
-    let acc = 0, pop = null;
-    for (let i = 0; i < 200 && !pop; i++) { acc = e.markAcc; w2.step(CONFIG.TICK); pop = w2.events.find((ev) => ev.type === 'markPop'); }
-    check('Marked for Death: 3 seconds later it takes 35% of everything again', !!pop && Math.abs(pop.amount - acc * 0.35) <= 2 && e.markT <= 0, pop ? `${pop.amount} of ${Math.round(acc)}` : 'no pop');
+    let pop = null, kunai = 0;
+    for (let i = 0; i < 60 * 5 && !pop; i++) { w2.step(CONFIG.TICK); kunai += w2.events.filter((ev) => ev.type === 'damage' && ev.id === e.id).length; pop = pop || w2.events.find((ev) => ev.type === 'markPop'); w2.events.length = 0; }
+    check("Night's Verdict: kunai fly on their own, then the Shadowmark bursts", kunai >= 12 && !!pop, `${kunai} hits, ${pop ? 'popped' : 'no pop'}`);
+    run(w2, 0.1);
+    check("Night's Verdict: then the Umbral (Q is Kunai Storm)", p2.form && p2.form.id === 'shadowdancer' && w2.kit.q.name === 'Kunai Storm' && !p2.verdict);
+    run(w2, 11);
+    check('the Umbral ends by itself, and the kit comes back', !p2.form && w2.kit.q.name === 'Starglass Kunai');
   }
-  // Shadow Slash and Lord of Shadows
   {
-    const { w: w3, p: p3 } = setup({ sd_fleet: 5, sd_fan: 3, sd_bleed: 3, sd_hands: 1, sd_cap: 1 });
-    const e1 = dummy(w3, 2), e2 = dummy(w3, -8, 5);
-    w3.addShadow('e', -7, 4, 0);
-    w3.events.length = 0;
-    cast(w3, 'q', 4, 0); run(w3, 0.2); // Veilstep toward the dummy
-    check('Veilstep: a short untouchable slip that leaves an afterimage and Veils you', w3.shadows.some((x) => x.src === 'q' && Math.abs(x.x) < 0.5) && p3.x > 2.5 && p3.veilT > 4);
-    w3.events.length = 0;
-    w3.basicAttack(e1);
-    const knives = w3.events.filter((ev) => ev.type === 'shadowSlash' && ev.veil);
-    check('Veiled: each afterimage throws a knife at your target with every basic attack', knives.length === 2 && knives.every((k) => k.tx === e1.x), knives.length + ' knives');
-    p3.veilT = 0;
-    p3.x = -3; p3.z = 0;
-    cast(w3, 'r', 2, 0);
-    check('Lord of Shadows: Death Mark leaves a Shadow where you leapt from', w3.shadows.some((x) => x.src === 'r' && Math.abs(x.x + 3) < 0.5));
-    check('Lord of Shadows: the mark repeats 50%, and Nightstep comes back sooner', Math.abs(w3.mods.rMark - 0.5) < 1e-9 && w3.mods.eCd < 1);
     const w4 = new World({ seed: 3, mode: 'explore', cls: 'rogue', save: Object.assign(geared('rogue', 30, 2), { spec: 'shadowdancer' }) });
-    w4.addShadow('e', 1, 1, 0);
+    w4.addShadow('cast', 1, 1, 0);
     const snap = makeSnapshot(w4, 0, {});
-    check('Shadows are sent to friends in co-op', snap.shadows.length === 1 && snap.shadows[0].src === 'e');
+    check('Shadows are sent to friends in co-op', snap.shadows.length === 1 && snap.shadows[0].src === 'cast');
   }
 }
 // --- 0.19: Nightstep empowers abilities, Immortal effects that fit each class ----------
@@ -1510,20 +1491,20 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const { w, p } = setup();
     check('Mage E is Starwake', w.kit.e.name === 'Starwake' && CLASSES.mage.abilities.e.motes.count === 3);
     const a = dummy(w, 9, 3), b = dummy(w, 9, -3), c = dummy(w, 12, 0);
-    cast(w, 'e', 5, 0); run(w, 0.2);
+    cast(w, 'e', 5, 0); run(w, 0.12); // (1.14: faster motes)
     const motes = w.projectiles.filter((pr) => pr.kind === 'mote');
     check('Starwake: lands and looses 3 motes, one at each of the nearest enemies', motes.length === 3 && new Set(motes.map((m) => m.targetId)).size === 3);
     run(w, 1.2);
     check('Starwake: the motes find their targets', [a, b, c].every((e) => e.hp < 1e9) && !w.projectiles.some((pr) => pr.kind === 'mote'));
   }
-  // Pyromancer
+  // Pyromancer (1.14: Searing Chain, Line of Fire, Flamestep, Phoenix)
   {
     const { w, p } = setup('pyromancer', { py_power: 5, py_burn: 3 });
-    check('Pyromancer: W is Smoulder and R is Cinderfall', w.kit.w.name === 'Smoulder' && w.kit.r.name === 'Cinderfall' && w.kit.q.name === 'Fire Bolt');
+    check('Pyromancer: Q Searing Chain, W Line of Fire, E Flamestep, R Phoenix', w.kit.q.name === 'Searing Chain' && w.kit.w.name === 'Line of Fire' && w.kit.e.name === 'Flamestep' && w.kit.r.name === 'Phoenix');
     const e = dummy(w, 6);
     p.autoAttack = false;
     for (let i = 0; i < 3; i++) { p.cd.q = 0; p.castLock = 0; cast(w, 'q', 6, 0); run(w, 0.4); }
-    check('Everything Burns: each Fire Bolt adds 2 stacks (0.56.3)', e.burnT > 0 && e.burnStacks === 6, String(e.burnStacks));
+    check('Everything Burns: each Searing Chain hit adds 2 stacks', e.burnT > 0 && e.burnStacks === 6, String(e.burnStacks));
     w.events.length = 0; run(w, 1.01);
     const few = hitsOn(w, e).filter((ev) => ev.dot).map((ev) => ev.amount);
     for (let i = 0; i < 40; i++) { p.cd.q = 0; p.castLock = 0; cast(w, 'q', 6, 0); run(w, 0.4); }
@@ -1533,34 +1514,38 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const per = 0.2 * (p.stats.ad * 0.15 + p.level * 1.5) * (1 + CONFIG.RANK_DAMAGE * (p.ranks.q - 1));
     check('Everything Burns: 50 stacks burn for 50 x (3% spell power + 0.3 per level) a second, twice as hot when full', plain.length === 2 && Math.abs(plain[0] - per * 50 * 2 * 0.5 * POWER_OF(w)) <= 2, `${plain} vs ${Math.round(per * 50 * POWER_OF(w))}`);
     check('Roaring: a full burn does far more than its stacks alone (6 -> 50 stacks: over 8x)', plain[0] / few[0] > (50 / 6) * 1.7, `${few[0]} -> ${plain[0]}`);
-    cast(w, 'w', 6, 0);
-    check('Smoulder: marks for 5 s', e.smoulderT > 4.9);
-    w.events.length = 0; run(w, 1.01);
-    const hot = hitsOn(w, e).filter((ev) => ev.dot).map((ev) => ev.amount);
-    check('Smoulder: burns on a Smouldering enemy deal 50% more', Math.abs(hot[0] / plain[0] - 1.5) < 0.02, `${plain[0]} -> ${hot[0]}`);
-    // Wildfire: a burning enemy's death passes its burn on
+    // Searing Chain leaps between enemies, burning ones first
     const n1 = dummy(w, 7, 1), n2 = dummy(w, 7, -1), n3 = dummy(w, 7, 2.5), far = dummy(w, 30);
+    p.cd.q = 0; p.castLock = 0; cast(w, 'q', 6, 0); run(w, 0.5);
+    check('Searing Chain: leaps on to the enemies near the first', [n1, n2, n3].every((o) => o.hp < 1e9) && far.hp === 1e9);
+    // Wildfire: a burning enemy's death passes its burn on
+    for (const o of [n1, n2, n3]) { o.burnStacks = 0; o.burnT = 0; }
     w.hitEnemy(e, 1e10, { canCrit: false });
-    check('Wildfire (3 ranks): the burn jumps to the 3 nearest enemies, every stack', [n1, n2, n3].every((o) => o.burnStacks === 50) && !(far.burnT > 0), [n1, n2, n3].map((o) => o.burnStacks).join());
-    // Cinderfall
-    w.enemies = []; const f = dummy(w, 8);
-    p.cd.r = 0; cast(w, 'r', 8, 0); run(w, 1.0);
-    check('Cinderfall: the ground stays on fire and adds burn stacks', w.zones.some((z) => z.fire) && f.burnStacks >= 1);
-    run(w, 1.6);
-    check('Cinderfall: ...a stack every half second while you stand in it', f.burnStacks >= 4, String(f.burnStacks));
+    check('Wildfire (3 ranks): the burn jumps to the 3 nearest enemies, every stack', [n1, n2, n3].every((o) => o.burnStacks >= 50) && !(far.burnT > 0), [n1, n2, n3].map((o) => o.burnStacks).join());
+    // Line of Fire: hold W, draw, let go: the line burns
+    w.enemies = []; const f = dummy(w, 5, 2);
+    p.cd.w = 0; p.castLock = 0; cast(w, 'w', 5, -2);
+    for (let i = 0; i <= 8; i++) { w.command({ type: 'aim', x: 5, z: -2 + i * 0.5 }); w.runCommands(); run(w, 0.05); }
+    w.command({ type: 'castUp', slot: 'w', x: 5, z: 3 }); w.runCommands();
+    run(w, 1.1);
+    check('Line of Fire: drawn with the mouse, the line burns what touches it', w.zones.some((z) => z.segs && z.fire) && f.burnStacks >= 2 && f.hp < 1e9, `${f.burnStacks}`);
+    // Phoenix
+    p.cd.r = 0; p.castLock = 0; cast(w, 'r', 5, 0); run(w, 0.1);
+    check('Phoenix: R becomes the Phoenix (Sunfeathers, Skyfall Dive, Wingbeat, Rebirth Nova)', p.form && p.form.id === 'pyromancer' && w.kit.q.name === 'Sunfeathers' && w.kit.r.name === 'Rebirth Nova');
+    run(w, 1.5); p.castLock = 0; cast(w, 'r', 5, 0); run(w, 0.6);
+    check('Rebirth Nova ends the Phoenix, and R waits its full cooldown', !p.form && w.kit.r.name === 'Phoenix' && p.cd.r > 15, `${p.cd.r}`);
   }
-  // Frostbinder
+  // Frostbinder (1.14: Frost Lance, Frozen Orb, Rimestep, Winter's Edge)
   {
     const { w, p } = setup('frostbinder');
-    check('Frostbinder: Q is Ice Bolt, W stays Frozen Orb, R is Rimewall', w.kit.q.name === 'Ice Bolt' && w.kit.r.name === 'Rimewall' && w.kit.w.name === 'Frozen Orb');
+    check("Frostbinder: Q Frost Lance, W Frozen Orb, E Rimestep, R Winter's Edge", w.kit.q.name === 'Frost Lance' && w.kit.r.name === "Winter's Edge" && w.kit.w.name === 'Frozen Orb' && w.kit.e.name === 'Rimestep');
     const fbt = (await import('../src/sim/talents.js')).SPECS.frostbinder.talents;
     check('Frostbinder: no armor, health or damage-taken talents any more', !fbt.some((t) => /armor|maximum health|less damage/i.test(t.desc(1))));
-    // Hoarfrost: Ice Bolt builds 2 stacks a hit; at 6 the enemy Shatters
     const e = dummy(w, 6);
     e.state = 'chase';
     p.autoAttack = false;
     cast(w, 'q', 6, 0); run(w, 0.4);
-    check('Hoarfrost: Ice Bolt gives 2 stacks', e.frostStacks === 2 && e.frostT > 4, String(e.frostStacks));
+    check('Hoarfrost: Frost Lance gives 2 stacks', e.frostStacks === 2 && e.frostT > 4, String(e.frostStacks));
     p.cd.q = 0; p.castLock = 0; cast(w, 'q', 6, 0); run(w, 0.4);
     w.events.length = 0;
     p.cd.q = 0; p.castLock = 0; cast(w, 'q', 6, 0); run(w, 0.4);
@@ -1568,21 +1553,18 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Hoarfrost: the 6th stack Shatters (stacks reset, the enemy freezes)', !!sh && e.frostStacks === 0 && e.state === 'stunned', `${e.frostStacks} ${e.state}`);
     const big = hitsOn(w, e).map((ev) => ev.amount).sort((a, b) => b - a)[0];
     const expect = (1.4 * p.stats.ad + 35 + 9 * p.level) * (1 + CONFIG.RANK_DAMAGE * (p.ranks.q - 1));
-    check('Shatter: deals 140% spell power + 35 + 9 per level, growing with Ice Bolt rank', big >= expect * 0.95, `${big} vs ${Math.round(expect)}`);
+    check('Shatter: deals 140% spell power + 35 + 9 per level, growing with Q rank', big >= expect * 0.95, `${big} vs ${Math.round(expect)}`);
     check('Shatter: no new Hoarfrost for a moment afterwards', (w.addFrost(e, 6), e.frostStacks === 0));
-    // Shards spread Hoarfrost, and can chain
     w.enemies = []; run(w, 2);
     const a1 = dummy(w, 8, 0), a2 = dummy(w, 9.5, 0), a3 = dummy(w, 30, 0);
     a2.frostStacks = 4; a2.frostT = 5;
     w.addFrost(a1, 6);
     check('Shatter: shards give 2 Hoarfrost within 3 m, which can set off the next one', a2.frostLock > 0 && a3.frostStacks === 0);
-    // Bosses turn Brittle instead of freezing
     w.enemies = [];
     const boss = dummy(w, 8, 0, 'boss');
     boss.state = 'chase';
     w.addFrost(boss, 6);
     check('Shatter on a boss: Brittle (takes 15% more) instead of a freeze', boss.state !== 'stunned' && boss.vulnT > 3 && boss.vuln >= 0.15 && boss.brittle);
-    // Ice Bolt is ice, not fire: no fire augments, and no Frozen Orb augments for a Pyromancer
     const offerIds = (spec) => {
       const t = setup(spec);
       const seen = new Set();
@@ -1593,32 +1575,29 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('augments: a Frostbinder is never offered Fireball or Ignite', !fbOffers.has('mage_q_ball') && !fbOffers.has('mage_q_burn') && fbOffers.has('fb_hard'));
     check('augments: a Pyromancer is never offered Frozen Orb augments', !pyOffers.has('mage_w_freeze') && !pyOffers.has('mage_w_big') && pyOffers.has('py_pyre'));
     check('augments: subclass augments only go to their subclass', !mgOffers.has('fb_hard') && !mgOffers.has('py_pyre') && !pyOffers.has('fb_avalanche') && !fbOffers.has('py_inferno'));
-    check('augments: a Frostbinder is not offered Meteor augments (Rimewall replaced it)', !fbOffers.has('mage_r_fast') && !fbOffers.has('mage_r_twin'));
-    run(w, 0.1);
-    // Rimewall: blocks, reflects, shatters
-    w.enemies = []; run(w, 1);
-    p.cd.r = 0; cast(w, 'r', 6, 0);
-    const wl = w.walls[0];
-    check('Rimewall: rises across your aim, as something solid', !!wl && w.obstacles.some((o) => o.kind === 'icewall') && Math.abs(Math.abs(Math.cos(wl.rot))) < 0.01, wl ? String(wl.rot) : 'none');
-    const walker = dummy(w, 12, 0); walker.state = 'chase'; walker.t = 0;
-    w.enemies = [walker];
-    let crossed = false;
-    for (let i = 0; i < 120; i++) { walker.x -= 0.2; walker.px = walker.x + 0.2; w.collide(CONFIG.TICK); if (walker.x < 5) crossed = true; }
-    check('Rimewall: enemies cannot walk through it', !crossed, walker.x.toFixed(2));
-    w.projectiles.push({ id: 999, owner: 'enemy', x: 9, z: 0, px: 9, pz: 0, vx: -12, vz: 0, speed: 12, radius: 0.4, dmg: 50, parryable: true, reflected: false, life: 3, dead: false, srcId: walker.id });
-    run(w, 0.4);
-    const pr = w.projectiles.find((x) => x.id === 999);
-    check('Rimewall: an enemy shot that hits it flies back as yours', !pr || (pr.owner === 'player' && pr.reflected && pr.vx > 0));
-    const beside = dummy(w, 6.8, 1);
-    beside.state = 'chase';
-    run(w, 5);
-    check('Rimewall: when it melts it shatters, freezing what is beside it', w.walls.length === 0 && !w.obstacles.some((o) => o.kind === 'icewall') && beside.hp < 1e9 && (beside.state === 'stunned' || beside.stunT > 0));
-    check('the map\'s own obstacle list is never changed by a wall', !w.map || !w.map.obstacles || !w.map.obstacles.some((o) => o.kind === 'icewall'));
-    // (0.56.3) It hits as it rises, too
+    check('augments: neither subclass is offered Meteor augments', !fbOffers.has('mage_r_fast') && !fbOffers.has('mage_r_twin') && !pyOffers.has('mage_r_fast'));
+    // Rimestep: an ice double bursts behind you
     w.enemies = []; run(w, 0.2);
-    const at = dummy(w, 6.6, 0.5);
-    p.cd.r = 0; p.castLock = 0; cast(w, 'r', 6, 0);
-    check('Rimewall: rising, it strikes what stands beside it and gives Hoarfrost', at.hp < 1e9 && at.frostStacks >= 2, `${at.hp} ${at.frostStacks}`);
+    const by = dummy(w, 0.5, 1);
+    p.x = p.px = 0; p.z = p.pz = 0; p.cd.e = 0; p.castLock = 0; cast(w, 'e', 8, 0); run(w, 1.3);
+    check('Rimestep: blinks, and the ice double left behind bursts with Hoarfrost', p.x > 6 && by.hp < 1e9 && by.frostStacks >= 3);
+    // Winter's Edge: the Frostblade
+    w.enemies = []; p.x = p.px = 0; p.z = p.pz = 0;
+    const foe = dummy(w, 3, 0); foe.state = 'chase';
+    p.cd.r = 0; p.castLock = 0; cast(w, 'r', 3, 0); run(w, 0.1);
+    check("Winter's Edge: a sword of ice (the Frostblade: Rime Slash, Snowfall Waltz, Moonlit Riposte, Absolute Zero)", p.form && p.form.id === 'frostbinder' && w.kit.q.name === 'Rime Slash' && w.kit.e.name === 'Moonlit Riposte' && w.basic.range < 4);
+    w.projectiles.push({ id: 991, owner: 'enemy', x: 3.5, z: 0, px: 3.5, pz: 0, vx: -12, vz: 0, speed: 12, radius: 0.4, dmg: 50, parryable: true, reflected: false, life: 3, dead: false, srcId: foe.id });
+    p.castLock = 0; cast(w, 'q', 3, 0);
+    const bk = w.projectiles.find((x) => x.id === 991);
+    check('Rime Slash: a slash turns the shot it touches back as yours', bk && bk.owner === 'player' && bk.reflected && bk.vx > 0);
+    run(w, 0.5); p.castLock = 0; cast(w, 'q', 3, 0); run(w, 0.5); p.castLock = 0; cast(w, 'q', 3, 0);
+    check('Rime Slash: three steps, then its cooldown', !p.combo && p.cd.q > 1);
+    run(w, 0.3); p.cd.e = 0; p.castLock = 0; cast(w, 'e', 3, 0);
+    const got = w.hitPlayer(800, { parryable: false, src: foe });
+    check('Moonlit Riposte: a blow on the guard does no harm and is answered', got === 'dodged' && w.events.some((ev) => ev.type === 'riposte'));
+    run(w, 1); foe.frostStacks = 2; foe.frostT = 5; w.events.length = 0;
+    p.cd.r = 0; p.castLock = 0; cast(w, 'r', 3, 0); run(w, 0.6);
+    check('Absolute Zero: Shatters what carries Hoarfrost, and ends the Frostblade', w.events.some((ev) => ev.type === 'frostShatter') && !p.form && w.kit.r.name === "Winter's Edge");
   }
   // Scrap filter
   {
@@ -1882,7 +1861,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Deadeye: drawn for a second first (0.51): nothing yet, and slowed', hits().length === 0 && !!p.channel && p.channel.slow > 0);
     run(w, 1.05);
     const plain = hits()[0];
-    check('Deadeye: one shot, always a crit, then the full cooldown', w.events.some((ev) => ev.type === 'damage' && ev.id === far.id && ev.crit) && p.cd.r > 20, `cd ${p.cd.r.toFixed(1)}`);
+    check('Deadeye: one shot, always a crit, then the full cooldown (1.14: shorter)', w.events.some((ev) => ev.type === 'damage' && ev.id === far.id && ev.crit) && p.cd.r > 6, `cd ${p.cd.r.toFixed(1)}`);
     // twice the attack speed: twice the damage
     const as0 = p.stats.as;
     run(w, 0.4); p.stats.as = as0 * 2; p.cd.r = 0; w.events.length = 0; cast(w, 'r', 40, 0); run(w, 1.05);
@@ -2425,16 +2404,16 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   {
     const { w } = setup('shadowdancer');
     const far = dummy(w, 14, 3);
-    cast(w, 'w', 12, -1); // the cursor is near it, not on it
+    cast(w, 'q', 12, -1); // the cursor is near it, not on it (1.14: the kunai is Q)
     run(w, 1);
     check('Starglass Kunai: seeks the enemy nearest your cursor, 14 m away', far.hp < far.maxHp);
     const { w: w2 } = setup('shadowdancer');
     const e = dummy(w2, 9, 0);
-    w2.addShadow('e', 0, 9, 0);
-    w2.player.veilT = 3;
-    cast(w2, 'w', 9, 0); run(w2, 1);
-    const hits = w2.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === e.id).map((ev) => ev.amount);
-    check('Starglass Kunai: while Veiled, the second kunai deals full damage', hits.length === 2 && Math.abs(hits[1] / hits[0] - 1) < 0.02, `${hits}`);
+    w2.addShadow('cast', 0, 9, 0);
+    w2.player.autoAttack = false;
+    cast(w2, 'q', 9, 0); run(w2, 1);
+    const hits = w2.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === e.id && !ev.basic && ev.source !== 'basic').map((ev) => ev.amount);
+    check('Starglass Kunai (1.14): the shadow\'s kunai deals full damage too (a Shadowdancer\'s shadows always copy)', hits.length === 2 && Math.abs(hits[1] / hits[0] - 1) < 0.02, `${hits}`);
   }
   // Assassin: Shadowstrike, Death Lotus, Ambush and Clean Kill.
   {
@@ -2520,9 +2499,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     cast(w, 'w', 0, 0);
     w.command({ type: 'move', x: 6, z: 0 }); w.runCommands();
     let beats = 0;
-    for (let i = 0; i < 150; i++) { w.step(CONFIG.TICK); beats += w.events.filter((ev) => ev.type === 'spinTick').length; w.events.length = 0; }
-    const want = Math.round(2 / Math.min(0.5, Math.max(0.1, 1 / p.stats.as)));
-    check('Berserker: Whirlwind is a 2-second spin, one beat per basic attack (Red Tempo, 0.43)', beats === want && beats >= 4 && !p.spin, `${beats} beats at ${p.stats.as.toFixed(2)} attacks a second`);
+    for (let i = 0; i < 220; i++) { w.step(CONFIG.TICK); beats += w.events.filter((ev) => ev.type === 'spinTick').length; w.events.length = 0; }
+    const want = Math.round(3 / Math.min(0.5, Math.max(0.1, 1 / p.stats.as)));
+    check('Berserker: Whirlwind is a 3-second spin (1.14), one beat per basic attack (Red Tempo, 0.43)', beats === want && beats >= 4 && !p.spin, `${beats} beats at ${p.stats.as.toFixed(2)} attacks a second`);
     check('Berserker: ...and you keep moving while it spins', p.x > 3);
   }
   // Red Tempo (0.43): attack speed makes the spin beat faster, never past 10 a second
@@ -2534,13 +2513,13 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       w.recalcStats = () => {};
       cast(w, 'w', 0, 0);
       let n = 0;
-      for (let i = 0; i < 200; i++) { w.step(CONFIG.TICK); n += w.events.filter((ev) => ev.type === 'spinTick').length; w.events.length = 0; }
+      for (let i = 0; i < 260; i++) { w.step(CONFIG.TICK); n += w.events.filter((ev) => ev.type === 'spinTick').length; w.events.length = 0; }
       return n;
     };
     const slow = beatsAt(1.5), fast = beatsAt(5), max = beatsAt(40);
-    check('Red Tempo: a slow hand spins four beats', slow === 4, slow);
-    check('Red Tempo: five attacks a second spin ten', fast === 10, fast);
-    check('Red Tempo: never more than ten beats a second', max === 20, max);
+    check('Red Tempo: a slow hand spins six beats (1.14: a 3-second spin)', slow === 6, slow);
+    check('Red Tempo: five attacks a second spin fifteen', fast === 15, fast);
+    check('Red Tempo: never more than ten beats a second', max === 30, max);
   }
   // Overflow (0.43): Warrior and Mage cooldowns stop at 1 second and the rest becomes damage
   {
@@ -3343,11 +3322,10 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     }
     {
       const { w, p } = four('rogue', 'shadowdancer', 'veilweave');
-      w.command({ type: 'cast', slot: 'e', x: 6, z: 0 }); w.runCommands();
+      w.command({ type: 'cast', slot: 'w', x: 6, z: 0 }); w.runCommands();
       run(w, 0.3);
-      p.cd.q = 5;
-      w.command({ type: 'cast', slot: 'e', x: 0, z: 0 }); w.runCommands();
-      check('Veilweave: trading places Veils you and brings Veilstep back', p.veilT > 3 && p.cd.q === 0);
+      w.command({ type: 'cast', slot: 'w', x: 6, z: 0 }); w.runCommands();
+      check('Veilweave (1.14): trading places with your shadow brings Cast Shadow straight back', Math.abs(p.x - 6) < 0.5 && p.cd.w === 0);
     }
     {
       const { w, p } = four('warrior', 'berserker', 'bloodbound');
@@ -3440,8 +3418,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   }
   {
     const { w, p, hit } = make('rogue', 'shadowdancer', 'chest');
-    const plain = hit(); p.veilT = 2; const veiled = hit();
-    check('Shadowweave: 20% more while Veiled', Math.abs(veiled / plain - 1.2) < 0.01, `${veiled} / ${plain}`);
+    const plain = hit(); w.addShadow('cast', 3, 3, 0); const veiled = hit();
+    check('Shadowweave (1.14): 20% more while a shadow of yours stands', Math.abs(veiled / plain - 1.2) < 0.01, `${veiled} / ${plain}`);
   }
   {
     const { w, p, e, hit } = make('mage', 'pyromancer', 'chest');
@@ -4736,7 +4714,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.command({ type: 'borrow', slot: 'f', spec: 'berserker' }); w.runCommands();
     const e = near(w);
     e.hp = e.maxHp = 1e7;
-    const hit = () => { const b = e.hp; w.hitEnemy(e, 100, { source: 'q', forceCrit: false }); const d = b - e.hp; e.hp = b; return d; };
+    const hit = () => { const b = e.hp; w.hitEnemy(e, 100, { source: 'e', forceCrit: false }); /* (1.14: Q is the kunai now, which an Oath makes harder still) */ const d = b - e.hp; e.hp = b; return d; };
     const plain = hit();
     w.player.oathOn = true;
     const sworn = hit();
@@ -4764,17 +4742,17 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   }
   {
     const w = make('rogue', 'shadowdancer');
-    const star = w.kit.w;
+    const star = w.kit.q; // (1.14: the kunai is Q)
     w.command({ type: 'borrow', slot: 'd', spec: 'sharpshooter' }); w.runCommands();
-    const W = w.kit.w, st = w.player.stats || w.stats;
+    const W = w.kit.q, st = w.player.stats || w.stats;
     check('...a Shadowdancer has it as a passive on D, and Starglass Kunai becomes it: 26 m, piercing, both damages together', w.kit.d.passive && W.type === 'kunai' && W.range === 26 && W.pierce === 4 && W.cd === star.cd && Math.abs(W.dmg(st, 3) - (star.dmg(st, 3) + BORROWED.rogue.sharpshooter.replacesW.dmg(st, 3))) < 1e-6, `${W.type} ${W.range} ${W.pierce}`);
     const e = near(w);
     e.hp = e.maxHp = 1e7;
     const p = w.player, dx = (e.x - p.x) / Math.hypot(e.x - p.x, e.z - p.z), dz = (e.z - p.z) / Math.hypot(e.x - p.x, e.z - p.z);
     const line = [1, 2, 3].map((k) => { const o = w.spawnEnemy(e.type, { x: e.x + dx * 2.5 * k, z: e.z + dz * 2.5 * k, level: e.level }); o.x = o.px = e.x + dx * 2.5 * k; o.z = o.pz = e.z + dz * 2.5 * k; o.hp = o.maxHp = 1e7; o.state = 'recover'; o.t = 1e9; return o; });
     e.state = 'recover'; e.t = 1e9;
-    w.player.cd.w = 0;
-    w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z });
+    w.player.cd.q = 0;
+    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z });
     for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
     check('...and it flies on through: the enemies behind are hit too (up to 4 in all)', line.filter((o) => o.hp < o.maxHp).length >= 2, line.map((o) => Math.round(o.maxHp - o.hp)).join());
   }
@@ -6939,7 +6917,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { previewKind } = await import('../src/ui/aim.js');
   const b = geared('warrior', 60, 2); b.spec = 'berserker';
   const w = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: b });
-  check('Indicators (1.8): the Berserker\'s Whirlwind and Crimson Oath need no aiming, Cleave and Skyfall\'s kin do', previewKind(w, 'w') === 'self' && previewKind(w, 'r') === 'self' && previewKind(w, 'q') === 'cone' && previewKind(w, 'e') === 'path');
+  check('Indicators (1.8): the Berserker\'s Whirlwind and Crimson Oath need no aiming, Cleave and Skyfall\'s kin do', previewKind(w, 'w') === 'self' && previewKind(w, 'r') === 'self' && previewKind(w, 'q') === 'cone' && previewKind(w, 'e') === 'path'); // (1.14: Bloodletter is a cone too)
 }
 // (1.8) the weakened arrival: the crossing takes most of the hero's strength, the story gives it back, Ilse's fall all at once
 {

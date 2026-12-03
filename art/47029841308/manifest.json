@@ -1,0 +1,38 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-03T03:43:49.766Z",
+ "jobs": [
+  {
+   "id": "ic_oath",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "1e6266f5-c0c7-49e9-85d6-c77541cac7ec",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_deadeye",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "27ec33b2-f231-4ecb-a517-a2674331c311",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_reap",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "18e83613-2ed9-439e-bcbb-be61f720b686",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_winters_edge",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "dc8fcf0c-58ae-4524-a822-77df0e99c1ec",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

@@ -612,8 +612,17 @@ export function shotFx(r, pr, m) {
         return false;
       }
       return false;
-    case 'crescent':
+    case 'crescent': {
+      // a blade of red light: a glow along its edge, embers and smoke torn off behind it
+      const fiend = r.heroSpec === 'berserker' && r.formNow === 'berserker';
+      const w = Math.max(0.6, (pr.radius || 0.8) * 1.25);
+      const nx = -vz / sp, nz = vx / sp;
+      for (const s of [-1, 0, 1]) V.emit({ x: x + nx * w * 0.8 * s, y: 1, z: z + nz * w * 0.8 * s, n: 1, frame: F.SPARK, color: s ? 0xff3a2a : 0xffd0b0, size: s ? 0.35 : 0.5, life: 0.06, vx: vx * 0.3, vz: vz * 0.3, stretch: 2, always: true });
+      if (Math.random() < 0.8 * q) V.emit({ x: x + nx * w * rnd(0.8), y: 1, z: z + nz * w * rnd(0.8), n: 1, frame: fiend ? F.FLAME : F.EMBER, color: fiend ? 0xff7a2a : 0xff4a3a, color2: 0x300000, size: fiend ? 0.6 : 0.2, life: 0.4, speed: 0.6, up: 0.6, grav: -0.5 });
+      if (Math.random() < 0.25 * q) V.emit({ x, y: 1, z, n: 1, frame: F.SMOKE, smoke: true, color: 0x2a0808, alpha: 0.4, size: 0.6, size1: 1.2, life: 0.6, up: 0.5 });
+      if (m.material && !m.userData.lit) { m.userData.lit = true; if (m.material.blending !== undefined) { m.material.blending = 2; m.material.color && m.material.color.set(0xff5a4a); m.material.needsUpdate = true; } }
       return false;
+    }
     case 'wyrmfang':
       if (seen === 1) V.dragon({ x, z, tx: x + (vx / sp) * 16, tz: z + (vz / sp) * 16, speed: sp, scale: 0.45, len: 14, sway: 0.3 });
       return true;

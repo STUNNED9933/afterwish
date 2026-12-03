@@ -160,6 +160,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Burning crescents (1.14.1)
+- The Berserker's crescents (Crimson Reach, and the ones a fed spin throws) are blades of red light now: a glowing edge, embers and smoke torn off behind them; in the Crimson Fiend, they burn.
+
 ### Forms: every subclass has a bossing mode (1.14)
 
 Every subclass now has a **form**: a new model (androgynous, made for it), its own weapon where it fits, and a new Q W E R for a while. The timer shows over the skill bar. When a form ends, the base skills come back, and the form rests 22 s (haste does not shorten it) before it can come again. Every skill, old and new, now draws with real effects: sweeping slashes, shockwaves, trails, fire and frost on the ground, a dragon of light. A **combo counter** counts your hits in a row at the right (Settings can turn it off). Design: `docs/design/kits-2.md`.

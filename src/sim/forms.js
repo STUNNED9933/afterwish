@@ -103,8 +103,8 @@ export const FORMS = {
   },
   // -------------------------------------------------------------------- Rogue
   assassin: {
-    name: 'Reaper', look: 'form_assassin', dur: 12, weapon: 'scythe', basic: { range: 3.8, mult: 1.35, sweep: 2.2 },
-    blurb: 'After Requiem he comes out of the shadow with a scythe: every blow reaches far and cuts wide, and half of all he deals is stored on each enemy, to be reaped at once by Final Harvest when the Reaper ends (or sooner, with R).',
+    name: 'Reaper', look: 'form_assassin', dur: 12, weapon: 'scythe', basic: { range: 7.5, mult: 1.35, sweep: 2.2 }, // (1.16.23) the scythe reaches as far as Reaping Arc
+    blurb: 'After Requiem he comes out of the shadow with a scythe: every blow reaches as far as Reaping Arc (7.5 m) and cuts wide, and half of all he deals is stored on each enemy, to be reaped at once by Final Harvest when the Reaper ends (or sooner, with R).',
     kit: {
       q: { key: 'Q', name: 'Reaping Arc', type: 'arc', icon: 'reap', fx: 'reap', unlock: 1, cd: 3, range: 7.5, angle: 3.7, twice: 0.2, dmg: ad(3.6, 40, 13),
         desc: 'Sweep the scythe round in a great arc, 7.5 m, then back the other way: two cuts. A kill brings it back at once (Clean Kill).' },

@@ -614,6 +614,22 @@ export function skillEvent(r, ev, world) {
       });
       return true;
     }
+    case 'reapEcho': {
+      // (1.16.23) the Reaper's swing, resonating: rings of violet ripple out along the air to the enemy, and a ghost
+      // of the scythe cuts it where it stands
+      const d = Math.hypot(ev.x - ev.fx, ev.z - ev.fz) || 1;
+      for (let i = 1; i <= 3; i++) {
+        const k = i / 4;
+        V.later(k * 0.08, () => V.ring({ x: ev.fx + (ev.x - ev.fx) * k, z: ev.fz + (ev.z - ev.fz) * k, y: 1.1, r0: 0.3, r1: 1.2, color: 0xb070ff, dur: 0.22, thick: 0.12, flat: false }));
+      }
+      V.later(0.1, () => {
+        V.arc({ x: ev.x - Math.cos(ev.dir) * 1.4, z: ev.z - Math.sin(ev.dir) * 1.4, y: 1.1, dir: ev.dir, range: 2.6, angle: 2.0, color: 0xd8a0ff, color2: 0x400030, dur: 0.24, width: 0.4, flip: (r.echoFlip = !r.echoFlip), glowParts: false });
+        V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 2.2, color: 0x9a5cff, dur: 0.3, thick: 0.1 });
+        V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 6, frame: F.WISP, color: 0xd8b0ff, color2: 0x5a2a9a, size: 0.4, life: 0.4, speed: 2, up: 1.2 });
+      });
+      void d;
+      return true;
+    }
     case 'whiteoutFull':
       // (1.16.13) Whiteout is ready: a cold flash round her
       V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: 3.2, color: 0xffffff, dur: 0.5, thick: 0.18 });

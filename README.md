@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Reaper's long reach (1.16.23)
+
+- **The Reaper's swings** reach as far as Reaping Arc, 7.5 m (they reached 3.8 m). Nothing is thrown: past arm's length the swing resonates through the air in rings of violet, and a ghost of the scythe cuts the enemy where it stands.
+
 ### Every class lights the mage masteries (1.16.22)
 
 - **The Pyromancer's and Frostbinder's masteries** now make every class's blows set burns, or give Hoarfrost, whoever carries them (only a Rogue's did, and a Warrior's on Q and W), so the 50% bonus against burning or frosted enemies always works.

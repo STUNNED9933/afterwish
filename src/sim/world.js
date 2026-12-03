@@ -2458,6 +2458,8 @@ export class World {
       p.facing = a;
     } else {
       this.hitEnemy(target, dmg, { basic: true, source: 'basic', forceCrit, critBonus });
+      // (1.16.23) the Reaper's long reach: no thrown blade, the swing resonates through the air and its echo cuts there
+      if (p.form && p.form.id === 'assassin' && dist(p.x, p.z, target.x, target.z) - target.radius > 3) this.emit('reapEcho', { x: target.x, z: target.z, fx: p.x, fz: p.z, dir: dAtan2(target.z - p.z, target.x - p.x) });
       if (p.veilT > 0 && this.mods.veilCopy > 0) {
         // Veiled (Shadowdancer): every afterimage throws a knife at the same target.
         for (const s of this.shadows) {

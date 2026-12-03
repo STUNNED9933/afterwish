@@ -1948,6 +1948,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Skirmisher: her basic attacks are gusts', w.projectiles.filter((pr) => pr.gale && pr.basic).length + w.events.filter((ev) => ev.type === 'damage' && ev.id === e.id).length >= 1 && w.projectiles.filter((pr) => pr.basic && !pr.shade && !pr.noTail).every((pr) => pr.gale));
     check('Windrunner (1.16): Evasive Roll every 4.5 s, and haste can bring it to half a second', w.kit.e.cd === 4.5 && (() => { p.stats.haste = 5000; return Math.abs(w.abilityCooldown('e') - 0.5) < 1e-9; })(), String(w.abilityCooldown('e')));
   }
+  {
+    // (1.16.3) the wind: R again steps out of it
+    const { w, p } = setup('archer', 'windrunner');
+    w.enterForm('windrunner');
+    const was = !!p.form;
+    w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); w.runCommands();
+    check('Windrunner (1.16.3): R again steps out of the wind', was && !p.form);
+  }
   // Reflective (0.42): crack the mirror
   {
     const { w, p } = setup('archer', 'sharpshooter');

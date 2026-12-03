@@ -111,7 +111,7 @@ export function skillFx(r, ev, world, an, fx) {
       } else if (fx === 'aegis3') {
         // the great overhead blow: it lands far ahead in a column of light
         const lx = x + Math.cos(ev.dir) * ev.range * 0.7, lz = z + Math.sin(ev.dir) * ev.range * 0.7;
-        V.impact({ x: lx, z: lz, radius: 3.4, color: 0xffe08a, color2: 0xffb83a, kind: 'rune', dust: true });
+        V.impact({ x: lx, z: lz, radius: 3.4, color: 0xffe08a, color2: 0xffb83a, kind: 'sun', dust: true });
         V.emit({ x: lx, y: 2, z: lz, n: 1, frame: F.GLOW, color: 0xfff4c8, size: 4, size1: 6, life: 0.25, always: true });
         shake(0.55);
       } else if (fx === 'rime3') {
@@ -243,7 +243,7 @@ export function skillFx(r, ev, world, an, fx) {
       swing(0.12);
       return true;
     case 'zone':
-      V.decal({ x, z, kind: 'rune', size: (ev.radius || 4) * 2.1, color: 0xfff0b0, dur: 3.4, spin: 0.6, alpha: 0.55 });
+      V.decal({ x, z, kind: 'sun', size: (ev.radius || 4) * 2.1, color: 0xfff0b0, dur: 3.4, spin: 0.6, alpha: 0.55 });
       return false;
     case 'meteor': {
       swing(0.22);
@@ -311,7 +311,7 @@ export function skillFx(r, ev, world, an, fx) {
       an.move = 'leap';
       V.later(0.05, () => {
         V.ring({ x, z, r0: 1, r1: ev.radius * 1.1, color: 0xffe08a, dur: 0.6, thick: 0.14 });
-        V.decal({ x, z, kind: 'rune', size: ev.radius * 2.2, color: 0xffd36a, dur: 1.6, spin: 1, alpha: 0.8 });
+        V.decal({ x, z, kind: 'sun', size: ev.radius * 2.2, color: 0xffd36a, dur: 1.6, spin: 1, alpha: 0.8 });
         V.emit({ x, y: 6, z, n: 1, frame: F.GLOW, color: 0xffffff, size: 3, size1: 14, life: 0.35, always: true });
         for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * ev.radius; V.emit({ x: x + Math.cos(a) * d, y: 0.2, z: z + Math.sin(a) * d, n: 1, frame: F.SPARK, color: 0xfff2c8, color2: 0xffb030, size: 0.3, life: 0.8, up: 9, stretch: 3, drag: 1 }); }
       });
@@ -490,7 +490,7 @@ export function skillEvent(r, ev, world) {
       return true;
     }
     case 'wyrmmark':
-      V.decal({ x: ev.x, z: ev.z, kind: 'rune', size: 2 + ev.n * 0.6, color: 0xffc23a, dur: 1.2, spin: 3, alpha: 0.7 });
+      V.decal({ x: ev.x, z: ev.z, kind: 'sun', size: 2 + ev.n * 0.6, color: 0xffc23a, dur: 1.2, spin: 3, alpha: 0.7 });
       V.emit({ x: ev.x, y: 2.6, z: ev.z, n: 6 * ev.n, frame: F.STAR, color: 0xffd27a, size: 0.3, life: 0.8, speed: 1.5, up: 1, spread: 0.4 });
       return true;
     case 'mark':

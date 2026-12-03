@@ -2635,6 +2635,12 @@ export class World {
       const hd = this.kit[p.hold.slot];
       if (!(hd && hd.free && slot !== p.hold.slot)) return;
     }
+    if (slot === 'r' && !this.recasting && p.form && p.form.id === 'windrunner') {
+      // (1.16.3) R again: out of the wind, bow in hand
+      this.leaveForm('cancel');
+      this.emit('cast', { slot, fx: 'windCalm', x: p.x, z: p.z, noMove: true });
+      return;
+    }
     if (slot === 'r' && !this.recasting && p.spec === 'windrunner' && !p.form && (p.gale || 0) >= FORM.galeMax && this.abilityUnlocked('r') && !p.dead) {
       // (1.14) the Gale is full: R calls the storm (Stormborne), Hurricane or not
       p.gale = 0;

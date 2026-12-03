@@ -550,6 +550,36 @@ export class Vfx {
     this.arcGeos = new Map();
     this.tmp = new THREE.Color();
     this.quality = 1;
+    this.loadPainted();
+  }
+
+  /**
+   * (1.16.3) Painted textures (tools/art fx.json, baked to assets/fx): the ground marks (rune circles, the sun-sigil,
+   * the shadow mark, cracks, frost, scorch, ink) and some particles (flame, smoke, star, feather, leaf). Until each
+   * has come, the drawn one stands in.
+   */
+  loadPainted() {
+    this.painted = {};
+    if (typeof document === 'undefined' || (typeof location !== 'undefined' && location.protocol === 'file:')) return;
+    const L = new THREE.TextureLoader();
+    const DECALS = { rune: 'fx_rune_a', sun: 'fx_rune_b', sigil: 'fx_sigil', crack: 'fx_crack', frost: 'fx_frost', scorch: 'fx_scorch', ink: 'fx_ink' };
+    for (const [kind, file] of Object.entries(DECALS)) {
+      L.load(`fx/${file}.webp`, (t) => { t.anisotropy = 4; this.painted[kind] = t; }, undefined, () => {});
+    }
+    const CELLS = { [F.FLAME]: 'fx_flame', [F.SMOKE]: 'fx_smoke', [F.STAR]: 'fx_spark', [F.FEATHER]: 'fx_feather', [F.LEAF]: 'fx_leaf' };
+    const canvas = this.atlas && this.atlas.image;
+    if (!canvas || !canvas.getContext) return;
+    const g = canvas.getContext('2d'), S = canvas.width / 4;
+    for (const [cell, file] of Object.entries(CELLS)) {
+      const img = new Image();
+      img.onload = () => {
+        const i = +cell, x = (i % 4) * S, y = Math.floor(i / 4) * S;
+        g.clearRect(x, y, S, S);
+        g.drawImage(img, x, y, S, S);
+        this.atlas.needsUpdate = true;
+      };
+      img.src = `fx/${file}.webp`;
+    }
   }
   setQuality(q) {
     this.quality = q === 'low' ? 0.45 : q === 'medium' ? 0.75 : 1;
@@ -673,9 +703,17 @@ export class Vfx {
   }
   /** A picture on the ground that grows in, holds, and fades (rune circles, scorch, frost, ink). */
   decal({ x, z, kind = 'rune', size = 3, color = 0xffffff, dur = 1, fadeIn = 0.12, spin = 0, swirl = 0, alpha = 0.9, additive = true, follow = null, grow = 1 }) {
+    const painted = this.painted && this.painted[kind];
+    if (kind === 'sun' && !painted) kind = 'rune'; // (the drawn stand-in)
+    if (painted && kind === 'crack') {
+      // the painted cracks glow from inside: lit, and lighter
+      additive = true;
+      color = new THREE.Color(color).lerp(new THREE.Color(0xffd0a0), 0.6).getHex();
+    }
+    if (painted && kind === 'scorch') color = 0x4a3020; // (burnt ground is burnt, whatever burned it)
     if (!this.decals[kind]) this.decals[kind] = decalTexture(kind);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: this.decals[kind] }, uA: { value: 0 }, uCol: { value: new THREE.Color(color) }, uT: { value: 0 }, uSwirl: { value: swirl } },
+      uniforms: { map: { value: painted || this.decals[kind] }, uA: { value: 0 }, uCol: { value: new THREE.Color(color) }, uT: { value: 0 }, uSwirl: { value: swirl } },
       vertexShader: ARC_VS, fragmentShader: DECAL_FS, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       polygonOffset: true, polygonOffsetFactor: -2,
     });

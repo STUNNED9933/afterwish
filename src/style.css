@@ -2441,3 +2441,5 @@ body.cinematic #combo, body.menu-open #combo { display: none; }
 #abilities .swap-now::after { content: 'SWAP'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 800; letter-spacing: 1px; padding: 1px 4px; border-radius: 4px; background: #2a1f4a; color: #d8ccff; border: 1px solid #8a72ff; pointer-events: none; z-index: 3; }
 #abilities .swap-now .cd, #abilities .swap-now .num { opacity: 0.35; }
 #abilities .form-rest::after { content: 'REST'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 800; letter-spacing: 1px; padding: 1px 4px; border-radius: 4px; background: #3a2a10; color: #ffd27a; border: 1px solid #c89a3a; pointer-events: none; z-index: 3; }
+.spec-card.armed { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(255, 200, 90, 0.25); }
+.spec-card .spec-confirm { background: var(--gold); color: #1a1408; }

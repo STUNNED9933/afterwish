@@ -3761,6 +3761,21 @@ function start(hot = {}) {
       <p class="setting-desc">Mastered: ${others.map(esc).join(', ')}. Choose any two (both from one class if you like). Changing one outside town puts it on a 5 s cooldown.</p>
       <div class="b-list">${cards}</div>`;
   }
+  let specArmed = null; // (1.16.3) the subclass picked, waiting for Confirm
+  $('talents-body').addEventListener('pointerdown', (e) => {
+    const b = e.target.closest && e.target.closest('button[data-spec]');
+    if (!b || b.disabled || e.button !== 0) return;
+    e.preventDefault();
+    const id = b.dataset.spec;
+    if (specArmed === id) {
+      specArmed = null;
+      applyNow({ type: 'chooseSpec', id }); // its sound comes with the choice (the 'spec' event)
+    } else {
+      specArmed = id;
+      sfx.ui();
+      renderTalents();
+    }
+  });
   function renderTalents() {
     renderWish();
     renderRebirth();
@@ -3784,12 +3799,17 @@ function start(hot = {}) {
         card.className = 'spec-card';
         const trait = sp.perk ? `<p class="spec-trait"><b>Trait · ${sp.perk.name}</b> (from the start): ${sp.perk.desc}</p>` : '';
         card.innerHTML = `<h3>${sp.name}</h3><p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`;
+        // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
+        // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
+        const armed = specArmed === id;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'primary';
-        btn.textContent = `Become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}`;
+        btn.className = armed ? 'primary spec-confirm' : 'primary';
+        btn.dataset.spec = id;
+        btn.dataset.sfx = 'none'; // (its sounds are its own: a click to pick, the subclass's on Confirm)
+        btn.textContent = armed ? `Confirm: become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}` : `Become ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}`;
         btn.disabled = p.level < CONFIG.SPEC_LEVEL;
-        btn.addEventListener('click', () => applyNow({ type: 'chooseSpec', id }));
+        card.classList.toggle('armed', armed);
         card.appendChild(btn);
         wrap.appendChild(card);
       }

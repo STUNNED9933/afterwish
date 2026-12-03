@@ -41,6 +41,13 @@ function copySkillIcons() {
   for (const f of readdirSync('assets/icons')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/${f}`, `dist/icons/${f}`);
 }
 
+/** (1.16.3) The effects' painted textures: assets/fx/*.webp (tools/art, fx.json), at fx/. */
+function copyFx() {
+  if (!existsSync('assets/fx')) return;
+  mkdirSync('dist/fx', { recursive: true });
+  for (const f of readdirSync('assets/fx')) if (f.endsWith('.webp')) copyFileSync(`assets/fx/${f}`, `dist/fx/${f}`);
+}
+
 /** (1.7) Faces for the talk panel: assets/portraits/*.webp (rendered from each person's model), at portraits/. */
 function copyPortraits() {
   if (!existsSync('assets/portraits')) return;
@@ -104,6 +111,7 @@ copyVoice();
 copyPortraits();
 copyArt();
 copySkillIcons();
+copyFx();
 copySound();
 if (watching) {
   const ctx = await context(options);

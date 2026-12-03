@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Painted effects, and a stronger wind (1.16.3)
+
+- **The skill effects use painted textures now**, not drawn shapes: the magic circles on the ground (an arcane circle, and a sun-sigil for the holy and dragon marks), the Shadowmark, cracks glowing from inside, frost, scorch marks and pools of ink, and the flames, smoke, stars, feathers and leaves the effects throw off. All hand-painted, in the game's oil style.
+- **Choosing a subclass is two steps again:** pick a path (it lights up, with a click), then press Confirm (the subclass's own sound). A single click no longer gets lost when the window refreshes.
+- **The Windrunner gains a lot of damage as the wind now** (about 2.6 times what she does on foot; it was barely more), and **R steps out of it early** whenever you want your bow back. The rest is evened out, so she is a little weaker on foot: the wind is where her damage is.
+
 ### Dawnbreaker, further and timed (1.16.2)
 
 - **Dawnbreaker reaches further than Cleave:** 10.5 m, 11.5 m, then 13.5 m for the overhead blow.

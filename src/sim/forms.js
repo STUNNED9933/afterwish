@@ -87,13 +87,13 @@ export const FORMS = {
   windrunner: {
     name: 'Stormborne', look: 'form_windrunner', dur: 12, ms: 0.25,
     // (1.16) she becomes the wind: untouchable, no skills, and arrows fall on everything near (wind below)
-    wind: { every: 0.1, range: 38, targets: 6, dmg: ad(0.42, 5, 1.6) },
+    wind: { every: 0.1, range: 38, targets: 6, dmg: ad(0.95, 11, 3.6) }, // (1.16.3) well above what she does on foot
     blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, her skills fall quiet, and arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots).',
     kit: {
       q: { key: 'Q', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
       w: { key: 'W', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
       e: { key: 'E', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
-      r: { key: 'R', name: 'Stormborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. It ends when the storm does.' },
+      r: { key: 'R', name: 'Stormborne', type: 'calm', icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. Press R to step out of the wind early and take back your bow.' },
     },
   },
   // -------------------------------------------------------------------- Rogue

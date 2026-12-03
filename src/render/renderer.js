@@ -3129,6 +3129,18 @@ export class Renderer {
         else this.burst(ev.x, 1, ev.z, { count: 8, color: 0xc89aff, speed: 1, up: 1, gravity: 0, life: 0.5, size: 1.2 });
         this.flash(this.rectGeo(), { x: (ev.tx + ev.ex) / 2, z: (ev.tz + ev.ez) / 2, y: 1.2, dir: Math.atan2(ev.ez - ev.tz, ev.ex - ev.tx) + 0.9 * ((ev.n % 2) * 2 - 1), color: 0xf6eeff, from: 2.4, to: 2.4, sz: 0.05, dur: 0.18, opacity: 0.9 });
         break;
+      case 'limitPose': {
+        // (1.13.8) the last step taken: an afterimage where it ended, you back where you began with a final cut drawn,
+        // every string pulled taut to you, and the moment closing in on you before it all lands
+        const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
+        if (an) { an.swing = 0; an.swingDur = Math.max(0.2, ev.dur * 0.9); }
+        if (!ev.ally) this.afterimage(ev.fx, ev.fz, true);
+        for (const m of ev.marks || []) this.addString(ev.x, ev.z, m.x, m.z, 1.3);
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xe8d6ff, from: 7, to: 0.4, dur: ev.dur, opacity: 0.95 });
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.16, color: 0xffe2a0, from: 4.5, to: 0.3, dur: ev.dur * 0.85, opacity: 0.8 });
+        this.burst(ev.x, 1.1, ev.z, { count: 26, color: 0xd8bfff, speed: 0.6, up: 5, gravity: 0, life: ev.dur, size: 0.8 });
+        break;
+      }
       case 'limitEnd':
         this.releaseStrings();
         for (const [n, h] of ev.hits.entries()) {

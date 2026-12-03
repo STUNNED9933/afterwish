@@ -347,7 +347,9 @@ export class Input {
       }
     }
     // (0.89) over the shoulder, Tab picks the next enemy (the bag is still on I and C)
-    if (key === 'tab' && this.shoulderOn() && this.isPlaying() && !typing) {
+    const kw = this.getWorld();
+    const walkingKeep = !!(kw && kw.player && kw.player.keepWalk && !kw.player.possess && !(kw.tide && kw.tide.state === 'on')); // (1.13.8) walking the keep, between nights: nothing to target
+    if (key === 'tab' && this.shoulderOn() && this.isPlaying() && !typing && !walkingKeep) {
       e.preventDefault();
       if (!e.repeat) this.cycleTarget(this.getWorld());
       return;

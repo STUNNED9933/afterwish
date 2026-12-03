@@ -5222,24 +5222,41 @@ export class World {
     // where they stand now is where they will be
     const can = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0));
     const marks = [];
-    let fx = p.x, fz = p.z;
-    for (;;) {
-      let best = null, bd = Infinity;
+    // (1.13.8) bosses first: one in reach is taken at once; while one lives anywhere on the map and isn't marked yet,
+    // each step goes to the foe in reach that is nearest *it*, so the chain heads its way instead of wandering off
+    const bosses = can.filter((e) => e.def.boss);
+    const from = [{ x: p.x, z: p.z }]; // (and when the chain runs out where it is, it picks up again from an earlier step)
+    const pick = (fx, fz) => {
+      const goal = bosses.filter((b) => !marks.includes(b)).sort((a, b) => dist(a.x, a.z, fx, fz) - dist(b.x, b.z, fx, fz) || a.id - b.id)[0] || null;
+      let best = null, bk = Infinity;
       for (const e of can) {
         if (marks.includes(e)) continue;
         const d = dist(e.x, e.z, fx, fz);
-        if (d <= R + e.radius && (d < bd || (d === bd && best && e.id < best.id))) { best = e; bd = d; }
+        if (d > R + e.radius) continue;
+        const k = e.def.boss ? -1e9 + d : goal ? dist(e.x, e.z, goal.x, goal.z) : d;
+        if (k < bk || (k === bk && best && e.id < best.id)) { best = e; bk = k; }
       }
-      if (!best || marks.length >= L.chainMax) break;
+      return best;
+    };
+    while (marks.length < L.chainMax) {
+      let best = null;
+      for (let i = from.length - 1; i >= 0 && !best; i--) best = pick(from[i].x, from[i].z);
+      if (!best) break;
       marks.push(best);
-      fx = best.x; fz = best.z;
+      from.push({ x: best.x, z: best.z });
     }
     if (!marks.length) {
       this.emit('limitEmpty', { x: p.x, z: p.z });
       return;
     }
     p.limit = 0;
-    p.limitT = L.dur;
+    // (1.13.8) as long as the steps take, then a short flourish (it waited out a fixed 2.4 s, running on the spot)
+    const hops = Math.max(L.minHops, marks.length);
+    p.limitEvery = Math.min(L.hop, (L.dur - L.finale) / hops);
+    p.limitHops = hops;
+    p.limitPosed = false;
+    const dur = hops * p.limitEvery + L.finale;
+    p.limitT = dur;
     if (p.tether) { p.tether = null; this.emit('tetherEnd', { why: 'cut', x: p.x, z: p.z }); } // (1.10) the Step cuts any thread on you
     p.limitFrom = { x: p.x, z: p.z };
     p.limitMarks = marks.map((e) => e.id);
@@ -5247,8 +5264,8 @@ export class World {
     p.limitClock = 0;
     p.dash = null;
     p.targetId = null;
-    this.stopT = Math.max(this.stopT || 0, L.dur + 0.05);
-    this.emit('limitStart', { x: p.x, z: p.z, marks: marks.map((e) => ({ id: e.id, x: e.x, z: e.z })), dur: L.dur });
+    this.stopT = Math.max(this.stopT || 0, dur + 0.05);
+    this.emit('limitStart', { x: p.x, z: p.z, marks: marks.map((e) => ({ id: e.id, x: e.x, z: e.z })), dur });
   }
 
   /** (1.9.47) Is an event on, with this hero in it? Then V is the event's surge (for everyone, gauge or none). */
@@ -5292,8 +5309,8 @@ export class World {
     p.limitT -= dt;
     p.limitClock += dt;
     const ids = p.limitMarks || [];
-    const hops = Math.max(L.minHops, ids.length); // (1.13.8) along the chain once; at least four steps (a lone boss: four times round it)
-    const hopEvery = Math.min(L.hop, (L.dur - 0.4) / hops);
+    const hops = p.limitHops || Math.max(L.minHops, ids.length); // (1.13.8) along the chain once; at least four steps (a lone boss: four times round it)
+    const hopEvery = p.limitEvery || Math.min(L.hop, (L.dur - L.finale) / hops);
     while (p.limitClock >= hopEvery && p.limitHop < hops) {
       p.limitClock -= hopEvery;
       const e = this.enemyById(ids[p.limitHop % ids.length]);
@@ -5311,6 +5328,16 @@ export class World {
       p.z *= k;
       p.facing = a + Math.PI;
       this.emit('limitStep', { x: fx, z: fz, tx: p.x, tz: p.z, id: e.id, ex: e.x, ez: e.z, n: p.limitHop });
+    }
+    if (p.limitHop >= hops && !p.limitPosed) {
+      // (1.13.8) the last step taken: back where you began, a flourish, and then every cut lands
+      p.limitPosed = true;
+      const from = p.limitFrom || { x: p.x, z: p.z };
+      const fx = p.x, fz = p.z;
+      p.x = from.x;
+      p.z = from.z;
+      p.moving = false;
+      this.emit('limitPose', { x: p.x, z: p.z, fx, fz, dur: Math.max(0.05, p.limitT), marks: ids.map((id) => this.enemyById(id)).filter((e) => e && !e.dead).map((e) => ({ x: e.x, z: e.z })) });
     }
     if (p.limitT > 0) return;
     // time starts again: every cut, on every string, at once
@@ -5352,6 +5379,7 @@ export class World {
     p.x = from.x;
     p.z = from.z;
     p.limitMarks = null;
+    p.limitHops = p.limitEvery = 0;
     this.emit('limitEnd', { x: p.x, z: p.z, hits });
   }
 

@@ -359,7 +359,7 @@ function start(hot = {}) {
   });
   // (1.10) Cosmetics: try a look on, and frame the hero while the tab is open
   inventory.onTryOn = (kind, id) => { if (renderer) renderer.tryOn = kind ? { kind, id, until: Infinity } : null; }; // (1.12.10) until you leave the Cosmetics tab
-  inventory.onTab = (tab) => { if (renderer) renderer.frameHero = tab === 'cosmetics'; };
+  inventory.onTab = (tab) => { if (renderer) renderer.frameHero = tab === 'cosmetics' || !!(world && world.player && world.player.keepWalk && world.map && world.map.id === 'wishkeep'); };
 
   /** The trade part of the gear drawer: who you can trade with, and the open trade. */
   function renderTrade() {
@@ -2829,13 +2829,16 @@ function start(hot = {}) {
     const walk = inKeep && !!(world.player && world.player.keepWalk) && !(t && t.state === 'on'); // (0.91) walking the keep (V)
     const pos = inKeep && !world.keepVisit && !!(world.player && world.player.possess); // (0.92) in the Seraph
     const on = ((mine && t.inc > 0) || walk || pos) && mode === 'play';
+    const view = on || (walk && mode === 'gear'); // (1.13.8) walking the keep, the Gear window opens over the same view (try cosmetics on and see them)
     if (pos !== shoulderPos) {
       // (0.92) the Seraph's kit on the bar (a friend's screen learns of it from the snapshot), its body on screen
       shoulderPos = pos;
       if (world.recalcMods) world.recalcMods();
     }
     const chan = mine && t.chan != null;
-    renderer.shoulder.on = on;
+    renderer.shoulder.on = view;
+    if (walk && mode === 'gear') renderer.frameHero = true; // (1.13.8) the hero moved left of the Gear window, in plain sight
+    else if (renderer.frameHero && mode !== 'gear') renderer.frameHero = false;
     if (!shoulderUi) {
       shoulderUi = document.createElement('div');
       shoulderUi.id = 'shoulder-ui';

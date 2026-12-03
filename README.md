@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Gear while walking the keep, and a sharper Step (1.13.12)
+
+- **Dimension Step goes for the boss.** While a boss is alive on the map, each step goes to the foe in reach that is closest to the boss, and takes the boss as soon as it's in reach, so the chain can't wander off the other way. When the chain runs out, it picks up again from an earlier step, so the foes it passed on the way are taken too.
+- **No more waiting at the end of a Step.** It used to last a fixed 2.4 seconds, so after a short chain you stood running on the spot. Now it lasts as long as its steps, then a short flourish: you're back where you began, a final cut is drawn, every string snaps taut to you and the moment closes in. Then every cut lands.
+
+- **Tab opens your Gear window while you walk the keep (V)**, between nights. The over-the-shoulder view stays, with your hero moved left of the window so you can see them, so you can try cosmetics on and see them up close. (Tab still picks the next target in a night and in the Seraph.)
+
 ### Auto-feed that feeds, and cosmetics that make sense (1.13.11)
 
 - **Auto-feed and the Eternal form box keep your choice.** Online, the Gear window redrew whenever your bag or a quest changed, which happens all the time in a fight. That closed the drop-down under your pointer and lost your pick, and right after a change it briefly showed the old choice, so it took several tries. Now it shows your choice at once and doesn't redraw while a drop-down or box is in use.

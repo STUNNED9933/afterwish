@@ -7056,6 +7056,23 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     let hops = 0;
     for (let i = 0; i < 200; i++) { u.step(CONFIG.TICK); hops += u.events.filter((e) => e.type === 'limitStep').length; u.events.length = 0; }
     check('Dimension Step (1.13.8): a lone foe is stepped round at least four times', hops >= 4, hops);
+    // bosses first: a chain toward the boss (two foes on its side, farther than the three the other way)
+    const bw = mk(), bp = bw.player;
+    bp.limit = 100;
+    const foes = bw.enemies.slice(0, 5), boss = bw.enemies[5];
+    for (const e of bw.enemies.slice(6)) { e.x = bp.x - 300; e.z = bp.z - 300; }
+    [-4, -8, -12].forEach((dx, i) => { foes[i].x = bp.x + dx; foes[i].z = bp.z; });
+    [9, 18].forEach((dx, i) => { foes[3 + i].x = bp.x + dx; foes[3 + i].z = bp.z; });
+    boss.x = bp.x + 27; boss.z = bp.z; boss.def = Object.assign({}, boss.def, { boss: true });
+    for (const e of [...foes, boss]) e.state = 'idle';
+    bw.events.length = 0;
+    bw.command({ type: 'limit' }); bw.step(CONFIG.TICK);
+    const bs = bw.events.find((e) => e.type === 'limitStart');
+    check('Dimension Step (1.13.8): with a boss on the map, the chain heads for it first', bs && bs.marks.map((m) => m.id).indexOf(boss.id) === 2 && bs.marks[0].id === foes[3].id && bs.marks.length === 6, bs && JSON.stringify(bs.marks.map((m) => m.id)));
+    // and it ends soon after the last step (no long wait)
+    let t = 0;
+    while (bp.limitT > 0 && t < 5) { bw.step(CONFIG.TICK); t += CONFIG.TICK; }
+    check('Dimension Step (1.13.8): it lands a moment after the last step, not after a fixed wait', t < 1.2 + CONFIG.LIMIT.finale + 0.1, t.toFixed(2));
   }
 }
 {

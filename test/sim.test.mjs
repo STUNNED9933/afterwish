@@ -8701,4 +8701,12 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const A = RK.accountRank({ mage: { ess: 5000 }, rogue: { ess: 20 } }, 'rogue');
   check('Ranks (1.21): an account wears its best class\'s rank; the class played is kept beside it', A.ess === 5000 && A.cls === 'mage' && A.here === 20 && RK.rankOf(A.ess).id === 'gold' && RK.rankOf(A.here).id === 'silver');
 }
+{
+  // (1.21.1) the level shown in every menu: 100 and the Beyond levels past it, never stuck at 100
+  const { shownLevel } = await import('../src/config.js');
+  const { geared } = await import('./balance.mjs');
+  const sv = geared('warrior', 100, 5); sv.beyond = 59;
+  const w = new World({ seed: 2, mode: 'explore', cls: 'warrior', save: sv });
+  check('Levels (1.21.1): a level 159 warrior shows as 159 from its save, its hero and to others', shownLevel(sv) === 159 && shownLevel(w.toSave()) === 159 && w.shownLevel() === 159 && shownLevel({ level: 42, beyond: 3 }) === 42 && shownLevel(null) === 1);
+}
 process.exit(failed ? 1 : 0);

@@ -43,8 +43,11 @@ export function tendBots(bots, real, classes, { now = Date.now(), rng = Math.ran
       let name;
       for (let n = 0; n < 50 && (!name || used.has(name)); n++) name = botName(rng);
       used.add(name);
-      const f = 0.35 + 0.62 * rng(); // its own ceiling, a share of the cap: so they spread rather than bunch at the top
-      const ess = Math.exp(Math.log(FLOOR) + (Math.log(cap * f) - Math.log(FLOOR)) * Math.pow(rng(), 0.8));
+      // spread evenly from the floor to the cap (each in its own slice, a little luck within it), so there is always
+      // someone a short way above a player, wherever they are; f: its own ceiling as it grows, a share of the cap
+      const j = list.length, u = (j + 0.15 + 0.7 * rng()) / PER_CLASS;
+      const f = Math.min(0.97, Math.max(0.35, u + 0.25 * rng()));
+      const ess = Math.exp(Math.log(FLOOR) + (Math.log(cap * 0.95) - Math.log(FLOOR)) * u);
       list.push({ id: `bot:${cls}:${list.length}:${Math.floor(rng() * 1e6)}`, name, ess: round(Math.max(FLOOR, ess)), boss: BOSSES[Math.floor(rng() * BOSSES.length) % BOSSES.length], at: now, next: now + (6 + 42 * rng()) * 3600000, rate: 0.01 + 0.03 * rng(), f });
       changed = true;
     }

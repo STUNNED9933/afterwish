@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { RANK_SCORE_CAP, accountRank } from '../src/sim/ranks.js';
+import { shownLevel } from '../src/config.js';
 import { tendBots } from './boardbots.mjs';
 
 const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
@@ -349,7 +350,8 @@ export class AccountStore {
   summary(a) {
     const chars = {};
     const mine = this.charsOf(a.id);
-    for (const cls in mine) chars[cls] = { level: mine[cls].level || 1, rebirth: (mine[cls].rebirth && mine[cls].rebirth.n) || 0 };
+    for (const cls in mine) chars[cls] = { level: shownLevel(mine[cls]), // (1.21.1) with its Beyond levels
+ rebirth: (mine[cls].rebirth && mine[cls].rebirth.n) || 0 };
     return { name: a.name, google: !!a.google, discord: !!a.discord, imported: a.imported || 0, wallet: a.wallet, chars };
   }
 

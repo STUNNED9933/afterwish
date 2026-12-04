@@ -225,3 +225,9 @@ export const CONFIG = {
   CHEST_RADIANT: 0.015, // chance a chest is radiant (0.49: rarer, and richer: Immortal Fragments, Mythic or Ancient gear, a small chance of an Immortal)
   CHEST_RESPAWN: 150, // seconds before an opened chest comes back somewhere else on the map
 };
+
+/** (1.21.1) The level a hero is shown at, from a save or a hero: 100 and their Beyond levels past it (a save stores 100). */
+export const shownLevel = (s) => {
+  const lv = Math.max(1, Math.floor(Number(s && s.level) || 1));
+  return lv + (lv >= CONFIG.MAX_LEVEL ? Math.max(0, Math.floor(Number(s && s.beyond) || 0)) : 0);
+};

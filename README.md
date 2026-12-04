@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Three towns, three squares; levels past 100; a sub-leader (1.21.1)
+
+- **Each town's middle is its own now.** Haven keeps its round cobbles. The Wishkeep's is a castle courtyard: eight-sided, dark slate flags, a crimson border and the wish-star laid in gold round the Hearth, its settlers standing in pairs at the edges, talking, rather than in a ring. Sunmere's is a square market place of sandstone laid in rows, the sun in the middle.
+- **Fixed:** a hero past level 100 showed as level 100 in the class switch, the title screen and the account's list. Every level shown now counts the Beyond levels (a level 159 warrior shows 159), and updates as you level.
+- **Sub-leader:** while a party's leader is offline, the member who leads for them is marked **sub-leader** in the party list (and told so in chat). The title and its powers go back the moment the leader returns.
+- The board's bots are spread evenly, so there is always someone a short way above you.
+
 ### Ranks (1.21)
 
 - **Every player wears a rank**, from the moment they start: their account's best on the Nightmare Board (the most Eternity Essence any of their heroes has taken from one Nightmare boss, on a server world). It only rises.

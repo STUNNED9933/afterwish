@@ -1,3 +1,4 @@
+import { shownLevel } from '../config.js'; // (1.21.1)
 // Your account on a server world (0.57): signing in with Google or Discord, adding the other, the
 // one-time import of this browser's characters, and the online characters the server keeps. The
 // server side is game-server/api.mjs; this is only the page's half.
@@ -36,7 +37,7 @@ export function setSession(base, token) {
 export function cacheChar(base, cls, save) {
   const m = readMap(CACHE);
   m[base] = m[base] || {};
-  m[base][cls] = { level: save.level || 1 };
+  m[base][cls] = { level: shownLevel(save) }; // (1.21.1) with its Beyond levels
   writeMap(CACHE, m);
 }
 export function cachedChars(base) {

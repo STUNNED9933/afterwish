@@ -21,11 +21,15 @@ export const TOWN_STYLES = {
     ...TOWN_LAYOUT.sunmere, // (1.9.24) the buildings, landmarks, props and banners: sim/townprops.js
     well: 'fountain',
     lights: 'lantern',
-    plaza: { stone: [34, 40, 56, 66], line: 'rgba(110, 70, 36, 0.6)', sun: true },
+    // (1.21.1) a square market place, its sandstone laid in rows like bricks, the sun in the middle (not Haven's round one)
+    plaza: { shape: 'square', size: 11.5, pattern: 'brick', stone: [34, 40, 56, 66], line: 'rgba(110, 70, 36, 0.6)', sun: true },
     bunting: [0xf0c040, 0x3a7ad8, 0xf6f0e0, 0xd84a3a, 0x5ab870],
     flowers: [0xf0d040, 0xe85a6a, 0xf6f0f8, 0x9a6ad8, 0xf0a040],
   },
   wishkeep: {
+    // (1.21.1) a castle's courtyard: eight-sided, dark slate flags in a grid, a crimson border, and the wish-star laid in
+    // gold round the Hearth (not Haven's round cobbles)
+    plaza: { shape: 'octagon', size: 11, pattern: 'grid', stone: [218, 232, 26, 36], sat: [10, 18], line: 'rgba(10, 12, 20, 0.75)', star: true, border: 'rgba(150, 34, 44, 0.95)' },
     homes: ['home_a_blue', 'home_b_blue', 'tavern_blue', 'windmill_blue', 'lumbermill_blue', 'home_a_green', 'watermill_blue', 'market_blue'],
   },
 };
@@ -49,16 +53,32 @@ export function plazaTexture(P) {
   let seed = 19;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const [h0, h1, l0, l1] = P.stone;
-  g.fillStyle = `hsl(${h0}, 30%, ${l0 - 14}%)`;
+  const [s0, s1] = P.sat || [34, 48];
+  const stoneCol = () => `hsl(${h0 + rnd() * (h1 - h0)}, ${s0 + rnd() * (s1 - s0)}%, ${l0 + rnd() * (l1 - l0)}%)`;
+  g.fillStyle = `hsl(${h0}, ${s0}%, ${l0 - 14}%)`;
   g.fillRect(0, 0, S, S);
-  const rings = 10;
+  if (P.pattern === 'grid' || P.pattern === 'brick') {
+    // (1.21.1) flagstones in a grid (the Wishkeep's courtyard), or long stones in offset rows (Sunmere's market place)
+    const w = P.pattern === 'grid' ? S / 14 : S / 18, h = P.pattern === 'grid' ? S / 14 : S / 30;
+    for (let y = 0, row = 0; y < S; y += h, row++) {
+      const off = P.pattern === 'brick' ? (row % 2) * w * 0.5 : 0;
+      for (let x = -w; x < S + w; x += w) {
+        g.fillStyle = stoneCol();
+        g.fillRect(x + off + 2, y + 2, w - 4, h - 4);
+        g.strokeStyle = P.line;
+        g.lineWidth = 3;
+        g.strokeRect(x + off + 2, y + 2, w - 4, h - 4);
+      }
+    }
+  }
+  const rings = P.pattern ? 0 : 10;
   for (let i = rings; i >= 1; i--) {
     const r1 = (i / rings) * c, r0 = ((i - 1) / rings) * c;
     const n = Math.max(6, Math.round(i * 6));
     const off = rnd() * Math.PI;
     for (let k = 0; k < n; k++) {
       const a0 = off + (k / n) * Math.PI * 2, a1 = off + ((k + 1) / n) * Math.PI * 2;
-      g.fillStyle = `hsl(${h0 + rnd() * (h1 - h0)}, ${34 + rnd() * 14}%, ${l0 + rnd() * (l1 - l0)}%)`;
+      g.fillStyle = stoneCol();
       g.beginPath();
       g.arc(c, c, r1, a0, a1);
       g.arc(c, c, r0, a1, a0, true);
@@ -91,12 +111,53 @@ export function plazaTexture(P) {
     g.lineWidth = 6;
     g.stroke();
     g.restore();
-    // a terracotta band at the edge
+    // a terracotta band at the edge (square or round, as the place is)
     g.strokeStyle = 'rgba(170, 82, 50, 0.85)';
     g.lineWidth = 22;
+    if (P.shape === 'square') g.strokeRect(14, 14, S - 28, S - 28);
+    else { g.beginPath(); g.arc(c, c, c - 14, 0, Math.PI * 2); g.stroke(); }
+  }
+  if (P.star) {
+    // (1.21.1) the wish-star: eight long gold points round the Hearth, crimson between, a ring of white stone
+    g.save();
+    g.translate(c, c);
+    for (let k = 0; k < 16; k++) {
+      const long = k % 2 === 0;
+      g.fillStyle = long ? 'rgba(232, 196, 104, 0.95)' : 'rgba(160, 40, 52, 0.9)';
+      g.beginPath();
+      g.moveTo(-30, 120);
+      g.lineTo(0, long ? 420 : 280);
+      g.lineTo(30, 120);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(40, 24, 10, 0.6)';
+      g.lineWidth = 3;
+      g.stroke();
+      g.rotate(Math.PI / 8);
+    }
+    g.strokeStyle = 'rgba(236, 230, 214, 0.9)';
+    g.lineWidth = 16;
     g.beginPath();
-    g.arc(c, c, c - 14, 0, Math.PI * 2);
+    g.arc(0, 0, 118, 0, Math.PI * 2);
     g.stroke();
+    g.restore();
+  }
+  if (P.border) {
+    // a band of crimson stone round the edge of the eight sides
+    g.save();
+    g.translate(c, c);
+    g.strokeStyle = P.border;
+    g.lineWidth = 30;
+    g.beginPath();
+    for (let k = 0; k <= 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + Math.PI / 8, r = c - 18;
+      if (k) g.lineTo(Math.cos(a) * r, Math.sin(a) * r); else g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.stroke();
+    g.strokeStyle = 'rgba(232, 196, 104, 0.8)';
+    g.lineWidth = 5;
+    g.stroke();
+    g.restore();
   }
   for (let i = 0; i < 4000; i++) {
     g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '60,30,10'},${0.03 + rnd() * 0.05})`;

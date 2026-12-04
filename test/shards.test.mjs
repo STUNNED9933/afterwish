@@ -654,6 +654,7 @@ if (failed) process.exitCode = 1;{
   sv.leave(c1);
   run2(sv, 2);
   check('Party: with the leader offline, the party stays, and the member online acts as leader', sv.parties.has(party0.id) && sv.actingLeader(party0) === back.pid && last(c2b, 'roster').party.leader === back.pid);
+  check('Party (1.21.1): ...as sub-leader, marked so, and told so', last(c2b, 'roster').party.sub === back.pid && inbox.get(c2b).some((m) => m.t === 'chat' && /You are sub-leader until Lead is back/.test(m.text)));
   sv.message(c2b, { t: 'cmd', cmd: { type: 'partyInvite', pid: pidOf(c3) } });
   sv.message(c3, { t: 'cmd', cmd: { type: 'partyAccept', pid: back.pid } });
   check('...who can invite more', party0.keys.size === 3 && sv.players.get(pidOf(c3)).party === party0.id);
@@ -662,6 +663,7 @@ if (failed) process.exitCode = 1;{
   sv.message(c1b, hello('Lead', 'warrior', { who: 'dev-one' }));
   run2(sv, 2);
   check('Party: the leader comes back and leads again', party0.leader === pidOf(c1b) && sv.actingLeader(party0) === pidOf(c1b));
+  check('Party (1.21.1): ...and the sub-leader title goes the moment they are back', !last(c2b, 'roster').party.sub && inbox.get(c2b).some((m) => m.t === 'chat' && /You are no longer sub-leader/.test(m.text)));
   // the leader removes Third, then hands the lead to Pal
   const ev = last(c1b, 'roster').party.everyone;
   const third = ev.find((m) => m.name === 'Third'), pal = ev.find((m) => m.name === 'Pal');

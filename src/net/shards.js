@@ -531,17 +531,24 @@ export class ServerWorld {
     party.members.add(pl.pid);
     party.names.set(pl.key, pl.name);
     party.emptySince = 0;
+    const subBefore = party.leaderKey === pl.key ? this.actingLeader(party) : 0; // (1.21.1) the sub-leader hands the lead back
     if (party.leaderKey === pl.key) party.leader = pl.pid;
-    for (const m of party.members) if (m !== pl.pid) this.send(this.players.get(m).conn, { t: 'chat', text: `${pl.name} is back with the party.` });
+    const subName = subBefore && subBefore !== pl.pid && this.players.get(subBefore) ? this.players.get(subBefore).name : '';
+    for (const m of party.members) if (m !== pl.pid) this.send(this.players.get(m).conn, { t: 'chat', text: `${pl.name} is back with the party.${subName ? ` ${m === subBefore ? 'You are' : `${subName} is`} no longer sub-leader.` : ''}` });
     this.rosterDirty = true;
   }
   partyOffline(pl) {
     const party = this.partyOf(pl);
     if (!party) return;
+    const leadBefore = this.actingLeader(party);
     party.members.delete(pl.pid);
     if (party.leader === pl.pid) party.leader = 0;
     if (!party.members.size) party.emptySince = Date.now();
-    for (const m of party.members) this.send(this.players.get(m).conn, { t: 'chat', text: `${pl.name} went offline (still in the party).` });
+    // (1.21.1) the leader (or the sub-leader) gone: whoever leads now is the sub-leader until the leader is back, and all are told
+    const leadNow = this.actingLeader(party);
+    const sub = leadBefore === pl.pid && leadNow && leadNow !== party.leader ? this.players.get(leadNow) : null;
+    const leadName = party.names.get(party.leaderKey) || 'the leader';
+    for (const m of party.members) this.send(this.players.get(m).conn, { t: 'chat', text: `${pl.name} went offline (still in the party).${sub ? ` ${sub.pid === m ? 'You are' : `${sub.name} is`} sub-leader until ${leadName} is back.` : ''}` });
     this.rosterDirty = true;
   }
   /** Parties nobody has been online in for a day are let go (the server keeps them in memory only). */
@@ -775,7 +782,7 @@ export class ServerWorld {
         return { mid: party.ids.get(k), name: party.names.get(k) || '?', pid: on, lead: k === party.leaderKey, me: k === o.key };
       }) : null;
       const meNow = players.find((x) => x.pid === o.pid);
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), party: party ? { id: party.id, leader: this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
     }
   }
 

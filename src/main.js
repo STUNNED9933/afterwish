@@ -2,7 +2,7 @@
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
-import { CONFIG } from './config.js';
+import { CONFIG, shownLevel } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
 import { threadName } from './sim/loom.js'; // (1.10)
 import { zenithEssencePerKill, World } from './sim/world.js';
@@ -602,9 +602,9 @@ function start(hot = {}) {
       $('title-name').textContent = who || 'you';
       if (document.activeElement !== $('title-hero-name')) $('title-hero-name').value = settings.name || ''; // (1.9.31)
       $('btn-online').textContent = online.level ? `Explore online · ${c.name} level ${online.level}` : `Explore online as ${c.name}`;
-      $('btn-explore-offline').textContent = has ? `Explore offline instead · level ${save.level}` : 'Explore offline instead';
+      $('btn-explore-offline').textContent = has ? `Explore offline instead · level ${shownLevel(save)}` : 'Explore offline instead';
     }
-    $('btn-explore').textContent = has ? `Play offline · ${c.name} level ${save.level}` : `Play offline as ${c.name}`; // (1.9.23) beside Play online
+    $('btn-explore').textContent = has ? `Play offline · ${c.name} level ${shownLevel(save)}` : `Play offline as ${c.name}`; // (1.9.23) beside Play online
     // (1.12.7) the title's Echo Ring button is gone: the Ring is in Haven (since 1.9.23)
     $('btn-transfer').textContent = online ? 'Move offline saves to another browser' : 'Move saves to another browser';
     $('btn-fresh').dataset.armed = '';
@@ -3955,7 +3955,7 @@ function start(hot = {}) {
     if (!settings.name) settings.name = 'Player ' + Math.floor(100 + Math.random() * 900);
     $('mp-name').value = settings.name;
     const c = CLASSES[settings.cls];
-    $('mp-host-desc').textContent = `You play your ${c.name}${save ? ' (level ' + save.level + ')' : ''}; friends bring their own characters. Your browser runs the game for everyone, so keep this tab open.`;
+    $('mp-host-desc').textContent = `You play your ${c.name}${save ? ' (level ' + shownLevel(save) + ')' : ''}; friends bring their own characters. Your browser runs the game for everyone, so keep this tab open.`;
     // (1.9.23) the passcode step says where to get one, or that it's already done
     $('mp-pass-desc').textContent = settings.serverPass ? 'Saved on this computer. Type here only to change it.' : 'Ask whoever invited you. An invite link fills it in for you.';
     $('mp-pass').placeholder = settings.serverPass ? 'Passcode saved' : 'Passcode';
@@ -4207,7 +4207,7 @@ function start(hot = {}) {
       const b = document.createElement('button');
       b.type = 'button';
       const sv = c === settings.cls ? null : net.online ? Online.cachedChars(net.base)[c] : loadSave(c);
-      b.textContent = c === settings.cls ? `${CLASSES[c].name} (now)` : sv ? `${CLASSES[c].name} · ${sv.level}` : `${CLASSES[c].name} · new`;
+      b.textContent = c === settings.cls ? `${CLASSES[c].name} (now)` : sv ? `${CLASSES[c].name} · ${shownLevel(sv)}` : `${CLASSES[c].name} · new`;
       b.disabled = c === settings.cls || switching;
       b.setAttribute('aria-pressed', c === settings.cls ? 'true' : 'false');
       b.addEventListener('click', () => switchServerClass(c));
@@ -4744,7 +4744,7 @@ function start(hot = {}) {
     const out = [];
     for (const c of CLASS_IDS) {
       const sv = loadSave(c);
-      if (sv) out.push(`${CLASSES[c].name} level ${sv.level}${sv.rebirth && sv.rebirth.n ? ` (${sv.rebirth.n} rebirth${sv.rebirth.n === 1 ? '' : 's'})` : ''}`);
+      if (sv) out.push(`${CLASSES[c].name} level ${shownLevel(sv)}${sv.rebirth && sv.rebirth.n ? ` (${sv.rebirth.n} rebirth${sv.rebirth.n === 1 ? '' : 's'})` : ''}`);
     }
     return out;
   }
@@ -5067,7 +5067,10 @@ function start(hot = {}) {
     let partyBox = '';
     if (r.party && r.party.everyone) {
       const lead = r.party.leader === me;
-      partyBox = `<div class="party-box"><h4>Your party <small>${lead ? 'you lead it' : 'stays together through class changes and time offline'}</small></h4><ul>${r.party.everyone.map((m) => `<li class="${m.pid ? 'on' : 'off'}"><b>${esc(m.name)}</b>${m.lead ? ' <span class="lead-tag" title="Party leader">♛ leader</span>' : ''}${m.me ? ' <i>(you)</i>' : ''}<span class="pstat ${m.pid ? 'on' : 'off'}"><span class="dot"></span>${m.pid ? 'Online' : 'Offline'}</span>${lead && !m.me ? `<span class="party-acts"><button type="button" data-act="partyLead" data-mid="${m.mid}" class="ghost tiny" title="Make them the leader">Make leader</button><button type="button" data-act="partyKick" data-mid="${m.mid}" class="ghost tiny warn" title="Remove them from the party">Remove</button></span>` : ''}</li>`).join('')}</ul>${lead ? '<p class="setting-desc">Anyone in the party can invite; you lead, so you can also remove members or hand on the lead.</p>' : '<p class="setting-desc">Anyone in the party can invite. The leader removes members.</p>'}</div>`;
+      // (1.21.1) the leader offline: whoever leads meanwhile is the sub-leader (marked), and hands it back when they return
+      const sub = r.party.sub || 0;
+      const leaderName = (r.party.everyone.find((m) => m.lead) || {}).name || 'the leader';
+      partyBox = `<div class="party-box"><h4>Your party <small>${lead && sub === me ? `you are sub-leader until ${esc(leaderName)} is back` : lead ? 'you lead it' : 'stays together through class changes and time offline'}</small></h4><ul>${r.party.everyone.map((m) => `<li class="${m.pid ? 'on' : 'off'}"><b>${esc(m.name)}</b>${m.lead ? ' <span class="lead-tag" title="Party leader">♛ leader</span>' : ''}${sub && m.pid === sub ? ` <span class="lead-tag sub-tag" title="Leads while ${esc(leaderName)} is offline: can let people in, remove members and hand on the lead; gives it back the moment ${esc(leaderName)} returns">⚑ sub-leader</span>` : ''}${m.me ? ' <i>(you)</i>' : ''}<span class="pstat ${m.pid ? 'on' : 'off'}"><span class="dot"></span>${m.pid ? 'Online' : 'Offline'}</span>${lead && !m.me ? `<span class="party-acts"><button type="button" data-act="partyLead" data-mid="${m.mid}" class="ghost tiny" title="Make them the leader">Make leader</button><button type="button" data-act="partyKick" data-mid="${m.mid}" class="ghost tiny warn" title="Remove them from the party">Remove</button></span>` : ''}</li>`).join('')}</ul>${lead && sub === me ? `<p class="setting-desc">While ${esc(leaderName)} is offline you are sub-leader: you can remove members or hand on the lead. It goes back to them the moment they return.</p>` : lead ? '<p class="setting-desc">Anyone in the party can invite; you lead, so you can also remove members or hand on the lead.</p>' : `<p class="setting-desc">Anyone in the party can invite. The leader removes members${sub ? ` (while ${esc(leaderName)} is offline, the sub-leader does)` : ''}.</p>`}</div>`;
     }
     playersPanel.innerHTML = `<h3>${esc(r.world)} · ${r.players.length} online</h3>${partyBox}<table>${rows.join('')}</table>${top}` +
       `<p class="setting-desc">Haven is shared by everyone here. Out on the road, your party has its own copy of each map: invite friends to fight together. Enter: chat.</p>` +

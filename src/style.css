@@ -2170,6 +2170,7 @@ body.detail .detail-hint .on-d, body.detail-peek .detail-hint .on-d { display: i
 .party-box .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; flex-shrink: 0; }
 .party-box li.on .dot { background: #5ad17a; box-shadow: 0 0 6px rgba(90, 209, 122, 0.6); }
 .party-box .lead-tag { color: var(--gold); font-size: 12px; }
+.party-box .sub-tag { color: #9fd0ff; } /* (1.21.1) */
 .party-box .party-acts { margin-left: auto; display: flex; gap: 4px; }
 .party-box .party-acts .warn { color: #ff9a9a; border-color: rgba(255, 120, 120, 0.4); }
 

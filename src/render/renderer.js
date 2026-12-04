@@ -528,7 +528,13 @@ export class Renderer {
         if (!this.plazaTexs[map.id]) { this.plazaTexs[map.id] = plazaTexture(TS.plaza); this.plazaTexs[map.id].userData.keep = true; }
         ptex = this.plazaTexs[map.id];
       }
-      const plaza = new THREE.Mesh(new THREE.CircleGeometry(9.5, 56).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.95 }));
+      // (1.21.1) each town its own square: Haven's round cobbles, the Wishkeep's eight-sided courtyard, Sunmere's market place
+      const P = TS && TS.plaza;
+      const shape = P && P.shape, size = (P && P.size) || 9.5;
+      const pgeo = shape === 'square' ? new THREE.PlaneGeometry(size * 2, size * 2).rotateX(-Math.PI / 2)
+        : shape === 'octagon' ? new THREE.CircleGeometry(size, 8, Math.PI / 8).rotateX(-Math.PI / 2)
+        : new THREE.CircleGeometry(9.5, 56).rotateX(-Math.PI / 2);
+      const plaza = new THREE.Mesh(pgeo, new THREE.MeshStandardMaterial({ map: ptex, roughness: shape === 'octagon' ? 0.8 : 0.95 }));
       plaza.position.y = 0.03;
       plaza.receiveShadow = true;
       g.add(plaza);
@@ -606,6 +612,11 @@ export class Renderer {
         (this.mapNpcs = this.mapNpcs || []).push(npc);
         npc.position.set(o.x, 0, o.z);
         npc.rotation.y = Math.atan2(-o.x, -o.z); // face the middle of the plaza
+        if (map.wishkeep) {
+          // (1.21.1) the keep's settlers stand in pairs, talking: each faces the other
+          const mate = map.obstacles.filter((n) => n.kind === 'npc' && n !== o).sort((a, b) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(b.x - o.x, b.z - o.z))[0];
+          if (mate && Math.hypot(mate.x - o.x, mate.z - o.z) < 3) npc.rotation.y = Math.atan2(mate.x - o.x, mate.z - o.z);
+        }
         g.add(npc);
         // Haven's people, rigged (0.44): they idle, look about, and greet you when you come near.
         const ps = PEOPLE[o.id];

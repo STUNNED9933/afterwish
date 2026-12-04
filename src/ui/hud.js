@@ -1820,7 +1820,7 @@ export class Hud {
     if (world.mode === 'explore' && tagMode !== 'off' && !me.dead && renderer.heroGroup) {
       // (1.12.10) your own, so you see what others see over you; (1.21) always now: your rank is worth seeing
       const g = renderer.heroGroup();
-      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: me.level, title: titleOf(me) || undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls });
+      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: world.shownLevel ? world.shownLevel(me) : me.level, title: titleOf(me) || undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls });
     }
     const bossNear = list.length > 0 && world.enemies.some((e) => e.def.boss && !e.dead && Math.hypot(e.x - me.x, e.z - me.z) < 30);
     document.body.classList.toggle('tags-bossing', bossNear);

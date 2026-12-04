@@ -712,7 +712,9 @@ export const SETTLERS = {
 };
 export const SETTLER_IDS = Object.keys(SETTLERS);
 /** Where each settler stands round the plaza (the same spots every time). */
-export const SETTLER_SPOTS = { ysolde: [-2.6, 3.4], maren: [3.6, 4.6], bastian: [-5.6, -1.6], liesl: [5.8, -0.4], corwin: [-3.2, -5.2], hesper: [2.2, -6.0] };
+// (1.21.1) in pairs, talking, at the courtyard's edges (by the Wishes, by the west fire, by the north fire), not in a ring
+// round the Hearth as Haven's people stand round its well: the middle is an open courtyard
+export const SETTLER_SPOTS = { ysolde: [6.4, 3.6], maren: [7.2, 1.4], bastian: [-6.6, -3.0], liesl: [-7.4, -0.9], corwin: [-1.3, -7.3], hesper: [1.3, -7.1] };
 
 /** What each kind of wish sounds like, in its settler's mouth ({map}, {boss}, {n}, {what}). */
 export const WISH_LINES = {

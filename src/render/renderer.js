@@ -1360,9 +1360,10 @@ export class Renderer {
     return job;
   }
 
-  /** (1.9.14) Start loading a class's outfit models (the emote wheel is open: one may be picked). */
-  prefetchLooks(cls) {
-    for (const g of ['m', 'f']) if (RIGGED[`hero_keep_${cls}_${g}`]) loadRigged(`hero_keep_${cls}_${g}`).catch(() => {});
+  /** (1.9.14) Start loading a class's outfit models (the emote wheel is open: one may be picked). (1.21.3) No Sworn now: the subclass's earned look. */
+  prefetchLooks(cls, spec) {
+    void cls;
+    if (spec && RIGGED[`hero_spec_${spec}_u`]) loadRigged(`hero_spec_${spec}_u`).catch(() => {});
   }
 
   /** Swap the hero model when a different class is played. */
@@ -2301,6 +2302,69 @@ export class Renderer {
    * behind them at the waist as they move, tapering and fading towards its tail, with now and then a drifting mote; at
    * rest it fades away and two small lights circle slowly about them. (It replaced 1.19.1's footprint sigils.)
    */
+  /**
+   * (1.21.3) The Sharpshooter's dragon guard, while it is up: a little golden dragon flying round her, its body following
+   * its head through the air. A handful of small shared shapes; nothing lit.
+   */
+  guardDragon(key, x, z, on, dt) {
+    this.guardDragons = this.guardDragons || new Map();
+    let D = this.guardDragons.get(key);
+    if (!on) {
+      if (D) { D.g.visible = false; D.on = false; }
+      return;
+    }
+    if (!D) {
+      if (!this.dragonParts) {
+        const gold = new THREE.MeshBasicMaterial({ color: 0xffd25a });
+        const deep = new THREE.MeshBasicMaterial({ color: 0xffa62a });
+        const glowMap = this.glowTex();
+        this.dragonParts = {
+          seg: new THREE.SphereGeometry(1, 8, 6), head: new THREE.ConeGeometry(0.13, 0.36, 6).rotateX(Math.PI / 2),
+          horn: new THREE.ConeGeometry(0.03, 0.16, 4), wing: new THREE.PlaneGeometry(0.46, 0.22), gold, deep,
+          wingMat: new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.75, side: THREE.DoubleSide }),
+          glow: new THREE.SpriteMaterial({ map: glowMap, color: 0xffcf5a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
+        };
+        for (const k of ['seg', 'head', 'horn', 'wing']) this.dragonParts[k].userData.keep = true;
+      }
+      const P = this.dragonParts, g = new THREE.Group();
+      const segs = [];
+      for (let i = 0; i < 14; i++) {
+        const m = new THREE.Mesh(P.seg, i % 3 === 1 ? P.deep : P.gold);
+        const r = 0.11 * (1 - i / 16); // (a body you can see from the camera, tapering to the tail)
+        m.scale.setScalar(r);
+        g.add(m);
+        segs.push(m);
+      }
+      const head = new THREE.Group();
+      head.add(new THREE.Mesh(P.head, P.gold));
+      for (const sx of [-1, 1]) { const h = new THREE.Mesh(P.horn, P.deep); h.position.set(sx * 0.055, 0.07, -0.11); h.rotation.x = -0.9; head.add(h); }
+      const wings = [];
+      for (const sx of [-1, 1]) { const w = new THREE.Mesh(P.wing, P.wingMat); w.position.set(sx * 0.24, 0.03, -0.12); head.add(w); wings.push(w); }
+      g.add(head);
+      if (P.glow.map) { const sp = new THREE.Sprite(P.glow); sp.scale.setScalar(1.3); head.add(sp); }
+      this.scene.add(g);
+      D = { g, segs, head, wings, t: Math.random() * 6, trail: [], on: false };
+      this.guardDragons.set(key, D);
+    }
+    if (!D.on) { D.on = true; D.g.visible = true; D.trail.length = 0; }
+    D.t += dt;
+    const base = heightAt(x, z);
+    // its head: round her, rising and falling, a little faster at times
+    const a = D.t * 1.7, r = 1.15 + 0.15 * Math.sin(D.t * 1.3);
+    const hx = x + Math.cos(a) * r, hz = z + Math.sin(a) * r, hy = base + 1.25 + 0.28 * Math.sin(D.t * 2.6);
+    D.trail.unshift([hx, hy, hz]);
+    if (D.trail.length > 60) D.trail.length = 60;
+    const at = (k) => D.trail[Math.min(D.trail.length - 1, k)];
+    D.head.position.set(hx, hy, hz);
+    const nx = at(2);
+    D.head.lookAt(hx + (hx - nx[0]), hy + (hy - nx[1]), hz + (hz - nx[2]));
+    for (let i = 0; i < D.segs.length; i++) { const q = at(3 + i * 3); D.segs[i].position.set(q[0], q[1], q[2]); }
+    if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = 0.15; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.14, life: 0.6, speed: 0.1 }); } // a glint of gold behind it
+    const flap = Math.sin(D.t * 14) * 0.7;
+    D.wings[0].rotation.z = 0.3 + flap;
+    D.wings[1].rotation.z = -0.3 - flap;
+  }
+
   eternalTrail(key, x, z, on, dt, look = null) {
     // (1.21) look: a rank's trail instead ({ head, tail: [r, g, b], width, life, mote: [colour, colour2], every, rest: lights
     // circling at rest, prism: its colour turns through the rainbow}); none: the Eternal's white-gold
@@ -3013,6 +3077,13 @@ export class Renderer {
       case 'wardBreak':
         this.burst(ev.x, 1.3, ev.z, { count: 16, color: 0xaadcff, speed: 7, up: 3, life: 0.4 });
         break;
+      case 'dragonGuard':
+        // (1.21.3) the dragon takes the blow: a burst of gold and a ring where it caught it
+        this.burst(ev.x, 1.3, ev.z, { count: 28, color: 0xffd25a, speed: 8, up: 4, life: 0.6 });
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: 0xffcf5a, from: 0.6, to: 3.2, dur: 0.45, opacity: 0.95 });
+        break;
+      case 'dragonGuardBack':
+        this.burst(ev.x, 1.4, ev.z, { count: 12, color: 0xffe08a, speed: 2.5, up: 2.5, life: 0.6 }); // (1.21.3) back
       case 'veil':
         // Veilstep: a swirl of violet as you come out of it.
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.4, color: 0xb07cff, from: 0.5, to: 2.4, dur: 0.35, opacity: 0.9 });
@@ -4100,6 +4171,7 @@ export class Renderer {
     const trTried = this.tried('rankTrail'); // (a rank's id: any trail can be tried on, as other looks can)
     const myRankTrail = trTried !== undefined ? (trTried ? rankTrailLook(RANK_BY_ID[trTried]) : null) : p.rankTrail && !p.plain && this.rankFor ? rankTrailLook(rankOf(this.rankFor('me').ess)) : null;
     this.eternalTrail('me', x, z, !!myRankTrail || (this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(p)), dt, myRankTrail);
+    this.guardDragon('me', x, z, p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, dt); // (1.21.3) her dragon guard, up
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
     this.syncMantle(h, (this.tried('regalia') !== undefined ? !!this.tried('regalia') : !!p.regalia && !p.plain) && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
@@ -5208,10 +5280,11 @@ export class Renderer {
     const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
     const outfit = this.tried('outfit') !== undefined ? this.tried('outfit') : (!world.player.plain && outfitShown(world.player)) || null; // (1.9.14); (1.20.1) an earned look only while earned; (1.10) not while plain, or tried on
     const form = (!seraph && world.player.form && world.player.form.id) || null; // (1.14) a bossing form: its own model
-    if (world.player.spec && this.formReady !== world.player.spec && RIGGED[`hero_form_${world.player.spec}`]) {
-      // ready before it is needed, with its weapon, so the change is instant
-      this.formReady = world.player.spec;
-      const fid = `hero_form_${world.player.spec}`;
+    const formKey = `${world.player.spec}|${outfit === 'u' ? 'u' : ''}`;
+    if (world.player.spec && this.formReady !== formKey && RIGGED[`hero_form_${world.player.spec}`]) {
+      // ready before it is needed, with its weapon, so the change is instant (1.21.3: the earned look's own, if it has one)
+      this.formReady = formKey;
+      const fid = outfit === 'u' && RIGGED[`hero_form_${world.player.spec}_u`] ? `hero_form_${world.player.spec}_u` : `hero_form_${world.player.spec}`;
       loadRigged(fid).catch(() => {});
       loadWeapon(world.cls, RIGGED[fid].weaponScale || 1, RIGGED[fid].weaponLook || null).catch(() => {});
     }
@@ -5931,6 +6004,7 @@ export class Renderer {
         g.position.set(x, hov - (sera || a.leap ? 0 : this.wade(a.pid, x, z, dt, !!a.moving)), z); // (1.9.22) wading
         const theirRankTrail = !a.troop && !sera && this.trailFor && this.trailFor(a.pid) && this.rankFor ? rankTrailLook(rankOf(this.rankFor(a.pid).ess)) : null; // (1.21)
         this.eternalTrail(a.pid, x, z, !!theirRankTrail || (!!a.eform && !a.troop && !sera), dt, theirRankTrail); // (1.19) their Eternal trail; (1.21) or their rank's
+        this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop && !sera, dt); // (1.21.3)
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         let move = an.move;
         let moveDur = 0;

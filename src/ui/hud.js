@@ -723,11 +723,12 @@ export class Hud {
       const sb = $('surge-bar');
       if (sb && surge !== sb.classList.contains('shown')) { sb.classList.toggle('hidden', !surge); sb.classList.toggle('shown', surge); this.sizeLimitBar(); }
       if (sb && surge) {
+        // (1.21.3) filled by your damage: one foe's whole health of it (no longer a timer)
         const Q = EVENTS.quick, left = Math.max(0, (p.surgeAt || 0) - (world.time || 0));
-        const k = Math.max(0, Math.min(1, 1 - left / Q.surgeCd));
+        const k = Math.max(0, Math.min(1, p.surgeFill ?? 1)) * (left > 0 ? Math.max(0, 1 - left / Q.surgeCd) : 1);
         sb.style.setProperty('--gauge', k.toFixed(3));
         sb.classList.toggle('ready', k >= 1);
-        const txt = k >= 1 ? 'Ready · hold' : `${left.toFixed(1)} s`;
+        const txt = k >= 1 ? 'Ready · V' : `${Math.floor(k * 100)}% · deal damage`;
         if (sb.dataset.t !== txt) { sb.dataset.t = txt; sb.querySelector('.lb-val').textContent = txt; }
       }
     }

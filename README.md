@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Looks that fit, a Sharpshooter who can hold her own, a surge you earn (1.21.3)
+
+- **Your own place on the board:** under the top ten, always, a row set apart with a border: your place on that class's board (and of how many), your rank, your best and the boss.
+- **The Sworn outfits are gone.** Each subclass has looks made for it instead. A save wearing one wears its own look again (the Sworn models are kept, for people of the world to come).
+- **The Berserker** is a youth now, the one his bossing form grows from; the grown man (1.19's model) is his earned look, **Grown** (beat all four of Caelum's Granted), with a bossing form of his own: horned, ember-cracked, spiked. His axe's handle is thinner.
+- **The Reaper** is a wraith shrouded in shadow, and **the Shadow** living darkness, lean and faceless (the armoured ones are kept in the archive). The Assassin's two blades face each other.
+- **The Frostbinder** has padded sleeves (a bent elbow keeps its shape), and **the Frostblade** a hip-length jacket with her legs clear. Fixed: the Frostblade and the Reaper slid along without walking (each asked for a run its model did not have).
+- **Sharpshooter:** every Wyrmshot that strikes renews Dragonsight in full; a draw still held when it runs out keeps it until you let go. Perfect is now ten times a tap a stage (50 times at the fifth), early or late five. And a **dragon guard**: a little golden dragon flies round her and takes whole one blow that would fell her or take a fifth of her life or more (Doom too). It comes back 10 seconds after she was last hit, or at once as she breaks one of a hundred-bar boss's bars (Caelum's Granted, Nightmare bosses).
+- **The surge (V in a Breach or at a Shrine)** fills with your damage now, not by itself: one foe's whole health of it (one bar of a foe of many) and V cuts again.
+- **Fixed:** trying something on, then wearing it or another, left "Stop trying" showing: wearing in a category ends the trying-on there.
+
 ### Bots of every rank, Esc, one trail (1.21.2)
 
 - **The board's bots span the ranks now**, two of each from Bronze Third Rate up to the middle of Diamond Ultimate Peak (5,000,000), on every class, whatever the real players there have done; they still improve slowly (never past 6,000,000). They hold places as anyone does, a Champion's too: take it from them. Below the top ten, your own place shows at the foot of the board.

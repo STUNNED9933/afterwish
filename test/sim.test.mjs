@@ -2721,10 +2721,12 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Doom: on tier III a boss casts it about 8 seconds into the fight, under your feet', cast3 && Math.abs(t / 60 - DOOM.first) < 0.2 && Math.hypot(cast3.x - t3.p.x, cast3.z - t3.p.z) < 0.5 && Math.abs(cast3.pct - 0.35) < 1e-9, cast3 && `${(t / 60).toFixed(2)}s ${cast3.pct}`);
     const hp0 = t3.p.hp;
     t3.p.stats.armor = 1e6;
+    t3.p.dguard = false; t3.p.dguardT = 1e9; // (1.21.3) her dragon guard would take it whole: this is Doom itself
     for (let i = 0; i < 110; i++) { t3.w.command({ type: 'stop' }); t3.w.runCommands(); t3.w.step(CONFIG.TICK); }
     check('Doom: takes 35% of your max health on tier III, whatever your armor', Math.abs(hp0 - t3.p.hp - Math.round(t3.p.stats.maxHp * 0.35)) <= t3.p.stats.maxHp * 0.02, `${Math.round(hp0 - t3.p.hp)} of ${t3.p.stats.maxHp}`);
     const t3b = mk(3);
     t3b.p.parryT = 99; t3b.p.parryAge = 0;
+    t3b.p.dguard = false; t3b.p.dguardT = 1e9; // (1.21.3) (her dragon guard would take it: this is the parry)
     t3b.w.castDoom(t3b.b, t3b.w.heroes[0], 0.35, false);
     const hpb = t3b.p.hp;
     for (let i = 0; i < 110; i++) { t3b.p.parryT = 99; t3b.w.step(CONFIG.TICK); }
@@ -4972,6 +4974,53 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const late = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
     check('Wyrmshot (1.16.24): let go between stages, it says how late (and it is not Perfect)', late && !late.perfect && late.timing === 'late' && late.off > 0.2, late && `${late.timing} ${late.off}`);
     check('Dragonsight (1.16.18): every 3 fully drawn shots that strike renew it in full', renewed >= 1 && p.form && p.form.t > 10, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
+    // (1.21.3) Perfect is ten times a tap a stage, not five: twice an early or late shot at the same stage
+    const draw1 = (secs) => {
+      for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
+      e.gazeT = 0; e.gazeN = 0; p.kindle = null; p.cd.r = 0; p.castLock = 0; w.events.length = 0;
+      const h = e.hp;
+      w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
+      for (let t = 0; t < secs; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
+      w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
+      return { d: h - e.hp, ev: w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot') };
+    };
+    const pf = draw1(1.1), lt = draw1(1.6);
+    const ratio = pf.d / lt.d;
+    check('Wyrmshot (1.21.3): Perfect is ten times a tap a stage (twice an early or late shot at the same stage)', pf.ev && pf.ev.perfect && pf.ev.stage === 1 && lt.ev && !lt.ev.perfect && lt.ev.stage === 1 && ratio > 1.8 && ratio < 2.2, ratio.toFixed(2));
+    // (1.21.3) a draw held past Dragonsight's end keeps it until the shot is loosed; one that strikes renews it in full
+    p.form.t = 0.4; p.cd.r = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
+    for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
+    const kept = !!p.form && p.form.t <= 0;
+    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
+    check('Dragonsight (1.21.3): a draw held past its end keeps it; the shot strikes, and it is renewed in full', kept && !!p.form && p.form.t >= 11.9, `${kept} ${p.form && p.form.t}`);
+    // ...and a held-over shot that strikes nothing lets it go
+    p.form.t = 0.4; p.cd.r = 0; p.castLock = 0;
+    const away = { x: p.x - 30, z: p.z - 30 };
+    w.command({ type: 'cast', slot: 'r', x: away.x, z: away.z, hold: true }); w.runCommands();
+    for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: away.x, z: away.z }); w.step(CONFIG.TICK); }
+    w.command({ type: 'castUp', slot: 'r' }); w.runCommands(); w.step(CONFIG.TICK);
+    check('Dragonsight (1.21.3): ...one that strikes nothing lets it go', !p.form);
+    // (1.21.3) her dragon guard: a big blow taken whole, a small one not; back 10 s after the last hit, or as a bar breaks
+    p.hp = p.stats.maxHp; p.dguard = true;
+    const small = p.stats.maxHp * 0.1;
+    w.takeDamage(small, null);
+    const tookSmall = p.hp < p.stats.maxHp && p.dguard === true;
+    const hpB = p.hp;
+    w.takeDamage(p.stats.maxHp * 0.5, null);
+    const blocked = p.hp === hpB && p.dguard === false;
+    w.takeDamage(p.stats.maxHp * 0.5, null);
+    const second = p.hp < hpB;
+    p.hp = p.stats.maxHp;
+    for (let t = 0; t < 9; t += CONFIG.TICK) w.step(CONFIG.TICK);
+    const notYet = p.dguard === false;
+    for (let t = 0; t < 1.3; t += CONFIG.TICK) w.step(CONFIG.TICK);
+    check('Dragon guard (1.21.3): a blow of a fifth of her life or more is taken whole (a smaller one is not); one at a time; back 10 seconds after the last hit', tookSmall && blocked && second && notYet && p.dguard === true, `${tookSmall} ${blocked} ${second} ${notYet} ${p.dguard}`);
+    p.dguard = false; p.dguardT = 10;
+    e.bars = 100; e.hp = e.maxHp * 0.505;
+    w.hitEnemy(e, e.maxHp * 0.01, { source: 'basic' });
+    check('Dragon guard (1.21.3): ...or at once as she breaks one of a hundred-bar boss\'s bars', p.dguard === true);
+    e.bars = 0;
   }
   check('Caelum (0.70): every map half as tough again and 20% harder-hitting', CL.hard.hp === 1.5 && CL.hard.dmg === 1.2);
 }
@@ -7842,10 +7891,16 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w = new World({ seed: 15, mode: 'explore', cls: 'mage' });
   const p = w.player;
   w.step(CONFIG.TICK);
+  // (1.21.3) the Sworn outfits are gone: a save wearing one wears its own look again; an earned look is kept
   w.command({ type: 'outfit', id: 'f' }); w.step(CONFIG.TICK);
+  const sworn = p.outfit;
+  const oldSave = JSON.parse(JSON.stringify(w.toSave())); oldSave.outfit = 'f';
+  const migrated = new World({ seed: 1, mode: 'explore', cls: 'mage', save: oldSave }).player.outfit;
+  p.spec = 'berserker'; p.bossKills = { ianitor: 1, arbiter: 1, desiderium: 1, fiat: 1 };
+  w.command({ type: 'outfit', id: 'u' }); w.step(CONFIG.TICK);
   const kept = new World({ seed: 1, mode: 'explore', cls: 'mage', save: JSON.parse(JSON.stringify(w.toSave())) }).player.outfit;
   w.command({ type: 'outfit', id: 'nonsense' }); w.step(CONFIG.TICK);
-  check('Outfits (1.9.14): a look is picked, kept in the save, and only the real ones are allowed', kept === 'f' && p.outfit === null);
+  check('Outfits (1.9.14; 1.21.3): no Sworn (a save in one wears its own look); an earned look is kept in the save; only real ones are allowed', sworn === null && migrated === null && kept === 'u' && p.outfit === null, `${sworn} ${migrated} ${kept}`);
 }
 // (1.9.15) Fellowship
 {
@@ -8057,14 +8112,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w = new World({ seed: 21, mode: 'explore', cls: 'warrior', save: gp('warrior', 100, 6) });
   w.addHero(2, { save: gp('mage', 100, 6), name: 'B' });
   const p = w.player;
-  p.glows = ['ember']; p.glow = 'ember'; p.wishkin = true; p.pet = 'wisp'; p.outfit = 'f'; p.tierMax = 5; p.title = 'afterwish';
+  p.glows = ['ember']; p.glow = 'ember'; p.wishkin = true; p.pet = 'wisp'; p.spec = 'assassin'; p.nightmareKills = { ...(p.nightmareKills || {}), seneschal: 1 }; p.outfit = 'u'; p.tierMax = 5; p.title = 'afterwish';
   const seen = () => w.as(w.heroByPid(2), () => w.allies().find((a) => a.pid === 0));
   const before = seen();
   w.command({ type: 'lookPlain', on: true }); w.runCommands();
   const after = seen();
-  check('Cosmetics (1.10): looking plain takes off glow, outfit, companion and title, as others see you', before.glow === 'ember' && before.pet === 'wisp' && before.outfit === 'f' && !after.glow && !after.pet && !after.outfit && !after.title && after.champOff && !companionOf(p) && !titleOf(p));
+  check('Cosmetics (1.10): looking plain takes off glow, outfit, companion and title, as others see you', before.glow === 'ember' && before.pet === 'wisp' && before.outfit === 'u' && !after.glow && !after.pet && !after.outfit && !after.title && after.champOff && !companionOf(p) && !titleOf(p));
   w.command({ type: 'lookPlain', on: false }); w.runCommands();
-  check('...and turning it off puts every choice back', seen().glow === 'ember' && seen().pet === 'wisp' && p.outfit === 'f');
+  check('...and turning it off puts every choice back', seen().glow === 'ember' && seen().pet === 'wisp' && p.outfit === 'u');
   w.command({ type: 'champLook', on: false }); w.runCommands();
   const back = new World({ seed: 22, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
   check('...the Champion\'s look can be turned off by itself, and that is saved', back.player.champOff === true && !back.player.plain && seen().champOff === true);
@@ -8275,6 +8330,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     p.x = ev.x + 1; p.z = ev.z; p.idleT = 0;
     if (steps % 60 === 0 && ev.state === 'fight' && w.enemies.some((e) => !e.dead && e.state !== 'spawn' && Math.hypot(e.x - p.x, e.z - p.z) < 13)) {
       w.events.length = 0;
+      p.surgeFill = 1; // (1.21.3) filled by damage now: this is about the cooldown's rounding
       w.command({ type: 'limit' }); w.runCommands();
       presses++;
       if (w.events.some((e) => e.type === 'limitStart')) cut++;
@@ -8718,5 +8774,47 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'eternalForm', on: true }); w.step(CONFIG.TICK);
   const b = !p.rankTrail && !p.eformOff;
   check('Trails (1.21.2): only one worn at a time (wearing one takes the other off)', a && b);
+}
+{
+  // (1.21.3) the Berserker: a youth by default, the grown man earned from all four of Caelum's Granted, each with their own bossing form
+  const R = await import('../src/render/rigged.js').catch(() => null);
+  const CO = await import('../src/sim/cosmetics.js');
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior' });
+  const p = w.player;
+  p.spec = 'berserker'; p.bossKills = { ianitor: 1, arbiter: 1, desiderium: 1 };
+  w.lookCheck(p);
+  const before = CO.specLookOk(p);
+  p.bossKills.fiat = 1;
+  w.lookCheck(p); w.lookCheck(p);
+  const ev = w.events.filter((e) => e.type === 'specLookEarned').map((e) => e.spec);
+  check('Berserker (1.21.3): Grown is earned once all four of Caelum\'s Granted have fallen, and announced once', !before && CO.specLookOk(p) && ev.join() === 'berserker', ev.join());
+  if (R) {
+    const { heroLook, RIGGED } = R;
+    check('Berserker (1.21.3): the youth and his bossing form; the grown man and his', heroLook('warrior', 'berserker') === 'spec_berserker' && RIGGED.hero_spec_berserker.url.includes('teen') && heroLook('warrior', 'berserker', false, null, 'berserker') === 'form_berserker' && heroLook('warrior', 'berserker', false, 'u') === 'spec_berserker_u' && heroLook('warrior', 'berserker', false, 'u', 'berserker') === 'form_berserker_u' && heroLook('rogue', 'assassin', false, 'u', 'assassin') === 'form_assassin');
+    check('Frostblade (1.21.3): she runs on the mage\'s run (her model has no warrior run)', RIGGED.hero_form_frostbinder.run === 'mag_run');
+  }
+}
+{
+  // (1.21.3) in an event, the surge (V) fills with your damage (one foe's whole health of it), not with time
+  const w = new World({ seed: 21, mode: 'explore', cls: 'warrior' });
+  const p = w.player;
+  w.loadMap('greenwood', 'town'); w.step(CONFIG.TICK);
+  for (const o of w.enemies) o.dead = true;
+  const mk = (dx) => { const o = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z; o.state = 'recover'; o.t = 1e9; o.hp = o.maxHp = 1000; return o; };
+  const a = mk(3), b = mk(4);
+  w.happening = { state: 'fight', kind: 'breach', x: p.x, z: p.z, r: 8 };
+  const on = w.surgeOn(p);
+  w.eventSurge();
+  const first = p.surgeFill === 0;
+  w.time += 3; // (time passing, the event's foes left alone)
+  const timeAlone = p.surgeFill === 0;
+  const c = mk(3), d2 = mk(4);
+  w.eventSurge();
+  const refused = !c.dead && w.events.some((ev) => ev.type === 'surgeEmpty');
+  w.hitEnemy(c, 600, { source: 'basic', raw: true });
+  const half = p.surgeFill;
+  w.hitEnemy(d2, 500, { source: 'basic', raw: true });
+  check('Surge (1.21.3): ready at first; then time alone does not fill it, your damage does: one foe\'s whole health of it, and V cuts again', on && first && timeAlone && refused && half > 0.55 && half < 0.65 && p.surgeFill >= 1, `${on} ${first} ${timeAlone} ${refused} ${half}`);
+  void a; void b;
 }
 process.exit(failed ? 1 : 0);

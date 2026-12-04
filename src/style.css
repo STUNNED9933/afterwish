@@ -2575,4 +2575,6 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 @keyframes csNew { 50% { transform: scale(1.12); } }
 #btn-gear.cos-new, #town-gear.cos-new, #tab-cos.cos-new { position: relative; }
 #btn-gear.cos-new::after, #town-gear.cos-new::after, #tab-cos.cos-new::after { content: '✿'; position: absolute; top: -8px; right: -6px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: #241a00; background: linear-gradient(180deg, #ffe58a, #ffbf3a); box-shadow: 0 0 10px rgba(255, 200, 70, 0.8); animation: csNew 1.6s ease-in-out infinite; }
-.nm-rows .nm-gap { text-align: center; color: var(--muted, #9aa4b8); background: none !important; border: 0 !important; padding: 0 !important; min-height: 0; } /* (1.21.2) */
+.nm-rows.nm-mine-row { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255, 220, 140, 0.35); } /* (1.21.3) your own row, set apart */
+.nm-rows.nm-mine-row li { border: 2px solid rgba(255, 214, 110, 0.85) !important; box-shadow: 0 0 14px rgba(255, 200, 90, 0.25); }
+.nm-rows.nm-mine-row b i { font-style: normal; font-weight: 500; font-size: 11px; color: #ffe08a; margin-left: 6px; }

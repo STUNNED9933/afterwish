@@ -47,7 +47,7 @@ import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KIN
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
 import { WELL, CREDITS, MOMENTS, STORY_SO_FAR } from './sim/story.js';
-import { GLOWS } from './sim/cosmetics.js';
+import { GLOWS, SPEC_LOOKS, specLookOk } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
@@ -2588,10 +2588,10 @@ function start(hot = {}) {
         const mine = myName && r.name === myName && cls === world.cls;
         return `<li class="${champ ? 'champ champ' + (i + 1) : ''}${mine ? ' me' : ''}"><span class="nm-place">${champ ? '♛' : i + 1}</span><b>${esc(r.name)}</b>${rankBadge(r.best != null ? r.best : r.ess)}<em>${fmtEss(r.ess)} Essence</em><small>${esc(r.boss || '')}</small></li>`; // (1.21) each with their rank
       }).join('');
-      // (1.21.2) below the top ten: your own place, after a gap
-      const meRow = cls === world.cls && net && net.roster && net.roster.nmMe;
-      if (meRow && meRow.place > rows.length) html += `<li class="nm-gap">⋯</li><li class="me"><span class="nm-place">${meRow.place}</span><b>${esc(myName || 'You')}</b>${rankBadge(meRow.best != null ? meRow.best : meRow.ess)}<em>${fmtEss(meRow.ess)} Essence</em><small>${esc(meRow.boss || '')}</small></li>`;
       html += '</ol>';
+      // (1.21.3) under the top ten, always: your own row, set apart with a border (your place on this class's board)
+      const meRow = net && net.roster && ((net.roster.nmMine || {})[cls] || (cls === world.cls && net.roster.nmMe));
+      if (meRow) html += `<ol class="nm-rows nm-mine-row"><li class="me${meRow.place <= NM_CHAMPIONS ? ' champ champ' + meRow.place : ''}"><span class="nm-place">${meRow.place}</span><b>${esc(myName || 'You')} <i>you · ${meRow.place} of ${meRow.of}</i></b>${rankBadge(meRow.best != null ? meRow.best : meRow.ess)}<em>${fmtEss(meRow.ess)} Essence</em><small>${esc(meRow.boss || '')}</small></li></ol>`;
     }
     // (1.21) your rank, the next one and how far; who is just above you on this board
     {
@@ -5569,7 +5569,7 @@ function start(hot = {}) {
     el.classList.toggle('hidden', !open);
     if (!open) return;
     const p = world.player;
-    renderer.prefetchLooks(world.cls); // (1.9.14) so a new look is ready when picked
+    renderer.prefetchLooks(world.cls, world.player.spec); // (1.9.14) so a new look is ready when picked
     const em = WHEEL_EMOTES.map((E, i) => `<button type="button" class="ew-emote" data-emote="${E.id}"${E.next ? ' title="Press it again while dancing for another dance"' : ''}>${E.key ? `<kbd>${E.key}</kbd> ` : i < 10 ? `<kbd>${(i + 1) % 10}</kbd> ` : ''}${E.name}</button>`).join('')
       + (festivalOn(Date.now(), festForce) ? '<button type="button" class="ew-emote ew-snow" data-snow="1">Snowball ❄</button>' : ''); // (1.9.18)
     const mine = (id) => hasSticker(p, id);
@@ -5586,7 +5586,8 @@ function start(hot = {}) {
       return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.title === T.id && own ? ' on' : ''}" data-title="${T.id}" title="${own ? T.name : `${T.name}: ${T.how}`}">${T.name}</button>`;
     }).join('');
     // (1.9.14) outfits: the original look, or a Keep sworn's (a man's or a woman's)
-    const looks = [[null, 'Original'], ['m', 'Sworn (man)'], ['f', 'Sworn (woman)']].map(([id, name]) => `<button type="button" class="ew-title${(p.outfit || null) === id ? ' on' : ''}" data-outfit="${id || ''}">${name}</button>`).join('');
+    const SLw = SPEC_LOOKS[p.spec]; // (1.21.3) no Sworn: your own look, and your subclass's earned one once it is yours
+    const looks = [[null, SLw ? SLw.base : 'Original'], ...(SLw && specLookOk(p) ? [['u', SLw.name]] : [])].map(([id, name]) => `<button type="button" class="ew-title${(p.outfit || null) === id ? ' on' : ''}" data-outfit="${id || ''}">${name}</button>`).join('');
     // (1.9.8) companions, the same way
     const pets = `<button type="button" class="ew-title${p.pet ? '' : ' on'}" data-pet="">None</button>` + COMPANIONS.map((C) => {
       const own = !!p.wishkin && C.ok(p); // (1.20)
@@ -6692,6 +6693,12 @@ function start(hot = {}) {
         sfx.impact();
         hud.screenFlash(ev.quick ? 0.15 : 0.6); // (1.9.47) the surge: lighter, it comes every second
         break;
+      case 'surgeEmpty': // (1.21.3)
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) hud.hint(`The surge is ${ev.fill || 0}% full: your damage fills it (one foe's whole health of it).`, 2.5);
+        break;
+      case 'surgeReady':
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) sfx.heal && sfx.heal(true);
+        break;
       case 'limitEmpty':
         hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Dimension Step: nothing close enough to step to.', 3);
         break;
@@ -7151,9 +7158,10 @@ function start(hot = {}) {
       case 'formRenew': // (1.16.16) Dragonsight renewed by its dragons
         if (!ev.ally) { hud.float(renderer, ev.x, 3.4, ev.z, 'Dragonsight renewed', 'word perfect'); sfx.ping && sfx.ping(); }
         break;
-      case 'specLookEarned': { // (1.20.1)
-        const nm = ev.spec === 'assassin' ? 'Assassin' : ev.spec === 'shadowdancer' ? 'Shadowdancer' : ev.spec;
-        hud.banner(`${nm}: ${ev.name}`, `A new look for the ${nm}, the face behind the mask. Wear it from your Inventory's Cosmetics tab, under Outfit.`);
+      case 'specLookEarned': { // (1.20.1); (1.21.3) any subclass's
+        const nm = { assassin: 'Assassin', shadowdancer: 'Shadowdancer', berserker: 'Berserker' }[ev.spec] || ev.spec;
+        hud.banner(`${nm}: ${ev.name}`, `A new look for the ${nm}${ev.spec === 'berserker' ? ': the youth grown, with a bossing form of his own' : ', the face behind the mask'}. Wear it from your Inventory's Cosmetics tab, under Outfit.`);
+        updateCosmeticsDot();
         break;
       }
       case 'wishkinMet': // (1.20) Pip's Special Quest: the Wishkin comes to you
@@ -7908,6 +7916,12 @@ function start(hot = {}) {
         break;
       case 'wardBreak':
         if ((ev.hero ?? 0) === (net ? net.pid : 0)) sfx.whiff();
+        break;
+      case 'dragonGuard': // (1.21.3) her dragon took a blow that would have hurt badly (or felled her)
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.parry ? sfx.parry() : sfx.whiff(); hud.feedText(`The dragon takes the blow (${(ev.amount || 0).toLocaleString('en-US')})`); }
+        break;
+      case 'dragonGuardBack':
+        if ((ev.hero ?? 0) === (net ? net.pid : 0) && ev.bar) hud.feedText('A bar broken: the dragon is back');
         break;
       case 'reckoning':
         sfx.slam();

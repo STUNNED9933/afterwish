@@ -39,7 +39,7 @@ import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borro
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
-import { FORMS, FORM, formMethods, runDelayed2 } from './forms.js'; // (1.14) bossing forms and the new skill types
+import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -481,7 +481,7 @@ export class World {
     for (const h of this.heroes) {
       if (h === this.cur) continue;
       const p = h.player;
-      out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: shownLevel(p), moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), // (0.76) their Eternal form; (1.10) plain: none of their looks
+      out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: shownLevel(p), moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), dguard: p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, // (1.21.3) her little golden dragon // (0.76) their Eternal form; (1.10) plain: none of their looks
         title: titleOf(p) || undefined, // (1.9.3)
         pet: companionOf(p) || undefined, // (1.9.8)
         petName: (companionOf(p) && bondOf(p, companionOf(p)).lv >= BOND_MAX && bondOf(p, companionOf(p)).name) || undefined, // (1.18) a Kindred companion's name shows to others
@@ -663,7 +663,8 @@ export class World {
       festival: cleanFestival(save?.festival), // (1.9.4) the Frostlight Festival: today's jobs, what was bought
       title: typeof save?.title === 'string' && TITLE_BY_ID[save.title] ? save.title : null, // (1.9.3) the title worn
       pet: typeof save?.pet === 'string' && COMPANION_BY_ID[save.pet] ? save.pet : save?.pet === null ? null : 'wisp', // (1.9.8) the companion out (a Wisp to start)
-      outfit: save?.outfit === 'm' || save?.outfit === 'f' || save?.outfit === 'u' ? save.outfit : null, // (1.20.1) u: Unmasked // (1.9.14) the hero's look: the original, or a Keep sworn's (a man's or a woman's)
+      outfit: save?.outfit === 'u' ? 'u' : null, // (1.20.1) u: a subclass's earned look; (1.21.3) the Sworn outfits are gone
+      looksSeen: Array.isArray(save?.looksSeen) ? save.looksSeen.filter((s) => typeof s === 'string').slice(0, 20) : null, // (1.21.3) earned looks already announced
       emotesUsed: Math.max(0, Math.floor(Number(save?.emotesUsed) || 0)), // (1.9.3) for Chatterbox
       breach: cleanBreach(save?.breach), // (1.9.1) Unbound Breaches: best level sealed, the level picked, the daily double
       emote: null, // (1.9) { id, at, until } what the hero is doing to say something
@@ -1007,6 +1008,7 @@ export class World {
       wishglass: p.wishglass || undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       rankTrail: p.rankTrail || undefined, // (1.21)
+      looksSeen: p.looksSeen && p.looksSeen.length ? p.looksSeen : undefined, // (1.21.3)
       wishkin: p.wishkin || undefined, kin20: true, // (1.20) (kin20: saved since the Wishkin came, so a save without it is older)
       nmBest: p.nmBest || null,
       regalia: p.regalia || undefined,
@@ -1284,7 +1286,7 @@ export class World {
       }
       if (c.type === 'outfit') {
         // (1.9.14) every class has three looks, free
-        p.outfit = c.id === 'm' || c.id === 'f' ? c.id : c.id === 'u' && specLookOk(p) ? 'u' : null; // (1.20.1) Unmasked, once earned
+        p.outfit = c.id === 'u' && specLookOk(p) ? 'u' : null; // (1.20.1) a subclass's earned look, once earned; (1.21.3) no Sworn
         continue;
       }
       if (c.type === 'rankTrail') {
@@ -4062,6 +4064,14 @@ export class World {
       }
     }
     const cps = CLASSES[this.cls].passive;
+    if (p.spec === 'sharpshooter' && !p.dead) {
+      // (1.21.3) the Sharpshooter's dragon guard comes back 10 seconds after she was last hit
+      if (p.dguard === undefined) p.dguard = true;
+      if (!p.dguard && (p.dguardT = (p.dguardT || 0) - dt) <= 0) {
+        p.dguard = true;
+        this.emit('dragonGuardBack', { x: p.x, z: p.z });
+      }
+    }
     if (cps && cps.ward) {
       // Arcane Ward: back to full a few seconds after the last hit.
       const max = p.stats.maxHp * cps.ward;
@@ -4847,6 +4857,19 @@ export class World {
    * (1.3.2) Once all four of Caelum's Granted have fallen on ANY class of the account, all four of its maps stay open
    * (from the Waygate and every waystone), as the road does once the Cinder has fallen.
    */
+  /**
+   * (1.21.3) Has a subclass's own look just been earned? Announced once each (looksSeen). A save from before this
+   * counts what it had already earned as announced.
+   */
+  lookCheck(p = this.player) {
+    if (!p) return;
+    if (!p.looksSeen) p.looksSeen = Object.keys(SPEC_LOOKS).filter((spec) => SPEC_LOOKS[spec].ok(p));
+    for (const [spec, L] of Object.entries(SPEC_LOOKS)) {
+      if (p.looksSeen.includes(spec) || !L.ok(p)) continue;
+      p.looksSeen.push(spec);
+      this.emit('specLookEarned', { spec, name: L.name, how: L.how });
+    }
+  }
   caelumAll(p = this.player) {
     if (!p) return false;
     if (CAELUM.ids.every((id) => p.bossKills && p.bossKills[CAELUM.maps[id].boss] > 0)) return true;
@@ -5174,6 +5197,16 @@ export class World {
       this.dropChest();
     }
     if (this.willGuarded()) dmg *= CONFIG.WILL.guard; // (0.69) the Will's test is the parries
+    if (p.spec === 'sharpshooter' && dmg > 0) {
+      // (1.21.3) her dragon guard: a blow that would fell her, or take a fifth of her life or more, it takes whole
+      if (p.dguard !== false && (dmg >= p.hp || dmg >= p.stats.maxHp * DRAGON_GUARD.big)) {
+        p.dguard = false;
+        p.dguardT = DRAGON_GUARD.regen;
+        this.emit('dragonGuard', { x: p.x, z: p.z, amount: Math.round(dmg) });
+        return 'none';
+      }
+      if (p.dguard === false) p.dguardT = DRAGON_GUARD.regen; // (back 10 seconds after the last hit, whatever it was)
+    }
     const m = this.mods;
     const cps = CLASSES[this.cls].passive;
     let warded = 0;
@@ -5574,12 +5607,14 @@ export class World {
   eventSurge() {
     const p = this.player, Q = EVENTS.quick;
     if ((p.surgeAt || -1e9) > this.time + 1e-6) return; // (1.11.1) a press exactly a cooldown later counts (it was refused by a hair of rounding: every other tap did nothing)
+    if ((p.surgeFill ?? 1) < 1) return this.emit('surgeEmpty', { x: p.x, z: p.z, fill: Math.round((p.surgeFill || 0) * 100) }); // (1.21.3) filled by your damage, not by time
     const marks = this.enemies
       .filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0) && dist(e.x, e.z, p.x, p.z) <= Q.surgeR + e.radius)
       .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z) || a.id - b.id)
       .slice(0, Q.surgeMax);
     if (!marks.length) return this.emit('limitEmpty', { x: p.x, z: p.z, surge: true, reach: Q.surgeR });
     p.surgeAt = this.time + Q.surgeCd;
+    p.surgeFill = 0; // (1.21.3) spent: one foe's worth of your damage fills it again
     // (1.10.5) what the surge cuts down leaves nothing to burst (a Volatile week): six bursts at once at your feet
     // killed a hero who did as the event said and held V
     const H = this.happening;
@@ -6021,8 +6056,7 @@ export class World {
         this.emit('stickerUnlocked', { id: sid, name: STICKER_BY_ID[sid].name, boss: e.def.name });
       }
       this.emit('nightmareDown', { type: e.type, name: e.def.name, n: p.nightmareKills[e.type] });
-      // (1.20.1) a subclass's own look, earned from this boss
-      for (const [spec, L] of Object.entries(SPEC_LOOKS)) if (L.boss === e.type && p.nightmareKills[e.type] === 1) this.emit('specLookEarned', { spec, name: L.name });
+      this.lookCheck(p); // (1.20.1) a subclass's own look, earned from this boss
       this.bountyEvent('nightmare'); // (1.9.16)
       // (1.9.3) one of this week's hunts: the first Nightmare win over it this week pays Tearglass
       const wk = huntWeek(Date.now());
@@ -6068,6 +6102,7 @@ export class World {
       this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
     }
     p.bossKills[e.type] = (p.bossKills[e.type] || 0) + 1;
+    this.lookCheck(p); // (1.21.3) an earned look (the grown Berserker: all four of Caelum's Granted)
     this.eternalDrop(e); // (0.71) a Granted, in Caelum
     if (e.type === DEEP.depths[6].primordial) this.cinderTiers();
     // Keys and shards from a boss you have outgrown come only some of the time.
@@ -12821,6 +12856,13 @@ export class World {
       if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z });
     }
     let dmg = base;
+    if (!opts.limit && (p.surgeFill ?? 1) < 1 && base > 0 && this.happening && this.surgeOn(p)) {
+      // (1.21.3) in an event, the surge (V) fills with your damage: one foe's whole health of it (one bar of a foe of many) fills it
+      const bars = e.bars || e.hpBars || 0;
+      const whole = Math.max(1, bars > 1 ? e.maxHp / bars : e.maxHp);
+      p.surgeFill = Math.min(1, (p.surgeFill || 0) + Math.min(base, Math.max(0, e.hp + (e.shield || 0))) / whole);
+      if (p.surgeFill >= 1) this.emit('surgeReady', { x: p.x, z: p.z });
+    }
     if (!opts.limit && !(p.limitT > 0) && (p.limit || 0) < 100 && this.limitOpen()) {
       // (1.8) Dimension Step's gauge: a share of your power with every hit, a little more on a boss
       const L = CONFIG.LIMIT;
@@ -13070,6 +13112,14 @@ export class World {
       }
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
+    if (p.spec === 'sharpshooter' && p.dguard === false && dmg > 0 && (e.bars || (e.nmOwner != null && e.hpBars))) {
+      // (1.21.3) breaking one of a hundred-bar boss's bars (a Granted of Caelum, a Nightmare boss) brings her dragon guard back
+      const per = e.maxHp / (e.bars || e.hpBars);
+      if (Math.ceil(Math.max(0, e.hp - dmg) / per - 1e-9) < Math.ceil(e.hp / per - 1e-9)) {
+        p.dguard = true;
+        this.emit('dragonGuardBack', { x: p.x, z: p.z, bar: true });
+      }
+    }
     e.hp -= dmg;
     if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
     if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {

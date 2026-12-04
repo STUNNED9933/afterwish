@@ -721,6 +721,12 @@ export class ServerWorld {
     return r ? { ess: r.ess, cls: r.cls, here: r.here } : { ess: 0, cls: '', here: 0 };
   }
   /** (1.21) Where a player stands on their class's board: { place, of, above: { name, ess } } (or null if not on it). */
+  /** (1.21.3) Your place on every class's board you are on: { cls: { place, of, ess, best, boss, above } }. */
+  nmPlacesFor(o) {
+    const out = {};
+    for (const cls of Object.keys(this.nmAll || {})) { const r = this.nmPlaceFor(o, cls); if (r) out[cls] = r; }
+    return out;
+  }
   nmPlaceFor(o, cls) {
     const list = (this.nmAll || {})[cls];
     if (!o.accountId || !list) return null;
@@ -773,7 +779,7 @@ export class ServerWorld {
         // (0.57.1) someone playing alone sees only themselves
         const w = o.copy && o.copy.world, h = w && w.heroByPid(o.pid), p = h && (h === w.cur ? w.player : h.player);
         const cls = h ? (h === w.cur ? w.cls : h.cls) : '';
-        this.send(o.conn, { t: 'roster', world: this.name, alone: true, nmTop, nmMe: this.nmPlaceFor(o, cls), players: [{ pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0, rank: this.rankFor(o, cls), trail: (p && p.rankTrail && !p.plain) || undefined }], party: null, invites: [] });
+        this.send(o.conn, { t: 'roster', world: this.name, alone: true, nmTop, nmMe: this.nmPlaceFor(o, cls), nmMine: this.nmPlacesFor(o), players: [{ pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0, rank: this.rankFor(o, cls), trail: (p && p.rankTrail && !p.plain) || undefined }], party: null, invites: [] });
         continue;
       }
       // (1.12.10) the party's whole list, offline members too (by their place in it: no account ids leave the server)
@@ -782,7 +788,7 @@ export class ServerWorld {
         return { mid: party.ids.get(k), name: party.names.get(k) || '?', pid: on, lead: k === party.leaderKey, me: k === o.key };
       }) : null;
       const meNow = players.find((x) => x.pid === o.pid);
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), nmMine: this.nmPlacesFor(o), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
     }
   }
 

@@ -79,7 +79,8 @@ export const EVENTS = {
   shrine: { r: 6, wait: 90, hold: 60, wave: 8, per: 3, grace: 6, dust: 10, tickets: 2 },
   // (1.9.47) every event, once started, is a short burst: a fixed number of foes in waves ([seconds in, how many]),
   // over in `time` seconds at most, and paid by the share of their health you took. While one is on, V is the
-  // event's own power (the surge): every `surgeCd` seconds, cut down up to `surgeMax` foes within `surgeR` m.
+  // event's own power (the surge): cut down up to `surgeMax` foes within `surgeR` m; (1.21.3) it fills again with your
+  // damage, one foe's whole health of it (no more than every `surgeCd` seconds).
   quick: {
     time: 15,
     waves: { breach: [[0, 8], [3, 8], [6, 8], [9, 8], [12, 6]], meteor: [[0, 10], [5, 8], [9, 6]], shrine: [[0, 8], [4, 8], [8, 8], [11, 6]] },

@@ -97,8 +97,9 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   // (1.20.1) every look says whose it is, a man's (♂) or a woman's (♀); a subclass's earned look sits with them
   const sex = (outfit) => genderOf(RIGGED[`hero_${heroLook(cls, p.spec, false, outfit, null)}`]);
   const SL = SPEC_LOOKS[p.spec];
-  const looks = [[null, SL ? 'Original (masked)' : 'Original', 'Your class\'s own look', true, 'Everyone has these'], ['m', 'Sworn (man)', "A Keep sworn's look, for every class", true, 'Everyone has these'], ['f', 'Sworn (woman)', "A Keep sworn's look, for every class", true, 'Everyone has these']];
-  if (SL) looks.splice(1, 0, ['u', SL.name, 'Your subclass\'s own look, face showing', specLookOk(p), `Beat ${SL.bossName} on Nightmare`]);
+  // (1.21.3) no Sworn outfits any more: your own look, and your subclass's earned one where it has one
+  const looks = [[null, SL ? SL.base : 'Original', 'Your class\'s own look', true, 'Everyone has these']];
+  if (SL) looks.push(['u', SL.name, SL.note, specLookOk(p), SL.how]);
   const outfits = looks.map(([id, name, note, own, how]) => {
     const g = sex(id);
     return card({
@@ -190,10 +191,11 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
         p.eformOff = true; // (shown at once; online the server agrees a moment later)
         send({ type: 'eternalForm', on: false });
         if (cmd && cmd.tryId !== undefined) ui.tryOn('outfit', cmd.tryId);
-        else if (cmd) send(cmd);
+        else if (cmd) { send(cmd); const t = ui.trying ? ui.trying() : null; if (t && t.kind === 'outfit') ui.tryOn(null); } // (1.21.3)
         if (ui.redraw) ui.redraw();
         return;
       }
+      if (cmd && ui.trying && ui.trying()) ui.tryOn(null); // (1.21.3) choosing to wear ends trying-on
       if (b.dataset.ask === 'unplain') {
         send({ type: 'lookPlain', on: false });
         if (cmd) send(cmd);
@@ -220,7 +222,13 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
       ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
-    if (b.dataset.cmd) { send(JSON.parse(b.dataset.cmd)); if (ui.redraw) ui.redraw(); }
+    if (b.dataset.cmd) {
+      send(JSON.parse(b.dataset.cmd));
+      // (1.21.3) wearing (or taking off) something ends any trying-on in its category: every card there says Try on again
+      const t = ui.trying ? ui.trying() : null, ck = c && c.dataset.ck;
+      if (t && ck && ck.split(':')[0] === String(t.kind)) ui.tryOn(null);
+      if (ui.redraw) ui.redraw();
+    }
     else if ('try' in b.dataset) {
       const kind = b.dataset.try, raw = b.dataset.id;
       if (!kind) return ui.tryOn(null); // Stop trying

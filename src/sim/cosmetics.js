@@ -28,16 +28,27 @@ export const GLOW_IDS = Object.keys(GLOWS);
  * (1.20.1) Looks a subclass can earn (outfit 'u'): the Assassin and the Shadowdancer are masked by default; their
  * faces-showing looks (1.19) come from beating one Nightmare boss each.
  */
+const nmBeaten = (boss) => (p) => ((p.nightmareKills || {})[boss] || 0) > 0;
+const CAELUM_BOSSES = ['ianitor', 'arbiter', 'desiderium', 'fiat']; // (endgame.js CAELUM's four Granted)
+/**
+ * (1.21.3) base: what the subclass's own look is called; name/note/how: the earned one; ok(p): earned yet?
+ * The Berserker's (1.21.3): a youth by default (his bossing form grows from him); the grown man, with his own bossing
+ * form, once all four of Caelum's Granted have fallen.
+ */
 export const SPEC_LOOKS = {
-  assassin: { id: 'u', name: 'Unmasked', boss: 'seneschal', bossName: 'The Seneschal' },
-  shadowdancer: { id: 'u', name: 'Unmasked', boss: 'vesper', bossName: 'Vesper' },
+  assassin: { id: 'u', base: 'Original (masked)', name: 'Unmasked', note: 'Your subclass\'s own look, face showing', how: 'Beat The Seneschal on Nightmare', ok: nmBeaten('seneschal') },
+  shadowdancer: { id: 'u', base: 'Original (masked)', name: 'Unmasked', note: 'Your subclass\'s own look, face showing', how: 'Beat Vesper on Nightmare', ok: nmBeaten('vesper') },
+  berserker: { id: 'u', base: 'Original (young)', name: 'Grown', note: 'The Berserker grown: the man the youth becomes, with a bossing form of his own', how: "Defeat all four of Caelum's Granted", ok: (p) => CAELUM_BOSSES.every((b) => ((p.bossKills || {})[b] || 0) > 0) },
 };
 /** Has this hero earned their subclass's own look? */
 export const specLookOk = (p) => {
   const L = p && SPEC_LOOKS[p.spec];
-  return !!L && ((p.nightmareKills || {})[L.boss] || 0) > 0;
+  return !!L && L.ok(p);
 };
-/** The outfit others see: an earned look only while it is earned (a respec puts it away). */
-export const outfitShown = (p) => (p.outfit === 'u' ? (specLookOk(p) ? 'u' : null) : p.outfit || null);
+/**
+ * The outfit others see: an earned look only while it is earned (a respec puts it away). (1.21.3) The Sworn outfits
+ * are gone (each subclass has looks made for it instead): a save that wore one wears its own look again.
+ */
+export const outfitShown = (p) => (p.outfit === 'u' ? (specLookOk(p) ? 'u' : null) : null);
 /** Which glow each Remnant can drop. */
 export const REMNANT_GLOW = { boss: 'ember', boss2: 'spore', boss3: 'void' };

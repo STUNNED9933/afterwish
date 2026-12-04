@@ -316,6 +316,7 @@ function idToken(claims, key = privateKey) {
   const me = r && r.players.find((x) => x.pid === pl.pid);
   check('Boards (1.9.41): show your name in Haven, not your sign-in name', st0Name(store, a.id) === 'Nia' && r && r.nmTop.archer[0].name === 'Nia');
   check('Nightmare board (1.9.35): the server writes it when its fight pays, and its top three wear the Champion\'s look', r && r.nmTop && r.nmTop.archer && r.nmTop.archer[0].name === 'Nia' && r.nmTop.archer[0].ess === 77.7 && !('id' in r.nmTop.archer[0]) && me && me.champ === 1, JSON.stringify(r && { nm: r.nmTop, me }));
+  check('Nightmare board (1.21.3): your own place on each board comes with it (for your row under the top ten)', r && r.nmMine && r.nmMine.archer && r.nmMine.archer.place === 1 && r.nmMine.archer.ess === 77.7 && !('id' in r.nmMine.archer), JSON.stringify(r && r.nmMine));
 }
 
 // (1.21) ranks and the board's bots

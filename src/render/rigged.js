@@ -204,17 +204,22 @@ export const RIGGED = {
   get hero_form_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/form_bulwark.glb', weaponLook: 'immortal' }; },
   get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter.glb' }; },
   get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner.glb' }; },
-  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v2.glb', gender: 'm', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; }, // (1.20.1) armoured and shrouded
-  get hero_form_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/form_shadowdancer_v2.glb', gender: 'm' }; }, // (1.20.1) armoured and shrouded
+  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v3.glb', gender: 'm', run: 'rog_run', death: 'rog_death', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
+  get hero_form_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/form_shadowdancer_v3.glb', gender: 'm' }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
-  get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder.glb', weaponLook: 'icesword', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
+  // (1.21.3) her clips are the mage's (her run is mag_run: with the warrior's 'run', missing, she slid along unmoving)
+  get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder_v2.glb', weaponLook: 'icesword', run: 'mag_run', death: 'mag_death', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
   // (1.16.12) the Mage's subclasses wear their own clothes and staff (Tripo, roster spec_*, w_*staff), every move the Mage's
   // (copied across with tools/models/copy-clips.mjs); a chosen outfit or an Eternal form still comes first
   get hero_spec_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/spec_pyromancer.glb', weaponLook: 'firestaff' }; },
-  get hero_spec_frostbinder() { return { ...RIGGED.hero_mage, url: 'models/spec_frostbinder.glb', weaponLook: 'froststaff' }; },
+  get hero_spec_frostbinder() { return { ...RIGGED.hero_mage, url: 'models/spec_frostbinder_v2.glb', weaponLook: 'froststaff' }; }, // (1.21.3) loose sleeves: a bent elbow keeps its shape
   // (1.19) and so does every other subclass (Tripo, roster spec_*, w_beraxe/w_bulsword/w_asdagger/w_kunai), every move
   // its class's; the archers keep their bow, in their own colours
-  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker.glb', weaponLook: 'beraxe' }; },
+  // (1.21.3) the Berserker is a youth by default (his bossing form, form_berserker, grows from him); the grown man
+  // (1.19's model) is his earned look, "Grown" (all four of Caelum's Granted), with his own bossing form
+  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker_teen.glb', weaponLook: 'beraxe' }; },
+  get hero_spec_berserker_u() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker.glb', weaponLook: 'beraxe' }; },
+  get hero_form_berserker_u() { return { ...RIGGED.hero_warrior, url: 'models/form_berserker_adult.glb', weaponLook: 'demon' }; },
   get hero_spec_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/spec_bulwark.glb', weaponLook: 'bulsword' }; },
   get hero_spec_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/spec_sharpshooter.glb', weaponLook: 'dragonbow' }; },
   get hero_spec_windrunner() { return { ...RIGGED.hero_archer, url: 'models/spec_windrunner.glb', weaponLook: 'windbow' }; },
@@ -1688,6 +1693,7 @@ for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
 }
 
 export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {
+  if (form && outfit === 'u' && RIGGED[`hero_form_${form}_u`]) return `form_${form}_u`; // (1.21.3) an earned look's own bossing form (the grown Berserker's)
   if (form && RIGGED[`hero_form_${form}`]) return `form_${form}`; // (1.14) a bossing form comes before everything
   void eternal; // (0.76) the Eternal form came first; (1.19) it is a trail at the feet now, and the hero keeps their own look
   if ((outfit === 'm' || outfit === 'f') && RIGGED[`hero_keep_${cls}_${outfit}`]) return `keep_${cls}_${outfit}`; // (1.9.14) a chosen outfit
@@ -1749,6 +1755,9 @@ export function upgradeHero(model, cls, look = cls) {
           model.parts.weaponMats.push(o.material);
         }
       });
+      // (1.21.3) turned half round its own blade, so a pair of curved blades face each other (as the hands do), not
+      // both the same way
+      if (off.children[0]) off.children[0].quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI));
       rig.holdOffhand(off, tpl.spec.offhand);
       model.parts.heldOff = off;
     }

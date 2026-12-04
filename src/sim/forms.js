@@ -41,6 +41,10 @@ const angGap = (a, b) => {
 // not shorten it, so a form is a part of the fight (about a third of it), not all of it
 export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, calmGrace: 3, rest: 0, restMin: 0 }; // (1.14.2) no rest after a form: R's own cooldown is the only wait (spam it)
 
+/** (1.21.3) The Sharpshooter's dragon guard: it takes one blow that would fell her, or take a fifth of her life or
+ *  more, whole; back 10 seconds after she was last hit, or at once as she breaks one of a hundred-bar boss's bars. */
+export const DRAGON_GUARD = { big: 0.2, regen: 10 };
+
 export const FORMS = {
   // ------------------------------------------------------------------ Warrior
   berserker: {
@@ -73,8 +77,8 @@ export const FORMS = {
   // ------------------------------------------------------------------- Archer
   sharpshooter: {
     // (1.16.18) remade for the sniper's fantasy: one huge dragon shot at a time, drawn and loosed, across the whole field
-    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, renew: 3, // (opened by Wyrmmarks, not by R; every 3 full-drawn Wyrmshots that strike renew it)
-    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every stage adding five times a tap (25 times at the fifth); let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot. Every 3 stages drawn in shots that strike renew Dragonsight in full, so it can last the whole fight. Dragonfire Round (Q) makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, which takes more from every shot.',
+    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, refreshOnHit: true, // (opened by Wyrmmarks, not by R; (1.21.3) every Wyrmshot that strikes renews it in full, and a draw still held when it runs out keeps it until the shot is loosed)
+    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every stage five times a tap (25 times at the fifth); let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot, ten times a tap a stage (50 times at the fifth). Every Wyrmshot that strikes renews Dragonsight in full, so it can last the whole fight, and a draw still held when it runs out keeps it until you let go. Dragonfire Round (Q) makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, which takes more from every shot.',
     kit: {
       q: { key: 'Q', name: 'Dragonfire Round', type: 'kindle', icon: 'wyrmfang', unlock: 1, cd: 6, kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: () => 0,
         desc: 'Load a round of dragonfire: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes (60% of the shot). Works while you draw.' },
@@ -84,9 +88,9 @@ export const FORMS = {
         dmg: () => 0,
         desc: 'Blink 7 m toward your cursor in a flash of scales. A Wyrmshot being drawn stays drawn.' },
       r: { key: 'R', name: 'Wyrmshot', type: 'wyrmshot', icon: 'dragonfire', fx: 'wyrmshot', hold: true, free: true, unlock: 6, cd: 0.6, range: 46, width: 2.6, slow: 0.35,
-        charge: { maxT: 5, step: 1, stages: 5, mult: 0, r1: 1, perfect: 0.25, perfectMult: 1.3, perStage: 5 }, seek: 5, // (1.16.19) five stages, a second each; (1.19.5) each stage reached is five times a tap's damage: 5x, 10x ... 25x at the fifth
-        dmg: ad(1.2, 14, 4.4), // (a tap; (1.19.5) each stage reached is 5x this: 25x at the fifth, Perfect 1.3x more)
-        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and each stage multiplies the shot: 5 times a tap at the first, 10 at the second, up to 25 times at the fifth. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot, 30% harder. Every 3 stages drawn in shots that strike renew Dragonsight in full.' },
+        charge: { maxT: 5, step: 1, stages: 5, mult: 0, r1: 1, perfect: 0.25, perfectMult: 1, perStage: 5, perfectPer: 10 }, seek: 5, // (1.16.19) five stages, a second each; (1.19.5) each stage reached is five times a tap's damage: 5x, 10x ... 25x at the fifth; (1.21.3) Perfect, ten times a stage: up to 50x
+        dmg: ad(1.2, 14, 4.4), // (a tap; (1.19.5) each stage reached is 5x this: 25x at the fifth; (1.21.3) Perfect, 10x a stage: 50x at the fifth)
+        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and each stage multiplies the shot: 5 times a tap at the first, 10 at the second, up to 25 times at the fifth. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot: ten times a tap a stage instead of five (50 times at the fifth). Every Wyrmshot that strikes renews Dragonsight in full.' },
     },
   },
   windrunner: {
@@ -270,7 +274,8 @@ export const formMethods = {
       if (p.dead) this.leaveForm('fell');
       else if (p.form.t !== Infinity) {
         p.form.t -= dt;
-        if (p.form.t <= 0) this.leaveForm('time');
+        // (1.21.3) Dragonsight with a Wyrmshot still drawn: kept until the shot is loosed
+        if (p.form.t <= 0 && !(FORMS[p.form.id] && FORMS[p.form.id].refreshOnHit && p.hold && p.hold.slot === 'r')) this.leaveForm('time');
       }
     }
     if (p.form && p.form.id === 'windrunner') this.stepWind(dt);
@@ -880,7 +885,7 @@ export const formMethods = {
         // (1.16.24) a Deadeye's weight before her attack speed multiplies it (so the draw grows the same through the game)
         const more = drawn > 0 && C.perSecond > 0 ? (this.baseSkillDamage('r', 'deadeye') / Math.max(1, p.stats.as || 1)) * C.perSecond * drawn : 0;
         // (1.19.5) each stage reached multiplies the shot: five times a tap at the first stage, twenty-five at the fifth
-        const staged = C.perStage && stage >= 1 ? C.perStage * stage : 1;
+        const staged = C.perStage && stage >= 1 ? (perfect && C.perfectPer ? C.perfectPer : C.perStage) * stage : 1; // (1.21.3) Perfect: ten times a stage
         let hd = (dmg * staged + more) * (perfect ? C.perfectMult : 1) * (kin ? kin.mult : 1);
         const width = def.width * (m[slot + 'Radius'] || 1) * (full ? 1.25 : 1);
         const cs = dCos(sa), sn = dSin(sa);
@@ -904,16 +909,20 @@ export const formMethods = {
           }
         }
         if (kin) for (const q of pts) this.emit('kindleBurst', { x: q[0], z: q[1], radius: kin.splash });
-        if (full && struck > 0) {
-          // every 3 stages drawn in shots that strike renew Dragonsight in full (a shot drawn to the 3rd renews it alone)
+        let leaveAfter = false;
+        {
+          // (1.21.3) Dragonsight: every Wyrmshot that strikes renews it in full; a draw held past its end keeps it only
+          // until the shot is loosed (a shot that strikes renews it, one that misses lets it go)
           const F = p.form, D = F && FORMS[F.id];
-          if (D && D.renew > 0) {
-            F.dragons = (F.dragons || 0) + stage;
-            if (F.dragons >= D.renew) { F.dragons = 0; F.t = F.dur; this.emit('formRenew', { spec: F.id, x: p.x, z: p.z }); }
-          }
+          if (D && D.refreshOnHit && struck > 0) {
+            const was = F.t;
+            F.t = F.dur;
+            if (was < F.dur - 1) this.emit('formRenew', { spec: F.id, x: p.x, z: p.z });
+          } else if (D && D.refreshOnHit && F.t <= 0) leaveAfter = true;
         }
         const ex = p.x + cs * range, ez = p.z + sn * range;
         this.emit('cast', { slot, fx: 'wyrmshot', x: p.x, z: p.z, dir: sa, range, ex: Math.round(ex * 10) / 10, ez: Math.round(ez * 10) / 10, k: Math.round(k * 100) / 100, stage, perfect, full, timing, off: Math.round(off * 100) / 100, kindled: !!kin, width, hits: pts.slice(0, 20) });
+        if (leaveAfter) this.leaveForm('time'); // (its time ran out while the shot was drawn, and it missed)
         return true;
       }
       case 'kindle': {

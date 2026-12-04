@@ -40,5 +40,11 @@
     "clip": "ual_SlashB",
     "check": "tear",
     "why": "her long robe and sleeves stretch between the legs and arms in the widest poses (looked at frame by frame, 3 Dec 2026): cloth, not shards; waiting on a remake of form_frostbinder with a shorter robe"
+  },
+  {
+    "model": "hero_form_assassin",
+    "clip": "gait_Walk",
+    "check": "cross",
+    "why": "the wraith walks a narrow line on thin legs: at mid-stride the calves brush (looked at frame by frame, 5 Dec 2026), no cut-through visible; it runs in the form, so the walk is only seen at walking pace"
   }
 ]

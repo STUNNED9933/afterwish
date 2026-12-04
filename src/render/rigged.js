@@ -1625,7 +1625,7 @@ for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
 
 export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {
   if (form && RIGGED[`hero_form_${form}`]) return `form_${form}`; // (1.14) a bossing form comes before everything
-  if (eternal && RIGGED[`hero_${cls}_eternal`]) return `${cls}_eternal`; // (0.76) the Eternal form comes first
+  void eternal; // (0.76) the Eternal form came first; (1.19) it is a trail at the feet now, and the hero keeps their own look
   if ((outfit === 'm' || outfit === 'f') && RIGGED[`hero_keep_${cls}_${outfit}`]) return `keep_${cls}_${outfit}`; // (1.9.14) a chosen outfit
   if (spec && RIGGED[`hero_spec_${spec}`]) return `spec_${spec}`; // (1.16.12) the Mage's; (1.19) every subclass's
   return cls === 'rogue' && spec ? 'ninja' : cls;

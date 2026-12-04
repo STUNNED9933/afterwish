@@ -2272,6 +2272,35 @@ export class Renderer {
     }
   }
 
+  /**
+   * (1.19) The Eternal trail, for a hero in a full set of Eternal gear: every stride leaves a small glowing sigil of
+   * white and gold that fades, with a few motes of light rising from it, and a faint crimson ember now and then; standing
+   * still, a slow ring breathes at the feet. A handful of particles a second, so it costs nothing.
+   */
+  eternalTrail(key, x, z, on, dt) {
+    if (!this.vfx) return;
+    this.trailAt = this.trailAt || new Map();
+    if (!on) { this.trailAt.delete(key); return; }
+    let T = this.trailAt.get(key);
+    if (!T) { T = { x, z, side: 1, still: 0 }; this.trailAt.set(key, T); }
+    const d = Math.hypot(x - T.x, z - T.z);
+    if (d > 6) { T.x = x; T.z = z; return; } // (a blink or a warp: no streak across the map)
+    if (d >= 0.75) {
+      const ux = (x - T.x) / d, uz = (z - T.z) / d;
+      T.side = -T.side;
+      const fx = x - uz * 0.18 * T.side, fz = z + ux * 0.18 * T.side; // left foot, right foot
+      const y = heightAt(fx, fz) + 0.04;
+      this.vfx.ring({ x: fx, z: fz, y: 0.06, r0: 0.1, r1: 0.5, color: 0xffe6a0, dur: 1.4, thick: 0.18 });
+      this.vfx.ring({ x: fx, z: fz, y: 0.07, r0: 0.05, r1: 0.22, color: 0xffffff, dur: 0.7, thick: 0.25 });
+      this.vfx.emit({ x: fx, y: y + 0.1, z: fz, n: 3, frame: 8, color: 0xffffff, color2: 0xffc95a, size: 0.22, life: 1.2, up: 1.6, speed: 0.25 });
+      if (Math.random() < 0.3) this.vfx.emit({ x: fx, y: y + 0.15, z: fz, n: 1, frame: 8, color: 0xff6a5a, color2: 0xb0102a, size: 0.14, life: 0.8, up: 0.9, speed: 0.2 });
+      T.x = x; T.z = z; T.still = 0;
+    } else {
+      T.still += dt;
+      if (T.still > 1.6) { T.still = 0; this.vfx.ring({ x, z, y: 0.06, r0: 0.3, r1: 0.9, color: 0xffe8b0, dur: 1.5 }); }
+    }
+  }
+
   /** (1.18) A small bubble over your own companion: a heart, a cheer, "look!", a potion, a gift. */
   petReact(kind, key = 'me') {
     const v = this.petViews && this.petViews.get(key);
@@ -3956,6 +3985,8 @@ export class Renderer {
     if (sera) y += this.seraphHover(h, !!p.moving && !p.dash && !p.leap, dt); // (0.93) the Seraph hovers and glides
     else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
+    // (1.19) a full set of Eternal gear: an Eternal trail at the hero's feet (no longer a whole new model)
+    this.eternalTrail('me', x, z, this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(p), dt);
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
     this.syncMantle(h, (this.tried('regalia') !== undefined ? !!this.tried('regalia') : !!p.regalia && !p.plain) && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
@@ -5793,6 +5824,7 @@ export class Renderer {
         g.rotation.order = 'YXZ';
         g.rotation.x = sera ? v.model.seraLean || 0 : 0;
         g.position.set(x, hov - (sera || a.leap ? 0 : this.wade(a.pid, x, z, dt, !!a.moving)), z); // (1.9.22) wading
+        this.eternalTrail(a.pid, x, z, !!a.eform && !a.troop && !sera, dt); // (1.19) their Eternal trail
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         let move = an.move;
         let moveDur = 0;

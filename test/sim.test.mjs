@@ -5584,7 +5584,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'eternalForm', on: true }); w.runCommands();
   check('...or shown again', eternalForm(p) && w.toSave().eformOff === false);
   const { RIGGED, heroLook } = await import('../src/render/rigged.js').catch(() => ({}));
-  if (heroLook) check('...the renderer picks the ascended model for it (the Shadowdancer too; without it, each subclass wears its own, 1.19)', heroLook('rogue', 'shadowdancer', true) === 'rogue_eternal' && heroLook('rogue', 'shadowdancer', false) === 'spec_shadowdancer' && heroLook('warrior', 'bulwark', false) === 'spec_bulwark' && heroLook('archer', 'windrunner', false) === 'spec_windrunner' && RIGGED.hero_warrior_eternal.url === 'models/warrior_eternal.glb');
+  if (heroLook) check('...the hero keeps their own model, the form is a trail now, and each subclass wears its own (1.19)', heroLook('rogue', 'shadowdancer', true) === 'spec_shadowdancer' && heroLook('warrior', null, true) === 'warrior' && heroLook('rogue', 'shadowdancer', false) === 'spec_shadowdancer' && heroLook('warrior', 'bulwark', false) === 'spec_bulwark' && heroLook('archer', 'windrunner', false) === 'spec_windrunner' && RIGGED.hero_warrior_eternal.url === 'models/warrior_eternal.glb');
 }
 
 // --- 0.80: the Wishkeep -------------------------------------------------------------------------------

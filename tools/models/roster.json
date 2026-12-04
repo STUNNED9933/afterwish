@@ -1900,8 +1900,8 @@
       "rigModel": "v1.0",
       "animations": [],
       "gender": "m",
-      "note": "(1.21.3) the adult Berserker's own bossing form, to match his earned look (spec_berserker)",
-      "prompt": "powerful muscular adult man berserker transformed by demon blood, a short dark beard, wild dark red hair swept back, two long curved obsidian horns, eyes glowing red, glowing crimson cracks like embers across the bare chest, arms and neck, scorched black-and-crimson spiked plate pauldrons and gauntlets, a heavy black wolf-fur mantle smouldering with embers at its edges, a wide studded belt with an iron skull buckle, dark leather battle skirt of hanging straps, heavy black iron greaves and boots, fierce, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating"
+      "note": "(1.21.3) the adult Berserker's own bossing form, to match his earned look (spec_berserker) (remade: the first had a long fur cape that the run tore about)",
+      "prompt": "powerful muscular adult man berserker transformed by demon blood, a short dark beard, wild dark red hair swept back, two long curved obsidian horns, eyes glowing red, glowing crimson cracks like embers across the bare chest, arms and neck, scorched black-and-crimson spiked plate pauldrons and gauntlets, a short black wolf-fur collar on the shoulders only, smouldering with embers, a wide studded belt with an iron skull buckle, a short dark leather battle skirt of hanging straps to mid-thigh, heavy black iron greaves and boots, fierce, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no cloak, nothing hanging below the knees, no wings, nothing floating"
     },
     "form_assassin_v3": {
       "rigType": "biped",
@@ -1916,8 +1916,8 @@
       "rigModel": "v1.0",
       "animations": [],
       "gender": "m",
-      "note": "(1.21.3) the Shadow as living darkness, no metal (replaces form_shadowdancer_v2, kept in the archive)",
-      "prompt": "a sleek slender humanoid made of living shadow, a glossy black ink-like body formed of twisting sinewy tendrils with violet light glowing faintly between them, a smooth elongated head with no face and a soft violet glow where the eyes would be, long thin clawed fingers, curling shadow tendrils trailing from the shoulders, back and hips, slender legs, no armour, no metal, no clothing, eerie and graceful, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating"
+      "note": "(1.21.3) the Shadow as living darkness, no metal (replaces form_shadowdancer_v2, kept in the archive) (remade: the first stood on its toes with a slab under its feet, and read as a woman)",
+      "prompt": "a gaunt lanky humanoid made of living shadow, sexless and featureless with a flat chest, broad bony shoulders and long thin limbs, a glossy black ink-like body of twisting sinewy tendrils with violet light glowing faintly between them, a smooth elongated head with no face and a soft violet glow where the eyes would be, long thin clawed fingers, a few short curling shadow tendrils at the shoulders and back, slender legs with flat clawed feet standing flat on the ground, nothing under the feet, no base, no armour, no metal, no clothing, eerie and menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating"
     },
     "spec_frostbinder_v2": {
       "rigType": "biped",

@@ -644,3 +644,77 @@ export function buildMantle() {
     },
   };
 }
+
+/**
+ * (1.19.5) The Royal Crown, in place of the Royal Mantle (a cape never sat right on every body): a circlet of the
+ * kingdom's gold floating a hand's width over the hero's head, its points tipped with light, a ruby at the front and
+ * sapphires round it, turning slowly and bobbing, a soft halo of light under it. Nothing touches the body, so it fits
+ * every hero. Add `.group` to the hero's group; `.fit(fit)`, `.anchor(head)`, `.update(dt)`.
+ */
+export function buildCrown() {
+  const group = new THREE.Group();
+  group.name = 'crown';
+  const ring = new THREE.Group();
+  group.add(ring);
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf2c75a, metalness: 0.95, roughness: 0.22, emissive: 0x6a4410, emissiveIntensity: 0.55 });
+  const ruby = new THREE.MeshStandardMaterial({ color: 0xd0102a, metalness: 0.3, roughness: 0.15, emissive: 0x7a0010, emissiveIntensity: 0.9 });
+  const sapph = new THREE.MeshStandardMaterial({ color: 0x2a5aff, metalness: 0.3, roughness: 0.15, emissive: 0x0a2490, emissiveIntensity: 0.9 });
+  const R = 0.15, N = 8;
+  const band = new THREE.Mesh(new THREE.TorusGeometry(R, 0.018, 8, 40), gold);
+  band.rotation.x = Math.PI / 2;
+  const band2 = new THREE.Mesh(new THREE.TorusGeometry(R, 0.012, 6, 40), gold);
+  band2.rotation.x = Math.PI / 2;
+  band2.position.y = 0.045;
+  ring.add(band, band2);
+  const tipGeo = new THREE.SphereGeometry(0.014, 8, 6), pointGeo = new THREE.ConeGeometry(0.026, 0.085, 6), gemGeo = new THREE.OctahedronGeometry(0.02);
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2, x = Math.sin(a) * R, z = Math.cos(a) * R;
+    const pt = new THREE.Mesh(pointGeo, gold);
+    pt.position.set(x, 0.085, z);
+    const tip = new THREE.Mesh(tipGeo, gold);
+    tip.position.set(x, 0.135, z);
+    const gem = new THREE.Mesh(gemGeo, i === 0 ? ruby : sapph);
+    gem.position.set(x * 1.06, 0.022, z * 1.06);
+    gem.scale.set(1, 1.3, 0.6);
+    gem.lookAt(x * 3, 0.022, z * 3);
+    ring.add(pt, tip, gem);
+  }
+  // the halo of light under it
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,236,170,0.9)'); grd.addColorStop(0.45, 'rgba(255,214,120,0.35)'); grd.addColorStop(1, 'rgba(255,200,90,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
+  halo.scale.set(0.55, 0.55, 1);
+  group.add(halo);
+  let t = Math.random() * 10, top = 1.95, scale = 1;
+  return {
+    group,
+    fit(f) {
+      top = f && f.top ? f.top : 1.95;
+      scale = f && f.height ? Math.max(0.6, Math.min(1.5, f.height / 1.85)) : 1;
+      ring.scale.setScalar(scale);
+    },
+    anchor(head) {
+      group.position.x = head ? head.x : 0;
+      group.position.z = head ? head.z : 0;
+    },
+    update(dt) {
+      t += dt;
+      group.position.y = top + 0.16 * scale + Math.sin(t * 1.6) * 0.025;
+      ring.rotation.y = t * 0.5;
+      ring.rotation.z = Math.sin(t * 0.9) * 0.05;
+      halo.position.y = 0.04 * scale;
+      halo.material.opacity = 0.42 + 0.15 * Math.sin(t * 2.2);
+    },
+    dispose() {
+      group.removeFromParent();
+      group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+      for (const m of [gold, ruby, sapph, halo.material]) m.dispose();
+      tex.dispose();
+    },
+  };
+}

@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Trails, the Royal Crown, and a Wyrmshot worth the wait (1.19.5)
+
+- **Cosmetics: Forms is now Trails.** The Eternal trail is no longer footprint sigils: a smooth ribbon of white-gold light streams behind you as you move, with drifting motes, and at rest two small lights circle about you.
+- **The Royal Mantle is now the Royal Crown**, a gold circlet with a ruby and sapphires that floats over your head, turning slowly. A cape never sat right on every body; a crown touches nothing, so it fits every hero.
+- **Wyrmshot hits far harder the longer you draw.** Each stage now multiplies the shot by five times a tap: 5x at the first stage, 10x, 15x, 20x and 25x at the fifth (a Perfect release is 1.3x on top). The Sharpshooter is the easiest hero to lose, and her bossing form should feel like it. (For an average player she now out-damages the other subclasses: about 2.2x at Eternal and 1.8x mid-game.)
+
 ### Feet on their own side (1.19.4)
 
 - **Walking and running no longer cross the legs.** The run and walk are shared by every look of a class, and on some bodies (the Sharpshooter's most of all) the feet stepped across each other. Now each thigh turns out just enough to keep its foot on its own side of the hips, on every hero.

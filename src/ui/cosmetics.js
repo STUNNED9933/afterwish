@@ -51,11 +51,13 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     how: `Hold ${['first', 'second', 'third'][r - 1]} place on your class's Nightmare board (in any town; most Eternity Essence from one Nightmare boss fight, online)`,
     wear: { type: 'champLook', on: true }, off: { type: 'champLook', on: false }, note: 'Yours while you hold the place',
   })).join('');
-  const forms = [
+  const trails = [
     card({ kind: 'eform', id: 1, name: 'Eternal trail', mark: '<span class="cs-orb et">✧</span>', own: allEternal, on: allEternal && !p.eformOff,
-      how: 'Wear Eternal gear in all five slots: glowing sigils of white and gold follow your steps', wear: { type: 'eternalForm', on: true }, off: { type: 'eternalForm', on: false } }),
-    card({ kind: 'regalia', id: 1, name: 'The Royal Mantle', mark: '<span class="cs-orb" style="--c:#ffe9a8;--e:#c8a050">♛</span>', own: king, on: king && !!p.regalia,
-      how: 'Raise the Wishkeep to a kingdom (its Hearth to Eternal)', wear: { type: 'regalia', on: true }, off: { type: 'regalia', on: false } }),
+      how: 'Wear Eternal gear in all five slots: a ribbon of white-gold light streams behind you as you move', wear: { type: 'eternalForm', on: true }, off: { type: 'eternalForm', on: false } }),
+  ].join('');
+  const crowns = [
+    card({ kind: 'regalia', id: 1, name: 'The Royal Crown', mark: '<span class="cs-orb" style="--c:#ffe9a8;--e:#c8a050">♛</span>', own: king, on: king && !!p.regalia,
+      how: 'Raise the Wishkeep to a kingdom (its Hearth to Eternal): a gold crown floats over your head', wear: { type: 'regalia', on: true }, off: { type: 'regalia', on: false } }),
   ].join('');
   const outfits = [[null, 'Original'], ['m', 'Sworn (man)'], ['f', 'Sworn (woman)']].map(([id, name]) => card({
     kind: 'outfit', id: id || '', name, mark: `<span class="cs-orb" style="--c:#9aa4b8;--e:#5a6478">${id ? (id === 'm' ? '♂' : '♀') : '◎'}</span>`,
@@ -98,13 +100,14 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   root.innerHTML = `
     <div class="cs-top"><h3>Cosmetics</h3><span class="cs-count">${owned} of ${total} earned</span></div>
     <div class="cs-plain${plain ? ' on' : ''}">
-      <div><b>Look plain</b><br><span class="setting-desc">Take off every cosmetic at once: glow, outfit, companion, title, mantle, Eternal trail and the Champion's look. Your choices are kept for when you turn it off. Other players see you plain too.</span></div>
+      <div><b>Look plain</b><br><span class="setting-desc">Take off every cosmetic at once: glow, outfit, companion, title, crown, Eternal trail and the Champion's look. Your choices are kept for when you turn it off. Other players see you plain too.</span></div>
       <button type="button" class="${plain ? 'primary' : 'ghost'}" data-cmd='${JSON.stringify({ type: 'lookPlain', on: !plain })}'>${plain ? 'Plain: on' : 'Plain: off'}</button>
     </div>
     <p class="setting-desc">Hover any of them to see how it's earned. <b>Try on</b> shows it on your hero, earned or not, until you stop or leave this tab; only you see that.</p>
     <div id="cs-plain-ask" class="cs-ask hidden" role="alertdialog" aria-live="assertive"></div>
     <h4 class="cs-h">Nightmare Champion <small>wings, a laurel and light, for the top ${NM_CHAMPIONS} of each class</small></h4><div class="cs-grid">${champ}</div>
-    <h4 class="cs-h">Forms <small>the Eternal trail (your Eternal gear's mark) and the kingdom's mantle</small></h4><div class="cs-grid">${forms}</div>
+    <h4 class="cs-h">Trails <small>light that follows you as you move</small></h4><div class="cs-grid">${trails}</div>
+    <h4 class="cs-h">Crown <small>the kingdom's, for its keeper</small></h4><div class="cs-grid">${crowns}</div>
     <h4 class="cs-h">Outfit</h4><div class="cs-grid">${outfits}</div>
     <h4 class="cs-h">Weapon glow</h4><div class="cs-grid">${glowCards}</div>
     <h4 class="cs-h">Companion <small>each grows closer to you the longer it is out</small></h4>${bond}<div class="cs-grid">${pets}</div>

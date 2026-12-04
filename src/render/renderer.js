@@ -22,7 +22,7 @@ import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
 import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 import { propInstances, PROPS } from './props.js';
-import { buildChampion, buildMantle } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
+import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { instanceBuilding, placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
@@ -2273,31 +2273,74 @@ export class Renderer {
   }
 
   /**
-   * (1.19) The Eternal trail, for a hero in a full set of Eternal gear: every stride leaves a small glowing sigil of
-   * white and gold that fades, with a few motes of light rising from it, and a faint crimson ember now and then; standing
-   * still, a slow ring breathes at the feet. A handful of particles a second, so it costs nothing.
+   * (1.19.5) The Eternal trail, for a hero in a full set of Eternal gear: a smooth ribbon of white-gold light streaming
+   * behind them at the waist as they move, tapering and fading towards its tail, with now and then a drifting mote; at
+   * rest it fades away and two small lights circle slowly about them. (It replaced 1.19.1's footprint sigils.)
    */
   eternalTrail(key, x, z, on, dt) {
-    if (!this.vfx) return;
     this.trailAt = this.trailAt || new Map();
-    if (!on) { this.trailAt.delete(key); return; }
     let T = this.trailAt.get(key);
-    if (!T) { T = { x, z, side: 1, still: 0 }; this.trailAt.set(key, T); }
-    const d = Math.hypot(x - T.x, z - T.z);
-    if (d > 6) { T.x = x; T.z = z; return; } // (a blink or a warp: no streak across the map)
-    if (d >= 0.75) {
-      const ux = (x - T.x) / d, uz = (z - T.z) / d;
-      T.side = -T.side;
-      const fx = x - uz * 0.18 * T.side, fz = z + ux * 0.18 * T.side; // left foot, right foot
-      const y = heightAt(fx, fz) + 0.04;
-      this.vfx.ring({ x: fx, z: fz, y: 0.06, r0: 0.1, r1: 0.5, color: 0xffe6a0, dur: 1.4, thick: 0.18 });
-      this.vfx.ring({ x: fx, z: fz, y: 0.07, r0: 0.05, r1: 0.22, color: 0xffffff, dur: 0.7, thick: 0.25 });
-      this.vfx.emit({ x: fx, y: y + 0.1, z: fz, n: 3, frame: 8, color: 0xffffff, color2: 0xffc95a, size: 0.22, life: 1.2, up: 1.6, speed: 0.25 });
-      if (Math.random() < 0.3) this.vfx.emit({ x: fx, y: y + 0.15, z: fz, n: 1, frame: 8, color: 0xff6a5a, color2: 0xb0102a, size: 0.14, life: 0.8, up: 0.9, speed: 0.2 });
-      T.x = x; T.z = z; T.still = 0;
-    } else {
-      T.still += dt;
-      if (T.still > 1.6) { T.still = 0; this.vfx.ring({ x, z, y: 0.06, r0: 0.3, r1: 0.9, color: 0xffe8b0, dur: 1.5 }); }
+    if (!on) {
+      if (T) { this.scene.remove(T.mesh); T.mesh.geometry.dispose(); this.trailAt.delete(key); }
+      return;
+    }
+    const N = 28;
+    if (!T) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 2 * 4), 4));
+      const idx = [];
+      for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      geo.setIndex(idx);
+      this.trailMat = this.trailMat || new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, this.trailMat);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 8;
+      this.scene.add(mesh);
+      T = { mesh, pts: [], t: 0, mote: 0 };
+      this.trailAt.set(key, T);
+    }
+    T.t += dt;
+    const base = heightAt(x, z);
+    const last = T.pts[0];
+    const d = last ? Math.hypot(x - last.x, z - last.z) : 99;
+    if (d > 6) T.pts.length = 0; // (a blink or a warp: no streak across the map)
+    if (!last || d > 0.12) T.pts.unshift({ x, z, y: base, age: 0 });
+    else { last.x = x; last.z = z; last.y = base; }
+    for (const p of T.pts) p.age += dt;
+    while (T.pts.length > N || (T.pts.length && T.pts[T.pts.length - 1].age > 0.55)) T.pts.pop();
+    const pos = T.mesh.geometry.attributes.position.array, col = T.mesh.geometry.attributes.color.array;
+    const n = T.pts.length;
+    for (let i = 0; i < N; i++) {
+      const p = T.pts[Math.min(i, Math.max(0, n - 1))] || { x, z, y: base, age: 1 };
+      const k = n > 1 ? Math.min(i, n - 1) / (n - 1) : 1; // 0 at the hero, 1 at the tail
+      const life = Math.max(0, 1 - p.age / 0.55);
+      const wave = Math.sin(T.t * 5 - i * 0.5) * 0.06 * k;
+      // the ribbon lies across the path (seen from above, as the camera mostly is), tilted up a little to its sides
+      const q = T.pts[Math.min(i + 1, n - 1)] || p, r = T.pts[Math.max(0, i - 1)] || p;
+      let dx = r.x - q.x, dz = r.z - q.z;
+      const dl = Math.hypot(dx, dz) || 1;
+      dx /= dl; dz /= dl;
+      const sx = -dz, sz = dx;
+      const mid = p.y + 0.75 + wave, half = 0.24 * (1 - k) * life + 0.01;
+      pos.set([p.x - sx * half, mid - half * 0.35, p.z - sz * half, p.x + sx * half, mid + half * 0.35, p.z + sz * half], i * 6);
+      const a = (1 - k) * life * (i < n ? 1 : 0) * 0.85;
+      col.set([1, 0.93 - 0.25 * k, 0.7 - 0.45 * k, a, 1, 0.97, 0.85, a], i * 8);
+    }
+    T.mesh.geometry.attributes.position.needsUpdate = true;
+    T.mesh.geometry.attributes.color.needsUpdate = true;
+    if (!this.vfx) return;
+    T.mote -= dt;
+    if (d > 0.01 && T.mote <= 0) {
+      T.mote = 0.12;
+      this.vfx.emit({ x, y: base + 0.9 + (Math.random() - 0.5) * 0.4, z, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf6a, size: 0.16, life: 0.9, up: 0.5, speed: 0.2 });
+    } else if (d <= 0.01 && T.mote <= 0) {
+      // at rest: two small lights circling slowly about them
+      T.mote = 0.07;
+      for (const off of [0, Math.PI]) {
+        const a = T.t * 1.4 + off;
+        this.vfx.emit({ x: x + Math.cos(a) * 0.55, y: base + 0.8 + Math.sin(T.t * 2 + off) * 0.25, z: z + Math.sin(a) * 0.55, n: 1, frame: 8, color: 0xfff6d8, color2: 0xffc95a, size: 0.14, life: 0.45, speed: 0 });
+      }
     }
   }
 
@@ -3493,8 +3536,8 @@ export class Renderer {
     return [at(B.head), at(B.chest)];
   }
 
-  /** (1.9.36) The Royal Mantle on a hero, or not. */
-  syncMantle(model, on, dt, moving) {
+  /** (1.9.36) The Royal Mantle on a hero, or not; (1.19.5) now the Royal Crown, floating over the head. */
+  syncMantle(model, on, dt) {
     if (!on) {
       if (model.mantle) {
         model.mantle.dispose();
@@ -3503,14 +3546,14 @@ export class Renderer {
       return;
     }
     if (!model.mantle) {
-      model.mantle = buildMantle();
+      model.mantle = buildCrown();
       model.group.add(model.mantle.group);
       model.mantleFit = null;
     }
     const f = this.modelFit(model);
-    if (model.mantleFit !== f) { model.mantle.fit(f); model.mantleFit = f; } // (1.9.41) to whatever model it is on
-    model.mantle.anchor(this.modelBones(model)[1]); // (1.12.10) on the chest as it moves, not just the model's root
-    model.mantle.update(dt, moving);
+    if (model.mantleFit !== f) { model.mantle.fit(f); model.mantleFit = f; }
+    model.mantle.anchor(this.modelBones(model)[0]);
+    model.mantle.update(dt);
   }
 
   /** (1.9.35) A Nightmare Champion's look on a hero (place 1..3), or none (0). */
@@ -5887,6 +5930,7 @@ export class Renderer {
       }
       this.disposeGroup(v.model.group);
       this.allyViews.delete(pid);
+      this.eternalTrail(pid, 0, 0, false, 0); // (1.19.5) and their trail
       if (this.allyAnims) this.allyAnims.delete(pid);
     }
   }

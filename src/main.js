@@ -2202,9 +2202,9 @@ function start(hot = {}) {
       const card = keepCard('The keep gives back', esc(GROWTH.names[st]), `<div class="favour"><div><b>${pct(fav.dmg)}</b><small>damage</small></div><div><b>${pct(fav.hp)}</b><small>health</small></div></div>
         <p class="setting-desc"><b>The Kingdom's Favour</b>, on every hero of yours: ${pct(FAVOUR.dmg[st])} damage and ${pct(FAVOUR.hp[st])} health for how far the keep has grown, and ${pct(FAVOUR.hall)} damage for each tier of your own class's hall (your ${esc(CLASSES[world.cls].name)}s' is tier ${fav.hall}: ${pct(FAVOUR.hall * fav.hall)}). Next, ${esc(nextFav)}</p>
         <p class="setting-desc"><b>The Royal Tribute</b>, once a day for your account: ${st ? esc(pay(T)) : 'nothing yet; the keep must grow to A Few Roofs first'}.${nt ? ` As ${esc(GROWTH.names[st + 1])}: ${esc(pay(nt))}.` : ''}</p>
-        <p class="setting-desc"><b>A kingdom's keeper</b> (the Hearth raised to Eternal) earns the <b>Crownlight</b> weapon glow, the <b>Sovereign</b> title and the <b>Royal Mantle</b>, a cape of crimson and gold. The Wishkeep Entire earns the <b>Steward</b> title.</p>`);
+        <p class="setting-desc"><b>A kingdom's keeper</b> (the Hearth raised to Eternal) earns the <b>Crownlight</b> weapon glow, the <b>Sovereign</b> title and the <b>Royal Crown</b>, a circlet of gold that floats over your head. The Wishkeep Entire earns the <b>Steward</b> title.</p>`);
       card.appendChild(keepBtn(taken ? 'Tribute taken today · back tomorrow' : st ? `Take the Royal Tribute` : 'No tribute yet', () => applyNow({ type: 'keepTribute' }), { primary: !taken && st > 0, disabled: taken || !st || !world.inKeep() }));
-      if (king) card.appendChild(keepBtn(world.player.regalia ? 'Take off the Royal Mantle' : 'Wear the Royal Mantle', () => applyNow({ type: 'regalia', on: !world.player.regalia })));
+      if (king) card.appendChild(keepBtn(world.player.regalia ? 'Take off the Royal Crown' : 'Wear the Royal Crown', () => applyNow({ type: 'regalia', on: !world.player.regalia })));
       list.appendChild(card);
     }
     // the Altar: what the account has done

@@ -1,0 +1,32 @@
+{
+  "task_id": "3221e020-ca25-4f91-8722-e5c8e285fa98",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "a katana, a long slightly curved single-edged dark steel blade with a faint crimson wavy temper line, a round black iron tsuba guard, a long grip wrapped in black and crimson cord, a small black pommel cap, no sheath. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 3000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-04T22:29:22.843565Z",
+  "completed_at": "2026-12-04T22:30:04.168450Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

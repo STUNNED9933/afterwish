@@ -1,0 +1,32 @@
+{
+  "task_id": "4282775e-5407-4b7f-be74-0c2112a7a6ae",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features, calm earnest expression, a young shield-squire before the light wakes: short silver-blond hair, no circlet, plain brushed-steel plate armour with simple teal enamel trim over a teal padded gambeson, a small silver tower emblem on the chest, rounded steel pauldrons, steel gauntlets, a short teal tabard to mid-thigh, a brown leather belt, steel greaves and boots, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no shield, no sheath, no helmet, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-04T22:26:32.574614Z",
+  "completed_at": "2026-12-04T22:27:26.509758Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

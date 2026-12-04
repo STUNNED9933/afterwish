@@ -1,0 +1,72 @@
+{
+  "id": "spec_berserker_kid",
+  "prompt": "a youthful teenage boy around 16 with a slim athletic build, a determined calm expression, a young berserker before the demon blood wakes: short spiky messy ash-black hair, dark eyes, no horns, a dark charcoal sleeveless tunic worn off one shoulder with a crimson-trimmed edge, black leather bracers on the forearms, a wide crimson sash tied at the waist with long hanging ends, a dark studded leather belt, dark trousers, sturdy black leather boots with iron toe caps, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no sheath, no scabbard, no fur, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T22:25:08.591Z",
+  "creditsBefore": 1815,
+  "steps": {
+    "model": {
+      "task": "d8a71404-7ac9-4f58-a0f2-8cd8ea195af5",
+      "result": {
+        "task_id": "d8a71404-7ac9-4f58-a0f2-8cd8ea195af5",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_berserker_kid/1-model/tripo-out/a-youthful-teenage-boy-around-16-d8a71404",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_berserker_kid/1-model/tripo-out/a-youthful-teenage-boy-around-16-d8a71404/model.glb",
+        "preview": "out/models/spec_berserker_kid/1-model/tripo-out/a-youthful-teenage-boy-around-16-d8a71404/preview.png"
+      }
+    },
+    "check": {
+      "task": "367bb6a1-28d8-4977-ac3b-dedb4d2f7b60",
+      "result": {
+        "task_id": "367bb6a1-28d8-4977-ac3b-dedb4d2f7b60",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_berserker_kid/2-check/tripo-out/rig-check-367bb6a1",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "95010601-9619-45d1-a386-3f3dc9fb4d33",
+      "rigType": "biped",
+      "result": {
+        "task_id": "95010601-9619-45d1-a386-3f3dc9fb4d33",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_berserker_kid/3-rig/tripo-out/rig-95010601",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_berserker_kid/3-rig/tripo-out/rig-95010601/model.glb",
+        "preview": "out/models/spec_berserker_kid/3-rig/tripo-out/rig-95010601/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1760,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T22:26:31.032Z",
+  "files": [
+    "1-model/tripo-out/a-youthful-teenage-boy-around-16-d8a71404/generated_image.jpeg",
+    "1-model/tripo-out/a-youthful-teenage-boy-around-16-d8a71404/model.glb",
+    "1-model/tripo-out/a-youthful-teenage-boy-around-16-d8a71404/preview.png",
+    "1-model/tripo-out/a-youthful-teenage-boy-around-16-d8a71404/rendered_image.webp",
+    "1-model/tripo-out/a-youthful-teenage-boy-around-16-d8a71404/task.json",
+    "2-check/tripo-out/rig-check-367bb6a1/task.json",
+    "3-rig/tripo-out/rig-95010601/model.glb",
+    "3-rig/tripo-out/rig-95010601/preview.png",
+    "3-rig/tripo-out/rig-95010601/rendered_image.webp",
+    "3-rig/tripo-out/rig-95010601/task.json",
+    "manifest.json"
+  ]
+}

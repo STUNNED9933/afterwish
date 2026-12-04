@@ -1,0 +1,37 @@
+{
+  "id": "w_katana",
+  "prompt": "a katana, a long slightly curved single-edged dark steel blade with a faint crimson wavy temper line, a round black iron tsuba guard, a long grip wrapped in black and crimson cord, a small black pommel cap, no sheath. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T22:29:21.093Z",
+  "creditsBefore": 1650,
+  "steps": {
+    "model": {
+      "task": "3221e020-ca25-4f91-8722-e5c8e285fa98",
+      "result": {
+        "task_id": "3221e020-ca25-4f91-8722-e5c8e285fa98",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_katana/1-model/tripo-out/a-katana-a-long-slightly-curved-3221e020",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_katana/1-model/tripo-out/a-katana-a-long-slightly-curved-3221e020/model.glb",
+        "preview": "out/models/w_katana/1-model/tripo-out/a-katana-a-long-slightly-curved-3221e020/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1620,
+  "creditsUsed": 30,
+  "finished": "2026-12-04T22:30:07.422Z",
+  "files": [
+    "1-model/tripo-out/a-katana-a-long-slightly-curved-3221e020/generated_image.jpeg",
+    "1-model/tripo-out/a-katana-a-long-slightly-curved-3221e020/model.glb",
+    "1-model/tripo-out/a-katana-a-long-slightly-curved-3221e020/preview.png",
+    "1-model/tripo-out/a-katana-a-long-slightly-curved-3221e020/rendered_image.webp",
+    "1-model/tripo-out/a-katana-a-long-slightly-curved-3221e020/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "form_shadowdancer_v4",
+  "prompt": "a lean menacing shadow ninja man, his face hidden: only darkness and two glowing red eyes inside a deep pointed black hood, a black cloth mask over the lower face, a black wrapped ninja jacket with ragged hanging edges to mid-thigh, two crimson leather straps crossing over the chest, a wide dark red cloth sash wound several times around the waist, black ninja trousers bound at the shins, black wrapped forearm guards and black gloves, brown leather boots, wisps of black smoke at the hems, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no sheath, no scabbard, no cape, no cloak, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T22:27:56.150Z",
+  "creditsBefore": 1705,
+  "steps": {
+    "model": {
+      "task": "27725132-3d82-46ad-bee4-0f84b8ec2c2e",
+      "result": {
+        "task_id": "27725132-3d82-46ad-bee4-0f84b8ec2c2e",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_shadowdancer_v4/1-model/tripo-out/a-lean-menacing-shadow-ninja-man-27725132",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_shadowdancer_v4/1-model/tripo-out/a-lean-menacing-shadow-ninja-man-27725132/model.glb",
+        "preview": "out/models/form_shadowdancer_v4/1-model/tripo-out/a-lean-menacing-shadow-ninja-man-27725132/preview.png"
+      }
+    },
+    "check": {
+      "task": "5bfbd8e5-9eba-4f80-a3d1-730fe65959f9",
+      "result": {
+        "task_id": "5bfbd8e5-9eba-4f80-a3d1-730fe65959f9",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_shadowdancer_v4/2-check/tripo-out/rig-check-3-5bfbd8e5",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "8d760b13-8822-4fc7-a9ba-a15cb1d95f7e",
+      "rigType": "biped",
+      "result": {
+        "task_id": "8d760b13-8822-4fc7-a9ba-a15cb1d95f7e",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_shadowdancer_v4/3-rig/tripo-out/rig-3-8d760b13",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_shadowdancer_v4/3-rig/tripo-out/rig-3-8d760b13/model.glb",
+        "preview": "out/models/form_shadowdancer_v4/3-rig/tripo-out/rig-3-8d760b13/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1650,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T22:29:21.092Z",
+  "files": [
+    "1-model/tripo-out/a-lean-menacing-shadow-ninja-man-27725132/generated_image.jpeg",
+    "1-model/tripo-out/a-lean-menacing-shadow-ninja-man-27725132/model.glb",
+    "1-model/tripo-out/a-lean-menacing-shadow-ninja-man-27725132/preview.png",
+    "1-model/tripo-out/a-lean-menacing-shadow-ninja-man-27725132/rendered_image.webp",
+    "1-model/tripo-out/a-lean-menacing-shadow-ninja-man-27725132/task.json",
+    "2-check/tripo-out/rig-check-3-5bfbd8e5/task.json",
+    "3-rig/tripo-out/rig-3-8d760b13/model.glb",
+    "3-rig/tripo-out/rig-3-8d760b13/preview.png",
+    "3-rig/tripo-out/rig-3-8d760b13/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-8d760b13/task.json",
+    "manifest.json"
+  ]
+}

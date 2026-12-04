@@ -160,6 +160,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Feet on their own side (1.19.4)
+
+- **Walking and running no longer cross the legs.** The run and walk are shared by every look of a class, and on some bodies (the Sharpshooter's most of all) the feet stepped across each other. Now each thigh turns out just enough to keep its foot on its own side of the hips, on every hero.
+
 ### Emotes that hold, and say more (1.19.3)
 
 - **Every emote now holds until you move**, so others actually see it. Most are now posed by hand on every hero, man or woman, in every look.

@@ -1038,6 +1038,8 @@ export function instantiate(tpl) {
   let nextFidget = 5 + Math.random() * 6;
   // (1.13.8) the bones the code-posed emotes move
   const byName = (n) => root.getObjectByName(n) || null;
+  const thighL = byName('L_Thigh'), thighR = byName('R_Thigh'), footLb = byName('L_Foot'), footRb = byName('R_Foot'); // (1.19.4) the stride
+  const stA = new THREE.Vector3(), stB = new THREE.Vector3(), stRight = new THREE.Vector3(), stMid = new THREE.Vector3(), stF = new THREE.Vector3(), stT = new THREE.Vector3();
   const lh = byName('L_Hand'), rh = byName('R_Hand');
   const handL = lh ? { hand: lh, palm: gripAt(lh) } : null, handR = rh ? { hand: rh, palm: gripAt(rh) } : null;
   const clavL = byName('L_Clavicle'), clavR = byName('R_Clavicle'), spine1 = byName('Spine01'), spine2 = byName('Spine02'), neckB = byName('NeckTwist01'), headB = byName('Head');
@@ -1250,6 +1252,34 @@ export function instantiate(tpl) {
       if (poser) poser.restore(); // (1.19.3) and the hips a posed emote lowered
       ikRest.length = 0;
       mixer.update(dt);
+      // (1.19.4) walking or running, no foot crosses the line under the hips: the copied gaits were made for other
+      // bodies, and on some (the Sharpshooter's above all) the feet stepped across each other. Each thigh is turned
+      // out just enough to keep its foot on its own side.
+      {
+        const gw = (a) => (a && (a.isRunning() || a === current) ? a.getEffectiveWeight() : 0);
+        const w = Math.min(1, gw(actions.run) + gw(actions.walk));
+        if (w > 0.01 && thighL && thighR && footLb && footRb) {
+          root.updateMatrixWorld(true);
+          thighL.getWorldPosition(stA); thighR.getWorldPosition(stB);
+          const half = stA.distanceTo(stB) / 2;
+          stRight.subVectors(stB, stA); stRight.y = 0;
+          if (half > 1e-4 && stRight.lengthSq() > 1e-8) {
+            stRight.normalize();
+            stMid.addVectors(stA, stB).multiplyScalar(0.5);
+            for (const [thigh, foot, side] of [[thighL, footLb, -1], [thighR, footRb, 1]]) {
+              foot.getWorldPosition(stF);
+              const lateral = stF.clone().sub(stMid).dot(stRight) * side; // how far out on its own side
+              const want = half * (spec.strideHalf || 0.55);
+              if (lateral >= want) continue;
+              thigh.getWorldPosition(stT);
+              const from = stF.clone().sub(stT), to = from.clone().addScaledVector(stRight, side * (want - lateral));
+              ikRest.push([thigh, thigh.quaternion.clone()]);
+              turnBone(thigh, from, to, w);
+              root.updateMatrixWorld(true);
+            }
+          }
+        }
+      }
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
       const stowed = (!!s.walk || (!!s.emote && !s.moving) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
       if (spec.stow) {

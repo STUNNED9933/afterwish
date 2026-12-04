@@ -1784,6 +1784,76 @@
       "rig": false,
       "note": "(1.16.12) the Frostbinder's staff",
       "prompt": "an ice mage's staff of pale silver-white wood, its head a cluster of sharp clear pale-blue ice crystals around a glowing frost core, a silver snowflake ring just below the head"
+    },
+    "spec_berserker": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "note": "(1.19) the Berserker before the Demon: the base Warrior, stripped for rage",
+      "prompt": "powerful muscular adult man berserker warrior with a short dark beard, wild shoulder-length dark red hair, bare muscular chest and arms with defined abs, bold crimson war paint streaks across the chest and arms, a heavy black and crimson wolf-fur mantle over both shoulders, dark iron bracers on the forearms, a wide studded leather belt with an iron buckle, dark leather battle skirt of hanging straps over fitted dark trousers, heavy fur-lined iron boots, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no helmet, no cape"
+    },
+    "spec_bulwark": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "note": "(1.19) the Bulwark: the base Warrior in full plate",
+      "prompt": "broad-shouldered adult man knight with a short groomed beard and short brown hair, a heavy suit of polished steel plate armour with teal enamel trim and engraved silver borders, huge rounded layered pauldrons, a teal tabard with a silver tower emblem over the breastplate, plated gauntlets, chainmail at the elbows and waist, armoured greaves and sabatons, a sturdy silhouette like a fortress, standing in T-pose with arms straight out to the sides, open empty hands, no shield, no weapon, no helmet, no cape"
+    },
+    "spec_sharpshooter": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "note": "(1.19) the Sharpshooter before Dragonsight: the base Archer, dressed for the dragon",
+      "prompt": "confident young adult woman sharpshooter archer, auburn hair in a high tight braid, a fitted cropped crimson leather corset top with gold trim and a bare toned midriff, one armoured pauldron of dark red and gold dragon scales on her left shoulder, long fingerless crimson leather gloves to the elbow, a crimson leather quiver of arrows strapped on her back, fitted black leather trousers with a gold-buckled belt, thigh-high black leather boots with gold trim, standing in T-pose with arms straight out to the sides, open empty hands, no bow, no weapon, no wings, no cape"
+    },
+    "spec_windrunner": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "note": "(1.19) the Windrunner: the base Archer, light as the wind",
+      "prompt": "agile young adult woman windrunner archer, auburn hair in a long loose flowing ponytail, a light white and sky-blue sleeveless wrap top with bare shoulders and arms and a bare toned midriff, a short sky-blue shoulder capelet trimmed with white feathers, white feather earrings, slim pale-blue leggings with soft brown leather knee guards, a slim belt with small pouches, light wrapped boots with small white feathers at the ankles, a quiver of white-fletched arrows on her back, standing in T-pose with arms straight out to the sides, open empty hands, no bow, no weapon, no wings, no long cape"
+    },
+    "spec_assassin": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "note": "(1.19) the Assassin before the Reaper: the base Rogue, dressed for the harvest",
+      "prompt": "lean handsome young adult man assassin, short dark messy hair with a single crimson streak, a sleeveless fitted black leather vest open at the collar showing a toned chest, a deep crimson silk sash wrapped tightly at the waist, a bone-white porcelain half mask hanging at his neck on a cord, black leather arm wraps with crimson straps, fingerless black gloves, fitted dark trousers, black soft leather boots with crimson laces, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no hood up, no cape"
+    },
+    "spec_shadowdancer": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "note": "(1.19) the Shadowdancer before the Shadow: the base Rogue, a dancer of shadows",
+      "prompt": "lithe athletic young adult man shadowdancer, dark hair tied in a short topknot, an indigo cloth mask covering the lower half of his face, sharp violet eyes, a fitted dark indigo sleeveless top with a deep open neckline showing a toned chest, a leather chest strap holding a row of small throwing kunai, purple cloth wraps around the forearms and shins, a long violet sash tied at the waist with the ends hanging to the knees, loose dark indigo trousers gathered into wrapped soft boots, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape"
+    },
+    "w_beraxe": {
+      "style": "stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+      "faceLimit": 3000,
+      "rig": false,
+      "note": "(1.19) the Berserker's own: a one-handed axe",
+      "prompt": "a brutal one-handed war axe, a short thick dark wooden haft wrapped in red leather, one heavy bearded blade of dark notched iron with a glowing crimson edge, a spike on the back of the head, iron bands down the haft"
+    },
+    "w_bulsword": {
+      "style": "stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+      "faceLimit": 3000,
+      "rig": false,
+      "note": "(1.19) the Bulwark's own",
+      "prompt": "a heavy one-handed knight's broadsword, a wide straight polished steel blade with a fuller, a broad squared cross guard with teal enamel and silver engraving, a teal leather-wrapped grip, a round silver pommel with a small tower emblem"
+    },
+    "w_asdagger": {
+      "style": "stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+      "faceLimit": 3000,
+      "rig": false,
+      "note": "(1.19) the Assassin's own",
+      "prompt": "a long curved assassin's dagger, a slim black steel blade curving like a small crescent with a crimson cutting edge, a bone-white handle wrapped in crimson cord, a small guard shaped like a closed eye"
+    },
+    "w_kunai": {
+      "style": "stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+      "faceLimit": 3000,
+      "rig": false,
+      "note": "(1.19) the Shadowdancer's own",
+      "prompt": "a large ninja kunai, a dark violet-black steel leaf-shaped blade, a grip wrapped in indigo cloth, a round ring at the pommel with a short violet ribbon"
     }
   }
 }

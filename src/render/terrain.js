@@ -102,9 +102,11 @@ export function installTerrain() {
 const AMP = {
   town: 1.2, forest: 2.4, meadow: 1.8, swamp: 0.7, ash: 2.0, keep: 0.8, frost: 2.8, desert: 2.6, fungal: 1.8, storm: 3.0,
   volcano: 2.4, astral: 0, deepash: 1.4, drowned: 0.8, rootdeep: 1.5, choir: 0, caelum: 0, pale: 0, seam: 0, quiet: 0, shattered: 1.8, glass: 1.0,
+  // (1.22) Lacuna's: a gentle glade, flat fields, a rolling moor, a ridge, the rest by what they are
+  dawnglade: 1.6, farmland: 0.9, moor: 3.2, autumn: 2.8, bluehour: 1.2, regrowth: 1.8, wintercamp: 2.2, aurora: 1.4, velvet: 0, sunkenlib: 0.9, sepia: 0, loosen: 0.6, radiance: 0,
 };
 /** How the land rolls: 'roll' (round hills), 'ridge' (sharp crests: cliffs, passes), 'dune' (one steep face). */
-const SHAPE = { storm: 'ridge', frost: 'ridge', volcano: 'ridge', ash: 'ridge', desert: 'dune' };
+const SHAPE = { storm: 'ridge', frost: 'ridge', volcano: 'ridge', ash: 'ridge', desert: 'dune', autumn: 'ridge', wintercamp: 'ridge' };
 
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));

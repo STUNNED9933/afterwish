@@ -98,6 +98,20 @@ const MAP_THEMES = {
   seam: { ground: '#a8a094', hue: 38, light: 46, sky: 0x2e2218, tree: 0xe8dcc4, trunk: 0xd8ccb4, rock: 0xd8d0c0, edge: 0x3a3028, crown: 'crystal', crownGlow: 0xffb04a, glossGlow: 0x8a5a20 }, // (1.11) the Seam
   pale: { ground: '#b8b0b4', hue: 280, light: 50, sky: 0x2a2238, tree: 0xf0e8f4, trunk: 0xe0d8e4, rock: 0xf2eef0, edge: 0x4a4258, crown: 'crystal', crownGlow: 0xb08aff, glossGlow: 0x6a4aa0 },
   caelum: { ground: '#bdb6a6', hue: 42, light: 58, sky: 0x8a96aa, tree: 0xffe8b0, trunk: 0xe8dcc0, rock: 0xf4f0ea, edge: 0x9aa4b8, crown: 'crystal', crownGlow: 0xc8a050, glossGlow: 0x8a7040 },
+  // (1.22) Lacuna, each map its own (biomes.js LACUNA_LOOK)
+  dawnglade: { deep: 0.7, ground: '#5e7a3a', hue: 70, sky: 0x2a1e2a, tree: 0xe8d870, trunk: 0xe8e4dc, rock: 0xc8c0d0, edge: 0x2a2a20, glossGlow: 0x6a4a5a },
+  farmland: { deep: 0.82, ground: '#7a8a3a', hue: 60, light: 46, sky: 0x2a3a4a, tree: 0x5a8a3a, trunk: 0x4a3626, rock: 0x9a9488, edge: 0x2a3018 },
+  moor: { deep: 0.72, ground: '#5a5a3a', hue: 40, sky: 0x2a2c34, tree: 0x3a4a2e, trunk: 0x3a3028, rock: 0x8a8478, edge: 0x24241c },
+  autumn: { deep: 0.75, ground: '#7a4e2a', hue: 22, sky: 0x2a160e, tree: 0xc84a1a, trunk: 0x3a2618, rock: 0x7a6e64, edge: 0x24140c, rockGlow: 0x2a6a9a },
+  bluehour: { ground: '#22304a', hue: 215, sky: 0x08101e, tree: 0xa8c8f0, trunk: 0xd8e4f0, rock: 0x8aa8d8, edge: 0x0a1020, crown: 'crystal', crownGlow: 0x2a6aa8, glossGlow: 0x2a5a9a },
+  regrowth: { ground: '#4a4640', hue: 25, sky: 0x1a1412, tree: 0x1a1614, trunk: 0x141010, rock: 0x6a625a, edge: 0x141210 },
+  wintercamp: { ground: '#5a6270', hue: 215, light: 44, sky: 0x0c101a, tree: 0x1e3a30, trunk: 0x2a241e, rock: 0x7a7a80, edge: 0x10141c },
+  aurora: { ground: '#1a2428', hue: 170, sky: 0x041010, tree: 0x2a3a3a, trunk: 0x1a2424, rock: 0x3a4a4c, edge: 0x060c0c, crown: 'crystal', crownGlow: 0x2ac8a0, rockGlow: 0x1a8a6a, glossGlow: 0x1a6a5a },
+  velvet: { ground: '#3a2238', hue: 300, sky: 0x140810, tree: 0x4a2a48, trunk: 0x2a1428, rock: 0x5a3456, edge: 0x0e060c, crown: 'crystal', crownGlow: 0xc8a050, glossGlow: 0x6a4a1a },
+  sunkenlib: { ground: '#2a5a50', hue: 170, sky: 0x062020, tree: 0x2a6a5a, trunk: 0x1a3a34, rock: 0x4a7a70, edge: 0x061a18, rockGlow: 0x1a8a7a, glossGlow: 0x0a4a4a },
+  sepia: { ground: '#c8bca4', hue: 40, light: 56, sky: 0x8a7a64, tree: 0xf0e6d0, trunk: 0xddd2bc, rock: 0xe8dcc4, edge: 0x6a5a48, crown: 'crystal', crownGlow: 0xc8a050, glossGlow: 0x8a6a2a },
+  loosen: { ground: '#6a5446', hue: 18, sky: 0x2a120a, tree: 0x3a2a22, trunk: 0x2a1c14, rock: 0x8a6a52, edge: 0x1a0c08, crown: 'spike', rockGlow: 0xc83a1a, glossGlow: 0x6a1a0a },
+  radiance: { ground: '#4a4232', hue: 45, sky: 0x06060c, tree: 0xfff0c8, trunk: 0xe8d8a8, rock: 0xc8b48a, edge: 0x08080c, crown: 'crystal', crownGlow: 0xffd870, glossGlow: 0x8a6a20 },
   // The Shattered Wilds (0.41): pieces of four lands, with violet light in the seams between them.
   shattered: { ground: '#3a3a30', hue: 270, sky: 0x120c1c, tree: 0x3a5a2a, trunk: 0x3a2c22, rock: 0x5a5466, edge: 0x140c1c, glossGlow: 0x3a1a6a },
 };

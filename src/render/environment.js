@@ -26,7 +26,7 @@ export const GROUND = {
   meadow: { path: '#7a6444', poolColor: '#3d84b0', poolGlow: '#16405e', a: '#4f7a36', b: '#2e4a24', c: '#6a5a3a', top: '#5a8a3a', wet: 0.25, grass: ['#4a7a2e', '#9ac852'], debris: 'pebble', light: 0xfff0c8 },
   swamp: { path: '#3a3426', poolColor: '#24423e', poolGlow: '#0c2220', a: '#25393a', b: '#121e20', c: '#3a3a2a', top: '#3a5a3a', wet: 0.75, grass: ['#2a4438', '#5a7a4a'], tall: 1.8, debris: 'pebble', light: 0xc8ffd8 },
   ash: { path: '#2e2622', a: '#4a4440', b: '#2a2624', c: '#6e6862', top: '#9a948e', grass: ['#3a302a', '#6a5a48'], dry: true, debris: 'pebble', light: 0xffb070 },
-  keep: { path: '#5e5c66', a: '#46464f', b: '#2a2a32', c: '#5a5862', top: '#6a6b74', stones: true, grass: ['#2e3a2a', '#4a5a3a'], sparse: 0.35, debris: 'rubble', light: 0xffc890 },
+  keep: { path: '#5e5c66', a: '#46464f', b: '#2a2a32', c: '#5a5862', top: '#6a6b74', stones: true, grass: ['#2e3a2a', '#4a5a3a'], sparse: 0.35, debris: 'rubble', light: 0xd8e4ff },
   frost: { pebbles: 0.25, path: '#7890a4', a: '#8fa6b8', b: '#5c7486', c: '#d6e4ee', top: '#eef6fc', wet: 0.45, bright: 0.55, grass: ['#9ab8c8', '#e0f0f8'], shards: true, sparse: 0.5, debris: 'pebble', light: 0xd8ecff },
   desert: { path: '#8e6a3c', a: '#a8824c', b: '#7e5f36', c: '#c7a46a', top: '#c8a870', ripple: true, bright: 0.7, grass: ['#8a7a3a', '#c4a85a'], dry: true, sparse: 0.25, debris: 'pebble', light: 0xffd8a0 },
   fungal: { path: '#2a2036', poolColor: '#12061c', poolGlow: '#3a1066', crackKind: 2, a: '#33294a', b: '#1a1226', c: '#4a3858', top: '#6a4a7a', crack: ['#c04aff', 0.7], grass: ['#3a2a4a', '#9a5ac0'], caps: true, sparse: 0.3, debris: 'pebble', light: 0xe0b0ff },
@@ -46,6 +46,20 @@ export const GROUND = {
   // Asterfell (0.39): paved streets of the Queen's city, star-glass glowing gold in the cracks.
   // The Shattered Wilds (0.41): drawn per region (see biomes.js shardField); these are the verdant pieces.
   shattered: { path: '#5a4a3a', a: '#3e5a30', b: '#26381f', c: '#5a4a32', top: '#4a7a36', grass: ['#3a5a26', '#7aa840'], sparse: 0.5, debris: 'rubble', light: 0xd8c8ff },
+  // (1.22) Lacuna, each map its own (biomes.js LACUNA_LOOK): none of them Votum's
+  dawnglade: { path: '#8a7452', a: '#5e7a3a', b: '#3a5228', c: '#8a7a4e', top: '#9ab04a', wet: 0.3, grass: ['#6a8a3a', '#d8d070'], debris: 'pebble', light: 0xffd8c0 }, // the Tear Glade: moss at first light, dew
+  farmland: { path: '#8a6a3e', poolColor: '#3a92c0', poolGlow: '#1a4a6a', a: '#b8963e', b: '#7a7a2e', c: '#d8b45a', top: '#c8a840', wet: 0.1, bright: 0.85, grass: ['#a8903a', '#f0d468'], debris: 'pebble', light: 0xfff0c0 }, // Brightwater: high summer, the fields ripe
+  moor: { path: '#6a5a44', a: '#5a5a3a', b: '#3a3a2a', c: '#7a6a4e', top: '#7a6a8a', grass: ['#5a5a3a', '#9a8a6a'], sparse: 0.55, debris: 'rubble', light: 0xe0e4f0 }, // Cairnfold: heather moor under cloud
+  autumn: { path: '#6a4a30', a: '#7a4e2a', b: '#4a2e1a', c: '#8a6038', top: '#c8702a', grass: ['#8a5a2a', '#d8a040'], debris: 'pebble', light: 0xffb878 }, // the North Watchtower: autumn on the ridge at dusk
+  bluehour: { path: '#3a4a6a', poolColor: '#0a2a4a', poolGlow: '#3ab8ff', crackKind: 2, a: '#22304a', b: '#141c30', c: '#34466a', top: '#8ab8e8', crack: ['#7ad8ff', 0.9], grass: ['#3a4a6a', '#a8d0f0'], sparse: 0.4, debris: 'pebble', light: 0xb8d8ff }, // the Tear: woods out of a memory
+  regrowth: { path: '#3a3430', a: '#4a4640', b: '#2a2624', c: '#5e5a52', top: '#6a8a3a', grass: ['#4a6a2a', '#8ab04a'], sparse: 0.45, debris: 'pebble', light: 0xffd0b0 }, // the Ash Den: burnt, and green coming through
+  wintercamp: { path: '#5a5048', a: '#c4ccd8', b: '#8a94a6', c: '#eef2f8', top: '#f4f8fc', wet: 0.2, bright: 0.6, grass: ['#6a7484', '#c8d0dc'], sparse: 0.5, debris: 'rubble', light: 0xd8e4ff }, // the Ash Court: first snow, campfires
+  aurora: { path: '#2a3438', a: '#1a2428', b: '#0c1214', c: '#2a3a3e', top: '#4ab8a0', crack: ['#3affc8', 1.4], crackKind: 2, grass: ['#1a2a2a', '#4a7a6a'], sparse: 0.3, debris: 'rubble', light: 0x9affd8 }, // the Broken Circle: under the aurora
+  velvet: { path: '#4a2a4a', a: '#3a2238', b: '#1e1020', c: '#5a3456', top: '#c8a050', crack: ['#e8b850', 1.0], stones: true, grass: ['#3a2238', '#6a3a60'], sparse: 0.15, debris: 'rubble', light: 0xe8c8ff }, // the Unspun Throne: plum marble, gold in the joints
+  sunkenlib: { path: '#2a5050', poolColor: '#0a4a4a', poolGlow: '#2ad8c8', a: '#2a5a50', b: '#163a36', c: '#3a6a5a', top: '#5aa080', wet: 0.85, stones: true, grass: ['#1a4a3a', '#5aa070'], tall: 1.4, sparse: 0.4, debris: 'rubble', light: 0x9affea }, // the Drowned Archive: the lake's floor, light from above
+  sepia: { voidEdge: true, path: '#e8dcc4', a: '#c8bca4', b: '#a89c84', c: '#ddd2bc', top: '#f6efe0', crack: ['#c8a050', 0.5], stones: true, grass: ['#d8ccb4', '#f2e8d4'], sparse: 0.1, debris: 'rubble', light: 0xfff4e0, bright: 0.7 }, // the Last Moment: everything still, the colour gone out of it
+  loosen: { voidEdge: true, path: '#8a7058', a: '#6a5446', b: '#3e2e26', c: '#8a6a52', top: '#c8a080', crack: ['#ff4a1a', 1.8], stones: true, grass: ['#6a5040', '#a08060'], sparse: 0.15, debris: 'rubble', light: 0xffa070 }, // the Loosening: the Seam moving, cracks running red
+  radiance: { voidEdge: true, path: '#c8b48a', a: '#4a4232', b: '#221e16', c: '#6a5c40', top: '#ffe8a0', crack: ['#ffd870', 2.0], stones: true, grass: ['#5a4e36', '#c8a860'], sparse: 0.12, debris: 'rubble', light: 0xffe8b0 }, // Where She Holds: a wall of white-gold light, at night
   glass: { paving: true, crackKind: 3, a: '#988266', b: '#6a5844', c: '#b49c7c', top: '#c4ae8c', stones: true, crack: ['#ffd27a', 0.8], grass: ['#a08a4a', '#e0c070'], shards: true, sparse: 0.2, debris: 'rubble', light: 0xffd8a0 },
 };
 
@@ -62,8 +76,22 @@ export const MOODS = {
   // Warden's Keep (0.41): cold moonlight over the ruins, so the stones read.
   moon: { sky: 1.35, skyTint: 0xa8bcff, bounce: 0x22222c, sun: 2.4, sunColor: 0xc8d8ff, hero: 30, haze: 0x3a4258, hazeMix: 0.5, near: 40, far: 112, vignette: 0.26, bloom: 0.4 },
   night: { sky: 0.75, skyTint: 0x9db4ff, bounce: 0x1a1414, sun: 2.1, sunColor: 0xffe0c0, hero: 70, haze: 0x000000, hazeMix: 0, near: 34, far: 92, vignette: 0.32, bloom: 0.55 },
+  // (1.22) Lacuna's own skies
+  dawn: { sky: 1.5, skyTint: 0xffd8d0, bounce: 0x6a4a3a, sun: 3.0, sunColor: 0xffc8a0, hero: 10, haze: 0xe8c0b8, hazeMix: 0.7, near: 36, far: 120, vignette: 0.16, bloom: 0.45 },
+  summer: { sky: 2.0, skyTint: 0xe0ecff, bounce: 0x7a6a3a, sun: 3.8, sunColor: 0xfff6d8, hero: 4, haze: 0xb8d0e0, hazeMix: 0.85, near: 60, far: 160, vignette: 0.1, bloom: 0.28 },
+  overcast: { sky: 1.7, skyTint: 0xc8ccd8, bounce: 0x4a4440, sun: 1.6, sunColor: 0xe0e4f0, hero: 12, haze: 0x9aa0ac, hazeMix: 0.8, near: 30, far: 110, vignette: 0.2, bloom: 0.2 },
+  autumn: { sky: 1.15, skyTint: 0xffc8a0, bounce: 0x5a3220, sun: 2.8, sunColor: 0xffa860, hero: 22, haze: 0x8a5a48, hazeMix: 0.5, near: 40, far: 115, vignette: 0.24, bloom: 0.5 },
+  bluehour: { sky: 1.1, skyTint: 0x9ac0ff, bounce: 0x1a2440, sun: 1.8, sunColor: 0xb8d0ff, hero: 34, haze: 0x2a3a66, hazeMix: 0.55, near: 34, far: 105, vignette: 0.28, bloom: 0.6 },
+  smoke: { sky: 1.1, skyTint: 0xd8c8b8, bounce: 0x3a3028, sun: 2.0, sunColor: 0xffc8a0, hero: 24, haze: 0x6a605a, hazeMix: 0.6, near: 26, far: 95, vignette: 0.26, bloom: 0.4 },
+  campnight: { sky: 1.0, skyTint: 0x9ab0e0, bounce: 0x2a3448, sun: 1.6, sunColor: 0xc8d4ff, hero: 60, haze: 0x1a2030, hazeMix: 0.4, near: 32, far: 98, vignette: 0.3, bloom: 0.55 }, // (1.22) the Ash Court: moonlight on new snow, the fires the only warm thing
+  aurora: { sky: 1.0, skyTint: 0x8affd8, bounce: 0x102020, sun: 1.9, sunColor: 0xa8ffe0, hero: 46, haze: 0x0a2a2a, hazeMix: 0.45, near: 34, far: 100, vignette: 0.3, bloom: 0.62 },
+  velvet: { sky: 1.05, skyTint: 0xd8b0ff, bounce: 0x2a1424, sun: 2.2, sunColor: 0xffd8a0, hero: 34, haze: 0x2a1430, hazeMix: 0.45, near: 36, far: 100, vignette: 0.3, bloom: 0.5 },
+  underwater: { sky: 1.3, skyTint: 0x9affe8, bounce: 0x0a2a28, sun: 2.4, sunColor: 0xc8fff0, hero: 24, haze: 0x0e4a48, hazeMix: 0.7, near: 22, far: 85, vignette: 0.3, bloom: 0.5 },
+  sepia: { sky: 1.6, skyTint: 0xf2e8d4, bounce: 0x6a5a44, sun: 2.4, sunColor: 0xfff2dc, hero: 10, haze: 0xd8ccb4, hazeMix: 0.85, near: 40, far: 130, vignette: 0.22, bloom: 0.35 },
+  ember: { sky: 0.95, skyTint: 0xff9a70, bounce: 0x3a1a10, sun: 2.3, sunColor: 0xff8a50, hero: 40, haze: 0x4a1e14, hazeMix: 0.5, near: 30, far: 100, vignette: 0.3, bloom: 0.6 },
+  radiant: { sky: 0.85, skyTint: 0xffe8b0, bounce: 0x2a2010, sun: 2.0, sunColor: 0xfff0c8, hero: 56, haze: 0x0e0c14, hazeMix: 0.3, near: 34, far: 96, vignette: 0.32, bloom: 0.75 },
 };
-export const THEME_MOOD = { shattered: 'rift', town: 'day', forest: 'day', swamp: 'dusk', ash: 'dusk', keep: 'moon', frost: 'day', desert: 'day', fungal: 'night', storm: 'dusk', volcano: 'night', astral: 'night', glass: 'amber', deepash: 'night', drowned: 'night', rootdeep: 'night', choir: 'moon', quiet: 'night', caelum: 'amber', pale: 'dusk', seam: 'amber' };
+export const THEME_MOOD = { shattered: 'rift', town: 'day', forest: 'day', swamp: 'dusk', ash: 'dusk', keep: 'moon', frost: 'day', desert: 'day', fungal: 'night', storm: 'dusk', volcano: 'night', astral: 'night', glass: 'amber', deepash: 'night', drowned: 'night', rootdeep: 'night', choir: 'moon', quiet: 'night', caelum: 'amber', pale: 'dusk', seam: 'amber', dawnglade: 'dawn', farmland: 'summer', moor: 'overcast', autumn: 'autumn', bluehour: 'bluehour', regrowth: 'smoke', wintercamp: 'campnight', aurora: 'aurora', velvet: 'velvet', sunkenlib: 'underwater', sepia: 'sepia', loosen: 'ember', radiance: 'radiant' }; // (1.22) Lacuna's
 
 // --- Shared GLSL ----------------------------------------------------------------------
 const NOISE_GLSL = /* glsl */ `
@@ -681,6 +709,15 @@ const MOTE = {
   astral: { color: 0x9fd0ff, size: 0.1, rise: 0.25, glow: 1.1 },
   glass: { color: 0xffe8a8, size: 0.07, rise: 0.05, glow: 1.1 },
   shattered: { color: 0xc8a8ff, size: 0.08, rise: 0.3, glow: 1.1 },
+  // (1.22) Lacuna's: dandelion seed, pollen, drizzle-fine seeds, falling leaves, rising sparks, ash, snow, aurora motes,
+  // gold thread, drifting bubbles, still dust, falling ash, rising light
+  dawnglade: { color: 0xfff8f0, size: 0.1, rise: 0.12, glow: 0.8, wind: 0.5 }, farmland: { color: 0xffe890, size: 0.06, rise: 0.08, glow: 0.6, wind: 1.2 },
+  moor: { color: 0xe8e4f0, size: 0.07, rise: -0.15, glow: 0.4, wind: 2.2, normal: true }, autumn: { color: 0xe86a24, size: 0.16, rise: -0.5, glow: 0.5, wind: 1.4, normal: true },
+  bluehour: { color: 0x9adcff, size: 0.09, rise: 0.35, glow: 1.2 }, regrowth: { color: 0xb0a8a0, size: 0.11, rise: -0.25, glow: 0.4, wind: 0.6, normal: true },
+  wintercamp: { color: 0xffffff, size: 0.14, rise: -0.8, glow: 0.8, wind: 0.7, normal: true }, aurora: { color: 0x7affd0, size: 0.1, rise: 0.3, glow: 1.2 },
+  velvet: { color: 0xffd878, size: 0.06, rise: 0.06, glow: 1.0 }, sunkenlib: { color: 0xd8fff4, size: 0.09, rise: 0.4, glow: 0.7, wind: 0.2 },
+  sepia: { color: 0xfff2dc, size: 0.08, rise: 0.0, glow: 0.6, wind: 0.0 }, loosen: { color: 0x6a5a50, size: 0.16, rise: -0.7, glow: 0.4, wind: 1.6, normal: true },
+  radiance: { color: 0xffe8a0, size: 0.12, rise: 0.55, glow: 1.4 },
   seam: { color: 0x5a524a, size: 0.17, rise: 0.012, glow: 0.3, wind: 0.04, normal: true }, // (1.11.3) ash held in the air: it barely moves
 };
 /** Drifting specks around the camera: pollen, embers, snow, spores. Returns { points, update }. */

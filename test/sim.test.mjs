@@ -8817,4 +8817,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Surge (1.21.3): ready at first; then time alone does not fill it, your damage does: one foe\'s whole health of it, and V cuts again', on && first && timeAlone && refused && half > 0.55 && half < 0.65 && p.surgeFill >= 1, `${on} ${first} ${timeAlone} ${refused} ${half}`);
   void a; void b;
 }
+{
+  // (1.22) Lacuna: every map its own place, and none dressed as one of Votum's
+  const { lookOf, BIOMES } = await import('../src/render/biomes.js');
+  const { GROUND, THEME_MOOD, MOODS } = await import('../src/render/environment.js');
+  const lac = Object.keys(MAPS).filter((id) => MAPS[id].lacuna && !MAPS[id].safe); // (Sunmere is a town, and the towns have their own faces since 1.21.1)
+  const looks = lac.map((id) => lookOf({ id, ...MAPS[id] }));
+  const elsewhere = new Set(Object.keys(MAPS).filter((id) => !MAPS[id].lacuna).map((id) => lookOf({ id, ...MAPS[id] })));
+  const full = looks.every((k) => BIOMES[k] && GROUND[k] && MOODS[THEME_MOOD[k]]);
+  check('Lacuna (1.22): each of its maps has a look of its own, none shared with the maps before it, each fully dressed', lac.length >= 15 && new Set(looks).size === looks.length && looks.every((k) => !elsewhere.has(k)) && full, `${lac.length} maps, ${new Set(looks).size} looks`);
+}
 process.exit(failed ? 1 : 0);

@@ -160,6 +160,26 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Lacuna, every map its own place (1.22)
+
+Lacuna's maps used to share four or five looks between them. Now each is somewhere of its own, and none borrows a look from the lands before it:
+
+- **The Tear Glade**: silver birches gone gold at first light, white flowers in the dew.
+- **The Brightwater Road**: ripe wheat to the hedges, poppies, haystacks, the river bright in high summer.
+- **Cairnfold Hills**: a heather moor under cloud, yellow gorse, cairns and standing stones.
+- **The North Watchtower**: the ridge in autumn at dusk, maples in red and gold, the ash-wards' runes lit.
+- **The Tear**: pale blue woods, glass shards hanging in the air, pools that glow.
+- **The Ash Den**: burnt black, with fireweed already coming up through it.
+- **The Ash Court**: the camp in the first snow under the moon, hide tents, totems, dark pines.
+- **The Broken Circle**: a ring of broken standing stones under an aurora, rocks lifted off the ground.
+- **The Unspun Throne**: plum marble, gold in the joints, violet banners.
+- **The Drowned Archive**: a sunken library, shelves fallen half over, kelp and loose pages.
+- **The Last Moment**: colour gone to cream, brass wheels and drops of water held in the air.
+- **The Loosening**: red in every crack, ash coming down, dead trees still smouldering.
+- **Where She Holds**: night, and spires of white-gold light.
+
+The Pale Keep and the Seam keep their looks, and Sunmere keeps its town.
+
 ### Looks that fit, a Sharpshooter who can hold her own, a surge you earn (1.21.3)
 
 - **Your own place on the board:** under the top ten, always, a row set apart with a border: your place on that class's board (and of how many), your rank, your best and the boss.

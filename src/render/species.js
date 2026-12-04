@@ -355,6 +355,22 @@ export const TREES = {
     const crown = paintBy(merge(fr), (c, x, y) => c.copy(lo).lerp(hi, Math.min(1, Math.max(0, (y - 3.4) / 1.2))));
     return { solid: merge([trunk, crown]) };
   },
+  // (1.22) Lacuna's own: the Unbound's war totem: a pole and crossbar, grey cloth hung in strips, a red sash, a skull
+  totem({ wood = '#3a2e24', cloth = '#8a8680', sash = '#a8282a', bone = '#e0d8c4', seed = 16 } = {}) {
+    const rnd = makeRnd(seed * 17 + 3);
+    const pole = tint(lumpy(new THREE.CylinderGeometry(0.09, 0.13, 3.4, 7, 4).translate(0, 1.7, 0), 0.02, 4, seed), wood, { ao: 0.5 });
+    const bar = tint(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 6).rotateZ(Math.PI / 2).translate(0, 2.9, 0), wood, { ao: 0.2 });
+    const strips = [], red = [];
+    for (let i = 0; i < 6; i++) {
+      const x = -0.65 + i * 0.26, h = 0.8 + rnd() * 0.7;
+      const st = new THREE.PlaneGeometry(0.16, h, 1, 3).translate(x, 2.88 - h / 2, 0.02);
+      const pz = st.attributes.position;
+      for (let v = 0; v < pz.count; v++) pz.setZ(v, 0.02 + 0.06 * Math.sin(pz.getY(v) * 3 + i));
+      (i === 2 ? red : strips).push(st);
+    }
+    const skull = tint(lumpy(new THREE.SphereGeometry(0.17, 8, 6).scale(1, 0.85, 1.15).translate(0, 3.15, 0.05), 0.02, 6, seed), bone, { ao: 0.3 });
+    return { solid: merge([pole, bar, skull, tint(merge(strips), cloth, { ao: 0.4 }), tint(merge(red), sash, { ao: 0.2 })]) };
+  },
 };
 
 // =====================================================================================
@@ -496,6 +512,79 @@ export const ROCKS = {
     const s = col(stone), t = col(top);
     return { solid: paintBy(g, (c, x, y, z, nx, ny) => c.copy(s).lerp(t, Math.max(0, ny) * 0.7).multiplyScalar(0.6 + 0.4 * Math.min(1, y / 1.2) + 0.1 * Math.sin(y * 10))) };
   },
+  // --- (1.22) Lacuna's own --------------------------------------------------------------------------------
+  /** A standing stone: a tall rough slab, a rune cut down its face that glows (an ash-ward, a broken circle's). */
+  standingStone({ stone = '#6a6a70', rune = '#7ad8ff', seed = 11, tall = 1, lean = 0.08 } = {}) {
+    const rnd = makeRnd(seed * 13 + 5);
+    const h = (2.2 + rnd() * 0.9) * tall;
+    let g = new THREE.BoxGeometry(0.75, h, 0.4, 2, 6, 2).translate(0, h / 2, 0);
+    g = lumpy(g, 0.06, 2.2, seed);
+    g.rotateZ((rnd() - 0.5) * lean * 2).rotateX((rnd() - 0.5) * lean);
+    const solid = paintBy(g, (c, x, y, z) => c.set(stone).multiplyScalar(0.55 + 0.45 * Math.min(1, y / (h * 0.6)) + 0.08 * noise3(x * 5, y * 3, z * 5)));
+    const marks = [];
+    for (let k = 0; k < 4; k++) marks.push(new THREE.BoxGeometry(0.06 + rnd() * 0.12, 0.05, 0.02).translate((rnd() - 0.5) * 0.25, h * (0.3 + k * 0.15), 0.21));
+    marks.push(new THREE.BoxGeometry(0.04, h * 0.5, 0.02).translate(0, h * 0.5, 0.21));
+    const glow = merge(marks);
+    glow.rotateZ(0).applyMatrix4(new THREE.Matrix4());
+    return { solid, glow: tint(glow, rune, { ao: 0 }) };
+  },
+  /** A cairn: flat stones stacked by hand, smaller toward the top. */
+  cairn({ stone = '#8a8478', moss = '#6a7a3a', seed = 12 } = {}) {
+    const rnd = makeRnd(seed * 7 + 9);
+    const parts = [];
+    let y = 0, r = 0.85;
+    for (let k = 0; k < 5; k++) {
+      const h = r * (0.42 + rnd() * 0.12);
+      parts.push(lumpy(new THREE.SphereGeometry(r, 9, 6).scale(1, h / r, 0.85 + rnd() * 0.2).rotateY(rnd() * 3).translate((rnd() - 0.5) * 0.1, y + h * 0.8, (rnd() - 0.5) * 0.1), 0.05, 3, seed + k));
+      y += h * 1.5;
+      r *= 0.74;
+    }
+    const st = col(stone), ms = col(moss);
+    return { solid: paintBy(merge(parts), (c, x, yy, z, nx, ny) => c.copy(st).lerp(ms, ny > 0.7 && noise3(x * 4, yy * 4, z * 4) > 0.1 ? 0.55 : 0).multiplyScalar(0.6 + 0.4 * Math.min(1, yy / 1.2))) };
+  },
+  /** A hide tent of the Unbound: a low cone on poles, a band of red at the hem. */
+  tent({ hide = '#7a6e62', trim = '#9a2a26', seed = 13 } = {}) {
+    const rnd = makeRnd(seed * 5 + 3);
+    const body = lumpy(new THREE.ConeGeometry(1, 1.9, 7, 3, true).translate(0, 0.95, 0), 0.05, 2, seed);
+    const flap = new THREE.PlaneGeometry(0.5, 0.9).translate(0, 0.45, 0).rotateY(rnd() * 6).translate(0, 0, 0);
+    const hem = new THREE.CylinderGeometry(0.97, 1.0, 0.16, 7, 1, true).translate(0, 0.1, 0);
+    const poles = [];
+    for (let k = 0; k < 4; k++) { const a = (k / 4) * 6.28 + rnd(); poles.push(limb(0.03, 0.02, [Math.cos(a) * 0.12, 1.6, Math.sin(a) * 0.12], [Math.cos(a) * 0.32, 2.4, Math.sin(a) * 0.32], 4)); }
+    return { solid: merge([paintBy(body, (c, x, y) => c.set(hide).multiplyScalar(0.62 + 0.38 * Math.min(1, y / 1.4))), tint(flap, '#3a302a', { ao: 0.2 }), tint(hem, trim, { ao: 0.2 }), tint(merge(poles), '#4a3a2a', { ao: 0.1 })]) };
+  },
+  /** A bookcase fallen half over under the lake: shelves of swollen books. */
+  shelf({ wood = '#3a2a1e', seed = 14 } = {}) {
+    const rnd = makeRnd(seed * 3 + 11);
+    const frame = [new THREE.BoxGeometry(1.6, 0.1, 0.5).translate(0, 2.2, 0), new THREE.BoxGeometry(0.1, 2.2, 0.5).translate(-0.8, 1.1, 0), new THREE.BoxGeometry(0.1, 2.2, 0.5).translate(0.8, 1.1, 0)];
+    for (let k = 0; k < 4; k++) frame.push(new THREE.BoxGeometry(1.6, 0.06, 0.48).translate(0, 0.05 + k * 0.55, 0));
+    const books = [], C = ['#6a2a24', '#2a4a5a', '#5a4a24', '#3a5a3a', '#7a6a4a', '#4a3060'];
+    for (let k = 0; k < 4; k++) {
+      let x = -0.72;
+      while (x < 0.68) {
+        const w = 0.07 + rnd() * 0.08, h = 0.3 + rnd() * 0.16;
+        if (rnd() > 0.15) books.push(paintBy(new THREE.BoxGeometry(w, h, 0.34).rotateZ((rnd() - 0.5) * 0.25).translate(x + w / 2, 0.08 + k * 0.55 + h / 2, 0), (c) => c.set(C[Math.floor(rnd() * C.length)]).multiplyScalar(0.7)));
+        x += w + 0.01;
+      }
+    }
+    const g = merge([tint(merge(frame), wood, { ao: 0.35 }), ...books]).rotateX(-0.12 - rnd() * 0.12).rotateZ((rnd() - 0.5) * 0.2);
+    return { solid: g };
+  },
+  /** A haystack: a round stack of golden hay, a little shaggy. */
+  haystack({ hay = '#c8a050', seed = 15 } = {}) {
+    let g = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(0.95, 1.3, 0.95);
+    g = lumpy(g, 0.08, 4, seed);
+    return { solid: paintBy(g, (c, x, y, z) => c.set(hay).multiplyScalar(0.62 + 0.38 * Math.min(1, y / 1.1) + 0.1 * noise3(x * 9, y * 9, z * 9))) };
+  },
+  /** A ring of brass half in the ground, toothed like a clock's wheel: time, stopped (the Last Moment). */
+  gearRing({ brass = '#c8a050', seed = 16 } = {}) {
+    const rnd = makeRnd(seed * 9 + 1);
+    const ring = new THREE.TorusGeometry(0.85, 0.11, 6, 28);
+    const teeth = [];
+    for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; teeth.push(new THREE.BoxGeometry(0.12, 0.18, 0.16).translate(0, 0.98, 0).rotateZ(a)); }
+    const spokes = [0, 1, 2].map((k) => new THREE.BoxGeometry(0.07, 1.6, 0.07).rotateZ((k / 3) * Math.PI));
+    const g = merge([ring, ...teeth, ...spokes]).rotateX(-Math.PI / 2 + 0.5 + rnd() * 0.6).rotateY(rnd() * 6).translate(0, 0.35, 0);
+    return { gloss: tint(g, brass, { ao: 0.2 }) };
+  },
 };
 
 // =====================================================================================
@@ -623,5 +712,54 @@ export const DECOR = {
     let g = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.55, 0.12, 0.45);
     g = lumpy(g, 0.05, 2.5, seed);
     return { solid: tint(g, '#5e5852', { ao: 0.25 }) };
+  },
+  // --- (1.22) Lacuna's own --------------------------------------------------------------------------------
+  /** Wheat: a sheaf of golden stalks with heavy heads (Brightwater's fields). */
+  wheat({ color = ['#a8843a', '#f0d070'], seed = 17 } = {}) {
+    const rnd = makeRnd(seed * 11 + 3);
+    const st = [], hd = [];
+    for (let i = 0; i < 16; i++) {
+      const x = (rnd() - 0.5) * 1.5, z = (rnd() - 0.5) * 1.5, h = 0.6 + rnd() * 0.4, lean = (rnd() - 0.5) * 0.3;
+      st.push(new THREE.CylinderGeometry(0.012, 0.018, h, 3, 1).translate(0, h / 2, 0).rotateZ(-lean).translate(x, 0, z)); // (light: a field has hundreds)
+      hd.push(new THREE.ConeGeometry(0.07, 0.3, 4, 1).rotateX(Math.PI).translate(x + lean * h, h + 0.12, z)); // (heads big enough to read from above)
+    }
+    const lo = col(color[0]), hi = col(color[1]);
+    return { solid: merge([paintBy(merge(st), (c, x, y) => c.copy(lo).lerp(hi, Math.min(1, y / 0.8))), tint(merge(hd), color[1], { ao: 0 })]) };
+  },
+  /** Heather: low rounded mounds of tiny purple flowers on dark stems (Cairnfold's moor). */
+  heather({ colors = ['#6a3a7a', '#b070c8'], seed = 18 } = {}) {
+    const rnd = makeRnd(seed * 5 + 13);
+    const cl = [];
+    for (let i = 0; i < 5; i++) cl.push(clump(0.22 + rnd() * 0.14, (rnd() - 0.5) * 0.9, 0.1, (rnd() - 0.5) * 0.9, seed + i, 0)); // (light: the moor is covered in it)
+    const lo = col(colors[0]), hi = col(colors[1]);
+    return { solid: paintBy(merge(cl), (c, x, y, z, nx, ny) => c.copy(lo).lerp(hi, Math.max(0, ny) * 0.8 + 0.25 * noise3(x * 9, y * 9, z * 9))) };
+  },
+  /** Fallen leaves in a drift (the Watchtower's autumn). */
+  leafPile({ colors = ['#a8361a', '#f0a030'], seed = 19 } = {}) {
+    let g = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.6, 0.12, 0.45);
+    g = lumpy(g, 0.06, 4, seed);
+    const lo = col(colors[0]), hi = col(colors[1]);
+    return { solid: paintBy(g, (c, x, y, z) => c.copy(lo).lerp(hi, 0.5 + 0.5 * noise3(x * 7, y * 7, z * 7))) };
+  },
+  /** Pages lying where the lake let them fall (the Drowned Archive). */
+  pages({ seed = 20 } = {}) {
+    const rnd = makeRnd(seed * 3 + 1);
+    const ps = [];
+    for (let i = 0; i < 5; i++) ps.push(new THREE.PlaneGeometry(0.22, 0.3).rotateX(-Math.PI / 2 + (rnd() - 0.5) * 0.4).rotateY(rnd() * 6).translate((rnd() - 0.5) * 0.8, 0.03 + i * 0.004, (rnd() - 0.5) * 0.8));
+    return { solid: tint(merge(ps), '#e8e0c8', { ao: 0 }) };
+  },
+  /** Kelp: tall wavering ribbons (the Drowned Archive). */
+  kelp({ color = ['#1a4a32', '#5aa060'], seed = 21 } = {}) {
+    const rnd = makeRnd(seed * 7 + 2);
+    const rb = [];
+    for (let i = 0; i < 5; i++) {
+      const h = 1.2 + rnd() * 1.4, x = (rnd() - 0.5) * 0.5, z = (rnd() - 0.5) * 0.5;
+      const g = new THREE.PlaneGeometry(0.14, h, 1, 8).translate(0, h / 2, 0);
+      const p = g.attributes.position;
+      for (let v = 0; v < p.count; v++) { const y = p.getY(v); p.setX(v, p.getX(v) + 0.12 * Math.sin(y * 2.4 + i)); p.setZ(v, 0.08 * Math.cos(y * 1.8 + i)); }
+      rb.push(g.rotateY(rnd() * 6).translate(x, 0, z));
+    }
+    const lo = col(color[0]), hi = col(color[1]);
+    return { solid: paintBy(merge(rb), (c, x, y) => c.copy(lo).lerp(hi, Math.min(1, y / 2))) };
   },
 };

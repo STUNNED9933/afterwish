@@ -21,8 +21,19 @@ function storySpots(id) {
   return out;
 }
 
+/**
+ * (1.22) Lacuna, each map its own place, none of them Votum's: the Tear Glade at first light, Brightwater's fields in
+ * high summer, Cairnfold's heather moor under cloud, the North Watchtower's ridge in autumn at dusk, the Tear's woods
+ * out of a memory, the Ash Den burnt and greening, the Ash Court's camp in the first snow, the Broken Circle under the
+ * aurora, the Unspun Throne in plum and gold, the Drowned Archive's sunken library, and the Seam's four held moments
+ * (the Seam itself keeps its amber, the Pale Keep its white and violet).
+ */
+export const LACUNA_LOOK = {
+  glade: 'dawnglade', brightwater: 'farmland', cairnfold: 'moor', watchtower: 'autumn', tear: 'bluehour', ashden: 'regrowth', ashcourt: 'wintercamp',
+  brokencircle: 'aurora', throne: 'velvet', archive: 'sunkenlib', lastmoment: 'sepia', loosening: 'loosen', holding: 'radiance',
+};
 /** The look a map is drawn with (the Wilds have their own since 0.41). */
-export const lookOf = (map) => (map.wilds ? 'shattered' : map.riftTheme ? MAP_LOOK[map.riftTheme] || map.theme : map.theme);
+export const lookOf = (map) => (map.wilds ? 'shattered' : LACUNA_LOOK[map.id] || (map.riftTheme ? MAP_LOOK[map.riftTheme] || map.theme : map.theme));
 const MAP_LOOK = {};
 
 // species: [builder name, options, weight]
@@ -168,6 +179,101 @@ export const BIOMES = {
     rocks: [S('boulder', { stone: '#2a2830', top: '#3a3842', topAmt: 0.4 }, 2), S('tombstone', {}, 1)],
     decor: [S('bones', {}, 1)], decorDensity: 0.004,
     edge: { kind: 'void', species: [S('floating', { seed: 107 })] },
+  },
+  // --- (1.22) Lacuna, each map its own -----------------------------------------------------------------------
+  // The Tear Glade: silver birches gone gold at first light, white flowers in the dew, shards of the tear in the moss
+  dawnglade: {
+    trees: [S('birch', { leaves: ['#b8a040', '#f0e08a'] }, 3), S('birch', { leaves: ['#c89050', '#f8d8a0'], seed: 8 }, 2), S('willow', { leaves: ['#8a9a4a', '#d8d890'], seed: 4 }, 1)],
+    rocks: [S('boulder', { stone: '#9a96a0', top: '#9ab04a', topAmt: 0.8 }, 2), S('stump', { bark: '#d8d0c4', wood: '#b8a080' }, 1)],
+    decor: [S('flowers', { colors: ['#ffffff', '#fff4d0', '#f8d8e8'] }, 4), S('fern', { color: ['#5a7a30', '#c8d070'] }, 2), S('smallCrystals', { color: '#f8d8f0' }, 0.8)], decorDensity: 0.08,
+    edge: { kind: 'trees', species: [S('birch', { seed: 201, leaves: ['#b8a040', '#f0e08a'] }, 3), S('birch', { seed: 202, leaves: ['#c89050', '#f8d8a0'] }, 1)] },
+  },
+  // Brightwater Road: farmland in high summer: wheat to the hedges, poppies, haystacks, the river bright
+  farmland: {
+    trees: [S('broadleaf', { leaves: ['#3a6a2a', '#7aa848'], seed: 3 }, 2), S('broadleaf', { leaves: ['#4a7a2a', '#9ac050'], seed: 9, size: 0.8 }, 1)],
+    rocks: [S('haystack', {}, 3), S('boulder', { stone: '#8a8478', top: '#8a9a3a', topAmt: 0.6 }, 1)],
+    decor: [S('wheat', {}, 6), S('flowers', { colors: ['#e8301e', '#ff4a2a', '#ffffff'] }, 2), S('bush', { leaves: ['#3a6a2a', '#7aa848'], berries: '#d8304a' }, 1)], decorDensity: 0.16,
+    pools: { kind: 'water', count: 6, size: [4, 8], edge: [S('reeds', {}, 3), S('lilypads', {}, 2)] },
+    edge: { kind: 'trees', species: [S('broadleaf', { seed: 211, leaves: ['#3a6a2a', '#7aa848'] }, 2), S('bush', { seed: 212 }, 3)] },
+  },
+  // Cairnfold Hills: a heather moor under cloud: cairns and standing stones, yellow gorse, a few wind-bent pines
+  moor: {
+    trees: [S('pine', { needles: ['#1e3a2a', '#3e5a3a'], seed: 21, tiers: 3 }, 2), S('dead', { bark: '#4a4238', seed: 22, tall: 0.8 }, 1)],
+    rocks: [S('cairn', {}, 3), S('standingStone', { stone: '#7a7468', rune: '#9ad0ff', seed: 23 }, 2), S('boulder', { stone: '#7a766c', top: '#6a5a7a', topAmt: 0.7 }, 1)],
+    decor: [S('heather', {}, 6), S('bush', { leaves: ['#4a5a1e', '#c8b02a'], seed: 24 }, 2), S('fern', { color: ['#4a4a2a', '#8a7a4a'] }, 1)], decorDensity: 0.1,
+    edge: { kind: 'cliff', species: [S('boulder', { stone: '#6a665e', top: '#6a5a7a', topAmt: 0.8, flat: 1.1, seed: 221 })], also: [S('cairn', { seed: 222 })] },
+  },
+  // The North Watchtower: the ridge in autumn at dusk: maples in red and gold, leaves in drifts, the ash-wards' runes lit
+  autumn: {
+    trees: [S('broadleaf', { leaves: ['#8a1e10', '#e8502a'], bark: '#3a2618', seed: 31 }, 3), S('broadleaf', { leaves: ['#a85a10', '#f0b030'], bark: '#3a2618', seed: 32 }, 2), S('birch', { leaves: ['#c8901a', '#f8d050'], seed: 33 }, 1)],
+    rocks: [S('standingStone', { stone: '#5e5a58', rune: '#6ab8ff', seed: 34 }, 2), S('boulder', { stone: '#6a625a', top: '#c8702a', topAmt: 0.7 }, 2), S('log', { bark: '#3a2618' }, 0.6)],
+    decor: [S('leafPile', {}, 4), S('fern', { color: ['#7a3a1a', '#d88a3a'] }, 2), S('bush', { leaves: ['#7a2a14', '#d8602a'], seed: 35 }, 1)], decorDensity: 0.08,
+    edge: { kind: 'trees', species: [S('broadleaf', { seed: 231, leaves: ['#7a1a0e', '#d8482a'], bark: '#3a2618' }, 2), S('broadleaf', { seed: 232, leaves: ['#a85a10', '#f0b030'], bark: '#3a2618' }, 2)] },
+  },
+  // The Tear: woods remembered rather than grown: pale blue trees, glass shards hanging in the air, pools that glow
+  bluehour: {
+    trees: [S('birch', { leaves: ['#4a6aa0', '#a8d0f8'], seed: 41 }, 3), S('willow', { leaves: ['#3a5a8a', '#9ac8f0'], seed: 42 }, 2), S('crystal', { color: '#a8d8ff', core: '#ffffff', seed: 43, tall: 0.8 }, 1)],
+    rocks: [S('floating', { stone: '#3a4a6a', crystal: '#bfe8ff', seed: 44 }, 3), S('boulder', { stone: '#4a5a7a', top: '#8ab8e8', topAmt: 0.5 }, 1)],
+    decor: [S('smallCrystals', { color: '#bfe8ff' }, 3), S('fern', { color: ['#2a3a6a', '#8ab0e0'] }, 2), S('flowers', { colors: ['#bfe8ff', '#ffffff'] }, 1)], decorDensity: 0.06,
+    pools: { kind: 'glow', count: 6, size: [3, 6], edge: [S('smallCrystals', { color: '#bfe8ff' }, 1)] },
+    edge: { kind: 'trees', species: [S('birch', { seed: 241, leaves: ['#3a5a90', '#98c0f0'] }, 2), S('willow', { seed: 242, leaves: ['#2a4a7a', '#8ab8e8'] }, 1)] },
+  },
+  // The Ash Den: the hollow burnt black where the grey wolves were whelped, and fireweed already coming up through it
+  regrowth: {
+    trees: [S('dead', { bark: '#141210', seed: 51, tall: 1.2 }, 3), S('birch', { leaves: ['#2a4a1a', '#6a9a3a'], seed: 52 }, 0.5)],
+    rocks: [S('boulder', { stone: '#4e4a46', top: '#6a8a3a', topAmt: 0.5 }, 2), S('stump', { bark: '#141210', wood: '#2a2420' }, 2), S('log', { bark: '#141210', wood: '#3a2a20' }, 1)],
+    decor: [S('flowers', { colors: ['#d8308a', '#f04aa8', '#c8208a'] }, 4), S('fern', { color: ['#3a5a1e', '#7ab040'] }, 2), S('bones', {}, 1), S('ashPile', {}, 1)], decorDensity: 0.08,
+    edge: { kind: 'trees', species: [S('dead', { bark: '#141210', seed: 251, tall: 1.5 }, 3), S('dead', { bark: '#1e1a16', seed: 252 }, 1)] },
+  },
+  // The Ash Court: the Unbound's camp on the north ridge in the first snow: hide tents, war totems, dark pines
+  wintercamp: {
+    trees: [S('pine', { snow: 0.35, needles: ['#10241c', '#24402e'], seed: 61, tiers: 5 }, 3), S('totem', {}, 1)],
+    rocks: [S('tent', {}, 3), S('boulder', { stone: '#5a5e66', top: '#eef2f8', topAmt: 0.9 }, 1), S('log', { bark: '#2a221a' }, 1)],
+    decor: [S('snowDrift', {}, 2), S('embers', {}, 1), S('bones', {}, 0.5)], decorDensity: 0.03,
+    edge: { kind: 'trees', species: [S('pine', { snow: 0.5, seed: 261, needles: ['#0e201a', '#203a2a'], tiers: 5 }, 3), S('totem', { seed: 262 }, 0.4)] },
+  },
+  // The Broken Circle: a crater ringed with broken standing stones, rocks lifted off the ground, teal light in the cracks
+  aurora: {
+    trees: [S('standingStone', { stone: '#3a4448', rune: '#3affc8', seed: 71, tall: 1.4, lean: 0.25 }, 3), S('basalt', { stone: '#2a3436', top: '#4a7a6a', seed: 72 }, 1)],
+    rocks: [S('floating', { stone: '#2a3436', crystal: '#5affd0', seed: 73 }, 3), S('standingStone', { stone: '#3a4448', rune: '#3affc8', seed: 74, tall: 0.6, lean: 0.5 }, 2)],
+    decor: [S('smallCrystals', { color: '#5affd0' }, 2), S('fern', { color: ['#1a2a2a', '#4a7a6a'] }, 1)], decorDensity: 0.03,
+    edge: { kind: 'cliff', species: [S('standingStone', { stone: '#2a3436', rune: '#3affc8', seed: 271, tall: 1.8, lean: 0.3 })], also: [S('floating', { stone: '#2a3436', crystal: '#5affd0', seed: 272 })] },
+  },
+  // The Unspun Throne: the Pale Keep turned inside out: plum marble, gold in the joints, violet banners on their poles
+  velvet: {
+    trees: [S('pillar', { stone: '#4a2a48', moss: '#c8a050', seed: 81 }, 3), S('totem', { wood: '#2a1428', cloth: '#6a3a8a', sash: '#c8a050', bone: '#e8d8a0', seed: 82 }, 1)],
+    rocks: [S('ruinWall', { stone: '#4a2a48', mortar: '#c8a050', moss: '#6a3a60', seed: 83 }, 3), S('boulder', { stone: '#5a3456', top: '#c8a050', topAmt: 0.4, flat: 0.62, seed: 84 }, 1)],
+    decor: [S('smallCrystals', { color: '#e8c070' }, 2), S('smallCrystals', { color: '#c8a0ff', seed: 85 }, 1)], decorDensity: 0.02,
+    edge: { kind: 'void', species: [S('floating', { stone: '#4a2a48', crystal: '#e8c070', seed: 281 })] },
+  },
+  // The Drowned Archive: the Crown's library on the lake floor: shelves fallen half over, kelp, pages, pillars of green stone
+  sunkenlib: {
+    trees: [S('pillar', { stone: '#4a6a62', moss: '#2a6a4a', seed: 91 }, 2), S('willow', { leaves: ['#0e3a2e', '#2a7a5a'], seed: 92 }, 1)],
+    rocks: [S('shelf', {}, 3), S('ruinWall', { stone: '#3a5a54', mortar: '#1a3a34', moss: '#3a8a6a', seed: 93 }, 2), S('boulder', { stone: '#3a5a54', top: '#5aa080', topAmt: 0.8 }, 1)],
+    decor: [S('kelp', {}, 3), S('pages', {}, 2), S('reeds', { color: ['#1a4a3a', '#5aa070'] }, 1)], decorDensity: 0.06,
+    pools: { kind: 'water', count: 10, size: [4, 9], edge: [S('kelp', {}, 2), S('reeds', {}, 1)] },
+    edge: { kind: 'wall', species: [S('shelf', { seed: 291 }), S('ruinWall', { stone: '#2a4a44', mortar: '#123a34', moss: '#2a7a5a', seed: 292 })] },
+  },
+  // The Last Moment: the last held moment, its colour gone: cream stone, wheels of brass, drops of water hung in the air
+  sepia: {
+    trees: [S('pillar', { stone: '#e8dcc4', moss: '#c8a050', seed: 101 }, 3), S('crystal', { color: '#fff8e8', core: '#ffffff', seed: 102, tall: 0.6 }, 1)],
+    rocks: [S('gearRing', {}, 3), S('ruinWall', { stone: '#e2d6be', mortar: '#c8a050', moss: '#f2ead8', seed: 103 }, 2)],
+    decor: [S('smallCrystals', { color: '#ffffff' }, 3)], decorDensity: 0.025,
+    edge: { kind: 'void', species: [S('floating', { stone: '#e2d6be', crystal: '#fff4d8', seed: 301 })] },
+  },
+  // The Loosening: the Seam starting to move: the fire caught again, red in every crack, ash coming down
+  loosen: {
+    trees: [S('dead', { bark: '#2a1c14', ember: '#ff4a1a', seed: 111, tall: 1.1 }, 3), S('pillar', { stone: '#8a6a52', moss: '#c83a1a', seed: 112 }, 1)],
+    rocks: [S('ruinWall', { stone: '#8a6a52', mortar: '#ff5a1a', moss: '#6a4a3a', seed: 113 }, 3), S('lavaRock', { stone: '#3a2a22', vein: '#ff4a1a', seed: 114 }, 1)],
+    decor: [S('embers', {}, 3), S('ashPile', {}, 2)], decorDensity: 0.04,
+    edge: { kind: 'void', species: [S('floating', { stone: '#6a5446', crystal: '#ff6a2a', seed: 311 })] },
+  },
+  // Where She Holds: night, and a wall of white-gold light made of someone: spires of it, shards of it in the air
+  radiance: {
+    trees: [S('crystal', { color: '#ffe8a0', core: '#ffffff', seed: 121, tall: 1.4 }, 3), S('glassSpire', { glass: '#fff0c0', stone: '#c8b48a', seed: 122 }, 1)],
+    rocks: [S('floating', { stone: '#4a4232', crystal: '#ffe8a0', seed: 123 }, 3), S('boulder', { stone: '#3a3428', top: '#ffe8a0', topAmt: 0.5, flat: 0.62 }, 1)],
+    decor: [S('smallCrystals', { color: '#ffe8a0' }, 3)], decorDensity: 0.03,
+    edge: { kind: 'void', species: [S('floating', { stone: '#3a3428', crystal: '#fff0c0', seed: 321 })] },
   },
   // The Shattered Wilds: each region keeps the plants of the land it broke from.
   shattered: {

@@ -1,0 +1,72 @@
+{
+  "id": "spec_frostbinder_v2",
+  "prompt": "young adult woman ice mage, long silver-white hair tied back with a pale blue crystal clasp, pale blue eyes, a high-collared hip-length fitted coat of white and frost blue with silver trim and ice-crystal patterns at the hems, softly padded quilted sleeves of even width from shoulder to wrist with fur-trimmed cuffs, a short white fur-trimmed collar, a wide pale leather belt with a silver snowflake buckle, slim grey-blue trousers, tall white leather boots with silver buckles, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no bell sleeves, no long coat tails, no staff, no hat, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T17:47:05.065Z",
+  "creditsBefore": 1870,
+  "steps": {
+    "model": {
+      "task": "89e209f5-c867-41bb-ba74-42ca3f476ff8",
+      "result": {
+        "task_id": "89e209f5-c867-41bb-ba74-42ca3f476ff8",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_frostbinder_v2/1-model/tripo-out/young-adult-woman-ice-mage-long-89e209f5",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_frostbinder_v2/1-model/tripo-out/young-adult-woman-ice-mage-long-89e209f5/model.glb",
+        "preview": "out/models/spec_frostbinder_v2/1-model/tripo-out/young-adult-woman-ice-mage-long-89e209f5/preview.png"
+      }
+    },
+    "check": {
+      "task": "6ae039b5-0395-44af-b469-6db3b01be192",
+      "result": {
+        "task_id": "6ae039b5-0395-44af-b469-6db3b01be192",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_frostbinder_v2/2-check/tripo-out/rig-check-6ae039b5",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "d7cbee39-afb4-405d-b09c-d198d13180b9",
+      "rigType": "biped",
+      "result": {
+        "task_id": "d7cbee39-afb4-405d-b09c-d198d13180b9",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_frostbinder_v2/3-rig/tripo-out/rig-d7cbee39",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_frostbinder_v2/3-rig/tripo-out/rig-d7cbee39/model.glb",
+        "preview": "out/models/spec_frostbinder_v2/3-rig/tripo-out/rig-d7cbee39/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1815,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T17:49:40.408Z",
+  "files": [
+    "1-model/tripo-out/young-adult-woman-ice-mage-long-89e209f5/generated_image.jpeg",
+    "1-model/tripo-out/young-adult-woman-ice-mage-long-89e209f5/model.glb",
+    "1-model/tripo-out/young-adult-woman-ice-mage-long-89e209f5/preview.png",
+    "1-model/tripo-out/young-adult-woman-ice-mage-long-89e209f5/rendered_image.webp",
+    "1-model/tripo-out/young-adult-woman-ice-mage-long-89e209f5/task.json",
+    "2-check/tripo-out/rig-check-6ae039b5/task.json",
+    "3-rig/tripo-out/rig-d7cbee39/model.glb",
+    "3-rig/tripo-out/rig-d7cbee39/preview.png",
+    "3-rig/tripo-out/rig-d7cbee39/rendered_image.webp",
+    "3-rig/tripo-out/rig-d7cbee39/task.json",
+    "manifest.json"
+  ]
+}

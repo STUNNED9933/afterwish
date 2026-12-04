@@ -1,0 +1,72 @@
+{
+  "id": "form_frostbinder_v2",
+  "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, an ice sword-dancer transformed: long straight white hair with pale blue tips tied with a silver snowflake pin, a fitted hip-length jacket of white and pale ice blue in a kimono style with a wide sash and loose sleeves, frost crystal ornaments at the shoulders, slim fitted white trousers, white boots, pale blue eyes, legs clearly apart with a gap between them, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no long coat, no skirt, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T17:36:38.167Z",
+  "creditsBefore": 2035,
+  "steps": {
+    "model": {
+      "task": "2653bd1c-ab70-4c28-9dc2-8b7db86a0223",
+      "result": {
+        "task_id": "2653bd1c-ab70-4c28-9dc2-8b7db86a0223",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_frostbinder_v2/1-model/tripo-out/androgynous-youthful-teenager-ar-2-2653bd1c",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_frostbinder_v2/1-model/tripo-out/androgynous-youthful-teenager-ar-2-2653bd1c/model.glb",
+        "preview": "out/models/form_frostbinder_v2/1-model/tripo-out/androgynous-youthful-teenager-ar-2-2653bd1c/preview.png"
+      }
+    },
+    "check": {
+      "task": "1f5d10a6-096d-4b69-9e7b-de54d0e3d42f",
+      "result": {
+        "task_id": "1f5d10a6-096d-4b69-9e7b-de54d0e3d42f",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_frostbinder_v2/2-check/tripo-out/rig-check-6-1f5d10a6",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "ac25ea37-9d4b-429c-963d-016ae84a73d8",
+      "rigType": "biped",
+      "result": {
+        "task_id": "ac25ea37-9d4b-429c-963d-016ae84a73d8",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_frostbinder_v2/3-rig/tripo-out/rig-6-ac25ea37",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_frostbinder_v2/3-rig/tripo-out/rig-6-ac25ea37/model.glb",
+        "preview": "out/models/form_frostbinder_v2/3-rig/tripo-out/rig-6-ac25ea37/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1980,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T17:38:00.870Z",
+  "files": [
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-2653bd1c/generated_image.jpeg",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-2653bd1c/model.glb",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-2653bd1c/preview.png",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-2653bd1c/rendered_image.webp",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-2653bd1c/task.json",
+    "2-check/tripo-out/rig-check-6-1f5d10a6/task.json",
+    "3-rig/tripo-out/rig-6-ac25ea37/model.glb",
+    "3-rig/tripo-out/rig-6-ac25ea37/preview.png",
+    "3-rig/tripo-out/rig-6-ac25ea37/rendered_image.webp",
+    "3-rig/tripo-out/rig-6-ac25ea37/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "task_id": "6219bb54-f4e2-4413-99ad-fe06d36f593f",
+  "type": "animate_prerigcheck",
+  "status": "success",
+  "input": {
+    "original_model_id": "9ce2793e-37f6-450b-a83d-427b59d760a1"
+  },
+  "output_fields": [],
+  "credits_consumed": 0,
+  "created_at": "2026-12-04T17:30:36.849173Z",
+  "completed_at": "2026-12-04T17:30:37.553707Z",
+  "files": []
+}

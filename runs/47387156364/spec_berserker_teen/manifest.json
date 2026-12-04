@@ -1,0 +1,72 @@
+{
+  "id": "spec_berserker_teen",
+  "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, determined calm expression, a young berserker: shoulder-length ash-black hair swept back, dark eyes, a dark sleeveless tunic, a short black and crimson wolf-fur mantle over the shoulders, worn leather bracers on the forearms, a ragged crimson sash at the waist, a studded leather belt, dark trousers, fur-trimmed leather boots, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no horns, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T17:27:32.177Z",
+  "creditsBefore": 2310,
+  "steps": {
+    "model": {
+      "task": "cd2930fc-ca7b-4d68-845a-1e0da049a4d0",
+      "result": {
+        "task_id": "cd2930fc-ca7b-4d68-845a-1e0da049a4d0",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_berserker_teen/1-model/tripo-out/androgynous-youthful-teenager-ar-cd2930fc",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_berserker_teen/1-model/tripo-out/androgynous-youthful-teenager-ar-cd2930fc/model.glb",
+        "preview": "out/models/spec_berserker_teen/1-model/tripo-out/androgynous-youthful-teenager-ar-cd2930fc/preview.png"
+      }
+    },
+    "check": {
+      "task": "a3ef5e43-bbec-439d-b90b-8f65f1ac1d79",
+      "result": {
+        "task_id": "a3ef5e43-bbec-439d-b90b-8f65f1ac1d79",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_berserker_teen/2-check/tripo-out/rig-check-a3ef5e43",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "07d4793e-c5e4-4ca5-a3bc-abc733d39d53",
+      "rigType": "biped",
+      "result": {
+        "task_id": "07d4793e-c5e4-4ca5-a3bc-abc733d39d53",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_berserker_teen/3-rig/tripo-out/rig-07d4793e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_berserker_teen/3-rig/tripo-out/rig-07d4793e/model.glb",
+        "preview": "out/models/spec_berserker_teen/3-rig/tripo-out/rig-07d4793e/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 2255,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T17:28:55.032Z",
+  "files": [
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-cd2930fc/generated_image.jpeg",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-cd2930fc/model.glb",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-cd2930fc/preview.png",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-cd2930fc/rendered_image.webp",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-cd2930fc/task.json",
+    "2-check/tripo-out/rig-check-a3ef5e43/task.json",
+    "3-rig/tripo-out/rig-07d4793e/model.glb",
+    "3-rig/tripo-out/rig-07d4793e/preview.png",
+    "3-rig/tripo-out/rig-07d4793e/rendered_image.webp",
+    "3-rig/tripo-out/rig-07d4793e/task.json",
+    "manifest.json"
+  ]
+}

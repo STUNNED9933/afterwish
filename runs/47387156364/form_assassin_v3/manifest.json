@@ -1,0 +1,72 @@
+{
+  "id": "form_assassin_v3",
+  "prompt": "a tall gaunt wraith assassin shrouded in living shadow, no face visible: only darkness and two faint crimson eye glints inside a deep ragged hood, many layers of tattered black shroud cloth wrapping the whole body and hanging in strips, long thin arms ending in bony black clawed hands, a strip of torn crimson cloth tied at the waist, the shroud hanging to the shins and fraying into wisps of black smoke, thin dark legs wrapped in black cloth beneath, no metal, no armour, menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T17:30:58.963Z",
+  "creditsBefore": 2200,
+  "steps": {
+    "model": {
+      "task": "2eb05d7f-44ee-4eae-9a67-3988fdc6d2e9",
+      "result": {
+        "task_id": "2eb05d7f-44ee-4eae-9a67-3988fdc6d2e9",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_assassin_v3/1-model/tripo-out/a-tall-gaunt-wraith-assassin-shr-2eb05d7f",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_assassin_v3/1-model/tripo-out/a-tall-gaunt-wraith-assassin-shr-2eb05d7f/model.glb",
+        "preview": "out/models/form_assassin_v3/1-model/tripo-out/a-tall-gaunt-wraith-assassin-shr-2eb05d7f/preview.png"
+      }
+    },
+    "check": {
+      "task": "773ed999-d43c-4b03-b6ab-33b9360246f7",
+      "result": {
+        "task_id": "773ed999-d43c-4b03-b6ab-33b9360246f7",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_assassin_v3/2-check/tripo-out/rig-check-3-773ed999",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "6392c679-82d1-48d7-b11a-b34b4a82f7b0",
+      "rigType": "biped",
+      "result": {
+        "task_id": "6392c679-82d1-48d7-b11a-b34b4a82f7b0",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_assassin_v3/3-rig/tripo-out/rig-3-6392c679",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_assassin_v3/3-rig/tripo-out/rig-3-6392c679/model.glb",
+        "preview": "out/models/form_assassin_v3/3-rig/tripo-out/rig-3-6392c679/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 2145,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T17:32:50.641Z",
+  "files": [
+    "1-model/tripo-out/a-tall-gaunt-wraith-assassin-shr-2eb05d7f/generated_image.jpeg",
+    "1-model/tripo-out/a-tall-gaunt-wraith-assassin-shr-2eb05d7f/model.glb",
+    "1-model/tripo-out/a-tall-gaunt-wraith-assassin-shr-2eb05d7f/preview.png",
+    "1-model/tripo-out/a-tall-gaunt-wraith-assassin-shr-2eb05d7f/rendered_image.webp",
+    "1-model/tripo-out/a-tall-gaunt-wraith-assassin-shr-2eb05d7f/task.json",
+    "2-check/tripo-out/rig-check-3-773ed999/task.json",
+    "3-rig/tripo-out/rig-3-6392c679/model.glb",
+    "3-rig/tripo-out/rig-3-6392c679/preview.png",
+    "3-rig/tripo-out/rig-3-6392c679/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-6392c679/task.json",
+    "manifest.json"
+  ]
+}

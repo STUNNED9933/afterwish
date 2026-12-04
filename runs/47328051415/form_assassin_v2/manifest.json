@@ -1,0 +1,72 @@
+{
+  "id": "form_assassin_v2",
+  "prompt": "a tall imposing armored reaper knight shrouded in shadow, no face and no skin visible, a closed angular black steel helmet with a single narrow glowing crimson visor slit and a ragged black hood over it, sharp layered black plate armor with angular pauldrons, crimson light glowing through thin cracks in the armor, a long tattered black cloak-skirt hanging from the waist to the knees with hems dissolving into black smoke, segmented black gauntlets, armored greaves and boots, dark and menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T11:48:25.681Z",
+  "creditsBefore": 2420,
+  "steps": {
+    "model": {
+      "task": "efaddbde-efb5-4426-8d00-7dcdaafaaf43",
+      "result": {
+        "task_id": "efaddbde-efb5-4426-8d00-7dcdaafaaf43",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_assassin_v2/1-model/tripo-out/a-tall-imposing-armored-reaper-k-efaddbde",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_assassin_v2/1-model/tripo-out/a-tall-imposing-armored-reaper-k-efaddbde/model.glb",
+        "preview": "out/models/form_assassin_v2/1-model/tripo-out/a-tall-imposing-armored-reaper-k-efaddbde/preview.png"
+      }
+    },
+    "check": {
+      "task": "44923392-dfec-4e81-8a06-ec64c27cdd52",
+      "result": {
+        "task_id": "44923392-dfec-4e81-8a06-ec64c27cdd52",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_assassin_v2/2-check/tripo-out/rig-check-3-44923392",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "bb237371-142c-4288-a0ba-8fd8a87edf51",
+      "rigType": "biped",
+      "result": {
+        "task_id": "bb237371-142c-4288-a0ba-8fd8a87edf51",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_assassin_v2/3-rig/tripo-out/rig-3-bb237371",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_assassin_v2/3-rig/tripo-out/rig-3-bb237371/model.glb",
+        "preview": "out/models/form_assassin_v2/3-rig/tripo-out/rig-3-bb237371/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 2365,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T11:49:47.846Z",
+  "files": [
+    "1-model/tripo-out/a-tall-imposing-armored-reaper-k-efaddbde/generated_image.jpeg",
+    "1-model/tripo-out/a-tall-imposing-armored-reaper-k-efaddbde/model.glb",
+    "1-model/tripo-out/a-tall-imposing-armored-reaper-k-efaddbde/preview.png",
+    "1-model/tripo-out/a-tall-imposing-armored-reaper-k-efaddbde/rendered_image.webp",
+    "1-model/tripo-out/a-tall-imposing-armored-reaper-k-efaddbde/task.json",
+    "2-check/tripo-out/rig-check-3-44923392/task.json",
+    "3-rig/tripo-out/rig-3-bb237371/model.glb",
+    "3-rig/tripo-out/rig-3-bb237371/preview.png",
+    "3-rig/tripo-out/rig-3-bb237371/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-bb237371/task.json",
+    "manifest.json"
+  ]
+}

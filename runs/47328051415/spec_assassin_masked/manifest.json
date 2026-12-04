@@ -1,0 +1,72 @@
+{
+  "id": "spec_assassin_masked",
+  "prompt": "tall lean adult man assassin, his face completely hidden: a deep black hood pulled low and a smooth black lacquered full-face mask with two thin glowing crimson eye slits, a high-collared fitted black leather long coat split at the hips with a deep crimson lining, a single layered dark steel pauldron on the left shoulder, a crimson sash wrapped at the waist, black leather bracers banded with small steel plates, fingerless black gloves, dark fitted trousers, black wrapped boots, no skin showing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T11:45:42.366Z",
+  "creditsBefore": 2530,
+  "steps": {
+    "model": {
+      "task": "d22f7369-fb42-44be-9a44-e11e9c48ae40",
+      "result": {
+        "task_id": "d22f7369-fb42-44be-9a44-e11e9c48ae40",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_assassin_masked/1-model/tripo-out/tall-lean-adult-man-assassin-his-d22f7369",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_assassin_masked/1-model/tripo-out/tall-lean-adult-man-assassin-his-d22f7369/model.glb",
+        "preview": "out/models/spec_assassin_masked/1-model/tripo-out/tall-lean-adult-man-assassin-his-d22f7369/preview.png"
+      }
+    },
+    "check": {
+      "task": "30984f86-15b0-4660-bc2c-cb99a97ec3db",
+      "result": {
+        "task_id": "30984f86-15b0-4660-bc2c-cb99a97ec3db",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_assassin_masked/2-check/tripo-out/rig-check-30984f86",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "03b6ee40-0626-4e81-8359-da276e92c3a9",
+      "rigType": "biped",
+      "result": {
+        "task_id": "03b6ee40-0626-4e81-8359-da276e92c3a9",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_assassin_masked/3-rig/tripo-out/rig-03b6ee40",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_assassin_masked/3-rig/tripo-out/rig-03b6ee40/model.glb",
+        "preview": "out/models/spec_assassin_masked/3-rig/tripo-out/rig-03b6ee40/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 2475,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T11:47:03.103Z",
+  "files": [
+    "1-model/tripo-out/tall-lean-adult-man-assassin-his-d22f7369/generated_image.jpeg",
+    "1-model/tripo-out/tall-lean-adult-man-assassin-his-d22f7369/model.glb",
+    "1-model/tripo-out/tall-lean-adult-man-assassin-his-d22f7369/preview.png",
+    "1-model/tripo-out/tall-lean-adult-man-assassin-his-d22f7369/rendered_image.webp",
+    "1-model/tripo-out/tall-lean-adult-man-assassin-his-d22f7369/task.json",
+    "2-check/tripo-out/rig-check-30984f86/task.json",
+    "3-rig/tripo-out/rig-03b6ee40/model.glb",
+    "3-rig/tripo-out/rig-03b6ee40/preview.png",
+    "3-rig/tripo-out/rig-03b6ee40/rendered_image.webp",
+    "3-rig/tripo-out/rig-03b6ee40/task.json",
+    "manifest.json"
+  ]
+}

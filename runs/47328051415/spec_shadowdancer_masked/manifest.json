@@ -1,0 +1,72 @@
+{
+  "id": "spec_shadowdancer_masked",
+  "prompt": "lean athletic adult man shadow ninja, his face completely hidden: a dark indigo cloth hood and face wrap covering the whole head with only a narrow band of glowing violet eyes showing, a thin dark steel brow plate across the forehead, layered dark indigo and black ninja garb, fitted matte black armor plates on the chest, upper arms and shins, violet cloth wraps on the forearms, a long tattered dark scarf around the neck hanging down the back, a violet sash at the waist, soft split-toe boots, no skin showing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T11:47:03.106Z",
+  "creditsBefore": 2475,
+  "steps": {
+    "model": {
+      "task": "ea39c83a-c803-4943-8506-20f2dd781998",
+      "result": {
+        "task_id": "ea39c83a-c803-4943-8506-20f2dd781998",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_shadowdancer_masked/1-model/tripo-out/lean-athletic-adult-man-shadow-n-ea39c83a",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_shadowdancer_masked/1-model/tripo-out/lean-athletic-adult-man-shadow-n-ea39c83a/model.glb",
+        "preview": "out/models/spec_shadowdancer_masked/1-model/tripo-out/lean-athletic-adult-man-shadow-n-ea39c83a/preview.png"
+      }
+    },
+    "check": {
+      "task": "c6db4660-f126-4e8d-a3de-8e5e29cd26be",
+      "result": {
+        "task_id": "c6db4660-f126-4e8d-a3de-8e5e29cd26be",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_shadowdancer_masked/2-check/tripo-out/rig-check-2-c6db4660",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "43396b28-bd91-448e-984b-a87a102d9447",
+      "rigType": "biped",
+      "result": {
+        "task_id": "43396b28-bd91-448e-984b-a87a102d9447",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_shadowdancer_masked/3-rig/tripo-out/rig-2-43396b28",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_shadowdancer_masked/3-rig/tripo-out/rig-2-43396b28/model.glb",
+        "preview": "out/models/spec_shadowdancer_masked/3-rig/tripo-out/rig-2-43396b28/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 2420,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T11:48:25.680Z",
+  "files": [
+    "1-model/tripo-out/lean-athletic-adult-man-shadow-n-ea39c83a/generated_image.jpeg",
+    "1-model/tripo-out/lean-athletic-adult-man-shadow-n-ea39c83a/model.glb",
+    "1-model/tripo-out/lean-athletic-adult-man-shadow-n-ea39c83a/preview.png",
+    "1-model/tripo-out/lean-athletic-adult-man-shadow-n-ea39c83a/rendered_image.webp",
+    "1-model/tripo-out/lean-athletic-adult-man-shadow-n-ea39c83a/task.json",
+    "2-check/tripo-out/rig-check-2-c6db4660/task.json",
+    "3-rig/tripo-out/rig-2-43396b28/model.glb",
+    "3-rig/tripo-out/rig-2-43396b28/preview.png",
+    "3-rig/tripo-out/rig-2-43396b28/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-43396b28/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "task_id": "ea39c83a-c803-4943-8506-20f2dd781998",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "lean athletic adult man shadow ninja, his face completely hidden: a dark indigo cloth hood and face wrap covering the whole head with only a narrow band of glowing violet eyes showing, a thin dark steel brow plate across the forehead, layered dark indigo and black ninja garb, fitted matte black armor plates on the chest, upper arms and shins, violet cloth wraps on the forearms, a long tattered dark scarf around the neck hanging down the back, a violet sash at the waist, soft split-toe boots, no skin showing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-04T11:47:04.886839Z",
+  "completed_at": "2026-12-04T11:48:09.494922Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

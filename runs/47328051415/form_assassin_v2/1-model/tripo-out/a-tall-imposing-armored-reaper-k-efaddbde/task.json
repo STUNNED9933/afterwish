@@ -1,0 +1,32 @@
+{
+  "task_id": "efaddbde-efb5-4426-8d00-7dcdaafaaf43",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "a tall imposing armored reaper knight shrouded in shadow, no face and no skin visible, a closed angular black steel helmet with a single narrow glowing crimson visor slit and a ragged black hood over it, sharp layered black plate armor with angular pauldrons, crimson light glowing through thin cracks in the armor, a long tattered black cloak-skirt hanging from the waist to the knees with hems dissolving into black smoke, segmented black gauntlets, armored greaves and boots, dark and menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-04T11:48:27.316382Z",
+  "completed_at": "2026-12-04T11:49:21.684063Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

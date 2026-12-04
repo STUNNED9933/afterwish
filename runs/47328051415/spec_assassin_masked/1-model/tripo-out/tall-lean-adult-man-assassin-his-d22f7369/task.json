@@ -1,0 +1,32 @@
+{
+  "task_id": "d22f7369-fb42-44be-9a44-e11e9c48ae40",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "tall lean adult man assassin, his face completely hidden: a deep black hood pulled low and a smooth black lacquered full-face mask with two thin glowing crimson eye slits, a high-collared fitted black leather long coat split at the hips with a deep crimson lining, a single layered dark steel pauldron on the left shoulder, a crimson sash wrapped at the waist, black leather bracers banded with small steel plates, fingerless black gloves, dark fitted trousers, black wrapped boots, no skin showing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-04T11:45:44.491613Z",
+  "completed_at": "2026-12-04T11:46:39.742565Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

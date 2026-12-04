@@ -606,7 +606,7 @@ export class Inventory {
     $('tab-cos').classList.toggle('on', this.tab === 'cosmetics');
     $('tab-cos').setAttribute('aria-selected', this.tab === 'cosmetics' ? 'true' : 'false');
     $('inv-cos-body').classList.toggle('hidden', this.tab !== 'cosmetics');
-    if (this.tab === 'cosmetics') renderCosmetics($('cosmetics'), world, this.cosUi, this.send, this.tooltip);
+    if (this.tab === 'cosmetics') this.cosNew = renderCosmetics($('cosmetics'), world, this.cosUi, this.send, this.tooltip); // (1.21) how many are new
     if (this.onTab) this.onTab(this.tab);
     $('tab-heroes').classList.toggle('hidden', !heroesShown);
     $('inv-heroes-body').classList.toggle('hidden', this.tab !== 'heroes');

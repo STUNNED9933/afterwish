@@ -1,5 +1,7 @@
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
+import { rankOf, rankIndex, rankCss } from '../sim/ranks.js'; // (1.21)
+import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
 import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
@@ -1815,13 +1817,16 @@ export class Hud {
     const tagMode = this.nameTags || 'all';
     document.body.dataset.tags = tagMode;
     const me = world.player;
-    if (world.mode === 'explore' && list.length && tagMode !== 'off' && !me.dead && renderer.heroGroup) {
-      // (1.12.10) your own, so you see what others see over you (only with company: alone it would just be clutter)
+    if (world.mode === 'explore' && tagMode !== 'off' && !me.dead && renderer.heroGroup) {
+      // (1.12.10) your own, so you see what others see over you; (1.21) always now: your rank is worth seeing
       const g = renderer.heroGroup();
-      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: me.level, title: titleOf(me) || undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1 });
+      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: me.level, title: titleOf(me) || undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls });
     }
     const bossNear = list.length > 0 && world.enemies.some((e) => e.def.boss && !e.dead && Math.hypot(e.x - me.x, e.z - me.z) < 30);
     document.body.classList.toggle('tags-bossing', bossNear);
+    // (1.21) in a fight, the tags step back (fainter) so the fight reads; near a boss they shrink as well (above)
+    const fighting = !bossNear && list.length > 0 && world.enemies.some((e) => !e.dead && !e.def.boss && Math.hypot(e.x - me.x, e.z - me.z) < 12);
+    document.body.classList.toggle('tags-fighting', fighting);
     // (0.81) the Wishkeep's heroes, and (when hurt or in a Tide) its buildings, with the same plates
     for (const tr of world.troops || []) list.push({ pid: 'troop:' + tr.id, name: tr.name, level: `level ${tr.lvl}`, dead: !!tr.dead, hp: tr.hp, maxHp: tr.maxHp, x: tr.x, z: tr.z, troop: true, color: tr.rar ? RARITIES[tr.rar].color : null }); // (0.82) in their rarity's colour
     const night = world.tide && world.tide.state === 'on';
@@ -1835,20 +1840,37 @@ export class Hud {
       if (!t) {
         const el = document.createElement('div');
         el.className = 'ally-tag';
-        el.innerHTML = '<i></i><b></b><div class="abar"><div class="afill"></div></div>';
+        el.innerHTML = '<s class="arank"></s><i></i><b></b><div class="abar"><div class="afill"></div></div>'; // (1.21) the rank over the name
         if (a.troop) el.classList.add('troop');
         if (a.mine) el.classList.add('mine');
         if (a.build) el.classList.add('build');
         this.worldUi.appendChild(el);
-        t = { el, name: el.querySelector('b'), title: el.querySelector('i'), fill: el.querySelector('.afill'), key: '', tkey: null };
+        t = { el, name: el.querySelector('b'), title: el.querySelector('i'), rank: el.querySelector('.arank'), fill: el.querySelector('.afill'), key: '', tkey: null, rkey: null };
         this.allyTags.set(a.pid, t);
       }
       seen.add(a.pid);
       const key = `${a.name} · ${a.level}${a.dead && !a.build ? ' · down' : ''}`;
+      // (1.21) a player's rank: their account's best, in its colour, their name in it too; and on a class weaker than
+      // their best, that class's rank beside it (so no one is carried on a rank that isn't theirs here)
+      const rk = !a.troop && !a.build && this.rankFor ? this.rankFor(a.pid) : null;
+      const R = rk ? rankOf(rk.ess) : null;
+      const low = !!(rk && rk.cls && a.cls && rk.cls !== a.cls && rankIndex(rk.here) < R.i);
+      const rkey = R ? `${R.id}|${low ? rankOf(rk.here).id : ''}|${a.cls || ''}` : '';
+      if (t.rkey !== rkey) {
+        t.rkey = rkey;
+        t.rank.style.display = R ? '' : 'none';
+        if (R) {
+          t.rank.innerHTML = `${R.name}${low ? ` <em>${CLASSES[a.cls] ? CLASSES[a.cls].name : a.cls}: ${rankOf(rk.here).name.split(' ')[0]}</em>` : ''}`;
+          t.rank.style.setProperty('--rc', rankCss(R));
+          t.el.dataset.rank = R.id;
+          t.el.classList.toggle('rglow', !!R.glow);
+        }
+        t.key = '';
+      }
       if (t.key !== key) {
         t.key = key;
         t.name.textContent = key;
-        t.name.style.color = a.color || '';
+        t.name.style.color = a.color || (R && !a.dead ? rankCss(R) : '');
         t.el.classList.toggle('down', a.dead);
       }
       if (t.tkey !== (a.title || '')) {

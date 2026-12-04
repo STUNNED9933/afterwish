@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Ranks (1.21)
+
+- **Every player wears a rank**, from the moment they start: their account's best on the Nightmare Board (the most Eternity Essence any of their heroes has taken from one Nightmare boss, on a server world). It only rises.
+- **The ladder:** Bronze Third Rate, Silver Second Rate (10), Gold First Rate (1,000); Platinum Early Peak (10,000), Emerald True Peak (100,000), Diamond Ultimate Peak (1,000,000); Lower, Middle and Higher Supreme Master (10,000,000 to 1,000,000,000); Unrivaled Lonsdaleite (10,000,000,000). Numbers are always written out in full.
+- **Seen everywhere:** over every player's name (their name in its colour too; the Peak ranks and above glow), in the O tab, and on the Nightmare Board, with your own rank, how far to the next and who is just above you. The **Rank table** button there shows them all.
+- **Your best class shows beside it**: on a class weaker than their best, a player's tag says so (for example "Emerald True Peak · Mage: Silver"), so no one is carried on a rank that isn't theirs here.
+- **Names step back in a fight** (fainter), and shrink near a boss, as before.
+- **Rank trails:** the Peak trail from Platinum Early Peak, the grander Supreme trail from Lower Supreme Master, and the Unrivaled's prism. Try any of them on; wear yours from the Cosmetics tab (it shows in place of the Eternal trail).
+- **New cosmetics are marked NEW** (and the Inventory with a ✿) until you wear or try them on.
+- The boards are filled out with a few bot entries while the server is young (under each class's best real player, improving slowly), so there is always someone close above you to beat.
+
 ### Masks and shadows (1.20.1)
 
 - **The Assassin and the Shadowdancer are masked now.** The Assassin wears a deep hood and a black mask with crimson eye slits; the Shadowdancer is wrapped in an indigo hood and face cloth. The 1.19 looks, faces showing, are now an **Unmasked** outfit you earn: beat The Seneschal on Nightmare for the Assassin's, Vesper for the Shadowdancer's.

@@ -293,7 +293,7 @@ function idToken(claims, key = privateKey) {
   st.nmRecord(c.id, 'rogue', 50, 'The Mycelord');
   st.nmRecord(b.id, 'mage', 90, 'The Warden'); // a lower one never lowers it
   st.putChar(c.id, 'mage', { level: 100, nmBest: { ess: 99999, boss: 'x' } }); // a save's claim is not the board
-  const tops = st.nmTops(10);
+  const tops = st.nmTops(10, { bots: false });
   check('Nightmare board (1.9.35): one board a class, best first, never lowered, never from a save', tops.mage && tops.mage.length === 2 && tops.mage[0].name === 'Bo' && tops.mage[0].ess === 300 && tops.mage[1].ess === 120.5 && tops.rogue.length === 1 && !tops.mage.some((r) => r.name === 'Cy'), JSON.stringify(tops));
 }
 {
@@ -318,5 +318,33 @@ function idToken(claims, key = privateKey) {
   check('Nightmare board (1.9.35): the server writes it when its fight pays, and its top three wear the Champion\'s look', r && r.nmTop && r.nmTop.archer && r.nmTop.archer[0].name === 'Nia' && r.nmTop.archer[0].ess === 77.7 && !('id' in r.nmTop.archer[0]) && me && me.champ === 1, JSON.stringify(r && { nm: r.nmTop, me }));
 }
 
+// (1.21) ranks and the board's bots
+{
+  let t = 8e12;
+  const st = new AccountStore(tmp(), { now: () => t });
+  const a = st.signIn('google', 'g-r1', 'Ana'), b = st.signIn('google', 'g-r2', 'Bo');
+  st.nmRecord(a.id, 'mage', 1500, 'The Warden');
+  st.nmRecord(a.id, 'rogue', 12, 'The Cinder');
+  st.nmRecord(b.id, 'rogue', 3, 'The Herald');
+  const R = st.rankOf(a.id, 'rogue');
+  check('Ranks (1.21): an account wears its best score on any class, and its score on the class it plays is kept beside it', R.ess === 1500 && R.cls === 'mage' && R.here === 12);
+  st.nmRecord(a.id, 'mage', 5e11, 'The Unmade');
+  check('Ranks (1.21): a board score has room for the top rank (no longer stopped at 1,000,000,000)', st.rankOf(a.id).ess === 5e11);
+  const tops = st.nmTops(50);
+  const bots = (cls) => (tops[cls] || []).filter((r) => r.id.startsWith('bot:'));
+  const robot = /^(ARobot|Robo|Mecha|Servo|Droid|Cog|Gizmo|Circuit|Byte|Unit|Bolt|Cyber|Widget|Sprocket|Tin)[A-Z][a-z]+\d{2,3}$/;
+  check('Board bots (1.21): a class with players gets robot-named bots, always under its best real player; a class nobody has fought on gets none', bots('rogue').length === 10 && bots('mage').length === 10 && !bots('warrior').length && tops.rogue[0].name === 'Ana' && bots('rogue').every((r) => r.ess < 12 && robot.test(r.name)), JSON.stringify(bots('rogue').map((r) => [r.name, r.ess])));
+  const before = bots('rogue').map((r) => r.ess);
+  t += 30 * 86400000;
+  st.nmRecord(a.id, 'rogue', 400, 'The Choir');
+  const after = (st.nmTops(50).rogue || []).filter((r) => r.id.startsWith('bot:')).map((r) => r.ess);
+  const grew = after.reduce((x, y) => x + y, 0) / before.reduce((x, y) => x + y, 0);
+  check('Board bots (1.21): over a month they improve, slowly (never down), and still sit under first place', grew > 1.05 && grew < 6 && Math.max(...after) < 400, grew.toFixed(2));
+  st.flush();
+  const again = new AccountStore(st.dir, { now: () => t });
+  check('Board bots (1.21): kept with the accounts, the same after a restart', JSON.stringify((again.nmTops(50).rogue || []).map((r) => r.name)) === JSON.stringify((st.nmTops(50).rogue || []).map((r) => r.name)));
+  const pl = st.nmPlace(b.id, 'rogue');
+  check('Board bots (1.21): a newer player has someone close above to beat', pl && pl.place > 1 && pl.above && pl.above.ess > 3 && pl.above.ess < 400, JSON.stringify(pl));
+}
 console.log(`\n${pass} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -634,6 +634,7 @@ export class World {
       wishglass: Math.max(0, Math.floor(Number(save?.wishglass) || 0)), // (1.17) Potentials' rolls
       bonds: cleanBonds(save?.bonds), // (1.18) each companion's bond and name; (1.20) the Wishkin's, one
       // (1.20) met the Wishkin (Pip's Special Quest); a hero who had a companion out, or a bond, before it came meets it already
+      rankTrail: save?.rankTrail === true, // (1.21) your rank's trail, worn (it shows only at a rank that has one)
       wishkin: save?.wishkin === true || (!!save && !save.kin20 && (!!save.pet || !!(save.bonds && Object.keys(save.bonds).length))),
       bondGift: Number.isInteger(save?.bondGift) ? save.bondGift : 0, // (1.18) the day of its last find
       starseal: Math.max(0, Math.floor(Number(save?.starseal) || 0)), // (1.17) a line kept through a roll
@@ -1005,6 +1006,7 @@ export class World {
       bossDps: Math.round(p.bossDps || 0),
       wishglass: p.wishglass || undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
+      rankTrail: p.rankTrail || undefined, // (1.21)
       wishkin: p.wishkin || undefined, kin20: true, // (1.20) (kin20: saved since the Wishkin came, so a save without it is older)
       nmBest: p.nmBest || null,
       regalia: p.regalia || undefined,
@@ -1280,6 +1282,10 @@ export class World {
       if (c.type === 'outfit') {
         // (1.9.14) every class has three looks, free
         p.outfit = c.id === 'm' || c.id === 'f' ? c.id : c.id === 'u' && specLookOk(p) ? 'u' : null; // (1.20.1) Unmasked, once earned
+        continue;
+      }
+      if (c.type === 'rankTrail') {
+        p.rankTrail = !!c.on; // (1.21) your rank's trail (drawn only at a rank that earns one: the rank comes from the server)
         continue;
       }
       if (c.type === 'petName') {

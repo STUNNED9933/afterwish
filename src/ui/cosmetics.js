@@ -4,6 +4,7 @@
 // is kept for when it is on again). (1.12.10) While Plain is on, a chosen look is "chosen", not "worn", its button stays
 // Wear, and Wear asks whether to turn Plain off (else nothing would seem to happen).
 import { GLOWS, GLOW_IDS, SPEC_LOOKS, specLookOk } from '../sim/cosmetics.js';
+import { RANKS, rankOf, rankCss, fmtEss } from '../sim/ranks.js'; // (1.21)
 import { RIGGED, heroLook, genderOf } from '../render/rigged.js'; // (1.20.1) whose look each is
 import { COMPANIONS, COMPANION_BY_ID, companionOf, bondOf, BOND_JOBS, BOND_MAX, BOND, WISHKIN } from '../sim/companions.js';
 import { TITLES } from '../sim/titles.js';
@@ -14,11 +15,33 @@ import { isKingdom } from '../sim/wishkeep.js';
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+// (1.21) Cosmetics you have earned but not yet worn or tried on are marked NEW (and the Inventory with them), one list a
+// class (each hero's cosmetics are its own). The first time this runs, everything already yours counts as seen.
+const SEEN = (cls) => `afterwish-cos-seen-v1:${cls}`;
+function seenOf(cls) {
+  try { const v = localStorage.getItem(SEEN(cls)); return v == null ? null : new Set(JSON.parse(v)); } catch { return new Set(); }
+}
+function saveSeen(cls, set) {
+  try { localStorage.setItem(SEEN(cls), JSON.stringify([...set])); } catch { /* private mode */ }
+}
+/** How many of this hero's cosmetics are new (earned, never worn or tried on). */
+export function countNewCosmetics(world, ui) {
+  if (typeof document === 'undefined' || !world || !world.player || world.trial) return 0;
+  const box = document.createElement('div');
+  return renderCosmetics(box, world, { ...ui, quiet: true }, () => {}, null);
+}
+
 /**
  * `ui.tryOn(kind, id)`: show it on your hero for a while (the renderer's tryOn); `send`: a command.
+ * (1.21) Returns how many are new. `ui.rankFor(pid)`: your rank (for the rank trail).
  */
 export function renderCosmetics(root, world, ui, send, tooltip) {
   const p = world.player;
+  const cls = world.cls || p.cls || '';
+  let seen = seenOf(cls);
+  const firstLook = !seen;
+  if (!seen) seen = new Set();
+  const ownedKeys = [];
   const plain = !!p.plain;
   const champRank = world.champs ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0;
   const allEternal = !!p.equipped && SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);
@@ -32,8 +55,12 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   const card = ({ key, kind, id, name, mark, own, on, how, wear, off, note, blocked }) => {
     const tried = trying && kind && trying.kind === kind && String(trying.id ?? '') === String(id ?? '');
     const shown = on && !plain; // (1.12.10) while plain, nothing is worn: it's only chosen
+    const ck = key || `${kind || 'title'}:${id ?? ''}`; // (1.21) for NEW
+    if (own) ownedKeys.push(ck);
+    const fresh = own && !firstLook && !seen.has(ck) && !on;
     return `
-    <div class="cs-card${own ? '' : ' locked'}${blocked ? ' blocked' : ''}${shown ? ' on' : ''}${on && plain ? ' chosen' : ''}${tried ? ' trying' : ''}" data-how="${esc(how)}" data-name="${esc(name)}" data-own="${own ? 1 : 0}">
+    <div class="cs-card${own ? '' : ' locked'}${blocked ? ' blocked' : ''}${shown ? ' on' : ''}${on && plain ? ' chosen' : ''}${tried ? ' trying' : ''}${fresh ? ' fresh' : ''}" data-how="${esc(how)}" data-name="${esc(name)}" data-own="${own ? 1 : 0}" data-ck="${esc(ck)}">
+      ${fresh ? '<span class="cs-new" title="New: not yet worn or tried on">NEW</span>' : ''}
       <div class="cs-mark">${mark}</div>
       <div class="cs-name">${esc(name)}${shown ? ' <i>worn</i>' : on && plain ? ' <i class="hid" title="Plain is on: it shows again when Plain is off">chosen · hidden</i>' : ''}</div>
       <div class="cs-how">${blocked ? 'Hidden while your Eternal form shows' : own ? (note ? esc(note) : 'Yours') : `🔒 ${esc(how)}`}</div>
@@ -56,12 +83,18 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     card({ kind: 'eform', id: 1, name: 'Eternal trail', mark: '<span class="cs-orb et">✧</span>', own: allEternal, on: allEternal && !p.eformOff,
       how: 'Wear Eternal gear in all five slots: a ribbon of white-gold light streams behind you as you move', wear: { type: 'eternalForm', on: true }, off: { type: 'eternalForm', on: false } }),
   ].join('');
+  // (1.21) your rank's trail: Peak from Platinum Early Peak, Supreme from Lower Supreme Master, Unrivaled at the top
+  const myR = rankOf(ui.rankFor ? ui.rankFor('me').ess : 0);
+  const band = myR.trail ? RANKS.find((R) => R.trail === myR.trail) : RANKS.find((R) => R.trail);
+  const bandName = { peak: 'Peak', supreme: 'Supreme', unrivaled: 'Unrivaled' }[band.trail];
+  const rankTrails = card({ kind: 'rankTrail', id: myR.trail ? myR.id : band.id, key: `rankTrail:${myR.trail || 'none'}`, name: `${bandName} Trail`, mark: `<span class="cs-orb" style="--c:${rankCss(myR.trail ? myR : band)};--e:${rankCss(myR.trail ? myR : band)}">✧</span>`,
+    own: !!myR.trail, on: !!myR.trail && !!p.rankTrail, how: `Reach ${band.name} (a best of ${fmtEss(band.at)} Essence from one Nightmare boss, on a server world): a ribbon of light in your rank's colour`,
+    wear: { type: 'rankTrail', on: true }, off: { type: 'rankTrail', on: false }, note: `Your rank's own, in its colour (Supreme and Unrivaled have grander ones). It shows in place of the Eternal trail.` });
   const crowns = [
     card({ kind: 'regalia', id: 1, name: 'The Royal Crown', mark: '<span class="cs-orb" style="--c:#ffe9a8;--e:#c8a050">♛</span>', own: king, on: king && !!p.regalia,
       how: 'Raise the Wishkeep to a kingdom (its Hearth to Eternal): a gold crown floats over your head', wear: { type: 'regalia', on: true }, off: { type: 'regalia', on: false } }),
   ].join('');
   // (1.20.1) every look says whose it is, a man's (♂) or a woman's (♀); a subclass's earned look sits with them
-  const cls = world.cls || p.cls;
   const sex = (outfit) => genderOf(RIGGED[`hero_${heroLook(cls, p.spec, false, outfit, null)}`]);
   const SL = SPEC_LOOKS[p.spec];
   const looks = [[null, SL ? 'Original (masked)' : 'Original', 'Your class\'s own look', true, 'Everyone has these'], ['m', 'Sworn (man)', "A Keep sworn's look, for every class", true, 'Everyone has these'], ['f', 'Sworn (woman)', "A Keep sworn's look, for every class", true, 'Everyone has these']];
@@ -116,7 +149,8 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     <p class="setting-desc">Hover any of them to see how it's earned. <b>Try on</b> shows it on your hero, earned or not, until you stop or leave this tab; only you see that.</p>
     <div id="cs-plain-ask" class="cs-ask hidden" role="alertdialog" aria-live="assertive"></div>
     <h4 class="cs-h">Nightmare Champion <small>wings, a laurel and light, for the top ${NM_CHAMPIONS} of each class</small></h4><div class="cs-grid">${champ}</div>
-    <h4 class="cs-h">Trails <small>light that follows you as you move</small></h4><div class="cs-grid">${trails}</div>
+    <h4 class="cs-h">Trails <small>light that follows you as you move</small></h4><div class="cs-grid">${trails}${rankTrails}</div>
+    <p class="setting-desc cs-rank-note">Your name tag wears your rank's colour: <span class="rank-badge" style="--rc:${rankCss(myR)}">${esc(myR.name)}</span>${myR.next ? ` · next: ${esc(myR.next.name)} at ${fmtEss(myR.next.at)} Essence` : ''}</p>
     <h4 class="cs-h">Crown <small>the kingdom's, for its keeper</small></h4><div class="cs-grid">${crowns}</div>
     <h4 class="cs-h">Outfit</h4><div class="cs-grid">${outfits}</div>
     <h4 class="cs-h">Weapon glow</h4><div class="cs-grid">${glowCards}</div>
@@ -128,10 +162,25 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     send({ type: 'petName', id: outId || p.pet || 'bunny', name: nameForm.querySelector('input').value });
     if (ui.redraw) ui.redraw();
   });
+  // (1.21) the first time: all that is yours already counts as seen; then, what is worn counts as seen too
+  for (const k of ownedKeys) if (firstLook) seen.add(k);
+  if (firstLook) saveSeen(cls, seen);
+  const fresh = root.querySelectorAll('.cs-card.fresh').length;
+  if (ui.quiet) return fresh;
   root.onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
     const ask = root.querySelector('#cs-plain-ask');
+    // (1.21) worn or tried on: not new any more
+    const c = b.closest('.cs-card');
+    if (c && c.dataset.ck && c.dataset.own === '1' && (b.dataset.wear || 'try' in b.dataset) && !seen.has(c.dataset.ck)) {
+      seen.add(c.dataset.ck);
+      saveSeen(cls, seen);
+      c.classList.remove('fresh');
+      const tag = c.querySelector('.cs-new');
+      if (tag) tag.remove();
+      if (ui.onSeen) ui.onSeen();
+    }
     if (b.dataset.ask) {
       // (1.12.10) the answer to "Plain is on"
       const cmd = JSON.parse(b.dataset.cmdJson || 'null');
@@ -186,4 +235,5 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     tooltip.show(`<div class="tt-name">${c.dataset.name}</div><div class="tt-meta">${c.dataset.own === '1' ? 'Earned' : 'Not earned yet'}</div><div>${c.dataset.how}</div>`, c);
   };
   root.onmouseleave = () => { ui.hover = null; tooltip.hide(); };
+  return fresh;
 }

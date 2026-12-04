@@ -2532,3 +2532,45 @@ body.cinematic #combo, body.menu-open #combo { display: none; }
 .bd-jobs li { display: flex; gap: 8px; opacity: 0.55; }
 .bd-jobs li.on { opacity: 1; }
 .bd-jobs li b { min-width: 52px; color: var(--c); }
+
+/* (1.21) Ranks: a badge in the rank's colour; over every player's name; on the boards and in the O tab */
+.rank-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 9px; font: 700 11px var(--body, system-ui); letter-spacing: 0.02em; color: var(--rc); background: color-mix(in srgb, var(--rc) 14%, rgba(8, 10, 18, 0.85)); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); white-space: nowrap; text-shadow: 0 0 8px color-mix(in srgb, var(--rc) 45%, transparent); }
+.rank-badge i { font-style: normal; font-weight: 500; opacity: 0.75; }
+.rank-here { font-size: 11px; color: var(--muted, #9aa4b8); }
+.ally-tag .arank { text-decoration: none; font: 700 11px var(--body, system-ui); letter-spacing: 0.03em; color: var(--rc); text-shadow: 0 1px 2px #000, 0 0 6px color-mix(in srgb, var(--rc) 50%, transparent); }
+.ally-tag .arank em { font-style: normal; font-weight: 500; color: #b8c0d0; opacity: 0.9; }
+.ally-tag.rglow .arank { text-shadow: 0 1px 2px #000, 0 0 10px var(--rc), 0 0 18px color-mix(in srgb, var(--rc) 60%, transparent); }
+.ally-tag[data-rank="unrivaled"] .arank { background: linear-gradient(90deg, #ff9ad6, #9fdcff, #8fffb0, #ffe08a, #ff9ad6); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: rankPrism 4s linear infinite; }
+@keyframes rankPrism { to { background-position: 200% 0; } }
+.ally-tag { transition: opacity 0.35s; }
+body.tags-fighting .ally-tag:not(.build):not(.troop) { opacity: 0.45; }
+body.tags-bossing .ally-tag .arank em { display: none; }
+body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
+#players-panel td .rank-badge { margin-bottom: 2px; }
+.nm-rows .rank-badge { margin-left: 6px; font-size: 10px; }
+.nm-rank { margin: 10px 0 6px; padding: 9px 11px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); }
+.nm-rank-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.nm-rank-top button { margin-left: auto; }
+.nm-rank-bar { position: relative; height: 20px; margin-top: 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.4); overflow: hidden; }
+.nm-rank-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 35%, transparent), color-mix(in srgb, var(--rc) 70%, transparent)); }
+.nm-rank-bar span { position: relative; display: block; padding: 2px 9px; font-size: 12px; line-height: 16px; color: #e8eef8; }
+.nm-above { margin: 7px 0 0; font-size: 13px; color: #e8dcc0; }
+#rank-table { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4, 6, 12, 0.6); }
+#rank-table.hidden { display: none; }
+#rank-table .rt-card { width: min(640px, 94vw); max-height: 88vh; overflow: auto; padding: 16px 18px; border-radius: 12px; background: rgba(12, 15, 26, 0.97); border: 1px solid #3a4a66; color: #e8eef8; }
+#rank-table h3 { margin: 0 0 6px; }
+#rank-table table { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 13px; }
+#rank-table th, #rank-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+#rank-table .rt-group th { padding-top: 12px; font: 700 11px system-ui; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted, #9aa4b8); }
+#rank-table .rt-at { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#rank-table tr.me td { background: rgba(255, 220, 140, 0.08); }
+#rank-table tr.me i { font-style: normal; color: #ffe08a; font-weight: 700; }
+#rank-table tr.past td { opacity: 0.6; }
+.cs-rank-note { margin: 6px 0 2px; }
+/* (1.21) a cosmetic earned and never worn or tried on: NEW, and a dot on the way to it */
+.cs-card { position: relative; }
+.cs-card.fresh { box-shadow: 0 0 0 1px rgba(255, 214, 90, 0.75), 0 0 14px rgba(255, 214, 90, 0.25); }
+.cs-new { position: absolute; top: -7px; right: -6px; z-index: 2; padding: 1px 6px; border-radius: 8px; font: 800 9px system-ui; letter-spacing: 0.08em; color: #241a00; background: linear-gradient(180deg, #ffe58a, #ffbf3a); box-shadow: 0 0 10px rgba(255, 200, 70, 0.7); animation: csNew 1.6s ease-in-out infinite; }
+@keyframes csNew { 50% { transform: scale(1.12); } }
+#btn-gear.cos-new, #town-gear.cos-new, #tab-cos.cos-new { position: relative; }
+#btn-gear.cos-new::after, #town-gear.cos-new::after, #tab-cos.cos-new::after { content: '✿'; position: absolute; top: -8px; right: -6px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: #241a00; background: linear-gradient(180deg, #ffe58a, #ffbf3a); box-shadow: 0 0 10px rgba(255, 200, 70, 0.8); animation: csNew 1.6s ease-in-out infinite; }

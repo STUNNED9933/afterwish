@@ -12,6 +12,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { RANK_SCORE_CAP, accountRank } from '../src/sim/ranks.js';
+import { tendBots } from './boardbots.mjs';
+
+const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
 export const PROVIDERS = ['google', 'discord'];
 const SESSION_DAYS = 120;
@@ -37,6 +41,7 @@ export class AccountStore {
     const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { v: 1, accounts: {}, sessions: {} };
     this.accounts = data.accounts || {};
     this.sessions = data.sessions || {};
+    this.bots = data.bots || {}; // (1.21) the Nightmare Board's bots (boardbots.mjs)
     this.index = new Map(); // 'google:<sub>' -> account id
     for (const a of Object.values(this.accounts)) for (const p of PROVIDERS) if (a[p]) this.index.set(`${p}:${a[p]}`, a.id);
     this.chars = new Map(); // account id -> { cls: save } (loaded when first needed)
@@ -206,7 +211,7 @@ export class AccountStore {
    */
   nmRecord(accountId, cls, ess, boss = '') {
     const a = this.accounts[accountId];
-    ess = Math.round(Math.min(1e9, Number(ess) || 0) * 100) / 100;
+    ess = Math.round(Math.min(RANK_SCORE_CAP, Number(ess) || 0) * 100) / 100; // (1.21) room for every rank
     cls = String(cls || '').slice(0, 16);
     if (!a || !cls || !(ess > 0)) return false;
     const board = a.nmBoard || (a.nmBoard = {});
@@ -215,14 +220,42 @@ export class AccountStore {
     this.touch('accounts');
     return true;
   }
-  /** (1.9.35) Each class's Nightmare board: { cls: [{ name, ess, boss, id }] }, best first (first there ranks higher). */
-  nmTops(n = 10) {
+  /**
+   * (1.9.35) Each class's Nightmare board: { cls: [{ name, ess, boss, id, best }] }, best first (first there ranks
+   * higher). best: the account's rank score (its best on any class). (1.21) With the board's bots among them (their ids
+   * start "bot:", so no account matches them, and they are never first).
+   */
+  nmTops(n = 10, { bots = true } = {}) {
     const out = {};
+    const real = {};
     for (const a of Object.values(this.accounts)) {
-      for (const [cls, r] of Object.entries(a.nmBoard || {})) (out[cls] = out[cls] || []).push({ name: a.heroName || a.name, ess: r.ess, boss: r.boss, at: r.at || 0, id: a.id });
+      const best = accountRank(a.nmBoard).ess;
+      for (const [cls, r] of Object.entries(a.nmBoard || {})) {
+        (out[cls] = out[cls] || []).push({ name: a.heroName || a.name, ess: r.ess, boss: r.boss, at: r.at || 0, id: a.id, best });
+        (real[cls] = real[cls] || []).push(r.ess);
+      }
+    }
+    if (bots) {
+      const taken = new Set(Object.values(this.accounts).map((a) => a.heroName || a.name));
+      if (tendBots(this.bots, real, BOARD_CLASSES, { now: this.now(), taken })) this.touch('accounts');
+      for (const [cls, list] of Object.entries(this.bots)) for (const b of list) (out[cls] = out[cls] || []).push({ name: b.name, ess: b.ess, boss: b.boss, at: b.at, id: b.id, best: b.ess });
     }
     for (const cls of Object.keys(out)) out[cls] = out[cls].sort((x, y) => y.ess - x.ess || x.at - y.at).slice(0, n).map(({ at, ...r }) => r);
     return out;
+  }
+  /** (1.21) An account's rank: its best score on any class, which class that was, and its score on `cls`. */
+  rankOf(accountId, cls = '') {
+    const a = this.accounts[accountId];
+    return a ? accountRank(a.nmBoard, cls) : null;
+  }
+  /** (1.21) Where an account stands among everyone (bots too) on a class's board: its place, and the score just above it. */
+  nmPlace(accountId, cls) {
+    const a = this.accounts[accountId];
+    const mine = a && a.nmBoard && a.nmBoard[cls];
+    if (!mine) return null;
+    const all = this.nmTops(1e6)[cls] || [];
+    const i = all.findIndex((r) => r.id === accountId);
+    return i < 0 ? null : { place: i + 1, of: all.length, above: i > 0 ? { name: all[i - 1].name, ess: all[i - 1].ess } : null };
   }
   setWallet(accountId, w) {
     const a = this.accounts[accountId];
@@ -329,7 +362,7 @@ export class AccountStore {
     clearTimeout(this.timer);
     this.timer = null;
     for (const what of this.dirty) {
-      if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions });
+      if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions, bots: this.bots });
       else if (this.chars.has(what)) write(path.join(this.dir, 'chars', `${what}.json`), this.chars.get(what));
     }
     this.dirty.clear();

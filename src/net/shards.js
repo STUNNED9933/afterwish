@@ -707,6 +707,20 @@ export class ServerWorld {
     pl.copy.world.as(pl.copy.world.heroByPid(pl.pid), () => pl.copy.world.command({ type: 'travel', to, pid: pl.pid }));
   }
 
+  /** (1.21) A player's rank: their account's best board score, its class, and their score on the class they play. */
+  rankFor(o, cls) {
+    if (!o.accountId || !this.accounts || !this.accounts.rankOf) return { ess: 0, cls: '', here: 0 };
+    const r = this.accounts.rankOf(o.accountId, cls);
+    return r ? { ess: r.ess, cls: r.cls, here: r.here } : { ess: 0, cls: '', here: 0 };
+  }
+  /** (1.21) Where a player stands on their class's board: { place, of, above: { name, ess } } (or null if not on it). */
+  nmPlaceFor(o, cls) {
+    const list = (this.nmAll || {})[cls];
+    if (!o.accountId || !list) return null;
+    const i = list.findIndex((r) => r.id === o.accountId);
+    return i < 0 ? null : { place: i + 1, of: list.length, above: i > 0 ? { name: list[i - 1].name, ess: list[i - 1].ess } : null };
+  }
+
   roster() {
     // (1.9.9) the server's Breach leaderboard (from every account, not just who is on), at most once a minute
     if (this.accounts && this.accounts.breachTop && (!this.breachTopAt || this.ticks - this.breachTopAt > 1200)) {
@@ -722,9 +736,11 @@ export class ServerWorld {
     if (this.accounts && this.accounts.nmTops && (!this.nmTopAt || this.ticks - this.nmTopAt > 1200)) {
       this.nmTopAt = this.ticks;
       try {
-        this.nmTopList = this.accounts.nmTops(10);
+        this.nmAll = this.accounts.nmTops(100000); // (1.21) everyone, bots too: for each player's place and who is just above
+        this.nmTopList = Object.fromEntries(Object.entries(this.nmAll).map(([c, l]) => [c, l.slice(0, 10)]));
       } catch {
         this.nmTopList = {};
+        this.nmAll = {};
       }
     }
     const nmFull = this.nmTopList || {};
@@ -732,7 +748,7 @@ export class ServerWorld {
     const nmTop = {};
     for (const [cls, list] of Object.entries(nmFull)) {
       list.slice(0, NM_CHAMPIONS).forEach((r, i) => champOf.set(`${r.id}:${cls}`, i + 1));
-      nmTop[cls] = list.map(({ id, ...r }) => r); // (account ids stay on the server)
+      nmTop[cls] = list.map(({ id, ...r }) => r); // (account ids stay on the server; nor is anything said of a bot)
     }
     const breachTop = this.breachTopList || [];
     const breachWeek = this.breachWeekList || [];
@@ -742,7 +758,7 @@ export class ServerWorld {
       const p = h && (h === w.cur ? w.player : h.player);
       const haven = o.copy && o.copy.key.startsWith('town#') ? Number(o.copy.key.slice(5)) : 0;
       const cls = h ? (h === w.cur ? w.cls : h.cls) : '';
-      return { pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, party: o.party || 0, title: (p && titleOf(p)) || o.title || '', breach: (p && p.breach && p.breach.best) || 0 };
+      return { pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven, party: o.party || 0, title: (p && titleOf(p)) || o.title || '', breach: (p && p.breach && p.breach.best) || 0, rank: this.rankFor(o, cls), trail: (p && p.rankTrail && !p.plain) || undefined }; // (1.21) rank: { ess, cls, here }
     });
     for (const o of this.players.values()) {
       const party = o.party && this.parties.get(o.party);
@@ -750,7 +766,7 @@ export class ServerWorld {
         // (0.57.1) someone playing alone sees only themselves
         const w = o.copy && o.copy.world, h = w && w.heroByPid(o.pid), p = h && (h === w.cur ? w.player : h.player);
         const cls = h ? (h === w.cur ? w.cls : h.cls) : '';
-        this.send(o.conn, { t: 'roster', world: this.name, alone: true, nmTop, players: [{ pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0 }], party: null, invites: [] });
+        this.send(o.conn, { t: 'roster', world: this.name, alone: true, nmTop, nmMe: this.nmPlaceFor(o, cls), players: [{ pid: o.pid, name: o.name, champ: (o.accountId && champOf.get(`${o.accountId}:${cls}`)) || 0, cls, level: p ? p.level + (p.level >= 100 ? p.beyond || 0 : 0) : 0, map: mapOf(w), haven: 0, party: 0, rank: this.rankFor(o, cls), trail: (p && p.rankTrail && !p.plain) || undefined }], party: null, invites: [] });
         continue;
       }
       // (1.12.10) the party's whole list, offline members too (by their place in it: no account ids leave the server)
@@ -758,7 +774,8 @@ export class ServerWorld {
         const on = [...party.members].find((m) => this.players.get(m).key === k) || 0;
         return { mid: party.ids.get(k), name: party.names.get(k) || '?', pid: on, lead: k === party.leaderKey, me: k === o.key };
       }) : null;
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, party: party ? { id: party.id, leader: this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
+      const meNow = players.find((x) => x.pid === o.pid);
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), party: party ? { id: party.id, leader: this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
     }
   }
 

@@ -13,6 +13,19 @@ import { MAPS } from '../sim/maps.js';
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
 import { GLOWS, outfitShown } from '../sim/cosmetics.js';
+import { rankOf, RANK_BY_ID } from '../sim/ranks.js'; // (1.21)
+
+// (1.19.5) the Eternal trail's white-gold; (1.21) and the ranks' own (each in its rank's colour)
+const TRAIL_ETERNAL = { head: [1, 0.93, 0.7], tail: [1, 0.68, 0.25], width: 0.24, life: 0.55, mote: [0xffcf6a, 0xfff6d8], every: 0.12, rest: 2 };
+const rgb = (c) => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
+/** A rank's trail (or null): Peak, a ribbon in its colour; Supreme, wider and longer, with three lights; Unrivaled, a prism. */
+export function rankTrailLook(R) {
+  if (!R || !R.trail) return null;
+  const c = rgb(R.color);
+  if (R.trail === 'unrivaled') return { head: [1, 1, 1], tail: [1, 1, 1], width: 0.34, life: 0.8, mote: [0xffffff, 0xffffff], every: 0.05, rest: 4, prism: true };
+  if (R.trail === 'supreme') return { head: [1, 1, 1].map((v, i) => 0.5 * v + 0.5 * c[i]), tail: c.map((v) => v * 0.8), width: 0.3, life: 0.75, mote: [R.color, 0xffffff], every: 0.07, rest: 3 };
+  return { head: c.map((v) => Math.min(1, v * 1.25)), tail: c.map((v) => v * 0.95), width: 0.26, life: 0.65, mote: [R.color, 0xffffff], every: 0.1, rest: 2 };
+}
 import { NPCS } from '../sim/story.js';
 import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, SEE } from './biomes.js';
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, addRim } from './environment.js';
@@ -2277,7 +2290,10 @@ export class Renderer {
    * behind them at the waist as they move, tapering and fading towards its tail, with now and then a drifting mote; at
    * rest it fades away and two small lights circle slowly about them. (It replaced 1.19.1's footprint sigils.)
    */
-  eternalTrail(key, x, z, on, dt) {
+  eternalTrail(key, x, z, on, dt, look = null) {
+    // (1.21) look: a rank's trail instead ({ head, tail: [r, g, b], width, life, mote: [colour, colour2], every, rest: lights
+    // circling at rest, prism: its colour turns through the rainbow}); none: the Eternal's white-gold
+    const L = look || TRAIL_ETERNAL;
     this.trailAt = this.trailAt || new Map();
     let T = this.trailAt.get(key);
     if (!on) {
@@ -2308,13 +2324,19 @@ export class Renderer {
     if (!last || d > 0.12) T.pts.unshift({ x, z, y: base, age: 0 });
     else { last.x = x; last.z = z; last.y = base; }
     for (const p of T.pts) p.age += dt;
-    while (T.pts.length > N || (T.pts.length && T.pts[T.pts.length - 1].age > 0.55)) T.pts.pop();
+    while (T.pts.length > N || (T.pts.length && T.pts[T.pts.length - 1].age > L.life)) T.pts.pop();
+    let H = L.head, Tl = L.tail;
+    if (L.prism) {
+      // the Unrivaled: its light turns slowly through every colour, white at its heart
+      const c = new THREE.Color().setHSL((T.t * 0.12) % 1, 0.9, 0.72);
+      H = [1, 1, 1]; Tl = [c.r, c.g, c.b];
+    }
     const pos = T.mesh.geometry.attributes.position.array, col = T.mesh.geometry.attributes.color.array;
     const n = T.pts.length;
     for (let i = 0; i < N; i++) {
       const p = T.pts[Math.min(i, Math.max(0, n - 1))] || { x, z, y: base, age: 1 };
       const k = n > 1 ? Math.min(i, n - 1) / (n - 1) : 1; // 0 at the hero, 1 at the tail
-      const life = Math.max(0, 1 - p.age / 0.55);
+      const life = Math.max(0, 1 - p.age / L.life);
       const wave = Math.sin(T.t * 5 - i * 0.5) * 0.06 * k;
       // the ribbon lies across the path (seen from above, as the camera mostly is), tilted up a little to its sides
       const q = T.pts[Math.min(i + 1, n - 1)] || p, r = T.pts[Math.max(0, i - 1)] || p;
@@ -2322,24 +2344,26 @@ export class Renderer {
       const dl = Math.hypot(dx, dz) || 1;
       dx /= dl; dz /= dl;
       const sx = -dz, sz = dx;
-      const mid = p.y + 0.75 + wave, half = 0.24 * (1 - k) * life + 0.01;
+      const mid = p.y + 0.75 + wave, half = L.width * (1 - k) * life + 0.01;
       pos.set([p.x - sx * half, mid - half * 0.35, p.z - sz * half, p.x + sx * half, mid + half * 0.35, p.z + sz * half], i * 6);
       const a = (1 - k) * life * (i < n ? 1 : 0) * 0.85;
-      col.set([1, 0.93 - 0.25 * k, 0.7 - 0.45 * k, a, 1, 0.97, 0.85, a], i * 8);
+      const cr = H[0] + (Tl[0] - H[0]) * k, cg = H[1] + (Tl[1] - H[1]) * k, cb = H[2] + (Tl[2] - H[2]) * k;
+      col.set([cr, cg, cb, a, Math.min(1, cr + 0.1), Math.min(1, cg + 0.08), Math.min(1, cb + 0.1), a], i * 8);
     }
     T.mesh.geometry.attributes.position.needsUpdate = true;
     T.mesh.geometry.attributes.color.needsUpdate = true;
     if (!this.vfx) return;
     T.mote -= dt;
+    const m1 = L.prism ? new THREE.Color().setHSL((T.t * 0.12 + 0.5) % 1, 0.9, 0.7).getHex() : L.mote[0];
     if (d > 0.01 && T.mote <= 0) {
-      T.mote = 0.12;
-      this.vfx.emit({ x, y: base + 0.9 + (Math.random() - 0.5) * 0.4, z, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf6a, size: 0.16, life: 0.9, up: 0.5, speed: 0.2 });
+      T.mote = L.every;
+      this.vfx.emit({ x, y: base + 0.9 + (Math.random() - 0.5) * 0.4, z, n: 1, frame: 8, color: 0xffffff, color2: m1, size: 0.16, life: 0.9, up: 0.5, speed: 0.2 });
     } else if (d <= 0.01 && T.mote <= 0) {
-      // at rest: two small lights circling slowly about them
+      // at rest: small lights circling slowly about them (two; a Supreme's three; the Unrivaled's four)
       T.mote = 0.07;
-      for (const off of [0, Math.PI]) {
-        const a = T.t * 1.4 + off;
-        this.vfx.emit({ x: x + Math.cos(a) * 0.55, y: base + 0.8 + Math.sin(T.t * 2 + off) * 0.25, z: z + Math.sin(a) * 0.55, n: 1, frame: 8, color: 0xfff6d8, color2: 0xffc95a, size: 0.14, life: 0.45, speed: 0 });
+      for (let j = 0; j < L.rest; j++) {
+        const off = (j / L.rest) * Math.PI * 2, a = T.t * 1.4 + off;
+        this.vfx.emit({ x: x + Math.cos(a) * 0.55, y: base + 0.8 + Math.sin(T.t * 2 + off) * 0.25, z: z + Math.sin(a) * 0.55, n: 1, frame: 8, color: L.mote[1], color2: m1, size: 0.14, life: 0.45, speed: 0 });
       }
     }
   }
@@ -4061,7 +4085,10 @@ export class Renderer {
     else if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     // (1.19) a full set of Eternal gear: an Eternal trail at the hero's feet (no longer a whole new model)
-    this.eternalTrail('me', x, z, this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(p), dt);
+    // (1.21) your rank's trail, worn (or tried on), comes before the Eternal's
+    const trTried = this.tried('rankTrail'); // (a rank's id: any trail can be tried on, as other looks can)
+    const myRankTrail = trTried !== undefined ? (trTried ? rankTrailLook(RANK_BY_ID[trTried]) : null) : p.rankTrail && !p.plain && this.rankFor ? rankTrailLook(rankOf(this.rankFor('me').ess)) : null;
+    this.eternalTrail('me', x, z, !!myRankTrail || (this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(p)), dt, myRankTrail);
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
     this.syncMantle(h, (this.tried('regalia') !== undefined ? !!this.tried('regalia') : !!p.regalia && !p.plain) && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
@@ -5891,7 +5918,8 @@ export class Renderer {
         g.rotation.order = 'YXZ';
         g.rotation.x = sera ? v.model.seraLean || 0 : 0;
         g.position.set(x, hov - (sera || a.leap ? 0 : this.wade(a.pid, x, z, dt, !!a.moving)), z); // (1.9.22) wading
-        this.eternalTrail(a.pid, x, z, !!a.eform && !a.troop && !sera, dt); // (1.19) their Eternal trail
+        const theirRankTrail = !a.troop && !sera && this.trailFor && this.trailFor(a.pid) && this.rankFor ? rankTrailLook(rankOf(this.rankFor(a.pid).ess)) : null; // (1.21)
+        this.eternalTrail(a.pid, x, z, !!theirRankTrail || (!!a.eform && !a.troop && !sera), dt, theirRankTrail); // (1.19) their Eternal trail; (1.21) or their rank's
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         let move = an.move;
         let moveDur = 0;

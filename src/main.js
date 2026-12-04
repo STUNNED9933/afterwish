@@ -12,6 +12,8 @@ import { TrialScreen, clock as trialClock } from './ui/trial.js';
 import { loadHall, recordWave, recordRift, keepTrialRun, markTrialSent, loadTrialRuns } from './hall.js';
 import * as trialApi from './net/trial-api.js';
 import { CLASSES, CLASS_IDS } from './sim/classes.js';
+import { RANKS, rankOf, rankIndex, fmtEss, rankCss } from './sim/ranks.js'; // (1.21)
+import { countNewCosmetics } from './ui/cosmetics.js'; // (1.21)
 import { AUGMENTS } from './sim/augments.js';
 import { Renderer } from './render/renderer.js';
 import { loadStats } from './render/rigged.js';
@@ -2584,8 +2586,19 @@ function start(hot = {}) {
       html += '<ol class="nm-rows">' + rows.map((r, i) => {
         const champ = i < NM_CHAMPIONS;
         const mine = myName && r.name === myName && cls === world.cls;
-        return `<li class="${champ ? 'champ champ' + (i + 1) : ''}${mine ? ' me' : ''}"><span class="nm-place">${champ ? '♛' : i + 1}</span><b>${esc(r.name)}</b><em>${(Number(r.ess) || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} Essence</em><small>${esc(r.boss || '')}</small></li>`;
+        return `<li class="${champ ? 'champ champ' + (i + 1) : ''}${mine ? ' me' : ''}"><span class="nm-place">${champ ? '♛' : i + 1}</span><b>${esc(r.name)}</b>${rankBadge(r.best != null ? r.best : r.ess)}<em>${fmtEss(r.ess)} Essence</em><small>${esc(r.boss || '')}</small></li>`; // (1.21) each with their rank
       }).join('') + '</ol>';
+    }
+    // (1.21) your rank, the next one and how far; who is just above you on this board
+    {
+      const R = rankOf(myRank ? myRank.ess : 0);
+      const pct = R.next ? Math.max(0, Math.min(100, (Math.log10(Math.max(1e-3, myRank ? myRank.ess : 0) + 1) - Math.log10(R.at + 1)) / (Math.log10(R.next.at + 1) - Math.log10(R.at + 1)) * 100)) : 100;
+      const me2 = net && net.roster && net.roster.nmMe;
+      html += `<div class="nm-rank"><div class="nm-rank-top">Your rank ${rankBadge(myRank ? myRank.ess : 0, myRank && myRank.ess > 0 ? myRank.cls : '')}<button type="button" class="ghost tiny" data-ranktable="1">Rank table</button></div>`
+        + (R.next ? `<div class="nm-rank-bar" style="--rc:${rankCss(R.next)}"><i style="width:${pct.toFixed(1)}%"></i><span><b>${fmtEss(R.toNext)}</b> Essence to <b style="color:${rankCss(R.next)}">${esc(R.next.name)}</b> (a best of ${fmtEss(R.next.at)} from one boss)</span></div>` : '<p class="setting-desc">The highest rank there is.</p>')
+        + (cls === world.cls && me2 && me2.above ? `<p class="nm-above">Just above you: <b>${esc(me2.above.name)}</b>, ${fmtEss(me2.above.ess)} Essence. You are ${me2.place} of ${me2.of}.</p>` : cls === world.cls && me2 && me2.place === 1 ? '<p class="nm-above">You are first on this board.</p>' : '')
+        + (!boards ? '<p class="setting-desc">Ranks rise only on a server world (your best there counts, on any class).</p>' : '')
+        + '</div>';
     }
     const mine = cls === world.cls && p.nmBest;
     html += `<p class="nm-mine">${cls === world.cls ? (mine ? `Your best as a ${esc(CLASSES[cls].name)}: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })} Essence</b> (${esc(p.nmBest.boss || 'a Nightmare boss')}).` : `You have not taken Essence from a Nightmare boss as a ${esc(CLASSES[cls].name)} yet.`) : ''}</p>`;
@@ -2595,6 +2608,28 @@ function start(hot = {}) {
     body.innerHTML = html;
     box.appendChild(body);
     list.appendChild(box);
+    const rt = box.querySelector('[data-ranktable]');
+    if (rt) rt.addEventListener('click', () => showRankTable());
+  }
+  /** (1.21) Every rank, what reaches it and what it brings; yours marked. */
+  function showRankTable() {
+    let box = $('rank-table');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'rank-table';
+      document.body.appendChild(box);
+      box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-act="close"]')) box.classList.add('hidden'); });
+    }
+    const mineI = rankIndex(myRank ? myRank.ess : 0);
+    const bring = (R) => [R.glow ? 'a glow behind your name' : '', R.trail === 'peak' ? 'the Peak trail' : R.trail === 'supreme' ? 'the Supreme trail' : R.trail === 'unrivaled' ? 'the Unrivaled trail, a prism' : ''].filter(Boolean).join(', ') || 'its colour on your name';
+    let group = '';
+    const rows = RANKS.map((R, i) => {
+      const head = R.group !== group ? `<tr class="rt-group"><th colspan="3">${esc(R.group)}</th></tr>` : '';
+      group = R.group;
+      return `${head}<tr class="${i === mineI ? 'me' : i < mineI ? 'past' : ''}"><td><span class="rank-badge" style="--rc:${rankCss(R)}">${esc(R.name)}</span>${i === mineI ? ' <i>you</i>' : ''}</td><td class="rt-at">${i ? `${fmtEss(R.at)}` : 'to start'}</td><td>${esc(bring(R))}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<div class="rt-card"><h3>Ranks</h3><p class="setting-desc">Your rank is your account's best on the Nightmare Board: the most Eternity Essence any of your heroes has taken from one Nightmare boss, on a server world. It only rises. Your rank on the class you play is shown beside it when it is lower.</p><table><thead><tr><th>Rank</th><th>Essence from one boss</th><th>Brings</th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="ghost" data-act="close">Close</button></div>`;
+    box.classList.remove('hidden');
   }
   function renderRingStones() {
     const p = world.player;
@@ -4263,6 +4298,11 @@ function start(hot = {}) {
       hud.myName = ((msg.players || []).find((pl) => pl.pid === net.pid) || {}).name || hud.myName; // (1.12.10) your own name tag
       net.roster = msg;
       net.champs = new Map((msg.players || []).filter((pl) => pl.champ > 0).map((pl) => [pl.pid, pl.champ])); // (1.9.35)
+      // (1.21) everyone's rank; yours is remembered for playing alone, and a new one is celebrated
+      net.ranks = new Map((msg.players || []).filter((pl) => pl.rank).map((pl) => [pl.pid, pl.rank]));
+      net.trails = new Map((msg.players || []).filter((pl) => pl.trail).map((pl) => [pl.pid, pl.trail]));
+      const mineR = net.ranks.get(net.pid);
+      if (mineR) noteMyRank(mineR);
       updateRoomBadge();
       if (talkTo === 'nightmares' && mode === 'talk') renderTalk();
       if (playersOpen) renderPlayers();
@@ -4958,6 +4998,37 @@ function start(hot = {}) {
   playersPanel.className = 'hidden';
   document.body.appendChild(playersPanel);
   const MAP_NAME = (id) => (MAPS[id] ? MAPS[id].name : id === 'rift' ? 'an Echo Rift' : id === 'delve' ? 'a delve' : id === 'ring' ? 'the Echo Ring' : id);
+  // (1.21) New cosmetics: a dot on the Inventory and its Cosmetics tab until each is worn or tried on
+  function updateCosmeticsDot() {
+    const n = world && mode !== 'title' ? countNewCosmetics(world, inventory.cosUi) : 0;
+    for (const id of ['btn-gear', 'town-gear', 'tab-cos']) { const el = $(id); if (el) { el.classList.toggle('cos-new', n > 0); el.dataset.cosNew = n > 0 ? String(n) : ''; } }
+  }
+  inventory.cosUi.rankFor = (pid) => rankFor(pid);
+  inventory.cosUi.onSeen = () => updateCosmeticsDot();
+  setInterval(updateCosmeticsDot, 4000);
+  // (1.21) Ranks. Yours comes from the server (your account's best on the Nightmare Board); played alone, the last one
+  // the server gave is shown. Everyone else's comes with the roster.
+  const RANK_KEY = 'afterwish-rank-v1';
+  let myRank = (() => { try { return JSON.parse(localStorage.getItem(RANK_KEY) || 'null'); } catch { return null; } })();
+  function noteMyRank(r) {
+    const was = myRank ? rankIndex(myRank.ess) : null;
+    myRank = { ess: Number(r.ess) || 0, cls: r.cls || '', here: Number(r.here) || 0 };
+    try { localStorage.setItem(RANK_KEY, JSON.stringify(myRank)); } catch { /* private mode */ }
+    const now = rankIndex(myRank.ess);
+    if (was != null && now > was) {
+      const R = RANKS[now];
+      sfx.levelUp && sfx.levelUp();
+      hud.banner(`Rank up: ${R.name}`, `Your best on the Nightmare Board has passed ${fmtEss(R.at)} Essence.${R.trail && !(RANKS[was] && RANKS[was].trail === R.trail) ? ' A new trail is yours: see your Inventory\'s Cosmetics tab.' : ''}`);
+      updateCosmeticsDot();
+    }
+  }
+  /** A player's rank ({ ess, cls, here }): yours, or another's from the roster; with no word from a server, the first. */
+  const rankFor = (pid) => (pid === 'me' || (net && pid === net.pid) ? myRank : net && net.ranks && net.ranks.get(pid)) || { ess: 0, cls: '', here: 0 };
+  hud.rankFor = rankFor;
+  renderer.rankFor = rankFor;
+  renderer.trailFor = (pid) => (pid === 'me' ? !!world.player.rankTrail : !!(net && net.trails && net.trails.get(pid)));
+  /** A rank badge for a list: its name in its colour (and the class it came from, when asked). */
+  const rankBadge = (ess, cls) => { const R = rankOf(ess); return `<span class="rank-badge r-${R.id}" style="--rc:${rankCss(R)}" title="${esc(R.name)}: ${fmtEss(ess)} Essence${cls && CLASSES[cls] ? ` as a ${esc(CLASSES[cls].name)}` : ''}">${esc(R.name)}${cls && CLASSES[cls] ? ` <i>${esc(CLASSES[cls].name)}</i>` : ''}</span>`; };
   function renderPlayers() {
     const r = net && net.roster;
     if (!r) {
@@ -4983,7 +5054,9 @@ function start(hot = {}) {
       else if (!mine && inParty) btn += `<button type="button" data-act="joinMember" data-pid="${pl.pid}" class="ghost" title="Travel to their map, into their copy of it (a map you have been to)">Go to them</button>`;
       else if (!mine && pl.party && pl.party !== myParty) btn += `<button type="button" data-act="partyAsk" data-pid="${pl.pid}" class="ghost" title="They are in a party: ask its leader to let you in${myParty ? ' (you would leave yours)' : ''}">Ask to join</button>`;
       else if (!mine && !full) btn += `<button type="button" data-act="partyInvite" data-pid="${pl.pid}" class="ghost" title="${myParty ? 'Invite them into your party' : 'Start a party with them: you lead it'}">Invite to party</button>`;
-      return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}${pl.breach ? ` <span class="tag breach-tag" title="Best Unbound Breach sealed">Breach ${pl.breach}</span>` : ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
+      const rk = pl.rank || { ess: 0 };
+      const lowHere = pl.cls && rk.cls && rk.cls !== pl.cls && rankIndex(rk.here) < rankIndex(rk.ess); // (1.21) on a weaker class than their best
+      return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${rankBadge(rk.ess, rk.ess > 0 ? rk.cls : '')}${lowHere ? ` <span class="rank-here" title="Their rank on the class they are playing now">here: ${esc(rankOf(rk.here).name)}</span>` : ''}<br>${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}${pl.breach ? ` <span class="tag breach-tag" title="Best Unbound Breach sealed">Breach ${pl.breach}</span>` : ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
     });
     // (1.9.9) the server's best Breach sealers, online or not
     const board = (title, list) => Array.isArray(list) && list.length

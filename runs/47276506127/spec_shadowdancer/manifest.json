@@ -1,0 +1,72 @@
+{
+  "id": "spec_shadowdancer",
+  "prompt": "lithe athletic young adult man shadowdancer, dark hair tied in a short topknot, an indigo cloth mask covering the lower half of his face, sharp violet eyes, a fitted dark indigo sleeveless top with a deep open neckline showing a toned chest, a leather chest strap holding a row of small throwing kunai, purple cloth wraps around the forearms and shins, a long violet sash tied at the waist with the ends hanging to the knees, loose dark indigo trousers gathered into wrapped soft boots, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T05:56:11.831Z",
+  "creditsBefore": 705,
+  "steps": {
+    "model": {
+      "task": "938c3b95-1d6f-451c-a6ec-eee3955cbd9d",
+      "result": {
+        "task_id": "938c3b95-1d6f-451c-a6ec-eee3955cbd9d",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_shadowdancer/1-model/tripo-out/lithe-athletic-young-adult-man-s-938c3b95",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_shadowdancer/1-model/tripo-out/lithe-athletic-young-adult-man-s-938c3b95/model.glb",
+        "preview": "out/models/spec_shadowdancer/1-model/tripo-out/lithe-athletic-young-adult-man-s-938c3b95/preview.png"
+      }
+    },
+    "check": {
+      "task": "84063b40-35f9-4404-a22c-88cd83d47197",
+      "result": {
+        "task_id": "84063b40-35f9-4404-a22c-88cd83d47197",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_shadowdancer/2-check/tripo-out/rig-check-6-84063b40",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "29b659c6-a813-4e29-a81c-200d04ca45f9",
+      "rigType": "biped",
+      "result": {
+        "task_id": "29b659c6-a813-4e29-a81c-200d04ca45f9",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_shadowdancer/3-rig/tripo-out/rig-6-29b659c6",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_shadowdancer/3-rig/tripo-out/rig-6-29b659c6/model.glb",
+        "preview": "out/models/spec_shadowdancer/3-rig/tripo-out/rig-6-29b659c6/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 650,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T05:58:03.951Z",
+  "files": [
+    "1-model/tripo-out/lithe-athletic-young-adult-man-s-938c3b95/generated_image.jpeg",
+    "1-model/tripo-out/lithe-athletic-young-adult-man-s-938c3b95/model.glb",
+    "1-model/tripo-out/lithe-athletic-young-adult-man-s-938c3b95/preview.png",
+    "1-model/tripo-out/lithe-athletic-young-adult-man-s-938c3b95/rendered_image.webp",
+    "1-model/tripo-out/lithe-athletic-young-adult-man-s-938c3b95/task.json",
+    "2-check/tripo-out/rig-check-6-84063b40/task.json",
+    "3-rig/tripo-out/rig-6-29b659c6/model.glb",
+    "3-rig/tripo-out/rig-6-29b659c6/preview.png",
+    "3-rig/tripo-out/rig-6-29b659c6/rendered_image.webp",
+    "3-rig/tripo-out/rig-6-29b659c6/task.json",
+    "manifest.json"
+  ]
+}

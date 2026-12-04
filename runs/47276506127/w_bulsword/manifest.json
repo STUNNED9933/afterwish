@@ -1,0 +1,37 @@
+{
+  "id": "w_bulsword",
+  "prompt": "a heavy one-handed knight's broadsword, a wide straight polished steel blade with a fuller, a broad squared cross guard with teal enamel and silver engraving, a teal leather-wrapped grip, a round silver pommel with a small tower emblem. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T05:59:11.579Z",
+  "creditsBefore": 620,
+  "steps": {
+    "model": {
+      "task": "6e6022e0-3c60-472b-aab8-6c4994d9edd8",
+      "result": {
+        "task_id": "6e6022e0-3c60-472b-aab8-6c4994d9edd8",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_bulsword/1-model/tripo-out/a-heavy-one-handed-knight-s-broa-6e6022e0",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_bulsword/1-model/tripo-out/a-heavy-one-handed-knight-s-broa-6e6022e0/model.glb",
+        "preview": "out/models/w_bulsword/1-model/tripo-out/a-heavy-one-handed-knight-s-broa-6e6022e0/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 590,
+  "creditsUsed": 30,
+  "finished": "2026-12-04T05:59:55.964Z",
+  "files": [
+    "1-model/tripo-out/a-heavy-one-handed-knight-s-broa-6e6022e0/generated_image.jpeg",
+    "1-model/tripo-out/a-heavy-one-handed-knight-s-broa-6e6022e0/model.glb",
+    "1-model/tripo-out/a-heavy-one-handed-knight-s-broa-6e6022e0/preview.png",
+    "1-model/tripo-out/a-heavy-one-handed-knight-s-broa-6e6022e0/rendered_image.webp",
+    "1-model/tripo-out/a-heavy-one-handed-knight-s-broa-6e6022e0/task.json",
+    "manifest.json"
+  ]
+}

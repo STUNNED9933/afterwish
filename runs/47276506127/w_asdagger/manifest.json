@@ -1,0 +1,37 @@
+{
+  "id": "w_asdagger",
+  "prompt": "a long curved assassin's dagger, a slim black steel blade curving like a small crescent with a crimson cutting edge, a bone-white handle wrapped in crimson cord, a small guard shaped like a closed eye. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T05:59:55.965Z",
+  "creditsBefore": 590,
+  "steps": {
+    "model": {
+      "task": "94ed2f98-40a9-44b9-b06b-6c07052170d8",
+      "result": {
+        "task_id": "94ed2f98-40a9-44b9-b06b-6c07052170d8",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_asdagger/1-model/tripo-out/a-long-curved-assassin-s-dagger-94ed2f98",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_asdagger/1-model/tripo-out/a-long-curved-assassin-s-dagger-94ed2f98/model.glb",
+        "preview": "out/models/w_asdagger/1-model/tripo-out/a-long-curved-assassin-s-dagger-94ed2f98/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 560,
+  "creditsUsed": 30,
+  "finished": "2026-12-04T06:01:03.922Z",
+  "files": [
+    "1-model/tripo-out/a-long-curved-assassin-s-dagger-94ed2f98/generated_image.jpeg",
+    "1-model/tripo-out/a-long-curved-assassin-s-dagger-94ed2f98/model.glb",
+    "1-model/tripo-out/a-long-curved-assassin-s-dagger-94ed2f98/preview.png",
+    "1-model/tripo-out/a-long-curved-assassin-s-dagger-94ed2f98/rendered_image.webp",
+    "1-model/tripo-out/a-long-curved-assassin-s-dagger-94ed2f98/task.json",
+    "manifest.json"
+  ]
+}

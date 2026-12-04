@@ -1,0 +1,32 @@
+{
+  "task_id": "0148ffdd-813d-490b-b19e-4d2b7cb0e204",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "broad-shouldered adult man knight with a short groomed beard and short brown hair, a heavy suit of polished steel plate armour with teal enamel trim and engraved silver borders, huge rounded layered pauldrons, a teal tabard with a silver tower emblem over the breastplate, plated gauntlets, chainmail at the elbows and waist, armoured greaves and sabatons, a sturdy silhouette like a fortress, standing in T-pose with arms straight out to the sides, open empty hands, no shield, no weapon, no helmet, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-04T05:49:58.479659Z",
+  "completed_at": "2026-12-04T05:51:11.549766Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

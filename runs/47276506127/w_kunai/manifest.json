@@ -1,0 +1,37 @@
+{
+  "id": "w_kunai",
+  "prompt": "a large ninja kunai, a dark violet-black steel leaf-shaped blade, a grip wrapped in indigo cloth, a round ring at the pommel with a short violet ribbon. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T06:01:03.923Z",
+  "creditsBefore": 560,
+  "steps": {
+    "model": {
+      "task": "a3899edb-50ba-410d-9a03-dd3d048fb4fa",
+      "result": {
+        "task_id": "a3899edb-50ba-410d-9a03-dd3d048fb4fa",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_kunai/1-model/tripo-out/a-large-ninja-kunai-a-dark-viole-a3899edb",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_kunai/1-model/tripo-out/a-large-ninja-kunai-a-dark-viole-a3899edb/model.glb",
+        "preview": "out/models/w_kunai/1-model/tripo-out/a-large-ninja-kunai-a-dark-viole-a3899edb/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 530,
+  "creditsUsed": 30,
+  "finished": "2026-12-04T06:02:42.401Z",
+  "files": [
+    "1-model/tripo-out/a-large-ninja-kunai-a-dark-viole-a3899edb/generated_image.jpeg",
+    "1-model/tripo-out/a-large-ninja-kunai-a-dark-viole-a3899edb/model.glb",
+    "1-model/tripo-out/a-large-ninja-kunai-a-dark-viole-a3899edb/preview.png",
+    "1-model/tripo-out/a-large-ninja-kunai-a-dark-viole-a3899edb/rendered_image.webp",
+    "1-model/tripo-out/a-large-ninja-kunai-a-dark-viole-a3899edb/task.json",
+    "manifest.json"
+  ]
+}

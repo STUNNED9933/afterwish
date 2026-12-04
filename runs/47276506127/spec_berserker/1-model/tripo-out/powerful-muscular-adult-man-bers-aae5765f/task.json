@@ -1,0 +1,32 @@
+{
+  "task_id": "aae5765f-20f7-4594-8fa8-3d8dc8bf84e4",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "powerful muscular adult man berserker warrior with a short dark beard, wild shoulder-length dark red hair, bare muscular chest and arms with defined abs, bold crimson war paint streaks across the chest and arms, a heavy black and crimson wolf-fur mantle over both shoulders, dark iron bracers on the forearms, a wide studded leather belt with an iron buckle, dark leather battle skirt of hanging straps over fitted dark trousers, heavy fur-lined iron boots, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no helmet, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-04T05:48:11.582701Z",
+  "completed_at": "2026-12-04T05:49:24.724536Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

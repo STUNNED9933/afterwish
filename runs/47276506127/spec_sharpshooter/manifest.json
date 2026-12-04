@@ -1,0 +1,72 @@
+{
+  "id": "spec_sharpshooter",
+  "prompt": "confident young adult woman sharpshooter archer, auburn hair in a high tight braid, a fitted cropped crimson leather corset top with gold trim and a bare toned midriff, one armoured pauldron of dark red and gold dragon scales on her left shoulder, long fingerless crimson leather gloves to the elbow, a crimson leather quiver of arrows strapped on her back, fitted black leather trousers with a gold-buckled belt, thigh-high black leather boots with gold trim, standing in T-pose with arms straight out to the sides, open empty hands, no bow, no weapon, no wings, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T05:51:44.483Z",
+  "creditsBefore": 870,
+  "steps": {
+    "model": {
+      "task": "b0eeae9e-95a5-432f-b0b2-b4a17451b843",
+      "result": {
+        "task_id": "b0eeae9e-95a5-432f-b0b2-b4a17451b843",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_sharpshooter/1-model/tripo-out/confident-young-adult-woman-shar-b0eeae9e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_sharpshooter/1-model/tripo-out/confident-young-adult-woman-shar-b0eeae9e/model.glb",
+        "preview": "out/models/spec_sharpshooter/1-model/tripo-out/confident-young-adult-woman-shar-b0eeae9e/preview.png"
+      }
+    },
+    "check": {
+      "task": "f6d51342-6ab1-4476-818a-1efeee57c25a",
+      "result": {
+        "task_id": "f6d51342-6ab1-4476-818a-1efeee57c25a",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_sharpshooter/2-check/tripo-out/rig-check-3-f6d51342",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "c04fc66d-3c00-4ea1-9bac-a5ce4fb4d2ef",
+      "rigType": "biped",
+      "result": {
+        "task_id": "c04fc66d-3c00-4ea1-9bac-a5ce4fb4d2ef",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_sharpshooter/3-rig/tripo-out/rig-3-c04fc66d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_sharpshooter/3-rig/tripo-out/rig-3-c04fc66d/model.glb",
+        "preview": "out/models/spec_sharpshooter/3-rig/tripo-out/rig-3-c04fc66d/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 815,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T05:53:07.003Z",
+  "files": [
+    "1-model/tripo-out/confident-young-adult-woman-shar-b0eeae9e/generated_image.jpeg",
+    "1-model/tripo-out/confident-young-adult-woman-shar-b0eeae9e/model.glb",
+    "1-model/tripo-out/confident-young-adult-woman-shar-b0eeae9e/preview.png",
+    "1-model/tripo-out/confident-young-adult-woman-shar-b0eeae9e/rendered_image.webp",
+    "1-model/tripo-out/confident-young-adult-woman-shar-b0eeae9e/task.json",
+    "2-check/tripo-out/rig-check-3-f6d51342/task.json",
+    "3-rig/tripo-out/rig-3-c04fc66d/model.glb",
+    "3-rig/tripo-out/rig-3-c04fc66d/preview.png",
+    "3-rig/tripo-out/rig-3-c04fc66d/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-c04fc66d/task.json",
+    "manifest.json"
+  ]
+}

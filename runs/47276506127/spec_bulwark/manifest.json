@@ -1,0 +1,72 @@
+{
+  "id": "spec_bulwark",
+  "prompt": "broad-shouldered adult man knight with a short groomed beard and short brown hair, a heavy suit of polished steel plate armour with teal enamel trim and engraved silver borders, huge rounded layered pauldrons, a teal tabard with a silver tower emblem over the breastplate, plated gauntlets, chainmail at the elbows and waist, armoured greaves and sabatons, a sturdy silhouette like a fortress, standing in T-pose with arms straight out to the sides, open empty hands, no shield, no weapon, no helmet, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T05:49:57.211Z",
+  "creditsBefore": 925,
+  "steps": {
+    "model": {
+      "task": "0148ffdd-813d-490b-b19e-4d2b7cb0e204",
+      "result": {
+        "task_id": "0148ffdd-813d-490b-b19e-4d2b7cb0e204",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_bulwark/1-model/tripo-out/broad-shouldered-adult-man-knigh-0148ffdd",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_bulwark/1-model/tripo-out/broad-shouldered-adult-man-knigh-0148ffdd/model.glb",
+        "preview": "out/models/spec_bulwark/1-model/tripo-out/broad-shouldered-adult-man-knigh-0148ffdd/preview.png"
+      }
+    },
+    "check": {
+      "task": "a61b75e8-3977-4092-9bcf-c316543c4ec0",
+      "result": {
+        "task_id": "a61b75e8-3977-4092-9bcf-c316543c4ec0",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_bulwark/2-check/tripo-out/rig-check-2-a61b75e8",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "a26f625a-c792-4bb2-a476-bbd1a27cf7c7",
+      "rigType": "biped",
+      "result": {
+        "task_id": "a26f625a-c792-4bb2-a476-bbd1a27cf7c7",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_bulwark/3-rig/tripo-out/rig-2-a26f625a",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_bulwark/3-rig/tripo-out/rig-2-a26f625a/model.glb",
+        "preview": "out/models/spec_bulwark/3-rig/tripo-out/rig-2-a26f625a/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 870,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T05:51:44.482Z",
+  "files": [
+    "1-model/tripo-out/broad-shouldered-adult-man-knigh-0148ffdd/generated_image.jpeg",
+    "1-model/tripo-out/broad-shouldered-adult-man-knigh-0148ffdd/model.glb",
+    "1-model/tripo-out/broad-shouldered-adult-man-knigh-0148ffdd/preview.png",
+    "1-model/tripo-out/broad-shouldered-adult-man-knigh-0148ffdd/rendered_image.webp",
+    "1-model/tripo-out/broad-shouldered-adult-man-knigh-0148ffdd/task.json",
+    "2-check/tripo-out/rig-check-2-a61b75e8/task.json",
+    "3-rig/tripo-out/rig-2-a26f625a/model.glb",
+    "3-rig/tripo-out/rig-2-a26f625a/preview.png",
+    "3-rig/tripo-out/rig-2-a26f625a/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-a26f625a/task.json",
+    "manifest.json"
+  ]
+}

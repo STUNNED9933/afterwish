@@ -1886,6 +1886,54 @@
       "gender": "any",
       "note": "(1.20.1) the Shadow, armoured and shrouded so it looks the same whoever wears it (replaces the 1.14 form_shadowdancer)",
       "prompt": "a sleek armored shadow ninja made of living darkness, no face and no skin visible, a smooth faceless black helmet with a thin glowing violet eye band and two short swept-back blade-like crests, segmented matte black armor plates over a dark bodysuit with glowing violet seams, sharp layered shoulder plates, armored forearms and shins, strips of torn shadow cloth trailing from the waist and dissolving into black smoke, dark and menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating"
+    },
+    "spec_berserker_teen": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.21.3) the Berserker's default: the youth his bossing form (form_berserker) grows from; the adult (spec_berserker) is an earned look",
+      "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, determined calm expression, a young berserker: shoulder-length ash-black hair swept back, dark eyes, a dark sleeveless tunic, a short black and crimson wolf-fur mantle over the shoulders, worn leather bracers on the forearms, a ragged crimson sash at the waist, a studded leather belt, dark trousers, fur-trimmed leather boots, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no horns, no cape, no wings, nothing floating"
+    },
+    "form_berserker_adult": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.21.3) the adult Berserker's own bossing form, to match his earned look (spec_berserker)",
+      "prompt": "powerful muscular adult man berserker transformed by demon blood, a short dark beard, wild dark red hair swept back, two long curved obsidian horns, eyes glowing red, glowing crimson cracks like embers across the bare chest, arms and neck, scorched black-and-crimson spiked plate pauldrons and gauntlets, a heavy black wolf-fur mantle smouldering with embers at its edges, a wide studded belt with an iron skull buckle, dark leather battle skirt of hanging straps, heavy black iron greaves and boots, fierce, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating"
+    },
+    "form_assassin_v3": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.21.3) the Reaper as a wraith shrouded in shadow, not armour (replaces form_assassin_v2, kept in the archive)",
+      "prompt": "a tall gaunt wraith assassin shrouded in living shadow, no face visible: only darkness and two faint crimson eye glints inside a deep ragged hood, many layers of tattered black shroud cloth wrapping the whole body and hanging in strips, long thin arms ending in bony black clawed hands, a strip of torn crimson cloth tied at the waist, the shroud hanging to the shins and fraying into wisps of black smoke, thin dark legs wrapped in black cloth beneath, no metal, no armour, menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating"
+    },
+    "form_shadowdancer_v3": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.21.3) the Shadow as living darkness, no metal (replaces form_shadowdancer_v2, kept in the archive)",
+      "prompt": "a sleek slender humanoid made of living shadow, a glossy black ink-like body formed of twisting sinewy tendrils with violet light glowing faintly between them, a smooth elongated head with no face and a soft violet glow where the eyes would be, long thin clawed fingers, curling shadow tendrils trailing from the shoulders, back and hips, slender legs, no armour, no metal, no clothing, eerie and graceful, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating"
+    },
+    "spec_frostbinder_v2": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.21.3) the Frostbinder again, loose sleeves so a bent elbow keeps its shape (the old one went paper-thin)",
+      "prompt": "young adult woman ice mage, long silver-white hair tied back with a pale blue crystal clasp, pale blue eyes, a high-collared hip-length coat of white and frost blue with silver trim and ice-crystal patterns at the hems, wide loose bell sleeves to the wrists with fur-trimmed cuffs, a short white fur-trimmed collar, a wide pale leather belt with a silver snowflake buckle, slim grey-blue trousers, tall white leather boots with silver buckles, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no staff, no hat, no cape, no wings, nothing floating"
+    },
+    "form_frostbinder_v2": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.21.3) the Frostblade again, the coat ending at the hips so the legs stand clear (the old one's coat webbed them together)",
+      "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, an ice sword-dancer transformed: long straight white hair with pale blue tips tied with a silver snowflake pin, a fitted hip-length jacket of white and pale ice blue in a kimono style with a wide sash and loose sleeves, frost crystal ornaments at the shoulders, slim fitted white trousers, white boots, pale blue eyes, legs clearly apart with a gap between them, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no long coat, no skirt, no cape, no wings, nothing floating"
     }
   }
 }

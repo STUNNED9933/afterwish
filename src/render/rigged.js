@@ -48,7 +48,10 @@ export const RIGGED = {
     // (0.97) walking, the sword goes into a scabbard on his left hip (at: where the grip sits, metres from
     // the bone in the bind pose, model space +X forward +Y up +Z his right; dir: the blade, hilt up front)
     stow: { main: { bone: 'Pelvis', at: [0.12, 0.04, -0.23], dir: [-0.72, -0.67, -0.14], hang: true, slide: 0.42 }, sheath: true, time: 0.85 },
-    idle: 'idle',
+    // (1.19.2) a calm, planted idle (UAL Idle_Loop, CC0, retargeted): Tripo's own swayed the legs under a still torso.
+    // Standing a while, now and then a little something (fidgets: clip, seconds, weapon put away while it plays)
+    idle: 'idl_Idle_Loop',
+    fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }, { clip: 'idl_Idle_FoldArms_Loop', t: 4.5, stow: true }],
     run: 'run',
     death: 'ual_Death',
     deathFrom: 0.45, // skip the stagger at the start: he drops when the blow lands
@@ -89,7 +92,8 @@ export const RIGGED = {
     // (0.97) walking, the bow is slung across her back, over her left shoulder, crossing the quiver (dir: up the
     // bow; flat: the way its belly faces, out from her back)
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.06, 0.0], dir: [0.0, 0.86, -0.5], flat: [-1, 0, 0], bow: true, reach: { bone: 'L_Upperarm', at: [-0.16, 0.2, 0.06] } }, time: 0.75 },
-    idle: 'idle',
+    idle: 'idl_Idle_Loop', // (1.19.2) planted; her old crossed-leg stance is now a fidget
+    fidgets: [{ clip: 'idle', t: 5 }, { clip: 'idl_Idle_FoldArms_Loop', t: 4.5, stow: true }, { clip: 'idl_Yes', t: 2.4 }],
     run: 'arc_run', // her own (Tripo's sprint leaned too hard for a bow)
     runRef: 5.6, // the speed it is played at its own pace (quicker, shorter strides)
     death: 'arc_death',
@@ -128,7 +132,8 @@ export const RIGGED = {
     walkCarry: { main: [-0.61, -0.61, 0.51], off: [-0.61, -0.61, -0.51], w: 0.7 }, // (0.96.2) walking, both daggers held reversed along the forearms, clear of the body
     // (0.97) walking, both daggers go into sheaths on his belt, one on each hip, hilts up
     stow: { main: { bone: 'Pelvis', at: [-0.05, -0.02, 0.22], dir: [-0.28, -0.94, 0.15], hang: true, slide: 0.16 }, off: { bone: 'Pelvis', at: [-0.05, -0.02, -0.22], dir: [-0.28, -0.94, -0.15], hang: true, slide: 0.16 }, sheath: true, time: 0.55 },
-    idle: 'idle',
+    idle: 'idl_Idle_Loop', // (1.19.2)
+    fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Idle_FoldArms_Loop', t: 4.5, stow: true }, { clip: 'idl_Yes', t: 2.4 }],
     run: 'rog_run',
     runRef: 6.0,
     death: 'rog_death',
@@ -181,10 +186,10 @@ export const RIGGED = {
   get hero_form_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/form_bulwark.glb', weaponLook: 'immortal' }; },
   get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter.glb' }; },
   get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner.glb' }; },
-  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin.glb', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null }; },
+  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin.glb', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
   get hero_form_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/form_shadowdancer.glb' }; },
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
-  get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder.glb', weaponLook: 'icesword', stow: null }; },
+  get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder.glb', weaponLook: 'icesword', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
   // (1.16.12) the Mage's subclasses wear their own clothes and staff (Tripo, roster spec_*, w_*staff), every move the Mage's
   // (copied across with tools/models/copy-clips.mjs); a chosen outfit or an Eternal form still comes first
   get hero_spec_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/spec_pyromancer.glb', weaponLook: 'firestaff' }; },
@@ -244,7 +249,8 @@ export const RIGGED = {
     },
     // (0.97) walking, the staff is slung across her back, its head over her right shoulder
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.02, 0.02], dir: [-0.1, 0.84, 0.53], reach: { bone: 'R_Upperarm', at: [-0.16, 0.2, -0.06] } }, time: 0.75 },
-    idle: 'idle',
+    idle: 'idl_Idle_Loop', // (1.19.2)
+    fidgets: [{ clip: 'idl_Spell_Simple_Idle_Loop', t: 3.6 }, { clip: 'idl_Yes', t: 2.4 }],
     run: 'mag_run',
     runRef: 5.6,
     death: 'mag_death',
@@ -801,7 +807,7 @@ export function instantiate(tpl) {
     }
     return a;
   };
-  const actions = { idle: act(spec.idle), run: act(spec.run), walk: act(spec.walk || 'gait_Walk'), attack: act('__attack', true), death: act(spec.death, true), hit: act(spec.hit, true) }; // (0.96.1) a walk made for each model: feet planted by IK, arms from its own idle; a man's and a woman's gait (tools/gait)
+  const actions = { idle: act(spec.idle) || act('idle'), run: act(spec.run), walk: act(spec.walk || 'gait_Walk'), attack: act('__attack', true), death: act(spec.death, true), hit: act(spec.hit, true) }; // (0.96.1) a walk made for each model: feet planted by IK, arms from its own idle; a man's and a woman's gait (tools/gait)
   // alternating basic attacks (spec.attacks), in place of the single one
   const combo = (spec.attacks || []).map((_, i) => act(`__attack${i}`, true)).filter(Boolean);
   let comboAt = 0;
@@ -1021,6 +1027,11 @@ export function instantiate(tpl) {
   };
   fadeTo(actions.idle, 0);
   const emotes = {}; // (0.99.19) emote clips, made when first played
+  // (1.19.2) fidgets: the model's own little somethings while it stands (each its clip's action, looped and cut short)
+  const fidgets = (spec.fidgets || []).map((f) => ({ ...f, action: act(f.clip) })).filter((f) => f.action);
+  let fidget = null;
+  let idleFor = 0;
+  let nextFidget = 5 + Math.random() * 6;
   // (1.13.8) the bones the code-posed emotes move
   const byName = (n) => root.getObjectByName(n) || null;
   const lh = byName('L_Hand'), rh = byName('R_Hand');
@@ -1159,6 +1170,7 @@ export function instantiate(tpl) {
           fadeTo(actions.hit, 0.06, true);
         }
         if (hitLeft > 0) hitLeft -= dt;
+        let idling = false; // (1.19.2)
         const flinching = hitLeft > 0 && !s.moving;
         if (attackLeft > 0) attackLeft -= dt;
         if (move) {
@@ -1201,7 +1213,22 @@ export function instantiate(tpl) {
         } else if (s.moving && actions.run) {
           actions.run.timeScale = Math.max(0.6, Math.min(1.8, (s.speed || 6) / (spec.runRef || 6.5)));
           fadeTo(actions.run, endFade || 0.2);
-        } else fadeTo(actions.idle, endFade || (current === actions.run || current === actions.walk ? 0.35 : current === actions.spin ? 0.2 : 0.25)); // ease into a stop
+        } else {
+          // (1.19.2) standing still: the idle, and after a while now and then a fidget (a stretch of something else, then back)
+          idling = true;
+          idleFor += dt;
+          if (fidget) {
+            fidget.left -= dt;
+            if (fidget.left <= 0) { fidget = null; idleFor = 0; }
+          } else if (fidgets.length && idleFor > nextFidget) {
+            const f = fidgets[Math.floor(Math.random() * fidgets.length)];
+            fidget = { ...f, left: f.t };
+            fidget.action.time = 0;
+            nextFidget = 6 + Math.random() * 7;
+          }
+          fadeTo(fidget ? fidget.action : actions.idle, endFade || (fidget || current === (fidgets.find((f) => f.action === current) || {}).action ? 0.5 : current === actions.run || current === actions.walk ? 0.35 : current === actions.spin ? 0.2 : 0.25)); // ease into a stop
+        }
+        if (!idling) { fidget = null; idleFor = 0; }
         if (!move) endFade = 0;
       }
       // (0.50) put back the wrist the clips posed before they pose it again: while clips fade in and out
@@ -1214,7 +1241,7 @@ export function instantiate(tpl) {
       ikRest.length = 0;
       mixer.update(dt);
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
-      const stowed = (!!s.walk || (!!s.emote && !s.moving)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
+      const stowed = (!!s.walk || (!!s.emote && !s.moving) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
       if (spec.stow) {
         root.updateMatrixWorld(true);
         placeStows(tmpM.copy(root.matrixWorld).invert());

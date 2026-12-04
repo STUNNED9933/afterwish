@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Standing still, naturally (1.19.2)
+
+- **A new idle for every hero**, in every look: base class, all eight subclasses and all eight bossing forms. Heroes now stand planted on both feet and breathe. The old idle swayed the legs under a still torso, and on the Sharpshooter it crossed her legs.
+- **Idle fidgets.** Stand still for a while, and every 6 to 13 seconds your hero does a little something for a few seconds, then settles back. Warriors and Rogues take a ready stance with their weapon, nod, or fold their arms (weapons put away first). Archers fold their arms, nod, or cross their legs: the old stance, now only now and then. Mages call up a little magic between their hands, or nod.
+
 ### The Eternal trail (1.19.1)
 
 - **The Eternal form is now the Eternal trail.** A full set of Eternal gear no longer swaps your hero for a whole new model that covered your subclass and outfit. Instead, glowing white and gold sigils follow your steps, with motes of light rising from them; standing still, a slow ring breathes at your feet. Everyone sees it. Turn it on or off in the Eternal tab or under Forms in Cosmetics.

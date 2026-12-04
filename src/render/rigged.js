@@ -29,6 +29,22 @@ const HOP = {
   lie: { clip: 'ual_LayToIdle', keys: [[0, 0], [600, 0]], fade: 0.01 }, // (the opening) lying in the grass, until told to rise
   slide: { clip: 'ual_Crouch_Idle_Loop', keys: [[0, 0.3], [0.7, 0.3]], fade: 0.06 }, // (0.99.35) a slide: low, held
 };
+/**
+ * (1.20.1) Every hero model is a man's or a woman's (gender: 'm' or 'f'), and every model of a class and gender stands
+ * the same way: these are the little somethings it does standing a while (clip, seconds, weapon put away meanwhile).
+ * A model can still set its own (fidgets), as the Reaper's and the Frostblade's do.
+ */
+const SWORD = { clip: 'idl_Sword_Idle', t: 3.4 }, YES = { clip: 'idl_Yes', t: 2.4 }, FOLD = { clip: 'idl_Idle_FoldArms_Loop', t: 4.5, stow: true };
+const SPELL = { clip: 'idl_Spell_Simple_Idle_Loop', t: 3.6 }, HIP = { clip: 'idle', t: 5 }; // HIP: the Archer's own weight-on-one-leg stance
+export const IDLE_SETS = {
+  m: { warrior: [SWORD, YES, FOLD], rogue: [SWORD, FOLD, YES], archer: [FOLD, YES], mage: [SPELL, YES, FOLD] },
+  f: { warrior: [SWORD, YES, FOLD], rogue: [SWORD, FOLD, YES], archer: [HIP, FOLD, YES], mage: [SPELL, YES] },
+};
+/** A model's man or woman ('m' or 'f'). */
+export const genderOf = (spec) => (spec && (spec.gender === 'f' || spec.female) ? 'f' : 'm');
+/** What a model does standing a while: its own, or its class's and gender's. */
+export const fidgetsOf = (spec) => (spec && spec.fidgets) || ((spec && IDLE_SETS[genderOf(spec)][spec.anim]) || []);
+
 export const RIGGED = {
   hero_warrior: {
     url: 'models/warrior.glb',
@@ -52,7 +68,7 @@ export const RIGGED = {
     // (1.19.2) a calm, planted idle (UAL Idle_Loop, CC0, retargeted): Tripo's own swayed the legs under a still torso.
     // Standing a while, now and then a little something (fidgets: clip, seconds, weapon put away while it plays)
     idle: 'idl_Idle_Loop',
-    fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }, { clip: 'idl_Idle_FoldArms_Loop', t: 4.5, stow: true }],
+    anim: 'warrior', gender: 'm', // (1.20.1) its idle's little somethings come from IDLE_SETS, by class and by man or woman
     run: 'run',
     death: 'ual_Death',
     deathFrom: 0.45, // skip the stagger at the start: he drops when the blow lands
@@ -86,7 +102,8 @@ export const RIGGED = {
   // whose string follows her drawing hand.
   hero_archer: {
     url: 'models/archer.glb',
-    female: true, // (1.19.3) her own laugh, and kneeling to cry
+    gender: 'f', // (1.19.3) her own laugh, and kneeling to cry; (1.20.1) and a woman's idle
+    anim: 'archer',
     height: 1.79, // (1.0) younger: a teenager now, a head shorter than the old 1.92
     turn: -Math.PI / 2,
     hand: 'L_Hand',
@@ -95,7 +112,6 @@ export const RIGGED = {
     // bow; flat: the way its belly faces, out from her back)
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.06, 0.0], dir: [0.0, 0.86, -0.5], flat: [-1, 0, 0], bow: true, reach: { bone: 'L_Upperarm', at: [-0.16, 0.2, 0.06] } }, time: 0.75 },
     idle: 'idl_Idle_Loop', // (1.19.2) planted; her old crossed-leg stance is now a fidget
-    fidgets: [{ clip: 'idle', t: 5 }, { clip: 'idl_Idle_FoldArms_Loop', t: 4.5, stow: true }, { clip: 'idl_Yes', t: 2.4 }],
     run: 'arc_run', // her own (Tripo's sprint leaned too hard for a bow)
     runRef: 5.6, // the speed it is played at its own pace (quicker, shorter strides)
     death: 'arc_death',
@@ -135,7 +151,7 @@ export const RIGGED = {
     // (0.97) walking, both daggers go into sheaths on his belt, one on each hip, hilts up
     stow: { main: { bone: 'Pelvis', at: [-0.05, -0.02, 0.22], dir: [-0.28, -0.94, 0.15], hang: true, slide: 0.16 }, off: { bone: 'Pelvis', at: [-0.05, -0.02, -0.22], dir: [-0.28, -0.94, -0.15], hang: true, slide: 0.16 }, sheath: true, time: 0.55 },
     idle: 'idl_Idle_Loop', // (1.19.2)
-    fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Idle_FoldArms_Loop', t: 4.5, stow: true }, { clip: 'idl_Yes', t: 2.4 }],
+    anim: 'rogue', gender: 'm', // (1.20.1)
     run: 'rog_run',
     runRef: 6.0,
     death: 'rog_death',
@@ -188,8 +204,8 @@ export const RIGGED = {
   get hero_form_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/form_bulwark.glb', weaponLook: 'immortal' }; },
   get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter.glb' }; },
   get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner.glb' }; },
-  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin.glb', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
-  get hero_form_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/form_shadowdancer.glb' }; },
+  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v2.glb', gender: 'm', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; }, // (1.20.1) armoured and shrouded
+  get hero_form_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/form_shadowdancer_v2.glb', gender: 'm' }; }, // (1.20.1) armoured and shrouded
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
   get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder.glb', weaponLook: 'icesword', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
   // (1.16.12) the Mage's subclasses wear their own clothes and staff (Tripo, roster spec_*, w_*staff), every move the Mage's
@@ -202,8 +218,12 @@ export const RIGGED = {
   get hero_spec_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/spec_bulwark.glb', weaponLook: 'bulsword' }; },
   get hero_spec_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/spec_sharpshooter.glb', weaponLook: 'dragonbow' }; },
   get hero_spec_windrunner() { return { ...RIGGED.hero_archer, url: 'models/spec_windrunner.glb', weaponLook: 'windbow' }; },
-  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin.glb', weaponLook: 'asdagger' }; },
-  get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai' }; },
+  // (1.20.1) the Assassin and the Shadowdancer are masked men by default; their 1.19 looks, faces showing, are
+  // "Unmasked" outfits, each earned from one Nightmare boss (src/sim/cosmetics.js SPEC_LOOKS)
+  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_masked.glb', weaponLook: 'asdagger', gender: 'm' }; },
+  get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_masked.glb', weaponLook: 'kunai', gender: 'm' }; },
+  get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
+  get hero_spec_shadowdancer_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai', gender: 'm' }; },
   // The Mage (0.37.3): Tripo's idle and flinch; Frozen Orb is an overhand throw from the
   // library; her run, sparks, Fire Bolt, Starwake, Meteor and the fall are our own
   // (tools/models/mage-moves.js). Her staff stays upright, leaning with her forearm.
@@ -236,7 +256,8 @@ export const RIGGED = {
   },
   hero_mage: {
     url: 'models/mage.glb',
-    female: true, // (1.19.3)
+    gender: 'f', // (1.19.3); (1.20.1)
+    anim: 'mage',
     height: 1.77, // (1.0) younger: a teenager now, a head shorter than the old 1.9
     turn: -Math.PI / 2,
     hand: 'R_Hand',
@@ -253,7 +274,6 @@ export const RIGGED = {
     // (0.97) walking, the staff is slung across her back, its head over her right shoulder
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.02, 0.02], dir: [-0.1, 0.84, 0.53], reach: { bone: 'R_Upperarm', at: [-0.16, 0.2, -0.06] } }, time: 0.75 },
     idle: 'idl_Idle_Loop', // (1.19.2)
-    fidgets: [{ clip: 'idl_Spell_Simple_Idle_Loop', t: 3.6 }, { clip: 'idl_Yes', t: 2.4 }],
     run: 'mag_run',
     runRef: 5.6,
     death: 'mag_death',
@@ -300,7 +320,7 @@ export const WEAPON_MODELS = {
   // (1.19) the subclasses' own (Tripo, roster w_*; measured by tools/models/calib.mjs)
   warrior_beraxe: { url: 'models/w_beraxe.glb', tip: [-0.007, 0.568, -0.078], butt: [0.017, -0.488, 0.157], grip: 0.16, length: 1.05, side: [-0.005, 0.217, 0.976] },
   warrior_bulsword: { url: 'models/w_bulsword.glb', tip: [-0.498, 0.005, -0.257], butt: [0.499, -0.015, 0.218], grip: 0.13, length: 1.25, side: [-0.429, 0.037, 0.903] },
-  rogue_asdagger: { url: 'models/w_asdagger.glb', tip: [-0.253, 0.489, -0.289], butt: [0.345, -0.083, 0.436], grip: 0.22, length: 0.62, side: [0.265, 0.851, 0.453] },
+  rogue_asdagger: { url: 'models/w_asdagger.glb', tip: [0.345, -0.083, 0.436], butt: [-0.253, 0.489, -0.289], grip: 0.22, length: 0.62, side: [0.265, 0.851, 0.453] }, // (1.20.1) tip and butt were swapped: he held it by the blade
   rogue_kunai: { url: 'models/w_kunai.glb', tip: [-0.118, 0.468, -0.532], butt: [0.122, -0.472, 0.473], grip: 0.2, length: 0.55, side: [-0.378, 0.629, 0.679] },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
@@ -1032,7 +1052,7 @@ export function instantiate(tpl) {
   fadeTo(actions.idle, 0);
   const emotes = {}; // (0.99.19) emote clips, made when first played
   // (1.19.2) fidgets: the model's own little somethings while it stands (each its clip's action, looped and cut short)
-  const fidgets = (spec.fidgets || []).map((f) => ({ ...f, action: act(f.clip) })).filter((f) => f.action);
+  const fidgets = fidgetsOf(spec).map((f) => ({ ...f, action: act(f.clip) })).filter((f) => f.action); // (1.20.1) by class and gender
   let fidget = null;
   let idleFor = 0;
   let nextFidget = 5 + Math.random() * 6;
@@ -1326,7 +1346,7 @@ export function instantiate(tpl) {
         if (!poser) poser = makeEmotePoser({ root, byName, reachArm, bendBone, turnBone, handL, handR });
         posedAt += dt;
         const env = Math.min(1, posedAt / 0.4);
-        emoteFx = poser.pose(s.emote.slice(6), posedAt, env * env * (3 - 2 * env), !!spec.female);
+        emoteFx = poser.pose(s.emote.slice(6), posedAt, env * env * (3 - 2 * env), genderOf(spec) === 'f');
         root.updateMatrixWorld(true);
       }
       if (anchors.idle || anchors.run) {
@@ -1663,7 +1683,7 @@ function warp(keys, t) {
 /** Which model a hero wears (0.42): a rogue with a subclass becomes the ninja. */
 for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
   for (const g of ['m', 'f']) {
-    Object.defineProperty(RIGGED, `hero_keep_${c}_${g}`, { get: () => ({ ...RIGGED[`hero_${c}`], url: `models/keep_${c}_${g}.glb`, female: g === 'f' }), enumerable: true, configurable: true });
+    Object.defineProperty(RIGGED, `hero_keep_${c}_${g}`, { get: () => ({ ...RIGGED[`hero_${c}`], url: `models/keep_${c}_${g}.glb`, gender: g }), enumerable: true, configurable: true });
   }
 }
 
@@ -1671,6 +1691,7 @@ export function heroLook(cls, spec, eternal = false, outfit = null, form = null)
   if (form && RIGGED[`hero_form_${form}`]) return `form_${form}`; // (1.14) a bossing form comes before everything
   void eternal; // (0.76) the Eternal form came first; (1.19) it is a trail at the feet now, and the hero keeps their own look
   if ((outfit === 'm' || outfit === 'f') && RIGGED[`hero_keep_${cls}_${outfit}`]) return `keep_${cls}_${outfit}`; // (1.9.14) a chosen outfit
+  if (outfit === 'u' && spec && RIGGED[`hero_spec_${spec}_u`]) return `spec_${spec}_u`; // (1.20.1) Unmasked, earned
   if (spec && RIGGED[`hero_spec_${spec}`]) return `spec_${spec}`; // (1.16.12) the Mage's; (1.19) every subclass's
   return cls === 'rogue' && spec ? 'ninja' : cls;
 }

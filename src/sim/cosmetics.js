@@ -23,5 +23,21 @@ export const GLOWS = {
   crownlight: { name: 'Crownlight', color: 0xffe9a8, how: 'Raise the Wishkeep to a kingdom (its Hearth to Eternal)' }, // (1.9.36)
 };
 export const GLOW_IDS = Object.keys(GLOWS);
+
+/**
+ * (1.20.1) Looks a subclass can earn (outfit 'u'): the Assassin and the Shadowdancer are masked by default; their
+ * faces-showing looks (1.19) come from beating one Nightmare boss each.
+ */
+export const SPEC_LOOKS = {
+  assassin: { id: 'u', name: 'Unmasked', boss: 'seneschal', bossName: 'The Seneschal' },
+  shadowdancer: { id: 'u', name: 'Unmasked', boss: 'vesper', bossName: 'Vesper' },
+};
+/** Has this hero earned their subclass's own look? */
+export const specLookOk = (p) => {
+  const L = p && SPEC_LOOKS[p.spec];
+  return !!L && ((p.nightmareKills || {})[L.boss] || 0) > 0;
+};
+/** The outfit others see: an earned look only while it is earned (a respec puts it away). */
+export const outfitShown = (p) => (p.outfit === 'u' ? (specLookOk(p) ? 'u' : null) : p.outfit || null);
 /** Which glow each Remnant can drop. */
 export const REMNANT_GLOW = { boss: 'ember', boss2: 'spore', boss3: 'void' };

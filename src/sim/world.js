@@ -31,7 +31,7 @@ import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the 
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
 import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS } from './surprises.js';
-import { GLOWS, REMNANT_GLOW } from './cosmetics.js';
+import { GLOWS, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
 import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS } from './maps.js';
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
@@ -485,7 +485,7 @@ export class World {
         title: titleOf(p) || undefined, // (1.9.3)
         pet: companionOf(p) || undefined, // (1.9.8)
         petName: (companionOf(p) && bondOf(p, companionOf(p)).lv >= BOND_MAX && bondOf(p, companionOf(p)).name) || undefined, // (1.18) a Kindred companion's name shows to others
-        outfit: (!p.plain && p.outfit) || undefined, // (1.9.14)
+        outfit: (!p.plain && outfitShown(p)) || undefined, // (1.9.14); (1.20.1) an earned look only while earned
         regalia: (p.regalia && !p.plain && isKingdom(p.keep)) || undefined, // (1.9.36) the Royal Mantle
         champOff: p.champOff || p.plain || undefined, // (1.10) the Champion's look turned off
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
@@ -662,7 +662,7 @@ export class World {
       festival: cleanFestival(save?.festival), // (1.9.4) the Frostlight Festival: today's jobs, what was bought
       title: typeof save?.title === 'string' && TITLE_BY_ID[save.title] ? save.title : null, // (1.9.3) the title worn
       pet: typeof save?.pet === 'string' && COMPANION_BY_ID[save.pet] ? save.pet : save?.pet === null ? null : 'wisp', // (1.9.8) the companion out (a Wisp to start)
-      outfit: save?.outfit === 'm' || save?.outfit === 'f' ? save.outfit : null, // (1.9.14) the hero's look: the original, or a Keep sworn's (a man's or a woman's)
+      outfit: save?.outfit === 'm' || save?.outfit === 'f' || save?.outfit === 'u' ? save.outfit : null, // (1.20.1) u: Unmasked // (1.9.14) the hero's look: the original, or a Keep sworn's (a man's or a woman's)
       emotesUsed: Math.max(0, Math.floor(Number(save?.emotesUsed) || 0)), // (1.9.3) for Chatterbox
       breach: cleanBreach(save?.breach), // (1.9.1) Unbound Breaches: best level sealed, the level picked, the daily double
       emote: null, // (1.9) { id, at, until } what the hero is doing to say something
@@ -1279,7 +1279,7 @@ export class World {
       }
       if (c.type === 'outfit') {
         // (1.9.14) every class has three looks, free
-        p.outfit = c.id === 'm' || c.id === 'f' ? c.id : null;
+        p.outfit = c.id === 'm' || c.id === 'f' ? c.id : c.id === 'u' && specLookOk(p) ? 'u' : null; // (1.20.1) Unmasked, once earned
         continue;
       }
       if (c.type === 'petName') {
@@ -6011,6 +6011,8 @@ export class World {
         this.emit('stickerUnlocked', { id: sid, name: STICKER_BY_ID[sid].name, boss: e.def.name });
       }
       this.emit('nightmareDown', { type: e.type, name: e.def.name, n: p.nightmareKills[e.type] });
+      // (1.20.1) a subclass's own look, earned from this boss
+      for (const [spec, L] of Object.entries(SPEC_LOOKS)) if (L.boss === e.type && p.nightmareKills[e.type] === 1) this.emit('specLookEarned', { spec, name: L.name });
       this.bountyEvent('nightmare'); // (1.9.16)
       // (1.9.3) one of this week's hunts: the first Nightmare win over it this week pays Tearglass
       const wk = huntWeek(Date.now());

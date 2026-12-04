@@ -8669,4 +8669,27 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const foot = at(null);
   check('Hurricane (1.20): as the wind she stays over an obstacle; on foot she is pushed out', !!o && wind < 0.1 && foot > 0.5, `${o && o.r} ${wind.toFixed(2)} ${foot.toFixed(2)}`);
 }
+{
+  // (1.20.1) the Assassin and Shadowdancer masked by default, their faces earned; every look a man's or a woman's
+  const R = await import('../src/render/rigged.js').catch(() => null);
+  const CO = await import('../src/sim/cosmetics.js');
+  if (R) {
+    const { RIGGED, heroLook, genderOf, fidgetsOf } = R;
+    const clips = (id) => fidgetsOf(RIGGED[id]).map((f) => f.clip).join(' ');
+    check('Looks (1.20.1): the Assassin and Shadowdancer are masked; Unmasked shows the 1.19 face; bossing forms are their own', RIGGED.hero_spec_assassin.url.includes('masked') && RIGGED.hero_spec_shadowdancer.url.includes('masked') && heroLook('rogue', 'assassin', false, 'u') === 'spec_assassin_u' && RIGGED.hero_spec_assassin_u.url === 'models/spec_assassin.glb' && heroLook('rogue', 'shadowdancer', false, 'u', 'shadowdancer') === 'form_shadowdancer' && heroLook('warrior', 'bulwark', false, 'u') === 'spec_bulwark');
+    check('Looks (1.20.1): every look is a man\'s or a woman\'s, and stands as its class and gender do', genderOf(RIGGED.hero_archer) === 'f' && genderOf(RIGGED.hero_keep_archer_m) === 'm' && genderOf(RIGGED.hero_keep_rogue_f) === 'f' && clips('hero_keep_archer_m') === clips('hero_spec_assassin') .replace(/idl_Sword_Idle /, '') && clips('hero_keep_archer_f') === clips('hero_spec_windrunner') && clips('hero_spec_windrunner').includes('idle') && !clips('hero_keep_archer_m').includes('idle ') && clips('hero_spec_assassin') === clips('hero_spec_assassin_u') && clips('hero_keep_rogue_f') === clips('hero_rogue'), `${clips('hero_keep_archer_m')} | ${clips('hero_keep_archer_f')}`);
+  }
+  const w = new World({ seed: 8, mode: 'explore', cls: 'rogue' });
+  const p = w.player;
+  p.spec = 'assassin'; p.level = 60;
+  w.command({ type: 'outfit', id: 'u' }); w.step(CONFIG.TICK);
+  const refused = p.outfit !== 'u';
+  const ev = [];
+  w.on && w.on('specLookEarned', (e) => ev.push(e.spec));
+  p.nightmareKills.seneschal = 1;
+  w.command({ type: 'outfit', id: 'u' }); w.step(CONFIG.TICK);
+  const worn = p.outfit === 'u' && CO.outfitShown(p) === 'u';
+  p.spec = 'shadowdancer';
+  check('Looks (1.20.1): Unmasked is earned from its Nightmare boss (The Seneschal for the Assassin), and put away on a subclass that has not earned it', refused && worn && CO.outfitShown(p) === null && !CO.specLookOk(p), `${refused} ${worn}`);
+}
 process.exit(failed ? 1 : 0);

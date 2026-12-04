@@ -3,7 +3,8 @@
 // the window (1.12.10: no timer); each can be worn or taken off, and "Look plain" takes them all off at once (each choice
 // is kept for when it is on again). (1.12.10) While Plain is on, a chosen look is "chosen", not "worn", its button stays
 // Wear, and Wear asks whether to turn Plain off (else nothing would seem to happen).
-import { GLOWS, GLOW_IDS } from '../sim/cosmetics.js';
+import { GLOWS, GLOW_IDS, SPEC_LOOKS, specLookOk } from '../sim/cosmetics.js';
+import { RIGGED, heroLook, genderOf } from '../render/rigged.js'; // (1.20.1) whose look each is
 import { COMPANIONS, COMPANION_BY_ID, companionOf, bondOf, BOND_JOBS, BOND_MAX, BOND, WISHKIN } from '../sim/companions.js';
 import { TITLES } from '../sim/titles.js';
 import { CHAMPION_LOOKS, NM_CHAMPIONS } from '../sim/endgame.js';
@@ -59,10 +60,19 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     card({ kind: 'regalia', id: 1, name: 'The Royal Crown', mark: '<span class="cs-orb" style="--c:#ffe9a8;--e:#c8a050">♛</span>', own: king, on: king && !!p.regalia,
       how: 'Raise the Wishkeep to a kingdom (its Hearth to Eternal): a gold crown floats over your head', wear: { type: 'regalia', on: true }, off: { type: 'regalia', on: false } }),
   ].join('');
-  const outfits = [[null, 'Original'], ['m', 'Sworn (man)'], ['f', 'Sworn (woman)']].map(([id, name]) => card({
-    kind: 'outfit', id: id || '', name, mark: `<span class="cs-orb" style="--c:#9aa4b8;--e:#5a6478">${id ? (id === 'm' ? '♂' : '♀') : '◎'}</span>`,
-    own: true, on: (p.outfit || null) === id, blocked: formOn, how: 'Everyone has these', wear: { type: 'outfit', id }, note: id ? "A Keep sworn's look, for every class" : 'Your class\'s own look',
-  })).join('');
+  // (1.20.1) every look says whose it is, a man's (♂) or a woman's (♀); a subclass's earned look sits with them
+  const cls = world.cls || p.cls;
+  const sex = (outfit) => genderOf(RIGGED[`hero_${heroLook(cls, p.spec, false, outfit, null)}`]);
+  const SL = SPEC_LOOKS[p.spec];
+  const looks = [[null, SL ? 'Original (masked)' : 'Original', 'Your class\'s own look', true, 'Everyone has these'], ['m', 'Sworn (man)', "A Keep sworn's look, for every class", true, 'Everyone has these'], ['f', 'Sworn (woman)', "A Keep sworn's look, for every class", true, 'Everyone has these']];
+  if (SL) looks.splice(1, 0, ['u', SL.name, 'Your subclass\'s own look, face showing', specLookOk(p), `Beat ${SL.bossName} on Nightmare`]);
+  const outfits = looks.map(([id, name, note, own, how]) => {
+    const g = sex(id);
+    return card({
+      kind: 'outfit', id: id || '', name, mark: `<span class="cs-orb" style="--c:#9aa4b8;--e:#5a6478">${g === 'f' ? '♀' : '♂'}</span>`,
+      own, on: own && (p.outfit || null) === id, blocked: formOn, how, wear: { type: 'outfit', id }, note: `${note} · ${g === 'f' ? "a woman's" : "a man's"}`,
+    });
+  }).join('');
   const glowCards = GLOW_IDS.map((id) => card({
     kind: 'glow', id, name: GLOWS[id].name, mark: `<span class="cs-orb" style="--c:${hex(GLOWS[id].color)};--e:${hex(GLOWS[id].color)}"></span>`,
     own: glows.includes(id), on: p.glow === id, how: GLOWS[id].how, wear: { type: 'setGlow', id }, off: { type: 'setGlow', id: null },

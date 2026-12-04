@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Masks and shadows (1.20.1)
+
+- **The Assassin and the Shadowdancer are masked now.** The Assassin wears a deep hood and a black mask with crimson eye slits; the Shadowdancer is wrapped in an indigo hood and face cloth. The 1.19 looks, faces showing, are now an **Unmasked** outfit you earn: beat The Seneschal on Nightmare for the Assassin's, Vesper for the Shadowdancer's.
+- **Their bossing forms are armoured and shrouded**, so they look the same whoever wears them: the Reaper is a black-armoured knight with a crimson visor and a cloak that breaks into smoke, the Shadow a faceless ninja in segmented black armour with violet seams.
+- **Every look is a man's or a woman's** (♂ / ♀ on each outfit), and every look of the same class and gender now stands and fidgets the same way. A Sworn archer man no longer leans on one hip as the archer women do.
+- **Fixed:** the Assassin held his daggers by the blade.
+
 ### The Wishkin (1.20)
 
 - **One companion, every shape.** Your companion is now the Wishkin, a little wish that hasn't decided what to be. It is a white bunny when it is itself, and it can take every shape you have earned (Wisp, Starling, Hearth Pup, the new Spirit Fox and the rest). It has one bond and one name in all of them, so changing its shape never costs you a bond. It puffs into the new shape where it stands.

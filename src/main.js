@@ -7066,6 +7066,11 @@ function start(hot = {}) {
       case 'formRenew': // (1.16.16) Dragonsight renewed by its dragons
         if (!ev.ally) { hud.float(renderer, ev.x, 3.4, ev.z, 'Dragonsight renewed', 'word perfect'); sfx.ping && sfx.ping(); }
         break;
+      case 'specLookEarned': { // (1.20.1)
+        const nm = ev.spec === 'assassin' ? 'Assassin' : ev.spec === 'shadowdancer' ? 'Shadowdancer' : ev.spec;
+        hud.banner(`${nm}: ${ev.name}`, `A new look for the ${nm}, the face behind the mask. Wear it from your Inventory's Cosmetics tab, under Outfit.`);
+        break;
+      }
       case 'wishkinMet': // (1.20) Pip's Special Quest: the Wishkin comes to you
         sfx.levelUp && sfx.levelUp();
         hud.banner('The Wishkin is yours', 'A little wish that hasn\'t decided what to be. It follows you now, as a bunny for the most part. Name it, and pick the shapes it has learned, in your Inventory\'s Cosmetics tab (Tab). Right-click it for a pat.');

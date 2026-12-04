@@ -12,7 +12,7 @@ import { creatureSpec, loadCreature, makeCreature, attackKind, PEOPLE, modelsFor
 import { MAPS } from '../sim/maps.js';
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
-import { GLOWS } from '../sim/cosmetics.js';
+import { GLOWS, outfitShown } from '../sim/cosmetics.js';
 import { NPCS } from '../sim/story.js';
 import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, SEE } from './biomes.js';
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, addRim } from './environment.js';
@@ -5168,7 +5168,7 @@ export class Renderer {
     }
     const eform = this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(world.player); // (0.76); (1.10) or tried on
     const seraph = !!world.player.possess && !!world.map && world.map.id === 'wishkeep'; // (0.92) in the Seraph: its body
-    const outfit = this.tried('outfit') !== undefined ? this.tried('outfit') : (!world.player.plain && world.player.outfit) || null; // (1.9.14); (1.10) not while plain, or tried on
+    const outfit = this.tried('outfit') !== undefined ? this.tried('outfit') : (!world.player.plain && outfitShown(world.player)) || null; // (1.9.14); (1.20.1) an earned look only while earned; (1.10) not while plain, or tried on
     const form = (!seraph && world.player.form && world.player.form.id) || null; // (1.14) a bossing form: its own model
     if (world.player.spec && this.formReady !== world.player.spec && RIGGED[`hero_form_${world.player.spec}`]) {
       // ready before it is needed, with its weapon, so the change is instant

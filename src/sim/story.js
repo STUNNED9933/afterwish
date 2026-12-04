@@ -1108,6 +1108,13 @@ export const QUESTS = {
     done: 'Did he look peaceful? ...Okay. Thank you. I\'ll go and wave at him tomorrow. From far away. Here, I found this. You can have it.',
     reward: { exp: 0.8, gold: 30, item: 2, slot: 'ring' },
   },
+  // (1.20) the Special Quest that brings the Wishkin
+  wishkin: {
+    giver: 'pip', level: 4, after: 'scarf', special: true, name: "The Bunny That Wasn't", goal: { kill: 6, enemy: 'grunt', map: 'greenwood' },
+    offer: "There's a bunny out on the Greenwood road. A white one. Only sometimes it isn't a bunny. It's a little light, or a fox, and then it's a bunny again. The Husks scare it. If you chase a few of them off, I think it'll come to you. It won't come to me. I tried.",
+    done: "It came! It followed you right up to the gate. Look, now it's a little light. ...It likes you. Wren says it's a wish that hasn't decided what to be yet. It's yours, I think. You should give it a name.",
+    reward: { exp: 0.4, gold: 20, wishkin: true },
+  },
   wolves: {
     giver: 'pip', level: 44, name: 'Something Howling', goal: { kill: 10, enemy: 'wolf' },
     offer: 'I can hear them at night, up on the pass. Da used to say wolves only howl when they\'ve lost someone. They\'ve been howling since before I was born.',
@@ -1131,11 +1138,13 @@ export const QUEST_CATS = {
   story: { name: 'Side Story', icon: '❖', note: 'Someone\'s own story, often with a choice. For the telling, and good rewards.' },
   side: { name: 'Side Quest', icon: '!', note: 'Experience and rewards. Safe to skip.' },
   repeat: { name: 'Repeatable', icon: '↻', note: 'Can be done again for rewards.' },
+  special: { name: 'Special Quest', icon: '★', note: 'Brings you something special to keep (a companion). Worth doing early.' }, // (1.20)
 };
 const FEATURE = new Set(['ringglass', 'ringlast', 'havengrows']);
 export function questCat(q) {
   if (!q) return 'side';
   if (q.repeat) return 'repeat';
+  if (q.special) return 'special'; // (1.20)
   if (FEATURE.has(q.id)) return 'feature';
   if (q.giver === 'wren' || q.act3 || q.ch2 || ['survey', 'breath', 'deep3', 'deep4', 'deep5'].includes(q.id)) return 'main'; // (1.7) and Chapter 2's
   if (q.side) return 'story';

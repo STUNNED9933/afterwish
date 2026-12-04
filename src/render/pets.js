@@ -1,6 +1,37 @@
 // (1.9.8) Companions, drawn: small, bright, simple shapes (no lights of their own, so any number cost little).
 // buildPet(look) gives { group, update(dt, t) }. The group faces +Z; the renderer moves and turns it.
+// (1.20) Some shapes are models (look.model: the Wishkin's bunny, the spirit fox): the drawn shape stands in until it loads.
 import * as THREE from 'three';
+
+const models = new Map(); // url -> Promise<{ scene, clips, h }>
+function loadModel(url) {
+  if (!models.has(url)) {
+    models.set(url, (async () => {
+      if (typeof location !== 'undefined' && location.protocol === 'file:') return null;
+      try {
+        const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+        const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        const gl = await loader.loadAsync(url);
+        // shared by every copy: never freed with one of them
+        gl.scene.traverse((o) => {
+          if (o.geometry) o.geometry.userData.keep = true;
+          for (const m of [].concat(o.material || [])) {
+            m.userData.keep = true;
+            for (const t of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap']) if (m[t]) m[t].userData.keep = true;
+          }
+        });
+        const box = new THREE.Box3().setFromObject(gl.scene);
+        return { scene: gl.scene, clips: gl.animations || [], h: Math.max(0.01, box.max.y - box.min.y), y0: box.min.y };
+      } catch {
+        return null;
+      }
+    })());
+  }
+  return models.get(url);
+}
+let cloneSkinned = null;
 
 const geoCache = new Map();
 const g = (key, make) => {
@@ -46,6 +77,56 @@ function eyes(group, y, z, dx = 0.075, r = 0.035, mat = INK) {
 }
 
 export function buildPet(look) {
+  const drawn = buildDrawn(look);
+  const M = look.model;
+  if (!M) return drawn;
+  // (1.20) the model, when it comes: the drawn shape goes, the model takes its place (it walks or floats the same way)
+  let mixer = null, acts = {}, now = null, model = null, gone = false, pace = 0;
+  const group = drawn.group;
+  loadModel(M.url).then(async (got) => {
+    if (!got || gone) return;
+    if (got.clips.length && !cloneSkinned) cloneSkinned = (await import('three/examples/jsm/utils/SkeletonUtils.js')).clone;
+    if (gone) return;
+    model = got.clips.length ? cloneSkinned(got.scene) : got.scene.clone(true);
+    const k = (M.height || 0.5) / got.h;
+    model.scale.setScalar(k);
+    model.position.y = -got.y0 * k + (look.walk ? 0 : -(M.height || 0.5) * 0.45);
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = !!look.walk; o.receiveShadow = false; o.frustumCulled = false; } });
+    for (const c of group.children.slice()) if (c !== drawn.body) group.remove(c);
+    drawn.body.clear();
+    if (!look.walk) drawn.body.add(halo(look.glow, 1.1));
+    drawn.body.add(model);
+    if (got.clips.length) {
+      mixer = new THREE.AnimationMixer(model);
+      for (const c of got.clips) acts[c.name] = mixer.clipAction(c);
+      now = acts[M.idle] || null;
+      if (now) now.play();
+    }
+  });
+  const swap = (a) => {
+    if (!a || a === now) return;
+    a.reset().fadeIn(0.2).play();
+    if (now) now.fadeOut(0.2);
+    now = a;
+  };
+  const update = (dt, t, speed = 0) => {
+    if (!model) return drawn.update(dt, t, speed);
+    pace += (Math.min(1, speed / 4) - pace) * Math.min(1, dt * 6);
+    if (mixer) {
+      swap(pace > (M.runAt || 0.5) ? acts[M.run] || now : acts[M.idle] || now);
+      if (now === acts[M.run]) now.timeScale = 0.7 + 0.6 * pace;
+      mixer.update(dt);
+    }
+    if (!look.walk) {
+      drawn.body.position.y = 0.08 * Math.sin(t * 2.2);
+      model.rotation.z = 0.06 * Math.sin(t * 1.3);
+    }
+  };
+  group.userData.petGone = () => { gone = true; if (mixer) mixer.stopAllAction(); };
+  return { group, update };
+}
+
+function buildDrawn(look) {
   const group = new THREE.Group();
   const body = new THREE.Group(); // what bobs and squashes
   group.add(body);
@@ -220,5 +301,5 @@ export function buildPet(look) {
     if (parts.flame) parts.flame.scale.set(1, 1 + 0.12 * Math.sin(t * 9) + 0.06 * Math.sin(t * 23), 1);
     if (parts.spin) parts.spin.rotation.z = 0.25 * Math.sin(t * 1.8);
   };
-  return { group, update };
+  return { group, update, body };
 }

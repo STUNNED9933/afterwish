@@ -61,7 +61,7 @@ import { rollTearwoven } from './items.js';
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
-import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX } from './companions.js';
+import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX, WISHKIN } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
@@ -632,7 +632,9 @@ export class World {
       dps: Math.max(0, Number(save?.dps) || 0), // (1.9.29) damage a second while fighting, measured; (1.9.31) on anything but a boss
       bossDps: Math.max(0, Number(save?.bossDps) || 0), // (1.9.31) and on bosses (Eternal passives make it far more)
       wishglass: Math.max(0, Math.floor(Number(save?.wishglass) || 0)), // (1.17) Potentials' rolls
-      bonds: cleanBonds(save?.bonds), // (1.18) each companion's bond and name
+      bonds: cleanBonds(save?.bonds), // (1.18) each companion's bond and name; (1.20) the Wishkin's, one
+      // (1.20) met the Wishkin (Pip's Special Quest); a hero who had a companion out, or a bond, before it came meets it already
+      wishkin: save?.wishkin === true || (!!save && !save.kin20 && (!!save.pet || !!(save.bonds && Object.keys(save.bonds).length))),
       bondGift: Number.isInteger(save?.bondGift) ? save.bondGift : 0, // (1.18) the day of its last find
       starseal: Math.max(0, Math.floor(Number(save?.starseal) || 0)), // (1.17) a line kept through a roll
       nmWager: Math.max(0, Math.min(30, Math.round(Number(save?.nmWager) || 0))), // (1.17) ranks above your measure on Nightmare
@@ -1003,6 +1005,7 @@ export class World {
       bossDps: Math.round(p.bossDps || 0),
       wishglass: p.wishglass || undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
+      wishkin: p.wishkin || undefined, kin20: true, // (1.20) (kin20: saved since the Wishkin came, so a save without it is older)
       nmBest: p.nmBest || null,
       regalia: p.regalia || undefined,
       eternalPity: p.eternalPity,
@@ -1281,10 +1284,11 @@ export class World {
       }
       if (c.type === 'petName') {
         // (1.18) name a companion you have
-        if (hasCompanion(p, c.id)) {
+        if (p.wishkin) {
+          // (1.20) one name, whatever shape it wears
           const n = cleanPetName(c.name);
           p.bonds = p.bonds || {};
-          const b = p.bonds[c.id] || (p.bonds[c.id] = { x: 0 });
+          const b = p.bonds.kin || (p.bonds.kin = { x: 0 });
           if (n) b.n = n; else delete b.n;
           this.emit('petNamed', { id: c.id, name: n });
         }
@@ -1296,7 +1300,7 @@ export class World {
       }
       if (c.type === 'pet') {
         // (1.9.8) a companion you have, or none
-        if (c.id == null || hasCompanion(p, c.id)) p.pet = c.id || null;
+        if (c.id == null || hasCompanion(p, c.id)) p.pet = c.id || null; // (1.20) the Wishkin takes that shape
         continue;
       }
       if (c.type === 'title') {
@@ -6352,6 +6356,12 @@ export class World {
     p.skillPoints += r.skill;
     if (r.fragments) this.giveMisc('fragment', r.fragments); // (0.58) Immortal Fragments
     if (r.dust) p.dust += r.dust;
+    if (q.reward && q.reward.wishkin && !p.wishkin) {
+      // (1.20) the Wishkin comes to you, a bunny for now
+      p.wishkin = true;
+      p.pet = 'bunny';
+      this.emit('wishkinMet', { x: p.x, z: p.z });
+    }
     if (q.reward && q.reward.skein) this.giveSkein(q.reward.skein, p.x, p.z); // (1.10) the Loom's
     if (q.reward && q.reward.thread) this.giveThread(q.reward.thread, p.x, p.z, true);
     let item = null;
@@ -14456,7 +14466,8 @@ inTown() {
   collide(dt) {
     if (!this.obstacles.length) return;
     const p = this.player;
-    const flying = !!(p.form && p.form.id === 'pyromancer'); // (1.16.5) the Phoenix flies over trees, rocks and houses
+    // (1.16.5) the Phoenix flies over trees, rocks and houses; (1.20) so does the Windrunner as the hurricane (she is the wind)
+    const flying = !!(p.form && (p.form.id === 'pyromancer' || p.form.id === 'windrunner'));
     if (!p.leap && !p.dead && !flying) {
       if (this.moveSolid(p, p.radius)) {
         const c = this.clampToArena(p.x, p.z, p.radius);
@@ -14585,11 +14596,11 @@ inTown() {
     const p = this.player, id = companionOf(p);
     if (!id || this.trial || !(n > 0)) return;
     p.bonds = p.bonds || {};
-    const b = p.bonds[id] || (p.bonds[id] = { x: 0 });
+    const b = p.bonds.kin || (p.bonds.kin = { x: 0 }); // (1.20) one bond, whatever shape
     const was = bondOf(p, id).lv;
     b.x = (b.x || 0) + n;
     const now = bondOf(p, id).lv;
-    if (now > was) this.emit('bondUp', { id, lv: now, name: b.n || COMPANION_BY_ID[id].name, x: p.x, z: p.z, why });
+    if (now > was) this.emit('bondUp', { id, lv: now, name: b.n || WISHKIN, x: p.x, z: p.z, why });
   }
   petPat() {
     const p = this.player, id = companionOf(p);

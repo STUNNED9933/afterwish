@@ -4,7 +4,7 @@
 // is kept for when it is on again). (1.12.10) While Plain is on, a chosen look is "chosen", not "worn", its button stays
 // Wear, and Wear asks whether to turn Plain off (else nothing would seem to happen).
 import { GLOWS, GLOW_IDS } from '../sim/cosmetics.js';
-import { COMPANIONS, COMPANION_BY_ID, companionOf, bondOf, BOND_JOBS, BOND_MAX, BOND } from '../sim/companions.js';
+import { COMPANIONS, COMPANION_BY_ID, companionOf, bondOf, BOND_JOBS, BOND_MAX, BOND, WISHKIN } from '../sim/companions.js';
 import { TITLES } from '../sim/titles.js';
 import { CHAMPION_LOOKS, NM_CHAMPIONS } from '../sim/endgame.js';
 import { SLOTS } from '../sim/items.js';
@@ -67,35 +67,35 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     kind: 'glow', id, name: GLOWS[id].name, mark: `<span class="cs-orb" style="--c:${hex(GLOWS[id].color)};--e:${hex(GLOWS[id].color)}"></span>`,
     own: glows.includes(id), on: p.glow === id, how: GLOWS[id].how, wear: { type: 'setGlow', id }, off: { type: 'setGlow', id: null },
   })).join('');
-  const pets = COMPANIONS.map((C) => {
-    const B = bondOf(p, C.id);
-    return card({
-      kind: 'pet', id: C.id, name: B.name ? `${B.name} (${C.name})` : C.name, mark: `<span class="cs-orb pet" style="--c:${hex(C.look.body)};--e:${hex(C.look.glow)}"></span>`,
-      own: C.ok(p), on: p.pet === C.id, how: C.how, wear: { type: 'pet', id: C.id }, off: { type: 'pet', id: null }, note: B.xp > 0 ? `Bond ${B.lv}` : null,
-    });
-  }).join('');
-  // (1.18) the companion out: its bond, its name, what it does for you
+  // (1.20) one companion, the Wishkin, in every shape it has learned; one bond and one name
+  const met = !!p.wishkin;
+  const pets = met ? COMPANIONS.map((C) => card({
+    kind: 'pet', id: C.id, name: C.name, mark: `<span class="cs-orb pet" style="--c:${hex(C.look.body)};--e:${hex(C.look.glow)}"></span>`,
+    own: C.ok(p), on: p.pet === C.id, how: C.how, wear: { type: 'pet', id: C.id }, off: { type: 'pet', id: null },
+  })).join('') : '';
   const outId = companionOf(p);
   let bond = '';
-  if (outId) {
-    const C = COMPANION_BY_ID[outId], B = bondOf(p, outId);
+  if (met) {
+    const C = COMPANION_BY_ID[outId || p.pet] || COMPANION_BY_ID.bunny, B = bondOf(p);
     const pct = B.next ? Math.min(100, ((B.xp - B.from) / (B.next - B.from)) * 100) : 100;
     const jobs = BOND_JOBS.map((J) => `<li class="${B.lv >= J.at ? 'on' : ''}"><b>${B.lv >= J.at ? '✓' : `Bond ${J.at}`}</b> <span><i>${esc(J.name)}.</i> ${esc(J.text)}.</span></li>`).join('');
     bond = `<div class="bd-card" style="--c:${hex(C.look.glow)}">
       <div class="bd-top"><span class="cs-orb pet" style="--c:${hex(C.look.body)};--e:${hex(C.look.glow)}"></span>
-        <div class="bd-who"><b>${esc(B.name || C.name)}</b><small>${B.name ? esc(C.name) + ' · ' : ''}Bond ${B.lv}${B.lv >= BOND_MAX ? ' · Kindred' : ''}</small></div>
-        <form class="bd-name"><input type="text" maxlength="14" placeholder="Give it a name" value="${esc(B.name)}" aria-label="Your companion's name"><button type="submit" class="ghost tiny">Name</button></form></div>
+        <div class="bd-who"><b>${esc(B.name || WISHKIN)}</b><small>${B.name ? 'Wishkin · ' : ''}${outId ? `as ${esc(C.name)}` : 'resting'} · Bond ${B.lv}${B.lv >= BOND_MAX ? ' · Kindred' : ''}</small></div>
+        <form class="bd-name"><input type="text" maxlength="14" placeholder="Give it a name" value="${esc(B.name)}" aria-label="Your Wishkin's name"><button type="submit" class="ghost tiny">Name</button></form></div>
       <div class="bd-bar"><i style="width:${pct.toFixed(1)}%"></i><span>${B.next ? `${B.xp - B.from} / ${B.next - B.from} to Bond ${B.lv + 1}` : 'The closest of friends'}</span></div>
-      <p class="setting-desc">It grows closer through the fights it sees you through (a boss most of all), and a pat now and then: right-click it. Each companion has its own bond, kept when you change who is out. In the Wishkeep, the others you have bonded with rest round the Hearth.</p>
+      <p class="setting-desc">A little wish that hasn't decided what to be. It can take any shape below that you have earned, and it stays itself in all of them: one bond, one name. It grows closer through the fights it sees you through (a boss most of all), and a pat now and then: right-click it.</p>
       <ul class="bd-jobs">${jobs}</ul></div>`;
     void BOND;
+  } else {
+    bond = `<div class="bd-card bd-locked"><p class="setting-desc">★ <b>Special Quest.</b> You haven't met your companion yet. Pip, the child watching the town gate, has heard about a white bunny on the Greenwood road that sometimes isn't a bunny (from level 4, after her Red Scarf).</p></div>`;
   }
   const titles = TITLES.map((T) => card({
     kind: null, id: T.id, name: T.name, mark: '<span class="cs-orb tt">❝</span>', own: T.ok(p), on: p.title === T.id, how: T.how,
     wear: { type: 'title', id: T.id }, off: { type: 'title', id: null }, note: 'Shown under your name to other players',
   })).join('');
   const count = (list) => `${list.filter(Boolean).length}`;
-  const owned = count([...GLOW_IDS.map((id) => glows.includes(id)), ...COMPANIONS.map((C) => C.ok(p)), ...TITLES.map((T) => T.ok(p)), champRank > 0, allEternal, king]);
+  const owned = count([...GLOW_IDS.map((id) => glows.includes(id)), ...COMPANIONS.map((C) => !!p.wishkin && C.ok(p)), ...TITLES.map((T) => T.ok(p)), champRank > 0, allEternal, king]);
   const total = GLOW_IDS.length + COMPANIONS.length + TITLES.length + NM_CHAMPIONS + 2;
   root.innerHTML = `
     <div class="cs-top"><h3>Cosmetics</h3><span class="cs-count">${owned} of ${total} earned</span></div>
@@ -110,12 +110,12 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     <h4 class="cs-h">Crown <small>the kingdom's, for its keeper</small></h4><div class="cs-grid">${crowns}</div>
     <h4 class="cs-h">Outfit</h4><div class="cs-grid">${outfits}</div>
     <h4 class="cs-h">Weapon glow</h4><div class="cs-grid">${glowCards}</div>
-    <h4 class="cs-h">Companion <small>each grows closer to you the longer it is out</small></h4>${bond}<div class="cs-grid">${pets}</div>
+    <h4 class="cs-h">Companion <small>the Wishkin: one friend, many shapes</small></h4>${bond}<div class="cs-grid">${pets}</div>
     <h4 class="cs-h">Title</h4><div class="cs-grid">${titles}</div>`;
   const nameForm = root.querySelector('.bd-name');
   if (nameForm) nameForm.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    send({ type: 'petName', id: outId, name: nameForm.querySelector('input').value });
+    send({ type: 'petName', id: outId || p.pet || 'bunny', name: nameForm.querySelector('input').value });
     if (ui.redraw) ui.redraw();
   });
   root.onclick = (ev) => {

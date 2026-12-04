@@ -2439,14 +2439,20 @@ export class Renderer {
       seen.add(s.key);
       let v = this.petViews.get(s.key);
       if (v && v.id !== s.id) {
+        // (1.20) the Wishkin changes shape: a puff of light where it stood, and the new shape there
+        const gp = v.pet.group.position;
+        this.burst(gp.x, gp.y + 0.3, gp.z, { count: 16, color: 0xffd6ec, speed: 3, up: 2, size: 0.8, life: 0.6, gravity: 2 });
+        if (v.pet.group.userData.petGone) v.pet.group.userData.petGone();
+        if (v.label) { this.scene.remove(v.label); v.label.material.map.dispose(); v.label.material.dispose(); }
         this.disposeGroup(v.pet.group);
+        this.petViews.delete(s.key);
         v = null;
       }
       // where it wants to be: behind the hero's left shoulder (a walker: at the heel, on the ground)
       const f = s.facing, walk = !!C.look.walk;
       const bk = walk ? -1.0 : -0.8, sd = walk ? 0.55 : 0.75;
       const tx = s.x + Math.sin(f) * bk + Math.cos(f) * sd, tz = s.z + Math.cos(f) * bk - Math.sin(f) * sd;
-      const fly = walk ? 0 : 1.4;
+      const fly = walk ? 0 : C.look.hover != null ? C.look.hover : 1.4; // (1.20) the spirit fox floats low
       if (!v) {
         const pet = buildPet(C.look);
         pet.group.position.set(tx, fly + heightAt(tx, tz), tz);
@@ -2477,7 +2483,7 @@ export class Renderer {
         v.labelText = label; v.labelKin = !!s.kindred;
         if (label) { v.label = this.petNameSprite(label, s.kindred); this.scene.add(v.label); }
       }
-      const top = p.y + (walk ? 1.05 : 0.75);
+      const top = p.y + (C.look.model ? (walk ? 0.3 : 0.1) + C.look.model.height : walk ? 1.05 : 0.75); // (1.20) over a model's head
       if (v.label) { if (v.label.parent !== this.scene) this.scene.add(v.label); v.label.position.set(p.x, top + 0.05, p.z); }
       if (s.kindred && !v.halo) {
         v.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color: 0xffe2a0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2501,6 +2507,7 @@ export class Renderer {
       if (seen.has(k)) continue;
       if (v.label) { this.scene.remove(v.label); v.label.material.map.dispose(); v.label.material.dispose(); }
       if (v.react) { this.scene.remove(v.react.sp); v.react.sp.material.dispose(); }
+      if (v.pet.group.userData.petGone) v.pet.group.userData.petGone();
       this.disposeGroup(v.pet.group);
       this.petViews.delete(k);
     }
@@ -5214,18 +5221,9 @@ export class Renderer {
       if (world.mode === 'explore' && me && !me.dead) {
         const id = this.tried('pet') !== undefined ? this.tried('pet') : companionOf(me); // (1.10) or tried on
         const hp = this.hero && this.hero.group ? this.hero.group.position : me;
-        const B = id && !this.tried('pet') ? bondOf(me, id) : null;
+        const B = id && me.wishkin ? bondOf(me, id) : null; // (1.20) one bond and name, in any shape (tried on too)
         if (id) pets.push({ key: 'me', id, x: hp.x, z: hp.z, facing: me.facing || 0, name: B ? B.name : '', kindred: !!B && B.lv >= BOND_MAX });
-        // (1.18) in the Wishkeep, the companions you have bonded with rest round the Hearth
-        if (world.map && world.map.wishkeep && me.bonds) {
-          const rest = Object.keys(me.bonds).filter((cid) => cid !== id && COMPANION_BY_ID[cid] && COMPANION_BY_ID[cid].ok(me) && bondOf(me, cid).lv >= 2);
-          rest.forEach((cid, i) => {
-            const a = (i / Math.max(1, rest.length)) * Math.PI * 2 + 0.4 + Math.sin(this.petClock * 0.07 + i) * 0.25;
-            const R = 4.2 + Math.sin(this.petClock * 0.13 + i * 2) * 0.6;
-            const B2 = bondOf(me, cid);
-            pets.push({ key: 'keep:' + cid, id: cid, x: Math.cos(a) * R, z: Math.sin(a) * R, facing: a + Math.PI / 2, name: B2.name, kindred: B2.lv >= BOND_MAX });
-          });
-        }
+        // (1.20) one Wishkin now, so nothing rests round the Hearth: it is always with you
       }
       if (world.mode === 'explore' && world.allies) for (const a of world.allies()) {
         if (!a.pet || a.dead || a.troop || a.build) continue;

@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Wishkin (1.20)
+
+- **One companion, every shape.** Your companion is now the Wishkin, a little wish that hasn't decided what to be. It is a white bunny when it is itself, and it can take every shape you have earned (Wisp, Starling, Hearth Pup, the new Spirit Fox and the rest). It has one bond and one name in all of them, so changing its shape never costs you a bond. It puffs into the new shape where it stands.
+- **A Special Quest brings it.** Pip, by the town gate, has seen a white bunny on the Greenwood road that sometimes isn't a bunny (level 4, after her Red Scarf). Special Quests are a new quest kind (★, pink) for quests that bring you something to keep. Heroes who already had a companion out keep it: it is their Wishkin already, with the closest bond they had and the name they gave first.
+- **New models:** the bunny now hops and runs (a CC0 rabbit by Snabisch), and the Ember Fox is now the Spirit Fox, a floating nine-tailed fox (CC0, Grab3D). The other shapes stay drawn. Companions no longer rest round the Hearth in the Wishkeep, since there is only one.
+- **The Stormborne Windrunner passes over obstacles.** As the hurricane she crosses trees, rocks and houses, as the Phoenix does.
+- **Walking is easier to notice.** When Ctrl or Caps Lock has you walking, a card on the left side says so for as long as it lasts, and how to run again (or click it).
+- **Fixed:** typing in the companion's name box (or any text box) no longer opens or closes the inventory on I, C or Tab, or sets off any other key. Escape still leaves.
+
 ### Trails, the Royal Crown, and a Wyrmshot worth the wait (1.19.5)
 
 - **Cosmetics: Forms is now Trails.** The Eternal trail is no longer footprint sigils: a smooth ribbon of white-gold light streams behind you as you move, with drifting motes, and at rest two small lights circle about you.

@@ -93,7 +93,7 @@ export const FORMS = {
     name: 'Stormborne', look: 'form_windrunner', dur: 12, ms: 0.25,
     // (1.16) she becomes the wind: untouchable, no skills, and arrows fall on everything near (wind below)
     wind: { every: 0.1, range: 38, targets: 6, dmg: ad(0.95, 11, 3.6) }, // (1.16.3) well above what she does on foot
-    blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, her skills fall quiet, and arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots). R again steps out of the wind, but not in its first 3 seconds.',
+    blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, her skills fall quiet, and arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots). As the wind she passes over trees, rocks and houses. R again steps out of the wind, but not in its first 3 seconds.',
     kit: {
       q: { key: 'Q', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
       w: { key: 'W', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },

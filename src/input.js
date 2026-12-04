@@ -371,6 +371,8 @@ export class Input {
       if (!e.repeat) this.cycleTarget(this.getWorld());
       return;
     }
+    // (1.20) typing in a box (a companion's name, a search): every key is a letter, not a menu (only Escape leaves it)
+    if ((typing || (e.target && e.target.isContentEditable)) && key !== 'escape') return;
     // Menu keys work whether or not the fight is running.
     if (key === 'tab' || key === 'i' || key === 'c') {
       e.preventDefault();

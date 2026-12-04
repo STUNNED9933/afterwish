@@ -1,6 +1,8 @@
 // Companions (1.9.8): a little creature that floats along beside your hero (1.12.10: or walks at your heel). Other players see it. It also fetches:
-// anything that drops for you within a few metres comes to you without walking over. Pick one on the emote
-// wheel (X). Earned, like titles: each says how.
+// anything that drops for you within a few metres comes to you without walking over.
+// (1.20) There is one companion now, the Wishkin: a little wish-spirit, a white bunny when it is itself, met through Pip's
+// Special Quest. It can take every shape below once you have earned it (each says how), and its bond and name are one,
+// whatever shape it wears.
 import { STICKERS } from './emotes.js';
 
 const BOSSES = STICKERS.filter((s) => s.boss).map((s) => s.boss);
@@ -11,19 +13,22 @@ const nm = (p) => BOSSES.filter((b) => (p.nightmareKills || {})[b] > 0).length;
  * ember: a flame with a spark tail, snow: a small snowman, gloom: a cat-eared shadow, star: a five-point star).
  */
 export const COMPANIONS = [
-  { id: 'wisp', name: 'Wisp', how: 'Everyone has one', look: { kind: 'wisp', body: 0xbfe8ff, glow: 0x7fd0ff }, ok: () => true },
+  { id: 'bunny', name: 'Bunny', how: "The Wishkin's own shape", look: { kind: 'hare', walk: true, body: 0xf4ecdf, belly: 0xffffff, glow: 0xffc0d0, model: { url: 'models/pet_bunny.glb', height: 0.62, idle: 'Sitting.000', run: 'Running', hop: 'Jump', runAt: 0.6 } }, ok: () => true },
+  { id: 'wisp', name: 'Wisp', how: 'The first shape it learns', look: { kind: 'wisp', body: 0xbfe8ff, glow: 0x7fd0ff }, ok: () => true },
   { id: 'ember', name: 'Emberling', how: 'Seal a level 10 Breach', look: { kind: 'ember', body: 0xff9a3a, glow: 0xff6a1a }, ok: (p) => ((p.breach && p.breach.best) || 0) >= 10 },
   { id: 'gloom', name: 'Gloomkit', how: 'Beat 5 different bosses on Nightmare', look: { kind: 'gloom', body: 0x3a2a4a, glow: 0xb07aff }, ok: (p) => nm(p) >= 5 },
   { id: 'star', name: 'Starling', how: 'Reach World Tier V', look: { kind: 'star', body: 0xfff2b0, glow: 0xffd860 }, ok: (p) => (p.tierMax || 1) >= 5 },
   { id: 'snow', name: 'Snowpal', how: 'The Frostlight Festival stall (winter)', look: { kind: 'snow', body: 0xffffff, glow: 0x9fe0ff }, ok: (p) => !!(p.festival && p.festival.owned.includes('pet')) },
   // (1.12.10) ones that walk at your heel rather than float at your shoulder
   { id: 'pup', name: 'Hearth Pup', how: 'Reach level 25', look: { kind: 'pup', walk: true, body: 0x9a6a3e, belly: 0xe8d2b0, glow: 0xffc070 }, ok: (p) => (p.level || 1) >= 25 },
-  { id: 'fox', name: 'Ember Fox', how: 'Reach World Tier III', look: { kind: 'fox', walk: true, body: 0xe8762a, belly: 0xfff4e6, glow: 0xff8a3a }, ok: (p) => (p.tierMax || 1) >= 3 },
+  { id: 'fox', name: 'Spirit Fox', how: 'Reach World Tier III', look: { kind: 'fox', body: 0xffffff, belly: 0xfff4e6, glow: 0xff5a4a, hover: 0.45, model: { url: 'models/pet_kitsune.glb', height: 0.8 } }, ok: (p) => (p.tierMax || 1) >= 3 }, // (1.20) the nine-tailed fox (Grab3D, CC0)
   { id: 'hare', name: 'Frost Hare', how: 'Reach World Tier IV', look: { kind: 'hare', walk: true, body: 0xeef4ff, belly: 0xffffff, glow: 0x9fe0ff }, ok: (p) => (p.tierMax || 1) >= 4 },
   { id: 'moss', name: 'Mossback', how: 'Be reborn once', look: { kind: 'moss', walk: true, body: 0x6f8a4a, belly: 0xc8b47a, glow: 0x9fe07a }, ok: (p) => !!(p.rebirth && p.rebirth.n >= 1) },
 ];
 export const COMPANION_BY_ID = Object.fromEntries(COMPANIONS.map((c) => [c.id, c]));
-export const hasCompanion = (p, id) => !!COMPANION_BY_ID[id] && COMPANION_BY_ID[id].ok(p);
+export const hasCompanion = (p, id) => !!(p && p.wishkin) && !!COMPANION_BY_ID[id] && COMPANION_BY_ID[id].ok(p); // (1.20) once met
+/** (1.20) Its name when it has none of yours. */
+export const WISHKIN = 'Wishkin';
 /** The companion a hero has out, or null (one they no longer hold is put away). */
 export const companionOf = (p) => (p && p.pet && !p.plain && hasCompanion(p, p.pet) ? p.pet : null); // (1.10) none while looking plain
 /** How far a companion fetches from (m). */
@@ -50,9 +55,11 @@ export const bondLevel = (xp) => {
   while (lv < BOND_MAX && (xp || 0) >= BOND_AT[lv + 1]) lv++;
   return lv;
 };
-/** A companion's bond with this hero: { lv, xp, name, next } (next: points to the next level, or 0 at the top). */
+/** The Wishkin's bond with this hero: { lv, xp, name, next } (next: points to the next level, or 0 at the top). (1.20)
+ *  One bond, whatever shape it wears (the id is kept for the callers, and ignored). */
 export function bondOf(p, id) {
-  const b = (p && p.bonds && p.bonds[id]) || {};
+  void id;
+  const b = (p && p.bonds && p.bonds.kin) || {};
   const lv = bondLevel(b.x);
   return { lv, xp: b.x || 0, name: b.n || '', next: lv < BOND_MAX ? BOND_AT[lv + 1] : 0, from: BOND_AT[lv] };
 }
@@ -62,16 +69,23 @@ export const fetchRange = (p) => { const id = companionOf(p); return id ? FETCH 
 export function cleanPetName(t) {
   return String(t || '').normalize('NFKC').replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 }
-/** The bonds from a save, cleaned: { id: { x, n } } for companions that exist. */
+/**
+ * The bond from a save, cleaned: { kin: { x, n } }. (1.20) Saves from before kept one per companion: the closest of
+ * them becomes the Wishkin's, with the first name given.
+ */
 export function cleanBonds(raw) {
-  const out = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const C of COMPANIONS) {
-    const b = raw[C.id];
-    if (!b || typeof b !== 'object') continue;
-    const x = Math.max(0, Math.min(BOND_AT[BOND_MAX] * 4, Math.floor(Number(b.x) || 0)));
-    const n = cleanPetName(b.n);
-    if (x || n) out[C.id] = { x, ...(n ? { n } : {}) };
+  if (!raw || typeof raw !== 'object') return {};
+  const fix = (b) => (b && typeof b === 'object' ? { x: Math.max(0, Math.min(BOND_AT[BOND_MAX] * 4, Math.floor(Number(b.x) || 0))), n: cleanPetName(b.n) } : null);
+  let kin = fix(raw.kin);
+  if (!kin) {
+    for (const C of COMPANIONS) {
+      const b = fix(raw[C.id]);
+      if (!b) continue;
+      if (!kin) kin = { x: 0, n: '' };
+      kin.x = Math.max(kin.x, b.x);
+      if (!kin.n && b.n) kin.n = b.n;
+    }
   }
-  return out;
+  if (!kin || (!kin.x && !kin.n)) return {};
+  return { kin: { x: kin.x, ...(kin.n ? { n: kin.n } : {}) } };
 }

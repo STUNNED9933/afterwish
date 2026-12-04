@@ -7795,6 +7795,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { rollItem } = await import('../src/sim/items.js');
   const w = new World({ seed: 14, mode: 'explore', cls: 'archer', save: geared('archer', 60, 4) });
   const p = w.player;
+  p.wishkin = true; // (1.20) met (Pip's Special Quest)
   w.step(CONFIG.TICK);
   const start = p.pet;
   w.command({ type: 'pet', id: 'ember' }); w.step(CONFIG.TICK);
@@ -8056,7 +8057,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w = new World({ seed: 21, mode: 'explore', cls: 'warrior', save: gp('warrior', 100, 6) });
   w.addHero(2, { save: gp('mage', 100, 6), name: 'B' });
   const p = w.player;
-  p.glows = ['ember']; p.glow = 'ember'; p.pet = 'wisp'; p.outfit = 'f'; p.tierMax = 5; p.title = 'afterwish';
+  p.glows = ['ember']; p.glow = 'ember'; p.wishkin = true; p.pet = 'wisp'; p.outfit = 'f'; p.tierMax = 5; p.title = 'afterwish';
   const seen = () => w.as(w.heroByPid(2), () => w.allies().find((a) => a.pid === 0));
   const before = seen();
   w.command({ type: 'lookPlain', on: true }); w.runCommands();
@@ -8579,7 +8580,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w2 = new World({ seed: 82, mode: 'explore', cls: 'warrior', save: saved });
   check('Bonds (1.18): the name and bond are kept in the save', CP.bondOf(w2.player, 'wisp').name === 'Biscuit' && CP.bondOf(w2.player, 'wisp').xp === one + pat, JSON.stringify(saved.bonds));
   // the jobs: fetching reaches further, the pocket potion once a map below 30%, the daily find
-  p.bonds.wisp.x = CP.BOND_AT[7];
+  p.bonds.kin.x = CP.BOND_AT[7];
   check('Bonds (1.18): fetching reaches half a metre further each bond level', Math.abs(CP.fetchRange(p) - (CP.FETCH + 3)) < 1e-9, CP.fetchRange(p));
   const ev = [];
   const em = w.emit.bind(w);
@@ -8626,5 +8627,46 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Emotes (1.19.3): Dance, pressed again while dancing, goes through three dances', d1 === 'dance' && d2 === 'dance2' && d3 === 'dance3' && d4 === 'dance', [d1, d2, d3, d4].join(' '));
   const ids = EM.WHEEL_EMOTES.map((e) => e.id);
   check('Emotes (1.19.3): Angry and Proud on the wheel, Sit and Show off gone, Disappointed on -', ids.includes('angry') && ids.includes('proud') && !ids.includes('sit') && !ids.includes('swagger') && EM.WHEEL_EMOTES.find((e) => e.key === '-').id === 'sigh' && ids.length === 11, ids.join(' '));
+}
+{
+  // (1.20) the Wishkin: one companion in every shape, one bond and name; met through Pip's Special Quest
+  const CP = await import('../src/sim/companions.js');
+  const ST = await import('../src/sim/story.js');
+  const { geared } = await import('./balance.mjs');
+  const fresh = new World({ seed: 5, mode: 'explore', cls: 'archer' });
+  check('Wishkin (1.20): a new hero has not met it, and no shape comes out', !fresh.player.wishkin && !CP.companionOf(fresh.player) && !CP.hasCompanion(fresh.player, 'bunny'));
+  const old = geared('archer', 60, 4);
+  old.pet = 'pup'; old.bonds = { wisp: { x: 500, n: 'Biscuit' }, pup: { x: 900 } }; delete old.kin20;
+  const wo = new World({ seed: 5, mode: 'explore', cls: 'archer', save: old });
+  check('Wishkin (1.20): a save from before keeps its companion: the Wishkin, with the closest bond and the name it had', wo.player.wishkin === true && CP.bondOf(wo.player).xp === 900 && CP.bondOf(wo.player).name === 'Biscuit' && Object.keys(wo.player.bonds).join() === 'kin', JSON.stringify(wo.player.bonds));
+  const again = new World({ seed: 5, mode: 'explore', cls: 'archer', save: JSON.parse(JSON.stringify(fresh.toSave())) });
+  check('Wishkin (1.20): a hero saved since it came, who has not met it, still has not', !again.player.wishkin);
+  // one name and one bond in every shape
+  const p = wo.player;
+  p.tierMax = 5;
+  wo.command({ type: 'pet', id: 'star' }); wo.step(CONFIG.TICK);
+  wo.command({ type: 'petName', id: 'star', name: 'Moon' }); wo.step(CONFIG.TICK);
+  wo.command({ type: 'pet', id: 'bunny' }); wo.step(CONFIG.TICK);
+  check('Wishkin (1.20): it changes shape and keeps its name and bond', p.pet === 'bunny' && CP.bondOf(p, 'bunny').name === 'Moon' && CP.bondOf(p, 'wisp').name === 'Moon' && CP.bondOf(p, 'star').xp === 900);
+  // the Special Quest
+  const q = ST.QUESTS.wishkin;
+  check('Wishkin (1.20): Pip gives a Special Quest for it', q && q.giver === 'pip' && q.special && ST.questCat({ ...q, id: 'wishkin' }) === 'special' && ST.QUEST_CATS.special.name === 'Special Quest');
+  const w = new World({ seed: 6, mode: 'explore', cls: 'warrior', save: geared('warrior', 10, 1) });
+  const ev = [];
+  w.on && w.on('wishkinMet', () => ev.push(1));
+  w.player.quests.wishkin = { s: 'ready', n: 6 };
+  w.command({ type: 'claimQuest', id: 'wishkin' }); w.step(CONFIG.TICK);
+  check('Wishkin (1.20): handing it in brings the Wishkin, a bunny to start', w.player.wishkin === true && w.player.pet === 'bunny' && CP.companionOf(w.player) === 'bunny', `${w.questState('wishkin')} ${w.player.pet}`);
+}
+{
+  // (1.20) the Windrunner as the hurricane passes over trees, rocks and houses, as the Phoenix does
+  const w = new World({ seed: 7, mode: 'explore', cls: 'archer' });
+  w.loadMap('greenwood', 'town'); w.step(CONFIG.TICK);
+  const p = w.player;
+  const o = w.obstacles.find((b) => b.r && b.r > 0.6 && !b.kind) || w.obstacles.find((b) => b.r > 0.6);
+  const at = (form) => { p.form = form; p.x = p.px = o.x + 0.05; p.z = p.pz = o.z; w.collide(CONFIG.TICK); return Math.hypot(p.x - o.x, p.z - o.z); };
+  const wind = at({ id: 'windrunner', t: 5 });
+  const foot = at(null);
+  check('Hurricane (1.20): as the wind she stays over an obstacle; on foot she is pushed out', !!o && wind < 0.1 && foot > 0.5, `${o && o.r} ${wind.toFixed(2)} ${foot.toFixed(2)}`);
 }
 process.exit(failed ? 1 : 0);

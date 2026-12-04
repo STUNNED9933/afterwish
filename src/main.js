@@ -3352,7 +3352,7 @@ function start(hot = {}) {
       if (q.after && world.questState(q.after) !== 'done') continue;
       if (!world.questOpen(id)) { next = q; break; }
     }
-    const order = ['main', 'feature', 'story', 'side', 'repeat'];
+    const order = ['main', 'special', 'feature', 'story', 'side', 'repeat']; // (1.20) Special Quests next to the story
     const html = [];
     for (const cat of order) {
       const list = groups[cat] || [];
@@ -3373,7 +3373,7 @@ function start(hot = {}) {
     };
     const stickerHow = (S) => S.free ? 'Everyone has it' : S.boss ? `Beat ${ENEMIES[S.boss] ? ENEMIES[S.boss].name : S.boss} on Nightmare` : S.breach ? `Seal a level ${S.breach} Breach` : S.festival ? 'The Frostlight Festival stall' : '';
     $('journal-coll').innerHTML = '<p class="setting-desc">Everything you can earn to show off, and how. Stickers, companions and titles are on the emote wheel (X); glows on the gear screen.</p>'
-      + sec('Companions', COMPANIONS.map((C) => ({ name: C.name, how: C.how, own: C.ok(p) })))
+      + sec('Wishkin shapes', COMPANIONS.map((C) => ({ name: C.name, how: p.wishkin ? C.how : `${C.how} (meet the Wishkin first: Pip's Special Quest)`, own: !!p.wishkin && C.ok(p) }))) // (1.20)
       + sec('Titles', TITLES.map((T) => ({ name: T.name, how: T.how, own: T.ok(p) })))
       + sec('Weapon glows', Object.entries(GLOWS).map(([id, G]) => ({ name: G.name, how: G.how, own: (p.glows || []).includes(id) })))
       + sec('Stickers', STICKERS.filter((S) => !S.free).map((S) => ({ name: S.name, how: stickerHow(S), own: hasSticker(p, S.id) })));
@@ -5504,7 +5504,7 @@ function start(hot = {}) {
     const looks = [[null, 'Original'], ['m', 'Sworn (man)'], ['f', 'Sworn (woman)']].map(([id, name]) => `<button type="button" class="ew-title${(p.outfit || null) === id ? ' on' : ''}" data-outfit="${id || ''}">${name}</button>`).join('');
     // (1.9.8) companions, the same way
     const pets = `<button type="button" class="ew-title${p.pet ? '' : ' on'}" data-pet="">None</button>` + COMPANIONS.map((C) => {
-      const own = C.ok(p);
+      const own = !!p.wishkin && C.ok(p); // (1.20)
       return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.pet === C.id && own ? ' on' : ''}" data-pet="${C.id}" title="${own ? C.name : `${C.name}: ${C.how}`}">${C.name}</button>`;
     }).join('');
     el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
@@ -7066,6 +7066,10 @@ function start(hot = {}) {
       case 'formRenew': // (1.16.16) Dragonsight renewed by its dragons
         if (!ev.ally) { hud.float(renderer, ev.x, 3.4, ev.z, 'Dragonsight renewed', 'word perfect'); sfx.ping && sfx.ping(); }
         break;
+      case 'wishkinMet': // (1.20) Pip's Special Quest: the Wishkin comes to you
+        sfx.levelUp && sfx.levelUp();
+        hud.banner('The Wishkin is yours', 'A little wish that hasn\'t decided what to be. It follows you now, as a bunny for the most part. Name it, and pick the shapes it has learned, in your Inventory\'s Cosmetics tab (Tab). Right-click it for a pat.');
+        break;
       case 'bondUp': // (1.18)
         if (!ev.ally) {
           const J = BOND_JOBS.find((j) => j.at === ev.lv);
@@ -8183,8 +8187,20 @@ function start(hot = {}) {
     // (1.4.2) walking stays on (Ctrl or Caps Lock, easy to hit by accident): a small chip says how to run again
     {
       const on = mode === 'play' && !!(world && world.player && world.player.walkPace);
-      if (on && !walkChip) { walkChip = document.createElement('div'); walkChip.id = 'walkchip'; walkChip.innerHTML = 'Walking · <b>Ctrl</b> or <b>Caps Lock</b> to run'; document.body.appendChild(walkChip); }
-      if (walkChip) walkChip.style.display = on ? '' : 'none';
+      // (1.20) a card at the side, larger, that stays as long as you walk (and a click on it runs again)
+      if (on && !walkChip) {
+        walkChip = document.createElement('div');
+        walkChip.id = 'walkchip';
+        walkChip.className = 'pop';
+        walkChip.title = 'Click to run again';
+        walkChip.innerHTML = '<span class="wc-ic">🚶</span><span><em>Walking</em>Press <b>Ctrl</b> or <b>Caps Lock</b> to run again</span>';
+        walkChip.addEventListener('click', () => { if (world && world.player && world.player.walkPace) world.command({ type: 'walkPace', on: false }); });
+        document.body.appendChild(walkChip);
+      }
+      if (walkChip) {
+        if (on && walkChip.style.display === 'none') { walkChip.classList.remove('pop'); void walkChip.offsetWidth; walkChip.classList.add('pop'); }
+        walkChip.style.display = on ? '' : 'none';
+      }
     }
     const rawDt = Math.max(0, (now - last) / 1000);
     if ((moodT -= rawDt) <= 0) {

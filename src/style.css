@@ -748,6 +748,7 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 /* (1.0) quest kinds, after FFXIV: the main story gold, new content blue, side stories violet, side quests pale, repeatables green */
 .qcat { align-self: flex-start; display: inline-block; padding: 1px 8px; border-radius: 10px; font: 600 11px var(--body); letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid currentColor; }
 .qcat-main { color: #ffcf4a; } .qcat-feature { color: #6ec0ff; } .qcat-story { color: #d6a4ff; } .qcat-side { color: #e8dcb0; } .qcat-repeat { color: #8fdca0; }
+.qcat-special { color: #ff9ad6; } /* (1.20) */
 .jtabs { display: flex; gap: 6px; margin-bottom: 10px; }
 .jtabs button { padding: 5px 12px; font: 600 12px var(--body); letter-spacing: 0.1em; text-transform: uppercase; background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 4px; cursor: pointer; }
 .jtabs button.on { color: var(--gold); border-color: var(--gold); }
@@ -1643,8 +1644,15 @@ body.shoulder-on #boss-box { transform: translateY(40px); }
 }
 
 /* (1.4.2) walking on: how to run again */
-#walkchip { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); padding: 3px 10px; border-radius: 10px; background: rgba(10, 14, 24, 0.72); color: #cfd8e8; font: 600 12px system-ui; pointer-events: none; z-index: 30; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
-#walkchip b { color: #fff; padding: 0 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
+/* (1.20) walking (Ctrl or Caps Lock, easy to hit by accident): a card at the left side for as long as it lasts */
+#walkchip { position: fixed; left: 12px; top: 58%; display: flex; align-items: center; gap: 10px; max-width: 230px; padding: 9px 12px; border-radius: 10px; background: rgba(10, 14, 24, 0.86); color: #cfd8e8; font: 500 13px/1.35 system-ui; z-index: 30; cursor: pointer; border: 1px solid rgba(140, 190, 255, 0.35); border-left: 3px solid #8cc4ff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+#walkchip:hover { background: rgba(20, 28, 44, 0.92); }
+#walkchip .wc-ic { font-size: 22px; line-height: 1; }
+#walkchip em { display: block; font: 700 11px system-ui; letter-spacing: 0.12em; text-transform: uppercase; font-style: normal; color: #8cc4ff; margin-bottom: 2px; }
+#walkchip b { color: #fff; padding: 0 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); white-space: nowrap; }
+#walkchip.pop { animation: wcpop 0.9s ease-out; }
+@keyframes wcpop { 0% { transform: translateX(-24px); opacity: 0; } 35% { transform: translateX(4px); opacity: 1; box-shadow: 0 0 22px rgba(140, 196, 255, 0.7); } 100% { transform: none; } }
+body[data-mode="town"] #walkchip, body[data-mode="title"] #walkchip { display: none !important; }
 
 /* (1.5) the crack on the Verge, open: what's on the other side, and the way through */
 .crack-go p { margin: 0 0 10px; }
@@ -2366,6 +2374,7 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .tq { position: relative; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; border: 1px solid currentColor; font: 700 11px var(--body); font-style: normal; background: rgba(10, 12, 20, 0.6); cursor: help; }
 .tq sub { font-size: 9px; margin-left: 1px; vertical-align: baseline; }
 .tq-main { color: #ffcf4a; } .tq-feature { color: #6ec0ff; } .tq-story { color: #d6a4ff; } .tq-side { color: #e8dcb0; } .tq-repeat { color: #8fdca0; } .tq-ready { color: #8fffb0; box-shadow: 0 0 8px rgba(143, 255, 176, 0.5); }
+.tq-special { color: #ff9ad6; } /* (1.20) */
 .tq:hover { background: rgba(255, 255, 255, 0.08); }
 .tq-tip { margin-top: 6px; } .tq-tip b { display: block; } .tq-tip span { color: var(--muted, #aab); font-size: 12px; }
 /* (1.13.8) cosmetics: a light running round the edge of what you wear, and outfits greyed under the Eternal form */

@@ -1934,6 +1934,36 @@
       "gender": "f",
       "note": "(1.21.3) the Frostblade again, the coat ending at the hips so the legs stand clear (the old one's coat webbed them together)",
       "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, an ice sword-dancer transformed: long straight white hair with pale blue tips tied with a silver snowflake pin, a fitted hip-length jacket of white and pale ice blue in a kimono style with a wide sash and loose sleeves, frost crystal ornaments at the shoulders, slim fitted white trousers, white boots, pale blue eyes, legs clearly apart with a gap between them, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no long coat, no skirt, no cape, no wings, nothing floating"
+    },
+    "spec_berserker_kid": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.23) the Berserker's default: the boy his bossing form (form_berserker) grows from, short spiky hair like it; he carries the form's sword (replaces spec_berserker_teen, kept in the archive)",
+      "prompt": "a youthful teenage boy around 16 with a slim athletic build, a determined calm expression, a young berserker before the demon blood wakes: short spiky messy ash-black hair, dark eyes, no horns, a dark charcoal sleeveless tunic worn off one shoulder with a crimson-trimmed edge, black leather bracers on the forearms, a wide crimson sash tied at the waist with long hanging ends, a dark studded leather belt, dark trousers, sturdy black leather boots with iron toe caps, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no sheath, no scabbard, no fur, no cape, no wings, nothing floating"
+    },
+    "spec_bulwark_kid": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "note": "(1.23) the Bulwark's default: the young squire his radiant bossing form (form_bulwark) grows from, the same face and hair; he carries the form's sword (replaces spec_bulwark, kept in the archive)",
+      "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features, calm earnest expression, a young shield-squire before the light wakes: short silver-blond hair, no circlet, plain brushed-steel plate armour with simple teal enamel trim over a teal padded gambeson, a small silver tower emblem on the chest, rounded steel pauldrons, steel gauntlets, a short teal tabard to mid-thigh, a brown leather belt, steel greaves and boots, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no shield, no sheath, no helmet, no cape, no wings, nothing floating"
+    },
+    "form_shadowdancer_v4": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.23) the Shadowdancer's bossing form as a hooded shadow ninja with a katana, to sit with the other classes (replaces form_shadowdancer_v3, kept in the archive)",
+      "prompt": "a lean menacing shadow ninja man, his face hidden: only darkness and two glowing red eyes inside a deep pointed black hood, a black cloth mask over the lower face, a black wrapped ninja jacket with ragged hanging edges to mid-thigh, two crimson leather straps crossing over the chest, a wide dark red cloth sash wound several times around the waist, black ninja trousers bound at the shins, black wrapped forearm guards and black gloves, brown leather boots, wisps of black smoke at the hems, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no sheath, no scabbard, no cape, no cloak, no wings, nothing floating"
+    },
+    "w_katana": {
+      "style": "stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style textures",
+      "faceLimit": 3000,
+      "rig": false,
+      "note": "(1.23) the Shadowdancer's katana, after his bossing form",
+      "prompt": "a katana, a long slightly curved single-edged dark steel blade with a faint crimson wavy temper line, a round black iron tsuba guard, a long grip wrapped in black and crimson cord, a small black pommel cap, no sheath"
     }
   }
 }

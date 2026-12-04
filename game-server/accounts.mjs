@@ -14,7 +14,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { RANK_SCORE_CAP, accountRank } from '../src/sim/ranks.js';
 import { shownLevel } from '../src/config.js';
-import { tendBots } from './boardbots.mjs';
+import { tendBots, BOTS_VERSION } from './boardbots.mjs';
 
 const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
@@ -34,15 +34,16 @@ const SCORE_FIXES = [{ id: 'nm-stunned-1.13.8', heroName: 'STUNNED', cls: 'warri
 
 export class AccountStore {
   /** `dir`: the folder to keep everything in (made if missing). `now`: a clock, for tests. */
-  constructor(dir, { now = () => Date.now() } = {}) {
+  constructor(dir, { now = () => Date.now(), bots = true } = {}) {
     this.dir = dir;
     this.now = now;
+    this.useBots = bots; // (1.21.2) the board's bots (off only in tests of the boards themselves)
     fs.mkdirSync(path.join(dir, 'chars'), { recursive: true, mode: 0o700 });
     const file = path.join(dir, 'accounts.json');
     const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { v: 1, accounts: {}, sessions: {} };
     this.accounts = data.accounts || {};
     this.sessions = data.sessions || {};
-    this.bots = data.bots || {}; // (1.21) the Nightmare Board's bots (boardbots.mjs)
+    this.bots = data.botsV === BOTS_VERSION ? data.bots || {} : {}; // (1.21) the Nightmare Board's bots (boardbots.mjs); (1.21.2) remade when their rules change
     this.index = new Map(); // 'google:<sub>' -> account id
     for (const a of Object.values(this.accounts)) for (const p of PROVIDERS) if (a[p]) this.index.set(`${p}:${a[p]}`, a.id);
     this.chars = new Map(); // account id -> { cls: save } (loaded when first needed)
@@ -224,21 +225,19 @@ export class AccountStore {
   /**
    * (1.9.35) Each class's Nightmare board: { cls: [{ name, ess, boss, id, best }] }, best first (first there ranks
    * higher). best: the account's rank score (its best on any class). (1.21) With the board's bots among them (their ids
-   * start "bot:", so no account matches them, and they are never first).
+   * start "bot:", so no account matches them).
    */
-  nmTops(n = 10, { bots = true } = {}) {
+  nmTops(n = 10, { bots = this.useBots } = {}) {
     const out = {};
-    const real = {};
     for (const a of Object.values(this.accounts)) {
       const best = accountRank(a.nmBoard).ess;
       for (const [cls, r] of Object.entries(a.nmBoard || {})) {
         (out[cls] = out[cls] || []).push({ name: a.heroName || a.name, ess: r.ess, boss: r.boss, at: r.at || 0, id: a.id, best });
-        (real[cls] = real[cls] || []).push(r.ess);
       }
     }
     if (bots) {
       const taken = new Set(Object.values(this.accounts).map((a) => a.heroName || a.name));
-      if (tendBots(this.bots, real, BOARD_CLASSES, { now: this.now(), taken })) this.touch('accounts');
+      if (tendBots(this.bots, BOARD_CLASSES, { now: this.now(), taken })) this.touch('accounts');
       for (const [cls, list] of Object.entries(this.bots)) for (const b of list) (out[cls] = out[cls] || []).push({ name: b.name, ess: b.ess, boss: b.boss, at: b.at, id: b.id, best: b.ess });
     }
     for (const cls of Object.keys(out)) out[cls] = out[cls].sort((x, y) => y.ess - x.ess || x.at - y.at).slice(0, n).map(({ at, ...r }) => r);
@@ -364,7 +363,7 @@ export class AccountStore {
     clearTimeout(this.timer);
     this.timer = null;
     for (const what of this.dirty) {
-      if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions, bots: this.bots });
+      if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions, bots: this.bots, botsV: BOTS_VERSION });
       else if (this.chars.has(what)) write(path.join(this.dir, 'chars', `${what}.json`), this.chars.get(what));
     }
     this.dirty.clear();

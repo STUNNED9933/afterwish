@@ -80,7 +80,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     wear: { type: 'champLook', on: true }, off: { type: 'champLook', on: false }, note: 'Yours while you hold the place',
   })).join('');
   const trails = [
-    card({ kind: 'eform', id: 1, name: 'Eternal trail', mark: '<span class="cs-orb et">✧</span>', own: allEternal, on: allEternal && !p.eformOff,
+    card({ kind: 'eform', id: 1, name: 'Eternal trail', mark: '<span class="cs-orb et">✧</span>', own: allEternal, on: allEternal && !p.eformOff && !p.rankTrail, // (1.21.2) one trail at a time
       how: 'Wear Eternal gear in all five slots: a ribbon of white-gold light streams behind you as you move', wear: { type: 'eternalForm', on: true }, off: { type: 'eternalForm', on: false } }),
   ].join('');
   // (1.21) your rank's trail: Peak from Platinum Early Peak, Supreme from Lower Supreme Master, Unrivaled at the top

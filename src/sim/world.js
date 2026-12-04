@@ -1132,7 +1132,10 @@ export class World {
       else if (c.type === 'autoEquip') this.equipUpgrades();
       else if (c.type === 'discard') this.discard(c.index);
       else if (c.type === 'lockItem') this.lockItem(c.index, c.slot); // (0.75.2)
-      else if (c.type === 'eternalForm') p.eformOff = c.on === false; // (0.76) show (or hide) the Eternal form
+      else if (c.type === 'eternalForm') {
+        p.eformOff = c.on === false; // (0.76) show (or hide) the Eternal form (its trail)
+        if (c.on !== false) p.rankTrail = false; // (1.21.2) one trail at a time
+      }
       else if (c.type === 'lookPlain') { p.plain = !!c.on; this.emit('looksSet', {}); } // (1.10) every cosmetic off at once (each choice is kept for when it is on again)
       else if (c.type === 'champLook') { p.champOff = c.on === false; this.emit('looksSet', {}); } // (1.10)
       else if (c.type === 'autoScrap') this.setAutoScrap(c.to == null ? null : Number(c.to), c.keep, !!c.custom); // (0.75.3); (1.3.2) with Never scrap
@@ -1286,6 +1289,7 @@ export class World {
       }
       if (c.type === 'rankTrail') {
         p.rankTrail = !!c.on; // (1.21) your rank's trail (drawn only at a rank that earns one: the rank comes from the server)
+        if (p.rankTrail) p.eformOff = true; // (1.21.2) one trail at a time: the Eternal's comes off
         continue;
       }
       if (c.type === 'petName') {

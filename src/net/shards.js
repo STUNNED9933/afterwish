@@ -725,7 +725,7 @@ export class ServerWorld {
     const list = (this.nmAll || {})[cls];
     if (!o.accountId || !list) return null;
     const i = list.findIndex((r) => r.id === o.accountId);
-    return i < 0 ? null : { place: i + 1, of: list.length, above: i > 0 ? { name: list[i - 1].name, ess: list[i - 1].ess } : null };
+    return i < 0 ? null : { place: i + 1, of: list.length, ess: list[i].ess, boss: list[i].boss, best: list[i].best, above: i > 0 ? { name: list[i - 1].name, ess: list[i - 1].ess } : null }; // (1.21.2) and your own row
   }
 
   roster() {

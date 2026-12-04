@@ -160,6 +160,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bots of every rank, Esc, one trail (1.21.2)
+
+- **The board's bots span the ranks now**, two of each from Bronze Third Rate up to the middle of Diamond Ultimate Peak (5,000,000), on every class, whatever the real players there have done; they still improve slowly (never past 6,000,000). They hold places as anyone does, a Champion's too: take it from them. Below the top ten, your own place shows at the foot of the board.
+- **Esc closes the Rank table** (and any pop-up after it, the newest first), then the board.
+- **One trail at a time:** wearing your rank's trail takes the Eternal trail off, and the other way round.
+
 ### Three towns, three squares; levels past 100; a sub-leader (1.21.1)
 
 - **Each town's middle is its own now.** Haven keeps its round cobbles. The Wishkeep's is a castle courtyard: eight-sided, dark slate flags, a crimson border and the wish-star laid in gold round the Hearth, its settlers standing in pairs at the edges, talking, rather than in a ring. Sunmere's is a square market place of sandstone laid in rows, the sun in the middle.

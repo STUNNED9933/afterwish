@@ -646,8 +646,8 @@ export class Inventory {
       const full = SLOTS.every((s) => p.equipped[s] && p.equipped[s].eternal);
       const form = document.createElement('label');
       form.className = 'et-auto setting-desc';
-      form.innerHTML = `<input type="checkbox"${p.eformOff ? '' : ' checked'}> <b>Eternal trail</b> <small>${full ? 'you wear all five pieces: a ribbon of white-gold light streams behind you, and everyone sees it' : `wear all five Eternal pieces and a ribbon of light follows you (${SLOTS.filter((s) => p.equipped[s] && p.equipped[s].eternal).length}/5 worn)`}</small>`;
-      form.querySelector('input').addEventListener('change', (e) => { p.eformOff = !e.target.checked; this.send({ type: 'eternalForm', on: e.target.checked }); }); // (1.13.8) likewise
+      form.innerHTML = `<input type="checkbox"${p.eformOff || p.rankTrail ? '' : ' checked'}> <b>Eternal trail</b> <small>${full ? 'you wear all five pieces: a ribbon of white-gold light streams behind you, and everyone sees it' : `wear all five Eternal pieces and a ribbon of light follows you (${SLOTS.filter((s) => p.equipped[s] && p.equipped[s].eternal).length}/5 worn)`}</small>`;
+      form.querySelector('input').addEventListener('change', (e) => { p.eformOff = !e.target.checked; if (e.target.checked) p.rankTrail = false; this.send({ type: 'eternalForm', on: e.target.checked }); }); // (1.13.8) likewise; (1.21.2) one trail at a time
       root.appendChild(form);
     }
     for (const slot of SLOTS) {

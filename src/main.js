@@ -2587,7 +2587,11 @@ function start(hot = {}) {
         const champ = i < NM_CHAMPIONS;
         const mine = myName && r.name === myName && cls === world.cls;
         return `<li class="${champ ? 'champ champ' + (i + 1) : ''}${mine ? ' me' : ''}"><span class="nm-place">${champ ? '♛' : i + 1}</span><b>${esc(r.name)}</b>${rankBadge(r.best != null ? r.best : r.ess)}<em>${fmtEss(r.ess)} Essence</em><small>${esc(r.boss || '')}</small></li>`; // (1.21) each with their rank
-      }).join('') + '</ol>';
+      }).join('');
+      // (1.21.2) below the top ten: your own place, after a gap
+      const meRow = cls === world.cls && net && net.roster && net.roster.nmMe;
+      if (meRow && meRow.place > rows.length) html += `<li class="nm-gap">⋯</li><li class="me"><span class="nm-place">${meRow.place}</span><b>${esc(myName || 'You')}</b>${rankBadge(meRow.best != null ? meRow.best : meRow.ess)}<em>${fmtEss(meRow.ess)} Essence</em><small>${esc(meRow.boss || '')}</small></li>`;
+      html += '</ol>';
     }
     // (1.21) your rank, the next one and how far; who is just above you on this board
     {
@@ -2617,6 +2621,7 @@ function start(hot = {}) {
     if (!box) {
       box = document.createElement('div');
       box.id = 'rank-table';
+      box.dataset.esc = '1'; // (1.21.2) Esc closes it
       document.body.appendChild(box);
       box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-act="close"]')) box.classList.add('hidden'); });
     }
@@ -5300,6 +5305,10 @@ function start(hot = {}) {
   function closeTopOverlay() {
     const open = (id) => $(id) && !$(id).classList.contains('hidden');
     if (open('confirm-modal')) return closeConfirm(), true;
+    if (open('rank-table')) return $('rank-table').classList.add('hidden'), true; // (1.21.2)
+    // (1.21.2) and any pop-up that says it closes on Esc (data-esc), the newest first
+    const escs = [...document.querySelectorAll('[data-esc]:not(.hidden)')].filter((el) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed');
+    if (escs.length) { escs[escs.length - 1].classList.add('hidden'); return true; }
     if (open('emote-wheel')) return toggleEmoteWheel(false), true; // (1.9)
     if (open('help-panel')) return toggleHelp(false), true; // (1.9.23)
     if (open('inspect-panel')) {

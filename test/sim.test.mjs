@@ -8709,4 +8709,14 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w = new World({ seed: 2, mode: 'explore', cls: 'warrior', save: sv });
   check('Levels (1.21.1): a level 159 warrior shows as 159 from its save, its hero and to others', shownLevel(sv) === 159 && shownLevel(w.toSave()) === 159 && w.shownLevel() === 159 && shownLevel({ level: 42, beyond: 3 }) === 42 && shownLevel(null) === 1);
 }
+{
+  // (1.21.2) one trail at a time: the rank's and the Eternal's put each other away
+  const w = new World({ seed: 3, mode: 'explore', cls: 'warrior' });
+  const p = w.player;
+  w.command({ type: 'rankTrail', on: true }); w.step(CONFIG.TICK);
+  const a = p.rankTrail && p.eformOff;
+  w.command({ type: 'eternalForm', on: true }); w.step(CONFIG.TICK);
+  const b = !p.rankTrail && !p.eformOff;
+  check('Trails (1.21.2): only one worn at a time (wearing one takes the other off)', a && b);
+}
 process.exit(failed ? 1 : 0);

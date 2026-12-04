@@ -1214,8 +1214,11 @@ export class World {
       }
       if (c.type === 'emote') {
         // (1.9) an emote: until you move or act (a once-off ends by itself)
-        const E = EMOTE_BY_ID[c.id];
+        let E = EMOTE_BY_ID[c.id];
         if (!E || p.dead || p.possess || p.dash || p.leap) { if (!E) p.emote = null; continue; }
+        // (1.19.3) Dance again while dancing: the next dance
+        const cur = p.emote && EMOTE_BY_ID[p.emote.id];
+        if (cur && cur.next && E.next && /^dance/.test(cur.id) && /^dance/.test(E.id)) E = EMOTE_BY_ID[cur.next];
         p.moveTarget = null;
         p.targetId = null;
         p.emote = { id: E.id, at: this.time, until: E.once ? this.time + (E.len || 2.5) : 1e9 };

@@ -10,6 +10,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { addRim } from './environment.js';
 import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
+import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
 
 /**
  * What each model is and how its clips map to what the character is doing.
@@ -85,6 +86,7 @@ export const RIGGED = {
   // whose string follows her drawing hand.
   hero_archer: {
     url: 'models/archer.glb',
+    female: true, // (1.19.3) her own laugh, and kneeling to cry
     height: 1.79, // (1.0) younger: a teenager now, a head shorter than the old 1.92
     turn: -Math.PI / 2,
     hand: 'L_Hand',
@@ -234,6 +236,7 @@ export const RIGGED = {
   },
   hero_mage: {
     url: 'models/mage.glb',
+    female: true, // (1.19.3)
     height: 1.77, // (1.0) younger: a teenager now, a head shorter than the old 1.9
     turn: -Math.PI / 2,
     hand: 'R_Hand',
@@ -974,6 +977,7 @@ export function instantiate(tpl) {
     fore.getWorldPosition(ikE); hand.getWorldPosition(ikW);
     turnBone(fore, ikW.clone().sub(ikE), ikT.clone().sub(ikE), w);
   };
+  let poser = null; // (1.19.3) the posed emotes (emotepose.js), made once the posing helpers are here
   // (0.97.2) the mage's own ways of holding her staff (spec.staffPose), each an anchor riding the hips
   const anchors = {};
   for (const [k, def] of Object.entries(spec.staffPose || {})) {
@@ -1038,6 +1042,7 @@ export function instantiate(tpl) {
   const handL = lh ? { hand: lh, palm: gripAt(lh) } : null, handR = rh ? { hand: rh, palm: gripAt(rh) } : null;
   const clavL = byName('L_Clavicle'), clavR = byName('R_Clavicle'), spine1 = byName('Spine01'), spine2 = byName('Spine02'), neckB = byName('NeckTwist01'), headB = byName('Head');
   let posedAt = 0;
+  let emoteFx = null; // (1.19.3) what the posed emote wants drawn (tears)
   const bendQ = new THREE.Quaternion(), bendW = new THREE.Quaternion(), bendP = new THREE.Quaternion();
   const bendBone = (bone, axisW, ang) => {
     // turn a bone about a world axis (kept to be put back before the clips pose it again)
@@ -1101,6 +1106,10 @@ export function instantiate(tpl) {
       if (!hand || !spec.bow) return;
       bow = makeBow(wood, string, tpl.scale / (spec.bowScale || 1), root, hand, palm, root.getObjectByName(spec.bow.drawHand), root.getObjectByName(spec.bow.shoulder), root.getObjectByName('Hip'));
       mats.push(wood);
+    },
+    /** (1.19.3) What the posed emote wants drawn this frame (two waterfalls of tears), or null. */
+    get emoteFx() {
+      return emoteFx;
     },
     /** How strongly the blade should trail light this frame (0 = not at all). */
     get slash() {
@@ -1196,8 +1205,8 @@ export function instantiate(tpl) {
           const wa = emotes[s.walkAs] || (emotes[s.walkAs] = act(s.walkAs));
           wa.timeScale = Math.max(0.7, Math.min(1.6, (s.speed || 1.4) / 1.4));
           fadeTo(wa, endFade || 0.25);
-        } else if (s.emote === 'disappointed' && !s.moving) {
-          // (1.13.8) Disappointed: the idle, posed over below (head down, a slow shake, the shoulders slumping)
+        } else if (s.emote && s.emote.startsWith('posed:') && !s.moving) {
+          // (1.19.3) a posed emote: the calm idle, posed over below (emotepose.js)
           if (s.emoteStart) posedAt = 0;
           fadeTo(actions.idle, endFade || 0.25);
         } else if (s.emote && !s.moving && clips[s.emote]) {
@@ -1238,6 +1247,7 @@ export function instantiate(tpl) {
         handBent = null;
       }
       for (const [b, q] of ikRest) b.quaternion.copy(q); // (0.97.1) the sheathing reach, put back before the clips pose the arm again
+      if (poser) poser.restore(); // (1.19.3) and the hips a posed emote lowered
       ikRest.length = 0;
       mixer.update(dt);
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
@@ -1280,37 +1290,14 @@ export function instantiate(tpl) {
         }
         if (Object.keys(sheathing).length || Object.keys(drawing).length) root.updateMatrixWorld(true);
       }
-      if (s.emote === 'clap' && !s.moving && handL && handR) {
-        // (1.13.8) the clap's hands meet: as they come together, both are drawn to the point between them
-        root.updateMatrixWorld(true);
-        const a = handL.palm.clone().applyMatrix4(handL.hand.matrixWorld), b = handR.palm.clone().applyMatrix4(handR.hand.matrixWorld);
-        const sw = clavL && clavR ? clavL.getWorldPosition(tmpP).distanceTo(clavR.getWorldPosition(new THREE.Vector3())) : 0.3;
-        const d = a.distanceTo(b), far = sw * 1.25, near = sw * 0.12;
-        const w = d < far ? shSmooth((far - d) / Math.max(1e-4, far - near)) : 0;
-        if (w > 0.01) {
-          const mid = a.clone().add(b).multiplyScalar(0.5);
-          const toward = (from, to) => from.clone().lerp(to, 0.5 - 0.04 * sw / Math.max(1e-4, d));
-          reachArm(handL, toward(a, mid).lerp(mid, 0.9), w);
-          reachArm(handR, toward(b, mid).lerp(mid, 0.9), w);
-          root.updateMatrixWorld(true);
-        }
-      }
-      if (s.emote === 'disappointed' && !s.moving && headB) {
-        // (1.13.8) Disappointed: eased in and out over the emote; head down, a slow shake, a sigh in the shoulders
+      emoteFx = null;
+      if (s.emote && s.emote.startsWith('posed:') && !s.moving && !s.dead) {
+        // (1.19.3) the posed emotes: eased in over a moment, held until they move
+        if (!poser) poser = makeEmotePoser({ root, byName, reachArm, bendBone, turnBone, handL, handR });
         posedAt += dt;
-        const T = 3.4, t = posedAt, env = Math.min(1, t / 0.45) * Math.min(1, Math.max(0, (T - t) / 0.5));
-        if (env > 0.001) {
-          root.updateMatrixWorld(true);
-          const L = clavL.getWorldPosition(new THREE.Vector3()), R = clavR.getWorldPosition(new THREE.Vector3());
-          const right = R.clone().sub(L).normalize(), up = new THREE.Vector3(0, 1, 0), fwd = up.clone().cross(right).normalize();
-          const sigh = Math.sin(Math.min(1, t / 1.6) * Math.PI) * 0.6; // one long sigh
-          const shake = t > 1.1 && t < 2.9 ? Math.sin((t - 1.1) * Math.PI * 2 * 0.9) * 0.14 : 0;
-          for (const [b, ang] of [[spine1, -0.10], [spine2, -0.16 - 0.06 * sigh], [neckB, -0.18], [headB, -0.34]]) if (b) bendBone(b, right, ang * env);
-          if (headB) bendBone(headB, up, shake * env);
-          if (clavL) bendBone(clavL, fwd, -0.12 * env * (0.6 + 0.4 * sigh));
-          if (clavR) bendBone(clavR, fwd, 0.12 * env * (0.6 + 0.4 * sigh));
-          root.updateMatrixWorld(true);
-        }
+        const env = Math.min(1, posedAt / 0.4);
+        emoteFx = poser.pose(s.emote.slice(6), posedAt, env * env * (3 - 2 * env), !!spec.female);
+        root.updateMatrixWorld(true);
       }
       if (anchors.idle || anchors.run) {
         // (0.97.2) how much she stands or runs (and nothing else moves her arms): the staff held her own way
@@ -1646,7 +1633,7 @@ function warp(keys, t) {
 /** Which model a hero wears (0.42): a rogue with a subclass becomes the ninja. */
 for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
   for (const g of ['m', 'f']) {
-    Object.defineProperty(RIGGED, `hero_keep_${c}_${g}`, { get: () => ({ ...RIGGED[`hero_${c}`], url: `models/keep_${c}_${g}.glb` }), enumerable: true, configurable: true });
+    Object.defineProperty(RIGGED, `hero_keep_${c}_${g}`, { get: () => ({ ...RIGGED[`hero_${c}`], url: `models/keep_${c}_${g}.glb`, female: g === 'f' }), enumerable: true, configurable: true });
   }
 }
 

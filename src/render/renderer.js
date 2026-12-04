@@ -2301,6 +2301,31 @@ export class Renderer {
     }
   }
 
+  /**
+   * (1.19.3) Crying, cartoon-style: from each eye a waterfall of tears arcs out and down to the floor, splashing where it
+   * lands. fx: { tears: [left eye, right eye] (world), right, fwd, s, ground } from the rig's posed emote.
+   */
+  tears(fx, dt) {
+    if (!fx || !fx.tears || !this.vfx) return;
+    this.tearAcc = (this.tearAcc || 0) + dt * 90;
+    const n = Math.floor(this.tearAcc);
+    if (n < 1) return;
+    this.tearAcc -= n;
+    for (let i = 0; i < Math.min(10, n); i++) {
+      fx.tears.forEach((e, k) => {
+        const side = k ? 1 : -1, sp = 1.5 * fx.s;
+        const vx = fx.right.x * side * sp + fx.fwd.x * 0.5 * fx.s, vz = fx.right.z * side * sp + fx.fwd.z * 0.5 * fx.s;
+        this.vfx.emit({ x: e.x, y: e.y, z: e.z, n: 1, always: true, smoke: true, color: 0x6ec4ff, color2: 0x2f86e8, size: 0.2 * fx.s, size1: 0.17 * fx.s, life: 0.62, vx, vz, vy: 1.1 * fx.s, grav: 9, spread: 0.02, alpha: 0.95, fadePow: 4, stretch: 2.5 });
+        if (i % 2 === 0) this.vfx.emit({ x: e.x, y: e.y, z: e.z, n: 1, always: true, frame: 8, color: 0xffffff, color2: 0xbfe8ff, size: 0.12 * fx.s, size1: 0.08 * fx.s, life: 0.55, vx, vz, vy: 1.1 * fx.s, grav: 9, spread: 0.02 });
+        if (Math.random() < 0.25) {
+          // where it lands: about an arm's length out to the side
+          const t = 0.55, gx = e.x + vx * t, gz = e.z + vz * t;
+          this.vfx.emit({ x: gx, y: (fx.ground || 0) + 0.06, z: gz, n: 3, always: true, smoke: true, color: 0x9ad8ff, color2: 0x3f95ee, size: 0.14 * fx.s, life: 0.4, up: 1.8, speed: 1.1, grav: 7, fadePow: 3 });
+        }
+      });
+    }
+  }
+
   /** (1.18) A small bubble over your own companion: a heart, a cheer, "look!", a potion, a gift. */
   petReact(kind, key = 'me') {
     const v = this.petViews && this.petViews.get(key);
@@ -4067,6 +4092,7 @@ export class Renderer {
       an.move = null;
       h.rig.update(dt, { dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
         ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9)
+      this.tears(h.rig.emoteFx, dt); // (1.19.3) crying: two waterfalls
       g.rotation.z = 0;
       if (sera) {
         // (0.93) gliding: leaning into it, robes trailing (the idle plays on underneath)
@@ -5839,6 +5865,7 @@ export class Renderer {
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle;
         v.model.rig.update(dt, { dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
+        this.tears(v.model.rig.emoteFx, dt); // (1.19.3)
       } else if (a.dead) {
         g.rotation.x = -Math.PI / 2 + 0.15;
         g.position.set(x, 0.3, z);

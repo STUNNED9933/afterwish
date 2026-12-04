@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Emotes that hold, and say more (1.19.3)
+
+- **Every emote now holds until you move**, so others actually see it. Most are now posed by hand on every hero, man or woman, in every look.
+- **Wave:** the whole arm stretched up and out, the hand straight and swinging, the body leaning away from it. **Bow:** bows and stays bowed. **Yes:** a raised fist held out in front (a thumbs-up, as near as these hands allow), nodding. **No:** forearms crossed in an X, shaking the head.
+- **Laugh:** a man throws his head back with his hands on his belly, then doubles over slapping his knee; a woman covers her mouth with one hand, the other across her waist, her shoulders shaking.
+- **Clap:** elbows in at the sides, only the forearms moving, and the hands really meet.
+- **Dance:** press it again while dancing for the next of three dances: the old one, a disco point, and an arms-up groove.
+- **New: Angry** (leaning in, one fist out and shaking, the other clenched at the side) in place of Sit, which will come back as something you do at a bench or a seat. **Show off** is now **Proud**: hands on hips, chest and chin up.
+- **Cry:** down on the floor (on her knees; him cross-legged), fists to the eyes, two waterfalls of tears pouring out to the sides. **Disappointed:** shoulders dropped, a hand to the forehead, a slow shake of the head. On the open wheel, it is the **-** key.
+
 ### Standing still, naturally (1.19.2)
 
 - **A new idle for every hero**, in every look: base class, all eight subclasses and all eight bossing forms. Heroes now stand planted on both feet and breathe. The old idle swayed the legs under a still torso, and on the Sharpshooter it crossed her legs.

@@ -8606,4 +8606,25 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.killEnemy(w.spawnEnemy('grunt', { x: p.x + 3, z: p.z, level: 100 }), 'test');
   check('Bonds (1.18): with no companion out, no bond', JSON.stringify(p.bonds) === before);
 }
+{
+  // (1.19.3) Emotes hold until you move; Dance again for the next dance; Angry and Proud in, Sit out
+  const EM = await import('../src/sim/emotes.js');
+  const w = new World({ seed: 91, mode: 'explore', cls: 'archer' });
+  for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
+  w.command({ type: 'emote', id: 'wave' });
+  for (let i = 0; i < 30 * 8; i++) w.step(CONFIG.TICK);
+  const held = w.player.emote && w.player.emote.id === 'wave';
+  w.command({ type: 'emote', id: 'dance' }); w.step(CONFIG.TICK);
+  const d1 = w.player.emote && w.player.emote.id;
+  w.command({ type: 'emote', id: 'dance' }); w.step(CONFIG.TICK);
+  const d2 = w.player.emote && w.player.emote.id;
+  w.command({ type: 'emote', id: 'dance' }); w.step(CONFIG.TICK);
+  const d3 = w.player.emote && w.player.emote.id;
+  w.command({ type: 'emote', id: 'dance' }); w.step(CONFIG.TICK);
+  const d4 = w.player.emote && w.player.emote.id;
+  check('Emotes (1.19.3): a wave holds until you move (8 s on)', held);
+  check('Emotes (1.19.3): Dance, pressed again while dancing, goes through three dances', d1 === 'dance' && d2 === 'dance2' && d3 === 'dance3' && d4 === 'dance', [d1, d2, d3, d4].join(' '));
+  const ids = EM.WHEEL_EMOTES.map((e) => e.id);
+  check('Emotes (1.19.3): Angry and Proud on the wheel, Sit and Show off gone, Disappointed on -', ids.includes('angry') && ids.includes('proud') && !ids.includes('sit') && !ids.includes('swagger') && EM.WHEEL_EMOTES.find((e) => e.key === '-').id === 'sigh' && ids.length === 11, ids.join(' '));
+}
 process.exit(failed ? 1 : 0);

@@ -4,27 +4,36 @@
 // everyone's from the start; the rest are earned, one for each boss, by beating it on Nightmare (world.js).
 // Everyone near sees both: they are fields on the hero (p.emote, p.sticker), carried like the rest of them.
 
-/** clip: the animation on the hero's model; once: plays through and ends (len seconds); then: a loop after it. */
+/**
+ * clip: the animation on the hero's model, or 'posed:<id>' for one posed in code (render/emotepose.js, 1.19.3).
+ * Every emote now holds until the hero moves or acts (1.19.3: a wave or a nod was over before anyone saw it).
+ * next: pressing it again while it plays moves on to this one (the dances). hidden: not on the wheel of its own.
+ * key: its key on the open wheel, past 1 to 9 and 0.
+ */
 export const EMOTES = [
-  { id: 'wave', name: 'Wave', clip: 'greet_02', once: true, len: 2.4 },
-  { id: 'bow', name: 'Bow', clip: 'bow', once: true, len: 2.4 },
-  { id: 'nod', name: 'Yes', clip: 'ual_Yes', once: true, len: 1.8 },
-  { id: 'no', name: 'No', clip: 'ual_Idle_No_Loop', once: true, len: 2.4 },
-  { id: 'laugh', name: 'Laugh', clip: 'laugh_01', once: true, len: 2.8 },
-  { id: 'clap', name: 'Clap', clip: 'clap' },
-  { id: 'dance', name: 'Dance', clip: 'ual_Dance_Loop' },
-  { id: 'sit', name: 'Sit', clip: 'ual_Sitting_Enter', then: 'ual_Sitting_Idle_Loop', thenAt: 1.3 },
-  { id: 'swagger', name: 'Show off', clip: 'swagger', once: true, len: 3.2 },
-  { id: 'sob', name: 'Cry', clip: 'sob', once: true, len: 3.4 },
-  { id: 'sigh', name: 'Disappointed', clip: 'disappointed', once: true, len: 3.4 }, // (1.13.8) posed by the rig itself (head down, a slow shake, shoulders slumping)
+  { id: 'wave', name: 'Wave', clip: 'posed:wave' },
+  { id: 'bow', name: 'Bow', clip: 'posed:bow' },
+  { id: 'nod', name: 'Yes', clip: 'posed:nod' },
+  { id: 'no', name: 'No', clip: 'posed:no' },
+  { id: 'laugh', name: 'Laugh', clip: 'posed:laugh' },
+  { id: 'clap', name: 'Clap', clip: 'posed:clap' },
+  { id: 'dance', name: 'Dance', clip: 'ual_Dance_Loop', next: 'dance2' },
+  { id: 'angry', name: 'Angry', clip: 'posed:angry' },
+  { id: 'proud', name: 'Proud', clip: 'posed:proud' },
+  { id: 'sob', name: 'Cry', clip: 'posed:sob' },
+  { id: 'sigh', name: 'Disappointed', clip: 'posed:sigh', key: '-' },
+  { id: 'dance2', name: 'Dance', clip: 'posed:dance2', hidden: true, next: 'dance3' },
+  { id: 'dance3', name: 'Dance', clip: 'posed:dance3', hidden: true, next: 'dance' },
 ];
 export const EMOTE_BY_ID = Object.fromEntries(EMOTES.map((e) => [e.id, e]));
-/** The clips every hero model needs for these (rigged.js lends them to any model that lacks them). */
+/** (1.19.3) the emotes on the wheel, in order */
+export const WHEEL_EMOTES = EMOTES.filter((e) => !e.hidden);
 /** (1.13.8) posed in code by the rig (rigged.js), not a clip */
-export const POSED_EMOTES = new Set(['disappointed']);
-export const EMOTE_CLIPS = [...new Set(EMOTES.flatMap((e) => [e.clip, e.then].filter(Boolean)).concat(['ual_Sitting_Exit']))].filter((c) => !POSED_EMOTES.has(c));
+export const POSED_EMOTES = new Set(EMOTES.filter((e) => e.clip.startsWith('posed:')).map((e) => e.clip));
+/** The clips every hero model needs for these (rigged.js lends them to any model that lacks them). */
+export const EMOTE_CLIPS = [...new Set(EMOTES.flatMap((e) => [e.clip, e.then].filter(Boolean)))].filter((c) => !POSED_EMOTES.has(c));
 /** (1.13.8) emotes played a little quicker, with more snap (the clips were slow and soft) */
-export const EMOTE_SPEED = { greet_02: 1.25, bow: 1.15, ual_Yes: 1.3, ual_Idle_No_Loop: 1.3, laugh_01: 1.2, clap: 1.25, ual_Dance_Loop: 1.15, swagger: 1.15, sob: 1.1 };
+export const EMOTE_SPEED = { ual_Dance_Loop: 1.15 };
 
 export const STICKER_TIME = 3.2; // seconds over your head
 export const STICKER_GAP = 1.5; // seconds before you can send another (nobody likes a wall of them)

@@ -624,7 +624,9 @@ export class Hud {
       // (1.14) a bossing form: its name and how long it has left over the bar; the Gale (Windrunner) on R
       const F = p.form;
       const bar = $('form-bar') || (() => {
-        const b = document.createElement('div'); b.id = 'form-bar'; b.innerHTML = '<b></b><i><span></span></i>'; $('abilities').prepend(b);
+        // (1.23) a crest, not a thin bar: a dial in the form's colour that drains round, the seconds left big in its middle,
+        // the form's name beside it; the last three seconds it beats
+        const b = document.createElement('div'); b.id = 'form-bar'; b.innerHTML = '<div class="fc-dial"></div><em></em><b></b>'; $('abilities').prepend(b);
         // (1.16) hover the form's name: what the form is and what each of its skills does
         b.addEventListener('mouseenter', () => {
           const f = this.lastWorld && this.lastWorld.player.form && FORMS[this.lastWorld.player.form.id];
@@ -642,8 +644,10 @@ export class Hud {
       if (F) {
         const name = (FORMS[F.id] && FORMS[F.id].name) || '';
         const fin = F.dur === Infinity || !(F.dur > 0);
-        bar.querySelector('b').textContent = fin ? `${name} · while Crimson Oath burns` : `${name} · ${Math.ceil(Math.max(0, F.t))}s`;
-        bar.querySelector('span').style.width = fin ? '100%' : `${Math.max(0, Math.min(1, F.t / F.dur)) * 100}%`;
+        bar.querySelector('b').textContent = fin ? `${name} · while Crimson Oath burns` : name;
+        bar.querySelector('em').textContent = fin ? '∞' : `${Math.ceil(Math.max(0, F.t))}`;
+        bar.style.setProperty('--k', fin ? 1 : Math.max(0, Math.min(1, F.t / F.dur)).toFixed(3));
+        bar.classList.toggle('ending', !fin && F.t < 3);
       }
       const r = this.slots.r && this.slots.r.el;
       if (r) {

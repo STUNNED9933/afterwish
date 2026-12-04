@@ -198,6 +198,13 @@ body.slowmo #slowtint { opacity: 1; }
 .float.hurt { color: var(--danger); font-size: 22px; }
 .float.heal { color: var(--life); }
 .float.dot { color: #ff9aa2; font-size: 14px; }
+/* (1.23) burns: fire numbers that grow with the burn, the last tier roaring white-gold */
+.float.burn { color: #ffb040; text-shadow: 0 0 6px #ff4a08, 0 1px 2px #000; font-weight: 800; }
+.float.burn1 { font-size: 15px; }
+.float.burn2 { font-size: 18px; }
+.float.burn3 { font-size: 22px; color: #ffc860; }
+.float.burn4 { font-size: 26px; color: #ffd880; text-shadow: 0 0 10px #ff6a10, 0 0 3px #ff2a00, 0 1px 2px #000; }
+.float.burn.blaze { font-size: 30px; color: #fff4c8; text-shadow: 0 0 14px #ffb020, 0 0 4px #ff4a00, 0 1px 2px #000; }
 .float.far { color: #ffe27a; text-shadow: 0 0 10px rgba(255, 200, 80, 0.8), 0 2px 3px #000; }
 .float.crit.mark { font-size: 34px; color: #d7b8ff; text-shadow: 0 0 16px #7a3cff, 0 2px 3px #000; }
 .float.word.mark { color: #c9a2ff; font-size: 22px; }
@@ -2412,17 +2419,28 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 #hud-buttons .hud-btn kbd { font-size: 10px; }
 .cm-check { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted, #aab); }
 /* (1.14) bossing forms: the timer over the skill bar, the bar's own colour, the Gale filling R */
-#form-bar { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); min-width: 220px; text-align: center; pointer-events: auto; cursor: help; }
-#form-bar b { display: block; font: 600 12px/1.2 var(--ui-font, system-ui); letter-spacing: 0.06em; color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px var(--form-c, #fff); margin-bottom: 3px; }
-#form-bar i { display: block; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); }
-#form-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--form-c2, #888), var(--form-c, #fff)); transition: width 0.1s linear; }
+#form-bar { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; pointer-events: auto; cursor: help; padding: 4px 16px 4px 4px; border-radius: 40px;
+  background: radial-gradient(ellipse at 30% 50%, color-mix(in srgb, var(--form-c2) 45%, transparent), rgba(8, 8, 14, 0.72) 70%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--form-c) 45%, transparent), 0 0 18px -4px var(--form-c); }
+#form-bar.hidden { display: none; }
+/* (1.23) the dial: a ring in the form's colour draining round (conic), the seconds left in the middle */
+#form-bar .fc-dial { position: relative; width: 52px; height: 52px; border-radius: 50%; flex: none;
+  background: conic-gradient(from 0deg, var(--form-c) 0, var(--form-c2) calc(var(--k) * 1turn), rgba(255, 255, 255, 0.08) calc(var(--k) * 1turn));
+  -webkit-mask: radial-gradient(circle, transparent 0 17px, #000 18px); mask: radial-gradient(circle, transparent 0 17px, #000 18px);
+  filter: drop-shadow(0 0 6px var(--form-c)); }
+#form-bar { --k: 1; }
+#form-bar em { position: absolute; left: 4px; top: 4px; width: 52px; height: 52px; display: grid; place-items: center; font: 700 21px/1 var(--ui-font, system-ui); font-style: normal; color: #fff;
+  text-shadow: 0 0 8px var(--form-c), 0 1px 2px #000; pointer-events: none; }
+#form-bar b { display: block; font: 700 14px/1.2 var(--ui-font, system-ui); letter-spacing: 0.1em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 3px #000, 0 0 10px var(--form-c); white-space: nowrap; }
+#form-bar.ending .fc-dial, #form-bar.ending em { animation: fc-beat 0.45s ease-in-out infinite; }
+#form-bar.ending { box-shadow: 0 0 0 1px #fff, 0 0 24px -2px var(--form-c); }
+@keyframes fc-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 #abilities { --form-c: #fff; --form-c2: #888; }
 #abilities[data-form='berserker'] { --form-c: #ff4a3a; --form-c2: #6a0810; }
 #abilities[data-form='bulwark'] { --form-c: #ffe08a; --form-c2: #b07a20; }
 #abilities[data-form='sharpshooter'] { --form-c: #ffc23a; --form-c2: #ff6a10; }
 #abilities[data-form='windrunner'] { --form-c: #c8ffe8; --form-c2: #40c890; }
 #abilities[data-form='assassin'] { --form-c: #d080ff; --form-c2: #ff2a5a; }
-#abilities[data-form='shadowdancer'] { --form-c: #d8e4ff; --form-c2: #5a4adf; }
+#abilities[data-form='shadowdancer'] { --form-c: #ff4a5a; --form-c2: #4a0818; } /* (1.23) the Umbral's crimson */
 #abilities[data-form='pyromancer'] { --form-c: #ffb040; --form-c2: #ff2a08; }
 #abilities[data-form='frostbinder'] { --form-c: #eaffff; --form-c2: #5ab8ff; }
 #abilities.formed .slot { box-shadow: 0 0 0 1px var(--form-c), 0 0 12px -2px var(--form-c); }

@@ -121,13 +121,17 @@ export const FORMS = {
     },
   },
   shadowdancer: {
-    name: 'Umbral', look: 'form_shadowdancer', dur: 10,
-    // (1.16.11) no more hunting shadows (three more bodies to draw and move): their kunai simply come out of the dark
-    // onto the nearest enemies, as the Stormborne's arrows fall
-    blurb: 'Out of the Verdict she stays half in the shadow: kunai by the handful, every shadow throws with her, and with every Kunai Storm the dark itself drives kunai into the three enemies nearest her.',
+    name: 'Umbral', look: 'form_shadowdancer', dur: 10, weapon: 'katana',
+    // (1.23) out of the Verdict he lands with a katana, not a handful of kunai: one straight cut that every shadow makes
+    // with him, shadows called behind the enemies nearest him, and a blink that sharpens the next cut
+    blurb: 'Out of the Verdict he lands with a katana drawn: Shadow Cut is one straight blow worth five kunai, and every shadow cuts with him; Gathering Dark calls a shadow behind each of the three enemies nearest you; Umbral Blink takes you there in an instant, and your next skill strikes twice as hard.',
     kit: {
-      q: { key: 'Q', name: 'Kunai Storm', type: 'fan', icon: 'kunai_storm', fx: 'kunaistorm', unlock: 1, cd: 1.6, range: 16, count: 5, spread: 0.55, speed: 40, radius: 0.55, seek: 8, shadows: true, kunai: true, strikes: 3, dmg: ad(0.6, 7, 2.5),
-        desc: 'Throw 5 starglass kunai in a narrow fan toward the enemy nearest your cursor; every shadow throws 5 too, and out of the dark a hand of kunai strikes each of the 3 enemies nearest you in range.' },
+      q: { key: 'Q', name: 'Shadow Cut', type: 'umbralcut', icon: 'shadowstrike', fx: 'umbralcut', unlock: 1, cd: 1.6, range: 9, width: 2.4, seek: 8, shadows: true, dmg: ad(3.0, 35, 12.5), // five of the Kunai Storm's kunai, in one blow
+        desc: 'A quick straight cut 9 m ahead toward the enemy nearest your cursor, worth five kunai; every shadow of yours makes the same cut at the same enemy (60%).' },
+      w: { key: 'W', name: 'Gathering Dark', type: 'umbralshadows', icon: 'cast_shadow', fx: 'umbralshadows', unlock: 2, cd: 7, range: 18, count: 3, behind: 1.3, dmg: () => 0,
+        desc: 'Call up to three shadows out of the dark, each just behind one of the three enemies nearest you (18 m), facing it. They stay as your shadows do and copy your cuts; they cannot be traded places with.' },
+      e: { key: 'E', name: 'Umbral Blink', type: 'blinkTo', icon: 'nightstep', fx: 'umbralblink', unlock: 3, cd: 4, range: 9, minRange: 1.5, empower: 1, dmg: () => 0,
+        desc: 'Blink to your cursor in an instant (up to 9 m), and your next skill deals 100% more.' },
       r: { key: 'R', name: 'Eclipse', type: 'nova2', icon: 'eclipse', fx: 'eclipse', unlock: 6, cd: 1, radius: 5.5, finale: true, fromShadows: true, dmg: ad(4.2, 60, 15),
         desc: 'You and every shadow burst at once, hitting everything within 5.5 m of each. Ends the Umbral.' },
     },
@@ -154,7 +158,7 @@ export const FORMS = {
     // (1.16.13) her guard is on Space (in place of the parry), and every blow she lands fills Whiteout (R)
     guard: { stance: 1.5, cd: 4, radius: 5, frost: 3, gap: 0.25, dmg: ad(4.2, 50, 15), name: 'Moonlit Riposte',
       desc: 'On Space, in place of the parry: take a guard for 1.5 seconds. Every blow that meets it, red ones that cannot be parried too, does you no harm and is answered by a freezing counter-slash round you (5 m, 3 Hoarfrost), and starts the guard over; shots that meet it fly back. 4 second cooldown.' },
-    whiteout: { max: 100, basic: 5, skill: 10, rate: 25, slashes: 16, gap: 0.28, reach: 30, len: 18, width: 3, lead: 0.35 }, // (1.16.17) quicker, more, longer: Iai cuts through
+    whiteout: { max: 100, basic: 5, skill: 10, rate: 25, slashes: 16, gap: 0.28, reach: 16, len: 18, width: 3, lead: 0.35 }, // (1.16.17) quicker, more, longer: Iai cuts through; (1.23) reach: from where she began, not from each cut's end
     blurb: 'Winter in the hand: a sword of ice, a dance of slashes that reach far, ice doubles that dance with you, a guard on Space that answers every blow (red ones too), and when Whiteout is full, sixteen drawing cuts through everything in their way to end it.',
     kit: {
       q: { key: 'Q', name: 'Rime Slash', type: 'combo', icon: 'rime_slash', unlock: 1, cd: 3, step: 0.3, reset: 2, frost: 1, deflect: true,
@@ -216,6 +220,7 @@ export const formMethods = {
   leaveForm(why = 'time') {
     const p = this.player;
     if (!p.form) return;
+    p.empowerNext = 0; // (1.23) an Umbral Blink's edge goes with the form
     if (p.form.id === 'assassin' && !p.harvested && why !== 'respec') this.reapHarvest(); // (1.16.10) it comes by itself as the Reaper ends
     p.harvested = false;
     const F = FORMS[p.form.id];
@@ -716,8 +721,57 @@ export const formMethods = {
   castKit2(def, slot, x, z, c) {
     const p = this.player;
     const m = this.mods;
-    const { a, range, dmg } = c;
+    const { a, range } = c;
+    let dmg = c.dmg;
+    if (p.empowerNext > 0 && !def.empower && !this.recasting) {
+      // (1.23) Umbral Blink: the next skill strikes harder (and only the next)
+      if (typeof dmg === 'number') dmg *= 1 + p.empowerNext;
+      p.empowerNext = 0;
+      this.emit('empowerSpent', { x: p.x, z: p.z });
+    }
     switch (def.type) {
+      case 'umbralcut': {
+        // (1.23) one straight cut toward the enemy nearest the cursor; every shadow of yours cuts at it too
+        const seek = def.seek ? this.enemyNear(x, z, def.seek, range + 2) : null;
+        const ta = seek ? dAtan2(seek.z - p.z, seek.x - p.x) : a;
+        p.facing = ta;
+        p.castLock = 0.14;
+        const from = [{ x: p.x, z: p.z, self: true }];
+        if (def.shadows) for (const sh of this.shadows) if (sh.pid === this.cur.pid) { from.push(sh); sh.throwT = 0.3; sh.cut = true; }
+        for (const f of from) {
+          const fa = f.self ? ta : seek ? dAtan2(seek.z - f.z, seek.x - f.x) : ta;
+          if (!f.self) f.facing = fa;
+          const cs = dCos(fa), sn = dSin(fa);
+          for (const e of this.enemies) {
+            if (e.dead || e.state === 'spawn') continue;
+            const rx = e.x - f.x, rz = e.z - f.z;
+            const along = rx * cs + rz * sn;
+            if (along < -e.radius || along > range + e.radius) continue;
+            if (Math.abs(rz * cs - rx * sn) > def.width / 2 + e.radius) continue;
+            this.applyHit2(e, f.self ? dmg : dmg * 0.6, slot, def, e.x, e.z);
+          }
+          this.emit('cast', { slot, fx: def.fx, x: f.x, z: f.z, dir: fa, range, width: def.width, echo: !f.self || undefined, shade: !f.self ? f.id : undefined });
+        }
+        return true;
+      }
+      case 'umbralshadows': {
+        // (1.23) a shadow behind each of the nearest enemies, facing it (not to be traded places with)
+        const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= range + e.radius)
+          .sort((u, v) => dist(u.x, u.z, p.x, p.z) - dist(v.x, v.z, p.x, p.z)).slice(0, def.count);
+        p.castLock = 0.12;
+        if (!near.length) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        const pts = [];
+        near.forEach((e, i) => {
+          const ea = dAtan2(e.z - p.z, e.x - p.x);
+          const at = this.clampToArena(e.x + dCos(ea) * (e.radius + def.behind), e.z + dSin(ea) * (e.radius + def.behind), 0.5);
+          this.addShadow(`umbral${i}`, at.x, at.z, dAtan2(e.z - at.z, e.x - at.x));
+          const sh = this.shadows[this.shadows.length - 1];
+          sh.umbral = true;
+          pts.push([Math.round(at.x * 10) / 10, Math.round(at.z * 10) / 10]);
+        });
+        this.emit('cast', { slot, fx: def.fx, x: p.x, z: p.z, pts, noMove: true });
+        return true;
+      }
       case 'arc': {
         p.facing = a;
         p.castLock = 0.18;
@@ -819,6 +873,7 @@ export const formMethods = {
             }
           }
         }
+        if (def.empower) p.empowerNext = def.empower; // (1.23) Umbral Blink: the next skill strikes harder
         this.emit('cast', { slot, fx: def.fx || 'blink', x: fx, z: fz, ex: to.x, ez: to.z, dir: a, noMove: true });
         return true;
       }
@@ -834,7 +889,10 @@ export const formMethods = {
         const F = p.form, W = FORMS.frostbinder.whiteout;
         if (!F || (F.meter || 0) < W.max) { this.emit('whiteoutEmpty', { x: p.x, z: p.z, meter: Math.floor(F ? F.meter || 0 : 0) }); p.cd[slot] = 0; return true; }
         F.meter = 0;
-        p.whiteout = { n: 0, max: W.slashes, next: 0.15, dmg };
+        // (1.23) it stays where she began: every cut is at an enemy within reach of that spot (not of the last cut's end,
+        // which walked her across the map while farming), the enemy she was fighting first, and she comes back to it
+        const focus = this.enemyNear(x, z, 6, W.reach) || this.enemyNear(p.x, p.z, W.reach, W.reach);
+        p.whiteout = { n: 0, max: W.slashes, next: 0.15, dmg, ox: p.x, oz: p.z, focus: focus ? focus.id : null };
         p.hideT = Math.max(p.hideT || 0, 0.4);
         p.guardT = 0;
         p.guard = null;
@@ -1288,17 +1346,19 @@ export const formMethods = {
     if (v.next > 0) return;
     if (v.n >= v.max || p.dead) return this.endWhiteout();
     v.next = W.gap;
-    const live = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= W.reach + e.radius);
+    const ox = v.ox ?? p.x, oz = v.oz ?? p.z;
+    const live = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, ox, oz) <= W.reach + e.radius);
     if (!live.length) {
       v.idle = (v.idle || 0) + W.gap;
       if (v.idle >= 1) return this.endWhiteout();
       return;
     }
     v.idle = 0;
-    // bosses first; otherwise the one whose cut runs through the most
+    // bosses first; then the enemy she was fighting (1.23); otherwise the one whose cut runs through the most
     const bosses = live.filter((e) => e.def.boss);
+    const focus = live.filter((e) => e.id === v.focus);
     let pick = null;
-    for (const t of bosses.length ? bosses : live) {
+    for (const t of bosses.length ? bosses : focus.length ? focus : live) {
       const l = this.whiteoutLine(t, W, v.lastId, v.lastA);
       if (l && (!pick || l.n > pick.l.n || (l.n === pick.l.n && t.id !== v.lastId && pick.t.id === v.lastId))) pick = { t, l };
     }
@@ -1328,7 +1388,15 @@ export const formMethods = {
   },
   endWhiteout() {
     const p = this.player;
+    const v = p.whiteout;
     p.whiteout = null;
+    if (v && v.ox != null && !p.dead && dist(p.x, p.z, v.ox, v.oz) > 1) {
+      // (1.23) back out of the snow where she went in
+      const to = this.clampToArena(v.ox, v.oz, p.radius);
+      this.emit('cast', { slot: 'r', fx: 'rimestep', x: p.x, z: p.z, ex: to.x, ez: to.z, noMove: true });
+      p.x = p.px = to.x;
+      p.z = p.pz = to.z;
+    }
     p.hideT = 0.35;
     p.castLock = 0;
     if (p.form) this.leaveForm('finale');

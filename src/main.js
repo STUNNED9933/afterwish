@@ -469,6 +469,7 @@ function start(hot = {}) {
     const how = settings.dmgNumbers || 'fewer';
     if (how === 'off') return false;
     if (how === 'crits') return !!ev.crit && !ev.dot;
+    if (ev.burn != null && !ev.ally) return true; // (1.23) your burns always show: they are most of a Pyromancer's damage on a boss
     bigHit = Math.max(ev.amount || 0, bigHit * 0.995);
     if (how === 'all' || !fightNow()) return true;
     if (ev.dot) return false;
@@ -6402,7 +6403,9 @@ function start(hot = {}) {
         if (ev.who === 'enemy') {
           if (!ev.dot && !ev.ally && !ev.troop && settings.showCombo !== false) comboHit(false); // (1.14) the combo counter
           if (!ev.dot) sfx.hit(ev.crit);
-          if (showNumber(ev)) hud.float(renderer, ev.x, 2.3, ev.z, shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot ? 'dot' : '') + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : ''));
+          // (1.23) a burn's tick: a fire number, bigger and hotter the fuller the burn (tiers 1 to 4, 'blaze' at the cap)
+          const burnCls = ev.burn != null ? ` burn burn${1 + Math.min(3, Math.floor(ev.burn * 4))}${ev.burn >= 0.999 ? ' blaze' : ''}` : '';
+          if (showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : ''));
         } else {
           sfx.hurt();
           hud.float(renderer, ev.x, 2.6, ev.z, '-' + shortNum(ev.amount), 'hurt');

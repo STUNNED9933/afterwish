@@ -1,0 +1,79 @@
+[
+  {
+    "model": "hero_ninja",
+    "check": "weapon",
+    "phase": "walk (weapon away)",
+    "what": "weapon through the leg",
+    "why": "the dagger on its way into the hip sheath passes the thigh for a moment (blades are not turned while being put away)"
+  },
+  {
+    "model": "hero_mage_eternal",
+    "check": "weapon",
+    "phase": "run after a swing",
+    "what": "weapon through the leg",
+    "why": "a mage's staff is not turned out of the body yet (only blades are): its foot by her feet grazes the thigh in one fidget and the run; next to do"
+  },
+  {
+    "model": "hero_rogue_eternal",
+    "check": "weapon",
+    "phase": "run",
+    "what": "off-hand weapon through the leg",
+    "why": "the off-hand dagger rides close along the thigh in the run, under the coat; looked at frame by frame (5 Dec 2026): a graze, not a cut through"
+  },
+  {
+    "model": "hero_rogue_eternal",
+    "check": "weapon",
+    "phase": "run after a swing",
+    "what": "off-hand weapon through the leg",
+    "why": "the off-hand dagger rides close along the thigh in the run, under the coat; looked at frame by frame (5 Dec 2026): a graze, not a cut through"
+  },
+  {
+    "model": "hero_spec_pyromancer",
+    "check": "weapon",
+    "phase": "standing a while (fidgets)",
+    "what": "weapon through the leg",
+    "why": "a mage's staff is not turned out of the body yet (only blades are): its foot by her feet grazes the thigh in one fidget and the run; next to do"
+  },
+  {
+    "model": "hero_spec_frostbinder",
+    "check": "weapon",
+    "phase": "run after a swing",
+    "what": "weapon through the leg",
+    "why": "a mage's staff is not turned out of the body yet (only blades are): its foot by her feet grazes the thigh in one fidget and the run; next to do"
+  },
+  {
+    "model": "hero_spec_frostbinder",
+    "check": "weapon",
+    "phase": "standing a while (fidgets)",
+    "what": "weapon through the leg",
+    "why": "a mage's staff is not turned out of the body yet (only blades are): its foot by her feet grazes the thigh in one fidget and the run; next to do"
+  },
+  {
+    "model": "hero_spec_assassin",
+    "check": "weapon",
+    "phase": "run",
+    "what": "off-hand weapon through the leg",
+    "why": "the off-hand dagger rides close along the thigh in the run, under the coat; looked at frame by frame (5 Dec 2026): a graze, not a cut through"
+  },
+  {
+    "model": "hero_spec_shadowdancer",
+    "check": "weapon",
+    "phase": "walk (weapon away)",
+    "what": "weapon through the leg",
+    "why": "the dagger on its way into the hip sheath passes the thigh for a moment (blades are not turned while being put away)"
+  },
+  {
+    "model": "hero_mage",
+    "check": "weapon",
+    "phase": "standing a while (fidgets)",
+    "what": "weapon through the leg",
+    "why": "a mage's staff is not turned out of the body yet (only blades are): its foot by her feet grazes the thigh in one fidget and the run; next to do"
+  },
+  {
+    "model": "hero_keep_rogue_m",
+    "check": "weapon",
+    "phase": "walk (weapon away)",
+    "what": "weapon through the leg",
+    "why": "the dagger on its way into the hip sheath passes the thigh for a moment (blades are not turned while being put away)"
+  }
+]

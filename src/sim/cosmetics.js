@@ -38,7 +38,7 @@ const CAELUM_BOSSES = ['ianitor', 'arbiter', 'desiderium', 'fiat']; // (endgame.
 export const SPEC_LOOKS = {
   assassin: { id: 'u', base: 'Original (masked)', name: 'Unmasked', note: 'Your subclass\'s own look, face showing', how: 'Beat The Seneschal on Nightmare', ok: nmBeaten('seneschal') },
   shadowdancer: { id: 'u', base: 'Original (masked)', name: 'Unmasked', note: 'Your subclass\'s own look, face showing', how: 'Beat Vesper on Nightmare', ok: nmBeaten('vesper') },
-  berserker: { id: 'u', base: 'Original (young)', name: 'Grown', note: 'The Berserker grown: the man the youth becomes, with a bossing form of his own', how: "Defeat all four of Caelum's Granted", ok: (p) => CAELUM_BOSSES.every((b) => ((p.bossKills || {})[b] || 0) > 0) },
+  // (1.23) the Berserker's Grown look is benched (the grown man and his form were too much trouble): the boy only
 };
 /** Has this hero earned their subclass's own look? */
 export const specLookOk = (p) => {

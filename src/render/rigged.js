@@ -11,6 +11,7 @@ import { addRim } from './environment.js';
 import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
+import { bodyOf, depthAll, depthIn, axisPoint, nextFrame, clearing } from './bodyvol.js'; // (1.23)
 
 /**
  * What each model is and how its clips map to what the character is doing.
@@ -34,11 +35,12 @@ const HOP = {
  * the same way: these are the little somethings it does standing a while (clip, seconds, weapon put away meanwhile).
  * A model can still set its own (fidgets), as the Reaper's and the Frostblade's do.
  */
-const SWORD = { clip: 'idl_Sword_Idle', t: 3.4 }, YES = { clip: 'idl_Yes', t: 2.4 }, FOLD = { clip: 'idl_Idle_FoldArms_Loop', t: 4.5, stow: true };
+const SWORD = { clip: 'idl_Sword_Idle', t: 3.4 }, YES = { clip: 'idl_Yes', t: 2.4 };
 const SPELL = { clip: 'idl_Spell_Simple_Idle_Loop', t: 3.6 }, HIP = { clip: 'idle', t: 5 }; // HIP: the Archer's own weight-on-one-leg stance
+// (1.23) the folded arms are gone from the heroes: on our bodies the forearms sank into the chest
 export const IDLE_SETS = {
-  m: { warrior: [SWORD, YES, FOLD], rogue: [SWORD, FOLD, YES], archer: [FOLD, YES], mage: [SPELL, YES, FOLD] },
-  f: { warrior: [SWORD, YES, FOLD], rogue: [SWORD, FOLD, YES], archer: [HIP, FOLD, YES], mage: [SPELL, YES] },
+  m: { warrior: [SWORD, YES], rogue: [SWORD, YES], archer: [YES], mage: [SPELL, YES] },
+  f: { warrior: [SWORD, YES], rogue: [SWORD, YES], archer: [HIP, YES], mage: [SPELL, YES] },
 };
 /** A model's man or woman ('m' or 'f'). */
 export const genderOf = (spec) => (spec && (spec.gender === 'f' || spec.female) ? 'f' : 'm');
@@ -62,9 +64,10 @@ export const RIGGED = {
     // so). Worked out against the walk, frame by frame (tools/gait/README.md): it clears the body by as much
     // as the hand itself does.
     walkCarry: { main: [0.8, -0.6, 0.05], w: 0.8 },
-    // (0.97) walking, the sword goes into a scabbard on his left hip (at: where the grip sits, metres from
-    // the bone in the bind pose, model space +X forward +Y up +Z his right; dir: the blade, hilt up front)
-    stow: { main: { bone: 'Pelvis', at: [0.12, 0.04, -0.23], dir: [-0.72, -0.67, -0.14], hang: true, slide: 0.42 }, sheath: true, time: 0.85 },
+    // (1.23) walking, the sword goes across his back, its hilt over his right shoulder (as the Archer slings her bow): no
+    // scabbard, and the hand reaches up and back over the shoulder for it, never across the body (at: where the grip
+    // sits, metres from the bone in the bind pose, model space +X forward +Y up +Z his right; dir: the blade)
+    stow: { main: { bone: 'Spine02', at: [-0.24, 0.16, 0.13], dir: [-0.32, -0.8, -0.5], flat: [-1, 0, 0], reach: { bone: 'R_Upperarm', at: [-0.12, 0.24, 0.04] } }, time: 0.75 },
     // (1.19.2) a calm, planted idle (UAL Idle_Loop, CC0, retargeted): Tripo's own swayed the legs under a still torso.
     // Standing a while, now and then a little something (fidgets: clip, seconds, weapon put away while it plays)
     idle: 'idl_Idle_Loop',
@@ -205,7 +208,10 @@ export const RIGGED = {
   get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter.glb' }; },
   get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner.glb' }; },
   get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v3.glb', gender: 'm', run: 'rog_run', death: 'rog_death', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
-  get hero_form_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/form_shadowdancer_v3.glb', gender: 'm' }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
+  // (1.23) the Umbral: a hooded shadow ninja with a katana, on the sword's clips (one blade, as the Reaper holds his
+  // scythe); Shadow Cut is a quick straight lunge (form_shadowdancer_v3, the creature of ink, is in the archive)
+  get hero_form_shadowdancer() { return { ...RIGGED.hero_warrior, url: 'models/form_shadowdancer_v4.glb', gender: 'm', run: 'rog_run', death: 'rog_death', weaponLook: 'katana', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }],
+    moves: { ...RIGGED.hero_warrior.moves, umbralcut: { clip: 'ual_Lunge', keys: [[0, 0.1], [0.1, 0.3], [0.17, 0.44], [0.42, 0.95]], slash: [0.04, 0.2], fade: 0.2 } } }; },
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
   // (1.21.3) her clips are the mage's (her run is mag_run: with the warrior's 'run', missing, she slid along unmoving)
   get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder_v2.glb', weaponLook: 'icesword', run: 'mag_run', death: 'mag_death', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
@@ -217,10 +223,11 @@ export const RIGGED = {
   // its class's; the archers keep their bow, in their own colours
   // (1.21.3) the Berserker is a youth by default (his bossing form, form_berserker, grows from him); the grown man
   // (1.19's model) is his earned look, "Grown" (all four of Caelum's Granted), with his own bossing form
-  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker_teen.glb', weaponLook: 'beraxe' }; },
-  get hero_spec_berserker_u() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker.glb', weaponLook: 'beraxe' }; },
-  get hero_form_berserker_u() { return { ...RIGGED.hero_warrior, url: 'models/form_berserker_adult.glb', weaponLook: 'demon' }; },
-  get hero_spec_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/spec_bulwark.glb', weaponLook: 'bulsword' }; },
+  // (1.23) the Berserker: the boy his bossing form grows from (the same spiky hair), with the form's sword: one blade for
+  // both, and the axe saved for when its swings are made (the grown man and his form are benched, in the archive)
+  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker_kid.glb', weaponLook: 'demon' }; },
+  // (1.23) the Bulwark: the squire his radiant bossing form grows from (the same face and hair), with the form's sword
+  get hero_spec_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/spec_bulwark_kid.glb', weaponLook: 'immortal' }; },
   get hero_spec_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/spec_sharpshooter.glb', weaponLook: 'dragonbow' }; },
   get hero_spec_windrunner() { return { ...RIGGED.hero_archer, url: 'models/spec_windrunner.glb', weaponLook: 'windbow' }; },
   // (1.20.1) the Assassin and the Shadowdancer are masked men by default; their 1.19 looks, faces showing, are
@@ -326,6 +333,7 @@ export const WEAPON_MODELS = {
   warrior_beraxe: { url: 'models/w_beraxe.glb', tip: [-0.007, 0.568, -0.078], butt: [0.017, -0.488, 0.157], grip: 0.16, length: 1.05, side: [-0.005, 0.217, 0.976] },
   warrior_bulsword: { url: 'models/w_bulsword.glb', tip: [-0.498, 0.005, -0.257], butt: [0.499, -0.015, 0.218], grip: 0.13, length: 1.25, side: [-0.429, 0.037, 0.903] },
   rogue_asdagger: { url: 'models/w_asdagger.glb', tip: [0.345, -0.083, 0.436], butt: [-0.253, 0.489, -0.289], grip: 0.22, length: 0.62, side: [0.265, 0.851, 0.453] }, // (1.20.1) tip and butt were swapped: he held it by the blade
+  rogue_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.05, side: [0.078, 0.992, 0.095] }, // (1.23) the Shadowdancer's, after his bossing form
   rogue_kunai: { url: 'models/w_kunai.glb', tip: [-0.118, 0.468, -0.532], butt: [0.122, -0.472, 0.473], grip: 0.2, length: 0.55, side: [-0.378, 0.629, 0.679] },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
@@ -1083,6 +1091,121 @@ export function instantiate(tpl) {
     bone.updateWorldMatrix(false, true);
   };
   const hand = spec.hand ? root.getObjectByName(spec.hand) : null;
+  // (1.23) Nothing through the body: the torso and thighs as volumes (bodyvol.js), and each frame the arms swung out of
+  // them (the upper arm turned out from the side about the body's forward line, just enough) and the blades turned
+  // out of them about the grip, eased in and out so it never jumps. The clips stay as made; this is the last word.
+  const body = spec.noClear || spec.noWeapon ? [] : bodyOf(tpl.scene, root);
+  const clearArms = body.length
+    ? ['L', 'R'].map((sd) => { const h = byName(`${sd}_Hand`), up = byName(`${sd}_Upperarm`); return h && up && h.parent ? { hand: h, fore: h.parent, upper: up, ang: 0, sign: 0 } : null; }).filter(Boolean)
+    : [];
+  const clA = new THREE.Vector3(), clB = new THREE.Vector3(), clP = new THREE.Vector3(), clF = new THREE.Vector3(), clC = new THREE.Vector3(), clQ0 = new THREE.Quaternion(), clQ = new THREE.Quaternion();
+  const CLEAR = 1.06; // a little outside the skin
+  const armDepth = (A) => {
+    A.fore.getWorldPosition(clA);
+    A.hand.getWorldPosition(clB);
+    let d = Infinity;
+    for (const k of [0.4, 0.7, 1]) d = Math.min(d, depthAll(body, clP.lerpVectors(clA, clB, k)));
+    return d;
+  };
+  const turnUpper = (A, ang) => {
+    A.upper.quaternion.copy(clQ0);
+    if (ang) {
+      // about the body's forward line, in the world, as bendBone does (but trial turns are not kept)
+      A.upper.getWorldQuaternion(clQ);
+      const pw = A.upper.parent.getWorldQuaternion(new THREE.Quaternion());
+      clQ.premultiply(new THREE.Quaternion().setFromAxisAngle(clF, ang)).premultiply(pw.invert());
+      A.upper.quaternion.copy(clQ);
+    }
+    A.upper.updateWorldMatrix(false, true);
+  };
+  const clearTheArms = (dt) => {
+    if (!clearArms.length || !clearing.on) return;
+    nextFrame();
+    root.updateMatrixWorld(true);
+    clF.set(1, 0, 0).transformDirection(root.matrixWorld); // forward (the model's +X)
+    const pelvis = byName('Pelvis') || byName('Hip');
+    for (const A of clearArms) {
+      let target = 0;
+      if (armDepth(A) < CLEAR) {
+        clQ0.copy(A.upper.quaternion);
+        if (!A.sign && pelvis) {
+          // which way is out: the turn that takes the hand away from the hips' line
+          pelvis.getWorldPosition(clC);
+          A.hand.getWorldPosition(clB);
+          const before = Math.hypot(clB.x - clC.x, clB.z - clC.z);
+          turnUpper(A, 0.15);
+          A.hand.getWorldPosition(clB);
+          A.sign = Math.hypot(clB.x - clC.x, clB.z - clC.z) > before ? 1 : -1;
+        }
+        const sg = A.sign || 1;
+        target = 0.8;
+        for (let a = 0.06; a <= 0.8; a += 0.06) {
+          turnUpper(A, sg * a);
+          if (armDepth(A) >= CLEAR) { target = a; break; }
+        }
+        turnUpper(A, 0);
+      }
+      A.ang += (target - A.ang) * Math.min(1, dt * (target > A.ang ? 22 : 8)); // out quickly, back slowly
+      if (A.ang > 0.004) bendBone(A.upper, clF, (A.sign || 1) * A.ang);
+    }
+  };
+  // a blade (obj, in the model's space, its blade along +Z from z0 to z1): turned about its grip out of the body
+  const clrRootInv = new THREE.Matrix4(), clAx = new THREE.Vector3(), clD = new THREE.Vector3(), clG = new THREE.Vector3();
+  const clGrip = new THREE.Vector3();
+  const bladeDepth = (obj, z0, z1, deepest = null) => {
+    obj.updateMatrixWorld(true);
+    clGrip.setFromMatrixPosition(obj.matrixWorld);
+    let d = Infinity;
+    for (let k = 0; k <= 8; k++) {
+      clP.set(0, 0, z0 + ((z1 - z0) * k) / 8).applyMatrix4(obj.matrixWorld);
+      if (clP.distanceTo(clGrip) < 0.14) continue; // (in the fist: the hand is there, and it sits at the hip)
+      for (const v of body) {
+        const x = depthIn(v, clP);
+        if (x < d) { d = x; if (deepest) { deepest.p.copy(clP); deepest.vol = v; } }
+      }
+    }
+    return d;
+  };
+  const clAxes = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const clearBlade = (obj, st, z0, z1, dt) => {
+    if (!body.length || !clearing.on) return;
+    const deep = { p: new THREE.Vector3(), vol: null };
+    let target = 0;
+    if (bladeDepth(obj, z0, z1, deep) < CLEAR && deep.vol) {
+      // turn it about its grip, out of the body: the smallest turn that clears it, about whichever of a few axes does it
+      // soonest (straight out from the part it is in; out from the hips' line; forward or back; and the other way)
+      obj.getWorldPosition(clG);
+      clrRootInv.copy(root.matrixWorld).invert();
+      const toTip = clP.copy(deep.p).sub(clG);
+      axisPoint(deep.vol, deep.p, clC);
+      clD.copy(deep.p).sub(clC).normalize();
+      clAxes[0].copy(toTip).cross(clD);
+      const pelvis = byName('Pelvis') || byName('Hip');
+      if (pelvis) { pelvis.getWorldPosition(clC); clD.copy(deep.p).sub(clC); clD.y = 0; clAxes[1].copy(toTip).cross(clD.normalize()); } else clAxes[1].set(0, 0, 0);
+      clAxes[2].set(1, 0, 0).transformDirection(root.matrixWorld).cross(new THREE.Vector3(0, 1, 0)); // about his side-to-side line: forward or back
+      clAxes[3].copy(clAxes[0]).negate();
+      clQ0.copy(obj.quaternion);
+      let best = null;
+      for (const axW of clAxes) {
+        if (axW.lengthSq() < 1e-8) continue;
+        const ax = clAx.copy(axW).transformDirection(clrRootInv).normalize();
+        for (const sg of [1, -1]) {
+          for (let a = 0.08; a <= (best ? best.a - 0.04 : 1.3); a += 0.08) {
+            obj.quaternion.copy(clQ0).premultiply(clQ.setFromAxisAngle(ax, sg * a));
+            if (bladeDepth(obj, z0, z1) >= CLEAR) { best = { a, axis: ax.clone().multiplyScalar(sg) }; break; }
+          }
+        }
+      }
+      obj.quaternion.copy(clQ0);
+      if (best) target = best;
+    }
+    // eased from the turn it had to the turn it needs (a turn, not an angle: so changing axis never jumps)
+    if (!st.q) st.q = new THREE.Quaternion();
+    const want = target ? clQ.setFromAxisAngle(target.axis, target.a) : clQ.identity();
+    st.q.slerp(want, Math.min(1, dt * (target ? 22 : 8)));
+    if (1 - Math.abs(st.q.w) > 1e-6) obj.quaternion.premultiply(st.q);
+  };
+  const mainClear = {};
   const fistHole = hand && fistAt[hand.name] ? new THREE.Vector3(...fistAt[hand.name].hole) : null;
   const handRest = new THREE.Quaternion(); // the wrist as the clips left it, before the staff bend
   let handBent = null;
@@ -1125,7 +1248,8 @@ export function instantiate(tpl) {
       const h = root.getObjectByName(handName);
       if (!h) return;
       w.scale.setScalar((spec.weaponScale || 1) / tpl.scale);
-      held.push({ obj: w, hand: h, mode: 'blade', grip: forwardGrip(h), palm: gripAt(h) });
+      const bb = new THREE.Box3().setFromObject(w), sc = w.scale.x || 1; // (1.23) its span along the blade (unscaled), to keep out of the body
+      held.push({ obj: w, hand: h, mode: 'blade', grip: forwardGrip(h), palm: gripAt(h), z0: Math.min(0, bb.min.z / sc), z1: Math.max(0.3 / sc, bb.max.z / sc) });
       root.add(w);
     },
     /** Hold a bow made here (spec.bow): wood for the limbs, the string glows like a blade. */
@@ -1378,6 +1502,7 @@ export function instantiate(tpl) {
         const slung = (!!s.walk || (!!s.emote && !s.moving)) && !s.dead && !move && attackLeft <= 0 && aimW < 0.05 && stows.main;
         bow.update(s.dead ? 0 : Math.min(1, aimW), slung && sheathing.main == null ? stows.main : null, (slung && sheathing.main != null) || (!slung && drawing.main != null && stows.main) ? (p, q) => sheathPose('main', p, q) : null); // (1.13.8) drawn from her back too
       }
+      if (!s.dead) clearTheArms(dt); // (1.23) the arms out of the body
       // (0.96.2) how much the walk is playing (and nothing else is moving the arms): weapons are carried clear of the legs
       const walkW = actions.walk && (actions.walk.isRunning() || actions.walk === current) && !s.dead && !s.spinning && !move && attackLeft <= 0 ? actions.walk.getEffectiveWeight() : 0;
       if (weapon) {
@@ -1415,6 +1540,7 @@ export function instantiate(tpl) {
             }
           }
         }
+        if (!s.dead && !(stowed && stows.main) && sheathing.main == null && drawing.main == null) clearBlade(weapon, mainClear, -buttLen, bladeLen, dt); // (1.23) and the blade
         const sh = sheathFor('main', weapon);
         if (sh) { putAway(sh, 'main'); sh.scale.copy(weapon.scale); }
         if (stowed && stows.main) {
@@ -1432,6 +1558,7 @@ export function instantiate(tpl) {
             h.obj.position.copy(h.palm).applyMatrix4(hm);
             h.obj.quaternion.copy(tmpQ).multiply(h.grip);
             if (walkOffQ && walkW > 0.01 && h.hand.name === spec.offhand) h.obj.quaternion.slerp(walkOffQ, walkW * spec.walkCarry.w);
+            if (!s.dead && !(stowed && stows.off) && sheathing.off == null && drawing.off == null) clearBlade(h.obj, h.clear || (h.clear = {}), h.z0, h.z1, dt); // (1.23)
             if (h.hand.name === spec.offhand && stows.off) {
               const sh = sheathFor('off', h.obj);
               if (sh) { putAway(sh, 'off'); sh.scale.copy(h.obj.scale); }
@@ -1814,6 +1941,9 @@ export function setWeaponLook(model, cls, look) {
           model.parts.weaponMats.push(o.material);
         }
       });
+      // (1.23) turned half round its blade, as upgradeHero turns it: the new look lost the turn, so both curved blades
+      // pointed the same way again (to his left) the moment the look was put in hand
+      c.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI));
       model.parts.heldOff.clear();
       model.parts.heldOff.add(c);
     }

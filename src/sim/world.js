@@ -13133,7 +13133,7 @@ export class World {
       if (e.hp < 1) e.hp = e.maxHp;
     }
     if (e.def.lights && e.hp > 0) this.checkLights(e); // (1.11.8)
-    e.hitFlash = 0.12;
+    if (!opts.dot) e.hitFlash = 0.12; // (1.23) a burn's tick does not flash it white (the fire on it shows instead)
     e.hitAt = this.time; // (0.74) a boss being fought keeps its patience
     // (1.13.3) where it was hit from: while it is being fought, its patience is measured from its attacker, not its
     // home (an archer kiting it back from range no longer watches it give up and walk home healing)
@@ -13179,7 +13179,7 @@ export class World {
       }
       if (heal > 0) this.healPlayer(heal, false);
     }
-    this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot });
+    this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
     if (!opts.dot && dmg > 0 && e.hp > 0 && this.mods.pot && this.mods.pot.star > 0 && opts.source !== 'potential' && !opts.echo) {
       // (1.17) a Potential: every 7th hit calls down a falling star on what it hit
       p.potHits = (p.potHits || 0) + 1;

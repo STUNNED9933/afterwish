@@ -1328,21 +1328,41 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     for (let i = 0; i < 60 * 5 && !pop; i++) { w2.step(CONFIG.TICK); kunai += w2.events.filter((ev) => ev.type === 'damage' && ev.id === e.id).length; pop = pop || w2.events.find((ev) => ev.type === 'markPop'); w2.events.length = 0; }
     check("Night's Verdict (1.16.8): your Q is thrown on its own, three a second, then the Shadowmark bursts", kunai >= 8 && !!pop && w2.events !== null, `${kunai} hits, ${pop ? 'popped' : 'no pop'}`);
     {
-      // (1.16.11) the Umbral: every Kunai Storm drives kunai out of the dark into the three nearest enemies in range
-      const far = dummy(w2, 40, 0), m1 = dummy(w2, -5, 3), m2 = dummy(w2, -4, -6), m3 = dummy(w2, 3, 8);
-      for (const o of [far, m1, m2, m3]) o.hp = o.maxHp = 1e12;
+      // (1.23) the Umbral's katana: Shadow Cut is one straight cut (worth five kunai) that every shadow makes too;
+      // Gathering Dark calls a shadow behind each of the 3 nearest enemies; Umbral Blink doubles the next skill
+      const far = dummy(w2, 40, 0), m1 = dummy(w2, 5, 0.5), m2 = dummy(w2, -4, -6), m3 = dummy(w2, 3, 8), side = dummy(w2, 4, 6);
+      for (const o of [far, m1, m2, m3, side]) { o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; }
+      e.dead = true;
       if (!p2.form) w2.enterForm('shadowdancer');
       p2.x = p2.px = 0; p2.z = p2.pz = 0;
+      w2.shadows = [];
       w2.events.length = 0;
-      p2.cd.q = 0; cast(w2, 'q', 30, 30); w2.step(CONFIG.TICK);
-      const rain = w2.events.find((ev) => ev.type === 'kunaiRain');
-      const hitNow = [m1, m2, m3, e].filter((o) => o.hp < o.maxHp).length;
-      check('Umbral (1.16.11): Kunai Storm strikes the 3 nearest enemies out of the dark, none past its reach, and no shadows are raised', rain && rain.pts.length === 3 && far.hp === far.maxHp && hitNow >= 2 && !w2.shadows.some((x) => x.src === 'hunter'), `${rain ? rain.pts.length : 0} struck, ${hitNow}`);
-      for (const o of [far, m1, m2, m3]) o.dead = true;
+      p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.25);
+      const cut1 = m1.maxHp - m1.hp;
+      check('Umbral (1.23): Shadow Cut cuts straight ahead, along its line and no further, not to the side', cut1 > 0 && far.hp === far.maxHp && side.hp === side.maxHp && m2.hp === m2.maxHp && w2.kit.q.name === 'Shadow Cut');
+      p2.cd.w = 0; cast(w2, 'w', 0, 0); run(w2, 0.25);
+      const mine = w2.shadows.filter((x) => x.pid === w2.cur.pid && x.umbral);
+      const behind = mine.every((sh) => [m1, m2, m3, side].some((o) => Math.hypot(o.x - sh.x, o.z - sh.z) < 2.6 && Math.hypot(sh.x, sh.z) > Math.hypot(o.x, o.z)));
+      check('Umbral (1.23): Gathering Dark calls three shadows, each just behind one of the nearest enemies, and none can be traded places with', mine.length === 3 && behind && !mine.some((sh) => sh.swappable), `${mine.length}`);
+      const was = m1.hp;
+      p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.25);
+      check('Umbral (1.23): and the shadows cut with you (more than your cut alone)', was - m1.hp > cut1 * 1.05, `${Math.round(was - m1.hp)} vs ${Math.round(cut1)}`);
+      w2.shadows = [];
+      p2.cd.e = 0; cast(w2, 'e', -6, 0); run(w2, 0.25);
+      const bx = `${p2.x.toFixed(1)},${p2.z.toFixed(1)} ${w2.kit.e.name}`;
+      const blinked = p2.x < -3 && !p2.dash;
+      p2.x = p2.px = 0; p2.z = p2.pz = 0;
+      // (each cut measured without its crit, if it crits)
+      const cutOf = () => { w2.events.length = 0; p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.25); return w2.events.filter((ev) => ev.type === 'damage' && ev.id === m1.id).reduce((a, ev) => a + ev.amount / (ev.crit ? w2.critMultiplier(0) : 1), 0); };
+      const strong = cutOf();
+      const plain = cutOf();
+      check('Umbral (1.23): Umbral Blink is there at once, and the next skill (only the next) deals 100% more', blinked && strong > plain * 1.7 && strong < plain * 2.4, `${Math.round(strong)} vs ${Math.round(plain)}, at ${bx}`);
+      for (const o of [far, m1, m2, m3, side]) o.dead = true;
+      w2.shadows = [];
       w2.enterForm('shadowdancer'); // (back, for the checks below)
     }
     run(w2, 0.1);
-    check("Night's Verdict: then the Umbral (Q is Kunai Storm)", p2.form && p2.form.id === 'shadowdancer' && w2.kit.q.name === 'Kunai Storm' && !p2.verdict);
+    check("Night's Verdict: then the Umbral (Q is Shadow Cut, 1.23)", p2.form && p2.form.id === 'shadowdancer' && w2.kit.q.name === 'Shadow Cut' && !p2.verdict);
     run(w2, 11);
     check('the Umbral ends by itself, and the kit comes back', !p2.form && w2.kit.q.name === 'Starglass Kunai');
   }
@@ -1685,6 +1705,22 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const sides = new Set(cuts.map((c) => Math.round(c.dir * 2)));
     check('Whiteout (1.16.17): sixteen long drawing cuts, the boss struck, round its sides, untouchable meanwhile, then the Frostblade ends', cuts.length === 16 && wboss.hp < wboss.maxHp && sides.size >= 2 && !p.form && w.kit.r.name === "Winter's Edge", `${cuts.length} cuts, ${sides.size} sides`);
     void others;
+    {
+      // (1.23) farming: a long trail of enemies leading away. Whiteout cuts only what is near where she began (the
+      // enemy she was on first), never walks off down the trail, and brings her back to where she started
+      for (const o of w.enemies) o.dead = true;
+      if (!p.form) w.enterForm('frostbinder');
+      p.x = p.px = 0; p.z = p.pz = 0;
+      const mine = dummy(w, 4, 0);
+      const trail = [];
+      for (let k = 1; k <= 12; k++) trail.push(dummy(w, 4 + k * 9, (k % 2) * 3));
+      for (const o of [mine, ...trail]) { o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; }
+      p.form.meter = 100; p.cd.r = 0; p.castLock = 0; w.events.length = 0; cast(w, 'r', 4, 0);
+      let far = 0;
+      for (let i = 0; i < 60 * 7 && (p.form || p.whiteout); i++) { w.step(CONFIG.TICK); far = Math.max(far, Math.hypot(p.x, p.z)); }
+      const struckFar = trail.filter((o) => Math.hypot(o.x, o.z) > 40 && o.hp < o.maxHp).length;
+      check('Whiteout (1.23): it stays near where it began (the enemy she was on is cut, the far trail is not), and she comes back there', mine.hp < mine.maxHp && struckFar === 0 && far < 45 && Math.hypot(p.x, p.z) < 2, `far ${far.toFixed(1)}, back at ${Math.hypot(p.x, p.z).toFixed(1)}, ${struckFar} far struck`);
+    }
   }
   // Scrap filter
   {
@@ -4920,7 +4956,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     // (1.14.2) in the Umbral form, Kunai Storm becomes a fan of Long Kunai
     w.enterForm('shadowdancer');
     const K = w.kit.q;
-    check('Long Kunai (1.14.2): in the Umbral, Kunai Storm is a fan of Long Kunai (far, piercing, Marking)', K.type === 'fan' && K.longKunai && K.range === 26 && K.pierce === 4 && K.mark > 0 && /Long Kunai/.test(K.name), `${K.name} ${K.range} ${K.pierce}`);
+    check('Long Kunai (1.23): in the Umbral the katana is drawn: Shadow Cut stays a cut, not a kunai', K.type === 'umbralcut' && !K.longKunai && K.name === 'Shadow Cut', `${K.name} ${K.range} ${K.pierce}`);
   }
   // (1.16.18) Dragonsight remade: Wyrmshot, drawn and loosed, straight through everything on its line
   {
@@ -7896,7 +7932,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const sworn = p.outfit;
   const oldSave = JSON.parse(JSON.stringify(w.toSave())); oldSave.outfit = 'f';
   const migrated = new World({ seed: 1, mode: 'explore', cls: 'mage', save: oldSave }).player.outfit;
-  p.spec = 'berserker'; p.bossKills = { ianitor: 1, arbiter: 1, desiderium: 1, fiat: 1 };
+  p.spec = 'shadowdancer'; p.nightmareKills = { vesper: 1 }; // (1.23: the Berserker's Grown is benched; the Shadowdancer's Unmasked is earned)
   w.command({ type: 'outfit', id: 'u' }); w.step(CONFIG.TICK);
   const kept = new World({ seed: 1, mode: 'explore', cls: 'mage', save: JSON.parse(JSON.stringify(w.toSave())) }).player.outfit;
   w.command({ type: 'outfit', id: 'nonsense' }); w.step(CONFIG.TICK);
@@ -8776,21 +8812,18 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('Trails (1.21.2): only one worn at a time (wearing one takes the other off)', a && b);
 }
 {
-  // (1.21.3) the Berserker: a youth by default, the grown man earned from all four of Caelum's Granted, each with their own bossing form
+  // (1.23) the Berserker and the Bulwark: each the young one his bossing form grows from, holding the form's own sword;
+  // the grown Berserker is benched (no Grown look to earn)
   const R = await import('../src/render/rigged.js').catch(() => null);
   const CO = await import('../src/sim/cosmetics.js');
   const w = new World({ seed: 9, mode: 'explore', cls: 'warrior' });
   const p = w.player;
-  p.spec = 'berserker'; p.bossKills = { ianitor: 1, arbiter: 1, desiderium: 1 };
+  p.spec = 'berserker'; p.bossKills = { ianitor: 1, arbiter: 1, desiderium: 1, fiat: 1 };
   w.lookCheck(p);
-  const before = CO.specLookOk(p);
-  p.bossKills.fiat = 1;
-  w.lookCheck(p); w.lookCheck(p);
-  const ev = w.events.filter((e) => e.type === 'specLookEarned').map((e) => e.spec);
-  check('Berserker (1.21.3): Grown is earned once all four of Caelum\'s Granted have fallen, and announced once', !before && CO.specLookOk(p) && ev.join() === 'berserker', ev.join());
+  check('Berserker (1.23): no Grown look to earn now, even with all four of Caelum\'s Granted down', !CO.SPEC_LOOKS.berserker && !w.events.some((e) => e.type === 'specLookEarned'));
   if (R) {
     const { heroLook, RIGGED } = R;
-    check('Berserker (1.21.3): the youth and his bossing form; the grown man and his', heroLook('warrior', 'berserker') === 'spec_berserker' && RIGGED.hero_spec_berserker.url.includes('teen') && heroLook('warrior', 'berserker', false, null, 'berserker') === 'form_berserker' && heroLook('warrior', 'berserker', false, 'u') === 'spec_berserker_u' && heroLook('warrior', 'berserker', false, 'u', 'berserker') === 'form_berserker_u' && heroLook('rogue', 'assassin', false, 'u', 'assassin') === 'form_assassin');
+    check('Berserker and Bulwark (1.23): the young bodies, each with his bossing form\'s sword', heroLook('warrior', 'berserker') === 'spec_berserker' && heroLook('warrior', 'berserker', false, 'u') === 'spec_berserker' && RIGGED.hero_spec_berserker.url.includes('kid') && RIGGED.hero_spec_berserker.weaponLook === RIGGED.hero_form_berserker.weaponLook && RIGGED.hero_spec_bulwark.url.includes('kid') && RIGGED.hero_spec_bulwark.weaponLook === RIGGED.hero_form_bulwark.weaponLook && !RIGGED.hero_form_berserker_u && heroLook('rogue', 'assassin', false, 'u', 'assassin') === 'form_assassin');
     check('Frostblade (1.21.3): she runs on the mage\'s run (her model has no warrior run)', RIGGED.hero_form_frostbinder.run === 'mag_run');
   }
 }

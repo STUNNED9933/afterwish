@@ -390,6 +390,44 @@ export function skillFx(r, ev, world, an, fx) {
     case 'kunaistorm':
       swing(0.12, 'kunai');
       return true;
+    case 'umbralcut': {
+      // (1.23) Shadow Cut: one straight stroke of black and crimson, from you (or a shadow) out to its reach
+      if (!ev.echo) swing(0.16, 'umbralcut');
+      const ex = x + Math.cos(ev.dir) * ev.range, ez = z + Math.sin(ev.dir) * ev.range;
+      const rb = V.ribbon({ n: 10, width: (ev.width || 2) * 0.32, color: 0xff3a4a, color2: 0x1a0410, alpha: ev.echo ? 0.9 : 1.6 });
+      let t = 0;
+      V.items.push({ update: (dt) => {
+        t += dt;
+        const k = Math.min(1, t / 0.08);
+        rb.push(x + (ex - x) * k, 1.05 + V.h(x, z), z + (ez - z) * k);
+        rb.mat.uniforms.uA.value = (ev.echo ? 0.9 : 1.6) * (1 - Math.max(0, (t - 0.08) / 0.3));
+        rb.draw(t);
+        if (t < 0.38) return true;
+        rb.dispose();
+        return false;
+      } });
+      V.every(0.1, 0.02, (i) => { const k = i / 5; V.emit({ x: x + (ex - x) * k, y: 0.9, z: z + (ez - z) * k, n: 2, frame: F.SMOKE, smoke: true, color: 0x14060e, alpha: 0.5, size: 0.6, size1: 1.2, life: 0.45, speed: 0.6 }); });
+      V.emit({ x: ex, y: 1.0, z: ez, n: 10, frame: F.SPARK, color: 0xff5a6a, size: 0.22, life: 0.3, speed: 6, up: 1, drag: 3 });
+      shake(0.18);
+      return true;
+    }
+    case 'umbralshadows': {
+      // (1.23) Gathering Dark: ink wells up behind each of the nearest enemies, and a shadow stands out of it
+      for (const [px, pz] of ev.pts || []) {
+        V.inkPool({ x: px, z: pz, dur: 0.9, radius: 1.2 });
+        V.emit({ x: px, y: 0.6, z: pz, n: 12, frame: F.SMOKE, smoke: true, color: 0x14060e, alpha: 0.6, size: 0.5, size1: 1.4, life: 0.6, up: 2.5, speed: 1 });
+      }
+      return true;
+    }
+    case 'umbralblink': {
+      // (1.23) Umbral Blink: gone in a puff of ink, there in another; the katana's edge lit for the next blow
+      const ex = ev.ex == null ? x : ev.ex, ez = ev.ez == null ? z : ev.ez;
+      V.inkPool({ x, z, dur: 0.6, radius: 0.9 });
+      V.emit({ x, y: 1, z, n: 14, frame: F.SMOKE, smoke: true, color: 0x14060e, alpha: 0.6, size: 0.6, size1: 1.4, life: 0.5, up: 1.5, speed: 1.5 });
+      V.emit({ x: ex, y: 1, z: ez, n: 16, frame: F.SPARK, color: 0xff3a4a, size: 0.24, life: 0.35, speed: 6, up: 2, stretch: 2, drag: 4 });
+      V.ring({ x: ex, z: ez, r0: 0.3, r1: 2.2, color: 0xff3a4a, dur: 0.3 });
+      return true;
+    }
     case 'scythe':
       swing(0.22, 'cone');
       return true;

@@ -34,6 +34,9 @@ import { eternalForm } from '../sim/eternal.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
 import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
+// (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
+const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff };
+const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS } from './props.js';
 import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
@@ -43,7 +46,7 @@ import { EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
 import { COMPANION_BY_ID, companionOf, bondOf, BOND_MAX } from '../sim/companions.js'; // (1.9.8); (1.18) bonds
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
-import { Vfx } from './vfx.js'; // (1.14) real skill effects
+import { Vfx, F as VF } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn, heightTex, T_HALF, T_SIZE } from './terrain.js'; // (1.8) hills, drawn only
@@ -4161,6 +4164,93 @@ export class Renderer {
     }
   }
 
+  /**
+   * (1.23) A burn you can see piling up: flames licking up the enemy, taller, wider and thicker with every stack, a
+   * ring of fire on the ground round it that spreads with them, and at the cap a roaring column with white at its
+   * heart. A boss on fifty burns should look like it is being burnt alive (it is: most of the damage is the burn).
+   */
+  burnBlaze(e, v, k, dt, world) {
+    const V = this.vfx;
+    if (!V) return;
+    if (this.blazeAt !== this.time) {
+      // (many burning at once, farming: the flames shared out, so a field on fire costs what six do)
+      this.blazeAt = this.time;
+      let n = 0;
+      for (const o of world.enemies) if (o.burnT > 0 && !o.dead) n++;
+      this.blazeShare = Math.min(1, 6 / Math.max(1, n));
+    }
+    const R = (e.def.radius || 0.7) * (v.scale || 1);
+    const H = v.height || 2;
+    const full = k >= 0.999;
+    v.blazeAcc = (v.blazeAcc || 0) + dt * (6 + 34 * k) * (this.blazeShare || 1); // flames a second: 6 at one stack, 40 at the cap
+    while (v.blazeAcc >= 1) {
+      v.blazeAcc -= 1;
+      const a = Math.random() * 6.283, r = R * (0.3 + 0.7 * Math.random()) * (0.7 + 0.5 * k);
+      V.emit({ x: e.x + Math.cos(a) * r, y: 0.2 + Math.random() * H * (0.3 + 0.6 * k), z: e.z + Math.sin(a) * r, n: 1, frame: VF.FLAME, color: full ? 0xfff0b0 : 0xffd060, color2: 0xff2a08,
+        size: (0.5 + 1.3 * k) * Math.max(0.8, R), size1: 0.15, life: 0.35 + 0.25 * k, up: 1 + 1.6 * k, speed: 0.4, always: true }); // (licking up the body, not floating off it)
+    }
+    // the ground ring of fire, spreading with the stacks
+    if (!v.blazeRing) {
+      v.blazeRing = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      v.blazeRing.position.y = 0.07;
+      v.blazeRing.renderOrder = 2;
+      this.scene.add(v.blazeRing);
+    }
+    v.blazeOn = 0.3;
+    const ring = v.blazeRing;
+    ring.visible = true;
+    ring.position.set(e.x, (v.group ? v.group.position.y : 0) + 0.07, e.z);
+    ring.scale.setScalar(R * (1.2 + 1.3 * k) * (1 + 0.05 * Math.sin(this.time * 11)));
+    ring.material.opacity = 0.25 + 0.55 * k;
+    ring.material.color.setHex(full ? 0xffe08a : 0xff6a1a);
+    if (full && Math.random() < dt * 8) V.emit({ x: e.x, y: H * 0.5, z: e.z, n: 1, frame: VF.GLOW, color: 0xffe8a0, size: H * 1.4, life: 0.25, always: true });
+  }
+
+  /**
+   * (1.23) A bossing form's time, on the ground round your feet: a ring in the form's colour that drains clockwise
+   * as the form runs out, over a faint full one, and in the last three seconds pulses brighter and quicker, so the
+   * end never comes as a surprise.
+   */
+  formClock(p, h, dt) {
+    const F = p.form;
+    const timed = F && F.dur > 0 && F.dur !== Infinity;
+    if (!this.formRing) {
+      if (!timed) return;
+      const SEG = 72;
+      const grp = new THREE.Group();
+      const bg = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.44, SEG).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+      const geo = new THREE.RingGeometry(1.3, 1.44, SEG, 1, Math.PI / 2, -Math.PI * 2).rotateX(-Math.PI / 2); // from the top, clockwise as seen from above
+      const fg = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const tip = new THREE.Mesh(new THREE.CircleGeometry(0.13, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+      for (const m of [bg, fg, tip]) { m.renderOrder = 3; grp.add(m); }
+      bg.position.y = 0.04; fg.position.y = 0.05; tip.position.y = 0.06;
+      this.scene.add(grp);
+      this.formRing = { grp, fg, tip, seg: SEG, show: 0 };
+    }
+    const R = this.formRing;
+    R.show = Math.max(0, Math.min(1, R.show + (timed ? dt * 4 : -dt * 4)));
+    R.grp.visible = R.show > 0.01;
+    if (!R.grp.visible) return;
+    if (timed) {
+      R.k = Math.max(0, Math.min(1, F.t / F.dur));
+      R.left = F.t;
+      R.color = FORM_CLOCK_COLOR[F.id] || 0xffffff;
+    }
+    const pos = h.group.position;
+    R.grp.position.set(pos.x, pos.y, pos.z);
+    const n = Math.max(0, Math.round(R.k * R.seg));
+    R.fg.geometry.setDrawRange(0, n * 6);
+    const end = Math.PI / 2 - R.k * Math.PI * 2;
+    R.tip.position.set(Math.cos(end) * 1.37, 0.06, -Math.sin(end) * 1.37);
+    R.tip.visible = n > 0;
+    const last = R.left < 3;
+    const pulse = last ? 0.5 + 0.5 * Math.sin(this.time * (8 + (3 - R.left) * 4)) : 0;
+    R.fg.material.color.setHex(R.color).lerp(WHITE_C, pulse * 0.6);
+    R.fg.material.opacity = (0.75 + 0.25 * pulse) * R.show;
+    R.tip.material.opacity = R.show;
+    R.tip.scale.setScalar(1 + pulse * 0.6);
+  }
+
   syncHero(world, alpha, dt) {
     const p = world.player;
     const h = this.hero;
@@ -4168,6 +4258,7 @@ export class Renderer {
     const wantGlow = triedGlow !== undefined ? triedGlow : p.plain ? null : p.glow || (p.equipped && p.equipped.weapon && p.equipped.weapon.effect === 'edric' ? 'edricblue' : null);
     if ((wantGlow || null) !== (h.glowId ?? null)) this.applyGlow(h, wantGlow);
     if (h.rig) setWeaponLook(h, world.cls, weaponLook(p.equipped && p.equipped.weapon)); // its look by rarity (0.48)
+    this.formClock(p, h, dt); // (1.23)
     const an = this.heroAnim;
     const g = h.group;
     const attackStart = an.swing === 0; // an attack or cast began since the last frame
@@ -4429,6 +4520,7 @@ export class Renderer {
       else if (e.burnT > 0) {
         const k = Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)); // (0.56.3) hotter as the burn piles up
         this.setEmissive(mats, 0.38 + 0.35 * k + 0.08 * Math.sin(this.time * 14), 0.13 + 0.12 * k, 0.0); // burning: orange flicker
+        this.burnBlaze(e, v, k, dt, world); // (1.23) and the fire on it grows with every stack
         if (Math.random() < 0.2 + 0.8 * k) {
           const a = Math.random() * 6.283, r = (e.def.radius || 0.7) * 0.8;
           this.burst(e.x + Math.cos(a) * r, 0.5 + Math.random() * (v.height || 2) * 0.8, e.z + Math.sin(a) * r, { count: k > 0.66 ? 2 : 1, color: Math.random() < 0.5 ? 0xff6a1a : 0xffc060, speed: 0.6, up: 3 + 3 * k, gravity: -2, life: 0.5, size: 1 + k });
@@ -4443,6 +4535,7 @@ export class Renderer {
       else if (e.enraged) this.setEmissive(mats, 0.22, 0.03, 0.02);
       else this.setEmissive(mats, 0, 0, 0);
 
+      if (v.blazeRing && (v.blazeOn -= dt) <= 0) v.blazeRing.visible = false; // (1.23) the burn's ring, gone with the burn
       // Second Death (on Last Rites): a broken purple ring that closes in until it goes off.
       if (e.markT > 0) {
         if (!v.markRing) {
@@ -4458,6 +4551,7 @@ export class Renderer {
     for (const [id, v] of this.views) {
       if (!seen.has(id)) {
         this.views.delete(id);
+        if (v.blazeRing) { this.scene.remove(v.blazeRing); v.blazeRing.material.dispose(); v.blazeRing = null; } // (1.23)
         if (this.wades) this.wades.delete("e" + id); // (1.13.8)
         v.deathT = 0;
         this.setEmissive(v.model.mats, 0.6, 0.6, 0.6);
@@ -5873,10 +5967,10 @@ export class Renderer {
         this.scene.add(group);
         v = { model: { group }, mat, ring, ringMat, rig: null, throwSeen: 0 };
         this.shadowViews.set(s.id, v);
-        const look = heroLook(s.cls, 'shadowdancer');
+        const look = s.umbral ? 'form_shadowdancer' : heroLook(s.cls, 'shadowdancer'); // (1.23) Gathering Dark's are the Umbral's own, katana and all
         const id = 'hero_' + look;
         if (RIGGED[id]) {
-          Promise.all([loadRigged(id), loadWeapon(s.cls, RIGGED[id].weaponScale || 1)]).then(([tpl, made]) => {
+          Promise.all([loadRigged(id), loadWeapon(s.cls, RIGGED[id].weaponScale || 1, RIGGED[id].weaponLook || null)]).then(([tpl, made]) => {
             if (!tpl || !this.shadowViews.has(s.id)) return;
             const rig = instantiate(tpl);
             if (made) {
@@ -5902,7 +5996,7 @@ export class Renderer {
         const throwing = s.throwT > 0;
         const start = throwing && !v.wasThrowing;
         v.wasThrowing = throwing;
-        v.rig.update(dt, { moving: false, move: start ? 'kunai' : null, moveDur: 0 });
+        v.rig.update(dt, { moving: false, move: start ? (s.cut ? 'umbralcut' : 'kunai') : null, moveDur: 0 }); // (1.23) or the Umbral's cut
       } else g.position.y = s.throwT > 0 ? 0.15 : 0;
       const fade = Math.min(1, s.t / 0.8);
       v.mat.opacity = (0.55 + 0.12 * Math.sin(this.time * 5)) * fade;

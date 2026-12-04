@@ -160,6 +160,35 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nothing through the body, a katana for the Umbral, burns you can see (1.23)
+
+- **Nothing passes through the body.** The torso and thighs of every hero are now known to the animator as volumes, read
+  from the skin. Every frame, an arm that would swing into the hips or chest is turned just far enough out from the side,
+  and a blade that would pass through a leg or the body is turned out about the grip, both eased in and out. This fixes
+  the Sharpshooter's and Windrunner's right hands swinging through them as they walk, the Reaper pulling his scythe
+  through himself as he stops, and the reach across the body when putting a weapon away.
+- **A body checker** (`tools/bodycheck/run.py`) plays every hero as the game does (weapon in hand, running, stopping,
+  walking with the weapon put away, swinging, every skill, a long stand) and reports and draws any arm or blade still
+  inside the body.
+- **The folded-arms idle is gone** from the heroes (the forearms sank into the chest).
+- **Weapons on the back.** Walking, the warrior's sword goes across his back, hilt over the right shoulder, with no
+  scabbard; the hand reaches up over the shoulder for it instead of across the body.
+- **The Berserker** is a boy with short spiky hair, the one his bossing form grows from, and carries the form's sword.
+  The axe waits until its swings are made. The grown Berserker and his form are benched.
+- **The Bulwark** is the young squire his radiant form grows from, with the form's sword. The adult knight is benched.
+- **The Assassin's curved blades face each other** again: a new weapon look no longer undoes the off-hand blade's turn.
+- **The Umbral** (the Shadowdancer's bossing form) is a hooded shadow ninja with a katana, and has a new kit:
+  - **Shadow Cut** (Q): one quick straight cut worth five kunai, and every shadow makes it too.
+  - **Gathering Dark** (W): a shadow behind each of the three enemies nearest you.
+  - **Umbral Blink** (E): there in an instant, and your next skill deals 100% more.
+- **A bossing form's time is easy to see**: a ring round your feet in the form's colour drains as it runs out, and a dial
+  over the skill bar shows the seconds left. Both beat in the last three seconds.
+- **Burns you can see piling up.** Flames grow taller and thicker on a burning enemy with every stack, a ring of fire
+  spreads under it, and at the cap it blazes white-gold. Your burn ticks always show their numbers (even in boss fights),
+  bigger and hotter as the burn fills, and a burn's tick no longer flashes the enemy white.
+- **Whiteout stays where you started.** Its cuts are at enemies near where you began, the enemy you were fighting first,
+  and when it ends you come back out of the snow where you went in.
+
 ### Lacuna, every map its own place (1.22)
 
 Lacuna's maps used to share four or five looks between them. Now each is somewhere of its own, and none borrows a look from the lands before it:

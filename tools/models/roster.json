@@ -1854,6 +1854,38 @@
       "rig": false,
       "note": "(1.19) the Shadowdancer's own",
       "prompt": "a large ninja kunai, a dark violet-black steel leaf-shaped blade, a grip wrapped in indigo cloth, a round ring at the pommel with a short violet ribbon"
+    },
+    "spec_assassin_masked": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.20.1) the Assassin's default: a man you never see the face of (the 1.19 spec_assassin stays as an unlockable look)",
+      "prompt": "tall lean adult man assassin, his face completely hidden: a deep black hood pulled low and a smooth black lacquered full-face mask with two thin glowing crimson eye slits, a high-collared fitted black leather long coat split at the hips with a deep crimson lining, a single layered dark steel pauldron on the left shoulder, a crimson sash wrapped at the waist, black leather bracers banded with small steel plates, fingerless black gloves, dark fitted trousers, black wrapped boots, no skin showing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape"
+    },
+    "spec_shadowdancer_masked": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.20.1) the Shadowdancer's default: masked and hooded (the 1.19 spec_shadowdancer stays as an unlockable look)",
+      "prompt": "lean athletic adult man shadow ninja, his face completely hidden: a dark indigo cloth hood and face wrap covering the whole head with only a narrow band of glowing violet eyes showing, a thin dark steel brow plate across the forehead, layered dark indigo and black ninja garb, fitted matte black armor plates on the chest, upper arms and shins, violet cloth wraps on the forearms, a long tattered dark scarf around the neck hanging down the back, a violet sash at the waist, soft split-toe boots, no skin showing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape"
+    },
+    "form_assassin_v2": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "any",
+      "note": "(1.20.1) the Reaper, armoured and shrouded so it looks the same whoever wears it (replaces the 1.14 form_assassin)",
+      "prompt": "a tall imposing armored reaper knight shrouded in shadow, no face and no skin visible, a closed angular black steel helmet with a single narrow glowing crimson visor slit and a ragged black hood over it, sharp layered black plate armor with angular pauldrons, crimson light glowing through thin cracks in the armor, a long tattered black cloak-skirt hanging from the waist to the knees with hems dissolving into black smoke, segmented black gauntlets, armored greaves and boots, dark and menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no wings, nothing floating"
+    },
+    "form_shadowdancer_v2": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "any",
+      "note": "(1.20.1) the Shadow, armoured and shrouded so it looks the same whoever wears it (replaces the 1.14 form_shadowdancer)",
+      "prompt": "a sleek armored shadow ninja made of living darkness, no face and no skin visible, a smooth faceless black helmet with a thin glowing violet eye band and two short swept-back blade-like crests, segmented matte black armor plates over a dark bodysuit with glowing violet seams, sharp layered shoulder plates, armored forearms and shins, strips of torn shadow cloth trailing from the waist and dissolving into black smoke, dark and menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating"
     }
   }
 }

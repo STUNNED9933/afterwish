@@ -1,0 +1,72 @@
+{
+  "id": "form_berserker_adult",
+  "prompt": "powerful muscular adult man berserker transformed by demon blood, a short dark beard, wild dark red hair swept back, two long curved obsidian horns, eyes glowing red, glowing crimson cracks like embers across the bare chest, arms and neck, scorched black-and-crimson spiked plate pauldrons and gauntlets, a short black wolf-fur collar on the shoulders only, smouldering with embers, a wide studded belt with an iron skull buckle, a short dark leather battle skirt of hanging straps to mid-thigh, heavy black iron greaves and boots, fierce, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no cloak, nothing hanging below the knees, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T17:41:50.955Z",
+  "creditsBefore": 1980,
+  "steps": {
+    "model": {
+      "task": "c8fea058-d4eb-44f4-a193-30639592b72a",
+      "result": {
+        "task_id": "c8fea058-d4eb-44f4-a193-30639592b72a",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_berserker_adult/1-model/tripo-out/powerful-muscular-adult-man-bers-c8fea058",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_berserker_adult/1-model/tripo-out/powerful-muscular-adult-man-bers-c8fea058/model.glb",
+        "preview": "out/models/form_berserker_adult/1-model/tripo-out/powerful-muscular-adult-man-bers-c8fea058/preview.png"
+      }
+    },
+    "check": {
+      "task": "dea13d7e-0a90-4fa5-b30b-106c8ba1672d",
+      "result": {
+        "task_id": "dea13d7e-0a90-4fa5-b30b-106c8ba1672d",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_berserker_adult/2-check/tripo-out/rig-check-dea13d7e",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "e5617072-2e03-4b46-903d-aed357533c88",
+      "rigType": "biped",
+      "result": {
+        "task_id": "e5617072-2e03-4b46-903d-aed357533c88",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_berserker_adult/3-rig/tripo-out/rig-e5617072",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_berserker_adult/3-rig/tripo-out/rig-e5617072/model.glb",
+        "preview": "out/models/form_berserker_adult/3-rig/tripo-out/rig-e5617072/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1925,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T17:43:11.532Z",
+  "files": [
+    "1-model/tripo-out/powerful-muscular-adult-man-bers-c8fea058/generated_image.jpeg",
+    "1-model/tripo-out/powerful-muscular-adult-man-bers-c8fea058/model.glb",
+    "1-model/tripo-out/powerful-muscular-adult-man-bers-c8fea058/preview.png",
+    "1-model/tripo-out/powerful-muscular-adult-man-bers-c8fea058/rendered_image.webp",
+    "1-model/tripo-out/powerful-muscular-adult-man-bers-c8fea058/task.json",
+    "2-check/tripo-out/rig-check-dea13d7e/task.json",
+    "3-rig/tripo-out/rig-e5617072/model.glb",
+    "3-rig/tripo-out/rig-e5617072/preview.png",
+    "3-rig/tripo-out/rig-e5617072/rendered_image.webp",
+    "3-rig/tripo-out/rig-e5617072/task.json",
+    "manifest.json"
+  ]
+}

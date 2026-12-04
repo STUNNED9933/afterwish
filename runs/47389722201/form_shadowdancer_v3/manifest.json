@@ -1,0 +1,72 @@
+{
+  "id": "form_shadowdancer_v3",
+  "prompt": "a gaunt lanky humanoid made of living shadow, sexless and featureless with a flat chest, broad bony shoulders and long thin limbs, a glossy black ink-like body of twisting sinewy tendrils with violet light glowing faintly between them, a smooth elongated head with no face and a soft violet glow where the eyes would be, long thin clawed fingers, a few short curling shadow tendrils at the shoulders and back, slender legs with flat clawed feet standing flat on the ground, nothing under the feet, no base, no armour, no metal, no clothing, eerie and menacing, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, no wings, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-04T17:43:11.534Z",
+  "creditsBefore": 1925,
+  "steps": {
+    "model": {
+      "task": "6b3f8b9b-5205-4324-a786-59b8d931b2c1",
+      "result": {
+        "task_id": "6b3f8b9b-5205-4324-a786-59b8d931b2c1",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_shadowdancer_v3/1-model/tripo-out/a-gaunt-lanky-humanoid-made-of-l-6b3f8b9b",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_shadowdancer_v3/1-model/tripo-out/a-gaunt-lanky-humanoid-made-of-l-6b3f8b9b/model.glb",
+        "preview": "out/models/form_shadowdancer_v3/1-model/tripo-out/a-gaunt-lanky-humanoid-made-of-l-6b3f8b9b/preview.png"
+      }
+    },
+    "check": {
+      "task": "a089544b-1669-4741-b607-3da83c82f3eb",
+      "result": {
+        "task_id": "a089544b-1669-4741-b607-3da83c82f3eb",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_shadowdancer_v3/2-check/tripo-out/rig-check-2-a089544b",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "404026f2-25b6-4c11-ac01-d5e9ddd269ab",
+      "rigType": "biped",
+      "result": {
+        "task_id": "404026f2-25b6-4c11-ac01-d5e9ddd269ab",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_shadowdancer_v3/3-rig/tripo-out/rig-2-404026f2",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_shadowdancer_v3/3-rig/tripo-out/rig-2-404026f2/model.glb",
+        "preview": "out/models/form_shadowdancer_v3/3-rig/tripo-out/rig-2-404026f2/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1870,
+  "creditsUsed": 55,
+  "finished": "2026-12-04T17:44:35.706Z",
+  "files": [
+    "1-model/tripo-out/a-gaunt-lanky-humanoid-made-of-l-6b3f8b9b/generated_image.jpeg",
+    "1-model/tripo-out/a-gaunt-lanky-humanoid-made-of-l-6b3f8b9b/model.glb",
+    "1-model/tripo-out/a-gaunt-lanky-humanoid-made-of-l-6b3f8b9b/preview.png",
+    "1-model/tripo-out/a-gaunt-lanky-humanoid-made-of-l-6b3f8b9b/rendered_image.webp",
+    "1-model/tripo-out/a-gaunt-lanky-humanoid-made-of-l-6b3f8b9b/task.json",
+    "2-check/tripo-out/rig-check-2-a089544b/task.json",
+    "3-rig/tripo-out/rig-2-404026f2/model.glb",
+    "3-rig/tripo-out/rig-2-404026f2/preview.png",
+    "3-rig/tripo-out/rig-2-404026f2/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-404026f2/task.json",
+    "manifest.json"
+  ]
+}

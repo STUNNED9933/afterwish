@@ -189,6 +189,14 @@ export const RIGGED = {
   // (copied across with tools/models/copy-clips.mjs); a chosen outfit or an Eternal form still comes first
   get hero_spec_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/spec_pyromancer.glb', weaponLook: 'firestaff' }; },
   get hero_spec_frostbinder() { return { ...RIGGED.hero_mage, url: 'models/spec_frostbinder.glb', weaponLook: 'froststaff' }; },
+  // (1.19) and so does every other subclass (Tripo, roster spec_*, w_beraxe/w_bulsword/w_asdagger/w_kunai), every move
+  // its class's; the archers keep their bow, in their own colours
+  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker.glb', weaponLook: 'beraxe' }; },
+  get hero_spec_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/spec_bulwark.glb', weaponLook: 'bulsword' }; },
+  get hero_spec_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/spec_sharpshooter.glb', weaponLook: 'dragonbow' }; },
+  get hero_spec_windrunner() { return { ...RIGGED.hero_archer, url: 'models/spec_windrunner.glb', weaponLook: 'windbow' }; },
+  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin.glb', weaponLook: 'asdagger' }; },
+  get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai' }; },
   // The Mage (0.37.3): Tripo's idle and flinch; Frozen Orb is an overhand throw from the
   // library; her run, sparks, Fire Bolt, Starwake, Meteor and the fall are our own
   // (tools/models/mage-moves.js). Her staff stays upright, leaning with her forearm.
@@ -280,6 +288,11 @@ export const WEAPON_MODELS = {
   rogue_scythe: { url: 'models/w_scythe.glb', tip: [-0.004, 0.481, -0.235], butt: [0.003, -0.505, 0.131], grip: 0.3, length: 2.8, side: [0.004, 0.348, 0.937] }, // (1.16.11) the darker of the two remade scythes
   mage_firestaff: { url: 'models/w_firestaff.glb', tip: [-0.001, 0.488, -0.444], butt: [0, -0.509, 0.434], grip: 0.4, length: 1.9 }, // (1.16.12) the Pyromancer's own
   mage_froststaff: { url: 'models/w_froststaff.glb', tip: [0.006, 0.478, -0.517], butt: [0.008, -0.496, 0.487], grip: 0.4, length: 1.9 }, // (1.16.12) the Frostbinder's own
+  // (1.19) the subclasses' own (Tripo, roster w_*; measured by tools/models/calib.mjs)
+  warrior_beraxe: { url: 'models/w_beraxe.glb', tip: [-0.007, 0.568, -0.078], butt: [0.017, -0.488, 0.157], grip: 0.16, length: 1.05, side: [-0.005, 0.217, 0.976] },
+  warrior_bulsword: { url: 'models/w_bulsword.glb', tip: [-0.498, 0.005, -0.257], butt: [0.499, -0.015, 0.218], grip: 0.13, length: 1.25, side: [-0.429, 0.037, 0.903] },
+  rogue_asdagger: { url: 'models/w_asdagger.glb', tip: [-0.253, 0.489, -0.289], butt: [0.345, -0.083, 0.436], grip: 0.22, length: 0.62, side: [0.265, 0.851, 0.453] },
+  rogue_kunai: { url: 'models/w_kunai.glb', tip: [-0.118, 0.468, -0.532], butt: [0.122, -0.472, 0.473], grip: 0.2, length: 0.55, side: [-0.378, 0.629, 0.679] },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
 const weaponCache = new Map();
@@ -1614,7 +1627,7 @@ export function heroLook(cls, spec, eternal = false, outfit = null, form = null)
   if (form && RIGGED[`hero_form_${form}`]) return `form_${form}`; // (1.14) a bossing form comes before everything
   if (eternal && RIGGED[`hero_${cls}_eternal`]) return `${cls}_eternal`; // (0.76) the Eternal form comes first
   if ((outfit === 'm' || outfit === 'f') && RIGGED[`hero_keep_${cls}_${outfit}`]) return `keep_${cls}_${outfit}`; // (1.9.14) a chosen outfit
-  if (cls === 'mage' && spec && RIGGED[`hero_spec_${spec}`]) return `spec_${spec}`; // (1.16.12)
+  if (spec && RIGGED[`hero_spec_${spec}`]) return `spec_${spec}`; // (1.16.12) the Mage's; (1.19) every subclass's
   return cls === 'rogue' && spec ? 'ninja' : cls;
 }
 
@@ -1690,6 +1703,8 @@ const BOW_LOOKS = {
   ancient: { color: 0xc9a46a, emissive: 0x000000, metal: 0.55 },
   immortal: { color: 0xffcf4a, emissive: 0xffa020, metal: 0.5 },
   edric: { color: 0x6b4a2e, emissive: 0x000000, metal: 0 },
+  dragonbow: { color: 0x7a1410, emissive: 0xff5a1a, metal: 0.45, glow: 0.35 }, // (1.19) the Sharpshooter's: dark crimson, ember-lit
+  windbow: { color: 0xe8f2ff, emissive: 0x7ac8ff, metal: 0.2, glow: 0.25 }, // (1.19) the Windrunner's: pale, sky-lit
 };
 
 /**
@@ -1705,7 +1720,7 @@ export function setWeaponLook(model, cls, look) {
     const b = BOW_LOOKS[look] || BOW_LOOKS.null;
     model.parts.bowWood.color.set(b.color);
     model.parts.bowWood.emissive.set(b.emissive);
-    model.parts.bowWood.emissiveIntensity = look === 'immortal' ? 0.5 : 0;
+    model.parts.bowWood.emissiveIntensity = look === 'immortal' ? 0.5 : b.glow || 0;
     model.parts.bowWood.metalness = b.metal;
     return;
   }

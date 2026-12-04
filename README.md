@@ -160,6 +160,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every subclass dresses for it (1.19)
+
+- **Six new looks**: once a hero chooses a subclass, they wear it, as the Pyromancer and Frostbinder already did. The **Berserker** goes bare-chested in war paint under a black and crimson wolf-fur mantle and swings a red-edged war axe. The **Bulwark** wears heavy steel plate with a teal tabard and carries a knight's broadsword. The **Sharpshooter** wears crimson and gold with a dragon-scale pauldron and a dark ember-lit bow. The **Windrunner** wears white and sky blue with feather trim and a pale bow. The **Assassin** wears black and crimson with a porcelain mask at his neck and carries curved crimson-edged daggers. The **Shadowdancer** wears indigo wraps, a cloth mask and a row of kunai, and fights with kunai.
+- Every move is still the class's own. A subclass weapon looks the same whatever its rarity. A chosen Keep outfit, an Eternal form or a bossing form still comes first.
+
 ### Companion bonds (1.18)
 
 - **Each companion now has its own bond** (1 to 10) with you. It grows through the fights it sees you through (a foe 1, an elite 4, a rare beast 10, a boss 30) and from a pat: **right-click your companion** (a pat counts once every three minutes, but it always likes it). Nothing is bought.

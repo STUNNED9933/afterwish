@@ -1924,8 +1924,8 @@
       "rigModel": "v1.0",
       "animations": [],
       "gender": "f",
-      "note": "(1.21.3) the Frostbinder again, loose sleeves so a bent elbow keeps its shape (the old one went paper-thin)",
-      "prompt": "young adult woman ice mage, long silver-white hair tied back with a pale blue crystal clasp, pale blue eyes, a high-collared hip-length coat of white and frost blue with silver trim and ice-crystal patterns at the hems, wide loose bell sleeves to the wrists with fur-trimmed cuffs, a short white fur-trimmed collar, a wide pale leather belt with a silver snowflake buckle, slim grey-blue trousers, tall white leather boots with silver buckles, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no staff, no hat, no cape, no wings, nothing floating"
+      "note": "(1.21.3) the Frostbinder again, with padded sleeves so a bent elbow keeps its shape (the 1.16 one went paper-thin; a first try with bell sleeves rigged her arm wrong)",
+      "prompt": "young adult woman ice mage, long silver-white hair tied back with a pale blue crystal clasp, pale blue eyes, a high-collared hip-length fitted coat of white and frost blue with silver trim and ice-crystal patterns at the hems, softly padded quilted sleeves of even width from shoulder to wrist with fur-trimmed cuffs, a short white fur-trimmed collar, a wide pale leather belt with a silver snowflake buckle, slim grey-blue trousers, tall white leather boots with silver buckles, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no bell sleeves, no long coat tails, no staff, no hat, no cape, no wings, nothing floating"
     },
     "form_frostbinder_v2": {
       "rigType": "biped",

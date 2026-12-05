@@ -6,6 +6,7 @@ import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
 import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
+import { notReadyWhy } from './guide.js'; // (1.26.1)
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
 import { holdToRank } from '../input.js'; // (0.91.1)
 // The heads-up display: health and EXP bars, ability bar with ranks, wave and
@@ -1445,7 +1446,7 @@ export class Hud {
         const key = 'q:' + id, ready = st.s === 'ready';
         const html = ready
           ? `<div class="qt ready">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>Return to ${NPCS[world.questTaker(q.giver)].name} in ${townOf(world.questTaker(q.giver))}</span></div>`
-          : `<div class="qt">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${goalText(q, st.tier)}${world.questNeed(q) > 1 ? ` · ${st.n}/${world.questNeed(q)}` : ''}</span></div>`;
+          : `<div class="qt">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${goalText(q, st.tier)}${world.questNeed(q) > 1 ? ` · ${st.n}/${world.questNeed(q)}` : ''}</span>${(() => { const why = notReadyWhy(world, id); return why ? `<span class="qt-wait">${escT(why)}</span>` : ''; })()}</div>`; // (1.26.1) why the trail waits
         const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
         (byCat[cat] = byCat[cat] || []).push({ key, html, ready, cat });
       }

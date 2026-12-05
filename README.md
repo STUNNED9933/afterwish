@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The quest trail waits until you're ready (1.26.1)
+
+- **The trail no longer leads to a Caelum boss before you're ready for it.** If you're short of the Animus a Caelum
+  map asks for (25%, 50%, 75%, 100%), its quest gets no trail and the trail follows your next quest in Focus. The
+  tracker says why under the quest, e.g. "Needs 50% Animus (you have 25%)".
+- **The same goes for** a Depth you're short of the Ember for, and for maps still locked behind a quest, a world tier
+  or a Beyond level. The trail never routes *through* such a map either.
+- **Caelum is now reached by the Waygate**, by its own rule (the Sky Road once its quest is taken, the rest once
+  walked to), and from there on foot, map by map, as far as your Animus allows.
+
 ### The quest trail (1.26)
 
 Players kept getting lost, or opening the Journal to find out where to go. Now **soft lights on the ground** show the

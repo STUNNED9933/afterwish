@@ -8978,6 +8978,18 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('...but nothing for what is not a place (the Loom)', guideTarget(w, 'loom1') === null || guideTarget(w, 'loom1') === undefined);
   }
   {
+    // (1.26.1) never to a Caelum boss short of its map's Animus (nor through a map you aren't ready for)
+    const { guideTarget, notReadyWhy } = await import('../src/ui/guide.js');
+    const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 100, visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } } });
+    w.player.animus = 0;
+    check('Quest trail (1.26.1): short of a Caelum map\'s Animus, no trail to its boss, and the tracker says why', guideTarget(w, 'sky1') === null && /Needs 25% Animus/.test(notReadyWhy(w, 'sky1') || ''), notReadyWhy(w, 'sky1'));
+    w.player.animus = 0.3;
+    check('...with it, by the Waygate', (guideTarget(w, 'sky1') || {}).gate === 'skyroad' && notReadyWhy(w, 'sky1') === null);
+    check('...and not on to the Hall of Wants (75%) until ready for it', guideTarget(w, 'sky3') === null);
+    w.player.animus = 0.8;
+    check('...then on, map by map', (guideTarget(w, 'sky3') || {}).gate === 'skyroad');
+  }
+  {
     // the effects: each subclass's shows itself
     const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: 100 }); e.state = 'recover'; e.t = 1e9; e.hp = e.maxHp = 1e12; e.x = e.px = x; e.z = e.pz = z; return e; };
     const fx = (w) => new Set(w.events.filter((ev) => ev.type === 'jobFx').map((ev) => ev.kind));

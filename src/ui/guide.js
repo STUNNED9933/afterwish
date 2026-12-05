@@ -6,7 +6,7 @@
 import { MAPS } from '../sim/maps.js';
 import { NPCS, SIGNS, QUESTS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
-import { CAELUM } from '../sim/endgame.js';
+import { CAELUM, DEEP, animusShort } from '../sim/endgame.js';
 
 /** Where an enemy (or boss) lives on the road: its boss map first, then by level. */
 function enemyMaps(type) {
@@ -62,10 +62,46 @@ function pointHere(world, w) {
   return null;
 }
 
+/**
+ * (1.26.1) Is this hero ready for this map: not short of a Caelum map's Animus or a Depth's Ember, and not locked
+ * (a quest, a world tier, a Beyond level). The trail never leads into one that isn't (nor through one): a quest
+ * there waits, and the trail follows the next one in Focus.
+ */
+export function mapReady(world, id) {
+  const m = MAPS[id], p = world.player;
+  if (!m) return false;
+  if (world.map && world.map.id === id) return true; // here already
+  const C = CAELUM.maps[id];
+  if (C && animusShort(p.animus, C.animus)) return false;
+  if (m.deep) {
+    const D = DEEP.depths[m.deep];
+    if (world.depthOpen && !world.depthOpen(p, m.deep)) return false;
+    if (D && world.ember && world.ember(p) < D.ember) return false;
+  }
+  if (m.unlock && world.questState && world.questState(m.unlock) !== 'done') return false;
+  if (m.fromTier && world.worldTier && world.worldTier() < m.fromTier) return false;
+  if (m.beyond && (p.beyond || 0) < m.beyond) return false;
+  return true;
+}
+
+/** (1.26.1) Why the trail waits on this quest, for the tracker: "Needs 50% Animus" (or null: it doesn't). */
+export function notReadyWhy(world, questId) {
+  if (!world || !world.map) return null;
+  const wants = questWants(world, questId);
+  if (!wants || !wants.length || wants.some((w) => !w.map || mapReady(world, w.map))) return null;
+  const p = world.player;
+  const C = wants.map((w) => CAELUM.maps[w.map]).find(Boolean);
+  if (C && animusShort(p.animus, C.animus)) return `Needs ${Math.round(C.animus * 100)}% Animus (you have ${Math.round((p.animus || 0) * 100)}%)`;
+  const D = wants.map((w) => MAPS[w.map] && MAPS[w.map].deep && DEEP.depths[MAPS[w.map].deep]).find(Boolean);
+  if (D && world.ember && world.ember(p) < D.ember) return `Needs ${D.ember} Ember (you have ${world.ember(p)})`;
+  return 'Not open to you yet';
+}
+
 /** Can the Waygate take you to this map now (one you've been to; not the special ones it opens by its own rules). */
 function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
-  return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !CAELUM.maps[id] && !m.wishkeep));
+  if (m && CAELUM.maps[id]) return !!(world.caelumOpen && world.caelumOpen(id, p)); // (1.26.1) Caelum: by its own rule (the first map once The Sky Road is taken)
+  return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !m.wishkeep));
 }
 const hasGate = (id) => !!MAPS[id] && (MAPS[id].theme === 'town' || !!MAPS[id].wishkeep);
 
@@ -82,9 +118,9 @@ function firstStep(world, goals) {
     if (d > dist.get(id)) continue;
     if (want.has(id) && id !== here) return first.get(id);
     const edges = (MAPS[id].portals || []).map((g) => [g.to, 1, { portal: g.to }]);
-    if (hasGate(id)) for (const to of world.player.visited || []) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
+    if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps)])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
     for (const [to, c, step] of edges) {
-      if (!MAPS[to]) continue;
+      if (!MAPS[to] || !mapReady(world, to)) continue; // (1.26.1) never into a map you aren't ready for
       const nd = d + c;
       if (dist.has(to) && dist.get(to) <= nd) continue;
       dist.set(to, nd);
@@ -107,6 +143,8 @@ export function guideTarget(world, questId) {
 export function guideTo(world, wants) {
   if (!world || !world.map || world.mode !== 'explore' || world.trial) return null;
   if (!wants || !wants.length) return null;
+  wants = wants.filter((w) => !w.map || mapReady(world, w.map)); // (1.26.1) not to what you aren't ready for
+  if (!wants.length) return null;
   const here = world.map.id;
   const p = world.player;
   // here: the nearest of what it wants on this map

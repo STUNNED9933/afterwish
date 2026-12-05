@@ -661,6 +661,13 @@ export const formMethods = {
   },
   endRequiem() {
     const p = this.player;
+    const rq = p.requiem;
+    if (rq && rq.dealt > 0 && this.mods.job === 'assassin') {
+      // (1.24) Nightreaper: Last Verse, a Death Mark left by the last strike, bursting for 40% of what Requiem dealt
+      this.delayed.push({ t: 0.9, kind: 'jobVerse', pid: this.cur.pid, id: rq.id, dmg: rq.dealt * 0.4 });
+      const t = this.enemyById(rq.id);
+      if (t) this.emit('jobFx', { kind: 'deathMark', x: t.x, z: t.z, id: t.id, hero: this.cur.pid });
+    }
     p.requiem = null;
     p.hideT = 0.35;
     this.emit('shadowRise', { x: p.x, z: p.z, kind: 'assassin' });
@@ -1429,6 +1436,7 @@ export const formMethods = {
 /** Delayed actions of the 1.14 kits (stepDelayed hands them here). */
 export function runDelayed2(w, d) {
   const p = w.player;
+  if (typeof d.kind === 'string' && d.kind.startsWith('job')) return w.runJobDelayed(d); // (1.24) Job Advancement's
   if (d.kind === 'formEnd') {
     if (p.form) w.leaveForm('finale');
     return true;

@@ -1,5 +1,6 @@
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
+import { JOBS } from '../sim/jobs.js'; // (1.24)
 import { rankOf, rankIndex, rankCss } from '../sim/ranks.js'; // (1.21)
 import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
@@ -123,6 +124,7 @@ function goalWords(q) {
   }
   if (g.find) return g.find.length === 1 && NPCS[g.find[0]].findLabel ? `${NPCS[g.find[0]].findLabel.replace(/^Give her/, 'Give ' + NPCS[g.find[0]].name)} (${MAPS[NPCS[g.find[0]].where].name})` : `Find ${g.find.map((who) => NPCS[who].name).join(' and ')} (${[...new Set(g.find.map((who) => MAPS[NPCS[who].where].name))].join(', ')}) and walk them home`; // (1.7)
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
+  if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job ? q.job.charAt(0).toUpperCase() + q.job.slice(1) : 'your subclass'}`; // (1.24)
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
   if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your Inventory)'; // (1.10)
   if (g.pattern === 4) return 'Make a 4-pattern: the same kind of thread on all four skills (the Loom)'; // (Act IV)
@@ -1825,7 +1827,7 @@ export class Hud {
     if (world.mode === 'explore' && tagMode !== 'off' && !me.dead && renderer.heroGroup) {
       // (1.12.10) your own, so you see what others see over you; (1.21) always now: your rank is worth seeing
       const g = renderer.heroGroup();
-      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: world.shownLevel ? world.shownLevel(me) : me.level, title: titleOf(me) || undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls });
+      if (g) list.push({ pid: 'me', name: this.myName || 'You', level: world.shownLevel ? world.shownLevel(me) : me.level, title: titleOf(me) || undefined, job: me.spec && me.job && me.job[me.spec] && !world.trial ? me.spec : undefined, x: g.x, z: g.z, mine: true, hp: 1, maxHp: 1, cls: world.cls });
     }
     const bossNear = list.length > 0 && world.enemies.some((e) => e.def.boss && !e.dead && Math.hypot(e.x - me.x, e.z - me.z) < 30);
     document.body.classList.toggle('tags-bossing', bossNear);
@@ -1878,11 +1880,12 @@ export class Hud {
         t.name.style.color = a.color || (R && !a.dead ? rankCss(R) : '');
         t.el.classList.toggle('down', a.dead);
       }
-      if (t.tkey !== (a.title || '')) {
-        // (1.9.3) the title they wear
-        t.tkey = a.title || '';
-        t.title.textContent = t.tkey;
-        t.title.style.display = t.tkey ? '' : 'none';
+      const jobName = a.job && JOBS[a.job] ? JOBS[a.job].name : '';
+      if (t.tkey !== (a.title || '') + '|' + jobName) {
+        // (1.9.3) the title they wear; (1.24) and what they advanced into, in its colour
+        t.tkey = (a.title || '') + '|' + jobName;
+        t.title.innerHTML = (jobName ? `<span class="tag-job" style="--job:#${JOBS[a.job].color.toString(16).padStart(6, '0')}">${jobName}</span>` : '') + (jobName && a.title ? ' · ' : '') + (a.title ? String(a.title).replace(/[<>&]/g, '') : '');
+        t.title.style.display = a.title || jobName ? '' : 'none';
       }
       t.fill.style.transform = `scaleX(${Math.max(0, Math.min(1, a.hp / a.maxHp))})`;
       // (0.82.6) over the model as it is drawn (it glides between updates), not where it is headed

@@ -20,6 +20,7 @@ const r2n = (n) => Math.round((n || 0) * 100) / 100;
 // How long a friend's hits may wait for their parry to arrive (0.41.1): about a slow connection's round trip.
 const LAG_CAP = 0.5;
 const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'warp', 'travel']);
+import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel } from '../config.js';
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult } from './defs.js';
@@ -483,6 +484,7 @@ export class World {
       const p = h.player;
       out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: shownLevel(p), moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), dguard: p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, // (1.21.3) her little golden dragon // (0.76) their Eternal form; (1.10) plain: none of their looks
         title: titleOf(p) || undefined, // (1.9.3)
+        job: jobOf(p) || undefined, bloodied: (jobOf(p) === 'berserker' && p.bloodied) || undefined, // (1.24) advanced: their mark (and a Bloodsworn's Blood Moon)
         pet: companionOf(p) || undefined, // (1.9.8)
         petName: (companionOf(p) && bondOf(p, companionOf(p)).lv >= BOND_MAX && bondOf(p, companionOf(p)).name) || undefined, // (1.18) a Kindred companion's name shows to others
         outfit: (!p.plain && outfitShown(p)) || undefined, // (1.9.14); (1.20.1) an earned look only while earned
@@ -682,6 +684,9 @@ export class World {
       wishExp: (save?.wishExp ?? 0) * (save && !save.pace4 ? 4 : 1),
       wishPts: save?.wishPts ?? 0,
       wishStats: Object.assign({}, save?.wishStats),
+      // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
+      job: Object.fromEntries(Object.entries(save?.job || {}).filter(([k, v]) => v && JOBS[k]).map(([k]) => [k, 1])),
+      wishBank: Math.max(0, Number(save?.wishBank) || 0),
       rebirth: migrateRebirth(save?.rebirth), // Rebirth (0.43): Starmarks, perks, past lives
       endings: Object.assign({}, save?.endings), // (0.45) { self: times you unwished yourself, place: times you took her place }
       tomasMet: !!save?.tomasMet, // Pip's father came home and you saw him
@@ -800,6 +805,12 @@ export class World {
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
     this.kit = Object.assign({}, base, spec && spec.kit && spec.cls === this.cls ? spec.kit : {});
+    // (1.24) advanced: each key skill's tooltip says what the advancement made of it
+    const J0 = this.trial ? null : jobOf(this.player);
+    if (J0) for (const pk of JOBS[J0].perks) {
+      const sl = pk.key && pk.key.length === 1 ? pk.key.toLowerCase() : null;
+      if (sl && this.kit[sl]) this.kit[sl] = Object.assign({}, this.kit[sl], { desc: `${this.kit[sl].desc} ${JOBS[J0].name}, ${pk.name}: ${pk.text}`, jobPerk: pk.name });
+    }
     // (0.70) Borrowed skills on D and F, from classes whose Quiet has fallen (sim/borrowed.js)
     const may = this.borrowable();
     for (const slot of BORROW_SLOTS) {
@@ -903,6 +914,9 @@ export class World {
     if (PT.crit) m.critMult += PT.crit / 100;
     if (PT.haste) m.haste += PT.haste;
     if (PT.form) m.formTime = (m.formTime || 0) + PT.form;
+    // (1.24) Job Advancement: the subclass's own changes, and a step up in everything (sim/jobs.js)
+    const J = this.trial ? null : jobOf(this.player);
+    if (J) { JOBS[J].apply(m); m.job = J; m.jobDmg = JOBS[J].dmg; }
     this.mods = m;
   }
 
@@ -1060,6 +1074,8 @@ export class World {
       delveBest: p.delveBest,
       choices: p.choices,
       wishStats: p.wishStats,
+      job: p.job && Object.keys(p.job).length ? p.job : undefined, // (1.24)
+      wishBank: p.wishBank || undefined,
       streak: p.streak,
       dust: p.dust,
       glows: p.glows,
@@ -1979,6 +1995,24 @@ export class World {
   }
 
   /**
+   * (1.24) Cinder Sage: Wildfire. An enemy burning at its cap erupts every 2 seconds in a nova of fire: everything
+   * within 4.5 m is hit for 3 ticks of that burn and catches 6 burns (3 lands of 2), so a fire at its height spreads.
+   */
+  wildfire(e, tick) {
+    if (this.mods.job !== 'pyromancer') return;
+    e.wildT = (e.wildT || 0) + 0.5;
+    if (e.wildT < 2) return;
+    e.wildT = 0;
+    const R = 4.5;
+    for (const o of this.enemies) {
+      if (o.dead || o.state === 'spawn' || dist(o.x, o.z, e.x, e.z) > R + o.radius) continue;
+      this.hitEnemy(o, tick * 3, { source: 'burn', job: true, canCrit: !!this.mods.burnCrit });
+      if (!o.dead && o !== e) this.addBurn(o, 3);
+    }
+    this.emit('jobFx', { kind: 'wildfire', x: e.x, z: e.z, r: R, hero: this.cur.pid });
+  }
+
+  /**
    * Hoarfrost (Frostbinder): stacks that last 5 seconds (each new one renews them). At frostMax the
    * enemy Shatters: heavy damage, a freeze (bosses turn Brittle instead), and shards that give
    * Hoarfrost to enemies nearby, which can set off a chain through a pack.
@@ -2005,6 +2039,15 @@ export class World {
     this.emit('frostShatter', { id: e.id, x: e.x, z: e.z, radius: reach });
     if (m.shatterSurge > 0) this.addSurge(m.shatterSurge, 5, 6); // Rimeguard Mantle (0.61.5)
     this.hitEnemy(e, dmg, { source: 'shatter' });
+    if (m.job === 'frostbinder') {
+      // (1.24) Rimewarden: Glacial Shatter, a ring of ice spikes breaking out of the ground round it
+      for (const o of this.enemies) {
+        if (o === e || o.dead || o.state === 'spawn' || dist(o.x, o.z, e.x, e.z) > 4 + o.radius) continue;
+        this.hitEnemy(o, dmg * 0.5, { source: 'shatter', job: true });
+      }
+      if (e.def.boss) this.hitEnemy(e, dmg * 0.5, { source: 'shatter', job: true }); // (a lone boss takes the spikes itself)
+      this.emit('jobFx', { kind: 'glacier', x: e.x, z: e.z, r: 4, hero: this.cur.pid });
+    }
     if (!e.dead) {
       if (e.def.boss) {
         e.vulnT = Math.max(e.vulnT, 4);
@@ -2822,6 +2865,7 @@ export class World {
           const mult = m.qExtra > 0 ? Math.max(m.qEcho, 0.6) : m.qEcho;
           for (let k = 1; k <= strikes; k++) this.delayed.push({ t: 0.28 * k, kind: 'cleave', dir: a, range, angle, dmg: dmg * mult });
         }
+        if (slot === 'q' && m.job === 'bulwark') this.delayed.push({ t: 0.22, kind: 'jobWave', pid: this.cur.pid, dir: a, range: range * 1.1, angle, dmg: dmg * 0.6, slot }); // (1.24) Dawnwarden: Sunder Wave
         this.emit('cast', { slot, fx: 'cone', x: p.x, z: p.z, dir: a, range, angle });
         break;
       }
@@ -2839,6 +2883,11 @@ export class World {
         if (def.mend && this.tide && this.tide.state === 'on') for (const tr of this.troops || []) if (!tr.dead && dist(tr.x, tr.z, p.x, p.z) <= radius) this.troopMend(tr, tr.maxHp * def.mend); // (0.92) Wingbeat
         for (let i = 1; i < (def.pulses || 1); i++) this.delayed.push({ t: def.gap * i, kind: 'seraphPulse', x: p.x, z: p.z, r: radius, dmg, mend: def.mend || 0, fx: 'wings', slot }); // (0.98) Wrath of Wings
         this.emit('cast', { slot, fx: 'nova', x: p.x, z: p.z, radius, pull: slot === 'w' && m.wPull, wings: !!def.mend });
+        if (slot === 'w' && m.job === 'bulwark') {
+          // (1.24) Dawnwarden: Dawnbreak, a ring of light where you spun, bursting half a second later
+          this.delayed.push({ t: 0.5, kind: 'jobBurst', pid: this.cur.pid, x: p.x, z: p.z, r: radius, dmg: dmg * 0.5, slot });
+          this.emit('jobFx', { kind: 'dawnRing', x: p.x, z: p.z, r: radius, hero: this.cur.pid });
+        }
         this.battleRhythm(slot, hits);
         break;
       }
@@ -4092,10 +4141,16 @@ export class World {
         const hits = this.novaHit(sp.slot, def, sp.dmg, spinR, sp.first, sp.first);
         this.battleRhythm(sp.slot, hits * sp.tick); // every beat gives Battle Rhythm for its share of the spin (four beats: half each)
         this.emit('spinTick', { x: p.x, z: p.z, radius: spinR, first: sp.first, fire: !!(def && def.fx2 === 'inferno') || undefined });
-        if (sp.crescents) {
-          // (1.14) a fed or primed spin (or Inferno) throws a red crescent at the nearest enemy every beat
-          const t = this.enemyNear(p.x, p.z, 12, 12);
-          if (t) this.shot2(p, dAtan2(t.z - p.z, t.x - p.x), { speed: 34, radius: 1.3, range: 10, fx: 'crescent', pierce: 99 }, sp.dmg * 0.6, sp.slot, {});
+        const tempest = this.mods.job === 'berserker' && sp.slot === 'w'; // (1.24) Bloodsworn: Crimson Tempest
+        if (sp.crescents || tempest) {
+          // (1.14) a fed or primed spin (or Inferno) throws a red crescent at the nearest enemy every beat; (1.24) a
+          // Bloodsworn's always does, and fed, two (at the two nearest)
+          const n = sp.crescents && tempest ? 2 : 1;
+          const near = this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && dist(o.x, o.z, p.x, p.z) <= 12 + o.radius).sort((u, v) => dist(u.x, u.z, p.x, p.z) - dist(v.x, v.z, p.x, p.z));
+          for (let i = 0; i < n && near.length; i++) {
+            const t = near[i % near.length];
+            this.shot2(p, dAtan2(t.z - p.z, t.x - p.x) + (i ? 0.12 : 0), { speed: 34, radius: 1.3, range: 10, fx: 'crescent', pierce: 99 }, sp.dmg * (sp.crescents && !i ? 0.6 : 0.3), sp.slot, {}); // (the Tempest's own: half)
+          }
         }
         sp.first = false;
         sp.left--;
@@ -5726,6 +5781,111 @@ export class World {
     return shownLevel(p);
   }
 
+  /** (1.24) The subclass the hero in hand has advanced in, if it wears it now (never in the Weekly Echo). */
+  jobOn() {
+    return this.trial ? null : jobOf(this.player);
+  }
+
+  /**
+   * (1.24) Job Advancement: the hero advances in a subclass. The Wishborne cap lifts, and the EXP banked at the old cap
+   * is paid out at once (as far as the new cap; anything over stays banked).
+   */
+  advanceJob(spec) {
+    const p = this.player;
+    if (!JOBS[spec] || (p.job && p.job[spec])) return;
+    p.job = Object.assign({}, p.job, { [spec]: 1 });
+    const cap = wishCap(p);
+    const was = p.wish;
+    p.wishExp = (p.wishExp || 0) + (p.wishBank || 0);
+    p.wishBank = 0;
+    while (p.wish < cap && p.wishExp >= this.wishNeedNow()) {
+      p.wishExp -= this.wishNeedNow();
+      p.wish++;
+      p.wishPts++;
+    }
+    if (p.wish >= cap && p.wishExp > 0) { p.wishBank = p.wishExp; p.wishExp = 0; }
+    this.recalcStats();
+    p.hp = p.stats.maxHp;
+    this.emit('jobAdvanced', { spec, name: JOBS[spec].name, x: p.x, z: p.z, levels: p.wish - was, wish: p.wish, cap, color: JOBS[spec].color });
+    if (p.wish > was) this.emit('wishUp', { wish: p.wish, n: p.wish - was, x: p.x, z: p.z });
+  }
+
+  /**
+   * (1.24) What an advanced subclass does when one of its hits lands (`dmg`: what it dealt). Follow-up hits are
+   * flagged `job` (so they set nothing off again) and `raw` (already final: not scaled a second time).
+   */
+  jobOnHit(e, dmg, opts) {
+    const J = this.mods.job, p = this.player, src = opts.source;
+    const pid = this.cur.pid;
+    if (J === 'sharpshooter' && src === 'r' && this.kit.r && (this.kit.r.type === 'deadeye' || this.kit.r.type === 'wyrmshot')) {
+      // Pillars of Dawn: a pillar of light from the sky on everything the dragon struck
+      this.delayed.push({ t: 0.35, kind: 'jobPillar', pid, id: e.id, dmg: dmg * 0.2 });
+      this.emit('jobFx', { kind: 'pillarCall', x: e.x, z: e.z, hero: pid });
+    } else if (J === 'windrunner' && opts.basic) {
+      // Squall: every sixth basic attack, a whirlwind on through everything ahead
+      p.squallN = (p.squallN || 0) + 1;
+      if (p.squallN >= 6) {
+        p.squallN = 0;
+        const a = dAtan2(e.z - p.z, e.x - p.x), L = 16, W = 2.4, c = dCos(a), sn = dSin(a);
+        for (const o of this.enemies) {
+          if (o.dead || o.state === 'spawn') continue;
+          const rx = o.x - p.x, rz = o.z - p.z, along = rx * c + rz * sn;
+          if (along < -o.radius || along > L + o.radius || Math.abs(rz * c - rx * sn) > W / 2 + o.radius) continue;
+          this.hitEnemy(o, dmg * 1.5, { source: 'basic', job: true, raw: true, canCrit: false });
+        }
+        this.emit('jobFx', { kind: 'squall', x: p.x, z: p.z, dir: a, len: L, hero: pid });
+      }
+    } else if (J === 'assassin' && src === 'r' && p.requiem && p.requiem.id === e.id) {
+      p.requiem.dealt = (p.requiem.dealt || 0) + dmg; // (Last Verse: what Requiem deals, for the Death Mark)
+    } else if (J === 'assassin' && src === 'q' && this.kit.q && this.kit.q.type === 'strike') {
+      // Twin Fang: a shadow of you stabs it again from the far side
+      this.delayed.push({ t: 0.2, kind: 'jobFang', pid, id: e.id, dmg: dmg * 0.6, a: dAtan2(e.z - p.z, e.x - p.x) });
+    } else if (J === 'shadowdancer' && src === 'q' && this.kit.q && this.kit.q.type === 'kunai') {
+      // Starfall: the kunai bursts into three starglass shards, at the enemies nearest where it struck
+      const near = this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && dist(o.x, o.z, e.x, e.z) <= 6 + o.radius).sort((u, v) => dist(u.x, u.z, e.x, e.z) - dist(v.x, v.z, e.x, e.z));
+      const pts = [];
+      for (let i = 0; i < 3; i++) {
+        const o = near.length ? near[i % near.length] : e;
+        if (o.dead) continue;
+        this.hitEnemy(o, dmg * 0.08, { source: 'q', job: true, raw: true, canCrit: false });
+        pts.push([Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]);
+      }
+      this.emit('jobFx', { kind: 'starfall', x: e.x, z: e.z, pts, hero: pid });
+    }
+  }
+
+  /** (1.24) The advanced subclasses' delayed blows (forms.js runDelayed2 hands them here). */
+  runJobDelayed(d) {
+    const h = d.pid != null ? this.heroByPid(d.pid) : null;
+    const go = () => {
+      const p = this.player;
+      if (d.kind === 'jobPillar' || d.kind === 'jobFang' || d.kind === 'jobVerse') {
+        const e = this.enemyById(d.id);
+        if (!e || e.dead) return;
+        if (d.kind === 'jobFang') this.emit('jobFx', { kind: 'twinFang', x: e.x, z: e.z, dir: d.a, hero: d.pid });
+        else if (d.kind === 'jobVerse') this.emit('jobFx', { kind: 'deathBurst', x: e.x, z: e.z, hero: d.pid });
+        else this.emit('jobFx', { kind: 'pillar', x: e.x, z: e.z, hero: d.pid });
+        this.hitEnemy(e, d.dmg, { source: d.kind === 'jobFang' ? 'q' : 'r', job: true, raw: true, canCrit: false });
+      } else if (d.kind === 'jobWave') {
+        // Sunder Wave: Cleave's cone again, in gold
+        if (p.dead) return;
+        const def = this.kit[d.slot];
+        this.cleaveHit(d.dir, d.range, d.angle, d.dmg, d.slot, Object.assign({}, def, { jobHit: true }), { job: true });
+        this.emit('jobFx', { kind: 'sunderWave', x: p.x, z: p.z, dir: d.dir, range: d.range, angle: d.angle, hero: d.pid });
+      } else if (d.kind === 'jobBurst') {
+        // Dawnbreak: the ring left by Whirlwind bursts
+        for (const e of this.enemies) {
+          if (e.dead || e.state === 'spawn' || dist(e.x, e.z, d.x, d.z) > d.r + e.radius) continue;
+          this.hitEnemy(e, d.dmg, { source: d.slot, job: true });
+        }
+        this.emit('jobFx', { kind: 'dawnBurst', x: d.x, z: d.z, r: d.r, hero: d.pid });
+      }
+    };
+    if (h && h !== this.cur) this.as(h, go);
+    else go();
+    return true;
+  }
+
   /** EXP for the next Wishborne level, with Old Wishes (Rebirth, 0.43). */
   wishNeedNow(p = this.player) {
     return Math.round(wishNeed(p.wish) * (1 - 0.05 * perkRank(p.rebirth, 'wishes')));
@@ -5757,13 +5917,28 @@ export class World {
       const need = this.wishNeedNow();
       let gain = Math.round(amount);
       if (gain > need) gain = Math.round(need * (1 + dLog2(gain / need)));
+      const cap = wishCap(p);
+      if (p.wish >= cap) {
+        // (1.24) at the cap: banked, not lost (paid out when Job Advancement lifts it), counted in levels at the cap's pace
+        const was = Math.floor(p.wishBank / need);
+        p.wishBank = (p.wishBank || 0) + gain;
+        p.wishExp = 0;
+        if (Math.floor(p.wishBank / need) > was && !this.trial) this.emit('wishBanked', { levels: Math.floor(p.wishBank / need), cap });
+        return;
+      }
       p.wishExp += gain;
       let n = 0;
-      while (p.wishExp >= this.wishNeedNow()) {
+      while (p.wishExp >= this.wishNeedNow() && p.wish < cap) {
         p.wishExp -= this.wishNeedNow();
         p.wish++;
         p.wishPts++;
         n++;
+      }
+      if (p.wish >= cap && p.wishExp > 0) {
+        // (1.24) what is left over at the cap goes into the bank
+        p.wishBank = (p.wishBank || 0) + p.wishExp;
+        p.wishExp = 0;
+        this.emit('wishCapped', { cap, job: !!jobOf(p) || Object.keys(p.job || {}).length > 0 });
       }
       if (n) this.emit('wishUp', { wish: p.wish, n, x: p.x, z: p.z }); // (1.9.39) once, however many came at once (a hundred fanfares at once choked the sound)
       return;
@@ -6056,6 +6231,7 @@ export class World {
         this.emit('stickerUnlocked', { id: sid, name: STICKER_BY_ID[sid].name, boss: e.def.name });
       }
       this.emit('nightmareDown', { type: e.type, name: e.def.name, n: p.nightmareKills[e.type] });
+      if (e.nmOwner === this.cur.pid) this.questEvent('nmTrial', { spec: p.spec, wager: e.nmWager || 0 }); // (1.24) Job Advancement's trial
       this.lookCheck(p); // (1.20.1) a subclass's own look, earned from this boss
       this.bountyEvent('nightmare'); // (1.9.16)
       // (1.9.3) one of this week's hunts: the first Nightmare win over it this week pays Tearglass
@@ -6182,6 +6358,11 @@ export class World {
     if (!q || (st && !(q.repeat && st === 'done'))) return false;
     if (q.after && this.questState(q.after) !== 'done') return false;
     if (q.beyond && (this.player.level < CONFIG.MAX_LEVEL || (this.player.beyond || 0) < q.beyond)) return false; // (1.8) a Beyond level first
+    if (q.job) {
+      // (1.24) Job Advancement: in that subclass, at the Wishborne cap, not yet advanced in it
+      const p = this.player;
+      if (p.spec !== q.job || (p.job && p.job[q.job]) || (p.wish || 0) < WISH_CAP.base || this.trial) return false;
+    }
     if (q.perTier && this.questTiersDone(id).includes(this.worldTier())) return false; // (0.58) once on each world tier, each life
     if (q.act3) {
       // Act III (0.54): after the Unwish ending, and at least one rebirth; level 100 every life.
@@ -6319,6 +6500,10 @@ export class World {
       } else if (kind === 'wave' && g.wave && data >= g.wave) {
         hit = true;
         st.n = 1;
+      } else if (kind === 'nmTrial' && g.nmTrial && (!q.job || q.job === data.spec) && data.wager >= g.nmTrial) {
+        // (1.24) Job Advancement's trial: a Nightmare boss beaten with enough ranks wagered, in that subclass
+        hit = true;
+        st.n = 1;
       } else if (kind === 'ending' && g.ending) {
         hit = true;
         st.n = 1;
@@ -6409,6 +6594,7 @@ export class World {
       p.pet = 'bunny';
       this.emit('wishkinMet', { x: p.x, z: p.z });
     }
+    if (q.reward && q.reward.job) this.advanceJob(q.reward.job); // (1.24)
     if (q.reward && q.reward.skein) this.giveSkein(q.reward.skein, p.x, p.z); // (1.10) the Loom's
     if (q.reward && q.reward.thread) this.giveThread(q.reward.thread, p.x, p.z, true);
     let item = null;
@@ -8074,6 +8260,7 @@ export class World {
         // Searing (0.43): a Pyromancer's burns can crit
         this.as(h, () => this.hitEnemy(e, amount, { canCrit: !!this.mods.burnCrit, source: 'burn', dot: true, burn: true }));
         if (e.dead) return true;
+        if (e.burnStacks >= (e.burnCap || 50)) this.as(h, () => this.wildfire(e, amount)); // (1.24) Cinder Sage
       }
       if (e.burnT <= 0) e.burnStacks = 0;
     }
@@ -11128,6 +11315,7 @@ export class World {
     const tobinDone = this.as(this.heroes[0], () => this.questState('tobin') === 'done');
     if (id === 'odile') return !tobinDone; // she stays in the garden (0.47)
     if (n.onlyFlag === 'tobin') return tobinDone; // Lark has her stall
+    if (n.master) return p.spec === n.master && this.mode === 'explore'; // (1.24) your subclass's master, by the well
     if (n.onlyAfter) return this.afterWish(p) && !p.tomasMet && !(p.choices && p.choices.scarf === 'rest'); // laid to rest, he does not come home
     // (1.7) Chapter 2: here once a quest is done (Thessaly), gone once one is over
     const st = (q) => this.as(this.heroes[0], () => this.questState(q));
@@ -12930,6 +13118,8 @@ export class World {
         if (lv && dist(p.x, p.z, e.x, e.z) - e.radius <= CONFIG.CRESCENT.closeAt) dmg *= 1 + CONFIG.CRESCENT.close[lv] + (im.closeExtra || 0); // (0.61.1) Blood Embrace
       }
       if (e.tauntT > 0 && e.tauntVuln > 0) dmg *= 1 + e.tauntVuln; // Wardbreaker (anyone's hits)
+      if (im.jobDmg) dmg *= im.jobDmg; // (1.24) advanced
+      if (im.jobBlood > 0 && p.bloodied) dmg *= 1 + im.jobBlood; // (1.24) Bloodsworn: Blood Moon
       // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
       const PT = this.mods.pot;
       if (PT && (PT.all || PT.boss || PT.nm)) {
@@ -13180,6 +13370,7 @@ export class World {
       if (heal > 0) this.healPlayer(heal, false);
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, far, basic: !!opts.basic, dot: !!opts.dot, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
+    if (this.mods.job && !opts.job && !opts.dot && dmg > 0) this.jobOnHit(e, dmg, opts); // (1.24) the advanced subclasses' own
     if (!opts.dot && dmg > 0 && e.hp > 0 && this.mods.pot && this.mods.pot.star > 0 && opts.source !== 'potential' && !opts.echo) {
       // (1.17) a Potential: every 7th hit calls down a falling star on what it hit
       p.potHits = (p.potHits || 0) + 1;

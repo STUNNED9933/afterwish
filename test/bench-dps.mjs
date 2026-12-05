@@ -1,6 +1,6 @@
 // Boss DPS bench (0.51): level 100, Immortals +10/5 stars, 120 Wish, world tier V.
 // Single target: 60 s on The Unmade (frozen, huge health). Also packs (mob clearing), optional.
-// node test/bench-dps.mjs [filter]   env AVG=1: an average player (the balance target, 1.16.24); MID=1: level 75 in Epic gear instead; MOBS=1: pack clear times too;
+// node test/bench-dps.mjs [filter]   env JOB=1: advanced (1.24); AVG=1: an average player (the balance target, 1.16.24); MID=1: level 75 in Epic gear instead; MOBS=1: pack clear times too;
 //   HP=0.45: fight at that share of health (0.61.5: a Bloodied Berserker; the default is full health)
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
@@ -41,6 +41,8 @@ function hero(cls, spec) {
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
   if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
+  // (1.24) JOB=1: advanced (Job Advancement) in that subclass
+  if (process.env.JOB === '1' && spec) { p.job = { [spec]: 1 }; w.recalcStats(); }
   // (1.16.11) BORROW=sharpshooter: carry that subclass's mastery in D (the Long Kunai, for a Shadowdancer)
   if (process.env.BORROW) { const b = process.env.BORROW; w.borrowable = () => [b]; w.command({ type: 'borrow', slot: 'd', spec: b }); w.step(CONFIG.TICK); p.cd.d = 0; }
   return w;

@@ -1,6 +1,7 @@
 // Every skill's look (1.14): what the renderer draws for each cast and each skill event, with the effects in
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
+import * as THREE from 'three';
 import { F } from './vfx.js';
 
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
@@ -516,6 +517,24 @@ export function skillEvent(r, ev, world) {
   const V = r.vfx;
   if (!V) return false;
   switch (ev.type) {
+    case 'jobFx':
+      jobFx(r, ev);
+      return true;
+    case 'jobAdvanced': {
+      // (1.24) Job Advancement: a column of the job's light from the sky onto you, rings rolling out, sparks thrown up
+      // and its colour raining down after
+      const c = ev.color || 0xffffff;
+      const x = ev.x, z = ev.z;
+      const col = r.flash(r.geo('jobPillar', () => new THREE.CylinderGeometry(1.1, 1.6, 30, 24, 1, true).translate(0, 15, 0)), { x, z, y: 0, color: c, dur: 2.4, opacity: 0.85 });
+      if (col) col.renderOrder = 4;
+      r.flash(r.geo('jobCore', () => new THREE.CylinderGeometry(0.35, 0.5, 30, 12, 1, true).translate(0, 15, 0)), { x, z, y: 0, color: 0xffffff, dur: 1.6, opacity: 1 });
+      for (let i = 0; i < 4; i++) V.later(i * 0.25, () => V.ring({ x, z, r0: 0.5, r1: 4 + i * 2.5, color: i % 2 ? 0xffffff : c, dur: 0.7, thick: 0.12 }));
+      V.decal({ x, z, kind: 'sigil', size: 7, color: c, dur: 3.2, spin: 1.2, alpha: 0.9 });
+      V.emit({ x, y: 0.5, z, n: 60, frame: F.STAR, color: 0xffffff, color2: c, size: 0.45, life: 1.4, speed: 9, up: 9, grav: 6, drag: 1 });
+      V.every(2.4, 0.05, () => V.emit({ x: x + rnd(2.4), y: 9 + Math.random() * 4, z: z + rnd(2.4), n: 2, frame: F.SPARK, color: c, color2: 0xffffff, size: 0.35, life: 1.2, up: -7, grav: 1, stretch: 3 }));
+      r.shake = Math.max(r.shake, 0.5);
+      return true;
+    }
     case 'potStar': {
       // (1.17) a Potential's falling star: a streak down from the sky, a flash and a ring where it lands
       const h = 9;
@@ -844,6 +863,136 @@ function formBurst(r, ev, on) {
   void follow;
 }
 
+/**
+ * (1.24) The advanced subclasses' effects (world.js jobOnHit, runJobDelayed, wildfire, shatterFrost).
+ */
+function jobFx(r, ev) {
+  const V = r.vfx, x = ev.x, z = ev.z;
+  switch (ev.kind) {
+    case 'pillarCall':
+      // where a pillar of light is about to fall: a gold sigil, closing
+      V.decal({ x, z, kind: 'sigil', size: 3.2, color: 0xffd060, dur: 0.4, spin: 4, alpha: 0.8 });
+      return;
+    case 'pillar': {
+      // Pillars of Dawn: a pillar of light from the sky
+      r.flash(r.geo('jobBeam', () => new THREE.CylinderGeometry(0.9, 1.2, 24, 16, 1, true).translate(0, 12, 0)), { x, z, y: 0, color: 0xffe08a, dur: 0.55, opacity: 0.9 });
+      r.flash(r.geo('jobBeamCore', () => new THREE.CylinderGeometry(0.3, 0.4, 24, 10, 1, true).translate(0, 12, 0)), { x, z, y: 0, color: 0xffffff, dur: 0.35, opacity: 1 });
+      V.ring({ x, z, r0: 0.4, r1: 3.2, color: 0xffd060, dur: 0.4, thick: 0.1 });
+      V.emit({ x, y: 0.6, z, n: 18, frame: F.STAR, color: 0xffffff, color2: 0xffc23a, size: 0.35, life: 0.6, speed: 6, up: 5, drag: 2 });
+      return;
+    }
+    case 'squall': {
+      // Squall: a whirlwind running out ahead, leaves and light spun up in it
+      const L = ev.len || 16, a = ev.dir || 0;
+      let t = 0;
+      const T = 0.45;
+      V.items.push({ update: (dt) => {
+        t += dt;
+        const k = Math.min(1, t / T), cx = x + Math.cos(a) * L * k, cz = z + Math.sin(a) * L * k;
+        for (let i = 0; i < 8; i++) {
+          const ang = Math.random() * Math.PI * 2, y = 0.2 + Math.random() * 3.4, rr = 0.3 + y * 0.4;
+          V.emit({ x: cx + Math.cos(ang) * rr, y, z: cz + Math.sin(ang) * rr, n: 1, frame: i % 3 ? F.WISP : F.LEAF, color: 0xe8fff6, color2: 0x6affc8, size: 0.7, life: 0.4, speed: 1, spin: 6, always: true });
+        }
+        if (t >= T) V.ring({ x: cx, z: cz, r0: 0.4, r1: 2.6, color: 0x9affd8, dur: 0.35 });
+        return t < T;
+      } });
+      V.ring({ x, z, r0: 0.3, r1: 1.8, color: 0x9affd8, dur: 0.3 });
+      return;
+    }
+    case 'twinFang': {
+      // Twin Fang: a shadow of you strikes from the far side
+      const a = (ev.dir || 0) + Math.PI;
+      V.inkPool({ x: x + Math.cos(ev.dir || 0) * 1.2, z: z + Math.sin(ev.dir || 0) * 1.2, dur: 0.5, radius: 0.8 });
+      V.arc({ x: x + Math.cos(ev.dir || 0) * 1.4, z: z + Math.sin(ev.dir || 0) * 1.4, dir: a, range: 2.4, angle: 1.6, color: 0xe0a0ff, color2: 0x2a0838, dur: 0.25, width: 0.35 });
+      V.emit({ x, y: 1.1, z, n: 12, frame: F.SPARK, color: 0xffd0ff, color2: 0x8a2aa0, size: 0.25, life: 0.3, speed: 6, up: 1, drag: 3 });
+      return;
+    }
+    case 'deathMark':
+      // Last Verse: the Death Mark, a violet sigil turning on it
+      V.decal({ x, z, kind: 'sigil', size: 3.6, color: 0xc070ff, dur: 0.9, spin: -3, alpha: 0.9 });
+      return;
+    case 'deathBurst':
+      V.ring({ x, z, r0: 0.3, r1: 3.4, color: 0xe0a0ff, dur: 0.35, thick: 0.14 });
+      V.emit({ x, y: 1.1, z, n: 26, frame: F.SPARK, color: 0xffd0ff, color2: 0x6a1a8a, size: 0.3, life: 0.45, speed: 8, up: 2, drag: 2 });
+      V.emit({ x, y: 1.1, z, n: 1, frame: F.GLOW, color: 0xb060ff, size: 5, life: 0.2, always: true });
+      r.shake = Math.max(r.shake, 0.2);
+      return;
+    case 'starfall': {
+      // Starfall: the kunai bursts, three shards of starglass flying out to where they strike
+      V.emit({ x, y: 1.1, z, n: 14, frame: F.STAR, color: 0xffffff, color2: 0xff4a5a, size: 0.45, life: 0.4, speed: 6, drag: 3 });
+      V.emit({ x, y: 1.1, z, n: 1, frame: F.GLOW, color: 0xffd0d8, size: 3, life: 0.15, always: true });
+      for (const [px, pz] of ev.pts || []) {
+        let t = 0;
+        V.items.push({ update: (dt) => {
+          t += dt;
+          const k = Math.min(1, t / 0.16);
+          V.emit({ x: x + (px - x) * k, y: 1.1 + Math.sin(k * Math.PI) * 1.2, z: z + (pz - z) * k, n: 2, frame: F.STAR, color: 0xfff0f4, color2: 0xff4a5a, size: 0.6, size1: 0.2, life: 0.18, always: true });
+          if (k >= 1) { V.emit({ x: px, y: 1, z: pz, n: 8, frame: F.SPARK, color: 0xffc0c8, color2: 0xff4a5a, size: 0.3, life: 0.3, speed: 5 }); V.emit({ x: px, y: 1, z: pz, n: 1, frame: F.GLOW, color: 0xff6a7a, size: 2.2, life: 0.15, always: true }); return false; }
+          return true;
+        } });
+      }
+      return;
+    }
+    case 'sunderWave':
+      // Sunder Wave: Cleave's cone again, rolling out in gold (a sheet of light along the ground, and the arc over it)
+      r.flash(r.sectorGeo(ev.angle, 0.02), { x, z, y: 0.12, dir: ev.dir, color: 0xffd060, from: ev.range * 0.25, to: ev.range, dur: 0.45, opacity: 0.8 });
+      r.flash(r.sectorGeo(ev.angle * 0.8, 0.6), { x, z, y: 0.14, dir: ev.dir, color: 0xfff6d0, from: ev.range * 0.5, to: ev.range * 1.05, dur: 0.35, opacity: 0.9 });
+      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: 0xfff0b0, color2: 0xffb020, dur: 0.38, width: 1.1, tail: 0.9 });
+      r.shake = Math.max(r.shake, 0.18);
+      V.emit({ x: x + Math.cos(ev.dir) * ev.range * 0.7, y: 0.8, z: z + Math.sin(ev.dir) * ev.range * 0.7, n: 14, frame: F.STAR, color: 0xffffff, color2: 0xffc040, size: 0.3, life: 0.45, speed: 5, up: 2 });
+      return;
+    case 'dawnRing':
+      // Dawnbreak: the ring of light Whirlwind leaves, filling in
+      V.decal({ x, z, kind: 'rune', size: (ev.r || 4) * 2, color: 0xffd870, dur: 0.55, alpha: 0.7, spin: 1.5 });
+      V.ring({ x, z, r0: ev.r || 4, r1: (ev.r || 4) * 0.98, color: 0xfff0b0, dur: 0.5, thick: 0.08 });
+      return;
+    case 'dawnBurst':
+      V.ring({ x, z, r0: 0.5, r1: (ev.r || 4) * 1.1, color: 0xfff6d0, dur: 0.35, thick: 0.16 });
+      V.emit({ x, y: 0.5, z, n: 30, frame: F.STAR, color: 0xffffff, color2: 0xffc040, size: 0.35, life: 0.5, speed: (ev.r || 4) * 2, up: 2, drag: 2 });
+      r.shake = Math.max(r.shake, 0.15);
+      return;
+    case 'wildfire':
+      // Wildfire: the fire at its height bursts out of it
+      V.ring({ x, z, r0: 0.4, r1: ev.r || 4.5, color: 0xffb040, dur: 0.4, thick: 0.18 });
+      V.decal({ x, z, kind: 'scorch', size: (ev.r || 4.5) * 2, color: 0x401008, dur: 2, alpha: 0.5, additive: false });
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        V.emit({ x: x + Math.cos(a) * 0.6, y: 0.6, z: z + Math.sin(a) * 0.6, n: 1, frame: F.FLAME, color: 0xffe080, color2: 0xff2a08, size: 1.3, size1: 0.2, life: 0.5, speed: (ev.r || 4.5) * 1.8, dir: a, up: 1.5, drag: 1.5, always: true });
+      }
+      V.emit({ x, y: 1, z, n: 1, frame: F.GLOW, color: 0xffa040, size: 7, life: 0.25, always: true });
+      return;
+    case 'glacier':
+      // Glacial Shatter: a ring of ice spikes breaking out of the ground
+      V.iceSpikes({ x, z, radius: ev.r || 4, n: 12, dur: 1.1 });
+      V.ring({ x, z, r0: 0.5, r1: (ev.r || 4) * 1.05, color: 0xdff6ff, dur: 0.35, thick: 0.12 });
+      return;
+  }
+}
+
+/**
+ * (1.24) An advanced hero's mark: two motes of its job's colour circling slowly at the shoulders, and for the Bloodsworn
+ * while Bloodied, the Blood Moon over its head. Called every frame (formAura).
+ */
+const JOB_COLOR = { berserker: 0xff3a2a, bulwark: 0xffd870, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff4a5a, pyromancer: 0xffa030, frostbinder: 0xbfeeff };
+function jobAura(r, world) {
+  const V = r.vfx, p = world.player;
+  const spec = p && p.spec && p.job && p.job[p.spec] ? p.spec : null;
+  if (!spec || !r.hero || p.dead) return;
+  const g = r.hero.group.position, c = JOB_COLOR[spec] || 0xffffff;
+  const t = r.time || 0;
+  for (let i = 0; i < 2; i++) {
+    const a = t * 1.6 + i * Math.PI;
+    V.emit({ x: g.x + Math.cos(a) * 0.75, y: g.y + 1.5 + Math.sin(t * 2 + i) * 0.15, z: g.z + Math.sin(a) * 0.75, n: 1, frame: F.GLOW, color: c, size: 0.35, life: 0.06, always: true });
+  }
+  if (Math.random() < 0.15 * V.quality) V.emit({ x: g.x + rnd(0.5), y: g.y + 0.3, z: g.z + rnd(0.5), n: 1, frame: F.STAR, color: c, size: 0.14, life: 0.9, up: 1.2 });
+  if (spec === 'berserker' && p.bloodied) {
+    // Blood Moon: a red moon over you while you are Bloodied
+    V.emit({ x: g.x, y: g.y + 3.3, z: g.z, n: 1, frame: F.GLOW, color: 0xff2a1a, size: 1.6 + 0.15 * Math.sin(t * 4), life: 0.06, always: true });
+    V.emit({ x: g.x, y: g.y + 3.3, z: g.z, n: 1, frame: F.GLOW, color: 0xffb0a0, size: 0.7, life: 0.06, always: true });
+    if (Math.random() < 0.3) V.emit({ x: g.x + rnd(0.4), y: g.y + 3.1, z: g.z + rnd(0.4), n: 1, frame: F.EMBER, color: 0xff3a2a, size: 0.14, life: 1.1, up: -1.2, grav: 0.5 });
+  }
+}
+
 /** While a form lasts: what drifts off the hero (embers, petals, smoke, wind...). Called every frame. */
 /** (1.14.2) Dragonfire, held: a gold reticle on the enemy it is pouring into, and its reach round you. */
 function holdMarks(r, world) {
@@ -910,6 +1059,7 @@ export function formAura(r, world, dt) {
   const V = r.vfx;
   const p = world.player;
   if (V && p) holdMarks(r, world);
+  if (V && p) jobAura(r, world); // (1.24)
   const id = p && p.form && p.form.id;
   r.formNow = id || null;
   if (r.windRing && id !== 'windrunner') { r.windRing.end(); r.windRing = null; } // (1.16)

@@ -36,6 +36,7 @@
 
 /** People in Haven. `at` is where they stand; `look` is how they are drawn. */
 import { SETTLERS } from './wishkeep.js';
+import { JOBS, TRIAL } from './jobs.js'; // (1.24)
 
 export const NPCS = {
   wren: {
@@ -174,6 +175,93 @@ Object.assign(NPCS, {
     greet: 'You\'re the Hounds\' stray. I checked, you know. Every watch roll from here to the coast. Nobody\'s reported you missing on any of them.\n\nSorry. That came out wrong. What I mean is, nobody\'s lost you. That\'s different.',
     idle: 'Quiet day. I like quiet days.',
     greetBy: [['l_vesper', "Heard about the glade. The watch is keeping an eye on the Hounds' house now. Quietly. We're good at quiet."]],
+  },
+});
+
+// (1.24) The masters of Job Advancement: one for each subclass, at the same spot by Haven's well, and only yours is
+// there (world.js npcHere). They heard of the one who always comes back, and came to see. `master`: whose; their talk
+// is laid out by main.js renderMaster (the line moves with where you are: short of the cap, at it, trial taken, done).
+const MASTER_AT = [-2.4, -6.4]; // (by the well, across from the Nightmare board)
+Object.assign(NPCS, {
+  m_berserker: {
+    name: 'Hrolf Ashmane', role: 'Master of the Bloodsworn', at: MASTER_AT, master: 'berserker',
+    look: { robe: 0x5a1a14, trim: 0x1c1416, hair: 0xb8b0a8, scale: 1.12 },
+    greet: "So you're the one who keeps getting back up. Sit. No, not there, that's my good leg.\n\nThe red in you is loud. I can hear it from here. Most people who hear it either run from it or drown in it. I'd like to teach you the third thing.",
+    early: "Not yet. You're still finding out how deep it goes. Come back when the Wishborne in you stops growing (a thousand), and I'll show you how to stand in it.",
+    offer: "Here's the test, and it's an old one. Go into the Nightmare and ask for a harder fight than you've earned: three ranks over your measure, at least. Win it. Not clean, not pretty, just win.\n\nThe red will want to take the wheel. Let it ride, but you keep the reins.",
+    active: "Three ranks over, at least, on the Nightmare board. You'll know it when you're in it. Your hands will want to go faster than you can think. Good. Let them.",
+    done: "There it is. You came back, and you're still you.\n\nFrom today you're Bloodsworn. The red doesn't take you over any more. You take it.",
+    after: "Still standing? Good. Bloodsworn don't stop, they just pick better fights.",
+  },
+  m_bulwark: {
+    name: 'Dame Ysolde', role: 'Master of the Dawnwardens', at: MASTER_AT, master: 'bulwark',
+    look: { robe: 0xe8e2d4, trim: 0xc8a050, hair: 0xd8d0c0, scale: 1.06 },
+    greet: "You hold your shield arm a little high, did you know? It's a good habit. It means you expect to be hit for someone else.\n\nI held a gate once, for a long time. I'd like to teach you what I learned holding it.",
+    early: "You're close. I can see it in how you stand. But a wall needs all its stones first: come back when your Wishborne reaches a thousand.",
+    offer: "A Dawnwarden doesn't wait to be attacked. Go into the Nightmare and wager three ranks over your measure, at least. Then hold. Hold until it breaks, not you.\n\nI'll be here. I always am.",
+    active: "Three ranks over, at least. Remember: the shield is for them, the light is for you. Don't forget to breathe.",
+    done: "Welcome home, Dawnwarden.\n\nThat's what we're called, those of us who stopped waiting at the gate and started walking it forward. Your Cleave will carry light now. Use it kindly.",
+    after: "Stand a little straighter. You've earned it. Then go and stand in front of someone.",
+  },
+  m_sharpshooter: {
+    name: 'Kestrel Vane', role: 'Master of the Dragoneyes', at: MASTER_AT, master: 'sharpshooter',
+    look: { robe: 0x7a2418, trim: 0xe0b040, hair: 0x8a8a8a, scale: 1.0 },
+    greet: "Don't mind me. I was watching you from the roof. You blink before you loose. Everyone does. The good ones learn when.\n\nI can teach you to make the sky answer when you do.",
+    early: "Patience. That's most of it, anyway. Come back when your Wishborne has reached a thousand.",
+    offer: "A clean shot at something stronger than you. Go into the Nightmare, wager three ranks over your measure, at least, and bring it down.\n\nDon't rush the draw. The dragon waits for you, not the other way round.",
+    active: "Three ranks over, at least. And when you let go, look up. You'll see what I mean afterwards.",
+    done: "There. Did you see it? The light, after your shot? That's the sky saying it heard you.\n\nYou're a Dragoneye now. Every shot you loose is a promise that something will fall.",
+    after: "Still blinking? Good. Means you're still careful.",
+  },
+  m_windrunner: {
+    name: 'Siskin', role: 'Master of the Galewings', at: MASTER_AT, master: 'windrunner',
+    look: { robe: 0x3a8a6a, trim: 0xe8f2ff, hair: 0xe8c890, scale: 0.94 },
+    greet: "Oh! Hello! Sorry, I was halfway up the well. Old habit.\n\nYou move like you're listening for something. That's the wind, you know. It's been trying to keep up with you. I can teach it how.",
+    early: "Nearly! Not quite. The wind needs a little more of you to hold on to. Come back when your Wishborne reaches a thousand.",
+    offer: "Here's the fun part. Go into the Nightmare and wager three ranks over your measure, at least, and dance it down. Don't stand still. Never stand still.",
+    active: "Three ranks over! Keep moving, keep shooting. If you hear a whistle in your ears, that's us. That's good.",
+    done: "Did you feel that? That's the wind following you now, instead of the other way round.\n\nYou're a Galewing. Every sixth arrow, let it go. It'll know what to do.",
+    after: "Race you to the gate? No? You'd win now anyway.",
+  },
+  m_assassin: {
+    name: 'Mott', role: 'Master of the Nightreapers', at: MASTER_AT, master: 'assassin',
+    look: { robe: 0x2a2030, trim: 0x8a3aa0, hair: 0x1c1c22, scale: 0.98 },
+    greet: "You didn't hear me come in. Good. Neither did anyone else.\n\nYou strike well. Once. I'd like to teach you how to strike twice before anyone has turned round.",
+    early: "Not yet. Come back when your Wishborne reaches a thousand. I'll be here. You won't see me, but I'll be here.",
+    offer: "Your test. Go into the Nightmare and wager three ranks over your measure, at least. Bring it down.\n\nIt will be watching for one blade. Give it two.",
+    active: "Three ranks over, at least. Patience is a blade too. Use it.",
+    done: "Two blades, and it never saw the second. That's the whole trick, really.\n\nYou're a Nightreaper now. Don't tell anyone. They'll find out.",
+    after: "Mm. Still here. So are you.",
+  },
+  m_shadowdancer: {
+    name: 'Sable', role: 'Master of the Eclipse Dancers', at: MASTER_AT, master: 'shadowdancer',
+    look: { robe: 0x1c1418, trim: 0xb02a3a, hair: 0x2a1a20, scale: 1.0 },
+    greet: "You've been throwing your shadow around like you own it. Have you asked it what it wants?\n\nI'm teasing. A little. I can show you how to let more of it out.",
+    early: "Soon. Your shadow is still learning your shape. Come back when your Wishborne reaches a thousand.",
+    offer: "Here's your dance. Go into the Nightmare and wager three ranks over your measure, at least. Win it, and let your shadows have their share.",
+    active: "Three ranks over, at least. If the dark feels crowded, that's fine. They're with you.",
+    done: "Beautiful. Did you see them, all your shadows, moving with you?\n\nYou're an Eclipse Dancer now. Every kunai you throw will scatter into stars.",
+    after: "Dance with me later? Or with them. They're better at it than me now.",
+  },
+  m_pyromancer: {
+    name: 'Old Cinda', role: 'Master of the Cinder Sages', at: MASTER_AT, master: 'pyromancer',
+    look: { robe: 0x8a3a14, trim: 0xffb040, hair: 0xe8e4dc, scale: 0.9 },
+    greet: "Come here, let me look at you. Warm hands. Good. Cold hands never learn this properly.\n\nYou light a lot of fires, dear. I'd like to teach you how to keep them.",
+    early: "Not yet, dear. You're still all spark. Come back when your Wishborne reaches a thousand and we'll make an ember of you.",
+    offer: "Your trial. Into the Nightmare, wager three ranks over your measure, at least, and burn it down. Slowly, mind. The best fires take their time.",
+    active: "Three ranks over, at least. Let the burns pile up. Don't be afraid of them getting big. That's the point.",
+    done: "Oh, look at that. You didn't put it out, you let it grow. Well done.\n\nYou're a Cinder Sage now. When something burns as hot as it can, it'll share.",
+    after: "Have you eaten? Fire's no good on an empty stomach.",
+  },
+  m_frostbinder: {
+    name: 'Halvard of the White Pass', role: 'Master of the Rimewardens', at: MASTER_AT, master: 'frostbinder',
+    look: { robe: 0x6a8aaa, trim: 0xe8f6ff, hair: 0xe8eef4, scale: 1.08 },
+    greet: "Sit, if you like. Winter teaches one thing, and it takes a lifetime: wait.\n\nYou already know how to make cold. I can teach you how to make it last.",
+    early: "Not yet. Ice takes as long as it takes. Come back when your Wishborne reaches a thousand.",
+    offer: "Your test. Go into the Nightmare and wager three ranks over your measure, at least. Win it. Don't hurry. The cold is on your side.",
+    active: "Three ranks over, at least. Each Shatter is a breath. Count them, if it helps.",
+    done: "There. You felt it break, and you waited, and it broke again.\n\nYou're a Rimewarden now. Winter is patient. So are you.",
+    after: "Snow tomorrow, I think. Or not. We'll see.",
   },
 });
 
@@ -1122,6 +1210,12 @@ export const QUESTS = {
     reward: { exp: 0.9, gold: 150, item: 3, slot: 'boots' },
   },
 };
+// (1.24) Job Advancement: one for each subclass, from its master. Open at Wishborne 1000 (the cap) in that subclass;
+// done by beating a Nightmare boss wagered at least TRIAL.wager ranks over your measure, as it (world.js bossRewards).
+for (const [spec, j] of Object.entries(JOBS)) {
+  const M = NPCS[j.master];
+  QUESTS[`job_${spec}`] = { giver: j.master, level: 100, job: spec, name: `Job Advancement: ${j.name}`, goal: { nmTrial: TRIAL.wager }, offer: M.offer, done: M.done, reward: { job: spec } };
+}
 for (const id in QUESTS) QUESTS[id].id = id;
 
 /**
@@ -1139,11 +1233,13 @@ export const QUEST_CATS = {
   side: { name: 'Side Quest', icon: '!', note: 'Experience and rewards. Safe to skip.' },
   repeat: { name: 'Repeatable', icon: '↻', note: 'Can be done again for rewards.' },
   special: { name: 'Special Quest', icon: '★', note: 'Brings you something special to keep (a companion). Worth doing early.' }, // (1.20)
+  job: { name: 'Job Advancement', icon: '⚜', note: 'Your subclass\'s master tests you, and you advance: a new name, stronger key skills, and the Wishborne cap lifted.' }, // (1.24)
 };
 const FEATURE = new Set(['ringglass', 'ringlast', 'havengrows']);
 export function questCat(q) {
   if (!q) return 'side';
   if (q.repeat) return 'repeat';
+  if (q.job) return 'job'; // (1.24)
   if (q.special) return 'special'; // (1.20)
   if (FEATURE.has(q.id)) return 'feature';
   if (q.giver === 'wren' || q.act3 || q.ch2 || ['survey', 'breath', 'deep3', 'deep4', 'deep5'].includes(q.id)) return 'main'; // (1.7) and Chapter 2's

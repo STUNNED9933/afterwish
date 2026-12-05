@@ -775,11 +775,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { buildMap, MAP_IDS } = await import('../src/sim/maps.js');
   const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
   // The data hangs together.
-  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where]))); }), QUEST_IDS.length + ' quests'); // (1.7) find: someone out in the world
+  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
-  check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
-  check('story: four people live in Haven (and Tomas, once, after the Unwish)', buildMap('town').obstacles.filter((o) => o.kind === 'npc').length === 6 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 4);
+  check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].master) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
+  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].master).length === 6 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 4);
 
   const w = new World({ seed: 12, mode: 'explore' }); const p = w.player;
   check('quests: a new hero has work waiting with Elder Wren and nothing from the others yet at their level', w.npcMarker('wren') === 'available' && w.questOpen('road') && !w.questOpen('husks') && !w.questOpen('gate'));
@@ -8859,5 +8859,116 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const elsewhere = new Set(Object.keys(MAPS).filter((id) => !MAPS[id].lacuna).map((id) => lookOf({ id, ...MAPS[id] })));
   const full = looks.every((k) => BIOMES[k] && GROUND[k] && MOODS[THEME_MOOD[k]]);
   check('Lacuna (1.22): each of its maps has a look of its own, none shared with the maps before it, each fully dressed', lac.length >= 15 && new Set(looks).size === looks.length && looks.every((k) => !elsewhere.has(k)) && full, `${lac.length} maps, ${new Set(looks).size} looks`);
+}
+{
+  // (1.24) Job Advancement: the Wishborne cap (1000, banked past it), the master, the trial, the advancement, the effects
+  const { JOBS, WISH_CAP, TRIAL: JT, wishCap } = await import('../src/sim/jobs.js');
+  const { NPCS: NP } = await import('../src/sim/story.js');
+  const { geared: GEARED } = await import('./balance.mjs');
+  const run = (w, sec) => { for (let i = 0; i < sec * 60; i++) w.step(CONFIG.TICK); };
+  const hero = (cls, spec, extra = {}) => {
+    const save = Object.assign(GEARED(cls, 100, 6), { spec, wish: 995, wishPts: 0, tierMax: 6 }, extra);
+    const w = new World({ seed: 24, mode: 'explore', cls, save });
+    const p = w.player; w.recalcStats(); p.hp = p.stats.maxHp;
+    w.events.length = 0;
+    return { w, p };
+  };
+  {
+    const { w, p } = hero('warrior', 'berserker');
+    const need = w.wishNeedNow();
+    for (let i = 0; i < 40; i++) w.gainExp(need * 3);
+    const capped = p.wish === WISH_CAP.base && p.wishBank > 0 && p.wishExp === 0;
+    const bank0 = p.wishBank;
+    w.gainExp(need);
+    check('Wishborne (1.24): it stops at 1000; what comes after is banked, not lost', capped && p.wish === 1000 && p.wishBank > bank0 && w.events.some((ev) => ev.type === 'wishCapped'), `${p.wish} ${Math.round(p.wishBank)}`);
+    // the master: yours alone, by the well
+    const mine = Object.keys(NP).filter((id) => NP[id].master && w.npcHere(id));
+    check('Job Advancement (1.24): your subclass\'s master is in Haven, and only yours', mine.length === 1 && mine[0] === JOBS.berserker.master);
+    // the trial: open at the cap; a Nightmare boss wagered too low does not count; one at the wager does
+    const qid = 'job_berserker';
+    const openAt = w.questOpen(qid);
+    w.acceptQuest(qid);
+    w.questEvent('nmTrial', { spec: 'berserker', wager: JT.wager - 1 });
+    const low = w.questState(qid);
+    w.questEvent('nmTrial', { spec: 'bulwark', wager: 9 });
+    const other = w.questState(qid);
+    // a real Nightmare kill, wagered: through bossRewards
+    const e = w.spawnEnemy('boss3', { x: 5, z: 0, level: 100 });
+    e.nightmare = true; e.nmOwner = w.cur.pid; e.nmWager = JT.wager; e.nmDealt = 1;
+    w.bossRewards(e);
+    check('Job Advancement (1.24): open at the cap; the trial is a Nightmare boss beaten with enough ranks wagered, in that subclass', openAt && low === 'active' && other === 'active' && w.questState(qid) === 'ready', `${openAt} ${low} ${other} ${w.questState(qid)}`);
+    const before = p.wish, bank = p.wishBank, dmg0 = w.mods.jobDmg;
+    w.events.length = 0;
+    w.claimQuest(qid);
+    const ev = w.events.find((x) => x.type === 'jobAdvanced');
+    check('Job Advancement (1.24): handed in, you advance: the cap lifts to 2000 and the bank is paid out at once', p.job.berserker === 1 && wishCap(p) === WISH_CAP.advanced && p.wish > before && (p.wishBank < bank) && ev && ev.name === JOBS.berserker.name && !dmg0 && w.mods.jobDmg > 1 && w.mods.job === 'berserker', `${before} -> ${p.wish}, bank ${Math.round(bank)} -> ${Math.round(p.wishBank)}`);
+    // kept in the save; a different subclass is not advanced
+    const w2 = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
+    check('Job Advancement (1.24): kept in the save, bank and all', w2.player.job.berserker === 1 && w2.player.wish === p.wish && Math.abs((w2.player.wishBank || 0) - (p.wishBank || 0)) < 1 && w2.mods.job === 'berserker');
+    const { rebirthSave } = await import('../src/sim/rebirth.js');
+    const reborn = rebirthSave(JSON.parse(JSON.stringify(w.toSave())), () => null);
+    check('Job Advancement (1.24): for good, through a rebirth too', reborn.job && reborn.job.berserker === 1);
+    w2.player.spec = 'bulwark'; w2.recalcStats();
+    check('Job Advancement (1.24): only in the subclass that advanced (the cap stays lifted)', !w2.mods.job && wishCap(w2.player) === WISH_CAP.advanced && w2.questOpen('job_bulwark'));
+  }
+  {
+    // below the cap the trial is not offered; and a hero over 1000 from before keeps every level
+    const { w } = hero('mage', 'pyromancer', { wish: 400 });
+    const { w: w3, p: p3 } = hero('mage', 'frostbinder', { wish: 1500 });
+    w3.gainExp(w3.wishNeedNow() * 2);
+    check('Job Advancement (1.24): not before the cap; a hero already past it keeps every level (what comes now is banked)', !w.questOpen('job_pyromancer') && p3.wish === 1500 && p3.wishBank > 0);
+  }
+  {
+    // the effects: each subclass's shows itself
+    const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: 100 }); e.state = 'recover'; e.t = 1e9; e.hp = e.maxHp = 1e12; e.x = e.px = x; e.z = e.pz = z; return e; };
+    const fx = (w) => new Set(w.events.filter((ev) => ev.type === 'jobFx').map((ev) => ev.kind));
+    const adv = (cls, spec) => { const h = hero(cls, spec, { job: { [spec]: 1 } }); h.p.x = h.p.px = 0; h.p.z = h.p.pz = 0; w0 = h.w; for (const o of h.w.enemies) o.dead = true; h.w.enemies = []; return h; };
+    let w0 = null; void w0;
+    {
+      const { w, p } = adv('warrior', 'bulwark');
+      dummy(w, 3, 0); dummy(w, 2, 1);
+      p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands(); run(w, 0.5);
+      const got = fx(w);
+      check('Dawnwarden (1.24): Cleave rolls a Sunder Wave after it', got.has('sunderWave'), [...got].join());
+    }
+    {
+      const { w, p } = adv('mage', 'frostbinder');
+      const a = dummy(w, 4, 0); dummy(w, 6, 1);
+      w.addFrost(a, 5);
+      check('Rimewarden (1.24): Hoarfrost Shatters at 5, and breaks a ring of ice spikes', w.mods.frostMax === 5 && fx(w).has('glacier'));
+      void p;
+    }
+    {
+      const { w, p } = adv('mage', 'pyromancer');
+      p.job = {}; w.recalcStats(); const plain = w.burnCap(); p.job = { pyromancer: 1 }; w.recalcStats();
+      const a = dummy(w, 4, 0), b = dummy(w, 6, 1);
+      for (let i = 0; i < 60; i++) w.addBurn(a, 3);
+      const cap = a.burnStacks;
+      run(w, 2.6);
+      check('Cinder Sage (1.24): burns stack 25 higher (75 from 50 at the start); at the cap the enemy erupts in Wildfire, and it spreads', cap === plain + 25 && fx(w).has('wildfire') && b.burnT > 0, `${plain} -> ${cap}`);
+    }
+    {
+      const { w, p } = adv('rogue', 'shadowdancer');
+      dummy(w, 6, 0); dummy(w, 7, 1);
+      p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands(); run(w, 1);
+      check('Eclipse Dancer (1.24): a Starglass Kunai bursts into starglass shards', fx(w).has('starfall'));
+    }
+    {
+      const { w, p } = adv('warrior', 'berserker');
+      dummy(w, 3, 0);
+      p.cd.w = 0; w.command({ type: 'cast', slot: 'w', x: 3, z: 0 }); w.runCommands();
+      let cres = 0;
+      for (let i = 0; i < 60; i++) { w.step(CONFIG.TICK); cres += w.projectiles.filter((pr) => pr.fx === 'crescent' && pr.owner === 'player').length > 0 ? 1 : 0; }
+      check('Bloodsworn (1.24): Whirlwind throws crescents, fed or not', cres > 0);
+    }
+    {
+      const { w, p } = adv('archer', 'windrunner');
+      const a = dummy(w, 6, 0);
+      w.command({ type: 'attack', id: a.id }); w.runCommands();
+      run(w, 4);
+      check('Galewing (1.24): every sixth basic attack looses a Squall', fx(w).has('squall'));
+      void p;
+    }
+  }
 }
 process.exit(failed ? 1 : 0);

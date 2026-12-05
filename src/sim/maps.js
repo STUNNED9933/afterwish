@@ -437,7 +437,7 @@ export function buildMap(id, custom = null) {
   if (def.theme === 'town' && !def.wishkeep) {
     // (0.58.1) Someone who is here for some heroes and not others (by their own story) never blocks the
     // way, so a shared Haven on the server moves everyone the same way whatever each of them sees.
-    for (const nid in NPCS) if (NPCS[nid].at && (NPCS[nid].map || 'town') === id) obstacles.push({ kind: 'npc', shape: 'circle', id: nid, name: NPCS[nid].name, x: NPCS[nid].at[0], z: NPCS[nid].at[1], r: 0.55, ...(NPCS[nid].onlyAfter || NPCS[nid].onlyFlag || nid === 'odile' ? { soft: true } : {}) });
+    for (const nid in NPCS) if (NPCS[nid].at && (NPCS[nid].map || 'town') === id) obstacles.push({ kind: 'npc', shape: 'circle', id: nid, name: NPCS[nid].name, x: NPCS[nid].at[0], z: NPCS[nid].at[1], r: 0.55, ...(NPCS[nid].onlyAfter || NPCS[nid].onlyFlag || NPCS[nid].master || nid === 'odile' ? { soft: true } : {}) }); // (1.24) the masters: soft (all eight share one spot; each hero sees its own)
     // (1.13.8) every town has the Nightmare Board: Sunmere's at the nearest clear spot round its square (signs too)
     if (!custom && id === 'sunmere') {
       const signs = Object.values(SIGNS).filter((sg) => sg.map === id && Array.isArray(sg.spot)).map((sg) => ({ x: sg.spot[0], z: sg.spot[1], r: 2.5 }));

@@ -38,6 +38,7 @@ import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
 import { FESTIVAL, FEST_DAILY, FEST_SHOP, festivalOn, stallOpen } from './sim/festival.js';
 import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tearwovenChance, dayIndex, HUNT, huntWeek, huntsFor, huntEnds, BREACH_TWISTS, breachTwists, TWIST_AT } from './sim/breach.js';
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
+import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps } from './ui/hud.js';
@@ -3175,6 +3176,7 @@ function start(hot = {}) {
     if (String(talkTo).startsWith('chapter:')) return renderChapter(String(talkTo).slice(8));
     const npc = NPCS[talkTo];
     if (!npc) return;
+    if (npc.master) return renderMaster(talkTo, npc); // (1.24)
     $('talk-role').textContent = npc.role;
     $('talk-name').textContent = npc.name;
     const list = $('talk-quests');
@@ -3272,6 +3274,46 @@ function start(hot = {}) {
       world.player.tomasMet = true;
       applyNow({ type: 'metTomas' });
     }
+  }
+
+  /**
+   * (1.24) A master of Job Advancement. What they say moves with where you are: short of the Wishborne cap, at it (the
+   * trial offered), the trial taken, beaten (advance), and after. What the advancement brings is always shown.
+   */
+  function renderMaster(id, npc) {
+    const p = world.player, spec = npc.master, J = JOBS[spec];
+    const qid = `job_${spec}`, st = world.questState(qid), open = world.questOpen(qid);
+    $('talk-role').textContent = npc.role;
+    $('talk-name').textContent = npc.name;
+    $('talk-keys').classList.add('hidden');
+    const done = !!(p.job && p.job[spec]);
+    const line = talkNote || (done ? npc.after : st === 'ready' ? npc.done : st === 'active' ? npc.active : open ? npc.greet + '\n\n' + npc.offer : npc.greet + '\n\n' + npc.early);
+    $('talk-line').textContent = line;
+    const col = '#' + J.color.toString(16).padStart(6, '0');
+    const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
+    const wish = p.wish || 0, cap = WISH_CAP.base;
+    const bankLv = p.wishBank > 0 ? Math.floor(p.wishBank / Math.max(1, world.wishNeedNow())) : 0;
+    let state = '';
+    if (done) state = `<p class="job-state done">You are ${esc(J.name)}. Wishborne ${wish.toLocaleString()} of ${wishCap(p).toLocaleString()}.</p>`;
+    else if (st === 'ready') state = `<p class="job-state ready">Trial beaten. Advance, and ${bankLv ? `the ${bankLv.toLocaleString()} Wishborne level${bankLv === 1 ? '' : 's'} you banked at the cap come at once` : 'the cap lifts to ' + WISH_CAP.advanced.toLocaleString()}.</p>`;
+    else if (st === 'active') state = `<p class="job-state">The trial: beat a Nightmare boss with at least <b>${JOB_TRIAL.wager} ranks wagered</b> (set the wager on the Nightmare board), as ${esc(SPECS[spec].name)}.</p>`;
+    else if (open) state = `<p class="job-state">You have reached Wishborne ${cap.toLocaleString()}, the cap. The trial is ready for you.</p>`;
+    else if (p.spec !== spec) state = `<p class="job-state">For ${esc(SPECS[spec].name)}s only.</p>`;
+    else state = `<p class="job-state">Wishborne ${wish.toLocaleString()} of ${cap.toLocaleString()}</p><div class="job-bar"><i style="width:${Math.min(100, (wish / cap) * 100).toFixed(1)}%"></i></div>`;
+    const list = $('talk-quests');
+    list.innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>${state}${perks}<div class="job-perk all"><b>In all</b><p>About a third more damage (with the above, for an average player on a boss), a mark of ${esc(J.name)} that others can see, and the Wishborne cap lifted from ${cap.toLocaleString()} to ${WISH_CAP.advanced.toLocaleString()}.${p.wishBank > 0 && !done ? ` What you have banked at the cap (${bankLv.toLocaleString()} level${bankLv === 1 ? '' : 's'} at today's pace) is paid out at once.` : ''}</p></div></div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    if (st === 'ready') {
+      btn.className = 'primary job-go';
+      btn.textContent = `Advance: become ${J.name}`;
+      btn.addEventListener('click', () => { talkNote = ''; applyNow({ type: 'claimQuest', id: qid }); });
+    } else if (open && !st) {
+      btn.className = 'primary';
+      btn.textContent = 'Take the trial';
+      btn.addEventListener('click', () => applyNow({ type: 'acceptQuest', id: qid }));
+    } else return;
+    list.appendChild(btn);
   }
 
   /**
@@ -3617,7 +3659,11 @@ function start(hot = {}) {
     const show = p.level >= CONFIG.MAX_LEVEL && !world.trial;
     panel.classList.toggle('hidden', !show);
     if (!show) return;
-    panel.innerHTML = `<h3>Wishborne ${p.wish}</h3><p class="setting-desc">Past level 100, EXP fills Wishborne levels: each one is a Wish point for a small bonus with no limit. ${p.wishPts ? `<b>${p.wishPts} point${p.wishPts === 1 ? '' : 's'} to spend.</b>` : 'No points to spend right now.'} <b>Hold Shift and click</b> to place 10 at a time.</p>`;
+    // (1.24) the cap, and what is banked at it
+    const wcap = wishCap(p), adv = Object.keys(p.job || {}).length > 0;
+    const banked = p.wishBank > 0 ? Math.floor(p.wishBank / Math.max(1, world.wishNeedNow())) : 0;
+    const capLine = p.wish >= wcap ? `<p class="wish-cap">At the cap (${wcap.toLocaleString()}). EXP from here is banked${banked ? `: ${banked.toLocaleString()} level${banked === 1 ? '' : 's'} so far` : ''}${adv ? '.' : `, and paid out when you advance: your subclass's master is by the well in Haven.`}</p>` : `<p class="wish-cap">Cap: ${wcap.toLocaleString()}${adv ? '' : ` (Job Advancement lifts it to ${WISH_CAP.advanced.toLocaleString()})`}.</p>`;
+    panel.innerHTML = `<h3>Wishborne ${p.wish}</h3>${capLine}<p class="setting-desc">Past level 100, EXP fills Wishborne levels: each one is a Wish point for a small bonus with no limit. ${p.wishPts ? `<b>${p.wishPts} point${p.wishPts === 1 ? '' : 's'} to spend.</b>` : 'No points to spend right now.'} <b>Hold Shift and click</b> to place 10 at a time.</p>`;
     for (const k of WISH_IDS) {
       const st = WISH_STATS[k];
       const unit = st.unitFor ? st.unitFor(world.cls, p.spec) : st.unit; // (0.61.8) Might names what it raises for you
@@ -6718,6 +6764,20 @@ function start(hot = {}) {
         talentBadge();
         hintOnce('wish', 'Past level 100, EXP fills Wishborne levels. Each one is a Wish point: spend them in Talents (T).', 8);
         break;
+      case 'wishCapped':
+        // (1.24)
+        hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, ev.job ? 'The cap. EXP from here is banked.' : 'The cap. EXP from here is banked until you advance: your master is waiting by the well in Haven.');
+        hintOnce('wishCap', `Wishborne stops at ${WISH_CAP.base.toLocaleString()} until Job Advancement. Nothing is lost: EXP is banked and paid out when you advance. Talk to your subclass's master by the well in Haven.`, 10);
+        break;
+      case 'jobAdvanced': {
+        // (1.24) the ceremony's words (the light is the renderer's)
+        hud.banner(`Job Advancement: ${ev.name}`, ev.levels > 0 ? `Wishborne ${ev.wish.toLocaleString()} (+${ev.levels.toLocaleString()} from the bank) · cap ${ev.cap.toLocaleString()}` : `The Wishborne cap is now ${ev.cap.toLocaleString()}`);
+        hud.screenFlash(0.5);
+        sfx.levelUp();
+        talentBadge();
+        if (mode === 'talk') renderTalk();
+        break;
+      }
       case 'wishSpent':
         talentBadge();
         if (mode === 'talents') renderTalents(); // (0.75.5) online the points arrive after the click: show them

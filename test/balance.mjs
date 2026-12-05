@@ -53,6 +53,7 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
   let lv = level, gained = 0;
   out.level = p.level; out.expFrac = p.exp / expToNext(p.level);
   out.levels = p.level - level + out.expFrac;
+  out.wish = p.wish; out.tier = w.worldTier(); // (1.23: for the Wishborne pace)
   return out;
 }
 

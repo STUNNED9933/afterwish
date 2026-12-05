@@ -2596,3 +2596,23 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 .nm-rows.nm-mine-row { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255, 220, 140, 0.35); } /* (1.21.3) your own row, set apart */
 .nm-rows.nm-mine-row li { border: 2px solid rgba(255, 214, 110, 0.85) !important; box-shadow: 0 0 14px rgba(255, 200, 90, 0.25); }
 .nm-rows.nm-mine-row b i { font-style: normal; font-weight: 500; font-size: 11px; color: #ffe08a; margin-left: 6px; }
+/* (1.24) Job Advancement: the master's card */
+.job-card { --job: #fff; border: 1px solid color-mix(in srgb, var(--job) 55%, transparent); border-radius: 10px; padding: 10px 12px; margin: 6px 0 8px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--job) 16%, rgba(12, 12, 18, 0.9)), rgba(12, 12, 18, 0.92) 60%); box-shadow: 0 0 18px -8px var(--job); }
+.job-head small { display: block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--job); opacity: 0.9; }
+.job-head h4 { margin: 2px 0 2px; font-size: 17px; color: #fff; text-shadow: 0 0 10px var(--job); }
+.job-head em { display: block; font-size: 12px; color: #d8d4cc; margin-bottom: 6px; }
+.job-state { margin: 6px 0; font-size: 13px; color: #e8e4dc; }
+.job-state.ready { color: var(--job); font-weight: 600; }
+.job-state.done { color: var(--job); }
+.job-bar { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.5); overflow: hidden; margin: 2px 0 8px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.job-bar i { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--job) 50%, #222), var(--job)); }
+.job-perk { padding: 6px 0 4px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.job-perk b { color: #fff; font-size: 13px; }
+.job-perk .job-key { margin-left: 8px; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: color-mix(in srgb, var(--job) 30%, transparent); color: #fff; letter-spacing: 0.06em; }
+.job-perk p { margin: 3px 0 0; font-size: 12px; color: #cfcac2; line-height: 1.45; }
+.job-perk.all b { color: var(--job); }
+.job-go { box-shadow: 0 0 16px -2px var(--job, #ffd870); }
+.wish-cap { font-size: 12px; color: #e8d8a8; margin: 2px 0 6px; }
+.tag-job { color: var(--job); text-shadow: 0 0 6px var(--job), 0 1px 2px #000; font-weight: 700; letter-spacing: 0.04em; } /* (1.24) */
+.qcat-job, .tq-job { color: #ffd870; } /* (1.24) Job Advancement */

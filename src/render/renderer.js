@@ -4164,6 +4164,16 @@ export class Renderer {
     }
   }
 
+  /** (1.24) An advanced ally's mark (as skillfx jobAura draws yours): motes of its job's colour, and a Blood Moon. */
+  jobMotes(g, spec, bloodied) {
+    const V = this.vfx, c = FORM_CLOCK_COLOR[spec] || 0xffffff, t = this.time;
+    for (let i = 0; i < 2; i++) {
+      const a = t * 1.6 + i * Math.PI;
+      V.emit({ x: g.x + Math.cos(a) * 0.75, y: g.y + 1.5, z: g.z + Math.sin(a) * 0.75, n: 1, frame: VF.GLOW, color: c, size: 0.35, life: 0.06, always: true });
+    }
+    if (spec === 'berserker' && bloodied) V.emit({ x: g.x, y: g.y + 3.3, z: g.z, n: 1, frame: VF.GLOW, color: 0xff2a1a, size: 1.6, life: 0.06, always: true });
+  }
+
   /**
    * (1.23) A burn you can see piling up: flames licking up the enemy, taller, wider and thicker with every stack, a
    * ring of fire on the ground round it that spreads with them, and at the cap a roaring column with white at its
@@ -6195,6 +6205,7 @@ export class Renderer {
         F.puff = 0.12 - 0.07 * aura;
         const a = this.time * 7;
         this.burst(hp.x + Math.cos(a) * 0.9, 0.4 + F.lift, hp.z + Math.sin(a) * 0.9, { count: 2 + Math.round(4 * aura), color: aura >= 1 ? 0xffffff : 0xffe08a, speed: 1.2, up: 3 + 3 * aura, life: 0.7 });
+        if (a.job && !a.dead && this.vfx) this.jobMotes(v.model.group.position, a.job, !!a.bloodied); // (1.24) their mark
         this.burst(x + (Math.random() - 0.5) * 3, 0.2, z + (Math.random() - 0.5) * 3, { count: 1 + Math.round(3 * aura), color: 0xfff0b0, speed: 0.5, up: 6, life: 0.9 });
       }
     } else {

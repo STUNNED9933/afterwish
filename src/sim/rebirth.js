@@ -239,5 +239,6 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     endings: Object.assign({}, old.endings), // (0.45) the endings you have seen stay seen
     signs: Array.isArray(old.signs) ? old.signs.slice() : [], // (0.56.4) what the road remembers stays remembered
     keepsake: old.keepsake || null, // (0.53) Edric's Colours stays, made again at your new level
+    job: old.job && Object.keys(old.job).length ? Object.assign({}, old.job) : undefined, // (1.24) a Job Advancement is for good (the Wishborne it lifted starts again with the life)
   };
 }

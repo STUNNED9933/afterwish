@@ -160,6 +160,59 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Job Advancement (1.24)
+
+- **Wishborne stops at 1000.** EXP earned at the cap is banked, not lost. A hero already past 1000 keeps every level.
+- **Every subclass has a master** standing by the well in Haven (you only see your own):
+  - **Berserker:** Hrolf Ashmane
+  - **Bulwark:** Dame Ysolde
+  - **Sharpshooter:** Kestrel Vane
+  - **Windrunner:** Siskin
+  - **Assassin:** Mott
+  - **Shadowdancer:** Sable
+  - **Pyromancer:** Old Cinda
+  - **Frostbinder:** Halvard of the White Pass
+- **The trial.** At Wishborne 1000 your master sets the trial: beat a Nightmare boss with at least 3 ranks wagered
+  (about twice the health of an even fight, and 9% harder blows) as that subclass. Hand it in and you advance:
+  - a column of your job's light falls on you;
+  - you take a new name, shown on your name tag in its colour, with a mark of motes that others see;
+  - your key skills are remade;
+  - the Wishborne cap rises to 2000, and everything banked at the cap is paid out at once.
+- **What each subclass becomes:**
+  - **Bloodsworn (Berserker).** Whirlwind throws a red crescent every beat, fed or not (two when fed). While Bloodied, a
+    Blood Moon rises over you and you deal 25% more.
+  - **Dawnwarden (Bulwark).** A gold Sunder Wave rolls out along every Cleave and strikes again for 60%. Whirlwind leaves
+    a ring of light that bursts for 50%.
+  - **Dragoneye (Sharpshooter).** Pillars of light fall on everything Deadeye or Wyrmshot strikes, for 20% of the shot.
+    Long Watch grows to 55%.
+  - **Galewing (Windrunner).** Hurricane looses one more arrow. Every sixth basic attack looses a Squall straight through
+    everything for 16 m.
+  - **Nightreaper (Assassin).** A shadow stabs again after every Shadowstrike, for 60%. Requiem leaves a Death Mark that
+    bursts for 40% of what it dealt.
+  - **Eclipse Dancer (Shadowdancer).** Every Starglass Kunai bursts into three starglass shards. The Shadowmark bursts for
+    15% more.
+  - **Cinder Sage (Pyromancer).** Burns stack 25 higher. An enemy burning at its cap erupts in Wildfire every 2 seconds,
+    and the fire spreads.
+  - **Rimewarden (Frostbinder).** Hoarfrost Shatters at 5, 25% harder, and every Shatter breaks a ring of ice spikes.
+    Winter's Edge lasts 3 seconds longer.
+- **The numbers.** Each subclass's own effects, plus a general step that makes up the rest, bring an average player
+  (`AVG=1`) to about a third more damage on a boss. Measured with `JOB=1` in `test/bench-dps.mjs`, before → after:
+
+  | Subclass | Eternal endgame | Late game (level 100, Immortal +10) |
+  |---|---|---|
+  | Berserker | +36% | +42% |
+  | Bulwark | +43% | +33% |
+  | Sharpshooter | +36% | +36% |
+  | Windrunner | +36% | +40% |
+  | Assassin | +37% | +34% |
+  | Shadowdancer | +34% | +38% |
+  | Pyromancer | +37% | +37% |
+  | Frostbinder | +36% | +39% |
+
+  The classes stay as level with each other as they were.
+- **Kept for good.** Job Advancement lasts through a rebirth; the Wishborne it lifted starts again with the new life.
+  Pack-clearing effects (Wildfire spreading, Glacial Shatter, Squall) count for little on one boss and a lot in a crowd.
+
 ### Nothing through the body, a katana for the Umbral, burns you can see (1.23)
 
 - **Nothing passes through the body.** The torso and thighs of every hero are now known to the animator as volumes, read

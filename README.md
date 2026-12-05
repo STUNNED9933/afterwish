@@ -160,6 +160,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### ...and until you're strong enough (1.26.2)
+
+The trail no longer leads a hero to a boss they would spend ages failing to beat. Every quest boss now has a
+**recommended Combat Power**: enough to beat it in about 90 seconds of hitting it. Until the hero has that, and is
+within 3 levels of the quest, the boss quest gets no trail and the trail follows the next quest. The tracker says why
+under the quest, e.g. "Recommended Combat Power 6,100 (you have 4,202)" or "Recommended level 40 (you are 34)". A
+boss already beaten is only handed in, so that always gets a trail.
+
+| Boss | Recommended Combat Power |
+|---|---|
+| The Warden, the Mycelord, the Unmade (World Tier I) | 6,100 / 20,000 / 51,000 |
+| The same on Tiers II to V | 4,100–21,000 / 15,000–36,000 / 18,000–46,000 |
+| The Herald, the Asker (Tier I to V) | 7,700–48,000 / 18,000–79,000 |
+| The Deep's Primordials (Depths 6 to 10) | 140,000 to 640,000 |
+| The Lacuna's bosses | 3.2 to 11 million |
+| Caelum: the Sky Road to the Zenith | 16 to 30 million |
+
+**How the numbers are worked out:** `node test/boss-cp.mjs` fights a frozen boss with a ladder of heroes, all four
+classes. The ladder runs from level 40 in Rare gear up to level 30 Eternals with Job Advancement. It measures each
+hero's Combat Power (as the HUD shows it) and damage per second. Through the middle of each rung, it works out the
+Combat Power that beats each boss, at the health the boss has where it stands, in 90 s. Run it with `--write` to
+refresh `src/sim/bosscp.js` after a balance change.
+
 ### The quest trail waits until you're ready (1.26.1)
 
 - **The trail no longer leads to a Caelum boss before you're ready for it.** If you're short of the Animus a Caelum

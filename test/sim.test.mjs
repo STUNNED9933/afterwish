@@ -8961,7 +8961,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   {
     // (1.26) the quest trail: where it leads, by what the quest wants and the shortest way there
     const { guideTarget, guidePath } = await import('../src/ui/guide.js');
-    const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 40, visited: ['town', 'greenwood', 'fen', 'ridge', 'keep'], quests: { road: { s: 'done', n: 1 }, husks: { s: 'ready', n: 5 }, warden: { s: 'active', n: 0 }, pass: { s: 'active', n: 0 } } } });
+    const { geared } = await import('./balance.mjs');
+    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 40, 3), { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep'], quests: { road: { s: 'done', n: 1 }, husks: { s: 'ready', n: 5 }, warden: { s: 'active', n: 0 }, pass: { s: 'active', n: 0 } } }) }); // (strong enough for the Warden: 1.26.2)
     const wren = w.map.obstacles.find((o) => o.kind === 'npc' && o.id === 'wren');
     const t1 = guideTarget(w, 'husks');
     check('Quest trail (1.26): a quest to hand in leads to whoever gave it', t1 && Math.hypot(t1.x - wren.x, t1.z - wren.z) < 0.01);
@@ -8980,7 +8981,13 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   {
     // (1.26.1) never to a Caelum boss short of its map's Animus (nor through a map you aren't ready for)
     const { guideTarget, notReadyWhy } = await import('../src/ui/guide.js');
-    const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 100, visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } } });
+    // a hero strong enough for Caelum's bosses (Eternals, level 10: 1.26.2 asks Combat Power of them too)
+    const { geared } = await import('./balance.mjs');
+    const { rollEternal, fillSlots } = await import('../src/sim/eternal.js');
+    const sv = geared('warrior', 100, 6);
+    let k = 0.31;
+    for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring']) { const it = rollEternal(() => 0.7, 100, slot, 'warrior'); it.level = 10; fillSlots(it, () => (k = (k * 9301 + 0.4927) % 1)); sv.equipped[slot] = it; }
+    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(sv, { visited: ['town', 'verge', 'skyroad'], quests: { sky1: { s: 'active', n: 0 }, sky3: { s: 'active', n: 0 } } }) });
     w.player.animus = 0;
     check('Quest trail (1.26.1): short of a Caelum map\'s Animus, no trail to its boss, and the tracker says why', guideTarget(w, 'sky1') === null && /Needs 25% Animus/.test(notReadyWhy(w, 'sky1') || ''), notReadyWhy(w, 'sky1'));
     w.player.animus = 0.3;
@@ -8988,6 +8995,21 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('...and not on to the Hall of Wants (75%) until ready for it', guideTarget(w, 'sky3') === null);
     w.player.animus = 0.8;
     check('...then on, map by map', (guideTarget(w, 'sky3') || {}).gate === 'skyroad');
+  }
+  {
+    // (1.26.2) nor to a boss the hero hasn't the Combat Power (or the level) to beat in good time
+    const { guideTarget, notReadyWhy, heroCp } = await import('../src/ui/guide.js');
+    const { BOSS_CP } = await import('../src/sim/bosscp.js');
+    const { geared } = await import('./balance.mjs');
+    const mk = (save) => new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(save, { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep'], quests: { road: { s: 'done', n: 1 }, warden: { s: 'active', n: 0 } } }) });
+    const bare = mk({ v: 2, cls: 'warrior', level: 40 });
+    check('Quest trail (1.26.2): short of the Combat Power a boss asks, no trail to it, and the tracker says so', heroCp(bare) < BOSS_CP.warden[0] && guideTarget(bare, 'warden') === null && /Recommended Combat Power 6,100/.test(notReadyWhy(bare, 'warden') || ''), `${heroCp(bare)}: ${notReadyWhy(bare, 'warden')}`);
+    const young = mk(geared('warrior', 32, 3));
+    check('...nor too many levels below it', guideTarget(young, 'warden') === null && /Recommended level 40/.test(notReadyWhy(young, 'warden') || ''));
+    const ready = mk(geared('warrior', 40, 2));
+    check('...and with them, the trail', heroCp(ready) >= BOSS_CP.warden[0] && (guideTarget(ready, 'warden') || {}).gate === 'keep' && notReadyWhy(ready, 'warden') === null);
+    ready.player.quests.warden.s = 'ready';
+    check('...and a boss already beaten is only handed in, whatever the power', !!guideTarget(ready, 'warden'));
   }
   {
     // the effects: each subclass's shows itself

@@ -1,0 +1,5 @@
+// (1.26.2) The Combat Power each quest boss asks for (written by test/boss-cp.mjs: don't edit by hand, run it again).
+// Enough to beat the boss in about 90 s of standing and hitting, by a fit of damage per second against Combat Power
+// over a ladder of heroes, from level 40 in Rare gear to level 30 Eternals. One number, or one for each world tier I to V.
+export const BOSS_CP = { "warden": [ 6100, 4100, 13000, 18000, 21000 ], "gardener": [ 20000, 15000, 19000, 23000, 36000 ], "unmade": [ 51000, 18000, 21000, 32000, 46000 ], "again": [ 51000, 18000, 21000, 32000, 46000 ], "court": [ 7700, 18000, 22000, 35000, 48000 ], "starwell": [ 18000, 27000, 42000, 59000, 79000 ], "deep2": 140000, "deep3": 200000, "deep4": 300000, "deep5": 390000, "deep6q": 640000, "sky1": 16000000, "sky2": 20000000, "sky3": 23000000, "sky4": 30000000, "l_vesper": 4200000, "l_cairn": 3200000, "l_letter": 4800000, "l_beyond1": 5700000, "l_beyond2": 7100000, "l_beyond3": 8700000, "l2_seneschal": 6400000, "l2_regent": 8100000, "l3_clockless": 7300000, "l3_maelis": 9900000, "l4_first": 8500000, "l4_kept": 11000000 };
+export const BOSS_CP_TTK = 90;

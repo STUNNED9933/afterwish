@@ -6,7 +6,9 @@
 import { MAPS } from '../sim/maps.js';
 import { NPCS, SIGNS, QUESTS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
-import { CAELUM, DEEP, animusShort } from '../sim/endgame.js';
+import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER } from '../sim/endgame.js';
+import { BOSS_CP } from '../sim/bosscp.js';
+import { steadyRatings } from '../power.js';
 
 /** Where an enemy (or boss) lives on the road: its boss map first, then by level. */
 function enemyMaps(type) {
@@ -84,12 +86,56 @@ export function mapReady(world, id) {
   return true;
 }
 
+// (1.26.2) The hero's Combat Power, as the HUD shows it: worked out at most once a second (it means recalculating stats)
+let cpAt = -1e9, cpWorld = null, cpNow = 0;
+export function heroCp(world) {
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (world !== cpWorld || now - cpAt > 1000) {
+    cpWorld = world;
+    cpAt = now;
+    try {
+      cpNow = steadyRatings(world).cp;
+    } catch {
+      cpNow = 0;
+    }
+  }
+  return cpNow;
+}
+
+/** (1.26.2) What a boss quest asks of the hero to be worth going for: { cp, level } (or null: not a boss quest). */
+export function bossNeed(world, questId) {
+  const q = QUESTS[questId];
+  if (!q || !q.goal || !q.goal.boss || !(questId in BOSS_CP)) return null;
+  const t = BOSS_CP[questId];
+  const tier = Math.min(NIGHTMARE_TIER - 1, Math.max(1, world.worldTier ? world.worldTier() : 1));
+  return { cp: Array.isArray(t) ? t[tier - 1] : t, level: Math.max(1, (q.level || 1) - 3) };
+}
+
+/**
+ * (1.26.2) Is this hero strong enough for the boss the quest is after: the Combat Power to beat it in about a minute
+ * and a half of hitting (test/boss-cp.mjs), and within a few levels of it. Not yet: the trail waits on it (it would be a
+ * long fight, and likely a lost one) and follows the next quest; the tracker says what's missing.
+ */
+export function bossReady(world, questId) {
+  const st = world.player.quests && world.player.quests[questId];
+  if (st && st.s === 'ready') return true; // beaten: only to hand in
+  const need = bossNeed(world, questId);
+  return !need || (world.player.level >= need.level && heroCp(world) >= need.cp);
+}
+
 /** (1.26.1) Why the trail waits on this quest, for the tracker: "Needs 50% Animus" (or null: it doesn't). */
 export function notReadyWhy(world, questId) {
   if (!world || !world.map) return null;
   const wants = questWants(world, questId);
-  if (!wants || !wants.length || wants.some((w) => !w.map || mapReady(world, w.map))) return null;
+  if (!wants || !wants.length) return null;
   const p = world.player;
+  if (wants.some((w) => !w.map || mapReady(world, w.map))) {
+    if (bossReady(world, questId)) return null;
+    // (1.26.2) the map is open, the hero isn't strong enough yet
+    const need = bossNeed(world, questId);
+    if (p.level < need.level) return `Recommended level ${need.level + 3} (you are ${p.level})`;
+    return `Recommended Combat Power ${need.cp.toLocaleString()} (you have ${heroCp(world).toLocaleString()})`;
+  }
   const C = wants.map((w) => CAELUM.maps[w.map]).find(Boolean);
   if (C && animusShort(p.animus, C.animus)) return `Needs ${Math.round(C.animus * 100)}% Animus (you have ${Math.round((p.animus || 0) * 100)}%)`;
   const D = wants.map((w) => MAPS[w.map] && MAPS[w.map].deep && DEEP.depths[MAPS[w.map].deep]).find(Boolean);
@@ -136,6 +182,7 @@ function firstStep(world, goals) {
  * done, not a place, or no way from here).
  */
 export function guideTarget(world, questId) {
+  if (world && world.map && world.player && !bossReady(world, questId)) return null; // (1.26.2) not strong enough for its boss yet
   return guideTo(world, world && world.map ? questWants(world, questId) : null);
 }
 

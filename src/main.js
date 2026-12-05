@@ -6769,6 +6769,10 @@ function start(hot = {}) {
         hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, ev.job ? 'The cap. EXP from here is banked.' : 'The cap. EXP from here is banked until you advance: your master is waiting by the well in Haven.');
         hintOnce('wishCap', `Wishborne stops at ${WISH_CAP.base.toLocaleString()} until Job Advancement. Nothing is lost: EXP is banked and paid out when you advance. Talk to your subclass's master by the well in Haven.`, 10);
         break;
+      case 'wishCut':
+        // (1.24.2) a hero who was past the cap before Job Advancement came
+        hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, `Your ${ev.levels.toLocaleString()} level${ev.levels > 1 ? 's' : ''} past ${ev.cap.toLocaleString()} are banked, not lost: every bit of their EXP comes back when you advance. Your subclass's master is waiting by the well in Haven.`);
+        break;
       case 'jobAdvanced': {
         // (1.24) the ceremony's words (the light is the renderer's)
         hud.banner(`Job Advancement: ${ev.name}`, ev.levels > 0 ? `Wishborne ${ev.wish.toLocaleString()} (+${ev.levels.toLocaleString()} from the bank) · cap ${ev.cap.toLocaleString()}` : `The Wishborne cap is now ${ev.cap.toLocaleString()}`);

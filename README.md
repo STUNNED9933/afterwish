@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Wishborne 1000 for everyone not yet advanced, and the Umbral's katana goes round (1.24.2)
+
+- **Heroes already past Wishborne 1000 who haven't done Job Advancement** are brought back to 1000 when they log
+  in. Nothing is lost: all the EXP for the levels above 1000 goes into the bank, along with any EXP partway to the next
+  level. Advancing pays it back (up to 2000) together with the Wish points. Those points are taken back for now:
+  unspent points go first, then an even share off each bonus, so the build keeps its shape. A banner says so once.
+  Heroes who have already advanced keep every level.
+- **The Umbral's katana no longer passes through his legs when he stops after running.** The body check samples
+  the blade every 6 cm or so instead of at nine fixed points. On the long katana those points were 20 cm apart, so a
+  thigh fit between them. The blade now turns out round the leg instead of through it. When the turn needs to be
+  larger, it goes up to 2.2 rad instead of 1.3, where it used to give up. If no turn clears the blade completely, it
+  takes the one that gets it furthest out. Once the blade turns to one side, it stays on that side. The body
+  checker's last real finding, the katana through the leg when walking, is gone too.
+- **The Berserker boy** has a fuller chest. His torso was skinned to his upper arms, head and even thighs instead
+  of his spine, so it caved in whenever his arms moved. It's now re-skinned to the spine (tools/models/reskin-torso.mjs;
+  the old model is in the archive). He is also a head shorter than the bossing form he grows into (1.72 instead of 1.9).
+
 ### Two-way cuts and a wider Whiteout (1.24.1)
 
 - **Reaper's Q** is now two separate slashes: a clockwise cut, then an anticlockwise one a fifth of a

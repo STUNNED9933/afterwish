@@ -8919,11 +8919,27 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Job Advancement (1.24): only in the subclass that advanced (the cap stays lifted)', !w2.mods.job && wishCap(w2.player) === WISH_CAP.advanced && w2.questOpen('job_bulwark'));
   }
   {
-    // below the cap the trial is not offered; and a hero over 1000 from before keeps every level
+    // below the cap the trial is not offered
     const { w } = hero('mage', 'pyromancer', { wish: 400 });
-    const { w: w3, p: p3 } = hero('mage', 'frostbinder', { wish: 1500 });
-    w3.gainExp(w3.wishNeedNow() * 2);
-    check('Job Advancement (1.24): not before the cap; a hero already past it keeps every level (what comes now is banked)', !w.questOpen('job_pyromancer') && p3.wish === 1500 && p3.wishBank > 0);
+    check('Job Advancement (1.24): not before the cap', !w.questOpen('job_pyromancer'));
+    // (1.24.2) a hero over 1000 from before, not advanced: brought to 1000 on loading, every level over it banked
+    const { wishNeed } = await import('../src/sim/endgame.js');
+    const { perkRank } = await import('../src/sim/rebirth.js');
+    const { w: w3, p: p3 } = hero('mage', 'frostbinder', { wish: 400 });
+    const sv = Object.assign(JSON.parse(JSON.stringify(w3.toSave())), { wish: 1500, wishExp: 123, wishBank: 0, wishPts: 200, wishStats: { might: 900, vigor: 300, keen: 100 } });
+    const owed = 123 + Array.from({ length: 500 }, (_, i) => Math.round(wishNeed(1000 + i) * (1 - 0.05 * perkRank(p3.rebirth, 'wishes')))).reduce((a, b) => a + b, 0);
+    const w4 = new World({ seed: 1, mode: 'explore', cls: 'mage', save: sv });
+    const p4 = w4.player, st = p4.wishStats;
+    const spent = Object.values(st).reduce((a, b) => a + b, 0);
+    check('Wishborne (1.24.2): a hero past 1000 who has not advanced comes back at 1000, the EXP of every level over it banked', p4.wish === 1000 && p4.wishExp === 0 && Math.abs(p4.wishBank - owed) < 1, `${p4.wish} bank ${p4.wishBank} owed ${owed}`);
+    check('...and the 500 Wish points those levels gave are taken back (the 200 unspent, then evenly off the bonuses)', p4.wishPts === 0 && spent === 1000 && st.might > st.vigor && st.vigor > st.keen && Math.abs(st.might / 1000 - 900 / 1300) < 0.01, JSON.stringify(st));
+    w4.step(0.05);
+    check('...and told once, in the world', w4.events.some((ev) => ev.type === 'wishCut' && ev.levels === 500));
+    w4.advanceJob('frostbinder');
+    check('...and advancing pays it all back: the 500 levels and their points', p4.wish === 1500 && p4.wishPts === 500 && p4.wishBank < 1e9, `${p4.wish} pts ${p4.wishPts}`);
+    p4.job = { frostbinder: 1 }; p4.wish = 2500;
+    const w5 = new World({ seed: 1, mode: 'explore', cls: 'mage', save: JSON.parse(JSON.stringify(w4.toSave())) });
+    check('...but a hero who has advanced keeps every level', w5.player.wish === 2500);
   }
   {
     // the effects: each subclass's shows itself

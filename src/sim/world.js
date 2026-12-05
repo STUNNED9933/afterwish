@@ -753,6 +753,31 @@ export class World {
           p.vetGift = { essence: got, beat }; // told once the hero is in the world
         }
       }
+      // (1.24.2) a hero already past Wishborne 1000 who has not advanced: brought to 1000, every level over it put in the
+      // bank as the EXP it took (paid out when they advance, as far as the next cap), and the Wish points those levels
+      // gave taken back (unspent ones first; then evenly off the bonuses, so the build keeps its shape)
+      if (p.wish > WISH_CAP.base && !Object.keys(p.job).length) {
+        const from = p.wish, drop = from - WISH_CAP.base, off = 1 - 0.05 * perkRank(p.rebirth, 'wishes');
+        let exp = p.wishExp || 0;
+        for (let L = WISH_CAP.base; L < from; L++) exp += Math.round(wishNeed(L) * off);
+        p.wishBank += exp;
+        p.wishExp = 0;
+        p.wish = WISH_CAP.base;
+        let owe = drop;
+        const free = Math.min(p.wishPts, owe);
+        p.wishPts -= free;
+        owe -= free;
+        if (owe > 0) {
+          const ids = Object.keys(p.wishStats).filter((k) => p.wishStats[k] > 0);
+          const spent = ids.reduce((q, k) => q + p.wishStats[k], 0);
+          const keep = Math.max(0, spent - owe);
+          let left = keep;
+          for (const k of ids) { const v = Math.floor((p.wishStats[k] * keep) / Math.max(1, spent)); p.wishStats[k] = v; left -= v; }
+          for (const k of ids.sort((a, b) => p.wishStats[b] - p.wishStats[a])) { if (left <= 0) break; p.wishStats[k]++; left--; }
+          for (const k of ids) if (!p.wishStats[k]) delete p.wishStats[k];
+        }
+        p.wishCut = { from, levels: drop }; // told once the hero is in the world
+      }
       // (0.71) an Eternal is never in the gear box, and one a slot: a worn one is not also stowed
       p.bag = p.bag.filter((it) => it && !it.eternal);
       for (const slot of SLOTS) if (p.equipped[slot] && p.equipped[slot].eternal) { if (p.equipped[slot].slot !== slot) p.equipped[slot] = null; else p.eternals[slot] = null; }
@@ -4051,6 +4076,10 @@ export class World {
     if (p.vetGift) {
       this.emit('vetGift', p.vetGift); // (0.74) told once, in the world
       p.vetGift = null;
+    }
+    if (p.wishCut) {
+      this.emit('wishCut', { ...p.wishCut, cap: WISH_CAP.base }); // (1.24.2) told once, in the world
+      p.wishCut = null;
     }
     if (p.dead) p.oathOn = p.frenzyOn = false; // (0.71.2) the toggles go off when you fall
     if (p.oathT > 0) p.oathT -= dt;

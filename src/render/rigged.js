@@ -235,7 +235,7 @@ export const RIGGED = {
   // (1.19's model) is his earned look, "Grown" (all four of Caelum's Granted), with his own bossing form
   // (1.23) the Berserker: the boy his bossing form grows from (the same spiky hair), with the form's sword: one blade for
   // both, and the axe saved for when its swings are made (the grown man and his form are benched, in the archive)
-  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker_kid.glb', weaponLook: 'demon' }; },
+  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker_kid_v2.glb', height: 1.72, weaponLook: 'demon' }; }, // (1.24.2) a fuller chest (v1 in the archive), and a head shorter than the form he grows into
   // (1.23) the Bulwark: the squire his radiant bossing form grows from (the same face and hair), with the form's sword
   get hero_spec_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/spec_bulwark_kid.glb', weaponLook: 'immortal' }; },
   get hero_spec_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/spec_sharpshooter.glb', weaponLook: 'dragonbow' }; },
@@ -1165,9 +1165,12 @@ export function instantiate(tpl) {
   const bladeDepth = (obj, z0, z1, deepest = null) => {
     obj.updateMatrixWorld(true);
     clGrip.setFromMatrixPosition(obj.matrixWorld);
+    // (1.24.2) a point every 6 cm or so along it: nine points along the Umbral's long katana were 20 cm apart, and a
+    // thigh slipped between them (so the blade, which looked clear, went straight through it)
+    const n = Math.max(8, Math.min(28, Math.ceil((obj.matrixWorld.getMaxScaleOnAxis() * (z1 - z0)) / 0.06)));
     let d = Infinity;
-    for (let k = 0; k <= 8; k++) {
-      clP.set(0, 0, z0 + ((z1 - z0) * k) / 8).applyMatrix4(obj.matrixWorld);
+    for (let k = 0; k <= n; k++) {
+      clP.set(0, 0, z0 + ((z1 - z0) * k) / n).applyMatrix4(obj.matrixWorld);
       if (clP.distanceTo(clGrip) < 0.14) continue; // (in the fist: the hand is there, and it sits at the hip)
       for (const v of body) {
         const x = depthIn(v, clP);
@@ -1195,24 +1198,32 @@ export function instantiate(tpl) {
       clAxes[2].set(1, 0, 0).transformDirection(root.matrixWorld).cross(new THREE.Vector3(0, 1, 0)); // about his side-to-side line: forward or back
       clAxes[3].copy(clAxes[0]).negate();
       clQ0.copy(obj.quaternion);
-      let best = null;
-      for (const axW of clAxes) {
-        if (axW.lengthSq() < 1e-8) continue;
-        const ax = clAx.copy(axW).transformDirection(clrRootInv).normalize();
-        for (const sg of [1, -1]) {
-          for (let a = 0.08; a <= (best ? best.a - 0.04 : 1.3); a += 0.08) {
+      let best = null, most = null;
+      // (1.24.2) the way it already turned comes first, and is kept unless another is much shorter: a blade swept past
+      // the legs (the Umbral's long katana, stopping from a run) goes on round the same side instead of flipping
+      // through. Up to 2.2 rad now (it was 1.3, and a turn that big was given up: the blade then went straight through);
+      // and if nothing clears it, the turn that takes it furthest out.
+      const tries = st.axis ? [st.axis.clone(), ...clAxes.map((a) => a.clone().transformDirection(clrRootInv))] : clAxes.map((a) => a.clone().transformDirection(clrRootInv));
+      tries.forEach((ax, i) => {
+        if (ax.lengthSq() < 1e-8) return;
+        ax.normalize();
+        for (const sg of i === 0 && st.axis ? [1] : [1, -1]) {
+          for (let a = 0.08; a <= (best ? best.a - (best.kept ? 0.35 : 0.04) : 2.2); a += 0.08) {
             obj.quaternion.copy(clQ0).premultiply(clQ.setFromAxisAngle(ax, sg * a));
-            if (bladeDepth(obj, z0, z1) >= CLEAR) { best = { a, axis: ax.clone().multiplyScalar(sg) }; break; }
+            const d = bladeDepth(obj, z0, z1);
+            if (d >= CLEAR) { best = { a, axis: ax.clone().multiplyScalar(sg), kept: i === 0 && !!st.axis }; break; }
+            if (!most || d > most.d + 0.02) most = { d, a, axis: ax.clone().multiplyScalar(sg) };
           }
         }
-      }
+      });
       obj.quaternion.copy(clQ0);
-      if (best) target = best;
-    }
-    // eased from the turn it had to the turn it needs (a turn, not an angle: so changing axis never jumps)
+      target = best || (most && most.d > bladeDepth(obj, z0, z1) + 0.05 ? most : 0);
+      if (target) st.axis = target.axis.clone();
+    } else st.axis = null;
+    // eased from the turn it had to the turn it needs (a turn, not an angle: so changing axis never jumps); out fast
     if (!st.q) st.q = new THREE.Quaternion();
     const want = target ? clQ.setFromAxisAngle(target.axis, target.a) : clQ.identity();
-    st.q.slerp(want, Math.min(1, dt * (target ? 22 : 8)));
+    st.q.slerp(want, Math.min(1, dt * (target ? 30 : 8)));
     if (1 - Math.abs(st.q.w) > 1e-6) obj.quaternion.premultiply(st.q);
   };
   const mainClear = {};

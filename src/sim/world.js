@@ -199,6 +199,8 @@ function nmOpen(save) {
 
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
+/** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
+const ECHOABLE = new Set(['cone', 'nova', 'nova2', 'strike', 'line', 'bolt', 'orb', 'meteor', 'barrage', 'zone', 'arc', 'kunai', 'umbralcut', 'lance', 'chain', 'ricochet', 'boomerang', 'combo', 'harvest', 'breath']);
 /** (1.11.5) Story bosses that wait in their rooms for you (their scene plays as you arrive). */
 const STORY_WAITS = new Set(['seneschal', 'regent', 'clockless', 'threadbearer', 'orison', 'weight']);
 /** (1.9.53) Keep going: seconds between a Night held and the next called by itself. */
@@ -216,6 +218,15 @@ const GLASS_CHEST = { chance: 0.5, harder: 1.35, glass: [3, 5], seal: 0.25 };
 
 /** (1.15) Where the Wishkeep's training dummy stands: (1.16.2) out past the plaza, away from the people, the roads and the Unmade's ways in. */
 const DUMMY_AT = { x: 22.5, z: 13 };
+
+/**
+ * (1.27.1) A save's Echo Ring checkpoint: never past the waves it has actually cleared (bestWave). Saves made in a
+ * shared Haven were given the checkpoint of whoever made that copy (toSave), so a brand-new hero could start at wave 72.
+ */
+export function ringCheckpointOf(save) {
+  const c = Math.max(1, Math.floor(Number(save?.maxCheckpoint ?? save?.checkpoint ?? 1)) || 1);
+  return typeof save?.bestWave === 'number' ? Math.min(c, checkpointFor(Math.max(0, save.bestWave) + 1)) : c;
+}
 
 /** (1.27) How much faster than the levels alone the road's ordinary enemies grow: { hp, dmg } multipliers (CONFIG.MOB_GROWTH). */
 export function mobGrowth(level) {
@@ -283,7 +294,7 @@ export class World {
     this.questStamp = 0; // goes up whenever quests or signs change, so the UI knows to redraw
     this.bestWave = save?.bestWave ?? 0;
     // The furthest checkpoint ever reached. A run may start there or at any earlier one.
-    this.maxCheckpoint = save?.maxCheckpoint ?? save?.checkpoint ?? 1;
+    this.maxCheckpoint = ringCheckpointOf(save);
     const startWave = Math.max(1, Math.min(opts.startWave ?? this.maxCheckpoint, this.maxCheckpoint));
     this.slowT = 0; // > 0 while a perfect parry is slowing time
     this.delayed = [];
@@ -442,7 +453,7 @@ export class World {
     this.portalOn = null;
     this.stats = { parries: 0, perfects: 0, kills: 0, dodges: 0 };
     this.bestWave = save?.bestWave ?? 0;
-    this.maxCheckpoint = save?.maxCheckpoint ?? 1;
+    this.maxCheckpoint = ringCheckpointOf(save);
     this.parryPreset = CONFIG.DEFAULT_PARRY_PRESET; // (0.61) Standard for everyone
     this.knownSigns = hello.signs; // (0.56.4) the friend's account's signs
     const p = this.makePlayer(save);
@@ -1023,7 +1034,9 @@ export class World {
 
   toSave() {
     const p = this.player;
-    const maxCheckpoint = Math.max(this.maxCheckpoint, checkpointFor(this.wave.cleared + 1));
+    // (1.27.1) only an Echo Ring run's own waves count: out in the world `wave` belongs to the copy (a shared Haven made
+    // by someone 72 waves in), and it was handing everyone in it that hero's checkpoint
+    const maxCheckpoint = this.mode === 'arena' ? Math.max(this.maxCheckpoint, checkpointFor(this.wave.cleared + 1)) : this.maxCheckpoint;
     return {
       v: 2,
       pace4: true, // EXP saved at the 0.49 pace
@@ -2719,7 +2732,25 @@ export class World {
    * Cast Q, W, E or R. What happens depends on the ability's `type`
    * (see sim/classes.js); the numbers come from the class kit.
    */
+  /** (1.27.1) A cast, and then the Echo Ring's skill augments if it went off (its cooldown started). */
   castAbility(slot, x, z) {
+    const p = this.player;
+    const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
+    const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;
+    const out = this.castAbility0(slot, x, z);
+    if (aug && (this.castSeq || 0) > seq) {
+      const def = this.kit[slot];
+      if (def && !def.toggle) {
+        const reach = Math.min(dist(sx, sz, x, z), Math.max(4, (def.range || 10) * (this.mods[slot + 'Range'] || 1)));
+        const a = dAtan2(z - sz, x - sx);
+        const aimPoint = () => this.clampToArena(sx + dCos(a) * reach, sz + dSin(a) * reach, p.radius);
+        this.augAfterCast(slot, def, x, z, aimPoint, sx, sz);
+      }
+    }
+    return out;
+  }
+
+  castAbility0(slot, x, z) {
     if (this.map && this.map.id === KEEP.map && !this.keepOwns()) return; // (0.82.5) a visitor casts nothing in a friend's keep (no walls, freezes or pulls in their night)
     if (this.tide && this.tide.state === 'on' && !this.inField() && this.keepOwns()) {
       // (0.81; 0.81.1; 0.82.2 a visitor fights) (0.85) R channels where you aim, R again lands early; no miracles meanwhile
@@ -2857,6 +2888,7 @@ export class World {
     }
 
     p.cd[slot] = this.abilityCooldown(slot);
+    this.castSeq = (this.castSeq || 0) + 1; // (1.27.1) it went off (castAbility's augments look for this)
     if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
     if (slot === 'q' && m.bloodQcd && p.bloodied) p.cd.q *= 0.5; // Bloodreaver
@@ -3634,6 +3666,60 @@ export class World {
         this.delayed.push({ t: 0.45, kind: 'quake', x: c.x, z: c.z, radius: 3, dmg: p.stats.ad * 1.6 * this.pot('stormcaller'), tele, slot: 'wish', fx: 'starfall' });
       }
     }
+  }
+
+  /**
+   * (1.27.1) The Echo Ring's skill augments, after a cast (each a mod named <slot>Aug<What>):
+   *  Echo: the skill again 0.35 s later at that share (one that carries you: carries you again, the same way);
+   *  Star: a falling star where you aimed (or where you land), that much attack damage;
+   *  Storm: a whirling storm there for that many seconds; Comet: an impact where you land, stunning;
+   *  Twin: a skill that carries you does it again straight after; Motes: that many seeking star motes.
+   */
+  augAfterCast(slot, def, x, z, aimPoint, startX, startZ) {
+    const p = this.player, m = this.mods, ad = p.stats.ad;
+    const mv = p.dash || p.leap || null;
+    const moved = !!mv || dist(p.x, p.z, startX, startZ) > 1.5;
+    const land = mv ? { x: mv.ex, z: mv.ez } : moved ? { x: p.x, z: p.z } : aimPoint();
+    const wait = mv ? Math.max(0.05, mv.dur || 0.25) : 0;
+    const twin = m[slot + 'AugTwin'] || 0;
+    let echo = m[slot + 'AugEcho'] || 0;
+    if (echo > 0 && !moved && (def.hold || def.channel || !ECHOABLE.has(def.type))) {
+      // a skill that can't simply be cast again (held, channelled, a stance or a summons): its echo falls as a star
+      const c = aimPoint();
+      const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: c.x, z: c.z, dir: 0, radius: 3, t: 0, dur: 0.45, parryable: false };
+      this.telegraphs.push(tele);
+      this.delayed.push({ t: 0.45, kind: 'quake', x: c.x, z: c.z, radius: 3, dmg: ad * 2.5 * echo, tele, slot, fx: 'starfall' });
+      echo = 0;
+    }
+    if ((echo > 0 && moved) || twin > 0) {
+      // the same way again, as far again, from where you land
+      const a = dAtan2(land.z - startZ, land.x - startX), far = Math.max(4, dist(land.x, land.z, startX, startZ));
+      this.delayed.push({ t: wait + 0.06, kind: 'recast', slot, x: land.x + dCos(a) * far, z: land.z + dSin(a) * far, mult: Math.max(echo, twin, 1) });
+      if (twin > 0) {
+        // and it comes down hard at the end of the second
+        const end = this.clampToArena(land.x + dCos(a) * far, land.z + dSin(a) * far, p.radius);
+        this.delayed.push({ t: wait * 2 + 0.1, kind: 'quake', x: end.x, z: end.z, radius: 3, dmg: ad * 1.4, stun: 0.4, slot, fx: 'aftershock' });
+      }
+    } else if (echo > 0) this.delayed.push({ t: 0.35, kind: 'recast', slot, x, z, mult: echo });
+    const star = m[slot + 'AugStar'] || 0;
+    if (star > 0) {
+      const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: land.x, z: land.z, dir: 0, radius: 3, t: 0, dur: wait + 0.45, parryable: false };
+      this.telegraphs.push(tele);
+      this.delayed.push({ t: wait + 0.45, kind: 'quake', x: land.x, z: land.z, radius: 3, dmg: ad * star, tele, slot, fx: 'starfall' });
+    }
+    const comet = m[slot + 'AugComet'] || 0;
+    if (comet > 0) this.delayed.push({ t: wait, kind: 'quake', x: land.x, z: land.z, radius: 3.5, dmg: ad * comet, stun: 0.6, slot, fx: 'aftershock' });
+    const storm = m[slot + 'AugStorm'] || 0;
+    if (storm > 0) {
+      const tr = 3.4, td = ad * 0.3;
+      const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: land.x, z: land.z, dir: 0, radius: tr, t: 0, dur: wait + storm, parryable: false };
+      this.telegraphs.push(tele);
+      this.startZone({ x: land.x, z: land.z, radius: tr, lasts: storm, tick: 0.5, dmg: td, total: td * (storm / 0.5), slow: 0.3, slowDur: 1, slot, tele, opening: 0, pin: 0 });
+    }
+    const motes = m[slot + 'AugMotes'] || 0;
+    if (motes > 0) this.looseCastMotes(motes, 0.9);
+    const grav = m[slot + 'AugGrav'] || 0;
+    if (grav > 0) { const c = moved ? land : aimPoint(); this.pullStun(c.x, c.z, grav, 0.7, 0, slot); } // everything round it dragged into the middle and held
   }
 
   /** Areas that keep hurting for a while (Arrow Storm). */

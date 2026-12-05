@@ -35,6 +35,7 @@ export function questWants(world, id) {
   if (g.meet === 'odile') return [{ map: 'hollow', npc: 'odile' }];
   if (g.choose === 'scarf') return [{ map: 'greenwood', npc: 'tomashusk' }];
   if (g.nmTrial) return [{ map: 'town', board: 'nightmares' }];
+  if (g.wave) return [{ map: 'town', ring: true }]; // (1.27.1) clear waves: the Echo Ring's stones in Haven
   if (g.ending) return [{ map: 'starwell' }];
   if (g.enemy === 'edric') return [{ map: 'keep', enemy: 'edric' }];
   if (g.boss) return enemyMaps(g.boss).slice(0, 1).map((m) => ({ map: m, enemy: g.boss }));
@@ -50,6 +51,7 @@ function pointHere(world, w) {
   const p = world.player, M = world.map, obs = (M && M.obstacles) || [];
   if (w.npc) { const o = obs.find((o) => o.kind === 'npc' && o.id === w.npc); return o ? { x: o.x, z: o.z, r: 2.2 } : null; }
   if (w.board) { const o = obs.find((o) => o.kind === 'board' && o.id === w.board); return o ? { x: o.x, z: o.z, r: 2.2 } : null; }
+  if (w.ring) { const o = obs.find((o) => o.kind === 'ring'); return o ? { x: o.x, z: o.z, r: (o.pickR || 3) + 0.3 } : null; }
   if (w.sign) {
     const read = p.signs || [];
     const s = obs.filter((o) => o.kind === 'sign' && (w.sign === '*' ? !read.includes(o.id) : o.id === w.sign)).sort((a, b) => near2(p, a) - near2(p, b))[0];

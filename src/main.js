@@ -1389,7 +1389,7 @@ function start(hot = {}) {
     // (1.9.20) say so once, the first time a hero sees it
     if (mode === 'play') festSeen++;
     // (1.9.23) the keys nobody guesses, told once, after the opening minute
-    if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Tip: press X for emotes and stickers, and M to mute the sound. The Help button (or ?) lists every key.', 9);
+    if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Tip: press Shift+X for emotes and stickers, and M to mute the sound. The Help button (or ?) lists every key.', 9);
     if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_2026', "The Frostlight Festival is on! Enemies out in the world drop lanterns now and then. The blue Festival button (by Menu) has today's jobs and the stall.", 10);
   }
   function renderFestival() {
@@ -5359,7 +5359,7 @@ function start(hot = {}) {
         ${row('G', 'Use whatever is nearby')}
         ${row('Esc | P', 'Menu and settings')}
         <div class="hp-head">With other people</div>
-        ${row('X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
+        ${row('Shift+X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
         ${row('Enter', 'Chat (online)')}
         ${row('O', 'Who is playing (online)')}
         <div class="hp-head">Handy</div>
@@ -5681,7 +5681,7 @@ function start(hot = {}) {
     }).join('');
     el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
       <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · earn more from Nightmare bosses and Breaches</span></div><div class="ew-grid">${st}</div>
-      <div class="ew-foot">Looks, companions and titles are in your Inventory's Cosmetics tab (<kbd>Tab</kbd>) · <kbd>X</kbd> or <kbd>Esc</kbd> closes</div>`; // (1.13.8) they moved there
+      <div class="ew-foot">Looks, companions and titles are in your Inventory's Cosmetics tab (<kbd>Tab</kbd>) · <kbd>Shift+X</kbd> or <kbd>Esc</kbd> closes</div>`; // (1.13.8) they moved there
     for (const cv of el.querySelectorAll('canvas[data-paint]')) drawSticker(cv.getContext('2d'), cv.dataset.paint, 64);
     for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
     for (const b of el.querySelectorAll('[data-snow]')) b.addEventListener('click', () => { world.command({ type: 'snowball' }); toggleEmoteWheel(false); });

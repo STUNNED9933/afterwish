@@ -160,6 +160,38 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Echo Ring fixes and augments worth the click (1.27.1)
+
+- **The augment icons no longer fill the screen.** A skill with a painted icon showed it at full width in the
+  run's augment list (and on the offer cards). It's now a small square like the rest.
+- **X pushes on to the next wave again.** Emotes and stickers move to **Shift+X**, so X on its own is the Ring's
+  next-wave key once more (as the menu always said). The Help page, the HUD button and the tip say so.
+- **Skill augments that change the skill.** The plain "35% more damage", "travels 30% further" and "25% shorter
+  cooldown" augments are gone, along with the Warrior's, Archer's, Rogue's and Mage's other bare-number ones (Long
+  Reach, Hamstring, Cyclone, Piercing Breakthrough, Fleet Foot, Meteor, Quick Draw, Endless Rain, Venom, Glacier,
+  Falling Star, Dead Centre). In their place, every class's skills get augments you can see working:
+  - *Echoing (skill)*: cast again a moment later for 60% damage (70% for an ultimate). A skill that can't simply
+    be cast again (held, channelled, a stance) echoes as a falling star instead.
+  - *Starcalled (skill)*: every cast also brings a falling star down where you aim, for 160% attack damage (300%
+    for an ultimate).
+  - *Tempest* (W): a whirling storm where you aim for 4 s, hitting everything in it every half second and slowing
+    it.
+  - *Gravity (ultimate)*: drags everything within 6 m of where you aim into a knot and holds it for 0.7 s.
+  - *Comet (dash or leap)*: a crash where you land, for 220% attack damage (260% for a leap) and a 0.6 s stun.
+  - *Twin (dash or leap)*: carries you a second time, as far again, and comes down hard at the end.
+  - *Star Wake* (dash): 8 seeking star motes.
+  - The Sharpshooter's new *Lodestone*: Deadeye first drags everything near where you aim into a knot, so the shot
+    goes through them all.
+
+  These work on whatever skill a subclass or a form puts in that slot. They also come first in the default
+  auto-pick order, so a run started further in takes them first.
+- **Wave quests have a quest trail.** "Clear wave 5 / 15 in the Echo Ring" quests now lead to the Ring's stones in
+  Haven.
+- **New heroes start the Ring at wave 1.** In a shared Haven on the server, a hero's save picked up the checkpoint
+  of whoever had made that copy of Haven. That's how a brand-new account could start at wave 72. A save now only
+  counts its own Ring runs. Saves already carrying someone else's checkpoint are put back to what their own best
+  wave earned.
+
 ### Quest marks, steeper monsters, and a minute per boss (1.27)
 
 - **Quest marks.** An enemy that one of your active quests wants killed has a small gold **!** beside its health bar,

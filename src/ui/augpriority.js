@@ -5,6 +5,7 @@ import { AUGMENTS, AUGMENT_IDS } from '../sim/augments.js';
 
 /** How much damage an augment adds, roughly, judged from what it says: higher first. */
 function score(a) {
+  if (a.rank != null) return a.rank; // (1.27.1) the skill augments: first
   const d = `${a.name} ${a.desc}`.toLowerCase();
   let s = 1;
   if (/health|lifesteal|heal|shield|armou?r|block|taunt|ward/.test(d)) s = 0;

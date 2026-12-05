@@ -394,8 +394,8 @@ export class Input {
       this.actions.help(); // (1.9.23) every key, in one place
       return;
     }
-    if (!typing && !e.repeat && key === 'x' && this.actions.emoteWheel) {
-      this.actions.emoteWheel(); // (1.9) emotes and stickers
+    if (!typing && !e.repeat && key === 'x' && e.shiftKey && this.actions.emoteWheel) {
+      this.actions.emoteWheel(); // (1.9) emotes and stickers; (1.27.1) on Shift+X, so X is free to push on in the Echo Ring
       return;
     }
     if (!typing && !e.repeat && (key === 'j' || key === 't' || key === 'g' || key === 'b')) {

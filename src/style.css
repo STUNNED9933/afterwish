@@ -580,6 +580,9 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--steel); 
 .aug-chip { display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 6px; background: rgba(10, 13, 22, 0.82); border-left: 2px solid var(--gold); border-radius: 3px; font-size: 14px; }
 .aug-chip.strong { border-left-color: var(--steel); }
 .aug-chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+/* (1.27.1) a painted skill icon in a chip or on a card: its own small square, not the whole width (it filled the screen) */
+.aug-chip img.skill-art { width: 16px; height: 16px; flex: none; border-radius: 3px; }
+.aug-card img.skill-art { width: 38px; height: 38px; flex: none; border-radius: 6px; margin: 0 auto; }
 .augment-wrap { width: min(880px, 100%); display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .augment-wrap h2 { font: italic 600 clamp(36px, 6vw, 56px) / 1 var(--display); }
 #augment-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 10px; }

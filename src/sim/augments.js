@@ -57,6 +57,8 @@ export function defaultMods() {
     qExtra: 0, crescentFar: 1, crescentWide: 1, closeExtra: 0, reckonPer: 0,
     // (0.61.5) Immortals deal in damage: missing health, distance, the roll, the Veil, burning crowds, kill and Shatter streaks, Broken foes, Hold the Line's iron
     missingDmg: 0, farDmg: 0, rushDmg: 0, veilDmg: 0, burnRage: 0, killSurge: 0, shatterSurge: 0, brokenVuln: 0, bastionIron: 0,
+    // (1.27.1) the skill augments: <slot>Aug<What> (read in world.js augAfterCast and castAbility)
+    ...Object.fromEntries(['q', 'w', 'e', 'r'].flatMap((s) => ['Echo', 'Star', 'Grav', 'Storm', 'Comet', 'Twin', 'Motes'].map((k) => [s + 'Aug' + k, 0]))),
   };
 }
 
@@ -65,21 +67,15 @@ export function defaultMods() {
 // tier: 2 = stronger. Boss rewards are always tier 2; normal offers rarely are.
 export const AUGMENTS = {
   q_reset: { name: 'Executioner', slot: 'q', tier: 1, desc: 'Cleave kills reset its cooldown.', apply: (m) => { m.qResetOnKill = true; } },
-  q_reach: { name: 'Long Reach', slot: 'q', tier: 1, desc: 'Cleave reaches 35% further in a 25% wider cone.', apply: (m) => { m.qRange *= 1.35; m.qAngle *= 1.25; } },
   q_sunder: { name: 'Sunder', slot: 'q', tier: 1, desc: 'Enemies hit by Cleave take 20% more damage for 4 seconds.', apply: (m) => { m.qSunder = 0.2; } },
   q_twin: { name: 'Twin Cleave', slot: 'q', tier: 2, desc: 'Cleave strikes one more time, for 60% damage (on top of any second strike it already has).', apply: (m) => { m.qExtra += 1; } }, // (0.61.1) +1 strike
 
   w_vortex: { name: 'Vortex', slot: 'w', tier: 1, desc: 'Whirlwind is 25% wider and pulls enemies in instead of pushing them away.', apply: (m) => { m.wRadius *= 1.25; m.wPull = true; } },
   w_bleed: { name: 'Bleeding Edge', slot: 'w', tier: 1, desc: 'Whirlwind makes enemies bleed for 90% attack damage over 3 seconds.', apply: (m) => { m.wBleed = 0.9; } },
-  w_slow: { name: 'Hamstring', slot: 'w', tier: 1, desc: 'Whirlwind slows enemies by 45% for 3 seconds.', apply: (m) => { m.wSlow = 0.45; } },
-  w_cyclone: { name: 'Cyclone', slot: 'w', tier: 2, desc: 'Whirlwind cooldown is 40% shorter and it deals 30% more damage.', apply: (m) => { m.wCd *= 0.6; m.wDmg *= 1.3; } },
 
   e_reset: { name: "Killer's Rush", slot: 'e', tier: 1, desc: 'Breakthrough kills reset its cooldown.', apply: (m) => { m.eResetOnKill = true; } },
-  e_pierce: { name: 'Piercing Breakthrough', slot: 'e', tier: 1, desc: 'Breakthrough travels 30% further and deals 80% more damage.', apply: (m) => { m.eRange *= 1.3; m.eDmg *= 1.8; } },
-  e_quick: { name: 'Fleet Foot', slot: 'e', tier: 1, desc: 'Breakthrough cooldown is 30% shorter.', apply: (m) => { m.eCd *= 0.7; } },
 
   r_early: { name: 'Early Descent', slot: 'r', tier: 2, desc: 'Skyfall is unlocked now, whatever your level, and its cooldown is 35% shorter.', apply: (m) => { m.rUnlock = true; m.rCd *= 0.65; } },
-  r_meteor: { name: 'Meteor', slot: 'r', tier: 1, desc: 'Skyfall is 30% wider and deals 40% more damage.', apply: (m) => { m.rRadius *= 1.3; m.rDmg *= 1.4; } },
   r_aftershock: { name: 'Aftershock', slot: 'r', tier: 2, desc: 'One second after Skyfall lands, the ground erupts again for 60% damage.', apply: (m) => { m.rAftershock = 0.6; } },
 
   // (0.61.1) the parry augments are gone (few took them); in their place, strong buffs anyone wants
@@ -99,16 +95,13 @@ const CLASS_AUGMENTS = {
   archer_q_reset: { name: 'Clean Kill', slot: 'q', cls: 'archer', tier: 1, desc: 'Piercing Shot kills reset its cooldown.', apply: (m) => { m.qResetOnKill = true; } },
   archer_q_mark: { name: 'Marked Prey', slot: 'q', cls: 'archer', tier: 1, desc: 'Enemies hit by Piercing Shot take 20% more damage for 4 seconds.', apply: (m) => { m.qSunder = 0.2; } },
   archer_w_more: { name: 'Endless Barrage', slot: 'w', cls: 'archer', tier: 1, desc: 'Barrage looses 3 more arrows.', apply: (m) => { m.wExtra += 3; } },
-  archer_w_fast: { name: 'Quick Draw', slot: 'w', cls: 'archer', tier: 1, desc: 'Barrage comes back 35% sooner.', apply: (m) => { m.wCd *= 0.65; } },
   archer_e_rush: { name: 'Second Wind', slot: 'e', cls: 'archer', tier: 1, desc: 'Evasive Roll makes you attack 100% faster instead of 50%, for 2 seconds longer.', apply: (m) => { m.eRush += 0.5; m.eRushTime += 2; } },
   archer_range: { name: 'Eagle Eye', slot: 'hero', cls: 'archer', tier: 1, desc: 'Your basic attacks reach 25% further.', apply: (m) => { m.rangePct += 0.25; } },
-  archer_r_rain: { notSpec: ['sharpshooter', 'windrunner'], name: 'Endless Rain', slot: 'r', cls: 'archer', tier: 2, desc: 'Arrow Storm lasts 2 seconds longer and covers a 25% wider area.', apply: (m) => { m.rDuration += 2; m.rRadius *= 1.25; } },
   archer_rapid: { name: 'Rapid Aim', slot: 'hero', cls: 'archer', tier: 2, desc: 'Steady Aim works on every second basic attack, instead of every third.', apply: (m) => { m.critEvery = 2; } },
   // --- Rogue -----------------------------------------------------------------
   rogue_q_reset: { notSpec: ['shadowdancer'], name: 'Assassinate', slot: 'q', cls: 'rogue', tier: 1, desc: 'Mercy Stroke kills reset its cooldown.', apply: (m) => { m.qResetOnKill = true; } },
   rogue_q_bleed: { notSpec: ['shadowdancer'], name: 'Serrated Blade', slot: 'q', cls: 'rogue', tier: 1, desc: 'Mercy Stroke makes its target bleed for 100% attack damage over 3 seconds.', apply: (m) => { m.qBleed = 1; } },
   rogue_q_cheap: { notSpec: ['shadowdancer'], name: 'Cheap Shot', slot: 'q', cls: 'rogue', tier: 2, desc: 'Mercy Stroke deals 120% more from behind or on a stunned enemy, instead of 60%.', apply: (m) => { m.qBehind += 0.6; } },
-  rogue_w_venom: { notSpec: ['shadowdancer'], name: 'Venom', slot: 'w', cls: 'rogue', tier: 1, desc: 'Fan of Knives is 25% wider and slows enemies by 45% for 3 seconds.', apply: (m) => { m.wSlow = 0.45; m.wRadius *= 1.25; } },
   rogue_e_ambush: { name: 'From Nowhere', slot: 'e', cls: 'rogue', tier: 1, desc: 'The ability after Nightstep deals 100% more damage instead of 35%.', apply: (m) => { m.eEmpower += 0.65; } },
   rogue_r_daze: { notSpec: ['assassin', 'shadowdancer'], name: 'Dazing Blow', slot: 'r', cls: 'rogue', tier: 1, desc: 'Last Rites stuns its target for 1.5 seconds.', apply: (m) => { m.rStun = 1.5; } },
   rogue_r_chain: { notSpec: ['assassin', 'shadowdancer'], name: 'Chain Kill', slot: 'r', cls: 'rogue', tier: 2, desc: 'A Last Rites kill resets its cooldown completely.', apply: (m) => { m.rResetOnKill = true; } },
@@ -117,10 +110,8 @@ const CLASS_AUGMENTS = {
   mage_q_burn: { name: 'Ignite', slot: 'q', cls: 'mage', notSpec: ['frostbinder', 'pyromancer'], tier: 1, desc: 'Fire Bolt sets its target burning for 90% spell power over 3 seconds.', apply: (m) => { m.qBleed = 0.9; } },
   mage_q_twin: { notSpec: ['frostbinder', 'pyromancer'], name: 'Twin Bolt', slot: 'q', cls: 'mage', tier: 2, desc: 'Your Q fires two bolts, each dealing 65% damage.', apply: (m) => { m.qBolts = 2; } },
   mage_w_freeze: { notSpec: ['pyromancer'], name: 'Deep Freeze', slot: 'w', cls: 'mage', tier: 1, desc: "Frozen Orb's shatter freezes normal enemies solid for 1.2 seconds.", apply: (m) => { m.wStun = 1.2; } },
-  mage_w_big: { notSpec: ['pyromancer'], name: 'Glacier', slot: 'w', cls: 'mage', tier: 1, desc: 'Frozen Orb is 30% bigger: a wider trail of shards and a wider shatter.', apply: (m) => { m.wRadius *= 1.3; } },
   mage_e_rift: { notSpec: ['pyromancer', 'frostbinder'], name: 'Rift', slot: 'e', cls: 'mage', tier: 1, desc: 'Starwake leaves a blast where you were standing for 120% spell power.', apply: (m) => { m.eBlast = 1.2; } },
   mage_e_motes: { notSpec: ['pyromancer', 'frostbinder'], name: 'Constellation', slot: 'e', cls: 'mage', tier: 1, desc: 'Starwake looses 2 more motes.', apply: (m) => { m.eMotes = (m.eMotes || 0) + 2; } },
-  mage_r_fast: { notSpec: ['pyromancer', 'frostbinder'], name: 'Falling Star', slot: 'r', cls: 'mage', tier: 1, desc: 'Meteor lands twice as fast and its cooldown is 20% shorter.', apply: (m) => { m.rDelay *= 0.5; m.rCd *= 0.8; } },
   // Subclass augments (offered only to that subclass).
   py_pyre: { name: 'Pyre', slot: 'w', cls: 'mage', spec: 'pyromancer', tier: 1, desc: 'Line of Fire burns 30% wider and Searing Chain sets 3 burns instead of 2.', apply: (m) => { m.wRadius *= 1.3; m.chainBurn = Math.max(m.chainBurn || 0, 3); } },
   py_inferno: { name: 'Inferno', slot: 'hero', cls: 'mage', spec: 'pyromancer', tier: 2, desc: 'Burns stack up to 30 more times.', apply: (m) => { m.burnMax += 3; } },
@@ -135,7 +126,7 @@ const CLASS_AUGMENTS = {
   bz_oath: { name: 'Oathsworn', slot: 'r', cls: 'warrior', spec: 'berserker', tier: 2, desc: 'While Crimson Oath is on, you take 12% less damage and deal 8% more.', apply: (m) => { m.oathDr += 0.12; m.oathDmg += 0.08; } }, // (0.71.2) for the toggle
   bw_reckon: { name: 'Long Memory', slot: 'w', cls: 'warrior', spec: 'bulwark', tier: 2, desc: 'Reckoning holds 3 more stacks, and each adds 10% more to Whirlwind.', apply: (m) => { m.reckonMaxAdd += 3; m.reckonPer += 0.1; } },
   bw_call: { name: 'Answer the Call', slot: 'w', cls: 'warrior', spec: 'bulwark', tier: 1, desc: 'Enemies you have taunted take 15% more damage from everyone.', apply: (m) => { m.tauntVuln += 0.15; } },
-  ss_deadeye: { name: 'Dead Centre', slot: 'r', cls: 'archer', spec: 'sharpshooter', tier: 2, desc: 'Deadeye deals 30% more and comes back 20% sooner.', apply: (m) => { m.rDmg *= 1.3; m.rCd *= 0.8; } },
+  ss_lode: { name: 'Lodestone', slot: 'r', cls: 'archer', spec: 'sharpshooter', tier: 2, rank: 4.3, desc: 'Deadeye first drags everything within 6 m of where you aim into a knot, so the shot goes through them all, and deals 15% more.', apply: (m) => { m.rAugGrav = Math.max(m.rAugGrav, 6); m.rDmg *= 1.15; } }, // (1.27.1) for Dead Centre's stat bump
   ss_glance: { name: 'Glancing Volley', slot: 'q', cls: 'archer', spec: 'sharpshooter', tier: 1, desc: 'Ricochet glances off 2 more enemies and deals 15% more.', apply: (m) => { m.qBounces += 2; m.qDmg *= 1.15; } },
   wr_gale: { name: 'Gale Force', slot: 'r', cls: 'archer', spec: 'windrunner', tier: 2, desc: 'Hurricane looses 1 more arrow (and Stormborne\'s too).', apply: (m) => { m.hurricaneExtra += 1; } },
   wr_tail: { name: 'Strong Tailwind', slot: 'hero', cls: 'archer', spec: 'windrunner', tier: 1, desc: 'Tailwind adds a further 15% attack damage on hit.', apply: (m) => { m.tailwind += 0.15; } },
@@ -147,20 +138,27 @@ const CLASS_AUGMENTS = {
 Object.assign(AUGMENTS, CLASS_AUGMENTS);
 for (const id in AUGMENTS) if (/^[qwer]_/.test(id)) AUGMENTS[id].cls = 'warrior';
 
-// On top of the hand-written ones, every non-Warrior class gets a plain set
-// built from its own abilities: more damage (or reach, for movement abilities)
-// and a shorter cooldown per ability.
+// (1.27.1) Every class's skills also get augments that change what the skill does, not just its numbers: something to
+// see and be glad of (they replaced "35% more damage", "travels 30% further" and "25% shorter cooldown"). A skill
+// that carries you (a dash, a leap) ends in a crash, carries you twice, or leaves star motes; any other is cast again
+// a moment later or calls a falling star; Whirlwind-likes leave a storm; ultimates can drag everything in first.
+// They read the slot, not the skill, so a subclass's own skill there gets them too (world.js augAfterCast).
+// `rank`: where the default auto-pick order puts it (higher first: these lead it, ui/augpriority.js).
+const MOVES = new Set(['dash', 'leap', 'blink', 'roll']);
 for (const cls of CLASS_IDS) {
-  if (cls === 'warrior') continue;
   for (const slot of ['q', 'w', 'e', 'r']) {
-    const ab = CLASSES[cls].abilities[slot];
-    if (ab.type === 'dash') {
-      AUGMENTS[`${cls}_${slot}_far`] = { name: `Long ${ab.name}`, slot, cls, tier: 1, desc: `${ab.name} travels 30% further.`, apply: (m) => { m[slot + 'Range'] *= 1.3; } };
+    const ab = CLASSES[cls].abilities[slot], N = ab.name, R = slot === 'r';
+    const add = (key, a) => { AUGMENTS[`${cls}_${slot}_${key}`] = Object.assign({ slot, cls }, a); };
+    if (MOVES.has(ab.type)) {
+      add('comet', { name: `Comet ${N}`, tier: 1, rank: 4, desc: `${N} ends in a crash where you land: ${R ? 260 : 220}% attack damage to everything round you, stunning them for 0.6 seconds.`, apply: (m) => { m[slot + 'AugComet'] += R ? 2.6 : 2.2; } });
+      add('twin', { name: `Twin ${N}`, tier: 2, rank: 4.2, desc: `${N} carries you a second time straight after, as far again the same way (and hits again, if it hits), coming down hard at the end: 140% attack damage round you.`, apply: (m) => { m[slot + 'AugTwin'] = 1; } });
+      if (!R) add('motes', { name: `Star Wake`, tier: 1, rank: 3.8, desc: `Every ${N} looses 8 seeking star motes at the enemies nearest you, each 90% attack damage.`, apply: (m) => { m[slot + 'AugMotes'] += 8; } });
     } else {
-      AUGMENTS[`${cls}_${slot}_dmg`] = { name: `${ab.name} Mastery`, slot, cls, tier: 1, desc: `${ab.name} deals 35% more damage.`, apply: (m) => { m[slot + 'Dmg'] *= 1.35; } };
+      if (!(cls === 'warrior' && slot === 'q')) add('echo', { name: `Echoing ${N}`, tier: R ? 2 : 1, rank: R ? 4.4 : 4.1, desc: `${N} casts itself again a moment later, for ${R ? 70 : 60}% damage.`, apply: (m) => { m[slot + 'AugEcho'] = Math.max(m[slot + 'AugEcho'], R ? 0.7 : 0.6); } });
+      add('star', { name: `Starcalled ${N}`, tier: 1, rank: 4, desc: `Every ${N} also calls a falling star down where you aim: ${R ? 300 : 160}% attack damage in a 3 m burst.`, apply: (m) => { m[slot + 'AugStar'] += R ? 3 : 1.6; } });
+      if (slot === 'w') add('storm', { name: `Tempest`, tier: 1, rank: 3.9, desc: `${N} leaves a whirling storm where you aim for 4 seconds: 30% attack damage every half second to everything in it, and slows them.`, apply: (m) => { m.wAugStorm = Math.max(m.wAugStorm, 4); } });
+      if (R) add('grav', { name: `Gravity ${N}`, tier: 2, rank: 4.3, desc: `${N} drags everything within 6 m of where you aim into its middle and holds them there for 0.7 seconds (bosses are only staggered).`, apply: (m) => { m.rAugGrav = Math.max(m.rAugGrav, 6); } });
     }
-    const cut = slot === 'r' ? 40 : 25;
-    AUGMENTS[`${cls}_${slot}_cd`] = { name: `Quick ${ab.name}`, slot, cls, tier: slot === 'r' ? 2 : 1, desc: `${ab.name} cooldown is ${cut}% shorter.`, apply: (m) => { m[slot + 'Cd'] *= 1 - cut / 100; } };
   }
 }
 for (const id in AUGMENTS) AUGMENTS[id].id = id;

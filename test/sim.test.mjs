@@ -571,8 +571,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const basics = hits(a.w).filter((h) => h.basic).slice(0, 6);
     check('archer Rapid Aim: every second shot crits', basics.filter((h) => h.crit).length >= 3, basics.map((h) => (h.crit ? 'C' : '-')).join(''));
     const plain = withAug('archer', 'h_giant', 8); plain.w.command({ type: 'cast', slot: 'r', x: 8, z: 0 }); run(plain.w, 6);
-    const more = withAug('archer', 'archer_r_rain', 8); more.w.command({ type: 'cast', slot: 'r', x: 8, z: 0 }); run(more.w, 6);
-    check('archer Endless Rain: more ticks', hits(more.w).length >= hits(plain.w).length + 3, `${hits(plain.w).length} -> ${hits(more.w).length}`);
+    const more = withAug('archer', 'archer_r_star', 8); more.w.command({ type: 'cast', slot: 'r', x: 8, z: 0 }); run(more.w, 6);
+    check('archer Starcalled Arrow Storm (1.27.1): a falling star as well', hits(more.w).length > hits(plain.w).length, `${hits(plain.w).length} -> ${hits(more.w).length}`);
   }
 
   // Melee enemies speed up when they cannot catch a hero who keeps running.
@@ -4643,9 +4643,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   {
     const order = P.defaultOrder('warrior');
     const at = (id) => order.indexOf(id);
-    check('Auto-pick (0.66): damage first, the defensive ones last', at('h_glass') < at('h_giant') && at('q_twin') < at('q_reach') && at('h_leech') > order.length - 4 && at('h_might') < at('w_slow'));
+    check('Auto-pick (0.66): damage first, the defensive ones last', at('h_glass') < at('h_giant') && at('warrior_w_echo') < at('q_twin') && at('h_leech') > order.length - 4 && at('h_might') < at('h_leech')); // (1.27.1: the skill augments lead it)
     const mine = P.orderFor({ warrior: ['h_leech', 'q_twin'] }, 'warrior');
-    check('...your own ranking comes first, and new augments fall in where the default puts them', mine[0] === 'h_leech' && mine.length === order.length && new Set(mine).size === mine.length);
+    check('...your own ranking comes first, and new augments fall in where the default puts them', mine.indexOf('h_leech') < mine.indexOf('q_twin') && mine.length === order.length && new Set(mine).size === mine.length);
     check('...and an offer takes the highest of its three', P.pickFrom(['w_slow', 'h_leech', 'q_twin'], mine) === 'h_leech' && P.pickFrom(['w_slow', 'q_twin'], mine) === 'q_twin');
     check('...every augment the class can get is in the list', P.augmentsFor('warrior').every((id) => !AU[id].cls || AU[id].cls === 'warrior'));
   }
@@ -8991,6 +8991,62 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const path = guidePath(w, t4);
     check('...and on its map, to the boss itself, round anything in the way', t4 && Math.hypot(t4.x - boss.x, t4.z - boss.z) < 0.01 && path.length >= 2 && path.slice(1).every((q, i) => w.navClear(path[i].x, path[i].z, q.x, q.z) || i === 0));
     check('...but nothing for what is not a place (the Loom)', guideTarget(w, 'loom1') === null || guideTarget(w, 'loom1') === undefined);
+  }
+  {
+    // (1.27.1) the Echo Ring's skill augments: every one, on every class and subclass, goes off without a fault, and
+    // those that deal damage add some on the plain kit (where its skill can reach the dummies)
+    const { AUGMENTS } = await import('../src/sim/augments.js');
+    const { geared } = await import('./balance.mjs');
+    const { SPECS } = await import('../src/sim/talents.js');
+    const trial = (cls, spec, id, slot) => {
+      const w = new World({ seed: 5, mode: 'arena', cls, save: geared(cls, 60, 3) });
+      const p = w.player;
+      for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+      w.step(CONFIG.TICK);
+      if (spec) { w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK); w.command({ type: 'autoTalents' }); w.step(CONFIG.TICK); }
+      if (id) { AUGMENTS[id].apply(w.mods); w.augments.push(id); w.recalcStats(); }
+      w.enemies.length = 0; w.wave.phase = 'fight'; w.wave.queue = [];
+      const foes = [];
+      for (let i = 0; i < 5; i++) { const e = w.spawnEnemy('grunt', { x: 0, z: 0, level: 60 }); e.x = e.px = p.x + 5 + (i % 2) * 1.5; e.z = e.pz = p.z + (i - 2) * 1.6; e.hp = e.maxHp = 1e9; e.state = 'recover'; e.t = 1e9; foes.push(e); }
+      let dealt = 0;
+      w.command({ type: 'cast', slot, x: p.x + 6, z: p.z });
+      for (let t = 0; t < 4; t += CONFIG.TICK) {
+        w.step(CONFIG.TICK);
+        for (const ev of w.events) if (ev.type === 'damage' && ev.who === 'enemy') dealt += ev.amount || 0;
+        w.events.length = 0;
+        for (const e of foes) { e.state = 'recover'; e.t = 1e9; }
+        p.hp = p.stats.maxHp;
+      }
+      return dealt;
+    };
+    let faults = [], flat = [];
+    for (const [id, a] of Object.entries(AUGMENTS)) {
+      if (!/_(echo|star|storm|grav|comet|twin|motes)$/.test(id)) continue;
+      for (const spec of [null, ...Object.keys(SPECS).filter((s) => SPECS[s].cls === a.cls)]) {
+        try { trial(a.cls, spec, id, a.slot); } catch (e) { faults.push(`${id}/${spec}: ${String(e).slice(0, 80)}`); }
+      }
+      if (/_(star|storm|comet)$/.test(id) && !(a.cls === 'rogue' && a.slot === 'q') && trial(a.cls, null, id, a.slot) <= trial(a.cls, null, null, a.slot) * 1.1) flat.push(id);
+    }
+    check('Echo Ring augments (1.27.1): every skill augment goes off without a fault, on every class and subclass', !faults.length, faults.slice(0, 3).join('; '));
+    check('...and the stars, storms and crashes add real damage', !flat.length, flat.join(' '));
+    check('...and the plain "more damage / further / sooner" ones are gone', !Object.values(AUGMENTS).some((a) => /travels 30% further\.|deals 35% more damage\.|cooldown is (25|40)% shorter\./.test(a.desc)));
+    const { defaultOrder } = await import('../src/ui/augpriority.js');
+    check('...and auto-pick takes them first', defaultOrder('mage').slice(0, 6).every((id) => AUGMENTS[id].rank), defaultOrder('mage').slice(0, 6).join(' '));
+  }
+  {
+    // (1.27.1) the Echo Ring's checkpoint is a hero's own: a save made in a Haven someone 72 waves in had made gave it theirs
+    const { ringCheckpointOf } = await import('../src/sim/world.js');
+    const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 20, maxCheckpoint: 71, bestWave: 75 } });
+    w.wave.cleared = 75;
+    const other = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 1, bestWave: 0 } });
+    other.wave.cleared = 75; // as if the copy had been made by a hero that far in
+    check('Echo Ring (1.27.1): out in the world, a save keeps its own checkpoint, not the copy\'s waves', other.toSave().maxCheckpoint === 1 && w.toSave().maxCheckpoint === 71);
+    check('...and a save given someone else\'s is put back to what its own waves earned', ringCheckpointOf({ maxCheckpoint: 71, bestWave: 0 }) === 1 && ringCheckpointOf({ maxCheckpoint: 71, bestWave: 72 }) === 71 && ringCheckpointOf({ maxCheckpoint: 11 }) === 11);
+    const { guideTarget } = await import('../src/ui/guide.js');
+    const rw = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 10, quests: { ringglass: { s: 'active', n: 0 } } } });
+    const ring = rw.map.obstacles.find((o) => o.kind === 'ring');
+    const rt = guideTarget(rw, 'ringglass');
+    check('Quest trail (1.27.1): a quest to clear Echo Ring waves leads to its stones in Haven', rt && Math.hypot(rt.x - ring.x, rt.z - ring.z) < 0.01);
   }
   {
     // (1.26.1) never to a Caelum boss short of its map's Animus (nor through a map you aren't ready for)

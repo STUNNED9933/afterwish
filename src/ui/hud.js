@@ -1496,6 +1496,21 @@ export class Hud {
         const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
         (byCat[cat] = byCat[cat] || []).push({ key, html, ready, cat });
       }
+      // (1.27.2) a quest pinned before it's taken (from the Journal: the next main quest, say): where to get it, or what
+      // it waits for; drawn apart (a dashed violet edge, its name in italics) so it isn't mistaken for one in hand
+      for (const key of trackPins) {
+        if (!key.startsWith('q:')) continue;
+        const id = key.slice(2), q = QUESTS[id], st = p.quests[id];
+        if (!q || (st && !(q.repeat && st.s === 'done'))) continue;
+        const giver = world.questTaker(q.giver), who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'its giver';
+        const open = world.questOpen(id);
+        const why = open ? `Not taken yet · ${who} has it for you`
+          : q.after && world.questState(q.after) !== 'done' ? `Opens after “${QUESTS[q.after] ? QUESTS[q.after].name : q.after}” · then ${who}`
+          : p.level < q.level - 4 ? `Opens at level ${q.level - 4} (you are ${p.level}) · then ${who}`
+          : `Not open to you yet · ${who}`;
+        const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
+        (byCat[cat] = byCat[cat] || []).push({ key, ahead: true, cat, html: `<div class="qt ahead${open ? '' : ' locked'}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span></div>` });
+      }
       for (const cat of Object.keys(QUEST_CATS)) if (byCat[cat]) groups.push({ id: 'cat_' + cat, name: QUEST_CATS[cat].name, rows: byCat[cat] });
       const jobs = (p.bounties || []).filter(Boolean).map((b) => {
         const key = 'b:' + b.text;

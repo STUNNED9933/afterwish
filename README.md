@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Pin the next quest before you have it (1.27.2)
+
+- **Pin a quest you haven't taken yet.** The Journal's *Available* list now has a ☆ Pin button on every quest you
+  can take, and on the main story's next step even while it's locked (by level, or by the quest before it). A pinned
+  quest goes in the tracker's Focus like any other.
+- **It shows who has it.** A quest open to you says "Not taken yet · Elder Wren in Haven has it for you", and the
+  quest trail leads to that person. One still locked says what it waits for, e.g. "Opens at level 36 (you are 30) ·
+  then Elder Wren in Haven" or "Opens after 'The Locked Gate'". It gets a trail once it opens.
+- **It looks different.** These rows have a dashed violet edge and the quest's name in italics, so they can't be
+  mistaken for a quest in hand. A locked one is a little dimmer. Once you take the quest, it becomes an ordinary row
+  and stays pinned.
+
 ### Echo Ring fixes and augments worth the click (1.27.1)
 
 - **The augment icons no longer fill the screen.** A skill with a painted icon showed it at full width in the

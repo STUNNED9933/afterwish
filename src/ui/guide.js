@@ -21,7 +21,14 @@ function enemyMaps(type) {
 /** What a quest wants, as places: [{ map, npc | sign | board | enemy | any }], or null if it isn't a place (the Loom...). */
 export function questWants(world, id) {
   const q = QUESTS[id], p = world.player, st = p.quests && p.quests[id];
-  if (!q || !st || st.s === 'done') return null;
+  if (!q) return null;
+  if (!st || (q.repeat && st.s === 'done')) {
+    // (1.27.2) not taken yet (pinned from the Journal): to whoever gives it, once it's open
+    if (!world.questOpen || !world.questOpen(id)) return null;
+    const who = world.questTaker ? world.questTaker(q.giver) : q.giver;
+    return NPCS[who] ? [{ map: NPCS[who].map || 'town', npc: who }] : null;
+  }
+  if (st.s === 'done') return null;
   if (st.s === 'ready') {
     const who = world.questTaker ? world.questTaker(q.giver) : q.giver;
     return NPCS[who] ? [{ map: NPCS[who].map || 'town', npc: who }] : null;
@@ -120,7 +127,7 @@ export function bossNeed(world, questId) {
  */
 export function bossReady(world, questId) {
   const st = world.player.quests && world.player.quests[questId];
-  if (st && st.s === 'ready') return true; // beaten: only to hand in
+  if (!st || st.s === 'ready') return true; // beaten: only to hand in; (1.27.2) not taken yet: only to take it
   const need = bossNeed(world, questId);
   return !need || (world.player.level >= need.level && heroCp(world) >= need.cp);
 }

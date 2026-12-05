@@ -691,6 +691,12 @@ canvas.hover-talk { cursor: pointer; }
 /* (1.26) the quest trail: click a quest to follow it; the one it's on has a small trail mark */
 #quest-track .qt.follow { cursor: pointer; pointer-events: auto; }
 #quest-track .qt.follow:hover { background: rgba(22, 27, 42, 0.82); }
+/* (1.27.2) a quest pinned before it's taken: a dashed violet edge and its name in italics; one not open yet, dimmer */
+#quest-track .qt.ahead { border-left: 2px dashed #b89cff; background: rgba(30, 22, 48, 0.72); }
+#quest-track .qt.ahead b { font-style: italic; color: #d9ccff; }
+#quest-track .qt.ahead span { color: #b8aee0; }
+#quest-track .qt.ahead.locked { opacity: 0.75; border-left-color: #7d6fa8; }
+.avail .avail-pin { float: right; margin-left: 8px; }
 #quest-track .qt .qt-wait { display: block; color: #e0b070; font-size: 11px; opacity: 0.9; } /* (1.26.1) not ready for where it goes */
 #quest-track .qt.trail b::after { content: ' ∴'; color: #ffd88a; font-weight: 400; opacity: 0.85; }
 .qt.ready span { color: #7fe0a0; }

@@ -3456,8 +3456,23 @@ function start(hot = {}) {
    * (1.0) What you could take up now, by kind (the main story first), who gives it and where; and when the main
    * story next goes on, if it is waiting for a level.
    */
+  /** (1.27.2) A quest not yet taken can be pinned to the tracker's Focus too: to find who has it, or what it waits for. */
+  function availPin(id) {
+    const key = 'q:' + id, on = questPins.pinned(key);
+    return `<button type="button" class="jq-pin avail-pin${on ? ' on' : ''}" data-jpin="${key}" title="${on ? 'Unpin from the tracker\'s Focus' : 'Pin to the tracker\'s Focus: it shows who has it (and the quest trail leads there once it opens)'}">${on ? '★ Pinned' : '☆ Pin'}</button>`;
+  }
   function renderAvailable() {
     const p = world.player;
+    if (!$('journal-avail').dataset.bound) {
+      $('journal-avail').dataset.bound = '1';
+      $('journal-avail').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-jpin]');
+        if (!b) return;
+        questPins.pin(b.dataset.jpin);
+        renderAvailable();
+        sfx.ui && sfx.ui();
+      });
+    }
     const groups = {};
     for (const id of QUEST_IDS) {
       const q = QUESTS[id];
@@ -3481,8 +3496,8 @@ function start(hot = {}) {
       if (!list.length && !(cat === 'main' && next)) continue;
       const c = QUEST_CATS[cat];
       html.push(`<div class="avail-head qcat-${cat}">${c.icon} ${c.name}<small>${esc(c.note)}</small></div>`);
-      for (const q of list) html.push(`<div class="avail"><b>${esc(q.name)}</b><small>level ${q.level} · ${esc(NPCS[world.questTaker(q.giver)].name)}, in ${townOf(world.questTaker(q.giver))}</small></div>`);
-      if (cat === 'main' && next && !list.length) html.push(`<div class="avail locked"><b>${esc(next.name)}</b><small>The main story goes on at level ${next.level - 4} (you are ${p.level}) · ${esc(NPCS[world.questTaker(next.giver)].name)}</small></div>`);
+      for (const q of list) html.push(`<div class="avail">${availPin(q.id)}<b>${esc(q.name)}</b><small>level ${q.level} · ${esc(NPCS[world.questTaker(q.giver)].name)}, in ${townOf(world.questTaker(q.giver))}</small></div>`);
+      if (cat === 'main' && next && !list.length) html.push(`<div class="avail locked">${availPin(next.id)}<b>${esc(next.name)}</b><small>The main story goes on at level ${next.level - 4} (you are ${p.level}) · ${esc(NPCS[world.questTaker(next.giver)].name)}</small></div>`);
     }
     $('journal-avail').innerHTML = html.join('') || '<p class="setting-desc">Nothing new to take up just now. Look again after your next level, or the next part of the main story.</p>';
   }
@@ -3494,7 +3509,7 @@ function start(hot = {}) {
       return `<h4 class="coll-h">${title} <span>${got} of ${list.length}</span></h4><div class="coll-grid">${list.map((x) => `<div class="coll-item${x.own ? ' own' : ''}"><b>${esc(x.name)}</b><span>${x.own ? 'Yours' : esc(x.how)}</span></div>`).join('')}</div>`;
     };
     const stickerHow = (S) => S.free ? 'Everyone has it' : S.boss ? `Beat ${ENEMIES[S.boss] ? ENEMIES[S.boss].name : S.boss} on Nightmare` : S.breach ? `Seal a level ${S.breach} Breach` : S.festival ? 'The Frostlight Festival stall' : '';
-    $('journal-coll').innerHTML = '<p class="setting-desc">Everything you can earn to show off, and how. Stickers, companions and titles are on the emote wheel (X); glows on the gear screen.</p>'
+    $('journal-coll').innerHTML = '<p class="setting-desc">Everything you can earn to show off, and how. Stickers, companions and titles are on the emote wheel (Shift+X); glows on the gear screen.</p>'
       + sec('Wishkin shapes', COMPANIONS.map((C) => ({ name: C.name, how: p.wishkin ? C.how : `${C.how} (meet the Wishkin first: Pip's Special Quest)`, own: !!p.wishkin && C.ok(p) }))) // (1.20)
       + sec('Titles', TITLES.map((T) => ({ name: T.name, how: T.how, own: T.ok(p) })))
       + sec('Weapon glows', Object.entries(GLOWS).map(([id, G]) => ({ name: G.name, how: G.how, own: (p.glows || []).includes(id) })))

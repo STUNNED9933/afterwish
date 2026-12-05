@@ -9047,6 +9047,12 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const ring = rw.map.obstacles.find((o) => o.kind === 'ring');
     const rt = guideTarget(rw, 'ringglass');
     check('Quest trail (1.27.1): a quest to clear Echo Ring waves leads to its stones in Haven', rt && Math.hypot(rt.x - ring.x, rt.z - ring.z) < 0.01);
+    // (1.27.2) a quest pinned before it's taken: the trail leads to whoever gives it, once it's open
+    const fresh = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 1 } });
+    const wren = fresh.map.obstacles.find((o) => o.kind === 'npc' && o.id === 'wren');
+    const ot = guideTarget(fresh, 'road');
+    check('Quest trail (1.27.2): a main quest not yet taken leads to its giver', fresh.questOpen('road') && ot && Math.hypot(ot.x - wren.x, ot.z - wren.z) < 0.01);
+    check('...but not one that isn\'t open yet (a level, or the quest before it)', !fresh.questOpen('warden') && guideTarget(fresh, 'warden') === null);
   }
   {
     // (1.26.1) never to a Caelum boss short of its map's Animus (nor through a map you aren't ready for)

@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The quest trail (1.26)
+
+Players kept getting lost, or opening the Journal to find out where to go. Now **soft lights on the ground** show the
+way: small glows a stride and a half apart, drifting toward where the quest wants you. They cover about 26 m ahead and
+go round trees, rocks and walls.
+
+- **Which quest:** the first quest in the tracker's Focus list that has somewhere to go, then the main story's. Click
+  any quest in the tracker to follow that one instead, and click it again to go back. The quest being followed has a
+  small ∴ by its name. With no main quest open, the trail leads to whoever offers the next one (Elder Wren at the
+  start). Main quests are gold, Job Advancement is violet, and everything else is pale blue.
+- **Where it leads:** whoever to hand the quest in to, the glimmer, person or board it wants, the boss or nearest
+  enemy it's after (or their camp while they're away), or the map it names. When the target is on another map, it
+  leads to the first step of the quickest way there. That's a portal, or Haven's Waygate when the Waygate is quicker:
+  it goes to anywhere you've already been, and you walk on from there. The trail goes out when you arrive, or when
+  the fight is right in front of you.
+- **Off switch:** Settings › Quest trail. The rules are in src/ui/guide.js, and the walk uses the maps' walking grid.
+
 ### Bosses worth the name (1.25)
 
 On World Tier I, the first time through from Greenwood to the Unmade, the road's bosses fell in **2 to 7 seconds**. They

@@ -1,0 +1,133 @@
+// (1.26) The quest trail: where the quest you're following wants you to go next, as a path on the ground.
+//
+// guideTarget(world, questId) works out a point on the map you're on: the person, glimmer, board, boss or enemy the
+// quest wants, if it's here; if not, the portal (or Haven's Waygate) that is the first step of the shortest way to the
+// map it's on. guidePath(world, target) is the walk there, round anything solid. Both only read the world.
+import { MAPS } from '../sim/maps.js';
+import { NPCS, SIGNS, QUESTS } from '../sim/story.js';
+import { ENEMIES } from '../sim/defs.js';
+import { CAELUM } from '../sim/endgame.js';
+
+/** Where an enemy (or boss) lives on the road: its boss map first, then by level. */
+function enemyMaps(type) {
+  return Object.entries(MAPS)
+    .filter(([, m]) => !m.safe && (m.boss === type || (m.roster && m.roster[type])))
+    .sort(([, a], [, b]) => (a.boss === type ? -1 : 0) - (b.boss === type ? -1 : 0) || (a.level || 0) - (b.level || 0))
+    .map(([id]) => id);
+}
+
+/** What a quest wants, as places: [{ map, npc | sign | board | enemy | any }], or null if it isn't a place (the Loom...). */
+export function questWants(world, id) {
+  const q = QUESTS[id], p = world.player, st = p.quests && p.quests[id];
+  if (!q || !st || st.s === 'done') return null;
+  if (st.s === 'ready') {
+    const who = world.questTaker ? world.questTaker(q.giver) : q.giver;
+    return NPCS[who] ? [{ map: NPCS[who].map || 'town', npc: who }] : null;
+  }
+  const g = q.goal || {};
+  if (g.reach) return [{ map: g.reach }];
+  if (g.sign) return SIGNS[g.sign] ? [{ map: SIGNS[g.sign].map, sign: g.sign }] : null;
+  if (g.signs) return g.signs.filter((s) => SIGNS[s] && !(p.signs || []).includes(s)).map((s) => ({ map: SIGNS[s].map, sign: s }));
+  if (g.read) return [{ map: world.map && world.map.id, sign: '*' }]; // any glimmer: the nearest unread one here
+  if (g.find) return g.find.filter((who) => NPCS[who] && NPCS[who].where && !(st.found || []).includes(who)).map((who) => ({ map: NPCS[who].where, npc: who }));
+  if (g.meet === 'odile') return [{ map: 'hollow', npc: 'odile' }];
+  if (g.choose === 'scarf') return [{ map: 'greenwood', npc: 'tomashusk' }];
+  if (g.nmTrial) return [{ map: 'town', board: 'nightmares' }];
+  if (g.ending) return [{ map: 'starwell' }];
+  if (g.enemy === 'edric') return [{ map: 'keep', enemy: 'edric' }];
+  if (g.boss) return enemyMaps(g.boss).slice(0, 1).map((m) => ({ map: m, enemy: g.boss }));
+  if (g.enemy && ENEMIES[g.enemy]) return (g.map ? [g.map] : enemyMaps(g.enemy).slice(0, 2)).map((m) => ({ map: m, enemy: g.enemy }));
+  if (g.kill && g.map) return [{ map: g.map, any: true }];
+  return null;
+}
+
+const near2 = (p, o) => (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
+
+/** The thing a want points at on this map (or null: not here, or not standing now). */
+function pointHere(world, w) {
+  const p = world.player, M = world.map, obs = (M && M.obstacles) || [];
+  if (w.npc) { const o = obs.find((o) => o.kind === 'npc' && o.id === w.npc); return o ? { x: o.x, z: o.z, r: 2.2 } : null; }
+  if (w.board) { const o = obs.find((o) => o.kind === 'board' && o.id === w.board); return o ? { x: o.x, z: o.z, r: 2.2 } : null; }
+  if (w.sign) {
+    const read = p.signs || [];
+    const s = obs.filter((o) => o.kind === 'sign' && (w.sign === '*' ? !read.includes(o.id) : o.id === w.sign)).sort((a, b) => near2(p, a) - near2(p, b))[0];
+    return s ? { x: s.x, z: s.z, r: 1.6 } : null;
+  }
+  if (w.enemy || w.any) {
+    const alive = (world.enemies || []).filter((e) => !e.dead && !e.ally && (w.any ? !e.def.summon : e.type === w.enemy)).sort((a, b) => near2(p, a) - near2(p, b))[0];
+    if (alive) return { x: alive.x, z: alive.z, r: (alive.radius || 1) + 7, foe: true }; // (close enough: the fight is yours to see)
+    const sp = ((M && M.spawns) || []).filter((s) => w.any || s.type === w.enemy).sort((a, b) => near2(p, a) - near2(p, b))[0]; // its camp, while it's away
+    return sp ? { x: sp.x, z: sp.z, r: 4 } : null;
+  }
+  return null;
+}
+
+/** Can the Waygate take you to this map now (one you've been to; not the special ones it opens by its own rules). */
+function gateTo(world, id) {
+  const m = MAPS[id], p = world.player;
+  return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !CAELUM.maps[id] && !m.wishkeep));
+}
+const hasGate = (id) => !!MAPS[id] && (MAPS[id].theme === 'town' || !!MAPS[id].wishkeep);
+
+/** The first step from this map toward one of `goals` (map ids): { portal } or { gate }, by the fewest hops. */
+function firstStep(world, goals) {
+  const here = world.map && world.map.id;
+  if (!here || !MAPS[here]) return null;
+  const want = new Set(goals);
+  // Dijkstra over the maps: a portal is 1, the Waygate (from a town, to a map you know) 1.5
+  const dist = new Map([[here, 0]]), first = new Map([[here, null]]), todo = [[0, here]];
+  while (todo.length) {
+    todo.sort((a, b) => a[0] - b[0]);
+    const [d, id] = todo.shift();
+    if (d > dist.get(id)) continue;
+    if (want.has(id) && id !== here) return first.get(id);
+    const edges = (MAPS[id].portals || []).map((g) => [g.to, 1, { portal: g.to }]);
+    if (hasGate(id)) for (const to of world.player.visited || []) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
+    for (const [to, c, step] of edges) {
+      if (!MAPS[to]) continue;
+      const nd = d + c;
+      if (dist.has(to) && dist.get(to) <= nd) continue;
+      dist.set(to, nd);
+      first.set(to, id === here ? step : first.get(id));
+      todo.push([nd, to]);
+    }
+  }
+  return null;
+}
+
+/**
+ * Where to walk for this quest, on the map you're on: { x, z, r (close enough), label } or null (nothing to walk to:
+ * done, not a place, or no way from here).
+ */
+export function guideTarget(world, questId) {
+  return guideTo(world, world && world.map ? questWants(world, questId) : null);
+}
+
+/** The same, for a list of wants (questWants' shape): e.g. [{ map, npc }] for whoever gives the next quest. */
+export function guideTo(world, wants) {
+  if (!world || !world.map || world.mode !== 'explore' || world.trial) return null;
+  if (!wants || !wants.length) return null;
+  const here = world.map.id;
+  const p = world.player;
+  // here: the nearest of what it wants on this map
+  let best = null;
+  for (const w of wants) {
+    if (w.map !== here) continue;
+    const pt = pointHere(world, w);
+    if (pt && (!best || near2(p, pt) < near2(p, best))) best = pt;
+  }
+  if (best) return best;
+  if (wants.some((w) => w.map === here)) return null; // on its map, but nothing standing to point at (it'll be back)
+  const step = firstStep(world, [...new Set(wants.map((w) => w.map).filter(Boolean))]);
+  if (!step) return null;
+  if (step.gate) { const g = world.map.waygate; return g ? { x: g.x, z: g.z, r: g.r, gate: step.gate } : null; }
+  const port = (world.map.portals || []).find((g) => g.to === step.portal);
+  return port ? { x: port.x, z: port.z, r: port.r || 2, portal: step.portal } : null;
+}
+
+/** The walk to a target: points from the hero to it, round anything solid (a straight line if the grid can't say). */
+export function guidePath(world, t) {
+  const p = world.player;
+  const path = world.navPath ? world.navPath(p.x, p.z, t.x, t.z, 30000) : null;
+  return [{ x: p.x, z: p.z }, ...(path && path.length ? path : [{ x: t.x, z: t.z }])];
+}

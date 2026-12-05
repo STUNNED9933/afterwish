@@ -8959,6 +8959,25 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('...but a hero who has advanced keeps every level', w5.player.wish === 2500);
   }
   {
+    // (1.26) the quest trail: where it leads, by what the quest wants and the shortest way there
+    const { guideTarget, guidePath } = await import('../src/ui/guide.js');
+    const w = new World({ seed: 3, mode: 'explore', save: { v: 2, level: 40, visited: ['town', 'greenwood', 'fen', 'ridge', 'keep'], quests: { road: { s: 'done', n: 1 }, husks: { s: 'ready', n: 5 }, warden: { s: 'active', n: 0 }, pass: { s: 'active', n: 0 } } } });
+    const wren = w.map.obstacles.find((o) => o.kind === 'npc' && o.id === 'wren');
+    const t1 = guideTarget(w, 'husks');
+    check('Quest trail (1.26): a quest to hand in leads to whoever gave it', t1 && Math.hypot(t1.x - wren.x, t1.z - wren.z) < 0.01);
+    const t2 = guideTarget(w, 'warden');
+    check('...a map you have been to, from a town: the Waygate', t2 && t2.gate === 'keep' && Math.hypot(t2.x - w.map.waygate.x, t2.z - w.map.waygate.z) < 0.01);
+    w.loadMap('greenwood', 'town');
+    check('...from out on the road: back to the Waygate if that is quicker than walking', guideTarget(w, 'warden').portal === 'town');
+    const t3 = guideTarget(w, 'pass');
+    check('...and the portals, one map at a time, to a map you have not been to yet (via the Keep)', t3 && t3.portal === 'town');
+    w.loadMap('keep', 'ridge');
+    const t4 = guideTarget(w, 'warden'), boss = w.enemies.find((e) => e.type === 'boss');
+    const path = guidePath(w, t4);
+    check('...and on its map, to the boss itself, round anything in the way', t4 && Math.hypot(t4.x - boss.x, t4.z - boss.z) < 0.01 && path.length >= 2 && path.slice(1).every((q, i) => w.navClear(path[i].x, path[i].z, q.x, q.z) || i === 0));
+    check('...but nothing for what is not a place (the Loom)', guideTarget(w, 'loom1') === null || guideTarget(w, 'loom1') === undefined);
+  }
+  {
     // the effects: each subclass's shows itself
     const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: 100 }); e.state = 'recover'; e.t = 1e9; e.hp = e.maxHp = 1e12; e.x = e.px = x; e.z = e.pz = z; return e; };
     const fx = (w) => new Set(w.events.filter((ev) => ev.type === 'jobFx').map((ev) => ev.kind));

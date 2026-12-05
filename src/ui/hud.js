@@ -68,6 +68,15 @@ let trackTab = (() => {
     return 'focus';
   }
 })();
+// (1.26) the quest the trail follows, if you've chosen one (click it in the tracker); else the first in Focus
+const FOLLOW_KEY = 'stunned-trail-follow';
+let trailFollow = (() => {
+  try {
+    return localStorage.getItem(FOLLOW_KEY) || null;
+  } catch {
+    return null;
+  }
+})();
 // (1.13.8) quests hidden from the tracker (from the Journal): still in the Journal, just not on screen
 const HIDE_KEY = 'stunned-track-hidden';
 const trackHidden = (() => {
@@ -1483,10 +1492,22 @@ export class Hud {
     // anything is, the main story, what's ready to hand in, and a dark Hearth
     const suggested = !all.some((r) => trackPins.has(r.key));
     const focus = suggested ? all.filter((r) => (r.cat === 'main' || r.ready || r.urgent) && r.cat !== 'bounty').concat(pinned.filter((r) => r.cat === 'bounty')) : pinned;
+    // (1.26) the quest trail: the quest you chose to follow (while it's in the list), then Focus's quests in order,
+    // then the main story's (main.js takes the first of these it can show a way to)
+    if (trailFollow && !all.some((r) => r.key === trailFollow)) trailFollow = null;
+    const qid = (r) => r.key.slice(2);
+    this.trailQuests = [...new Set([...(trailFollow ? [trailFollow.slice(2)] : []), ...focus.filter((r) => r.key.startsWith('q:')).map(qid), ...all.filter((r) => r.cat === 'main').map(qid)])];
+    this.trailChosen = trailFollow ? trailFollow.slice(2) : null;
+    const mark = (r) => {
+      // every quest row says it can be clicked to follow; the one the trail is on now is marked
+      if (!r.key.startsWith('q:')) return r.html;
+      const on = this.trailOn === qid(r);
+      return r.html.replace('<div class="qt', `<div data-follow="${escT(r.key)}" title="${trailFollow === r.key ? 'Click: stop following this' : 'Click: follow this quest\'s trail'}" class="qt follow${on ? ' trail' : ''}`);
+    };
     const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆)">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
     let body;
     if (trackTab === 'focus') {
-      body = focus.slice(0, 8).map((r) => r.html).join('') + (focus.length > 8 ? `<div class="qt more">and ${focus.length - 8} more · <kbd>J</kbd></div>` : '');
+      body = focus.slice(0, 8).map(mark).join('') + (focus.length > 8 ? `<div class="qt more">and ${focus.length - 8} more · <kbd>J</kbd></div>` : '');
       if (suggested) body = (focus.length ? `<div class="qt-note">Suggested. Pin what you want here with ☆ (in All, or on any row).</div>` : `<div class="qt-note">Nothing pinned. Pin quests, jobs and wishes with ☆ in the All tab.</div>`) + body;
     } else {
       body = groups.map((g) => {
@@ -1494,7 +1515,7 @@ export class Hud {
         const ready = g.rows.filter((r) => r.ready).length;
         const head = `<div class="qt-head${folded ? ' folded' : ''}" data-group="${g.id}" title="${folded ? 'Show' : 'Hide'} these">${g.name}${ready ? ` <i>${ready} done</i>` : ''}<span>${folded ? g.rows.length : '−'}</span></div>`;
         if (folded) return head;
-        return head + g.rows.slice(0, 6).map((r) => r.html).join('') + (g.rows.length > 6 ? `<div class="qt more">and ${g.rows.length - 6} more · <kbd>J</kbd></div>` : '');
+        return head + g.rows.slice(0, 6).map(mark).join('') + (g.rows.length > 6 ? `<div class="qt more">and ${g.rows.length - 6} more · <kbd>J</kbd></div>` : '');
       }).join('');
     }
     const html = groups.length ? tabs + body : '';
@@ -1520,6 +1541,19 @@ export class Hud {
           if (trackPins.has(k)) trackPins.delete(k);
           else trackPins.add(k);
         } else if (tab) trackTab = tab.dataset.tab;
+        else if (e.target.closest('[data-follow]')) {
+          // (1.26) follow this quest's trail (again: back to the first in Focus)
+          const k = e.target.closest('[data-follow]').dataset.follow;
+          trailFollow = trailFollow === k ? null : k;
+          try {
+            if (trailFollow) localStorage.setItem(FOLLOW_KEY, trailFollow);
+            else localStorage.removeItem(FOLLOW_KEY);
+          } catch {}
+          this.trackHtml = null;
+          this.drawQuestTracker(this.world || world);
+          if (this.onTrail) this.onTrail();
+          return;
+        }
         else if (e.target.closest('.qt-overflow')) {
           // (1.12.6) the rows that didn't fit are all in the journal
           const jb = document.getElementById('btn-journal');

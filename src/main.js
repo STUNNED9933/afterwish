@@ -42,6 +42,7 @@ import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // 
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps } from './ui/hud.js';
+import { guideTarget, guideTo, guidePath } from './ui/guide.js'; // (1.26) the quest trail
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
@@ -2914,6 +2915,44 @@ function start(hot = {}) {
       list.innerHTML = lh;
     }
   }
+  /**
+   * (1.26) The quest trail: a few times a second, the way to where the followed quest wants you (the one you
+   * clicked in the tracker, else the first in Focus that has somewhere to go, else the main story's; with no main
+   * quest open, whoever offers the next one). The renderer draws it, softly, and keeps it flowing.
+   */
+  let trailAt = 0, trailMap = null;
+  function trailFrame(now, force) {
+    const mid = world && world.map ? world.map.id : null;
+    if (mid !== trailMap) { trailMap = mid; force = true; } // a new map: the old way means nothing here
+    if (!force && now < trailAt) return;
+    trailAt = now + 350;
+    const off = settings.questTrail === false || !world || world.mode !== 'explore' || world.trial || mode !== 'play' || !world.player || world.player.dead;
+    let t = null, id = null;
+    if (!off) {
+      for (const q of hud.trailQuests || []) {
+        t = guideTarget(world, q);
+        if (t) { id = q; break; }
+      }
+      if (!t && !(hud.trailQuests || []).some((q) => QUESTS[q] && QUESTS[q].cat === 'main')) {
+        // nothing main on: whoever has the next main quest to give (the first open one, in story order)
+        const next = QUEST_IDS.find((q) => QUESTS[q].cat === 'main' && !QUESTS[q].repeat && world.questOpen(q) && NPCS[QUESTS[q].giver] && world.npcHere(QUESTS[q].giver));
+        if (next) {
+          const giver = QUESTS[next].giver;
+          t = guideTo(world, [{ map: NPCS[giver].map || 'town', npc: giver }]);
+          if (t) id = '+' + next;
+        }
+      }
+    }
+    const p = world && world.player;
+    if (t && p && Math.hypot(t.x - p.x, t.z - p.z) < (t.r || 2) + 0.5) t = null; // there: nothing to follow
+    const on = t ? id : null;
+    if (hud.trailOn !== on) { hud.trailOn = on; hud.trackHtml = null; }
+    if (!t) return renderer.setTrail(null);
+    const q = QUESTS[id.replace('+', '')];
+    renderer.setTrail(guidePath(world, t), q && (q.cat === 'main' || id[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff);
+  }
+  hud.onTrail = () => trailFrame(performance.now(), true);
+
   function shoulderFrame() {
     const t = world && world.tide;
     const mine = !!(t && t.state === 'on' && !world.keepVisit);
@@ -6155,6 +6194,11 @@ function start(hot = {}) {
   { // (1.14) the combo counter, on or off
     const sc = $('show-combo');
     sc.checked = settings.showCombo !== false;
+    const qtr = $('quest-trail'); // (1.26)
+    if (qtr) {
+      qtr.checked = settings.questTrail !== false;
+      qtr.addEventListener('change', () => { settings.questTrail = qtr.checked; storeSettings(settings); trailFrame(performance.now(), true); });
+    }
     sc.addEventListener('change', () => { settings.showCombo = sc.checked; storeSettings(settings); if (!sc.checked) $('combo').classList.add('hidden'); });
   }
   $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
@@ -8493,6 +8537,7 @@ function start(hot = {}) {
       }
     }
     shoulderFrame();
+    trailFrame(now);
     renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.caelumAll && world.caelumAll()); // (1.5)
     renderer.render(world, alpha, dt);
     hud.update(world, renderer, dt);

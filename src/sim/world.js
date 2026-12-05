@@ -14559,7 +14559,7 @@ inTown() {
     return true;
   }
   /** A* over the grid (8 ways), smoothed to the fewest straight legs. Null if there is no way. */
-  navPath(sx, sz, tx, tz) {
+  navPath(sx, sz, tx, tz, budget0 = 6000) { // (1.26: a bigger budget for the quest trail, which can cross a whole map)
     const N = this.navGrid(), n = N.n, R = N.R;
     const cell = (x, z) => [Math.max(0, Math.min(n - 1, Math.round(x) + R)), Math.max(0, Math.min(n - 1, Math.round(z) + R))];
     let [si, sj] = cell(sx, sz);
@@ -14577,7 +14577,7 @@ inTown() {
     const start = sj * n + si, goal = tj * n + ti;
     const g = new Map([[start, 0]]), from = new Map();
     const heap = [[0, 0, start]]; // [f, order, cell]
-    let order = 1, found = false, budget = 6000;
+    let order = 1, found = false, budget = budget0;
     const push = (it) => {
       heap.push(it);
       let c = heap.length - 1;

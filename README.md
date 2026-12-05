@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bosses worth the name (1.25)
+
+On World Tier I, the first time through from Greenwood to the Unmade, the road's bosses fell in **2 to 7 seconds**. They
+had only 6 to 18 times the health of the ordinary enemies on their maps. Now they are real fights:
+
+| Boss | Health vs the map's enemies (at its level) | ...as they come (a few levels below it) | Kill time at its level, stood still (warrior / archer / rogue / mage) |
+|---|---|---|---|
+| The Warden (Keep, L40, Rare gear) | 100x (was 6x) | 129x | 67 / 59 / 114 / 74 s (was 4 to 7) |
+| The Mycelord (Hollow, L70, Epic gear) | 150x (was 10x) | 145x | 36 / 22 / 54 / 60 s (was 2 to 6) |
+| The Unmade (Sanctum, L100, Epic gear) | 170x (was 13x) | 201x | 29 / 63 / 25 / 62 s (was 3 to 6) |
+
+Times are for a boss that stands still under every attack and skill. A real fight, with moving and dodging, takes
+longer. Gear now shows clearly: the Mycelord at L63 dies 25 to 55% faster to a hero in Epic gear than to one in Rare.
+`CONFIG.ROAD_BOSS` holds the ratios, and `node test/boss-ttk.mjs` measures them. Higher tiers, the Nightmare, rifts
+and the Deep are unchanged, and the bosses still hit as hard as they did.
+
 ### Wishborne 1000 for everyone not yet advanced, and the Umbral's katana goes round (1.24.2)
 
 - **Heroes already past Wishborne 1000 who haven't done Job Advancement** are brought back to 1000 when they log

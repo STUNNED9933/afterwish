@@ -2205,6 +2205,23 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     run(w, 0.6);
     check('...so a low-level rogue friend never gets the archer weapon', !friend.player.bag.some((it) => it.id === 'prize'));
   }
+  // (1.25) The road's bosses on World Tier I: 100, 150 and 170 times the health of their map's ordinary enemies of the
+  // same level (they fell in a few seconds); on a higher tier as before
+  {
+    for (const [map, type] of [['keep', 'boss'], ['hollow', 'boss2'], ['sanctum', 'boss3']]) {
+      const w = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 60 } });
+      w.loadMap(map, null);
+      const boss = w.enemies.find((e) => e.type === type);
+      const R = CONFIG.ROAD_BOSS[type];
+      const mix = Object.entries(MAPS[map].roster);
+      const avg = mix.reduce((a, [t, c]) => a + c * w.spawnEnemy(t, { x: 0, z: 0, level: boss.level }).maxHp, 0) / mix.reduce((a, [, c]) => a + c, 0);
+      check(`World Tier I (1.25): ${boss.def.name} has ${R} times the health of the ${MAPS[map].name}'s enemies at its level`, Math.abs(boss.maxHp / avg / R - 1) < 0.02, `${Math.round(boss.maxHp)} vs ${Math.round(avg)}: ${(boss.maxHp / avg).toFixed(1)}x`);
+    }
+    const t2 = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 100, tierMax: 2, worldTier: 2 } });
+    t2.loadMap('keep', null);
+    const b2 = t2.enemies.find((e) => e.type === 'boss');
+    check('...and on Tier II as before (1.6 times its own)', t2.worldTier() === 2 && t2.roadBossHp('boss', b2.level) === 0);
+  }
   // Beaten bosses stay beaten for their timer, even if you leave and come back.
   {
     const w = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 40 } });

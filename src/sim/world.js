@@ -12361,6 +12361,21 @@ export class World {
     return Math.max(1, Math.round(this.player.level * 0.9 - 1 + this.wave.n * 0.35));
   }
 
+  /** (1.25) A road boss on World Tier I, in its own map: how much its health is multiplied by so it has CONFIG.ROAD_BOSS
+   *  times the health of the map's ordinary enemies at its level (their mix as the map has them, with the road's own
+   *  MOB_14 boost). 0 anywhere else (a higher tier, a rift, the Deep, another map). */
+  roadBossHp(type, level) {
+    const R = CONFIG.ROAD_BOSS[type];
+    const M = R && this.map && MAPS[this.map.id];
+    if (!M || M.boss !== type || !M.roster || this.map.id === 'rift' || this.worldTier() >= 2 || this.depthNow()) return 0;
+    let n = 0, hp = 0;
+    for (const [t, c] of Object.entries(M.roster)) if (ENEMIES[t] && !ENEMIES[t].boss) { n += c; hp += c * ENEMIES[t].hp; }
+    if (!n) return 0;
+    let k = 1;
+    for (const [lv, m] of CONFIG.MOB_14.hp) if (level >= lv) k = m;
+    return (R * (hp / n) * k) / ENEMIES[type].hp;
+  }
+
   /** @param at  exploration only: the camp { x, z, level } this enemy belongs to */
   spawnEnemy(type, at = null) {
     const def = ENEMIES[type];
@@ -12377,7 +12392,9 @@ export class World {
       // (1.14) the new kits hit harder and dodge more (forms, untouchable moments): the road's bosses stand up to them,
       // with more health below the Nightmare tier (the Nightmare sets its own from the hero's damage) and a little more
       // bite everywhere (so the Nightmare is still five times tier V)
-      if (this.worldTier() < NIGHTMARE_TIER) scale.hp *= CONFIG.BOSS_14.hp;
+      const road = this.roadBossHp(type, level);
+      if (road) scale.hp *= road;
+      else if (this.worldTier() < NIGHTMARE_TIER) scale.hp *= CONFIG.BOSS_14.hp;
       scale.dmg *= CONFIG.BOSS_14.dmg;
     }
     if (!def.boss && this.mode === 'explore' && !this.trial && level <= 100 && !(this.map && MAPS[this.map.id] && (MAPS[this.map.id].lacuna || MAPS[this.map.id].caelum))) {

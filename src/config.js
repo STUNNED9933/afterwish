@@ -3,6 +3,10 @@
 
 export const CONFIG = {
   BOSS_14: { hp: 1.6, dmg: 1.12 }, // (1.14.2: 1.3 -> 1.6, with the damage talents)
+  // (1.25) The road's bosses on World Tier I (the first time through, Greenwood to the Unmade): this many times the
+  // health of the map's ordinary enemies of the same level (by the map's mix of them), instead of BOSS_14's 1.6 (which
+  // left them at 6 to 16 times, gone in a few seconds). Gear now shows: see test/boss-ttk.mjs
+  ROAD_BOSS: { boss: 100, boss2: 150, boss3: 170 }, // (the Unmade: about 200 times the Sanctum's enemies as they come, which run a few levels below it)
   MOB_14: { hp: [[1, 1.5], [6, 1.8], [15, 2.0]] }, // (1.14.2) the road's ordinary enemies: more health by level (see spawnEnemy, test/ttk.mjs)
   // (0.61) Sharing a map: for each hero beyond the first in the same copy, enemies come back this much
   // faster (so each can farm a stretch of it), and a boss has this much more health and poise (still

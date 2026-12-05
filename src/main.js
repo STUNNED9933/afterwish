@@ -41,7 +41,7 @@ import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } fr
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
-import { goalText, setGearClass, townOf, questMaps } from './ui/hud.js';
+import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
 import { guideTarget, guideTo, guidePath } from './ui/guide.js'; // (1.26) the quest trail
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
@@ -2952,6 +2952,7 @@ function start(hot = {}) {
     renderer.setTrail(guidePath(world, t), q && (q.cat === 'main' || id[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff);
   }
   hud.onTrail = () => trailFrame(performance.now(), true);
+  hud.scopeOf = (w) => `${net && net.server ? 'on' : 'off'}:${w.cls}`; // (1.27.3) whose pins the tracker shows
 
   function shoulderFrame() {
     const t = world && world.tide;
@@ -5788,6 +5789,7 @@ function start(hot = {}) {
   function startFresh() {
     backupNow('before starting fresh');
     clearAllOffline();
+    clearTrackScope('off:'); // (1.27.3) every offline hero's pins too
     for (const k of Object.keys(account)) delete account[k];
     Object.assign(account, { gold: 0, tickets: CONFIG.START_TICKETS, signs: [] });
     account.casebook = Casebook.freshBook(null);
@@ -5804,6 +5806,7 @@ function start(hot = {}) {
   // A new character always starts at the beginning of the story, in Haven.
   const wipe = () => {
     clearSave(world.cls); // keeps a backup first
+    clearTrackScope(`off:${world.cls}`); // (1.27.3) and its pins go with it
     settings.backupSeen = (loadBackups().best || {}).t; // a deliberate fresh start: no "missing progress?" note for it
     storeSettings(settings);
     save = null;

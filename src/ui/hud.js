@@ -102,10 +102,62 @@ export const questPins = {
     saveTrack();
   },
 };
-const saveTrack = () => {
-  try { localStorage.setItem(HIDE_KEY, JSON.stringify([...trackHidden])); } catch {}
+/**
+ * (1.27.3) Pins, hides and the followed quest belong to one hero, not the browser: "off:<class>" for an offline
+ * character, "on:<class>" online (keys suffixed ":<scope>"). They were one set for every hero in the browser, so a
+ * deleted character's pins (Red Scarf, not taken) turned up on the next one as quests "not taken yet".
+ */
+let trackScope = null;
+const scoped = (k) => (trackScope ? `${k}:${trackScope}` : k);
+const readJson = (k, d) => {
   try {
-    localStorage.setItem(PIN_KEY, JSON.stringify([...trackPins]));
+    const v = localStorage.getItem(k);
+    return v == null ? d : JSON.parse(v);
+  } catch {
+    return d;
+  }
+};
+export function setTrackScope(scope, world) {
+  if (!scope || scope === trackScope) return;
+  trackScope = scope;
+  let pins = readJson(scoped(PIN_KEY), null), hid = readJson(scoped(HIDE_KEY), null), fol = null;
+  try { fol = localStorage.getItem(scoped(FOLLOW_KEY)); } catch {}
+  if (pins == null && hid == null) {
+    // first time for this hero: what was pinned before pins were per hero, but only quests this hero has in hand
+    const qs = (world && world.player && world.player.quests) || {};
+    const has = (k) => !k.startsWith('q:') || (qs[k.slice(2)] && qs[k.slice(2)].s !== 'done');
+    pins = readJson(PIN_KEY, []).filter(has);
+    hid = readJson(HIDE_KEY, []).filter(has);
+    fol = null;
+  }
+  trackPins.clear();
+  for (const k of pins || []) trackPins.add(k);
+  trackHidden.clear();
+  for (const k of hid || []) trackHidden.add(k);
+  trailFollow = fol || null;
+  saveTrack();
+}
+/** (1.27.3) A character deleted (or every offline one): its pins go with it. */
+export function clearTrackScope(prefix) {
+  try {
+    const gone = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && [PIN_KEY, HIDE_KEY, FOLLOW_KEY].some((b) => k.startsWith(`${b}:${prefix}`))) gone.push(k);
+    }
+    for (const k of gone) localStorage.removeItem(k);
+  } catch {}
+  if (trackScope && trackScope.startsWith(prefix)) {
+    trackScope = null; // read afresh (empty) at the next draw
+    trackPins.clear();
+    trackHidden.clear();
+    trailFollow = null;
+  }
+}
+const saveTrack = () => {
+  try { localStorage.setItem(scoped(HIDE_KEY), JSON.stringify([...trackHidden])); } catch {}
+  try {
+    localStorage.setItem(scoped(PIN_KEY), JSON.stringify([...trackPins]));
     localStorage.setItem(TAB_KEY, trackTab);
   } catch {}
 };
@@ -1467,6 +1519,7 @@ export class Hud {
    * Wishkeep's wishes. Each group can be folded by clicking its heading (kept in this browser).
    */
   drawQuestTracker(world) {
+    if (this.scopeOf && world && world.player) setTrackScope(this.scopeOf(world), world); // (1.27.3) this hero's pins
     const el = $('quest-track');
     // (0.81.1) always just under the server/room badge, however many lines it wraps to
     const badge = $('room-badge');
@@ -1608,8 +1661,8 @@ export class Hud {
           const k = e.target.closest('[data-follow]').dataset.follow;
           trailFollow = trailFollow === k ? null : k;
           try {
-            if (trailFollow) localStorage.setItem(FOLLOW_KEY, trailFollow);
-            else localStorage.removeItem(FOLLOW_KEY);
+            if (trailFollow) localStorage.setItem(scoped(FOLLOW_KEY), trailFollow);
+            else localStorage.removeItem(scoped(FOLLOW_KEY));
           } catch {}
           this.trackHtml = null;
           this.drawQuestTracker(this.world || world);

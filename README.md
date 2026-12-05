@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Each hero's own pins (1.27.3)
+
+What's pinned to the tracker's Focus, what's hidden from it, and the quest the trail follows used to be one set for
+the whole browser. They're now kept per hero: each class's offline character and its online one have their own.
+Deleting a character, or starting fresh, clears its pins as well. Before this, a deleted hero's pins, such as a
+quest it had pinned and not taken, came back on the next character as "not taken yet" rows. Pins from before this
+change carry over to a hero only for quests it actually has in hand.
+
 ### Pin the next quest before you have it (1.27.2)
 
 - **Pin a quest you haven't taken yet.** The Journal's *Available* list now has a ☆ Pin button on every quest you

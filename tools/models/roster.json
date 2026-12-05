@@ -1964,6 +1964,78 @@
       "rig": false,
       "note": "(1.23) the Shadowdancer's katana, after his bossing form",
       "prompt": "a katana, a long slightly curved single-edged dark steel blade with a faint crimson wavy temper line, a round black iron tsuba guard, a long grip wrapped in black and crimson cord, a small black pommel cap, no sheath"
+    },
+    "n_master_berserker": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+      "faceLimit": 9000,
+      "prompt": "Hrolf Ashmane, a retired berserker warrior in his sixties, very tall and broad-shouldered, weathered kind face with an old scar across one cheek, calm expression, mouth closed, long grey-white hair and a thick braided grey beard, a deep blood-red sleeveless tunic with a dark grey wolf-fur mantle over the shoulders, heavy leather bracers, a wide belt with a small hand axe hanging at the hip, dark trousers, fur-lined boots, a worn wooden brace strapped round his left knee",
+      "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
+    },
+    "n_master_bulwark": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+      "faceLimit": 9000,
+      "prompt": "Dame Ysolde, an elderly knight woman in her sixties, upright proud bearing, warm but stern face, calm expression, mouth closed, silver-white hair in a single long braid over one shoulder, polished ivory-white plate armour with gold trim and a small golden rising-sun emblem on the breastplate, a short ivory tabard ending at mid-thigh, armoured greaves over fitted trousers, steel boots, a sheathed short sword at her hip",
+      "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
+    },
+    "n_master_sharpshooter": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+      "faceLimit": 9000,
+      "prompt": "Kestrel Vane, a lean weathered master archer in his fifties, sharp watchful eyes, calm expression, mouth closed, short grey hair and a neat grey goatee, a fitted deep crimson coat ending at mid-thigh with gold trim, a single pauldron of red dragon scales on the left shoulder, a slim quiver of red-fletched arrows on his back, brown leather gloves, dark fitted trousers, tall brown boots, a small hawk feather tucked behind one ear",
+      "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
+    },
+    "n_master_windrunner": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+      "faceLimit": 9000,
+      "prompt": "Siskin, a cheerful nimble young woman in her early twenties, small and light-footed, bright friendly face, calm smile with mouth closed, short tousled honey-blonde hair with a few small feathers tied in, a sea-green hooded tunic ending at the hip with white trim, the hood down, a short white feather-edged capelet over the shoulders, fingerless gloves, a belt of small pouches, fitted green leggings, soft light-brown boots",
+      "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
+    },
+    "n_master_assassin": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+      "faceLimit": 9000,
+      "prompt": "Mott, a quiet slight man in his forties, calm half-lidded eyes, relaxed face, mouth closed, short black hair, a dark charcoal-plum hooded jacket with violet trim ending at the hip, the hood down, a dark scarf wrapped loosely round his neck, fitted dark leather armour with many small buckles, two small sheathed daggers at the back of his belt, dark trousers wrapped at the shins, soft black boots",
+      "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
+    },
+    "n_master_shadowdancer": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+      "faceLimit": 9000,
+      "prompt": "Sable, a graceful dancer in her thirties, poised and light on her feet, knowing calm face, mouth closed, long dark hair tied high in a ponytail, a fitted black sleeveless top with deep crimson trim and a high collar, a crimson sash tied at the waist with short ends, black fitted trousers gathered at the ankle, crimson cloth wraps on the forearms, soft black shoes, a small silver crescent-moon pendant",
+      "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
+    },
+    "n_master_pyromancer": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+      "faceLimit": 9000,
+      "prompt": "Old Cinda, a small round grandmotherly fire mage in her seventies, kind twinkling eyes, warm smile with mouth closed, small round spectacles, white hair in a big untidy bun with a pencil stuck through it, a burnt-orange quilted coat ending at mid-thigh with amber-gold trim and slightly singed hems, sleeves rolled up, a thick leather apron with pockets, brown fitted trousers, sturdy boots, a little glass lantern with a glowing ember hanging at her belt",
+      "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
+    },
+    "n_master_frostbinder": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "style": "stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+      "faceLimit": 9000,
+      "prompt": "Halvard of the White Pass, a tall lean old frost mage in his seventies, calm patient face, mouth closed, long straight white hair and a long white beard, a pale steel-blue mountain coat ending at mid-thigh with ice-blue rune embroidery, a thick white fur mantle over the shoulders, a pale blue scarf, a clasp of small ice crystals at the collar, fitted grey-blue trousers, heavy white fur boots",
+      "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
     }
   }
 }

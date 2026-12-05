@@ -6,7 +6,7 @@ import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
 import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
-import { notReadyWhy } from './guide.js'; // (1.26.1)
+import { notReadyWhy, nextMain, idlePick, trainMap } from './guide.js'; // (1.26.1); (1.29) the wait for the next main quest
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
 import { holdToRank } from '../input.js'; // (0.91.1)
 // The heads-up display: health and EXP bars, ability bar with ranks, wave and
@@ -87,6 +87,13 @@ const trackHidden = (() => {
     return new Set();
   }
 })();
+/**
+ * (1.29) While the next main quest waits on a level: a side quest pinned for you (or, with none left, a map to grow
+ * stronger on), until the level comes. { main, at, pick: 'q:<id>' | 'train:<map>', skip: [keys unpinned by you] }.
+ * Kept apart from your own pins, so Focus stays as you left it.
+ */
+const AUTO_KEY = 'stunned-track-auto';
+let trackAuto = {};
 /** (1.13.8) Pinning and hiding, for the Journal (the tracker's ☆ uses the same pins). */
 export const questPins = {
   pinned: (key) => trackPins.has(key),
@@ -135,6 +142,7 @@ export function setTrackScope(scope, world) {
   trackHidden.clear();
   for (const k of hid || []) trackHidden.add(k);
   trailFollow = fol || null;
+  trackAuto = readJson(scoped(AUTO_KEY), null) || {};
   saveTrack();
 }
 /** (1.27.3) A character deleted (or every offline one): its pins go with it. */
@@ -143,7 +151,7 @@ export function clearTrackScope(prefix) {
     const gone = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && [PIN_KEY, HIDE_KEY, FOLLOW_KEY].some((b) => k.startsWith(`${b}:${prefix}`))) gone.push(k);
+      if (k && [PIN_KEY, HIDE_KEY, FOLLOW_KEY, AUTO_KEY].some((b) => k.startsWith(`${b}:${prefix}`))) gone.push(k);
     }
     for (const k of gone) localStorage.removeItem(k);
   } catch {}
@@ -152,12 +160,14 @@ export function clearTrackScope(prefix) {
     trackPins.clear();
     trackHidden.clear();
     trailFollow = null;
+    trackAuto = {};
   }
 }
 const saveTrack = () => {
   try { localStorage.setItem(scoped(HIDE_KEY), JSON.stringify([...trackHidden])); } catch {}
   try {
     localStorage.setItem(scoped(PIN_KEY), JSON.stringify([...trackPins]));
+    localStorage.setItem(scoped(AUTO_KEY), JSON.stringify(trackAuto));
     localStorage.setItem(TAB_KEY, trackTab);
   } catch {}
 };
@@ -1565,6 +1575,39 @@ export class Hud {
         const cat = QUEST_CATS[q.cat] ? q.cat : 'side';
         (byCat[cat] = byCat[cat] || []).push({ key, ahead: true, cat, html: `<div class="qt ahead${open ? '' : ' locked'}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span></div>` });
       }
+      // (1.29) the next main quest when none is in hand (open now, or the level it opens at); and while it waits on a
+      // level, a side quest pinned for you (or a map to grow on), marked so it isn't taken for one of your own pins
+      const auto = this.idleStep(world);
+      this.autoMain = this.autoPick = this.trainTo = null;
+      if (auto.main && QUESTS[auto.main]) {
+        const key = 'q:' + auto.main, q = QUESTS[auto.main];
+        const giver = world.questTaker(q.giver), who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'its giver';
+        if (!trackPins.has(key)) { // (pinned: its own row above says the same)
+          const why = auto.at ? `Opens at level ${auto.at} (you are ${p.level}) · then ${who}` : `Ready for you · ${who} has it`;
+          (byCat.main = byCat.main || []).push({ key, ahead: true, cat: 'main', html: `<div class="qt ahead auto-main${auto.at ? ' locked' : ''}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span></div>` });
+        }
+        this.autoMain = key;
+      }
+      if (auto.pick) {
+        const until = `<span class="qt-auto">${auto.at ? `Pinned for you until level ${auto.at}` : 'Pinned for you · finish it, or go on with the story'}</span>`;
+        const unpin = `<button type="button" class="qt-pin auto" data-unauto="${escT(auto.pick)}" title="Unpin this (another is picked for you)">★</button>`;
+        if (auto.pick.startsWith('q:')) {
+          const id = auto.pick.slice(2), q = QUESTS[id], cat = QUEST_CATS[q.cat] ? q.cat : 'side';
+          const row = (byCat[cat] || []).find((r) => r.key === auto.pick);
+          if (row) {
+            if (!trackPins.has(auto.pick)) row.html = row.html.replace('<div class="qt', '<div class="qt auto').replace(pin(auto.pick), unpin).replace(/<\/div>$/, `${until}</div>`);
+          } else {
+            const giver = world.questTaker(q.giver), who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'its giver';
+            (byCat[cat] = byCat[cat] || []).push({ key: auto.pick, ahead: true, cat, html: `<div class="qt ahead auto">${unpin}<b>${qIcon(q)}${q.name}</b><span>${escT(`Not taken yet · ${who} has it for you`)}</span>${until}</div>` });
+          }
+          this.autoPick = auto.pick;
+        } else {
+          // none left: grow stronger on the road map that suits the level
+          const m = auto.pick.slice(6);
+          this.trainTo = m;
+          this.trainRow = { key: auto.pick, cat: 'auto', html: `<div class="qt auto train${this.trailOn === 'train' ? ' trail' : ''}">${unpin}<b><i class="qcat-side">⚔</i> Grow stronger</b><span>${escT(`${MAPS[m] ? MAPS[m].name : m} suits your level`)}</span>${until}</div>` };
+        }
+      }
       for (const cat of Object.keys(QUEST_CATS)) if (byCat[cat]) groups.push({ id: 'cat_' + cat, name: QUEST_CATS[cat].name, rows: byCat[cat] });
       const jobs = (p.bounties || []).filter(Boolean).map((b) => {
         const key = 'b:' + b.text;
@@ -1607,17 +1650,23 @@ export class Hud {
     // the Focus tab: what's pinned (Bounty Board jobs only that way, or all of them if you track every job); or, before
     // anything is, the main story, what's ready to hand in, and a dark Hearth
     const suggested = !all.some((r) => trackPins.has(r.key));
-    const focus = suggested ? all.filter((r) => (r.cat === 'main' || r.ready || r.urgent) && r.cat !== 'bounty').concat(pinned.filter((r) => r.cat === 'bounty')) : pinned;
+    let focus = suggested ? all.filter((r) => (r.cat === 'main' || r.ready || r.urgent) && r.cat !== 'bounty').concat(pinned.filter((r) => r.cat === 'bounty')) : pinned;
+    // (1.29) the next main quest at the top; what's pinned for you while it waits next (after your own pins, if any)
+    const mainRow = this.autoMain && all.find((r) => r.key === this.autoMain);
+    const pickRow = this.autoPick ? all.find((r) => r.key === this.autoPick) : this.trainTo ? this.trainRow : null;
+    focus = focus.filter((r) => r !== mainRow && r !== pickRow);
+    focus = [mainRow, ...(suggested ? [pickRow, ...focus] : [...focus, pickRow])].filter(Boolean);
     // (1.26) the quest trail: the quest you chose to follow (while it's in the list), then Focus's quests in order,
     // then the main story's (main.js takes the first of these it can show a way to)
     if (trailFollow && !all.some((r) => r.key === trailFollow)) trailFollow = null;
     const qid = (r) => r.key.slice(2);
     this.trailQuests = [...new Set([...(trailFollow ? [trailFollow.slice(2)] : []), ...focus.filter((r) => r.key.startsWith('q:')).map(qid), ...all.filter((r) => r.cat === 'main').map(qid)])];
     this.trailChosen = trailFollow ? trailFollow.slice(2) : null;
+    this.trailTrain = this.trainTo; // (1.29) with no quest to follow: the map to grow on
     const mark = (r) => {
       // every quest row says it can be clicked to follow; the one the trail is on now is marked
       if (!r.key.startsWith('q:')) return r.html;
-      const on = this.trailOn === qid(r);
+      const on = this.trailOn === qid(r) || this.trailOn2 === qid(r); // (1.29) either of the two trails
       return r.html.replace('<div class="qt', `<div data-follow="${escT(r.key)}" title="${trailFollow === r.key ? 'Click: stop following this' : 'Click: follow this quest\'s trail'}" class="qt follow${on ? ' trail' : ''}`);
     };
     const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆)">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
@@ -1649,6 +1698,18 @@ export class Hud {
     if (!el.dataset.wired) {
       el.dataset.wired = '1';
       el.addEventListener('click', (e) => {
+        const unauto = e.target.closest('[data-unauto]');
+        if (unauto) {
+          // (1.29) unpinning what was pinned for you: not that one again while this wait lasts; the next one instead
+          if (trackAuto.kept) delete trackAuto.kept;
+          else { trackAuto.skip = [...(trackAuto.skip || []), unauto.dataset.unauto]; trackAuto.pick = null; }
+          this.autoSig = null;
+          saveTrack();
+          this.trackHtml = null;
+          this.drawQuestTracker(this.world || world);
+          if (this.onTrail) this.onTrail();
+          return;
+        }
         const pinBtn = e.target.closest('.qt-pin');
         const tab = e.target.closest('.qt-tabs button');
         const h = e.target.closest('.qt-head');
@@ -1731,6 +1792,53 @@ export class Hud {
     if (!bar || bar.classList.contains('hidden')) return;
     bar.style.width = w + 'px';
     for (const r of bar.querySelectorAll('rect')) { r.setAttribute('width', w - 2); r.setAttribute('height', 20); }
+  }
+
+  /**
+   * (1.29) The wait for the next main quest, worked out when the level or a quest changes (or every second and a
+   * half): { main, at, pick }. When a wait ends because the level came, onMainOpen(id) says so (main.js: a banner).
+   */
+  idleStep(world) {
+    const p = world.player, now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    let n = 0, d = 0;
+    for (const id in p.quests) { n++; const st = p.quests[id].s; if (st === 'done') d++; else if (st === 'ready') d += 1000; }
+    const sig = `${p.level}|${n}:${d}`;
+    if (sig === this.autoSig && now - (this.autoAt || 0) < 1500 && this.autoNow) return this.autoNow;
+    this.autoSig = sig;
+    this.autoAt = now;
+    const nm = nextMain(world);
+    let changed = false;
+    if (trackAuto.main && (!nm || nm.id !== trackAuto.main || !nm.at)) {
+      // the wait is over: the level came (say so), or the story moved on some other way
+      if (trackAuto.at && nm && nm.id === trackAuto.main && !nm.at && this.onMainOpen) this.onMainOpen(nm.id);
+      // one you'd started stays pinned (finish it, or go on with the story: yours to choose); one not taken goes
+      const was = trackAuto.pick, st = was && was.startsWith('q:') && p.quests[was.slice(2)];
+      trackAuto = st && st.s !== 'done' ? { kept: was } : {};
+      changed = true;
+    }
+    if (trackAuto.kept) {
+      const st = p.quests[trackAuto.kept.slice(2)];
+      if (!st || st.s === 'done' || trackHidden.has(trackAuto.kept)) { delete trackAuto.kept; changed = true; }
+    }
+    if (nm && nm.at) {
+      if (trackAuto.main !== nm.id || trackAuto.at !== nm.at) { const same = trackAuto.main === nm.id; trackAuto = { main: nm.id, at: nm.at, skip: same ? trackAuto.skip || [] : [], pick: same ? trackAuto.pick : trackAuto.kept || null }; changed = true; }
+      const skip = [...(trackAuto.skip || []), ...trackHidden];
+      const cur = trackAuto.pick || null;
+      let keep = false;
+      if (cur && cur.startsWith('q:') && !skip.includes(cur)) {
+        const st = p.quests[cur.slice(2)];
+        keep = st ? st.s !== 'done' : world.questOpen(cur.slice(2)); // (taken or not: until it's done)
+      }
+      if (!keep) {
+        const id = idlePick(world, skip);
+        const m = id ? null : trainMap(world);
+        const pick = id ? 'q:' + id : m && !skip.includes('train:' + m) ? 'train:' + m : null;
+        if (pick !== cur) { trackAuto.pick = pick; changed = true; }
+      }
+    }
+    if (changed) saveTrack();
+    this.autoNow = { main: nm ? nm.id : null, at: nm ? nm.at : 0, pick: nm && nm.at ? trackAuto.pick || null : trackAuto.kept || null };
+    return this.autoNow;
   }
 
   /** (1.9.48) Is this tracker row pinned to Focus (or, for a Bounty Board job, are all jobs being tracked)? */

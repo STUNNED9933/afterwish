@@ -4,7 +4,7 @@
 // quest wants, if it's here; if not, the portal (or Haven's Waygate) that is the first step of the shortest way to the
 // map it's on. guidePath(world, target) is the walk there, round anything solid. Both only read the world.
 import { MAPS } from '../sim/maps.js';
-import { NPCS, SIGNS, QUESTS } from '../sim/story.js';
+import { NPCS, SIGNS, QUESTS, QUEST_IDS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER } from '../sim/endgame.js';
 import { BOSS_CP } from '../sim/bosscp.js';
@@ -225,4 +225,66 @@ export function guidePath(world, t) {
   const p = world.player;
   const path = world.navPath ? world.navPath(p.x, p.z, t.x, t.z, 30000) : null;
   return [{ x: p.x, z: p.z }, ...(path && path.length ? path : [{ x: t.x, z: t.z }])];
+}
+
+/**
+ * (1.29) The next main quest, when none is in hand: { id, at } — `at` 0 if it's open to take now, else the level it
+ * opens at (only when a level is all that stands in the way). Null if a main quest is in hand, or the next one waits
+ * on something else (a quest, Act III, a Beyond level).
+ */
+export function nextMain(world) {
+  const p = world.player, qs = p.quests || {};
+  if (!world.questOpen || !world.questState) return null;
+  for (const id of QUEST_IDS) {
+    const q = QUESTS[id];
+    if (q.cat === 'main' && !q.repeat && qs[id] && qs[id].s !== 'done') return null; // one in hand: that's the thing to do
+  }
+  let wait = null;
+  for (const id of QUEST_IDS) {
+    const q = QUESTS[id];
+    if (q.cat !== 'main' || q.repeat || q.job || q.beyond || q.perTier || qs[id]) continue;
+    if (world.questOpen(id)) return { id, at: 0 };
+    if (q.after && world.questState(q.after) !== 'done') continue;
+    if (q.act3 && !(world.actThreeReady && world.actThreeReady(p))) continue;
+    const at = Math.max(q.act3 ? q.level : q.level - 4, q.minLevel || 0);
+    if (p.level < at && (!wait || at < wait.at)) wait = { id, at };
+  }
+  return wait;
+}
+
+const IDLE_CATS = new Set(['side', 'story', 'feature', 'special']);
+
+/**
+ * (1.29) Something to do while the main story waits on a level: the side quest nearest the hero's level (one in hand
+ * first, else one to take), never above it by more than 2, that the trail can lead to and the hero is ready for.
+ * `skip`: tracker keys not to pick ("q:<id>": unpinned by the player, or hidden). Returns a quest id, or null.
+ */
+export function idlePick(world, skip = []) {
+  const p = world.player, qs = p.quests || {};
+  let best = null, bestScore = -Infinity;
+  for (const id of QUEST_IDS) {
+    const q = QUESTS[id];
+    if (!q || !IDLE_CATS.has(q.cat) || q.beyond || skip.includes('q:' + id)) continue;
+    const st = qs[id];
+    const have = !!st && st.s === 'active';
+    if (!have && !world.questOpen(id)) continue;
+    if ((q.level || 1) > p.level + 2) continue;
+    const wants = questWants(world, id);
+    if (!wants || !wants.length || notReadyWhy(world, id)) continue;
+    const score = -Math.abs(p.level - (q.level || 1)) + (have ? 10.5 : 0); // one already started counts for ten levels
+    if (score > bestScore) { best = id; bestScore = score; }
+  }
+  return best;
+}
+
+/** (1.29) No side quest left: the road map that suits the hero's level best, to grow stronger on (or null). */
+export function trainMap(world) {
+  const p = world.player;
+  let best = null;
+  for (const [id, m] of Object.entries(MAPS)) {
+    if (m.safe || m.deep || m.lacuna || m.wishkeep || m.unlock || m.fromTier || m.beyond || CAELUM.maps[id]) continue;
+    if ((m.level || 1) > p.level + 2 || !mapReady(world, id)) continue;
+    if (!best || (m.level || 1) > (MAPS[best].level || 1)) best = id;
+  }
+  return best;
 }

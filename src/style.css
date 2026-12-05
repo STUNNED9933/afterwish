@@ -699,6 +699,14 @@ canvas.hover-talk { cursor: pointer; }
 .avail .avail-pin { float: right; margin-left: 8px; }
 #quest-track .qt .qt-wait { display: block; color: #e0b070; font-size: 11px; opacity: 0.9; } /* (1.26.1) not ready for where it goes */
 #quest-track .qt.trail b::after { content: ' ∴'; color: #ffd88a; font-weight: 400; opacity: 0.85; }
+/* (1.29) the next main quest (open, or the level it opens at), and what's pinned for you meanwhile: its own colour, the trail's */
+#quest-track .qt.ahead.auto-main { border-left-color: #ffd88a; background: rgba(44, 34, 16, 0.72); }
+#quest-track .qt.ahead.auto-main b { color: #ffe7b0; font-style: normal; }
+#quest-track .qt.ahead.auto-main span { color: #e8d3a0; }
+#quest-track .qt.auto { border-left: 2px solid #8fc8ff; background: rgba(16, 32, 48, 0.72); }
+#quest-track .qt.auto .qt-auto { display: block; color: #9fd0ff; font-size: 11px; opacity: 0.9; }
+#quest-track .qt.auto.trail b::after { color: #bfe4ff; }
+#quest-track .qt-pin.auto { color: #9fd0ff; }
 .qt.ready span { color: #7fe0a0; }
 /* (0.80.1) the tracker's groups: a heading you click to fold them */
 .qt-head { pointer-events: auto; cursor: pointer; display: flex; align-items: baseline; gap: 6px; margin-top: 4px; padding: 2px 4px 0; font: 600 11px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); text-shadow: 0 1px 2px #000; user-select: none; }

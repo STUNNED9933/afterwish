@@ -2943,14 +2943,35 @@ function start(hot = {}) {
         }
       }
     }
+    // (1.29) a second trail, in the side quest's colour: the one pinned for you, while the main quest has the first
+    // (or the main quest's, while you follow that one); and with no quest to follow, the map to grow stronger on
+    let t2 = null, id2 = null;
+    const isMain = (x) => !!x && (x[0] === '+' || (QUESTS[x] && QUESTS[x].cat === 'main'));
+    if (!off) {
+      const pick = hud.autoPick ? hud.autoPick.slice(2) : null, main = hud.autoMain ? hud.autoMain.slice(2) : null;
+      const other = pick && id === pick ? main || (hud.trailQuests || []).find((q) => isMain(q)) : pick && isMain(id) ? pick : null;
+      if (other && other !== id) { t2 = guideTarget(world, other); if (t2) id2 = other; }
+      if (!t && hud.trailTrain) { t = guideTo(world, [{ map: hud.trailTrain }]); if (t) id = 'train'; }
+    }
     const p = world && world.player;
-    if (t && p && Math.hypot(t.x - p.x, t.z - p.z) < (t.r || 2) + 0.5) t = null; // there: nothing to follow
-    const on = t ? id : null;
-    if (hud.trailOn !== on) { hud.trailOn = on; hud.trackHtml = null; }
+    const there = (x) => x && p && Math.hypot(x.x - p.x, x.z - p.z) < (x.r || 2) + 0.5; // there: nothing to follow
+    if (there(t)) t = null;
+    if (there(t2)) t2 = null;
+    const on = t ? id : null, on2 = t2 ? id2 : null;
+    if (hud.trailOn !== on || hud.trailOn2 !== on2) { hud.trailOn = on; hud.trailOn2 = on2; hud.trackHtml = null; }
+    const colOf = (x) => { const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
+    renderer.setTrail(t2 ? guidePath(world, t2) : null, t2 ? colOf(id2) : null, 1);
     if (!t) return renderer.setTrail(null);
-    const q = QUESTS[id.replace('+', '')];
-    renderer.setTrail(guidePath(world, t), q && (q.cat === 'main' || id[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff);
+    renderer.setTrail(guidePath(world, t), colOf(id));
   }
+  // (1.29) the level the next main quest waited on has come
+  hud.onMainOpen = (id) => {
+    const q = QUESTS[id];
+    if (!q || !world || !world.player) return;
+    const giver = world.questTaker ? world.questTaker(q.giver) : q.giver;
+    const who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'Haven';
+    setTimeout(() => hud.banner(`The story goes on: ${q.name}`, `Level ${world.player.level}: ${who} has it for you. The trail shows the way.`), 3000); // (after the level-up's own)
+  };
   hud.onTrail = () => trailFrame(performance.now(), true);
   hud.scopeOf = (w) => `${net && net.server ? 'on' : 'off'}:${w.cls}`; // (1.27.3) whose pins the tracker shows
 

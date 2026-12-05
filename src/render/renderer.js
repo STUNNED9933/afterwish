@@ -5380,22 +5380,28 @@ export class Renderer {
     place(this.hoverRing, this.hoverId !== p.targetId ? this.hoverId : null, false);
   }
 
-  /** (1.26) The quest trail's walk ([{ x, z }], from the hero; null: none) and its colour. */
-  setTrail(pts, color) {
-    this.trailPts = pts && pts.length > 1 ? pts : null;
-    if (color != null) this.trailCol = color;
+  /**
+   * (1.26) The quest trail's walk ([{ x, z }], from the hero; null: none) and its colour. (1.29) Two can be drawn at
+   * once: slot 0, and slot 1 (the side quest pinned for you, beside the main quest's).
+   */
+  setTrail(pts, color, slot = 0) {
+    this.trails = this.trails || [{}, {}];
+    const S = this.trails[slot ? 1 : 0];
+    S.pts = pts && pts.length > 1 ? pts : null;
+    if (color != null) S.col = color;
   }
 
   /**
    * (1.26) The quest trail, drawn: small soft lights on the ground a stride and a half apart, from just ahead of you
    * along the way the quest wants (round trees, rocks and walls), up to 26 m of it. They drift slowly toward where it
    * leads, a brighter swell passing along them now and then; faint near your feet, fading out at the far end.
+   * (1.29) The second one runs half a stride out of step and a little to the side, so where both go the same way they
+   * read as two lines, not one muddled one.
    */
   stepQuestTrail(dt) {
     const N = 20, GAP = 1.5, REACH = 26;
-    if (!this.qTrail) {
-      const geo = new THREE.PlaneGeometry(0.5, 0.5);
-      geo.rotateX(-Math.PI / 2);
+    this.trails = this.trails || [{}, {}];
+    if (!this.qTrailMat) {
       // a soft round light, not a hard disc
       const cv = document.createElement('canvas');
       cv.width = cv.height = 32;
@@ -5405,42 +5411,53 @@ export class Renderer {
       gr.addColorStop(1, 'rgba(255,255,255,0)');
       cx.fillStyle = gr;
       cx.fillRect(0, 0, 32, 32);
-      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-      const mesh = new THREE.InstancedMesh(geo, mat, N);
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
-      mesh.frustumCulled = false;
-      mesh.renderOrder = 2;
-      this.scene.add(mesh);
-      this.qTrail = { mesh, flow: 0, m: new THREE.Matrix4(), c: new THREE.Color(), base: new THREE.Color() };
+      this.qTrailGeo = new THREE.PlaneGeometry(0.5, 0.5);
+      this.qTrailGeo.rotateX(-Math.PI / 2);
+      this.qTrailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     }
-    const T = this.qTrail, pts = this.trailPts;
-    if (!pts) { T.mesh.visible = false; return; }
-    T.mesh.visible = true;
-    T.flow = (T.flow + dt * 0.9) % GAP; // drifting along, toward it
-    // the walk, from where the hero is drawn now
     const hp = this.hero && this.hero.group ? this.hero.group.position : null;
-    const way = hp ? [{ x: hp.x, z: hp.z }, ...pts.slice(1)] : pts;
-    const lens = [];
-    let total = 0;
-    for (let i = 1; i < way.length; i++) { const l = Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z); lens.push(l); total += l; }
-    const end = Math.min(total - 0.8, REACH);
-    T.base.setHex(this.trailCol || 0xffd88a);
-    let n = 0, seg = 0, segStart = 0;
-    for (let d = 1.4 + T.flow; d < end && n < N; d += GAP) {
-      while (seg < lens.length - 1 && d > segStart + lens[seg]) { segStart += lens[seg]; seg++; }
-      const k = lens[seg] > 0 ? (d - segStart) / lens[seg] : 0;
-      const x = way[seg].x + (way[seg + 1].x - way[seg].x) * k, z = way[seg].z + (way[seg + 1].z - way[seg].z) * k;
-      const near = Math.min(1, (d - 1.2) / 2.5), far = Math.min(1, (end - d) / 5);
-      const swell = 0.5 + 0.5 * Math.max(0, Math.cos((d - this.time * 6) * 0.35)) ** 6; // a brighter wave now and then
-      const a = 0.5 * Math.max(0, near) * Math.max(0, far) * (0.7 + 0.6 * swell);
-      T.m.makeTranslation(x, 0.05, z); // (the built-in shaders lift it onto the hills, like everything on the ground)
-      T.mesh.setMatrixAt(n, T.m);
-      T.mesh.setColorAt(n, T.c.copy(T.base).multiplyScalar(a));
-      n++;
+    for (let slot = 0; slot < 2; slot++) {
+      const S = this.trails[slot], pts = S.pts;
+      if (!S.T) {
+        if (!pts) continue;
+        const mesh = new THREE.InstancedMesh(this.qTrailGeo, this.qTrailMat, N);
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 2;
+        this.scene.add(mesh);
+        S.T = { mesh, flow: 0, m: new THREE.Matrix4(), c: new THREE.Color(), base: new THREE.Color() };
+      }
+      const T = S.T;
+      if (!pts) { T.mesh.visible = false; continue; }
+      T.mesh.visible = true;
+      T.flow = (T.flow + dt * 0.9) % GAP; // drifting along, toward it
+      // the walk, from where the hero is drawn now
+      const way = hp ? [{ x: hp.x, z: hp.z }, ...pts.slice(1)] : pts;
+      const lens = [];
+      let total = 0;
+      for (let i = 1; i < way.length; i++) { const l = Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z); lens.push(l); total += l; }
+      const end = Math.min(total - 0.8, REACH);
+      T.base.setHex(S.col || 0xffd88a);
+      const side = slot ? 0.4 : 0, lag = slot ? GAP / 2 : 0;
+      let n = 0, seg = 0, segStart = 0;
+      for (let d = 1.4 + ((T.flow + lag) % GAP); d < end && n < N; d += GAP) {
+        while (seg < lens.length - 1 && d > segStart + lens[seg]) { segStart += lens[seg]; seg++; }
+        const L = lens[seg], k = L > 0 ? (d - segStart) / L : 0;
+        const dx = way[seg + 1].x - way[seg].x, dz = way[seg + 1].z - way[seg].z;
+        let x = way[seg].x + dx * k, z = way[seg].z + dz * k;
+        if (side && L > 0) { x += (-dz / L) * side; z += (dx / L) * side; }
+        const near = Math.min(1, (d - 1.2) / 2.5), far = Math.min(1, (end - d) / 5);
+        const swell = 0.5 + 0.5 * Math.max(0, Math.cos((d - this.time * 6) * 0.35)) ** 6; // a brighter wave now and then
+        const a = 0.5 * Math.max(0, near) * Math.max(0, far) * (0.7 + 0.6 * swell);
+        T.m.makeTranslation(x, 0.05, z); // (the built-in shaders lift it onto the hills, like everything on the ground)
+        T.mesh.setMatrixAt(n, T.m);
+        T.mesh.setColorAt(n, T.c.copy(T.base).multiplyScalar(a));
+        n++;
+      }
+      T.mesh.count = n;
+      T.mesh.instanceMatrix.needsUpdate = true;
+      T.mesh.instanceColor.needsUpdate = true;
     }
-    T.mesh.count = n;
-    T.mesh.instanceMatrix.needsUpdate = true;
-    T.mesh.instanceColor.needsUpdate = true;
   }
 
   render(world, alpha, dt) {

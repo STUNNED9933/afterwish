@@ -9026,6 +9026,56 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('...but nothing for what is not a place (the Loom)', guideTarget(w, 'loom1') === null || guideTarget(w, 'loom1') === undefined);
   }
   {
+    // (1.29) while the next main quest waits on a level: a side quest pinned for you, a map to grow on when none is
+    // left, a word when the level comes, and one you'd started kept pinned after
+    const { nextMain, idlePick, trainMap } = await import('../src/ui/guide.js');
+    const { geared } = await import('./balance.mjs');
+    const { QUESTS } = await import('../src/sim/story.js');
+    const done = { s: 'done', n: 1 };
+    const story = { road: done, husks: done, stones: done, gate: done, warden: done, pass: done };
+    const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 50, 3), { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'frost', 'dunes'], quests: { ...story } }) });
+    const p = w.player;
+    const nm = nextMain(w);
+    check('Waiting on a level (1.29): the next main quest, and the level it opens at', nm && nm.id === 'gardener' && nm.at === 66, JSON.stringify(nm));
+    const pick = idlePick(w);
+    check('...a side quest near the level picked meanwhile (never above it by more than 2)', pick && QUESTS[pick].cat !== 'main' && QUESTS[pick].level <= p.level + 2 && QUESTS[pick].level >= p.level - 12, `${pick} ${pick && QUESTS[pick].level}`);
+    // one in hand, a little lower, wins over one to take
+    const lower = Object.keys(QUESTS).find((id) => id !== pick && ['side', 'story'].includes(QUESTS[id].cat) && QUESTS[id].level <= 46 && QUESTS[id].level >= 40 && !QUESTS[id].after);
+    p.quests[lower] = { s: 'active', n: 0 };
+    check('...one already started comes first', idlePick(w) === lower, `${lower} vs ${idlePick(w)}`);
+    delete p.quests[lower];
+    const all = Object.keys(QUESTS).map((id) => 'q:' + id);
+    check('...none left: the road map that suits the level', idlePick(w, all) === null && trainMap(w) === 'dunes', trainMap(w));
+    p.quests.gardener = { s: 'active', n: 0 };
+    check('...and nothing to wait on with a main quest in hand', nextMain(w) === null);
+    delete p.quests.gardener;
+    // the tracker's side of it
+    globalThis.localStorage = globalThis.localStorage || { _m: new Map(), getItem(k) { return this._m.has(k) ? this._m.get(k) : null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); }, key(i) { return [...this._m.keys()][i]; }, get length() { return this._m.size; } };
+    const { Hud, setTrackScope } = await import('../src/ui/hud.js');
+    setTrackScope('off:test129', w);
+    const h = Object.create(Hud.prototype);
+    let told = null;
+    h.onMainOpen = (id) => { told = id; };
+    const a1 = h.idleStep(w);
+    check('...the tracker pins it for you until then', a1.at === 66 && a1.pick === 'q:' + pick, JSON.stringify(a1));
+    p.quests[pick] = { s: 'active', n: 1 };
+    p.level = 66;
+    const a2 = h.idleStep(w);
+    check('...at the level: told the main quest is ready', told === 'gardener' && a2.main === 'gardener' && a2.at === 0);
+    check('...and the side quest you started stays pinned (finish it, or go on: yours to choose)', a2.pick === 'q:' + pick, JSON.stringify(a2));
+    p.quests[pick] = { s: 'done', n: 1 };
+    h.autoSig = null;
+    check('...until it is done', h.idleStep(w).pick === null);
+    // one pinned for you but never taken goes when the level comes
+    const w2 = new World({ seed: 3, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 50, 3), { quests: { ...story } }) });
+    setTrackScope('off:test129b', w2);
+    const h2 = Object.create(Hud.prototype);
+    const b1 = h2.idleStep(w2);
+    w2.player.level = 66;
+    h2.autoSig = null;
+    check('...and one never taken is unpinned then', b1.pick && h2.idleStep(w2).pick === null);
+  }
+  {
     // (1.27.1) the Echo Ring's skill augments: every one, on every class and subclass, goes off without a fault, and
     // those that deal damage add some on the plain kit (where its skill can reach the dummies)
     const { AUGMENTS } = await import('../src/sim/augments.js');

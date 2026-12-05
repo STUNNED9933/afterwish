@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Something to do while the story waits (1.29)
+
+When the next main quest opens only at a higher level, the tracker's Focus shows
+it at the top ("Opens at level 66") and pins a side quest near your level for
+you meanwhile: one you've started first, else one to take. With none left, it
+points you at the road map that suits your level. The pin is blue and says
+"Pinned for you"; unpin it (★) and another is picked.
+
+When the level comes, a banner says the main quest is ready, and its trail (gold)
+leads to whoever gives it. A side quest you'd started stays pinned, with its own
+blue trail beside the gold one: finish it, or go straight on with the story.
+Click either row to choose which trail comes first.
+
 ### Fewer, bigger skill points; the anvil at 100; caches for the young (1.28)
 
 - **Five ranks a skill, not twenty.** Each rank is worth about five of the old, so the top is exactly as strong as it

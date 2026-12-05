@@ -126,10 +126,10 @@ export const FORMS = {
     // with him, shadows called behind the enemies nearest him, and a blink that sharpens the next cut
     blurb: 'Out of the Verdict he lands with a katana drawn: Shadow Cut is one straight blow worth five kunai, and every shadow cuts with him; Gathering Dark calls a shadow behind each of the three enemies nearest you; Umbral Blink takes you there in an instant, and your next skill strikes twice as hard.',
     kit: {
-      q: { key: 'Q', name: 'Shadow Cut', type: 'umbralcut', icon: 'shadowstrike', fx: 'umbralcut', unlock: 1, cd: 1.6, range: 9, width: 2.4, seek: 8, shadows: true, dmg: ad(3.0, 35, 12.5), // five of the Kunai Storm's kunai, in one blow
-        desc: 'A quick straight cut 9 m ahead toward the enemy nearest your cursor, worth five kunai; every shadow of yours makes the same cut at the same enemy (60%).' },
-      w: { key: 'W', name: 'Gathering Dark', type: 'umbralshadows', icon: 'cast_shadow', fx: 'umbralshadows', unlock: 2, cd: 7, range: 18, count: 3, behind: 1.3, dmg: () => 0,
-        desc: 'Call up to three shadows out of the dark, each just behind one of the three enemies nearest you (18 m), facing it. They stay as your shadows do and copy your cuts; they cannot be traded places with.' },
+      q: { key: 'Q', name: 'Shadow Cut', type: 'umbralcut', icon: 'shadowstrike', fx: 'umbralcut', unlock: 1, cd: 1.6, range: 13, width: 4.2, seek: 10, shadows: true, dmg: ad(3.0, 35, 12.5), // five of the Kunai Storm's kunai, in two blows; (1.24) longer and wider
+        desc: 'Two quick, wide cuts 13 m ahead toward the enemy nearest your cursor, one each way, together worth five kunai; every shadow of yours makes the same cuts at the same enemy (60%).' },
+      w: { key: 'W', name: 'Gathering Dark', type: 'umbralshadows', icon: 'cast_shadow', fx: 'umbralshadows', unlock: 2, cd: 7, range: 18, seek: 8, count: 3, behind: 1.3, dmg: () => 0,
+        desc: 'Call three shadows out of the dark round the enemy nearest your cursor (18 m): one behind it and one on each side, facing it. They stay as your shadows do and copy your cuts; they cannot be traded places with.' },
       e: { key: 'E', name: 'Umbral Blink', type: 'blinkTo', icon: 'nightstep', fx: 'umbralblink', unlock: 3, cd: 4, range: 9, minRange: 1.5, empower: 1, dmg: () => 0,
         desc: 'Blink to your cursor in an instant (up to 9 m), and your next skill deals 100% more.' },
       r: { key: 'R', name: 'Eclipse', type: 'nova2', icon: 'eclipse', fx: 'eclipse', unlock: 6, cd: 1, radius: 5.5, finale: true, fromShadows: true, dmg: ad(4.2, 60, 15),
@@ -725,6 +725,29 @@ export const formMethods = {
    * The 1.14 skill types. Returns true if it handled the cast. `c` carries what castAbility worked out:
    * a (angle), d (distance), range, radius, dmg, aimPoint().
    */
+  /** (1.24) One stroke of Shadow Cut (n: 1 clockwise, 2 back the other way), from you and from each of your shadows. */
+  umbralCut(def, slot, dmg, ta, seekId, n) {
+    const p = this.player;
+    const seek = seekId != null ? this.enemyById(seekId) : null;
+    const range = def.range;
+    const from = [{ x: p.x, z: p.z, self: true }];
+    if (def.shadows) for (const sh of this.shadows) if (sh.pid === this.cur.pid) { from.push(sh); sh.throwT = 0.16; sh.cut = n; } // (over before the second stroke, so it plays its own)
+    for (const f of from) {
+      const fa = f.self ? ta : seek && !seek.dead ? dAtan2(seek.z - f.z, seek.x - f.x) : ta;
+      if (!f.self) f.facing = fa;
+      const cs = dCos(fa), sn = dSin(fa);
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn') continue;
+        const rx = e.x - f.x, rz = e.z - f.z;
+        const along = rx * cs + rz * sn;
+        if (along < -e.radius || along > range + e.radius) continue;
+        if (Math.abs(rz * cs - rx * sn) > def.width / 2 + e.radius) continue;
+        this.applyHit2(e, f.self ? dmg : dmg * 0.6, slot, def, e.x, e.z);
+      }
+      this.emit('cast', { slot, fx: n === 2 ? 'umbralcut2' : def.fx, x: f.x, z: f.z, dir: fa, range, width: def.width, echo: !f.self || undefined, shade: !f.self ? f.id : undefined });
+    }
+  },
+
   castKit2(def, slot, x, z, c) {
     const p = this.player;
     const m = this.mods;
@@ -738,44 +761,32 @@ export const formMethods = {
     }
     switch (def.type) {
       case 'umbralcut': {
-        // (1.23) one straight cut toward the enemy nearest the cursor; every shadow of yours cuts at it too
+        // (1.23) cuts toward the enemy nearest the cursor, and every shadow of yours cuts at it too; (1.24) two of them,
+        // a clockwise stroke and an anticlockwise one back, each half the blow
         const seek = def.seek ? this.enemyNear(x, z, def.seek, range + 2) : null;
         const ta = seek ? dAtan2(seek.z - p.z, seek.x - p.x) : a;
         p.facing = ta;
-        p.castLock = 0.14;
-        const from = [{ x: p.x, z: p.z, self: true }];
-        if (def.shadows) for (const sh of this.shadows) if (sh.pid === this.cur.pid) { from.push(sh); sh.throwT = 0.3; sh.cut = true; }
-        for (const f of from) {
-          const fa = f.self ? ta : seek ? dAtan2(seek.z - f.z, seek.x - f.x) : ta;
-          if (!f.self) f.facing = fa;
-          const cs = dCos(fa), sn = dSin(fa);
-          for (const e of this.enemies) {
-            if (e.dead || e.state === 'spawn') continue;
-            const rx = e.x - f.x, rz = e.z - f.z;
-            const along = rx * cs + rz * sn;
-            if (along < -e.radius || along > range + e.radius) continue;
-            if (Math.abs(rz * cs - rx * sn) > def.width / 2 + e.radius) continue;
-            this.applyHit2(e, f.self ? dmg : dmg * 0.6, slot, def, e.x, e.z);
-          }
-          this.emit('cast', { slot, fx: def.fx, x: f.x, z: f.z, dir: fa, range, width: def.width, echo: !f.self || undefined, shade: !f.self ? f.id : undefined });
-        }
+        p.castLock = 0.3;
+        this.umbralCut(def, slot, dmg * 0.5, ta, seek ? seek.id : null, 1);
+        this.delayed.push({ t: 0.2, kind: 'umbral2', pid: this.cur.pid, slot, dmg: dmg * 0.5, a: ta, seek: seek ? seek.id : null });
         return true;
       }
       case 'umbralshadows': {
-        // (1.23) a shadow behind each of the nearest enemies, facing it (not to be traded places with)
-        const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= range + e.radius)
-          .sort((u, v) => dist(u.x, u.z, p.x, p.z) - dist(v.x, v.z, p.x, p.z)).slice(0, def.count);
+        // (1.24) three shadows round the one enemy nearest the cursor: behind it (from you) and a third of a turn each
+        // side, all facing it, so every cut comes at it from three sides
+        const t = this.enemyNear(x, z, def.seek || 8, range) || this.enemyNear(p.x, p.z, range, range);
         p.castLock = 0.12;
-        if (!near.length) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        const ea = dAtan2(t.z - p.z, t.x - p.x), r = t.radius + def.behind;
         const pts = [];
-        near.forEach((e, i) => {
-          const ea = dAtan2(e.z - p.z, e.x - p.x);
-          const at = this.clampToArena(e.x + dCos(ea) * (e.radius + def.behind), e.z + dSin(ea) * (e.radius + def.behind), 0.5);
-          this.addShadow(`umbral${i}`, at.x, at.z, dAtan2(e.z - at.z, e.x - at.x));
+        for (let i = 0; i < def.count; i++) {
+          const ga = ea + (i === 0 ? 0 : i === 1 ? 2.1 : -2.1);
+          const at = this.clampToArena(t.x + dCos(ga) * r, t.z + dSin(ga) * r, 0.5);
+          this.addShadow(`umbral${i}`, at.x, at.z, dAtan2(t.z - at.z, t.x - at.x));
           const sh = this.shadows[this.shadows.length - 1];
           sh.umbral = true;
           pts.push([Math.round(at.x * 10) / 10, Math.round(at.z * 10) / 10]);
-        });
+        }
         this.emit('cast', { slot, fx: def.fx, x: p.x, z: p.z, pts, noMove: true });
         return true;
       }
@@ -1321,9 +1332,12 @@ export const formMethods = {
    * comes out at its end.
    */
   whiteoutLine(t, W, lastId, lastA) {
-    let best = null;
+    // (1.24) any way through it at random, unless some ways cut more enemies (then one of those, at random): never the
+    // same two angles taking turns. The 16 ways turn by a random amount each cut.
+    let best = null, ties = [];
+    const turn = this.rng() * (TAU / 16);
     for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * TAU + (t.id % 7) * 0.11;
+      const a = (i / 16) * TAU + turn;
       if (t.id === lastId && lastA != null && angGap(a, lastA) < Math.PI / 2) continue;
       const c = dCos(a), sn = dSin(a);
       const sx = t.x - c * W.len * W.lead, sz = t.z - sn * W.len * W.lead;
@@ -1336,9 +1350,9 @@ export const formMethods = {
         if (Math.abs(rz * c - rx * sn) > W.width / 2 + e.radius) continue;
         n += e.def.boss ? 3 : 1;
       }
-      if (!best || n > best.n) best = { a, sx, sz, n };
+      if (!best || n > best.n) { best = { a, sx, sz, n }; ties = [best]; } else if (n === best.n) ties.push({ a, sx, sz, n });
     }
-    return best;
+    return ties.length ? ties[Math.floor(this.rng() * ties.length) % ties.length] : best;
   },
   stepWhiteout(dt) {
     const p = this.player;
@@ -1439,6 +1453,15 @@ export function runDelayed2(w, d) {
   if (typeof d.kind === 'string' && d.kind.startsWith('job')) return w.runJobDelayed(d); // (1.24) Job Advancement's
   if (d.kind === 'formEnd') {
     if (p.form) w.leaveForm('finale');
+    return true;
+  }
+  if (d.kind === 'umbral2') {
+    // (1.24) Shadow Cut's second stroke, back the other way
+    const def = w.kit[d.slot];
+    if (def && def.type === 'umbralcut' && !p.dead) {
+      p.facing = d.a;
+      w.umbralCut(def, d.slot, d.dmg, d.a, d.seek, 2);
+    }
     return true;
   }
   if (d.kind === 'arc2') {

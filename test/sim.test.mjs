@@ -1337,23 +1337,28 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       p2.x = p2.px = 0; p2.z = p2.pz = 0;
       w2.shadows = [];
       w2.events.length = 0;
-      p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.25);
+      p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45);
       const cut1 = m1.maxHp - m1.hp;
       check('Umbral (1.23): Shadow Cut cuts straight ahead, along its line and no further, not to the side', cut1 > 0 && far.hp === far.maxHp && side.hp === side.maxHp && m2.hp === m2.maxHp && w2.kit.q.name === 'Shadow Cut');
-      p2.cd.w = 0; cast(w2, 'w', 0, 0); run(w2, 0.25);
+      p2.cd.w = 0; cast(w2, 'w', 5, 0.5); run(w2, 0.45);
       const mine = w2.shadows.filter((x) => x.pid === w2.cur.pid && x.umbral);
-      const behind = mine.every((sh) => [m1, m2, m3, side].some((o) => Math.hypot(o.x - sh.x, o.z - sh.z) < 2.6 && Math.hypot(sh.x, sh.z) > Math.hypot(o.x, o.z)));
-      check('Umbral (1.23): Gathering Dark calls three shadows, each just behind one of the nearest enemies, and none can be traded places with', mine.length === 3 && behind && !mine.some((sh) => sh.swappable), `${mine.length}`);
+      // (1.24) round the one enemy nearest the cursor, from three sides (the cast above was at 0,0: m1 at 5,0.5 is nearest)
+      const round = mine.every((sh) => Math.hypot(m1.x - sh.x, m1.z - sh.z) < 2.8);
+      const angles = mine.map((sh) => Math.atan2(sh.z - m1.z, sh.x - m1.x)).sort((u, v) => u - v);
+      const spread = angles.length === 3 && angles[1] - angles[0] > 1.5 && angles[2] - angles[1] > 1.5;
+      check('Umbral (1.24): Gathering Dark calls three shadows round the enemy nearest the cursor, from three sides, and none can be traded places with', mine.length === 3 && round && spread && !mine.some((sh) => sh.swappable), `${mine.length}`);
       const was = m1.hp;
-      p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.25);
+      p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45);
       check('Umbral (1.23): and the shadows cut with you (more than your cut alone)', was - m1.hp > cut1 * 1.05, `${Math.round(was - m1.hp)} vs ${Math.round(cut1)}`);
       w2.shadows = [];
-      p2.cd.e = 0; cast(w2, 'e', -6, 0); run(w2, 0.25);
+      p2.x = p2.px = 0; p2.z = p2.pz = 0; p2.moveTarget = null;
+      p2.cd.e = 0; cast(w2, 'e', -6, 0); run(w2, 0.05);
       const bx = `${p2.x.toFixed(1)},${p2.z.toFixed(1)} ${w2.kit.e.name}`;
       const blinked = p2.x < -3 && !p2.dash;
+      run(w2, 0.4);
       p2.x = p2.px = 0; p2.z = p2.pz = 0;
       // (each cut measured without its crit, if it crits)
-      const cutOf = () => { w2.events.length = 0; p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.25); return w2.events.filter((ev) => ev.type === 'damage' && ev.id === m1.id).reduce((a, ev) => a + ev.amount / (ev.crit ? w2.critMultiplier(0) : 1), 0); };
+      const cutOf = () => { w2.events.length = 0; p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45); return w2.events.filter((ev) => ev.type === 'damage' && ev.id === m1.id).reduce((a, ev) => a + ev.amount / (ev.crit ? w2.critMultiplier(0) : 1), 0); };
       const strong = cutOf();
       const plain = cutOf();
       check('Umbral (1.23): Umbral Blink is there at once, and the next skill (only the next) deals 100% more', blinked && strong > plain * 1.7 && strong < plain * 2.4, `${Math.round(strong)} vs ${Math.round(plain)}, at ${bx}`);
@@ -1719,6 +1724,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       let far = 0;
       for (let i = 0; i < 60 * 7 && (p.form || p.whiteout); i++) { w.step(CONFIG.TICK); far = Math.max(far, Math.hypot(p.x, p.z)); }
       const struckFar = trail.filter((o) => Math.hypot(o.x, o.z) > 40 && o.hp < o.maxHp).length;
+      const angs = w.events.filter((ev) => ev.type === 'whiteoutCut').map((ev) => Math.round(((ev.dir % 6.2832) + 6.2832) % 6.2832 * 10));
+      check('Whiteout (1.24): its cuts come from all round at random, not the same two angles in turn', new Set(angs).size >= Math.min(6, angs.length - 1), `${angs.length} cuts, ${new Set(angs).size} angles`);
       check('Whiteout (1.23): it stays near where it began (the enemy she was on is cut, the far trail is not), and she comes back there', mine.hp < mine.maxHp && struckFar === 0 && far < 45 && Math.hypot(p.x, p.z) < 2, `far ${far.toFixed(1)}, back at ${Math.hypot(p.x, p.z).toFixed(1)}, ${struckFar} far struck`);
     }
   }

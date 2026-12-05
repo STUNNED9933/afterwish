@@ -35,6 +35,16 @@ const HOP = {
  * the same way: these are the little somethings it does standing a while (clip, seconds, weapon put away meanwhile).
  * A model can still set its own (fidgets), as the Reaper's and the Frostblade's do.
  */
+/**
+ * (1.24) Two cuts, one each way (the Reaper's Reaping Arc, the Umbral's Shadow Cut): ual_SlashB sweeps the hand from
+ * his left across the front to his right (clockwise, seen from above), ual_SlashA back from right to left
+ * (anticlockwise). Traced from the clips (the right hand's angle round the hips: SlashB -104° to 52°, SlashA 123° to
+ * -67°, both struck between 0.20 and 0.27 s of clip time). The first is quick, done in time for the second 0.2 s on.
+ */
+const TWO_CUTS = (a, b) => ({
+  [a]: { clip: 'ual_SlashB', keys: [[0, 0.12], [0.05, 0.2], [0.11, 0.27], [0.19, 0.31]], slash: [0.02, 0.13], fade: 0.08 },
+  [b]: { clip: 'ual_SlashA', keys: [[0, 0.13], [0.05, 0.2], [0.11, 0.27], [0.4, 0.43]], stop: [0.11, 0.04], slash: [0.03, 0.14], fade: 0.25 },
+});
 const SWORD = { clip: 'idl_Sword_Idle', t: 3.4 }, YES = { clip: 'idl_Yes', t: 2.4 };
 const SPELL = { clip: 'idl_Spell_Simple_Idle_Loop', t: 3.6 }, HIP = { clip: 'idle', t: 5 }; // HIP: the Archer's own weight-on-one-leg stance
 // (1.23) the folded arms are gone from the heroes: on our bodies the forearms sank into the chest
@@ -207,11 +217,11 @@ export const RIGGED = {
   get hero_form_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/form_bulwark.glb', weaponLook: 'immortal' }; },
   get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter.glb' }; },
   get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner.glb' }; },
-  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v3.glb', gender: 'm', run: 'rog_run', death: 'rog_death', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
+  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v3.glb', gender: 'm', run: 'rog_run', death: 'rog_death', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }], moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('reap1', 'reap2') } }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
   // (1.23) the Umbral: a hooded shadow ninja with a katana, on the sword's clips (one blade, as the Reaper holds his
   // scythe); Shadow Cut is a quick straight lunge (form_shadowdancer_v3, the creature of ink, is in the archive)
   get hero_form_shadowdancer() { return { ...RIGGED.hero_warrior, url: 'models/form_shadowdancer_v4.glb', gender: 'm', run: 'rog_run', death: 'rog_death', weaponLook: 'katana', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }],
-    moves: { ...RIGGED.hero_warrior.moves, umbralcut: { clip: 'ual_Lunge', keys: [[0, 0.1], [0.1, 0.3], [0.17, 0.44], [0.42, 0.95]], slash: [0.04, 0.2], fade: 0.2 } } }; },
+    moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('umbralcut', 'umbralcut2') } }; },
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
   // (1.21.3) her clips are the mage's (her run is mag_run: with the warrior's 'run', missing, she slid along unmoving)
   get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder_v2.glb', weaponLook: 'icesword', run: 'mag_run', death: 'mag_death', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
@@ -333,7 +343,7 @@ export const WEAPON_MODELS = {
   warrior_beraxe: { url: 'models/w_beraxe.glb', tip: [-0.007, 0.568, -0.078], butt: [0.017, -0.488, 0.157], grip: 0.16, length: 1.05, side: [-0.005, 0.217, 0.976] },
   warrior_bulsword: { url: 'models/w_bulsword.glb', tip: [-0.498, 0.005, -0.257], butt: [0.499, -0.015, 0.218], grip: 0.13, length: 1.25, side: [-0.429, 0.037, 0.903] },
   rogue_asdagger: { url: 'models/w_asdagger.glb', tip: [0.345, -0.083, 0.436], butt: [-0.253, 0.489, -0.289], grip: 0.22, length: 0.62, side: [0.265, 0.851, 0.453] }, // (1.20.1) tip and butt were swapped: he held it by the blade
-  rogue_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.05, side: [0.078, 0.992, 0.095] }, // (1.23) the Shadowdancer's, after his bossing form
+  rogue_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.7, side: [0.078, 0.992, 0.095] }, // (1.23) the Shadowdancer's, after his bossing form
   rogue_kunai: { url: 'models/w_kunai.glb', tip: [-0.118, 0.468, -0.532], butt: [0.122, -0.472, 0.473], grip: 0.2, length: 0.55, side: [-0.378, 0.629, 0.679] },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };

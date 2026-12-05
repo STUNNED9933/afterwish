@@ -91,10 +91,10 @@ export function skillFx(r, ev, world, an, fx) {
         rime3: [0xffffff, 0x7ad0ff, 0.9, 0.3], wingbeat: [0xffd060, 0xff3a08, 0.9, 0.42], arc: [c1, c2, 0.5, 0.3],
         aegis1: [0xfff4c8, 0xffb83a, 0.55, 0.26], aegis2: [0xffffff, 0xffd36a, 0.7, 0.24], aegis3: [0xffffff, 0xffc23a, 1.1, 0.34], // (1.16) Dawnbreaker
       }[fx];
-      swing(0.2, fx === 'wingbeat' ? 'orb' : 'cone');
-      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: look[0], color2: look[1], dur: look[3], width: look[2], flip: fx === 'rime2' ? true : fx === 'rime1' ? false : (r.swingFlip = !r.swingFlip), tilt: fx === 'rime2' ? 0.4 : 0 });
+      swing(0.2, fx === 'wingbeat' ? 'orb' : fx === 'reap' ? 'reap1' : 'cone'); // (1.24) the Reaper's first cut, clockwise
+      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: look[0], color2: look[1], dur: look[3], width: look[2], flip: fx === 'rime2' ? true : fx === 'rime1' || fx === 'reap' ? false : (r.swingFlip = !r.swingFlip), tilt: fx === 'rime2' ? 0.4 : 0 });
       if (fx === 'reap') {
-        V.arc({ x, z, y: 1.05, dir: ev.dir, range: ev.range * 0.82, angle: ev.angle * 0.9, color: 0xff3a6a, color2: 0x200010, dur: 0.42, width: 0.25 });
+        V.arc({ x, z, y: 1.05, dir: ev.dir, range: ev.range * 0.82, angle: ev.angle * 0.9, color: 0xff3a6a, color2: 0x200010, dur: 0.42, width: 0.25, flip: false });
         V.emit({ x, y: 1, z, n: 22, frame: F.WISP, color: 0xb070ff, size: 0.6, life: 0.6, speed: 8, up: 1, stretch: 1.2, drag: 2 });
         shake(0.35);
       } else if (fx === 'zero') {
@@ -391,11 +391,16 @@ export function skillFx(r, ev, world, an, fx) {
     case 'kunaistorm':
       swing(0.12, 'kunai');
       return true;
-    case 'umbralcut': {
-      // (1.23) Shadow Cut: one straight stroke of black and crimson, from you (or a shadow) out to its reach
-      if (!ev.echo) swing(0.16, 'umbralcut');
+    case 'umbralcut':
+    case 'umbralcut2': {
+      // (1.23) Shadow Cut: a stroke of black and crimson, from you (or a shadow) out to its reach; (1.24) two of them, a
+      // clockwise cut and one back the other way, each with its crescent
+      const two = fx === 'umbralcut2';
+      if (!ev.echo) swing(0.16, two ? 'umbralcut2' : 'umbralcut');
+      V.arc({ x, z, dir: ev.dir, range: Math.min(ev.range, 6), angle: 2.8, color: 0xff5a6a, color2: 0x1a0410, dur: 0.3, width: 0.5, flip: two });
+      V.arc({ x, z, y: 1.15, dir: ev.dir, range: Math.min(ev.range, 6) * 0.8, angle: 2.4, color: 0xffd0d8, color2: 0x3a0818, dur: 0.24, width: 0.18, flip: two, tilt: two ? -0.35 : 0.35 });
       const ex = x + Math.cos(ev.dir) * ev.range, ez = z + Math.sin(ev.dir) * ev.range;
-      const rb = V.ribbon({ n: 10, width: (ev.width || 2) * 0.32, color: 0xff3a4a, color2: 0x1a0410, alpha: ev.echo ? 0.9 : 1.6 });
+      const rb = V.ribbon({ n: 10, width: (ev.width || 2) * 0.45, color: 0xff3a4a, color2: 0x1a0410, alpha: ev.echo ? 0.9 : 1.6 }); // (1.24) as wide as it cuts
       let t = 0;
       V.items.push({ update: (dt) => {
         t += dt;
@@ -460,7 +465,8 @@ export function skillFx(r, ev, world, an, fx) {
       return true;
     }
     case 'reapBack':
-      // (1.16.10) Reaping Arc's second cut, back the other way
+      // (1.16.10) Reaping Arc's second cut, back the other way (1.24: anticlockwise, with its own stroke)
+      swing(0.2, 'reap2');
       V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: 0xd080ff, color2: 0x5a0020, dur: 0.36, width: 0.6, flip: true });
       V.arc({ x, z, y: 1.05, dir: ev.dir, range: ev.range * 0.82, angle: ev.angle * 0.9, color: 0xff3a6a, color2: 0x200010, dur: 0.4, width: 0.25, flip: true });
       shake(0.3);

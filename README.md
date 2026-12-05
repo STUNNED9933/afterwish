@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Two-way cuts and a wider Whiteout (1.24.1)
+
+- **Reaper's Q** is now two separate slashes: a clockwise cut, then an anticlockwise one a fifth of a
+  second later. Its damage is unchanged, split across the two.
+- **Umbral's Shadow Cut (Q)** works the same way, with a clockwise stroke and then an anticlockwise
+  one. Each shadow repeats both. The line is longer (13 instead of 9) and wider (4.2 instead of 2.4).
+  The Umbral's katana is also much longer (1.7 instead of 1.05).
+- **Gathering Dark (W)** now surrounds a single enemy, the one nearest your cursor. The three shadows
+  stand round it at three different angles instead of splitting up across the nearest enemies.
+- **Whiteout** no longer swaps between the same two angles. Every cut takes a random way through its
+  target. The only exception is when some angles would also cut other enemies, and then it picks one
+  of those at random.
+
 ### Job Advancement (1.24)
 
 - **Wishborne stops at 1000.** EXP earned at the cap is banked, not lost. A hero already past 1000 keeps every level.

@@ -6006,7 +6006,7 @@ export class Renderer {
         const throwing = s.throwT > 0;
         const start = throwing && !v.wasThrowing;
         v.wasThrowing = throwing;
-        v.rig.update(dt, { moving: false, move: start ? (s.cut ? 'umbralcut' : 'kunai') : null, moveDur: 0 }); // (1.23) or the Umbral's cut
+        v.rig.update(dt, { moving: false, move: start ? (s.cut ? (s.cut === 2 ? 'umbralcut2' : 'umbralcut') : 'kunai') : null, moveDur: 0 }); // (1.23) or the Umbral's cut (1.24: two, one each way)
       } else g.position.y = s.throwT > 0 ? 0.15 : 0;
       const fade = Math.min(1, s.t / 0.8);
       v.mat.opacity = (0.55 + 0.12 * Math.sin(this.time * 5)) * fade;

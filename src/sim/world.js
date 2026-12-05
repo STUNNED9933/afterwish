@@ -217,6 +217,14 @@ const GLASS_CHEST = { chance: 0.5, harder: 1.35, glass: [3, 5], seal: 0.25 };
 /** (1.15) Where the Wishkeep's training dummy stands: (1.16.2) out past the plaza, away from the people, the roads and the Unmade's ways in. */
 const DUMMY_AT = { x: 22.5, z: 13 };
 
+/** (1.27) How much faster than the levels alone the road's ordinary enemies grow: { hp, dmg } multipliers (CONFIG.MOB_GROWTH). */
+export function mobGrowth(level) {
+  const G = CONFIG.MOB_GROWTH;
+  const x = Math.max(0, Math.min(1, (level - G.from) / (G.to - G.from)));
+  const c = x > 0 ? dExp(G.pow * dLog2(x) * Math.LN2) : 0; // x^pow, with the sim's own maths (the same on every browser)
+  return { hp: 1 + G.hp * c, dmg: 1 + G.dmg * c };
+}
+
 export class World {
   /**
    * @param {object} opts
@@ -6003,7 +6011,7 @@ export class World {
     // A streak (tier II and up) means more; a boss you have outgrown, less (bossFalloff).
     const run = T.n >= 2 ? 1 + (p.streak || 0) * CONFIG.STREAK_LOOT : 1;
     const streak = run * (e.lootMult || 1); // (0.65) the Deep and Caelum pay their own share
-    const pile = hoard ? Math.max(1, Math.round(hoard.items * fall * run * Math.min(1.5, e.lootMult || 1) * (e.bars ? CAELUM.bossLoot.items : 1))) : 0; // (0.71.1) twice the pile from a Granted
+    const pile = hoard ? Math.max(1, Math.round(hoard.items * fall * run * Math.min(1.5, e.lootMult || 1) * (e.bars ? CAELUM.bossLoot.items : 1) * (e.roadBoss ? CONFIG.ROAD_BOSS_LOOT.items : 1))) : 0; // (1.27) a road boss's longer fight: half as many again // (0.71.1) twice the pile from a Granted
     let count = this.trial ? 0 : (hoard ? pile : def.boss ? 2 : this.rng() < Math.min(1, def.drop * T.loot * streak * this.treasureSense()) ? 1 : 0) + (e.elite ? 1 : 0); // the Weekly Echo drops no gear
     if (!this.trial && this.mode === 'explore') {
       // Exploration surprises (0.29): more and better from Rares, the Wishthief and Remnants, and set pieces.
@@ -6039,7 +6047,7 @@ export class World {
       if (hoard) {
         // The first item is the prize: guaranteed top rarity on your first kill, good odds after.
         if (i === 0) opts = e.firstKill ? { minRarity: hoard.first, weights: RARITY_ONLY(hoard.first), cls: this.cls } : { weights: e.bars ? CAELUM.bossLoot.top : hoardTop(hoard.top, this.depthNow() || T.n, this.worldTier() === NIGHTMARE_TIER), cls: this.cls }; // (0.66) better each world; (0.71.1) a Granted's best
-        else opts = { minRarity: hoard.min + (i <= hoard.better ? 1 : 0), cls: this.cls };
+        else opts = { minRarity: hoard.min + (i <= hoard.better + (e.roadBoss ? CONFIG.ROAD_BOSS_LOOT.better : 0) ? 1 : 0), cls: this.cls }; // (1.27) and one more of them a step better
       }
       let item = rollItem(this.rng, ilvl, opts);
       const luck = 0.04 * perkRank(p.rebirth, 'luck');
@@ -7034,6 +7042,11 @@ export class World {
       }
     }
     e.maxHp = e.hp = Math.round(e.maxHp * hp);
+    if (e.roadBoss) {
+      // (1.27) a road boss: never more than about a minute's fight for a hero in the stage's expected gear
+      const cap = this.roadBossCap(e.level) * (e.remnant ? CONFIG.ROAD_BOSS_CAP.remnant : 1);
+      if (e.maxHp > cap) e.maxHp = e.hp = Math.round(cap);
+    }
     e.dmgMult *= dmg;
     if (LM) { e.campHp = hp; e.campDmg = dmg; } // (1.8.6) so what it calls to its side in Lacuna is a real threat too
     if (!e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial && !LM) {
@@ -12361,19 +12374,30 @@ export class World {
     return Math.max(1, Math.round(this.player.level * 0.9 - 1 + this.wave.n * 0.35));
   }
 
+  /** (1.27) The most health a road boss may have here: what the stage's expected gear deals in ROAD_BOSS_CAP.secs. */
+  roadBossCap(level) {
+    const C = CONFIG.ROAD_BOSS_CAP, t = this.worldTier();
+    if (t >= 2) return C.tiers[Math.min(t, C.tiers.length - 1)] * C.secs;
+    const L = C.tier1;
+    let i = L.findIndex(([lv]) => lv >= level);
+    if (i <= 0) return (i === 0 ? L[0][1] : L[L.length - 1][1]) * C.secs;
+    const [l0, d0] = L[i - 1], [l1, d1] = L[i];
+    return d0 * dExp(((level - l0) / (l1 - l0)) * dLog2(d1 / d0) * Math.LN2) * C.secs; // (log-linear between the levels, with the sim's own maths)
+  }
+
   /** (1.25) A road boss on World Tier I, in its own map: how much its health is multiplied by so it has CONFIG.ROAD_BOSS
    *  times the health of the map's ordinary enemies at its level (their mix as the map has them, with the road's own
    *  MOB_14 boost). 0 anywhere else (a higher tier, a rift, the Deep, another map). */
   roadBossHp(type, level) {
     const R = CONFIG.ROAD_BOSS[type];
     const M = R && this.map && MAPS[this.map.id];
-    if (!M || M.boss !== type || !M.roster || this.map.id === 'rift' || this.worldTier() >= 2 || this.depthNow()) return 0;
+    if (!M || M.boss !== type || !M.roster || this.map.id === 'rift' || this.worldTier() >= NIGHTMARE_TIER || this.depthNow()) return 0; // (1.27: every tier below the Nightmare)
     let n = 0, hp = 0;
     for (const [t, c] of Object.entries(M.roster)) if (ENEMIES[t] && !ENEMIES[t].boss) { n += c; hp += c * ENEMIES[t].hp; }
     if (!n) return 0;
     let k = 1;
     for (const [lv, m] of CONFIG.MOB_14.hp) if (level >= lv) k = m;
-    return (R * (hp / n) * k) / ENEMIES[type].hp;
+    return (R * (hp / n) * k * mobGrowth(level).hp) / ENEMIES[type].hp;
   }
 
   /** @param at  exploration only: the camp { x, z, level } this enemy belongs to */
@@ -12393,7 +12417,7 @@ export class World {
       // with more health below the Nightmare tier (the Nightmare sets its own from the hero's damage) and a little more
       // bite everywhere (so the Nightmare is still five times tier V)
       const road = this.roadBossHp(type, level);
-      if (road) scale.hp *= road;
+      if (road) { scale.hp *= road; scale.road = true; }
       else if (this.worldTier() < NIGHTMARE_TIER) scale.hp *= CONFIG.BOSS_14.hp;
       scale.dmg *= CONFIG.BOSS_14.dmg;
     }
@@ -12403,6 +12427,12 @@ export class World {
       let k = 1;
       for (const [lv, m] of CONFIG.MOB_14.hp) if (level >= lv) k = m;
       scale.hp *= k;
+      if (!(this.map && MAPS[this.map.id] && MAPS[this.map.id].deep)) {
+        // (1.27) steeper with the levels (not in the Deep, built on its own Ember)
+        const gr = mobGrowth(level);
+        scale.hp *= gr.hp;
+        scale.dmg *= gr.dmg;
+      }
     }
     if (!at) {
       // Arena: later waves hit harder and last longer whatever the level, and pay less EXP.
@@ -12440,6 +12470,7 @@ export class World {
       radius: def.radius,
       hp: Math.round(def.hp * scale.hp),
       maxHp: Math.round(def.hp * scale.hp),
+      roadBoss: !!scale.road, // (1.27) a road boss: its health capped (spawnCamp), its pile bigger (dropLoot)
       dmgMult: scale.dmg,
       expValue: def.exp * scale.exp * (at && def.boss ? CONFIG.BOSS_EXP : 1),
       chaseT: 0, // how long it has been chasing without getting an attack off

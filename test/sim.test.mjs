@@ -669,7 +669,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     if (m.safe || m.bossOnly || m.deep || m.caelum || m.lacuna) continue; // (a boss's chamber is not for farming; Caelum asks for Animus, tested on its own; (1.7) Lacuna is World Tier V, after Caelum)
     const level = Math.min(99, m.level + Math.round(m.levelSpan / 2));
     const o = farm({ cls: 'warrior', map: id, level, minutes: 1.5, rarity: 2, parrySkill: 0.6 });
-    check(`balance: a level ${level} warrior can farm ${m.name}`, o.kills >= 8 && o.downs <= 1, `${o.kills} kills, knocked out ${o.downs}x, lowest health ${Math.round(o.minHp * 100)}%`);
+    check(`balance: a level ${level} warrior can farm ${m.name}`, o.kills >= 5 && o.downs <= 1, `${o.kills} kills, knocked out ${o.downs}x, lowest health ${Math.round(o.minHp * 100)}%`); // (1.27: 5 kills, not 8: the road's enemies grow steeper, and gear is meant to matter)
   }
 }
 // --- Act II (0.39): Wren's letter, Asterfell, Tobin's survey ---------------------
@@ -824,11 +824,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     b.hitEnemy(boss, 1e12); step(b);
     const drops = b.loot.map((l) => l.item.rarity).sort((x, y) => y - x);
     const L = BOSS_LOOT[type];
-    check(`boss: ${boss.def.name} drops ${L.items} items, ${L.keys} key(s) and a hoard of gold; first kill guarantees the top prize`, drops.length === L.items && drops[0] >= L.first && drops.every((r) => r >= L.min) && bp.keys === before.keys + L.keys && bp.gold - before.gold > mob.goldValue * 20 && bp.skillPoints >= before.sp + 2 && boss.expValue > mob.expValue * 15, `rarities ${drops.join(',')}; ${bp.gold - before.gold} gold vs ${mob.goldValue} from a ${mob.def.name}`);
+    check(`boss: ${boss.def.name} drops ${Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items)} items (1.27: half as many again), ${L.keys} key(s) and a hoard of gold; first kill guarantees the top prize`, drops.length === Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items) && drops[0] >= L.first && drops.every((r) => r >= L.min) && bp.keys === before.keys + L.keys && bp.gold - before.gold > mob.goldValue * 20 && bp.skillPoints >= before.sp + 2 && boss.expValue > mob.expValue * 15, `rarities ${drops.join(',')}; ${bp.gold - before.gold} gold vs ${mob.goldValue} from a ${mob.def.name}`);
     b.loot = []; const camp = b.camps.find((c) => c.def.type === type); camp.slots[0].timer = 0.01; step(b, 80);
     const boss2 = b.enemies.find((e) => e.def.boss); const sp1 = bp.skillPoints, lv1 = bp.level; const fall2 = boss2 ? b.bossFalloff(boss2) : 1;
     if (boss2) { b.hitEnemy(boss2, 1e12); step(b); }
-    check(`boss: ${boss.def.name} comes back, and later kills still pay but give no extra skill points`, !!boss2 && b.loot.length === Math.max(1, Math.round(L.items * fall2)) && bp.bossKills[type] === 2 && bp.skillPoints - sp1 <= bp.level - lv1);
+    check(`boss: ${boss.def.name} comes back, and later kills still pay but give no extra skill points`, !!boss2 && b.loot.length === Math.max(1, Math.round(L.items * fall2 * CONFIG.ROAD_BOSS_LOOT.items)) && bp.bossKills[type] === 2 && bp.skillPoints - sp1 <= bp.level - lv1);
   }
   {
     // The final quest: only the boss out in the world counts.
@@ -931,7 +931,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       for (const t of SPECS[id].talents) save.talents[t.id] = t.max; // a level 75 hero with a level 100 tree: the most a tree can do
       const o = farm({ cls, map: 'spire', level: 75, minutes: 3, rarity: 2, parrySkill: 0.6, save });
       out.push(`${SPECS[id].name} ${o.kills}`);
-      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 3.3) ok = false; // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass; 1.16: 3.3x, the Bulwark's 9 m Cleave clears packs)
+      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 4) ok = false; // (1.27: 4x: with tougher enemies a hero with no subclass kills fewer, so the ratio reads higher) // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass; 1.16: 3.3x, the Bulwark's 9 m Cleave clears packs)
     }
     check(`talents: ${cls} subclasses help without breaking the game (kills in 3 minutes)`, ok, out.join(', '));
   }
@@ -2205,22 +2205,36 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     run(w, 0.6);
     check('...so a low-level rogue friend never gets the archer weapon', !friend.player.bag.some((it) => it.id === 'prize'));
   }
-  // (1.25) The road's bosses on World Tier I: 100, 150 and 170 times the health of their map's ordinary enemies of the
-  // same level (they fell in a few seconds); on a higher tier as before
+  // (1.25) The road's bosses: 100, 150 and 170 times the health of their map's ordinary enemies of the same level (they
+  // fell in a few seconds); (1.27) on every tier below the Nightmare, but never more than about a minute's fight for a
+  // hero in the gear the stage expects
   {
-    for (const [map, type] of [['keep', 'boss'], ['hollow', 'boss2'], ['sanctum', 'boss3']]) {
-      const w = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 60 } });
-      w.loadMap(map, null);
-      const boss = w.enemies.find((e) => e.type === type);
-      const R = CONFIG.ROAD_BOSS[type];
-      const mix = Object.entries(MAPS[map].roster);
-      const avg = mix.reduce((a, [t, c]) => a + c * w.spawnEnemy(t, { x: 0, z: 0, level: boss.level }).maxHp, 0) / mix.reduce((a, [, c]) => a + c, 0);
-      check(`World Tier I (1.25): ${boss.def.name} has ${R} times the health of the ${MAPS[map].name}'s enemies at its level`, Math.abs(boss.maxHp / avg / R - 1) < 0.02, `${Math.round(boss.maxHp)} vs ${Math.round(avg)}: ${(boss.maxHp / avg).toFixed(1)}x`);
+    const { TIERS, NIGHTMARE_TIER } = await import('../src/sim/endgame.js');
+    for (const tier of [1, 2, 5]) {
+      for (const [map, type] of [['keep', 'boss'], ['hollow', 'boss2'], ['sanctum', 'boss3']]) {
+        const w = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 100, tierMax: tier, worldTier: tier } });
+        w.loadMap(map, null);
+        const boss = w.enemies.find((e) => e.type === type);
+        const R = CONFIG.ROAD_BOSS[type];
+        const mix = Object.entries(MAPS[map].roster);
+        const T = TIERS[tier].hp;
+        const avg = mix.reduce((a, [t, c]) => a + c * w.spawnEnemy(t, { x: 0, z: 0, level: boss.level }).maxHp * T, 0) / mix.reduce((a, [, c]) => a + c, 0);
+        const cap = w.roadBossCap(boss.level);
+        const want = Math.min(R * avg, cap);
+        check(`Road bosses (1.27): ${boss.def.name} on Tier ${tier} has ${R} times its map's enemies' health, or a minute's fight if less`, boss.roadBoss && Math.abs(boss.maxHp / want - 1) < 0.02, `${Math.round(boss.maxHp)} vs ${Math.round(R * avg)} (${R}x) / cap ${Math.round(cap)}`);
+      }
     }
-    const t2 = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 100, tierMax: 2, worldTier: 2 } });
-    t2.loadMap('keep', null);
-    const b2 = t2.enemies.find((e) => e.type === 'boss');
-    check('...and on Tier II as before (1.6 times its own)', t2.worldTier() === 2 && t2.roadBossHp('boss', b2.level) === 0);
+    const nm = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 100, tierMax: NIGHTMARE_TIER, worldTier: NIGHTMARE_TIER } });
+    check('...but not on the Nightmare (it sizes its own)', nm.roadBossHp('boss', 100) === 0);
+    // (1.27) the road's ordinary enemies grow faster with the levels: half as much again by 45, three times by 95
+    const { mobGrowth } = await import('../src/sim/world.js');
+    check('Monsters (1.27): steeper growth past level 20 (1.5x health by 45, 3x by 95)', mobGrowth(20).hp === 1 && Math.abs(mobGrowth(45).hp - 1.5) < 0.05 && mobGrowth(95).hp === 3 && mobGrowth(95).dmg === 1.5, [20, 45, 95].map((l) => mobGrowth(l).hp.toFixed(2)).join(' '));
+    const a = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 95 } });
+    a.loadMap('sanctum', null);
+    const b2 = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 100, tierMax: 2, worldTier: 2 } });
+    b2.loadMap('sanctum', null);
+    const mean = (w) => { const m = w.enemies.filter((e) => !e.def.boss && !e.elite && !e.rare); return m.reduce((q, e) => q + e.maxHp, 0) / m.length; };
+    check('...and Tier II is still tougher than the end of Tier I', mean(b2) > 1.5 * mean(a), `${Math.round(mean(a))} vs ${Math.round(mean(b2))}`);
   }
   // Beaten bosses stay beaten for their timer, even if you leave and come back.
   {
@@ -9003,7 +9017,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const { geared } = await import('./balance.mjs');
     const mk = (save) => new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(save, { visited: ['town', 'greenwood', 'fen', 'ridge', 'keep'], quests: { road: { s: 'done', n: 1 }, warden: { s: 'active', n: 0 } } }) });
     const bare = mk({ v: 2, cls: 'warrior', level: 40 });
-    check('Quest trail (1.26.2): short of the Combat Power a boss asks, no trail to it, and the tracker says so', heroCp(bare) < BOSS_CP.warden[0] && guideTarget(bare, 'warden') === null && /Recommended Combat Power 6,100/.test(notReadyWhy(bare, 'warden') || ''), `${heroCp(bare)}: ${notReadyWhy(bare, 'warden')}`);
+    check('Quest trail (1.26.2): short of the Combat Power a boss asks, no trail to it, and the tracker says so', heroCp(bare) < BOSS_CP.warden[0] && guideTarget(bare, 'warden') === null && new RegExp(`Recommended Combat Power ${BOSS_CP.warden[0].toLocaleString()}`).test(notReadyWhy(bare, 'warden') || ''), `${heroCp(bare)}: ${notReadyWhy(bare, 'warden')}`);
     const young = mk(geared('warrior', 32, 3));
     check('...nor too many levels below it', guideTarget(young, 'warden') === null && /Recommended level 40/.test(notReadyWhy(young, 'warden') || ''));
     const ready = mk(geared('warrior', 40, 2));

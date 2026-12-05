@@ -855,6 +855,10 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 .ebar .lvl.green { color: #8fe0a0; } .ebar .lvl.grey { color: #8a8f9c; }
 .ebar .lvl.orange { color: #ffb15a; } .ebar .lvl.red { color: #ff5a4a; }
 .ebar .lvl.skull { color: #ff3a3a; font-size: 13px; }
+/* (1.26.3) an enemy a quest wants: a small gold "!" just past the end of its bar, breathing slowly */
+.ebar .qmark { position: absolute; left: 100%; top: 50%; margin-left: 5px; transform: translateY(-50%); width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #ffe7a8, #e0a83a 70%); color: #3a2408; font: 900 10px/13px var(--body); text-align: center; box-shadow: 0 0 0 1px rgba(40, 22, 4, 0.9), 0 0 8px rgba(255, 200, 90, 0.75); pointer-events: auto; cursor: help; animation: qmark-breathe 1.8s ease-in-out infinite; }
+@keyframes qmark-breathe { 50% { box-shadow: 0 0 0 1px rgba(40, 22, 4, 0.9), 0 0 13px rgba(255, 210, 110, 1); } }
+.ebar.quarry { border-color: rgba(255, 214, 130, 0.75); }
 .ebar .lvl.skull::before { content: '\2620 '; }
 
 /* ---------- Moving saves between browsers ---------- */

@@ -6,8 +6,21 @@ export const CONFIG = {
   // (1.25) The road's bosses on World Tier I (the first time through, Greenwood to the Unmade): this many times the
   // health of the map's ordinary enemies of the same level (by the map's mix of them), instead of BOSS_14's 1.6 (which
   // left them at 6 to 16 times, gone in a few seconds). Gear now shows: see test/boss-ttk.mjs
-  ROAD_BOSS: { boss: 100, boss2: 150, boss3: 170 }, // (the Unmade: about 200 times the Sanctum's enemies as they come, which run a few levels below it)
+  ROAD_BOSS: { boss: 100, boss2: 150, boss3: 170 },
+  // (1.27) ...on every world tier below the Nightmare (each tier's bosses that many times its own enemies), but never a
+  // longer fight than about a minute: no more health than a hero in the gear the stage expects deals in `secs` of
+  // standing and hitting (the middle of the four classes, test/boss-cp.mjs's ladder): on World Tier I by level (Rare at
+  // 40, Epic at 70 and 100), then about what a hero has arriving on each tier: Epic on II, Legendary to Mythic on III,
+  // Mythic on IV, Immortal on V (so Tier V's road bosses stay about the size of the Deep's first Primordial, which comes
+  // after). And a bigger pile for it.
+  ROAD_BOSS_CAP: { secs: 45, tier1: [[1, 600], [20, 3000], [40, 8400], [70, 49000], [100, 164000]], tiers: [0, 0, 164000, 240000, 400000, 640000], remnant: 1.5 },
+  ROAD_BOSS_LOOT: { items: 1.5, better: 1 }, // (the Unmade: about 200 times the Sanctum's enemies as they come, which run a few levels below it)
   MOB_14: { hp: [[1, 1.5], [6, 1.8], [15, 2.0]] }, // (1.14.2) the road's ordinary enemies: more health by level (see spawnEnemy, test/ttk.mjs)
+  // (1.27) ...and from level 20 they grow faster than the levels alone make them, so a hero who keeps the same gear falls
+  // behind and better gear is worth chasing: health up to 3 times as much by level 95 (1.5 by 45, 2.4 by 75), damage up
+  // to 1.5 times; on every world tier (all level 100 past the first), not the Deep, Caelum or the Lacuna. The road's
+  // bosses keep their ROAD_BOSS share of it (test/ttk.mjs, test/boss-ttk.mjs)
+  MOB_GROWTH: { from: 20, to: 95, hp: 2, dmg: 0.5, pow: 1.25 },
   // (0.61) Sharing a map: for each hero beyond the first in the same copy, enemies come back this much
   // faster (so each can farm a stretch of it), and a boss has this much more health and poise (still
   // faster to kill together: two heroes deal twice as much against 1.7 times the health)

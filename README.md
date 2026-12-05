@@ -160,6 +160,33 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Quest marks, steeper monsters, and a minute per boss (1.27)
+
+- **Quest marks.** An enemy that one of your active quests wants killed has a small gold **!** beside its health bar,
+  and its bar has a gold edge. Hover over the **!** to see which quest it's for and how far along you are (e.g. "They
+  Get Back Up: 3/12"). The marks follow the same rules the kill is counted by: the map, the world tier the quest was
+  taken on, and bosses only out in the world. Quests for "any enemy on a map" don't mark everything.
+- **Monsters grow faster with level.** From level 20, ordinary enemies on the road get tougher faster than their level
+  alone makes them. Health is 1.5x by level 45, 1.9x by 60, 2.4x by 75, and 3x by 95. Damage rises up to 1.5x. Keep
+  the same gear and you fall behind; better gear is worth chasing. Tiers II and up are all level 100, so they get
+  the full 3x / 1.5x as well; the Deep, Caelum and the Lacuna keep their own sizing. Kill times per enemy for a hero
+  in the expected gear (warrior / mage, standing still):
+  - Level 45: 1.3–1.4 s (was 0.5–1.2).
+  - Level 60: 2.2–2.5 s (was 1.0–1.5).
+  - Level 90: 1.6–2.5 s (was 0.3–1.1).
+  - Tiers II–IV: 2.4–4.8 s (was about 1–1.5).
+- **The road's bosses on every tier, about a minute each.** On every tier below the Nightmare, the Warden, the
+  Mycelord and the Unmade are now 100 / 150 / 170 times that tier's enemies. That's capped so a fight never runs
+  longer than about a minute: at most the health that a hero in the expected gear deals in 45 s of standing and
+  hitting. The expected gear is Rare at 40 and Epic at 70 and 100 on Tier I, then Epic, Legendary–Mythic, Mythic and
+  Immortal on Tiers II–V. On Tier I that puts them at 61–75x the map's enemies, beaten in 24–69 s standing still. On
+  Tiers II–V they're 24–37x, up from about 6–16x. `CONFIG.ROAD_BOSS_CAP` holds the numbers.
+- **Bigger piles for longer fights.** A road boss now drops half as many items again, and one more of them is a step
+  better.
+- **Recommended Combat Power** for the quest trail is recalculated to match. It now means beating a boss in a minute,
+  and the ladder of heroes it's measured with starts lower, at level 40 in Common gear. The Warden on Tier I asks
+  6,600, and the road's bosses on Tier V ask 240,000.
+
 ### ...and until you're strong enough (1.26.2)
 
 The trail no longer leads a hero to a boss they would spend ages failing to beat. Every quest boss now has a

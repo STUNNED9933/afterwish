@@ -1008,8 +1008,36 @@ export class Hud {
     }
   }
 
+  /**
+   * (1.26.3) Which enemies here an active quest wants killed: { type or name: [quest names with progress] }. Only
+   * quests after particular enemies (a kind, a named one, a boss): "any enemy in the Fen" would mark them all. The
+   * same rules the kill is counted by (the map, the world tier it was taken on, the story's bosses out in the world).
+   */
+  questKillTargets(world) {
+    const p = world.player;
+    const key = `${world.questStamp}|${world.map && world.map.id}|${world.worldTier ? world.worldTier() : 0}|${world.mode}`;
+    if (this.qkKey === key) return this.qk;
+    const out = {};
+    for (const id in p.quests || {}) {
+      const st = p.quests[id], q = QUESTS[id];
+      if (!q || st.s !== 'active' || !q.goal || !q.goal.kill) continue;
+      const g = q.goal;
+      const want = g.boss || g.enemy;
+      if (!want) continue;
+      if (g.map && !(world.map && world.map.id === g.map)) continue;
+      if (g.boss && world.mode !== 'explore') continue;
+      if (q.perTier && st.tier && world.worldTier && world.worldTier() !== st.tier) continue;
+      const need = world.questNeed(q);
+      (out[want] = out[want] || []).push(`${q.name}${need > 1 ? `: ${st.n}/${need}` : ''}`);
+    }
+    this.qkKey = key;
+    this.qk = out;
+    return out;
+  }
+
   updateEnemyBars(world, renderer) {
     const seen = new Set();
+    const qk = this.questKillTargets(world); // (1.26.3)
     for (const e of world.enemies) {
       if (e.dead || e.state === 'spawn') continue;
       const view = renderer.views.get(e.id);
@@ -1044,6 +1072,24 @@ export class Hud {
         }
         bar.affix.title = e.elite ? e.elite.map((a) => `${AFFIXES[a].name}: ${AFFIXES[a].desc}`).join('\n') : '';
         this.bars.set(e.id, bar);
+      }
+      // (1.26.3) a quest wants this one: a small gold mark beside its bar (and what for, on hover)
+      const qw = (e.named && qk[e.named]) || qk[e.type] || null;
+      const qt = qw ? qw.join('\n') : '';
+      if (bar.quest !== qt) {
+        bar.quest = qt;
+        let m = bar.qmark;
+        if (!m && qt) {
+          m = bar.qmark = document.createElement('div');
+          m.className = 'qmark';
+          m.textContent = '!';
+          bar.el.appendChild(m);
+        }
+        if (m) {
+          m.style.display = qt ? '' : 'none';
+          m.title = qt;
+        }
+        bar.el.classList.toggle('quarry', !!qt);
       }
       const pos = view.model.group.position;
       const s = renderer.project(pos.x, e.def.height + 0.55, pos.z);

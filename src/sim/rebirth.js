@@ -1,3 +1,4 @@
+import { CONFIG } from '../config.js'; // (1.28)
 import { emberForGear } from './endgame.js';
 // Rebirth (0.43): begin again from level 1, and keep what the star remembers of you.
 //
@@ -34,7 +35,7 @@ export const PERKS = {
   study: { name: 'Quick Study', max: 30, cost: 1, each: '+10% EXP', desc: (r) => `+${10 * r}% EXP.` },
   fortune: { name: 'Fortune', max: 30, cost: 1, each: '+10% gold', desc: (r) => `+${10 * r}% gold from enemies and chests.` },
   luck: { name: 'Lucky Star', max: 12, cost: 3, each: '+4% better drops', desc: (r) => `${4 * r}% of gear that drops comes one rarity higher (up to Ancient).` },
-  head: { name: 'Head Start', max: 15, cost: 2, each: '+1 skill point', desc: (r) => `Begin each life with ${r} extra skill point${r === 1 ? '' : 's'}.` },
+  head: { name: 'Head Start', max: 15, cost: 2, each: '+1 skill shard', desc: (r) => `Begin each life ${r} skill shard${r === 1 ? '' : 's'} ahead (five make a skill point: ${Math.floor(r / 5)} point${Math.floor(r / 5) === 1 ? '' : 's'}${r % 5 ? ` and ${r % 5} toward the next` : ''}).` },
   pockets: { name: 'Deep Pockets', max: 12, cost: 3, each: '+4 bag slots', desc: (r) => `+${4 * r} bag slots.` },
   wishes: { name: 'Old Wishes', max: 12, cost: 2, each: '5% quicker Wishborne levels', desc: (r) => `Wishborne levels need ${5 * r}% less EXP.` },
 };
@@ -219,7 +220,9 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     maxCheckpoint: old.maxCheckpoint || old.checkpoint || 1, // (0.65) and where the Echo Ring can start, and its best wave
     checkpoint: old.maxCheckpoint || old.checkpoint || 1,
     bestWave: old.bestWave || 0,
-    skillPoints: perkRank(rb, 'head'),
+    skillPoints: Math.floor(perkRank(rb, 'head') / CONFIG.SKILL_SHARDS), // (1.28) Head Start: a shard a rank
+    skillShards: perkRank(rb, 'head') % CONFIG.SKILL_SHARDS,
+    rankV: 2,
     glows,
     glow: glow || old.glow || null,
     talentBuilds: old.talentBuilds, // a remembered build is a preference, not power

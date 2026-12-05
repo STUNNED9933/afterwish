@@ -115,7 +115,11 @@ export const CONFIG = {
   DODGE_REFUND_CD: 0.5,
 
   // --- Ability ranks and augments --------------------------------------
-  MAX_RANK: 20,
+  // (1.28) Five ranks a skill, each worth about five of the old twenty (the same power at rank 5 as at 20, and at 10 as
+  // at 45): fewer points to spend, each one felt. A point is made of five shards (a level, a Ring boss, a quest's share);
+  // see sim/defs.js rankDmg/rankCd/rankBuff
+  MAX_RANK: 5,
+  SKILL_SHARDS: 5,
   // (1.8) Beyond: levels 101 to 200, earned in Lacuna once Chapter 2's Act I is done. Each is a Beyond point
   // (a skill rank past 20, up to 20 + ranks) and more power: mostly damage, a little health. Lacuna's foes rise
   // with them, a little slower, so you outgrow what you were.
@@ -136,9 +140,11 @@ export const CONFIG = {
   // (1.9) Nightmare bosses (the Waygate's switch): health and damage times these, far dirtier fighting (cunning
   // added), and loot times `loot`; the first Nightmare kill of each boss is its sticker
   NIGHTMARE: { hp: 5, dmg: 1.7, cunning: 0.4, loot: 2 }, // (1.9.12 health 2.6 to 5, on top of endgame strength and the power match)
-  BEYOND: { max: 100, ranks: 25, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 },
-  RANK_DAMAGE: 0.06, // +6% ability damage per rank above 1
-  RANK_BUFF: 0.03, // (1.13.8) a skill that deals no damage itself (Evasive Roll, Nightstep, Ambush...): +3% of its effect per rank above 1
+  BEYOND: { max: 100, ranks: 5, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 }, // (1.28: 5 Beyond ranks, a Beyond point every 5 Beyond levels)
+  RANK_DAMAGE: 0.285, // (1.28) +28.5% ability damage per rank above 1 (rank 5: x2.14, as rank 20 was at 6% a rank)
+  RANK_DAMAGE_BEYOND: 0.3, // ...and +30% for each Beyond rank (rank 10: x3.64, as rank 45 was)
+  RANK_BUFF: 0.1425, // (1.13.8) a skill that deals no damage itself (Evasive Roll, Nightstep, Ambush...): its effect per rank above 1 (1.28: x5 the old 3%)
+  RANK_BUFF_BEYOND: 0.15,
   // Quest EXP (0.57.5): each quest pays its share of a level 4 times over, measured at your own level
   // (never below the quest's, and no more than QUEST_EXP_LATE above it), so a quest handed in late still moves the bar.
   QUEST_EXP: 4,
@@ -147,10 +153,10 @@ export const CONFIG = {
   // (roar: at a full burn every stack burns this much more, in a straight line from none). Applications add
   // ADD times the stacks they name; caps and haste stacks are CAP times theirs.
   BURN: { cap: 10, add: 2, dmg: 0.2, roar: 1 },
-  RANK_COOLDOWN: 0.015, // -1.5% cooldown per rank above 1
+  RANK_COOLDOWN: 0.07125, // -7.1% cooldown per rank above 1 (1.28: rank 5 is the old rank 20's -28.5%); not past rank 5
   AUGMENT_REROLLS: 1, // free rerolls of an augment offer per run
-  TOME_BASE_COST: 300, // gold for the first extra skill point at the trainer
-  TOME_COST_GROWTH: 200, // each tome costs this much more than the last
+  TOME_BASE_COST: 1500, // gold for the first extra skill point at the trainer (1.28: a point is five of the old)
+  TOME_COST_GROWTH: 1000, // each tome costs this much more than the last
 
   // --- Player ----------------------------------------------------------
   ATTACK_RANGE: 2.1, // measured from the edge of the enemy

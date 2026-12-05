@@ -1025,6 +1025,21 @@ for (const key in ENEMIES) {
  * about three times as long to kill and hits about twice as hard, which is
  * what better gear, ability ranks and parrying are for.
  */
+/** (1.28) A skill rank's damage multiplier (rank 1: x1; rank 5: x2.14; each Beyond rank past 5: +0.3). */
+export function rankDmg(rank) {
+  const r = Math.max(1, rank || 1), base = Math.min(r, CONFIG.MAX_RANK);
+  return 1 + CONFIG.RANK_DAMAGE * (base - 1) + CONFIG.RANK_DAMAGE_BEYOND * Math.max(0, r - CONFIG.MAX_RANK);
+}
+/** (1.28) A skill rank's cooldown multiplier (Beyond ranks are damage only). */
+export function rankCd(rank) {
+  return 1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, Math.max(1, rank || 1)) - 1);
+}
+/** (1.28) A skill rank's boost to a skill that deals no damage itself. */
+export function rankBuff(rank) {
+  const r = Math.max(1, rank || 1), base = Math.min(r, CONFIG.MAX_RANK);
+  return 1 + CONFIG.RANK_BUFF * (base - 1) + CONFIG.RANK_BUFF_BEYOND * Math.max(0, r - CONFIG.MAX_RANK);
+}
+
 export function enemyScale(level) {
   const n = Math.max(0, level - 1);
   return {

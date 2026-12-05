@@ -89,14 +89,19 @@ export function trialGear(week, cls) {
   return equipped;
 }
 
+/** (1.28) The skill points a hero of this level has had from levelling: a shard a level, five to a point. */
+export function rankPointsAt(level) {
+  return Math.floor(Math.max(0, level - 1) / CONFIG.SKILL_SHARDS);
+}
+
 /** Ability ranks spread the usual way: R whenever it can rank, then Q, W, E in turn. */
 export function autoRanks(level) {
   const ranks = { q: 1, w: 1, e: 1, r: 1 };
-  let points = level - 1;
+  let points = rankPointsAt(level);
   const order = ['q', 'w', 'e'];
   let i = 0;
   while (points > 0) {
-    if (ranks.r < Math.min(CONFIG.MAX_RANK, 1 + Math.floor(level / 6))) {
+    if (ranks.r < Math.min(CONFIG.MAX_RANK, 1 + Math.floor(level / 30))) { // (1.28: a rank of R about every 30 levels)
       ranks.r++;
     } else {
       let tries = 0;
@@ -169,7 +174,7 @@ export function validateBuild(week, b) {
     if (!Number.isInteger(r) || r < 1 || r > CONFIG.MAX_RANK) return `rank ${k} is not allowed`;
     extra += r - 1;
   }
-  if (extra > week.level - 1) return 'too many ability ranks';
+  if (extra > rankPointsAt(week.level)) return 'too many ability ranks';
   return null;
 }
 

@@ -1116,6 +1116,13 @@ export const QUESTS = {
     done: 'Good stone. They built that city to last. Nobody meant for it to last like this.',
     reward: { exp: 1, gold: 260, scrap: 45, item: 3, slot: 'weapon' },
   },
+  // (1.28) the anvil waits for level 100: before that there is plenty to learn without it
+  anvil: {
+    giver: 'bram', level: 100, minLevel: 100, name: 'The Anvil', goal: { upgrade: 1 },
+    offer: "You've outgrown anything I can make you. You haven't outgrown what I can do to it. Bring me the piece you mean to keep, and I'll work it on the anvil: a little better every pass, ten passes at most. Costs scrap and gold. Try one now.",
+    done: "Feel the difference? That's one pass. It stays with the piece, so spend it on what you'll keep wearing. Scrap comes from the gear you don't. Come back whenever.",
+    reward: { exp: 0.5, gold: 2000, scrap: 150 },
+  },
   glass: {
     giver: 'bram', level: 82, name: 'Black Glass', goal: { kill: 20, map: 'maw' },
     offer: 'That crater glass takes an edge like nothing I\'ve ever worked. Clear out twenty of whatever lives in the Maw and I\'ll make you something worth carrying to the top.',
@@ -1235,7 +1242,7 @@ export const QUEST_CATS = {
   special: { name: 'Special Quest', icon: '★', note: 'Brings you something special to keep (a companion). Worth doing early.' }, // (1.20)
   job: { name: 'Job Advancement', icon: '⚜', note: 'Your subclass\'s master tests you, and you advance: a new name, stronger key skills, and the Wishborne cap lifted.' }, // (1.24)
 };
-const FEATURE = new Set(['ringglass', 'ringlast', 'havengrows']);
+const FEATURE = new Set(['ringglass', 'ringlast', 'havengrows', 'anvil']); // (1.28) The Anvil opens a feature
 export function questCat(q) {
   if (!q) return 'side';
   if (q.repeat) return 'repeat';

@@ -42,6 +42,7 @@ export function questWants(world, id) {
   if (g.meet === 'odile') return [{ map: 'hollow', npc: 'odile' }];
   if (g.choose === 'scarf') return [{ map: 'greenwood', npc: 'tomashusk' }];
   if (g.nmTrial) return [{ map: 'town', board: 'nightmares' }];
+  if (g.upgrade) return [{ map: 'town', npc: 'bram' }]; // (1.28) The Anvil: Bram's forge
   if (g.wave) return [{ map: 'town', ring: true }]; // (1.27.1) clear waves: the Echo Ring's stones in Haven
   if (g.ending) return [{ map: 'starwell' }];
   if (g.enemy === 'edric') return [{ map: 'keep', enemy: 'edric' }];

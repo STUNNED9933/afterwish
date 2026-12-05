@@ -43,7 +43,7 @@ import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
 import { guideTarget, guideTo, guidePath } from './ui/guide.js'; // (1.26) the quest trail
-import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
+import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
@@ -1795,7 +1795,7 @@ function start(hot = {}) {
     if (r.scrap) parts.push(`${r.scrap} scrap`);
     if (r.keys) parts.push(`${r.keys} Warden key${r.keys > 1 ? 's' : ''}`);
     if (r.tickets) parts.push(`${r.tickets} starglass shard${r.tickets > 1 ? 's' : ''}`);
-    if (r.skill) parts.push(`${r.skill} skill points`);
+    if (r.skill) parts.push(`${r.skill} skill shard${r.skill === 1 ? '' : 's'}`); // (1.28)
     if (r.fragments) parts.push(`<span style="color:${RARITIES[6].color}">${r.fragments} Immortal Fragments</span>`);
     if (r.dust) parts.push(`${r.dust} Wishdust`);
     if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.skein) parts.push(`${QUESTS[id].reward.skein} Skeins`); // (1.10)
@@ -3301,7 +3301,7 @@ function start(hot = {}) {
     const ch = world.player.choices && world.player.choices.scarf;
     if (talkTo === 'pip' && ch && !shown && !after) { $('talk-line').textContent = npc[ch]; return; }
     if (talkTo === 'bram' && world.mode === 'explore') {
-      renderSmith(list); // (0.75) the blacksmith's +1 to +10 again, here in Haven
+      if (world.anvilOpen()) renderSmith(list); // (0.75) the blacksmith's +1 to +10 again, here in Haven; (1.28) from The Anvil (level 100)
       renderVault(list); // (0.62) the Warden's caches, opened at the forge
     }
     // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
@@ -3362,8 +3362,20 @@ function start(hot = {}) {
    */
   function renderSmith(list) {
     const p = world.player;
+    if (world.questState('anvil') === 'active') {
+      // (1.28) The Anvil: how it works, once, while the quest is on
+      const how = document.createElement('div');
+      how.className = 'quest anvil-how';
+      how.innerHTML = `<h4>How the anvil works</h4><ul>
+        <li><b>Each pass</b> adds 8% to every stat on the piece, up to <b>+10</b> (+80%).</li>
+        <li>It costs <b>scrap and gold</b>, more for each pass and for rarer pieces. Scrap comes from scrapping gear you don't need (the Inventory's Scrap button).</li>
+        <li>It <b>stays with the piece</b>. Upgrade what you'll keep wearing (an Immortal, an Eternal), not what you'll swap out next week.</li>
+        <li><b>Shift+click</b> goes as far as your scrap and gold allow.</li>
+      </ul><p class="odds">For The Anvil: upgrade any piece once, below.</p>`;
+      list.appendChild(how);
+    }
     const box = document.createElement('div');
-    box.className = 'quest vault';
+    box.className = 'quest vault' + (world.questState('anvil') === 'active' ? ' anvil-learn' : '');
     box.innerHTML = `<h4>Bram's anvil<small>${(p.scrap || 0).toLocaleString()} scrap &middot; ${(p.gold || 0).toLocaleString()} gold</small></h4><p>"Leave it with me a minute. Every pass on the anvil and it's that bit better, up to ten."</p><p class="setting-desc">Each upgrade adds 8% to every stat on the piece, up to +10. Hold Shift and click to go as far as your scrap and gold allow.</p>`;
     for (const slot of SLOTS) {
       const item = p.equipped[slot];
@@ -3416,7 +3428,9 @@ function start(hot = {}) {
     const box = document.createElement('div');
     box.className = 'quest vault';
     const bagFull = p.bag.length >= world.bagSize();
-    box.innerHTML = `<h4>The Warden's caches<small>${p.keys || 0} Warden key${p.keys === 1 ? '' : 's'}</small></h4><p>"Bring me what you take off the wardens up there and I'll crack it open. Gold works on the plainer ones."</p><p class="setting-desc">Hold Shift and click to open 10 at once.</p>`;
+    const young = p.level < CACHE_EARLY.below; // (1.28)
+    const youngNote = young ? `<p class="odds cache-early">Young hands pay ${Math.round((1 - CACHE_EARLY.discount) * 100)}% less until level ${CACHE_EARLY.below}, and Bram cracks an Iron Cache on the house every ${CACHE_EARLY.every} levels. More than half of what comes out is for the slot you're weakest in.</p>` : '';
+    box.innerHTML = `<h4>The Warden's caches<small>${p.keys || 0} Warden key${p.keys === 1 ? '' : 's'}</small></h4><p>"Bring me what you take off the wardens up there and I'll crack it open. Gold works on the plainer ones."</p>${youngNote}<p class="setting-desc">Hold Shift and click to open 10 at once.</p>`;
     for (const tier in CACHES) {
       const def = CACHES[tier];
       const cost = world.cacheCost(tier);
@@ -3424,13 +3438,17 @@ function start(hot = {}) {
       const odds = def.odds.map((o, i) => (o > 0 ? `<span style="color:${RARITIES[i].color}">${RARITIES[i].name} ${+((o / total) * 100).toFixed(1)}%</span>` : '')).filter(Boolean).join(' · ');
       const row = document.createElement('div');
       row.className = 'vault-row';
-      const price = [cost.keys ? `${cost.keys} Warden key${cost.keys > 1 ? 's' : ''}` : '', cost.gold ? `${cost.gold.toLocaleString()} gold` : ''].filter(Boolean).join(' + ');
-      row.innerHTML = `<div><b>${esc(def.name)}</b><div class="odds">${odds}</div></div>`;
+      const free = tier === 'iron' && (p.cacheTokens || 0) > 0; // (1.28) on the house
+      const price = free ? `free (${p.cacheTokens})` : [cost.keys ? `${cost.keys} Warden key${cost.keys > 1 ? 's' : ''}` : '', cost.gold ? `${cost.gold.toLocaleString()} gold` : ''].filter(Boolean).join(' + ');
+      // (1.28) pity: how soon the floor is sure
+      const left = def.pity ? def.pity - ((p.cachePity && p.cachePity[tier]) || 0) : 0;
+      const sure = def.pity ? `<div class="odds pity">${left <= 1 ? `The next one is sure to be <span style="color:${RARITIES[def.floor].color}">${RARITIES[def.floor].name}</span> or better` : `<span style="color:${RARITIES[def.floor].color}">${RARITIES[def.floor].name}</span> or better within ${left}`}</div>` : '';
+      row.innerHTML = `<div><b>${esc(def.name)}</b><div class="odds">${odds}</div>${sure}</div>`;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = tier === 'warden' ? 'primary' : 'ghost';
+      b.className = tier === 'warden' || free ? 'primary' : 'ghost';
       b.textContent = `Open · ${price}`;
-      b.disabled = bagFull || p.gold < cost.gold || (p.keys || 0) < cost.keys;
+      b.disabled = bagFull || (!free && (p.gold < cost.gold || (p.keys || 0) < cost.keys));
       b.title = bagFull ? 'Your bag is full' : 'Shift+click opens 10 at once (as many as your keys, gold and bag room allow)';
       b.addEventListener('click', (ev) => applyNow({ type: 'openCache', tier, n: ev.shiftKey ? 10 : 1 }));
       row.appendChild(b);
@@ -6907,7 +6925,7 @@ function start(hot = {}) {
         break;
       }
       case 'bossFall':
-        hud.banner(`${ev.name} falls`, ev.first ? 'First victory: a guaranteed prize, and 2 skill points' : 'It will rise again in two minutes');
+        hud.banner(`${ev.name} falls`, ev.first ? 'First victory: a guaranteed prize, and 2 skill shards' : 'It will rise again in two minutes');
         hud.feedText(`${ev.name}: ${ev.gold.toLocaleString()} gold, ${ev.keys} Warden key${ev.keys === 1 ? '' : 's'}, ${ev.items} piece${ev.items === 1 ? '' : 's'} of gear`);
         if (ev.falloff < 100) hud.feedText(`You have outgrown ${ev.name}: it pays ${ev.falloff}% (10% less for every level you are above it).`);
         hud.screenFlash(0.6);
@@ -6961,7 +6979,7 @@ function start(hot = {}) {
         if (mode === 'talents') setTimeout(() => mode === 'talents' && renderTalents(), 0); // (1.16.5) the page follows at once
         break;
       case 'bossReward':
-        hud.feedText('Warden key and a skill point earned');
+        hud.feedText('Warden key and a skill shard earned');
         break;
       case 'enrage':
         hud.banner('Enraged', `${world.enemies.find((e) => e.id === ev.id)?.def.name || 'The boss'} attacks faster`);
@@ -8059,12 +8077,16 @@ function start(hot = {}) {
       case 'bossLeap':
         sfx.slam();
         break;
+      case 'cacheToken':
+        hud.feedText(`Bram owes you an Iron Cache (${ev.have} waiting at his forge)`); // (1.28)
+        break;
       case 'levelUp': {
         const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${world.kit[k].key}`);
-        hud.banner(`Level ${ev.level}`, unlocked[0] || '+1 skill point');
+        const shards = p.skillShards || 0; // (1.28) a shard a level; five make a skill point
+        hud.banner(`Level ${ev.level}`, unlocked[0] || (shards === 0 ? 'A skill point: rank a skill up (Shift + Q, W, E or R)' : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`));
         sfx.levelUp();
         if (world.mode === 'explore') persist();
-        hintOnce('rank', 'You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up.', 8);
+        if (p.skillPoints > 0) hintOnce('rank', 'You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.', 8);
         if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) hud.hint('You can choose a subclass. Press T.', 10);
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press T');
         talentBadge();

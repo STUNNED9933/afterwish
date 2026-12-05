@@ -113,7 +113,9 @@ export class Town {
     // --- Blacksmith ------------------------------------------------------
     const smith = $('smith-list');
     smith.innerHTML = '';
-    for (const slot of SLOTS) {
+    const anvil = !world.anvilOpen || world.anvilOpen(); // (1.28) from level 100, once The Anvil is taken
+    if (!anvil) smith.innerHTML = `<p class="setting-desc">Bram opens his anvil to you at level 100: take <b>The Anvil</b> from him in Haven. Until then, scrap what you don't need; the scrap keeps.</p>`;
+    for (const slot of anvil ? SLOTS : []) {
       const item = p.equipped[slot];
       const row = document.createElement('div');
       row.className = 'town-row';
@@ -207,7 +209,7 @@ export class Town {
     }
 
     // --- Trainer ---------------------------------------------------------
-    $('trainer-points').textContent = `Skill points to spend: ${p.skillPoints}. You earn one each level and one per boss. Each rank adds ${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage (${Math.round(CONFIG.RANK_BUFF * 100)}% to the effect of a skill that deals none, like a roll or a blink that boosts you) and shortens the cooldown by ${Math.round(CONFIG.RANK_COOLDOWN * 100)}%.`;
+    $('trainer-points').textContent = `Skill points to spend: ${p.skillPoints} (${p.skillShards || 0} of ${CONFIG.SKILL_SHARDS} shards toward the next). Every level is a shard (Echo Ring bosses, first world-boss kills and some quests give more); five make a point. A skill has ${CONFIG.MAX_RANK} ranks. Each rank adds ${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage (${Math.round(CONFIG.RANK_BUFF * 100)}% to the effect of a skill that deals none, like a roll or a blink that boosts you) and shortens the cooldown by ${Math.round(CONFIG.RANK_COOLDOWN * 100)}%.`;
     const tr = $('trainer-list');
     tr.innerHTML = '';
     for (const s of ABILITY_SLOTS) {

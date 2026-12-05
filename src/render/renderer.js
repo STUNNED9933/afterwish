@@ -2676,7 +2676,7 @@ export class Renderer {
   beyondFlourish(ev, b) {
     const x = ev.tx ?? ev.x, z = ev.tz ?? ev.z;
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-    const tier = b >= 25 ? 4 : b >= 15 ? 3 : b >= 5 ? 2 : 1;
+    const tier = b >= 5 ? 4 : b >= 3 ? 3 : b >= 2 ? 2 : 1; // (1.28: Beyond ranks 1 to 5)
     const r = ev.radius || 2.2;
     this.flash(this.ringGeo(), { x, z, y: 0.14, color: 0xb07aff, from: 0.4, to: r * (1.2 + 0.2 * tier), dur: 0.55, opacity: 0.9 });
     if (tier >= 2) this.flash(this.ringGeo(), { x, z, y: 0.16, color: 0xffe2a0, from: 0.2, to: r * (0.8 + 0.15 * tier), dur: 0.45, opacity: 0.7 });
@@ -2807,7 +2807,7 @@ export class Renderer {
       }
       case 'cast': {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
-        if (!ev.ally && ev.slot && 'qwer'.includes(ev.slot) && p.ranks && p.ranks[ev.slot] > 20) this.beyondFlourish(ev, p.ranks[ev.slot] - 20); // (1.8) flashier with every Beyond rank
+        if (!ev.ally && ev.slot && 'qwer'.includes(ev.slot) && p.ranks && p.ranks[ev.slot] > CONFIG.MAX_RANK) this.beyondFlourish(ev, p.ranks[ev.slot] - CONFIG.MAX_RANK); // (1.8) flashier with every Beyond rank
         if (ev.slot && 'qwer'.includes(ev.slot) && /_eternal$/.test((ev.ally ? (this.allyViews.get(ev.hero) || {}).look : this.heroLook) || '')) this.eternalFlourish(ev); // (1.13.8) the Eternal forms' mark
         if (ev.seraph === 'wind') {
           // (0.93) the Seraph gathers light: its own pose, and the sky answers

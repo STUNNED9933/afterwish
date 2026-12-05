@@ -23,9 +23,9 @@ const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'ca
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel } from '../config.js';
 import { makeRng } from './rng.js';
-import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult } from './defs.js';
+import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
+import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
 import { classPower, eternalShare } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
@@ -218,6 +218,37 @@ const GLASS_CHEST = { chance: 0.5, harder: 1.35, glass: [3, 5], seal: 0.25 };
 
 /** (1.15) Where the Wishkeep's training dummy stands: (1.16.2) out past the plaza, away from the people, the roads and the Unmade's ways in. */
 const DUMMY_AT = { x: 22.5, z: 13 };
+
+/**
+ * (1.28) A save's skill ranks and points. Before 1.28 a skill had 20 ranks (and 25 Beyond ranks past them), a point
+ * for each; now it has 5 (and 5), each worth about five of those, and a point is made of five shards. An old save is
+ * turned over: each skill to the rank nearest in power, points and Beyond points into whole new points and shards.
+ */
+export function rankSave(save) {
+  const S = CONFIG.SKILL_SHARDS, clampN = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  const out = { ranks: {}, skillPoints: 0, skillShards: 0, beyondPts: 0, beyondShards: 0 };
+  if (save && save.rankV === 2) {
+    for (const k of ['q', 'w', 'e', 'r']) out.ranks[k] = Math.max(1, Math.min(CONFIG.MAX_RANK + CONFIG.BEYOND.ranks, clampN(save.ranks && save.ranks[k]) || 1));
+    out.skillPoints = clampN(save.skillPoints);
+    out.skillShards = Math.min(S - 1, clampN(save.skillShards));
+    out.beyondPts = clampN(save.beyondPts);
+    out.beyondShards = Math.min(S - 1, clampN(save.beyondShards));
+    return out;
+  }
+  // from before: 20 ranks a skill and 25 Beyond ranks, a point each
+  for (const k of ['q', 'w', 'e', 'r']) {
+    const old = Math.max(1, clampN(save && save.ranks && save.ranks[k]) || 1);
+    const base = Math.min(old, 20), past = Math.max(0, old - 20);
+    out.ranks[k] = Math.min(CONFIG.MAX_RANK, 1 + Math.round((base - 1) / 4.75)) + Math.min(CONFIG.BEYOND.ranks, Math.round(past / 5));
+  }
+  const sp = save && save.skillPoints != null ? clampN(save.skillPoints) : Math.max(0, clampN(save && save.level) - 1);
+  out.skillPoints = Math.floor(sp / S);
+  out.skillShards = sp % S;
+  const bp = clampN(save && save.beyondPts);
+  out.beyondPts = Math.floor(bp / S);
+  out.beyondShards = bp % S;
+  return out;
+}
 
 /**
  * (1.27.1) A save's Echo Ring checkpoint: never past the waves it has actually cleared (bestWave). Saves made in a
@@ -585,6 +616,7 @@ export class World {
   // Player
   // =========================================================================
   makePlayer(save) {
+    const rv = rankSave(save); // (1.28) ranks and points, in fives (a save from before, turned over)
     const p = {
       id: 0,
       x: 0,
@@ -645,7 +677,7 @@ export class World {
       // 0.37.2: the order talents were learned in, per subclass, so a build comes back in one click
       talentBuilds: migrateBuilds(save?.talentBuilds),
       talentSeq: [], // this subclass's points, in the order spent this time
-      ranks: Object.assign({ q: 1, w: 1, e: 1, r: 1 }, save?.ranks || {}, { d: 1, f: 1 }),
+      ranks: Object.assign({ q: 1, w: 1, e: 1, r: 1 }, rv.ranks, { d: 1, f: 1 }), // (1.28: five ranks; rankSave)
       frenzyOn: false, // (0.71.5) the Oath toggles, always present so a friend's game always hears when they go off
       oathOn: false,
       eternals: cleanEternals(save?.eternals), // (0.71) the Eternal pieces not being worn (sim/eternal.js)
@@ -675,7 +707,11 @@ export class World {
       autoScrapCustom: !!save?.autoScrapCustom, // (1.3.2) "everything not ticked under Never scrap" (shown as Custom)
       eternalVet: save?.eternalVet === true, // (0.74) the once-only thanks for those who beat the Granted at their hardest
       borrowed: { d: (save?.borrowed && typeof save.borrowed.d === 'string' && save.borrowed.d) || null, f: (save?.borrowed && typeof save.borrowed.f === 'string' && save.borrowed.f) || null }, // (0.70) borrowed skills on D and F
-      skillPoints: save?.skillPoints ?? Math.max(0, (save?.level ?? 1) - 1),
+      skillPoints: rv.skillPoints,
+      skillShards: rv.skillShards, // (1.28) towards the next skill point (CONFIG.SKILL_SHARDS make one)
+      cacheTokens: Math.max(0, Math.floor(Number(save?.cacheTokens) || 0)), // (1.28) Iron Caches on the house
+      cachePity: Object.assign({}, save?.cachePity), // (1.28) openings since the last piece of each cache's floor
+      beyondShards: rv.beyondShards, // ...and the next Beyond point
       beyond: Math.max(0, Math.min(CONFIG.BEYOND.max, Math.floor(Number(save?.beyond) || 0))), // (1.8) levels past 100, earned in Lacuna
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
       nightmare: false, // (1.9.25) Nightmare is World Tier VI now; this says whether it's the one chosen (set below and by setTier)
@@ -691,7 +727,7 @@ export class World {
       emote: null, // (1.9) { id, at, until } what the hero is doing to say something
       sticker: null, // (1.9) { id, until } over their head
       beyondExp: Math.max(0, Math.floor(Number(save?.beyondExp) || 0)),
-      beyondPts: Math.max(0, Math.floor(Number(save?.beyondPts) || 0)), // (1.8) for skill ranks past 20
+      beyondPts: rv.beyondPts, // (1.8) for skill ranks past the top (1.28: 5)
       ...cleanLoom(save), // (1.10) the Loom: Dimension Step's level, Skeins, Threads and what is woven where
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
       tierMax: nmOpen(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(TOP_TIER, save?.tierMax ?? 1)), // (1.9.25) VI: The Unmade on V, or Nightmare wins already
@@ -772,6 +808,8 @@ export class World {
           p.vetGift = { essence: got, beat }; // told once the hero is in the world
         }
       }
+      // (1.28) a hero of level 100 who used Bram's anvil before it waited for The Anvil: it stays open to them
+      if (p.level >= 100 && !p.quests.anvil && Object.values(p.equipped || {}).some((it) => it && it.plus > 0)) p.quests.anvil = { s: 'done', n: 1 };
       // (1.24.2) a hero already past Wishborne 1000 who has not advanced: brought to 1000, every level over it put in the
       // bank as the EXP it took (paid out when they advance, as far as the next cap), and the Wish points those levels
       // gave taken back (unspent ones first; then evenly off the bonuses, so the build keeps its shape)
@@ -1084,6 +1122,11 @@ export class World {
       plain: !!p.plain || undefined,
       champOff: !!p.champOff || undefined,
       skillPoints: p.skillPoints,
+      skillShards: p.skillShards || 0,
+      cacheTokens: p.cacheTokens || 0,
+      cachePity: p.cachePity || {},
+      beyondShards: p.beyondShards || 0,
+      rankV: 2, // (1.28) five ranks a skill
       beyond: p.beyond || 0, // (1.8)
       stickers: (p.stickers || []).slice(), // (1.9)
       nightmare: !!p.nightmare,
@@ -1762,7 +1805,7 @@ export class World {
   /** Cooldown in seconds after ranks, augments and ability haste, before Overflow's floor. */
   rawCooldown(slot) {
     const p = this.player;
-    return this.kit[slot].cd * (this.mods[slot + 'Cd'] ?? 1) * (1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, p.ranks[slot] || 1) - 1)) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste
+    return this.kit[slot].cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste
   }
 
   /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest a cooldown can be. */
@@ -1820,7 +1863,7 @@ export class World {
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
     const rank = def.borrowed ? p.ranks.q || 1 : p.ranks[slot] || 1;
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
-    return (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * this.overflowMult(slot);
+    return (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
   }
 
   /**
@@ -1840,13 +1883,13 @@ export class World {
     const ad = s.ad + iron;
     const formula = (flat + perLevel * p.level + adRatio * ad) * (asScales ? Math.max(1, s.as || 1) : 1);
     const real = def.dmg(Object.assign({}, s, { ad }), p.level);
-    const rank = 1 + CONFIG.RANK_DAMAGE * (p.ranks[slot] - 1);
+    const rank = rankDmg(p.ranks[slot]);
     const mods = m[slot + 'Dmg'];
     const over = this.overflowMult(slot);
     const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped)); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
-    const cdRank = 1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, p.ranks[slot]) - 1); // (1.8) Beyond ranks are damage only
+    const cdRank = rankCd(p.ranks[slot]); // (1.8) Beyond ranks are damage only
     return {
       flat, perLevel, adRatio, ad, iron, level: p.level, asScales, as: s.as, formula: real,
       exact: Math.abs(formula - real) <= Math.max(1e-6, Math.abs(real) * 1e-9),
@@ -2029,7 +2072,7 @@ export class World {
     if (!(m.burnPerStack > 0) || e.dead) return;
     const p = this.player;
     // Like an ability: spell power plus a bit per level, and it grows with Fire Bolt's rank.
-    const per = CONFIG.BURN.dmg * (p.stats.ad * m.burnPerStack + p.level * (m.burnPerLevel || 0)) * (m.burnMult || 1) * (1 + CONFIG.RANK_DAMAGE * ((p.ranks.q || 1) - 1));
+    const per = CONFIG.BURN.dmg * (p.stats.ad * m.burnPerStack + p.level * (m.burnPerLevel || 0)) * (m.burnMult || 1) * rankDmg(p.ranks.q);
     const live = e.burnT > 0;
     const cap = this.burnCap();
     e.burnStacks = Math.min(cap, (live ? e.burnStacks : 0) + (exact ? stacks : stacks * CONFIG.BURN.add));
@@ -2079,7 +2122,7 @@ export class World {
     // a moment before it can build Hoarfrost again (Deep Winter, 0.43: shorter with ability haste, never under 0.3 s)
     e.frostLock = m.frostHaste ? Math.max(0.3, 1.5 * (100 / (100 + p.stats.haste))) : 1.5;
     const ow = this.perkOf();
-    const dmg = (1.7 * p.stats.ad + 40 + 10 * p.level) * (1 + CONFIG.RANK_DAMAGE * ((p.ranks.q || 1) - 1)) * (m.frostDmg || 1) * (ow && ow.shatter ? ow.shatter : 1); // (0.70) Blood Oath
+    const dmg = (1.7 * p.stats.ad + 40 + 10 * p.level) * rankDmg(p.ranks.q) * (m.frostDmg || 1) * (ow && ow.shatter ? ow.shatter : 1); // (0.70) Blood Oath
     // Shards fly further as Ice Bolt grows (0.28): 3 m, plus half a metre a rank.
     const reach = (m.frostReach || 3) + 0.5 * ((p.ranks.q || 1) - 1);
     this.emit('frostShatter', { id: e.id, x: e.x, z: e.z, radius: reach });
@@ -4450,7 +4493,7 @@ export class World {
       if (ds.deflect) this.deflectAround(p.x, p.z, Math.max(2.4, ds.width)); // (1.14) and it turns shots back
       if (k >= 1) {
         p.dash = null;
-        const over = ds.slot === 'dodge' ? 1 : this.overflowMult(ds.slot) * (1 + CONFIG.RANK_BUFF * Math.max(0, (p.ranks[ds.slot] || 1) - 1)); // (0.50) haste past the 1 s floor makes the buff stronger; (1.13.8) and so do its ranks
+        const over = ds.slot === 'dodge' ? 1 : this.overflowMult(ds.slot) * rankBuff(p.ranks[ds.slot]); // (0.50) haste past the 1 s floor makes the buff stronger; (1.13.8) and so do its ranks
         if (ds.rush) {
           p.rushT = ds.rush.time + (this.mods.eRushTime || 0);
           p.rushAs = (ds.rush.as + (this.mods.eRush || 0)) * over;
@@ -6025,7 +6068,8 @@ export class World {
       while (p.beyond < CONFIG.BEYOND.max && p.beyondExp >= beyondNeed(p.beyond)) {
         p.beyondExp -= beyondNeed(p.beyond);
         p.beyond++;
-        p.beyondPts = (p.beyondPts || 0) + 1;
+        p.beyondShards = (p.beyondShards || 0) + 1; // (1.28) a Beyond point every five Beyond levels
+        if (p.beyondShards >= CONFIG.SKILL_SHARDS) { p.beyondShards -= CONFIG.SKILL_SHARDS; p.beyondPts = (p.beyondPts || 0) + 1; }
         this.recalcStats();
         this.healPlayer(p.stats.maxHp * 0.25, false);
         this.emit('beyondUp', { beyond: p.beyond, level: CONFIG.MAX_LEVEL + p.beyond, x: p.x, z: p.z });
@@ -6070,7 +6114,11 @@ export class World {
     while (p.level < CONFIG.MAX_LEVEL && p.exp >= expToNext(p.level)) {
       p.exp -= expToNext(p.level);
       p.level++;
-      p.skillPoints++;
+      this.giveSkill(1); // (1.28) a shard a level: a point every five
+      if (p.level % CACHE_EARLY.every === 0 && p.level <= CACHE_EARLY.upTo) {
+        p.cacheTokens = (p.cacheTokens || 0) + 1; // (1.28) an Iron Cache on the house, every five levels to 40
+        this.emit('cacheToken', { have: p.cacheTokens });
+      }
       this.recalcStats();
       this.healPlayer(p.stats.maxHp * 0.15, false);
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level);
@@ -6410,7 +6458,7 @@ export class World {
     const tickets = (fall >= 1 || this.rng() < fall ? loot.tickets : 0) * more;
     p.keys += keys;
     p.tickets += tickets;
-    if (first) p.skillPoints += 2;
+    if (first) this.giveSkill(2); // (1.28) two shards
     this.emit('bossFall', { boss: e.type, name: e.def.name, first, keys, tickets, gold: Math.round(e.goldValue * fall), items: Math.max(1, Math.round(loot.items * fall)), falloff: Math.round(fall * 100), x: e.x, z: e.z });
   }
 
@@ -6493,12 +6541,18 @@ export class World {
       const p = this.player;
       if (!this.actThreeReady(p) || p.level < q.level) return false;
     }
+    if (q.minLevel && this.player.level < q.minLevel) return false; // (1.28) not a level early (Bram's anvil)
     return this.player.level >= q.level - 4;
+  }
+
+  /** (1.28) Bram's anvil is open once The Anvil is taken (level 100). */
+  anvilOpen() {
+    return ['active', 'ready', 'done'].includes(this.questState('anvil'));
   }
 
   /** How many of the quest's goal are needed, and how to say what it is. */
   questNeed(q) {
-    return q.goal.kill || q.goal.read || q.goal.stories || (q.goal.signs && q.goal.signs.length) || (q.goal.find && q.goal.find.length) || 1;
+    return q.goal.kill || q.goal.read || q.goal.stories || q.goal.upgrade || (q.goal.signs && q.goal.signs.length) || (q.goal.find && q.goal.find.length) || 1;
   }
 
   /** Signs read that count for a quest goal ({ read: n, map? } or { sign: id }). */
@@ -6634,6 +6688,9 @@ export class World {
         // (1.10) the Loom: a thread woven onto a skill
         hit = true;
         st.n = 1;
+      } else if (kind === 'upgrade' && g.upgrade) {
+        hit = true; // (1.28) The Anvil: a pass on Bram's anvil
+        st.n = Math.min(g.upgrade, (st.n || 0) + 1);
       } else if ((kind === 'pattern' && g.pattern && (g.pattern === true || (data || 0) >= g.pattern)) || (kind === 'mend' && g.mend)) { // (Act IV) `pattern: 4`: one on all four skills
         // (1.11) a Pattern on; a thread mended
         hit = true;
@@ -6708,7 +6765,7 @@ export class World {
     p.scrap += r.scrap;
     p.keys += r.keys;
     p.tickets += r.tickets;
-    p.skillPoints += r.skill;
+    if (r.skill) this.giveSkill(r.skill); // (1.28) as shards
     if (r.fragments) this.giveMisc('fragment', r.fragments); // (0.58) Immortal Fragments
     if (r.dust) p.dust += r.dust;
     if (q.reward && q.reward.wishkin && !p.wishkin) {
@@ -11636,7 +11693,7 @@ export class World {
       if (r >= perk.max || rb.marks < perk.cost) break;
       rb.marks -= perk.cost;
       rb.perks[id] = r + 1;
-      if (id === 'head') p.skillPoints++; // a Head Start bought mid-life counts at once
+      if (id === 'head') this.giveSkill(1); // a Head Start bought mid-life counts at once (1.28: a shard)
       got++;
     }
     if (!got) return;
@@ -12262,6 +12319,7 @@ export class World {
   upgradeItem(slot) {
     const p = this.player;
     const item = p.equipped[slot];
+    if (!this.anvilOpen()) return; // (1.28) from level 100, The Anvil taken
     if (!item || (item.plus || 0) >= MAX_PLUS) return;
     const cost = upgradeCost(item);
     if (p.scrap < cost.scrap || p.gold < cost.gold) {
@@ -12273,6 +12331,7 @@ export class World {
     item.plus = (item.plus || 0) + 1;
     this.recalcStats();
     this.emit('upgrade', { item });
+    this.questEvent('upgrade', item); // (1.28) The Anvil
   }
 
   /** Open a loot cache. The item goes to the bag. */
@@ -12289,18 +12348,37 @@ export class World {
         break;
       }
       const { gold, keys } = this.cacheCost(tier);
-      if (p.gold < gold || p.keys < keys) {
+      if (!(tier === 'iron' && (p.cacheTokens || 0) > 0) && (p.gold < gold || p.keys < keys)) {
         if (!items.length) this.emit('cantAfford');
         break;
       }
-      p.gold -= gold;
-      p.keys -= keys;
-      const item = rollItem(this.rng, Math.max(1, this.player.level), { weights: def.odds, cls: this.cls });
+      const token = tier === 'iron' && (p.cacheTokens || 0) > 0; // (1.28) one Bram cracks on the house
+      if (token) p.cacheTokens--;
+      else {
+        p.gold -= gold;
+        p.keys -= keys;
+      }
+      // (1.28) pity: the `pity`th opening without a piece of the tier's floor is sure to bring one
+      const pity = (p.cachePity = p.cachePity || {});
+      const sure = def.pity && (pity[tier] || 0) >= def.pity - 1;
+      const slot = this.rng() < CACHE_EARLY.weakSlot ? this.weakestSlot() : null; // (1.28) more often where you need it
+      const odds = sure ? def.odds.map((o, i) => (i < def.floor ? 0 : o)) : def.odds;
+      const item = rollItem(this.rng, Math.max(1, this.player.level), { weights: odds, cls: this.cls, slot, minRarity: sure ? def.floor : 0 });
+      pity[tier] = item.rarity >= (def.floor || 99) ? 0 : (pity[tier] || 0) + 1;
       if (!this.autoTake(item)) p.bag.push(item);
       items.push(item);
     }
     if (items.length === 1) this.emit('cacheOpened', { item: items[0], tier });
     else if (items.length) this.emit('cacheOpened', { item: items.reduce((b, it) => (it.rarity > b.rarity ? it : b)), items, tier });
+  }
+
+  /** (1.28) Skill shards: every CONFIG.SKILL_SHARDS of them make a skill point. */
+  giveSkill(shards) {
+    const p = this.player, S = CONFIG.SKILL_SHARDS;
+    const before = p.skillPoints;
+    p.skillShards = (p.skillShards || 0) + Math.max(0, Math.floor(shards));
+    while (p.skillShards >= S) { p.skillShards -= S; p.skillPoints++; }
+    if (p.skillPoints > before) this.emit('skillPoint', { n: p.skillPoints - before, have: p.skillPoints });
   }
 
   /** Skill points still worth having: ranks left to buy minus points already held. */
@@ -12311,10 +12389,22 @@ export class World {
     return left - p.skillPoints;
   }
 
-  /** What a cache costs right now. Caches hold gear of your level, so the gold price rises with it. */
+  /** What a cache costs right now. Caches hold gear of your level, so the gold price rises with it (1.28: less below 40). */
   cacheCost(tier) {
-    const cost = CACHES[tier].cost;
-    return { gold: Math.round(((cost.gold || 0) * (1 + 0.1 * (this.player.level - 1))) / 10) * 10, keys: cost.keys || 0 };
+    const cost = CACHES[tier].cost, lv = this.player.level;
+    const early = lv < CACHE_EARLY.below ? CACHE_EARLY.discount : 1;
+    return { gold: Math.round(((cost.gold || 0) * (1 + 0.1 * (lv - 1)) * early) / 10) * 10, keys: cost.keys || 0 };
+  }
+
+  /** (1.28) The slot where what you wear is weakest (nothing worn there is weakest of all). */
+  weakestSlot() {
+    const p = this.player;
+    let best = null, low = Infinity;
+    for (const slot of SLOTS) {
+      const sc = itemScore(p.equipped[slot]);
+      if (sc < low) { low = sc; best = slot; }
+    }
+    return best;
   }
 
   tomeCost() {
@@ -13809,7 +13899,7 @@ export class World {
         if (!this.trial) {
           // (The Weekly Echo's build is fixed for the run: no skill point or key there.)
           p.keys++;
-          p.skillPoints++; // bosses out in the world can be farmed, so they pay in loot instead
+          this.giveSkill(1); // bosses out in the world can be farmed, so they pay in loot instead (1.28: a shard)
           this.emit('bossReward');
         }
       } else if (!e.riftGuardian) this.bossRewards(e, fall);

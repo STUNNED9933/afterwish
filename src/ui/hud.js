@@ -19,7 +19,7 @@ import { nightmareRank } from './nmrank.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
 import { EVENTS } from '../sim/surprises.js';
-import { ABILITIES, ABILITY_SLOTS, expToNext } from '../sim/defs.js';
+import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
@@ -186,6 +186,7 @@ function goalWords(q) {
   }
   if (g.find) return g.find.length === 1 && NPCS[g.find[0]].findLabel ? `${NPCS[g.find[0]].findLabel.replace(/^Give her/, 'Give ' + NPCS[g.find[0]].name)} (${MAPS[NPCS[g.find[0]].where].name})` : `Find ${g.find.map((who) => NPCS[who].name).join(' and ')} (${[...new Set(g.find.map((who) => MAPS[NPCS[who].where].name))].join(', ')}) and walk them home`; // (1.7)
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
+  if (g.upgrade) return "Upgrade a piece of gear at Bram's anvil (in Haven)"; // (1.28)
   if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job ? q.job.charAt(0).toUpperCase() + q.job.slice(1) : 'your subclass'}`; // (1.24)
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
   if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your Inventory)'; // (1.10)
@@ -391,7 +392,7 @@ function damageUnit(world, def) {
 /** A skill that deals no damage itself: what it gives instead, Overflow included (0.52). */
 function buffLines(world, def, slot, b) {
   const m = world.mods, out = [];
-  const rk = 1 + CONFIG.RANK_BUFF * Math.max(0, ((world.player.ranks && world.player.ranks[slot]) || 1) - 1); // (1.13.8) its ranks make it stronger
+  const rk = rankBuff(world.player.ranks && world.player.ranks[slot]); // (1.13.8) its ranks make it stronger
   b = Object.assign({}, b, { over: (b.over || 1) * rk });
   if (def.rush) out.push(`+${pctN((def.rush.as + (m.eRush || 0)) * b.over)} attack speed for ${numN(def.rush.time + (m.eRushTime || 0))} s`);
   if (def.empower) out.push(`your next ability within ${numN(def.empower.time)} s deals +${pctN((def.empower.mult - 1 + (m[slot + 'Empower'] || 0)) * b.over)}`);
@@ -438,7 +439,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
         if (b.asScales) rows.push(`<div>&times; <span class="r-as">your attacks per second</span> <i>(${b.as.toFixed(2)})</i></div>`);
         rows.push(`<div class="sum">= ${fmtN(b.formula)}</div>`);
       } else rows.push(`<div>${fmtN(b.formula)} from the skill itself</div>`);
-      rows.push(`<div>&times; ${b.rank.toFixed(2)} <i>rank ${rank} (+${Math.round(CONFIG.RANK_DAMAGE * 100)}% a rank past the first)</i></div>`);
+      rows.push(`<div>&times; ${b.rank.toFixed(2)} <i>rank ${rank} (+${Math.round(CONFIG.RANK_DAMAGE * 100)}% a rank past the first${rank > CONFIG.MAX_RANK ? `, +${Math.round(CONFIG.RANK_DAMAGE_BEYOND * 100)}% each Beyond rank` : ''})</i></div>`);
       if (Math.abs(b.mods - 1) > 1e-6) rows.push(`<div>&times; ${b.mods.toFixed(2)} <i>talents and augments</i></div>`);
       if (b.over > 1) rows.push(`<div>&times; <span class="r-haste">${b.over.toFixed(2)}</span> <i>Overflow: haste past the ${numN(b.cd.floor)} s floor</i></div>`);
       if (Math.abs(b.power - 1) > 1e-6) rows.push(`<div>&times; ${b.power.toFixed(2)} <i>class power</i></div>`);
@@ -459,7 +460,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const buffOnly = !!(a.rush || a.empower || a.quick) && !(a.dmg && a.dmg(world.player.stats, world.player.level) > 0);
   const gain = buffOnly ? `+${Math.round(CONFIG.RANK_BUFF * 100)}% to its effect` : `+${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage`;
   if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
-  else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 5, 15 and 25.</div>`;
+  else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
   if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the calculation</div>`;
   return html;
 }

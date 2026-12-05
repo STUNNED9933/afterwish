@@ -160,6 +160,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fewer, bigger skill points; the anvil at 100; caches for the young (1.28)
+
+- **Five ranks a skill, not twenty.** Each rank is worth about five of the old, so the top is exactly as strong as it
+  was:
+  - Damage: +28.5% a rank. Rank 5 is ×2.14, as rank 20 was.
+  - Cooldown: −7.1% a rank. Rank 5 is −28.5%, as rank 20 was.
+  - Beyond: 5 ranks instead of 25, at +30% each. Rank 10 is ×3.64, as rank 45 was.
+  - Skills still unlock at the same levels.
+- **Skill points come in shards.** A level is a shard, five shards make a point, so there's a point every five levels
+  instead of one every level. Everything else that gave points now gives shards: first world-boss kills (2), Echo
+  Ring bosses (1), the main story's three boss quests (2–3) and Head Start (1 a rank). Beyond levels make Beyond points the same way. The
+  trainer's tomes still sell whole points, at five times the price. The level-up banner says how many shards there
+  are toward the next point.
+- **Existing saves are converted.** Each skill moves to the rank nearest it in power (20 → 5, 11 → 3, 45 → 10), and
+  unspent points become new points plus shards. The DPS bench at level 100 is unchanged.
+- **Bram's anvil waits for level 100.** It opens with a new quest from Bram, *The Anvil* (a feature quest, from level
+  100). Taking it opens the anvil with a short how-it-works, and one upgrade completes it. Level-100 heroes who had
+  already upgraded something keep the anvil without the quest. Scrap still comes in before then and keeps. The Echo
+  Ring hub's blacksmith says the same.
+- **Warden's caches for the young:**
+  - Below level 40, the gold price is 40% lower.
+  - Every 5 levels up to 40, Bram cracks an Iron Cache on the house.
+  - Pity: an Iron Cache is sure to be Epic or better within 5, a Gilded Cache Mythic or better within 5, and a
+    Warden's Cache Ancient or better within 4. The count shows under each cache.
+  - 60% of what comes out is for the slot where your gear is weakest, so more of it is an upgrade.
+
 ### Each hero's own pins (1.27.3)
 
 What's pinned to the tracker's Focus, what's hidden from it, and the quest the trail follows used to be one set for

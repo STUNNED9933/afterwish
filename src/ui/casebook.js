@@ -785,7 +785,7 @@ export function spoilsHtml(b, id, ctx = {}) {
   } else if (def.boss) {
     const L = BOSS_LOOT[id];
     if (L) {
-      row('First kill', `${L.items} pieces, the first one ${rchip(L.first, rname(L.first))} for certain; and 2 skill points`);
+      row('First kill', `${L.items} pieces, the first one ${rchip(L.first, rname(L.first))} for certain; and 2 skill shards`);
       row('Its best piece', oddsRow(rarityOdds({ weights: hoardTop(L.top, W, nm), luck })));
       row('The rest', `${L.items - 1} more: ${orBetter(L.min)}${L.better ? `, ${L.better === 1 ? 'one' : L.better} of them ${orBetter(L.min + 1)}` : ''}`);
       row('Also', `${L.keys} Warden key${L.keys > 1 ? 's' : ''} and ${L.tickets} shard${L.tickets > 1 ? 's' : ''}`);

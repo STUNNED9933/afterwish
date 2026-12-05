@@ -197,10 +197,32 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   p.gold = 5000; p.scrap = 500;
   const ad0 = p.stats.ad; const cost = upgradeCost(p.equipped.weapon);
   w.command({ type: 'upgrade', slot: 'weapon' }); w.runCommands();
+  check('Anvil (1.28): shut until The Anvil is taken (level 100)', !(p.equipped.weapon.plus > 0) && !w.questOpen('anvil'));
+  p.quests.anvil = { s: 'active', n: 0 };
+  w.command({ type: 'upgrade', slot: 'weapon' }); w.runCommands();
+  check('...and a pass on it is The Anvil done', p.quests.anvil.s === 'ready');
+  {
+    // (1.28) the caches on the way up: on the house every five levels to 40, sure to pay out within five, and more
+    // often for the slot you're weakest in
+    const cw = new World({ seed: 12, save: { v: 2, rankV: 2, level: 4, exp: 0 } }); const cp = cw.player;
+    cw.gainExp(DEFS.expToNext(4) + 1);
+    check('Caches (1.28): an Iron Cache on the house at level 5', cp.level === 5 && cp.cacheTokens === 1);
+    const g = cp.gold; cw.command({ type: 'openCache', tier: 'iron' }); cw.runCommands();
+    check('...opened for nothing', cp.cacheTokens === 0 && cp.gold === g && cp.bag.length === 1);
+    cp.gold = 1e7;
+    let worst = 0, run = 0;
+    for (let i = 0; i < 60; i++) { cp.bag.length = 0; cw.events.length = 0; cw.command({ type: 'openCache', tier: 'iron' }); cw.runCommands(); run = cw.events.find((e) => e.type === 'cacheOpened').item.rarity >= CACHES.iron.floor ? 0 : run + 1; worst = Math.max(worst, run); }
+    check('...never more than four in a row without an Epic', worst <= CACHES.iron.pity - 1, `worst run ${worst}`);
+    let boots = 0;
+    const { geared: gearUp } = await import('./balance.mjs');
+    cp.equipped = gearUp('warrior', 5, 3).equipped;
+    for (let i = 0; i < 60; i++) { delete cp.equipped.boots; cp.bag.length = 0; cw.events.length = 0; cw.command({ type: 'openCache', tier: 'iron' }); cw.runCommands(); const ev = cw.events.find((e) => e.type === 'cacheOpened'); if (ev && ev.item.slot === 'boots') boots++; }
+    check('...and most of them for the slot you are weakest in', boots > 30, `${boots} of 60 boots`);
+  }
   check('blacksmith upgrade costs resources and adds stats', p.equipped.weapon.plus === 1 && p.gold === 5000 - cost.gold && p.scrap === 500 - cost.scrap && itemStats(p.equipped.weapon).ad >= 5 && p.stats.ad >= ad0);
   const bag0 = p.bag.length, g0 = p.gold;
   w.command({ type: 'openCache', tier: 'gilded' }); w.runCommands();
-  check('opening a cache costs gold and adds an item', p.bag.length === bag0 + 1 && p.gold === g0 - CACHES.gilded.cost.gold && p.bag[p.bag.length - 1].rarity >= 2);
+  check('opening a cache costs gold and adds an item (1.28: less below level 40)', p.bag.length === bag0 + 1 && p.gold === g0 - w.cacheCost('gilded').gold && w.cacheCost('gilded').gold < CACHES.gilded.cost.gold && p.bag[p.bag.length - 1].rarity >= 2);
   w.command({ type: 'openCache', tier: 'warden' }); w.runCommands();
   check('warden cache needs a key', p.bag.length === bag0 + 1);
   for (const key in CACHES) check(`${key} cache odds add up to 100%`, Math.abs(CACHES[key].odds.reduce((a, b) => a + b, 0) - 100) < 0.01);
@@ -210,7 +232,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const w2 = new World({ seed: 1, save });
   check('save v2 keeps gold, scrap, ranks and upgrades', save.v === 2 && w2.player.gold === p.gold && w2.player.scrap === p.scrap && w2.player.equipped.weapon.plus === 1 && w2.player.tomes === 1);
   const old = new World({ seed: 1, save: { v: 1, level: 7, exp: 3, equipped: { weapon: { id: 'x', name: 'Old Sword', slot: 'weapon', rarity: 1, ilvl: 2, stats: { ad: 9 } } }, bag: [], bestWave: 6, checkpoint: 6 } });
-  check('old v1 saves still load', old.player.level === 7 && old.player.skillPoints === 6 && old.player.gold === 0 && old.wave.n === 5 && old.player.stats.ad > 20);
+  check('old v1 saves still load', old.player.level === 7 && old.player.skillPoints === 1 && old.player.skillShards === 1 && /* (1.28: 6 old points: a new one and a shard) */ old.player.gold === 0 && old.wave.n === 5 && old.player.stats.ad > 20);
   const pick = new World({ seed: 1, save, startWave: 1 });
   check('a run can start from an earlier checkpoint', pick.wave.n === 0);
 }
@@ -775,7 +797,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { buildMap, MAP_IDS } = await import('../src/sim/maps.js');
   const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
   // The data hangs together.
-  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
+  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial || g.upgrade); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
   check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].master) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
@@ -820,11 +842,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const b = new World({ seed: 21, mode: 'explore', save: { v: 2, level: lvl } }); const bp = b.player;
     b.loadMap(map, MAPS[map].portals[0].to);
     const boss = b.enemies.find((e) => e.def.boss); const mob = b.enemies.find((e) => !e.def.boss);
-    const before = { keys: bp.keys, gold: bp.gold, sp: bp.skillPoints, lv: bp.level };
+    const before = { keys: bp.keys, gold: bp.gold, sp: bp.skillPoints * CONFIG.SKILL_SHARDS + (bp.skillShards || 0), lv: bp.level };
     b.hitEnemy(boss, 1e12); step(b);
     const drops = b.loot.map((l) => l.item.rarity).sort((x, y) => y - x);
     const L = BOSS_LOOT[type];
-    check(`boss: ${boss.def.name} drops ${Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items)} items (1.27: half as many again), ${L.keys} key(s) and a hoard of gold; first kill guarantees the top prize`, drops.length === Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items) && drops[0] >= L.first && drops.every((r) => r >= L.min) && bp.keys === before.keys + L.keys && bp.gold - before.gold > mob.goldValue * 20 && bp.skillPoints >= before.sp + 2 && boss.expValue > mob.expValue * 15, `rarities ${drops.join(',')}; ${bp.gold - before.gold} gold vs ${mob.goldValue} from a ${mob.def.name}`);
+    check(`boss: ${boss.def.name} drops ${Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items)} items (1.27: half as many again), ${L.keys} key(s) and a hoard of gold; first kill guarantees the top prize`, drops.length === Math.round(L.items * CONFIG.ROAD_BOSS_LOOT.items) && drops[0] >= L.first && drops.every((r) => r >= L.min) && bp.keys === before.keys + L.keys && bp.gold - before.gold > mob.goldValue * 20 && bp.skillPoints * CONFIG.SKILL_SHARDS + (bp.skillShards || 0) >= before.sp + 2 && boss.expValue > mob.expValue * 15, `rarities ${drops.join(',')}; ${bp.gold - before.gold} gold vs ${mob.goldValue} from a ${mob.def.name}`);
     b.loot = []; const camp = b.camps.find((c) => c.def.type === type); camp.slots[0].timer = 0.01; step(b, 80);
     const boss2 = b.enemies.find((e) => e.def.boss); const sp1 = bp.skillPoints, lv1 = bp.level; const fall2 = boss2 ? b.bossFalloff(boss2) : 1;
     if (boss2) { b.hitEnemy(boss2, 1e12); step(b); }
@@ -3185,11 +3207,11 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     check('Rebirth: story, quests, tiers, subclass and Wishborne all start again', !q.spec && q.tierMax === 1 && !Object.keys(q.quests).length && q.wish === 0 && !Object.keys(q.wishStats).length && !q.bossKills.boss3);
     check('Rebirth: Starmarks, glows (a new one too) and the account\'s gold stay', q.rebirth.marks === M && q.rebirth.n === 1 && q.glows.includes('ember') && q.glows.includes('dawn') && fresh.gold === 5000);
     check('Rebirth: the past life is remembered (for the ending that builds on this)', q.rebirth.past.length === 1 && q.rebirth.past[0].level === 100 && q.rebirth.past[0].spec === 'assassin');
-    const ad0 = q.stats.ad, bag0 = w2.bagSize(), sp0 = q.skillPoints;
+    const ad0 = q.stats.ad, bag0 = w2.bagSize(), sp0 = q.skillPoints * CONFIG.SKILL_SHARDS + (q.skillShards || 0);
     for (let i = 0; i < 3; i++) { w2.command({ type: 'rebirthPerk', id: 'starborn' }); w2.runCommands(); }
     w2.command({ type: 'rebirthPerk', id: 'pockets' }); w2.runCommands();
     w2.command({ type: 'rebirthPerk', id: 'head' }); w2.runCommands();
-    check('Perks: Starborn adds damage, Deep Pockets bag slots, Head Start a skill point', q.stats.ad > ad0 && w2.bagSize() === bag0 + 4 && q.skillPoints === sp0 + 1, `${ad0}->${q.stats.ad}`);
+    check('Perks: Starborn adds damage, Deep Pockets bag slots, Head Start a skill shard (1.28)', q.stats.ad > ad0 && w2.bagSize() === bag0 + 4 && q.skillPoints * CONFIG.SKILL_SHARDS + q.skillShards === sp0 + 1, `${ad0}->${q.stats.ad}`);
     check('Perks: paid in Starmarks', q.rebirth.marks === M - 3 * PERKS.starborn.cost - PERKS.pockets.cost - PERKS.head.cost);
     q.rebirth.marks = 0;
     w2.command({ type: 'rebirthPerk', id: 'study' }); w2.runCommands();
@@ -5243,6 +5265,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.command({ type: 'scrap', keep: [] }); w.runCommands();
   check('...Equip every upgrade never takes it off, scrapping never reaches it', p.equipped.helm.eternal && !p.bag.some((it) => it.eternal));
   p.scrap += 1e7; p.gold += 1e9;
+  p.quests.anvil = { s: 'done', n: 1 }; // (1.28) the anvil, from level 100
   w.command({ type: 'upgrade', slot: 'helm' }); w.runCommands();
   check('...(0.75) and the blacksmith works on it too', p.equipped.helm.plus === 1);
   p.equipped.helm.plus = 0;
@@ -6650,14 +6673,23 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
 {
   const w = new World({ seed: 911, mode: 'explore', cls: 'warrior' });
   const p = w.player;
-  p.level = 60; p.skillPoints = 30;
+  p.level = 60; p.skillPoints = 8;
   for (const s of ['q', 'w', 'e', 'r']) p.ranks[s] = 1;
-  w.command({ type: 'rankUp', slot: 'q', n: 7 }); w.runCommands();
-  check('Ranks (0.91.1): one command can rank a skill several times (a held key asks for more)', p.ranks.q === 8 && p.skillPoints === 23);
+  w.command({ type: 'rankUp', slot: 'q', n: 3 }); w.runCommands();
+  check('Ranks (0.91.1): one command can rank a skill several times (a held key asks for more)', p.ranks.q === 4 && p.skillPoints === 5);
   w.command({ type: 'rankUp', slot: 'w', n: 1000 }); w.runCommands();
-  check('...never past the cap, nor past the points there are', p.ranks.w === Math.min(CONFIG.MAX_RANK, 1 + 23) && p.skillPoints === 23 - (p.ranks.w - 1));
+  check('...never past the cap, nor past the points there are', p.ranks.w === CONFIG.MAX_RANK && p.skillPoints === 5 - (CONFIG.MAX_RANK - 1));
   w.command({ type: 'rankUp', slot: 'e' }); w.runCommands();
   check('...and one at a time as ever', p.ranks.e === 2);
+  // (1.28) five ranks, each worth five of the old: the same power at the top (rank 5 as the old 20; 10 as the old 45)
+  const { rankDmg, rankCd, expToNext } = await import('../src/sim/defs.js');
+  const { rankSave } = await import('../src/sim/world.js');
+  check('Ranks (1.28): rank 5 is the old rank 20, rank 10 the old 45 (damage and cooldown)', Math.abs(rankDmg(5) - (1 + 0.06 * 19)) < 1e-9 && Math.abs(rankDmg(10) - (1 + 0.06 * 44)) < 1e-9 && Math.abs(rankCd(5) - (1 - 0.015 * 19)) < 1e-9 && rankCd(10) === rankCd(5));
+  const conv = rankSave({ v: 2, level: 80, ranks: { q: 20, w: 11, e: 1, r: 45 }, skillPoints: 7, beyondPts: 12 });
+  check('...an old save is turned over: ranks to the nearest in power, points into fives', conv.ranks.q === 5 && conv.ranks.w === 3 && conv.ranks.e === 1 && conv.ranks.r === 10 && conv.skillPoints === 1 && conv.skillShards === 2 && conv.beyondPts === 2 && conv.beyondShards === 2, JSON.stringify(conv));
+  const lv = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: { v: 2, rankV: 2, level: 4, exp: 0, skillPoints: 0, skillShards: 4 } });
+  lv.gainExp(expToNext(4) + 1);
+  check('...and a level is a shard: the fifth makes a skill point', lv.player.level >= 5 && lv.player.skillPoints === 1 && lv.player.skillShards === 0 && lv.events.some((e) => e.type === 'skillPoint'));
 }
 // --- 0.92: deep Nights (31 to 50) and the Seraph -------------------------------------------------------------
 {
@@ -7292,21 +7324,22 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const ad0 = p.stats.ad;
   const foe0 = w.lacunaFoeScale().hp;
   w.gainExp(beyondNeed(0) + beyondNeed(1) + 5);
-  check('Beyond (1.8): after Act I, in Lacuna, EXP fills levels past 100', p.beyond === 2 && p.beyondPts === 2 && w.shownLevel() === 102, `${p.beyond} ${p.beyondPts}`);
+  check('Beyond (1.8): after Act I, in Lacuna, EXP fills levels past 100 (1.28: a Beyond shard each, five to a point)', p.beyond === 2 && p.beyondPts === 0 && p.beyondShards === 2 && w.shownLevel() === 102, `${p.beyond} ${p.beyondPts}`);
   check('Beyond (1.8): each level is mostly more damage', p.stats.ad > ad0 * 1.03 && w.lacunaFoeScale().hp > foe0 && w.lacunaFoeScale().hp < p.stats.ad / ad0);
   w.loadMap('town');
   const w0 = p.wishExp;
   w.gainExp(1000);
   check('Beyond (1.8): back in Votum, EXP is Wishborne again, and the level stays 102', p.wishExp > w0 && w.shownLevel() === 102);
-  p.ranks.q = 20;
+  p.ranks.q = CONFIG.MAX_RANK;
+  p.beyondPts = 2;
   const cd20 = w.rawCooldown('q');
   const d20 = w.abilityDamage ? w.abilityDamage('q') : 0;
   w.command({ type: 'rankUp', slot: 'q', n: 5 });
   w.step(CONFIG.TICK);
-  check('Beyond (1.8): Beyond points rank a skill past 20: more damage, never a shorter cooldown', p.ranks.q === 22 && p.beyondPts === 0 && Math.abs(w.rawCooldown('q') - cd20) < 1e-9 && (!w.abilityDamage || w.abilityDamage('q') > d20), `${p.ranks.q} ${p.beyondPts}`);
+  check('Beyond (1.8): Beyond points rank a skill past the top: more damage, never a shorter cooldown', p.ranks.q === CONFIG.MAX_RANK + 2 && p.beyondPts === 0 && Math.abs(w.rawCooldown('q') - cd20) < 1e-9 && (!w.abilityDamage || w.abilityDamage('q') > d20), `${p.ranks.q} ${p.beyondPts}`);
   const save = JSON.parse(JSON.stringify(w.toSave()));
   const w2 = new World({ seed: 4, mode: 'explore', cls: 'warrior', save });
-  check('Beyond (1.8): kept in the save', w2.player.beyond === 2 && w2.player.ranks.q === 22);
+  check('Beyond (1.8): kept in the save', w2.player.beyond === 2 && w2.player.ranks.q === CONFIG.MAX_RANK + 2);
   check('Beyond (1.8): three new bosses for levels 150, 175 and 200, each behind its level', ['ashden', 'ashcourt', 'brokencircle'].every((id) => MAPS[id].bossOnly && MAPS[id].beyond >= 50 && DEFS.ENEMIES[MAPS[id].boss].boss));
   p.bossKills = Object.assign({}, p.bossKills);
   w.events.length = 0;

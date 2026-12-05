@@ -1155,6 +1155,12 @@ button.tiny { padding: 1px 8px; font-size: 12px; margin-left: 6px; }
 /* (0.62) Bram's vault */
 .quest.vault .vault-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .quest.vault .odds { font-size: 12px; margin-top: 3px; }
+/* (1.28) The Anvil: how it works, and the anvil glowing while you learn it */
+.quest.vault .odds.pity { color: #c9b98a; }
+.quest.vault .cache-early { color: #9fd8a8; margin: 4px 0 6px; }
+.quest.anvil-how { border: 1px solid rgba(255, 200, 120, 0.55); background: rgba(48, 32, 16, 0.55); }
+.quest.anvil-how ul { margin: 6px 0 4px 18px; padding: 0; line-height: 1.5; }
+.quest.vault.anvil-learn { box-shadow: 0 0 0 1px rgba(255, 200, 120, 0.6), 0 0 18px rgba(255, 170, 80, 0.25); }
 
 /* (0.62.1) the wallet in the gear window's head */
 .drawer-note.wallet { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }

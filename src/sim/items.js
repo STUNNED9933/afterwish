@@ -711,10 +711,17 @@ export function formatStat(key, value) {
 // `odds` lines up with RARITIES. They are shown to the player as percentages.
 // Caches are bought with gold earned in the arena, or with a key from a boss.
 export const CACHES = {
-  iron: { name: 'Iron Cache', cost: { gold: 150 }, odds: [0, 50, 32, 13, 4, 1, 0] },
-  gilded: { name: 'Gilded Cache', cost: { gold: 600 }, odds: [0, 0, 45, 33, 15, 7, 0] },
-  warden: { name: "Warden's Cache", cost: { keys: 1 }, odds: [0, 0, 0, 50, 32, 17, 1] },
+  // (1.28) pity: at most `pity` openings without a piece of `floor` rarity or better (the next one is sure to be)
+  iron: { name: 'Iron Cache', cost: { gold: 150 }, odds: [0, 50, 32, 13, 4, 1, 0], pity: 5, floor: 3 },
+  gilded: { name: 'Gilded Cache', cost: { gold: 600 }, odds: [0, 0, 45, 33, 15, 7, 0], pity: 5, floor: 4 },
+  warden: { name: "Warden's Cache", cost: { keys: 1 }, odds: [0, 0, 0, 50, 32, 17, 1], pity: 4, floor: 5 },
 };
+/**
+ * (1.28) The caches for a hero on the way up: below `below`, gold prices are `discount` of the usual; every `every`
+ * levels up to `upTo` Bram cracks an Iron Cache on the house (a token); and a cache's piece goes `weakSlot` of the time
+ * to the slot where what you wear is weakest, so it is more often an upgrade.
+ */
+export const CACHE_EARLY = { below: 40, discount: 0.6, every: 5, upTo: 40, weakSlot: 0.6 };
 
 /**
  * Treasure chests out in the world (world.js openChest). Gold is (12 + 3 per level) times `gold`.

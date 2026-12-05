@@ -24,6 +24,7 @@
 //   cyclone   a storm at the cursor that pulls and cuts; a finale
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { CONFIG } from '../config.js';
+import { rankDmg } from './defs.js'; // (1.28)
 
 const TAU = Math.PI * 2;
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
@@ -302,7 +303,7 @@ export const formMethods = {
     const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !e.def.dummy && dist(e.x, e.z, p.x, p.z) <= Fd.range + e.radius).sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z));
     if (!near.length) return;
     const rank = p.ranks.r || 1;
-    const d = Fd.dmg(p.stats, p.level) * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * (this.mods.rDmg ?? 1);
+    const d = Fd.dmg(p.stats, p.level) * rankDmg(rank) * (this.mods.rDmg ?? 1);
     for (let i = 0; i < Fd.n; i++) {
       const t = near[i % near.length];
       const side = i % 2 ? 1 : -1;
@@ -325,7 +326,7 @@ export const formMethods = {
     const m = this.mods;
     // an arrow's weight: the wind's own, with the R's ranks, as fast as she shoots (two attacks a second is the measure)
     const rank = p.ranks.r || 1;
-    const d = W.dmg(p.stats, p.level) * (1 + CONFIG.RANK_DAMAGE * (rank - 1)) * Math.max(0.5, p.stats.as / 2) * (m.rDmg ?? 1);
+    const d = W.dmg(p.stats, p.level) * rankDmg(rank) * Math.max(0.5, p.stats.as / 2) * (m.rDmg ?? 1);
     for (const e of near) this.hitEnemy(e, d, { source: 'r' });
     this.emit('galeRain', { pts: near.map((e) => [Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10, 1]), wind: true });
   },
@@ -1302,7 +1303,7 @@ export const formMethods = {
     if (p.whiteout || p.castLock > 0.15) return;
     if (p.parryCd > 0) { this.emit('parryNotReady'); return; }
     const rank = p.ranks.e || 1;
-    const dmg = G.dmg(p.stats, p.level) * (this.mods.eDmg ?? 1) * (1 + CONFIG.RANK_DAMAGE * (rank - 1));
+    const dmg = G.dmg(p.stats, p.level) * (this.mods.eDmg ?? 1) * rankDmg(rank);
     p.guardT = G.stance;
     p.guard = { slot: 'e', dmg, radius: G.radius, frost: G.frost, renew: G.stance, gap: G.gap, def: { frost: G.frost } };
     p.parryCd = G.cd;

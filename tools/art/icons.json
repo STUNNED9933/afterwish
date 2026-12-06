@@ -451,6 +451,180 @@
    "kind": "icon",
    "size": "2048x2048",
    "prompt": "A blazing crimson heart of fire bound by a ring of thorned dark-red chain, sparks and embers rising from it, front view, symmetrical, centred, floating alone on a pure black background with nothing else, the black background completely flat and empty. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator, visible brushstrokes, glowing flame edges fading into the black. No face, no skull, no text, no border, no frame."
+  },
+  {
+   "id": "ic_iai",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A katana drawn from its sheath in a single flash, one thin razor-bright cut line slicing across the dark. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing silver-white and pale blue accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_iai_whirl",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Three katana blades whirling in a tight ring of silver cuts around an empty centre. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing silver-white and pale blue accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_swift_step",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A blurred sandal footstep with a long bright afterimage streak behind it and a sharp glint of light. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing silver-white and pale blue accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_way_sword",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A katana held point-up before a pale rising sun, a calm silver aura flaring around the blade. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing silver-white and pale blue accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_thousand_cuts",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Five thin bright cut lines crossing at one point from five different angles, like a star of sword cuts. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing silver-white and pale blue accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_field_blades",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Many straight swords rising point-up out of cracked glowing earth in a ring. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing silver-white and pale blue accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_heaven_splitter",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "One vast white sword-cut slashing diagonally across a dark stormy sky, the clouds split apart along it. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing silver-white and pale blue accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_call_spirit",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A translucent glowing green spirit archer, a faceless silhouette of light, stepping out of a whirl of leaves with a drawn bow. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing leaf-green and warm gold accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_spirit_song",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Glowing green spirit arrows circling a swirl of leaves and soft notes of light. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing leaf-green and warm gold accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_leaf_wind",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A gust of green leaves sweeping forward in a bounding streak of wind. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing leaf-green and warm gold accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_heart_grove",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A glowing green heart of light inside the split trunk of an ancient oak, roots and moss around it. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing leaf-green and warm gold accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_thorn_volley",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Six great sharp wooden thorns flying forward in a fan. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing leaf-green and warm gold accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_spring_rain",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Soft rain falling on glowing green sprouts unfurling from dark soil. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing leaf-green and warm gold accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_root_stride",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Thick roots tearing up out of the earth in a line, clods of soil flying. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing leaf-green and warm gold accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_strangling_roots",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Massive gnarled roots bursting up from the ground in a ring and closing inward. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing leaf-green and warm gold accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_ley_bolt",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A crackling bolt of violet arcane energy streaking forward, sparks trailing. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and silver accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_ley_circle",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A glowing violet magic circle on dark stone, a hexagram of fine light lines inside it. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and silver accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_ley_step",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A violet blink trail of light leaping between two small glowing magic circles. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and silver accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_cataclysm",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A violet star falling from a dark sky toward the ground, a long glowing tail behind it. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and silver accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_ley_lance",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A straight lance of violet light piercing through the dark, rings of energy along it. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and silver accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_ley_fracture",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "The ground breaking open in jagged cracks full of violet light lines. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and silver accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_annihilation",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A huge violet-white star impact, a blinding sphere of light with a shockwave ring. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and silver accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_flintlock",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "An ornate flintlock pistol firing, a bright muzzle flash and a puff of white smoke. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing teal and brass accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_loaded_dice",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Two ivory dice tumbling in mid-air, glowing gold edges, a six facing up. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing teal and brass accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_grapple",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A three-pronged iron grappling hook flying forward trailing a taut rope. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing teal and brass accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_ghost_tide",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A spectral ghost ship with glowing teal sails emerging from sea mist. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing teal and brass accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_fan_hammer",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A flintlock pistol with five quick muzzle flashes fanned out in a row. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing teal and brass accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_broadside",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "The side of a wooden ship firing a row of cannons, flashes and smoke. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing teal and brass accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_all_cannons",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A volley of cannonballs exploding together in a ring of fire and teal smoke. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing teal and brass accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
   }
  ]
 }

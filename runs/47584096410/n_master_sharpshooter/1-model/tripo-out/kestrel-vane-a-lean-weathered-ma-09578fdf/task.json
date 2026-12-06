@@ -1,0 +1,32 @@
+{
+  "task_id": "09578fdf-4d8e-4b70-8af3-78a2200404cc",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Kestrel Vane, a lean weathered master archer in his fifties, sharp watchful eyes, calm expression, mouth closed, short grey hair and a neat grey goatee, a fitted deep crimson coat ending at mid-thigh with gold trim, a single pauldron of red dragon scales on the left shoulder, a slim quiver of red-fletched arrows on his back, brown leather gloves, dark fitted trousers, tall brown boots, a small hawk feather tucked behind one ear. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-05T23:49:20.903634Z",
+  "completed_at": "2026-12-05T23:50:11.575695Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "n_master_pyromancer",
+  "prompt": "Old Cinda, a small round grandmotherly fire mage in her seventies, kind twinkling eyes, warm smile with mouth closed, small round spectacles, white hair in a big untidy bun with a pencil stuck through it, a burnt-orange quilted coat ending at mid-thigh with amber-gold trim and slightly singed hems, sleeves rolled up, a thick leather apron with pockets, brown fitted trousers, sturdy boots, a little glass lantern with a glowing ember hanging at her belt. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-05T23:55:46.200Z",
+  "creditsBefore": 1290,
+  "steps": {
+    "model": {
+      "task": "8c1c5e55-3bd0-4bbb-bda6-872161d75879",
+      "result": {
+        "task_id": "8c1c5e55-3bd0-4bbb-bda6-872161d75879",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_master_pyromancer/1-model/tripo-out/old-cinda-a-small-round-grandmot-8c1c5e55",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_pyromancer/1-model/tripo-out/old-cinda-a-small-round-grandmot-8c1c5e55/model.glb",
+        "preview": "out/models/n_master_pyromancer/1-model/tripo-out/old-cinda-a-small-round-grandmot-8c1c5e55/preview.png"
+      }
+    },
+    "check": {
+      "task": "927287b1-66a7-4795-9630-837ffe8ea631",
+      "result": {
+        "task_id": "927287b1-66a7-4795-9630-837ffe8ea631",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_master_pyromancer/2-check/tripo-out/rig-check-7-927287b1",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "61c55a10-d0fc-443e-8952-d23a947d9a6b",
+      "rigType": "biped",
+      "result": {
+        "task_id": "61c55a10-d0fc-443e-8952-d23a947d9a6b",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_master_pyromancer/3-rig/tripo-out/rig-7-61c55a10",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_pyromancer/3-rig/tripo-out/rig-7-61c55a10/model.glb",
+        "preview": "out/models/n_master_pyromancer/3-rig/tripo-out/rig-7-61c55a10/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1235,
+  "creditsUsed": 55,
+  "finished": "2026-12-05T23:57:36.813Z",
+  "files": [
+    "1-model/tripo-out/old-cinda-a-small-round-grandmot-8c1c5e55/generated_image.jpeg",
+    "1-model/tripo-out/old-cinda-a-small-round-grandmot-8c1c5e55/model.glb",
+    "1-model/tripo-out/old-cinda-a-small-round-grandmot-8c1c5e55/preview.png",
+    "1-model/tripo-out/old-cinda-a-small-round-grandmot-8c1c5e55/rendered_image.webp",
+    "1-model/tripo-out/old-cinda-a-small-round-grandmot-8c1c5e55/task.json",
+    "2-check/tripo-out/rig-check-7-927287b1/task.json",
+    "3-rig/tripo-out/rig-7-61c55a10/model.glb",
+    "3-rig/tripo-out/rig-7-61c55a10/preview.png",
+    "3-rig/tripo-out/rig-7-61c55a10/rendered_image.webp",
+    "3-rig/tripo-out/rig-7-61c55a10/task.json",
+    "manifest.json"
+  ]
+}

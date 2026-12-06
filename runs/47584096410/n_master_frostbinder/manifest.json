@@ -1,0 +1,72 @@
+{
+  "id": "n_master_frostbinder",
+  "prompt": "Halvard of the White Pass, a tall lean old frost mage in his seventies, calm patient face, mouth closed, long straight white hair and a long white beard, a pale steel-blue mountain coat ending at mid-thigh with ice-blue rune embroidery, a thick white fur mantle over the shoulders, a pale blue scarf, a clasp of small ice crystals at the collar, fitted grey-blue trousers, heavy white fur boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-05T23:57:36.814Z",
+  "creditsBefore": 1235,
+  "steps": {
+    "model": {
+      "task": "d73f1883-153a-4081-bbda-49c39d4a8eb1",
+      "result": {
+        "task_id": "d73f1883-153a-4081-bbda-49c39d4a8eb1",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_master_frostbinder/1-model/tripo-out/halvard-of-the-white-pass-a-tall-d73f1883",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_frostbinder/1-model/tripo-out/halvard-of-the-white-pass-a-tall-d73f1883/model.glb",
+        "preview": "out/models/n_master_frostbinder/1-model/tripo-out/halvard-of-the-white-pass-a-tall-d73f1883/preview.png"
+      }
+    },
+    "check": {
+      "task": "a3f59e9e-0e6b-4f35-a476-771968254abc",
+      "result": {
+        "task_id": "a3f59e9e-0e6b-4f35-a476-771968254abc",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_master_frostbinder/2-check/tripo-out/rig-check-8-a3f59e9e",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "09043c23-11ee-43d6-82a2-ce4e10eb02b3",
+      "rigType": "biped",
+      "result": {
+        "task_id": "09043c23-11ee-43d6-82a2-ce4e10eb02b3",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_master_frostbinder/3-rig/tripo-out/rig-8-09043c23",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_frostbinder/3-rig/tripo-out/rig-8-09043c23/model.glb",
+        "preview": "out/models/n_master_frostbinder/3-rig/tripo-out/rig-8-09043c23/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1180,
+  "creditsUsed": 55,
+  "finished": "2026-12-05T23:59:28.585Z",
+  "files": [
+    "1-model/tripo-out/halvard-of-the-white-pass-a-tall-d73f1883/generated_image.jpeg",
+    "1-model/tripo-out/halvard-of-the-white-pass-a-tall-d73f1883/model.glb",
+    "1-model/tripo-out/halvard-of-the-white-pass-a-tall-d73f1883/preview.png",
+    "1-model/tripo-out/halvard-of-the-white-pass-a-tall-d73f1883/rendered_image.webp",
+    "1-model/tripo-out/halvard-of-the-white-pass-a-tall-d73f1883/task.json",
+    "2-check/tripo-out/rig-check-8-a3f59e9e/task.json",
+    "3-rig/tripo-out/rig-8-09043c23/model.glb",
+    "3-rig/tripo-out/rig-8-09043c23/preview.png",
+    "3-rig/tripo-out/rig-8-09043c23/rendered_image.webp",
+    "3-rig/tripo-out/rig-8-09043c23/task.json",
+    "manifest.json"
+  ]
+}

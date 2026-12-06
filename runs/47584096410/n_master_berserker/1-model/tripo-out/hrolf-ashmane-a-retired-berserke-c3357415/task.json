@@ -1,0 +1,32 @@
+{
+  "task_id": "c3357415-dd5d-46b6-819b-35ab8aa742b1",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Hrolf Ashmane, a retired berserker warrior in his sixties, very tall and broad-shouldered, weathered kind face with an old scar across one cheek, calm expression, mouth closed, long grey-white hair and a thick braided grey beard, a deep blood-red sleeveless tunic with a dark grey wolf-fur mantle over the shoulders, heavy leather bracers, a wide belt with a small hand axe hanging at the hip, dark trousers, fur-lined boots, a worn wooden brace strapped round his left knee. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-05T23:45:33.461730Z",
+  "completed_at": "2026-12-05T23:46:42.716165Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

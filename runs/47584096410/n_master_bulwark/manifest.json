@@ -1,0 +1,72 @@
+{
+  "id": "n_master_bulwark",
+  "prompt": "Dame Ysolde, an elderly knight woman in her sixties, upright proud bearing, warm but stern face, calm expression, mouth closed, silver-white hair in a single long braid over one shoulder, polished ivory-white plate armour with gold trim and a small golden rising-sun emblem on the breastplate, a short ivory tabard ending at mid-thigh, armoured greaves over fitted trousers, steel boots, a sheathed short sword at her hip. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-05T23:47:23.378Z",
+  "creditsBefore": 1565,
+  "steps": {
+    "model": {
+      "task": "bc0dae78-77a4-4d6d-bd0f-5cdf4191c3a9",
+      "result": {
+        "task_id": "bc0dae78-77a4-4d6d-bd0f-5cdf4191c3a9",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_master_bulwark/1-model/tripo-out/dame-ysolde-an-elderly-knight-wo-bc0dae78",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_bulwark/1-model/tripo-out/dame-ysolde-an-elderly-knight-wo-bc0dae78/model.glb",
+        "preview": "out/models/n_master_bulwark/1-model/tripo-out/dame-ysolde-an-elderly-knight-wo-bc0dae78/preview.png"
+      }
+    },
+    "check": {
+      "task": "f25346c0-efd0-4c2d-a11f-1f550232d85a",
+      "result": {
+        "task_id": "f25346c0-efd0-4c2d-a11f-1f550232d85a",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_master_bulwark/2-check/tripo-out/rig-check-2-f25346c0",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "63d06c01-c26f-44bb-8698-4cb95fb7834a",
+      "rigType": "biped",
+      "result": {
+        "task_id": "63d06c01-c26f-44bb-8698-4cb95fb7834a",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_master_bulwark/3-rig/tripo-out/rig-2-63d06c01",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_bulwark/3-rig/tripo-out/rig-2-63d06c01/model.glb",
+        "preview": "out/models/n_master_bulwark/3-rig/tripo-out/rig-2-63d06c01/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1510,
+  "creditsUsed": 55,
+  "finished": "2026-12-05T23:49:19.252Z",
+  "files": [
+    "1-model/tripo-out/dame-ysolde-an-elderly-knight-wo-bc0dae78/generated_image.jpeg",
+    "1-model/tripo-out/dame-ysolde-an-elderly-knight-wo-bc0dae78/model.glb",
+    "1-model/tripo-out/dame-ysolde-an-elderly-knight-wo-bc0dae78/preview.png",
+    "1-model/tripo-out/dame-ysolde-an-elderly-knight-wo-bc0dae78/rendered_image.webp",
+    "1-model/tripo-out/dame-ysolde-an-elderly-knight-wo-bc0dae78/task.json",
+    "2-check/tripo-out/rig-check-2-f25346c0/task.json",
+    "3-rig/tripo-out/rig-2-63d06c01/model.glb",
+    "3-rig/tripo-out/rig-2-63d06c01/preview.png",
+    "3-rig/tripo-out/rig-2-63d06c01/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-63d06c01/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "n_master_shadowdancer",
+  "prompt": "Sable, a graceful dancer in her thirties, poised and light on her feet, knowing calm face, mouth closed, long dark hair tied high in a ponytail, a fitted black sleeveless top with deep crimson trim and a high collar, a crimson sash tied at the waist with short ends, black fitted trousers gathered at the ankle, crimson cloth wraps on the forearms, soft black shoes, a small silver crescent-moon pendant. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-05T23:54:25.787Z",
+  "creditsBefore": 1345,
+  "steps": {
+    "model": {
+      "task": "3036a9f8-2774-4fd6-803c-e5093733b93f",
+      "result": {
+        "task_id": "3036a9f8-2774-4fd6-803c-e5093733b93f",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_master_shadowdancer/1-model/tripo-out/sable-a-graceful-dancer-in-her-t-3036a9f8",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_shadowdancer/1-model/tripo-out/sable-a-graceful-dancer-in-her-t-3036a9f8/model.glb",
+        "preview": "out/models/n_master_shadowdancer/1-model/tripo-out/sable-a-graceful-dancer-in-her-t-3036a9f8/preview.png"
+      }
+    },
+    "check": {
+      "task": "337ead2a-ccc4-49a4-9947-ac9a834d2135",
+      "result": {
+        "task_id": "337ead2a-ccc4-49a4-9947-ac9a834d2135",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_master_shadowdancer/2-check/tripo-out/rig-check-6-337ead2a",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "f8249958-d382-4424-8963-be6c31a2bb2c",
+      "rigType": "biped",
+      "result": {
+        "task_id": "f8249958-d382-4424-8963-be6c31a2bb2c",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_master_shadowdancer/3-rig/tripo-out/rig-6-f8249958",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_shadowdancer/3-rig/tripo-out/rig-6-f8249958/model.glb",
+        "preview": "out/models/n_master_shadowdancer/3-rig/tripo-out/rig-6-f8249958/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1290,
+  "creditsUsed": 55,
+  "finished": "2026-12-05T23:55:46.199Z",
+  "files": [
+    "1-model/tripo-out/sable-a-graceful-dancer-in-her-t-3036a9f8/generated_image.jpeg",
+    "1-model/tripo-out/sable-a-graceful-dancer-in-her-t-3036a9f8/model.glb",
+    "1-model/tripo-out/sable-a-graceful-dancer-in-her-t-3036a9f8/preview.png",
+    "1-model/tripo-out/sable-a-graceful-dancer-in-her-t-3036a9f8/rendered_image.webp",
+    "1-model/tripo-out/sable-a-graceful-dancer-in-her-t-3036a9f8/task.json",
+    "2-check/tripo-out/rig-check-6-337ead2a/task.json",
+    "3-rig/tripo-out/rig-6-f8249958/model.glb",
+    "3-rig/tripo-out/rig-6-f8249958/preview.png",
+    "3-rig/tripo-out/rig-6-f8249958/rendered_image.webp",
+    "3-rig/tripo-out/rig-6-f8249958/task.json",
+    "manifest.json"
+  ]
+}

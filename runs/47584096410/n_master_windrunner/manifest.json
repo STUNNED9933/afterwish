@@ -1,0 +1,72 @@
+{
+  "id": "n_master_windrunner",
+  "prompt": "Siskin, a cheerful nimble young woman in her early twenties, small and light-footed, bright friendly face, calm smile with mouth closed, short tousled honey-blonde hair with a few small feathers tied in, a sea-green hooded tunic ending at the hip with white trim, the hood down, a short white feather-edged capelet over the shoulders, fingerless gloves, a belt of small pouches, fitted green leggings, soft light-brown boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-05T23:50:52.155Z",
+  "creditsBefore": 1455,
+  "steps": {
+    "model": {
+      "task": "9521469e-becf-4f86-8117-258931c88325",
+      "result": {
+        "task_id": "9521469e-becf-4f86-8117-258931c88325",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_master_windrunner/1-model/tripo-out/siskin-a-cheerful-nimble-young-w-9521469e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_windrunner/1-model/tripo-out/siskin-a-cheerful-nimble-young-w-9521469e/model.glb",
+        "preview": "out/models/n_master_windrunner/1-model/tripo-out/siskin-a-cheerful-nimble-young-w-9521469e/preview.png"
+      }
+    },
+    "check": {
+      "task": "7cb9acf6-4264-4c7d-95c8-287ec31516f0",
+      "result": {
+        "task_id": "7cb9acf6-4264-4c7d-95c8-287ec31516f0",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_master_windrunner/2-check/tripo-out/rig-check-4-7cb9acf6",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "fd643af8-2d02-4577-afcd-d4a7b886fdcd",
+      "rigType": "biped",
+      "result": {
+        "task_id": "fd643af8-2d02-4577-afcd-d4a7b886fdcd",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_master_windrunner/3-rig/tripo-out/rig-4-fd643af8",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_windrunner/3-rig/tripo-out/rig-4-fd643af8/model.glb",
+        "preview": "out/models/n_master_windrunner/3-rig/tripo-out/rig-4-fd643af8/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1400,
+  "creditsUsed": 55,
+  "finished": "2026-12-05T23:52:35.644Z",
+  "files": [
+    "1-model/tripo-out/siskin-a-cheerful-nimble-young-w-9521469e/generated_image.jpeg",
+    "1-model/tripo-out/siskin-a-cheerful-nimble-young-w-9521469e/model.glb",
+    "1-model/tripo-out/siskin-a-cheerful-nimble-young-w-9521469e/preview.png",
+    "1-model/tripo-out/siskin-a-cheerful-nimble-young-w-9521469e/rendered_image.webp",
+    "1-model/tripo-out/siskin-a-cheerful-nimble-young-w-9521469e/task.json",
+    "2-check/tripo-out/rig-check-4-7cb9acf6/task.json",
+    "3-rig/tripo-out/rig-4-fd643af8/model.glb",
+    "3-rig/tripo-out/rig-4-fd643af8/preview.png",
+    "3-rig/tripo-out/rig-4-fd643af8/rendered_image.webp",
+    "3-rig/tripo-out/rig-4-fd643af8/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "n_master_assassin",
+  "prompt": "Mott, a quiet slight man in his forties, calm half-lidded eyes, relaxed face, mouth closed, short black hair, a dark charcoal-plum hooded jacket with violet trim ending at the hip, the hood down, a dark scarf wrapped loosely round his neck, fitted dark leather armour with many small buckles, two small sheathed daggers at the back of his belt, dark trousers wrapped at the shins, soft black boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-05T23:52:35.645Z",
+  "creditsBefore": 1400,
+  "steps": {
+    "model": {
+      "task": "84403e09-4a22-472f-a7c8-bb06fa85e36a",
+      "result": {
+        "task_id": "84403e09-4a22-472f-a7c8-bb06fa85e36a",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_master_assassin/1-model/tripo-out/mott-a-quiet-slight-man-in-his-f-84403e09",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_assassin/1-model/tripo-out/mott-a-quiet-slight-man-in-his-f-84403e09/model.glb",
+        "preview": "out/models/n_master_assassin/1-model/tripo-out/mott-a-quiet-slight-man-in-his-f-84403e09/preview.png"
+      }
+    },
+    "check": {
+      "task": "a1c022c3-466b-4ef7-8c3e-7f72a4ed9b29",
+      "result": {
+        "task_id": "a1c022c3-466b-4ef7-8c3e-7f72a4ed9b29",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_master_assassin/2-check/tripo-out/rig-check-5-a1c022c3",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "0e3b3b45-a246-41db-a8eb-abe6b28fee9c",
+      "rigType": "biped",
+      "result": {
+        "task_id": "0e3b3b45-a246-41db-a8eb-abe6b28fee9c",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_master_assassin/3-rig/tripo-out/rig-5-0e3b3b45",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_assassin/3-rig/tripo-out/rig-5-0e3b3b45/model.glb",
+        "preview": "out/models/n_master_assassin/3-rig/tripo-out/rig-5-0e3b3b45/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1345,
+  "creditsUsed": 55,
+  "finished": "2026-12-05T23:54:25.786Z",
+  "files": [
+    "1-model/tripo-out/mott-a-quiet-slight-man-in-his-f-84403e09/generated_image.jpeg",
+    "1-model/tripo-out/mott-a-quiet-slight-man-in-his-f-84403e09/model.glb",
+    "1-model/tripo-out/mott-a-quiet-slight-man-in-his-f-84403e09/preview.png",
+    "1-model/tripo-out/mott-a-quiet-slight-man-in-his-f-84403e09/rendered_image.webp",
+    "1-model/tripo-out/mott-a-quiet-slight-man-in-his-f-84403e09/task.json",
+    "2-check/tripo-out/rig-check-5-a1c022c3/task.json",
+    "3-rig/tripo-out/rig-5-0e3b3b45/model.glb",
+    "3-rig/tripo-out/rig-5-0e3b3b45/preview.png",
+    "3-rig/tripo-out/rig-5-0e3b3b45/rendered_image.webp",
+    "3-rig/tripo-out/rig-5-0e3b3b45/task.json",
+    "manifest.json"
+  ]
+}

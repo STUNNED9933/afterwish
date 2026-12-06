@@ -1,0 +1,72 @@
+{
+  "id": "n_master_berserker",
+  "prompt": "Hrolf Ashmane, a retired berserker warrior in his sixties, very tall and broad-shouldered, weathered kind face with an old scar across one cheek, calm expression, mouth closed, long grey-white hair and a thick braided grey beard, a deep blood-red sleeveless tunic with a dark grey wolf-fur mantle over the shoulders, heavy leather bracers, a wide belt with a small hand axe hanging at the hip, dark trousers, fur-lined boots, a worn wooden brace strapped round his left knee. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+  "started": "2026-12-05T23:45:31.306Z",
+  "creditsBefore": 1620,
+  "steps": {
+    "model": {
+      "task": "c3357415-dd5d-46b6-819b-35ab8aa742b1",
+      "result": {
+        "task_id": "c3357415-dd5d-46b6-819b-35ab8aa742b1",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/n_master_berserker/1-model/tripo-out/hrolf-ashmane-a-retired-berserke-c3357415",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_berserker/1-model/tripo-out/hrolf-ashmane-a-retired-berserke-c3357415/model.glb",
+        "preview": "out/models/n_master_berserker/1-model/tripo-out/hrolf-ashmane-a-retired-berserke-c3357415/preview.png"
+      }
+    },
+    "check": {
+      "task": "70ef350b-b7f8-446f-9ea0-f0451c15491b",
+      "result": {
+        "task_id": "70ef350b-b7f8-446f-9ea0-f0451c15491b",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/n_master_berserker/2-check/tripo-out/rig-check-70ef350b",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "857264ab-e8aa-48ed-a783-e938239d061f",
+      "rigType": "biped",
+      "result": {
+        "task_id": "857264ab-e8aa-48ed-a783-e938239d061f",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/n_master_berserker/3-rig/tripo-out/rig-857264ab",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/n_master_berserker/3-rig/tripo-out/rig-857264ab/model.glb",
+        "preview": "out/models/n_master_berserker/3-rig/tripo-out/rig-857264ab/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1565,
+  "creditsUsed": 55,
+  "finished": "2026-12-05T23:47:23.376Z",
+  "files": [
+    "1-model/tripo-out/hrolf-ashmane-a-retired-berserke-c3357415/generated_image.jpeg",
+    "1-model/tripo-out/hrolf-ashmane-a-retired-berserke-c3357415/model.glb",
+    "1-model/tripo-out/hrolf-ashmane-a-retired-berserke-c3357415/preview.png",
+    "1-model/tripo-out/hrolf-ashmane-a-retired-berserke-c3357415/rendered_image.webp",
+    "1-model/tripo-out/hrolf-ashmane-a-retired-berserke-c3357415/task.json",
+    "2-check/tripo-out/rig-check-70ef350b/task.json",
+    "3-rig/tripo-out/rig-857264ab/model.glb",
+    "3-rig/tripo-out/rig-857264ab/preview.png",
+    "3-rig/tripo-out/rig-857264ab/rendered_image.webp",
+    "3-rig/tripo-out/rig-857264ab/task.json",
+    "manifest.json"
+  ]
+}

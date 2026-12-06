@@ -1,0 +1,32 @@
+{
+  "task_id": "9521469e-becf-4f86-8117-258931c88325",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Siskin, a cheerful nimble young woman in her early twenties, small and light-footed, bright friendly face, calm smile with mouth closed, short tousled honey-blonde hair with a few small feathers tied in, a sea-green hooded tunic ending at the hip with white trim, the hood down, a short white feather-edged capelet over the shoulders, fingerless gloves, a belt of small pouches, fitted green leggings, soft light-brown boots. stylised-realistic fantasy game character, full body, standing upright with both legs straight and clearly separate, each boot clearly separate, arms slightly away from the body, open empty hands, clean readable silhouette, hand-painted PBR-style textures, warm and grounded, no long cloak or skirt hanging between the legs, nothing floating",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 9000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-05T23:50:53.826222Z",
+  "completed_at": "2026-12-05T23:51:55.253712Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

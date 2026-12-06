@@ -2036,6 +2036,80 @@
       "faceLimit": 9000,
       "prompt": "Halvard of the White Pass, a tall lean old frost mage in his seventies, calm patient face, mouth closed, long straight white hair and a long white beard, a pale steel-blue mountain coat ending at mid-thigh with ice-blue rune embroidery, a thick white fur mantle over the shoulders, a pale blue scarf, a clasp of small ice crystals at the collar, fitted grey-blue trousers, heavy white fur boots",
       "note": "(1.30) a master of Job Advancement, by Haven's well; idles and greetings copied from Bram's and Wren's rigs (tools/models/copy-clips.mjs)"
+    },
+    "spec_samurai": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "youthful teenage boy around 16 with a slim youthful build, calm focused expression, a young samurai swordsman: black hair tied in a short high topknot with a white cord, a fitted dark indigo kimono-style jacket to the hip with white trim and a white sash at the waist, a single dark red lacquered shoulder guard on the left shoulder, wrapped forearm guards, slim fitted dark trousers tucked into wrapped shin guards, black wrapped boots, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no sword, no sheath, no weapon, no cape",
+      "note": "(1.31) a new subclass's look (Tripo; its class's moves copied across with tools/models/copy-clips.mjs)",
+      "gender": "m"
+    },
+    "form_samurai": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a sword saint transformed: long white hair tied back with a silver cord, a fitted white and silver kimono-style jacket to the hip with pale blue trim and a wide sash, light silver shoulder plates, slim white trousers, white wrapped boots, pale glowing silver eyes, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, nothing floating",
+      "note": "(1.31) a new subclass's look (Tripo; its class's moves copied across with tools/models/copy-clips.mjs)"
+    },
+    "spec_grovekeeper": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "confident young adult woman ranger of the forest, long chestnut hair in a loose braid with small green leaves woven in, a fitted moss-green leather jerkin to the hip with brown trim and leaf-shaped clasps, a short hood resting on the shoulders, brown leather bracers carved with vine patterns, a belt with a small seed pouch, fitted dark brown trousers, tall soft brown leather boots, a quiver of green-fletched arrows on her back, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no bow, no weapon, no cape",
+      "note": "(1.31) a new subclass's look (Tripo; its class's moves copied across with tools/models/copy-clips.mjs)",
+      "gender": "f"
+    },
+    "form_grovekeeper": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "a gentle elder treant, a tall walking tree spirit in the shape of a person: a body of dark twisted oak bark with green moss and small glowing pale-green flowers, a kind face of bark with deep-set glowing green eyes, a crown of short leafy branches on its head, long wooden arms ending in five branch-like fingers, two thick sturdy bark legs ending in root-like feet, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, nothing floating",
+      "note": "(1.31) a new subclass's look (Tripo; its class's moves copied across with tools/models/copy-clips.mjs)"
+    },
+    "spec_leymage": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "young adult woman mage of the ley lines, sleek black hair in a long side braid, violet eyes, a thin silver circlet with a small violet gem, a fitted high-collared deep violet and black coat to the hip with glowing violet line patterns along the hems and sleeves, sleeves of even width from shoulder to wrist with silver cuffs, a wide black sash with a silver star buckle, slim black trousers, tall dark violet leather boots, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no staff, no weapon, no hat, no cape",
+      "note": "(1.31) a new subclass's look (Tripo; its class's moves copied across with tools/models/copy-clips.mjs)",
+      "gender": "f"
+    },
+    "form_leymage": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a ley-spirit mage transformed: long pale lavender hair, glowing violet line patterns like constellations across the arms and cheeks, a fitted white and violet tunic with silver star embroidery and a wide sash, a short silver-edged mantle on the shoulders, slim white trousers, white boots, pale glowing violet eyes, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, nothing floating",
+      "note": "(1.31) a new subclass's look (Tripo; its class's moves copied across with tools/models/copy-clips.mjs)"
+    },
+    "spec_corsair": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "tall adult man corsair privateer, a handsome weathered face with short dark stubble, calm confident expression, a black tricorn hat with a teal feather, dark hair tied at the neck, a fitted dark teal coat to the hip with brass buttons and gold trim over a white linen shirt and a dark leather waistcoat, a crimson sash at the waist, a wide belt with a brass buckle and a holstered flintlock pistol on the hip, brown leather gloves, dark fitted trousers, tall black cuffed boots, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no sword, no weapon in hand, no cape",
+      "note": "(1.31) a new subclass's look (Tripo; its class's moves copied across with tools/models/copy-clips.mjs)",
+      "gender": "m"
+    },
+    "form_corsair": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a ghostly sea captain transformed: pale sea-green hair, a fitted faded sea-green captain's coat to the hip with glowing teal trim and brass buttons, a small tricorn hat with a pale teal plume, a teal sash, slim dark trousers, tall dark boots, pale glowing sea-green eyes, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, nothing floating",
+      "note": "(1.31) a new subclass's look (Tripo; its class's moves copied across with tools/models/copy-clips.mjs)"
+    },
+    "w_cutlass": {
+      "prompt": "a pirate cutlass, a short broad slightly curved single-edged steel blade, a polished brass basket hand guard, a dark wood grip wrapped in teal cord, no sheath",
+      "style": "stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style texture",
+      "faceLimit": 3000,
+      "rig": false,
+      "note": "(1.31) the Corsair's cutlass"
+    },
+    "w_leystaff": {
+      "prompt": "a mage's staff of dark polished wood, its head a silver spiral holding a glowing violet crystal star, thin silver bands along the shaft with faint glowing violet lines",
+      "style": "stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style texture",
+      "faceLimit": 3000,
+      "rig": false,
+      "note": "(1.31) the Ley Mage's staff"
     }
   }
 }

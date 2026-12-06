@@ -5018,6 +5018,57 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const K = w.kit.q;
     check('Long Kunai (1.23): in the Umbral the katana is drawn: Shadow Cut stays a cut, not a kunai', K.type === 'umbralcut' && !K.longKunai && K.name === 'Shadow Cut', `${K.name} ${K.range} ${K.pierce}`);
   }
+  // (1.30) the forms' Q, W and E do something again: Dragonsight's dragons, the Stormborne's own three
+  const stepFor = (w, secs) => { for (let i = 0; i < Math.round(secs / CONFIG.TICK); i++) w.step(CONFIG.TICK); };
+  {
+    const w = make('archer', 'sharpshooter');
+    const p = w.player;
+    p.level = 30; w.recalcStats && w.recalcStats();
+    w.enterForm('sharpshooter');
+    for (const o of w.enemies) o.dead = true;
+    const mk = (dx, dz = 0) => { const o = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z + dz; o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; return o; };
+    const pack = [mk(6), mk(9, 2), mk(12, -2), mk(15, 1)];
+    p.cd.q = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'q', x: pack[0].x, z: pack[0].z }); w.runCommands();
+    stepFor(w, 1);
+    check('Dragonfire Ricochet (1.30): a dragon that glances through the pack, and loads the next Wyrmshot', w.kit.q.type === 'ricochet' && pack.every((o) => o.hp < o.maxHp) && p.kindle && p.kindle.n === 1, pack.map((o) => Math.round(o.maxHp - o.hp)).join());
+    for (const o of w.enemies) o.dead = true;
+    p.kindle = null; p.cd.q = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'q', x: p.x + 5, z: p.z }); w.runCommands();
+    check('...and with no one near, it still loads the dragonfire', p.kindle && p.kindle.n === 1);
+    const t = mk(10);
+    p.cd.w = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'w', x: t.x, z: t.z }); w.runCommands();
+    stepFor(w, 1);
+    check("Dragon's Gaze (1.30): three dragonlings strike as the eye lands, and it starts with a stack", t.hp < t.maxHp && t.gazeT > 0 && t.gazeN === 1, `${t.maxHp - t.hp} ${t.gazeN}`);
+  }
+  {
+    const w = make('archer', 'windrunner');
+    const p = w.player;
+    p.level = 30; w.recalcStats && w.recalcStats();
+    w.enterForm('windrunner');
+    for (const o of w.enemies) o.dead = true;
+    const mk = (dx, dz = 0) => { const o = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z + dz; o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; return o; };
+    check('Stormborne (1.30): Q, W and E are skills now, not three silent slots', ['q', 'w', 'e'].every((k) => w.kit[k] && !w.kit[k].passive), ['q', 'w', 'e'].map((k) => w.kit[k].name).join());
+    const a = mk(12), b = mk(13, 2);
+    const hp = (o) => o.maxHp - o.hp;
+    p.cd.q = 0; p.castLock = 0;
+    const r0 = [hp(a), hp(b)];
+    w.command({ type: 'cast', slot: 'q', x: a.x, z: a.z }); w.runCommands();
+    let by = 0; const orig = w.hitEnemy.bind(w); w.hitEnemy = (e, d, o = {}) => { if (o.source === 'q') by += d; return orig(e, d, o); };
+    stepFor(w, 0.6);
+    check('...Downburst slams the spot a moment later', by > 0);
+    w.hitEnemy = orig;
+    p.cd.w = 0; p.castLock = 0;
+    w.command({ type: 'cast', slot: 'w', x: a.x, z: a.z }); w.runCommands();
+    check('...Eye of the Storm opens where you aim, and the rain falls there first', p.form && p.form.eye && Math.hypot(p.form.eye.x - a.x, p.form.eye.z - a.z) < 1 && w.zones.some((z) => z.storm));
+    const c = mk(-20);
+    p.cd.e = 0; p.castLock = 0;
+    const x0 = p.x;
+    w.command({ type: 'cast', slot: 'e', x: p.x - 30, z: p.z }); w.runCommands();
+    stepFor(w, 0.4);
+    check('...Gale Rush carries her 10 m as a gust', Math.abs(p.x - x0 + 10) < 1.5 && p.form, `${(p.x - x0).toFixed(2)}`);
+  }
   // (1.16.18) Dragonsight remade: Wyrmshot, drawn and loosed, straight through everything on its line
   {
     const w = make('archer', 'sharpshooter');

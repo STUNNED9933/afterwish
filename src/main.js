@@ -3149,7 +3149,7 @@ function start(hot = {}) {
   }
 
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
-  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper']);
+  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_berserker', 'm_bulwark', 'm_sharpshooter', 'm_windrunner', 'm_assassin', 'm_shadowdancer', 'm_pyromancer', 'm_frostbinder']); // (1.30) the masters
   // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
   // another; the game carries on behind them. Each line stays long enough to read, or a click moves on.
   const momentQ = [];

@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The masters, and the forms' Q, W and E (1.30)
+
+The eight masters of Job Advancement by Haven's well have their own models and
+talk-panel portraits: Hrolf Ashmane, Dame Ysolde, Kestrel Vane, Siskin, Mott,
+Sable, Old Cinda and Halvard of the White Pass.
+
+**Dragonsight (Sharpshooter):** Q is Dragonfire Ricochet, a dragon that glances
+through up to six enemies (16 m apart), bursting round each, and still loads the
+next Wyrmshot. Dragon's Gaze (W) sends three small dragons at its target as the
+eye lands, and starts with a stack. A Death Mark is left for the Wyrmshot.
+
+**Stormborne (Windrunner):** the wind has hands. Q, Downburst: a column of air
+slams a spot and knocks down what it hits. W, Eye of the Storm: a vortex that
+draws enemies in for 4 seconds while the rain falls there first, 20% harder.
+E, Gale Rush: a 10 m gust that cuts through everything it passes. All three
+grow with attack speed, like the rain.
+
 ### Something to do while the story waits (1.29)
 
 When the next main quest opens only at a higher level, the tracker's Focus shows

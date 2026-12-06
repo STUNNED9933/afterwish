@@ -79,12 +79,15 @@ export const FORMS = {
   sharpshooter: {
     // (1.16.18) remade for the sniper's fantasy: one huge dragon shot at a time, drawn and loosed, across the whole field
     name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, refreshOnHit: true, // (opened by Wyrmmarks, not by R; (1.21.3) every Wyrmshot that strikes renews it in full, and a draw still held when it runs out keeps it until the shot is loosed)
-    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every stage five times a tap (25 times at the fifth); let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot, ten times a tap a stage (50 times at the fifth). Every Wyrmshot that strikes renews Dragonsight in full, so it can last the whole fight, and a draw still held when it runs out keeps it until you let go. Dragonfire Round (Q) makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, which takes more from every shot.',
+    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every stage five times a tap (25 times at the fifth); let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot, ten times a tap a stage (50 times at the fifth). Every Wyrmshot that strikes renews Dragonsight in full, so it can last the whole fight, and a draw still held when it runs out keeps it until you let go. Dragonfire Ricochet (Q) looses a dragon that glances through up to six enemies and makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, three dragonlings with it, so it takes more from every shot.',
     kit: {
-      q: { key: 'Q', name: 'Dragonfire Round', type: 'kindle', icon: 'wyrmfang', unlock: 1, cd: 6, kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: () => 0,
-        desc: 'Load a round of dragonfire: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes (60% of the shot). Works while you draw.' },
-      w: { key: 'W', name: "Dragon's Gaze", type: 'gaze', icon: 'deadeye', unlock: 2, cd: 10, range: 46, gaze: { dur: 8, per: 0.12, max: 5 }, dmg: () => 0,
-        desc: "Fix the dragon's eye on the enemy nearest your cursor (46 m) for 8 seconds: every Wyrmshot that strikes it makes it take 12% more from the next (up to 60%), and the Perfect moment is longer while you aim at it. Works while you draw." },
+      // (1.30) Q and W shoot again: Ricochet grown into a dragon (it was only a buff for the next Wyrmshot, a step down
+      // from the Q he had on foot), and the Gaze looses three dragonlings as it lands
+      q: { key: 'Q', name: 'Dragonfire Ricochet', type: 'ricochet', icon: 'wyrmfang', unlock: 1, cd: 6, range: 16, bounces: 5, speed: 46, big: true,
+        burst: { r: 3, share: 0.4 }, kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: ad(1.4, 16, 5),
+        desc: 'Loose a dragon at the enemy nearest your cursor (16 m). It glances on to the next enemy within 16 m, and the next, through up to 6 different enemies, bursting 3 m round each one it strikes (40% of the hit). It loads the dragonfire too: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes. Works while you draw.' },
+      w: { key: 'W', name: "Dragon's Gaze", type: 'gaze', icon: 'deadeye', unlock: 2, cd: 10, range: 46, gaze: { dur: 8, per: 0.12, max: 5, start: 1 }, darts: { n: 3, speed: 50, gap: 0.12 }, dmg: ad(1.0, 11, 3.6),
+        desc: "Fix the dragon's eye on the enemy nearest your cursor (46 m) for 8 seconds, and three small dragons fly at it at once. It starts with a stack already: every Wyrmshot that strikes it makes it take 12% more from the next (from 12%, up to 60%), and the Perfect moment is longer while you aim at it. Works while you draw." },
       e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 7, minRange: 2,
         dmg: () => 0,
         desc: 'Blink 7 m toward your cursor in a flash of scales. A Wyrmshot being drawn stays drawn.' },
@@ -98,11 +101,18 @@ export const FORMS = {
     name: 'Stormborne', look: 'form_windrunner', dur: 12, ms: 0.25,
     // (1.16) she becomes the wind: untouchable, no skills, and arrows fall on everything near (wind below)
     wind: { every: 0.1, range: 38, targets: 6, dmg: ad(0.95, 11, 3.6) }, // (1.16.3) well above what she does on foot
-    blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, her skills fall quiet, and arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots). As the wind she passes over trees, rocks and houses. R again steps out of the wind, but not in its first 3 seconds.',
+    blurb: 'Every arrow that lands fills the Gale (ability haste fills it faster). Full, R and she becomes the wind for 12 seconds: nothing can touch her, arrows rain on every enemy within 38 m, ten volleys a second (harder the faster she shoots). As the wind she passes over trees, rocks and houses. R again steps out of the wind, but not in its first 3 seconds. Her Q, W and E change with her: Downburst brings the wind down on a spot, Eye of the Storm draws foes in and calls the rain there, and Gale Rush carries her through them as a gust.',
     kit: {
-      q: { key: 'Q', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
-      w: { key: 'W', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
-      e: { key: 'E', name: 'Windborne', type: 'passive', passive: true, icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'You are the wind: your skills fall quiet while it lasts.' },
+      // (1.30) the wind's own Q, W and E: as the wind she still has hands (they were three silent slots)
+      q: { key: 'Q', name: 'Downburst', type: 'meteor', icon: 'cyclone', unlock: 1, cd: 4, range: 24, radius: 5.5, delay: 0.3, stun: 0.5, windy: true,
+        dmg: (s, l) => (0.5 * s.ad + 5.5 + 1.8 * l) * Math.max(0.5, (s.as || 1) / 2),
+        desc: 'Bring the wind down on a spot near your cursor (24 m): a column of air slams 5.5 m round it a moment later and knocks down what it hits (0.5 s; bosses stagger). Harder the faster you shoot, like the rain.' },
+      w: { key: 'W', name: 'Eye of the Storm', type: 'cyclone', icon: 'hurricane', unlock: 1, cd: 10, range: 24, radius: 6, duration: 4, tick: 0.25, pull: 2.5, eye: 0.2,
+        dmg: (s, l) => (0.07 * s.ad + 0.8 + 0.25 * l) * Math.max(0.5, (s.as || 1) / 2),
+        desc: 'Open the eye of the storm near your cursor (24 m) for 4 seconds: it draws in everything within 6 m, cuts it four times a second, and the rain falls there first, 20% harder. Harder the faster you shoot.' },
+      e: { key: 'E', name: 'Gale Rush', type: 'dash', icon: 'cyclone', unlock: 1, cd: 3, range: 10, minRange: 10, duration: 0.22, width: 2.5,
+        dmg: (s, l) => (0.16 * s.ad + 1.8 + 0.6 * l) * Math.max(0.5, (s.as || 1) / 2),
+        desc: 'Rush 10 m toward your cursor as a gust, over anything in the way, cutting everything you pass through. Harder the faster you shoot.' },
       r: { key: 'R', name: 'Stormborne', type: 'calm', icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. Press R to step out of the wind early and take back your bow (not in its first 3 seconds, so a double press cannot end it).' },
     },
   },
@@ -320,14 +330,17 @@ export const formMethods = {
     p.windT = (p.windT || 0) + dt;
     if (p.windT < W.every) return;
     p.windT -= W.every;
+    // (1.30) with the Eye of the Storm open, what's in it first (and harder)
+    const eye = p.form.eye && this.time < p.form.eye.until ? p.form.eye : null;
+    const inEye = (e) => !!eye && dist(e.x, e.z, eye.x, eye.z) <= eye.r + e.radius;
     const near = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= W.range + e.radius)
-      .sort((a, b) => dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z)).slice(0, W.targets);
+      .sort((a, b) => (inEye(b) - inEye(a)) || dist(a.x, a.z, p.x, p.z) - dist(b.x, b.z, p.x, p.z)).slice(0, W.targets);
     if (!near.length) return;
     const m = this.mods;
     // an arrow's weight: the wind's own, with the R's ranks, as fast as she shoots (two attacks a second is the measure)
     const rank = p.ranks.r || 1;
     const d = W.dmg(p.stats, p.level) * rankDmg(rank) * Math.max(0.5, p.stats.as / 2) * (m.rDmg ?? 1);
-    for (const e of near) this.hitEnemy(e, d, { source: 'r' });
+    for (const e of near) this.hitEnemy(e, d * (inEye(e) ? eye.mult : 1), { source: 'r' });
     this.emit('galeRain', { pts: near.map((e) => [Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10, 1]), wind: true });
   },
 
@@ -1012,9 +1025,15 @@ export const formMethods = {
         // (1.16.4) Dragon's Gaze: the dragon's eye on one enemy
         const t = this.enemyNear(x, z, 6, range) || this.enemyNear(p.x, p.z, range, range);
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
-        t.gazeT = def.gaze.dur; t.gazeN = 0; t.gazePer = def.gaze.per; t.gazeMax = def.gaze.max;
+        t.gazeT = def.gaze.dur; t.gazeN = def.gaze.start || 0; t.gazePer = def.gaze.per; t.gazeMax = def.gaze.max;
         p.gazeId = t.id;
         this.emit('cast', { slot, fx: 'gaze', x: p.x, z: p.z, tx: t.x, tz: t.z, id: t.id, noMove: true });
+        if (def.darts && dmg > 0) {
+          // (1.30) three dragonlings at it as the eye lands
+          const D = def.darts, fly = dist(p.x, p.z, t.x, t.z) / D.speed;
+          for (let i = 0; i < D.n; i++) this.delayed.push({ t: fly + i * D.gap, kind: 'ricochet', id: t.id, dmg, crit: false, sunder: 0, slot });
+          this.emit('cast', { slot, fx: 'ricochet', x: p.x, z: p.z, pts: [[p.x, p.z], [t.x, t.z]], speed: D.speed, n: D.n, gap: D.gap, big: true, noMove: true });
+        }
         this.emit('mark', { id: t.id, x: t.x, z: t.z, kind: 'gaze', dur: def.gaze.dur });
         return true;
       }
@@ -1269,7 +1288,8 @@ export const formMethods = {
         const at = c.aimPoint();
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: at.x, z: at.z, dir: 0, radius: c.radius, t: 0, dur: def.duration, parryable: false };
         this.telegraphs.push(tele);
-        this.zones.push({ x: at.x, z: at.z, radius: c.radius, left: def.duration, dur: def.duration, next: 0, tick: def.tick, dmg, slow: 0.4, slowDur: 0.5, slot, tele, pull: def.pull, storm: true });
+        this.zones.push({ x: at.x, z: at.z, radius: c.radius, left: def.duration, dur: def.duration, next: 0, tick: def.tick, dmg, slow: def.eye ? 0 : 0.4, slowDur: 0.5, slot, tele, pull: def.pull, storm: true });
+        if (def.eye && p.form) p.form.eye = { x: at.x, z: at.z, r: c.radius + 2, until: this.time + def.duration, mult: 1 + def.eye }; // (1.30) the rain falls there first
         this.emit('cast', { slot, fx: 'cyclone', x: at.x, z: at.z, radius: c.radius, dur: def.duration });
         if (def.finale && !this.recasting) this.delayed.push({ t: 0.5, kind: 'formEnd', pid: this.cur.pid });
         return true;

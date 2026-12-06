@@ -2920,7 +2920,7 @@ export class World {
     let target = null;
     if (def.type === 'strike' || def.type === 'barrage' || def.type === 'ricochet') {
       target = this.enemyNear(x, z, 3.5, range) || this.enemyNear(p.x, p.z, range + 2, range);
-      if (!target) {
+      if (!target && !def.kindle) { // (1.30) Dragonfire Ricochet still loads the dragonfire with no one near
         this.emit('noTarget', { slot, x: p.x, z: p.z });
         return;
       }
@@ -3441,6 +3441,12 @@ export class World {
       }
       case 'ricochet': {
         // Ricochet (Sharpshooter): an arrow glancing from enemy to enemy, each within range of the last.
+        if (def.kindle) {
+          // (1.30) Dragonfire Ricochet: and the next Wyrmshot is a great one
+          p.kindle = { n: def.kindle.n, mult: def.kindle.mult, splash: def.kindle.splash };
+          this.emit('cast', { slot, fx: 'kindle', x: p.x, z: p.z, noMove: true });
+          if (!target) break;
+        }
         const first = target;
         const chain = [first];
         const most = 1 + (def.bounces || 5) + (m.qBounces || 0);
@@ -3455,8 +3461,10 @@ export class World {
           if (!best) break;
           chain.push(best);
         }
-        p.facing = dAtan2(first.z - p.z, first.x - p.x);
-        p.castLock = 0.14;
+        if (!p.hold) { // (1.30) not while a Wyrmshot is drawn: the draw keeps its aim
+          p.facing = dAtan2(first.z - p.z, first.x - p.x);
+          p.castLock = 0.14;
+        }
         let t = 0, fx = p.x, fz = p.z;
         const pts = [[p.x, p.z]];
         for (const e of chain) {
@@ -3465,9 +3473,9 @@ export class World {
           fz = e.z;
           pts.push([e.x, e.z]);
           const far = m.qFar > 0 && dist(p.x, p.z, e.x, e.z) > 10 ? 1 + m.qFar : 1; // Bullseye Loop
-          this.delayed.push({ t, kind: 'ricochet', id: e.id, dmg: dmg * far, crit: empCrit || m.qCrit, sunder: m.qSunder || 0 });
+          this.delayed.push({ t, kind: 'ricochet', id: e.id, dmg: dmg * far, crit: empCrit || m.qCrit, sunder: m.qSunder || 0, slot, burst: def.burst || null });
         }
-        this.emit('cast', { slot, fx: 'ricochet', x: p.x, z: p.z, pts, speed: def.speed });
+        this.emit('cast', { slot, fx: 'ricochet', x: p.x, z: p.z, pts, speed: def.speed, big: def.big || undefined, noMove: p.hold ? true : undefined });
         break;
       }
       case 'frenzy': {
@@ -3663,7 +3671,7 @@ export class World {
         }
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: c.x, z: c.z, dir: 0, radius, t: 0, dur: delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: delay, kind: 'quake', x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fist ? 'hand' : def.burnZone ? 'cinderfall' : 'skyfall', burnZone: def.burnZone || null, track: def.track && this.seraphTrackId != null ? this.seraphTrackId : null }); // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
+        this.delayed.push({ t: delay, kind: 'quake', x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fist ? 'hand' : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: def.track && this.seraphTrackId != null ? this.seraphTrackId : null }); // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
         p.facing = a;
         p.castLock = 0.2;
         this.emit('cast', { slot, fx: 'meteor', x: c.x, z: c.z, radius, delay, fist: def.fist || undefined, tele: tele.id });
@@ -4058,7 +4066,12 @@ export class World {
         const e = this.enemyById(d.id);
         if (e && !e.dead) {
           if (d.sunder > 0) { e.vulnT = 4; e.vuln = Math.max(e.vuln || 0, d.sunder); } // Marked Prey
-          this.hitEnemy(e, d.dmg, { source: 'q', forceCrit: d.crit });
+          this.hitEnemy(e, d.dmg, { source: d.slot || 'q', forceCrit: d.crit });
+          if (d.burst) {
+            // (1.30) Dragonfire Ricochet: it bursts round each one it strikes
+            for (const o of this.enemies) if (o !== e && !o.dead && o.state !== 'spawn' && dist(o.x, o.z, e.x, e.z) <= d.burst.r + o.radius) this.hitEnemy(o, d.dmg * d.burst.share, { source: d.slot || 'q' });
+            this.emit('burst', { x: e.x, z: e.z, radius: d.burst.r, fire: true });
+          }
           if (e.dead && this.mods.qResetOnKill) p.cd.q = 0;
         }
       } else if (d.kind === 'cleave') {
@@ -13454,7 +13467,7 @@ export class World {
         if (ev.relentless && e.maxHp > 0) dmg *= 1 + ev.relentless * sh * Math.min(10, Math.floor(10 * (1 - Math.max(0, e.hp) / e.maxHp)));
         if (ev.guardbreak && (stunned || e.slowT > 0)) dmg *= 1 + ev.guardbreak * sh;
         if (ev.duelist && !this.enemies.some((o) => o !== e && !o.dead && o.state !== 'spawn' && (!boss || o.def.boss) && dist(o.x, o.z, p.x, p.z) <= 12)) dmg *= 1 + ev.duelist;
-        if (ev.deathmark && hit && !(p.markAt > this.time)) {
+        if (ev.deathmark && hit && !(p.markAt > this.time) && !(p.form && p.form.id === 'sharpshooter' && (opts.source === 'q' || opts.source === 'w'))) { // (1.30) in Dragonsight the Q's and W's dragons leave it for the Wyrmshot
           dmg *= 1 + ev.deathmark * sh;
           p.markAt = this.time + 8;
           if (boss) this.emit('deathMark', { id: e.id, x: e.x, z: e.z });

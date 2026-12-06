@@ -260,13 +260,19 @@ export function skillFx(r, ev, world, an, fx) {
       V.emit({ x, y: 1.4, z, n: 18, frame: F.STAR, color: 0xffe9b0, size: 0.2, life: 0.6, spread: 2.2, pull: 9, cx: x, cz: z });
       return true;
     case 'ricochet': {
-      swing(0.18, 'ricochet');
-      let t = 0;
-      for (let i = 1; i < ev.pts.length; i++) {
-        const [x0, z0] = ev.pts[i - 1], [x1, z1] = ev.pts[i];
-        const len = Math.hypot(x1 - x0, z1 - z0);
-        V.later(t, () => V.dragon({ x: x0, z: z0, tx: x1, tz: z1, speed: ev.speed || 42, scale: 0.35, len: 10, sway: 0.4 }));
-        t += len / (ev.speed || 40);
+      if (!ev.noMove) swing(0.18, 'ricochet');
+      // (1.30) in Dragonsight: bigger dragons, a burst of fire at each strike; the Gaze's three dragonlings
+      const big = !!ev.big, sc = big ? 0.6 : 0.35;
+      for (let k = 0; k < (ev.n || 1); k++) {
+        let t = k * (ev.gap || 0.12);
+        for (let i = 1; i < ev.pts.length; i++) {
+          const [x0, z0] = ev.pts[i - 1], [x1, z1] = ev.pts[i];
+          const len = Math.hypot(x1 - x0, z1 - z0);
+          const sway = ev.n > 1 ? 0.4 + k * 0.5 : 0.4;
+          V.later(t, () => V.dragon({ x: x0, z: z0, tx: x1, tz: z1, speed: ev.speed || 42, scale: sc, len: big ? 14 : 10, sway, ...(big ? { color: 0xffa83a, color2: 0xff3a08 } : {}) }));
+          t += len / (ev.speed || 40);
+          if (big && ev.n == null) V.later(t, () => V.emit({ x: x1, y: 1, z: z1, n: 14, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1, size1: 0.2, life: 0.45, speed: 4, up: 3 }));
+        }
       }
       return true;
     }
@@ -594,6 +600,16 @@ export function skillEvent(r, ev, world) {
         V.later(0.35, () => V.emit({ x: ev.x, y: 6, z: ev.z, n: 30, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.2, life: 1.2, speed: R * 0.8, up: -1, grav: 4, spread: R * 0.6 }));
         V.decal({ x: ev.x, z: ev.z, kind: 'scorch', size: R * 2.2, color: 0x401008, dur: 4, alpha: 0.6, additive: false });
         r.shake = Math.max(r.shake, 0.6);
+        return true;
+      }
+      if (ev.kind === 'downburst') {
+        // (1.30) the Stormborne's Downburst: a column of air slamming down, a ring of wind racing out
+        const R = ev.radius || 5.5;
+        V.impact({ x: ev.x, z: ev.z, radius: R, color: 0xe8fff4, color2: 0x7ad8c0, kind: 'crack' });
+        V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: R * 1.3, color: 0xd8fff0, dur: 0.5, thick: 0.22 });
+        V.emit({ x: ev.x, y: 6, z: ev.z, n: 26, frame: F.WISP, color: 0xeafff6, color2: 0x8ad8c8, size: 0.9, size1: 0.3, life: 0.45, speed: 4, up: -14, spread: R * 0.4, stretch: 2 });
+        V.emit({ x: ev.x, y: 0.6, z: ev.z, n: 28, frame: F.WISP, color: 0xd8fff0, size: 0.6, life: 0.6, speed: R * 2.4, up: 1, drag: 3, stretch: 2 });
+        r.shake = Math.max(r.shake, 0.4);
         return true;
       }
       if (ev.kind === 'skyfall' && !ev.seraph) { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4, color: 0xbfe6ff, color2: 0x5a8aff, kind: 'crack' }); r.shake = Math.max(r.shake, 0.45); return false; }

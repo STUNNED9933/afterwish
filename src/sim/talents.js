@@ -96,7 +96,7 @@ export const SPECS = {
     blurb: 'One arrow, one problem solved. Built for the big fights: breathe, take aim, and put a single shot through a boss from across the map. Ricochet keeps the small fry honest on the way there.',
     perk: {
       name: 'Long Watch',
-      desc: 'Your hits deal 4% more for every metre between you and the target past the first 2, up to 40% more (about 30% at your normal range). Damage numbers turn gold at long range. Piercing Shot becomes Ricochet, Barrage becomes Steady Breath, and Arrow Storm becomes Deadeye. Wyrmmarks: every enemy Deadeye hits takes a Wyrmmark (two after Steady Breath; they last 20 s). Three on one enemy wake the dragon: Dragonsight, 12 seconds of Dragonfire Round, Dragon\'s Gaze, Wyrmstep and Wyrmshot (renewed by every 3 fully drawn shots that strike).',
+      desc: 'Your hits deal 4% more for every metre between you and the target past the first 2, up to 40% more (about 30% at your normal range). Damage numbers turn gold at long range. Piercing Shot becomes Ricochet, Barrage becomes Steady Breath, and Arrow Storm becomes Deadeye. Wyrmmarks: every enemy Deadeye hits takes a Wyrmmark (two after Steady Breath; they last 20 s). Three on one enemy wake the dragon: Dragonsight, 12 seconds of Dragonfire Ricochet, Dragon\'s Gaze, Wyrmstep and Wyrmshot (renewed by every 3 fully drawn shots that strike).',
       apply: (m) => { m.farShot = Math.max(m.farShot, 0.04); m.farShotMax = Math.max(m.farShotMax, 0.4); },
     },
     kit: {

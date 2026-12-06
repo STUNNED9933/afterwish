@@ -2140,6 +2140,36 @@
       "faceLimit": 5000,
       "rig": false,
       "note": "(1.31.3) the Grovekeeper's Sylvan Spirit, planted where she calls it (they were ghostly copies of her that followed her)"
+    },
+    "a2_rogue_c1": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "prompt": "A lean young woman rogue, a nightwatch scout: a charcoal hood up with a dark ponytail falling out of it, a deep crimson scarf mask over the nose and mouth, a fitted dark leather vest with a crimson panel and a small gold diamond emblem, a bone-white bandolier across the chest, leather pouches at the belt, dark trousers and soft boots. Full-body character concept art for a 2D side-scrolling action game, one character only, front view, standing in a T-pose with arms straight out to the sides, open empty hands, no weapons, legs apart with both feet clearly separate and flat on the ground, plain light grey background. Anime-inspired action game art: clean bold shapes, crisp dark outlines, flat cel-shaded colours with a single shadow tone, an adult about seven heads tall with slightly stylised proportions, bright readable colours, a crisp silhouette. An original design.",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium",
+        "negative_prompt": "weapon, dagger, sword, cape, skirt, wings, floating objects, two characters, text, watermark, realistic, photo, 3d render"
+      }
+    },
+    "a2_rogue_c2": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "prompt": "A nimble young woman rogue with short silver-white bob hair and sharp amber eyes, no hood: a fitted navy jacket with teal accents and small gold buckles, crossed belts with pouches, fingerless gloves, dark shorts over black leggings and tall laced boots. Full-body character concept art for a 2D side-scrolling action game, one character only, front view, standing in a T-pose with arms straight out to the sides, open empty hands, no weapons, legs apart with both feet clearly separate and flat on the ground, plain light grey background. Anime-inspired action game art: clean bold shapes, crisp dark outlines, flat cel-shaded colours with a single shadow tone, an adult about seven heads tall with slightly stylised proportions, bright readable colours, a crisp silhouette. An original design.",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium",
+        "negative_prompt": "weapon, dagger, sword, cape, skirt, wings, floating objects, two characters, text, watermark, realistic, photo, 3d render"
+      }
+    },
+    "a2_rogue_c3": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "prompt": "A young woman rogue with a long dark plum ponytail: a short crimson jacket with the hood down, black and dark red leather armour pieces, a pale bandana around the neck, wrapped forearms, a belt with throwing-knife sheaths (empty), dark leggings and soft boots. Full-body character concept art for a 2D side-scrolling action game, one character only, front view, standing in a T-pose with arms straight out to the sides, open empty hands, no weapons, legs apart with both feet clearly separate and flat on the ground, plain light grey background. Anime-inspired action game art: clean bold shapes, crisp dark outlines, flat cel-shaded colours with a single shadow tone, an adult about seven heads tall with slightly stylised proportions, bright readable colours, a crisp silhouette. An original design.",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium",
+        "negative_prompt": "weapon, dagger, sword, cape, skirt, wings, floating objects, two characters, text, watermark, realistic, photo, 3d render"
+      }
     }
   }
 }

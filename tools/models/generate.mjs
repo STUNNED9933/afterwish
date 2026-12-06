@@ -65,6 +65,18 @@ for (const id of ids) {
   }
   const dir = join('out', 'models', id);
   mkdirSync(dir, { recursive: true });
+  if (c.kind === 'image') {
+    // Concept art only (Afterwish II): text → image, a front-view T-pose to judge the look before paying for 3D.
+    const manifest = { id, prompt: c.prompt, creditsBefore: credits(), steps: {} };
+    const r = tripo(['generate', 'text-to-image', c.prompt, '--model', c.imageModel || 'chat_image_2', ...Object.entries(c.params || {}).flatMap(([k, v]) => ['-p', `${k}=${v}`]), '-o', join(dir, 'image')], { allowFail: true });
+    manifest.steps.image = { task: taskId(r), result: r };
+    if (r.failed) { manifest.error = 'image failed'; failures++; }
+    manifest.creditsAfter = credits();
+    if (manifest.creditsBefore != null && manifest.creditsAfter != null) manifest.creditsUsed = manifest.creditsBefore - manifest.creditsAfter;
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...manifest, files: listFiles(dir) }, null, 2));
+    console.log(JSON.stringify({ id, ok: !manifest.error, creditsUsed: manifest.creditsUsed, files: listFiles(dir) }));
+    continue;
+  }
   if (c.fetchAnims) {
     // Download animation tasks that already ran (a lost result): no credits spent.
     c.fetchAnims.forEach((t, i) => tripo(['task', 'get', t, '--download', '-o', join(dir, `4-anim-${i + 1}`)]));
@@ -76,7 +88,15 @@ for (const id of ids) {
   const save = () => writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...manifest, files: listFiles(dir) }, null, 2));
   try {
     // fromTask: reuse a model already generated (e.g. to re-rig it with another rig model).
-    const model = c.fromTask || c.fromRig ? { task_id: c.fromTask } : tripo([...gen, '-o', join(dir, '1-model')]);
+    let model;
+    if (c.fromTask || c.fromRig) model = { task_id: c.fromTask };
+    else if (c.fromImage) {
+      // Afterwish II: a chosen concept image → a 4-view sheet → the model (cleaner shapes than text alone)
+      const views = tripo(['generate', 'image-to-multiview', c.fromImage, '-o', join(dir, '0-views')]);
+      manifest.steps.views = { task: taskId(views), result: views };
+      save();
+      model = tripo(['generate', 'multiview-to-model', taskId(views), '--model', 'tripo-v3.1', '-p', `face_limit=${c.faceLimit || roster.faceLimit}`, ...Object.entries(c.params || {}).flatMap(([k, v]) => ['-p', `${k}=${v}`]), '-o', join(dir, '1-model')]);
+    } else model = tripo([...gen, '-o', join(dir, '1-model')]);
     manifest.steps.model = { task: taskId(model), result: model };
     save();
     // rig: false — a prop (a weapon): the model is all there is.

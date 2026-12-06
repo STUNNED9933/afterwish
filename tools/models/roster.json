@@ -2117,6 +2117,22 @@
       "animations": [],
       "prompt": "a massive ancient oak guardian, a huge hunched broad-shouldered spirit of the forest with a heavy build: a thick barrel-shaped trunk of dark gnarled bark for a body, wide flat mossy shoulders with small saplings, ferns and little mushrooms growing on them, a heavy brow of bark over two small glowing green eyes, no mouth, a long hanging beard of grey-green moss, glowing firefly lights caught in the moss, long heavy arms of knotted wood ending in thick blunt wooden fingers, short thick stump legs ending in wide root feet, legs clearly apart, standing in T-pose with arms straight out to the sides, no weapon, nothing floating, gentle and wise rather than scary",
       "note": "(1.31) the Elder Treant, remade broad and old (the first, slimmer one is in the archive as form_grovekeeper_v1)"
+    },
+    "form_samurai_m": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "youthful teenage boy around 16 with a slim youthful build, clearly a boy, calm focused expression, the same young samurai swordsman now a sword saint: white hair tied in a short high topknot with a silver cord, faint glowing silver eyes, a fitted white kimono-style jacket to the hip with silver and pale blue trim and a wide pale blue sash at the waist, a single white lacquered shoulder guard edged in silver on the left shoulder, wrapped silver-white forearm guards, slim fitted white trousers tucked into wrapped pale shin guards, white wrapped boots, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no sword, no sheath, no weapon, no cape, nothing floating",
+      "note": "(1.31.3) the Sword Saint as the Samurai himself (the androgynous one, which read as a girl, is kept as n_swordsaint_f for an instructor)",
+      "gender": "m"
+    },
+    "form_grovekeeper_v3": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "confident young adult woman ranger transformed into a spirit of the grove, long chestnut-red hair in a loose braid woven with small glowing pale-green blossoms, a crown of short slender living branches like small antlers with fresh green leaves, faint glowing green vine markings on her cheeks and forearms, softly glowing pale-green eyes, a fitted jerkin of overlapping fresh green leaves and smooth pale birch-bark plates to the hip with gold-green trim, a short mantle of leaves over the shoulders, smooth bark bracers wrapped in thin vines, slim moss-green trousers, tall soft pale brown boots wrapped with vines, a quiver of glowing green-fletched arrows on her back, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no bow, no weapon, no cape, nothing floating, graceful and beautiful",
+      "note": "(1.31.3) the Grovekeeper's form, as herself transformed (the Elder Treant is kept as e_elder_treant, for an enemy)",
+      "gender": "f"
     }
   }
 }

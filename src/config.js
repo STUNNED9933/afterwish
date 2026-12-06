@@ -197,7 +197,7 @@ export const CONFIG = {
   // holding one second's worth), so a single huge hit late in the game cannot heal you to full.
   LIFESTEAL_RATE: 0.15,
   MAX_LEVEL: 100,
-  SPEC_LEVEL: 15, // level at which you choose a subclass
+  SPEC_LEVEL: 20, // level at which you choose a subclass (1.31.2: was 15; Elder Wren's A Path of Your Own sends you to choose)
   TALENT_LEVEL: 16, // first talent point; then one more every TALENT_EVERY levels
   TALENT_EVERY: 4,
   RESPEC_GOLD: 40, // gold per hero level to reset talents and choose again

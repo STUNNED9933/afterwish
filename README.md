@@ -160,6 +160,26 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Choosing a subclass is a step of the story; melee swings land on time (1.31.2)
+
+- **A Path of Your Own** (main story, level 20): Elder Wren sends you to your
+  class's instructor by the well, who tells you about the three paths and opens
+  the choice. The quest trail leads there. Before, nothing in the game said
+  subclasses existed.
+- **Subclasses open at level 20** (they were 15). Talent points still start at
+  16, so the two earned before you choose are waiting when you do. Heroes who
+  already chose keep their subclass.
+- Instructors now stand by the well from level 20, not only once you have a
+  subclass.
+- **Melee basic attacks land on time.** The slash used to sweep at the start of
+  the wind-up and be gone before the damage, so it looked laggy, and a move
+  click in that gap threw the hit away *and* spent the attack's cooldown. Now:
+  - the melee wind-up is at most 0.15 s (0.23 s for a new warrior);
+  - the slash's sweep ends on the blow, and it stays a moment as it fades;
+  - a move, attack-move or stop order during a melee wind-up lands the swing
+    at once if the enemy is still in reach. A ranged draw that is let go costs
+    no cooldown.
+
 ### The Samurai, reworked: reach and flow (1.31.1)
 
 The Samurai now plays as a fast, flowing swordsman with real reach:
@@ -5022,7 +5042,7 @@ are `BOSS_LOOT` in `src/sim/story.js` and `BOSS_GOLD` / `BOSS_EXP` in
 
 ### Subclasses and talents (added in 0.9)
 
-At level 15 press **T** and choose one of two subclasses for your class:
+At level 20 (Elder Wren's *A Path of Your Own* sends you to your class's instructor by the well), or with **T**, choose a subclass for your class:
 
 | Class | Subclass | Plays like |
 | --- | --- | --- |

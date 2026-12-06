@@ -1456,12 +1456,12 @@ export class World {
           const r = dHypot(c.x, c.z);
           const max = this.radius - p.radius;
           const k = r > max ? max / r : 1;
+          this.breakWindup();
           p.moveTarget = { x: c.x * k, z: c.z * k };
           p.bestLeft = null;
           p.targetId = null;
           p.autoAcquire = false;
           p.attackMove = null;
-          p.atkWind = 0;
           break;
         }
         case 'attackMove': {
@@ -1471,8 +1471,8 @@ export class World {
           const max = this.radius - p.radius;
           const k = r > max ? max / r : 1;
           const am = { x: c.x * k, z: c.z * k, near: c.near === 'hero' ? 'hero' : 'cursor' };
+          this.breakWindup();
           p.targetId = null;
-          p.atkWind = 0;
           p.bestLeft = null;
           const t = this.attackMoveTarget(am, true);
           if (t) {
@@ -1499,11 +1499,11 @@ export class World {
           }
           break;
         case 'stop':
+          this.breakWindup();
           p.moveTarget = null;
           p.targetId = null;
           p.autoAcquire = false;
           p.attackMove = null;
-          p.atkWind = 0;
           break;
         case 'cast':
           this.castHeld = !!c.hold; // (1.16) pressed and held from the keys (a charged skill winds up; a bot's cast goes at once)
@@ -2619,6 +2619,20 @@ export class World {
    * The basic attack lands (melee) or leaves the bow or staff (ranged).
    * `dmgOverride` is used by Barrage, whose arrows count as basic attacks.
    */
+  /**
+   * (1.31.2) A move, attack-move or stop order arriving mid wind-up. A melee swing already on screen lands now if
+   * its target is still in reach (the blade is visibly out: dropping it read as lag, and new players lost hits to
+   * early kiting clicks). A ranged draw is let go as before, but costs no cooldown, as one that loses its target.
+   */
+  breakWindup() {
+    const p = this.player;
+    if (!(p.atkWind > 0)) return;
+    p.atkWind = 0;
+    const t = p.targetId != null ? this.enemyById(p.targetId) : null;
+    if (t && !t.dead && this.basicRange() < 5 && p.parryT <= 0 && !p.channel && dist(t.x, t.z, p.x, p.z) - t.radius <= this.basicRange() * 1.25 + 1) this.basicAttack(t);
+    else p.attackCd = 0;
+  }
+
   basicAttack(target, dmgOverride = null) {
     const p = this.player;
     const b = this.basic;
@@ -4652,7 +4666,7 @@ export class World {
           } else if (p.attackCd <= 0) {
             const period = 1 / p.stats.as;
             const quick = p.quickShots > 0; // Skirmish Step: straight off the string
-            p.atkWind = quick ? 0.05 : period * 0.3;
+            p.atkWind = quick ? 0.05 : this.basicRange() < 5 ? Math.min(period * 0.3, 0.15) : period * 0.3; // (1.31.2) a melee swing lands quick (at most 0.15 s)
             p.attackCd = quick ? 0.16 : period;
             this.emit('swing', { who: 'player', dir: a, x: p.x, z: p.z, dur: p.atkWind, seraph: p.possess ? true : undefined });
           }
@@ -6555,6 +6569,7 @@ export class World {
       const p = this.player;
       if (p.spec !== q.job || (p.job && p.job[q.job]) || (p.wish || 0) < WISH_CAP.base || this.trial) return false;
     }
+    if (id === 'path' && this.questState('gate')) return false; // (1.31.2) past it already (it came after them)
     if (q.perTier && this.questTiersDone(id).includes(this.worldTier())) return false; // (0.58) once on each world tier, each life
     if (q.act3) {
       // Act III (0.54): after the Unwish ending, and at least one rebirth; level 100 every life.
@@ -6598,6 +6613,7 @@ export class World {
     if (q.goal.reach && p.visited.includes(q.goal.reach)) st.n = 1;
     if (q.goal.read || q.goal.sign || q.goal.signs) st.n = Math.min(this.questNeed(q), this.signsFor(q.goal));
     if (q.goal.wave && this.bestWave >= q.goal.wave) st.n = 1;
+    if (q.goal.spec && p.spec) st.n = 1; // (1.31.2) a subclass already chosen
     if (q.goal.weave && Object.values(p.woven || {}).some((ids) => ids && ids.length)) st.n = 1; // (1.10.2) a thread already woven counts
     if (q.goal.mend && p.mends > 0) st.n = 1; // (1.12.5) a thread mended before you took the quest counts
     if (q.goal.pattern) {
@@ -6708,6 +6724,9 @@ export class World {
       } else if (kind === 'weave' && g.weave) {
         // (1.10) the Loom: a thread woven onto a skill
         hit = true;
+        st.n = 1;
+      } else if (kind === 'spec' && g.spec) {
+        hit = true; // (1.31.2) A Path of Your Own: a subclass chosen
         st.n = 1;
       } else if (kind === 'upgrade' && g.upgrade) {
         hit = true; // (1.28) The Anvil: a pass on Bram's anvil
@@ -6943,6 +6962,7 @@ export class World {
     p.talentSeq = [];
     this.recalcStats();
     this.emit('spec', { id, name: spec.name });
+    this.questEvent('spec', id);
   }
 
   /** Why a talent cannot be learned right now, or '' if it can. */
@@ -11521,7 +11541,7 @@ export class World {
     const tobinDone = this.as(this.heroes[0], () => this.questState('tobin') === 'done');
     if (id === 'odile') return !tobinDone; // she stays in the garden (0.47)
     if (n.onlyFlag === 'tobin') return tobinDone; // Lark has her stall
-    if (n.masterCls) return !!p.spec && (this.heroes[0] === this.cur ? this.cls : this.heroes[0].cls) === n.masterCls && this.mode === 'explore'; // (1.24) your master, by the well, once you have a subclass; (1.31) your class's instructor
+    if (n.masterCls) return (!!p.spec || p.level >= CONFIG.SPEC_LEVEL) && (this.heroes[0] === this.cur ? this.cls : this.heroes[0].cls) === n.masterCls && this.mode === 'explore'; // (1.24) your master, by the well, once you have a subclass; (1.31) your class's instructor
     if (n.onlyAfter) return this.afterWish(p) && !p.tomasMet && !(p.choices && p.choices.scarf === 'rest'); // laid to rest, he does not come home
     // (1.7) Chapter 2: here once a quest is done (Thessaly), gone once one is over
     const st = (q) => this.as(this.heroes[0], () => this.questState(q));

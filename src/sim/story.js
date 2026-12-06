@@ -189,6 +189,7 @@ Object.assign(NPCS, {
     name: 'Dame Ysolde', role: 'Master of Arms', at: MASTER_AT, masterCls: 'warrior',
     look: { robe: 0xe8e2d4, trim: 0xc8a050, hair: 0xd8d0c0, scale: 1.06 },
     greet: "You hold your weapon arm a little high, did you know? It's a good habit. It means you expect to be hit for someone else.\n\nI've taught every kind of fighter there is. The ones who bleed for it, the ones who stand like walls, the ones who are already behind you before you've seen them draw. Which one are you today?",
+    choose: "So you're the one Wren keeps talking about. Good. Let me look at you.\n\nThere are three ways a fighter like you can go. Some let the red in and hit harder the more they bleed. Some plant their feet and become the wall everyone else stands behind. Some learn the sword so well it moves before they've decided to. None of them is wrong. Pick the one you'd still choose on a bad day.", // (1.31.2) before you have a subclass (A Path of Your Own)
     early: "Not yet. I can see it in how you stand, you're close. Come back when your Wishborne reaches a thousand, and we'll see what you've become.",
     active: "Three ranks over, at least, on the Nightmare board. You'll know it when you're in it. Don't forget to breathe.",
     after: "Stand a little straighter. You've earned it. Then go and find someone who needs you.",
@@ -211,6 +212,7 @@ Object.assign(NPCS, {
     name: 'Kestrel Vane', role: 'Master of the Bow', at: MASTER_AT, masterCls: 'archer',
     look: { robe: 0x7a2418, trim: 0xe0b040, hair: 0x8a8a8a, scale: 1.0 },
     greet: "Don't mind me. I was watching you from the roof. You blink before you loose. Everyone does. The good ones learn when.\n\nSnipers, skirmishers, the ones the forest answers. I've trained all of them, and they all blink.",
+    choose: "Wren said you'd come. Show me your draw. ...Mm. Steady. That's the hard part, and you already have it.\n\nA bow can take you three ways. A deadeye who ends a fight from very far away. A storm who never stands still. Or a keeper of the wild, who never fights alone. Take your time. Then take your pick.", // (1.31.2) before you have a subclass (A Path of Your Own)
     early: "Patience. That's most of it, anyway. Come back when your Wishborne has reached a thousand.",
     active: "Three ranks over, at least. And when you let go, look up. You'll see what I mean afterwards.",
     after: "Still blinking? Good. Means you're still careful.",
@@ -234,6 +236,7 @@ Object.assign(NPCS, {
     name: 'Sable', role: 'Master of Blades', at: MASTER_AT, masterCls: 'rogue',
     look: { robe: 0x1c1418, trim: 0xb02a3a, hair: 0x2a1a20, scale: 1.0 },
     greet: "You didn't hear me come in. Good. Neither did anyone else.\n\nI teach the quiet ones, the ones who dance with their shadows, and the ones who'd rather shoot first and roll the dice after. You can tell a lot about a person by which.",
+    choose: "You walked in quietly. Most people don't. That tells me something.\n\nThere are three roads for someone like you. One goes straight for the throat. One dances in the shadows until nobody can find you. One sails under a black flag and trusts its luck. Choose the one that makes you grin.", // (1.31.2) before you have a subclass (A Path of Your Own)
     early: "Soon. Come back when your Wishborne reaches a thousand. I'll be here. You won't see me, but I'll be here.",
     active: "Three ranks over, at least. Patience is a blade too. Use it.",
     after: "Mm. Still here. So are you.",
@@ -256,6 +259,7 @@ Object.assign(NPCS, {
     name: 'Halvard of the White Pass', role: 'Master of the Arts', at: MASTER_AT, masterCls: 'mage',
     look: { robe: 0x6a8aaa, trim: 0xe8f6ff, hair: 0xe8eef4, scale: 1.08 },
     greet: "Fire, frost, and the lines that run under both. People think they're different arts. They're not. They're different tempers.\n\nSit. Tell me which one you have.",
+    choose: "Ah. The one who keeps coming back. Sit, if you like. The cold doesn't bother me any more.\n\nThe arts open three ways from here. Fire, for those who want the fight over. Frost, for those who want it on their terms. And the ley lines under everything, for those who want to understand it. There's no wrong door. Only the one you'll want to walk through every morning.", // (1.31.2) before you have a subclass (A Path of Your Own)
     early: "Not yet. Come back when your Wishborne reaches a thousand. The cold is patient, and so am I.",
     active: "Three ranks over, at least. Don't hurry. Whatever burns, freezes or breaks, it will wait for you.",
     after: "Good. Now go and practise. Mastery is just the start of the long part.",
@@ -780,8 +784,15 @@ export const QUESTS = {
     done: 'So now you know. There was a queen, and a sick child, and a star. The queen\'s name was Maren. This was Votum, and she kept the last bright corner of it going. I was her nurse. That\'s as much as I can manage today.',
     reward: { exp: 0.7, gold: 80, tickets: 1 },
   },
+  path: {
+    // (1.31.2) the subclass, as a step of the story: Wren sends you to your class's instructor by the well
+    giver: 'wren', level: 20, minLevel: 20, after: 'stones', name: 'A Path of Your Own', goal: { spec: 1 },
+    offer: "You've stopped coming home with your knuckles skinned. I noticed. You fight like someone who's worked out what they're good at.\n\nThere's someone by the well who came a long way to see you. They teach the way you fight, and they say every fighter comes to a fork in the road sooner or later. Go and hear them out. Pick the way that feels like yours, not the one you think you ought to.",
+    done: "So that's who you're going to be. It suits you. I don't know why that makes me want to cry a little.\n\nGo on. Show me what it can do.",
+    reward: { exp: 0.6, gold: 150, item: 2 },
+  },
   gate: {
-    giver: 'wren', level: 30, after: 'stones', name: 'The Locked Gate', goal: { reach: 'keep' },
+    giver: 'wren', level: 30, after: 'path', name: 'The Locked Gate', goal: { reach: 'keep' },
     offer: 'The Keep\'s gate has been barred for nineteen years. The man who barred it did it to protect us down here. Go and see what it cost him.',
     done: 'Aldric. He was the best of them. He shut that gate so nothing unmade could reach the low road, and he\'s stood behind it ever since, long after he forgot why.',
     reward: { exp: 0.5, gold: 120, item: 2 },

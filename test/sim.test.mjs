@@ -797,7 +797,26 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { buildMap, MAP_IDS } = await import('../src/sim/maps.js');
   const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
   // The data hangs together.
-  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial || g.upgrade); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
+  check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial || g.upgrade || g.spec); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
+  {
+    // (1.31.2) A Path of Your Own: the subclass at level 20, as a step of the story
+    const w = new World({ seed: 5, cls: 'warrior', mode: 'explore' }), p = w.player;
+    for (const id of ['road', 'husks', 'stones']) p.quests[id] = { s: 'done', n: 1 };
+    p.level = 19; w.recalcStats();
+    const notYet = !w.questOpen('path') && !w.npcHere('m_warrior');
+    w.command({ type: 'chooseSpec', id: 'samurai' }); step(w);
+    const noEarly = !p.spec;
+    p.level = 20; w.recalcStats();
+    const open = w.questOpen('path') && w.npcHere('m_warrior') && !w.questOpen('gate');
+    w.command({ type: 'acceptQuest', id: 'path' }); step(w);
+    const active = w.questState('path') === 'active';
+    w.command({ type: 'chooseSpec', id: 'samurai' }); step(w);
+    check('Subclass (1.31.2): A Path of Your Own opens at level 20 (not before), sends you to your instructor, and choosing a subclass finishes it', CONFIG.SPEC_LEVEL === 20 && notYet && noEarly && open && active && p.spec === 'samurai' && w.questState('path') === 'ready', `${notYet} ${noEarly} ${open} ${active} ${p.spec} ${w.questState('path')}`);
+    const w2 = new World({ seed: 5, cls: 'warrior' });
+    for (const id of ['road', 'husks', 'stones']) w2.player.quests[id] = { s: 'done', n: 1 };
+    w2.player.quests.gate = { s: 'done', n: 1 }; w2.player.level = 60; w2.recalcStats();
+    check('...and a hero already past the Locked Gate is not sent back for it', !w2.questOpen('path'));
+  }
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
   check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].masterCls) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');

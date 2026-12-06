@@ -3349,6 +3349,22 @@ function start(hot = {}) {
     $('talk-role').textContent = npc.role;
     $('talk-name').textContent = npc.name;
     $('talk-keys').classList.add('hidden');
+    if (!p.spec) {
+      // (1.31.2) before you have a subclass (A Path of Your Own): the instructor speaks of the paths, and you choose
+      $('talk-line').textContent = talkNote || npc.choose || npc.greet;
+      const ready = p.level >= CONFIG.SPEC_LEVEL;
+      const paths = specsFor(npc.masterCls).map((id) => `<div class="job-perk"><b>${esc(SPECS[id].name)}</b><p>${esc(SPECS[id].blurb || '')}</p></div>`).join('');
+      const list = $('talk-quests');
+      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>Your subclass</small><h4>Three paths</h4><em>${ready ? 'Choose one to shape your skills, your talents and the form your ultimate takes. You can change it later, for gold.' : `Open at level ${CONFIG.SPEC_LEVEL}. You are level ${p.level}.`}</em></div>${paths}</div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'primary';
+      btn.textContent = ready ? 'See the paths and choose' : `At level ${CONFIG.SPEC_LEVEL}`;
+      btn.disabled = !ready;
+      btn.addEventListener('click', () => { talkNote = ''; sfx.ui(); setMode('talents'); });
+      list.appendChild(btn);
+      return;
+    }
     const done = !!(p.job && p.job[spec]);
     const line = talkNote || (done ? npc.after : st === 'ready' ? TR.done || npc.after : st === 'active' ? npc.active : open ? npc.greet + '\n\n' + (TR.offer || '') : npc.greet + '\n\n' + npc.early);
     $('talk-line').textContent = line;
@@ -8110,7 +8126,7 @@ function start(hot = {}) {
         sfx.levelUp();
         if (world.mode === 'explore') persist();
         if (p.skillPoints > 0) hintOnce('rank', 'You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.', 8);
-        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) hud.hint('You can choose a subclass. Press T.', 10);
+        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) hud.hint('You can choose a subclass now. Elder Wren has something to tell you about it (or press T).', 10);
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press T');
         talentBadge();
         break;

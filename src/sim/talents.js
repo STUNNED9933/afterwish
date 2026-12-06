@@ -1,8 +1,8 @@
 // Subclasses and their talent trees.
 //
-// At level 15 a hero picks one of two subclasses for its class. From level 16
+// At level 20 (1.31.2; 15 before) a hero picks a subclass for its class. From level 16
 // it earns a talent point every 4 levels (22 by level 100), which is exactly
-// enough to fill the subclass's tree.
+// enough to fill the subclass's tree; the two earned before the choice wait for it.
 //
 // A tree has three rows:
 //   minor     three talents, 5 ranks each. Small, steady stat gains.

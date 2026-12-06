@@ -2735,14 +2735,19 @@ export class Renderer {
         // (a friend's swing animates their model, not this player's: 0.41.1)
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
         an.swing = 0;
-        an.swingDur = Math.max(0.12, ev.dur * 1.5);
+        const melee = (ev.ally ? an.cls : this.heroCls) !== 'archer' && ((ev.ally ? an.cls : this.heroCls) !== 'mage' || (!ev.ally && p.form && p.form.id === 'frostbinder'));
+        // (1.31.2) a melee swing's blade meets the enemy as the blow lands (the end of the wind-up), not after it
+        an.swingDur = Math.max(0.12, ev.dur * (melee ? 1.15 : 1.5));
         // the swipe only for melee swings (0.37: the Archer's draw showed a sword arc in front of her)
         if (ev.seraph) break; // (0.93) the Seraph's strike draws its own crescent as it lands (seraphFx)
-        if ((ev.ally ? an.cls : this.heroCls) !== 'archer' && ((ev.ally ? an.cls : this.heroCls) !== 'mage' || (!ev.ally && p.form && p.form.id === 'frostbinder'))) {
+        if (melee) {
           // (1.14) a real slash, in the hero's colours (a Frostblade's in ice)
           const sp = ev.ally ? null : p.form ? p.form.id : p.spec;
           const col = { berserker: [0xff5a4a, 0x6a0810], frostbinder: [0xeaffff, 0x5ab8ff], assassin: [0xd080ff, 0x400020], bulwark: [0xffe9a0, 0xc08020] }[sp] || [0xe8f4ff, 0x7ab8ff];
-          if (this.vfx) this.vfx.arc({ x: ev.x, z: ev.z, dir: ev.dir, range: sp === 'assassin' && p.form ? 3.8 : 2.6, angle: 2.3, color: col[0], color2: col[1], dur: 0.24, width: 0.35, flip: (this.swingFlip = !this.swingFlip), glowParts: false });
+          // (1.31.2) the crescent's sweep ends on the blow (it used to finish before the damage), and it stays a
+          // moment as it fades
+          const flip = (this.swingFlip = !this.swingFlip), rng = sp === 'assassin' && p.form ? 3.8 : 2.6, sweep = 0.11;
+          if (this.vfx) this.vfx.later(Math.max(0, (ev.dur || 0) - sweep), () => this.vfx.arc({ x: ev.x, z: ev.z, dir: ev.dir, range: rng, angle: 2.3, color: col[0], color2: col[1], dur: sweep / 0.55, width: 0.35, flip, glowParts: false, hold: true, tail: 1 }));
           else this.flash(this.sectorGeo(2.4, 0.55), { x: ev.x, z: ev.z, y: 1.0, dir: ev.dir, color: 0xdff4ff, from: 2.4, to: 3.0, dur: 0.2, opacity: 0.5 });
         }
         break;

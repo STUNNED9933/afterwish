@@ -1,0 +1,32 @@
+{
+  "task_id": "5030e55c-96d9-42b4-b850-b6a79265919e",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "tall adult man corsair privateer, a handsome weathered face with short dark stubble, calm confident expression, a black tricorn hat with a teal feather, dark hair tied at the neck, a fitted dark teal coat to the hip with brass buttons and gold trim over a white linen shirt and a dark leather waistcoat, a crimson sash at the waist, a wide belt with a brass buckle and a holstered flintlock pistol on the hip, brown leather gloves, dark fitted trousers, tall black cuffed boots, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no sword, no weapon in hand, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-06T01:07:48.976485Z",
+  "completed_at": "2026-12-06T01:08:49.605081Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

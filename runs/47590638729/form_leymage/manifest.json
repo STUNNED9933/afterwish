@@ -1,0 +1,72 @@
+{
+  "id": "form_leymage",
+  "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a ley-spirit mage transformed: long pale lavender hair, glowing violet line patterns like constellations across the arms and cheeks, a fitted white and violet tunic with silver star embroidery and a wide sash, a short silver-edged mantle on the shoulders, slim white trousers, white boots, pale glowing violet eyes, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-06T01:06:21.071Z",
+  "creditsBefore": 885,
+  "steps": {
+    "model": {
+      "task": "618cf17f-b5b4-410f-a2e7-136fa72685ac",
+      "result": {
+        "task_id": "618cf17f-b5b4-410f-a2e7-136fa72685ac",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_leymage/1-model/tripo-out/androgynous-youthful-teenager-ar-2-618cf17f",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_leymage/1-model/tripo-out/androgynous-youthful-teenager-ar-2-618cf17f/model.glb",
+        "preview": "out/models/form_leymage/1-model/tripo-out/androgynous-youthful-teenager-ar-2-618cf17f/preview.png"
+      }
+    },
+    "check": {
+      "task": "cc9c9483-8fa5-4d4a-8b9c-26f68b8eb1ba",
+      "result": {
+        "task_id": "cc9c9483-8fa5-4d4a-8b9c-26f68b8eb1ba",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_leymage/2-check/tripo-out/rig-check-6-cc9c9483",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "30776eb7-edba-484a-954b-66b6e021319a",
+      "rigType": "biped",
+      "result": {
+        "task_id": "30776eb7-edba-484a-954b-66b6e021319a",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_leymage/3-rig/tripo-out/rig-6-30776eb7",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_leymage/3-rig/tripo-out/rig-6-30776eb7/model.glb",
+        "preview": "out/models/form_leymage/3-rig/tripo-out/rig-6-30776eb7/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 810,
+  "creditsUsed": 75,
+  "finished": "2026-12-06T01:07:46.925Z",
+  "files": [
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-618cf17f/generated_image.jpeg",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-618cf17f/model.glb",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-618cf17f/preview.png",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-618cf17f/rendered_image.webp",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-2-618cf17f/task.json",
+    "2-check/tripo-out/rig-check-6-cc9c9483/task.json",
+    "3-rig/tripo-out/rig-6-30776eb7/model.glb",
+    "3-rig/tripo-out/rig-6-30776eb7/preview.png",
+    "3-rig/tripo-out/rig-6-30776eb7/rendered_image.webp",
+    "3-rig/tripo-out/rig-6-30776eb7/task.json",
+    "manifest.json"
+  ]
+}

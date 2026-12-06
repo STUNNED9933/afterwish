@@ -1,0 +1,32 @@
+{
+  "task_id": "34fc1c1f-8b16-4222-b038-035916481b5d",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "young adult woman mage of the ley lines, sleek black hair in a long side braid, violet eyes, a thin silver circlet with a small violet gem, a fitted high-collared deep violet and black coat to the hip with glowing violet line patterns along the hems and sleeves, sleeves of even width from shoulder to wrist with silver cuffs, a wide black sash with a silver star buckle, slim black trousers, tall dark violet leather boots, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no staff, no weapon, no hat, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-06T01:04:29.438506Z",
+  "completed_at": "2026-12-06T01:05:37.951368Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

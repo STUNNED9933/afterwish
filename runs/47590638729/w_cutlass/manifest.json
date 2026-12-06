@@ -1,0 +1,37 @@
+{
+  "id": "w_cutlass",
+  "prompt": "a pirate cutlass, a short broad slightly curved single-edged steel blade, a polished brass basket hand guard, a dark wood grip wrapped in teal cord, no sheath. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style texture",
+  "started": "2026-12-06T01:10:28.267Z",
+  "creditsBefore": 665,
+  "steps": {
+    "model": {
+      "task": "6fff1dfa-a067-4080-bb79-09e4d1557458",
+      "result": {
+        "task_id": "6fff1dfa-a067-4080-bb79-09e4d1557458",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_cutlass/1-model/tripo-out/a-pirate-cutlass-a-short-broad-s-6fff1dfa",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_cutlass/1-model/tripo-out/a-pirate-cutlass-a-short-broad-s-6fff1dfa/model.glb",
+        "preview": "out/models/w_cutlass/1-model/tripo-out/a-pirate-cutlass-a-short-broad-s-6fff1dfa/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 620,
+  "creditsUsed": 45,
+  "finished": "2026-12-06T01:11:40.057Z",
+  "files": [
+    "1-model/tripo-out/a-pirate-cutlass-a-short-broad-s-6fff1dfa/generated_image.jpeg",
+    "1-model/tripo-out/a-pirate-cutlass-a-short-broad-s-6fff1dfa/model.glb",
+    "1-model/tripo-out/a-pirate-cutlass-a-short-broad-s-6fff1dfa/preview.png",
+    "1-model/tripo-out/a-pirate-cutlass-a-short-broad-s-6fff1dfa/rendered_image.webp",
+    "1-model/tripo-out/a-pirate-cutlass-a-short-broad-s-6fff1dfa/task.json",
+    "manifest.json"
+  ]
+}

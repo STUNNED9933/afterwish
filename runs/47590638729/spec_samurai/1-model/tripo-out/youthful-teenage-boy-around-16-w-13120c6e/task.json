@@ -1,0 +1,32 @@
+{
+  "task_id": "13120c6e-9585-48fa-911a-0cb1a7ee6d4e",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "youthful teenage boy around 16 with a slim youthful build, calm focused expression, a young samurai swordsman: black hair tied in a short high topknot with a white cord, a fitted dark indigo kimono-style jacket to the hip with white trim and a white sash at the waist, a single dark red lacquered shoulder guard on the left shoulder, wrapped forearm guards, slim fitted dark trousers tucked into wrapped shin guards, black wrapped boots, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no sword, no sheath, no weapon, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-06T00:59:00.393682Z",
+  "completed_at": "2026-12-06T00:59:52.104636Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

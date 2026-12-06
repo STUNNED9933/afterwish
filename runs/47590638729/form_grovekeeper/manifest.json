@@ -1,0 +1,72 @@
+{
+  "id": "form_grovekeeper",
+  "prompt": "a gentle elder treant, a tall walking tree spirit in the shape of a person: a body of dark twisted oak bark with green moss and small glowing pale-green flowers, a kind face of bark with deep-set glowing green eyes, a crown of short leafy branches on its head, long wooden arms ending in five branch-like fingers, two thick sturdy bark legs ending in root-like feet, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-06T01:03:06.819Z",
+  "creditsBefore": 1015,
+  "steps": {
+    "model": {
+      "task": "9c8e86f5-8172-4786-9956-1bf3c20c241c",
+      "result": {
+        "task_id": "9c8e86f5-8172-4786-9956-1bf3c20c241c",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_grovekeeper/1-model/tripo-out/a-gentle-elder-treant-a-tall-wal-9c8e86f5",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_grovekeeper/1-model/tripo-out/a-gentle-elder-treant-a-tall-wal-9c8e86f5/model.glb",
+        "preview": "out/models/form_grovekeeper/1-model/tripo-out/a-gentle-elder-treant-a-tall-wal-9c8e86f5/preview.png"
+      }
+    },
+    "check": {
+      "task": "a2207b3d-36cb-4c52-af5d-b6654e6853ef",
+      "result": {
+        "task_id": "a2207b3d-36cb-4c52-af5d-b6654e6853ef",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_grovekeeper/2-check/tripo-out/rig-check-4-a2207b3d",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "6077e71d-18fa-4bf8-8b46-4f050708611a",
+      "rigType": "biped",
+      "result": {
+        "task_id": "6077e71d-18fa-4bf8-8b46-4f050708611a",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_grovekeeper/3-rig/tripo-out/rig-4-6077e71d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_grovekeeper/3-rig/tripo-out/rig-4-6077e71d/model.glb",
+        "preview": "out/models/form_grovekeeper/3-rig/tripo-out/rig-4-6077e71d/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 960,
+  "creditsUsed": 55,
+  "finished": "2026-12-06T01:04:27.516Z",
+  "files": [
+    "1-model/tripo-out/a-gentle-elder-treant-a-tall-wal-9c8e86f5/generated_image.jpeg",
+    "1-model/tripo-out/a-gentle-elder-treant-a-tall-wal-9c8e86f5/model.glb",
+    "1-model/tripo-out/a-gentle-elder-treant-a-tall-wal-9c8e86f5/preview.png",
+    "1-model/tripo-out/a-gentle-elder-treant-a-tall-wal-9c8e86f5/rendered_image.webp",
+    "1-model/tripo-out/a-gentle-elder-treant-a-tall-wal-9c8e86f5/task.json",
+    "2-check/tripo-out/rig-check-4-a2207b3d/task.json",
+    "3-rig/tripo-out/rig-4-6077e71d/model.glb",
+    "3-rig/tripo-out/rig-4-6077e71d/preview.png",
+    "3-rig/tripo-out/rig-4-6077e71d/rendered_image.webp",
+    "3-rig/tripo-out/rig-4-6077e71d/task.json",
+    "manifest.json"
+  ]
+}

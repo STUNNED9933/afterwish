@@ -1,0 +1,37 @@
+{
+  "id": "w_leystaff",
+  "prompt": "a mage's staff of dark polished wood, its head a silver spiral holding a glowing violet crystal star, thin silver bands along the shaft with faint glowing violet lines. stylised-realistic fantasy game weapon prop, a single object on its own, no hands, no stand, clean readable silhouette, hand-painted PBR-style texture",
+  "started": "2026-12-06T01:11:40.058Z",
+  "creditsBefore": 620,
+  "steps": {
+    "model": {
+      "task": "79387126-14ac-4e3d-9c7a-604b086618c0",
+      "result": {
+        "task_id": "79387126-14ac-4e3d-9c7a-604b086618c0",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/w_leystaff/1-model/tripo-out/a-mage-s-staff-of-dark-polished-79387126",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/w_leystaff/1-model/tripo-out/a-mage-s-staff-of-dark-polished-79387126/model.glb",
+        "preview": "out/models/w_leystaff/1-model/tripo-out/a-mage-s-staff-of-dark-polished-79387126/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 570,
+  "creditsUsed": 50,
+  "finished": "2026-12-06T01:12:50.951Z",
+  "files": [
+    "1-model/tripo-out/a-mage-s-staff-of-dark-polished-79387126/generated_image.jpeg",
+    "1-model/tripo-out/a-mage-s-staff-of-dark-polished-79387126/model.glb",
+    "1-model/tripo-out/a-mage-s-staff-of-dark-polished-79387126/preview.png",
+    "1-model/tripo-out/a-mage-s-staff-of-dark-polished-79387126/rendered_image.webp",
+    "1-model/tripo-out/a-mage-s-staff-of-dark-polished-79387126/task.json",
+    "manifest.json"
+  ]
+}

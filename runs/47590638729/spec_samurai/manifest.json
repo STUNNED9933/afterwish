@@ -1,0 +1,72 @@
+{
+  "id": "spec_samurai",
+  "prompt": "youthful teenage boy around 16 with a slim youthful build, calm focused expression, a young samurai swordsman: black hair tied in a short high topknot with a white cord, a fitted dark indigo kimono-style jacket to the hip with white trim and a white sash at the waist, a single dark red lacquered shoulder guard on the left shoulder, wrapped forearm guards, slim fitted dark trousers tucked into wrapped shin guards, black wrapped boots, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no sword, no sheath, no weapon, no cape. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-06T00:58:58.696Z",
+  "creditsBefore": 1180,
+  "steps": {
+    "model": {
+      "task": "13120c6e-9585-48fa-911a-0cb1a7ee6d4e",
+      "result": {
+        "task_id": "13120c6e-9585-48fa-911a-0cb1a7ee6d4e",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/spec_samurai/1-model/tripo-out/youthful-teenage-boy-around-16-w-13120c6e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_samurai/1-model/tripo-out/youthful-teenage-boy-around-16-w-13120c6e/model.glb",
+        "preview": "out/models/spec_samurai/1-model/tripo-out/youthful-teenage-boy-around-16-w-13120c6e/preview.png"
+      }
+    },
+    "check": {
+      "task": "14414425-7fcd-4a17-8481-f95f9ed557a7",
+      "result": {
+        "task_id": "14414425-7fcd-4a17-8481-f95f9ed557a7",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/spec_samurai/2-check/tripo-out/rig-check-14414425",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "6d56e85d-5850-4adf-aaaa-e61a9c122c79",
+      "rigType": "biped",
+      "result": {
+        "task_id": "6d56e85d-5850-4adf-aaaa-e61a9c122c79",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/spec_samurai/3-rig/tripo-out/rig-6d56e85d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/spec_samurai/3-rig/tripo-out/rig-6d56e85d/model.glb",
+        "preview": "out/models/spec_samurai/3-rig/tripo-out/rig-6d56e85d/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1125,
+  "creditsUsed": 55,
+  "finished": "2026-12-06T01:00:19.419Z",
+  "files": [
+    "1-model/tripo-out/youthful-teenage-boy-around-16-w-13120c6e/generated_image.jpeg",
+    "1-model/tripo-out/youthful-teenage-boy-around-16-w-13120c6e/model.glb",
+    "1-model/tripo-out/youthful-teenage-boy-around-16-w-13120c6e/preview.png",
+    "1-model/tripo-out/youthful-teenage-boy-around-16-w-13120c6e/rendered_image.webp",
+    "1-model/tripo-out/youthful-teenage-boy-around-16-w-13120c6e/task.json",
+    "2-check/tripo-out/rig-check-14414425/task.json",
+    "3-rig/tripo-out/rig-6d56e85d/model.glb",
+    "3-rig/tripo-out/rig-6d56e85d/preview.png",
+    "3-rig/tripo-out/rig-6d56e85d/rendered_image.webp",
+    "3-rig/tripo-out/rig-6d56e85d/task.json",
+    "manifest.json"
+  ]
+}

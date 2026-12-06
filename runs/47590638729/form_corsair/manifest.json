@@ -1,0 +1,72 @@
+{
+  "id": "form_corsair",
+  "prompt": "androgynous youthful teenager around 16 with a slim youthful build, soft ambiguous features that read as neither clearly a boy nor a girl, calm neutral expression, a ghostly sea captain transformed: pale sea-green hair, a fitted faded sea-green captain's coat to the hip with glowing teal trim and brass buttons, a small tricorn hat with a pale teal plume, a teal sash, slim dark trousers, tall dark boots, pale glowing sea-green eyes, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, no cape, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-06T01:09:07.735Z",
+  "creditsBefore": 735,
+  "steps": {
+    "model": {
+      "task": "fbe97235-264d-4224-8800-018c93b02378",
+      "result": {
+        "task_id": "fbe97235-264d-4224-8800-018c93b02378",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_corsair/1-model/tripo-out/androgynous-youthful-teenager-ar-3-fbe97235",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_corsair/1-model/tripo-out/androgynous-youthful-teenager-ar-3-fbe97235/model.glb",
+        "preview": "out/models/form_corsair/1-model/tripo-out/androgynous-youthful-teenager-ar-3-fbe97235/preview.png"
+      }
+    },
+    "check": {
+      "task": "804c394a-b295-455b-a648-598fcd1e65df",
+      "result": {
+        "task_id": "804c394a-b295-455b-a648-598fcd1e65df",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_corsair/2-check/tripo-out/rig-check-8-804c394a",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "f0c5ba3a-c35a-48bf-bfbd-e70ac5a6a97d",
+      "rigType": "biped",
+      "result": {
+        "task_id": "f0c5ba3a-c35a-48bf-bfbd-e70ac5a6a97d",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_corsair/3-rig/tripo-out/rig-8-f0c5ba3a",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_corsair/3-rig/tripo-out/rig-8-f0c5ba3a/model.glb",
+        "preview": "out/models/form_corsair/3-rig/tripo-out/rig-8-f0c5ba3a/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 665,
+  "creditsUsed": 70,
+  "finished": "2026-12-06T01:10:28.265Z",
+  "files": [
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-3-fbe97235/generated_image.jpeg",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-3-fbe97235/model.glb",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-3-fbe97235/preview.png",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-3-fbe97235/rendered_image.webp",
+    "1-model/tripo-out/androgynous-youthful-teenager-ar-3-fbe97235/task.json",
+    "2-check/tripo-out/rig-check-8-804c394a/task.json",
+    "3-rig/tripo-out/rig-8-f0c5ba3a/model.glb",
+    "3-rig/tripo-out/rig-8-f0c5ba3a/preview.png",
+    "3-rig/tripo-out/rig-8-f0c5ba3a/rendered_image.webp",
+    "3-rig/tripo-out/rig-8-f0c5ba3a/task.json",
+    "manifest.json"
+  ]
+}

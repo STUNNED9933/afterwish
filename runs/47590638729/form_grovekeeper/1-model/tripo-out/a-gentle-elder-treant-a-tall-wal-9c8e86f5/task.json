@@ -1,0 +1,32 @@
+{
+  "task_id": "9c8e86f5-8172-4786-9956-1bf3c20c241c",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "a gentle elder treant, a tall walking tree spirit in the shape of a person: a body of dark twisted oak bark with green moss and small glowing pale-green flowers, a kind face of bark with deep-set glowing green eyes, a crown of short leafy branches on its head, long wooden arms ending in five branch-like fingers, two thick sturdy bark legs ending in root-like feet, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no weapon, nothing floating. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-06T01:03:08.414644Z",
+  "completed_at": "2026-12-06T01:04:00.803793Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

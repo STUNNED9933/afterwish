@@ -2110,6 +2110,13 @@
       "faceLimit": 3000,
       "rig": false,
       "note": "(1.31) the Ley Mage's staff"
+    },
+    "form_grovekeeper_v2": {
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "prompt": "a massive ancient oak guardian, a huge hunched broad-shouldered spirit of the forest with a heavy build: a thick barrel-shaped trunk of dark gnarled bark for a body, wide flat mossy shoulders with small saplings, ferns and little mushrooms growing on them, a heavy brow of bark over two small glowing green eyes, no mouth, a long hanging beard of grey-green moss, glowing firefly lights caught in the moss, long heavy arms of knotted wood ending in thick blunt wooden fingers, short thick stump legs ending in wide root feet, legs clearly apart, standing in T-pose with arms straight out to the sides, no weapon, nothing floating, gentle and wise rather than scary",
+      "note": "(1.31) the Elder Treant, remade broad and old (the first, slimmer one is in the archive as form_grovekeeper_v1)"
     }
   }
 }

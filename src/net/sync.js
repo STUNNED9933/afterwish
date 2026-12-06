@@ -240,6 +240,7 @@ export function makeSnapshot(world, pid, memo) {
       proj: world.projectiles.filter((pr) => pr.owner === 'enemy' || pr.kind).map((pr) => pack(pr, PROJ_KEYS)),
       tele: world.telegraphs.map((t) => pack(t, TELE_KEYS)),
       walls: world.walls.map((wl) => ({ id: wl.id, x: r2(wl.x), z: r2(wl.z), rot: r2(wl.rot), hw: r2(wl.hw), hd: wl.hd, t: r2(wl.t), dur: wl.dur })),
+      turrets: world.turrets && world.turrets.length ? world.turrets.map((t) => ({ id: t.id, pid: t.pid, slot: t.slot, x: r2(t.x), z: r2(t.z), hp: Math.round(t.hp), maxHp: Math.round(t.maxHp), facing: r2(t.facing), shotT: r2(t.shotT || 0), moving: !!t.moving || undefined, hurtT: t.hurtT > 0 ? r2(t.hurtT) : undefined })) : undefined, // (1.31) the Grovekeeper's spirits
       shadows: world.shadows.map((s) => ({ id: s.id, pid: s.pid, src: s.src, swapped: !!s.swapped, swappable: !!s.swappable || undefined, x: r2(s.x), z: r2(s.z), t: r2(s.t), dur: s.dur, facing: r2(s.facing), cls: s.cls, throwT: r2(s.throwT) })),
       loot: lootFor(world, pid, memo),
       chests: world.chests.map((c) => ({ id: c.id, x: r2(c.x), z: r2(c.z), tier: c.tier })),
@@ -415,6 +416,7 @@ export function applySnapshot(world, snap, alpha = 1) {
   });
   world.telegraphs = snap.tele.map((arr) => unpack(arr, TELE_KEYS));
   world.shadows = snap.shadows || [];
+  world.turrets = snap.turrets || []; // (1.31)
   world.walls = snap.walls || [];
   world.loot = snap.loot;
   world.chests = snap.chests || [];

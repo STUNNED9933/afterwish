@@ -124,6 +124,16 @@ export const BORROWED = {
   },
 };
 
+// (1.31) The four new subclasses' masteries, placeholders until each has its own: carried on D or F, every hit you
+// deal is 50% harder
+const PLACEHOLDER = { samurai: ['warrior', "Samurai's Edge", 'iai'], grovekeeper: ['archer', 'Sylvan Kinship', 'call_spirit'], leymage: ['mage', 'Ley Attunement', 'ley_circle'], corsair: ['rogue', "Corsair's Luck", 'loaded_dice'] };
+for (const [spec, [own, name, icon]] of Object.entries(PLACEHOLDER)) {
+  for (const host of Object.keys(BORROWED)) {
+    if (host === own) continue;
+    BORROWED[host][spec] = { name, passive: true, icon, apply: (m) => { m.masteryDmg = Math.max(m.masteryDmg || 0, 0.5); }, desc: 'Passive while slotted: every hit you deal is 50% harder. (A placeholder: this mastery gets its own skill later.)' };
+  }
+}
+
 /** The two slots, and the keys they live on. */
 export const BORROW_SLOTS = ['d', 'f'];
 

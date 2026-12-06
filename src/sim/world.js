@@ -41,6 +41,7 @@ import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
 import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
+import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -317,6 +318,7 @@ export class World {
     this.basic = CLASSES[this.cls].basic;
     this.zones = [];
     this.shadows = []; // Shadowdancer shadows: { id, pid, src, x, z, t, dur, facing, cls }
+    this.turrets = []; // (1.31) the Grovekeeper's Sylvan Spirits (turrets): { id, pid, slot, x, z, hp, maxHp, next, fast, facing }
     this.troops = []; // (0.81) the Wishkeep's heroes, while you are there
     this.keepBuilds = []; // (0.81) ... and its buildings
     this.walls = []; // Frostbinder Rimewalls: { id, pid, x, z, rot, hw, hd, t, dur, dmg, stun, ob }
@@ -1038,7 +1040,7 @@ export class World {
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
       as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult, // attacks per second
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
-      haste: g.haste + m.haste + c.haste,
+      haste: g.haste + m.haste + c.haste + (p.inLey ? LEY.haste : 0), // (1.31) in the Ley Mage's circle
       crit: g.crit + m.crit + c.crit,
       lifesteal: g.lifesteal + m.lifesteal,
       regen: 1 + 0.1 * p.level,
@@ -2946,6 +2948,7 @@ export class World {
     p.atkWind = 0;
     p.parryT = 0; // casting drops the parry stance
     let dmg = this.abilityDamage(slot);
+    if (this.mods.luck > 0 || this.mods.leyLines) dmg *= this.castLuck(slot); // (1.31) the Corsair's die; the Ley Mage's Resonance
     let empCrit = false;
     if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && dmg > 0) {
       // Nightstep (and Steady Breath): the next ability hits harder.
@@ -3051,6 +3054,8 @@ export class World {
           }
         }
         if (def.hide > 0) p.hideT = Math.max(p.hideT || 0, def.duration + def.hide); // (1.14) Death's Stride
+        if (def.critBuff) { p.critBuffT = def.critBuff.dur; p.critBuffPct = def.critBuff.pct; this.emit('buff', { name: `+${def.critBuff.pct}% crit`, x: p.x, z: p.z }); } // (1.31) Swift Step
+        if (def.turretBuff) { p.turretBuffT = def.turretBuff.dur; p.turretBuffD = def.turretBuff.dmg; p.rushT = Math.max(p.rushT || 0, def.turretBuff.dur); p.rushAs = Math.max(p.rushAs || 0, def.turretBuff.as); this.recalcStats(); } // (1.31) Rocket Dash
         p.dash = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: false, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null, stunAll: def.stunAll || 0 };
         if (def.wake) {
           // (0.98) Radiant Wake: light left along the glide burns what stands in it, again and again
@@ -3914,6 +3919,7 @@ export class World {
       if (d.t > 0) continue;
       d.done = true;
       if (runDelayed2(this, d)) continue; // (1.14)
+      if (this.landKit3(d)) continue; // (1.31)
       if (d.kind === 'recast' && this.kit[d.slot] && this.kit[d.slot].type === 'dash') {
         // (0.81.4) a shade never hops you a second time: it feeds the hop's gift instead (Skirmish Step:
         // more shots at once, each harder)
@@ -5441,6 +5447,7 @@ export class World {
       }
       if (p.dguard === false) p.dguardT = DRAGON_GUARD.regen; // (back 10 seconds after the last hit, whatever it was)
     }
+    if (p.form && p.form.id === 'grovekeeper' && dmg > 0 && this.absorbMech(dmg)) return 'none'; // (1.31) the Elder Treant's bark takes it
     const m = this.mods;
     const cps = CLASSES[this.cls].passive;
     let warded = 0;
@@ -11513,7 +11520,7 @@ export class World {
     const tobinDone = this.as(this.heroes[0], () => this.questState('tobin') === 'done');
     if (id === 'odile') return !tobinDone; // she stays in the garden (0.47)
     if (n.onlyFlag === 'tobin') return tobinDone; // Lark has her stall
-    if (n.master) return p.spec === n.master && this.mode === 'explore'; // (1.24) your subclass's master, by the well
+    if (n.masterCls) return !!p.spec && (this.heroes[0] === this.cur ? this.cls : this.heroes[0].cls) === n.masterCls && this.mode === 'explore'; // (1.24) your master, by the well, once you have a subclass; (1.31) your class's instructor
     if (n.onlyAfter) return this.afterWish(p) && !p.tomasMet && !(p.choices && p.choices.scarf === 'rest'); // laid to rest, he does not come home
     // (1.7) Chapter 2: here once a quest is done (Thessaly), gone once one is over
     const st = (q) => this.as(this.heroes[0], () => this.questState(q));
@@ -13251,6 +13258,7 @@ export class World {
         this.emit('sealed', { slot: p.sealSlot, name: this.kit[p.sealSlot] ? this.kit[p.sealSlot].name : '', time: atk.seal, by: e.def.name });
       }
     }
+    if (this.turrets.length && !e.dead) this.turretsInBlow(e, atk); // (1.31) and the Grovekeeper's spirits in it
     if (this.party && (atk.shape === 'arc' || atk.shape === 'circle')) {
       // Anyone else standing in it is hit too (and can parry it too).
       const target = this.cur;
@@ -13340,7 +13348,7 @@ export class World {
     let crit = false;
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
     let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)
-    const chance = p.stats.crit + (opts.critBonus || 0) + (tfx && tfx.sure ? tfx.sure : 0);
+    const chance = p.stats.crit + (opts.critBonus || 0) + (tfx && tfx.sure ? tfx.sure : 0) + (p.critBuffT > 0 ? p.critBuffPct || 0 : 0) + (p.diceT > 0 ? p.diceCrit || 0 : 0); // (1.31) Swift Step, Loaded Dice
     if (opts.canCrit !== false && (opts.forceCrit || this.rng() < chance / 100)) {
       const cm = this.critMultiplier(opts.critBonus || 0);
       dmg *= cm;
@@ -13385,6 +13393,9 @@ export class World {
       }
       if (e.tauntT > 0 && e.tauntVuln > 0) dmg *= 1 + e.tauntVuln; // Wardbreaker (anyone's hits)
       if (im.jobDmg) dmg *= im.jobDmg; // (1.24) advanced
+      if (im.leyLines && p.inLey) dmg *= 1 + LEY.dmg; // (1.31) in the Ley Circle
+      if (p.diceT > 0 && p.diceDmg > 0) dmg *= 1 + p.diceDmg; // (1.31) Loaded Dice: a five or a six
+      if (im.masteryDmg > 0) dmg *= 1 + im.masteryDmg; // (1.31) the new subclasses' placeholder masteries
       if (im.jobBlood > 0 && p.bloodied) dmg *= 1 + im.jobBlood; // (1.24) Bloodsworn: Blood Moon
       // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
       const PT = this.mods.pot;
@@ -14615,6 +14626,7 @@ inTown() {
     this.telegraphs = [];
     this.zones = [];
     this.shadows = [];
+    this.turrets = []; // (1.31)
     this.walls = [];
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
@@ -14732,6 +14744,7 @@ inTown() {
     this.telegraphs = [];
     this.zones = [];
     this.shadows = [];
+    this.turrets = []; // (1.31)
     this.walls = [];
     this.delayed = [];
     this.falls = []; // the final boss's falling stars (stepFalls)
@@ -15631,3 +15644,4 @@ inTown() {
   }
 }
 Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill types (sim/forms.js)
+Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js

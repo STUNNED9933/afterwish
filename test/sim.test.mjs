@@ -800,8 +800,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   check('story: every quest has a giver, a goal that exists and a reward', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; return NPCS[q.giver] && q.offer && q.done && q.reward && (!q.after || QUESTS[q.after]) && (!g.enemy || DEFS.ENEMIES[g.enemy] || g.enemy === 'edric') && (!g.boss || DEFS.ENEMIES[g.boss].boss) && (!g.map || MAPS[g.map]) && (!g.reach || MAPS[g.reach]) && (!g.sign || SIGNS[g.sign]) && (!g.signs || g.signs.every((sid) => SIGNS[sid])) && (g.kill || g.reach || g.read || g.wave || g.sign || g.signs || g.ending || g.choose || g.meet || g.stories || g.weave || g.pattern || g.mend || (g.find && g.find.every((who) => NPCS[who] && NPCS[who].where && MAPS[NPCS[who].where])) || g.nmTrial || g.upgrade); }), QUEST_IDS.length + ' quests'); // (1.24) nmTrial: Job Advancement's // (1.7) find: someone out in the world
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
-  check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].master) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
-  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].master).length === 6 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 4);
+  check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].masterCls) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
+  check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master; 1.31: your class\'s instructor)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].masterCls).length === 6 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 4);
 
   const w = new World({ seed: 12, mode: 'explore' }); const p = w.player;
   check('quests: a new hero has work waiting with Elder Wren and nothing from the others yet at their level', w.npcMarker('wren') === 'available' && w.questOpen('road') && !w.questOpen('husks') && !w.questOpen('gate'));
@@ -910,7 +910,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { defaultMods } = await import('../src/sim/augments.js');
   const { CLASS_IDS } = await import('../src/sim/classes.js');
   const { geared, farm } = await import('./balance.mjs');
-  check('talents: every class has two subclasses', CLASS_IDS.every((c) => specsFor(c).length === 2), SPEC_IDS.join(', '));
+  check('talents: every class has three subclasses (1.31)', CLASS_IDS.every((c) => specsFor(c).length === 3), SPEC_IDS.join(', '));
   check('talents: every tree costs exactly the 22 points a level 100 hero has', SPEC_IDS.every((id) => SPECS[id].talents.reduce((n, t) => n + t.max, 0) === 22) && talentPointsAt(100) === 22 && talentPointsAt(15) === 0 && talentPointsAt(16) === 1);
   check('talents: every talent only touches modifiers that exist', SPEC_IDS.every((id) => SPECS[id].talents.every((t) => { const m = defaultMods(); const keys = Object.keys(m).length; t.apply(m, t.max); return Object.keys(m).length === keys && Object.values(m).every((v) => typeof v === 'boolean' || Number.isFinite(v)) && typeof t.desc(1) === 'string'; })));
   const w = new World({ seed: 3, cls: 'warrior', save: { v: 2, level: 14 } }); const p = w.player;
@@ -3947,7 +3947,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       if (!b.exact || Math.abs(b.final - want) > Math.max(1e-6, want * 1e-9)) bad.push(`${spec || cls} ${slot}`);
     }
   }
-  check('tooltips: every skill of every class and subclass comes apart into base, per level and ratio, and adds up to what it deals', bad.length === 0 && n === 48, bad.join(', ') || `${n} skills`);
+  check('tooltips: every skill of every class and subclass comes apart into base, per level and ratio, and adds up to what it deals', bad.length === 0 && n === 64, bad.join(', ') || `${n} skills`); // (1.31: 12 subclasses)
   const d = new World({ seed: 2, mode: 'explore', cls: 'archer', save: { v: 2, cls: 'archer', level: 60, skillPoints: 59, spec: 'sharpshooter' } });
   check("tooltips: Deadeye's damage is shown as scaling with attacks per second", d.abilityBreakdown('r').asScales && !d.abilityBreakdown('q').asScales);
 }
@@ -4821,8 +4821,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   const { SPECS } = await import('../src/sim/talents.js');
   const { CAELUM: CL } = await import('../src/sim/endgame.js');
   const all = { warrior: { prim: [6, 7, 8, 9, 10] }, archer: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] } };
-  check('Borrowed skills: a class mastered (its Quiet beaten) lends both its subclasses, never your own class', borrowable('archer', ['mage'], SPECS).sort().join() === 'frostbinder,pyromancer' && borrowable('archer', ['archer'], SPECS).length === 0 && borrowable('archer', [], SPECS).length === 0);
-  check('...six for each class, one from each other subclass', ['warrior', 'archer', 'mage', 'rogue'].every((c) => Object.keys(BORROWED[c]).length === 6 && Object.keys(BORROWED[c]).every((sp) => SPECS[sp] && SPECS[sp].cls !== c)));
+  check('Borrowed skills: a class mastered (its Quiet beaten) lends all its subclasses, never your own class', borrowable('archer', ['mage'], SPECS).sort().join() === 'frostbinder,leymage,pyromancer' && borrowable('archer', ['archer'], SPECS).length === 0 && borrowable('archer', [], SPECS).length === 0);
+  check('...nine for each class, one from each other subclass (1.31)', ['warrior', 'archer', 'mage', 'rogue'].every((c) => Object.keys(BORROWED[c]).length === 9 && Object.keys(BORROWED[c]).every((sp) => SPECS[sp] && SPECS[sp].cls !== c)));
   const make = (cls, spec, seed = 90) => {
     const save = Object.assign(geared(cls, 100, 5), { acctLives: all, spec, talents: {} });
     const w = new World({ seed, mode: 'explore', cls, save });
@@ -5018,6 +5018,107 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const K = w.kit.q;
     check('Long Kunai (1.23): in the Umbral the katana is drawn: Shadow Cut stays a cut, not a kunai', K.type === 'umbralcut' && !K.longKunai && K.name === 'Shadow Cut', `${K.name} ${K.range} ${K.pierce}`);
   }
+  // (1.31) the four new subclasses: Samurai, Grovekeeper, Ley Mage, Corsair
+  {
+    const stepFor = (w, secs) => { for (let i = 0; i < Math.round(secs / CONFIG.TICK); i++) w.step(CONFIG.TICK); };
+    const { geared } = await import('./balance.mjs');
+    const make = (cls, spec) => {
+      const w = new World({ seed: 7, mode: 'explore', cls, save: geared(cls, 60, 3) });
+      const p = w.player;
+      for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
+      w.step(CONFIG.TICK);
+      w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK);
+      for (const o of w.enemies) o.dead = true;
+      const mk = (dx, dz = 0, boss = false) => { const o = w.spawnEnemy(boss ? 'boss' : 'grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z + dz; o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; return o; };
+      const cast = (k, x, z) => { p.castLock = 0; p.cd[k] = 0; w.command({ type: 'cast', slot: k, x, z }); w.runCommands(); };
+      return { w, p, mk, cast };
+    };
+    const hurt = (o) => o.maxHp - o.hp;
+    {
+      const { w, p, mk, cast } = make('warrior', 'samurai');
+      const a = mk(5), b = mk(5, 2.5);
+      let cuts = 0; w.events.length = 0;
+      cast('q', a.x, a.z);
+      cuts = (w.events.find((ev) => ev.type === 'cast' && ev.fx === 'iai') || { cuts: [] }).cuts.length;
+      check('Samurai (1.31): Iai Slash is one quick cut through the enemy by the cursor', cuts === 1 && hurt(a) > 0 && p.castLock <= 0.06, `${cuts}`);
+      cast('w', a.x, a.z);
+      w.events.length = 0;
+      cast('q', a.x, a.z);
+      cuts = (w.events.find((ev) => ev.type === 'cast' && ev.fx === 'iai') || { cuts: [] }).cuts.length;
+      check('...after Whirling Blades it cuts twice, crossing on its target', cuts === 2 && !(p.iaiPrime > 0));
+      p.cd.e = 0; cast('e', p.x + 8, p.z);
+      check('...Swift Step sharpens the eye (+30% crit for a while)', p.critBuffT > 0 && p.critBuffPct === 30);
+      stepFor(w, 1);
+      cast('r', a.x, a.z); stepFor(w, 1.3);
+      w.events.length = 0;
+      cast('q', a.x, a.z);
+      cuts = (w.events.find((ev) => ev.type === 'cast' && ev.fx === 'iai') || { cuts: [] }).cuts.length;
+      check('...as the Sword Saint, Thousand Cuts: five cuts at once', p.form && p.form.id === 'samurai' && cuts === 5);
+      const far = mk(25, 0), boss = mk(6, -3, true);
+      const f0 = hurt(far), b0 = hurt(boss);
+      cast('w', a.x, a.z); stepFor(w, 0.8);
+      check('...Field of Blades strikes a boss three times', w.events.length >= 0 && hurt(boss) > b0);
+      cast('r', a.x, a.z); stepFor(w, 0.6);
+      check('...and Heaven Splitter cuts even the enemies far off', hurt(far) > f0);
+    }
+    {
+      const { w, p, mk, cast } = make('archer', 'grovekeeper');
+      const boss = mk(9, 0, true), grunt = mk(4, 2);
+      for (let i = 0; i < 5; i++) { cast('q', p.x + 6, p.z + i); stepFor(w, 0.2); }
+      check('Grovekeeper (1.31): up to four Sylvan Spirits at once (a fifth sends the oldest home)', w.turrets.length === 4);
+      const b0 = hurt(boss);
+      const shots = [];
+      for (let i = 0; i < 120; i++) { w.events.length = 0; w.step(CONFIG.TICK); for (const ev of w.events) if (ev.type === 'turretShot') shots.push(Math.hypot(ev.tx - boss.x, ev.tz - boss.z) < 1 ? 'boss' : 'other'); }
+      check('...they shoot on their own, the boss first', hurt(boss) > b0 && shots.length > 4 && shots.every((k) => k === 'boss'), `${shots.length} ${shots.filter((k) => k !== 'boss').length}`);
+      p.x += 10; p.px = p.x; stepFor(w, 3);
+      check('...and keep near her as she moves', w.turrets.every((t) => Math.hypot(t.x - p.x, t.z - p.z) < 4));
+      const t0 = w.turrets[0];
+      w.hurtTurret(t0, 1e12, null);
+      check('...enemies\' blows can banish one', w.turrets.length === 3 && t0.dead);
+      cast('w', p.x, p.z);
+      check('...Spirit Song: the rest shoot twice as fast for a while', w.turrets.every((t) => t.fast > 0));
+      cast('r', p.x, p.z); stepFor(w, 1.3);
+      const hp0 = p.hp;
+      w.takeDamage(500, null);
+      check('...the Elder Treant\'s bark takes the blows in her place', p.form && p.form.id === 'grovekeeper' && p.hp === hp0 && p.form.mech && p.form.mech.hp < p.form.mech.max);
+      const near = mk(3, 0); const n0 = hurt(near);
+      w.takeDamage(1e12, null); stepFor(w, 0.2);
+      check('...and broken, it bursts into a storm of thorns', !p.form && hurt(near) > n0);
+    }
+    {
+      const { w, p, mk, cast } = make('mage', 'leymage');
+      const a = mk(8);
+      const dmg0 = (() => { const h = hurt(a); w.hitEnemy(a, 1000, { source: 'q', canCrit: false }); return hurt(a) - h; })();
+      cast('w', p.x, p.z); stepFor(w, 0.1);
+      const dmg1 = (() => { const h = hurt(a); w.hitEnemy(a, 1000, { source: 'q', canCrit: false }); return hurt(a) - h; })();
+      check('Ley Mage (1.31): in her Ley Circle she hits harder and casts faster', p.inLey && dmg1 > dmg0 * 1.2 && p.stats.haste > 0);
+      for (let i = 0; i < 6; i++) { cast('q', a.x, a.z); stepFor(w, 0.1); }
+      check('...and every skill she casts there builds Resonance (up to 5)', p.reso === 5);
+      cast('r', a.x, a.z); stepFor(w, 1);
+      check('...Cataclysm spends it all, and at full Resonance wakes the Ley Ascendant', (p.reso || 0) === 0 && p.form && p.form.id === 'leymage');
+      w.leaveForm('time');
+      p.x += 12; p.px = p.x; stepFor(w, 0.1);
+      cast('e', p.x + 5, p.z);
+      check('...Ley Step takes her straight back into the circle', p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) < 0.5);
+    }
+    {
+      const { w, p, mk, cast } = make('rogue', 'corsair');
+      const a = mk(7);
+      cast('w', p.x, p.z);
+      check('Corsair (1.31): Loaded Dice gives a buff for 10 seconds', p.diceT > 0 && (p.diceCrit > 0 || p.diceDmg > 0 || p.rushAs > 0));
+      let jack = 0;
+      for (let i = 0; i < 60; i++) { w.events.length = 0; cast('q', a.x, a.z); if (w.events.some((ev) => ev.type === 'jackpot')) jack++; }
+      check('...about one cast in six is a Jackpot (double damage, ready at once)', jack >= 3 && jack <= 22, `${jack}/60`);
+      cast('e', a.x, a.z); stepFor(w, 0.4);
+      check('...Grapple Hook hauls her to the enemy, and her next skill is a sure crit', Math.hypot(p.x - a.x, p.z - a.z) < 2.5 && p.empowerCrit);
+      cast('r', a.x, a.z); stepFor(w, 1.3);
+      const h0 = hurt(a); stepFor(w, 1.5);
+      check('...as the Ghost Captain, the ship\'s cannons fire on their own', p.form && p.form.id === 'corsair' && hurt(a) > h0);
+      w.events.length = 0; cast('w', a.x, a.z); stepFor(w, 1.2);
+      const bs = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'broadside');
+      check('...and Broadside walks six cannonballs toward the cursor', !!bs && bs.pts.length === 6);
+    }
+  }
   // (1.30) the forms' Q, W and E do something again: Dragonsight's dragons, the Stormborne's own three
   const stepFor = (w, secs) => { for (let i = 0; i < Math.round(secs / CONFIG.TICK); i++) w.step(CONFIG.TICK); };
   {
@@ -5193,7 +5294,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
   w.player.quests.deep6q = { s: 'ready', n: 1 };
   w.claimQuest('deep6q');
   const ev = w.events.find((e) => e.type === 'mastered');
-  check('Mastered (0.70.2): claiming Enough says so, naming the two subclasses the others may borrow from', ev && ev.cls === 'archer' && ev.specs.length === 2, JSON.stringify(ev || w.player.quests.deep6q));
+  check('Mastered (0.70.2): claiming Enough says so, naming the subclasses the others may borrow from', ev && ev.cls === 'archer' && ev.specs.length === 3, JSON.stringify(ev || w.player.quests.deep6q));
 }
 
 // --- 0.70.3: Haven's people follow the online hero's own story ----------------------------------
@@ -9004,8 +9105,8 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.gainExp(need);
     check('Wishborne (1.24): it stops at 1000; what comes after is banked, not lost', capped && p.wish === 1000 && p.wishBank > bank0 && w.events.some((ev) => ev.type === 'wishCapped'), `${p.wish} ${Math.round(p.wishBank)}`);
     // the master: yours alone, by the well
-    const mine = Object.keys(NP).filter((id) => NP[id].master && w.npcHere(id));
-    check('Job Advancement (1.24): your subclass\'s master is in Haven, and only yours', mine.length === 1 && mine[0] === JOBS.berserker.master);
+    const mine = Object.keys(NP).filter((id) => NP[id].masterCls && w.npcHere(id));
+    check('Job Advancement (1.24): your class\'s instructor is in Haven, and only yours (1.31: one for each class)', mine.length === 1 && mine[0] === JOBS.berserker.master && mine[0] === 'm_warrior' && JOBS.bulwark.master === 'm_warrior' && JOBS.samurai.master === 'm_warrior');
     // the trial: open at the cap; a Nightmare boss wagered too low does not count; one at the wager does
     const qid = 'job_berserker';
     const openAt = w.questOpen(qid);

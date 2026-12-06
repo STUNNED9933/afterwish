@@ -12,6 +12,7 @@ const HUE = {
   archer: [0xfff0b0, 0xd0a040], sharpshooter: [0xffc23a, 0xff6a10], windrunner: [0xc8ffe8, 0x40c890],
   rogue: [0xd8c0ff, 0x7a4adf], assassin: [0xc070ff, 0xff2a5a], shadowdancer: [0xd8e4ff, 0x5a4adf],
   mage: [0xbfe6ff, 0x5a8aff], pyromancer: [0xffa040, 0xff2a08], frostbinder: [0xd8f6ff, 0x5ab8ff],
+  samurai: [0xffffff, 0x9ab8ff], grovekeeper: [0xc8ffb0, 0x3a9a4a], leymage: [0xe0d8ff, 0x7a5aff], corsair: [0xffe0a0, 0x5ad8b0], // (1.31)
 };
 const hueOf = (r, ev) => {
   const spec = ev.ally ? (r.allyViews.get(ev.hero) || {}).spec : r.heroSpec;
@@ -258,6 +259,89 @@ export function skillFx(r, ev, world, an, fx) {
     case 'focus':
       V.decal({ x, z, kind: 'rune', size: 3.4, color: 0xffe2a0, dur: 1, spin: -2, alpha: 0.7 });
       V.emit({ x, y: 1.4, z, n: 18, frame: F.STAR, color: 0xffe9b0, size: 0.2, life: 0.6, spread: 2.2, pull: 9, cx: x, cz: z });
+      return true;
+    // ---------------------------------------------------------------- (1.31) the new subclasses
+    case 'iai': {
+      // the Samurai's cut: a thin bright line through the target, the steel's glint along it, each cut a beat apart
+      swing(0.12, 'cone');
+      for (const c of ev.cuts || []) {
+        const L = c.len || 7, ca = Math.cos(c.a), sa = Math.sin(c.a);
+        const x0 = c.x - ca * L / 2, z0 = c.z - sa * L / 2;
+        V.later(c.at || 0, () => {
+          r.flash(r.rectGeo(), { x: x0, z: z0, y: 1.0, dir: c.a, color: ev.saint ? 0xd8e8ff : 0xffffff, sx: L, sz: 0.55, dur: 0.28, opacity: 0.75 });
+          r.flash(r.rectGeo(), { x: x0, z: z0, y: 1.02, dir: c.a, color: 0xffffff, sx: L, sz: 0.12, dur: 0.22, opacity: 1, additive: false });
+          V.emit({ x: c.x, y: 1, z: c.z, n: 6, frame: F.STAR, color: 0xffffff, color2: 0x9ab8ff, size: 0.3, life: 0.35, speed: 5, up: 1, drag: 3 });
+        });
+      }
+      shake(ev.saint ? 0.25 : 0.12);
+      return true;
+    }
+    case 'bladerise': {
+      swing(0.2, 'cone');
+      V.ring({ x, z, r0: 0.3, r1: 3, color: 0xd8e8ff, dur: 0.35, thick: 0.15 });
+      for (const [px, pz, n] of ev.pts || []) {
+        for (let k = 0; k < n; k++) V.later((ev.delay || 0.25) + k * 0.14, () => {
+          // a sword out of the ground: a tall thin blade of light, and the earth cracking round it
+          r.flash(r.geo('bladeRise', () => new THREE.BoxGeometry(0.18, 2.6, 0.5).translate(0, 1.3, 0)), { x: px + (k - 1) * 0.35, z: pz, y: 0, dir: k * 0.9, color: 0xeaf2ff, dur: 0.45, opacity: 0.9 });
+          V.impact({ x: px, z: pz, radius: 1.6, color: 0xeaf2ff, color2: 0x7a9aff, kind: 'crack', dust: true });
+        });
+      }
+      shake(0.25);
+      return true;
+    }
+    case 'screenslash': {
+      // Heaven Splitter: the field is cut; one great line across the view, a white flash, then every enemy cut
+      swing(0.3, 'cone');
+      V.later(ev.delay || 0.35, () => {
+        const a = -0.35, L = 70;
+        r.flash(r.rectGeo(), { x: x - Math.cos(a) * L / 2, z: z - Math.sin(a) * L / 2, y: 1.5, dir: a, color: 0xffffff, sx: L, sz: 1.4, dur: 0.5, opacity: 0.9 });
+        r.flash(r.rectGeo(), { x: x - Math.cos(a) * L / 2, z: z - Math.sin(a) * L / 2, y: 1.52, dir: a, color: 0xbfd8ff, sx: L, sz: 4, dur: 0.6, opacity: 0.35 });
+        for (const [px, pz] of ev.pts || []) {
+          const b = Math.random() * Math.PI;
+          r.flash(r.rectGeo(), { x: px - Math.cos(b) * 2, z: pz - Math.sin(b) * 2, y: 1.1, dir: b, color: 0xffffff, sx: 4, sz: 0.3, dur: 0.3, opacity: 1 });
+        }
+        r.shake = Math.max(r.shake, 0.7);
+      });
+      return true;
+    }
+    case 'turret':
+      // a Sylvan Spirit answers: leaves and green light where it comes
+      V.ring({ x, z, r0: 0.2, r1: 1.6, color: 0x9affb0, dur: 0.5, thick: 0.12 });
+      V.emit({ x, y: 0.8, z, n: 16, frame: F.LEAF, color: 0xbfffc8, color2: 0x3a9a4a, size: 0.35, life: 0.9, speed: 3, up: 3, grav: 2, spin: 4 });
+      return true;
+    case 'overclock':
+      for (const [px, pz] of ev.pts || []) {
+        V.ring({ x: px, z: pz, r0: 0.3, r1: 1.4, color: 0xc8ffd0, dur: 0.6, thick: 0.1 });
+        V.emit({ x: px, y: 1.6, z: pz, n: 8, frame: F.STAR, color: 0xffffff, color2: 0x7ad860, size: 0.3, life: 0.8, speed: 1.5, up: 1.5 });
+      }
+      return true;
+    case 'leycircle':
+      V.ring({ x, z, r0: 0.5, r1: ev.radius || 4.5, color: 0xb8a8ff, dur: 0.6, thick: 0.14 });
+      V.emit({ x, y: 0.3, z, n: 24, frame: F.STAR, color: 0xe0d8ff, color2: 0x7a5aff, size: 0.3, life: 1, speed: 3, up: 2, spread: (ev.radius || 4.5) * 0.6 });
+      return true;
+    case 'grapple': {
+      swing(0.15, 'cone');
+      const len = Math.hypot(ev.ex - x, ev.ez - z), a = Math.atan2(ev.ez - z, ev.ex - x);
+      r.flash(r.rectGeo(), { x, z, y: 1.1, dir: a, color: 0x8a6a4a, sx: len, sz: 0.08, dur: 0.3, opacity: 1, additive: false });
+      V.emit({ x: ev.ex, y: 1, z: ev.ez, n: 6, frame: F.SMOKE, smoke: true, color: 0x8a7a6a, alpha: 0.4, size: 0.6, size1: 1.2, life: 0.5, speed: 1 });
+      return true;
+    }
+    case 'broadside': {
+      // the ship's guns: puffs of smoke off to the side, then the balls land one after another
+      shake(0.2);
+      (ev.pts || []).forEach(([px, pz], i) => V.later(0.25 + i * (ev.gap || 0.12), () => {
+        V.impact({ x: px, z: pz, radius: 2.6, color: 0xffc070, color2: 0x5a3a20, kind: 'scorch' });
+        V.emit({ x: px, y: 0.6, z: pz, n: 10, frame: F.SMOKE, smoke: true, color: 0x6a6a72, alpha: 0.5, size: 1, size1: 2.4, life: 1, speed: 2, up: 2 });
+        r.shake = Math.max(r.shake, 0.18);
+      }));
+      return true;
+    }
+    case 'thornstorm':
+      // the Elder Treant bursts: a storm of thorns and leaves flung out all round
+      V.ring({ x, z, r0: 1, r1: ev.radius || 9, color: 0x9ad870, dur: 0.6, thick: 0.25 });
+      V.emit({ x, y: 1.5, z, n: 60, frame: F.LEAF, color: 0xc8ffa0, color2: 0x3a6a20, size: 0.5, life: 1.1, speed: (ev.radius || 9) * 1.6, up: 4, grav: 4, drag: 1, spin: 6 });
+      V.decal({ x, z, kind: 'scorch', size: (ev.radius || 9) * 1.6, color: 0x203a10, dur: 3, alpha: 0.5, additive: false });
+      shake(0.6);
       return true;
     case 'ricochet': {
       if (!ev.noMove) swing(0.18, 'ricochet');
@@ -532,6 +616,43 @@ export function skillEvent(r, ev, world) {
     case 'jobFx':
       jobFx(r, ev);
       return true;
+    // (1.31) the new subclasses' running effects
+    case 'turretShot': {
+      // a spirit's arrow: a quick green streak to its mark
+      const a = Math.atan2(ev.tz - ev.z, ev.tx - ev.x), len = Math.hypot(ev.tx - ev.x, ev.tz - ev.z);
+      r.flash(r.rectGeo(), { x: ev.x, z: ev.z, y: 1.3, dir: a, color: 0xb8ffc0, sx: len, sz: 0.14, dur: 0.14, opacity: 0.9 });
+      return true;
+    }
+    case 'turretDown':
+      if (!ev.quiet) V.emit({ x: ev.x, y: 1, z: ev.z, n: 18, frame: F.LEAF, color: 0xc8ffa0, color2: 0x3a6a20, size: 0.4, life: 0.8, speed: 6, up: 3, grav: 4, spin: 5 });
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 10, frame: F.WISP, color: 0xd8ffe0, size: 0.6, life: 0.7, speed: 1.5, up: 2 });
+      return true;
+    case 'mechFire':
+      for (const [px, pz] of ev.pts || []) {
+        const a = Math.atan2(pz - ev.z, px - ev.x), len = Math.hypot(px - ev.x, pz - ev.z);
+        r.flash(r.rectGeo(), { x: ev.x, z: ev.z, y: 2.2, dir: a, color: 0xa8e870, sx: len, sz: 0.18, dur: 0.12, opacity: 0.9 });
+      }
+      return true;
+    case 'mechHit':
+      V.emit({ x: ev.x, y: 1.8, z: ev.z, n: 4, frame: F.LEAF, color: 0x8a6a3a, size: 0.3, life: 0.5, speed: 3, up: 2, grav: 4 });
+      return true;
+    case 'cannons':
+      for (const [px, pz] of ev.pts || []) {
+        V.impact({ x: px, z: pz, radius: ev.radius || 2.5, color: 0x9affe0, color2: 0x205a4a, kind: 'scorch' });
+        V.emit({ x: px, y: 0.6, z: pz, n: 6, frame: F.WISP, color: 0xbfffe8, size: 0.8, life: 0.6, speed: 2, up: 2 });
+      }
+      return true;
+    case 'dice':
+      V.emit({ x: ev.x, y: 2.4, z: ev.z, n: ev.roll === 6 ? 24 : 10, frame: F.STAR, color: ev.roll === 6 ? 0xffe070 : 0xffffff, color2: 0xffa030, size: 0.35, life: 0.9, speed: 3, up: 3, grav: 3 });
+      return true;
+    case 'jackpot':
+      V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: 3, color: 0xffd860, dur: 0.5, thick: 0.15 });
+      V.emit({ x: ev.x, y: 2, z: ev.z, n: 30, frame: F.STAR, color: 0xfff0a0, color2: 0xffa020, size: 0.4, life: 1, speed: 5, up: 5, grav: 5 });
+      return true;
+    case 'resonance':
+      V.emit({ x: ev.x, y: 1.4, z: ev.z, n: 6 + ev.n * 2, frame: F.STAR, color: 0xe0d8ff, color2: 0x7a5aff, size: 0.3, life: 0.7, speed: 2, up: 2 });
+      if (ev.n >= ev.max) V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: 2.5, color: 0xb8a8ff, dur: 0.5, thick: 0.12 });
+      return true;
     case 'jobAdvanced': {
       // (1.24) Job Advancement: a column of the job's light from the sky onto you, rings rolling out, sparks thrown up
       // and its colour raining down after
@@ -602,6 +723,7 @@ export function skillEvent(r, ev, world) {
         r.shake = Math.max(r.shake, 0.6);
         return true;
       }
+      if (ev.kind === 'cannon') return true; // (1.31) a broadside's ball: drawn by the broadside cast itself
       if (ev.kind === 'downburst') {
         // (1.30) the Stormborne's Downburst: a column of air slamming down, a ring of wind racing out
         const R = ev.radius || 5.5;
@@ -995,7 +1117,7 @@ function jobFx(r, ev) {
  * (1.24) An advanced hero's mark: two motes of its job's colour circling slowly at the shoulders, and for the Bloodsworn
  * while Bloodied, the Blood Moon over its head. Called every frame (formAura).
  */
-const JOB_COLOR = { berserker: 0xff3a2a, bulwark: 0xffd870, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff4a5a, pyromancer: 0xffa030, frostbinder: 0xbfeeff };
+const JOB_COLOR = { berserker: 0xff3a2a, bulwark: 0xffd870, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff4a5a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8e8f4, grovekeeper: 0x7ad860, leymage: 0x9a8aff, corsair: 0x5ad8b0 };
 function jobAura(r, world) {
   const V = r.vfx, p = world.player;
   const spec = p && p.spec && p.job && p.job[p.spec] ? p.spec : null;

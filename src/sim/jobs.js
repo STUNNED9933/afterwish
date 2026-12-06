@@ -10,6 +10,11 @@
 //   was about a third), and the classes stay as level with each other as they were.
 
 /** Wishborne's caps: before Job Advancement, and after. */
+import { NEW_JOBS } from './newkits.js';
+/** (1.31) Each class's instructor, and each subclass's class. */
+export const MASTER_FOR = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mage: 'm_mage' };
+const CLASS_OF = { berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage' };
+
 export const WISH_CAP = { base: 1000, advanced: 2000 };
 
 /** The trial: a Nightmare boss beaten with at least this many ranks wagered (each a tenth of a power of ten more health,
@@ -104,6 +109,10 @@ export const JOBS = {
     apply: (m) => { if (m.frostMax > 5) m.frostMax = 5; m.frostDmg = (m.frostDmg || 1) * 1.25; m.formTime = (m.formTime || 0) + 3; },
   },
 };
+
+Object.assign(JOBS, NEW_JOBS); // (1.31)
+// (1.31) one instructor for each class, not one for each subclass
+for (const spec in JOBS) JOBS[spec].master = MASTER_FOR[CLASS_OF[spec]] || JOBS[spec].master;
 
 /** The masters' NPC ids, by subclass. */
 export const MASTER_OF = Object.fromEntries(Object.entries(JOBS).map(([spec, j]) => [spec, j.master]));

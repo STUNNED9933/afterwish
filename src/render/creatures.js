@@ -153,20 +153,17 @@ export const PEOPLE = {
   hesta: { model: 'v_farmer_f', height: 1.68, vary: 0x7a6a8a, varyK: 0.35 },
   tam: { model: 'v_child', height: 1.3, vary: 0xc0501e, varyK: 0.3 },
   elsie: { model: 'v_child', height: 1.18, vary: 0x5a7a9a, varyK: 0.35 },
-  // (1.30) the masters of Job Advancement, by Haven's well (Tripo, run 47584096410; idles from Bram's and Lark's rigs)
-  m_berserker: { model: 'n_master_berserker', height: 2.0 },
-  m_bulwark: { model: 'n_master_bulwark', height: 1.78 },
-  m_sharpshooter: { model: 'n_master_sharpshooter', height: 1.84 },
-  m_windrunner: { model: 'n_master_windrunner', height: 1.64 },
-  m_assassin: { model: 'n_master_assassin', height: 1.74 },
-  m_shadowdancer: { model: 'n_master_shadowdancer', height: 1.74 },
-  m_pyromancer: { model: 'n_master_pyromancer', height: 1.54 },
-  m_frostbinder: { model: 'n_master_frostbinder', height: 1.92 },
+  // (1.30) the masters of Job Advancement, by Haven's well (Tripo, run 47584096410; idles from Bram's and Lark's rigs);
+  // (1.31) one for each class
+  m_warrior: { model: 'n_master_warrior', height: 1.78 },
+  m_archer: { model: 'n_master_archer', height: 1.84 },
+  m_rogue: { model: 'n_master_rogue', height: 1.74 },
+  m_mage: { model: 'n_master_mage', height: 1.92 },
 };
 
 // The models that ship (assets/models/<id>.glb). A type whose model is not here yet keeps its
 // hand-built body, without asking the server for a file that is not there.
-export const SHIPPED = new Set(['b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_berserker', 'n_master_bulwark', 'n_master_sharpshooter', 'n_master_windrunner', 'n_master_assassin', 'n_master_shadowdancer', 'n_master_pyromancer', 'n_master_frostbinder']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
+export const SHIPPED = new Set(['b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
 for (const t of [CREATURES, PEOPLE]) for (const k in t) if (!SHIPPED.has(t[k].model)) delete t[k];
 /** (0.88) The villagers' models (the keep's walkers). */
 export const VILLAGER_PEOPLE = Object.keys(PEOPLE).filter((k) => k.startsWith('v_'));

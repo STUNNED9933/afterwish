@@ -160,6 +160,43 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A third subclass for every class; one instructor a class (1.31)
+
+Each class has a third path at level 15:
+
+- **Samurai** (Warrior): Iai Slash, a near-instant cut through the enemy nearest
+  the cursor (or nearest you); Whirling Blades round you primes the next one to
+  cut twice in a cross; Swift Step, a dash that adds +30% crit for 4 seconds.
+  Way of the Sword makes him the **Sword Saint** for 12 seconds: Thousand Cuts
+  (five cuts at once), Field of Blades (swords rise under up to five enemies,
+  three times under a boss) and Heaven Splitter (a cut across the whole field).
+- **Grovekeeper** (Archer): calls up to four **Sylvan Spirits**, spirit archers
+  that keep near her and shoot on their own, bosses first; enemies' blows can
+  banish them. Spirit Song makes them shoot twice as fast; Leaf on the Wind is a
+  dash that strengthens them and her. Heart of the Grove wakes the **Elder
+  Treant** for 12 seconds: its bark (twice her health) takes every blow, it looses
+  thorns on its own, and it bursts into a storm of thorns when it ends.
+- **Ley Mage** (Mage): burst and positioning. Inside her Ley Circle she deals
+  25% more, casts faster and builds Resonance with every skill; Ley Step blinks
+  her back into the circle; Cataclysm spends Resonance on one star (50% harder a
+  stack), and at full Resonance wakes the **Ley Ascendant**, the lines hers
+  wherever she stands.
+- **Corsair** (Rogue): a swashbuckler with a flintlock and his luck. Every skill
+  rolls a die, and a six is a Jackpot (double damage, ready again). Loaded Dice
+  rolls a buff; Grapple Hook hauls him to an enemy and sharpens the next skill.
+  Ghost Tide calls the **Ghost Captain**'s ship: cannons fire on their own,
+  Broadside walks six cannonballs across the field, Fire All Cannons empties
+  every gun on one spot.
+
+Each has its talent tree, a Job Advancement (Kensei, Wildwarden, Ley Sovereign,
+Dread Captain) and, for now, a placeholder mastery (+50% to every hit while
+slotted). They are balanced to sit beside the other subclasses on every bench
+(level 75, level 100, the Eternal endgame, advanced).
+
+Job Advancement now has **one instructor per class** by Haven's well: Dame
+Ysolde (Warrior), Kestrel Vane (Archer), Sable (Rogue) and Halvard of the White
+Pass (Mage). The other four masters' models are in the archive.
+
 ### The masters, and the forms' Q, W and E (1.30)
 
 The eight masters of Job Advancement by Haven's well have their own models and

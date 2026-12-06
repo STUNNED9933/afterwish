@@ -19,11 +19,11 @@ export const POWER = {
     // (1.14) the new kits, set so each sits about 10% above where it was mid-game (the bench, MID=1);
     // (1.14.2) with the damage talents, all eight even at about 52k (bench MID=1); (1.16.24) evened for an average player
     // instead (AVG=1 MID=1: about 46k), so the hard-to-play kits are not punished for their ceiling
-    spec: { berserker: 1.218, bulwark: 2.18, sharpshooter: 1.737, windrunner: 0.962, assassin: 0.902, shadowdancer: 0.484, pyromancer: 1.245, frostbinder: 0.698 },
+    spec: { berserker: 1.218, bulwark: 2.18, sharpshooter: 1.737, windrunner: 0.962, assassin: 0.902, shadowdancer: 0.484, pyromancer: 1.245, frostbinder: 0.698, samurai: 0.558, grovekeeper: 0.466, leymage: 1.456, corsair: 0.365 }, // (1.31) the new four, set to about 46k too
   },
   late: {
     base: { warrior: 1.6, archer: 1.95, rogue: 1, mage: 1.22 }, // (0.56.3) mage 2.55 -> 1.22: measured fairly (the bench no longer drifts off the map)
-    spec: { berserker: 1.58, bulwark: 1.1, sharpshooter: 0.61, windrunner: 0.645, assassin: 1.8, shadowdancer: 0.98, pyromancer: 1.29, frostbinder: 1.54 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
+    spec: { berserker: 1.58, bulwark: 1.1, sharpshooter: 0.61, windrunner: 0.645, assassin: 1.8, shadowdancer: 0.98, pyromancer: 1.29, frostbinder: 1.54, samurai: 1.067, grovekeeper: 0.736, leymage: 2.51, corsair: 0.727 }, // (0.56.3) assassin 1.71 -> 1.8: within 70% of a fully burning Pyromancer
   },
 };
 
@@ -33,7 +33,7 @@ export const POWER = {
  * strongest, never the other way; it grows with the Eternal levels worn (eterShare: 0 with none, 1 with five at
  * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
  */
-export const ETERNAL_POWER = { berserker: 4.065, bulwark: 1.072, sharpshooter: 10.25, windrunner: 4.863, assassin: 3.751, shadowdancer: 2.552, pyromancer: 1.506, frostbinder: 2.897 };
+export const ETERNAL_POWER = { berserker: 4.065, bulwark: 1.072, sharpshooter: 10.25, windrunner: 4.863, assassin: 3.751, shadowdancer: 2.552, pyromancer: 1.506, frostbinder: 2.897, samurai: 3.99, grovekeeper: 3.47, leymage: 3.15, corsair: 4.93 }; // (1.31)
 
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
 export function classPower(cls, spec, level = 1, eterShare = 0) {

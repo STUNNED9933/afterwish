@@ -155,7 +155,7 @@ function mobs(cls, spec) {
   }
   return total.toFixed(1) + ' s';
 }
-const ALL = [['warrior', null], ['archer', null], ['rogue', null], ['mage', null], ['warrior','berserker'],['warrior','bulwark'],['mage','pyromancer'],['mage','frostbinder'],['archer','sharpshooter'],['archer','windrunner'],['rogue','assassin'],['rogue','shadowdancer']];
+const ALL = [['warrior', null], ['archer', null], ['rogue', null], ['mage', null], ['warrior','berserker'],['warrior','bulwark'],['mage','pyromancer'],['mage','frostbinder'],['archer','sharpshooter'],['archer','windrunner'],['rogue','assassin'],['rogue','shadowdancer'],['warrior','samurai'],['archer','grovekeeper'],['mage','leymage'],['rogue','corsair']]; // (1.31) and the four new subclasses
 const f = process.argv[2] ? process.argv[2].split(',') : null;
 const pick = f ? ALL.filter(([c, s]) => f.includes(s || c)) : ALL;
 for (const [cls, spec] of pick) {

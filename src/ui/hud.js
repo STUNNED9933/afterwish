@@ -6,7 +6,8 @@ import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
 import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
-import { notReadyWhy, nextMain, idlePick, trainMap } from './guide.js'; // (1.26.1); (1.29) the wait for the next main quest
+import { notReadyWhy, nextMain, idlePick, trainMap } from './guide.js';
+import { LEY } from '../sim/newkits.js'; // (1.31) // (1.26.1); (1.29) the wait for the next main quest
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
 import { holdToRank } from '../input.js'; // (0.91.1)
 // The heads-up display: health and EXP bars, ability bar with ranks, wave and
@@ -719,7 +720,7 @@ export class Hud {
       if (F) {
         const name = (FORMS[F.id] && FORMS[F.id].name) || '';
         const fin = F.dur === Infinity || !(F.dur > 0);
-        bar.querySelector('b').textContent = fin ? `${name} · while Crimson Oath burns` : name;
+        bar.querySelector('b').textContent = fin ? `${name} · while Crimson Oath burns` : F.id === 'grovekeeper' && F.mech ? `${name} · bark ${Math.max(0, Math.round((100 * F.mech.hp) / Math.max(1, F.mech.max)))}%` : name; // (1.31) the Elder Treant's bark
         bar.querySelector('em').textContent = fin ? '∞' : `${Math.ceil(Math.max(0, F.t))}`;
         bar.style.setProperty('--k', fin ? 1 : Math.max(0, Math.min(1, F.t / F.dur)).toFixed(3));
         bar.classList.toggle('ending', !fin && F.t < 3);
@@ -728,7 +729,8 @@ export class Hud {
       if (r) {
         // (1.16.13) the Frostblade's Whiteout fills the same way, in frost
         const white = F && F.id === 'frostbinder' && !p.whiteout ? Math.min(1, (F.meter || 0) / 100) : 0;
-        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : white;
+        const reso = p.spec === 'leymage' && !F ? Math.min(1, (p.reso || 0) / LEY.max) : 0; // (1.31) the Ley Mage's Resonance fills Cataclysm
+        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : reso || white;
         r.style.setProperty('--gale', gale);
         r.classList.toggle('gale', gale > 0);
         r.classList.toggle('gale-full', gale >= 1);

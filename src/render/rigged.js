@@ -243,6 +243,16 @@ export const RIGGED = {
   // (1.20.1) the Assassin and the Shadowdancer are masked men by default; their 1.19 looks, faces showing, are
   // "Unmasked" outfits, each earned from one Nightmare boss (src/sim/cosmetics.js SPEC_LOOKS)
   get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_masked.glb', weaponLook: 'asdagger', gender: 'm' }; },
+  // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
+  // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
+  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai.glb', weaponLook: 'katana', gender: 'm' }; },
+  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai.glb', weaponLook: 'katana' }; },
+  get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper.glb', weaponLook: 'grovebow' }; },
+  get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper.glb', height: 2.6, noWeapon: true }; },
+  get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
+  get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage.glb', weaponLook: 'leystaff' }; },
+  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair.glb', weaponLook: 'cutlass', gender: 'm' }; },
+  get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair.glb', weaponLook: 'cutlass' }; },
   get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_masked.glb', weaponLook: 'kunai', gender: 'm' }; },
   get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
   get hero_spec_shadowdancer_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai', gender: 'm' }; },
@@ -345,6 +355,10 @@ export const WEAPON_MODELS = {
   rogue_asdagger: { url: 'models/w_asdagger.glb', tip: [0.345, -0.083, 0.436], butt: [-0.253, 0.489, -0.289], grip: 0.22, length: 0.62, side: [0.265, 0.851, 0.453] }, // (1.20.1) tip and butt were swapped: he held it by the blade
   rogue_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.7, side: [0.078, 0.992, 0.095] }, // (1.23) the Shadowdancer's, after his bossing form
   rogue_kunai: { url: 'models/w_kunai.glb', tip: [-0.118, 0.468, -0.532], butt: [0.122, -0.472, 0.473], grip: 0.2, length: 0.55, side: [-0.378, 0.629, 0.679] },
+  // (1.31) the new subclasses' (Tripo, roster w_cutlass and w_leystaff; measured by tools/models/calib.mjs); the Samurai's katana is the Umbral's
+  warrior_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.5, side: [0.078, 0.992, 0.095] },
+  rogue_cutlass: { url: 'models/w_cutlass.glb', tip: [-0.307, 0.423, 0.423], butt: [0.298, -0.562, -0.365], grip: 0.2, length: 0.6, side: [0.35, 0.707, -0.614] },
+  mage_leystaff: { url: 'models/w_leystaff.glb', tip: [0, 0.469, 0.4], butt: [-0.001, -0.502, -0.441], grip: 0.4, length: 1.9, glow: 0x9a7aff },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
 const weaponCache = new Map();
@@ -1927,6 +1941,7 @@ const BOW_LOOKS = {
   edric: { color: 0x6b4a2e, emissive: 0x000000, metal: 0 },
   dragonbow: { color: 0x7a1410, emissive: 0xff5a1a, metal: 0.45, glow: 0.35 }, // (1.19) the Sharpshooter's: dark crimson, ember-lit
   windbow: { color: 0xe8f2ff, emissive: 0x7ac8ff, metal: 0.2, glow: 0.25 }, // (1.19) the Windrunner's: pale, sky-lit
+  grovebow: { color: 0x5a7a2a, emissive: 0x7ad860, metal: 0.05, glow: 0.2 }, // (1.31) the Grovekeeper's: living wood, leaf-lit
 };
 
 /**

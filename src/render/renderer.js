@@ -35,7 +35,7 @@ import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
 import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
-const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff };
+const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS } from './props.js';
 import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
@@ -5562,6 +5562,9 @@ export class Renderer {
     this.updateKeep(world, dt); // (0.81)
     this.syncExtras(world, dt);
     this.syncShadows(world, dt);
+    this.syncSpirits(world, dt); // (1.31) the Grovekeeper's Sylvan Spirits
+    this.syncLey(world); // (1.31) the Ley Mage's circle
+    if (this.hero && this.hero.group) { const p = world.player, tr = !!(p && p.form && p.form.id === 'grovekeeper' && !RIGGED.hero_form_grovekeeper); const k = tr ? 1.4 : 1; if (this.hero.group.scale.x !== k) this.hero.group.scale.setScalar(k); } // (1.31) the Elder Treant, till it has a model of its own
     this.syncShades(world, alpha, dt); // (0.81.3) Umbra Gemina, Ember Clones, Rime Halo
     this.syncWalls(world);
     this.syncEnemies(world, alpha, dt);
@@ -6104,6 +6107,87 @@ export class Renderer {
     }
   }
 
+
+  /**
+   * (1.31) The Grovekeeper's Sylvan Spirits: archers of light, green and see-through, standing in a ring round her (the
+   * archer's own model, ghosted); they turn to what they shoot, run as they follow, and fade as they are hurt.
+   */
+  syncSpirits(world, dt) {
+    if (!this.spiritViews) this.spiritViews = new Map();
+    const seen = new Set();
+    for (const t of world.turrets || []) {
+      seen.add(t.id);
+      let v = this.spiritViews.get(t.id);
+      if (!v) {
+        const group = new THREE.Group();
+        const mat = new THREE.MeshBasicMaterial({ color: 0x8affa8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x9affb0, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(this.ringGeo(), ringMat);
+        ring.position.y = 0.05;
+        ring.scale.setScalar(0.8);
+        group.add(ring);
+        const stand = buildHero('archer');
+        stand.group.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; } });
+        group.add(stand.group);
+        this.scene.add(group);
+        v = { group, mat, ring, ringMat, stand, rig: null, x: t.x, z: t.z };
+        this.spiritViews.set(t.id, v);
+        const id = 'hero_archer';
+        if (RIGGED[id]) {
+          Promise.all([loadRigged(id), loadWeapon('archer', RIGGED[id].weaponScale || 1, RIGGED[id].weaponLook || null)]).then(([tpl, made]) => {
+            if (!tpl || !this.spiritViews.has(t.id)) return;
+            const rig = instantiate(tpl);
+            if (made) { const wpn = new THREE.Group(); wpn.add(made.clone()); rig.holdWeapon(wpn); }
+            rig.group.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; } });
+            stand.group.visible = false;
+            rig.group.scale.multiplyScalar(0.85);
+            group.add(rig.group);
+            v.rig = rig;
+          });
+        }
+        this.burst(t.x, 1, t.z, { count: 16, color: 0x9affb0, speed: 3, up: 3, life: 0.6 });
+      }
+      // smooth between snapshots, as it drifts after her
+      v.x += (t.x - v.x) * Math.min(1, dt * 12);
+      v.z += (t.z - v.z) * Math.min(1, dt * 12);
+      v.group.position.set(v.x, 0, v.z);
+      v.group.rotation.y = Math.PI / 2 - (t.facing || 0);
+      if (v.rig) v.rig.update(dt, { moving: !!t.moving && !(t.shotT > 0), move: t.shotT > 0.1 && !v.shooting ? 'attack' : null, moveDur: 0.3 });
+      v.shooting = t.shotT > 0.1;
+      const life = t.maxHp > 0 ? Math.max(0.15, t.hp / t.maxHp) : 1;
+      v.mat.opacity = (0.3 + 0.3 * life) * (t.hurtT > 0 ? 1.6 : 1) + 0.06 * Math.sin(this.time * 4 + t.id);
+      v.ringMat.opacity = 0.25 + 0.35 * life;
+      if (Math.random() < 0.15) this.burst(v.x, 0.5 + Math.random() * 1.5, v.z, { count: 1, color: 0x9affb0, speed: 0.5, up: 1, gravity: 0, life: 0.7 });
+    }
+    for (const [id, v] of this.spiritViews) {
+      if (seen.has(id)) continue;
+      this.burst(v.x, 1, v.z, { count: 14, color: 0x9affb0, speed: 3, up: 3, life: 0.5 });
+      this.disposeGroup(v.group);
+      this.spiritViews.delete(id);
+    }
+  }
+
+  /** (1.31) The Ley Mage's circle, under her while it lasts: a slow-turning ring of violet light. */
+  syncLey(world) {
+    const L = world.player && world.player.ley;
+    if (!L) { if (this.leyRing) this.leyRing.visible = false; return; }
+    if (!this.leyRing) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xa890ff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      this.leyRing = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64).rotateX(-Math.PI / 2), mat);
+      const inner = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.63, 6).rotateX(-Math.PI / 2), mat);
+      const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a50ff, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }));
+      this.leyRing.add(outer, inner, fill);
+      this.leyRing.renderOrder = 2;
+      this.scene.add(this.leyRing);
+      this.leyMat = mat;
+    }
+    this.leyRing.visible = true;
+    this.leyRing.position.set(L.x, 0.06, L.z);
+    this.leyRing.scale.setScalar(L.r);
+    this.leyRing.rotation.y = this.time * 0.3;
+    this.leyMat.opacity = (world.player.inLey ? 0.65 : 0.4) * Math.min(1, L.t / 1.5) + 0.05 * Math.sin(this.time * 3);
+  }
 
   /** A friend's animation state (0.41.1): their swings and skills, fed by their events. */
   allyAnim(pid) {

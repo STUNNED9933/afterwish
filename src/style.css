@@ -839,7 +839,10 @@ body:has(#moment.on) #hint { opacity: 0; visibility: hidden; }
 @media (max-width: 760px) { .case-cols { grid-template-columns: 1fr; } #case-list { max-height: 30vh; } }
 
 /* ---------- Subclasses and talents ---------- */
-.spec-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.spec-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } /* (1.31) three subclasses a class */
+.spec-pick .spec-card p, .spec-pick .spec-card li { font-size: 13.5px; }
+.spec-pick .spec-card h3 { font-size: 24px; }
+@media (max-width: 1100px) { .spec-pick { grid-template-columns: 1fr 1fr; } }
 .spec-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 6px; }
 .spec-card h3 { font: italic 600 28px/1 var(--display); color: var(--bone); margin: 0; }
 .spec-card p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--bone); }

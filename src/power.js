@@ -18,6 +18,7 @@ const TRAIT = {
   shadowdancer: [1.12, 1.02],
   pyromancer: [1.14, 1.0],
   frostbinder: [1.1, 1.06], // freezes keep enemies off you
+  samurai: [1.14, 1.02], grovekeeper: [1.1, 1.06], leymage: [1.14, 1.0], corsair: [1.12, 1.02], // (1.31)
 };
 
 // Classes that do most of their damage with abilities rather than basic attacks (the Mage's

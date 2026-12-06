@@ -3149,7 +3149,7 @@ function start(hot = {}) {
   }
 
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
-  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_berserker', 'm_bulwark', 'm_sharpshooter', 'm_windrunner', 'm_assassin', 'm_shadowdancer', 'm_pyromancer', 'm_frostbinder']); // (1.30) the masters
+  const PORTRAITS = new Set(['rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_warrior', 'm_archer', 'm_rogue', 'm_mage']); // (1.30) the masters; (1.31) one instructor a class
   // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
   // another; the game carries on behind them. Each line stays long enough to read, or a click moves on.
   const momentQ = [];
@@ -3237,7 +3237,7 @@ function start(hot = {}) {
     if (String(talkTo).startsWith('chapter:')) return renderChapter(String(talkTo).slice(8));
     const npc = NPCS[talkTo];
     if (!npc) return;
-    if (npc.master) return renderMaster(talkTo, npc); // (1.24)
+    if (npc.masterCls) return renderMaster(talkTo, npc); // (1.24); (1.31) one instructor a class
     $('talk-role').textContent = npc.role;
     $('talk-name').textContent = npc.name;
     const list = $('talk-quests');
@@ -3342,13 +3342,15 @@ function start(hot = {}) {
    * trial offered), the trial taken, beaten (advance), and after. What the advancement brings is always shown.
    */
   function renderMaster(id, npc) {
-    const p = world.player, spec = npc.master, J = JOBS[spec];
+    // (1.31) the instructor sets the trial for the subclass you are (or, before you choose, speaks of the first)
+    const p = world.player, spec = p.spec && SPECS[p.spec] && SPECS[p.spec].cls === npc.masterCls ? p.spec : specsFor(npc.masterCls)[0], J = JOBS[spec];
+    const TR = (npc.trials && npc.trials[spec]) || {};
     const qid = `job_${spec}`, st = world.questState(qid), open = world.questOpen(qid);
     $('talk-role').textContent = npc.role;
     $('talk-name').textContent = npc.name;
     $('talk-keys').classList.add('hidden');
     const done = !!(p.job && p.job[spec]);
-    const line = talkNote || (done ? npc.after : st === 'ready' ? npc.done : st === 'active' ? npc.active : open ? npc.greet + '\n\n' + npc.offer : npc.greet + '\n\n' + npc.early);
+    const line = talkNote || (done ? npc.after : st === 'ready' ? TR.done || npc.after : st === 'active' ? npc.active : open ? npc.greet + '\n\n' + (TR.offer || '') : npc.greet + '\n\n' + npc.early);
     $('talk-line').textContent = line;
     const col = '#' + J.color.toString(16).padStart(6, '0');
     const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
@@ -3987,7 +3989,7 @@ function start(hot = {}) {
     if (!p.spec) {
       $('talents-title').textContent = 'Choose a subclass';
       $('talents-sub').textContent = p.level < CONFIG.SPEC_LEVEL
-        ? `At level ${CONFIG.SPEC_LEVEL} your ${clsName} picks one of these two paths. You are level ${p.level}.`
+        ? `At level ${CONFIG.SPEC_LEVEL} your ${clsName} picks one of these paths. You are level ${p.level}.`
         : `Your ${clsName} is ready to specialise. From level ${CONFIG.TALENT_LEVEL} you earn a talent point every ${CONFIG.TALENT_EVERY} levels. You can change your mind later for gold.`;
       const wrap = document.createElement('div');
       wrap.className = 'spec-pick';

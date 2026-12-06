@@ -5,6 +5,7 @@ import { playTrialBot } from './trialbot.mjs';
 export const CASES = [
   ['warrior', 'berserker', 3], ['warrior', 'bulwark', 4], ['archer', 'sharpshooter', 5],
   ['rogue', 'shadowdancer', 6], ['mage', 'pyromancer', 7], ['mage', 'frostbinder', 8],
+  ['warrior', 'samurai', 9], ['archer', 'grovekeeper', 10], ['mage', 'leymage', 11], ['rogue', 'corsair', 12], // (1.31)
 ];
 
 /** Replay recordings made elsewhere (by Node, like the server): what a browser must agree on exactly. */

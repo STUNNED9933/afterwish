@@ -19,6 +19,7 @@
 import { CONFIG } from '../config.js';
 import { ABILITIES } from './defs.js';
 import { CLASSES } from './classes.js';
+import { NEW_SPECS } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 
 const pct = (n) => Math.round(n * 100);
 /** (0.60.2) Hurricane (Windrunner, passive): what each extra arrow deals, and how much more per rank after the first. */
@@ -311,12 +312,13 @@ export const SPECS = {
     ],
   },
 };
+Object.assign(SPECS, NEW_SPECS);
 for (const id in SPECS) SPECS[id].id = id;
 export const SPEC_IDS = Object.keys(SPECS);
 /** Points that must already be spent in the tree before a row opens. */
 export const ROW_NEED = { minor: 0, major: 5, capstone: 12 };
 
-/** The two subclasses a class can choose between. */
+/** The subclasses a class can choose between (three since 1.31). */
 export const specsFor = (cls) => SPEC_IDS.filter((id) => SPECS[id].cls === cls);
 
 /** Talent points a hero of this level has earned in total. */

@@ -25,6 +25,7 @@
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { CONFIG } from '../config.js';
 import { rankDmg } from './defs.js'; // (1.28)
+import { NEW_FORMS } from './newkits.js'; // (1.31)
 
 const TAU = Math.PI * 2;
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
@@ -187,6 +188,8 @@ export const FORMS = {
   },
 };
 
+Object.assign(FORMS, NEW_FORMS); // (1.31) the Sword Saint, the Elder Treant, the Ley Ascendant, the Ghost Captain
+
 /** The form a hero is in now (null if none). */
 export const formOf = (p) => (p && p.form && FORMS[p.form.id] ? FORMS[p.form.id] : null);
 
@@ -233,6 +236,7 @@ export const formMethods = {
     if (!p.form) return;
     p.empowerNext = 0; // (1.23) an Umbral Blink's edge goes with the form
     if (p.form.id === 'assassin' && !p.harvested && why !== 'respec') this.reapHarvest(); // (1.16.10) it comes by itself as the Reaper ends
+    if (p.form.id === 'grovekeeper' && why !== 'respec' && this.mechBoom) this.mechBoom(); // (1.31) the Elder Treant bursts into thorns
     p.harvested = false;
     const F = FORMS[p.form.id];
     const gone = this.time - p.form.at;
@@ -294,6 +298,7 @@ export const formMethods = {
         if (p.form.t <= 0 && !(FORMS[p.form.id] && FORMS[p.form.id].refreshOnHit && p.hold && p.hold.slot === 'r')) this.leaveForm('time');
       }
     }
+    if (this.stepKits3) this.stepKits3(dt); // (1.31) spirits, ley circle, dice, the Treant, the ghost ship
     if (p.form && p.form.id === 'windrunner') this.stepWind(dt);
     if (p.form && p.form.id === 'pyromancer') this.stepFeathers(dt);
     if (p.form && p.form.id === 'frostbinder') p.form.wBudget = Math.min(FORMS.frostbinder.whiteout.rate, (p.form.wBudget ?? FORMS.frostbinder.whiteout.rate) + FORMS.frostbinder.whiteout.rate * dt); // (1.16.13) Whiteout fills no faster than this
@@ -824,6 +829,7 @@ export const formMethods = {
         p.facing = ta;
         p.castLock = 0.16;
         this.shot2(p, ta, def, dmg, slot, { targetId: t.id });
+        if (slot === 'q' && this.mods.qTwice && !this.recasting) this.shot2(p, ta + 0.06, def, dmg, slot, { targetId: t.id }); // (1.31) Dread Captain: Loaded Chamber
         this.emit('cast', { slot, fx: def.fx || 'shot', x: p.x, z: p.z, dir: ta, tx: t.x, tz: t.z, id: t.id });
         return true;
       }
@@ -1295,7 +1301,7 @@ export const formMethods = {
         return true;
       }
     }
-    return false;
+    return this.castKit3 ? this.castKit3(def, slot, x, z, c) : false; // (1.31) newkits.js
   },
   /** Bloodletter and Hellcleave feed a spin under way, or prime the next. */
   feedSpin(def) {

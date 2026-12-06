@@ -476,6 +476,11 @@ const SPEC_EMBLEM = {
   shadowdancer: { c: '#e0c8ff', d: 'M-4.4 -1.2Q0 -3.2 4.4 -1.2Q4 2.6 1 2.4L0 1.4L-1 2.4Q-4 2.6 -4.4 -1.2Z M-2.4 -0.2L-1 0.4M2.4 -0.2L1 0.4' }, // a mask
   pyromancer: { c: '#ffb070', d: 'M0 -4.8C2.4 -2 3.4 0 3 2C2.6 3.8 1.4 4.6 0 4.6C-1.4 4.6 -2.6 3.8 -3 2C-3.2 0.4 -2 -0.8 -1.2 -1.6C-1 0 -0.4 0.6 0.2 0.8C0.8 -1 0.6 -2.8 0 -4.8Z' }, // a flame
   frostbinder: { c: '#bfe8ff', d: 'M0 -4.6V4.6M-4 -2.3L4 2.3M-4 2.3L4 -2.3M-1.2 -3.6L0 -2.4L1.2 -3.6M-1.2 3.6L0 2.4L1.2 3.6' }, // a snowflake
+  // (1.31)
+  samurai: { c: '#eef2ff', d: 'M-3.8 3.8L3.4 -3.4L4.2 -4.2L3.6 -2.8L-3.2 4.2Z M-2.6 1.4L-1.4 2.6' }, // a drawn blade
+  grovekeeper: { c: '#b8f0a0', d: 'M0 4.6V0M0 0C-3.6 -0.4 -3.6 -4.2 0 -4.6C3.6 -4.2 3.6 -0.4 0 0Z' }, // a leaf
+  leymage: { c: '#cfc4ff', d: 'M0 -4.6L1.2 -1.2L4.6 0L1.2 1.2L0 4.6L-1.2 1.2L-4.6 0L-1.2 -1.2Z', ring: 3.4 }, // a ley star
+  corsair: { c: '#9ff0d8', d: 'M-3.4 -3.4H3.4V3.4H-3.4Z M-1.6 -1.6H-1.2M1.2 1.2H1.6M1.2 -1.6H1.6M-1.6 1.2H-1.2' }, // a die
 };
 function emblem(spec) {
   const e = SPEC_EMBLEM[spec];

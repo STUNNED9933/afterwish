@@ -1,0 +1,72 @@
+{
+  "id": "form_grovekeeper_v2",
+  "prompt": "a massive ancient oak guardian, a huge hunched broad-shouldered spirit of the forest with a heavy build: a thick barrel-shaped trunk of dark gnarled bark for a body, wide flat mossy shoulders with small saplings, ferns and little mushrooms growing on them, a heavy brow of bark over two small glowing green eyes, no mouth, a long hanging beard of grey-green moss, glowing firefly lights caught in the moss, long heavy arms of knotted wood ending in thick blunt wooden fingers, short thick stump legs ending in wide root feet, legs clearly apart, standing in T-pose with arms straight out to the sides, no weapon, nothing floating, gentle and wise rather than scary. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-06T01:18:08.900Z",
+  "creditsBefore": 535,
+  "steps": {
+    "model": {
+      "task": "7a7f7a9e-84ce-4eb0-b059-1e5dacb6be92",
+      "result": {
+        "task_id": "7a7f7a9e-84ce-4eb0-b059-1e5dacb6be92",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_grovekeeper_v2/1-model/tripo-out/a-massive-ancient-oak-guardian-a-7a7f7a9e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_grovekeeper_v2/1-model/tripo-out/a-massive-ancient-oak-guardian-a-7a7f7a9e/model.glb",
+        "preview": "out/models/form_grovekeeper_v2/1-model/tripo-out/a-massive-ancient-oak-guardian-a-7a7f7a9e/preview.png"
+      }
+    },
+    "check": {
+      "task": "f3b4fb0b-8ee5-4b89-aea7-cacc79f04d44",
+      "result": {
+        "task_id": "f3b4fb0b-8ee5-4b89-aea7-cacc79f04d44",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_grovekeeper_v2/2-check/tripo-out/rig-check-f3b4fb0b",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "d7efe467-734e-46fe-80e0-e2769bd079de",
+      "rigType": "biped",
+      "result": {
+        "task_id": "d7efe467-734e-46fe-80e0-e2769bd079de",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_grovekeeper_v2/3-rig/tripo-out/rig-d7efe467",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_grovekeeper_v2/3-rig/tripo-out/rig-d7efe467/model.glb",
+        "preview": "out/models/form_grovekeeper_v2/3-rig/tripo-out/rig-d7efe467/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 480,
+  "creditsUsed": 55,
+  "finished": "2026-12-06T01:19:54.936Z",
+  "files": [
+    "1-model/tripo-out/a-massive-ancient-oak-guardian-a-7a7f7a9e/generated_image.jpeg",
+    "1-model/tripo-out/a-massive-ancient-oak-guardian-a-7a7f7a9e/model.glb",
+    "1-model/tripo-out/a-massive-ancient-oak-guardian-a-7a7f7a9e/preview.png",
+    "1-model/tripo-out/a-massive-ancient-oak-guardian-a-7a7f7a9e/rendered_image.webp",
+    "1-model/tripo-out/a-massive-ancient-oak-guardian-a-7a7f7a9e/task.json",
+    "2-check/tripo-out/rig-check-f3b4fb0b/task.json",
+    "3-rig/tripo-out/rig-d7efe467/model.glb",
+    "3-rig/tripo-out/rig-d7efe467/preview.png",
+    "3-rig/tripo-out/rig-d7efe467/rendered_image.webp",
+    "3-rig/tripo-out/rig-d7efe467/task.json",
+    "manifest.json"
+  ]
+}

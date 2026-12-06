@@ -2133,6 +2133,13 @@
       "prompt": "confident young adult woman ranger transformed into a spirit of the grove, long chestnut-red hair in a loose braid woven with small glowing pale-green blossoms, a crown of short slender living branches like small antlers with fresh green leaves, faint glowing green vine markings on her cheeks and forearms, softly glowing pale-green eyes, a fitted jerkin of overlapping fresh green leaves and smooth pale birch-bark plates to the hip with gold-green trim, a short mantle of leaves over the shoulders, smooth bark bracers wrapped in thin vines, slim moss-green trousers, tall soft pale brown boots wrapped with vines, a quiver of glowing green-fletched arrows on her back, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no bow, no weapon, no cape, nothing floating, graceful and beautiful",
       "note": "(1.31.3) the Grovekeeper's form, as herself transformed (the Elder Treant is kept as e_elder_treant, for an enemy)",
       "gender": "f"
+    },
+    "p_sylvan_spirit": {
+      "prompt": "a small living spirit sapling, a slender young silver birch tree about as tall as a person, its pale glowing trunk shaped like a graceful kneeling archer with two branch arms drawing a small bow made of living green wood, a crown of bright glowing pale-green leaves, small glowing white blossoms, a soft green light shining from its heart, its roots spreading over a round mossy stone base with a few ferns",
+      "style": "stylised-realistic fantasy game prop, a single object on its own, standing upright, clean readable silhouette, hand-painted PBR-style texture, gentle and beautiful",
+      "faceLimit": 5000,
+      "rig": false,
+      "note": "(1.31.3) the Grovekeeper's Sylvan Spirit, planted where she calls it (they were ghostly copies of her that followed her)"
     }
   }
 }

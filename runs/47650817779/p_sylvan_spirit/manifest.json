@@ -1,0 +1,37 @@
+{
+  "id": "p_sylvan_spirit",
+  "prompt": "a small living spirit sapling, a slender young silver birch tree about as tall as a person, its pale glowing trunk shaped like a graceful kneeling archer with two branch arms drawing a small bow made of living green wood, a crown of bright glowing pale-green leaves, small glowing white blossoms, a soft green light shining from its heart, its roots spreading over a round mossy stone base with a few ferns. stylised-realistic fantasy game prop, a single object on its own, standing upright, clean readable silhouette, hand-painted PBR-style texture, gentle and beautiful",
+  "started": "2026-12-06T12:43:09.165Z",
+  "creditsBefore": 1480,
+  "steps": {
+    "model": {
+      "task": "c8fdc420-ae5f-4463-9647-b95ddb54003a",
+      "result": {
+        "task_id": "c8fdc420-ae5f-4463-9647-b95ddb54003a",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_sylvan_spirit/1-model/tripo-out/a-small-living-spirit-sapling-a-c8fdc420",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_sylvan_spirit/1-model/tripo-out/a-small-living-spirit-sapling-a-c8fdc420/model.glb",
+        "preview": "out/models/p_sylvan_spirit/1-model/tripo-out/a-small-living-spirit-sapling-a-c8fdc420/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1395,
+  "creditsUsed": 85,
+  "finished": "2026-12-06T12:44:46.491Z",
+  "files": [
+    "1-model/tripo-out/a-small-living-spirit-sapling-a-c8fdc420/generated_image.jpeg",
+    "1-model/tripo-out/a-small-living-spirit-sapling-a-c8fdc420/model.glb",
+    "1-model/tripo-out/a-small-living-spirit-sapling-a-c8fdc420/preview.png",
+    "1-model/tripo-out/a-small-living-spirit-sapling-a-c8fdc420/rendered_image.webp",
+    "1-model/tripo-out/a-small-living-spirit-sapling-a-c8fdc420/task.json",
+    "manifest.json"
+  ]
+}

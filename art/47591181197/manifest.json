@@ -1,0 +1,238 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-06T01:05:00.874Z",
+ "jobs": [
+  {
+   "id": "ic_iai",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "9c0b559e-e051-4491-bfea-c6f79996a802",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_iai_whirl",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "a3f5b287-7d52-4a69-93db-2239d554328e",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_swift_step",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "76cab610-6a36-43ca-bbe2-a5ff728568a0",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_way_sword",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "4bafbd81-0a27-4a4f-958f-4263c4924d8a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_thousand_cuts",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "c8e24764-759b-4178-9c97-e825a54d1256",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_field_blades",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "15db8f3b-4ab2-464b-ba16-7848bd89b340",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_heaven_splitter",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "4fc0a688-09d4-4be2-be5d-7eb2d4774b5d",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_call_spirit",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "76ccd263-36e1-486e-a683-84e66e6bf290",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_spirit_song",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "38a93a41-ca07-40d1-a8df-66483d59adc6",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_leaf_wind",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "f15d75a7-a516-4810-8768-87f33584c77c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_heart_grove",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "6a83b34d-839c-42d8-81ce-73b850156dd3",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_thorn_volley",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "bc06a2fb-005f-42c4-acd1-2107755c50b3",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_spring_rain",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "3c86d1ed-f850-495a-ad48-9aba5da9538c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_root_stride",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "ebcd8135-cdd0-40fd-becf-6fc2dbd15e44",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_strangling_roots",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "a656721d-6d64-4e7e-8429-58c9b787932c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_ley_bolt",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "3b3f1ca0-8435-4e82-adb3-d86117f73bcc",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_ley_circle",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "9595c273-f566-4073-be92-55d5b73c6928",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_ley_step",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "f7f2f2e3-f86b-46bc-b704-9c2fdee720a1",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_cataclysm",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "803020bc-5639-4b66-bc83-a2223378a519",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_ley_lance",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "cfca1b8b-b403-48e9-8f4e-79837e935b3c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_ley_fracture",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "000dc185-62f1-44e3-9488-1dbb26cd24d6",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_annihilation",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "90f2a1bc-024a-4409-b225-40780f22d68b",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_flintlock",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "be5064b1-ebca-4097-bb76-d2029a957655",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_loaded_dice",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "03bc7fc4-6e01-42a6-bc30-07c7711042a7",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_grapple",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "cbc8ba52-7362-4869-856f-8866dabbc0b0",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_ghost_tide",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "3cea289b-e518-4fa6-b56f-efd2da16b158",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_fan_hammer",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "2b4e2be5-3784-4be7-9f3a-edf86678db7e",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_broadside",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "75c57857-ff1d-4703-9eba-932aace17509",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_all_cannons",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "f515417f-91a9-436c-a658-4e1dfbca4439",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

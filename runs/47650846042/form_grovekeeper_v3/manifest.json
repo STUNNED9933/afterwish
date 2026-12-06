@@ -1,0 +1,72 @@
+{
+  "id": "form_grovekeeper_v3",
+  "prompt": "confident young adult woman ranger transformed into a spirit of the grove, long chestnut-red hair in a loose braid woven with small glowing pale-green blossoms, a crown of short slender living branches like small antlers with fresh green leaves, faint glowing green vine markings on her cheeks and forearms, softly glowing pale-green eyes, a fitted jerkin of overlapping fresh green leaves and smooth pale birch-bark plates to the hip with gold-green trim, a short mantle of leaves over the shoulders, smooth bark bracers wrapped in thin vines, slim moss-green trousers, tall soft pale brown boots wrapped with vines, a quiver of glowing green-fletched arrows on her back, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no bow, no weapon, no cape, nothing floating, graceful and beautiful. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-06T12:44:46.006Z",
+  "creditsBefore": 1395,
+  "steps": {
+    "model": {
+      "task": "44ccedcf-a6a7-4dfb-bd7a-c520ccbc13c4",
+      "result": {
+        "task_id": "44ccedcf-a6a7-4dfb-bd7a-c520ccbc13c4",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/form_grovekeeper_v3/1-model/tripo-out/confident-young-adult-woman-rang-44ccedcf",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_grovekeeper_v3/1-model/tripo-out/confident-young-adult-woman-rang-44ccedcf/model.glb",
+        "preview": "out/models/form_grovekeeper_v3/1-model/tripo-out/confident-young-adult-woman-rang-44ccedcf/preview.png"
+      }
+    },
+    "check": {
+      "task": "dc1347f4-1507-4af3-8b30-e22c5fd3aa54",
+      "result": {
+        "task_id": "dc1347f4-1507-4af3-8b30-e22c5fd3aa54",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/form_grovekeeper_v3/2-check/tripo-out/rig-check-2-dc1347f4",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "5cf2b341-713c-4639-bc36-5611f8cb7f87",
+      "rigType": "biped",
+      "result": {
+        "task_id": "5cf2b341-713c-4639-bc36-5611f8cb7f87",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/form_grovekeeper_v3/3-rig/tripo-out/rig-2-5cf2b341",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/form_grovekeeper_v3/3-rig/tripo-out/rig-2-5cf2b341/model.glb",
+        "preview": "out/models/form_grovekeeper_v3/3-rig/tripo-out/rig-2-5cf2b341/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1340,
+  "creditsUsed": 55,
+  "finished": "2026-12-06T12:46:09.675Z",
+  "files": [
+    "1-model/tripo-out/confident-young-adult-woman-rang-44ccedcf/generated_image.jpeg",
+    "1-model/tripo-out/confident-young-adult-woman-rang-44ccedcf/model.glb",
+    "1-model/tripo-out/confident-young-adult-woman-rang-44ccedcf/preview.png",
+    "1-model/tripo-out/confident-young-adult-woman-rang-44ccedcf/rendered_image.webp",
+    "1-model/tripo-out/confident-young-adult-woman-rang-44ccedcf/task.json",
+    "2-check/tripo-out/rig-check-2-dc1347f4/task.json",
+    "3-rig/tripo-out/rig-2-5cf2b341/model.glb",
+    "3-rig/tripo-out/rig-2-5cf2b341/preview.png",
+    "3-rig/tripo-out/rig-2-5cf2b341/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-5cf2b341/task.json",
+    "manifest.json"
+  ]
+}

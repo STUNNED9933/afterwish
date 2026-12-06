@@ -1,0 +1,22 @@
+{
+  "task_id": "186e626e-11ce-4793-aeee-28a81f6ea93c",
+  "type": "animate_rig",
+  "status": "success",
+  "input": {
+    "topology": "biped",
+    "out_format": "glb",
+    "original_model_id": "6f55a95d-5175-4367-b044-e24bb6bb3590"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url"
+  ],
+  "credits_consumed": 25,
+  "created_at": "2026-12-06T12:44:39.517040Z",
+  "completed_at": "2026-12-06T12:44:43.637672Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "preview.png"
+  ]
+}

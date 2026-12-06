@@ -1,0 +1,32 @@
+{
+  "task_id": "44ccedcf-a6a7-4dfb-bd7a-c520ccbc13c4",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "confident young adult woman ranger transformed into a spirit of the grove, long chestnut-red hair in a loose braid woven with small glowing pale-green blossoms, a crown of short slender living branches like small antlers with fresh green leaves, faint glowing green vine markings on her cheeks and forearms, softly glowing pale-green eyes, a fitted jerkin of overlapping fresh green leaves and smooth pale birch-bark plates to the hip with gold-green trim, a short mantle of leaves over the shoulders, smooth bark bracers wrapped in thin vines, slim moss-green trousers, tall soft pale brown boots wrapped with vines, a quiver of glowing green-fletched arrows on her back, legs clearly apart, standing in T-pose with arms straight out to the sides, open empty hands, no bow, no weapon, no cape, nothing floating, graceful and beautiful. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 10000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-06T12:44:47.544585Z",
+  "completed_at": "2026-12-06T12:45:45.975676Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

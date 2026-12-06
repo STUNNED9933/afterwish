@@ -2170,6 +2170,50 @@
         "quality": "medium",
         "negative_prompt": "weapon, dagger, sword, cape, skirt, wings, floating objects, two characters, text, watermark, realistic, photo, 3d render"
       }
+    },
+    "a2_rogue_parts": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "inputs": [
+        "tools/models/concepts/a2_rogue_c2.png"
+      ],
+      "params": {
+        "size": "1536x1536",
+        "quality": "high",
+        "negative_prompt": "background scenery, shadows on the ground, text, labels, watermark, extra characters, weapons, 3d render, photo"
+      },
+      "prompt": "Make a 2D cut-out animation parts sheet of the character in image[1], for a side-scrolling action game, every part seen from the side as if she faces right. Draw each body part on its own, spread out on a plain flat white background with wide gaps, no part touching or overlapping another, all at the same scale: the head with her hair (side profile facing right), the neck, the torso in the jacket (side view, arms removed), the hips with the shorts and belt, one upper arm in the sleeve, one forearm with the cuff, one open gloved hand, one thigh, one lower leg in the boot shaft, one boot foot pointing right. Every limb part is drawn straight, with rounded ends at the joints so they can overlap when animated. Same art style as image[1]: anime-inspired 2D game art, crisp dark outlines, flat cel shading with one shadow tone, the same colours and outfit."
+    },
+    "a2_rogue_side": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "inputs": [
+        "tools/models/concepts/a2_rogue_c2.png"
+      ],
+      "params": {
+        "size": "1024x1536",
+        "quality": "high",
+        "negative_prompt": "background scenery, shadows on the ground, text, labels, watermark, extra characters, weapons, 3d render, photo"
+      },
+      "prompt": "Draw the character in image[1] seen exactly from the side, facing right, full body, standing relaxed with her arms held a little away from her body and her legs a little apart so nothing overlaps, on a plain flat white background. Same art style as image[1]: anime-inspired 2D game art, crisp dark outlines, flat cel shading with one shadow tone, the same colours and outfit."
+    },
+    "a2_bg_training": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "2048x864",
+        "quality": "medium"
+      },
+      "prompt": "The training yard of a small mountain keep at late afternoon: worn flagstone and packed earth floor, a timber-framed stone wall at the back with weapon racks, straw targets and hanging banners, mountains and sky above the wall. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes, warm light. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no text, no user interface. An original place."
+    },
+    "a2_bg_ruins": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "2048x864",
+        "quality": "medium"
+      },
+      "prompt": "A dungeon room: the overgrown courtyard of a ruined forest temple at dusk, cracked mossy stone tiles for the floor, broken pillars and a carved archway at the back, roots and glowing blue mushrooms, dark trees beyond. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes, warm light. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no text, no user interface. An original place."
     }
   }
 }

@@ -68,7 +68,7 @@ for (const id of ids) {
   if (c.kind === 'image') {
     // Concept art only (Afterwish II): text → image, a front-view T-pose to judge the look before paying for 3D.
     const manifest = { id, prompt: c.prompt, creditsBefore: credits(), steps: {} };
-    const r = tripo(['generate', 'text-to-image', c.prompt, '--model', c.imageModel || 'chat_image_2', ...Object.entries(c.params || {}).flatMap(([k, v]) => ['-p', `${k}=${v}`]), '-o', join(dir, 'image')], { allowFail: true });
+    const r = tripo([...(c.inputs ? ['generate', 'image-to-image', ...c.inputs, '--prompt', c.prompt] : ['generate', 'text-to-image', c.prompt]), '--model', c.imageModel || 'chat_image_2', ...Object.entries(c.params || {}).flatMap(([k, v]) => ['-p', `${k}=${v}`]), '-o', join(dir, 'image')], { allowFail: true });
     manifest.steps.image = { task: taskId(r), result: r };
     if (r.failed) { manifest.error = 'image failed'; failures++; }
     manifest.creditsAfter = credits();

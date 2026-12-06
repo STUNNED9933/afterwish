@@ -160,6 +160,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Samurai, reworked: reach and flow (1.31.1)
+
+The Samurai now plays as a fast, flowing swordsman with real reach:
+
+- **Iai Slash** (Q) dashes up to 11 m through the enemy nearest the cursor (or
+  nearest you) and cuts everything along the way; landing a cut refunds 35% of
+  its cooldown, so cuts chain one into the next.
+- **Crescent Moon** (W) is a spin round you that throws a crescent of steel
+  16 m ahead through everything in its path, and primes the next Iai Slash to
+  cut twice in a cross.
+- **Swift Step** (E) is a dash with +30% crit for 4 seconds that resets Iai Slash.
+- As the **Sword Saint**, Thousand Cuts dashes 13 m and lands five cuts from
+  five angles; Heaven Splitter has a 30 m reach.
+- New slash animations (a low lunge, quick follow-up cuts, a spinning slash) and
+  new cut effects: a stroke of light traced along the dash, a blue crescent with
+  a white edge through every target, and a sharp cross-stroke where it lands.
+  The plain white rectangles are gone. Crescent slashes now stay drawn for a
+  moment as they fade rather than vanishing as the sweep ends.
+- Skill icons now show for all four new subclasses (Samurai, Grovekeeper, Ley
+  Mage, Corsair); they were painted but not yet switched on in the HUD.
+
 ### A third subclass for every class; one instructor a class (1.31)
 
 Each class has a third path at level 15:

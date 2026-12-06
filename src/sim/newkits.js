@@ -41,31 +41,33 @@ export const DICE = { dur: 10, as: 0.25, crit: 25, dmg: 0.3 };
 export const NEW_SPECS = {
   samurai: {
     cls: 'warrior', name: 'Samurai',
-    blurb: 'The blade is out and back in its sheath before the enemy knows it moved. Quick cuts that find their own way, a step that sharpens the eye, and a crossing stroke for whoever stands in the middle.',
+    blurb: 'The blade is out and back in its sheath before the enemy knows it moved. He dashes through his foes from far off, throws crescents of steel, and chains cut into cut without ever stopping.',
     perk: {
       name: 'Iaijutsu',
-      desc: 'Your critical hits deal 20% more, and every cut of Iai Slash that lands takes 0.4 seconds off Swift Step.',
+      desc: 'Your critical hits deal 20% more, and every Iai Slash that lands takes 0.4 seconds off Swift Step.',
       apply: (m) => { m.critMult += 0.2; m.iaiStep = Math.max(m.iaiStep || 0, 0.4); },
     },
+    // (1.31.1) reworked: fast and fluid, with reach. Iai Slash is a dash-cut through its target from 11 m (a hit gives
+    // back part of its cooldown, so cuts chain), Crescent Moon throws a wave 16 m, Swift Step draws the sword again
     kit: {
-      q: { key: 'Q', name: 'Iai Slash', type: 'iai', icon: 'iai', unlock: 1, cd: 2.4, range: 8, len: 6, width: 1.5, cuts: 1,
-        dmg: ad(1.7, 16, 6),
-        desc: 'Draw and cut in one motion, almost no wind-up: a slash 6 m long through the enemy nearest your cursor (or the nearest to you, within 8 m). After Whirling Blades, the next one cuts twice, in a cross.' },
-      w: { key: 'W', name: 'Whirling Blades', type: 'iaiwhirl', icon: 'iai_whirl', unlock: 2, cd: 8, radius: 3.8, prime: 5,
+      q: { key: 'Q', name: 'Iai Slash', type: 'iaidash', icon: 'iai', unlock: 1, cd: 2.2, range: 11, past: 2.5, width: 2.2, duration: 0.14, refund: 0.35, gap: 0.09,
+        dmg: ad(1.8, 18, 6.5),
+        desc: 'Dash through the enemy nearest your cursor (from up to 11 m away), the blade out and back before it knows: everything on your path is cut as you pass. A cut that lands gives back a third of the cooldown. After Crescent Moon, a second cut crosses the first on your target.' },
+      w: { key: 'W', name: 'Crescent Moon', type: 'iaimoon', icon: 'iai_whirl', unlock: 2, cd: 7, radius: 4, prime: 5, wave: { speed: 34, range: 16, radius: 1.6 },
         dmg: ad(1.3, 14, 5),
-        desc: 'A flurry of cuts all round you (3.8 m). Your next Iai Slash within 5 seconds cuts twice, crossing on its target.' },
-      e: { key: 'E', name: 'Swift Step', type: 'dash', icon: 'swift_step', unlock: 3, cd: 7, range: 8, minRange: 3, duration: 0.18, width: 2, critBuff: { pct: 30, dur: 4 },
+        desc: 'A spinning cut all round you (4 m) that looses a crescent of steel toward your cursor, cutting everything in its 16 m path. Your next Iai Slash within 5 seconds cuts twice, crossing on its target.' },
+      e: { key: 'E', name: 'Swift Step', type: 'dash', icon: 'swift_step', unlock: 3, cd: 7, range: 9, minRange: 3, duration: 0.16, width: 2.2, critBuff: { pct: 30, dur: 4 }, qReset: true,
         dmg: ad(1.0, 10, 4),
-        desc: 'Step 8 m in a blur, cutting what you pass, and your eye sharpens: +30% critical strike chance for 4 seconds.' },
-      r: { key: 'R', name: 'Way of the Sword', type: 'transform', icon: 'way_sword', unlock: 6, cd: 34, burst: true, burstR: 5,
+        desc: 'Step 9 m in a blur, cutting what you pass. Iai Slash is ready again at once, and your eye sharpens: +30% critical strike chance for 4 seconds.' },
+      r: { key: 'R', name: 'Way of the Sword', type: 'transform', icon: 'way_sword', unlock: 6, cd: 34, burst: true, burstR: 6,
         dmg: ad(2.0, 30, 9),
-        desc: 'Cut everything within 5 m and become the Sword Saint for 12 seconds: Iai Slash cuts five times, Field of Blades raises swords under your enemies, and Heaven Splitter cuts the whole field.' },
+        desc: 'Cut everything within 6 m and become the Sword Saint for 12 seconds: Iai Slash cuts five times, Field of Blades raises swords under your enemies, and Heaven Splitter cuts the whole field.' },
     },
     talents: [
       { id: 'sm_edge', row: 'minor', name: 'Keen Edge', max: 5, desc: (r) => `+${3 * r}% critical strike chance.`, apply: (m, r) => { m.crit += 3 * r; } },
       { id: 'sm_arm', row: 'minor', name: 'Steady Arm', max: 5, desc: (r) => `+${4 * r}% attack damage.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
       { id: 'sm_iai', row: 'minor', name: 'Clean Draw', max: 5, desc: (r) => `Iai Slash deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
-      { id: 'sm_whirl', row: 'major', name: 'Gale of Steel', max: 3, desc: (r) => `Whirling Blades deals ${15 * r}% more and comes back ${6 * r}% sooner.`, apply: (m, r) => { m.wDmg *= 1 + 0.15 * r; m.wCd *= 1 - 0.06 * r; } },
+      { id: 'sm_whirl', row: 'major', name: 'Full Moon', max: 3, desc: (r) => `Crescent Moon deals ${15 * r}% more and comes back ${6 * r}% sooner.`, apply: (m, r) => { m.wDmg *= 1 + 0.15 * r; m.wCd *= 1 - 0.06 * r; } },
       { id: 'sm_saint', row: 'major', name: 'Sword Saint', max: 3, desc: (r) => `As the Sword Saint you deal ${10 * r}% more, and it lasts ${r} second${r > 1 ? 's' : ''} longer.`, apply: (m, r) => { m.formDmg += 0.1 * r; m.formTime = (m.formTime || 0) + r; } },
       { id: 'sm_cap', row: 'capstone', name: 'Mind Like Water', max: 1, desc: () => 'Iai Slash comes back 20% sooner, and its crossing cuts deal 20% more.', apply: (m) => { m.qCd *= 0.8; m.iaiCross = (m.iaiCross || 0) + 0.2; } },
     ],
@@ -171,15 +173,15 @@ export const NEW_FORMS = {
     name: 'Sword Saint', look: 'form_samurai', dur: 12,
     blurb: 'Way of the Sword makes him the Sword Saint: Iai Slash cuts five times from every angle, swords rise under his enemies, and Heaven Splitter cuts the whole field.',
     kit: {
-      q: { key: 'Q', name: 'Thousand Cuts', type: 'iai', icon: 'thousand_cuts', unlock: 1, cd: 2.4, range: 9, len: 7.5, width: 2, cuts: 5,
-        dmg: ad(1.2, 12, 4.5),
-        desc: 'Five cuts at once, each from a different angle, through the enemy nearest your cursor (or the nearest to you, within 9 m).' },
-      w: { key: 'W', name: 'Field of Blades', type: 'bladerise', icon: 'field_blades', unlock: 2, cd: 6, radius: 10, n: 5, bossHits: 3, delay: 0.25,
+      q: { key: 'Q', name: 'Thousand Cuts', type: 'iaidash', icon: 'thousand_cuts', unlock: 1, cd: 2, range: 13, past: 2, width: 2.4, duration: 0.12, refund: 0.3, cuts: 5, gap: 0.07,
+        dmg: ad(1.1, 11, 4),
+        desc: 'Dash through the enemy nearest your cursor (from up to 13 m away) and cut it five times from five angles as you pass; everything on your path is cut too.' },
+      w: { key: 'W', name: 'Field of Blades', type: 'bladerise', icon: 'field_blades', unlock: 2, cd: 6, radius: 14, n: 6, bossHits: 3, delay: 0.25,
         dmg: ad(2.4, 26, 9),
-        desc: 'Drive your sword into the ground: swords rise under up to 5 enemies within 10 m. A boss is struck three times.' },
-      e: { key: 'E', name: 'Swift Step', type: 'dash', icon: 'swift_step', unlock: 3, cd: 5, range: 9, minRange: 3, duration: 0.18, width: 2.4, critBuff: { pct: 30, dur: 4 },
+        desc: 'Drive your sword into the ground: swords rise under up to 6 enemies within 14 m. A boss is struck three times.' },
+      e: { key: 'E', name: 'Swift Step', type: 'dash', icon: 'swift_step', unlock: 3, cd: 5, range: 10, minRange: 3, duration: 0.16, width: 2.4, critBuff: { pct: 30, dur: 4 }, qReset: true,
         dmg: ad(1.6, 16, 6),
-        desc: 'Step 9 m in a blur, cutting what you pass: +30% critical strike chance for 4 seconds.' },
+        desc: 'Step 10 m in a blur, cutting what you pass. Thousand Cuts is ready again at once: +30% critical strike chance for 4 seconds.' },
       r: { key: 'R', name: 'Heaven Splitter', type: 'screenslash', icon: 'heaven_splitter', unlock: 6, cd: 12, radius: 30, delay: 0.35,
         dmg: ad(9, 100, 30),
         desc: 'Sheathe the sword, and a moment later the air itself is cut: every enemy within 30 m takes a great deal.' },
@@ -298,6 +300,70 @@ export const kitMethods = {
     const { a, range } = c;
     let dmg = c.dmg;
     switch (def.type) {
+      case 'iaidash': {
+        // (1.31.1) the Samurai's dash-cut: through the target (or toward the cursor), cutting the whole path as he passes;
+        // the cuts land as he goes by. Crossing cuts (after Crescent Moon, Kensei) and the Saint's five fall on the target.
+        const t = this.kitTarget(x, z, range);
+        let ang, len;
+        if (t) {
+          ang = dAtan2(t.z - p.z, t.x - p.x);
+          len = Math.min(range + def.past, dist(p.x, p.z, t.x, t.z) + def.past);
+        } else {
+          ang = a;
+          len = Math.min(c.d ?? 7, 7);
+        }
+        const end = this.clampToArena(p.x + dCos(ang) * len, p.z + dSin(ang) * len, p.radius);
+        const sx = p.x, sz = p.z;
+        const L = dist(sx, sz, end.x, end.z), cs = dCos(ang), sn = dSin(ang);
+        p.facing = ang;
+        p.castLock = 0.04;
+        p.moveTarget = null;
+        p.dash = { t: 0, dur: def.duration, sx, sz, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot, frost: 0, deflect: false, width: 0, empower: null, rush: null, motes: null, veil: 0, faceId: null, quick: null, stunAll: 0 };
+        // how many cuts on the target: one, crossed after Crescent Moon (Kensei: always, and three ways primed), the Saint's five
+        let n = def.cuts || 1;
+        const primed = p.iaiPrime > 0;
+        if (n === 1) n = 1 + (m.iaiExtra || 0) + (primed ? 1 : 0);
+        if (primed) p.iaiPrime = 0;
+        const crossMult = n > 1 && (def.cuts || 1) === 1 ? 1 + (m.iaiCross || 0) : 1;
+        let landed = 0;
+        const tx = t ? t.x : sx + cs * L * 0.6, tz = t ? t.z : sz + sn * L * 0.6;
+        for (const e of this.enemies) {
+          if (e.dead || e.state === 'spawn') continue;
+          const rx = e.x - sx, rz = e.z - sz;
+          const along = rx * cs + rz * sn;
+          if (along < -e.radius || along > L + e.radius) continue;
+          if (Math.abs(rz * cs - rx * sn) > def.width / 2 + e.radius) continue;
+          const at = Math.max(0, Math.min(1, along / Math.max(0.1, L))) * def.duration;
+          this.delayed.push({ t: at + 0.02, kind: 'kitHit', id: e.id, dmg, slot });
+          landed++;
+        }
+        // the crossing cuts, on the target and what stands right by it
+        for (let i = 1; i < n; i++) {
+          for (const e of this.enemies) {
+            if (e.dead || e.state === 'spawn' || dist(e.x, e.z, tx, tz) > 2.2 + e.radius) continue;
+            this.delayed.push({ t: def.duration + i * def.gap, kind: 'kitHit', id: e.id, dmg: dmg * crossMult, slot });
+          }
+        }
+        if (landed) {
+          if (def.refund > 0) p.cd[slot] = Math.max(0, (p.cd[slot] || 0) * (1 - def.refund)); // a share of it back
+          if (m.iaiStep > 0 && p.cd.e > 0) p.cd.e = Math.max(0, p.cd.e - m.iaiStep);
+        }
+        const r1 = (v) => Math.round(v * 10) / 10;
+        this.emit('cast', { slot, fx: 'iaidash', x: sx, z: sz, ex: r1(end.x), ez: r1(end.z), tx: r1(tx), tz: r1(tz), cuts: n, gap: def.gap, dur: def.duration, saint: (def.cuts || 1) > 1 || undefined, hit: landed > 0 || undefined });
+        return true;
+      }
+      case 'iaimoon': {
+        // (1.31.1) Crescent Moon: a spinning cut round him, and a crescent of steel thrown toward the cursor
+        p.castLock = 0.12;
+        p.facing = a;
+        const hits = this.novaHit(slot, def, dmg, c.radius, true, false);
+        const W = def.wave;
+        this.shot2(p, a, { speed: W.speed, range: W.range, radius: W.radius, pierce: 999, fx: 'moon' }, dmg, slot, {});
+        p.iaiPrime = def.prime;
+        this.emit('cast', { slot, fx: 'iaimoon', x: p.x, z: p.z, radius: c.radius, dir: Math.round(a * 100) / 100 });
+        if (this.battleRhythm) this.battleRhythm(slot, hits);
+        return true;
+      }
       case 'iai': {
         // the cut's centre: the enemy by the cursor or the nearest one, else the point the cursor gives (within reach)
         const t = this.kitTarget(x, z, range);

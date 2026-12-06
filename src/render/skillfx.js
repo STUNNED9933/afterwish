@@ -261,6 +261,51 @@ export function skillFx(r, ev, world, an, fx) {
       V.emit({ x, y: 1.4, z, n: 18, frame: F.STAR, color: 0xffe9b0, size: 0.2, life: 0.6, spread: 2.2, pull: 9, cx: x, cz: z });
       return true;
     // ---------------------------------------------------------------- (1.31) the new subclasses
+    case 'iaidash': {
+      // (1.31.1) the Samurai's dash-cut: a low lunge through the target, a streak of light left along the path, then the
+      // cut lands as he goes by: a crescent through the target (a second crossing it, after Crescent Moon; five from
+      // five angles as the Sword Saint), each with its own quick slash, and the steel's glint
+      swing(0.14, 'iai');
+      const sx = x, sz = z, ex = ev.ex ?? x, ez = ev.ez ?? z, tx = ev.tx ?? ex, tz = ev.tz ?? ez;
+      const ang = Math.atan2(ez - sz, ex - sx), len = Math.max(0.5, Math.hypot(ex - sx, ez - sz));
+      const saint = !!ev.saint, c1 = saint ? 0xeaf2ff : 0xffffff, c2 = saint ? 0x8ab0ff : 0x6a8aff;
+      // the streak he leaves: a white-hot core and a wide blue glow, sparks shed all along it
+      V.slash({ x0: sx, z0: sz, x1: ex, z1: ez, y: 1.0, width: 1.7, color: c1, color2: c2, dur: 0.5, draw: (ev.dur || 0.14) / 0.5 });
+      for (let k = 0; k <= 8; k++) {
+        const u = k / 8;
+        V.later(u * (ev.dur || 0.14), () => V.emit({ x: sx + Math.cos(ang) * len * u, y: 1.1, z: sz + Math.sin(ang) * len * u, n: 4, frame: F.STAR, color: 0xffffff, color2: c2, size: 0.4, life: 0.5, speed: 2, up: 0.8, drag: 3 }));
+      }
+      const n = ev.cuts || 1, gap = ev.gap || 0.08, d0 = ev.dur || 0.14;
+      for (let i = 0; i < n; i++) {
+        V.later(d0 * 0.8 + i * gap, () => {
+          // each cut a crescent swept through the target, from its own angle and lean
+          const dir = ang + Math.PI / 2 + (n === 1 ? 0.35 : n === 2 ? (i ? -0.8 : 0.8) : (i * Math.PI) / n + 0.25);
+          const R = saint ? 3.6 : 3.2, tilt = (i % 2 ? 1 : -1) * (0.45 + 0.18 * i);
+          const ox = tx - Math.cos(dir) * R * 0.85, oz = tz - Math.sin(dir) * R * 0.85;
+          // a wide blue glow, then the bright edge over it, swept through the target and left hanging a moment as it
+          // fades; a sharp stroke across the target along the blade's path
+          V.arc({ x: ox, z: oz, y: 1.08, dir, range: R, angle: 2.4, color: c2, color2: 0x2a3aaa, dur: 0.45, width: 0.95, tilt, flip: i % 2 === 1, tail: 1.2, hold: true, glowParts: false });
+          V.arc({ x: ox, z: oz, y: 1.1, dir, range: R, angle: 2.4, color: c1, color2: c2, dur: 0.4, width: saint ? 0.42 : 0.36, tilt, flip: i % 2 === 1, tail: 1.2, hold: true });
+          const ca = Math.cos(dir + Math.PI / 2), sa = Math.sin(dir + Math.PI / 2), L = saint ? 3.4 : 2.9;
+          V.slash({ x0: tx - ca * L, z0: tz - sa * L, x1: tx + ca * L, z1: tz + sa * L, y: 1.12, width: 0.8, color: 0xffffff, color2: c2, dur: 0.32, draw: 0.25 });
+          V.ring({ x: tx, z: tz, y: 1.1, r0: 0.3, r1: 1.8, color: c1, dur: 0.22, thick: 0.1 });
+          V.emit({ x: tx, y: 1.1, z: tz, n: saint ? 14 : 12, frame: F.STAR, color: 0xffffff, color2: c2, size: 0.45, life: 0.45, speed: 8, up: 2, drag: 3 });
+          if (i > 0 && !ev.echo) { an.move = i % 2 ? 'iaiB' : 'iaiA'; an.swing = 0; an.swingDur = 0.1; }
+          if (i === n - 1) r.shake = Math.max(r.shake, saint ? 0.28 : ev.hit ? 0.14 : 0.06);
+        });
+      }
+      return true;
+    }
+    case 'iaimoon': {
+      // (1.31.1) Crescent Moon: a full ring of steel round him, and the crescent it throws (drawn as it flies)
+      swing(0.24, 'moonSpin');
+      V.arc({ x, z, y: 1.0, dir: ev.dir || 0, range: ev.radius || 4, angle: Math.PI * 2, color: 0x7a9aff, color2: 0x2a3aaa, dur: 0.42, width: 0.8, tail: 1.2, hold: true, glowParts: false });
+      V.arc({ x, z, y: 1.02, dir: ev.dir || 0, range: ev.radius || 4, angle: Math.PI * 2, color: 0xffffff, color2: 0x7a9aff, dur: 0.38, width: 0.3, tail: 1.2, hold: true });
+      V.later(0.08, () => V.arc({ x, z, y: 1.15, dir: (ev.dir || 0) + 1, range: (ev.radius || 4) * 0.85, angle: Math.PI * 2, color: 0xdfe8ff, color2: 0x4a6aff, dur: 0.26, width: 0.3, tail: 0.9, flip: true }));
+      V.emit({ x, y: 1, z, n: 14, frame: F.STAR, color: 0xffffff, color2: 0x8aa8ff, size: 0.3, life: 0.4, speed: 7, up: 1, drag: 3 });
+      shake(0.12);
+      return true;
+    }
     case 'iai': {
       // the Samurai's cut: a thin bright line through the target, the steel's glint along it, each cut a beat apart
       swing(0.12, 'cone');
@@ -268,8 +313,7 @@ export function skillFx(r, ev, world, an, fx) {
         const L = c.len || 7, ca = Math.cos(c.a), sa = Math.sin(c.a);
         const x0 = c.x - ca * L / 2, z0 = c.z - sa * L / 2;
         V.later(c.at || 0, () => {
-          r.flash(r.rectGeo(), { x: x0, z: z0, y: 1.0, dir: c.a, color: ev.saint ? 0xd8e8ff : 0xffffff, sx: L, sz: 0.55, dur: 0.28, opacity: 0.75 });
-          r.flash(r.rectGeo(), { x: x0, z: z0, y: 1.02, dir: c.a, color: 0xffffff, sx: L, sz: 0.12, dur: 0.22, opacity: 1, additive: false });
+          V.slash({ x0, z0, x1: x0 + ca * L, z1: z0 + sa * L, y: 1.02, width: 0.9, color: 0xffffff, color2: ev.saint ? 0x8ab0ff : 0x6a8aff, dur: 0.32, draw: 0.25 });
           V.emit({ x: c.x, y: 1, z: c.z, n: 6, frame: F.STAR, color: 0xffffff, color2: 0x9ab8ff, size: 0.3, life: 0.35, speed: 5, up: 1, drag: 3 });
         });
       }
@@ -277,7 +321,7 @@ export function skillFx(r, ev, world, an, fx) {
       return true;
     }
     case 'bladerise': {
-      swing(0.2, 'cone');
+      swing(0.2, 'bladeStab');
       V.ring({ x, z, r0: 0.3, r1: 3, color: 0xd8e8ff, dur: 0.35, thick: 0.15 });
       for (const [px, pz, n] of ev.pts || []) {
         for (let k = 0; k < n; k++) V.later((ev.delay || 0.25) + k * 0.14, () => {
@@ -291,14 +335,19 @@ export function skillFx(r, ev, world, an, fx) {
     }
     case 'screenslash': {
       // Heaven Splitter: the field is cut; one great line across the view, a white flash, then every enemy cut
-      swing(0.3, 'cone');
+      swing(0.3, 'iaiB');
+      V.later(Math.max(0, (ev.delay || 0.35) - 0.1), () => { if (!ev.echo) { an.move = 'iaiA'; an.swing = 0; } });
       V.later(ev.delay || 0.35, () => {
-        const a = -0.35, L = 70;
-        r.flash(r.rectGeo(), { x: x - Math.cos(a) * L / 2, z: z - Math.sin(a) * L / 2, y: 1.5, dir: a, color: 0xffffff, sx: L, sz: 1.4, dur: 0.5, opacity: 0.9 });
-        r.flash(r.rectGeo(), { x: x - Math.cos(a) * L / 2, z: z - Math.sin(a) * L / 2, y: 1.52, dir: a, color: 0xbfd8ff, sx: L, sz: 4, dur: 0.6, opacity: 0.35 });
+        // one great stroke across the whole view, a fainter echo under it, then every enemy cut in a cross
+        const a = -0.35, L = 70, ca = Math.cos(a), sa = Math.sin(a);
+        V.slash({ x0: x - ca * L / 2, z0: z - sa * L / 2, x1: x + ca * L / 2, z1: z + sa * L / 2, y: 1.5, width: 4.5, color: 0xffffff, color2: 0x8ab0ff, dur: 0.7, draw: 0.18 });
+        V.later(0.06, () => V.slash({ x0: x - ca * L / 2, z0: z - sa * L / 2 + 1.2, x1: x + ca * L / 2, z1: z + sa * L / 2 + 1.2, y: 1.45, width: 1.6, color: 0xdfe8ff, color2: 0x4a6aff, dur: 0.55, draw: 0.2 }));
         for (const [px, pz] of ev.pts || []) {
-          const b = Math.random() * Math.PI;
-          r.flash(r.rectGeo(), { x: px - Math.cos(b) * 2, z: pz - Math.sin(b) * 2, y: 1.1, dir: b, color: 0xffffff, sx: 4, sz: 0.3, dur: 0.3, opacity: 1 });
+          const b = Math.random() * Math.PI * 2;
+          V.arc({ x: px - Math.cos(b) * 2, z: pz - Math.sin(b) * 2, y: 1.1, dir: b, range: 2.4, angle: 2.2, color: 0xffffff, color2: 0x8ab0ff, dur: 0.4, width: 0.4, tilt: Math.random() - 0.5, tail: 1.2, hold: true });
+          const cb = Math.cos(b + 1.2) * 1.6, sb = Math.sin(b + 1.2) * 1.6;
+          V.slash({ x0: px - cb, z0: pz - sb, x1: px + cb, z1: pz + sb, y: 1.12, width: 0.6, color: 0xffffff, color2: 0x8ab0ff, dur: 0.3, draw: 0.3 });
+          V.emit({ x: px, y: 1.1, z: pz, n: 5, frame: F.STAR, color: 0xffffff, color2: 0x8ab0ff, size: 0.3, life: 0.4, speed: 5, up: 1.5, drag: 3 });
         }
         r.shake = Math.max(r.shake, 0.7);
       });

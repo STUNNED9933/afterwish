@@ -104,6 +104,13 @@ export const RIGGED = {
       cone: { clip: 'ual_Cleave', keys: [[0, 0.85], [0.12, 1.1], [0.22, 1.3], [0.5, 1.45]], stop: [0.2, 0.05], slash: [0.06, 0.3], fade: 0.3 },
       dash: { clip: 'ual_Lunge', keys: [[0, 0.02], [0.12, 0.27], [0.2, 0.42], [0.5, 0.95], [0.8, 1.42]], land: 2, slash: [0.1, 0.3], fade: 0.3 },
       leap: { clip: 'ual_Smash', keys: [[0, 2.1], [0.42, 2.5], [0.5, 2.64], [0.85, 3.2], [1.3, 3.98]], land: 2, stop: [0.5, 0.08], slash: [0.36, 0.62], fade: 0.35 },
+      // (1.31.1) the Samurai's: a low quick lunge through the target (the cut lands as the dash ends), two quick slashes
+      // that answer each other for the crossing cuts, a spinning cut, a sword driven into the ground, a sheathing draw
+      iai: { clip: 'ual_Lunge', keys: [[0, 0.12], [0.06, 0.3], [0.14, 0.44], [0.32, 0.9], [0.55, 1.42]], land: 2, slash: [0.02, 0.22], fade: 0.2 },
+      iaiA: { clip: 'ual_SlashA', keys: [[0, 0.06], [0.05, 0.2], [0.1, 0.3], [0.24, 0.43]], slash: [0.02, 0.12], fade: 0.12 },
+      iaiB: { clip: 'ual_SlashB', keys: [[0, 0.06], [0.05, 0.22], [0.1, 0.34], [0.26, 0.53]], slash: [0.02, 0.12], fade: 0.12 },
+      moonSpin: { clip: 'ual_Spin', keys: [[0, 0], [0.12, 0.3], [0.24, 0.6]], slash: [0, 0.24], fade: 0.15 },
+      bladeStab: { clip: 'ual_Smash', keys: [[0, 2.3], [0.12, 2.55], [0.2, 2.64], [0.55, 3.2], [0.9, 3.98]], stop: [0.2, 0.1], slash: [0.08, 0.22], fade: 0.3 },
       ...HOP, // (0.99.17) Lacuna's jump
     },
     // Whirlwind: crouched, blade held out flat, while the game turns the whole model.

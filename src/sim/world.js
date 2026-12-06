@@ -3054,6 +3054,7 @@ export class World {
           }
         }
         if (def.hide > 0) p.hideT = Math.max(p.hideT || 0, def.duration + def.hide); // (1.14) Death's Stride
+        if (def.qReset) p.cd.q = 0; // (1.31.1) Swift Step: the sword drawn again
         if (def.critBuff) { p.critBuffT = def.critBuff.dur; p.critBuffPct = def.critBuff.pct; this.emit('buff', { name: `+${def.critBuff.pct}% crit`, x: p.x, z: p.z }); } // (1.31) Swift Step
         if (def.turretBuff) { p.turretBuffT = def.turretBuff.dur; p.turretBuffD = def.turretBuff.dmg; p.rushT = Math.max(p.rushT || 0, def.turretBuff.dur); p.rushAs = Math.max(p.rushAs || 0, def.turretBuff.as); this.recalcStats(); } // (1.31) Rocket Dash
         p.dash = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: false, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null, stunAll: def.stunAll || 0 };

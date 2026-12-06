@@ -4705,8 +4705,8 @@ export class Renderer {
       seen.add(pr.id);
       let m = this.projViews.get(pr.id);
       if (!m) {
-        if (pr.kind === 'crescent' || (pr.kind === 'shot2' && pr.fx === 'crescent')) {
-          // (0.60.2) Crimson Reach: a flat red arc, bowed the way it flies
+        if (pr.kind === 'crescent' || (pr.kind === 'shot2' && (pr.fx === 'crescent' || pr.fx === 'moon'))) {
+          // (0.60.2) Crimson Reach: a flat red arc, bowed the way it flies; (1.31.1) the Samurai's Crescent Moon, in steel
           const geo = new THREE.TorusGeometry(1, 0.11, 6, 22, Math.PI * 0.85);
           geo.rotateZ(-Math.PI * 0.425);
           geo.rotateX(-Math.PI / 2);
@@ -4724,7 +4724,7 @@ export class Renderer {
       }
       if (pr.volley > 0) m.userData.volley = pr.volley; // (0.81.5) arrows folded into this one
       m.userData.kind = pr.kind;
-      const own = pr.ice ? 0x9fe6ff : { arrow: 0xfff0b0, spark: 0x8fd0ff, bolt: 0xff9a3a, orb: 0xc8f0ff, kunai: 0xe4d6ff, mote: 0xfff3b0, crescent: 0xff3a3a, lance: 0xfff0c0, eye: 0xffffff, holy: 0xfff4d8, shot2: pr.fx === 'crescent' ? 0xff3a3a : 0xe4d6ff }[pr.kind]; // the hero's own shots (0.94: the Seraph's lance and eyes)
+      const own = pr.ice ? 0x9fe6ff : { arrow: 0xfff0b0, spark: 0x8fd0ff, bolt: 0xff9a3a, orb: 0xc8f0ff, kunai: 0xe4d6ff, mote: 0xfff3b0, crescent: 0xff3a3a, lance: 0xfff0c0, eye: 0xffffff, holy: 0xfff4d8, shot2: pr.fx === 'crescent' ? 0xff3a3a : pr.fx === 'moon' ? 0xe8f0ff : 0xe4d6ff }[pr.kind]; // the hero's own shots (0.94: the Seraph's lance and eyes)
       m.userData.color = own || 0xd78bff;
       const want = own || (pr.reflected ? 0xbff2ff : pr.parryable ? 0xe7a8ff : COLORS.danger);
       if (m.material.userData.shared) {
@@ -4751,13 +4751,26 @@ export class Renderer {
         m.scale.setScalar(0.8); // (0.95) a lighter wake: many of them fly at once
         if (Math.random() < 0.3) this.burst(m.position.x, 1.2, m.position.z, { count: 1, color: 0xfff3b0, speed: 0.4, up: 0.3, gravity: 0, life: 0.35, size: 1 });
       }
-      if (pr.kind === 'crescent' || (pr.kind === 'shot2' && pr.fx === 'crescent')) {
+      if (pr.kind === 'crescent' || (pr.kind === 'shot2' && (pr.fx === 'crescent' || pr.fx === 'moon'))) {
         const a = Math.atan2(pr.z - pr.pz, pr.x - pr.px);
+        const moon = pr.fx === 'moon';
         const w = Math.max(0.6, (pr.radius || 0.8) * 1.25);
         m.scale.set(w, 1, w);
         if (pr.x !== pr.px || pr.z !== pr.pz) m.rotation.set(0, -a, 0);
         m.position.set(m.position.x - Math.cos(a) * w * 0.7, 1.0, m.position.z - Math.sin(a) * w * 0.7);
-        if (Math.random() < 0.8) this.burst(m.position.x + Math.cos(a) * w * 0.7, 1.0, m.position.z + Math.sin(a) * w * 0.7, { count: 1, color: 0xff5050, speed: 0.6, up: 0.3, gravity: 0, life: 0.3, size: 1.1 });
+        if (Math.random() < 0.8) this.burst(m.position.x + Math.cos(a) * w * 0.7, 1.0, m.position.z + Math.sin(a) * w * 0.7, { count: moon ? 2 : 1, color: moon ? 0xc8d8ff : 0xff5050, speed: 0.6, up: 0.3, gravity: 0, life: 0.3, size: 1.1 });
+        if (moon) {
+          // (1.31.1) the Crescent Moon: a broad white crescent with a blue glow under it, shedding sparks
+          if (m.material && !m.material.userData.shared) { m.material.blending = THREE.AdditiveBlending; m.material.opacity = 1; }
+          m.scale.set(w * 1.6, 1, w * 1.6);
+          if (!m.userData.glow) {
+            const g = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: 0x5a7aff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
+            g.scale.set(1.08, 4, 1.08);
+            m.add(g);
+            m.userData.glow = g;
+          }
+          if (Math.random() < 0.9) this.burst(m.position.x + Math.cos(a) * w, 1.0, m.position.z + Math.sin(a) * w, { count: 2, color: 0xffffff, speed: 1.2, up: 0.4, gravity: 0, life: 0.35, size: 1.2 });
+        }
       }
       if (pr.kind === 'lance' || pr.kind === 'eye' || pr.kind === 'holy') {
         // (0.95) the Seraph's shots: a spear of light (Dawnlance) or a shard of light (Choir of Eyes), pointing

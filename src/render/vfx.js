@@ -269,6 +269,25 @@ void main() {
   vec3 c = mix(uCol2, uCol, edge) + vec3(1.0) * pow(edge, 8.0) * lead * tail * 0.8;
   gl_FragColor = vec4(c * a, 1.0);
 }`;
+// (1.31.1) a sword stroke: a long sliver, sharp at both ends, a white-hot core in a coloured glow; it wipes along
+// its length (uT 0..1), then thins and fades (uFade)
+const SLASH_FS = `
+uniform float uT; uniform float uFade; uniform vec3 uCol; uniform vec3 uCol2; uniform float uSeed;
+varying vec2 vUv;
+${NOISE}
+void main() {
+  float u = vUv.x, v = abs(vUv.y * 2.0 - 1.0);
+  float shown = smoothstep(uT * 1.15 - 0.15, uT * 1.15 - 0.02, u);
+  float taper = pow(sin(3.14159 * u), 0.55);
+  float thin = mix(1.0, 0.25, uFade);
+  float w = taper * thin;
+  float core = 1.0 - smoothstep(0.0, 0.22 * w, v);
+  float glow = (1.0 - smoothstep(0.0, w, v)) * 0.55;
+  float n = noise(vec2(u * 14.0 + uSeed, uT * 5.0));
+  float a = (1.0 - shown) * (core + glow * (0.7 + 0.5 * n)) * (1.0 - uFade);
+  vec3 c = mix(uCol2, uCol, core);
+  gl_FragColor = vec4(c * a, 1.0);
+}`;
 const RING_FS = `
 uniform float uT; uniform vec3 uCol; uniform float uSeed; uniform float uThick;
 varying vec2 vUv;
@@ -642,7 +661,8 @@ export class Vfx {
    * A sweeping slash. x z: centre; dir: where it faces; range; angle; color, color2 (inner); dur; flip: sweep the
    * other way; y: height (tilt: lean it, for an overhead blow); width: how deep the band is (0..1 of range).
    */
-  arc({ x, z, y = 0.9, dir = 0, range = 3, angle = 2, color = 0xffffff, color2 = 0x88ccff, dur = 0.32, flip = false, width = 0.42, tilt = 0, tail = 0.6, glowParts = true }) {
+  arc({ x, z, y = 0.9, dir = 0, range = 3, angle = 2, color = 0xffffff, color2 = 0x88ccff, dur = 0.32, flip = false, width = 0.42, tilt = 0, tail = 0.6, glowParts = true, hold = false }) {
+    width = Math.min(1, width);
     const mat = new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uFade: { value: 0 }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uSeed: { value: Math.random() * 50 }, uTail: { value: tail } },
       vertexShader: ARC_VS, fragmentShader: ARC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -668,8 +688,40 @@ export class Vfx {
     }
     this.items.push({ update: (dt) => {
       t += dt;
-      mat.uniforms.uT.value = Math.min(1, t / sweep);
+      // (1.31.1) hold: the head stops at the far end, so the whole crescent stays drawn while it fades
+      // (otherwise it is gone the moment the sweep ends)
+      mat.uniforms.uT.value = Math.min(1, t / sweep) / (hold ? 1 + tail : 1);
       mat.uniforms.uFade.value = Math.max(0, (t - sweep) / (dur - sweep));
+      if (t < dur) return true;
+      this.scene.remove(mesh);
+      mat.dispose();
+      return false;
+    } });
+    return mesh;
+  }
+  /**
+   * (1.31.1) A sword stroke from (x0, z0) to (x1, z1): drawn along its length in the first part of dur, then it thins
+   * and fades. width: how wide the glow is; y: height; color: the core, color2: the glow.
+   */
+  slash({ x0, z0, x1, z1, y = 1.05, width = 0.9, color = 0xffffff, color2 = 0x6a8aff, dur = 0.4, draw = 0.3 }) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uFade: { value: 0 }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uSeed: { value: Math.random() * 40 } },
+      vertexShader: ARC_VS, fragmentShader: SLASH_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    if (!this.slashGeo) this.slashGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+    const mesh = new THREE.Mesh(this.slashGeo, mat);
+    const len = Math.max(0.1, Math.hypot(x1 - x0, z1 - z0));
+    mesh.position.set(x0, Math.max(this.h(x0, z0), this.h(x1, z1)) + y, z0);
+    mesh.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+    mesh.scale.set(len, 1, width);
+    mesh.renderOrder = 9;
+    this.scene.add(mesh);
+    let t = 0;
+    const dT = dur * draw;
+    this.items.push({ update: (dt) => {
+      t += dt;
+      mat.uniforms.uT.value = Math.min(1, t / dT);
+      mat.uniforms.uFade.value = Math.max(0, (t - dT) / (dur - dT));
       if (t < dur) return true;
       this.scene.remove(mesh);
       mat.dispose();

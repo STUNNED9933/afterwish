@@ -1,0 +1,29 @@
+{
+  "id": "a2_rogue_c2",
+  "prompt": "A nimble young woman rogue with short silver-white bob hair and sharp amber eyes, no hood: a fitted navy jacket with teal accents and small gold buckles, crossed belts with pouches, fingerless gloves, dark shorts over black leggings and tall laced boots. Full-body character concept art for a 2D side-scrolling action game, one character only, front view, standing in a T-pose with arms straight out to the sides, open empty hands, no weapons, legs apart with both feet clearly separate and flat on the ground, plain light grey background. Anime-inspired action game art: clean bold shapes, crisp dark outlines, flat cel-shaded colours with a single shadow tone, an adult about seven heads tall with slightly stylised proportions, bright readable colours, a crisp silhouette. An original design.",
+  "creditsBefore": 1330,
+  "steps": {
+    "image": {
+      "task": "360dad19-9f7a-4cf1-96fd-e37000268379",
+      "result": {
+        "task_id": "360dad19-9f7a-4cf1-96fd-e37000268379",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/a2_rogue_c2/image/tripo-out/a-nimble-young-woman-rogue-with-360dad19",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_rogue_c2/image/tripo-out/a-nimble-young-woman-rogue-with-360dad19/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1320,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-nimble-young-woman-rogue-with-360dad19/generated_image.png",
+    "image/tripo-out/a-nimble-young-woman-rogue-with-360dad19/preview.png",
+    "image/tripo-out/a-nimble-young-woman-rogue-with-360dad19/task.json"
+  ]
+}

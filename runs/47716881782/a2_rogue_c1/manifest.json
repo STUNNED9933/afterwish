@@ -1,0 +1,29 @@
+{
+  "id": "a2_rogue_c1",
+  "prompt": "A lean young woman rogue, a nightwatch scout: a charcoal hood up with a dark ponytail falling out of it, a deep crimson scarf mask over the nose and mouth, a fitted dark leather vest with a crimson panel and a small gold diamond emblem, a bone-white bandolier across the chest, leather pouches at the belt, dark trousers and soft boots. Full-body character concept art for a 2D side-scrolling action game, one character only, front view, standing in a T-pose with arms straight out to the sides, open empty hands, no weapons, legs apart with both feet clearly separate and flat on the ground, plain light grey background. Anime-inspired action game art: clean bold shapes, crisp dark outlines, flat cel-shaded colours with a single shadow tone, an adult about seven heads tall with slightly stylised proportions, bright readable colours, a crisp silhouette. An original design.",
+  "creditsBefore": 1340,
+  "steps": {
+    "image": {
+      "task": "c50c2395-1809-4572-b59a-738f857fe5cd",
+      "result": {
+        "task_id": "c50c2395-1809-4572-b59a-738f857fe5cd",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/a2_rogue_c1/image/tripo-out/a-lean-young-woman-rogue-a-night-c50c2395",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_rogue_c1/image/tripo-out/a-lean-young-woman-rogue-a-night-c50c2395/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1330,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-lean-young-woman-rogue-a-night-c50c2395/generated_image.png",
+    "image/tripo-out/a-lean-young-woman-rogue-a-night-c50c2395/preview.png",
+    "image/tripo-out/a-lean-young-woman-rogue-a-night-c50c2395/task.json"
+  ]
+}

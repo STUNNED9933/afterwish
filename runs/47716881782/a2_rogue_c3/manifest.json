@@ -1,0 +1,29 @@
+{
+  "id": "a2_rogue_c3",
+  "prompt": "A young woman rogue with a long dark plum ponytail: a short crimson jacket with the hood down, black and dark red leather armour pieces, a pale bandana around the neck, wrapped forearms, a belt with throwing-knife sheaths (empty), dark leggings and soft boots. Full-body character concept art for a 2D side-scrolling action game, one character only, front view, standing in a T-pose with arms straight out to the sides, open empty hands, no weapons, legs apart with both feet clearly separate and flat on the ground, plain light grey background. Anime-inspired action game art: clean bold shapes, crisp dark outlines, flat cel-shaded colours with a single shadow tone, an adult about seven heads tall with slightly stylised proportions, bright readable colours, a crisp silhouette. An original design.",
+  "creditsBefore": 1320,
+  "steps": {
+    "image": {
+      "task": "2852b757-739e-47b9-b5dd-bee0682263ea",
+      "result": {
+        "task_id": "2852b757-739e-47b9-b5dd-bee0682263ea",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/a2_rogue_c3/image/tripo-out/a-young-woman-rogue-with-a-long-2852b757",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_rogue_c3/image/tripo-out/a-young-woman-rogue-with-a-long-2852b757/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1310,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-young-woman-rogue-with-a-long-2852b757/generated_image.png",
+    "image/tripo-out/a-young-woman-rogue-with-a-long-2852b757/preview.png",
+    "image/tripo-out/a-young-woman-rogue-with-a-long-2852b757/task.json"
+  ]
+}

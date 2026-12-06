@@ -1,0 +1,21 @@
+{
+  "task_id": "2852b757-739e-47b9-b5dd-bee0682263ea",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A young woman rogue with a long dark plum ponytail: a short crimson jacket with the hood down, black and dark red leather armour pieces, a pale bandana around the neck, wrapped forearms, a belt with throwing-knife sheaths (empty), dark leggings and soft boots. Full-body character concept art for a 2D side-scrolling action game, one character only, front view, standing in a T-pose with arms straight out to the sides, open empty hands, no weapons, legs apart with both feet clearly separate and flat on the ground, plain light grey background. Anime-inspired action game art: clean bold shapes, crisp dark outlines, flat cel-shaded colours with a single shadow tone, an adult about seven heads tall with slightly stylised proportions, bright readable colours, a crisp silhouette. An original design.",
+    "quality": "medium",
+    "model_version": "chat_image_2",
+    "negative_prompt": "weapon, dagger, sword, cape, skirt, wings, floating objects, two characters, text, watermark, realistic, photo, 3d render"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-06T23:34:38.571198Z",
+  "completed_at": "2026-12-06T23:35:03.171032Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

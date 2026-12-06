@@ -24,6 +24,8 @@ export const PROPS = {
   courtpillar: { url: 'models/env_courtpillar.glb', turn: 0 },
   wantaltar: { url: 'models/env_wantaltar.glb', turn: 0 },
   zenithspire: { url: 'models/env_zenithspire.glb', turn: 0 },
+  // (1.31.3) the Grovekeeper's Sylvan Spirit: a living sapling drawing a bow, planted where she calls it (its bow toward +x)
+  sylvan: { url: 'models/p_sylvan_spirit.glb', turn: 0 },
 };
 
 const loader = new GLTFLoader();

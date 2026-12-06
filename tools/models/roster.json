@@ -2140,18 +2140,6 @@
       "faceLimit": 5000,
       "rig": false,
       "note": "(1.31.3) the Grovekeeper's Sylvan Spirit, planted where she calls it (they were ghostly copies of her that followed her)"
-    },
-    "form_samurai_m_get": {
-      "fetchAnims": [
-        "186e626e-11ce-4793-aeee-28a81f6ea93c"
-      ],
-      "note": "(1.31.3) form_samurai_m's rig, fetched again (its run raced another's push to tripo-models and lost)"
-    },
-    "form_grovekeeper_v3_get": {
-      "fetchAnims": [
-        "5cf2b341-713c-4639-bc36-5611f8cb7f87"
-      ],
-      "note": "(1.31.3) form_grovekeeper_v3's rig, fetched again (as above)"
     }
   }
 }

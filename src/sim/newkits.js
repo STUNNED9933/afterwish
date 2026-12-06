@@ -74,16 +74,16 @@ export const NEW_SPECS = {
   },
   grovekeeper: {
     cls: 'archer', name: 'Grovekeeper',
-    blurb: 'The grove answers when she calls. Sylvan Spirits, archers of the old forest, come to her side and shoot on their own, the biggest foe first. Sing them faster, run with them, and when the fight is big enough, wake the Elder Treant.',
+    blurb: 'The grove answers when she calls. Sylvan Spirits, little archers of the old forest, take root where she plants them and shoot on their own, the biggest foe first. Plant them where the fight will be, sing them faster, and when it is big enough, become a Spirit of the Grove.',
     perk: {
       name: 'Living Grove',
-      desc: `Up to ${TURRET.max} Sylvan Spirits answer you at once (a fifth sends the oldest home). They keep near you and shoot on their own at the enemies within ${TURRET.range} m, bosses first, faster the faster you shoot, for damage that grows with Call Spirit's rank. Each has ${Math.round(TURRET.hp * 100)}% of your health and your armour, and enemies' blows that reach it can banish it; banished, it bursts into thorns.`,
+      desc: `Up to ${TURRET.max} Sylvan Spirits answer you at once (a fifth sends the oldest home). They take root where you call them and shoot on their own at the enemies within ${TURRET.range} m, bosses first, faster the faster you shoot, for damage that grows with Call Spirit's rank. Each has ${Math.round(TURRET.hp * 100)}% of your health and your armour, and enemies' blows that reach it can banish it; banished, it bursts into thorns.`,
       apply: (m) => { m.turretMax = Math.max(m.turretMax || 0, TURRET.max); },
     },
     kit: {
       q: { key: 'Q', name: 'Call Spirit', type: 'turret', icon: 'call_spirit', unlock: 1, cd: 2.5, range: 10,
         dmg: ad(0.6, 6, 2.2),
-        desc: `Call a Sylvan Spirit by your cursor (10 m). It keeps near you and shoots on its own, bosses first, until it is banished. Up to ${TURRET.max} at once.` },
+        desc: `Plant a Sylvan Spirit by your cursor (10 m). It takes root there and shoots on its own, bosses first, until it is banished. Up to ${TURRET.max} at once.` },
       w: { key: 'W', name: 'Spirit Song', type: 'overclock', icon: 'spirit_song', unlock: 2, cd: 12, duration: 6, repair: 0.3,
         dmg: () => 0,
         desc: 'Sing to your spirits: they shoot twice as fast for 6 seconds, and each is mended for 30% of its health.' },
@@ -92,14 +92,14 @@ export const NEW_SPECS = {
         desc: 'Bound 8 m toward your cursor on a gust of leaves. For 6 seconds your spirits deal 50% more and you attack 30% faster.' },
       r: { key: 'R', name: 'Heart of the Grove', type: 'transform', icon: 'heart_grove', unlock: 6, cd: 38,
         dmg: () => 0,
-        desc: 'Wake the Elder Treant and fight inside it for 12 seconds. Its bark (twice your health) takes every blow in your place, and it looses thorns on its own at the enemies near, bosses first. When its time is up, or its bark breaks, it bursts into a storm of thorns: everything within 9 m takes a great deal.' },
+        desc: 'Become a Spirit of the Grove for 12 seconds. Living bark (twice your health) takes every blow in your place, and thorns fly from you on their own at the enemies near, bosses first. When the time is up, or the bark breaks, it bursts into a storm of thorns: everything within 9 m takes a great deal.' },
     },
     talents: [
       { id: 'gk_draw', row: 'minor', name: 'Quick Draw', max: 5, desc: (r) => `+${4 * r}% attack speed.`, apply: (m, r) => { m.asMult *= 1 + 0.04 * r; } },
       { id: 'gk_thorn', row: 'minor', name: 'Hardened Thorns', max: 5, desc: (r) => `+${4 * r}% attack damage.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
       { id: 'gk_roots', row: 'minor', name: 'Old Kinship', max: 5, desc: (r) => `Your Sylvan Spirits deal ${8 * r}% more.`, apply: (m, r) => { m.turretDmg = (m.turretDmg || 1) * (1 + 0.08 * r); } },
       { id: 'gk_bloom', row: 'major', name: 'Long Song', max: 3, desc: (r) => `Spirit Song lasts ${r} second${r > 1 ? 's' : ''} longer and comes back ${8 * r}% sooner.`, apply: (m, r) => { m.wDuration = (m.wDuration || 0) + r; m.wCd *= 1 - 0.08 * r; } },
-      { id: 'gk_treant', row: 'major', name: 'Old Growth', max: 3, desc: (r) => `As the Elder Treant you deal ${10 * r}% more, and it stays ${r} second${r > 1 ? 's' : ''} longer.`, apply: (m, r) => { m.formDmg += 0.1 * r; m.formTime = (m.formTime || 0) + r; } },
+      { id: 'gk_treant', row: 'major', name: 'Old Growth', max: 3, desc: (r) => `As a Spirit of the Grove you deal ${10 * r}% more, and it lasts ${r} second${r > 1 ? 's' : ''} longer.`, apply: (m, r) => { m.formDmg += 0.1 * r; m.formTime = (m.formTime || 0) + r; } },
       { id: 'gk_cap', row: 'capstone', name: 'Fifth Spirit', max: 1, desc: () => 'One more Sylvan Spirit answers at once, and every spirit has 50% more health.', apply: (m) => { m.turretMax = (m.turretMax || TURRET.max) + 1; m.turretHp = (m.turretHp || 1) * 1.5; } },
     ],
   },
@@ -188,9 +188,9 @@ export const NEW_FORMS = {
     },
   },
   grovekeeper: {
-    name: 'Elder Treant', look: 'form_grovekeeper', dur: 12, ms: -0.1,
+    name: 'Spirit of the Grove', look: 'form_grovekeeper', dur: 12, // (1.31.3) she becomes the grove's spirit (it was the Elder Treant, slower; its model is kept for an enemy)
     mech: { hp: 2, every: 0.2, targets: 2, range: 18, dmg: adAs(1.1, 12, 4), boom: { radius: 9, dmg: ad(16, 160, 50) } },
-    blurb: 'Heart of the Grove wakes the Elder Treant: bark of its own (twice her health) that takes every blow, thorns loosed on their own, roots that strangle, and a last storm of thorns when it is done.',
+    blurb: 'Heart of the Grove makes her a Spirit of the Grove: living bark (twice her health) that takes every blow, thorns loosed on their own, roots that strangle, and a last storm of thorns when it is done.',
     kit: {
       q: { key: 'Q', name: 'Thorn Volley', type: 'fan', icon: 'thorn_volley', unlock: 1, cd: 3, range: 20, count: 6, spread: 0.9, speed: 30, seekEach: 8, radius: 0.6,
         dmg: ad(1.0, 11, 4),
@@ -201,7 +201,7 @@ export const NEW_FORMS = {
       e: { key: 'E', name: 'Root Stride', type: 'dash', icon: 'root_stride', unlock: 3, cd: 4, range: 9, minRange: 3, duration: 0.25,
         dmg: () => 0,
         desc: 'Stride 9 m toward your cursor, roots tearing up behind you.' },
-      r: { key: 'R', name: 'Strangling Roots', type: 'nova2', icon: 'strangling_roots', unlock: 6, cd: 8, radius: 6, at: true, range: 20,
+      r: { key: 'R', name: 'Strangling Roots', type: 'nova2', fx: 'roots', icon: 'strangling_roots', unlock: 6, cd: 8, radius: 6, at: true, range: 20,
         dmg: ad(5, 55, 17),
         desc: 'Roots burst up by your cursor (20 m) and crush everything within 6 m.' },
     },
@@ -213,7 +213,7 @@ export const NEW_FORMS = {
       q: { key: 'Q', name: 'Ley Lance', type: 'line', icon: 'ley_lance', unlock: 1, cd: 1.6, range: 26, width: 2,
         dmg: ad(1.6, 16, 6),
         desc: 'A lance of raw ley through everything in a 26 m line.' },
-      w: { key: 'W', name: 'Ley Fracture', type: 'nova2', icon: 'ley_fracture', unlock: 2, cd: 5, radius: 5, at: true, range: 18,
+      w: { key: 'W', name: 'Ley Fracture', type: 'nova2', fx: 'leyfracture', icon: 'ley_fracture', unlock: 2, cd: 5, radius: 5, at: true, range: 18,
         dmg: ad(3, 32, 11),
         desc: 'The ground by your cursor breaks open along its lines (18 m): everything within 5 m is struck.' },
       e: { key: 'E', name: 'Ley Step', type: 'leystep', icon: 'ley_step', unlock: 3, cd: 4, range: 9,
@@ -235,7 +235,7 @@ export const NEW_FORMS = {
       w: { key: 'W', name: 'Broadside', type: 'broadside', icon: 'broadside', unlock: 2, cd: 6, range: 18, n: 6, radius: 2.6, gap: 0.12,
         dmg: ad(2.4, 26, 9),
         desc: 'The ship fires a broadside: six cannonballs land one after another along the line toward your cursor (18 m), each 2.6 m.' },
-      r: { key: 'R', name: 'Fire All Cannons', type: 'nova2', icon: 'all_cannons', unlock: 6, cd: 9, radius: 9, at: true, range: 20,
+      r: { key: 'R', name: 'Fire All Cannons', type: 'nova2', fx: 'allcannons', icon: 'all_cannons', unlock: 6, cd: 9, radius: 9, at: true, range: 20,
         dmg: ad(8, 90, 26),
         desc: 'Every gun on the ship at once, on the spot by your cursor (20 m): everything within 9 m takes a great deal.' },
     },
@@ -482,8 +482,8 @@ export const kitMethods = {
         p.castLock = 0.2;
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: at.x, z: at.z, dir: 0, radius: c.radius, t: 0, dur: def.delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: def.delay, kind: 'quake', x: at.x, z: at.z, radius: c.radius, dmg: dmg * k, tele, stun: 0, slot, fx: 'starfall' });
-        this.emit('cast', { slot, fx: 'meteor', x: at.x, z: at.z, radius: c.radius, delay: def.delay, tele: tele.id, ley: true, stacks });
+        this.delayed.push({ t: def.delay, kind: 'quake', x: at.x, z: at.z, radius: c.radius, dmg: dmg * k, tele, stun: 0, slot, fx: 'starfall', big: true });
+        this.emit('cast', { slot, fx: 'meteor', x: at.x, z: at.z, radius: c.radius, delay: def.delay, tele: tele.id, ley: true, stacks, big: true });
         if (per > 0 && stacks >= LEY.max && !p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.05, kind: 'kitForm', pid: this.cur.pid, spec: 'leymage' });
         return true;
       }
@@ -632,17 +632,8 @@ export const kitMethods = {
     for (const t of this.turrets) {
       if (t.pid !== pid || t.dead) continue;
       if (t.fast > 0) t.fast = Math.max(0, t.fast - dt);
-      // (a spirit) it drifts to its place in a loose ring round her, and keeps it as she moves
-      const max = m.turretMax || TURRET.max;
-      const ang = (t.slot / Math.max(1, max)) * TAU + 0.4;
-      const hx = p.x + dCos(ang) * TURRET.ring, hz = p.z + dSin(ang) * TURRET.ring;
-      const gap = dist(t.x, t.z, hx, hz);
-      if (gap > 0.3 && !p.dead) {
-        const step = Math.min(gap, TURRET.speed * dt * (gap > 8 ? 2 : 1));
-        t.x += ((hx - t.x) / gap) * step;
-        t.z += ((hz - t.z) / gap) * step;
-        t.moving = true;
-      } else t.moving = false;
+      // (1.31.3) a spirit stays rooted where she called it (they used to follow her about, like copies of her)
+      t.moving = false;
       if (t.hurtT > 0) t.hurtT -= dt;
       if (t.shotT > 0) t.shotT -= dt;
       t.next -= dt * (t.fast > 0 ? TURRET.overclock : 1) * (p.form && p.form.id === 'grovekeeper' && t.linked ? 1 : 1);

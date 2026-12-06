@@ -343,6 +343,18 @@ export class Sfx {
       this.tone(2349, 0.5, { type: 'sine', vol: 0.1, delay: 0.05, wet: 0.6 });
     }
   }
+  /** (1.31.3) A mage's meteor (or a Ley star) landing: the crack, a ground-shaking boom, rock thrown, a long rumble. */
+  meteorImpact(ley = false) {
+    this.noise(0.08, { vol: 0.95, freq: 2800, type: 'highpass', q: 0.7 }); // the crack
+    this.tone(38, 1.9, { type: 'sine', vol: 1.0, slide: -18, wet: 0.35 });
+    this.tone(74, 0.9, { type: 'triangle', vol: 0.45, slide: -40 });
+    this.tone(120, 0.5, { type: 'sawtooth', vol: 0.12, slide: -80 });
+    this.noise(0.9, { vol: 0.75, freq: 950, type: 'lowpass', slide: -750, wet: 0.5 }); // the blast
+    this.noise(2.4, { vol: 0.38, freq: 320, type: 'lowpass', slide: -220, delay: 0.1, wet: 0.8 }); // the long rumble
+    for (let i = 0; i < 7; i++) this.noise(0.05, { vol: 0.07 + Math.random() * 0.08, freq: 1400 + Math.random() * 2600, type: 'bandpass', q: 2, delay: 0.15 + Math.random() * 0.9 }); // rock coming down
+    this.note('taiko', 31, { vol: 0.55, wet: 0.4 });
+    if (ley) [523.25, 783.99, 1046.5, 1567.98].forEach((f, i) => this.tone(f, 1.4, { type: 'sine', vol: 0.05, delay: 0.04 + i * 0.05, wet: 0.75, detune: 5 }));
+  }
   sniper(echo = false) {
     const k = echo ? 0.45 : 1;
     this.noise(0.05, { vol: 0.9 * k, freq: 5200, type: 'highpass', q: 0.7, wet: 0.4 });
@@ -359,7 +371,7 @@ export class Sfx {
    * (0.93) Every kind of skill its own sound, by what it is (the cast's fx), and an ultimate (R) heavier: a
    * deep body under it and the hall's reverb. A borrowed skill (D, F) sounds like what it is too.
    */
-  skill(fx, slot) {
+  skill(fx, slot, ev = null) {
     const big = slot === 'r';
     const w = big ? 0.45 : 0.15;
     const boom = () => {
@@ -394,10 +406,24 @@ export class Sfx {
         this.tone(1900, 0.22, { type: 'sawtooth', vol: 0.07, slide: -1500 });
         this.noise(0.3, { vol: 0.2, freq: 2500, type: 'bandpass', slide: -1800, q: 1.4, wet: w });
         break;
-      case 'bolt':
-      case 'smoulder': // fire: a whoomph and a crackle
+      case 'bolt': // (1.31.3) a bolt of magic thrown: a soft roar away and a shimmer of the spell in it (four
+        // clicks a beat apart used to tick under it like a clockwork)
+        if (ev && ev.ley) {
+          // the Ley Bolt: raw ley, not fire: a hum drawn up, a glassy ring
+          this.tone(330, 0.3, { type: 'sine', vol: 0.12, slide: 330, attack: 0.02, wet: 0.4 });
+          this.noise(0.35, { vol: 0.16, freq: 1400, type: 'bandpass', slide: 1800, q: 1.4, attack: 0.03, wet: w });
+          [988, 1480, 1976].forEach((f, i) => this.tone(f, 0.45, { type: 'sine', vol: 0.04, delay: 0.02 + i * 0.03, wet: 0.6, detune: 10 }));
+          break;
+        }
+        this.noise(0.42, { vol: 0.3, freq: 420, type: 'lowpass', slide: 1300, attack: 0.04, wet: w }); // the roar away
+        this.noise(0.3, { vol: 0.09, freq: 1600, type: 'bandpass', slide: -900, q: 0.9, attack: 0.05 }); // its breath
+        this.tone(196, 0.34, { type: 'sine', vol: 0.15, slide: 110, attack: 0.02 }); // a warm body, rising
+        [784, 1175, 1568].forEach((f, i) => this.tone(f, 0.32, { type: 'sine', vol: 0.032, delay: 0.02 + i * 0.025, wet: 0.5, detune: 8 })); // the magic in it
+        this.noise(0.22, { vol: 0.04, freq: 5200, type: 'highpass', delay: 0.04, wet: 0.3 }); // sparks
+        break;
+      case 'smoulder': // fire: a whoomph and a crackle (the crackle at random, so it never ticks)
         this.noise(0.4, { vol: 0.34, freq: 350, slide: 900, wet: w });
-        for (let i = 0; i < 4; i++) this.noise(0.03, { vol: 0.12, freq: 3000 + i * 700, type: 'highpass', delay: 0.05 + i * 0.07 });
+        for (let i = 0; i < 4; i++) this.noise(0.03, { vol: 0.06 + Math.random() * 0.06, freq: 2600 + Math.random() * 2400, type: 'highpass', delay: 0.04 + Math.random() * 0.25 });
         this.tone(140, 0.3, { type: 'sine', vol: 0.18, slide: -60 });
         break;
       case 'orb':
@@ -409,10 +435,21 @@ export class Sfx {
         this.noise(0.6, { vol: 0.22, freq: 250, type: 'bandpass', slide: 600, q: 0.7, attack: 0.1, wet: w });
         this.tone(90, 0.6, { type: 'triangle', vol: 0.18 });
         break;
-      case 'meteor': // something heavy called down: a high whistle falling
+      case 'meteor': { // something heavy called down: a high whistle falling
+        if (ev && ev.big) {
+          // (1.31.3) a mage's meteor or star: a roar of fire growing as it comes down (meteorImpact lands it)
+          const d = Math.max(0.3, ev.delay || 0.6);
+          this.tone(1700, d, { type: 'sine', vol: 0.08, slide: -1350, wet: 0.4 });
+          this.noise(d + 0.05, { vol: 0.42, freq: 2600, type: 'bandpass', slide: -2100, q: 0.6, attack: d * 0.85, wet: 0.3 });
+          this.noise(d, { vol: 0.25, freq: 260, type: 'lowpass', slide: 300, attack: d * 0.9 });
+          this.tone(55, d, { type: 'sawtooth', vol: 0.1, slide: 35, attack: d * 0.9 });
+          if (ev.ley) [523, 784, 1046].forEach((f, i) => this.tone(f, d, { type: 'sine', vol: 0.035, slide: f * 0.5, attack: d * 0.7, delay: i * 0.03, wet: 0.6 }));
+          return;
+        }
         this.tone(1800, 0.8, { type: 'sine', vol: 0.09, slide: -1500, wet: 0.4 });
         this.noise(0.8, { vol: 0.18, freq: 2000, type: 'bandpass', slide: -1700, q: 1.2, attack: 0.3 });
         break;
+      }
       case 'barrage':
       case 'hurricane': // many shots: a rattle of strings
         for (let i = 0; i < (fx === 'hurricane' ? 7 : 5); i++) this.tone(700 - i * 30, 0.1, { type: 'square', vol: 0.05, slide: -380, delay: i * 0.07 });

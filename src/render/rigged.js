@@ -253,9 +253,9 @@ export const RIGGED = {
   // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
   get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai.glb', weaponLook: 'katana', gender: 'm' }; },
-  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai.glb', weaponLook: 'katana' }; },
+  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_m.glb', weaponLook: 'katana', gender: 'm' }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
   get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper.glb', weaponLook: 'grovebow' }; },
-  get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper.glb', height: 2.6, noWeapon: true }; },
+  get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
   get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage.glb', weaponLook: 'leystaff' }; },
   get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair.glb', weaponLook: 'cutlass', gender: 'm' }; },
@@ -365,7 +365,7 @@ export const WEAPON_MODELS = {
   // (1.31) the new subclasses' (Tripo, roster w_cutlass and w_leystaff; measured by tools/models/calib.mjs); the Samurai's katana is the Umbral's
   warrior_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.5, side: [0.078, 0.992, 0.095] },
   rogue_cutlass: { url: 'models/w_cutlass.glb', tip: [-0.307, 0.423, 0.423], butt: [0.298, -0.562, -0.365], grip: 0.2, length: 0.6, side: [0.35, 0.707, -0.614] },
-  mage_leystaff: { url: 'models/w_leystaff.glb', tip: [0, 0.469, 0.4], butt: [-0.001, -0.502, -0.441], grip: 0.4, length: 1.9, glow: 0x9a7aff },
+  mage_leystaff: { url: 'models/w_leystaff.glb', tip: [0, 0.469, 0.4], butt: [-0.001, -0.502, -0.441], grip: 0.3, /* (1.31.3) held lower: its foot swept the thigh lifting it for Annihilation */ length: 1.9, glow: 0x9a7aff },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
 const weaponCache = new Map();

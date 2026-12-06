@@ -6649,7 +6649,7 @@ function start(hot = {}) {
         else if (ev.fx === 'frenzy') sfx.oathOn();
         else if ((ev.slot === 'd' || ev.slot === 'f') && ev.fx === 'meteor') sfx.lob();
         else if (ev.echo || ev.shade) sfx.skill(ev.fx, 'q'); // (0.93) a shade's copy: never an ultimate's boom
-        else sfx.skill(ev.fx, ev.slot); // (0.93) each kind of skill its own sound, an ultimate heavier
+        else sfx.skill(ev.fx, ev.slot, ev); // (0.93) each kind of skill its own sound, an ultimate heavier
         if (!ev.echo) hud.flashSlot(ev.slot);
         break;
       case 'seraphFx':
@@ -6672,7 +6672,8 @@ function start(hot = {}) {
           sfx.seraph('descent'); // (0.93) the Seraph's Descent lands
           break;
         }
-        if (ev.kind === 'skyfall' || ev.kind === 'aftershock') sfx.impact();
+        if (ev.big) sfx.meteorImpact(ev.kind === 'starfall'); // (1.31.3) a mage's meteor, a Ley star
+        else if (ev.kind === 'skyfall' || ev.kind === 'aftershock') sfx.impact();
         else sfx.slam();
         break;
       case 'strike':

@@ -3130,7 +3130,7 @@ export class World {
             parryable: false, reflected: false, life: range / def.speed, dead: false,
           });
         }
-        this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a });
+        this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a, ley: def.icon === 'ley_bolt' ? true : undefined }); // (1.31.3) its own sound
         break;
       }
       case 'smoulder': {
@@ -3147,7 +3147,7 @@ export class World {
           this.hitEnemy(e, dmg, { source: slot });
         }
         this.emit('smoulder', { x: c.x, z: c.z, radius });
-        this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a });
+        this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a, ley: def.icon === 'ley_bolt' ? true : undefined }); // (1.31.3) its own sound
         break;
       }
       // ---------------------------------------------------------------- (0.70) borrowed skills
@@ -3200,7 +3200,7 @@ export class World {
         p.facing = a;
         p.castLock = 0.16;
         this.pullStun(c.x, c.z, radius, def.stun, dmg, slot);
-        this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a });
+        this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a, ley: def.icon === 'ley_bolt' ? true : undefined }); // (1.31.3) its own sound
         break;
       }
       case 'snare': {
@@ -3274,7 +3274,7 @@ export class World {
         // Anyone standing where it rises is pushed aside.
         for (const e of this.enemies) if (!e.dead) this.pushOut(e, e.radius);
         for (const h of this.heroes) if (!h.player.dead) this.pushOut(h.player, h.player.radius);
-        this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a });
+        this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a, ley: def.icon === 'ley_bolt' ? true : undefined }); // (1.31.3) its own sound
         this.emit('wallRise', { x: c.x, z: c.z, rot, hw });
         break;
       }
@@ -3691,10 +3691,10 @@ export class World {
         }
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: c.x, z: c.z, dir: 0, radius, t: 0, dur: delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: delay, kind: 'quake', x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fist ? 'hand' : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: def.track && this.seraphTrackId != null ? this.seraphTrackId : null }); // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
+        this.delayed.push({ t: delay, kind: 'quake', x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fist ? 'hand' : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: def.track && this.seraphTrackId != null ? this.seraphTrackId : null, big: this.cls === 'mage' && !def.fist && !p.possess ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
         p.facing = a;
         p.castLock = 0.2;
-        this.emit('cast', { slot, fx: 'meteor', x: c.x, z: c.z, radius, delay, fist: def.fist || undefined, tele: tele.id });
+        this.emit('cast', { slot, fx: 'meteor', x: c.x, z: c.z, radius, delay, fist: def.fist || undefined, tele: tele.id, big: this.cls === 'mage' && !def.fist && !p.possess ? true : undefined });
         break;
       }
       default:
@@ -4109,7 +4109,7 @@ export class World {
             else this.stun(e, d.stun);
           }
         }
-        this.emit('impact', { x: d.x, z: d.z, radius: d.radius, kind: d.fx || 'aftershock' });
+        this.emit('impact', { x: d.x, z: d.z, radius: d.radius, kind: d.fx || 'aftershock', big: d.big || undefined });
         if (d.burnZone) {
           // Cinderfall: the ground stays on fire, adding burn stacks to whatever stands in it.
           const bz = d.burnZone;

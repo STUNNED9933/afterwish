@@ -296,6 +296,45 @@ export function skillFx(r, ev, world, an, fx) {
       }
       return true;
     }
+    case 'leyfracture': {
+      // (1.31.3) the Ley Ascendant's W: a thrust of the staff, and the ground by the cursor splits along its lines
+      swing(0.3, 'bolt');
+      const R = ev.radius || 5;
+      V.impact({ x, z, radius: R, color: 0xc8a8ff, color2: 0x6a3aff, kind: 'crack', dust: false });
+      V.ring({ x, z, y: 0.15, r0: 0.4, r1: R, color: 0xb090ff, dur: 0.45, thick: 0.12 });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + Math.random() * 0.4, d = R * (0.3 + Math.random() * 0.6);
+        V.later(i * 0.025, () => V.slash({ x0: x, z0: z, x1: x + Math.cos(a) * d, z1: z + Math.sin(a) * d, y: 0.12, width: 0.7, color: 0xffffff, color2: 0x8a5aff, dur: 0.5, draw: 0.2 }));
+      }
+      V.emit({ x, y: 0.4, z, n: 22, frame: F.STAR, color: 0xe8dcff, color2: 0x8a5aff, size: 0.45, life: 0.7, speed: 5, up: 7, drag: 2, grav: 6 });
+      shake(0.2);
+      return true;
+    }
+    case 'roots': {
+      // (1.31.3) the Grovekeeper's form's R: roots burst up by the cursor
+      swing(0.3, 'zone');
+      const R = ev.radius || 6;
+      V.impact({ x, z, radius: R, color: 0xa8ff88, color2: 0x3a8a2a, kind: 'crack', dust: true });
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2 + Math.random() * 0.5, d = R * (0.25 + Math.random() * 0.65);
+        V.later(0.05 + Math.random() * 0.2, () => r.flash(r.geo('rootSpike', () => new THREE.ConeGeometry(0.28, 2.2, 5).translate(0, 1.1, 0)), { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, y: 0, dir: a, color: 0x6a4a2a, dur: 0.7, opacity: 0.95, additive: false }));
+      }
+      V.emit({ x, y: 0.6, z, n: 20, frame: F.STAR, color: 0xc8ffa8, color2: 0x4aa83a, size: 0.4, life: 0.8, speed: 4, up: 5, drag: 2, grav: 4 });
+      shake(0.25);
+      return true;
+    }
+    case 'allcannons': {
+      // (1.31.3) the Ghost Captain's R: every gun at once, shells falling across the area
+      swing(0.25, 'kunai');
+      const R = ev.radius || 9;
+      for (let i = 0; i < 12; i++) {
+        const a = Math.random() * Math.PI * 2, d = R * Math.sqrt(Math.random());
+        const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+        V.later(i * 0.04, () => { V.impact({ x: px, z: pz, radius: 2, color: 0xffd08a, color2: 0x5affd8, kind: 'scorch', dust: true }); });
+      }
+      shake(0.4);
+      return true;
+    }
     case 'iaimoon': {
       // (1.31.1) Crescent Moon: a full ring of steel round him, and the crescent it throws (drawn as it flies)
       swing(0.24, 'moonSpin');

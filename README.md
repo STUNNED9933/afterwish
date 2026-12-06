@@ -160,6 +160,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Planted spirits, a Sword Saint who is the Samurai, and the mage sounds and steps (1.31.3)
+
+- **The Grovekeeper's Sylvan Spirits take root where you plant them**, little
+  living saplings drawing bows of green wood, instead of ghostly copies of her
+  that walked at her side. Plant them where the fight will be.
+- **Heart of the Grove makes her a Spirit of the Grove**: the ranger herself,
+  crowned with living branches and armoured in leaf and bark (it was the Elder
+  Treant). It works as before (living bark that takes every blow, thorns on
+  their own, a storm of thorns at the end), without the Treant's slower step.
+- **The Sword Saint is the Samurai himself**, in white and silver (the first
+  model read as a girl). It is kept for an instructor, and the Elder Treant's
+  model for an enemy.
+- **Mage sounds:** Fire Bolt is a soft roar with a shimmer of magic (it used to
+  tick like clockwork), and the Ley Bolt rings like glass. Meteor, and the Ley
+  Mage's Cataclysm and Annihilation, roar down and land with a ground-shaking
+  boom.
+- **Skills that had no animation or effect** now have both: the Ley Ascendant's
+  Ley Fracture (the ground splitting along violet lines), the Spirit of the
+  Grove's Strangling Roots and the Ghost Captain's Fire All Cannons.
+- **The Ley Mage walks naturally:** her walk, run and idles were set wide (the
+  Ley Ascendant's most of all), and she holds her staff lower, so it no longer
+  passes through her leg as she lifts it.
+
 ### Choosing a subclass is a step of the story; melee swings land on time (1.31.2)
 
 - **A Path of Your Own** (main story, level 20): Elder Wren sends you to your

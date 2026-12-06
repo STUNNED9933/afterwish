@@ -5095,8 +5095,9 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
       const shots = [];
       for (let i = 0; i < 120; i++) { w.events.length = 0; w.step(CONFIG.TICK); for (const ev of w.events) if (ev.type === 'turretShot') shots.push(Math.hypot(ev.tx - boss.x, ev.tz - boss.z) < 1 ? 'boss' : 'other'); }
       check('...they shoot on their own, the boss first', hurt(boss) > b0 && shots.length > 4 && shots.every((k) => k === 'boss'), `${shots.length} ${shots.filter((k) => k !== 'boss').length}`);
+      const at0 = w.turrets.map((t) => [t.x, t.z]);
       p.x += 10; p.px = p.x; stepFor(w, 3);
-      check('...and keep near her as she moves', w.turrets.every((t) => Math.hypot(t.x - p.x, t.z - p.z) < 4));
+      check('...and stay rooted where she planted them as she moves (1.31.3)', w.turrets.every((t, i) => t.x === at0[i][0] && t.z === at0[i][1]));
       const t0 = w.turrets[0];
       w.hurtTurret(t0, 1e12, null);
       check('...enemies\' blows can banish one', w.turrets.length === 3 && t0.dead);

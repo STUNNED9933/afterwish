@@ -64,7 +64,8 @@ with sync_playwright() as pw:
         name = '/'.join([x for x in (cls, spec, 'form' if form else None) if x])
         if ONLY and ONLY not in name: continue
         where[0] = name
-        pg.evaluate(SETUP, [cls, spec, form]); pg.wait_for_timeout(700)
+        fresh = pg.evaluate("(c) => game.world.cls !== c || game.mode !== 'play'", cls)
+        pg.evaluate(SETUP, [cls, spec, form]); pg.wait_for_timeout(3500 if fresh else 700)  # (a new class arrives behind a loading picture)
         got = pg.evaluate(READY, [cls, spec, form]); pg.wait_for_timeout(600)
         if (got['spec'] or None) != spec: finding('bad', f'could not become a {spec} (the game has {got["spec"]})'); continue
         if form and got['form'] != spec: finding('bad', f'could not take the {spec} form'); continue

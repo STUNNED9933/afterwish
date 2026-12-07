@@ -407,6 +407,52 @@ export function skillFx(r, ev, world, an, fx) {
       V.ring({ x, z, r0: 0.5, r1: ev.radius || 4.5, color: 0xb8a8ff, dur: 0.6, thick: 0.14 });
       V.emit({ x, y: 0.3, z, n: 24, frame: F.STAR, color: 0xe0d8ff, color2: 0x7a5aff, size: 0.3, life: 1, speed: 3, up: 2, spread: (ev.radius || 4.5) * 0.6 });
       return true;
+    // (1.31.4) the casts that had no effect of their own (found by test/contract/presentation.test.mjs)
+    case 'shot': {
+      // Flintlock Shot: a flash at the muzzle, sparks down the barrel's line, a puff of powder smoke
+      swing(0.18);
+      const at = casterAt(r, ev), d = ev.dir || 0, mx = at.x + Math.cos(d) * 0.9, mz = at.z + Math.sin(d) * 0.9;
+      V.emit({ x: mx, y: 1.3, z: mz, n: 1, frame: F.GLOW, color: 0xffe0a0, size: 2.4, life: 0.09, always: true });
+      V.emit({ x: mx, y: 1.3, z: mz, n: 12, frame: F.SPARK, color: 0xffd080, color2: 0xff6a20, size: 0.25, life: 0.2, speed: 10, dir: d, cone: 0.35, stretch: 3, drag: 4 });
+      V.emit({ x: mx, y: 1.35, z: mz, n: 5, frame: F.SMOKE, smoke: true, color: 0x9a9aa2, alpha: 0.5, size: 0.5, size1: 1.4, life: 0.7, speed: 1.2, up: 0.8 });
+      shake(0.08);
+      return true;
+    }
+    case 'fan': {
+      swing(0.2);
+      const at = casterAt(r, ev), d = ev.dir || 0, n = Math.max(1, ev.count || 5), sp = ev.spread || 0.6;
+      const spec = ev.ally ? (r.allyViews.get(ev.hero) || {}).spec : r.heroSpec;
+      if (spec === 'grovekeeper') {
+        // Thorn Volley: thorns and leaves torn loose in a fan, a green breath of wind behind them
+        V.emit({ x: at.x, y: 1.3, z: at.z, n: 22, frame: F.LEAF, color: 0xc8ffa0, color2: 0x3a6a20, size: 0.4, life: 0.6, speed: 9, dir: d, cone: sp * 0.6, up: 1.5, grav: 3, spin: 6, drag: 2 });
+        V.emit({ x: at.x + Math.cos(d) * 0.8, y: 1.3, z: at.z + Math.sin(d) * 0.8, n: 10, frame: F.SPARK, color: 0xe0ffc8, color2: 0x3a9a4a, size: 0.3, life: 0.25, speed: 12, dir: d, cone: sp * 0.5, stretch: 3, drag: 3 });
+        V.ring({ x: at.x, z: at.z, r0: 0.4, r1: 2.2, color: 0x9ad870, dur: 0.3 });
+      } else {
+        // Fan the Hammer: one flash for each shot, fanned across the spread, and the smoke of all of them
+        for (let i = 0; i < n; i++) {
+          const a = d + (n > 1 ? i / (n - 1) - 0.5 : 0) * sp;
+          V.later(i * 0.03, () => {
+            const mx = at.x + Math.cos(a) * 0.9, mz = at.z + Math.sin(a) * 0.9;
+            V.emit({ x: mx, y: 1.3, z: mz, n: 1, frame: F.GLOW, color: 0xffe0a0, size: 1.8, life: 0.07, always: true });
+            V.emit({ x: mx, y: 1.3, z: mz, n: 5, frame: F.SPARK, color: 0xffd080, color2: 0xff6a20, size: 0.22, life: 0.18, speed: 10, dir: a, cone: 0.25, stretch: 3, drag: 4 });
+          });
+        }
+        V.emit({ x: at.x + Math.cos(d) * 0.9, y: 1.4, z: at.z + Math.sin(d) * 0.9, n: 8, frame: F.SMOKE, smoke: true, color: 0x9a9aa2, alpha: 0.5, size: 0.6, size1: 1.6, life: 0.8, speed: 1.5, up: 0.8 });
+        shake(0.12);
+      }
+      return true;
+    }
+    case 'blink': {
+      // Ley Step: she folds out of one place and into another: runes where she left and where she lands, a thread between
+      const ex = ev.ex == null ? x : ev.ex, ez = ev.ez == null ? z : ev.ez, L = Math.hypot(ex - x, ez - z) || 1, dir = Math.atan2(ez - z, ex - x);
+      V.ring({ x, z, r0: 1.4, r1: 0.2, color: c2, dur: 0.25 });
+      V.emit({ x, y: 1.1, z, n: 12, frame: F.RUNE, color: c1, color2: c2, size: 0.4, life: 0.5, speed: 1.5, up: 1.5, spin: 3 });
+      for (let i = 0; i < L * 3; i++) { const k = i / (L * 3); V.emit({ x: x + (ex - x) * k + rnd(0.2), y: 0.6 + Math.random(), z: z + (ez - z) * k + rnd(0.2), n: 1, frame: F.WISP, color: c1, color2: c2, size: 0.35, life: 0.35, speed: 0.4, vx: Math.cos(dir) * 5, vz: Math.sin(dir) * 5, drag: 4 }); }
+      V.ring({ x: ex, z: ez, r0: 0.3, r1: 2.2, color: c1, dur: 0.35 });
+      V.emit({ x: ex, y: 1, z: ez, n: 16, frame: F.STAR, color: c1, color2: c2, size: 0.3, life: 0.4, speed: 6, up: 2, drag: 4 });
+      r.afterimage && r.afterimage(x, z, dir);
+      return true;
+    }
     case 'grapple': {
       swing(0.15, 'cone');
       const len = Math.hypot(ev.ex - x, ev.ez - z), a = Math.atan2(ev.ez - z, ev.ex - x);
@@ -703,6 +749,40 @@ export function skillEvent(r, ev, world) {
   switch (ev.type) {
     case 'jobFx':
       jobFx(r, ev);
+      return true;
+    // (1.31.4) combat events that had no sight of their own (found by test/contract/presentation.test.mjs)
+    case 'shotHit': {
+      // a shot spent on its last mark: a small burst where it struck
+      const [c1, c2] = hueOf(r, ev);
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 8, frame: F.SPARK, color: c1, color2: c2, size: 0.25, life: 0.22, speed: 6, up: 1.5, stretch: 2, drag: 4 });
+      return true;
+    }
+    case 'shotTurn': {
+      // a thrown blade turning for home: a glint at the turn
+      const [c1] = hueOf(r, ev);
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 1, frame: F.STAR, color: c1, size: 1.2, life: 0.2, always: true });
+      V.ring({ x: ev.x, z: ev.z, r0: 0.2, r1: 1.2, color: c1, dur: 0.2 });
+      return true;
+    }
+    case 'empowerSpent': {
+      // the Umbral's gathered strength let go into this blow
+      const [c1, c2] = hueOf(r, ev);
+      V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 14, frame: F.SPARK, color: c1, color2: c2, size: 0.3, life: 0.3, speed: 7, up: 2, stretch: 3, drag: 4 });
+      V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: 1.8, color: c2, dur: 0.25 });
+      return true;
+    }
+    case 'rush':
+    case 'slipstream': {
+      // quickened after a dash: wind streaming off the hero for a moment
+      const at = casterAt(r, ev), [c1] = hueOf(r, ev);
+      V.emit({ x: at.x, y: 1, z: at.z, n: 12, frame: F.WISP, color: c1, size: 0.5, life: 0.5, speed: 3, up: 1.5, drag: 2 });
+      V.ring({ x: at.x, z: at.z, r0: 0.4, r1: 1.8, color: c1, dur: 0.3 });
+      return true;
+    }
+    case 'wardUp':
+      // the Arcane Ward whole again: a soft ring closing round her
+      V.ring({ x: ev.x, z: ev.z, r0: 1.8, r1: 0.7, color: 0xbfe6ff, dur: 0.4 });
+      V.emit({ x: ev.x, y: 1, z: ev.z, n: 6, frame: F.RUNE, color: 0xbfe6ff, color2: 0x5a8aff, size: 0.3, life: 0.5, speed: 0.8, up: 1.2 });
       return true;
     // (1.31) the new subclasses' running effects
     case 'turretShot': {

@@ -6551,7 +6551,27 @@ function start(hot = {}) {
         hintOnce('dodge', `Dodging an attack with ${world.kit.e.name} gives you ${world.kit.e.name} back almost at once.`, 5);
         break;
       case 'dodge':
+      case 'dodged': // (1.31.4) the incarnate god rolling through a blow says so too
         hud.float(renderer, ev.x, 2.8, ev.z, 'Dodged', 'word');
+        break;
+      // (1.31.4) things that happened without a word (found by test/contract/presentation.test.mjs)
+      case 'respawn':
+        hud.feedText(`You wake in ${world.map ? world.map.name : 'town'}.`);
+        break;
+      case 'skillPoint':
+        if (!ev.ally) { sfx.rankUp(); hud.feedText(`A skill point earned (${ev.have} to spend).`); }
+        break;
+      case 'wishBanked':
+        if (!ev.ally) hud.feedText(`Your Wish is at its cap: a level banked for later (${ev.levels} waiting).`);
+        break;
+      case 'petNamed':
+        if (!ev.ally) { sfx.ui(); hud.feedText(ev.name ? `Your companion answers to ${ev.name} now.` : 'Your companion has no name again.'); }
+        break;
+      case 'recalled':
+        if (!ev.ally) { sfx.pickup(ev.rarity); gearToast(`Recalled ${ev.name}`, RARITIES[ev.rarity] && RARITIES[ev.rarity].color); }
+        break;
+      case 'unequip':
+        if (!ev.ally) { sfx.ui(); gearToast(`Stowed ${itemName(ev.item)}`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color); }
         break;
       case 'cdReset':
         hud.flashSlot(ev.slot);

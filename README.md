@@ -168,7 +168,8 @@ skills, enemies and maps are covered the day they are added, with no new test wr
 - **Every skill does something** (`test/contract/kits.test.mjs`). Each class, subclass and form presses each of its
   skills (and each skill it can borrow) at an enemy standing still, twice over in identical worlds: once casting,
   once not. The skill must not throw, must leave no broken number, must be taken (cooldown or event), must do
-  something a player could notice, and must hurt if its numbers promise damage. 145 skills today.
+  something a player could notice, must hurt if its numbers promise damage, and (if it is not an attack) must
+  never spend its cooldown on nothing. 145 skills today.
 - **Bots that press things at random** (`test/contract/soak.test.mjs`). A player bot fights on every one of the 41
   maps, and a vandal sends every command a connected player may send with nonsense in it. Nothing may throw, leave
   a broken number, or pile up without end. A failure names its seed, and `test/contract/replay.mjs` plays it again
@@ -190,12 +191,20 @@ What they found, fixed here:
   and counted (`cmdFailed`); alone, a failure still surfaces at once.
 - **The Loom's auto-weave setting** could be left as no number by a bad value; it switches off instead.
 
-What they found, still open (in `known.json`):
+What they found in the skills themselves, also fixed here:
 
-- Thorn Volley, Fan the Hammer, Flintlock Shot and Ley Step have no cast effect of their own.
-- Seventeen kinds of event are raised with nothing in the client using them (among them `shotHit`, `respawn`,
-  `dodged`, `skillPoint`): each either needs a sight or sound, or a note saying why not.
-- Spirit Song and Spring Rain spend their cooldown for nothing when no spirit is planted.
+- **Spirit Song and Spring Rain are never a wasted press.** With no spirit planted they spent their whole cooldown
+  on nothing, and in the Grovekeeper's form (where she cannot plant) Spring Rain was a dead key. Now, with none
+  standing, one takes root beside her first, and the song quickens it. The check has a rule for this from now on:
+  a skill that is not an attack either does something or keeps its cooldown.
+- **Four skills had no cast effect of their own, and now do:** Flintlock Shot (a muzzle flash, sparks and powder
+  smoke), Fan the Hammer (a flash for every shot across the fan), Thorn Volley (thorns and leaves torn loose in a
+  fan) and Ley Step (runes where she leaves and lands, a thread between).
+- **Twelve things happened without a sight, a sound or a word, and now have one:** a shot's last hit and a thrown
+  blade's turn (a burst, a glint), the Umbral's stored strength being spent, the quickening after a dash
+  (Rush, Slipstream), the Arcane Ward coming back, the incarnate god's dodge ("Dodged"), waking in town after a
+  fall, a skill point earned from shards, a Wish level banked at the cap, a companion named, a piece Recalled, an
+  Eternal stowed. Five more are listed in `known.json` with the reason they need none.
 
 ### Planted spirits, a Sword Saint who is the Samurai, and the mage sounds and steps (1.31.3)
 

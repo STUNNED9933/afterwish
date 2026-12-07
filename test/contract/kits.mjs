@@ -96,6 +96,14 @@ export function effect(build, skill, { pre = [], preForm = [] } = {}) {
   return best;
 }
 
+/** The same press with no enemy anywhere near and nothing set up: was the cooldown spent, and on anything? */
+export function alone(build, skill) {
+  const a = trySkill(build, skill, { cast: true, dist: 70 }), b = trySkill(build, skill, { cast: false, dist: 70 });
+  const ev = Object.keys(a.events).filter((k) => (a.events[k] || 0) > (b.events[k] || 0));
+  const state = (a.shapes || []).flatMap((sa, i) => (b.shapes && b.shapes[i] ? differs(sa, b.shapes[i]) : []));
+  return { spent: a.cd > 0, noticed: a.moved - b.moved > 0.5 || (a.form && !b.form) || state.length > 0 || ev.some((e) => e !== 'cast'), err: a.err };
+}
+
 export const label = (build, skill) => `${build.name}:${skill.slot}${skill.from ? '<' + skill.from : ''}`;
 
 if (process.argv[1] && process.argv[1].endsWith('kits.mjs')) {

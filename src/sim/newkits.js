@@ -86,7 +86,7 @@ export const NEW_SPECS = {
         desc: `Plant a Sylvan Spirit by your cursor (10 m). It takes root there and shoots on its own, bosses first, until it is banished. Up to ${TURRET.max} at once.` },
       w: { key: 'W', name: 'Spirit Song', type: 'overclock', icon: 'spirit_song', unlock: 2, cd: 12, duration: 6, repair: 0.3,
         dmg: () => 0,
-        desc: 'Sing to your spirits: they shoot twice as fast for 6 seconds, and each is mended for 30% of its health.' },
+        desc: 'Sing to your spirits: they shoot twice as fast for 6 seconds, and each is mended for 30% of its health. With none planted, one takes root beside you first.' },
       e: { key: 'E', name: 'Leaf on the Wind', type: 'dash', icon: 'leaf_wind', unlock: 3, cd: 8, range: 8, minRange: 3, duration: 0.2, turretBuff: { dur: 6, dmg: 0.5, as: 0.3 },
         dmg: () => 0,
         desc: 'Bound 8 m toward your cursor on a gust of leaves. For 6 seconds your spirits deal 50% more and you attack 30% faster.' },
@@ -197,7 +197,7 @@ export const NEW_FORMS = {
         desc: 'Six great thorns toward your cursor, each turning onto a different enemy near it.' },
       w: { key: 'W', name: 'Spring Rain', type: 'overclock', icon: 'spring_rain', unlock: 2, cd: 8, duration: 6, repair: 0.5,
         dmg: () => 0,
-        desc: 'Rain on the grove: your spirits shoot twice as fast for 6 seconds and are mended for half their health.' },
+        desc: 'Rain on the grove: your spirits shoot twice as fast for 6 seconds and are mended for half their health. With none planted, one takes root beside you first.' },
       e: { key: 'E', name: 'Root Stride', type: 'dash', icon: 'root_stride', unlock: 3, cd: 4, range: 9, minRange: 3, duration: 0.25,
         dmg: () => 0,
         desc: 'Stride 9 m toward your cursor, roots tearing up behind you.' },
@@ -440,6 +440,14 @@ export const kitMethods = {
       case 'overclock': {
         p.castLock = 0.1;
         const dur = def.duration + (m.wDuration || 0);
+        // (1.31.4) never a wasted song: with no spirit standing, one takes root beside her first (it used to spend
+        // its whole cooldown on nothing, and in her form, where she cannot plant, it was a dead key)
+        if (!this.turrets.some((t) => t.pid === this.cur.pid)) {
+          const fa = p.facing || 0;
+          const at = this.clampToArena(p.x + dCos(fa) * 1.6, p.z + dSin(fa) * 1.6, 0.5);
+          this.placeTurret(at.x, at.z);
+          this.emit('cast', { slot, fx: 'turret', x: at.x, z: at.z, noMove: true });
+        }
         for (const t of this.turrets) {
           if (t.pid !== this.cur.pid) continue;
           t.fast = dur;

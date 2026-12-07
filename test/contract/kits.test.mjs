@@ -4,11 +4,12 @@
 //   2. the press is taken: it goes on cooldown, or says so with an event
 //   3. something a player could notice follows: damage, movement, a form, a status, a buff, a thing placed
 //   4. a skill whose own numbers promise damage hurts a target standing in reach
+//   5. a skill that is not an attack is never a wasted press (cooldown spent on nothing)
 // A skill that is meant to break one of these is listed in known.json with the reason ("allow"), and one that works
 // on what another skill makes names that skill ("pre": cast first, in both worlds; "preForm": cast before she takes her form).
 import { readFileSync } from 'node:fs';
 import { builds } from './harness.mjs';
-import { skillsOf, effect, label } from './kits.mjs';
+import { skillsOf, effect, alone, label } from './kits.mjs';
 
 const known = JSON.parse(readFileSync(new URL('./known.json', import.meta.url), 'utf8')).kits || {};
 let pass = 0, fail = 0, skipped = 0; const used = new Set();
@@ -28,6 +29,9 @@ for (const b of builds()) for (const s of skillsOf(b)) {
     if (!taken) bad(id, { code: 'ignored', name, text: 'the press did nothing at all (no cooldown, no event, no change)' });
     const noticed = r.dmgGain > 0 || r.movedGain > 0.5 || r.formChanged || r.statusGain || r.stateChanged.length > 0 || r.newEvents.some((e) => e !== 'cast');
     if (taken && !noticed) bad(id, { code: 'empty', name, text: 'it was cast, but nothing a player could notice followed (no damage, movement, form, status, buff or thing placed)' });
+    // 5. a skill that is not an attack (it promises no damage) is never a wasted press: with no enemy near and
+    //    nothing set up, it either does something or keeps its cooldown (an attack swung at empty air is the player's miss)
+    if (!(r.promised > 0)) { const w = alone(b, s); if (w.spent && !w.noticed) bad(id, { code: 'wasted', name, text: 'with no enemy near and nothing set up, it spends its cooldown and nothing a player could notice happens' }); }
     if (r.promised > 0 && !(r.dmgGain > 0)) bad(id, { code: 'nodamage', name, text: `its numbers promise ${Math.round(r.promised)} damage, but a target in reach (2.5 m and 8 m) took none` });
   }
   if (fail === before) pass++;

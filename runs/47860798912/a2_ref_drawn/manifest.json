@@ -1,0 +1,29 @@
+{
+  "id": "a2_ref_drawn",
+  "prompt": "Redraw this exact character, in exactly the same pose, position and size in the frame, as hand-drawn 2D action-game sprite art: bold clean dark ink outlines, flat cel shading with two or three tones per colour, vivid saturated colours, a strong readable silhouette, sharp anime face with clear eyes, crisp hard-edged highlights on hair, boots and blades. Keep her white bobbed hair with the blue hair clips, the teal and navy outfit with its cross straps, the long navy boots, and both daggers in her hands. Full body from head to feet. Keep the plain flat mid-grey background, with no floor, no shadow, no text and nothing else in the picture. It must look drawn by hand, not like a 3D render.",
+  "creditsBefore": 1100,
+  "steps": {
+    "image": {
+      "task": "13bea605-e624-41ce-9ac7-0b16d5d37afc",
+      "result": {
+        "task_id": "13bea605-e624-41ce-9ac7-0b16d5d37afc",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 20,
+        "output_dir": "out/models/a2_ref_drawn/image/tripo-out/tools-models-concepts-a2-ref3d-13bea605",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_ref_drawn/image/tripo-out/tools-models-concepts-a2-ref3d-13bea605/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1080,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/tools-models-concepts-a2-ref3d-13bea605/generated_image.png",
+    "image/tripo-out/tools-models-concepts-a2-ref3d-13bea605/preview.png",
+    "image/tripo-out/tools-models-concepts-a2-ref3d-13bea605/task.json"
+  ]
+}

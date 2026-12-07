@@ -1,0 +1,20 @@
+{
+  "task_id": "13bea605-e624-41ce-9ac7-0b16d5d37afc",
+  "type": "image_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "Redraw this exact character, in exactly the same pose, position and size in the frame, as hand-drawn 2D action-game sprite art: bold clean dark ink outlines, flat cel shading with two or three tones per colour, vivid saturated colours, a strong readable silhouette, sharp anime face with clear eyes, crisp hard-edged highlights on hair, boots and blades. Keep her white bobbed hair with the blue hair clips, the teal and navy outfit with its cross straps, the long navy boots, and both daggers in her hands. Full body from head to feet. Keep the plain flat mid-grey background, with no floor, no shadow, no text and nothing else in the picture. It must look drawn by hand, not like a 3D render.",
+    "quality": "high",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 20,
+  "created_at": "2026-12-07T15:59:48.650846Z",
+  "completed_at": "2026-12-07T16:01:14.100151Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

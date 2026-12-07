@@ -2214,6 +2214,31 @@
         "quality": "medium"
       },
       "prompt": "A dungeon room: the overgrown courtyard of a ruined forest temple at dusk, cracked mossy stone tiles for the floor, broken pillars and a carved archway at the back, roots and glowing blue mushrooms, dark trees beyond. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes, warm light. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no text, no user interface. An original place."
+    },
+    "a2_frames_a_gpt": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "inputs": [
+        "tools/models/concepts/a2_rogue_side.png",
+        "tools/models/concepts/a2_guide_a.png"
+      ],
+      "prompt": "image[1] shows the character. image[2] is a sheet of 8 rough animation key poses of her, made with a cut-out puppet, in a grid of 4 across and 2 down. Redraw the whole sheet as a finished hand-drawn 2D action game sprite sheet: the same character as image[1] in every cell, with the same outfit, colours, hair and two short daggers; keep each cell's pose, facing (to the right), size and place in its cell exactly, so the frames line up when played; fix the puppet's stiff joints so every body reads as natural, athletic and dynamic; clean dark outlines, crisp cel shading with one shadow tone, detailed like a high-quality 2D fighting game sprite. Plain white background, no ground shadows, no effects, no text, no grid lines.",
+      "params": {
+        "size": "1536x1024",
+        "quality": "high"
+      }
+    },
+    "a2_frames_a_gem": {
+      "kind": "image",
+      "imageModel": "banana_pro",
+      "inputs": [
+        "tools/models/concepts/a2_rogue_side.png",
+        "tools/models/concepts/a2_guide_a.png"
+      ],
+      "prompt": "image[1] shows the character. image[2] is a sheet of 8 rough animation key poses of her, made with a cut-out puppet, in a grid of 4 across and 2 down. Redraw the whole sheet as a finished hand-drawn 2D action game sprite sheet: the same character as image[1] in every cell, with the same outfit, colours, hair and two short daggers; keep each cell's pose, facing (to the right), size and place in its cell exactly, so the frames line up when played; fix the puppet's stiff joints so every body reads as natural, athletic and dynamic; clean dark outlines, crisp cel shading with one shadow tone, detailed like a high-quality 2D fighting game sprite. Plain white background, no ground shadows, no effects, no text, no grid lines.",
+      "params": {
+        "size": "1536x1024"
+      }
     }
   }
 }

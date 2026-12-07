@@ -2264,6 +2264,33 @@
         "quality": "high"
       },
       "prompt": "Draw a sheet of 9 animation key poses of the character in image[1], in a grid of 3 across and 3 down, for a 2D side-scrolling action game. In every cell she is the same character as image[1] (same outfit, colours, hair, and one short straight dagger in each hand), seen exactly from the side facing right, full body, at the same size, with her feet on the same ground line in every cell and nothing cut off. Fast, athletic, dynamic anime fighting-game poses with strong lines of action. Row 1, a quick slash: (1) light fighting stance as in image[1]; (2) mid-slash: a half step forward, front arm swept forward across her chest with the dagger flat and pointing ahead, back dagger held behind; (3) follow-through: front arm crossed low past her far hip, shoulders twisted, weight on the front foot. Row 2, a piercing lunge: (1) light fighting stance; (2) wind-up: crouched low on bent knees, front dagger drawn back beside her hip with the point forward; (3) full lunge: front knee deeply bent, back leg straight behind, front arm fully extended with the dagger point straight ahead at chest height, body leaning forward in one straight line. Row 3, a rising crescent slash: (1) deep crouch with both daggers low behind her; (2) springing upward off the ground, both daggers sweeping up in front of her in an arc, back arched; (3) at the top of the jump in the air, both arms raised high above her head after the upward slash, knees tucked. Finished hand-drawn 2D action game sprite art: clean dark outlines, crisp cel shading. Plain flat white background, no ground shadows, no motion effects, no text, no grid lines."
+    },
+    "a2_bg_crypt": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "2048x864",
+        "quality": "medium"
+      },
+      "prompt": "A dungeon room deep inside an old crypt: worn grey flagstone floor with scattered bones and dust, a back wall of carved burial niches and stone sarcophagi, iron candle stands with cold violet-blue flames, cobwebs and hanging chains, a heavy arched doorway. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no skeletons, no text, no user interface. An original place."
+    },
+    "a2_bg_crypt_boss": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "2048x864",
+        "quality": "medium"
+      },
+      "prompt": "The great hall at the heart of an old crypt: a wide cracked stone floor with a faded circular rune carved into it, a raised stone throne of bones against the back wall between tall pillars, braziers burning with violet fire, torn banners, a dark vaulted ceiling. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no skeletons, no text, no user interface. An original place."
+    },
+    "a2_bg_town": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "2048x864",
+        "quality": "medium"
+      },
+      "prompt": "The main street of a small lamp-lit town at dusk: cobblestone street, half-timbered shops with warm lit windows, a potion seller's stall with coloured bottles, a notice board, hanging paper lanterns strung across the street, a stone gate at one end leading toward a dark hill. Cosy and welcoming. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no skeletons, no text, no user interface. An original place."
     }
   }
 }

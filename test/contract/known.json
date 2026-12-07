@@ -1,0 +1,43 @@
+{
+  "kits": {
+    "archer/grovekeeper:w": {
+      "pre": [
+        "q"
+      ],
+      "why": "Spirit Song quickens planted spirits, so one is planted first. With none planted the cast is spent for nothing (a design question, raised with Ko Ko on 8 Dec 2026)."
+    },
+    "archer/grovekeeper/form:w": {
+      "preForm": [
+        "q"
+      ],
+      "why": "Spring Rain works on the spirits she planted before taking her form (the form has no way to plant more)."
+    }
+  },
+  "effects": {
+    "fan": "OPEN: Thorn Volley (Grovekeeper's form) and Fan the Hammer (Corsair's form) loose their shots with no cast effect of their own. Found 8 Dec 2026.",
+    "shot": "OPEN: Flintlock Shot (Corsair Q) has no cast effect (no muzzle flash or smoke). Found 8 Dec 2026.",
+    "blink": "OPEN: Ley Step (Ley Mage E) moves her with no effect at either end. Found 8 Dec 2026.",
+    "fireclones": "Ember Clones (borrowed): the cast itself draws nothing; the clones and their strikes are drawn from their own events (cloneStrike, burst).",
+    "rimehalo": "Rime Halo (borrowed): the cast itself draws nothing; the halo is drawn from its own event (iceGuard)."
+  },
+  "silentEvents": {
+    "dodged": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "empowerSpent": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "looksSet": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "nightmareDown": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "petNamed": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "recalled": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "reckonStack": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "respawn": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "rush": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "shotHit": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "shotTurn": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "skillPoint": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "slipstream": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "streamEnd": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "unequip": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "wardUp": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "wishBanked": "not looked at yet: nothing in the client uses it (found 8 Dec 2026). Either give it a sight or a sound, or say here why it needs none.",
+    "cmdFailed": "for the server's log and bug reports: a command that threw in a shared world (1.31.4). Players need not see it."
+  }
+}

@@ -160,6 +160,43 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Checks that find the bugs first (1.31.4)
+
+Nothing you can see changes in this version. It adds three checks that run on every update, built so that new
+skills, enemies and maps are covered the day they are added, with no new test written for them.
+
+- **Every skill does something** (`test/contract/kits.test.mjs`). Each class, subclass and form presses each of its
+  skills (and each skill it can borrow) at an enemy standing still, twice over in identical worlds: once casting,
+  once not. The skill must not throw, must leave no broken number, must be taken (cooldown or event), must do
+  something a player could notice, and must hurt if its numbers promise damage. 145 skills today.
+- **Bots that press things at random** (`test/contract/soak.test.mjs`). A player bot fights on every one of the 41
+  maps, and a vandal sends every command a connected player may send with nonsense in it. Nothing may throw, leave
+  a broken number, or pile up without end. A failure names its seed, and `test/contract/replay.mjs` plays it again
+  to the tick it broke.
+- **What the simulation does, the player can see** (`test/contract/presentation.test.mjs`). Every effect a cast
+  names is drawn, every kind of event is used by the client, every enemy has a model, every model its file, every
+  skill its icon. What is known to be missing is listed in `test/contract/known.json` with the reason.
+- **Every skill in a real browser** (`tools/playtest/skills.py`, in the nightly playtest). The built game, renderer,
+  effects and sound running, presses all 110 skills and flags any error raised while one is drawn.
+
+What they found, fixed here:
+
+- **A connected player could break a world with one malformed command.** A walk with no destination, or a number
+  that wasn't one, left the hero at no position at all; nonsense in a price left gold or scrap as no number; and a
+  slot named `__proto__` let a command write onto every object in the server program at once. Commands now pass a
+  door first (`src/sim/cmdguard.js`): broken numbers, words that name parts of the language, fields of the wrong
+  kind and oversized things are turned away, counted, and the first few logged.
+- **In a shared world, one hero's command that throws no longer stops the step for everyone in it.** It is dropped
+  and counted (`cmdFailed`); alone, a failure still surfaces at once.
+- **The Loom's auto-weave setting** could be left as no number by a bad value; it switches off instead.
+
+What they found, still open (in `known.json`):
+
+- Thorn Volley, Fan the Hammer, Flintlock Shot and Ley Step have no cast effect of their own.
+- Seventeen kinds of event are raised with nothing in the client using them (among them `shotHit`, `respawn`,
+  `dodged`, `skillPoint`): each either needs a sight or sound, or a note saying why not.
+- Spirit Song and Spring Rain spend their cooldown for nothing when no spirit is planted.
+
 ### Planted spirits, a Sword Saint who is the Samurai, and the mage sounds and steps (1.31.3)
 
 - **The Grovekeeper's Sylvan Spirits take root where you plant them**, little
@@ -5262,7 +5299,12 @@ npm install       # once
 npm run build     # rebuild dist/ after editing anything in src/
 npm run watch     # or: rebuild automatically on every save
 npm test          # bots play the game with no graphics and check the rules
+npm run check     # only the three contract checks (about half a minute; part of npm test)
 ```
+
+When a bug gets past the checks, the first step is a check that would have caught it (a line in
+`test/contract`, or a case in `test/sim.test.mjs`), then the fix. A gap that is accepted for now goes in
+`test/contract/known.json` with its reason, and the check says when it can come off the list.
 
 Where things are:
 
@@ -5294,6 +5336,13 @@ src/
 test/
   sim.test.mjs      headless bot playtest
   balance.mjs       report: a bot farms every map at the right level
+  contract/         checks that cover new content by themselves (1.31.4)
+    kits.test.mjs           every skill of every class, subclass and form does something
+    soak.test.mjs           random-input bots on every map; the door every command passes
+    presentation.test.mjs   every effect, event, model and icon has its client side
+    known.json              gaps accepted for now, each with its reason
+    kits.mjs, replay.mjs    look at one skill, or replay one soak seed:  node test/contract/kits.mjs corsair
+tools/playtest/     browser bots (nightly): every menu (main_menus.py), every skill (skills.py)
 ```
 
 Easy first edits:

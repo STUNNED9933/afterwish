@@ -37,6 +37,7 @@ import { CLASSES } from './classes.js';
 import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS } from './maps.js';
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
+import { cleanCommand } from './cmdguard.js';
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
@@ -595,6 +596,13 @@ export class World {
 
   /** Queue a command. It is applied at the start of the next step. */
   command(cmd) {
+    if (!cleanCommand(cmd)) {
+      // (1.31.4) nothing broken, oversized or aimed at the language itself gets in (sim/cmdguard.js); counted, and
+      // the first few said aloud, so a real button whose command is turned away shows up instead of doing nothing
+      this.cmdRefused = (this.cmdRefused || 0) + 1;
+      if (this.cmdRefused <= 5 && typeof console !== 'undefined') console.warn('command refused at the door:', cmd && typeof cmd.type === 'string' ? cmd.type.slice(0, 40) : typeof cmd);
+      return;
+    }
     if (this.trial) {
       // Weekly Echo: positions to the centimetre, so a recorded run stays small and replays exactly.
       if (typeof cmd.x === 'number') cmd = Object.assign({}, cmd, { x: Math.round(cmd.x * 100) / 100 });
@@ -1208,7 +1216,11 @@ export class World {
       }
       this.use(h);
       const wasDodging = !!(h.player.dash || h.player.leap);
-      this.applyCommands(mine);
+      // (1.31.4) in a shared world one hero's command that goes wrong is dropped and noted; it must not stop the step
+      // for everyone else in it (alone, a failure still surfaces at once, as the checks want)
+      for (const c of mine) {
+        try { this.applyCommands([c]); } catch (err) { this.commandFailed(c, err); }
+      }
       // (1.9.23) a roll or a leap pressed on their screen while hits were already flying at them: the hits
       // that landed (here) after that moment, and within the roll, are dodged, as they were on their screen
       if (!wasDodging && (this.player.dash || this.player.leap) && h.lateHits && h.lateHits.length) {
@@ -1218,6 +1230,14 @@ export class World {
       this.tagOwned();
     }
     this.use(lead);
+  }
+
+  /** A command that threw (shared worlds only): counted, told to whoever is listening, and the world goes on. */
+  commandFailed(c, err) {
+    this.cmdFailures = (this.cmdFailures || 0) + 1;
+    const msg = String((err && err.message) || err).slice(0, 200);
+    this.emit('cmdFailed', { cmd: String(c && c.type).slice(0, 40), msg });
+    if (this.cmdFailures <= 20 && typeof console !== 'undefined') console.error(`command "${c && c.type}" failed:`, err && err.stack ? err.stack.split('\n').slice(0, 4).join(' | ') : msg);
   }
 
   applyCommands(cmds) {
@@ -9173,7 +9193,8 @@ export class World {
   /** (1.13.8) The Loom's auto-unravel (null: off; a rarity, 0 to 5) and its Never-unravel rarities. */
   loomAuto(at, keep) {
     const p = this.player;
-    p.loomAutoAt = at == null || at === '' ? null : Math.max(0, Math.min(5, Math.floor(Number(at))));
+    const n = Math.floor(Number(at)); // (1.31.4: anything that isn't a number switches it off, instead of leaving NaN behind)
+    p.loomAutoAt = at == null || at === '' || !Number.isFinite(n) ? null : Math.max(0, Math.min(5, n));
     if (Array.isArray(keep)) p.loomKeep = [...new Set(keep.map((r) => Math.floor(Number(r))).filter((r) => r >= 0 && r <= 7))];
   }
   loomUnweave(id) {

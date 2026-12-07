@@ -112,6 +112,10 @@ with sync_playwright() as pw:
             check_text(nm); snap(f'win_{nm}')
             pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
             if ev('() => game.mode') != 'play': finding('overlay', 'bad', f'{nm} would not close with Esc', key=('wclose', nm)); ev("() => game.panel('play')")
+    # (1.31.4) nothing the game's own buttons sent may have been turned away at the door (sim/cmdguard.js)
+    r = ev("() => ({ refused: game.world.cmdRefused || 0, failed: game.world.cmdFailures || 0 })")
+    where[0] = 'the whole run'
+    if r['refused'] or r['failed']: finding('command', 'bad', f"{r['refused']} command(s) from the game's own screens were refused and {r['failed']} failed", shot=False)
     b.close()
 rank = {'bad': 0, 'warn': 1, 'info': 2}
 findings.sort(key=lambda f: rank[f['level']])

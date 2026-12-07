@@ -1,0 +1,20 @@
+{
+  "task_id": "cf6b2510-123b-4fb8-b713-f19bfd28e2dc",
+  "type": "image_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "image[1] shows the character. image[2] is a sheet of 8 rough animation key poses of her, made with a cut-out puppet, in a grid of 4 across and 2 down. Redraw the whole sheet as a finished hand-drawn 2D action game sprite sheet: the same character as image[1] in every cell, with the same outfit, colours, hair and two short daggers; keep each cell's pose, facing (to the right), size and place in its cell exactly, so the frames line up when played; fix the puppet's stiff joints so every body reads as natural, athletic and dynamic; clean dark outlines, crisp cel shading with one shadow tone, detailed like a high-quality 2D fighting game sprite. Plain white background, no ground shadows, no effects, no text, no grid lines.",
+    "quality": "high",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 25,
+  "created_at": "2026-12-07T01:02:10.316075Z",
+  "completed_at": "2026-12-07T01:03:23.183258Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

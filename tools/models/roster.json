@@ -2309,6 +2309,18 @@
         "quality": "medium"
       },
       "prompt": "A kindly old swordsman who trains young adventurers: grey beard, weathered face with a warm smile, a worn blue coat over light armour, a long sword sheathed at his hip, leaning on a wooden practice staff. Full body from head to feet, standing still in a relaxed pose, seen from the side in three-quarter view facing left, the whole figure inside the frame with space around it. Painted in a rich oil-painting style with visible brush strokes, like a character in a 2D side-scrolling action game. On a plain flat light grey background with nothing else: no floor, no shadow, no text. An original character."
+    },
+    "a2_ref_drawn": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "inputs": [
+        "tools/models/concepts/a2_ref3d.png"
+      ],
+      "params": {
+        "size": "1024x1024",
+        "quality": "high"
+      },
+      "prompt": "Redraw this exact character, in exactly the same pose, position and size in the frame, as hand-drawn 2D action-game sprite art: bold clean dark ink outlines, flat cel shading with two or three tones per colour, vivid saturated colours, a strong readable silhouette, sharp anime face with clear eyes, crisp hard-edged highlights on hair, boots and blades. Keep her white bobbed hair with the blue hair clips, the teal and navy outfit with its cross straps, the long navy boots, and both daggers in her hands. Full body from head to feet. Keep the plain flat mid-grey background, with no floor, no shadow, no text and nothing else in the picture. It must look drawn by hand, not like a 3D render."
     }
   }
 }

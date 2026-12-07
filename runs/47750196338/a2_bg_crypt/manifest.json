@@ -1,0 +1,29 @@
+{
+  "id": "a2_bg_crypt",
+  "prompt": "A dungeon room deep inside an old crypt: worn grey flagstone floor with scattered bones and dust, a back wall of carved burial niches and stone sarcophagi, iron candle stands with cold violet-blue flames, cobwebs and hanging chains, a heavy arched doorway. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no skeletons, no text, no user interface. An original place.",
+  "creditsBefore": 1150,
+  "steps": {
+    "image": {
+      "task": "c09521fc-feac-4828-95d0-450de9166b94",
+      "result": {
+        "task_id": "c09521fc-feac-4828-95d0-450de9166b94",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/a2_bg_crypt/image/tripo-out/a-dungeon-room-deep-inside-an-ol-c09521fc",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_bg_crypt/image/tripo-out/a-dungeon-room-deep-inside-an-ol-c09521fc/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1140,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-dungeon-room-deep-inside-an-ol-c09521fc/generated_image.png",
+    "image/tripo-out/a-dungeon-room-deep-inside-an-ol-c09521fc/preview.png",
+    "image/tripo-out/a-dungeon-room-deep-inside-an-ol-c09521fc/task.json"
+  ]
+}

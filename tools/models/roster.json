@@ -2239,6 +2239,19 @@
       "params": {
         "size": "1536x1024"
       }
+    },
+    "a2_rogue_ready": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "inputs": [
+        "tools/models/concepts/a2_rogue_side.png",
+        "tools/models/concepts/a2_guide_ready.png"
+      ],
+      "params": {
+        "size": "1024x1536",
+        "quality": "high"
+      },
+      "prompt": "image[1] shows the character. image[2] shows the pose. Draw the character from image[1], full body, seen exactly from the side facing right, in a light fighting stance like image[2]: knees a little bent, feet apart, holding one short straight dagger in each hand, both blades pointing forward, every part of her body and both daggers clearly visible and not cut off. Same outfit, colours and hair as image[1]. Finished hand-drawn 2D action game sprite: clean dark outlines, crisp cel shading. Plain flat white background, no ground shadow, no effects, no text."
     }
   }
 }

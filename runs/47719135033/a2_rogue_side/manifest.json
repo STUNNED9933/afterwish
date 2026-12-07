@@ -1,0 +1,29 @@
+{
+  "id": "a2_rogue_side",
+  "prompt": "Draw the character in image[1] seen exactly from the side, facing right, full body, standing relaxed with her arms held a little away from her body and her legs a little apart so nothing overlaps, on a plain flat white background. Same art style as image[1]: anime-inspired 2D game art, crisp dark outlines, flat cel shading with one shadow tone, the same colours and outfit.",
+  "creditsBefore": 1285,
+  "steps": {
+    "image": {
+      "task": "9452d343-6bae-41a1-9ddf-82e177307468",
+      "result": {
+        "task_id": "9452d343-6bae-41a1-9ddf-82e177307468",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/a2_rogue_side/image/tripo-out/tools-models-concepts-a2-rogue-c-2-9452d343",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_rogue_side/image/tripo-out/tools-models-concepts-a2-rogue-c-2-9452d343/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1260,
+  "creditsUsed": 25,
+  "files": [
+    "image/tripo-out/tools-models-concepts-a2-rogue-c-2-9452d343/generated_image.png",
+    "image/tripo-out/tools-models-concepts-a2-rogue-c-2-9452d343/preview.png",
+    "image/tripo-out/tools-models-concepts-a2-rogue-c-2-9452d343/task.json"
+  ]
+}

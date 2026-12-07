@@ -1,0 +1,20 @@
+{
+  "task_id": "a9acea07-495c-4648-bfef-dac8244755ad",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A dungeon room: the overgrown courtyard of a ruined forest temple at dusk, cracked mossy stone tiles for the floor, broken pillars and a carved archway at the back, roots and glowing blue mushrooms, dark trees beyond. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes, warm light. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no text, no user interface. An original place.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-06T23:59:46.602672Z",
+  "completed_at": "2026-12-07T00:00:11.787486Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "a2_bg_training",
+  "prompt": "The training yard of a small mountain keep at late afternoon: worn flagstone and packed earth floor, a timber-framed stone wall at the back with weapon racks, straw targets and hanging banners, mountains and sky above the wall. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes, warm light. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no text, no user interface. An original place.",
+  "creditsBefore": 1260,
+  "steps": {
+    "image": {
+      "task": "cf2c59ba-3d45-4726-9e8c-725f417cfc43",
+      "result": {
+        "task_id": "cf2c59ba-3d45-4726-9e8c-725f417cfc43",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/a2_bg_training/image/tripo-out/the-training-yard-of-a-small-mou-cf2c59ba",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_bg_training/image/tripo-out/the-training-yard-of-a-small-mou-cf2c59ba/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1250,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/the-training-yard-of-a-small-mou-cf2c59ba/generated_image.png",
+    "image/tripo-out/the-training-yard-of-a-small-mou-cf2c59ba/preview.png",
+    "image/tripo-out/the-training-yard-of-a-small-mou-cf2c59ba/task.json"
+  ]
+}

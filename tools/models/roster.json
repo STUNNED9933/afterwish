@@ -2291,6 +2291,24 @@
         "quality": "medium"
       },
       "prompt": "The main street of a small lamp-lit town at dusk: cobblestone street, half-timbered shops with warm lit windows, a potion seller's stall with coloured bottles, a notice board, hanging paper lanterns strung across the street, a stone gate at one end leading toward a dark hill. Cosy and welcoming. A background for a 2D side-scrolling action game, painted in a rich oil-painting style with visible brush strokes. Seen from a high side angle: a wide flat walkable floor fills the lower half of the picture as a horizontal band, with the back wall and scenery in the upper half; keep the lines horizontal with only gentle perspective, no characters, no creatures, no skeletons, no text, no user interface. An original place."
+    },
+    "a2_npc_mira": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A friendly young woman who sells healing tonics in a small town: auburn hair tied back, freckles, a green dress with rolled sleeves, a leather apron with little coloured glass bottles in its pockets, holding a red bottle in one hand. Full body from head to feet, standing still in a relaxed pose, seen from the side in three-quarter view facing left, the whole figure inside the frame with space around it. Painted in a rich oil-painting style with visible brush strokes, like a character in a 2D side-scrolling action game. On a plain flat light grey background with nothing else: no floor, no shadow, no text. An original character."
+    },
+    "a2_npc_corvin": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A kindly old swordsman who trains young adventurers: grey beard, weathered face with a warm smile, a worn blue coat over light armour, a long sword sheathed at his hip, leaning on a wooden practice staff. Full body from head to feet, standing still in a relaxed pose, seen from the side in three-quarter view facing left, the whole figure inside the frame with space around it. Painted in a rich oil-painting style with visible brush strokes, like a character in a 2D side-scrolling action game. On a plain flat light grey background with nothing else: no floor, no shadow, no text. An original character."
     }
   }
 }

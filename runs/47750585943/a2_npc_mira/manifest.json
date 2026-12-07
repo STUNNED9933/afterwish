@@ -1,0 +1,29 @@
+{
+  "id": "a2_npc_mira",
+  "prompt": "A friendly young woman who sells healing tonics in a small town: auburn hair tied back, freckles, a green dress with rolled sleeves, a leather apron with little coloured glass bottles in its pockets, holding a red bottle in one hand. Full body from head to feet, standing still in a relaxed pose, seen from the side in three-quarter view facing left, the whole figure inside the frame with space around it. Painted in a rich oil-painting style with visible brush strokes, like a character in a 2D side-scrolling action game. On a plain flat light grey background with nothing else: no floor, no shadow, no text. An original character.",
+  "creditsBefore": 1120,
+  "steps": {
+    "image": {
+      "task": "035fca36-bd96-427b-ae8c-61bf382d74b7",
+      "result": {
+        "task_id": "035fca36-bd96-427b-ae8c-61bf382d74b7",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/a2_npc_mira/image/tripo-out/a-friendly-young-woman-who-sells-035fca36",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_npc_mira/image/tripo-out/a-friendly-young-woman-who-sells-035fca36/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1110,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-friendly-young-woman-who-sells-035fca36/generated_image.png",
+    "image/tripo-out/a-friendly-young-woman-who-sells-035fca36/preview.png",
+    "image/tripo-out/a-friendly-young-woman-who-sells-035fca36/task.json"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "a2_npc_corvin",
+  "prompt": "A kindly old swordsman who trains young adventurers: grey beard, weathered face with a warm smile, a worn blue coat over light armour, a long sword sheathed at his hip, leaning on a wooden practice staff. Full body from head to feet, standing still in a relaxed pose, seen from the side in three-quarter view facing left, the whole figure inside the frame with space around it. Painted in a rich oil-painting style with visible brush strokes, like a character in a 2D side-scrolling action game. On a plain flat light grey background with nothing else: no floor, no shadow, no text. An original character.",
+  "creditsBefore": 1110,
+  "steps": {
+    "image": {
+      "task": "6f6e2abc-fd0b-418e-95de-af16fb132794",
+      "result": {
+        "task_id": "6f6e2abc-fd0b-418e-95de-af16fb132794",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/a2_npc_corvin/image/tripo-out/a-kindly-old-swordsman-who-train-6f6e2abc",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/a2_npc_corvin/image/tripo-out/a-kindly-old-swordsman-who-train-6f6e2abc/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1100,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-kindly-old-swordsman-who-train-6f6e2abc/generated_image.png",
+    "image/tripo-out/a-kindly-old-swordsman-who-train-6f6e2abc/preview.png",
+    "image/tripo-out/a-kindly-old-swordsman-who-train-6f6e2abc/task.json"
+  ]
+}

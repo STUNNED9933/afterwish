@@ -1,0 +1,20 @@
+{
+  "task_id": "5b1af823-fe37-4f71-8806-5799c01bb7b1",
+  "type": "image_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "Draw a sheet of 9 animation key poses of the character in image[1], in a grid of 3 across and 3 down, for a 2D side-scrolling action game. In every cell she is the same character as image[1] (same outfit, colours, hair, and one short straight dagger in each hand), seen exactly from the side facing right, full body, at the same size, with her feet on the same ground line in every cell and nothing cut off. Fast, athletic, dynamic anime fighting-game poses with strong lines of action. Row 1, a quick slash: (1) light fighting stance as in image[1]; (2) mid-slash: a half step forward, front arm swept forward across her chest with the dagger flat and pointing ahead, back dagger held behind; (3) follow-through: front arm crossed low past her far hip, shoulders twisted, weight on the front foot. Row 2, a piercing lunge: (1) light fighting stance; (2) wind-up: crouched low on bent knees, front dagger drawn back beside her hip with the point forward; (3) full lunge: front knee deeply bent, back leg straight behind, front arm fully extended with the dagger point straight ahead at chest height, body leaning forward in one straight line. Row 3, a rising crescent slash: (1) deep crouch with both daggers low behind her; (2) springing upward off the ground, both daggers sweeping up in front of her in an arc, back arched; (3) at the top of the jump in the air, both arms raised high above her head after the upward slash, knees tucked. Finished hand-drawn 2D action game sprite art: clean dark outlines, crisp cel shading. Plain flat white background, no ground shadows, no motion effects, no text, no grid lines.",
+    "quality": "high",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 25,
+  "created_at": "2026-12-07T01:46:45.217086Z",
+  "completed_at": "2026-12-07T01:48:20.481490Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

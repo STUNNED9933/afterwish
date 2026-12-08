@@ -171,3 +171,17 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
      shapes and animations"; "ensure all mastery skills have percentage damage increase passives" (each subclass's
      level-100 Mastery passive = a % damage increase). Sharpshooter first.
   5. Levelling pace: unanswered. The "Unmasked" earned look still shows the 1.19 men.
+- 23:10 to 01:30 (Ko Ko: "keep going. No need to stop until you think everything is perfect"): 1.33.1 extras (the
+  Rogue line on the Archer's walk and run, `OLD_ROGUE_GAIT` for older rogue models; hooked blades bare; every weapon
+  looked at put away), 1.33.2 (every mastery +12% passive, `MASTERY_PASSIVE`, test/mastery.test.mjs), 1.34.0 LIVE:
+  the skill book's first pages (`src/sim/skillbook.js`, `type: 'shape'`, `World.shapePart`, slots b1 b2 b3 on Z X C
+  at 26/46/66, beside the lower row of the bar), the hooded Assassin and the new Grovekeeper. Icons for the 36 book
+  skills requested: art.yml run 48094640942 (install to assets/icons/<id>.webp at 256 px like the others, add the
+  ids to PAINTED in src/ui/hud.js, ASSETS.md row, push).
+- STILL OPEN after this: (a) effects of their own for the book's skills (they use the engine's line/ring/cone/bolt
+  drawings); (b) benches press only Q W E R: add the class skills and the book, then re-measure the class power
+  tables and BOSS_CP; (c) the book's later pages (passives, toggles, the advancement quests at 40/60/80: story
+  beats, Ko Ko's); borrowed skills into passives/toggles; (d) over-the-shoulder keys for x, b1..b3; (e) the put-away
+  path waypoint (the Mage's staff, the Corsair's cutlass graze); (f) eight walks flagged "may glide" by animcheck:
+  unverified; (g) the "Unmasked" earned looks still show the 1.19 men; (h) levelling pace: unanswered; (i) the
+  young Berserker/Bulwark/Samurai and the old teen forms in the archive: a band of young adventurers on the road?

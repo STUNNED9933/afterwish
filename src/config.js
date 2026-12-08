@@ -167,8 +167,16 @@ export const CONFIG = {
   ATTACK_RANGE: 2.1, // measured from the edge of the enemy
   ACQUIRE_RANGE: 6.5, // idle hero auto-targets enemies this close
   CRIT_MULT: 1.75,
-  // Crit chance over 100% is not wasted: each extra 1% becomes +1% crit damage.
-  CRIT_OVERFLOW: 0.01,
+  // (1.48) Ko Ko, 9 December 2026: "Excess movement speed makes the game uninteresting. Crit-rate and crit damage should
+  // be rarer. Crit rate should not reach 100% so quickly. Overflow crit rate should not become a key source of power
+  // (makes it give less crit dmg per 1% of crit rate excess)".
+  // Crit chance from gear, talents and class counts in full up to CRIT_SOFT.full; past it each point counts for
+  // CRIT_SOFT.rate (so 100% takes 150% on paper, where it took 100). What is still over 100% after that becomes crit
+  // damage at CRIT_OVERFLOW a point: a quarter of a percent for each point on paper, where it was a whole one.
+  CRIT_SOFT: { full: 50, rate: 0.5 },
+  CRIT_OVERFLOW: 0.005,
+  // Move speed from gear and talents counts in full up to +25%; past it each point counts for 0.3; never past +45%.
+  MS_SOFT: { full: 0.25, rate: 0.3, cap: 0.45 },
   CD_FLOOR: 1, // (0.50) no ability cooldown goes below this; haste past it makes the ability stronger (world.js overflowMult)
   // (1.32) ...and no skill goes below this share of its OWN cooldown (after its ranks and talents, before haste). Late
   // gear brought haste past 1,000, so every skill sat at 1 s: four buttons at the same beat, an ultimate every two
@@ -269,3 +277,14 @@ export const shownLevel = (s) => {
   const lv = Math.max(1, Math.floor(Number(s && s.level) || 1));
   return lv + (lv >= CONFIG.MAX_LEVEL ? Math.max(0, Math.floor(Number(s && s.beyond) || 0)) : 0);
 };
+
+/** (1.48) Crit chance as it counts, from crit chance on paper (CONFIG.CRIT_SOFT). */
+export function critCurve(raw) {
+  const S = CONFIG.CRIT_SOFT;
+  return raw <= S.full ? raw : S.full + (raw - S.full) * S.rate;
+}
+/** (1.48) A move speed bonus as it counts (0.3 is +30%), from the bonus on paper (CONFIG.MS_SOFT). A slow passes as it is. */
+export function msCurve(bonus) {
+  const S = CONFIG.MS_SOFT;
+  return bonus <= S.full ? bonus : Math.min(S.cap, S.full + (bonus - S.full) * S.rate);
+}

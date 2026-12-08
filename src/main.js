@@ -2,7 +2,7 @@
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
-import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES } from './sim/shop.js'; // (1.46)
+import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, LOOK_POWER } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
@@ -5380,7 +5380,7 @@ function start(hot = {}) {
     if (was != null && now > was) {
       const R = RANKS[now];
       sfx.levelUp && sfx.levelUp();
-      hud.banner(`Rank up: ${R.name}`, `Your best on the Nightmare Board has passed ${fmtEss(R.at)} Essence.${R.trail && !(RANKS[was] && RANKS[was].trail === R.trail) ? ' A new trail is yours: see your Inventory\'s Cosmetics tab.' : ''}`);
+      hud.rare(`Rank up: ${R.name}`, `Your best on the Nightmare Board has passed ${fmtEss(R.at)} Essence.${R.trail && !(RANKS[was] && RANKS[was].trail === R.trail) ? ' A new trail is yours: see your Inventory\'s Cosmetics tab.' : ''}`);
       updateCosmeticsDot();
     }
   }
@@ -6370,14 +6370,14 @@ function start(hot = {}) {
         <h3>Where Wish Tokens come from</h3>
         <p>Only from playing: ${TOKENS.boss} for a boss beaten, ${TOKENS.big} for a boss of level 100 and beyond, ${TOKENS.level10} for every tenth level a hero reaches. They cannot be bought, here or anywhere, and neither can a wish.</p>
         <h3>What the shop sells</h3>
-        <p>Looks only: weapon glows (choose one on the gear screen), titles (under your name) and cursor colours (Settings, Cursor). Nothing here makes a hero stronger. Tokens and prizes belong to your account, so every hero has them.</p>
+        <p>Looks: weapon glows (choose one on the gear screen), titles (under your name) and cursor colours (Settings, Cursor). A look you wear gives a little: any weapon glow +${Math.round(LOOK_POWER.glow.ad * 100)}% attack, any title +${LOOK_POWER.title.crit}% crit chance, a Legendary +${Math.round(LOOK_POWER.legend.ad * 100)}% attack. You wear one glow and one title, and attack from the two does not add up, so looks never give more than +${Math.round(LOOK_POWER.legend.ad * 100)}% attack and +${LOOK_POWER.title.crit}% crit chance. Glows and titles earned by deeds give the same as the shop's ordinary ones. Tokens and prizes belong to your account, so every hero has them.</p>
       </div>`;
     } else {
       grid.className = 'shop-grid';
       const list = PRIZES.filter((z) => shopTab === 'all' || z.kind === shopTab).sort((a, b) => SHOP_RARITIES.indexOf(b.rarity) - SHOP_RARITIES.indexOf(a.rarity));
-      grid.innerHTML = list.map((z) => `<article class="prize r-${z.rarity}${own.has(z.id) ? ' owned' : ''}" title="${esc(z.note)}">${prizeSwatch(z)}<b>${esc(z.name)}</b><span class="rar">${RARITY_NAME[z.rarity]}</span><span class="has">${own.has(z.id) ? 'Yours' : 'Not yet'}</span></article>`).join('');
+      grid.innerHTML = list.map((z) => `<article class="prize r-${z.rarity}${own.has(z.id) ? ' owned' : ''}" title="${esc(z.note)}">${prizeSwatch(z)}<b>${esc(z.name)}</b><span class="rar">${RARITY_NAME[z.rarity]}</span>${prizePower(z) ? `<span class="pow">${prizePower(z)}</span>` : ''}<span class="has">${own.has(z.id) ? 'Yours' : 'Not yet'}</span></article>`).join('');
     }
-    $('shop-foot').textContent = `Common ${pct(SHOP.odds.common)} · Rare ${pct(SHOP.odds.rare)} · Epic ${pct(SHOP.odds.epic)} · Legendary ${pct(SHOP.odds.legend)}. Looks only, no power. Tokens are earned by playing and cannot be bought.`;
+    $('shop-foot').textContent = `Common ${pct(SHOP.odds.common)} · Rare ${pct(SHOP.odds.rare)} · Epic ${pct(SHOP.odds.epic)} · Legendary ${pct(SHOP.odds.legend)}. A worn glow or title gives a little (see Odds and rules). Tokens are earned by playing and cannot be bought.`;
     const res = $('shop-result');
     if (shopLast) {
       res.innerHTML = shopLast.results.map((r, i) => { const z = PRIZE_BY_ID[r.id]; return z ? `<article class="prize got r-${r.rarity}" style="--i:${i}">${prizeSwatch(z)}<b>${esc(z.name)}</b><span class="rar">${RARITY_NAME[r.rarity]}</span><span class="has">${r.dupe ? `Already yours: ${r.back} tokens back` : 'New'}</span></article>` : ''; }).join('');
@@ -7083,15 +7083,15 @@ function start(hot = {}) {
         // (0.70.2) after the ending's own banner: what it means for the other classes
         const text = `Your other classes may now borrow a skill from the ${ev.specs.join(' and the ')}, as a mastery (${keyName(slotKey('d'))} and ${keyName(slotKey('f'))}). Choose them in Talents, under Mastery.`;
         hud.feedText(`The ${ev.name} is mastered`);
-        setTimeout(() => hud.banner(`The ${ev.name} is mastered`, text), 6000);
+        setTimeout(() => hud.rare(`The ${ev.name} is mastered`, text), 6000);
         break;
       }
       case 'nightmareWaits': // (1.16.10)
         hud.banner('Nightmare waits', 'The Unmade has fallen on tier V. Nightmare opens once The Quiet falls too (the Deep\'s tenth depth).');
         break;
       case 'tierUnlocked':
-        if (ev.all) hud.banner('Every world tier is open', 'The Cinder has fallen: tiers I to V are yours to choose at the Waygate in Haven, in this life and every one after.');
-        else hud.banner(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare unlocked' : `World tier ${ev.numeral} unlocked`, `${ev.name} · choose it at the Waygate in Haven`);
+        if (ev.all) hud.rare('Every world tier is open', 'The Cinder has fallen: tiers I to V are yours to choose at the Waygate in Haven, in this life and every one after.');
+        else hud.rare(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare unlocked' : `World tier ${ev.numeral} unlocked`, `${ev.name} · choose it at the Waygate in Haven`);
         sfx.levelUp();
         break;
       case 'tierSet':
@@ -7164,7 +7164,7 @@ function start(hot = {}) {
         // (0.65) every wave pays as it falls
         const r = { kind: ev.kind, slot: ev.slot };
         hud.feedText(`Wave ${ev.wave}: +${ringText(r, ev.n)}${ev.immortals ? `, ${ev.immortals} of them Immortal` : ''}${ev.scrapped ? ` (${ev.scrapped} scrapped for want of room)` : ''}.`);
-        if (ev.immortals) hud.banner('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`);
+        if (ev.immortals) hud.rare('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`);
         sfx.pickup(ev.immortals ? 6 : 3);
         break;
       }
@@ -7183,7 +7183,7 @@ function start(hot = {}) {
         const r = { kind: ev.kind, slot: ev.slot };
         const got = ev.n ? ringText(r, ev.n) : 'nothing yet';
         hud.feedText(`In all, the Ring gave you ${got}${ev.immortals ? ` (the last ${ev.immortals} Immortal)` : ''}${ev.scrapped ? ` (${ev.scrapped} scrapped for want of room)` : ''}.`);
-        if (ev.immortals) hud.banner('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`);
+        if (ev.immortals) hud.rare('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`);
         lastRingPaid = { got, wave: ev.wave };
         break;
       }
@@ -7214,8 +7214,8 @@ function start(hot = {}) {
         storeSave(save, world.cls);
         if (!(net && net.server)) startExplore(true); // (0.55.2) on the server, the server wakes the new life in Haven
         sfx.levelUp();
-        if (ev.ng) hud.banner(`You took her place · New Game+ ${ev.ng}`, `The wish begins again, stronger. At the top of the mountain, the Unmade wears your face. +${ev.marks} Starmarks.`);
-        else hud.banner(`Reborn · ${ev.n}`, `+${ev.marks} Starmarks${ev.essence ? `, +${ev.essence} Echo Essence` : ''}${ev.ember ? `, +${ev.ember} Ember` : ''}${ev.heirloom ? `. ${ev.heirloom} came with you` : ''}. Spend Starmarks in Talents (L), Essence on the gear screen.`);
+        if (ev.ng) hud.rare(`You took her place · New Game+ ${ev.ng}`, `The wish begins again, stronger. At the top of the mountain, the Unmade wears your face. +${ev.marks} Starmarks.`);
+        else hud.rare(`Reborn · ${ev.n}`, `+${ev.marks} Starmarks${ev.essence ? `, +${ev.essence} Echo Essence` : ''}${ev.ember ? `, +${ev.ember} Ember` : ''}${ev.heirloom ? `. ${ev.heirloom} came with you` : ''}. Spend Starmarks in Talents (L), Essence on the gear screen.`);
         hintOnce('reborn', `You are reborn. ${ev.marks} Starmarks are yours to spend on perks in Talents (L)${ev.glow ? ', and a new weapon glow is on the gear screen' : ''}.`, 12);
         break;
       }
@@ -7225,7 +7225,7 @@ function start(hot = {}) {
         break;
       case 'stickerUnlocked':
         // (1.9) a boss beaten on Nightmare: its sticker
-        hud.banner('Sticker earned', `${ev.name}: ${ev.why || `for beating ${ev.boss} on Nightmare`}. Press X to use it.`);
+        hud.rare('Sticker earned', `${ev.name}: ${ev.why || `for beating ${ev.boss} on Nightmare`}. Press X to use it.`);
         sfx.levelUp();
         break;
       case 'nightmare':
@@ -7277,7 +7277,7 @@ function start(hot = {}) {
         break;
       case 'jobAdvanced': {
         // (1.24) the ceremony's words (the light is the renderer's)
-        hud.banner(`Job Advancement: ${ev.name}`, ev.levels > 0 ? `Wishborne ${ev.wish.toLocaleString()} (+${ev.levels.toLocaleString()} from the bank) · cap ${ev.cap.toLocaleString()}` : `The Wishborne cap is now ${ev.cap.toLocaleString()}`);
+        hud.rare(`Job Advancement: ${ev.name}`, ev.levels > 0 ? `Wishborne ${ev.wish.toLocaleString()} (+${ev.levels.toLocaleString()} from the bank) · cap ${ev.cap.toLocaleString()}` : `The Wishborne cap is now ${ev.cap.toLocaleString()}`);
         hud.screenFlash(0.5);
         sfx.levelUp();
         talentBadge();
@@ -7342,7 +7342,7 @@ function start(hot = {}) {
         sfx.pickup(ev.tier === 'radiant' ? 6 : ev.tier === 'gilded' ? 4 : 2);
         if (ev.tier === 'radiant') hud.screenFlash(0.35);
         if (ev.gold) hud.feedText(`${name}: ${ev.gold.toLocaleString()} gold${ev.tickets ? `, ${ev.tickets} starglass shard${ev.tickets > 1 ? 's' : ''}` : ''}${ev.frags ? `, ${ev.frags} Immortal Fragments` : ''}${ev.tier !== 'wooden' ? ', potions refilled' : ''}`);
-        if (ev.tier === 'radiant') hud.banner('Radiant chest', ev.best >= 6 ? 'An Immortal!' : `${ev.frags || 0} Immortal Fragments inside`);
+        if (ev.tier === 'radiant') hud.rare('Radiant chest', ev.best >= 6 ? 'An Immortal!' : `${ev.frags || 0} Immortal Fragments inside`);
         if (world.mode === 'explore') persist();
         break;
       }
@@ -7386,7 +7386,7 @@ function start(hot = {}) {
         break;
       case 'spec':
         sfx.pickup(5);
-        hud.banner(ev.name, 'Subclass chosen');
+        hud.rare(ev.name, 'Subclass chosen');
         if (mode === 'talents') setTimeout(() => mode === 'talents' && renderTalents(), 0); // (1.16.5) its talents and points at once
         break;
       case 'talent':
@@ -7530,7 +7530,7 @@ function start(hot = {}) {
         break;
       }
       case 'keepsake':
-        hud.banner(ev.name, 'A keepsake: its own slot, always your level, and it stays with you through rebirth');
+        hud.rare(ev.name, 'A keepsake: its own slot, always your level, and it stays with you through rebirth');
         break;
       case 'depthSet':
         if (ev.depth) hud.banner(`Depth ${ev.numeral} · ${ev.name}`, ev.ember < ev.need ? `Ember ${ev.ember} of ${ev.need}. You are not ready. Go anyway, if you must.` : `Ember ${ev.ember} of ${ev.need}. Every map out in the world is the Deep now.`);
@@ -8484,7 +8484,7 @@ function start(hot = {}) {
         break;
       case 'glowUnlocked':
         sfx.levelUp();
-        hud.banner('A new weapon glow', `${ev.name} · choose it in your Inventory (Tab)`);
+        hud.rare('A new weapon glow', `${ev.name} · choose it in your Inventory (Tab)`);
         refreshMenus();
         break;
       case 'idleNoReward':
@@ -8563,16 +8563,16 @@ function start(hot = {}) {
         if (ev.ally) break;
         sfx.eternal();
         hud.screenFlash(0.3);
-        hud.banner('Wishstruck!', `${ev.from || 'It'} left ${ev.name} behind: ${RARITIES[ev.rarity] ? RARITIES[ev.rarity].name : 'a rare'} gear, far above what falls here. Take it before you go.`);
+        hud.rare('Wishstruck!', `${ev.from || 'It'} left ${ev.name} behind: ${RARITIES[ev.rarity] ? RARITIES[ev.rarity].name : 'a rare'} gear, far above what falls here. Take it before you go.`);
         hud.feedText(`✦ Wishstruck: ${ev.name}`);
         break;
       case 'eternalDrop':
         // (0.71) the tier above Immortal
         sfx.eternal(); // (0.72)
         hud.screenFlash(0.35);
-        if (ev.forged) hud.banner(`Forged: ${ev.name}`, 'An Eternal piece, from Eternity Essence · wear and feed it in the Eternal tab of your Inventory (Tab)');
-        else if (ev.first) hud.banner(`${ev.boss} falls for the first time`, `+${ev.essence} Eternity Essence · food for Eternal gear, kept in the Eternal tab of your Inventory (Tab) through every rebirth, waiting for your first piece`);
-        else if (ev.essence) hud.banner('Eternity Essence', `+${ev.essence} · every Eternal piece is yours: feed it to them (Tab)`);
+        if (ev.forged) hud.rare(`Forged: ${ev.name}`, 'An Eternal piece, from Eternity Essence · wear and feed it in the Eternal tab of your Inventory (Tab)');
+        else if (ev.first) hud.rare(`${ev.boss} falls for the first time`, `+${ev.essence} Eternity Essence · food for Eternal gear, kept in the Eternal tab of your Inventory (Tab) through every rebirth, waiting for your first piece`);
+        else if (ev.essence) hud.rare('Eternity Essence', `+${ev.essence} · every Eternal piece is yours: feed it to them (Tab)`);
         else {
           // (1.4.1) a piece itself, straight to you: its fanfare
           sfx.eternalFanfare();

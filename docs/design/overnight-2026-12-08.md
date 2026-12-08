@@ -295,3 +295,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 07:16  **1.45** live: Ko Ko's list of 06:59 except the shop: Battle Trance, portraits on click, gates per hero, safe arrival, Flame Fan, Rime Brand, music loudness, the cursor.
 - 07:24  **1.46** live: the Wishing Shop (src/sim/shop.js): account-wide Wish Tokens from play, looks only, odds printed, a certain Epic in 20.
 - 07:37  **1.47** live: context cursors, tips clear of prompts, locked doors say so first.
+- 07:46  **1.48** live: crit and move speed count for less past a point, worn looks give a little, rare banners framed for 7 s.

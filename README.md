@@ -160,6 +160,34 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Speed and crit count for less past a point; worn looks give a little; rare events stay (1.48)
+
+Ko Ko, 9 December 2026 (07:34 and 07:40).
+
+- **"Excess movement speed makes the game uninteresting. Crit-rate and crit damage should be rarer. Crit rate should
+  not reach 100% so quickly. Overflow crit rate should not become a key source of power (makes it give less crit dmg
+  per 1% of crit rate excess)."** Three rules, in `src/config.js` (`CRIT_SOFT`, `CRIT_OVERFLOW`, `MS_SOFT`):
+  - Crit chance counts in full up to 50%; past that each point counts half. 100% now takes 150% on paper.
+  - Crit chance still over 100% after that becomes crit damage at half a percent a point: a quarter of a percent
+    for each point on paper, where it was a whole one. A hero with 190% on paper went from +90% crit damage to +10%.
+  - Move speed from gear and talents counts in full up to +25%; past that each point counts for 0.3; never past
+    +45%. (+80% on paper is now +41.5%.) A skill's own short burst of speed is not touched.
+  - The stat sheet shows both numbers (as it counts, and on paper) and says why.
+  - Not changed: how often gear rolls crit. Gear's lines come in a fixed order for each slot, so "rarer" there means
+    re-ordering every slot's lines, which would change what existing pieces mean: a decision for Ko Ko.
+- **"players should get small amount of power from unlocking cosmetics to motivate players to push for them (+5%
+  atk, +25% atk for legendary cosmetics, 5% crit rate)."** A look that is worn gives a little (`LOOK_POWER`,
+  `src/sim/shop.js`): any weapon glow +5% attack, any title +5% crit chance, a Legendary +25% attack. One glow and
+  one title are worn, and attack from the two does not add up, so looks never give more than +25% attack and +5%
+  crit chance. Glows and titles earned by deeds count the same as the shop's ordinary ones. Not in a Weekly Echo.
+  The shop's cards say what each gives. **My reading, to confirm:** worn, not owned (owning all 22 at +5% each would
+  be +90% attack, which is not small).
+- **"wish struck notifications and other rare events should linger longer for players to appreciate, with special
+  borders."** Eighteen rare banners (Wishstruck, Eternal and Immortal drops, a new glow, a sticker, job advancement,
+  subclass chosen, rank up, world tiers and Nightmare opening, a keepsake, rebirth, mastery) now come in a gold
+  framed plaque with a sheen crossing it and stay 7 seconds where they stayed 2.4; an ordinary banner does not push
+  one off the screen.
+
 ### Cursors that say what a click will do, tips that do not overlap, doors that say they are locked (1.47)
 
 Ko Ko, 9 December 2026 (07:34).

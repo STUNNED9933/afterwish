@@ -21,9 +21,9 @@ const r2n = (n) => Math.round((n || 0) * 100) / 100;
 const LAG_CAP = 0.5;
 const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'warp', 'travel']);
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
-import { CONFIG, shownLevel } from '../config.js';
+import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
-import { shopMethods, TOKENS, cleanShop } from './shop.js'; // (1.46) the Wishing Shop
+import { shopMethods, TOKENS, cleanShop, lookPower } from './shop.js'; // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
@@ -1073,6 +1073,9 @@ export class World {
       const g0 = sumGearStats(rest);
       for (const k in CONFIG.ETERNAL_GEAR_CAP) g[k] = Math.min(g[k], Math.max(CONFIG.ETERNAL_GEAR_CAP[k], g0[k]));
     }
+    // (1.48) the looks worn: any glow +5% attack, any title +5% crit chance, a Legendary +25% attack (sim/shop.js). Not
+    // in a Weekly Echo, where every hero is the same.
+    if (!this.trial && !p.possess) { const look = lookPower(p, hasTitle); m.adPct += look.ad; m.crit += look.crit; p.lookPower = look; }
     const L = p.level - 1;
     const prevMax = p.stats.maxHp || 0;
     const slip = p.slipT > 0;
@@ -1090,6 +1093,9 @@ export class World {
       lifesteal: g.lifesteal + m.lifesteal,
       regen: 1 + 0.1 * p.level,
     };
+    // (1.48) speed and crit past a point count for less (config.js: CRIT_SOFT, MS_SOFT); `critRaw`, `msRaw`: as on paper
+    p.stats.critRaw = p.stats.crit; p.stats.crit = critCurve(p.stats.crit);
+    { const base = 6.4 * c.ms; p.stats.msRaw = p.stats.ms; p.stats.ms = base * (1 + msCurve(p.stats.ms / base - 1)); }
     // (1.5) the echo of the other side: what he has become in Lacuna (his level and Memories) makes every hero here
     // stronger: up to +42% health and power (lacuna/memory.js)
     const echo = echoOf(p.lacunaEcho);
@@ -1316,7 +1322,7 @@ export class World {
       else if (c.type === 'echoUp') this.echoUpgrade(c.slot);
       else if (c.type === 'reforge') this.enchantItem(c.slot, c.key, c.to);
       else if (c.type === 'ascend') this.ascendItem(c.slot, c.index);
-      else if (c.type === 'setGlow') { if (c.id === null || p.glows.includes(c.id)) p.glow = c.id; }
+      else if (c.type === 'setGlow') { if (c.id === null || p.glows.includes(c.id)) { p.glow = c.id; this.recalcStats(); } } // (1.48) a worn glow gives a little
       else if (c.type === 'buyMerchant') this.buyMerchant(c.i);
       else if (c.type === 'wishReset') this.wishReset();
       else if (c.type === 'claimBounty') this.claimBounty(c.i);
@@ -1488,7 +1494,7 @@ export class World {
       }
       if (c.type === 'title') {
         // (1.9.3) wear a title you have earned (or none)
-        if (c.id == null || hasTitle(p, c.id)) p.title = c.id || null;
+        if (c.id == null || hasTitle(p, c.id)) { p.title = c.id || null; this.recalcStats(); } // (1.48) a worn title gives a little
         continue;
       }
       if (c.type === 'breach') {

@@ -3,7 +3,12 @@
 //
 // What it is, and the lines it does not cross:
 //   - Wish Tokens are earned only by playing (TOKENS below). There is no way to buy them: no real money touches this.
-//   - Every prize is a look: a weapon glow, a title, a cursor colour. Nothing in the shop makes a hero stronger.
+//   - Every prize is a look: a weapon glow, a title, a cursor colour. (1.48) Ko Ko: "players should get small amount of
+//     power from unlocking cosmetics to motivate players to push for them (+5% atk, +25% atk for legendary cosmetics,
+//     5% crit rate)". So a look that is WORN gives a little (LOOK_POWER): any weapon glow +5% attack, any title +5%
+//     crit chance, a Legendary +25% attack. One glow and one title are worn at a time and the attack bonuses do not
+//     add up (the larger counts), so the most looks can ever give is +25% attack and +5% crit chance. Looks earned
+//     by deeds (the older glows and titles) give the same as a shop's Common: the shop is one way to them, not the only.
 //   - The odds are data (SHOP.odds) and the page prints them. A rare-or-better prize is certain within SHOP.pity
 //     draws, and a prize you already own gives tokens back (SHOP.dupe), so no draw is ever worth nothing.
 //   - Tokens and prizes belong to the account: `player.shop`, carried like the Wishkeep (main.js, net/shards.js,
@@ -35,6 +40,25 @@ export const PRIZES = [
 ];
 export const PRIZE_BY_ID = Object.fromEntries(PRIZES.map((p) => [p.id, p]));
 export const prizesOf = (rarity) => PRIZES.filter((p) => p.rarity === rarity);
+
+/** (1.48) What a worn look gives. Attack does not add up between the glow and the title: the larger counts. */
+export const LOOK_POWER = { glow: { ad: 0.05 }, title: { crit: 5 }, legend: { ad: 0.25 } };
+/** The power of the looks this hero wears: { ad (0.05 is +5%), crit (points) }. `titleOk(p, id)`: may they wear that title? */
+export function lookPower(p, titleOk) {
+  let ad = 0, crit = 0;
+  if (p && p.glow && Array.isArray(p.glows) && p.glows.includes(p.glow)) {
+    const z = PRIZE_BY_ID['glow:' + p.glow];
+    ad = Math.max(ad, z && z.rarity === 'legend' && shopHas(p, z.id) ? LOOK_POWER.legend.ad : LOOK_POWER.glow.ad);
+  }
+  if (p && p.title && (!titleOk || titleOk(p, p.title))) {
+    crit += LOOK_POWER.title.crit;
+    const z = String(p.title).startsWith('shop_') ? PRIZE_BY_ID['title:' + String(p.title).slice(5)] : null;
+    if (z && z.rarity === 'legend') ad = Math.max(ad, LOOK_POWER.legend.ad);
+  }
+  return { ad, crit };
+}
+/** In words, what wearing this prize gives ('' for a cursor colour: it is the player's, not the hero's). */
+export const prizePower = (z) => (z.kind === 'cursor' ? '' : z.rarity === 'legend' ? `Worn: +${Math.round(LOOK_POWER.legend.ad * 100)}% attack${z.kind === 'title' ? ` and +${LOOK_POWER.title.crit}% crit chance` : ''}` : z.kind === 'glow' ? `Worn: +${Math.round(LOOK_POWER.glow.ad * 100)}% attack` : `Worn: +${LOOK_POWER.title.crit}% crit chance`);
 
 /** The account's shop record, made safe: { tokens, owned: [prize ids], pity, pulls }. */
 export function cleanShop(s) {

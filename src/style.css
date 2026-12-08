@@ -3034,3 +3034,19 @@ body:has(#hint:not(.hidden)) #combo { left: calc(50% + 300px); }
 .need-list li.met { color: #9be0a0; } .need-list li.unmet { color: #ff9a8a; } .need-list small { color: #b9bdc9; }
 .need-note { margin: 0 0 10px; font-size: 13px; color: #b9bdc9; }
 button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscale(1) brightness(0.62); cursor: not-allowed; box-shadow: none; }
+
+.prize .pow { font-size: 12px; color: #ffe9a8; } /* (1.48) what wearing it gives */
+
+/* ---- (1.48) A rare event: the banner in a frame of its own, for 7 seconds (hud.rare). A plaque with a gold edge, a
+   slow sheen crossing it, and a star at each end of the title. */
+#banner.rare { left: 50%; right: auto; width: max-content; max-width: min(92vw, 900px); padding: 22px 54px 20px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(34, 26, 8, 0.92), rgba(10, 12, 20, 0.94)); border: 2px solid #ffd25a; outline: 1px solid rgba(255, 233, 168, 0.55); outline-offset: 5px;
+  box-shadow: 0 0 34px 6px rgba(255, 200, 80, 0.45), inset 0 0 26px rgba(255, 210, 90, 0.18); overflow: hidden; transform: translateX(-50%); }
+#banner.rare.show { animation: bannerRare 7s ease-out forwards; }
+#banner.rare::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 200, 0.42) 50%, transparent 62%); transform: translateX(-120%); animation: rareSheen 2.3s ease-in-out 0.3s 3; pointer-events: none; }
+#banner.rare #banner-title { font-size: clamp(30px, 4.6vw, 54px); color: #ffe9a8; }
+#banner.rare #banner-title::before, #banner.rare #banner-title::after { content: '\2726'; font-style: normal; font-size: 0.5em; vertical-align: middle; margin: 0 0.5em; color: #fff4c8; }
+#banner.rare #banner-sub { max-width: 60ch; margin-left: auto; margin-right: auto; }
+@keyframes bannerRare { 0% { opacity: 0; transform: translateX(-50%) scale(0.86); } 5% { opacity: 1; transform: translateX(-50%) scale(1.04); } 9% { transform: translateX(-50%) scale(1); } 90% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
+@keyframes rareSheen { to { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { #banner.rare::after { animation: none; } #banner.rare.show { animation: bannerRare 7s linear forwards; } }

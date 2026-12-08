@@ -2061,8 +2061,16 @@ export class Hud {
     this.bubbles = this.bubbles.filter((b) => !b.done);
   }
 
-  banner(title, sub = '') {
+  /**
+   * (1.48) A rare thing happened: the banner in a gold frame, and it stays 7 seconds. Ko Ko: "wish struck notifications
+   * and other rare events should linger longer for players to appreciate, with special borders".
+   */
+  rare(title, sub = '') { this.banner(title, sub, true); }
+  banner(title, sub = '', rare = false) {
     const el = $('banner');
+    if (!rare && el.classList.contains('rare') && this.rareUntil > performance.now()) return; // an ordinary banner does not push a rare one off the screen
+    el.classList.toggle('rare', !!rare);
+    if (rare) this.rareUntil = performance.now() + 7000;
     $('banner-title').textContent = title;
     $('banner-sub').textContent = sub;
     el.classList.remove('show');

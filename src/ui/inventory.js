@@ -461,10 +461,10 @@ export class Inventory {
       [world.cls === 'mage' ? 'Spell Power' : 'Attack Damage', s.ad],
       ['Armor', `${s.armor} (${reduction}% less damage)`],
       ['Attack Speed', s.as.toFixed(2) + ' / s'],
-      ['Move Speed', s.ms.toFixed(1)],
+      ['Move Speed', s.ms.toFixed(1) + (s.msRaw > s.ms + 0.05 ? `<span class="x-detail"> (${s.msRaw.toFixed(1)} on paper: speed past +25% counts for less, and never past +45%)</span>` : '')],
       ['Ability Haste', s.haste + (world.rawCooldown && world.overflowMult('q') > 1 ? `<span class="x-detail"> (cooldowns at their shortest; ${world.kit.q.name} ${Math.round(world.overflowMult('q') * 100)}% power)</span>` : '')],
-      ['Crit Chance', Math.min(100, s.crit) + '%'],
-      ['Crit Damage', Math.round(world.critMultiplier() * 100) + '%' + (s.crit > 100 ? `<span class="x-detail"> (+${s.crit - 100}% from overflow)</span>` : '')],
+      ['Crit Chance', Math.min(100, Math.round(s.crit)) + '%' + (s.critRaw > s.crit ? `<span class="x-detail"> (${Math.round(s.critRaw)}% on paper: past ${CONFIG.CRIT_SOFT.full}%, each point counts half)</span>` : '')],
+      ['Crit Damage', Math.round(world.critMultiplier() * 100) + '%' + (s.crit > 100 ? `<span class="x-detail"> (+${Math.round((s.crit - 100) * CONFIG.CRIT_OVERFLOW * 100)}% from crit chance over 100%)</span>` : '')],
       ['Lifesteal', s.lifesteal > CONFIG.LIFESTEAL_CAP ? `${CONFIG.LIFESTEAL_CAP}% (${s.lifesteal}%, capped)` : s.lifesteal + '%'],
       ['Best wave', world.bestWave, true], // (1.12.8) the third: only in Detailed
     ];

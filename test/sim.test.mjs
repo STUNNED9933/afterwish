@@ -468,7 +468,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const s = duel('archer', 8);
       const base = s.w.critMultiplier();
       s.p.stats.crit = 30;
-      check('archer: Steady Aim turns spare crit chance into crit damage', Math.abs(s.w.critMultiplier(100) - (base + 0.3)) < 1e-9 && s.w.critMultiplier(0) === base);
+      check('archer: Steady Aim turns spare crit chance into crit damage', Math.abs(s.w.critMultiplier(100) - (base + 30 * CONFIG.CRIT_OVERFLOW)) < 1e-9 && s.w.critMultiplier(0) === base); // (1.48) at CRIT_OVERFLOW a point
       const r0 = s.w.basicRange();
       s.w.mods.rangePct = 0.25;
       check('archer: range bonuses stretch basic attack range', Math.abs(s.w.basicRange() - r0 * 1.25) < 1e-9, `${r0} -> ${s.w.basicRange()}`);
@@ -998,7 +998,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('gap: +20 levels is close to 4x, and it tops out at 5x', Math.abs(g(50).taken - 3.8) < 0.01 && g(57).taken === 5, JSON.stringify([g(50), g(57)]));
   const base = w.critMultiplier();
   p.stats.crit = 140;
-  check('crit: chance over 100% becomes crit damage', p.stats.crit === 140 && Math.abs(w.critMultiplier() - base - 0.4) < 1e-9, `${base} -> ${w.critMultiplier()}`);
+  check('crit: chance over 100% becomes crit damage, at half a percent a point (1.48)', p.stats.crit === 140 && Math.abs(w.critMultiplier() - base - 40 * CONFIG.CRIT_OVERFLOW) < 1e-9, `${base} -> ${w.critMultiplier()}`);
+  { const { critCurve, msCurve } = await import('../src/config.js');
+    check('crit (1.48): chance counts in full to 50%, then by half: 100% takes 150% on paper, and 190% on paper is 120%', critCurve(30) === 30 && critCurve(50) === 50 && critCurve(100) === 75 && critCurve(150) === 100 && critCurve(190) === 120);
+    check('move speed (1.48): in full to +25%, then by 0.3, never past +45%', msCurve(0.2) === 0.2 && Math.abs(msCurve(0.8) - 0.415) < 1e-9 && msCurve(3) === 0.45 && msCurve(-0.3) === -0.3); }
 }
 // --- Party (co-op exploration) -----------------------------------------------------
 {

@@ -1,7 +1,7 @@
 // (1.46) The Wishing Shop: tokens from play, looks only, odds as printed, a certain Epic, tokens back for a prize owned.
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITIES, cleanShop, rarityFor, shopHas } from '../src/sim/shop.js';
+import { SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITIES, cleanShop, rarityFor, shopHas, lookPower } from '../src/sim/shop.js';
 import { GLOWS } from '../src/sim/cosmetics.js';
 import { TITLE_BY_ID, hasTitle } from '../src/sim/titles.js';
 import { cursorCss } from '../src/ui/cursor.js';
@@ -12,7 +12,18 @@ const pull = (w, n) => { w.command({ type: 'shopPull', n }); w.runCommands(); co
 {
   const sum = RARITIES.reduce((a, r) => a + SHOP.odds[r], 0);
   ok(Math.abs(sum - 1) < 1e-9 && RARITIES.every((r) => PRIZES.some((z) => z.rarity === r) && SHOP.dupe[r] > 0), 'the odds add up to 1, and every rarity has prizes and a refund');
-  ok(PRIZES.every((z) => ['glow', 'title', 'cursor'].includes(z.kind)) && new Set(PRIZES.map((z) => z.id)).size === PRIZES.length, 'every prize is a look (a glow, a title, a cursor colour): nothing that adds power');
+  ok(PRIZES.every((z) => ['glow', 'title', 'cursor'].includes(z.kind)) && new Set(PRIZES.map((z) => z.id)).size === PRIZES.length, 'every prize is a look: a glow, a title or a cursor colour');
+  { // (1.48) what worn looks give, and its ceiling
+    const P = (o) => lookPower({ glows: ['ember', 'aurora', 'rose'], shop: { owned: ['glow:aurora', 'glow:rose', 'title:onceinalifetime', 'title:stargazer'] }, ...o }, () => true);
+    const none = P({}), g = P({ glow: 'ember' }), sg = P({ glow: 'rose' }), lg = P({ glow: 'aurora' }), t = P({ title: 'sleepless' }), lt = P({ title: 'shop_onceinalifetime' }), both = P({ glow: 'aurora', title: 'shop_onceinalifetime' });
+    ok(none.ad === 0 && none.crit === 0 && g.ad === 0.05 && sg.ad === 0.05 && lg.ad === 0.25 && t.crit === 5 && t.ad === 0 && lt.ad === 0.25 && lt.crit === 5 && both.ad === 0.25 && both.crit === 5, 'a worn glow gives +5% attack, a worn title +5% crit chance, a Legendary +25% attack; attack never adds up past +25%', JSON.stringify([g, lg, t, lt, both]));
+    ok(lookPower({ glow: 'aurora', glows: [], shop: { owned: [] } }, () => true).ad === 0 && lookPower({ title: 'x' }, () => false).crit === 0, 'only a look the hero really has');
+    const w = make(5), p = w.player; w.shopOf(); const ad0 = p.stats.ad, c0 = p.stats.critRaw;
+    p.glows.push('rift'); w.command({ type: 'setGlow', id: 'rift' }); w.runCommands();
+    ok(Math.abs(p.stats.ad / ad0 - 1.05) < 0.01 && p.stats.critRaw === c0, 'in play: wearing a glow makes the hero 5% stronger at once', `${ad0} -> ${p.stats.ad}`);
+    w.command({ type: 'setGlow', id: null }); w.runCommands();
+    ok(p.stats.ad === ad0, 'and taking it off takes it away');
+  }
   ok(PRIZES.filter((z) => z.kind === 'glow').every((z) => GLOWS[z.ref] && GLOWS[z.ref].color === z.color) && PRIZES.filter((z) => z.kind === 'title').every((z) => TITLE_BY_ID['shop_' + z.ref]) && PRIZES.filter((z) => z.kind === 'cursor').every((z) => cursorCss({ color: z.hex }).includes(encodeURIComponent(z.hex))), 'each prize exists in the game: the glow, the title, the cursor colour');
   ok(SHOP.ten < SHOP.pull * 10 && SHOP.dupe.common < SHOP.pull, 'ten wishes cost less than ten singles, and a refund never pays for a wish by itself');
 }

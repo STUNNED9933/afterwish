@@ -59,8 +59,8 @@ export const fidgetsOf = (spec) => (spec && spec.fidgets) || ((spec && IDLE_SETS
 
 export const RIGGED = {
   hero_warrior: {
-    url: 'models/warrior.glb',
-    height: 1.9, // (1.0) younger: a teenager now, a head shorter than the old 2.05
+    url: 'models/warrior_p.glb', // (1.33) a grown man, built from his portrait (the youth of 1.0 is in the archive)
+    height: 2.05, // (1.33) grown again (1.0's youth stood 1.9)
     turn: -Math.PI / 2,
     hand: 'R_Hand',
     weaponScale: 0.82,
@@ -121,10 +121,10 @@ export const RIGGED = {
   // the fall are our own, posed in code (tools/models/archer-moves.js). She holds a bow made here,
   // whose string follows her drawing hand.
   hero_archer: {
-    url: 'models/archer.glb',
+    url: 'models/archer_p.glb', // (1.33) a grown woman, built from her portrait (the girl of 1.0 is in the archive)
     gender: 'f', // (1.19.3) her own laugh, and kneeling to cry; (1.20.1) and a woman's idle
     anim: 'archer',
-    height: 1.79, // (1.0) younger: a teenager now, a head shorter than the old 1.92
+    height: 1.92, // (1.33) grown again (1.0's girl stood 1.79)
     turn: -Math.PI / 2,
     hand: 'L_Hand',
     bow: { drawHand: 'R_Hand', shoulder: 'L_Upperarm' },
@@ -232,35 +232,38 @@ export const RIGGED = {
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
   // (1.21.3) her clips are the mage's (her run is mag_run: with the warrior's 'run', missing, she slid along unmoving)
   get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder_v2.glb', weaponLook: 'icesword', run: 'mag_run', death: 'mag_death', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
+  // (1.33) The heroes are adults, and each subclass is the person in its portrait (a man or a woman: `gender`): the
+  // models marked _p were built from a T-pose drawing made from the portrait (tools/models/roster.json m2_*), with the
+  // class's moves copied across. The models they replace are in assets/models/archive.
   // (1.16.12) the Mage's subclasses wear their own clothes and staff (Tripo, roster spec_*, w_*staff), every move the Mage's
   // (copied across with tools/models/copy-clips.mjs); a chosen outfit or an Eternal form still comes first
   get hero_spec_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/spec_pyromancer.glb', weaponLook: 'firestaff' }; },
-  get hero_spec_frostbinder() { return { ...RIGGED.hero_mage, url: 'models/spec_frostbinder_v2.glb', weaponLook: 'froststaff' }; }, // (1.21.3) loose sleeves: a bent elbow keeps its shape
+  get hero_spec_frostbinder() { return { ...RIGGED.hero_mage, url: 'models/spec_frostbinder_p.glb', height: 2.0, weaponLook: 'froststaff', gender: 'm' }; }, // (1.21.3) loose sleeves: a bent elbow keeps its shape
   // (1.19) and so does every other subclass (Tripo, roster spec_*, w_beraxe/w_bulsword/w_asdagger/w_kunai), every move
   // its class's; the archers keep their bow, in their own colours
   // (1.21.3) the Berserker is a youth by default (his bossing form, form_berserker, grows from him); the grown man
   // (1.19's model) is his earned look, "Grown" (all four of Caelum's Granted), with his own bossing form
   // (1.23) the Berserker: the boy his bossing form grows from (the same spiky hair), with the form's sword: one blade for
   // both, and the axe saved for when its swings are made (the grown man and his form are benched, in the archive)
-  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker_kid_v2.glb', height: 1.72, weaponLook: 'demon' }; }, // (1.24.2) a fuller chest (v1 in the archive), and a head shorter than the form he grows into
+  get hero_spec_berserker() { return { ...RIGGED.hero_warrior, url: 'models/spec_berserker_p.glb', weaponLook: 'demon' }; }, // (1.24.2) a fuller chest (v1 in the archive), and a head shorter than the form he grows into
   // (1.23) the Bulwark: the squire his radiant bossing form grows from (the same face and hair), with the form's sword
-  get hero_spec_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/spec_bulwark_kid.glb', weaponLook: 'immortal' }; },
+  get hero_spec_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/spec_bulwark_p.glb', height: 1.95, weaponLook: 'immortal', gender: 'f' }; },
   get hero_spec_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/spec_sharpshooter.glb', weaponLook: 'dragonbow' }; },
-  get hero_spec_windrunner() { return { ...RIGGED.hero_archer, url: 'models/spec_windrunner.glb', weaponLook: 'windbow' }; },
+  get hero_spec_windrunner() { return { ...RIGGED.hero_archer, url: 'models/spec_windrunner_p.glb', height: 2.0, weaponLook: 'windbow', gender: 'm' }; },
   // (1.20.1) the Assassin and the Shadowdancer are masked men by default; their 1.19 looks, faces showing, are
   // "Unmasked" outfits, each earned from one Nightmare boss (src/sim/cosmetics.js SPEC_LOOKS)
-  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_masked.glb', weaponLook: 'asdagger', gender: 'm' }; },
+  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_p.glb', height: 2.0, weaponLook: 'asdagger', gender: 'm' }; },
   // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
-  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai.glb', weaponLook: 'katana', gender: 'm' }; },
+  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; },
   get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_m.glb', weaponLook: 'katana', gender: 'm' }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
   get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper.glb', weaponLook: 'grovebow' }; },
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
   get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage.glb', weaponLook: 'leystaff' }; },
-  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair.glb', weaponLook: 'cutlass', gender: 'm' }; },
+  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', gender: 'f' }; },
   get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair.glb', weaponLook: 'cutlass' }; },
-  get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_masked.glb', weaponLook: 'kunai', gender: 'm' }; },
+  get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_p.glb', height: 1.9, weaponLook: 'kunai', gender: 'f' }; },
   get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
   get hero_spec_shadowdancer_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai', gender: 'm' }; },
   // The Mage (0.37.3): Tripo's idle and flinch; Frozen Orb is an overhand throw from the
@@ -294,10 +297,10 @@ export const RIGGED = {
     rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis'],
   },
   hero_mage: {
-    url: 'models/mage.glb',
+    url: 'models/mage_p.glb', // (1.33) a grown woman, built from her portrait (the girl of 1.0 is in the archive)
     gender: 'f', // (1.19.3); (1.20.1)
     anim: 'mage',
-    height: 1.77, // (1.0) younger: a teenager now, a head shorter than the old 1.9
+    height: 1.9, // (1.33) grown again (1.0's girl stood 1.77)
     turn: -Math.PI / 2,
     hand: 'R_Hand',
     staff: true,

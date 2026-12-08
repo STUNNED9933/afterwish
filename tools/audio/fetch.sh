@@ -16,7 +16,7 @@ for i in $(seq 0 $((n - 1))); do
   dir="out/audio/$id"; mkdir -p "$dir" /tmp/dl
   if [ -z "$url" ] && [ -n "$scrape" ]; then
     # the page's own download link (its address has a hash in it that changes)
-    url=$(curl -sL -m 60 -A "$UA" "$scrape" | grep -o '[^"'"'"' =(]*\.zip' | head -1)
+    url=$(curl -sL -m 60 -A "$UA" "$scrape" | grep -o '[^"'"'"' =(]*\.'"$kind" | head -1) # (the first .zip, or the first .mp3: the piece itself)
     case "$url" in /*) url="$(echo "$scrape" | grep -o 'https\?://[^/]*')$url" ;; esac
     echo "$id: found $url"
   fi

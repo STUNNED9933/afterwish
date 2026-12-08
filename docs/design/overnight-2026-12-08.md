@@ -171,7 +171,7 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
      shapes and animations"; "ensure all mastery skills have percentage damage increase passives" (each subclass's
      level-100 Mastery passive = a % damage increase). Sharpshooter first.
   5. Levelling pace: unanswered. The "Unmasked" earned look still shows the 1.19 men.
-- 23:10 to 01:30 (Ko Ko: "keep going. No need to stop until you think everything is perfect"): 1.33.1 extras (the
+- 23:10 to 23:55 (Ko Ko: "keep going. No need to stop until you think everything is perfect"): 1.33.1 extras (the
   Rogue line on the Archer's walk and run, `OLD_ROGUE_GAIT` for older rogue models; hooked blades bare; every weapon
   looked at put away), 1.33.2 (every mastery +12% passive, `MASTERY_PASSIVE`, test/mastery.test.mjs), 1.34.0 LIVE:
   the skill book's first pages (`src/sim/skillbook.js`, `type: 'shape'`, `World.shapePart`, slots b1 b2 b3 on Z X C

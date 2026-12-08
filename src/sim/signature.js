@@ -19,7 +19,7 @@ export const SIG = {
   returning: { n: 5, arc: 1.2, reach: 7.5, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7 }, // out, hang, home
   xmark: { delay: 0.55, len: 9, width: 1.7, execute: 0.25, boss: 1.5 }, // an X that executes; a kill readies it again
   phantom: { dash: 7, dur: 0.16, width: 1.6, after: 0.9, stun: 1, first: 0.45 }, // you dash; your phantom follows
-  kick: { reach: 3.6, fly: 9, width: 2.2, stun: 1, through: 0.8 }, // one enemy sent through the rest
+  kick: { reach: 3.6, fly: 9, speed: 24, width: 2.2, stun: 1, through: 0.8, crash: 0.25 }, // one enemy sent flying; whatever it collides with is struck, and it is hurt again by each crash
   lifegift: { cost: 0.12, give: 2, reach: 12, radius: 5 }, // your health for an ally's; briars lash out round you
   leywalk: { dur: 1.5, radius: 4.8, speed: 1.6 }, // under the ground, untouchable and fast; again (or at the end): erupt
   bounce: { speed: 20, hops: 3, hop: 6.5, fall: 0.8, radius: 0.9, back: 0.6 }, // a shield from foe to foe, then home, cutting what is in its way back
@@ -106,15 +106,25 @@ export const sigMethods = {
         let t = null, best = 1e9;
         for (const e of this.sigRingFoes(p.x, p.z, S.reach)) { const d = dist(e.x, e.z, ax, az); if (d < best) { best = d; t = e; } }
         const ox = t ? t.x : p.x + cos * 1.2, oz = t ? t.z : p.z + sin * 1.2;
+        let flies = false;
         if (t) {
           this.hitEnemy(t, dmg, { source: slot });
-          if (!t.dead && !t.def.boss) { t.kx = cos * S.fly * 9; t.kz = sin * S.fly * 9; this.stun(t, S.stun); }
+          if (!t.dead && !t.def.boss) {
+            // (1.36.2) it truly flies: a body thrown down the lane, step by step (stepSigHero), striking whatever it
+            // collides with on the way. Ko Ko: "Send off needs to actually send the enemy flying back and damaging
+            // collided units along the way."
+            flies = true;
+            this.stun(t, S.stun + S.fly / S.speed);
+            t.kx = t.kz = 0;
+            (this.sigThrown = this.sigThrown || []).push({ id: t.id, pid: this.cur.pid, cos, sin, left: S.fly, dmg, slot, hit: new Set([t.id]) });
+          }
         }
-        for (const e of this.sigLaneFoes(ox, oz, a, S.fly, S.width, t)) {
+        // a boss stands its ground (and with no one to kick, the blow itself goes down the lane): struck at once
+        if (!flies) for (const e of this.sigLaneFoes(ox, oz, a, S.fly, S.width, t)) {
           this.hitEnemy(e, dmg * S.through, { source: slot });
           if (!e.dead && !e.def.boss) this.stun(e, S.stun);
         }
-        say('cast', { tx: ox, tz: oz, len: S.fly, id: t ? t.id : null });
+        say('cast', { tx: ox, tz: oz, len: S.fly, id: t ? t.id : null, flies });
         break;
       }
       case 'lifegift': {
@@ -194,8 +204,33 @@ export const sigMethods = {
     const p = this.player;
     if (p.sigRe && p.sigRe.id === pr.id) p.sigRe = null;
   },
+  /** A kicked enemy in flight: it moves down its lane; every enemy it collides with is struck and thrown down, and the crash hurts the one flying too. */
+  stepSigThrown(dt) {
+    const S = SIG.kick, mine = this.cur.pid;
+    for (const T of this.sigThrown) {
+      if (T.pid !== mine || T.done) continue;
+      const e = this.enemyById(T.id);
+      if (!e || e.dead) { T.done = true; continue; }
+      const go = Math.min(T.left, S.speed * dt);
+      const to = this.clampToArena(e.x + T.cos * go, e.z + T.sin * go, e.radius);
+      const moved = dist(to.x, to.z, e.x, e.z);
+      e.x = to.x; e.z = to.z;
+      T.left -= go;
+      for (const o of this.enemies) {
+        if (o === e || o.dead || o.state === 'spawn' || T.hit.has(o.id) || dist(o.x, o.z, e.x, e.z) > o.radius + e.radius + 0.35) continue;
+        T.hit.add(o.id);
+        this.hitEnemy(o, T.dmg * S.through, { source: T.slot });
+        if (!o.dead && !o.def.boss) this.stun(o, S.stun);
+        if (!e.dead) this.hitEnemy(e, T.dmg * S.crash, { source: T.slot });
+        this.emit('sig', { k: 'crash', slot: T.slot, sig: 'kick', x: o.x, z: o.z });
+      }
+      if (T.left <= 0.01 || moved < go * 0.5) { T.done = true; this.emit('sig', { k: 'land', slot: T.slot, sig: 'kick', x: e.x, z: e.z, wall: moved < go * 0.5 }); } // (it stops at the end of its flight, or against a wall)
+    }
+    this.sigThrown = this.sigThrown.filter((T) => !T.done);
+  },
   /** Each step, for the hero: the walk under the ground runs out. */
   stepSigHero(p, dt) {
+    if (this.sigThrown && this.sigThrown.length) this.stepSigThrown(dt);
     if (p.sigLaneT > 0) p.sigLaneT -= dt;
     if (p.sigWalk && (p.dead || (p.sigWalk.t -= dt) <= 0)) { if (p.dead) { p.sigWalk = null; p.sigRe = null; } else this.sigErupt(); }
     if (p.sigRe && this.time > p.sigRe.until) p.sigRe = null;

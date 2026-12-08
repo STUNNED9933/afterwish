@@ -2392,6 +2392,20 @@ export class Renderer {
       this.scene.add(g);
       D = { g, body, fins, head, jaw, wings, t: Math.random() * 6, trail: [], on: false, lunge: null };
       this.guardDragons.set(key, D);
+      // (1.36.2) a real model (assets/models/p_guard_dragon.glb, made with Tripo: Ko Ko, 9 December 2026: "needs a real
+      // model rather than being made of simple shapes"). The shapes above are what flies until it has loaded (and
+      // where it cannot load); then they are hidden and the model flies the same path.
+      loadProp('guardDragon').then((P) => {
+        if (!P || !this.guardDragons || this.guardDragons.get(key) !== D) return;
+        const m = new THREE.Mesh(P.geometry, P.material);
+        const s = 1.55 / Math.max(0.01, P.size.y); // about a metre and a half from claw to horn
+        m.scale.setScalar(s);
+        m.userData.half = (P.size.y * s) / 2;
+        m.frustumCulled = false;
+        D.model = m;
+        g.add(m);
+        for (const o of [body, fins, head]) o.visible = false;
+      });
     }
     if (!D.on) { D.on = true; D.g.visible = true; if (!D.lunge) D.trail.length = 0; }
     D.t += dt;
@@ -2415,6 +2429,16 @@ export class Renderer {
       hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + 1.45 + 0.3 * Math.sin(D.t * 2.6);
     }
     D.at = [hx, hy, hz];
+    if (D.model) {
+      // the model: it rides the same path, turned the way it flies, rising and dipping, leaning into its turn
+      const px = D.mx ?? hx, pz = D.mz ?? hz;
+      if (Math.hypot(hx - px, hz - pz) > 1e-4) D.ma = Math.atan2(hz - pz, hx - px);
+      D.mx = hx; D.mz = hz;
+      D.model.position.set(hx, hy - D.model.userData.half, hz);
+      D.model.rotation.set(Math.sin(D.t * 2.1) * 0.12, -(D.ma || 0), D.lunge ? -0.5 : 0.1 + Math.sin(D.t * 2.6) * 0.1);
+      if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.1; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.16, life: 0.6, speed: 0.1 }); }
+      return;
+    }
     // where its head has been, by distance and not by frame (so it is the same dragon at 30 frames a second and at 144)
     const T = D.trail;
     if (!T.length || Math.hypot(T[0][0] - hx, T[0][1] - hy, T[0][2] - hz) > 0.03) T.unshift([hx, hy, hz]);

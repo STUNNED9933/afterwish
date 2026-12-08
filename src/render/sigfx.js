@@ -122,6 +122,8 @@ export function sigEvent(R, ev, S) {
       else if (k === 'after') circ(ev.tx, ev.tz, 1.6, 0.3, { color: 0xffffff, dur: 0.2 }); // the click of the blade going home
       break;
     case 'kick':
+      if (k === 'crash') { circ(ev.x, ev.z, 0.3, 2, { color: 0xffffff, dur: 0.22 }); puff(ev.x, ev.z, 14, { speed: 7, up: 4 }); break; } // it struck someone on its way
+      if (k === 'land') { circ(ev.x, ev.z, 0.4, ev.wall ? 3 : 2.2, { dur: 0.3 }); puff(ev.x, ev.z, ev.wall ? 22 : 12, { y: 0.3, color: 0xc9b89a, speed: 5, up: 4 }); break; }
       band(ev.tx, ev.tz, ev.dir, ev.len, S.kick.width, { opacity: 0.45, dur: 0.4 }); band(ev.tx, ev.tz, ev.dir, ev.len, 0.3, { y: 0.9, color: 0xffe0b0, dur: 0.3 });
       circ(ev.tx, ev.tz, 0.4, 2.4, { color: 0xffffff }); puff(ev.tx, ev.tz, 18, { speed: 8 });
       for (let i = 1; i <= 4; i++) R.later(i * 0.05, () => puff(ev.tx + Math.cos(ev.dir) * ev.len * i / 4, ev.tz + Math.sin(ev.dir) * ev.len * i / 4, 6, { speed: 3, up: 4, y: 0.3, color: 0xc9b89a }));

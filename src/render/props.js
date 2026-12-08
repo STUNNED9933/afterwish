@@ -26,6 +26,8 @@ export const PROPS = {
   zenithspire: { url: 'models/env_zenithspire.glb', turn: 0 },
   // (1.31.3) the Grovekeeper's Sylvan Spirit: a living sapling drawing a bow, planted where she calls it (its bow toward +x)
   sylvan: { url: 'models/p_sylvan_spirit.glb', turn: 0 },
+  // (1.36.2) the Sharpshooter's guard dragon: a small golden dragon reared in an S, its head toward +x
+  guardDragon: { url: 'models/p_guard_dragon.glb', turn: 0 },
 };
 
 const loader = new GLTFLoader();

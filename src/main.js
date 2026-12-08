@@ -6833,7 +6833,7 @@ function start(hot = {}) {
       case 'sig': // (1.36) a signature skill's moments, heard
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
         else if (ev.k === 'mark') sfx.ping();
-        else if (ev.k === 'hop' || ev.k === 'wound') sfx.hit(false);
+        else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash') sfx.hit(ev.k === 'crash');
         else if (ev.k === 'gift') sfx.potion();
         else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
         break;

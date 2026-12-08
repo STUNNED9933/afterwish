@@ -28,9 +28,10 @@ function setup(spec, spots) {
 }
 { // Berserker, Send Off: the one in front flies; those behind it are struck and thrown down
   const { foes, run, cast, took } = setup('berserker', [[2.5, 0], [6, 0], [6, 4]]);
-  const x0 = foes[0].x; cast('b3', 8, 0); run(1);
-  ok(took(foes[0]) > 0 && foes[0].x - x0 > 5, 'Send Off: the enemy kicked flies', `${(foes[0].x - x0).toFixed(1)} m`);
-  ok(took(foes[1]) > 0 && took(foes[1]) < took(foes[0]) && took(foes[2]) === 0, '...through the one behind it (struck for less), not the one aside');
+  const x0 = foes[0].x; cast('b3', 8, 0); run(0.05); const kick = took(foes[0]), early = took(foes[1]); const evs = run(1);
+  ok(took(foes[0]) > 0 && foes[0].x - x0 > 7.5, 'Send Off: the enemy kicked flies its 9 m', `${(foes[0].x - x0).toFixed(1)} m`);
+  ok(early === 0 && took(foes[1]) > 0 && took(foes[1]) < kick && took(foes[2]) === 0, '...and strikes the one it crashes into when it reaches it (not before), not the one aside');
+  ok(took(foes[0]) > kick * 1.2 && evs.some((e) => e.type === 'sig' && e.k === 'crash') && evs.some((e) => e.type === 'sig' && e.k === 'land'), '...the crash hurts the one flying too, and it lands');
 }
 { // Bulwark, Shield Toss: first, then leaps, each weaker, then home
   const { w, foes, run, cast, took } = setup('bulwark', [[5, 0], [8, 2], [9, -3], [30, 0]]);

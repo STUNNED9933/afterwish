@@ -2912,7 +2912,8 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #passive-strip > .slot.hidden { display: none !important; }
 #mastery-box { margin-left: 0; }
 #hint, #prompt, #combo { bottom: 284px; }
-@media (max-height: 760px) { #skill-grid > .slot { width: 44px; height: 44px; } #skill-grid { gap: 10px 7px; } #hint, #prompt, #combo { bottom: 250px; } }
+#hint, #prompt, #combo { bottom: 262px; }
+@media (max-height: 820px) { #skill-grid > .slot { width: 42px; height: 42px; } #skill-grid { gap: 9px 7px; padding: 6px 34px 5px 8px; } #skill-grid > .slot kbd { font-size: 10px; } #hint, #prompt, #combo { bottom: 226px; } #passive-strip > .slot { width: 32px; height: 32px; } #bar-side { gap: 16px; } }
 
 #title .title-ver a { color: inherit; text-decoration: underline; text-decoration-color: rgba(143, 150, 166, 0.4); text-underline-offset: 2px; }
 #title .title-ver a:hover { color: #fff; }

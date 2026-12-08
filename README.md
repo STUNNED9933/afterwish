@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A real dragon, and a kick that truly throws (1.36.2)
+
+Ko Ko, 9 December 2026: "sharpshooter's passive dragon needs a real model rather than being made of simple shapes";
+"Send off needs to actually send the enemy flying back and damaging collided units along the way."
+
+- **The Sharpshooter's guard dragon is a model** (`assets/models/p_guard_dragon.glb`, made with Tripo): a small golden
+  dragon reared in an S, flying the same circle, turned the way it flies, rising and dipping, and darting at whoever
+  struck her. The dragon drawn from shapes in 1.35.2 is what flies until the model has loaded.
+- **Send Off throws the enemy as a body**: it flies its 9 m step by step (24 m a second), and every enemy it crashes
+  into is struck and thrown down when it reaches them, not before; each crash hurts the one flying a quarter as much
+  again; it stops at the end of its flight or against a wall. A boss still stands its ground (the blow goes down the
+  lane). Checked: it flies its 9 m; the one behind is untouched until it arrives; the crash hurts both.
+- The bar is a little smaller on screens under 820 px high, so the hints above it stay off the hero.
+- *Not done yet, from the same hour:* skills for the two open places on the bar (F is "use" and C is kept, with the
+  subclass's three on D, Z, X); the forms changing every skill, not only Q W E R; a guiding line at all times with an
+  easy switch; the Warrior paths' W and R too alike. They are next, in `docs/design/skills-3.md`.
+
 ### Recorded music and sounds, a bar that reads as the keyboard, a shield that cuts on its way home (1.36.1)
 
 Ko Ko, 9 December 2026, 03:06 to 03:13: "The main page music has not changed, I think this current one sounds a

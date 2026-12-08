@@ -51,3 +51,18 @@ Not in wave 1: the Frostbinder and the Corsair (their three are still shapes).
 Each road boss one attack no other has, telegraphed with the same parts (lanes, rings, a closing ring for the timing):
 a cross of lanes that turns; a ring that closes with a safe gap that moves; a charge that leaves a burning lane; a
 slam whose safe place is next to the boss; adds that must be kicked into the boss; a phase at half health.
+
+## Asked on 9 December, 03:15 to 03:26, still to do (in this order)
+
+1. **Skills for the open places on the bar.** The bar is Q W E R / A S D F / Z X C V. Today F is "use" and C is kept;
+   the subclass's three are on D, Z, X. Ko Ko: "please also create skills to fill up the d and f key". So: two more
+   skills of its own for every subclass (24), each a mechanic (new kinds first: a hook that pulls, a mark that
+   detonates when struck again, a clone that repeats your next skill, a zone that reverses, a charge that carries an
+   enemy to a wall, a totem that heals, a trap that chains, a swap of places). Then the book goes back to Z X C, the
+   new two stand on D and F, and "use" becomes F only when nothing is near to fight (or moves: ask).
+2. **The Warrior paths' W and R are too alike** (and other base kits): each path's W and R get a mechanic of their own.
+3. **A form changes every skill**, not only Q W E R: in a form the class skills and the book reach further and gain a
+   gimmick each (a second crescent, blades that hang twice as long and pull, an X that falls three times...).
+4. **A guiding line at all times** to what can be done next (the main quest first; while it waits for a level, the
+   nearest thing that gives experience), with a switch on the screen to turn it off.
+5. Music for the maps from the pieces already fetched; the two Kenney packs that did not download.

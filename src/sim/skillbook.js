@@ -39,7 +39,7 @@ export const BOOK = {
       parts: [{ kind: 'cone', range: 5, angle: 2.2, share: 0.4 }, { kind: 'cone', range: 5, angle: 2.2, turn: 2.09, delay: 0.16, share: 0.4 }, { kind: 'cone', range: 5, angle: 2.2, turn: 4.19, delay: 0.32, share: 0.4 }],
       desc: 'Three wide cuts, one after another, turning a third of the way round each time: everything about you is cut, most of it twice.' }),
 b3: sig('b3', 'kick', { name: 'Send Off', icon: 'red_comet', cd: 18, range: 9,
-      desc: 'Kick the enemy in front of you the way you aim. It flies 9 m, and every enemy it goes through is struck and thrown down for 1 second. (A boss stands its ground: the blow goes through it instead.)' }),
+      desc: 'Kick the enemy in front of you the way you aim. It flies 9 m: every enemy it crashes into is struck and thrown down for 1 second, and each crash hurts the one flying a quarter as much again. (A boss stands its ground: the blow goes down the lane instead.)' }),
   },
   bulwark: {
 b1: sig('b1', 'bounce', { name: 'Shield Toss', icon: 'shield_line', cd: 9, range: 12,

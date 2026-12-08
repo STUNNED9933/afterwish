@@ -33,6 +33,12 @@ export const BIND = {
   luck: 3, // Corsair: a hook that catches or a chain that binds brings Loaded Dice back 3 seconds sooner
 };
 
+// (1.44) Flow: chains, cancels and recoil. `window`: how long a chain stays open after the first skill; `chainCd`: what
+// is left of the second skill's cooldown; `cancel`: how much harder a skill hits when it cuts a heavy blow's recovery;
+// `feint`: what is left of a heavy blow's cooldown when a dash calls it off in the wind-up.
+const MOVERS = new Set(['dash', 'blink', 'blinkTo', 'leystep', 'grapple', 'iaidash']);
+export const FLOW = { window: 3, chainCd: 0.7, cancel: 1.2, feint: 0.3, recoilDur: 0.22 };
+
 export const SIG = {
   crescent: { bow: 0.5, speed: 16, radius: 1.3, burst: 2.6, burstShare: 0.6 }, // a curved flight, a burst where it ends
   returning: { n: 5, arc: 1.2, reach: 7.5, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7 }, // out, hang, home
@@ -101,6 +107,50 @@ export const sigMethods = {
 
   /** Cast a signature skill at (x, z): `a` the way to it, `dmg` its whole damage, `range` its reach. */
   castSig(slot, def, x, z, a, dmg, range) {
+    const p = this.player, H = def.heavy, flow = this.sigFlowing || 0;
+    this.sigFlowing = 0;
+    if (H && !this.sigHeavyGo && flow !== 2) {
+      // (1.44) a heavy blow: wound up first, where everyone can see it. (A chain skips this: `flow` 2.)
+      p.sigHeavy = { phase: 'wind', slot, x, z, dmg, range, t: H.wind };
+      p.castLock = H.wind + 0.05; p.facing = a; p.moveTarget = null;
+      this.emit('sig', { k: 'wind', slot, sig: def.sig, x: p.x, z: p.z, dir: a, len: Math.min(range || 6, 9), secs: H.wind });
+      return;
+    }
+    this.castSig1(slot, def, x, z, a, H ? dmg * H.mult : dmg, range);
+    p.sigLink = { slot, until: this.time + FLOW.window }; // (1.44) what it chains into may follow at once
+    if (H) { p.castLock = H.recover; p.sigHeavy = { phase: 'recover', slot, t: H.recover }; }
+    if (def.recoil) this.sigRecoil(a, def.recoil, slot, def.sig);
+  },
+  /** (1.44) The blow throws the hero back the way they did not aim: aimed behind, it is a leap forward. */
+  sigRecoil(a, metres, slot, sig) {
+    const p = this.player, to = this.clampToArena(p.x - dCos(a) * metres, p.z - dSin(a) * metres, p.radius);
+    if (p.dead || p.sigCarry || p.sigWalk || dist(to.x, to.z, p.x, p.z) < 0.3) return;
+    p.dash = { t: 0, dur: FLOW.recoilDur, sx: p.x, sz: p.z, ex: to.x, ez: to.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 };
+    p.moveTarget = null;
+    this.emit('sig', { k: 'recoil', slot, sig, x: p.x, z: p.z, tx: to.x, tz: to.z });
+  },
+  /**
+   * (1.44) May this press cut in? 1: it cuts a heavy blow's recovery short (and hits harder for it). 2: it is the next
+   * link of a chain (no pause, no wind-up, and it comes back sooner). 0: neither. A dash or blink pressed in a
+   * wind-up calls the blow off and returns most of its cooldown.
+   */
+  sigFlow(slot, def) {
+    const p = this.player, H = p.sigHeavy;
+    if (p.dead || p.cd[slot] > 0 || !this.abilityUnlocked(slot) || (H && H.slot === slot)) return 0;
+    if (H && H.phase === 'wind') {
+      if (slot !== 'e' && !MOVERS.has(def.type)) return 0; // committed: only the kit's own way out (its E) calls it off
+      p.cd[H.slot] = this.abilityCooldown(H.slot) * FLOW.feint;
+      p.sigHeavy = null; p.castLock = 0;
+      this.emit('sig', { k: 'feint', slot: H.slot, sig: (this.kit[H.slot] || {}).sig, x: p.x, z: p.z });
+      return 0;
+    }
+    let f = 0;
+    if (p.sigLink && def.linkFrom && this.time <= p.sigLink.until && def.linkFrom.includes(p.sigLink.slot)) f = 2;
+    else if (H && H.phase === 'recover') f = 1;
+    if (f) { p.castLock = 0; if (f === 2) p.sigLink = null; if (H) p.sigHeavy = null; }
+    return f;
+  },
+  castSig1(slot, def, x, z, a, dmg, range) {
     const p = this.player, S = SIG[def.sig], cos = dCos(a), sin = dSin(a);
     const reach = Math.min(dist(x, z, p.x, p.z), range), ax = p.x + cos * reach, az = p.z + sin * reach; // the cursor's spot, no further than it reaches
     p.facing = a;

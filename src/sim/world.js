@@ -43,7 +43,7 @@ const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for ap
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
 import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
-import { sigMethods, SIG } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
+import { sigMethods, SIG, FLOW } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -3085,6 +3085,8 @@ export class World {
       }
     }
     if (def && def.type === 'sig' && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces
+    const flow = def && !def.passive && (p.sigHeavy || (p.sigLink && def.linkFrom)) ? this.sigFlow(slot, def) : 0; // (1.44) 1: it cuts a heavy blow's recovery short; 2: the next link of a chain
+    if (flow && p.dash && p.dash.slot === 'recoil') p.dash = null; // (the slide back does not hold the next skill)
     if (!def || def.passive || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.dash || p.leap || p.castLock > 0.05 || p.channel || (p.sealT > 0 && p.sealSlot === slot)) return; // (0.60.2) a passive is never cast
     if (def.charge && !this.charging && (this.castHeld || (p.form && p.form.id === 'bulwark'))) {
       // (1.16) a charged skill (the Bulwark's Whirlwind): held, it winds up; let go and it goes, bigger the longer you held.
@@ -3118,7 +3120,8 @@ export class World {
       return;
     }
 
-    p.cd[slot] = this.abilityCooldown(slot);
+    p.cd[slot] = this.abilityCooldown(slot) * (flow === 2 ? FLOW.chainCd : 1);
+    if (flow) this.emit('sig', { k: 'flow', slot, sig: def.sig || 'flow', chain: flow === 2, x: p.x, z: p.z });
     this.castSeq = (this.castSeq || 0) + 1; // (1.27.1) it went off (castAbility's augments look for this)
     if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
@@ -3133,7 +3136,7 @@ export class World {
     }
     p.atkWind = 0;
     p.parryT = 0; // casting drops the parry stance
-    let dmg = this.abilityDamage(slot);
+    let dmg = this.abilityDamage(slot) * (flow === 1 ? FLOW.cancel : 1);
     if (this.mods.luck > 0 || this.mods.leyLines) dmg *= this.castLuck(slot); // (1.31) the Corsair's die; the Ley Mage's Resonance
     let empCrit = false;
     if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && dmg > 0 && SLOT4.has(slot)) {
@@ -3155,6 +3158,7 @@ export class World {
 
     switch (def.type) {
       case 'sig':
+        this.sigFlowing = flow;
         this.castSig(slot, def, x, z, a, dmg, range || def.range || 10); // (1.36) a mechanic of its own (sim/signature.js)
         break;
       case 'shape': {

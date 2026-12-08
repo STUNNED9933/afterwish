@@ -160,6 +160,40 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Flow: skills that throw you back, heavy blows you can cancel, and chains (1.44)
+
+Ko Ko, 9 December 2026: "Can you make some skills that push players back to unleash an attack (extra mobility tool
+if used correctly), or power skills with long animations that allow animation cancels?" and "I would also like
+skills that chain into another skill, with fluidity".
+
+Three properties any book skill can now carry, each one line in `src/sim/skillbook.js` (numbers in `FLOW`,
+`src/sim/signature.js`), so more skills can take them as we see how they play:
+
+- **Recoil (`recoil: metres`).** The blow throws you back, away from where you aim. Aim at the enemy and it makes
+  room; aim behind you and it carries you forward, over a gap in the fight. On: the Corsair's **Chain Shot** (4.5 m),
+  the Sharpshooter's **Long Draw** (1.5 m to 6 m by how far it was drawn), the Berserker's **Send Off** (3.5 m: he
+  springs off the kick), the Pyromancer's **Sun Wheel** (3 m).
+- **Heavy blows (`heavy: { wind, recover, mult }`).** A wind-up everyone can see (a closing ring and the line it
+  will take), the blow at 1.4 to 1.5 times its old strength, then a recovery. Two cancels:
+  any other skill pressed in the recovery cuts it short and hits 20% harder; your own E (dash or blink) pressed in
+  the wind-up calls the blow off and gives back 70% of its cooldown. Another skill pressed in the wind-up does
+  nothing: you are committed. On: **Send Off**, **Sun Wheel**, **Glacier**.
+- **Chains (`LINKS`).** Every subclass has two. Pressed within 3 seconds of the first skill, the second goes off at
+  once: it cuts through the first's pause and recovery, skips its own wind-up, and comes back 30% sooner. Its cell
+  glows on the bar while the chain is open, and both texts say so ("Chains into ...").
+  Red Road into Send Off; Open Vein into Red Road; Dawn's Call into Shield Toss into Brace; Waiting Blade into
+  Sheathed Cut into Quiet Sheath; Circling Wyrm into Skyfall into Long Draw; Turning Wind into Crosswind into
+  Slipstream; Heartwood into Uproot into Sap Gift; Hush into There and Back into Death's Cross; Hanging Blades into
+  Eclipse into Moon Arc; Boarding Hook into Chain Shot; Double or Nothing into Boarding Hook; Cinder Chain or Sun
+  Wheel into Backdraft; Deep Freeze into Rime Brand into Glacier; Second Circle into Ley Tether into Ley Walk.
+- **Why this way:** the cancel is always better than waiting and costs only timing, so it is something to get good
+  at and nothing a new player must know (the study's rule of a low floor and a high ceiling). The wind-up is the
+  enemy's and your friends' warning, and yours to feint with.
+- Checked by `test/flow.test.mjs` (12 checks: wind-up, commitment, the cancel and its 20%, the feint, recoil both
+  ways, chains opening and closing, a chain skipping a wind-up, every subclass's chains in its texts).
+- **Not yet:** only three skills are heavy and four recoil: a first set to feel, not the last word. The base Q W E R
+  do not chain yet (they change in step 4). A recoil can carry you into a portal like any dash.
+
 ### Step 2 of the rebuild: twelve new skills, and no skill of the book is only a shape any more (1.43)
 
 The last twelve book skills that were only shapes (three cuts in a turn, five arrows in a fan, eight knives to the

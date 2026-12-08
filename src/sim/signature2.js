@@ -21,7 +21,7 @@ export const SIG2 = {
   // Samurai, Quiet Sheath: every cut leaves an Open Wound that does nothing until the blade goes home.
   wounds: { max: 5, lasts: 8, delay: 0.5, share: 0.3, reach: 20, stun: 1.2 },
   // Sharpshooter, Long Draw: the longer she holds the bow drawn, the further and harder. A step looses it.
-  draw: { max: 2, range0: 10, range1: 26, mult0: 0.5, mult1: 2.4, width: 1.2, mark: 0.12, drift: 0.5 },
+  draw: { max: 2, range0: 10, range1: 26, mult0: 0.5, mult1: 2.4, width: 1.2, mark: 0.12, drift: 0.5, recoil0: 1.5, recoil1: 6 },
   // Windrunner, Slipstream: his next roll leaves a current behind; a roll begun in the current is free.
   stream: { armed: 6, lasts: 4, width: 2.6, gale: 20, shots: 3, share: 0.5, seek: 14 },
   // Grovekeeper, Uproot: every spirit leaps to where she aims and roots again.
@@ -205,6 +205,7 @@ export const sig2Methods = {
       n++;
     }
     p.facing = D.a;
+    this.sigRecoil(D.a, S.recoil0 + (S.recoil1 - S.recoil0) * k, D.slot, 'draw'); // (1.44) the bow throws her back, further the fuller the draw
     this.emit('sig', { k: 'strike', slot: D.slot, sig: 'draw', x: p.x, z: p.z, dir: D.a, len, full: k >= 1, n, w: S.width });
   },
   /** The Windrunner rolled: a current left behind (if Slipstream is armed), or a free roll (if he began in one). */
@@ -324,7 +325,20 @@ export const sig2Methods = {
   },
 
   stepSigHero2(p, dt) {
-    if (p.dead) { p.sigVein = p.sigBrace = p.sigDraw = p.sigDouble = p.sigStream = p.ley2 = null; p.sigStreamT = 0; }
+    if (p.dead) { p.sigVein = p.sigBrace = p.sigDraw = p.sigDouble = p.sigStream = p.ley2 = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
+    const Hv = p.sigHeavy;
+    if (Hv && (Hv.t -= dt) <= 0) {
+      // (1.44) a heavy blow: the wind-up is over and it goes; or its recovery is
+      p.sigHeavy = null;
+      const def = this.kit[Hv.slot];
+      if (Hv.phase === 'wind' && def && def.heavy) {
+        p.castLock = 0;
+        let a = dAtan2(Hv.z - p.z, Hv.x - p.x);
+        if (!Number.isFinite(a)) a = p.facing;
+        this.sigHeavyGo = true;
+        try { this.castSig(Hv.slot, def, Hv.x, Hv.z, a, Hv.dmg, Hv.range); } finally { this.sigHeavyGo = false; }
+      }
+    }
     if (((this.ticks || 0) + (this.cur.pid || 0)) % 60 === 0 || p.sigWoundsOn === undefined) p.sigWoundsOn = !!(p.spec === 'samurai' && ['b1', 'b2', 'b3'].some((k) => this.kit[k] && this.kit[k].sig === 'wounds' && this.abilityUnlocked(k)));
     const V = p.sigVein;
     if (V) {

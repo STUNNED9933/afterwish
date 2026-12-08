@@ -13,15 +13,15 @@ function setup(spec, spots) {
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
   const foes = spots.map(([dx, dz, hp]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = HP; e.hp = hp ?? HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
   const run = (secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); for (const ev of w.events) evs.push(ev); w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } return evs; };
-  const cast = (slot, x, z) => { p.cd[slot] = 0; p.castLock = 0; w.command({ type: 'cast', slot, x: p.x + x, z: p.z + z }); };
+  const cast = (slot, x, z) => { p.cd[slot] = 0; p.castLock = 0; p.sigLink = null; w.command({ type: 'cast', slot, x: p.x + x, z: p.z + z }); const h = w.kit[slot] && w.kit[slot].heavy; if (h) for (let i = 0; i < Math.round(h.wind * 60) - 1; i++) { w.step(CONFIG.TICK); w.events.length = 0; } }; /* (1.44) a heavy blow: these checks begin as its wind-up ends; and no chain is open unless a check opens one */
   const took = (e) => (e.dead ? HP : HP - e.hp);
   run(0.05);
   return { w, p, foes, run, cast, took };
 }
 { // every signature skill's text says what it does for its kit's rule
   const none = [];
-  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig' && !(B[k].rule && B[k].rule.length > 20 && B[k].desc.endsWith(B[k].rule))) none.push(`${spec} ${B[k].name}`);
-  ok(none.length === 0, 'every signature skill says, at the end of its text, how it serves its kit\'s rule', none.join(', '));
+  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig' && !(B[k].rule && B[k].rule.length > 20 && B[k].desc.includes(B[k].rule))) none.push(`${spec} ${B[k].name}`);
+  ok(none.length === 0, 'every signature skill says in its text how it serves its kit\'s rule', none.join(', '));
 }
 { // Pyromancer: burns
   const A = setup('pyromancer', [[9, 0.4]]); A.cast('b1', 10, 0); A.run(1.4);

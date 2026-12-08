@@ -215,7 +215,8 @@ Resonance on enemies tethered into its middle.
 
 **Where it stands (9 December 2026):** step 1 is live in 1.42 (`BIND` in `src/sim/signature.js`). Step 2 is live in
 1.43 (`src/sim/signature2.js`): Open Vein, Brace, Quiet Sheath, Long Draw, Slipstream, Uproot, Hush, Eclipse, Double
-or Nothing, Backdraft, Deep Freeze, Second Circle. Next: step 3, the passives.
+or Nothing, Backdraft, Deep Freeze, Second Circle. 1.44 adds flow, at Ko Ko's
+word: recoil, heavy blows with cancels, and two chains for every subclass (`FLOW`, `LINKS`). Next: step 3, the passives.
 
 After each step: tests, a look in the browser, live, notes. Numbers stay parked until Ko Ko opens them.
 

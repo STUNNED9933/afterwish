@@ -28,7 +28,9 @@ const spread = (n, part, arc = TAU) => Array.from({ length: n }, (_, i) => ({ ..
 function skill(slot, o) { return { type: 'shape', unlock: BOOK_LEVELS[slot], rankOf: { b1: 'q', b2: 'w', b3: 'r' }[slot], dmg: { b1: d1, b2: d2, b3: d3 }[slot], book: true, ...o }; }
 /** (1.36) A signature skill: a mechanic of its own (sim/signature.js) in that slot, with the slot's damage. */
 // (1.42) `rule`: one sentence, at the end of its text, saying how it serves its kit's rule (skills-4-league-study.md)
-const sig = (slot, kind, o) => ({ ...skill(slot, o), type: 'sig', sig: kind, ...(o.rule ? { desc: `${o.desc} ${o.rule}` } : {}) });
+const HEAVY_TEXT = (h) => `A heavy blow: you wind up for ${h.wind} s before it goes and recover for ${h.recover} s after. Any other skill pressed in the recovery cuts it short and hits 20% harder; your dash or blink (E) pressed in the wind-up calls the blow off and gives back most of its cooldown.`;
+const RECOIL_TEXT = (m) => `It throws you ${m} m back, away from where you aim: aim behind you and it carries you forward.`;
+const sig = (slot, kind, o) => ({ ...skill(slot, o), type: 'sig', sig: kind, desc: [o.desc, o.heavy ? HEAVY_TEXT(o.heavy) : '', o.recoil ? RECOIL_TEXT(o.recoil) : '', o.rule || ''].filter(Boolean).join(' ') });
 
 export const BOOK = {
   // ---- the Warrior's paths
@@ -39,7 +41,7 @@ export const BOOK = {
     b2: sig('b2', 'vein', { name: 'Open Vein', icon: 'butchers_wheel', cd: 14, range: 0, radius: 4.6,
       rule: 'Blood: it carries you into the red by your own hand, where your other skills feed you.',
       desc: 'Open your own vein for up to 6 seconds: twice a second it costs you 3% of your health (never below 12%) and everything within 4.6 m is struck. Press again to close it: a blow 5.2 m round, and a quarter of all you bled comes back for each enemy it strikes.' }),
-    b3: sig('b3', 'kick', { name: 'Send Off', icon: 'red_comet', cd: 18, range: 9,
+    b3: sig('b3', 'kick', { name: 'Send Off', heavy: { wind: 0.4, recover: 0.45, mult: 1.5 }, recoil: 3.5, icon: 'red_comet', cd: 18, range: 9,
       rule: 'Blood: while you are Bloodied, every crash gives back 3% of your health.',
       desc: 'Kick the enemy in front of you the way you aim. It flies 9 m: every enemy it crashes into is struck and thrown down for 1 second, and each crash hurts the one flying a quarter as much again. (A boss stands its ground: the blow goes down the lane instead.)' }),
   },
@@ -75,7 +77,7 @@ export const BOOK = {
       desc: 'Loose an arrow into the sky. A second later it lands where you aimed (up to 16 m), 4 m wide: whoever stands in its bullseye takes double.' }),
     b3: sig('b3', 'draw', { name: 'Long Draw', icon: 'dragons_tooth', cd: 20, range: 26,
       rule: 'Wyrmmarks: 12% harder for each one on what it strikes, and it leaves them there.',
-      desc: 'Draw the bow and hold: for 2 seconds its reach grows from 10 m to 26 m and its damage to nearly five times over, through everything on the line. Press again to loose it; taking a step looses it too. Held to the full, it always crits.' }),
+      desc: 'Draw the bow and hold: for 2 seconds its reach grows from 10 m to 26 m and its damage to nearly five times over, through everything on the line. Press again to loose it; taking a step looses it too. Held to the full, it always crits. The bow throws you back as it looses, 1.5 m to 6 m by the draw: aim behind you and it carries you forward.' }),
   },
   windrunner: {
     b1: sig('b1', 'stream', { name: 'Slipstream', icon: 'feather_fan', cd: 12, range: 0,
@@ -126,7 +128,7 @@ export const BOOK = {
     b1: sig('b1', 'hook', { name: 'Boarding Hook', icon: 'broadside', cd: 9, range: 14,
       rule: 'Luck: a catch brings Loaded Dice back 3 seconds sooner.',
       desc: 'Fire a hook on a rope, 14 m. The first enemy it catches is hit and hauled to your feet, stunned for 0.9 seconds. Something too heavy to haul (a boss) pulls you to it instead.' }),
-    b2: sig('b2', 'chain', { name: 'Chain Shot', icon: 'powder_keg', cd: 13, range: 13,
+    b2: sig('b2', 'chain', { name: 'Chain Shot', recoil: 4.5, icon: 'powder_keg', cd: 13, range: 13,
       rule: 'Luck: a chain that binds brings Loaded Dice back 3 seconds sooner.',
       desc: 'Two balls on a chain, 13 m. The first enemy struck and up to four more within 6 m of it are chained together for 5 seconds and slowed by 30%: of whatever one of them takes, the others each take 35% too. If one of them dies, the rest are dragged down for 1 second.' }),
     b3: sig('b3', 'double', { name: 'Double or Nothing', icon: 'grapeshot', cd: 20, range: 0,
@@ -141,7 +143,7 @@ export const BOOK = {
     b2: sig('b2', 'backdraft', { name: 'Backdraft', icon: 'cinder_bloom', cd: 14, range: 14,
       rule: 'Burns: 2 on everything it catches, and 1 more for each fire it drew.',
       desc: 'Call every fire you have on the ground to one spot up to 14 m away: burning ground, cinders not yet set off, a Sun Wheel still rolling. Half a second later it all goes up there, 4.2 m round: a third harder and a tenth wider for each fire that came (up to six).' }),
-    b3: sig('b3', 'wheel', { name: 'Sun Wheel', icon: 'sun_wheel', cd: 20, range: 14,
+    b3: sig('b3', 'wheel', { name: 'Sun Wheel', heavy: { wind: 0.5, recover: 0.4, mult: 1.4 }, recoil: 3, icon: 'sun_wheel', cd: 20, range: 14,
       rule: 'Burns: 1 for every beat it rolls over an enemy, 2 more from its burst.',
       desc: 'A wheel of fire rolls 14 m the way you aim, burning what it rolls over, and bursts at the end of its road. Press again to burst it where it is.' }),
   },
@@ -152,7 +154,7 @@ export const BOOK = {
     b2: sig('b2', 'brand', { name: 'Rime Brand', icon: 'frozen_cross', cd: 13, range: 13,
       rule: 'Hoarfrost: 1 from the brand, 2 more from its burst.',
       desc: 'Brand everything in a circle 3.6 m round, up to 13 m away, with rime for 6 seconds: it is hit and slowed by 40%. Your next hit on a branded enemy shatters its brand: a burst of ice 3.2 m round it, and everything caught is frozen for 1.2 seconds.' }),
-    b3: sig('b3', 'plough', { name: 'Glacier', icon: 'glacier_wall', cd: 20, range: 12,
+    b3: sig('b3', 'plough', { name: 'Glacier', heavy: { wind: 0.5, recover: 0.45, mult: 1.4 }, icon: 'glacier_wall', cd: 20, range: 12,
       rule: "Hoarfrost: 1 from the wall's touch, 2 more where it shatters.",
       desc: 'A wall of ice 7 m wide slides 12 m away from you, carrying everything in front of it. Where it stops it shatters: what it carried, and whatever stands there, is hit again and frozen for 1.5 seconds. (A boss is too heavy to carry: the ice breaks over it.)' }),
   },
@@ -168,6 +170,31 @@ export const BOOK = {
       desc: 'Sink into the ley line: for 1.5 seconds nothing can touch you and you move much faster. Press again (or wait) and the ground breaks open where you stand, 4.8 m wide.' }),
   },
 };
+
+// ---- (1.44) Chains: a skill that flows into another. Ko Ko, 9 December 2026: "I would also like skills that chain
+// into another skill, with fluidity". Pressed within 3 seconds of the first, the second goes off at once (it cuts
+// through the first's pause and recovery, and skips its own wind-up) and comes back 30% sooner (FLOW, signature.js).
+export const LINKS = {
+  berserker: [['b1', 'b3'], ['b2', 'b1']], // Red Road into Send Off; Open Vein into Red Road
+  bulwark: [['b2', 'b1'], ['b1', 'b3']], // Dawn's Call into Shield Toss; Shield Toss into Brace
+  samurai: [['b1', 'b2'], ['b2', 'b3']], // Waiting Blade into Sheathed Cut into Quiet Sheath
+  sharpshooter: [['b1', 'b2'], ['b2', 'b3']], // Circling Wyrm into Skyfall into Long Draw
+  windrunner: [['b3', 'b2'], ['b2', 'b1']], // Turning Wind into Crosswind into Slipstream
+  grovekeeper: [['b1', 'b3'], ['b3', 'b2']], // Heartwood into Uproot into Sap Gift
+  assassin: [['b1', 'b2'], ['b2', 'b3']], // Hush into There and Back into Death's Cross
+  shadowdancer: [['b1', 'b3'], ['b3', 'b2']], // Hanging Blades into Eclipse into Moon Arc
+  corsair: [['b1', 'b2'], ['b3', 'b1']], // Boarding Hook into Chain Shot; Double or Nothing into Boarding Hook
+  pyromancer: [['b1', 'b2'], ['b3', 'b2']], // Cinder Chain into Backdraft; Sun Wheel into Backdraft
+  frostbinder: [['b2', 'b3'], ['b1', 'b2']], // Rime Brand into Glacier; Deep Freeze into Rime Brand
+  leymage: [['b1', 'b2'], ['b2', 'b3']], // Second Circle into Ley Tether into Ley Walk
+};
+for (const [spec, list] of Object.entries(LINKS)) for (const [from, to] of list) {
+  const A = BOOK[spec][from], B = BOOK[spec][to];
+  B.linkFrom = [...(B.linkFrom || []), from];
+  A.linkTo = [...(A.linkTo || []), to];
+  A.desc += ` Chains into ${B.name}.`;
+  B.desc += ` Chain: within 3 seconds of ${A.name} it goes off at once, with no pause${B.heavy ? ' and no wind-up' : ''}, and comes back 30% sooner.`;
+}
 
 // ---- (1.35) Three passives of its own for every subclass, from levels 32, 52 and 72: always on, nothing to press.
 // Ko Ko, 9 December 2026: "need 3 more skills each sub-class (can be passives if hard to think of) to make the UI

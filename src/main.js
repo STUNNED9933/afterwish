@@ -6860,7 +6860,8 @@ function start(hot = {}) {
         break;
       case 'sig': // (1.36) a signature skill's moments, heard
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
-        else if (ev.k === 'mark') sfx.ping();
+        else if (ev.k === 'mark' || ev.k === 'flow') sfx.ping(); // (1.44) a chain or a cancel rings
+        else if (ev.k === 'wind') sfx.swing();
         else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab');
         else if (ev.k === 'gift') sfx.potion();
         else if (ev.sig === 'double' && (ev.k === 'hop' || ev.k === 'miss')) { const dd = world.kit[ev.of]; if (!ev.ally) hud.feedText(ev.k === 'hop' ? `The die shows ${ev.roll}: ${dd ? dd.name : 'it'} twice.` : `The die shows a one: ${dd ? dd.name : 'it'} only once, and back in half the time.`); if (ev.k === 'hop') sfx.ping(); else sfx.swing(); } // (1.43) Double or Nothing

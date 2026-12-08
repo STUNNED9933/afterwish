@@ -270,6 +270,11 @@ export function sigEvent(R, ev, S) {
   const circ = (x, z, from, to, o = {}) => R.flash(ring, { x, z, y: o.y ?? 0.12, color: o.color ?? c, from, to, dur: o.dur ?? 0.35, opacity: o.opacity ?? 0.9 });
   const puff = (x, z, n, o = {}) => R.burst(x, o.y ?? 1.1, z, { count: n, color: o.color ?? c, speed: o.speed ?? 6, up: o.up ?? 3, life: o.life ?? 0.45, size: o.size ?? 1.2, gravity: o.gravity ?? 10 });
   const k = ev.k;
+  // ---- (1.44) flow: a heavy blow's wind-up, the recoil, a chain or a cancel, a feint (any skill)
+  if (k === 'wind') { circ(ev.x, ev.z, 2.8, 0.5, { dur: ev.secs, color: 0xffffff, opacity: 0.95 }); circ(ev.x, ev.z, 1.9, 0.5, { dur: ev.secs }); band(ev.x, ev.z, ev.dir, ev.len, 0.9, { dur: ev.secs, opacity: 0.22 }); band(ev.x, ev.z, ev.dir, ev.len, 0.08, { dur: ev.secs, opacity: 0.9, y: 0.14 }); return; }
+  if (k === 'recoil') { const d = Math.atan2(ev.z - ev.tz, ev.x - ev.tx), L = Math.hypot(ev.x - ev.tx, ev.z - ev.tz); band(ev.tx, ev.tz, d, L, 0.7, { dur: 0.3, opacity: 0.3, color: 0xffffff }); for (const s of [0.3, -0.3]) band(ev.tx - Math.sin(d) * s, ev.tz + Math.cos(d) * s, d, L, 0.06, { dur: 0.35, opacity: 0.8, color: 0xffffff, y: 0.5 }); puff(ev.x, ev.z, 12, { y: 0.25, color: 0xd8d0c0, speed: 5, up: 2 }); return; }
+  if (k === 'flow') { const col = ev.chain ? 0xffe27a : 0xffffff; circ(ev.x, ev.z, 0.4, 2.4, { dur: 0.22, color: col }); circ(ev.x, ev.z, 0.3, 1.5, { dur: 0.3, color: col, y: 1.2 }); puff(ev.x, ev.z, 8, { y: 1.3, color: col, speed: 4, up: 2, life: 0.3 }); return; }
+  if (k === 'feint') { puff(ev.x, ev.z, 8, { y: 1.2, color: 0xb0b0b0, speed: 2.5, up: 1.5 }); return; }
   switch (ev.sig) {
     // ---- (1.43) the twelve of sim/signature2.js
     case 'vein':

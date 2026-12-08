@@ -160,6 +160,33 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The skill book, first pages: three more skills for every subclass (1.34)
+
+Ko Ko, 8 December 2026: "More variations of attacks will be good, with unique shapes and animations ... More skills
+and skill slots needed." Plan: `docs/design/skill-book.md`. These are its first pages, for all twelve subclasses at
+once so nobody waits.
+
+- **Three more skills of your subclass's own, on Z, X and C**, from levels 26, 46 and 66 (they sit beside the lower
+  row on the bar, locked, from the day you choose a path). They take no skill points: the first grows with Q's rank,
+  the second with the stronger skill's, the third with the ultimate's.
+- **Every one is a different shape**, made of lines, cones, rings and bolts the engine strikes with one after another
+  (`type: 'shape'`, `World.shapePart`, data in `src/sim/skillbook.js`): the Berserker's Blood Cross, the Bulwark's
+  Pillars of Dawn (three in a row), the Samurai's Falling Petals (five round one), the Sharpshooter's Split Arrow and
+  Dragon's Tooth, the Windrunner's Eye of the Storm (calm in the middle), the Grovekeeper's Antlers, the Assassin's
+  Black Blossom (three rings opening), the Shadowdancer's Eight Directions, the Corsair's Broadside (three abreast)
+  and Powder Keg (a fuse), the Pyromancer's Sun Wheel, the Frostbinder's Frozen Cross and Glacier Wall, the Ley
+  Mage's Trine (a triangle) and Convergence (rings closing). The Warrior's paths play their own sword moves for them.
+- C is a skill's key once that page opens (Tab and I open the inventory, as always); the Echo Ring's push-on key is
+  2 by default (it was X).
+- Checked: the kit contract casts all 36 at a target and requires the damage their numbers promise (it caught two
+  shapes with a blind spot straight ahead, fixed); the skills bot presses all of them in a real browser with no
+  errors (194 skills in all now); looked at in play.
+- *Honest notes.* They add damage for every subclass alike (the same sizes and cooldowns); the benches do not press
+  them yet, so the class power tables are as they were. Over the shoulder they have no keys yet. The engine's own
+  effects draw them (a line, a ring, a cone, a bolt): effects made for each are still to come.
+- **Two models again, so no two paths look alike:** the Assassin wears his hood (he was the Rogue's twin), and the
+  Grovekeeper is the dark-haired woman of her portrait (three of the Archer's four were red-haired).
+
 ### Every mastery carries a passive (1.33.2)
 
 - Ko Ko: "Ensure all mastery skills have percentage damage increase passives." Every mastery (a skill borrowed from

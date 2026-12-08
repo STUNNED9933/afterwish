@@ -12,8 +12,9 @@
 // it where the class has one that fits; otherwise the first part's kind chooses (a line, a ring, a cone, a bolt).
 //
 // They take no skill points: the first grows with Q's rank, the second with W's, the third with the ultimate's
-// (`rankOf`). Their damage sits beside the kit's: sim/balance.js holds each subclass to its measured damage, so more
-// skills is more to press, not more power (test/bench-dps.mjs plays them).
+// (`rankOf`). The three are the same size for every subclass (the same damage and cooldowns, in different shapes), so
+// they raise everyone alike. TO DO: the benches (test/bench-dps.mjs, test/boss-cp.mjs) press only Q W E R; they should
+// play the book too, and the class power tables be measured again with it.
 
 export const BOOK_SLOTS = ['b1', 'b2', 'b3'];
 export const BOOK_LEVELS = { b1: 26, b2: 46, b3: 66 };

@@ -248,7 +248,7 @@ export const RIGGED = {
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
   get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; },
   get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
-  get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper.glb', weaponLook: 'grovebow' }; },
+  get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper_p.glb', weaponLook: 'grovebow', gender: 'f' }; },
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
   get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage_p.glb', gender: 'f', weaponLook: 'leystaff' }; },

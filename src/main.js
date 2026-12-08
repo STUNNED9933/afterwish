@@ -1043,7 +1043,7 @@ function start(hot = {}) {
   }
   /** (0.62) The Ring's next-wave key: X unless chosen otherwise ('enter' means Enter only). */
   function nextWaveKey() {
-    const k = settings.nextWaveKey === undefined ? 'x' : settings.nextWaveKey;
+    const k = settings.nextWaveKey === undefined ? '2' : settings.nextWaveKey; // (1.34) 2 by default: X is a skill's key now (it was X)
     return k === 'enter' ? null : k;
   }
   function nextWaveLabel() {
@@ -6274,7 +6274,7 @@ function start(hot = {}) {
   // (1.33) the skills' keys: click a skill, press the key it should be on (two skills on one key trade places)
   {
     const root = $('skill-keys'), msg = $('skill-keys-msg');
-    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate' };
+    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate', b1: 'Subclass 1', b2: 'Subclass 2', b3: 'Subclass 3' };
     let arming = null;
     const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
     const idle = 'Click a skill, then press the key you want it on. A key another skill is on trades places with it. Over the shoulder the keys are their own.';

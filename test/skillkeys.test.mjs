@@ -46,8 +46,9 @@ for (const cls of CLASS_IDS) {
 {
   const keys = skillKeys(undefined);
   ok(JSON.stringify(keys) === JSON.stringify(DEFAULT_SKILL_KEYS), 'with nothing saved, the keys are the usual ones');
-  const a = rebind(keys, 'x', 'z');
-  ok(a.ok && a.keys.x === 'z' && !a.swapped && keyToSlot(a.keys).z === 'x' && !keyToSlot(a.keys).r, 'a skill moves to a free key');
+  const a = rebind(keys, 'x', 'u');
+  ok(a.ok && a.keys.x === 'u' && !a.swapped && keyToSlot(a.keys).u === 'x' && !keyToSlot(a.keys).r, 'a skill moves to a free key');
+  ok(['b1', 'b2', 'b3'].map((k) => DEFAULT_SKILL_KEYS[k]).join('') === 'zxc', '(1.34) the subclass\'s book is on Z X C');
   const b = rebind(keys, 'q', 'w');
   ok(b.ok && b.keys.q === 'w' && b.keys.z === 'q' && b.swapped === 'z', 'a key another skill is on: the two trade places');
   for (const k of [' ', 'escape', 'tab', '1', 'v', 'i', 'l', 'g']) ok(!rebind(keys, 'q', k).ok, `a skill cannot take ${k === ' ' ? 'Space' : k}`);

@@ -1,0 +1,20 @@
+{
+  "task_id": "4ef34a67-e20c-41f9-a194-29b1b86415ef",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A fire mage: a fierce young woman with long flame-red hair that lifts and glows at the tips like fire, bright orange eyes, a fearless smile. A black high-collared knee-length coat with ember-orange lining and gold trim over dark trousers, tall boots, a wide belt with a small book. One hand is raised with a spiral of fire coiling up her arm, and behind her the flames spread into the shape of two great phoenix wings. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of burning orange and a few drifting embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T00:13:00.658404Z",
+  "completed_at": "2026-12-08T00:13:37.353217Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

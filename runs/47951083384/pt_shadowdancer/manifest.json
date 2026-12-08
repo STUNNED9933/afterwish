@@ -1,0 +1,29 @@
+{
+  "id": "pt_shadowdancer",
+  "prompt": "A shadow dancer: a graceful young woman with chin-length silver-white hair and one long side lock, cool indigo eyes, a composed, daring look. A dark indigo battle outfit with a high collar and long sleeves, a wide sash with long trailing ribbons, light armour on the shins and forearms. She spins on one foot with a fan of throwing knives in each hand, while her own shadow, drawn as a dark mirror of her, moves a half-step out of time behind her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of deep indigo and a few drifting wisps of shadow. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1070,
+  "steps": {
+    "image": {
+      "task": "e3df39df-3a92-4c94-b8e0-91eec3920f98",
+      "result": {
+        "task_id": "e3df39df-3a92-4c94-b8e0-91eec3920f98",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt_shadowdancer/image/tripo-out/a-shadow-dancer-a-graceful-young-e3df39df",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt_shadowdancer/image/tripo-out/a-shadow-dancer-a-graceful-young-e3df39df/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1060,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-shadow-dancer-a-graceful-young-e3df39df/generated_image.png",
+    "image/tripo-out/a-shadow-dancer-a-graceful-young-e3df39df/preview.png",
+    "image/tripo-out/a-shadow-dancer-a-graceful-young-e3df39df/task.json"
+  ]
+}

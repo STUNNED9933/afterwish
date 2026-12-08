@@ -1,0 +1,15 @@
+{
+  "id": "pf_berserker",
+  "prompt": "A berserker: a lean, powerfully built young man with wild shoulder-length dark red hair and a scar across one cheek, crimson war paint under fierce amber eyes, a savage grin. Battered black-and-teal plate on one shoulder and both forearms over a dark sleeveless war tunic, a torn red mantle, leather straps. He rests a huge notched greatsword across his shoulders, faint red battle-aura rising off him. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of deep crimson and a few drifting embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "via": "pollinations",
+  "params": {
+    "width": 1024,
+    "height": 1536,
+    "model": "flux",
+    "seed": 7
+  },
+  "creditsUsed": 0,
+  "files": [
+    "image.jpg"
+  ]
+}

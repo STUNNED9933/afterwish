@@ -675,6 +675,7 @@ function start(hot = {}) {
     }
     for (const b of box.children) { b.setAttribute('aria-pressed', b.dataset.art === classArtPin ? 'true' : 'false'); b.classList.toggle('look', b.dataset.art === pick && b.dataset.art !== classArtPin); }
     $('class-art').classList.toggle('pinned', !!classArtPin && pick === classArtPin);
+    box.classList.toggle('has-pin', !!classArtPin); // (1.41.1) the other paths dim while one is chosen
     if (!box.dataset.wired) { box.dataset.wired = '1'; box.addEventListener('mouseleave', () => classArt(classArtFor, classArtPin)); box.addEventListener('focusout', (ev) => { if (!box.contains(ev.relatedTarget)) classArt(classArtFor, classArtPin); }); } // (1.35.4) away from the paths: the class again
   }
 
@@ -7803,7 +7804,7 @@ function start(hot = {}) {
         sfx.pickup(3);
         hud.feedText(`A travelling merchant has set up on ${ev.map}, for 3 minutes.`);
         if (ev.immortal || ev.fragments) hud.banner('A travelling merchant', ev.immortal ? `He has an Immortal for sale${ev.fragments ? `, and ${ev.fragments} Immortal Fragments` : ''}. Follow the brown dot.` : `He has ${ev.fragments} Immortal Fragments for sale. Follow the brown dot.`);
-        hintOnce('merchant', 'A travelling merchant (the brown dot on the minimap): walk up and press F to see his wares. Mystery gear, Wishdust and set pieces, for gold or shards.', 9);
+        hintOnce('merchant', 'A travelling merchant (the brown dot on the minimap): walk up and right-click him to see his wares. Mystery gear, Wishdust and set pieces, for gold or shards.', 9);
         break;
       case 'merchantLeave':
         hud.feedText('The travelling merchant has moved on.');

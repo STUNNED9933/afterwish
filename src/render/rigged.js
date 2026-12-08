@@ -61,6 +61,20 @@ export const fidgetsOf = (spec) => (spec && spec.fidgets) || ((spec && IDLE_SETS
 const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Waist', at: [-0.2, y, 0.19], dir: [-0.05, dy, -0.98], flat }, off: { bone: 'Waist', at: [-0.2, y - 0.05, -0.19], dir: [-0.05, dy, 0.98], flat }, sheath: true, time: 0.55 }); // flat: a blade's flat lies against the back, so a curved one (the Assassin's, a cutlass) curves along it, not out from it
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
+/**
+ * (1.41.1) The moves a skill may ask a hero's body for (the renderer names them: a line, a bolt, a cone, a ring or nova
+ * round you, a zone called down), and for each the moves to borrow, in order, when the body has no clip of its own.
+ */
+export const MOVE_FALLBACK = {
+  line: ['bolt', 'kunai', 'iaiA', 'cone', 'strike'],
+  bolt: ['line', 'kunai', 'iaiA', 'cone', 'strike'],
+  cone: ['strike', 'ricochet', 'orb', 'line', 'bolt'],
+  nova: ['bladeStab', 'meteor', 'barrage', 'strike', 'cone'],
+  ring: ['nova', 'bladeStab', 'meteor', 'barrage', 'strike'],
+  zone: ['meteor', 'barrage', 'bladeStab', 'line', 'bolt', 'kunai'],
+};
+/** The move a rig would play for `name` (its own, or the one it borrows), or null. */
+export const moveFor = (spec, name) => { const M = (spec && spec.moves) || {}; if (M[name]) return M[name]; const to = (MOVE_FALLBACK[name] || []).find((n) => M[n]); return to ? M[to] : null; };
 export const RIGGED = {
   hero_warrior: {
     url: 'models/warrior_p.glb', // (1.33) a grown man, built from his portrait (the youth of 1.0 is in the archive)
@@ -176,8 +190,12 @@ export const RIGGED = {
     stow: backCross(), // (1.33.1) crossed at the small of the back, hilts out to each side: at the hips they either sat in the grown thighs or hung out in the air (Ko Ko: "the sheath for rogue is incorrect")
     idle: 'idl_Idle_Loop', // (1.19.2)
     anim: 'rogue', gender: 'm', // (1.20.1)
-    run: 'arc_run', // (1.33.1) he runs as a person runs: the Archer's run, copied on (his own, rog_run, was a low crouch made for the old ninja; the older rogue models keep it: OLD_ROGUE_GAIT)
-    runRef: 5.6,
+    // (1.41.1) he runs as a swordsman runs: the Warrior's run, copied onto the Rogue's bodies (tools/models/copy-clips.mjs).
+    // Ko Ko, 9 December 2026: "thief all running animation is also wrong": since 1.33.1 it was the Archer's run, both arms
+    // held out in front as she carries her bow, which is no way to run with a blade in each hand. (rog_run, his first, is a
+    // low crouch made for the old ninja; the older rogue models keep it: OLD_ROGUE_GAIT.)
+    run: 'run',
+    runRef: 6.2,
     death: 'rog_death',
     hit: 'hit',
     attack: { clip: 'ual_Punch_Cross', from: 0.05, to: 0.75 },
@@ -252,7 +270,7 @@ export const RIGGED = {
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
   get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage_p.glb', gender: 'f', weaponLook: 'leystaff' }; },
-  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', gender: 'f', runLean: 0.34, stow: backCross(0.1, -0.05) }; },
+  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', gender: 'f', stow: backCross(0.1, -0.05) }; },
   get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair_p.glb', gender: 'f', weaponLook: 'cutlass', stow: backCross(0.1, -0.05) }; }, // (1.33.1) the cutlass is long: carried higher and flatter
   get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_p.glb', height: 1.9, weaponLook: 'kunai', gender: 'f' }; },
   get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, ...OLD_ROGUE_GAIT, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
@@ -358,7 +376,7 @@ export const WEAPON_MODELS = {
   rogue_kunai: { url: 'models/w_kunai.glb', tip: [-0.118, 0.468, -0.532], butt: [0.122, -0.472, 0.473], grip: 0.2, length: 0.55, side: [-0.378, 0.629, 0.679] },
   // (1.31) the new subclasses' (Tripo, roster w_cutlass and w_leystaff; measured by tools/models/calib.mjs); the Samurai's katana is the Umbral's
   warrior_katana: { url: 'models/w_katana.glb', tip: [-0.501, 0.047, 0.024], butt: [0.499, -0.029, -0.009], grip: 0.17, length: 1.5, side: [0.078, 0.992, 0.095] },
-  rogue_cutlass: { url: 'models/w_cutlass.glb', tip: [-0.307, 0.423, 0.423], butt: [0.298, -0.562, -0.365], grip: 0.2, length: 0.6, side: [0.35, 0.707, -0.614] },
+  rogue_cutlass: { url: 'models/w_cutlass.glb', tip: [0.298, -0.562, -0.365], butt: [-0.307, 0.423, 0.423], grip: 0.16, length: 0.6, side: [0.35, 0.707, -0.614] }, // (1.41.1) tip and butt were the wrong way round: she held it by the blade. test/weapons.test.mjs reads every weapon's shape now, so this cannot ship again
   mage_leystaff: { url: 'models/w_leystaff.glb', tip: [0, 0.469, 0.4], butt: [-0.001, -0.502, -0.441], grip: 0.3, /* (1.31.3) held lower: its foot swept the thigh lifting it for Annihilation */ length: 1.9, glow: 0x9a7aff },
   mage_icesword: { url: 'models/w_icesword.glb', tip: [0.013, -0.501, 0.493], butt: [0.003, 0.467, -0.488], grip: 0.12, length: 1.2, side: [-0.357, 0.663, 0.657], glow: 0x8fdcff },
 };
@@ -880,6 +898,9 @@ export function instantiate(tpl) {
     const a = act(m.clip, true);
     if (a) moves[k] = { ...m, action: a };
   }
+  // (1.41.1) a skill whose move this body has no clip for borrows the nearest it has (MOVE_FALLBACK): until now it
+  // simply stood still (Ko Ko: "many skills no animation"): a Mage had no 'line' or 'nova', a Rogue no 'line' or 'cone'
+  for (const k of Object.keys(MOVE_FALLBACK)) if (!moves[k]) { const to = MOVE_FALLBACK[k].find((n) => moves[n]); if (to) moves[k] = moves[to]; }
   if (spec.spin) {
     actions.spin = act(spec.spin.clip);
     if (actions.spin) actions.spin.timeScale = 0;

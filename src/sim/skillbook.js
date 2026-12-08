@@ -92,7 +92,7 @@ b2: sig('b2', 'lifegift', { name: 'Sap Gift', icon: 'briar_ring', cd: 13, range:
       parts: [{ kind: 'cone', range: 4.6, angle: 1.0, turn: -0.45, share: 0.6 }, { kind: 'cone', range: 4.6, angle: 1.0, turn: 0.45, share: 0.6 }],
       desc: 'Both hooks close like a pair of shears: two cuts that cross in front of you, 4.6 m deep.' }),
 b2: sig('b2', 'phantom', { name: 'There and Back', icon: 'there_and_back', cd: 12, range: 7,
-      desc: 'Dash 7 m through everything in your way. A moment later your phantom makes the same run from where you began: it cuts them again and stuns them for 1 second.' }),
+      desc: 'Dash 7 m through everything in your way. A moment later your phantom runs from where you began to wherever you are by then: everything between is cut again and stunned for 1 second. Step aside after the dash and it sweeps a new line.' }),
 b3: sig('b3', 'xmark', { name: "Death's Cross", icon: 'black_blossom', cd: 20, range: 9,
       desc: 'Mark the ground with an X (two cuts, 9 m long) that falls after half a second. An enemy below a quarter of its health dies to it (a boss takes half as much again). If it kills, it is ready again at once.' }),
   },

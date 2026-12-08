@@ -44,6 +44,13 @@ function setup(spec, spots) {
   cast('b1', 10, 0); run(0.32); const out = took(foes[0]); run(3);
   ok(out > 0 && took(foes[0]) > out * 1.4, 'Shield Toss: the one it struck going out is struck again as it flies home', `${Math.round(out)} then ${Math.round(took(foes[0]))}`);
 }
+{ // ...and the phantom comes to where he is, not to where the dash ended (1.41.1)
+  const { p, foes, run, cast, took } = setup('assassin', [[4, 6], [7, 0]]);
+  run(0.05); const sx = p.x, sz = p.z; cast('b2', 8, 0); run(0.3); const onLine = took(foes[1]);
+  p.x = p.px = sx + 8; p.z = p.pz = sz + 12; p.moveTarget = null; const evs = run(0.8); /* he steps far aside: the line from the start to him passes (4, 6) */
+  const after = evs.find((e) => e.type === 'sig' && e.sig === 'phantom' && e.k === 'after');
+  ok(took(foes[0]) > 0 && foes[0].state === 'stunned' && took(foes[1]) === onLine && after && Math.abs(after.tx - p.x) < 0.01 && Math.abs(after.tz - p.z) < 0.01, 'There and Back: the phantom runs to wherever he is by then, cutting what lies between (not the old line again)', `${Math.round(took(foes[0]))}, ${Math.round(took(foes[1]) - onLine)}`);
+}
 { // Samurai, Sheathed Cut: a little at the cut, most when the blade goes home
   const { p, foes, run, cast, took } = setup('samurai', [[4, 0]]);
   const x0 = p.x; cast('b2', 8, 0); run(0.4); const first = took(foes[0]); run(0.8);

@@ -705,34 +705,35 @@ export class Sfx {
     this.note('bells', 72, { delay: b * 8.1, dur: 3.5, vol: 0.24, wet: 0.6 });
     this.note('bells', 79, { delay: b * 8.4, dur: 3.5, vol: 0.16, wet: 0.6 });
   }
+  // (1.41.1) All three quest sounds are half as loud as they were: Ko Ko, 9 December 2026, "quest sounds too loud".
   /** (1.9.48) A quest's count going up (2/15): one quiet pluck, at most about five a second. */
   questTick() {
     const now = performance.now();
     if (now - (this.tickAt || 0) < 180) return;
     this.tickAt = now;
-    if (this.note('celesta', 79, { dur: 0.25, vol: 0.09, wet: 0.2 })) return;
-    this.tone(1175, 0.06, { type: 'sine', vol: 0.04 });
+    if (this.note('celesta', 79, { dur: 0.25, vol: 0.045, wet: 0.2 })) return;
+    this.tone(1175, 0.06, { type: 'sine', vol: 0.02 });
   }
   /** (1.4.1) A quest's work done (go back to them): a soft two-note harp, nothing sharp. */
   questReady() {
-    if (this.note('harp', 62, { vol: 0.3, wet: 0.3 })) { this.note('harp', 69, { delay: 0.09, vol: 0.3, wet: 0.3 }); this.note('celesta', 74, { delay: 0.2, vol: 0.14, wet: 0.4 }); return; }
-    this.tone(392, 0.2, { type: 'sine', vol: 0.1 });
-    this.tone(587, 0.3, { type: 'sine', vol: 0.09, delay: 0.09 });
+    if (this.note('harp', 62, { vol: 0.15, wet: 0.3 })) { this.note('harp', 69, { delay: 0.09, vol: 0.15, wet: 0.3 }); this.note('celesta', 74, { delay: 0.2, vol: 0.07, wet: 0.4 }); return; }
+    this.tone(392, 0.2, { type: 'sine', vol: 0.05 });
+    this.tone(587, 0.3, { type: 'sine', vol: 0.045, delay: 0.09 });
   }
   /**
    * (1.4.1) A quest handed in: a warm cadence (a horn lifting from G to C over a cello, the harp running up into a
    * low bell) in place of the old high ding.
    */
   questDone() {
-    if (this.note('horn', 55, { dur: 0.35, vol: 0.28 })) {
-      this.note('cello', 48, { delay: 0.2, dur: 1.6, vol: 0.24 });
-      this.note('horn', 60, { delay: 0.2, dur: 1.4, vol: 0.3, wet: 0.35 });
-      this.note('horn', 64, { delay: 0.2, dur: 1.4, vol: 0.18, wet: 0.35 });
-      [60, 64, 67, 72].forEach((m, i) => this.note('harp', m, { delay: 0.22 + i * 0.07, vol: 0.28, wet: 0.35 }));
-      this.note('bells', 72, { delay: 0.5, dur: 2.4, vol: 0.18, wet: 0.5 });
+    if (this.note('horn', 55, { dur: 0.35, vol: 0.14 })) {
+      this.note('cello', 48, { delay: 0.2, dur: 1.6, vol: 0.12 });
+      this.note('horn', 60, { delay: 0.2, dur: 1.4, vol: 0.15, wet: 0.35 });
+      this.note('horn', 64, { delay: 0.2, dur: 1.4, vol: 0.09, wet: 0.35 });
+      [60, 64, 67, 72].forEach((m, i) => this.note('harp', m, { delay: 0.22 + i * 0.07, vol: 0.14, wet: 0.35 }));
+      this.note('bells', 72, { delay: 0.5, dur: 2.4, vol: 0.09, wet: 0.5 });
       return;
     }
-    [392, 523, 659].forEach((f, i) => this.tone(f, 0.4, { type: 'triangle', vol: 0.12, delay: i * 0.1 }));
+    [392, 523, 659].forEach((f, i) => this.tone(f, 0.4, { type: 'triangle', vol: 0.06, delay: i * 0.1 }));
   }
   /** (1.4.1) Gear auto-scrapped as it came: a dry little clink, at most four times a second. */
   scrapSoft() {

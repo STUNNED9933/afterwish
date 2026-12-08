@@ -20,15 +20,15 @@
 export const BAR_TOP = ['q', 'z', 'e', 'x'];
 export const BAR_BOTTOM = ['w', 'c'];
 /** (1.36.1) The bar as the keys lie: three rows of four. `use` is F (talk, trade, read), `step` is V (Dimension Step), `open` is a place still to be filled. */
-export const BAR_ROWS = [['q', 'z', 'e', 'x'], ['w', 'c', 'b1', 'use'], ['b2', 'b3', 'open', 'step']];
-export const KEYS_VERSION = 2; // (saved keys from an older layout are put back to the defaults once)
+export const BAR_ROWS = [['q', 'z', 'e', 'x'], ['w', 'c', 'b1', 'b2'], ['b3', 'open', 'open2', 'step']]; // (1.41.1) F holds a skill (Ko Ko: "F should hold a skill, not the interact button that is obsolete"): the book on D, F and Z; X and C are places kept
+export const KEYS_VERSION = 3; // (saved keys from an older layout are put back to the defaults once)
 export const BAR_MASTERY = ['d', 'f']; // (1.35) the masteries, apart from your own skills, on G and H
 export const BAR_BIG = 'r';
 export const BAR_THIRD = ['b1', 'b2', 'b3']; // (1.34) the subclass's book, on Z X C
 export const SKILL_SLOTS = [...BAR_TOP, ...BAR_BOTTOM, BAR_BIG, ...BAR_THIRD, ...BAR_MASTERY];
 
 /** Slot -> key, as shipped. */
-export const DEFAULT_SKILL_KEYS = { q: 'q', z: 'w', e: 'e', x: 'r', w: 'a', c: 's', d: 'g', f: 'h', r: 't', b1: 'd', b2: 'z', b3: 'x' }; // (1.36.1) the book on D, Z and X, so the bar reads as the keyboard does: Q W E R, A S D F, Z X C V // (1.35) the masteries on G and H; D and F are free
+export const DEFAULT_SKILL_KEYS = { q: 'q', z: 'w', e: 'e', x: 'r', w: 'a', c: 's', d: 'g', f: 'h', r: 't', b1: 'd', b2: 'f', b3: 'z' }; // (1.36.1) the book on D, Z and X, so the bar reads as the keyboard does: Q W E R, A S D F, Z X C V // (1.35) the masteries on G and H; D and F are free
 
 /** What each slot's key is over the shoulder (shown on the bar there). */
 export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X', z: '2', x: '4', c: '3', b1: '5', b2: '6', b3: '7' }; // (1.35.3) the book on 5, 6, 7
@@ -37,7 +37,7 @@ export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X
  * Keys a skill may not take: each does something a player cannot do without, and a skill on it would hide that.
  * (A, S and T are not here: a skill takes them, and attack-move stays on Shift+click, stop moves to `, talents to L.)
  */
-export const RESERVED_KEYS = new Set([' ', 'escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta', 'capslock', '1', 'v', 'i', 'j', 'b', 'f', 'm', 'p', 'o', 'l', 'k', 'y', 'n', '`', '?', '[', ']']);
+export const RESERVED_KEYS = new Set([' ', 'escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta', 'capslock', '1', 'v', 'i', 'j', 'b', 'm', 'p', 'o', 'l', 'k', 'y', 'n', '`', '?', '[', ']']);
 
 /** A key as a skill may be bound to it: one letter, digit or punctuation mark, lower case. */
 export const cleanKey = (k) => {

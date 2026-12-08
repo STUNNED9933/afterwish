@@ -436,6 +436,9 @@ export const sigMethods = {
     } else if (d.sig === 'phantom' || d.sig === 'sheathe') {
       let n = 0;
       if (d.sig === 'phantom') {
+        // (1.41.1) the phantom comes to HIM, wherever he has gone since, not to where the dash ended (Ko Ko: "assassin's
+        // there and back should return to him not where his dash ends"): everything between its start and him is cut
+        if (p && !p.dead) { d.ex = p.x; d.ez = p.z; d.a = dAtan2(p.z - d.sz, p.x - d.sx); }
         for (const e of this.sigLaneFoes(d.sx, d.sz, d.a, dist(d.ex, d.ez, d.sx, d.sz), S.width)) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && !e.def.boss) this.stun(e, S.stun); n++; }
       } else {
         for (const id of d.ids) { const e = this.enemyById(id); if (e && !e.dead) { this.hitEnemy(e, d.dmg, { source: d.slot }); this.emit('sig', { k: 'wound', slot: d.slot, sig: 'sheathe', x: e.x, z: e.z, id: e.id }); n++; } }

@@ -617,9 +617,8 @@ export class Hud {
       grid.appendChild(el);
       return el;
     };
-    this.useCell = cell('use', 'F', 'use', () => '<div class="tt-name">Use</div><div class="tt-meta">F</div><div>Talk, trade, read, touch a glimmer: whatever is in reach. It lights when something is. (Right-clicking it does the same.)</div>');
     this.stepCell = cell('step', 'V', 'limit', () => (this.slots.limit && this.world ? limitTip() : '<div class="tt-name">Dimension Step</div>'));
-    cell('open', 'C', 'open', () => '<div class="tt-name">A place kept</div><div class="tt-meta">C</div><div>Your subclass\'s next skill will stand here.</div>').classList.add('empty');
+    for (const [id, key] of [['open', 'X'], ['open2', 'C']]) cell(id, key, 'open', () => `<div class="tt-name">A place kept</div><div class="tt-meta">${key}</div><div>A skill of your subclass still to come will stand here.</div>`).classList.add('empty'); // (1.41.1) F holds a skill now: X and C are the places kept
     const passiveBox = document.createElement('div');
     passiveBox.id = 'passive-strip';
     passiveBox.innerHTML = '<span class="mb-cap">Passive</span>';
@@ -1545,7 +1544,7 @@ export class Hud {
           // (0.61) the Echo Ring's stones: say what they are and how to wake them
           const el = document.createElement('div');
           el.className = 'plabel way ring';
-          el.innerHTML = 'The Echo Ring <kbd>F</kbd>';
+          el.innerHTML = 'The Echo Ring <kbd>Right-click</kbd>';
           this.worldUi.appendChild(el);
           this.portalLabels.push({ el, gate: ob });
         }
@@ -1614,8 +1613,7 @@ export class Hud {
     this.promptKey = key;
     const el = $('prompt');
     el.classList.toggle('hidden', !near);
-    if (this.useCell) this.useCell.classList.toggle('ready', !!near); // (1.36.1) F's place on the bar lights when there is something to use
-    if (near) el.innerHTML = `<kbd>F</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
+    if (near) el.innerHTML = `<kbd>Right-click</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 
 

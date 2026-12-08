@@ -160,6 +160,41 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Ko Ko's list of 05:29: grip, run, animations, F, the phantom, the highlight, quieter quests (1.41.1)
+
+Ko Ko, 9 December 2026: "No need for the words kept up when selecting, just special highlight effects is enough (more
+than just glowing border). quest sounds too loud. corsair holding weapon wrong, hold by handle not blade (this can't
+keep happening). thief all running animation is also wrong. many skills no animation. assassin's there and back should
+return to him not where his dash ends. F should hold a skill, not the interact button that is obsolete."
+
+- **The Corsair holds her cutlass by its hilt.** Its two ends were the wrong way round in the weapon table: the tool
+  that measured them took the point furthest from the long axis for the hilt, and on a curved blade that is the
+  blade's own belly (the Assassin's dagger went wrong the same way in 1.20.1). **It cannot ship again:**
+  `test/weapons.test.mjs` now reads every weapon's own file and checks by its shape that the guard is at the butt end
+  and the hand behind it (26 weapons; it failed on the cutlass and on nothing else). The measuring tool
+  (`tools/models/calib.mjs`) uses the same measure now.
+- **The Rogue runs as a swordsman runs.** Since 1.33.1 every Rogue body had the Archer's run: both forearms held up
+  in front as she carries her bow. The Warrior's run (arms swinging) is copied onto the five Rogue bodies
+  (`tools/models/copy-clips.mjs`). Seen clip by clip with a new tool, `tools/models/clipsheet.py` (a row of six
+  moments of any clip on any model).
+- **Every skill moves the body.** A skill asks the hero's body for a move by name (a line, a bolt, a cone, a ring, a
+  zone); a body with no clip of that name stood still and nothing said so: a Mage had no 'line' or 'nova', a Rogue
+  no 'line' or 'cone', a Warrior no 'line'. Each now borrows the nearest move it has (`MOVE_FALLBACK` in
+  `src/render/rigged.js`), and the same test reads every hero model's file and checks it carries a clip for every
+  kind of move, and a run (45 bodies). These are borrowed moves: skills with animations made for them are part of the
+  rebuild below.
+- **There and Back:** the phantom runs from where the Assassin began to wherever he is by then (not to where the
+  dash ended), cutting and stunning everything between. Step aside after the dash and it sweeps a new line.
+- **F holds a skill.** The bar is Q W E R / A S D F / Z X C V with the subclass's three on D, F and Z; the "use"
+  place is gone (right-click talks, trades and reads, as it always did; prompts say so). X and C are places kept.
+  Saved key layouts go back to the defaults once.
+- **Opening page:** no words on the chosen path. Its card grows, its painting brightens while the other two dim, a
+  band of light crosses it, a gold marker sits on it and its name turns gold on a gold-ruled plate.
+- **Quest sounds** (progress, ready, handed in) are half as loud.
+- Still to come from the same message: "Every skill still needs to be better. More creative. Study all league skills
+  first ... Use that knowledge to rebuild all the skills." That study and the rebuild plan are
+  `docs/design/skills-4-league-study.md` (next).
+
 ### Rooms for the Deep's five (1.41)
 
 The five Primordials now wait alone in a room at the bottom of their Depth, through a door in the middle of its map

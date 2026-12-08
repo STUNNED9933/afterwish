@@ -15,7 +15,7 @@ window.shoot = async (url, opts = {}) => {
   const scene = new THREE.Scene();
   const root = gltf.scene; scene.add(root);
   // the pose: the first frame of its idle
-  const clip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
+  const clip = (opts.clip && gltf.animations.find((a) => a.name === opts.clip)) || gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0]; // (opts.clip: a clip by name, posed at opts.t seconds: a run, a strike)
   if (clip) { const mx = new THREE.AnimationMixer(root); const act = mx.clipAction(clip); act.play(); mx.update(opts.t || 0.3); }
   root.updateMatrixWorld(true);
   if (opts.tint) root.traverse((o) => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(opts.tint), opts.tintK || 0.3); } });

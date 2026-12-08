@@ -276,4 +276,16 @@ fights; (6) 'Chronicle' stays, and the maps get recorded music of that quality (
   map; each was pointed at the room or left on the map by what it measures. Deep and Caelum bosses next.
 - 05:02  **1.39** live: Red Road, Dawn's Call, Waiting Blade, Circling Wyrm (carry / gather / anchor / hound).
 - 05:15  **1.40** live: Turning Wind, Heartwood, Cinder Chain, Ley Tether (gyre / totem / mine / tether): two for every subclass.
-- 05:4x  **1.41**: rooms for the Deep's five (LAIRS; `deep` copied to the room). Caelum's four still to move.
+- 05:25  **1.41** live: rooms for the Deep's five (LAIRS; `deep` copied to the room). Caelum's four still to move.
+
+## 9 December, 05:29: Ko Ko
+
+"No need for the words kept up when selecting, just special highlight effects is enough (more than just glowing
+border). quest sounds too loud. corsair holding weapon wrong, hold by handle not blade (this can't keep happening).
+thief all running animation is also wrong. many skills no animation. assassin's there and back should return to him
+not where his dash ends. F should hold a skill, not the interact button that is obsolete. Every skill still needs to
+be better. More creative. Study all league skills first, learn why these skills work and players love the champions
+and their fantasy enough to become one tricks for thousands of games. Use that knowledge to rebuild all the skills."
+
+- Enlightenment (in the simulation, tests and screen not done) is parked on the branch `enlighten-wip`.
+- 06:1x  **1.41.1**: the seven fixes above. Then the League study.

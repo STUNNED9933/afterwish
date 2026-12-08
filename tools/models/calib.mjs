@@ -29,12 +29,17 @@ const axis = pc(C);
 const t = pts.map((p) => (p[0]-mean[0])*axis[0] + (p[1]-mean[1])*axis[1] + (p[2]-mean[2])*axis[2]);
 const tmin = Math.min(...t), tmax = Math.max(...t);
 const N = 24, w = Array(N).fill(0), bins = Array.from({ length: N }, () => []);
+const G0 = (B) => { const M = [[0,0,0],[0,0,0],[0,0,0]]; for (const q of B) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) M[a][b] += q[a] * q[b]; return M; };
 pts.forEach((p, i) => {
   const b = Math.min(N - 1, Math.floor(((t[i] - tmin) / (tmax - tmin)) * N));
   const q = [0,1,2].map((k) => p[k] - mean[k] - axis[k] * t[i]);
   w[b] = Math.max(w[b], Math.hypot(...q)); bins[b].push(q);
 });
-const wide = w.indexOf(Math.max(...w));
+// (1.41.1) the hilt (or a staff's head) is the THICKEST slice: thick whichever way it is turned. The point furthest
+// from the long axis, which this used, is a curved blade's own belly: the cutlass and the Assassin's dagger were both
+// measured the wrong way round by it. test/weapons.test.mjs checks every weapon in the game by the same measure.
+const thick = bins.map((B) => { if (B.length < 3) return 0; const e1 = pc(G0(B), axis), e2 = [axis[1]*e1[2]-axis[2]*e1[1], axis[2]*e1[0]-axis[0]*e1[2], axis[0]*e1[1]-axis[1]*e1[0]]; const r = (e) => { let lo = 1e9, hi = -1e9; for (const q of B) { const v = q[0]*e[0]+q[1]*e[1]+q[2]*e[2]; if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; }; return r(e1) * r(e2); });
+const wide = thick.indexOf(Math.max(...thick));
 const lowEnd = wide < N / 2;
 const at = (tt) => [0,1,2].map((k) => +(mean[k] + axis[k] * tt).toFixed(3));
 const tipAtLow = kind === 'staff' ? lowEnd : !lowEnd;

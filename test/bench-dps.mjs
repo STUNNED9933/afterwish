@@ -18,6 +18,10 @@ function lateSave(cls) {
   s.tierMax = 5; s.worldTier = 5;
   return s;
 }
+// (1.35) PASSIVES=0: without the subclasses' own passives (to see what they add)
+if (process.env.PASSIVES === '0') { const { BOOK, PASSIVE_SLOTS } = await import(repo + '/src/sim/skillbook.js'); for (const sp in BOOK) for (const k of PASSIVE_SLOTS) if (BOOK[sp][k]) BOOK[sp][k].apply = () => {}; }
+// (1.35.1) BOOK_POWER='{"early":{"samurai":2}}': try other powers for the class skills and the book (test/book-fit.mjs)
+if (process.env.BOOK_POWER) { const { BOOK_POWER } = await import(repo + '/src/sim/balance.js'); const o = JSON.parse(process.env.BOOK_POWER); for (const k in o) Object.assign(BOOK_POWER[k], o[k]); }
 const MID = process.env.MID === '1';
 // (1.14) ETERNAL=1: the endgame the classes are balanced at: every slot a level 30 Eternal (rolled at 0.7)
 const ETER = process.env.ETERNAL === '1';
@@ -111,7 +115,8 @@ function bot(w, near, nd, ranged) {
     return;
   }
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
-  if (near && nd < (ranged ? 12 : 6)) for (const k of ['w', 'q', 'r', 'e']) if (p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { castK(k); break; }
+  // (1.35) the whole bar: the class skills (z x c) and the subclass's book (b1 b2 b3) too. BOOK=0: Q W E R only, as before.
+  if (near && nd < (ranged ? 12 : 6)) for (const k of (process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : ['w', 'q', 'r', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e'])) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100))) { castK(k); break; }
 }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }
 function single(cls, spec) {
@@ -131,7 +136,9 @@ function single(cls, spec) {
     e.state = 'recover'; e.t = 1e9; e.x = e.px = bx; e.z = e.pz = hz; e.doomT = 1e9; // (0.61.5) and no Doom: at low health (HP=) it would end the fight
     if (t % 10 === 0) bot(w, e, Math.hypot(e.x - p.x, e.z - p.z), ranged);
     p.hp = p.stats.maxHp * HPF;
-    w.step(CONFIG.TICK); w.events.length = 0;
+    w.step(CONFIG.TICK);
+    if (process.env.TRACE) for (const ev of w.events) if ((ev.type === 'cast' && ev.slot && !ev.echo) || ev.type === 'empowered' || ev.type === 'wyrmmark' || ev.type === 'form' || ev.type === 'formEnd') console.log(`  ${(t / 60).toFixed(2)} ${ev.type} ${ev.slot || ev.id || ''} ${ev.fx || ''}${p.form ? ' [in form]' : ''} marks ${e.wyrm ? e.wyrm.n : '-'}`); // TRACE=1: what was pressed, when
+    w.events.length = 0;
     if (!p.dash && !p.leap && !p.channel) { p.x = p.px = hx; p.z = p.pz = hz; }
   }
   const tot = BOSS_HP - e.hp;

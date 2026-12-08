@@ -26,7 +26,7 @@ import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { relevelItem, SLOTS, rollItem, starterWeapon, itemScore, sumGearStats, scrapValue, upgradeCost, MAX_PLUS, CACHES, CACHE_EARLY, CASTER_CLASSES, bestUpgrades, statRange, KEPT_RATE, REROLL_PITY, immortalLine, ROLL_TIER_AT, CHEST_TIERS, starPotency, applyPotent, SETS, setCounts, rollSetPiece, enchantable, enchantCost, rollBonusStat, ENCHANT_POOL, rerollCost, rollLine, reforgeChoices, rollQuality, rollTier, dustValue, migrateItem, topTier, lineTier, rollUnique, REMNANT_UNIQUE, MAX_STARS, IMMORTAL, SPEC_IMMORTALS, EFFECTS } from './items.js';
-import { classPower, eternalShare } from './balance.js';
+import { classPower, eternalShare, bookPower, BOOK_SOURCES } from './balance.js';
 import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialTotals } from './potentials.js'; // (1.17)
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
@@ -1946,7 +1946,7 @@ export class World {
     const rank = rankDmg(p.ranks[def.rankOf || slot]);
     const mods = m[slot + 'Dmg'];
     const over = this.overflowMult(slot);
-    const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // (1.14) and the Eternal endgame
+    const power = BOOK_SOURCES.has(slot) ? bookPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste) : classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
     const cdRank = rankCd(p.ranks[def.rankOf || slot]); // (1.8) Beyond ranks are damage only
@@ -1991,6 +1991,20 @@ export class World {
   }
 
   /**
+   * (1.35.1) The slow of a class skill (Rising Cut, Groundbreaker, Pinning Shot, Scatter Shot, Frost Ring) or of a
+   * skill of the book is a light one: it holds an enemy back, and that is all. It does not count as "slowed" for what
+   * pays out on slowed enemies (the Eternal passive Guardbreaker). Measured on the boss bench in Eternal gear: with
+   * those slows counting, a Berserker who pressed Rising Cut dealt 4.1 times what he did without it and a Samurai 6.6
+   * times, while the three Rogue paths (whose class skills do not slow) gained nothing.
+   * A slow is light while it is exactly what a light skill left; any other slow laid over it counts in full.
+   */
+  lightSlow(e) { e.lightSlow = e.slowT; e.lightSlowAt = this.time; }
+  slowedHard(e) {
+    if (!(e.slowT > 0)) return false;
+    return !(e.lightSlow > 0 && Math.abs(e.slowT - (e.lightSlow - (this.time - e.lightSlowAt))) < 0.06);
+  }
+
+  /**
    * (1.34) One part of a shaped skill. part: { kind: 'line' | 'cone' | 'ring' | 'bolt', turn (radians from the aim),
    * from: 'aim' (the cursor's spot; else the hero), ahead / side (metres along and across the part's own line),
    * range, width, angle, radius, inner, speed, slow, slowDur, share, delay }.
@@ -2002,7 +2016,7 @@ export class World {
     let ox = part.from === 'aim' ? d.cx : p.x, oz = part.from === 'aim' ? d.cz : p.z;
     ox += cos * (part.ahead || 0) - sin * (part.side || 0);
     oz += sin * (part.ahead || 0) + cos * (part.side || 0);
-    const slowIt = (e) => { if (part.slow > 0) { e.slowT = part.slowDur || 2; e.slow = Math.max(e.slow || 0, part.slow); } };
+    const slowIt = (e) => { if (part.slow > 0) { e.slowT = part.slowDur || 2; e.slow = Math.max(e.slow || 0, part.slow); this.lightSlow(e); } };
     const base = { slot: d.slot, move: d.first ? d.move || undefined : undefined, noMove: d.first ? undefined : true, part: true };
     if (part.kind === 'line') {
       for (const e of this.enemies) {
@@ -2061,6 +2075,7 @@ export class World {
       if (slow > 0) {
         e.slowT = (def && def.slowDur) || 2;
         e.slow = slow;
+        if (def && def.rankOf) this.lightSlow(e); // (1.35.1) a class skill's
       }
       this.hitEnemy(e, dmg, { source: slot });
       hits++;
@@ -2103,6 +2118,7 @@ export class World {
       if (slow > 0) {
         e.slowT = def.slowDur || 3;
         e.slow = slow;
+        if (def.rankOf) this.lightSlow(e); // (1.35.1) a class skill's
       }
       if (def.expose > 0) {
         // Death Lotus (Assassin): Exposed takes more from you, and every side of it is its back.
@@ -2564,6 +2580,7 @@ export class World {
       if (pr.slow > 0) {
         e.slowT = 3;
         e.slow = pr.slow;
+        if (this.kit[pr.slot] && this.kit[pr.slot].rankOf) this.lightSlow(e); // (1.35.1) a class skill's
       }
       this.hitEnemy(e, pr.dmg * (again ? pr.repeat : 1), { source: pr.slot || 'w' });
       if (pr.mark > 0 && !e.dead) {
@@ -3100,8 +3117,11 @@ export class World {
     let dmg = this.abilityDamage(slot);
     if (this.mods.luck > 0 || this.mods.leyLines) dmg *= this.castLuck(slot); // (1.31) the Corsair's die; the Ley Mage's Resonance
     let empCrit = false;
-    if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && dmg > 0) {
+    if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && dmg > 0 && SLOT4.has(slot)) {
       // Nightstep (and Steady Breath): the next ability hits harder.
+      // (1.35.1) the next of your kit's own four: a class skill, a skill of the book or a mastery (which casts itself)
+      // neither takes the bonus nor uses it up. Measured: a Flying Dagger thrown after Ambush spent the +120% meant
+      // for Requiem, and pressing the new skills cost an Assassin 59% of her damage (level 100, Immortals +10).
       dmg *= p.empowerMult;
       empCrit = !!p.empowerCrit;
       p.empowerT = 0;
@@ -13600,7 +13620,8 @@ export class World {
       if (!p.possess) {
         // (0.92) the Seraph's blows are its own, whatever hero is in it
         dmg *= this.gapScale(e.level).dealt;
-        dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // class power (0.51, balance.js; 1.14: and the Eternal endgame)
+        if (BOOK_SOURCES.has(opts.source) && !opts.basic) dmg *= bookPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // (1.35.1) the class skills and the book: a power of their own, not the kit's
+        else dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // class power (0.51, balance.js; 1.14: and the Eternal endgame)
       }
       if (this.mods.farShot > 0 && !opts.dot) {
         // Long Watch (Sharpshooter): the further the target, the harder the hit.
@@ -13716,7 +13737,7 @@ export class World {
         }
         if (ev.openwound && crit) dmg *= 1 + ev.openwound * sh;
         if (ev.relentless && e.maxHp > 0) dmg *= 1 + ev.relentless * sh * Math.min(10, Math.floor(10 * (1 - Math.max(0, e.hp) / e.maxHp)));
-        if (ev.guardbreak && (stunned || e.slowT > 0)) dmg *= 1 + ev.guardbreak * sh;
+        if (ev.guardbreak && (stunned || this.slowedHard(e))) dmg *= 1 + ev.guardbreak * sh; // (1.35.1) not for a class skill's light slow
         if (ev.duelist && !this.enemies.some((o) => o !== e && !o.dead && o.state !== 'spawn' && (!boss || o.def.boss) && dist(o.x, o.z, p.x, p.z) <= 12)) dmg *= 1 + ev.duelist;
         if (ev.deathmark && hit && !(p.markAt > this.time) && !(p.form && p.form.id === 'sharpshooter' && (opts.source === 'q' || opts.source === 'w'))) { // (1.30) in Dragonsight the Q's and W's dragons leave it for the Wyrmshot
           dmg *= 1 + ev.deathmark * sh;

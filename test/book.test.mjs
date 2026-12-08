@@ -37,5 +37,39 @@ for (const spec of Object.keys(SPECS)) {
   ok(!masteryAutoKind(BORROWED.warrior.assassin) && !masteryAutoKind(BORROWED.mage.assassin), 'a mastery that moves you (a lunge or a blink behind an enemy) is never cast for you');
   void hp;
 }
+{
+  // (1.35.1) the next-ability bonus is for the kit's own four: a class skill neither takes it nor uses it up
+  const w = hero('rogue', 'assassin', 60), p = w.player; w.map.safe = false;
+  const e = dummy(w, 3);
+  p.empowerT = 3; p.empowerMult = 2.2; p.cd.z = 0; p.castLock = 0;
+  const h0 = e.hp; w.castAbility('z', e.x, e.z); for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
+  ok(p.empowerT > 0 && e.hp < h0, 'a Flying Dagger thrown after Ambush leaves the bonus for the next of Q W R', `empowerT ${p.empowerT}`);
+  p.cd.w = 0; p.castLock = 0; w.events.length = 0; w.castAbility('w', e.x, e.z);
+  ok(!(p.empowerT > 0) && w.events.some((ev) => ev.type === 'empowered' && ev.slot === 'w'), '...and the kit\'s own skill takes it');
+}
+{
+  // (1.35.1) a class skill's slow is a light one: the Eternal passive Guardbreaker does not pay out on it
+  const w = hero('warrior', 'berserker', 60), p = w.player; w.map.safe = false;
+  const e = dummy(w, 2.5);
+  p.cd.x = 0; p.castLock = 0; w.castAbility('x', e.x, e.z); for (let i = 0; i < 20; i++) w.step(CONFIG.TICK);
+  ok(e.slowT > 0 && !w.slowedHard(e), 'Rising Cut slows, lightly', `slowT ${e.slowT}`);
+  e.slowT = 3; e.slow = 0.5; // a slow from anything else, laid over it
+  ok(w.slowedHard(e), 'any other slow over it counts in full');
+}
+{
+  // (1.35.1) the class skills and the book take a power of their own (BOOK_POWER), not the kit's
+  const { bookPower, classPower, BOOK_POWER, BOOK_HASTE } = await import('../src/sim/balance.js');
+  ok(bookPower('warrior', null, 15) === classPower('warrior', null, 15, 0, 0), 'before a subclass: the class\'s own power, as it was');
+  ok(bookPower('rogue', 'corsair', 30) === BOOK_POWER.early.corsair && bookPower('rogue', 'corsair', 75, 0, 500) === BOOK_POWER.mid.corsair, 'up to level 75 the rung is the level\'s');
+  ok(Math.abs(bookPower('rogue', 'corsair', 100, 0, BOOK_HASTE.high) - BOOK_POWER.high.corsair) < 1e-9 && Math.abs(bookPower('rogue', 'corsair', 100, 0, 5000) - BOOK_POWER.late.corsair) < 1e-9, 'past it, the haste worn');
+  ok(Math.abs(bookPower('rogue', 'corsair', 100, 1, 5000) - BOOK_POWER.late.corsair * BOOK_POWER.eternal.corsair) < 1e-9, 'and the Eternals worn multiply it');
+  let smooth = true;
+  for (const sp of Object.keys(BOOK_POWER.mid)) for (const lv of [76, 90, 100]) for (let h = 150; h < 1300; h += 7) { const a = bookPower('x', sp, lv, 0, h), b = bookPower('x', sp, lv, 0, h + 7), c = bookPower('x', sp, lv + (lv < 100 ? 1 : 0), 0, h); if (!(a > 0) || Math.abs(b - a) / a > 0.1 || Math.abs(c - a) / a > 0.6) smooth = false; }
+  ok(smooth, 'no jump anywhere along the haste or the levels (a few points of haste never change it by a tenth; a level, by six tenths at the very most: a level 76 hero in the top gear, which nobody is)');
+  const w = hero('warrior', 'samurai', 75), e = dummy(w, 3), p = w.player;
+  const hit = (source) => { const h0 = e.hp; w.hitEnemy(e, 1000, { source, canCrit: false }); return h0 - e.hp; };
+  const q = hit('q'), z = hit('z');
+  ok(Math.abs(z / q - BOOK_POWER.mid.samurai / classPower('warrior', 'samurai', 75, 0, p.stats.hasteSteady ?? p.stats.haste)) < 0.02, 'a hit from Z is scaled by the book\'s power, one from Q by the kit\'s', `${z} / ${q}`);
+}
 console.log(`book: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

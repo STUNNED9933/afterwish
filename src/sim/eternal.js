@@ -58,7 +58,7 @@ export const ETERNAL_PASSIVES = {
   titanfall: { name: 'Titanfall', range: [2, 3], pct: true, desc: 'Your hits deal an extra {v} of your attack damage (at most 4 times a second).' },
   openwound: { name: 'Open Wound', range: [0.5, 0.8], pct: true, desc: 'Your critical hits deal {v} more.' },
   relentless: { name: 'Relentless', range: [0.04, 0.06], pct: true, dec: 1, desc: 'For every tenth of its health an enemy has lost, you deal {v} more to it: up to ten times that near the end.' },
-  guardbreak: { name: 'Guardbreaker', range: [0.5, 0.8], pct: true, desc: 'An enemy that is stunned or slowed takes {v} more from you.' },
+  guardbreak: { name: 'Guardbreaker', range: [0.5, 0.8], pct: true, desc: 'An enemy that is stunned or slowed takes {v} more from you. (The passing slow of a class skill or of your subclass\'s Z X C skills does not count.)' },
   duelist: { name: 'Duelist', range: [0.25, 0.35], pct: true, all: true, desc: 'You deal {v} more to an enemy with no other within 12 m of you. A boss counts as alone with only its lesser enemies around.' },
   deathmark: { name: 'Death Mark', range: [3, 5], pct: true, desc: 'Every 8 seconds, your next hit deals {v} more.' },
 };

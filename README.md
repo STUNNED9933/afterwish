@@ -160,6 +160,55 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every button worth pressing, for every subclass alike (1.35.1)
+
+The benches pressed only Q W E R. With the whole bar pressed (`test/bench-dps.mjs` now does; `BOOK=0` for the old
+way), an average player's damage on a boss moved by anything from **0.41 times to 6.6 times**, depending on the
+subclass and the gear. Three causes, each fixed at its root; nobody is lowered below where they stood on Q W E R.
+
+- **A class skill used up the next-ability bonus.** Ambush gives the next ability +120%, Steady Breath +60% and a sure
+  crit. A Flying Dagger (3 s cooldown) thrown in between took the bonus meant for Requiem: pressing the new skills
+  cost a top-geared Assassin 59% of her damage. Now only the kit's own four take that bonus; a class skill, a skill of
+  the book or a mastery (which casts itself) neither takes it nor uses it up.
+- **A class skill's slow switched on Guardbreaker.** The Eternal passive pays 50 to 80% more on a stunned or slowed
+  enemy. Rising Cut, Groundbreaker, Pinning Shot, Scatter Shot and Frost Ring all slow, so every Warrior, Archer and
+  Mage had it always on, and the three Rogue paths never: in the bench's Eternal gear a Berserker dealt 4.1 times what
+  he did without Rising Cut, a Samurai 6.6 times. Those slows are light ones now (`World.lightSlow`): they still hold
+  an enemy back, and Guardbreaker does not count them (its text says so). Any other slow laid over one counts in full.
+- **The same skill was worth six times as much to one subclass as to another.** Class power exists to even out twelve
+  different kits (0.37 for a Corsair to 2.2 for a Bulwark on the road; up to 27.9 in Eternals), and it multiplied the
+  class skills and the book too. They take a power of their own now (`BOOK_POWER`, `src/sim/balance.js`), fitted by
+  `node test/book-fit.mjs` so that **pressing the whole bar is worth a fifth more than Q W E R alone, for every
+  subclass**, at five rungs of gear:
+
+  | Whole bar against Q W E R | before | now |
+  |---|---|---|
+  | Level 40, Rare | 0.96 to 1.57 | 1.20 for all twelve (the Sharpshooter aside: below) |
+  | Level 75, Epic | 0.95 to 1.49 | 1.20 for all twelve |
+  | Level 100, Epic | (not measured) | 1.20 to 1.29 |
+  | Level 100, Immortals +10 | 0.41 to 1.61 | 1.19 to 1.20 |
+  | Five level 30 Eternals | 0.81 to 6.63 | 1.14 to 1.24 |
+
+  At five stages the fit never saw (level 55 and 88, level 100 in Mythic, Immortals +0 and +5) it is 1.00 to 1.48,
+  most within 1.1 to 1.3.
+- `test/book.test.mjs` checks all three (a dagger after Ambush leaves the bonus; Rising Cut's slow is light and another
+  slow over it is not; a hit from Z is scaled by the book's power and one from Q by the kit's; the power never jumps
+  with a few points of haste).
+- *Honest notes.*
+  - The bench is one fight of a minute with one roll of the dice. For the Sharpshooter at level 25 to 40 that roll
+    decides everything: in the Q W E R run her one aimed shot in five that goes wide was the Deadeye after Steady
+    Breath, her dragon woke half a minute late, and so "the whole bar" reads 2.2 times better there. No power can fit
+    luck; she has the middle of the others. The bench should average several fights; it does not yet.
+  - It measures one boss. The class skills and the book are mostly area skills, so on packs their worth differs from
+    subclass to subclass more than this shows.
+  - **Found on the way, older than tonight, not changed:** with Q W E R alone (the bench as it has been since 1.16.24)
+    the subclasses are not even everywhere. The Sharpshooter deals 2.8 times the middle at level 75 and 3.8 times in
+    Eternals; the Shadowdancer 11 times at level 100 in Immortals +10; the Berserker 3.1 times there. The same figures
+    come out of the 1.32.0 release. Evening them means lowering three or raising nine, with the bosses to follow:
+    Ko Ko's call.
+  - Enemies are not re-fitted: with the passives (about +14%) and the whole bar (+20%) a hero past level 72 deals about
+    1.37 times what the road's bosses were sized for; at level 40, about 1.27 times.
+
 ### One screen to open on, a full bar, and masteries that mind themselves (1.35)
 
 Ko Ko, 9 December 2026: "The game opening page has a scroll, which looks weird. the character portraits should also be

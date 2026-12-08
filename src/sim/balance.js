@@ -79,6 +79,50 @@ export const EARLY_POWER = { assassin: 1.7, shadowdancer: 2.2, samurai: 1.7, cor
 export const EARLY_LEVELS = { full: 40, none: 75 };
 export const earlyFactor = (spec, level) => (spec && EARLY_POWER[spec] ? 1 + (EARLY_POWER[spec] - 1) * Math.min(1, Math.max(0, (EARLY_LEVELS.none - level) / (EARLY_LEVELS.none - EARLY_LEVELS.full))) : 1);
 
+/**
+ * (1.35.1) The power of the skills that are not a kit's own four: the class skills (slots z, x, c) and the book's
+ * three (b1, b2, b3). Class power above exists to even out twelve different KITS (0.37 for a Corsair to 2.2 for a
+ * Bulwark on the road; 1.4 to 27.9 in Eternal gear), so multiplying these skills by it made a like skill worth six
+ * times as much to one subclass as to another: on the boss bench with the whole bar pressed, they gave a Bulwark +57%
+ * and a Windrunner -4% at level 40, and at the top an Assassin who pressed them lost a fifth of her damage (the
+ * presses cost more time than their damage paid for). They take a power of their own instead, set for each subclass
+ * so that an average player who presses the whole bar deals about a fifth more than one who presses Q W E R alone, at
+ * each of five rungs (level 40 Rare, 75 Epic, 100 Epic, 100 Immortal +10, five level 30 Eternals; in between, the line
+ * between):
+ * `node test/book-fit.mjs`. `eternal` multiplies `late`, growing with the Eternal levels worn, as ETERNAL_POWER does.
+ * A hero with no subclass yet (before level 20) keeps its class's own power, as it was.
+ * Three places where the gain is not the skills' damage, so no power can set it. The Sharpshooter at level 25 to 40:
+ * the bench's player lets one aimed skill in five go wide, and in the Q W E R run the one that went wide was the
+ * Deadeye after Steady Breath (two marks lost, her dragon half a minute late), so the "gain" there is the luck of one
+ * draw: she has the middle of the others. The Assassin at level 100 in Epic gear and in Eternals: Culling Edge takes a
+ * share of health with every hit, whatever the hit; she has the least there, and still gains 1.2 to 1.3 times.
+ */
+export const BOOK_POWER = {
+  early: { berserker: 1.23, bulwark: 0.82, samurai: 0.75, sharpshooter: 1.52, windrunner: 3.29, grovekeeper: 1.68, assassin: 0.89, shadowdancer: 2.12, corsair: 0.88, pyromancer: 3.09, frostbinder: 2.11, leymage: 1.52 },
+  mid: { berserker: 1.49, bulwark: 1.13, samurai: 0.47, sharpshooter: 3.78, windrunner: 3.31, grovekeeper: 1.29, assassin: 0.87, shadowdancer: 1.35, corsair: 0.63, pyromancer: 1.33, frostbinder: 1, leymage: 0.58 },
+  high: { berserker: 2.54, bulwark: 0.3, samurai: 1.36, sharpshooter: 9.61, windrunner: 5.45, grovekeeper: 8.86, assassin: 0.3, shadowdancer: 6.18, corsair: 1.19, pyromancer: 1.45, frostbinder: 3.29, leymage: 2.36 },
+  late: { berserker: 13.57, bulwark: 0.48, samurai: 1.23, sharpshooter: 29.48, windrunner: 7.12, grovekeeper: 5.56, assassin: 3.92, shadowdancer: 40, corsair: 2.83, pyromancer: 3.73, frostbinder: 2.43, leymage: 2 },
+  eternal: { berserker: 2.16, bulwark: 11.48, samurai: 2.89, sharpshooter: 0.3, windrunner: 5.23, grovekeeper: 2.83, assassin: 0.3, shadowdancer: 0.65, corsair: 5.77, pyromancer: 2.43, frostbinder: 3.21, leymage: 1.07 },
+};
+/**
+ * Up to level 75 the rung is the level's (early at 40 and below, mid at 75). From there to level 100 it climbs to the
+ * top, and what the top is depends on the haste worn (high at 256: Epic gear; late at 1140: Immortals +10), as with
+ * SHARE_CURVE: what makes a kit so much stronger at the very top is haste past its skills' floors, and that comes with
+ * gear, not with the level. (By level alone, a level 100 hero in Epic gear had the top rung's power on a kit not yet
+ * there: measured, the new skills doubled a Berserker's and a Shadowdancer's damage. This way: within a third.)
+ */
+export const BOOK_HASTE = { high: 256, late: 1140 };
+export function bookPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
+  if (!spec) return classPower(cls, null, level, 0, 0);
+  const B = BOOK_POWER, v = (k) => B[k][spec] ?? 1, H = BOOK_HASTE;
+  const mix = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k));
+  // at level 100: `high` up to the haste of Epic gear, `late` at the haste of Immortals +10, the line between
+  const top = mix(v('high'), v('late'), (haste - H.high) / (H.late - H.high));
+  const road = level <= 75 ? mix(v('early'), v('mid'), (level - 40) / 35) : mix(v('mid'), top, (level - 75) / 25);
+  return road * (1 + (v('eternal') - 1) * Math.min(1, Math.max(0, eterShare)));
+}
+export const BOOK_SOURCES = new Set(['z', 'x', 'c', 'b1', 'b2', 'b3']);
+
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
 export function classPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   const k = Math.min(1, Math.max(0, (level - 75) / 25));

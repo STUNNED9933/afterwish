@@ -200,3 +200,13 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
 - STILL OPEN now: everything in the list above from (a) to (i), and: (j) enemies re-fitted to the passives (with (b));
   (k) passives with their own mechanics instead of plain numbers (the book's later pages); (l) the three masteries
   that move you are still cast by hand (Ko Ko's choice: make them passives?); (m) done at 00:58: the title's centrepiece uses `assets/portraits/class/large/` (1024x1536).
+- 00:58 to 01:25: 1.35.1, the benches pressing the whole bar (open item (b)). `test/bench-dps.mjs` presses z x c and
+  b1 b2 b3 (BOOK=0: Q W E R only; SLOTS=w,q,r,z,e: chosen ones; PASSIVES=0; TRACE=1: what was pressed and when;
+  BOOK_POWER='{"mid":{"samurai":2}}'). Found and fixed: the next-ability bonus spent by a class skill (`SLOT4.has(slot)`
+  in castAbility0), Guardbreaker switched on by class-skill slows (`lightSlow`/`slowedHard`), class power multiplying
+  the shared skills (`BOOK_POWER`, `bookPower(cls, spec, level, eterShare, haste)`, `BOOK_SOURCES`; fit:
+  `node test/book-fit.mjs`, about six minutes; `check` only measures; RUNGS=high,late for some). Every subclass now
+  gains 1.2 times from the whole bar at five rungs. NOT done: BOSS_CP and the class power tables themselves (the Q W E R
+  bench is uneven in places and has been since at least 1.32.0: Sharpshooter 2.8x at level 75 and 3.8x in Eternals,
+  Shadowdancer 11x and Berserker 3.1x at Immortals +10: Ko Ko's call); the bench should average several seeds (the
+  Sharpshooter's form at level 25 to 40 hangs on one aimed shot).

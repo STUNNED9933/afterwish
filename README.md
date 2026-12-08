@@ -160,6 +160,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Four more mechanics: a carrying charge, a call that gathers, a blade that waits, a wyrm that follows (1.39)
+
+Ko Ko, 9 December 2026: "Please complete the rest of the not built yet list, on top of making every skill much better
+and unique." Twenty signature skills now; every subclass has at least one, and eight have two.
+
+- **Red Road** (Berserker, in place of Blood Cross): charge 11 m; the first enemy you meet is carried in front of you
+  and thrown down where you stop, stunned, with everything within 2.8 m struck too. Driven into the edge of the map
+  it takes half as much again (the indicator's landing ring turns white when the charge would end on the edge). A
+  boss cannot be carried: the charge ends on it.
+- **Dawn's Call** (Bulwark, in place of Dawn Ring): a spot up to 11 m away; half a second later everything within
+  6 m is struck and drawn to its middle, held for 0.8 seconds. A pack made into one target, for you or for a friend.
+- **Waiting Blade** (Samurai, in place of Paired Crescents): throw a blade into the ground up to 12 m away. For
+  4 seconds a second press takes you to it in one cut: everything between is struck in full and the ground round the
+  blade bursts.
+- **Circling Wyrm** (Sharpshooter, in place of Split Arrow): a small wyrm for the enemy nearest where you aim. For
+  6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to
+  each new enemy you strike.
+- Each with its own indicator (the charge's lane, whom it would carry and where it lands; inward arrows and who
+  would be drawn in; the blade's spot and, faintly, the cut the second press will make; the wyrm's ring on its
+  target). `src/sim/signature.js` (`carry`, `gather`, `anchor`, `hound`), `test/signature.test.mjs` (72 checks),
+  seen in a headless browser. Numbers parked: each uses its slot's damage.
+- Rule they rest on: sideways before upward (a new thing to do, not more power), and every attack readable.
+
 ### A room of its own for nine bosses (1.38)
 
 Ko Ko, 9 December 2026: "I also want bosses to have their own boss room without trash mobs interrupting (make a new

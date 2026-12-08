@@ -32,6 +32,11 @@ export const SIG = {
   plough: { width: 7, speed: 11, start: 1.5, depth: 1.2, touch: 0.45, end: 0.75, endDepth: 3.2, freeze: 1.5 }, // a wall that slides and carries what is before it
   hook: { speed: 32, radius: 0.85, pull: 34, stun: 0.9 }, // the first enemy caught is hauled to your feet (a boss hauls you)
   chain: { speed: 26, radius: 1.0, reach: 6, n: 4, lasts: 5, others: 0.5, share: 0.35, slow: 0.3, drag: 1 }, // enemies chained together share what they take
+  // (1.39) the third wave
+  carry: { speed: 26, width: 1.5, pass: 0.35, slam: 2.8, slamShare: 0.5, stun: 1.2, wall: 1.5, wallStun: 0.6 }, // a charge that carries the first enemy met; harder if it ends against the map's edge
+  gather: { delay: 0.45, radius: 6, pullTo: 1.4, speed: 30, stun: 0.8 }, // everything round a spot is drawn to its middle
+  anchor: { radius: 2.2, first: 0.4, lasts: 4, width: 2, burst: 2.6, burstShare: 0.5 }, // a blade left in the ground; again: you are there, having cut all between
+  hound: { lasts: 6, tick: 0.5, radius: 3, speed: 22, seek: 5, leash: 26 }, // a small wyrm circles whatever you struck last, biting all near it
 };
 
 /** Is (ex, ez) inside the lane that starts at (ox, oz), runs `len` along `dir` and is `width` across (plus `pad`)? */
@@ -195,6 +200,35 @@ export const sigMethods = {
         this.sigShot({ sig: 'plough', fx: 'glacier', slot, dmg, x: p.x + cos * S.start, z: p.z + sin * S.start, px: p.x + cos * (S.start - 1), pz: p.z + sin * (S.start - 1), a, left: range, radius: S.width / 2 });
         say('cast', { len: range, width: S.width });
         break;
+      case 'carry': {
+        // a charge: the first enemy met is carried along at arm's length, and thrown down where the charge ends
+        const rx = p.x + cos * range, rz = p.z + sin * range, end = this.clampToArena(rx, rz, p.radius + 1.6);
+        const L = dist(end.x, end.z, p.x, p.z);
+        p.dash = { t: 0, dur: Math.max(0.1, L / S.speed), sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: dmg * S.pass, refunded: true, slot, frost: 0, deflect: false, width: S.width, empower: null };
+        p.moveTarget = null;
+        p.sigCarry = { slot, dmg, id: null, cos, sin, wall: dist(rx, rz, end.x, end.z) > 0.5 };
+        say('cast', { tx: end.x, tz: end.z, len: L });
+        break;
+      }
+      case 'gather':
+        this.delayed.push({ t: S.delay, kind: 'sig', sig: 'gather', slot, x: ax, z: az, dmg, pid: this.cur.pid });
+        say('mark', { tx: ax, tz: az, delay: S.delay, radius: S.radius });
+        break;
+      case 'anchor':
+        // the blade goes into the ground there (a small cut round it) and waits; a second press takes you to it
+        for (const e of this.sigRingFoes(ax, az, S.radius)) this.hitEnemy(e, dmg * S.first, { source: slot });
+        p.sigRe = { slot, until: this.time + S.lasts, anchor: { x: ax, z: az }, dmg };
+        say('mark', { tx: ax, tz: az, radius: S.radius, lasts: S.lasts });
+        break;
+      case 'hound': {
+        // a small wyrm for the enemy nearest where you aim (or where you aim, until you strike someone)
+        let t = null, best = S.seek;
+        for (const e of this.enemies) { if (e.dead || e.state === 'spawn') continue; const d = dist(e.x, e.z, ax, az) - e.radius; if (d < best) { best = d; t = e; } }
+        p.lastHitId = t ? t.id : null;
+        this.sigShot({ sig: 'hound', fx: 'wyrm', slot, dmg, x: t ? t.x : ax, z: t ? t.z : az, px: t ? t.x : ax, pz: t ? t.z : az, targetId: t ? t.id : null, life: S.lasts, tick: S.tick * 0.5, n: Math.round(S.lasts / S.tick), radius: S.radius });
+        say('cast', { tx: t ? t.x : ax, tz: t ? t.z : az });
+        break;
+      }
       case 'hook':
       case 'chain':
         this.sigShot({ sig: def.sig, fx: def.sig === 'hook' ? 'hook' : 'chainshot', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, radius: S.radius });
@@ -223,6 +257,30 @@ export const sigMethods = {
       if (e.hp <= 0 && !e.def.dummy) { e.linkT = 0; this.delayed.push({ t: 0.05, kind: 'sig', sig: 'chain', drag: true, pid: this.cur.pid, ids, x: e.x, z: e.z }); } // one falls: the rest are dragged down
     }
   },
+  /** (1.39) A carrying charge, step by step: whom it picks up, where it holds them, and the slam where it ends. */
+  stepSigCarry(p) {
+    const C = p.sigCarry, S = SIG.carry;
+    if (p.dead) { p.sigCarry = null; return; }
+    let e = C.id != null ? this.enemyById(C.id) : null;
+    if (p.dash && p.dash.slot === C.slot) {
+      if (!e) for (const o of this.enemies) {
+        if (o.dead || o.state === 'spawn' || (o.x - p.x) * C.cos + (o.z - p.z) * C.sin < -0.3 || dist(o.x, o.z, p.x, p.z) > p.radius + o.radius + 0.7) continue;
+        if (o.def.boss || o.def.heavy || o.def.dummy) { C.stopAt = o.id; p.dash = null; break; } // too heavy to carry: the charge ends against it
+        C.id = o.id; e = o;
+        this.stun(o, 1.4); o.kx = o.kz = 0;
+        this.emit('sig', { k: 'grab', slot: C.slot, sig: 'carry', x: o.x, z: o.z, id: o.id });
+        break;
+      }
+      if (e && p.dash) { const c = this.clampToArena(p.x + C.cos * (p.radius + e.radius + 0.25), p.z + C.sin * (p.radius + e.radius + 0.25), e.radius); e.x = c.x; e.z = c.z; e.kx = e.kz = 0; }
+      if (p.dash) return;
+    }
+    p.sigCarry = null;
+    const heavy = C.stopAt != null ? this.enemyById(C.stopAt) : null, t = e || heavy, wall = !!(C.wall && e);
+    const x = t ? t.x : p.x + C.cos * 1.2, z = t ? t.z : p.z + C.sin * 1.2;
+    if (t) { this.hitEnemy(t, C.dmg * (wall ? S.wall : 1), { source: C.slot }); if (!t.dead && !t.def.boss) this.stun(t, S.stun + (wall ? S.wallStun : 0)); }
+    for (const o of this.sigRingFoes(x, z, S.slam)) if (o !== t) this.hitEnemy(o, C.dmg * S.slamShare, { source: C.slot });
+    this.emit('sig', { k: 'slam', slot: C.slot, sig: 'carry', x, z, radius: S.slam, wall, id: t ? t.id : null });
+  },
   /** An enemy on the hook: hauled to the feet of the one who threw it. */
   stepSigPulled(dt) {
     const S = SIG.hook, mine = this.cur.pid, p = this.player;
@@ -230,9 +288,11 @@ export const sigMethods = {
       if (T.pid !== mine || T.done) continue;
       const e = this.enemyById(T.id);
       if (!e || p.dead || (T.t = (T.t || 0) + dt) > 1.2) { T.done = true; continue; }
-      const d = dist(e.x, e.z, p.x, p.z) || 1, go = Math.min(d - (e.radius + p.radius + 0.7), S.pull * dt);
-      if (go <= 0.01) { T.done = true; this.emit('sig', { k: 'land', slot: T.slot, sig: 'hook', x: e.x, z: e.z }); continue; }
-      e.x += ((p.x - e.x) / d) * go; e.z += ((p.z - e.z) / d) * go; e.kx = e.kz = 0;
+      // (1.39) to the hero's feet (the hook), or to a spot on the ground (Dawn's Call: `tx`, `tz`, `stop`)
+      const spot = T.tx != null, gx = spot ? T.tx : p.x, gz = spot ? T.tz : p.z;
+      const d = dist(e.x, e.z, gx, gz) || 1, go = Math.min(d - (spot ? T.stop : e.radius + p.radius + 0.7), (spot ? SIG.gather.speed : S.pull) * dt);
+      if (go <= 0.01) { T.done = true; if (!spot) this.emit('sig', { k: 'land', slot: T.slot, sig: 'hook', x: e.x, z: e.z }); continue; }
+      e.x += ((gx - e.x) / d) * go; e.z += ((gz - e.z) / d) * go; e.kx = e.kz = 0;
     }
     this.sigPulled = this.sigPulled.filter((T) => !T.done);
   },
@@ -242,6 +302,18 @@ export const sigMethods = {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
     if (p.sigWalk) { this.sigErupt(); return true; }
+    if (re.anchor) {
+      // to the waiting blade in one cut: everything between is struck, and the ground round the blade bursts
+      const S = SIG.anchor, A = re.anchor, sx = p.x, sz = p.z, len = dist(A.x, A.z, sx, sz), a = dAtan2(A.z - sz, A.x - sx);
+      p.sigRe = null;
+      const seen = new Set();
+      for (const e of this.sigLaneFoes(sx, sz, a, len, S.width)) { seen.add(e.id); this.hitEnemy(e, re.dmg, { source: slot }); }
+      for (const e of this.sigRingFoes(A.x, A.z, S.burst)) this.hitEnemy(e, re.dmg * (seen.has(e.id) ? S.burstShare : 1), { source: slot });
+      const to = this.clampToArena(A.x, A.z, p.radius);
+      p.x = p.px = to.x; p.z = p.pz = to.z; p.facing = a; p.moveTarget = null; p.dash = null;
+      this.emit('sig', { k: 'strike', slot, sig: 'anchor', x: sx, z: sz, tx: to.x, tz: to.z, dir: a, radius: S.burst });
+      return true;
+    }
     const pr = re.id != null && this.projectiles.find((q) => q.id === re.id && !q.dead);
     p.sigRe = null;
     if (pr && pr.sig === 'wheel') { this.sigWheelBurst(pr, true); return true; }
@@ -291,6 +363,7 @@ export const sigMethods = {
   stepSigHero(p, dt) {
     if (this.sigThrown && this.sigThrown.length) this.stepSigThrown(dt);
     if (this.sigPulled && this.sigPulled.length) this.stepSigPulled(dt);
+    if (p.sigCarry) this.stepSigCarry(p);
     if (p.sigLaneT > 0) p.sigLaneT -= dt;
     if (p.sigWalk && (p.dead || (p.sigWalk.t -= dt) <= 0)) { if (p.dead) { p.sigWalk = null; p.sigRe = null; } else this.sigErupt(); }
     if (p.sigRe && this.time > p.sigRe.until) p.sigRe = null;
@@ -337,6 +410,18 @@ export const sigMethods = {
         n++;
       }
       this.emit('sig', { k: 'burst', slot: d.slot, sig: 'brand', x, z, radius: S.burst, n });
+    } else if (d.sig === 'gather') {
+      // everything round the spot is struck and drawn to its middle (a boss is struck and stands)
+      let n = 0;
+      for (const e of this.sigRingFoes(d.x, d.z, S.radius)) {
+        this.hitEnemy(e, d.dmg, { source: d.slot });
+        if (e.dead || e.def.boss || e.def.heavy || e.def.dummy) continue;
+        this.stun(e, S.stun + dist(e.x, e.z, d.x, d.z) / S.speed);
+        e.kx = e.kz = 0;
+        (this.sigPulled = this.sigPulled || []).push({ id: e.id, pid: this.cur.pid, slot: d.slot, tx: d.x, tz: d.z, stop: S.pullTo * (0.5 + (n % 3) * 0.3) });
+        n++;
+      }
+      this.emit('sig', { k: 'pull', slot: d.slot, sig: 'gather', x: d.x, z: d.z, radius: S.radius, n });
     } else if (d.sig === 'chain') {
       for (const id of d.ids) {
         const o = this.enemyById(id);
@@ -455,6 +540,21 @@ export const sigMethods = {
         }
         this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'plough', x: pr.x, z: pr.z, dir: pr.a, width: S.width, depth: S.endDepth, n });
       }
+    } else if (pr.sig === 'hound') {
+      // it flies to whatever its owner struck last, and bites everything round it twice a second
+      pr.life -= dt;
+      const own = this.heroByPid(pr.pid), hp = own ? own.player : this.player;
+      const want = hp.lastHitId != null ? this.enemyById(hp.lastHitId) : null;
+      if (want && want.id !== pr.targetId && dist(want.x, want.z, pr.x, pr.z) <= S.leash) pr.targetId = want.id;
+      const t = pr.targetId != null ? this.enemyById(pr.targetId) : null;
+      if (t) { const d = dist(t.x, t.z, pr.x, pr.z), go = S.speed * dt; if (d <= go) { pr.x = t.x; pr.z = t.z; } else { pr.x += ((t.x - pr.x) / d) * go; pr.z += ((t.z - pr.z) / d) * go; } }
+      if ((pr.tick -= dt) <= 0) {
+        pr.tick = S.tick;
+        let n = 0;
+        for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg / pr.n, { source: pr.slot, sigPet: true }); n++; }
+        if (n) this.emit('sig', { k: 'bite', slot: pr.slot, sig: 'hound', x: pr.x, z: pr.z, n });
+      }
+      if (pr.life <= 0) pr.dead = true;
     } else if (pr.sig === 'hook' || pr.sig === 'chain') {
       pr.x += pr.vx * dt; pr.z += pr.vz * dt;
       pr.left -= S.speed * dt;

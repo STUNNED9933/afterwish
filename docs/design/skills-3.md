@@ -112,16 +112,16 @@ Judgement: agreed on both, and they solve the same problem (many buttons, few wo
 6. Recorded music everywhere (1.37: done), a clicked path stays up on the opening page (1.36.3: done).
 7. "Please complete the rest of the not built yet list, on top of making every skill much better and unique."
 
-## Where the signature skills stand (after 1.36.3)
+## Where the signature skills stand (after 1.39)
 
-Sixteen, of the ninety-six the plan needs (eight for each subclass: two on A and S, and three choices of two).
+Twenty, of the ninety-six the plan needs (eight for each subclass: two on A and S, and three choices of two).
 Kinds in `SIG` (sim/signature.js): crescent, returning, xmark, phantom, kick, lifegift, leywalk, bounce, wheel,
-sheathe, lane, skyfall, brand, plough, hook, chain. Every subclass has at least one; the Assassin, the
-Shadowdancer, the Frostbinder and the Corsair have two.
+sheathe, lane, skyfall, brand, plough, hook, chain, carry, gather, anchor, hound. Every subclass has at least one;
+eight have two. Still with one: the Windrunner, the Grovekeeper, the Pyromancer, the Ley Mage.
 
 Kinds not yet made (ideas, each to be given to the subclass it suits, never two alike on one bar): a clone that
 repeats your next skill; a swap of places with an enemy or a mark; a truly held dive (hold to stay under, release to
-strike); a charge that carries one enemy to a wall; a trap that springs and chains to the next trap; a totem that
+strike); a trap that springs and chains to the next trap; a totem that
 heals or shields those near it; a zone that reverses what flies through it; a steal of the last skill an enemy used;
 a beam that grows the longer it is held; a volley whose arrows can each be sent again; a tether that pulls two
 enemies together; a storm that follows the cursor; a wall that blocks shots; a second life for one blow.

@@ -21,7 +21,7 @@ function setup(spec, spots) {
 {
   let n = 0;
   for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok(SIG[B[k].sig] && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
-  ok(n === 16, 'sixteen signature skills so far, and every subclass has one', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
+  ok(n === 20, 'twenty signature skills so far, and every subclass has one', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
   ok(mid[0] === 5 && mid[1] === 2.5 && curveAt(c, 1)[0] === 10, 'a curve bows through its middle');
@@ -145,6 +145,50 @@ function setup(spec, spots) {
   foes[1].hp = 5; w.hitEnemy(foes[1], 1000, { source: 'q', canCrit: false }); const ev2 = run(0.2);
   ok(foes[1].dead && foes[0].state === 'stunned' && foes[2].state === 'stunned' && ev2.some((e) => e.type === 'sig' && e.k === 'drag'), '...and when one of them dies the rest are dragged down');
   run(5.2); ok(!(foes[0].linkT > 0), '...the chain lasts 5 seconds');
+}
+{ // Berserker, Red Road: carries the first enemy met and throws it down where the charge ends
+  const { p, foes, run, cast, took } = setup('berserker', [[3, 0], [9, 2], [9, 9]]);
+  run(0.05); const x0 = p.x, e0 = foes[0].x; cast('b1', 11, 0); const evs = run(1);
+  ok(p.x - x0 > 9 && foes[0].x - e0 > 6 && foes[0].x > p.x && took(foes[0]) > 0 && foes[0].state === 'stunned' && evs.some((e) => e.type === 'sig' && e.k === 'grab') && evs.some((e) => e.type === 'sig' && e.k === 'slam'), 'Red Road: the first enemy met is carried in front of you and thrown down, stunned', `${(p.x - x0).toFixed(1)} m, carried ${(foes[0].x - e0).toFixed(1)} m`);
+  ok(took(foes[1]) > 0 && took(foes[1]) < took(foes[0]) && took(foes[2]) === 0, '...those where it ends are struck too (less), the far one not');
+  const B = setup('berserker', [[5, 0]]); B.foes[0].def = Object.assign({}, B.foes[0].def, { boss: true }); B.run(0.05);
+  const bx = B.foes[0].x, px = B.p.x; B.cast('b1', 11, 0); B.run(1);
+  ok(Math.abs(B.foes[0].x - bx) < 0.01 && B.took(B.foes[0]) > 0 && B.p.x - px < 5 && B.p.x < B.foes[0].x, '...a boss is not carried: the charge ends on it', `${(B.p.x - px).toFixed(1)} m`);
+  // into the edge of the map: half as much again
+  const open = took(foes[0]);
+  const W = setup('berserker', [[3, 0]]); W.run(0.05);
+  const R = W.w.radius, d0 = Math.hypot(W.p.x, W.p.z); const ux = W.p.x / (d0 || 1), uz = W.p.z / (d0 || 1);
+  W.p.x = W.p.px = ux * (R - 8) || R - 8; W.p.z = W.p.pz = uz * (R - 8) || 0; const dir = Math.atan2(W.p.z, W.p.x);
+  W.foes[0].x = W.foes[0].px = W.p.x + Math.cos(dir) * 3; W.foes[0].z = W.foes[0].pz = W.p.z + Math.sin(dir) * 3;
+  W.cast('b1', Math.cos(dir) * 11, Math.sin(dir) * 11); const ev2 = W.run(1);
+  ok(ev2.some((e) => e.type === 'sig' && e.k === 'slam' && e.wall) && W.took(W.foes[0]) > open * 1.25, '...driven into the edge of the map it takes half as much again', `${Math.round(open)} in the open, ${Math.round(W.took(W.foes[0]))} at the edge`);
+}
+{ // Bulwark, Dawn's Call: struck after a moment, and drawn to the middle
+  const { p, foes, run, cast, took } = setup('bulwark', [[9, 4.5], [9, -5], [13, 0], [9, 9]]);
+  run(0.05); cast('b2', 9, 0); run(0.3); const early = took(foes[0]); const evs = run(1.2);
+  const cx = p.x + 9, cz = p.z, far = (e) => Math.hypot(e.x - cx, e.z - cz);
+  ok(early === 0 && took(foes[0]) > 0 && took(foes[1]) > 0 && took(foes[2]) > 0 && took(foes[3]) === 0, "Dawn's Call: half a second later, everything within 6 m is struck (not the one outside)");
+  ok(far(foes[0]) < 2.2 && far(foes[1]) < 2.2 && far(foes[2]) < 2.2 && far(foes[3]) > 8 && evs.some((e) => e.type === 'sig' && e.k === 'pull' && e.n === 3), '...and drawn to its middle', foes.map((e) => far(e).toFixed(1)).join(' '));
+}
+{ // Samurai, Waiting Blade: a small cut where it lands; again: you are there, having cut all between
+  const { p, foes, run, cast, took } = setup('samurai', [[10, 0], [5, 0], [5, 6]]);
+  run(0.05); const x0 = p.x; cast('b1', 10, 0); run(0.2); const first = took(foes[0]);
+  ok(first > 0 && took(foes[1]) === 0 && p.sigRe && p.sigRe.anchor && Math.abs(p.x - x0) < 0.01, 'Waiting Blade: a small cut where it lands, and it waits (you have not moved)');
+  ok(p.cd.b1 > 0, '...its cooldown runs from the first press');
+  const S2 = setup('samurai', [[10, 0], [5, 0], [5, 6]]); S2.run(0.05); const sx = S2.p.x; S2.cast('b1', 10, 0); S2.run(0.3); const f0 = S2.took(S2.foes[0]);
+  S2.p.castLock = 0; S2.w.command({ type: 'cast', slot: 'b1', x: S2.p.x + 3, z: S2.p.z + 3 }); const evs = S2.run(0.2);
+  ok(S2.p.x - sx > 9.5 && S2.took(S2.foes[1]) > f0 * 2 && S2.took(S2.foes[0]) > f0 * 2 && S2.took(S2.foes[2]) === 0 && !S2.p.sigRe && evs.some((e) => e.type === 'sig' && e.sig === 'anchor' && e.k === 'strike'), '...a second press: you are at the blade, everything between struck in full, the ground round it burst (wherever you aim)', `${(S2.p.x - sx).toFixed(1)} m`);
+  const S3 = setup('samurai', [[10, 0]]); S3.run(0.05); S3.cast('b1', 10, 0); S3.run(SIG.anchor.lasts + 0.3);
+  ok(!S3.p.sigRe, '...left for 4 seconds, the blade is gone');
+}
+{ // Sharpshooter, Circling Wyrm: bites the one aimed at and those near it, and flies to whomever you strike next
+  const { w, p, foes, run, cast, took } = setup('sharpshooter', [[10, 0], [11.5, 1], [10, 12]]);
+  run(0.05); cast('b1', 10, 0); run(2);
+  const a = took(foes[0]), b = took(foes[1]);
+  ok(a > 0 && b > 0 && took(foes[2]) === 0 && w.projectiles.some((q) => q.kind === 'sig' && q.sig === 'hound'), 'Circling Wyrm: it bites the enemy aimed at and those within 3 m, not the far one');
+  w.hitEnemy(foes[2], 100, { source: 'basic', basic: true }); const c0 = took(foes[2]); run(1.5);
+  ok(took(foes[2]) > c0 && took(foes[0]) - a < (took(foes[2]) - c0), '...strike another enemy and it flies to that one');
+  run(3.5); ok(!w.projectiles.some((q) => q.kind === 'sig'), '...and is gone after 6 seconds');
 }
 console.log(`signature: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

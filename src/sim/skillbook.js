@@ -32,9 +32,8 @@ const sig = (slot, kind, o) => ({ ...skill(slot, o), type: 'sig', sig: kind });
 export const BOOK = {
   // ---- the Warrior's paths
   berserker: {
-    b1: skill('b1', { name: 'Blood Cross', icon: 'blood_cross', cd: 9, range: 6, move: 'moonSpin',
-      parts: spread(4, { kind: 'line', range: 6, width: 1.6, share: 0.6 }),
-      desc: 'Two great cuts at right angles: four lines, each 6 m long, out from you like a cross.' }),
+b1: sig('b1', 'carry', { name: 'Red Road', icon: 'blood_cross', cd: 9, range: 11,
+      desc: 'Charge 11 m. The first enemy you meet is carried along in front of you and thrown down where you stop, stunned for 1.2 seconds, with everything within 2.8 m struck too. Drive it into the edge of the map and it takes half as much again. (A boss cannot be carried: the charge ends on it.)' }),
     b2: skill('b2', { name: "Butcher's Wheel", icon: 'butchers_wheel', cd: 13, range: 5, move: 'moonSpin',
       parts: [{ kind: 'cone', range: 5, angle: 2.2, share: 0.4 }, { kind: 'cone', range: 5, angle: 2.2, turn: 2.09, delay: 0.16, share: 0.4 }, { kind: 'cone', range: 5, angle: 2.2, turn: 4.19, delay: 0.32, share: 0.4 }],
       desc: 'Three wide cuts, one after another, turning a third of the way round each time: everything about you is cut, most of it twice.' }),
@@ -44,17 +43,15 @@ b3: sig('b3', 'kick', { name: 'Send Off', icon: 'red_comet', cd: 18, range: 9,
   bulwark: {
 b1: sig('b1', 'bounce', { name: 'Shield Toss', icon: 'shield_line', cd: 9, range: 12,
       desc: 'Throw your shield up to 12 m. It strikes the first enemy it meets, leaps to as many as three more nearby (a fifth weaker each time), and flies back to your arm, striking everything in its way home once more.' }),
-    b2: skill('b2', { name: 'Dawn Ring', icon: 'dawn_ring', cd: 14, range: 8, move: 'bladeStab',
-      parts: [{ kind: 'ring', radius: 8, inner: 3 }],
-      desc: 'Light breaks outward in a ring: it passes over what stands close to you and strikes everything between 3 and 8 m away.' }),
+b2: sig('b2', 'gather', { name: "Dawn's Call", icon: 'dawn_ring', cd: 14, range: 11,
+      desc: 'Call the light down on a spot up to 11 m away. Half a second later everything within 6 m of it is struck and drawn to its middle, held for 0.8 seconds: a pack made into one target. (A boss is struck and stands.)' }),
     b3: skill('b3', { name: 'Pillars of Dawn', icon: 'pillars_of_dawn', cd: 20, range: 13, move: 'bladeStab',
       parts: [{ kind: 'ring', ahead: 3.5, radius: 2.6, share: 0.7 }, { kind: 'ring', ahead: 7.5, radius: 2.6, delay: 0.2, share: 0.7 }, { kind: 'ring', ahead: 11.5, radius: 2.6, delay: 0.4, share: 0.7 }],
       desc: 'Three pillars of light come down in a row away from you, one after another, each 2.6 m across, out to 14 m.' }),
   },
   samurai: {
-    b1: skill('b1', { name: 'Paired Crescents', icon: 'paired_crescents', cd: 8, range: 5, move: 'iaiB',
-      parts: [{ kind: 'cone', range: 5, angle: 1.3, turn: -0.5, share: 0.6 }, { kind: 'cone', range: 5, angle: 1.3, turn: 0.5, delay: 0.12, share: 0.6 }],
-      desc: 'A cut to the left and a cut to the right, each a crescent 5 m deep: what stands in the middle is cut by both.' }),
+b1: sig('b1', 'anchor', { name: 'Waiting Blade', icon: 'paired_crescents', cd: 9, range: 12,
+      desc: 'Throw your short blade into the ground up to 12 m away: a small cut where it lands. For 4 seconds, press again: you are at the blade in one cut, everything between struck in full, and the ground round the blade bursts.' }),
 b2: sig('b2', 'sheathe', { name: 'Sheathed Cut', icon: 'thread_the_needle', cd: 12, range: 8,
       desc: 'Cut through everything in a line 8 m long and stop beyond them. Three quarters of a second later, as the blade goes home, the wound opens: that is where the damage is.' }),
     b3: skill('b3', { name: 'Falling Petals', icon: 'falling_petals', cd: 20, range: 10, move: 'moonSpin',
@@ -63,9 +60,8 @@ b2: sig('b2', 'sheathe', { name: 'Sheathed Cut', icon: 'thread_the_needle', cd: 
   },
   // ---- the Archer's paths
   sharpshooter: {
-    b1: skill('b1', { name: 'Split Arrow', icon: 'split_arrow', cd: 8, range: 16,
-      parts: spread(3, { kind: 'bolt', range: 16, speed: 46, share: 0.55 }, 0.44),
-      desc: 'One arrow splits into three as it leaves the string, fanning out to 16 m.' }),
+b1: sig('b1', 'hound', { name: 'Circling Wyrm', icon: 'split_arrow', cd: 10, range: 16,
+      desc: 'Loose a small wyrm at the enemy nearest where you aim (up to 16 m). For 6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to each new enemy you strike.' }),
 b2: sig('b2', 'skyfall', { name: 'Skyfall', icon: 'flare', cd: 12, range: 16,
       desc: 'Loose an arrow into the sky. A second later it lands where you aimed (up to 16 m), 4 m wide: whoever stands in its bullseye takes double.' }),
     b3: skill('b3', { name: "Dragon's Tooth", icon: 'dragons_tooth', cd: 20, range: 24,

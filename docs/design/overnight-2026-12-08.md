@@ -272,5 +272,6 @@ fights; (6) 'Chronicle' stays, and the maps get recorded music of that quality (
   line had ever been shown), greetings and mid-fight lines for all 28; the guide's fallback and on-screen switch.
   Found while testing: `goMap(map, from)` with a `from` the map has no portal to puts the hero in the middle, on
   top of the boss. Next: boss rooms (see README 1.37, "Not in this release").
-- 05:0x  **1.38**: boss rooms for nine bosses (`LAIRS` in sim/maps.js). 41 places in the tests went to a boss's old
+- 04:47  **1.38** live: boss rooms for nine bosses (`LAIRS` in sim/maps.js). 41 places in the tests went to a boss's old
   map; each was pointed at the room or left on the map by what it measures. Deep and Caelum bosses next.
+- 05:1x  **1.39**: Red Road, Dawn's Call, Waiting Blade, Circling Wyrm (carry / gather / anchor / hound).

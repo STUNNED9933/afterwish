@@ -283,6 +283,44 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       lane(hx, hz, dir, S.len, S.width, 0xa8f0e0);
       for (let i = 1; i <= 4; i++) arrow(hx + cos * S.len * i / 4.4, hz + sin * S.len * i / 4.4, dir, 0.8, 0.8, 0xa8f0e0);
       break;
+    case 'carry': {
+      const c = world.clampToArena ? world.clampToArena(hx + cos * range, hz + sin * range, (p.radius || 0.5) + 1.6) : { x: hx + cos * range, z: hz + sin * range };
+      const L = Math.hypot(c.x - hx, c.z - hz), wall = Math.hypot(hx + cos * range - c.x, hz + sin * range - c.z) > 0.5;
+      lane(hx, hz, dir, L, S.width * 2, 0xff9a7a);
+      let first = null, fd = 1e9;
+      for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, along = rx * cos + rz * sin, across = Math.abs(-rx * sin + rz * cos); if (along > 0 && along <= L && across <= S.width * 0.5 + (e.radius || 0.6) && along < fd) { fd = along; first = e; } }
+      const heavy = first && first.def && (first.def.boss || first.def.heavy || first.def.dummy), ex = heavy ? first.x : c.x + cos * 1.2, ez = heavy ? first.z : c.z + sin * 1.2;
+      if (first) ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff); // whom you would carry (or stop on)
+      for (let i = 1; i <= 3; i++) arrow(hx + cos * (heavy ? fd : L) * i / 3.4, hz + sin * (heavy ? fd : L) * i / 3.4, dir, 0.9, 0.85, 0xff9a7a);
+      ring(ex, ez, S.slam, 0.9, wall && !heavy ? 0xffffff : 0xff9a7a); disc(ex, ez, S.slam, wall && !heavy ? 0.24 : 0.13, 0xff5a3a); // where it is thrown down (white: against the edge, harder)
+      break;
+    }
+    case 'gather':
+      ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xffe9a8); disc(ax, az, S.radius, 0.1, 0xffe9a8); ring(ax, az, S.pullTo, 0.9, 0xffffff); disc(ax, az, S.pullTo, 0.3, 0xffe9a8);
+      for (let i = 0; i < 6; i++) { const t = (i / 6) * Math.PI * 2; arrow(ax + Math.cos(t) * S.radius * 0.6, az + Math.sin(t) * S.radius * 0.6, t + Math.PI, 0.7, 0.8, 0xffe9a8); } // inward: it draws them in
+      for (const e of foes) if (Math.hypot(e.x - ax, e.z - az) <= S.radius + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
+      break;
+    case 'anchor': {
+      const A = p.sigRe && p.sigRe.slot === slot && p.sigRe.anchor;
+      if (A) { // the blade waits: the cut you would make to it
+        const d = Math.atan2(A.z - hz, A.x - hx), L = Math.hypot(A.x - hx, A.z - hz);
+        lane(hx, hz, d, L, S.width, 0xcfe0ff); band(hx, hz, d, L, 0.1, 0.95, 0xffffff); ring(A.x, A.z, S.burst, 0.95, 0xffffff); disc(A.x, A.z, S.burst, 0.18, 0x9fc0ff); arrow(A.x - Math.cos(d) * 1.0, A.z - Math.sin(d) * 1.0, d, 0.9, 0.95, 0xffffff);
+        for (const e of foes) if (inLane(e.x, e.z, hx, hz, Math.cos(d), Math.sin(d), L, S.width, e.radius || 0.6) || Math.hypot(e.x - A.x, e.z - A.z) <= S.burst + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
+        return { shape: 'sig', sig: def.sig, hx, hz, dir: d, range, radius: 0, tx: A.x, tz: A.z, parts };
+      }
+      ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xcfe0ff); disc(ax, az, S.radius, 0.14, 0xcfe0ff); ring(ax, az, 0.5, 1, 0xffffff);
+      band(hx, hz, dir, reach, 0.06, 0.45, 0xcfe0ff); // (faint: the cut the second press will make)
+      break;
+    }
+    case 'hound': {
+      ring(hx, hz, range, 0.3);
+      let t = null, best = S.seek;
+      for (const e of foes) { const d = Math.hypot(e.x - ax, e.z - az) - (e.radius || 0.6); if (d < best) { best = d; t = e; } }
+      const x = t ? t.x : ax, z = t ? t.z : az;
+      ring(x, z, S.radius, 0.9, 0xffd25a); disc(x, z, S.radius, 0.1, 0xffd25a); band(hx, hz, Math.atan2(z - hz, x - hx), Math.hypot(x - hx, z - hz), 0.07, 0.6, 0xffd25a);
+      if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.35, 1, 0xffffff);
+      break;
+    }
     case 'brand': {
       ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xbfe8ff); disc(ax, az, S.radius, 0.12, 0xbfe8ff);
       for (let i = 0; i < 3; i++) band(ax - Math.cos((i * Math.PI) / 3) * S.radius, az - Math.sin((i * Math.PI) / 3) * S.radius, (i * Math.PI) / 3, S.radius * 2, 0.06, 0.5, 0xffffff); // a snowflake: it leaves a brand

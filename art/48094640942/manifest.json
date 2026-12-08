@@ -1,0 +1,294 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-08T15:31:58.544Z",
+ "jobs": [
+  {
+   "id": "ic_ley_lance",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "f03bcad4-fb11-4f89-ba54-526ba0c2290d",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_broadside",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "76d241dd-5203-450c-92ac-841afdd2e252",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_blood_cross",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "078b58c7-5f3f-4380-ad54-b4512a79ab84",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_butchers_wheel",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "3140af41-8009-4f5c-be0d-58f398589d4b",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_red_comet",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "92c31877-5873-4327-b8de-8bbe6921a683",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_shield_line",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "d82a1be2-a3ed-4dce-893f-584d364445f3",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_dawn_ring",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "87c808a2-a48f-48eb-b2e6-219fed05ac2c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_pillars_of_dawn",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "4f2fba8f-ccf2-404b-bb3a-7897c788db75",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_paired_crescents",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "242d2b6e-c288-457f-87a4-1dfd36ddc173",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_thread_the_needle",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "83eb7aad-d4be-40a7-a531-72a5e784814c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_falling_petals",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "4fb0869e-2aa3-42d4-9faa-2786ba00d571",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_split_arrow",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "642c7afc-0357-4dcc-a320-6821e6477031",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_flare",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "a4957475-3e33-4775-8723-90ac3c60693f",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_dragons_tooth",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "140ed7a3-6362-49b0-b2cb-372e647aebb7",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_feather_fan",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "7a2706ad-c5c2-4f33-b1c5-32f83f35c1f5",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_crosswind",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "ed8c0658-c916-45be-889d-107917e89c19",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_eye_of_the_storm",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "6d0fa23c-76cf-4f67-8af1-be5982137267",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_thornline",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "6cb0de02-cc04-4948-b3df-be35d8305525",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_briar_ring",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "7c60d0de-62bd-4f1f-bbb3-af346994f722",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_antlers",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "f55b93ab-3a18-485c-880e-ad3e78eb739a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_scissor",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "8cf530bf-4736-4f22-bb83-454ff54eb5b8",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_there_and_back",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "42932ba7-bcd0-49e3-af2a-01be63584498",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_black_blossom",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "06155594-eb02-4ed7-8cf2-b269788bfd52",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_kunai_fan",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "84f966ec-5736-4e2c-a4c8-ca33385b1f74",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_moon_arc",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "d9feee34-aa94-475e-8f94-fdac4a16ffff",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_eight_directions",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "d802161f-7f9b-46ae-9645-a89b67722c55",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_powder_keg",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "36c37adc-2793-4200-bf9d-dfa4f8ab5c23",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_grapeshot",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "c3ee757d-2515-453a-89ec-e8e5482ac653",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_flame_pillars",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "df276911-f3f4-40b6-9a9c-e23a15c5df8c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_cinder_bloom",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "47aaf6db-dcfd-4307-99e0-820a7b575a16",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_sun_wheel",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "9b55f7d0-901f-44bf-a532-02b0143ad5d6",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_icicle_volley",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "2bb092c2-c472-4e9f-b176-b59e3560bb0e",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_frozen_cross",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "659b13b9-e75a-4dca-9abc-541bfebb38c7",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_glacier_wall",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "0f246f4a-ceff-4211-b27b-c9012e190f6a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_trine",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "da504497-e0df-4fcb-95b8-27a0613241d3",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_convergence",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "3380dcef-4b59-4c6b-8107-57026130173b",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

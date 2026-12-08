@@ -67,6 +67,13 @@ with sync_playwright() as pw:
         fresh = pg.evaluate("(c) => game.world.cls !== c || game.mode !== 'play'", cls)
         pg.evaluate(SETUP, [cls, spec, form]); pg.wait_for_timeout(3500 if fresh else 700)  # (a new class arrives behind a loading picture)
         got = pg.evaluate(READY, [cls, spec, form]); pg.wait_for_timeout(600)
+        # (1.35) a slow machine (the playtest runner draws without a graphics card) may still be behind the loading picture:
+        # wait, and ask once more, before calling it bad (run 48098783925 failed on the two Mage paths this way)
+        for attempt in range(8):
+            if (got['spec'] or None) == spec and (not form or got['form'] == spec): break
+            pg.wait_for_timeout(2000)
+            if attempt == 3: pg.evaluate(SETUP, [cls, spec, form]); pg.wait_for_timeout(2500)
+            got = pg.evaluate(READY, [cls, spec, form])
         if (got['spec'] or None) != spec: finding('bad', f'could not become a {spec} (the game has {got["spec"]})'); continue
         if form and got['form'] != spec: finding('bad', f'could not take the {spec} form'); continue
         # (1.33) and the class skills (slots z, x, c: the same in a form, so pressed once, out of it)

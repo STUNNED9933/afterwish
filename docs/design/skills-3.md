@@ -91,3 +91,9 @@ Judgement: agreed on both, and they solve the same problem (many buttons, few wo
   "Use" leaves F then: right-click already talks; a key for it is to be chosen (ask).
 - To make: 12 subclasses x (2 on A S + 3 choices of 2) = 8 signature skills each, 96 in all; 14 exist. Order: the
   mechanics first (about 30 kinds, shared with different looks where a mechanic suits two classes), then the trials.
+- **Rules Ko Ko added (03:33, 03:34):** "every skill has to be worthwhile especially unlocked skills." And: "unlocked
+  skills will not be lost from rebirth as well as other QoL. Rebirth is for players to enjoy growth again, while not
+  being held back by QoL issues." So: an Enlightenment, the place it opened and the skill chosen there are kept
+  through rebirth (stored with the account's hero, not with the level), as are the conveniences (the key layout, the
+  guide's switch, waystones known, and whatever else is a convenience and not power: list them when building). What
+  rebirth takes back is level, gear growth and the road, so growing is there to enjoy again.

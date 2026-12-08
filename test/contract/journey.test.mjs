@@ -30,7 +30,7 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
   const s = lateSave('warrior'); s.worldTier = 2;
   const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: s });
   const p = w.player; p.quests.w = { s: 'done', n: 1 };
-  w.loadMap(map, MAPS[map].portals[0].to);
+  w.loadMap(MAPS[map].lair || map, MAPS[map].lair ? map : MAPS[map].portals[0].to); // (1.38)
   const sp = w.map.spawns.find((x) => x.type === boss), e = w.enemies.find((x) => x.type === boss);
   w.hitEnemy(e, e.hp * 10, {});
   let back = false;
@@ -82,7 +82,7 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
   let seen = 0, n = 0; for (let i = 0; i < 6000; i++) { n++; if (kill(w, 12).some((x) => x.type === 'wishstruck')) seen++; w.loot.length = 0; }
   ok(seen >= 1 && seen <= 14, `Wishstruck: about one kill in ${Math.round(1 / WISHSTRUCK.kill)} (${seen} in ${n})`);
   const late = new World({ seed: 9, mode: 'explore', cls: 'mage', save: lateSave('mage') });
-  late.loadMap('sanctum', 'maw'); late.events.length = 0; late.player.struckDry = WISHSTRUCK.pity - 1;
+  late.loadMap('cradle', 'sanctum'); late.events.length = 0; late.player.struckDry = WISHSTRUCK.pity - 1;
   kill(late, 99);
   ok(late.loot.some((l) => l.item && l.item.struck && l.item.rarity === 6), 'Wishstruck: from level 70 the piece is an Immortal');
   const s = lateSave('warrior'); for (const k in s.equipped) s.equipped[k].plus = 0;

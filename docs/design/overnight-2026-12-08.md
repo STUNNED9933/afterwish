@@ -268,7 +268,9 @@ fights; (6) 'Chronicle' stays, and the maps get recorded music of that quality (
   path portrait. Order after it: recorded map music, the guiding line, boss rooms and speech, Enlightenment, forms.
 - 04:05  24 more pieces by Scott Buckley fetched through audio.yml (run 48149531929; each found on its own library
   page), cut and levelled by measurement (`/tmp/work/cut.py`: title.mp3 is the reference level, -23.4 dB RMS).
-- 04:3x  **1.37**: recorded music on every map and boss; boss speech fixed (the event's `type` was overwritten: no
+- 04:26  **1.37** live: recorded music on every map and boss; boss speech fixed (the event's `type` was overwritten: no
   line had ever been shown), greetings and mid-fight lines for all 28; the guide's fallback and on-screen switch.
   Found while testing: `goMap(map, from)` with a `from` the map has no portal to puts the hero in the middle, on
   top of the boss. Next: boss rooms (see README 1.37, "Not in this release").
+- 05:0x  **1.38**: boss rooms for nine bosses (`LAIRS` in sim/maps.js). 41 places in the tests went to a boss's old
+  map; each was pointed at the room or left on the map by what it measures. Deep and Caelum bosses next.

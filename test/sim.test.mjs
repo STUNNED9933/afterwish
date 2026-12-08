@@ -276,14 +276,15 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     // Follow the portals from Haven to the end: every map is reachable and each is ten levels above the last.
     const chain = ['town'];
-    for (;;) { const next = MAPS[chain[chain.length - 1]].portals.map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier); if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
+    for (;;) { const next = MAPS[chain[chain.length - 1]].portals.filter((g) => !g.door).map((g) => g.to).find((to) => !chain.includes(to) && !MAPS[to].fromTier); /* (1.38) not through a boss's door */ if (!next) break; chain.push(next); } // (1.13.8) the tier maps branch off it
     const fields = chain.slice(1).map((id) => MAPS[id]);
-    check('maps: one road from Haven through every map', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna).length, chain.join(' > '));
-    check('maps: each map picks up where the last one ended, up to level 100', fields.every((m, i) => m.level === (i === 0 ? 1 : fields[i - 1].level + fields[i - 1].levelSpan + 1)) && buildMap(chain[chain.length - 1]).spawns.some((sp) => sp.level === 100));
-    check('maps: three bosses, each in its own map', ['keep', 'hollow', 'sanctum'].map((id) => buildMap(id).spawns.find((sp) => DEFS.ENEMIES[sp.type].boss).type).join() === 'boss,boss2,boss3');
+    check('maps: one road from Haven through every map', chain.length === Object.keys(MAPS).filter((id) => !MAPS[id].lairOf && !MAPS[id].fromTier && !MAPS[id].deep && !MAPS[id].caelum && !MAPS[id].wishkeep && !MAPS[id].verge && !MAPS[id].lacuna).length, chain.join(' > '));
+    check('maps: each map picks up where the last one ended, up to level 100', fields.every((m, i) => m.level === (i === 0 ? 1 : fields[i - 1].level + fields[i - 1].levelSpan + 1)) && buildMap(MAPS[chain[chain.length - 1]].lair).spawns.some((sp) => sp.level === 100));
+    check('maps: three bosses, each in a room of its own behind a door on its map (1.38)', ['keep', 'hollow', 'sanctum'].map((id) => buildMap(MAPS[id].lair).spawns.find((sp) => DEFS.ENEMIES[sp.type].boss).type).join() === 'boss,boss2,boss3'
+      && ['keep', 'hollow', 'sanctum'].every((id) => !buildMap(id).spawns.some((sp) => !sp.type || DEFS.ENEMIES[sp.type].boss) && buildMap(id).portals.some((g) => g.door && g.to === MAPS[id].lair && g.x === 0 && g.z === 0) && buildMap(MAPS[id].lair).spawns.length === 1 && buildMap(MAPS[id].lair).portals[0].to === id));
     check('maps: enemies get tougher the deeper in you go', (() => { const m = buildMap('frost'); const near = m.spawns.filter((sp) => Math.hypot(sp.x - m.portals[0].x, sp.z - m.portals[0].z) < 30); const far = m.spawns.filter((sp) => Math.hypot(sp.x - m.portals[0].x, sp.z - m.portals[0].z) > 60); const av = (l) => l.reduce((a, sp) => a + sp.level, 0) / l.length; return near.length && far.length && av(far) > av(near) + 2; })());
   }
-  check("maps: The Warden lives in the Keep", buildMap('keep').spawns.filter((sp) => sp.type === 'boss').length === 1);
+  check("maps: The Warden lives behind the Keep's door, in the Barred Gate", buildMap('wardengate').spawns.filter((sp) => sp.type === 'boss').length === 1 && MAPS.wardengate.lairOf === 'keep' && MAPS.keep.lair === 'wardengate');
 
   // Town
   const w = new World({ seed: 4, mode: 'explore' });
@@ -352,7 +353,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('explore: enemies come back after a while', w2.enemies.length >= n, `${w2.enemies.length} of ${n}`);
 
   // The Keep's boss, tickets, and being knocked out.
-  const w3 = new World({ seed: 8, mode: 'explore' }); w3.loadMap('keep', 'ridge'); const p3 = w3.player;
+  const w3 = new World({ seed: 8, mode: 'explore' }); w3.loadMap('wardengate', 'keep'); const p3 = w3.player;
   const boss = w3.enemies.find((e) => e.def.boss);
   const before = { keys: p3.keys, tickets: p3.tickets, sp: p3.skillPoints + p3.level };
   w3.hitEnemy(boss, 99999999);
@@ -740,8 +741,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.quests.survey.s = 'done';
   check('Act II: after the survey, Wren sends you to the Frozen Court', w.questOpen('court') && !w.questOpen('starwell'));
   w.command({ type: 'acceptQuest', id: 'court' }); step(w);
+  w.loadMap('frozencourt', 'asterfell'); step(w); // (1.38) through the door in the middle of the city
   const herald = w.enemies.find((e) => e.type === 'herald');
-  check('Act II: the Herald holds the Frozen Court in Asterfell', !!herald);
+  check('Act II: the Herald holds the Frozen Court, behind its door in Asterfell', !!herald && MAPS.asterfell.lair === 'frozencourt');
   for (const e of w.enemies) if (e !== herald) { e.dead = true; e.hp = 0; }
   w.enemies = w.enemies.filter((e) => !e.dead);
   p.x = herald.x + 6; p.z = herald.z; herald.aggro = true; herald.state = 'chase';
@@ -820,7 +822,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   check('story: a kill quest for a map names an enemy that lives there', QUEST_IDS.every((id) => { const g = QUESTS[id].goal; return !(g.enemy && g.map) || MAPS[g.map].roster[g.enemy] || (g.enemy === 'edric' && MAPS[g.map].roster.knight); }));
   check('story: every enemy a quest asks for lives on a map near the quest\'s level', QUEST_IDS.every((id) => { const q = QUESTS[id]; const g = q.goal; if (!g.enemy || g.enemy === 'edric') return true; return Object.values(MAPS).some((m) => m.roster[g.enemy] && Math.abs(m.level - q.level) <= 12); }));
-  check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].masterCls) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
+  check('story: every sign is placed, at least two on every map (three in Haven), each somewhere you can stand', MAP_IDS.filter((id) => !MAPS[id].wishkeep && !MAPS[id].lairOf).every((id) => { const m = buildMap(id); const signs = m.obstacles.filter((o) => o.kind === 'sign'); return signs.length === SIGN_IDS.filter((sid) => SIGNS[sid].map === id).length && signs.length >= (id === 'town' ? 3 : 2) && signs.every((sg) => SIGNS[sg.id].map === id && Math.hypot(sg.x, sg.z) < m.radius - 2 && m.obstacles.every((o) => o === sg || (o.kind === 'npc' && NPCS[o.id] && NPCS[o.id].masterCls) || Math.hypot(o.x - sg.x, o.z - sg.z) > o.r + sg.r + 0.5)); }), SIGN_IDS.length + ' signs');
   check('story: four people live in Haven (and Tomas, once, after the Unwish; 1.24: and your subclass\'s master; 1.31: your class\'s instructor)', buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !NPCS[o.id].masterCls).length === 6 && new World({ seed: 1, mode: 'explore' }).obstacles.filter((o) => o.kind === 'npc').length === 4);
 
   const w = new World({ seed: 12, mode: 'explore' }); const p = w.player;
@@ -860,8 +862,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // Bosses out in the world pay for the time they take.
   for (const [map, type, lvl] of [['keep', 'boss', 40], ['hollow', 'boss2', 70], ['sanctum', 'boss3', 99]]) {
     const b = new World({ seed: 21, mode: 'explore', save: { v: 2, level: lvl } }); const bp = b.player;
-    b.loadMap(map, MAPS[map].portals[0].to);
-    const boss = b.enemies.find((e) => e.def.boss); const mob = b.enemies.find((e) => !e.def.boss);
+    b.loadMap(MAPS[map].lair, map); // (1.38) its own room
+    const boss = b.enemies.find((e) => e.def.boss); const mob = (() => { const o = new World({ seed: 21, mode: 'explore', save: { v: 2, level: lvl } }); o.loadMap(map, MAPS[map].portals[0].to); return o.enemies.find((e) => !e.def.boss && !e.def.thief); })(); /* (1.38) an ordinary enemy of the map its room opens off */
+    check(`boss: ${boss.def.name} is alone in its room`, b.enemies.length === 1);
     const before = { keys: bp.keys, gold: bp.gold, sp: bp.skillPoints * CONFIG.SKILL_SHARDS + (bp.skillShards || 0), lv: bp.level };
     b.hitEnemy(boss, 1e12); step(b);
     const drops = b.loot.map((l) => l.item.rarity).sort((x, y) => y - x);
@@ -876,7 +879,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // The final quest: only the boss out in the world counts.
     const f = new World({ seed: 5, mode: 'explore', save: { v: 2, level: 100, quests: { stair: { s: 'done', n: 1 } } } });
     f.command({ type: 'acceptQuest', id: 'unmade' }); step(f);
-    f.loadMap('sanctum', 'maw');
+    f.loadMap('cradle', 'sanctum');
     f.hitEnemy(f.enemies.find((e) => e.type === 'boss3'), 1e12); step(f);
     const bag0 = f.player.bag.length + Object.values(f.player.equipped).filter(Boolean).length;
     f.command({ type: 'claimQuest', id: 'unmade' }); step(f);
@@ -889,7 +892,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     f.command({ type: 'claimQuest', id: 'again' }); step(f);
     check('Come Home (0.58): handed in on tier I gives Immortal Fragments and Wishdust', f.player.misc.fragment === fr0 + 20 && f.player.dust === dust0 + 6, `${f.player.misc.fragment} ${f.player.dust}`);
     check('Come Home: once on each world tier, so not again on tier I', f.questState('again') === 'done' && !f.questOpen('again') && f.player.tierMax >= 2);
-    const tier = (t) => { f.loadMap('town', 'sanctum'); f.command({ type: 'setTier', tier: t }); step(f); f.loadMap('sanctum', 'maw'); };
+    const tier = (t) => { f.loadMap('town', 'sanctum'); f.command({ type: 'setTier', tier: t }); step(f); f.loadMap('cradle', 'sanctum'); };
     const unmade = () => { const e = f.enemies.find((x) => x.type === 'boss3' && !x.dead) || (f.camps.find((c) => c.def.type === 'boss3').slots[0].timer = 0.01, step(f, 80), f.enemies.find((x) => x.type === 'boss3')); f.hitEnemy(e, 1e12); step(f); };
     tier(2);
     const r2 = f.questReward('again');
@@ -2255,7 +2258,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     for (const tier of [1, 2, 5]) {
       for (const [map, type] of [['keep', 'boss'], ['hollow', 'boss2'], ['sanctum', 'boss3']]) {
         const w = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 100, tierMax: tier, worldTier: tier } });
-        w.loadMap(map, null);
+        w.loadMap(MAPS[map].lair, null); // (1.38) in its room, measured against the map it opens off
         const boss = w.enemies.find((e) => e.type === type);
         const R = CONFIG.ROAD_BOSS[type];
         const mix = Object.entries(MAPS[map].roster);
@@ -2282,7 +2285,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const w = new World({ seed: 7, cls: 'warrior', mode: 'explore', save: { v: 2, cls: 'warrior', level: 40 } });
     w.loadMap('greenwood', 'town');
-    const id = 'keep'; // The Warden's map
+    const id = 'wardengate'; // The Warden's room (1.38)
     w.loadMap(id, null);
     const boss = w.enemies.find((e) => e.def.boss);
     check('a world boss respawns after a minute now (not two)', w.camps.find((c) => c.slots[0].id === boss.id).slots[0].respawn === (boss.type === 'boss3' ? 120 : 60));
@@ -2466,7 +2469,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const w = hero();
     check('tiers: a new hero is on tier I with only tier I open', w.player.worldTier === 1 && w.player.tierMax === 1);
-    w.loadMap('sanctum', 'town');
+    w.loadMap('cradle', 'town');
     const boss = w.enemies.find((e) => e.type === 'boss3');
     w.killEnemy(boss, 'basic');
     check('tiers: beating The Unmade opens tier II', w.player.tierMax === 2 && w.events.some((e) => e.type === 'tierUnlocked' && e.tier === 2));
@@ -2826,7 +2829,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const mk = (tier, extra = {}) => {
       const w = new World({ seed: 7, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 100, 4), { spec: 'sharpshooter', tierMax: 5, worldTier: tier, bossKills: { boss: 1, boss2: 1, boss3: 1 } }, extra) });
       const p = w.player;
-      w.loadMap('sanctum', 'spire');
+      w.loadMap('cradle', 'spire');
       const b = w.enemies.find((e) => e.def.boss);
       w.enemies = [b];
       p.x = p.px = b.x - 10; p.z = p.pz = b.z;
@@ -2870,7 +2873,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 60, 2), { bossKills: { boss: 1 } }) });
     const p = w.player;
-    w.loadMap('keep', 'town');
+    w.loadMap('wardengate', 'town');
     const b = w.enemies.find((e) => e.def.boss);
     check('Outgrown bosses: 10% less per level you are above it, down to 10%', Math.abs(w.bossFalloff(b) - Math.max(0.1, 1 - 0.1 * (60 - b.level))) < 1e-9, `level ${b.level}: ${w.bossFalloff(b)}`);
     p.bossKills = {};
@@ -2885,7 +2888,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const w = new World({ seed: 7, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 100, 4), { tierMax: 3, worldTier: 2, bossKills: { boss: 1, boss2: 1, boss3: 1 } }) });
     const p = w.player;
-    w.loadMap('keep', 'town');
+    w.loadMap('wardengate', 'town');
     const b = w.enemies.find((e) => e.def.boss);
     w.killEnemy(b, 'basic');
     check('Streak: a tier boss beaten adds to it', p.streak === 1);
@@ -2949,7 +2952,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     let rem = 0, n = 0;
     for (let i = 0; i < 60; i++) {
       const w = new World({ seed: 100 + i, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 45, 2), { bossKills: { boss: 5 } }) });
-      w.loadMap('keep', 'town');
+      w.loadMap('wardengate', 'town');
       const b = w.enemies.find((e) => e.def.boss);
       n++;
       if (b && b.remnant) rem++;
@@ -2957,10 +2960,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Remnants: once you have beaten a boss three times, about one spawn in four is its Remnant', rem > 5 && rem < 28, `${rem} of ${n}`);
     const fresh = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 45, 2), { bossKills: { boss: 1 } }) });
     let any = false;
-    for (let i = 0; i < 30; i++) { fresh.loadMap('keep', 'town'); if (fresh.enemies.some((e) => e.remnant)) any = true; }
+    for (let i = 0; i < 30; i++) { fresh.loadMap('wardengate', 'town'); if (fresh.enemies.some((e) => e.remnant)) any = true; }
     check('Remnants: never before the third kill', !any);
     const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 45, 2), { bossKills: { boss: 5 }, spec: 'berserker' }) });
-    w.loadMap('keep', 'town');
+    w.loadMap('wardengate', 'town');
     const b = w.enemies.find((e) => e.def.boss);
     w.enemies = [b];
     if (!b.remnant) w.makeRemnant(b);
@@ -3202,7 +3205,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w2.loadMap('greenwood', 'town'); normal.loadMap('greenwood', 'town');
     const a = w2.spawnEnemy('grunt', { x: 5, z: 0, level: 5 }), b = normal.spawnEnemy('grunt', { x: 5, z: 0, level: 5 });
     check('New Game+: enemies are tougher', a.maxHp > b.maxHp * 1.25 && a.dmgMult > b.dmgMult * 1.15);
-    w2.loadMap('sanctum', 'spire');
+    w2.loadMap('cradle', 'spire');
     const u = w2.enemies.find((e) => e.type === 'boss3') || w2.spawnEnemy('boss3', { x: 0, z: 0, level: 100 });
     check('New Game+: the Unmade wears your old face', u.oldCls === 'mage' && u.kitDef && u.kitDef.attackByName.orb);
   }
@@ -3328,7 +3331,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const run = (w, sec, fn) => { for (let i = 0; i < sec * 60; i++) { if (fn) fn(); w.step(CONFIG.TICK); } };
   const remnantOf = (type, map) => {
     const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 70, 3), { bossKills: { boss: 5, boss2: 5, boss3: 5 } }) });
-    w.loadMap(map, 'town');
+    w.loadMap(MAPS[map].lair || map, 'town');
     const b = w.enemies.find((e) => e.type === type);
     w.enemies = [b];
     if (!b.remnant) w.makeRemnant(b);
@@ -3371,7 +3374,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const save = geared('mage', 100, 4);
     save.equipped.helm = it;
     const w = new World({ seed: 7, mode: 'explore', cls: 'mage', save: Object.assign(save, { tierMax: 5, worldTier: 3, bossKills: { boss: 1, boss2: 1, boss3: 1 } }) });
-    w.loadMap('sanctum', 'spire');
+    w.loadMap('cradle', 'spire');
     const b = w.enemies.find((e) => e.def.boss);
     w.enemies = [b];
     const p = w.player;
@@ -3716,7 +3719,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const save = Object.assign(geared('archer', 100, 5, 7), { spec: 'sharpshooter', talents: {}, tierMax: 5, worldTier: 5, bossKills: { boss: 1, boss2: 1, boss3: 1 } });
     const w = new World({ seed: 7, mode: 'explore', cls: 'archer', save });
     const p = w.player;
-    w.loadMap('sanctum', 'spire');
+    w.loadMap('cradle', 'spire');
     const b = w.enemies.find((e) => e.def.boss);
     w.enemies = [b];
     p.x = p.px = b.x - 9; p.z = p.pz = b.z; b.state = 'recover'; b.t = 999; b.aggro = true;
@@ -3820,7 +3823,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const save = Object.assign(geared('warrior', 100, 5, 7), { spec: 'guardian', talents: {}, tierMax: 3, worldTier: 3, bossKills: { boss: 3, boss2: 1, boss3: 0 }, misc: { sigil: 1 } });
     const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save });
     const p = w.player;
-    w.loadMap('keep', 'ridge');
+    w.loadMap('wardengate', 'keep');
     const b = w.enemies.find((e) => e.def.boss);
     check('Remnant Sigils: no altar while the boss stands', !w.bossAltar());
     w.killEnemy(b, 'basic'); tick(w, 30);
@@ -3834,7 +3837,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Remnant Sigils: the sigil calls up the Remnant at once, and is used up', rem && p.misc.sigil === 0);
 
     const w2 = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: Object.assign({}, save, { bossKills: { boss: 1, boss2: 1 }, misc: { sigil: 1 } }) });
-    w2.loadMap('keep', 'ridge');
+    w2.loadMap('wardengate', 'keep');
     const b2 = w2.enemies.find((e) => e.def.boss);
     w2.killEnemy(b2, 'basic'); tick(w2, 30);
     const a2 = w2.bossAltar();
@@ -7709,29 +7712,29 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Stickers (1.9): every boss sticker belongs to a real boss', STICKERS.filter((S) => S.boss).every((S) => DEFS.ENEMIES[S.boss] && DEFS.ENEMIES[S.boss].boss));
   // Nightmare: the boss is tougher, and its first Nightmare fall earns the sticker
   const tame = new World({ seed: 41, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 6) });
-  tame.loadMap('keep', 'town');
+  tame.loadMap('wardengate', 'town');
   const b0 = tame.enemies.find((e) => e.def.boss);
   // (1.9.25) Nightmare is World Tier VI: opened by The Unmade on V; everything five times tier V
   w.loadMap('town', 'greenwood');
   p.tierMax = 5; p.worldTier = 5;
   w.command({ type: 'setTier', tier: 6 }); w.step(CONFIG.TICK);
   const lockedOut = p.worldTier === 5 && !p.nightmare;
-  w.loadMap('keep', 'town');
+  w.loadMap('wardengate', 'town');
   const plainFoe = (e) => !e.def.boss && !e.elite && !e.rare && !e.remnant;
-  const b5 = w.enemies.find((e) => e.def.boss), m5 = w.enemies.find(plainFoe);
+  const b5 = w.enemies.find((e) => e.def.boss); w.loadMap('keep', 'town'); const m5 = w.enemies.find(plainFoe); /* (1.38) the boss in its room, an ordinary enemy on the map it opens off */
   const b5hp = b5 && b5.maxHp, b5dmg = b5 && b5.dmgMult, m5hp = m5 && m5.maxHp, m5dmg = m5 && m5.dmgMult;
   w.loadMap('town', 'keep');
   p.tierMax = 6;
   w.command({ type: 'setTier', tier: 6 }); w.step(CONFIG.TICK);
   check('Nightmare (1.9.25): World Tier VI, opened only once The Unmade has fallen on V', lockedOut && p.worldTier === 6 && p.nightmare && w.worldTier() === 6);
-  w.loadMap('keep', 'town');
-  const b = w.enemies.find((e) => e.def.boss), m6 = w.enemies.find((e) => plainFoe(e) && (!m5 || e.type === m5.type)) || w.enemies.find(plainFoe);
+  w.loadMap('wardengate', 'town');
+  const b = w.enemies.find((e) => e.def.boss); w.loadMap('keep', 'town'); const m6 = w.enemies.find((e) => plainFoe(e) && (!m5 || e.type === m5.type)) || w.enemies.find(plainFoe);
   check('Nightmare (1.9.25): every enemy has five times tier V\'s health and damage', m6 && m5 && Math.abs(m6.dmgMult / m5dmg - 5) < 0.6 && m6.maxHp / m5hp > 4.2, m6 && m5 && `${(m6.maxHp / m5hp).toFixed(2)}x hp, ${(m6.dmgMult / m5dmg).toFixed(2)}x dmg`);
   check('Nightmare (1.9.25): bosses hit five times as hard and fight Nightmare-style; (1.9.29) their health is set by your damage', b && b5 && b.nightmare && b.hpBars === 100 && b.dmgMult >= b5dmg * 4.5, b && b5 && `${(b.dmgMult / b5dmg).toFixed(1)}x dmg`);
   {
     // beating The Unmade on V opens VI
     const u = new World({ seed: 44, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 5, worldTier: 5 }) });
-    u.loadMap('sanctum', 'town');
+    u.loadMap('cradle', 'town');
     const un = u.enemies.find((e) => e.type === 'boss3');
     if (un) { un.hp = 1; u.hitEnemy(un, 1e9, {}); for (let i = 0; i < 5; i++) u.step(CONFIG.TICK); }
     check('Nightmare (1.16.10): The Unmade beaten on tier V does not open VI alone', !un || (u.player.tierMax === 5 && u.player.unmadeOnV), un ? u.player.tierMax : 'no Unmade on its map');
@@ -7740,7 +7743,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     if (q) { q.hp = 1; u.hitEnemy(q, 1e12, {}); for (let i = 0; i < 5; i++) u.step(CONFIG.TICK); }
     check('Nightmare (1.16.10): ...and opens once The Quiet has fallen too', !un || u.player.tierMax === 6, un ? u.player.tierMax : 'no Unmade');
     const u2 = new World({ seed: 45, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 5, worldTier: 5, bossKills: { stillness: 1 } }) });
-    u2.loadMap('sanctum', 'town');
+    u2.loadMap('cradle', 'town');
     const un2 = u2.enemies.find((e) => e.type === 'boss3');
     if (un2) { un2.hp = 1; u2.hitEnemy(un2, 1e9, {}); for (let i = 0; i < 5; i++) u2.step(CONFIG.TICK); }
     check('Nightmare (1.16.10): with The Quiet already fallen, The Unmade on V opens it at once', !un2 || u2.player.tierMax === 6, un2 ? u2.player.tierMax : 'no Unmade');
@@ -7849,7 +7852,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   const w = mk(6);
   w.player.bossDps = 50000000;
-  w.loadMap('keep', 'town');
+  w.loadMap('wardengate', 'town');
   const boss = w.enemies.find((e) => e.def.boss);
   check('Nightmare (1.9.31): a boss lasts its five minutes at your damage a second on bosses, in a hundred bars, yours alone', boss && boss.nightmare && boss.maxHp === 50000000 * NIGHTMARE_FIGHT.boss && boss.hpBars === 100 && boss.nmOwner === w.heroes[0].pid && !boss.nmCalib, boss && boss.maxHp);
   const e0 = w.player.eternalEssence || 0;
@@ -7875,7 +7878,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // never measured on bosses: the first one takes your measure, then lasts its fight at that pace
     const c = mk(6);
     c.player.bossDps = 0;
-    c.loadMap('keep', 'town');
+    c.loadMap('wardengate', 'town');
     const b = c.enemies.find((e) => e.nightmare);
     const calibrating = !!(b && b.nmCalib);
     const rate = 2000000; // 2M a second: 10 hits a second of 200k
@@ -7889,12 +7892,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     // (1.9.34) the boss's damage meter: who did how much, by name, most first, for everyone in the fight
     const pw = new World({ seed: 5, mode: 'explore', save: geared('warrior', 30, 2), name: 'Ash' });
     pw.addHero(1, { save: geared('mage', 30, 2), name: 'Mia' });
-    pw.loadMap('keep', 'town');
+    pw.loadMap('wardengate', 'town');
     const bb = pw.enemies.find((e) => e.def.boss);
     if (bb) { bb.maxHp = bb.hp = 1e9; pw.hitEnemy(bb, 1000, { canCrit: false, source: 'test' }); pw.as(pw.heroByPid(1), () => { pw.hitEnemy(bb, 3000, { canCrit: false, source: 'test' }); bb.meterAt = 0; pw.hitEnemy(bb, 1, { canCrit: false, source: 'test' }); }); }
     const m = bb && bb.meter;
     check('boss meter (1.9.34): each hero\'s damage to a boss, named, most first', m && m.length === 2 && m[0][0] === 'Mia' && m[0][2] === 1 && m[1][2] === 0 && m[0][1] > m[1][1] && m[1][1] > 0, JSON.stringify(m));
-    const foe = pw.enemies.find((e) => !e.def.boss);
+    pw.loadMap('keep', 'town'); const foe = pw.enemies.find((e) => !e.def.boss);
     if (foe) pw.hitEnemy(foe, 5, { canCrit: false, source: 'test' });
     check('boss meter (1.9.34): only bosses keep one', foe && !foe.meter);
     check('boss meter (1.9.35): with each hero\'s damage a minute', m && m.every((r) => r[3] > 0), JSON.stringify(m));
@@ -7926,7 +7929,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Nightmare (1.9.37): lesser enemies are sized from your last boss measure too', foe && foe.maxHp >= 5e7 * NIGHTMARE_FIGHT.fromBoss * NIGHTMARE_FIGHT.mob * 0.999, foe && foe.maxHp);
     // Breaches on Nightmare: sized like the rest, not the Breach's level stacked on top; and never opened mid boss fight
     m.player.dps = 1e7; m.player.bossDps = 1e7;
-    const boss = m.enemies.find((e) => e.def.boss);
+    const boss = m.enemies.find((e) => e.def.boss) || m.spawnEnemy('boss', { x: 0, z: 0, level: 40 }); /* (1.38) the Warden is in his room now: one is put here, as a boss met anywhere on a map */
     boss.aggro = true; m.player.x = boss.x + 5; m.player.z = boss.z;
     m.eventClock = 0;
     m.stepEvents(CONFIG.TICK);
@@ -7963,13 +7966,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const r = mk(6);
     r.player.bossDps = 30000000;
-    r.loadMap('keep', 'town');
+    r.loadMap('wardengate', 'town');
     const b = r.enemies.find((e) => e.nightmare);
     const before = r.worldTier();
     r.addHero(7, { save: geared('rogue', 100, 6), name: 'Friend' });
     check('Nightmare (1.9.29): fought alone: with a friend here the world is tier V, and its boss withdraws', before === 6 && r.worldTier() === 5 && b && !r.enemies.includes(b) && r.events.some((e) => e.type === 'nmWithdrew'));
     const s2 = mk(6);
-    s2.loadMap('keep', 'town');
+    s2.loadMap('wardengate', 'town');
     const nb = s2.enemies.find((e) => e.nightmare);
     nb.nmOwner = 99; // as if it had risen for someone else
     const hp = nb.hp;
@@ -8279,7 +8282,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const p = w.player;
   p.quests.l_vesper = { s: 'done' };
   p.tierMax = 6; p.worldTier = 6; p.bossDps = 4e7; p.dps = 4e6;
-  w.loadMap('keep', 'town');
+  w.loadMap('wardengate', 'town');
   const b = w.enemies.find((e) => e.nightmare);
   check('Nightmare (1.9.41): about three minutes, with room in its health for your Dimension Steps', b && NIGHTMARE_FIGHT.boss === 180 && Math.abs(b.maxHp - 4e7 * 180 * (1 + CONFIG.LIMIT.bossSecs / CONFIG.LIMIT.every)) < 10, b && b.maxHp);
   for (let i = 0; i < 60 * 3; i++) w.step(CONFIG.TICK); // (it rises out of its spawn first)
@@ -8425,7 +8428,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // (1.10.3) signatures: the cage rises round where you stood and its floor erupts; you can't walk out through it
   const { geared: gs3 } = await import('./balance.mjs');
   const w = new World({ seed: 51, mode: 'explore', cls: 'warrior', save: gs3('warrior', 100, 6) });
-  w.loadMap('keep', 'town');
+  w.loadMap('wardengate', 'town');
   const p = w.player, e = w.enemies.find((x) => x.def.boss);
   p.x = e.x + 7; p.z = e.z; p.hp = p.stats.maxHp;
   const atk = e.def.attacks.find((a) => a.name === 'lockdown');
@@ -8456,7 +8459,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { geared: gv } = await import('./balance.mjs');
   const save = gv('warrior', 100, 6); save.worldTier = 5; save.tierMax = 5;
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save });
-  w.loadMap('hollow', 'town');
+  w.loadMap('sickroom', 'town');
   const p = w.player;
   const ev = w.startEvent('breach');
   ev.twists = ['volatile'];
@@ -8876,7 +8879,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // the rank wager: ten ranks is ten times the health, and pays Wishglass
   const m = new World({ seed: 72, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 6), { tierMax: 6, worldTier: 6, nmWager: 10 }) });
   m.player.bossDps = 50000000;
-  m.loadMap('keep', 'town');
+  m.loadMap('wardengate', 'town');
   const boss = m.enemies.find((e) => e.def.boss);
   check('Rank wager (1.17): ten ranks above your measure is ten times the boss\'s health, and the crest knows both', boss && boss.nmWager === 10 && Math.abs(boss.maxHp / (50000000 * NIGHTMARE_FIGHT.boss) - 10) < 0.01 && boss.nmMeasured > 0 && Math.abs(boss.nmMult / boss.nmMeasured - 10) < 0.01, boss && `${boss.maxHp} ${boss.nmMeasured} ${boss.nmMult}`);
   const g0 = m.player.wishglass || 0;
@@ -9107,10 +9110,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // (1.22) Lacuna: every map its own place, and none dressed as one of Votum's
   const { lookOf, BIOMES } = await import('../src/render/biomes.js');
   const { GROUND, THEME_MOOD, MOODS } = await import('../src/render/environment.js');
-  const lac = Object.keys(MAPS).filter((id) => MAPS[id].lacuna && !MAPS[id].safe); // (Sunmere is a town, and the towns have their own faces since 1.21.1)
+  const lac = Object.keys(MAPS).filter((id) => MAPS[id].lacuna && !MAPS[id].safe && !MAPS[id].lairOf); // (1.38: a boss's room looks like the map it opens off) (Sunmere is a town, and the towns have their own faces since 1.21.1)
   const looks = lac.map((id) => lookOf({ id, ...MAPS[id] }));
   const elsewhere = new Set(Object.keys(MAPS).filter((id) => !MAPS[id].lacuna).map((id) => lookOf({ id, ...MAPS[id] })));
   const full = looks.every((k) => BIOMES[k] && GROUND[k] && MOODS[THEME_MOOD[k]]);
+  check("(1.38) a boss's room looks like the map it opens off", Object.keys(MAPS).filter((id) => MAPS[id].lairOf).every((id) => lookOf({ id, ...MAPS[id] }) === lookOf({ id: MAPS[id].lairOf, ...MAPS[MAPS[id].lairOf] })));
   check('Lacuna (1.22): each of its maps has a look of its own, none shared with the maps before it, each fully dressed', lac.length >= 15 && new Set(looks).size === looks.length && looks.every((k) => !elsewhere.has(k)) && full, `${lac.length} maps, ${new Set(looks).size} looks`);
 }
 {
@@ -9201,7 +9205,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('...from out on the road: back to the Waygate if that is quicker than walking', guideTarget(w, 'warden').portal === 'town');
     const t3 = guideTarget(w, 'pass');
     check('...and the portals, one map at a time, to a map you have not been to yet (via the Keep)', t3 && t3.portal === 'town');
-    w.loadMap('keep', 'ridge');
+    w.loadMap('wardengate', 'keep');
     const t4 = guideTarget(w, 'warden'), boss = w.enemies.find((e) => e.type === 'boss');
     const path = guidePath(w, t4);
     check('...and on its map, to the boss itself, round anything in the way', t4 && Math.hypot(t4.x - boss.x, t4.z - boss.z) < 0.01 && path.length >= 2 && path.slice(1).every((q, i) => w.navClear(path[i].x, path[i].z, q.x, q.z) || i === 0));

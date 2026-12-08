@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { TREES, ROCKS, DECOR } from './species.js';
 import { makeRnd, scatterSpots } from './environment.js';
 import { NPCS, SIGNS } from '../sim/story.js';
+import { LAIRS } from '../sim/maps.js';
+const LAIR_OF = Object.fromEntries(Object.entries(LAIRS).map(([parent, [id]]) => [id, parent])); // (1.38) a boss's room -> the map it opens off
 
 /**
  * (1.8.5) Every place on this map where the story puts someone or something, whether or not it is there yet (a
@@ -33,7 +35,7 @@ export const LACUNA_LOOK = {
   brokencircle: 'aurora', throne: 'velvet', archive: 'sunkenlib', lastmoment: 'sepia', loosening: 'loosen', holding: 'radiance',
 };
 /** The look a map is drawn with (the Wilds have their own since 0.41). */
-export const lookOf = (map) => (map.wilds ? 'shattered' : LACUNA_LOOK[map.id] || (map.riftTheme ? MAP_LOOK[map.riftTheme] || map.theme : map.theme));
+export const lookOf = (map) => (map.wilds ? 'shattered' : LACUNA_LOOK[map.id] || LACUNA_LOOK[LAIR_OF[map.id]] || (map.riftTheme ? MAP_LOOK[map.riftTheme] || map.theme : map.theme)); // (1.38) a boss's room looks like the map it opens off
 const MAP_LOOK = {};
 
 // species: [builder name, options, weight]

@@ -58,7 +58,7 @@ function heroFrom(cls, save, job) {
 /** Damage per second on a boss that stands still: 20 s of attacks and every skill as it comes back. */
 function dpsOf(w) {
   const p = w.player;
-  w.loadMap('sanctum', null);
+  w.loadMap('cradle', null);
   const boss = w.enemies.find((e) => e.type === 'boss3');
   for (const o of w.enemies) if (o !== boss) { o.x = o.px = p.x + 300; o.z = o.pz = p.z + 300; o.state = 'recover'; o.t = 1e9; }
   const ranged = w.basic.range > 5;
@@ -117,7 +117,7 @@ for (const [id, q] of Object.entries(QUESTS)) {
   const byTier = [];
   for (const tier of [1, 2, 3, 4, 5]) {
     const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 3), { worldTier: tier, tierMax: tier }) });
-    w.loadMap(map, null);
+    w.loadMap(MAPS[map].lair || map, null);
     const e = w.enemies.find((x) => x.type === type);
     const cp = e ? cpFor(e.maxHp / TTK) : null;
     byTier.push(cp ? +cp.toPrecision(2) : null);

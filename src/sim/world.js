@@ -399,6 +399,19 @@ export class World {
     return false;
   }
 
+  /**
+   * Where a hero stands having come through `gate`: a few steps in from a portal on the rim; and (1.38) for a door in
+   * the middle of a map (a boss's room, come back out of), a few steps from it on the side of the map's entrance.
+   */
+  insideGate(map, gate) {
+    if (gate.door) {
+      const g0 = map.portals[0], d0 = dHypot(g0.x, g0.z) || 1, ux = g0.x / d0, uz = g0.z / d0;
+      return { x: gate.x + ux * 5.5, z: gate.z + uz * 5.5, facing: dAtan2(uz, ux) };
+    }
+    const k = 1 - 5.5 / dHypot(gate.x, gate.z);
+    return { x: gate.x * k, z: gate.z * k, facing: dAtan2(-gate.z, -gate.x) };
+  }
+
   /** Everyone here leaves for `to` (the whole party down, a run over). */
   goMapAll(to, from) {
     if (this.travelHook) {
@@ -415,12 +428,12 @@ export class World {
     this.as(h, (p) => {
       const map = this.map;
       const gate = map.portals.find((g) => g.to === from) || this.crossingFor(map, from);
-      const k = gate ? 1 - 5.5 / dHypot(gate.x, gate.z) : 0;
+      const at = gate ? this.insideGate(map, gate) : null;
       const mid = !gate && map.centre; // (0.99.10) logged in or by the Waygate: the middle of the keep (or the Verge)
       const a = this.rng() * TAU;
-      p.x = p.px = (gate ? gate.x * k : mid ? mid.x : 0) + dCos(a) * 1.2;
-      p.z = p.pz = (gate ? gate.z * k : mid ? mid.z : 0) + dSin(a) * 1.2;
-      if (gate) p.facing = dAtan2(-gate.z, -gate.x);
+      p.x = p.px = (gate ? at.x : mid ? mid.x : 0) + dCos(a) * 1.2;
+      p.z = p.pz = (gate ? at.z : mid ? mid.z : 0) + dSin(a) * 1.2;
+      if (gate) p.facing = at.facing;
       else if (mid) p.facing = mid.facing;
       this.pushOut(p, p.radius);
       p.moveTarget = null;
@@ -1615,6 +1628,7 @@ export class World {
           break;
         case 'travel':
           // Waygate: jump to a discovered map, arriving at its entrance.
+          if (MAPS[c.to] && MAPS[c.to].lairOf) break; // (1.38) a boss's room is walked into, through its door: no Waygate goes there
           if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].deep) {
             // The Deep (0.54): a Primordial's domain, once its Depth is open (the party's leader decides)
             const lead = this.travelHook ? p : this.heroes[0].player; // (0.55) on the server, each hero for themselves
@@ -7571,6 +7585,7 @@ export class World {
 
   /** The Wishthief: hides on a map; bolts when someone comes near or hits it, and gets away in the end. */
   spawnThief() {
+    if (this.map && MAPS[this.map.id] && MAPS[this.map.id].lairOf) return null; // (1.38) a boss's room has the boss in it and nothing else
     if (this.mode !== 'explore' || this.trial || this.map.safe || this.instanced() || !this.map.portals || !this.map.portals.length) return null;
     if (this.enemies.some((o) => o.def.thief && !o.dead)) return null;
     const r = this.streamRng('thief', this.surpriseN++);
@@ -8564,7 +8579,7 @@ export class World {
       // A map you know that fits your level (on world tier II and up, any map: they are all level 100).
       const fits = (id) => {
         const M = MAPS[id];
-        if (M.safe) return false;
+        if (M.safe || M.bossOnly) return false; // (1.38) not a boss's room: there is nobody else in it to kill
         if (M.fromTier) return tier >= M.fromTier; // The Wilds
         if (!p.visited.includes(id)) return false;
         return tier >= 2 || (M.level <= p.level + 3 && M.level + M.levelSpan >= p.level - 15);
@@ -11831,7 +11846,7 @@ export class World {
       out.push({ kind: 'npc', shape: 'circle', id: 'tomashusk', name: 'Tomas', x: g.x * 0.55 + 3, z: g.z * 0.55, r: 0.6, soft: true });
     }
     if (mapId === 'hollow' && (st('tobin') === 'active' || st('tobin') === 'ready' || st('tobin') === 'done')) {
-      const sp = map.spawns.find((s) => s.type === 'boss2');
+      const sp = map.spawns.find((s) => s.type === 'boss2') || { x: 0, z: 0 }; // (1.38) beside the door to his room, in the middle of the garden
       if (sp) out.push({ kind: 'npc', shape: 'circle', id: 'odile', name: 'Sister Odile', x: sp.x + 3.5, z: sp.z + 2, r: 0.55, soft: true });
     }
     // (1.7) Chapter 2: whoever a { find } quest sends you after, where they are hiding (until found)
@@ -12868,7 +12883,8 @@ export class World {
    *  MOB_14 boost). 0 anywhere else (a higher tier, a rift, the Deep, another map). */
   roadBossHp(type, level) {
     const R = CONFIG.ROAD_BOSS[type];
-    const M = R && this.map && MAPS[this.map.id];
+    const M0 = R && this.map && MAPS[this.map.id];
+    const M = M0 && M0.lairOf ? { boss: M0.boss, roster: MAPS[M0.lairOf].roster } : M0; // (1.38) in its own room it is measured against the map it came from
     if (!M || M.boss !== type || !M.roster || this.map.id === 'rift' || this.worldTier() >= NIGHTMARE_TIER || this.depthNow()) return 0; // (1.27: every tier below the Nightmare)
     let n = 0, hp = 0;
     for (const [t, c] of Object.entries(M.roster)) if (ENEMIES[t] && !ENEMIES[t].boss) { n += c; hp += c * ENEMIES[t].hp; }
@@ -14933,11 +14949,11 @@ inTown() {
     this.keepTierShown = id === KEEP.map && this.player.keep ? this.player.keep.tier : 1;
     this.keepArrive(); // (0.81) the Wishkeep's heroes and buildings (none anywhere else)
     const gate = map.portals.find((g) => g.to === from) || this.crossingFor(map, from); // (1.0) back from the Deep or Caelum: at its crossing
-    const k = gate ? 1 - 5.5 / dHypot(gate.x, gate.z) : 0; // a few steps inside the portal
+    const at = gate ? this.insideGate(map, gate) : null; // a few steps inside the portal
     const mid = !gate && map.centre; // (0.99.10) logged in or by the Waygate: the middle of the keep (or the Verge)
-    p.x = p.px = gate ? gate.x * k : mid ? mid.x : 0;
-    p.z = p.pz = gate ? gate.z * k : mid ? mid.z : 0;
-    if (gate) p.facing = dAtan2(-gate.z, -gate.x);
+    p.x = p.px = gate ? at.x : mid ? mid.x : 0;
+    p.z = p.pz = gate ? at.z : mid ? mid.z : 0;
+    if (gate) p.facing = at.facing;
     else if (mid) p.facing = mid.facing;
     p.moveTarget = null;
     p.targetId = null;

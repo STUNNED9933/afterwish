@@ -186,7 +186,7 @@ export function notReadyWhy(world, questId) {
 function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
   if (m && CAELUM.maps[id]) return !!(world.caelumOpen && world.caelumOpen(id, p)); // (1.26.1) Caelum: by its own rule (the first map once The Sky Road is taken)
-  return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !m.wishkeep));
+  return !!m && (id === 'town' || ((p.visited || []).includes(id) && !m.deep && !m.lacuna && !m.wishkeep && !m.lairOf)); // (1.38) not into a boss's room: that is through its door
 }
 const hasGate = (id) => !!MAPS[id] && (MAPS[id].theme === 'town' || !!MAPS[id].wishkeep);
 

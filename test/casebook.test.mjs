@@ -73,7 +73,7 @@ check('every enemy on the road has a page', ['grunt', 'spitter', 'brute', 'stalk
 // The rules: a fallen hero says which boss it was fighting.
 {
   const w = new World({ seed: 8, mode: 'explore' });
-  w.loadMap('keep', 'ridge');
+  w.loadMap('wardengate', 'keep');
   const p = w.player;
   const boss = w.enemies.find((e) => e.type === 'boss');
   check('the Keep has its Warden', !!boss);

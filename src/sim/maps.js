@@ -295,6 +295,42 @@ export const MAPS = {
     portals: [{ to: 'town', angle: 0 }],
   },
 };
+
+/**
+ * (1.38) A room of its own for every boss that shared its map with other enemies. Ko Ko, 9 December 2026: "I also
+ * want bosses to have their own boss room without trash mobs interrupting (make a new room for them)."
+ *
+ * Each is a small map with nothing in it but the boss (`bossOnly`, as the Tear and the Unspun Throne already are),
+ * reached through a door that stands where the boss used to wait on its old map; the way out leads back to that
+ * door. The room has its old map's level, theme and strength, so the boss is exactly the boss it was. The old map
+ * keeps its enemies and loses the boss (`lair`: its room; `lairBoss`: who is in it). Rooms are not on any Waygate's
+ * list: you walk in. LAIRS: old map -> [room id, name, what the Waygate-style tooltip says of it].
+ * Still to move (their maps have rules of their own): the Deep's five and Caelum's four.
+ */
+export const LAIRS = {
+  keep: ['wardengate', 'The Barred Gate', 'The gate the Warden was set to hold. No one else is posted here'],
+  hollow: ['sickroom', 'The Quiet Garden', 'Where the Mycelord tends what he could not cure'],
+  sanctum: ['cradle', 'The Cradle', 'The middle of the Sanctum. She is alone in it'],
+  asterfell: ['frozencourt', 'The Frozen Court', "The middle of the city, where the ceremony never ended"],
+  cairnfold: ['foldtop', 'The Top of the Fold', 'One cairn stands apart from the others, at the top'],
+  watchtower: ['thecircle', 'The Circle', 'Inside the ring of stones by the tower'],
+  palekeep: ['closeddoors', 'The Closed Doors', 'The hall before the throne. Its keeper does not receive'],
+  seam: ['heldsecond', 'The Held Second', 'A moment that has not passed, and what keeps it'],
+  loosening: ['bowedfloor', 'Where the Floor Bows', 'The floor leans towards something'],
+};
+for (const [parent, [id, name, blurb]] of Object.entries(LAIRS)) {
+  const P = MAPS[parent];
+  MAPS[id] = {
+    name, blurb, theme: P.theme, radius: 30, level: P.level, levelSpan: P.levelSpan, bossOnly: true, lairOf: parent,
+    roster: {}, spawns: 0, trees: Math.min(10, P.trees >> 2), rocks: Math.min(14, P.rocks >> 1), boss: P.boss,
+    portals: [{ to: parent, angle: Math.PI }],
+  };
+  for (const k of ['fromTier', 'lacuna', 'minTier', 'power', 'act2', 'song']) if (P[k] !== undefined) MAPS[id][k] = P[k];
+  P.lair = id;
+  P.lairBoss = P.boss;
+  P.boss = null;
+  P.portals = [...P.portals, { to: id, door: true }];
+}
 export const MAP_IDS = Object.keys(MAPS);
 
 /** (1.12.6) Each region's Waygate has its own name, so it's clear which part of the world it opens on first. */
@@ -336,7 +372,8 @@ export function buildMap(id, custom = null) {
   const R = def.radius;
   const far = (x, z, list, pad = 0) => list.every((o) => dHypot(o.x - x, o.z - z) >= o.r + pad);
 
-  const portals = def.portals.map((g) => ({
+  // (1.38) a door (`door: true`) is a portal in the middle of the map, where its boss used to wait: into its room
+  const portals = def.portals.map((g) => (g.door ? { to: g.to, name: MAPS[g.to].name, angle: null, x: 0, z: 0, r: 2.2, door: true } : {
     to: g.to, name: MAPS[g.to].name, angle: g.angle,
     x: dCos(g.angle) * (R - 4.5), z: dSin(g.angle) * (R - 4.5), r: 2.2,
   }));
@@ -351,7 +388,7 @@ export function buildMap(id, custom = null) {
     for (let i = 0; i < def.houses; i++) {
       const ring = i % 2 ? 0.42 : 0.7;
       const a = (i / def.houses) * Math.PI * 2 + rng() * 0.18;
-      if (portals.some((g) => Math.abs(dAtan2(dSin(a - g.angle), dCos(a - g.angle))) < 0.3)) continue;
+      if (portals.some((g) => !g.door && Math.abs(dAtan2(dSin(a - g.angle), dCos(a - g.angle))) < 0.3)) continue;
       const x = dCos(a) * R * ring, z = dSin(a) * R * ring;
       if (Object.values(SIGNS).some((sg) => sg.map === id && Array.isArray(sg.spot) && dHypot(sg.spot[0] - x, sg.spot[1] - z) < 7)) continue; // not on a sign
       obstacles.push({ kind: 'house', shape: 'box', x, z, hw: 2.4 + rng() * 1.2, hd: 2.0 + rng(), rot: a + Math.PI / 2, height: 3.2 + rng() * 2.4, r: 3.6 });
@@ -395,7 +432,7 @@ export function buildMap(id, custom = null) {
     keepClear.push({ x: 0, z: 0, r: 9 });
     for (let i = 0; i < def.houses; i++) {
       const a = (i / def.houses) * Math.PI * 2 + 0.52;
-      if (portals.some((g) => Math.abs(dAtan2(dSin(a - g.angle), dCos(a - g.angle))) < 0.45)) continue; // leave the road to a portal open
+      if (portals.some((g) => !g.door && Math.abs(dAtan2(dSin(a - g.angle), dCos(a - g.angle))) < 0.45)) continue; // leave the road to a portal open
       const x = dCos(a) * 15;
       const z = dSin(a) * 15;
       // A box: `rot` turns it to face the plaza; hw / hd are half the width and depth.
@@ -404,7 +441,7 @@ export function buildMap(id, custom = null) {
     // (1.8) a bigger town (Sunmere): an outer ring of houses between the roads, clear of what you can read
     for (let i = 0; i < (def.outer || 0); i++) {
       const a = (i / def.outer) * Math.PI * 2 + 0.2;
-      if (portals.some((g) => Math.abs(dAtan2(dSin(a - g.angle), dCos(a - g.angle))) < 0.32)) continue;
+      if (portals.some((g) => !g.door && Math.abs(dAtan2(dSin(a - g.angle), dCos(a - g.angle))) < 0.32)) continue;
       const x = dCos(a) * def.outerR, z = dSin(a) * def.outerR;
       if (Object.values(SIGNS).some((sg) => sg.map === id && Array.isArray(sg.spot) && dHypot(sg.spot[0] - x, sg.spot[1] - z) < 5.5)) continue;
       if (obstacles.some((o) => o.kind === 'house' && dHypot(o.x - x, o.z - z) < 7.5)) continue;
@@ -508,16 +545,19 @@ export function buildMap(id, custom = null) {
   const total = types.reduce((n, t) => n + def.roster[t], 0);
   if (road) {
     for (const sp of road.spawns) spawns.push(sp);
-  } else if (def.boss) {
-    spawns.push({ x: 0, z: 0, type: def.boss, level: def.level + def.levelSpan + 1, respawn: def.boss === 'boss3' ? 120 : 60, r: 12 }); // the final boss takes longer
+  } else if (def.boss || def.lairBoss) {
+    // (1.38) a map whose boss has a room of its own keeps the middle clear for the door, laid out as it always was
+    spawns.push({ x: 0, z: 0, type: def.boss || def.lairBoss, level: def.level + def.levelSpan + 1, respawn: def.boss === 'boss3' ? 120 : 60, r: 12, ...(def.boss ? {} : { door: true }) }); // the final boss takes longer
     keepClear.push({ x: 0, z: 0, r: 9 });
   }
-  for (let tries = 0; !road && spawns.length < def.spawns + (def.boss ? 1 : 0) && tries < 4000; tries++) {
+  const bossSpot = def.boss || def.lairBoss ? 1 : 0;
+  for (let tries = 0; !road && spawns.length < def.spawns + bossSpot && tries < 4000; tries++) {
     const a = rng() * Math.PI * 2;
     const r = 7 + Math.sqrt(rng()) * (R - 13);
     const x = dCos(a) * r;
     const z = dSin(a) * r;
     if (def.boss === 'boss3' && dHypot(x, z) < 24) continue; // the final boss's ground stays clear of small fry
+    if (def.lairBoss && dHypot(x, z) < 9) continue; // (1.38) nobody waits on the door
     if (!far(x, z, spawns, -1) || portals.some((g) => dHypot(g.x - x, g.z - z) < 11) || waystones.some((w) => dHypot(w.x - x, w.z - z) < 9) || !far(x, z, obstacles, 3)) continue;
     let roll = rng() * total;
     let type = types[0];
@@ -532,6 +572,7 @@ export function buildMap(id, custom = null) {
     const depth = Math.min(1, dHypot(x - portals[0].x, z - portals[0].z) / (2 * R - 12));
     spawns.push({ x, z, type, level: def.level + Math.round(def.levelSpan * depth), r: 6.5 });
   }
+  { const di = spawns.findIndex((sp) => sp.door); if (di >= 0) spawns.splice(di, 1); } // (1.38) the door's place was only kept: nothing spawns there
   for (const s of spawns) keepClear.push({ x: s.x, z: s.z, r: 2.5 });
 
   // Trees and rocks: solid, scattered wherever there is room.

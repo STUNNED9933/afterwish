@@ -1789,7 +1789,7 @@ function start(hot = {}) {
     const worldRows = [];
     for (const id of MAP_IDS) {
       const m = MAPS[id];
-      if (m.safe || id === world.map.id) continue;
+      if (m.safe || m.lairOf || id === world.map.id) continue; // (1.38) a boss's room is walked into, not travelled to
       if (m.fromTier) {
         // The Wilds (0.33), Asterfell (0.39): by the Waygate only, from world tier II; Asterfell
         // only once Wren has told you about it (unseen until her quest is taken).
@@ -1843,7 +1843,7 @@ function start(hot = {}) {
     const rows = [];
     for (const id of MAP_IDS) {
       const m = MAPS[id];
-      if (!m.lacuna || id === world.map.id) continue;
+      if (!m.lacuna || m.lairOf || id === world.map.id) continue;
       const bLocked = m.beyond && (!world.beyondOpen(p) || (p.beyond || 0) < m.beyond); // (1.8) Beyond's contracts
       if (m.beyond && !world.beyondOpen(p)) continue;
       const locked = (m.unlock && world.questState(m.unlock) !== 'done') || bLocked;

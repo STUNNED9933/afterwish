@@ -1,7 +1,8 @@
 // (1.37) The guiding line is never without a way (src/ui/guide.js, guideFallback); the recorded music's tables agree.
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { guideFallback } from '../src/ui/guide.js';
+import { guideFallback, guideTo } from '../src/ui/guide.js';
+import { MAPS, LAIRS } from '../src/sim/maps.js';
 import { RECORDED, RECORDED_FIGHT, PIECES, musicCredit } from '../src/music/recorded.js';
 import { MAP_SONG, MAP_ID_SONG, FIGHT_SONG, BOSS_SONG } from '../src/music/songs.js';
 import { CREDITS, BOSS_LINES, BOSS_NARRATED } from '../src/sim/story.js';
@@ -44,17 +45,38 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(bosses.length >= 28 && mute.length === 0, 'every boss has a greeting and last words', mute.join(','));
   ok([...BOSS_NARRATED].every((b) => ENEMIES[b] && ENEMIES[b].boss), 'the ones that are told and not spoken are bosses');
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: { v: 2, level: 35 } }), p = w.player;
-  w.goMap('keep', 'ridge');
+  w.goMap('wardengate', 'keep');
   const said = [];
   const run = (n) => { for (let i = 0; i < n; i++) { w.step(CONFIG.TICK); for (const ev of w.events) if (ev.type === 'bossLine') said.push(ev); w.events.length = 0; } };
   run(120);
   const b = w.enemies.find((e) => e.def.boss);
-  ok(b && said.length === 0, 'far from the Warden, nothing is said yet');
-  p.x = b.x - 16; p.z = b.z; p.hp = p.stats.maxHp = 1e9; run(30);
-  ok(said.length === 1 && said[0].key === 'intro' && said[0].text === BOSS_LINES.boss.intro && said[0].name === 'The Warden' && said[0].boss === 'boss' && !said[0].told, 'come near and it greets you, once', JSON.stringify(said.map((s) => s.key)));
+  p.hp = p.stats.maxHp = 1e9;
+  ok(b && w.enemies.length === 1 && said.length === 1 && said[0].key === 'intro' && said[0].text === BOSS_LINES.boss.intro && said[0].name === 'The Warden' && said[0].boss === 'boss' && !said[0].told, 'walk into its room and it greets you, once (1.38: the Warden is alone in the Barred Gate)', JSON.stringify(said.map((s) => s.key)));
   p.x = b.x - 5; w.hitEnemy(b, 1, { source: 'q' });
   for (let i = 0; i < 80 && !said.some((s) => s.key === 'half'); i++) { b.hp = b.maxHp * 0.5; run(15); }
   ok(said.some((s) => s.key === 'half'), '...and speaks again below 60% of its health', said.map((s) => s.key).join(','));
+}
+{ // (1.38) boss rooms: the guide leads to the door, then to the boss; out again by the door
+  const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: { v: 2, level: 38, visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'wardengate'] } }), p = w.player;
+  ok(Object.keys(LAIRS).length === 9 && Object.entries(LAIRS).every(([par, [id]]) => MAPS[id].lairOf === par && MAPS[par].lair === id && !MAPS[par].boss && MAPS[id].boss === MAPS[par].lairBoss && MAPS[id].level === MAPS[par].level && MAPS[id].levelSpan === MAPS[par].levelSpan && !Object.keys(MAPS[id].roster).length), 'nine bosses have a room of their own, at their old map\'s level, with no one else in it');
+  w.loadMap('keep', 'ridge'); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+  const door = w.map.portals.find((g) => g.door);
+  const t = guideTo(w, [{ map: 'wardengate' }]);
+  ok(door && t && t.portal === 'wardengate' && t.x === door.x && t.z === door.z, 'on the Keep, the way to the Warden is the door in the middle', JSON.stringify(t));
+  w.loadMap('town', 'greenwood'); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+  const far = guideTo(w, [{ map: 'wardengate' }]);
+  ok(far && far.gate === 'keep', "from Haven, the Waygate to the Keep (never straight into the room, though you have been in it)", JSON.stringify(far));
+  w.command({ type: 'travel', to: 'wardengate' }); w.step(CONFIG.TICK); w.step(CONFIG.TICK);
+  ok(w.map.id === 'town', '...and the Waygate will not take you into a boss\'s room');
+  w.loadMap('keep', 'ridge'); w.step(CONFIG.TICK); w.step(CONFIG.TICK); p.x = p.px = door.x; p.z = p.pz = door.z; p.moveTarget = null;
+  for (let i = 0; i < 600 && w.map.id === 'keep'; i++) w.step(CONFIG.TICK);
+  ok(w.map.id === 'wardengate' && w.enemies.length === 1 && w.enemies[0].def.boss && Math.hypot(p.x, p.z) > 18, 'stand in the door and you are in the room, by its entrance, the boss alone in the middle', `${w.map.id} ${w.enemies.length} ${Math.hypot(p.x, p.z).toFixed(1)}`);
+  w.step(CONFIG.TICK); const out = w.map.portals[0]; p.x = p.px = out.x; p.z = p.pz = out.z; p.moveTarget = null;
+  for (let i = 0; i < 600 && w.map.id !== 'keep'; i++) w.step(CONFIG.TICK);
+  const d = Math.hypot(p.x - door.x, p.z - door.z);
+  ok(w.map.id === 'keep' && d > 3.5 && d < 8 && Number.isFinite(p.x), 'the way out leads back to the door, a few steps from it (not on it)', `${w.map.id} ${d.toFixed(1)}`);
+  for (let i = 0; i < 300; i++) w.step(CONFIG.TICK);
+  ok(w.map.id === 'keep', '...and standing there does not take you back in');
 }
 console.log(`guide and music: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

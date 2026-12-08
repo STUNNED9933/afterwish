@@ -13,9 +13,10 @@ export function duel({ cls, spec, map, level, rarity = 2, parry = 0.5, seed = 1,
   for (let i = 0; i < 60; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0 && w.kit[k] && w.abilityUnlocked(k)) w.command({ type: 'rankUp', slot: k });
   w.step(TICK);
   if (spec && level >= CONFIG.SPEC_LEVEL) { w.command({ type: 'chooseSpec', id: spec }); w.step(TICK); w.command({ type: 'autoTalents' }); w.step(TICK); }
-  w.loadMap(map, MAPS[map].portals[0].to);
-  const sp = w.map.spawns.find((s) => s.type === MAPS[map].boss);
-  const boss = w.enemies.find((e) => e.type === MAPS[map].boss);
+  const room = MAPS[map].lair || map; // (1.38) the boss is in its own room
+  w.loadMap(room, room === map ? MAPS[map].portals[0].to : map);
+  const sp = w.map.spawns.find((s) => s.type === MAPS[room].boss);
+  const boss = w.enemies.find((e) => e.type === MAPS[room].boss);
   for (const o of w.enemies) if (o !== boss) o.dead = true;
   p.x = p.px = sp.x + 8; p.z = p.pz = sp.z; p.hp = p.stats.maxHp;
   const hp0 = boss.maxHp, out = { win: false, t: 0, hpLeft: 1, parried: 0, taken: {}, potions: 0, heroHp: p.stats.maxHp, bossHp: hp0, bossLevel: boss.level };

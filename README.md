@@ -160,6 +160,36 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A room of its own for nine bosses (1.38)
+
+Ko Ko, 9 December 2026: "I also want bosses to have their own boss room without trash mobs interrupting (make a new
+room for them)."
+
+- **Nine bosses that shared a map with other enemies now wait in a room of their own**, reached through a door that
+  stands where the boss used to stand (the middle of its old map); the way out leads back to that door. Nothing else
+  is in the room: no other enemies, no Wishthief, no world events. The rooms: the Warden in **The Barred Gate** (off
+  Warden's Keep), the Mycelord in **The Quiet Garden** (Gloomcap Hollow), the Unmade in **The Cradle** (Starfall
+  Sanctum), the Herald in **The Frozen Court** (Asterfell), the Walking Cairn at **The Top of the Fold** (Cairnfold
+  Hills), the Circle's Keeper in **The Circle** (the North Watchtower), the Seneschal behind **The Closed Doors** (the
+  Pale Keep), the Clockless in **The Held Second** (the Seam), Orison **Where the Floor Bows** (the Loosening).
+- **The boss is exactly the boss it was**: the room has its old map's level, tier rules and strength; a road boss's
+  health is still measured against the enemies of the map its room opens off; loot, respawn, Remnants (the altar is
+  in the room), Nightmare hunts and party scaling are unchanged. It greets you as you walk in (1.37's lines).
+- The old maps keep their layout to the stone (the middle stays clear for the door) and all their enemies.
+- A boss's room is walked into: it is on no Waygate's list, the Waygate command refuses it, and the guiding line
+  leads to the door (from Haven: the Waygate to the old map, then the door). Bounty jobs are never set in a room
+  (and no longer in the older boss-only maps either, where there was nobody to kill for them). Sister Odile waits
+  beside the door in the Hollow.
+- `src/sim/maps.js`, `LAIRS` (old map -> room; `lair`, `lairBoss` on the old map, `lairOf` on the room, `door` on
+  the portal). A room looks like the map it opens off (`render/biomes.js`).
+- Checked: `test/guide.test.mjs` (walk in, walk out to the door and not back in; the guide's route; the Waygate
+  refusing), `test/sim.test.mjs` (the three road bosses alone in their rooms; loot; health against the old map's
+  enemies on every tier), `test/shards.test.mjs` (on the server two heroes walk in and the boss grows for the party),
+  and seen in a headless browser (the door on the Keep; the Warden alone in the Barred Gate, greeting).
+- *Still sharing their maps:* the Deep's five (the Cinder, the Undertow, the Rootmother, the Choir, the Stillness)
+  and Caelum's four Granted, whose maps have rules of their own (Depths; the hundred-bar fights at the end of a
+  road). They are next.
+
 ### Recorded music everywhere, bosses that speak, a guide that never leaves you (1.37)
 
 Ko Ko, 9 December 2026: "New menu music is good and can be kept. Game music throughout the game should follow this

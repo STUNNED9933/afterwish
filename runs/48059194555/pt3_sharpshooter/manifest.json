@@ -1,0 +1,29 @@
+{
+  "id": "pt3_sharpshooter",
+  "prompt": "A sharpshooter after the shot: a confident woman in her mid-twenties with auburn hair in a high tight braid, one eye glowing gold like a dragon's, a small cold smile. A fitted cropped crimson leather top with gold trim, a bare toned midriff, one pauldron of dark red and gold dragon scales on her left shoulder, long fingerless crimson leather gloves to the elbow, fitted black leather trousers with a gold-buckled belt, a crimson quiver on her back. She stands with her back half turned to us, weight on one hip, her heavy longbow resting across her shoulders behind her neck with both wrists hooked over it, looking back over her shoulder; a long dragon made of ember-red light coils once around her from her boots to above her head, its head beside hers, looking the same way. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A tall figure seen from behind and to one side, head turned back in profile, with the dragon's coil making a great ring around her, shown from the knees up. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep red with drifting embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 845,
+  "steps": {
+    "image": {
+      "task": "3253e8ab-599c-46af-911b-6ac8bcdf1d0b",
+      "result": {
+        "task_id": "3253e8ab-599c-46af-911b-6ac8bcdf1d0b",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt3_sharpshooter/image/tripo-out/a-sharpshooter-after-the-shot-a-3253e8ab",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt3_sharpshooter/image/tripo-out/a-sharpshooter-after-the-shot-a-3253e8ab/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 835,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-sharpshooter-after-the-shot-a-3253e8ab/generated_image.png",
+    "image/tripo-out/a-sharpshooter-after-the-shot-a-3253e8ab/preview.png",
+    "image/tripo-out/a-sharpshooter-after-the-shot-a-3253e8ab/task.json"
+  ]
+}

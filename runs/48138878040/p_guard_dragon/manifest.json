@@ -1,0 +1,37 @@
+{
+  "id": "p_guard_dragon",
+  "prompt": "a small golden eastern dragon in flight, a long slender serpentine body stretched out in a gentle S-curve as it swims through the air, about two metres from nose to tail, a horned head with a short snout, an open jaw with small teeth, long trailing whiskers, a flowing mane and a row of fins down its spine, four small clawed legs tucked along the body, a finned tail, scales of bright gold with amber and warm orange along the back and a pale gold belly, glowing white eyes. stylised-realistic fantasy game creature, a single creature on its own, level and facing forward as if flying, clean readable silhouette, hand-painted PBR-style texture, bright and noble, no base, no ground, no wings",
+  "started": "2026-12-08T19:10:40.771Z",
+  "creditsBefore": 655,
+  "steps": {
+    "model": {
+      "task": "fac824c9-5007-40af-b36a-f0cff4e900d6",
+      "result": {
+        "task_id": "fac824c9-5007-40af-b36a-f0cff4e900d6",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_guard_dragon/1-model/tripo-out/a-small-golden-eastern-dragon-in-fac824c9",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_guard_dragon/1-model/tripo-out/a-small-golden-eastern-dragon-in-fac824c9/model.glb",
+        "preview": "out/models/p_guard_dragon/1-model/tripo-out/a-small-golden-eastern-dragon-in-fac824c9/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 625,
+  "creditsUsed": 30,
+  "finished": "2026-12-08T19:12:47.987Z",
+  "files": [
+    "1-model/tripo-out/a-small-golden-eastern-dragon-in-fac824c9/generated_image.jpeg",
+    "1-model/tripo-out/a-small-golden-eastern-dragon-in-fac824c9/model.glb",
+    "1-model/tripo-out/a-small-golden-eastern-dragon-in-fac824c9/preview.png",
+    "1-model/tripo-out/a-small-golden-eastern-dragon-in-fac824c9/rendered_image.webp",
+    "1-model/tripo-out/a-small-golden-eastern-dragon-in-fac824c9/task.json",
+    "manifest.json"
+  ]
+}

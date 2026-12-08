@@ -4249,9 +4249,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const full = hit(20), short = hit(0);
   check('the Deep: with Ember short of half its requirement, every hit is 1', short === 1 && full > 100, `${Math.round(full)} vs ${short}`);
   p.rebirth.ember = 20;
-  w.loadMap('deep6', 'town');
+  w.loadMap('feverend', 'deep6'); // (1.41) its own room, at the same Depth
   const cinder = w.enemies.find((x) => x.type === 'cinder');
-  check("the Deep: the Cinder waits at the bottom of the Ashen Deep, at Depth VI's requirement", cinder && cinder.ember === DEEP.depths[6].ember && cinder.def.primordial);
+  check("the Deep: the Cinder waits at the bottom of the Ashen Deep, alone in its room, at Depth VI's requirement", cinder && w.enemies.length === 1 && cinder.ember === DEEP.depths[6].ember && cinder.def.primordial);
   check('the Deep: a Depth\'s own map knows its Depth, and its title shows your Ember against it', w.map.deep === 6 && w.zone().sub === `Depth VI · Ember ${w.ember()} of ${DEEP.depths[6].ember}`, w.zone().sub);
   const k0 = p.rebirth.kindling[6] || 0;
   w.hitEnemy(cinder, 1e15); w.step(CONFIG.TICK);
@@ -4653,7 +4653,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const save = Object.assign(geared('warrior', 100, 4), { tierMax: 1, worldTier: 1 });
     const w = new World({ seed: 70, mode: 'explore', cls: 'warrior', save });
-    w.loadMap('deep6', 'town');
+    w.loadMap('feverend', 'deep6');
     const c = w.enemies.find((e) => e.type === 'cinder');
     w.killEnemy(c, 'test');
     check('The Cinder (0.66): beating it opens all five world tiers', w.player.tierMax === MT && w.events.some((e) => e.type === 'tierUnlocked' && e.all));
@@ -6095,7 +6095,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { wishWhere } = await import('../src/sim/wishwhere.js');
   const bosses = ['boss', 'boss2', 'boss3', 'herald', 'cinder', 'undertow', 'rootmother', 'choir', 'stillness'];
   const all = bosses.every((b) => wishWhere({ kind: 'boss', boss: b }));
-  check('Wishkeep (0.81.2): every boss a wish can ask for, and every pilgrimage, names its place (the Deep with its Depth)', all && wishWhere({ kind: 'boss', boss: 'undertow' }) === 'The Drowned Court (Depth VII, by the Waygate)' && wishWhere({ kind: 'kill', map: 'fen' }) === 'Spitter Fen' && wishWhere({ kind: 'tide' }) === '');
+  check('Wishkeep (0.81.2): every boss a wish can ask for, and every pilgrimage, names its place (the Deep with its Depth)', all && wishWhere({ kind: 'boss', boss: 'undertow' }) === 'Beneath the Court (through The Drowned Court, Depth VII, by the Waygate)' && wishWhere({ kind: 'boss', boss: 'boss' }) === "The Barred Gate (through Warden's Keep)" && wishWhere({ kind: 'kill', map: 'fen' }) === 'Spitter Fen' && wishWhere({ kind: 'tide' }) === '');
 }
 
 // --- 0.81.3: Umbra Gemina walks with you, and a Sharpshooter's draws Deadeye --------------------------
@@ -7865,12 +7865,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const d = mk(6);
     d.player.bossDps = 40000000;
     d.player.rebirth = Object.assign(d.player.rebirth || {}, { ember: 999 });
-    d.loadMap('deep6', 'town');
+    d.loadMap('feverend', 'deep6');
     const prim = d.enemies.find((e) => e.type === 'cinder');
     check('Nightmare (1.9.31): a Primordial lasts eight minutes at your boss damage', prim && prim.nightmare && prim.maxHp === 40000000 * NIGHTMARE_FIGHT.primordial, prim && prim.maxHp);
     const v = mk(5);
     v.player.rebirth = Object.assign(v.player.rebirth || {}, { ember: 999 });
-    v.loadMap('deep10', 'town');
+    v.loadMap('whatisleft', 'deep10');
     const still = v.enemies.find((e) => e.type === 'stillness');
     check('Primordials (1.9.30): a hundred bars on any tier, so the bar moves', still && still.hpBars === 100 && !still.nightmare);
   }

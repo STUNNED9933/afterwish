@@ -275,4 +275,5 @@ fights; (6) 'Chronicle' stays, and the maps get recorded music of that quality (
 - 04:47  **1.38** live: boss rooms for nine bosses (`LAIRS` in sim/maps.js). 41 places in the tests went to a boss's old
   map; each was pointed at the room or left on the map by what it measures. Deep and Caelum bosses next.
 - 05:02  **1.39** live: Red Road, Dawn's Call, Waiting Blade, Circling Wyrm (carry / gather / anchor / hound).
-- 05:3x  **1.40**: Turning Wind, Heartwood, Cinder Chain, Ley Tether (gyre / totem / mine / tether): two for every subclass.
+- 05:15  **1.40** live: Turning Wind, Heartwood, Cinder Chain, Ley Tether (gyre / totem / mine / tether): two for every subclass.
+- 05:4x  **1.41**: rooms for the Deep's five (LAIRS; `deep` copied to the room). Caelum's four still to move.

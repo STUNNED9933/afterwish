@@ -21,5 +21,7 @@ export function wishWhere(w, short = false) {
   const m = MAPS[id];
   const d = m.deep && DEEP.depths[m.deep];
   if (short) return d ? `${m.name} · Depth ${d.numeral}` : m.name;
+  const P = m.lairOf && MAPS[m.lairOf]; // (1.38) a boss's room: through the door on the map it opens off
+  if (P) return d ? `${m.name} (through ${P.name}, Depth ${d.numeral}, by the Waygate)` : `${m.name} (through ${P.name})`;
   return d ? `${m.name} (Depth ${d.numeral}, by the Waygate)` : m.name;
 }

@@ -305,7 +305,7 @@ export const MAPS = {
  * door. The room has its old map's level, theme and strength, so the boss is exactly the boss it was. The old map
  * keeps its enemies and loses the boss (`lair`: its room; `lairBoss`: who is in it). Rooms are not on any Waygate's
  * list: you walk in. LAIRS: old map -> [room id, name, what the Waygate-style tooltip says of it].
- * Still to move (their maps have rules of their own): the Deep's five and Caelum's four.
+ * (1.41) The Deep's five are moved too. Still to move: Caelum's four (roads; their Granted stand in the road's arena).
  */
 export const LAIRS = {
   keep: ['wardengate', 'The Barred Gate', 'The gate the Warden was set to hold. No one else is posted here'],
@@ -317,6 +317,12 @@ export const LAIRS = {
   palekeep: ['closeddoors', 'The Closed Doors', 'The hall before the throne. Its keeper does not receive'],
   seam: ['heldsecond', 'The Held Second', 'A moment that has not passed, and what keeps it'],
   loosening: ['bowedfloor', 'Where the Floor Bows', 'The floor leans towards something'],
+  // (1.41) the Deep's five: each Primordial at the bottom of its own Depth
+  deep6: ['feverend', 'Where the Fever Ends', 'The heat comes from here'],
+  deep7: ['undercourt', 'Beneath the Court', 'Where the low water went'],
+  deep8: ['taproot', 'The Taproot', 'Everything in the Undergrowth grows from here'],
+  deep9: ['thirdrow', 'The Third Row', 'The Choir keeps a place'],
+  deep10: ['whatisleft', 'What Is Left', 'When everything has been asked for'],
 };
 for (const [parent, [id, name, blurb]] of Object.entries(LAIRS)) {
   const P = MAPS[parent];
@@ -325,7 +331,7 @@ for (const [parent, [id, name, blurb]] of Object.entries(LAIRS)) {
     roster: {}, spawns: 0, trees: Math.min(10, P.trees >> 2), rocks: Math.min(14, P.rocks >> 1), boss: P.boss,
     portals: [{ to: parent, angle: Math.PI }],
   };
-  for (const k of ['fromTier', 'lacuna', 'minTier', 'power', 'act2', 'song']) if (P[k] !== undefined) MAPS[id][k] = P[k];
+  for (const k of ['fromTier', 'lacuna', 'minTier', 'power', 'act2', 'song', 'deep']) if (P[k] !== undefined) MAPS[id][k] = P[k]; // (`deep`: the room is at its map's Depth)
   P.lair = id;
   P.lairBoss = P.boss;
   P.boss = null;

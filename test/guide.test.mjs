@@ -58,7 +58,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 }
 { // (1.38) boss rooms: the guide leads to the door, then to the boss; out again by the door
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: { v: 2, level: 38, visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'wardengate'] } }), p = w.player;
-  ok(Object.keys(LAIRS).length === 9 && Object.entries(LAIRS).every(([par, [id]]) => MAPS[id].lairOf === par && MAPS[par].lair === id && !MAPS[par].boss && MAPS[id].boss === MAPS[par].lairBoss && MAPS[id].level === MAPS[par].level && MAPS[id].levelSpan === MAPS[par].levelSpan && !Object.keys(MAPS[id].roster).length), 'nine bosses have a room of their own, at their old map\'s level, with no one else in it');
+  ok(Object.keys(LAIRS).length === 14 && Object.entries(LAIRS).every(([par, [id]]) => MAPS[id].lairOf === par && MAPS[par].lair === id && !MAPS[par].boss && MAPS[id].boss === MAPS[par].lairBoss && MAPS[id].level === MAPS[par].level && MAPS[id].levelSpan === MAPS[par].levelSpan && (MAPS[id].deep || 0) === (MAPS[par].deep || 0) && !Object.keys(MAPS[id].roster).length), 'fourteen bosses have a room of their own, at their old map\'s level (and Depth), with no one else in it');
   w.loadMap('keep', 'ridge'); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
   const door = w.map.portals.find((g) => g.door);
   const t = guideTo(w, [{ map: 'wardengate' }]);
@@ -77,6 +77,18 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(w.map.id === 'keep' && d > 3.5 && d < 8 && Number.isFinite(p.x), 'the way out leads back to the door, a few steps from it (not on it)', `${w.map.id} ${d.toFixed(1)}`);
   for (let i = 0; i < 300; i++) w.step(CONFIG.TICK);
   ok(w.map.id === 'keep', '...and standing there does not take you back in');
+}
+{ // (1.41) the Deep's rooms are at their map's Depth
+  const { DEEP } = await import('../src/sim/endgame.js');
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: { v: 2, level: 100, rebirth: { n: 1, ember: 999, deepMax: 10 } } }), p = w.player;
+  w.loadMap('deep6', 'town'); for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
+  const door = w.map.portals.find((g) => g.door);
+  ok(w.depthNow() === 6 && door && door.to === 'feverend' && w.map.portals[0].to === 'town' && !w.enemies.some((e) => e.def.boss) && w.enemies.length > 5, 'the Ashen Deep keeps its enemies and its way home, and has a door in the middle');
+  p.x = p.px = door.x; p.z = p.pz = door.z; p.moveTarget = null;
+  for (let i = 0; i < 600 && w.map.id === 'deep6'; i++) w.step(CONFIG.TICK);
+  const c = w.enemies[0];
+  ok(w.map.id === 'feverend' && w.depthNow() === 6 && w.enemies.length === 1 && c.type === 'cinder' && c.ember === DEEP.depths[6].ember && c.level === 100 && w.worldTier() === 5, 'through it: the Cinder alone, at Depth VI (its Ember asked, level 100, tier V)', `${w.map.id} depth ${w.depthNow()} ${w.enemies.length}`);
+  ok(w.homeOf('town') !== undefined && w.map.portals.length === 1 && w.map.portals[0].to === 'deep6', '...and the only way out is back to the Ashen Deep');
 }
 console.log(`guide and music: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

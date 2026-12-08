@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Rooms for the Deep's five (1.41)
+
+The five Primordials now wait alone in a room at the bottom of their Depth, through a door in the middle of its map
+(1.38 did this for nine bosses; rule: Ko Ko, "bosses to have their own boss room without trash mobs interrupting"):
+the Cinder **Where the Fever Ends** (the Ashen Deep), the Undertow **Beneath the Court** (the Drowned Court), the
+Rootmother at **The Taproot** (the Undergrowth), the Choir in **The Third Row** (the Glass Choir), the Stillness in
+**What Is Left** (the Quiet). Each room is at its map's Depth: the same Ember asked, level 100, tier V, a hundred
+bars, Kindling, the story's kills counted as before (checked). A wish that asks for one says where: "Beneath the
+Court (through The Drowned Court, Depth VII, by the Waygate)". Fourteen of the eighteen bosses that shared a map are
+moved; Caelum's four Granted are left (they stand in an arena at the end of a road, and their maps carry Caelum's
+own rules by name: next).
+
 ### Every subclass has two signature skills (1.40)
 
 Four more mechanics, for the four subclasses that had one. Twenty-four now, and no bar has two of a kind (checked).

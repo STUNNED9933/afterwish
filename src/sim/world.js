@@ -60,7 +60,7 @@ function migrateBuilds(saved) {
   for (const spec in saved || {}) if (Array.isArray(saved[spec])) out[spec] = saved[spec].map((id) => RENAMED_TALENTS[id] || id);
   return out;
 }
-import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
+import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
 import { rollTearwoven } from './items.js';
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
 import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
@@ -8739,6 +8739,11 @@ export class World {
     if (e.frostLock > 0) e.frostLock -= dt;
     if (e.atkCds) for (const k in e.atkCds) if (e.atkCds[k] > 0) e.atkCds[k] -= dt; // each move's own cooldown (0.44)
     if (e.voiceT > 0) e.voiceT -= dt;
+    if (e.def.boss && !e.saidIntro && (e.aggro || this.heroes.some((h) => !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) < 22))) {
+      // (1.37) it greets whoever comes: before the fight, in its own voice
+      e.saidIntro = true;
+      this.bossLine(e, 'intro', true);
+    }
     if (e.freezeWait > 0) e.freezeWait -= dt;
     if (e.brittle && !(e.vulnT > 0)) e.brittle = false;
     if (e.bleedT > 0) {
@@ -13089,7 +13094,9 @@ export class World {
     const text = lines && lines[key];
     if (!text || (!force && e.voiceT > 0)) return;
     e.voiceT = 9;
-    this.emit('bossLine', { id: e.id, type: e.type, name: e.def.name, key, text });
+    // (1.37) the event used to carry `type: e.type`, which overwrote its own name ('bossLine' became 'boss', 'herald'...),
+    // so nothing a boss said was ever shown: every line written since 0.44 went unheard. Its kind is `boss` now.
+    this.emit('bossLine', { id: e.id, boss: e.type, name: e.def.name, key, text, told: BOSS_NARRATED.has(e.type) && !e.oldCls });
   }
 
   startWindup(e, atk, isChain) {
@@ -13100,6 +13107,10 @@ export class World {
       if (!e.saidLow && e.hp < e.maxHp * 0.25) {
         e.saidLow = true;
         this.bossLine(e, 'low', true);
+      }
+      else if (!e.saidHalf && e.hp < e.maxHp * 0.6) {
+        e.saidHalf = true; // (1.37) and half way through
+        this.bossLine(e, 'half', true);
       }
     }
     if (atk.blink) {

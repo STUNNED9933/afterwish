@@ -695,8 +695,46 @@ Object.assign(BOSS_LINES, {
   },
 });
 
+// (1.37) Before the fight, and half way through it. Ko Ko, 9 December 2026: "Have unique boss speech before or during
+// most/ every boss fight in the game to make the fight feel alive." Every boss greets you when you come near (`intro`)
+// and says something more at 60% of its health (`half`), in its own voice; the three that never spoke have a `low`
+// and a `death` too. The ones that do not speak are told instead (BOSS_NARRATED): their lines are what you see.
+export const BOSS_NARRATED = new Set(['ashmother', 'lookback', 'clockless', 'orison', 'weight', 'cairnlord']);
+const BOSS_MORE = {
+  boss: { intro: "Halt. Name and business. ...It doesn't matter. No one passes.", half: 'I had the count. I had it a moment ago.' },
+  herald: { intro: "Oh, splendid, a guest! You're just in time for the naming!", half: "Louder! They can't hear the bells at the back!" },
+  asker: { intro: 'You came a long way to ask. Go on.', half: "That wasn't a wish. Try again." },
+  boss2: { intro: 'A patient. Sit. Tell me where it hurts.', half: 'The dose was right. The dose is always right.' },
+  boss3: { intro: "Shh. You'll wake the baby." },
+  cinder: { intro: "Don't be frightened. I'm only the end of the fever.", half: "Warm, isn't it? It gets warmer." },
+  undertow: { intro: 'Mind the water. It takes names first.', half: 'What were you called, before?' },
+  rootmother: { intro: 'Come closer. There is room in the roots for you.', half: "Cut me. I'll grow back kinder." },
+  choir: { intro: 'A new voice. We have a place for you in the third row.', half: "You're flat. Everyone is, at first." },
+  stillness: { intro: 'Sit. There is nothing here to want.', half: 'You are very loud.' },
+  unblinking: { intro: 'Seen. All of you. Already.', half: "Hide. I'll watch.", low: "You're hard to look at. I'll keep looking.", death: 'Dark. ...So that is dark.' },
+  ianitor: { intro: 'A knock. No one knocks any more.', half: 'Hold the door. No. Not you.' },
+  arbiter: { intro: 'State your question.', half: 'Objection noted. Overruled.' },
+  desiderium: { intro: 'Oh. I want that.', half: 'Give it. Give it here.' },
+  fiat: { intro: 'Speak it, and it is done.', half: 'You keep asking for the same thing. For me to fall.' },
+  vesper: { intro: "There you are. I've watched you all the way up the road.", half: "Hold still. I'm almost sure what you are." },
+  cairnlord: { intro: 'The cairn at the top of the fold stands up.', half: 'Stones fall from it, and climb back on.', low: 'It is smaller now. It does not slow.', death: 'It comes apart, and every stone lies where it falls.' },
+  circlekeeper: { intro: 'Step into the circle. It wants to see you too.', half: "Don't look up." },
+  ashmother: { intro: 'In the middle of the den, the largest grey shape lifts her head.', half: 'She shakes the ash from her coat and comes on.' },
+  ondra: { intro: "So you're the one. Stand up straight. Let me look at you.", half: 'Better than I was told. Not enough.' },
+  lookback: { intro: 'You came to look. It was already looking.', half: 'It leans closer.' },
+  seneschal: { intro: 'The court is not receiving. Kindly leave the way you came.', half: 'You will track thread through the whole hall.' },
+  regent: { intro: "Come to see the queen? Look, then. Don't laugh.", half: "I said don't laugh." },
+  clockless: { intro: 'Its hands are still. Then they find you.', half: 'It skips a second, and is closer.' },
+  threadbearer: { intro: "You again. Good. I've learned to hold it properly now.", half: "Stop pulling! It's mine!" },
+  orison: { intro: 'It opens its hands towards you, one pair after another.', half: 'More hands open. The light between them is brighter.' },
+  weight: { intro: 'The wall leans in to meet you.', half: 'It presses, and the room is smaller.' },
+  breachlord: { intro: 'Out. I am out. Who shut me in?', half: 'Again! I have not fought in an age!', low: 'Good. Good! Do not stop now.', death: "Shut it behind me, then. I'll find another." },
+};
+for (const [type, L] of Object.entries(BOSS_MORE)) BOSS_LINES[type] = Object.assign(BOSS_LINES[type] || {}, L);
+
 // The Unmade in New Game+ (0.45): you, after you took her place.
 BOSS_LINES.oldself = {
+  intro: 'You. I remember being you.',
   combo1: 'I kept them. I kept every one of them.',
   slam: 'Nothing I love will be taken from me.',
   people: 'Stay. All of you. Stay.',
@@ -731,7 +769,7 @@ export const CREDITS = [
   ['Built with', 'Claude'],
   ['Models', 'made with Tripo'],
   ['Animations', "Tripo, and Quaternius' Universal Animation Library (CC0)"],
-  ['Music', "'Chronicle' by Scott Buckley, released under CC-BY 4.0 (www.scottbuckley.com.au). Instruments: the Fluid R3 soundfont by Frank Wen (CC BY 3.0)"], // (1.36.1)
+  ['Music', "By Scott Buckley, released under CC-BY 4.0 (www.scottbuckley.com.au): 'Chronicle', 'Echoes Of Home', 'World of Magic', 'Into The Wilds', 'Katabasis I', 'Shadows and Dust', 'Path Through The Mountains', 'Song Of The Forge', 'Memories Of Stone', 'First Snow', 'Beyond These Walls', 'Signal to Noise', 'Clear Skies', 'Adrift Among Infinite Stars', 'Hymn to the Dawn', 'At The End Of All Things', 'A Dragon's Lullaby', 'Decoherence', 'Sanctuary', 'Fate and Fortune', 'Monomyth - The Fury', 'Eyes In The Void', 'The Summoning', 'Victor Lux', 'Rites of Passage', 'Soldier of Fortune'. Instruments for the older tunes: the Fluid R3 soundfont by Frank Wen (CC BY 3.0)"], // (1.36.1) the opening page's; (1.37) every map's and every boss's (music/recorded.js)
   ['Sounds', 'RPG Audio by Kenney (kenney.nl), CC0'],
   ['', 'The world goes on after the wish. So do you.'],
 ];

@@ -163,6 +163,7 @@ window.awPickArt();
     <div id="boss-might" class="hidden" title=""></div>
   </div>
   <!-- (1.9.34) who has done how much to the boss -->
+  <div id="boss-say" class="hidden" role="status" aria-live="polite"></div>
   <div id="boss-meter" class="hidden"><div class="bm-head">Damage to the boss</div><ol id="boss-meter-rows"></ol><div id="boss-meter-now"></div></div>
 </header>
 
@@ -172,6 +173,7 @@ window.awPickArt();
 <div id="feed" aria-live="polite"></div>
 <div id="prompt" class="hidden"></div>
 <aside id="quest-track" class="hidden" aria-label="Quests"></aside>
+<button id="guide-switch" type="button" class="hidden" aria-pressed="true"></button>
 <div id="miracles" class="hidden" aria-label="Miracles"></div>
 <div id="room-badge" class="hidden"></div>
 <div id="gear-toast" aria-live="polite"></div>
@@ -627,7 +629,7 @@ window.awPickArt();
       <span class="setting-desc">Fewer in boss fights leaves out burns and other damage over time, and small hits, while a boss is fighting you, so you can see what it is doing.</span>
     </div>
     <div class="setting row">
-      <label class="setting-label" for="quest-trail">Quest trail</label>
+      <label class="setting-label" for="quest-trail">Guiding line</label>
       <input type="checkbox" id="quest-trail" checked>
       <span class="setting-desc">Soft lights on the ground showing the way to your quest: the first one in Focus, or click any quest in the list to follow that one instead.</span>
     </div>

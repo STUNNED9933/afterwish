@@ -1618,6 +1618,19 @@ export class Hud {
     if (near) el.innerHTML = `<kbd>F</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 
+
+  /**
+   * (1.37) What a boss says, under the top of the screen where its health is: who, and the line, for a few seconds.
+   * `name` null: it is told, not spoken (the boss does not talk).
+   */
+  bossSay(name, text, secs = 4.5) {
+    const el = document.getElementById('boss-say');
+    if (!el) return this.hint(name ? `${name}: "${text}"` : text, secs);
+    el.innerHTML = name ? `<b>${escT(name)}</b><span>\u201c${escT(text)}\u201d</span>` : `<span class="told">${escT(text)}</span>`;
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this.bossSayT);
+    this.bossSayT = setTimeout(() => el.classList.remove('show'), secs * 1000);
+  }
   /**
    * The list of what you are on, under the minimap: quests, then (0.80.1) the Bounty Board's jobs and the
    * Wishkeep's wishes. Each group can be folded by clicking its heading (kept in this browser).

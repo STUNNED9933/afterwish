@@ -160,6 +160,40 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Recorded music everywhere, bosses that speak, a guide that never leaves you (1.37)
+
+Ko Ko, 9 December 2026: "New menu music is good and can be kept. Game music throughout the game should follow this
+quality, current ones do not cut it (without licensing issues). the current code generated music is not good enough";
+"Have unique boss speech before or during most/ every boss fight in the game to make the fight feel alive"; "at all
+times, players should have a guiding line to tell them what they can do next (focusing on main quest), unless they
+disable the guiding lines through an option (ensure there is a easy way for players to toggle off)".
+
+- **Every map and every boss fight plays a recording** (`src/music/recorded.js`, `assets/music`): 25 more pieces by
+  Scott Buckley, the composer of the opening page's 'Chronicle', all released under CC BY 4.0, so the game sounds like
+  one game. A few minutes of each, faded at both ends, levelled to one another by measurement. One piece fades out as
+  the next fades in; a boss fight brings its own. They stream when wanted (nothing is added to the first load; 71 MB
+  in all on the site). Every song the game can choose has a recording (checked); if a file fails to load, the old
+  tune plays. Credits: the credits screen names every piece; ASSETS.md has each one's page, part and licence.
+  *I cannot hear audio: the pieces were chosen from the composer's own descriptions and cut by measured loudness.
+  Which piece plays where is one table (`RECORDED`), easy to change.*
+- **Nothing a boss said was ever shown.** The lines have been in the game since 0.44, but the event that carried
+  them overwrote its own name (its `type` field was the boss's kind), so the screen never received one. Fixed: and
+  what a boss says now appears under its health bar, its name above the line, as well as over its head.
+- **Every boss greets you before the fight and speaks again at 60% of its health**, in its own voice: 28 greetings
+  and 27 mid-fight lines, and a low-health and a last line for the three that had none (Omnividens, the Walking
+  Cairn, the Unbound Warlord). Bosses that do not talk (the Ash Mother, What Looks Back, the Clockless, Orison, the
+  Weight, the Cairn) are told instead of quoted. With the lines already written, each boss has 7 to 12 things to say.
+- **The guiding line is never absent.** With no quest to walk to (waiting for a level, or already on the right map),
+  it leads to the nearest enemy to fight, and where nothing is left, to the way on. A switch under the minimap says
+  where the line leads ("Guide · The Road Out") and turns the lines off or on with one click; Options has the same
+  setting ("Guiding line"). It is the browser's setting, so a rebirth does not touch it.
+- Checked by `test/guide.test.mjs` (14 checks: the fallback, the music tables and files, the credits, the boss lines
+  arriving as `bossLine`), and looked at in a headless browser (the Warden's greeting; the title, Haven, the Keep and
+  the Warden's fight each playing their own piece).
+- *Not in this release:* a room of its own for each boss (17 bosses share a map with other enemies; moving them
+  touches quests, travel, tiers and the server's rooms, so it is its own release, next); Enlightenment; forms changing
+  every skill; the Warrior paths' W and R.
+
 ### Four new mechanics, and a path's painting that stays up (1.36.3)
 
 Ko Ko, 9 December 2026: "every skill has to be worthwhile especially unlocked skills"; "In menu, subclass portraits

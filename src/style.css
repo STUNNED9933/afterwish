@@ -2926,3 +2926,27 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #title .class-art-thumb[aria-pressed="true"]::after { content: 'Kept up'; position: absolute; top: 5px; left: 5px; padding: 2px 7px 3px; border-radius: 4px; background: rgba(7, 8, 13, 0.82); color: var(--gold); font: 600 11.5px var(--body); letter-spacing: 0.01em; }
 /* ...and while it is kept up its whole description is shown (pointing at a path shows three lines of it) */
 #title #class-art.pinned .class-art-cap span { -webkit-line-clamp: 9; padding: 8px 14px 10px; border-radius: 8px; background: rgba(7, 8, 13, 0.72); max-width: 52ch; }
+
+/* (1.37) the guide's switch: under the map, above the quests; says where the line leads, and a click turns it off */
+#guide-switch { position: fixed; right: 16px; top: 150px; width: 210px; height: 22px; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 5px; background: rgba(7, 8, 13, 0.62); color: #cfd5e2; font: 500 12px var(--body); cursor: pointer; pointer-events: auto; text-align: left; }
+#guide-switch span { color: var(--gold); font-weight: 600; flex: none; }
+#guide-switch b { font-weight: 500; color: #eef1f6; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#guide-switch i { flex: none; margin-left: auto; width: 26px; height: 13px; border-radius: 7px; background: #3a4660; position: relative; transition: background 0.15s; }
+#guide-switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: #aeb6c6; transition: transform 0.15s, background 0.15s; }
+#guide-switch[aria-pressed="true"] i { background: #7a6230; }
+#guide-switch[aria-pressed="true"] i::after { transform: translateX(13px); background: var(--gold); }
+#guide-switch[aria-pressed="false"] span { color: #aeb6c6; font-weight: 500; }
+#guide-switch:hover { background: rgba(7, 8, 13, 0.85); }
+#guide-switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+body.in-room #guide-switch { top: 188px; }
+body.shoulder-on #guide-switch { opacity: 0.2; }
+body:not([data-mode="play"]) #guide-switch { display: none; }
+
+/* (1.37) what a boss says: its name and the line, in the middle of the screen's upper third, for a few seconds */
+#boss-say { position: fixed; left: 50%; top: 23%; transform: translateX(-50%); z-index: 5; max-width: min(720px, 80vw); padding: 9px 20px 11px; border-radius: 8px; background: linear-gradient(180deg, rgba(7, 8, 13, 0.78), rgba(7, 8, 13, 0.6)); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.45s; display: flex; flex-direction: column; gap: 2px; }
+#boss-say.show { opacity: 1; }
+#boss-say b { font: italic 600 15px var(--display); color: var(--gold); }
+#boss-say span { font: 400 clamp(17px, 2.5vh, 22px) / 1.3 var(--display); color: #f2ede2; text-shadow: 0 1px 4px #000; }
+#boss-say span.told { font-style: italic; color: #d9dde6; }
+body:not([data-mode="play"]) #boss-say { display: none; }
+@media (prefers-reduced-motion: reduce) { #boss-say { transition: none; } }

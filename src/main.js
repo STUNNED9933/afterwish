@@ -29,6 +29,7 @@ import { Sfx } from './audio.js';
 import { Voice } from './voice.js'; // (0.99)
 import { Music } from './music/player.js';
 import { MAP_SONG, BOSS_SONG, MAP_ID_SONG, fightSong } from './music/songs.js';
+import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; // (1.37)
 import { MAPS, MAP_IDS, waygateName } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
@@ -43,7 +44,7 @@ import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // 
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
-import { guideTarget, guideTo, guidePath } from './ui/guide.js'; // (1.26) the quest trail
+import { guideFallback, guideTarget, guideTo, guidePath } from './ui/guide.js'; // (1.26) the quest trail
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
@@ -506,55 +507,38 @@ function start(hot = {}) {
   }
 
   /**
-   * (1.36.1) The opening page's music is a recording now (assets/music/title.mp3; whose it is: ASSETS.md), not the
-   * town's tune played on sampled notes. Ko Ko, 9 December 2026: "The main page music ... sounds a little buggy and
-   * not pleasant." It loops, fades in and out, follows the music volume and the mute, and waits for the first click
-   * as every browser makes sound do. If the file is not there, the old tune plays as before.
+   * (1.36.1) The opening page's music is a recording (Ko Ko: "sounds a little buggy and not pleasant" of the old
+   * tune); (1.37) and so is the music everywhere else (music/recorded.js: "Game music throughout the game should
+   * follow this quality ... the current code generated music is not good enough"). It loops, fades from piece to
+   * piece, follows the music volume and the mute, and waits for the first click as every browser makes sound do.
+   * A song with no recording, or whose file does not load, is played on sampled notes as before.
    */
-  const titleTrack = (() => {
-    let el = null, ok = null, want = 0, raf = 0;
-    const level = () => (settings.muted ? 0 : Math.min(1, (settings.musicVolume ?? 0.25) * 2.2));
-    const step = () => {
-      raf = 0;
-      if (!el) return;
-      const to = want * level(), d = to - el.volume;
-      el.volume = Math.max(0, Math.min(1, Math.abs(d) < 0.02 ? to : el.volume + Math.sign(d) * 0.02));
-      if (el.volume === 0 && want === 0) el.pause();
-      if (el.volume !== to) raf = requestAnimationFrame(step);
-    };
-    return {
-      ready: () => ok === true,
-      set(on) {
-        if (ok === false) return;
-        if (!el) {
-          if (!on) return;
-          el = new Audio('music/title.mp3');
-          el.loop = true; el.volume = 0; el.preload = 'auto';
-          el.addEventListener('canplay', () => { ok = true; });
-          el.addEventListener('error', () => { ok = false; el = null; });
-        }
-        want = on ? 1 : 0;
-        if (on && el.paused) el.play().catch(() => {}); // (before the first click the browser says no: the next call asks again)
-        if (!raf) raf = requestAnimationFrame(step);
-      },
-    };
-  })();
+  const recorded = makeRecorded({ level: () => (settings.muted ? 0 : Math.min(1, (settings.musicVolume ?? 0.25) * 2.2)) });
+  /** Play the recording for song `id` (true), or say there is none to play (false: the sampled tune plays). */
+  function playRecorded(id, fight = false) {
+    const file = id == null ? null : id === 'title' ? 'title' : (fight && RECORDED_FIGHT[id]) || RECORDED[id];
+    if (!file || recorded.state(file) === 'bad') { recorded.play(null); return false; }
+    recorded.play(file);
+    return true;
+  }
 
   /** Pick the music for where the player is right now. */
   function tune() {
-    titleTrack.set(mode === 'title');
-    if (mode === 'title' && titleTrack.ready()) return music.play(null); // (1.36.1) the recording plays; the sampled tune rests
-    let id;
-    if (mode === 'defeat') id = null;
-    else if (mode === 'title' || mode === 'town' || (mode === 'gear' && gearReturn === 'town')) id = 'haven';
+    let id, fight = false;
+    if (mode === 'title') id = 'title';
+    else if (mode === 'defeat') id = null;
+    else if (mode === 'town' || (mode === 'gear' && gearReturn === 'town')) id = 'haven';
     else if (world.mode === 'explore') {
       const guardian = world.rift && world.rift.state === 'guardian' ? world.enemies.find((e) => e.riftGuardian) : null;
       const foe = fightNow(); // (0.72) a boss fight on the map has its own theme
+      fight = !!(guardian || foe);
       id = guardian ? BOSS_SONG[guardian.type] : (foe && fightSong(foe.def, foe.type)) || MAP_ID_SONG[world.map.id] || world.map.song || MAP_SONG[world.map.theme]; // a rift's guardian brings its own theme; a map may have its own song
+      if (foe && !guardian && !fightSong(foe.def, foe.type)) id = 'l_fight'; // (1.37) every boss fight has fight music, not the map's
     }
-    else if (world.wave.phase === 'active' && world.wave.n % CONFIG.BOSS_EVERY === 0) id = BOSS_SONG[BOSSES[(world.wave.n / CONFIG.BOSS_EVERY - 1) % BOSSES.length]]; // each boss brings its own theme
+    else if (world.wave.phase === 'active' && world.wave.n % CONFIG.BOSS_EVERY === 0) { id = BOSS_SONG[BOSSES[(world.wave.n / CONFIG.BOSS_EVERY - 1) % BOSSES.length]]; fight = true; } // each boss brings its own theme
     else id = world.ring ? 'ring' : 'arena'; // (0.72) the Echo Ring has its own
-    music.play(id);
+    if (playRecorded(id, fight)) return music.play(null); // (1.37) the recording plays; the sampled tune rests
+    music.play(id === 'title' ? 'haven' : id);
   }
 
   /** (0.72) The boss you are fighting right now (awake, and within 30 m), if any. */
@@ -567,6 +551,7 @@ function start(hot = {}) {
   /** (0.72) Twice a second: the right song, how hard it pushes, and whether a menu is over it. */
   function musicMood() {
     music.setDucked(!['play', 'title', 'defeat'].includes(mode));
+    recorded.duck(!['play', 'title', 'defeat', 'town'].includes(mode));
     if (mode !== 'play') {
       music.setIntensity(mode === 'town' || mode === 'title' ? 0.15 : 0.4);
       tune(); // (1.36.1) the opening page's recording starts when it has loaded (and stops when you leave)
@@ -3062,6 +3047,39 @@ function start(hot = {}) {
     }
   }
   /**
+   * (1.37) The guide's switch, on the screen while you play (Ko Ko: "unless they disable the guiding lines through an
+   * option (ensure there is a easy way for players to toggle off)"): it says where the line leads, and a click turns
+   * the lines off or on. The same setting as Options > Quest trail; it is the browser's, so a rebirth does not touch it.
+   */
+  function guideSwitch(off, id, t, fb) {
+    const el = $('guide-switch');
+    if (!el) return;
+    const playing = !!world && world.mode === 'explore' && !world.trial && mode === 'play';
+    el.classList.toggle('hidden', !playing);
+    if (!playing) return;
+    const on = settings.questTrail !== false;
+    let what = '';
+    if (on && id) {
+      const q = QUESTS[String(id).replace('+', '')];
+      if (id === 'fight') what = 'Fight what is near';
+      else if (id === 'onward') what = fb && fb.onward ? `On to ${fb.onward}` : 'The way on';
+      else if (id === 'train') what = `Grow stronger: ${MAPS[hud.trailTrain] ? MAPS[hud.trailTrain].name : 'the road'}`;
+      else if (q) what = (id[0] === '+' ? 'New quest: ' : '') + q.name;
+    } else if (on) what = world.player && world.player.dead ? '' : 'You are there';
+    const html = `<span>${on ? 'Guide' : 'Guide line off'}</span>${what ? `<b>${esc(what)}</b>` : ''}<i aria-hidden="true"></i>`;
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; el.setAttribute('aria-pressed', on ? 'true' : 'false'); el.title = on ? 'The guiding line shows what you can do next. Click to turn it off.' : 'Click to show a guiding line to what you can do next.'; }
+    if (!el.dataset.wired) {
+      el.dataset.wired = '1';
+      el.addEventListener('click', () => {
+        settings.questTrail = settings.questTrail === false;
+        storeSettings(settings);
+        const box = $('quest-trail'); if (box) box.checked = settings.questTrail !== false;
+        el.blur();
+        trailFrame(performance.now(), true);
+      });
+    }
+  }
+  /**
    * (1.26) The quest trail: a few times a second, the way to where the followed quest wants you (the one you
    * clicked in the tracker, else the first in Focus that has somewhere to go, else the main story's; with no main
    * quest open, whoever offers the next one). The renderer draws it, softly, and keeps it flowing.
@@ -3099,13 +3117,17 @@ function start(hot = {}) {
       if (other && other !== id) { t2 = guideTarget(world, other); if (t2) id2 = other; }
       if (!t && hud.trailTrain) { t = guideTo(world, [{ map: hud.trailTrain }]); if (t) id = 'train'; }
     }
+    // (1.37) never without a way: with nothing else to follow, the nearest thing to fight, or the way on
+    let fb = null;
+    if (!off && !t) { fb = guideFallback(world); if (fb) { t = fb; id = fb.fight ? 'fight' : 'onward'; } }
     const p = world && world.player;
     const there = (x) => x && p && Math.hypot(x.x - p.x, x.z - p.z) < (x.r || 2) + 0.5; // there: nothing to follow
     if (there(t)) t = null;
     if (there(t2)) t2 = null;
+    guideSwitch(off, id, t, fb);
     const on = t ? id : null, on2 = t2 ? id2 : null;
     if (hud.trailOn !== on || hud.trailOn2 !== on2) { hud.trailOn = on; hud.trailOn2 = on2; hud.trackHtml = null; }
-    const colOf = (x) => { const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
+    const colOf = (x) => { if (x === 'fight' || x === 'onward') return 0xbfe4ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
     renderer.setTrail(t2 ? guidePath(world, t2) : null, t2 ? colOf(id2) : null, 1);
     if (!t) return renderer.setTrail(null);
     renderer.setTrail(guidePath(world, t), colOf(id));
@@ -7321,9 +7343,12 @@ function start(hot = {}) {
         break;
       case 'bossLine': {
         // a boss speaks (0.44): over its head, and in the hint line so it is not missed
+        // (1.37) and under its health bar, large enough to read in a fight: its name and what it says (a boss that
+        // does not speak is told instead: no name, no quotation marks)
         const be = world.enemyById(ev.id);
         if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.2, be.z, ev.text, 'word speech');
-        hud.hint(`${ev.name}: "${ev.text}"`, ev.key === 'death' ? 6 : 4);
+        hud.bossSay(ev.told ? null : ev.name, ev.text, ev.key === 'death' || ev.key === 'intro' ? 6.5 : 4.5);
+        if (ev.key === 'intro') sfx.wave(false);
         break;
       }
       case 'proclaim':

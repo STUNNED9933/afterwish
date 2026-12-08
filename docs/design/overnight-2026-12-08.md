@@ -264,5 +264,11 @@ hard boss; (4) every boss gets a room of its own with no other enemies; (5) boss
 fights; (6) 'Chronicle' stays, and the maps get recorded music of that quality (free licences, credited);
 (7) a clicked path's portrait stays up.
 
-- 04:1x  **1.36.3**: Rime Brand, Glacier, Boarding Hook, Chain Shot (brand / plough / hook / chain); the kept-up
+- 04:02  **1.36.3** live: Rime Brand, Glacier, Boarding Hook, Chain Shot (brand / plough / hook / chain); the kept-up
   path portrait. Order after it: recorded map music, the guiding line, boss rooms and speech, Enlightenment, forms.
+- 04:05  24 more pieces by Scott Buckley fetched through audio.yml (run 48149531929; each found on its own library
+  page), cut and levelled by measurement (`/tmp/work/cut.py`: title.mp3 is the reference level, -23.4 dB RMS).
+- 04:3x  **1.37**: recorded music on every map and boss; boss speech fixed (the event's `type` was overwritten: no
+  line had ever been shown), greetings and mid-fight lines for all 28; the guide's fallback and on-screen switch.
+  Found while testing: `goMap(map, from)` with a `from` the map has no portal to puts the hero in the middle, on
+  top of the boss. Next: boss rooms (see README 1.37, "Not in this release").

@@ -339,3 +339,30 @@ export function trainMap(world) {
   }
   return best;
 }
+
+/**
+ * (1.37) With no quest to walk to, what can be done next anyway, so there is always a guiding line (Ko Ko, 9 December
+ * 2026: "at all times, players should have a guiding line to tell them what they can do next"): the nearest enemy to
+ * fight on this map (not a boss: those are a quest's to send you to); where nothing is left to fight, the way on (a
+ * portal to a map you are ready for, else the waygate, else a waystone).
+ * @returns {{ x, z, r, fight?: true, onward?: string } | null}
+ */
+export function guideFallback(world) {
+  if (!world || !world.map || world.mode !== 'explore' || world.trial || !world.player) return null;
+  const p = world.player, M = world.map;
+  if (!M.safe) {
+    let best = null, bd = 1e18;
+    for (const e of world.enemies || []) {
+      if (e.dead || e.state === 'spawn' || !e.def || e.def.boss || e.def.dummy || e.tide || e.nmOwner != null) continue;
+      const d = near2(p, e);
+      if (d < bd) { bd = d; best = e; }
+    }
+    if (best) return { x: best.x, z: best.z, r: 7, fight: true };
+  }
+  const ports = (M.portals || []).filter((g) => g.to && mapReady(world, g.to)).sort((a, b) => (MAPS[b.to].level || 0) - (MAPS[a.to].level || 0) || near2(p, a) - near2(p, b));
+  const up = ports.find((g) => (MAPS[g.to].level || 0) <= (p.level || 1) + 2 && !MAPS[g.to].safe) || ports[0];
+  if (up) return { x: up.x, z: up.z, r: up.r || 2, portal: up.to, onward: MAPS[up.to].name };
+  if (M.waygate) return { x: M.waygate.x, z: M.waygate.z, r: M.waygate.r, onward: 'the Waygate' };
+  const st = (M.waystones || []).slice().sort((a, b) => near2(p, a) - near2(p, b))[0];
+  return st ? { x: st.x, z: st.z, r: st.r || 1.5, onward: 'a waystone' } : null;
+}

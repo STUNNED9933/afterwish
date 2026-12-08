@@ -11,7 +11,8 @@ const TICK = CONFIG.TICK;
 
 // the layout: quick skills on Q W E R, stronger ones on A S D F, the ultimate on T
 ok(BAR_TOP.map((s) => DEFAULT_SKILL_KEYS[s]).join('') === 'qwer', 'the top row of the bar is on Q W E R');
-ok(BAR_BOTTOM.map((s) => DEFAULT_SKILL_KEYS[s]).join('') === 'asdf', 'the bottom row is on A S D F');
+ok(BAR_BOTTOM.map((s) => DEFAULT_SKILL_KEYS[s]).join('') === 'as', 'the stronger class skills are on A and S');
+ok(DEFAULT_SKILL_KEYS.d === 'g' && DEFAULT_SKILL_KEYS.f === 'h', '(1.35) the masteries are on G and H, apart');
 ok(DEFAULT_SKILL_KEYS[BAR_BIG] === 't', 'the ultimate is on T');
 ok(new Set(Object.values(DEFAULT_SKILL_KEYS)).size === SKILL_SLOTS.length, 'no two skills share a key');
 ok(Object.values(DEFAULT_SKILL_KEYS).every((k) => !RESERVED_KEYS.has(k)), 'no skill sits on a key kept for something else');
@@ -51,7 +52,7 @@ for (const cls of CLASS_IDS) {
   ok(['b1', 'b2', 'b3'].map((k) => DEFAULT_SKILL_KEYS[k]).join('') === 'zxc', '(1.34) the subclass\'s book is on Z X C');
   const b = rebind(keys, 'q', 'w');
   ok(b.ok && b.keys.q === 'w' && b.keys.z === 'q' && b.swapped === 'z', 'a key another skill is on: the two trade places');
-  for (const k of [' ', 'escape', 'tab', '1', 'v', 'i', 'l', 'g']) ok(!rebind(keys, 'q', k).ok, `a skill cannot take ${k === ' ' ? 'Space' : k}`);
+  for (const k of [' ', 'escape', 'tab', '1', 'v', 'i', 'l', 'f']) ok(!rebind(keys, 'q', k).ok, `a skill cannot take ${k === ' ' ? 'Space' : k}`);
   ok(skillKeys({ q: 'escape', w: 5, r: 'TT', x: 'Z' }).q === 'q' && skillKeys({ x: 'Z' }).x === 'z', 'a broken saved key falls back to the usual one; a good one is kept');
   const dup = skillKeys({ q: 'a' });
   ok(new Set(Object.values(dup).filter(Boolean)).size === Object.values(dup).filter(Boolean).length, 'two skills never end up on one key', JSON.stringify(dup));

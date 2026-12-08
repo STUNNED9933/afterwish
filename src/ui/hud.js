@@ -1,6 +1,7 @@
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
 import { JOBS } from '../sim/jobs.js'; // (1.24)
+import { masteryAutoKind } from '../sim/world.js'; // (1.35)
 import { rankOf, rankIndex, rankCss } from '../sim/ranks.js'; // (1.21)
 import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
@@ -23,8 +24,8 @@ import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { CLASS_SLOTS as CLASS_ONLY } from '../sim/classskills.js'; // (1.32) the class skills
-import { BOOK_SLOTS } from '../sim/skillbook.js'; // (1.34) and the subclass's book: drawn and kept the same way
-const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS];
+import { BOOK_SLOTS, PASSIVE_SLOTS } from '../sim/skillbook.js'; // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
+const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS];
 import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
@@ -375,6 +376,7 @@ const ALIAS = {
   // (1.32) the class skills, until their paintings come
   lunge: 'breakthrough', groundbreaker: 'skyfall', snap_shot: 'charged', scatter_shot: 'fan', flying_dagger: 'kunai', twin_fangs: 'cleave', spark_lance: 'icebolt', frost_ring: 'whirl',
   rising_cut: 'cleave', pinning_shot: 'charged', whirl_of_blades: 'whirl', flame_fan: 'fan', // (1.33) the third class skill, until its painting comes
+  passive_might: 'cleave', passive_keen: 'charged', passive_swift: 'hurricane', passive_flurry: 'fan', passive_heart: 'skyfall', // (1.35) the book's passives, until their paintings come
   // (1.34) the skill book, until its paintings come
   blood_cross: 'cleave', butchers_wheel: 'whirl', red_comet: 'skyfall', shield_line: 'breakthrough', dawn_ring: 'whirl', pillars_of_dawn: 'skyfall', paired_crescents: 'cleave', thread_the_needle: 'breakthrough', falling_petals: 'whirl',
   split_arrow: 'fan', flare: 'charged', dragons_tooth: 'charged', feather_fan: 'fan', crosswind: 'charged', eye_of_the_storm: 'hurricane', thornline: 'charged', briar_ring: 'hurricane', antlers: 'fan',
@@ -440,6 +442,8 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     const x = a.dmg({ ad: 1 }, 1);
     return `<div class="tt-name">${a.name}</div><div class="tt-meta">The Seraph &middot; ${a.cd} s cooldown${a.range ? ` &middot; ${a.range} m` : ''}${lvl < a.unlock ? ` &middot; from level ${a.unlock}` : ''}</div>${x > 0 ? `<div class="tt-dmg"><b>${x.toFixed(1)}&times;</b> its strike <span>(a match for Night ${lvl})</span></div>` : ''}<div>${a.desc}</div>`;
   }
+  // (1.35) a passive of the subclass's book: what it gives, and from when
+  if (a.bookPassive) return `<div class="tt-name">${a.name}</div><div class="tt-meta">Passive &middot; ${world.abilityUnlocked(slot) ? 'always on' : `from level ${a.unlock}`}</div><div>${a.desc}</div>`;
   const rank = p.ranks[a.rankOf || slot] || 1; // (1.32) a class skill: the rank of the skill it follows
   const unlocked = world.abilityUnlocked(slot);
   const b = world.abilityBreakdown(slot);
@@ -494,9 +498,9 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
 /** (0.70) A borrowed skill on D or F: what it is, where it came from, and what it does. */
 export function borrowedTooltip(world, slot) {
   const a = world.kit[slot];
-  const key = slot.toUpperCase();
+  const key = keyName(slotKey(slot)); // (1.35) G and H by default
   if (!a) {
-    return `<div class="tt-name">Borrowed skill (${key})</div><div>Beat the Quiet with another class and every class on your account may borrow a skill from each of its subclasses.</div><div class="tt-desc">Choose them in Talents, under Mastery.</div>`;
+    return `<div class="tt-name">Mastery (${key})</div><div>Beat the Quiet with another class and every class on your account may borrow a skill from each of its subclasses.</div><div class="tt-desc">Choose them in Talents, under Mastery.</div>`;
   }
   const from = SPECS[a.borrowed] ? SPECS[a.borrowed].name : a.borrowed;
   let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">Borrowed from the ${from}${a.passive ? ' &middot; passive' : ` &middot; ${world.abilityCooldown(slot).toFixed(1)} s cooldown`}${a.range ? ` &middot; ${a.range} m` : ''}</div>`;
@@ -509,6 +513,9 @@ export function borrowedTooltip(world, slot) {
     const o = OATH[world.player.spec] || OATH.none;
     html += `<div class="tt-desc">${o.text}</div>`;
   }
+  // (1.35) a mastery is not for pressing: say how this one works
+  if (masteryAutoKind(a)) html += `<div class="tt-desc">${world.player.masteryAuto && world.player.masteryAuto[slot] === false ? `Waiting: ${key} lets it cast itself again.` : `Casts itself at the nearest enemy in reach whenever it is ready. ${key} switches that off and on.`}</div>`;
+  else if (!a.passive && a.type !== 'bloodoath') html += `<div class="tt-desc">It moves you, so it is yours to cast: ${key}, at your cursor.</div>`;
   return html;
 }
 
@@ -593,7 +600,13 @@ export class Hud {
       this.slots[s].rank = -1;
     }
     for (const s of CLASS_SLOTS) add(s, 'class-skill', '', s === 'c' ? 'skyfall' : 'breakthrough', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : ''), grid); // (1.32) the class skills
-    for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : ''), grid); // (0.70)
+    // (1.35) the masteries stand apart from your own skills, in a box of their own with its name over it (Ko Ko: "make
+    // sure the mastery skills are separate from the normal skills")
+    const masteryBox = document.createElement('div');
+    masteryBox.id = 'mastery-box';
+    masteryBox.innerHTML = '<span class="mb-cap">Mastery</span>';
+    root.appendChild(masteryBox);
+    for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : ''), masteryBox); // (0.70)
     window.addEventListener('resize', () => this.sizeLimitBar());
     // (1.8) Dimension Step, the limit break: a gauge that fills by fighting
     const limitTip = () => {
@@ -781,6 +794,7 @@ export class Hud {
       slot.el.classList.toggle('passive', !!(def && def.passive));
       slot.el.classList.toggle('empowered', !!(def && def.type === 'bloodoath' && (p.oathOn || p.oathT > 0)));
       this.setCooldown(slot, def && !def.passive ? p.cd[s] || 0 : 0, def && !def.passive ? world.abilityCooldown(s) : 0);
+      slot.el.classList.toggle('auto', !!def && masteryAutoKind(def) && !(p.masteryAuto && p.masteryAuto[s] === false)); // (1.35) it casts itself
     }
     for (const s of CLASS_SLOTS) {
       // (1.32) the class skills: on the bar from level 1, locked, so the next skill is always in sight
@@ -788,6 +802,7 @@ export class Hud {
       const def = world.kit[s];
       slot.el.classList.toggle('hidden', !def || !!p.possess);
       if (!def) continue;
+      slot.el.classList.toggle('passive', !!def.passive);
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
       if (locked) slot.lock.textContent = 'Lv ' + def.unlock;
@@ -1500,7 +1515,7 @@ export class Hud {
           // (0.61) the Echo Ring's stones: say what they are and how to wake them
           const el = document.createElement('div');
           el.className = 'plabel way ring';
-          el.innerHTML = 'The Echo Ring <kbd>G</kbd>';
+          el.innerHTML = 'The Echo Ring <kbd>F</kbd>';
           this.worldUi.appendChild(el);
           this.portalLabels.push({ el, gate: ob });
         }
@@ -1569,7 +1584,7 @@ export class Hud {
     this.promptKey = key;
     const el = $('prompt');
     el.classList.toggle('hidden', !near);
-    if (near) el.innerHTML = `<kbd>G</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
+    if (near) el.innerHTML = `<kbd>F</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 
   /**

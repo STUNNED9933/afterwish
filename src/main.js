@@ -592,8 +592,10 @@ function start(hot = {}) {
     if (festivalOn(now, festForce)) items.push(`<li class="fest"><b>Frostlight Festival</b> until ${dateOf(FESTIVAL.end - 1)}. Lanterns drop out in the world: spend them at the stall (the Festival button) on a glow, a companion, a title and stickers.</li>`);
     items.push(`<li><b>This week's Nightmare hunts:</b> ${huntsFor(wk).map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)).join(', ')}. New ones ${dateOf(huntEnds(now))}.</li>`);
     items.push(`<li><b>Breach twists:</b> ${breachTwists(wk).map((t, i) => `${BREACH_TWISTS[t].name} (level ${TWIST_AT[i]}+)`).join(', ')}.</li>`);
-    items.push(`<li><b>New:</b> emotes and stickers, outfits (a man's or a woman's look for every class), companions and titles (all on X), Nightmare bosses, Unbound Breaches, and the Tearwoven set. The Journal's Collection tab lists them all.</li>`);
-    $('title-news').innerHTML = `<h3>Happening now</h3><ul>${items.join('')}</ul>`;
+    items.push(`<li><b>New:</b> every hero repainted and rebuilt, a two-row skill bar (Q W E R, A S, Z X C and T), three passives for every subclass, and masteries that cast themselves (G H).</li>`); // (1.35)
+    // (1.35) one line each on the page; the whole of it on hover or focus, over the page instead of pushing it down
+    const card = `<h3>Happening now</h3><ul>${items.join('')}</ul>`;
+    $('title-news').innerHTML = `<div class="tn-card">${card}</div><div class="tn-full">${card}</div>`;
   }
 
   /**
@@ -631,7 +633,7 @@ function start(hot = {}) {
     const has = !!save;
     const c = CLASSES[settings.cls];
     for (const b of $('class-picker').children) b.setAttribute('aria-pressed', b.dataset.cls === settings.cls ? 'true' : 'false');
-    $('class-desc').textContent = `${c.role}. ${c.blurb}`;
+    $('class-desc').textContent = c.blurb; // (1.35) its role is on its button now
     classArt(settings.cls); // (1.32)
     // (0.57.2) Signed in on the server world: online is the main way to play, offline a quiet option.
     let online = null, who = '';
@@ -4044,7 +4046,7 @@ function start(hot = {}) {
     const p = world.player;
     const may = world.borrowable ? world.borrowable() : [];
     if (!may.length) {
-      return `<p class="setting-desc">Beat the Quiet with another class (it is then Mastered) and this ${esc(CLASSES[world.cls].name)} may borrow a skill from each of its two subclasses, on <kbd>D</kbd> and <kbd>F</kbd>.</p>`;
+      return `<p class="setting-desc">Beat the Quiet with another class (it is then Mastered) and this ${esc(CLASSES[world.cls].name)} may borrow a skill from each of its two subclasses, as a mastery on <kbd>${esc(keyName(slotKey('d')))}</kbd> and <kbd>${esc(keyName(slotKey('f')))}</kbd>.</p>`;
     }
     const cards = may.map((spec) => {
       const k = BORROWED[world.cls][spec];
@@ -4053,7 +4055,7 @@ function start(hot = {}) {
       const oath = k.type === 'bloodoath' ? ` <i>${esc((OATH[p.spec] || OATH.none).text)}</i>` : '';
       return `<div class="b-card${on.length ? ' on' : ''}"><div class="b-top"><b>${esc(k.name)}</b><small>${esc(SPECS[spec].name)}${k.passive ? ' · passive' : ''}</small><span class="b-keys">${btns}</span></div><div class="b-desc">${esc(k.desc)}${oath}</div></div>`;
     }).join('');
-    return `<h3 class="b-h">Borrowed skills <small>D and F</small></h3>
+    return `<h3 class="b-h">Masteries <small>${esc(keyName(slotKey('d')))} and ${esc(keyName(slotKey('f')))}: they cast themselves</small></h3>
       <p class="setting-desc">Mastered: ${others.map(esc).join(', ')}. Choose any two (both from one class if you like). Changing one outside town puts it on a 5 s cooldown.</p>
       <div class="b-list">${cards}</div>`;
   }
@@ -5510,7 +5512,7 @@ function start(hot = {}) {
         ${row('T', 'Talents')}
         ${row('J', 'Journal')}
         ${row('B', 'Ex Voto (the bestiary)')}
-        ${row('G', 'Use whatever is nearby')}
+        ${row('F', 'Use whatever is nearby')}
         ${row('Esc | P', 'Menu and settings')}
         <div class="hp-head">With other people</div>
         ${row('Shift+X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
@@ -5965,7 +5967,8 @@ function start(hot = {}) {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.cls = id;
-    b.textContent = CLASSES[id].name;
+    // (1.35) each class by its face, its name and what it does
+    b.innerHTML = `<img src="portraits/class/${id}.webp" alt="" draggable="false"><span><b>${esc(CLASSES[id].name)}</b><i>${esc(CLASSES[id].role)}</i></span>`;
     b.addEventListener('click', () => {
       sfx.unlock && sfx.unlock();
       sfx.classPick(id); // (1.12.10) each class its own sound
@@ -5975,6 +5978,15 @@ function start(hot = {}) {
   }
 
   $('btn-explore').addEventListener('click', () => startExplore());
+  // (1.35) the controls, as a window on the title page: the button opens it; Esc, the cross or a click outside closes it
+  {
+    const box = $('title-controls');
+    const shut = () => box.classList.add('hidden');
+    $('btn-title-controls').addEventListener('click', () => box.classList.remove('hidden'));
+    $('btn-controls-close').addEventListener('click', shut);
+    box.addEventListener('mousedown', (e) => { if (e.target === box) shut(); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.classList.contains('hidden')) { shut(); e.stopPropagation(); e.preventDefault(); } }, true);
+  }
   // (1.5) the controls, in the pause menu too (a copy of the title screen's card)
   { const card = document.querySelector('.controls-card'); if (card) $('pause-controls').innerHTML = card.querySelector('.controls').outerHTML + (card.querySelector('.legend') ? card.querySelector('.legend').outerHTML : ''); }
   $('btn-title-weekly').addEventListener('click', () => {
@@ -6727,6 +6739,11 @@ function start(hot = {}) {
         sfx.oathOn(); // (0.72)
         hud.screenFlash(0.15);
         break;
+      case 'masteryAuto': { // (1.35) a mastery's key switches its self-casting off and on: say which
+        const md = world.kit[ev.slot];
+        if (md) hud.feedText(ev.on ? `${md.name} casts itself again when it is ready.` : `${md.name} waits: it no longer casts itself (press its key again to let it).`);
+        break;
+      }
       case 'deathMark':
         sfx.deathMark();
         break;
@@ -6843,7 +6860,7 @@ function start(hot = {}) {
         break;
       case 'mastered': {
         // (0.70.2) after the ending's own banner: what it means for the other classes
-        const text = `Your other classes may now borrow a skill from the ${ev.specs.join(' and the ')}, on D and F. Choose them in Talents, under Mastery.`;
+        const text = `Your other classes may now borrow a skill from the ${ev.specs.join(' and the ')}, as a mastery (${keyName(slotKey('d'))} and ${keyName(slotKey('f'))}). Choose them in Talents, under Mastery.`;
         hud.feedText(`The ${ev.name} is mastered`);
         setTimeout(() => hud.banner(`The ${ev.name} is mastered`, text), 6000);
         break;
@@ -7658,7 +7675,7 @@ function start(hot = {}) {
         sfx.pickup(3);
         hud.feedText(`A travelling merchant has set up on ${ev.map}, for 3 minutes.`);
         if (ev.immortal || ev.fragments) hud.banner('A travelling merchant', ev.immortal ? `He has an Immortal for sale${ev.fragments ? `, and ${ev.fragments} Immortal Fragments` : ''}. Follow the brown dot.` : `He has ${ev.fragments} Immortal Fragments for sale. Follow the brown dot.`);
-        hintOnce('merchant', 'A travelling merchant (the brown dot on the minimap): walk up and press G to see his wares. Mystery gear, Wishdust and set pieces, for gold or shards.', 9);
+        hintOnce('merchant', 'A travelling merchant (the brown dot on the minimap): walk up and press F to see his wares. Mystery gear, Wishdust and set pieces, for gold or shards.', 9);
         break;
       case 'merchantLeave':
         hud.feedText('The travelling merchant has moved on.');

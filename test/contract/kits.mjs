@@ -35,7 +35,8 @@ export function skillsOf(build) {
 
 export function trySkill(build, { slot, from }, { cast = true, dist, seed = 3, pre = [], preForm = [] } = {}) {
   const w = hero(build, seed, { preForm }), p = w.player;
-  if (from) { w.borrowable = () => [from]; w.command({ type: 'borrow', slot, spec: from }); w.step(TICK); p.cd[slot] = 0; }
+  // (1.35) a mastery casts itself in play; here the contract presses it, so what one cast does can be measured (test/book.test.mjs checks the self-casting)
+  if (from) { w.borrowable = () => [from]; w.command({ type: 'borrow', slot, spec: from }); p.masteryAuto = { d: false, f: false }; w.step(TICK); p.cd[slot] = 0; }
   const e = target(w, dist);
   const def = w.kit[slot];
   const out = { type: def ? def.type : null, name: def ? def.name : null, passive: !!(def && def.passive), unlocked: !!(def && (from || w.abilityUnlocked(slot))), promised: 0 };

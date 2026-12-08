@@ -67,10 +67,12 @@ import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX, WISHKIN } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
-import { BOOK } from './skillbook.js'; // (1.34) each subclass's own further skills
+import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
 const TAU = Math.PI * 2;
+/** (1.35) May this mastery cast itself? Not one that moves you, nor the Blood Oath (a switch of its own). */
+export const masteryAutoKind = (def) => !!def && !def.passive && def.type !== 'bloodoath' && def.type !== 'strike' && def.type !== 'blink' && !def.gap;
 const MAPS_START = 'town'; // exploration always begins, and you always wake up, in town
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 /** (1.9.1) the heroes standing (and alive) within rad of an event */
@@ -896,6 +898,8 @@ export class World {
     // Talents first, so an augment that sets the same thing higher wins for the run.
     const spec = SPECS[this.player.spec];
     if (spec && spec.perk) spec.perk.apply(m); // the subclass trait, from the moment it is chosen
+    // (1.35) and the passives of its book, each from its level
+    if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k]; if (d && this.player.level >= d.unlock) d.apply(m); }
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
     this.kit = Object.assign({}, base, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
@@ -1331,6 +1335,7 @@ export class World {
       else if (c.type === 'rankUp') this.rankUp(c.slot, c.n); // (0.91.1) n at once, for a held key
       else if (c.type === 'augment') this.takeAugment(c.id);
       else if (c.type === 'borrow') this.setBorrowed(c.slot, c.spec ?? null); // (0.70)
+      else if (c.type === 'masteryAuto' && BORROW_SLOTS.includes(c.slot)) { const pm = this.player; pm.masteryAuto = pm.masteryAuto || {}; pm.masteryAuto[c.slot] = pm.masteryAuto[c.slot] === false; this.emit('masteryAuto', { slot: c.slot, on: pm.masteryAuto[c.slot] !== false }); } // (1.35) a mastery casts itself, or not
       else if (c.type === 'reroll') this.rerollOffer();
       else if (c.type === 'nextWave') {
         if (this.wave.phase === 'intermission' && !this.offer) this.wave.timer = Math.min(this.wave.timer, 0.05);
@@ -1913,6 +1918,7 @@ export class World {
     // Weight of Iron (Bulwark, 0.43): armor counts toward ability damage
     if (this.mods.ironWeight > 0) s = Object.assign({}, s, { ad: s.ad + s.armor * this.ironWeightNow() });
     const def = this.kit[slot];
+    if (!def || typeof def.dmg !== 'function') return 0; // (1.35) a passive deals none of its own
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
     // (1.32) a class skill (Z, C) grows with the rank of the skill it follows (rankOf)
     const rank = def.borrowed ? p.ranks.q || 1 : def.rankOf ? p.ranks[def.rankOf] || 1 : p.ranks[slot] || 1;
@@ -1954,6 +1960,36 @@ export class World {
   }
 
   /** Damage every enemy in a cone in front of the hero (Cleave and its echo). */
+  /**
+   * (1.35) Masteries (the skills borrowed from other classes, on G and H) are not for pressing: Ko Ko, 9 December 2026,
+   * "Make mastery skills passives or toggle so they are not needed to be pressed often, let players focus on their
+   * class". One that is ready casts itself at the nearest enemy in its reach, unless its key switched that off. Two
+   * kinds are left to the hand: one that moves you (a blink or a lunge behind an enemy: never taken out of your
+   * hands), and the Blood Oath, which is a switch already.
+   */
+  masteryCast(p) {
+    if (!p || p.dead || p.possess || p.castLock > 0 || p.dash || p.leap || p.hold || (this.map && this.map.safe)) return;
+    for (const k of BORROW_SLOTS) {
+      const def = this.kit[k];
+      if (!def || def.passive || p.cd[k] > 0 || !masteryAutoKind(def) || (p.masteryAuto && p.masteryAuto[k] === false)) continue;
+      const reach = (def.range || def.radius || 8) * 0.9;
+      let best = null, bd = Infinity;
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn') continue;
+        const de = dist(e.x, e.z, p.x, p.z) - e.radius;
+        if (de <= reach && de < bd) { bd = de; best = e; }
+      }
+      if (!best) continue;
+      // It fires from you without taking your hands: no turn, no pause in your stride, no break in your combo. (The
+      // first version stopped a walking hero for 7 to 12 frames at every cast: measured, and not acceptable.)
+      const facing = p.facing, lock = p.castLock, last = p.lastSlot, n0 = this.events.length;
+      this.castAbility(k, best.x, best.z);
+      p.facing = facing; p.castLock = lock; p.lastSlot = last;
+      for (let i = n0; i < this.events.length; i++) if (this.events[i].type === 'cast' && this.events[i].slot === k) this.events[i].auto = true; // the body plays no cast of its own
+      return; // one a step
+    }
+  }
+
   /**
    * (1.34) One part of a shaped skill. part: { kind: 'line' | 'cone' | 'ring' | 'bolt', turn (radians from the aim),
    * from: 'aim' (the cursor's spot; else the hero), ahead / side (metres along and across the part's own line),
@@ -4350,6 +4386,7 @@ export class World {
       if (p.trail.length > 40) p.trail.shift();
     }
     for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt * cdRate * (p.afterT > 0 && SLOT4.has(k) ? 1.5 : 1));
+    this.masteryCast(p); // (1.35) a mastery that is ready casts itself at the nearest enemy in its reach
     if (p.fangT > 0) p.fangT -= dt;
     p.idleT = (p.idleT || 0) + dt; // reset by any input (applyCommands)
     // Lifesteal budget (0.32): it fills at LIFESTEAL_RATE of max health a second, holding one second's worth.
@@ -13598,6 +13635,7 @@ export class World {
       if (p.diceT > 0 && p.diceDmg > 0) dmg *= 1 + p.diceDmg; // (1.31) Loaded Dice: a five or a six
       if (im.masteryDmg > 0) dmg *= 1 + im.masteryDmg; // (1.31) the new subclasses' placeholder masteries
       if (im.masteryPct > 0) dmg *= 1 + im.masteryPct; // (1.33.2) and every mastery's own passive
+      if (im.bookPct > 0) dmg *= 1 + im.bookPct; // (1.35) the subclass's own passives
       if (im.jobBlood > 0 && p.bloodied) dmg *= 1 + im.jobBlood; // (1.24) Bloodsworn: Blood Moon
       // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
       const PT = this.mods.pot;

@@ -160,6 +160,47 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### One screen to open on, a full bar, and masteries that mind themselves (1.35)
+
+Ko Ko, 9 December 2026: "The game opening page has a scroll, which looks weird. the character portraits should also be
+the main focus of the page. Main page UI needs improvement. Mastery skill can be moved to be separate from the main
+skill (G, H). Make mastery skills passives or toggle so they are not needed to be pressed often, let players focus on
+their class"; then "need 3 more skills each sub-class (can be passives if hard to think of) to make the UI complete"
+and "make sure the mastery skills are separate from the normal skills".
+
+- **The opening page is one screen, with nothing to scroll.** The chosen class's portrait stands in the middle at the
+  full height of the window; on its left the name and the way in, on its right the choice: each class by its face,
+  name and role, then its three paths (hover one and the big portrait becomes it), then "Happening now" (one line
+  each; the whole of it on hover, over the page instead of pushing it down). The controls are a window now (the
+  **Controls** button; Esc, the cross or a click outside closes it). Measured at 1280x720, 1366x768, 1536x864,
+  1920x1080, 2560x1080 and 1280x620, signed in and out: the page never scrolls. A narrow window (under 1040 px wide)
+  or a very short one (under 520 px) falls back to the old stacked page, which may scroll.
+- **Three passives of its own for every subclass**, from levels 32, 52 and 72 (`PASSIVE_SLOTS`, `src/sim/skillbook.js`):
+  always on, nothing to press. They fill the bar: Q W E R and two passives above; A S, Z X C and the third below; T
+  beside them. Five kinds, each with one picture so a glance tells you what it is: harder hits (6%), a harder last
+  page (8%), critical damage (+20%), haste (+10), attack speed (+10%). Names are the subclass's own (the Samurai's
+  Stillness, Flowing Water, One Cut).
+- **Masteries stand apart, on G and H**, in a box of their own beside the bar with "Mastery" over it. D and F are free.
+  **F** now uses whatever is nearby (talk, trade, read): G was that key. (G still does it while no mastery is on it.)
+- **A mastery casts itself.** One that is ready goes off at the nearest enemy in its reach (`World.masteryCast`); its
+  key switches that off and on (an AUTO tag shows which; a line in the feed says so). It fires from you without
+  taking your hands: no turn, no pause, no break in your combo, and your hero plays no cast of their own. *Why that
+  matters:* the first version stopped a walking hero for 7 to 12 frames at every cast (measured); that is exactly the
+  kind of thing that makes combat feel worse, so it does not ship.
+- **Three masteries are still yours to cast**, because they move you (the Assassin's: Shadow Lunge, Shadow Shot,
+  Blink Strike). A hero is never thrown behind an enemy unasked. Their tooltip says so. *A choice for Ko Ko:* they
+  could become passives like most of the others (24 of the 36 masteries already are; 9 cast themselves; these 3 are by hand).
+- The Windrunner's blurb says "he" (he has been a man since 1.33).
+- Checked: `test/book.test.mjs` (every subclass has three skills and three passives with six different names; a
+  passive is nothing before its level and 6% after; a mastery casts itself at an enemy in reach, waits when switched
+  off, and one that moves you never does), the key tests, the kit contract (it presses the masteries itself, so what
+  one cast does is still measured), and the page measured in a real browser at six sizes.
+- *Honest notes.* The passives add power for every subclass alike (6% to 14% more damage by level 72, and crit damage, haste or
+  attack speed besides), and the enemies have not been re-fitted to it yet: the "subclass against no subclass"
+  bound in the tests went from 4x to 4.5x for that reason (the Samurai reads 4.3x). The passives are plain numbers:
+  ones with their own mechanics belong to the skill book's later pages. Their five painted icons are requested (25
+  credits); until they are in, they show the engine's line glyphs.
+
 ### The skill book, first pages: three more skills for every subclass (1.34)
 
 Ko Ko, 8 December 2026: "More variations of attacks will be good, with unique shapes and animations ... More skills

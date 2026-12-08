@@ -442,11 +442,6 @@ window.awPickArt();
     <h1>After<em>wish</em></h1>
     <p class="tagline">What falls here does not stay down.</p>
     <p class="lede">Whatever you cut down on the road above Haven gets back up. It always has. The people of Haven stopped asking why a long time ago, and the ones who know will not say. Parry at the flash, climb, and find out what keeps them walking. Alone, or with friends.</p>
-    <div class="class-pick">
-      <div class="setting-label">Class</div>
-      <div id="class-picker" class="segmented" role="group" aria-label="Class"></div>
-      <p id="class-desc" class="setting-desc"></p>
-    </div>
     <!-- (0.57.2) Signed in: online is the way to play; offline is there if you need it -->
     <div id="title-in" class="title-panel hidden">
       <p class="title-who"><i class="dot on"></i>Online · signed in as <b id="title-name">you</b> <button type="button" id="btn-title-out" class="link-btn title-out">Sign out</button></p>
@@ -469,10 +464,10 @@ window.awPickArt();
       </div>
       <p class="title-hint"><b>Online:</b> everyone meets in Haven, and your hero is kept safe on the server. <span class="tag-offline">Offline</span> saved in this browser only; clearing your browsing data deletes it.</p>
     </div>
-    <aside id="title-news" class="title-news" aria-label="Happening now"></aside>
     <div class="title-more">
       <button type="button" id="btn-mp" class="ghost">Private room</button>
       <button type="button" id="btn-title-weekly" class="ghost">The Weekly Echo</button>
+      <button type="button" id="btn-title-controls" class="ghost">Controls</button>
     </div>
     <p id="title-save" class="save-line"></p>
     <p id="title-restore" class="save-line restore-hint hidden"></p>
@@ -483,20 +478,34 @@ window.awPickArt();
     <p id="touch-note" class="save-line hidden">This prototype needs a mouse and keyboard.</p>
   </div>
   <!-- (1.32) who you could be: the chosen class, painted, and the three paths it can take at level 20 -->
+  <!-- (1.35) the portrait is the centre of the page; who to be is chosen beside it -->
   <aside id="class-art" class="class-art">
     <div class="class-art-frame"><img id="class-art-img" alt="" draggable="false"></div>
     <div class="class-art-cap"><b id="class-art-name"></b><span id="class-art-blurb"></span></div>
+  </aside>
+  <div class="title-pick">
+    <div class="class-pick">
+      <div class="setting-label">Choose your class</div>
+      <div id="class-picker" class="segmented" role="group" aria-label="Class"></div>
+      <p id="class-desc" class="setting-desc"></p>
+    </div>
     <div class="class-art-paths-h">Its paths, from level 20</div>
     <div id="class-art-paths" class="class-art-paths" role="group" aria-label="Subclasses"></div>
-  </aside>
-  <div class="controls-card">
+    <aside id="title-news" class="title-news" aria-label="Happening now" tabindex="0"></aside>
+  </div>
+  <!-- (1.35) the controls are a window now (the Controls button, Esc closes), so the page needs no scrolling -->
+  <div id="title-controls" class="controls-card hidden" role="dialog" aria-modal="true" aria-label="Controls">
+   <div class="cc-in">
+    <button type="button" id="btn-controls-close" class="cc-close" aria-label="Close">&times;</button>
     <h2>Controls</h2>
     <dl class="controls">
       <dt><kbd>Right-click</kbd></dt><dd>Move. Right-click an enemy to attack it.</dd>
       <dt><kbd>Shift</kbd> + <kbd>Click</kbd></dt><dd>Attack-move: attack the nearest enemy (to you or your cursor: set it in the pause menu), or walk there and attack the first one you meet.</dd>
       <dt><kbd>Space</kbd></dt><dd>Parry. Press it when an enemy flashes white.</dd>
       <dt><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd></dt><dd>Your quick skills, aimed at your cursor: the ones you press all the time. They unlock as you level (the last at 15).</dd>
-      <dt><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd></dt><dd>Your stronger skills, with longer cooldowns. <kbd>D</kbd> and <kbd>F</kbd> are borrowed skills, once another class has beaten the Quiet (choose them in Talents).</dd>
+      <dt><kbd>A</kbd> <kbd>S</kbd></dt><dd>Your stronger skills, with longer cooldowns.</dd>
+      <dt><kbd>G</kbd> <kbd>H</kbd></dt><dd>Masteries, once another class has beaten the Quiet (choose them in Talents). They cast themselves at the nearest enemy; the key switches that off and on.</dd>
+      <dt><kbd>F</kbd></dt><dd>Use whatever is nearby: talk, trade, read, touch a glimmer.</dd>
       <dt><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd></dt><dd>Your subclass's own further skills, from levels 26, 46 and 66.</dd>
       <dt><kbd>T</kbd></dt><dd>Your ultimate. Every skill's key can be changed in the pause menu.</dd>
       <dt><kbd>Alt</kbd> or <kbd>Shift</kbd> + a skill's key</dt><dd>Spend a skill point to rank that skill up.</dd>
@@ -505,12 +514,13 @@ window.awPickArt();
       <dt><kbd>Esc</kbd></dt><dd>Closes the pop-up on top (players, someone's gear, augment priority, a check); with none open, pauses: settings, save and quit.</dd>
       <dt><kbd>Tab</kbd></dt><dd>Gear and stats.</dd>
       <dt><kbd>Shift</kbd>+<kbd>X</kbd></dt><dd>Emotes and stickers; pick your companion and title. (<kbd>X</kbd> on its own pushes on to the next wave in the Echo Ring.)</dd>
-      <dt>Right-click</dt><dd>On a person or a glimmer (a floating sliver of starlight): walk over and talk, or see what it remembers. <kbd>G</kbd> does the same when you are next to one. Right-click outside a window to close it.</dd>
+      <dt>Right-click</dt><dd>On a person or a glimmer (a floating sliver of starlight): walk over and talk, or see what it remembers. <kbd>F</kbd> does the same when you are next to one. Right-click outside a window to close it.</dd>
     </dl>
     <div class="legend">
       <span><i class="swatch gold"></i>Pale gold attack: parry it</span>
       <span><i class="swatch red"></i>Red attack: get out of the way</span>
     </div>
+   </div>
   </div>
 </section>
 
@@ -763,7 +773,7 @@ window.awPickArt();
     <h2 id="talk-name"></h2></div></div>
     <p id="talk-line" class="story-text"></p>
     <div id="talk-quests"></div>
-    <p id="talk-keys" class="talk-keys hidden"><kbd>G</kbd> or <kbd>Enter</kbd> hands in a finished quest, or accepts the next one. Number keys pick a quest.</p>
+    <p id="talk-keys" class="talk-keys hidden"><kbd>F</kbd> or <kbd>Enter</kbd> hands in a finished quest, or accepts the next one. Number keys pick a quest.</p>
     <button type="button" id="btn-talk-close" class="ghost">Goodbye <kbd>Esc</kbd></button>
   </div>
 </section>

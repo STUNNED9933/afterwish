@@ -7,6 +7,7 @@ import { DEFAULT_SKILL_KEYS, keyToSlot } from './ui/skillkeys.js'; // (1.33) whi
 import { CLASS_SLOTS } from './sim/classskills.js';
 import { BOOK_SLOTS } from './sim/skillbook.js'; // (1.34) the subclass's book
 import { BORROW_SLOTS } from './sim/borrowed.js';
+import { masteryAutoKind } from './sim/world.js';
 
 const DEFAULT_KEYMAP = keyToSlot(DEFAULT_SKILL_KEYS);
 /** (0.70) Is there a borrowed skill to cast on D or F? (A passive has nothing to press.) */
@@ -423,7 +424,7 @@ export class Input {
     }
     // (1.33) Talents on L: T is the ultimate's key by default (T still opens them for whoever moves the skill off it)
     const skillHere = !typing && this.isPlaying() && !this.shoulderOn() && !!this.skillSlot(this.getWorld(), key);
-    if (!typing && !e.repeat && !skillHere && (key === 'j' || key === 't' || key === 'l' || key === 'g' || key === 'b')) {
+    if (!typing && !e.repeat && !skillHere && (key === 'j' || key === 't' || key === 'l' || key === 'f' || key === 'g' || key === 'b')) { // (1.35) F uses what is nearby (G does too, for whoever takes the mastery off it)
       if (key === 'j') this.actions.toggleJournal();
       else if (key === 'b') this.actions.toggleCasebook();
       else if (key === 't' || key === 'l') this.actions.toggleTalents();
@@ -465,6 +466,8 @@ export class Input {
       if (!e.repeat) world.command({ type: 'parry' });
     } else if (sk) {
       // (1.33) the key's skill, by the player's own keys (src/ui/skillkeys.js)
+      // (1.35) a mastery casts itself: its key switches that off and on (one that moves you is still cast by hand)
+      if (BORROW_SLOTS.includes(sk) && masteryAutoKind(world.kit && world.kit[sk])) { e.preventDefault(); if (!e.repeat) world.command({ type: 'masteryAuto', slot: sk }); return; }
       // (0.70) D and F are the borrowed skills (passives have nothing to press)
       e.preventDefault();
       if (e.repeat) return;
@@ -562,6 +565,7 @@ export class Input {
       e.preventDefault();
       if (e.repeat) return true;
       if ((slot === 'd' || slot === 'f') && !borrowedActive(world, slot)) return true;
+      if ((slot === 'd' || slot === 'f') && masteryAutoKind(world.kit && world.kit[slot])) { world.command({ type: 'masteryAuto', slot }); return true; } // (1.35) it casts itself: the key switches that
       if (this.held && this.held.slot === slot) return true;
       if (this.held && this.held.preview) this.release(true); // (0.99.4) the held one goes first
       if (this.previewOn(world, slot)) {

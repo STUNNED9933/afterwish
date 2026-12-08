@@ -1,11 +1,11 @@
 {
   "name": "afterwish",
-  "version": "1.34.0",
+  "version": "1.35.0",
   "description": "Afterwish: a 3D browser action RPG with parry combat, ten maps to level 100, a tragic story, and co-op by room code.",
   "scripts": {
     "build": "node scripts/sim-version.mjs && node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node test/sim.test.mjs && node test/save.test.mjs && node --no-warnings test/server.test.mjs && node test/shards.test.mjs && node test/casebook.test.mjs && node test/accounts.test.mjs && node test/items-ui.test.mjs && node test/lacuna.test.mjs && node test/skillkeys.test.mjs && node test/mastery.test.mjs && npm run check",
+    "test": "node test/sim.test.mjs && node test/save.test.mjs && node --no-warnings test/server.test.mjs && node test/shards.test.mjs && node test/casebook.test.mjs && node test/accounts.test.mjs && node test/items-ui.test.mjs && node test/lacuna.test.mjs && node test/skillkeys.test.mjs && node test/mastery.test.mjs && node test/book.test.mjs && npm run check",
     "check": "node test/contract/kits.test.mjs && node test/contract/soak.test.mjs && node test/contract/presentation.test.mjs && node test/contract/journey.test.mjs"
   },
   "devDependencies": {

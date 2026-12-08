@@ -973,7 +973,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       for (const t of SPECS[id].talents) save.talents[t.id] = t.max; // a level 75 hero with a level 100 tree: the most a tree can do
       const o = farm({ cls, map: 'spire', level: 75, minutes: 3, rarity: 2, parrySkill: 0.6, save });
       out.push(`${SPECS[id].name} ${o.kills}`);
-      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 4) ok = false; // (1.27: 4x: with tougher enemies a hero with no subclass kills fewer, so the ratio reads higher) // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass; 1.16: 3.3x, the Bulwark's 9 m Cleave clears packs)
+      if (o.kills < base.kills * 0.9 || o.kills > base.kills * 4.5) ok = false; /* (1.35: 4.5x: a subclass now carries three passives of its own, from levels 32, 52 and 72) */ // (1.27: 4x: with tougher enemies a hero with no subclass kills fewer, so the ratio reads higher) // (1.14.2: the talents are all damage now, and meant to be felt: up to 3x a hero with no subclass; 1.16: 3.3x, the Bulwark's 9 m Cleave clears packs)
     }
     check(`talents: ${cls} subclasses help without breaking the game (kills in 3 minutes)`, ok, out.join(', '));
   }
@@ -1646,7 +1646,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.events.length = 0; run(w, 1.01);
     const plain = hitsOn(w, e).filter((ev) => ev.dot).map((ev) => ev.amount);
     const per = 0.2 * (p.stats.ad * 0.15 + p.level * 1.5) * (1 + CONFIG.RANK_DAMAGE * (p.ranks.q - 1));
-    check('Everything Burns: 50 stacks burn for 50 x (3% spell power + 0.3 per level) a second, twice as hot when full', plain.length === 2 && Math.abs(plain[0] - per * 50 * 2 * 0.5 * POWER_OF(w)) <= 2, `${plain} vs ${Math.round(per * 50 * POWER_OF(w))}`);
+    check('Everything Burns: 50 stacks burn for 50 x (3% spell power + 0.3 per level) a second, twice as hot when full', plain.length === 2 && Math.abs(plain[0] - per * 50 * 2 * 0.5 * POWER_OF(w) * (1 + (w.mods.bookPct || 0))) <= 2 /* (1.35) and the subclass's own passives */, `${plain} vs ${Math.round(per * 50 * POWER_OF(w))}`);
     check('Roaring: a full burn does far more than its stacks alone (6 -> 50 stacks: over 8x)', plain[0] / few[0] > (50 / 6) * 1.7, `${few[0]} -> ${plain[0]}`);
     // Searing Chain leaps between enemies, burning ones first
     const n1 = dummy(w, 7, 1), n2 = dummy(w, 7, -1), n3 = dummy(w, 7, 2.5), far = dummy(w, 30);

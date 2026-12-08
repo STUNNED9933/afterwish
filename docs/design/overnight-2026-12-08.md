@@ -185,3 +185,19 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   path waypoint (the Mage's staff, the Corsair's cutlass graze); (f) eight walks flagged "may glide" by animcheck:
   unverified; (g) the "Unmasked" earned looks still show the 1.19 men; (h) levelling pace: unanswered; (i) the
   young Berserker/Bulwark/Samurai and the old teen forms in the archive: a band of young adventurers on the road?
+- 00:03 to 00:42, 9 Dec (Ko Ko, 00:03 and 00:04: the opening page scrolls and should centre on the portraits;
+  masteries apart on G and H, as passives or toggles; "need 3 more skills each sub-class (can be passives if hard to
+  think of) to make the UI complete"; "make sure the mastery skills are separate from the normal skills"). 1.35.0:
+  the title page is one grid (`#title`, the last block of `src/style.css`): left the way in, centre `#class-art` at
+  the window's full height, right `.title-pick` (class cards, paths, `#title-news` with `.tn-card`/`.tn-full`); the
+  controls are a window (`#title-controls`). Three passives a subclass (`PASSIVE_SLOTS` p1 p2 p3 at 32/52/72,
+  `m.bookPct`), the bar two rows of six, masteries in `#mastery-box` on G and H, F uses what is nearby,
+  `World.masteryCast` + the `masteryAuto` command (facing, castLock and lastSlot are put back after the cast, and the
+  cast event is marked `auto` so the body plays nothing). Checks: npm test exit 0, server test exit 0, skills bot 194
+  pressed 0 bad, menus bot 0 bad (timed out after seven minutes on its long tour, two old waystone warnings).
+  Icons for the five passive kinds requested (tools/art/icons.json: ic_passive_might/heart/keen/swift/flurry): install
+  like the others (256 px webp in assets/icons, ids into PAINTED in src/ui/hud.js, ASSETS.md row).
+- STILL OPEN now: everything in the list above from (a) to (i), and: (j) enemies re-fitted to the passives (with (b));
+  (k) passives with their own mechanics instead of plain numbers (the book's later pages); (l) the three masteries
+  that move you are still cast by hand (Ko Ko's choice: make them passives?); (m) the title portraits are 640x960:
+  at 1440p and above they are stretched, so re-export them larger from the originals on the tripo-models branch.

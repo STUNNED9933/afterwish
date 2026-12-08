@@ -165,3 +165,37 @@ export const BOOK = {
       desc: 'The lines close on a spot up to 13 m away: a ring 7 m out, then 4.5, then the middle, each harder than the last.' }),
   },
 };
+
+// ---- (1.35) Three passives of its own for every subclass, from levels 32, 52 and 72: always on, nothing to press.
+// Ko Ko, 9 December 2026: "need 3 more skills each sub-class (can be passives if hard to think of) to make the UI
+// complete". They sit on the bar's upper row beside Q W E R.
+export const PASSIVE_SLOTS = ['p1', 'p2', 'p3'];
+export const PASSIVE_LEVELS = { p1: 32, p2: 52, p3: 72 };
+const pc = (x) => Math.round(x * 100);
+const KIND = {
+  might: (x) => ({ icon: 'passive_might', apply: (m) => { m.bookPct = (m.bookPct || 0) + x; }, text: `Every hit you deal is ${pc(x)}% harder.` }),
+  keen: (x) => ({ icon: 'passive_keen', apply: (m) => { m.critMult += x; }, text: `Your critical hits deal a further ${pc(x)}% damage.` }),
+  swift: (n) => ({ icon: 'passive_swift', apply: (m) => { m.haste += n; }, text: `+${n} haste: every cooldown comes back sooner.` }),
+  flurry: (x) => ({ icon: 'passive_flurry', apply: (m) => { m.asMult *= 1 + x; }, text: `You attack ${pc(x)}% faster.` }),
+  heart: (x) => ({ icon: 'passive_heart', apply: (m) => { m.bookPct = (m.bookPct || 0) + x; }, text: `Every hit you deal is ${pc(x)}% harder.` }), // the last page's: might again, with its own picture
+};
+const PASSIVES = {
+  berserker: [['Red Mist', 'might', 0.06], ['Bloodlust', 'flurry', 0.1], ['No Mercy', 'heart', 0.08]],
+  bulwark: [['Oathkeeper', 'might', 0.06], ['Steady Hand', 'swift', 10], ["Dawn's Weight", 'keen', 0.2]],
+  samurai: [['Stillness', 'keen', 0.2], ['Flowing Water', 'swift', 10], ['One Cut', 'heart', 0.08]],
+  sharpshooter: [["Hunter's Eye", 'keen', 0.2], ['Measured Breath', 'swift', 10], ["Dragon's Blood", 'heart', 0.08]],
+  windrunner: [['Fleet Fingers', 'flurry', 0.1], ['Tailwind', 'swift', 10], ['Gale Heart', 'heart', 0.08]],
+  grovekeeper: [['Deep Roots', 'might', 0.06], ['Green Patience', 'swift', 10], ['Old Growth', 'keen', 0.2]],
+  assassin: [['Keen Edge', 'keen', 0.2], ['Quick Hands', 'flurry', 0.1], ['Coup de Grace', 'heart', 0.08]],
+  shadowdancer: [['Twin Shadows', 'might', 0.06], ['Light Feet', 'swift', 10], ['Moonlit Edge', 'keen', 0.2]],
+  corsair: [['Sea Legs', 'swift', 10], ['Loaded Barrels', 'might', 0.06], ["Gambler's Nerve", 'keen', 0.2]],
+  pyromancer: [['Kindling', 'might', 0.06], ['Fever', 'swift', 10], ['Phoenix Heart', 'heart', 0.08]],
+  frostbinder: [['Cold Focus', 'keen', 0.2], ['Rime', 'swift', 10], ["Winter's Heart", 'heart', 0.08]],
+  leymage: [['Attunement', 'swift', 10], ['Clear Sight', 'keen', 0.2], ['Ley Heart', 'heart', 0.08]],
+};
+for (const [spec, list] of Object.entries(PASSIVES)) {
+  list.forEach(([name, kind, x], i) => {
+    const slot = PASSIVE_SLOTS[i], k = KIND[kind](x);
+    BOOK[spec][slot] = { name, passive: true, book: true, bookPassive: true, unlock: PASSIVE_LEVELS[slot], cd: 0, icon: k.icon, apply: k.apply, desc: `${k.text} A passive of your subclass: always on, nothing to press.` };
+  });
+}

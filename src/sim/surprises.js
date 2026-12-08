@@ -164,6 +164,14 @@ export const FRAGMENTS = { craft: 250, craftLevel: 70, storied: 2, remnant: 4, t
 export const ELITE_SPOILS = { weights: [0, 0, 0, 55, 37, 8, 0], fragment: 0.25, dust: [1, 2], chest: 0.03 };
 // Remnant Sigils (0.33): call a Remnant at its boss's altar, no waiting.
 export const SIGIL = { storied: 0.1, event: 0.5, altar: 4 };
+/**
+ * (1.32) Wishstruck: the long shot. Any enemy near your level (no more than `near` below you) may leave ONE piece far
+ * above what should fall there: an Ancient, or from level `immortalFrom` an Immortal, at your level. About one kill in
+ * 1,500, one elite in 100, one boss in 12 (`pity`: never more than this many kills between two). Everyone on the
+ * server hears of it. The anvil has its own small luck: one upgrade in `anvil` lands twice for the price of one.
+ * Chance only ever gives: nothing is staked, nothing is lost, and nothing here can be bought.
+ */
+export const WISHSTRUCK = { kill: 1 / 1500, elite: 1 / 100, boss: 1 / 12, pity: 5000, near: 10, immortalFrom: 70, anvil: 0.08 };
 // The Wilds (0.33): a big open map for world tier II and up, busier than the rest.
 export const WILDS = { events: 45, eventChance: 0.25, thiefIn: 0.6, thiefAgain: 0.35, merchant: 0.4, storied: 2, elite: 0.03 };
 

@@ -661,7 +661,7 @@ export function itemName(item) {
   // An Immortal weapon is named for its class (an old Stormcaller dagger is Nightfang now).
   const name = item.effect && item.cls ? effectFor(item.effect, item.cls).itemName : item.name;
   const stars = item.stars ? ' ' + '★'.repeat(item.stars) : '';
-  return (item.plus ? `${name} +${item.plus}` : name) + stars;
+  return (item.struck ? '✦ ' : '') + (item.plus ? `${name} +${item.plus}` : name) + stars; // (1.32) ✦: a Wishstruck piece
 }
 
 const SCRAP_BY_RARITY = [1, 2, 4, 7, 12, 20, 35, 0];

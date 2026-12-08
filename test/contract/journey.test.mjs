@@ -67,6 +67,30 @@ for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
   ok(!!t, 'Under the Sand on tier I: the trail leads to the Waygate');
 }
 
+// 4b. (1.32) Wishstruck, the long shot: it falls when its turn comes, far above what falls there; never in a trial,
+// never from what the hero has outgrown; and the anvil's luck never goes past the top.
+{
+  const { WISHSTRUCK } = await import('../../src/sim/surprises.js');
+  const kill = (w, level) => { const p = w.player; const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level }); w.hitEnemy(e, e.hp * 10, {}); const ev = w.events.slice(); w.events.length = 0; return ev; };
+  const w = new World({ seed: 9, mode: 'explore', cls: 'archer' });
+  const p = w.player; p.level = 12; w.recalcStats(); w.loadMap('fen', 'greenwood'); w.events.length = 0;
+  p.struckDry = WISHSTRUCK.pity - 1;
+  const ev = kill(w, 12), st = ev.find((x) => x.type === 'wishstruck'), drop = w.loot.find((l) => l.item && l.item.struck);
+  ok(!!st && !!drop && drop.item.rarity === 5 && drop.item.ilvl === 12 && p.struck === 1 && p.struckDry === 0, `Wishstruck: at its turn an Ancient of the hero's level falls (${st ? st.name : 'nothing'}, rarity ${drop && drop.item.rarity})`);
+  p.struckDry = WISHSTRUCK.pity - 1;
+  ok(!kill(w, 1).some((x) => x.type === 'wishstruck') && p.struckDry === WISHSTRUCK.pity - 1, 'Wishstruck: not from an enemy far below the hero');
+  let seen = 0, n = 0; for (let i = 0; i < 6000; i++) { n++; if (kill(w, 12).some((x) => x.type === 'wishstruck')) seen++; w.loot.length = 0; }
+  ok(seen >= 1 && seen <= 14, `Wishstruck: about one kill in ${Math.round(1 / WISHSTRUCK.kill)} (${seen} in ${n})`);
+  const late = new World({ seed: 9, mode: 'explore', cls: 'mage', save: lateSave('mage') });
+  late.loadMap('sanctum', 'maw'); late.events.length = 0; late.player.struckDry = WISHSTRUCK.pity - 1;
+  kill(late, 99);
+  ok(late.loot.some((l) => l.item && l.item.struck && l.item.rarity === 6), 'Wishstruck: from level 70 the piece is an Immortal');
+  const s = lateSave('warrior'); for (const k in s.equipped) s.equipped[k].plus = 0;
+  const a = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: s }); a.player.quests.anvil = { s: 'done', n: 1 }; a.player.gold = a.player.scrap = 1e12;
+  let lucky = 0, ups = 0; for (let i = 0; i < 400; i++) { for (const slot of Object.keys(a.player.equipped)) { a.command({ type: 'upgrade', slot }); } a.step(TICK); for (const x of a.events) if (x.type === 'upgrade') { ups++; if (x.lucky) lucky++; } a.events.length = 0; }
+  ok(Object.values(a.player.equipped).every((it) => it.plus === 10) && lucky >= 1 && lucky <= ups / 4, `The anvil's luck: some upgrades land twice (${lucky} of ${ups}), none past +10`);
+}
+
 // 5. The road itself, as a player who follows the trail.
 const long = process.env.SOAK === 'long';
 const runs = [];

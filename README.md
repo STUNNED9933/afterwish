@@ -179,6 +179,19 @@ measurements and what is still to come.
   30 Eternals (`SHARE_POWER` and `ETERNAL_POWER` in `src/sim/balance.js`; the correction grows in with haste). The
   Sharpshooter, the weakest on that bench, keeps what the change gave her (about +48%).
 
+- **Wishstruck: the long shot.** Any enemy within ten levels of you may leave one piece far above what should fall
+  there: an Ancient, or from level 70 an Immortal, at your own level. About one kill in 1,500, one elite in 100, one
+  boss in 12, and never more than 5,000 kills between two. It falls with an Immortal's beam, a banner and a sound of
+  its own, is marked ✦ for good, and on the server everyone hears who found it. Two titles: Wishstruck (one found),
+  Star-Favoured (five). *Why: big jumps should come from luck, not from a meter that fills. Chance here only gives:
+  nothing is staked, nothing is lost, nothing is bought.* (`WISHSTRUCK` in `src/sim/surprises.js`.)
+- **The anvil's luck.** About one upgrade in twelve at Bram's lands twice for the price of one ("Lucky strike!").
+- **The recommended power for quest bosses is worked out again.** The table the tracker uses had gone stale:
+  Captain Aldric asked for 6,600 Combat Power where the game's own tool (`node test/boss-cp.mjs --write`) says 8,600.
+  Fragile heroes following the tracker walked in at level 37 and lost again and again (a Shadowdancer bot: 32 tries);
+  with the right number the trail waits a few levels and the same bot wins on its second or third. Run the tool after
+  any change to damage.
+
 ### Following the trail (1.31.5)
 
 A new check plays the game the way the tracker tells a new player to: a hero from level 1 who only ever follows the

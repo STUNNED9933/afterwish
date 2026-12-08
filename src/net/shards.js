@@ -812,6 +812,10 @@ export class ServerWorld {
             // (0.73.1) an Eternal piece: told to the whole server
             this.announceAll(`${pl.name} has ${ev.forged ? 'forged' : 'found'} ${ev.name}, an Eternal piece!`, h.pid);
           }
+          if (ev.type === 'wishstruck' && ev.hero === h.pid && !pl.alone) {
+            // (1.32) the long shot: told to the whole server
+            this.announceAll(`${pl.name} is Wishstruck: ${ev.name} fell from ${ev.from || 'an enemy'}!`, h.pid);
+          }
           if (ev.type === 'nightmareEssence' && ev.hero === h.pid && pl.accountId && this.accounts && this.accounts.nmRecord) {
             // (1.9.35) the Nightmare board, from the server's own fight
             if (this.accounts.nmRecord(pl.accountId, ev.cls || h.cls, ev.n, ev.name)) {

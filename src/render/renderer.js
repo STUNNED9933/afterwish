@@ -5014,7 +5014,7 @@ export class Renderer {
         group.add(gem, beam, ring);
         this.scene.add(group);
         v = { group, gem, ring };
-        if (l.item.rarity >= 6 && !l.item.set) this.lootRelic(v, l.item.rarity >= 7); // (0.95) Immortal (and Eternal): a look of their own
+        if ((l.item.rarity >= 6 || l.item.struck) && !l.item.set) this.lootRelic(v, l.item.rarity >= 7); // (0.95) Immortal (and Eternal): a look of their own; (1.32) and a Wishstruck piece, whatever it is
         this.lootViews.set(l.id, v);
       }
       v.group.position.set(l.x, 0, l.z);

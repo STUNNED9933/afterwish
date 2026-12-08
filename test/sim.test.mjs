@@ -9345,7 +9345,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.pl
     check('Quest trail (1.26.2): short of the Combat Power a boss asks, no trail to it, and the tracker says so', heroCp(bare) < BOSS_CP.warden[0] && guideTarget(bare, 'warden') === null && new RegExp(`Recommended Combat Power ${BOSS_CP.warden[0].toLocaleString()}`).test(notReadyWhy(bare, 'warden') || ''), `${heroCp(bare)}: ${notReadyWhy(bare, 'warden')}`);
     const young = mk(geared('warrior', 32, 3));
     check('...nor too many levels below it', guideTarget(young, 'warden') === null && /Recommended level 40/.test(notReadyWhy(young, 'warden') || ''));
-    const ready = mk(geared('warrior', 40, 2));
+    const ready = mk(geared('warrior', 40, 3)); // (1.32) Epic: the table was worked out again, and asks 8,600 of level 40
     check('...and with them, the trail', heroCp(ready) >= BOSS_CP.warden[0] && (guideTarget(ready, 'warden') || {}).gate === 'keep' && notReadyWhy(ready, 'warden') === null);
     ready.player.quests.warden.s = 'ready';
     check('...and a boss already beaten is only handed in, whatever the power', !!guideTarget(ready, 'warden'));

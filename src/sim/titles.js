@@ -13,6 +13,8 @@ const DREAD = STICKERS.filter((s) => s.boss && !s.late).map((s) => s.boss);
 const best = (p) => (p.breach && p.breach.best) || 0;
 
 export const TITLES = [
+  { id: 'wishstruck', name: 'Wishstruck', how: 'Find a Wishstruck piece (the long shot on any kill near your level)', ok: (p) => (p.struck || 0) >= 1 }, // (1.32)
+  { id: 'starfavoured', name: 'Star-Favoured', how: 'Find five Wishstruck pieces', ok: (p) => (p.struck || 0) >= 5 }, // (1.32)
   { id: 'sleepless', name: 'Sleepless', how: 'Beat any boss on Nightmare', ok: (p) => nmBeaten(p) >= 1 },
   { id: 'sealer', name: 'Tear-Sealer', how: 'Seal a level 5 Breach', ok: (p) => best(p) >= 5 },
   { id: 'chatty', name: 'Chatterbox', how: 'Use 100 emotes or stickers', ok: (p) => (p.emotesUsed || 0) >= 100 },

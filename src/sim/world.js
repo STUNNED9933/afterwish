@@ -31,7 +31,7 @@ import { POT_LINES, POT_GRADES, POT_MAX, canPotential, rollPotential, potentialT
 import { nightmareRank } from '../ui/nmrank.js'; // (1.16.20) pure numbers: the rank shown on a map's title on Nightmare
 // Deadeye's pierces (0.51): damage for the 1st to 4th enemy on the line, and what each pierce adds.
 const DEADEYE_PIERCE = { mult: [1, 0.7, 0.5, 0.35], mark: 0.2, markTime: 5, pin: 1.5, splinter: 0.35, splinterR: 3 };
-import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS } from './surprises.js';
+import { EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, MERCHANT, GLASS, BOUNTY, FRAGMENTS, SIGIL, WILDS, ELITE_SPOILS, WISHSTRUCK } from './surprises.js';
 import { GLOWS, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
 import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS } from './maps.js';
@@ -721,6 +721,7 @@ export class World {
       skillShards: rv.skillShards, // (1.28) towards the next skill point (CONFIG.SKILL_SHARDS make one)
       cacheTokens: Math.max(0, Math.floor(Number(save?.cacheTokens) || 0)), // (1.28) Iron Caches on the house
       cachePity: Object.assign({}, save?.cachePity), // (1.28) openings since the last piece of each cache's floor
+      struck: Math.max(0, Math.floor(Number(save?.struck) || 0)), struckDry: Math.max(0, Math.floor(Number(save?.struckDry) || 0)), // (1.32) Wishstruck finds, and kills since the last
       beyondShards: rv.beyondShards, // ...and the next Beyond point
       beyond: Math.max(0, Math.min(CONFIG.BEYOND.max, Math.floor(Number(save?.beyond) || 0))), // (1.8) levels past 100, earned in Lacuna
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
@@ -1135,6 +1136,7 @@ export class World {
       skillShards: p.skillShards || 0,
       cacheTokens: p.cacheTokens || 0,
       cachePity: p.cachePity || {},
+      struck: p.struck || 0, struckDry: p.struckDry || 0,
       beyondShards: p.beyondShards || 0,
       rankV: 2, // (1.28) five ranks a skill
       beyond: p.beyond || 0, // (1.8)
@@ -6296,6 +6298,33 @@ export class World {
       this.loot.push(drop);
       this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
     }
+    this.wishstruck(e, fall);
+  }
+
+  /**
+   * (1.32) Wishstruck (surprises.js): the long shot on every kill near your level. Its luck is its own (a small
+   * generator kept on the world), so the game's shared dice roll exactly as they did before it existed.
+   */
+  wishstruck(e, fall = 1) {
+    const p = this.player, def = e.def;
+    if (this.trial || this.mode !== 'explore' || !def || def.summon || def.dummy || e.ally || e.summoner != null || p.possess) return;
+    if ((e.level || 1) < p.level - WISHSTRUCK.near) return; // not from what you have long outgrown
+    p.struckDry = (p.struckDry || 0) + 1;
+    this.luck = (Math.imul((this.luck ?? (this.seed >>> 0) ^ 0x9e3779b9) >>> 0, 1664525) + 1013904223) >>> 0;
+    const roll = this.luck / 4294967296;
+    const chance = def.boss ? WISHSTRUCK.boss * Math.min(1, fall) : e.elite || e.rare ? WISHSTRUCK.elite : WISHSTRUCK.kill;
+    if (!(roll < chance) && p.struckDry < WISHSTRUCK.pity) return;
+    p.struckDry = 0;
+    p.struck = (p.struck || 0) + 1;
+    const rarity = p.level >= WISHSTRUCK.immortalFrom ? IMMORTAL : 5;
+    const pick = () => (this.luck = (Math.imul(this.luck, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const item = rollItem(pick, Math.min(CONFIG.MAX_LEVEL, Math.max(1, p.level)), { weights: RARITY_ONLY(rarity), cls: this.cls });
+    item.struck = true;
+    const c = this.clampToArena(e.x + 1.2, e.z - 1.2, 1);
+    const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
+    this.loot.push(drop);
+    this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity, struck: true });
+    this.emit('wishstruck', { hero: this.cur.pid, name: item.name, rarity: item.rarity, n: p.struck, x: c.x, z: c.z, from: def.name });
   }
 
   /** A boss beaten out in the world: keys, tickets, a pile of gold, and (in dropLoot) a pile of gear. */
@@ -12446,8 +12475,12 @@ export class World {
     p.scrap -= cost.scrap;
     p.gold -= cost.gold;
     item.plus = (item.plus || 0) + 1;
+    // (1.32) the anvil's luck: now and then the blow lands twice, for the price of one (never past the top)
+    this.luck = (Math.imul((this.luck ?? (this.seed >>> 0) ^ 0x9e3779b9) >>> 0, 1664525) + 1013904223) >>> 0;
+    const lucky = this.luck / 4294967296 < WISHSTRUCK.anvil && item.plus < MAX_PLUS;
+    if (lucky) item.plus++;
     this.recalcStats();
-    this.emit('upgrade', { item });
+    this.emit('upgrade', { item, lucky });
     this.questEvent('upgrade', item); // (1.28) The Anvil
   }
 

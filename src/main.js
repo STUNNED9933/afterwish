@@ -8177,6 +8177,14 @@ function start(hot = {}) {
         hud.setGearBadge(Inventory.upgradeCount(world));
         if (ev.upgrade && !ev.equipped) hintOnce('gear', 'You picked up an upgrade. Press TAB to open your gear.', 7);
         break;
+      case 'wishstruck':
+        // (1.32) the long shot came in: say so the way it deserves
+        if (ev.ally) break;
+        sfx.eternal();
+        hud.screenFlash(0.3);
+        hud.banner('Wishstruck!', `${ev.from || 'It'} left ${ev.name} behind: ${RARITIES[ev.rarity] ? RARITIES[ev.rarity].name : 'a rare'} gear, far above what falls here. Take it before you go.`);
+        hud.feedText(`✦ Wishstruck: ${ev.name}`);
+        break;
       case 'eternalDrop':
         // (0.71) the tier above Immortal
         sfx.eternal(); // (0.72)
@@ -8264,6 +8272,7 @@ function start(hot = {}) {
       }
       case 'upgrade':
         sfx.upgrade();
+        if (ev.lucky) { sfx.levelUp(); gearToast(`Lucky strike! ${itemName(ev.item)} went up twice for the price of one`, RARITIES[ev.item.rarity] && RARITIES[ev.item.rarity].color); } // (1.32)
         if (mode === 'talk') renderTalk(); // (0.75) Bram's anvil
         break;
       case 'cacheOpened':

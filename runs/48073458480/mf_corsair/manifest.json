@@ -1,0 +1,94 @@
+{
+  "id": "mf_corsair",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-08T13:44:53.656Z",
+  "creditsBefore": 350,
+  "steps": {
+    "views": {
+      "task": "1a0be8ef-60c4-464d-b713-3182137a7873",
+      "result": {
+        "task_id": "1a0be8ef-60c4-464d-b713-3182137a7873",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/mf_corsair/0-views/tripo-out/tools-models-concepts-tpose-form-1a0be8ef",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/mf_corsair/0-views/tripo-out/tools-models-concepts-tpose-form-1a0be8ef/preview.png"
+      }
+    },
+    "model": {
+      "task": "759a65bf-a099-480f-bbf7-b63b61173503",
+      "result": {
+        "task_id": "759a65bf-a099-480f-bbf7-b63b61173503",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/mf_corsair/1-model/tripo-out/1a0be8ef-60c4-464d-b713-3182137a-759a65bf",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mf_corsair/1-model/tripo-out/1a0be8ef-60c4-464d-b713-3182137a-759a65bf/model.glb",
+        "preview": "out/models/mf_corsair/1-model/tripo-out/1a0be8ef-60c4-464d-b713-3182137a-759a65bf/preview.png"
+      }
+    },
+    "check": {
+      "task": "fba145fb-4e91-4d61-883e-7c93e55ebe14",
+      "result": {
+        "task_id": "fba145fb-4e91-4d61-883e-7c93e55ebe14",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/mf_corsair/2-check/tripo-out/rig-check-fba145fb",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "873e9371-8676-4990-afd3-ee36b687acf4",
+      "rigType": "biped",
+      "result": {
+        "task_id": "873e9371-8676-4990-afd3-ee36b687acf4",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/mf_corsair/3-rig/tripo-out/rig-873e9371",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mf_corsair/3-rig/tripo-out/rig-873e9371/model.glb",
+        "preview": "out/models/mf_corsair/3-rig/tripo-out/rig-873e9371/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 125,
+  "creditsUsed": 225,
+  "finished": "2026-12-08T13:47:35.872Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-tpose-form-1a0be8ef/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-1a0be8ef/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-1a0be8ef/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-1a0be8ef/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-1a0be8ef/preview.png",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-1a0be8ef/task.json",
+    "1-model/tripo-out/1a0be8ef-60c4-464d-b713-3182137a-759a65bf/model.glb",
+    "1-model/tripo-out/1a0be8ef-60c4-464d-b713-3182137a-759a65bf/preview.png",
+    "1-model/tripo-out/1a0be8ef-60c4-464d-b713-3182137a-759a65bf/rendered_image.webp",
+    "1-model/tripo-out/1a0be8ef-60c4-464d-b713-3182137a-759a65bf/task.json",
+    "2-check/tripo-out/rig-check-fba145fb/task.json",
+    "3-rig/tripo-out/rig-873e9371/model.glb",
+    "3-rig/tripo-out/rig-873e9371/preview.png",
+    "3-rig/tripo-out/rig-873e9371/rendered_image.webp",
+    "3-rig/tripo-out/rig-873e9371/task.json",
+    "manifest.json"
+  ]
+}

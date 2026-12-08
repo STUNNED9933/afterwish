@@ -1605,6 +1605,30 @@ function start(hot = {}) {
     const here = $('travel-here');
     here.innerHTML = '';
     const stones = travelStone != null ? world.map.waystones || [] : [];
+    // (1.33.1) The trail brought you to this stone or gate: say where it goes on from here, and offer it in one click.
+    // (Ko Ko, 8 December 2026: "The dotted line guides do not help after bringing the players to the waystone, where
+    // new players might not know which map to teleport to.")
+    {
+      let dest = null, why = '';
+      for (const q of hud.trailQuests || []) {
+        const t = guideTarget(world, q);
+        if (t && (t.gate || t.stone)) { dest = t.gate || t.stone; why = QUESTS[q] ? QUESTS[q].name : ''; break; }
+        if (t) break; // (its trail ends on this map: nothing to travel for)
+      }
+      if (!dest && !(hud.trailQuests || []).some((q) => QUESTS[q] && QUESTS[q].cat === 'main')) {
+        const next = QUEST_IDS.find((q) => QUESTS[q].cat === 'main' && !QUESTS[q].repeat && world.questOpen(q) && NPCS[QUESTS[q].giver] && world.npcHere(QUESTS[q].giver));
+        const t = next ? guideTo(world, [{ map: NPCS[QUESTS[next].giver].map || 'town', npc: QUESTS[next].giver }]) : null;
+        if (t && (t.gate || t.stone)) { dest = t.gate || t.stone; why = QUESTS[next].name; }
+      }
+      if (dest && MAPS[dest] && dest !== world.map.id) {
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'travel-guide';
+        go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>Your quest leads to ${esc(MAPS[dest].name)}</b><small>${why ? esc(why) + ' · ' : ''}click to travel there now</small></span>`;
+        go.addEventListener('click', () => { setMode('play'); applyNow({ type: 'travel', to: dest }); });
+        here.appendChild(go);
+      }
+    }
     $('travel-eyebrow').textContent = travelStone != null ? 'Waystone' : waygateName(world.map.id);
     $('travel-desc').textContent = travelStone != null
       ? (world.party || (net && net.role === 'client') ? 'Jump to another waystone on this map (just you), or take the whole party to another map.' : 'Jump to another waystone on this map, or travel to another map.')
@@ -3008,6 +3032,17 @@ function start(hot = {}) {
     renderer.setTrail(t2 ? guidePath(world, t2) : null, t2 ? colOf(id2) : null, 1);
     if (!t) return renderer.setTrail(null);
     renderer.setTrail(guidePath(world, t), colOf(id));
+    // (1.33.1) and the stone or gate the trail ends on says where it goes on: "Waystone · your quest: travel to Haven"
+    {
+      const dn = t && (t.stone || t.gate) && MAPS[t.stone || t.gate] ? MAPS[t.stone || t.gate].name : null;
+      for (const el of document.querySelectorAll('.plabel.way')) {
+        if (!el.dataset.base) el.dataset.base = el.textContent;
+        const mine = dn && (el.classList.contains('stone') ? !!t.stone : !!t.gate);
+        const want = mine ? `${el.dataset.base} · your quest: travel to ${dn}` : el.dataset.base;
+        if (el.textContent !== want) el.textContent = want;
+        el.classList.toggle('quest', !!mine);
+      }
+    }
   }
   // (1.29) the level the next main quest waited on has come
   hud.onMainOpen = (id) => {

@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Standing straight, blades where they belong, and the way on from a waystone (1.33.1)
+
+Ko Ko, 8 December 2026: "the swords are resting incorrectly when walking. The sheath for rogue is incorrect ... Check
+that every walk and run animation looks natural ... No inefficiencies like hunching while running ... The dotted line
+guides do not help after bringing the players to the waystone."
+
+- **The waystone says where to go.** When the trail ends on a waystone or the Waygate, its label reads "Waystone ·
+  your quest: travel to Haven", and the travel window opens with one gold button on top: "Your quest leads to
+  Haven · click to travel there now". *(Nobody lost; checked in a browser: the label, the button, and the click.)*
+- **Upright.** Walking, every hero leaned back from the hips; running, they bent far over (the gaits were copied from
+  other bodies). Each frame the lean of the upper body, hips to neck, is measured and turned at the waist to a
+  walker's (a few degrees forward) or a runner's (about eleven): for every hero model, old and new, at once
+  (`runLean`, `walkLean` in `src/render/rigged.js`). Looked at for all sixteen, walking and running, from the side.
+- **The sword lies along the back** when it is put away (it stood out behind like a tail), for the Warrior and his
+  three paths and their forms.
+- **A rogue's blades are crossed at the small of the back**, hilts out to each side, in their sheaths. At the hips
+  they either sat inside the grown thighs or hung out in the air. The Corsair's long cutlass rides a little higher.
+- The body checker passes on every hero model with these (`tools/bodycheck`); three momentary grazes while a weapon
+  is being put away are written down with their reasons.
+- *Not yet right, and next:* the Rogue line's walk lifts the knee too high and its run is a low crouch (they are
+  their own clips, made for the old ninja); they should walk and run as the Archer does.
+
 ### Skills under your fingers (1.33)
 
 Ko Ko, 8 December 2026: "the skills are not right, just 2 smaller skills with inconvenient key binds. Lower cooldown

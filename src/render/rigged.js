@@ -57,6 +57,8 @@ export const genderOf = (spec) => (spec && (spec.gender === 'f' || spec.female) 
 /** What a model does standing a while: its own, or its class's and gender's. */
 export const fidgetsOf = (spec) => (spec && spec.fidgets) || ((spec && IDLE_SETS[genderOf(spec)][spec.anim]) || []);
 
+/** (1.33.1) Two blades crossed at the small of the back, hilts out to each side: y, how high on the waist; dy, how far the blades dip. */
+const backCross = (y = 0, dy = -0.16) => ({ main: { bone: 'Waist', at: [-0.2, y, 0.19], dir: [-0.05, dy, -0.98] }, off: { bone: 'Waist', at: [-0.2, y - 0.05, -0.19], dir: [-0.05, dy, 0.98] }, sheath: true, time: 0.55 });
 export const RIGGED = {
   hero_warrior: {
     url: 'models/warrior_p.glb', // (1.33) a grown man, built from his portrait (the youth of 1.0 is in the archive)
@@ -77,7 +79,7 @@ export const RIGGED = {
     // (1.23) walking, the sword goes across his back, its hilt over his right shoulder (as the Archer slings her bow): no
     // scabbard, and the hand reaches up and back over the shoulder for it, never across the body (at: where the grip
     // sits, metres from the bone in the bind pose, model space +X forward +Y up +Z his right; dir: the blade)
-    stow: { main: { bone: 'Spine02', at: [-0.24, 0.16, 0.13], dir: [-0.32, -0.8, -0.5], flat: [-1, 0, 0], reach: { bone: 'R_Upperarm', at: [-0.12, 0.24, 0.04] } }, time: 0.75 },
+    stow: { main: { bone: 'Spine02', at: [-0.2, 0.2, 0.13], dir: [-0.04, -0.86, -0.5], flat: [-1, 0, 0], reach: { bone: 'R_Upperarm', at: [-0.12, 0.24, 0.04] } }, time: 0.75 },
     // (1.19.2) a calm, planted idle (UAL Idle_Loop, CC0, retargeted): Tripo's own swayed the legs under a still torso.
     // Standing a while, now and then a little something (fidgets: clip, seconds, weapon put away while it plays)
     idle: 'idl_Idle_Loop',
@@ -169,7 +171,7 @@ export const RIGGED = {
     weaponScale: 0.82,
     walkCarry: { main: [-0.61, -0.61, 0.51], off: [-0.61, -0.61, -0.51], w: 0.7 }, // (0.96.2) walking, both daggers held reversed along the forearms, clear of the body
     // (0.97) walking, both daggers go into sheaths on his belt, one on each hip, hilts up
-    stow: { main: { bone: 'Pelvis', at: [-0.05, -0.02, 0.31], dir: [-0.28, -0.94, 0.15], hang: true, slide: 0.16 }, off: { bone: 'Pelvis', at: [-0.05, -0.02, -0.31], dir: [-0.28, -0.94, -0.15], hang: true, slide: 0.16 }, sheath: true, time: 0.55 }, // (1.33) further out at the hips: the grown bodies are wider there (0.22 put the blades in the thigh; tools/bodycheck)
+    stow: { main: { bone: 'Waist', at: [-0.2, 0.0, 0.19], dir: [-0.05, -0.16, -0.98] }, off: { bone: 'Waist', at: [-0.2, -0.05, -0.19], dir: [-0.05, -0.16, 0.98] }, sheath: true, time: 0.55 }, // (1.33.1) crossed at the small of the back, hilts out to each side: at the hips they either sat in the grown thighs or hung out in the air (Ko Ko: "the sheath for rogue is incorrect")
     idle: 'idl_Idle_Loop', // (1.19.2)
     anim: 'rogue', gender: 'm', // (1.20.1)
     run: 'rog_run',
@@ -248,8 +250,8 @@ export const RIGGED = {
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
   get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage_p.glb', gender: 'f', weaponLook: 'leystaff' }; },
-  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', gender: 'f' }; },
-  get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair_p.glb', gender: 'f', weaponLook: 'cutlass', stow: { ...RIGGED.hero_rogue.stow, main: { ...RIGGED.hero_rogue.stow.main, at: [-0.05, -0.02, 0.42] }, off: { ...RIGGED.hero_rogue.stow.off, at: [-0.05, -0.02, -0.42] } } }; }, // (1.33) her long coat: the blades hang outside it
+  get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', gender: 'f', runLean: 0.34, stow: backCross(0.1, -0.05) }; },
+  get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair_p.glb', gender: 'f', weaponLook: 'cutlass', stow: backCross(0.1, -0.05) }; }, // (1.33.1) the cutlass is long: carried higher and flatter
   get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_p.glb', height: 1.9, weaponLook: 'kunai', gender: 'f' }; },
   get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
   get hero_spec_shadowdancer_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai', gender: 'm' }; },
@@ -1093,6 +1095,8 @@ export function instantiate(tpl) {
   // (1.13.8) the bones the code-posed emotes move
   const byName = (n) => root.getObjectByName(n) || null;
   const thighL = byName('L_Thigh'), thighR = byName('R_Thigh'), footLb = byName('L_Foot'), footRb = byName('R_Foot'); // (1.19.4) the stride
+  const waistB = byName('Waist'), trunkTop = byName('NeckTwist01') || byName('Head'); // (1.33.1) the trunk, for standing straight
+  const upV = new THREE.Vector3(), upF = new THREE.Vector3();
   const stA = new THREE.Vector3(), stB = new THREE.Vector3(), stRight = new THREE.Vector3(), stMid = new THREE.Vector3(), stF = new THREE.Vector3(), stT = new THREE.Vector3();
   const lh = byName('L_Hand'), rh = byName('R_Hand');
   const handL = lh ? { hand: lh, palm: gripAt(lh) } : null, handR = rh ? { hand: rh, palm: gripAt(rh) } : null;
@@ -1458,6 +1462,30 @@ export function instantiate(tpl) {
               turnBone(thigh, from, to, w);
               root.updateMatrixWorld(true);
             }
+          }
+        }
+      }
+      // (1.33.1) Upright. The copied gaits put the trunk where another body's balance was: walking, the heroes leaned
+      // back from the hips; running, they bent far over (Ko Ko: "no inefficiencies like hunching while running").
+      // Each frame the trunk's lean (waist to neck, against the way the body faces) is measured and turned at the waist
+      // to a walker's or a runner's: a few degrees forward at a walk, a sprinter's lean at a run.
+      {
+        const gw2 = (a) => (a && (a.isRunning() || a === current) ? a.getEffectiveWeight() : 0);
+        const wr = gw2(actions.run), ww = gw2(actions.walk), w2 = Math.min(1, wr + ww);
+        if (w2 > 0.01 && waistB && trunkTop && thighL && thighR && spec.upright !== false) {
+          root.updateMatrixWorld(true);
+          thighL.getWorldPosition(stA); thighR.getWorldPosition(stB);
+          stRight.subVectors(stB, stA); stRight.y = 0;
+          stMid.addVectors(stA, stB).multiplyScalar(0.5); // between the hip joints
+          trunkTop.getWorldPosition(stT);
+          upV.subVectors(stT, stMid); // the whole upper body, hips to neck (a pelvis tipped back counts)
+          if (stRight.lengthSq() > 1e-8 && upV.lengthSq() > 1e-8) {
+            stRight.normalize();
+            upF.set(stRight.z, 0, -stRight.x); // the way the body faces (up × right)
+            const lean = Math.atan2(upV.dot(upF), upV.y); // forward is positive
+            const want = (wr * (spec.runLean ?? 0.2) + ww * (spec.walkLean ?? 0.05)) / Math.max(1e-6, wr + ww);
+            const turn = Math.max(-0.7, Math.min(0.7, (want - lean) * w2));
+            if (Math.abs(turn) > 0.004) { bendBone(waistB, stRight, -turn); root.updateMatrixWorld(true); }
           }
         }
       }

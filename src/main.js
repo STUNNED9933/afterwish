@@ -6862,7 +6862,7 @@ function start(hot = {}) {
         else if (ev.k === 'mark') sfx.ping();
         else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab');
         else if (ev.k === 'gift') sfx.potion();
-        else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
+        else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
         break;
       case 'masteryAuto': { // (1.35) a mastery's key switches its self-casting off and on: say which
         const md = world.kit[ev.slot];

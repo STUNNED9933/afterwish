@@ -283,6 +283,36 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       lane(hx, hz, dir, S.len, S.width, 0xa8f0e0);
       for (let i = 1; i <= 4; i++) arrow(hx + cos * S.len * i / 4.4, hz + sin * S.len * i / 4.4, dir, 0.8, 0.8, 0xa8f0e0);
       break;
+    case 'gyre':
+      ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xa8f0e0); disc(ax, az, S.radius, 0.1, 0xa8f0e0);
+      for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2; arrow(ax + Math.cos(t) * S.radius * 0.7, az + Math.sin(t) * S.radius * 0.7, t - Math.PI / 2, 0.7, 0.8, 0xa8f0e0); } // round and round: it turns shots back
+      for (const e of foes) if (Math.hypot(e.x - ax, e.z - az) <= S.radius + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
+      break;
+    case 'totem':
+      ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0x8fe39a); disc(ax, az, S.radius, 0.1, 0x8fe39a); ring(ax, az, 0.5, 1, 0xffffff);
+      for (const h of world.heroes || []) { const q = h.player; if (q && !q.dead && Math.hypot(q.x - ax, q.z - az) <= S.radius) ring(q === p ? hx : q.x, q === p ? hz : q.z, 1.0, 1, 0xd6ffd8); } // whom it would mend
+      for (const e of foes) if (Math.hypot(e.x - ax, e.z - az) <= S.radius + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 0.9, 0xffffff);
+      break;
+    case 'mine':
+      band(hx + cos * S.first, hz + sin * S.first, dir, (S.n - 1) * S.gap, 0.07, 0.7, 0xffb070); // the fuse from one to the next
+      for (let i = 0; i < S.n; i++) { const d = S.first + i * S.gap, x = hx + cos * d, z = hz + sin * d; ring(x, z, S.trigger, 0.95, 0xffb070); disc(x, z, S.trigger, 0.2, 0xff8a2a); ring(x, z, S.burst, 0.35, 0xffb070); }
+      break;
+    case 'tether': {
+      ring(hx, hz, range, 0.3);
+      let A = null, best = S.seek;
+      for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) > range + (e.radius || 0.6)) continue; const d = Math.hypot(e.x - ax, e.z - az) - (e.radius || 0.6); if (d < best) { best = d; A = e; } }
+      if (!A) { ring(ax, az, S.seek, 0.5, 0xc9a8ff); break; }
+      let B = null; best = S.reach;
+      for (const e of foes) { if (e === A) continue; const d = Math.hypot(e.x - A.x, e.z - A.z) - (e.radius || 0.6); if (d < best) { best = d; B = e; } }
+      ring(A.x, A.z, (A.radius || 0.6) + 0.35, 1, 0xffffff);
+      if (B) {
+        const fixed = (e) => e.def && (e.def.boss || e.def.heavy || e.def.dummy), mx = fixed(A) ? A.x : fixed(B) ? B.x : (A.x + B.x) / 2, mz = fixed(A) ? A.z : fixed(B) ? B.z : (A.z + B.z) / 2;
+        ring(B.x, B.z, (B.radius || 0.6) + 0.35, 1, 0xffffff); band(A.x, A.z, Math.atan2(B.z - A.z, B.x - A.x), Math.hypot(B.x - A.x, B.z - A.z), 0.1, 0.95, 0xc9a8ff);
+        ring(mx, mz, S.burst, 0.9, 0xc9a8ff); disc(mx, mz, S.burst, 0.14, 0xc9a8ff); // where they meet
+        for (const e of [A, B]) if (!fixed(e)) arrow((e.x + mx) / 2, (e.z + mz) / 2, Math.atan2(mz - e.z, mx - e.x), 0.7, 0.9, 0xc9a8ff);
+      } else ring(A.x, A.z, S.reach, 0.3, 0xc9a8ff); // nobody near enough to bind it to
+      break;
+    }
     case 'carry': {
       const c = world.clampToArena ? world.clampToArena(hx + cos * range, hz + sin * range, (p.radius || 0.5) + 1.6) : { x: hx + cos * range, z: hz + sin * range };
       const L = Math.hypot(c.x - hx, c.z - hz), wall = Math.hypot(hx + cos * range - c.x, hz + sin * range - c.z) > 0.5;

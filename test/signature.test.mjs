@@ -21,7 +21,7 @@ function setup(spec, spots) {
 {
   let n = 0;
   for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok(SIG[B[k].sig] && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
-  ok(n === 20, 'twenty signature skills so far, and every subclass has one', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
+  ok(n === 24 && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'twenty-four signature skills: every subclass has two, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
   ok(mid[0] === 5 && mid[1] === 2.5 && curveAt(c, 1)[0] === 10, 'a curve bows through its middle');
@@ -189,6 +189,43 @@ function setup(spec, spots) {
   w.hitEnemy(foes[2], 100, { source: 'basic', basic: true }); const c0 = took(foes[2]); run(1.5);
   ok(took(foes[2]) > c0 && took(foes[0]) - a < (took(foes[2]) - c0), '...strike another enemy and it flies to that one');
   run(3.5); ok(!w.projectiles.some((q) => q.kind === 'sig'), '...and is gone after 6 seconds');
+}
+{ // Windrunner, Turning Wind: enemy shots that enter are sent back; enemies in it are cut and slowed
+  const { w, p, foes, run, cast, took } = setup('windrunner', [[10, 0], [10, -9]]);
+  run(0.05); cast('b3', 10, 0); run(0.4);
+  const shot = { id: w.nextId++, owner: 'enemy', kind: null, x: p.x + 10, z: p.z + 3, px: p.x + 10, pz: p.z + 3, vx: 0, vz: -8, radius: 0.3, dmg: 5, life: 5, dead: false, parryable: false, reflected: false };
+  w.projectiles.push(shot); run(0.5);
+  ok(shot.reflected && shot.owner === 'player' && shot.vz > 0, 'Turning Wind: an enemy shot that enters it is turned back');
+  run(4); ok(took(foes[0]) > 0 && took(foes[1]) === 0 && foes[0].slowT >= 0 && !w.projectiles.some((q) => q.sig === 'gyre'), '...enemies in it are cut (not those outside), and it blows itself out after 4.5 seconds');
+}
+{ // Grovekeeper, Heartwood: mends heroes near it, lashes enemies, roots each once
+  const { w, p, foes, run, cast, took } = setup('grovekeeper', [[4, 0], [4, 12]]);
+  run(0.05); p.hp = Math.round(p.stats.maxHp * 0.5); const hp0 = p.hp; cast('b1', 3, 0); const evs = run(1.0);
+  ok(p.hp > hp0 && took(foes[0]) > 0 && took(foes[1]) === 0 && foes[0].state === 'stunned' && evs.some((e) => e.type === 'sig' && e.sig === 'totem' && e.k === 'pulse' && e.healed > 0), 'Heartwood: it mends the hero beside it, lashes the enemy near it and roots it', `${hp0} -> ${Math.round(p.hp)}`);
+  const one = p.hp; run(3); const stunnedAgain = foes[0].state === 'stunned';
+  ok(p.hp > one && !stunnedAgain, '...every second while it stands; the roots hold each enemy only once');
+  p.x += 20; p.px = p.x; const ev3 = run(1.5); ok(ev3.filter((e) => e.type === 'sig' && e.k === 'pulse').every((e) => e.healed === 0), '...and not a hero who has walked away from it');
+  run(3); ok(!w.projectiles.some((q) => q.sig === 'totem'), '...gone after 8 seconds');
+}
+{ // Pyromancer, Cinder Chain: stepping on one sets it off, and each lights the next
+  const { w, foes, run, cast, took } = setup('pyromancer', [[20, 0], [9, -12], [9, 12]]);
+  run(0.05); cast('b1', 10, 0); run(1); /* (nobody on the row yet) */
+  ok(w.projectiles.filter((q) => q.sig === 'mine').length === 4 && took(foes[0]) === 0, 'Cinder Chain: four cinders wait in a row');
+  foes[1].z = foes[1].pz = foes[1].z + 12.5; const evs = run(1);
+  const bursts = evs.filter((e) => e.type === 'sig' && e.sig === 'mine' && e.k === 'burst').length;
+  ok(bursts === 4 && took(foes[1]) > 0 && took(foes[2]) === 0 && !w.projectiles.some((q) => q.sig === 'mine'), '...an enemy steps on one: it goes off and lights the rest, one after another', `${bursts} bursts`);
+  const L = setup('pyromancer', [[30, 0]]); L.run(0.05); L.cast('b1', 10, 0); const ev2 = L.run(SIG.mine.lasts + 0.6);
+  ok(ev2.filter((e) => e.type === 'sig' && e.sig === 'mine' && e.k === 'burst').length === 4, '...left alone, they go off by themselves after 8 seconds');
+}
+{ // Ley Mage, Ley Tether: two enemies pulled into each other; one alone is held; a boss is not moved
+  const { foes, run, cast, took } = setup('leymage', [[8, -3], [8, 3], [8, 14]]);
+  run(0.05); cast('b2', 8, -3); const evs = run(0.8);
+  const gap = Math.hypot(foes[0].x - foes[1].x, foes[0].z - foes[1].z);
+  ok(gap < 2 && took(foes[0]) > 0 && took(foes[1]) > 0 && took(foes[2]) === 0 && foes[0].state === 'stunned' && evs.some((e) => e.type === 'sig' && e.sig === 'tether' && e.k === 'meet'), 'Ley Tether: the two are struck, pulled into each other and held; the ground bursts where they meet', `${gap.toFixed(1)} m apart`);
+  const A = setup('leymage', [[8, 0]]); A.run(0.05); const x0 = A.foes[0].x; A.cast('b2', 8, 0); A.run(0.3);
+  ok(A.took(A.foes[0]) > 0 && A.foes[0].state === 'stunned' && Math.abs(A.foes[0].x - x0) < 0.01, '...one alone is struck and held where it stands');
+  const B = setup('leymage', [[8, -3], [8, 3]]); B.foes[0].def = Object.assign({}, B.foes[0].def, { boss: true }); B.run(0.05); const bx = B.foes[0].x, bz = B.foes[0].z; B.cast('b2', 8, -3); B.run(0.8);
+  ok(Math.abs(B.foes[0].x - bx) < 0.01 && Math.abs(B.foes[0].z - bz) < 0.01 && Math.hypot(B.foes[1].x - bx, B.foes[1].z - bz) < 2.6, '...a boss is not moved: the other is pulled to it');
 }
 console.log(`signature: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

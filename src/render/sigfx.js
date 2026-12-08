@@ -3,7 +3,7 @@
 // discs and arrows, so the indicator says what the skill will do and not only how far it reaches.
 import * as THREE from 'three';
 
-export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a };
+export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a, gyre: 0xa8f0e0, totem: 0x8fe39a, mine: 0xff8a2a, tether: 0xc9a8ff };
 const lerp = (a, b, k) => a + (b - a) * k;
 
 function geo(R, key, make) {
@@ -76,6 +76,28 @@ export function sigShotView(R, pr) {
     const rope = new THREE.Mesh(geo(R, 'rope', () => new THREE.PlaneGeometry(1, 0.09).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xd8c9a0, 0.95, false));
     m.add(head); m.add(rope);
     m.userData.head = head; m.userData.rope = rope;
+  } else if (fx === 'gyre') {
+    // a turning wind: a ring on the ground and three arcs sweeping round inside it (unit size: scaled to its radius)
+    m = new THREE.Mesh(geo(R, 'gyrering', () => new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2)), mat(R, 0xa8f0e0, 0.75));
+    m.add(new THREE.Mesh(geo(R, 'gyredisc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), mat(R, 0xa8f0e0, 0.08)));
+    const spin = new THREE.Group();
+    for (let i = 0; i < 3; i++) for (const r of [0.45, 0.78]) { const a = new THREE.Mesh(geo(R, 'gyrearc' + r, () => new THREE.RingGeometry(r - 0.025, r + 0.025, 40, 1, 0, 1.25).rotateX(-Math.PI / 2)), mat(R, 0xe8fffa, 0.8)); a.rotation.y = (i * Math.PI * 2) / 3 + r * 2; a.position.y = 0.02; spin.add(a); }
+    m.add(spin); m.userData.spin = spin;
+  } else if (fx === 'sapling') {
+    // a young tree with a ring of light round it, as wide as it reaches
+    m = new THREE.Mesh(geo(R, 'saptrunk', () => new THREE.CylinderGeometry(0.09, 0.14, 1.3, 6).translate(0, 0.65, 0)), mat(R, 0x6a4a2a, 1, false));
+    for (const [y, r, c] of [[1.3, 0.62, 0x4fae5a], [1.75, 0.46, 0x6fd07a], [2.1, 0.28, 0xa8f0a0]]) { const l = new THREE.Mesh(geo(R, 'sapleaf', () => new THREE.IcosahedronGeometry(1, 1)), mat(R, c, 0.95, false)); l.position.y = y; l.scale.setScalar(r); m.add(l); }
+    const ring = new THREE.Mesh(geo(R, 'sapring', () => new THREE.RingGeometry(0.97, 1, 64).rotateX(-Math.PI / 2)), mat(R, 0x8fe39a, 0.7));
+    ring.position.y = 0.06; ring.scale.setScalar(pr.radius || 6);
+    const glow = new THREE.Mesh(geo(R, 'gyredisc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), mat(R, 0x8fe39a, 0.07));
+    glow.position.y = 0.05; glow.scale.setScalar(pr.radius || 6);
+    m.add(ring); m.add(glow);
+  } else if (fx === 'ember') {
+    // a cinder waiting on the ground: a hot coal and the ring it watches
+    m = new THREE.Mesh(geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)), mat(R, 0xffb04a, 1));
+    const ring = new THREE.Mesh(geo(R, 'coalring', () => new THREE.RingGeometry(0.9, 1, 32).rotateX(-Math.PI / 2)), mat(R, 0xff7a2a, 0.75));
+    ring.scale.setScalar(pr.radius || 1.4); ring.position.y = -0.2;
+    m.add(ring);
   } else if (fx === 'wyrm') {
     // a small golden wyrm flying a tight circle: a ring on the ground under it, and its body a curl with a head
     m = new THREE.Mesh(geo(R, 'wyrmring', () => new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2)), mat(R, 0xffd25a, 0.55));
@@ -139,6 +161,19 @@ export function sigShotStep(R, pr, m, alpha, S) {
     const o = ownerPos(R, pr.pid), rope = m.userData.rope;
     rope.rotation.y = -Math.atan2(o.z - z, o.x - x);
     rope.scale.x = Math.max(0.1, Math.hypot(o.x - x, o.z - z));
+  } else if (fx === 'gyre') {
+    m.position.set(pr.x, 0.09, pr.z);
+    m.scale.setScalar(pr.radius || 5);
+    m.userData.spin.rotation.y -= 0.09;
+    if (Math.random() < 0.6) { const t = Math.random() * Math.PI * 2, r = (pr.radius || 5) * (0.3 + Math.random() * 0.7); R.burst(pr.x + Math.cos(t) * r, 0.5, pr.z + Math.sin(t) * r, { count: 1, color: 0xd8fff6, speed: 3, up: 1.2, gravity: 0, life: 0.4, size: 1 }); }
+  } else if (fx === 'sapling') {
+    m.position.set(pr.x, 0, pr.z);
+    m.rotation.y += 0.004;
+    if (Math.random() < 0.15) R.burst(pr.x + (Math.random() - 0.5), 2, pr.z + (Math.random() - 0.5), { count: 1, color: 0xa8f0a0, speed: 0.4, up: -0.6, gravity: 0, life: 0.9, size: 1 });
+  } else if (fx === 'ember') {
+    m.position.set(pr.x, 0.28, pr.z);
+    m.scale.setScalar(0.85 + 0.2 * Math.sin(R.time * 9 + pr.id));
+    if (Math.random() < 0.2) R.burst(pr.x, 0.4, pr.z, { count: 1, color: 0xffd36a, speed: 0.6, up: 1.8, gravity: -1, life: 0.5, size: 1 });
   } else if (fx === 'wyrm') {
     m.position.set(x, 0.1, z);
     m.scale.setScalar(pr.radius || 3);
@@ -267,6 +302,22 @@ export function sigEvent(R, ev, S) {
     case 'skyfall':
       if (k === 'mark') { circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.delay, opacity: 0.9 }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.1, color: c, from: ev.eye, to: ev.eye, dur: ev.delay, opacity: 0.55 }); circ(ev.tx, ev.tz, ev.radius * 1.8, ev.eye, { dur: ev.delay, color: 0xffffff, opacity: 0.9 }); puff(ev.x, ev.z, 6, { speed: 1, up: 14, gravity: 0, life: 0.5 }); }
       else if (k === 'land') { R.flash(rect, { x: ev.x, z: ev.z, y: 0.1, dir: 0, color: 0xfff6d0, sx: 0.25, sz: 0.25, dur: 0.2, opacity: 1 }); circ(ev.x, ev.z, ev.eye, ev.radius, { dur: 0.35 }); circ(ev.x, ev.z, 0.2, ev.eye * 1.6, { color: 0xffffff, dur: 0.25 }); puff(ev.x, ev.z, 30, { speed: 7, up: 6 }); for (let i = 0; i < 6; i++) puff(ev.x, ev.z, 2, { y: 1 + i * 1.4, speed: 0.4, up: 0, gravity: 0, life: 0.25, color: 0xfff6d0 }); }
+      break;
+    case 'gyre':
+      if (k === 'cast') { circ(ev.tx, ev.tz, 0.5, ev.radius, { dur: 0.35 }); puff(ev.tx, ev.tz, 14, { speed: 5, up: 1.5, gravity: 0, color: 0xd8fff6 }); }
+      break;
+    case 'totem':
+      if (k === 'cast') { circ(ev.tx, ev.tz, 0.4, ev.radius, { dur: 0.45 }); puff(ev.tx, ev.tz, 16, { y: 0.3, speed: 3, up: 5, color: 0x8fe39a }); }
+      else if (k === 'pulse') { circ(ev.x, ev.z, 0.6, ev.radius, { dur: 0.6, opacity: 0.7 }); if (ev.healed > 0) puff(ev.x, ev.z, 8, { y: 1.6, speed: 1.2, up: 3, gravity: -1, life: 0.7, color: 0xd6ffd8 }); }
+      break;
+    case 'mine':
+      if (k === 'cast') band(ev.x, ev.z, ev.dir, ev.len, 0.14, { color: 0xffb070, dur: 0.3 });
+      else if (k === 'burst') { circ(ev.x, ev.z, 0.3, ev.radius, { dur: 0.3 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xff5a1a, from: ev.radius * 0.4, to: ev.radius, dur: 0.35, opacity: 0.6 }); puff(ev.x, ev.z, 20, { speed: 7, up: 6 }); puff(ev.x, ev.z, 8, { color: 0xffe9a0, speed: 3, up: 8 }); }
+      break;
+    case 'tether':
+      if (k === 'cast') { circ(ev.tx, ev.tz, 1.6, 0.6, { dur: 0.3 }); if (ev.pair) { const d = Math.atan2(ev.bz - ev.tz, ev.bx - ev.tx), L = Math.hypot(ev.bx - ev.tx, ev.bz - ev.tz); band(ev.tx, ev.tz, d, L, 0.22, { y: 1.0, color: 0xffffff, dur: 0.35, opacity: 1 }); band(ev.tx, ev.tz, d, L, 0.7, { y: 0.14, color: 0x9a6aff, dur: 0.4, opacity: 0.5 }); circ(ev.bx, ev.bz, 1.6, 0.6, { dur: 0.3 }); } else { circ(ev.tx, ev.tz, 0.4, 1.8, { dur: 0.4, color: 0xffffff }); puff(ev.tx, ev.tz, 10, { y: 0.3, speed: 2, up: 4 }); } band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.1, { y: 1.2, color: 0xc9a8ff, dur: 0.25 }); }
+      else if (k === 'meet') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35, color: 0xffffff }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x7a4ae0, from: ev.radius * 0.5, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, 28, { speed: 7, up: 7 }); R.shake = Math.max(R.shake || 0, 0.18); }
+      else if (k === 'miss') puff(ev.tx, ev.tz, 6, { y: 0.4, speed: 2, up: 2 });
       break;
     case 'carry':
       if (k === 'cast') { band(ev.x, ev.z, ev.dir, ev.len, S.carry.width * 2, { opacity: 0.3, dur: 0.35 }); band(ev.x, ev.z, ev.dir, ev.len, 0.3, { y: 0.9, color: 0xffd0b0, dur: 0.3 }); }

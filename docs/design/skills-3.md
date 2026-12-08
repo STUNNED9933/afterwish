@@ -112,12 +112,12 @@ Judgement: agreed on both, and they solve the same problem (many buttons, few wo
 6. Recorded music everywhere (1.37: done), a clicked path stays up on the opening page (1.36.3: done).
 7. "Please complete the rest of the not built yet list, on top of making every skill much better and unique."
 
-## Where the signature skills stand (after 1.39)
+## Where the signature skills stand (after 1.40)
 
-Twenty, of the ninety-six the plan needs (eight for each subclass: two on A and S, and three choices of two).
+Twenty-four, of the ninety-six the plan needs (eight for each subclass: two on A and S, and three choices of two).
 Kinds in `SIG` (sim/signature.js): crescent, returning, xmark, phantom, kick, lifegift, leywalk, bounce, wheel,
-sheathe, lane, skyfall, brand, plough, hook, chain, carry, gather, anchor, hound. Every subclass has at least one;
-eight have two. Still with one: the Windrunner, the Grovekeeper, the Pyromancer, the Ley Mage.
+sheathe, lane, skyfall, brand, plough, hook, chain, carry, gather, anchor, hound, gyre, totem, mine, tether. Every
+subclass has two (so A and S can be filled for all twelve); each still has one shape skill left in its book.
 
 Kinds not yet made (ideas, each to be given to the subclass it suits, never two alike on one bar): a clone that
 repeats your next skill; a swap of places with an enemy or a mark; a truly held dive (hold to stay under, release to

@@ -160,6 +160,26 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every subclass has two signature skills (1.40)
+
+Four more mechanics, for the four subclasses that had one. Twenty-four now, and no bar has two of a kind (checked).
+
+- **Turning Wind** (Windrunner, in place of Eye of the Storm): a wind 5 m round on a spot up to 13 m away, for
+  4.5 seconds. Every enemy shot that enters it is turned back on whoever loosed it; enemies in it are cut and slowed.
+- **Heartwood** (Grovekeeper, in place of Thornline): a sapling planted up to 12 m away. For 8 seconds, every
+  second, it mends every hero within 6 m by 2.5% of their health and lashes every enemy there; its roots hold each
+  enemy for 1.2 seconds, once. With Sap Gift she has two different ways to keep a friend up: a gift paid in her own
+  health, and a place to stand.
+- **Cinder Chain** (Pyromancer, in place of Flame Pillars): four cinders in a row. The first enemy to step on one
+  sets it off, and each one that goes off lights the next; any left after 8 seconds go off by themselves.
+- **Ley Tether** (Ley Mage, in place of Trine): the enemy nearest where you aim is bound to the enemy nearest it:
+  both are struck, pulled into each other and held, and the ground bursts where they meet. One alone is held where
+  it stands; a boss is not moved (the other is pulled to it).
+- Indicators: arrows going round for the wind; the sapling's reach with the heroes it would mend ringed; each
+  cinder's trigger and burst with the fuse between; the two enemies a tether would bind and where they would meet.
+- `src/sim/signature.js` (`gyre`, `totem`, `mine`, `tether`), `test/signature.test.mjs` (88 checks), seen in a
+  headless browser. Numbers parked.
+
 ### Four more mechanics: a carrying charge, a call that gathers, a blade that waits, a wyrm that follows (1.39)
 
 Ko Ko, 9 December 2026: "Please complete the rest of the not built yet list, on top of making every skill much better

@@ -3246,7 +3246,7 @@ export class Renderer {
         // (1.36) the hero's body plays the cast (the move nearest to it), and render/sigfx.js draws the rest
         if (ev.k === 'cast' || ev.k === 'mark' || ev.k === 'sink' || ev.k === 'gift' || (ev.k === 'strike' && ev.sig === 'anchor')) {
           const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
-          const mv = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line' }[ev.sig];
+          const mv = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line' }[ev.sig];
           if (an && mv) { an.move = mv; if (mv === 'cone') { an.swing = 0; an.swingDur = 0.2; } }
         }
         sigEvent(this, ev, SIG);

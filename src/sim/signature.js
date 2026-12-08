@@ -37,6 +37,11 @@ export const SIG = {
   gather: { delay: 0.45, radius: 6, pullTo: 1.4, speed: 30, stun: 0.8 }, // everything round a spot is drawn to its middle
   anchor: { radius: 2.2, first: 0.4, lasts: 4, width: 2, burst: 2.6, burstShare: 0.5 }, // a blade left in the ground; again: you are there, having cut all between
   hound: { lasts: 6, tick: 0.5, radius: 3, speed: 22, seek: 5, leash: 26 }, // a small wyrm circles whatever you struck last, biting all near it
+  // (1.40) the fourth wave
+  gyre: { radius: 5, lasts: 4.5, tick: 0.5, slow: 0.3 }, // a turning wind on the ground: enemy shots that enter it are sent back
+  totem: { lasts: 8, tick: 1, radius: 6, heal: 0.025, root: 1.2 }, // a sapling: mends heroes near it, lashes enemies, roots each of them once
+  mine: { n: 4, first: 3, gap: 3, arm: 0.6, trigger: 1.4, burst: 2.6, share: 0.6, chain: 3.6, fuse: 0.15, lasts: 8 }, // a row of cinders: one set off sets off the next
+  tether: { seek: 5, reach: 9, speed: 30, stun: 1, alone: 1.5, meet: 0.35, burst: 3, burstShare: 0.5 }, // two enemies bound by a ley line and pulled into each other
 };
 
 /** Is (ex, ez) inside the lane that starts at (ox, oz), runs `len` along `dir` and is `width` across (plus `pad`)? */
@@ -229,6 +234,47 @@ export const sigMethods = {
         say('cast', { tx: t ? t.x : ax, tz: t ? t.z : az });
         break;
       }
+      case 'gyre':
+      case 'totem':
+        this.sigShot({ sig: def.sig, fx: def.sig === 'gyre' ? 'gyre' : 'sapling', slot, dmg, x: ax, z: az, px: ax, pz: az, life: S.lasts, tick: 0.25, n: Math.round(S.lasts / S.tick), radius: S.radius });
+        say('cast', { tx: ax, tz: az, radius: S.radius, lasts: S.lasts });
+        break;
+      case 'mine': {
+        // a row of cinders laid away from you; each arms a moment after the one before it
+        const grp = this.nextId++;
+        for (let i = 0; i < S.n; i++) {
+          const d = S.first + i * S.gap, mx = p.x + cos * d, mz = p.z + sin * d;
+          this.sigShot({ sig: 'mine', fx: 'ember', slot, dmg, x: mx, z: mz, px: mx, pz: mz, life: S.lasts, arm: S.arm + i * 0.08, grp, radius: S.trigger });
+        }
+        say('cast', { len: S.first + (S.n - 1) * S.gap });
+        break;
+      }
+      case 'tether': {
+        // the enemy nearest where you aim, and the one nearest to it: bound together and pulled into each other
+        let A = null, best = S.seek;
+        for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || dist(e.x, e.z, p.x, p.z) > range + e.radius) continue; const d = dist(e.x, e.z, ax, az) - e.radius; if (d < best) { best = d; A = e; } }
+        if (!A) { say('miss', { tx: ax, tz: az }); break; }
+        let B = null; best = S.reach;
+        for (const e of this.enemies) { if (e === A || e.dead || e.state === 'spawn') continue; const d = dist(e.x, e.z, A.x, A.z) - e.radius; if (d < best) { best = d; B = e; } }
+        const a0 = { x: A.x, z: A.z }, b0 = B ? { x: B.x, z: B.z } : null;
+        this.hitEnemy(A, dmg, { source: slot });
+        if (B) this.hitEnemy(B, dmg, { source: slot });
+        const fixed = (e) => e.def.boss || e.def.heavy || e.def.dummy;
+        if (B && !A.dead && !B.dead) {
+          // they meet in the middle (one that cannot be moved stays, and the other comes to it)
+          const mx = fixed(A) ? A.x : fixed(B) ? B.x : (A.x + B.x) / 2, mz = fixed(A) ? A.z : fixed(B) ? B.z : (A.z + B.z) / 2;
+          for (const e of [A, B]) {
+            if (fixed(e)) continue;
+            this.stun(e, S.stun + dist(e.x, e.z, mx, mz) / S.speed);
+            e.kx = e.kz = 0;
+            const o = e === A ? B : A;
+            (this.sigPulled = this.sigPulled || []).push({ id: e.id, pid: this.cur.pid, slot, tx: mx, tz: mz, stop: fixed(o) ? o.radius + e.radius + 0.15 : 0.7 });
+          }
+          this.delayed.push({ t: S.meet, kind: 'sig', sig: 'tether', slot, x: mx, z: mz, dmg, pid: this.cur.pid });
+        } else if (!A.dead && !fixed(A)) this.stun(A, S.alone); // nothing to bind it to: held where it stands
+        say('cast', { tx: a0.x, tz: a0.z, bx: b0 ? b0.x : null, bz: b0 ? b0.z : null, pair: !!B });
+        break;
+      }
       case 'hook':
       case 'chain':
         this.sigShot({ sig: def.sig, fx: def.sig === 'hook' ? 'hook' : 'chainshot', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, radius: S.radius });
@@ -410,6 +456,9 @@ export const sigMethods = {
         n++;
       }
       this.emit('sig', { k: 'burst', slot: d.slot, sig: 'brand', x, z, radius: S.burst, n });
+    } else if (d.sig === 'tether') {
+      for (const e of this.sigRingFoes(d.x, d.z, S.burst)) this.hitEnemy(e, d.dmg * S.burstShare, { source: d.slot });
+      this.emit('sig', { k: 'meet', slot: d.slot, sig: 'tether', x: d.x, z: d.z, radius: S.burst });
     } else if (d.sig === 'gather') {
       // everything round the spot is struck and drawn to its middle (a boss is struck and stands)
       let n = 0;
@@ -539,6 +588,48 @@ export const sigMethods = {
           n++;
         }
         this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'plough', x: pr.x, z: pr.z, dir: pr.a, width: S.width, depth: S.endDepth, n });
+      }
+    } else if (pr.sig === 'gyre') {
+      pr.life -= dt;
+      this.deflectAround(pr.x, pr.z, pr.radius); // enemy shots that enter it turn back on whoever loosed them
+      if ((pr.tick -= dt) <= 0) {
+        pr.tick = S.tick;
+        for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) {
+          this.hitEnemy(e, pr.dmg / pr.n, { source: pr.slot });
+          if (!e.dead) { e.slowT = Math.max(e.slowT || 0, S.tick + 0.3); e.slow = Math.max(e.slow || 0, S.slow); this.lightSlow(e); }
+        }
+      }
+      if (pr.life <= 0) pr.dead = true;
+    } else if (pr.sig === 'totem') {
+      pr.life -= dt;
+      if ((pr.tick -= dt) <= 0) {
+        pr.tick = S.tick;
+        for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) {
+          this.hitEnemy(e, pr.dmg / pr.n, { source: pr.slot });
+          if (!e.dead && !e.def.boss && !pr.hit.has(e.id)) { pr.hit.add(e.id); this.stun(e, S.root); } // its roots take hold of each enemy once
+        }
+        const me = this.cur;
+        let healed = 0;
+        for (const h of this.heroes) {
+          if (h.player.dead || dist(h.player.x, h.player.z, pr.x, pr.z) > pr.radius) continue;
+          const was = h.player.hp;
+          this.use(h); this.healPlayer(h.player.stats.maxHp * S.heal, true);
+          healed += Math.max(0, Math.round(h.player.hp - was));
+        }
+        this.use(me);
+        this.emit('sig', { k: 'pulse', slot: pr.slot, sig: 'totem', x: pr.x, z: pr.z, radius: pr.radius, healed });
+      }
+      if (pr.life <= 0) pr.dead = true;
+    } else if (pr.sig === 'mine') {
+      pr.life -= dt; pr.arm -= dt;
+      let go = pr.life <= 0; // (left alone, it goes off by itself at the end)
+      if (pr.fuse != null) { if ((pr.fuse -= dt) <= 0) go = true; }
+      else if (pr.arm <= 0) for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, pr.x, pr.z) <= S.trigger + e.radius) { go = true; break; }
+      if (go) {
+        pr.dead = true;
+        for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) this.hitEnemy(e, pr.dmg * S.share, { source: pr.slot });
+        this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'mine', x: pr.x, z: pr.z, radius: S.burst });
+        for (const q of this.projectiles) if (q !== pr && !q.dead && q.sig === 'mine' && q.grp === pr.grp && q.fuse == null && dist(q.x, q.z, pr.x, pr.z) <= S.chain) q.fuse = S.fuse; // and lights the next
       }
     } else if (pr.sig === 'hound') {
       // it flies to whatever its owner struck last, and bites everything round it twice a second

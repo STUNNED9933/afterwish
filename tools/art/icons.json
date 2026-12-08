@@ -625,6 +625,54 @@
    "kind": "icon",
    "size": "2048x2048",
    "prompt": "A volley of cannonballs exploding together in a ring of fire and teal smoke. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing teal and brass accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_lunge",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A sword driven straight forward in a thrust, the blade running from the lower left to the upper right of the frame, a narrow spear of white-gold light running the whole length of the thrust and past the tip. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing warm amber and steel accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_groundbreaker",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A sword plunged point-down into the ground, the earth cracking open in a ring around it, slabs of stone lifting and molten light glowing in the cracks. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing warm amber and steel accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_snap_shot",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A single arrow in swift flight just leaving a bowstring, a short bright streak behind it and a small burst of light at the string. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing warm gold and leaf green accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_scatter_shot",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Seven arrows fanning out at once from a single point in a wide spray, each with a thin trail of light. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing warm gold and leaf green accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_flying_dagger",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A slim dagger spinning end over end through the air, a curved violet trail of light behind it. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and steel accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_twin_fangs",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "Two curved daggers crossing in an X, two crescent slashes of violet light crossing behind them. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing violet and steel accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_spark_lance",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A thin straight lance of crackling blue-white light crossing the frame, small sparks leaping from it. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing blue-white accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
+  },
+  {
+   "id": "ic_frost_ring",
+   "kind": "icon",
+   "size": "2048x2048",
+   "prompt": "A ring of jagged ice crystals bursting outward from an empty centre, frost and snow blown outward. A square fantasy action-RPG skill icon. Hand-painted as a traditional oil painting by a seasoned fantasy illustrator: one bold, instantly readable subject centred and filling most of the frame so it still reads when shrunk to a tiny button, strong silhouette, dramatic directional light with deep value contrast, a glowing ice blue and white accent against a dark, softly painted, vignetted background, visible confident brushstrokes and palette-knife marks, painterly glow and motion, rich but not garish colour. No people's faces, no text, no letters, no numbers, no border, no frame, no UI, no watermark, no logo. Square 1:1 composition."
   }
  ]
 }

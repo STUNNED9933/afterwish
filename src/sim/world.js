@@ -656,7 +656,7 @@ export class World {
       attackMove: null, // { x, z, near } while walking somewhere ready to attack (Shift + right-click)
       atkWind: 0, // > 0 while a basic attack is winding up
       attackCd: 0,
-      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 },
+      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, c: 0 }, // (1.32) z, c: the class skills
       castLock: 0,
       channel: null, // (0.51) an archer's ultimate being drawn: slowed, no attacks or casts, the shot leaves at the end
       parryT: 0, // > 0 while the parry window is open
@@ -1829,7 +1829,8 @@ export class World {
   /** Cooldown in seconds after ranks, augments and ability haste, before Overflow's floor. */
   rawCooldown(slot) {
     const p = this.player;
-    return this.kit[slot].cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste
+    const def = this.kit[slot];
+    return def.cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[def.rankOf || slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste; (1.32) a class skill by the rank it follows
   }
 
   /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest any cooldown can be. */
@@ -1846,7 +1847,7 @@ export class World {
     const def = this.kit[slot];
     if (!def) return this.overflowFloor();
     if (def.cdFloor != null) return def.cdFloor;
-    const own = def.cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
+    const own = def.cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[def.rankOf || slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
     const form = this.player.form && FORMS[this.player.form.id];
     return Math.max(this.overflowFloor(), own * (def.cdShare ?? (form && form.cdShare) ?? CONFIG.CD_SHARE)); // (a skill, or a form, may set its own share)
   }
@@ -1911,7 +1912,8 @@ export class World {
     if (this.mods.ironWeight > 0) s = Object.assign({}, s, { ad: s.ad + s.armor * this.ironWeightNow() });
     const def = this.kit[slot];
     // (0.70.5) a borrowed skill grows with your main skill: Q's rank, and what talents and augments give Q
-    const rank = def.borrowed ? p.ranks.q || 1 : p.ranks[slot] || 1;
+    // (1.32) a class skill (Z, C) grows with the rank of the skill it follows (rankOf)
+    const rank = def.borrowed ? p.ranks.q || 1 : def.rankOf ? p.ranks[def.rankOf] || 1 : p.ranks[slot] || 1;
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
     return (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
   }
@@ -1933,13 +1935,13 @@ export class World {
     const ad = s.ad + iron;
     const formula = (flat + perLevel * p.level + adRatio * ad) * (asScales ? Math.max(1, s.as || 1) : 1);
     const real = def.dmg(Object.assign({}, s, { ad }), p.level);
-    const rank = rankDmg(p.ranks[slot]);
+    const rank = rankDmg(p.ranks[def.rankOf || slot]);
     const mods = m[slot + 'Dmg'];
     const over = this.overflowMult(slot);
     const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.haste); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
-    const cdRank = rankCd(p.ranks[slot]); // (1.8) Beyond ranks are damage only
+    const cdRank = rankCd(p.ranks[def.rankOf || slot]); // (1.8) Beyond ranks are damage only
     return {
       flat, perLevel, adRatio, ad, iron, level: p.level, asScales, as: s.as, formula: real,
       exact: Math.abs(formula - real) <= Math.max(1e-6, Math.abs(real) * 1e-9),
@@ -12589,6 +12591,7 @@ export class World {
       this.emit('rankUp', { slot, rank: p.ranks[slot], n: k, beyond: true });
       return;
     }
+    if (this.kit[slot] && this.kit[slot].rankOf) return; // (1.32) a class skill has no ranks of its own: it grows with the skill it follows
     if (p.possess || !this.kit[slot] || p.skillPoints <= 0 || p.ranks[slot] >= CONFIG.MAX_RANK || !this.abilityUnlocked(slot)) return; // (0.92: not while in the Seraph)
     // (0.91.1) as many as asked (a held key or button asks for more each moment), as far as the points and
     // the cap allow

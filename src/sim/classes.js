@@ -21,6 +21,7 @@
 // A dash can also loose homing motes when it ends (motes: { count, range, speed }).
 // Optional extras on any ability: slow, bleed, stun, knockback, empower.
 import { ABILITIES } from './defs.js';
+import { CLASS_SKILLS } from './classskills.js'; // (1.32) two more skills for every hero, on Z and C
 
 for (const [slot, type] of [['q', 'cone'], ['w', 'nova'], ['e', 'dash'], ['r', 'leap']]) {
   ABILITIES[slot].type = type;
@@ -35,7 +36,7 @@ export const CLASSES = {
     stats: { hp: 1.05, ad: 1.45, as: 1.2, armor: 1, ms: 1.12, crit: 0, haste: 10 },
     basic: { range: 2.1, mult: 1 },
     passive: { name: 'Battle Rhythm', desc: 'Every enemy hit by Cleave or Whirlwind takes 0.3 seconds off your other cooldowns (up to 1.5 seconds per swing). Momentum: Cleave and Whirlwind deal 6% more for every enemy they hit after the first (up to 48% more). Wade into a crowd and Skyfall comes round again.', rhythm: 0.3, rhythmMax: 1.5, momentum: 0.06, momentumMax: 0.48 },
-    abilities: ABILITIES,
+    abilities: Object.assign({}, ABILITIES, CLASS_SKILLS.warrior), // (1.32) and its class skills (Z, C)
   },
 
   archer: {
@@ -138,3 +139,5 @@ export const CLASSES = {
 };
 export const CLASS_IDS = Object.keys(CLASSES);
 for (const id of CLASS_IDS) CLASSES[id].id = id;
+// (1.32) every class's own skills on Z and C (sim/classskills.js)
+for (const cls of ['archer', 'rogue', 'mage']) Object.assign(CLASSES[cls].abilities, CLASS_SKILLS[cls]);

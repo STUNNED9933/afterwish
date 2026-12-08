@@ -102,3 +102,7 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   gave 627x940 with a watermark and ignored much of the prompt; Tripo's image model gave 1024x1536,
   on-prompt, strong key-art style, 10 credits each. Verdict: Tripo. Remaining 9 subclasses + 4 classes
   requested (130 credits; 160 in all tonight). 1.31.5 is live (Pages and server world succeeded).
+- 11:05 Committed locally (not yet live): BOSS_CP regenerated (Aldric 6,600 -> 8,600: fragile heroes no
+  longer sent in too early), test/contract/duel.mjs (boss duel by subclass), Wishstruck drop + anvil
+  luck + titles, with checks. Leveling pace NOT changed (he sped it up himself in 0.49; report the
+  numbers and ask). Next: portraits into the game, then more skills.

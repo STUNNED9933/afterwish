@@ -559,9 +559,9 @@ export class Input {
       world.command({ type: 'cast', slot: 'e', x: p.x + ux * 8, z: p.z + uz * 8 });
       return true;
     }
-    const slot = { q: 'q', e: 'w', r: 'r', z: 'd', x: 'f', 2: 'z', 3: 'c', 4: 'x' }[key]; // (1.32) the class skills on 2 and 3; (1.33) the third on 4
+    const slot = { q: 'q', e: 'w', r: 'r', z: 'd', x: 'f', 2: 'z', 3: 'c', 4: 'x', 5: 'b1', 6: 'b2', 7: 'b3' }[key]; // (1.35.3) and the book on 5, 6 and 7 // (1.32) the class skills on 2 and 3; (1.33) the third on 4
     if (slot) {
-      if (CLASS_SLOTS.includes(slot) && !classSkillActive(world, slot)) return false; // (2, 3 and 4 are free for the menus that use them)
+      if ((CLASS_SLOTS.includes(slot) || BOOK_SLOTS.includes(slot)) && !classSkillActive(world, slot)) return false; // (2 to 7 are free for the menus that use them)
       e.preventDefault();
       if (e.repeat) return true;
       if ((slot === 'd' || slot === 'f') && !borrowedActive(world, slot)) return true;

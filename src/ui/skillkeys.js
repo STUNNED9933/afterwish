@@ -28,7 +28,7 @@ export const SKILL_SLOTS = [...BAR_TOP, ...BAR_BOTTOM, BAR_BIG, ...BAR_THIRD, ..
 export const DEFAULT_SKILL_KEYS = { q: 'q', z: 'w', e: 'e', x: 'r', w: 'a', c: 's', d: 'g', f: 'h', r: 't', b1: 'z', b2: 'x', b3: 'c' }; // (1.35) the masteries on G and H; D and F are free
 
 /** What each slot's key is over the shoulder (shown on the bar there). */
-export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X', z: '2', x: '4', c: '3' };
+export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X', z: '2', x: '4', c: '3', b1: '5', b2: '6', b3: '7' }; // (1.35.3) the book on 5, 6, 7
 
 /**
  * Keys a skill may not take: each does something a player cannot do without, and a skill on it would hide that.

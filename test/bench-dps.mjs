@@ -22,6 +22,10 @@ function lateSave(cls) {
 if (process.env.PASSIVES === '0') { const { BOOK, PASSIVE_SLOTS } = await import(repo + '/src/sim/skillbook.js'); for (const sp in BOOK) for (const k of PASSIVE_SLOTS) if (BOOK[sp][k]) BOOK[sp][k].apply = () => {}; }
 // (1.35.1) BOOK_POWER='{"early":{"samurai":2}}': try other powers for the class skills and the book (test/book-fit.mjs)
 if (process.env.BOOK_POWER) { const { BOOK_POWER } = await import(repo + '/src/sim/balance.js'); const o = JSON.parse(process.env.BOOK_POWER); for (const k in o) Object.assign(BOOK_POWER[k], o[k]); }
+// (1.35.3) SEEDS=5: the middle of that many fights, each with its own roll of the dice (one fight, one roll, is the
+// default and what every table was fitted on; a kit whose minute hangs on one shot, the Sharpshooter's, needs more)
+const SEEDS = Math.max(1, Number(process.env.SEEDS) || 1);
+let RUN = 0;
 const MID = process.env.MID === '1';
 // (1.14) ETERNAL=1: the endgame the classes are balanced at: every slot a level 30 Eternal (rolled at 0.7)
 const ETER = process.env.ETERNAL === '1';
@@ -46,7 +50,7 @@ const MID_LV = Number(process.env.LEVEL) || 75, MID_RARITY = process.env.RARITY 
 const LV = MID ? MID_LV : 100;
 const HPF = Number(process.env.HP) || 1;
 function hero(cls, spec) {
-  const w = new World({ seed: 3, mode: 'explore', cls, save: MID ? geared(cls, MID_LV, MID_RARITY) : ETER ? eternalSave(cls) : lateSave(cls) });
+  const w = new World({ seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? geared(cls, MID_LV, MID_RARITY) : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);
@@ -65,7 +69,7 @@ function hero(cls, spec) {
 const AVG = process.env.AVG === '1';
 function avgState(w, ranged) {
   if (!w._avg) {
-    let seed = 12345;
+    let seed = 12345 + RUN * 7919;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
     w._avg = { rnd, ready: {}, ranged, stage: 0, release: 0 };
   }
@@ -173,6 +177,10 @@ const f = process.argv[2] ? process.argv[2].split(',') : null;
 const pick = f ? ALL.filter(([c, s]) => f.includes(s || c)) : ALL;
 for (const [cls, spec] of pick) {
   const st = hero(cls, spec).player.stats;
-  const d = single(cls, spec);
+  const runs = [];
+  for (RUN = 0; RUN < SEEDS; RUN++) runs.push(single(cls, spec));
+  RUN = 0;
+  runs.sort((a, b) => a - b);
+  const d = SEEDS > 1 ? Math.round((runs[(runs.length - 1) >> 1] + runs[runs.length >> 1]) / 2) : runs[0];
   console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);
 }

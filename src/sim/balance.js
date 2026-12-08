@@ -91,18 +91,18 @@ export const earlyFactor = (spec, level) => (spec && EARLY_POWER[spec] ? 1 + (EA
  * between):
  * `node test/book-fit.mjs`. `eternal` multiplies `late`, growing with the Eternal levels worn, as ETERNAL_POWER does.
  * A hero with no subclass yet (before level 20) keeps its class's own power, as it was.
- * Three places where the gain is not the skills' damage, so no power can set it. The Sharpshooter at level 25 to 40:
- * the bench's player lets one aimed skill in five go wide, and in the Q W E R run the one that went wide was the
- * Deadeye after Steady Breath (two marks lost, her dragon half a minute late), so the "gain" there is the luck of one
- * draw: she has the middle of the others. The Assassin at level 100 in Epic gear and in Eternals: Culling Edge takes a
- * share of health with every hit, whatever the hit; she has the least there, and still gains 1.2 to 1.3 times.
+ * (1.35.4) Fitted on the middle of five fights each (`SEEDS=5 node test/book-fit.mjs`): one fight is one roll of the
+ * dice, and the first table, fitted on one, read 0.81 to 1.61 when measured over five. Now 1.17 to 1.22 for every
+ * subclass at every rung but the Sharpshooter's at two: 1.88 at level 40 and 1.02 in Eternals. Her minute hangs on
+ * when her dragon wakes (one Deadeye after Steady Breath that lands or goes wide), and no power on the shared skills
+ * moves that; she has the middle of the others there.
  */
 export const BOOK_POWER = {
-  early: { berserker: 1.23, bulwark: 0.82, samurai: 0.75, sharpshooter: 1.52, windrunner: 3.29, grovekeeper: 1.68, assassin: 0.89, shadowdancer: 2.12, corsair: 0.88, pyromancer: 3.09, frostbinder: 2.11, leymage: 1.52 },
-  mid: { berserker: 1.49, bulwark: 1.13, samurai: 0.47, sharpshooter: 3.78, windrunner: 3.31, grovekeeper: 1.29, assassin: 0.87, shadowdancer: 1.35, corsair: 0.63, pyromancer: 1.33, frostbinder: 1, leymage: 0.58 },
-  high: { berserker: 2.54, bulwark: 0.3, samurai: 1.36, sharpshooter: 9.61, windrunner: 5.45, grovekeeper: 8.86, assassin: 0.3, shadowdancer: 6.18, corsair: 1.19, pyromancer: 1.45, frostbinder: 3.29, leymage: 2.36 },
-  late: { berserker: 13.57, bulwark: 0.48, samurai: 1.23, sharpshooter: 29.48, windrunner: 7.12, grovekeeper: 5.56, assassin: 3.92, shadowdancer: 40, corsair: 2.83, pyromancer: 3.73, frostbinder: 2.43, leymage: 2 },
-  eternal: { berserker: 2.16, bulwark: 11.48, samurai: 2.89, sharpshooter: 0.3, windrunner: 5.23, grovekeeper: 2.83, assassin: 0.3, shadowdancer: 0.65, corsair: 5.77, pyromancer: 2.43, frostbinder: 3.21, leymage: 1.07 },
+  early: { berserker: 1.61, bulwark: 0.56, samurai: 0.86, sharpshooter: 1.61, windrunner: 2.86, grovekeeper: 1.82, assassin: 1.77, shadowdancer: 1.51, corsair: 0.53, pyromancer: 2.89, frostbinder: 2.11, leymage: 1.23 },
+  mid: { berserker: 1.48, bulwark: 1.14, samurai: 0.62, sharpshooter: 12.57, windrunner: 3.18, grovekeeper: 1.11, assassin: 0.66, shadowdancer: 2.02, corsair: 0.52, pyromancer: 2.19, frostbinder: 1.14, leymage: 0.67 },
+  high: { berserker: 2.97, bulwark: 0.87, samurai: 1.47, sharpshooter: 11.34, windrunner: 5.99, grovekeeper: 4.32, assassin: 0.34, shadowdancer: 5.83, corsair: 1.9, pyromancer: 2.74, frostbinder: 3.8, leymage: 1.55 },
+  late: { berserker: 9.34, bulwark: 0.59, samurai: 1.42, sharpshooter: 9.23, windrunner: 7.29, grovekeeper: 3.19, assassin: 2.29, shadowdancer: 40, corsair: 2.33, pyromancer: 5.4, frostbinder: 2.29, leymage: 1.63 },
+  eternal: { berserker: 2.02, bulwark: 8.31, samurai: 3.69, sharpshooter: 3.35, windrunner: 4.48, grovekeeper: 4.37, assassin: 1.3, shadowdancer: 0.86, corsair: 3.35, pyromancer: 1.5, frostbinder: 9.61, leymage: 2.63 },
 };
 /**
  * Up to level 75 the rung is the level's (early at 40 and below, mid at 75). From there to level 100 it climbs to the

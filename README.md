@@ -160,6 +160,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nothing cut off on the opening page (1.35.4)
+
+Ko Ko, 9 December 2026: "happening now and ley mage text is cut off (keep shorter or have a dedicated pop-up). UI is
+better, can still be much better. word may be hard to read."
+
+- **"Happening now" is three short headlines** that fit, and the whole of it opens in a window of its own (click it,
+  or Enter; Esc closes).
+- **The three paths have room for their names** (three pictures, not four; point at one to see it large, move away and
+  the class is back).
+- **Easier to read:** the small text is a size larger, brighter and a weight heavier, and the page is darker at its
+  sides, under the words.
+- A check in a real browser at seven sizes, signed in and out, that no text is clipped and nothing leaves the window.
+- Over the shoulder, the book's three skills are on **5, 6 and 7** (they had no keys there).
+- The fit of 1.35.1 is redone on the middle of five fights each (see its corrected table).
+
 ### The road's bosses grown to match (1.35.3)
 
 Since 1.32 every hero has gained three class skills, three skills of the book and three passives, and the road's
@@ -238,16 +253,18 @@ subclass and the gear. Three causes, each fixed at its root; nobody is lowered b
   `node test/book-fit.mjs` so that **pressing the whole bar is worth a fifth more than Q W E R alone, for every
   subclass**, at five rungs of gear:
 
-  | Whole bar against Q W E R | before | now |
+  | Whole bar against Q W E R | before | now (the middle of five fights) |
   |---|---|---|
-  | Level 40, Rare | 0.96 to 1.57 | 1.20 for all twelve (the Sharpshooter aside: below) |
-  | Level 75, Epic | 0.95 to 1.49 | 1.20 for all twelve |
-  | Level 100, Epic | (not measured) | 1.20 to 1.29 |
-  | Level 100, Immortals +10 | 0.41 to 1.61 | 1.19 to 1.20 |
-  | Five level 30 Eternals | 0.81 to 6.63 | 1.14 to 1.24 |
+  | Level 40, Rare | 0.96 to 1.57 | 1.19 to 1.21 (the Sharpshooter 1.88: below) |
+  | Level 75, Epic | 0.95 to 1.49 | 1.19 to 1.22 |
+  | Level 100, Epic | (not measured) | 1.20 to 1.22 |
+  | Level 100, Immortals +10 | 0.41 to 1.61 | 1.17 to 1.21 |
+  | Five level 30 Eternals | 0.81 to 6.63 | 1.18 to 1.20 (the Sharpshooter 1.02) |
 
-  At five stages the fit never saw (level 55 and 88, level 100 in Mythic, Immortals +0 and +5) it is 1.00 to 1.48,
-  most within 1.1 to 1.3.
+  *Corrected in 1.35.4.* The first table was fitted on one fight for each subclass and read "1.20 for all"; measured
+  over five fights it was 0.81 to 1.61. It is fitted on the middle of five now (`SEEDS=5`), which is what the figures
+  above are. At stages the fit never saw (level 55 and 88, level 100 in Mythic, Immortals +0 and +5) the one-fight
+  reading was 1.00 to 1.48.
 - `test/book.test.mjs` checks all three (a dagger after Ambush leaves the bonus; Rising Cut's slow is light and another
   slow over it is not; a hit from Z is scaled by the book's power and one from Q by the kit's; the power never jumps
   with a few points of haste).

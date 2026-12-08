@@ -4,6 +4,7 @@
 // time the extra presses take), so two measurements give a first answer, and each further round corrects it.
 //   node test/book-fit.mjs            fit and print the table
 //   node test/book-fit.mjs check      only measure what src/sim/balance.js holds now
+//   SEEDS=5 node test/book-fit.mjs check   the same over five fights each (test/bench-dps.mjs)
 import { execFile } from 'node:child_process';
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { BOOK_POWER } = await import(repo + '/src/sim/balance.js');

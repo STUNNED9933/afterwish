@@ -588,14 +588,20 @@ function start(hot = {}) {
     const now = Date.now();
     const wk = huntWeek(now);
     const dateOf = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    const items = [];
-    if (festivalOn(now, festForce)) items.push(`<li class="fest"><b>Frostlight Festival</b> until ${dateOf(FESTIVAL.end - 1)}. Lanterns drop out in the world: spend them at the stall (the Festival button) on a glow, a companion, a title and stickers.</li>`);
+    // (1.35.4) on the page: a headline each, short enough never to be cut off. The whole of it: a window of its own
+    // (Ko Ko: "happening now ... text is cut off (keep shorter or have a dedicated pop-up)").
+    const items = [], heads = [];
+    if (festivalOn(now, festForce)) {
+      heads.push(`<li class="fest"><b>Frostlight Festival</b> until ${dateOf(FESTIVAL.end - 1)}</li>`);
+      items.push(`<li class="fest"><b>Frostlight Festival</b> until ${dateOf(FESTIVAL.end - 1)}. Lanterns drop out in the world: spend them at the stall (the Festival button) on a glow, a companion, a title and stickers.</li>`);
+    }
+    heads.push(`<li><b>Nightmare hunts</b> change ${dateOf(huntEnds(now))}</li>`);
     items.push(`<li><b>This week's Nightmare hunts:</b> ${huntsFor(wk).map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)).join(', ')}. New ones ${dateOf(huntEnds(now))}.</li>`);
     items.push(`<li><b>Breach twists:</b> ${breachTwists(wk).map((t, i) => `${BREACH_TWISTS[t].name} (level ${TWIST_AT[i]}+)`).join(', ')}.</li>`);
-    items.push(`<li><b>New:</b> every hero repainted and rebuilt, a two-row skill bar (Q W E R, A S, Z X C and T), three passives for every subclass, and masteries that cast themselves (G H).</li>`); // (1.35)
-    // (1.35) one line each on the page; the whole of it on hover or focus, over the page instead of pushing it down
-    const card = `<h3>Happening now</h3><ul>${items.join('')}</ul>`;
-    $('title-news').innerHTML = `<div class="tn-card">${card}</div><div class="tn-full">${card}</div>`;
+    heads.push('<li><b>New:</b> more skills, and a full bar</li>');
+    items.push(`<li><b>New:</b> every hero repainted and rebuilt; a two-row skill bar (Q W E R, A S, Z X C and T); three passives for every subclass; masteries that cast themselves (G H); the Sharpshooter's dragon bites back.</li>`); // (1.35)
+    $('title-news').innerHTML = `<h3>Happening now</h3><ul>${heads.join('')}</ul><span class="tn-more">Read it all</span>`;
+    $('title-newsbox-list').innerHTML = items.join('');
   }
 
   /**
@@ -626,17 +632,19 @@ function start(hot = {}) {
     $('class-art-name').textContent = sp ? sp.name : c.name;
     $('class-art-blurb').textContent = sp ? sp.blurb : c.role;
     const box = $('class-art-paths');
-    const ids = [cls, ...specsFor(cls)];
+    const ids = specsFor(cls); // (1.35.4) the three paths (the class itself is the page when none is pointed at)
     if (box.dataset.cls !== cls) {
       box.dataset.cls = cls;
       box.innerHTML = ids.map((id) => `<button type="button" class="class-art-thumb" data-art="${id}" title="${esc(id === cls ? c.name : SPECS[id].name)}"><img src="portraits/class/${id}.webp" alt="" draggable="false"><span>${esc(id === cls ? c.name : SPECS[id].name)}</span></button>`).join('');
       for (const b of box.children) {
-        const show = () => classArt(cls, b.dataset.art === cls ? null : b.dataset.art);
-        b.addEventListener('click', show);
+        const show = () => classArt(cls, b.dataset.art);
+        b.addEventListener('click', () => classArt(cls, classArtPick === b.dataset.art && !b.matches(':hover') ? null : b.dataset.art));
         b.addEventListener('mouseenter', show);
+        b.addEventListener('focus', show);
       }
     }
-    for (const b of box.children) b.setAttribute('aria-pressed', (b.dataset.art === cls ? !pick : b.dataset.art === pick) ? 'true' : 'false');
+    for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.art === pick ? 'true' : 'false');
+    if (!box.dataset.wired) { box.dataset.wired = '1'; box.addEventListener('mouseleave', () => classArt(classArtFor, null)); } // (1.35.4) away from the paths: the class again
   }
 
   function refreshTitle() {
@@ -6005,13 +6013,23 @@ function start(hot = {}) {
     $('class-prev').addEventListener('click', () => step(-1));
     $('class-next').addEventListener('click', () => step(1));
     window.addEventListener('keydown', (e) => {
-      if (mode !== 'title' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || !$('title-controls').classList.contains('hidden')) return;
+      if (mode !== 'title' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || !$('title-controls').classList.contains('hidden') || !$('title-newsbox').classList.contains('hidden')) return;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
       else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
     });
   }
   // (1.35) the controls, as a window on the title page: the button opens it; Esc, the cross or a click outside closes it
   {
+    // (1.35.4) and "Happening now" in full, the same way
+    {
+      const nb = $('title-newsbox'), close = () => nb.classList.add('hidden');
+      const open = () => nb.classList.remove('hidden');
+      $('title-news').addEventListener('click', open);
+      $('title-news').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      $('btn-newsbox-close').addEventListener('click', close);
+      nb.addEventListener('mousedown', (e) => { if (e.target === nb) close(); });
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !nb.classList.contains('hidden')) { close(); e.stopPropagation(); e.preventDefault(); } }, true);
+    }
     const box = $('title-controls');
     const shut = () => box.classList.add('hidden');
     $('btn-title-controls').addEventListener('click', () => box.classList.remove('hidden'));
@@ -6020,7 +6038,7 @@ function start(hot = {}) {
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.classList.contains('hidden')) { shut(); e.stopPropagation(); e.preventDefault(); } }, true);
   }
   // (1.5) the controls, in the pause menu too (a copy of the title screen's card)
-  { const card = document.querySelector('.controls-card'); if (card) $('pause-controls').innerHTML = card.querySelector('.controls').outerHTML + (card.querySelector('.legend') ? card.querySelector('.legend').outerHTML : ''); }
+  { const card = $('title-controls'); if (card) $('pause-controls').innerHTML = card.querySelector('.controls').outerHTML + (card.querySelector('.legend') ? card.querySelector('.legend').outerHTML : ''); }
   $('btn-title-weekly').addEventListener('click', () => {
     // (0.60) straight to the Weekly Echo from the title screen
     if (!save) save = loadSave(settings.cls);

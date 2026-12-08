@@ -1,0 +1,11 @@
+{
+  "note": "Free recordings for the game's music and sounds, fetched by .github/workflows/audio.yml (tools/audio/fetch.sh) to the tripo-models branch under audio/<run id>/. Every entry: who made it, the licence, and where it is from. Credits go in ASSETS.md.",
+  "sources": [
+    { "id": "chronicle", "kind": "mp3", "url": "http://www.scottbuckley.com.au/library/wp-content/uploads/2018/04/chronicle.mp3", "page": "https://www.scottbuckley.com.au/library/chronicle/", "by": "Scott Buckley", "licence": "CC BY 4.0", "credit": "'Chronicle' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "bitrate": "128k" },
+    { "id": "world-of-magic", "kind": "mp3", "url": "http://www.scottbuckley.com.au/wp-content/audio/sb_worldofmagic.mp3", "page": "https://www.scottbuckley.com.au/library/world-of-magic/", "by": "Scott Buckley", "licence": "CC BY 4.0", "credit": "'World of Magic' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "bitrate": "128k" },
+    { "id": "legend-of-kvothe", "kind": "mp3", "url": "http://www.scottbuckley.com.au/library/wp-content/uploads/2016/09/sb_legendofkvothe.mp3", "page": "https://www.scottbuckley.com.au/library/the-legend-of-kvothe/", "by": "Scott Buckley", "licence": "CC BY 4.0", "credit": "'The Legend of Kvothe' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "bitrate": "128k" },
+    { "id": "kenney-rpg", "kind": "zip", "url": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip", "page": "https://kenney.nl/assets/rpg-audio", "by": "Kenney (kenney.nl)", "licence": "CC0", "credit": "RPG Audio by Kenney (kenney.nl), CC0", "bitrate": "96k" },
+    { "id": "kenney-interface", "kind": "zip", "scrape": "https://kenney.nl/assets/interface-sounds", "page": "https://kenney.nl/assets/interface-sounds", "by": "Kenney (kenney.nl)", "licence": "CC0", "credit": "Interface Sounds by Kenney (kenney.nl), CC0", "bitrate": "96k" },
+    { "id": "kenney-impact", "kind": "zip", "scrape": "https://kenney.nl/assets/impact-sounds", "page": "https://kenney.nl/assets/impact-sounds", "by": "Kenney (kenney.nl)", "licence": "CC0", "credit": "Impact Sounds by Kenney (kenney.nl), CC0", "bitrate": "96k" }
+  ]
+}

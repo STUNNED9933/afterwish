@@ -1,0 +1,39 @@
+# Fetch free recordings (music and sounds) listed in tools/audio/sources.json and save them, as mp3, on the
+# tripo-models branch under audio/<run id>/. Ko Ko, 9 December 2026: "free recorded music, you have my approval to
+# download and credit." Nothing here spends anything; every source's licence is in sources.json and ASSETS.md.
+name: Fetch free audio
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 'Ids from tools/audio/sources.json, space-separated (empty: all of them)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write # only to push results to the tripo-models branch
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip
+      - name: Fetch
+        env:
+          IDS: ${{ inputs.ids }}
+        run: tools/audio/fetch.sh $IDS && cat out/audio/manifest.json | head -c 3000
+      - name: Save results to the tripo-models branch
+        if: always()
+        run: |
+          [ -d out/audio ] || exit 0
+          mv out/audio /tmp/audio
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth 1 origin tripo-models && git checkout -B tripo-models FETCH_HEAD
+          mkdir -p audio && cp -r /tmp/audio "audio/${{ github.run_id }}"
+          git add audio && git commit -qm "Free audio (run ${{ github.run_id }})"
+          for i in 1 2 3 4 5 6 7 8; do git push -q origin tripo-models && exit 0; sleep $((i * 4)); git fetch -q --depth 50 origin tripo-models && git rebase -q FETCH_HEAD || git rebase --abort; done; exit 1

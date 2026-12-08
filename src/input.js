@@ -750,7 +750,7 @@ export class Input {
         world.command({ type: 'stop' });
         this.walking = false;
       }
-      this.canvas.style.cursor = this.locked() ? 'none' : 'crosshair';
+      this.canvas.style.cursor = this.locked() ? 'none' : 'var(--cur-aim, crosshair)';
       return;
     }
     this.softId = null;
@@ -762,7 +762,7 @@ export class Input {
     }
     const enemy = this.renderer.pickEnemy(this.mouse.x, this.mouse.y, world);
     this.renderer.hoverId = enemy ? enemy.id : null;
-    this.canvas.style.cursor = enemy ? 'pointer' : 'crosshair';
+    this.canvas.style.cursor = enemy ? 'var(--cur-foe, pointer)' : 'var(--cur-aim, crosshair)'; // (1.45) the game's own cursor (ui/cursor.js)
     if (this.mouse.right && now - this.lastMoveSent > 90) {
       const g = this.ground();
       if (g) {

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { SIG2 as S2 } from '../sim/signature2.js'; // (1.43)
 
-export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a, gyre: 0xa8f0e0, totem: 0x8fe39a, mine: 0xff8a2a, tether: 0xc9a8ff, vein: 0xe0281c, brace: 0xffe08a, wounds: 0xf4f8ff, draw: 0xffd25a, stream: 0xa8f0e0, uproot: 0x8fe39a, hush: 0xc9b8ff, eclipse: 0x8a6cff, double: 0xffd25a, backdraft: 0xff7a2a, freeze: 0xbfe8ff, circle2: 0xc9a8ff };
+export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a, gyre: 0xa8f0e0, totem: 0x8fe39a, mine: 0xff8a2a, tether: 0xc9a8ff, trance: 0xe0281c, brace: 0xffe08a, wounds: 0xf4f8ff, draw: 0xffd25a, stream: 0xa8f0e0, uproot: 0x8fe39a, hush: 0xc9b8ff, eclipse: 0x8a6cff, double: 0xffd25a, backdraft: 0xff7a2a, freeze: 0xbfe8ff, circle2: 0xc9a8ff, fan: 0xff8a2a };
 const lerp = (a, b, k) => a + (b - a) * k;
 
 function geo(R, key, make) {
@@ -277,7 +277,7 @@ export function sigEvent(R, ev, S) {
   if (k === 'feint') { puff(ev.x, ev.z, 8, { y: 1.2, color: 0xb0b0b0, speed: 2.5, up: 1.5 }); return; }
   switch (ev.sig) {
     // ---- (1.43) the twelve of sim/signature2.js
-    case 'vein':
+    case 'trance':
       if (k === 'cast') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35 }); puff(ev.x, ev.z, 14, { y: 1.2, speed: 4, up: 4 }); }
       else if (k === 'beat') { circ(ev.x, ev.z, ev.radius * 0.25, ev.radius, { dur: 0.42, opacity: 0.7 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.09, color: 0x7a0c0c, from: ev.radius, to: ev.radius, dur: 0.5, opacity: 0.16 }); if (ev.cost > 0) puff(ev.x, ev.z, 5, { y: 1.3, speed: 2.5, up: 1.5, life: 0.5 }); }
       else if (k === 'burst') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35, color: 0xffffff }); circ(ev.x, ev.z, 0.2, ev.radius * 0.8, { dur: 0.45 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xb0140e, from: ev.radius * 0.4, to: ev.radius, dur: 0.45, opacity: 0.55 }); puff(ev.x, ev.z, 36, { speed: 8, up: 6 }); if (ev.back > 0) puff(ev.x, ev.z, 12, { y: 0.4, color: 0xffb0a0, speed: 1.5, up: 5, gravity: -2, life: 0.7 }); R.shake = Math.max(R.shake || 0, 0.14); }
@@ -328,6 +328,9 @@ export function sigEvent(R, ev, S) {
       if (k === 'cast') { circ(ev.tx, ev.tz, 2.6, 0.6, { dur: 0.25, color: 0xffffff }); circ(ev.tx, ev.tz, 1.7, 1.7, { dur: ev.secs, opacity: 0.6 }); puff(ev.tx, ev.tz, 20, { color: 0xeaf8ff, speed: 4, up: 3 }); }
       else if (k === 'hop') { band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.14, { y: 1.2, color: 0xffffff, dur: 0.2, opacity: 1 }); puff(ev.tx, ev.tz, 8, { speed: 5, up: 2 }); puff(ev.x, ev.z, 5, { color: 0xffffff, speed: 3, up: 2, life: 0.25 }); }
       else if (k === 'burst') { circ(ev.x, ev.z, 0.3, ev.radius, { color: 0xffffff, dur: 0.3 }); circ(ev.x, ev.z, 0.2, ev.radius * 0.7, { dur: 0.42 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x8fd0ff, from: ev.radius * 0.4, to: ev.radius, dur: 0.45, opacity: 0.55 }); puff(ev.x, ev.z, 44, { speed: 9, up: 6 }); R.shake = Math.max(R.shake || 0, 0.13); }
+      break;
+    case 'fan':
+      if (k === 'tongue') { band(ev.x, ev.z, ev.dir, ev.len, 1.3, { dur: 0.32, opacity: 0.5, color: 0xff6a1a }); band(ev.x, ev.z, ev.dir, ev.len, 0.5, { dur: 0.26, opacity: 0.75, color: 0xffb040, y: 0.5 }); band(ev.x, ev.z, ev.dir, ev.len, 0.14, { y: 1.0, dur: 0.2, color: 0xfff0b0, opacity: 1 }); for (const f of [0.35, 0.7, 1]) puff(ev.x + Math.cos(ev.dir) * ev.len * f, ev.z + Math.sin(ev.dir) * ev.len * f, 6, { y: 0.5, color: f === 1 ? 0xffe9a0 : 0xff8a2a, speed: 3, up: 5, life: 0.4 }); circ(ev.tx, ev.tz, 0.3, ev.radius, { dur: 0.25, color: 0xffb070 }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.09, color: 0xff5a1a, from: ev.radius, to: ev.radius, dur: ev.lasts, opacity: 0.22 }); }
       break;
     case 'circle2':
       if (k === 'cast') { circ(ev.tx, ev.tz, 0.3, ev.radius, { dur: 0.3, color: 0xffffff }); circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.lasts, opacity: 0.9 }); circ(ev.tx, ev.tz, ev.radius * 0.6, ev.radius * 0.6, { dur: ev.lasts, opacity: 0.45, color: 0xffffff }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.09, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: ev.lasts, opacity: 0.16 }); }
@@ -415,7 +418,18 @@ export function sigEvent(R, ev, S) {
       else if (k === 'bite') puff(ev.x, ev.z, 5, { speed: 4, up: 2, life: 0.3 });
       break;
     case 'brand':
-      if (k === 'mark') { circ(ev.tx, ev.tz, ev.radius * 0.3, ev.radius, { dur: 0.35 }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.1, color: 0x6fb8e8, from: ev.radius, to: ev.radius, dur: 0.4, opacity: 0.35 }); for (let i = 0; i < 3; i++) band(ev.tx - Math.cos((i * Math.PI) / 3) * ev.radius, ev.tz - Math.sin((i * Math.PI) / 3) * ev.radius, (i * Math.PI) / 3, ev.radius * 2, 0.12, { color: 0xffffff, dur: 0.35 }); puff(ev.tx, ev.tz, 16, { speed: 3, up: 2, y: 0.4, color: 0xffffff }); }
+      if (k === 'mark') {
+        // (1.45) Ko Ko: "icicles surrounding then flying into each other to deal dmg in circle": twelve stand on the rim...
+        circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.delay, opacity: 0.9 }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.1, color: 0x6fb8e8, from: ev.radius, to: ev.radius, dur: ev.delay, opacity: 0.18 });
+        for (let i = 0; i < 12; i++) { const t = (i * Math.PI) / 6, x = ev.tx + Math.cos(t) * ev.radius, z = ev.tz + Math.sin(t) * ev.radius; band(x, z, t + Math.PI, 1.1, 0.26, { y: 1.1, color: 0xeaf8ff, dur: ev.delay, opacity: 1 }); band(x, z, t + Math.PI, 1.3, 0.5, { y: 1.0, color: 0x8fd0ff, dur: ev.delay, opacity: 0.4 }); puff(x, z, 2, { y: 1.1, speed: 0.8, up: 0.6, gravity: 0, life: ev.delay, color: 0xffffff }); }
+      } else if (k === 'close') {
+        // ...and fly into each other: streaks to the middle, the clash, shards thrown back out across the circle
+        for (let i = 0; i < 12; i++) { const t = (i * Math.PI) / 6, x = ev.x + Math.cos(t) * ev.radius, z = ev.z + Math.sin(t) * ev.radius; band(x, z, t + Math.PI, ev.radius, 0.16, { y: 1.1, color: 0xffffff, dur: 0.16, opacity: 1 }); band(x, z, t + Math.PI, ev.radius, 0.5, { y: 0.14, color: 0x8fd0ff, dur: 0.28, opacity: 0.45 }); }
+        circ(ev.x, ev.z, 0.2, ev.radius, { color: 0xffffff, dur: 0.3 }); circ(ev.x, ev.z, 0.2, ev.radius * 0.55, { dur: 0.4 });
+        R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xbfe8ff, from: 0.4, to: ev.radius, dur: 0.35, opacity: 0.55 });
+        for (let i = 0; i < 6; i++) band(ev.x - Math.cos((i * Math.PI) / 6) * 1.6, ev.z - Math.sin((i * Math.PI) / 6) * 1.6, (i * Math.PI) / 6, 3.2, 0.12, { y: 1.2, color: 0xffffff, dur: 0.22, opacity: 1 });
+        puff(ev.x, ev.z, 40, { speed: 9, up: 5, color: 0xeaf8ff }); puff(ev.x, ev.z, 14, { speed: 3, up: 9, color: 0xffffff }); R.shake = Math.max(R.shake || 0, 0.08);
+      }
       else if (k === 'burst') { circ(ev.x, ev.z, 0.3, ev.radius, { color: 0xffffff, dur: 0.3 }); circ(ev.x, ev.z, 0.2, ev.radius * 0.7, { dur: 0.4 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x8fd0ff, from: ev.radius * 0.5, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, 34, { speed: 8, up: 6, color: 0xe6f6ff }); puff(ev.x, ev.z, 12, { speed: 3, up: 10, color: 0xffffff }); for (let i = 0; i < 6; i++) band(ev.x, ev.z, (i * Math.PI) / 3, ev.radius, 0.1, { y: 0.14, color: 0xffffff, dur: 0.3 }); }
       break;
     case 'plough':

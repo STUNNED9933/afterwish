@@ -292,3 +292,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 05:58  **1.42** live: the League study (docs/design/skills-4-league-study.md) and its step 1: the 24 signature skills bound to their kits' rules (BIND).
 - 06:23  **1.43** live: step 2 of the rebuild: twelve new signature skills in place of the last shape skills (src/sim/signature2.js).
 - 06:31  **1.44** live: flow, at Ko Ko's word of 06:22: recoil, heavy blows with cancels, chains (FLOW, LINKS; test/flow.test.mjs).
+- 07:16  **1.45** live: Ko Ko's list of 06:59 except the shop: Battle Trance, portraits on click, gates per hero, safe arrival, Flame Fan, Rime Brand, music loudness, the cursor.

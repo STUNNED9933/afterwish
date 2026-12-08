@@ -74,9 +74,9 @@ export const CLASS_SKILLS = {
       desc: 'A thin lance of light that passes through every enemy in a line 14 m long. Quick to come back.',
     },
     x: {
-      name: 'Flame Fan', type: 'cone', icon: 'flame_fan', unlock: 15, cd: 5.5, range: 7.5, angle: 1.3, rankOf: 'e',
+      name: 'Flame Fan', type: 'sig', sig: 'fan', icon: 'flame_fan', unlock: 15, cd: 5.5, range: 7.5, angle: 1.3, rankOf: 'e', // (1.45) five tongues and their fires (sim/signature2.js)
       dmg: (s, lvl) => 1.1 * s.ad + 14 + 5 * lvl,
-      desc: 'A fan of fire from your open hand, 7.5 m long: everything in it burns.',
+      desc: 'Sweep your open hand: five tongues of fire fan out one after another, 7.5 m long, the other way each time. Each burns what is on its line (up close, an enemy stands in two or three of them) and leaves a small fire where it ends for 3 seconds. A Pyromancer can call those fires in with Backdraft.',
     },
     c: {
       name: 'Frost Ring', type: 'nova', icon: 'frost_ring', unlock: 30, cd: 12, radius: 5.5, knockback: 6, slow: 0.5, slowDur: 3, rankOf: 'w',

@@ -226,7 +226,7 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
   const foes = (world.enemies || []).filter((e) => !e.dead && e.state !== 'spawn');
   switch (def.sig) {
     // ---- (1.43) the twelve of sim/signature2.js
-    case 'vein':
+    case 'trance':
       ring(hx, hz, S.radius); disc(hx, hz, S.radius, 0.12); ring(hx, hz, S.close, 0.4);
       break;
     case 'brace': {
@@ -270,6 +270,9 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       else { const len = Math.min(S.blink, Math.max(3, Math.hypot(gx - hx, gz - hz))); lane(hx, hz, dir, len, S.width); ring(hx + cos * len, hz + sin * len, 1.1, 1, 0xffffff); ring(hx, hz, 1.1, 0.7); }
       break;
     }
+    case 'fan':
+      for (let i = 0; i < S.n; i++) { const d = dir + (i / (S.n - 1) - 0.5) * S.arc; lane(hx, hz, d, range, S.width, 0xff8a2a); ring(hx + Math.cos(d) * range, hz + Math.sin(d) * range, S.patch, 0.7, 0xffb070); }
+      break;
     case 'double':
       ring(hx, hz, 1.1, 0.8); ring(hx, hz, 1.7, 0.6);
       break;
@@ -278,7 +281,7 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       let n = 0;
       const draw = (x, z) => { if (n >= S.max) return; n++; band(x, z, Math.atan2(az - z, ax - x), Math.hypot(ax - x, az - z), 0.08, 0.7, 0xffb070); ring(x, z, 0.7, 0.9, 0xffb070); };
       for (const zn of world.zones || []) if ((zn.pid === pid || zn.pid === undefined) && (zn.fire || zn.burn) && zn.left > 0.05) draw(zn.x, zn.z);
-      for (const pr of world.projectiles || []) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || pr.sig === 'wheel')) draw(pr.x, pr.z);
+      for (const pr of world.projectiles || []) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || pr.sig === 'wheel' || pr.sig === 'fan')) draw(pr.x, pr.z);
       const r = S.radius * (1 + S.grow * n);
       ring(ax, az, r); disc(ax, az, r, 0.14);
       break;

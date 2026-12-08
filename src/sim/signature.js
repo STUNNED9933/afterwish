@@ -53,7 +53,7 @@ export const SIG = {
   lane: { len: 12, width: 3.2, lasts: 4, tick: 0.5, push: 1.6, slow: 0.3, swift: 1.3 }, // a lane of wind that carries what stands in it
   skyfall: { delay: 1.0, radius: 4, eye: 1.3, eyeMult: 2 }, // an arrow from the sky: double in the bullseye
   // (1.36.3) the second wave
-  brand: { radius: 3.6, lasts: 6, first: 0.45, slow: 0.4, slowDur: 2.5, burst: 3.2, burstShare: 0.9, freeze: 1.2 }, // a mark; your next hit on it shatters it
+  brand: { radius: 3.6, close: 0.4, lasts: 6, first: 0.45, slow: 0.4, slowDur: 2.5, burst: 3.2, burstShare: 0.9, freeze: 1.2 }, // a mark; your next hit on it shatters it
   plough: { width: 7, speed: 11, start: 1.5, depth: 1.2, touch: 0.45, end: 0.75, endDepth: 3.2, freeze: 1.5 }, // a wall that slides and carries what is before it
   hook: { speed: 32, radius: 0.85, pull: 34, stun: 0.9 }, // the first enemy caught is hauled to your feet (a boss hauls you)
   chain: { speed: 26, radius: 1.0, reach: 6, n: 4, lasts: 5, others: 0.5, share: 0.35, slow: 0.3, drag: 1 }, // enemies chained together share what they take
@@ -282,20 +282,11 @@ export const sigMethods = {
         say('mark', { tx: ax, tz: az, delay: wait, radius: S.radius, eye: S.eye, breath });
         break;
       }
-      case 'brand': {
-        // rime on everything in the circle; the next hit on each (World.sigStruck) shatters it
-        let n = 0;
-        for (const e of this.sigRingFoes(ax, az, S.radius)) {
-          this.hitEnemy(e, dmg * S.first, { source: slot, noBrand: true });
-          if (e.dead) continue;
-          e.brandT = S.lasts; e.brand = { dmg, slot, pid: this.cur.pid };
-          this.addFrost(e, BIND.frostBrand); // (1.42) rime is Hoarfrost
-          e.slowT = Math.max(e.slowT || 0, S.slowDur); e.slow = Math.max(e.slow || 0, S.slow);
-          n++;
-        }
-        say('mark', { tx: ax, tz: az, radius: S.radius, n });
+      case 'brand':
+        // (1.45) icicles stand round the circle, then fly into each other: the rime lands when they meet
+        this.delayed.push({ t: S.close, kind: 'sig', sig: 'brand', close: true, x: ax, z: az, dmg, slot, pid: this.cur.pid });
+        say('mark', { tx: ax, tz: az, radius: S.radius, delay: S.close });
         break;
-      }
       case 'plough':
         this.sigShot({ sig: 'plough', fx: 'glacier', slot, dmg, x: p.x + cos * S.start, z: p.z + sin * S.start, px: p.x + cos * (S.start - 1), pz: p.z + sin * (S.start - 1), a, left: range, radius: S.width / 2 });
         say('cast', { len: range, width: S.width });
@@ -555,6 +546,20 @@ export const sigMethods = {
       for (const e of this.sigRingFoes(d.x, d.z, S.radius)) this.hitEnemy(e, d.dmg * (dist(e.x, e.z, d.x, d.z) <= S.eye + e.radius ? S.eyeMult : 1), { source: d.slot, ...(d.crit ? { forceCrit: true } : {}) });
       this.emit('sig', { k: 'land', slot: d.slot, sig: 'skyfall', x: d.x, z: d.z, radius: S.radius, eye: S.eye });
     } else if (d.sig === 'brand') {
+      if (d.close) {
+        // rime on everything in the circle; the next hit on each (World.sigStruck) shatters it
+        let n = 0;
+        for (const e of this.sigRingFoes(d.x, d.z, S.radius)) {
+          this.hitEnemy(e, d.dmg * S.first, { source: d.slot, noBrand: true });
+          if (e.dead) continue;
+          e.brandT = S.lasts; e.brand = { dmg: d.dmg, slot: d.slot, pid: this.cur.pid };
+          this.addFrost(e, BIND.frostBrand); // (1.42) rime is Hoarfrost
+          e.slowT = Math.max(e.slowT || 0, S.slowDur); e.slow = Math.max(e.slow || 0, S.slow);
+          n++;
+        }
+        this.emit('sig', { k: 'close', slot: d.slot, sig: 'brand', x: d.x, z: d.z, radius: S.radius, n });
+        return;
+      }
       // the brand shatters where its bearer stands now: a burst of ice, and everything in it frozen
       const b = this.enemyById(d.id), x = b ? b.x : d.x, z = b ? b.z : d.z;
       let n = 0;

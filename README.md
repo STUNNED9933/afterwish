@@ -160,6 +160,45 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Ko Ko's list of 06:59: no self-harm, steadier portraits, gates, safe arrival, two effects, music, a cursor (1.45)
+
+Ko Ko, 9 December 2026. Each line is his words, then what changed and why.
+
+- **"can you remove elements of self harm ... (e.g open vein) ... can allow fantasy theme like using magic to remove
+  pain at the cost of hp."** The Berserker's new skill is now **Battle Trance**: a trance whose magic takes his pain
+  and burns his health for it (same mechanic, new picture). Older wording went with it: his path's blurb ("An old
+  oath takes your pain away and takes its price in health"), Crimson Oath's text (it no longer says he cuts
+  himself), and the talent Open Veins is **Red Harvest**. The health cost stays: it is the Berserker's rule.
+- **"character portrait too jumpy, only change portraits when players click subclass rather than just hovering."**
+  Pointing at a path no longer changes the painting; a click does (and a second click lets it go).
+- **"crack in the air ... should not allow players to walk through unless they are strong enough (level 100, enough
+  combat power) even if other characters in the account are strong enough ... Make this a consistent rule for all
+  unlockable maps."** The rule (`src/sim/gates.js`): the account's progress shows a hero the door; the hero's own
+  strength takes them through. Lacuna (by the crack or the Waygate): level 100 and Combat Power 1,900,000, which is
+  half of what Lacuna's first boss asks for. Caelum, where the account alone opened it: level 100. The message says
+  what is missing and how much the hero has. A hero already inside Lacuna can still move about in it. The Deep
+  already asked each hero for their own tier and Ember. The Wishkeep and the Verge stay open to every hero: they are
+  the account's home and its crossroads.
+- **"there is a moment when players enter lacuna where it will lag and may die during that lag."** On every map that
+  fights, a hero who has just arrived cannot be hurt or chosen as a target: for 2 seconds whatever they do, then
+  until their first move or skill, 8 seconds at most (a pale ring shows it). This does not remove the pause itself.
+- **"fire fan not great."** Flame Fan was one flat cone. Now five tongues of fire sweep out one after another (the
+  other way each time), each burning its line and leaving a small fire where it ends for 3 seconds; up close an
+  enemy stands in two or three. A Pyromancer's Backdraft calls those fires in.
+- **"rime brand could have better effects (icicles surrounding then flying into each other to deal dmg in
+  circle)."** Twelve icicles stand on the rim of the circle for 0.4 seconds, then fly into each other: the hit, the
+  slow and the brand land when they meet.
+- **"music volumes unbalanced in different maps."** The pieces had been matched by plain signal level, which is not
+  how loud they sound: measured as the ear weighs it (EBU R128) they were spread over 4.5 LU. Each piece now carries
+  its measured loudness and all are played at one level (within 0.6 LU). Six pieces that swung up to 18 LU between
+  their quiet and loud passages were evened to about 9. `tools/audio/loudness.sh` measures them. (Claude cannot
+  hear: this is by measurement.)
+- **"would like a better in game cursor, default hard to see. allow cursor customizations."** The game has its own
+  cursor: a bright shape with a dark edge, so it shows on grass, stone and fire, and it turns red over an enemy.
+  Settings has shape (ring, crosshair, arrow, blade, or the old plain one), four sizes and seven colours, with a
+  patch showing the choice on three grounds. It is one small picture: nothing is drawn each frame (P13).
+- Checked by `test/gates.test.mjs` (13: the gates, the arrival, music loudness, every cursor choice).
+
 ### Flow: skills that throw you back, heavy blows you can cancel, and chains (1.44)
 
 Ko Ko, 9 December 2026: "Can you make some skills that push players back to unleash an attack (extra mobility tool

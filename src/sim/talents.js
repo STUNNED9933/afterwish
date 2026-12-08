@@ -30,7 +30,7 @@ export const SPECS = {
   // ------------------------------------------------------------------ Warrior
   berserker: {
     cls: 'warrior', name: 'Berserker',
-    blurb: 'Strongest on the edge of falling. Spend your own blood to drop below half health, then stay there: every hit you take could be the last.',
+    blurb: 'Strongest on the edge of falling. An old oath takes your pain away and takes its price in health: drop below half, then stay there: every hit you take could be the last.',
     perk: {
       name: 'Blood Rage',
       desc: 'Below half health you are Bloodied: +15% damage, +20% attack speed and 15% less damage taken. While Bloodied and under Crimson Oath, lifesteal stops just below half health so it keeps you there (turn the Oath off and it heals you fully again), and once every 30 seconds a blow that would kill you leaves you at 1 health instead. Bloodletter and Whirlwind cost 4% of your maximum health (never below 10%). Red Tempo: Whirlwind becomes a spin you can run with that keeps time with your hands, one beat for every basic attack you could make (from 2 to 10 beats a second), so attack speed makes it spin faster. Crimson Reach: while Bloodied, every swing flies on as a red crescent up to 6 m, cutting everything in its path (within reach of your arm the swing lands as ever and the crescent cuts those behind for 60%), Cleave reaches 35% further and 20% wider, and Whirlwind spins 35% wider. Red Embrace: but up close is where it pays. While Bloodied, your basic attacks, Cleave and Whirlwind deal 30% more to enemies within 3 m. Cleave becomes Bloodletter, which feeds Whirlwind: press it while you spin and the spin lasts longer, hits harder and throws crescents (or press it first, and the next spin starts that way). Skyfall becomes Crimson Oath, and the Oath wakes the Crimson Fiend: horns, embers, and three new skills (Hellcleave, Inferno, Demon Leap) for as long as it burns.',
@@ -50,13 +50,13 @@ export const SPECS = {
       r: {
         key: 'R', name: 'Crimson Oath', type: 'frenzy', icon: 'oath', unlock: 6, cd: 3, toggleCd: 3, toggle: true, radius: 4.5, duration: 6, hpTo: 0.4,
         dmg: (s, lvl) => 1.4 * s.ad + 25 + 7 * lvl,
-        desc: 'A toggle. Turn it on to cut yourself open: drop to 40% health at once (if you are above it) with a roar that damages everything near you. Until you turn it off nothing takes you above 49%, but your lifesteal is 25 times over with no cap (at least 2%), so you live by hitting, Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Cleave reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
+        desc: 'A toggle. Turn it on and the oath takes its price: you feel no pain and drop to 40% health at once (if you are above it), with a roar that damages everything near you. Until you turn it off nothing takes you above 49%, but your lifesteal is 25 times over with no cap (at least 2%), so you live by hitting, Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Cleave reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
       },
     },
     talents: [
       { id: 'bz_haste', row: 'minor', name: 'Red Haze', max: 5, desc: (r) => `+${4 * r}% attack speed.`, apply: (m, r) => { m.asMult *= 1 + 0.04 * r; } },
       { id: 'bz_might', row: 'minor', name: 'Ash Fever', max: 5, desc: (r) => `+${4 * r}% attack damage.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
-      { id: 'bz_leech', row: 'minor', name: 'Open Veins', max: 5, desc: (r) => `Bloodletter deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
+      { id: 'bz_leech', row: 'minor', name: 'Red Harvest', max: 5, desc: (r) => `Bloodletter deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
       { id: 'bz_whirl', row: 'major', name: 'Rampage', max: 3, desc: (r) => `Whirlwind deals ${15 * r}% more and comes back ${6 * r}% sooner.`, apply: (m, r) => { m.wDmg *= 1 + 0.15 * r; m.wCd *= 1 - 0.06 * r; } },
       { id: 'bz_reckless', row: 'major', name: 'Reckless', max: 3, desc: (r) => `As the Crimson Fiend you deal ${10 * r}% more; Bloodied, a further ${6 * r}% (Fiend or not).`, apply: (m, r) => { m.formDmg += 0.1 * r; m.lowHpDmg += 0.06 * r; } },
       { id: 'bz_cap', row: 'capstone', name: "Executioner's Rhythm", max: 1, desc: () => 'Bloodletter deals 20% more and feeds twice as much time into a spin, and a Bloodletter kill resets its cooldown.', apply: (m) => { m.qDmg *= 1.2; m.feedMore = Math.max(m.feedMore || 1, 2); m.qResetOnKill = true; } },

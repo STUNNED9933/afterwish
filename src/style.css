@@ -33,7 +33,7 @@ body[data-mode="title"] #hud, body[data-mode="title"] #top, body[data-mode="titl
 body[data-mode="town"] #hud, body[data-mode="town"] #top, body[data-mode="town"] #augment-list { display: none; }
 body[data-mode="gear"][data-from="town"] #hud, body[data-mode="gear"][data-from="town"] #top { display: none; }
 body[data-mode="augment"] #hint, body[data-mode="town"] #hint, body[data-mode="title"] #hint { display: none; }
-canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; transition: filter 0.2s; }
+canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: var(--cur-aim, crosshair); transition: filter 0.2s; }
 body.slowmo canvas#game { filter: saturate(0.45) contrast(1.08) brightness(1.05); }
 h1, h2, h3, p, dl, dd { margin: 0; }
 kbd {
@@ -2962,3 +2962,9 @@ body:not([data-mode="play"]) #guide-switch { display: none; }
 #boss-say span.told { font-style: italic; color: #d9dde6; }
 body:not([data-mode="play"]) #boss-say { display: none; }
 @media (prefers-reduced-motion: reduce) { #boss-say { transition: none; } }
+
+/* (1.45) the cursor setting: three lists and a patch showing the cursor on grass, stone and fire */
+.cursor-pick { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.cursor-pick select { min-width: 0; }
+#cursor-preview { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18); }
+#cursor-preview i { display: grid; place-items: center; width: 62px; height: 62px; font-style: normal; color: #fff; }

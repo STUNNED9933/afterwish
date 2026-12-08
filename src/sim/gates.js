@@ -1,0 +1,36 @@
+// (1.45) What a hero must be to go through a door the account has opened. Ko Ko, 9 December 2026: "crack in the air
+// (portal to bring to lacuna) should not allow players to walk through unless they are strong enough (level 100,
+// enough combat power) even if other characters in the account are strong enough ... Make this a consistent rule
+// for all unlockable maps."
+//
+// The rule: the account's progress shows a hero the door; the hero's own strength takes them through it.
+//   Lacuna (the crack, and the Waygate to its maps): level 100, and half the Combat Power its first boss asks for.
+//   Caelum, where the account's four Granted opened it for a hero who has not walked it: level 100.
+// (The Deep already asks each hero for their own tier and Ember. The Wishkeep and the Verge are the account's home
+// and its crossroads, with nothing in them that fights unasked: every hero may stand there.)
+import { CONFIG } from '../config.js';
+import { BOSS_CP } from './bosscp.js';
+import { steadyRatings } from '../power.js';
+
+const round = (x) => Math.round(x / 100000) * 100000;
+export const GATES = {
+  lacuna: { level: CONFIG.MAX_LEVEL, cp: round(Math.min(BOSS_CP.l_cairn, BOSS_CP.l_vesper) * 0.5) },
+  caelum: { level: CONFIG.MAX_LEVEL, cp: 0 },
+};
+
+/** Its Combat Power as the HUD shows it (0 if it cannot be worked out). */
+export function heroPower(world) {
+  try { return steadyRatings(world).cp || 0; } catch { return 0; }
+}
+
+/** What this hero still lacks for a gate: null (through), or { level, cp, have } to tell them. */
+export function gateLack(world, key, p = world.player) {
+  const G = GATES[key];
+  if (!G || world.trial) return null;
+  const have = G.cp > 0 ? heroPower(world) : 0;
+  if (p.level >= G.level && have >= G.cp) return null;
+  return { level: p.level < G.level ? G.level : 0, cp: have < G.cp ? G.cp : 0, have };
+}
+
+/** How long a hero is safe after arriving on a map, at least and at most (seconds): see `arriveHero`. */
+export const ARRIVE = { min: 2, max: 8, tail: 0.6 };

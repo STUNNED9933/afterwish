@@ -38,9 +38,9 @@ export const BOOK = {
     b1: sig('b1', 'carry', { name: 'Red Road', icon: 'blood_cross', cd: 9, range: 11,
       rule: 'Blood: while you are Bloodied, every enemy it strikes gives back 3% of your health, twice that against the edge.',
       desc: 'Charge 11 m. The first enemy you meet is carried along in front of you and thrown down where you stop, stunned for 1.2 seconds, with everything within 2.8 m struck too. Drive it into the edge of the map and it takes half as much again. (A boss cannot be carried: the charge ends on it.)' }),
-    b2: sig('b2', 'vein', { name: 'Open Vein', icon: 'butchers_wheel', cd: 14, range: 0, radius: 4.6,
-      rule: 'Blood: it carries you into the red by your own hand, where your other skills feed you.',
-      desc: 'Open your own vein for up to 6 seconds: twice a second it costs you 3% of your health (never below 12%) and everything within 4.6 m is struck. Press again to close it: a blow 5.2 m round, and a quarter of all you bled comes back for each enemy it strikes.' }),
+    b2: sig('b2', 'trance', { name: 'Battle Trance', icon: 'butchers_wheel', cd: 14, range: 0, radius: 4.6,
+      rule: 'Blood: the trance takes you down into the red, where your other skills feed you.',
+      desc: 'Fall into a battle trance for up to 6 seconds: its magic takes all pain from you and burns your health for it, 3% twice a second (never below 12%), and that heat strikes everything within 4.6 m. Press again to wake: a blow 5.2 m round, and a quarter of all the trance burned comes back for each enemy it strikes.' }),
     b3: sig('b3', 'kick', { name: 'Send Off', heavy: { wind: 0.4, recover: 0.45, mult: 1.5 }, recoil: 3.5, icon: 'red_comet', cd: 18, range: 9,
       rule: 'Blood: while you are Bloodied, every crash gives back 3% of your health.',
       desc: 'Kick the enemy in front of you the way you aim. It flies 9 m: every enemy it crashes into is struck and thrown down for 1 second, and each crash hurts the one flying a quarter as much again. (A boss stands its ground: the blow goes down the lane instead.)' }),
@@ -153,7 +153,7 @@ export const BOOK = {
       desc: 'Freeze the enemy nearest where you aim into a block of ice for 1.4 seconds or more (a boss is only encased for half as long, and fights on). While it stands, each of your hits on it glances off into the nearest other enemy for half, and the ice keeps half of all it takes. When it breaks, everything within 4.4 m takes what it kept.' }),
     b2: sig('b2', 'brand', { name: 'Rime Brand', icon: 'frozen_cross', cd: 13, range: 13,
       rule: 'Hoarfrost: 1 from the brand, 2 more from its burst.',
-      desc: 'Brand everything in a circle 3.6 m round, up to 13 m away, with rime for 6 seconds: it is hit and slowed by 40%. Your next hit on a branded enemy shatters its brand: a burst of ice 3.2 m round it, and everything caught is frozen for 1.2 seconds.' }),
+      desc: 'Icicles stand in a ring 3.6 m round, up to 13 m away, and fly into each other: where they meet, everything in the circle is hit, slowed by 40% and branded with rime for 6 seconds. Your next hit on a branded enemy shatters its brand: a burst of ice 3.2 m round it, and everything caught is frozen for 1.2 seconds.' }),
     b3: sig('b3', 'plough', { name: 'Glacier', heavy: { wind: 0.5, recover: 0.45, mult: 1.4 }, icon: 'glacier_wall', cd: 20, range: 12,
       rule: "Hoarfrost: 1 from the wall's touch, 2 more where it shatters.",
       desc: 'A wall of ice 7 m wide slides 12 m away from you, carrying everything in front of it. Where it stops it shatters: what it carried, and whatever stands there, is hit again and frozen for 1.5 seconds. (A boss is too heavy to carry: the ice breaks over it.)' }),
@@ -175,7 +175,7 @@ export const BOOK = {
 // into another skill, with fluidity". Pressed within 3 seconds of the first, the second goes off at once (it cuts
 // through the first's pause and recovery, and skips its own wind-up) and comes back 30% sooner (FLOW, signature.js).
 export const LINKS = {
-  berserker: [['b1', 'b3'], ['b2', 'b1']], // Red Road into Send Off; Open Vein into Red Road
+  berserker: [['b1', 'b3'], ['b2', 'b1']], // Red Road into Send Off; Battle Trance into Red Road
   bulwark: [['b2', 'b1'], ['b1', 'b3']], // Dawn's Call into Shield Toss; Shield Toss into Brace
   samurai: [['b1', 'b2'], ['b2', 'b3']], // Waiting Blade into Sheathed Cut into Quiet Sheath
   sharpshooter: [['b1', 'b2'], ['b2', 'b3']], // Circling Wyrm into Skyfall into Long Draw

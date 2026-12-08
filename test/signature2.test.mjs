@@ -23,15 +23,15 @@ function setup(spec, spots, seed = 5) {
 { // all twelve are in the book, one for each subclass, and no book skill is only a shape any more
   const kinds = new Set(), shapes = [];
   for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) { if (B[k].type !== 'sig') shapes.push(`${spec} ${B[k].name}`); if (SIG2[B[k].sig]) kinds.add(B[k].sig); }
-  ok(kinds.size === 12 && Object.keys(SIG2).length === 12, 'twelve new signature skills, one for each subclass', [...kinds].join(' '));
+  ok(kinds.size === 12, 'twelve new signature skills, one for each subclass', [...kinds].join(' '));
   ok(shapes.length === 0, 'no skill of the book is only a shape', shapes.join(', '));
 }
-{ // Berserker: Open Vein
+{ // Berserker: Battle Trance
   const A = setup('berserker', [[3, 0]]); const h0 = A.p.hp; A.cast('b2', 0, 0); A.run(1.2);
   const bled = h0 - A.p.hp, t0 = A.took(A.foes[0]);
-  ok(A.p.sigVein && bled > A.p.stats.maxHp * 0.05 && t0 > 0, 'Open Vein costs him health twice a second and strikes what is round him', `bled ${Math.round(bled)}`);
+  ok(A.p.sigTrance && bled > A.p.stats.maxHp * 0.05 && t0 > 0, 'Battle Trance costs him health twice a second and strikes what is round him', `bled ${Math.round(bled)}`);
   const h1 = A.p.hp; A.again('b2', 0, 0); A.run(0.1);
-  ok(!A.p.sigVein && A.p.hp > h1 && A.took(A.foes[0]) > t0, 'pressed again it closes with a blow, and blood comes back for the enemy struck', `${Math.round(h1)} -> ${Math.round(A.p.hp)}`);
+  ok(!A.p.sigTrance && A.p.hp > h1 && A.took(A.foes[0]) > t0, 'pressed again it closes with a blow, and health comes back for the enemy struck', `${Math.round(h1)} -> ${Math.round(A.p.hp)}`);
   const B = setup('berserker', [[30, 0]]); B.p.hp = B.p.stats.maxHp * 0.13; B.cast('b2', 0, 0); B.run(3);
   ok(B.p.hp >= B.p.stats.maxHp * 0.119 && !B.p.dead, 'it never takes him below 12%', (B.p.hp / B.p.stats.maxHp).toFixed(3));
 }

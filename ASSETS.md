@@ -70,3 +70,5 @@ Kept so the game's sources are clear before any commercial release.
 ## Tripo: what to keep before release
 
 Rights follow the plan **at the time each model was generated** (tripo3d.ai/help/privacy-policy/how-to-use-tripo-models-commercially). Keep the receipts for the paid plan or API credits that cover every model in `assets/models/` (the `models.yml` workflow runs record when each was made), and regenerate on a paid plan any model made on free credits.
+
+(1.45) Six of the music files above (Clear Skies, World of Magic, Decoherence, The Summoning, Echoes Of Home, Path Through The Mountains) were re-encoded with their loudness range evened (ffmpeg loudnorm, I=-20, LRA=9): an adaptation, as CC BY 4.0 allows with credit. See tools/audio/loudness.sh.

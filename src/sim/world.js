@@ -22,6 +22,7 @@ const LAG_CAP = 0.5;
 const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'castUp', 'parry', 'potion', 'warp', 'travel']);
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel } from '../config.js';
+import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
@@ -397,7 +398,15 @@ export class World {
     if (extra && extra.rift) return this.startRift(extra.rift);
     if (extra && extra.delve) return this.startDelve(extra.delve);
     this.loadMap(to, from);
+    for (const h of this.heroes) this.as(h, (p) => this.safeArrive(p)); // (1.45)
     return false;
+  }
+
+  /** (1.45) Just arrived on a map that fights: safe for a moment (ARRIVE, sim/gates.js). */
+  safeArrive(p) {
+    if (!this.map || this.map.safe || p.dead) { p.arriveT = 0; return; }
+    p.arriveT = ARRIVE.max; p.arriveAt = this.time;
+    this.emit('arrivedSafe', { x: p.x, z: p.z, secs: ARRIVE.max });
   }
 
   /**
@@ -445,6 +454,10 @@ export class World {
       p.lockT = 0;
       p.heldT = 0; // (1.11.3)
       h.will = null; // (0.68) a new map asks afresh
+      // (1.45) Safe on arrival. Ko Ko: "there is a moment when players enter lacuna where it will lag and may die during
+      // that lag to enemies (feels bad)". On any map that fights, nothing can hurt or choose a hero who has just
+      // arrived: for 2 seconds whatever they do, then until their first move or skill, 8 seconds at most.
+      this.safeArrive(p);
       this.portalT = this.wayT = 0;
       this.portalOn = null;
       this.portalArmed = this.wayArmed = this.gateArmed = false;
@@ -588,7 +601,7 @@ export class World {
     for (const h of this.heroes) {
       const p = h.player;
       if (p.dead) continue;
-      const d = dist(p.x, p.z, e.x, e.z);
+      const d = dist(p.x, p.z, e.x, e.z) + (p.arriveT > 0 ? 1e6 : 0); // (1.45) one who has just arrived is chosen last
       if (d < bd) { bd = d; best = h; }
     }
     best = best || cur || this.heroes[0];
@@ -1268,6 +1281,7 @@ export class World {
     for (const c of cmds) {
       if (this.recorder) this.recorder.push([this.ticks, c]);
       if (ACTIVE_CMDS.has(c.type)) {
+        if (p.arriveT > ARRIVE.tail && c.type !== 'travel' && c.type !== 'stop') p.arriveT = Math.max(ARRIVE.tail, ARRIVE.min - (this.time - (p.arriveAt || 0))); // (1.45) they are at the keys: the safety of arriving ends (never before its 2 seconds)
         p.idleT = 0; // someone is at the keys (see Doom)
         p.idleDooms = 0;
       }
@@ -1649,7 +1663,9 @@ export class World {
             // by the Waygate to anywhere you have been (the Tear once The Telling Glass is done)
             const lead = this.travelHook ? p : this.heroes[0].player;
             const M = MAPS[c.to];
+            const lack = !MAPS[this.map.id].lacuna ? gateLack(this, 'lacuna', p) : null; // (1.45) this hero's own strength (one already inside may move about)
             if (!this.caelumAll(lead)) this.emit('mapLocked', { name: M.name, quest: QUESTS.sky4.name });
+            else if (lack) this.emit('mapLocked', { name: 'Lacuna', lack });
             else if (M.unlock && this.questState(M.unlock) !== 'done') this.emit('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
             else if (M.beyond && (!this.beyondOpen(lead) || (lead.beyond || 0) < M.beyond)) this.emit('mapLocked', { name: M.name, level: CONFIG.MAX_LEVEL + M.beyond }); // (1.8)
             else if (c.to === 'glade' || M.bossOnly || M.act2 || this.mapKnown(c.to)) this.goMap(c.to, c.to === 'glade' && this.map && this.map.id === 'verge' ? 'verge' : M.portals[0].to); // (1.10.2) Act II's maps: by the Waygate from the start
@@ -1657,7 +1673,9 @@ export class World {
             // Caelum (0.64): open from taking The Sky Road; past the first map, once you have walked there.
             // Short of a map's Animus you may still go (with a warning on arrival, see caelumWarn).
             // (1.3.2) or all four open, once any class of the account has beaten Caelum's four Granted (caelumAll)
-            if (this.caelumOpen(c.to, p)) this.goMap(c.to, MAPS[c.to].portals[0].to);
+            const own = !!this.questState(CAELUM.quest) || p.visited.includes(c.to), lackC = own ? null : gateLack(this, 'caelum', p); // (1.45) opened by the account alone: this hero must be level 100
+            if (lackC && this.caelumOpen(c.to, p)) this.emit('mapLocked', { name: MAPS[c.to].name, lack: lackC });
+            else if (this.caelumOpen(c.to, p)) this.goMap(c.to, MAPS[c.to].portals[0].to);
             else if (!this.questState(CAELUM.quest)) this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[CAELUM.quest].name });
           } else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].unlock && this.questState(MAPS[c.to].unlock) !== 'done') this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[MAPS[c.to].unlock].name });
           else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].fromTier && this.worldTier() < MAPS[c.to].fromTier) this.emit('wildsLocked', { tier: MAPS[c.to].fromTier, name: MAPS[c.to].name });
@@ -4662,6 +4680,7 @@ export class World {
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
+    if (p.arriveT > 0) p.arriveT -= dt; // (1.45)
     if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) this.stepDelve(dt);
     if (this.map && this.map.id === 'keep' && !this.edricHere && this.mode === 'explore' && (this.cur === this.heroes[0] || this.travelHook) && this.questState('edric') === 'active') this.spawnEdric(); // (0.58.1) on the server: anyone who has the quest
     if (this.rift && this.map.id === 'rift' && (this.rift.state === 'run' || this.rift.state === 'guardian') && this.cur === this.heroes[0]) {
@@ -4979,6 +4998,7 @@ export class World {
     const p = this.player;
     const m = this.mods;
     if (p.dead) return 'none';
+    if (p.arriveT > 0) { if (proj) proj.dead = true; return 'dodged'; } // (1.45) just arrived: nothing reaches them yet
     if (p.hideT > 0) {
       // (1.14) melted into the shadow (Requiem, the Verdict, Death's Stride): nothing reaches you
       if (proj) proj.dead = true;

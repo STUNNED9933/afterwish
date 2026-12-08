@@ -5,7 +5,7 @@
 //
 // They run on signature.js's rails: `castSig` falls through to `castSig2`; what flies is a projectile of kind 'sig'
 // (`stepSig2`); what lands later is a delayed job (`sigDelayed2`); a second press while `player.sigRe.two` stands is
-// `sigRecast2`; what a hero holds open (a vein, a brace, a drawn bow) is stepped by `stepSigHero2`.
+// `sigRecast2`; what a hero holds open (a trance, a brace, a drawn bow) is stepped by `stepSigHero2`.
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
@@ -14,8 +14,8 @@ const angGap = (a, b) => { let d = Math.abs(a - b) % TAU; if (d > Math.PI) d = T
 const r2 = (x) => Math.round(x * 100) / 100;
 
 export const SIG2 = {
-  // Berserker, Open Vein: he bleeds himself on purpose, everything round him pays for it, and closing it takes the blood back.
-  vein: { lasts: 6, every: 0.5, cost: 0.03, floor: 0.12, radius: 4.6, share: 0.2, close: 5.2, closeShare: 0.7, back: 0.25 },
+  // Berserker, Battle Trance: a trance that takes his pain and burns his health for it; everything round him is struck, and waking gives part of it back.
+  trance: { lasts: 6, every: 0.5, cost: 0.03, floor: 0.12, radius: 4.6, share: 0.2, close: 5.2, closeShare: 0.7, back: 0.25 },
   // Bulwark, Brace: a wall held the way he aims. It stops shots and blows from that side, and lets go of all it stopped.
   brace: { lasts: 2.4, arc: 2.3, reach: 3.4, per: 0.25, max: 8, cone: 7.5, shove: 4, stun: 0.7 },
   // Samurai, Quiet Sheath: every cut leaves an Open Wound that does nothing until the blade goes home.
@@ -40,13 +40,17 @@ export const SIG2 = {
   circle2: { r: 3, lasts: 8, every: 0.5, width: 1.6, share: 0.16 },
 };
 
+// (1.45) The Mage's Flame Fan (a class skill, sim/classskills.js): no longer one flat cone. Five tongues of fire sweep
+// out one after another; each burns what is on its line and leaves a small fire where it ends, for 3 seconds.
+SIG2.fan = { n: 5, arc: 1.3, gap: 0.06, width: 1.3, share: 0.42, burns: 1, patch: 1.7, lasts: 3, every: 0.5, patchShare: 0.08 };
+
 export const sig2Methods = {
   castSig2(slot, def, x, z, a, dmg, range, ax, az, say) {
     const p = this.player, S = SIG2[def.sig], cos = dCos(a), sin = dSin(a), pid = this.cur.pid;
     switch (def.sig) {
-      case 'vein':
-        p.sigVein = { slot, dmg, t: S.lasts, next: 0, spent: 0 };
-        p.sigRe = { slot, until: this.time + S.lasts + 0.2, two: 'vein' };
+      case 'trance':
+        p.sigTrance = { slot, dmg, t: S.lasts, next: 0, spent: 0 };
+        p.sigRe = { slot, until: this.time + S.lasts + 0.2, two: 'trance' };
         say('cast', { radius: S.radius });
         break;
       case 'brace':
@@ -113,7 +117,7 @@ export const sig2Methods = {
         // every fire of hers on the ground: burning zones, cinders not yet set off, a wheel still rolling
         const pts = [];
         for (const zn of this.zones) if (zn.pid === pid && (zn.fire || zn.burn) && zn.left > 0.05 && pts.length < S.max && dist(zn.x, zn.z, ax, az) <= S.seek) { pts.push([r2(zn.x), r2(zn.z)]); zn.left = 0.02; }
-        for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || pr.sig === 'wheel') && pts.length < S.max && dist(pr.x, pr.z, ax, az) <= S.seek) { pts.push([r2(pr.x), r2(pr.z)]); pr.dead = true; }
+        for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || pr.sig === 'wheel' || pr.sig === 'fan') && pts.length < S.max && dist(pr.x, pr.z, ax, az) <= S.seek) { pts.push([r2(pr.x), r2(pr.z)]); pr.dead = true; }
         if (p.sigRe && !this.projectiles.some((q) => q.id === p.sigRe.id && !q.dead)) p.sigRe = p.sigRe.id != null ? null : p.sigRe;
         this.delayed.push({ t: S.delay, kind: 'sig', sig: 'backdraft', slot, dmg, pid, x: ax, z: az, n: pts.length });
         say('mark', { tx: ax, tz: az, delay: S.delay, radius: S.radius * (1 + S.grow * pts.length), pts });
@@ -133,6 +137,12 @@ export const sig2Methods = {
         say('cast', { tx: e.x, tz: e.z, id: e.id, secs, stacks });
         break;
       }
+      case 'fan': {
+        const side = (p.sigFanSide = -(p.sigFanSide || -1)); // it sweeps the other way each time
+        for (let i = 0; i < S.n; i++) this.delayed.push({ t: i * S.gap, kind: 'sig', sig: 'fan', slot, dmg, pid, a: a + side * (i / (S.n - 1) - 0.5) * S.arc, len: range, x: p.x, z: p.z });
+        say('cast', { arc: S.arc, len: range });
+        break;
+      }
       case 'circle2':
         p.ley2 = { x: r2(ax), z: r2(az), r: S.r, t: S.lasts, slot, dmg, next: S.every };
         say('cast', { tx: p.ley2.x, tz: p.ley2.z, radius: S.r, lasts: S.lasts });
@@ -146,21 +156,21 @@ export const sig2Methods = {
   sigRecast2(slot, re, x, z) {
     const p = this.player;
     p.sigRe = null;
-    if (re.two === 'vein' && p.sigVein) { this.sigVeinClose(); return true; }
+    if (re.two === 'trance' && p.sigTrance) { this.sigTranceEnd(); return true; }
     if (re.two === 'brace' && p.sigBrace) { this.sigBraceRelease(); return true; }
     if (re.two === 'draw' && p.sigDraw) { const a = dAtan2(z - p.z, x - p.x); if (Number.isFinite(a) && dist(x, z, p.x, p.z) > 0.3) p.sigDraw.a = a; this.sigLoose(); return true; }
     return false;
   },
-  sigVeinClose() {
-    const p = this.player, V = p.sigVein, S = SIG2.vein;
-    p.sigVein = null;
+  sigTranceEnd() {
+    const p = this.player, V = p.sigTrance, S = SIG2.trance;
+    p.sigTrance = null;
     if (!V || p.dead) return;
     let n = 0;
     for (const e of this.sigRingFoes(p.x, p.z, S.close)) { this.hitEnemy(e, V.dmg * S.closeShare, { source: V.slot }); n++; }
     const back = Math.min(V.spent, V.spent * S.back * n);
     if (back >= 1) this.healPlayer(back, true);
     this.sigBlood(n);
-    this.emit('sig', { k: 'burst', slot: V.slot, sig: 'vein', x: p.x, z: p.z, radius: S.close, n, back: Math.round(back) });
+    this.emit('sig', { k: 'burst', slot: V.slot, sig: 'trance', x: p.x, z: p.z, radius: S.close, n, back: Math.round(back) });
   },
   /** Does his braced wall stop what comes from (sx, sz)? */
   sigBraceStops(src, proj) {
@@ -288,6 +298,13 @@ export const sig2Methods = {
       let n = 0;
       for (const e of this.sigRingFoes(d.x, d.z, S.radius)) { this.hitEnemy(e, d.dmg * S.share, { source: d.slot }); n++; }
       this.emit('sig', { k: 'land', slot: d.slot, sig: 'uproot', x: d.x, z: d.z, radius: S.radius, n });
+    } else if (d.sig === 'fan') {
+      const S = SIG2.fan, ex = d.x + dCos(d.a) * d.len, ez = d.z + dSin(d.a) * d.len;
+      let n = 0;
+      for (const e of this.sigLaneFoes(d.x, d.z, d.a, d.len, S.width)) { this.hitEnemy(e, d.dmg * S.share, { source: d.slot }); if (!e.dead) this.addBurn(e, S.burns); n++; }
+      const to = this.clampToArena(ex, ez, 0.4);
+      this.sigShot({ sig: 'fan', fx: 'ember', slot: d.slot, dmg: d.dmg, x: to.x, z: to.z, px: to.x, pz: to.z, life: S.lasts, radius: S.patch, next: S.every });
+      this.emit('sig', { k: 'tongue', slot: d.slot, sig: 'fan', x: d.x, z: d.z, dir: d.a, len: d.len, tx: to.x, tz: to.z, radius: S.patch, lasts: S.lasts, n });
     } else if (d.sig === 'backdraft') {
       const S = SIG2.backdraft, r = S.radius * (1 + S.grow * d.n);
       let n = 0;
@@ -325,7 +342,7 @@ export const sig2Methods = {
   },
 
   stepSigHero2(p, dt) {
-    if (p.dead) { p.sigVein = p.sigBrace = p.sigDraw = p.sigDouble = p.sigStream = p.ley2 = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
+    if (p.dead) { p.sigTrance = p.sigBrace = p.sigDraw = p.sigDouble = p.sigStream = p.ley2 = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
     const Hv = p.sigHeavy;
     if (Hv && (Hv.t -= dt) <= 0) {
       // (1.44) a heavy blow: the wind-up is over and it goes; or its recovery is
@@ -340,9 +357,9 @@ export const sig2Methods = {
       }
     }
     if (((this.ticks || 0) + (this.cur.pid || 0)) % 60 === 0 || p.sigWoundsOn === undefined) p.sigWoundsOn = !!(p.spec === 'samurai' && ['b1', 'b2', 'b3'].some((k) => this.kit[k] && this.kit[k].sig === 'wounds' && this.abilityUnlocked(k)));
-    const V = p.sigVein;
+    const V = p.sigTrance;
     if (V) {
-      const S = SIG2.vein;
+      const S = SIG2.trance;
       V.t -= dt; V.next -= dt;
       if (V.next <= 0) {
         V.next += S.every;
@@ -350,9 +367,9 @@ export const sig2Methods = {
         if (cost >= 1) { p.hp -= cost; V.spent += cost; }
         let n = 0;
         for (const e of this.sigRingFoes(p.x, p.z, S.radius)) { this.hitEnemy(e, V.dmg * S.share, { source: V.slot }); n++; }
-        this.emit('sig', { k: 'beat', slot: V.slot, sig: 'vein', x: p.x, z: p.z, radius: S.radius, n, cost: Math.round(cost) });
+        this.emit('sig', { k: 'beat', slot: V.slot, sig: 'trance', x: p.x, z: p.z, radius: S.radius, n, cost: Math.round(cost) });
       }
-      if (V.t <= 0) this.sigVeinClose();
+      if (V.t <= 0) this.sigTranceEnd();
     }
     const B = p.sigBrace;
     if (B) {
@@ -427,6 +444,12 @@ export const sig2Methods = {
         this.emit('sig', { k: 'hop', slot: pr.slot, sig: 'hush', x: e.x, z: e.z, id: e.id, secs: S.open });
         break;
       }
+      if (pr.life <= 0) pr.dead = true;
+    } else if (pr.sig === 'fan') {
+      // a small fire left where a tongue ended
+      const S = SIG2.fan;
+      pr.life -= dt; pr.next -= dt;
+      if (pr.next <= 0) { pr.next += S.every; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg * S.patchShare, { source: pr.slot, dot: true }); if (!e.dead) this.addBurn(e, 1); } }
       if (pr.life <= 0) pr.dead = true;
     }
   },

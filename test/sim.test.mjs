@@ -7349,7 +7349,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.lives = { archer: { prim: [], caelum: true } };
   check('...but once any class of the account has beaten all four Granted, all four maps are open on every class', CAELUM.ids.every((id) => w.caelumOpen(id)));
   w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
-  check('...and the Waygate (or a waystone) takes you to any of them', w.map.id === 'zenith', w.map.id);
+  check('...yet a hero below level 100 is not taken there on the account\'s strength alone (1.45)', w.map.id !== 'zenith', w.map.id);
+  p.level = 100;
+  w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
+  check('...and the Waygate (or a waystone) takes a level 100 hero to any of them', w.map.id === 'zenith', w.map.id);
   check('...the account learns it from a class\'s save: its four Granted beaten', lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, desiderium: 1, fiat: 1 } }).caelum && !lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, fiat: 1 } }).caelum);
 }
 
@@ -7396,6 +7399,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('Chapter 2: the crack stays shut until all four Granted have fallen', w.map.id === 'verge');
   p.bossKills = Object.assign({}, p.bossKills);
   for (const id of CAELUM.ids) p.bossKills[CAELUM.maps[id].boss] = 1;
+  { const { GATES } = await import('../src/sim/gates.js'); GATES.lacuna.cp = 0; p.level = Math.max(p.level, 100); } // (1.45) this hero's own level; its Combat Power gate is checked in test/gates.test.mjs
   w.command({ type: 'travel', to: 'glade' });
   w.step(CONFIG.TICK);
   const hounds = w.map.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id).sort().join();

@@ -9,33 +9,39 @@
 //
 // RECORDED maps a song's id (music/songs.js: what `tune()` in main.js chooses for a map or a boss) to its recording.
 // A song with no recording here, or whose file fails to load, is played on sampled notes as before.
+// (1.45) Ko Ko: "music volumes unbalanced in different maps". The pieces had been matched by plain signal level, which
+// is not how loud they sound. `lufs` is each file's measured loudness as the ear weighs it (EBU R128, integrated; from
+// tools/audio/loudness.sh), and every piece is turned down to LOUDNESS so one map is as loud as the next. Six pieces
+// that swung widest between quiet and loud (up to 18 LU) were evened to about 9 LU (the same script).
+export const LOUDNESS = -21.5;
+export const pieceGain = (file) => { const p = PIECES[file]; return p && Number.isFinite(p.lufs) ? Math.min(1, Math.pow(10, (LOUDNESS - p.lufs) / 20)) : 0.8; };
 export const PIECES = {
-  title: { title: 'Chronicle' },
-  'echoes-of-home': { title: 'Echoes Of Home' },
-  'world-of-magic': { title: 'World of Magic' },
-  'into-the-wilds': { title: 'Into The Wilds' },
-  'katabasis-i': { title: 'Katabasis I' },
-  'shadows-and-dust': { title: 'Shadows and Dust' },
-  'path-through-the-mountains': { title: 'Path Through The Mountains' },
-  'song-of-the-forge': { title: 'Song Of The Forge' },
-  'memories-of-stone': { title: 'Memories Of Stone' },
-  'first-snow': { title: 'First Snow' },
-  'beyond-these-walls': { title: 'Beyond These Walls' },
-  'signal-to-noise': { title: 'Signal to Noise' },
-  'clear-skies': { title: 'Clear Skies' },
-  'adrift-among-infinite-stars': { title: 'Adrift Among Infinite Stars' },
-  'hymn-to-the-dawn': { title: 'Hymn to the Dawn' },
-  'at-the-end-of-all-things': { title: 'At The End Of All Things' },
-  'a-dragons-lullaby': { title: "A Dragon's Lullaby" },
-  decoherence: { title: 'Decoherence' },
-  sanctuary: { title: 'Sanctuary' },
-  'fate-and-fortune': { title: 'Fate and Fortune' },
-  'the-fury': { title: 'Monomyth - The Fury' },
-  'eyes-in-the-void': { title: 'Eyes In The Void' },
-  'the-summoning': { title: 'The Summoning' },
-  'victor-lux': { title: 'Victor Lux' },
-  'rites-of-passage': { title: 'Rites of Passage' },
-  'soldier-of-fortune': { title: 'Soldier of Fortune' },
+  title: { lufs: -18.9, title: 'Chronicle' },
+  'echoes-of-home': { lufs: -17.9, title: 'Echoes Of Home' },
+  'world-of-magic': { lufs: -18.5, title: 'World of Magic' },
+  'into-the-wilds': { lufs: -19.8, title: 'Into The Wilds' },
+  'katabasis-i': { lufs: -21.9, title: 'Katabasis I' },
+  'shadows-and-dust': { lufs: -20.2, title: 'Shadows and Dust' },
+  'path-through-the-mountains': { lufs: -18.8, title: 'Path Through The Mountains' },
+  'song-of-the-forge': { lufs: -18.2, title: 'Song Of The Forge' },
+  'memories-of-stone': { lufs: -21.7, title: 'Memories Of Stone' },
+  'first-snow': { lufs: -19.7, title: 'First Snow' },
+  'beyond-these-walls': { lufs: -20.4, title: 'Beyond These Walls' },
+  'signal-to-noise': { lufs: -20.3, title: 'Signal to Noise' },
+  'clear-skies': { lufs: -17.4, title: 'Clear Skies' },
+  'adrift-among-infinite-stars': { lufs: -20.3, title: 'Adrift Among Infinite Stars' },
+  'hymn-to-the-dawn': { lufs: -19.7, title: 'Hymn to the Dawn' },
+  'at-the-end-of-all-things': { lufs: -19.4, title: 'At The End Of All Things' },
+  'a-dragons-lullaby': { lufs: -20.3, title: "A Dragon's Lullaby" },
+  decoherence: { lufs: -19.3, title: 'Decoherence' },
+  sanctuary: { lufs: -20.3, title: 'Sanctuary' },
+  'fate-and-fortune': { lufs: -18.6, title: 'Fate and Fortune' },
+  'the-fury': { lufs: -19.3, title: 'Monomyth - The Fury' },
+  'eyes-in-the-void': { lufs: -19.0, title: 'Eyes In The Void' },
+  'the-summoning': { lufs: -20.4, title: 'The Summoning' },
+  'victor-lux': { lufs: -19.1, title: 'Victor Lux' },
+  'rites-of-passage': { lufs: -18.7, title: 'Rites of Passage' },
+  'soldier-of-fortune': { lufs: -17.4, title: 'Soldier of Fortune' },
 };
 
 export const RECORDED = {
@@ -87,7 +93,7 @@ export function makeRecorded({ level, base = 'music/', has = () => true }) {
     let moving = false;
     for (const [file, T] of els) {
       if (!T.el) continue;
-      const to = (file === now ? 1 : 0) * level() * (ducked ? 0.55 : 1), d = to - T.el.volume;
+      const to = (file === now ? 1 : 0) * level() * pieceGain(file) * (ducked ? 0.55 : 1), d = to - T.el.volume;
       T.el.volume = Math.max(0, Math.min(1, Math.abs(d) < 0.015 ? to : T.el.volume + Math.sign(d) * 0.015));
       if (T.el.volume === 0 && file !== now && !T.el.paused) T.el.pause();
       if (T.el.volume !== to) moving = true;

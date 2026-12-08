@@ -1,6 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
+import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG, shownLevel } from './config.js';
@@ -665,12 +666,11 @@ function start(hot = {}) {
       box.dataset.cls = cls;
       box.innerHTML = ids.map((id) => `<button type="button" class="class-art-thumb" data-art="${id}" title="${esc(id === cls ? c.name : SPECS[id].name)}"><img src="portraits/class/${id}.webp" alt="" draggable="false"><span>${esc(id === cls ? c.name : SPECS[id].name)}</span></button>`).join('');
       for (const b of box.children) {
-        const show = () => classArt(cls, b.dataset.art);
         // (1.36.3) a click keeps that path's painting up (Ko Ko: "subclass portraits should stick when click on to let
         // players inspect better"); a click on the one kept lets it go. Pointing at another only looks at it.
         b.addEventListener('click', () => { classArtPin = classArtPin === b.dataset.art ? null : b.dataset.art; classArt(cls, classArtPin || b.dataset.art); });
-        b.addEventListener('mouseenter', show);
-        b.addEventListener('focus', show);
+        // (1.45) Ko Ko: "character portrait too jumpy, only change portraits when players click subclass rather than just
+        // hovering". Pointing at a path no longer changes the painting.
       }
     }
     for (const b of box.children) { b.setAttribute('aria-pressed', b.dataset.art === classArtPin ? 'true' : 'false'); b.classList.toggle('look', b.dataset.art === pick && b.dataset.art !== classArtPin); }
@@ -6524,6 +6524,18 @@ function start(hot = {}) {
   { // (1.14) the combo counter, on or off
     const sc = $('show-combo');
     sc.checked = settings.showCombo !== false;
+    { // (1.45) the cursor: shape, size, colour
+      const cur = () => ({ ...CURSOR_DEFAULT, ...(settings.cursor || {}) });
+      const lists = [['cursor-style', 'style', Object.entries(CURSOR_STYLES).map(([k, v]) => [k, v])], ['cursor-size', 'size', Object.entries(CURSOR_SIZES).map(([k, v]) => [k, v[0]])], ['cursor-color', 'color', Object.entries(CURSOR_COLORS).map(([k, v]) => [k, v[0]])]];
+      const show = () => { const o = applyCursor(cur()), pv = $('cursor-preview'); if (pv) pv.innerHTML = ['#3f6a34', '#6b6660', '#c8541a'].map((bg) => `<i style="background:${bg}">${o.style === 'system' ? '+' : cursorSvg(o).svg}</i>`).join(''); };
+      for (const [id, key, opts] of lists) {
+        const el = $(id); if (!el) continue;
+        el.innerHTML = opts.map(([k, name]) => `<option value="${k}">${name}</option>`).join('');
+        el.value = cur()[key];
+        el.addEventListener('change', () => { settings.cursor = { ...cur(), [key]: el.value }; storeSettings(settings); show(); });
+      }
+      show();
+    }
     const qtr = $('quest-trail'); // (1.26)
     if (qtr) {
       qtr.checked = settings.questTrail !== false;
@@ -6865,7 +6877,7 @@ function start(hot = {}) {
         else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab');
         else if (ev.k === 'gift') sfx.potion();
         else if (ev.sig === 'double' && (ev.k === 'hop' || ev.k === 'miss')) { const dd = world.kit[ev.of]; if (!ev.ally) hud.feedText(ev.k === 'hop' ? `The die shows ${ev.roll}: ${dd ? dd.name : 'it'} twice.` : `The die shows a one: ${dd ? dd.name : 'it'} only once, and back in half the time.`); if (ev.k === 'hop') sfx.ping(); else sfx.swing(); } // (1.43) Double or Nothing
-        else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
+        else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet' || ev.k === 'close') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
         break;
       case 'masteryAuto': { // (1.35) a mastery's key switches its self-casting off and on: say which
         const md = world.kit[ev.slot];
@@ -8354,8 +8366,12 @@ function start(hot = {}) {
       case 'wildsLocked':
         hud.hint(`${ev.name || 'The Shattered Wilds'} opens from world tier ${['', 'I', 'II', 'III', 'IV', 'V'][ev.tier] || ev.tier}. Raise the world tier at the Waygate.`, 5);
         break;
+      case 'arrivedSafe': // (1.45) a soft ring: safe until you act
+        if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xbfe8ff, from: 1.5, to: 1.5, dur: 2, opacity: 0.6 });
+        break;
       case 'mapLocked':
-        hud.hint(ev.level ? `${ev.name}: reach level ${ev.level} first (Beyond levels come from Lacuna, after Act I).` : `${ev.name}: finish ${ev.quest} first.`, 5);
+        if (ev.lack) hud.hint(`${ev.name}: this hero is not strong enough yet. ${[ev.lack.level ? `Reach level ${ev.lack.level}` : '', ev.lack.cp ? `Combat Power ${ev.lack.cp.toLocaleString()} (you have ${Math.round(ev.lack.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}. Another hero's strength does not carry this one through.`, 7); // (1.45)
+        else hud.hint(ev.level ? `${ev.name}: reach level ${ev.level} first (Beyond levels come from Lacuna, after Act I).` : `${ev.name}: finish ${ev.quest} first.`, 5);
         break;
       case 'merchantWait':
         talkNote = `"You've been shopping with my cousin, I can tell." Come back in ${Math.ceil(ev.left / 60)} minute${ev.left > 60 ? 's' : ''}.`;

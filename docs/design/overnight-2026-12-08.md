@@ -145,3 +145,11 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
     Forms and Eternal looks made as teens: later.
   - Skill book proposal: `docs/design/skill-book.md` (16 per subclass; the Sharpshooter in full). Awaiting his answers.
   - Tripo spent this evening: 20 + 160 + 20 (icons) + 65 + 70 + about 650 requested.
+- 20:02 to 21:20: "Yes to all". Live on main: 1.33 (keys, portraits, twelve adult models built from portraits incl. the
+  Rogue, the well as the story reason, the Eternal as aura + trail + gold on blows with its models retired). Lessons:
+  (1) run `npm test` and read its EXIT CODE: a grep for FAIL hid a thrown error and a broken suite went to main (CI
+  stopped the deploy); (2) the server-world and Weekly Echo workflows only start on changes under src/sim etc.: after
+  a failed deploy, start them by hand (`gh workflow run game-server.yml --ref main`, `trial-api.yml`); (3) fetch
+  results with `git fetch --depth 1 --filter=blob:none origin tripo-models` (a plain fetch grew .git to 19 GB).
+  NEXT: the Sharpshooter's skill book (docs/design/skill-book.md, approved); forms still teen-made; the "Unmasked"
+  earned look still the 1.19 man; levelling pace awaits his answer.

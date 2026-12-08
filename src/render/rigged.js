@@ -161,8 +161,8 @@ export const RIGGED = {
   // hand, alternating; his run, Mercy Stroke / Last Rites, Fan of Knives, Nightstep and the fall
   // are our own (tools/models/rogue-moves.js). A dagger in each hand.
   hero_rogue: {
-    url: 'models/rogue.glb',
-    height: 1.86, // (1.0) younger: a teenager now, a head shorter than the old 2.0
+    url: 'models/rogue_p.glb', // (1.33) a grown man, built from his portrait (the youth of 1.0 is in the archive)
+    height: 2.0, // (1.33) grown again (1.0's youth stood 1.86)
     turn: -Math.PI / 2,
     hand: 'R_Hand',
     offhand: 'L_Hand',
@@ -239,7 +239,7 @@ export const RIGGED = {
   get hero_spec_windrunner() { return { ...RIGGED.hero_archer, url: 'models/spec_windrunner_p.glb', height: 2.0, weaponLook: 'windbow', gender: 'm' }; },
   // (1.20.1) the Assassin and the Shadowdancer are masked men by default; their 1.19 looks, faces showing, are
   // "Unmasked" outfits, each earned from one Nightmare boss (src/sim/cosmetics.js SPEC_LOOKS)
-  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_p.glb', height: 2.0, weaponLook: 'asdagger', gender: 'm' }; },
+  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_p.glb', weaponLook: 'asdagger', gender: 'm' }; },
   // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
   get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; },

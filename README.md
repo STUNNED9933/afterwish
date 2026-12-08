@@ -196,12 +196,12 @@ keys, move the shortcuts like emote and talents if they are in the way of the sk
   viewer. The other fourteen are repainted in the same manner. The heroes are adults now (his decision), and the
   subclasses keep the mixed set of men and women he liked; the models are being rebuilt to follow the portraits,
   each from a T-pose drawing made from its portrait. *(Until a model is rebuilt, its portrait runs ahead of it.)*
-- **The heroes are adults, and look like their portraits.** Eleven models are rebuilt (the Warrior, Archer and Mage;
+- **The heroes are adults, and look like their portraits.** Twelve models are rebuilt (the Warrior, Archer, Rogue and Mage;
   the Berserker, Bulwark, Samurai, Windrunner, Assassin, Shadowdancer, Corsair and Frostbinder), each from a T-pose
   drawing made from its portrait, with its class's moves copied across; they stand as tall as the heroes did before
   1.0. The Bulwark, Shadowdancer and Corsair are women and the Windrunner and Frostbinder men, as painted. The
-  Sharpshooter, Grovekeeper, Pyromancer and Ley Mage keep their models (their portraits follow them). *Still young,
-  to be remade:* the Rogue before his path (requested), and the transformed forms. The Assassin's and
+  Sharpshooter, Grovekeeper, Pyromancer and Ley Mage keep their models (their portraits follow them). The Rogue before his path is rebuilt the same way. *Still young, to be
+  remade:* the transformed forms. The Assassin's and
   Shadowdancer's earned "Unmasked" look still shows the 1.19 man.
 - **The Eternal is an aura, a trail and gold on every blow; its own models are gone.** Ko Ko: "we can remove the
   special model (too many variations to make not worth it) for eternal gear, and instead just have a special aura,

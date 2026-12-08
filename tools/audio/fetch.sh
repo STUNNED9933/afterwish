@@ -3,6 +3,7 @@
 # stereo, sounds in mono), with a manifest of what came from where. One source failing does not stop the rest.
 #   tools/audio/fetch.sh [id ...]      (no ids: all of them)
 set -u
+UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 want=" $* "
 mkdir -p out/audio
 echo '[' > out/audio/manifest.json
@@ -15,12 +16,16 @@ for i in $(seq 0 $((n - 1))); do
   dir="out/audio/$id"; mkdir -p "$dir" /tmp/dl
   if [ -z "$url" ] && [ -n "$scrape" ]; then
     # the page's own download link (its address has a hash in it that changes)
-    url=$(curl -sL -m 60 -A "Mozilla/5.0" "$scrape" | grep -o 'https\?://[^"'"'"' ]*\.zip' | head -1)
+    url=$(curl -sL -m 60 -A "$UA" "$scrape" | grep -o '[^"'"'"' =(]*\.zip' | head -1)
+    case "$url" in /*) url="$(echo "$scrape" | grep -o 'https\?://[^/]*')$url" ;; esac
     echo "$id: found $url"
   fi
   if [ -z "$url" ]; then echo "$id: no address"; continue; fi
   raw="/tmp/dl/$id.$kind"
-  if ! curl -sL -m 300 -A "Mozilla/5.0" -o "$raw" "$url" || [ ! -s "$raw" ]; then echo "$id: download failed"; continue; fi
+  page=$(get page)
+  code=$(curl -sL -m 300 -A "$UA" -e "$page" -H "Accept: */*" -o "$raw" -w '%{http_code}' "$url")
+  if [ ! -s "$raw" ]; then echo "$id: download failed (HTTP $code)"; continue; fi
+  echo "$id: HTTP $code, $(stat -c %s "$raw") bytes, $(file -b "$raw" | cut -c1-60)"
   sha=$(sha256sum "$raw" | cut -d' ' -f1)
   files=""
   if [ "$kind" = "mp3" ]; then

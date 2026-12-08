@@ -189,6 +189,15 @@ measurements and what is still to come.
   "more skills rather than just 4 ... the constant goal to unlock more skills". These are the first step; a third
   skill at each job advancement, and class skills that differ by subclass, are the natural next ones.*
   (`src/sim/classskills.js`; the slots are named `z` and `c` in the code.)
+- **The classes and subclasses, painted.** A portrait for each of the four classes and the twelve subclasses. On
+  the title screen the chosen class stands beside the menu with its three paths under it (point at one to see it
+  large, with what it is); at the subclass choice each path has its portrait over its card. Sixteen original
+  characters from Tripo's image model (170 credits; licences in ASSETS.md). A free generator was tried beside it with
+  the same prompts and lost clearly: smaller, watermarked, and it ignored much of the brief. *Why: his brief:
+  "players can find their desired class/sub-class based on their looks". They are drawn as stylish young adults in
+  full battle dress, not revealing: the heroes in the game are young.*
+- **The loading tip about subclasses said level 10.** It is level 20 (and has been since 1.31.2). Fixed, and two tips
+  added for what is new.
 - **Wishstruck: the long shot.** Any enemy within ten levels of you may leave one piece far above what should fall
   there: an Ancient, or from level 70 an Immortal, at your own level. About one kill in 1,500, one elite in 100, one
   boss in 12, and never more than 5,000 kills between two. It falls with an Immortal's beam, a banner and a sound of

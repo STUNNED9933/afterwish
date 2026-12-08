@@ -196,6 +196,12 @@ keys, move the shortcuts like emote and talents if they are in the way of the sk
   viewer. The other fourteen are repainted in the same manner. The heroes are adults now (his decision), and the
   subclasses keep the mixed set of men and women he liked; the models are being rebuilt to follow the portraits,
   each from a T-pose drawing made from its portrait. *(Until a model is rebuilt, its portrait runs ahead of it.)*
+- **Why a path may change your face** (Ko Ko: "we will need to justify in the story why the subclass have different
+  genders"; the reason is his to approve and he did). Before you choose, each instructor has you look down Haven's
+  well: the water shows a traveller who they would be on each road. Most see themselves, older. You see three
+  strangers, and walk out as the one you pick. Nobody says why. *(I first proposed the Telling Glass; it stands in
+  Lacuna, a world the hero has not reached at level 20, so the well by the instructor does the same work without
+  giving that away.)*
 - *Still to come, by Ko Ko's direction:* a skill book for each subclass (about sixteen skills and passives to unlock),
   with the borrowed skills turning into passives and toggles. This step is the keys and the bar they will sit on.
 

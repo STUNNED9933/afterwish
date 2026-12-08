@@ -1,0 +1,20 @@
+{
+  "task_id": "68ec9964-4e27-4e40-af52-4c56483a4745",
+  "type": "image_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a dragon-sworn sharpshooter: her auburn braid now copper-red and tied high with small golden dragon-horn ornaments, golden eyes, fitted armour of overlapping golden dragon scales over a dark red cropped top, a high collar, scaled bracers and one large scaled pauldron, fitted black trousers and tall boots with gold trim, a quiver of golden arrows on her back. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T13:16:40.904153Z",
+  "completed_at": "2026-12-08T13:17:07.638370Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

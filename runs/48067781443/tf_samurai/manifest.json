@@ -1,0 +1,29 @@
+{
+  "id": "tf_samurai",
+  "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a sword saint: his long hair turned white, tied in a high tail with a silver cord, faintly glowing silver eyes, layered white robes with silver and pale blue trim and a wide pale blue sash, a white lacquered shoulder guard edged in silver on the left shoulder, silver-white forearm guards, white trousers and white wrapped boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text.",
+  "creditsBefore": 730,
+  "steps": {
+    "image": {
+      "task": "e0a234ae-dcee-4674-990a-8aa88ad87b44",
+      "result": {
+        "task_id": "e0a234ae-dcee-4674-990a-8aa88ad87b44",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/tf_samurai/image/tripo-out/tools-models-concepts-tpose-samu-e0a234ae",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/tf_samurai/image/tripo-out/tools-models-concepts-tpose-samu-e0a234ae/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 710,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/tools-models-concepts-tpose-samu-e0a234ae/generated_image.png",
+    "image/tripo-out/tools-models-concepts-tpose-samu-e0a234ae/preview.png",
+    "image/tripo-out/tools-models-concepts-tpose-samu-e0a234ae/task.json"
+  ]
+}

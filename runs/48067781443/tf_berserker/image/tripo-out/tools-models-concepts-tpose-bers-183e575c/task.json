@@ -1,0 +1,20 @@
+{
+  "task_id": "183e575c-8c7a-4048-9e7e-7cc10631e490",
+  "type": "image_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a demon-blooded berserker: his dark red hair swept back and wilder, two short curved obsidian horns, faint glowing crimson cracks like embers along the forearms, chest and neck, eyes glowing red, scorched black-and-crimson half plate on the shoulders and forearms over the dark sleeveless tunic, a ragged crimson sash, armoured boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T13:14:07.923423Z",
+  "completed_at": "2026-12-08T13:14:37.320248Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

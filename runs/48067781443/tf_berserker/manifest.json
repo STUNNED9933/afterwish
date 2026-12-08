@@ -1,0 +1,29 @@
+{
+  "id": "tf_berserker",
+  "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a demon-blooded berserker: his dark red hair swept back and wilder, two short curved obsidian horns, faint glowing crimson cracks like embers along the forearms, chest and neck, eyes glowing red, scorched black-and-crimson half plate on the shoulders and forearms over the dark sleeveless tunic, a ragged crimson sash, armoured boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text.",
+  "creditsBefore": 750,
+  "steps": {
+    "image": {
+      "task": "183e575c-8c7a-4048-9e7e-7cc10631e490",
+      "result": {
+        "task_id": "183e575c-8c7a-4048-9e7e-7cc10631e490",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/tf_berserker/image/tripo-out/tools-models-concepts-tpose-bers-183e575c",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/tf_berserker/image/tripo-out/tools-models-concepts-tpose-bers-183e575c/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 730,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/tools-models-concepts-tpose-bers-183e575c/generated_image.png",
+    "image/tripo-out/tools-models-concepts-tpose-bers-183e575c/preview.png",
+    "image/tripo-out/tools-models-concepts-tpose-bers-183e575c/task.json"
+  ]
+}

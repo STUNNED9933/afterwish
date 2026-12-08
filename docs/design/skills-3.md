@@ -1,0 +1,53 @@
+# Skills, third pass: a mechanic of its own for each (from 1.36)
+
+Ko Ko, 9 December 2026, 02:16: "now the skills are not unique enough. More variations in skills will be good, with
+different indicators (add details to indicators like league skills) ... I think all the classes' skills can be much
+better ... Bosses also can have unique attacks." Numbers are parked ("we can deal with the numbers later").
+
+## How it is built
+
+- `src/sim/signature.js`: a kit entry with `type: 'sig'`, `sig: <kind>`. `castSig` starts it; what flies is a projectile
+  of kind `sig` (a server world sends it like any shot; `fx` names its look); `sigDelayed` is what lands later;
+  `sigRecast` is a second press while `player.sigRe` stands. Numbers in `SIG`.
+- `src/render/sigfx.js`: the look of each (`sigShotView`/`sigShotStep`), what each `sig` event draws (`sigEvent`), and
+  the indicator drawn from parts (`sigAim`).
+- `src/ui/aim.js` `sigParts`: the indicator of each, as lanes with edges, rings, discs and arrows. It shows what the
+  skill will do: whom the kick will take and where they fly, who would die to the X, whom the shield strikes first
+  and how far it can leap, where the phantom starts, the bullseye.
+- `test/signature.test.mjs`: each does what its text says.
+
+## Wave 1 (1.36): one or two per subclass, in the book's slots (Z X C)
+
+| Subclass | Skill | Mechanic |
+|---|---|---|
+| Berserker | Send Off | kick one enemy through the rest: it flies 9 m; those it passes are struck and thrown down |
+| Bulwark | Shield Toss | the shield strikes one, leaps to three more, flies home |
+| Samurai | Sheathed Cut | a cut through the line; the wound opens when the blade goes home |
+| Sharpshooter | Skyfall | an arrow from the sky a second later; double in the bullseye |
+| Windrunner | Crosswind | a lane of wind for 4 s: cuts, slows, carries enemies along; she runs faster in it |
+| Grovekeeper | Sap Gift | briars lash round her; an ally is given her health, doubled |
+| Assassin | There and Back | a dash; her phantom makes the same run a moment later and stuns |
+| Assassin | Death's Cross | an X that executes below a quarter; a kill readies it again |
+| Shadowdancer | Hanging Blades | five blades out, hanging, then home to wherever she is |
+| Shadowdancer | Moon Arc | a crescent on a curve, bowing to the other side each time, bursting where it lands |
+| Pyromancer | Sun Wheel | a wheel of fire that rolls and burns; press again to burst it |
+| Ley Mage | Ley Walk | under the ground: untouchable and fast; press again and the ground breaks |
+
+Not in wave 1: the Frostbinder and the Corsair (their three are still shapes).
+
+## Wave 2 (next)
+
+- Frostbinder: a ring of icicles that closes inward (the edge cuts, the middle freezes). Corsair: a broadside called
+  down a lane, shot by shot, from a ship that is not there.
+- The second and third skill of each subclass that is still a shape (24 of the 36 are), and the four class skills
+  each class shares.
+- From Ko Ko's list, not yet used: taking an enemy's own skill for a while (the Ley Mage's or a mastery); a hold-to-
+  dive that is truly held (Ley Walk is a second press).
+- The body's own animation for each (they borrow the nearest move now), and painted icons for the renamed ones
+  (Send Off, Shield Toss, Sheathed Cut, Skyfall, Sap Gift, Death's Cross, Hanging Blades, Ley Walk).
+
+## Bosses (after wave 2)
+
+Each road boss one attack no other has, telegraphed with the same parts (lanes, rings, a closing ring for the timing):
+a cross of lanes that turns; a ring that closes with a safe gap that moves; a charge that leaves a burning lane; a
+slam whose safe place is next to the boss; adds that must be kicked into the boss; a phase at half health.

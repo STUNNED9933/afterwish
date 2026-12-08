@@ -10,6 +10,8 @@ import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; 
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAltar } from './models.js';
 import { creatureSpec, loadCreature, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS } from '../sim/maps.js';
+import { SIG } from '../sim/signature.js'; // (1.36)
+import { sigShotView, sigShotStep, sigEvent, sigAim } from './sigfx.js'; // (1.36) how the signature skills look
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
 import { GLOWS, outfitShown } from '../sim/cosmetics.js';
@@ -3216,6 +3218,16 @@ export class Renderer {
       case 'wardBreak':
         this.burst(ev.x, 1.3, ev.z, { count: 16, color: 0xaadcff, speed: 7, up: 3, life: 0.4 });
         break;
+      case 'sig': {
+        // (1.36) the hero's body plays the cast (the move nearest to it), and render/sigfx.js draws the rest
+        if (ev.k === 'cast' || ev.k === 'mark' || ev.k === 'sink' || ev.k === 'gift') {
+          const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
+          const mv = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova' }[ev.sig];
+          if (an && mv) { an.move = mv; if (mv === 'cone') { an.swing = 0; an.swingDur = 0.2; } }
+        }
+        sigEvent(this, ev, SIG);
+        break;
+      }
       case 'dragonGuard': {
         // (1.21.3) the dragon takes the blow: a burst of gold and a ring where it caught it
         this.burst(ev.x, 1.3, ev.z, { count: 28, color: 0xffd25a, speed: 8, up: 4, life: 0.6 });
@@ -4836,7 +4848,8 @@ export class Renderer {
       seen.add(pr.id);
       let m = this.projViews.get(pr.id);
       if (!m) {
-        if (pr.kind === 'crescent' || (pr.kind === 'shot2' && (pr.fx === 'crescent' || pr.fx === 'moon'))) {
+        if (pr.kind === 'sig') m = sigShotView(this, pr); // (1.36) a signature skill's own shape
+        else if (pr.kind === 'crescent' || (pr.kind === 'shot2' && (pr.fx === 'crescent' || pr.fx === 'moon'))) {
           // (0.60.2) Crimson Reach: a flat red arc, bowed the way it flies; (1.31.1) the Samurai's Crescent Moon, in steel
           const geo = new THREE.TorusGeometry(1, 0.11, 6, 22, Math.PI * 0.85);
           geo.rotateZ(-Math.PI * 0.425);
@@ -4853,6 +4866,7 @@ export class Renderer {
         this.scene.add(m);
         this.projViews.set(pr.id, m);
       }
+      if (pr.kind === 'sig') { sigShotStep(this, pr, m, alpha, SIG); continue; } // (1.36)
       if (pr.volley > 0) m.userData.volley = pr.volley; // (0.81.5) arrows folded into this one
       m.userData.kind = pr.kind;
       const own = pr.ice ? 0x9fe6ff : { arrow: 0xfff0b0, spark: 0x8fd0ff, bolt: 0xff9a3a, orb: 0xc8f0ff, kunai: 0xe4d6ff, mote: 0xfff3b0, crescent: 0xff3a3a, lance: 0xfff0c0, eye: 0xffffff, holy: 0xfff4d8, shot2: pr.fx === 'crescent' ? 0xff3a3a : pr.fx === 'moon' ? 0xe8f0ff : 0xe4d6ff }[pr.kind]; // the hero's own shots (0.94: the Seraph's lance and eyes)
@@ -5235,6 +5249,9 @@ export class Renderer {
    */
   syncSkillAim() {
     const a = this.skillAim;
+    // (1.36) a signature skill's indicator is made of parts of its own (render/sigfx.js)
+    if (a && a.shape === 'sig') { if (this.skView) this.skView.group.visible = false; if (this.ambSweet) this.ambSweet.visible = false; sigAim(this, a, this.shoulder && this.shoulder.k > 0.5 ? 0.2 : 0.09); return; }
+    sigAim(this, null);
     if (!a) {
       if (this.skView) this.skView.group.visible = false;
       if (this.ambSweet) this.ambSweet.visible = false;

@@ -2879,3 +2879,8 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
   #title .class-art { width: min(100%, 380px); height: auto; aspect-ratio: 2 / 3; }
   #title-controls .controls { grid-template-columns: auto 1fr; }
 }
+
+/* (1.36) a skill waiting for its second press */
+#skill-grid > .slot.recast { box-shadow: 0 0 0 2px #fff, 0 0 18px 4px rgba(255, 226, 122, 0.9); animation: recast-pulse 0.5s ease-in-out infinite alternate; }
+#skill-grid > .slot.recast .cd { opacity: 0.25; }
+@keyframes recast-pulse { from { filter: brightness(1); } to { filter: brightness(1.5); } }

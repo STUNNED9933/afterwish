@@ -9,6 +9,7 @@
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
 import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
+import { SIG, curveAt } from '../sim/signature.js'; // (1.36)
 
 /** Abilities that are aimed while held. */
 export const HELD_TYPES = new Set(['deadeye']);
@@ -87,6 +88,7 @@ function miracleOf(world, slot) {
 
 function shapeOf(def) {
   if (!def) return null;
+  if (def.type === 'sig') return 'sig'; // (1.36) an indicator of its own parts (sigParts)
   if (def.noAim) return null; // (1.16.5) nothing to aim (Searing Chain hits all within reach): it goes at once
   if (def.blink) return 'circle'; // the Seraph's wings and halo: they go to where you aim
   if (SHAPE[def.type]) return SHAPE[def.type];
@@ -161,6 +163,7 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   const def = world.kit && world.kit[slot];
   const shape = shapeOf(def);
   if (!shape) return null;
+  if (shape === 'sig') return sigParts(world, slot, def, gx, gz, hx, hz);
   // (1.16.2) what makes it reach further right now (the Berserker's Crimson Reach, an Oath), as the cast itself does
   let R = { range: 1, radius: 1 };
   try { if (world.skillReach) R = world.skillReach(slot); } catch { /* an older world */ }
@@ -201,4 +204,90 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   if (shape === 'cone') out.len = range;
   if (shape === 'self') [out.tx, out.tz] = [hx, hz];
   return out;
+}
+
+/**
+ * (1.36) The indicator of a signature skill (sim/signature.js), as parts for render/sigfx.js to draw: what it will
+ * do, not only how far it reaches. Each mirrors the sim's own geometry (the same SIG numbers).
+ */
+export function sigParts(world, slot, def, gx, gz, hx, hz) {
+  const p = world.player, S = SIG[def.sig] || {}, parts = [];
+  let dir = Math.atan2(gz - hz, gx - hx);
+  if (!Number.isFinite(dir)) dir = p.facing || 0;
+  const cos = Math.cos(dir), sin = Math.sin(dir), range = def.range || 0;
+  const reach = Math.min(Math.hypot(gx - hx, gz - hz), range), ax = hx + cos * reach, az = hz + sin * reach;
+  const band = (x, z, d, len, w, o = 0.16, c) => parts.push({ k: 'band', x, z, dir: d, len, w, o, c });
+  const lane = (x, z, d, len, w, c) => { band(x, z, d, len, w, 0.14, c); for (const s of [1, -1]) band(x - Math.sin(d) * (w / 2) * s, z + Math.cos(d) * (w / 2) * s, d, len, 0.07, 0.75, c); }; // a lane and its two edges
+  const ring = (x, z, r, o = 0.85, c) => parts.push({ k: 'ring', x, z, r, o, c });
+  const disc = (x, z, r, o = 0.16, c) => parts.push({ k: 'disc', x, z, r, o, c });
+  const arrow = (x, z, d, s = 0.8, o = 0.9, c) => parts.push({ k: 'arrow', x, z, dir: d, s, o, c });
+  const foes = (world.enemies || []).filter((e) => !e.dead && e.state !== 'spawn');
+  switch (def.sig) {
+    case 'crescent': {
+      const len = Math.max(3, reach), side = -(p.sigSide || -1);
+      const c = { sx: hx, sz: hz, cx: hx + cos * len * 0.5 - sin * len * S.bow * side, cz: hz + sin * len * 0.5 + cos * len * S.bow * side, ex: hx + cos * len, ez: hz + sin * len };
+      let [qx, qz] = [hx, hz];
+      for (let i = 1; i <= 12; i++) { const [x, z] = curveAt(c, i / 12), d = Math.atan2(z - qz, x - qx), l = Math.hypot(x - qx, z - qz); band(qx, qz, d, l, S.radius * 2, 0.1); band(qx, qz, d, l, 0.08, 0.85); if (i === 12) arrow(x, z, d, 0.9); [qx, qz] = [x, z]; }
+      ring(c.ex, c.ez, S.burst); disc(c.ex, c.ez, S.burst, 0.14);
+      ring(hx, hz, range, 0.3);
+      break;
+    }
+    case 'returning':
+      for (let i = 0; i < S.n; i++) { const d = dir + (i / (S.n - 1) - 0.5) * S.arc, ex = hx + Math.cos(d) * S.reach, ez = hz + Math.sin(d) * S.reach; band(hx, hz, d, S.reach, 0.08, 0.7); band(hx, hz, d, S.reach, S.radius * 2, 0.07); ring(ex, ez, S.radius, 0.9); arrow(hx + Math.cos(d) * S.reach * 0.55, hz + Math.sin(d) * S.reach * 0.55, d + Math.PI, 0.5, 0.8); } // (the small arrows point home: they come back)
+      break;
+    case 'xmark':
+      for (const t of [Math.PI / 4, -Math.PI / 4]) lane(ax - Math.cos(dir + t) * S.len / 2, az - Math.sin(dir + t) * S.len / 2, dir + t, S.len, S.width, 0xff8a94);
+      ring(ax, az, 0.9, 0.95, 0xffffff); ring(hx, hz, range, 0.3);
+      for (const e of foes) if (e.hp <= e.maxHp * S.execute && Math.hypot(e.x - ax, e.z - az) < S.len / 2 + 1) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xff4a5c); // who would die to it
+      break;
+    case 'phantom':
+    case 'sheathe': {
+      lane(hx, hz, dir, S.dash, S.width);
+      ring(hx + cos * S.dash, hz + sin * S.dash, 0.7, 0.95); arrow(hx + cos * (S.dash - 0.9), hz + sin * (S.dash - 0.9), dir, 0.8);
+      if (def.sig === 'phantom') { ring(hx, hz, 0.9, 0.9, 0xb49cff); disc(hx, hz, 0.9, 0.2, 0xb49cff); arrow(hx + cos * S.dash * 0.4, hz + sin * S.dash * 0.4, dir, 0.6, 0.8, 0xb49cff); } // where the phantom starts, and that it follows
+      else band(hx, hz, dir, S.dash, 0.1, 0.9, 0xffffff);
+      break;
+    }
+    case 'kick': {
+      ring(hx, hz, S.reach, 0.4);
+      let t = null, best = 1e9;
+      for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) > S.reach + (e.radius || 0.6)) continue; const d = Math.hypot(e.x - ax, e.z - az); if (d < best) { best = d; t = e; } }
+      const ox = t ? t.x : hx + cos * 1.2, oz = t ? t.z : hz + sin * 1.2;
+      if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.35, 1, 0xffffff);
+      lane(ox, oz, dir, S.fly, S.width, 0xffb48a);
+      for (let i = 1; i <= 3; i++) arrow(ox + cos * S.fly * i / 3.3, oz + sin * S.fly * i / 3.3, dir, 0.9, 0.85, 0xffb48a);
+      break;
+    }
+    case 'lifegift': {
+      ring(hx, hz, S.radius, 0.9, 0x8fe39a); disc(hx, hz, S.radius, 0.13, 0x8fe39a); ring(hx, hz, S.reach, 0.3, 0x8fe39a);
+      let ally = null, best = 1e9;
+      for (const h of world.heroes || []) { const q = h.player; if (!q || q === p || q.dead || Math.hypot(q.x - p.x, q.z - p.z) > S.reach) continue; const d = Math.hypot(q.x - gx, q.z - gz); if (d < best) { best = d; ally = q; } }
+      if (ally) { const d = Math.atan2(ally.z - hz, ally.x - hx); band(hx, hz, d, Math.hypot(ally.x - hx, ally.z - hz), 0.12, 0.9, 0xd6ffd8); ring(ally.x, ally.z, 1.1, 1, 0xd6ffd8); }
+      break;
+    }
+    case 'leywalk':
+      ring(hx, hz, S.radius, 0.9, 0xc9a8ff); disc(hx, hz, S.radius, 0.14, 0xc9a8ff);
+      break;
+    case 'bounce': {
+      lane(hx, hz, dir, range, S.radius * 2, 0xffe08a);
+      let first = null, fd = 1e9;
+      for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, along = rx * cos + rz * sin, across = Math.abs(-rx * sin + rz * cos); if (along > 0 && along <= range && across <= S.radius + (e.radius || 0.6) && along < fd) { fd = along; first = e; } }
+      if (first) { ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff); ring(first.x, first.z, S.hop, 0.35, 0xffe08a); } // whom it strikes first, and how far it can leap from there
+      arrow(hx + cos * (range - 0.8), hz + sin * (range - 0.8), dir, 0.8, 0.9, 0xffe08a);
+      break;
+    }
+    case 'wheel':
+      lane(hx, hz, dir, range, S.radius * 2, 0xffb070); ring(hx + cos * range, hz + sin * range, S.burst, 0.9, 0xffb070); disc(hx + cos * range, hz + sin * range, S.burst, 0.14, 0xff8a2a);
+      break;
+    case 'lane':
+      lane(hx, hz, dir, S.len, S.width, 0xa8f0e0);
+      for (let i = 1; i <= 4; i++) arrow(hx + cos * S.len * i / 4.4, hz + sin * S.len * i / 4.4, dir, 0.8, 0.8, 0xa8f0e0);
+      break;
+    case 'skyfall':
+      ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xffe27a); disc(ax, az, S.radius, 0.1, 0xffe27a); ring(ax, az, S.eye, 1, 0xffffff); disc(ax, az, S.eye, 0.3, 0xffe27a);
+      break;
+    default:
+      break;
+  }
+  return { shape: 'sig', sig: def.sig, hx, hz, dir, range, radius: 0, tx: ax, tz: az, parts };
 }

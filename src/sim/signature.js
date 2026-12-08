@@ -1,0 +1,316 @@
+// (1.36) Signature skills: the subclass's own Z X C skills, each with a mechanic of its own instead of a shape made of
+// lines and rings. Ko Ko, 9 December 2026: "now the skills are not unique enough. More variations in skills will be
+// good, with different indicators (add details to indicators like league skills)", with examples to take ideas from
+// and not to copy: a shot that flies in a crescent, a dash whose phantom follows it, an X that executes and can be
+// cast again, a heal paid for in your own health, a kick that sends one enemy through the rest, blades that hang in
+// the air and come back, a dive under the ground.
+//
+// A signature skill is a kit entry with `type: 'sig'` and `sig: <kind>` (data in SIG below; the skills themselves in
+// sim/skillbook.js). `castSig` starts it; what flies is an ordinary projectile of kind 'sig' (so a server world sends
+// it to everyone as it sends any shot; `fx` names its look) stepped by `stepSig`; what lands later is a delayed job
+// (`sigDelayed`); a second press while `player.sigRe` stands is `sigRecast`. Every one emits `sig` events for the
+// renderer (render/sigfx.js) and has its own aim indicator (ui/aim.js, `sigParts`).
+import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+
+const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
+
+export const SIG = {
+  crescent: { bow: 0.5, speed: 16, radius: 1.3, burst: 2.6, burstShare: 0.6 }, // a curved flight, a burst where it ends
+  returning: { n: 5, arc: 1.2, reach: 7.5, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7 }, // out, hang, home
+  xmark: { delay: 0.55, len: 9, width: 1.7, execute: 0.25, boss: 1.5 }, // an X that executes; a kill readies it again
+  phantom: { dash: 7, dur: 0.16, width: 1.6, after: 0.9, stun: 1, first: 0.45 }, // you dash; your phantom follows
+  kick: { reach: 3.6, fly: 9, width: 2.2, stun: 1, through: 0.8 }, // one enemy sent through the rest
+  lifegift: { cost: 0.12, give: 2, reach: 12, radius: 5 }, // your health for an ally's; briars lash out round you
+  leywalk: { dur: 1.5, radius: 4.8, speed: 1.6 }, // under the ground, untouchable and fast; again (or at the end): erupt
+  bounce: { speed: 20, hops: 3, hop: 6.5, fall: 0.8, radius: 0.9 }, // a shield from foe to foe, then home
+  wheel: { speed: 8, tick: 0.2, radius: 1.5, burst: 3.4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
+  sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
+  lane: { len: 12, width: 3.2, lasts: 4, tick: 0.5, push: 1.6, slow: 0.3, swift: 1.3 }, // a lane of wind that carries what stands in it
+  skyfall: { delay: 1.0, radius: 4, eye: 1.3, eyeMult: 2 }, // an arrow from the sky: double in the bullseye
+};
+
+/** Is (ex, ez) inside the lane that starts at (ox, oz), runs `len` along `dir` and is `width` across (plus `pad`)? */
+export function inLane(ex, ez, ox, oz, cos, sin, len, width, pad = 0) {
+  const rx = ex - ox, rz = ez - oz, along = rx * cos + rz * sin, across = -rx * sin + rz * cos;
+  return along >= -pad && along <= len + pad && (across < 0 ? -across : across) <= width / 2 + pad;
+}
+/** A point `k` of the way along the curve from (sx,sz) to (ex,ez) bowed through (cx,cz). */
+export function curveAt(s, k) {
+  const u = 1 - k;
+  return [u * u * s.sx + 2 * u * k * s.cx + k * k * s.ex, u * u * s.sz + 2 * u * k * s.cz + k * k * s.ez];
+}
+
+export const sigMethods = {
+  /** Every living enemy in a lane; `skip` leaves one out. */
+  sigLaneFoes(ox, oz, dir, len, width, skip = null) {
+    const cos = dCos(dir), sin = dSin(dir), out = [];
+    for (const e of this.enemies) if (e !== skip && !e.dead && e.state !== 'spawn' && inLane(e.x, e.z, ox, oz, cos, sin, len, width, e.radius)) out.push(e);
+    return out;
+  },
+  sigRingFoes(x, z, r) {
+    const out = [];
+    for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, x, z) <= r + e.radius) out.push(e);
+    return out;
+  },
+  sigShot(o) {
+    const p = this.player;
+    const pr = { id: this.nextId++, owner: 'player', kind: 'sig', pid: this.cur.pid, x: p.x, z: p.z, px: p.x, pz: p.z, vx: 0, vz: 0, radius: 0.9, parryable: false, reflected: false, life: 12, dead: false, t: 0, hit: new Set(), ...o };
+    this.projectiles.push(pr);
+    return pr;
+  },
+
+  /** Cast a signature skill at (x, z): `a` the way to it, `dmg` its whole damage, `range` its reach. */
+  castSig(slot, def, x, z, a, dmg, range) {
+    const p = this.player, S = SIG[def.sig], cos = dCos(a), sin = dSin(a);
+    const reach = Math.min(dist(x, z, p.x, p.z), range), ax = p.x + cos * reach, az = p.z + sin * reach; // the cursor's spot, no further than it reaches
+    p.facing = a;
+    p.castLock = def.lock ?? 0.16;
+    const say = (k, o = {}) => this.emit('sig', { k, slot, sig: def.sig, x: p.x, z: p.z, dir: a, ...o });
+    switch (def.sig) {
+      case 'crescent': {
+        // from you to where you aim, bowed out to one side (the side changes each time), cutting all it passes
+        const len = Math.max(3, reach), ex = p.x + cos * len, ez = p.z + sin * len;
+        const side = (p.sigSide = -(p.sigSide || -1));
+        const cx = p.x + cos * len * 0.5 - sin * len * S.bow * side, cz = p.z + sin * len * 0.5 + cos * len * S.bow * side;
+        this.sigShot({ sig: 'crescent', fx: 'moon', slot, dmg, sx: p.x, sz: p.z, cx, cz, ex, ez, dur: (len * (1 + S.bow * 0.6)) / S.speed, radius: S.radius });
+        say('cast', { tx: ex, tz: ez, cx, cz });
+        break;
+      }
+      case 'returning': {
+        // a fan of blades: out, a moment hanging in the air, then home to wherever you are
+        const out = new Set(), back = new Set();
+        for (let i = 0; i < S.n; i++) {
+          const d = a + (i / (S.n - 1) - 0.5) * S.arc;
+          this.sigShot({ sig: 'returning', fx: 'chakram', slot, dmg, phase: 'out', ex: p.x + dCos(d) * S.reach, ez: p.z + dSin(d) * S.reach, hang: S.hang, hit: out, hitBack: back, radius: S.radius });
+        }
+        say('cast');
+        break;
+      }
+      case 'xmark':
+        this.delayed.push({ t: S.delay, kind: 'sig', sig: 'xmark', slot, x: ax, z: az, a, dmg, pid: this.cur.pid });
+        say('mark', { tx: ax, tz: az, delay: S.delay });
+        break;
+      case 'phantom':
+      case 'sheathe': {
+        // a dash through them; then your phantom makes the same run (stunning), or the wound opens as the blade is put away
+        const end = this.clampToArena(p.x + cos * S.dash, p.z + sin * S.dash, p.radius);
+        const ids = this.sigLaneFoes(p.x, p.z, a, dist(end.x, end.z, p.x, p.z), S.width).map((e) => e.id);
+        p.dash = { t: 0, dur: S.dur, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: dmg * S.first, refunded: true, slot, frost: 0, deflect: false, width: S.width, empower: null };
+        p.moveTarget = null;
+        this.delayed.push({ t: S.after, kind: 'sig', sig: def.sig, slot, sx: p.x, sz: p.z, ex: end.x, ez: end.z, a, dmg: dmg * (1 - S.first), ids, pid: this.cur.pid });
+        say('cast', { tx: end.x, tz: end.z, after: S.after });
+        break;
+      }
+      case 'kick': {
+        // the nearest enemy in front of you is kicked the way you aim; all it flies through are struck and thrown down
+        let t = null, best = 1e9;
+        for (const e of this.sigRingFoes(p.x, p.z, S.reach)) { const d = dist(e.x, e.z, ax, az); if (d < best) { best = d; t = e; } }
+        const ox = t ? t.x : p.x + cos * 1.2, oz = t ? t.z : p.z + sin * 1.2;
+        if (t) {
+          this.hitEnemy(t, dmg, { source: slot });
+          if (!t.dead && !t.def.boss) { t.kx = cos * S.fly * 9; t.kz = sin * S.fly * 9; this.stun(t, S.stun); }
+        }
+        for (const e of this.sigLaneFoes(ox, oz, a, S.fly, S.width, t)) {
+          this.hitEnemy(e, dmg * S.through, { source: slot });
+          if (!e.dead && !e.def.boss) this.stun(e, S.stun);
+        }
+        say('cast', { tx: ox, tz: oz, len: S.fly, id: t ? t.id : null });
+        break;
+      }
+      case 'lifegift': {
+        // the briars round you lash out; and the ally nearest where you aim is given a share of your health, doubled
+        for (const e of this.sigRingFoes(p.x, p.z, S.radius)) this.hitEnemy(e, dmg, { source: slot });
+        const me = this.cur;
+        let ally = null, best = 1e9;
+        for (const h of this.heroes) {
+          if (h === me || h.player.dead || dist(h.player.x, h.player.z, p.x, p.z) > S.reach) continue;
+          const d = dist(h.player.x, h.player.z, x, z);
+          if (d < best) { best = d; ally = h; }
+        }
+        let given = 0;
+        if (ally && p.hp > 2) {
+          given = Math.min(p.hp - 1, Math.round(p.hp * S.cost));
+          p.hp -= given;
+          const hx = ally.player.x, hz = ally.player.z;
+          this.use(ally); this.healPlayer(given * S.give, true); this.use(me);
+          say('gift', { tx: hx, tz: hz, amount: Math.round(given * S.give), cost: given, radius: S.radius });
+        } else say('cast', { radius: S.radius });
+        break;
+      }
+      case 'leywalk':
+        // under the ground: untouchable and fast for a moment; press again (or wait) and the ground breaks where you stand
+        p.sigWalk = { slot, t: S.dur, dmg, radius: S.radius };
+        p.hideT = Math.max(p.hideT || 0, S.dur);
+        p.sigRe = { slot, until: this.time + S.dur + 0.05 };
+        p.castLock = 0;
+        say('sink', { dur: S.dur, radius: S.radius });
+        break;
+      case 'bounce':
+        this.sigShot({ sig: 'bounce', fx: 'shield', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, hops: S.hops, radius: S.radius });
+        say('cast');
+        break;
+      case 'wheel': {
+        const pr = this.sigShot({ sig: 'wheel', fx: 'wheel', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, tick: 0, radius: S.radius });
+        p.sigRe = { slot, until: this.time + range / S.speed, id: pr.id };
+        say('cast', { len: range });
+        break;
+      }
+      case 'lane':
+        this.sigShot({ sig: 'lane', fx: 'lane', slot, dmg, x: p.x, z: p.z, px: p.x, pz: p.z, a, life: S.lasts, tick: 0, n: Math.round(S.lasts / S.tick) });
+        say('cast', { len: S.len, width: S.width, lasts: S.lasts });
+        break;
+      case 'skyfall':
+        this.delayed.push({ t: S.delay, kind: 'sig', sig: 'skyfall', slot, x: ax, z: az, a, dmg, pid: this.cur.pid });
+        say('mark', { tx: ax, tz: az, delay: S.delay, radius: S.radius, eye: S.eye });
+        break;
+      default:
+        break;
+    }
+  },
+
+  /** A second press while the first is still at work (`player.sigRe`): the wheel bursts, the walker surfaces. */
+  sigRecast(slot) {
+    const p = this.player, re = p.sigRe;
+    if (!re || re.slot !== slot || this.time > re.until) return false;
+    if (p.sigWalk) { this.sigErupt(); return true; }
+    const pr = re.id != null && this.projectiles.find((q) => q.id === re.id && !q.dead);
+    p.sigRe = null;
+    if (pr && pr.sig === 'wheel') { this.sigWheelBurst(pr, true); return true; }
+    return false;
+  },
+  sigErupt() {
+    const p = this.player, W = p.sigWalk;
+    if (!W) return;
+    p.sigWalk = null; p.sigRe = null;
+    p.hideT = Math.min(p.hideT || 0, 0.05);
+    for (const e of this.sigRingFoes(p.x, p.z, W.radius)) this.hitEnemy(e, W.dmg, { source: W.slot });
+    this.emit('sig', { k: 'erupt', slot: W.slot, sig: 'leywalk', x: p.x, z: p.z, radius: W.radius });
+  },
+  sigWheelBurst(pr, early) {
+    const S = SIG.wheel;
+    pr.dead = true;
+    for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) this.hitEnemy(e, pr.dmg * S.burstShare, { source: pr.slot });
+    this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'wheel', x: pr.x, z: pr.z, radius: S.burst, early: !!early });
+    const p = this.player;
+    if (p.sigRe && p.sigRe.id === pr.id) p.sigRe = null;
+  },
+  /** Each step, for the hero: the walk under the ground runs out. */
+  stepSigHero(p, dt) {
+    if (p.sigLaneT > 0) p.sigLaneT -= dt;
+    if (p.sigWalk && (p.dead || (p.sigWalk.t -= dt) <= 0)) { if (p.dead) { p.sigWalk = null; p.sigRe = null; } else this.sigErupt(); }
+    if (p.sigRe && this.time > p.sigRe.until) p.sigRe = null;
+  },
+
+  /** What lands later: the X, the phantom's run, the sheathed blade's wound, the arrow from the sky. */
+  sigDelayed(d) {
+    const S = SIG[d.sig], p = this.player;
+    if (d.sig === 'xmark') {
+      const seen = new Set();
+      let kills = 0;
+      for (const turn of [Math.PI / 4, -Math.PI / 4]) {
+        const dir = d.a + turn, cos = dCos(dir), sin = dSin(dir);
+        for (const e of this.sigLaneFoes(d.x - cos * S.len / 2, d.z - sin * S.len / 2, dir, S.len, S.width)) {
+          if (seen.has(e.id)) continue;
+          seen.add(e.id);
+          const low = e.hp <= e.maxHp * S.execute;
+          this.hitEnemy(e, low ? (e.def.boss ? d.dmg * S.boss : Math.max(d.dmg, e.hp * 4)) : d.dmg, { source: d.slot });
+          if (e.dead) kills++;
+        }
+      }
+      if (kills > 0 && p && !p.dead) p.cd[d.slot] = 0; // a kill readies it again
+      this.emit('sig', { k: 'strike', slot: d.slot, sig: 'xmark', x: d.x, z: d.z, dir: d.a, len: S.len, width: S.width, kills });
+    } else if (d.sig === 'phantom' || d.sig === 'sheathe') {
+      let n = 0;
+      if (d.sig === 'phantom') {
+        for (const e of this.sigLaneFoes(d.sx, d.sz, d.a, dist(d.ex, d.ez, d.sx, d.sz), S.width)) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && !e.def.boss) this.stun(e, S.stun); n++; }
+      } else {
+        for (const id of d.ids) { const e = this.enemyById(id); if (e && !e.dead) { this.hitEnemy(e, d.dmg, { source: d.slot }); this.emit('sig', { k: 'wound', slot: d.slot, sig: 'sheathe', x: e.x, z: e.z, id: e.id }); n++; } }
+      }
+      this.emit('sig', { k: 'after', slot: d.slot, sig: d.sig, x: d.sx, z: d.sz, tx: d.ex, tz: d.ez, dir: d.a, n });
+    } else if (d.sig === 'skyfall') {
+      for (const e of this.sigRingFoes(d.x, d.z, S.radius)) this.hitEnemy(e, d.dmg * (dist(e.x, e.z, d.x, d.z) <= S.eye + e.radius ? S.eyeMult : 1), { source: d.slot });
+      this.emit('sig', { k: 'land', slot: d.slot, sig: 'skyfall', x: d.x, z: d.z, radius: S.radius, eye: S.eye });
+    }
+  },
+
+  /** One step of something a signature skill put in the air (or on the ground). */
+  stepSig(pr, dt) {
+    const S = SIG[pr.sig];
+    pr.px = pr.x; pr.pz = pr.z;
+    pr.t += dt;
+    const strike = (set, dmg) => {
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn' || set.has(e.id) || dist(e.x, e.z, pr.x, pr.z) > pr.radius + e.radius) continue;
+        set.add(e.id);
+        this.hitEnemy(e, dmg, { source: pr.slot });
+      }
+    };
+    if (pr.sig === 'crescent') {
+      const k = Math.min(1, pr.t / pr.dur);
+      [pr.x, pr.z] = curveAt(pr, k);
+      strike(pr.hit, pr.dmg);
+      if (k >= 1) {
+        pr.dead = true;
+        for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) this.hitEnemy(e, pr.dmg * S.burstShare, { source: pr.slot });
+        this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'crescent', x: pr.x, z: pr.z, radius: S.burst });
+      }
+    } else if (pr.sig === 'returning') {
+      if (pr.phase === 'out') {
+        const d = dist(pr.ex, pr.ez, pr.x, pr.z), go = S.speed * dt;
+        if (d <= go) { pr.x = pr.ex; pr.z = pr.ez; pr.phase = 'hang'; } else { pr.x += ((pr.ex - pr.x) / d) * go; pr.z += ((pr.ez - pr.z) / d) * go; }
+        strike(pr.hit, pr.dmg * S.out);
+      } else if (pr.phase === 'hang') {
+        if ((pr.hang -= dt) <= 0) pr.phase = 'back';
+      } else {
+        const h = this.heroByPid(pr.pid), hp = h ? h.player : this.player;
+        const d = dist(hp.x, hp.z, pr.x, pr.z), go = S.speed * 1.2 * dt;
+        if (d <= Math.max(0.8, go)) pr.dead = true; else { pr.x += ((hp.x - pr.x) / d) * go; pr.z += ((hp.z - pr.z) / d) * go; }
+        strike(pr.hitBack, pr.dmg * S.back);
+      }
+    } else if (pr.sig === 'bounce') {
+      if (pr.home) {
+        const h = this.heroByPid(pr.pid), hp = h ? h.player : this.player;
+        const d = dist(hp.x, hp.z, pr.x, pr.z), go = S.speed * 1.2 * dt;
+        if (d <= Math.max(0.9, go)) { pr.dead = true; this.emit('sig', { k: 'catch', slot: pr.slot, sig: 'bounce', x: hp.x, z: hp.z }); } else { pr.x += ((hp.x - pr.x) / d) * go; pr.z += ((hp.z - pr.z) / d) * go; }
+        return;
+      }
+      const t = pr.targetId != null ? this.enemyById(pr.targetId) : null;
+      if (pr.targetId != null && (!t || t.dead)) pr.targetId = null;
+      if (t && !t.dead) { const d = dist(t.x, t.z, pr.x, pr.z) || 1; pr.vx = ((t.x - pr.x) / d) * S.speed; pr.vz = ((t.z - pr.z) / d) * S.speed; }
+      pr.x += pr.vx * dt; pr.z += pr.vz * dt;
+      pr.left -= S.speed * dt;
+      let struck = null;
+      for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || pr.hit.has(e.id) || dist(e.x, e.z, pr.x, pr.z) > pr.radius + e.radius) continue; struck = e; break; }
+      if (struck) {
+        pr.hit.add(struck.id);
+        this.hitEnemy(struck, pr.dmg, { source: pr.slot });
+        this.emit('sig', { k: 'hop', slot: pr.slot, sig: 'bounce', x: struck.x, z: struck.z });
+        pr.dmg *= S.fall;
+        let next = null, best = S.hop;
+        if (pr.hops > 0) for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || pr.hit.has(e.id)) continue; const d = dist(e.x, e.z, struck.x, struck.z); if (d <= best) { best = d; next = e; } }
+        pr.hops--;
+        if (next) { pr.targetId = next.id; pr.left = S.hop + 2; } else pr.home = true;
+      } else if (pr.left <= 0) pr.home = true;
+    } else if (pr.sig === 'wheel') {
+      pr.x += pr.vx * dt; pr.z += pr.vz * dt;
+      pr.left -= S.speed * dt;
+      if ((pr.tick -= dt) <= 0) { pr.tick = S.tick; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) this.hitEnemy(e, pr.dmg * S.tickShare, { source: pr.slot }); }
+      if (pr.left <= 0) this.sigWheelBurst(pr, false);
+    } else if (pr.sig === 'lane') {
+      pr.life -= dt;
+      const cos = dCos(pr.a), sin = dSin(pr.a);
+      pr.px = pr.x - cos; pr.pz = pr.z - sin; // (its way, kept where every copy of it can read it: render/sigfx.js)
+      if ((pr.tick -= dt) <= 0) {
+        pr.tick = S.tick;
+        for (const e of this.sigLaneFoes(pr.x, pr.z, pr.a, S.len, S.width)) {
+          this.hitEnemy(e, pr.dmg / pr.n, { source: pr.slot });
+          if (e.dead) continue;
+          if (!e.def.boss) { e.kx = (e.kx || 0) + cos * S.push * 9 * S.tick; e.kz = (e.kz || 0) + sin * S.push * 9 * S.tick; }
+          e.slowT = Math.max(e.slowT || 0, S.tick + 0.2); e.slow = Math.max(e.slow || 0, S.slow); this.lightSlow(e);
+        }
+      }
+      for (const h of this.heroes) if (!h.player.dead && inLane(h.player.x, h.player.z, pr.x, pr.z, cos, sin, S.len, S.width)) h.player.sigLaneT = 0.25; // its wind is at your back
+      if (pr.life <= 0) pr.dead = true;
+    }
+  },
+};

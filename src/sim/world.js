@@ -43,6 +43,7 @@ const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for ap
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
 import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
+import { sigMethods, SIG } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -3066,6 +3067,7 @@ export class World {
         return;
       }
     }
+    if (def && def.type === 'sig' && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot)) return; // (1.36) a second press: the wheel bursts, the walker surfaces
     if (!def || def.passive || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.dash || p.leap || p.castLock > 0.05 || p.channel || (p.sealT > 0 && p.sealSlot === slot)) return; // (0.60.2) a passive is never cast
     if (def.charge && !this.charging && (this.castHeld || (p.form && p.form.id === 'bulwark'))) {
       // (1.16) a charged skill (the Bulwark's Whirlwind): held, it winds up; let go and it goes, bigger the longer you held.
@@ -3135,6 +3137,9 @@ export class World {
     };
 
     switch (def.type) {
+      case 'sig':
+        this.castSig(slot, def, x, z, a, dmg, range || def.range || 10); // (1.36) a mechanic of its own (sim/signature.js)
+        break;
       case 'shape': {
         // (1.34) A skill made of parts (sim/skillbook.js): lines, cones, rings and bolts, each turned, set ahead or
         // aside, delayed, and given a share of the damage. One engine, many shapes.
@@ -4104,6 +4109,7 @@ export class World {
       if (d.t > 0) continue;
       d.done = true;
       if (runDelayed2(this, d)) continue; // (1.14)
+      if (d.kind === 'sig') { this.sigDelayed(d); continue; } // (1.36)
       if (this.landKit3(d)) continue; // (1.31)
       if (d.kind === 'recast' && this.kit[d.slot] && this.kit[d.slot].type === 'dash') {
         // (0.81.4) a shade never hops you a second time: it feeds the hop's gift instead (Skirmish Step:
@@ -4407,6 +4413,7 @@ export class World {
     }
     for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt * cdRate * (p.afterT > 0 && SLOT4.has(k) ? 1.5 : 1));
     this.masteryCast(p); // (1.35) a mastery that is ready casts itself at the nearest enemy in its reach
+    this.stepSigHero(p, dt); // (1.36)
     if (p.fangT > 0) p.fangT -= dt;
     p.idleT = (p.idleT || 0) + dt; // reset by any input (applyCommands)
     // Lifesteal budget (0.32): it fills at LIFESTEAL_RATE of max health a second, holding one second's worth.
@@ -4814,7 +4821,7 @@ export class World {
     }
 
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.sigLaneT > 0 ? SIG.lane.swift : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -14541,6 +14548,10 @@ export class World {
         this.stepShot2(pr, d); // (1.14)
         continue;
       }
+      if (pr.kind === 'sig') {
+        this.stepSig(pr, d); // (1.36)
+        continue;
+      }
       if (pr.targetId != null) {
         // Basic-attack shots curve toward their target so they do not miss.
         const t = this.enemyById(pr.targetId);
@@ -15919,3 +15930,4 @@ inTown() {
 }
 Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill types (sim/forms.js)
 Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
+Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js

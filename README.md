@@ -160,6 +160,41 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Twelve skills with a mechanic of their own, and indicators that say what they will do (1.36)
+
+Ko Ko, 9 December 2026: "now the skills are not unique enough. More variations in skills will be good, with different
+indicators (add details to indicators like league skills)", with a list of ideas to draw on, not to copy. Looked at
+in a browser first: of twelve of the Z X C skills cast, most showed a faint line or ring. Plan and what is next:
+`docs/design/skills-3.md`.
+
+- **Twelve of the subclasses' Z X C skills are replaced, each by a mechanic no other skill has** (`src/sim/signature.js`):
+  the Berserker **kicks one enemy through the rest** (Send Off); the Bulwark's **shield leaps from foe to foe and flies
+  home** (Shield Toss); the Samurai cuts through a line and **the wound opens when the blade is sheathed**; the
+  Sharpshooter's arrow **falls from the sky a second later, double in the bullseye** (Skyfall); the Windrunner lays
+  **a lane of wind that carries enemies along it** (Crosswind); the Grovekeeper **gives an ally her own health,
+  doubled** (Sap Gift); the Assassin dashes and **her phantom follows, stunning** (There and Back), and marks **an X
+  that executes, ready again on a kill** (Death's Cross); the Shadowdancer throws **blades that hang in the air and
+  come home** and **a crescent that flies on a curve** (Moon Arc); the Pyromancer rolls **a wheel of fire she can
+  burst with a second press** (Sun Wheel); the Ley Mage **sinks under the ground, untouchable and fast, and breaks it
+  open** (Ley Walk).
+- **Each has an indicator of its own, made of parts** (hold the key; `sigParts` in `src/ui/aim.js`): lanes with edges,
+  rings, discs and arrows that show what will happen. The kick's shows whom it will take and where they will fly;
+  the X rings whoever would die to it; the shield's shows whom it strikes first and how far it can leap from there;
+  the phantom's shows where the phantom starts; Skyfall's shows the bullseye; Moon Arc's shows the curve it will fly.
+- **A skill waiting for a second press glows** on the bar (the wheel, the walk).
+- Each has effects of its own and something of its own in the air (a crescent, spinning blades, a shield, a burning
+  wheel, a lane of wind), a telegraph where it lands later (the X and the arrow have a ring that closes as the blow
+  comes), and the sounds nearest to it.
+- Checked: `test/signature.test.mjs` (35 checks: the kicked enemy flies and those behind are struck; the shield
+  strikes three, each weaker, and comes home; most of the Sheathed Cut lands after; double in the bullseye and nothing
+  outside; the phantom stuns; the X kills the low and is ready again; the blades cut harder coming home; the crescent
+  bows round the straight line; a second press bursts the wheel where it is; nothing touches the walker); the kit
+  contract; looked at in a browser, indicator and effect, all twelve.
+- *Honest notes.* The Frostbinder and the Corsair have none yet; 24 of the 36 Z X C skills and the class skills are
+  still shapes. The bodies borrow the nearest existing move. Eight are renamed and keep the old skill's icon. Their
+  damage is the old skill's (numbers are parked, as Ko Ko said). Online, the glow for a second press does not show
+  yet (the press itself works). Sap Gift's heal has no automated check (it needs a second hero).
+
 ### Nothing cut off on the opening page (1.35.4)
 
 Ko Ko, 9 December 2026: "happening now and ley mage text is cut off (keep shorter or have a dedicated pop-up). UI is

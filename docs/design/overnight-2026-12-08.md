@@ -223,3 +223,13 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   STILL OPEN: the bench over several seeds, then `node test/book-fit.mjs check`; effects of their own for the book's
   skills; over-the-shoulder keys for x, b1..b3; the "Unmasked" looks; the audio direction (asked at 01:58, no answer
   yet); the old unevenness between subclasses on Q W E R (Ko Ko's call).
+- 02:16 to 02:59 (Ko Ko, 02:16: free recorded music approved, with credit; numbers later; the skills are not unique
+  enough, want mechanics and detailed indicators; the first page's cut-off text; bosses with attacks of their own).
+  1.35.4 (title text; BOOK_POWER on five fights; the book on 5 6 7 over the shoulder) and 1.36.0: twelve signature
+  skills (`src/sim/signature.js`, `src/render/sigfx.js`, `sigParts` in `src/ui/aim.js`, `test/signature.test.mjs`;
+  plan in `docs/design/skills-3.md`). Probe that photographs indicator and effect of each: /tmp/sigshots.py (hold the
+  key, screenshot, release, two more; if /tmp is gone: 70 lines of Playwright around `keyboard.down('x')`).
+  NEXT, in order: (1) wave 2 of the skills (Frostbinder, Corsair, then the other 24 shapes and the class skills);
+  (2) a boss attack of its own for each road boss, telegraphed with the same parts; (3) music and sounds from free
+  recordings (CC-BY/CC0, credited in ASSETS.md; fetched by a GitHub workflow like the art, since this workspace's
+  shell cannot reach other sites); (4) icons for the eight renamed skills (5 credits each).

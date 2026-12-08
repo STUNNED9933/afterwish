@@ -803,6 +803,7 @@ export class Hud {
       slot.el.classList.toggle('hidden', !def || !!p.possess);
       if (!def) continue;
       slot.el.classList.toggle('passive', !!def.passive);
+      slot.el.classList.toggle('recast', !!(p.sigRe && p.sigRe.slot === s)); // (1.36) press again: the wheel bursts, the walker surfaces
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
       if (locked) slot.lock.textContent = 'Lv ' + def.unlock;

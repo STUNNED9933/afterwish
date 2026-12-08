@@ -5911,7 +5911,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'eternalForm', on: true }); w.runCommands();
   check('...or shown again', eternalForm(p) && w.toSave().eformOff === false);
   const { RIGGED, heroLook } = await import('../src/render/rigged.js').catch(() => ({}));
-  if (heroLook) check('...the hero keeps their own model, the form is a trail now, and each subclass wears its own (1.19)', heroLook('rogue', 'shadowdancer', true) === 'spec_shadowdancer' && heroLook('warrior', null, true) === 'warrior' && heroLook('rogue', 'shadowdancer', false) === 'spec_shadowdancer' && heroLook('warrior', 'bulwark', false) === 'spec_bulwark' && heroLook('archer', 'windrunner', false) === 'spec_windrunner' && RIGGED.hero_warrior_eternal.url === 'models/warrior_eternal.glb');
+  if (heroLook) check('...the hero keeps their own model, the form is a trail now, and each subclass wears its own (1.19)', heroLook('rogue', 'shadowdancer', true) === 'spec_shadowdancer' && heroLook('warrior', null, true) === 'warrior' && heroLook('rogue', 'shadowdancer', false) === 'spec_shadowdancer' && heroLook('warrior', 'bulwark', false) === 'spec_bulwark' && heroLook('archer', 'windrunner', false) === 'spec_windrunner' && !RIGGED.hero_warrior_eternal /* (1.33) the Eternal's own models are retired: an aura, a trail and gold on every blow */);
 }
 
 // --- 0.80: the Wishkeep -------------------------------------------------------------------------------

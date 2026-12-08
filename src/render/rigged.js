@@ -202,21 +202,8 @@ export const RIGGED = {
   // (0.83) The Wishkeep's own heroes, a man and a woman of each class in the keep's crimson, white and gold
   // (Tripo, tools/models/roster.json keep_*): their own idle and flinch, every other move their class's.
   // (defined below, after RIGGED)
-  get hero_warrior_eternal() {
-    return { ...RIGGED.hero_warrior, url: 'models/warrior_eternal.glb' };
-  },
-  // (1.13.8) The Archer's run, copied onto her Eternal form, held her arms stiff against her chest and barely lifted
-  // her feet: she runs with the Mage's Eternal run instead (copied across, tools/models/copy-clips.mjs), and walks
-  // with her own form's walk (the Archer's); the Mage's Eternal form likewise walks and stands as the Mage does.
-  get hero_archer_eternal() {
-    return { ...RIGGED.hero_archer, url: 'models/archer_eternal.glb', run: 'mag_run', runRef: 5.6 };
-  },
-  get hero_mage_eternal() {
-    return { ...RIGGED.hero_mage, url: 'models/mage_eternal.glb' };
-  },
-  get hero_rogue_eternal() {
-    return { ...RIGGED.hero_rogue, url: 'models/rogue_eternal.glb' };
-  },
+  // (1.33) the Eternal's own models are retired (assets/models/archive/*_eternal.glb): wearing the Eternal is an aura,
+  // a trail and a flourish on every skill now (src/render/renderer.js eternalAura, eternalTrail, eternalFlourish)
   // (1.14) The bossing forms: one androgynous model each (Tripo, tools/models/roster.json form_*), every move their
   // class's (tools/models/copy-clips.mjs); the Reaper and the Frostblade fight with a sword's swings (the Warrior's,
   // copied across) and hold their own weapon, as does the Crimson Fiend.
@@ -527,7 +514,7 @@ export function loadRigged(id) {
           const t = typeof performance !== 'undefined' ? performance.now() : 0;
           const tpl = prepare(spec, gltf);
           if (typeof window !== 'undefined') (window.__modelMs = window.__modelMs || []).push([id, Math.round(performance.now() - t)]);
-          if (tpl && /^hero_(archer|mage|rogue|ninja|warrior_eternal|archer_eternal|mage_eternal|rogue_eternal)$/.test(id) && !tpl.clips.greet_02 && tpl.scene.getObjectByName('Hip') && tpl.scene.getObjectByName('L_Upperarm')) {
+          if (tpl && /^hero_(archer|mage|rogue|ninja)$/.test(id) && !tpl.clips.greet_02 && tpl.scene.getObjectByName('Hip') && tpl.scene.getObjectByName('L_Upperarm')) {
             // (1.9) a hero model made without the emote clips borrows the warrior's, once both are here
             loadRigged('hero_warrior').then((donor) => {
               try {

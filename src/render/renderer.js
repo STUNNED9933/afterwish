@@ -2382,6 +2382,39 @@ export class Renderer {
     D.wings[1].rotation.z = -0.3 - flap;
   }
 
+  /**
+   * (1.33) The Eternal's aura: a ring of white-gold light on the ground under the hero, breathing slowly, and lights
+   * rising through it. With the trail and the flourish on every skill this is the whole of the Eternal look: Ko Ko,
+   * 8 December 2026, "we can remove the special model (too many variations to make, not worth it) for eternal gear,
+   * and instead just have a special aura, trail and attack particles".
+   */
+  eternalAura(key, x, z, on, dt) {
+    this.auraAt = this.auraAt || new Map();
+    let A = this.auraAt.get(key);
+    if (!on) {
+      if (A) { this.scene.remove(A.g); A.ring.geometry.dispose(); A.ring.material.dispose(); A.disc.geometry.dispose(); A.disc.material.dispose(); this.auraAt.delete(key); }
+      return;
+    }
+    if (!A) {
+      const mk = (geo, color, opacity) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 7; return m; };
+      A = { g: new THREE.Group(), ring: mk(new THREE.RingGeometry(0.78, 0.92, 48), 0xffe2a0, 0.55), disc: mk(new THREE.CircleGeometry(0.8, 40), 0xffc860, 0.1), t: Math.random() * 6, mote: 0 };
+      A.g.add(A.disc, A.ring);
+      this.scene.add(A.g);
+      this.auraAt.set(key, A);
+    }
+    A.t += dt;
+    const breath = 0.5 + 0.5 * Math.sin(A.t * 2.2);
+    A.g.position.set(x, heightAt(x, z) + 0.07, z);
+    A.ring.scale.setScalar(1 + breath * 0.08);
+    A.ring.material.opacity = 0.5 + breath * 0.3;
+    A.disc.material.opacity = 0.07 + breath * 0.07;
+    if (this.vfx && (A.mote -= dt) <= 0) {
+      A.mote = 0.11;
+      const a = Math.random() * Math.PI * 2, r = 0.35 + Math.random() * 0.5;
+      this.vfx.emit({ x: x + Math.cos(a) * r, y: heightAt(x, z) + 0.15, z: z + Math.sin(a) * r, n: 1, frame: 8, color: 0xfff6d8, color2: 0xffcf6a, size: 0.13, life: 1.1, up: 1.5, speed: 0.05 });
+    }
+  }
+
   eternalTrail(key, x, z, on, dt, look = null) {
     // (1.21) look: a rank's trail instead ({ head, tail: [r, g, b], width, life, mote: [colour, colour2], every, rest: lights
     // circling at rest, prism: its colour turns through the rainbow}); none: the Eternal's white-gold
@@ -2690,9 +2723,10 @@ export class Renderer {
    * crimson and white-gold rise from it, and where the skill lands (a leap, a meteor, a zone) a second ring answers.
    * The ultimate (R) is grander: a column of light and a ring that sweeps wide.
    */
-  eternalFlourish(ev) {
+  eternalFlourish(ev, small = false) {
     const x = ev.x, z = ev.z;
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    if (small) return void this.burst(x, heightAt(x, z) + 0.6, z, { count: 8, color: 0xfff0c8, speed: 1.2, up: 6, gravity: 0.8, life: 0.7, size: 0.5 }); // (1.33) a class skill: a breath of gold, no rings
     const big = ev.slot === 'r';
     const g = heightAt(x, z); // (on the hills: drawn on the land, not under it)
     this.flash(this.ringGeo(), { x, z, y: g + 0.12, color: 0xfff4e6, from: 0.3, to: big ? 4.2 : 2.6, dur: big ? 0.85 : 0.6, opacity: 0.85 });
@@ -2813,7 +2847,7 @@ export class Renderer {
       case 'cast': {
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
         if (!ev.ally && ev.slot && 'qwer'.includes(ev.slot) && p.ranks && p.ranks[ev.slot] > CONFIG.MAX_RANK) this.beyondFlourish(ev, p.ranks[ev.slot] - CONFIG.MAX_RANK); // (1.8) flashier with every Beyond rank
-        if (ev.slot && 'qwer'.includes(ev.slot) && /_eternal$/.test((ev.ally ? (this.allyViews.get(ev.hero) || {}).look : this.heroLook) || '')) this.eternalFlourish(ev); // (1.13.8) the Eternal forms' mark
+        if (ev.slot && this.eformOn && this.eformOn.has(ev.ally ? ev.hero : 'me')) this.eternalFlourish(ev, !'qwer'.includes(ev.slot)); // (1.13.8) the Eternal's mark on a skill; (1.33) by the gear worn, not by a model, and a small one on the quick class skills
         if (ev.seraph === 'wind') {
           // (0.93) the Seraph gathers light: its own pose, and the sky answers
           an.move = ev.fx;
@@ -3337,6 +3371,7 @@ export class Renderer {
       case 'damage':
         if (ev.who === 'enemy') {
           this.burst(ev.x, 1.1, ev.z, { count: ev.crit ? 12 : 6, color: ev.stunned ? 0xffe27a : 0xffb3a0, speed: 5, up: 3 });
+          if (!ev.dot && this.eformOn && this.eformOn.has(ev.ally ? ev.hero : 'me')) this.burst(ev.x, 1.2, ev.z, { count: ev.crit ? 7 : 4, color: 0xffe9a8, speed: 2.2, up: 5, gravity: 0.6, life: 0.55, size: 0.45 }); // (1.33) the Eternal's gold in every hit
           if (ev.crit && !ev.dot) {
             // (0.72) a crit lands: a quick white ring where it hit. (0.72.1) Not on a boss: in a long
             // fight the rings and shakes piled up over its own warnings.
@@ -4290,7 +4325,11 @@ export class Renderer {
     // (1.21) your rank's trail, worn (or tried on), comes before the Eternal's
     const trTried = this.tried('rankTrail'); // (a rank's id: any trail can be tried on, as other looks can)
     const myRankTrail = trTried !== undefined ? (trTried ? rankTrailLook(RANK_BY_ID[trTried]) : null) : p.rankTrail && !p.plain && this.rankFor ? rankTrailLook(rankOf(this.rankFor('me').ess)) : null;
-    this.eternalTrail('me', x, z, !!myRankTrail || (this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(p)), dt, myRankTrail);
+    const myEform = this.tried('eform') !== undefined ? !!this.tried('eform') : eternalForm(p);
+    this.eformOn = this.eformOn || new Set();
+    if (myEform) this.eformOn.add('me'); else this.eformOn.delete('me');
+    this.eternalTrail('me', x, z, !!myRankTrail || myEform, dt, myRankTrail);
+    this.eternalAura('me', x, z, myEform && !p.dead, dt); // (1.33)
     this.guardDragon('me', x, z, p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, dt); // (1.21.3) her dragon guard, up
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
@@ -6325,7 +6364,11 @@ export class Renderer {
         g.rotation.x = sera ? v.model.seraLean || 0 : 0;
         g.position.set(x, hov - (sera || a.leap ? 0 : this.wade(a.pid, x, z, dt, !!a.moving)), z); // (1.9.22) wading
         const theirRankTrail = !a.troop && !sera && this.trailFor && this.trailFor(a.pid) && this.rankFor ? rankTrailLook(rankOf(this.rankFor(a.pid).ess)) : null; // (1.21)
-        this.eternalTrail(a.pid, x, z, !!theirRankTrail || (!!a.eform && !a.troop && !sera), dt, theirRankTrail); // (1.19) their Eternal trail; (1.21) or their rank's
+        const theirEform = !!a.eform && !a.troop && !sera;
+        this.eformOn = this.eformOn || new Set();
+        if (theirEform) this.eformOn.add(a.pid); else this.eformOn.delete(a.pid);
+        this.eternalTrail(a.pid, x, z, !!theirRankTrail || theirEform, dt, theirRankTrail); // (1.19) their Eternal trail; (1.21) or their rank's
+        this.eternalAura(a.pid, x, z, theirEform && !a.dead, dt); // (1.33)
         this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop && !sera, dt); // (1.21.3)
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         let move = an.move;
@@ -6364,6 +6407,7 @@ export class Renderer {
       this.disposeGroup(v.model.group);
       this.allyViews.delete(pid);
       this.eternalTrail(pid, 0, 0, false, 0); // (1.19.5) and their trail
+      this.eternalAura(pid, 0, 0, false, 0); if (this.eformOn) this.eformOn.delete(pid); // (1.33)
       if (this.allyAnims) this.allyAnims.delete(pid);
     }
   }

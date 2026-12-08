@@ -201,8 +201,15 @@ keys, move the shortcuts like emote and talents if they are in the way of the sk
   drawing made from its portrait, with its class's moves copied across; they stand as tall as the heroes did before
   1.0. The Bulwark, Shadowdancer and Corsair are women and the Windrunner and Frostbinder men, as painted. The
   Sharpshooter, Grovekeeper, Pyromancer and Ley Mage keep their models (their portraits follow them). *Still young,
-  to be remade:* the Rogue before his path, the Eternal looks, and the transformed forms. The Assassin's and
+  to be remade:* the Rogue before his path (requested), and the transformed forms. The Assassin's and
   Shadowdancer's earned "Unmasked" look still shows the 1.19 man.
+- **The Eternal is an aura, a trail and gold on every blow; its own models are gone.** Ko Ko: "we can remove the
+  special model (too many variations to make not worth it) for eternal gear, and instead just have a special aura,
+  trail and attack particles." Wearing the Eternal already left the hero's look alone and drew a trail (1.19); now a
+  ring of white-gold light breathes under the hero with lights rising through it, every skill is marked (rings and
+  sparks on the kit's four, the ultimate's the biggest; a breath of gold on the quick class skills: this mark had
+  been dead since 1.19, when it was tied to a model no one wore), and every hit throws a few gold sparks. Friends see
+  yours. The four Eternal models are in the archive.
 - **Five portraits again, in poses of their own** (Ko Ko: "all 4 archers look the same"): the Sharpshooter, the
   Windrunner, the Grovekeeper, the Rogue and the Ley Mage.
 - **Why a path may change your face** (Ko Ko: "we will need to justify in the story why the subclass have different

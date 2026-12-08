@@ -1,0 +1,38 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-08T10:50:09.331Z",
+ "jobs": [
+  {
+   "id": "ic_rising_cut",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "9fb9ca61-e62e-4002-be67-0a0700a43388",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_pinning_shot",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "2635ac8d-c262-4b5b-be2a-92849397538a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_whirl_of_blades",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "4e5337e8-8647-43bb-ad8c-cf623f0b147c",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_flame_fan",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "5d9c2e69-1ecc-4528-a70a-75374761fb15",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

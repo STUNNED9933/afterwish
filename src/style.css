@@ -505,6 +505,25 @@ button.cell:has(> .paint):hover { background: transparent; filter: brightness(1.
   background: linear-gradient(100deg, rgba(8, 10, 18, 0.94) 0%, rgba(8, 10, 18, 0.72) 45%, rgba(8, 10, 18, 0.25) 100%);
 }
 .title-col { max-width: 560px; }
+/* (1.32) the chosen class, painted, and its three paths */
+.class-art { width: clamp(240px, 24vw, 380px); display: flex; flex-direction: column; gap: 10px; align-self: center; }
+.class-art-frame { position: relative; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255, 216, 138, 0.45); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.6) inset; background: #0b0e17; }
+.class-art-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.class-art-frame::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 10, 18, 0) 62%, rgba(8, 10, 18, 0.85) 100%); pointer-events: none; }
+.class-art-cap { margin-top: -74px; padding: 0 14px 10px; position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 64px; justify-content: flex-end; }
+.class-art-cap b { font: italic 600 30px/1 var(--display); color: var(--bone); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9); }
+.class-art-cap span { font-size: 13.5px; line-height: 1.35; color: #d6d9e2; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.class-art-paths-h { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-top: 2px; }
+.class-art-paths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.class-art-thumb { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #0b0e17; cursor: pointer; display: flex; flex-direction: column; color: var(--muted); font: 600 11.5px var(--body); }
+.class-art-thumb img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; object-position: 50% 12%; display: block; }
+.class-art-thumb span { padding: 4px 2px 5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.class-art-thumb:hover, .class-art-thumb[aria-pressed="true"] { border-color: var(--gold); color: var(--bone); }
+@media (max-width: 900px) { .class-art { width: min(100%, 420px); } }
+/* the subclass choice: each path's portrait over its card */
+.spec-card .spec-art { margin: -16px -16px 4px; aspect-ratio: 5 / 4; overflow: hidden; border-radius: 6px 6px 0 0; background: #0b0e17; }
+.spec-card .spec-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; display: block; }
+
 .eyebrow { font-size: 14px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
 #title h1 { font: 500 clamp(56px, 8.6vw, 124px) / 0.86 var(--display); letter-spacing: -0.02em; margin: 10px 0 16px; }
 #title h1 em { display: block; font-weight: 600; color: var(--steel); padding-left: 0.5em; }

@@ -53,6 +53,11 @@ function copyPortraits() {
   if (!existsSync('assets/portraits')) return;
   mkdirSync('dist/portraits', { recursive: true });
   for (const f of readdirSync('assets/portraits')) if (f.endsWith('.webp')) copyFileSync(`assets/portraits/${f}`, `dist/portraits/${f}`);
+  // (1.32) the classes and subclasses, painted: portraits/class/<id>.webp (the title screen, the subclass choice)
+  if (existsSync('assets/portraits/class')) {
+    mkdirSync('dist/portraits/class', { recursive: true });
+    for (const f of readdirSync('assets/portraits/class')) if (f.endsWith('.webp')) copyFileSync(`assets/portraits/class/${f}`, `dist/portraits/class/${f}`);
+  }
 }
 
 /** (0.99) The game's people, out loud: assets/voice/*.mp3, served at voice/ (tools/voice/make.py). */

@@ -124,8 +124,10 @@ function start(hot = {}) {
     'Space parries: just as a blow lands, for a perfect parry. Shift dashes.',
     'Hold a skill key to see where it lands; let go to cast. Right-click puts it down.',
     'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
-    'T opens your talents; at level 10 you choose a subclass.',
+    `T opens your talents; at level ${CONFIG.SPEC_LEVEL} you choose a subclass.`, // (1.32) it said level 10 (it has been 20 since 1.31.2)
     'Haven heals you. Stand in a blue portal to travel on.',
+    'From level 10 the 2 key is a class skill of your own; from level 30 the 3 key is another.', // (1.32)
+    'Wishstruck: any enemy near your level may leave something far above what should fall there. It is rare. Keep fighting.', // (1.32)
     'Auto-scrap never takes an Immortal, a set piece or a locked piece. Tick a rarity under Never scrap to keep it safe too.',
     'Beat all four Granted in Caelum and the crack on the Verge opens: Chapter 2.',
   ]);
@@ -582,12 +584,43 @@ function start(hot = {}) {
     $('title-news').innerHTML = `<h3>Happening now</h3><ul>${items.join('')}</ul>`;
   }
 
+  /**
+   * (1.32) The title screen's portrait: the chosen class, and a thumbnail for each of its three subclasses (hover or
+   * click one to see it large, with what it is; click the class's own to go back).
+   */
+  let classArtFor = null, classArtPick = null;
+  function classArt(cls, pick = null) {
+    if (!$('class-art')) return;
+    if (classArtFor !== cls) { classArtFor = cls; classArtPick = null; pick = null; }
+    else if (pick === undefined) pick = classArtPick;
+    classArtPick = pick;
+    const sp = pick && SPECS[pick], c = CLASSES[cls];
+    const img = $('class-art-img'), src = `portraits/class/${pick || cls}.webp`;
+    if (!img.src.endsWith(src)) img.src = src;
+    img.alt = sp ? `${sp.name}, a ${c.name}'s path` : c.name;
+    $('class-art-name').textContent = sp ? sp.name : c.name;
+    $('class-art-blurb').textContent = sp ? sp.blurb : c.role;
+    const box = $('class-art-paths');
+    const ids = [cls, ...specsFor(cls)];
+    if (box.dataset.cls !== cls) {
+      box.dataset.cls = cls;
+      box.innerHTML = ids.map((id) => `<button type="button" class="class-art-thumb" data-art="${id}" title="${esc(id === cls ? c.name : SPECS[id].name)}"><img src="portraits/class/${id}.webp" alt="" draggable="false"><span>${esc(id === cls ? c.name : SPECS[id].name)}</span></button>`).join('');
+      for (const b of box.children) {
+        const show = () => classArt(cls, b.dataset.art === cls ? null : b.dataset.art);
+        b.addEventListener('click', show);
+        b.addEventListener('mouseenter', show);
+      }
+    }
+    for (const b of box.children) b.setAttribute('aria-pressed', (b.dataset.art === cls ? !pick : b.dataset.art === pick) ? 'true' : 'false');
+  }
+
   function refreshTitle() {
     titleNews();
     const has = !!save;
     const c = CLASSES[settings.cls];
     for (const b of $('class-picker').children) b.setAttribute('aria-pressed', b.dataset.cls === settings.cls ? 'true' : 'false');
     $('class-desc').textContent = `${c.role}. ${c.blurb}`;
+    classArt(settings.cls); // (1.32)
     // (0.57.2) Signed in on the server world: online is the main way to play, offline a quiet option.
     let online = null, who = '';
     try {
@@ -4014,7 +4047,7 @@ function start(hot = {}) {
         const card = document.createElement('div');
         card.className = 'spec-card';
         const trait = sp.perk ? `<p class="spec-trait"><b>Trait · ${sp.perk.name}</b> (from the start): ${sp.perk.desc}</p>` : '';
-        card.innerHTML = `<h3>${sp.name}</h3><p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`;
+        card.innerHTML = `<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false"></div><h3>${sp.name}</h3><p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`; // (1.32) and its portrait
         // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
         // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
         const armed = specArmed === id;

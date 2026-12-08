@@ -106,3 +106,9 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   longer sent in too early), test/contract/duel.mjs (boss duel by subclass), Wishstruck drop + anvil
   luck + titles, with checks. Leveling pace NOT changed (he sped it up himself in 0.49; report the
   numbers and ask). Next: portraits into the game, then more skills.
+- 12:00 Class skills on the 2 and 3 keys (slots z, c; src/sim/classskills.js) built and checked in a
+  browser. 16 portraits fetched (assets/portraits/class/<id>.webp, 640x960; 160 credits) and 8 skill
+  icons requested (art.yml run 47955595392, about 40 credits; then PAINTED in ui/hud.js and the files
+  into assets/icons). Tripo spent tonight: 200 of the 250 cap. NEXT: show portraits on the title
+  screen and at the subclass choice; then the trail on Lacuna tiles, hand-in routes, Ember guidance,
+  knock-out cause; server bot; Season 2 proposal; push live; morning report.

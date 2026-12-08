@@ -1,5 +1,5 @@
 {
-  "_about": "Characters made with the Tripo API (see generate.mjs). style is added to every prompt so the cast matches. Up to 5 animations each (billed per animation). rigType: leave out to let rig-check decide. fromTask: reuse an existing model task (no new generation). rigModel: v3.0 (default, 11 presets) or v1.0 (biped only, 90+ presets prefixed preset:biped:). fromRig: add animations to an existing rig task. rig: false makes a prop (no rig, no animations); style replaces the roster style for it. young_*: the heroes remade younger (1.0, 26 Nov 2026): rig only, no animations; every clip is copied from the old hero with copy-clips.mjs. pt_*/pf_* (1.32, Dec 2026): a splash portrait for each subclass, the same prompt through Tripo's image model (pt_) and through a free generator (pf_, via: free: Pollinations' open endpoint, no key, no credits) to compare. pt2_* (1.33): the portraits again, in action and low light, adults, following the in-game model or leading it. tp_*: a T-pose concept drawn from a portrait (image to image), for the model to be built from (fromImage).",
+  "_about": "Characters made with the Tripo API (see generate.mjs). style is added to every prompt so the cast matches. Up to 5 animations each (billed per animation). rigType: leave out to let rig-check decide. fromTask: reuse an existing model task (no new generation). rigModel: v3.0 (default, 11 presets) or v1.0 (biped only, 90+ presets prefixed preset:biped:). fromRig: add animations to an existing rig task. rig: false makes a prop (no rig, no animations); style replaces the roster style for it. young_*: the heroes remade younger (1.0, 26 Nov 2026): rig only, no animations; every clip is copied from the old hero with copy-clips.mjs. pt_*/pf_* (1.32, Dec 2026): a splash portrait for each subclass, the same prompt through Tripo's image model (pt_) and through a free generator (pf_, via: free: Pollinations' open endpoint, no key, no credits) to compare. pt2_* (1.33): the portraits again, in action and low light, adults, following the in-game model or leading it. tp_*: a T-pose concept drawn from a portrait (image to image), for the model to be built from (fromImage). tf_* (1.33): a transformed form's T-pose drawing, made from the subclass's own T-pose drawing or portrait, for its model (mf_*).",
   "style": "stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
   "faceLimit": 10000,
   "characters": {
@@ -3067,6 +3067,136 @@
       "animations": [],
       "gender": "m",
       "note": "(1.33) the Assassin as his portrait: built from a T-pose drawing made from the portrait (rig only; his class's moves are copied across with copy-clips.mjs)"
+    },
+    "tf_berserker": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/tpose_berserker.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a demon-blooded berserker: his dark red hair swept back and wilder, two short curved obsidian horns, faint glowing crimson cracks like embers along the forearms, chest and neck, eyes glowing red, scorched black-and-crimson half plate on the shoulders and forearms over the dark sleeveless tunic, a ragged crimson sash, armoured boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_bulwark": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/tpose_bulwark.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a radiant shield-guardian: her braided blonde hair now pale white-gold, a slim gold crest-circlet, polished white-steel plate armour with gold trim and a sunburst emblem on the chest, a short white tabard, gauntlets and armoured boots, soft golden light in her eyes. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_samurai": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/tpose_samurai.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a sword saint: his long hair turned white, tied in a high tail with a silver cord, faintly glowing silver eyes, layered white robes with silver and pale blue trim and a wide pale blue sash, a white lacquered shoulder guard edged in silver on the left shoulder, silver-white forearm guards, white trousers and white wrapped boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_sharpshooter": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_sharpshooter.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a dragon-sworn sharpshooter: her auburn braid now copper-red and tied high with small golden dragon-horn ornaments, golden eyes, fitted armour of overlapping golden dragon scales over a dark red cropped top, a high collar, scaled bracers and one large scaled pauldron, fitted black trousers and tall boots with gold trim, a quiver of golden arrows on her back. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_windrunner": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/tpose_windrunner.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a storm spirit: his hair pale jade and wind-tossed, pale glowing eyes, a light feathered mantle over the fitted white and green sleeveless vest, long jade and white scarves and ribbons hanging from the shoulders and belt, soft leather bracers, pale trousers and wrapped boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_pyromancer": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_pyromancer.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a phoenix-born fire mage: her hair flame-orange and rising like fire at the tips, glowing amber eyes, a high-collared robe of crimson and gold with feather-shaped layered hems that glow orange at the edges, golden feather ornaments at the shoulders, fitted dark trousers and gold-trimmed boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_frostbinder": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/tpose_frostbinder.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: an ice sword-dancer: his hair long, straight and white with pale blue tips, tied back with a silver snowflake pin, pale blue eyes, a fitted hip-length jacket of white and pale ice blue in a kimono style with a wide sash, frost crystal ornaments at the shoulders, slim white trousers, white boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_leymage": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_leymage.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a ley spirit: her long braid turned pale lavender, glowing violet line patterns like constellations across her arms and cheeks, pale glowing violet eyes, a fitted white and violet coat to the hip with silver star embroidery and a wide sash, a short silver-edged mantle on the shoulders, slim white trousers, white boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_corsair": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/tpose_corsair.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a ghostly sea captain: her long wavy hair turned pale sea-green, pale glowing sea-green eyes, a faded sea-green captain's coat with glowing teal trim and brass buttons over the white shirt and corset vest, a tricorn hat with a pale teal plume, a teal sash, dark trousers, tall dark boots, a faint pale glow at the edges of the cloth. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "tf_shadowdancer": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/tpose_shadowdancer.jpg"
+      ],
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: the Umbral, a shadow given a body: a deep pointed black hood with her silver-white braid hanging out of it over one shoulder, a black cloth mask over the lower face, eyes glowing red in the hood's darkness, a black wrapped jacket with ragged hanging edges to mid-thigh, two crimson leather straps crossing the chest, a wide dark red sash wound several times round the waist, black trousers bound at the shins, black forearm guards and gloves, wisps of black smoke at the hems. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
     }
   }
 }

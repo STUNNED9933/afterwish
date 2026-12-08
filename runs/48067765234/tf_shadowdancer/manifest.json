@@ -1,0 +1,29 @@
+{
+  "id": "tf_shadowdancer",
+  "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: the Umbral, a shadow given a body: a deep pointed black hood with her silver-white braid hanging out of it over one shoulder, a black cloth mask over the lower face, eyes glowing red in the hood's darkness, a black wrapped jacket with ragged hanging edges to mid-thigh, two crimson leather straps crossing the chest, a wide dark red sash wound several times round the waist, black trousers bound at the shins, black forearm guards and gloves, wisps of black smoke at the hems. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text.",
+  "creditsBefore": 740,
+  "steps": {
+    "image": {
+      "task": "659f8daa-3b2c-43ad-ac7e-eb907b06c176",
+      "result": {
+        "task_id": "659f8daa-3b2c-43ad-ac7e-eb907b06c176",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/tf_shadowdancer/image/tripo-out/tools-models-concepts-tpose-shad-659f8daa",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/tf_shadowdancer/image/tripo-out/tools-models-concepts-tpose-shad-659f8daa/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 730,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-tpose-shad-659f8daa/generated_image.png",
+    "image/tripo-out/tools-models-concepts-tpose-shad-659f8daa/preview.png",
+    "image/tripo-out/tools-models-concepts-tpose-shad-659f8daa/task.json"
+  ]
+}

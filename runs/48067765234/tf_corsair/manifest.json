@@ -1,0 +1,23 @@
+{
+  "id": "tf_corsair",
+  "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a ghostly sea captain: her long wavy hair turned pale sea-green, pale glowing sea-green eyes, a faded sea-green captain's coat with glowing teal trim and brass buttons over the white shirt and corset vest, a tricorn hat with a pale teal plume, a teal sash, dark trousers, tall dark boots, a faint pale glow at the edges of the cloth. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text.",
+  "creditsBefore": 710,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 9,
+        "error": "Generation concurrency limit hit (task families share a pool) (You have exceeded the limit of generation)",
+        "exit_code": 9,
+        "api_code": 2000,
+        "request_id": "7dc8c5b0-7290-4c20-9242-02a1fd0dc52e",
+        "http_status": 429,
+        "suggestion": "Try again later. You can also check `Retry-After` header."
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 690,
+  "creditsUsed": 20,
+  "files": []
+}

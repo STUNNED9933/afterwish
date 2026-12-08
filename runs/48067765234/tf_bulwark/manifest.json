@@ -1,0 +1,29 @@
+{
+  "id": "tf_bulwark",
+  "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a radiant shield-guardian: her braided blonde hair now pale white-gold, a slim gold crest-circlet, polished white-steel plate armour with gold trim and a sunburst emblem on the chest, a short white tabard, gauntlets and armoured boots, soft golden light in her eyes. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text.",
+  "creditsBefore": 760,
+  "steps": {
+    "image": {
+      "task": "78e42a21-c997-450a-91ee-0df8ec87e1fc",
+      "result": {
+        "task_id": "78e42a21-c997-450a-91ee-0df8ec87e1fc",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/tf_bulwark/image/tripo-out/tools-models-concepts-tpose-bulw-78e42a21",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/tf_bulwark/image/tripo-out/tools-models-concepts-tpose-bulw-78e42a21/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 740,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/tools-models-concepts-tpose-bulw-78e42a21/generated_image.png",
+    "image/tripo-out/tools-models-concepts-tpose-bulw-78e42a21/preview.png",
+    "image/tripo-out/tools-models-concepts-tpose-bulw-78e42a21/task.json"
+  ]
+}

@@ -5429,9 +5429,15 @@ export class Renderer {
       gr.addColorStop(1, 'rgba(255,255,255,0)');
       cx.fillStyle = gr;
       cx.fillRect(0, 0, 32, 32);
-      this.qTrailGeo = new THREE.PlaneGeometry(0.5, 0.5);
+      this.qTrailGeo = new THREE.PlaneGeometry(0.62, 0.62); // (1.32) a little larger (0.5)
       this.qTrailGeo.rotateX(-Math.PI / 2);
-      this.qTrailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const tex = new THREE.CanvasTexture(cv);
+      this.qTrailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      // (1.32) under each light, a soft dark ground for it: light added to pale ground (Lacuna's tiles, snow, sand) is
+      // light on light, and the trail all but vanished there. The dark shows nothing on dark ground and everything on pale.
+      this.qTrailUnderGeo = new THREE.PlaneGeometry(1.35, 1.35);
+      this.qTrailUnderGeo.rotateX(-Math.PI / 2);
+      this.qTrailUnderMat = new THREE.MeshBasicMaterial({ color: 0x0a0d16, map: tex, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false });
     }
     const hp = this.hero && this.hero.group ? this.hero.group.position : null;
     for (let slot = 0; slot < 2; slot++) {
@@ -5443,11 +5449,15 @@ export class Renderer {
         mesh.frustumCulled = false;
         mesh.renderOrder = 2;
         this.scene.add(mesh);
-        S.T = { mesh, flow: 0, m: new THREE.Matrix4(), c: new THREE.Color(), base: new THREE.Color() };
+        const under = new THREE.InstancedMesh(this.qTrailUnderGeo, this.qTrailUnderMat, N); // (1.32) the dark under each light
+        under.frustumCulled = false;
+        under.renderOrder = 1;
+        this.scene.add(under);
+        S.T = { mesh, under, flow: 0, m: new THREE.Matrix4(), c: new THREE.Color(), base: new THREE.Color() };
       }
       const T = S.T;
-      if (!pts) { T.mesh.visible = false; continue; }
-      T.mesh.visible = true;
+      if (!pts) { T.mesh.visible = T.under.visible = false; continue; }
+      T.mesh.visible = T.under.visible = true;
       T.flow = (T.flow + dt * 0.9) % GAP; // drifting along, toward it
       // the walk, from where the hero is drawn now
       const way = hp ? [{ x: hp.x, z: hp.z }, ...pts.slice(1)] : pts;
@@ -5466,14 +5476,20 @@ export class Renderer {
         if (side && L > 0) { x += (-dz / L) * side; z += (dx / L) * side; }
         const near = Math.min(1, (d - 1.2) / 2.5), far = Math.min(1, (end - d) / 5);
         const swell = 0.5 + 0.5 * Math.max(0, Math.cos((d - this.time * 6) * 0.35)) ** 6; // a brighter wave now and then
-        const a = 0.5 * Math.max(0, near) * Math.max(0, far) * (0.7 + 0.6 * swell);
+        const fade = Math.max(0, near) * Math.max(0, far);
+        const a = 0.72 * fade * (0.7 + 0.6 * swell); // (1.32) brighter (0.5)
         T.m.makeTranslation(x, 0.05, z); // (the built-in shaders lift it onto the hills, like everything on the ground)
         T.mesh.setMatrixAt(n, T.m);
         T.mesh.setColorAt(n, T.c.copy(T.base).multiplyScalar(a));
+        // the dark under it: it fades by shrinking (one material for them all)
+        const ks = Math.sqrt(Math.max(0.0001, fade));
+        T.m.makeScale(ks, 1, ks).setPosition(x, 0.04, z);
+        T.under.setMatrixAt(n, T.m);
         n++;
       }
-      T.mesh.count = n;
+      T.mesh.count = T.under.count = n;
       T.mesh.instanceMatrix.needsUpdate = true;
+      T.under.instanceMatrix.needsUpdate = true;
       T.mesh.instanceColor.needsUpdate = true;
     }
   }

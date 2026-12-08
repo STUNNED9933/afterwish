@@ -62,7 +62,7 @@ export const NPCS = {
     garden: 'It\'s quieter out here than you\'d think. He\'s nearly done. I\'ll tell him you came by.',
   },
   pip: {
-    name: 'Pip', role: 'Orphan of the Greenwood road', at: [3.2, 3.6],
+    name: 'Pip', role: 'Orphan of the Greenwood road', at: [4.0, 3.2], // (1.32) a step further from the Waygate's post (was 3.2, 3.6: a hero walking between them was wedged)
     look: { robe: 0xb0522e, trim: 0xd8b060, hair: 0x5a3a20, scale: 0.68 },
     greet: 'Are you going out the gate? You always come back. Nobody else always comes back.',
     idle: 'I\'m all right. I\'m watching the gate. Somebody has to.',
@@ -1216,6 +1216,95 @@ export const QUESTS = {
     done: "You brought it. It still smells like the fire at home. So that's... that's him, then. That's all of him.\n\nI'm going to keep it on. Even in summer. Don't tell Wren.",
     doneAlt: "You let him keep walking. Good. I mean... good. As long as he's walking, he's going somewhere.\n\nI'm going to stop waving at him from far away. Tomorrow I'll walk next to him for a bit.",
     reward: { exp: 0.9, gold: 400, keys: 2 },
+  },
+
+  // --- (1.32) The road's other errands ------------------------------------------------------------------------
+  // Fourteen more small jobs from the same three people, two or three for every stretch of the road from the Fen to the
+  // Sanctum. A first life climbs at half the old pace now (CONFIG.FIRST_LIFE_EXP), and between the story's own quests
+  // there were whole stretches with nothing to follow but "a map to grow on". These are what the tracker pins there.
+  r_fenwords: {
+    giver: 'pip', level: 14, name: 'What the Fen Says', goal: { signs: ['fen1', 'fen2'], what: "of the Fen's glimmers read" },
+    offer: "There's two of those little lights out in the Fen. Wren says they're words somebody left. I can't read yet. Well. I can read 'Pip'. Could you go and read them for me? You don't have to tell me the sad bits.",
+    done: "You read both? ...You've got a face like Wren gets. It's all right. You can just tell me the bits with animals in.",
+    reward: { exp: 0.7, gold: 90, item: 2, slot: 'helm' },
+  },
+  r_hammers: {
+    giver: 'bram', level: 24, name: 'Borrowed Hammers', goal: { kill: 8, enemy: 'brute' },
+    offer: "The Crushers up on the Ridge were quarrymen, the story goes. I believe it, because I sold half the quarry their hammers, and not one ever paid me the second half. Eight of them. I'm not after the money. I just want them to put the things down for a while.",
+    done: "Eight. Good. I went up once myself, you know, to ask for my hammers back. One of them looked at me like he nearly had my name. I came home and didn't sleep. Here. For the trouble.",
+    reward: { exp: 0.8, gold: 130, scrap: 24, item: 2, slot: 'chest' },
+  },
+  r_ridgewords: {
+    giver: 'bram', level: 27, name: 'Whether They Are Kind', goal: { signs: ['ridge1', 'ridge2'], what: "of the Ridge's glimmers read" },
+    offer: "There are two of those glimmers up on the Ashen Ridge. One of them is a letter. I know whose hand it's in, because I watched the man who found it decide not to tell me. I can't go up there and read it. You read them both. Then tell me one thing only: whether they're kind.",
+    done: "Don't tell me what it says. Just yes or no. ...Kind. Of course it is. He never wrote an unkind line in his life, and he's not about to start now. Take this. Go on, before I ask you for the rest.",
+    reward: { exp: 0.8, gold: 150, scrap: 26, item: 3, slot: 'boots' },
+  },
+  r_posts: {
+    giver: 'odile', level: 36, name: 'Still at Their Posts', goal: { kill: 15, map: 'keep' },
+    offer: "Nobody ever told the Keep's garrison they could stand down. So they haven't. Fifteen of them, whoever you meet in there. They have been on watch a very long time, and I think even a short rest would be a mercy.",
+    done: "They will be back on the wall by morning. But they had tonight. I light a candle for the watch every week. It will be a little easier to light this time.",
+    reward: { exp: 0.9, gold: 200, item: 3, slot: 'helm' },
+  },
+  r_scarabs: {
+    giver: 'pip', level: 50, name: 'Shiny Backs', goal: { kill: 12, enemy: 'scarab' },
+    offer: "Bram says there's beetles in the Dunes as big as a handcart, with backs like mirrors. He says it like it's a bad thing. Could you... if you have to fight twelve of them anyway... could you bring me back a bit of shell? Just a little bit. To look in.",
+    done: "It IS like a mirror! I can see up my own nose. ...I look like my da a bit. Around the eyes. Nobody told me that. Here, this was in my pocket, you have it.",
+    reward: { exp: 0.9, gold: 240, item: 3, slot: 'ring' },
+  },
+  r_coals: {
+    giver: 'bram', level: 56, name: 'A Cart of Nails', goal: { kill: 16, map: 'dunes' },
+    offer: "The Sunscar road was the trade road, once. I had a cart of nails on it the night the light came down: four thousand, hand-cut, paid for in advance. Clear sixteen of whatever walks that road now. I'm not expecting the nails back. I'd just like to think the road was open for an afternoon.",
+    done: "Sixteen, and the road was clear? For how long? ...An hour. Well. An hour's an hour. Somebody could have got a cart through in an hour, if there was anybody left to drive one. Here. Made with the nails I didn't send.",
+    reward: { exp: 1, gold: 280, scrap: 50, item: 4, slot: 'weapon' },
+  },
+  r_mushrooms: {
+    giver: 'pip', level: 64, name: 'The Wood That Glows', goal: { kill: 20, map: 'hollow' },
+    offer: "Is it true the mushrooms in the Hollow are bigger than houses and they glow? Wren says I'm never to go. So you go, and count twenty of whatever's in there, so I know how many things there are that I'm not allowed to see.",
+    done: "Twenty! And they were all horrible? ...Good. I mean, not good. I mean I don't mind not going now. Did it really glow, though? Say it glowed.",
+    reward: { exp: 1, gold: 330, item: 4, slot: 'boots' },
+  },
+  r_colossus: {
+    giver: 'bram', level: 67, name: 'A Long Way From the City', goal: { kill: 10, enemy: 'golem', map: 'hollow' },
+    offer: "Those walking statues have got as far as the Hollow now. Same stonework as the ones in the Dunes: Asterfell's, with nowhere to stand. Ten of them. Break them clean, at the joints, the way you'd want it done to something you'd made yourself.",
+    done: "Clean breaks? Good. Whoever cut that stone meant it to hold up a roof over somebody's supper, not go wandering about under mushrooms. Take this. Wear it somewhere dry.",
+    reward: { exp: 1, gold: 360, scrap: 60, item: 4, slot: 'chest' },
+  },
+  r_wind: {
+    giver: 'bram', level: 76, name: 'The Wrong Side of the Wind', goal: { kill: 12, enemy: 'knight', map: 'spire' },
+    offer: "There are knights above the Keep as well. Don't ask me how they got past the gate; I'd guess they went up with her before it shut. A man in full plate, on those cliffs, in that storm. Twelve of them. They've been leaning into that wind for nineteen years.",
+    done: "Plate rusts fast in weather like that. Theirs hasn't. Nothing up there is allowed to wear out. I'm a smith, and I can't tell you how wrong that is. Here.",
+    reward: { exp: 1, gold: 420, scrap: 70, item: 4, slot: 'helm' },
+  },
+  r_followed: {
+    giver: 'pip', level: 78, name: 'They Followed Somebody', goal: { kill: 12, enemy: 'wolf', map: 'spire' },
+    offer: "There's wolves up on the Cliffs too. The same sort as the pass. I think they followed somebody up. Dogs do that. They don't know when to stop following. Could you make twelve of them stop? Gently, if there's a gently.",
+    done: "Was there a gently? ...You don't have to say. I'm going to tell myself they found who they were looking for. You can tell yourself that too if you want.",
+    reward: { exp: 1, gold: 400, item: 4, slot: 'ring' },
+  },
+  r_embers: {
+    giver: 'odile', level: 85, name: 'Something for the Fever', goal: { kill: 15, map: 'maw' },
+    offer: "There is a fever in the lower houses, and the one thing that still breaks it is a grey moss that grows only on the warm black slopes of the Maw. I cannot send anyone up there as it is. Clear fifteen of whatever is on those slopes, and I can. I would not ask if a child's breathing did not depend on it.",
+    done: "They were up and back before the things had found their feet again, with two full baskets. The little one's fever broke before I had even finished the mixing. You will never meet her. I wanted you to know anyway.",
+    reward: { exp: 1, gold: 520, item: 5, slot: 'boots' },
+  },
+  r_oathbound: {
+    giver: 'bram', level: 88, name: 'My Mark on the Rivets', goal: { kill: 12, enemy: 'knight', map: 'maw' },
+    offer: "The knights in the Maw are wearing my rivets. Garrison issue, every one stamped with my mark, so that if a strap failed they'd know whose door to kick. No strap's failed in nineteen years. I wish one would. Twelve of them.",
+    done: "Still holding, were they? Every rivet? ...I used to be proud of that. Take this one. I've left the mark off it.",
+    reward: { exp: 1, gold: 560, scrap: 90, item: 5, slot: 'chest' },
+  },
+  r_prayers: {
+    giver: 'odile', level: 95, name: 'The Last of the Prayers', goal: { kill: 12, enemy: 'shaman', map: 'sanctum' },
+    offer: "A few of the chaplains went all the way up with her, to the Sanctum itself. They are still saying the office up there, the same psalm, over and over. Twelve of them. Let them reach the end of it for once.",
+    done: "Did they stop? Even for a breath? ...Then somewhere up there a psalm got finished tonight. I shall say the amen for them. They would want someone to.",
+    reward: { exp: 1, gold: 650, item: 5, slot: 'helm' },
+  },
+  r_keystones: {
+    giver: 'bram', level: 97, name: 'Holding Up the Sky', goal: { kill: 10, enemy: 'golem', map: 'sanctum' },
+    offer: "The biggest stonework the city ever raised went up to the Sanctum, to hold the roof over her. Now it walks about. Ten of them. I don't like to think what's holding that roof up these days, and I'd sooner it wasn't them.",
+    done: "Ten down and the roof's still on? Then it was never them holding it. Something else is. Don't tell me what. Take the best thing on the bench and go on up.",
+    reward: { exp: 1, gold: 700, scrap: 110, item: 5, slot: 'weapon' },
   },
 
   // --- Pip --------------------------------------------------------------------

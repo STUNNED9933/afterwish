@@ -1050,6 +1050,7 @@ export class World {
       as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult, // attacks per second
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
       haste: g.haste + m.haste + c.haste + (p.inLey ? LEY.haste : 0), // (1.31) in the Ley Mage's circle
+      hasteSteady: g.haste + m.haste + c.haste, // (1.32) the haste of gear, talents and class alone: what class power reads (a circle's or a buff's haste must never cost damage)
       crit: g.crit + m.crit + c.crit,
       lifesteal: g.lifesteal + m.lifesteal,
       regen: 1 + 0.1 * p.level,
@@ -1938,7 +1939,7 @@ export class World {
     const rank = rankDmg(p.ranks[def.rankOf || slot]);
     const mods = m[slot + 'Dmg'];
     const over = this.overflowMult(slot);
-    const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.haste); // (1.14) and the Eternal endgame
+    const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
     const cdRank = rankCd(p.ranks[def.rankOf || slot]); // (1.8) Beyond ranks are damage only
@@ -6195,6 +6196,7 @@ export class World {
       if (n) this.emit('wishUp', { wish: p.wish, n, x: p.x, z: p.z }); // (1.9.39) once, however many came at once (a hundred fanfares at once choked the sound)
       return;
     }
+    if (!(p.acctRebirths > 0) && !(p.rebirth && p.rebirth.n > 0)) amount *= CONFIG.FIRST_LIFE_EXP; // (1.32) a first life climbs at its own pace
     p.exp += Math.round(amount);
     const levelWas = p.level;
     while (p.level < CONFIG.MAX_LEVEL && p.exp >= expToNext(p.level)) {
@@ -6230,6 +6232,7 @@ export class World {
     const same = this.obstacles === map.obstacles;
     map.obstacles = map.obstacles.concat(come);
     this.obstacles = same ? map.obstacles : this.obstacles.concat(come);
+    this.nav = null; // the paths, with them in
     this.emit('townPeople', { ids: come.map((o) => o.id) });
   }
 
@@ -13495,7 +13498,7 @@ export class World {
       if (!p.possess) {
         // (0.92) the Seraph's blows are its own, whatever hero is in it
         dmg *= this.gapScale(e.level).dealt;
-        dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.haste); // class power (0.51, balance.js; 1.14: and the Eternal endgame)
+        dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.hasteSteady ?? p.stats.haste); // class power (0.51, balance.js; 1.14: and the Eternal endgame)
       }
       if (this.mods.farShot > 0 && !opts.dot) {
         // Long Watch (Sharpshooter): the further the target, the harder the hit.
@@ -14896,7 +14899,10 @@ inTown() {
     const block = new Uint8Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (dHypot(i - R, j - R) > this.radius - 1.2) block[j * n + i] = 1;
     for (const ob of this.obstacles) {
-      if (ob.soft || ob.kind === 'npc') continue; // (0.99.4) people are stepped round (pushOut), not mapped: the keep's go indoors at night
+      // (0.99.4) people are stepped round (pushOut), not mapped: the keep's go indoors at night. (1.32) Everywhere else
+      // they are mapped too: a path that ran between Pip and the Waygate's post (a gap a hero can enter and not pass)
+      // left the hero wedged there, on the way from him to Wren.
+      if (ob.soft || (ob.kind === 'npc' && this.map && this.map.id === KEEP.map)) continue;
       const ext = (ob.shape === 'box' ? dHypot(ob.hw, ob.hd) : ob.r) + pad;
       const c = ob.shape === 'box' ? dCos(ob.rot) : 1, sn = ob.shape === 'box' ? dSin(ob.rot) : 0;
       for (let j = Math.max(0, Math.floor(ob.z - ext) + R); j <= Math.min(n - 1, Math.ceil(ob.z + ext) + R); j++) {

@@ -116,7 +116,8 @@ import { rollItem, itemScore, itemStats, RARITIES, CACHES, upgradeCost, scrapVal
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from '../src/sim/augments.js';
 import { makeRng } from '../src/sim/rng.js';
 import { classPower } from '../src/sim/balance.js';
-const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.player.stats.haste); // (1.32) and what the skills' own floors moved
+const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.player.stats.hasteSteady ?? w.player.stats.haste); // (1.32) and what the skills' own floors moved
+CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they were written for; a first life's own pace is checked in test/contract/journey.test.mjs
 
 // Gear: at the same item level and slot, a higher rarity always beats a lower one.
 {
@@ -3964,7 +3965,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.pl
     w.player.stats.haste = 900; // past the floor, so Overflow shows too
     for (const slot of ['q', 'w', 'e', 'r']) {
       const b = w.abilityBreakdown(slot); n++;
-      const want = w.abilityDamage(slot) * classPower(cls, spec, w.player.level, 0, w.player.stats.haste);
+      const want = w.abilityDamage(slot) * classPower(cls, spec, w.player.level, 0, w.player.stats.hasteSteady ?? w.player.stats.haste);
       if (!b.exact || Math.abs(b.final - want) > Math.max(1e-6, want * 1e-9)) bad.push(`${spec || cls} ${slot}`);
     }
   }

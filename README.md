@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Trails you can see, shorter ways home, more to do on the road (1.32.1)
+
+- **The quest trail shows on pale ground.** Each light of the dotted trail is a little bigger and brighter and sits on
+  a dark disc, so it reads on Lacuna's pale tiles as well as on grass. *(Ko Ko: "become hard to notice in lacuna
+  tiles". Nobody lost.)*
+- **A hand-in can lead to a waystone.** When the giver is in town and a waystone is the shorter way there, the trail
+  leads to the waystone. When walking is as short, it still leads by the road, so the maps get walked.
+  *(Ko Ko: "sometimes the guide doesn't suggest the optimal route", but not every trail to a waystone.)*
+- **Fourteen more side quests**, from level 14 to 97, from Pip, Bram and Odile, on the maps where the road used to
+  leave you training with nothing in hand. *(One clear next goal at all times.)*
+- **The subclasses that were weak on the road are raised** (the three Rogue paths, the Samurai, the Bulwark): at level
+  25 to 40 they did 40 to 75% of the others' damage and bots playing them lost to Captain Aldric six times in six.
+  The lift is whole to level 40 and gone by 75; nobody is lowered (`EARLY_POWER` in `src/sim/balance.js`).
+- **A haste buff never costs damage.** Class power reads the haste of gear, talents and class alone, and the
+  correction for the skills' own floors is a curve over haste per subclass (`SHARE_CURVE`), checked against the game
+  before 1.32 at nine rungs of gear (`test/share-fit.mjs`): each subclass within about a tenth of where it was.
+- **Nobody gets wedged behind Pip.** People in town are in the walking map (except in the Wishkeep), and Pip stands
+  a step clear of the Waygate's post.
+- The boss recommendations are measured again (`src/sim/bosscp.js`).
+- *Not changed: the pace of levelling.* A switch is in (`FIRST_LIFE_EXP`, at 1): bots following the trail reach level
+  100 in about 20 minutes of play; at 0.5 it is about 36. Ko Ko's call.
+
 ### Season of Small Numbers, part one (1.32)
 
 Ko Ko's brief (8 December 2026): steady growth, enemies that keep up, no steep jumps except from rare luck, more

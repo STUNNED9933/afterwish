@@ -7,10 +7,14 @@ const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
 const { MAPS } = await import(repo + '/src/sim/maps.js');
 const { geared } = await import(repo + '/test/balance.mjs');
+// (1.32) LATE_RARITY and LATE_PLUS: a rung below the top (level 100 Epic, Mythic, Immortal +0, +5...), for fitting
+// what changes with haste (test/share-fit.mjs)
+const LATE_RARITY = process.env.LATE_RARITY != null ? Number(process.env.LATE_RARITY) : 6, LATE_PLUS = process.env.LATE_PLUS != null ? Number(process.env.LATE_PLUS) : 10;
 function lateSave(cls) {
-  const s = geared(cls, 100, 6);
-  for (const k in s.equipped) { s.equipped[k].plus = 10; s.equipped[k].stars = 5; }
-  s.wish = 120; s.wishPts = 0; s.wishStats = { might: 50, swift: 40, keen: 30 };
+  const s = geared(cls, 100, LATE_RARITY);
+  for (const k in s.equipped) { s.equipped[k].plus = LATE_PLUS; s.equipped[k].stars = Math.round(LATE_PLUS / 2); }
+  const wk = LATE_PLUS / 10;
+  s.wish = Math.round(120 * wk); s.wishPts = 0; s.wishStats = { might: Math.round(50 * wk), swift: Math.round(40 * wk), keen: Math.round(30 * wk) };
   s.tierMax = 5; s.worldTier = 5;
   return s;
 }
@@ -33,10 +37,12 @@ function eternalSave(cls) {
   s.level = 100;
   return s;
 }
-const LV = MID ? 75 : 100;
+// (1.32) MID=1 LEVEL=40 RARITY=2: the same bench anywhere on the road (level 75 in Epic gear if not said)
+const MID_LV = Number(process.env.LEVEL) || 75, MID_RARITY = process.env.RARITY != null ? Number(process.env.RARITY) : 3;
+const LV = MID ? MID_LV : 100;
 const HPF = Number(process.env.HP) || 1;
 function hero(cls, spec) {
-  const w = new World({ seed: 3, mode: 'explore', cls, save: MID ? geared(cls, 75, 3) : ETER ? eternalSave(cls) : lateSave(cls) });
+  const w = new World({ seed: 3, mode: 'explore', cls, save: MID ? geared(cls, MID_LV, MID_RARITY) : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);

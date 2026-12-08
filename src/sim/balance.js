@@ -33,29 +33,59 @@ export const POWER = {
  * strongest, never the other way; it grows with the Eternal levels worn (eterShare: 0 with none, 1 with five at
  * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
  */
-// (1.32) each times what holds it where it was under the skills' own floors (ETERNAL=1 AVG=1, before and after)
-export const ETERNAL_POWER = { berserker: 3.183, bulwark: 1.413, sharpshooter: 22.08, windrunner: 5.398, assassin: 8.972, shadowdancer: 3.295, pyromancer: 1.666, frostbinder: 3.873, samurai: 3.983, grovekeeper: 3.217, leymage: 3.333, corsair: 3.717 }; // (1.31)
+// (1.32) each times what holds it where it was under the skills' own floors (ETERNAL=1 AVG=1, before and after, with SHARE_CURVE in)
+export const ETERNAL_POWER = { berserker: 4.15, bulwark: 1.433, sharpshooter: 27.867, windrunner: 5.396, assassin: 10.232, shadowdancer: 3.211, pyromancer: 1.588, frostbinder: 3.873, samurai: 4.332, grovekeeper: 3.434, leymage: 3.695, corsair: 4.165 }; // (1.31)
 
 /**
- * (1.32) Skills have floors of their own now (CONFIG.CD_SHARE): with late gear a skill comes back less often and hits
- * harder for it. On paper that is the same damage; in a fight it favours kits that could never press everything
- * (the Assassin's long cooldowns, the Berserker's spin) and costs kits that lived on a buff always being up (the
- * Bulwark's Hold the Line). These hold every subclass where it was on the boss bench (AVG=1 node test/bench-dps.mjs,
- * before and after), growing in with haste: nothing below 150 haste (the floors do not bind yet), all of it at 1,150
- * (Immortals +10). The Sharpshooter, the weakest there, keeps what the change gave her.
+ * (1.32) Skills have floors of their own now (CONFIG.CD_SHARE): past about 150 haste a skill comes back less often and
+ * hits harder for it. On paper that is the same damage; in a fight it favours kits that could never press everything
+ * (the Assassin's long cooldowns, the Berserker's spin) and costs kits that lived on a skill always being ready (the
+ * Bulwark's Hold the Line, the Shadowdancer's shadow), and how much depends on how much haste there is. This holds
+ * every subclass where it was on the boss bench for an average player, at nine rungs of gear from level 55 in Epics to
+ * Immortals +10: each row is [haste, factor], and between two rungs the factor is the line between them. Worked out
+ * by `node test/share-fit.mjs` (the same bench before and after the floors); lightly smoothed, because the bench is
+ * not perfectly steady. The Sharpshooter, the weakest at the top rung, keeps there what the change gave her.
  */
-export const SHARE_POWER = { berserker: 0.561, bulwark: 1.393, pyromancer: 1.022, frostbinder: 1, sharpshooter: 1, windrunner: 0.869, assassin: 0.331, shadowdancer: 1.056, samurai: 0.885, grovekeeper: 0.903, leymage: 0.807, corsair: 0.808 };
-export const SHARE_HASTE = { from: 150, to: 1150 };
-/** How far a hero's haste is into the floors (0 to 1). */
-export const hasteOver = (haste) => Math.min(1, Math.max(0, ((haste || 0) - SHARE_HASTE.from) / (SHARE_HASTE.to - SHARE_HASTE.from)));
+export const SHARE_CURVE = {
+  "berserker": [[150, 1.0], [194, 0.911], [218, 0.846], [246, 0.771], [358, 0.697], [431, 0.635], [636, 0.587], [820, 0.566], [1147, 0.561]],
+  "bulwark": [[150, 1.0], [194, 1.07], [218, 1.123], [246, 1.144], [358, 1.154], [431, 1.154], [636, 1.175], [820, 1.245], [1147, 1.393]],
+  "pyromancer": [[169, 1.0], [206, 1.034], [237, 1.033], [260, 1.06], [372, 1.059], [446, 1.071], [651, 1.08], [835, 1.035], [1162, 1.022]],
+  "frostbinder": [[169, 1.0], [206, 1.036], [237, 1.054], [260, 1.022], [372, 0.993], [446, 0.997], [651, 1.0], [835, 1.0], [1162, 1]],
+  "sharpshooter": [[140, 1.0], [180, 1.016], [210, 1.024], [231, 0.973], [341, 0.9], [413, 0.826], [614, 0.8], [794, 0.784], [1116, 1.0]],
+  "windrunner": [[140, 1.0], [180, 1.0], [210, 1.002], [231, 1.008], [341, 1.006], [413, 0.967], [614, 0.936], [794, 0.92], [1116, 0.882]],
+  "assassin": [[140, 1.0], [184, 1.053], [208, 1.213], [236, 1.256], [348, 1.103], [421, 0.872], [626, 0.631], [810, 0.443], [1137, 0.331]],
+  "shadowdancer": [[140, 1.0], [184, 1.337], [208, 1.432], [236, 1.425], [348, 1.316], [421, 1.097], [626, 1.039], [810, 1.085], [1137, 1.056]],
+  "samurai": [[150, 1.0], [194, 0.977], [218, 0.929], [246, 0.894], [358, 0.876], [431, 0.858], [636, 0.853], [820, 0.871], [1147, 0.885]],
+  "grovekeeper": [[140, 1.0], [180, 0.93], [210, 0.851], [231, 0.811], [341, 0.819], [413, 0.842], [614, 0.876], [794, 0.898], [1116, 0.903]],
+  "leymage": [[169, 1.0], [206, 0.909], [237, 0.861], [260, 0.832], [372, 0.82], [446, 0.814], [651, 0.802], [835, 0.792], [1162, 0.807]],
+  "corsair": [[140, 1.0], [184, 0.964], [208, 0.928], [236, 0.875], [348, 0.836], [421, 0.839], [626, 0.817], [810, 0.771], [1137, 0.808]],
+};
+/** (1.32) The factor that holds a subclass where it was, at this haste (see classPower). */
+export function shareFactor(spec, haste) {
+  const C = spec && SHARE_CURVE[spec];
+  if (!C || !(haste > C[0][0])) return 1;
+  for (let i = 1; i < C.length; i++) if (haste <= C[i][0]) return C[i - 1][1] + ((C[i][1] - C[i - 1][1]) * (haste - C[i - 1][0])) / (C[i][0] - C[i - 1][0]);
+  return C[C.length - 1][1];
+}
+
+/**
+ * (1.32) The road, for the subclasses that were weak on it. The tables above even the subclasses at level 75 and at
+ * the top; at level 25 to 40, where the road's first bosses are met, the same bench (MID=1 AVG=1 LEVEL=40 RARITY=2)
+ * had the three Rogue paths and the Samurai at 40 to 55% of the rest, and the Bulwark at 75%. Bots playing them as an
+ * average player lost to Captain Aldric at level 40 six times in six, where every other subclass won. Each is raised
+ * to the middle of the pack there; the lift is whole up to level 40 and fades to nothing by 75. Nobody is lowered.
+ */
+export const EARLY_POWER = { assassin: 1.7, shadowdancer: 2.2, samurai: 1.7, corsair: 1.85, bulwark: 1.25 };
+export const EARLY_LEVELS = { full: 40, none: 75 };
+export const earlyFactor = (spec, level) => (spec && EARLY_POWER[spec] ? 1 + (EARLY_POWER[spec] - 1) * Math.min(1, Math.max(0, (EARLY_LEVELS.none - level) / (EARLY_LEVELS.none - EARLY_LEVELS.full))) : 1);
 
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
 export function classPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   const k = Math.min(1, Math.max(0, (level - 75) / 25));
   const a = one(POWER.mid, cls, spec), b = one(POWER.late, cls, spec);
   const e = spec && eterShare > 0 ? 1 + ((ETERNAL_POWER[spec] || 1) - 1) * Math.min(1, eterShare) : 1;
-  const sh = spec && SHARE_POWER[spec] ? 1 + (SHARE_POWER[spec] - 1) * hasteOver(haste) : 1; // (1.32)
-  return (a + (b - a) * k) * e * sh;
+  const sh = shareFactor(spec, haste); // (1.32)
+  return (a + (b - a) * k) * e * sh * earlyFactor(spec, level);
 }
 /** (1.14) How far into the Eternal endgame a hero is: their worn Eternal pieces' levels (up to 30 each) over 150. */
 export function eternalShare(equipped) {

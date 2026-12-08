@@ -190,7 +190,14 @@ function gateTo(world, id) {
 }
 const hasGate = (id) => !!MAPS[id] && (MAPS[id].theme === 'town' || !!MAPS[id].wishkeep);
 
-/** The first step from this map toward one of `goals` (map ids): { portal } or { gate }, by the fewest hops. */
+/** (1.32) Does this map have waystones that offer Haven? (The road, the Wilds, Asterfell: not the Deep, Lacuna, Caelum, the keep.) */
+function stonesHome(world, id) {
+  const m = MAPS[id];
+  if (!m || m.safe || m.deep || m.lacuna || m.wishkeep || m.bossOnly || CAELUM.maps[id]) return false;
+  return world.map && world.map.id === id ? !!(world.map.waystones && world.map.waystones.length) : true;
+}
+
+/** The first step from this map toward one of `goals` (map ids): { portal }, { gate } or (1.32) { stone }, by the fewest hops. */
 function firstStep(world, goals) {
   const here = world.map && world.map.id;
   if (!here || !MAPS[here]) return null;
@@ -203,6 +210,9 @@ function firstStep(world, goals) {
     if (d > dist.get(id)) continue;
     if (want.has(id) && id !== here) return first.get(id);
     const edges = (MAPS[id].portals || []).map((g) => [g.to, 1, { portal: g.to }]);
+    // (1.32) home by a waystone: every map out in the world has two, and each offers Haven. Three maps on foot to hand
+    // a quest in is not the best way home (one map back is still a walk: a little of the road is good for you).
+    if (id !== 'town' && stonesHome(world, id)) edges.push(['town', 1.5, { stone: true }]);
     if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps)])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
     for (const [to, c, step] of edges) {
       if (!MAPS[to] || !mapReady(world, to)) continue; // (1.26.1) never into a map you aren't ready for
@@ -252,6 +262,11 @@ export function guideTo(world, wants) {
   const step = firstStep(world, [...new Set(wants.map((w) => w.map).filter(Boolean))]);
   if (!step) return null;
   if (step.gate) { const g = world.map.waygate; return g ? { x: g.x, z: g.z, r: g.r, gate: step.gate } : null; }
+  if (step.stone) {
+    // the nearer of this map's waystones: stand on it, and Haven is on its list
+    const st = (world.map.waystones || []).slice().sort((a, b) => near2(p, a) - near2(p, b))[0];
+    return st ? { x: st.x, z: st.z, r: st.r || 1.5, stone: 'town' } : null;
+  }
   const port = (world.map.portals || []).find((g) => g.to === step.portal);
   return port ? { x: port.x, z: port.z, r: port.r || 2, portal: step.portal } : null;
 }

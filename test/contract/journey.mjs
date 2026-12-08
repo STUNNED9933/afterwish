@@ -176,6 +176,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     const near = w.interactable();
     const id = f.id, q = id && QUESTS[id], st = id && p.quests[id];
     if (f.t && f.t.gate) { w.command({ type: 'travel', to: f.t.gate }); return true; }
+    if (f.t && f.t.stone) { w.command({ type: 'travel', to: f.t.stone }); return true; } // on a waystone: Haven is on its list
     if (f.t && f.t.tier) { w.command({ type: 'setTier', tier: f.t.tier }); return true; } // on the Waygate: the tier the story waits on
     if (!near) return false;
     if (near.kind === 'sign') { if ((p.signs || []).includes(near.id)) return false; w.command({ type: 'readSign', id: near.id }); return true; }
@@ -250,7 +251,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
           const was = focus;
           focus = plan();
           target = focus.t;
-          const key = `${focus.mode}:${focus.id || focus.map || ''}:${target ? (target.portal || target.gate || `${Math.round(target.x)},${Math.round(target.z)}`) : '-'}:${w.map.id}`;
+          const key = `${focus.mode}:${focus.id || focus.map || ''}:${target ? (target.portal || target.gate || (target.stone && 'stone') || `${Math.round(target.x)},${Math.round(target.z)}`) : '-'}:${w.map.id}`;
           if (key !== progKey) { progKey = key; progAt = w.ticks; progBest = Infinity; path = null; }
           if (!was || was.mode !== focus.mode || was.id !== focus.id) {
             if (focus.mode === 'noTrail') { silentSince = T(); }
@@ -286,7 +287,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
             // forty seconds no nearer, and not fighting: a player would be lost here
             const k = progKey;
             stuckN[k] = (stuckN[k] || 0) + 1;
-            R.stuck.push({ t: Math.round(T()), lv: p.level, map: w.map.id, at: [Math.round(p.x), Math.round(p.z)], to: [Math.round(target.x), Math.round(target.z)], d: Math.round(d), quest: f.id || null, mode: f.mode, what: target.portal ? `portal to ${target.portal}` : target.gate ? `gate to ${target.gate}` : target.foe ? 'enemy' : 'place', n: stuckN[k] });
+            R.stuck.push({ t: Math.round(T()), lv: p.level, map: w.map.id, at: [Math.round(p.x), Math.round(p.z)], to: [Math.round(target.x), Math.round(target.z)], d: Math.round(d), quest: f.id || null, mode: f.mode, what: target.portal ? `portal to ${target.portal}` : target.gate ? `gate to ${target.gate}` : target.stone ? 'waystone' : target.foe ? 'enemy' : 'place', n: stuckN[k] });
             say(`STUCK ${d.toFixed(1)} from ${JSON.stringify(R.stuck[R.stuck.length - 1].to)} (${f.id || f.map})`);
             progAt = w.ticks; progBest = Infinity;
             w.command({ type: 'move', x: p.x + (rnd() - 0.5) * 16, z: p.z + (rnd() - 0.5) * 16 });

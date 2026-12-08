@@ -213,6 +213,11 @@ export const CONFIG = {
   PARTY_EXP: 0.75, // ... each getting this much of its EXP (a party of two earns 150% between them)
   PARTY_MAX: 4, // how close you must stand to talk to someone or read a sign
   EXP_PACE: 4, // 2 = levelling takes twice as many kills, 0.5 = half as many (4 since 0.49: kills pay 2x to 10x by level band)
+  // (1.32) A first life climbs at half that pace: every level to 100 takes twice the EXP for a hero whose account has
+  // never been reborn. A bot following the quest trail reached level 10 in under a minute and level 100 in about
+  // twenty: a level meant nothing, and a new skill was old before it had been used. Later lives (after any rebirth on
+  // the account) climb as fast as ever; Wishborne and Beyond levels are untouched. 1 = as it was.
+  FIRST_LIFE_EXP: 1, // (1.33) what a first character's experience is multiplied by below level 100. 1 = the pace as it was. Measured: bots following the trail reach level 100 in about 20 minutes of play at 1 and about 36 at 0.5; the pace is Ko Ko's to set
   BAG_SIZE: 24,
   MAX_POTIONS: 3,
   POTION_HEAL: 0.35,

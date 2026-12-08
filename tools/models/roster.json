@@ -2817,6 +2817,105 @@
         "tools/models/concepts/portrait_mage.jpg"
       ],
       "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No staff."
+    },
+    "tp_warrior": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_warrior.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No sword."
+    },
+    "tp_berserker": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_berserker.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No sword, no aura, the war paint and scar kept."
+    },
+    "tp_bulwark": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_bulwark.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No shield, no sword."
+    },
+    "tp_samurai": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_samurai.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No sword, no scabbard."
+    },
+    "tp_windrunner": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_windrunner.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No bow, the scarf short and lying on the shoulders."
+    },
+    "tp_corsair": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_corsair.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No pistol, no cutlass, no dice, the hat on, the coat closed enough to hang straight."
+    },
+    "tp_frostbinder": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_frostbinder.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No sword, no ice."
+    },
+    "m2_assassin": {
+      "fromImage": "tools/models/concepts/tpose_assassin.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) the Assassin as his portrait: built from a T-pose drawing made from the portrait (rig only; his class's moves are copied across with copy-clips.mjs)"
     }
   }
 }

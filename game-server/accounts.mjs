@@ -269,6 +269,21 @@ export class AccountStore {
 
   // --------------------------------------------------------------- the Wishkeep (0.80)
   /** The account's Wishkeep (one for all its characters), or null before it is founded. */
+  // --------------------------------------------------------------- the Wishing Shop (1.46)
+  /** The account's Wish Tokens and prizes ({ tokens, owned, pity, pulls }), or null. An account from before has none: it starts empty. */
+  shopOf(accountId) {
+    const a = this.accounts[accountId];
+    return (a && a.shop) || null;
+  }
+  setShop(accountId, shop) {
+    const a = this.accounts[accountId];
+    if (!a || !shop || typeof shop !== 'object') return;
+    const text = JSON.stringify(shop);
+    if (text.length > 8 * 1024 || text === JSON.stringify(a.shop || null)) return;
+    a.shop = JSON.parse(text);
+    this.touch('accounts');
+  }
+
   keepOf(accountId) {
     const a = this.accounts[accountId];
     return (a && a.keep) || null;

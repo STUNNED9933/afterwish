@@ -20,6 +20,7 @@ import { huntWeek } from '../sim/breach.js';
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
 import { FRIEND_CMDS } from './cmds.js';
 import { cleanKeep, KEEP, lifeOfSave } from '../sim/wishkeep.js';
+import { cleanShop } from '../sim/shop.js'; // (1.46)
 import { levelOf as lacunaLevelOf } from '../lacuna/levels.js';
 
 // (0.55.2) on the server each hero is their own: they may also be reborn and Unwish, as in single player
@@ -175,6 +176,7 @@ export class ServerWorld {
     let gold = hello.gold, tickets = hello.tickets;
     let echo = null; // (1.5) an account's Lacuna echo
     let keep = cleanKeep(hello.keep); // (0.80) the account's Wishkeep, like the wallet
+    let shop = cleanShop(hello.shop); // (1.46) and its Wish Tokens and prizes
     pl.acctRebirths = Math.max(0, Math.floor(Number(hello.acctRebirths) || 0));
     if (acct) {
       // (0.57) an online character: everything from the account, nothing from the browser
@@ -188,11 +190,12 @@ export class ServerWorld {
       gold = acct.wallet.gold;
       tickets = acct.wallet.tickets;
       keep = this.accounts.keepOf ? cleanKeep(this.accounts.keepOf(acct.id)) : null;
+      shop = cleanShop(this.accounts.shopOf ? this.accounts.shopOf(acct.id) : null); // (1.46) from the account, never the browser's word
       pl.acctRebirths = acct.wallet.rebirths || 0;
       pl.title = bestTitle(this.accounts.weeklyOf(acct.id).titles); // (0.60) the Weekly Echo title it holds
     }
     const signs = Array.isArray(hello.signs) ? hello.signs.slice(0, 200).map(String) : []; // (0.56.4) the account's
-    this.place(pl, 'town', null, null, { save, name, cls, parry: hello.parry, autoAttack: hello.autoAttack !== false, gold, tickets, signs, keep });
+    this.place(pl, 'town', null, null, { save, name, cls, parry: hello.parry, autoAttack: hello.autoAttack !== false, gold, tickets, signs, keep, shop });
     // (1.5) a class new to this account (no save yet) is still the same hero: it gets the echo too
     if (echo && !(save && save.level >= 1)) {
       try { const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid); if (h) w.as(h, () => { w.player.lacunaEcho = echo; w.recalcStats(); w.player.hp = w.player.stats.maxHp; }); } catch { /* it plays on without */ }
@@ -383,6 +386,7 @@ export class ServerWorld {
       p.lives = this.livesOf(pl, hello); // (0.63) Mastery: the account's other classes
       p.fellows = this.fellowsOf(pl, hello); // (1.9.15)
       p.keep = cleanKeep(hello.keep); // (0.80)
+      p.shop = cleanShop(hello.shop); // (1.46)
       w.recalcStats();
       copy = { key, world: w, map: to };
       w.travelHook = (h, dest, src, ex) => this.moves.push({ pid: h.pid, copy, to: dest, from: src, extra: ex });
@@ -396,6 +400,7 @@ export class ServerWorld {
       h.player.lives = this.livesOf(pl, hello); // (0.63)
       h.player.fellows = this.fellowsOf(pl, hello); // (1.9.15)
       h.player.keep = cleanKeep(hello.keep); // (0.80)
+      h.player.shop = cleanShop(hello.shop); // (1.46)
       copy.world.as(h, () => copy.world.recalcStats());
       copy.world.arriveHero(h, from);
     }
@@ -434,7 +439,7 @@ export class ServerWorld {
   carry(copy, pid) {
     const w = copy.world;
     const h = w.heroByPid(pid);
-    return w.as(h, (p) => ({ save: w.toSave(), name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep, hp: p.dead ? p.stats.maxHp : p.hp, potions: p.potions,
+    return w.as(h, (p) => ({ save: w.toSave(), name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep, shop: p.shop, hp: p.dead ? p.stats.maxHp : p.hp, potions: p.potions,
       on: { frenzy: !p.dead && !!p.frenzyOn, oath: !p.dead && !!p.oathOn, limit: p.limit || 0, gale: p.gale || 0 } })); // (1.8.5) toggles left on stay on, and Dimension Step's gauge stays full; (1.16.19) and the Windrunner's Gale
   }
 
@@ -838,7 +843,7 @@ export class ServerWorld {
       const w = r.copy.world;
       const h = w.heroByPid(r.pid);
       if (!h) continue;
-      const keep = w.as(h, (p) => ({ name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep }));
+      const keep = w.as(h, (p) => ({ name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep, shop: p.shop }));
       pl.acctRebirths = (pl.acctRebirths || 0) + 1; // every hero on that player's account grows from it, as in single player
       this.removeFrom(r.copy, r.pid);
       this.place(pl, 'town', null, null, { ...keep, save: Object.assign({}, r.save, { acctRebirths: pl.acctRebirths }) });
@@ -897,7 +902,7 @@ export class ServerWorld {
     const w = pl.copy.world;
     const h = w.heroByPid(pl.pid);
     if (!h) return;
-    const out = w.as(h, (p) => ({ save: w.toSave(), gold: p.gold, tickets: p.tickets, keep: p.keep || null }));
+    const out = w.as(h, (p) => ({ save: w.toSave(), gold: p.gold, tickets: p.tickets, keep: p.keep || null, shop: p.shop ? cleanShop(p.shop) : null }));
     const key = JSON.stringify(out);
     if (!force && key === pl.savedKey) return;
     pl.savedKey = key;
@@ -906,6 +911,7 @@ export class ServerWorld {
       this.accounts.putChar(pl.accountId, out.save.cls, out.save);
       this.accounts.setWallet(pl.accountId, { gold: out.gold, tickets: out.tickets, rebirths: pl.acctRebirths });
       if (out.keep && this.accounts.setKeep) this.accounts.setKeep(pl.accountId, out.keep); // (0.80)
+      if (out.shop && this.accounts.setShop) this.accounts.setShop(pl.accountId, out.shop); // (1.46)
     }
     this.send(pl.conn, { t: 'save', ...out, online: !!pl.accountId });
   }

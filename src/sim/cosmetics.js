@@ -1,3 +1,4 @@
+import { PRIZES } from './shop.js';
 // Cosmetics (0.31): weapon glows. They change nothing but how you look, which matters
 // in co-op. Each is earned once and kept by that character; pick one on the gear screen.
 export const GLOWS = {
@@ -22,6 +23,8 @@ export const GLOWS = {
   tearlight: { name: 'Tearlight', color: 0xff7a2a, how: 'Seal a level 15 Unbound Breach' }, // (1.9.1)
   crownlight: { name: 'Crownlight', color: 0xffe9a8, how: 'Raise the Wishkeep to a kingdom (its Hearth to Eternal)' }, // (1.9.36)
 };
+// (1.46) the Wishing Shop's glows (sim/shop.js): the account's, so every hero has them
+for (const z of PRIZES) if (z.kind === 'glow') GLOWS[z.ref] = { name: z.name.replace(/ glow$/, ''), color: z.color, how: 'The Wishing Shop (the pause menu)' };
 export const GLOW_IDS = Object.keys(GLOWS);
 
 /**

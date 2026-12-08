@@ -1,6 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
+import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
@@ -268,6 +269,7 @@ function start(hot = {}) {
     w.player.acctRebirths = account.rebirths || 0; // Rebirth (0.43): every hero's EXP grows with the account's rebirths
     w.player.lives = browserLives(); // (0.63) Mastery: this browser's other classes
     w.player.keep = cleanKeep(account.keep); // (0.80) the account's Wishkeep
+    w.player.shop = cleanShop(account.shop); // (1.46) the account's Wish Tokens and prizes
     w.player.fellows = browserFellows(); // (1.9.15) Fellowship: this browser's other classes, by level
     w.recalcStats();
     return w;
@@ -327,6 +329,7 @@ function start(hot = {}) {
     account.gold = world.player.gold;
     account.tickets = world.player.tickets;
     if (world.player.keep) account.keep = world.player.keep; // (0.80)
+    if (world.player.shop) account.shop = cleanShop(world.player.shop); // (1.46)
     storeAccount(account);
     save = world.toSave();
     storeSave(save, world.cls);
@@ -4448,7 +4451,7 @@ function start(hot = {}) {
     try {
       const session = room.server ? Online.sessionFor(Online.baseOf(target)) : ''; // (0.57) an online character, if signed in
       hud.myName = name; // (1.12.10) your own name tag (the server may add a number: the roster says)
-      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
+      welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
       mpMsg(err.message, false);
@@ -4623,6 +4626,7 @@ function start(hot = {}) {
         account.gold = msg.gold;
         account.tickets = msg.tickets;
         if (msg.keep) account.keep = msg.keep; // (0.80)
+        if (msg.shop) account.shop = cleanShop(msg.shop); // (1.46)
         storeAccount(account);
       }
       if (net.onSave) {
@@ -6319,6 +6323,69 @@ function start(hot = {}) {
   $('btn-settings').addEventListener('click', () => { pauseView('settings'); sfx.ui(); });
   $('btn-settings-back').addEventListener('click', () => { pauseView('main'); sfx.ui(); });
   $('btn-pause-help').addEventListener('click', () => toggleHelp(true));
+
+  // ---- (1.46) The Wishing Shop: its own page, from the pause menu (sim/shop.js has the rules)
+  let shopTab = 'all', shopLast = null;
+  const shopState = () => (world && world.player ? (world.player.shop = cleanShop(world.player.shop)) : cleanShop(null));
+  const pct = (x) => `${Math.round(x * 1000) / 10}%`;
+  function prizeSwatch(z) {
+    if (z.kind === 'glow') return `<span class="sw glow" style="--c:#${z.color.toString(16).padStart(6, '0')}"></span>`;
+    if (z.kind === 'cursor') return `<span class="sw cur">${cursorSvg({ style: (settings.cursor && settings.cursor.style !== 'system' && settings.cursor.style) || 'ring', size: 'large', color: z.hex }).svg}</span>`;
+    return `<span class="sw ttl">${esc(z.title)}</span>`;
+  }
+  function renderShop() {
+    const S = shopState(), own = new Set(S.owned);
+    $('shop-tokens').innerHTML = `<b>${S.tokens.toLocaleString()}</b> Wish Token${S.tokens === 1 ? '' : 's'}`;
+    $('btn-shop-tokens').textContent = S.tokens ? `· ${S.tokens.toLocaleString()}` : '';
+    const one = $('shop-pull1'), ten = $('shop-pull10');
+    one.innerHTML = `Make a wish <small>${SHOP.pull} tokens</small>`; one.disabled = S.tokens < SHOP.pull;
+    ten.innerHTML = `Make ten wishes <small>${SHOP.ten} tokens (one free)</small>`; ten.disabled = S.tokens < SHOP.ten;
+    const left = SHOP.pity - S.pity;
+    $('shop-pity').textContent = S.tokens < SHOP.pull
+      ? `You need ${SHOP.pull - S.tokens} more. Bosses give ${TOKENS.boss} (${TOKENS.big} at level 100 and beyond); every tenth level gives ${TOKENS.level10}.`
+      : `An Epic or better is certain within ${left} wish${left === 1 ? '' : 'es'}.`;
+    const tabs = [['all', 'Everything'], ['glow', 'Weapon glows'], ['title', 'Titles'], ['cursor', 'Cursors'], ['how', 'Odds and rules']];
+    $('shop-tabs').innerHTML = tabs.map(([k, name]) => `<button type="button" data-tab="${k}" aria-pressed="${k === shopTab}">${name}${k !== 'how' ? ` <small>${PRIZES.filter((z) => (k === 'all' || z.kind === k) && own.has(z.id)).length}/${PRIZES.filter((z) => k === 'all' || z.kind === k).length}</small>` : ''}</button>`).join('');
+    for (const b of $('shop-tabs').children) b.addEventListener('click', () => { shopTab = b.dataset.tab; renderShop(); });
+    const grid = $('shop-grid');
+    if (shopTab === 'how') {
+      grid.className = 'shop-grid how';
+      grid.innerHTML = `<div class="shop-how">
+        <h3>What a wish can bring</h3>
+        <table><thead><tr><th>Rarity</th><th>Chance</th><th>Prizes</th><th>If you own it already</th></tr></thead><tbody>${SHOP_RARITIES.map((r) => `<tr class="r-${r}"><td>${RARITY_NAME[r]}</td><td>${pct(SHOP.odds[r])}</td><td>${PRIZES.filter((z) => z.rarity === r).length}, each as likely as the next</td><td>${SHOP.dupe[r]} tokens back</td></tr>`).join('')}</tbody></table>
+        <p>An Epic or a Legendary is certain by your ${SHOP.pity}th wish without one (then ${pct(SHOP.odds.legend / (SHOP.odds.legend + SHOP.odds.epic))} of those are the Legendary). The count carries over between visits.</p>
+        <h3>Where Wish Tokens come from</h3>
+        <p>Only from playing: ${TOKENS.boss} for a boss beaten, ${TOKENS.big} for a boss of level 100 and beyond, ${TOKENS.level10} for every tenth level a hero reaches. They cannot be bought, here or anywhere, and neither can a wish.</p>
+        <h3>What the shop sells</h3>
+        <p>Looks only: weapon glows (choose one on the gear screen), titles (under your name) and cursor colours (Settings, Cursor). Nothing here makes a hero stronger. Tokens and prizes belong to your account, so every hero has them.</p>
+      </div>`;
+    } else {
+      grid.className = 'shop-grid';
+      const list = PRIZES.filter((z) => shopTab === 'all' || z.kind === shopTab).sort((a, b) => SHOP_RARITIES.indexOf(b.rarity) - SHOP_RARITIES.indexOf(a.rarity));
+      grid.innerHTML = list.map((z) => `<article class="prize r-${z.rarity}${own.has(z.id) ? ' owned' : ''}" title="${esc(z.note)}">${prizeSwatch(z)}<b>${esc(z.name)}</b><span class="rar">${RARITY_NAME[z.rarity]}</span><span class="has">${own.has(z.id) ? 'Yours' : 'Not yet'}</span></article>`).join('');
+    }
+    $('shop-foot').textContent = `Common ${pct(SHOP.odds.common)} · Rare ${pct(SHOP.odds.rare)} · Epic ${pct(SHOP.odds.epic)} · Legendary ${pct(SHOP.odds.legend)}. Looks only, no power. Tokens are earned by playing and cannot be bought.`;
+    const res = $('shop-result');
+    if (shopLast) {
+      res.innerHTML = shopLast.results.map((r, i) => { const z = PRIZE_BY_ID[r.id]; return z ? `<article class="prize got r-${r.rarity}" style="--i:${i}">${prizeSwatch(z)}<b>${esc(z.name)}</b><span class="rar">${RARITY_NAME[r.rarity]}</span><span class="has">${r.dupe ? `Already yours: ${r.back} tokens back` : 'New'}</span></article>` : ''; }).join('');
+    } else res.innerHTML = '<p class="shop-note">Your prizes will show here.</p>';
+  }
+  function toggleShop(on) {
+    const el = $('shop');
+    if (!el) return;
+    el.classList.toggle('hidden', !on);
+    if (on) { shopLast = null; renderShop(); $('shop-close').focus(); }
+  }
+  function shopWish(n) {
+    const well = $('shop-well');
+    well.classList.remove('go'); void well.offsetWidth; well.classList.add('go');
+    applyNow({ type: 'shopPull', n });
+    renderShop();
+  }
+  $('btn-shop').addEventListener('click', () => toggleShop(true));
+  $('shop-close').addEventListener('click', () => toggleShop(false));
+  $('shop-pull1').addEventListener('click', () => shopWish(1));
+  $('shop-pull10').addEventListener('click', () => shopWish(10));
   $('btn-respec').addEventListener('click', (e) => armThenRun(e.currentTarget, 'Click again to reset your talents', () => applyNow({ type: 'respec' })));
   $('btn-town').addEventListener('click', () => {
     if (trialRun) {
@@ -6526,12 +6593,13 @@ function start(hot = {}) {
     sc.checked = settings.showCombo !== false;
     { // (1.45) the cursor: shape, size, colour
       const cur = () => ({ ...CURSOR_DEFAULT, ...(settings.cursor || {}) });
-      const lists = [['cursor-style', 'style', Object.entries(CURSOR_STYLES).map(([k, v]) => [k, v])], ['cursor-size', 'size', Object.entries(CURSOR_SIZES).map(([k, v]) => [k, v[0]])], ['cursor-color', 'color', Object.entries(CURSOR_COLORS).map(([k, v]) => [k, v[0]])]];
+      const lists = [['cursor-style', 'style', Object.entries(CURSOR_STYLES).map(([k, v]) => [k, v])], ['cursor-size', 'size', Object.entries(CURSOR_SIZES).map(([k, v]) => [k, v[0]])], ['cursor-color', 'color', () => [...Object.entries(CURSOR_COLORS).map(([k, v]) => [k, v[0]]), ...PRIZES.filter((z) => z.kind === 'cursor' && world && world.player && world.player.shop && (world.player.shop.owned || []).includes(z.id)).map((z) => [z.hex, `${z.name.replace(/ cursor$/, '')} (Wishing Shop)`])]]];
       const show = () => { const o = applyCursor(cur()), pv = $('cursor-preview'); if (pv) pv.innerHTML = ['#3f6a34', '#6b6660', '#c8541a'].map((bg) => `<i style="background:${bg}">${o.style === 'system' ? '+' : cursorSvg(o).svg}</i>`).join(''); };
       for (const [id, key, opts] of lists) {
         const el = $(id); if (!el) continue;
-        el.innerHTML = opts.map(([k, name]) => `<option value="${k}">${name}</option>`).join('');
-        el.value = cur()[key];
+        const fill = () => { el.innerHTML = (typeof opts === 'function' ? opts() : opts).map(([k, name]) => `<option value="${k}">${name}</option>`).join(''); el.value = cur()[key]; if (el.value !== cur()[key]) el.value = CURSOR_DEFAULT[key]; };
+        fill();
+        if (typeof opts === 'function') { document.addEventListener('shop-owned', fill); $('btn-settings').addEventListener('click', fill); } // (1.46) a cursor colour won in the shop joins the list
         el.addEventListener('change', () => { settings.cursor = { ...cur(), [key]: el.value }; storeSettings(settings); show(); });
       }
       show();
@@ -8365,6 +8433,19 @@ function start(hot = {}) {
         break;
       case 'wildsLocked':
         hud.hint(`${ev.name || 'The Shattered Wilds'} opens from world tier ${['', 'I', 'II', 'III', 'IV', 'V'][ev.tier] || ev.tier}. Raise the world tier at the Waygate.`, 5);
+        break;
+      case 'tokens': // (1.46) Wish Tokens earned
+        if (!ev.ally) hud.feedText(`+${ev.n} Wish Token${ev.n === 1 ? '' : 's'} (${ev.why === 'level' ? 'a tenth level' : 'a boss'}): ${ev.total.toLocaleString()} for the Wishing Shop, in the pause menu.`);
+        break;
+      case 'shopPulled':
+        if (ev.ally) break;
+        shopLast = ev;
+        if (ev.results.some((r) => r.rarity === 'legend' || r.rarity === 'epic')) sfx.rankUp(); else sfx.ping();
+        document.dispatchEvent(new CustomEvent('shop-owned'));
+        if (!$('shop').classList.contains('hidden')) renderShop();
+        break;
+      case 'shopShort':
+        if (!ev.ally) hud.hint(`A wish takes ${ev.need} Wish Tokens; you have ${ev.have}.`, 4);
         break;
       case 'arrivedSafe': // (1.45) a soft ring: safe until you act
         if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xbfe8ff, from: 1.5, to: 1.5, dur: 2, opacity: 0.6 });

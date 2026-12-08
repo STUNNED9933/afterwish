@@ -293,3 +293,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 06:23  **1.43** live: step 2 of the rebuild: twelve new signature skills in place of the last shape skills (src/sim/signature2.js).
 - 06:31  **1.44** live: flow, at Ko Ko's word of 06:22: recoil, heavy blows with cancels, chains (FLOW, LINKS; test/flow.test.mjs).
 - 07:16  **1.45** live: Ko Ko's list of 06:59 except the shop: Battle Trance, portraits on click, gates per hero, safe arrival, Flame Fan, Rime Brand, music loudness, the cursor.
+- 07:24  **1.46** live: the Wishing Shop (src/sim/shop.js): account-wide Wish Tokens from play, looks only, odds printed, a certain Epic in 20.

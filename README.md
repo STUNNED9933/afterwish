@@ -160,6 +160,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Wishing Shop (1.46)
+
+Ko Ko, 9 December 2026: "Have a gacha shop in pause menu. tokens for shop earned in game (shared throughout account)
+(dedicated page for the shop, think cash shop from maplestory)".
+
+- **Where:** the pause menu, "The Wishing Shop": a page of its own (Esc goes back). A well to wish at on the left
+  (one wish, or ten), the shelf on the right with tabs (everything, weapon glows, titles, cursors, odds and rules),
+  what you own marked on every card, and your count for each tab.
+- **Wish Tokens** belong to the account and come only from playing: 2 for a boss beaten, 5 for a boss of level 100
+  and beyond, 5 for every tenth level a hero reaches. **There is no way to buy them and no real money anywhere in
+  it.** A wish costs 10; ten cost 90.
+- **Prizes are looks only** (22 to begin with): 14 weapon glows, 4 titles, 4 cursor colours. Nothing in the shop
+  makes a hero stronger. They belong to the account: a glow won reaches every hero's gear screen, a title every
+  hero's list, a cursor colour the Cursor setting.
+- **Fair by rule, and the page says so:** Common 60%, Rare 30%, Epic 9%, Legendary 1%, printed at the foot of the
+  page and in full under "Odds and rules". An Epic or better is certain within 20 wishes (the count is kept between
+  visits). A prize already owned gives tokens back (3, 5, 10, 30), so no wish is worth nothing.
+- **How it is kept:** `player.shop` ({ tokens, owned, pity, pulls }), carried with the account like the Wishkeep:
+  offline in the browser's account record, online in the server's (`game-server/accounts.mjs`, `shopOf`/`setShop`;
+  an account from before simply starts empty: nothing existing is changed). Rules and prizes: `src/sim/shop.js`.
+- **My calls, for Ko Ko to overrule:** looks only (no power from chance); these token amounts and prices (first
+  guesses); no direct purchase yet (every prize comes from a wish); stickers and pets are not in it yet (they need
+  art).
+- Checked by `test/shop.test.mjs` (17: the odds add up and come out as printed over 20,000 wishes, the certain Epic,
+  refunds, tokens only from play, every prize real, the record safe however it arrives, the server's store).
+
 ### Ko Ko's list of 06:59: no self-harm, steadier portraits, gates, safe arrival, two effects, music, a cursor (1.45)
 
 Ko Ko, 9 December 2026. Each line is his words, then what changed and why.

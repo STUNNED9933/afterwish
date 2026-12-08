@@ -23,6 +23,7 @@ const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'ca
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
+import { shopMethods, TOKENS, cleanShop } from './shop.js'; // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
@@ -707,6 +708,7 @@ export class World {
       keys: save?.keys ?? 0, // boss keys, each opens one Warden's Cache
       merchantCd: Math.max(0, Number(save?.merchantCd) || 0), merchantId: save?.merchantId ?? null, // (0.66) see MERCHANT.buyerCd
       tickets: save?.tickets ?? 0, // arena tickets, earned in exploration
+      shop: cleanShop(null), // (1.46) the account's Wish Tokens and prizes (set by whoever holds the account: main.js, net/shards.js)
       visited: Array.isArray(save?.visited) ? save.visited.slice() : ['town'], // maps the Waygate can reach
       tomes: save?.tomes ?? 0, // skill points bought from the trainer
       quests: save?.quests ? JSON.parse(JSON.stringify(save.quests)) : {}, // id -> { s: 'active' | 'ready' | 'done', n }
@@ -1433,6 +1435,10 @@ export class World {
       }
       if (c.type === 'festBuy') {
         this.festBuy(c.id);
+        continue;
+      }
+      if (c.type === 'shopPull') { // (1.46) the Wishing Shop: a draw, or ten
+        this.shopPull(c.n);
         continue;
       }
       if (c.type === 'potRoll') {
@@ -4681,6 +4687,7 @@ export class World {
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
     if (p.arriveT > 0) p.arriveT -= dt; // (1.45)
+    if (p.shop && p.shop.owned && p.shop.owned.length !== p.shopSeen) { p.shopSeen = p.shop.owned.length; this.shopSync(p); } // (1.46) the account's prizes reach this hero
     if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) this.stepDelve(dt);
     if (this.map && this.map.id === 'keep' && !this.edricHere && this.mode === 'explore' && (this.cur === this.heroes[0] || this.travelHook) && this.questState('edric') === 'active') this.spawnEdric(); // (0.58.1) on the server: anyone who has the quest
     if (this.rift && this.map.id === 'rift' && (this.rift.state === 'run' || this.rift.state === 'guardian') && this.cur === this.heroes[0]) {
@@ -6395,6 +6402,7 @@ export class World {
       this.healPlayer(p.stats.maxHp * 0.15, false);
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level);
       this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z });
+      if (p.level % 10 === 0) this.shopEarn(TOKENS.level10, 'level'); // (1.46)
       if (p.level >= CONFIG.MAX_LEVEL) this.cinderTiers();
     }
     if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
@@ -6768,6 +6776,7 @@ export class World {
       this.emit('tierUnlocked', { tier: NIGHTMARE_TIER, numeral: TIERS[NIGHTMARE_TIER].numeral, name: TIERS[NIGHTMARE_TIER].name });
     }
     p.bossKills[e.type] = (p.bossKills[e.type] || 0) + 1;
+    this.shopEarn((e.level || 0) >= CONFIG.MAX_LEVEL ? TOKENS.big : TOKENS.boss, 'boss'); // (1.46) Wish Tokens for the shop
     this.lookCheck(p); // (1.21.3) an earned look (the grown Berserker: all four of Caelum's Granted)
     this.eternalDrop(e); // (0.71) a Granted, in Caelum
     if (e.type === DEEP.depths[6].primordial) this.cinderTiers();
@@ -15998,3 +16007,4 @@ Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill t
 Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
+Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js

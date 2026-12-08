@@ -12,6 +12,7 @@ const UNHELD = STICKERS.filter((s) => s.boss && s.late).map((s) => s.boss);
 const DREAD = STICKERS.filter((s) => s.boss && !s.late).map((s) => s.boss);
 const best = (p) => (p.breach && p.breach.best) || 0;
 
+import { PRIZES, shopHas } from './shop.js';
 export const TITLES = [
   { id: 'wishstruck', name: 'Wishstruck', how: 'Find a Wishstruck piece (the long shot on any kill near your level)', ok: (p) => (p.struck || 0) >= 1 }, // (1.32)
   { id: 'starfavoured', name: 'Star-Favoured', how: 'Find five Wishstruck pieces', ok: (p) => (p.struck || 0) >= 5 }, // (1.32)
@@ -31,6 +32,8 @@ export const TITLES = [
   { id: 'steward', name: 'Steward', how: 'Grow the Wishkeep to the Wishkeep Entire', ok: (p) => !!p.keep && keepStage(p.keep) >= 5 }, // (1.9.36)
   { id: 'sovereign', name: 'Sovereign', how: 'Raise the Wishkeep to a kingdom', ok: (p) => isKingdom(p.keep) }, // (1.9.36)
 ];
+// (1.46) the Wishing Shop's titles (sim/shop.js)
+for (const z of PRIZES) if (z.kind === 'title') TITLES.push({ id: 'shop_' + z.ref, name: z.title, how: 'The Wishing Shop (the pause menu)', ok: (p) => shopHas(p, z.id) });
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((t) => [t.id, t]));
 export const hasTitle = (p, id) => !!TITLE_BY_ID[id] && TITLE_BY_ID[id].ok(p);
 /** The name of the title this hero wears, or '' (one they no longer hold shows nothing). */

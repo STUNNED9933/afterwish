@@ -9,7 +9,7 @@ export const CURSOR_DEFAULT = { style: 'ring', size: 'medium', color: 'gold' };
 
 /** The cursor's picture as SVG text, and where its point is (as a share of its size). `foe`: over an enemy. */
 export function cursorSvg({ style = 'ring', size = 'medium', color = 'gold' } = {}, foe = false) {
-  const px = (CURSOR_SIZES[size] || CURSOR_SIZES.medium)[1], c = foe ? '#ff4a3a' : (CURSOR_COLORS[color] || CURSOR_COLORS.gold)[1], k = '#0b0d12';
+  const px = (CURSOR_SIZES[size] || CURSOR_SIZES.medium)[1], c = foe ? '#ff4a3a' : CURSOR_COLORS[color] ? CURSOR_COLORS[color][1] : /^#[0-9a-f]{6}$/i.test(color) ? color : CURSOR_COLORS.gold[1], k = '#0b0d12'; // (1.46) or a colour won in the Wishing Shop, by its own code
   let body, hot = [0.5, 0.5];
   // every shape is drawn twice: a wide dark stroke under a bright one
   const twice = (d, w, extra = '') => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w + 2.4}" stroke-linecap="round" stroke-linejoin="round" ${extra}/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;

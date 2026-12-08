@@ -22,6 +22,7 @@ import { CONFIG } from '../config.js';
 import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
+import { CLASS_SLOTS } from '../sim/classskills.js'; // (1.32) the class skills on Z and C
 import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
 import { AUGMENTS } from '../sim/augments.js';
@@ -368,6 +369,8 @@ const ALIAS = {
   death_stride: 'phase', final_harvest: 'whirl', cast_shadow: 'veil', verdict: 'rites', kunai_storm: 'kunai', eclipse: 'knives', searing_chain: 'ricochet', fire_line: 'smoulder',
   flamestep: 'starwake', phoenix: 'firebolt', sunfeathers: 'fan', phoenix_dive: 'meteor', wingbeat: 'fan', rebirth_nova: 'meteor', frost_lance: 'icebolt', rimestep: 'blink',
   winters_edge: 'cleave', rime_slash: 'cleave', snow_waltz: 'whirl', riposte: 'counter', absolute_zero: 'heavy',
+  // (1.32) the class skills, until their paintings come
+  lunge: 'breakthrough', groundbreaker: 'skyfall', snap_shot: 'charged', scatter_shot: 'fan', flying_dagger: 'kunai', twin_fangs: 'cleave', spark_lance: 'icebolt', frost_ring: 'whirl',
 };
 /** (1.14) Skills with a painted icon (assets/icons/<id>.webp, tools/art/icons.json), filled in as they are made. */
 // (1.15) the painted icons (tools/art/icons.json, Tripo images, assets/icons): a skill whose icon is here shows the painting
@@ -428,13 +431,13 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     const x = a.dmg({ ad: 1 }, 1);
     return `<div class="tt-name">${a.name}</div><div class="tt-meta">The Seraph &middot; ${a.cd} s cooldown${a.range ? ` &middot; ${a.range} m` : ''}${lvl < a.unlock ? ` &middot; from level ${a.unlock}` : ''}</div>${x > 0 ? `<div class="tt-dmg"><b>${x.toFixed(1)}&times;</b> its strike <span>(a match for Night ${lvl})</span></div>` : ''}<div>${a.desc}</div>`;
   }
-  const rank = p.ranks[slot];
+  const rank = p.ranks[a.rankOf || slot] || 1; // (1.32) a class skill: the rank of the skill it follows
   const unlocked = world.abilityUnlocked(slot);
   const b = world.abilityBreakdown(slot);
   const unit = damageUnit(world, a);
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
-  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
+  let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.rankOf ? `Class skill &middot; grows with ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()} (rank ${Math.min(rank, CONFIG.MAX_RANK)})` : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
   html += unlocked ? '</div>' : ` &middot; unlocks at level ${a.unlock}</div>`;
   if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
@@ -471,7 +474,8 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   // (1.13.8) a skill that deals no damage grows its effect instead (Evasive Roll's attack speed, Nightstep's next hit)
   const buffOnly = !!(a.rush || a.empower || a.quick) && !(a.dmg && a.dmg(world.player.stats, world.player.level) > 0);
   const gain = buffOnly ? `+${Math.round(CONFIG.RANK_BUFF * 100)}% to its effect` : `+${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage`;
-  if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
+  if (a.rankOf) html += `<div class="tt-desc">Takes no skill points: it grows as you rank up ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()}.</div>`; // (1.32)
+  else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
   else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
   if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the calculation</div>`;
   return html;
@@ -562,6 +566,7 @@ export class Hud {
       this.slots[s].up = up;
       this.slots[s].rank = -1;
     }
+    for (const s of CLASS_SLOTS) add(s, 'class-skill', { z: '2', c: '3' }[s], s === 'z' ? 'breakthrough' : 'skyfall', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : '')); // (1.32) the class skills, on 2 and 3
     for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : '')); // (0.70)
     window.addEventListener('resize', () => this.sizeLimitBar());
     // (1.8) Dimension Step, the limit break: a gauge that fills by fighting
@@ -684,7 +689,7 @@ export class Hud {
     document.body.classList.toggle('slowmo', world.slowT > 0);
 
     // Abilities
-    const kitKey = world.cls + ABILITY_SLOTS.concat(BORROW_SLOTS).map((s) => (world.kit[s] ? world.kit[s].name : '-')).join('|');
+    const kitKey = world.cls + ABILITY_SLOTS.concat(CLASS_SLOTS, BORROW_SLOTS).map((s) => (world.kit[s] ? world.kit[s].name : '-')).join('|');
     if (kitKey !== this.kitKey) {
       // A different class (or a subclass that swaps an ability) is being played: swap the ability icons.
       this.kitKey = kitKey;
@@ -695,6 +700,7 @@ export class Hud {
         this.slots[s].up.setAttribute('aria-label', `Rank up ${world.kit[s].name}`);
       }
       for (const s of BORROW_SLOTS) setIcon(this.slots[s].el, (world.kit[s] && world.kit[s].icon) || 'borrow');
+      for (const s of CLASS_SLOTS) if (world.kit[s]) setIcon(this.slots[s].el, world.kit[s].icon || 'hero'); // (1.32)
     }
     this.updateDrawMeter(world); // (1.16.24) Wyrmshot's timing
     {
@@ -748,6 +754,17 @@ export class Hud {
       slot.el.classList.toggle('passive', !!(def && def.passive));
       slot.el.classList.toggle('empowered', !!(def && def.type === 'bloodoath' && (p.oathOn || p.oathT > 0)));
       this.setCooldown(slot, def && !def.passive ? p.cd[s] || 0 : 0, def && !def.passive ? world.abilityCooldown(s) : 0);
+    }
+    for (const s of CLASS_SLOTS) {
+      // (1.32) the class skills: on the bar from level 1, locked, so the next skill is always in sight
+      const slot = this.slots[s];
+      const def = world.kit[s];
+      slot.el.classList.toggle('hidden', !def || !!p.possess);
+      if (!def) continue;
+      const locked = !world.abilityUnlocked(s);
+      slot.el.classList.toggle('locked', locked);
+      if (locked) slot.lock.textContent = 'Lv ' + def.unlock;
+      this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
     let canRank = false;
     for (const s of ABILITY_SLOTS) {

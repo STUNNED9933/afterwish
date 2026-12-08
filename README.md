@@ -179,6 +179,16 @@ measurements and what is still to come.
   30 Eternals (`SHARE_POWER` and `ETERNAL_POWER` in `src/sim/balance.js`; the correction grows in with haste). The
   Sharpshooter, the weakest on that bench, keeps what the change gave her (about +48%).
 
+- **Two more skills for every hero, on 2 and 3.** A quick class skill from level 10 (about a 3 second cooldown) and
+  a bigger one from level 30, the same for every subclass of a class and kept through a form: Lunge and
+  Groundbreaker (Warrior), Snap Shot and Scatter Shot (Archer), Flying Dagger and Twin Fangs (Rogue), Spark Lance and
+  Frost Ring (Mage). They sit on the bar from level 1, locked with their level, so there is always a next skill in
+  sight: Q 1, W 2, E 3, R 6, the first class skill at 10, the subclass at 20, the second at 30. They take no skill
+  points: the first grows with Q's rank, the second with W's. Each is made of a skill type the engine already had
+  (line, bolt, cone, nova), so every one passes the kit check from its first day (177 skills now). *Why: his brief:
+  "more skills rather than just 4 ... the constant goal to unlock more skills". These are the first step; a third
+  skill at each job advancement, and class skills that differ by subclass, are the natural next ones.*
+  (`src/sim/classskills.js`; the slots are named `z` and `c` in the code.)
 - **Wishstruck: the long shot.** Any enemy within ten levels of you may leave one piece far above what should fall
   there: an Ancient, or from level 70 an Immortal, at your own level. About one kill in 1,500, one elite in 100, one
   boss in 12, and never more than 5,000 kills between two. It falls with an Immortal's beam, a banner and a sound of

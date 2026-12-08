@@ -4,6 +4,13 @@
 import { canAim, canPreview } from './ui/aim.js';
 
 /** (0.70) Is there a borrowed skill to cast on D or F? (A passive has nothing to press.) */
+/** (1.32) The class skills' keys (2 and 3, in both ways of playing), and the slots they cast. */
+const CLASS_KEYS = { 2: 'z', 3: 'c' };
+/** (1.32) Is there a class skill in this slot to press (from level 10 and 30; none in the Seraph)? */
+function classSkillActive(world, key) {
+  const def = world && world.kit && world.kit[key];
+  return !!def && !def.passive && !(world.player && world.player.possess) && world.abilityUnlocked(key);
+}
 function borrowedActive(world, key) {
   const def = world && world.kit && world.kit[key];
   return !!(def && !def.passive);
@@ -434,30 +441,31 @@ export class Input {
     if (key === ' ') {
       e.preventDefault();
       if (!e.repeat) world.command({ type: 'parry' });
-    } else if (key === 'q' || key === 'w' || key === 'e' || key === 'r' || ((key === 'd' || key === 'f') && borrowedActive(world, key))) {
+    } else if (key === 'q' || key === 'w' || key === 'e' || key === 'r' || ((key === 'd' || key === 'f') && borrowedActive(world, key)) || ((key === '2' || key === '3') && classSkillActive(world, CLASS_KEYS[key]))) {
+      const sk = CLASS_KEYS[key] || key; // (1.32) 2 and 3 are the class skills (their slots are named z and c)
       // (0.70) D and F are the borrowed skills (passives have nothing to press)
       e.preventDefault();
       if (e.repeat) return;
-      if (this.held && this.held.slot === key) return; // other abilities still work while aiming (roll, then loose)
+      if (this.held && this.held.slot === sk) return; // other abilities still work while aiming (roll, then loose)
       if (this.held && this.held.preview) this.release(true); // (0.99.4) another skill while one is held: the held one goes first
-      const kdef = world.kit && world.kit[key];
+      const kdef = world.kit && world.kit[sk];
       if (kdef && kdef.hold && !kdef.passive) {
         // (1.14) a held skill (Dragonfire, Line of Fire): it starts now, follows the mouse, and stops when the key comes up
         const g0 = this.ground() || { x: world.player.x, z: world.player.z };
-        world.command({ type: 'cast', slot: key, x: g0.x, z: g0.z, hold: true });
-        this.holdCast = { slot: key, next: 0 };
+        world.command({ type: 'cast', slot: sk, x: g0.x, z: g0.z, hold: true });
+        this.holdCast = { slot: sk, next: 0 };
         return;
       }
-      if (canAim(world, key) && (!this.actions.heldAim || this.actions.heldAim())) {
-        this.held = { slot: key }; // (0.61.2) held: aim now, loose it when the key comes up
+      if (canAim(world, sk) && (!this.actions.heldAim || this.actions.heldAim())) {
+        this.held = { slot: sk, key }; // (0.61.2) held: aim now, loose it when the key comes up
         return;
       }
-      if (this.previewOn(world, key)) {
-        this.held = { slot: key, key, preview: true }; // (0.99.4) held: its area shows; let go to cast
+      if (this.previewOn(world, sk)) {
+        this.held = { slot: sk, key, preview: true }; // (0.99.4) held: its area shows; let go to cast
         return;
       }
       const g = this.ground() || { x: world.player.x, z: world.player.z };
-      world.command({ type: 'cast', slot: key, x: g.x, z: g.z });
+      world.command({ type: 'cast', slot: sk, x: g.x, z: g.z });
       // (0.85) R in your keep's night begins the channel: catch the mouse now (a key press allows it), so
       // the view can turn as soon as you land
       if (key === 'r' && world.tide && world.tide.state === 'on' && !(world.tide.inc > 0) && world.keepOwns && world.keepOwns()) this.lock();
@@ -526,8 +534,9 @@ export class Input {
       world.command({ type: 'cast', slot: 'e', x: p.x + ux * 8, z: p.z + uz * 8 });
       return true;
     }
-    const slot = { q: 'q', e: 'w', r: 'r', z: 'd', x: 'f' }[key];
+    const slot = { q: 'q', e: 'w', r: 'r', z: 'd', x: 'f', 2: 'z', 3: 'c' }[key]; // (1.32) the class skills on 2 and 3, as everywhere
     if (slot) {
+      if ((slot === 'z' || slot === 'c') && !classSkillActive(world, slot)) return false; // (2 and 3 are free for the menus that use them)
       e.preventDefault();
       if (e.repeat) return true;
       if ((slot === 'd' || slot === 'f') && !borrowedActive(world, slot)) return true;

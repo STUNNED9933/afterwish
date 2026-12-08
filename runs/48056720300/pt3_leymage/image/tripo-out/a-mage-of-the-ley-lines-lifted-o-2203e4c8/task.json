@@ -1,0 +1,20 @@
+{
+  "task_id": "2203e4c8-2c40-430b-8fa7-ed0f96c22cc2",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A mage of the ley lines lifted off the ground by her own circle: a woman in her mid-twenties with sleek black hair in a long side braid floating upward, violet eyes glowing, a thin silver circlet with a small violet gem, a cool certain expression. A fitted high-collared deep violet and black coat to the hip with glowing violet line patterns along the hems and sleeves, a wide black sash with a silver star buckle, slim black trousers, tall dark violet boots. She hovers a little above the ground with her legs crossed at the ankles and her arms spread wide and low, palms up, a slim staff floating upright in front of her; below her a great circle of violet lines of light turns slowly, and threads of light rise from it to her open hands. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A wide, floating, symmetrical silhouette with the arms spread, seen from the front, the full figure in view. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep violet with rising lines and sparks of violet light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T12:11:57.851235Z",
+  "completed_at": "2026-12-08T12:12:28.788338Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

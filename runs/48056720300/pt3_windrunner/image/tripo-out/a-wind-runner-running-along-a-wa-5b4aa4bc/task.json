@@ -1,0 +1,20 @@
+{
+  "task_id": "5b4aa4bc-969b-428f-87e7-1c90b455bd56",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A wind runner running along a wall: a light-footed man in his mid-twenties with windswept ash-green hair and bright teal eyes, a fierce quick grin. A sleeveless white-and-sky-blue scout vest with bare lean arms, tan leather bracers, a long white scarf streaming far behind him, feather charms on his belt, fitted pale trousers and soft boots. He sprints almost horizontally across the picture from left to right, body stretched long and leaning far forward, one hand touching the ground for balance, the other holding a light recurve bow low at his side, not drawn; ribbons of pale wind and loose feathers trail the whole length of the frame behind him. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A long low diagonal silhouette crossing the whole frame, seen from the side, the full figure in view. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of deep teal-grey storm sky with pale streaks of wind. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T12:09:42.435931Z",
+  "completed_at": "2026-12-08T12:10:20.214107Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

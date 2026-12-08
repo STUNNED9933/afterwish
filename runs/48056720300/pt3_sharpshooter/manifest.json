@@ -1,0 +1,21 @@
+{
+  "id": "pt3_sharpshooter",
+  "prompt": "A sharpshooter aiming straight at the viewer: a confident woman in her mid-twenties with auburn hair in a high tight braid, one eye burning gold like a dragon's and the other closed. A fitted cropped crimson leather top with gold trim, a bare toned midriff, one pauldron of dark red and gold dragon scales on her left shoulder, long fingerless crimson leather gloves to the elbow, fitted black leather trousers with a gold-buckled belt, a crimson quiver on her back. She stands square to the viewer, feet apart, a heavy longbow held upright and drawn fully back so that the arrow points directly out of the picture, its ember-red head huge in the foreground and her burning eye just behind it. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Seen from the front in strong foreshortening, the figure symmetrical and upright, shown from the thighs up. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep red with the faint shape of two great dragon wings spread behind her like a shadow. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 885,
+  "steps": {
+    "image": {
+      "task": "51ce8f38-3e8a-48ff-a002-1d37b0b9f239",
+      "result": {
+        "failed": true,
+        "exit": 6,
+        "error": "task 51ce8f38-3e8a-48ff-a002-1d37b0b9f239 failed: The input is rejected due to violation of content policy (code 2008) (frozen credits have been refunded automatically)",
+        "exit_code": 6,
+        "task_id": "51ce8f38-3e8a-48ff-a002-1d37b0b9f239"
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 885,
+  "creditsUsed": 0,
+  "files": []
+}

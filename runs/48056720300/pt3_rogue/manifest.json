@@ -1,0 +1,29 @@
+{
+  "id": "pt3_rogue",
+  "prompt": "A rogue waiting on a rooftop: a lean man in his mid-twenties with short messy dark hair and sharp amused eyes, a crooked half-smile. A fitted charcoal leather jacket with the hood down, a dark scarf lifting in the wind, leather bracers, belts with small pouches. He perches in a deep crouch on the corner of a roof ledge, balanced on the balls of his feet, one elbow on his knee, spinning a dagger on one fingertip while he looks down over his shoulder at the street below; a second dagger is held loosely in the other hand. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A compact crouched silhouette high in the frame with empty dark space below, the full figure in view, seen slightly from below. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of a night sky and roofs in charcoal and dull violet with one thin shaft of cold moonlight. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 865,
+  "steps": {
+    "image": {
+      "task": "39a2fc00-e7f7-4f44-b4c9-5c5e91088fc5",
+      "result": {
+        "task_id": "39a2fc00-e7f7-4f44-b4c9-5c5e91088fc5",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt3_rogue/image/tripo-out/a-rogue-waiting-on-a-rooftop-a-l-39a2fc00",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt3_rogue/image/tripo-out/a-rogue-waiting-on-a-rooftop-a-l-39a2fc00/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 855,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-rogue-waiting-on-a-rooftop-a-l-39a2fc00/generated_image.png",
+    "image/tripo-out/a-rogue-waiting-on-a-rooftop-a-l-39a2fc00/preview.png",
+    "image/tripo-out/a-rogue-waiting-on-a-rooftop-a-l-39a2fc00/task.json"
+  ]
+}

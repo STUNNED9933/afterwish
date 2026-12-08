@@ -69,7 +69,9 @@ with sync_playwright() as pw:
         got = pg.evaluate(READY, [cls, spec, form]); pg.wait_for_timeout(600)
         if (got['spec'] or None) != spec: finding('bad', f'could not become a {spec} (the game has {got["spec"]})'); continue
         if form and got['form'] != spec: finding('bad', f'could not take the {spec} form'); continue
-        for k, skill in zip('qwer', got['kit']):
+        # (1.33) and the class skills (slots z, x, c: the same in a form, so pressed once, out of it)
+        extra = [] if form else pg.evaluate("() => ['z', 'x', 'c'].map((k) => [k, game.world.kit[k] && !game.world.kit[k].passive && game.world.abilityUnlocked(k) ? game.world.kit[k].name : null])")
+        for k, skill in list(zip('qwer', got['kit'])) + [tuple(x) for x in extra]:
             if not skill: continue
             where[0] = f'{name}:{k} {skill}'
             if form: pg.evaluate(READY, [cls, spec, form])  # (a finisher ends the form: take it again)

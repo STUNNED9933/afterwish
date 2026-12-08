@@ -89,5 +89,33 @@
   "phase": "standing a while (fidgets)",
   "what": "weapon through the leg",
   "why": "a mage's staff is not turned out of the body yet (only blades are): its foot by her feet grazes the thigh in one fidget and the run; next to do"
+ },
+ {
+  "model": "hero_mage",
+  "check": "weapon",
+  "phase": "walk (weapon away)",
+  "what": "weapon through the torso",
+  "why": "(1.33, the grown Mage) for about a fifth of a second while the staff is being put on her back, its shaft crosses her high tail and collar; at rest on her back and in every skill it is clear. Moving the resting place further back did not change it: the path of the put-away needs its own waypoint. To do."
+ },
+ {
+  "model": "hero_form_bulwark",
+  "check": "weapon",
+  "phase": "walk (weapon away)",
+  "what": "weapon through the torso",
+  "why": "(1.33, the grown Dawnwarden) for about a sixth of a second while the sword is being put on her back it grazes the back plate (her armour is thicker than the squire's was); clear at rest and in every skill. As the Mage's: the put-away's path needs a waypoint. To do."
+ },
+ {
+  "model": "hero_form_pyromancer",
+  "check": "weapon",
+  "phase": "run",
+  "what": "weapon through the leg",
+  "why": "(1.33, the grown Phoenix) the staff's foot grazes the skirt of her feathered robe at the thigh while she runs (a few centimetres); a mage's staff is not turned out of the body yet, as hero_spec_pyromancer's entry says. To do with it."
+ },
+ {
+  "model": "hero_form_pyromancer",
+  "check": "weapon",
+  "phase": "run after a swing",
+  "what": "weapon through the leg",
+  "why": "(1.33) the same graze, for a moment as she sets off after a cast."
  }
 ]

@@ -169,7 +169,7 @@ export const RIGGED = {
     weaponScale: 0.82,
     walkCarry: { main: [-0.61, -0.61, 0.51], off: [-0.61, -0.61, -0.51], w: 0.7 }, // (0.96.2) walking, both daggers held reversed along the forearms, clear of the body
     // (0.97) walking, both daggers go into sheaths on his belt, one on each hip, hilts up
-    stow: { main: { bone: 'Pelvis', at: [-0.05, -0.02, 0.22], dir: [-0.28, -0.94, 0.15], hang: true, slide: 0.16 }, off: { bone: 'Pelvis', at: [-0.05, -0.02, -0.22], dir: [-0.28, -0.94, -0.15], hang: true, slide: 0.16 }, sheath: true, time: 0.55 },
+    stow: { main: { bone: 'Pelvis', at: [-0.05, -0.02, 0.31], dir: [-0.28, -0.94, 0.15], hang: true, slide: 0.16 }, off: { bone: 'Pelvis', at: [-0.05, -0.02, -0.31], dir: [-0.28, -0.94, -0.15], hang: true, slide: 0.16 }, sheath: true, time: 0.55 }, // (1.33) further out at the hips: the grown bodies are wider there (0.22 put the blades in the thigh; tools/bodycheck)
     idle: 'idl_Idle_Loop', // (1.19.2)
     anim: 'rogue', gender: 'm', // (1.20.1)
     run: 'rog_run',
@@ -207,16 +207,16 @@ export const RIGGED = {
   // (1.14) The bossing forms: one androgynous model each (Tripo, tools/models/roster.json form_*), every move their
   // class's (tools/models/copy-clips.mjs); the Reaper and the Frostblade fight with a sword's swings (the Warrior's,
   // copied across) and hold their own weapon, as does the Crimson Fiend.
-  get hero_form_berserker() { return { ...RIGGED.hero_warrior, url: 'models/form_berserker.glb', weaponLook: 'demon' }; },
+  get hero_form_berserker() { return { ...RIGGED.hero_warrior, url: 'models/form_berserker_p.glb', weaponLook: 'demon' }; },
   get hero_form_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/form_bulwark_p.glb', weaponLook: 'immortal', gender: 'f' }; },
-  get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter.glb' }; },
+  get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter_p.glb', gender: 'f' }; },
   get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner_p.glb', gender: 'm' }; },
   get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v3.glb', gender: 'm', run: 'rog_run', death: 'rog_death', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }], moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('reap1', 'reap2') } }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
   // (1.23) the Umbral: a hooded shadow ninja with a katana, on the sword's clips (one blade, as the Reaper holds his
   // scythe); Shadow Cut is a quick straight lunge (form_shadowdancer_v3, the creature of ink, is in the archive)
   get hero_form_shadowdancer() { return { ...RIGGED.hero_warrior, url: 'models/form_shadowdancer_p.glb', gender: 'f', run: 'rog_run', death: 'rog_death', weaponLook: 'katana', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }],
     moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('umbralcut', 'umbralcut2') } }; },
-  get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer.glb' }; },
+  get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer_p.glb', gender: 'f' }; },
   // (1.21.3) her clips are the mage's (her run is mag_run: with the warrior's 'run', missing, she slid along unmoving)
   get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder_p.glb', gender: 'm', weaponLook: 'icesword', run: 'mag_run', death: 'mag_death', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
   // (1.33) The heroes are adults, and each subclass is the person in its portrait (a man or a woman: `gender`): the
@@ -243,13 +243,13 @@ export const RIGGED = {
   // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
   get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; },
-  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_m.glb', weaponLook: 'katana', gender: 'm' }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
+  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
   get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper.glb', weaponLook: 'grovebow' }; },
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
-  get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage.glb', weaponLook: 'leystaff' }; },
+  get hero_form_leymage() { return { ...RIGGED.hero_mage, url: 'models/form_leymage_p.glb', gender: 'f', weaponLook: 'leystaff' }; },
   get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', gender: 'f' }; },
-  get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair.glb', weaponLook: 'cutlass' }; },
+  get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair_p.glb', gender: 'f', weaponLook: 'cutlass', stow: { ...RIGGED.hero_rogue.stow, main: { ...RIGGED.hero_rogue.stow.main, at: [-0.05, -0.02, 0.42] }, off: { ...RIGGED.hero_rogue.stow.off, at: [-0.05, -0.02, -0.42] } } }; }, // (1.33) her long coat: the blades hang outside it
   get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_p.glb', height: 1.9, weaponLook: 'kunai', gender: 'f' }; },
   get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
   get hero_spec_shadowdancer_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai', gender: 'm' }; },

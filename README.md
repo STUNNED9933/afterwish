@@ -203,6 +203,21 @@ keys, move the shortcuts like emote and talents if they are in the way of the sk
   Sharpshooter, Grovekeeper, Pyromancer and Ley Mage keep their models (their portraits follow them). The Rogue before his path is rebuilt the same way. *Still young, to be
   remade:* the transformed forms. The Assassin's and
   Shadowdancer's earned "Unmasked" look still shows the 1.19 man.
+- **The ten transformed forms are grown too, and are the same person transformed** (Ko Ko: "yes please rework the
+  transformed forms"). Each was drawn from its subclass's own T-pose drawing (the Berserker with horns and ember
+  cracks, the Dawnwarden in white-gold plate, the sword saint in white, the dragon-sworn Sharpshooter, the storm
+  spirit, the Umbral under her hood, the spirit captain, the Phoenix, the ice sword-dancer, the ley spirit), then
+  built and given the old form's moves. The Reaper (the Assassin's) and the Grovekeeper's spirit keep their models.
+- **Checked by machine, model by model** (Ko Ko: "make sure all the skills have no bugs ... check each animation
+  carefully"): `tools/bodycheck` plays every move of the 22 new models and measures anything passing through a body
+  (found and fixed: the Rogue line's sheathed blades sat in the grown thighs, so they hang further out; the spirit
+  captain's hang outside her coat; four brief grazes are written down in its `known.json` with their reasons: the
+  Mage's staff and the Dawnwarden's sword for a fifth of a second while being put away, the Phoenix's staff on her
+  robe's skirt as she runs). `tools/animcheck` checks every clip (found and fixed: the Bulwark's and the storm
+  spirit's legs crossed in the walk; still flagged, to look at by eye: eight of the new models' walks may glide a
+  little, and the library's sitting and lying clips sink a foot as they do on older models). `tools/playtest/skills.py`
+  presses every skill of every class, subclass and form in a real browser, now the class skills too: 158 skills, no
+  errors.
 - **The Eternal is an aura, a trail and gold on every blow; its own models are gone.** Ko Ko: "we can remove the
   special model (too many variations to make not worth it) for eternal gear, and instead just have a special aura,
   trail and attack particles." Wearing the Eternal already left the hero's look alone and drew a trail (1.19); now a

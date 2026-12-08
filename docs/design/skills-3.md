@@ -66,3 +66,28 @@ slam whose safe place is next to the boss; adds that must be kicked into the bos
 4. **A guiding line at all times** to what can be done next (the main quest first; while it waits for a level, the
    nearest thing that gives experience), with a switch on the screen to turn it off.
 5. Music for the maps from the pieces already fetched; the two Kenney packs that did not download.
+
+## Enlightenment (Ko Ko, 9 December, 03:32) — proposal, to build next unless he says otherwise
+
+"i am thinking of an enlightenment system in the game for unlocking certain skill slots, with good effects. I think we
+can scrap the idea of having small simple skills as players will just not use them if they are too short ranged. This
+is my suggestion please make changes depending on your judgement."
+
+Judgement: agreed on both, and they solve the same problem (many buttons, few worth pressing).
+
+- **Scrap the small simple skills.** These are the three each class shares (`src/sim/classskills.js`: Lunge, Rising
+  Cut, Groundbreaker; Snap Shot, Pinning Shot, Scatter Shot; Flying Dagger, Whirl of Blades, Twin Fangs; Spark Lance,
+  Flame Fan, Frost Ring) and the book's remaining shapes. Two of them sit on W and R today. Without them the kit's own
+  four go back on Q W E R and the ultimate stays on T.
+- **Fewer, stronger, each with a mechanic:** a subclass's signature skills on A and S (from the subclass at level 20),
+  long-reaching and worth a key.
+- **Enlightenment opens the rest:** three for each hero, at 40, 60 and 80 (the levels the skill book already planned
+  its advancements for). Each is a short trial (what it is in the story is Ko Ko's), and each opens one place on the
+  bar (D, then F, then C) with **a choice between two signature skills** for it (a choice that costs: the other is
+  not yours unless you pay to choose again), and carries one strong effect of its own for the whole kit (for example:
+  the first, every signature skill reaches a quarter further; the second, a signature skill that kills comes back
+  half ready; the third, your form changes your signature skills too).
+- So the bar grows with the hero: Q W E T at first, R at 15, A S at 20, D at 40, F at 60, C at 80, V with the gauge.
+  "Use" leaves F then: right-click already talks; a key for it is to be chosen (ask).
+- To make: 12 subclasses x (2 on A S + 3 choices of 2) = 8 signature skills each, 96 in all; 14 exist. Order: the
+  mechanics first (about 30 kinds, shared with different looks where a mechanic suits two classes), then the trials.

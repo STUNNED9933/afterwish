@@ -4,7 +4,7 @@ import { CONFIG } from '../src/config.js';
 import { CAELUM } from '../src/sim/endgame.js';
 import { GATES, ARRIVE, heroPower } from '../src/sim/gates.js';
 import { PIECES, LOUDNESS, pieceGain } from '../src/music/recorded.js';
-import { cursorCss, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS } from '../src/ui/cursor.js';
+import { cursorCss, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_KINDS } from '../src/ui/cursor.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const make = (level) => { const w = new World({ seed: 3, mode: 'explore', cls: 'mage', save: { v: 2, level } }); for (let i = 0; i < 3; i++) w.step(CONFIG.TICK); w.events.length = 0; return w; };
@@ -47,12 +47,14 @@ const go = (w, to) => { w.command({ type: 'travel', to }); const evs = []; for (
 }
 { // the cursor
   let n = 0, badc = [];
-  for (const style of Object.keys(CURSOR_STYLES)) for (const size of Object.keys(CURSOR_SIZES)) for (const color of Object.keys(CURSOR_COLORS)) for (const foe of [false, true]) {
-    const css = cursorCss({ style, size, color }, foe); n++;
-    if (style === 'system' ? !/^(crosshair|pointer)$/.test(css) : !(css.startsWith('url("data:image/svg+xml,') && /\) \d+ \d+, (crosshair|pointer)$/.test(css) && css.length < 4000)) badc.push(`${style}/${size}/${color}`);
+  for (const style of Object.keys(CURSOR_STYLES)) for (const size of Object.keys(CURSOR_SIZES)) for (const color of Object.keys(CURSOR_COLORS)) for (const kind of CURSOR_KINDS) {
+    const css = cursorCss({ style, size, color }, kind); n++;
+    if (style === 'system' ? !/^[a-z]+$/.test(css) : !(css.startsWith('url("data:image/svg+xml,') && /\) \d+ \d+, [a-z]+$/.test(css) && css.length < 6000)) badc.push(`${style}/${size}/${color}/${kind}`);
   }
   const s = cursorSvg({ style: 'ring', size: 'large', color: 'gold' });
-  ok(badc.length === 0 && n >= 200 && s.px === 44 && s.svg.includes('#0b0d12') && s.svg.includes('#ffd25a'), 'every cursor choice makes a cursor: a bright shape with a dark edge, and a fallback', badc.slice(0, 3).join(' '));
+  ok(badc.length === 0 && n >= 600 && s.px === 44 && s.svg.includes('#0b0d12') && s.svg.includes('#ffd25a'), 'every cursor choice makes a cursor: a bright shape with a dark edge, and a fallback', badc.slice(0, 3).join(' '));
+  const pics = CURSOR_KINDS.map((k) => cursorSvg({}, k).svg);
+  ok(new Set(pics).size === CURSOR_KINDS.length && cursorSvg({}, 'foe').svg.includes('#ff4a3a') && cursorCss({}).includes(' 3 2, default'), 'the pointer, the scope, the sword, the speech bubble and the two eyes are six different pictures (an arrow by default, its point at the tip)');
 }
 console.log(`gates, arrival, music, cursor: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

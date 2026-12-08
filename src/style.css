@@ -33,7 +33,7 @@ body[data-mode="title"] #hud, body[data-mode="title"] #top, body[data-mode="titl
 body[data-mode="town"] #hud, body[data-mode="town"] #top, body[data-mode="town"] #augment-list { display: none; }
 body[data-mode="gear"][data-from="town"] #hud, body[data-mode="gear"][data-from="town"] #top { display: none; }
 body[data-mode="augment"] #hint, body[data-mode="town"] #hint, body[data-mode="title"] #hint { display: none; }
-canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: var(--cur-aim, crosshair); transition: filter 0.2s; }
+canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: var(--cur-point, default); transition: filter 0.2s; }
 body.slowmo canvas#game { filter: saturate(0.45) contrast(1.08) brightness(1.05); }
 h1, h2, h3, p, dl, dd { margin: 0; }
 kbd {
@@ -3019,3 +3019,18 @@ body:not([data-mode="play"]) #boss-say { display: none; }
 .shop-foot { font-size: 12.5px; color: #8f97ab; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 10px; }
 @media (max-width: 860px) { .shop-body { grid-template-columns: 1fr; } .shop-machine { position: static; } .shop-head { grid-template-columns: 1fr auto; grid-template-areas: 'h c' 's s' 't t'; row-gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .shop-well.go i, .prize.got { animation: none; } }
+
+/* ---- (1.47) Tips and prompts never sit on each other. They share a place above the skill bar: while the prompt (what
+   right-click does here) is up, a tip stands above it; and the hit counter steps aside from a tip. */
+body:has(#prompt:not(.hidden)) #hint:not(.hidden) { transform: translate(-50%, -54px); }
+body:has(#hint:not(.hidden)) #combo { left: calc(50% + 300px); }
+#prompt { max-width: calc(100vw - 32px); }
+#prompt.locked { border-color: #7b8194; color: #b9bdc9; background: rgba(14, 16, 22, 0.92); white-space: normal; text-align: center; }
+#prompt.locked b { color: #ff9a8a; }
+/* a gate's list of what it asks: each line met or not, before any button */
+.need-list { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; gap: 4px; font-size: 15px; }
+.need-list li { display: flex; gap: 8px; align-items: baseline; }
+.need-list li i { font-style: normal; width: 1.1em; text-align: center; }
+.need-list li.met { color: #9be0a0; } .need-list li.unmet { color: #ff9a8a; } .need-list small { color: #b9bdc9; }
+.need-note { margin: 0 0 10px; font-size: 13px; color: #b9bdc9; }
+button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscale(1) brightness(0.62); cursor: not-allowed; box-shadow: none; }

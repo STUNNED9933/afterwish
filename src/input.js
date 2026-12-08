@@ -725,7 +725,7 @@ export class Input {
     if (!this.isPlaying()) {
       this.held = null; // a menu opened while aiming: the shot is put down
       this.renderer.hoverId = null;
-      this.canvas.style.cursor = 'default';
+      this.canvas.style.cursor = 'default'; this.cursorKind = null;
       return;
     }
     if (this.shoulderOn()) {
@@ -750,7 +750,7 @@ export class Input {
         world.command({ type: 'stop' });
         this.walking = false;
       }
-      this.canvas.style.cursor = this.locked() ? 'none' : 'var(--cur-aim, crosshair)';
+      this.canvas.style.cursor = this.locked() ? 'none' : 'var(--cur-point, default)'; this.cursorKind = null;
       return;
     }
     this.softId = null;
@@ -762,7 +762,16 @@ export class Input {
     }
     const enemy = this.renderer.pickEnemy(this.mouse.x, this.mouse.y, world);
     this.renderer.hoverId = enemy ? enemy.id : null;
-    this.canvas.style.cursor = enemy ? 'var(--cur-foe, pointer)' : 'var(--cur-aim, crosshair)'; // (1.45) the game's own cursor (ui/cursor.js)
+    // (1.47) the cursor says what a click will do (ui/cursor.js): the scope while a skill is aimed, a sword over an enemy,
+    // a speech bubble over someone to talk to, an eye that blinks over a thing to look at, the pointer otherwise
+    let cur = 'point';
+    if (this.held) cur = 'aim';
+    else if (enemy) cur = 'foe';
+    else {
+      if (now - (this.thingAt || 0) > 90) { this.thingAt = now; this.thing = this.renderer.pickInteractable ? this.renderer.pickInteractable(this.mouse.x, this.mouse.y, world) : null; }
+      if (this.thing) cur = this.thing.kind === 'npc' || this.thing.kind === 'merchant' ? 'talk' : now % 2200 < 180 ? 'look2' : 'look';
+    }
+    if (cur !== this.cursorKind) { this.cursorKind = cur; this.canvas.style.cursor = `var(--cur-${cur}, ${{ point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help' }[cur]})`; }
     if (this.mouse.right && now - this.lastMoveSent > 90) {
       const g = this.ground();
       if (g) {

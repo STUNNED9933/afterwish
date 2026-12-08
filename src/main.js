@@ -1,6 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
+import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
@@ -1457,12 +1458,13 @@ function start(hot = {}) {
     const qmC = questMapsNow(); // (1.13.8)
     CAELUM.ids.forEach((id, i) => {
       const C = CAELUM.maps[id];
-      const open = world.caelumOpen(id, p);
+      const own = !!world.questState(CAELUM.quest) || p.visited.includes(id), lackC = own ? null : gateLack(world, 'caelum', p); // (1.47)
+      const open = world.caelumOpen(id, p) && !lackC;
       const short = animusShort(animus, C.animus);
       const row = document.createElement('div');
       row.className = 'deep-step' + (world.map.id === id ? ' on' : '') + (open ? '' : ' sealed') + (open && short ? ' futile' : '');
       row.style.setProperty('--step', i);
-      const state = !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Animus: nearly impossible` : 'You are ready';
+      const state = lackC ? `Not yet · this hero must reach level ${lackC.level} (you are ${p.level})` : !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Animus: nearly impossible` : 'You are ready';
       const info = document.createElement('div');
       info.className = 'deep-pick';
       info.innerHTML = `<span class="deep-num">${C.numeral}</span><span class="deep-what"><b>${C.name}${qmC[id] ? questMarks(qmC[id]) : ''}</b><small>Animus ${pct(C.animus)} · ${C.points} Mastery</small><em>${state}</em></span>`;
@@ -1850,14 +1852,15 @@ function start(hot = {}) {
       if (!m.lacuna || m.lairOf || id === world.map.id) continue;
       const bLocked = m.beyond && (!world.beyondOpen(p) || (p.beyond || 0) < m.beyond); // (1.8) Beyond's contracts
       if (m.beyond && !world.beyondOpen(p)) continue;
-      const locked = (m.unlock && world.questState(m.unlock) !== 'done') || bLocked;
+      const gateL = !MAPS[world.map.id].lacuna ? gateLack(world, 'lacuna', p) : null; // (1.47) from outside Lacuna: this hero's own level and power
+      const locked = (m.unlock && world.questState(m.unlock) !== 'done') || bLocked || !!gateL;
       const known = id === 'glade' || m.bossOnly || m.act2 || !!qm[id] || (world.mapKnown ? world.mapKnown(id) : p.visited.includes(id)); // (1.10) Act II's maps are reached by the Waygate; (1.13.8) any map a quest of yours needs
       if (m.unlock && locked && !world.questState(m.unlock)) continue; // (the Tear: unseen until the Telling Glass is on its way)
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'travel-row' + (known && !locked ? ' fit' : '');
       btn.disabled = !known || locked;
-      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : m.beyond ? `Level ${m.level}` : myTier() === NIGHTMARE_TIER ? 'Nightmare' : 'World tier V'}</span><span>${bLocked ? `Reach level ${m.level} first` : locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there through the portals'}</span>`;
+      btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : m.beyond ? `Level ${m.level}` : myTier() === NIGHTMARE_TIER ? 'Nightmare' : 'World tier V'}</span><span>${gateL ? `Not yet: ${[gateL.level ? `level ${gateL.level}` : '', gateL.cp ? `Combat Power ${gateL.cp.toLocaleString()} (you have ${Math.round(gateL.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : bLocked ? `Reach level ${m.level} first` : locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there through the portals'}</span>`;
       btn.addEventListener('click', () => {
         setMode('play');
         applyNow({ type: 'travel', to: id });
@@ -1894,6 +1897,13 @@ function start(hot = {}) {
    * has beaten all four of the Granted, it lets you through: the hero falls into the other side and wakes there with
    * almost nothing (docs/design/lacuna-launch.md), and comes back the same way.
    */
+  /** (1.47) What a gate asks and what this hero has, each line marked met or not: shown before any button. */
+  function needList(lack, G, p) {
+    if (!G) return '';
+    const rows = [[`Level ${G.level}`, p.level >= G.level, `you are level ${p.level}`]];
+    if (G.cp > 0) rows.push([`Combat Power ${G.cp.toLocaleString()}`, !(lack && lack.cp), lack ? `you have ${Math.round(lack.have).toLocaleString()}` : '']);
+    return `<ul class="need-list${lack ? ' short' : ''}" aria-label="What this door asks of this hero">${rows.map(([what, ok, has]) => `<li class="${ok ? 'met' : 'unmet'}"><i aria-hidden="true">${ok ? '\u2713' : '\u2715'}</i> ${what}${ok ? '' : ` <small>(${has || 'not yet'})</small>`}</li>`).join('')}</ul>${lack ? '<p class="need-note">Another hero\'s strength does not carry this one through.</p>' : ''}`;
+  }
   function renderCrack() {
     const p = world.player;
     const granted = world.caelumAll(p);
@@ -1905,12 +1915,15 @@ function start(hot = {}) {
       ? 'Since the Granted fell, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It hums, and this time it does not push you back.'
       : 'A thin crack hangs in the air, taller than a door, its edges bright. It hums when you come close and pushes you gently back. Something is on the other side. The Granted, up in Caelum, would know what.';
     if (!granted) return;
+    const lack = gateLack(world, 'lacuna', p); // (1.47) Ko Ko: "If players do not meet requirement, say so at the start (make the button clearly not ready)"
+    if (lack) $('talk-line').textContent = 'Since the Granted fell, the crack has widened, and light comes through it. For the others of your account it stands open. It still pushes this hero gently back: not strong enough yet.';
     // (1.7) Chapter 2: the crack opens into Lacuna, in this game (the Tear Glade), for the whole party
     const box = $('talk-quests');
     box.innerHTML = `<div class="crack-go"><p>Through it is <b>Lacuna</b>, another world. Whoever goes through wakes in a glade with a fog where their memories should be. Their strength comes with them. Their name does not.</p>
       <p>Chapter 2 begins on the other side.</p>
-      <button type="button" class="primary" id="crack-go">Step through</button></div>`;
-    $('crack-go').addEventListener('click', () => throughTheCrack());
+      ${needList(lack, GATES.lacuna, p)}
+      <button type="button" class="primary" id="crack-go" ${lack ? 'disabled aria-disabled="true"' : ''}>${lack ? 'This hero cannot go through yet' : 'Step through'}</button></div>`;
+    if (!lack) $('crack-go').addEventListener('click', () => throughTheCrack());
   }
   /** (1.5) Into Lacuna: saved here first, then the loading screen while the other side opens. */
   function throughTheCrack() {
@@ -6594,7 +6607,7 @@ function start(hot = {}) {
     { // (1.45) the cursor: shape, size, colour
       const cur = () => ({ ...CURSOR_DEFAULT, ...(settings.cursor || {}) });
       const lists = [['cursor-style', 'style', Object.entries(CURSOR_STYLES).map(([k, v]) => [k, v])], ['cursor-size', 'size', Object.entries(CURSOR_SIZES).map(([k, v]) => [k, v[0]])], ['cursor-color', 'color', () => [...Object.entries(CURSOR_COLORS).map(([k, v]) => [k, v[0]]), ...PRIZES.filter((z) => z.kind === 'cursor' && world && world.player && world.player.shop && (world.player.shop.owned || []).includes(z.id)).map((z) => [z.hex, `${z.name.replace(/ cursor$/, '')} (Wishing Shop)`])]]];
-      const show = () => { const o = applyCursor(cur()), pv = $('cursor-preview'); if (pv) pv.innerHTML = ['#3f6a34', '#6b6660', '#c8541a'].map((bg) => `<i style="background:${bg}">${o.style === 'system' ? '+' : cursorSvg(o).svg}</i>`).join(''); };
+      const show = () => { const o = applyCursor(cur()), pv = $('cursor-preview'); if (pv) pv.innerHTML = [['point', '#3f6a34', 'The pointer'], ['aim', '#6b6660', 'Aiming a skill'], ['foe', '#3f6a34', 'Over an enemy'], ['talk', '#6b6660', 'Someone to talk to'], ['look', '#c8541a', 'Something to look at']].map(([kind, bg, what]) => `<i style="background:${bg}" title="${what}">${o.style === 'system' ? '+' : cursorSvg({ ...o, size: 'large' }, kind).svg}</i>`).join(''); };
       for (const [id, key, opts] of lists) {
         const el = $(id); if (!el) continue;
         const fill = () => { el.innerHTML = (typeof opts === 'function' ? opts() : opts).map(([k, name]) => `<option value="${k}">${name}</option>`).join(''); el.value = cur()[key]; if (el.value !== cur()[key]) el.value = CURSOR_DEFAULT[key]; };

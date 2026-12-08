@@ -160,6 +160,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Cursors that say what a click will do, tips that do not overlap, doors that say they are locked (1.47)
+
+Ko Ko, 9 December 2026 (07:34).
+
+- **"i would like the cursor to change as it hovers different things, like an special arrow as default, talk icon
+  when over NPC, blinking eyes icon when over signs, bounty board, glimmer, special attack cursor when over enemies,
+  current scope cursor when aiming skills (with the indicator)."** Six pictures (`src/ui/cursor.js`): an arrow (the
+  pointer, now the default shape), the scope while a skill is held and aimed, a red sword over an enemy, a speech
+  bubble over someone to talk to, and an eye that blinks over anything to look at (signs, boards, glimmers, the
+  crack). Size and colour still apply to all of them; the shape setting chooses the pointer. What is under the
+  pointer is looked up about eleven times a second, not every frame (P13).
+- **"tip messages overlap with normal messages in many different places, especially wishkeep (see example in the
+  verge)."** A tip, the right-click prompt and the hit counter all stood on the same spot above the skill bar. Now a
+  tip stands above the prompt while both show, and the hit counter steps aside from a tip. This is the shared place
+  those three use on every map, the Wishkeep included; if another pair still collides, a screenshot will find it.
+- **"If players do not meet requirement, say so at the start (make the button clearly not ready)."** The crack's
+  prompt goes grey and names what is missing before any click; its window lists what the door asks, each line marked
+  met or not with the hero's own number, and its button is greyed and reads "This hero cannot go through yet". On
+  the Waygate, Lacuna's and Caelum's rows are disabled with the same reason. (The rule itself is unchanged from
+  1.45.)
+
 ### The Wishing Shop (1.46)
 
 Ko Ko, 9 December 2026: "Have a gacha shop in pause menu. tokens for shop earned in game (shared throughout account)

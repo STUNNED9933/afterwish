@@ -1,0 +1,29 @@
+{
+  "id": "pt2_mage",
+  "prompt": "A battle mage in the middle of a cast: a woman in her mid-twenties with very long silver-white hair tied high and flying out behind her, intense blue eyes lit from below, lips parted in concentration. A deep blue high-collared knee-length coat with gold trim, flaring open over a white shirt, a wide leather belt with a small book, fitted dark trousers, tall boots. She lunges forward with one arm thrust out to the side of the frame, fingers spread, a ring of cold blue runes and a spiralling bolt of light tearing from her palm; her other hand grips a plain wooden staff swept back behind her. The spell is the only light: hard blue light on her face and hands, deep shadow everywhere else. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, her eyes on her target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of midnight blue-black with shards of blue light and drifting embers of frost. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 860,
+  "steps": {
+    "image": {
+      "task": "3af5d178-b0ee-4260-bbb6-d812efc7bede",
+      "result": {
+        "task_id": "3af5d178-b0ee-4260-bbb6-d812efc7bede",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt2_mage/image/tripo-out/a-battle-mage-in-the-middle-of-a-3af5d178",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt2_mage/image/tripo-out/a-battle-mage-in-the-middle-of-a-3af5d178/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 850,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-battle-mage-in-the-middle-of-a-3af5d178/generated_image.png",
+    "image/tripo-out/a-battle-mage-in-the-middle-of-a-3af5d178/preview.png",
+    "image/tripo-out/a-battle-mage-in-the-middle-of-a-3af5d178/task.json"
+  ]
+}

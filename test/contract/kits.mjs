@@ -27,7 +27,7 @@ const differs = (a, b) => Object.keys({ ...a, ...b }).filter((k) => a[k] !== b[k
 /** Every skill a build can press: Q W E R, and for a bare subclass each skill it can borrow (on D). */
 export function skillsOf(build) {
   const out = SLOTS.map((slot) => ({ slot }));
-  if (!build.form) for (const slot of ['z', 'c']) out.push({ slot }); // (1.32) the class skills (the same in a form: checked once)
+  if (!build.form) for (const slot of ['z', 'x', 'c']) out.push({ slot }); // (1.32) the class skills (the same in a form: checked once); (1.33) the third
   if (build.spec && !build.form) for (const [from, s] of Object.entries(SPECS)) if (s.cls !== build.cls && borrowedKit(build.cls, from, 'd')) out.push({ slot: 'd', from });
   return out;
 }

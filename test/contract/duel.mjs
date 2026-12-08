@@ -35,7 +35,7 @@ export function duel({ cls, spec, map, level, rarity = 2, parry = 0.5, seed = 1,
       }
       if (!evading) {
         if (p.targetId !== boss.id) w.command({ type: 'attack', id: boss.id });
-        for (const k of ['r', 'q', 'w', 'e', 'c', 'z']) if (p.cd[k] <= 0 && w.kit[k] && !w.kit[k].passive && w.abilityUnlocked(k) && rnd() < 0.5) { w.command({ type: 'cast', slot: k, x: boss.x, z: boss.z }); break; }
+        for (const k of ['r', 'q', 'w', 'e', 'c', 'x', 'z']) if (p.cd[k] <= 0 && w.kit[k] && !w.kit[k].passive && w.abilityUnlocked(k) && rnd() < 0.5) { w.command({ type: 'cast', slot: k, x: boss.x, z: boss.z }); break; }
       }
       if (p.hp < p.stats.maxHp * 0.4 && p.potions > 0 && !(p.potionCd > 0)) { w.command({ type: 'potion' }); out.potions++; }
     }

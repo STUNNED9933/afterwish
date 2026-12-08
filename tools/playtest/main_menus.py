@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     # every window from the bar
     where[0] = 'town'
     ev("() => game.world.goMap('town', null)"); pg.wait_for_timeout(1500)
-    for k, nm in (('KeyT', 'Talents'), ('KeyJ', 'Journal'), ('KeyB', 'Ex Voto'), ('Tab', 'Gear'), ('Escape', 'Menu')):
+    for k, nm in (('KeyL', 'Talents'), ('KeyJ', 'Journal'), ('KeyB', 'Ex Voto'), ('Tab', 'Gear'), ('Escape', 'Menu')):
         pg.keyboard.press(k.replace('Key', '')); pg.wait_for_timeout(600)
         mode = ev('() => game.mode')
         if mode == 'play': finding('window', 'warn', f'{nm} ({k}) opened nothing', key=('win', nm))

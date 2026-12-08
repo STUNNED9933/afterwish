@@ -1,6 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
+import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed } from './ui/skillkeys.js'; // (1.33)
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG, shownLevel } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
@@ -170,6 +171,17 @@ function start(hot = {}) {
   const tooltip = new Tooltip();
 
   const settings = Object.assign(loadSettings(), hot.settings || {});
+  // (1.33) which key casts which skill (src/ui/skillkeys.js): the player's own, kept with the other settings
+  let skillKeyMap = keyToSlot(skillKeys(settings.skillKeys));
+  let drawSkillKeys = () => {};
+  setCurrentKeys(skillKeys(settings.skillKeys));
+  const applySkillKeys = () => {
+    const keys = skillKeys(settings.skillKeys);
+    skillKeyMap = keyToSlot(keys);
+    setCurrentKeys(keys);
+    if (typeof hud !== 'undefined' && hud && hud.refreshKeys) hud.refreshKeys();
+    drawSkillKeys();
+  };
   settings.parryPreset = CONFIG.DEFAULT_PARRY_PRESET; // (0.61) Standard for everyone
   sfx.setVolume(settings.volume);
   sfx.setMuted(settings.muted);
@@ -980,7 +992,7 @@ function start(hot = {}) {
       row.className = 'augpri-row' + (a.tier === 2 ? ' strong' : '') + (a.spec ? ' spec' : '');
       row.draggable = true;
       row.dataset.id = id;
-      row.innerHTML = `<span class="augpri-n">${i + 1}</span><span class="augpri-what"><b>${esc(a.name)}</b>${a.spec ? `<small>${esc(SPECS[a.spec] ? SPECS[a.spec].name : a.spec)}</small>` : ''}<em>${esc(a.desc)}</em></span><span class="augpri-move"><button type="button" data-up="${id}" aria-label="Higher">▲</button><button type="button" data-down="${id}" aria-label="Lower">▼</button></span>`;
+      row.innerHTML = keyed(`<span class="augpri-n">${i + 1}</span><span class="augpri-what"><b>${esc(a.name)}</b>${a.spec ? `<small>${esc(SPECS[a.spec] ? SPECS[a.spec].name : a.spec)}</small>` : ''}<em>${esc(a.desc)}</em></span><span class="augpri-move"><button type="button" data-up="${id}" aria-label="Higher">▲</button><button type="button" data-down="${id}" aria-label="Lower">▼</button></span>`);
       box.appendChild(row);
     });
   }
@@ -1006,7 +1018,7 @@ function start(hot = {}) {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'aug-card' + (a.tier === 2 ? ' strong' : '');
-      card.innerHTML = `<span class="aug-key"><kbd>${i + 1}</kbd></span>${svg(world.kit[a.slot]?.icon || a.slot)}<span class="aug-slot">${world.kit[a.slot]?.name || SLOT_LABEL[a.slot]}${a.tier === 2 ? ' · rare' : ''}</span><span class="aug-name">${a.name}</span><span class="aug-desc">${a.desc}</span>`;
+      card.innerHTML = keyed(`<span class="aug-key"><kbd>${i + 1}</kbd></span>${svg(world.kit[a.slot]?.icon || a.slot)}<span class="aug-slot">${world.kit[a.slot]?.name || SLOT_LABEL[a.slot]}${a.tier === 2 ? ' · rare' : ''}</span><span class="aug-name">${a.name}</span><span class="aug-desc">${a.desc}</span>`);
       card.addEventListener('click', () => applyNow({ type: 'augment', id }));
       root.appendChild(card);
     });
@@ -4047,7 +4059,7 @@ function start(hot = {}) {
         const card = document.createElement('div');
         card.className = 'spec-card';
         const trait = sp.perk ? `<p class="spec-trait"><b>Trait · ${sp.perk.name}</b> (from the start): ${sp.perk.desc}</p>` : '';
-        card.innerHTML = `<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false"></div><h3>${sp.name}</h3><p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`; // (1.32) and its portrait
+        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false"></div><h3>${sp.name}</h3><p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`); // (1.32) and its portrait
         // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
         // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
         const armed = specArmed === id;
@@ -4074,7 +4086,7 @@ function start(hot = {}) {
     if (sp.perk) {
       const tr = document.createElement('div');
       tr.className = 'spec-trait';
-      tr.innerHTML = `<b>Trait · ${sp.perk.name}</b> ${sp.perk.desc}`;
+      tr.innerHTML = keyed(`<b>Trait · ${sp.perk.name}</b> ${sp.perk.desc}`);
       body.appendChild(tr);
     }
     for (const [row, title] of [['minor', 'Foundations'], ['major', `Techniques · opens after ${ROW_NEED.major} points`], ['capstone', `Mastery · opens after ${ROW_NEED.capstone} points`]]) {
@@ -4087,7 +4099,7 @@ function start(hot = {}) {
         const r = p.talents[t.id] || 0;
         const el = document.createElement('div');
         el.className = 'tal' + (r >= t.max ? ' full' : '');
-        el.innerHTML = `<b>${t.name}<small>${r}/${t.max}</small></b>` + (r > 0 ? `<span>${t.desc(r)}</span>` : '') + (r < t.max ? `<span class="next">${r > 0 ? 'Next: ' : ''}${t.desc(r + 1)}</span>` : '');
+        el.innerHTML = keyed(`<b>${t.name}<small>${r}/${t.max}</small></b>` + (r > 0 ? `<span>${t.desc(r)}</span>` : '') + (r < t.max ? `<span class="next">${r > 0 ? 'Next: ' : ''}${t.desc(r + 1)}</span>` : ''));
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'ghost';
@@ -5709,6 +5721,7 @@ function start(hot = {}) {
       shoulderTipT = setTimeout(() => tip.classList.remove('show'), 2200);
     },
     nextWaveKey: () => nextWaveKey(), // (0.62) the Ring's next-wave key, chosen in the menu
+    skillKeys: () => skillKeyMap, // (1.33) key -> skill slot, by the player's own keys
     /** Keys that belong to an open menu. Returns true if the key was used. */
     menuKey(key) {
       if (key === 'h' && mode === 'play' && world.ring && !$('ring-bank').classList.contains('hidden')) return ringLeave() || true; // (0.59)
@@ -6223,6 +6236,48 @@ function start(hot = {}) {
     });
   }
   refreshAm();
+  // (1.33) the skills' keys: click a skill, press the key it should be on (two skills on one key trade places)
+  {
+    const root = $('skill-keys'), msg = $('skill-keys-msg');
+    const NAMES = { q: 'Quick 1', z: 'Quick 2', e: 'Quick 3', x: 'Quick 4', w: 'Strong 1', c: 'Strong 2', d: 'Strong 3', f: 'Strong 4', r: 'Ultimate' };
+    let arming = null;
+    const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
+    const idle = 'Click a skill, then press the key you want it on. A key another skill is on trades places with it. Over the shoulder the keys are their own.';
+    const draw = () => {
+      const keys = skillKeys(settings.skillKeys);
+      const kit = (world && world.kit) || {};
+      root.innerHTML = SKILL_SLOTS.map((sl) => `<button type="button" data-slot="${sl}" class="${arming === sl ? 'arming' : ''}"><kbd>${arming === sl ? '…' : esc(keyName(keys[sl]) || '–')}</kbd><span>${esc(kit[sl] && kit[sl].name ? kit[sl].name : NAMES[sl])}</span></button>`).join('') + '<button type="button" data-reset="1" class="ghost">Back to the usual keys</button>';
+      for (const lab of document.querySelectorAll('#indicators label')) { const sel = lab.querySelector('select'), k = lab.querySelector('kbd'); if (sel && k) k.textContent = keyName(keys[sel.dataset.slot]); }
+    };
+    const stopArming = () => { arming = null; removeEventListener('keydown', onKey, true); draw(); };
+    const onKey = (e) => {
+      if (!arming) return;
+      e.preventDefault(); e.stopPropagation();
+      const key = (e.key || '').toLowerCase();
+      if (['shift', 'control', 'alt', 'meta'].includes(key)) return;
+      if (key === 'escape') { say(idle); return stopArming(); }
+      const r = rebind(skillKeys(settings.skillKeys), arming, key);
+      if (!r.ok) return say(r.why, true);
+      settings.skillKeys = r.keys;
+      storeSettings(settings);
+      applySkillKeys();
+      say(r.swapped ? `Done. The skill that was on ${keyName(key)} took the other key.` : `Done: on ${keyName(key)} now.`);
+      stopArming();
+    };
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.reset) { delete settings.skillKeys; storeSettings(settings); applySkillKeys(); say('Back to the usual keys.'); return stopArming(); }
+      if (arming) removeEventListener('keydown', onKey, true);
+      arming = b.dataset.slot;
+      addEventListener('keydown', onKey, true);
+      say('Press a key (Esc to leave it as it is).');
+      draw();
+    });
+    say(idle);
+    drawSkillKeys = draw;
+    draw();
+  }
   // (0.62) the Ring's next-wave key, and starting the next wave by itself
   const nwk = $('next-wave-key');
   nwk.value = nextWaveKey() || 'enter';
@@ -6517,7 +6572,7 @@ function start(hot = {}) {
         break;
       case 'augmentTaken':
         sfx.augment();
-        hud.banner(AUGMENTS[ev.id].name, AUGMENTS[ev.id].desc);
+        hud.banner(AUGMENTS[ev.id].name, keyed(AUGMENTS[ev.id].desc));
         if (mode === 'augment') setMode('play');
         break;
       case 'windup':
@@ -6887,8 +6942,8 @@ function start(hot = {}) {
         if (!(net && net.server)) startExplore(true); // (0.55.2) on the server, the server wakes the new life in Haven
         sfx.levelUp();
         if (ev.ng) hud.banner(`You took her place · New Game+ ${ev.ng}`, `The wish begins again, stronger. At the top of the mountain, the Unmade wears your face. +${ev.marks} Starmarks.`);
-        else hud.banner(`Reborn · ${ev.n}`, `+${ev.marks} Starmarks${ev.essence ? `, +${ev.essence} Echo Essence` : ''}${ev.ember ? `, +${ev.ember} Ember` : ''}${ev.heirloom ? `. ${ev.heirloom} came with you` : ''}. Spend Starmarks in Talents (T), Essence on the gear screen.`);
-        hintOnce('reborn', `You are reborn. ${ev.marks} Starmarks are yours to spend on perks in Talents (T)${ev.glow ? ', and a new weapon glow is on the gear screen' : ''}.`, 12);
+        else hud.banner(`Reborn · ${ev.n}`, `+${ev.marks} Starmarks${ev.essence ? `, +${ev.essence} Echo Essence` : ''}${ev.ember ? `, +${ev.ember} Ember` : ''}${ev.heirloom ? `. ${ev.heirloom} came with you` : ''}. Spend Starmarks in Talents (L), Essence on the gear screen.`);
+        hintOnce('reborn', `You are reborn. ${ev.marks} Starmarks are yours to spend on perks in Talents (L)${ev.glow ? ', and a new weapon glow is on the gear screen' : ''}.`, 12);
         break;
       }
       case 'perkBought':
@@ -6930,13 +6985,13 @@ function start(hot = {}) {
         hud.float(renderer, ev.x, 3.4, ev.z, `Level ${ev.level}`, 'word perfect');
         hud.banner(`Level ${ev.level}`, ev.beyond === CONFIG.BEYOND.max ? 'As far past what you were as anyone has gone' : 'Beyond: a Beyond point for a skill rank past 20, and more power');
         sfx.levelUp();
-        hintOnce('beyond', 'Beyond: in Lacuna, EXP now fills levels past 100. Each gives a Beyond point: hold Shift or Alt and press Q W E R to rank a skill past 20.', 10);
+        hintOnce('beyond', keyed('Beyond: in Lacuna, EXP now fills levels past 100. Each gives a Beyond point: hold Shift or Alt and press Q W E R to rank a skill past 20.'), 10);
         break;
       case 'wishUp':
         hud.float(renderer, ev.x, 3.2, ev.z, `Wishborne ${ev.wish}${ev.n > 1 ? ` (+${ev.n})` : ''}`, 'word perfect');
         sfx.levelUp();
         talentBadge();
-        hintOnce('wish', 'Past level 100, EXP fills Wishborne levels. Each one is a Wish point: spend them in Talents (T).', 8);
+        hintOnce('wish', 'Past level 100, EXP fills Wishborne levels. Each one is a Wish point: spend them in Talents (L).', 8);
         break;
       case 'wishCapped':
         // (1.24)
@@ -7463,7 +7518,7 @@ function start(hot = {}) {
         if (ev.last) sfx.impact(); else { sfx.swing(); sfx.hit(true); }
         break;
       case 'whiteoutFull':
-        if (!ev.ally) { sfx.ping && sfx.ping(); hintOnce('whiteout', 'Whiteout is full: press R to end the Frostblade in ten cuts.', 6); }
+        if (!ev.ally) { sfx.ping && sfx.ping(); hintOnce('whiteout', keyed('Whiteout is full: press R to end the Frostblade in ten cuts.'), 6); }
         break;
       case 'whiteoutEmpty':
         if (!ev.ally) { sfx.denied(); hud.float(renderer, ev.x, 3.0, ev.z, `Whiteout ${ev.meter}%`, 'word warn'); }
@@ -8179,14 +8234,14 @@ function start(hot = {}) {
         hud.feedText(`Bram owes you an Iron Cache (${ev.have} waiting at his forge)`); // (1.28)
         break;
       case 'levelUp': {
-        const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${world.kit[k].key}`);
+        const unlocked = ev.unlocked.map((k) => `${world.kit[k].name} unlocked · press ${slotKey(k) || world.kit[k].key}`); // (1.33) the key it is on now
         const shards = p.skillShards || 0; // (1.28) a shard a level; five make a skill point
-        hud.banner(`Level ${ev.level}`, unlocked[0] || (shards === 0 ? 'A skill point: rank a skill up (Shift + Q, W, E or R)' : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`));
+        hud.banner(`Level ${ev.level}`, unlocked[0] || (shards === 0 ? `A skill point: rank a skill up (Shift + ${['q', 'w', 'e', 'r'].map((k) => slotKey(k)).join(', ')})` : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`));
         sfx.levelUp();
         if (world.mode === 'explore') persist();
-        if (p.skillPoints > 0) hintOnce('rank', 'You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.', 8);
-        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) hud.hint('You can choose a subclass now. Elder Wren has something to tell you about it (or press T).', 10);
-        else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press T');
+        if (p.skillPoints > 0) hintOnce('rank', keyed('You have a skill point. Hold Shift and press Q, W, E or R to rank that ability up. Each rank is a big step: a skill has five.'), 8);
+        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) hud.hint('You can choose a subclass now. Elder Wren has something to tell you about it (or press L).', 10);
+        else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press L');
         talentBadge();
         break;
       }

@@ -3,9 +3,12 @@
 // the server instead of only to the local World.
 import { canAim, canPreview } from './ui/aim.js';
 
+import { DEFAULT_SKILL_KEYS, keyToSlot } from './ui/skillkeys.js'; // (1.33) which key casts which skill
+import { CLASS_SLOTS } from './sim/classskills.js';
+import { BORROW_SLOTS } from './sim/borrowed.js';
+
+const DEFAULT_KEYMAP = keyToSlot(DEFAULT_SKILL_KEYS);
 /** (0.70) Is there a borrowed skill to cast on D or F? (A passive has nothing to press.) */
-/** (1.32) The class skills' keys (2 and 3, in both ways of playing), and the slots they cast. */
-const CLASS_KEYS = { 2: 'z', 3: 'c' };
 /** (1.32) Is there a class skill in this slot to press (from level 10 and 30; none in the Seraph)? */
 function classSkillActive(world, key) {
   const def = world && world.kit && world.kit[key];
@@ -141,7 +144,7 @@ export class Input {
       if (this.rankHold && (e.code === this.rankHold.code || (!e.ctrlKey && !e.altKey && !e.shiftKey))) this.rankHold = null;
       if (e.key === ' ' && this.isPlaying()) e.preventDefault();
       if (this.held && (e.key || '').toLowerCase() === (this.held.key || this.held.slot)) this.release(true);
-      if (this.holdCast && kk === this.holdCast.slot) this.letGoHold();
+      if (this.holdCast && kk === (this.holdCast.key || this.holdCast.slot)) this.letGoHold();
     });
     window.addEventListener('blur', () => {
       this.keys.clear();
@@ -187,6 +190,18 @@ export class Input {
     else if (!(w.player && w.player.possess && w.player.possess.walk)) this.unlock();
   }
   /** (0.85) Over the shoulder (incarnate in your keep's night)? */
+  /**
+   * (1.33) The skill this key casts in the click-to-move way of playing, if it has one to cast now (a class skill not
+   * yet unlocked and a borrowed slot with nothing in it leave the key to whatever else uses it).
+   */
+  skillSlot(world, key) {
+    const map = (this.actions.skillKeys && this.actions.skillKeys()) || DEFAULT_KEYMAP;
+    const slot = map[key];
+    if (!slot) return null;
+    if (CLASS_SLOTS.includes(slot)) return classSkillActive(world, slot) ? slot : null;
+    if (BORROW_SLOTS.includes(slot)) return borrowedActive(world, slot) ? slot : null;
+    return slot;
+  }
   shoulderOn() {
     return !!(this.renderer.shoulder && this.renderer.shoulder.on);
   }
@@ -405,10 +420,12 @@ export class Input {
       this.actions.emoteWheel(); // (1.9) emotes and stickers; (1.27.1) on Shift+X, so X is free to push on in the Echo Ring
       return;
     }
-    if (!typing && !e.repeat && (key === 'j' || key === 't' || key === 'g' || key === 'b')) {
+    // (1.33) Talents on L: T is the ultimate's key by default (T still opens them for whoever moves the skill off it)
+    const skillHere = !typing && this.isPlaying() && !this.shoulderOn() && !!this.skillSlot(this.getWorld(), key);
+    if (!typing && !e.repeat && !skillHere && (key === 'j' || key === 't' || key === 'l' || key === 'g' || key === 'b')) {
       if (key === 'j') this.actions.toggleJournal();
       else if (key === 'b') this.actions.toggleCasebook();
-      else if (key === 't') this.actions.toggleTalents();
+      else if (key === 't' || key === 'l') this.actions.toggleTalents();
       else this.actions.interact();
       return;
     }
@@ -424,7 +441,10 @@ export class Input {
     // Ctrl, Shift or Alt + ability key spends a skill point, as in League. (0.62) Alt for Firefox, where
     // Ctrl+Q and the like are the browser's own; read by the key's place (e.code), so Alt on a Mac, which
     // types a symbol instead of a letter, works as well.
-    const rankSlot = { KeyQ: 'q', KeyW: 'w', KeyE: 'e', KeyR: 'r' }[e.code] || (['q', 'w', 'e', 'r'].includes(key) ? key : null);
+    // (1.33) the skill on the key pressed, wherever the menu put it (only the kit's four take points)
+    const rankKey = /^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3).toLowerCase() : key;
+    const rankOn = this.shoulderOn() ? { q: 'q', w: 'w', e: 'e', r: 'r' }[rankKey] : ((this.actions.skillKeys && this.actions.skillKeys()) || DEFAULT_KEYMAP)[rankKey];
+    const rankSlot = ['q', 'w', 'e', 'r'].includes(rankOn) ? rankOn : null;
     if (rankSlot && !e.metaKey && !e.ctrlKey && (e.altKey || e.shiftKey)) { // (0.96: not Ctrl, which walks)
       e.preventDefault();
       if (!e.repeat) {
@@ -438,11 +458,12 @@ export class Input {
     const world = this.getWorld();
     if (this.shoulderOn() && this.shoulderKey(e, key, world)) return;
 
+    const sk = this.skillSlot(world, key);
     if (key === ' ') {
       e.preventDefault();
       if (!e.repeat) world.command({ type: 'parry' });
-    } else if (key === 'q' || key === 'w' || key === 'e' || key === 'r' || ((key === 'd' || key === 'f') && borrowedActive(world, key)) || ((key === '2' || key === '3') && classSkillActive(world, CLASS_KEYS[key]))) {
-      const sk = CLASS_KEYS[key] || key; // (1.32) 2 and 3 are the class skills (their slots are named z and c)
+    } else if (sk) {
+      // (1.33) the key's skill, by the player's own keys (src/ui/skillkeys.js)
       // (0.70) D and F are the borrowed skills (passives have nothing to press)
       e.preventDefault();
       if (e.repeat) return;
@@ -453,7 +474,7 @@ export class Input {
         // (1.14) a held skill (Dragonfire, Line of Fire): it starts now, follows the mouse, and stops when the key comes up
         const g0 = this.ground() || { x: world.player.x, z: world.player.z };
         world.command({ type: 'cast', slot: sk, x: g0.x, z: g0.z, hold: true });
-        this.holdCast = { slot: sk, next: 0 };
+        this.holdCast = { slot: sk, key, next: 0 };
         return;
       }
       if (canAim(world, sk) && (!this.actions.heldAim || this.actions.heldAim())) {
@@ -468,15 +489,15 @@ export class Input {
       world.command({ type: 'cast', slot: sk, x: g.x, z: g.z });
       // (0.85) R in your keep's night begins the channel: catch the mouse now (a key press allows it), so
       // the view can turn as soon as you land
-      if (key === 'r' && world.tide && world.tide.state === 'on' && !(world.tide.inc > 0) && world.keepOwns && world.keepOwns()) this.lock();
+      if (sk === 'r' && world.tide && world.tide.state === 'on' && !(world.tide.inc > 0) && world.keepOwns && world.keepOwns()) this.lock();
     } else if (key === 'v') {
       if (!e.repeat || (world.surgeOn && world.surgeOn())) world.command({ type: 'limit' }); // (1.8) Dimension Step, with a full gauge; (1.9.47) in an event, hold it: the surge
     } else if (key === '1') {
       if (!e.repeat) world.command({ type: 'potion' });
     } else if (key === 'a') {
       if (!e.repeat) this.attackMove(); // as in League: A attack-moves to the cursor
-    } else if (key === 's') {
-      world.command({ type: 'stop' });
+    } else if (key === 's' || key === '`') {
+      world.command({ type: 'stop' }); // (1.33) on ` as well: S is a skill's key by default now
     } else if (key === 'enter' || (this.actions.nextWaveKey && key === this.actions.nextWaveKey())) {
       world.command({ type: 'nextWave' }); // (0.62) Enter, or the key chosen in the menu (X by default)
     }
@@ -534,9 +555,9 @@ export class Input {
       world.command({ type: 'cast', slot: 'e', x: p.x + ux * 8, z: p.z + uz * 8 });
       return true;
     }
-    const slot = { q: 'q', e: 'w', r: 'r', z: 'd', x: 'f', 2: 'z', 3: 'c' }[key]; // (1.32) the class skills on 2 and 3, as everywhere
+    const slot = { q: 'q', e: 'w', r: 'r', z: 'd', x: 'f', 2: 'z', 3: 'c', 4: 'x' }[key]; // (1.32) the class skills on 2 and 3; (1.33) the third on 4
     if (slot) {
-      if ((slot === 'z' || slot === 'c') && !classSkillActive(world, slot)) return false; // (2 and 3 are free for the menus that use them)
+      if (CLASS_SLOTS.includes(slot) && !classSkillActive(world, slot)) return false; // (2, 3 and 4 are free for the menus that use them)
       e.preventDefault();
       if (e.repeat) return true;
       if ((slot === 'd' || slot === 'f') && !borrowedActive(world, slot)) return true;

@@ -22,7 +22,8 @@ import { CONFIG } from '../config.js';
 import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
-import { CLASS_SLOTS } from '../sim/classskills.js'; // (1.32) the class skills on Z and C
+import { CLASS_SLOTS } from '../sim/classskills.js'; // (1.32) the class skills
+import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
 import { AUGMENTS } from '../sim/augments.js';
@@ -198,7 +199,7 @@ function goalWords(q) {
   }
   if (g.find) return g.find.length === 1 && NPCS[g.find[0]].findLabel ? `${NPCS[g.find[0]].findLabel.replace(/^Give her/, 'Give ' + NPCS[g.find[0]].name)} (${MAPS[NPCS[g.find[0]].where].name})` : `Find ${g.find.map((who) => NPCS[who].name).join(' and ')} (${[...new Set(g.find.map((who) => MAPS[NPCS[who].where].name))].join(', ')}) and walk them home`; // (1.7)
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;
-  if (g.spec) return "Choose your subclass: see your instructor by the well in Haven (or press T)"; // (1.31.2)
+  if (g.spec) return "Choose your subclass: see your instructor by the well in Haven (or press L)"; // (1.31.2)
   if (g.upgrade) return "Upgrade a piece of gear at Bram's anvil (in Haven)"; // (1.28)
   if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job ? q.job.charAt(0).toUpperCase() + q.job.slice(1) : 'your subclass'}`; // (1.24)
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
@@ -371,10 +372,11 @@ const ALIAS = {
   winters_edge: 'cleave', rime_slash: 'cleave', snow_waltz: 'whirl', riposte: 'counter', absolute_zero: 'heavy',
   // (1.32) the class skills, until their paintings come
   lunge: 'breakthrough', groundbreaker: 'skyfall', snap_shot: 'charged', scatter_shot: 'fan', flying_dagger: 'kunai', twin_fangs: 'cleave', spark_lance: 'icebolt', frost_ring: 'whirl',
+  rising_cut: 'cleave', pinning_shot: 'charged', whirl_of_blades: 'whirl', flame_fan: 'fan', // (1.33) the third class skill, until its painting comes
 };
 /** (1.14) Skills with a painted icon (assets/icons/<id>.webp, tools/art/icons.json), filled in as they are made. */
 // (1.15) the painted icons (tools/art/icons.json, Tripo images, assets/icons): a skill whose icon is here shows the painting
-export const PAINTED = new Set(['lunge', 'groundbreaker', 'snap_shot', 'scatter_shot', 'flying_dagger', 'twin_fangs', 'spark_lance', 'frost_ring', /* (1.32) the class skills */ 'absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'blood_pact', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'whiteout', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep', 'iai', 'iai_whirl', 'swift_step', 'way_sword', 'thousand_cuts', 'field_blades', 'heaven_splitter', 'call_spirit', 'spirit_song', 'leaf_wind', 'heart_grove', 'thorn_volley', 'spring_rain', 'root_stride', 'strangling_roots', 'ley_bolt', 'ley_circle', 'ley_step', 'cataclysm', 'ley_lance', 'ley_fracture', 'annihilation', 'flintlock', 'loaded_dice', 'grapple', 'ghost_tide', 'fan_hammer', 'broadside', 'all_cannons']); // (1.31.1) and the four new subclasses' (they were left off, so their skills showed a blank glyph)
+export const PAINTED = new Set(['rising_cut', 'pinning_shot', 'whirl_of_blades', 'flame_fan', /* (1.33) the third class skill */ 'lunge', 'groundbreaker', 'snap_shot', 'scatter_shot', 'flying_dagger', 'twin_fangs', 'spark_lance', 'frost_ring', /* (1.32) the class skills */ 'absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'blood_pact', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'whiteout', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep', 'iai', 'iai_whirl', 'swift_step', 'way_sword', 'thousand_cuts', 'field_blades', 'heaven_splitter', 'call_spirit', 'spirit_song', 'leaf_wind', 'heart_grove', 'thorn_volley', 'spring_rain', 'root_stride', 'strangling_roots', 'ley_bolt', 'ley_circle', 'ley_step', 'cataclysm', 'ley_lance', 'ley_fracture', 'annihilation', 'flintlock', 'loaded_dice', 'grapple', 'ghost_tide', 'fan_hammer', 'broadside', 'all_cannons']); // (1.31.1) and the four new subclasses' (they were left off, so their skills showed a blank glyph)
 export const svg = (name) => (PAINTED.has(name) ? `<img class="skill-art" src="icons/${name}.webp" alt="" aria-hidden="true" draggable="false">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS[ALIAS[name]] || ICONS.hero}</svg>`);
 /** (1.14) Put a skill's icon in a button (whatever icon it showed before). */
 export function setIcon(el, name) {
@@ -477,6 +479,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   if (a.rankOf) html += `<div class="tt-desc">Takes no skill points: it grows as you rank up ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()}.</div>`; // (1.32)
   else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
   else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
+  html = keyed(html); // (1.33) a skill named by its old letter reads as the key it is on now
   if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the calculation</div>`;
   return html;
 }
@@ -521,18 +524,33 @@ export class Hud {
     this.buildAbilityBar();
   }
 
+  /** (1.33) The keys changed (the menu): the key caps on the bar follow. */
+  refreshKeys() {
+    for (const s of Object.keys(DEFAULT_SKILL_KEYS)) {
+      const slot = this.slots && this.slots[s];
+      const kbd = slot && slot.el.querySelector('kbd');
+      if (kbd) kbd.textContent = slotKey(s);
+    }
+  }
+
   buildAbilityBar() {
     const root = $('abilities');
     this.slots = {};
-    const add = (key, cls, label, icon, tipHtml) => {
+    // (1.33) the skills in two rows, as the keys lie under the hand: the quick ones on Q W E R, the stronger ones on
+    // A S D F below them (set a little to the right, as on a keyboard), and the ultimate, big, beside them
+    const grid = document.createElement('div');
+    grid.id = 'skill-grid';
+    const add = (key, cls, label, icon, tipHtml, parent = root) => {
       const el = document.createElement('div');
       el.className = 'slot ' + cls;
-      el.dataset.slot = key; // (1.16.14) so the R can be found by name, not by place (the big one was landing on E)
-      const sh = { W: 'E', E: 'Shift', D: 'Z', F: 'X' }[label]; // (0.90) the keys over the shoulder: the W skill on E, the dash on Shift (Q, R, Space and 1 stay)
+      el.dataset.slot = key; // (1.16.14) so the big one can be found by name, not by place
+      // (0.90) the keys over the shoulder are their own (the W skill on E, the dash on Shift...): shown there instead
+      const sh = SHOULDER_KEYS[key];
+      if (DEFAULT_SKILL_KEYS[key]) label = keyName(currentKeys()[key] || '');
       el.innerHTML = `${svg(icon)}<div class="cd"></div><div class="num"></div><div class="lock"></div><kbd${sh ? ` data-sh="${sh}"` : ''}>${label}</kbd>`;
       el.addEventListener('mouseenter', () => this.tooltip.show(tipHtml, el)); // (0.52: a function, so Shift can rebuild it)
       el.addEventListener('mouseleave', () => this.tooltip.hide());
-      root.appendChild(el);
+      parent.appendChild(el);
       this.slots[key] = { el, cd: el.querySelector('.cd'), num: el.querySelector('.num'), lock: el.querySelector('.lock'), last: '' };
       return el;
     };
@@ -549,8 +567,9 @@ export class Hud {
         <div class="tt-desc">A perfect parry also slows every enemy for ${CONFIG.PERFECT_SLOW}s. Red attacks cannot be parried.</div>
         ${augs.length ? `<div class="tt-diff"><b>Augments</b>${augs.join('')}</div>` : ''}`;
     });
+    root.appendChild(grid);
     for (const s of ABILITY_SLOTS) {
-      const el = add(s, '', ABILITIES[s].key, s, () => (this.world ? abilityTooltip(this.world, s) : ''));
+      const el = add(s, '', ABILITIES[s].key, s, () => (this.world ? abilityTooltip(this.world, s) : ''), s === 'r' ? root : grid);
       const pips = document.createElement('div');
       pips.className = 'pips';
       const up = document.createElement('button');
@@ -566,8 +585,8 @@ export class Hud {
       this.slots[s].up = up;
       this.slots[s].rank = -1;
     }
-    for (const s of CLASS_SLOTS) add(s, 'class-skill', { z: '2', c: '3' }[s], s === 'z' ? 'breakthrough' : 'skyfall', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : '')); // (1.32) the class skills, on 2 and 3
-    for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : '')); // (0.70)
+    for (const s of CLASS_SLOTS) add(s, 'class-skill', '', s === 'c' ? 'skyfall' : 'breakthrough', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : ''), grid); // (1.32) the class skills
+    for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : ''), grid); // (0.70)
     window.addEventListener('resize', () => this.sizeLimitBar());
     // (1.8) Dimension Step, the limit break: a gauge that fills by fighting
     const limitTip = () => {
@@ -714,7 +733,7 @@ export class Hud {
         b.addEventListener('mouseenter', () => {
           const f = this.lastWorld && this.lastWorld.player.form && FORMS[this.lastWorld.player.form.id];
           if (!f) return;
-          const rows = Object.values(f.kit).map((d) => `<div class="plus"><b>${d.key} · ${d.name}</b>: ${d.desc}</div>`).join('');
+          const rows = Object.entries(f.kit).map(([k, d]) => `<div class="plus"><b>${slotKey(k) || d.key} · ${d.name}</b>: ${keyed(d.desc)}</div>`).join('');
           this.tooltip.show(`<div class="tt-name">${f.name}</div><div>${f.blurb || ''}</div>${rows}`, b);
         });
         b.addEventListener('mouseleave', () => this.tooltip.hide());
@@ -804,7 +823,7 @@ export class Hud {
       canRank = canRank || show;
     }
     const pts = p.skillPoints > 0 && Object.keys(p.ranks).some((k) => p.ranks[k] < CONFIG.MAX_RANK) ? `${p.skillPoints} skill point${p.skillPoints === 1 ? '' : 's'}` : `${p.beyondPts} Beyond point${p.beyondPts === 1 ? '' : 's'}`; // (1.8)
-    const note = canRank ? `${pts} · Shift or Alt + Q W E R` : '';
+    const note = canRank ? `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}` : '';
     if (note !== this.lastNote) {
       this.lastNote = note;
       $('sp-note').textContent = note;
@@ -2268,7 +2287,7 @@ export class Tooltip {
     this.last = [content, anchor, rarityColor, immortal];
     const html = typeof content === 'function' ? content() : content;
     if (!html) return;
-    this.el.innerHTML = html;
+    this.el.innerHTML = keyed(html); // (1.33) a skill named by its old letter reads as the key it is on now
     this.el.style.setProperty('--rarity', rarityColor || '');
     this.el.classList.toggle('immortal', immortal === true);
     this.el.classList.toggle('eternal', immortal === 'eternal'); // (0.71)

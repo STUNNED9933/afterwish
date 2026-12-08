@@ -147,7 +147,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
       if (o.dead || o.state !== 'windup' || !o.cue) continue;
       if (d2(o, p) < 9 && p.parryT <= 0 && rnd() < skill * 0.5) { w.command({ type: 'parry' }); R.fights.parries++; break; }
     }
-    for (const k of ['r', 'q', 'w', 'e', 'c', 'z']) { // (1.32) and the class skills
+    for (const k of ['r', 'q', 'w', 'e', 'c', 'x', 'z']) { // (1.32) and the class skills; (1.33) the third
       if (p.cd[k] <= 0 && w.kit[k] && !w.kit[k].passive && w.abilityUnlocked(k) && rnd() < 0.25 + skill * 0.5) {
         w.command({ type: 'cast', slot: k, x: e.x, z: e.z });
         break;

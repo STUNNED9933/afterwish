@@ -219,7 +219,7 @@ window.awPickArt();
     <div id="purse">Gold <b id="hud-gold">0</b> · Shards <b id="hud-tickets">0</b> · <span id="hud-streak" class="hidden" title="Tier bosses beaten in a row without being knocked out: more loot on tier II and up. Being knocked out ends it.">Streak <b id="hud-streak-n">0</b> · </span><span title="Combat Power: how strong your hero is, from level, gear, talents and subclass. It balances how hard you hit (Might) with how much you can take (Resolve).">Power <b id="hud-cp">0</b></span><span id="cp-pop" class="hidden"></span></div>
     <!-- (1.13.8) two tidy rows: what you carry and grow, then saying things, help and the menu -->
     <button type="button" id="btn-gear" class="hud-btn" title="Your Inventory: Gear, Eternal, the Loom and Cosmetics">Inventory <kbd>Tab</kbd><span id="gear-badge" class="badge hidden"></span></button>
-    <button type="button" id="btn-talents" class="hud-btn">Talents <kbd>T</kbd><span id="talent-badge" class="badge hidden"></span></button>
+    <button type="button" id="btn-talents" class="hud-btn">Talents <kbd>L</kbd><span id="talent-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-journal" class="hud-btn">Journal <kbd>J</kbd></button>
     <button type="button" id="btn-casebook" class="hud-btn" title="Ex Voto: the bestiary. Everything the wish made, and how to give it rest">Ex Voto <kbd>B</kbd><span id="casebook-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-emotes" class="hud-btn" title="Emotes and stickers (Shift+X)">Emotes <kbd>⇧X</kbd></button>
@@ -493,13 +493,13 @@ window.awPickArt();
     <h2>Controls</h2>
     <dl class="controls">
       <dt><kbd>Right-click</kbd></dt><dd>Move. Right-click an enemy to attack it.</dd>
-      <dt><kbd>A</kbd> or <kbd>Shift</kbd> + <kbd>Click</kbd></dt><dd>Attack-move: attack the nearest enemy (to you or your cursor: set it in the pause menu), or walk there and attack the first one you meet.</dd>
+      <dt><kbd>Shift</kbd> + <kbd>Click</kbd></dt><dd>Attack-move: attack the nearest enemy (to you or your cursor: set it in the pause menu), or walk there and attack the first one you meet.</dd>
       <dt><kbd>Space</kbd></dt><dd>Parry. Press it when an enemy flashes white.</dd>
-      <dt><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd></dt><dd>Abilities, aimed at your cursor.</dd>
-      <dt><kbd>Alt</kbd>, <kbd>Ctrl</kbd> or <kbd>Shift</kbd> + <kbd>Q</kbd></dt><dd>Spend a skill point to rank that ability up.</dd>
+      <dt><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd></dt><dd>Your quick skills, aimed at your cursor: the ones you press all the time. They unlock as you level (the last at 15).</dd>
+      <dt><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd></dt><dd>Your stronger skills, with longer cooldowns. <kbd>D</kbd> and <kbd>F</kbd> are borrowed skills, once another class has beaten the Quiet (choose them in Talents).</dd>
+      <dt><kbd>T</kbd></dt><dd>Your ultimate. Every skill's key can be changed in the pause menu.</dd>
+      <dt><kbd>Alt</kbd> or <kbd>Shift</kbd> + a skill's key</dt><dd>Spend a skill point to rank that skill up.</dd>
       <dt><kbd>1</kbd></dt><dd>Drink a health potion.</dd>
-      <dt><kbd>2</kbd> <kbd>3</kbd></dt><dd>Class skills: a quick one from level 10, a bigger one from level 30.</dd>
-      <dt><kbd>D</kbd> <kbd>F</kbd></dt><dd>Borrowed skills, once another class has beaten the Quiet (choose them in Talents).</dd>
       <dt><kbd>O</kbd></dt><dd>On a server world: everyone online. Inspect their gear, invite them to a party, or go to them. <kbd>Enter</kbd> chats.</dd>
       <dt><kbd>Esc</kbd></dt><dd>Closes the pop-up on top (players, someone's gear, augment priority, a check); with none open, pauses: settings, save and quit.</dd>
       <dt><kbd>Tab</kbd></dt><dd>Gear and stats.</dd>
@@ -609,12 +609,17 @@ window.awPickArt();
       <span class="setting-desc">Off: you only attack what you click or attack-move onto, and stop when it falls. For enemies that punish every hit.</span>
     </div>
     <div class="setting">
-      <div class="setting-label">Attack-move (<kbd>A</kbd>, or <kbd>Shift</kbd> + click) goes for the enemy</div>
+      <div class="setting-label">Attack-move (<kbd>Shift</kbd> + click) goes for the enemy</div>
       <div id="am-near" class="segmented" role="group" aria-label="Attack-move target">
         <button type="button" data-key="hero">Nearest to me</button>
         <button type="button" data-key="cursor">Nearest to my cursor</button>
       </div>
       <p class="setting-desc">If none is in reach, you walk to the spot and attack the first enemy you meet on the way.</p>
+    </div>
+    <div class="setting">
+      <span class="setting-label">Skill keys</span>
+      <div id="skill-keys" class="key-grid"></div>
+      <span class="setting-desc" id="skill-keys-msg"></span>
     </div>
     <div class="setting">
       <span class="setting-label">Skill indicators</span>
@@ -820,7 +825,7 @@ window.awPickArt();
 
 <section id="talents" class="screen hidden">
   <div class="menu-card wide-card">
-    <div class="card-head"><h2 id="talents-title">Talents</h2><button type="button" id="btn-talents-close" class="ghost">Close <kbd>T</kbd></button></div>
+    <div class="card-head"><h2 id="talents-title">Talents</h2><button type="button" id="btn-talents-close" class="ghost">Close <kbd>L</kbd></button></div>
     <p id="talents-sub" class="setting-desc"></p>
     <div id="wish-panel" class="hidden"></div>
     <div id="rebirth-panel" class="hidden"></div>

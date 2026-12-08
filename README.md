@@ -160,6 +160,40 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skills under your fingers (1.33)
+
+Ko Ko, 8 December 2026: "the skills are not right, just 2 smaller skills with inconvenient key binds. Lower cooldown
+skills should be on the resting buttons for the fingers (q w e r), higher cd skills can be played around the resting
+keys, move the shortcuts like emote and talents if they are in the way of the skills, I plan to have many skills
+(think maplestory)." He chose this layout from two drawn for him:
+
+```
+[Q][W][E][R]   quick skills (back within 6 seconds)          [T] the ultimate
+[A][S][D][F]   stronger skills (8 to 20 seconds)
+[Z][X][C]      kept for the skills to come      [V] Dimension Step   [1] potion   [Space] parry
+```
+
+- **The keys.** Q is the kit's first skill as before; W is the quick class skill (Lunge, Snap Shot, Flying Dagger,
+  Spark Lance); E is the dash as before; R is a new quick skill (below). A and S are the two stronger ones (what was
+  on W, and the big class skill); D and F are the borrowed skills as before; T is the ultimate (what was on R). The
+  bar shows them in two rows, as the keys lie.
+- **A fourth quick skill for every class, from level 15:** the Warrior's Rising Cut, the Archer's Pinning Shot, the
+  Rogue's Whirl of Blades, the Mage's Flame Fan (5 to 5.5 seconds; each grows with the dash's rank). So there is a
+  skill to earn at levels 1, 2, 3, 6, 10, 15, 20 (the subclass) and 30. *(Sideways before upward: a skill before more
+  power.)*
+- **Every skill's key can be changed** in the pause menu (Skill keys): click a skill, press a key. A key another
+  skill is on trades places with it; keys the game needs (Space, Esc, Tab, 1, V and the windows' keys) are refused
+  with a reason. *(So a default that does not suit a hand costs one click.)*
+- **What moved out of the way:** attack-move is Shift + click only (A is a skill); stop is on the ` key (S is a
+  skill); Talents open on L (T is the ultimate). A key freed in the menu does its old job again.
+- **Text follows the keys.** Skill, talent and augment text written as "Press W again" or "Your R" names the key the
+  skill is on now. Ranking up is Shift or Alt with the skill's own key, and its + button sits on the skill's corner.
+- Over the shoulder (W A S D walks there) the keys are as they were, with the new skill on 4.
+- Checked by `test/skillkeys.test.mjs` (the layout, the cooldown bands of what sits on each row, the new skills, the
+  menu's rebinding, the text) and in a browser (every key casts its skill; the menu trades and refuses).
+- *Still to come, by Ko Ko's direction:* a skill book for each subclass (about sixteen skills and passives to unlock),
+  with the borrowed skills turning into passives and toggles. This step is the keys and the bar they will sit on.
+
 ### Trails you can see, shorter ways home, more to do on the road (1.32.1)
 
 - **The quest trail shows on pale ground.** Each light of the dotted trail is a little bigger and brighter and sits on

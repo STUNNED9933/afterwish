@@ -1,4 +1,5 @@
 import { holdToRank } from '../input.js'; // (0.91.1)
+import { slotKey } from './skillkeys.js'; // (1.33)
 // The camp at the Echo Ring: where you spend what the echoes left behind.
 //   The Ring     pick a checkpoint and wake it (one starglass shard)
 //   Blacksmith   upgrade equipped gear with scrap and gold
@@ -227,7 +228,7 @@ export class Town {
       text.className = 'town-row-text';
       const pips = rankPips(rank); // (1.8) and the Beyond ranks
       const bCap = CONFIG.MAX_RANK + CONFIG.BEYOND.ranks, beyondRow = 'qwer'.includes(s) && rank >= CONFIG.MAX_RANK;
-      text.innerHTML = `<div class="eq-name">${a.name} <kbd>${a.key}</kbd></div><div class="pips static">${pips}</div>`;
+      text.innerHTML = `<div class="eq-name">${a.name} <kbd>${slotKey(s) || a.key}</kbd></div><div class="pips static">${pips}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ghost';

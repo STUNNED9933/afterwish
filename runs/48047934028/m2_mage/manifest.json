@@ -1,0 +1,94 @@
+{
+  "id": "m2_mage",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-08T11:19:34.572Z",
+  "creditsBefore": 1300,
+  "steps": {
+    "views": {
+      "task": "21036bed-5cd2-482e-a074-2b62a54e2b17",
+      "result": {
+        "task_id": "21036bed-5cd2-482e-a074-2b62a54e2b17",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/m2_mage/0-views/tripo-out/tools-models-concepts-tpose-mage-21036bed",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/m2_mage/0-views/tripo-out/tools-models-concepts-tpose-mage-21036bed/preview.png"
+      }
+    },
+    "model": {
+      "task": "a426a789-e939-4cd7-9290-e727a831125d",
+      "result": {
+        "task_id": "a426a789-e939-4cd7-9290-e727a831125d",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/m2_mage/1-model/tripo-out/21036bed-5cd2-482e-a074-2b62a54e-a426a789",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/m2_mage/1-model/tripo-out/21036bed-5cd2-482e-a074-2b62a54e-a426a789/model.glb",
+        "preview": "out/models/m2_mage/1-model/tripo-out/21036bed-5cd2-482e-a074-2b62a54e-a426a789/preview.png"
+      }
+    },
+    "check": {
+      "task": "3e589651-8501-473c-98f3-c50f755e6a82",
+      "result": {
+        "task_id": "3e589651-8501-473c-98f3-c50f755e6a82",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/m2_mage/2-check/tripo-out/rig-check-3-3e589651",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "37c14c7d-181a-4b4d-bd55-e2aaf88a175b",
+      "rigType": "biped",
+      "result": {
+        "task_id": "37c14c7d-181a-4b4d-bd55-e2aaf88a175b",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/m2_mage/3-rig/tripo-out/rig-3-37c14c7d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/m2_mage/3-rig/tripo-out/rig-3-37c14c7d/model.glb",
+        "preview": "out/models/m2_mage/3-rig/tripo-out/rig-3-37c14c7d/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1200,
+  "creditsUsed": 100,
+  "finished": "2026-12-08T11:21:44.383Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-tpose-mage-21036bed/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-mage-21036bed/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-mage-21036bed/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-mage-21036bed/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-mage-21036bed/preview.png",
+    "0-views/tripo-out/tools-models-concepts-tpose-mage-21036bed/task.json",
+    "1-model/tripo-out/21036bed-5cd2-482e-a074-2b62a54e-a426a789/model.glb",
+    "1-model/tripo-out/21036bed-5cd2-482e-a074-2b62a54e-a426a789/preview.png",
+    "1-model/tripo-out/21036bed-5cd2-482e-a074-2b62a54e-a426a789/rendered_image.webp",
+    "1-model/tripo-out/21036bed-5cd2-482e-a074-2b62a54e-a426a789/task.json",
+    "2-check/tripo-out/rig-check-3-3e589651/task.json",
+    "3-rig/tripo-out/rig-3-37c14c7d/model.glb",
+    "3-rig/tripo-out/rig-3-37c14c7d/preview.png",
+    "3-rig/tripo-out/rig-3-37c14c7d/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-37c14c7d/task.json",
+    "manifest.json"
+  ]
+}

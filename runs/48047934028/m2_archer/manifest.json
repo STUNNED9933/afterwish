@@ -1,0 +1,94 @@
+{
+  "id": "m2_archer",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-08T11:17:21.992Z",
+  "creditsBefore": 1430,
+  "steps": {
+    "views": {
+      "task": "b54af782-9f83-42b2-8905-195153086d62",
+      "result": {
+        "task_id": "b54af782-9f83-42b2-8905-195153086d62",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/m2_archer/0-views/tripo-out/tools-models-concepts-tpose-arch-b54af782",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/m2_archer/0-views/tripo-out/tools-models-concepts-tpose-arch-b54af782/preview.png"
+      }
+    },
+    "model": {
+      "task": "99206aa1-6af3-4876-9ca4-63be0f7819fa",
+      "result": {
+        "task_id": "99206aa1-6af3-4876-9ca4-63be0f7819fa",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/m2_archer/1-model/tripo-out/b54af782-9f83-42b2-8905-19515308-99206aa1",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/m2_archer/1-model/tripo-out/b54af782-9f83-42b2-8905-19515308-99206aa1/model.glb",
+        "preview": "out/models/m2_archer/1-model/tripo-out/b54af782-9f83-42b2-8905-19515308-99206aa1/preview.png"
+      }
+    },
+    "check": {
+      "task": "9848c41b-224b-410f-ae4d-f3170ec70fad",
+      "result": {
+        "task_id": "9848c41b-224b-410f-ae4d-f3170ec70fad",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/m2_archer/2-check/tripo-out/rig-check-2-9848c41b",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "f633d96a-2f60-4317-9ae7-ffcff291b6d0",
+      "rigType": "biped",
+      "result": {
+        "task_id": "f633d96a-2f60-4317-9ae7-ffcff291b6d0",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/m2_archer/3-rig/tripo-out/rig-2-f633d96a",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/m2_archer/3-rig/tripo-out/rig-2-f633d96a/model.glb",
+        "preview": "out/models/m2_archer/3-rig/tripo-out/rig-2-f633d96a/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 1300,
+  "creditsUsed": 130,
+  "finished": "2026-12-08T11:19:34.570Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-tpose-arch-b54af782/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-arch-b54af782/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-arch-b54af782/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-arch-b54af782/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-arch-b54af782/preview.png",
+    "0-views/tripo-out/tools-models-concepts-tpose-arch-b54af782/task.json",
+    "1-model/tripo-out/b54af782-9f83-42b2-8905-19515308-99206aa1/model.glb",
+    "1-model/tripo-out/b54af782-9f83-42b2-8905-19515308-99206aa1/preview.png",
+    "1-model/tripo-out/b54af782-9f83-42b2-8905-19515308-99206aa1/rendered_image.webp",
+    "1-model/tripo-out/b54af782-9f83-42b2-8905-19515308-99206aa1/task.json",
+    "2-check/tripo-out/rig-check-2-9848c41b/task.json",
+    "3-rig/tripo-out/rig-2-f633d96a/model.glb",
+    "3-rig/tripo-out/rig-2-f633d96a/preview.png",
+    "3-rig/tripo-out/rig-2-f633d96a/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-f633d96a/task.json",
+    "manifest.json"
+  ]
+}

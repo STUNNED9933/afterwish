@@ -179,8 +179,12 @@ guides do not help after bringing the players to the waystone."
   they either sat inside the grown thighs or hung out in the air. The Corsair's long cutlass rides a little higher.
 - The body checker passes on every hero model with these (`tools/bodycheck`); three momentary grazes while a weapon
   is being put away are written down with their reasons.
-- *Not yet right, and next:* the Rogue line's walk lifts the knee too high and its run is a low crouch (they are
-  their own clips, made for the old ninja); they should walk and run as the Archer does.
+- **The Rogue line walks and runs as a person does.** Their own walk lifted the knee to the hip and their run was a
+  low crouch (clips made for the old ninja). The five grown models (the Rogue, the Assassin, the Shadowdancer, the
+  Corsair and her form) take the Archer's walk and run, copied on; the older rogue models keep theirs.
+- **Hooked blades hang bare.** The Assassin's daggers are hooked like sickles: a straight scabbard was drawn where no
+  blade was. They hang at his back without one, hooks in the plane of his back. Every other weapon was looked at put
+  away, from the side and from behind (swords and the katana across the back, bows slung, staves across the back).
 
 ### Skills under your fingers (1.33)
 

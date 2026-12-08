@@ -3277,6 +3277,32 @@
       "animations": [],
       "gender": "f",
       "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "tp_assassin2": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_assassin.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, the hood up over his head as in the picture, his face and a little dark hair showing inside it. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. The charcoal hood up, the dark scarf around the neck, crimson stitching and crimson lining clearly visible on the jacket, no daggers."
+    },
+    "tp_grovekeeper": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "inputs": [
+        "tools/models/concepts/portrait_grovekeeper.jpg"
+      ],
+      "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. Her dark brown braid with small white flowers and leaves, the moss-green hooded cloak worn short over the shoulders with the hood down, no bow, no stag, no roots, the quiver on her back."
     }
   }
 }

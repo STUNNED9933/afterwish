@@ -58,7 +58,9 @@ export const genderOf = (spec) => (spec && (spec.gender === 'f' || spec.female) 
 export const fidgetsOf = (spec) => (spec && spec.fidgets) || ((spec && IDLE_SETS[genderOf(spec)][spec.anim]) || []);
 
 /** (1.33.1) Two blades crossed at the small of the back, hilts out to each side: y, how high on the waist; dy, how far the blades dip. */
-const backCross = (y = 0, dy = -0.16) => ({ main: { bone: 'Waist', at: [-0.2, y, 0.19], dir: [-0.05, dy, -0.98] }, off: { bone: 'Waist', at: [-0.2, y - 0.05, -0.19], dir: [-0.05, dy, 0.98] }, sheath: true, time: 0.55 });
+const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Waist', at: [-0.2, y, 0.19], dir: [-0.05, dy, -0.98], flat }, off: { bone: 'Waist', at: [-0.2, y - 0.05, -0.19], dir: [-0.05, dy, 0.98], flat }, sheath: true, time: 0.55 }); // flat: a blade's flat lies against the back, so a curved one (the Assassin's, a cutlass) curves along it, not out from it
+/** (1.33.1) The rogue models made before 1.33 have only their old run. */
+const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 export const RIGGED = {
   hero_warrior: {
     url: 'models/warrior_p.glb', // (1.33) a grown man, built from his portrait (the youth of 1.0 is in the archive)
@@ -171,11 +173,11 @@ export const RIGGED = {
     weaponScale: 0.82,
     walkCarry: { main: [-0.61, -0.61, 0.51], off: [-0.61, -0.61, -0.51], w: 0.7 }, // (0.96.2) walking, both daggers held reversed along the forearms, clear of the body
     // (0.97) walking, both daggers go into sheaths on his belt, one on each hip, hilts up
-    stow: { main: { bone: 'Waist', at: [-0.2, 0.0, 0.19], dir: [-0.05, -0.16, -0.98] }, off: { bone: 'Waist', at: [-0.2, -0.05, -0.19], dir: [-0.05, -0.16, 0.98] }, sheath: true, time: 0.55 }, // (1.33.1) crossed at the small of the back, hilts out to each side: at the hips they either sat in the grown thighs or hung out in the air (Ko Ko: "the sheath for rogue is incorrect")
+    stow: backCross(), // (1.33.1) crossed at the small of the back, hilts out to each side: at the hips they either sat in the grown thighs or hung out in the air (Ko Ko: "the sheath for rogue is incorrect")
     idle: 'idl_Idle_Loop', // (1.19.2)
     anim: 'rogue', gender: 'm', // (1.20.1)
-    run: 'rog_run',
-    runRef: 6.0,
+    run: 'arc_run', // (1.33.1) he runs as a person runs: the Archer's run, copied on (his own, rog_run, was a low crouch made for the old ninja; the older rogue models keep it: OLD_ROGUE_GAIT)
+    runRef: 5.6,
     death: 'rog_death',
     hit: 'hit',
     attack: { clip: 'ual_Punch_Cross', from: 0.05, to: 0.75 },
@@ -196,7 +198,7 @@ export const RIGGED = {
   // The rogue once he has chosen Assassin or Shadowdancer (0.42): a hooded ninja in a steel mask,
   // the same moves (tools/models/rogue-moves.js baked onto his own rig).
   get hero_ninja() {
-    return { ...RIGGED.hero_rogue, url: 'models/ninja.glb', height: 2.0 };
+    return { ...RIGGED.hero_rogue, ...OLD_ROGUE_GAIT, url: 'models/ninja.glb', height: 2.0 };
   },
   // (0.76) The Eternal forms: each hero ascended, in white and crimson, worn with a full set of Eternal
   // gear. Their own Tripo idle and flinch (and the Warrior's swing and run); every other move is the
@@ -241,7 +243,7 @@ export const RIGGED = {
   get hero_spec_windrunner() { return { ...RIGGED.hero_archer, url: 'models/spec_windrunner_p.glb', height: 2.0, weaponLook: 'windbow', gender: 'm' }; },
   // (1.20.1) the Assassin and the Shadowdancer are masked men by default; their 1.19 looks, faces showing, are
   // "Unmasked" outfits, each earned from one Nightmare boss (src/sim/cosmetics.js SPEC_LOOKS)
-  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_p.glb', weaponLook: 'asdagger', gender: 'm' }; },
+  get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_p.glb', weaponLook: 'asdagger', gender: 'm', stow: { ...backCross(0, -0.16, [0, 1, 0]), sheath: false } } /* (1.33.1) his blades are hooked like sickles: they hang bare at his back, hooks in the plane of it (a straight scabbard was drawn where no blade was) */; },
   // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
   get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; },
@@ -253,8 +255,8 @@ export const RIGGED = {
   get hero_spec_corsair() { return { ...RIGGED.hero_rogue, url: 'models/spec_corsair_p.glb', height: 1.92, weaponLook: 'cutlass', gender: 'f', runLean: 0.34, stow: backCross(0.1, -0.05) }; },
   get hero_form_corsair() { return { ...RIGGED.hero_rogue, url: 'models/form_corsair_p.glb', gender: 'f', weaponLook: 'cutlass', stow: backCross(0.1, -0.05) }; }, // (1.33.1) the cutlass is long: carried higher and flatter
   get hero_spec_shadowdancer() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer_p.glb', height: 1.9, weaponLook: 'kunai', gender: 'f' }; },
-  get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
-  get hero_spec_shadowdancer_u() { return { ...RIGGED.hero_rogue, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai', gender: 'm' }; },
+  get hero_spec_assassin_u() { return { ...RIGGED.hero_rogue, ...OLD_ROGUE_GAIT, url: 'models/spec_assassin.glb', weaponLook: 'asdagger', gender: 'm' }; },
+  get hero_spec_shadowdancer_u() { return { ...RIGGED.hero_rogue, ...OLD_ROGUE_GAIT, url: 'models/spec_shadowdancer.glb', weaponLook: 'kunai', gender: 'm' }; },
   // The Mage (0.37.3): Tripo's idle and flinch; Frozen Orb is an overhand throw from the
   // library; her run, sparks, Fire Bolt, Starwake, Meteor and the fall are our own
   // (tools/models/mage-moves.js). Her staff stays upright, leaning with her forearm.
@@ -1875,7 +1877,7 @@ function warp(keys, t) {
 /** Which model a hero wears (0.42): a rogue with a subclass becomes the ninja. */
 for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
   for (const g of ['m', 'f']) {
-    Object.defineProperty(RIGGED, `hero_keep_${c}_${g}`, { get: () => ({ ...RIGGED[`hero_${c}`], url: `models/keep_${c}_${g}.glb`, gender: g }), enumerable: true, configurable: true });
+    Object.defineProperty(RIGGED, `hero_keep_${c}_${g}`, { get: () => ({ ...RIGGED[`hero_${c}`], ...(c === 'rogue' ? OLD_ROGUE_GAIT : null), url: `models/keep_${c}_${g}.glb`, gender: g }), enumerable: true, configurable: true });
   }
 }
 
@@ -1889,7 +1891,7 @@ for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
 export const YOUNG_RECRUIT = { warrior: 'm', archer: 'f', rogue: 'm', mage: 'f' };
 const YOUNG_HEIGHT = { warrior: 1.9, archer: 1.79, rogue: 1.86, mage: 1.77 };
 for (const c of Object.keys(YOUNG_RECRUIT)) {
-  Object.defineProperty(RIGGED, `hero_young_${c}`, { get: () => ({ ...RIGGED[`hero_${c}`], url: `models/young_${c}.glb`, height: YOUNG_HEIGHT[c], gender: YOUNG_RECRUIT[c] }), enumerable: true, configurable: true });
+  Object.defineProperty(RIGGED, `hero_young_${c}`, { get: () => ({ ...RIGGED[`hero_${c}`], ...(c === 'rogue' ? OLD_ROGUE_GAIT : null), url: `models/young_${c}.glb`, height: YOUNG_HEIGHT[c], gender: YOUNG_RECRUIT[c] }), enumerable: true, configurable: true });
 }
 export const troopLook = (cls, gender, rar = 0) => (YOUNG_RECRUIT[cls] === gender && !(rar > 0) ? `young_${cls}` : `keep_${cls}_${gender}`);
 

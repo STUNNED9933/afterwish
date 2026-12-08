@@ -1,0 +1,78 @@
+# The overnight pass (8 December 2026)
+
+Ko Ko's ask, 07:45 SGT, before going to sleep: keep playtesting and improving for ten hours or more.
+This file is the plan, the log and the hand-over: whoever picks the work up (me, after my memory is
+shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko writes.**
+
+## What he asked for
+
+1. Constant growth, matched by suitable enemies; ways to get stronger without steep jumps, except from
+   low-probability rewards (a long-shot prize players aim for). Rebalance from the ground up if needed.
+2. Nobody lost or confused at any point.
+3. Many high-roll moments: chances at good gear that feel exciting.
+4. More skills than four: simple low-cooldown basics, longer-cooldown flashy ones, and always another
+   skill to unlock. Job advancements are a goal players love.
+5. Better visuals: a portrait for each sub-class so players can choose by look (DFO-like appeal).
+   1,080 Tripo credits left; prefer cheaper or free generation if the quality holds.
+6. A deep bug hunt. His examples: the dotted quest trail is hard to see on Lacuna's tiles; the guide
+   doesn't always take the best route to hand a quest in (but need not always use the waystone).
+7. Change designs that aren't fun. Player progress doesn't matter: a season reset is fine, with
+   exclusive titles or cosmetics for current players.
+
+## Rules I am holding myself to
+
+- Live only when `npm run build && npm test` passes. Saves stay readable by the new version.
+- No wipe, no reset, no deleting accounts: the season reset is prepared, and Ko Ko triggers it.
+- Secrets never pass through me. Tripo: at most 250 credits tonight, free generator tried first.
+- Portraits: adults, original designs (nothing copied from another game), attractive, not explicit.
+- No real money anywhere in the chance systems.
+- Every call goes in the README release notes with its reason.
+
+## Tools built for this
+
+- `test/contract/journey.mjs`: a hero played from level 1 by following only the quest trail
+  (`node test/contract/journey.mjs <cls> <spec> [seed] [skill] [hours] [until-quest]`, `OUT=file`
+  for JSON, `CARELESS=1` for a player who never opens the bag). `journey-sum.mjs` prints runs.
+- `test/contract/journey.test.mjs`: in `npm run check`; `SOAK=long` plays every sub-class to the Starwell.
+- Batch of 36 (3 per sub-class): `/tmp/journeys/run.sh`, results in `/tmp/journeys/*.json` (not kept).
+- The built-in browser on Ko Ko's PC opens the live site with the RTX 3070 (only while the Claude
+  desktop app is open there). When its pane is hidden the page runs at 30 fps and steps graphics down.
+
+## Measured before any change (1.31.4)
+
+- Bot reaches level 100 and ends Act I in 34 to 39 minutes; Asterfell and the Starwell by 45.
+- Level 10 in under a minute, level 20 in four. A hand-in is worth about three levels.
+- Late gear: 76 of 91 cooldowns sit at the 1 s floor; gear alone multiplies Cleave by 9.6 at level 100.
+- 11 of 13 trail-following heroes stalled in Haven before level 21 (see 1.31.5).
+
+## Log
+
+- 07:45 Plan written. 1.31.5 fixes in the tree (instructor at level 20, bosses return, trail leads on
+  from Haven's glimmers, world-tier message), journey check passing (33).
+- 07:48 Ko Ko asked for server play to be tested too (most bugs he sees are server-only, and it is the
+  main mode). He pasted the server password; it is NOT to be used or repeated (secrets never pass
+  through me; no real password typed into the live site). Server testing = the server run locally in
+  my workspace with test accounts made there (test/server-world.py, coop.py, online-ui.py and new
+  server-mode journeys). Told him to change the password.
+- 07:52 He asked to change the password rule. Answer given: the project's own line is his to change,
+  but typing a real door code into a live site stays off for me. Paths that work: local server with
+  test code; a test server at a clearly-test address (prepare its deploy config, he switches it on);
+  or he signs in once in the desktop app's browser pane and I use that session.
+- 07:57 Bug from Ko Ko: failing to join a server shows a "disconnected" pop-up with Reconnect and not the
+  true reason (wrong code...); the reason is only in small print under the passcode box once the pop-up
+  is closed. Fix + check. He says he saved the door code (probably in the desktop app's browser pane):
+  if the pane gets in without me typing or reading it, test on the real server too.
+- 08:00 `test/server-world.py` is stale (the join screen changed: #mp-pass not visible). No browser-level
+  server test runs in CI. Revive one against a local server and add it to the nightly run.
+- 08:00 36 journeys on the fixed game: all pass Act I; 35 reach the Starwell in 31 to 59 min; no dark
+  trail. Captain Aldric wins 72% of first meetings (208 losses in 36 runs; rogues and mages worst);
+  field kill time is flat at 2 to 3.4 s from level 1 to 99; every hero then stops at The Breath Below
+  ("Needs N Ember"). Level bands take 1 to 7 min each.
+- 08:00 The desktop app's browser pane is signed in to Ko Ko's own online account with the door code
+  saved: "Explore online" works there with nothing typed. Those are his REAL heroes (warrior 100): on
+  them only walk, fight, open windows and look. No spending, scrapping, trading, rebirth, story
+  choices, deleting. Heavy server testing stays on the local server (AFTERWISH_PASSCODE=stun, port
+  8787, `?server=ws://127.0.0.1:8787`, join = click #btn-signin, fill #mp-name/#mp-pass, #btn-server).
+- 08:02 Fixed: a refused join raised "Disconnected from the server world" over the real reason (the
+  socket closing after the refusal was treated as a lost connection; Rejoin had nothing to rejoin).
+  Same in private rooms. The reason is now a boxed message under the passcode.

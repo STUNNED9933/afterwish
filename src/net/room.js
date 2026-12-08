@@ -209,6 +209,7 @@ export class JoinRoom {
       const peer = new Peer(peerOptions());
       this.peer = peer;
       let done = false;
+      let joined = false; // (1.31.5) welcomed in: only then is a close a lost connection
       const fail = (why) => {
         if (done) return;
         done = true;
@@ -228,6 +229,7 @@ export class JoinRoom {
           if (!done) {
             if (msg.t === 'welcome') {
               done = true;
+              joined = true;
               clearTimeout(timer);
               this.pid = msg.pid;
               resolve(msg);
@@ -238,7 +240,7 @@ export class JoinRoom {
         });
         conn.on('close', () => {
           if (!done) fail('The host closed the connection.');
-          else if (!this.closed) this.onClose('The connection to the host was lost.');
+          else if (joined && !this.closed) this.onClose('The connection to the host was lost.'); // (1.31.5) not after a refused join: that already said why
         });
       });
     });

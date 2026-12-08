@@ -53,6 +53,19 @@ jobs:
         id: skills
         continue-on-error: true
         run: python tools/playtest/skills.py out/skills
+      - name: The server world, two browsers
+        id: server
+        continue-on-error: true
+        run: |
+          # (1.31.5) the server run here with a test passcode; players join it as on the real one
+          mkdir -p out/server
+          (cd game-server && npm ci --silent)
+          AFTERWISH_PASSCODE=stun PORT=8787 node game-server/server.mjs > out/server/server.log 2>&1 &
+          sleep 4
+          python test/server-world.py dist/index.html out/server > out/server/log.txt 2>&1 && code=0 || code=$?
+          { echo "# Server world: $(grep -c '^PASS' out/server/log.txt) passed, $(grep -c '^FAIL' out/server/log.txt) failed"; echo; grep '^FAIL' out/server/log.txt | sed 's/^FAIL/- **bad**/' | head -40; if [ $code -ne 0 ] && ! grep -q '^FAIL' out/server/log.txt; then echo "- **bad** the test stopped early:"; tail -5 out/server/log.txt | sed 's/^/    /'; fi; } > out/server/report.md
+          cat out/server/report.md
+          exit $code
       - name: Long soak (nightly)
         id: soak
         if: github.event_name != 'push'
@@ -60,6 +73,8 @@ jobs:
         run: |
           mkdir -p out/soak
           SOAK=long node test/contract/soak.test.mjs > out/soak/log.txt 2>&1 && code=0 || code=$?
+          # (1.31.5) and every subclass, three heroes each, from level 1 to the Starwell by the quest trail alone
+          SOAK=long node test/contract/journey.test.mjs >> out/soak/log.txt 2>&1 || code=1
           { echo "# Long soak: $(tail -1 out/soak/log.txt)"; echo; grep '^FAIL' -A1 out/soak/log.txt | sed 's/^FAIL/- **bad**/' | head -40; } > out/soak/report.md
           cat out/soak/report.md
           exit $code
@@ -77,7 +92,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          for f in out/anim/report.md out/main/report.md out/skills/report.md out/soak/report.md out/lacuna/report.md out/lacuna-tales/report.md; do
+          for f in out/anim/report.md out/main/report.md out/skills/report.md out/server/report.md out/soak/report.md out/lacuna/report.md out/lacuna-tales/report.md; do
             if [ -f "$f" ]; then { head -c 60000 "$f" | sed 's/!\[\]([^)]*)//g'; echo; } >> "$GITHUB_STEP_SUMMARY"; fi
           done
       - uses: actions/upload-artifact@v4
@@ -87,7 +102,7 @@ jobs:
           path: out/
           retention-days: 14
       - name: Post to the Playtest report issue
-        if: always() && github.event_name != 'push' && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.skills.outcome == 'failure' || steps.soak.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
+        if: always() && github.event_name != 'push' && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.skills.outcome == 'failure' || steps.server.outcome == 'failure' || steps.soak.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -95,7 +110,7 @@ jobs:
           {
             echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (screenshots in the playtest-report artifact)"
             echo
-            for f in out/anim/report.md out/main/report.md out/skills/report.md out/soak/report.md out/lacuna/report.md out/lacuna-tales/report.md; do
+            for f in out/anim/report.md out/main/report.md out/skills/report.md out/server/report.md out/soak/report.md out/lacuna/report.md out/lacuna-tales/report.md; do
               if [ -f "$f" ]; then grep -E '^(# |- \*\*bad)' "$f" | sed 's/!\[\]([^)]*)//g' | head -40; fi
               echo
             done
@@ -103,5 +118,5 @@ jobs:
           num=$(gh issue list --state open --search "Playtest report in:title" --json number --jq '.[0].number')
           if [ -z "$num" ]; then gh issue create --title "Playtest report" --body-file "$body"; else gh issue comment "$num" --body-file "$body"; fi
       - name: Fail the run if anything bad was found
-        if: always() && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.skills.outcome == 'failure' || steps.soak.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
+        if: always() && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.skills.outcome == 'failure' || steps.server.outcome == 'failure' || steps.soak.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
         run: exit 1

@@ -6166,6 +6166,7 @@ export class World {
       return;
     }
     p.exp += Math.round(amount);
+    const levelWas = p.level;
     while (p.level < CONFIG.MAX_LEVEL && p.exp >= expToNext(p.level)) {
       p.exp -= expToNext(p.level);
       p.level++;
@@ -6181,6 +6182,25 @@ export class World {
       if (p.level >= CONFIG.MAX_LEVEL) this.cinderTiers();
     }
     if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
+    if (levelWas < CONFIG.SPEC_LEVEL && p.level >= CONFIG.SPEC_LEVEL) this.townPeople(); // (1.31.5) your instructor, by the well
+  }
+
+  /**
+   * (1.31.5) Haven's people, when who should stand there changes while you are in it. Your class's instructor comes
+   * at level 20, and most heroes reach 20 handing a quest in to Wren, in Haven. The town was only filled as it
+   * loaded, so "someone by the well" was no one until you had left and come back. Adds who is missing (never takes
+   * anyone away: leaving does that). On the server's shared Haven everyone already stands (each game shows its own).
+   */
+  townPeople() {
+    const map = this.map;
+    if (!map || map.id !== 'town' || this.mode !== 'explore' || this.travelHook) return;
+    const have = new Set(map.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id));
+    const come = buildMap('town').obstacles.filter((o) => o.kind === 'npc' && !have.has(o.id) && this.npcHere(o.id));
+    if (!come.length) return;
+    const same = this.obstacles === map.obstacles;
+    map.obstacles = map.obstacles.concat(come);
+    this.obstacles = same ? map.obstacles : this.obstacles.concat(come);
+    this.emit('townPeople', { ids: come.map((o) => o.id) });
   }
 
   /** (0.94) Treasure Sense: a Rogue on this map (you, or anyone in your party here) makes gear drop more often. */
@@ -11065,6 +11085,15 @@ export class World {
     this.emit('crafted', { item });
   }
 
+  /**
+   * (1.31.5) Is this camp slot a boss's? A boss comes back on time whoever stands on its spot. "Not right on top of
+   * you" is for ordinary enemies: it also held a boss back for as long as anyone stood within ten steps of its altar,
+   * which is where the quest trail leads you to wait for it (and on a shared map one idle hero held it from everyone).
+   */
+  bossSlot(slot, camp) {
+    return !!((camp && camp.def && camp.def.boss) || (ENEMIES[slot.type] && ENEMIES[slot.type].boss));
+  }
+
   /** The boss altar on this map, if it is free for a Remnant to be called (no boss standing there). */
   bossAltar() {
     const sp = this.map && this.map.spawns ? this.map.spawns.find((s) => ENEMIES[s.type] && ENEMIES[s.type].boss) : null;
@@ -14764,7 +14793,7 @@ inTown() {
   townKey() {
     const p = this.heroes[0] && this.heroes[0].player;
     if (!p) return '';
-    return [this.afterWish(p) ? 1 : 0, p.choices && p.choices.scarf === 'rest' ? 1 : 0, this.as(this.heroes[0], () => this.questState('tobin') === 'done') ? 1 : 0].join('');
+    return [this.afterWish(p) ? 1 : 0, p.choices && p.choices.scarf === 'rest' ? 1 : 0, this.as(this.heroes[0], () => this.questState('tobin') === 'done') ? 1 : 0, p.spec || p.level >= CONFIG.SPEC_LEVEL ? 1 : 0].join(''); // (1.31.5) and the instructor, from level 20
   }
 
   /** A joiner's copy of the world: show a map without spawning anything (the host sends what is on it). */
@@ -15318,7 +15347,7 @@ inTown() {
       for (const slot of camp.slots) {
         if (slot.id != null) continue;
         slot.timer -= dt;
-        if (slot.timer <= 0 && away) slot.id = this.spawnCamp(slot, camp).id;
+        if (slot.timer <= 0 && (away || this.bossSlot(slot, camp))) slot.id = this.spawnCamp(slot, camp).id;
       }
     }
     // The Wishthief (0.29): every so often, another one may be hiding here.
@@ -15594,7 +15623,7 @@ inTown() {
       for (const slot of camp.slots) {
         if (slot.id != null) continue;
         slot.timer -= dt * (camp.def.boss || (ENEMIES[slot.type] && ENEMIES[slot.type].boss) ? 1 : faster);
-        if (slot.timer <= 0 && away) slot.id = this.spawnCamp(slot, camp).id;
+        if (slot.timer <= 0 && (away || this.bossSlot(slot, camp))) slot.id = this.spawnCamp(slot, camp).id;
       }
     }
     // The Wishthief (0.29): every so often, another one may be hiding here.

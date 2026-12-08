@@ -906,7 +906,9 @@ body:not([data-mode="play"]) #rift-home, body:not([data-mode="play"]) #ring-bank
 #mp { align-items: flex-start; justify-content: center; padding: 16px; background: rgba(6, 8, 14, 0.85); }
 #mp input { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 4px; color: var(--bone); padding: 8px 10px; font: 600 16px var(--body); }
 #mp-code { width: 120px; text-transform: uppercase; letter-spacing: 0.25em; font-size: 20px; text-align: center; }
-#mp-msg.ok { color: #7fe0a0; } #mp-msg.bad { color: #ff8a7a; }
+#mp-msg.ok { color: #7fe0a0; }
+/* (1.31.5) why a join failed: a box you cannot miss, not small print */
+#mp-msg.bad { color: #ffd9d2; background: rgba(255, 90, 70, 0.16); border: 1px solid rgba(255, 138, 122, 0.65); border-radius: 4px; padding: 9px 12px; font-size: 15px; font-weight: 600; }
 #room-badge {
   position: fixed; right: 16px; top: 176px; z-index: 5; width: 210px; box-sizing: border-box; padding: 5px 10px; cursor: pointer;
   background: rgba(10, 13, 22, 0.82); border: 1px solid #7fd0ff; border-radius: 4px; font: 500 14px var(--body); color: var(--bone);

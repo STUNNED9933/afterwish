@@ -160,6 +160,39 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Following the trail (1.31.5)
+
+A new check plays the game the way the tracker tells a new player to: a hero from level 1 who only ever follows the
+quest trail (`test/contract/journey.mjs`). It walks where the trail points, talks to what is in reach, fights what
+is in the way, uses the gear screen's own buttons, and writes down where it stalled, where the trail went dark,
+where it was knocked out and how long each stretch took. Three heroes of each of the twelve subclasses were played
+to the Starwell. Before these fixes, 11 of the first 13 never left Haven's quests behind.
+
+- **Your instructor is by the well the moment you reach level 20.** Most heroes reach 20 handing a quest in to
+  Wren, in Haven, and Haven's people were only chosen as the town loaded: *A Path of Your Own* sent you to someone
+  who was not there until you had left and come back. (T still worked.) They now arrive at once, online too.
+- **A boss comes back on time, whoever stands on its spot.** Enemies do not return "right on top of you", and that
+  rule also held a boss back for as long as anyone stood within ten steps of its altar, which is where the trail
+  leads you to wait for it. One hero waited eight and a half minutes for the Herald; on a shared map one idle hero
+  held a boss from everyone. The rule now applies to ordinary enemies only.
+- **The trail leads on from Haven's glimmers.** *Other People's Words* asks for four; Haven has three, and with
+  those read the trail went dark at 3 of 4. It now leads up the road to the nearest map that has one.
+- **A map that waits on a world tier says so.** *Under the Sand* said "Not open to you yet"; it now says "Opens on
+  World Tier II · choose it at the Waygate in Haven", and the trail leads to the Waygate.
+- **A join that is refused says why, and nothing else.** A wrong passcode (or a full server) answered with the
+  reason, and then a pop-up over it: "Disconnected from the server world", with a Rejoin button that did nothing,
+  because the refused socket closing was taken for a lost connection. The true reason sat in small print under the
+  pop-up. Now there is no pop-up, and the reason is a boxed message under the passcode, scrolled into view. The
+  same was true of private rooms.
+- **The server world is tested with real browsers again.** `test/server-world.py` (two players join a server run
+  with a test passcode, meet, chat, party, travel, fight, leave) had fallen behind the join screen and was not part
+  of any run. It is updated, checks the two server fixes above, and runs in the playtest workflow.
+- The check runs on every update (each class to the Locked Gate, and each of the four cases above on its own);
+  nightly it plays every subclass to the Starwell (`SOAK=long node test/contract/journey.test.mjs`).
+
+These are bug fixes (the trail and the tracker are there so no one is lost; a boss that cannot return is a dead
+end). Nothing about power, rewards or difficulty changes in this version.
+
 ### Checks that find the bugs first (1.31.4)
 
 Nothing you can see changes in this version. It adds three checks that run on every update, built so that new
@@ -5350,6 +5383,7 @@ test/
     soak.test.mjs           random-input bots on every map; the door every command passes
     presentation.test.mjs   every effect, event, model and icon has its client side
     known.json              gaps accepted for now, each with its reason
+    journey.mjs             a hero played from level 1 by the quest trail alone:  node test/contract/journey.mjs rogue corsair 2
     kits.mjs, replay.mjs    look at one skill, or replay one soak seed:  node test/contract/kits.mjs corsair
 tools/playtest/     browser bots (nightly): every menu (main_menus.py), every skill (skills.py)
 ```

@@ -6,7 +6,7 @@
 import { MAPS } from '../sim/maps.js';
 import { NPCS, SIGNS, QUESTS, QUEST_IDS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
-import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER } from '../sim/endgame.js';
+import { CAELUM, DEEP, animusShort, NIGHTMARE_TIER, TIERS } from '../sim/endgame.js';
 import { BOSS_CP } from '../sim/bosscp.js';
 import { steadyRatings } from '../power.js';
 
@@ -37,7 +37,17 @@ export function questWants(world, id) {
   if (g.reach) return [{ map: g.reach }];
   if (g.sign) return SIGNS[g.sign] ? [{ map: SIGNS[g.sign].map, sign: g.sign }] : null;
   if (g.signs) return g.signs.filter((s) => SIGNS[s] && !(p.signs || []).includes(s)).map((s) => ({ map: SIGNS[s].map, sign: s }));
-  if (g.read) return [{ map: world.map && world.map.id, sign: '*' }]; // any glimmer: the nearest unread one here
+  if (g.read) {
+    // any glimmer: the nearest unread one here; (1.31.5) with none left here (Haven has three, the first quest wants
+    // four), the nearest map up the road that has one, so the trail leads on instead of going dark
+    const here = world.map && world.map.id, read = p.signs || [];
+    const left = (m) => Object.keys(SIGNS).some((sid) => SIGNS[sid].map === m && !read.includes(sid));
+    if (g.map) return [{ map: g.map, sign: '*' }];
+    if (here && left(here)) return [{ map: here, sign: '*' }];
+    const on = Object.keys(MAPS).filter((m) => m !== here && !MAPS[m].deep && !MAPS[m].lacuna && !MAPS[m].wishkeep && !CAELUM.maps[m] && left(m) && mapReady(world, m) && (MAPS[m].level || 0) <= p.level + 2)
+      .sort((a, b) => (MAPS[a].level || 0) - (MAPS[b].level || 0))[0];
+    return [{ map: on || here, sign: '*' }];
+  }
   if (g.find) return g.find.filter((who) => NPCS[who] && NPCS[who].where && !(st.found || []).includes(who)).map((who) => ({ map: NPCS[who].where, npc: who }));
   if (g.meet === 'odile') return [{ map: 'hollow', npc: 'odile' }];
   if (g.choose === 'scarf') return [{ map: 'greenwood', npc: 'tomashusk' }];
@@ -134,6 +144,22 @@ export function bossReady(world, questId) {
   return !need || (world.player.level >= need.level && heroCp(world) >= need.cp);
 }
 
+/**
+ * (1.31.5) Is a world tier all that keeps these places shut: { tier, open } (open: the hero has earned that tier,
+ * and only has to choose it at Haven's Waygate), or null.
+ */
+export function tierWait(world, wants) {
+  const p = world.player, now = world.worldTier ? world.worldTier() : 1;
+  let tier = 0;
+  for (const w of wants || []) {
+    const m = MAPS[w.map];
+    if (!m || !m.fromTier || now >= m.fromTier) continue;
+    if (m.unlock && world.questState && world.questState(m.unlock) !== 'done') continue;
+    if (!tier || m.fromTier < tier) tier = m.fromTier;
+  }
+  return tier ? { tier, open: (p.tierMax || 1) >= tier } : null;
+}
+
 /** (1.26.1) Why the trail waits on this quest, for the tracker: "Needs 50% Animus" (or null: it doesn't). */
 export function notReadyWhy(world, questId) {
   if (!world || !world.map) return null;
@@ -151,6 +177,8 @@ export function notReadyWhy(world, questId) {
   if (C && animusShort(p.animus, C.animus)) return `Needs ${Math.round(C.animus * 100)}% Animus (you have ${Math.round((p.animus || 0) * 100)}%)`;
   const D = wants.map((w) => MAPS[w.map] && MAPS[w.map].deep && DEEP.depths[MAPS[w.map].deep]).find(Boolean);
   if (D && world.ember && world.ember(p) < D.ember) return `Needs ${D.ember} Ember (you have ${world.ember(p)})`;
+  const T = tierWait(world, wants);
+  if (T) return T.open ? `Opens on World Tier ${TIERS[T.tier].numeral} · choose it at the Waygate in Haven` : `Opens on World Tier ${TIERS[T.tier].numeral} · beat The Unmade on Tier ${TIERS[T.tier - 1].numeral} to open it`; // (1.31.5) say what it waits on
   return 'Not open to you yet';
 }
 
@@ -194,7 +222,14 @@ function firstStep(world, goals) {
  */
 export function guideTarget(world, questId) {
   if (world && world.map && world.player && !bossReady(world, questId)) return null; // (1.26.2) not strong enough for its boss yet
-  return guideTo(world, world && world.map ? questWants(world, questId) : null);
+  const wants = world && world.map ? questWants(world, questId) : null;
+  const t = guideTo(world, wants);
+  if (t || !wants || !wants.length || world.mode !== 'explore' || world.trial) return t;
+  // (1.31.5) only a world tier in the way, and it is yours to choose: to Haven's Waygate, where tiers are chosen
+  const T = tierWait(world, wants);
+  if (!T || !T.open) return null;
+  if (world.map.id === 'town') { const g = world.map.waygate; return g ? { x: g.x, z: g.z, r: g.r, tier: T.tier } : null; }
+  return guideTo(world, [{ map: 'town' }]);
 }
 
 /** The same, for a list of wants (questWants' shape): e.g. [{ map, npc }] for whoever gives the next quest. */

@@ -15,6 +15,7 @@ export class ServerRoom {
   join(url, hello) {
     return new Promise((resolve, reject) => {
       let done = false;
+      let joined = false; // (1.31.5) welcomed in: only then is a close "the connection was lost"
       const fail = (why) => {
         if (done) return;
         done = true;
@@ -44,6 +45,7 @@ export class ServerRoom {
         if (!done) {
           if (msg.t === 'welcome') {
             done = true;
+            joined = true;
             clearTimeout(timer);
             this.pid = msg.pid;
             resolve(msg);
@@ -64,7 +66,10 @@ export class ServerRoom {
       ws.onclose = (e) => {
         clearTimeout(timer);
         if (!done) fail(e.reason || 'The server closed the connection.');
-        else if (!this.closed) this.onClose(e.reason || 'The connection to the server world was lost.', e.code);
+        // (1.31.5) a join that was refused (a wrong passcode, a full server) has already said why: its socket closing
+        // is not a lost connection. It used to raise "Disconnected from the server world" over the real reason, with a
+        // Rejoin button that had nothing to rejoin.
+        else if (joined && !this.closed) this.onClose(e.reason || 'The connection to the server world was lost.', e.code);
       };
     });
   }

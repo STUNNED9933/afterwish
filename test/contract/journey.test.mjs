@@ -1,0 +1,86 @@
+// The journey check: a new hero who only ever follows the quest trail gets where the story is going.
+//
+// Every commit: each class from level 1 to the Locked Gate (the first road, the first three quests, level 20 and the
+// subclass), with no stall, no place the trail goes dark, nothing it cannot reach, no error. And the four things that
+// broke it before 1.31.5, each on its own. SOAK=long (nightly): every subclass, three heroes each, to the Starwell.
+import { World, CONFIG, MAPS, TICK, lateSave } from './harness.mjs';
+import { journey } from './journey.mjs';
+import { guideTarget, notReadyWhy } from '../../src/ui/guide.js';
+import { expToNext } from '../../src/sim/defs.js';
+import { SPECS } from '../../src/sim/talents.js';
+
+let failed = 0, passed = 0;
+const ok = (cond, what) => { if (cond) passed++; else { failed++; console.log(`FAIL ${what}`); } };
+const steps = (w, n) => { for (let i = 0; i < n; i++) w.step(TICK); w.events.length = 0; };
+
+// 1. Level 20 reached standing in Haven (a quest handed in): the instructor is by the well, and the trail leads there.
+for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
+  const w = new World({ seed: 3, mode: 'explore', cls });
+  const p = w.player;
+  for (const id of ['road', 'husks', 'stones']) p.quests[id] = { s: 'done', n: 1 };
+  p.level = CONFIG.SPEC_LEVEL - 1; w.recalcStats();
+  w.gainExp(expToNext(p.level) + 5); steps(w, 30);
+  w.command({ type: 'acceptQuest', id: 'path' }); steps(w, 30);
+  ok(w.obstacles.some((o) => o.id === `m_${cls}`), `${cls}: the instructor stands in Haven the moment level ${CONFIG.SPEC_LEVEL} comes there`);
+  ok(!!guideTarget(w, 'path'), `${cls}: the trail for A Path of Your Own leads somewhere in Haven`);
+}
+
+// 2. A boss comes back on time with the hero standing on its spot (where the trail has them wait).
+for (const [map, boss] of [['keep', 'boss'], ['asterfell', 'herald']]) {
+  const s = lateSave('warrior'); s.worldTier = 2;
+  const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: s });
+  const p = w.player; p.quests.w = { s: 'done', n: 1 };
+  w.loadMap(map, MAPS[map].portals[0].to);
+  const sp = w.map.spawns.find((x) => x.type === boss), e = w.enemies.find((x) => x.type === boss);
+  w.hitEnemy(e, e.hp * 10, {});
+  let back = false;
+  for (let i = 0; i < 60 * (sp.respawn + 20) && !back; i++) {
+    for (const o of w.enemies) if (o.type !== boss && !o.dead) o.dead = true;
+    p.hp = p.stats.maxHp; p.x = p.px = sp.x + 0.5; p.z = p.pz = sp.z; p.moveTarget = null; p.targetId = null;
+    w.step(TICK); w.events.length = 0;
+    back = i > 60 && w.enemies.some((x) => x.type === boss && !x.dead);
+  }
+  ok(back, `${boss}: back within its ${sp.respawn} s with the hero standing on its spot`);
+}
+
+// 3. Other People's Words at 3 of 4, Haven's three glimmers read: the trail leads out to the road.
+{
+  const w = new World({ seed: 2, mode: 'explore', cls: 'rogue' });
+  const p = w.player;
+  for (const id of ['road', 'husks']) p.quests[id] = { s: 'done', n: 1 };
+  p.level = 10; w.recalcStats();
+  w.command({ type: 'acceptQuest', id: 'stones' }); steps(w, 5);
+  for (const o of w.obstacles.filter((x) => x.kind === 'sign')) { p.x = p.px = o.x + 1; p.z = p.pz = o.z; w.command({ type: 'readSign', id: o.id }); steps(w, 5); }
+  const t = guideTarget(w, 'stones');
+  ok(p.quests.stones.s === 'active' && !!t && !!t.portal, `Other People's Words, Haven's glimmers read: the trail leads to a portal (it says ${JSON.stringify(t)})`);
+}
+
+// 4. A map that waits on a world tier says so, and the trail leads to the Waygate.
+{
+  const s = lateSave('mage'); s.worldTier = 1; s.tierMax = 2;
+  const w = new World({ seed: 4, mode: 'explore', cls: 'mage', save: s });
+  const p = w.player;
+  for (const id of ['road', 'husks', 'stones', 'path', 'gate', 'warden', 'pass', 'gardener', 'stair', 'unmade', 'w']) p.quests[id] = { s: 'done', n: 1 };
+  w.command({ type: 'acceptQuest', id: 'sand' }); steps(w, 5);
+  const why = notReadyWhy(w, 'sand'), t = guideTarget(w, 'sand');
+  ok(p.quests.sand && /World Tier II/.test(why || '') && /Waygate/.test(why || ''), `Under the Sand on tier I says which tier, and where to choose it (it says "${why}")`);
+  ok(!!t, 'Under the Sand on tier I: the trail leads to the Waygate');
+}
+
+// 5. The road itself, as a player who follows the trail.
+const long = process.env.SOAK === 'long';
+const runs = [];
+if (long) for (const [spec, S] of Object.entries(SPECS)) for (const [seed, skill] of [[1, 0.2], [2, 0.4], [3, 0.7]]) runs.push({ cls: S.cls, spec, seed, skill, hours: 2.5, until: 'starwell' });
+else for (const [cls, spec, seed] of [['warrior', 'bulwark', 1], ['archer', 'grovekeeper', 2], ['rogue', 'corsair', 3], ['mage', 'leymage', 2]]) runs.push({ cls, spec, seed, skill: 0.4, hours: 0.4, until: 'gate' });
+for (const run of runs) {
+  const R = journey(run);
+  const name = `${run.cls}/${run.spec} seed ${run.seed}`;
+  ok(R.ok, `${name}: reached the end of "${run.until}" (ended "${R.end}" at level ${R.level}, doing ${JSON.stringify(R.at)})`);
+  ok(!R.errors.length, `${name}: no errors (${JSON.stringify(R.errors).slice(0, 300)})`);
+  ok(!R.stuck.length, `${name}: never stuck (${JSON.stringify(R.stuck).slice(0, 300)})`);
+  ok(!R.silent.filter((x) => R.quests[x.id] && R.quests[x.id].cat === 'main').length, `${name}: the trail never went dark on the main story (${JSON.stringify(R.silent).slice(0, 300)})`);
+  ok(!R.refused, `${name}: no command refused`);
+  if (long) console.log(`  ${name}: ${R.end}, level ${R.level} in ${Math.round(R.seconds / 60)} min, ${R.deaths.length} knock-outs`);
+}
+console.log(`journey: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

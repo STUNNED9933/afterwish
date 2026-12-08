@@ -4094,6 +4094,7 @@ function start(hot = {}) {
     const el = $('mp-msg');
     el.textContent = text;
     el.className = 'setting-desc ' + (ok === undefined ? '' : ok ? 'ok' : 'bad');
+    if (ok === false && text && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); // (1.31.5) why it failed, where you are looking
   };
   function playerName() {
     const n = ($('mp-name').value || '').trim().slice(0, 16) || settings.name || 'Player';
@@ -7043,6 +7044,10 @@ function start(hot = {}) {
         break;
       case 'enrage':
         hud.banner('Enraged', `${world.enemies.find((e) => e.id === ev.id)?.def.name || 'The boss'} attacks faster`);
+        break;
+      case 'townPeople':
+        // (1.31.5) someone has come to Haven while you stand in it (your instructor, at level 20): draw them
+        renderer.setMap(world.map);
         break;
       case 'npcGone':
         // (0.47) Tomas lies down, or walks on ((0.58.1) on the server this game's own copy lets him go too)

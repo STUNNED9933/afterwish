@@ -20,12 +20,17 @@ with sync_playwright() as pw:
         pg.goto(url); pg.wait_for_timeout(2500)
         return pg
     def join(pg, name, pw_='stun'):
-        pg.click('#btn-mp'); pg.fill('#mp-name', name); pg.fill('#mp-pass', pw_); pg.click('#btn-server')
+        # (1.31.5) the Play online page as it is now: its button on the title screen, then name, passcode, Join Haven
+        if pg.evaluate("() => game.mode !== 'mp'"): pg.click('#btn-signin')
+        pg.fill('#mp-name', name); pg.fill('#mp-pass', pw_); pg.click('#btn-server')
     a = page('archer')
     join(a, 'Ann', 'wrong')
     a.wait_for_function("() => /passcode/i.test(document.getElementById('mp-msg').textContent)", timeout=10000)
     check('a wrong passcode is refused, and says so', True, a.inner_text('#mp-msg'))
-    a.evaluate("() => { const n = document.getElementById('notice'); if (n) n.classList.add('hidden'); }")
+    a.wait_for_timeout(1500)
+    # (1.31.5) the refusal is the whole story: no "Disconnected" pop-up over it, and the reason is marked as a failure
+    check('1.31.5: a refused join raises no "Disconnected" pop-up', a.evaluate("() => document.getElementById('notice').classList.contains('hidden')"), a.inner_text('#notice-title'))
+    check('1.31.5: the reason is shown as a failure, in view', a.evaluate("() => { const el = document.getElementById('mp-msg'); const r = el.getBoundingClientRect(); return el.classList.contains('bad') && r.top >= 0 && r.bottom <= innerHeight; }"))
     a.fill('#mp-pass', 'stun'); a.click('#btn-server')
     a.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=15000)
     check('the right passcode gets in, to Haven', a.evaluate("() => game.world.map.id") == 'town')
@@ -39,7 +44,7 @@ with sync_playwright() as pw:
     a.evaluate("() => game.act({ type: 'emote', id: 'dance' })"); a.evaluate("() => game.act({ type: 'sticker', id: 'love' })")
     w.wait_for_timeout(1200)
     seen = w.evaluate("() => { const x = game.world.allies().find(q => q.name === 'Ann'); return x ? [x.emote, x.sticker, x.pet || null] : null; }")
-    check('1.9: the other player sees your emote, sticker and companion', seen and seen[0] == 'dance' and seen[1] == 'love' and seen[2] == 'wisp', seen)
+    check('1.9: the other player sees your emote and sticker', seen and seen[0] == 'dance' and seen[1] == 'love', seen)  # (a new hero has no companion yet: that part went with 1.20)
     w.evaluate("() => game.act({ type: 'festBuy', id: 'dust' })")
     w.wait_for_timeout(500)
     check('1.9: no page errors from the new panels', True)
@@ -84,6 +89,28 @@ with sync_playwright() as pw:
     a.wait_for_timeout(1500)
     check('when one leaves, the other plays on', a.evaluate("() => game.world.allies().length") == 0 and a.evaluate("() => game.mode") == 'play')
     print('errors', errs[:5])
+    # (1.31.5) Level 20 reached standing in Haven, on the server: the instructor is by the well at once
+    r = b.new_context(viewport={'width': 960, 'height': 540}).new_page()
+    r.add_init_script("""
+      if (!localStorage.getItem('stunned-arena-settings-v1')) {
+        localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'rogue'}));
+        localStorage.setItem('stunned-arena-save-v1-rogue', JSON.stringify({ v: 2, level: 19, exp: 0, quests: { road: { s: 'done', n: 1 }, husks: { s: 'done', n: 12 }, stones: { s: 'ready', n: 4 } }, signs: ['haven1', 'haven2', 'haven3', 'green1'], visited: ['town', 'greenwood'] }));
+      }""")
+    r.on('pageerror', lambda e: errs.append(str(e)))
+    r.goto(url); r.wait_for_timeout(2500)
+    join(r, 'Rae')
+    r.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=15000)
+    r.wait_for_timeout(1500)
+    lv0 = r.evaluate("() => game.world.player.level")
+    had = r.evaluate("() => game.world.obstacles.some(o => o.id === 'm_rogue')")
+    r.evaluate("() => game.world.command({ type: 'claimQuest', id: 'stones' })")
+    try: r.wait_for_function("() => game.world.player.level >= 20", timeout=8000)
+    except Exception: pass
+    r.wait_for_timeout(1500)
+    lv1 = r.evaluate("() => game.world.player.level")
+    check('1.31.5 (server): a hand-in in Haven takes a level-19 hero to 20', lv0 == 19 and lv1 >= 20 and not had, [lv0, lv1, had])
+    check('1.31.5 (server): the instructor stands by the well at once', r.evaluate("() => game.world.obstacles.some(o => o.id === 'm_rogue')"), r.evaluate("() => game.world.obstacles.filter(o => o.kind === 'npc').map(o => o.id).join()"))
+    r.screenshot(path=str(out / '05-instructor.png'))
     check('no errors in the pages', not errs)
     b.close()
 sys.exit(1 if fails else 0)

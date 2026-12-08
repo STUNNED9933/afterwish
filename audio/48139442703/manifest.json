@@ -1,0 +1,13 @@
+[
+{"id":"chronicle","from":"http://www.scottbuckley.com.au/library/wp-content/uploads/2018/04/chronicle.mp3","sha256":"1ded5ef2fac4c7d63aee722f3e0055d1e8f28e667a69f41550c2c1b31b1347a4","files":[{"file":"chronicle.mp3","seconds":255.204603}]}
+,
+{"id":"world-of-magic","from":"http://www.scottbuckley.com.au/wp-content/audio/sb_worldofmagic.mp3","sha256":"241f4438c15a3adea24304f2d5c04312a5f16848b8c3b8c70c050421830de5f8","files":[{"file":"world-of-magic.mp3","seconds":97.358367}]}
+,
+{"id":"km-virtutes","from":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Virtutes%20Instrumenti.mp3","sha256":"46e4569b5f515917e5a879f52f1db1a83b5ea912d26f0b67f7779027a39ce670","files":[{"file":"km-virtutes.mp3","seconds":262.060408}]}
+,
+{"id":"km-enchanted-valley","from":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Enchanted%20Valley.mp3","sha256":"a8db733238ff78fb6a38f1ec802d52efe4cfb7487d4c5a63e50479a8df81eaf9","files":[{"file":"km-enchanted-valley.mp3","seconds":190.275918}]}
+,
+{"id":"km-arcadia","from":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Arcadia.mp3","sha256":"56050eaa1caa52ba40b1da97eb914683cea8b5d6cc6088f2ddb0e84fee77c93a","files":[{"file":"km-arcadia.mp3","seconds":97.567347}]}
+,
+{"id":"km-ossuary-air","from":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ossuary%206%20-%20Air.mp3","sha256":"bf57ba7ee56b357dbd8677b41475a2fbe01d282114bc3c64e6deea2b52717fac","files":[{"file":"km-ossuary-air.mp3","seconds":250.070204}]}
+]

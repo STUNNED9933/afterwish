@@ -20,10 +20,11 @@
 export const BAR_TOP = ['q', 'z', 'e', 'x'];
 export const BAR_BOTTOM = ['w', 'c', 'd', 'f'];
 export const BAR_BIG = 'r';
-export const SKILL_SLOTS = [...BAR_TOP, ...BAR_BOTTOM, BAR_BIG];
+export const BAR_THIRD = ['b1', 'b2', 'b3']; // (1.34) the subclass's book, on Z X C
+export const SKILL_SLOTS = [...BAR_TOP, ...BAR_BOTTOM, BAR_BIG, ...BAR_THIRD];
 
 /** Slot -> key, as shipped. */
-export const DEFAULT_SKILL_KEYS = { q: 'q', z: 'w', e: 'e', x: 'r', w: 'a', c: 's', d: 'd', f: 'f', r: 't' };
+export const DEFAULT_SKILL_KEYS = { q: 'q', z: 'w', e: 'e', x: 'r', w: 'a', c: 's', d: 'd', f: 'f', r: 't', b1: 'z', b2: 'x', b3: 'c' };
 
 /** What each slot's key is over the shoulder (shown on the bar there). */
 export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X', z: '2', x: '4', c: '3' };
@@ -32,7 +33,7 @@ export const SHOULDER_KEYS = { q: 'Q', w: 'E', e: 'Shift', r: 'R', d: 'Z', f: 'X
  * Keys a skill may not take: each does something a player cannot do without, and a skill on it would hide that.
  * (A, S and T are not here: a skill takes them, and attack-move stays on Shift+click, stop moves to `, talents to L.)
  */
-export const RESERVED_KEYS = new Set([' ', 'escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta', 'capslock', '1', 'v', 'i', 'c', 'j', 'b', 'g', 'm', 'p', 'o', 'l', 'h', 'k', 'y', 'n', '`', '?', '[', ']']);
+export const RESERVED_KEYS = new Set([' ', 'escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta', 'capslock', '1', 'v', 'i', 'j', 'b', 'g', 'm', 'p', 'o', 'l', 'h', 'k', 'y', 'n', '`', '?', '[', ']']);
 
 /** A key as a skill may be bound to it: one letter, digit or punctuation mark, lower case. */
 export const cleanKey = (k) => {

@@ -22,7 +22,9 @@ import { CONFIG } from '../config.js';
 import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
-import { CLASS_SLOTS } from '../sim/classskills.js'; // (1.32) the class skills
+import { CLASS_SLOTS as CLASS_ONLY } from '../sim/classskills.js'; // (1.32) the class skills
+import { BOOK_SLOTS } from '../sim/skillbook.js'; // (1.34) and the subclass's book: drawn and kept the same way
+const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS];
 import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
@@ -373,6 +375,11 @@ const ALIAS = {
   // (1.32) the class skills, until their paintings come
   lunge: 'breakthrough', groundbreaker: 'skyfall', snap_shot: 'charged', scatter_shot: 'fan', flying_dagger: 'kunai', twin_fangs: 'cleave', spark_lance: 'icebolt', frost_ring: 'whirl',
   rising_cut: 'cleave', pinning_shot: 'charged', whirl_of_blades: 'whirl', flame_fan: 'fan', // (1.33) the third class skill, until its painting comes
+  // (1.34) the skill book, until its paintings come
+  blood_cross: 'cleave', butchers_wheel: 'whirl', red_comet: 'skyfall', shield_line: 'breakthrough', dawn_ring: 'whirl', pillars_of_dawn: 'skyfall', paired_crescents: 'cleave', thread_the_needle: 'breakthrough', falling_petals: 'whirl',
+  split_arrow: 'fan', flare: 'charged', dragons_tooth: 'charged', feather_fan: 'fan', crosswind: 'charged', eye_of_the_storm: 'hurricane', thornline: 'charged', briar_ring: 'hurricane', antlers: 'fan',
+  scissor: 'cleave', there_and_back: 'kunai', black_blossom: 'whirl', kunai_fan: 'kunai', moon_arc: 'cleave', eight_directions: 'kunai', broadside: 'kunai', powder_keg: 'meteor', grapeshot: 'fan',
+  flame_pillars: 'meteor', cinder_bloom: 'meteor', sun_wheel: 'fan', icicle_volley: 'icebolt', frozen_cross: 'icebolt', glacier_wall: 'icebolt', ley_lance: 'icebolt', trine: 'starwake', convergence: 'starwake',
 };
 /** (1.14) Skills with a painted icon (assets/icons/<id>.webp, tools/art/icons.json), filled in as they are made. */
 // (1.15) the painted icons (tools/art/icons.json, Tripo images, assets/icons): a skill whose icon is here shows the painting
@@ -706,6 +713,7 @@ export class Hud {
     this.drawMinimap(world);
     $('vignette').style.opacity = p.dead ? 0.9 : p.hurtT > 0 ? 0.8 : hpFrac < 0.3 ? 0.35 + Math.sin(performance.now() / 180) * 0.12 : 0;
     document.body.classList.toggle('slowmo', world.slowT > 0);
+    document.body.classList.toggle('has-book', !!(world.kit && world.kit.b1) && !p.possess); // (1.34) a third row of skills: what floats over the bar sits higher
 
     // Abilities
     const kitKey = world.cls + ABILITY_SLOTS.concat(CLASS_SLOTS, BORROW_SLOTS).map((s) => (world.kit[s] ? world.kit[s].name : '-')).join('|');

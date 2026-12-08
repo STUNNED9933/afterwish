@@ -67,6 +67,7 @@ import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX, WISHKIN } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
+import { BOOK } from './skillbook.js'; // (1.34) each subclass's own further skills
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
 const TAU = Math.PI * 2;
@@ -656,7 +657,7 @@ export class World {
       attackMove: null, // { x, z, near } while walking somewhere ready to attack (Shift + right-click)
       atkWind: 0, // > 0 while a basic attack is winding up
       attackCd: 0,
-      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0 }, // (1.32) z, c: the class skills; (1.33) x, the third
+      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, z: 0, x: 0, c: 0, b1: 0, b2: 0, b3: 0 }, // (1.32) z, c: the class skills; (1.33) x, the third; (1.34) b1 to b3: the subclass's book
       castLock: 0,
       channel: null, // (0.51) an archer's ultimate being drawn: slowed, no attacks or casts, the shot leaves at the end
       parryT: 0, // > 0 while the parry window is open
@@ -897,7 +898,7 @@ export class World {
     if (spec && spec.perk) spec.perk.apply(m); // the subclass trait, from the moment it is chosen
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
-    this.kit = Object.assign({}, base, spec && spec.kit && spec.cls === this.cls ? spec.kit : {});
+    this.kit = Object.assign({}, base, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
     const J0 = this.trial ? null : jobOf(this.player);
     if (J0) for (const pk of JOBS[J0].perks) {
@@ -1953,6 +1954,54 @@ export class World {
   }
 
   /** Damage every enemy in a cone in front of the hero (Cleave and its echo). */
+  /**
+   * (1.34) One part of a shaped skill. part: { kind: 'line' | 'cone' | 'ring' | 'bolt', turn (radians from the aim),
+   * from: 'aim' (the cursor's spot; else the hero), ahead / side (metres along and across the part's own line),
+   * range, width, angle, radius, inner, speed, slow, slowDur, share, delay }.
+   */
+  shapePart(d) {
+    const p = this.player, part = d.part;
+    if (!p || p.dead) return;
+    const dir = d.a + (part.turn || 0), cos = dCos(dir), sin = dSin(dir);
+    let ox = part.from === 'aim' ? d.cx : p.x, oz = part.from === 'aim' ? d.cz : p.z;
+    ox += cos * (part.ahead || 0) - sin * (part.side || 0);
+    oz += sin * (part.ahead || 0) + cos * (part.side || 0);
+    const slowIt = (e) => { if (part.slow > 0) { e.slowT = part.slowDur || 2; e.slow = Math.max(e.slow || 0, part.slow); } };
+    const base = { slot: d.slot, move: d.first ? d.move || undefined : undefined, noMove: d.first ? undefined : true, part: true };
+    if (part.kind === 'line') {
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn') continue;
+        const rx = e.x - ox, rz = e.z - oz, along = rx * cos + rz * sin;
+        if (along < -e.radius || along > part.range + e.radius) continue;
+        if (Math.abs(rz * cos - rx * sin) > part.width / 2 + e.radius) continue;
+        slowIt(e);
+        this.hitEnemy(e, d.dmg, { source: d.slot });
+      }
+      this.emit('cast', { ...base, fx: 'line', x: ox, z: oz, dir, range: part.range, width: part.width });
+    } else if (part.kind === 'cone') {
+      this.cleaveHit(dir, part.range, part.angle, d.dmg, d.slot, part);
+      this.emit('cast', { ...base, fx: 'cone', x: p.x, z: p.z, dir, range: part.range, angle: part.angle });
+    } else if (part.kind === 'ring') {
+      for (const e of this.enemies) {
+        if (e.dead || e.state === 'spawn') continue;
+        const de = dist(e.x, e.z, ox, oz);
+        if (de > part.radius + e.radius || (part.inner > 0 && de < part.inner - e.radius)) continue;
+        slowIt(e);
+        this.hitEnemy(e, d.dmg, { source: d.slot });
+      }
+      this.emit('cast', { ...base, fx: 'nova', x: ox, z: oz, radius: part.radius, inner: part.inner || 0 });
+    } else if (part.kind === 'bolt') {
+      const speed = part.speed || 40;
+      this.projectiles.push({
+        id: this.nextId++, owner: 'player', kind: 'bolt', slot: d.slot,
+        x: ox + cos * 0.8, z: oz + sin * 0.8, px: ox, pz: oz, vx: cos * speed, vz: sin * speed, speed,
+        radius: 0.5, dmg: d.dmg, splash: 0, splashMult: 0, bleed: 0, ice: !!part.ice,
+        parryable: false, reflected: false, life: (part.range || 12) / speed, dead: false,
+      });
+      if (d.first || part.sound) this.emit('cast', { ...base, fx: 'bolt', x: ox, z: oz, dir });
+    }
+  }
+
   cleaveHit(dir, range, angle, dmg, slot = 'q', def = null) {
     const p = this.player;
     const m = this.mods;
@@ -3030,6 +3079,20 @@ export class World {
     };
 
     switch (def.type) {
+      case 'shape': {
+        // (1.34) A skill made of parts (sim/skillbook.js): lines, cones, rings and bolts, each turned, set ahead or
+        // aside, delayed, and given a share of the damage. One engine, many shapes.
+        p.facing = a;
+        p.castLock = def.lock ?? 0.18;
+        const reach = dHypot(x - p.x, z - p.z) || 1, lim = Math.min(1, (def.range || 10) / reach); // the cursor's spot, no further than the skill reaches
+        const ax = p.x + (x - p.x) * lim, az = p.z + (z - p.z) * lim;
+        def.parts.forEach((part, i) => {
+          const job = { kind: 'shapePart', slot, part, a, cx: ax, cz: az, dmg: dmg * (part.share ?? 1), first: i === 0, move: def.move || null };
+          if (part.delay > 0) this.delayed.push({ t: part.delay, ...job });
+          else this.shapePart(job);
+        });
+        break;
+      }
       case 'cone': {
         const angle = Math.min(TAU, def.angle * (m[slot + 'Angle'] || 1) * (slot === 'q' ? CONFIG.CRESCENT.wide[this.bloodReach()] : 1)); // (0.60.2) wider when Bloodied
         p.facing = a;
@@ -4146,6 +4209,8 @@ export class World {
           }
           if (e.dead && this.mods.qResetOnKill) p.cd.q = 0;
         }
+      } else if (d.kind === 'shapePart') {
+        this.shapePart(d);
       } else if (d.kind === 'cleave') {
         this.cleaveHit(d.dir, d.range, d.angle, d.dmg);
         this.emit('cast', { slot: 'q', echo: true, x: p.x, z: p.z, dir: d.dir, range: d.range, angle: d.angle });

@@ -2876,7 +2876,8 @@ export class Renderer {
         }
         // Warrior abilities send no fx name, so fall back on the slot.
         const fx = ev.fx || { q: 'cone', w: 'nova', e: 'dash', r: 'leap' }[ev.slot];
-        if (fx !== 'cone' && !ev.noMove && !ev.echo) an.move = fx; // a skill with its own animation (0.96: a shade's copy moves the shade, not you) (rigged.js moves; noMove: the shot that ends a channel, already animated)
+        if (ev.move && !ev.noMove && !ev.echo) an.move = ev.move; // (1.34) a shaped skill names its own move
+        else if (fx !== 'cone' && !ev.noMove && !ev.echo) an.move = fx; // a skill with its own animation (0.96: a shade's copy moves the shade, not you) (rigged.js moves; noMove: the shot that ends a channel, already animated)
         if (this.phoenix && this.formNow === 'pyromancer') this.phoenix.flap(); // (1.16) a great wingbeat with every skill
         if (this.vfx && skillFx(this, ev, world, an, fx)) break; // (1.14) drawn with real effects
         if (fx === 'cone') {

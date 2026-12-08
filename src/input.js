@@ -5,6 +5,7 @@ import { canAim, canPreview } from './ui/aim.js';
 
 import { DEFAULT_SKILL_KEYS, keyToSlot } from './ui/skillkeys.js'; // (1.33) which key casts which skill
 import { CLASS_SLOTS } from './sim/classskills.js';
+import { BOOK_SLOTS } from './sim/skillbook.js'; // (1.34) the subclass's book
 import { BORROW_SLOTS } from './sim/borrowed.js';
 
 const DEFAULT_KEYMAP = keyToSlot(DEFAULT_SKILL_KEYS);
@@ -198,7 +199,7 @@ export class Input {
     const map = (this.actions.skillKeys && this.actions.skillKeys()) || DEFAULT_KEYMAP;
     const slot = map[key];
     if (!slot) return null;
-    if (CLASS_SLOTS.includes(slot)) return classSkillActive(world, slot) ? slot : null;
+    if (CLASS_SLOTS.includes(slot) || BOOK_SLOTS.includes(slot)) return classSkillActive(world, slot) ? slot : null;
     if (BORROW_SLOTS.includes(slot)) return borrowedActive(world, slot) ? slot : null;
     return slot;
   }
@@ -396,7 +397,7 @@ export class Input {
     // (1.20) typing in a box (a companion's name, a search): every key is a letter, not a menu (only Escape leaves it)
     if ((typing || (e.target && e.target.isContentEditable)) && key !== 'escape') return;
     // Menu keys work whether or not the fight is running.
-    if (key === 'tab' || key === 'i' || key === 'c') {
+    if (key === 'tab' || key === 'i' || (key === 'c' && !(this.isPlaying() && !this.shoulderOn() && this.skillSlot(this.getWorld(), key)))) { // (1.34) C is a skill's key once the subclass's third page is open (Tab and I always open the inventory)
       e.preventDefault();
       this.actions.toggleInventory();
       return;

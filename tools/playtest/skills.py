@@ -70,7 +70,7 @@ with sync_playwright() as pw:
         if (got['spec'] or None) != spec: finding('bad', f'could not become a {spec} (the game has {got["spec"]})'); continue
         if form and got['form'] != spec: finding('bad', f'could not take the {spec} form'); continue
         # (1.33) and the class skills (slots z, x, c: the same in a form, so pressed once, out of it)
-        extra = [] if form else pg.evaluate("() => ['z', 'x', 'c'].map((k) => [k, game.world.kit[k] && !game.world.kit[k].passive && game.world.abilityUnlocked(k) ? game.world.kit[k].name : null])")
+        extra = [] if form else pg.evaluate("() => ['z', 'x', 'c', 'b1', 'b2', 'b3'].map((k) => [k, game.world.kit[k] && !game.world.kit[k].passive && game.world.abilityUnlocked(k) ? game.world.kit[k].name : null])")
         for k, skill in list(zip('qwer', got['kit'])) + [tuple(x) for x in extra]:
             if not skill: continue
             where[0] = f'{name}:{k} {skill}'

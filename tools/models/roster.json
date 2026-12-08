@@ -1,5 +1,5 @@
 {
-  "_about": "Characters made with the Tripo API (see generate.mjs). style is added to every prompt so the cast matches. Up to 5 animations each (billed per animation). rigType: leave out to let rig-check decide. fromTask: reuse an existing model task (no new generation). rigModel: v3.0 (default, 11 presets) or v1.0 (biped only, 90+ presets prefixed preset:biped:). fromRig: add animations to an existing rig task. rig: false makes a prop (no rig, no animations); style replaces the roster style for it. young_*: the heroes remade younger (1.0, 26 Nov 2026): rig only, no animations; every clip is copied from the old hero with copy-clips.mjs.",
+  "_about": "Characters made with the Tripo API (see generate.mjs). style is added to every prompt so the cast matches. Up to 5 animations each (billed per animation). rigType: leave out to let rig-check decide. fromTask: reuse an existing model task (no new generation). rigModel: v3.0 (default, 11 presets) or v1.0 (biped only, 90+ presets prefixed preset:biped:). fromRig: add animations to an existing rig task. rig: false makes a prop (no rig, no animations); style replaces the roster style for it. young_*: the heroes remade younger (1.0, 26 Nov 2026): rig only, no animations; every clip is copied from the old hero with copy-clips.mjs. pt_*/pf_* (1.32, Dec 2026): a splash portrait for each subclass, the same prompt through Tripo's image model (pt_) and through a free generator (pf_, via: free: Pollinations' open endpoint, no key, no credits) to compare.",
   "style": "stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
   "faceLimit": 10000,
   "characters": {
@@ -2321,6 +2321,270 @@
         "quality": "high"
       },
       "prompt": "Redraw this exact character, in exactly the same pose, position and size in the frame, as hand-drawn 2D action-game sprite art: bold clean dark ink outlines, flat cel shading with two or three tones per colour, vivid saturated colours, a strong readable silhouette, sharp anime face with clear eyes, crisp hard-edged highlights on hair, boots and blades. Keep her white bobbed hair with the blue hair clips, the teal and navy outfit with its cross straps, the long navy boots, and both daggers in her hands. Full body from head to feet. Keep the plain flat mid-grey background, with no floor, no shadow, no text and nothing else in the picture. It must look drawn by hand, not like a 3D render."
+    },
+    "pt_berserker": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A berserker: a lean, powerfully built young man with wild shoulder-length dark red hair and a scar across one cheek, crimson war paint under fierce amber eyes, a savage grin. Battered black-and-teal plate on one shoulder and both forearms over a dark sleeveless war tunic, a torn red mantle, leather straps. He rests a huge notched greatsword across his shoulders, faint red battle-aura rising off him. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of deep crimson and a few drifting embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_berserker": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A berserker: a lean, powerfully built young man with wild shoulder-length dark red hair and a scar across one cheek, crimson war paint under fierce amber eyes, a savage grin. Battered black-and-teal plate on one shoulder and both forearms over a dark sleeveless war tunic, a torn red mantle, leather straps. He rests a huge notched greatsword across his shoulders, faint red battle-aura rising off him. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of deep crimson and a few drifting embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_bulwark": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A bulwark knight: a tall, strong young woman with golden-blonde hair in a braided crown, calm steady grey eyes and a small reassuring smile. Full ornate steel-and-gold plate armour with a high gorget and a short white-and-gold tabard, a long blue cloak. She plants a great tower shield engraved with a sunburst in front of her, one gauntleted hand on a mace at her hip. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of warm gold and a few drifting motes of golden light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_bulwark": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A bulwark knight: a tall, strong young woman with golden-blonde hair in a braided crown, calm steady grey eyes and a small reassuring smile. Full ornate steel-and-gold plate armour with a high gorget and a short white-and-gold tabard, a long blue cloak. She plants a great tower shield engraved with a sunburst in front of her, one gauntleted hand on a mace at her hip. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of warm gold and a few drifting motes of golden light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_samurai": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A wandering swordsman: a slender young man with long black hair tied in a high tail, a few loose strands across calm narrow eyes, a serene half-smile. Layered white-and-indigo robes with lacquered dark-blue plates on one shoulder and the forearms, a pale sash, a straw-coloured cord. He stands side-on with his thumb pushing a long curved sword an inch out of its dark sheath, the bare steel catching the light. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of pale blue-white moonlight and a few drifting pale blossom petals. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_samurai": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A wandering swordsman: a slender young man with long black hair tied in a high tail, a few loose strands across calm narrow eyes, a serene half-smile. Layered white-and-indigo robes with lacquered dark-blue plates on one shoulder and the forearms, a pale sash, a straw-coloured cord. He stands side-on with his thumb pushing a long curved sword an inch out of its dark sheath, the bare steel catching the light. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of pale blue-white moonlight and a few drifting pale blossom petals. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_sharpshooter": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A sharpshooter: a poised young woman with long auburn hair in a single tight braid over one shoulder, one sharp hazel eye sighting along the arrow, the other narrowed. A long dark-green leather coat with brass buckles over a cream shirt, a fingerless shooting glove and a leather arm guard, a quiver on her back. She holds a great recurve longbow at full draw, the arrowhead glowing amber. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of amber and a few drifting sparks. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_sharpshooter": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A sharpshooter: a poised young woman with long auburn hair in a single tight braid over one shoulder, one sharp hazel eye sighting along the arrow, the other narrowed. A long dark-green leather coat with brass buckles over a cream shirt, a fingerless shooting glove and a leather arm guard, a quiver on her back. She holds a great recurve longbow at full draw, the arrowhead glowing amber. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of amber and a few drifting sparks. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_windrunner": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A windrunner scout: a light-footed young man with windswept ash-green hair and bright laughing teal eyes, a quick grin. Light pale-green and tan scout leathers, a long white scarf streaming sideways, feather charms on his belt, soft boots. He is caught mid-leap twisting in the air, a short curved bow in one hand and three arrows fanned in the other, ribbons of wind curling around him. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of mint green and a few drifting leaves on the wind. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_windrunner": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A windrunner scout: a light-footed young man with windswept ash-green hair and bright laughing teal eyes, a quick grin. Light pale-green and tan scout leathers, a long white scarf streaming sideways, feather charms on his belt, soft boots. He is caught mid-leap twisting in the air, a short curved bow in one hand and three arrows fanned in the other, ribbons of wind curling around him. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of mint green and a few drifting leaves on the wind. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_grovekeeper": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A keeper of the old forest: a gentle young woman with long dark-brown hair woven with small white flowers and ivy, warm green eyes, a soft knowing smile. A moss-green hooded cloak over an embroidered cream-and-bark-brown dress with leather bracers, a carved wooden bow slung on her back. Three small glowing forest spirits, like tiny archers made of leaves and light, hover around her raised hand. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of soft forest green and a few drifting glowing seeds. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_grovekeeper": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A keeper of the old forest: a gentle young woman with long dark-brown hair woven with small white flowers and ivy, warm green eyes, a soft knowing smile. A moss-green hooded cloak over an embroidered cream-and-bark-brown dress with leather bracers, a carved wooden bow slung on her back. Three small glowing forest spirits, like tiny archers made of leaves and light, hover around her raised hand. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of soft forest green and a few drifting glowing seeds. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_assassin": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "An assassin: a lean young man with short messy black hair under a charcoal hood, a dark scarf pulled down from a sharp face, cold violet eyes and the faintest smirk. A fitted charcoal leather jacket with crimson stitching, belts with small pouches, dark bracers. He crouches forward ready to spring, a slim dagger held in a reverse grip in each hand, one blade trailing a thin crimson light. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of violet and crimson and a few drifting motes of dust. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_assassin": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "An assassin: a lean young man with short messy black hair under a charcoal hood, a dark scarf pulled down from a sharp face, cold violet eyes and the faintest smirk. A fitted charcoal leather jacket with crimson stitching, belts with small pouches, dark bracers. He crouches forward ready to spring, a slim dagger held in a reverse grip in each hand, one blade trailing a thin crimson light. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of violet and crimson and a few drifting motes of dust. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_shadowdancer": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A shadow dancer: a graceful young woman with chin-length silver-white hair and one long side lock, cool indigo eyes, a composed, daring look. A dark indigo battle outfit with a high collar and long sleeves, a wide sash with long trailing ribbons, light armour on the shins and forearms. She spins on one foot with a fan of throwing knives in each hand, while her own shadow, drawn as a dark mirror of her, moves a half-step out of time behind her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of deep indigo and a few drifting wisps of shadow. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_shadowdancer": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A shadow dancer: a graceful young woman with chin-length silver-white hair and one long side lock, cool indigo eyes, a composed, daring look. A dark indigo battle outfit with a high collar and long sleeves, a wide sash with long trailing ribbons, light armour on the shins and forearms. She spins on one foot with a fan of throwing knives in each hand, while her own shadow, drawn as a dark mirror of her, moves a half-step out of time behind her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of deep indigo and a few drifting wisps of shadow. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_corsair": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A corsair captain: a bold young woman with long wavy black hair under a weathered tricorn hat with a teal feather, bright daring eyes and a wide gambler's grin. A long teal coat with gold braid over a white shirt and a dark waistcoat, a red sash, tall boots. She levels an ornate flintlock pistol at the viewer with one hand and rests a cutlass on her shoulder with the other, two ivory dice tumbling in the air beside her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of sea green and gold and a few drifting gold sparks. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_corsair": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A corsair captain: a bold young woman with long wavy black hair under a weathered tricorn hat with a teal feather, bright daring eyes and a wide gambler's grin. A long teal coat with gold braid over a white shirt and a dark waistcoat, a red sash, tall boots. She levels an ornate flintlock pistol at the viewer with one hand and rests a cutlass on her shoulder with the other, two ivory dice tumbling in the air beside her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of sea green and gold and a few drifting gold sparks. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_pyromancer": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A fire mage: a fierce young woman with long flame-red hair that lifts and glows at the tips like fire, bright orange eyes, a fearless smile. A black high-collared knee-length coat with ember-orange lining and gold trim over dark trousers, tall boots, a wide belt with a small book. One hand is raised with a spiral of fire coiling up her arm, and behind her the flames spread into the shape of two great phoenix wings. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of burning orange and a few drifting embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_pyromancer": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A fire mage: a fierce young woman with long flame-red hair that lifts and glows at the tips like fire, bright orange eyes, a fearless smile. A black high-collared knee-length coat with ember-orange lining and gold trim over dark trousers, tall boots, a wide belt with a small book. One hand is raised with a spiral of fire coiling up her arm, and behind her the flames spread into the shape of two great phoenix wings. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of burning orange and a few drifting embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_frostbinder": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A frost mage: a composed young man with pale ice-blue hair swept back, clear pale eyes and a quiet, sure expression, his breath showing in the cold. A long white high-collared coat with silver trim and a grey fur collar over dark blue, gloves rimed with frost. He holds a sword made entirely of clear ice upright before him, snow crystals turning in the air around the blade. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of cold pale blue and a few drifting snow crystals. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_frostbinder": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A frost mage: a composed young man with pale ice-blue hair swept back, clear pale eyes and a quiet, sure expression, his breath showing in the cold. A long white high-collared coat with silver trim and a grey fur collar over dark blue, gloves rimed with frost. He holds a sword made entirely of clear ice upright before him, snow crystals turning in the air around the blade. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of cold pale blue and a few drifting snow crystals. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_leymage": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A mage of the ley lines: a brilliant young woman with very long silver-white hair tied back with a gold ribbon, bright violet eyes, a confident scholarly smile. A deep blue high-collared knee-length coat with gold trim over a white shirt, a wide leather belt, tall boots. An open book floats at her side while lines of violet light run along the ground and meet in a glowing rune circle under her feet, more runes turning in the air around her raised hand. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of violet and a few drifting small glowing runes. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pf_leymage": {
+      "kind": "image",
+      "via": "free",
+      "params": {
+        "width": 1024,
+        "height": 1536,
+        "model": "flux",
+        "seed": 7
+      },
+      "prompt": "A mage of the ley lines: a brilliant young woman with very long silver-white hair tied back with a gold ribbon, bright violet eyes, a confident scholarly smile. A deep blue high-collared knee-length coat with gold trim over a white shirt, a wide leather belt, tall boots. An open book floats at her side while lines of violet light run along the ground and meet in a glowing rune circle under her feet, more runes turning in the air around her raised hand. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of violet and a few drifting small glowing runes. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
     }
   }
 }

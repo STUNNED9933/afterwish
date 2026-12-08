@@ -76,3 +76,5 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
 - 08:02 Fixed: a refused join raised "Disconnected from the server world" over the real reason (the
   socket closing after the refusal was treated as a lost connection; Rejoin had nothing to rejoin).
   Same in private rooms. The reason is now a boxed message under the passcode.
+- 08:10 1.31.5 committed (738ecf4c) and pushed to worlds-apart and main (live). Deploy to verify.
+  A check-in is scheduled every ~40 min to resume this pass if a turn ends.

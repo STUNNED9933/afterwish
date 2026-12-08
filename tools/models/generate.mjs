@@ -65,6 +65,29 @@ for (const id of ids) {
   }
   const dir = join('out', 'models', id);
   mkdirSync(dir, { recursive: true });
+  if (c.kind === 'image' && c.via === 'free') {
+    // (1.32) the same picture from a free generator, to compare with Tripo's: Pollinations' open endpoint (no key, no
+    // credits; one request every 15 s for anonymous callers). The licence note is in ASSETS.md.
+    const q = new URLSearchParams({ nologo: 'true', ...Object.fromEntries(Object.entries(c.params || {}).map(([k, v]) => [k, String(v)])) });
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(c.prompt.slice(0, 1800))}?${q}`;
+    const manifest = { id, prompt: c.prompt, via: 'pollinations', params: c.params || {}, creditsUsed: 0 };
+    let ok = false;
+    for (let attempt = 1; attempt <= 4 && !ok; attempt++) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(180000) });
+        const type = res.headers.get('content-type') || '';
+        if (res.ok && type.startsWith('image/')) {
+          writeFileSync(join(dir, `image.${type.includes('png') ? 'png' : 'jpg'}`), Buffer.from(await res.arrayBuffer()));
+          ok = true;
+        } else manifest.error = `HTTP ${res.status} ${type}: ${(await res.text()).slice(0, 200)}`;
+      } catch (err) { manifest.error = String(err).slice(0, 200); }
+      await new Promise((r) => setTimeout(r, 16000)); // the anonymous tier's pace
+    }
+    if (ok) delete manifest.error; else failures++;
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...manifest, files: listFiles(dir) }, null, 2));
+    console.log(JSON.stringify({ id, ok, error: manifest.error, creditsUsed: 0, files: listFiles(dir) }));
+    continue;
+  }
   if (c.kind === 'image') {
     // Concept art only (Afterwish II): text → image, a front-view T-pose to judge the look before paying for 3D.
     const manifest = { id, prompt: c.prompt, creditsBefore: credits(), steps: {} };

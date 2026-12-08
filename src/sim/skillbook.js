@@ -43,7 +43,7 @@ b3: sig('b3', 'kick', { name: 'Send Off', icon: 'red_comet', cd: 18, range: 9,
   },
   bulwark: {
 b1: sig('b1', 'bounce', { name: 'Shield Toss', icon: 'shield_line', cd: 9, range: 12,
-      desc: 'Throw your shield up to 12 m. It strikes the first enemy it meets, leaps to as many as three more nearby (a fifth weaker each time), and flies back to your arm.' }),
+      desc: 'Throw your shield up to 12 m. It strikes the first enemy it meets, leaps to as many as three more nearby (a fifth weaker each time), and flies back to your arm, striking everything in its way home once more.' }),
     b2: skill('b2', { name: 'Dawn Ring', icon: 'dawn_ring', cd: 14, range: 8, move: 'bladeStab',
       parts: [{ kind: 'ring', radius: 8, inner: 3 }],
       desc: 'Light breaks outward in a ring: it passes over what stands close to you and strikes everything between 3 and 8 m away.' }),

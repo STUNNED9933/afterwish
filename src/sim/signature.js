@@ -22,7 +22,7 @@ export const SIG = {
   kick: { reach: 3.6, fly: 9, width: 2.2, stun: 1, through: 0.8 }, // one enemy sent through the rest
   lifegift: { cost: 0.12, give: 2, reach: 12, radius: 5 }, // your health for an ally's; briars lash out round you
   leywalk: { dur: 1.5, radius: 4.8, speed: 1.6 }, // under the ground, untouchable and fast; again (or at the end): erupt
-  bounce: { speed: 20, hops: 3, hop: 6.5, fall: 0.8, radius: 0.9 }, // a shield from foe to foe, then home
+  bounce: { speed: 20, hops: 3, hop: 6.5, fall: 0.8, radius: 0.9, back: 0.6 }, // a shield from foe to foe, then home, cutting what is in its way back
   wheel: { speed: 8, tick: 0.2, radius: 1.5, burst: 3.4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
   sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
   lane: { len: 12, width: 3.2, lasts: 4, tick: 0.5, push: 1.6, slow: 0.3, swift: 1.3 }, // a lane of wind that carries what stands in it
@@ -146,7 +146,7 @@ export const sigMethods = {
         say('sink', { dur: S.dur, radius: S.radius });
         break;
       case 'bounce':
-        this.sigShot({ sig: 'bounce', fx: 'shield', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, hops: S.hops, radius: S.radius });
+        this.sigShot({ sig: 'bounce', fx: 'shield', slot, dmg, dmg0: dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, hops: S.hops, radius: S.radius });
         say('cast');
         break;
       case 'wheel': {
@@ -272,6 +272,10 @@ export const sigMethods = {
         const h = this.heroByPid(pr.pid), hp = h ? h.player : this.player;
         const d = dist(hp.x, hp.z, pr.x, pr.z), go = S.speed * 1.2 * dt;
         if (d <= Math.max(0.9, go)) { pr.dead = true; this.emit('sig', { k: 'catch', slot: pr.slot, sig: 'bounce', x: hp.x, z: hp.z }); } else { pr.x += ((hp.x - pr.x) / d) * go; pr.z += ((hp.z - pr.z) / d) * go; }
+        // (1.36.1) and whatever stands in its way home is struck again (Ko Ko: "needs to deal damage to enemies it hit
+        // on its way back (that's the point of the returning)"): everyone once, those it struck going out included
+        if (!pr.hitBack) pr.hitBack = new Set();
+        if (!pr.dead) strike(pr.hitBack, pr.dmg0 * S.back);
         return;
       }
       const t = pr.targetId != null ? this.enemyById(pr.targetId) : null;

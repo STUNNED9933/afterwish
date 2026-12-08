@@ -731,6 +731,8 @@ export const CREDITS = [
   ['Built with', 'Claude'],
   ['Models', 'made with Tripo'],
   ['Animations', "Tripo, and Quaternius' Universal Animation Library (CC0)"],
+  ['Music', "'Chronicle' by Scott Buckley, released under CC-BY 4.0 (www.scottbuckley.com.au). Instruments: the Fluid R3 soundfont by Frank Wen (CC BY 3.0)"], // (1.36.1)
+  ['Sounds', 'RPG Audio by Kenney (kenney.nl), CC0'],
   ['', 'The world goes on after the wish. So do you.'],
 ];
 

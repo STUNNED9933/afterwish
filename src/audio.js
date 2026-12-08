@@ -11,6 +11,37 @@ export class Sfx {
   }
 
   /** Browsers only allow audio to start from a click, so call this from one. */
+  /**
+   * (1.36.1) A recorded sound, assets/sfx/<name>.mp3: fetched and decoded the first time it is asked for, then played
+   * through the same master (and hall) as every other sound. `clipReady` says whether it can play yet (and starts the
+   * fetch if not).
+   */
+  clipReady(name) {
+    if (!this.ctx) return false;
+    this.clips = this.clips || new Map();
+    let c = this.clips.get(name);
+    if (!c) {
+      c = { buf: null };
+      this.clips.set(name, c);
+      fetch(`sfx/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('missing')))).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { c.buf = buf; }).catch(() => { c.failed = true; });
+    }
+    return !!c.buf;
+  }
+  clip(name, { vol = 0.6, rate = 1, delay = 0, wet = 0 } = {}) {
+    if (!this.clipReady(name) || !this.budget()) return false;
+    try {
+      const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      src.buffer = this.clips.get(name).buf;
+      src.playbackRate.value = rate;
+      gain.gain.value = vol;
+      src.connect(gain).connect(this.master);
+      if (wet && this.verbIn) { const send = this.ctx.createGain(); send.gain.value = wet; gain.connect(send).connect(this.verbIn); }
+      src.start(this.ctx.currentTime + delay);
+      this.lastPlay = performance.now();
+      return true;
+    } catch { return false; }
+  }
+
   unlock() {
     try {
       if (!this.ctx) {
@@ -39,6 +70,7 @@ export class Sfx {
         // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
         // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
         this.watch = setInterval(() => this.heal(), 1500);
+        for (const n of ['metalClick', 'drawKnife2', 'metalLatch', 'creak3', 'cloth2', 'chop', 'knifeSlice', 'knifeSlice2', 'bookOpen', 'bookFlip2', 'bookFlip3']) this.clipReady(n); // (1.36.1) the recorded sounds the first screen needs
         for (const k of ['harp', 'celesta', 'glock', 'bells', 'horn', 'taiko', 'cello', 'woodblock', 'strings', 'choir', 'flute']) this.sampler.load(k);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -771,6 +803,7 @@ export class Sfx {
     this.tone(1800, 0.3, { type: 'sine', vol: 0.14, delay: 0.08 });
   }
   ui() {
+    if (this.clip('metalClick', { vol: 0.45, rate: 1.25 })) return; // (1.36.1) recorded: a small latch
     // (1.12.10) a button: a soft wooden tap under a little bell, warmer than the old beep
     this.noise(0.03, { vol: 0.05, freq: 2200, type: 'bandpass', q: 1.4 });
     this.tone(1320, 0.09, { type: 'sine', vol: 0.05, wet: 0.15 });
@@ -785,6 +818,17 @@ export class Sfx {
   }
   /** (1.12.10) A class picked: its own sound. Steel on steel, a bowstring, two blades, a chime. */
   classPick(cls) {
+    // (1.36.1) recorded now (assets/sfx, Kenney's RPG Audio, CC0): a blade drawn, a bow bent and an arrow home, two
+    // knives, a book opened and its pages. Ko Ko, 9 December 2026: "the sound effects of selecting a class also should be
+    // different ... currently too blocky". The made-up tones below stay only for a browser that has not loaded them yet.
+    const R = {
+      warrior: [['drawKnife2', { vol: 0.9, rate: 0.8 }], ['metalLatch', { vol: 0.5, rate: 0.7, delay: 0.3, wet: 0.3 }]],
+      archer: [['creak3', { vol: 0.7, rate: 1.25 }], ['cloth2', { vol: 0.8, rate: 1.7, delay: 0.22 }], ['chop', { vol: 0.8, rate: 1.15, delay: 0.36 }]],
+      rogue: [['knifeSlice', { vol: 0.8, rate: 1.1 }], ['knifeSlice2', { vol: 0.8, rate: 1.25, delay: 0.14 }]],
+      mage: [['bookOpen', { vol: 0.9 }], ['bookFlip2', { vol: 0.8, delay: 0.16, wet: 0.4 }], ['bookFlip3', { vol: 0.6, delay: 0.42, wet: 0.5 }]],
+    }[cls];
+    if (R && R.every(([n]) => this.clipReady(n))) { for (const [n, o] of R) this.clip(n, o); return; }
+    if (R) for (const [n] of R) this.clipReady(n);
     if (cls === 'warrior') {
       this.noise(0.12, { vol: 0.16, freq: 3200, type: 'bandpass', q: 2.5 });
       for (const [f, v] of [[540, 0.09], [1210, 0.06], [1980, 0.04], [2870, 0.025]]) this.tone(f, 0.55, { type: 'sine', vol: v, wet: 0.35, detune: 6 });

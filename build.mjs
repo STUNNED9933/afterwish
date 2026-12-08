@@ -17,6 +17,15 @@ function copyModels() {
   for (const f of readdirSync('assets/models')) if (f.endsWith('.glb')) copyFileSync(`assets/models/${f}`, `dist/models/${f}`);
 }
 
+/** (1.36.1) Recorded sounds and music (free recordings: tools/audio/sources.json, ASSETS.md): assets/sfx and assets/music, at sfx/ and music/. */
+function copyRecorded() {
+  for (const d of ['sfx', 'music']) {
+    if (!existsSync(`assets/${d}`)) continue;
+    mkdirSync(`dist/${d}`, { recursive: true });
+    for (const f of readdirSync(`assets/${d}`)) if (f.endsWith('.mp3')) copyFileSync(`assets/${d}/${f}`, `dist/${d}/${f}`);
+  }
+}
+
 /** (1.2) The instrument samples (tools/sound/samples.py): assets/sound/<inst>/<midi>.mp3 and index.json, at sound/. */
 function copySound() {
   if (!existsSync('assets/sound')) return;
@@ -122,6 +131,7 @@ copyPortraits();
 copyArt();
 copySkillIcons();
 copyFx();
+copyRecorded();
 copySound();
 if (watching) {
   const ctx = await context(options);

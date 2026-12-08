@@ -233,3 +233,17 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   (2) a boss attack of its own for each road boss, telegraphed with the same parts; (3) music and sounds from free
   recordings (CC-BY/CC0, credited in ASSETS.md; fetched by a GitHub workflow like the art, since this workspace's
   shell cannot reach other sites); (4) icons for the eight renamed skills (5 credits each).
+- 03:06 to 03:40 (Ko Ko awake, seven messages): 1.36.1. The title plays a recording (`assets/music/title.mp3`:
+  'Chronicle', Scott Buckley, CC BY 4.0, 0:56 to 3:50; `titleTrack` in src/main.js); class picks and buttons are
+  recorded (`Sfx.clip`, `assets/sfx`, Kenney RPG Audio, CC0); the audio pipeline (`.github/workflows/audio.yml`,
+  `tools/audio/sources.json`, `tools/audio/fetch.sh`; results on tripo-models under audio/<run>/; run 48139442703 has
+  six pieces: chronicle, world-of-magic, km-virtutes, km-enchanted-valley, km-arcadia, km-ossuary-air). The bar in
+  three keyboard rows (`BAR_ROWS`, `#skill-grid`, `#passive-strip`, `#bar-side`; the book on D Z X; `KEYS_VERSION` 2).
+  Shield Toss cuts on its way home. Requested and running: the Sharpshooter's guard dragon as a Tripo model
+  (`p_guard_dragon`, models.yml run 48138878040): when it arrives, optimise it to assets/models/p_guard_dragon.glb and
+  bend it along the trail in `Renderer.guardDragon` (its vertices by their place along the body) instead of the tube.
+  STILL TO DO FROM KO KO'S MESSAGES: (a) 03:15 "the bossing form should alter all skills rather than a select few,
+  with longer range skills and gimmicks" (in a form the class skills and the book are unchanged today);
+  (b) 03:19 "at all times, players should have a guiding line to tell them what they can do next (focusing on main
+  quest), unless they disable the guiding lines through an option (ensure there is an easy way to toggle off)";
+  (c) the dragon model; (d) music for the maps from the fetched pieces; then skills wave 2 and the bosses.

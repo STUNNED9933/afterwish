@@ -160,6 +160,37 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Recorded music and sounds, a bar that reads as the keyboard, a shield that cuts on its way home (1.36.1)
+
+Ko Ko, 9 December 2026, 03:06 to 03:13: "The main page music has not changed, I think this current one sounds a
+little buggy and not pleasant"; "the sound effects of selecting a class also should be different ... currently too
+blocky"; "please also organize the skill hud better. qwer asdf zxcv gh t should be grouped together and make it easy
+for players to remember"; "the returning skills such as bulwark's z skill needs to deal damage to enemies it hit on
+its way back (that's the point of the returning)". (Free recordings were approved at 02:16: "you have my approval to
+download and credit".)
+
+- **The opening page plays a recording**: 'Chronicle' by Scott Buckley (CC BY 4.0), from 0:56 to 3:50 of the piece
+  (its first minute is almost silent: measured, since it cannot be heard from here), faded in and out and looped. It
+  follows the music volume and the mute; if the file is missing the old tune plays. Credited on the page itself, in
+  the credits and in ASSETS.md.
+- **Picking a class is recorded sound**: a blade drawn (Warrior), a bow bent and an arrow home (Archer), two knives
+  (Rogue), a book opened and its pages (Mage); buttons are a small latch. From Kenney's RPG Audio (CC0), played
+  through `Sfx.clip`. The made-up tones remain only until a browser has loaded the recordings.
+- **How they are fetched:** `.github/workflows/audio.yml` reads `tools/audio/sources.json` (who, licence, where from),
+  downloads on GitHub's machine, converts to mp3 and commits to the `tripo-models` branch under `audio/<run>/`.
+  Also fetched and not used yet (there for the maps): 'World of Magic' (Scott Buckley); 'Virtutes Instrumenti',
+  'Enchanted Valley', 'Arcadia', 'Ossuary 6 - Air' (Kevin MacLeod, CC BY 4.0).
+- **The bar reads as the keyboard does**: Q W E R, A S D F, Z X C V in three rows set as the keys are, T beside them,
+  then Passive (three, nothing to press) and Mastery (G H) in boxes of their own. Every one of those keys has its
+  place: F is "use" and lights when something is in reach; V is Dimension Step and lights when ready; C is kept for
+  the subclass's next skill. For that, **the subclass's three are on D, Z and X** (they were Z X C), and keys saved
+  under an older layout go back to the defaults once.
+- **Shield Toss strikes what is in its way home** (everyone once, those it struck going out included), with a check.
+- *Honest notes.* The music was chosen by its composer's description and its measured loudness, not by ear: say if
+  it is wrong and another is one line to change (`assets/music/title.mp3`). Only the opening page has a recording;
+  every map still plays the sampled tunes. C on the bar is empty. Two sound packs did not download (Kenney's
+  Interface and Impact sounds: the page's link was not found).
+
 ### Twelve skills with a mechanic of their own, and indicators that say what they will do (1.36)
 
 Ko Ko, 9 December 2026: "now the skills are not unique enough. More variations in skills will be good, with different

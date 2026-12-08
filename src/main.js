@@ -1,7 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
-import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed } from './ui/skillkeys.js'; // (1.33)
+import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG, shownLevel } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
@@ -172,6 +172,9 @@ function start(hot = {}) {
 
   const settings = Object.assign(loadSettings(), hot.settings || {});
   // (1.33) which key casts which skill (src/ui/skillkeys.js): the player's own, kept with the other settings
+  // (1.36.1) the bar's places follow the default keys (three rows as the keyboard lies): keys saved under an older
+  // layout are put back to the defaults once, so what the bar shows is what the hand finds
+  if (settings.skillKeysV !== KEYS_VERSION) { if (settings.skillKeys) delete settings.skillKeys; settings.skillKeysV = KEYS_VERSION; storeSettings(settings); }
   let skillKeyMap = keyToSlot(skillKeys(settings.skillKeys));
   let drawSkillKeys = () => {};
   setCurrentKeys(skillKeys(settings.skillKeys));
@@ -502,8 +505,45 @@ function start(hot = {}) {
     return (n / 1e9).toFixed(a < 1e10 ? 2 : 1) + 'B';
   }
 
+  /**
+   * (1.36.1) The opening page's music is a recording now (assets/music/title.mp3; whose it is: ASSETS.md), not the
+   * town's tune played on sampled notes. Ko Ko, 9 December 2026: "The main page music ... sounds a little buggy and
+   * not pleasant." It loops, fades in and out, follows the music volume and the mute, and waits for the first click
+   * as every browser makes sound do. If the file is not there, the old tune plays as before.
+   */
+  const titleTrack = (() => {
+    let el = null, ok = null, want = 0, raf = 0;
+    const level = () => (settings.muted ? 0 : Math.min(1, (settings.musicVolume ?? 0.25) * 2.2));
+    const step = () => {
+      raf = 0;
+      if (!el) return;
+      const to = want * level(), d = to - el.volume;
+      el.volume = Math.max(0, Math.min(1, Math.abs(d) < 0.02 ? to : el.volume + Math.sign(d) * 0.02));
+      if (el.volume === 0 && want === 0) el.pause();
+      if (el.volume !== to) raf = requestAnimationFrame(step);
+    };
+    return {
+      ready: () => ok === true,
+      set(on) {
+        if (ok === false) return;
+        if (!el) {
+          if (!on) return;
+          el = new Audio('music/title.mp3');
+          el.loop = true; el.volume = 0; el.preload = 'auto';
+          el.addEventListener('canplay', () => { ok = true; });
+          el.addEventListener('error', () => { ok = false; el = null; });
+        }
+        want = on ? 1 : 0;
+        if (on && el.paused) el.play().catch(() => {}); // (before the first click the browser says no: the next call asks again)
+        if (!raf) raf = requestAnimationFrame(step);
+      },
+    };
+  })();
+
   /** Pick the music for where the player is right now. */
   function tune() {
+    titleTrack.set(mode === 'title');
+    if (mode === 'title' && titleTrack.ready()) return music.play(null); // (1.36.1) the recording plays; the sampled tune rests
     let id;
     if (mode === 'defeat') id = null;
     else if (mode === 'title' || mode === 'town' || (mode === 'gear' && gearReturn === 'town')) id = 'haven';
@@ -529,6 +569,7 @@ function start(hot = {}) {
     music.setDucked(!['play', 'title', 'defeat'].includes(mode));
     if (mode !== 'play') {
       music.setIntensity(mode === 'town' || mode === 'title' ? 0.15 : 0.4);
+      tune(); // (1.36.1) the opening page's recording starts when it has loaded (and stops when you leave)
       return;
     }
     tune();

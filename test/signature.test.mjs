@@ -38,6 +38,11 @@ function setup(spec, spots) {
   ok(took(foes[0]) > took(foes[1]) && took(foes[1]) > 0 && took(foes[2]) > 0 && took(foes[3]) === 0, 'Shield Toss: three struck, each weaker, the far one never', foes.map(took).map(Math.round).join(','));
   ok(evs.some((e) => e.type === 'sig' && e.k === 'catch') && !w.projectiles.some((q) => q.kind === 'sig'), '...and it comes back to the arm');
 }
+{ // ...and strikes what is in its way home (1.36.1)
+  const { foes, run, cast, took } = setup('bulwark', [[4, 0], [9, 0]]);
+  cast('b1', 10, 0); run(0.32); const out = took(foes[0]); run(3);
+  ok(out > 0 && took(foes[0]) > out * 1.4, 'Shield Toss: the one it struck going out is struck again as it flies home', `${Math.round(out)} then ${Math.round(took(foes[0]))}`);
+}
 { // Samurai, Sheathed Cut: a little at the cut, most when the blade goes home
   const { p, foes, run, cast, took } = setup('samurai', [[4, 0]]);
   const x0 = p.x; cast('b2', 8, 0); run(0.4); const first = took(foes[0]); run(0.8);

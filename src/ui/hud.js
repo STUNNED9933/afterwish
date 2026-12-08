@@ -365,6 +365,8 @@ let gearSpec = null;
 export const gearSpecNow = () => gearSpec;
 // (1.3) the skill icons shared with Lacuna (src/ui/skillglyphs.js) over the older line art
 Object.assign(ICONS, GLYPHS);
+ICONS.use = '<path d="M8 11V5.5a1.5 1.5 0 013 0V10m0-3.5a1.5 1.5 0 013 0V10m0-2a1.5 1.5 0 013 0v5.5c0 4-2.5 6.5-6 6.5-2.6 0-4-1-5.4-3.2L4 13.5c-.7-1.2 1-2.3 2-1.2l2 2.2"/>'; // (1.36.1) a hand: F, use
+ICONS.open = '<path d="M12 6v12M6 12h12"/>'; // (1.36.1) a place kept
 // (1.14) the new kits' skills: their own glyph where one fits, until their painted icons come (PAINTED)
 const ALIAS = {
   shadowstrike: 'strike', lotus: 'w', ambush: 'e', // (1.15) named for their painted icons
@@ -600,12 +602,38 @@ export class Hud {
       this.slots[s].rank = -1;
     }
     for (const s of CLASS_SLOTS) add(s, 'class-skill', '', s === 'c' ? 'skyfall' : 'breakthrough', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : ''), grid); // (1.32) the class skills
+    // (1.36.1) The bar reads as the keyboard does: Q W E R, A S D F, Z X C V, each row set a little to the right of the
+    // one above it, as the keys are. Ko Ko, 9 December 2026: "qwer asdf zxcv gh t should be grouped together and make it
+    // easy for players to remember". So every one of those twelve keys has its place: F is "use" (it lights when
+    // someone or something is in reach), V is Dimension Step (it lights when it is ready), and C is a place kept for
+    // the subclass's next skill. The passives (nothing to press) stand in a strip of their own.
+    const cell = (id, key, icon, tip) => {
+      const el = document.createElement('div');
+      el.className = 'slot key-cell';
+      el.dataset.slot = id;
+      el.innerHTML = `${svg(icon)}<kbd>${key}</kbd>`;
+      el.addEventListener('mouseenter', () => this.tooltip.show(tip, el));
+      el.addEventListener('mouseleave', () => this.tooltip.hide());
+      grid.appendChild(el);
+      return el;
+    };
+    this.useCell = cell('use', 'F', 'use', () => '<div class="tt-name">Use</div><div class="tt-meta">F</div><div>Talk, trade, read, touch a glimmer: whatever is in reach. It lights when something is. (Right-clicking it does the same.)</div>');
+    this.stepCell = cell('step', 'V', 'limit', () => (this.slots.limit && this.world ? limitTip() : '<div class="tt-name">Dimension Step</div>'));
+    cell('open', 'C', 'open', () => '<div class="tt-name">A place kept</div><div class="tt-meta">C</div><div>Your subclass\'s next skill will stand here.</div>').classList.add('empty');
+    const passiveBox = document.createElement('div');
+    passiveBox.id = 'passive-strip';
+    passiveBox.innerHTML = '<span class="mb-cap">Passive</span>';
+    for (const s of PASSIVE_SLOTS) passiveBox.appendChild(this.slots[s].el);
+    this.passiveBox = passiveBox;
     // (1.35) the masteries stand apart from your own skills, in a box of their own with its name over it (Ko Ko: "make
     // sure the mastery skills are separate from the normal skills")
     const masteryBox = document.createElement('div');
     masteryBox.id = 'mastery-box';
     masteryBox.innerHTML = '<span class="mb-cap">Mastery</span>';
-    root.appendChild(masteryBox);
+    const side = document.createElement('div'); // (1.36.1) beside the keys: what is always on, and what minds itself
+    side.id = 'bar-side';
+    side.append(this.passiveBox, masteryBox);
+    root.appendChild(side);
     for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : ''), masteryBox); // (0.70)
     window.addEventListener('resize', () => this.sizeLimitBar());
     // (1.8) Dimension Step, the limit break: a gauge that fills by fighting
@@ -860,6 +888,7 @@ export class Hud {
     ls.el.classList.toggle('surge', surge);
     const lOpen = world.limitOpen ? world.limitOpen() : false; // (1.13.8) the Surge has its own bar now
     const lbar = $('limit-bar');
+    if (this.stepCell) { this.stepCell.classList.toggle('ready', ls.el.classList.contains('ready')); this.stepCell.classList.toggle('empty', !lOpen && !surge); } // (1.36.1) V's place on the bar
     {
       // (1.13.8) the Surge on its own bar: how soon V cuts again (every surgeCd seconds), held while an event is on
       const sb = $('surge-bar');
@@ -1585,6 +1614,7 @@ export class Hud {
     this.promptKey = key;
     const el = $('prompt');
     el.classList.toggle('hidden', !near);
+    if (this.useCell) this.useCell.classList.toggle('ready', !!near); // (1.36.1) F's place on the bar lights when there is something to use
     if (near) el.innerHTML = `<kbd>F</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 

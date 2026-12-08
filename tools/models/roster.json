@@ -2996,6 +2996,56 @@
       "animations": [],
       "gender": "f",
       "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "pt3_sharpshooter": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "prompt": "A sharpshooter aiming straight at the viewer: a confident woman in her mid-twenties with auburn hair in a high tight braid, one eye burning gold like a dragon's and the other closed. A fitted cropped crimson leather top with gold trim, a bare toned midriff, one pauldron of dark red and gold dragon scales on her left shoulder, long fingerless crimson leather gloves to the elbow, fitted black leather trousers with a gold-buckled belt, a crimson quiver on her back. She stands square to the viewer, feet apart, a heavy longbow held upright and drawn fully back so that the arrow points directly out of the picture, its ember-red head huge in the foreground and her burning eye just behind it. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Seen from the front in strong foreshortening, the figure symmetrical and upright, shown from the thighs up. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep red with the faint shape of two great dragon wings spread behind her like a shadow. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame."
+    },
+    "pt3_windrunner": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "prompt": "A wind runner running along a wall: a light-footed man in his mid-twenties with windswept ash-green hair and bright teal eyes, a fierce quick grin. A sleeveless white-and-sky-blue scout vest with bare lean arms, tan leather bracers, a long white scarf streaming far behind him, feather charms on his belt, fitted pale trousers and soft boots. He sprints almost horizontally across the picture from left to right, body stretched long and leaning far forward, one hand touching the ground for balance, the other holding a light recurve bow low at his side, not drawn; ribbons of pale wind and loose feathers trail the whole length of the frame behind him. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A long low diagonal silhouette crossing the whole frame, seen from the side, the full figure in view. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of deep teal-grey storm sky with pale streaks of wind. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame."
+    },
+    "pt3_grovekeeper": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "prompt": "A keeper of the old forest standing still while the forest moves: a woman in her mid-twenties with long chestnut hair in a loose braid with small green leaves woven in, green eyes glowing faintly, her face calm and merciless. A fitted moss-green leather jerkin to the hip with brown trim and leaf-shaped clasps, a short hood on her shoulders, brown leather bracers carved with vines, fitted dark brown trousers, a quiver of green-fletched arrows. She stands tall and straight, facing the viewer, her longbow of living wood planted upright beside her like a staff in one hand, the other hand raised open at shoulder height; behind and above her towers a great stag made of pale green light with wide branching antlers, and roots curl up around her boots. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A tall, still, vertical silhouette crowned by the antlers behind her, shown from the knees up. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of deep forest black-green with rising motes of pale green light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame."
+    },
+    "pt3_rogue": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "prompt": "A rogue waiting on a rooftop: a lean man in his mid-twenties with short messy dark hair and sharp amused eyes, a crooked half-smile. A fitted charcoal leather jacket with the hood down, a dark scarf lifting in the wind, leather bracers, belts with small pouches. He perches in a deep crouch on the corner of a roof ledge, balanced on the balls of his feet, one elbow on his knee, spinning a dagger on one fingertip while he looks down over his shoulder at the street below; a second dagger is held loosely in the other hand. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A compact crouched silhouette high in the frame with empty dark space below, the full figure in view, seen slightly from below. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of a night sky and roofs in charcoal and dull violet with one thin shaft of cold moonlight. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame."
+    },
+    "pt3_leymage": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "style": "",
+      "prompt": "A mage of the ley lines lifted off the ground by her own circle: a woman in her mid-twenties with sleek black hair in a long side braid floating upward, violet eyes glowing, a thin silver circlet with a small violet gem, a cool certain expression. A fitted high-collared deep violet and black coat to the hip with glowing violet line patterns along the hems and sleeves, a wide black sash with a silver star buckle, slim black trousers, tall dark violet boots. She hovers a little above the ground with her legs crossed at the ankles and her arms spread wide and low, palms up, a slim staff floating upright in front of her; below her a great circle of violet lines of light turns slowly, and threads of light rise from it to her open hands. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A wide, floating, symmetrical silhouette with the arms spread, seen from the front, the full figure in view. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep violet with rising lines and sparks of violet light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame."
     }
   }
 }

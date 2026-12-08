@@ -27,23 +27,28 @@ const TAU = Math.PI * 2;
 const spread = (n, part, arc = TAU) => Array.from({ length: n }, (_, i) => ({ ...part, turn: arc >= TAU - 1e-6 ? (i * TAU) / n : (i - (n - 1) / 2) * (arc / Math.max(1, n - 1)) }));
 function skill(slot, o) { return { type: 'shape', unlock: BOOK_LEVELS[slot], rankOf: { b1: 'q', b2: 'w', b3: 'r' }[slot], dmg: { b1: d1, b2: d2, b3: d3 }[slot], book: true, ...o }; }
 /** (1.36) A signature skill: a mechanic of its own (sim/signature.js) in that slot, with the slot's damage. */
-const sig = (slot, kind, o) => ({ ...skill(slot, o), type: 'sig', sig: kind });
+// (1.42) `rule`: one sentence, at the end of its text, saying how it serves its kit's rule (skills-4-league-study.md)
+const sig = (slot, kind, o) => ({ ...skill(slot, o), type: 'sig', sig: kind, ...(o.rule ? { desc: `${o.desc} ${o.rule}` } : {}) });
 
 export const BOOK = {
   // ---- the Warrior's paths
   berserker: {
 b1: sig('b1', 'carry', { name: 'Red Road', icon: 'blood_cross', cd: 9, range: 11,
+      rule: 'Blood: while you are Bloodied, every enemy it strikes gives back 3% of your health, twice that against the edge.',
       desc: 'Charge 11 m. The first enemy you meet is carried along in front of you and thrown down where you stop, stunned for 1.2 seconds, with everything within 2.8 m struck too. Drive it into the edge of the map and it takes half as much again. (A boss cannot be carried: the charge ends on it.)' }),
     b2: skill('b2', { name: "Butcher's Wheel", icon: 'butchers_wheel', cd: 13, range: 5, move: 'moonSpin',
       parts: [{ kind: 'cone', range: 5, angle: 2.2, share: 0.4 }, { kind: 'cone', range: 5, angle: 2.2, turn: 2.09, delay: 0.16, share: 0.4 }, { kind: 'cone', range: 5, angle: 2.2, turn: 4.19, delay: 0.32, share: 0.4 }],
       desc: 'Three wide cuts, one after another, turning a third of the way round each time: everything about you is cut, most of it twice.' }),
 b3: sig('b3', 'kick', { name: 'Send Off', icon: 'red_comet', cd: 18, range: 9,
+      rule: 'Blood: while you are Bloodied, every crash gives back 3% of your health.',
       desc: 'Kick the enemy in front of you the way you aim. It flies 9 m: every enemy it crashes into is struck and thrown down for 1 second, and each crash hurts the one flying a quarter as much again. (A boss stands its ground: the blow goes down the lane instead.)' }),
   },
   bulwark: {
 b1: sig('b1', 'bounce', { name: 'Shield Toss', icon: 'shield_line', cd: 9, range: 12,
+      rule: 'The wall: everything the shield strikes must look at you for 2 seconds.',
       desc: 'Throw your shield up to 12 m. It strikes the first enemy it meets, leaps to as many as three more nearby (a fifth weaker each time), and flies back to your arm, striking everything in its way home once more.' }),
 b2: sig('b2', 'gather', { name: "Dawn's Call", icon: 'dawn_ring', cd: 14, range: 11,
+      rule: 'The wall: everything it gathers must look at you for 3 seconds.',
       desc: 'Call the light down on a spot up to 11 m away. Half a second later everything within 6 m of it is struck and drawn to its middle, held for 0.8 seconds: a pack made into one target. (A boss is struck and stands.)' }),
     b3: skill('b3', { name: 'Pillars of Dawn', icon: 'pillars_of_dawn', cd: 20, range: 13, move: 'bladeStab',
       parts: [{ kind: 'ring', ahead: 3.5, radius: 2.6, share: 0.7 }, { kind: 'ring', ahead: 7.5, radius: 2.6, delay: 0.2, share: 0.7 }, { kind: 'ring', ahead: 11.5, radius: 2.6, delay: 0.4, share: 0.7 }],
@@ -51,8 +56,10 @@ b2: sig('b2', 'gather', { name: "Dawn's Call", icon: 'dawn_ring', cd: 14, range:
   },
   samurai: {
 b1: sig('b1', 'anchor', { name: 'Waiting Blade', icon: 'paired_crescents', cd: 9, range: 12,
+      rule: 'Iaijutsu: a cut to the blade that finds someone readies Iai Slash at once.',
       desc: 'Throw your short blade into the ground up to 12 m away: a small cut where it lands. For 4 seconds, press again: you are at the blade in one cut, everything between struck in full, and the ground round the blade bursts.' }),
 b2: sig('b2', 'sheathe', { name: 'Sheathed Cut', icon: 'thread_the_needle', cd: 12, range: 8,
+      rule: 'Iaijutsu: when the wound opens, Iai Slash is ready again at once.',
       desc: 'Cut through everything in a line 8 m long and stop beyond them. Three quarters of a second later, as the blade goes home, the wound opens: that is where the damage is.' }),
     b3: skill('b3', { name: 'Falling Petals', icon: 'falling_petals', cd: 20, range: 10, move: 'moonSpin',
       parts: [{ kind: 'ring', from: 'aim', radius: 2.2, share: 0.5 }, ...spread(5, { kind: 'ring', from: 'aim', ahead: 3.4, radius: 2.0, delay: 0.25, share: 0.45 })],
@@ -61,8 +68,10 @@ b2: sig('b2', 'sheathe', { name: 'Sheathed Cut', icon: 'thread_the_needle', cd: 
   // ---- the Archer's paths
   sharpshooter: {
 b1: sig('b1', 'hound', { name: 'Circling Wyrm', icon: 'split_arrow', cd: 10, range: 16,
+      rule: 'Wyrmmarks: every third bite leaves one on the enemy it circles, for Deadeye to spend.',
       desc: 'Loose a small wyrm at the enemy nearest where you aim (up to 16 m). For 6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to each new enemy you strike.' }),
 b2: sig('b2', 'skyfall', { name: 'Skyfall', icon: 'flare', cd: 12, range: 16,
+      rule: 'Steady Breath: breathe first and the arrow lands at once and crits (the breath is spent).',
       desc: 'Loose an arrow into the sky. A second later it lands where you aimed (up to 16 m), 4 m wide: whoever stands in its bullseye takes double.' }),
     b3: skill('b3', { name: "Dragon's Tooth", icon: 'dragons_tooth', cd: 20, range: 24,
       parts: [{ kind: 'line', range: 24, width: 1.4, share: 0.7 }, { kind: 'ring', ahead: 24, radius: 4, delay: 0.3, share: 0.6 }],
@@ -73,14 +82,18 @@ b2: sig('b2', 'skyfall', { name: 'Skyfall', icon: 'flare', cd: 12, range: 16,
       parts: spread(5, { kind: 'bolt', range: 12, speed: 42, share: 0.4 }, 1.3),
       desc: 'Five arrows at once in a wide fan, out to 12 m.' }),
 b2: sig('b2', 'lane', { name: 'Crosswind', icon: 'crosswind', cd: 13, range: 12,
+      rule: 'The Gale: every enemy the lane cuts fills it.',
       desc: 'A lane of wind 12 m long for 4 seconds. Enemies in it are cut, slowed and carried along it; you run faster while you are in it.' }),
 b3: sig('b3', 'gyre', { name: 'Turning Wind', icon: 'eye_of_the_storm', cd: 20, range: 13,
+      rule: 'The Gale: every shot it turns back fills it.',
       desc: 'A turning wind 5 m round, on a spot up to 13 m away, for 4.5 seconds. Every enemy shot that enters it is turned back on whoever loosed it; enemies in it are cut and slowed by 30%.' }),
   },
   grovekeeper: {
 b1: sig('b1', 'totem', { name: 'Heartwood', icon: 'thornline', cd: 14, range: 12,
+      rule: 'Your spirits: those in its reach shoot faster and are mended with the heroes.',
       desc: 'Plant a sapling up to 12 m away. For 8 seconds, every second, it mends every hero within 6 m by 2.5% of their health and lashes every enemy there; its roots hold each enemy fast for 1.2 seconds, once.' }),
 b2: sig('b2', 'lifegift', { name: 'Sap Gift', icon: 'briar_ring', cd: 13, range: 12,
+      rule: 'Your spirits: those within 5 m of you are mended by 30%.',
       desc: 'The briars round you lash everything within 5 m. And the ally nearest where you aim (within 12 m) is given 12% of your health, doubled: you pay for it yourself.' }),
     b3: skill('b3', { name: 'Antlers', icon: 'antlers', cd: 20, range: 13,
       parts: spread(5, { kind: 'line', range: 13, width: 1.2, share: 0.5 }, 1.4),
@@ -92,14 +105,18 @@ b2: sig('b2', 'lifegift', { name: 'Sap Gift', icon: 'briar_ring', cd: 13, range:
       parts: [{ kind: 'cone', range: 4.6, angle: 1.0, turn: -0.45, share: 0.6 }, { kind: 'cone', range: 4.6, angle: 1.0, turn: 0.45, share: 0.6 }],
       desc: 'Both hooks close like a pair of shears: two cuts that cross in front of you, 4.6 m deep.' }),
 b2: sig('b2', 'phantom', { name: 'There and Back', icon: 'there_and_back', cd: 12, range: 7,
+      rule: 'Openings: everything the phantom passes is Exposed for 4 seconds.',
       desc: 'Dash 7 m through everything in your way. A moment later your phantom runs from where you began to wherever you are by then: everything between is cut again and stunned for 1 second. Step aside after the dash and it sweeps a new line.' }),
 b3: sig('b3', 'xmark', { name: "Death's Cross", icon: 'black_blossom', cd: 20, range: 9,
+      rule: 'Openings: an Exposed enemy dies to it from 35% of its health.',
       desc: 'Mark the ground with an X (two cuts, 9 m long) that falls after half a second. An enemy below a quarter of its health dies to it (a boss takes half as much again). If it kills, it is ready again at once.' }),
   },
   shadowdancer: {
 b1: sig('b1', 'returning', { name: 'Hanging Blades', icon: 'kunai_fan', cd: 9, range: 7.5,
+      rule: 'Your shadow: it throws a fan of its own, at half strength, and they all come home to you.',
       desc: 'Five blades fly out in a fan, 7.5 m, hang in the air for a moment, then come home to you wherever you have gone: they cut on the way out and harder on the way back.' }),
 b2: sig('b2', 'crescent', { name: 'Moon Arc', icon: 'moon_arc', cd: 11, range: 11,
+      rule: 'Your shadow: it throws a crescent of its own, bowed the other way, so the two cross.',
       desc: 'A crescent of moonlight thrown on a curve to where you aim (up to 11 m), cutting everything along its arc and bursting where it lands. It bows to the other side each time.' }),
     b3: skill('b3', { name: 'Eight Directions', icon: 'eight_directions', cd: 20, range: 12,
       parts: spread(8, { kind: 'bolt', range: 12, speed: 40, share: 0.5 }),
@@ -107,8 +124,10 @@ b2: sig('b2', 'crescent', { name: 'Moon Arc', icon: 'moon_arc', cd: 11, range: 1
   },
   corsair: {
 b1: sig('b1', 'hook', { name: 'Boarding Hook', icon: 'broadside', cd: 9, range: 14,
+      rule: 'Luck: a catch brings Loaded Dice back 3 seconds sooner.',
       desc: 'Fire a hook on a rope, 14 m. The first enemy it catches is hit and hauled to your feet, stunned for 0.9 seconds. Something too heavy to haul (a boss) pulls you to it instead.' }),
 b2: sig('b2', 'chain', { name: 'Chain Shot', icon: 'powder_keg', cd: 13, range: 13,
+      rule: 'Luck: a chain that binds brings Loaded Dice back 3 seconds sooner.',
       desc: 'Two balls on a chain, 13 m. The first enemy struck and up to four more within 6 m of it are chained together for 5 seconds and slowed by 30%: of whatever one of them takes, the others each take 35% too. If one of them dies, the rest are dragged down for 1 second.' }),
     b3: skill('b3', { name: 'Grapeshot', icon: 'grapeshot', cd: 20, range: 11,
       parts: spread(9, { kind: 'bolt', range: 11, speed: 50, share: 0.34 }, 0.9),
@@ -117,11 +136,13 @@ b2: sig('b2', 'chain', { name: 'Chain Shot', icon: 'powder_keg', cd: 13, range: 
   // ---- the Mage's paths
   pyromancer: {
 b1: sig('b1', 'mine', { name: 'Cinder Chain', icon: 'flame_pillars', cd: 9, range: 12,
+      rule: 'Burns: every cinder sets 2 on all it catches.',
       desc: 'Lay four cinders in a row away from you, 3 m apart. The first enemy to step on one sets it off, 2.6 m round, and each one that goes off lights the next. Any left after 8 seconds go off by themselves.' }),
     b2: skill('b2', { name: 'Cinder Bloom', icon: 'cinder_bloom', cd: 14, range: 13,
       parts: [{ kind: 'ring', from: 'aim', radius: 3, share: 0.6 }, { kind: 'ring', from: 'aim', radius: 6, inner: 3, delay: 0.3, share: 0.6 }],
       desc: 'A flower of fire opens on a spot up to 13 m away: its heart burns 3 m round, then its petals out to 6 m.' }),
 b3: sig('b3', 'wheel', { name: 'Sun Wheel', icon: 'sun_wheel', cd: 20, range: 14,
+      rule: 'Burns: 1 for every beat it rolls over an enemy, 2 more from its burst.',
       desc: 'A wheel of fire rolls 14 m the way you aim, burning what it rolls over, and bursts at the end of its road. Press again to burst it where it is.' }),
   },
   frostbinder: {
@@ -129,8 +150,10 @@ b3: sig('b3', 'wheel', { name: 'Sun Wheel', icon: 'sun_wheel', cd: 20, range: 14
       parts: spread(3, { kind: 'bolt', range: 15, speed: 40, share: 0.55, ice: true }, 0.36),
       desc: 'Three icicles in a narrow fan, out to 15 m.' }),
 b2: sig('b2', 'brand', { name: 'Rime Brand', icon: 'frozen_cross', cd: 13, range: 13,
+      rule: 'Hoarfrost: 1 from the brand, 2 more from its burst.',
       desc: 'Brand everything in a circle 3.6 m round, up to 13 m away, with rime for 6 seconds: it is hit and slowed by 40%. Your next hit on a branded enemy shatters its brand: a burst of ice 3.2 m round it, and everything caught is frozen for 1.2 seconds.' }),
 b3: sig('b3', 'plough', { name: 'Glacier', icon: 'glacier_wall', cd: 20, range: 12,
+      rule: "Hoarfrost: 1 from the wall's touch, 2 more where it shatters.",
       desc: 'A wall of ice 7 m wide slides 12 m away from you, carrying everything in front of it. Where it stops it shatters: what it carried, and whatever stands there, is hit again and frozen for 1.5 seconds. (A boss is too heavy to carry: the ice breaks over it.)' }),
   },
   leymage: {
@@ -138,8 +161,10 @@ b3: sig('b3', 'plough', { name: 'Glacier', icon: 'glacier_wall', cd: 20, range: 
       parts: [{ kind: 'line', range: 18, width: 1.0 }],
       desc: 'A straight lance of ley light, 18 m long, through everything on its line.' }),
 b2: sig('b2', 'tether', { name: 'Ley Tether', icon: 'trine', cd: 14, range: 13,
+      rule: 'Resonance: cast from inside your Ley Circle, it builds one for each enemy bound.',
       desc: 'Bind the enemy nearest where you aim (up to 13 m) to the enemy nearest it (within 9 m) with a ley line: both are struck, pulled into each other and held for 1 second, and where they meet the ground bursts, 3 m round. An enemy with no one near is struck and held for 1.5 seconds. (A boss is not moved: the other is pulled to it.)' }),
 b3: sig('b3', 'leywalk', { name: 'Ley Walk', icon: 'convergence', cd: 20, range: 0, radius: 4.8,
+      rule: 'The Circle: surface inside it and the ground breaks a third wider and harder.',
       desc: 'Sink into the ley line: for 1.5 seconds nothing can touch you and you move much faster. Press again (or wait) and the ground breaks open where you stand, 4.8 m wide.' }),
   },
 };

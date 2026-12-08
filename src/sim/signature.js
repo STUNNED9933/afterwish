@@ -11,8 +11,26 @@
 // (`sigDelayed`); a second press while `player.sigRe` stands is `sigRecast`. Every one emits `sig` events for the
 // renderer (render/sigfx.js) and has its own aim indicator (ui/aim.js, `sigParts`).
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+import { FORM } from './forms.js';
+import { LEY } from './newkits.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
+
+// (1.42) Each signature skill obeys its kit's rule (docs/design/skills-4-league-study.md, section 4, rule 1: "It names
+// its kit's rule"). What each feeds or spends, in one place:
+export const BIND = {
+  burnMine: 2, burnWheel: 1, burnBurst: 2, // Pyromancer: burns from each cinder, each beat of the wheel, its burst
+  frostBrand: 1, frostTouch: 1, // Frostbinder: Hoarfrost from the brand itself and the wall's touch (their bursts already gave 2)
+  wyrmEvery: 3, breathDelay: 0.25, // Sharpshooter: a Wyrmmark with every third bite; under Steady Breath, Skyfall lands at once and crits
+  leyErupt: 1.3, // Ley Mage: Ley Walk breaks the ground a third wider and harder inside her Circle; Ley Tether builds Resonance per enemy bound
+  spiritFast: 1.2, spiritMend: 0.05, giftMend: 0.3, // Grovekeeper: Heartwood quickens and mends her spirits; Sap Gift mends those near her
+  shadowShare: 0.5, // Shadowdancer: his shadows throw the blades and the crescent too, at half strength
+  openFor: 4, openExecute: 0.35, // Assassin: the phantom leaves what it passes Exposed; Death's Cross kills the Exposed from 35%
+  bloodBack: 0.03, // Berserker: while Bloodied, 3% of his health back for every enemy a signature skill strikes
+  taunt: 2, tauntCall: 3, // Bulwark: the shield and the call make them look at him
+  galeLane: 2, galeTurn: 6, // Windrunner: Gale from every enemy his lane cuts, and from every shot his wind turns back
+  luck: 3, // Corsair: a hook that catches or a chain that binds brings Loaded Dice back 3 seconds sooner
+};
 
 export const SIG = {
   crescent: { bow: 0.5, speed: 16, radius: 1.3, burst: 2.6, burstShare: 0.6 }, // a curved flight, a burst where it ends
@@ -56,6 +74,12 @@ export function curveAt(s, k) {
 }
 
 export const sigMethods = {
+  // (1.42) each kit's rule, fed by its signature skills (only for the subclass whose rule it is)
+  sigBlood(n = 1) { const p = this.player; if (p.spec === 'berserker' && p.bloodied && n > 0 && !p.dead) this.healPlayer(p.stats.maxHp * BIND.bloodBack * n, true); },
+  sigTaunt(e, secs) { if (this.player.spec === 'bulwark' && e && !e.dead && !e.def.dummy) { e.tauntPid = this.cur.pid; e.tauntT = Math.max(e.tauntT || 0, secs); e.tauntVuln = this.mods.tauntVuln || 0; } },
+  sigGale(n) { const p = this.player; if (p.spec !== 'windrunner' || p.form || !(n > 0) || (p.gale || 0) >= FORM.galeMax) return; p.gale = Math.min(FORM.galeMax, (p.gale || 0) + n); if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z }); },
+  sigLuck() { const p = this.player; if (p.spec === 'corsair' && p.cd.w > 0) p.cd.w = Math.max(0, p.cd.w - BIND.luck); },
+  sigIai() { const p = this.player; if (p.spec === 'samurai' && p.cd.q > 0) { p.cd.q = 0; this.emit('sig', { k: 'ready', slot: 'q', sig: 'sheathe', x: p.x, z: p.z }); } },
   /** Every living enemy in a lane; `skip` leaves one out. */
   sigLaneFoes(ox, oz, dir, len, width, skip = null) {
     const cos = dCos(dir), sin = dSin(dir), out = [];
@@ -89,6 +113,13 @@ export const sigMethods = {
         const cx = p.x + cos * len * 0.5 - sin * len * S.bow * side, cz = p.z + sin * len * 0.5 + cos * len * S.bow * side;
         this.sigShot({ sig: 'crescent', fx: 'moon', slot, dmg, sx: p.x, sz: p.z, cx, cz, ex, ez, dur: (len * (1 + S.bow * 0.6)) / S.speed, radius: S.radius });
         say('cast', { tx: ex, tz: ez, cx, cz });
+        // (1.42) the Shadowdancer's shadows throw it too, bowed the other way, so the crescents cross on the target
+        if (p.spec === 'shadowdancer') for (const sh of this.shadows) {
+          if (sh.pid !== this.cur.pid) continue;
+          const L2 = Math.max(3, dist(ex, ez, sh.x, sh.z)), a2 = dAtan2(ez - sh.z, ex - sh.x), c2 = dCos(a2), s2 = dSin(a2);
+          const qx = sh.x + c2 * L2 * 0.5 + s2 * L2 * S.bow * side, qz = sh.z + s2 * L2 * 0.5 - c2 * L2 * S.bow * side;
+          this.sigShot({ sig: 'crescent', fx: 'moon', slot, dmg: dmg * BIND.shadowShare, x: sh.x, z: sh.z, px: sh.x, pz: sh.z, sx: sh.x, sz: sh.z, cx: qx, cz: qz, ex, ez, dur: (L2 * (1 + S.bow * 0.6)) / S.speed, radius: S.radius });
+        }
         break;
       }
       case 'returning': {
@@ -97,6 +128,12 @@ export const sigMethods = {
         for (let i = 0; i < S.n; i++) {
           const d = a + (i / (S.n - 1) - 0.5) * S.arc;
           this.sigShot({ sig: 'returning', fx: 'chakram', slot, dmg, phase: 'out', ex: p.x + dCos(d) * S.reach, ez: p.z + dSin(d) * S.reach, hang: S.hang, hit: out, hitBack: back, radius: S.radius });
+        }
+        // (1.42) and each of his shadows throws a fan of its own (they come home to him)
+        if (p.spec === 'shadowdancer') for (const sh of this.shadows) {
+          if (sh.pid !== this.cur.pid) continue;
+          const o2 = new Set(), b2 = new Set(), a2 = dAtan2(az - sh.z, ax - sh.x);
+          for (let i = 0; i < S.n; i++) { const d = (Number.isFinite(a2) ? a2 : a) + (i / (S.n - 1) - 0.5) * S.arc; this.sigShot({ sig: 'returning', fx: 'chakram', slot, dmg: dmg * BIND.shadowShare, x: sh.x, z: sh.z, px: sh.x, pz: sh.z, phase: 'out', ex: sh.x + dCos(d) * S.reach, ez: sh.z + dSin(d) * S.reach, hang: S.hang, hit: o2, hitBack: b2, radius: S.radius }); }
         }
         say('cast');
         break;
@@ -145,6 +182,7 @@ export const sigMethods = {
       case 'lifegift': {
         // the briars round you lash out; and the ally nearest where you aim is given a share of your health, doubled
         for (const e of this.sigRingFoes(p.x, p.z, S.radius)) this.hitEnemy(e, dmg, { source: slot });
+        for (const tr of this.turrets || []) if (tr.pid === this.cur.pid && dist(tr.x, tr.z, p.x, p.z) <= S.radius) tr.hp = Math.min(tr.maxHp, tr.hp + tr.maxHp * BIND.giftMend); // (1.42) the sap mends her spirits near her
         const me = this.cur;
         let ally = null, best = 1e9;
         for (const h of this.heroes) {
@@ -184,10 +222,15 @@ export const sigMethods = {
         this.sigShot({ sig: 'lane', fx: 'lane', slot, dmg, x: p.x, z: p.z, px: p.x, pz: p.z, a, life: S.lasts, tick: 0, n: Math.round(S.lasts / S.tick) });
         say('cast', { len: S.len, width: S.width, lasts: S.lasts });
         break;
-      case 'skyfall':
-        this.delayed.push({ t: S.delay, kind: 'sig', sig: 'skyfall', slot, x: ax, z: az, a, dmg, pid: this.cur.pid });
-        say('mark', { tx: ax, tz: az, delay: S.delay, radius: S.radius, eye: S.eye });
+      case 'skyfall': {
+        // (1.42) under Steady Breath the arrow is already falling: it lands at once, and it crits (the breath is spent)
+        const breath = p.spec === 'sharpshooter' && p.empowerT > 0 && p.empowerCrit;
+        if (breath) { p.empowerT = 0; p.empowerCrit = false; }
+        const wait = breath ? BIND.breathDelay : S.delay;
+        this.delayed.push({ t: wait, kind: 'sig', sig: 'skyfall', slot, x: ax, z: az, a, dmg, pid: this.cur.pid, crit: breath });
+        say('mark', { tx: ax, tz: az, delay: wait, radius: S.radius, eye: S.eye, breath });
         break;
+      }
       case 'brand': {
         // rime on everything in the circle; the next hit on each (World.sigStruck) shatters it
         let n = 0;
@@ -195,6 +238,7 @@ export const sigMethods = {
           this.hitEnemy(e, dmg * S.first, { source: slot, noBrand: true });
           if (e.dead) continue;
           e.brandT = S.lasts; e.brand = { dmg, slot, pid: this.cur.pid };
+          this.addFrost(e, BIND.frostBrand); // (1.42) rime is Hoarfrost
           e.slowT = Math.max(e.slowT || 0, S.slowDur); e.slow = Math.max(e.slow || 0, S.slow);
           n++;
         }
@@ -272,6 +316,7 @@ export const sigMethods = {
           }
           this.delayed.push({ t: S.meet, kind: 'sig', sig: 'tether', slot, x: mx, z: mz, dmg, pid: this.cur.pid });
         } else if (!A.dead && !fixed(A)) this.stun(A, S.alone); // nothing to bind it to: held where it stands
+        if (p.spec === 'leymage' && p.inLey) p.reso = Math.min(this.mods.leyMax || LEY.max, (p.reso || 0) + (B ? 2 : 1)); // (1.42) cast from her Circle, it builds Resonance for each enemy bound
         say('cast', { tx: a0.x, tz: a0.z, bx: b0 ? b0.x : null, bz: b0 ? b0.z : null, pair: !!B });
         break;
       }
@@ -324,7 +369,9 @@ export const sigMethods = {
     const heavy = C.stopAt != null ? this.enemyById(C.stopAt) : null, t = e || heavy, wall = !!(C.wall && e);
     const x = t ? t.x : p.x + C.cos * 1.2, z = t ? t.z : p.z + C.sin * 1.2;
     if (t) { this.hitEnemy(t, C.dmg * (wall ? S.wall : 1), { source: C.slot }); if (!t.dead && !t.def.boss) this.stun(t, S.stun + (wall ? S.wallStun : 0)); }
-    for (const o of this.sigRingFoes(x, z, S.slam)) if (o !== t) this.hitEnemy(o, C.dmg * S.slamShare, { source: C.slot });
+    let struck = t ? 1 : 0;
+    for (const o of this.sigRingFoes(x, z, S.slam)) if (o !== t) { this.hitEnemy(o, C.dmg * S.slamShare, { source: C.slot }); struck++; }
+    this.sigBlood(struck * (wall ? 2 : 1)); // (1.42) Bloodied: health back for each one struck, twice over against the edge
     this.emit('sig', { k: 'slam', slot: C.slot, sig: 'carry', x, z, radius: S.slam, wall, id: t ? t.id : null });
   },
   /** An enemy on the hook: hauled to the feet of the one who threw it. */
@@ -357,6 +404,7 @@ export const sigMethods = {
       for (const e of this.sigRingFoes(A.x, A.z, S.burst)) this.hitEnemy(e, re.dmg * (seen.has(e.id) ? S.burstShare : 1), { source: slot });
       const to = this.clampToArena(A.x, A.z, p.radius);
       p.x = p.px = to.x; p.z = p.pz = to.z; p.facing = a; p.moveTarget = null; p.dash = null;
+      if (seen.size) this.sigIai(); // (1.42) a cut that found someone readies Iai Slash
       this.emit('sig', { k: 'strike', slot, sig: 'anchor', x: sx, z: sz, tx: to.x, tz: to.z, dir: a, radius: S.burst });
       return true;
     }
@@ -370,13 +418,14 @@ export const sigMethods = {
     if (!W) return;
     p.sigWalk = null; p.sigRe = null;
     p.hideT = Math.min(p.hideT || 0, 0.05);
-    for (const e of this.sigRingFoes(p.x, p.z, W.radius)) this.hitEnemy(e, W.dmg, { source: W.slot });
-    this.emit('sig', { k: 'erupt', slot: W.slot, sig: 'leywalk', x: p.x, z: p.z, radius: W.radius });
+    const ley = p.spec === 'leymage' && p.inLey ? BIND.leyErupt : 1; // (1.42) surfacing inside her Circle: a third wider and harder
+    for (const e of this.sigRingFoes(p.x, p.z, W.radius * ley)) this.hitEnemy(e, W.dmg * ley, { source: W.slot });
+    this.emit('sig', { k: 'erupt', slot: W.slot, sig: 'leywalk', x: p.x, z: p.z, radius: W.radius * ley, ley: ley > 1 });
   },
   sigWheelBurst(pr, early) {
     const S = SIG.wheel;
     pr.dead = true;
-    for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) this.hitEnemy(e, pr.dmg * S.burstShare, { source: pr.slot });
+    for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) { this.hitEnemy(e, pr.dmg * S.burstShare, { source: pr.slot }); if (!e.dead) this.addBurn(e, BIND.burnBurst); }
     this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'wheel', x: pr.x, z: pr.z, radius: S.burst, early: !!early });
     const p = this.player;
     if (p.sigRe && p.sigRe.id === pr.id) p.sigRe = null;
@@ -399,6 +448,7 @@ export const sigMethods = {
         this.hitEnemy(o, T.dmg * S.through, { source: T.slot });
         if (!o.dead && !o.def.boss) this.stun(o, S.stun);
         if (!e.dead) this.hitEnemy(e, T.dmg * S.crash, { source: T.slot });
+        this.sigBlood(1); // (1.42) Bloodied, he drinks from every crash
         this.emit('sig', { k: 'crash', slot: T.slot, sig: 'kick', x: o.x, z: o.z });
       }
       if (T.left <= 0.01 || moved < go * 0.5) { T.done = true; this.emit('sig', { k: 'land', slot: T.slot, sig: 'kick', x: e.x, z: e.z, wall: moved < go * 0.5 }); } // (it stops at the end of its flight, or against a wall)
@@ -426,7 +476,8 @@ export const sigMethods = {
         for (const e of this.sigLaneFoes(d.x - cos * S.len / 2, d.z - sin * S.len / 2, dir, S.len, S.width)) {
           if (seen.has(e.id)) continue;
           seen.add(e.id);
-          const low = e.hp <= e.maxHp * S.execute;
+          const open = p && p.spec === 'assassin' && e.exposedT > 0 && e.exposedPid === this.cur.pid; // (1.42) an Exposed enemy dies to it from higher
+          const low = e.hp <= e.maxHp * (open ? BIND.openExecute : S.execute);
           this.hitEnemy(e, low ? (e.def.boss ? d.dmg * S.boss : Math.max(d.dmg, e.hp * 4)) : d.dmg, { source: d.slot });
           if (e.dead) kills++;
         }
@@ -439,13 +490,14 @@ export const sigMethods = {
         // (1.41.1) the phantom comes to HIM, wherever he has gone since, not to where the dash ended (Ko Ko: "assassin's
         // there and back should return to him not where his dash ends"): everything between its start and him is cut
         if (p && !p.dead) { d.ex = p.x; d.ez = p.z; d.a = dAtan2(p.z - d.sz, p.x - d.sx); }
-        for (const e of this.sigLaneFoes(d.sx, d.sz, d.a, dist(d.ex, d.ez, d.sx, d.sz), S.width)) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && !e.def.boss) this.stun(e, S.stun); n++; }
+        for (const e of this.sigLaneFoes(d.sx, d.sz, d.a, dist(d.ex, d.ez, d.sx, d.sz), S.width)) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && !e.def.boss) this.stun(e, S.stun); if (!e.dead && p && p.spec === 'assassin') { e.exposedT = Math.max(e.exposedT || 0, BIND.openFor); e.exposedPid = this.cur.pid; } n++; } // (1.42) what the phantom passes is Exposed: an Opening
       } else {
         for (const id of d.ids) { const e = this.enemyById(id); if (e && !e.dead) { this.hitEnemy(e, d.dmg, { source: d.slot }); this.emit('sig', { k: 'wound', slot: d.slot, sig: 'sheathe', x: e.x, z: e.z, id: e.id }); n++; } }
       }
+      if (d.sig === 'sheathe' && n > 0) this.sigIai(); // (1.42) the blade home and a wound opened: Iai Slash is ready again
       this.emit('sig', { k: 'after', slot: d.slot, sig: d.sig, x: d.sx, z: d.sz, tx: d.ex, tz: d.ez, dir: d.a, n });
     } else if (d.sig === 'skyfall') {
-      for (const e of this.sigRingFoes(d.x, d.z, S.radius)) this.hitEnemy(e, d.dmg * (dist(e.x, e.z, d.x, d.z) <= S.eye + e.radius ? S.eyeMult : 1), { source: d.slot });
+      for (const e of this.sigRingFoes(d.x, d.z, S.radius)) this.hitEnemy(e, d.dmg * (dist(e.x, e.z, d.x, d.z) <= S.eye + e.radius ? S.eyeMult : 1), { source: d.slot, ...(d.crit ? { forceCrit: true } : {}) });
       this.emit('sig', { k: 'land', slot: d.slot, sig: 'skyfall', x: d.x, z: d.z, radius: S.radius, eye: S.eye });
     } else if (d.sig === 'brand') {
       // the brand shatters where its bearer stands now: a burst of ice, and everything in it frozen
@@ -467,6 +519,7 @@ export const sigMethods = {
       let n = 0;
       for (const e of this.sigRingFoes(d.x, d.z, S.radius)) {
         this.hitEnemy(e, d.dmg, { source: d.slot });
+        this.sigTaunt(e, BIND.tauntCall); // (1.42) the call is his: what it gathers looks at him (a boss too)
         if (e.dead || e.def.boss || e.def.heavy || e.def.dummy) continue;
         this.stun(e, S.stun + dist(e.x, e.z, d.x, d.z) / S.speed);
         e.kx = e.kz = 0;
@@ -539,6 +592,7 @@ export const sigMethods = {
       if (struck) {
         pr.hit.add(struck.id);
         this.hitEnemy(struck, pr.dmg, { source: pr.slot });
+        this.sigTaunt(struck, BIND.taunt); // (1.42) whatever his shield strikes looks at him
         this.emit('sig', { k: 'hop', slot: pr.slot, sig: 'bounce', x: struck.x, z: struck.z });
         pr.dmg *= S.fall;
         let next = null, best = S.hop;
@@ -549,7 +603,7 @@ export const sigMethods = {
     } else if (pr.sig === 'wheel') {
       pr.x += pr.vx * dt; pr.z += pr.vz * dt;
       pr.left -= S.speed * dt;
-      if ((pr.tick -= dt) <= 0) { pr.tick = S.tick; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) this.hitEnemy(e, pr.dmg * S.tickShare, { source: pr.slot }); }
+      if ((pr.tick -= dt) <= 0) { pr.tick = S.tick; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg * S.tickShare, { source: pr.slot }); if (!e.dead) this.addBurn(e, BIND.burnWheel); } } // (1.42) what it rolls over burns
       if (pr.left <= 0) this.sigWheelBurst(pr, false);
     } else if (pr.sig === 'lane') {
       pr.life -= dt;
@@ -559,6 +613,7 @@ export const sigMethods = {
         pr.tick = S.tick;
         for (const e of this.sigLaneFoes(pr.x, pr.z, pr.a, S.len, S.width)) {
           this.hitEnemy(e, pr.dmg / pr.n, { source: pr.slot });
+          this.sigGale(BIND.galeLane); // (1.42) every enemy his lane cuts fills the Gale
           if (e.dead) continue;
           if (!e.def.boss) { e.kx = (e.kx || 0) + cos * S.push * 9 * S.tick; e.kz = (e.kz || 0) + sin * S.push * 9 * S.tick; }
           e.slowT = Math.max(e.slowT || 0, S.tick + 0.2); e.slow = Math.max(e.slow || 0, S.slow); this.lightSlow(e);
@@ -574,6 +629,7 @@ export const sigMethods = {
         if (!pr.hit.has(e.id)) {
           pr.hit.add(e.id);
           this.hitEnemy(e, pr.dmg * S.touch, { source: pr.slot });
+          if (!e.dead) this.addFrost(e, BIND.frostTouch); // (1.42)
           if (!e.dead && !e.def.boss && !e.def.heavy && !e.def.dummy) this.stun(e, pr.left / S.speed + 0.15);
         }
         if (e.dead || e.def.boss || e.def.heavy || e.def.dummy) continue;
@@ -594,7 +650,7 @@ export const sigMethods = {
       }
     } else if (pr.sig === 'gyre') {
       pr.life -= dt;
-      this.deflectAround(pr.x, pr.z, pr.radius); // enemy shots that enter it turn back on whoever loosed them
+      this.sigGale(BIND.galeTurn * (this.deflectAround(pr.x, pr.z, pr.radius) || 0)); // enemy shots that enter it turn back on whoever loosed them; (1.42) and each one fills the Gale
       if ((pr.tick -= dt) <= 0) {
         pr.tick = S.tick;
         for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) {
@@ -620,7 +676,10 @@ export const sigMethods = {
           healed += Math.max(0, Math.round(h.player.hp - was));
         }
         this.use(me);
-        this.emit('sig', { k: 'pulse', slot: pr.slot, sig: 'totem', x: pr.x, z: pr.z, radius: pr.radius, healed });
+        // (1.42) it is her spirits' home tree: those in its reach shoot faster and are mended with the heroes
+        let spirits = 0;
+        for (const tr of this.turrets || []) { if (tr.pid !== this.cur.pid || dist(tr.x, tr.z, pr.x, pr.z) > pr.radius) continue; tr.fast = Math.max(tr.fast || 0, BIND.spiritFast); tr.hp = Math.min(tr.maxHp, tr.hp + tr.maxHp * BIND.spiritMend); spirits++; }
+        this.emit('sig', { k: 'pulse', slot: pr.slot, spirits, sig: 'totem', x: pr.x, z: pr.z, radius: pr.radius, healed });
       }
       if (pr.life <= 0) pr.dead = true;
     } else if (pr.sig === 'mine') {
@@ -630,7 +689,7 @@ export const sigMethods = {
       else if (pr.arm <= 0) for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, pr.x, pr.z) <= S.trigger + e.radius) { go = true; break; }
       if (go) {
         pr.dead = true;
-        for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) this.hitEnemy(e, pr.dmg * S.share, { source: pr.slot });
+        for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) { this.hitEnemy(e, pr.dmg * S.share, { source: pr.slot }); if (!e.dead) this.addBurn(e, BIND.burnMine); } // (1.42) every cinder sets burns
         this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'mine', x: pr.x, z: pr.z, radius: S.burst });
         for (const q of this.projectiles) if (q !== pr && !q.dead && q.sig === 'mine' && q.grp === pr.grp && q.fuse == null && dist(q.x, q.z, pr.x, pr.z) <= S.chain) q.fuse = S.fuse; // and lights the next
       }
@@ -646,6 +705,7 @@ export const sigMethods = {
         pr.tick = S.tick;
         let n = 0;
         for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg / pr.n, { source: pr.slot, sigPet: true }); n++; }
+        if (n && t && !t.dead && (pr.bites = (pr.bites || 0) + 1) % BIND.wyrmEvery === 0) this.addWyrmmark(t, 1); // (1.42) every third bite leaves a Wyrmmark on the one it circles
         if (n) this.emit('sig', { k: 'bite', slot: pr.slot, sig: 'hound', x: pr.x, z: pr.z, n });
       }
       if (pr.life <= 0) pr.dead = true;
@@ -676,6 +736,7 @@ export const sigMethods = {
           t.kx = t.kz = 0;
           (this.sigPulled = this.sigPulled || []).push({ id: t.id, pid: this.cur.pid, slot: pr.slot });
         }
+        this.sigLuck(); // (1.42) a catch brings her dice back sooner
         this.emit('sig', { k: 'catch', slot: pr.slot, sig: 'hook', x: t.x, z: t.z, hx: p.x, hz: p.z, tx, tz, id: t.id, self });
       } else {
         // the chain: the one struck and the nearest few round it are bound together
@@ -691,6 +752,7 @@ export const sigMethods = {
           e.slowT = Math.max(e.slowT || 0, S.lasts); e.slow = Math.max(e.slow || 0, S.slow); this.lightSlow(e);
           ids.push(e.id);
         }
+        this.sigLuck();
         this.emit('sig', { k: 'bind', slot: pr.slot, sig: 'chain', x: t.x, z: t.z, ids, lasts: S.lasts });
       }
     }

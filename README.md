@@ -160,6 +160,39 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The League study, and the first step of the rebuild: every signature skill obeys its kit's rule (1.42)
+
+Ko Ko, 9 December 2026: "Every skill still needs to be better. More creative. Study all league skills first, learn
+why these skills work and players love the champions and their fantasy enough to become one tricks for thousands of
+games. Use that knowledge to rebuild all the skills."
+
+- **The study is `docs/design/skills-4-league-study.md`:** what Riot says it designs for (mastery, a complexity budget
+  matched to the theme, counterplay in proportion, clarity, a fantasy moment), the eleven things the most-played kits
+  share (one rule the whole kit obeys; set up then cash in; buttons with two halves; resets; things left in the world;
+  movement that depends on the fight; a rhythm with the basic attack; power for risk; an ultimate the kit enables; a
+  low floor and a high ceiling; one picture), an audit of our kits against them, eight rules every rebuilt skill must
+  pass, a first draft of all twelve kits, and the order of work.
+- **What the audit found:** the base kits mostly have a rule (Hoarfrost, burns, the Ley Circle, spirits, the shadow,
+  dice, blood). The 24 signature skills did not obey it: they were good tricks bolted on.
+- **Step 1, in this release: each of the 24 feeds or spends its kit's rule,** and says so in the last sentence of
+  its text (`rule` in `src/sim/skillbook.js`; numbers in `BIND`, `src/sim/signature.js`):
+  - Berserker: Bloodied, Red Road and Send Off give health back for every enemy struck.
+  - Bulwark: what Shield Toss strikes and Dawn's Call gathers must look at him.
+  - Samurai: Sheathed Cut's wound and Waiting Blade's cut ready Iai Slash at once.
+  - Sharpshooter: Circling Wyrm leaves Wyrmmarks for Deadeye; Skyfall under Steady Breath lands at once and crits.
+  - Windrunner: Crosswind and Turning Wind fill the Gale (the wind by every shot it turns back).
+  - Grovekeeper: Heartwood quickens and mends her spirits; Sap Gift mends those beside her.
+  - Assassin: the phantom leaves Openings (Exposed); Death's Cross kills the Exposed from 35%.
+  - Shadowdancer: his shadow throws its own Hanging Blades and its own Moon Arc, bowed the other way.
+  - Corsair: a hook that catches or a chain that binds brings Loaded Dice back sooner.
+  - Pyromancer: Cinder Chain and Sun Wheel set burns.
+  - Frostbinder: Rime Brand and Glacier add Hoarfrost at every touch.
+  - Ley Mage: Ley Tether from the Circle builds Resonance; Ley Walk surfacing in it breaks the ground wider.
+- Checked by `test/kitbind.test.mjs` (19 checks, one or two for each subclass, and that every text ends with its rule).
+- Next, in the study's order: twelve new skills in place of the last shape skills; passives that bend the rule in
+  place of the 36 number passives; the shared class skills out and no two subclasses sharing a button; forms changing
+  every button; a move of its own for each skill.
+
 ### Ko Ko's list of 05:29: grip, run, animations, F, the phantom, the highlight, quieter quests (1.41.1)
 
 Ko Ko, 9 December 2026: "No need for the words kept up when selecting, just special highlight effects is enough (more

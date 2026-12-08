@@ -850,7 +850,7 @@ const strip = (c) => JSON.stringify(c, (k, v) => (k === '_s' ? undefined : v));
   const g = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => { calls++; }), set: (t, k, v) => { t[k] = v; return true; } });
   for (const id of EMOTICONS) drawEmoticon(g, id, 64);
   check('...every emoticon draws without error', calls > 100);
-  const heroes = ['warrior', 'archer'].map((n) => fs.readFileSync(`assets/models/${n}.glb`).toString('latin1'));
+  const heroes = ["warrior", "archer"].map((n) => fs.readFileSync(`assets/models/${n}_p.glb`).toString("latin1")); // (1.33) the grown heroes, built from their portraits
   check('...both heroes carry every emote\'s clip', heroes.every((t) => ['ual_Dance_Loop', 'ual_Sitting_Enter', 'ual_Sitting_Idle_Loop', 'ual_Yes', 'ual_Idle_No_Loop', 'greet_02', 'bow', 'swagger', 'sob', 'laugh_01', 'clap'].every((c) => t.includes(c))));
 }
 

@@ -1,0 +1,20 @@
+{
+  "task_id": "7c256d71-ee5c-4cd8-a587-cee6f7c16910",
+  "type": "image_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No shield, no sword.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T11:08:52.291529Z",
+  "completed_at": "2026-12-08T11:09:21.092731Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

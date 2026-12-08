@@ -1,0 +1,29 @@
+{
+  "id": "tp_samurai",
+  "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No sword, no scabbard.",
+  "creditsBefore": 1575,
+  "steps": {
+    "image": {
+      "task": "6cb4a3a5-6e63-4afd-a4e8-d605a25857f2",
+      "result": {
+        "task_id": "6cb4a3a5-6e63-4afd-a4e8-d605a25857f2",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/tp_samurai/image/tripo-out/tools-models-concepts-portrait-s-6cb4a3a5",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/tp_samurai/image/tripo-out/tools-models-concepts-portrait-s-6cb4a3a5/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1565,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-portrait-s-6cb4a3a5/generated_image.png",
+    "image/tripo-out/tools-models-concepts-portrait-s-6cb4a3a5/preview.png",
+    "image/tripo-out/tools-models-concepts-portrait-s-6cb4a3a5/task.json"
+  ]
+}

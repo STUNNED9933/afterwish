@@ -1,0 +1,94 @@
+{
+  "id": "mf_sharpshooter",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-08T13:48:08.141Z",
+  "creditsBefore": 100,
+  "steps": {
+    "views": {
+      "task": "c3801e41-8f00-4d2a-b31a-05383c1dbfcf",
+      "result": {
+        "task_id": "c3801e41-8f00-4d2a-b31a-05383c1dbfcf",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/mf_sharpshooter/0-views/tripo-out/tools-models-concepts-tpose-form-3-c3801e41",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/mf_sharpshooter/0-views/tripo-out/tools-models-concepts-tpose-form-3-c3801e41/preview.png"
+      }
+    },
+    "model": {
+      "task": "2bdbf6b7-1c51-46a4-a874-5115aee3de7d",
+      "result": {
+        "task_id": "2bdbf6b7-1c51-46a4-a874-5115aee3de7d",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/mf_sharpshooter/1-model/tripo-out/c3801e41-8f00-4d2a-b31a-05383c1d-2bdbf6b7",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mf_sharpshooter/1-model/tripo-out/c3801e41-8f00-4d2a-b31a-05383c1d-2bdbf6b7/model.glb",
+        "preview": "out/models/mf_sharpshooter/1-model/tripo-out/c3801e41-8f00-4d2a-b31a-05383c1d-2bdbf6b7/preview.png"
+      }
+    },
+    "check": {
+      "task": "91e39b4a-4524-4615-80e9-83724a24dc41",
+      "result": {
+        "task_id": "91e39b4a-4524-4615-80e9-83724a24dc41",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/mf_sharpshooter/2-check/tripo-out/rig-check-3-91e39b4a",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "f297bd4f-b90c-4b7f-b287-c0611dcbf212",
+      "rigType": "biped",
+      "result": {
+        "task_id": "f297bd4f-b90c-4b7f-b287-c0611dcbf212",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/mf_sharpshooter/3-rig/tripo-out/rig-3-f297bd4f",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mf_sharpshooter/3-rig/tripo-out/rig-3-f297bd4f/model.glb",
+        "preview": "out/models/mf_sharpshooter/3-rig/tripo-out/rig-3-f297bd4f/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 10,
+  "creditsUsed": 90,
+  "finished": "2026-12-08T13:50:01.379Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-tpose-form-3-c3801e41/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-3-c3801e41/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-3-c3801e41/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-3-c3801e41/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-3-c3801e41/preview.png",
+    "0-views/tripo-out/tools-models-concepts-tpose-form-3-c3801e41/task.json",
+    "1-model/tripo-out/c3801e41-8f00-4d2a-b31a-05383c1d-2bdbf6b7/model.glb",
+    "1-model/tripo-out/c3801e41-8f00-4d2a-b31a-05383c1d-2bdbf6b7/preview.png",
+    "1-model/tripo-out/c3801e41-8f00-4d2a-b31a-05383c1d-2bdbf6b7/rendered_image.webp",
+    "1-model/tripo-out/c3801e41-8f00-4d2a-b31a-05383c1d-2bdbf6b7/task.json",
+    "2-check/tripo-out/rig-check-3-91e39b4a/task.json",
+    "3-rig/tripo-out/rig-3-f297bd4f/model.glb",
+    "3-rig/tripo-out/rig-3-f297bd4f/preview.png",
+    "3-rig/tripo-out/rig-3-f297bd4f/rendered_image.webp",
+    "3-rig/tripo-out/rig-3-f297bd4f/task.json",
+    "manifest.json"
+  ]
+}

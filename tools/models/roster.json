@@ -3183,7 +3183,7 @@
       "inputs": [
         "tools/models/concepts/tpose_corsair.jpg"
       ],
-      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a ghostly sea captain: her long wavy hair turned pale sea-green, pale glowing sea-green eyes, a faded sea-green captain's coat with glowing teal trim and brass buttons over the white shirt and corset vest, a tricorn hat with a pale teal plume, a teal sash, dark trousers, tall dark boots, a faint pale glow at the edges of the cloth. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+      "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: a spirit captain of the sea: her long wavy hair turned pale sea-green, bright sea-green eyes, a long sea-green captain's coat with shining teal trim and brass buttons, buttoned over a white shirt, a tricorn hat with a pale teal plume, a teal sash, dark trousers, tall dark boots. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
     },
     "tf_shadowdancer": {
       "kind": "image",
@@ -3197,6 +3197,86 @@
         "tools/models/concepts/tpose_shadowdancer.jpg"
       ],
       "prompt": "The same person as in the reference picture, with the same face, build and age (an adult in the mid-twenties), transformed into a more powerful form: the Umbral, a shadow given a body: a deep pointed black hood with her silver-white braid hanging out of it over one shoulder, a black cloth mask over the lower face, eyes glowing red in the hood's darkness, a black wrapped jacket with ragged hanging edges to mid-thigh, two crimson leather straps crossing the chest, a wide dark red sash wound several times round the waist, black trousers bound at the shins, black forearm guards and gloves, wisps of black smoke at the hems. Redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm fierce expression. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no wings, no magic effects around the figure, no motion, nothing floating, no text."
+    },
+    "mf_berserker": {
+      "fromImage": "tools/models/concepts/tpose_form_berserker.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_bulwark": {
+      "fromImage": "tools/models/concepts/tpose_form_bulwark.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_samurai": {
+      "fromImage": "tools/models/concepts/tpose_form_samurai.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_sharpshooter": {
+      "fromImage": "tools/models/concepts/tpose_form_sharpshooter.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_windrunner": {
+      "fromImage": "tools/models/concepts/tpose_form_windrunner.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_shadowdancer": {
+      "fromImage": "tools/models/concepts/tpose_form_shadowdancer.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_pyromancer": {
+      "fromImage": "tools/models/concepts/tpose_form_pyromancer.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_frostbinder": {
+      "fromImage": "tools/models/concepts/tpose_form_frostbinder.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_leymage": {
+      "fromImage": "tools/models/concepts/tpose_form_leymage.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "mf_corsair": {
+      "fromImage": "tools/models/concepts/tpose_form_corsair.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) the transformed form, grown: built from a T-pose drawing made from the subclass's own (rig only; the class's moves are copied across with copy-clips.mjs)"
     }
   }
 }

@@ -160,6 +160,42 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Step 2 of the rebuild: twelve new skills, and no skill of the book is only a shape any more (1.43)
+
+The last twelve book skills that were only shapes (three cuts in a turn, five arrows in a fan, eight knives to the
+compass) are replaced, one for each subclass. Each is built on its kit's own rule and has two halves: something to
+set up, and a moment to cash it in (`docs/design/skills-4-league-study.md`, section 4, rules 1 to 3). Code:
+`src/sim/signature2.js`; looks in `src/render/sigfx.js`; aim previews in `src/ui/aim.js`.
+
+| Subclass | Out | In | What it is |
+|---|---|---|---|
+| Berserker | Butcher's Wheel | **Open Vein** | He bleeds himself on purpose (3% twice a second, never below 12%) and everything round him is struck. Press again: a closing blow, and a quarter of the blood back for each enemy it strikes. It carries him into the red, where his other skills feed him. |
+| Bulwark | Pillars of Dawn | **Brace** | A wall held the way he aims: shots that reach it are stopped for everyone behind, and blows at him from that side. Let go and he shoves with all of it, a quarter harder for each thing stopped. |
+| Samurai | Falling Petals | **Quiet Sheath** | Every cut leaves an Open Wound (up to five, shown over the enemy) that does nothing until the blade goes home: then all of them open at once. Five on one enemy stuns it. |
+| Sharpshooter | Dragon's Tooth | **Long Draw** | Hold the bow drawn: 10 m to 26 m and nearly five times the damage over 2 seconds. Press again to loose; a step looses it too. Harder for each Wyrmmark, which it leaves in place. |
+| Windrunner | Feather Fan | **Slipstream** | His next Evasive Roll leaves a current of wind. A roll begun in the current is free and looses three arrows. |
+| Grovekeeper | Antlers | **Uproot** | Every spirit leaps to where she aims and roots again, each striking where it lands. The grove moves with the fight. |
+| Assassin | Scissor | **Hush** | A thrown knife: it cuts short what its mark was doing and lays it Open. If the mark dies while Open, Hush is ready again. |
+| Shadowdancer | Eight Directions | **Eclipse** | He and his shadow trade places and the line between them is cut. With no shadow, he steps and leaves one. |
+| Corsair | Grapeshot | **Double or Nothing** | Her next skill is cast twice. On a one, once, and it comes back in half the time. |
+| Pyromancer | Cinder Bloom | **Backdraft** | Every fire of hers on the ground (burning ground, cinders, a rolling Sun Wheel) rushes to one spot and goes up, stronger and wider for each. |
+| Frostbinder | Icicle Volley | **Deep Freeze** | A block of ice round one enemy, longer for its Hoarfrost. Her hits glance off it into the next enemy, it keeps half of what it takes, and breaks for all of it. |
+| Ley Mage | Ley Lance | **Second Circle** | A second, smaller circle, and a line of ley between the two that burns what stands on it. With no first circle the line runs to her and moves with her. |
+
+- **Why these and not more shapes** (P3 sideways before upward, in Ko Ko's words "More creative"): a shape is the
+  same press every time. Each of these asks a question the player answers differently each fight: how long to bleed,
+  when to let the wall go, how many wounds before the sheath, how long to hold the draw.
+- **Where this differs from the study's draft** (my call, inside the concepts already agreed): the Berserker's new
+  skill is Open Vein (the draft's Last Breath is a passive and belongs to step 3); the Bulwark's Brace is in the book
+  for now, not yet on W (step 4 moves the base buttons); the Samurai's Sheath rule arrives as Quiet Sheath.
+- **Checks:** `test/signature2.test.mjs` (24: each skill does what its text says), the book's count (36 signature
+  skills, none a bare shape), and the kit contract, where three are listed in `test/contract/known.json` with the
+  reason (Uproot needs a spirit planted first; Slipstream and Double or Nothing do their damage through the next
+  roll and the next skill).
+- **Not yet:** these twelve use borrowed body moves and their old skills' icons (steps 6 and after); a friend's
+  screen shows the effects but not the aim preview's finer points (a draw's length, the current) because those hero
+  fields are not sent yet. Numbers are first guesses: balance is parked.
+
 ### The League study, and the first step of the rebuild: every signature skill obeys its kit's rule (1.42)
 
 Ko Ko, 9 December 2026: "Every skill still needs to be better. More creative. Study all league skills first, learn

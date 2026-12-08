@@ -44,6 +44,7 @@ import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
 import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
+import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -2965,6 +2966,8 @@ export class World {
     const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
     const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;
     const out = this.castAbility0(slot, x, z);
+    if ((p.sigStreamT > 0 || p.sigStream) && (this.castSeq || 0) > seq && p.dash && p.dash.slot === slot && p.dash.t === 0) this.sigRolled(p.dash.sx, p.dash.sz, p.dash.ex, p.dash.ez, slot); // (1.43) Slipstream: the Evasive Roll
+    if (p.sigDouble && (this.castSeq || 0) > seq) this.sigDoubled(slot, x, z); // (1.43) Double or Nothing: the skill that went off is cast again
     if (aug && (this.castSeq || 0) > seq) {
       const def = this.kit[slot];
       if (def && !def.toggle) {
@@ -3081,7 +3084,7 @@ export class World {
         return;
       }
     }
-    if (def && def.type === 'sig' && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot)) return; // (1.36) a second press: the wheel bursts, the walker surfaces
+    if (def && def.type === 'sig' && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces
     if (!def || def.passive || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.dash || p.leap || p.castLock > 0.05 || p.channel || (p.sealT > 0 && p.sealSlot === slot)) return; // (0.60.2) a passive is never cast
     if (def.charge && !this.charging && (this.castHeld || (p.form && p.form.id === 'bulwark'))) {
       // (1.16) a charged skill (the Bulwark's Whirlwind): held, it winds up; let go and it goes, bigger the longer you held.
@@ -4977,6 +4980,10 @@ export class World {
       if (proj) proj.dead = true;
       this.emit('dodge', { x: p.x, z: p.z, shadow: true });
       return 'dodged';
+    }
+    if (p.sigBrace && this.sigBraceStops(src, proj)) {
+      if (proj) proj.dead = true;
+      return 'dodged'; // (1.43) Brace: stopped on the wall
     }
     if (p.guardT > 0 && this.riposteAnswer()) {
       if (proj) proj.dead = true;
@@ -8721,6 +8728,8 @@ export class World {
     if (e.slowT > 0) e.slowT -= dt;
     if (e.tauntT > 0) e.tauntT -= dt;
     if (e.exposedT > 0) e.exposedT -= dt;
+    if (e.woundT > 0 && (e.woundT -= dt) <= 0) e.woundN = 0; // (1.43) Open Wounds close by themselves
+    if (e.iceT > 0) e.iceT -= dt;
     if (e.brandT > 0) e.brandT -= dt; // (1.36.3) a Rime Brand, a Chain Shot's chain
     if (e.linkT > 0) e.linkT -= dt;
     if (e.markT > 0) {
@@ -10692,6 +10701,7 @@ export class World {
     p.moveTarget = null;
     p.facing = a;
     this.emit('cast', { slot: 'dodge', fx: 'dash', x: p.x, z: p.z, dir: a, ex: end.x, ez: end.z });
+    if (p.sigStreamT > 0 || p.sigStream) this.sigRolled(p.x, p.z, end.x, end.z, 'dodge'); // (1.43) Slipstream (the Keep's roll too)
   }
 
   /**
@@ -13895,6 +13905,7 @@ export class World {
       }
     }
     e.hp -= dmg;
+    if (dmg > 0 && (e.iceT > 0 || p.sigWoundsOn)) this.sigStruck2(e, dmg, opts); // (1.43) a block of ice keeps half; a Samurai's cut leaves an Open Wound
     if (dmg > 0 && (e.brandT > 0 || e.linkT > 0)) this.sigStruck(e, dmg, opts); // (1.36.3) a Rime Brand shatters; a chain shares
     if (!opts.dot && !opts.sigPet && !opts.sigEcho) p.lastHitId = e.id; // (1.39) whom you struck last: the Circling Wyrm goes to it
     if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
@@ -15962,3 +15973,4 @@ inTown() {
 Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill types (sim/forms.js)
 Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
+Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js

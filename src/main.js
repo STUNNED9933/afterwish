@@ -6863,6 +6863,7 @@ function start(hot = {}) {
         else if (ev.k === 'mark') sfx.ping();
         else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab');
         else if (ev.k === 'gift') sfx.potion();
+        else if (ev.sig === 'double' && (ev.k === 'hop' || ev.k === 'miss')) { const dd = world.kit[ev.of]; if (!ev.ally) hud.feedText(ev.k === 'hop' ? `The die shows ${ev.roll}: ${dd ? dd.name : 'it'} twice.` : `The die shows a one: ${dd ? dd.name : 'it'} only once, and back in half the time.`); if (ev.k === 'hop') sfx.ping(); else sfx.swing(); } // (1.43) Double or Nothing
         else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag' || ev.k === 'slam' || ev.k === 'pull' || ev.k === 'meet') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
         break;
       case 'masteryAuto': { // (1.35) a mastery's key switches its self-casting off and on: say which

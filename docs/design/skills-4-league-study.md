@@ -213,6 +213,10 @@ Resonance on enemies tethered into its middle.
 6. **A move of its own for each skill** (the borrowed ones replaced, worst first).
 7. Enlightenment (parked on the branch `enlighten-wip`) gates the book's second and third skills when 1 to 3 are in.
 
+**Where it stands (9 December 2026):** step 1 is live in 1.42 (`BIND` in `src/sim/signature.js`). Step 2 is live in
+1.43 (`src/sim/signature2.js`): Open Vein, Brace, Quiet Sheath, Long Draw, Slipstream, Uproot, Hush, Eclipse, Double
+or Nothing, Backdraft, Deep Freeze, Second Circle. Next: step 3, the passives.
+
 After each step: tests, a look in the browser, live, notes. Numbers stay parked until Ko Ko opens them.
 
 ## Sources

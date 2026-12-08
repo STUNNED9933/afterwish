@@ -10,6 +10,7 @@
 
 import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
 import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
+import { SIG2 } from '../sim/signature2.js'; // (1.43)
 
 /** Abilities that are aimed while held. */
 export const HELD_TYPES = new Set(['deadeye']);
@@ -211,7 +212,8 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
  * do, not only how far it reaches. Each mirrors the sim's own geometry (the same SIG numbers).
  */
 export function sigParts(world, slot, def, gx, gz, hx, hz) {
-  const p = world.player, S = SIG[def.sig] || {}, parts = [];
+  const p = world.player, S = SIG[def.sig] || SIG2[def.sig] || {}, parts = [];
+  const pid = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : p && p.pid;
   let dir = Math.atan2(gz - hz, gx - hx);
   if (!Number.isFinite(dir)) dir = p.facing || 0;
   const cos = Math.cos(dir), sin = Math.sin(dir), range = def.range || 0;
@@ -223,6 +225,79 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
   const arrow = (x, z, d, s = 0.8, o = 0.9, c) => parts.push({ k: 'arrow', x, z, dir: d, s, o, c });
   const foes = (world.enemies || []).filter((e) => !e.dead && e.state !== 'spawn');
   switch (def.sig) {
+    // ---- (1.43) the twelve of sim/signature2.js
+    case 'vein':
+      ring(hx, hz, S.radius); disc(hx, hz, S.radius, 0.12); ring(hx, hz, S.close, 0.4);
+      break;
+    case 'brace': {
+      const arcOf = (r, o) => { const n = 9, st = S.arc / n; for (let i = 0; i < n; i++) { const t = dir - S.arc / 2 + i * st; band(hx + Math.cos(t) * r, hz + Math.sin(t) * r, t + st / 2 + Math.PI / 2, 2 * r * Math.sin(st / 2) + 0.03, 0.09, o); } };
+      arcOf(S.reach, 1); arcOf(S.cone, 0.6);
+      for (const s of [1, -1]) band(hx, hz, dir + (S.arc / 2) * s, S.cone, 0.07, 0.6);
+      for (let i = -2; i <= 2; i++) band(hx, hz, dir + (i * S.arc) / 5, S.cone, 1.4, 0.07);
+      arrow(hx + cos * S.cone, hz + sin * S.cone, dir, 0.9);
+      break;
+    }
+    case 'wounds':
+      ring(hx, hz, S.reach, 0.3);
+      for (const e of foes) if (e.woundN > 0) { ring(e.x, e.z, (e.radius || 0.6) + 0.4, 1, 0xffffff); if (e.woundN >= S.max) ring(e.x, e.z, (e.radius || 0.6) + 0.75, 0.9, 0xff5a6a); }
+      break;
+    case 'draw': {
+      const D = p.sigDraw, k = D ? Math.min(1, D.t / S.max) : 0, len = S.range0 + (S.range1 - S.range0) * k;
+      lane(hx, hz, dir, len, S.width); band(hx, hz, dir, S.range1, 0.06, 0.4); arrow(hx + cos * len, hz + sin * len, dir, 0.9);
+      ring(hx, hz, S.drift, 0.5); // step outside this and it flies
+      break;
+    }
+    case 'stream': {
+      const C = p.sigStream;
+      if (C) { const d = Math.atan2(C.ez - C.sz, C.ex - C.sx); lane(C.sx, C.sz, d, Math.hypot(C.ex - C.sx, C.ez - C.sz), S.width, 0xa8f0e0); }
+      else ring(hx, hz, 1.6, 0.6);
+      break;
+    }
+    case 'uproot': {
+      ring(hx, hz, range, 0.3);
+      const mine = (world.turrets || []).filter((t) => t.pid === pid);
+      mine.forEach((t, i) => { const d = dir + Math.PI + (i * Math.PI * 2) / mine.length, k = mine.length > 1 ? S.ring : 0, tx = ax + Math.cos(d) * k, tz = az + Math.sin(d) * k; band(t.x, t.z, Math.atan2(tz - t.z, tx - t.x), Math.hypot(tx - t.x, tz - t.z), 0.07, 0.6); ring(tx, tz, S.radius, 0.85); disc(tx, tz, S.radius, 0.1); });
+      if (!mine.length) ring(ax, az, S.radius, 0.35);
+      break;
+    }
+    case 'hush':
+      lane(hx, hz, dir, range, S.radius * 2); arrow(hx + cos * range, hz + sin * range, dir, 0.8);
+      break;
+    case 'eclipse': {
+      let sh = null, best = 1e9;
+      for (const q of world.shadows || []) { if (q.pid !== pid) continue; const d = Math.hypot(q.x - gx, q.z - gz); if (d < best) { best = d; sh = q; } }
+      if (sh) { lane(hx, hz, Math.atan2(sh.z - hz, sh.x - hx), Math.hypot(sh.x - hx, sh.z - hz), S.width); ring(sh.x, sh.z, 1.1, 1, 0xffffff); ring(hx, hz, 1.1, 0.7); }
+      else { const len = Math.min(S.blink, Math.max(3, Math.hypot(gx - hx, gz - hz))); lane(hx, hz, dir, len, S.width); ring(hx + cos * len, hz + sin * len, 1.1, 1, 0xffffff); ring(hx, hz, 1.1, 0.7); }
+      break;
+    }
+    case 'double':
+      ring(hx, hz, 1.1, 0.8); ring(hx, hz, 1.7, 0.6);
+      break;
+    case 'backdraft': {
+      ring(hx, hz, range, 0.3);
+      let n = 0;
+      const draw = (x, z) => { if (n >= S.max) return; n++; band(x, z, Math.atan2(az - z, ax - x), Math.hypot(ax - x, az - z), 0.08, 0.7, 0xffb070); ring(x, z, 0.7, 0.9, 0xffb070); };
+      for (const zn of world.zones || []) if ((zn.pid === pid || zn.pid === undefined) && (zn.fire || zn.burn) && zn.left > 0.05) draw(zn.x, zn.z);
+      for (const pr of world.projectiles || []) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || pr.sig === 'wheel')) draw(pr.x, pr.z);
+      const r = S.radius * (1 + S.grow * n);
+      ring(ax, az, r); disc(ax, az, r, 0.14);
+      break;
+    }
+    case 'freeze': {
+      ring(hx, hz, range, 0.3);
+      let A = null, best = 3.5;
+      for (const e of foes) { const d = Math.hypot(e.x - ax, e.z - az) - (e.radius || 0.6); if (d < best) { best = d; A = e; } }
+      if (!A) { ring(ax, az, 1.2, 0.5); break; }
+      ring(A.x, A.z, (A.radius || 0.6) + 0.45, 1, 0xffffff); ring(A.x, A.z, S.radius, 0.45); disc(A.x, A.z, S.radius, 0.07);
+      break;
+    }
+    case 'circle2': {
+      ring(hx, hz, range, 0.3);
+      ring(ax, az, S.r); disc(ax, az, S.r, 0.14);
+      const fx = p.ley ? p.ley.x : hx, fz = p.ley ? p.ley.z : hz;
+      lane(fx, fz, Math.atan2(az - fz, ax - fx), Math.hypot(ax - fx, az - fz), S.width);
+      break;
+    }
     case 'crescent': {
       const len = Math.max(3, reach), side = -(p.sigSide || -1);
       const c = { sx: hx, sz: hz, cx: hx + cos * len * 0.5 - sin * len * S.bow * side, cz: hz + sin * len * 0.5 + cos * len * S.bow * side, ex: hx + cos * len, ez: hz + sin * len };

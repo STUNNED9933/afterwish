@@ -1,5 +1,20 @@
 {
-  "kits": {},
+  "kits": {
+    "archer/grovekeeper:b3": {
+      "pre": [
+        "q"
+      ],
+      "why": "Uproot (1.43) moves the spirits she has planted: Sylvan Spirit is cast first."
+    },
+    "archer/windrunner:b1": {
+      "allow": "nodamage",
+      "why": "Slipstream (1.43) arms his next Evasive Roll: its arrows fly on the roll through the current (test/signature2.test.mjs)."
+    },
+    "rogue/corsair:b3": {
+      "allow": "nodamage",
+      "why": "Double or Nothing (1.43) casts her next skill twice: the damage is that skill's (test/signature2.test.mjs)."
+    }
+  },
   "effects": {
     "fireclones": "Ember Clones (borrowed): the cast itself draws nothing; the clones and their strikes are drawn from their own events (cloneStrike, burst).",
     "rimehalo": "Rime Halo (borrowed): the cast itself draws nothing; the halo is drawn from its own event (iceGuard)."

@@ -2,8 +2,9 @@
 // each `sig` event draws, and the aim indicator made of parts (ui/aim.js, `sigParts`): lanes with their edges, rings,
 // discs and arrows, so the indicator says what the skill will do and not only how far it reaches.
 import * as THREE from 'three';
+import { SIG2 as S2 } from '../sim/signature2.js'; // (1.43)
 
-export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a, gyre: 0xa8f0e0, totem: 0x8fe39a, mine: 0xff8a2a, tether: 0xc9a8ff };
+export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a, gyre: 0xa8f0e0, totem: 0x8fe39a, mine: 0xff8a2a, tether: 0xc9a8ff, vein: 0xe0281c, brace: 0xffe08a, wounds: 0xf4f8ff, draw: 0xffd25a, stream: 0xa8f0e0, uproot: 0x8fe39a, hush: 0xc9b8ff, eclipse: 0x8a6cff, double: 0xffd25a, backdraft: 0xff7a2a, freeze: 0xbfe8ff, circle2: 0xc9a8ff };
 const lerp = (a, b, k) => a + (b - a) * k;
 
 function geo(R, key, make) {
@@ -112,6 +113,10 @@ export function sigShotView(R, pr) {
     m = new THREE.Mesh(geo(R, 'chainbar', () => new THREE.BoxGeometry(1.5, 0.07, 0.07)), mat(R, 0x9aa0ac, 1, false));
     for (const k of [-0.8, 0.8]) { const b = new THREE.Mesh(geo(R, 'chainball', () => new THREE.IcosahedronGeometry(0.3, 1)), mat(R, 0x3c4048, 1, false)); b.position.x = k; m.add(b); }
     for (const k of [-0.4, 0, 0.4]) { const l = new THREE.Mesh(geo(R, 'chainlink', () => new THREE.TorusGeometry(0.13, 0.035, 4, 8)), mat(R, 0xc8ccd6, 1, false)); l.position.x = k; l.rotation.y = k ? 0 : Math.PI / 2; m.add(l); }
+  } else if (fx === 'knife') { // (1.43) Hush
+    m = new THREE.Mesh(geo(R, 'knife', () => new THREE.BoxGeometry(0.95, 0.03, 0.13)), mat(R, 0xf2f0ff, 1, false));
+    const glow = new THREE.Mesh(geo(R, 'knifeglow', () => new THREE.PlaneGeometry(2.2, 0.34).rotateX(-Math.PI / 2).translate(-0.7, 0, 0)), mat(R, 0x9a7cff, 0.5));
+    m.add(glow);
   } else {
     m = new THREE.Mesh(geo(R, 'ball', () => new THREE.IcosahedronGeometry(0.3, 1)), mat(R, 0xffffff, 0.9));
   }
@@ -184,6 +189,9 @@ export function sigShotStep(R, pr, m, alpha, S) {
   } else if (fx === 'chainshot') {
     m.position.set(x, 1.1, z);
     m.rotation.y += 0.45;
+  } else if (fx === 'knife') {
+    m.position.set(x, 1.25, z);
+    if (moved) m.rotation.y = -a;
   } else m.position.set(x, 1.2, z);
 }
 
@@ -208,17 +216,23 @@ export function sigMarks(R, world) {
   let V = R.sigMarkView;
   const foes = world && world.enemies ? world.enemies : [];
   let any = false;
-  for (const e of foes) if (!e.dead && (e.brandT > 0 || e.linkT > 0)) { any = true; break; }
+  for (const e of foes) if (!e.dead && (e.brandT > 0 || e.linkT > 0 || e.woundN > 0 || e.iceT > 0)) { any = true; break; }
   if (!any) { if (V) V.group.visible = false; return; }
-  if (!V) { V = R.sigMarkView = { group: new THREE.Group(), pool: { flake: [], link: [] } }; R.scene.add(V.group); }
+  if (!V) { V = R.sigMarkView = { group: new THREE.Group(), pool: { flake: [], link: [], wound: [], ice: [] } }; R.scene.add(V.group); }
   V.group.visible = true;
-  const used = { flake: 0, link: 0 };
+  const used = { flake: 0, link: 0, wound: 0, ice: 0 };
   const take = (k) => {
     let m = V.pool[k][used[k]];
     if (!m) {
       if (k === 'flake') {
         m = new THREE.Mesh(geo(R, 'aring2', () => new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2)), mat(R, 0xbfe8ff, 0.9));
         for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo(R, 'flakearm', () => new THREE.PlaneGeometry(1.8, 0.09).rotateX(-Math.PI / 2)), mat(R, 0xffffff, 0.85)); b.rotation.y = (i * Math.PI) / 3; m.add(b); }
+      } else if (k === 'wound') { // (1.43) an Open Wound: a thin white cut hanging over the enemy, one for each
+        m = new THREE.Mesh(geo(R, 'woundcut', () => new THREE.PlaneGeometry(0.62, 0.07)), mat(R, 0xffffff, 0.95));
+        m.add(new THREE.Mesh(geo(R, 'woundglow', () => new THREE.PlaneGeometry(0.8, 0.2)), mat(R, 0xff5a6a, 0.4)));
+      } else if (k === 'ice') { // (1.43) Deep Freeze: the block
+        m = new THREE.Mesh(geo(R, 'iceblock', () => new THREE.BoxGeometry(1, 1.25, 1).translate(0, 0.62, 0)), mat(R, 0xbfe8ff, 0.42, false));
+        m.add(new THREE.Mesh(geo(R, 'iceedge', () => new THREE.BoxGeometry(1.04, 1.29, 1.04).translate(0, 0.62, 0)), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.55 })));
       } else {
         m = new THREE.Mesh(geo(R, 'linkbar', () => new THREE.BoxGeometry(1, 0.06, 0.06).translate(0.5, 0, 0)), mat(R, 0xc8ccd6, 0.95, false));
         m.add(new THREE.Mesh(geo(R, 'linkglow', () => new THREE.PlaneGeometry(1, 0.3).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xffe9b0, 0.28)));
@@ -233,6 +247,8 @@ export function sigMarks(R, world) {
     if (e.dead) continue;
     const q = foePos(R, world, e.id) || e;
     if (e.brandT > 0) { const m = take('flake'); m.position.set(q.x, 0.1, q.z); m.rotation.y = R.time * 1.6; m.scale.setScalar((e.radius || 0.6) + 0.55 + 0.08 * Math.sin(R.time * 6)); }
+    if (e.woundN > 0) for (let i = 0; i < Math.min(5, e.woundN); i++) { const m = take('wound'); m.position.set(q.x + (i - (e.woundN - 1) / 2) * 0.34, 2.3 + (e.radius || 0.6) * 0.9, q.z); m.rotation.set(0, R.camera ? Math.atan2(R.camera.position.x - q.x, R.camera.position.z - q.z) : 0, 0.9); }
+    if (e.iceT > 0) { const m = take('ice'), w = ((e.radius || 0.6) * 2 + 0.5); m.position.set(q.x, 0, q.z); m.scale.set(w, w * 0.95, w); m.rotation.y = 0.4; }
     if (e.linkT > 0) { const g = groups.get(e.linkG) || []; g.push({ id: e.id, x: q.x, z: q.z }); groups.set(e.linkG, g); }
   }
   for (const g of groups.values()) {
@@ -255,6 +271,63 @@ export function sigEvent(R, ev, S) {
   const puff = (x, z, n, o = {}) => R.burst(x, o.y ?? 1.1, z, { count: n, color: o.color ?? c, speed: o.speed ?? 6, up: o.up ?? 3, life: o.life ?? 0.45, size: o.size ?? 1.2, gravity: o.gravity ?? 10 });
   const k = ev.k;
   switch (ev.sig) {
+    // ---- (1.43) the twelve of sim/signature2.js
+    case 'vein':
+      if (k === 'cast') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35 }); puff(ev.x, ev.z, 14, { y: 1.2, speed: 4, up: 4 }); }
+      else if (k === 'beat') { circ(ev.x, ev.z, ev.radius * 0.25, ev.radius, { dur: 0.42, opacity: 0.7 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.09, color: 0x7a0c0c, from: ev.radius, to: ev.radius, dur: 0.5, opacity: 0.16 }); if (ev.cost > 0) puff(ev.x, ev.z, 5, { y: 1.3, speed: 2.5, up: 1.5, life: 0.5 }); }
+      else if (k === 'burst') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35, color: 0xffffff }); circ(ev.x, ev.z, 0.2, ev.radius * 0.8, { dur: 0.45 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xb0140e, from: ev.radius * 0.4, to: ev.radius, dur: 0.45, opacity: 0.55 }); puff(ev.x, ev.z, 36, { speed: 8, up: 6 }); if (ev.back > 0) puff(ev.x, ev.z, 12, { y: 0.4, color: 0xffb0a0, speed: 1.5, up: 5, gravity: -2, life: 0.7 }); R.shake = Math.max(R.shake || 0, 0.14); }
+      break;
+    case 'brace': {
+      const wall = (dur, o, col) => { const n = 7, st = ev.arc / n; for (let i = 0; i < n; i++) { const t = ev.dir - ev.arc / 2 + i * st; band(ev.x + Math.cos(t) * ev.radius, ev.z + Math.sin(t) * ev.radius, t + st / 2 + Math.PI / 2, 2 * ev.radius * Math.sin(st / 2) + 0.05, 0.5, { dur, opacity: o, color: col, y: 0.14 }); band(ev.x + Math.cos(t) * ev.radius, ev.z + Math.sin(t) * ev.radius, t + st / 2 + Math.PI / 2, 2 * ev.radius * Math.sin(st / 2) + 0.05, 0.12, { dur, opacity: 1, color: 0xffffff, y: 1.3 }); } };
+      if (k === 'hold') { wall(0.3, 0.45 + 0.06 * (ev.stored || 0), ev.stored >= 4 ? 0xfff6d0 : c); R.flash(disc, { x: ev.x, z: ev.z, y: 0.09, color: c, from: ev.radius, to: ev.radius, dur: 0.3, opacity: 0.05 }); }
+      else if (k === 'hop') { circ(ev.x, ev.z, 0.2, 1.1, { dur: 0.2, color: 0xffffff }); puff(ev.x, ev.z, 8, { speed: 5, up: 2, life: 0.3 }); }
+      else if (k === 'strike') { for (let i = -3; i <= 3; i++) band(ev.x, ev.z, ev.dir + (i * ev.arc) / 7, ev.radius, 0.7, { dur: 0.3, opacity: 0.4 }); for (const r of [0.45, 0.75, 1]) { const n = 7, st = ev.arc / n; for (let i = 0; i < n; i++) { const t = ev.dir - ev.arc / 2 + i * st; band(ev.x + Math.cos(t) * ev.radius * r, ev.z + Math.sin(t) * ev.radius * r, t + st / 2 + Math.PI / 2, 2 * ev.radius * r * Math.sin(st / 2) + 0.05, 0.2, { dur: 0.2 + r * 0.25, color: 0xffffff, opacity: 0.9 }); } } puff(ev.x + Math.cos(ev.dir) * 2, ev.z + Math.sin(ev.dir) * 2, 20 + 4 * (ev.stored || 0), { speed: 9, up: 4 }); R.shake = Math.max(R.shake || 0, 0.1 + 0.015 * (ev.stored || 0)); }
+      break;
+    }
+    case 'wounds':
+      if (k === 'cast') { circ(ev.x, ev.z, 3.2, 0.5, { dur: ev.delay, opacity: 0.9 }); circ(ev.x, ev.z, 1.6, 0.5, { dur: ev.delay, color: 0x9fc0ff, opacity: 0.6 }); }
+      else if (k === 'after') { circ(ev.x, ev.z, 0.3, 2.2, { dur: 0.22 }); for (const [x, z, n] of ev.pts || []) { for (let i = 0; i < n; i++) { const t = 0.5 + i * 1.3; band(x - Math.cos(t) * 1.5, z - Math.sin(t) * 1.5, t, 3, 0.1, { y: 1.1, color: 0xffffff, dur: 0.3, opacity: 1 }); band(x - Math.cos(t) * 1.5, z - Math.sin(t) * 1.5, t, 3, 0.45, { y: 1.0, color: 0xff3a4a, dur: 0.4, opacity: 0.45 }); } puff(x, z, 6 + 5 * n, { color: 0xff3a4a, speed: 5, up: 4 }); if (n >= 5) circ(x, z, 0.3, 2.4, { dur: 0.35 }); } if ((ev.most || 0) >= 3) R.shake = Math.max(R.shake || 0, 0.1); }
+      break;
+    case 'draw':
+      if (k === 'hold') { band(ev.x, ev.z, ev.dir, ev.len, ev.w, { dur: 0.26, opacity: ev.full ? 0.3 : 0.16, color: ev.full ? 0xfff6d0 : c }); band(ev.x, ev.z, ev.dir, ev.len, 0.07, { dur: 0.26, opacity: 0.9, y: 0.14, color: ev.full ? 0xffffff : c }); if (ev.full) circ(ev.x, ev.z, 1.4, 0.5, { dur: 0.25, color: 0xffffff }); }
+      else if (k === 'strike') { band(ev.x, ev.z, ev.dir, ev.len, ev.w * (ev.full ? 1.6 : 1), { dur: 0.35, opacity: 0.6 }); band(ev.x, ev.z, ev.dir, ev.len, 0.2, { y: 1.2, color: 0xffffff, dur: 0.3, opacity: 1 }); const ex = ev.x + Math.cos(ev.dir) * ev.len, ez = ev.z + Math.sin(ev.dir) * ev.len; circ(ex, ez, 0.3, ev.full ? 3 : 1.6, { dur: 0.3 }); puff(ex, ez, ev.full ? 30 : 12, { speed: 7, up: 4 }); if (ev.full) R.shake = Math.max(R.shake || 0, 0.16); }
+      break;
+    case 'stream':
+      if (k === 'mark') { circ(ev.x, ev.z, 0.5, 1.8, { dur: 0.35 }); puff(ev.x, ev.z, 10, { y: 0.3, speed: 3, up: 1, gravity: 0 }); }
+      else if (k === 'cast') { const d = Math.atan2(ev.tz - ev.z, ev.tx - ev.x), L = Math.hypot(ev.tx - ev.x, ev.tz - ev.z); band(ev.x, ev.z, d, L, ev.w, { dur: ev.lasts, opacity: 0.2 }); for (const s of [1, -1]) band(ev.x - Math.sin(d) * (ev.w / 2) * s, ev.z + Math.cos(d) * (ev.w / 2) * s, d, L, 0.08, { dur: ev.lasts, opacity: 0.8, color: 0xffffff }); for (let i = 0; i < 4; i++) band(ev.x + Math.cos(d) * L * (i / 4), ev.z + Math.sin(d) * L * (i / 4), d, L / 6, 0.12, { dur: ev.lasts, opacity: 0.5, color: 0xd8fff6, y: 0.2 + 0.25 * i }); }
+      else if (k === 'strike') { circ(ev.x, ev.z, 0.4, 2.2, { dur: 0.25, color: 0xffffff }); for (const [x, z] of ev.pts || []) { band(ev.x, ev.z, Math.atan2(z - ev.z, x - ev.x), Math.hypot(x - ev.x, z - ev.z), 0.1, { y: 1.2, color: 0xffffff, dur: 0.22, opacity: 1 }); puff(x, z, 8, { speed: 5, up: 2 }); } }
+      break;
+    case 'uproot':
+      if (k === 'cast') { for (const [fx, fz, tx, tz] of ev.pts || []) { band(fx, fz, Math.atan2(tz - fz, tx - fx), Math.hypot(tx - fx, tz - fz), 0.14, { y: 1.6, dur: ev.flight, color: 0xd6ffd8, opacity: 0.9 }); puff(fx, fz, 12, { y: 0.2, color: 0x7a5a38, speed: 4, up: 6 }); circ(tx, tz, 2.6, 0.4, { dur: ev.flight, opacity: 0.8 }); } }
+      else if (k === 'land') { circ(ev.x, ev.z, 0.3, ev.radius, { dur: 0.35 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x3f7a3a, from: ev.radius * 0.4, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, 18, { y: 0.2, color: 0x7a5a38, speed: 6, up: 7 }); puff(ev.x, ev.z, 8, { y: 0.6, color: 0xb8ffb0, speed: 2, up: 5 }); R.shake = Math.max(R.shake || 0, 0.07); }
+      break;
+    case 'hush':
+      if (k === 'cast') band(ev.x, ev.z, ev.dir, ev.len, 0.06, { dur: 0.16, opacity: 0.5, y: 1.2 });
+      else if (k === 'hop') { circ(ev.x, ev.z, 0.2, 1.6, { dur: 0.22, color: 0xffffff }); circ(ev.x, ev.z, 1.5, 1.5, { dur: ev.secs, opacity: 0.55 }); for (const t of [0.6, 2.2]) band(ev.x - Math.cos(t) * 1.2, ev.z - Math.sin(t) * 1.2, t, 2.4, 0.09, { y: 1.5, color: 0xffffff, dur: 0.25, opacity: 1 }); puff(ev.x, ev.z, 12, { speed: 5, up: 3 }); }
+      else if (k === 'ready') { circ(ev.x, ev.z, 1.6, 0.4, { dur: 0.25, color: 0xffffff }); puff(ev.x, ev.z, 8, { y: 1.4, speed: 2, up: 3, gravity: -1 }); }
+      break;
+    case 'eclipse':
+      if (k === 'strike') { band(ev.x, ev.z, ev.dir, ev.len, S2.eclipse.width, { dur: 0.4, opacity: 0.5, color: 0x2a1a5a }); band(ev.x, ev.z, ev.dir, ev.len, S2.eclipse.width * 0.5, { dur: 0.3, opacity: 0.55 }); band(ev.x, ev.z, ev.dir, ev.len, 0.16, { y: 1.1, color: 0xffffff, dur: 0.3, opacity: 1 }); for (const [x, z] of [[ev.x, ev.z], [ev.tx, ev.tz]]) { circ(x, z, 1.8, 0.3, { dur: 0.3, color: 0xffffff }); R.flash(disc, { x, z, y: 0.1, color: 0x120a2a, from: 1.3, to: 0.2, dur: 0.45, opacity: 0.8 }); puff(x, z, 16, { color: 0x6a4ae0, speed: 4, up: 4 }); } R.shake = Math.max(R.shake || 0, 0.08); }
+      break;
+    case 'double':
+      if (k === 'mark') { for (const r of [1.1, 1.7]) circ(ev.x, ev.z, r, r, { dur: 0.6, opacity: 0.8 }); puff(ev.x, ev.z, 12, { y: 1.8, speed: 2.5, up: 4 }); }
+      else if (k === 'hop') { circ(ev.x, ev.z, 0.4, 2.4, { dur: 0.3 }); puff(ev.x, ev.z, 16, { y: 1.6, speed: 5, up: 5 }); }
+      else if (k === 'miss') puff(ev.x, ev.z, 10, { y: 1.6, color: 0x8a8a8a, speed: 2, up: 2 });
+      else if (k === 'after') circ(ev.x, ev.z, 2.2, 0.5, { dur: 0.22, color: 0xffffff });
+      break;
+    case 'backdraft':
+      if (k === 'mark') { circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.delay, opacity: 0.9 }); circ(ev.tx, ev.tz, ev.radius, 0.4, { dur: ev.delay, color: 0xffe9a0 }); for (const [x, z] of ev.pts || []) { const d = Math.atan2(ev.tz - z, ev.tx - x), L = Math.hypot(ev.tx - x, ev.tz - z); band(x, z, d, L, 0.5, { dur: ev.delay, opacity: 0.45 }); band(x, z, d, L, 0.12, { y: 0.6, dur: ev.delay, color: 0xfff0b0, opacity: 1 }); puff(x, z, 10, { y: 0.3, speed: 3, up: 4 }); } }
+      else if (k === 'burst') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.4, color: 0xffffff }); circ(ev.x, ev.z, 0.2, ev.radius * 0.8, { dur: 0.5 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xff5a1a, from: ev.radius * 0.3, to: ev.radius, dur: 0.5, opacity: 0.65 }); puff(ev.x, ev.z, 34 + 10 * (ev.fires || 0), { speed: 8, up: 10 + 2 * (ev.fires || 0) }); puff(ev.x, ev.z, 14, { color: 0xffe9a0, speed: 4, up: 14 }); R.shake = Math.max(R.shake || 0, 0.12 + 0.03 * (ev.fires || 0)); }
+      break;
+    case 'freeze':
+      if (k === 'cast') { circ(ev.tx, ev.tz, 2.6, 0.6, { dur: 0.25, color: 0xffffff }); circ(ev.tx, ev.tz, 1.7, 1.7, { dur: ev.secs, opacity: 0.6 }); puff(ev.tx, ev.tz, 20, { color: 0xeaf8ff, speed: 4, up: 3 }); }
+      else if (k === 'hop') { band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.14, { y: 1.2, color: 0xffffff, dur: 0.2, opacity: 1 }); puff(ev.tx, ev.tz, 8, { speed: 5, up: 2 }); puff(ev.x, ev.z, 5, { color: 0xffffff, speed: 3, up: 2, life: 0.25 }); }
+      else if (k === 'burst') { circ(ev.x, ev.z, 0.3, ev.radius, { color: 0xffffff, dur: 0.3 }); circ(ev.x, ev.z, 0.2, ev.radius * 0.7, { dur: 0.42 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x8fd0ff, from: ev.radius * 0.4, to: ev.radius, dur: 0.45, opacity: 0.55 }); puff(ev.x, ev.z, 44, { speed: 9, up: 6 }); R.shake = Math.max(R.shake || 0, 0.13); }
+      break;
+    case 'circle2':
+      if (k === 'cast') { circ(ev.tx, ev.tz, 0.3, ev.radius, { dur: 0.3, color: 0xffffff }); circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.lasts, opacity: 0.9 }); circ(ev.tx, ev.tz, ev.radius * 0.6, ev.radius * 0.6, { dur: ev.lasts, opacity: 0.45, color: 0xffffff }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.09, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: ev.lasts, opacity: 0.16 }); }
+      else if (k === 'beat') { const d = Math.atan2(ev.tz - ev.z, ev.tx - ev.x), L = Math.hypot(ev.tx - ev.x, ev.tz - ev.z); band(ev.x, ev.z, d, L, ev.w, { dur: 0.5, opacity: 0.3 }); band(ev.x, ev.z, d, L, 0.14, { y: 0.5, dur: 0.5, color: 0xffffff, opacity: 0.95 }); if (ev.n > 0) puff(ev.x + Math.cos(d) * L * 0.5, ev.z + Math.sin(d) * L * 0.5, 6, { speed: 3, up: 3 }); }
+      break;
     case 'crescent':
       if (k === 'burst') { circ(ev.x, ev.z, 0.4, ev.radius); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x5a7aff, from: ev.radius, to: ev.radius, dur: 0.3, opacity: 0.35 }); puff(ev.x, ev.z, 22, { color: 0xffffff }); }
       break;

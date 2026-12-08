@@ -13,6 +13,7 @@
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
 import { LEY } from './newkits.js';
+import { SIG2 } from './signature2.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 
@@ -326,6 +327,7 @@ export const sigMethods = {
         say('cast', { len: range });
         break;
       default:
+        if (SIG2[def.sig]) this.castSig2(slot, def, x, z, a, dmg, range, ax, az, say); // (1.43) sim/signature2.js
         break;
     }
   },
@@ -391,9 +393,10 @@ export const sigMethods = {
   },
 
   /** A second press while the first is still at work (`player.sigRe`): the wheel bursts, the walker surfaces. */
-  sigRecast(slot) {
+  sigRecast(slot, x, z) {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
+    if (re.two) return this.sigRecast2(slot, re, x, z); // (1.43)
     if (p.sigWalk) { this.sigErupt(); return true; }
     if (re.anchor) {
       // to the waiting blade in one cut: everything between is struck, and the ground round the blade bursts
@@ -463,10 +466,12 @@ export const sigMethods = {
     if (p.sigLaneT > 0) p.sigLaneT -= dt;
     if (p.sigWalk && (p.dead || (p.sigWalk.t -= dt) <= 0)) { if (p.dead) { p.sigWalk = null; p.sigRe = null; } else this.sigErupt(); }
     if (p.sigRe && this.time > p.sigRe.until) p.sigRe = null;
+    this.stepSigHero2(p, dt); // (1.43)
   },
 
   /** What lands later: the X, the phantom's run, the sheathed blade's wound, the arrow from the sky. */
   sigDelayed(d) {
+    if (SIG2[d.sig]) return this.sigDelayed2(d); // (1.43)
     const S = SIG[d.sig], p = this.player;
     if (d.sig === 'xmark') {
       const seen = new Set();
@@ -539,6 +544,7 @@ export const sigMethods = {
 
   /** One step of something a signature skill put in the air (or on the ground). */
   stepSig(pr, dt) {
+    if (SIG2[pr.sig]) return this.stepSig2(pr, dt); // (1.43)
     const S = SIG[pr.sig];
     pr.px = pr.x; pr.pz = pr.z;
     pr.t += dt;

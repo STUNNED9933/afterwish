@@ -288,5 +288,6 @@ be better. More creative. Study all league skills first, learn why these skills 
 and their fantasy enough to become one tricks for thousands of games. Use that knowledge to rebuild all the skills."
 
 - Enlightenment (in the simulation, tests and screen not done) is parked on the branch `enlighten-wip`.
-- 06:12  **1.41.1** live: the seven fixes above. Then the League study.
-- 06:4x  **1.42**: the League study (docs/design/skills-4-league-study.md) and its step 1: the 24 signature skills bound to their kits' rules (BIND).
+- 05:50  **1.41.1** live: the seven fixes above. Then the League study.
+- 05:58  **1.42** live: the League study (docs/design/skills-4-league-study.md) and its step 1: the 24 signature skills bound to their kits' rules (BIND).
+- 06:23  **1.43** live: step 2 of the rebuild: twelve new signature skills in place of the last shape skills (src/sim/signature2.js).

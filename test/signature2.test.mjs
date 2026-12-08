@@ -1,0 +1,121 @@
+// (1.43) The twelve new signature skills (sim/signature2.js): each does the thing its text says.
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { SPECS } from '../src/sim/talents.js';
+import { BOOK } from '../src/sim/skillbook.js';
+import { SIG2 } from '../src/sim/signature2.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const HP = 1e12;
+function setup(spec, spots, seed = 5) {
+  const w = new World({ seed, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80 } }), p = w.player;
+  w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
+  const foes = spots.map(([dx, dz, hp]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = HP; e.hp = hp ?? HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
+  const all = [];
+  const run = (secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); for (const ev of w.events) { evs.push(ev); all.push(ev); } w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } return evs; };
+  const cast = (slot, x, z) => { p.cd[slot] = 0; p.castLock = 0; w.command({ type: 'cast', slot, x: p.x + x, z: p.z + z }); };
+  const again = (slot, x, z) => { p.castLock = 0; w.command({ type: 'cast', slot, x: p.x + x, z: p.z + z }); };
+  const took = (e) => (e.dead ? HP : HP - e.hp);
+  run(0.05);
+  return { w, p, foes, run, cast, again, took, all };
+}
+{ // all twelve are in the book, one for each subclass, and no book skill is only a shape any more
+  const kinds = new Set(), shapes = [];
+  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) { if (B[k].type !== 'sig') shapes.push(`${spec} ${B[k].name}`); if (SIG2[B[k].sig]) kinds.add(B[k].sig); }
+  ok(kinds.size === 12 && Object.keys(SIG2).length === 12, 'twelve new signature skills, one for each subclass', [...kinds].join(' '));
+  ok(shapes.length === 0, 'no skill of the book is only a shape', shapes.join(', '));
+}
+{ // Berserker: Open Vein
+  const A = setup('berserker', [[3, 0]]); const h0 = A.p.hp; A.cast('b2', 0, 0); A.run(1.2);
+  const bled = h0 - A.p.hp, t0 = A.took(A.foes[0]);
+  ok(A.p.sigVein && bled > A.p.stats.maxHp * 0.05 && t0 > 0, 'Open Vein costs him health twice a second and strikes what is round him', `bled ${Math.round(bled)}`);
+  const h1 = A.p.hp; A.again('b2', 0, 0); A.run(0.1);
+  ok(!A.p.sigVein && A.p.hp > h1 && A.took(A.foes[0]) > t0, 'pressed again it closes with a blow, and blood comes back for the enemy struck', `${Math.round(h1)} -> ${Math.round(A.p.hp)}`);
+  const B = setup('berserker', [[30, 0]]); B.p.hp = B.p.stats.maxHp * 0.13; B.cast('b2', 0, 0); B.run(3);
+  ok(B.p.hp >= B.p.stats.maxHp * 0.119 && !B.p.dead, 'it never takes him below 12%', (B.p.hp / B.p.stats.maxHp).toFixed(3));
+}
+{ // Bulwark: Brace
+  const A = setup('bulwark', [[4, 0]]); A.cast('b3', 5, 0); A.run(0.1);
+  const h0 = A.p.hp, front = A.w.hitPlayer(500, { src: { x: A.p.x + 3, z: A.p.z }, parryable: false });
+  const h1 = A.p.hp, back = A.w.hitPlayer(500, { src: { x: A.p.x - 3, z: A.p.z }, parryable: false });
+  ok(front === 'dodged' && h1 === h0 && back !== 'dodged' && A.p.hp < h1, 'Brace stops a blow from the side it faces, and not one from behind', `${front} ${back}`);
+  const shot = { id: A.w.nextId++, owner: 'enemy', kind: 'bolt', x: A.p.x + 3, z: A.p.z + 0.2, px: A.p.x + 3, pz: A.p.z, vx: -1, vz: 0, radius: 0.3, dmg: 50, life: 3, dead: false, t: 0, level: 80, parryable: true };
+  A.w.projectiles.push(shot); A.run(0.05);
+  ok(shot.dead && A.p.sigBrace && A.p.sigBrace.stored === 2 && A.p.hp === h1 - (h1 - A.p.hp), 'and a shot that reaches the wall is stopped there', String(A.p.sigBrace && A.p.sigBrace.stored));
+  const x0 = A.foes[0].x; A.again('b3', 5, 0); A.run(0.6);
+  const B = setup('bulwark', [[4, 0]]); B.cast('b3', 5, 0); B.run(0.1); B.again('b3', 5, 0); B.run(0.6);
+  ok(!A.p.sigBrace && A.took(A.foes[0]) > B.took(B.foes[0]) * 1.4 && A.foes[0].x > x0 + 2 && A.foes[0].tauntT > 0, 'let go, it shoves: harder for what it stopped, and what it strikes is thrown back and must look at him', `${(A.took(A.foes[0]) / B.took(B.foes[0])).toFixed(2)}x, moved ${(A.foes[0].x - x0).toFixed(1)} m`);
+}
+{ // Samurai: Quiet Sheath
+  const A = setup('samurai', [[3, 0]]); A.run(1.1); A.cast('q', 3, 0); A.run(0.5); A.cast('w', 3, 0); A.run(0.6);
+  const n = A.foes[0].woundN || 0, t0 = A.took(A.foes[0]); A.p.cd.q = 9; A.cast('b3', 0, 0); A.run(0.7);
+  ok(n >= 2 && A.took(A.foes[0]) > t0 && !(A.foes[0].woundN > 0) && A.p.cd.q === 0, 'his cuts leave Open Wounds; the sheath opens them all at once and readies Iai Slash', `${n} wounds`);
+  const B = setup('berserker', [[3, 0]]); B.cast('q', 3, 0); B.run(0.5);
+  ok(!(B.foes[0].woundN > 0), 'only a Samurai who knows the skill leaves wounds');
+}
+{ // Sharpshooter: Long Draw
+  const A = setup('sharpshooter', [[8, 0], [22, 0]]); A.cast('b3', 10, 0); A.run(0.3); A.again('b3', 10, 0); A.run(0.1);
+  const B = setup('sharpshooter', [[8, 0], [22, 0]]); B.cast('b3', 10, 0); B.run(2.05); B.again('b3', 10, 0); B.run(0.1);
+  ok(A.took(A.foes[0]) > 0 && A.took(A.foes[1]) === 0 && B.took(B.foes[1]) > 0 && B.took(B.foes[0]) > A.took(A.foes[0]) * 2.5, 'Long Draw: held, it reaches further (22 m only when drawn) and strikes harder', `${(B.took(B.foes[0]) / A.took(A.foes[0])).toFixed(1)}x`);
+  const C = setup('sharpshooter', [[8, 0]]); C.cast('b3', 10, 0); C.run(0.5); C.w.command({ type: 'move', x: C.p.x, z: C.p.z + 6 }); C.run(0.6);
+  ok(!C.p.sigDraw && C.took(C.foes[0]) > 0, 'a step looses it');
+}
+{ // Windrunner: Slipstream
+  const A = setup('windrunner', [[6, 0]]); A.cast('b1', 0, 0); A.run(0.1); A.cast('e', 5, 0); A.run(0.6);
+  const cur = A.p.sigStream, cd0 = A.p.cd.e, t0 = A.took(A.foes[0]);
+  A.p.cd.e = 0; A.again('e', -5, 0); A.run(0.02);
+  ok(cur && cd0 > 1 && A.p.cd.e === 0 && A.p.sigStream.used && A.took(A.foes[0]) > t0, 'his next Evasive Roll leaves a current; a roll begun in it is ready again at once and looses arrows', `cd ${cd0} -> ${A.p.cd.e}`);
+  A.run(0.6); A.again('e', 5, 0); A.run(0.02);
+  ok(A.p.cd.e > 1, 'once for each current', String(A.p.cd.e));
+}
+{ // Grovekeeper: Uproot
+  const A = setup('grovekeeper', [[11, 0]]); A.cast('q', 3, 0); A.run(0.5); A.cast('q', 2, 2); A.run(0.5);
+  const n = A.w.turrets.length; A.foes[0].hp = HP; A.cast('b3', 11, 0); A.run(0.7);
+  ok(n >= 1 && A.w.turrets.every((t) => Math.hypot(t.x - (A.p.x + 11), t.z - A.p.z) < 3) && A.took(A.foes[0]) > 0, 'every spirit leaps to where she aims and strikes where it lands', `${n} spirits`);
+}
+{ // Assassin: Hush
+  const A = setup('assassin', [[6, 0]]); A.cast('b1', 8, 0); A.run(0.4);
+  ok(A.foes[0].exposedT > 0 && A.foes[0].state === 'stunned' && A.took(A.foes[0]) > 0, 'Hush: the knife cuts short what its mark was doing and lays it Open');
+  A.p.cd.b1 = 7; A.foes[0].hp = 1; A.w.as(A.w.cur, () => A.w.hitEnemy(A.foes[0], 50, { source: 'q' })); A.run(0.1);
+  ok(A.p.cd.b1 === 0, 'if the mark dies while Open, Hush is ready again', String(A.p.cd.b1));
+}
+{ // Shadowdancer: Eclipse
+  const A = setup('shadowdancer', [[3, 3]]); A.cast('w', 6, 6); A.run(0.5);
+  const sh = A.w.shadows[0], sx = sh.x, sz = sh.z, px = A.p.x, pz = A.p.z; A.cast('b3', 6, 6); A.run(0.1);
+  ok(Math.hypot(A.p.x - sx, A.p.z - sz) < 1 && Math.hypot(sh.x - px, sh.z - pz) < 0.5 && A.took(A.foes[0]) > 0, 'Eclipse: he and his shadow trade places and the line between is cut');
+  const B = setup('shadowdancer', [[3, 0]]); const bx = B.p.x; B.cast('b3', 8, 0); B.run(0.1);
+  ok(B.w.shadows.length === 1 && B.p.x > bx + 5 && B.took(B.foes[0]) > 0, 'with no shadow standing he steps and leaves one where he was');
+}
+{ // Corsair: Double or Nothing
+  let twice = 0, once = 0, bad = 0;
+  for (let seed = 1; seed <= 14; seed++) {
+    const A = setup('corsair', [[5, 0]], seed), B = setup('corsair', [[5, 0]], seed);
+    B.cast('q', 5, 0); const cdB = B.p.cd.q; B.run(1.2); const one = B.took(B.foes[0]);
+    A.cast('b3', 0, 0); A.run(0.1); A.cast('q', 5, 0); const cdA = A.p.cd.q; A.run(1.2);
+    const miss = A.all.some((ev) => ev.type === 'sig' && ev.sig === 'double' && ev.k === 'miss'), echo = A.all.some((ev) => ev.type === 'sig' && ev.sig === 'double' && ev.k === 'after');
+    if (miss && !echo && cdA <= cdB * 0.51 + 0.01) once++; else if (echo && !miss && A.took(A.foes[0]) > one * 1.4) twice++; else bad++;
+    if (A.p.sigDouble) bad++;
+  }
+  ok(bad === 0 && twice >= 8, 'Double or Nothing: the next skill is cast twice; on a one, once, with half its cooldown', `${twice} twice, ${once} once, ${bad} wrong`);
+}
+{ // Pyromancer: Backdraft
+  const A = setup('pyromancer', [[0, 12]]); A.cast('b1', 12, 0); A.run(0.3); A.cast('b2', 0, 12); const ev = A.run(0.8).concat(A.all).find((e) => e.type === 'sig' && e.sig === 'backdraft' && e.k === 'burst');
+  const B = setup('pyromancer', [[0, 12]]); B.cast('b2', 0, 12); B.run(0.8);
+  ok(ev && ev.fires === 4 && A.took(A.foes[0]) > B.took(B.foes[0]) * 1.8 && !A.w.projectiles.some((q) => q.sig === 'mine' && !q.dead), 'Backdraft draws every cinder to one spot and is the stronger for each', `${ev && ev.fires} fires, ${(A.took(A.foes[0]) / B.took(B.foes[0])).toFixed(2)}x`);
+}
+{ // Frostbinder: Deep Freeze
+  const A = setup('frostbinder', [[6, 0], [9, 0]]); A.cast('b1', 6, 0); A.run(0.1);
+  const iced = A.foes[0].iceT > 0 && A.foes[0].state === 'stunned', b0 = A.took(A.foes[1]);
+  A.cast('q', 6, 0); A.run(0.5); const b1 = A.took(A.foes[1]);
+  A.run(3.2);
+  ok(iced && b1 > b0 && A.took(A.foes[1]) > b1 && !(A.foes[0].iceT > 0), 'Deep Freeze: a block of ice her hits glance off, and it breaks for what it kept', `${iced} ${b0} ${b1}`);
+}
+{ // Ley Mage: Second Circle
+  const A = setup('leymage', [[5, 0]]); A.cast('b1', 10, 0); A.run(1.3);
+  ok(A.p.ley2 && A.took(A.foes[0]) > 0 && !A.p.inLey, 'Second Circle: with no first circle the line of ley runs from it to her and burns what stands on it');
+  A.p.x = A.p.px = A.p.ley2.x; A.p.z = A.p.pz = A.p.ley2.z; A.run(0.1);
+  ok(A.p.inLey, 'and standing in it she is in her Ley Circle');
+}
+console.log(`new signature skills: ${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

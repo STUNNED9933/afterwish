@@ -623,7 +623,7 @@ export const kitMethods = {
       p.ley.t -= dt;
       if (p.ley.t <= 0 || p.spec !== 'leymage') p.ley = null;
     }
-    const inLey = p.spec === 'leymage' && ((p.form && p.form.id === 'leymage') || (p.ley && dist(p.x, p.z, p.ley.x, p.ley.z) <= p.ley.r + 0.3));
+    const inLey = p.spec === 'leymage' && ((p.form && p.form.id === 'leymage') || (p.ley && dist(p.x, p.z, p.ley.x, p.ley.z) <= p.ley.r + 0.3) || (p.ley2 && dist(p.x, p.z, p.ley2.x, p.ley2.z) <= p.ley2.r + 0.3)); // (1.43) the Second Circle is her circle too
     if (!!inLey !== !!p.inLey) { p.inLey = !!inLey; this.recalcStats(); }
     if (this.turrets && this.turrets.length) this.stepTurrets(dt);
     const F = p.form;

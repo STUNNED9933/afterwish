@@ -116,7 +116,7 @@ import { rollItem, itemScore, itemStats, RARITIES, CACHES, upgradeCost, scrapVal
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from '../src/sim/augments.js';
 import { makeRng } from '../src/sim/rng.js';
 import { classPower } from '../src/sim/balance.js';
-const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
+const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.player.stats.haste); // (1.32) and what the skills' own floors moved
 
 // Gear: at the same item level and slot, a higher rarity always beats a lower one.
 {
@@ -2737,14 +2737,16 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const { w, p } = setup('mage', 'pyromancer');
     const base = w.abilityDamage('q');
     p.stats.haste = 4000;
-    check('Overflow: a cooldown never drops below 1 second', Math.abs(w.abilityCooldown('q') - 1) < 1e-9, w.abilityCooldown('q'));
+    // (1.32) the floor is the skill's own: 1 second, or 40% of its cooldown before haste if that is longer
+    const floor = w.cooldownFloor('q');
+    check('Overflow: a cooldown never drops below its floor (1 second, or 40% of its own cooldown)', floor >= 1 && Math.abs(floor - Math.max(1, w.kit.q.cd * (w.mods.qCd ?? 1) * (1 - CONFIG.RANK_COOLDOWN * (Math.min(CONFIG.MAX_RANK, p.ranks.q) - 1)) * CONFIG.CD_SHARE)) < 1e-9 && Math.abs(w.abilityCooldown('q') - floor) < 1e-9, w.abilityCooldown('q'));
     const raw = w.rawCooldown('q');
-    check('Overflow: ...and the haste past it becomes damage', Math.abs(w.abilityDamage('q') / base - 1 / raw) < 1e-6, (w.abilityDamage('q') / base).toFixed(2));
+    check('Overflow: ...and the haste past it becomes damage', Math.abs(w.abilityDamage('q') / base - floor / raw) < 1e-6, (w.abilityDamage('q') / base).toFixed(2));
     p.stats.haste = 0;
     check('Overflow: without that much haste nothing changes', w.overflowMult('q') === 1);
     const a = setup('archer', 'sharpshooter');
     a.p.stats.haste = 4000;
-    check('Overflow: every class has it since 0.50 (archers too)', Math.abs(a.w.abilityCooldown('q') - 1) < 1e-9 && a.w.overflowMult('q') > 1);
+    check('Overflow: every class has it since 0.50 (archers too)', Math.abs(a.w.abilityCooldown('q') - a.w.cooldownFloor('q')) < 1e-9 && a.w.cooldownFloor('q') >= 1 && a.w.overflowMult('q') > 1);
     // A skill with no damage gets a stronger effect: Evasive Roll's attack speed
     const roll = (haste) => { const r = setup('archer'); r.p.stats.haste = haste; r.p.level = 10; r.w.recalcStats(); r.p.stats.haste = haste; r.p.cd.e = 0; r.w.command({ type: 'cast', slot: 'e', x: r.p.x + 5, z: r.p.z }); for (let i = 0; i < 20; i++) r.w.step(CONFIG.TICK); return r.p.rushAs; };
     const plain = roll(0), hasted = roll(4000);
@@ -3603,7 +3605,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     const { w, p, e } = make('warrior', 'bulwark', 'chest');
     const before = w.abilityDamage('q'); p.bastionT = 3; const during = w.abilityDamage('q');
     const iron = p.stats.armor * w.mods.ironWeight * 0.6;
-    check('Bastion Plate: Weight of Iron counts armor 60% more while Hold the Line holds', during > before && Math.abs(during - before - (w.kit.q.dmg(Object.assign({}, p.stats, { ad: p.stats.ad + p.stats.armor * w.mods.ironWeight * 1.6 }), p.level) - w.kit.q.dmg(Object.assign({}, p.stats, { ad: p.stats.ad + p.stats.armor * w.mods.ironWeight }), p.level)) * w.mods.qDmg) < 1, `${before} -> ${during} (iron +${Math.round(iron)})`);
+    check('Bastion Plate: Weight of Iron counts armor 60% more while Hold the Line holds', during > before && Math.abs(during - before - (w.kit.q.dmg(Object.assign({}, p.stats, { ad: p.stats.ad + p.stats.armor * w.mods.ironWeight * 1.6 }), p.level) - w.kit.q.dmg(Object.assign({}, p.stats, { ad: p.stats.ad + p.stats.armor * w.mods.ironWeight }), p.level)) * w.mods.qDmg * w.overflowMult('q')) < 1, `${before} -> ${during} (iron +${Math.round(iron)})`);
   }
   {
     const { w, p, e } = make('warrior', 'bulwark', 'helm');
@@ -3962,7 +3964,7 @@ const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level);
     w.player.stats.haste = 900; // past the floor, so Overflow shows too
     for (const slot of ['q', 'w', 'e', 'r']) {
       const b = w.abilityBreakdown(slot); n++;
-      const want = w.abilityDamage(slot) * classPower(cls, spec, w.player.level);
+      const want = w.abilityDamage(slot) * classPower(cls, spec, w.player.level, 0, w.player.stats.haste);
       if (!b.exact || Math.abs(b.final - want) > Math.max(1e-6, want * 1e-9)) bad.push(`${spec || cls} ${slot}`);
     }
   }

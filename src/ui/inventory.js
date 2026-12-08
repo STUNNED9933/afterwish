@@ -462,7 +462,7 @@ export class Inventory {
       ['Armor', `${s.armor} (${reduction}% less damage)`],
       ['Attack Speed', s.as.toFixed(2) + ' / s'],
       ['Move Speed', s.ms.toFixed(1)],
-      ['Ability Haste', s.haste + (world.rawCooldown && world.overflowMult('q') > 1 ? `<span class="x-detail"> (cooldowns at 1 s; ${world.kit.q.name} ${Math.round(world.overflowMult('q') * 100)}% power)</span>` : '')],
+      ['Ability Haste', s.haste + (world.rawCooldown && world.overflowMult('q') > 1 ? `<span class="x-detail"> (cooldowns at their shortest; ${world.kit.q.name} ${Math.round(world.overflowMult('q') * 100)}% power)</span>` : '')],
       ['Crit Chance', Math.min(100, s.crit) + '%'],
       ['Crit Damage', Math.round(world.critMultiplier() * 100) + '%' + (s.crit > 100 ? `<span class="x-detail"> (+${s.crit - 100}% from overflow)</span>` : '')],
       ['Lifesteal', s.lifesteal > CONFIG.LIFESTEAL_CAP ? `${CONFIG.LIFESTEAL_CAP}% (${s.lifesteal}%, capped)` : s.lifesteal + '%'],

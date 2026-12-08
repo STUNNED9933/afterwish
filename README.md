@@ -160,6 +160,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Season of Small Numbers, part one (1.32)
+
+Ko Ko's brief (8 December 2026): steady growth, enemies that keep up, no steep jumps except from rare luck, more
+skills to earn, nobody lost. This version is the first part; `docs/design/overnight-2026-12-08.md` has the
+measurements and what is still to come.
+
+- **A skill's cooldown has a floor of its own.** Haste on late gear passes 1,000, so every skill sat at the 1 second
+  floor: four buttons at one beat, and an ultimate every two seconds. Haste now takes at most 60% off a skill's own
+  cooldown (after its ranks and talents); the rest still becomes damage, as it did past the 1 second floor. With
+  Immortals +10 a quick skill is still about 1 second, the middle ones 2 to 4, and a 36 second ultimate comes back in
+  about 10 and hits five times as hard. Below about 150 haste (all of the road to level 100) nothing changes. A
+  buff's strength still overflows from the old 1 second floor: a hit can be five times as hard, an attack-speed buff
+  must not be. (`CONFIG.CD_SHARE`, `world.cooldownFloor`.) *Why: combat rhythm. His words: "skills become 1 sec cd".*
+- **Every subclass deals what it did.** On paper the change moves no damage; in a fight it favoured kits that could
+  never press everything (the Assassin tripled) and cost kits that lived on a buff being always up (the Bulwark lost
+  a quarter). Each is held where it was on the boss bench, for an average player, with Immortals +10 and with level
+  30 Eternals (`SHARE_POWER` and `ETERNAL_POWER` in `src/sim/balance.js`; the correction grows in with haste). The
+  Sharpshooter, the weakest on that bench, keeps what the change gave her (about +48%).
+
 ### Following the trail (1.31.5)
 
 A new check plays the game the way the tracker tells a new player to: a hero from level 1 who only ever follows the

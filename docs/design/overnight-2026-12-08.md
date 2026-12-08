@@ -78,3 +78,23 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   Same in private rooms. The reason is now a boxed message under the passcode.
 - 08:10 1.31.5 committed (738ecf4c) and pushed to worlds-apart and main (live). Deploy to verify.
   A check-in is scheduled every ~40 min to resume this pass if a turn ends.
+- 08:35 Portraits: 12 requests written (roster.json pt_<spec> = Tripo image model, medium 1024x1536;
+  pf_<spec> = free generator, Pollinations open endpoint, added to generate.mjs as via: free). The
+  in-game heroes are drawn as about 16, so the portraits are stylish young adults, fully clothed:
+  NOT revealing (tell Ko Ko why). First comparison batch running: models.yml run 47951083384 on
+  worlds-apart (pf_/pt_ berserker, shadowdancer, pyromancer; ~30 credits). Results land on the
+  tripo-models branch under runs/<run id>/<id>/ (manifest.json has creditsUsed).
+- 08:35 Balance facts so far: enemyScale hp = (1+0.2n)(1+n/60)(1+n/50); kill EXP x10 within 3 levels;
+  quest EXP = QUEST_EXP 4 x reward.exp levels; rarity mult 1..3.4 (Immortal) ..4.4 (Eternal); +10 = x1.8;
+  5 stars = x1.5; CD_FLOOR 1 s with overflow turned into damage. test/ttk.mjs shows lumpy kill
+  times by level (rogue 1 to 2 hits at 20/45/60/75, warrior 25 hits at 30).
+- 09:55 1.32.0 in the tree (not yet live): CD_SHARE 0.4 (a skill's own floor), SHARE_POWER / ETERNAL_POWER
+  hold every subclass at its old bench damage (AVG=1 node test/bench-dps.mjs; ETERNAL=1 too).
+  Found on the way: at late gear most subclasses are in their form 90%+ of a fight; the bench has the
+  Shadowdancer at 64M against a pack at 5 to 7M (and the Berserker at 17M): flag for Ko Ko.
+- The hero ladder (node test/boss-cp.mjs): damage per second L100 Epic 1.6e5 -> Immortal 6.4e5 ->
+  Immortal +10 2.7e7 -> Eternal 10 1.1e9 -> Eternal 30 1.9e11. A million-fold after level 100, because
+  rarity x plus x stars multiplies EVERY stat and the stats multiply each other (damage x speed x crit
+  overflow x haste overflow): a gear multiplier g is worth about g^3.5. This is the "too many
+  multipliers" problem. A real fix is a new power model (Season 2): too big to ship blind in a night;
+  write the proposal and a prototype behind a switch, to go with the season reset he triggers.

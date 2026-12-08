@@ -1830,15 +1830,29 @@ export class World {
     return this.kit[slot].cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(p.ranks[slot]) * (100 / (100 + p.stats.haste)) * (this.twist === 'haste' ? 1 / 1.3 : 1); // (0.60) Haste
   }
 
-  /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest a cooldown can be. */
+  /** Overflow (0.43 for Warrior and Mage; every class since 0.50): the shortest any cooldown can be. */
   overflowFloor() {
     return CONFIG.CD_FLOOR;
+  }
+
+  /**
+   * (1.32) The shortest THIS skill's cooldown can be: CD_FLOOR, or CD_SHARE of its own cooldown (after ranks, talents
+   * and augments, before haste) if that is longer. A skill with a floor of its own keeps it ((1.16) the Windrunner's
+   * roll: 0.5 s). Haste past the floor is not lost: it becomes damage (overflowMult).
+   */
+  cooldownFloor(slot) {
+    const def = this.kit[slot];
+    if (!def) return this.overflowFloor();
+    if (def.cdFloor != null) return def.cdFloor;
+    const own = def.cd * (this.mods[slot + 'Cd'] ?? 1) * rankCd(this.player.ranks[slot]) * (this.twist === 'haste' ? 1 / 1.3 : 1);
+    const form = this.player.form && FORMS[this.player.form.id];
+    return Math.max(this.overflowFloor(), own * (def.cdShare ?? (form && form.cdShare) ?? CONFIG.CD_SHARE)); // (a skill, or a form, may set its own share)
   }
 
   /** Cooldown in seconds after ranks, augments and ability haste. */
   abilityCooldown(slot) {
     const raw = this.rawCooldown(slot);
-    const floor = this.kit[slot].cdFloor ?? this.overflowFloor(); // (1.16) a skill can have its own (the Windrunner's roll: 0.5 s)
+    const floor = this.cooldownFloor(slot);
     return floor > 0 && this.kit[slot].cd > floor ? Math.max(floor, raw) : raw;
   }
 
@@ -1849,8 +1863,20 @@ export class World {
    * Nightstep's empower, Skirmish Step's quick shots (see the dash's end in stepPlayer).
    */
   overflowMult(slot) {
-    const floor = this.overflowFloor();
+    const floor = this.cooldownFloor(slot); // (1.32) the skill's own floor: what haste could not take off the cooldown, the hit gets
     if (!(floor > 0) || !(this.kit[slot].cd > floor)) return 1;
+    const raw = this.rawCooldown(slot);
+    return raw < floor ? floor / raw : 1;
+  }
+
+  /**
+   * (1.32) Overflow for a skill's buff (Evasive Roll's attack speed, Nightstep's empower): as it was before skills had
+   * floors of their own, measured from CD_FLOOR. A hit can be five times as hard; an attack-speed buff must not be.
+   */
+  overflowBuff(slot) {
+    const def = this.kit[slot];
+    const floor = def && def.cdFloor != null ? def.cdFloor : this.overflowFloor();
+    if (!def || !(floor > 0) || !(def.cd > floor)) return 1;
     const raw = this.rawCooldown(slot);
     return raw < floor ? floor / raw : 1;
   }
@@ -1908,7 +1934,7 @@ export class World {
     const rank = rankDmg(p.ranks[slot]);
     const mods = m[slot + 'Dmg'];
     const over = this.overflowMult(slot);
-    const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped)); // (1.14) and the Eternal endgame
+    const power = classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.haste); // (1.14) and the Eternal endgame
     // cooldown: base, talents and augments, rank, haste, and the 1 s floor
     const cdMods = m[slot + 'Cd'];
     const cdRank = rankCd(p.ranks[slot]); // (1.8) Beyond ranks are damage only
@@ -1917,7 +1943,7 @@ export class World {
       exact: Math.abs(formula - real) <= Math.max(1e-6, Math.abs(real) * 1e-9),
       rank, mods, over, power, final: real * rank * mods * over * power,
       crit: Math.min(100, s.crit), critMult: this.critMultiplier(),
-      cd: { base: def.cd, mods: cdMods, rank: cdRank, haste: s.haste, raw: this.rawCooldown(slot), final: this.abilityCooldown(slot), floor: this.overflowFloor() },
+      cd: { base: def.cd, mods: cdMods, rank: cdRank, haste: s.haste, raw: this.rawCooldown(slot), final: this.abilityCooldown(slot), floor: this.cooldownFloor(slot) },
     };
   }
 
@@ -4547,7 +4573,7 @@ export class World {
       if (ds.deflect) this.deflectAround(p.x, p.z, Math.max(2.4, ds.width)); // (1.14) and it turns shots back
       if (k >= 1) {
         p.dash = null;
-        const over = ds.slot === 'dodge' ? 1 : this.overflowMult(ds.slot) * rankBuff(p.ranks[ds.slot]); // (0.50) haste past the 1 s floor makes the buff stronger; (1.13.8) and so do its ranks
+        const over = ds.slot === 'dodge' ? 1 : this.overflowBuff(ds.slot) * rankBuff(p.ranks[ds.slot]); // (0.50) haste past the 1 s floor makes the buff stronger; (1.13.8) and so do its ranks
         if (ds.rush) {
           p.rushT = ds.rush.time + (this.mods.eRushTime || 0);
           p.rushAs = (ds.rush.as + (this.mods.eRush || 0)) * over;
@@ -13433,7 +13459,7 @@ export class World {
       if (!p.possess) {
         // (0.92) the Seraph's blows are its own, whatever hero is in it
         dmg *= this.gapScale(e.level).dealt;
-        dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped)); // class power (0.51, balance.js; 1.14: and the Eternal endgame)
+        dmg *= classPower(this.cls, SPECS[p.spec] && SPECS[p.spec].cls === this.cls ? p.spec : null, p.level, this.trial ? 0 : eternalShare(p.equipped), p.stats.haste); // class power (0.51, balance.js; 1.14: and the Eternal endgame)
       }
       if (this.mods.farShot > 0 && !opts.dot) {
         // Long Watch (Sharpshooter): the further the target, the harder the hit.

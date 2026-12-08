@@ -165,6 +165,11 @@ export const CONFIG = {
   // Crit chance over 100% is not wasted: each extra 1% becomes +1% crit damage.
   CRIT_OVERFLOW: 0.01,
   CD_FLOOR: 1, // (0.50) no ability cooldown goes below this; haste past it makes the ability stronger (world.js overflowMult)
+  // (1.32) ...and no skill goes below this share of its OWN cooldown (after its ranks and talents, before haste). Late
+  // gear brought haste past 1,000, so every skill sat at 1 s: four buttons at the same beat, an ultimate every two
+  // seconds. Haste now takes at most 60% off; the rest still becomes damage, so damage per second is unchanged, and a
+  // quick skill stays quick (about 1 s) while a 36 s ultimate comes back in about 10, hitting five times as hard.
+  CD_SHARE: 0.4,
 
   // --- Level gap (like MapleStory) ---
   // Enemies above your level hit harder and shrug off more of your damage;

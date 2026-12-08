@@ -33,14 +33,29 @@ export const POWER = {
  * strongest, never the other way; it grows with the Eternal levels worn (eterShare: 0 with none, 1 with five at
  * level 30), so the road there (and every boss before the Nightmare tier) is as it was.
  */
-export const ETERNAL_POWER = { berserker: 4.065, bulwark: 1.072, sharpshooter: 10.25, windrunner: 4.863, assassin: 3.751, shadowdancer: 2.552, pyromancer: 1.506, frostbinder: 2.897, samurai: 4.5, grovekeeper: 3.47, leymage: 3.15, corsair: 4.93 }; // (1.31)
+// (1.32) each times what holds it where it was under the skills' own floors (ETERNAL=1 AVG=1, before and after)
+export const ETERNAL_POWER = { berserker: 3.183, bulwark: 1.413, sharpshooter: 22.08, windrunner: 5.398, assassin: 8.972, shadowdancer: 3.295, pyromancer: 1.666, frostbinder: 3.873, samurai: 3.983, grovekeeper: 3.217, leymage: 3.333, corsair: 3.717 }; // (1.31)
+
+/**
+ * (1.32) Skills have floors of their own now (CONFIG.CD_SHARE): with late gear a skill comes back less often and hits
+ * harder for it. On paper that is the same damage; in a fight it favours kits that could never press everything
+ * (the Assassin's long cooldowns, the Berserker's spin) and costs kits that lived on a buff always being up (the
+ * Bulwark's Hold the Line). These hold every subclass where it was on the boss bench (AVG=1 node test/bench-dps.mjs,
+ * before and after), growing in with haste: nothing below 150 haste (the floors do not bind yet), all of it at 1,150
+ * (Immortals +10). The Sharpshooter, the weakest there, keeps what the change gave her.
+ */
+export const SHARE_POWER = { berserker: 0.561, bulwark: 1.393, pyromancer: 1.022, frostbinder: 1, sharpshooter: 1, windrunner: 0.869, assassin: 0.331, shadowdancer: 1.056, samurai: 0.885, grovekeeper: 0.903, leymage: 0.807, corsair: 0.808 };
+export const SHARE_HASTE = { from: 150, to: 1150 };
+/** How far a hero's haste is into the floors (0 to 1). */
+export const hasteOver = (haste) => Math.min(1, Math.max(0, ((haste || 0) - SHARE_HASTE.from) / (SHARE_HASTE.to - SHARE_HASTE.from)));
 
 const one = (T, cls, spec) => (T.base[cls] || 1) * ((spec && T.spec[spec]) || 1);
-export function classPower(cls, spec, level = 1, eterShare = 0) {
+export function classPower(cls, spec, level = 1, eterShare = 0, haste = 0) {
   const k = Math.min(1, Math.max(0, (level - 75) / 25));
   const a = one(POWER.mid, cls, spec), b = one(POWER.late, cls, spec);
   const e = spec && eterShare > 0 ? 1 + ((ETERNAL_POWER[spec] || 1) - 1) * Math.min(1, eterShare) : 1;
-  return (a + (b - a) * k) * e;
+  const sh = spec && SHARE_POWER[spec] ? 1 + (SHARE_POWER[spec] - 1) * hasteOver(haste) : 1; // (1.32)
+  return (a + (b - a) * k) * e * sh;
 }
 /** (1.14) How far into the Eternal endgame a hero is: their worn Eternal pieces' levels (up to 30 each) over 150. */
 export function eternalShare(equipped) {

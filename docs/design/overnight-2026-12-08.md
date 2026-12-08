@@ -98,3 +98,7 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   overflow x haste overflow): a gear multiplier g is worth about g^3.5. This is the "too many
   multipliers" problem. A real fix is a new power model (Season 2): too big to ship blind in a night;
   write the proposal and a prototype behind a switch, to go with the season reset he triggers.
+- 10:05 Portrait comparison (run 47951083384, sheet at /tmp/portraits1/sheet.jpg): the free generator
+  gave 627x940 with a watermark and ignored much of the prompt; Tripo's image model gave 1024x1536,
+  on-prompt, strong key-art style, 10 credits each. Verdict: Tripo. Remaining 9 subclasses + 4 classes
+  requested (130 credits; 160 in all tonight). 1.31.5 is live (Pages and server world succeeded).

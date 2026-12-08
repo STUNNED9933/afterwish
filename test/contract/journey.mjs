@@ -114,8 +114,33 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
     return best;
   }
 
+  // A blow that cannot be parried and is aimed at where you stand: most players walk out of it (a player decides once
+  // a wind-up; the better the player, the more often they see it in time).
+  let evadeUntil = 0; const judged = new Set();
+  function evade() {
+    const p = w.player;
+    if (w.ticks < evadeUntil) return true;
+    for (const o of w.enemies) {
+      if (o.dead || o.state !== 'windup' || !o.atk || o.atk.parryable || o.atk.shape !== 'circle') continue;
+      const key = `${o.id}:${w.ticks - Math.round(o.t * 60)}`;
+      const f = o.facing || 0, off = o.atk.offset || 0;
+      const cx = o.x + Math.cos(f) * off, cz = o.z + Math.sin(f) * off, r = (o.atk.radius || 3) + 0.6;
+      const d = Math.hypot(p.x - cx, p.z - cz);
+      if (d > r) continue;
+      if (!judged.has(key)) { judged.add(key); if (judged.size > 400) judged.clear(); if (rnd() > 0.5 + 0.45 * skill) { judged.add(key + '!'); } }
+      if (judged.has(key + '!')) continue; // did not see it in time
+      const ux = d > 0.01 ? (p.x - cx) / d : 1, uz = d > 0.01 ? (p.z - cz) / d : 0;
+      w.command({ type: 'move', x: cx + ux * (r + 1.5), z: cz + uz * (r + 1.5) });
+      evadeUntil = w.ticks + Math.max(6, Math.round((o.dur - o.t) * 60) + 6);
+      R.fights.evades = (R.fights.evades || 0) + 1;
+      return true;
+    }
+    return false;
+  }
+
   function fight(e) {
     const p = w.player;
+    if (evade()) return d2(e, p);
     if (p.targetId !== e.id) w.command({ type: 'attack', id: e.id });
     const d = d2(e, p);
     for (const o of w.enemies) {

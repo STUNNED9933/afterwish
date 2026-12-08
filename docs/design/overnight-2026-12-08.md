@@ -199,5 +199,4 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   like the others (256 px webp in assets/icons, ids into PAINTED in src/ui/hud.js, ASSETS.md row).
 - STILL OPEN now: everything in the list above from (a) to (i), and: (j) enemies re-fitted to the passives (with (b));
   (k) passives with their own mechanics instead of plain numbers (the book's later pages); (l) the three masteries
-  that move you are still cast by hand (Ko Ko's choice: make them passives?); (m) the title portraits are 640x960:
-  at 1440p and above they are stretched, so re-export them larger from the originals on the tripo-models branch.
+  that move you are still cast by hand (Ko Ko's choice: make them passives?); (m) done at 00:58: the title's centrepiece uses `assets/portraits/class/large/` (1024x1536).

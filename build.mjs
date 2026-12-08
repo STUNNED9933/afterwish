@@ -57,6 +57,11 @@ function copyPortraits() {
   if (existsSync('assets/portraits/class')) {
     mkdirSync('dist/portraits/class', { recursive: true });
     for (const f of readdirSync('assets/portraits/class')) if (f.endsWith('.webp')) copyFileSync(`assets/portraits/class/${f}`, `dist/portraits/class/${f}`);
+    // (1.35) and at full size, for the opening page's centrepiece
+    if (existsSync('assets/portraits/class/large')) {
+      mkdirSync('dist/portraits/class/large', { recursive: true });
+      for (const f of readdirSync('assets/portraits/class/large')) if (f.endsWith('.webp')) copyFileSync(`assets/portraits/class/large/${f}`, `dist/portraits/class/large/${f}`);
+    }
   }
 }
 

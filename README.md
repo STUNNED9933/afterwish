@@ -175,6 +175,8 @@ and "make sure the mastery skills are separate from the normal skills".
   **Controls** button; Esc, the cross or a click outside closes it). Measured at 1280x720, 1366x768, 1536x864,
   1920x1080, 2560x1080 and 1280x620, signed in and out: the page never scrolls. A narrow window (under 1040 px wide)
   or a very short one (under 520 px) falls back to the old stacked page, which may scroll.
+- The centrepiece is drawn from the full painting (1024x1536, `assets/portraits/class/large/`; the small one shows
+  until it has loaded), so it stays sharp on a 1080p or 1440p screen. No new generation: exported from the originals.
 - **Three passives of its own for every subclass**, from levels 32, 52 and 72 (`PASSIVE_SLOTS`, `src/sim/skillbook.js`):
   always on, nothing to press. They fill the bar: Q W E R and two passives above; A S, Z X C and the third below; T
   beside them. Five kinds, each with one picture so a glance tells you what it is: harder hits (6%), a harder last

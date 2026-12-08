@@ -609,8 +609,15 @@ function start(hot = {}) {
     else if (pick === undefined) pick = classArtPick;
     classArtPick = pick;
     const sp = pick && SPECS[pick], c = CLASSES[cls];
-    const img = $('class-art-img'), src = `portraits/class/${pick || cls}.webp`;
-    if (!img.src.endsWith(src)) img.src = src;
+    // (1.35) the page's centrepiece is drawn from the full painting (1024x1536); the small one shows until it has loaded
+    const img = $('class-art-img'), src = `portraits/class/${pick || cls}.webp`, big = `portraits/class/large/${pick || cls}.webp`;
+    if (img.dataset.art !== (pick || cls)) {
+      img.dataset.art = pick || cls;
+      img.src = src;
+      const full = new Image();
+      full.onload = () => { if (img.dataset.art === (pick || cls)) img.src = big; };
+      full.src = big;
+    }
     img.alt = sp ? `${sp.name}, a ${c.name}'s path` : c.name;
     $('class-art-name').textContent = sp ? sp.name : c.name;
     $('class-art-blurb').textContent = sp ? sp.blurb : c.role;

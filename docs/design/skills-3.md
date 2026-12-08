@@ -97,3 +97,35 @@ Judgement: agreed on both, and they solve the same problem (many buttons, few wo
   through rebirth (stored with the account's hero, not with the level), as are the conveniences (the key layout, the
   guide's switch, waystones known, and whatever else is a convenience and not power: list them when building). What
   rebirth takes back is level, gear growth and the road, so growing is there to enjoy again.
+
+## Decided by Ko Ko on 9 December, 03:47 (his words are in docs/design/overnight-2026-12-08.md)
+
+1. The small shared class skills are removed **only once each subclass has signature skills on A and S**.
+2. **F is "use" only when nothing is near to fight** (then it is the skill on F).
+3. **An Enlightenment is a condition, not a trial of its own: it is met by reaching a level and beating a hard boss.**
+   So: Enlightenment I = level 40 and the Warden beaten; II = level 60 and the Mycelord; III = level 80 and the
+   Unmade's herald of that stretch (to choose: the hardest boss a hero of that level can be asked for; the Unmade
+   herself is level 100). Each opens one place on the bar (D, F, C), a choice between two signature skills for it,
+   and one strong effect for the whole kit. Kept through rebirth, with every convenience.
+4. Every boss has a room of its own (1.38: nine done; the Deep's five and Caelum's four next).
+5. Bosses speak before and during their fights (1.37: done, and the old lines are shown at last).
+6. Recorded music everywhere (1.37: done), a clicked path stays up on the opening page (1.36.3: done).
+7. "Please complete the rest of the not built yet list, on top of making every skill much better and unique."
+
+## Where the signature skills stand (after 1.36.3)
+
+Sixteen, of the ninety-six the plan needs (eight for each subclass: two on A and S, and three choices of two).
+Kinds in `SIG` (sim/signature.js): crescent, returning, xmark, phantom, kick, lifegift, leywalk, bounce, wheel,
+sheathe, lane, skyfall, brand, plough, hook, chain. Every subclass has at least one; the Assassin, the
+Shadowdancer, the Frostbinder and the Corsair have two.
+
+Kinds not yet made (ideas, each to be given to the subclass it suits, never two alike on one bar): a clone that
+repeats your next skill; a swap of places with an enemy or a mark; a truly held dive (hold to stay under, release to
+strike); a charge that carries one enemy to a wall; a trap that springs and chains to the next trap; a totem that
+heals or shields those near it; a zone that reverses what flies through it; a steal of the last skill an enemy used;
+a beam that grows the longer it is held; a volley whose arrows can each be sent again; a tether that pulls two
+enemies together; a storm that follows the cursor; a wall that blocks shots; a second life for one blow.
+
+Order of work: (a) two signature skills on A and S for every subclass, replacing the shape skills on b1..b3 first;
+(b) Enlightenment and its three choices; (c) then the shared class skills go and Q W E R hold the kit again;
+(d) forms change every skill (longer reach, one gimmick each); (e) the Warrior paths' W and R.

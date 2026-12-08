@@ -191,6 +191,11 @@ keys, move the shortcuts like emote and talents if they are in the way of the sk
 - Over the shoulder (W A S D walks there) the keys are as they were, with the new skill on 4.
 - Checked by `test/skillkeys.test.mjs` (the layout, the cooldown bands of what sits on each row, the new skills, the
   menu's rebinding, the text) and in a browser (every key casts its skill; the menu trades and refuses).
+- **The portraits, painted again.** Ko Ko: the first set "look too AI", and he liked the Assassin's and the
+  Shadowdancer's. Those two were in action, in low light, looking at their target; the rest stood and smiled at the
+  viewer. The other fourteen are repainted in the same manner. The heroes are adults now (his decision), and the
+  subclasses keep the mixed set of men and women he liked; the models are being rebuilt to follow the portraits,
+  each from a T-pose drawing made from its portrait. *(Until a model is rebuilt, its portrait runs ahead of it.)*
 - *Still to come, by Ko Ko's direction:* a skill book for each subclass (about sixteen skills and passives to unlock),
   with the borrowed skills turning into passives and toggles. This step is the keys and the bar they will sit on.
 

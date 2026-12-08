@@ -2585,6 +2585,46 @@
       },
       "prompt": "A mage of the ley lines: a brilliant young woman with very long silver-white hair tied back with a gold ribbon, bright violet eyes, a confident scholarly smile. A deep blue high-collared knee-length coat with gold trim over a white shirt, a wide leather belt, tall boots. An open book floats at her side while lines of violet light run along the ground and meet in a glowing rune circle under her feet, more runes turning in the air around her raised hand. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of violet and a few drifting small glowing runes. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
       "style": ""
+    },
+    "pt_warrior": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A young warrior setting out: a sturdy young man with short tousled brown hair and bright determined eyes, an open, brave face. A teal tunic with silver embroidery, light steel armour on the shoulders, forearms and shins, a short red shoulder mantle, a leather belt. He holds a plain well-kept longsword in both hands, point down, ready. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of pale silver-blue and a few drifting motes of light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_archer": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A young ranger: a keen-eyed young woman with auburn hair in a tight braid, freckles, a watchful half-smile. A forest-green leather jerkin over a cream linen shirt, brown leather bracers, a small green hooded mantle with the hood down, a quiver on her back. She holds a simple longbow low with an arrow nocked, glancing over her shoulder. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of warm gold and a few drifting motes of dust in sunlight. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_rogue": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A young rogue: a lean young man with short messy dark hair and sharp amused eyes, a crooked smile. A charcoal leather jacket with the hood down, a dark scarf at the neck, leather bracers, belts with small pouches. He flips a dagger in one hand and keeps a second low in the other, weight on the balls of his feet. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of soft violet and a few drifting motes of dust. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt_mage": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A young mage: a bright, thoughtful young woman with long silver-white hair tied back and curious blue eyes, a small confident smile. A deep blue high-collared knee-length coat with gold trim over a white shirt, a wide leather belt with a small book, tall boots. She holds a simple wooden staff and a small sphere of pale blue light turns above her open palm. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of pale blue and a few drifting sparks of light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
     }
   }
 }

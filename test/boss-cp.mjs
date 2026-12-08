@@ -68,7 +68,8 @@ function dpsOf(w) {
   while (t < 20) {
     boss.x = boss.px = p.x + (ranged ? 7 : 2.5); boss.z = boss.pz = p.z; boss.state = 'recover'; boss.t = 1e9;
     if (p.targetId !== boss.id) w.command({ type: 'attack', id: boss.id });
-    for (const k of ['r', 'q', 'w', 'e']) if (p.cd[k] <= 0 && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: boss.x, z: boss.z }); break; }
+    // (1.35.3) the whole bar: the class skills and the subclass's book too (it pressed Q W E R only)
+    for (const k of ['r', 'q', 'w', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: boss.x, z: boss.z }); break; }
     w.step(CONFIG.TICK); t += CONFIG.TICK;
     for (const ev of w.events) if (ev.type === 'damage' && ev.who === 'enemy' && ev.id === boss.id) dealt += ev.amount || 0;
     w.events.length = 0;

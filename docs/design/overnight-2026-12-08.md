@@ -217,3 +217,9 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   `Online.cachedChars` or `loadSave`; the last block of src/style.css). The dragon guard redrawn (a tube along a
   distance-sampled trail) and biting back (`DRAGON_GUARD.bite`, the `dragonGuard` event's tx/tz/id, `D.lunge`).
   Music and sounds: NOT touched; asked Ko Ko which way (rewrite in the synth, free recordings, or a paid generator).
+- 02:05 to 02:13 (check-in; Ko Ko had not written): 1.35.3. `ROAD_BOSS_CAP` raised by the measured gain (1.13 at level
+  20, 1.27 at 40, 1.29 at 70, 1.44 at 100; tiers II to V 1.44, 1.46, 1.40, 1.375); `test/boss-cp.mjs` presses the whole
+  bar and `src/sim/bosscp.js` is rewritten. Not resized: ordinary enemies, the Deep, the Sky, Lacuna, Nightmare.
+  STILL OPEN: the bench over several seeds, then `node test/book-fit.mjs check`; effects of their own for the book's
+  skills; over-the-shoulder keys for x, b1..b3; the "Unmasked" looks; the audio direction (asked at 01:58, no answer
+  yet); the old unevenness between subclasses on Q W E R (Ko Ko's call).

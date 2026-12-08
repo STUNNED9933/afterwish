@@ -13,7 +13,12 @@ export const CONFIG = {
   // 40, Epic at 70 and 100), then about what a hero has arriving on each tier: Epic on II, Legendary to Mythic on III,
   // Mythic on IV, Immortal on V (so Tier V's road bosses stay about the size of the Deep's first Primordial, which comes
   // after). And a bigger pile for it.
-  ROAD_BOSS_CAP: { secs: 45, tier1: [[1, 600], [20, 3000], [40, 8400], [70, 49000], [100, 164000]], tiers: [0, 0, 164000, 240000, 400000, 640000], remnant: 1.5 },
+  // (1.35.3) Raised by what heroes gained since: three class skills, the book's three and three passives (1.32 to
+  // 1.35). An average player who presses the whole bar deals 1.13 times what the same hero did at level 20, 1.27 at 40,
+  // 1.29 at 70, 1.44 at 100 in Epic gear, 1.47 in Mythic, 1.37 in Immortals (test/bench-dps.mjs, AVG=1, the middle
+  // subclass, against BOOK=0 PASSIVES=0), so the road's bosses had become that much shorter a fight. Each figure below
+  // is the old one times its ratio (it was 3000, 8400, 49000, 164000; tiers 164000, 240000, 400000, 640000).
+  ROAD_BOSS_CAP: { secs: 45, tier1: [[1, 600], [20, 3400], [40, 10700], [70, 63000], [100, 236000]], tiers: [0, 0, 236000, 350000, 560000, 880000], remnant: 1.5 },
   ROAD_BOSS_LOOT: { items: 1.5, better: 1 }, // (the Unmade: about 200 times the Sanctum's enemies as they come, which run a few levels below it)
   MOB_14: { hp: [[1, 1.5], [6, 1.8], [15, 2.0]] }, // (1.14.2) the road's ordinary enemies: more health by level (see spawnEnemy, test/ttk.mjs)
   // (1.27) ...and from level 20 they grow faster than the levels alone make them, so a hero who keeps the same gear falls

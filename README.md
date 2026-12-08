@@ -160,6 +160,34 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The road's bosses grown to match (1.35.3)
+
+Since 1.32 every hero has gained three class skills, three skills of the book and three passives, and the road's
+bosses were still sized for a hero without them. Measured for an average player who presses the whole bar, against
+the same hero with none of it (`AVG=1 node test/bench-dps.mjs` against `BOOK=0 PASSIVES=0`, the middle subclass):
+
+| Hero | deals now |
+|---|---|
+| Level 20, Uncommon | 1.13 times |
+| Level 40, Rare | 1.27 times |
+| Level 70, Epic | 1.29 times |
+| Level 100, Epic | 1.44 times |
+| Level 100, Mythic | 1.47 times |
+| Level 100, Immortal (+0, +5, +10) | 1.37, 1.38, 1.36 times |
+
+- **A road boss's size (`ROAD_BOSS_CAP`, what the stage's expected hero deals in 45 seconds) is raised by exactly
+  those ratios**: by level on World Tier I, then tier by tier. A fight is as long as it was for a hero who uses what
+  they have learnt; nobody's hero is lowered. Standing and hitting with Q W E R only (`node test/boss-ttk.mjs`), the
+  three road bosses now take 37 to 86 seconds; with the whole bar, about a fifth less.
+- **The Combat Power each quest boss asks for is worked out again** (`node test/boss-cp.mjs --write`; its hero presses
+  the whole bar now, as the damage bench does). The road's bosses ask a little more on the higher tiers (1.1 to 1.3
+  times); the Deep, the Sky and Lacuna ask about a fifth less, because those bosses are as they were and heroes are
+  stronger.
+- *Honest notes.* Only the road's bosses are resized. Everything else (the road's ordinary enemies, the Deep, the
+  Sky, Lacuna, Nightmare bosses) falls a quarter to a third faster than a week ago: growth a player can feel, and one
+  for Ko Ko to say if the endgame should follow. A player who never presses Z X C or A S fights the road's bosses
+  about a fifth longer than before.
+
 ### The opening page takes its light from the painting; a dragon that looks like one (1.35.2)
 
 Ko Ko, 9 December 2026, on 1.35's page: "the main page UI still looks awkward. The background does not fit the

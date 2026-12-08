@@ -1,0 +1,20 @@
+{
+  "task_id": "2bd523fe-9355-456b-aea4-6ec1b8f60334",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A berserker letting go: a lean, powerfully muscled man in his mid-twenties with wild shoulder-length dark red hair, a scar across one cheek, crimson war paint under burning amber eyes, teeth bared in a savage grin. A dark charcoal sleeveless tunic worn off one shoulder with a crimson edge, bare scarred arms, black leather bracers, a wide crimson sash with long ends whipping behind him, dark trousers. He leaps with a huge jagged greatsword raised in both hands over his head, a blood-red aura boiling off his shoulders and lighting him from behind. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep crimson with embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T10:44:51.413358Z",
+  "completed_at": "2026-12-08T10:45:22.312463Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

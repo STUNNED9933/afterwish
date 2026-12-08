@@ -1,0 +1,29 @@
+{
+  "id": "pt2_bulwark",
+  "prompt": "A shield knight holding the line: a tall, strong woman in her mid-twenties with golden-blonde hair in a braided crown, a few strands torn loose, steady grey eyes narrowed, jaw set. Fitted ornate steel-and-gold plate armour with a high gorget, a short white-and-gold tabard, a teal sash. She braces low behind a great tower shield as a blast of fire breaks across it and streams past on both sides, her longsword levelled over the shield's rim; a golden ward of light flares from the shield and lights her face from below. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of smoke and deep blue with streaming orange fire and gold light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1790,
+  "steps": {
+    "image": {
+      "task": "b35fda7f-55cd-4cf8-a2ef-6abf644b7cd4",
+      "result": {
+        "task_id": "b35fda7f-55cd-4cf8-a2ef-6abf644b7cd4",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt2_bulwark/image/tripo-out/a-shield-knight-holding-the-line-b35fda7f",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt2_bulwark/image/tripo-out/a-shield-knight-holding-the-line-b35fda7f/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1780,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-shield-knight-holding-the-line-b35fda7f/generated_image.png",
+    "image/tripo-out/a-shield-knight-holding-the-line-b35fda7f/preview.png",
+    "image/tripo-out/a-shield-knight-holding-the-line-b35fda7f/task.json"
+  ]
+}

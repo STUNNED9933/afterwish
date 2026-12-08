@@ -1,0 +1,29 @@
+{
+  "id": "tp_archer",
+  "prompt": "The same character as in the reference picture, with exactly the same face, hairstyle, hair colour, outfit and colours, redrawn as a clean 3D game character concept: full body from head to boots, front view, standing upright in a T-pose with both arms straight out to the sides at shoulder height, legs clearly apart, open empty hands, a calm neutral expression, hair tidy and hanging naturally. Flat even studio lighting with no dramatic shadows, a plain light-grey background. Stylised-realistic fantasy game character with an attractive anime-style face, clean readable shapes. No weapon, no cape, no magic effects, no motion, nothing floating, no text. No bow, the quiver stays on her back.",
+  "creditsBefore": 1830,
+  "steps": {
+    "image": {
+      "task": "cb876d7a-e332-405d-a24e-b455c3f5224b",
+      "result": {
+        "task_id": "cb876d7a-e332-405d-a24e-b455c3f5224b",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/tp_archer/image/tripo-out/tools-models-concepts-portrait-a-2-cb876d7a",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/tp_archer/image/tripo-out/tools-models-concepts-portrait-a-2-cb876d7a/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1820,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-portrait-a-2-cb876d7a/generated_image.png",
+    "image/tripo-out/tools-models-concepts-portrait-a-2-cb876d7a/preview.png",
+    "image/tripo-out/tools-models-concepts-portrait-a-2-cb876d7a/task.json"
+  ]
+}

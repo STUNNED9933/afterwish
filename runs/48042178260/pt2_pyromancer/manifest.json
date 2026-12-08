@@ -1,0 +1,29 @@
+{
+  "id": "pt2_pyromancer",
+  "prompt": "A fire mage loosing everything: a woman in her mid-twenties with long silver-white hair tied back with a red and gold ribbon, the ends lifting in the heat, warm amber eyes blazing, a fearless bared-teeth smile. A fitted high-collared knee-length coat of deep crimson and charcoal with gold trim, gold flame-shaped clasps and glowing ember embroidery at the hems and cuffs, a wide dark belt, fitted dark trousers, tall boots. She swings a staff topped with a burning crystal in a great arc, and a wave of fire in the shape of a phoenix wing follows it, lighting her from below. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep red with flying embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1700,
+  "steps": {
+    "image": {
+      "task": "154a8062-1a52-467e-8224-ce49f066328d",
+      "result": {
+        "task_id": "154a8062-1a52-467e-8224-ce49f066328d",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt2_pyromancer/image/tripo-out/a-fire-mage-loosing-everything-a-154a8062",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt2_pyromancer/image/tripo-out/a-fire-mage-loosing-everything-a-154a8062/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1690,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-fire-mage-loosing-everything-a-154a8062/generated_image.png",
+    "image/tripo-out/a-fire-mage-loosing-everything-a-154a8062/preview.png",
+    "image/tripo-out/a-fire-mage-loosing-everything-a-154a8062/task.json"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "pt2_rogue",
+  "prompt": "A rogue striking from a run: a lean man in his mid-twenties with short messy dark hair and sharp amused eyes, a crooked half-smile. A fitted charcoal leather jacket with the hood down, a dark scarf trailing behind him, leather bracers, belts with small pouches. He lunges low across the frame, one dagger reversed along his forearm, the other flicked forward and leaving a thin silver streak; dust kicks up behind his heel. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of charcoal and dull violet with a thin shaft of cold light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1740,
+  "steps": {
+    "image": {
+      "task": "774feb3d-da96-4c45-ad33-9e4b7b88c170",
+      "result": {
+        "task_id": "774feb3d-da96-4c45-ad33-9e4b7b88c170",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt2_rogue/image/tripo-out/a-rogue-striking-from-a-run-a-le-774feb3d",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt2_rogue/image/tripo-out/a-rogue-striking-from-a-run-a-le-774feb3d/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1725,
+  "creditsUsed": 15,
+  "files": [
+    "image/tripo-out/a-rogue-striking-from-a-run-a-le-774feb3d/generated_image.png",
+    "image/tripo-out/a-rogue-striking-from-a-run-a-le-774feb3d/preview.png",
+    "image/tripo-out/a-rogue-striking-from-a-run-a-le-774feb3d/task.json"
+  ]
+}

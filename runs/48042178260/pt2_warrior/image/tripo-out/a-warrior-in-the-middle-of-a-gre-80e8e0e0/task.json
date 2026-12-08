@@ -1,0 +1,20 @@
+{
+  "task_id": "80e8e0e0-586c-49ea-8efd-dc6e46fe6526",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A warrior in the middle of a great swing: an athletic man in his mid-twenties with short tousled brown hair, clean-shaven, a strong jaw and fierce focused eyes. A fitted teal tunic with silver embroidery, light steel armour on the shoulders, forearms and shins, a short red shoulder mantle snapping behind him, a leather belt. He drives forward off his back foot, a longsword sweeping across the frame in a wide arc that trails a blade of pale white light; sparks fly where it passes and light one side of his face. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of slate and deep teal with flying sparks. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T10:44:07.560234Z",
+  "completed_at": "2026-12-08T10:44:37.083570Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

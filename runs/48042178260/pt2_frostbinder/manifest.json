@@ -1,0 +1,29 @@
+{
+  "id": "pt2_frostbinder",
+  "prompt": "A frost mage ending the fight: a composed man in his mid-twenties with pale ice-blue hair swept back, clear pale eyes, a cold sure expression, his breath showing. A long white high-collared coat with silver trim and a grey fur collar over dark blue, the coat flaring, gloves rimed with frost. He sweeps a sword of clear ice across the frame with one hand while the other hand closes into a fist, and spears of ice burst up from the ground in a line toward the target; the ice glows pale blue and lights his face from the side. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of midnight blue with drifting snow and shards of ice. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1690,
+  "steps": {
+    "image": {
+      "task": "fbdad601-ce24-48ba-aa65-e668778d237a",
+      "result": {
+        "task_id": "fbdad601-ce24-48ba-aa65-e668778d237a",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt2_frostbinder/image/tripo-out/a-frost-mage-ending-the-fight-a-fbdad601",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt2_frostbinder/image/tripo-out/a-frost-mage-ending-the-fight-a-fbdad601/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1680,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-frost-mage-ending-the-fight-a-fbdad601/generated_image.png",
+    "image/tripo-out/a-frost-mage-ending-the-fight-a-fbdad601/preview.png",
+    "image/tripo-out/a-frost-mage-ending-the-fight-a-fbdad601/task.json"
+  ]
+}

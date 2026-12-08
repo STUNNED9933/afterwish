@@ -1,0 +1,29 @@
+{
+  "id": "pt2_leymage",
+  "prompt": "A mage of the ley lines closing her circle: a woman in her mid-twenties with sleek black hair in a long side braid lifting in the current, violet eyes glowing, a thin silver circlet with a small violet gem, a cool certain expression. A fitted high-collared deep violet and black coat to the hip with glowing violet line patterns along the hems and sleeves, a wide black sash with a silver star buckle, slim black trousers, tall dark violet boots. She stands braced in the centre of a circle of violet lines of light rising off the ground, one hand driving a slim staff down into it, the other raised with threads of light running between her fingers. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep violet with rising lines and sparks of violet light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1680,
+  "steps": {
+    "image": {
+      "task": "a5bc3fb8-6298-4139-aeda-afbbc0af3237",
+      "result": {
+        "task_id": "a5bc3fb8-6298-4139-aeda-afbbc0af3237",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt2_leymage/image/tripo-out/a-mage-of-the-ley-lines-closing-a5bc3fb8",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt2_leymage/image/tripo-out/a-mage-of-the-ley-lines-closing-a5bc3fb8/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1670,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-mage-of-the-ley-lines-closing-a5bc3fb8/generated_image.png",
+    "image/tripo-out/a-mage-of-the-ley-lines-closing-a5bc3fb8/preview.png",
+    "image/tripo-out/a-mage-of-the-ley-lines-closing-a5bc3fb8/task.json"
+  ]
+}

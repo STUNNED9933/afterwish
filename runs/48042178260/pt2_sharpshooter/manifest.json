@@ -1,0 +1,29 @@
+{
+  "id": "pt2_sharpshooter",
+  "prompt": "A sharpshooter taking the shot: a confident woman in her mid-twenties with auburn hair in a high tight braid whipping behind her, one eye burning gold like a dragon's, the other narrowed. A fitted cropped crimson leather top with gold trim, a bare toned midriff, one pauldron of dark red and gold dragon scales on her left shoulder, long fingerless crimson leather gloves to the elbow, fitted black leather trousers with a gold-buckled belt, a crimson quiver on her back. She slides on one knee at full draw with a heavy longbow, the arrow wreathed in ember-red fire that lights her face and shoulder. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep red with drifting embers and a faint shape of dragon wings in the smoke. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1770,
+  "steps": {
+    "image": {
+      "task": "10ce3edf-2ad4-40d9-827b-212c57328d4e",
+      "result": {
+        "task_id": "10ce3edf-2ad4-40d9-827b-212c57328d4e",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt2_sharpshooter/image/tripo-out/a-sharpshooter-taking-the-shot-a-10ce3edf",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt2_sharpshooter/image/tripo-out/a-sharpshooter-taking-the-shot-a-10ce3edf/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1760,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-sharpshooter-taking-the-shot-a-10ce3edf/generated_image.png",
+    "image/tripo-out/a-sharpshooter-taking-the-shot-a-10ce3edf/preview.png",
+    "image/tripo-out/a-sharpshooter-taking-the-shot-a-10ce3edf/task.json"
+  ]
+}

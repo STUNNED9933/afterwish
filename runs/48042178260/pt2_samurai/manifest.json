@@ -1,0 +1,29 @@
+{
+  "id": "pt2_samurai",
+  "prompt": "A swordsman at the instant of the draw: a slender man in his mid-twenties with long black hair in a high tail streaming sideways, loose strands across calm narrow eyes, his face still and cold. Layered white-and-indigo robes with a lacquered dark-blue plate on one shoulder and wrapped forearm guards, a pale sash. He is low in a drawing stance, one hand on the scabbard, the katana half out of it and already leaving a thin crescent of moon-white light across the frame; cut petals hang in the air around the line of the cut. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, eyes on the target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of indigo night with a pale moon glow and drifting petals. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1780,
+  "steps": {
+    "image": {
+      "task": "780fee5c-01a1-48ea-af0b-d22f0886c588",
+      "result": {
+        "task_id": "780fee5c-01a1-48ea-af0b-d22f0886c588",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt2_samurai/image/tripo-out/a-swordsman-at-the-instant-of-th-780fee5c",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt2_samurai/image/tripo-out/a-swordsman-at-the-instant-of-th-780fee5c/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1770,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-swordsman-at-the-instant-of-th-780fee5c/generated_image.png",
+    "image/tripo-out/a-swordsman-at-the-instant-of-th-780fee5c/preview.png",
+    "image/tripo-out/a-swordsman-at-the-instant-of-th-780fee5c/task.json"
+  ]
+}

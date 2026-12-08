@@ -5630,7 +5630,17 @@ export class World {
       if (p.dguard !== false && (dmg >= p.hp || dmg >= p.stats.maxHp * DRAGON_GUARD.big)) {
         p.dguard = false;
         p.dguardT = DRAGON_GUARD.regen;
-        this.emit('dragonGuard', { x: p.x, z: p.z, amount: Math.round(dmg) });
+        // (1.35.2) and it darts at whoever struck her: a bite, and a Wyrmmark on them (Ko Ko asked for the dragon to
+        // have more use, and offered "more damage while it is up" as one idea. Not that: on the boss bench she is
+        // already the strongest subclass at level 75 and in Eternals. This answers a blow instead of adding to every
+        // one of hers, and the mark it leaves is a third of the way to her own dragon.)
+        let bit = null;
+        if (src && !src.dead && src.hp > 0 && this.enemies.includes(src)) {
+          bit = { id: src.id, x: src.x, z: src.z };
+          this.hitEnemy(src, p.stats.ad * DRAGON_GUARD.bite, { source: 'guard', canCrit: false });
+          if (!src.dead) this.addWyrmmark(src, 1);
+        }
+        this.emit('dragonGuard', { x: p.x, z: p.z, amount: Math.round(dmg), ...(bit ? { tx: bit.x, tz: bit.z, id: bit.id } : {}) });
         return 'none';
       }
       if (p.dguard === false) p.dguardT = DRAGON_GUARD.regen; // (back 10 seconds after the last hit, whatever it was)

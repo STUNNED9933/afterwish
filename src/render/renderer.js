@@ -2320,66 +2320,149 @@ export class Renderer {
    * rest it fades away and two small lights circle slowly about them. (It replaced 1.19.1's footprint sigils.)
    */
   /**
-   * (1.21.3) The Sharpshooter's dragon guard, while it is up: a little golden dragon flying round her, its body following
-   * its head through the air. A handful of small shared shapes; nothing lit.
+   * (1.21.3) The Sharpshooter's dragon guard, while it is up: a little golden dragon flying round her.
+   * (1.35.2) Drawn as a dragon, not a string of beads (Ko Ko, 9 December 2026: "can you also make the rotating dragon
+   * ... look better"): one tapering body that bends through the air after its head (a tube rebuilt each frame from
+   * where the head has been), a row of fins down its back, a horned head with a jaw and bright eyes, and two wings
+   * that beat. About half as big again, so it reads from the game's camera. Nothing lit. When it takes a blow for her
+   * it darts at whoever struck (`lunge`) and bursts there.
    */
   guardDragon(key, x, z, on, dt) {
     this.guardDragons = this.guardDragons || new Map();
     let D = this.guardDragons.get(key);
-    if (!on) {
+    if (!on && !(D && D.lunge)) {
       if (D) { D.g.visible = false; D.on = false; }
       return;
     }
+    const RINGS = 22, SIDES = 6;
     if (!D) {
       if (!this.dragonParts) {
-        const gold = new THREE.MeshBasicMaterial({ color: 0xffd25a });
-        const deep = new THREE.MeshBasicMaterial({ color: 0xffa62a });
-        const glowMap = this.glowTex();
+        const gold = new THREE.MeshBasicMaterial({ color: 0xffc227 });
+        const deep = new THREE.MeshBasicMaterial({ color: 0xe8590c });
+        const wing = new THREE.BufferGeometry();
+        wing.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0.08, 0.5, 0.12, -0.1, 0.16, 0, -0.36, 0, 0, 0.08, 0.16, 0, -0.36, 0, 0, -0.22]), 3));
         this.dragonParts = {
-          seg: new THREE.SphereGeometry(1, 8, 6), head: new THREE.ConeGeometry(0.13, 0.36, 6).rotateX(Math.PI / 2),
-          horn: new THREE.ConeGeometry(0.03, 0.16, 4), wing: new THREE.PlaneGeometry(0.46, 0.22), gold, deep,
-          wingMat: new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.75, side: THREE.DoubleSide }),
-          glow: new THREE.SpriteMaterial({ map: glowMap, color: 0xffcf5a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
+          head: new THREE.ConeGeometry(0.15, 0.46, 7).rotateX(Math.PI / 2), jaw: new THREE.ConeGeometry(0.1, 0.34, 6).rotateX(Math.PI / 2),
+          horn: new THREE.ConeGeometry(0.035, 0.3, 4), eye: new THREE.SphereGeometry(0.035, 6, 5), wing, gold, deep,
+          body: new THREE.MeshBasicMaterial({ vertexColors: true }),
+          fin: new THREE.MeshBasicMaterial({ color: 0xff8a1e, side: THREE.DoubleSide }),
+          eyeMat: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+          wingMat: new THREE.MeshBasicMaterial({ color: 0xffa62a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+          glow: new THREE.SpriteMaterial({ map: this.glowTex(), color: 0xffcf5a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }),
         };
-        for (const k of ['seg', 'head', 'horn', 'wing']) this.dragonParts[k].userData.keep = true;
+        for (const k of ['head', 'jaw', 'horn', 'eye', 'wing']) this.dragonParts[k].userData.keep = true;
       }
       const P = this.dragonParts, g = new THREE.Group();
-      const segs = [];
-      for (let i = 0; i < 14; i++) {
-        const m = new THREE.Mesh(P.seg, i % 3 === 1 ? P.deep : P.gold);
-        const r = 0.11 * (1 - i / 16); // (a body you can see from the camera, tapering to the tail)
-        m.scale.setScalar(r);
-        g.add(m);
-        segs.push(m);
+      // the body: RINGS rings of SIDES points, gold at the neck deepening to amber at the tail
+      const bodyGeo = new THREE.BufferGeometry();
+      const pos = new Float32Array(RINGS * SIDES * 3), col = new Float32Array(RINGS * SIDES * 3), idx = [];
+      const c0 = new THREE.Color(0xffc227), c1 = new THREE.Color(0xf2600c), c = new THREE.Color();
+      for (let i = 0; i < RINGS; i++) for (let k = 0; k < SIDES; k++) {
+        c.copy(c0).lerp(c1, i / (RINGS - 1)).multiplyScalar(k === 0 ? 0.62 : k === 1 || k === SIDES - 1 ? 0.8 : k === (SIDES >> 1) ? 1.25 : 1); // (a darker back, a paler belly)
+        col.set([Math.min(1, c.r), Math.min(1, c.g), Math.min(1, c.b)], (i * SIDES + k) * 3);
+        if (i < RINGS - 1) { const a = i * SIDES + k, b = i * SIDES + ((k + 1) % SIDES), d = a + SIDES, e = b + SIDES; idx.push(a, d, b, b, d, e); }
       }
+      bodyGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      bodyGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      bodyGeo.setIndex(idx);
+      const body = new THREE.Mesh(bodyGeo, P.body);
+      body.frustumCulled = false;
+      g.add(body);
+      // the fins down its back: a small triangle between every other pair of rings
+      const finGeo = new THREE.BufferGeometry();
+      finGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((RINGS - 1) * 9), 3));
+      const fins = new THREE.Mesh(finGeo, P.fin);
+      fins.frustumCulled = false;
+      g.add(fins);
       const head = new THREE.Group();
       head.add(new THREE.Mesh(P.head, P.gold));
-      for (const sx of [-1, 1]) { const h = new THREE.Mesh(P.horn, P.deep); h.position.set(sx * 0.055, 0.07, -0.11); h.rotation.x = -0.9; head.add(h); }
+      const jaw = new THREE.Mesh(P.jaw, P.deep);
+      jaw.position.set(0, -0.07, 0.03);
+      head.add(jaw);
+      for (const sx of [-1, 1]) {
+        const h = new THREE.Mesh(P.horn, P.deep); h.position.set(sx * 0.075, 0.12, -0.2); h.rotation.x = -1.05; h.rotation.z = -sx * 0.25; head.add(h);
+        const e = new THREE.Mesh(P.eye, P.eyeMat); e.position.set(sx * 0.085, 0.06, 0.02); head.add(e);
+      }
       const wings = [];
-      for (const sx of [-1, 1]) { const w = new THREE.Mesh(P.wing, P.wingMat); w.position.set(sx * 0.24, 0.03, -0.12); head.add(w); wings.push(w); }
+      for (const sx of [-1, 1]) { const w = new THREE.Mesh(P.wing, P.wingMat); w.scale.x = sx; w.position.set(sx * 0.08, 0.04, -0.42); head.add(w); wings.push(w); }
       g.add(head);
-      if (P.glow.map) { const sp = new THREE.Sprite(P.glow); sp.scale.setScalar(1.3); head.add(sp); }
+      if (P.glow.map) { const sp = new THREE.Sprite(P.glow); sp.scale.setScalar(1.7); head.add(sp); }
       this.scene.add(g);
-      D = { g, segs, head, wings, t: Math.random() * 6, trail: [], on: false };
+      D = { g, body, fins, head, jaw, wings, t: Math.random() * 6, trail: [], on: false, lunge: null };
       this.guardDragons.set(key, D);
     }
-    if (!D.on) { D.on = true; D.g.visible = true; D.trail.length = 0; }
+    if (!D.on) { D.on = true; D.g.visible = true; if (!D.lunge) D.trail.length = 0; }
     D.t += dt;
     const base = heightAt(x, z);
-    // its head: round her, rising and falling, a little faster at times
-    const a = D.t * 1.7, r = 1.15 + 0.15 * Math.sin(D.t * 1.3);
-    const hx = x + Math.cos(a) * r, hz = z + Math.sin(a) * r, hy = base + 1.25 + 0.28 * Math.sin(D.t * 2.6);
-    D.trail.unshift([hx, hy, hz]);
-    if (D.trail.length > 60) D.trail.length = 60;
-    const at = (k) => D.trail[Math.min(D.trail.length - 1, k)];
+    let hx, hy, hz;
+    if (D.lunge) {
+      // it has taken a blow for her: straight at whoever struck, faster as it goes, and gone in a burst of gold
+      const L = D.lunge;
+      L.t += dt;
+      const k = Math.min(1, L.t / L.dur), e = k * k;
+      hx = L.from[0] + (L.to[0] - L.from[0]) * e; hy = L.from[1] + (L.to[1] - L.from[1]) * e + Math.sin(k * Math.PI) * 0.5; hz = L.from[2] + (L.to[2] - L.from[2]) * e;
+      if (k >= 1) {
+        this.burst(L.to[0], L.to[1], L.to[2], { count: 26, color: 0xffd25a, speed: 7, up: 3, life: 0.5 });
+        this.flash(this.ringGeo(), { x: L.to[0], z: L.to[2], y: 0.3, color: 0xffcf5a, from: 0.3, to: 2.2, dur: 0.35, opacity: 0.9 });
+        D.lunge = null; D.g.visible = false; D.on = false; D.trail.length = 0;
+        return;
+      }
+    } else {
+      // its head: round her, rising and falling, a little faster at times
+      const a = D.t * 1.7, r = 1.25 + 0.18 * Math.sin(D.t * 1.3);
+      hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + 1.45 + 0.3 * Math.sin(D.t * 2.6);
+    }
+    D.at = [hx, hy, hz];
+    // where its head has been, by distance and not by frame (so it is the same dragon at 30 frames a second and at 144)
+    const T = D.trail;
+    if (!T.length || Math.hypot(T[0][0] - hx, T[0][1] - hy, T[0][2] - hz) > 0.03) T.unshift([hx, hy, hz]);
+    else T[0] = [hx, hy, hz];
+    const LEN = 1.9;
+    { let d = 0, n = 1; for (; n < T.length && d < LEN + 0.4; n++) d += Math.hypot(T[n][0] - T[n - 1][0], T[n][1] - T[n - 1][1], T[n][2] - T[n - 1][2]); T.length = n; }
+    /** The point `dist` metres back along the trail from the head (past its end: the end). */
+    const at = (dist) => {
+      let d = Math.max(0, dist);
+      for (let n = 1; n < T.length; n++) {
+        const a = T[n - 1], b = T[n], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        if (d <= l) { const k = l > 1e-6 ? d / l : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+        d -= l;
+      }
+      return T[T.length - 1];
+    };
     D.head.position.set(hx, hy, hz);
-    const nx = at(2);
-    D.head.lookAt(hx + (hx - nx[0]), hy + (hy - nx[1]), hz + (hz - nx[2]));
-    for (let i = 0; i < D.segs.length; i++) { const q = at(3 + i * 3); D.segs[i].position.set(q[0], q[1], q[2]); }
-    if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = 0.15; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.14, life: 0.6, speed: 0.1 }); } // a glint of gold behind it
-    const flap = Math.sin(D.t * 14) * 0.7;
-    D.wings[0].rotation.z = 0.3 + flap;
-    D.wings[1].rotation.z = -0.3 - flap;
+    const nx = at(0.12);
+    if (T.length > 1) D.head.lookAt(hx + (hx - nx[0]), hy + (hy - nx[1]), hz + (hz - nx[2]));
+    // the body: a ring at every few steps of where the head has been (about 1.9 m of dragon), thickest behind the neck
+    const pos = D.body.geometry.attributes.position.array, fin = D.fins.geometry.attributes.position.array;
+    const step = LEN / (RINGS - 1), tops = [];
+    let px = 0, py = 1, pz = 0;
+    for (let i = 0; i < RINGS; i++) {
+      const p0 = at(0.1 + i * step), pa = at(0.1 + (i - 1) * step), pb = at(0.1 + (i + 1) * step);
+      let tx = pa[0] - pb[0], ty = pa[1] - pb[1], tz = pa[2] - pb[2];
+      const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      // a frame across the body: "side" level with the ground, "up" square to both
+      let sx = tz, sy = 0, sz = -tx; const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
+      const ux = sy * tz - sz * ty, uy = sz * tx - sx * tz, uz = sx * ty - sy * tx;
+      const u = i / (RINGS - 1);
+      const rad = (0.065 + 0.085 * Math.sin(Math.min(1, u * 4.5) * Math.PI * 0.5)) * (1 - u * u) + 0.008; // neck, shoulders, a long taper
+      for (let k = 0; k < SIDES; k++) {
+        const a = (k / SIDES) * Math.PI * 2 + Math.PI / 2, ca = Math.cos(a) * rad, sa = Math.sin(a) * rad * 0.82; // (a little flat: a belly, not a pipe)
+        pos.set([p0[0] + sx * ca + ux * sa, p0[1] + sy * ca + uy * sa, p0[2] + sz * ca + uz * sa], (i * SIDES + k) * 3);
+      }
+      const top = [p0[0] + ux * rad * 0.8, p0[1] + uy * rad * 0.8, p0[2] + uz * rad * 0.8];
+      if (i > 0) {
+        const o = (i - 1) * 9, h = i % 2 ? rad * 1.5 : 0; // every other one stands; the rest lie flat (no triangle to see)
+        fin.set([px, py, pz, top[0], top[1], top[2], (px + top[0]) / 2 + ux * h, (py + top[1]) / 2 + uy * h, (pz + top[2]) / 2 + uz * h], o);
+      }
+      [px, py, pz] = top; tops.push(top);
+    }
+    D.body.geometry.attributes.position.needsUpdate = true;
+    D.fins.geometry.attributes.position.needsUpdate = true;
+    if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.16, life: 0.6, speed: 0.1 }); } // a glint of gold behind it
+    const flap = Math.sin(D.t * (D.lunge ? 26 : 11)) * 0.75;
+    D.wings[0].rotation.z = 0.25 + flap;
+    D.wings[1].rotation.z = -0.25 - flap;
+    D.jaw.rotation.x = D.lunge ? 0.5 : 0.08 + 0.06 * Math.sin(D.t * 3); // its mouth, open as it strikes
   }
 
   /**
@@ -3133,11 +3216,15 @@ export class Renderer {
       case 'wardBreak':
         this.burst(ev.x, 1.3, ev.z, { count: 16, color: 0xaadcff, speed: 7, up: 3, life: 0.4 });
         break;
-      case 'dragonGuard':
+      case 'dragonGuard': {
         // (1.21.3) the dragon takes the blow: a burst of gold and a ring where it caught it
         this.burst(ev.x, 1.3, ev.z, { count: 28, color: 0xffd25a, speed: 8, up: 4, life: 0.6 });
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.5, color: 0xffcf5a, from: 0.6, to: 3.2, dur: 0.45, opacity: 0.95 });
+        // (1.35.2) and darts at whoever struck her
+        const GD = this.guardDragons && this.guardDragons.get(ev.ally ? ev.hero : 'me');
+        if (GD && ev.tx != null) GD.lunge = { t: 0, dur: 0.38, from: GD.at || [ev.x, heightAt(ev.x, ev.z) + 1.4, ev.z], to: [ev.tx, heightAt(ev.tx, ev.tz) + 1.1, ev.tz] };
         break;
+      }
       case 'dragonGuardBack':
         this.burst(ev.x, 1.4, ev.z, { count: 12, color: 0xffe08a, speed: 2.5, up: 2.5, life: 0.6 }); // (1.21.3) back
       case 'veil':

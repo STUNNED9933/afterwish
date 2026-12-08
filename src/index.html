@@ -436,62 +436,76 @@ window.awPickArt();
 </section>
 
 <section id="title" class="screen">
+  <!-- (1.35.2) the page takes its light from the painting: the chosen portrait, blurred and darkened, behind everything -->
+  <div id="title-bg" aria-hidden="true"><i></i><i></i></div>
   <div class="title-col">
-    <p class="eyebrow">STUNNED Games &middot; version __VERSION__</p>
-    <p id="gpu-warn" class="gpu-warn hidden"></p>
-    <h1>After<em>wish</em></h1>
-    <p class="tagline">What falls here does not stay down.</p>
-    <p class="lede">Whatever you cut down on the road above Haven gets back up. It always has. The people of Haven stopped asking why a long time ago, and the ones who know will not say. Parry at the flash, climb, and find out what keeps them walking. Alone, or with friends.</p>
-    <!-- (0.57.2) Signed in: online is the way to play; offline is there if you need it -->
-    <div id="title-in" class="title-panel hidden">
-      <p class="title-who"><i class="dot on"></i>Online · signed in as <b id="title-name">you</b> <button type="button" id="btn-title-out" class="link-btn title-out">Sign out</button></p>
-      <!-- (1.9.31) the name others see over your hero and in chat (it was only on the Play online page, which signed-in players skip) -->
-      <label class="title-hero-name">Your name in Haven <input id="title-hero-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name" /></label>
-      <button type="button" id="btn-online" class="primary big">Explore online</button>
-      <p class="title-hint">Haven with everyone on the server world. Your hero is kept on the server: safe, and the same on any computer.</p>
-      <div class="title-alt">
-        <button type="button" id="btn-online-alone" class="ghost">Play alone online</button>
-        <button type="button" id="btn-explore-offline" class="link-btn">Explore offline instead</button>
+    <div class="title-top">
+      <p id="gpu-warn" class="gpu-warn hidden"></p>
+      <h1>After<em>wish</em></h1>
+      <p class="tagline">What falls here does not stay down.</p>
+      <p class="lede">Whatever you cut down on the road above Haven gets back up. Parry at the flash, climb, and find out what keeps them walking. Alone, or with friends.</p>
+    </div>
+    <div class="title-bottom">
+      <aside id="title-news" class="title-news" aria-label="Happening now" tabindex="0"></aside>
+      <!-- (1.9.31) the name others see over your hero and in chat; who is signed in -->
+      <div id="title-me" class="title-me hidden">
+        <label class="title-hero-name">Your name in Haven <input id="title-hero-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name" /></label>
+        <p class="title-who"><i class="dot on"></i>Signed in as <b id="title-name">you</b> <button type="button" id="btn-title-out" class="link-btn title-out">Sign out</button></p>
       </div>
-    </div>
-    <!-- Signed out: straight in, and clear that it stays in this browser -->
-    <div id="title-out" class="title-panel">
-      <!-- (1.9.23) online first: one press, and the page walks you through it -->
-      <p id="title-invited" class="title-invited hidden">You've been invited to the server world. Press <b>Play online</b>, sign in, and you're in.</p>
-      <div class="title-duo">
-        <button type="button" id="btn-signin" class="primary big">Play online</button>
-        <button type="button" id="btn-explore" class="ghost big">Play offline</button>
+      <div class="title-more">
+        <button type="button" id="btn-mp" class="link-btn">Private room</button>
+        <button type="button" id="btn-title-weekly" class="link-btn">The Weekly Echo</button>
+        <button type="button" id="btn-title-controls" class="link-btn">Controls</button>
       </div>
-      <p class="title-hint"><b>Online:</b> everyone meets in Haven, and your hero is kept safe on the server. <span class="tag-offline">Offline</span> saved in this browser only; clearing your browsing data deletes it.</p>
+      <p id="title-save" class="save-line"></p>
+      <p id="title-restore" class="save-line restore-hint hidden"></p>
+      <div class="title-foot">
+        <span class="title-ver">STUNNED Games, version __VERSION__</span>
+        <button type="button" id="btn-transfer" class="link-btn">Move offline saves to another browser</button>
+        <button type="button" id="btn-fresh" class="link-btn danger">Start fresh</button>
+      </div>
+      <p id="touch-note" class="save-line hidden">This prototype needs a mouse and keyboard.</p>
     </div>
-    <div class="title-more">
-      <button type="button" id="btn-mp" class="ghost">Private room</button>
-      <button type="button" id="btn-title-weekly" class="ghost">The Weekly Echo</button>
-      <button type="button" id="btn-title-controls" class="ghost">Controls</button>
-    </div>
-    <p id="title-save" class="save-line"></p>
-    <p id="title-restore" class="save-line restore-hint hidden"></p>
-    <div class="title-foot">
-      <button type="button" id="btn-transfer" class="foot-btn">Move offline saves to another browser</button>
-      <button type="button" id="btn-fresh" class="foot-btn danger">Start fresh</button>
-    </div>
-    <p id="touch-note" class="save-line hidden">This prototype needs a mouse and keyboard.</p>
   </div>
-  <!-- (1.32) who you could be: the chosen class, painted, and the three paths it can take at level 20 -->
   <!-- (1.35) the portrait is the centre of the page; who to be is chosen beside it -->
   <aside id="class-art" class="class-art">
+    <button type="button" id="class-prev" class="class-step prev" aria-label="The class before">&#8249;</button>
     <div class="class-art-frame"><img id="class-art-img" alt="" draggable="false"></div>
     <div class="class-art-cap"><b id="class-art-name"></b><span id="class-art-blurb"></span></div>
+    <button type="button" id="class-next" class="class-step next" aria-label="The next class">&#8250;</button>
   </aside>
   <div class="title-pick">
     <div class="class-pick">
-      <div class="setting-label">Choose your class</div>
-      <div id="class-picker" class="segmented" role="group" aria-label="Class"></div>
+      <!-- (1.35.2) said plainly: there is a choice here, and it is not for ever -->
+      <h2 class="pick-h">Who will you be?</h2>
+      <p class="pick-sub">Four classes, and a hero of your own in each. Choose one to begin: you can come back and play the others.</p>
+      <div id="class-picker" role="group" aria-label="Class"></div>
       <p id="class-desc" class="setting-desc"></p>
+      <div class="class-art-paths-h">Its three paths, from level 20</div>
+      <div id="class-art-paths" class="class-art-paths" role="group" aria-label="Subclasses"></div>
     </div>
-    <div class="class-art-paths-h">Its paths, from level 20</div>
-    <div id="class-art-paths" class="class-art-paths" role="group" aria-label="Subclasses"></div>
-    <aside id="title-news" class="title-news" aria-label="Happening now" tabindex="0"></aside>
+    <!-- (1.35.2) choose, then play: the way in is under the choice -->
+    <div class="title-play">
+      <!-- (0.57.2) Signed in: online is the way to play; offline is there if you need it -->
+      <div id="title-in" class="title-panel hidden">
+        <button type="button" id="btn-online" class="primary big">Play online</button>
+        <p class="title-hint">With everyone in Haven. Your heroes are kept on the server, the same on any computer.</p>
+        <div class="title-alt">
+          <button type="button" id="btn-online-alone" class="link-btn">Play alone online</button>
+          <button type="button" id="btn-explore-offline" class="link-btn">Play offline</button>
+        </div>
+      </div>
+      <!-- Signed out: straight in, and clear that it stays in this browser -->
+      <div id="title-out" class="title-panel">
+        <!-- (1.9.23) online first: one press, and the page walks you through it -->
+        <p id="title-invited" class="title-invited hidden">You've been invited to the server world. Press <b>Play online</b>, sign in, and you're in.</p>
+        <div class="title-duo">
+          <button type="button" id="btn-signin" class="primary big">Play online</button>
+          <button type="button" id="btn-explore" class="ghost big">Play offline</button>
+        </div>
+        <p class="title-hint"><b>Online</b> keeps your heroes on the server, and everyone meets in Haven. <b>Offline</b> keeps them in this browser only.</p>
+      </div>
+    </div>
   </div>
   <!-- (1.35) the controls are a window now (the Controls button, Esc closes), so the page needs no scrolling -->
   <div id="title-controls" class="controls-card hidden" role="dialog" aria-modal="true" aria-label="Controls">

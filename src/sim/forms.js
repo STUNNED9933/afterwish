@@ -45,7 +45,7 @@ export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 
 
 /** (1.21.3) The Sharpshooter's dragon guard: it takes one blow that would fell her, or take a fifth of her life or
  *  more, whole; back 10 seconds after she was last hit, or at once as she breaks one of a hundred-bar boss's bars. */
-export const DRAGON_GUARD = { big: 0.2, regen: 10 };
+export const DRAGON_GUARD = { big: 0.2, regen: 10, bite: 2.5 }; // (1.35.2) bite: what it deals to whoever struck her, as a share of her attack damage (and a Wyrmmark)
 
 export const FORMS = {
   // ------------------------------------------------------------------ Warrior

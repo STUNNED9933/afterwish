@@ -210,3 +210,10 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   bench is uneven in places and has been since at least 1.32.0: Sharpshooter 2.8x at level 75 and 3.8x in Eternals,
   Shadowdancer 11x and Berserker 3.1x at Immortals +10: Ko Ko's call); the bench should average several seeds (the
   Sharpshooter's form at level 25 to 40 hangs on one aimed shot).
+- 01:31 to 02:20 (Ko Ko awake: the title still awkward, the background does not fit the portraits, words and buttons,
+  players may not see they can choose a class; the Sharpshooter's circling dragon; music and sounds). 1.35.2: the
+  title rebuilt again (`#title-bg` two layers crossfading the blurred portrait; `.title-top`/`.title-bottom` at the
+  left, `.class-pick` + `.title-play` at the right; `#class-prev`/`#class-next`; `.cp-lv` on each class row from
+  `Online.cachedChars` or `loadSave`; the last block of src/style.css). The dragon guard redrawn (a tube along a
+  distance-sampled trail) and biting back (`DRAGON_GUARD.bite`, the `dragonGuard` event's tx/tz/id, `D.lunge`).
+  Music and sounds: NOT touched; asked Ko Ko which way (rewrite in the synth, free recordings, or a paid generator).

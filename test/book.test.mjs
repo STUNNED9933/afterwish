@@ -71,5 +71,22 @@ for (const spec of Object.keys(SPECS)) {
   const q = hit('q'), z = hit('z');
   ok(Math.abs(z / q - BOOK_POWER.mid.samurai / classPower('warrior', 'samurai', 75, 0, p.stats.hasteSteady ?? p.stats.haste)) < 0.02, 'a hit from Z is scaled by the book\'s power, one from Q by the kit\'s', `${z} / ${q}`);
 }
+{
+  // (1.35.2) the Sharpshooter's dragon guard bites back: the blow is taken whole, and whoever struck is bitten and marked
+  const { DRAGON_GUARD } = await import('../src/sim/forms.js');
+  const w = hero('archer', 'sharpshooter', 60), p = w.player; w.map.safe = false;
+  const e = dummy(w, 4);
+  for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+  const hp0 = p.hp, eh = e.hp; w.events.length = 0;
+  const res = w.takeDamage(Math.round(p.stats.maxHp * 0.5), e, false);
+  const ev = w.events.find((x) => x.type === 'dragonGuard');
+  ok(res === 'none' && p.hp === hp0 && p.dguard === false, 'a blow for half her life: the dragon takes it whole');
+  ok(e.hp < eh && e.wyrm && e.wyrm.n === 1 && ev && ev.tx === e.x && ev.id === e.id, 'and bites whoever struck: damage and one Wyrmmark', `${eh - e.hp}, marks ${e.wyrm && e.wyrm.n}`);
+  const h1 = e.hp; w.takeDamage(Math.round(p.stats.maxHp * 0.5), e, false);
+  ok(p.hp < hp0 && e.hp === h1, 'once: the next blow lands, and nothing bites');
+  w.events.length = 0; p.dguard = true; p.hp = p.stats.maxHp;
+  ok(w.takeDamage(Math.round(p.stats.maxHp * 0.5), null, false) === 'none' && !w.events.find((x) => x.type === 'dragonGuard').tx, 'a blow from nobody (a trap, the ground) is still taken; there is no one to bite');
+  void DRAGON_GUARD;
+}
 console.log(`book: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

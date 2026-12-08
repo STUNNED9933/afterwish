@@ -614,6 +614,10 @@ function start(hot = {}) {
     if (img.dataset.art !== (pick || cls)) {
       img.dataset.art = pick || cls;
       img.src = src;
+      // (1.35.2) the page takes its light from the painting: the same picture, blurred and dark, behind everything
+      const bg = $('title-bg');
+      if (bg) { const [a, b] = bg.children, next = a.classList.contains('on') ? b : a, prev = next === a ? b : a; next.style.backgroundImage = `url("${src}")`; next.classList.add('on'); prev.classList.remove('on'); }
+      img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
       const full = new Image();
       full.onload = () => { if (img.dataset.art === (pick || cls)) img.src = big; };
       full.src = big;
@@ -639,7 +643,6 @@ function start(hot = {}) {
     titleNews();
     const has = !!save;
     const c = CLASSES[settings.cls];
-    for (const b of $('class-picker').children) b.setAttribute('aria-pressed', b.dataset.cls === settings.cls ? 'true' : 'false');
     $('class-desc').textContent = c.blurb; // (1.35) its role is on its button now
     classArt(settings.cls); // (1.32)
     // (0.57.2) Signed in on the server world: online is the main way to play, offline a quiet option.
@@ -653,15 +656,26 @@ function start(hot = {}) {
     } catch (err) {
       online = null; // (before the server list is set up, at the very start)
     }
+    // (1.35.2) each class's card says what hero you have there (the server's, signed in; this browser's, if not)
+    for (const b of $('class-picker').children) {
+      b.setAttribute('aria-pressed', b.dataset.cls === settings.cls ? 'true' : 'false');
+      let lv = 0;
+      try { if (online) lv = (Online.cachedChars(Online.baseOf(DEFAULT_SERVER))[b.dataset.cls] || {}).level || 0; else { const sv = b.dataset.cls === settings.cls ? save : loadSave(b.dataset.cls); lv = sv ? shownLevel(sv) : 0; } } catch (err) { lv = 0; }
+      const tag = b.querySelector('.cp-lv');
+      tag.textContent = lv ? `Level ${lv}` : 'New hero';
+      tag.classList.toggle('new', !lv);
+    }
     $('title-in').classList.toggle('hidden', !online);
+    $('title-me').classList.toggle('hidden', !online);
+    const aAn = (n) => (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n;
     $('title-out').classList.toggle('hidden', !!online);
     if (online) {
       $('title-name').textContent = who || 'you';
       if (document.activeElement !== $('title-hero-name')) $('title-hero-name').value = settings.name || ''; // (1.9.31)
-      $('btn-online').textContent = online.level ? `Explore online · ${c.name} level ${online.level}` : `Explore online as ${c.name}`;
-      $('btn-explore-offline').textContent = has ? `Explore offline instead · level ${shownLevel(save)}` : 'Explore offline instead';
+      $('btn-online').textContent = online.level ? `Play as ${c.name}, level ${online.level}` : `Begin as ${aAn(c.name)}`; // (1.35.2) the button names who you chose
+      $('btn-explore-offline').textContent = has ? `Play offline (level ${shownLevel(save)})` : 'Play offline';
     }
-    $('btn-explore').textContent = has ? `Play offline · ${c.name} level ${shownLevel(save)}` : `Play offline as ${c.name}`; // (1.9.23) beside Play online
+    $('btn-explore').textContent = has ? `Play offline, level ${shownLevel(save)}` : 'Play offline'; // (1.35.2) the class is the one chosen above it // (1.9.23) beside Play online
     // (1.12.7) the title's Echo Ring button is gone: the Ring is in Haven (since 1.9.23)
     $('btn-transfer').textContent = online ? 'Move offline saves to another browser' : 'Move saves to another browser';
     $('btn-fresh').dataset.armed = '';
@@ -690,8 +704,8 @@ function start(hot = {}) {
       hint.append(go, hide);
     }
     $('title-save').textContent = online
-      ? `Offline, in this browser: ${account.gold.toLocaleString()} gold · ${account.tickets} starglass shard${account.tickets === 1 ? '' : 's'}.`
-      : `${account.gold.toLocaleString()} gold · ${account.tickets} starglass shard${account.tickets === 1 ? '' : 's'}, shared by every class. Each class is one hero, on the road and in the Echo Ring.`;
+      ? `Offline, in this browser: ${account.gold.toLocaleString()} gold, ${account.tickets} starglass shard${account.tickets === 1 ? '' : 's'}.`
+      : `${account.gold.toLocaleString()} gold and ${account.tickets} starglass shard${account.tickets === 1 ? '' : 's'}, shared by all your heroes.`;
   }
 
   function resetViews() {
@@ -5975,7 +5989,7 @@ function start(hot = {}) {
     b.type = 'button';
     b.dataset.cls = id;
     // (1.35) each class by its face, its name and what it does
-    b.innerHTML = `<img src="portraits/class/${id}.webp" alt="" draggable="false"><span><b>${esc(CLASSES[id].name)}</b><i>${esc(CLASSES[id].role)}</i></span>`;
+    b.innerHTML = `<img src="portraits/class/${id}.webp" alt="" draggable="false"><span><b>${esc(CLASSES[id].name)}</b><i>${esc(CLASSES[id].role)}</i></span><em class="cp-lv"></em>`; // (1.35.2) and the hero you have there
     b.addEventListener('click', () => {
       sfx.unlock && sfx.unlock();
       sfx.classPick(id); // (1.12.10) each class its own sound
@@ -5985,6 +5999,17 @@ function start(hot = {}) {
   }
 
   $('btn-explore').addEventListener('click', () => startExplore());
+  // (1.35.2) the arrows beside the portrait, and the arrow keys, step through the classes
+  {
+    const step = (d) => { const i = CLASS_IDS.indexOf(settings.cls), id = CLASS_IDS[(i + d + CLASS_IDS.length) % CLASS_IDS.length]; sfx.unlock && sfx.unlock(); sfx.classPick(id); selectClass(id); };
+    $('class-prev').addEventListener('click', () => step(-1));
+    $('class-next').addEventListener('click', () => step(1));
+    window.addEventListener('keydown', (e) => {
+      if (mode !== 'title' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || !$('title-controls').classList.contains('hidden')) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
+    });
+  }
   // (1.35) the controls, as a window on the title page: the button opens it; Esc, the cross or a click outside closes it
   {
     const box = $('title-controls');
@@ -8277,7 +8302,7 @@ function start(hot = {}) {
         if ((ev.hero ?? 0) === (net ? net.pid : 0)) sfx.whiff();
         break;
       case 'dragonGuard': // (1.21.3) her dragon took a blow that would have hurt badly (or felled her)
-        if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.parry ? sfx.parry() : sfx.whiff(); hud.feedText(`The dragon takes the blow (${(ev.amount || 0).toLocaleString('en-US')})`); }
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.parry ? sfx.parry() : sfx.whiff(); hud.feedText(`The dragon takes the blow (${(ev.amount || 0).toLocaleString('en-US')})${ev.tx != null ? ' and bites back' : ''}`); }
         break;
       case 'dragonGuardBack':
         if ((ev.hero ?? 0) === (net ? net.pid : 0) && ev.bar) hud.feedText('A bar broken: the dragon is back');

@@ -160,6 +160,35 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The opening page takes its light from the painting; a dragon that looks like one (1.35.2)
+
+Ko Ko, 9 December 2026, on 1.35's page: "the main page UI still looks awkward. The background does not fit the
+character portraits, words and buttons do not seem right ... Players may also not realise they can select a class".
+
+- **The painting is the page.** The chosen portrait stands in the middle at the window's full height with no frame,
+  its edges melting into its own colours: the same picture, blurred and dark, is the backdrop (`#title-bg`), so the
+  Mage's page is blue, the Pyromancer's ember, the Rogue's moonlit. It crossfades as you choose.
+- **The choice is asked as a question.** "Who will you be?", then a line saying there are four classes, a hero of your
+  own in each, and that you can come back and play the others. Each class is a row with its face, name, role and
+  **the hero you have there** ("Level 63", or "New hero"). As the page opens the four rows light up once, one after
+  another. Arrows beside the portrait and the arrow keys step through the classes.
+- **Choose, then play: the button is under the choice** and names it ("Play as Mage, level 63", "Begin as an Archer").
+  One gold button; everything else is a plain link. The news, your name in Haven, who is signed in and the small
+  links sit at the lower left. Fewer words; no capital-letter labels; "Start fresh" is a quiet link that turns red
+  when you reach for it. (The gold button's flourishes no longer run over its words.)
+- Measured at 1280x720, 1366x768, 1536x864, 1920x1080, 2560x1300, 1280x620 and 1100x640, signed in and out: nothing
+  scrolls and nothing sticks out of the window.
+- **The Sharpshooter's dragon guard is drawn as a dragon** (`Renderer.guardDragon`): one tapering body that bends
+  through the air after its head (the same length at any frame rate), fins down its back, a horned head with a jaw and
+  eyes, wings that beat. It was a string of fourteen beads.
+- **And it bites back.** When it takes a blow for her it darts at whoever struck: 250% of her attack damage and a
+  Wyrmmark (`DRAGON_GUARD.bite`). Her text explains the guard now (it never did). *Why not "more damage while it is
+  up", as suggested:* on the boss bench she is already the strongest subclass at level 75 and in Eternals (1.35.1's
+  notes), so a standing bonus would widen that; this answers a blow instead, and its mark is a third of the way to
+  her own dragon. `test/book.test.mjs` checks it (the blow taken whole, the bite and the mark, once, and nobody to
+  bite when a trap struck).
+- *Not done:* the music and the sounds ("could be much better"): that needs a direction from Ko Ko first (asked).
+
 ### Every button worth pressing, for every subclass alike (1.35.1)
 
 The benches pressed only Q W E R. With the whole bar pressed (`test/bench-dps.mjs` now does; `BOOK=0` for the old

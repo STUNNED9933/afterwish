@@ -112,3 +112,13 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   into assets/icons). Tripo spent tonight: 200 of the 250 cap. NEXT: show portraits on the title
   screen and at the subclass choice; then the trail on Lacuna tiles, hand-in routes, Ember guidance,
   knock-out cause; server bot; Season 2 proposal; push live; morning report.
+- 12:45 1.32.0 pushed live (main): skills' own cooldown floors with every subclass held where it was;
+  BOSS_CP refreshed; Wishstruck + anvil luck + titles; class skills on 2 and 3; portraits on the title
+  screen and the subclass choice; loading tip fixed (it said subclass at level 10). All checks and the
+  two-browser server test passed first. Corsair portrait being redone with a closed collar (run
+  47956804422, +10 credits = 210). Icons run 47955595392 pending: install into assets/icons, add the
+  eight ids to PAINTED (ui/hud.js), ASSETS.md row.
+- Seen on the way: the subclass cards' Trait text is a wall (the Assassin's is 150 words): report it.
+- CLOCK CORRECTION (real time 08:52 SGT): every time written in this log after "08:10" was my own
+  guess and far too late. Everything above happened between 07:45 and 08:52. From here on times come
+  from the clock. About nine and a half hours remain: the Season 2 power model can be done properly.

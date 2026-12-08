@@ -1,0 +1,29 @@
+{
+  "id": "pt_sharpshooter",
+  "prompt": "A sharpshooter: a poised young woman with long auburn hair in a single tight braid over one shoulder, one sharp hazel eye sighting along the arrow, the other narrowed. A long dark-green leather coat with brass buckles over a cream shirt, a fingerless shooting glove and a leather arm guard, a quiver on her back. She holds a great recurve longbow at full draw, the arrowhead glowing amber. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of amber and a few drifting sparks. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1030,
+  "steps": {
+    "image": {
+      "task": "ffe4518c-6fa2-40f0-8dbf-d34ada710bf4",
+      "result": {
+        "task_id": "ffe4518c-6fa2-40f0-8dbf-d34ada710bf4",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt_sharpshooter/image/tripo-out/a-sharpshooter-a-poised-young-wo-ffe4518c",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt_sharpshooter/image/tripo-out/a-sharpshooter-a-poised-young-wo-ffe4518c/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1020,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-sharpshooter-a-poised-young-wo-ffe4518c/generated_image.png",
+    "image/tripo-out/a-sharpshooter-a-poised-young-wo-ffe4518c/preview.png",
+    "image/tripo-out/a-sharpshooter-a-poised-young-wo-ffe4518c/task.json"
+  ]
+}

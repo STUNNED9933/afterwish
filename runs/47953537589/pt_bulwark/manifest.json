@@ -1,0 +1,29 @@
+{
+  "id": "pt_bulwark",
+  "prompt": "A bulwark knight: a tall, strong young woman with golden-blonde hair in a braided crown, calm steady grey eyes and a small reassuring smile. Full ornate steel-and-gold plate armour with a high gorget and a short white-and-gold tabard, a long blue cloak. She plants a great tower shield engraved with a sunburst in front of her, one gauntleted hand on a mace at her hip. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of warm gold and a few drifting motes of golden light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1050,
+  "steps": {
+    "image": {
+      "task": "ddac20fb-921a-472b-9cda-44f296b1be42",
+      "result": {
+        "task_id": "ddac20fb-921a-472b-9cda-44f296b1be42",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt_bulwark/image/tripo-out/a-bulwark-knight-a-tall-strong-y-ddac20fb",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt_bulwark/image/tripo-out/a-bulwark-knight-a-tall-strong-y-ddac20fb/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1040,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-bulwark-knight-a-tall-strong-y-ddac20fb/generated_image.png",
+    "image/tripo-out/a-bulwark-knight-a-tall-strong-y-ddac20fb/preview.png",
+    "image/tripo-out/a-bulwark-knight-a-tall-strong-y-ddac20fb/task.json"
+  ]
+}

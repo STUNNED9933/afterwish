@@ -1,0 +1,29 @@
+{
+  "id": "pt_samurai",
+  "prompt": "A wandering swordsman: a slender young man with long black hair tied in a high tail, a few loose strands across calm narrow eyes, a serene half-smile. Layered white-and-indigo robes with lacquered dark-blue plates on one shoulder and the forearms, a pale sash, a straw-coloured cord. He stands side-on with his thumb pushing a long curved sword an inch out of its dark sheath, the bare steel catching the light. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of pale blue-white moonlight and a few drifting pale blossom petals. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1040,
+  "steps": {
+    "image": {
+      "task": "3b308035-64d0-44c2-b39a-301489c20499",
+      "result": {
+        "task_id": "3b308035-64d0-44c2-b39a-301489c20499",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt_samurai/image/tripo-out/a-wandering-swordsman-a-slender-3b308035",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt_samurai/image/tripo-out/a-wandering-swordsman-a-slender-3b308035/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1030,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-wandering-swordsman-a-slender-3b308035/generated_image.png",
+    "image/tripo-out/a-wandering-swordsman-a-slender-3b308035/preview.png",
+    "image/tripo-out/a-wandering-swordsman-a-slender-3b308035/task.json"
+  ]
+}

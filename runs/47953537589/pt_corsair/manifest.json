@@ -1,0 +1,29 @@
+{
+  "id": "pt_corsair",
+  "prompt": "A corsair captain: a bold young woman with long wavy black hair under a weathered tricorn hat with a teal feather, bright daring eyes and a wide gambler's grin. A long teal coat with gold braid over a white shirt and a dark waistcoat, a red sash, tall boots. She levels an ornate flintlock pistol at the viewer with one hand and rests a cutlass on her shoulder with the other, two ivory dice tumbling in the air beside her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of sea green and gold and a few drifting gold sparks. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 990,
+  "steps": {
+    "image": {
+      "task": "9f8213ee-307f-4b47-ba3d-c7bcbc2fad71",
+      "result": {
+        "task_id": "9f8213ee-307f-4b47-ba3d-c7bcbc2fad71",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt_corsair/image/tripo-out/a-corsair-captain-a-bold-young-w-9f8213ee",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt_corsair/image/tripo-out/a-corsair-captain-a-bold-young-w-9f8213ee/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 980,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-corsair-captain-a-bold-young-w-9f8213ee/generated_image.png",
+    "image/tripo-out/a-corsair-captain-a-bold-young-w-9f8213ee/preview.png",
+    "image/tripo-out/a-corsair-captain-a-bold-young-w-9f8213ee/task.json"
+  ]
+}

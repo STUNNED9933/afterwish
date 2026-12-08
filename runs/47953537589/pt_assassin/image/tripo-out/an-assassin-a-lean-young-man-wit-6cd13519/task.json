@@ -1,0 +1,20 @@
+{
+  "task_id": "6cd13519-f388-427b-8c76-63bc350cf141",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "An assassin: a lean young man with short messy black hair under a charcoal hood, a dark scarf pulled down from a sharp face, cold violet eyes and the faintest smirk. A fitted charcoal leather jacket with crimson stitching, belts with small pouches, dark bracers. He crouches forward ready to spring, a slim dagger held in a reverse grip in each hand, one blade trailing a thin crimson light. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of violet and crimson and a few drifting motes of dust. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T00:29:22.976094Z",
+  "completed_at": "2026-12-08T00:29:59.900352Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

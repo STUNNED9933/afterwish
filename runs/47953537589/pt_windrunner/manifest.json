@@ -1,0 +1,29 @@
+{
+  "id": "pt_windrunner",
+  "prompt": "A windrunner scout: a light-footed young man with windswept ash-green hair and bright laughing teal eyes, a quick grin. Light pale-green and tan scout leathers, a long white scarf streaming sideways, feather charms on his belt, soft boots. He is caught mid-leap twisting in the air, a short curved bow in one hand and three arrows fanned in the other, ribbons of wind curling around him. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of mint green and a few drifting leaves on the wind. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 1020,
+  "steps": {
+    "image": {
+      "task": "fe418a04-f4e9-4395-a553-109094d4d91b",
+      "result": {
+        "task_id": "fe418a04-f4e9-4395-a553-109094d4d91b",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt_windrunner/image/tripo-out/a-windrunner-scout-a-light-foote-fe418a04",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt_windrunner/image/tripo-out/a-windrunner-scout-a-light-foote-fe418a04/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1010,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-windrunner-scout-a-light-foote-fe418a04/generated_image.png",
+    "image/tripo-out/a-windrunner-scout-a-light-foote-fe418a04/preview.png",
+    "image/tripo-out/a-windrunner-scout-a-light-foote-fe418a04/task.json"
+  ]
+}

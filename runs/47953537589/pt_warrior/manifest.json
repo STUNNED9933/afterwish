@@ -1,0 +1,29 @@
+{
+  "id": "pt_warrior",
+  "prompt": "A young warrior setting out: a sturdy young man with short tousled brown hair and bright determined eyes, an open, brave face. A teal tunic with silver embroidery, light steel armour on the shoulders, forearms and shins, a short red shoulder mantle, a leather belt. He holds a plain well-kept longsword in both hands, point down, ready. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of pale silver-blue and a few drifting motes of light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 960,
+  "steps": {
+    "image": {
+      "task": "e87db6e3-85bd-4bbd-89f7-13061f61f04f",
+      "result": {
+        "task_id": "e87db6e3-85bd-4bbd-89f7-13061f61f04f",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt_warrior/image/tripo-out/a-young-warrior-setting-out-a-st-e87db6e3",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt_warrior/image/tripo-out/a-young-warrior-setting-out-a-st-e87db6e3/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 950,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-young-warrior-setting-out-a-st-e87db6e3/generated_image.png",
+    "image/tripo-out/a-young-warrior-setting-out-a-st-e87db6e3/preview.png",
+    "image/tripo-out/a-young-warrior-setting-out-a-st-e87db6e3/task.json"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "task_id": "fb85a31f-2285-453f-9e1b-8ca925a23e2a",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A young mage: a bright, thoughtful young woman with long silver-white hair tied back and curious blue eyes, a small confident smile. A deep blue high-collared knee-length coat with gold trim over a white shirt, a wide leather belt with a small book, tall boots. She holds a simple wooden staff and a small sphere of pale blue light turns above her open palm. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of pale blue and a few drifting sparks of light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T00:34:38.479756Z",
+  "completed_at": "2026-12-08T00:35:06.729559Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

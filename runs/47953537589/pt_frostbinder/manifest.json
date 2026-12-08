@@ -1,0 +1,29 @@
+{
+  "id": "pt_frostbinder",
+  "prompt": "A frost mage: a composed young man with pale ice-blue hair swept back, clear pale eyes and a quiet, sure expression, his breath showing in the cold. A long white high-collared coat with silver trim and a grey fur collar over dark blue, gloves rimed with frost. He holds a sword made entirely of clear ice upright before him, snow crystals turning in the air around the blade. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of cold pale blue and a few drifting snow crystals. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 980,
+  "steps": {
+    "image": {
+      "task": "dad6a61f-6f96-4e69-82f9-0ee96079a57e",
+      "result": {
+        "task_id": "dad6a61f-6f96-4e69-82f9-0ee96079a57e",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt_frostbinder/image/tripo-out/a-frost-mage-a-composed-young-ma-dad6a61f",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt_frostbinder/image/tripo-out/a-frost-mage-a-composed-young-ma-dad6a61f/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 970,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-frost-mage-a-composed-young-ma-dad6a61f/generated_image.png",
+    "image/tripo-out/a-frost-mage-a-composed-young-ma-dad6a61f/preview.png",
+    "image/tripo-out/a-frost-mage-a-composed-young-ma-dad6a61f/task.json"
+  ]
+}

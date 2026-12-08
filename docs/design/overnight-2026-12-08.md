@@ -153,3 +153,21 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   results with `git fetch --depth 1 --filter=blob:none origin tripo-models` (a plain fetch grew .git to 19 GB).
   NEXT: the Sharpshooter's skill book (docs/design/skill-book.md, approved); forms still teen-made; the "Unmasked"
   earned look still the 1.19 man; levelling pace awaits his answer.
+- 21:40 to 23:40: all ten transformed forms rebuilt and live (`form_*_p`); recruits of the keep = the four young heroes
+  (Common, matching class and gender); checks run with tools/bodycheck, tools/animcheck, tools/playtest/skills.py
+  (now presses z, x, c too). 1.33.1 live: upright walk and run (`runLean`/`walkLean`, measured hips to neck, turned at
+  the Waist), sword along the back, rogue blades crossed at the small of the back (`backCross`), the waystone label
+  and the travel window's "Your quest leads to ..." button. Close pictures of any hero at any moment of its "day":
+  `python3 /tmp/bcframes.py out.jpg hero_a,hero_b "7.2,2.5" "90,180"` (the body checker's renderer; if /tmp is gone,
+  it is 40 lines around `window.bodycheck.frame(id, T, views)`). Tripo: 1,010 credits at 22:42.
+- KO KO'S LIST OF 22:40, STILL OPEN (in this order):
+  1. Rogue line's walk (knee too high) and run (low crouch): give them the Archer's walk and run (copy `arc_run` and
+     her `gait_Walk` onto rogue_p, spec_assassin_p, spec_shadowdancer_p, spec_corsair_p, form_corsair_p, young_rogue,
+     keep_rogue_m/f with /tmp/gt/copy-clips.mjs + rename-clip.mjs; set run/runRef in hero_rogue). Then look again.
+  2. "Unusual weapon shapes with sheaths incorrect": look at each weaponLook put away (asdagger, kunai, cutlass,
+     katana, demon, immortal, icesword, scythe) with bcframes; fix sheath shapes per weapon.
+  3. "Recheck all the subclasses' models that they do not look too similar": side-by-side sheet, in game colours.
+  4. Skill book (docs/design/skill-book.md, approved): more skills and slots; "more variations of attacks with unique
+     shapes and animations"; "ensure all mastery skills have percentage damage increase passives" (each subclass's
+     level-100 Mastery passive = a % damage increase). Sharpshooter first.
+  5. Levelling pace: unanswered. The "Unmasked" earned look still shows the 1.19 men.

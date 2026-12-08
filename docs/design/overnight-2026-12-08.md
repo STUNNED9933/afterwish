@@ -122,3 +122,26 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
 - CLOCK CORRECTION (real time 08:52 SGT): every time written in this log after "08:10" was my own
   guess and far too late. Everything above happened between 07:45 and 08:52. From here on times come
   from the clock. About nine and a half hours remain: the Season 2 power model can be done properly.
+
+## Evening, 8 December (Ko Ko back at 18:05 SGT)
+
+- The overnight pass ran 07:45 to about 09:16 only: the 09:42 check-in reached the session at 18:06. Reported.
+- 18:18 to 20:30, by his direction:
+  - 1.32.1 committed (trail on pale ground, waystone hand-ins, 14 side quests, weak subclasses raised early, steady
+    haste for class power, Pip's corner). Levelling pace left as it was (`FIRST_LIFE_EXP` 1): his call.
+  - 1.33.0 committed: the keys he chose (Q W E R quick, A S D F stronger, T ultimate), two rows on the bar, a fourth
+    quick class skill at 15 (slot x), rebinding in the menu, Talents on L, stop on `. `src/ui/skillkeys.js`,
+    `test/skillkeys.test.mjs`. On worlds-apart; NOT on main (he had not said whether he was in the server world).
+  - Heroes are adults now (his decision); subclasses keep mixed genders, models follow the portraits. Story reason
+    proposed (the Telling Glass shows who you would be on each path): awaiting his yes.
+  - Portraits: all sixteen in the Assassin's manner (runs 48040030704, 48042178260). T-pose drawings from the
+    portraits (`tools/models/concepts/tpose_*.jpg`), models from those (`m2_*`, `fromImage`): the Assassin's came out
+    well (65 credits). Ten more requested: runs 48047934028 and 48047954479 (about 650 credits).
+  - NEXT for the models: for each `m2_*`: fetch `3-rig/.../model.glb` (use `gh api ...contents...` for single files:
+    a plain fetch of tripo-models downloads a gigabyte each time and the disk has 1 GB left), copy the class's
+    clips on with `tools/models/copy-clips.mjs` (tools in /tmp/gt), `optimize.mjs`, wire in `src/render/rigged.js`
+    (`gender` too), retire the old model to `assets/models/archive`, ASSETS.md, look at it in the game.
+    Sharpshooter, Grovekeeper, Pyromancer, Ley Mage keep their models; the Rogue needs one too (no T-pose yet).
+    Forms and Eternal looks made as teens: later.
+  - Skill book proposal: `docs/design/skill-book.md` (16 per subclass; the Sharpshooter in full). Awaiting his answers.
+  - Tripo spent this evening: 20 + 160 + 20 (icons) + 65 + 70 + about 650 requested.

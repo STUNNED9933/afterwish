@@ -2625,6 +2625,26 @@
       },
       "prompt": "A young mage: a bright, thoughtful young woman with long silver-white hair tied back and curious blue eyes, a small confident smile. A deep blue high-collared knee-length coat with gold trim over a white shirt, a wide leather belt with a small book, tall boots. She holds a simple wooden staff and a small sphere of pale blue light turns above her open palm. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of pale blue and a few drifting sparks of light. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
       "style": ""
+    },
+    "pt2_archer": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "An elite ranger at the instant of release: a woman in her mid-twenties with auburn hair in a long tight braid whipping behind her, a few freckles, narrowed hazel eyes fixed on a target off to one side, jaw set. A fitted forest-green leather jerkin over a cream linen shirt with rolled sleeves, brown leather bracers, a small green hooded mantle dragged sideways by the wind, a quiver on her back. She is twisted at the waist in a low lunge at full draw, the bowstring at her cheek; the arrowhead burns with a thin line of gold light that is the brightest thing in the picture and lights one side of her face, while the other side falls into shadow. Loose leaves and sparks streak past her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, her eyes on her target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of deep green-black with streaks of gold light and motion. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
+    },
+    "pt2_mage": {
+      "kind": "image",
+      "imageModel": "chat_image_2",
+      "params": {
+        "size": "1024x1536",
+        "quality": "medium"
+      },
+      "prompt": "A battle mage in the middle of a cast: a woman in her mid-twenties with very long silver-white hair tied high and flying out behind her, intense blue eyes lit from below, lips parted in concentration. A deep blue high-collared knee-length coat with gold trim, flaring open over a white shirt, a wide leather belt with a small book, fitted dark trousers, tall boots. She lunges forward with one arm thrust out to the side of the frame, fingers spread, a ring of cold blue runes and a spiralling bolt of light tearing from her palm; her other hand grips a plain wooden staff swept back behind her. The spell is the only light: hard blue light on her face and hands, deep shadow everywhere else. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, dangerous, confident and stylish. Shown from the knees up in a dynamic three-quarter action pose, her eyes on her target and not on the viewer, no posed smile. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of midnight blue-black with shards of blue light and drifting embers of frost. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+      "style": ""
     }
   }
 }

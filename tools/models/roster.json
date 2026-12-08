@@ -2916,6 +2916,86 @@
       "animations": [],
       "gender": "m",
       "note": "(1.33) the Assassin as his portrait: built from a T-pose drawing made from the portrait (rig only; his class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_warrior": {
+      "fromImage": "tools/models/concepts/tpose_warrior.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_berserker": {
+      "fromImage": "tools/models/concepts/tpose_berserker.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_bulwark": {
+      "fromImage": "tools/models/concepts/tpose_bulwark.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_samurai": {
+      "fromImage": "tools/models/concepts/tpose_samurai.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_windrunner": {
+      "fromImage": "tools/models/concepts/tpose_windrunner.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_corsair": {
+      "fromImage": "tools/models/concepts/tpose_corsair.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_frostbinder": {
+      "fromImage": "tools/models/concepts/tpose_frostbinder.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "m",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_shadowdancer": {
+      "fromImage": "tools/models/concepts/tpose_shadowdancer.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_archer": {
+      "fromImage": "tools/models/concepts/tpose_archer.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
+    },
+    "m2_mage": {
+      "fromImage": "tools/models/concepts/tpose_mage.jpg",
+      "rigType": "biped",
+      "rigModel": "v1.0",
+      "animations": [],
+      "gender": "f",
+      "note": "(1.33) built from a T-pose drawing made from the portrait, an adult (rig only; the class's moves are copied across with copy-clips.mjs)"
     }
   }
 }

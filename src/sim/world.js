@@ -13532,6 +13532,7 @@ export class World {
       if (im.leyLines && p.inLey) dmg *= 1 + LEY.dmg; // (1.31) in the Ley Circle
       if (p.diceT > 0 && p.diceDmg > 0) dmg *= 1 + p.diceDmg; // (1.31) Loaded Dice: a five or a six
       if (im.masteryDmg > 0) dmg *= 1 + im.masteryDmg; // (1.31) the new subclasses' placeholder masteries
+      if (im.masteryPct > 0) dmg *= 1 + im.masteryPct; // (1.33.2) and every mastery's own passive
       if (im.jobBlood > 0 && p.bloodied) dmg *= 1 + im.jobBlood; // (1.24) Bloodsworn: Blood Moon
       // (1.17) Potentials: +damage, +to bosses, +to Nightmare bosses
       const PT = this.mods.pot;

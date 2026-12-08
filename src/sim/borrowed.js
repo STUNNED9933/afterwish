@@ -149,6 +149,22 @@ export function borrowable(hostCls, mastered, SPECS) {
 }
 
 /** The kit entry for a borrowed skill in a slot (its key letter filled in). */
+/**
+ * (1.33.2) Every mastery carries a passive besides what it does: while it is slotted, every hit you deal is
+ * MASTERY_PASSIVE harder (two masteries: twice that). Ko Ko, 8 December 2026: "Ensure all mastery skills have
+ * percentage damage increase passives." The four placeholder masteries are already nothing but such a passive (50%).
+ */
+export const MASTERY_PASSIVE = 0.12;
+for (const host of Object.keys(BORROWED)) {
+  for (const [spec, b] of Object.entries(BORROWED[host])) {
+    if (PLACEHOLDER[spec]) continue;
+    const own = b.apply;
+    b.apply = (m) => { if (own) own(m); m.masteryPct = (m.masteryPct || 0) + MASTERY_PASSIVE; };
+    b.masteryPct = MASTERY_PASSIVE;
+    b.desc = `${b.desc} Passive while slotted: every hit you deal is ${Math.round(MASTERY_PASSIVE * 100)}% harder.`;
+  }
+}
+
 export function borrowedKit(hostCls, spec, slot) {
   const b = BORROWED[hostCls] && BORROWED[hostCls][spec];
   if (!b) return null;

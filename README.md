@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every mastery carries a passive (1.33.2)
+
+- Ko Ko: "Ensure all mastery skills have percentage damage increase passives." Every mastery (a skill borrowed from
+  another class's subclass, on D or F) now says and does this besides its own effect: *Passive while slotted: every
+  hit you deal is 12% harder.* Two masteries, twice. (The four placeholder masteries were already a 50% passive and
+  nothing else.) `MASTERY_PASSIVE` in `src/sim/borrowed.js`; checked for all 36 by `test/mastery.test.mjs`, and in
+  play: the same blow with and without one slotted.
+
 ### Standing straight, blades where they belong, and the way on from a waystone (1.33.1)
 
 Ko Ko, 8 December 2026: "the swords are resting incorrectly when walking. The sheath for rogue is incorrect ... Check

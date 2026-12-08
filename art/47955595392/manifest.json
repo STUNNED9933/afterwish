@@ -1,0 +1,70 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-08T00:39:09.719Z",
+ "jobs": [
+  {
+   "id": "ic_lunge",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "dfc7309d-bc6c-4227-bf92-552f61a280bb",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_groundbreaker",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "23a76b11-555c-48be-b932-8359cf7f30c8",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_snap_shot",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "d1a5db11-9976-4785-93c7-66b7d3d78f58",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_scatter_shot",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "2f6f0baf-8df1-4e33-b74f-8781b08b125a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_flying_dagger",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "2a92e511-536c-417e-8781-b357e2f1bf85",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_twin_fangs",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "21c72fd8-4200-450e-940f-a6d93d2fa3cb",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_spark_lance",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "6e8ffe47-e000-4628-8ea8-01d3ff9f373a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_frost_ring",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "ee4f9a83-a67e-4556-9720-986ab2b2fbb4",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

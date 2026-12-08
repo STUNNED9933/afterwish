@@ -1,0 +1,20 @@
+{
+  "task_id": "be6d8b50-72b6-421a-a9e3-6c7168b0b3e1",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A corsair captain: a bold young woman with long wavy black hair under a weathered tricorn hat with a teal feather, bright daring eyes and a wide gambler's grin. A long teal coat with gold braid, buttoned across the chest, over a high-collared white shirt closed at the throat with a dark neckerchief, and a dark waistcoat; a red sash, tall boots. Modest, practical seafarer's clothing. She levels an ornate flintlock pistol at the viewer with one hand and rests a cutlass on her shoulder with the other, two ivory dice tumbling in the air beside her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, a young adult of about twenty with East Asian features, heroic, confident and stylish, fully and practically clothed for battle. Shown from the knees up in a dynamic three-quarter pose, looking at the viewer. Simple dark background with a soft glow of sea green and gold and a few drifting gold sparks. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-08T00:47:15.194627Z",
+  "completed_at": "2026-12-08T00:47:46.424219Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

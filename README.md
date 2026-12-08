@@ -210,6 +210,13 @@ keys, move the shortcuts like emote and talents if they are in the way of the sk
   sparks on the kit's four, the ultimate's the biggest; a breath of gold on the quick class skills: this mark had
   been dead since 1.19, when it was tied to a model no one wore), and every hit throws a few gold sparks. Friends see
   yours. The four Eternal models are in the archive.
+- **The keep's newest recruits are young adventurers.** Ko Ko: "I still want to use the teen models as maybe heroes in
+  wishkeep or enemies/ filler npcs that look like young adventurers (please make sure they don't overlap too much)."
+  The four heroes of 1.0 are now the look of a Common recruit of the class and gender each was made as (a boy with a
+  sword, a girl with a bow, a boy with knives, a girl with a staff). A recruit of the other gender, or of any higher
+  rarity, wears the keep's colours as before, so a garrison is never all young faces, and no player's hero looks
+  like one. The young Berserker, Bulwark and Samurai stay in the archive for now (candidates for a band of young
+  adventurers on the road: a story beat, Ko Ko's to place).
 - **Five portraits again, in poses of their own** (Ko Ko: "all 4 archers look the same"): the Sharpshooter, the
   Windrunner, the Grovekeeper, the Rogue and the Ley Mage.
 - **Why a path may change your face** (Ko Ko: "we will need to justify in the story why the subclass have different

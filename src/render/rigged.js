@@ -1851,6 +1851,20 @@ for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
   }
 }
 
+/**
+ * (1.33) The keep's newest recruits are young adventurers. The heroes of 1.0 (teenagers; the players' heroes are grown
+ * now) are the look of a Common recruit of the class and gender each was made as: a boy with a sword, a girl with a
+ * bow, a boy with knives, a girl with a staff. A recruit of the other gender, or of any higher rarity, wears the
+ * keep's colours as before, so the young ones are a part of a garrison, never all of it. (Ko Ko, 8 December 2026: "I
+ * still want to use the teen models as maybe heroes in wishkeep ... please make sure they don't overlap too much.")
+ */
+export const YOUNG_RECRUIT = { warrior: 'm', archer: 'f', rogue: 'm', mage: 'f' };
+const YOUNG_HEIGHT = { warrior: 1.9, archer: 1.79, rogue: 1.86, mage: 1.77 };
+for (const c of Object.keys(YOUNG_RECRUIT)) {
+  Object.defineProperty(RIGGED, `hero_young_${c}`, { get: () => ({ ...RIGGED[`hero_${c}`], url: `models/young_${c}.glb`, height: YOUNG_HEIGHT[c], gender: YOUNG_RECRUIT[c] }), enumerable: true, configurable: true });
+}
+export const troopLook = (cls, gender, rar = 0) => (YOUNG_RECRUIT[cls] === gender && !(rar > 0) ? `young_${cls}` : `keep_${cls}_${gender}`);
+
 export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {
   if (form && outfit === 'u' && RIGGED[`hero_form_${form}_u`]) return `form_${form}_u`; // (1.21.3) an earned look's own bossing form (the grown Berserker's)
   if (form && RIGGED[`hero_form_${form}`]) return `form_${form}`; // (1.14) a bossing form comes before everything

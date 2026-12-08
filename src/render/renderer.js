@@ -33,7 +33,7 @@ import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
-import { upgradeHero, heroLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
+import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
@@ -6301,7 +6301,7 @@ export class Renderer {
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
-      const look = a.troop ? `keep_${a.cls}_${a.gender}:${a.rar || 0}` : a.seraph ? 'statue' : heroLook(a.cls, a.spec, !!a.eform, a.outfit, a.form); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
+      const look = a.troop ? `${troopLook(a.cls, a.gender, a.rar)}:${a.rar || 0}` : a.seraph ? 'statue' : heroLook(a.cls, a.spec, !!a.eform, a.outfit, a.form); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
       if (v && (v.cls !== a.cls || v.look !== look)) {
         v.model.disposed = true;
         this.disposeGroup(v.model.group);
@@ -6311,7 +6311,7 @@ export class Renderer {
         // (0.81.1) the keep's heroes are its own sworn, not copies of a player's hero; (0.83) a man or a woman
         // of their class in the keep's colours, animated like the party (the hand-built one only until it loads)
         const model = buildHero(a.cls);
-        upgradeHero(model, a.cls, `keep_${a.cls}_${a.gender}`);
+        upgradeHero(model, a.cls, troopLook(a.cls, a.gender, a.rar)); // (1.33) a Common recruit may be a young adventurer
         if (a.rar >= 3) {
           // (0.82) Epic and rarer: a ring of their rarity's colour at their feet
           const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: RARITIES[a.rar].color, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));

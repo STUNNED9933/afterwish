@@ -650,10 +650,12 @@ function start(hot = {}) {
    * click one to see it large, with what it is; click the class's own to go back).
    */
   let classArtFor = null, classArtPick = null;
+  let classArtPin = null; // (1.36.3) the path whose painting a click is keeping up
   function classArt(cls, pick = null) {
     if (!$('class-art')) return;
-    if (classArtFor !== cls) { classArtFor = cls; classArtPick = null; pick = null; }
+    if (classArtFor !== cls) { classArtFor = cls; classArtPick = null; classArtPin = null; pick = null; }
     else if (pick === undefined) pick = classArtPick;
+    if (pick == null && classArtPin) pick = classArtPin; // (1.36.3) a path kept up by a click stays up
     classArtPick = pick;
     const sp = pick && SPECS[pick], c = CLASSES[cls];
     // (1.35) the page's centrepiece is drawn from the full painting (1024x1536); the small one shows until it has loaded
@@ -679,13 +681,16 @@ function start(hot = {}) {
       box.innerHTML = ids.map((id) => `<button type="button" class="class-art-thumb" data-art="${id}" title="${esc(id === cls ? c.name : SPECS[id].name)}"><img src="portraits/class/${id}.webp" alt="" draggable="false"><span>${esc(id === cls ? c.name : SPECS[id].name)}</span></button>`).join('');
       for (const b of box.children) {
         const show = () => classArt(cls, b.dataset.art);
-        b.addEventListener('click', () => classArt(cls, classArtPick === b.dataset.art && !b.matches(':hover') ? null : b.dataset.art));
+        // (1.36.3) a click keeps that path's painting up (Ko Ko: "subclass portraits should stick when click on to let
+        // players inspect better"); a click on the one kept lets it go. Pointing at another only looks at it.
+        b.addEventListener('click', () => { classArtPin = classArtPin === b.dataset.art ? null : b.dataset.art; classArt(cls, classArtPin || b.dataset.art); });
         b.addEventListener('mouseenter', show);
         b.addEventListener('focus', show);
       }
     }
-    for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.art === pick ? 'true' : 'false');
-    if (!box.dataset.wired) { box.dataset.wired = '1'; box.addEventListener('mouseleave', () => classArt(classArtFor, null)); } // (1.35.4) away from the paths: the class again
+    for (const b of box.children) { b.setAttribute('aria-pressed', b.dataset.art === classArtPin ? 'true' : 'false'); b.classList.toggle('look', b.dataset.art === pick && b.dataset.art !== classArtPin); }
+    $('class-art').classList.toggle('pinned', !!classArtPin && pick === classArtPin);
+    if (!box.dataset.wired) { box.dataset.wired = '1'; box.addEventListener('mouseleave', () => classArt(classArtFor, classArtPin)); box.addEventListener('focusout', (ev) => { if (!box.contains(ev.relatedTarget)) classArt(classArtFor, classArtPin); }); } // (1.35.4) away from the paths: the class again
   }
 
   function refreshTitle() {
@@ -6833,9 +6838,9 @@ function start(hot = {}) {
       case 'sig': // (1.36) a signature skill's moments, heard
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
         else if (ev.k === 'mark') sfx.ping();
-        else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash') sfx.hit(ev.k === 'crash');
+        else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind') sfx.hit(ev.k === 'crash' || ev.k === 'catch');
         else if (ev.k === 'gift') sfx.potion();
-        else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
+        else if (ev.k === 'strike' || ev.k === 'burst' || ev.k === 'erupt' || ev.k === 'land' || ev.k === 'after' || ev.k === 'drag') { sfx.impact(); if (ev.kills > 0) sfx.rankUp(); }
         break;
       case 'masteryAuto': { // (1.35) a mastery's key switches its self-casting off and on: say which
         const md = world.kit[ev.slot];

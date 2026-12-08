@@ -27,6 +27,11 @@ export const SIG = {
   sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
   lane: { len: 12, width: 3.2, lasts: 4, tick: 0.5, push: 1.6, slow: 0.3, swift: 1.3 }, // a lane of wind that carries what stands in it
   skyfall: { delay: 1.0, radius: 4, eye: 1.3, eyeMult: 2 }, // an arrow from the sky: double in the bullseye
+  // (1.36.3) the second wave
+  brand: { radius: 3.6, lasts: 6, first: 0.45, slow: 0.4, slowDur: 2.5, burst: 3.2, burstShare: 0.9, freeze: 1.2 }, // a mark; your next hit on it shatters it
+  plough: { width: 7, speed: 11, start: 1.5, depth: 1.2, touch: 0.45, end: 0.75, endDepth: 3.2, freeze: 1.5 }, // a wall that slides and carries what is before it
+  hook: { speed: 32, radius: 0.85, pull: 34, stun: 0.9 }, // the first enemy caught is hauled to your feet (a boss hauls you)
+  chain: { speed: 26, radius: 1.0, reach: 6, n: 4, lasts: 5, others: 0.5, share: 0.35, slow: 0.3, drag: 1 }, // enemies chained together share what they take
 };
 
 /** Is (ex, ez) inside the lane that starts at (ox, oz), runs `len` along `dir` and is `width` across (plus `pad`)? */
@@ -173,9 +178,63 @@ export const sigMethods = {
         this.delayed.push({ t: S.delay, kind: 'sig', sig: 'skyfall', slot, x: ax, z: az, a, dmg, pid: this.cur.pid });
         say('mark', { tx: ax, tz: az, delay: S.delay, radius: S.radius, eye: S.eye });
         break;
+      case 'brand': {
+        // rime on everything in the circle; the next hit on each (World.sigStruck) shatters it
+        let n = 0;
+        for (const e of this.sigRingFoes(ax, az, S.radius)) {
+          this.hitEnemy(e, dmg * S.first, { source: slot, noBrand: true });
+          if (e.dead) continue;
+          e.brandT = S.lasts; e.brand = { dmg, slot, pid: this.cur.pid };
+          e.slowT = Math.max(e.slowT || 0, S.slowDur); e.slow = Math.max(e.slow || 0, S.slow);
+          n++;
+        }
+        say('mark', { tx: ax, tz: az, radius: S.radius, n });
+        break;
+      }
+      case 'plough':
+        this.sigShot({ sig: 'plough', fx: 'glacier', slot, dmg, x: p.x + cos * S.start, z: p.z + sin * S.start, px: p.x + cos * (S.start - 1), pz: p.z + sin * (S.start - 1), a, left: range, radius: S.width / 2 });
+        say('cast', { len: range, width: S.width });
+        break;
+      case 'hook':
+      case 'chain':
+        this.sigShot({ sig: def.sig, fx: def.sig === 'hook' ? 'hook' : 'chainshot', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, radius: S.radius });
+        say('cast', { len: range });
+        break;
       default:
         break;
     }
+  },
+
+  /**
+   * (1.36.3) An enemy carrying a signature mark was just hit for `dmg` (World.hitEnemy): a Rime Brand shatters at the
+   * next hit that is not the brand's own; enemies chained together share what one of them takes. Both land as
+   * delayed jobs, a moment later, so no hit is struck from inside another.
+   */
+  sigStruck(e, dmg, opts) {
+    if (e.brandT > 0 && e.brand && !opts.noBrand && !opts.dot) {
+      e.brandT = 0;
+      this.delayed.push({ t: 0.06, kind: 'sig', sig: 'brand', slot: e.brand.slot, pid: e.brand.pid, id: e.id, x: e.x, z: e.z, dmg: e.brand.dmg });
+    }
+    if (e.linkT > 0 && !opts.sigEcho) {
+      const ids = [];
+      for (const o of this.enemies) if (o !== e && !o.dead && o.linkT > 0 && o.linkG === e.linkG) ids.push(o.id);
+      if (!ids.length) return;
+      this.delayed.push({ t: 0, kind: 'sig', sig: 'chain', pid: this.cur.pid, ids, dmg: dmg * SIG.chain.share, dot: !!opts.dot });
+      if (e.hp <= 0 && !e.def.dummy) { e.linkT = 0; this.delayed.push({ t: 0.05, kind: 'sig', sig: 'chain', drag: true, pid: this.cur.pid, ids, x: e.x, z: e.z }); } // one falls: the rest are dragged down
+    }
+  },
+  /** An enemy on the hook: hauled to the feet of the one who threw it. */
+  stepSigPulled(dt) {
+    const S = SIG.hook, mine = this.cur.pid, p = this.player;
+    for (const T of this.sigPulled) {
+      if (T.pid !== mine || T.done) continue;
+      const e = this.enemyById(T.id);
+      if (!e || p.dead || (T.t = (T.t || 0) + dt) > 1.2) { T.done = true; continue; }
+      const d = dist(e.x, e.z, p.x, p.z) || 1, go = Math.min(d - (e.radius + p.radius + 0.7), S.pull * dt);
+      if (go <= 0.01) { T.done = true; this.emit('sig', { k: 'land', slot: T.slot, sig: 'hook', x: e.x, z: e.z }); continue; }
+      e.x += ((p.x - e.x) / d) * go; e.z += ((p.z - e.z) / d) * go; e.kx = e.kz = 0;
+    }
+    this.sigPulled = this.sigPulled.filter((T) => !T.done);
   },
 
   /** A second press while the first is still at work (`player.sigRe`): the wheel bursts, the walker surfaces. */
@@ -231,6 +290,7 @@ export const sigMethods = {
   /** Each step, for the hero: the walk under the ground runs out. */
   stepSigHero(p, dt) {
     if (this.sigThrown && this.sigThrown.length) this.stepSigThrown(dt);
+    if (this.sigPulled && this.sigPulled.length) this.stepSigPulled(dt);
     if (p.sigLaneT > 0) p.sigLaneT -= dt;
     if (p.sigWalk && (p.dead || (p.sigWalk.t -= dt) <= 0)) { if (p.dead) { p.sigWalk = null; p.sigRe = null; } else this.sigErupt(); }
     if (p.sigRe && this.time > p.sigRe.until) p.sigRe = null;
@@ -265,6 +325,25 @@ export const sigMethods = {
     } else if (d.sig === 'skyfall') {
       for (const e of this.sigRingFoes(d.x, d.z, S.radius)) this.hitEnemy(e, d.dmg * (dist(e.x, e.z, d.x, d.z) <= S.eye + e.radius ? S.eyeMult : 1), { source: d.slot });
       this.emit('sig', { k: 'land', slot: d.slot, sig: 'skyfall', x: d.x, z: d.z, radius: S.radius, eye: S.eye });
+    } else if (d.sig === 'brand') {
+      // the brand shatters where its bearer stands now: a burst of ice, and everything in it frozen
+      const b = this.enemyById(d.id), x = b ? b.x : d.x, z = b ? b.z : d.z;
+      let n = 0;
+      for (const e of this.sigRingFoes(x, z, S.burst)) {
+        this.hitEnemy(e, d.dmg * S.burstShare, { source: d.slot, noBrand: true });
+        if (e.dead) continue;
+        if (!e.def.boss) this.stun(e, S.freeze);
+        this.addFrost(e, 2);
+        n++;
+      }
+      this.emit('sig', { k: 'burst', slot: d.slot, sig: 'brand', x, z, radius: S.burst, n });
+    } else if (d.sig === 'chain') {
+      for (const id of d.ids) {
+        const o = this.enemyById(id);
+        if (!o) continue;
+        if (d.drag) { if (!o.def.boss) this.stun(o, S.drag); } else this.hitEnemy(o, d.dmg, { source: 'link', raw: true, canCrit: false, sigEcho: true, noBrand: true, dot: d.dot });
+      }
+      if (d.drag) this.emit('sig', { k: 'drag', sig: 'chain', x: d.x, z: d.z, ids: d.ids });
     }
   },
 
@@ -350,6 +429,76 @@ export const sigMethods = {
       }
       for (const h of this.heroes) if (!h.player.dead && inLane(h.player.x, h.player.z, pr.x, pr.z, cos, sin, S.len, S.width)) h.player.sigLaneT = 0.25; // its wind is at your back
       if (pr.life <= 0) pr.dead = true;
+    } else if (pr.sig === 'plough') {
+      // the wall slides; whatever is before it is struck once, then carried at its face (a boss is not moved)
+      const cos = dCos(pr.a), sin = dSin(pr.a), go = Math.min(pr.left, S.speed * dt);
+      pr.x += cos * go; pr.z += sin * go; pr.left -= go;
+      for (const e of this.sigLaneFoes(pr.x - cos * (go + 0.3), pr.z - sin * (go + 0.3), pr.a, go + 0.3 + S.depth, S.width)) {
+        if (!pr.hit.has(e.id)) {
+          pr.hit.add(e.id);
+          this.hitEnemy(e, pr.dmg * S.touch, { source: pr.slot });
+          if (!e.dead && !e.def.boss && !e.def.heavy && !e.def.dummy) this.stun(e, pr.left / S.speed + 0.15);
+        }
+        if (e.dead || e.def.boss || e.def.heavy || e.def.dummy) continue;
+        const push = S.depth * 0.5 - ((e.x - pr.x) * cos + (e.z - pr.z) * sin);
+        if (push > 0) { const c = this.clampToArena(e.x + cos * push, e.z + sin * push, e.radius); e.x = c.x; e.z = c.z; e.kx = e.kz = 0; }
+      }
+      if (pr.left <= 0.001) {
+        pr.dead = true;
+        let n = 0;
+        for (const e of this.sigLaneFoes(pr.x - cos, pr.z - sin, pr.a, 1 + S.endDepth, S.width + 1)) {
+          this.hitEnemy(e, pr.dmg * S.end, { source: pr.slot });
+          if (e.dead) continue;
+          if (!e.def.boss) this.stun(e, S.freeze);
+          this.addFrost(e, 2);
+          n++;
+        }
+        this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'plough', x: pr.x, z: pr.z, dir: pr.a, width: S.width, depth: S.endDepth, n });
+      }
+    } else if (pr.sig === 'hook' || pr.sig === 'chain') {
+      pr.x += pr.vx * dt; pr.z += pr.vz * dt;
+      pr.left -= S.speed * dt;
+      let t = null;
+      for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || dist(e.x, e.z, pr.x, pr.z) > pr.radius + e.radius) continue; t = e; break; }
+      const p = this.player;
+      if (!t) { if (pr.left <= 0) { pr.dead = true; this.emit('sig', { k: 'miss', slot: pr.slot, sig: pr.sig, x: pr.x, z: pr.z }); } }
+      else if (pr.sig === 'hook') {
+        pr.dead = true;
+        this.hitEnemy(t, pr.dmg, { source: pr.slot });
+        const d = dist(t.x, t.z, p.x, p.z) || 1;
+        let self = false, tx = p.x, tz = p.z;
+        if (t.dead || p.dead) { /* nothing left to haul */ }
+        else if (t.def.boss || t.def.heavy || t.def.dummy) {
+          // too heavy to haul: the rope pulls you to it instead
+          const L = d - (t.radius + p.radius + 0.6);
+          if (L > 0.5) {
+            const end = this.clampToArena(p.x + ((t.x - p.x) / d) * L, p.z + ((t.z - p.z) / d) * L, p.radius);
+            p.dash = { t: 0, dur: Math.max(0.08, L / S.pull), sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot: pr.slot, frost: 0, deflect: false, width: 0, empower: null };
+            p.moveTarget = null;
+            self = true; tx = end.x; tz = end.z;
+          }
+        } else {
+          this.stun(t, S.stun + d / S.pull);
+          t.kx = t.kz = 0;
+          (this.sigPulled = this.sigPulled || []).push({ id: t.id, pid: this.cur.pid, slot: pr.slot });
+        }
+        this.emit('sig', { k: 'catch', slot: pr.slot, sig: 'hook', x: t.x, z: t.z, hx: p.x, hz: p.z, tx, tz, id: t.id, self });
+      } else {
+        // the chain: the one struck and the nearest few round it are bound together
+        pr.dead = true;
+        const near = this.enemies.filter((e) => e !== t && !e.dead && e.state !== 'spawn' && dist(e.x, e.z, t.x, t.z) <= S.reach + e.radius)
+          .sort((a, b) => dist(a.x, a.z, t.x, t.z) - dist(b.x, b.z, t.x, t.z) || a.id - b.id).slice(0, S.n);
+        const all = [t, ...near];
+        for (const e of all) this.hitEnemy(e, pr.dmg * (e === t ? 1 : S.others), { source: pr.slot, sigEcho: true });
+        const ids = [];
+        for (const e of all) {
+          if (e.dead) continue;
+          e.linkT = S.lasts; e.linkG = pr.id;
+          e.slowT = Math.max(e.slowT || 0, S.lasts); e.slow = Math.max(e.slow || 0, S.slow); this.lightSlow(e);
+          ids.push(e.id);
+        }
+        this.emit('sig', { k: 'bind', slot: pr.slot, sig: 'chain', x: t.x, z: t.z, ids, lasts: S.lasts });
+      }
     }
   },
 };

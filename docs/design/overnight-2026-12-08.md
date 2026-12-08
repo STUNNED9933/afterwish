@@ -247,3 +247,22 @@ shortened) starts here. **Stop at 18:30 SGT on 8 December, or as soon as Ko Ko w
   (b) 03:19 "at all times, players should have a guiding line to tell them what they can do next (focusing on main
   quest), unless they disable the guiding lines through an option (ensure there is an easy way to toggle off)";
   (c) the dragon model; (d) music for the maps from the fetched pieces; then skills wave 2 and the bosses.
+
+## 9 December, 03:47: Ko Ko answers, and asks for more
+
+"I agrees with both the suggestions for 1 and 2. Enlightenment can be a condition to unlock new skills, met from
+reaching certain levels and beating difficult bosses. I also want bosses to have their own boss room without trash
+mobs interrupting (make a new room for them). Have unique boss speech before or during most/ every boss fight in the
+game to make the fight feel alive. New menu music is good and can be kept. Game music throughout the game should
+follow this quality, current ones do not cut it (without licensing issues). the current code generated music is not
+good enough. In menu, subclass portraits should stick when click on to let players inspect better. Please complete
+the rest of the not built yet list, on top of making every skill much better and unique."
+
+So, decided by him: (1) the shared small skills go only once each subclass has signature skills on A and S;
+(2) F is "use" only when nothing is near to fight; (3) an Enlightenment is earned by reaching a level AND beating a
+hard boss; (4) every boss gets a room of its own with no other enemies; (5) bosses speak before or during their
+fights; (6) 'Chronicle' stays, and the maps get recorded music of that quality (free licences, credited);
+(7) a clicked path's portrait stays up.
+
+- 04:1x  **1.36.3**: Rime Brand, Glacier, Boarding Hook, Chain Shot (brand / plough / hook / chain); the kept-up
+  path portrait. Order after it: recorded map music, the guiding line, boss rooms and speech, Enlightenment, forms.

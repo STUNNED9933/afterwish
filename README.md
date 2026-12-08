@@ -160,6 +160,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Four new mechanics, and a path's painting that stays up (1.36.3)
+
+Ko Ko, 9 December 2026: "every skill has to be worthwhile especially unlocked skills"; "In menu, subclass portraits
+should stick when click on to let players inspect better."
+
+The Frostbinder and the Corsair had no signature skill. Each has two now, each a mechanic nobody else has
+(`src/sim/signature.js`; rule: sideways before upward, a new thing to do before more power):
+
+- **Rime Brand** (Frostbinder, in place of Frozen Cross): brands everything in a circle up to 13 m away for 6 seconds.
+  Your next hit on a branded enemy shatters its brand: a burst 3.2 m round it, and everything caught is frozen for
+  1.2 seconds. One burst does not set off the next brand, so a pack is a row of bursts to set off one by one.
+- **Glacier** (Frostbinder, in place of Glacier Wall): a wall of ice 7 m wide slides 12 m away from you, carrying
+  everything in front of it, and shatters where it stops (hit again, frozen 1.5 seconds). A boss is not moved.
+- **Boarding Hook** (Corsair, in place of Broadside): a hook on a rope, 14 m. The first enemy caught is hauled to your
+  feet, stunned. A boss is too heavy: the rope pulls you to it instead.
+- **Chain Shot** (Corsair, in place of Powder Keg): the enemy struck and up to four within 6 m are chained together
+  for 5 seconds, slowed: of whatever one takes, the others each take 35% too. If one dies the rest are dragged down.
+- Each has its own indicator: the brand shows whom it would mark and how far the nearest one's brand would burst;
+  the wall shows where it rises, whom it would carry and where it shatters; the hook's arrows point the way the rope
+  will haul (to you, or you to a boss); the chain shows whom it would bind. A brand is a turning snowflake under its
+  bearer and a chain is drawn from enemy to enemy, on a server too (three new values sent with each enemy).
+- **On the opening page a click on a path keeps its painting up** (and shows its whole description) until you click
+  it again or choose another class; pointing at another path still looks at it and returns to the one kept.
+- Checked by `test/signature.test.mjs` (55 checks) and seen in a headless browser. Numbers are parked, as Ko Ko said:
+  the four use their slot's damage like the rest.
+
 ### A real dragon, and a kick that truly throws (1.36.2)
 
 Ko Ko, 9 December 2026: "sharpshooter's passive dragon needs a real model rather than being made of simple shapes";

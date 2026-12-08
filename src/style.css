@@ -2918,3 +2918,11 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 #title .title-ver a { color: inherit; text-decoration: underline; text-decoration-color: rgba(143, 150, 166, 0.4); text-underline-offset: 2px; }
 #title .title-ver a:hover { color: #fff; }
 #passive-strip > .slot.passive::before, #passive-strip > .slot::after { display: none; }
+
+/* (1.36.3) a path's painting kept up by a click: its card is marked, so it is plain which one is staying */
+#title .class-art-thumb { position: relative; }
+#title .class-art-thumb.look { color: #fff; box-shadow: 0 0 0 1.5px rgba(236, 229, 214, 0.7); }
+#title .class-art-thumb[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(232, 190, 96, 0.35); }
+#title .class-art-thumb[aria-pressed="true"]::after { content: 'Kept up'; position: absolute; top: 5px; left: 5px; padding: 2px 7px 3px; border-radius: 4px; background: rgba(7, 8, 13, 0.82); color: var(--gold); font: 600 11.5px var(--body); letter-spacing: 0.01em; }
+/* ...and while it is kept up its whole description is shown (pointing at a path shows three lines of it) */
+#title #class-art.pinned .class-art-cap span { -webkit-line-clamp: 9; padding: 8px 14px 10px; border-radius: 8px; background: rgba(7, 8, 13, 0.72); max-width: 52ch; }

@@ -11,7 +11,7 @@ import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, b
 import { creatureSpec, loadCreature, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS } from '../sim/maps.js';
 import { SIG } from '../sim/signature.js'; // (1.36)
-import { sigShotView, sigShotStep, sigEvent, sigAim } from './sigfx.js'; // (1.36) how the signature skills look
+import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
 import { ENEMIES } from '../sim/defs.js';
 import { AFFIXES, CAELUM, animusShort } from '../sim/endgame.js';
 import { GLOWS, outfitShown } from '../sim/cosmetics.js';
@@ -3246,7 +3246,7 @@ export class Renderer {
         // (1.36) the hero's body plays the cast (the move nearest to it), and render/sigfx.js draws the rest
         if (ev.k === 'cast' || ev.k === 'mark' || ev.k === 'sink' || ev.k === 'gift') {
           const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
-          const mv = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova' }[ev.sig];
+          const mv = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line' }[ev.sig];
           if (an && mv) { an.move = mv; if (mv === 'cone') { an.swing = 0; an.swingDur = 0.2; } }
         }
         sigEvent(this, ev, SIG);
@@ -4725,6 +4725,7 @@ export class Renderer {
         v.markRing.scale.setScalar((e.radius + 0.6) * (0.55 + 0.5 * Math.min(1, e.markT / 3)));
       } else if (v.markRing) v.markRing.visible = false;
     }
+    sigMarks(this, world); // (1.36.3) a Rime Brand's snowflake, a Chain Shot's chain
     for (const [id, v] of this.views) {
       if (!seen.has(id)) {
         this.views.delete(id);

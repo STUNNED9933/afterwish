@@ -8706,6 +8706,8 @@ export class World {
     if (e.slowT > 0) e.slowT -= dt;
     if (e.tauntT > 0) e.tauntT -= dt;
     if (e.exposedT > 0) e.exposedT -= dt;
+    if (e.brandT > 0) e.brandT -= dt; // (1.36.3) a Rime Brand, a Chain Shot's chain
+    if (e.linkT > 0) e.linkT -= dt;
     if (e.markT > 0) {
       e.markT -= dt;
       if (e.markT <= 0) {
@@ -13866,6 +13868,7 @@ export class World {
       }
     }
     e.hp -= dmg;
+    if (dmg > 0 && (e.brandT > 0 || e.linkT > 0)) this.sigStruck(e, dmg, opts); // (1.36.3) a Rime Brand shatters; a chain shares
     if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
     if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {
       // (1.16.10) the Reaper stores half of all he deals, enemy by enemy, for Final Harvest

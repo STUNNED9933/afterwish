@@ -3,7 +3,7 @@
 // discs and arrows, so the indicator says what the skill will do and not only how far it reaches.
 import * as THREE from 'three';
 
-export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a };
+export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6 };
 const lerp = (a, b, k) => a + (b - a) * k;
 
 function geo(R, key, make) {
@@ -50,6 +50,36 @@ export function sigShotView(R, pr) {
     m.userData.streaks = [];
     for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(geo(R, 'streak', () => new THREE.PlaneGeometry(0.12, 0.03).rotateX(-Math.PI / 2)), mat(R, 0xe8fffa, 0.75)); s.position.set(Math.random(), 0.02, Math.random() - 0.5); m.add(s); m.userData.streaks.push(s); }
     for (const k of [-0.5, 0.5]) { const e = new THREE.Mesh(geo(R, 'laneedge', () => new THREE.PlaneGeometry(1, 0.02).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xa8f0e0, 0.7)); e.position.set(0, 0.01, k); m.add(e); }
+  } else if (fx === 'glacier') {
+    // a wall of ice: a pale band on the ground and a row of tall shards across it (local x is the way it slides)
+    const W = (pr.radius || 3.5) * 2;
+    m = new THREE.Mesh(geo(R, 'ghub', () => new THREE.IcosahedronGeometry(0.05, 0)), mat(R, 0xa9dcff, 0.01));
+    const band = new THREE.Mesh(geo(R, 'gband', () => new THREE.PlaneGeometry(1.8, 1).rotateX(-Math.PI / 2)), mat(R, 0xa9dcff, 0.4));
+    band.scale.z = W; band.position.y = 0.02;
+    m.add(band);
+    const n = Math.max(5, Math.round(W / 0.62));
+    for (let i = 0; i < n; i++) {
+      const h = 2.1 + ((i * 7) % 5) * 0.32, s = new THREE.Mesh(geo(R, 'shard', () => new THREE.ConeGeometry(0.5, 1, 5).translate(0, 0.5, 0)), mat(R, i % 2 ? 0xe9f7ff : 0x9fd2f5, 0.86, false));
+      s.position.set(((i * 3) % 4) * 0.14 - 0.2, 0, (i / (n - 1) - 0.5) * W * 0.96);
+      s.scale.set(0.8, h, 0.8); s.rotation.y = i * 1.3; s.rotation.z = (((i * 5) % 7) - 3) * 0.04;
+      m.add(s);
+    }
+    const face = new THREE.Mesh(geo(R, 'gface', () => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)), mat(R, 0xcfeaff, 0.2));
+    face.position.x = 0.45; face.scale.set(1, 2.4, W);
+    m.add(face);
+  } else if (fx === 'hook') {
+    // the hook's head, and its rope back to the hand that threw it (drawn each frame in sigShotStep)
+    m = new THREE.Mesh(geo(R, 'hookhub', () => new THREE.IcosahedronGeometry(0.12, 0)), mat(R, 0xe8e0c8, 1, false));
+    const head = new THREE.Group();
+    for (const t of [0.75, -0.75]) { const c = new THREE.Mesh(geo(R, 'hookclaw', () => new THREE.TorusGeometry(0.34, 0.06, 5, 10, Math.PI * 0.9).rotateX(Math.PI / 2)), mat(R, 0xdfe4ea, 1, false)); c.rotation.y = t; c.position.x = 0.1; head.add(c); }
+    head.add(new THREE.Mesh(geo(R, 'hookshank', () => new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6).rotateZ(Math.PI / 2).translate(-0.3, 0, 0)), mat(R, 0xdfe4ea, 1, false)));
+    const rope = new THREE.Mesh(geo(R, 'rope', () => new THREE.PlaneGeometry(1, 0.09).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xd8c9a0, 0.95, false));
+    m.add(head); m.add(rope);
+    m.userData.head = head; m.userData.rope = rope;
+  } else if (fx === 'chainshot') {
+    m = new THREE.Mesh(geo(R, 'chainbar', () => new THREE.BoxGeometry(1.5, 0.07, 0.07)), mat(R, 0x9aa0ac, 1, false));
+    for (const k of [-0.8, 0.8]) { const b = new THREE.Mesh(geo(R, 'chainball', () => new THREE.IcosahedronGeometry(0.3, 1)), mat(R, 0x3c4048, 1, false)); b.position.x = k; m.add(b); }
+    for (const k of [-0.4, 0, 0.4]) { const l = new THREE.Mesh(geo(R, 'chainlink', () => new THREE.TorusGeometry(0.13, 0.035, 4, 8)), mat(R, 0xc8ccd6, 1, false)); l.position.x = k; l.rotation.y = k ? 0 : Math.PI / 2; m.add(l); }
   } else {
     m = new THREE.Mesh(geo(R, 'ball', () => new THREE.IcosahedronGeometry(0.3, 1)), mat(R, 0xffffff, 0.9));
   }
@@ -89,7 +119,80 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.scale.set(S.lane.len, 1, S.lane.width);
     for (const s of m.userData.streaks) { s.position.x += 0.012; if (s.position.x > 1) { s.position.x = 0; s.position.z = Math.random() - 0.5; } }
     if (Math.random() < 0.5) { const k = Math.random() * S.lane.len, o = (Math.random() - 0.5) * S.lane.width; R.burst(pr.x + Math.cos(a) * k - Math.sin(a) * o, 0.4, pr.z + Math.sin(a) * k + Math.cos(a) * o, { count: 1, color: 0xd8fff6, speed: 3, up: 0.5, gravity: 0, life: 0.4, size: 1 }); }
+  } else if (fx === 'glacier') {
+    m.position.set(x, 0.06, z);
+    if (moved) m.rotation.set(0, -a, 0);
+    for (let i = 0; i < 2; i++) { const o = (Math.random() - 0.5) * S.plough.width; R.burst(x - Math.sin(a) * o, 0.3, z + Math.cos(a) * o, { count: 1, color: Math.random() < 0.5 ? 0xffffff : 0xa9dcff, speed: 2.2, up: 2.5, gravity: 6, life: 0.5, size: 1.3 }); }
+  } else if (fx === 'hook') {
+    m.position.set(x, 1.15, z);
+    if (moved) m.userData.head.rotation.y = -a;
+    const o = ownerPos(R, pr.pid), rope = m.userData.rope;
+    rope.rotation.y = -Math.atan2(o.z - z, o.x - x);
+    rope.scale.x = Math.max(0.1, Math.hypot(o.x - x, o.z - z));
+  } else if (fx === 'chainshot') {
+    m.position.set(x, 1.1, z);
+    m.rotation.y += 0.45;
   } else m.position.set(x, 1.2, z);
+}
+
+/** Where the hero who owns a shot is drawn (yours, or a friend's). */
+function ownerPos(R, pid) {
+  const v = R.allyViews && R.allyViews.get(pid);
+  if (v && v.model && v.model.group) return v.model.group.position;
+  return R.hero && R.hero.group ? R.hero.group.position : { x: 0, z: 0 };
+}
+function foePos(R, world, id) {
+  const v = R.views && R.views.get(id);
+  if (v && v.group) return v.group.position;
+  const e = world && world.enemies && world.enemies.find((q) => q.id === id);
+  return e ? { x: e.x, z: e.z } : null;
+}
+
+/**
+ * (1.36.3) The marks signature skills leave on enemies, drawn every frame from the enemies themselves (so a server's
+ * copy shows them too): a Rime Brand's snowflake under its bearer, and a Chain Shot's chain from one to the next.
+ */
+export function sigMarks(R, world) {
+  let V = R.sigMarkView;
+  const foes = world && world.enemies ? world.enemies : [];
+  let any = false;
+  for (const e of foes) if (!e.dead && (e.brandT > 0 || e.linkT > 0)) { any = true; break; }
+  if (!any) { if (V) V.group.visible = false; return; }
+  if (!V) { V = R.sigMarkView = { group: new THREE.Group(), pool: { flake: [], link: [] } }; R.scene.add(V.group); }
+  V.group.visible = true;
+  const used = { flake: 0, link: 0 };
+  const take = (k) => {
+    let m = V.pool[k][used[k]];
+    if (!m) {
+      if (k === 'flake') {
+        m = new THREE.Mesh(geo(R, 'aring2', () => new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2)), mat(R, 0xbfe8ff, 0.9));
+        for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo(R, 'flakearm', () => new THREE.PlaneGeometry(1.8, 0.09).rotateX(-Math.PI / 2)), mat(R, 0xffffff, 0.85)); b.rotation.y = (i * Math.PI) / 3; m.add(b); }
+      } else {
+        m = new THREE.Mesh(geo(R, 'linkbar', () => new THREE.BoxGeometry(1, 0.06, 0.06).translate(0.5, 0, 0)), mat(R, 0xc8ccd6, 0.95, false));
+        m.add(new THREE.Mesh(geo(R, 'linkglow', () => new THREE.PlaneGeometry(1, 0.3).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xffe9b0, 0.28)));
+      }
+      V.group.add(m); V.pool[k].push(m);
+    }
+    used[k]++; m.visible = true;
+    return m;
+  };
+  const groups = new Map();
+  for (const e of foes) {
+    if (e.dead) continue;
+    const q = foePos(R, world, e.id) || e;
+    if (e.brandT > 0) { const m = take('flake'); m.position.set(q.x, 0.1, q.z); m.rotation.y = R.time * 1.6; m.scale.setScalar((e.radius || 0.6) + 0.55 + 0.08 * Math.sin(R.time * 6)); }
+    if (e.linkT > 0) { const g = groups.get(e.linkG) || []; g.push({ id: e.id, x: q.x, z: q.z }); groups.set(e.linkG, g); }
+  }
+  for (const g of groups.values()) {
+    g.sort((a, b) => a.id - b.id);
+    for (let i = 1; i < g.length; i++) {
+      const a = g[i - 1], b = g[i], m = take('link');
+      m.position.set(a.x, 0.95, a.z);
+      m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+      m.scale.set(Math.max(0.1, Math.hypot(b.x - a.x, b.z - a.z)), 1, 1);
+    }
+  }
+  for (const k in V.pool) for (let i = used[k]; i < V.pool[k].length; i++) V.pool[k][i].visible = false;
 }
 
 /** What a `sig` event draws. */
@@ -135,7 +238,7 @@ export function sigEvent(R, ev, S) {
       break;
     case 'leywalk':
       if (k === 'sink') { circ(ev.x, ev.z, 2.6, 0.3, { dur: 0.35 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x5a3ab0, from: 1.6, to: 0.2, dur: 0.4, opacity: 0.7 }); puff(ev.x, ev.z, 16, { speed: 3, up: 1, y: 0.2 }); }
-      else if (k === 'erupt') { circ(ev.x, ev.z, 0.5, ev.radius, { dur: 0.4 }); circ(ev.x, ev.z, 0.3, ev.radius * 0.7, { color: 0xffffff, dur: 0.3 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: 0.45, opacity: 0.45 }); puff(ev.x, ev.z, 40, { speed: 7, up: 12, y: 0.2 }); puff(ev.x, ev.z, 16, { color: 0xffffff, speed: 3, up: 14, y: 0.2 }); if (R.shake) R.shake(0.25); }
+      else if (k === 'erupt') { circ(ev.x, ev.z, 0.5, ev.radius, { dur: 0.4 }); circ(ev.x, ev.z, 0.3, ev.radius * 0.7, { color: 0xffffff, dur: 0.3 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: 0.45, opacity: 0.45 }); puff(ev.x, ev.z, 40, { speed: 7, up: 12, y: 0.2 }); puff(ev.x, ev.z, 16, { color: 0xffffff, speed: 3, up: 14, y: 0.2 }); R.shake = Math.max(R.shake || 0, 0.25); }
       break;
     case 'bounce':
       if (k === 'hop') { circ(ev.x, ev.z, 0.3, 1.8, { dur: 0.25 }); puff(ev.x, ev.z, 10, { speed: 6 }); }
@@ -147,6 +250,29 @@ export function sigEvent(R, ev, S) {
     case 'skyfall':
       if (k === 'mark') { circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.delay, opacity: 0.9 }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.1, color: c, from: ev.eye, to: ev.eye, dur: ev.delay, opacity: 0.55 }); circ(ev.tx, ev.tz, ev.radius * 1.8, ev.eye, { dur: ev.delay, color: 0xffffff, opacity: 0.9 }); puff(ev.x, ev.z, 6, { speed: 1, up: 14, gravity: 0, life: 0.5 }); }
       else if (k === 'land') { R.flash(rect, { x: ev.x, z: ev.z, y: 0.1, dir: 0, color: 0xfff6d0, sx: 0.25, sz: 0.25, dur: 0.2, opacity: 1 }); circ(ev.x, ev.z, ev.eye, ev.radius, { dur: 0.35 }); circ(ev.x, ev.z, 0.2, ev.eye * 1.6, { color: 0xffffff, dur: 0.25 }); puff(ev.x, ev.z, 30, { speed: 7, up: 6 }); for (let i = 0; i < 6; i++) puff(ev.x, ev.z, 2, { y: 1 + i * 1.4, speed: 0.4, up: 0, gravity: 0, life: 0.25, color: 0xfff6d0 }); }
+      break;
+    case 'brand':
+      if (k === 'mark') { circ(ev.tx, ev.tz, ev.radius * 0.3, ev.radius, { dur: 0.35 }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.1, color: 0x6fb8e8, from: ev.radius, to: ev.radius, dur: 0.4, opacity: 0.35 }); for (let i = 0; i < 3; i++) band(ev.tx - Math.cos((i * Math.PI) / 3) * ev.radius, ev.tz - Math.sin((i * Math.PI) / 3) * ev.radius, (i * Math.PI) / 3, ev.radius * 2, 0.12, { color: 0xffffff, dur: 0.35 }); puff(ev.tx, ev.tz, 16, { speed: 3, up: 2, y: 0.4, color: 0xffffff }); }
+      else if (k === 'burst') { circ(ev.x, ev.z, 0.3, ev.radius, { color: 0xffffff, dur: 0.3 }); circ(ev.x, ev.z, 0.2, ev.radius * 0.7, { dur: 0.4 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x8fd0ff, from: ev.radius * 0.5, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, 34, { speed: 8, up: 6, color: 0xe6f6ff }); puff(ev.x, ev.z, 12, { speed: 3, up: 10, color: 0xffffff }); for (let i = 0; i < 6; i++) band(ev.x, ev.z, (i * Math.PI) / 3, ev.radius, 0.1, { y: 0.14, color: 0xffffff, dur: 0.3 }); }
+      break;
+    case 'plough':
+      if (k === 'burst') {
+        const px = -Math.sin(ev.dir), pz = Math.cos(ev.dir);
+        band(ev.x - px * ev.width / 2, ev.z - pz * ev.width / 2, ev.dir + Math.PI / 2, ev.width, ev.depth * 2, { color: 0x8fd0ff, opacity: 0.5, dur: 0.45 });
+        band(ev.x - px * ev.width / 2, ev.z - pz * ev.width / 2, ev.dir + Math.PI / 2, ev.width, 0.3, { color: 0xffffff, dur: 0.3, y: 0.14 });
+        for (let i = 0; i <= 8; i++) { const o = (i / 8 - 0.5) * ev.width; puff(ev.x + px * o, ev.z + pz * o, 7, { speed: 6, up: 7, y: 0.6, color: i % 2 ? 0xffffff : 0xa9dcff }); }
+        R.shake = Math.max(R.shake || 0, 0.2);
+      }
+      break;
+    case 'hook':
+      if (k === 'catch') { band(ev.hx, ev.hz, Math.atan2(ev.z - ev.hz, ev.x - ev.hx), Math.hypot(ev.x - ev.hx, ev.z - ev.hz), 0.12, { y: 1.1, color: 0xf0e2b8, dur: 0.3, opacity: 1 }); circ(ev.x, ev.z, 0.3, 1.8, { color: 0xffffff, dur: 0.22 }); puff(ev.x, ev.z, 12, { speed: 6 }); if (ev.self) circ(ev.tx, ev.tz, 1.6, 0.4, { dur: 0.3 }); }
+      else if (k === 'land') { circ(ev.x, ev.z, 0.4, 1.6, { dur: 0.25 }); puff(ev.x, ev.z, 10, { y: 0.3, color: 0xc9b89a, speed: 4, up: 3 }); }
+      else if (k === 'miss') puff(ev.x, ev.z, 6, { y: 0.4, color: 0xc9b89a, speed: 2, up: 2 });
+      break;
+    case 'chain':
+      if (k === 'bind') { circ(ev.x, ev.z, 0.4, 2.2, { color: 0xffffff, dur: 0.25 }); circ(ev.x, ev.z, 6, 5.6, { dur: 0.4, opacity: 0.35 }); puff(ev.x, ev.z, 16, { speed: 6, color: 0xffe9b0 }); }
+      else if (k === 'drag') { circ(ev.x, ev.z, 0.4, 3, { color: 0xffffff, dur: 0.3 }); puff(ev.x, ev.z, 14, { speed: 5, up: 2, color: 0xc8ccd6 }); }
+      else if (k === 'miss') puff(ev.x, ev.z, 6, { y: 0.4, color: 0x9aa0ac, speed: 2, up: 2 });
       break;
     default:
       break;

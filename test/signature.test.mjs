@@ -21,7 +21,7 @@ function setup(spec, spots) {
 {
   let n = 0;
   for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok(SIG[B[k].sig] && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
-  ok(n === 12, 'twelve signature skills in the first wave', String(n));
+  ok(n === 16, 'sixteen signature skills so far, and every subclass has one', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
   ok(mid[0] === 5 && mid[1] === 2.5 && curveAt(c, 1)[0] === 10, 'a curve bows through its middle');
@@ -106,6 +106,45 @@ function setup(spec, spots) {
   ok(!p.sigWalk && took(foes[0]) > 0 && took(foes[1]) === 0, '...a second press breaks the ground where you stand');
   cast('b3', 0, 0); run(SIG.leywalk.dur + 0.3);
   ok(!p.sigWalk && !p.sigRe, '...or it breaks by itself when the walk runs out');
+}
+{ // Frostbinder, Rime Brand: marks; the next hit shatters it round the bearer and freezes
+  const { w, p, foes, run, cast, took } = setup('frostbinder', [[9, 0], [11, 0], [9, 9]]);
+  cast('b2', 9, 0); run(0.3); const first = took(foes[0]);
+  ok(first > 0 && foes[0].brandT > 5 && foes[0].slowT > 0 && took(foes[1]) > 0 && took(foes[2]) === 0 && foes[0].state !== 'stunned', 'Rime Brand: those in the circle are hit, slowed and branded (not yet frozen)');
+  w.hitEnemy(foes[0], 100, { source: 'q' }); const evs = run(0.3);
+  ok(took(foes[0]) > first * 2.5 && foes[0].state === 'stunned' && !(foes[0].brandT > 0) && evs.some((e) => e.type === 'sig' && e.sig === 'brand' && e.k === 'burst'), '...the next hit shatters the brand: a burst, and its bearer is frozen', `${Math.round(first)} then ${Math.round(took(foes[0]))}`);
+  ok(took(foes[1]) > first * 2.5 && foes[1].brandT > 0, "...the burst reaches the one beside it, whose own brand still waits (one burst does not set off the next)");
+  const mid = took(foes[1]); run(6.5); w.hitEnemy(foes[1], 100, { source: 'q' }); run(0.3);
+  ok(took(foes[1]) - mid < first, '...and a brand left for 6 seconds is gone');
+}
+{ // Frostbinder, Glacier: carries what is before it, shatters and freezes where it stops; a boss is not moved
+  const { foes, run, cast, took } = setup('frostbinder', [[4, 0], [5, 2.5], [5, 6], [6, -3]]);
+  foes[3].def = Object.assign({}, foes[3].def, { boss: true });
+  run(0.05); const x0 = foes[0].x, b0 = foes[3].x; cast('b3', 10, 0); run(0.5); /* (a step first: the arena's edge settles where they stand) */ const touch = took(foes[0]); const evs = run(1.2);
+  ok(touch > 0 && foes[0].x - x0 > 7 && foes[1].x - x0 > 7 && took(foes[2]) === 0, 'Glacier: the wall carries what stands before it (the one beside its edge is left)', `${(foes[0].x - x0).toFixed(1)} m`);
+  ok(took(foes[0]) > touch * 2 && foes[0].state === 'stunned' && evs.some((e) => e.type === 'sig' && e.sig === 'plough' && e.k === 'burst'), '...and shatters where it stops: hit again and frozen');
+  ok(Math.abs(foes[3].x - b0) < 0.01 && took(foes[3]) > 0 && foes[3].state !== 'stunned', '...a boss is struck and stands where it stood', `${(foes[3].x - b0).toFixed(2)} ${Math.round(took(foes[3]))} ${foes[3].state}`);
+}
+{ // Corsair, Boarding Hook: the first enemy on the line is hauled to your feet; a boss hauls you
+  const { p, foes, run, cast, took } = setup('corsair', [[10, 0], [13, 0]]);
+  cast('b1', 12, 0); const evs = run(1);
+  ok(took(foes[0]) > 0 && Math.hypot(foes[0].x - p.x, foes[0].z - p.z) < 2.2 && took(foes[1]) === 0 && evs.some((e) => e.type === 'sig' && e.k === 'catch' && !e.self), 'Boarding Hook: the first enemy caught is hit and hauled to your feet (the one behind is not touched)', Math.hypot(foes[0].x - p.x, foes[0].z - p.z).toFixed(1));
+  const B = setup('corsair', [[10, 0]]); B.foes[0].def = Object.assign({}, B.foes[0].def, { boss: true });
+  const x0 = B.p.x, bx = B.foes[0].x; B.cast('b1', 12, 0); const ev2 = B.run(1);
+  ok(B.p.x - x0 > 7 && Math.abs(B.foes[0].x - bx) < 0.01 && ev2.some((e) => e.type === 'sig' && e.k === 'catch' && e.self), '...a boss does not move: the rope pulls you to it', (B.p.x - x0).toFixed(1));
+  const M = setup('corsair', [[10, 6]]); M.cast('b1', 12, 0); const ev3 = M.run(1);
+  ok(ev3.some((e) => e.type === 'sig' && e.k === 'miss') && !M.w.projectiles.some((q) => q.kind === 'sig'), '...and a hook that catches nothing falls at the end of its rope');
+}
+{ // Corsair, Chain Shot: binds the one struck and those near it; what one takes the others share; a death drags the rest down
+  const { w, foes, run, cast, took } = setup('corsair', [[8, 0], [10, 3], [9, -4], [8, 14]]);
+  cast('b2', 12, 0); const evs = run(0.6);
+  ok(took(foes[0]) > took(foes[1]) && took(foes[1]) > 0 && took(foes[2]) > 0 && took(foes[3]) === 0 && foes[0].linkT > 4 && foes[1].linkG === foes[0].linkG && !(foes[3].linkT > 0) && evs.some((e) => e.type === 'sig' && e.k === 'bind' && e.ids.length === 3), 'Chain Shot: the one struck and those within 6 m are chained (the far one is not)');
+  const a = took(foes[0]), b = took(foes[1]), c = took(foes[2]); w.hitEnemy(foes[0], 1000, { source: 'q', canCrit: false }); run(0.1);
+  const da = took(foes[0]) - a, db = took(foes[1]) - b, dc = took(foes[2]) - c;
+  ok(da > 0 && Math.abs(db / da - SIG.chain.share) < 0.02 && Math.abs(dc / da - SIG.chain.share) < 0.02 && took(foes[3]) === 0, '...of what one takes, the others each take 35% (and it is not shared again)', `${Math.round(da)} -> ${Math.round(db)}, ${Math.round(dc)}`);
+  foes[1].hp = 5; w.hitEnemy(foes[1], 1000, { source: 'q', canCrit: false }); const ev2 = run(0.2);
+  ok(foes[1].dead && foes[0].state === 'stunned' && foes[2].state === 'stunned' && ev2.some((e) => e.type === 'sig' && e.k === 'drag'), '...and when one of them dies the rest are dragged down');
+  run(5.2); ok(!(foes[0].linkT > 0), '...the chain lasts 5 seconds');
 }
 console.log(`signature: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

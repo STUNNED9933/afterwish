@@ -9,7 +9,7 @@
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
 import { MIRACLES, INCARNATE } from '../sim/wishkeep.js';
-import { SIG, curveAt } from '../sim/signature.js'; // (1.36)
+import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
 
 /** Abilities that are aimed while held. */
 export const HELD_TYPES = new Set(['deadeye']);
@@ -283,6 +283,41 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       lane(hx, hz, dir, S.len, S.width, 0xa8f0e0);
       for (let i = 1; i <= 4; i++) arrow(hx + cos * S.len * i / 4.4, hz + sin * S.len * i / 4.4, dir, 0.8, 0.8, 0xa8f0e0);
       break;
+    case 'brand': {
+      ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xbfe8ff); disc(ax, az, S.radius, 0.12, 0xbfe8ff);
+      for (let i = 0; i < 3; i++) band(ax - Math.cos((i * Math.PI) / 3) * S.radius, az - Math.sin((i * Math.PI) / 3) * S.radius, (i * Math.PI) / 3, S.radius * 2, 0.06, 0.5, 0xffffff); // a snowflake: it leaves a brand
+      let near = null, best = 1e9;
+      for (const e of foes) { const d = Math.hypot(e.x - ax, e.z - az); if (d > S.radius + (e.radius || 0.6)) continue; ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); if (d < best) { best = d; near = e; } }
+      if (near) ring(near.x, near.z, S.burst, 0.4, 0xbfe8ff); // how far its brand would burst when struck
+      break;
+    }
+    case 'plough': {
+      const sx = hx + cos * S.start, sz = hz + sin * S.start, ex = sx + cos * range, ez = sz + sin * range, px = -sin, pz = cos;
+      lane(sx, sz, dir, range, S.width, 0xa9dcff);
+      band(sx - px * S.width / 2, sz - pz * S.width / 2, dir + Math.PI / 2, S.width, 0.35, 0.8, 0xffffff); // the wall where it rises
+      band(ex - cos, ez - sin, dir, 1 + S.endDepth, S.width + 1, 0.2, 0xdff3ff); // where it shatters
+      for (const o of [-S.width / 4, 0, S.width / 4]) for (let i = 1; i <= 2; i++) arrow(sx + cos * range * i / 2.6 + px * o, sz + sin * range * i / 2.6 + pz * o, dir, 0.8, 0.8, 0xa9dcff);
+      for (const e of foes) if (inLane(e.x, e.z, sx, sz, cos, sin, range, S.width, e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); // whom it would carry
+      break;
+    }
+    case 'hook':
+    case 'chain': {
+      lane(hx, hz, dir, range, S.radius * 2, def.sig === 'hook' ? 0xe8d9a8 : 0xc8ccd6);
+      let first = null, fd = 1e9;
+      for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, along = rx * cos + rz * sin, across = Math.abs(-rx * sin + rz * cos); if (along > 0 && along <= range && across <= S.radius + (e.radius || 0.6) && along < fd) { fd = along; first = e; } }
+      if (first) ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff);
+      if (def.sig === 'hook') {
+        const heavy = first && first.def && (first.def.boss || first.def.heavy || first.def.dummy), L = first ? fd : range;
+        // the arrows say which way the rope hauls: the enemy to you, or you to something too heavy
+        for (let i = 1; i <= 3; i++) arrow(hx + cos * L * i / 3.6, hz + sin * L * i / 3.6, heavy ? dir : dir + Math.PI, 0.7, first ? 0.95 : 0.45, 0xe8d9a8);
+        ring(heavy ? first.x - cos * ((first.radius || 0.6) + 1.2) : hx + cos * 1.6, heavy ? first.z - sin * ((first.radius || 0.6) + 1.2) : hz + sin * 1.6, 0.7, first ? 0.95 : 0.4, 0xe8d9a8); // where the hauled one ends up
+      } else if (first) {
+        ring(first.x, first.z, S.reach, 0.35, 0xc8ccd6);
+        const near = foes.filter((e) => e !== first && Math.hypot(e.x - first.x, e.z - first.z) <= S.reach + (e.radius || 0.6)).sort((a, b) => Math.hypot(a.x - first.x, a.z - first.z) - Math.hypot(b.x - first.x, b.z - first.z) || a.id - b.id).slice(0, S.n);
+        for (const e of near) { ring(e.x, e.z, (e.radius || 0.6) + 0.35, 0.95, 0xffe9b0); band(first.x, first.z, Math.atan2(e.z - first.z, e.x - first.x), Math.hypot(e.x - first.x, e.z - first.z), 0.08, 0.8, 0xffe9b0); } // whom it would chain to it
+      } else arrow(hx + cos * (range - 0.8), hz + sin * (range - 0.8), dir, 0.8, 0.7, 0xc8ccd6);
+      break;
+    }
     case 'skyfall':
       ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xffe27a); disc(ax, az, S.radius, 0.1, 0xffe27a); ring(ax, az, S.eye, 1, 0xffffff); disc(ax, az, S.eye, 0.3, 0xffe27a);
       break;

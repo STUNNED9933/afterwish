@@ -200,8 +200,8 @@ and "make sure the mastery skills are separate from the normal skills".
 - *Honest notes.* The passives add power for every subclass alike (6% to 14% more damage by level 72, and crit damage, haste or
   attack speed besides), and the enemies have not been re-fitted to it yet: the "subclass against no subclass"
   bound in the tests went from 4x to 4.5x for that reason (the Samurai reads 4.3x). The passives are plain numbers:
-  ones with their own mechanics belong to the skill book's later pages. Their five painted icons are requested (25
-  credits); until they are in, they show the engine's line glyphs.
+  ones with their own mechanics belong to the skill book's later pages. Their five icons are painted (run 48109288343, 25
+  Tripo credits): one picture for each kind, shared by every subclass.
 
 ### The skill book, first pages: three more skills for every subclass (1.34)
 

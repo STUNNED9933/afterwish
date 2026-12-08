@@ -1,0 +1,46 @@
+{
+ "model": "seedream_v5",
+ "started": "2026-12-08T16:42:53.220Z",
+ "jobs": [
+  {
+   "id": "ic_passive_might",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "626358e3-919d-4ae3-a93f-93b27a6b4576",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_passive_heart",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "90082b9a-4353-4c0c-ae10-27f90f1b62e3",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_passive_keen",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "c86fcd12-2213-43c6-8739-f1da78a2437a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_passive_swift",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "2b81a880-5ecc-41df-810f-32f74ee48d1a",
+   "credits": 5,
+   "ok": true
+  },
+  {
+   "id": "ic_passive_flurry",
+   "path": "/generation/text-to-image",
+   "size": "2048x2048",
+   "task": "47707a29-dccd-4b33-a719-0188f5472e49",
+   "credits": 5,
+   "ok": true
+  }
+ ]
+}

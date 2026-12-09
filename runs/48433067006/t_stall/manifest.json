@@ -1,0 +1,12 @@
+{
+  "id": "t_stall",
+  "prompt": "a small market herb stall: a wooden table with a striped green and cream cloth awning on four posts, bunches of dried herbs hanging from the awning, baskets and jars of herbs and flowers on the table. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T23:43:14.157Z",
+  "creditsBefore": 5,
+  "steps": {},
+  "error": "Command failed: tripo generate text-to-model a small market herb stall: a wooden table with a striped green and cream cloth awning on four posts, bunches of dried herbs hanging from the awning, baskets and jars of herbs and flowers on the table. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters --model tripo-v3.1 -p face_limit=3500 -p smart_low_poly=true -o out/models/t_stall/1-model --json --yes --no-open",
+  "creditsAfter": 5,
+  "creditsUsed": 0,
+  "finished": "2026-12-09T23:43:15.799Z",
+  "files": []
+}

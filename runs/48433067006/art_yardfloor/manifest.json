@@ -1,0 +1,23 @@
+{
+  "id": "art_yardfloor",
+  "prompt": "seen exactly from straight above, the packed earth floor of a training yard: firm sandy dirt scuffed with footprints and drag marks, a few flat worn flagstones set into it, a scatter of straw and small pebbles, tufts of grass only at the very edges, hand-painted in thick oil paint with visible brushwork, even soft daylight, the floor fills the whole square picture edge to edge, seamless, nothing standing on it, no text, no border, no watermark, no people",
+  "creditsBefore": 5,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 4,
+        "error": "Insufficient credits (Insufficient balance)",
+        "exit_code": 4,
+        "api_code": 2010,
+        "request_id": "83ab5221-80e2-46fa-b293-9c92365c44f6",
+        "http_status": 403,
+        "suggestion": "stop: do not retry or resubmit, every attempt fails until credits are added; ask the user to top up at https://developers.tripo3d.ai/billing (or run \"tripo topup\"), then rerun once they confirm"
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 5,
+  "creditsUsed": 0,
+  "files": []
+}

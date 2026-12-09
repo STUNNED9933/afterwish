@@ -1,0 +1,12 @@
+{
+  "id": "t_dummy",
+  "prompt": "a medieval training dummy for sword practice: a stout wooden post set in a round wooden base, a body of tightly bound straw sacking with rope bindings, a burlap sack head, a crossbar of wood for arms, a painted target on its chest, worn and nicked by many blades. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T23:43:12.051Z",
+  "creditsBefore": 5,
+  "steps": {},
+  "error": "Command failed: tripo generate text-to-model a medieval training dummy for sword practice: a stout wooden post set in a round wooden base, a body of tightly bound straw sacking with rope bindings, a burlap sack head, a crossbar of wood for arms, a painted target on its chest, worn and nicked by many blades. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters --model tripo-v3.1 -p face_limit=3000 -p smart_low_poly=true -o out/models/t_dummy/1-model --json --yes --no-open",
+  "creditsAfter": 5,
+  "creditsUsed": 0,
+  "finished": "2026-12-09T23:43:14.157Z",
+  "files": []
+}

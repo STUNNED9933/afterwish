@@ -1,0 +1,29 @@
+{
+  "id": "art_keepplaza",
+  "prompt": "seen exactly from straight above, a round courtyard floor of warm pale flagstones laid in concentric rings around a small empty round centre, a ring of crimson stone inlay near the outer edge, a faint eight-pointed star of gold inlay worn into the stones, moss in the cracks, hand-painted in thick oil paint with visible brushwork, even soft daylight, no shadows of objects, the floor fills the whole square picture edge to edge, nothing standing on it, no text, no border, no watermark, no people",
+  "creditsBefore": 15,
+  "steps": {
+    "image": {
+      "task": "7a809b0f-2ec0-44ba-bc38-d4fa1c9975f4",
+      "result": {
+        "task_id": "7a809b0f-2ec0-44ba-bc38-d4fa1c9975f4",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/art_keepplaza/image/tripo-out/seen-exactly-from-straight-above-7a809b0f",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/art_keepplaza/image/tripo-out/seen-exactly-from-straight-above-7a809b0f/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 5,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/seen-exactly-from-straight-above-7a809b0f/generated_image.png",
+    "image/tripo-out/seen-exactly-from-straight-above-7a809b0f/preview.png",
+    "image/tripo-out/seen-exactly-from-straight-above-7a809b0f/task.json"
+  ]
+}

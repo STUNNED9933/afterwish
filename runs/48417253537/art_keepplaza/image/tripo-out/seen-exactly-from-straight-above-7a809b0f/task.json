@@ -1,0 +1,20 @@
+{
+  "task_id": "7a809b0f-2ec0-44ba-bc38-d4fa1c9975f4",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "seen exactly from straight above, a round courtyard floor of warm pale flagstones laid in concentric rings around a small empty round centre, a ring of crimson stone inlay near the outer edge, a faint eight-pointed star of gold inlay worn into the stones, moss in the cracks, hand-painted in thick oil paint with visible brushwork, even soft daylight, no shadows of objects, the floor fills the whole square picture edge to edge, nothing standing on it, no text, no border, no watermark, no people",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-09T22:10:57.667822Z",
+  "completed_at": "2026-12-09T22:11:34.091827Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The first fights on a new map, all 38 fish painted, a stun breaks a cast (1.70.1)
+
+- **"when i enter a new map, the early fights are laggy"** (Ko Ko, 10 December 2026, 03:09). Two things a fight needs
+  were being compiled in the fight. Since 1.68 a drop is a model with its own picture, and the first drop of each
+  slot on a map was loaded, uploaded and compiled the moment it fell. And each kind of effect was compiled the first
+  time it was drawn, which since 1.69 and 1.70 is many more kinds (the soft discs, each kit's chain flourish, the new
+  W skills). Both are made ready behind the loading screen now (`renderer.fightWarm`): every drop's model is loaded
+  and warmed against the map's lights, a drop's model is warmed before it is shown, and once a session one of every
+  effect is set off outside the map so its program is compiled with the scene's. I cannot measure a real graphics
+  card here (my test browser draws in software), so this is the cause I can see in the code, not a measured fix.
+- **All 38 fish are oil paintings** now (the twelve map fish, and the Cometail again).
+- **A stun breaks a cast** (a hero held by an enemy): the cast ends, nothing goes off, and the skill is not spent.
+- **Lakes in lands with no water of their own** are dressed as that land would dress them: palms and dry reeds round
+  an oasis in the Dunes, black rock round a hot spring in the Maw, wind-worn stone on the Cliffs; and the oasis and the
+  ash water are deeper in colour.
+
 ### Cast time, a W skill for every subclass, fishing that fights back, painted fish, more models (1.70)
 
 Ko Ko (10 December 2026, 02:00 to 02:03), each line below answering one of his.

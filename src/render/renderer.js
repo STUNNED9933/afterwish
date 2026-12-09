@@ -7,7 +7,7 @@ import { loadKit } from './naturekit.js'; // (1.64)
 import { WYRM_BY_ID, WYRM } from '../sim/wyrms.js'; // (1.61)
 import { poolsOf, pullPos } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water
 // (1.70) a lake's colour in a land with no water of its own (the Wishkeep's came out black): by the water it holds
-const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#5a7a88', '#2a2a30'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#3fb0a8', '#14504c'], star: ['#3a3a98', '#3a6aff'] };
+const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#2f5560', '#0a1418'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#1f8f8a', '#06302e'], star: ['#3a3a98', '#3a6aff'] };
 import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
@@ -1708,6 +1708,44 @@ export class Renderer {
       this.sun.intensity = 2.6;
       this.heroLight.intensity = 0;
     }
+  }
+
+  /**
+   * (1.70.1) Ko Ko: "when i enter a new map, the early fights are laggy". What a fight needs and the land does not
+   * was compiled in the fight: the first drop of each slot (a model and its picture since 1.68), and, once a session,
+   * each kind of effect the first time it was drawn. Both are made ready here, behind the loading screen: every
+   * drop's model is loaded and warmed against this map's lights, and (once) one of every effect is set off far
+   * outside the map, so warmScene compiles its program with the rest.
+   */
+  fightWarm(world) {
+    try {
+      const cls = world && world.cls, done = (this.dropWarm = this.dropWarm || new Map());
+      const key = (n) => `${n}|${this.look}`;
+      const hold = (obj, mats) => { for (const m of mats) if (m.emissive) { m.emissive.set(0xffffff); m.emissiveIntensity = 0.22; if (m.map && !m.emissiveMap) m.emissiveMap = m.map; } if (this.warm) this.warm(obj); return obj; };
+      for (const n of ['item_helm', 'item_chest', 'item_boots', 'item_ring', ...(cls === 'archer' ? ['item_bow'] : [])]) {
+        if (done.has(key(n))) continue;
+        done.set(key(n), true);
+        loadProp(n).then((P) => { if (P) { const m = new THREE.Mesh(P.geometry, P.material.clone()); done.set(key(n), hold(m, [m.material])); } }).catch(() => {});
+      }
+      if (cls && cls !== 'archer') for (const look of [null, 'fine', 'ancient', 'immortal']) {
+        const n = `w|${cls}|${look}`;
+        if (done.has(key(n))) continue;
+        done.set(key(n), true);
+        loadWeapon(cls, 1, look).then((g) => { if (g) done.set(key(n), hold(g, g.userData.mats || [])); }).catch(() => {});
+      }
+      if (!this.fxWarmed && this.vfx && this.quality !== 'lowest') {
+        this.fxWarmed = true;
+        const V = this.vfx, x = 3000, z = 3000, c = 0xffffff;
+        const each = [
+          () => V.ring({ x, z, r0: 1, r1: 2, color: c, dur: 1.5 }), () => V.disc({ x, z, r0: 1, r1: 2, color: c, dur: 1.5 }),
+          ...['rune', 'sun', 'sigil', 'crack', 'frost', 'scorch', 'ink'].map((kind) => () => V.decal({ x, z, kind, size: 2, color: c, dur: 1.5 })),
+          () => V.slash({ x0: x, z0: z, x1: x + 2, z1: z, color: c, color2: c, dur: 1.5 }), () => V.impact({ x, z, radius: 2, color: c, color2: c, kind: 'crack', dust: true }), () => V.impact({ x, z, radius: 2, color: c, color2: c, kind: 'scorch', dust: false }),
+          () => V.cyclone({ x, z, radius: 2, dur: 1.5, color: c }), () => V.dome({ x, z, radius: 2, dur: 1.5, color: c }), () => V.iceSpikes({ x, z, radius: 2, n: 3, dur: 1.5 }), () => V.inkPool({ x, z, dur: 1.5, radius: 1 }),
+          () => V.arc({ x, z, range: 2, angle: 1, color: c, color2: c, dur: 1.5 }), () => V.fireLine({ pts: [[x, z], [x + 2, z]], life: 1.5, width: 0.6 }), () => V.dragon({ x, z, tx: x + 4, tz: z, color: c, color2: c, speed: 4, scale: 0.3, len: 6 }),
+        ];
+        for (const fn of each) { try { fn(); } catch { /* one that will not warm is drawn as before */ } }
+      }
+    } catch { /* warming is never worth a failure */ }
   }
 
   /**
@@ -5906,7 +5944,9 @@ export class Renderer {
       if (!v.group.parent) return; // picked up before it loaded
       for (const m of mats) { if (m.emissive) { m.emissive.copy(color); m.emissiveIntensity = 0.22; if (m.map && !m.emissiveMap) m.emissiveMap = m.map; } }
       const hold = new THREE.Group(); hold.add(obj); hold.position.y = y;
-      v.model = hold; v.modelY = y; v.gem.visible = false; v.group.add(hold);
+      // (1.70.1) compiled and its picture sent to the card before it is shown: the first drop of each kind on a map hitched the fight
+      const show = () => { if (!v.group.parent) return; v.model = hold; v.modelY = y; v.gem.visible = false; v.group.add(hold); };
+      if (this.warm) this.warm(hold).then(show, show); else show();
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.scale.setScalar(1.5); halo.material.opacity = 0.32; hold.add(halo);
     };

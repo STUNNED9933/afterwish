@@ -27,6 +27,12 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   pOff.cd[k] = 0; pOff.castLock = 0; wOff.command({ type: 'cast', slot: k, x: pOff.x + 3, z: pOff.z }); const e2 = run(wOff, 0.05);
   ok(!pOff.casting && e2.some((x) => x.type === 'cast' && x.slot === k), 'a world made without cast times casts at once (the tests that time skills to the step)');
 }
+{ // (1.70.1) a stun breaks a cast, and the skill is not spent
+  const w = make('warrior', 'samurai'), p = w.player, k = Object.keys(w.kit).find((s) => w.castTimeOf(s) > 0);
+  p.cd[k] = 0; p.castLock = 0; w.command({ type: 'cast', slot: k, x: p.x + 3, z: p.z }); run(w, 0.05);
+  const was = !!p.casting; p.heldT = 0.5; const e = run(w, 0.05);
+  ok(was && !p.casting && !(p.cd[k] > 0) && e.some((x) => x.type === 'castBroken') && !e.some((x) => x.type === 'cast' && x.slot === k), 'held (stunned) while casting: the cast breaks, nothing goes off, no cooldown');
+}
 { // what is used often is cast fast
   const w = make('mage', 'pyromancer', true, 100), p = w.player, k = Object.keys(w.kit).find((s) => w.castTimeOf(s) > 0);
   const t0 = w.castTimeOf(k); const real = w.abilityCooldown; w.abilityCooldown = () => 1.0;

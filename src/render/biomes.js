@@ -378,7 +378,15 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
   const pools = [];
   // (1.69) fishing pools (sim/fishing.js) are the land's own water: painted into the ground, dug into the hills, waded
   // in and dressed at the shore like any other pool here. A land with no water of its own gets plain water for them.
-  const PB = B.pools || (fishing.length ? { kind: 'water', count: 0, size: [4, 6], edge: [S('reeds', {}, 3), S('lilypads', {}, 2)] } : null);
+  // (1.70.1) and its shore is dressed as that land would dress it: palms and dry reeds round an oasis, black rock round a
+  // hot spring, wind-worn stone on the Cliffs (a ring of green reeds in the Dunes looked like nothing that grows there)
+  const SHORE = {
+    desert: [S('palm', {}, 2), S('reeds', { color: ['#6a6a34', '#c8b870'] }, 3), S('boulder', { stone: '#a87850', top: '#e0c088', topAmt: 0.7 }, 1)],
+    volcano: [S('lavaRock', {}, 3), S('boulder', { stone: '#2a1e1c', top: '#4a3430', topAmt: 0.4 }, 2)],
+    ash: [S('boulder', { stone: '#4a4440', top: '#9a948e', topAmt: 0.5 }, 2), S('reeds', { color: ['#3a302a', '#8a7a60'] }, 3)],
+    storm: [S('windRock', {}, 1), S('boulder', { stone: '#4e5664', top: '#7a8494', topAmt: 0.5 }, 2), S('reeds', { color: ['#3a4448', '#7a8a88'] }, 2)],
+  };
+  const PB = B.pools || (fishing.length ? { kind: 'water', count: 0, size: [4, 6], edge: SHORE[look] || [S('reeds', {}, 3), S('lilypads', {}, 2)] } : null);
   if (PB) {
     for (const q of fishing) pools.push({ x: q.x, z: q.z, r: q.r * 1.3, turn: 0.7, wob: [2.1, 3.3], fish: true });
     const spots = scatterSpots(map, PB.count * 40 + 1, map.id.length * 337 + 1, { minGap: 2.5 });

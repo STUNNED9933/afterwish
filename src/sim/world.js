@@ -4547,6 +4547,7 @@ export class World {
     if (!p.dead && this.oathLeech(p) && p.hp > p.stats.maxHp * OATH.hpCap) p.hp = p.stats.maxHp * OATH.hpCap;
     if (p.heldT > 0) {
       // (1.11) held in Maelis's stopped moment: still, until it restarts (then parry!)
+      if (p.casting) this.castTick(p, dt); // (1.70.1) held while casting: the cast breaks
       p.heldT -= dt;
       p.moveTarget = null;
       p.atkWind = 0;

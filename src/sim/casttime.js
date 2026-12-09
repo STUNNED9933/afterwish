@@ -11,7 +11,8 @@
 // mid skill takes about a quarter of a second, and a great blow on a long cooldown about half. Never cast-timed:
 // anything that moves the hero (a dash, a blink, a leap), a toggle, a transformation, a second press on a skill that
 // is already out, a skill that already has a wind-up of its own (the heavy ones), and a spin.
-// While it is cast the hero stands and faces where it is aimed; when it is done the skill goes off there. A skill
+// While it is cast the hero stands and faces where it is aimed; when it is done the skill goes off there. A stun
+// breaks the cast, and the skill is not spent. A skill
 // with a cast time deals more for it (CAST.pay for each second), so a kit's damage over a fight stays where it was.
 // A world has cast times only when it is made with `castTimes: true` (the game and its server do; the tests, which
 // time single skills to the step, do not unless they ask).
@@ -52,7 +53,7 @@ export const castMethods = {
     const p = this.player;
     if (!this.castTimes || this.castNow || this.recasting) return false;
     if (p.casting) return true; // one at a time
-    if (p.dead || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.castLock > 0.05 || p.dash || p.leap) return false;
+    if (p.dead || p.heldT > 0 || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.castLock > 0.05 || p.dash || p.leap) return false;
     const t = this.castTimeOf(slot);
     if (!(t > 0)) return false;
     const a = dAtan2(z - p.z, x - p.x);
@@ -62,11 +63,11 @@ export const castMethods = {
     this.emit('castStart', { slot, secs: t, x: p.x, z: p.z, tx: x, tz: z, name: this.kit[slot].name });
     return true;
   },
-  /** Each step: the cast runs down; done, the skill goes off where it was aimed. */
+  /** Each step: the cast runs down; done, the skill goes off where it was aimed. Being held (a hero's stun) or a death breaks it (no cooldown: it was never cast). */
   castTick(p, dt) {
     const C = p.casting;
     if (!C) return;
-    if (p.dead) { p.casting = null; p.castLock = 0; return; }
+    if (p.dead || p.heldT > 0) { p.casting = null; p.castLock = 0; if (!p.dead) this.emit('castBroken', { slot: C.slot, name: this.kit[C.slot] ? this.kit[C.slot].name : '' }); return; } // (1.70.1) a stun breaks a cast: the skill is not spent
     if ((C.t -= dt) > 0) { p.castLock = Math.max(p.castLock, C.t); return; }
     p.casting = null; p.castLock = 0;
     this.castNow = true;

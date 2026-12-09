@@ -149,6 +149,7 @@ function start(hot = {}) {
       if (!sceneJob && renderer.warmScene) sceneJob = renderer.warmScene();
       if (r >= 1 && warm && sceneJob && !sceneJob.pending && !warmedAll) {
         warmedAll = true;
+        if (renderer.fightWarm) renderer.fightWarm(world); // (1.70.1) what the first fights need: drops' models, and one of every effect
         sceneJob = renderer.warmScene(); // everything is in the scene now: whatever is new compiles too
       }
       const shaders = !sceneJob || !sceneJob.pending;
@@ -7276,6 +7277,10 @@ function start(hot = {}) {
         break;
       case 'runDraw': // (1.58) Running Draw: a charge loaded by running
         hud.float(renderer, ev.x, 2.7, ev.z, '\u27A4'.repeat(ev.n), 'chain');
+        break;
+      case 'castBroken': // (1.70.1) stunned out of a cast
+        hud.feedText(`${ev.name || 'Your cast'} was interrupted.`);
+        sfx.denied();
         break;
       case 'afterimage': // (1.67) the Samurai's still image
         renderer.afterimageFx(ev, world, (ev.pid || 0) === myPid());

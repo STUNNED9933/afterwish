@@ -1,0 +1,29 @@
+{
+  "id": "fish_shardfin",
+  "prompt": "a pale cyan fish with fins like shards of clear glass, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 395,
+  "steps": {
+    "image": {
+      "task": "baa44724-a0e0-4df3-a1b7-a85abc470587",
+      "result": {
+        "task_id": "baa44724-a0e0-4df3-a1b7-a85abc470587",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_shardfin/image/tripo-out/a-pale-cyan-fish-with-fins-like-baa44724",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_shardfin/image/tripo-out/a-pale-cyan-fish-with-fins-like-baa44724/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 385,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-pale-cyan-fish-with-fins-like-baa44724/generated_image.png",
+    "image/tripo-out/a-pale-cyan-fish-with-fins-like-baa44724/preview.png",
+    "image/tripo-out/a-pale-cyan-fish-with-fins-like-baa44724/task.json"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "fish_magmagill",
+  "prompt": "a black fish with glowing orange lava cracks and ember-bright gills, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 435,
+  "steps": {
+    "image": {
+      "task": "003118e0-9af1-4c5a-9f98-5e13804e466c",
+      "result": {
+        "task_id": "003118e0-9af1-4c5a-9f98-5e13804e466c",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_magmagill/image/tripo-out/a-black-fish-with-glowing-orange-003118e0",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_magmagill/image/tripo-out/a-black-fish-with-glowing-orange-003118e0/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 415,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/a-black-fish-with-glowing-orange-003118e0/generated_image.png",
+    "image/tripo-out/a-black-fish-with-glowing-orange-003118e0/preview.png",
+    "image/tripo-out/a-black-fish-with-glowing-orange-003118e0/task.json"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "fish_spitgudgeon",
+  "prompt": "a small olive gudgeon with big eyes and puffed cheeks, spitting a jet of water, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 595,
+  "steps": {
+    "image": {
+      "task": "31103311-64fa-4363-829e-bd1a2ecdfd49",
+      "result": {
+        "task_id": "31103311-64fa-4363-829e-bd1a2ecdfd49",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_spitgudgeon/image/tripo-out/a-small-olive-gudgeon-with-big-e-31103311",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_spitgudgeon/image/tripo-out/a-small-olive-gudgeon-with-big-e-31103311/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 545,
+  "creditsUsed": 50,
+  "files": [
+    "image/tripo-out/a-small-olive-gudgeon-with-big-e-31103311/generated_image.png",
+    "image/tripo-out/a-small-olive-gudgeon-with-big-e-31103311/preview.png",
+    "image/tripo-out/a-small-olive-gudgeon-with-big-e-31103311/task.json"
+  ]
+}

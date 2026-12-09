@@ -1,0 +1,29 @@
+{
+  "id": "fish_capguppy",
+  "prompt": "a tiny violet guppy with a small glowing pink mushroom growing on its head, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 465,
+  "steps": {
+    "image": {
+      "task": "2a11487d-d55b-4701-941c-62baa33dd180",
+      "result": {
+        "task_id": "2a11487d-d55b-4701-941c-62baa33dd180",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_capguppy/image/tripo-out/a-tiny-violet-guppy-with-a-small-2a11487d",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_capguppy/image/tripo-out/a-tiny-violet-guppy-with-a-small-2a11487d/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 445,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/a-tiny-violet-guppy-with-a-small-2a11487d/generated_image.png",
+    "image/tripo-out/a-tiny-violet-guppy-with-a-small-2a11487d/preview.png",
+    "image/tripo-out/a-tiny-violet-guppy-with-a-small-2a11487d/task.json"
+  ]
+}

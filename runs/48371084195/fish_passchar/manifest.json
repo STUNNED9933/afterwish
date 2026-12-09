@@ -1,0 +1,23 @@
+{
+  "id": "fish_passchar",
+  "prompt": "an arctic char, slate blue back with white spots and a rose-pink belly, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 505,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 9,
+        "error": "Generation concurrency limit hit (task families share a pool) (You have exceeded the limit of generation)",
+        "exit_code": 9,
+        "api_code": 2000,
+        "request_id": "53d435df-bc31-4b66-91db-96bbaaa7a307",
+        "http_status": 429,
+        "suggestion": "Try again later. You can also check `Retry-After` header."
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 485,
+  "creditsUsed": 20,
+  "files": []
+}

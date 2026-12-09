@@ -1,0 +1,29 @@
+{
+  "id": "fish_dapplefin",
+  "prompt": "a river trout dappled with pale spots like sunlight under leaves, olive green, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 615,
+  "steps": {
+    "image": {
+      "task": "04637462-f49b-4ecf-91de-efc713c60b51",
+      "result": {
+        "task_id": "04637462-f49b-4ecf-91de-efc713c60b51",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_dapplefin/image/tripo-out/a-river-trout-dappled-with-pale-04637462",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_dapplefin/image/tripo-out/a-river-trout-dappled-with-pale-04637462/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 595,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/a-river-trout-dappled-with-pale-04637462/generated_image.png",
+    "image/tripo-out/a-river-trout-dappled-with-pale-04637462/preview.png",
+    "image/tripo-out/a-river-trout-dappled-with-pale-04637462/task.json"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "fish_haloray",
+  "prompt": "a deep-blue ray with a ring of soft golden light floating just ahead of it, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 415,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 9,
+        "error": "Generation concurrency limit hit (task families share a pool) (You have exceeded the limit of generation)",
+        "exit_code": 9,
+        "api_code": 2000,
+        "request_id": "d48bcf8f-3176-4675-aa49-e5132c2a05b5",
+        "http_status": 429,
+        "suggestion": "Try again later. You can also check `Retry-After` header."
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 395,
+  "creditsUsed": 20,
+  "files": []
+}

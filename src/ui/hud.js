@@ -491,7 +491,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   html += detail ? fullDesc(a.desc + chainNote) : `<div>${shortDesc(a)}</div>`;
   { const RX = REACTIONS[world.player.spec], rx = RX && RX.by[slot];
     if (rx) html += `<div class="tt-chain${rx.big ? ' big' : ''}"><b>Chain reaction · ${rx.name}</b>On ${RX.when}: ${rx.text}</div>`;
-    else if (RX && RX.primerSlot === slot) html += `<div class="tt-chain"><b>Sets up chain reactions</b>Your other skills each set off their own on ${RX.when}: ${Object.entries(RX.by).filter(([k]) => world.kit[k]).map(([k, r]) => `${world.kit[k].name} → <i>${r.name}</i>`).join(' · ')}.</div>`; }
+    else if (RX && (RX.primerSlot === slot || (RX.mark && RX.mark.slots && RX.mark.slots.includes(slot)))) html += `<div class="tt-chain"><b>Sets up chain reactions</b>Your other skills each set off their own on ${RX.when}: ${Object.entries(RX.by).filter(([k]) => world.kit[k]).map(([k, r]) => `${world.kit[k].name} → <i>${r.name}</i>`).join(' · ')}.</div>`; }
   // (1.14.2) after a form, R rests a while (haste shortens it, to 8 s at the least): say so, or the cooldown looks broken
   if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
   if (detail) {

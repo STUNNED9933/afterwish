@@ -67,6 +67,41 @@ export const RULES = {
   samurai: { window: 4, share: 0.35 }, // (at 0.5 he rose from 4.49M to 6.07M on the bench: past everyone but the two outliers)
   bulwark: { reach: 7, icd: 3, taunt: 4 },
 };
+/**
+ * (1.62) The other twenty-four passives: each a rule of its own in place of "+6% damage" or "+10 haste". Ko Ko,
+ * 9 December 2026: "every non-ultimate skill (active or passive) should feel equally valuable but unique at the same
+ * time. No fluff skills just to occupy a active or passive skill slot." Each one leans on its own kit's primer, mark
+ * or signature state (docs/design/skills-7-atlas-picks.md), and each was set on the bench so that nobody was lowered.
+ * A subclass's mods carry `pr[name]` for each of these it has learned (sim/skillbook.js RULE_PASSIVES).
+ */
+export const PR = {
+  redMist: { per: 8, max: 0.11 }, // Berserker: 1% for every `per`% of health missing
+  noMercy: { amp: 0.1 }, // Berserker: a Gashed enemy takes more; one that dies gives Lunge back
+  resolve: { per: 0.015, max: 6, lasts: 6 }, // Bulwark: skills on a taunted enemy stack Resolve (harder hits, lighter blows)
+  bastion: { keep: 0.5, cap: 0.3, most: 0.6, crit: 0.15 }, // Bulwark: what armour turns aside is stored for the next skill
+  stillness: { wounds: 5, crit: 0.3 }, // Samurai: crits on five Open Wounds
+  oneCut: { per: 0.02, max: 5 }, // Samurai: harder for each skill still coming back
+  tailwind: { back: 1, most: 3 }, // Windrunner: Headwind gives time back for each enemy it blows through
+  galeHeart: { every: 5, more: 1.6 }, // Windrunner: every sixth arrow is a gale arrow and leaves its target Windswept
+  keenEdge: { alone: 5, base: 0.15, crit: 0.2 }, // Assassin: crits, and more on an enemy with nobody near it
+  coup: { below: 0.4, amp: 0.2, back: 3 }, // Assassin: the wounded take more; a kill gives his three signature skills time back
+  twinShadows: { reach: 4, amp: 0.08 }, // Shadowdancer: an enemy near her shadow (a talent, Shadowweave, already pays for a shadow standing)
+  moonlit: { crit: 0.3 }, // Shadowdancer: crits on a Bladed enemy
+  barrels: { amp: 0.08 }, // Corsair: while the dice's luck is on him
+  nerve: { per: 0.06, max: 5 }, // Corsair: each crit in a row is worth more
+  kindling: { per: 0.012, max: 6 }, // Pyromancer: harder for each burn on it
+  phoenix: { per: 0.03, max: 3, lasts: 6 }, // Pyromancer: each chain reaction stokes her
+  coldFocus: { frost: 2, icd: 2, more: 0.8 }, // Frostbinder: a sure, heavier crit on the cold, every few seconds
+  winter: { every: 2, reach: 5, amp: 0.17 }, // Frostbinder: the cold round her lays Hoarfrost; the frosted take more
+  clearSight: { per: 0.01, max: 0.1 }, // Ley Mage: the mark gives more the longer it has stood
+  leyHeart: { amp: 0.1 }, // Ley Mage: an enemy in her circle takes more
+  huntersEye: { crit: 0.65 }, // Sharpshooter: crits on the one her wyrm circles
+  dragonBlood: { per: 0.06, max: 4, lasts: 5 }, // Sharpshooter: each bite of the wyrm warms her
+  deepRoots: { reach: 9, amp: 0.1 }, // Grovekeeper: near one of her spirits
+  oldGrowth: { every: 4, per: 0.03, max: 6, rest: 5 }, // Grovekeeper: grows with the length of the fight
+};
+/** (1.62) The Ley Mark, laid or renewed on an enemy (and when it began, for Clear Sight). */
+const leyMarkOn = (w, o, pid) => { if (!(o.leyMarkT > w.time && o.leyMarkPid === pid)) o.leySince = w.time; o.leyMarkT = w.time + LEY_MARK.lasts; o.leyMarkPid = pid; };
 /** (1.57) The Berserker's Bloodlust: what a kill gives, and how far its blood leaps. */
 export const LUST = { as: 0.08, max: 5, lasts: 6, leap: 0.3, reach: 7 };
 
@@ -82,6 +117,8 @@ export const LUST = { as: 0.08, max: 5, lasts: 6, leap: 0.3, reach: 7 };
  * A kit that is already strong on one target spares the enemy that set the reaction off: its reactions spread the
  * fight and add its marks, and leave its damage on a lone boss as it was. The Sharpshooter, the weakest, does not.
  */
+/** (1.62) An enemy bearing this kit's mark (laid by `mark.slot` or any of `mark.slots`). */
+const marked = (spec) => (w, e, pid) => (e.cmT > w.time && e.cmPid === pid && e.cmSpec === spec ? e : null);
 const hound = (w, e, pid) => { for (const pr of w.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.sig === 'hound' && pr.pid === pid && pr.targetId === e.id && dist(pr.x, pr.z, e.x, e.z) <= e.radius + 2.5) return pr; return null; }; // the one it circles, once it is there
 export const REACTIONS = {
   sharpshooter: {
@@ -135,6 +172,88 @@ export const REACTIONS = {
       r: { name: 'Overgrowth', share: 0.8, radius: 6, stun: 0.5, big: true, text: 'the roots take the whole grove: everything within 6 m takes 80% of the hit and is held for half a second. The biggest of them.' },
     },
   },
+  // (1.62) The seven kits that had none. Ko Ko, 9 December 2026: "every non-ultimate skill (active or passive) should
+  // feel equally valuable but unique ... if a skill has lesser scalings on damage, let it buff players or debuff
+  // enemies or some other cool effect". So in each of these the kit's plainest skill becomes its key: the one that
+  // lays the mark, or the one whose reaction is control and not damage. What a reaction may do besides strike:
+  //   hold: seconds the primed enemy itself is stunned;   pull: metres within which the others are dragged to it;
+  //   slow: [by, seconds] on what it strikes;   remark: what it strikes is marked too;   mend: your health back
+  //   (mendEach: for each enemy struck, to five);   back: [slot, seconds] off that skill's cooldown;   self: the share
+  //   the primed enemy itself takes, where the others take less.
+  // Four of these kits are at or above the middle on a lone boss (and two far above), so their reactions spare the
+  // enemy that set them off: they spread the fight. The Assassin and the Corsair, below the middle, are not spared.
+  berserker: {
+    primer: 'Gashed', primerSlot: 'z', when: 'an enemy your Lunge has Gashed (5 seconds)', mark: { slot: 'z', lasts: 5, show: true }, primed: marked('berserker'),
+    by: {
+      q: { name: 'Bloodspray', share: 0.4, leap: { most: 3, reach: 7 }, remark: true, text: 'the gash sprays: up to 3 other enemies within 7 m take 40% of the hit and are Gashed too.' },
+      w: { name: 'Undertow', share: 0.3, radius: 5, spare: true, pull: 5, text: 'the spin drags on it: every other enemy within 5 m is hauled to it and takes 30% of the beat (once a second while you spin).' },
+      b2: { name: 'Fever', mend: 0.015, text: 'the trance drinks from the gash: 1.5% of your health back (once a second), against what the trance burns.' },
+      b3: { name: 'Red Harvest', share: 0.7, radius: 6, spare: true, stun: 0.8, mend: 0.02, mendEach: true, big: true, text: 'the kick bursts every gash: every other enemy within 6 m takes 70% of the hit and is stunned for 0.8 seconds, and you take back 2% of your health for each (up to 5). The biggest of them.' },
+    },
+  },
+  bulwark: {
+    primer: 'Taunted', primerSlot: 'b1', when: 'an enemy you have taunted', primed: (w, e, pid) => (e.tauntT > 0 && e.tauntPid === pid ? e : null),
+    by: {
+      q: { name: 'Rebuke', share: 0.4, leap: { most: 2, reach: 6 }, taunt: 3, text: 'the blow carries: up to 2 other enemies within 6 m take 40% of the hit and must fight you for 3 seconds.',
+        then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.sigTaunt(o, rx.taunt); } },
+      w: { name: 'Steadfast', share: 0.4, radius: 4.5, spare: true, mend: 0.03, text: 'you turn on the one you hold: every other enemy within 4.5 m takes 40% of the hit, and you are mended 3% of your health.' },
+      z: { name: 'Pin', hold: 0.6, more: 2, text: 'the thrust pins it: stunned for 0.6 seconds (a boss keeps its feet), and it must fight you 2 seconds longer.',
+        then: (w, { e, rx }) => { if (e && !e.dead) w.sigTaunt(e, (e.tauntT || 0) + rx.more); } },
+      r: { name: 'Sunder the Line', share: 0.7, radius: 7, spare: true, stun: 1, big: true, text: 'the line breaks on your shield: every other enemy within 7 m takes 70% of the hit and is stunned for 1 second. The biggest of them.' },
+    },
+  },
+  samurai: {
+    primer: 'Open Wounds', primerSlot: 'b3', when: 'an enemy with 3 or more Open Wounds', primed: (w, e, pid) => (e.woundT > 0 && e.woundN >= 3 && e.woundPid === pid ? e : null),
+    by: {
+      q: { name: 'Passing Rain', share: 0.4, leap: { most: 2, reach: 7 }, text: 'the cut passes on: up to 2 other enemies within 7 m take 40% of the hit, and a wound each.' },
+      w: { name: 'Moonshadow', share: 0.45, radius: 4.5, spare: true, slow: [0.4, 2], text: 'the crescent throws its shadow: every other enemy within 4.5 m takes 45% of the hit, a wound, and is slowed by 40% for 2 seconds.' },
+      z: { name: 'Needle', wounds: 2, text: 'the point finds the wound: 2 more Open Wounds on it at once. Five, and Quiet Sheath stuns it.',
+        then: (w, { e, rx, d }) => { if (e && !e.dead) { e.woundN = Math.min(5, (e.woundN || 0) + rx.wounds); e.woundT = 8; e.woundPid = d.pid; } } },
+      b2: { name: 'Second Opening', share: 0.5, radius: 3.5, spare: true, hold: 0.6, text: 'the wound opens twice: it is stunned for 0.6 seconds (a boss keeps its feet), and every other enemy within 3.5 m takes 50% of the hit.' },
+      r: { name: 'Falling Leaves', share: 0.7, radius: 7, spare: true, wounds: 2, big: true, text: 'every wound answers the sword: every other enemy within 7 m takes 70% of the hit and 2 more Open Wounds. The biggest of them.',
+        then: (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.woundN = Math.min(5, (o.woundN || 0) + rx.wounds); o.woundT = 8; o.woundPid = d.pid; } } },
+    },
+  },
+  windrunner: {
+    primer: 'Windswept', primerSlot: 'q', when: 'an enemy Headwind has left Windswept (5 seconds)', mark: { slot: 'q', lasts: 5, show: true }, primed: marked('windrunner'),
+    by: {
+      z: { name: 'Cutting Gust', share: 0.4, leap: { most: 3, reach: 8 }, remark: true, text: 'the wind carries the arrow on: up to 3 other enemies within 8 m take 40% of the hit and are Windswept too.' },
+      x: { name: 'Nailed Down', share: 0.4, radius: 3, spare: true, hold: 0.8, text: 'the wind drops and the arrow pins it: stunned for 0.8 seconds (a boss keeps its feet), and every other enemy within 3 m takes 40% of the hit.' },
+      b2: { name: 'Updraft', share: 0.45, radius: 5, spare: true, pull: 5, text: 'the lane lifts round it: every other enemy within 5 m is drawn to it and takes 45% of the hit.' },
+      b3: { name: 'Eye of the Storm', share: 0.6, radius: 6, spare: true, slow: [0.5, 3], remark: true, big: true, text: 'the storm finds its eye: every other enemy within 6 m takes 60% of the hit, is slowed by 50% for 3 seconds and is Windswept. The biggest of them.' },
+    },
+  },
+  assassin: {
+    primer: 'Exposed', primerSlot: 'b1', when: 'an Exposed enemy', primed: (w, e, pid) => (e.exposedT > 0 && (e.exposedPid == null || e.exposedPid === pid) ? e : null),
+    by: {
+      q: { name: 'Open Vein', share: 0.35, radius: 3, text: 'the stab finds the opening: everything within 3 m, the one you stabbed too, takes 35% of the hit.' },
+      z: { name: 'Needlework', more: 2, back: ['b1', 1.5], text: 'the dagger keeps it open: Exposed 2 seconds longer, and Hush comes back 1.5 seconds sooner.',
+        then: (w, { e, rx }) => { if (e && !e.dead) e.exposedT += rx.more; } },
+      b2: { name: 'Twice Cut', share: 0.4, leap: { most: 3, reach: 7 }, expose: 3, text: 'the phantom does not stop at it: up to 3 other enemies within 7 m take 40% of the hit and are Exposed for 3 seconds.',
+        then: (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.exposedT = Math.max(o.exposedT || 0, rx.expose); o.exposedPid = d.pid; } } },
+      b3: { name: 'Last Word', share: 0.5, radius: 5, text: 'the cross lands on an opening: everything within 5 m, the one it found too, takes 50% of the hit.' },
+      r: { name: 'Dirge', share: 0.7, radius: 6, spare: true, expose: 3, big: true, text: 'the last rite is sung for all of them: every other enemy within 6 m takes 70% of the hit and is Exposed for 3 seconds (once a second). The biggest of them.',
+        then: (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.exposedT = Math.max(o.exposedT || 0, rx.expose); o.exposedPid = d.pid; } } },
+    },
+  },
+  shadowdancer: {
+    primer: 'Bladed', primerSlot: 'b1', when: 'an enemy Hanging Blades has cut in the last 5 seconds', mark: { slot: 'b1', lasts: 5, show: true }, primed: marked('shadowdancer'),
+    by: {
+      q: { name: 'Glint', share: 0.3, leap: { most: 2, reach: 7 }, remark: true, text: 'the kunai glances off the blades in it: up to 2 other enemies within 7 m take 30% of the hit and are Bladed too.' },
+      x: { name: 'Pinwheel', share: 0.4, radius: 4, spare: true, slow: [0.4, 2], text: 'the blades in it spin with yours: every other enemy within 4 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
+      b2: { name: 'Moonfall', share: 0.45, radius: 4.5, spare: true, stun: 0.5, text: 'the crescent rings on the blades: every other enemy within 4.5 m takes 45% of the hit and is stunned for half a second.' },
+      b3: { name: 'Total Eclipse', share: 0.6, radius: 6, spare: true, back: ['b1', 2], big: true, text: 'the dark closes over it: every other enemy within 6 m takes 60% of the hit, and Hanging Blades comes back 2 seconds sooner. The biggest of them.' },
+    },
+  },
+  corsair: {
+    primer: 'Rigged', primerSlot: 'b1', when: 'an enemy your Boarding Hook or Chain Shot caught in the last 6 seconds', mark: { slots: ['b1', 'b2'], lasts: 6, show: true }, primed: marked('corsair'),
+    by: {
+      q: { name: 'Powder Flash', self: 1, share: 0.4, radius: 3.5, spare: true, text: 'the shot sets off the powder on the rope: the one you shot takes the hit over again, and every other enemy within 3.5 m takes 40% of it (once a second).' },
+      e: { name: 'Keelhaul', hold: 0.6, pull: 5, text: 'you haul on the rigging as you land: it is stunned for 0.6 seconds (a boss keeps its feet), and every other enemy within 5 m is dragged to it.' },
+      c: { name: 'Cut the Line', share: 0.4, leap: { most: 3, reach: 7 }, slow: [0.3, 2], text: 'the cut line whips out: up to 3 other enemies within 7 m take 40% of the hit and are slowed by 30% for 2 seconds.' },
+      r: { name: 'Broadside', self: 0.8, share: 0.5, radius: 6, spare: true, remark: true, big: true, text: 'the cannons follow the rope: the one it is tied to takes 80% of the hit over again, and every other enemy within 6 m takes 50% and is Rigged (once a second). The biggest of them.' },
+    },
+  },
   // (1.57) The Ley Mage: an enemy that bears her Ley Mark (Ley Lance lays it). The mark is the point of the Lance: her
   // other skills strike it 15% harder (that is her gain on a lone boss), and each sets off its own reaction onto the
   // others near it. (Unspared, Convergence fed Cataclysm's own resonance and more than doubled her: measured.)
@@ -142,12 +261,12 @@ export const REACTIONS = {
     primer: 'Ley Mark', primerSlot: 'z', when: 'an enemy that bears your Ley Mark', primed: (w, e, pid) => (e.leyMarkT > w.time && e.leyMarkPid === pid ? e : null),
     by: {
       x: { name: 'Prism', share: 0.4, leap: { most: 3, reach: 7 }, text: 'the mark splits the light: up to 3 other enemies within 7 m take 40% of the hit and are marked too.',
-        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { o.leyMarkT = w.time + LEY_MARK.lasts; o.leyMarkPid = d.pid; } } },
+        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { leyMarkOn(w, o, d.pid); } } },
       b1: { name: 'Resonance', share: 0.5, radius: 4, spare: true, text: 'the circle rings on it: every other enemy within 4 m of the marked one takes 50% of the hit.' },
       b2: { name: 'Crosscurrent', share: 0.5, leap: { most: 2, reach: 9 }, text: 'the tether runs on through the mark: up to 2 other enemies within 9 m take 50% of the hit and are marked too.',
-        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { o.leyMarkT = w.time + LEY_MARK.lasts; o.leyMarkPid = d.pid; } } },
+        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { leyMarkOn(w, o, d.pid); } } },
       r: { name: 'Convergence', share: 0.7, radius: 7, spare: true, big: true, text: 'every line meets at the mark: every other enemy within 7 m takes 70% of the hit and is marked. The biggest of them.',
-        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { o.leyMarkT = w.time + LEY_MARK.lasts; o.leyMarkPid = d.pid; } } },
+        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { leyMarkOn(w, o, d.pid); } } },
     },
   },
 };
@@ -279,6 +398,114 @@ export const chainMethods = {
     if (near && blow > 0) this.delayed.push({ t: 0.12, kind: 'chain', lust: true, pid: this.cur.pid, id: near.id, x: e.x, z: e.z, dmg: blow * LUST.leap });
     this.emit('chain', { spec: 'berserker', slot: 'p2', name: 'Bloodlust', x: e.x, z: e.z, n: p.lustN, ...(near ? { to: [[near.x, near.z]] } : {}) });
   },
+  // ---- (1.62) the other twenty-four passives (PR above)
+  /** Before a hit's damage is settled: what these passives multiply it by. */
+  prBefore(e, opts) {
+    const pr = this.mods.pr, p = this.player, pid = this.cur.pid, now = this.time;
+    if (!pr || !p || opts.raw || opts.chainEcho) return 1;
+    const skill = !!opts.source && !opts.basic && !opts.dot && !opts.sigPet && !opts.sigEcho;
+    const mine = (spec) => e.cmT > now && e.cmPid === pid && e.cmSpec === spec;
+    let k = 1;
+    if (pr.redMist) k *= 1 + Math.min(PR.redMist.max, Math.max(0, 1 - p.hp / p.stats.maxHp) / PR.redMist.per);
+    if (pr.noMercy && mine('berserker')) k *= 1 + PR.noMercy.amp;
+    if (pr.resolve && p.resolveT > now) k *= 1 + PR.resolve.per * (p.resolveN || 0);
+    if (pr.bastion && skill && p.bastion > 0.02) {
+      k *= 1 + PR.bastion.most * Math.min(1, p.bastion);
+      this.emit('chain', { spec: 'bulwark', slot: 'p3', name: "Dawn's Weight", x: e.x, z: e.z, n: 1, big: p.bastion >= 0.5 });
+      p.bastion = 0;
+    }
+    if (pr.oneCut && skill) { let n = 0; for (const s in p.cd) if (p.cd[s] > 0 && s !== opts.source) n++; k *= 1 + PR.oneCut.per * Math.min(PR.oneCut.max, n); }
+    if (pr.galeHeart && opts.basic && !opts.dot) {
+      p.galeN = (p.galeN || 0) + 1;
+      if (p.galeN >= PR.galeHeart.every) {
+        p.galeN = 0; k *= 1 + PR.galeHeart.more;
+        const M = REACTIONS.windrunner.mark, fresh = !mine('windrunner');
+        e.cmT = now + M.lasts; e.cmPid = pid; e.cmSpec = 'windrunner';
+        if (fresh) this.emit('primed', { spec: 'windrunner', name: 'Windswept', id: e.id, x: e.x, z: e.z, lasts: M.lasts });
+      }
+    }
+    if (pr.coup && !e.def.dummy && e.hp < e.maxHp * PR.coup.below) k *= 1 + PR.coup.amp;
+    if (pr.twinShadows && this.shadows.some((s) => s.pid === pid && dist(s.x, s.z, e.x, e.z) <= PR.twinShadows.reach + e.radius)) k *= 1 + PR.twinShadows.amp;
+    if (pr.barrels && p.diceT > 0) k *= 1 + PR.barrels.amp;
+    if (pr.kindling && e.burnT > 0 && !opts.dot) k *= 1 + PR.kindling.per * Math.min(PR.kindling.max, e.burnStacks || 0);
+    if (pr.phoenix && p.stokeT > now) k *= 1 + PR.phoenix.per * (p.stokeN || 0);
+    if (pr.coldFocus && skill && e.frostT > 0 && e.frostStacks >= PR.coldFocus.frost && !(p.coldAt > now)) {
+      p.coldAt = now + PR.coldFocus.icd; opts.forceCrit = true; k *= 1 + PR.coldFocus.more;
+      this.emit('chain', { spec: 'frostbinder', slot: 'p1', name: 'Cold Focus', x: e.x, z: e.z, n: 1 });
+    }
+    if (pr.winter && e.frostT > 0 && e.frostStacks > 0) k *= 1 + PR.winter.amp;
+    if (pr.clearSight && e.leyMarkT > now && e.leyMarkPid === pid && e.leySince <= now) k *= 1 + Math.min(PR.clearSight.max, PR.clearSight.per * (now - e.leySince));
+    if (pr.leyHeart && p.ley2 && dist(e.x, e.z, p.ley2.x, p.ley2.z) <= p.ley2.r + e.radius) k *= 1 + PR.leyHeart.amp;
+    if (pr.dragonBlood && p.dbT > now) k *= 1 + PR.dragonBlood.per * (p.dbN || 0);
+    if (pr.deepRoots && this.turrets.some((t) => t.pid === pid && dist(t.x, t.z, p.x, p.z) <= PR.deepRoots.reach)) k *= 1 + PR.deepRoots.amp;
+    if (pr.oldGrowth) k *= 1 + PR.oldGrowth.per * (p.growN || 0);
+    return k;
+  },
+  /** A hit that crit: the points these passives add to its critical damage (2.0 + points). */
+  prCrit(e, opts) {
+    const pr = this.mods.pr, p = this.player, pid = this.cur.pid, now = this.time;
+    if (!pr || opts.raw || opts.chainEcho) return 0;
+    let add = 0;
+    if (pr.bastion) add += PR.bastion.crit;
+    if (pr.stillness && e.woundT > 0 && e.woundN >= PR.stillness.wounds && e.woundPid === pid) add += PR.stillness.crit;
+    if (pr.keenEdge) add += PR.keenEdge.base;
+    if (pr.keenEdge && !this.enemies.some((o) => o !== e && !o.dead && o.state !== 'spawn' && dist(o.x, o.z, e.x, e.z) <= PR.keenEdge.alone + o.radius)) add += PR.keenEdge.crit;
+    if (pr.moonlit && e.cmT > now && e.cmPid === pid && e.cmSpec === 'shadowdancer') add += PR.moonlit.crit;
+    if (pr.huntersEye && REACTIONS.sharpshooter.primed(this, e, pid)) add += PR.huntersEye.crit;
+    if (pr.nerve && !opts.dot) { add += PR.nerve.per * (p.nerveN || 0); p.nerveN = Math.min(PR.nerve.max, (p.nerveN || 0) + 1); }
+    return add;
+  },
+  /** A hit that could have crit and did not: the Corsair's streak ends. */
+  prNoCrit(opts) { const p = this.player; if (this.mods.pr.nerve && !opts.dot && !opts.chainEcho && p.nerveN) p.nerveN = 0; },
+  /** After a hit. */
+  prStruck(e, dmg, opts) {
+    const pr = this.mods.pr, p = this.player, pid = this.cur.pid, now = this.time;
+    if (!pr || !p) return;
+    if (pr.dragonBlood && opts.sigPet) { p.dbN = Math.min(PR.dragonBlood.max, (p.dbT > now ? p.dbN || 0 : 0) + 1); p.dbT = now + PR.dragonBlood.lasts; }
+    if (pr.oldGrowth && !opts.dot) { if (!(p.growHitAt > now - PR.oldGrowth.rest)) p.growNext = now + PR.oldGrowth.every; p.growHitAt = now; }
+    if (!opts.source || opts.basic || opts.dot || opts.chainEcho || opts.sigPet || opts.sigEcho) return;
+    if (pr.resolve && e.tauntT > 0 && e.tauntPid === pid) {
+      const was = p.resolveT > now ? p.resolveN || 0 : 0;
+      p.resolveN = Math.min(PR.resolve.max, was + 1); p.resolveT = now + PR.resolve.lasts;
+      if (p.resolveN > was) this.emit('chain', { spec: 'bulwark', slot: 'p1', name: `Resolve ${p.resolveN}`, x: p.x, z: p.z, n: p.resolveN });
+    }
+    if (pr.tailwind && opts.source === 'q') {
+      if (!(p.twUntil > now)) { p.twUntil = now + 0.5; p.twN = 0; }
+      if (p.twN < PR.tailwind.most) { p.twN++; for (const s in p.cd) if (s !== 'q' && p.cd[s] > 0) p.cd[s] = Math.max(0, p.cd[s] - PR.tailwind.back); if (p.twN === 1) this.emit('chain', { spec: 'windrunner', slot: 'p2', name: 'Tailwind', x: p.x, z: p.z, n: 1 }); }
+    }
+  },
+  /** Each step. */
+  prTick(p) {
+    const pr = this.mods.pr, now = this.time, pid = this.cur.pid;
+    if (pr.winter && !p.dead && !(p.winterAt > now)) {
+      p.winterAt = now + PR.winter.every;
+      if (!(this.map && this.map.safe)) for (const o of this.enemies) if (!o.dead && o.state !== 'spawn' && !o.wyrmId && dist(o.x, o.z, p.x, p.z) <= PR.winter.reach + o.radius) this.addFrost(o, 1);
+    }
+    if (pr.oldGrowth) {
+      if (p.growN > 0 && !(p.growHitAt > now - PR.oldGrowth.rest)) { p.growN = 0; p.growNext = 0; }
+      else if (p.growHitAt > now - PR.oldGrowth.rest && p.growNext > 0 && now >= p.growNext && (p.growN || 0) < PR.oldGrowth.max) {
+        p.growN = (p.growN || 0) + 1; p.growNext = now + PR.oldGrowth.every;
+        this.emit('chain', { spec: 'grovekeeper', slot: 'p3', name: `Old Growth ${p.growN}`, x: p.x, z: p.z, n: p.growN });
+      }
+    }
+    if (pr.resolve && p.resolveN > 0 && !(p.resolveT > now)) p.resolveN = 0;
+    void pid;
+  },
+  /** An enemy this hero killed. */
+  prKill(e) {
+    const pr = this.mods.pr, p = this.player;
+    if (!pr || !p || p.dead || !p.cd) return;
+    if (pr.noMercy && e.cmT > this.time && e.cmPid === this.cur.pid && e.cmSpec === 'berserker' && p.cd.z > 0) { p.cd.z = 0; this.emit('chain', { spec: 'berserker', slot: 'p3', name: 'No Mercy', x: e.x, z: e.z, n: 1 }); }
+    if (pr.coup) for (const s of ['b1', 'b2', 'b3']) if (p.cd[s] > 0) p.cd[s] = Math.max(0, p.cd[s] - PR.coup.back); // (a kill already readies his Q, W and E)
+  },
+  /** A blow this hero takes: what these passives take off it (a share), and what the Bulwark's shield stores. */
+  prGuard(p) { const pr = this.mods.pr; return pr && pr.resolve && p.resolveT > this.time ? PR.resolve.per * (p.resolveN || 0) : 0; },
+  prStore(p, raw, dealt) {
+    if (!this.mods.pr || !this.mods.pr.bastion || !(raw > dealt)) return;
+    const was = p.bastion || 0;
+    p.bastion = Math.min(1, was + ((raw - dealt) * PR.bastion.keep) / (PR.bastion.cap * p.stats.maxHp));
+    if (was < 1 && p.bastion >= 1) this.emit('chain', { spec: 'bulwark', slot: 'p3', name: 'Shield full', x: p.x, z: p.z, n: 1 });
+  },
   /** Is this enemy primed for this hero's kit (the hero whose turn it is)? Returns what primes it, or null. */
   chainPrimer(e, spec) {
     const R = REACTIONS[spec];
@@ -288,8 +515,11 @@ export const chainMethods = {
   chainStruck(e, dmg, opts) {
     const p = this.player, spec = p && p.spec, R = spec && REACTIONS[spec];
     if (!R || !opts || opts.chainEcho || opts.dot || opts.sigPet || opts.basic || !(dmg > 0)) return;
-    if (R.mark && opts.source === R.mark.slot) { if (!e.dead) { e.cmT = this.time + R.mark.lasts; e.cmPid = this.cur.pid; e.cmSpec = spec; } return; } // (1.60) a mark laid by one skill, for the others
-    if (spec === 'leymage' && opts.source === LEY_MARK.slot && !e.dead) { const fresh = !(e.leyMarkT > this.time); e.leyMarkT = this.time + LEY_MARK.lasts; e.leyMarkPid = this.cur.pid; if (fresh) this.emit('leyMark', { id: e.id, x: e.x, z: e.z, lasts: LEY_MARK.lasts }); return; } // (1.57) the Lance lays the mark
+    if (R.mark && (R.mark.slots ? R.mark.slots.includes(opts.source) : opts.source === R.mark.slot)) { // (1.60) a mark laid by one skill (1.62: or two), for the others
+      if (!e.dead && this.abilityUnlocked(opts.source)) { const fresh = !(e.cmT > this.time && e.cmSpec === spec && e.cmPid === this.cur.pid); e.cmT = this.time + R.mark.lasts; e.cmPid = this.cur.pid; e.cmSpec = spec; if (fresh && R.mark.show) this.emit('primed', { spec, name: R.primer, id: e.id, x: e.x, z: e.z, lasts: R.mark.lasts }); }
+      return;
+    }
+    if (spec === 'leymage' && opts.source === LEY_MARK.slot && !e.dead) { const fresh = !(e.leyMarkT > this.time); leyMarkOn(this, e, this.cur.pid); if (fresh) this.emit('leyMark', { id: e.id, x: e.x, z: e.z, lasts: LEY_MARK.lasts }); return; } // (1.57) the Lance lays the mark
     const rx = R.by[opts.source];
     if (!rx || !this.abilityUnlocked(opts.source)) return;
     // (1.56) one reaction per skill each second, whoever it strikes: per enemy, a skill that caught five primed enemies
@@ -299,6 +529,7 @@ export const chainMethods = {
     const prime = this.chainPrimer(e, spec);
     if (!prime) return;
     at[opts.source] = this.time + CHAIN.icd;
+    if (this.mods.pr && this.mods.pr.phoenix) { p.stokeN = Math.min(PR.phoenix.max, (p.stokeT > this.time ? p.stokeN || 0 : 0) + 1); p.stokeT = this.time + PR.phoenix.lasts; } // (1.62) Phoenix Heart
     this.delayed.push({ t: 0.08, kind: 'chain', spec, slot: opts.source, pid: this.cur.pid, id: e.id, x: e.x, z: e.z, dmg, primeId: prime.id });
   },
   /** A reaction lands (a moment after the hit that set it off, so the two read as cause and effect). */
@@ -330,13 +561,31 @@ export const chainMethods = {
     if (rx.radius) {
       for (const o of this.enemies) {
         if (!live(o) || (rx.spare && o.id === d.id) || dist(o.x, o.z, x, z) > rx.radius + o.radius) continue;
-        this.hitEnemy(o, d.dmg * rx.share, { source: d.slot, chainEcho: true, canCrit: false });
+        if (rx.share) this.hitEnemy(o, d.dmg * rx.share, { source: d.slot, chainEcho: true, canCrit: false });
         if (rx.stun && !o.dead && !o.def.boss) this.stun(o, rx.stun);
         struck.push(o);
       }
     }
     if (rx.slowBy) for (const o of struck) if (!o.dead && !o.def.boss) { o.slowT = 2; o.slow = Math.max(o.slow || 0, rx.slowBy); }
+    // (1.62) what a reaction may do besides strike
+    let moved = 0;
+    if (rx.self && e && live(e)) this.hitEnemy(e, d.dmg * rx.self, { source: d.slot, chainEcho: true, canCrit: false }); // the one that set it off takes its own share
+    if (rx.hold && e && !e.dead && !e.def.boss && !e.def.dummy) this.stun(e, rx.hold);
+    if (rx.pull) for (const o of this.enemies) {
+      if (!live(o) || o.id === d.id || o.def.boss || o.def.dummy) continue;
+      const dd = dist(o.x, o.z, x, z);
+      if (dd > rx.pull + o.radius) continue;
+      const gap = Math.max(0, dd - (o.radius + (e ? e.radius : 0.6) + 0.3)), d1 = Math.max(0.01, dd);
+      o.kx = ((x - o.x) / d1) * gap * 9; o.kz = ((z - o.z) / d1) * gap * 9; moved++; // (knockback slows at 9/s)
+    }
+    if (rx.slow) for (const o of struck) if (!o.dead && !o.def.boss) { o.slowT = Math.max(o.slowT || 0, rx.slow[1]); o.slow = Math.max(o.slow || 0, rx.slow[0]); }
+    if (rx.remark) { const M = REACTIONS[d.spec].mark; for (const o of struck) if (!o.dead) { o.cmT = this.time + M.lasts; o.cmPid = d.pid; o.cmSpec = d.spec; } }
+    if (rx.mend || rx.back) {
+      const p = this.player;
+      if (rx.mend && p && !p.dead) this.healPlayer(p.stats.maxHp * rx.mend * (rx.mendEach ? Math.min(5, struck.length) : 1), true);
+      if (rx.back && p && p.cd && p.cd[rx.back[0]] > 0) p.cd[rx.back[0]] = Math.max(0, p.cd[rx.back[0]] - rx.back[1]);
+    }
     if (rx.then) rx.then(this, { e, d, struck, rx, prime });
-    this.emit('chain', { spec: d.spec, slot: d.slot, name: rx.name, big: !!rx.big, x, z, n: struck.length, ...(rx.radius ? { radius: rx.radius } : {}), ...(to ? { to } : {}) });
+    this.emit('chain', { spec: d.spec, slot: d.slot, name: rx.name, big: !!rx.big, x, z, n: struck.length || moved, ...(rx.radius || rx.pull ? { radius: rx.radius || rx.pull } : {}), ...(to ? { to } : {}) });
   },
 };

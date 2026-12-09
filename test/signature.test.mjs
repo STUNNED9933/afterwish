@@ -147,7 +147,7 @@ function setup(spec, spots) {
   const { w, foes, run, cast, took } = setup('corsair', [[8, 0], [10, 3], [9, -4], [8, 14]]);
   cast('b2', 12, 0); const evs = run(0.6);
   ok(took(foes[0]) > took(foes[1]) && took(foes[1]) > 0 && took(foes[2]) > 0 && took(foes[3]) === 0 && foes[0].linkT > 4 && foes[1].linkG === foes[0].linkG && !(foes[3].linkT > 0) && evs.some((e) => e.type === 'sig' && e.k === 'bind' && e.ids.length === 3), 'Chain Shot: the one struck and those within 6 m are chained (the far one is not)');
-  const a = took(foes[0]), b = took(foes[1]), c = took(foes[2]); w.hitEnemy(foes[0], 1000, { source: 'q', canCrit: false }); run(0.1);
+  const a = took(foes[0]), b = took(foes[1]), c = took(foes[2]); w.hitEnemy(foes[0], 1000, { source: 'x', canCrit: false }); run(0.1); // ('x': a skill with no chain reaction of its own; 1.62: his Q on a chained enemy sets off Powder Flash)
   const da = took(foes[0]) - a, db = took(foes[1]) - b, dc = took(foes[2]) - c;
   ok(da > 0 && Math.abs(db / da - SIG.chain.share) < 0.02 && Math.abs(dc / da - SIG.chain.share) < 0.02 && took(foes[3]) === 0, '...of what one takes, the others each take 35% (and it is not shared again)', `${Math.round(da)} -> ${Math.round(db)}, ${Math.round(dc)}`);
   foes[1].hp = 5; w.hitEnemy(foes[1], 1000, { source: 'q', canCrit: false }); const ev2 = run(0.2);

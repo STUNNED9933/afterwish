@@ -4721,6 +4721,7 @@ export class World {
     }
     if (p.lustT > 0) { p.lustT -= dt; if (p.lustT <= 0) { p.lustT = 0; p.lustN = 0; this.recalcStats(); } } // (1.57) Bloodlust runs out
     if (this.mods.pRule) this.passiveTick(p); // (1.58)
+    if (this.mods.pr) this.prTick(p); // (1.62)
     if (p.hurricaneT > 0) {
       p.hurricaneT -= dt;
       if (p.hurricaneT <= 0) {
@@ -5239,6 +5240,7 @@ export class World {
     }
     const af = 100 / (100 + p.stats.armor);
     let dealt = rawDamage * af * (1 - m.dmgTaken);
+    if (m.pr) { dealt *= 1 - this.prGuard(p); this.prStore(p, rawDamage, dealt); } // (1.62) the Bulwark's Resolve, and what his shield stores
     if (this.worldTier() === NIGHTMARE_TIER) {
       // (1.9.28) Nightmare: every blow carries a share of max health (12% quick, 45% wound up 1.5 s). (1.13.8) It is
       // true damage added to the blow (it was a floor that armour softened, so tanks barely felt it): armour and
@@ -13724,6 +13726,7 @@ export class World {
     let dmg = base;
     if (e.leyMarkT > this.time && e.leyMarkPid === this.cur.pid && opts.source && opts.source !== LEY_MARK.slot && !opts.dot && !opts.chainEcho) dmg *= 1 + LEY_MARK.amp; // (1.57) the Ley Mark: her other skills strike it harder
     if (this.mods.pRule && base > 0) dmg *= this.passiveBefore(e, opts); // (1.58) a passive with a rule of its own
+    if (this.mods.pr && base > 0) dmg *= this.prBefore(e, opts); // (1.62) and the other twenty-four
     if (!opts.limit && (p.surgeFill ?? 1) < 1 && base > 0 && this.happening && this.surgeOn(p)) {
       // (1.21.3) in an event, the surge (V) fills with your damage: one foe's whole health of it (one bar of a foe of many) fills it
       const bars = e.bars || e.hpBars || 0;
@@ -13758,9 +13761,10 @@ export class World {
     if (opts.canCrit !== false && (opts.forceCrit || this.rng() < chance / 100)) {
       const cm = this.critMultiplier(opts.critBonus || 0);
       dmg *= cm;
+      if (this.mods.pr) dmg *= (cm + this.prCrit(e, opts)) / cm; // (1.62) passives that add to a crit by a rule
       if (this.mods.pot && this.mods.pot.crit > 0) potM *= cm / Math.max(1, cm - this.mods.pot.crit / 100); // (1.17) a Potential's crit damage: not measured either
       crit = true;
-    }
+    } else if (this.mods.pr && this.mods.pr.nerve && opts.canCrit !== false) this.prNoCrit(opts); // (1.62) the Corsair's streak ends
     const stunned = e.state === 'stunned';
     let far = false;
     if (!opts.raw) {
@@ -14005,6 +14009,7 @@ export class World {
     if (dmg > 0 && (e.brandT > 0 || e.linkT > 0)) this.sigStruck(e, dmg, opts); // (1.36.3) a Rime Brand shatters; a chain shares
     if (dmg > 0 && opts.source && p.spec && REACTIONS[p.spec]) this.chainStruck(e, dmg, opts); // (1.55) a skill striking a primed enemy sets off its reaction
     if (dmg > 0 && this.mods.pRule) this.passiveStruck(e, dmg, opts); // (1.58)
+    if (dmg > 0 && this.mods.pr) this.prStruck(e, dmg, opts); // (1.62)
     if (!opts.dot && !opts.sigPet && !opts.sigEcho) p.lastHitId = e.id; // (1.39) whom you struck last: the Circling Wyrm goes to it
     if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
     if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {
@@ -14142,6 +14147,7 @@ export class World {
     e.dead = true;
     if (m.pBloodlust && source && source !== 'p2' && p && !p.dead) this.bloodlustKill(e, this.lastBlow || 0); // (1.57)
     if (m.pRule === 'grovekeeper' && source && p && !p.dead) this.bloomKill(e); // (1.59)
+    if (m.pr && source && p && !p.dead) this.prKill(e); // (1.62)
     if (e.burnT > 0 && e.burnStacks > 0) {
       // Wildfire (Pyromancer): the burn jumps to the nearest enemies.
       const h = this.heroByPid(e.burnPid);

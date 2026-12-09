@@ -1,4 +1,4 @@
-import { LUST, RULES } from './chains.js'; // (1.57)
+import { LUST, RULES, PR } from './chains.js'; // (1.57)
 // (1.34) The skill book: three more skills of its own for every subclass, on Z, X and C, from levels 26, 46 and 66.
 //
 // Ko Ko, 8 December 2026: "More variations of attacks will be good, with unique shapes and animations ... More skills
@@ -242,6 +242,60 @@ export const RULE_PASSIVES = {
   bulwark: { p2: { name: 'Oathline', icon: 'passive_swift', apply: (m) => { m.pRule = 'bulwark'; }, desc: `When a skill of yours strikes an enemy you have taunted, the nearest other enemy within ${RULES.bulwark.reach} m is dragged to it and taunted too (every ${RULES.bulwark.icd} seconds; bosses hold their ground). Where one stands, the rest are brought.` } },
   berserker: { p2: { name: 'Bloodlust', icon: 'passive_flurry', apply: (m) => { m.pBloodlust = 1; }, desc: `A kill quickens you: ${Math.round(LUST.as * 100)}% faster attacks for ${LUST.lasts} seconds, up to ${LUST.max} times over (each kill starts the count again). Chain: the blood leaps from the fallen to the nearest enemy within ${LUST.reach} m, for ${Math.round(LUST.leap * 100)}% of the blow that killed.` } },
 };
+// (1.62) The other twenty-four: every passive of every subclass now has a rule of its own (sim/chains.js PR).
+const pr = (name) => (m) => { (m.pr || (m.pr = {}))[name] = 1; };
+const pct = (x) => Math.round(x * 1000) / 10;
+const MORE_PASSIVES = {
+  berserker: {
+    p1: { name: 'Red Mist', icon: 'passive_might', apply: pr('redMist'), desc: `The less health you have, the harder you hit: 1% for every ${PR.redMist.per}% of your health that is missing, up to ${pct(PR.redMist.max)}%. Under the Crimson Oath you are always in it.` },
+    p3: { name: 'No Mercy', icon: 'passive_heart', apply: pr('noMercy'), desc: `An enemy your Lunge has Gashed takes ${pct(PR.noMercy.amp)}% more from you, and when one dies Lunge is ready again at once. Mark it, then give it nothing.` },
+  },
+  bulwark: {
+    p1: { name: 'Oathkeeper', icon: 'passive_might', apply: pr('resolve'), desc: `Each skill that strikes an enemy you have taunted gives you Resolve for ${PR.resolve.lasts} seconds, up to ${PR.resolve.max}: for each, you hit ${pct(PR.resolve.per)}% harder and take ${pct(PR.resolve.per)}% less. Hold their eyes and you grow harder to move.` },
+    p3: { name: "Dawn's Weight", icon: 'passive_keen', apply: pr('bastion'), desc: `Half of what your armour turns aside is stored in your shield (it is full at ${pct(PR.bastion.cap)}% of your health). Your next skill lets it go: up to ${pct(PR.bastion.most)}% harder. Your critical hits also deal a further ${pct(PR.bastion.crit)}% damage.` },
+  },
+  samurai: {
+    p1: { name: 'Stillness', icon: 'passive_keen', apply: pr('stillness'), desc: `Your critical hits on an enemy carrying ${PR.stillness.wounds === 5 ? 'five' : PR.stillness.wounds} Open Wounds deal a further ${pct(PR.stillness.crit)}% damage. Quiet Sheath closes them and you begin again: hold, or spend.` },
+    p3: { name: 'One Cut', icon: 'passive_heart', apply: pr('oneCut'), desc: `Each of your other skills still coming back makes a skill ${pct(PR.oneCut.per)}% harder, up to ${pct(PR.oneCut.per * PR.oneCut.max)}%. Empty the scabbard before you fill it again.` },
+  },
+  windrunner: {
+    p2: { name: 'Tailwind', icon: 'passive_swift', apply: pr('tailwind'), desc: `Headwind takes ${PR.tailwind.back} seconds off your other cooldowns for each enemy it blows through (up to ${PR.tailwind.most}). The wind you send out comes back to you.` },
+    p3: { name: 'Gale Heart', icon: 'passive_heart', apply: pr('galeHeart'), desc: `Every ${PR.galeHeart.every === 5 ? 'fifth' : PR.galeHeart.every + 'th'} arrow you loose (basic attacks, Barrage and Hurricane's too) is a gale arrow: ${pct(PR.galeHeart.more)}% harder, and what it strikes is Windswept. Your bow lays the mark without Headwind.` },
+  },
+  assassin: {
+    p1: { name: 'Keen Edge', icon: 'passive_keen', apply: pr('keenEdge'), desc: `Your critical hits deal a further ${pct(PR.keenEdge.base)}% damage, and ${pct(PR.keenEdge.base + PR.keenEdge.crit)}% on an enemy with no other enemy within ${PR.keenEdge.alone} m of it. Alone, it has no one to hide behind.` },
+    p3: { name: 'Coup de Grace', icon: 'passive_heart', apply: pr('coup'), desc: `An enemy below ${pct(PR.coup.below)}% of its health takes ${pct(PR.coup.amp)}% more from you, and each kill takes ${PR.coup.back} seconds off Hush, There and Back and Death's Cross. The end comes quickly.` },
+  },
+  shadowdancer: {
+    p1: { name: 'Twin Shadows', icon: 'passive_might', apply: pr('twinShadows'), desc: `An enemy within ${PR.twinShadows.reach} m of a shadow of yours takes ${pct(PR.twinShadows.amp)}% more from you. Throw your shadow onto what you mean to kill.` },
+    p3: { name: 'Moonlit Edge', icon: 'passive_keen', apply: pr('moonlit'), desc: `Your critical hits on a Bladed enemy (one Hanging Blades has cut in the last 5 seconds) deal a further ${pct(PR.moonlit.crit)}% damage.` },
+  },
+  corsair: {
+    p2: { name: 'Loaded Barrels', icon: 'passive_might', apply: pr('barrels'), desc: `While Loaded Dice's luck is on you, every hit you deal is ${pct(PR.barrels.amp)}% harder, whatever the dice showed. Roll first, then shoot.` },
+    p3: { name: "Gambler's Nerve", icon: 'passive_keen', apply: pr('nerve'), desc: `Each critical hit in a row deals a further ${pct(PR.nerve.per)}% critical damage than the last, up to ${pct(PR.nerve.per * PR.nerve.max)}%. A hit that does not crit starts the streak over. Ride it.` },
+  },
+  pyromancer: {
+    p1: { name: 'Kindling', icon: 'passive_might', apply: pr('kindling'), desc: `Your blows strike an enemy ${pct(PR.kindling.per)}% harder for each burn on it, up to ${PR.kindling.max} burns (the burns themselves are as they were). Build the fire, then feed it.` },
+    p3: { name: 'Phoenix Heart', icon: 'passive_heart', apply: pr('phoenix'), desc: `Each chain reaction you set off stokes you for ${PR.phoenix.lasts} seconds, up to ${PR.phoenix.max} times: ${pct(PR.phoenix.per)}% harder hits for each. The fire you spread comes back as heat.` },
+  },
+  frostbinder: {
+    p1: { name: 'Cold Focus', icon: 'passive_keen', apply: pr('coldFocus'), desc: `Once every ${PR.coldFocus.icd} seconds, a skill that strikes an enemy with ${PR.coldFocus.frost} or more Hoarfrost is a sure critical hit, ${pct(PR.coldFocus.more)}% harder. Let the cold settle, then choose the shot.` },
+    p3: { name: "Winter's Heart", icon: 'passive_heart', apply: pr('winter'), desc: `The cold round you lays 1 Hoarfrost on every enemy within ${PR.winter.reach} m every ${PR.winter.every} seconds, and an enemy with Hoarfrost on it takes ${pct(PR.winter.amp)}% more from you. Whatever comes close is already cold.` },
+  },
+  leymage: {
+    p2: { name: 'Clear Sight', icon: 'passive_keen', apply: pr('clearSight'), desc: `The longer your Ley Mark has stood on an enemy, the more it gives: ${pct(PR.clearSight.per)}% more for each second, up to ${pct(PR.clearSight.max)}% (on top of the mark's own). Keep the Lance on it and the mark never lapses.` },
+    p3: { name: 'Ley Heart', icon: 'passive_heart', apply: pr('leyHeart'), desc: `An enemy standing in your Ley Circle takes ${pct(PR.leyHeart.amp)}% more from everything you do. Draw the circle where the fight will be.` },
+  },
+  sharpshooter: {
+    p1: { name: "Hunter's Eye", icon: 'passive_keen', apply: pr('huntersEye'), desc: `Your critical hits on the enemy your wyrm is circling deal a further ${pct(PR.huntersEye.crit)}% damage. It shows you where to shoot.` },
+    p3: { name: "Dragon's Blood", icon: 'passive_heart', apply: pr('dragonBlood'), desc: `Each bite of your wyrm warms your blood for ${PR.dragonBlood.lasts} seconds, up to ${PR.dragonBlood.max} times: ${pct(PR.dragonBlood.per)}% harder hits for each. While it hunts, so do you.` },
+  },
+  grovekeeper: {
+    p1: { name: 'Deep Roots', icon: 'passive_might', apply: pr('deepRoots'), desc: `Within ${PR.deepRoots.reach} m of one of your spirits, every hit you deal is ${pct(PR.deepRoots.amp)}% harder. Stand in your grove.` },
+    p3: { name: 'Old Growth', icon: 'passive_keen', apply: pr('oldGrowth'), desc: `Every ${PR.oldGrowth.every} seconds of a fight you grow: ${pct(PR.oldGrowth.per)}% harder hits, up to ${pct(PR.oldGrowth.per * PR.oldGrowth.max)}%. ${PR.oldGrowth.rest} seconds without striking anything and it is gone. The long fight is yours.` },
+  },
+};
+for (const sp in MORE_PASSIVES) Object.assign(RULE_PASSIVES[sp] || (RULE_PASSIVES[sp] = {}), MORE_PASSIVES[sp]);
 for (const [spec, list] of Object.entries(PASSIVES)) {
   list.forEach(([name, kind, x], i) => {
     const slot = PASSIVE_SLOTS[i], k = KIND[kind](x);

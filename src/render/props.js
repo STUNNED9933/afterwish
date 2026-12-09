@@ -30,6 +30,14 @@ export const PROPS = {
   guardDragon: { url: 'models/p_guard_dragon.glb', turn: 0 },
   // (1.59) the same dragon laid out straight, so the game can bend it along the path it flies (renderer.js wyrmBend)
   wyrmStraight: { url: 'models/p_wyrm_straight.glb', turn: 0 },
+  // (1.62) the six winged wyrms (docs/design/wyrms.md): each laid out straight with its wings spread flat, so the game
+  // can bend the body along its flight and beat the wings (renderer.js wyrmBody, wyrmBend)
+  wyrm_nightplume: { url: 'models/p_wyrm_nightplume.glb', turn: 0 },
+  wyrm_dawnsail: { url: 'models/p_wyrm_dawnsail.glb', turn: 0 },
+  wyrm_jadeplume: { url: 'models/p_wyrm_jadeplume.glb', turn: 0 },
+  wyrm_trine: { url: 'models/p_wyrm_trine.glb', turn: 0 },
+  wyrm_starveil: { url: 'models/p_wyrm_starveil.glb', turn: 0 },
+  wyrm_evenstar: { url: 'models/p_wyrm_evenstar.glb', turn: 0 },
 };
 
 const loader = new GLTFLoader();

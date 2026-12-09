@@ -16,9 +16,9 @@ for (const spec of Object.keys(SPECS)) {
 }
 {
   // a passive is nothing before its level and something after: the same blow, a level apart
-  const blow = (level) => { const w = hero('warrior', 'berserker', level); const e = dummy(w); w.hitEnemy(e, 1000, { source: 'q', canCrit: false }); return { dmg: 1e12 - e.hp, kit: w.kit.p1 && w.kit.p1.name, open: w.abilityUnlocked('p1') }; };
+  const blow = (level) => { const w = hero('warrior', 'berserker', level); const e = dummy(w); w.player.hp = w.player.stats.maxHp * 0.6; /* (1.62) Red Mist is a rule now: 1% for every 8% of health missing */ w.hitEnemy(e, 1000, { source: 'q', canCrit: false }); return { dmg: 1e12 - e.hp, kit: w.kit.p1 && w.kit.p1.name, open: w.abilityUnlocked('p1') }; };
   const a = blow(PASSIVE_LEVELS.p1 - 1), b = blow(PASSIVE_LEVELS.p1);
-  ok(a.kit === 'Red Mist' && !a.open && b.open && b.dmg / a.dmg > 1.05 && b.dmg / a.dmg < 1.075, `Red Mist: 6% from level ${PASSIVE_LEVELS.p1}, nothing before`, `${a.dmg} -> ${b.dmg}`);
+  ok(a.kit === 'Red Mist' && !a.open && b.open && b.dmg / a.dmg > 1.04 && b.dmg / a.dmg < 1.06, `Red Mist: 5% at three fifths of his health from level ${PASSIVE_LEVELS.p1}, nothing before`, `${a.dmg} -> ${b.dmg}`);
 }
 {
   // a mastery casts itself at an enemy in reach, and its key switches that off

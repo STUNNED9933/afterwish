@@ -37,3 +37,15 @@ effort, and P1 says one hero under your hand must feel right first); time rewind
 Order: passives first (they are the "fluff" Ko Ko named), a subclass at a time, three a release, each with its tests
 and a bench check so nobody is lowered and the weak are raised: Windrunner, Samurai, Bulwark; then Grovekeeper,
 Assassin, Shadowdancer; then Corsair and the remaining picks above.
+
+## Where this stands (1.62)
+
+Built: a chain reaction set for all twelve kits, and all thirty-six passives as rules (the table above was the
+plan; what was built is in the README's 1.56 to 1.62 notes and `src/sim/chains.js`). Several picks became passives
+or reactions under other names: Close Hunt is Keen Edge, Brittle Nerves is Brittle, the Bulwark's Bastion is Dawn's
+Weight, Scattered Feathers and Runway became Tailwind and Gale Heart.
+
+Not built yet, in the order I would take them: Powder Casks (Corsair), Blood Debt paid by Send Off (Berserker),
+Afterimage (Samurai), Folded Lines (Ley Mage), Echo and Exchange with her shade (Shadowdancer), Living Stakes
+(Grovekeeper), Winter Perch (Frostbinder), False Shadows (Assassin), Dragon Prism and Wyrm Lens (Sharpshooter).
+These are new active mechanics, not replacements: each needs a slot or a rework of a skill, which is Ko Ko's call.

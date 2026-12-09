@@ -26,7 +26,8 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   for (const [spec, R] of Object.entries(REACTIONS)) {
     ok(SPECS[spec] && R.primer && R.when && R.primerSlot, `${spec}: a primer, and how an enemy comes to be primed`);
     for (const [slot, rx] of Object.entries(R.by)) ok(rx.name && rx.text && rx.text.length > 20 && slot !== R.primerSlot, `${spec} ${slot}: ${rx.name} says what it does`);
-    ok(R.by.r && R.by.r.big && Object.values(R.by).filter((x) => x.big).length === 1, `${spec}: its biggest skill (R) has the biggest reaction, and only it`);
+    // (1.62) R where R strikes as a skill; a kit whose R is a toggle, a passive, or throws another skill names its heaviest instead
+    ok((R.by.r ? R.by.r.big : true) && Object.values(R.by).filter((x) => x.big).length === 1, `${spec}: its biggest skill has the biggest reaction, and only it`);
   }
 }
 { // Sharpshooter, no wyrm: nothing goes off
@@ -218,6 +219,71 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   const s = shortDesc({ desc: long });
   ok(s.length < long.length && s.startsWith('Loose a small wyrm') && /[.!?]$/.test(s), 'a long one is cut at a sentence', s);
   ok(shortDesc({ desc: long, short: 'Mine.' }) === 'Mine.', "a skill's own short text wins");
+}
+{ // (1.62) the seven kits that had none: every reaction goes off on a primed enemy and not on a bare one
+  const SPOTS = [[3, 0], [4.5, 1.5], [4.5, -1.5], [30, 30]];
+  const prime = {
+    berserker: (A) => { A.cast('z', 3, 0); A.run(0.6); }, windrunner: (A) => { A.cast('q', 3, 0); A.run(0.8); }, shadowdancer: (A) => { A.cast('b1', 3, 0); A.run(1.6); }, corsair: (A) => { A.cast('b2', 3, 0); A.run(0.8); },
+    bulwark: (A) => A.w.sigTaunt(A.foes[0], 6), samurai: (A) => { const e = A.foes[0]; e.woundN = 3; e.woundT = 8; e.woundPid = A.w.cur.pid; }, assassin: (A) => { const e = A.foes[0]; e.exposedT = 6; e.exposedPid = A.w.cur.pid; },
+  };
+  const seat = (A) => A.foes.forEach((e, i) => { e.x = e.px = A.p.x + SPOTS[i][0]; e.z = e.pz = A.p.z + SPOTS[i][1]; e.kx = e.kz = 0; });
+  const go = (spec, slot, primed) => {
+    const A = setup(spec, SPOTS);
+    if (primed) prime[spec](A);
+    seat(A);
+    const echo = new Map(), h0 = A.w.hitEnemy.bind(A.w);
+    A.w.hitEnemy = (e, dmg, opts = {}) => { if (opts.chainEcho) echo.set(e.id, (echo.get(e.id) || 0) + 1); return h0(e, dmg, opts); };
+    A.cast(slot, 3, 0); let evs = A.run(0.5);
+    A.w.command({ type: 'castUp', slot, x: A.p.x + 3, z: A.p.z });
+    A.first = { state: A.foes[0].state, wounds: A.foes[0].woundN || 0 };
+    evs = evs.concat(A.run(2.0));
+    return { A, evs, echo };
+  };
+  for (const spec of Object.keys(prime)) {
+    const R = REACTIONS[spec];
+    for (const [slot, rx] of Object.entries(R.by)) {
+      const { A, evs, echo } = go(spec, slot, true);
+      const c = chains(evs, rx.name);
+      ok(c.length >= 1, `${spec} ${slot}: ${rx.name} goes off on ${R.when}`, String(c.length));
+      ok(A.foes[3].hp === HP, `${spec} ${slot}: ...and one 40 m away is not touched`);
+      if (rx.spare && !rx.self) ok(!echo.get(A.foes[0].id), `${spec} ${slot}: ${rx.name} spares the enemy that set it off`, String(echo.get(A.foes[0].id)));
+      if (rx.self) ok(echo.get(A.foes[0].id) >= 1, `${spec} ${slot}: ${rx.name} strikes the one that set it off again`);
+      if (rx.share && (rx.leap || rx.radius)) ok(echo.get(A.foes[1].id) >= 1 && echo.get(A.foes[2].id) >= 1, `${spec} ${slot}: ${rx.name} strikes the others near it`);
+      const bare = go(spec, slot, false);
+      // (a kit whose own cuts lay its primer as they strike, the Samurai's wounds, may prime during the cast: only the others are bare for sure)
+      if (spec !== 'samurai') ok(chains(bare.evs, rx.name).length === 0, `${spec} ${slot}: no ${R.primer}, no ${rx.name}`, String(chains(bare.evs, rx.name).length));
+    }
+  }
+  { // the marks are shown once when laid, and what "remark" strikes bears the mark
+    const A = setup('berserker', SPOTS);
+    A.cast('z', 3, 0); const e1 = A.run(0.6); seat(A);
+    ok(e1.filter((e) => e.type === 'primed' && e.name === 'Gashed').length === 1, 'Lunge leaves an enemy Gashed, and says so once', String(e1.filter((e) => e.type === 'primed').length));
+    A.cast('q', 3, 0); A.run(0.6);
+    ok(A.foes[1].cmT > A.w.time && A.foes[1].cmSpec === 'berserker', 'Bloodspray: what it strikes is Gashed too');
+  }
+  { // pulls: the others end nearer the one that set it off
+    for (const [spec, slot] of [['berserker', 'w'], ['windrunner', 'b2'], ['corsair', 'e']]) {
+      const A = setup(spec, [[3, 0], [6.5, 0.5], [30, 30]]);
+      prime[spec](A);
+      A.foes[0].x = A.foes[0].px = A.p.x + 3; A.foes[0].z = A.foes[0].pz = A.p.z; A.foes[1].x = A.foes[1].px = A.p.x + 6.5; A.foes[1].z = A.foes[1].pz = A.p.z + 0.5; A.foes[1].kx = A.foes[1].kz = 0;
+      const g0 = Math.hypot(A.foes[1].x - A.foes[0].x, A.foes[1].z - A.foes[0].z);
+      A.cast(slot, 3, 0); A.run(1.2);
+      const g1 = Math.hypot(A.foes[1].x - A.foes[0].x, A.foes[1].z - A.foes[0].z);
+      ok(g1 < g0 - 0.5, `${spec} ${slot}: ${REACTIONS[spec].by[slot].name} drags the other one in`, `${g0.toFixed(1)} -> ${g1.toFixed(1)}`);
+    }
+  }
+  { // the ones that are control and not damage
+    let G = go('bulwark', 'z', true);
+    ok(G.A.first.state === 'stunned' && G.A.foes[0].tauntT > 6 - 2.5, 'Pin: Lunge on a taunted enemy stuns it and holds its eye longer', `${G.A.first.state} ${G.A.foes[0].tauntT}`);
+    G = go('samurai', 'z', true);
+    ok(G.A.foes[0].woundN === 5, 'Needle: Lunge on three wounds makes five', String(G.A.foes[0].woundN));
+    G = go('windrunner', 'x', true);
+    ok(chains(G.evs, 'Nailed Down').length === 1 && G.A.first.state === 'stunned', 'Nailed Down: Pinning Shot on a Windswept enemy stuns it', G.A.first.state);
+    { const A = setup('assassin', SPOTS); prime.assassin(A); A.p.cd.b1 = 6; const t0 = A.foes[0].exposedT; A.cast('z', 3, 0); A.run(0.5);
+      ok(A.foes[0].exposedT > t0 + 1 && A.p.cd.b1 < 6 - 0.5 - 1.4, 'Needlework: Exposed longer, and Hush sooner', `${A.foes[0].exposedT.toFixed(1)} ${A.p.cd.b1.toFixed(1)}`); }
+    { const A = setup('corsair', SPOTS); A.cast('b1', 3, 0); const evs = A.run(0.8);
+      ok(evs.some((e) => e.type === 'primed' && e.name === 'Rigged') && A.foes.some((e) => e.cmT > A.w.time), 'the Corsair: Boarding Hook rigs what it catches, as Chain Shot does'); }
+  }
 }
 console.log(`chains: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

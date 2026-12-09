@@ -176,32 +176,79 @@ const GLOW_STYLE = {
  * vertex is remembered as how far it is behind the nose and where it sits across the body; `wyrmBend` then lays the
  * body along a path each frame. The nose is the end with more of the model's detail (a head has more in it than a tail).
  */
-function wyrmBody(P, length = 2.3) {
+/** (1.62) The winged looks (sim/wyrms.js ids): `turn` if its nose was read as its tail, `roll` if it lies on its back. */
+const WING_LOOKS = { nightplume: {}, dawnsail: {}, jadeplume: {}, trine: { roll: true }, starveil: {}, evenstar: { len: 2.3 } };
+function wyrmBody(P, length = 2.3, wing = null) {
   const src = P.geometry, pos = src.attributes.position, nor = src.attributes.normal;
   if (!pos || !nor) return null;
   src.computeBoundingBox();
   const b = src.boundingBox, size = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z];
-  const L = size.indexOf(Math.max(...size)), A = (L + 1) % 3, B = (L + 2) % 3;
   const get = (attr, i, k) => (k === 0 ? attr.getX(i) : k === 1 ? attr.getY(i) : attr.getZ(i));
+  let L = size.indexOf(Math.max(...size)), wUp = -1, wSide = -1;
+  if (wing) {
+    // (1.62) a winged wyrm lies flat with its wings spread: up is its thinnest way, and of the other two the one it is
+    // the same on both sides of (left wing, right wing) is across it; the other is its length, whichever is longer
+    wUp = size.indexOf(Math.min(...size));
+    const [a1, a2] = [0, 1, 2].filter((q) => q !== wUp);
+    const lop = (ax) => { const h = new Float32Array(24); for (let i = 0; i < pos.count; i++) h[Math.min(23, (((get(pos, i, ax) - b.min.getComponent(ax)) / (size[ax] || 1)) * 24) | 0)]++; let d = 0; for (let k = 0; k < 12; k++) d += Math.abs(h[k] - h[23 - k]); return d / pos.count; };
+    wSide = lop(a1) < lop(a2) ? a1 : a2; L = wSide === a1 ? a2 : a1;
+  }
+  const A = (L + 1) % 3;
   const lo = b.min.getComponent(L), span = size[L] || 1;
   let front = 0, back = 0;
   for (let i = 0; i < pos.count; i++) { const t = (get(pos, i, L) - lo) / span; if (t < 0.18) front++; else if (t > 0.82) back++; }
-  const noseAtLo = front >= back, k = length / span;
+  let noseAtLo = front >= back;
+  const k = length / span;
   // across the body: 'up' is the model's own up (y) when the body lies along x or z
-  const upAxis = L === 1 ? A : 1, sideAxis = [0, 1, 2].find((q) => q !== L && q !== upAxis);
+  const upAxis = wing ? wUp : L === 1 ? A : 1, sideAxis = wing ? wSide : [0, 1, 2].find((q) => q !== L && q !== upAxis);
+  if (wing) {
+    // which end is its head: these are made standing, head up (the high end of their length). Two things that do not
+    // tell: where the wings sit (swept back, they reach past the middle), and which end is thicker (a tufted tail is
+    // thicker than a neck). Both were tried on all six and each got two or three wrong (1.62); `turn` is for one that
+    // was made the other way up.
+    noseAtLo = false;
+    if (wing.turn) noseAtLo = !noseAtLo;
+  }
   const cUp = (b.min.getComponent(upAxis) + b.max.getComponent(upAxis)) / 2, cSide = (b.min.getComponent(sideAxis) + b.max.getComponent(sideAxis)) / 2;
   const n = pos.count, along = new Float32Array(n), up = new Float32Array(n), side = new Float32Array(n), nrm = new Float32Array(n * 3);
   // along: 0 at the nose, growing toward the tail. The body's own frame (forward, up, side) must turn the same way as
   // the one it is laid on (wyrmBend), or it comes out mirrored and inside out: so its side is flipped when it does not.
   const levi = (L - upAxis) * (upAxis - sideAxis) * (sideAxis - L) / 2; // +1 or -1: the turn of (long, up, side)
-  const sgn = (noseAtLo ? 1 : -1) * (levi > 0 ? -1 : 1);
+  const roll = wing && wing.roll ? -1 : 1; // (1.62) a model lying on its back: turned over about its length
+  const sgn = (noseAtLo ? 1 : -1) * (levi > 0 ? -1 : 1) * roll;
   for (let i = 0; i < n; i++) {
     along[i] = (noseAtLo ? get(pos, i, L) - lo : b.max.getComponent(L) - get(pos, i, L)) * k;
-    up[i] = (get(pos, i, upAxis) - cUp) * k;
+    up[i] = (get(pos, i, upAxis) - cUp) * k * roll;
     side[i] = (get(pos, i, sideAxis) - cSide) * k * sgn;
     nrm[i * 3] = get(nor, i, L) * (noseAtLo ? -1 : 1); // along the body, toward the nose (the body's forward)
-    nrm[i * 3 + 1] = get(nor, i, upAxis);
+    nrm[i * 3 + 1] = get(nor, i, upAxis) * roll;
     nrm[i * 3 + 2] = get(nor, i, sideAxis) * sgn;
+  }
+  // (1.62) the wings: everything out past the body's own width hangs on a hinge down each side. How far out each
+  // point is (its lever), how much it is wing (0 by the body, 1 well out), and where along the body the wings join.
+  let W2 = null;
+  if (wing) {
+    const tail = [];
+    for (let i = 0; i < n; i++) if (along[i] > length * 0.62) tail.push(Math.abs(side[i]));
+    tail.sort((p, q) => p - q);
+    const hinge = Math.max(length * 0.04, Math.min(length * 0.085, (tail[(tail.length * 0.85) | 0] || 0) * 1.3));
+    const lever = new Float32Array(n), amt = new Float32Array(n), out = new Float32Array(n);
+    let reach = 0;
+    for (let i = 0; i < n; i++) { lever[i] = Math.max(0, Math.abs(side[i]) - hinge); if (lever[i] > reach) reach = lever[i]; }
+    // where along the body the wings are: the longest unbroken stretch that has points well out to the side. (A tail
+    // that curls out sideways is not a wing: one model's does, and its tuft beat with the wings until this.)
+    const BINS = 24, far = new Float32Array(BINS);
+    for (let i = 0; i < n; i++) if (lever[i] > reach * 0.3) far[Math.min(BINS - 1, ((along[i] / length) * BINS) | 0)]++;
+    let b0 = 0, b1 = BINS - 1, best = 0;
+    for (let i = 0; i < BINS; i++) { if (!far[i]) continue; let j = i, sum = 0; while (j < BINS && far[j]) sum += far[j++]; if (sum > best) { best = sum; b0 = i; b1 = j - 1; } i = j; }
+    const a0 = ((b0 - 0.5) / BINS) * length, a1 = ((b1 + 1.5) / BINS) * length;
+    let sh = 0, shN = 0;
+    for (let i = 0; i < n; i++) {
+      const q = along[i] < a0 || along[i] > a1 ? 0 : Math.max(0, Math.min(1, lever[i] / (hinge * 1.5)));
+      amt[i] = q * q * (3 - 2 * q); out[i] = reach > 0 ? lever[i] / reach : 0;
+      if (q > 0 && lever[i] > reach * 0.3) { sh += along[i]; shN++; }
+    }
+    W2 = { hinge, lever, amt, out, shoulder: shN ? sh / shN : length * 0.3, reach };
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -211,7 +258,7 @@ function wyrmBody(P, length = 2.3) {
   const mesh = new THREE.Mesh(geo, P.material);
   mesh.frustumCulled = false; mesh.castShadow = true;
   const K = 40;
-  return { mesh, geo, n, along, up, side, nrm, len: length, K, c: new Float32Array(K * 3), t: new Float32Array(K * 3), s: new Float32Array(K * 3), u: new Float32Array(K * 3) };
+  return { mesh, geo, n, along, up, side, nrm, len: length, K, c: new Float32Array(K * 3), t: new Float32Array(K * 3), s: new Float32Array(K * 3), u: new Float32Array(K * 3), wings: W2, axes: [L, upAxis, sideAxis, noseAtLo ? 1 : 0] };
 }
 /** (1.59) Lay a wyrm's body along `trail` (points from the head back, metres apart by distance), swimming. */
 function wyrmBend(W, trail, time, fast) {
@@ -233,19 +280,39 @@ function wyrmBend(W, trail, time, fast) {
     const ux = -fy * sz, uy = fx * sz - fz * sx, uz = fy * sx; // up = side x forward
     t[i * 3] = fx; t[i * 3 + 1] = fy; t[i * 3 + 2] = fz; s[i * 3] = sx; s[i * 3 + 1] = 0; s[i * 3 + 2] = sz;
     const ul = Math.hypot(ux, uy, uz) || 1; u[i * 3] = ux / ul; u[i * 3 + 1] = uy / ul; u[i * 3 + 2] = uz / ul;
-    const k = i / (K - 1), wave = Math.sin(k * 7.5 - time * (fast ? 16 : 7)) * (0.02 + 0.11 * k) * (fast ? 0.4 : 1), heave = Math.sin(k * 5 - time * 4.2 + 1) * 0.05 * k;
-    c[i * 3] += sx * wave; c[i * 3 + 2] += sz * wave; c[i * 3 + 1] += heave;
+    const k = i / (K - 1), wave = Math.sin(k * 7.5 - time * (fast ? 16 : 7)) * (0.02 + 0.11 * k) * (fast ? 0.4 : 1) * (W.wings ? 0.55 : 1), heave = Math.sin(k * 5 - time * 4.2 + 1) * 0.05 * k;
+    c[i * 3] += sx * wave; c[i * 3 + 2] += sz * wave; c[i * 3 + 1] += heave + (W.wings ? Math.cos(time * (fast ? 13 : 5.2)) * 0.07 * (1 - k * 0.6) : 0); // (a winged one rides its own beat: up as the wings come down)
   }
   const P = W.geo.attributes.position.array, N = W.geo.attributes.normal.array, step = len / (K - 1);
+  // (1.62) the wing-beat: each wing turns on its hinge (root), and bends again toward the tip a little later, so the
+  // tip trails the root on every stroke. Slow while it circles, quick when it darts. A wing is carried whole by the
+  // body where it joins (the shoulder), not bent along the path with it: a wing sheared round a tight turn folds.
+  const G = W.wings, beat = time * (fast ? 13 : 5.2);
+  const root = G ? 0.1 + 0.52 * Math.sin(beat) : 0, tip = G ? 0.6 * Math.sin(beat - 1.15) : 0;
+  let hx = 0, hy = 0, hz = 0, hsx = 0, hsz = 0, hux = 0, huy = 0, huz = 0, htx = 0, hty = 0, htz = 0;
+  if (G) {
+    const f = Math.max(0, Math.min(K - 1.001, G.shoulder / step)), j = f | 0, q = f - j, a = j * 3, b = a + 3;
+    hx = c[a] + (c[b] - c[a]) * q; hy = c[a + 1] + (c[b + 1] - c[a + 1]) * q; hz = c[a + 2] + (c[b + 2] - c[a + 2]) * q;
+    hsx = s[a]; hsz = s[a + 2]; hux = u[a]; huy = u[a + 1]; huz = u[a + 2]; htx = t[a]; hty = t[a + 1]; htz = t[a + 2];
+  }
   for (let i = 0; i < W.n; i++) {
     const f = Math.max(0, Math.min(K - 1.001, W.along[i] / step)), j = f | 0, q = f - j, a = j * 3, b = a + 3, o = i * 3;
     const cx = c[a] + (c[b] - c[a]) * q, cy = c[a + 1] + (c[b + 1] - c[a + 1]) * q, cz = c[a + 2] + (c[b + 2] - c[a + 2]) * q;
     const sx = s[a] + (s[b] - s[a]) * q, sz = s[a + 2] + (s[b + 2] - s[a + 2]) * q;
     const ux = u[a] + (u[b] - u[a]) * q, uy = u[a + 1] + (u[b + 1] - u[a + 1]) * q, uz = u[a + 2] + (u[b + 2] - u[a + 2]) * q;
     const tx = t[a] + (t[b] - t[a]) * q, ty = t[a + 1] + (t[b + 1] - t[a + 1]) * q, tz = t[a + 2] + (t[b + 2] - t[a + 2]) * q;
-    const vs = W.side[i], vu = W.up[i];
-    P[o] = cx + sx * vs + ux * vu; P[o + 1] = cy + uy * vu; P[o + 2] = cz + sz * vs + uz * vu;
-    const nf = W.nrm[o], nu = W.nrm[o + 1], ns = W.nrm[o + 2];
+    let vs = W.side[i], vu = W.up[i], nu = W.nrm[o + 1], ns = W.nrm[o + 2];
+    const nf = W.nrm[o];
+    if (G && G.amt[i] > 0) {
+      const w = G.amt[i], sg = vs < 0 ? -1 : 1, phi = (root + G.out[i] * tip) * w, cs = Math.cos(phi), sn = Math.sin(phi), lev = G.lever[i];
+      vs = sg * (G.hinge + lev * cs); vu += lev * sn;
+      const n1 = nu * cs + sg * ns * sn, n2 = ns * cs - sg * nu * sn; nu = n1; ns = n2;
+      // bent with the body by the hinge, carried whole by the shoulder further out
+      const d = G.shoulder - W.along[i];
+      const bx = cx + sx * vs + ux * vu, by = cy + uy * vu, bz = cz + sz * vs + uz * vu;
+      const rx = hx + htx * d + hsx * vs + hux * vu, ry = hy + hty * d + huy * vu, rz = hz + htz * d + hsz * vs + huz * vu;
+      P[o] = bx + (rx - bx) * w; P[o + 1] = by + (ry - by) * w; P[o + 2] = bz + (rz - bz) * w;
+    } else { P[o] = cx + sx * vs + ux * vu; P[o + 1] = cy + uy * vu; P[o + 2] = cz + sz * vs + uz * vu; }
     N[o] = tx * nf + ux * nu + sx * ns; N[o + 1] = ty * nf + uy * nu; N[o + 2] = tz * nf + uz * nu + sz * ns;
   }
   W.geo.attributes.position.needsUpdate = true; W.geo.attributes.normal.needsUpdate = true;
@@ -2544,7 +2611,7 @@ export class Renderer {
    * that beat. About half as big again, so it reads from the game's camera. Nothing lit. When it takes a blow for her
    * it darts at whoever struck (`lunge`) and bursts there.
    */
-  guardDragon(key, x, z, on, dt) {
+  guardDragon(key, x, z, on, dt, opt = null) {
     this.guardDragons = this.guardDragons || new Map();
     let D = this.guardDragons.get(key);
     if (!on && !(D && D.lunge)) {
@@ -2619,7 +2686,8 @@ export class Renderer {
         if (!P || !this.guardDragons || this.guardDragons.get(key) !== D) return;
         const W = wyrmBody(P);
         if (!W) return;
-        D.wyrm = W;
+        D.baseWyrm = W;
+        if (!D.wyrm) D.wyrm = W; else W.mesh.visible = false;
         g.add(W.mesh);
         if (D.model) D.model.visible = false;
         for (const o of [body, fins, head]) o.visible = false;
@@ -2638,6 +2706,7 @@ export class Renderer {
       });
     }
     if (!D.on) { D.on = true; D.g.visible = true; if (!D.lunge) D.trail.length = 0; }
+    if (opt) { D.look = opt.look; D.wild = opt.wild; } // (1.62) a wild wyrm: the look it has, and whether it is spent (2)
     D.t += dt;
     const base = heightAt(x, z);
     let hx, hy, hz;
@@ -2655,8 +2724,14 @@ export class Renderer {
       }
     } else {
       // its head: round her, rising and falling, a little faster at times
-      const a = D.t * 1.7, r = 1.25 + 0.18 * Math.sin(D.t * 1.3);
-      hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + 1.45 + 0.3 * Math.sin(D.t * 2.6);
+      // (1.62) a winged one flies a wider ring, above her head: its wings are not to pass through her
+      // a wild one wheels fast and low over its own ground; spent, it sinks and barely turns
+      const wide = !!(D.wyrm && D.wyrm.wings), wild = D.wild || 0;
+      const a = D.t * (wild === 2 ? 0.45 : wild ? 2.1 : wide ? 1.25 : 1.7), r = (wild === 2 ? 0.8 : wild ? 1.15 : wide ? 2.0 : 1.25) + 0.18 * Math.sin(D.t * 1.3);
+      hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + (wild === 2 ? 0.6 : wild ? 1.5 : wide ? 2.5 : 1.45) + (wild === 2 ? 0.08 : 0.3) * Math.sin(D.t * 2.6);
+      // (1.62) hers, winged: its ring lies behind her (away from the camera, which looks from the south and above), so
+      // it turns over her shoulders and never across her: from in front, a body that wide hid her once a lap (seen)
+      if (wide && !wild) hz = z - 1.25 + Math.sin(a) * 1.1;
     }
     D.at = [hx, hy, hz];
     if (D.wyrm) {
@@ -2664,8 +2739,29 @@ export class Renderer {
       const T = D.trail, Wy = D.wyrm;
       if (!T.length || Math.hypot(T[0][0] - hx, T[0][1] - hy, T[0][2] - hz) > 0.03) T.unshift([hx, hy, hz]); else T[0] = [hx, hy, hz];
       { let d = 0, n = 1; for (; n < T.length && d < Wy.len + 0.5; n++) d += Math.hypot(T[n][0] - T[n - 1][0], T[n][1] - T[n - 1][1], T[n][2] - T[n - 1][2]); T.length = n; }
-      if (key === 'me' && Wy.tintId !== this.wyrmTint) { Wy.tintId = this.wyrmTint; const W0 = WYRM_BY_ID[this.wyrmTint]; if (!Wy.ownMat) { Wy.ownMat = Wy.mesh.material.clone(); Wy.mesh.material = Wy.ownMat; } Wy.ownMat.color.set(W0 && W0.tint ? W0.tint : 0xffffff); Wy.mesh.scale.setScalar(1); } // (1.61)
-      wyrmBend(Wy, T, D.t, !!D.lunge);
+      // (1.61) the look she wears; (1.62) six of them have bodies of their own (winged), the rest tint the base one
+      const look = key === 'me' ? this.wyrmTint : D.look || null;
+      if (D.lookId !== look && D.baseWyrm) {
+        D.lookId = look;
+        const show = (W) => { for (const o of [D.baseWyrm, ...Object.values(D.looks || {})]) if (o) o.mesh.visible = o === W; D.wyrm = W; };
+        if (look && WING_LOOKS[look]) {
+          D.looks = D.looks || {};
+          if (D.looks[look]) show(D.looks[look]);
+          else loadProp('wyrm_' + look).then((P) => {
+            if (!P || !this.guardDragons || this.guardDragons.get(key) !== D) return;
+            const W = D.looks[look] || wyrmBody(P, WING_LOOKS[look].len || 2.1, WING_LOOKS[look]);
+            if (!W) return;
+            if (!D.looks[look]) { D.looks[look] = W; W.mesh.visible = false; D.g.add(W.mesh); }
+            if (D.lookId === look) show(W);
+          });
+        } else {
+          const B = D.baseWyrm, W0 = WYRM_BY_ID[look];
+          if (!B.ownMat) { B.ownMat = B.mesh.material.clone(); B.mesh.material = B.ownMat; }
+          B.ownMat.color.set(W0 && W0.tint ? W0.tint : 0xffffff);
+          show(B);
+        }
+      }
+      wyrmBend(D.wyrm, T, D.t, !!D.lunge);
       if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.14, life: 0.5, speed: 0.1 }); }
       return;
     }
@@ -4818,6 +4914,11 @@ export class Renderer {
     for (const e of world.enemies) {
       if (e.dead) continue;
       seen.add(e.id);
+      if (e.wyrmId) { // (1.62) a wild wyrm flies in its own body (its look, winged if it has one); the stand-in under it is hidden
+        const key = 'wild' + e.id;
+        (this.wildSeen || (this.wildSeen = new Set())).add(key);
+        this.guardDragon(key, e.x, e.z, true, dt, { look: e.wyrmId, wild: e.state === 'stunned' ? 2 : 1 });
+      }
       let v = this.views.get(e.id);
       if (!v) {
         if (order ? !order.includes(e.id) : made >= budget) continue;
@@ -4851,6 +4952,7 @@ export class Renderer {
         this.upgradeCreature(v, creatureSpec(e.type, e));
       }
       const { group, parts, mats } = v.model;
+      if (e.wyrmId) { const GD = this.guardDragons && this.guardDragons.get('wild' + e.id); group.visible = !(GD && GD.wyrm); }
       if (v.tSwing > 0) v.tSwing -= dt;
       if (v.rig) {
         // a rigged body (0.44): its own clips for the wind-up, the walk, the stagger
@@ -4977,6 +5079,15 @@ export class Renderer {
         v.markRing.rotation.y = this.time * 4;
         v.markRing.scale.setScalar((e.radius + 0.6) * (0.55 + 0.5 * Math.min(1, e.markT / 3)));
       } else if (v.markRing) v.markRing.visible = false;
+    }
+    if (this.guardDragons && (this.wildSeen || this.guardDragons.size > 1)) { // (1.62) a wild wyrm caught, fled or left behind: its body goes
+      for (const [key, D] of this.guardDragons) {
+        if (!key.startsWith('wild') || (this.wildSeen && this.wildSeen.has(key))) continue;
+        this.scene.remove(D.g);
+        for (const W of [D.baseWyrm, ...Object.values(D.looks || {})]) if (W) { W.geo.dispose(); if (W.ownMat) W.ownMat.dispose(); }
+        this.guardDragons.delete(key);
+      }
+      if (this.wildSeen) this.wildSeen.clear();
     }
     sigMarks(this, world); // (1.36.3) a Rime Brand's snowflake, a Chain Shot's chain
     for (const [id, v] of this.views) {

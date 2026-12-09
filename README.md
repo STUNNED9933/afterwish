@@ -160,6 +160,79 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every kit chains, every passive is a rule, and the wyrms have wings (1.62)
+
+Ko Ko, 9 December 2026: "please keep going until all the changes are completed, including new skills", "every
+non-ultimate skill (active or passive) should feel equally valuable but unique at the same time. No fluff skills",
+and of the dragon (12:16): "for the tamed dragons, please make them more mythical (wings and other features)";
+(12:35) "yes" to the 180 credits, and "will there be proper wings flapping animation?"
+
+**Chain reactions for the seven kits that had none** (`src/sim/chains.js`; all twelve have them now). In each, the
+kit's plainest skill is the key: it lays the mark, or its reaction is control and not damage.
+
+| Kit | Primed when | Reactions |
+| --- | --- | --- |
+| Berserker | **Gashed**: Lunge struck it (5 s) | Bloodletter → *Bloodspray* (leaps to 3, Gashes them); Whirlwind → *Undertow* (drags the rest in); Battle Trance → *Fever* (health back against the trance); Send Off → *Red Harvest* (the biggest: 70% round it, stun, health for each) |
+| Bulwark | **Taunted** | Cleave → *Rebuke* (leaps to 2, taunts them); Whirlwind → *Steadfast* (others struck, he is mended); Lunge → *Pin* (stun, taunt 2 s longer); R → *Sunder the Line* |
+| Samurai | **3 or more Open Wounds** | Iai Slash → *Passing Rain*; Crescent Moon → *Moonshadow* (slow); Lunge → *Needle* (2 more wounds at once: five is Quiet Sheath's stun); Sheathed Cut → *Second Opening* (stun); R → *Falling Leaves* |
+| Windrunner | **Windswept**: Headwind struck it (5 s) | Snap Shot → *Cutting Gust* (leaps, Windswept too); Pinning Shot → *Nailed Down* (stun); Crosswind → *Updraft* (draws them in); Turning Wind → *Eye of the Storm* |
+| Assassin | **Exposed** | Shadowstrike → *Open Vein*; Flying Dagger → *Needlework* (Exposed longer, Hush sooner); There and Back → *Twice Cut* (leaps, Exposes); Death's Cross → *Last Word*; R → *Dirge* |
+| Shadowdancer | **Bladed**: Hanging Blades cut it (5 s) | Kunai → *Glint*; Whirl of Blades → *Pinwheel* (slow); Moon Arc → *Moonfall* (stun); Eclipse → *Total Eclipse* (Hanging Blades sooner) |
+| Corsair | **Rigged**: Boarding Hook or Chain Shot caught it (6 s) | Flintlock Shot → *Powder Flash* (it takes the shot again); Grapple Hook → *Keelhaul* (stun, drags the rest to it); Twin Fangs → *Cut the Line*; R → *Broadside* |
+
+- A mark laid afresh says its name over the enemy and rings in the kit's own colour, so the primer is seen (P8).
+- Spared, as before: the kits at or above the middle on a lone boss (and the two far above it) spread the fight and
+  leave their boss damage as it was (bench, before → after: Berserker 15.05M → 15.00M, Bulwark 5.45 → 5.48, Samurai
+  5.58 → 5.61, Windrunner 5.70 → 5.67, Shadowdancer 57.0 → 57.9). The two below the middle are raised: **Assassin
+  4.66M → 5.21M, Corsair 4.37M → 4.78M** ("raise weak classes, don't lower others").
+- What a reaction strikes is no longer shared along Chain Shot's chain a second time.
+
+**The other twenty-four passives** (`PR` in `src/sim/chains.js`; `test/passives.test.mjs`, 94 checks). All thirty-six
+are rules now; none is "+6% damage". Each leans on its own kit's mark or signature state:
+
+- Berserker: *Red Mist* (1% harder for every 8% of health missing), *No Mercy* (a Gashed enemy takes 10% more; one
+  that dies readies Lunge).
+- Bulwark: *Oathkeeper* (skills on a taunted enemy stack Resolve: harder hits and lighter blows), *Dawn's Weight*
+  (half of what his armour turns aside is stored, and the next skill lets it go).
+- Samurai: *Stillness* (crits on five Open Wounds: hold them, or spend them with Quiet Sheath), *One Cut* (harder
+  for each other skill still coming back).
+- Windrunner: *Tailwind* (Headwind gives time back for each enemy it blows through), *Gale Heart* (every fifth
+  arrow is a gale arrow and leaves its target Windswept: the bow lays the mark).
+- Assassin: *Keen Edge* (crits, and more on an enemy with nobody near it), *Coup de Grace* (below 40% it takes a
+  fifth more; a kill takes 3 s off his three signature skills).
+- Shadowdancer: *Twin Shadows* (an enemy near her shadow takes more: throw it onto the target), *Moonlit Edge*
+  (crits on a Bladed enemy).
+- Corsair: *Loaded Barrels* (while the dice's luck is on him), *Gambler's Nerve* (each crit in a row is worth more;
+  a miss starts over).
+- Pyromancer: *Kindling* (harder for each burn on it), *Phoenix Heart* (each chain reaction stokes her).
+- Frostbinder: *Cold Focus* (a sure, heavier crit on the cold every 2 s), *Winter's Heart* (the cold round her lays
+  Hoarfrost; the frosted take more).
+- Ley Mage: *Clear Sight* (the mark gives more the longer it has stood), *Ley Heart* (an enemy in her circle).
+- Sharpshooter: *Hunter's Eye* (crits on the one her wyrm circles), *Dragon's Blood* (each bite warms her).
+- Grovekeeper: *Deep Roots* (near one of her spirits), *Old Growth* (grows with the length of the fight).
+- Set on the bench so nobody was lowered (after reactions → after passives): Pyromancer 5.25 → 5.32, Frostbinder
+  4.44 → 4.44, Ley Mage 4.68 → 4.76, Sharpshooter 5.17 → 5.27 (her minute hangs on one shot: over three fights
+  3.12 → 3.01), **Grovekeeper 4.10 → 4.40**, Corsair → 4.78, the rest within 1%. Two things the bench cannot see:
+  Coup de Grace (its boss never loses health) and Dawn's Weight (its boss never hits back); both give more in play
+  than they measure.
+- Two first drafts were already in the game under another name and were changed: a talent (Shadowweave) pays for a
+  shadow standing, and a talent (Long Watch) for distance. A kill already readies the Assassin's Q, W and E.
+
+**The wyrms have wings** (`src/render/renderer.js` wyrmBody, wyrmBend; `docs/design/wyrms.md`):
+
+- Six winged bodies, ours, made with Tripo (models.yml run 48229728470, 180 credits, Ko Ko's yes at 12:35): the five
+  Immortal wyrms and The Evenstar Drake. Each was made straight with its wings spread flat, as the base body was.
+- **The wing-beat is the game's own**: everything out past the body's width hangs on a hinge down each side; each
+  wing turns at the root and bends again toward the tip a beat later, so the tip trails the root on every stroke
+  (slow while it circles, quick when it darts), and the body rides up as the wings come down. A wing is carried
+  whole by the shoulder, not bent along the path with the body. Two joints a wing, not a hand-made skeleton.
+- A winged one flies a wider ring above her head, so its wings do not pass through her.
+- Wearing a look in the Roost now changes the body, not only its colour; the other eight tint the base body.
+- **A wild wyrm is drawn as itself** (its own body, wheeling low over its ground; spent, it sinks and barely turns),
+  in place of the stand-in.
+- Which end is a model's head and which side its back was read wrong by two guesses (where the wings sit; which end
+  is thicker) and is now taken from how the models are made, checked on all six by plotting them.
+
 ### The wyrms: met, worn down, caught, raised and worn (1.61)
 
 Ko Ko, 9 December 2026 (08:49 to 12:17): "I would also like sharpshooter to have her dragon to do more, like a

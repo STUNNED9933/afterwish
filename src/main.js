@@ -7146,6 +7146,10 @@ function start(hot = {}) {
       case 'wyrmChanged':
         if (!$('roost').classList.contains('hidden')) renderRoost();
         break;
+      case 'primed': // (1.62) a kit's mark, laid afresh: its name and a ring in the kit's own light
+        hud.float(renderer, ev.x, 2.5, ev.z, ev.name, 'chain');
+        renderer.chainFx({ spec: ev.spec, x: ev.x, z: ev.z, radius: 1.4 });
+        break;
       case 'leyMark': // (1.57) the Ley Lance's mark, laid
         renderer.chainFx({ spec: 'leymage', x: ev.x, z: ev.z, radius: 1.4 });
         break;

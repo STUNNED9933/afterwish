@@ -89,5 +89,12 @@ Rarity: Common, Rare, Epic, Mythic, Immortal, Eternal. A wyrm's **effect** chang
 
 ## Cost
 
-Six winged models at 30 Tripo credits each: 180 credits (about 565 are left). That is over the 100 a batch that is
-mine to spend, so it waits for Ko Ko's word; everything else is built first with the base body tinted for each wyrm.
+Six winged models at 30 Tripo credits each: 180 credits. Ko Ko said yes (9 December 2026, 12:35); made in models.yml
+run 48229728470, in the game from 1.62 (about 385 credits are left).
+
+## Built (1.62)
+
+- The six winged bodies, the wing-beat (root hinge and a later bend toward the tip, the wing carried whole by the
+  shoulder), the wider ring a winged one flies, the Roost's looks changing the body, and wild wyrms drawn as themselves.
+- Not yet: allies see each other's wyrm as the base body (the look worn is not sent to other players); a wyrm of its
+  own for each of the other eight (they tint the base body); a hand-made skeleton if the two-joint beat reads stiff.

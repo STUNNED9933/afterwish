@@ -391,7 +391,7 @@ export const sigMethods = {
       e.brandT = 0;
       this.delayed.push({ t: 0.06, kind: 'sig', sig: 'brand', slot: e.brand.slot, pid: e.brand.pid, id: e.id, x: e.x, z: e.z, dmg: e.brand.dmg });
     }
-    if (e.linkT > 0 && !opts.sigEcho) {
+    if (e.linkT > 0 && !opts.sigEcho && !opts.chainEcho) { // (1.62) what a chain reaction strikes is not shared along the chain again
       const ids = [];
       for (const o of this.enemies) if (o !== e && !o.dead && o.linkT > 0 && o.linkG === e.linkG) ids.push(o.id);
       if (!ids.length) return;

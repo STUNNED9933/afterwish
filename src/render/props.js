@@ -15,6 +15,7 @@ export const PROPS = {
   scarecrow: { url: 'models/t_scarecrow.glb', turn: 0 }, waystone: { url: 'models/t_waystone.glb', turn: 0 }, bridge: { url: 'models/t_bridge.glb', turn: 0 },
   chest: { url: 'models/t_chest.glb', turn: 0 }, beehive: { url: 'models/t_beehive.glb', turn: 0 }, lantern: { url: 'models/t_lantern.glb', turn: 0 },
   banner: { url: 'models/t_banner.glb', turn: 0 },
+  hearth: { url: 'models/t_hearth.glb', turn: 0 }, // (1.71.2) the Wishkeep's Hearth
   dock: { url: 'models/t_dock.glb', turn: 0 }, // (1.70) a pier at a fishing lake (the square jetty of 1.69 read as a table: retired)
   fruittree: { url: 'models/t_fruittree.glb', turn: 0 }, // (1.70) the Wishkeep's orchard
   item_ring: { url: 'models/i_ring.glb', turn: 0 }, item_bow: { url: 'models/i_bow.glb', turn: 0 }, // (1.70)

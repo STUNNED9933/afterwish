@@ -46,7 +46,7 @@ import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } fr
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
-import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
+import { goalText, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
@@ -4325,7 +4325,7 @@ function start(hot = {}) {
       const on = BORROW_SLOTS.filter((s) => p.borrowed && p.borrowed[s] === spec);
       const btns = BORROW_SLOTS.map((s) => `<button type="button" class="ghost b-key${on.includes(s) ? ' on' : ''}" data-borrow="${s}:${spec}" title="${on.includes(s) ? 'Take it off' : 'Put it on'} ${s.toUpperCase()}">${s.toUpperCase()}</button>`).join('');
       const oath = k.type === 'bloodoath' ? ` <i>${esc((OATH[p.spec] || OATH.none).text)}</i>` : '';
-      return `<div class="b-card${on.length ? ' on' : ''}"><div class="b-top"><b>${esc(k.name)}</b><small>${esc(SPECS[spec].name)}${k.passive ? ' · passive' : ''}</small><span class="b-keys">${btns}</span></div><div class="b-desc">${esc(k.desc)}${oath}</div></div>`;
+      return `<div class="b-card${on.length ? ' on' : ''}"><div class="b-top"><b>${esc(k.name)}</b><small>${esc(SPECS[spec].name)}${k.passive ? ' · passive' : ''}</small><span class="b-keys">${btns}</span></div><div class="b-desc"><div class="x-simple">${esc(shortDesc(k))}</div><div class="x-detail">${descBlocks(esc(k.desc))}</div>${oath}</div></div>`;
     }).join('');
     return `<h3 class="b-h">Masteries <small>${esc(keyName(slotKey('d')))} and ${esc(keyName(slotKey('f')))}: they cast themselves</small></h3>
       <p class="setting-desc">Mastered: ${others.map(esc).join(', ')}. Choose any two (both from one class if you like). Changing one outside town puts it on a 5 s cooldown.</p>

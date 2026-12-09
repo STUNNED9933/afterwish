@@ -93,7 +93,18 @@ export function skillFx(r, ev, world, an, fx) {
         aegis1: [0xfff4c8, 0xffb83a, 0.55, 0.26], aegis2: [0xffffff, 0xffd36a, 0.7, 0.24], aegis3: [0xffffff, 0xffc23a, 1.1, 0.34], // (1.16) Dawnbreaker
       }[fx];
       swing(0.2, fx === 'wingbeat' ? 'orb' : fx === 'reap' ? 'reap1' : 'cone'); // (1.24) the Reaper's first cut, clockwise
-      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: look[0], color2: look[1], dur: look[3], width: look[2], flip: fx === 'rime2' ? true : fx === 'rime1' || fx === 'reap' ? false : (r.swingFlip = !r.swingFlip), tilt: fx === 'rime2' ? 0.4 : 0 });
+      if (fx === 'aegis1' || fx === 'aegis2' || fx === 'aegis3') {
+        // (1.71.2) Ko Ko: the Aegis's blows "still look drawn". No drawn crescent: the swing is a sweep of gold light
+        // and sparks thrown off the shield's edge, point by point along its path
+        const n = fx === 'aegis3' ? 18 : 14, fl = (r.swingFlip = !r.swingFlip) ? 1 : -1;
+        for (let i = 0; i < n; i++) {
+          const k = i / (n - 1), a = ev.dir + fl * (k - 0.5) * ev.angle, rr = ev.range * (0.55 + 0.4 * Math.sin(k * Math.PI));
+          V.later(look[3] * 0.6 * k, () => {
+            V.emit({ x: x + Math.cos(a) * rr, y: 1, z: z + Math.sin(a) * rr, n: 1, frame: F.GLOW, color: look[0], color2: look[1], size: 1.4 * look[2] + 0.6, size1: 0.2, life: 0.3, always: true });
+            V.emit({ x: x + Math.cos(a) * rr, y: 1, z: z + Math.sin(a) * rr, n: 2, frame: F.SPARK, color: look[0], color2: look[1], size: 0.22, life: 0.4, speed: 4, dir: a, cone: 0.4, up: 1.5, drag: 2, stretch: 1.4 });
+          });
+        }
+      } else V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: look[0], color2: look[1], dur: look[3], width: look[2], flip: fx === 'rime2' ? true : fx === 'rime1' || fx === 'reap' ? false : (r.swingFlip = !r.swingFlip), tilt: fx === 'rime2' ? 0.4 : 0 });
       if (fx === 'reap') {
         V.arc({ x, z, y: 1.05, dir: ev.dir, range: ev.range * 0.82, angle: ev.angle * 0.9, color: 0xff3a6a, color2: 0x200010, dur: 0.42, width: 0.25, flip: false });
         V.emit({ x, y: 1, z, n: 22, frame: F.WISP, color: 0xb070ff, size: 0.6, life: 0.6, speed: 8, up: 1, stretch: 1.2, drag: 2 });
@@ -107,7 +118,6 @@ export function skillFx(r, ev, world, an, fx) {
         V.emit({ x, y: 0.8, z, n: 16, frame: F.SPARK, color: 0xfff4c8, color2: 0xffb83a, size: 0.3, life: 0.5, speed: 9, dir: ev.dir, cone: ev.angle * 0.5, up: 5, grav: 8, stretch: 1.6 });
       } else if (fx === 'aegis2') {
         // a shield-edge cut: a second, crossing arc and a flash of gold
-        V.arc({ x, z, y: 1.3, dir: ev.dir, range: ev.range * 0.9, angle: ev.angle * 0.8, color: 0xffe08a, color2: 0x8a5a10, dur: 0.22, width: 0.35, flip: !r.swingFlip, tilt: -0.5 });
         V.emit({ x, y: 1.2, z, n: 1, frame: F.GLOW, color: 0xffd36a, size: 3, size1: 4.5, life: 0.18, always: true });
         shake(0.2);
       } else if (fx === 'aegis3') {
@@ -206,7 +216,8 @@ export function skillFx(r, ev, world, an, fx) {
       const bits = (frame, color, n = 10, at = 1) => V.emit({ x: x + dx * ev.range * at, y: 1.1, z: z + dz * ev.range * at, n, frame, color, size: 0.26, life: 0.45, speed: 6, up: 2, drag: 3 });
       try {
         if (fx === 'z_rend') { for (const a of [-0.2, 0, 0.2]) cut({ w: 0.9, c: 0xffd0c0, c2: 0xc01a10 }, a, 1, a * 3); bits(F.EMBER, 0xff4a2a, 14, 0.8); }
-        else if (fx === 'z_bash') { cut({ w: w * 0.9, c: 0xfff6d0, c2: 0xffb42a, dur: 0.25, draw: 0.08 }, 0, 0.9); V.impact({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, radius: w * 0.6, color: 0xffe9a8, color2: 0xffb42a, kind: 'crack', dust: true }); V.decal({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, kind: 'sun', size: w * 1.2, color: 0xffd24a, dur: 0.6, spin: 1 }); r.shake = Math.max(r.shake || 0, 0.25); }
+        // (1.71.2) no drawn streak: the shield's blow is a burst of gold sparks and dust thrown forward, a cracked painted ground
+        else if (fx === 'z_bash') { V.emit({ x: x + dx * 0.8, y: 1, z: z + dz * 0.8, n: 22, frame: F.SPARK, color: 0xfff6d0, color2: 0xffb42a, size: 0.3, life: 0.45, speed: 14, dir: ev.dir, cone: 0.45, up: 2, drag: 3, stretch: 1.5 }); V.emit({ x: x + dx, y: 0.5, z: z + dz, n: 10, frame: F.SMOKE, smoke: true, color: 0xa89878, alpha: 0.45, size: 1, size1: 2.4, life: 0.8, speed: 9, dir: ev.dir, cone: 0.5, up: 0.4, drag: 3 }); V.impact({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, radius: w * 0.6, color: 0xffe9a8, color2: 0xffb42a, kind: 'crack', dust: true }); V.decal({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, kind: 'sun', size: w * 1.2, color: 0xffd24a, dur: 0.6, spin: 1 }); r.shake = Math.max(r.shake || 0, 0.25); }
         else if (fx === 'z_draw') { cut({ w: 0.45, c: 0xffffff, c2: 0x9fc0ff, dur: 0.22, draw: 0.05 }); V.later(0.09, () => cut({ w: 0.9, c: 0xdfe8ff, c2: 0x6a8aff, dur: 0.4, draw: 0.02 })); bits(F.BLADE, 0xdfe8ff, 6); }
         else if (fx === 'z_pierce') { V.dragon({ x, z, tx: ex, tz: ez, y: 1.3, color: 0xffd24a, color2: 0xff8a1e, speed: 90, scale: 0.3, len: 8 }); cut({ w: 0.3, c: 0xfff2c0, c2: 0xffb42a, dur: 0.25, draw: 0.08 }); bits(F.SPARK, 0xffe9a8, 10); }
         else if (fx === 'z_gale') { for (const o of [-0.35, 0.35]) cut({ w: 0.6, c: 0xeafff4, c2: 0x5ad0b0, dur: 0.4, draw: 0.16 }, 0, 1, o * w); for (const at of [0.35, 0.7, 1]) bits(F.FEATHER, 0xdfffee, 5, at); }
@@ -686,8 +697,10 @@ export function skillFx(r, ev, world, an, fx) {
     case 'judgment': {
       an.move = 'leap';
       V.later(0.05, () => {
-        V.ring({ x, z, r0: 1, r1: ev.radius * 1.1, color: 0xffe08a, dur: 0.6, thick: 0.14 });
+        // (1.71.2) no drawn ring: a soft swell of light, the painted sun, and a column of light motes rising
+        V.disc({ x, z, r0: 1, r1: ev.radius * 1.1, color: 0xffe08a, dur: 0.6, alpha: 0.55 });
         V.decal({ x, z, kind: 'sun', size: ev.radius * 2.2, color: 0xffd36a, dur: 1.6, spin: 1, alpha: 0.8 });
+        V.emit({ x, y: 0.4, z, n: 36, frame: F.GLOW, color: 0xfff4c8, color2: 0xffb030, size: 0.5, size1: 0.1, life: 1.1, speed: 1.2, spread: 1.6, up: 9, drag: 0.5 });
         V.emit({ x, y: 6, z, n: 1, frame: F.GLOW, color: 0xffffff, size: 3, size1: 14, life: 0.35, always: true });
         for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * ev.radius; V.emit({ x: x + Math.cos(a) * d, y: 0.2, z: z + Math.sin(a) * d, n: 1, frame: F.SPARK, color: 0xfff2c8, color2: 0xffb030, size: 0.3, life: 0.8, up: 9, stretch: 3, drag: 1 }); }
       });

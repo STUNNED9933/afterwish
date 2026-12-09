@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skills you can read at a glance, the Hearth made, the Bulwark's blows painted (1.71.2)
+
+Ko Ko, 10 December 2026, 06:03 and 06:04.
+- **Every skill has a plain one-line explanation**, shown by default: what it does and why you'd press it (about 240
+  skills, `src/ui/skillshort.js`). **Hold Shift for the full description**, now laid out for reading: the first
+  sentence as a lead, then one point per line, and each named rule (Iaijutsu, Chain, The wall, Passive while slotted
+  and so on) in a box of its own with its name in bold. The same on the Mastery cards (the global Shift peek).
+- **The Hearth is a model of our own** (a stepped white-and-crimson plinth with a bowl of embers), its fire flames and
+  embers rising off the bowl; **the courtyard round it is painted** (round flagstones with a gold star and a crimson
+  ring) in place of the star and border drawn in code.
+- **The Bulwark's blows no longer look drawn**: Shield Bash is a burst of gold sparks and dust with a cracked painted
+  ground; the Aegis's three Dawnbreaker blows are sweeps of gold light and sparks along the swing, not drawn crescents;
+  Judgment is a soft swell of light, the painted sun, and a column of light rising. And no impact in the game spreads
+  the two crisp rings any more: a soft swell of light and a ring of dust thrown outward instead.
+- **Credits** moved out of the pause menu's list to a small link at its foot, by the lag report.
+- Tripo: one model and one painting, 40 credits; 5 left.
+
 ### A wider Wishkeep, a bridge that reaches the shore, a training yard, credits, map badges, and Dimension Step capped (1.71.1)
 
 Ko Ko, 10 December 2026, 05:25 to 05:38.

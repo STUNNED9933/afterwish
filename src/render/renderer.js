@@ -621,6 +621,7 @@ export class Renderer {
     for (const b of this.benchViews || []) this.disposeGroup(b);
     this.benchViews = [];
     this.keepFlames = []; // (0.80)
+    this.hearthFire = null; // (1.71.2) set again when the Hearth model is in
     this.worksViews = []; // (0.82.1)
     this.tierViews = [];
     for (const w of this.walkers || []) this.disposeGroup(w.g);
@@ -724,6 +725,16 @@ export class Renderer {
         : shape === 'octagon' ? new THREE.CircleGeometry(size, 8, Math.PI / 8).rotateX(-Math.PI / 2)
         : new THREE.CircleGeometry(9.5, 56).rotateX(-Math.PI / 2);
       const plaza = new THREE.Mesh(pgeo, new THREE.MeshStandardMaterial({ map: ptex, roughness: shape === 'octagon' ? 0.8 : 0.95 }));
+      if (map.id === 'wishkeep') {
+        // (1.71.2) Ko Ko: "there is still drawn shapes for the hearth structure": the courtyard round the Hearth is painted
+        // (assets/art/keep_plaza.webp, round flagstones), laid on a round floor; the drawn star and border until it loads
+        new THREE.TextureLoader().load('art/keep_plaza.webp', (t) => {
+          if (!plaza.parent) { t.dispose(); return; }
+          t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+          plaza.geometry.dispose(); plaza.geometry = new THREE.CircleGeometry(size * 1.02, 72).rotateX(-Math.PI / 2);
+          plaza.material.map = t; plaza.material.color.setScalar(0.58); plaza.material.roughness = 0.95; plaza.material.needsUpdate = true; // (a pale painting under the Hearth's light: toned down to sit with the grass)
+        }, undefined, () => {});
+      }
       plaza.position.y = 0.03;
       plaza.receiveShadow = true;
       g.add(plaza);
@@ -977,6 +988,14 @@ export class Renderer {
         ring.position.set(o.x, 0.06, o.z);
         g.add(altar, flame, core, light, ring);
         (this.keepFlames = this.keepFlames || []).push(flame, core);
+        // (1.71.2) Ko Ko: "there is still drawn shapes for the hearth structure". Our own Hearth (models/t_hearth.glb): a stepped
+        // white-and-crimson plinth with a bowl of embers; its fire is flame and ember particles rising from the bowl, the
+        // drawn altar, flames and ring hidden once it is in
+        this.placeProp('hearth', g, { x: o.x, z: o.z, h: 2.5, glow: 0.12, glowColor: 0xff7a4a, hide: [altar, flame, core, ring] }).then((m) => {
+          if (!m) return;
+          m.geometry.computeBoundingBox();
+          this.hearthFire = { x: o.x, z: o.z, y: m.geometry.boundingBox.max.y * m.scale.y + 0.05, t: 0 };
+        });
       } else if (o.kind === 'works') {
         // (0.82.1) the keep's works: the Mine (a mouth in the rock, timbered, star-glass glinting) and the Fields
         const d = new THREE.Group();
@@ -6745,6 +6764,15 @@ export class Renderer {
       }
       if (this.crackView && this.crackView.group.parent) { this.crackView.setOpen(!!this.crackOpen); this.crackView.anim(dt, this.time); } // (1.5) open: main sets crackOpen
       for (const cv of this.worldCracks || []) if (cv.group.parent) cv.anim(dt, this.time); // (1.8) the way back through the tear
+    }
+    if (this.hearthFire && this.exploreGroup && this.exploreGroup.visible && this.mapRef && this.mapRef.id === 'wishkeep') {
+      // (1.71.2) the Hearth's fire: flames licking up from its bowl, and embers drifting off
+      const H = this.hearthFire;
+      if ((H.t -= dt) <= 0) {
+        H.t = 0.05;
+        this.vfx.emit({ x: H.x + (Math.random() - 0.5) * 0.6, y: H.y, z: H.z + (Math.random() - 0.5) * 0.6, n: 1, frame: 3, color: 0xffd28a, color2: 0xff3d2a, size: 0.9, size1: 0.2, life: 0.7, up: 2.6, speed: 0.2, always: true });
+        if (Math.random() < 0.3) this.vfx.emit({ x: H.x, y: H.y + 0.4, z: H.z, n: 1, frame: 10, color: 0xffb060, size: 0.12, life: 1.6, up: 2.2, speed: 0.6, drag: 0.5 });
+      }
     }
     if (this.wayView && this.exploreGroup && this.exploreGroup.visible) {
       // (0.61) the Waygate's rings turn; faster, lower and brighter while it carries you off

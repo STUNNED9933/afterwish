@@ -1122,8 +1122,10 @@ export class Vfx {
   /** A heavy landing: a shockwave, a scorch, rocks and fire or light thrown up. */
   impact({ x, z, radius = 4, color = 0xffb060, color2 = 0xff4a10, kind = 'scorch', dust = true }) {
     const y = this.h(x, z);
-    this.ring({ x, z, r0: 0.5, r1: radius * 1.15, color, dur: 0.5, thick: 0.12 });
-    this.ring({ x, z, r0: 0.2, r1: radius * 0.7, color: 0xffffff, dur: 0.3, thick: 0.06 });
+    // (1.71.2) Ko Ko: the Bulwark's slams "still look drawn". The two crisp rings that spread from every impact are gone:
+    // a soft swell of light on the ground, and a ring of dust thrown outward along it, in their place
+    this.disc({ x, z, r0: 0.4, r1: radius * 1.1, color, dur: 0.45, alpha: 0.5 });
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + Math.random() * 0.3; this.emit({ x: x + Math.cos(a) * 0.5, y: y + 0.25, z: z + Math.sin(a) * 0.5, n: 1, frame: F.SMOKE, smoke: true, color: 0xb8a888, alpha: 0.45, size: 0.9, size1: 2.2, life: 0.7, speed: radius * 2.2, dir: a, cone: 0.15, up: 0.3, drag: 3 }); }
     this.decal({ x, z, kind, size: radius * 1.9, color: color2, dur: 2.2, alpha: 0.75, additive: kind !== 'scorch' });
     this.emit({ x, y: y + 0.5, z, n: 30, frame: F.SPARK, color: 0xfff0c0, color2: color, size: 0.3, life: 0.6, speed: radius * 3, up: 4, grav: 9, stretch: 1.6, drag: 2 });
     this.emit({ x, y: y + 0.6, z, n: 14, frame: F.FLAME, color, color2, size: 1.2, size1: 0.3, life: 0.6, speed: radius * 1.2, up: 2, grav: -1 });

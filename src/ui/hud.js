@@ -37,13 +37,40 @@ import { WYRM_BY_ID, WYRM_COLOR } from '../sim/wyrms.js'; // (1.63.1)
 export function fullDesc(text) {
   const parts = String(text || '').split(/\s+(?=Chains into |Chain: )/);
   const body = parts.shift();
-  return `<div>${body}</div>` + (parts.length ? `<div class="tt-route">${parts.map((x) => `<div>${x}</div>`).join('')}</div>` : '');
+  return descBlocks(body) + (parts.length ? `<div class="tt-route">${parts.map((x) => `<div>${x}</div>`).join('')}</div>` : '');
+}
+
+/**
+ * (1.71.2) Ko Ko: "there is very poor readability in skill descriptions ... make sure there is proper spacing and format".
+ * The full description, laid out: its first sentence as the lead; each sentence after it a point of its own; a sentence
+ * that opens with a name and a colon ("Iaijutsu: ...", "The wall: ...", "Passive while slotted: ...") a named point, the
+ * name in bold; a sentence that is only an aside in brackets, a quiet note.
+ */
+export function descBlocks(text) {
+  const t = String(text || '').trim();
+  if (!t) return '';
+  const sents = t.split(/(?<=[.!?)])\s+(?=[A-Z(])/);
+  const lead = sents.shift();
+  if (!sents.length) return `<div class="tt-lead">${lead}</div>`;
+  const pts = sents.map((x) => {
+    const m = /^((?:[A-Z][\w'’-]*)(?:\s[\w'’-]+){0,3}):\s+(.+)$/.exec(x);
+    if (m && m[1].length <= 28) return `<li class="tt-named"><b>${m[1]}</b>${m[2].charAt(0).toUpperCase() + m[2].slice(1)}</li>`;
+    if (/^\(.*\)\.?$/.test(x)) return `<li class="tt-aside">${x.replace(/^\((.*)\)\.?$/, '$1')}</li>`;
+    return `<li>${x}</li>`;
+  });
+  return `<div class="tt-lead">${lead}</div><ul class="tt-points">${pts.join('')}</ul>`;
+}
+
+/** (1.71.2) A skill's text: the plain line by default; Shift, the full one laid out point by point. */
+export function skillText(a, detail, extra = '') {
+  return detail ? fullDesc(String(a.desc || '') + extra) : `<div class="tt-simple">${shortDesc(a)}</div>`;
 }
 
 /** (1.55) A skill's description in short: its own `short`, or its first sentence (the rest is under Shift). */
 export function shortDesc(a) {
   if (!a) return '';
   if (a.short) return a.short;
+  if (SKILL_SHORT[a.name]) return SKILL_SHORT[a.name]; // (1.71.2) the plain line written for every skill (ui/skillshort.js)
   const d = String(a.desc || '');
   if (d.length <= 150) return d;
   const cut = d.split(/(?<=[.!?])\s+(?=[A-Z(])/);
@@ -52,6 +79,7 @@ export function shortDesc(a) {
   return out;
 } // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
 const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS];
+import { SKILL_SHORT } from './skillshort.js'; // (1.71.2)
 import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
@@ -470,10 +498,10 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     // (0.92) the Seraph's skills: its own numbers, as strong as the Night its level matches
     const lvl = (p.keep && p.keep.statue && p.keep.statue.lvl) || 1;
     const x = a.dmg({ ad: 1 }, 1);
-    return `<div class="tt-name">${a.name}</div><div class="tt-meta">The Seraph &middot; ${a.cd} s cooldown${a.range ? ` &middot; ${a.range} m` : ''}${lvl < a.unlock ? ` &middot; from level ${a.unlock}` : ''}</div>${x > 0 ? `<div class="tt-dmg"><b>${x.toFixed(1)}&times;</b> its strike <span>(a match for Night ${lvl})</span></div>` : ''}<div>${a.desc}</div>`;
+    return `<div class="tt-name">${a.name}</div><div class="tt-meta">The Seraph &middot; ${a.cd} s cooldown${a.range ? ` &middot; ${a.range} m` : ''}${lvl < a.unlock ? ` &middot; from level ${a.unlock}` : ''}</div>${x > 0 ? `<div class="tt-dmg"><b>${x.toFixed(1)}&times;</b> its strike <span>(a match for Night ${lvl})</span></div>` : ''}${skillText(a, detail)}${detail ? '' : '<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description</div>'}`;
   }
   // (1.35) a passive of the subclass's book: what it gives, and from when
-  if (a.bookPassive) return `<div class="tt-name">${a.name}</div><div class="tt-meta">Passive &middot; ${world.abilityUnlocked(slot) ? 'always on' : `<b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})`}</div><div>${a.desc}</div>`;
+  if (a.bookPassive) return `<div class="tt-name">${a.name}</div><div class="tt-meta">Passive &middot; ${world.abilityUnlocked(slot) ? 'always on' : `<b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})`}</div>${skillText(a, detail)}${detail ? '' : '<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description</div>'}`;
   const rank = p.ranks[a.rankOf || slot] || 1; // (1.32) a class skill: the rank of the skill it follows
   const unlocked = world.abilityUnlocked(slot);
   const b = world.abilityBreakdown(slot);
@@ -536,7 +564,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
 }
 
 /** (0.70) A borrowed skill on D or F: what it is, where it came from, and what it does. */
-export function borrowedTooltip(world, slot) {
+export function borrowedTooltip(world, slot, detail = Tooltip.shift) {
   const a = world.kit[slot];
   const key = keyName(slotKey(slot)); // (1.35) G and H by default
   if (!a) {
@@ -548,7 +576,7 @@ export function borrowedTooltip(world, slot) {
     const d = world.abilityDamage(slot);
     if (d > 0) html += `<div class="tt-dmg"><b>${Math.round(d)}</b> damage</div>`;
   }
-  html += `<div>${a.desc}</div>`;
+  html += skillText(a, detail); // (1.71.2)
   if (a.type === 'bloodoath') {
     const o = OATH[world.player.spec] || OATH.none;
     html += `<div class="tt-desc">${o.text}</div>`;

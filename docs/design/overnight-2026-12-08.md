@@ -325,3 +325,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 04:00  **1.70.2**: first-fight hitches measured and removed (warm-up for the post-processing target, ahead-of-need model loading held during fights, effect pictures uploaded early).
 - 05:01  **1.71.0**: teleportation circle; Wishkeep lake bigger with a walkable bridge; no piers elsewhere; own models for mine, fields, beehives, waystones, chests, lanterns, banners (ten Tripo models, 300 credits, 45 left).
 - 05:46  **1.71.1**: wider Wishkeep (48), lake bridge shore to shore, pool picked by water (not bridge), halls click on building, training yard, credits page, map badges, Deep waystones open the stair, Dimension Step capped at 30 s.
+- 06:16  **1.71.2**: plain skill lines for ~240 skills + Shift full text laid out; Hearth model + painted courtyard; Bulwark effects (and all impacts) without drawn rings/crescents; Credits to the pause foot. Tripo 40 credits, 5 left.

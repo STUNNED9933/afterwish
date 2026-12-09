@@ -3332,3 +3332,15 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 .travel-row:disabled .map-badge { filter: grayscale(1) brightness(0.6); }
 .deep-pick.has-badge { display: flex; align-items: center; }
 .deep-pick .map-badge { width: 40px; height: 40px; margin-right: 10px; }
+.pause-credits + .pause-quiet { margin-left: 14px; } /* (1.71.2) Credits, then the lag report */
+
+/* (1.71.2) skill descriptions laid out: a lead line, then one point per sentence, named points in bold */
+#tooltip .tt-simple { font-size: 15px; line-height: 1.45; margin: 2px 0 6px; }
+#tooltip .tt-lead, .b-desc .tt-lead { font-size: 15px; line-height: 1.45; margin: 2px 0 6px; }
+#tooltip .tt-points, .b-desc .tt-points { margin: 0 0 6px; padding: 0 0 0 16px; display: grid; gap: 5px; }
+#tooltip .tt-points li, .b-desc .tt-points li { font-size: 13.5px; line-height: 1.45; color: color-mix(in srgb, var(--bone) 88%, transparent); }
+#tooltip .tt-points li::marker, .b-desc .tt-points li::marker { color: var(--gold); }
+#tooltip .tt-points li.tt-named, .b-desc .tt-points li.tt-named { list-style: none; margin-left: -16px; padding: 5px 8px; border-left: 2px solid var(--gold); background: rgba(255, 210, 122, 0.06); border-radius: 0 4px 4px 0; }
+#tooltip .tt-points li.tt-named b, .b-desc .tt-points li.tt-named b { display: block; font-size: 12px; letter-spacing: 0.02em; color: var(--gold); margin-bottom: 1px; }
+#tooltip .tt-points li.tt-aside, .b-desc .tt-points li.tt-aside { list-style: none; margin-left: -16px; font-style: italic; color: var(--muted); }
+#tooltip .tt-route { margin-top: 6px; }

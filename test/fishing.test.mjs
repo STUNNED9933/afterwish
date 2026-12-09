@@ -1,0 +1,80 @@
+// (1.66) Fishing (sim/fishing.js): pools, the cast, the bite, the hook, what it pays, the journal.
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { MAPS } from '../src/sim/maps.js';
+import { FISH, FISHES, FISH_BY_ID, FISH_WATER, WATER_NAME, poolsOf, cleanFish, journalPower, fishStat } from '../src/sim/fishing.js';
+import { FRIEND_CMDS } from '../src/net/cmds.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const make = () => { const w = new World({ seed: 11, mode: 'explore', cls: 'warrior', save: { v: 2, level: 40 } }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK); return w; };
+const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
+const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); const q = w.pools()[0], p = w.player; w.enemies.length = 0; p.x = p.px = q.x + q.r + 1; p.z = p.pz = q.z; p.moveTarget = null; run(w, 0.05); w.enemies.length = 0; return q; };
+{ // the table
+  const O = FISH.odds, sum = Object.values(O).reduce((a, b) => a + b, 0);
+  ok(Math.abs(sum - 100) < 1e-9, 'the odds are one cast in a hundred each', String(sum));
+  ok(FISHES.length === 26 && new Set(FISHES.map((x) => x.id)).size === 26 && new Set(FISHES.map((x) => x.name)).size === 26, 'twenty-six kinds, each its own');
+  ok(Object.keys(WATER_NAME).every((wt) => { const k = FISHES.filter((x) => x.water === wt); return k.filter((x) => x.rarity === 0).length === 2 && k.filter((x) => x.rarity === 1).length === 1 && k.filter((x) => x.rarity === 2).length === 1; }), 'every water: two Common, a Rare and an Epic');
+  ok(FISHES.filter((x) => x.water === null).map((x) => x.rarity).join() === '3,4', 'and two that come up anywhere: a Mythic and an Immortal');
+  ok(FISHES.every((x) => { const z = fishStat(x), k = Object.keys(z)[0]; return k === 'crit' ? z[k] <= 2 : k === 'haste' ? z[k] <= 4 : z[k] <= 0.06; }), "a kind's first catch gives a sliver, never more");
+  const full = journalPower({ caught: Object.fromEntries(FISHES.map((x) => [x.id, [1, x.cm[0]]])) });
+  ok(full.n === 26 && full.ad > 0.05 && full.ad < 0.2 && full.hp > 0 && full.as > 0 && full.haste > 0, 'the whole journal: worth having, not a second gear set', JSON.stringify(full));
+  ok(FRIEND_CMDS.has('fish'), 'the cast is accepted online');
+}
+{ // the pools
+  let bad = [];
+  for (const id of Object.keys(FISH_WATER)) {
+    const M = Object.assign({ id }, MAPS[id]), P = poolsOf(M, M.radius), P2 = poolsOf(M, M.radius);
+    if (P.length !== (M.safe ? 1 : FISH.pools) || JSON.stringify(P) !== JSON.stringify(P2)) bad.push(id + ':' + P.length);
+    for (const q of P) for (const o of M.obstacles || []) if (Math.hypot(o.x - q.x, o.z - q.z) < (o.r || 1) + q.r) bad.push(id + ' on ' + (o.kind || 'obstacle'));
+    for (const q of P) for (const g of M.portals || []) if (Math.hypot(g.x - q.x, g.z - q.z) < q.r + 4) bad.push(id + ' on a portal');
+  }
+  ok(!bad.length, 'every fishing map has its pools, the same each time, clear of what is solid and of the ways out', bad.slice(0, 6).join('; '));
+  ok(poolsOf(Object.assign({ id: 'deep6' }, MAPS.deep6), MAPS.deep6.radius).length === 0, 'and the Deep has none');
+}
+{ // cast, bite, hook
+  const w = make(), p = w.player, q = toPool(w);
+  ok(w.interactables().some((o) => o.kind === 'pool') && w.interactable() && w.interactable().kind === 'pool', 'a pool is something to interact with, in reach from its bank');
+  const gold0 = p.gold, tok0 = w.shopOf(p).tokens;
+  w.command({ type: 'fish' }); const e0 = run(w, 0.1);
+  ok(p.fishing && p.fishing.state === 'wait' && e0.some((x) => x.type === 'fishCast') && Math.hypot(p.fishing.x - q.x, p.fishing.z - q.z) < q.r, 'a cast: the float is in the pool');
+  const e1 = run(w, FISH.wait[1] + 0.05);
+  ok(e1.some((x) => x.type === 'fishBite'), `a bite within ${FISH.wait[1]} seconds`);
+  const w2 = make(); toPool(w2); w2.command({ type: 'fish' }); const ee = run(w2, FISH.wait[0] - 0.2);
+  ok(!ee.some((x) => x.type === 'fishBite'), `never before ${FISH.wait[0]}`);
+  // a fresh one to hook: wait for the bite itself
+  w2.rng = () => 0.3; let bit = false; for (let i = 0; i < 600 && !bit; i++) bit = run(w2, 1 / 60).some((x) => x.type === 'fishBite');
+  const p2 = w2.player, g2 = p2.gold; w2.command({ type: 'fish' }); const e2 = run(w2, 0.1), C = e2.find((x) => x.type === 'fishCaught');
+  ok(bit && C && C.id && FISH_BY_ID[C.id].water === 'meadow' && C.first && C.record && !p2.fishing && e2.some((x) => x.type === 'fishEnd'), 'hooked while it bites: a fish of this water, the first of its kind', JSON.stringify(C));
+  ok(p2.gold === g2 + C.gold && C.gold > 0 && p2.fish.caught[C.id][0] === 1 && p2.fish.caught[C.id][1] === C.cm && C.cm >= FISH_BY_ID[C.id].cm[0] && C.cm <= FISH_BY_ID[C.id].cm[1], 'it pays gold, and goes in the journal with its length');
+  ok(C.tokens === FISH.tokens[C.rarity] && w2.shopOf(p2).tokens >= C.tokens && p2.fishPower && p2.fishPower.n === 1, 'a first catch: Wish Tokens, and its sliver of a stat for good');
+  void gold0; void tok0;
+}
+{ // perfect, rare, the chest; left too long; walked off; reeled in early
+  const w = make(), p = w.player; toPool(w);
+  const bite = () => { w.command({ type: 'fish' }); run(w, 0.02); p.fishing.t = 0.01; run(w, 0.05); return p.fishing && p.fishing.state === 'bite'; };
+  ok(bite(), 'it bites');
+  p.fishing.t = FISH.perfect - 0.05; const seq = [0.999, 0, 0.5, 0.5, 0.5]; let k = 0; const r0 = w.rng; w.rng = () => seq[k++ % seq.length];
+  const chests = w.chestCount; w.command({ type: 'fish' }); const e = run(w, 0.05), C = e.find((x) => x.type === 'fishCaught');
+  ok(C && C.perfect && C.rarity === 4 && C.plums === FISH.plums[4] && w.wyrmState(p).food >= FISH.plums[4] && w.chestCount === chests + 1, 'a perfect hook on the luckiest cast: the Immortal fish, Ember Plums and a chest of its own', JSON.stringify([C, w.wyrmState(p).food, w.chests.length, chests]));
+  k = 0; const seq2 = [0.96]; w.rng = () => seq2[0]; bite(); p.fishing.t = 1; const c2 = w.chestCount; w.command({ type: 'fish' }); const e3 = run(w, 0.05).find((x) => x.type === 'fishCaught');
+  ok(e3 && e3.chest && w.chestCount === c2 + 1, 'now and then a waterlogged chest instead of a fish', JSON.stringify(e3));
+  w.rng = r0;
+  bite(); const e4 = run(w, FISH.window + 0.1);
+  ok(!p.fishing && e4.some((x) => x.type === 'fishStop' && x.why === 'away'), 'left too long, it is gone');
+  w.command({ type: 'fish' }); run(w, 0.05); p.x += 2; p.px = p.x; const e5 = run(w, 0.1);
+  ok(!p.fishing && e5.some((x) => x.type === 'fishStop' && x.why === 'moved'), 'walking off ends it');
+  toPool(w); w.command({ type: 'fish' }); run(w, 0.05); const j = JSON.stringify(p.fish.caught); w.command({ type: 'fish' }); const e6 = run(w, 0.05);
+  ok(!p.fishing && e6.some((x) => x.type === 'fishStop' && x.why === 'reeled') && JSON.stringify(p.fish.caught) === j, 'pulled before the bite: reeled in, nothing caught');
+  toPool(w); w.command({ type: 'fish' }); run(w, 0.05); p.hp -= 5; const e7 = run(w, 0.1);
+  ok(!p.fishing && e7.some((x) => x.type === 'fishStop' && x.why === 'struck'), 'and a blow ends it');
+  p.x = p.px = 0; p.z = p.pz = 0; const far = w.pools().every((q) => Math.hypot(q.x, q.z) - q.r > FISH.reach);
+  if (far) { w.command({ type: 'fish' }); run(w, 0.05); } ok(!far || !p.fishing, 'no pool in reach, no cast');
+}
+{ // kept
+  const c = cleanFish({ caught: { mossback: [3, 999], nope: [1, 1], brookdart: 'x' }, casts: 7.9 });
+  ok(Object.keys(c.caught).join() === 'mossback' && c.caught.mossback[1] === FISH_BY_ID.mossback.cm[1] && c.casts === 7, 'the journal is kept with the hero, checked');
+  const w = make(), p = w.player; p.fish.caught.wishfin = [2, 90]; const s = w.exportSave ? w.exportSave() : (w.saveHero ? w.saveHero() : null);
+  ok(!s || (s.fish && s.fish.caught.wishfin && s.fish.caught.wishfin[0] === 2), 'and saved');
+}
+console.log(`fishing: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

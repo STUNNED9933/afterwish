@@ -80,7 +80,42 @@ export function lookPower(p, titleOk) {
   if (p && p.title && (!titleOk || titleOk(p, p.title))) add(lookStat('title', p.title));
   return out;
 }
-const pcs = (x) => `${Math.round(x * 100)}%`;
+// ---- (1.66) What OWNING a look gives. Ko Ko, 9 December 2026: "All cosmetics should have stat bonuses even if very
+// small like 1% atk, to make players feel happy to collect more, even common." Wearing still gives the larger bonus
+// above; on top of it every glow, title, earned sticker and cursor colour the hero HAS gives a sliver, and they add up.
+// The kind of stat is the one it gives when worn (filler for the rest); its size goes by how hard it is to get:
+// tier 0 a common prize or a plain deed, 1 a rare prize or a deed that has a worn bonus, 2 an epic prize or a hard
+// deed, 3 the legendary. Nothing here is bought: Wish Tokens are only earned by playing.
+export const OWN_STATS = { ad: [0.01, 0.015, 0.02, 0.03], hp: [0.01, 0.015, 0.02, 0.03], as: [0.01, 0.015, 0.02, 0.03], crit: [0.5, 1, 1.5, 2], critDmg: [0.02, 0.03, 0.04, 0.06], haste: [1, 2, 3, 4] };
+const OWN_FILL = ['hp', 'as', 'haste'];
+const TIER_OF = { common: 0, rare: 1, epic: 2, legend: 3 };
+/** What owning this look gives: kind 'glow' | 'title' | 'sticker' | 'cursor'. */
+export function ownStat(kind, id) {
+  const T = LOOK_STATS[kind] || {}, worn = T[id];
+  let h = 0;
+  for (const ch of String(kind) + ':' + String(id)) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  const key = worn ? Object.keys(worn)[0] : OWN_FILL[h % OWN_FILL.length];
+  const prize = PRIZE_BY_ID[`${kind}:${kind === 'title' ? String(id).replace(/^shop_/, '') : id}`];
+  const hard = worn && (worn.ad >= 0.1 || worn.crit >= 8 || worn.critDmg >= 0.2);
+  const tier = prize ? TIER_OF[prize.rarity] : hard ? 2 : worn ? 1 : 0;
+  return { [key]: OWN_STATS[key][tier] };
+}
+/**
+ * The power of everything this hero has collected. `titles`: the ids of the titles they hold; `stickers`: the ids
+ * of the stickers they earned (the free ones are everyone's and give nothing).
+ * @returns {{ ad, crit, critDmg, hp, as, haste, n }} n: how many looks
+ */
+export function collectionPower(p, titles = [], stickers = []) {
+  const out = ZERO(); out.n = 0;
+  const add = (kind, id) => { const z = ownStat(kind, id); for (const k in z) out[k] += z[k]; out.n++; };
+  for (const id of (p && p.glows) || []) add('glow', id);
+  for (const id of titles) add('title', id);
+  for (const id of stickers) add('sticker', id);
+  for (const id of (p && p.shop && p.shop.owned) || []) { const z = PRIZE_BY_ID[id]; if (z && z.kind === 'cursor') add('cursor', z.ref); }
+  for (const k of ['ad', 'hp', 'as', 'critDmg']) out[k] = Math.round(out[k] * 1000) / 1000;
+  return out;
+}
+const pcs = (x) => `${Math.round(x * 1000) / 10}%`;
 /** A look's power in words: "+5% attack". */
 export function powerText(z) {
   const parts = [];
@@ -93,7 +128,7 @@ export function powerText(z) {
   return parts.join(', ');
 }
 /** In words, what wearing this prize gives ('' for a cursor colour: it is the player's, not the hero's). */
-export const prizePower = (z) => (z.kind === 'cursor' ? '' : `Worn: ${powerText(lookStat(z.kind, z.kind === 'title' ? 'shop_' + z.ref : z.ref))}`);
+export const prizePower = (z) => `Owned: ${powerText(ownStat(z.kind, z.kind === 'title' ? 'shop_' + z.ref : z.ref))}${z.kind === 'cursor' ? '' : ` · Worn: ${powerText(lookStat(z.kind, z.kind === 'title' ? 'shop_' + z.ref : z.ref))}`}`; // (1.66) owning it gives a sliver too
 
 /** The account's shop record, made safe: { tokens, owned: [prize ids], pity, pulls }. */
 export function cleanShop(s) {

@@ -160,6 +160,39 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fishing, and a little from every look you own (1.66)
+
+Ko Ko (9 December 2026, 23:29): "I also want to add fishing in the game with worth while rewards. All cosmetics should
+have stat bonuses even if very small like 1% atk, to make players feel happy to collect more, even common."
+
+**Fishing** (new system, his call; the rules are `src/sim/fishing.js`, the plan `docs/design/fishing.md`):
+
+- **Pools** on the twelve road maps (two each), in Haven and in the Wishkeep (one each): blue dots on the minimap.
+- **How**: stand by a pool and right-click it to cast. After 2.4 to 5.6 seconds the float dips and a ring closes on
+  it for 1.3 seconds: right-click again to hook. In the last 0.36 seconds it is a **perfect hook** (everything but a
+  Common comes 1.6 times as often, and the fish is longer); left too long, it is gone. Walking off or being struck
+  brings the line in. No rod, no bait, no daily limit (P9).
+- **Twenty-six kinds of fish** in six waters (Meadow, Marsh, Ash, Cold, Sand springs, Star): two Common, a Rare and
+  an Epic in each, and two that come up anywhere, a Mythic and an Immortal.
+- **What it pays**: gold for every fish; Ember Plums from Rare and better (1, 2, 5, 12), so any class can feed the
+  account's wyrms; 4 casts in 100 bring a waterlogged chest instead (a quarter of them Gilded); the Mythic brings a
+  Gilded chest and the Immortal a Radiant one. Each kind's **first catch** gives Wish Tokens (1, 2, 4, 10, 25) and a
+  sliver of a stat for good; the whole journal is about +11% attack and a little of everything else.
+- **The Fishing journal** (pause menu): every kind, where it lives, its odds, your count and longest catch.
+- My calls: the numbers; timing the hook late rather than fast, so it is a choice and not a reflex test (P1, P8: the
+  ring shows exactly when); fishing never drops gear directly, so it is not a better way to gear than fighting; the
+  hero has no casting animation yet (the float, the line and the ring carry it).
+
+**Every look you own gives a little** (`src/sim/shop.js` `ownStat`): on top of what the worn glow and title give,
+each weapon glow, title, earned sticker and cursor colour you HAVE gives one small stat, of the kind it gives when
+worn (filler for the rest): 1% for a Common prize or a plain deed, 1.5% Rare, 2% Epic or a hard deed, 3% for the
+Legendary (crit chance 0.5 to 2 points, ability haste 1 to 4). The tooltips say "Owned: +1% health · Worn: +4%
+health", and the gear window sums it ("Collection: 23 looks · ..."). Everything there is to own comes to about +30%
+attack, which is one Legendary glow's worth, spread over the whole game. Nothing in it can be bought: Wish Tokens are
+only earned by playing. A "new fish" pop-up kind joins the Big pop-ups setting.
+
+Checked by `test/fishing.test.mjs` (26 checks) and `test/collection.test.mjs` (7), both in `npm test` (P11).
+
 ### The wyrm hunt, made a hunt (1.65)
 
 Ko Ko (9 December 2026, 23:29): "Farming for dragon is boring right now. The grind for them must be fun, with the

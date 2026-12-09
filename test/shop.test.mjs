@@ -23,8 +23,10 @@ const pull = (w, n) => { w.command({ type: 'shopPull', n }); w.runCommands(); co
     const most = { ad: 0, crit: 0, critDmg: 0 }; for (const k of ['glow', 'title']) { const top = Object.values(LOOK_STATS[k]); for (const f of Object.keys(most)) most[f] += Math.max(...top.map((z) => z[f] || 0)); }
     ok(most.ad <= 0.35 && most.crit <= 18 && most.critDmg <= 0.5, 'the most two worn looks can ever give stays small beside gear', JSON.stringify(most));
     ok(lookPower({ glow: 'aurora', glows: [], shop: { owned: [] } }, () => true).ad === 0 && lookPower({ title: 'x' }, () => false).crit === 0, 'only a look the hero really has');
-    const w = make(5), p = w.player; w.shopOf(); const ad0 = p.stats.ad, c0 = p.stats.critRaw;
-    p.glows.push('rift'); w.command({ type: 'setGlow', id: 'rift' }); w.runCommands();
+    const w = make(5), p = w.player; w.shopOf();
+    p.glows.push('rift'); w.recalcStats(); // (1.66) owning it gives its own sliver: measured from there
+    const ad0 = p.stats.ad, c0 = p.stats.critRaw;
+    w.command({ type: 'setGlow', id: 'rift' }); w.runCommands();
     ok(Math.abs(p.stats.ad / ad0 - 1.05) < 0.01 && p.stats.critRaw === c0, 'in play: wearing Riftfire (a deed\'s glow: +5% attack) makes the hero 5% stronger at once', `${ad0} -> ${p.stats.ad}`);
     w.command({ type: 'setGlow', id: null }); w.runCommands();
     ok(p.stats.ad === ad0, 'and taking it off takes it away');

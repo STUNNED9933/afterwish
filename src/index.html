@@ -564,6 +564,17 @@ window.awPickArt();
 <section id="job-peek" class="hidden" data-esc aria-label="Job Advancement"><div class="job-peek-card"><div id="job-peek-body"></div><button type="button" id="job-peek-close" class="ghost">Close <kbd>Esc</kbd></button></div></section>
 
 <!-- (1.46) The Wishing Shop: a page of its own, from the pause menu. Tokens come from playing; prizes are looks. -->
+<section id="fishbook" class="hidden" data-esc aria-label="Fishing journal">
+  <div class="shop-page roost-page">
+    <header class="shop-head">
+      <h2>Fishing journal</h2>
+      <p class="shop-sub">Every kind of fish in the pools of the world. Each one caught for the first time gives a little for good, and Rare and better fish are Ember Plums for the account's wyrms.</p>
+      <button type="button" id="fishbook-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <div class="roost-now" id="fishbook-now"></div>
+    <div class="roost-grid fish-grid" id="fishbook-grid"></div>
+  </div>
+</section>
 <section id="roost" class="hidden" data-esc aria-label="The Roost">
   <div class="shop-page roost-page">
     <header class="shop-head">
@@ -637,6 +648,10 @@ window.awPickArt();
         <button type="button" id="btn-shop" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7 6.2.5-4.7 4 1.5 6-5.3-3.3-5.3 3.3 1.5-6-4.7-4 6.2-.5z"/></svg>
           <span><b>The Wishing Shop</b><small id="btn-shop-tokens">Looks for your whole account</small></span>
+        </button>
+        <button type="button" id="btn-fishbook" class="pause-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 8-6 12-4 2 1 3 2 4 4-1 2-2 3-4 4-4 2-9 1-12-4zm16 0l4-4v8l-4-4zM8 11a1 1 0 100 2 1 1 0 000-2z"/></svg>
+          <span><b>Fishing journal</b><small id="btn-fishbook-n">The fish of every pool</small></span>
         </button>
         <button type="button" id="btn-roost" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c4-1 6-4 7-9 1 3 3 5 6 6-2 0-3 1-4 2 3 0 6-1 9-4-1 6-6 10-12 9-3 0-5-2-6-4z"/></svg>

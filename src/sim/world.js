@@ -23,7 +23,7 @@ const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'ca
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
-import { shopMethods, TOKENS, cleanShop, lookPower } from './shop.js';
+import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
 import { SPEC_CLASS_SKILLS } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
@@ -50,6 +50,7 @@ import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) si
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
+import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -69,7 +70,7 @@ function migrateBuilds(saved) {
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from './story.js';
 import { rollTearwoven } from './items.js';
 import { breachLevelFor, twistsFor, TWIST, tearwovenChance, BREACH, breachScale, breachWave, breachPer, breachNeed, breachPay, breachTypes, BREACH_MILESTONES, BREACH_SHOP_BY_ID, cleanBreach, dayIndex, HUNT, huntWeek, huntsFor, cleanHunts } from './breach.js';
-import { TITLE_BY_ID, hasTitle, titleOf } from './titles.js';
+import { TITLE_BY_ID, TITLES, hasTitle, titleOf } from './titles.js';
 import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX, WISHKIN } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
@@ -769,6 +770,7 @@ export class World {
       beyondShards: rv.beyondShards, // ...and the next Beyond point
       beyond: Math.max(0, Math.min(CONFIG.BEYOND.max, Math.floor(Number(save?.beyond) || 0))), // (1.8) levels past 100, earned in Lacuna
       stickers: Array.isArray(save?.stickers) ? save.stickers.filter((s) => STICKER_BY_ID[s]).slice(0, 200) : [], // (1.9) earned on Nightmare
+      fish: cleanFish(save?.fish), // (1.66) the fishing journal
       nightmare: false, // (1.9.25) Nightmare is World Tier VI now; this says whether it's the one chosen (set below and by setTier)
       nightmareKills: save?.nightmareKills && typeof save.nightmareKills === 'object' ? Object.fromEntries(Object.entries(save.nightmareKills).filter(([k, v]) => STICKER_OF_BOSS[k] && Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.floor(v))])) : {},
       hunts: cleanHunts(save?.hunts), // (1.9.3) this week's Nightmare hunts done
@@ -1090,6 +1092,17 @@ export class World {
     // (1.48, 1.49) the glow and the title worn each give a little (sim/shop.js LOOK_STATS). Not in a Weekly Echo, where
     // every hero is the same.
     if (!this.trial && !p.possess) { const look = lookPower(p, hasTitle); m.adPct += look.ad; m.crit += look.crit; m.critMult += look.critDmg; m.hpPct += look.hp; m.asPct += look.as; m.haste += look.haste; p.lookPower = look; }
+    // (1.66) and every look the hero HAS gives a sliver (sim/shop.js ownStat). What they hold is counted afresh when a
+    // glow, a sticker or a prize is gained, and otherwise every few seconds (a title can be earned by many things).
+    if (!this.trial && !p.possess) {
+      const key = `${(p.glows || []).length}|${(p.stickers || []).length}|${p.shop && p.shop.owned ? p.shop.owned.length : 0}`;
+      if (!p.ownPower || p.ownKey !== key || this.time >= (p.ownAt || 0)) {
+        p.ownKey = key; p.ownAt = this.time + 5;
+        p.ownPower = collectionPower(p, TITLES.filter((T) => T.ok(p)).map((T) => T.id), (p.stickers || []).filter((id) => STICKER_BY_ID[id] && !STICKER_BY_ID[id].free));
+      }
+      { const jp = journalPower(p.fish); p.fishPower = jp; m.adPct += jp.ad; m.crit += jp.crit; m.critMult += jp.critDmg; m.hpPct += jp.hp; m.asPct += jp.as; m.haste += jp.haste; } // (1.66) and every kind of fish in the journal
+      const own = p.ownPower; m.adPct += own.ad; m.crit += own.crit; m.critMult += own.critDmg; m.hpPct += own.hp; m.asPct += own.as; m.haste += own.haste;
+    }
     const L = p.level - 1;
     const prevMax = p.stats.maxHp || 0;
     const slip = p.slipT > 0;
@@ -1198,6 +1211,7 @@ export class World {
       rankV: 2, // (1.28) five ranks a skill
       beyond: p.beyond || 0, // (1.8)
       stickers: (p.stickers || []).slice(), // (1.9)
+      fish: cleanFish(p.fish), // (1.66)
       nightmare: !!p.nightmare,
       nightmareKills: Object.assign({}, p.nightmareKills || {}),
       breach: Object.assign({}, p.breach || {}), // (1.9.1)
@@ -1386,6 +1400,7 @@ export class World {
       else if (c.type === 'buyTome') this.buyTome();
       else if (c.type === 'rankUp') this.rankUp(c.slot, c.n); // (0.91.1) n at once, for a held key
       else if (c.type === 'wyrm') this.wyrmCommand(c); // (1.61) the Roost: equip, wear, feed
+      else if (c.type === 'fish') this.fishCommand(c); // (1.66) cast, or hook
       else if (c.type === 'augment') this.takeAugment(c.id);
       else if (c.type === 'borrow') this.setBorrowed(c.slot, c.spec ?? null); // (0.70)
       else if (c.type === 'masteryAuto' && BORROW_SLOTS.includes(c.slot)) { const pm = this.player; pm.masteryAuto = Object.assign({}, pm.masteryAuto); pm.masteryAuto[c.slot] = pm.masteryAuto[c.slot] === false; const kd = this.kit[c.slot] || borrowedKit(this.cls, pm.borrowed && pm.borrowed[c.slot], c.slot); if (kd && kd.passive) this.recalcStats(); this.emit('masteryAuto', { slot: c.slot, on: pm.masteryAuto[c.slot] !== false, passive: !!(kd && kd.passive), name: kd ? kd.name : '' }); } // (1.35) a mastery casts itself, or not; (1.54) a passive one applies, or not
@@ -4723,6 +4738,7 @@ export class World {
     if (this.mods.pRule) this.passiveTick(p); // (1.58)
     if (this.mods.pr) this.prTick(p); // (1.62)
     if (p.spec === 'sharpshooter' || this.wyrmDue) this.wyrmTick(p); // (1.65) the wyrm on its way; sign-bearers
+    if (p.fishing) this.fishTick(p, dt); // (1.66)
     if (p.hurricaneT > 0) {
       p.hurricaneT -= dt;
       if (p.hurricaneT <= 0) {
@@ -7265,6 +7281,7 @@ export class World {
     if (alt) list.push(Object.assign(alt, { reach: SIGIL.altar - alt.r, pickR: 1.4 }));
     if (this.merchant) list.push({ kind: 'merchant', id: 'merchant', name: 'Travelling Merchant', x: this.merchant.x, z: this.merchant.z, r: 0.6 }); // (0.31)
     if (this.glassChest && this.glassChest.carried == null) list.push({ kind: 'glasschest', id: 'glasschest', name: 'Cursed Wishglass Chest', x: this.glassChest.x, z: this.glassChest.z, r: 0.8 }); // (1.17)
+    { const P = this.pools(); for (let i = 0; i < P.length; i++) list.push({ kind: 'pool', id: 'pool' + i, name: 'Fishing pool', x: P[i].x, z: P[i].z, r: P[i].r, reach: 3.2, pickR: P[i].r, water: P[i].water }); } // (1.66)
     return list;
   }
 
@@ -16115,4 +16132,5 @@ Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
+Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js

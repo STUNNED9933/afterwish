@@ -66,6 +66,7 @@ import { TIERS, CAELUM, emberScale, emberOf, tierLabel } from '../sim/endgame.js
 import { ringWhole, ringText } from '../sim/ring.js';
 import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
 import { WYRM_RARITY, WYRM } from '../sim/wyrms.js'; // (1.65) the hunt, in the tracker
+import { WATER_NAME } from '../sim/fishing.js'; // (1.66)
 import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
 
 const escT = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -1471,6 +1472,7 @@ export class Hud {
     for (const c of world.map.crossings || []) dot(c.x, c.z, 4, c.kind === 'deep' ? '#9a6cff' : '#fff2c4'); // (1.0)
     for (const ob of world.map.obstacles) if (ob.kind === 'ring') dot(ob.x, ob.z, 4, '#9fe7ff'); // (0.61) the Echo Ring
     for (const ws of world.map.waystones || []) dot(ws.x, ws.z, 3.5, '#9fe6ff');
+    if (world.pools) for (const q of world.pools()) dot(q.x, q.z, 3, '#4aa8ff'); // (1.66) fishing pools
     for (const c of world.chests || []) dot(c.x, c.z, c.tier === 'radiant' ? 3.2 : 2.4, c.tier === 'radiant' ? '#7ff5e1' : c.tier === 'gilded' ? '#f0c45a' : '#c08a4e');
     if (world.happening) dot(world.happening.x, world.happening.z, 5, world.happening.kind === 'shrine' ? '#ffd27a' : world.happening.kind === 'breach' ? '#ff3a2a' : '#ff8a3a');
     if (world.merchant) dot(world.merchant.x, world.merchant.z, 4, '#c8a26a');
@@ -1663,13 +1665,15 @@ export class Hud {
   /** "G  Talk to Elder Wren" while someone or something is in reach. */
   updatePrompt(world) {
     const near = world.interactable();
-    const key = near ? near.id : '';
+    const fishing = near && near.kind === 'pool' && world.player && world.player.fishing ? world.player.fishing.state : '';
+    const key = near ? near.id + fishing : '';
     if (key === this.promptKey) return;
     this.promptKey = key;
     const el = $('prompt');
     el.classList.toggle('hidden', !near);
     el.classList.toggle('locked', !!(near && near.id === 'crack' && world.caelumAll && world.caelumAll() && gateLack(world, 'lacuna'))); // (1.47) a door this hero cannot take yet: the prompt is grey and says so
     if (near && el.classList.contains('locked')) { const L = gateLack(world, 'lacuna'); el.innerHTML = `<kbd>Right-click</kbd> A crack in the air · <b>not yet</b>: ${[L.level ? `level ${L.level}` : '', L.cp ? `Combat Power ${L.cp.toLocaleString()} (you have ${Math.round(L.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}`; }
+    else if (near && near.kind === 'pool') { el.classList.toggle('bite', fishing === 'bite'); el.innerHTML = fishing === 'bite' ? '<kbd>Right-click</kbd> <b>Hook it!</b> The later, the better the fish' : fishing ? '<kbd>Right-click</kbd> Waiting for a bite · reel in' : `<kbd>Right-click</kbd> Fish here · ${escT(WATER_NAME[near.water] || 'a pool')}`; } // (1.66)
     else if (near) el.innerHTML = `<kbd>Right-click</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 

@@ -2160,6 +2160,123 @@ export class Renderer {
     return this._eyeTex;
   }
   /** (0.95) A soft round glow (for the Seraph's shots and its light). */
+  /**
+   * (1.66) Fishing pools (sim/fishing.js poolsOf): water lying on the ground, a wet bank round it, ripples, and two
+   * shadows that swim. Built when the map changes. And the floats of whoever is fishing: `fishRigs`, by hero.
+   */
+  poolsStep(world, dt) {
+    const id = world && world.map && world.mode === 'explore' ? world.map.id : null;
+    if (this.poolMap !== id) {
+      this.poolMap = id;
+      if (this.poolGroup) { this.scene.remove(this.poolGroup); this.poolGroup.traverse((o) => { if (o.geometry && !o.geometry.userData.keep && o.geometry !== this.ringGeo()) o.geometry.dispose(); if (o.material && !o.material.userData.keep) o.material.dispose(); }); }
+      this.poolGroup = null; this.poolList = [];
+      for (const R of this.fishRigs ? this.fishRigs.values() : []) this.scene.remove(R.g);
+      if (this.fishRigs) this.fishRigs.clear();
+      const P = id && world.pools ? world.pools() : [];
+      if (P.length) {
+        const TINT = { meadow: [0x2f7fc8, 0x7fd0e8], marsh: [0x3f6a52, 0x8fc09a], ash: [0x4a5a78, 0xc09a80], cold: [0x7fc8ea, 0xeaffff], sand: [0x2fb0a8, 0xb8f0d8], star: [0x3a2f98, 0xc8b8ff] };
+        const g = new THREE.Group();
+        const lay = (r0, r1, rings, segs, mat) => { // a ring of ground between two radii, lying on the hills
+          const pos = [], idx = [], uv = [];
+          for (let i = 0; i <= rings; i++) for (let k = 0; k <= segs; k++) { const rr = r0 + ((r1 - r0) * i) / rings, a = (k / segs) * Math.PI * 2; pos.push(Math.cos(a) * rr, 0, Math.sin(a) * rr); uv.push(0.5 + (Math.cos(a) * rr) / (2 * r1), 0.5 + (Math.sin(a) * rr) / (2 * r1)); }
+          for (let i = 0; i < rings; i++) for (let k = 0; k < segs; k++) { const a = i * (segs + 1) + k, b = a + 1, c = a + segs + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+          const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+          return new THREE.Mesh(geo, mat);
+        };
+        const drape = (mesh, x, z, lift) => { const a = mesh.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, heightAt(x + a.getX(i), z + a.getZ(i)) + lift); a.needsUpdate = true; mesh.position.set(x, 0, z); mesh.geometry.computeBoundingSphere(); };
+        for (const q of P) {
+          const [deep, pale] = TINT[q.water] || TINT.meadow;
+          const bank = lay(q.r - 0.2, q.r + 0.7, 2, 40, new THREE.MeshBasicMaterial({ color: 0x2a2218, transparent: true, opacity: 0.5, depthWrite: false , side: THREE.DoubleSide }));
+          const water = lay(0, q.r, 5, 40, new THREE.MeshBasicMaterial({ map: this.poolTex(), color: deep, transparent: true, opacity: 0.92, depthWrite: false , side: THREE.DoubleSide }));
+          const sheen = lay(0, q.r * 0.96, 3, 40, new THREE.MeshBasicMaterial({ map: this.poolTex(true), color: pale, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending , side: THREE.DoubleSide }));
+          drape(bank, q.x, q.z, 0.05); drape(water, q.x, q.z, 0.08); drape(sheen, q.x, q.z, 0.1);
+          bank.renderOrder = 1; water.renderOrder = 2; sheen.renderOrder = 3;
+          const rips = [0, 1].map((k) => { const m = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: pale, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 4; m.userData.off = k * 1.3; g.add(m); return m; });
+          const fins = [0, 1].map((k) => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x06121c, transparent: true, opacity: 0.38, depthWrite: false })); m.scale.set(0.42, 1, 0.14); m.renderOrder = 3; m.userData.off = k * 3.1; g.add(m); return m; });
+          g.add(bank, water, sheen);
+          this.poolList.push({ q, y: heightAt(q.x, q.z), sheen, rips, fins, glint: Math.random() * 2 });
+        }
+        this.poolGroup = g; this.scene.add(g);
+      }
+    }
+    for (const L of this.poolList || []) {
+      const q = L.q, t = this.time;
+      L.sheen.rotation.y = t * 0.12;
+      for (const m of L.rips) { const k = ((t + m.userData.off) % 2.6) / 2.6; m.position.set(q.x + Math.sin(m.userData.off * 7) * q.r * 0.3, L.y + 0.13, q.z + Math.cos(m.userData.off * 5) * q.r * 0.3); m.scale.setScalar(0.15 + k * q.r * 0.55); m.material.opacity = 0.55 * (1 - k); }
+      for (const m of L.fins) { const a = t * 0.55 + m.userData.off, rr = q.r * (0.42 + 0.14 * Math.sin(t * 0.3 + m.userData.off)); m.position.set(q.x + Math.cos(a) * rr, L.y + 0.11, q.z + Math.sin(a) * rr); m.rotation.y = -a - Math.PI / 2; }
+      if ((L.glint -= dt) <= 0) { L.glint = 0.5 + Math.random() * 0.9; const a = Math.random() * Math.PI * 2, rr = Math.random() * q.r * 0.8; this.vfx.emit({ x: q.x + Math.cos(a) * rr, y: L.y + 0.2, z: q.z + Math.sin(a) * rr, n: 1, frame: 8, color: 0xffffff, color2: 0xbfe8ff, size: 0.16, life: 0.7, up: 0.25, speed: 0 }); }
+    }
+    for (const R of this.fishRigs ? this.fishRigs.values() : []) {
+      R.t += dt;
+      const dip = R.bite > 0 ? -0.16 + 0.05 * Math.sin(R.t * 34) : 0.03 * Math.sin(R.t * 2.4);
+      R.bob.position.set(R.bx, R.y + 0.2 + dip, R.bz);
+      const h = R.mine && world.player ? world.player : R; // the line runs from her hand (an ally's float has none)
+      if (R.line) { const a = R.line.geometry.attributes.position, hx = h.x ?? R.hx, hz = h.z ?? R.hz, hy = heightAt(hx, hz) + 1.5; for (let i = 0; i <= 8; i++) { const k = i / 8; a.setXYZ(i, hx + (R.bx - hx) * k, hy + (R.y + 0.3 - hy) * k + Math.sin(k * Math.PI) * 0.55, hz + (R.bz - hz) * k); } a.needsUpdate = true; }
+      if (R.bite > 0) {
+        R.bite -= dt;
+        const left = Math.max(0, R.bite), k = left / R.secs, hot = left <= R.perfect;
+        R.ring.visible = true; R.ring.position.set(R.bx, R.y + 0.16, R.bz); R.ring.scale.setScalar(0.45 + 1.9 * k); R.ring.material.color.set(hot ? 0xffd24a : 0xffffff); R.ring.material.opacity = hot ? 1 : 0.8;
+        R.core.visible = true; R.core.position.set(R.bx, R.y + 0.15, R.bz); R.core.scale.setScalar(0.45 + 1.9 * (R.perfect / R.secs));
+        if ((R.spl = (R.spl || 0) - dt) <= 0) { R.spl = 0.07; this.vfx.emit({ x: R.bx, y: R.y + 0.2, z: R.bz, n: 2, always: true, frame: 8, color: 0xffffff, color2: 0x9fd8ff, size: 0.14, life: 0.4, up: 2.2, speed: 1.2 }); }
+      } else if (R.ring.visible) { R.ring.visible = false; R.core.visible = false; }
+    }
+  }
+  poolTex(sheen = false) {
+    const key = sheen ? '_poolSheen' : '_poolTex';
+    if (this[key]) return this[key];
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    if (!sheen) {
+      const r = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+      r.addColorStop(0, 'rgba(120,120,120,1)'); r.addColorStop(0.62, 'rgba(200,200,200,1)'); r.addColorStop(0.9, 'rgba(255,255,255,0.95)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    } else {
+      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineCap = 'round';
+      for (let i = 0; i < 46; i++) { const a = (i * 2.399) % (Math.PI * 2), rr = 14 + ((i * 37) % 100), x = 128 + Math.cos(a) * rr, y = 128 + Math.sin(a) * rr, len = 6 + ((i * 13) % 16); g.lineWidth = 1.2 + (i % 3) * 0.6; g.beginPath(); g.moveTo(x - len, y); g.quadraticCurveTo(x, y - 3, x + len, y); g.stroke(); }
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData = { keep: true };
+    this[key] = t;
+    return t;
+  }
+  /** A cast: the float out on the water, and (for her own) the line to it. */
+  fishCast(ev, mine) {
+    this.fishEnd(ev);
+    (this.fishRigs || (this.fishRigs = new Map()));
+    const g = new THREE.Group(), y = heightAt(ev.bx, ev.bz);
+    const bob = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff4a3a }));
+    const low = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.3, 5), new THREE.MeshBasicMaterial({ color: 0x2a2218 })); pin.position.y = 0.2;
+    bob.add(top, low, pin); g.add(bob);
+    const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); ring.visible = false; ring.renderOrder = 7;
+    const core = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); core.visible = false; core.renderOrder = 6;
+    g.add(ring, core);
+    let line = null;
+    if (mine) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(27), 3)); line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xf2ead8, transparent: true, opacity: 0.8 })); line.frustumCulled = false; g.add(line); }
+    this.scene.add(g);
+    this.fishRigs.set(ev.pid || 0, { g, bob, ring, core, line, mine, bx: ev.bx, bz: ev.bz, hx: ev.x, hz: ev.z, y, t: 0, bite: 0, secs: 1, perfect: 0.3 });
+    try { this.vfx.ring({ x: ev.bx, z: ev.bz, r0: 0.1, r1: 0.9, color: 0xdff4ff, dur: 0.5, thick: 0.06 }); this.burst(ev.bx, y + 0.2, ev.bz, { count: 8, color: 0xbfe8ff, speed: 2.5, up: 3, life: 0.4, size: 0.35 }); } catch { /* never worth a frame */ }
+  }
+  fishBite(ev) {
+    const R = this.fishRigs && this.fishRigs.get(ev.pid || 0);
+    if (R) { R.bite = ev.secs; R.secs = ev.secs; R.perfect = ev.perfect; }
+  }
+  /** The float comes in. `caught`: with a splash in this colour. */
+  fishEnd(ev, caught = null) {
+    const R = this.fishRigs && this.fishRigs.get(ev.pid || 0);
+    if (!R) return;
+    this.scene.remove(R.g);
+    R.g.traverse((o) => { if (o.geometry && !o.geometry.userData.keep && o.geometry !== this.ringGeo()) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    this.fishRigs.delete(ev.pid || 0);
+  }
+  fishSplash(ev, color = 0xbfe8ff, big = false) {
+    const y = heightAt(ev.x, ev.z);
+    try {
+      this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.2, r1: big ? 3.2 : 1.6, color, dur: 0.5, thick: big ? 0.14 : 0.08 });
+      this.burst(ev.x, y + 0.3, ev.z, { count: big ? 34 : 16, color: 0xdff4ff, speed: big ? 6 : 4, up: big ? 7 : 5, life: 0.7, size: 0.5 });
+      if (big) this.burst(ev.x, y + 0.8, ev.z, { count: 26, color, speed: 5, up: 8, life: 1.1, size: 0.7 });
+    } catch { /* never worth a frame */ }
+  }
   /** (1.65) The mark over a sign-bearer: a wyrm's eye, amber with a slit pupil, in a dark diamond. */
   signTex() {
     if (this._signTex) return this._signTex;
@@ -5188,6 +5305,7 @@ export class Renderer {
       } else if (v.markRing) v.markRing.visible = false;
     }
     this.wyrmOmenStep(dt); // (1.65)
+    this.poolsStep(world, dt); // (1.66)
     if (this.guardDragons && (this.wildSeen || this.guardDragons.size > 1)) { // (1.62) a wild wyrm caught, fled or left behind: its body goes
       for (const [key, D] of this.guardDragons) {
         if (!key.startsWith('wild') || (this.wildSeen && this.wildSeen.has(key))) continue;

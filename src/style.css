@@ -3209,8 +3209,8 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 .roost-card.unmet { opacity: 0.72; border-style: dashed; }
 .roost-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
 .roost-how { margin-top: 14px; max-width: 80ch; }
-#roost { position: fixed; inset: 0; z-index: 60; background: radial-gradient(120% 90% at 80% 0%, #2a2440 0%, #12101f 55%, #080a13 100%); color: #e9e4d6; overflow: auto; }
-#roost.hidden { display: none; }
+#roost, #fishbook { position: fixed; inset: 0; z-index: 60; background: radial-gradient(120% 90% at 80% 0%, #2a2440 0%, #12101f 55%, #080a13 100%); color: #e9e4d6; overflow: auto; }
+#roost.hidden, #fishbook.hidden { display: none; }
 .roost-eq .roost-look b { font: 600 14px/1.2 var(--ui-font, system-ui); }
 
 /* (1.65) the wyrm hunt: the Roost's tracking line, the tracker's row, and the catch prompt */
@@ -3238,3 +3238,12 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 /* (1.65) Settings: which finds get the gold banner */
 .rare-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 16px; margin-top: 8px; }
 .rare-kinds label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
+
+/* (1.66) fishing: the journal's water headings, and the prompt when it bites */
+.fish-grid .fish-water { grid-column: 1 / -1; margin: 10px 0 0; font: 600 16px/1.3 var(--ui-font, system-ui); color: var(--bone); }
+.fish-grid .fish-water small { font-weight: 400; color: var(--muted); margin-left: 8px; font-size: 12.5px; }
+.fish-grid .fish-water.here { color: #7fc4ff; }
+.fish-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+#prompt.bite { border-color: #ffd24a; box-shadow: 0 0 22px rgba(255, 210, 74, 0.5); animation: fish-bite 0.28s ease-in-out infinite alternate; }
+@keyframes fish-bite { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { #prompt.bite { animation: none; } }

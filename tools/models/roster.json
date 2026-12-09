@@ -3993,6 +3993,16 @@
    "faceLimit": 3000,
    "rig": false,
    "note": "(1.71.2) Ko Ko, 10 December 2026, 06:03: \"there is still drawn shapes for the hearth structure\". The Wishkeep's Hearth; its fire is particles."
+  },
+  "art_keepplaza": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1024",
+    "quality": "medium"
+   },
+   "prompt": "seen exactly from straight above, a round courtyard floor of warm pale flagstones laid in concentric rings around a small empty round centre, a ring of crimson stone inlay near the outer edge, a faint eight-pointed star of gold inlay worn into the stones, moss in the cracks, hand-painted in thick oil paint with visible brushwork, even soft daylight, no shadows of objects, the floor fills the whole square picture edge to edge, nothing standing on it, no text, no border, no watermark, no people",
+   "note": "(1.71.2) Ko Ko, 10 December 2026: \"there is still drawn shapes for the hearth structure\". The Wishkeep's plaza floor round the Hearth, painted, in place of the one drawn in code (render/towns.js plazaTexture)."
   }
  }
 }

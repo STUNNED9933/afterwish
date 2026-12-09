@@ -146,6 +146,7 @@ export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roll
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
 const TRIAL_LOCKED = new Set([ETERNAL_FORGE, 'snowball', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
+import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, STATUE_KIT, STATUE_BASIC, STATUE_SKILLS, statueKit, statuePower, statueCap, statueSkillOpen, STATUE_TIERS, statueTierMult, TRIAL } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, INCARNATE, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, DODGE, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
 import { WEEKLY_REWARD } from './trial.js';
@@ -240,7 +241,6 @@ const GLASS_CHEST = { chance: 0.5, harder: 1.35, glass: [3, 5], seal: 0.25 };
 
 /** (1.15) Where the Wishkeep's training dummy stands: (1.16.2) out past the plaza, away from the people, the roads and the Unmade's ways in. */
 const DUMMY_AT = { x: 22.5, z: 13 };
-
 /**
  * (1.28) A save's skill ranks and points. Before 1.28 a skill had 20 ranks (and 25 Beyond ranks past them), a point
  * for each; now it has 5 (and 5), each worth about five of those, and a point is made of five shards. An old save is
@@ -6299,9 +6299,12 @@ export class World {
         this.hitEnemy(e, Math.max(1, e.hp + (e.shield || 0)), { source: 'limit', limit: true, canCrit: false, raw: true, execute: true });
       } else {
         const pat = this.mods.patterns || {};
-        const cut = (bossRate * stepSecs(P.stepLv) * (pat.kindle === 4 ? 1.25 : 1)) / L.cuts; // (1.10) longer with each level the Loom gives it; (1.11) Kindle's 4-pattern
+        // (1.10) longer with each level the Loom gives it; (1.11) Kindle's 4-pattern and Twice; (1.71.1) all of it together never
+        // more than STEP.cap (30) seconds of your boss damage
+        const twice = stepHas(P.stepLv, 'twice'), want = stepSecs(P.stepLv) * (pat.kindle === 4 ? 1.25 : 1) * (twice ? 1.4 : 1);
+        const cut = (bossRate * Math.min(STEP.cap, want)) / (L.cuts * (twice ? 1.4 : 1));
         for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut, { source: 'limit', limit: true, canCrit: false, raw: true });
-        if (stepHas(P.stepLv, 'twice')) for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut * 0.4, { source: 'limit', limit: true, canCrit: false, raw: true }); // (1.11) Twice
+        if (twice) for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut * 0.4, { source: 'limit', limit: true, canCrit: false, raw: true }); // (1.11) Twice
         if (!e.dead && stepHas(P.stepLv, 'held')) this.stun(e, 1.5); // (1.10) The Held Moment
       }
       if (e.dmgFrom && e.dmgFrom[this.cur.pid] != null) e.dmgFrom[this.cur.pid] += L.dur; // (its damage a minute: the stopped moment doesn't count)
@@ -6764,7 +6767,7 @@ export class World {
    */
   nmStepRoom(P) {
     const L = CONFIG.LIMIT;
-    return this.limitOpen(P) ? 1 + L.bossSecs / L.every : 1;
+    return this.limitOpen(P) ? 1 + Math.min(L.bossSecs, stepSecs(P.stepLv)) / L.every : 1; // (1.71.1) the Step's own length now (12 to 30 s)
   }
   nmDpsGuess(P) {
     return Math.max(1000, (P.stats ? P.stats.ad * Math.max(0.5, P.stats.as || 1) : 1000) * 1.5);
@@ -8853,15 +8856,20 @@ export class World {
 
   /** (1.15) The training dummy by the Hearth: try your damage on it (its meter shows, as in a boss fight), or a form. */
   dummyUp() {
-    if (!this.inKeep() || this.enemies.some((e) => e.def.dummy && !e.dead)) return;
+    if (!this.inKeep()) return;
     if (this.tide && this.tide.state === 'on') return;
-    const e = this.spawnEnemy('training_dummy', { x: DUMMY_AT.x, z: DUMMY_AT.z, level: this.player.level });
-    if (!e) return;
-    e.x = e.px = e.homeX = DUMMY_AT.x;
-    e.z = e.pz = e.homeZ = DUMMY_AT.z;
-    e.facing = Math.PI / 2;
-    e.state = 'idle';
-    e.dummy = true;
+    // (1.71.1) the training yard's three dummies, each put back if it is missing
+    for (const [dx, dz] of TRAINING.spots) {
+      const x = TRAINING.x + dx, z = TRAINING.z + dz;
+      if (this.enemies.some((e) => e.def.dummy && !e.dead && Math.abs(e.homeX - x) < 0.5 && Math.abs(e.homeZ - z) < 0.5)) continue;
+      const e = this.spawnEnemy('training_dummy', { x, z, level: this.player.level });
+      if (!e) continue;
+      e.x = e.px = e.homeX = x;
+      e.z = e.pz = e.homeZ = z;
+      e.facing = -Math.PI / 2; // facing the plaza's way in
+      e.state = 'idle';
+      e.dummy = true;
+    }
   }
   /** (1.16.22) An enemy's statuses run down (and burns and bleeds hurt); true if it fell. The training dummy's too. */
   tickStatuses(e, dt) {
@@ -8928,8 +8936,8 @@ export class World {
     // it stays where it stands (a pull, a push), faces the Hearth, and mends 4 seconds after the last blow;
     // after 10 quiet seconds its meter starts over
     if (this.tide && this.tide.state === 'on') { e.dead = true; return; } // (put away for the night: back when it is over)
-    e.x = e.px = DUMMY_AT.x;
-    e.z = e.pz = DUMMY_AT.z;
+    e.x = e.px = e.homeX ?? DUMMY_AT.x; // (1.71.1) its own place in the training yard
+    e.z = e.pz = e.homeZ ?? DUMMY_AT.z;
     e.kx = e.kz = 0;
     e.state = 'idle';
     e.t = 0;

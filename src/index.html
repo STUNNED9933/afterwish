@@ -458,6 +458,7 @@ window.awPickArt();
         <button type="button" id="btn-mp" class="link-btn">Private room</button>
         <button type="button" id="btn-title-weekly" class="link-btn">The Weekly Echo</button>
         <button type="button" id="btn-title-controls" class="link-btn">Controls</button>
+        <button type="button" id="btn-title-credits" class="link-btn">Credits</button>
       </div>
       <p id="title-save" class="save-line"></p>
       <p id="title-restore" class="save-line restore-hint hidden"></p>
@@ -564,6 +565,17 @@ window.awPickArt();
 <section id="job-peek" class="hidden" data-esc aria-label="Job Advancement"><div class="job-peek-card"><div id="job-peek-body"></div><button type="button" id="job-peek-close" class="ghost">Close <kbd>Esc</kbd></button></div></section>
 
 <!-- (1.46) The Wishing Shop: a page of its own, from the pause menu. Tokens come from playing; prizes are looks. -->
+<!-- (1.71.1) the credits page: opened from the title screen and the pause menu (src/ui/credits.js holds the list) -->
+<section id="credits" class="hidden" data-esc aria-label="Credits">
+  <div class="credits-page">
+    <header class="credits-head">
+      <h2>Credits</h2>
+      <button type="button" id="credits-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <p class="credits-sub">Afterwish is made by STUNNED Games. These are the people and works it is built with, and the free music and art it is lucky to use.</p>
+    <div id="credits-list"></div>
+  </div>
+</section>
 <section id="fishbook" class="hidden" data-esc aria-label="Fishing journal">
   <div class="shop-page roost-page">
     <header class="shop-head">
@@ -652,6 +664,10 @@ window.awPickArt();
         <button type="button" id="btn-fishbook" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 8-6 12-4 2 1 3 2 4 4-1 2-2 3-4 4-4 2-9 1-12-4zm16 0l4-4v8l-4-4zM8 11a1 1 0 100 2 1 1 0 000-2z"/></svg>
           <span><b>Fishing journal</b><small id="btn-fishbook-n">The fish of every pool</small></span>
+        </button>
+        <button type="button" id="btn-pause-credits" class="pause-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.8l5-.7z" fill="none"/><path d="M5 20.5h14"/></svg>
+          <span><b>Credits</b><small>Who made the game, and the music and art it uses</small></span>
         </button>
         <button type="button" id="btn-roost" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c4-1 6-4 7-9 1 3 3 5 6 6-2 0-3 1-4 2 3 0 6-1 9-4-1 6-6 10-12 9-3 0-5-2-6-4z"/></svg>

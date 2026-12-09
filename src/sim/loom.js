@@ -1,6 +1,6 @@
 // (1.10) Chapter 2, Act II: the Loom (docs/design/chapter-2-act-ii.md).
 //  - Lengthening the Step: Dimension Step levels, paid in Skeins. Each level adds seconds of your own measured boss
-//    damage to every Step (30 at level 0, 480 at 50), and some levels change how it works.
+//    damage to every Step (12 at level 0, 21 at 50, 30 at 100, never more: 1.71.1), and some levels change how it works.
 //  - Threads: technique remembered, woven onto a skill (Q W E R), Common to Eternal. Unravel the ones you won't use
 //    into Skeins.
 // Pure rules and numbers: no world state here (world.js applies them). Deterministic: no Math.pow/log at run time
@@ -10,8 +10,12 @@
 export const THREAD_RARITY_MAX = 7;
 
 export const STEP = {
-  base: 30, // seconds of your boss damage in a Step, at level 0 (CONFIG.LIMIT.bossSecs)
-  per: 0.3, // and this much more of it for each level (level 50: 30 * 16 = 480 s)
+  // (1.71.1) Ko Ko: "dimension step is also way too strong, can you make it max 30 seconds worth of dps?". It was 30 s at
+  // level 0 and 480 s at 50 (930 at 100). Now 12 s at level 0, rising to 30 at 100, and no Step ever does more than 30 s
+  // of your boss damage (cap), whatever Kindle or Twice add: they bring you to the cap sooner.
+  base: 12, // seconds of your boss damage in a Step, at level 0
+  per: 0.015, // and this much more of it for each level (level 50: 12 * 1.75 = 21 s; level 100: 30 s)
+  cap: 30, // the most one Step can ever do, in seconds of your boss damage
   max: 100, // the most there is (the story's cap is lower until Chapter 2 ends)
   capBy: [['l2_seneschal', 20], ['l2_regent', 50], ['l3_maelis', 75], ['l4_letgo', 100]], // the cap, by Chapter 2's story (Act III: 75; Act IV: 100)
   costBase: 15, // Skeins for level 1 is 15 * 1.1; each level after costs 10% more (rounded)
@@ -23,7 +27,7 @@ export const STEP = {
     { at: 40, id: 'quick2', name: 'Quickened Again', desc: 'the gauge fills a further 25% faster' },
     { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'each step reaches 30 m, so the chain spans almost any map' },
     { at: 60, id: 'after', name: 'Afterstep', desc: 'for 4 s after a Step, your skills come back 50% faster' }, // (1.11) Act III
-    { at: 75, id: 'twice', name: 'Twice', desc: 'the Step\'s cuts land twice (the second at 40%)' },
+    { at: 75, id: 'twice', name: 'Twice', desc: 'the Step\'s cuts land twice (the second at 40%), up to the 30 s cap' },
     { at: 90, id: 'breath', name: 'Held Breath', desc: 'after a Step, the gauge starts again a quarter full' }, // (Act IV)
     { at: 100, id: 'shared', name: 'Shared', desc: 'your Step fills a quarter of the gauge of every ally within 20 m' },
   ],
@@ -41,7 +45,7 @@ const COSTS = [0];
 /** Skeins to go from `lv - 1` to `lv`. */
 export const stepCost = (lv) => COSTS[Math.max(1, Math.min(STEP.max, lv))];
 /** Seconds of your measured boss damage in each Step at this level. */
-export const stepSecs = (lv) => STEP.base * (1 + STEP.per * Math.max(0, Math.min(STEP.max, lv || 0)));
+export const stepSecs = (lv) => Math.min(STEP.cap, Math.round(STEP.base * (1 + STEP.per * Math.max(0, Math.min(STEP.max, lv || 0))) * 100) / 100);
 /** (1.12.8) For reading: 192, 30.5 (the sum itself can come out as 191.99999999999997). */
 export const stepSecsText = (lv) => String(Math.round(stepSecs(lv) * 10) / 10);
 /** Has this level reached the milestone `id`? */

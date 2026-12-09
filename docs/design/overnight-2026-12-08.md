@@ -324,3 +324,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 03:11  **1.70.1**: drops' models and one of every effect made ready behind the loading screen (the laggy first fights on a new map); all 38 fish painted; a stun breaks a cast; lakes dressed by their land.
 - 04:00  **1.70.2**: first-fight hitches measured and removed (warm-up for the post-processing target, ahead-of-need model loading held during fights, effect pictures uploaded early).
 - 05:01  **1.71.0**: teleportation circle; Wishkeep lake bigger with a walkable bridge; no piers elsewhere; own models for mine, fields, beehives, waystones, chests, lanterns, banners (ten Tripo models, 300 credits, 45 left).
+- 05:46  **1.71.1**: wider Wishkeep (48), lake bridge shore to shore, pool picked by water (not bridge), halls click on building, training yard, credits page, map badges, Deep waystones open the stair, Dimension Step capped at 30 s.

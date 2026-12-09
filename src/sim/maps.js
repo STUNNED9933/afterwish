@@ -169,9 +169,9 @@ export const MAPS = {
   // the Hearth and Altar in the middle, the wishes board, four halls, the settlers, a Waygate home.
   // By the Waygate only, once any class has beaten the Quiet; always a copy of your own.
   wishkeep: {
-    name: 'The Wishkeep', theme: 'town', safe: true, wishkeep: true, radius: 32, level: 100, levelSpan: 0,
+    name: 'The Wishkeep', theme: 'town', safe: true, wishkeep: true, radius: 48, level: 100, levelSpan: 0, // (1.71) wider, with a lake
     blurb: 'The people the Unmade took from, and the fire they keep for you',
-    roster: {}, spawns: 0, trees: 26, rocks: 6, houses: 0,
+    roster: {}, spawns: 0, trees: 58, rocks: 13, houses: 0, // (1.71) as thick a wood on the wider land
     portals: [{ to: 'town', angle: Math.PI }, { to: 'verge', angle: -0.8 }], // (1.0) and out to the Verge, north-east (clear of the Unmade's ways in)
   },
   // (1.0) The Verge: out past the Wishkeep, where the ways part. A way down to the Deep and a way up to
@@ -401,8 +401,8 @@ export function buildMap(id, custom = null) {
       keepClear.push({ x, z, r: 4.5 });
     }
   }
-  if (def.wishkeep) layKeep(R, obstacles, keepClear, def.keepStage || 0);
-  if (def.wishkeep) keepClear.push({ x: 23, z: 2, r: 9.5 }); // (1.71) the keep's lake (sim/fishing.js FISH.homeLake): nothing grows in it
+  // (1.71) the keep's lake (sim/fishing.js FISH.homeLake) and (1.71.1) its training yard (world.js TRAINING): nothing is built or grows there
+  if (def.wishkeep) layKeep(R, obstacles, keepClear, def.keepStage || 0, [{ x: 32, z: 4, r: 14 }, { x: -26, z: 20, r: 8 }]);
   // (1.0) The Verge: two crossings (stand on one: where it goes) and the crack (G: look at it)
   const crossings = def.verge ? [{ kind: 'deep', name: 'The Way Down', x: -10, z: -7, r: 2 }, { kind: 'caelum', name: 'The Way Up', x: 10, z: -7, r: 2 }] : null;
   if (def.verge) {
@@ -640,8 +640,9 @@ export function buildKeepMap(stage = 0) {
  * class halls round the plaza (a hall, and a banner in front of it you speak to), and a spot for each settler
  * (world.js leaves out those who have not come yet).
  */
-function layKeep(R, obstacles, keepClear, stage = 0) {
+function layKeep(R, obstacles, keepClear, stage = 0, held = []) {
   for (const o of keepClear) o.gate = true; // (1.9.33) what's in already are the portals: cottages keep well clear of them
+  keepClear.push(...held); // (1.71.1) the lake and the training yard: kept clear, without a portal's wide berth
   keepClear.push({ x: 0, z: 0, r: 11 }, { x: 0, z: 9, r: 3 });
   // (0.82.1) the works, out past the halls: mines (a mouth in the rock) and fields (rows of grain);
   // (0.88) more of them as the keep grows

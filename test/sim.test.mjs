@@ -6965,7 +6965,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const e = w.spawnTideFoe('unnamed', { x: p.x + 1.5, z: p.z }, () => 0.5);
   e.state = 'chase';
   const hpE = e.hp;
-  w.hitEnemy(e, p.stats.ad * 2, { source: 'q' });
+  w.hitEnemy(e, p.stats.ad * 2, { source: 'q', canCrit: false }); // (1.71.1: no crit, so the layout's random draws don't decide it)
   check('...its blows land as a match for its level (2 x its attack x the Night it matches)', Math.abs((hpE - e.hp) - 2 * K.STATUE.atk * K.statuePower(14)) < 2);
   w.incarnateHurt(1e12);
   check('...felled, it is only stone for a while, and you are the god again (your own kit back)', !p.possess && k.statue.rest === K.STATUE.rest && k.statue.fells === 1 && w.kit.q.name === q && JSON.stringify(p.ranks) === ranks);
@@ -7148,7 +7148,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   k.statue.lvl = 20;
   w.command({ type: 'keepPossess', on: true }); w.runCommands();
   const run = (n) => { const out = []; for (let i = 0; i < n; i++) { w.step(CONFIG.TICK); out.push(...w.events); w.events = []; } return out; };
-  const foe = (x, z) => { const e = w.spawnEnemy('grunt', { x: p.x + x, z: p.z + z, level: 10 }); Object.assign(e, { state: 'stunned', stunT: 1e9, trial: true }); e.hp = e.maxHp = 1e12; return e; };
+  const foe = (x, z) => { const e = w.spawnEnemy('grunt', { x: p.x + x, z: p.z + z, level: 10 }); Object.assign(e, { state: 'stunned', stunT: 1e9, trial: true, x: p.x + x, px: p.x + x, z: p.z + z, pz: p.z + z }); e.hp = e.maxHp = 1e12; return e; }; // (1.71.1) exactly where asked: the wider keep's wood stood in the way
+  w.obstacles = w.obstacles.filter((o) => o.kind !== 'tree' && o.kind !== 'rock'); // (and nothing to be pushed round)
   const a = foe(10, 2);
   p.attackCd = 0;
   w.freeSwing(a.x, a.z);
@@ -8305,7 +8306,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.tierMax = 6; p.worldTier = 6; p.bossDps = 4e7; p.dps = 4e6;
   w.loadMap('wardengate', 'town');
   const b = w.enemies.find((e) => e.nightmare);
-  check('Nightmare (1.9.41): about three minutes, with room in its health for your Dimension Steps', b && NIGHTMARE_FIGHT.boss === 180 && Math.abs(b.maxHp - 4e7 * 180 * (1 + CONFIG.LIMIT.bossSecs / CONFIG.LIMIT.every)) < 10, b && b.maxHp);
+  check('Nightmare (1.9.41): about three minutes, with room in its health for your Dimension Steps', b && NIGHTMARE_FIGHT.boss === 180 && Math.abs(b.maxHp - 4e7 * 180 * (1 + (await import('../src/sim/loom.js')).stepSecs(p.stepLv) / CONFIG.LIMIT.every)) < 10, b && b.maxHp);
   for (let i = 0; i < 60 * 3; i++) w.step(CONFIG.TICK); // (it rises out of its spawn first)
   w.hitPlayer = () => 0; w.hitPlayerCore = () => 0;
   p.x = b.x + 3; p.z = b.z; b.aggro = true; b.state = b.state === 'spawn' ? 'chase' : b.state; p.limit = 100;
@@ -8313,7 +8314,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.limitBreak();
   for (let i = 0; i < 60 * 4 && (p.limitT > 0 || w.stopT > 0); i++) w.step(CONFIG.TICK);
   const took = hp0 - b.hp;
-  check('Dimension Step (1.9.41): seconds of your own damage on a boss (an ultimate), not counted in your measure', took >= m0 * CONFIG.LIMIT.bossSecs * 0.99 && Math.abs(p.bossDps - m0) / m0 < 0.01, `${took} vs ${m0 * CONFIG.LIMIT.bossSecs}; measure ${m0} -> ${p.bossDps}`);
+  check('Dimension Step (1.9.41): seconds of your own damage on a boss (an ultimate), not counted in your measure', took >= m0 * (await import('../src/sim/loom.js')).stepSecs(p.stepLv) * 0.99 && took <= m0 * 30.5 && Math.abs(p.bossDps - m0) / m0 < 0.01, `${took} vs ${m0 * CONFIG.LIMIT.bossSecs}; measure ${m0} -> ${p.bossDps}`);
   check('Dimension Step (1.9.41): on the damage meter', b.meter && b.meter[0][1] >= took * 0.99, JSON.stringify(b.meter));
 }
 {
@@ -8409,7 +8410,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // lengthening: Skeins in, seconds out
   p.skein = 1e6;
   w.command({ type: 'loomStep', n: 99 }); w.runCommands();
-  check('...lengthening the Step: level 50, 480 seconds of boss damage, 16 times the first', p.stepLv === 50 && LM.stepSecs(p.stepLv) === 480);
+  check('...lengthening the Step: level 50, 21 seconds of boss damage (1.71.1: 12 at level 0, never past 30)', p.stepLv === 50 && LM.stepSecs(p.stepLv) === 21 && LM.stepSecs(0) === 12 && LM.stepSecs(100) === 30);
   const { rebirthSave } = await import('../src/sim/rebirth.js').catch(() => ({}));
   if (rebirthSave) {
     const back = rebirthSave(w.toSave(), (cls) => ({ name: 'stick', slot: 'weapon', cls }));
@@ -8507,7 +8508,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   done('l2_seneschal'); done('l2_ink'); done('l2_regent');
   check('Act III (1.11): the Step stops at 50 until Maelis, Thread-Bearer falls', p.loom.cap === 50);
   done('l3_maelis');
-  check('...and Thread-Bearer takes it to 75 (Afterstep at 60, Twice at 75)', p.loom.cap === 75 && LM.stepHas(60, 'after') && !LM.stepHas(59, 'after') && LM.stepHas(75, 'twice') && LM.stepSecs(75) === 705);
+  check('...and Thread-Bearer takes it to 75 (Afterstep at 60, Twice at 75)', p.loom.cap === 75 && LM.stepHas(60, 'after') && !LM.stepHas(59, 'after') && LM.stepHas(75, 'twice') && LM.stepSecs(75) === 25.5); // (1.71.1) 12 s at level 0 to 30 at 100
   // Patterns: Keen on two skills is on; three kinds on one skill is not a pattern
   p.threads.push({ id: 501, k: 'keen', r: 3, v: 1 }, { id: 502, k: 'keen', r: 3, v: 1 }, { id: 503, k: 'sure', r: 3, v: 1 }, { id: 504, k: 'sure', r: 3, v: 1 }, { id: 505, k: 'sure', r: 3, v: 1 }, { id: 506, k: 'sure', r: 3, v: 1 });
   const ad0 = w.mods.adPct, cr0 = w.mods.crit;

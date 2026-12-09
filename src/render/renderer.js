@@ -8,7 +8,7 @@ import { WYRM_BY_ID, WYRM } from '../sim/wyrms.js'; // (1.61)
 import { poolsOf, pullPos } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water
 // (1.70) a lake's colour in a land with no water of its own (the Wishkeep's came out black): by the water it holds
 const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#2f5560', '#0a1418'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#1f8f8a', '#06302e'], star: ['#3a3a98', '#3a6aff'] };
-import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
+import { buildTierInfo, TRAINING } from '../sim/wishkeep.js'; // (1.9.33); (1.71.1) the training yard
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
 import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
@@ -736,6 +736,21 @@ export class Renderer {
     const glow = new THREE.MeshBasicMaterial({ color: 0xffd28a });
     const fire = new THREE.MeshBasicMaterial({ color: COLORS.ember });
     const dark = flat(0x2b2d3a);
+    // (1.71.1) the Wishkeep's training yard (sim/wishkeep.js TRAINING): packed earth, a ring of stone lanterns, archery
+    // targets, a weapon rack, barrels and crates, a banner; its three dummies are the game's own (enemies)
+    if (map.id === 'wishkeep') {
+      const yard = new THREE.Group(); yard.position.set(TRAINING.x, 0, TRAINING.z); g.add(yard);
+      const earth = new THREE.Mesh(new THREE.CircleGeometry(6.6, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 1, transparent: true, opacity: 0.85, depthWrite: false }));
+      earth.position.y = 0.04; earth.receiveShadow = true; earth.renderOrder = 1; yard.add(earth);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; const toPlaza = Math.atan2(-TRAINING.z, -TRAINING.x), off = Math.atan2(Math.sin(a - toPlaza), Math.cos(a - toPlaza)); if (Math.abs(off) < 0.6) continue; /* the way in, open */ this.placeProp('lantern', yard, { x: Math.cos(a) * 6.4, z: Math.sin(a) * 6.4, h: 2.2, glow: 0.45, glowColor: 0xffb060 }); }
+      this.placeProp('banner', yard, { x: -1.2, z: -4.6, h: 3.6, tint: 0xc8463a, tintBy: 0.7 });
+      loadProps().then((P) => {
+        if (!P || !yard.parent) return;
+        const put = (name, x, z, h, rot = 0) => { const src = P[name]; if (!src) return; src.geometry.computeBoundingBox(); const b = src.geometry.boundingBox, sc = h / Math.max(0.01, b.max.y - b.min.y); const m = new THREE.Mesh(src.geometry, src.material); m.scale.setScalar(sc); m.position.set(x, -b.min.y * sc, z); m.rotation.y = rot; m.castShadow = true; yard.add(m); };
+        put('target', -4.6, -3.2, 1.7, 0.4); put('target', 4.6, -3.2, 1.7, -0.4); put('rack', 1.6, -4.4, 1.6, 0);
+        put('barrel', -5.2, 1.8, 0.9); put('barrel', -4.6, 2.6, 0.9, 1); put('crate', 5.0, 2.2, 0.8, 0.3); put('crate_s', 5.6, 1.4, 0.5, 1.2); put('arrows', 4.4, 2.9, 0.7);
+      }).catch(() => {});
+    }
     // Houses (0.41): Tripo-made cottages in Haven and sandstone houses in Asterfell, drawn as
     // instances once they arrive; the hand-built ones stand in until then.
     const houseFallback = new THREE.Group();
@@ -1938,7 +1953,10 @@ export class Renderer {
     let best = null;
     let bestD = Infinity;
     // The same list the G key uses, so anything you can interact with can be right-clicked too.
+    let pool = null;
     for (const o of world.interactables()) {
+      // (1.71) a pool is picked by the water under the pointer (anywhere on it, never on the bridge), below
+      if (o.kind === 'pool') { pool = pool || o; continue; }
       const oh = heightAt(o.x, o.z); // (1.8) on the hills
       this.tmpV.set(o.x, 0.1 + oh, o.z);
       this.tmpV2.set(o.x, 1.8 + oh, o.z);
@@ -1947,6 +1965,21 @@ export class Renderer {
         bestD = d;
         best = o;
       }
+      // (1.71) Ko Ko: "click the lodge and the 3 other structures do not open their UI (only can click on the flag)":
+      // a hall's (or a work's) building answers for it too
+      if (o.kind === 'hall' || o.kind === 'works') {
+        // the hall's building stands a third further out than its banner (as the tier ring at its foot does)
+        const at = o.kind === 'hall' ? { x: o.x * (17 / 12.4), z: o.z * (17 / 12.4) } : o, rr = o.kind === 'hall' ? 3.6 : 3;
+        const hh = heightAt(at.x, at.z);
+        this.tmpV.set(at.x, 0.1 + hh, at.z);
+        this.tmpV2.set(at.x, 6 + hh, at.z);
+        const d2 = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
+        if (d2 < rr && d2 + 0.5 < bestD) { bestD = d2 + 0.5; best = o; }
+      }
+    }
+    if (!best && pool && ray.direction.y < -0.01) {
+      const t = (heightAt(ray.origin.x, ray.origin.z) * 0 - ray.origin.y) / ray.direction.y, gx = ray.origin.x + ray.direction.x * t, gz = ray.origin.z + ray.direction.z * t;
+      if (this.waterDepth(gx, gz) > 0) best = world.interactables().filter((o) => o.kind === 'pool').reduce((a, b) => (!a || Math.hypot(b.x - gx, b.z - gz) < Math.hypot(a.x - gx, a.z - gz) ? b : a), null);
     }
     return best;
   }
@@ -2415,21 +2448,37 @@ export class Renderer {
           // the side of the pond"; and the Wishkeep's lake, bigger now, has "an actual bridge" right across it, which you
           // walk over (waterDepth lifts you onto its deck instead of into the water).
           if (id === 'wishkeep') {
-            const a = Math.atan2(-q.z, -q.x) + Math.PI / 2; // across the lake, side to side as seen from the keep
-            this.placeProp('bridge', g, { x: q.x, z: q.z, y: heightAt(q.x + Math.cos(a) * q.r * 1.25, q.z + Math.sin(a) * q.r * 1.25) - 0.08, rot: -a, w: q.r * 2.55, alive: () => this.poolGroup === g }).then((m) => {
-              if (!m) return;
-              m.updateMatrixWorld(true);
-              // the deck's height along its length, found by looking straight down onto the model
-              const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), len = q.r * 2.55, prof = [];
-              for (let i = 0; i <= 24; i++) {
-                const t = -len / 2 + (len * i) / 24, hits = (ray.set(new THREE.Vector3(q.x + Math.cos(a) * t, 50, q.z + Math.sin(a) * t), down), ray.intersectObject(m, false));
+            // (1.71.1) Ko Ko: "the bridge is out of place ... the bridge should also be connected to land". It runs from the
+            // shore facing the plaza straight across to the far shore, its ends well up on the banks: two lengths of our
+            // pier, end to end, the deck level all the way (models/t_dock.glb).
+            const pd = this.biome && (this.biome.pools || []).find((p) => Math.hypot(p.x - q.x, p.z - q.z) < 0.5);
+            const a = Math.atan2(-q.z, -q.x), shore = (ang) => (pd ? poolRadius(pd, ang) : q.r * 1.3);
+            const rIn = shore(a), rOut = shore(a + Math.PI), over = 2.2, len = rIn + rOut + 2 * over, mid = (rIn - rOut) / 2;
+            const cx = q.x + Math.cos(a) * mid, cz = q.z + Math.sin(a) * mid;
+            loadProp('dock').then((P) => {
+              if (!P || this.poolGroup !== g) return;
+              const long = P.size.x >= P.size.z, L = long ? P.size.x : P.size.z, W = long ? P.size.z : P.size.x, half = len / 2, sc = half / L;
+              const bank = Math.min(heightAt(cx + Math.cos(a) * len / 2, cz + Math.sin(a) * len / 2), heightAt(cx - Math.cos(a) * len / 2, cz - Math.sin(a) * len / 2));
+              const hold = new THREE.Group(); hold.position.set(cx, bank - 0.35, cz); hold.rotation.y = -a;
+              for (const side of [1, -1]) {
+                const m = new THREE.Mesh(P.geometry, P.material);
+                m.scale.set(sc, sc * 0.8, sc); if (!long) m.rotation.y = Math.PI / 2;
+                const k = new THREE.Group(); k.add(m); k.position.x = side * half / 2; k.rotation.y = side > 0 ? 0 : Math.PI;
+                m.castShadow = m.receiveShadow = true;
+                hold.add(k);
+              }
+              g.add(hold);
+              hold.updateMatrixWorld(true);
+              const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), prof = [], meshes = [];
+              hold.traverse((o) => { if (o.isMesh) meshes.push(o); });
+              for (let i = 0; i <= 32; i++) {
+                const t = -len / 2 + (len * i) / 32, hits = (ray.set(new THREE.Vector3(cx + Math.cos(a) * t, 50, cz + Math.sin(a) * t), down), ray.intersectObjects(meshes, false));
                 prof.push(hits.length ? hits[0].point.y : null);
               }
-              // where a ray found no plank (a gap, the ends), the nearest plank's height
               for (let i = 0; i < prof.length; i++) if (prof[i] == null) { for (let d = 1; d < prof.length; d++) { const v = prof[i - d] ?? prof[i + d]; if (v != null) { prof[i] = v; break; } } }
               if (prof.some((v) => v == null)) return;
-              this.decks = [{ x: q.x, z: q.z, a, len, half: Math.max(0.6, q.r * 0.16), prof }];
-            });
+              this.decks = [{ x: cx, z: cz, a, len, half: Math.max(0.7, W * sc * 0.42), prof }];
+            }).catch(() => {});
           }
           this.poolList.push(L);
         }

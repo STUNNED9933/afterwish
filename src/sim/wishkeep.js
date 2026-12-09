@@ -432,7 +432,7 @@ export const BUILD_TIER = {
 export const GROWTH = {
   at: [0, 1500, 6000, 18000, 45000, 110000, Infinity], // (1.9.33) the last is not bought: a Hearth raised to Eternal
   names: ['A Fire in the Dark', 'A Few Roofs', 'A Hamlet', 'A Village', 'A Market Town', 'The Wishkeep Entire', 'A Kingdom'],
-  radius: (stage) => 32 + 3 * stage,
+  radius: (stage) => 48 + 3 * stage, // (1.71) Ko Ko: "Please expand wishkeep greatly to make room for the lake" (was 32)
 };
 /** (1.9.33) A building's tier by name and colour: the rarities to Immortal, then Immortal +1 to +4, then Eternal. */
 export function buildTierInfo(t) {
@@ -939,3 +939,10 @@ export function lifeOfSave(sv) {
   const bk = (sv && sv.bossKills) || {};
   return { et, gr: sv && Array.isArray(sv.eternalFirsts) ? sv.eternalFirsts.slice(0, 8) : [], wish: (sv && sv.wish) || 0, caelum: ['ianitor', 'arbiter', 'desiderium', 'fiat'].every((t) => bk[t] > 0 || (sv && Array.isArray(sv.eternalFirsts) && sv.eternalFirsts.includes(t))) }; // (1.52.1) or beaten in a life before a rebirth
 }
+
+/**
+ * (1.71.1) Ko Ko: "wish keep also need a dedicated training corner with dummies for players to test their kits (rather than
+ * a random dummy beside the mine)". A yard of its own, south-west of the plaza (its ground kept clear in sim/maps.js):
+ * three dummies in a row, far enough apart to try a skill on one, or a sweep on all three.
+ */
+export const TRAINING = { x: -26, z: 20, spots: [[-3.6, 0.6], [0, -0.6], [3.6, 0.6]] };

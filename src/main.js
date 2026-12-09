@@ -49,6 +49,7 @@ import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
+import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
 import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower, pullPos } from './sim/fishing.js'; // (1.66)
 import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS, wyrmPlums } from './sim/wyrms.js'; // (1.61) the Roost
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
@@ -1328,7 +1329,10 @@ function start(hot = {}) {
     root.innerHTML = '';
     const p = world.player;
     const rb = p.rebirth || {};
-    if (travelStone != null || !world.map.safe || !(world.deepKnown(p) || (p.endings && p.endings.self > 0 && rb.n >= 1))) return;
+    // (1.71.1) Ko Ko: "waystone in the quiet boss fight also can't lead to other the deep bosses (make all the deep maps
+    // connected)": on a Depth's own map, its waystones open the whole stair too
+    const inDeep = !!(MAPS[world.map.id] && MAPS[world.map.id].deep);
+    if ((!inDeep && (travelStone != null || !world.map.safe)) || !(world.deepKnown(p) || (p.endings && p.endings.self > 0 && rb.n >= 1))) return;
     const lead = !(net && net.role === 'client') || !!(net && net.server);
     const ember = world.ember();
     const top = DEEP.depths[DEPTH_IDS[DEPTH_IDS.length - 1]].ember;
@@ -1362,6 +1366,7 @@ function start(hot = {}) {
       const state = !open ? (p.level < DEEP.level ? 'Sealed · level 100 first, in this life' : 'Sealed · the story opens it') : s.one ? 'You cannot hurt anything here' : s.dealt < 1 ? `Your blows land at ${Math.round(s.dealt * 100)}%` : 'You are ready';
       const pick = document.createElement('div'); // (1.9.25) what this Depth is (no longer a choice for every map)
       pick.className = 'deep-pick';
+      pick.dataset.map = D.map;
       pick.title = open ? `${MAPS[D.map] ? MAPS[D.map].name : D.name}: enemies ${D.hp}x tier V health and ${D.dmg}x damage, ${D.exp}x EXP.` : '';
       pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}${qmD[D.map] ? questMarks(qmD[D.map]) : ''}</b><small>${D.title} · Ember ${D.ember}</small><em>${world.map.id === D.map ? 'You are here · ' : ''}${state}</em></span>`;
       row.appendChild(pick);
@@ -1483,6 +1488,7 @@ function start(hot = {}) {
       const state = lackC ? `Not yet · ${[lackC.level ? `level ${lackC.level} (you are ${p.level})` : '', lackC.cp ? `Combat Power ${lackC.cp.toLocaleString()} (you have ${Math.round(lackC.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Animus: nearly impossible` : 'You are ready';
       const info = document.createElement('div');
       info.className = 'deep-pick';
+      info.dataset.map = id; // (1.71.1) its badge
       info.innerHTML = `<span class="deep-num">${C.numeral}</span><span class="deep-what"><b>${C.name}${qmC[id] ? questMarks(qmC[id]) : ''}</b><small>Animus ${pct(C.animus)} · ${C.points} Mastery</small><em>${state}</em></span>`;
       row.appendChild(info);
       const go = document.createElement('button');
@@ -1662,6 +1668,20 @@ function start(hot = {}) {
       card.addEventListener('mouseout', (e) => { if (e.target.closest('.tq')) tooltip.hide(); });
     }
   }
+  // (1.71.1) Ko Ko: "special icons for all the maps ... when opening the waygate or waystone. This is so players won't have
+  // to read the text and can even just rely on the icon alone". Each map's own oil painting (assets/art, the loading
+  // screen's) as a round badge at the head of its row; a map without a painting of its own borrows its region's.
+  const MAP_ART = { town: 'land_haven_frost_hr', greenwood: 'land_greenwood_hr', fen: 'land_fen', ridge: 'land_ridge', keep: 'land_keep', frost: 'land_frost', dunes: 'land_dunes', hollow: 'land_hollow', spire: 'land_spire', maw: 'land_maw', sanctum: 'land_sanctum', wilds: 'land_wilds', asterfell: 'land_asterfell', starwell: 'land_starwell', skyroad: 'land_skyroad', answers: 'land_answers', wants: 'land_wants', zenith: 'land_zenith', wishkeep: 'land_wishkeep', verge: 'land_verge', glade: 'land_glade', sunmere: 'land_sunmere_hr', brightwater: 'land_brightwater', cairnfold: 'land_cairnfold', watchtower: 'land_watchtower', tear: 'dark_tear', ashden: 'land_deep_ash', ashcourt: 'dark_husks_hr', brokencircle: 'dark_cradle', palekeep: 'land_palekeep', archive: 'land_archive', throne: 'dark_fallen_throne_hr', seam: 'dark_seam', lastmoment: 'dark_lastmoment', loosening: 'dark_naming', holding: 'land_quiet', deep6: 'land_deep_ash', deep7: 'land_drowned', deep8: 'land_undergrowth', deep9: 'land_choir', deep10: 'land_quiet' };
+  function mapBadges(root) {
+    for (const el of root.querySelectorAll('[data-map]:not(.has-badge)')) {
+      const art = MAP_ART[el.dataset.map] || (MAPS[el.dataset.map] && MAPS[el.dataset.map].lairOf && MAP_ART[MAPS[el.dataset.map].lairOf]);
+      if (!art) continue;
+      const i = document.createElement('img');
+      i.className = 'map-badge'; i.alt = ''; i.draggable = false; i.loading = 'lazy'; i.src = `art/${art}.webp`;
+      i.onerror = () => i.remove();
+      el.classList.add('has-badge'); el.prepend(i);
+    }
+  }
   function renderTravel() {
     if (travelGate) {
       const bar = $('travel-tabs');
@@ -1671,6 +1691,7 @@ function start(hot = {}) {
     }
     renderTravelBody();
     applyTravelTabs();
+    const card = document.querySelector('.travel-card') || document; mapBadges(card); // (1.71.1)
   }
 
   function renderTravelBody() {
@@ -1773,6 +1794,7 @@ function start(hot = {}) {
         const home = document.createElement('button');
         home.type = 'button';
         home.className = 'travel-row';
+        home.dataset.map = 'town';
         home.innerHTML = '<b>Haven</b><span>Back to town: heal, shop, and the Waygate</span>';
         markQuestRow(home, 'town', questMapsNow()); // (1.13.8) quests to hand in there
         home.addEventListener('click', () => {
@@ -1793,6 +1815,7 @@ function start(hot = {}) {
       const hv = document.createElement('button');
       hv.type = 'button';
       hv.className = 'travel-row fit';
+      hv.dataset.map = 'town';
       hv.innerHTML = '<b>Haven</b><span>Home, through the crack: friends, the shops, the board</span>';
       hv.addEventListener('click', () => {
         setMode('play');
@@ -1805,6 +1828,7 @@ function start(hot = {}) {
       const kb = document.createElement('button');
       kb.type = 'button';
       kb.className = 'travel-row fit keep-row';
+      kb.dataset.map = KEEP.map;
       const k = world.player.keep;
       kb.innerHTML = `<b>The Wishkeep</b><span class="lv">${k ? `Tier ${KEEP.tiers[k.tier].numeral}` : 'New'}</span><span>${k ? `${k.wishes.filter((w) => w.done).length ? 'Wishes answered and waiting · ' : ''}${MAPS[KEEP.map].blurb}` : 'Someone has lit a fire for you. Go and see'}</span>`;
       kb.addEventListener('click', () => {
@@ -1816,6 +1840,7 @@ function start(hot = {}) {
       const home = document.createElement('button');
       home.type = 'button';
       home.className = 'travel-row';
+      home.dataset.map = 'town';
       home.innerHTML = '<b>Haven</b><span>Back to town: friends, the shops, the board</span>';
       home.addEventListener('click', () => {
         setMode('play');
@@ -1828,6 +1853,7 @@ function start(hot = {}) {
       const vb = document.createElement('button');
       vb.type = 'button';
       vb.className = 'travel-row fit';
+      vb.dataset.map = 'verge';
       vb.innerHTML = `<b>The Verge</b><span>${MAPS.verge.blurb}</span>`;
       vb.addEventListener('click', () => {
         setMode('play');
@@ -1850,6 +1876,7 @@ function start(hot = {}) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'travel-row' + (open ? ' fit' : '');
+        btn.dataset.map = id;
         btn.disabled = !open;
         const why = !told ? `Finish ${QUESTS[m.unlock].name} first` : `Opens on world tier ${['', 'I', 'II', 'III', 'IV', 'V'][m.fromTier] || m.fromTier}`;
         btn.innerHTML = `<b>${m.name}</b><span class="lv">World tier ${m.fromTier === 2 ? 'II' : m.fromTier}+</span><span>${open ? m.blurb : why}</span>`;
@@ -1868,6 +1895,7 @@ function start(hot = {}) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'travel-row' + (known && p.level >= m.level - 2 && p.level <= top ? ' fit' : '') + (known && p.level > top ? ' old' : '');
+      btn.dataset.map = id;
       if (known && p.level > top) btn.dataset.old = '1'; // (1.60) outgrown: one line, folded away below
       btn.disabled = !known;
       btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">Levels ${m.level} to ${top}</span><span>${known ? (p.level > top ? 'You have outgrown this map' : p.level < m.level - 2 ? 'Dangerous at your level' : 'A good match for your level') + (m.boss ? ' · a boss waits in the middle' : '') + (p.visited.includes(id) ? '' : ' · open: the Cinder has fallen') : 'Not discovered yet'}</span>`;
@@ -1922,6 +1950,7 @@ function start(hot = {}) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'travel-row' + (known && !locked ? ' fit' : '');
+      btn.dataset.map = id;
       btn.disabled = !known || locked;
       btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">${m.safe ? 'Safe' : m.beyond ? `Level ${m.level}` : myTier() === NIGHTMARE_TIER ? 'Nightmare' : 'World tier V'}</span><span>${gateL ? `Not yet: ${[gateL.level ? `level ${gateL.level}` : '', gateL.cp ? `Combat Power ${gateL.cp.toLocaleString()} (you have ${Math.round(gateL.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : bLocked ? `Reach level ${m.level} first` : locked ? `Finish ${QUESTS[m.unlock].name} first` : known ? m.blurb + (m.boss ? ' · a boss waits here' : '') : 'Not found yet: walk there through the portals'}</span>`;
       btn.addEventListener('click', () => {
@@ -6653,6 +6682,19 @@ function start(hot = {}) {
       }).join('');
     }).join('');
   }
+  // (1.71.1) the credits page, from the title screen or the pause menu; Esc (data-esc) or Back closes it
+  function toggleCredits(open) {
+    const el = $('credits'); if (!el) return;
+    if (open && !$('credits-list').firstChild) {
+      const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      $('credits-list').innerHTML = GAME_CREDITS.map((s) => `<section class="credits-sec"><h3>${e(s.title)}</h3>${s.note ? `<p class="credits-note">${e(s.note)}</p>` : ''}<ul class="${s.items.length > 8 ? 'credits-cols' : ''}">${s.items.map((c) => `<li>${c.link ? `<a href="${e(c.link)}" target="_blank" rel="noopener">${e(c.name)}</a>` : `<b>${e(c.name)}</b>`}${c.by ? ` <span class="credits-by">by ${e(c.by)}</span>` : ''}${c.licence ? ` <span class="credits-lic">${e(c.licence)}</span>` : ''}${c.what ? `<small>${e(c.what)}</small>` : ''}</li>`).join('')}</ul></section>`).join('');
+    }
+    el.classList.toggle('hidden', !open);
+    if (open) $('credits-close').focus();
+  }
+  $('btn-title-credits').addEventListener('click', () => toggleCredits(true));
+  $('btn-pause-credits').addEventListener('click', () => toggleCredits(true));
+  $('credits-close').addEventListener('click', () => toggleCredits(false));
   function toggleFishbook(open) { const el = $('fishbook'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderFishbook(); $('fishbook-close').focus(); } }
   $('btn-fishbook').addEventListener('click', () => toggleFishbook(true));
   $('fishbook-close').addEventListener('click', () => toggleFishbook(false));

@@ -31,7 +31,7 @@ export const FISH = {
   plums: [0, 1, 2, 5, 12], tokens: [1, 2, 4, 10, 25], // Ember Plums a fish; Wish Tokens for a kind's first catch
   chestGilded: 0.25, // a waterlogged chest is Gilded this often (else wooden)
   pools: 2, poolR: 4.0, // (1.70) lakes, not ponds
-  homeR: 7, homeLake: { x: 23, z: 2 }, // (its ground is kept clear in sim/maps.js) // (1.71) Ko Ko: "i want the wishkeep's fishing lake to be bigger, with an actual bridge"
+  homeR: 9, homeLake: { x: 32, z: 4 }, // (its ground is kept clear in sim/maps.js) // (1.71) Ko Ko: "i want the wishkeep's fishing lake to be bigger, with an actual bridge"
 };
 /** Which water a map's pools hold. */
 export const FISH_WATER = { town: 'meadow', greenwood: 'meadow', wishkeep: 'meadow', fen: 'marsh', hollow: 'marsh', ridge: 'ash', keep: 'ash', maw: 'ash', frost: 'cold', spire: 'cold', dunes: 'sand', sanctum: 'star', wilds: 'star', asterfell: 'star' };

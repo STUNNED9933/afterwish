@@ -160,6 +160,31 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A wider Wishkeep, a bridge that reaches the shore, a training yard, credits, map badges, and Dimension Step capped (1.71.1)
+
+Ko Ko, 10 December 2026, 05:25 to 05:38.
+- **The Wishkeep is half again as wide** (48 m across its middle, from 32; it still grows with the keep), with a wood as
+  thick on the wider land. Its lake is bigger and lies east of the plaza.
+- **The bridge runs from the shore facing the plaza straight across to the far shore**, both ends well up on the
+  banks, its deck level (two lengths of our pier, end to end). You walk onto it from the grass.
+- **Clicking on the bridge walks you there** instead of starting to fish: a pool is picked by the water under the
+  pointer, never by the bridge over it. And **the fishing hook cursor shows anywhere over the water**, not only over
+  the middle of the lake.
+- **The four halls answer to a click on the building** itself, not only on the banner in front of it.
+- **A training yard** south-west of the plaza: three dummies in a row (a single skill on one, or a sweep on all
+  three), packed earth, archery targets, a weapon rack, lanterns. The lone dummy by the mine is gone.
+- **Every map in the Waygate and waystone lists has its own round painted badge** (the map's oil painting from the
+  loading screen), so a map can be found by its picture alone.
+- **A waystone in any Depth of the Deep opens the whole stair**: from the Quiet you can go down (or up) to any other
+  Primordial whose Depth is open.
+- **Dimension Step never does more than 30 seconds of your boss damage** ("way too strong"). It was 30 s at level 0
+  and 480 s at level 50. Now 12 s at level 0, 21 at 50, 30 at 100; Kindle and Twice bring you to the cap sooner, not
+  past it. A Nightmare boss's extra health for a Step-holder follows the Step's real length (P2: the Loom's levels
+  still show, P7).
+- **Credits**: a button on the opening page and in the pause menu opens a page crediting STUNNED Games, Claude, every
+  piece of music (Scott Buckley), the soundfont and sounds, the free model and animation packs, and the tools and
+  typefaces. To add one, add a line to `src/ui/credits.js`.
+
 ### A teleportation circle, a lake with a bridge, and our own models for the last drawn things you walk past (1.71)
 
 - **The Waygate is a magic teleportation circle** (Ko Ko: "the waygate looks ugly, can you make an actual magic

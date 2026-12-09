@@ -49,6 +49,7 @@ import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeep
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
+import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -1024,6 +1025,7 @@ export class World {
     // Rebirth perks (0.43): Starborn, never in the Weekly Echo either
     const star = this.trial ? 0 : perkRank(this.player.rebirth, 'starborn');
     if (star > 0) { m.adPct += 0.02 * star; m.hpPct += 0.02 * star; }
+    { const wa = this.wyrmAd ? this.wyrmAd(this.player) : 0; if (wa > 0) m.adPct += wa; } // (1.61) her wyrm: a weapon's worth, by its rarity and level
     // (1.9.15) Fellowship: the account's other heroes, by their levels
     const fel = this.trial ? 0 : fellowshipBonus(this.player.fellows, this.cls);
     if (fel > 0) { m.adPct += fel; m.hpPct += fel; }
@@ -1383,6 +1385,7 @@ export class World {
       else if (c.type === 'openCache') this.openCache(c.tier, c.n);
       else if (c.type === 'buyTome') this.buyTome();
       else if (c.type === 'rankUp') this.rankUp(c.slot, c.n); // (0.91.1) n at once, for a held key
+      else if (c.type === 'wyrm') this.wyrmCommand(c); // (1.61) the Roost: equip, wear, feed
       else if (c.type === 'augment') this.takeAugment(c.id);
       else if (c.type === 'borrow') this.setBorrowed(c.slot, c.spec ?? null); // (0.70)
       else if (c.type === 'masteryAuto' && BORROW_SLOTS.includes(c.slot)) { const pm = this.player; pm.masteryAuto = Object.assign({}, pm.masteryAuto); pm.masteryAuto[c.slot] = pm.masteryAuto[c.slot] === false; const kd = this.kit[c.slot] || borrowedKit(this.cls, pm.borrowed && pm.borrowed[c.slot], c.slot); if (kd && kd.passive) this.recalcStats(); this.emit('masteryAuto', { slot: c.slot, on: pm.masteryAuto[c.slot] !== false, passive: !!(kd && kd.passive), name: kd ? kd.name : '' }); } // (1.35) a mastery casts itself, or not; (1.54) a passive one applies, or not
@@ -13994,6 +13997,7 @@ export class World {
         this.emit('dragonGuardBack', { x: p.x, z: p.z, bar: true });
       }
     }
+    if (e.wyrmId) dmg = this.wyrmGuard(e, dmg); // (1.61) a wild wyrm never falls: at a tenth it is spent
     e.hp -= dmg;
     { const kd = dmg > 0 && opts.source && !opts.dot && !opts.sigEcho && this.kit ? this.kit[opts.source] : null; // (1.51) a class skill in the subclass's element feeds its rule
       if (kd && kd.element === 'fire') this.addBurn(e, 1); else if (kd && kd.element === 'ice') this.addFrost(e, 1); }
@@ -14131,7 +14135,9 @@ export class World {
     if (e.def.dummy) { e.hp = e.maxHp; return; } // (1.15) the training dummy never falls
     const p = this.player;
     const m = this.mods;
+    if (e.wyrmId && !e.caught) { e.hp = Math.max(e.hp, e.maxHp * 0.1); if (!(e.spentT > 0)) this.wyrmGuard(e, 0); return; } // (1.61) a wild wyrm never falls
     if (m.pRule === 'pyromancer' && source && e.burnT > 0 && p && !p.dead) this.emberKill(e, e.burnStacks || 0); // (1.60) before its burns go out with it
+    if (source && p && p.spec === 'sharpshooter') this.wyrmKill(e); // (1.61) now and then a kill draws a wild wyrm out
     e.hp = 0;
     e.dead = true;
     if (m.pBloodlust && source && source !== 'p2' && p && !p.dead) this.bloodlustKill(e, this.lastBlow || 0); // (1.57)
@@ -14431,6 +14437,7 @@ export class World {
           }
         }
       }
+      if (e.wyrmId) { this.wyrmStep(e, dt); if (e.dead) continue; } // (1.61) spent, and not caught in time: it flies off
       if (this.tickStatuses(e, dt)) continue; // (1.16.22) its burns, Hoarfrost, marks and bleeds (the dummy's too)
       if (e.kx || e.kz) {
         e.x += e.kx * dt;
@@ -16073,4 +16080,5 @@ Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
+Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js

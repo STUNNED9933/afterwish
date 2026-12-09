@@ -160,6 +160,38 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The wyrms: met, worn down, caught, raised and worn (1.61)
+
+Ko Ko, 9 December 2026 (08:49 to 12:17): "I would also like sharpshooter to have her dragon to do more, like a
+pokemon ... catching different rarity dragons as well to equip", and his decisions since, set in order in
+`docs/design/wyrms.md`. The rules and the page are built; the looks are not yet.
+
+- **Fourteen wyrms** in six rarities (`src/sim/wyrms.js`): Goldling (hers from the start), seven to find from Common
+  to Mythic, five Immortal ones that live only on World Tier III and up, and The Evenstar Drake (Eternal), which comes
+  by itself when all five Immortal wyrms are caught. Each changes what her dragon skills do: harder bites, a longer
+  flight, Wyrmfire to more enemies, a wider Roar, more Wyrmmarks, reactions that slow.
+- **Meeting one.** On a wyrm's maps, each enemy a Sharpshooter kills has a small chance to draw it out (Common 1 in
+  60 kills to Immortal 1 in 1,500, shared between the wyrms of that rarity there; never two on a map; never one
+  already caught). It arrives with the framed banner, so it is never missed.
+- **"players may accidentally 1 shot and kill the wyrm ... let it live on 10% and become stunned instead."** A wild
+  wyrm cannot die. At a tenth of its health it is spent for 12 seconds; no blow harms it further. Cast **Circling
+  Wyrm** on it then, and it is caught. Left too long, it flies off and can be met again.
+- **The Roost** (Menu): the wyrm flying now, then every wyrm as a card in its rarity's colour. One not caught says
+  where it lives and the odds there ("let players know where to find the drop table"); one caught can be flown, fed,
+  or have its look worn. **The look is chosen apart from the wyrm flown** ("player can transmorg the dragons ... while
+  benefitting for eternal dragon stats").
+- **Power**: attack damage by rarity, half at level 1 and all at level 30 (fed with scrap and Wishdust): Common 3%,
+  Rare 6%, Epic 10%, Mythic 15%, Immortal 22%, Eternal 30%. My reading of "the power budget of a weapon of their
+  rarity"; his to tune.
+- **Account-tied, kept through rebirth**: the wyrms live inside the account's Wishing Shop record, which every path
+  (this browser, a friend's room, the server world) already carries.
+- **Not yet**: the looks. The base dragon is tinted for the wyrm worn; the six winged, mythical designs (ours, written
+  out in the design document and the model roster) wait for his word on 180 Tripo credits. A wild wyrm is drawn with
+  a stand-in body for now. Online, the page reads the account's record as the shop does.
+- Tests: `test/wyrms.test.mjs` (23): the table, a blow fifty times its health leaves it spent at a tenth, the catch,
+  flying off, stats and effects on equipping, the look apart from the wyrm, feeding to 30, the Eternal with the
+  fifth Immortal, nobody else meets one.
+
 ### Every subclass has a passive with a rule; the Grovekeeper's reactions; the Waygate; crescents redrawn (1.60)
 
 Ko Ko, 9 December 2026 (12:09): "please keep going until all the changes are completed, including new skills."

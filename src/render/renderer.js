@@ -3,6 +3,7 @@
 // attack telegraphs, particles) lives here.
 import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
+import { WYRM_BY_ID } from '../sim/wyrms.js'; // (1.61)
 import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
@@ -2663,6 +2664,7 @@ export class Renderer {
       const T = D.trail, Wy = D.wyrm;
       if (!T.length || Math.hypot(T[0][0] - hx, T[0][1] - hy, T[0][2] - hz) > 0.03) T.unshift([hx, hy, hz]); else T[0] = [hx, hy, hz];
       { let d = 0, n = 1; for (; n < T.length && d < Wy.len + 0.5; n++) d += Math.hypot(T[n][0] - T[n - 1][0], T[n][1] - T[n - 1][1], T[n][2] - T[n - 1][2]); T.length = n; }
+      if (key === 'me' && Wy.tintId !== this.wyrmTint) { Wy.tintId = this.wyrmTint; const W0 = WYRM_BY_ID[this.wyrmTint]; if (!Wy.ownMat) { Wy.ownMat = Wy.mesh.material.clone(); Wy.mesh.material = Wy.ownMat; } Wy.ownMat.color.set(W0 && W0.tint ? W0.tint : 0xffffff); Wy.mesh.scale.setScalar(1); } // (1.61)
       wyrmBend(Wy, T, D.t, !!D.lunge);
       if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.14, life: 0.5, speed: 0.1 }); }
       return;
@@ -4693,6 +4695,7 @@ export class Renderer {
     if (myEform) this.eformOn.add('me'); else this.eformOn.delete('me');
     this.eternalTrail('me', x, z, !!myRankTrail || myEform, dt, myRankTrail);
     this.eternalAura('me', x, z, myEform && !p.dead, dt); // (1.33)
+    { const WS = p.spec === 'sharpshooter' && p.shop && p.shop.wyrms ? p.shop.wyrms : null; this.wyrmTint = WS ? WS.look : null; } // (1.61) the look she wears (a tint of the base body until each wyrm has its own)
     this.guardDragon('me', x, z, p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, dt); // (1.21.3) her dragon guard, up
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)

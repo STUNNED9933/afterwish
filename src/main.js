@@ -48,6 +48,7 @@ import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
+import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS } from './sim/wyrms.js'; // (1.61) the Roost
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
@@ -6516,6 +6517,30 @@ function start(hot = {}) {
     renderShop();
   }
   $('btn-shop').addEventListener('click', () => toggleShop(true));
+  // ---- (1.61) The Roost: the account's wyrms (sim/wyrms.js; docs/design/wyrms.md)
+  function renderRoost() {
+    const p = world.player, S = world.wyrmState(p), sharp = p.spec === 'sharpshooter', tier = world.worldTier ? world.worldTier() : 1;
+    const pct = (x) => `${Math.round(x * 100)}%`;
+    const adOf = (W) => WYRM_AD[W.rarity] * (0.5 + (0.5 * ((S.lv[W.id] || 1) - 1)) / (WYRM.maxLv - 1));
+    const on = WYRM_BY_ID[S.on], look = WYRM_BY_ID[S.look];
+    $('roost-now').innerHTML = `<div class="roost-eq"><span class="roost-dot" style="--c:${WYRM_COLOR[on.rarity]}"></span><div><b style="color:${WYRM_COLOR[on.rarity]}">${esc(on.name)}</b> <small>${WYRM_RARITY[on.rarity]} · level ${S.lv[on.id] || 1} of ${WYRM.maxLv}</small><p>${esc(on.text)} +${pct(adOf(on))} attack damage.</p>${look.id !== on.id ? `<p class="roost-look">Wearing the look of <b>${esc(look.name)}</b>.</p>` : ''}${sharp ? '' : '<p class="roost-look">Only a Sharpshooter flies them: this hero is not one.</p>'}</div></div>`;
+    $('roost-grid').innerHTML = WYRMS.map((W) => {
+      const have = S.caught.includes(W.id), lv = S.lv[W.id] || 1, c = WYRM_COLOR[W.rarity];
+      const where = W.own ? 'Hers from the start' : W.all ? `Comes when all five Immortal wyrms are caught (${IMMORTAL_WYRMS.filter((id) => S.caught.includes(id)).length} of 5)` : `${W.maps.map((m) => MAPS[m] ? MAPS[m].name : m).join(', ')}${W.tier ? ` · World Tier ${TIERS[W.tier].numeral} and up` : ''} · about 1 in ${(WYRM_ODDS[W.rarity] * WYRMS.filter((x) => x.maps && x.rarity === W.rarity && x.maps.some((m) => W.maps.includes(m))).length).toLocaleString()} kills there`;
+      const feedS = WYRM.feed.scrap * lv, feedD = WYRM.feed.dust * lv, canFeed = have && lv < WYRM.maxLv && (p.scrap || 0) >= feedS && (p.dust || 0) >= feedD;
+      return `<article class="roost-card${have ? '' : ' unmet'}${S.on === W.id ? ' on' : ''}" style="--c:${c}">
+        <header><span class="roost-dot" style="--c:${c}"></span><b>${have || W.rarity < 4 ? esc(W.name) : '???'}</b><small>${WYRM_RARITY[W.rarity]}${have ? ` · level ${lv}` : ''}</small></header>
+        <p>${esc(W.text)}</p><p class="roost-ad">${have ? `+${pct(adOf(W))} attack damage now` : `up to +${pct(WYRM_AD[W.rarity])} attack damage`}${have && lv < WYRM.maxLv ? ` (${pct(WYRM_AD[W.rarity])} at level ${WYRM.maxLv})` : ''}</p>
+        <p class="roost-where">${have ? '' : '<b>Where:</b> '}${have ? '' : esc(where)}${!have && W.tier && tier < W.tier ? ' <i>(you are on a lower tier)</i>' : ''}</p>
+        ${have ? `<div class="roost-acts"><button type="button" class="tiny ${S.on === W.id ? 'ghost' : 'primary'}" data-wyrm="equip" data-id="${W.id}" ${S.on === W.id ? 'disabled' : ''}>${S.on === W.id ? 'Flying' : 'Fly this one'}</button><button type="button" class="tiny ghost" data-wyrm="look" data-id="${W.id}" ${S.look === W.id ? 'disabled' : ''}>${S.look === W.id ? 'Look worn' : 'Wear its look'}</button><button type="button" class="tiny ghost" data-wyrm="feed" data-id="${W.id}" ${canFeed ? '' : 'disabled'} title="${lv >= WYRM.maxLv ? 'Fully grown' : `Feed: ${feedS.toLocaleString()} scrap and ${feedD.toLocaleString()} Wishdust (you have ${(p.scrap || 0).toLocaleString()} and ${(p.dust || 0).toLocaleString()})`}">${lv >= WYRM.maxLv ? 'Fully grown' : `Feed · ${feedS.toLocaleString()} scrap, ${feedD.toLocaleString()} dust`}</button></div>` : ''}
+      </article>`;
+    }).join('');
+    const n = $('btn-roost-n'); if (n) n.textContent = `${S.caught.length} of ${WYRMS.length}`;
+  }
+  function toggleRoost(open) { const el = $('roost'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderRoost(); $('roost-close').focus(); } }
+  $('btn-roost').addEventListener('click', () => toggleRoost(true));
+  $('roost-close').addEventListener('click', () => toggleRoost(false));
+  $('roost-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-wyrm]'); if (!b || b.disabled) return; applyNow({ type: 'wyrm', do: b.dataset.wyrm, id: b.dataset.id }); setTimeout(renderRoost, 60); });
   $('shop-close').addEventListener('click', () => toggleShop(false));
   $('shop-pull1').addEventListener('click', () => shopWish(1));
   $('shop-pull10').addEventListener('click', () => shopWish(10));
@@ -7099,6 +7124,27 @@ function start(hot = {}) {
         break;
       case 'runDraw': // (1.58) Running Draw: a charge loaded by running
         hud.float(renderer, ev.x, 2.7, ev.z, '\u27A4'.repeat(ev.n), 'chain');
+        break;
+      case 'wyrmWild': // (1.61) a wild wyrm is drawn out: never missed
+        hud.rare(`A wild ${ev.name}`, `${WYRM_RARITY[ev.rarity]} wyrm. It cannot be killed: wear it down to a tenth of its health, then cast Circling Wyrm on it to catch it.`);
+        sfx.ping();
+        break;
+      case 'wyrmSpent':
+        hud.hint('The wyrm is spent. Cast Circling Wyrm on it now, before it flies off (12 seconds).', 8);
+        hud.float(renderer, ev.x, 3, ev.z, 'Spent', 'chain big');
+        break;
+      case 'wyrmCaught':
+        hud.rare(ev.eternal ? 'The Evenstar Drake' : `${ev.name} is yours`, ev.eternal ? 'All five Immortal wyrms fly with you, and they are one. Open the Roost (Menu) to fly it.' : `${WYRM_RARITY[ev.rarity]} wyrm, caught for your account. Open the Roost (Menu) to fly it, wear its look or feed it.`);
+        renderer.chainFx({ spec: 'sharpshooter', x: ev.x, z: ev.z, radius: 4, big: true });
+        break;
+      case 'wyrmFled':
+        hud.feedText('The wyrm shook itself awake and flew off. It can be met again.');
+        break;
+      case 'wyrmShort':
+        hud.feedText(`Not enough to feed it: ${ev.scrap.toLocaleString()} scrap and ${ev.dust.toLocaleString()} Wishdust.`);
+        break;
+      case 'wyrmChanged':
+        if (!$('roost').classList.contains('hidden')) renderRoost();
         break;
       case 'leyMark': // (1.57) the Ley Lance's mark, laid
         renderer.chainFx({ spec: 'leymage', x: ev.x, z: ev.z, radius: 1.4 });

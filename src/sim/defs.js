@@ -248,6 +248,16 @@ Object.assign(ENEMIES, {
     hp: 70, speed: 2.6, radius: 0.7, height: 1.9, exp: 17, poise: 1, parryStun: 1.5, drop: 0.25, cost: 2, ai: 'ranged', band: [7, 11], atkCd: [1.1, 1.9],
     attacks: [{ name: 'spore', shape: 'shot', trigger: 12, windup: 1.0, recover: 1.5, dmg: 20, parryable: false, lockAt: 0.3, speed: 8.5, count: 1, spread: 0 }],
   },
+  // (1.61) a wild wyrm (sim/wyrms.js): met by a Sharpshooter, worn down to a tenth of its health, then caught. An elite's
+  // health; a snap and a lash that show their wind-up. It never dies.
+  wyrm: {
+    name: 'Wild Wyrm', model: 'spitter', look: { scale: 1.25, colors: [0xffd24a, 0x7a5a10] },
+    hp: 60 * 9, speed: 4.2, radius: 0.7, height: 2.2, exp: 0, poise: 2, parryStun: 1.2, drop: 0, cost: 0, ai: 'melee', atkCd: [0.9, 1.5], wyrm: true,
+    attacks: [
+      { name: 'snap', shape: 'arc', trigger: 2.6, range: 3.0, angle: 1.4, windup: 0.55, recover: 0.8, dmg: 14, parryable: true, lockAt: 0.15 },
+      { name: 'lash', shape: 'circle', trigger: 3.2, radius: 3.2, offset: 0, windup: 0.8, recover: 1.0, dmg: 16, parryable: false, lockAt: 0 },
+    ],
+  },
   wraith: {
     name: 'Storm Wraith', model: 'spitter', look: { scale: 1.2, colors: [0x9ab8e0, 0x2a3450] },
     hp: 60, speed: 4.6, radius: 0.55, height: 2.3, exp: 19, poise: 1, parryStun: 1.5, drop: 0.25, cost: 2, ai: 'ranged', band: [7, 11], atkCd: [0.6, 1.2],

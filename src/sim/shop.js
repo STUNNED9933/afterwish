@@ -1,3 +1,4 @@
+import { cleanWyrms } from './wyrms.js'; // (1.61)
 // (1.46) The Wishing Shop. Ko Ko, 9 December 2026: "Have a gacha shop in pause menu. tokens for shop earned in game
 // (shared throughout account) (dedicated page for the shop, think cash shop from maplestory)".
 //
@@ -98,7 +99,7 @@ export const prizePower = (z) => (z.kind === 'cursor' ? '' : `Worn: ${powerText(
 export function cleanShop(s) {
   const n = (v) => Math.max(0, Math.min(SHOP.cap, Math.floor(Number(v) || 0)));
   const owned = Array.isArray(s && s.owned) ? [...new Set(s.owned.map(String).filter((id) => PRIZE_BY_ID[id]))] : [];
-  return { tokens: n(s && s.tokens), owned, pity: Math.min(SHOP.pity, n(s && s.pity)), pulls: n(s && s.pulls) };
+  return { tokens: n(s && s.tokens), owned, pity: Math.min(SHOP.pity, n(s && s.pity)), pulls: n(s && s.pulls), wyrms: cleanWyrms(s && s.wyrms) }; // (1.61) and the account's wyrms (sim/wyrms.js)
 }
 export const shopHas = (p, id) => !!(p && p.shop && Array.isArray(p.shop.owned) && p.shop.owned.includes(id));
 

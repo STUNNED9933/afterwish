@@ -3143,3 +3143,31 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 .travel-old > summary span { padding: 1px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); font-size: 12px; }
 .travel-old .travel-row.old { padding-top: 7px; padding-bottom: 7px; opacity: 0.85; }
 .travel-old .travel-row.old > span:not(.lv) { display: none; }
+
+/* ---- (1.61) The Roost: the wyrm flying now, then every wyrm as a card in its rarity's colour; one not met yet is
+   dimmed and says where to look */
+.roost-page { max-width: 1080px; }
+.roost-now { margin: 6px 0 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.roost-eq { display: flex; gap: 14px; align-items: flex-start; }
+.roost-eq b { font: italic 600 24px/1.1 var(--display); }
+.roost-eq small { color: var(--muted); margin-left: 6px; }
+.roost-eq p { margin: 6px 0 0; color: var(--bone); font-size: 15px; }
+.roost-look { color: var(--muted) !important; font-size: 13.5px !important; }
+.roost-dot { flex: none; width: 14px; height: 14px; margin-top: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); }
+.roost-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.roost-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 12%, transparent), rgba(255, 255, 255, 0.02)); }
+.roost-card.on { box-shadow: 0 0 0 1px var(--c), 0 0 18px -4px var(--c); }
+.roost-card header { display: flex; align-items: baseline; gap: 8px; }
+.roost-card header b { font: 600 18px/1.2 var(--ui-font, system-ui); color: var(--c); }
+.roost-card header small { margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.roost-card header .roost-dot { margin-top: 0; align-self: center; width: 10px; height: 10px; }
+.roost-card p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--bone); }
+.roost-card .roost-ad { color: #ffd98a; font-size: 13.5px; }
+.roost-card .roost-where { color: var(--muted); font-size: 13px; }
+.roost-card .roost-where b { color: var(--bone); font-weight: 600; }
+.roost-card.unmet { opacity: 0.72; border-style: dashed; }
+.roost-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+.roost-how { margin-top: 14px; max-width: 80ch; }
+#roost { position: fixed; inset: 0; z-index: 60; background: radial-gradient(120% 90% at 80% 0%, #2a2440 0%, #12101f 55%, #080a13 100%); color: #e9e4d6; overflow: auto; }
+#roost.hidden { display: none; }
+.roost-eq .roost-look b { font: 600 14px/1.2 var(--ui-font, system-ui); }

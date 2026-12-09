@@ -306,8 +306,17 @@ export const chainMethods = {
     if (d.debt) { const o = this.enemyById(d.id); if (o && !o.dead && o.debtSum > 0 && o.debtPid === d.pid) { const pay = o.debtSum; o.debtSum = 0; o.debtT = 0; this.hitEnemy(o, pay, { source: 'p2', chainEcho: true, canCrit: false, raw: true }); this.emit('chain', { spec: 'assassin', slot: 'p2', name: 'Debt', x: o.x, z: o.z, n: 1 }); } return; }
     if (d.lust) { const o = this.enemyById(d.id); if (o && !o.dead) this.hitEnemy(o, d.dmg, { source: 'p2', chainEcho: true, canCrit: false }); return; }
     if (d.echo) { const o = this.enemyById(d.id); if (o && !o.dead) { this.hitEnemy(o, d.dmg, { source: d.slot, chainEcho: true }); this.emit('chain', { spec: d.spec, slot: d.slot, name: d.name, x: o.x, z: o.z, n: 1 }); } return; }
-    const rx = reactionOf(d.spec, d.slot);
+    let rx = reactionOf(d.spec, d.slot);
     if (!rx) return;
+    if (d.spec === 'sharpshooter' && this.wyrmFx) { // (1.61) the wyrm she has equipped changes her reactions (sim/wyrms.js)
+      const fx = this.wyrmFx();
+      if (fx.share || fx.leap || fx.reach || fx.roar || fx.brood || fx.marks || fx.slow) {
+        rx = { ...rx, share: rx.share != null ? rx.share + (fx.share || 0) : rx.share, slowBy: fx.slow || 0 };
+        if (rx.leap) rx.leap = { most: rx.leap.most + (fx.leap || 0), reach: rx.leap.reach + (fx.reach || 0) };
+        if (d.slot === 'r') { rx.radius += fx.roar || 0; rx.brood += fx.brood || 0; }
+        if (d.slot === 'b3') rx.marks += fx.marks || 0;
+      }
+    }
     const e = this.enemyById(d.id), x = e ? e.x : d.x, z = e ? e.z : d.z;
     const prime = this.projectiles.find((pr) => pr.id === d.primeId && !pr.dead) || null;
     const live = (o) => !o.dead && o.state !== 'spawn';
@@ -326,6 +335,7 @@ export const chainMethods = {
         struck.push(o);
       }
     }
+    if (rx.slowBy) for (const o of struck) if (!o.dead && !o.def.boss) { o.slowT = 2; o.slow = Math.max(o.slow || 0, rx.slowBy); }
     if (rx.then) rx.then(this, { e, d, struck, rx, prime });
     this.emit('chain', { spec: d.spec, slot: d.slot, name: rx.name, big: !!rx.big, x, z, n: struck.length, ...(rx.radius ? { radius: rx.radius } : {}), ...(to ? { to } : {}) });
   },

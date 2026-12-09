@@ -564,6 +564,19 @@ window.awPickArt();
 <section id="job-peek" class="hidden" data-esc aria-label="Job Advancement"><div class="job-peek-card"><div id="job-peek-body"></div><button type="button" id="job-peek-close" class="ghost">Close <kbd>Esc</kbd></button></div></section>
 
 <!-- (1.46) The Wishing Shop: a page of its own, from the pause menu. Tokens come from playing; prizes are looks. -->
+<section id="roost" class="hidden" data-esc aria-label="The Roost">
+  <div class="shop-page roost-page">
+    <header class="shop-head">
+      <h2>The Roost</h2>
+      <p class="shop-sub">The Sharpshooter's wyrms. Each changes what her dragon skills do. They belong to your account, and a rebirth does not take them.</p>
+      <button type="button" id="roost-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <div class="roost-now" id="roost-now"></div>
+    <div class="roost-grid" id="roost-grid"></div>
+    <p class="setting-desc roost-how">Meeting one: on the maps named on its card, each enemy a Sharpshooter kills has a small chance to draw it out. It cannot be killed: at a tenth of its health it is spent for 12 seconds. Cast Circling Wyrm on it then, and it is yours.</p>
+  </div>
+</section>
+
 <section id="shop" class="hidden" data-esc aria-label="The Wishing Shop">
   <div class="shop-page">
     <header class="shop-head">
@@ -600,6 +613,7 @@ window.awPickArt();
       <button type="button" id="btn-settings" class="ghost">Settings</button>
       <button type="button" id="btn-pause-help" class="ghost">Help and keys <kbd>?</kbd></button>
       <button type="button" id="btn-shop" class="ghost">The Wishing Shop <span id="btn-shop-tokens"></span></button>
+      <button type="button" id="btn-roost" class="ghost">The Roost <span id="btn-roost-n"></span></button>
       <button type="button" id="btn-lag-report" class="ghost" title="Every long frame since you opened the page, with where its time went: paste it to whoever is fixing the lag">Copy lag report</button>
       <span id="lag-report-note" class="setting-desc" hidden></span>
       <textarea id="lag-report-text" rows="4" readonly hidden style="width:100%"></textarea>

@@ -322,7 +322,9 @@ export const sigMethods = {
         let t = null, best = S.seek;
         for (const e of this.enemies) { if (e.dead || e.state === 'spawn') continue; const d = dist(e.x, e.z, ax, az) - e.radius; if (d < best) { best = d; t = e; } }
         p.lastHitId = t ? t.id : null;
-        this.sigShot({ sig: 'hound', fx: 'wyrm', slot, dmg, x: t ? t.x : ax, z: t ? t.z : az, px: t ? t.x : ax, pz: t ? t.z : az, targetId: t ? t.id : null, life: S.lasts, tick: S.tick * 0.5, n: Math.round(S.lasts / S.tick), radius: S.radius });
+        if (t && t.wyrmId && t.spentT > 0 && this.wyrmCatch(t)) { say('cast', { tx: t.x, tz: t.z }); break; } // (1.61) on a spent wild wyrm: the catch
+        { const fx = this.wyrmFx ? this.wyrmFx(p) : {}; // (1.61) the wyrm she has equipped: harder bites, a longer flight, a wider reach
+          this.sigShot({ sig: 'hound', fx: 'wyrm', slot, dmg: dmg * (1 + (fx.bite || 0)) * ((S.lasts + (fx.lasts || 0)) / S.lasts), x: t ? t.x : ax, z: t ? t.z : az, px: t ? t.x : ax, pz: t ? t.z : az, targetId: t ? t.id : null, life: S.lasts + (fx.lasts || 0), tick: S.tick * 0.5, n: Math.round((S.lasts + (fx.lasts || 0)) / S.tick), radius: S.radius + (fx.wide || 0) }); }
         say('cast', { tx: t ? t.x : ax, tz: t ? t.z : az });
         break;
       }

@@ -1,0 +1,37 @@
+{
+  "id": "t_hearth",
+  "prompt": "a sacred hearth altar: a round stepped plinth of white stone with crimson inlay, carved with wish-star motifs, holding a wide shallow bronze fire bowl full of glowing embers on top, no flames. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T22:03:48.673Z",
+  "creditsBefore": 45,
+  "steps": {
+    "model": {
+      "task": "9f29892d-bd98-416e-bbf3-278941650592",
+      "result": {
+        "task_id": "9f29892d-bd98-416e-bbf3-278941650592",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_hearth/1-model/tripo-out/a-sacred-hearth-altar-a-round-st-9f29892d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_hearth/1-model/tripo-out/a-sacred-hearth-altar-a-round-st-9f29892d/model.glb",
+        "preview": "out/models/t_hearth/1-model/tripo-out/a-sacred-hearth-altar-a-round-st-9f29892d/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 15,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T22:05:25.884Z",
+  "files": [
+    "1-model/tripo-out/a-sacred-hearth-altar-a-round-st-9f29892d/generated_image.jpeg",
+    "1-model/tripo-out/a-sacred-hearth-altar-a-round-st-9f29892d/model.glb",
+    "1-model/tripo-out/a-sacred-hearth-altar-a-round-st-9f29892d/preview.png",
+    "1-model/tripo-out/a-sacred-hearth-altar-a-round-st-9f29892d/rendered_image.webp",
+    "1-model/tripo-out/a-sacred-hearth-altar-a-round-st-9f29892d/task.json",
+    "manifest.json"
+  ]
+}

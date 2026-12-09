@@ -1686,7 +1686,7 @@ export class World {
             // Caelum (0.64): open from taking The Sky Road; past the first map, once you have walked there.
             // Short of a map's Animus you may still go (with a warning on arrival, see caelumWarn).
             // (1.3.2) or all four open, once any class of the account has beaten Caelum's four Granted (caelumAll)
-            const own = !!this.questState(CAELUM.quest) || p.visited.includes(c.to), lackC = own ? null : gateLack(this, 'caelum', p); // (1.45) opened by the account alone: this hero must be level 100
+            const lackC = CAELUM.maps[this.map.id] ? null : gateLack(this, 'caelum', p); // (1.45, 1.52) going up from below: this hero's own level and power
             if (lackC && this.caelumOpen(c.to, p)) this.emit('mapLocked', { name: MAPS[c.to].name, lack: lackC });
             else if (this.caelumOpen(c.to, p)) this.goMap(c.to, MAPS[c.to].portals[0].to);
             else if (!this.questState(CAELUM.quest)) this.emit('mapLocked', { name: MAPS[c.to].name, quest: QUESTS[CAELUM.quest].name });
@@ -13946,18 +13946,6 @@ export class World {
         e.nmDealt = (e.nmDealt || 0) + real;
         if (e.nmCalib && !opts.limit) this.nmCalibrate(e, real); // (1.9.41) not Dimension Step: it would read as your pace
       }
-    }
-    if (e.def.boss && (opts.source || opts.basic) && !e.def.dummy && !e.nightmare && !(e.bars || e.hpBars) && this.mode === 'explore' && !this.trial && this.map && this.map.id !== 'rift' && this.map.id !== 'delve' && this.map.id !== KEEP.map) { // (a hero's attack or skill: every one names its source; not the Wishkeep's own trials, sized by its Nights)
-      // (1.49) a boss's guard (CONFIG.BOSS_GUARD): no blow past 12% of its health, and no faster than 4% of it a second
-      const G = CONFIG.BOSS_GUARD, top = e.maxHp * G.blow;
-      if (e.guardAt == null) { e.guardAt = this.time; e.guardPool = top; }
-      e.guardPool = Math.min(top, e.guardPool + (this.time - e.guardAt) * e.maxHp * G.perSec); e.guardAt = this.time;
-      const allow = Math.max(e.guardPool, e.maxHp * G.least);
-      if (dmg > allow) {
-        dmg = Math.max(1, Math.round(allow));
-        if (!(e.guardSaid > this.time)) { e.guardSaid = this.time + 2.5; this.emit('bossGuard', { id: e.id, x: e.x, z: e.z, name: e.def.name }); }
-      }
-      e.guardPool = Math.max(0, e.guardPool - dmg);
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
     if (p.spec === 'sharpshooter' && p.dguard === false && dmg > 0 && (e.bars || (e.nmOwner != null && e.hpBars))) {

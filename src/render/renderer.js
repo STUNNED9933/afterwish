@@ -209,6 +209,7 @@ export class Renderer {
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 220);
     setWarmer((this.warm = makeWarmer(this.renderer, () => this.scene, () => this.camera))); // (1.5) models warmed before their first frame
     this.camOffset = new THREE.Vector3(0, 23, 15.5);
+    this.southLead = 2.5; // (1.52) metres the view sits south of the hero (Settings: View south)
     this.camTarget = new THREE.Vector3();
     this.zoom = 1;
     this.tryOn = null; // (1.10) a cosmetic tried on from the Cosmetics tab: { kind, id, until } (seen only by you)
@@ -1287,6 +1288,24 @@ export class Renderer {
    * So: one tiny mesh for each kind of such material lives under the ground for good (it is never drawn), and the whole
    * scene's programs are compiled here, while the map is still loading.
    */
+  /**
+   * (1.52) Draw the whole scene once, small and unseen, with nothing left out for being off screen: every mesh's
+   * buffers and every picture go to the graphics card now, behind the loading screen, instead of in the frame an
+   * enemy or a tree first comes into view (which was a hitch each time).
+   */
+  warmDraw() {
+    const changed = [];
+    try {
+      const rt = this.warmRT || (this.warmRT = new THREE.WebGLRenderTarget(64, 64));
+      this.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; changed.push(o); } });
+      const prev = this.renderer.getRenderTarget();
+      this.renderer.setRenderTarget(rt);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.setRenderTarget(prev);
+    } catch { /* a lost context: frames will send things as they always did */ }
+    for (const o of changed) o.frustumCulled = true;
+  }
+
   keepShaders() {
     if (!this.keepers) {
       const g = (this.keepers = new THREE.Group());
@@ -5897,7 +5916,9 @@ export class Renderer {
     this.frameK += ((this.frameHero ? 1 : 0) - this.frameK) * Math.min(1, (this.lastDt || 0.016) * 5); // (1.10)
     const zoom = this.zoom * (1 - 0.18 * this.chanLook) * (1 - 0.42 * this.frameK);
     const cy = this.camTarget.y || 0; // (1.8)
-    const top = { x: tx + ox, y: this.camOffset.y * zoom + cy, z: tz + this.camOffset.z * zoom + oz, lx: tx + ox, ly: 0.8 + cy, lz: tz + oz };
+    this.southPeekNow = lerp(this.southPeekNow || 0, this.southPeek || 0, 1 - Math.exp(-8 * (this.lastDt || 0.016))); // (Ctrl with the mouse at the bottom edge: a longer look south)
+    const south = ((this.southLead || 0) + this.southPeekNow) * zoom; // (1.52) the hero stands above the middle of the screen: more of the south shows over the skill bar
+    const top = { x: tx + ox, y: this.camOffset.y * zoom + cy, z: tz + this.camOffset.z * zoom + oz + south, lx: tx + ox, ly: 0.8 + cy, lz: tz + oz + south };
     // (0.85) over the shoulder: eased in and out, blended with the view from above
     const S = this.shoulder;
     S.k += ((S.on ? 1 : 0) - S.k) * (1 - Math.exp(-4.5 * dt));

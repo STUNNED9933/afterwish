@@ -65,5 +65,8 @@ export function cursorCss(opts = {}, kind = 'point') {
 export function applyCursor(opts = {}, root = document.documentElement) {
   const o = { ...CURSOR_DEFAULT, ...opts };
   for (const kind of CURSOR_KINDS) root.style.setProperty('--cur-' + kind, cursorCss(o, kind));
+  // (1.52) the menus too: the title, the pause page, every window (style.css). The plain choice leaves them the browser's.
+  if (o.style === 'system') root.style.removeProperty('--cur-ui'); else root.style.setProperty('--cur-ui', cursorCss(o, 'point'));
+  if (root.classList) root.classList.toggle('game-cursor', o.style !== 'system');
   return o;
 }

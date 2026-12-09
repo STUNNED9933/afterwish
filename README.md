@@ -160,6 +160,37 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### No boss guard, greyed cells explained, the game's cursor everywhere, every door's conditions, loading on every map, the south in view (1.52)
+
+Ko Ko, 9 December 2026 (08:46). The first six of that message's fourteen.
+
+- **"we should not use hard guards. I will trust your calculations that the characters are already balanced."** The
+  boss guard of 1.49 (no blow past 12%, no faster than 4% a second) is removed entirely.
+- **"gray-ed skills hovered gives no description."** A hero with no subclass yet has greyed cells on D, F and Z with
+  no skill behind them, so the tooltip had nothing to say. They now say what will stand there and when ("Opens at
+  level 26, once you have a subclass. You choose your subclass at level 20 from your instructor in Haven"); the
+  passives' cells likewise. (Locked skills that exist already said their level since 1.50.)
+- **"cursor is not the game cursor in main menu or in pause page."** The game's pointer is used on every page and
+  over every button; only the game's own canvas changes it by what is under it; text boxes keep their bar. With the
+  plain cursor chosen, the browser's stays.
+- **"unlock conditions for locked maps should always be stated, even if the conditions are not met, with a gray
+  button ... (e.g the crack in the air). Caelum unlock conditions need to add combat power and level requirements
+  (it is even harder than the deep's final boss)."** Before the Granted fall, the crack's window now lists what
+  opens it (all four Granted beaten by any hero of the account, with this hero's count; level 100; Combat Power
+  1,900,000), each marked, over a grey "The crack is shut" button. Caelum from below now asks every hero for level
+  100 and Combat Power 8,500,000 (half of what its first Granted asks for: my number, his to change); the stair's
+  page lists both with the hero's own numbers, and the rows say what is missing. A hero already in Caelum may move
+  about it.
+- **"it still lags on entering new map. please add loading screen even when swapping 1 map."** Every change of map
+  now goes behind the loading screen (it was skipped when the map had been built before), for at least 0.6 seconds,
+  and it does not lift until the whole scene has been drawn once, unseen, with nothing left out for being off
+  screen: every mesh and picture reaches the graphics card then, not in the frame it first comes into view
+  (`warmDraw`, `src/render/renderer.js`). Still not measured on a real graphics card.
+- **"moving/ seeing south also has become a challenge due to larger skill hud ... make sure players are aware of
+  it."** The view now sits 2.5 m south of the hero, so the hero stands above the middle of the screen and the ground
+  to the south shows over the skill bar (Settings, **View south**: 0 to 6 m; 0 is as before). Holding Ctrl with the
+  mouse at the bottom of the screen looks further south while held. A tip says all this once, in play.
+
 ### Job Advancement in sight, the Mage's class skills in each subclass's element, Tempo and a chain route (1.51)
 
 Ko Ko, 9 December 2026 (07:34 and 07:42).

@@ -139,7 +139,7 @@ function start(hot = {}) {
   const arrive = (title, { min = 500, max = 9000 } = {}) => {
     loading.show(title);
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
-    let sceneJob = null, warmedAll = false;
+    let sceneJob = null, warmedAll = false, drawnOnce = false;
     return loading.until(() => {
       const r = loadStats.started ? loadStats.done / loadStats.started : 1;
       const warm = !renderer.warm || renderer.warm.stats.pending === 0;
@@ -149,6 +149,7 @@ function start(hot = {}) {
         sceneJob = renderer.warmScene(); // everything is in the scene now: whatever is new compiles too
       }
       const shaders = !sceneJob || !sceneJob.pending;
+      if (r >= 1 && warm && warmedAll && shaders && !drawnOnce) { drawnOnce = true; if (renderer.keepShaders) renderer.keepShaders(); if (renderer.warmDraw) renderer.warmDraw(); } // (1.52) every mesh and picture sent to the graphics card now, not when it first comes into view
       return r >= 1 && warm && warmedAll && shaders ? 1 : 0.15 + 0.75 * r * (shaders ? 1 : 0.9);
     }, { min, max });
   };
@@ -1452,19 +1453,19 @@ function start(hot = {}) {
         <div class="deep-ember-n"><b>${pct(animus)}</b><span>Animus</span></div>
         <div class="deep-gauge"><div class="deep-fill" style="width:${Math.min(100, (animus / MASTERY.animusMax) * 100)}%"></div>${marks}</div>
       </div>
-      <p class="deep-note">${world.caelumAll(p) ? 'All four of the Granted have fallen to your account: every map of Caelum is open, on every class.' : taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
+      ${needList(CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p), GATES.caelum, p)}<p class="deep-note">${world.caelumAll(p) ? 'All four of the Granted have fallen to your account: every map of Caelum is open, on every class.' : taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
     const stair = document.createElement('div');
     stair.className = 'deep-stair';
     const qmC = questMapsNow(); // (1.13.8)
     CAELUM.ids.forEach((id, i) => {
       const C = CAELUM.maps[id];
-      const own = !!world.questState(CAELUM.quest) || p.visited.includes(id), lackC = own ? null : gateLack(world, 'caelum', p); // (1.47)
+      const lackC = CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p); // (1.47, 1.52) from below: this hero's own level and power
       const open = world.caelumOpen(id, p) && !lackC;
       const short = animusShort(animus, C.animus);
       const row = document.createElement('div');
       row.className = 'deep-step' + (world.map.id === id ? ' on' : '') + (open ? '' : ' sealed') + (open && short ? ' futile' : '');
       row.style.setProperty('--step', i);
-      const state = lackC ? `Not yet · this hero must reach level ${lackC.level} (you are ${p.level})` : !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Animus: nearly impossible` : 'You are ready';
+      const state = lackC ? `Not yet · ${[lackC.level ? `level ${lackC.level} (you are ${p.level})` : '', lackC.cp ? `Combat Power ${lackC.cp.toLocaleString()} (you have ${Math.round(lackC.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Animus: nearly impossible` : 'You are ready';
       const info = document.createElement('div');
       info.className = 'deep-pick';
       info.innerHTML = `<span class="deep-num">${C.numeral}</span><span class="deep-what"><b>${C.name}${qmC[id] ? questMarks(qmC[id]) : ''}</b><small>Animus ${pct(C.animus)} · ${C.points} Mastery</small><em>${state}</em></span>`;
@@ -1914,7 +1915,16 @@ function start(hot = {}) {
     $('talk-line').textContent = granted
       ? 'Since the Granted fell, the crack has widened. Light comes through it: sunlight, from a sky that is not this one, and the sound of a market. It hums, and this time it does not push you back.'
       : 'A thin crack hangs in the air, taller than a door, its edges bright. It hums when you come close and pushes you gently back. Something is on the other side. The Granted, up in Caelum, would know what.';
-    if (!granted) return;
+    if (!granted) {
+      // (1.52) Ko Ko: "unlock conditions for locked maps should always be stated, even if the conditions are not met, with a
+      // gray button to indicate the player can't click to enter the new map. (e.g the crack in the air)"
+      const fallen = CAELUM.ids.filter((id) => p.bossKills && p.bossKills[CAELUM.maps[id].boss] > 0).length, lackL = gateLack(world, 'lacuna', p);
+      $('talk-quests').innerHTML = `<div class="crack-go"><p>What is beyond it cannot be reached yet.</p>
+        <ul class="need-list short" aria-label="What opens the crack"><li class="unmet"><i aria-hidden="true">\u2715</i> Beat all four Granted of Caelum, with any hero of your account <small>(this hero: ${fallen} of ${CAELUM.ids.length})</small></li></ul>
+        ${needList(lackL, GATES.lacuna, p)}
+        <button type="button" class="primary" disabled aria-disabled="true">The crack is shut</button></div>`;
+      return;
+    }
     const lack = gateLack(world, 'lacuna', p); // (1.47) Ko Ko: "If players do not meet requirement, say so at the start (make the button clearly not ready)"
     if (lack) $('talk-line').textContent = 'Since the Granted fell, the crack has widened, and light comes through it. For the others of your account it stands open. It still pushes this hero gently back: not strong enough yet.';
     // (1.7) Chapter 2: the crack opens into Lacuna, in this game (the Tear Glade), for the whole party
@@ -6360,7 +6370,7 @@ function start(hot = {}) {
   $('job-peek-close').addEventListener('click', () => $('job-peek').classList.add('hidden'));
 
   // ---- (1.46) The Wishing Shop: its own page, from the pause menu (sim/shop.js has the rules)
-  let shopTab = 'all', shopLast = null, bossGuardTold = false;
+  let shopTab = 'all', shopLast = null;
   const shopState = () => (world && world.player ? (world.player.shop = cleanShop(world.player.shop)) : cleanShop(null));
   const pct = (x) => `${Math.round(x * 1000) / 10}%`;
   function prizeSwatch(z) {
@@ -6638,6 +6648,18 @@ function start(hot = {}) {
         el.addEventListener('change', () => { settings.cursor = { ...cur(), [key]: el.value }; storeSettings(settings); show(); });
       }
       show();
+    }
+    { // (1.52) the view a little south of the hero
+      const vs = $('view-south');
+      const set = () => { renderer.southLead = Number.isFinite(+settings.viewSouth) ? +settings.viewSouth : 2.5; };
+      if (vs) { vs.value = String(Number.isFinite(+settings.viewSouth) ? +settings.viewSouth : 2.5); vs.addEventListener('input', () => { settings.viewSouth = +vs.value; storeSettings(settings); set(); }); }
+      set();
+      // Ctrl with the mouse in the bottom fifth of the screen: look further south while it is held
+      const peek = (e) => { renderer.southPeek = e.ctrlKey && e.clientY > window.innerHeight * 0.8 ? 6 : 0; };
+      window.addEventListener('mousemove', peek); window.addEventListener('keydown', (e) => { if (e.key === 'Control' && lastMouseY > window.innerHeight * 0.8) renderer.southPeek = 6; }); window.addEventListener('keyup', (e) => { if (e.key === 'Control') renderer.southPeek = 0; });
+      let lastMouseY = 0; window.addEventListener('mousemove', (e) => { lastMouseY = e.clientY; });
+      // a new help is told once, where it will be seen (Ko Ko: "make sure players are aware of it, always by default")
+      if (!settings.viewSouthTold) { const tell = setInterval(() => { if (mode === 'play' && world && !settings.viewSouthTold) { settings.viewSouthTold = true; storeSettings(settings); hud.hint('New: the view now sits a little south of your hero, so the skill bar no longer hides the way down. Hold Ctrl with the mouse at the bottom of the screen to look further. Change it in Settings, View south.', 14); clearInterval(tell); } }, 2500); }
     }
     const qtr = $('quest-trail'); // (1.26)
     if (qtr) {
@@ -8472,10 +8494,6 @@ function start(hot = {}) {
       case 'tempo': // (1.51) the beat count by the hero's skills
         if (!ev.ally) hud.tempo(ev.n, ev.max, ev.secs);
         break;
-      case 'bossGuard': // (1.49) a blow too big for one hit: the boss holds
-        if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xffe9a8, from: 1.2, to: 3.2, dur: 0.35, opacity: 0.8 });
-        if (!bossGuardTold) { bossGuardTold = true; hud.hint('A boss keeps its guard: no single blow takes more than 12% of its health, and it cannot fall faster than 4% a second.', 7); }
-        break;
       case 'tokens': // (1.46) Wish Tokens earned
         if (!ev.ally) hud.feedText(`+${ev.n} Wish Token${ev.n === 1 ? '' : 's'} (${ev.why === 'level' ? 'a tenth level' : ev.why === 'job' ? 'your Job Advancement' : 'a boss'}): ${ev.total.toLocaleString()} for the Wishing Shop, in the pause menu.`);
         break;
@@ -8771,13 +8789,15 @@ function start(hot = {}) {
             renderer.setMap(target);
             renderer.reset();
             renderer.camTarget.set(world.player.x, 0, world.player.z);
-            arrive(name, { min: 350, max: 6000 }); // and until its people can be drawn
+            arrive(name, { min: 600, max: 6000 }); // and until its people can be drawn
           }));
         } else {
           if (!renderer.exploreGroup.visible) renderer.setEnvironment('explore');
           // (1.5) people here who have not loaded yet: the loading screen until they can be drawn (not a hitch per face)
           const name = world.map.name;
-          setTimeout(() => { if (loadStats.done < loadStats.started && !loading.open) arrive(name, { min: 300, max: 6000 }); }, 80);
+          // (1.52) Ko Ko: "it still lags on entering new map. please add loading screen even when swapping 1 map": always,
+          // and nothing is shown until everything on it has been drawn once behind the screen (arrive)
+          if (!loading.open) arrive(name, { min: 600, max: 6000 });
         }
         renderer.reset();
         renderer.camTarget.set(p.x, 0, p.z);

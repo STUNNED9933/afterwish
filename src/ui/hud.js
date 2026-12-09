@@ -25,7 +25,7 @@ import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { CLASS_SLOTS as CLASS_ONLY } from '../sim/classskills.js'; // (1.32) the class skills
-import { BOOK_SLOTS, PASSIVE_SLOTS } from '../sim/skillbook.js'; // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
+import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js'; // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
 const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS];
 import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
@@ -569,7 +569,10 @@ export class Hud {
       const sh = SHOULDER_KEYS[key];
       if (DEFAULT_SKILL_KEYS[key]) label = keyName(currentKeys()[key] || '');
       el.innerHTML = `${svg(icon)}<div class="cd"></div><div class="num"></div><div class="lock"></div><kbd${sh ? ` data-sh="${sh}"` : ''}>${label}</kbd>`;
-      el.addEventListener('mouseenter', () => this.tooltip.show(tipHtml, el)); // (0.52: a function, so Shift can rebuild it)
+      // (1.52) Ko Ko: "gray-ed skills hovered gives no description (players want to know ... how to unlock)". A cell with
+      // no skill in it yet (no subclass chosen) says what will stand there and when.
+      const emptyTip = () => (BOOK_LEVELS[key] ? `<div class="tt-name">Locked</div><div class="tt-meta">A skill of your subclass</div><div><b class="tt-lock">Opens at level ${BOOK_LEVELS[key]}, once you have a subclass.</b> You choose your subclass at level ${CONFIG.SPEC_LEVEL} from your instructor in Haven${this.world && this.world.player ? ` (you are level ${this.world.player.level})` : ''}. Each subclass has its own three skills for these keys.</div>` : PASSIVE_LEVELS[key] ? `<div class="tt-name">Locked</div><div class="tt-meta">A passive of your subclass</div><div><b class="tt-lock">Opens at level ${PASSIVE_LEVELS[key]}, once you have a subclass.</b></div>` : '<div class="tt-name">Nothing here yet</div>');
+      el.addEventListener('mouseenter', () => this.tooltip.show(() => { let h = ''; try { h = typeof tipHtml === 'function' ? tipHtml() : tipHtml; } catch { h = ''; } return h || emptyTip(); }, el)); // (0.52: a function, so Shift can rebuild it)
       el.addEventListener('mouseleave', () => this.tooltip.hide());
       parent.appendChild(el);
       this.slots[key] = { el, cd: el.querySelector('.cd'), num: el.querySelector('.num'), lock: el.querySelector('.lock'), last: '' };

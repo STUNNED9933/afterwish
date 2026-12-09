@@ -4555,6 +4555,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.step(CONFIG.TICK);
     check('Travel: the Sky Road stays shut until The Sky Road is taken', w.map.id === 'town' && w.events.some((e) => e.type === 'mapLocked'));
     w.player.quests.sky1 = { s: 'active' };
+    { const { GATES } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; w.player.level = 100; } // (1.52) Caelum asks every hero for level 100 and Combat Power (test/gates.test.mjs)
     w.command({ type: 'travel', to: 'answers' });
     w.step(CONFIG.TICK);
     check('...then the next maps open only once walked to', w.map.id === 'town');
@@ -7354,6 +7355,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
   check('...yet a hero below level 100 is not taken there on the account\'s strength alone (1.45)', w.map.id !== 'zenith', w.map.id);
   p.level = 100;
+  { const { GATES } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; } // (1.52) its Combat Power gate is checked in test/gates.test.mjs
   w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
   check('...and the Waygate (or a waystone) takes a level 100 hero to any of them', w.map.id === 'zenith', w.map.id);
   check('...the account learns it from a class\'s save: its four Granted beaten', lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, desiderium: 1, fiat: 1 } }).caelum && !lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, fiat: 1 } }).caelum);

@@ -3087,3 +3087,9 @@ button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscal
 #tempo.full b { color: #fff4c8; text-shadow: 0 0 8px #ffd25a, 0 1px 3px #000; }
 @keyframes tempo-fade { 0% { opacity: 1; transform: translateX(-50%) scale(1.12); } 6% { transform: translateX(-50%) scale(1); } 75% { opacity: 0.9; } 100% { opacity: 0; } }
 body:has(#hint:not(.hidden)) #tempo, body:has(#prompt:not(.hidden)) #tempo { bottom: 212px; }
+
+/* ---- (1.52) Ko Ko: "cursor is not the game cursor in main menu or in pause page". The pointer is the game's own on
+   every page and over every button; only the game's canvas changes it by what is under it, and a text box keeps its
+   bar. (--cur-ui is unset for the plain cursor, so the browser's stays.) */
+html.game-cursor, html.game-cursor body, html.game-cursor body *:not(canvas) { cursor: var(--cur-ui) !important; }
+html.game-cursor body input[type='text'], html.game-cursor body input[type='password'], html.game-cursor body input[type='number'], html.game-cursor body input[type='search'], html.game-cursor body textarea { cursor: text !important; }

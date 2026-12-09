@@ -5,7 +5,7 @@
 //
 // The rule: the account's progress shows a hero the door; the hero's own strength takes them through it.
 //   Lacuna (the crack, and the Waygate to its maps): level 100, and half the Combat Power its first boss asks for.
-//   Caelum, where the account's four Granted opened it for a hero who has not walked it: level 100.
+//   Caelum (from below, by the stair or the Waygate): level 100, and half the Combat Power its first Granted asks for.
 // (The Deep already asks each hero for their own tier and Ember. The Wishkeep and the Verge are the account's home
 // and its crossroads, with nothing in them that fights unasked: every hero may stand there.)
 import { CONFIG } from '../config.js';
@@ -15,7 +15,10 @@ import { steadyRatings } from '../power.js';
 const round = (x) => Math.round(x / 100000) * 100000;
 export const GATES = {
   lacuna: { level: CONFIG.MAX_LEVEL, cp: round(Math.min(BOSS_CP.l_cairn, BOSS_CP.l_vesper) * 0.5) },
-  caelum: { level: CONFIG.MAX_LEVEL, cp: 0 },
+  // (1.52) Ko Ko: "Caelum unlock conditions need to add combat power and level requirements (it is even harder than
+  // the deep's final boss)": level 100 and half the Combat Power its first Granted asks for, for every hero going up
+  // from below (one already in Caelum may move about it).
+  caelum: { level: CONFIG.MAX_LEVEL, cp: round(BOSS_CP.sky1 * 0.5) },
 };
 
 /** Its Combat Power as the HUD shows it (0 if it cannot be worked out). */

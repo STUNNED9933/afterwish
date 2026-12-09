@@ -24,6 +24,8 @@ const go = (w, to) => { w.command({ type: 'travel', to }); const evs = []; for (
   ok(D.map.id !== 'glade' && evD && evD.quest, 'an account that has not beaten the four Granted is told so, as before');
   const E = make(40); opened(E); const sky = CAELUM.ids[0], evE = go(E, sky).find((e) => e.type === 'mapLocked');
   ok(E.map.id !== sky && evE && evE.lack && evE.lack.level === 100, 'Caelum opened by the account alone asks this hero for level 100');
+  const F = make(100); opened(F); const evF = go(F, sky).find((e) => e.type === 'mapLocked');
+  ok(F.map.id !== sky && evF && evF.lack && evF.lack.cp === GATES.caelum.cp && GATES.caelum.cp > 5000000, 'and for Combat Power: half of what its first Granted asks (1.52)', String(GATES.caelum.cp));
 }
 { // safe on arrival
   const w = make(60), p = w.player;
@@ -56,15 +58,11 @@ const go = (w, to) => { w.command({ type: 'travel', to }); const evs = []; for (
   const pics = CURSOR_KINDS.map((k) => cursorSvg({}, k).svg);
   ok(new Set(pics).size === CURSOR_KINDS.length && cursorSvg({}, 'foe').svg.includes('#ff4a3a') && cursorCss({}).includes(' 3 2, default'), 'the pointer, the scope, the sword, the speech bubble and the two eyes are six different pictures (an arrow by default, its point at the tip)');
 }
-{ // (1.49) a boss's guard
+{ // (1.52) no hard guard on bosses
   const w = make(100), p = w.player; w.map.safe = false;
-  const e = w.spawnEnemy('boss', { x: p.x + 3, z: p.z, level: 100 }); e.state = 'recover'; e.t = 1e9; const H = e.maxHp;
+  const e = w.spawnEnemy('boss', { x: p.x + 3, z: p.z, level: 100 }); const H = e.maxHp;
   w.hitEnemy(e, H * 50, { source: 'q' });
-  ok(!e.dead && Math.abs((H - e.hp) / H - CONFIG.BOSS_GUARD.blow) < 0.005, 'no single blow takes more than 12% of a boss', ((H - e.hp) / H).toFixed(3));
-  let secs = 0; while (!e.dead && secs < 120) { for (let i = 0; i < 60; i++) { w.hitEnemy(e, H * 50, { source: 'q' }); if (e.dead) break; w.step(CONFIG.TICK); e.state = 'recover'; e.t = 1e9; p.hp = p.stats.maxHp; } secs++; }
-  ok(e.dead && secs >= 14 && secs <= 30, 'and a hero of any strength needs about 20 seconds to bring one down', `${secs} s`);
-  const d = w.spawnEnemy('grunt', { x: p.x + 3, z: p.z, level: 100 }); w.hitEnemy(d, d.maxHp * 50, { source: 'q' });
-  ok(d.dead, 'an ordinary enemy has no guard');
+  ok(e.dead && !('BOSS_GUARD' in CONFIG), 'a boss has no guard: a blow big enough ends it (1.52, Ko Ko: no hard guards)');
 }
 console.log(`gates, arrival, music, cursor: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

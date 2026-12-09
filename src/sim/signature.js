@@ -50,7 +50,9 @@ export const SIG = {
   phantom: { dash: 7, dur: 0.16, width: 1.6, after: 0.9, stun: 1, first: 0.45 }, // you dash; your phantom follows
   kick: { reach: 3.6, fly: 9, speed: 24, width: 2.2, stun: 1, through: 0.8, crash: 0.25 }, // one enemy sent flying; whatever it collides with is struck, and it is hurt again by each crash
   lifegift: { cost: 0.12, give: 2, reach: 12, radius: 5 }, // your health for an ally's; briars lash out round you
-  leywalk: { dur: 1.5, radius: 4.8, speed: 1.6 }, // under the ground, untouchable and fast; again (or at the end): erupt
+  // (1.56) Ko Ko: "laywalk should sink into the ground (actually change the model, like shadowdancer ulti), last longer,
+  // pass through terrains, and can be recast early to pop out earlier": 3 seconds (it was 1.5), through anything solid
+  leywalk: { dur: 3, radius: 4.8, speed: 1.6 }, // under the ground, untouchable and fast; again (or at the end): erupt
   bounce: { speed: 20, hops: 3, hop: 6.5, fall: 0.8, radius: 0.9, back: 0.6 }, // a shield from foe to foe, then home, cutting what is in its way back
   wheel: { speed: 8, tick: 0.2, radius: 1.5, burst: 3.4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
   sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
@@ -466,6 +468,7 @@ export const sigMethods = {
     if (!W) return;
     p.sigWalk = null; p.sigRe = null;
     p.hideT = Math.min(p.hideT || 0, 0.05);
+    this.pushOut(p, p.radius); // (1.56) up out of whatever it passed under
     const ley = p.spec === 'leymage' && p.inLey ? BIND.leyErupt : 1; // (1.42) surfacing inside her Circle: a third wider and harder
     for (const e of this.sigRingFoes(p.x, p.z, W.radius * ley)) this.hitEnemy(e, W.dmg * ley, { source: W.slot });
     this.emit('sig', { k: 'erupt', slot: W.slot, sig: 'leywalk', x: p.x, z: p.z, radius: W.radius * ley, ley: ley > 1 });

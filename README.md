@@ -160,6 +160,45 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A lag report the game writes itself, reactions for two more kits, Ley Walk under the ground, long casts that connect (1.56)
+
+Ko Ko, 9 December 2026 (11:10, 11:14).
+
+- **"still big lag spikes when entering new map ... still lag spike when first enemy is killed in new map (i am always
+  playing in the server)."** Two rounds of fixes measured clean in this workspace, which has no graphics card. So the
+  game now measures itself on the player's machine: every frame over 50 ms while playing is written down with where
+  its time went (rules or network, drawing, HUD), what the graphics card was newly asked for (shaders, meshes,
+  pictures), how many enemy models were built in it, and what happened in the game in that frame. **Menu > Copy lag
+  report** puts the last 80 on the clipboard. With that pasted back, the next fix is aimed, not guessed.
+- **"Big lag spikes when breach enemies spawn."** Every enemy's body was built in the frame it appeared (about a
+  millisecond each here; thirty together were one long frame). At most four are built a frame now, nearest the hero
+  first; behind a loading screen, all at once. Measured: 12 arriving together took one 11.9 ms call before, three
+  calls of 2.5 to 3.9 ms now.
+- **The Unmade's ask.** "my quest tracker leads me to a different map assuming im too weak for the unmade, but i still
+  was able to kill her very easily." It was the level, not the power: a reborn hero in Eternal gear is level 66 and
+  many times strong enough, and the rule also asked for level 97. Twice the Combat Power a boss asks for is now ready
+  at any level; the tracker says so ("Recommended level 100, or Combat Power 162,000").
+- **Chain reactions for the Pyromancer and the Frostbinder** (rails made data-driven). Pyromancer, on an enemy with 3
+  or more burns: Cinder Chain sets off Flashover, Backdraft Firestorm, Sun Wheel Second Sun, her R Pyre. Frostbinder,
+  on 2 or more Hoarfrost or held in ice: Deep Freeze sets off Flash Freeze, Rime Brand Shardburst, Glacier Avalanche,
+  her R Shatterpoint. These two kits are already strong on one target, so their reactions spare the enemy that set
+  them off: they spread the fight and its burns or frost, and leave damage on a lone boss as it was (bench: 5.28M and
+  4.45M, as before). One reaction per skill each second (it was per enemy: one cast into five primed enemies set off
+  five bursts onto each other).
+- **"laywalk should sink into the ground (actually change the model ...), last longer, pass through terrains, and can
+  be recast early."** 3 seconds (was 1.5); under the ground the hero passes trees, rocks and walls and is set clear on
+  surfacing; the body sinks out of sight and a pool of ley light travels in its place; pressing again surfaces early
+  (as before).
+- **"skills with longer casting time ... should still connect even if the enemy dashes out of it."** Deadeye strikes
+  whoever stood on its line at any moment while it was drawn; Cataclysm (and Annihilation) whoever stood in the
+  circle while it fell. Tested. Other delayed skills are unchanged; say which else should.
+- **Small things.** The locked V cell is a locked cell like the others (grey, a padlock; still no picture of what it
+  is). Chain sentences in a full description each have their own line. A form's banner, the tip above it and the
+  bars under it each have their own row ("too much overlapping UI"). Lasting ground marks end with the map ("lay
+  circle is still visable when changing map"). A travel cursor over portals, waystones and the Waygate.
+- A straight-bodied wyrm is in the model roster (`p_wyrm_straight`) so the game can bend it along its flight; making
+  it costs 30 Tripo credits and waits for Ko Ko's word.
+
 ### Chain reactions (the Sharpshooter first), and short descriptions with Shift for the rest (1.55)
 
 Ko Ko, 9 December 2026: "i am heavily invested in chain effect skills ... Please do research into making creative

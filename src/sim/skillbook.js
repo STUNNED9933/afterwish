@@ -167,7 +167,7 @@ export const BOOK = {
       desc: 'Bind the enemy nearest where you aim (up to 13 m) to the enemy nearest it (within 9 m) with a ley line: both are struck, pulled into each other and held for 1 second, and where they meet the ground bursts, 3 m round. An enemy with no one near is struck and held for 1.5 seconds. (A boss is not moved: the other is pulled to it.)' }),
     b3: sig('b3', 'leywalk', { name: 'Ley Walk', icon: 'convergence', cd: 20, range: 0, radius: 4.8,
       rule: 'The Circle: surface inside it and the ground breaks a third wider and harder.',
-      desc: 'Sink into the ley line: for 1.5 seconds nothing can touch you and you move much faster. Press again (or wait) and the ground breaks open where you stand, 4.8 m wide.' }),
+      desc: 'Sink into the ley line: for 3 seconds you are a pool of light under the ground. Nothing can touch you, you move much faster, and you pass under trees, rocks and walls. Press again to surface early (or wait): the ground breaks open where you come up, 4.8 m wide.' }),
   },
 };
 

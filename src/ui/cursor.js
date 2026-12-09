@@ -13,8 +13,8 @@ export const CURSOR_DEFAULT = { style: 'arrow', size: 'medium', color: 'gold' };
 //   point: the pointer (the shape chosen in Settings; an arrow unless changed)   aim: the scope, while a skill is aimed
 //   foe: a sword, over an enemy   talk: a speech bubble, over someone to talk to
 //   look / look2: an eye, open and shut (it blinks), over a sign, a board, a glimmer: something to look at
-export const CURSOR_KINDS = ['point', 'aim', 'foe', 'talk', 'look', 'look2'];
-const FALLBACK = { point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help' };
+export const CURSOR_KINDS = ['point', 'aim', 'foe', 'talk', 'look', 'look2', 'way']; // (1.56) way: over a portal, a waystone or the Waygate
+const FALLBACK = { point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help', way: 'pointer' };
 
 /** The cursor's picture as SVG text, and where its point is (as a share of its size). `kind`: one of CURSOR_KINDS. */
 export function cursorSvg({ style = 'arrow', size = 'medium', color = 'gold' } = {}, kind = 'point') {
@@ -42,6 +42,12 @@ export function cursorSvg({ style = 'arrow', size = 'medium', color = 'gold' } =
     // a speech bubble with its tail at the click, three dots inside
     body = `<path d="M3 29L8 21.5C5 19.5 4 17 4 14C4 8 9.5 4 17 4C24.5 4 30 8 30 14C30 20 24.5 24 17 24C15 24 13.5 23.8 12 23.2Z" fill="${c}" stroke="${k}" stroke-width="2.2" stroke-linejoin="round"/>${[11, 17, 23].map((x) => `<circle cx="${x}" cy="14" r="2" fill="${k}"/>`).join('')}`;
     hot = [3 / 32, 29 / 32];
+  } else if (shape === 'way') {
+    // (1.56) Ko Ko: "new cursor hover design when hovering teleport circle and waystone/ waygate". A gate turning: two
+    // arcs chasing each other round a star (where the click lands).
+    body = twice('M5 17A11 11 0 0 1 21.5 6.5', 2.8) + twice('M27 15A11 11 0 0 1 10.5 25.5', 2.8) + twice('M17.5 3.5L22 6.5L18.5 10.5', 2.4) + twice('M14.5 28.5L10 25.5L13.5 21.5', 2.4)
+      + `<path d="M16 9.5L18 14L22.5 16L18 18L16 22.5L14 18L9.5 16L14 14Z" fill="${c}" stroke="${k}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    hot = [0.5, 0.5];
   } else if (shape === 'look' || shape === 'look2') {
     // an eye: open, or shut for the blink
     body = shape === 'look'

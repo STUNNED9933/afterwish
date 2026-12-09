@@ -105,6 +105,19 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   C.w.addFrost(C.foes[0], 2); C.cast('b2', 6, 0); const solo = chains(C.run(1.6), 'Shardburst');
   ok(solo.length === 1 && solo[0].n === 0, 'alone, the reaction strikes nothing more (a lone boss takes what it took before)', JSON.stringify(solo.map((q) => q.n)));
 }
+{ // (1.56) a long cast still connects: on the line while Deadeye was drawn, or in the circle while Cataclysm fell
+  const A = setup('sharpshooter', [[10, 0]]);
+  A.cast('r', 10, 0); A.run(0.2); A.foes[0].x = A.foes[0].px = A.p.x + 10; A.foes[0].z = A.foes[0].pz = A.p.z + 9; // it dashes off the line before the shot leaves
+  A.run(1.0);
+  ok(A.took(A.foes[0]) > 0, 'Deadeye: an enemy on the line while it was drawn is struck though it stepped off');
+  const B = setup('sharpshooter', [[10, 9]]);
+  B.cast('r', 10, 0); B.run(1.2);
+  ok(B.took(B.foes[0]) === 0, '...and one that never stood on it is not');
+  const C = setup('leymage', [[8, 0]]);
+  C.cast('r', 8, 0); C.run(0.15); C.foes[0].x = C.foes[0].px = C.p.x + 8; C.foes[0].z = C.foes[0].pz = C.p.z + 14;
+  C.run(1.5);
+  ok(C.took(C.foes[0]) > 0, 'Cataclysm: an enemy in the circle while it fell is struck though it ran out');
+}
 { // short descriptions: one or two sentences, the rest under Shift
   ok(shortDesc({ desc: 'Short.' }) === 'Short.', 'a short description is shown whole');
   const long = 'Loose a small wyrm at the enemy nearest where you aim (up to 16 m). For 6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to each new enemy you strike. And a third sentence that is here to make this long enough to be cut by the rule.';

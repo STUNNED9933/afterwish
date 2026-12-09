@@ -28,6 +28,17 @@ import { CLASS_SLOTS as CLASS_ONLY } from '../sim/classskills.js'; // (1.32) the
 import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js';
 import { REACTIONS } from '../sim/chains.js'; // (1.55)
 
+/**
+ * (1.56) Ko Ko: "leave some line breaks to seperate the chain effects for readability." The full description, set out:
+ * what the skill does; then each chain sentence ("Chains into ...", "Chain: within 3 seconds of ...") on a line of its
+ * own, apart from the rest.
+ */
+export function fullDesc(text) {
+  const parts = String(text || '').split(/\s+(?=Chains into |Chain: )/);
+  const body = parts.shift();
+  return `<div>${body}</div>` + (parts.length ? `<div class="tt-route">${parts.map((x) => `<div>${x}</div>`).join('')}</div>` : '');
+}
+
 /** (1.55) A skill's description in short: its own `short`, or its first sentence (the rest is under Shift). */
 export function shortDesc(a) {
   if (!a) return '';
@@ -477,7 +488,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   // (1.55) Ko Ko: "skill descriptions are too long make shorter (... make holding shift give longer description, with
   // detailed damage calculation)" and "seperate the chain effect in the description". Short: what it does, in a
   // sentence. Its chain reaction always, in its own block. Shift: every word, the chain route, and the sums.
-  html += `<div>${detail ? a.desc + chainNote : shortDesc(a)}</div>`;
+  html += detail ? fullDesc(a.desc + chainNote) : `<div>${shortDesc(a)}</div>`;
   { const RX = REACTIONS[world.player.spec], rx = RX && RX.by[slot];
     if (rx) html += `<div class="tt-chain${rx.big ? ' big' : ''}"><b>Chain reaction · ${rx.name}</b>On ${RX.when}: ${rx.text}</div>`;
     else if (RX && RX.primerSlot === slot) html += `<div class="tt-chain"><b>Sets up chain reactions</b>Your other skills each set off their own on ${RX.when}: ${Object.entries(RX.by).filter(([k]) => world.kit[k]).map(([k, r]) => `${world.kit[k].name} → <i>${r.name}</i>`).join(' · ')}.</div>`; }

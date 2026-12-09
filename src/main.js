@@ -9196,6 +9196,7 @@ function start(hot = {}) {
     trailFrame(now);
     renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.caelumAll && world.caelumAll()); // (1.5)
     const tDraw0 = performance.now(), views0 = renderer.views ? renderer.views.size : 0; // (1.56)
+    renderer.loadingUp = loading.open; // (1.56) behind the loading screen everything is built at once; in play, a few a frame
     renderer.render(world, alpha, dt);
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);

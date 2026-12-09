@@ -1351,6 +1351,43 @@ export class Renderer {
     this.pinPrograms();
   }
 
+  /**
+   * (1.56) Ley Walk, seen. Ko Ko: "laywalk should sink into the ground (actually change the model, like shadowdancer
+   * ulti)". The hero's body sinks out of sight in a quarter of a second; what travels is a pool of ley light on the
+   * ground (a dark heart, a bright rim that turns, motes rising from it), and at the end the body rises out of it.
+   */
+  leyPool(world, dt) {
+    const S = this.leySunk, H = this.hero && this.hero.group;
+    if (!S || !H) { if (this.leyPoolG) this.leyPoolG.visible = false; return; }
+    if (!this.leyPoolG) {
+      const g = (this.leyPoolG = new THREE.Group());
+      const heart = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a0a3a, transparent: true, opacity: 0.85, depthWrite: false }));
+      const rim = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48, 1, 0, Math.PI * 1.55).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8a4ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const rim2 = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.58, 40, 1, 0, Math.PI * 1.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      heart.position.y = 0.06; rim.position.y = 0.08; rim2.position.y = 0.09;
+      for (const m of [heart, rim, rim2]) { m.material.userData.shared = true; m.renderOrder = 3; }
+      g.add(heart, rim, rim2); g.userData = { heart, rim, rim2 };
+      this.scene.add(g);
+    }
+    const G = this.leyPoolG, U = G.userData, p = world.player;
+    S.t += dt;
+    if (S.up > 0) S.up += dt;
+    if (!S.up && (S.t > S.dur + 0.6 || p.dead)) S.up = 0.001; // (the end's own event was missed: surface anyway)
+    const down = Math.min(1, S.t / 0.25), rise = S.up > 0 ? Math.min(1, S.up / 0.22) : 0;
+    const under = down * (1 - rise); // 0: standing, 1: wholly under
+    H.visible = H.visible && under < 0.98;
+    H.scale.y = Math.max(0.02, 1 - under);
+    H.position.y -= under * 0.25;
+    G.visible = under > 0.02;
+    G.position.set(H.position.x, 0, H.position.z);
+    const r = 1.15 * (0.35 + 0.65 * under) * (1 + 0.05 * Math.sin(S.t * 9));
+    G.scale.set(r, 1, r);
+    U.rim.rotation.y += dt * 4.5; U.rim2.rotation.y -= dt * 6.5;
+    U.heart.material.opacity = 0.85 * under; U.rim.material.opacity = 0.95 * under; U.rim2.material.opacity = 0.7 * under;
+    if (under > 0.5 && (S.mote = (S.mote || 0) - dt) <= 0) { S.mote = 0.05; this.vfx.emit({ x: H.position.x + (Math.random() - 0.5) * 1.6, y: heightAt(H.position.x, H.position.z) + 0.15, z: H.position.z + (Math.random() - 0.5) * 1.6, n: 1, frame: 8, color: 0xffffff, color2: 0xb48cff, size: 0.14, life: 0.7, up: 2.2, speed: 0.2 }); }
+    if (rise >= 1) { H.scale.y = 1; G.visible = false; this.leySunk = null; }
+  }
+
   /** (1.55) A chain reaction's light: rings where it bursts, a small dragon of light to each enemy it leaps to. */
   chainFx(ev) {
     const TONE = { pyromancer: [0xff8a2a, 0xff3a10], frostbinder: [0x9fe0ff, 0xeaffff] }[ev.spec] || [0xffc23a, 0xff7a2a]; // (1.56) each kit's own light
@@ -3340,6 +3377,8 @@ export class Renderer {
         this.burst(ev.x, 1.3, ev.z, { count: 16, color: 0xaadcff, speed: 7, up: 3, life: 0.4 });
         break;
       case 'sig': {
+        // (1.56) Ley Walk: the body goes under (leyPool, each frame) and comes up where the ground breaks
+        if (ev.sig === 'leywalk' && !ev.ally) { if (ev.k === 'sink') this.leySunk = { t: 0, dur: ev.dur || 3, up: 0 }; else if (ev.k === 'erupt' && this.leySunk) this.leySunk.up = 0.001; }
         // (1.36) the hero's body plays the cast (the move nearest to it), and render/sigfx.js draws the rest
         if (ev.k === 'cast' || ev.k === 'mark' || ev.k === 'sink' || ev.k === 'gift' || ev.k === 'wind' || (ev.k === 'strike' && (ev.sig === 'anchor' || ev.sig === 'brace' || ev.sig === 'draw' || ev.sig === 'eclipse'))) {
           const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
@@ -4661,11 +4700,21 @@ export class Renderer {
 
   syncEnemies(world, alpha, dt) {
     const seen = new Set();
+    // (1.56) Ko Ko: "Big lag spikes when breach enemies spawn, especially when there could be multiple players to increase
+    // the spawn numbers." Every enemy's body was built in the frame it appeared: about a millisecond each here, and thirty
+    // arriving together were one long frame. At most four are built a frame now (while the loading screen is up: all of
+    // them); the rest follow in the next frames, nearest the hero first. An enemy is rising out of the ground for longer
+    // than that takes, so nothing is fought unseen.
+    let made = 0; const budget = this.loadingUp ? 1e9 : 4, hp = world.player;
+    let fresh = 0; for (const e of world.enemies) if (!e.dead && !this.views.has(e.id)) fresh++;
+    const order = fresh > budget ? world.enemies.filter((e) => !e.dead && !this.views.has(e.id)).sort((a, b) => Math.hypot(a.x - hp.x, a.z - hp.z) - Math.hypot(b.x - hp.x, b.z - hp.z)).slice(0, budget).map((e) => e.id) : null;
     for (const e of world.enemies) {
       if (e.dead) continue;
       seen.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {
+        if (order ? !order.includes(e.id) : made >= budget) continue;
+        made++;
         v = { id: e.id, type: e.type, shape: e.def.model || e.type, model: buildEnemy(e.type), strikeT: 0, walk: Math.random() * 6, height: e.def.height, size: e.rare ? 1.4 : e.remnant ? 1.12 : e.elite ? 1.22 : 1 };
         if (e.elite || e.def.thief || e.remnant) {
           // Elites: bigger, with a glowing ring in their first modifier's colour (a Rare's and the Wishthief's is gold; a Remnant's violet).
@@ -5816,7 +5865,8 @@ export class Renderer {
       if (this.phoenix) this.phoenix.update(dt, pf, this.hero && this.hero.group.position, this.hero && this.hero.group.rotation.y, !!world.player.moving, this.phoenixFloor);
       this.phoenixOn = pf && !!(this.phoenix && this.phoenix.ready);
     }
-    if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict || (world.player.form && world.player.form.id === 'windrunner') || this.phoenixOn); // (1.14) melted into the shadow; (1.16) or become the wind, or the Phoenix
+    if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict || (world.player.form && world.player.form.id === 'windrunner') || this.phoenixOn);
+    this.leyPool(world, dt); // (1.56) // (1.14) melted into the shadow; (1.16) or become the wind, or the Phoenix
     this.syncAllies(world, alpha, dt);
     {
       // (1.9) stickers over heads: yours and every other player's here
@@ -7050,6 +7100,9 @@ export class Renderer {
   }
 
   reset() {
+    // (1.56) Ko Ko: "lay circle is still visable when changing map". Marks on the ground that last (a Second Circle, a
+    // brand, a zone's ring) belong to the map they were drawn on: they end with it (their next step removes them).
+    for (const f of this.flashes) f.t = f.dur;
     for (const v of this.views.values()) this.disposeGroup(v.model.group);
     this.views.clear();
     for (const c of this.corpses) this.disposeGroup(c.model.group);

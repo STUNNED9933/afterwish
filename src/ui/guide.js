@@ -124,6 +124,8 @@ export function heroCp(world) {
 }
 
 /** (1.26.2) What a boss quest asks of the hero to be worth going for: { cp, level } (or null: not a boss quest). */
+/** (1.56) This many times a boss's Combat Power: ready for it at any level. */
+export const BOSS_CP_OVER = 2;
 export function bossNeed(world, questId) {
   const q = QUESTS[questId];
   if (!q || !q.goal || !q.goal.boss || !(questId in BOSS_CP)) return null;
@@ -141,7 +143,13 @@ export function bossReady(world, questId) {
   const st = world.player.quests && world.player.quests[questId];
   if (!st || st.s === 'ready') return true; // beaten: only to hand in; (1.27.2) not taken yet: only to take it
   const need = bossNeed(world, questId);
-  return !need || (world.player.level >= need.level && heroCp(world) >= need.cp);
+  if (!need) return true;
+  // (1.56) Ko Ko: "my quest tracker leads me to a different map assuming im too weak for the unmade, but i still was able
+  // to kill her very easily". It was the level, not the power: a hero reborn with Eternal gear is level 66 and many
+  // times strong enough, and the rule asked for level 97 whatever their power. Power decides: twice the Combat Power
+  // the boss asks for is ready at any level (the level still counts for a hero only just strong enough).
+  const cp = heroCp(world);
+  return cp >= need.cp && (world.player.level >= need.level || cp >= need.cp * BOSS_CP_OVER);
 }
 
 /**
@@ -170,6 +178,7 @@ export function notReadyWhy(world, questId) {
     if (bossReady(world, questId)) return null;
     // (1.26.2) the map is open, the hero isn't strong enough yet
     const need = bossNeed(world, questId);
+    if (p.level < need.level && heroCp(world) >= need.cp) return `Recommended level ${need.level + 3} (you are ${p.level}), or Combat Power ${(need.cp * BOSS_CP_OVER).toLocaleString()} (you have ${heroCp(world).toLocaleString()})`;
     if (p.level < need.level) return `Recommended level ${need.level + 3} (you are ${p.level})`;
     return `Recommended Combat Power ${need.cp.toLocaleString()} (you have ${heroCp(world).toLocaleString()})`;
   }

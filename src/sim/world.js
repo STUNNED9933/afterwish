@@ -4075,7 +4075,7 @@ export class World {
    * and something more: the 2nd is Marked (takes 20% more for 5 s), the 3rd Pinned (stunned 1.5 s), and the
    * 4th Splinters, the arrow bursting into shards that hit everything near it.
    */
-  fireDeadeye(a, range, width, dmg, slot, marks = 1) {
+  fireDeadeye(a, range, width, dmg, slot, marks = 1, caught = null) {
     const p = this.player;
     const cos = dCos(a), sin = dSin(a);
     const hits = [];
@@ -4083,9 +4083,10 @@ export class World {
       if (e.dead || e.state === 'spawn') continue;
       const rx = e.x - p.x, rz = e.z - p.z;
       const along = rx * cos + rz * sin;
-      if (along < -e.radius || along > range + e.radius) continue;
-      if (Math.abs(rz * cos - rx * sin) > width / 2 + e.radius) continue;
-      hits.push({ e, along });
+      const was = !!(caught && caught.includes(e.id)); // (1.56) it stood on the line while the shot was drawn: it does not step out of it
+      if (!was && (along < -e.radius || along > range + e.radius)) continue;
+      if (!was && Math.abs(rz * cos - rx * sin) > width / 2 + e.radius) continue;
+      hits.push({ e, along: Math.max(0, along) });
     }
     hits.sort((x, y) => x.along - y.along);
     const P = DEADEYE_PIERCE;
@@ -4167,6 +4168,10 @@ export class World {
     for (const d of this.delayed) {
       d.t -= dt;
       if (d.tele) d.tele.t = d.tele.dur - d.t;
+      // (1.56) Ko Ko: "skills with longer casting time (especially the ultimate) should still connect even if the enemy
+      // dashes out of it (so long as it was within the indicator while channeling at any point it will hit the enemy)".
+      // A strike that falls after a wait remembers everyone who stood in its circle while it fell.
+      if (d.kind === 'quake' && d.t > 0 && d.tele && d.big) { const got = d.caught || (d.caught = []); for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && !got.includes(e.id) && dist(e.x, e.z, d.x, d.z) <= d.radius + e.radius) got.push(e.id); }
       if (d.track != null && d.t > 0) {
         // (0.98) a Hand of Heaven coming down keeps over its foe
         const tg = this.enemyById(d.track);
@@ -4358,7 +4363,7 @@ export class World {
         this.telegraphs = this.telegraphs.filter((t) => t !== d.tele);
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;
-          if (dist(e.x, e.z, d.x, d.z) > d.radius + e.radius) continue;
+          if (dist(e.x, e.z, d.x, d.z) > d.radius + e.radius && !(d.caught && d.caught.includes(e.id))) continue; // (1.56) or it stood in the circle while this fell
           this.hitEnemy(e, d.dmg, { source: d.slot || 'r' });
           if (d.stun && !e.dead) {
             if (e.def.boss) this.addPosture(e, 1, false);
@@ -4631,8 +4636,14 @@ export class World {
       } else if (ch.t <= 0) {
         p.channel = null;
         if (ch.kind === 'zone') this.startZone(ch.zone);
-        else if (ch.kind === 'deadeye') this.fireDeadeye(ch.a, ch.range, ch.width, ch.dmg, ch.slot, ch.marks || 1);
-      } else p.facing = ch.kind === 'zone' ? dAtan2(ch.zone.z - p.z, ch.zone.x - p.x) : ch.a;
+        else if (ch.kind === 'deadeye') this.fireDeadeye(ch.a, ch.range, ch.width, ch.dmg, ch.slot, ch.marks || 1, ch.caught);
+      } else {
+        p.facing = ch.kind === 'zone' ? dAtan2(ch.zone.z - p.z, ch.zone.x - p.x) : ch.a;
+        if (ch.kind === 'deadeye') { // (1.56) the line as it is being drawn: whoever stands on it is caught, and stays caught
+          const cos = dCos(ch.a), sin = dSin(ch.a), got = ch.caught || (ch.caught = []);
+          for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || got.includes(e.id)) continue; const rx = e.x - p.x, rz = e.z - p.z, along = rx * cos + rz * sin; if (along >= -e.radius && along <= ch.range + e.radius && Math.abs(rz * cos - rx * sin) <= ch.width / 2 + e.radius) got.push(e.id); }
+        }
+      }
     }
     if (p.sealT > 0) p.sealT = Math.max(0, p.sealT - dt);
     p.attackCd = Math.max(0, p.attackCd - dt);
@@ -15405,7 +15416,8 @@ inTown() {
     // (1.16.5) the Phoenix flies over trees, rocks and houses; (1.20) so does the Windrunner as the hurricane (she is the wind)
     const flying = !!(p.form && (p.form.id === 'pyromancer' || p.form.id === 'windrunner'));
     if (!p.leap && !p.dead && !flying) {
-      if (this.moveSolid(p, p.radius)) {
+      // (1.56) Ley Walk: under the ground, a hero passes through trees, rocks and walls (and is set clear of them on surfacing)
+      if (!p.sigWalk && this.moveSolid(p, p.radius)) {
         const c = this.clampToArena(p.x, p.z, p.radius);
         p.x = c.x;
         p.z = c.z;

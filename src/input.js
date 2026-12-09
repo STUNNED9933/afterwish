@@ -779,8 +779,15 @@ export class Input {
     else {
       if (now - (this.thingAt || 0) > 90) { this.thingAt = now; this.thing = this.renderer.pickInteractable ? this.renderer.pickInteractable(this.mouse.x, this.mouse.y, world) : null; }
       if (this.thing) cur = this.thing.kind === 'npc' || this.thing.kind === 'merchant' ? 'talk' : now % 2200 < 180 ? 'look2' : 'look';
+      // (1.56) a way somewhere: a portal's circle, a waystone, the Waygate, a crossing
+      if (now - (this.wayAt || 0) > 90) {
+        this.wayAt = now;
+        const g = this.ground(), M = world && world.mode === 'explore' ? world.map : null;
+        this.overWay = !!(g && M && [...(M.portals || []), ...(M.waystones || []), ...(M.crossings || []), ...(M.waygate ? [M.waygate] : [])].some((o) => o && Math.hypot(o.x - g.x, o.z - g.z) <= (o.r || 2) + 0.5));
+      }
+      if (this.overWay && (!this.thing || this.thing.kind !== 'npc')) cur = 'way';
     }
-    if (cur !== this.cursorKind) { this.cursorKind = cur; this.canvas.style.cursor = `var(--cur-${cur}, ${{ point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help' }[cur]})`; }
+    if (cur !== this.cursorKind) { this.cursorKind = cur; this.canvas.style.cursor = `var(--cur-${cur}, ${{ point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help', way: 'pointer' }[cur]})`; }
     if (this.mouse.right && now - this.lastMoveSent > 90) {
       const g = this.ground();
       if (g) {

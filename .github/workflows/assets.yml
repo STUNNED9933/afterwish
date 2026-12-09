@@ -1,0 +1,40 @@
+# (1.71.5) Fetch free models and textures listed in tools/assets/sources.json and save them, as they are, on the
+# tripo-models branch under assets-fetch/<run id>/. Ko Ko, 10 December 2026: "use free online licensing non-problematic
+# models and credit them". Nothing here spends anything or runs what it fetches; every source's licence is in
+# sources.json and ASSETS.md.
+name: Fetch free models and textures
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 'Ids from tools/assets/sources.json, space-separated (empty: all of them)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write # only to push results to the tripo-models branch
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq unzip file
+      - name: Fetch
+        env:
+          IDS: ${{ inputs.ids }}
+        run: tools/assets/fetch.sh $IDS && cat out/assets/manifest.json | head -c 3000
+      - name: Save results to the tripo-models branch
+        if: always()
+        run: |
+          [ -d out/assets ] || exit 0
+          mv out/assets /tmp/fetched
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth 1 origin tripo-models && git checkout -B tripo-models FETCH_HEAD
+          mkdir -p assets-fetch && cp -r /tmp/fetched "assets-fetch/${{ github.run_id }}"
+          git add assets-fetch && git commit -qm "Free models and textures (run ${{ github.run_id }})"
+          for i in 1 2 3 4 5 6 7 8; do git push -q origin tripo-models && exit 0; sleep $((i * 4)); git fetch -q --depth 50 origin tripo-models && git rebase -q FETCH_HEAD || git rebase --abort; done; exit 1

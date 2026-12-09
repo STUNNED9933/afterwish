@@ -152,6 +152,24 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   U.w.hitEnemy(U.foes[0], 100, { source: 'q' }); const ue = U.run(0.6);
   ok(chains(ue, 'Oathline').length === 1 && U.foes[1].tauntT > 0, 'a skill on a taunted enemy drags the next one to it and taunts it', `${far0} -> ${U.foes[1].x}`);
 }
+{ // (1.59) Fallen Bloom, Debt, Ring of Blades
+  const G = setup('grovekeeper', [[3, 0, 50], [5, 1]]);
+  ok(G.w.kit.p2.name === 'Fallen Bloom' && G.w.mods.pRule === 'grovekeeper', 'Grovekeeper: Fallen Bloom is a rule');
+  G.p.hp = G.p.stats.maxHp * 0.5; const hp0 = G.p.hp; G.foes[0].maxHp = 50;
+  G.w.hitEnemy(G.foes[0], 1000, { source: 'q' }); const ge = G.run(0.2);
+  ok(chains(ge, 'Fallen Bloom').length === 1 && G.foes[1].slowT > 0 && G.p.hp > hp0, 'a kill leaves a bloom: the next enemy is slowed and she is mended');
+  const A = setup('assassin', [[3, 0]]);
+  ok(A.w.kit.p2.name === 'Debt' && A.w.mods.pRule === 'assassin', 'Assassin: Debt is a rule');
+  A.w.hitEnemy(A.foes[0], 1000, { source: 'q', canCrit: false }); A.run(0.5); A.w.hitEnemy(A.foes[0], 1000, { source: 'w', canCrit: false }); A.run(0.5);
+  const dealt = A.took(A.foes[0]); const ae = A.run(RULES.assassin.secs);
+  const paid = A.took(A.foes[0]) - dealt;
+  ok(chains(ae, 'Debt').length === 1 && Math.abs(paid / dealt - RULES.assassin.share) < 0.02, 'a fifth of what he dealt in three seconds is paid in one blow', `${dealt} then ${paid}`);
+  const S = setup('shadowdancer', [[3, 0], [-3, 1]]);
+  ok(S.w.kit.p2.name === 'Ring of Blades' && S.w.mods.pRule === 'shadowdancer', 'Shadowdancer: Ring of Blades is a rule');
+  S.p.cd.b1 = 6; let se = [];
+  for (let i = 0; i < RULES.shadowdancer.hits; i++) { S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); se = se.concat(S.run(0.05)); }
+  ok(chains(se, 'Ring of Blades').length === 1 && S.foes[1].slowT > 0 && S.p.cd.b1 < 4.4, 'six skill hits: a ring slows what is near and gives back Hanging Blades', `cd ${S.p.cd.b1}`);
+}
 { // (1.56) a long cast still connects: on the line while Deadeye was drawn, or in the circle while Cataclysm fell
   const A = setup('sharpshooter', [[10, 0]]);
   A.cast('r', 10, 0); A.run(0.2); A.foes[0].x = A.foes[0].px = A.p.x + 10; A.foes[0].z = A.foes[0].pz = A.p.z + 9; // it dashes off the line before the shot leaves

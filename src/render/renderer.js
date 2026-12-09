@@ -1470,7 +1470,7 @@ export class Renderer {
 
   /** (1.55) A chain reaction's light: rings where it bursts, a small dragon of light to each enemy it leaps to. */
   chainFx(ev) {
-    const TONE = { pyromancer: [0xff8a2a, 0xff3a10], frostbinder: [0x9fe0ff, 0xeaffff], leymage: [0xc8a4ff, 0x7a4ae0], berserker: [0xff4a4a, 0xa01020], windrunner: [0xbfffe6, 0x5ad0b0], samurai: [0xdfe8ff, 0x8fa8ff], bulwark: [0xffe9a8, 0xffb84a] }[ev.spec] || [0xffc23a, 0xff7a2a]; // (1.56) each kit's own light
+    const TONE = { pyromancer: [0xff8a2a, 0xff3a10], frostbinder: [0x9fe0ff, 0xeaffff], leymage: [0xc8a4ff, 0x7a4ae0], berserker: [0xff4a4a, 0xa01020], windrunner: [0xbfffe6, 0x5ad0b0], samurai: [0xdfe8ff, 0x8fa8ff], bulwark: [0xffe9a8, 0xffb84a], grovekeeper: [0x9fe39a, 0x3fa860], assassin: [0xd8b8ff, 0x6a3ab0], shadowdancer: [0xb9c8ff, 0x5a6aff] }[ev.spec] || [0xffc23a, 0xff7a2a]; // (1.56) each kit's own light
     const V = this.vfx, gold = TONE[0], hot = TONE[1];
     try {
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 2.2, color: ev.big ? hot : gold, dur: ev.big ? 0.55 : 0.35, thick: ev.big ? 0.16 : 0.1 });

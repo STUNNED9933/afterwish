@@ -7075,6 +7075,9 @@ function start(hot = {}) {
         sfx.oathOn(); // (0.72)
         hud.screenFlash(0.15);
         break;
+      case 'debt': // (1.59) the Assassin's Debt, opened
+        renderer.chainFx({ spec: 'assassin', x: ev.x, z: ev.z, radius: 1.2 });
+        break;
       case 'runDraw': // (1.58) Running Draw: a charge loaded by running
         hud.float(renderer, ev.x, 2.7, ev.z, '\u27A4'.repeat(ev.n), 'chain');
         break;

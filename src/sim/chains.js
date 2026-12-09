@@ -37,6 +37,16 @@ export const LEY_MARK = { slot: 'z', lasts: 8, amp: 0.15 };
  *     drags the nearest other enemy within `reach` to it and taunts that one too (every `icd` seconds).
  */
 export const RULES = {
+  // (1.59) three more:
+  //   Grovekeeper, Fallen Bloom [67, a defeat leaves a zone for the next fight]: an enemy she kills leaves a bloom:
+  //     everything within `radius` is slowed by `slow` for `secs`, and she is mended `heal` of her health.
+  //   Assassin, Debt [171, a mark that banks your damage]: a skill opens a Debt on what it strikes; for `secs` a
+  //     `share` of everything he deals to it is written down, and paid in one blow when the time is up.
+  //   Shadowdancer, Ring of Blades [56, hits earn a ring that pays per enemy]: every `hits` skill hits, blades sweep
+  //     `radius` round her: slowed by `slow` for `secs`, and `back` seconds of Hanging Blades for each caught (to `most`).
+  grovekeeper: { radius: 3.5, slow: 0.4, secs: 3, heal: 0.03 },
+  assassin: { secs: 3, share: 0.2 },
+  shadowdancer: { hits: 6, radius: 4.5, slow: 0.4, secs: 2, back: 1, most: 3 },
   windrunner: { run: 8, max: 3, per: 0.15, roll: 0.5 },
   samurai: { window: 4, share: 0.35 }, // (at 0.5 he rose from 4.49M to 6.07M on the bench: past everyone but the two outliers)
   bulwark: { reach: 7, icd: 3, taunt: 4 },
@@ -141,6 +151,21 @@ export const chainMethods = {
   passiveStruck(e, dmg, opts) {
     const p = this.player, rule = this.mods.pRule;
     if (!opts.source || opts.basic || opts.dot || opts.chainEcho || opts.sigPet || opts.sigEcho) return;
+    if (rule === 'assassin' && !e.dead) {
+      const K = RULES.assassin;
+      if (e.debtT > this.time && e.debtPid === this.cur.pid) e.debtSum += dmg * K.share;
+      else if (!(e.debtWait > this.time)) { e.debtT = this.time + K.secs; e.debtPid = this.cur.pid; e.debtSum = dmg * K.share; e.debtWait = this.time + K.secs + 0.2; this.delayed.push({ t: K.secs, kind: 'chain', debt: true, pid: this.cur.pid, id: e.id, x: e.x, z: e.z }); this.emit('debt', { id: e.id, x: e.x, z: e.z, secs: K.secs }); }
+    } else if (rule === 'shadowdancer') {
+      const K = RULES.shadowdancer;
+      p.ringN = (p.ringN || 0) + 1;
+      if (p.ringN >= K.hits) {
+        p.ringN = 0;
+        let n = 0;
+        for (const o of this.enemies) { if (o.dead || o.state === 'spawn' || dist(o.x, o.z, p.x, p.z) > K.radius + o.radius) continue; n++; if (!o.def.boss) { o.slowT = K.secs; o.slow = Math.max(o.slow || 0, K.slow); } }
+        if (n && p.cd && p.cd.b1 > 0) p.cd.b1 = Math.max(0, p.cd.b1 - K.back * Math.min(K.most, n));
+        this.emit('chain', { spec: 'shadowdancer', slot: 'p2', name: 'Ring of Blades', x: p.x, z: p.z, n, radius: K.radius });
+      }
+    }
     if (rule === 'samurai') {
       const K = RULES.samurai, F = p.flow && this.time - p.flow.at <= K.window ? p.flow : { seq: [], at: 0 };
       if (F.seq[F.seq.length - 1] !== opts.source) {
@@ -162,6 +187,15 @@ export const chainMethods = {
       this.sigTaunt(near, K.taunt);
       this.emit('chain', { spec: 'bulwark', slot: 'p2', name: 'Oathline', x: e.x, z: e.z, n: 1, to: [[near.x, near.z]] });
     }
+  },
+  /** (1.59) Fallen Bloom (the Grovekeeper's passive): where an enemy she kills falls, a bloom slows the rest and mends her. */
+  bloomKill(e) {
+    const p = this.player, K = RULES.grovekeeper;
+    if (!p || p.dead) return;
+    let n = 0;
+    for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn' || dist(o.x, o.z, e.x, e.z) > K.radius + o.radius) continue; n++; if (!o.def.boss) { o.slowT = K.secs; o.slow = Math.max(o.slow || 0, K.slow); } }
+    this.healPlayer(p.stats.maxHp * K.heal, true);
+    this.emit('chain', { spec: 'grovekeeper', slot: 'p2', name: 'Fallen Bloom', x: e.x, z: e.z, n, radius: K.radius });
   },
   /** (1.57) Bloodlust (the Berserker's passive): a kill quickens the hands, and its blood leaps to the nearest enemy. */
   bloodlustKill(e, blow) {
@@ -198,6 +232,7 @@ export const chainMethods = {
   },
   /** A reaction lands (a moment after the hit that set it off, so the two read as cause and effect). */
   chainDelayed(d) {
+    if (d.debt) { const o = this.enemyById(d.id); if (o && !o.dead && o.debtSum > 0 && o.debtPid === d.pid) { const pay = o.debtSum; o.debtSum = 0; o.debtT = 0; this.hitEnemy(o, pay, { source: 'p2', chainEcho: true, canCrit: false, raw: true }); this.emit('chain', { spec: 'assassin', slot: 'p2', name: 'Debt', x: o.x, z: o.z, n: 1 }); } return; }
     if (d.lust) { const o = this.enemyById(d.id); if (o && !o.dead) this.hitEnemy(o, d.dmg, { source: 'p2', chainEcho: true, canCrit: false }); return; }
     if (d.echo) { const o = this.enemyById(d.id); if (o && !o.dead) { this.hitEnemy(o, d.dmg, { source: d.slot, chainEcho: true }); this.emit('chain', { spec: d.spec, slot: d.slot, name: d.name, x: o.x, z: o.z, n: 1 }); } return; }
     const rx = reactionOf(d.spec, d.slot);

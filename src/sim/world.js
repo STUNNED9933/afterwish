@@ -14134,6 +14134,7 @@ export class World {
     e.hp = 0;
     e.dead = true;
     if (m.pBloodlust && source && source !== 'p2' && p && !p.dead) this.bloodlustKill(e, this.lastBlow || 0); // (1.57)
+    if (m.pRule === 'grovekeeper' && source && p && !p.dead) this.bloomKill(e); // (1.59)
     if (e.burnT > 0 && e.burnStacks > 0) {
       // Wildfire (Pyromancer): the burn jumps to the nearest enemies.
       const h = this.heroByPid(e.burnPid);

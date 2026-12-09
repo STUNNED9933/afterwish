@@ -160,6 +160,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A dragon that bends as it flies; Fallen Bloom, Debt, Ring of Blades (1.59)
+
+Ko Ko, 9 December 2026 (11:14, 11:43, 12:01).
+
+- **"the dragon floating around the sharpshooter still doesn't have a proper model. i am worried if the pokemon like
+  system can be implemented properly without good animations."** A serpent needs no found animation. The dragon was
+  made again laid out straight (`p_wyrm_straight`, Tripo, 30 credits on his yes), and every frame the game lays its
+  body along the path its head has flown, with a swimming wave down its length (`wyrmBody`, `wyrmBend` in
+  `src/render/renderer.js`: every vertex remembers how far it is behind the nose and where it sits across the body).
+  It curls round her as it circles and straightens as it strikes. The same code will fly every wyrm of the
+  catch-and-raise plan: a new look is a new straight body, never a new animation. Checked by picture at four moments;
+  Ko Ko judges whether it reads as alive.
+- **His second lag report (12:01)**: every long frame now falls behind the loading screen, and "the lag has stopped
+  mostly".
+- **Three more passives with rules** (eight of 36 now):
+  - **Grovekeeper, Fallen Bloom** [atlas 67]: where an enemy she kills falls, every other enemy within 3.5 m is
+    slowed by 40% for 3 seconds and she is mended 3% of her health.
+  - **Assassin, Debt** [171]: a skill opens a Debt on what it strikes; for 3 seconds a fifth of everything he deals
+    to it is written down, and paid in one blow at the end. Bench: 3.74M to 4.66M (he was third weakest).
+  - **Shadowdancer, Ring of Blades** [56]: every 6 skill hits, blades sweep 4.5 m round her: a 40% slow for 2
+    seconds, and a second of Hanging Blades back for each enemy caught (to 3). No damage: she is the strongest by far.
+  The Grovekeeper is now the weakest on a lone boss (3.66M); her reactions are next, and they will not spare.
+
 ### Aimed at the lag report; three more passives with rules of their own (1.58)
 
 Ko Ko, 9 December 2026 (11:43), with the first lag report from his own machine (RTX 3070, on the server, entering the

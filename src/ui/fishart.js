@@ -16,6 +16,13 @@ const ART = {
   miragefish: ['#cfe0e8', '#ffffff', '#e8d8f8', 0.95, 0.95, 'double'], dunesturgeon: ['#b89868', '#e8d8b0', '#9a7c50', 1.6, 0.62, 'plates'],
   glimmer: ['#ffe9a8', '#ffffff', '#fff6d0', 0.65, 0.85, 'glow'], nightminnow: ['#1a2452', '#5a6aa8', '#28347a', 0.8, 0.8, 'onestar'],
   cometail: ['#3a3a8a', '#9aa0e8', '#ffffff', 0.95, 0.8, 'comet'], starlitkoi: ['#1c2a6a', '#3a4a9a', '#ffc84a', 1.15, 1.15, 'stars'],
+  // (1.70) the one-map fish
+  dapplefin: ['#6a8a3a', '#e0e8b0', '#8aa84a', 1.0, 0.95, 'spots:#f0f0c0'], spitgudgeon: ['#5a6a3a', '#b8c890', '#6a7a44', 0.8, 0.8, 'bigeye'],
+  ashjack: ['#6a6a70', '#b8b8c0', '#4a4a52', 1.15, 0.8, 'stripe'], wardenbream: ['#8a7a5a', '#e0d4b0', '#a8904a', 1.05, 1.3, 'scales'],
+  passchar: ['#5a8ab8', '#ffd0c0', '#ff9a8a', 1.1, 0.85, 'spots:#ffffff'], scarback: ['#a8743a', '#e8cc98', '#8a5a2a', 1.05, 1.0, 'plates'],
+  capguppy: ['#8a5ab0', '#e8d0f8', '#ff8ae8', 0.65, 0.9, 'glowfin'], stormfin: ['#4a5a8a', '#c8d4f0', '#ffe27a', 1.0, 0.9, 'spiky'],
+  magmagill: ['#3a1a14', '#ff7a2a', '#ff5a14', 0.95, 1.0, 'spots:#ffb04a glowtail'], haloray: ['#2a3a8a', '#9ab0f0', '#fff6d0', 1.25, 1.1, 'onestar glow'],
+  shardfin: ['#6ad0e0', '#e8fbff', '#c8f4ff', 0.95, 0.9, 'spiky clear'], asterperch: ['#3a4a9a', '#b8c0f0', '#ffd24a', 0.95, 1.15, 'stars'],
   wishfin: ['#ff9a2a', '#ffe9a8', '#ffd24a', 1.1, 1.0, 'ribbon'], starcarp: ['#0e0c1a', '#2a2440', '#ff5a4a', 1.5, 1.25, 'stars glow'],
 };
 let uid = 0;

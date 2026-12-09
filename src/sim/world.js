@@ -52,6 +52,7 @@ import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55)
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
 import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, Powder Casks
+import { castMethods, CAST, CAST_BALANCE } from './casttime.js'; // (1.70) cast time
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -297,6 +298,7 @@ export class World {
    */
   constructor(opts = {}) {
     this.seed = (opts.seed ?? (Date.now() & 0xffffffff)) >>> 0;
+    this.castTimes = !!opts.castTimes; // (1.70) sim/casttime.js: the game and its server play with cast times
     this.rng = makeRng(this.seed);
     this.ticks = 0; // simulation steps taken; replays put each command back on the step it came in
     this.recorder = null; // an array while a run is being recorded: [tick, command] pairs
@@ -1990,7 +1992,7 @@ export class World {
     p.surgeT = dur;
   }
 
-  abilityDamage(slot) {
+  abilityDamage(slot, bare = false) {
     const p = this.player;
     let s = p.stats;
     // Weight of Iron (Bulwark, 0.43): armor counts toward ability damage
@@ -2001,7 +2003,9 @@ export class World {
     // (1.32) a class skill (Z, C) grows with the rank of the skill it follows (rankOf)
     const rank = def.borrowed ? p.ranks.q || 1 : def.rankOf ? p.ranks[def.rankOf] || 1 : p.ranks[slot] || 1;
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
-    return (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
+    const base = (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
+    if (bare || !this.castTimes) return base;
+    return base * (1 + CAST.pay * this.castTimeOf(slot)) * (CAST_BALANCE[p.spec] || 1); // (1.70) a skill that takes time to cast deals more for it, and the kit is paid back what casting costs it
   }
 
   /**
@@ -3025,6 +3029,7 @@ export class World {
   /** (1.27.1) A cast, and then the Echo Ring's skill augments if it went off (its cooldown started). */
   castAbility(slot, x, z) {
     const p = this.player;
+    if (this.castBegin(slot, x, z)) return; // (1.70) it has a cast time: it goes off when that is done (castTick)
     const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
     const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;
     const out = this.castAbility0(slot, x, z);
@@ -4740,6 +4745,7 @@ export class World {
     if (this.mods.pr) this.prTick(p); // (1.62)
     if (p.spec === 'sharpshooter' || this.wyrmDue) this.wyrmTick(p); // (1.65) the wyrm on its way; sign-bearers
     if (p.fishing) this.fishTick(p, dt); // (1.66)
+    if (p.casting) this.castTick(p, dt); // (1.70)
     if (this.casks && this.casks.length) this.caskTick(); // (1.67)
     if (p.hurricaneT > 0) {
       p.hurricaneT -= dt;
@@ -16138,4 +16144,5 @@ Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
 Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js
+Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js

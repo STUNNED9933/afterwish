@@ -93,9 +93,26 @@ export const CLASS_SKILLS = {
 // burn for the Pyromancer, a Hoarfrost for the Frostbinder; the Ley Mage's are ley light). The Warrior's, Archer's
 // and Rogue's class skills are steel and arrows, which suit all their subclasses as they are.
 const M = CLASS_SKILLS.mage;
+// (1.70) Ko Ko: "all the w skills look the same, can you mix up the w skill which usually starts the chain effects". The
+// first class skill (the W key) was one skill for a whole class: a Lunge for every Warrior, a Snap Shot for every
+// Archer, a Flying Dagger for every Rogue, a lance for every Mage. Each subclass has its own now: its own name, reach
+// and shape, and a look of its own (render/skillfx.js, the `z_` effects). All are a blow down a line toward the cursor
+// (so every kit's chain starts the same honest way), but a Bulwark's is short and wide and shoves, a Samurai's long
+// and thin, a Corsair's kicks him back; the same damage as before.
+const W = CLASS_SKILLS.warrior, A = CLASS_SKILLS.archer, G = CLASS_SKILLS.rogue;
+const line = (base, o) => ({ ...base, type: 'line', ...o });
 export const SPEC_CLASS_SKILLS = {
+  berserker: { z: line(W.z, { name: 'Rend', range: 5.5, width: 2.6, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 5.5 m long and wide. Quick to come back.' }) },
+  bulwark: { z: line(W.z, { name: 'Shield Bash', range: 4.5, width: 3, shove: 0.3, castFx: 'z_bash', desc: 'Drive your shield into everything 4.5 m in front of you, wide as a door, and shove it back. Quick to come back.' }) },
+  samurai: { z: line(W.z, { name: 'Flash Draw', range: 9, width: 1.2, castFx: 'z_draw', desc: 'The blade is out and back: one thin cut through everything in a line 9 m long. Quick to come back.' }) },
+  sharpshooter: { z: line(A.z, { name: 'Piercing Shot', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }) },
+  windrunner: { z: line(A.z, { name: 'Gale Arrow', range: 12, width: 1.6, shove: 0.4, castFx: 'z_gale', desc: 'An arrow with the wind behind it: it passes through every enemy in a line 12 m long and blows them back. Quick to come back.' }) },
+  grovekeeper: { z: line(A.z, { name: 'Thorn Lash', range: 8, width: 1.8, castFx: 'z_thorn', desc: 'A whip of living thorn lashes through everything in a line 8 m long. Quick to come back.' }) },
+  assassin: { z: line(G.z, { name: 'Black Needle', range: 11, width: 0.9, castFx: 'z_needle', desc: 'A needle too thin to see: it passes through every enemy in a line 11 m long. Quick to come back.' }) },
+  shadowdancer: { z: line(G.z, { name: 'Twin Fangs', range: 7, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 7 m long, wide where they cross. Quick to come back.' }) },
+  corsair: { z: line(G.z, { name: 'Quick Draw', range: 10, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 10 m long, and kicks you a step back. Quick to come back.' }) },
   pyromancer: {
-    z: { ...M.z, name: 'Ember Lance', element: 'fire', desc: 'A thin lance of fire that passes through every enemy in a line 14 m long, and sets a burn on each. Quick to come back.' },
+    z: { ...M.z, name: 'Ember Lance', element: 'fire', castFx: 'z_ember', desc: 'A thin lance of fire that passes through every enemy in a line 14 m long, and sets a burn on each. Quick to come back.' },
     x: { ...M.x, name: 'Flame Fan', element: 'fire' },
     c: { ...M.c, name: 'Cinder Ring', element: 'fire', desc: 'A ring of cinders bursts out from you: everything within 5.5 m is hit, set burning, pushed back and slowed by 50% for 3 seconds.' },
   },
@@ -105,7 +122,7 @@ export const SPEC_CLASS_SKILLS = {
     c: { ...M.c, name: 'Frost Ring', element: 'ice', desc: 'A ring of frost bursts out from you: everything within 5.5 m is hit, given Hoarfrost, pushed back and slowed by 50% for 3 seconds.' },
   },
   leymage: {
-    z: { ...M.z, name: 'Ley Lance', element: 'ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long and leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. Quick to come back.', short: 'A thin lance through every enemy in a 14 m line. It leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder.' },
+    z: { ...M.z, name: 'Ley Lance', element: 'ley', castFx: 'z_ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long and leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. Quick to come back.', short: 'A thin lance through every enemy in a 14 m line. It leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder.' },
     x: { ...M.x, name: 'Ley Fan', element: 'ley', desc: 'Sweep your open hand: five ribbons of ley light fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line (up close, an enemy stands in two or three of them) and leaves a small pool of ley where it ends for 3 seconds, which hurts what stands in it.' },
     c: { ...M.c, name: 'Ley Ring', element: 'ley', desc: 'A ring of ley light bursts out from you: everything within 5.5 m is hit, pushed back and slowed by 50% for 3 seconds.' },
   },

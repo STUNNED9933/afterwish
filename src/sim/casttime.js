@@ -1,0 +1,76 @@
+// (1.70) Cast time. Ko Ko, 10 December 2026: "You can do the cast time for all the skills. Take into account how much
+// damage the skill does, and how frequently the skill is used to estimate the cast time." And before: "like league and
+// WOW, no channel time for skills that are used for animation cancel".
+//
+// The rule, for every skill of every kit:
+//   seconds = 0.13 x the square root of (its own damage as a multiple of attack damage, at rank 1) + 0.012 x its
+//   cooldown as the hero has it, haste and all (25 at most),
+//   to the nearest twentieth of a second, 0.6 at most; and under 0.2 it has none at all.
+// A skill whose own cooldown is under 3.5 seconds, or which this hero has back within 1.5, has none whatever it deals.
+// So a quick skill on a short cooldown (the ones a rotation is woven from, and cancelled with) is cast at once, a
+// mid skill takes about a quarter of a second, and a great blow on a long cooldown about half. Never cast-timed:
+// anything that moves the hero (a dash, a blink, a leap), a toggle, a transformation, a second press on a skill that
+// is already out, a skill that already has a wind-up of its own (the heavy ones), and a spin.
+// While it is cast the hero stands and faces where it is aimed; when it is done the skill goes off there. A skill
+// with a cast time deals more for it (CAST.pay for each second), so a kit's damage over a fight stays where it was.
+// A world has cast times only when it is made with `castTimes: true` (the game and its server do; the tests, which
+// time single skills to the step, do not unless they ask).
+export const CAST = { root: 0.13, perCd: 0.012, cdCap: 25, max: 0.6, min: 0.2, pay: 1.1, quick: 3.5, often: 1.5 };
+/**
+ * What cast times cost each kit, paid back: measured on the bench (test/bench-burst.mjs, three fights, with CAST=1 and
+ * without) and set so that each kit deals over a fight what it dealt before. A kit whose cast-timed skills are small
+ * ones loses the most time for the least return, so it is paid the most; none is paid more than a quarter.
+ */
+export const CAST_BALANCE = { bulwark: 1.165, samurai: 1.075, windrunner: 1.055, grovekeeper: 1.105, assassin: 1.25, shadowdancer: 1.175, corsair: 1.235, pyromancer: 1.215, frostbinder: 1.04, leymage: 1.015 };
+const NO_CAST = new Set(['dash', 'blinkTo', 'leystep', 'leap', 'iaidash', 'transform', 'combo', 'dice', 'calm', 'overclock', 'grapple', 'spin', 'umbralshadows', 'turret']);
+const SIG_CAST = new Set(['skyfall', 'gather', 'bounce', 'totem', 'lifegift', 'uproot', 'hush', 'xmark', 'crescent', 'eclipse', 'chain', 'hook', 'mine', 'backdraft', 'freeze', 'brand', 'circle2', 'tether', 'lane', 'gyre']);
+/** Seconds to cast a skill of this damage (as a multiple of attack damage) and cooldown. */
+export function castSeconds(ratio, cd) {
+  if (!(ratio > 0) || !(cd > 0)) return 0;
+  const t = Math.min(CAST.max, Math.round((CAST.root * Math.sqrt(ratio) + CAST.perCd * Math.min(CAST.cdCap, cd)) * 20) / 20);
+  return t < CAST.min ? 0 : t;
+}
+
+export const castMethods = {
+  /** This skill's cast time as the hero stands now (0: cast at once). */
+  castTimeOf(slot) {
+    const def = this.kit && this.kit[slot], p = this.player;
+    if (!def || def.toggle || def.heavy || def.wind || NO_CAST.has(def.type) || (def.type === 'sig' && !SIG_CAST.has(def.sig)) || typeof def.dmg !== 'function') return 0;
+    if ((p.sigRe && p.sigRe.slot === slot) || p.spin || p.possess || p.requiem || p.verdict) return 0;
+    // how hard it hits is the skill's own measure (what it deals at rank 1 to a hero of 100 attack damage), not this
+    // hero's: ranks and levels raise every skill alike. How often it is used is its cooldown as this hero has it,
+    // ability haste and talents taken off: what comes back within a second and a half is cast at once, whatever it is.
+    if (!((def.cd || 0) >= CAST.quick)) return 0;
+    const cd = this.abilityCooldown ? this.abilityCooldown(slot) : def.cd;
+    if (!(cd >= CAST.often)) return 0;
+    let ratio = 0;
+    try { ratio = def.dmg(Object.assign({}, p.stats, { ad: 100, sp: 0 }), 1) / 100; } catch { ratio = 0; }
+    return castSeconds(ratio, cd);
+  },
+  /** (castAbility) Begin casting, if this skill has a cast time and could be cast now. True: it is being cast (or another is). */
+  castBegin(slot, x, z) {
+    const p = this.player;
+    if (!this.castTimes || this.castNow || this.recasting) return false;
+    if (p.casting) return true; // one at a time
+    if (p.dead || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.castLock > 0.05 || p.dash || p.leap) return false;
+    const t = this.castTimeOf(slot);
+    if (!(t > 0)) return false;
+    const a = dAtan2(z - p.z, x - p.x);
+    if (Number.isFinite(a) && dHypot(x - p.x, z - p.z) > 0.05) p.facing = a;
+    p.casting = { slot, x, z, t, total: t };
+    p.moveTarget = null; p.castLock = t;
+    this.emit('castStart', { slot, secs: t, x: p.x, z: p.z, tx: x, tz: z, name: this.kit[slot].name });
+    return true;
+  },
+  /** Each step: the cast runs down; done, the skill goes off where it was aimed. */
+  castTick(p, dt) {
+    const C = p.casting;
+    if (!C) return;
+    if (p.dead) { p.casting = null; p.castLock = 0; return; }
+    if ((C.t -= dt) > 0) { p.castLock = Math.max(p.castLock, C.t); return; }
+    p.casting = null; p.castLock = 0;
+    this.castNow = true;
+    try { this.castAbility(C.slot, C.x, C.z); } finally { this.castNow = false; }
+  },
+};
+import { dAtan2, dHypot } from './dmath.js';

@@ -129,7 +129,7 @@ function setup(spec, spots, seed = 5) {
   const Z = setup('frostbinder', [[6, 0]]); Z.cast('z', 8, 0); Z.run(0.3);
   ok(Z.foes[0].frostStacks >= 1 && Z.all.some((e) => e.type === 'cast' && e.fx === 'frostlance'), 'Rime Lance is ice: it leaves Hoarfrost and is drawn as a lance of frost');
   const W = setup('berserker', [[3, 0]]);
-  ok(W.w.kit.z.name === 'Lunge' && !W.w.kit.z.element, 'the Warrior\'s steel is steel for every Warrior');
+  ok(W.w.kit.z.type === 'line' && !W.w.kit.z.element, 'the Warrior\'s steel is steel for every Warrior');
 }
 console.log(`new signature skills: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -3288,3 +3288,11 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 #cast-bar > i > u { display: block; height: 100%; background: linear-gradient(90deg, #ffb42a, #ffe27a); transform-origin: left; }
 #cast-bar.drain > i > u { background: linear-gradient(90deg, #ff5a4a, #ffb08a); }
 #cast-bar > small { grid-row: 1; grid-column: 2; opacity: 0.75; font-weight: 400; }
+
+/* (1.70) a pull: the sweet spot anywhere on the bar, the marker moved by the game; the pulls as dots */
+.fh-bar.pull > i { right: auto; border-radius: 4px; box-shadow: 0 0 10px rgba(255, 200, 70, 0.7); }
+.fh-bar.pull > u { animation: none; left: 0; width: 6px; }
+.fh-dots { display: inline-flex; gap: 5px; align-items: center; }
+.fh-dots > i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.fh-dots > i.done { background: #ffd24a; }
+.fh-dots > i.now { background: #fff; box-shadow: 0 0 8px #fff; }

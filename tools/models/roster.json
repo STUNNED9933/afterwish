@@ -3796,6 +3796,126 @@
    "faceLimit": 2500,
    "rig": false,
    "note": "(1.70) a dropped bow on the ground."
+  },
+  "fish_dapplefin": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a river trout dappled with pale spots like sunlight under leaves, olive green, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_spitgudgeon": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a small olive gudgeon with big eyes and puffed cheeks, spitting a jet of water, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_ashjack": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a lean grey jackfish the colour of ash with one dark stripe, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_wardenbream": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a deep-bodied old bronze bream with heavy golden scales, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_passchar": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "an arctic char, slate blue back with white spots and a rose-pink belly, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_scarback": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a tough tan desert fish with bony scarred plates along its back, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_capguppy": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a tiny violet guppy with a small glowing pink mushroom growing on its head, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_stormfin": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a storm-blue fish with a spiky dorsal fin crackling with small yellow lightning, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_magmagill": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a black fish with glowing orange lava cracks and ember-bright gills, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_haloray": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a deep-blue ray with a ring of soft golden light floating just ahead of it, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_shardfin": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "a pale cyan fish with fins like shards of clear glass, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "fish_asterperch": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "prompt": "an indigo perch with five golden star points on its back, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+   "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
   }
  }
 }

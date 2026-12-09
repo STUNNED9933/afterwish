@@ -49,7 +49,7 @@ import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
-import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower } from './sim/fishing.js'; // (1.66)
+import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower, pullPos } from './sim/fishing.js'; // (1.66)
 import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS, wyrmPlums } from './sim/wyrms.js'; // (1.61) the Roost
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
@@ -269,7 +269,7 @@ function start(hot = {}) {
   function makeWorld(opts) {
     // (1.5) the echo of the other side rides on the save (so a server world honours it too)
     if (opts && opts.save) { const e = lacunaEchoNow(); if (e) opts.save.lacunaEcho = e; }
-    const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs }, opts));
+    const w = new World(Object.assign({ parryPreset: settings.parryPreset, cls: settings.cls, signs: account.signs, castTimes: true }, opts)); // (1.70) cast times, in play
     renderer.setHeroClass(w.cls);
     setGearClass(w.cls);
     w.player.autoAttack = settings.autoAttack !== false;
@@ -6594,8 +6594,16 @@ function start(hot = {}) {
     let el = $('fish-hud');
     if (!state) { if (el) el.className = ''; return; }
     if (!el) { el = document.createElement('div'); el.id = 'fish-hud'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    cancelAnimationFrame(fishHud.raf);
     if (state === 'wait') el.innerHTML = '<div class="fh-text"><b>Waiting for a bite</b><small>Watch the float. Walk away to bring the line in.</small></div><div class="fh-bar wait"><u></u></div>';
-    else el.innerHTML = `<div class="fh-text"><b>Hook it!</b><small><kbd>Space</kbd> or click · the gold end is a perfect hook</small></div><div class="fh-bar"><i style="width:${((ev.perfect / ev.secs) * 100).toFixed(1)}%"></i><u style="animation-duration:${ev.secs}s"></u></div>`;
+    else {
+      // a pull: the gold is this pull's sweet spot, and the marker moves this pull's way (sim/fishing.js pullPos)
+      const fight = ev.stage > 0, dots = ev.of > 1 ? `<span class="fh-dots">${Array.from({ length: ev.of }, (_, i) => `<i class="${i < ev.stage ? 'done' : i === ev.stage ? 'now' : ''}"></i>`).join('')}</span>` : '';
+      el.innerHTML = `<div class="fh-text"><b>${fight ? (ev.stage + 1 >= ev.of ? 'Land it!' : 'It fights!') : 'Hook it!'}</b>${dots}<small><kbd>Space</kbd> or click ${fight ? 'in the gold, or it throws the hook' : '· in the gold for a perfect hook'}</small></div><div class="fh-bar pull"><i style="left:${(ev.zone[0] * 100).toFixed(1)}%;width:${((ev.zone[1] - ev.zone[0]) * 100).toFixed(1)}%"></i><u></u></div>`;
+      const mark = el.querySelector('u'), t0 = performance.now();
+      const step = () => { const f = (performance.now() - t0) / (ev.secs * 1000); mark.style.left = `calc(${(pullPos(ev.kind, f) * 100).toFixed(2)}% - 3px)`; if (f < 1) fishHud.raf = requestAnimationFrame(step); };
+      step();
+    }
     el.className = 'on ' + state;
   }
   function fishCard(c) {
@@ -6614,13 +6622,13 @@ function start(hot = {}) {
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || e.repeat || mode !== 'play' || !world || !world.player || world.player.dead) return;
     const p = world.player;
-    if (p.fishing) { e.preventDefault(); e.stopImmediatePropagation(); if (p.fishing.state === 'bite') applyNow({ type: 'fish' }); return; }
+    if (p.fishing) { e.preventDefault(); e.stopImmediatePropagation(); if (p.fishing.state === 'bite' || p.fishing.state === 'fight') applyNow({ type: 'fish' }); return; }
     const near = performance.now() < fishAgain && world.interactable ? world.interactable() : null;
     if (near && near.kind === 'pool') { e.preventDefault(); e.stopImmediatePropagation(); applyNow({ type: 'fish' }); }
   }, true);
   window.addEventListener('mousedown', (e) => {
     const p = world && world.player;
-    if (mode !== 'play' || !p || !p.fishing || p.fishing.state !== 'bite' || !e.target || e.target.tagName !== 'CANVAS') return;
+    if (mode !== 'play' || !p || !p.fishing || (p.fishing.state !== 'bite' && p.fishing.state !== 'fight') || !e.target || e.target.tagName !== 'CANVAS') return;
     e.preventDefault(); e.stopImmediatePropagation(); applyNow({ type: 'fish' }); // any click hooks it: no need to find the pool with the pointer
   }, true);
   // ---- (1.66) The fishing journal (sim/fishing.js)
@@ -6628,13 +6636,13 @@ function start(hot = {}) {
   function renderFishbook() {
     const p = world.player, J = world.fishState ? world.fishState(p) : { caught: {}, casts: 0 }, P = journalPower(J);
     const here = world.map && FISH_WATER[world.map.id], pools = world.pools ? world.pools().length : 0;
-    $('fishbook-now').innerHTML = `<div class="roost-hunt"><div class="roost-plums"><b>${P.n}</b> of ${FISHES.length} kinds<small>${P.n ? `For good: ${esc(powerText(P))}` : 'Each kind caught for the first time gives a little for good.'}</small></div><div class="roost-track" style="--c:#4aa8ff"><b>${here ? `${esc(WATER_NAME[here])} here` : 'No pool on this map'}</b><span>${here ? `${pools} pool${pools === 1 ? '' : 's'}: the blue dots on the minimap` : 'Pools are on the road maps, in Haven and in the Wishkeep'}</span><small>Stand by a pool and right-click it to cast. When the float dips, right-click again while the ring closes: in the last ${FISH.perfect} seconds it is a perfect hook, and rarer fish come ${FISH.perfectBy}× as often. Left too long, it is gone. ${J.casts.toLocaleString()} casts so far.</small></div></div>`;
+    $('fishbook-now').innerHTML = `<div class="roost-hunt"><div class="roost-plums"><b>${P.n}</b> of ${FISHES.length} kinds<small>${P.n ? `For good: ${esc(powerText(P))}` : 'Each kind caught for the first time gives a little for good.'}</small></div><div class="roost-track" style="--c:#4aa8ff"><b>${here ? `${esc(WATER_NAME[here])} here` : 'No pool on this map'}</b><span>${here ? `${pools} pool${pools === 1 ? '' : 's'}: the blue dots on the minimap` : 'Pools are on the road maps, in Haven and in the Wishkeep'}</span><small>Stand by a pool and right-click it to cast. When the float dips, press Space (or click) while the marker is on the bar: in the gold it is a perfect hook, and rarer fish come ${FISH.perfectBy}× as often. A heavy fish fights: one or two more pulls, each of which must be in the gold. ${J.casts.toLocaleString()} casts so far.</small></div></div>`;
     const waters = [...Object.keys(WATER_NAME), null];
     $('fishbook-grid').innerHTML = waters.map((wt) => {
       const maps = wt ? Object.keys(FISH_WATER).filter((m) => FISH_WATER[m] === wt).map((m) => (MAPS[m] ? MAPS[m].name : m)) : [];
       return `<h3 class="fish-water${wt && wt === here ? ' here' : ''}">${wt ? esc(WATER_NAME[wt]) : 'Any pool'} <small>${wt ? esc(maps.join(', ')) : 'rare everywhere'}</small></h3>` + FISHES.filter((K) => K.water === wt).map((K) => {
         const got = J.caught[K.id], c = FISH_COLOR[K.rarity], odds = FISH.odds[['common', 'rare', 'epic', 'mythic', 'immortal'][K.rarity]] / (K.rarity === 0 ? 2 : 1);
-        return `<article class="roost-card fish-card${got ? '' : ' unmet'}" style="--c:${c}"><div class="fish-pic">${fishSvg(K.id)}</div><header><span class="roost-dot" style="--c:${c}"></span><b>${got || K.rarity < 3 ? esc(K.name) : '???'}</b><small>${FISH_RARITY[K.rarity]}</small></header><p>${got ? esc(K.text) : `About ${odds >= 1 ? Math.round(odds) : odds} in 100 casts.`}</p><p class="roost-ad">${got ? `${esc(powerText(fishStat(K)))} for good` : `First catch: ${esc(powerText(fishStat(K)))} for good, ${FISH.tokens[K.rarity]} Wish Token${FISH.tokens[K.rarity] === 1 ? '' : 's'}`}</p><p class="roost-where">${got ? `Caught ${got[0].toLocaleString()} · longest ${got[1]} cm` : `${K.cm[0]} to ${K.cm[1]} cm`}${FISH.plums[K.rarity] ? ` · ${FISH.plums[K.rarity]} Ember Plum${FISH.plums[K.rarity] === 1 ? '' : 's'} each` : ''}</p></article>`;
+        return `<article class="roost-card fish-card${got ? '' : ' unmet'}" style="--c:${c}"><div class="fish-pic">${fishSvg(K.id)}</div><header><span class="roost-dot" style="--c:${c}"></span><b>${got || K.rarity < 3 ? esc(K.name) : '???'}</b><small>${FISH_RARITY[K.rarity]}</small></header><p>${got ? esc(K.text) : K.map ? `Only in ${esc(MAPS[K.map] ? MAPS[K.map].name : K.map)}.` : `About ${odds >= 1 ? Math.round(odds) : odds} in 100 casts.`}</p><p class="roost-ad">${got ? `${esc(powerText(fishStat(K)))} for good` : `First catch: ${esc(powerText(fishStat(K)))} for good, ${FISH.tokens[K.rarity]} Wish Token${FISH.tokens[K.rarity] === 1 ? '' : 's'}`}</p><p class="roost-where">${got ? `Caught ${got[0].toLocaleString()} · longest ${got[1]} cm` : `${K.cm[0]} to ${K.cm[1]} cm`}${FISH.plums[K.rarity] ? ` · ${FISH.plums[K.rarity]} Ember Plum${FISH.plums[K.rarity] === 1 ? '' : 's'} each` : ''}</p></article>`;
       }).join('');
     }).join('');
   }
@@ -7288,8 +7296,15 @@ function start(hot = {}) {
         sfx.ping();
         fishHud('bite', ev);
         break;
+      case 'fishFight': // (1.70) it fights: another pull
+        renderer.fishBite(ev);
+        hud.float(renderer, ev.x, 1.8, ev.z, ev.stage + 1 >= ev.of ? 'Land it!' : 'It fights!', 'chain big');
+        sfx.ping();
+        fishHud('bite', ev);
+        break;
       case 'fishStop':
-        if (ev.why === 'away') hud.feedText('It got away. Hook it while the ring is closing.');
+        if (ev.why === 'away') hud.feedText('It got away: press while the marker is on the bar.');
+        else if (ev.why === 'thrown') { hud.feedText('It threw the hook. A fish that fights must be pulled in the gold.'); sfx.denied(); }
         else if (ev.why === 'struck') hud.feedText('Struck: your line is in.');
         break;
       case 'fishCaught': {
@@ -7300,8 +7315,7 @@ function start(hot = {}) {
         const pay = [`+${ev.gold.toLocaleString()} gold`, ev.plums ? `+${ev.plums} Ember Plum${ev.plums === 1 ? '' : 's'}` : '', ev.tokens ? `+${ev.tokens} Wish Token${ev.tokens === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
         const what = `${FISH_RARITY[ev.rarity]} · ${ev.cm} cm${ev.record && !ev.first ? ' (your longest)' : ''}${ev.perfect ? ' · perfect hook' : ''}`;
         fishCard({ K, ev, pay });
-        if (ev.first && ev.rarity >= 2) hud.rare(`New in the journal: ${ev.name}`, `${what} · ${powerText(fishStat(K))} for good · ${pay}`, 'fish');
-        else if (ev.rarity >= 3) hud.rare(ev.name, `${what} · ${pay}`, 'fish');
+        // (1.70) Ko Ko: "overlapping popups". The card is the pop-up; the gold banner no longer comes up behind it.
         hud.feedText(`${ev.name}: ${what} · ${pay}`);
         hud.float(renderer, ev.x, 1.8, ev.z, ev.name, ev.rarity >= 2 ? 'chain big' : 'chain');
         if (ev.first || ev.rarity >= 2) sfx.questDone(); else sfx.questTick();

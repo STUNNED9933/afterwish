@@ -50,7 +50,7 @@ const MID_LV = Number(process.env.LEVEL) || 75, MID_RARITY = process.env.RARITY 
 const LV = MID ? MID_LV : 100;
 const HPF = Number(process.env.HP) || 1;
 function hero(cls, spec) {
-  const w = new World({ seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? geared(cls, MID_LV, MID_RARITY) : ETER ? eternalSave(cls) : lateSave(cls) });
+  const w = new World({ castTimes: process.env.CAST === '1', seed: 3 + RUN * 101, mode: 'explore', cls, save: MID ? geared(cls, MID_LV, MID_RARITY) : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
   for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r']) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
   w.step(CONFIG.TICK);

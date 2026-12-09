@@ -374,7 +374,7 @@ export class ServerWorld {
     }
     if (!copy) {
       const ring = extra && extra.ring; // (0.59) an Echo Ring run: the arena, with this hero's spoils
-      const w = new World({ mode: ring ? 'arena' : 'explore', save: hello.save, cls: hello.cls, name: hello.name, parryPreset: hello.parry, signs: hello.signs, seed: (this.seed + this.copies.size * 7919 + this.ticks) >>> 0, ...(ring ? { startWave: ring.startWave, focus: ring.focus } : {}) });
+      const w = new World({ castTimes: true, mode: ring ? 'arena' : 'explore', save: hello.save, cls: hello.cls, name: hello.name, parryPreset: hello.parry, signs: hello.signs, seed: (this.seed + this.copies.size * 7919 + this.ticks) >>> 0, ...(ring ? { startWave: ring.startWave, focus: ring.focus } : {}) });
       w.cur.pid = pl.pid;
       w.cur.name = hello.name;
       const p = w.player;

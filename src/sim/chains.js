@@ -76,7 +76,7 @@ export const RULES = {
  */
 export const PR = {
   redMist: { per: 8, max: 0.11 }, // Berserker: 1% for every `per`% of health missing
-  noMercy: { amp: 0.1 }, // Berserker: a Gashed enemy takes more; one that dies gives Lunge back
+  noMercy: { amp: 0.1 }, // Berserker: a Gashed enemy takes more; one that dies gives Rend back
   resolve: { per: 0.015, max: 6, lasts: 6 }, // Bulwark: skills on a taunted enemy stack Resolve (harder hits, lighter blows)
   bastion: { keep: 0.5, cap: 0.3, most: 0.6, crit: 0.15 }, // Bulwark: what armour turns aside is stored for the next skill
   stillness: { wounds: 5, crit: 0.3 }, // Samurai: crits on five Open Wounds
@@ -183,7 +183,7 @@ export const REACTIONS = {
   // Four of these kits are at or above the middle on a lone boss (and two far above), so their reactions spare the
   // enemy that set them off: they spread the fight. The Assassin and the Corsair, below the middle, are not spared.
   berserker: {
-    primer: 'Gashed', primerSlot: 'z', when: 'an enemy your Lunge has Gashed (5 seconds)', mark: { slot: 'z', lasts: 5, show: true }, primed: marked('berserker'),
+    primer: 'Gashed', primerSlot: 'z', when: 'an enemy your Rend has Gashed (5 seconds)', mark: { slot: 'z', lasts: 5, show: true }, primed: marked('berserker'),
     by: {
       q: { name: 'Bloodspray', share: 0.4, leap: { most: 3, reach: 7 }, remark: true, text: 'the gash sprays: up to 3 other enemies within 7 m take 40% of the hit and are Gashed too.' },
       w: { name: 'Undertow', share: 0.3, radius: 5, spare: true, pull: 5, text: 'the spin drags on it: every other enemy within 5 m is hauled to it and takes 30% of the beat (once a second while you spin).' },

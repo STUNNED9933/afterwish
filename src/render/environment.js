@@ -144,7 +144,7 @@ export function groundMaterial(theme, radius, quality, extra = {}) {
     uMask: { value: mask ? mask.texture : null }, uExt: { value: mask ? mask.ext : 1 },
     uShards: { value: extra.shards ? extra.shards.texture : null },
     uPath: { value: col(P.path || P.c) }, uPathAmt: { value: P.path ? 1 : 0 },
-    uPoolCol: { value: col(P.poolColor || '#0e2224') }, uPoolGlow: { value: col(P.poolGlow || '#000000') },
+    uPoolCol: { value: col(P.poolColor || (extra.poolColor && extra.poolColor[0]) || '#0e2224') }, uPoolGlow: { value: col(P.poolGlow || (extra.poolColor && extra.poolColor[1]) || '#000000') }, // (1.70) a fishing lake in a land with no water of its own
     uTime: extra.clock || { value: 0 },
     uFz: { value: pal('frost') }, uSd: { value: pal('desert') }, uEm: { value: pal('ash') },
     uSeam: { value: col('#b07aff').multiplyScalar(1.6) },

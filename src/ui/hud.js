@@ -1677,7 +1677,8 @@ export class Hud {
       const nameOf = (slot) => (world.kit && world.kit[slot] && world.kit[slot].name) || '';
       const M = this.castMemo || (this.castMemo = {});
       const fill = (key, left, slot, label, drain) => { if (M.key !== key || left > M.total) { M.key = key; M.total = left; } show = { name: nameOf(slot) || label, k: drain ? left / Math.max(0.01, M.total) : 1 - left / Math.max(0.01, M.total), left, drain }; };
-      if (p.sigHeavy && p.sigHeavy.phase === 'wind') fill('wind' + p.sigHeavy.slot, p.sigHeavy.t, p.sigHeavy.slot, 'Winding up', false);
+      if (p.casting) { M.key = 'cast' + p.casting.slot; M.total = p.casting.total; show = { name: nameOf(p.casting.slot), k: 1 - p.casting.t / Math.max(0.01, p.casting.total), left: p.casting.t, drain: false }; } // (1.70) a skill being cast
+      else if (p.sigHeavy && p.sigHeavy.phase === 'wind') fill('wind' + p.sigHeavy.slot, p.sigHeavy.t, p.sigHeavy.slot, 'Winding up', false);
       else if (p.sigTrance) fill('trance', p.sigTrance.t, p.sigTrance.slot, 'Blood Frenzy', true);
       else if (p.sigBrace) fill('brace', p.sigBrace.t, p.sigBrace.slot, 'Brace', true);
       else if (p.sigDraw) { M.key = 'draw'; show = { name: nameOf(p.sigDraw.slot) || 'Long Draw', k: Math.min(1, p.sigDraw.t / 3), left: 0, drain: false, charge: true }; }
@@ -1705,7 +1706,7 @@ export class Hud {
     el.classList.toggle('hidden', !near || !!fishing); // (1.69) while fishing the bite bar speaks for the pool
     el.classList.toggle('locked', !!(near && near.id === 'crack' && world.caelumAll && world.caelumAll() && gateLack(world, 'lacuna'))); // (1.47) a door this hero cannot take yet: the prompt is grey and says so
     if (near && el.classList.contains('locked')) { const L = gateLack(world, 'lacuna'); el.innerHTML = `<kbd>Right-click</kbd> A crack in the air · <b>not yet</b>: ${[L.level ? `level ${L.level}` : '', L.cp ? `Combat Power ${L.cp.toLocaleString()} (you have ${Math.round(L.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}`; }
-    else if (near && near.kind === 'pool') { el.classList.toggle('bite', fishing === 'bite'); el.innerHTML = fishing === 'bite' ? '<kbd>Right-click</kbd> <b>Hook it!</b> The later, the better the fish' : fishing ? '<kbd>Right-click</kbd> Waiting for a bite · reel in' : `<kbd>Right-click</kbd> Fish here · ${escT(WATER_NAME[near.water] || 'a pool')}`; } // (1.66)
+    else if (near && near.kind === 'pool') { el.classList.toggle('bite', fishing === 'bite' || fishing === 'fight'); el.innerHTML = fishing === 'bite' || fishing === 'fight' ? '<kbd>Right-click</kbd> <b>Hook it!</b> The later, the better the fish' : fishing ? '<kbd>Right-click</kbd> Waiting for a bite · reel in' : `<kbd>Right-click</kbd> Fish here · ${escT(WATER_NAME[near.water] || 'a pool')}`; } // (1.66)
     else if (near) el.innerHTML = `<kbd>Right-click</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 

@@ -198,6 +198,27 @@ export function skillFx(r, ev, world, an, fx) {
       V.decal({ x: ev.ex, z: ev.ez, kind: 'rune', size: 4, color: c1, dur: 0.6, spin: 3, alpha: 0.6 });
       return true;
     // ---------------------------------------------------------------- arrows and spells
+    // (1.70) each subclass's first class skill, in a look of its own (sim/classskills.js)
+    case 'z_rend': case 'z_bash': case 'z_draw': case 'z_pierce': case 'z_gale': case 'z_thorn': case 'z_needle': case 'z_fangs': case 'z_pistol': case 'z_ember': case 'z_ley': {
+      swing(0.2, fx === 'z_pierce' || fx === 'z_gale' || fx === 'z_pistol' ? 'bolt' : 'line');
+      const dx = Math.cos(ev.dir), dz = Math.sin(ev.dir), ex = x + dx * ev.range, ez = z + dz * ev.range, w = ev.width || 1, px = -dz, pz = dx;
+      const cut = (o, a = 0, len = 1, off = 0, opt = {}) => { const c = Math.cos(ev.dir + a), s2 = Math.sin(ev.dir + a); V.slash({ x0: x + px * off, z0: z + pz * off, x1: x + px * off + c * ev.range * len, z1: z + pz * off + s2 * ev.range * len, y: 1.1, width: o.w, color: o.c, color2: o.c2, dur: o.dur || 0.32, draw: o.draw || 0.14, ...opt }); };
+      const bits = (frame, color, n = 10, at = 1) => V.emit({ x: x + dx * ev.range * at, y: 1.1, z: z + dz * ev.range * at, n, frame, color, size: 0.26, life: 0.45, speed: 6, up: 2, drag: 3 });
+      try {
+        if (fx === 'z_rend') { for (const a of [-0.2, 0, 0.2]) cut({ w: 0.9, c: 0xffd0c0, c2: 0xc01a10 }, a, 1, a * 3); bits(F.EMBER, 0xff4a2a, 14, 0.8); }
+        else if (fx === 'z_bash') { cut({ w: w * 0.9, c: 0xfff6d0, c2: 0xffb42a, dur: 0.25, draw: 0.08 }, 0, 0.9); V.impact({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, radius: w * 0.6, color: 0xffe9a8, color2: 0xffb42a, kind: 'crack', dust: true }); V.decal({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, kind: 'sun', size: w * 1.2, color: 0xffd24a, dur: 0.6, spin: 1 }); r.shake = Math.max(r.shake || 0, 0.25); }
+        else if (fx === 'z_draw') { cut({ w: 0.45, c: 0xffffff, c2: 0x9fc0ff, dur: 0.22, draw: 0.05 }); V.later(0.09, () => cut({ w: 0.9, c: 0xdfe8ff, c2: 0x6a8aff, dur: 0.4, draw: 0.02 })); bits(F.BLADE, 0xdfe8ff, 6); }
+        else if (fx === 'z_pierce') { V.dragon({ x, z, tx: ex, tz: ez, y: 1.3, color: 0xffd24a, color2: 0xff8a1e, speed: 90, scale: 0.3, len: 8 }); cut({ w: 0.3, c: 0xfff2c0, c2: 0xffb42a, dur: 0.25, draw: 0.08 }); bits(F.SPARK, 0xffe9a8, 10); }
+        else if (fx === 'z_gale') { for (const o of [-0.35, 0.35]) cut({ w: 0.6, c: 0xeafff4, c2: 0x5ad0b0, dur: 0.4, draw: 0.16 }, 0, 1, o * w); for (const at of [0.35, 0.7, 1]) bits(F.FEATHER, 0xdfffee, 5, at); }
+        else if (fx === 'z_thorn') { cut({ w: 0.8, c: 0xd8ffb0, c2: 0x3a8a2a, dur: 0.4, draw: 0.2 }, 0.06); cut({ w: 0.4, c: 0x9ad04a, c2: 0x2a5a1a, dur: 0.45, draw: 0.24 }, -0.06); for (const at of [0.4, 0.75, 1]) bits(F.LEAF, 0x7ac04a, 5, at); }
+        else if (fx === 'z_needle') { cut({ w: 0.22, c: 0xe8d8ff, c2: 0x5a2a8a, dur: 0.2, draw: 0.04 }); V.inkPool({ x: ex, z: ez, dur: 0.7, radius: 0.9 }); bits(F.WISP, 0x9a6ad0, 6); }
+        else if (fx === 'z_fangs') { cut({ w: 0.55, c: 0xf0d8ff, c2: 0x8a3ad0 }, -0.16, 1.02, w * 0.5); cut({ w: 0.55, c: 0xf0d8ff, c2: 0x8a3ad0 }, 0.16, 1.02, -w * 0.5); bits(F.BLADE, 0xd8b0ff, 8, 0.55); }
+        else if (fx === 'z_pistol') { V.emit({ x: x + dx * 0.9, y: 1.25, z: z + dz * 0.9, n: 8, frame: F.FLAME, color: 0xffd08a, size: 0.4, life: 0.18, speed: 5, drag: 6 }); V.emit({ x: x + dx * 1.1, y: 1.3, z: z + dz * 1.1, n: 6, frame: F.SMOKE, smoke: true, color: 0x9a9088, alpha: 0.5, size: 0.5, size1: 1.2, life: 0.7, speed: 1.5, up: 1 }); cut({ w: 0.18, c: 0xfff2c0, c2: 0xff8a2a, dur: 0.16, draw: 0.03 }); bits(F.SPARK, 0xffc04a, 10); }
+        else if (fx === 'z_ember') { cut({ w: 0.7, c: 0xffe2a0, c2: 0xff4a10, dur: 0.35 }); V.fireLine({ pts: [[x + dx, z + dz], [ex, ez]], life: 0.9, width: 0.7 }); bits(F.EMBER, 0xff7a1a, 12); }
+        else { cut({ w: 0.55, c: 0xf0e0ff, c2: 0x7a4ae0, dur: 0.35 }); V.decal({ x: ex, z: ez, kind: 'rune', size: 2.4, color: 0xc8a4ff, dur: 0.7, spin: 2 }); V.decal({ x: x + dx * ev.range * 0.5, z: z + dz * ev.range * 0.5, kind: 'sigil', size: 1.6, color: 0x9a6aff, dur: 0.5, spin: -2 }); bits(F.RUNE, 0xc8a4ff, 6); }
+      } catch { /* an effect is never worth a frame */ }
+      return true;
+    }
     case 'line':
     case 'frostlance': {
       swing(0.2, fx === 'line' ? 'line' : 'bolt');

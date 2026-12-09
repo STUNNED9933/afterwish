@@ -2,7 +2,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';
-import { FISH, FISHES, FISH_BY_ID, FISH_WATER, WATER_NAME, poolsOf, cleanFish, journalPower, fishStat } from '../src/sim/fishing.js';
+import { FISH, FISHES, FISH_BY_ID, FISH_WATER, WATER_NAME, poolsOf, cleanFish, journalPower, fishStat, pullPos } from '../src/sim/fishing.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
@@ -12,12 +12,13 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
 { // the table
   const O = FISH.odds, sum = Object.values(O).reduce((a, b) => a + b, 0);
   ok(Math.abs(sum - 100) < 1e-9, 'the odds are one cast in a hundred each', String(sum));
-  ok(FISHES.length === 26 && new Set(FISHES.map((x) => x.id)).size === 26 && new Set(FISHES.map((x) => x.name)).size === 26, 'twenty-six kinds, each its own');
-  ok(Object.keys(WATER_NAME).every((wt) => { const k = FISHES.filter((x) => x.water === wt); return k.filter((x) => x.rarity === 0).length === 2 && k.filter((x) => x.rarity === 1).length === 1 && k.filter((x) => x.rarity === 2).length === 1; }), 'every water: two Common, a Rare and an Epic');
+  ok(FISHES.length === 38 && new Set(FISHES.map((x) => x.id)).size === 38 && new Set(FISHES.map((x) => x.name)).size === 38, 'thirty-eight kinds, each its own');
+  { const own = FISHES.filter((x) => x.map); ok(own.length === 12 && new Set(own.map((x) => x.map)).size === 12 && own.every((x) => FISH_WATER[x.map] === x.water && x.rarity === 1), '(1.70) twelve of them live on one map only, one for each road map'); }
+  ok(Object.keys(WATER_NAME).every((wt) => { const k = FISHES.filter((x) => x.water === wt && !x.map); return k.filter((x) => x.rarity === 0).length === 2 && k.filter((x) => x.rarity === 1).length === 1 && k.filter((x) => x.rarity === 2).length === 1; }), 'every water: two Common, a Rare and an Epic');
   ok(FISHES.filter((x) => x.water === null).map((x) => x.rarity).join() === '3,4', 'and two that come up anywhere: a Mythic and an Immortal');
   ok(FISHES.every((x) => { const z = fishStat(x), k = Object.keys(z)[0]; return k === 'crit' ? z[k] <= 2 : k === 'haste' ? z[k] <= 4 : z[k] <= 0.06; }), "a kind's first catch gives a sliver, never more");
   const full = journalPower({ caught: Object.fromEntries(FISHES.map((x) => [x.id, [1, x.cm[0]]])) });
-  ok(full.n === 26 && full.ad > 0.05 && full.ad < 0.2 && full.hp > 0 && full.as > 0 && full.haste > 0, 'the whole journal: worth having, not a second gear set', JSON.stringify(full));
+  ok(full.n === 38 && full.ad > 0.05 && full.ad < 0.25 && full.hp > 0 && full.as > 0 && full.haste > 0, 'the whole journal: worth having, not a second gear set', JSON.stringify(full));
   ok(FRIEND_CMDS.has('fish'), 'the cast is accepted online');
 }
 { // the pools
@@ -49,17 +50,27 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
   ok(C.tokens === FISH.tokens[C.rarity] && w2.shopOf(p2).tokens >= C.tokens && p2.fishPower && p2.fishPower.n === 1, 'a first catch: Wish Tokens, and its sliver of a stat for good');
   void gold0; void tok0;
 }
-{ // perfect, rare, the chest; left too long; walked off; reeled in early
+{ // (1.70) the pulls: a sweet spot somewhere on the bar; a heavy fish fights; left too long; walked off; reeled in early
   const w = make(), p = w.player; toPool(w);
   const bite = () => { w.command({ type: 'fish' }); run(w, 0.02); p.fishing.t = 0.01; run(w, 0.05); return p.fishing && p.fishing.state === 'bite'; };
-  ok(bite(), 'it bites');
-  p.fishing.t = FISH.perfect - 0.05; const seq = [0.999, 0, 0.5, 0.5, 0.5]; let k = 0; const r0 = w.rng; w.rng = () => seq[k++ % seq.length];
-  const chests = w.chestCount; w.command({ type: 'fish' }); const e = run(w, 0.05), C = e.find((x) => x.type === 'fishCaught');
-  ok(C && C.perfect && C.rarity === 4 && C.plums === FISH.plums[4] && w.wyrmState(p).food >= FISH.plums[4] && w.chestCount === chests + 1, 'a perfect hook on the luckiest cast: the Immortal fish, Ember Plums and a chest of its own', JSON.stringify([C, w.wyrmState(p).food, w.chests.length, chests]));
-  k = 0; const seq2 = [0.96]; w.rng = () => seq2[0]; bite(); p.fishing.t = 1; const c2 = w.chestCount; w.command({ type: 'fish' }); const e3 = run(w, 0.05).find((x) => x.type === 'fishCaught');
+  const aim = (inside) => { const F = p.fishing; F.kind = 0; const at = inside ? (F.zone[0] + F.zone[1]) / 2 : Math.max(0.02, F.zone[0] - 0.12); F.t = F.win * (1 - at); };
+  ok(bite() && p.fishing.zone[0] >= 0.2 && p.fishing.zone[1] <= 0.97 && Math.abs((p.fishing.zone[1] - p.fishing.zone[0]) - FISH.zones[0]) < 0.002, 'it bites: a sweet spot somewhere on the bar, never at its very start', JSON.stringify(p.fishing.zone));
+  ok(pullPos(0, 0.5) === 0.5 && pullPos(1, 0.25) === 0.5 && pullPos(1, 0.75) === 0.5 && pullPos(1, 0.5) === 1 && pullPos(2, 0.5) === 0.25, 'the marker moves one of three ways: across, there and back, slow then fast');
+  const zones = new Set(); for (let i = 0; i < 12; i++) { w.fishPull(p, 'bite', 0, 1); zones.add(p.fishing.zone[0] + ':' + p.fishing.kind); } ok(zones.size >= 6, 'and no two bites are alike', String(zones.size));
+  aim(true); const seq = [0.999, 0, 0.5, 0.5, 0.5]; let k = 0; const r0 = w.rng; w.rng = () => seq[k++ % seq.length];
+  const chests = w.chestCount; w.command({ type: 'fish' }); const e0 = run(w, 0.05);
+  ok(p.fishing && p.fishing.state === 'fight' && p.fishing.stage === 1 && p.fishing.of === 3 && e0.some((x) => x.type === 'fishFight' && x.of === 3) && !e0.some((x) => x.type === 'fishCaught'), 'the luckiest cast: something heavy, and it fights (three pulls)', JSON.stringify(p.fishing && [p.fishing.state, p.fishing.stage, p.fishing.of]));
+  aim(true); w.command({ type: 'fish' }); run(w, 0.05); ok(p.fishing && p.fishing.stage === 2, 'a pull pressed in its sweet spot: on to the next');
+  aim(true); w.command({ type: 'fish' }); const e = run(w, 0.05), C = e.find((x) => x.type === 'fishCaught');
+  ok(C && C.perfect && C.rarity === 4 && C.plums === FISH.plums[4] && w.wyrmState(p).food >= FISH.plums[4] && w.chestCount === chests + 1, 'the last pull lands it: the Immortal fish, Ember Plums and a chest of its own', JSON.stringify(C));
+  k = 0; bite(); aim(true); w.command({ type: 'fish' }); run(w, 0.05); aim(false); w.command({ type: 'fish' }); const eT = run(w, 0.05);
+  ok(!p.fishing && eT.some((x) => x.type === 'fishStop' && x.why === 'thrown') && !eT.some((x) => x.type === 'fishCaught'), 'a fighting fish pulled outside the sweet spot throws the hook');
+  w.rng = () => 0.3; bite(); aim(false); w.command({ type: 'fish' }); const eC = run(w, 0.05).find((x) => x.type === 'fishCaught');
+  ok(eC && eC.rarity === 0 && !eC.perfect, 'a Common fish comes up on the bite alone, sweet spot or not');
+  w.rng = () => 0.96; bite(); aim(false); const c2 = w.chestCount; w.command({ type: 'fish' }); const e3 = run(w, 0.05).find((x) => x.type === 'fishCaught');
   ok(e3 && e3.chest && w.chestCount === c2 + 1, 'now and then a waterlogged chest instead of a fish', JSON.stringify(e3));
   w.rng = r0;
-  bite(); const e4 = run(w, FISH.window + 0.1);
+  bite(); const e4 = run(w, FISH.windows[0] + 0.1);
   ok(!p.fishing && e4.some((x) => x.type === 'fishStop' && x.why === 'away'), 'left too long, it is gone');
   w.command({ type: 'fish' }); run(w, 0.05); p.x += 2; p.px = p.x; const e5 = run(w, 0.1);
   ok(!p.fishing && e5.some((x) => x.type === 'fishStop' && x.why === 'moved'), 'walking off ends it');

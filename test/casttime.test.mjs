@@ -1,0 +1,37 @@
+// (1.70) Cast time (sim/casttime.js).
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { CAST, CAST_BALANCE, castSeconds } from '../src/sim/casttime.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const make = (cls, spec, castTimes = true, level = 40) => { const w = new World({ seed: 5, mode: 'explore', cls, castTimes, save: { v: 2, level } }); if (spec) w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK); w.enemies.length = 0; return w; };
+const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
+{ // the rule
+  ok(castSeconds(2, 2.2) === 0.2 && castSeconds(1, 3) === 0 && castSeconds(2.5, 8) === 0.3 && castSeconds(6, 60) === CAST.max && castSeconds(0, 10) === 0, 'harder and rarer is cast longer; 0.6 seconds at most; under 0.2 not at all', [castSeconds(2, 2.2), castSeconds(1, 3), castSeconds(2.5, 8), castSeconds(6, 60)].join(' '));
+  ok(Object.values(CAST_BALANCE).every((x) => x >= 1 && x <= 1.25), 'no kit is paid back more than a quarter for what casting costs it');
+}
+{ // in a world with cast times
+  const w = make('warrior', 'samurai'), p = w.player;
+  const slots = Object.keys(w.kit).filter((k) => w.kit[k] && typeof w.kit[k].dmg === 'function');
+  const timed = slots.filter((k) => w.castTimeOf(k) > 0), quick = slots.filter((k) => w.castTimeOf(k) === 0);
+  ok(timed.length >= 1 && quick.includes('q') && quick.includes('z') && quick.includes('e'), 'some skills take time; Q, the first class skill and the dash never do', `${timed.join(',')} | ${quick.join(',')}`);
+  const k = timed[0], t = w.castTimeOf(k);
+  p.cd[k] = 0; p.castLock = 0; w.command({ type: 'cast', slot: k, x: p.x + 3, z: p.z }); const e0 = run(w, 0.05);
+  ok(p.casting && p.casting.slot === k && e0.some((x) => x.type === 'castStart' && x.secs === t) && !e0.some((x) => x.type === 'cast' && x.slot === k) && p.cd[k] <= 0, `${w.kit[k].name}: it is being cast (${t} s), and has not gone off yet`);
+  const x0 = p.x; w.command({ type: 'move', x: p.x + 9, z: p.z }); w.command({ type: 'cast', slot: 'q', x: p.x + 3, z: p.z }); run(w, 0.05);
+  ok(p.casting && Math.abs(p.x - x0) < 0.2, 'while it is cast he stands, and nothing else is cast over it');
+  const e1 = run(w, t + 0.1);
+  ok(!p.casting && p.cd[k] > 0 && e1.some((x) => x.type === 'cast' && x.slot === k), 'when the time is up it goes off, and its cooldown begins');
+  const wOff = make('warrior', 'samurai', false), pOff = wOff.player;
+  ok(wOff.castTimeOf(k) >= 0 && Math.abs(w.abilityDamage(k) / wOff.abilityDamage(k) - (1 + CAST.pay * t) * (CAST_BALANCE.samurai || 1)) < 0.01, 'a cast skill deals more for the time it takes', String(w.abilityDamage(k) / wOff.abilityDamage(k)));
+  pOff.cd[k] = 0; pOff.castLock = 0; wOff.command({ type: 'cast', slot: k, x: pOff.x + 3, z: pOff.z }); const e2 = run(wOff, 0.05);
+  ok(!pOff.casting && e2.some((x) => x.type === 'cast' && x.slot === k), 'a world made without cast times casts at once (the tests that time skills to the step)');
+}
+{ // what is used often is cast fast
+  const w = make('mage', 'pyromancer', true, 100), p = w.player, k = Object.keys(w.kit).find((s) => w.castTimeOf(s) > 0);
+  const t0 = w.castTimeOf(k); const real = w.abilityCooldown; w.abilityCooldown = () => 1.0;
+  ok(t0 > 0 && w.castTimeOf(k) === 0, 'a skill this hero has back within a second and a half is cast at once', `${k} ${t0}`);
+  w.abilityCooldown = real; void p;
+}
+console.log(`cast time: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

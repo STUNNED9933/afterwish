@@ -10,7 +10,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // turn: radians about y to put the long side along x and the front toward -z.
 export const PROPS = {
   // (1.68) what a dropped piece of gear looks like, by its slot (made with Tripo: ASSETS.md)
-  jetty: { url: 'models/t_jetty.glb', turn: 0 }, // (1.69) by a fishing pool
+  dock: { url: 'models/t_dock.glb', turn: 0 }, // (1.70) a pier at a fishing lake (the square jetty of 1.69 read as a table: retired)
+  fruittree: { url: 'models/t_fruittree.glb', turn: 0 }, // (1.70) the Wishkeep's orchard
   item_helm: { url: 'models/i_helm.glb', turn: 0 },
   item_chest: { url: 'models/i_chest.glb', turn: 0 },
   item_boots: { url: 'models/i_boots.glb', turn: 0 },

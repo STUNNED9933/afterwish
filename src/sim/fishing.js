@@ -17,21 +17,26 @@ import { OWN_STATS } from './shop.js';
 export const FISH_RARITY = ['Common', 'Rare', 'Epic', 'Mythic', 'Immortal'];
 export const FISH_COLOR = ['#c9c2ae', '#5aa8ff', '#b07aff', '#ff8a3a', '#ff4a5c'];
 export const FISH = {
-  reach: 3.2, // how far from a pool's edge a cast can be made
+  reach: 3.5, // how far from a lake's edge a cast can be made
   wait: [2.4, 5.6], // seconds until the bite
-  window: 1.3, perfect: 0.36, // the bite lasts this long; hooked with this little left, it is a perfect catch
+  // (1.70) Ko Ko: "there needs to be variety when it is time to catch the fish, instead of always having a sweet spot
+  // at the end ... (could have multiple quick time events)". A catch is one to three pulls: the bite, and for a fish
+  // of some weight one or two more as it fights. Each pull is a marker crossing a bar with a sweet spot somewhere on
+  // it (never the same place), moving one of three ways: straight across, there and back, or slow then fast.
+  // windows/zones: seconds a pull lasts, and how wide its sweet spot is, by pull. pulls: how many, by rarity.
+  windows: [1.5, 1.25, 1.05], zones: [0.3, 0.24, 0.2], pulls: [1, 2, 2, 3, 3],
   // one cast in a hundred, by what comes up (a perfect hook: everything but a Common is `perfectBy` times likelier)
   odds: { common: 60, rare: 25, epic: 9.6, chest: 4, mythic: 1.2, immortal: 0.2 }, perfectBy: 1.6,
   gold: [0.5, 1.5, 4, 12, 40], // times (12 + 3 a level)
   plums: [0, 1, 2, 5, 12], tokens: [1, 2, 4, 10, 25], // Ember Plums a fish; Wish Tokens for a kind's first catch
   chestGilded: 0.25, // a waterlogged chest is Gilded this often (else wooden)
-  pools: 2, poolR: 2.7,
+  pools: 2, poolR: 4.0, // (1.70) lakes, not ponds
 };
 /** Which water a map's pools hold. */
 export const FISH_WATER = { town: 'meadow', greenwood: 'meadow', wishkeep: 'meadow', fen: 'marsh', hollow: 'marsh', ridge: 'ash', keep: 'ash', maw: 'ash', frost: 'cold', spire: 'cold', dunes: 'sand', sanctum: 'star', wilds: 'star', asterfell: 'star' };
 export const WATER_NAME = { meadow: 'Meadow water', marsh: 'Marsh water', ash: 'Ash water', cold: 'Cold water', sand: 'Sand springs', star: 'Star water' };
 
-const f = (id, name, water, rarity, stat, cm, text) => ({ id, name, water, rarity, stat, cm, text });
+const f = (id, name, water, rarity, stat, cm, text, map = null) => ({ id, name, water, rarity, stat, cm, text, map });
 /** Every kind of fish: where it lives (`water`; null: any pool), its rarity, the stat its first catch gives, its length in cm. */
 export const FISHES = [
   f('mossback', 'Mossback Minnow', 'meadow', 0, 'hp', [6, 14], 'Green as the bank it hides under.'),
@@ -58,6 +63,19 @@ export const FISHES = [
   f('nightminnow', 'Night Minnow', 'star', 0, 'as', [8, 18], 'Dark, with one white point on each flank.'),
   f('cometail', 'Cometail', 'star', 1, 'crit', [24, 48], 'Always leaving.'),
   f('starlitkoi', 'Starlit Koi', 'star', 2, 'ad', [50, 100], 'Someone wished on it once. It has not decided yet.'),
+  // (1.70) one that lives on a single map only: "add fishing lakes through different maps, with different fishes to catch"
+  f('dapplefin', 'Dapplefin', 'meadow', 1, 'hp', [20, 42], 'Spotted like the light under the trees of the Trail.', 'greenwood'),
+  f('spitgudgeon', 'Spitting Gudgeon', 'marsh', 1, 'as', [14, 30], 'It learned it from the neighbours.', 'fen'),
+  f('ashjack', 'Ashjack', 'ash', 1, 'crit', [26, 54], 'Grey as the Ridge, and as hard to hold.', 'ridge'),
+  f('wardenbream', "Warden's Bream", 'ash', 1, 'hp', [30, 60], 'Fed from the Keep kitchens for a hundred years.', 'keep'),
+  f('passchar', 'Pass Char', 'cold', 1, 'ad', [28, 56], 'It runs the meltwater every spring that never comes.', 'frost'),
+  f('scarback', 'Scarback', 'sand', 1, 'critDmg', [24, 50], 'Every scar is a heron it outlived.', 'dunes'),
+  f('capguppy', 'Gloomcap Guppy', 'marsh', 1, 'haste', [8, 18], 'Wears a small mushroom. Nobody knows why.', 'hollow'),
+  f('stormfin', 'Stormfin', 'cold', 1, 'as', [22, 46], 'It rises when the thunder does.', 'spire'),
+  f('magmagill', 'Magmagill', 'ash', 1, 'ad', [20, 44], 'Breathes water you could boil an egg in.', 'maw'),
+  f('haloray', 'Halo Ray', 'star', 1, 'crit', [40, 80], 'A ring of light swims a little ahead of it.', 'sanctum'),
+  f('shardfin', 'Shardfin', 'star', 1, 'critDmg', [18, 40], 'Its fins are the same glass as the Wilds.', 'wilds'),
+  f('asterperch', 'Aster Perch', 'star', 1, 'hp', [22, 44], 'Five points on its back, like the flower.', 'asterfell'),
   f('wishfin', 'Wishfin', null, 3, 'ad', [60, 130], 'It comes up in any water, and never where you look for it.'),
   f('starcarp', 'The Old Star-Carp', null, 4, 'critDmg', [120, 260], 'One fish, they say, in every pool at once.'),
 ];
@@ -109,6 +127,9 @@ export function poolsOf(map, radius) {
   return out;
 }
 
+/** Where the marker is on the bar (0..1) when `f` of the pull has passed, by how it moves: 0 across, 1 there and back, 2 slow then fast. */
+export const pullPos = (kind, f) => { const x = Math.max(0, Math.min(1, f)); return kind === 1 ? (x < 0.5 ? x * 2 : 2 - x * 2) : kind === 2 ? x * x : x; };
+
 export const fishMethods = {
   /** This map's pools. */
   pools() {
@@ -125,7 +146,7 @@ export const fishMethods = {
     const p = this.player;
     if (!p || p.dead || this.mode !== 'explore' || this.trial) return;
     const F = p.fishing;
-    if (F) return F.state === 'bite' ? this.fishHook(p) : this.fishStop(p, 'reeled');
+    if (F) return F.state === 'bite' || F.state === 'fight' ? this.fishHook(p) : this.fishStop(p, 'reeled');
     let pool = null, bd = 1e9;
     for (const q of this.pools()) { const d = dHypot(q.x - p.x, q.z - p.z) - q.r; if (d <= FISH.reach && d < bd) { pool = q; bd = d; } }
     if (!pool) return;
@@ -134,7 +155,7 @@ export const fishMethods = {
     const bx = pool.x - (pool.x - p.x) * k, bz = pool.z - (pool.z - p.z) * k;
     const r = this.rng();
     p.moveTarget = null;
-    p.fishing = { state: 'wait', t: FISH.wait[0] + (FISH.wait[1] - FISH.wait[0]) * r, x: bx, z: bz, px: p.x, pz: p.z, hp: p.hp, water: pool.water };
+    p.fishing = { state: 'wait', t: FISH.wait[0] + (FISH.wait[1] - FISH.wait[0]) * r, x: bx, z: bz, px: p.x, pz: p.z, hp: p.hp, water: pool.water, map: this.map.id };
     this.fishState(p).casts++;
     this.emit('fishCast', { x: p.x, z: p.z, bx, bz, pid: this.cur ? this.cur.pid : 0 });
   },
@@ -153,30 +174,57 @@ export const fishMethods = {
     F.hp = p.hp;
     F.t -= dt;
     if (F.t > 0) return;
-    if (F.state === 'wait') { F.state = 'bite'; F.t = FISH.window; this.emit('fishBite', { x: F.x, z: F.z, secs: FISH.window, perfect: FISH.perfect, pid: this.cur ? this.cur.pid : 0 }); }
+    if (F.state === 'wait') this.fishPull(p, 'bite', 0, 1);
     else this.fishStop(p, 'away');
   },
-  /** Hooked while it bites: what comes up, and what it pays. */
+  /** A pull begins: the bite (0), or the fish fighting (1, 2). The sweet spot and the way the marker moves are this pull's own. */
+  fishPull(p, state, stage, of) {
+    const F = p.fishing, w = FISH.zones[stage], a = 0.22 + this.rng() * (1 - w - 0.26), kind = Math.floor(this.rng() * 3) % 3;
+    F.state = state; F.stage = stage; F.of = of; F.win = FISH.windows[stage]; F.t = F.win; F.zone = [Math.round(a * 1000) / 1000, Math.round((a + w) * 1000) / 1000]; F.kind = kind;
+    this.emit(state === 'bite' ? 'fishBite' : 'fishFight', { x: F.x, z: F.z, secs: F.win, zone: F.zone, kind, stage, of, rarity: F.rarity, pid: this.cur ? this.cur.pid : 0 });
+  },
+  /**
+   * A press while it bites or fights. The bite: any press in time hooks it, one in the sweet spot is a perfect hook
+   * (better fish). A fish of some weight then fights: each further pull must be pressed IN its sweet spot, or it
+   * throws the hook. The last pull lands it.
+   */
   fishHook(p) {
     const F = p.fishing, J = this.fishState(p);
-    if (!F || F.state !== 'bite') return;
-    const perfect = F.t <= FISH.perfect, O = FISH.odds, by = perfect ? FISH.perfectBy : 1;
+    if (!F || (F.state !== 'bite' && F.state !== 'fight')) return;
+    const pos = pullPos(F.kind, 1 - F.t / F.win), inZone = pos >= F.zone[0] && pos <= F.zone[1];
+    const pid = this.cur ? this.cur.pid : 0;
+    if (F.state === 'fight') {
+      if (!inZone) return this.fishStop(p, 'thrown');
+      F.perf++;
+      if (F.stage + 1 < F.of) return this.fishPull(p, 'fight', F.stage + 1, F.of);
+      return this.fishLand(p, FISH_BY_ID[F.fish], F.perf >= F.of);
+    }
+    const perfect = inZone, O = FISH.odds, by = perfect ? FISH.perfectBy : 1;
     const table = [['common', O.common], ['rare', O.rare * by], ['epic', O.epic * by], ['chest', O.chest * by], ['mythic', O.mythic * by], ['immortal', O.immortal * by]];
     let total = 0; for (const t of table) total += t[1];
     let r = this.rng() * total, what = 'common';
     for (const t of table) { r -= t[1]; if (r <= 0) { what = t[0]; break; } }
-    p.fishing = null;
-    const pid = this.cur ? this.cur.pid : 0;
-    this.emit('fishEnd', { pid });
     if (what === 'chest') {
+      p.fishing = null;
+      this.emit('fishEnd', { pid });
       const tier = this.rng() < FISH.chestGilded ? 'gilded' : 'wooden';
       if (this.addChestAt) this.addChestAt(p.x + (F.x - p.x) * 0.35, p.z + (F.z - p.z) * 0.35, tier);
       return void this.emit('fishCaught', { chest: tier, perfect, x: F.x, z: F.z, pid });
     }
     const rarity = { common: 0, rare: 1, epic: 2, mythic: 3, immortal: 4 }[what];
-    const kinds = FISHES.filter((x) => x.rarity === rarity && (x.water === F.water || x.water === null));
+    const kinds = FISHES.filter((x) => x.rarity === rarity && (x.water === F.water || x.water === null) && (!x.map || x.map === F.map));
     const K = kinds[Math.floor(this.rng() * kinds.length) % kinds.length];
-    // its length: mostly middling, a perfect hook a little longer
+    F.fish = K.id; F.rarity = rarity; F.perf = perfect ? 1 : 0;
+    const of = FISH.pulls[rarity];
+    if (of > 1) return this.fishPull(p, 'fight', 1, of);
+    this.fishLand(p, K, perfect);
+  },
+  /** Landed: what it pays. `perfect`: every pull was in its sweet spot (a longer fish). */
+  fishLand(p, K, perfect) {
+    const F = p.fishing, J = this.fishState(p), rarity = K.rarity, pid = this.cur ? this.cur.pid : 0;
+    p.fishing = null;
+    this.emit('fishEnd', { pid });
+    // its length: mostly middling, a perfect catch a little longer
     const u = (this.rng() + this.rng() + (perfect ? 1 : this.rng())) / 3, cm = Math.round(K.cm[0] + (K.cm[1] - K.cm[0]) * u);
     const had = J.caught[K.id], first = !had, record = !had || cm > had[1];
     J.caught[K.id] = [(had ? had[0] : 0) + 1, Math.max(cm, had ? had[1] : 0)];

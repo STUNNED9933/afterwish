@@ -257,7 +257,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   { // the marks are shown once when laid, and what "remark" strikes bears the mark
     const A = setup('berserker', SPOTS);
     A.cast('z', 3, 0); const e1 = A.run(0.6); seat(A);
-    ok(e1.filter((e) => e.type === 'primed' && e.name === 'Gashed').length === 1, 'Lunge leaves an enemy Gashed, and says so once', String(e1.filter((e) => e.type === 'primed').length));
+    { const g = e1.filter((e) => e.type === 'primed' && e.name === 'Gashed'); ok(g.length >= 1 && new Set(g.map((e) => e.id)).size === g.length, 'Rend leaves what it tears Gashed, and says so once for each', String(g.length)); } // (1.70) Rend is wide: it may catch two
     A.cast('q', 3, 0); A.run(0.6);
     ok(A.foes[1].cmT > A.w.time && A.foes[1].cmSpec === 'berserker', 'Bloodspray: what it strikes is Gashed too');
   }

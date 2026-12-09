@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
 import { loadKit } from './naturekit.js'; // (1.64)
 import { WYRM_BY_ID, WYRM } from '../sim/wyrms.js'; // (1.61)
-import { poolsOf } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water
+import { poolsOf, pullPos } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water
+// (1.70) a lake's colour in a land with no water of its own (the Wishkeep's came out black): by the water it holds
+const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#5a7a88', '#2a2a30'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#3fb0a8', '#14504c'], star: ['#3a3a98', '#3a6aff'] };
 import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
@@ -694,7 +696,7 @@ export class Renderer {
     // (1.8) hills: this map's land shaped (terrain.js), and a ground fine enough to follow it
     this.terrainArgs = [map, look, biome.pools || []];
     if (this.terrainExplore !== false) shapeTerrain(map, look, biome.pools || []); // (not under the arena while it is up)
-    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, pool: poolKind(B, biome.pools) });
+    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, pool: poolKind(B, biome.pools), poolColor: LAKE[(poolsOf(map, map.radius)[0] || {}).water] });
     gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
     const ground = new THREE.Mesh(groundGeometry(R + 45, hillsOn() ? 1.25 : 6), gmat); // (flat: a coarse ground is plenty)
     ground.receiveShadow = true;
@@ -1009,6 +1011,19 @@ export class Renderer {
             const bark = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 });
             const leaf = new THREE.MeshStandardMaterial({ color: 0x4a8a3a, roughness: 0.8, flatShading: true });
             const apple = new THREE.MeshStandardMaterial({ color: 0xd84a3a, roughness: 0.5 });
+            const drawnTrees = [];
+            // (1.70) the apple trees are a model of our own (models/t_fruittree.glb); the drawn ones stand in until it has loaded
+            loadProp('fruittree').then((P) => {
+              if (!P || !d.parent) return;
+              const sc = 2.7 / Math.max(0.01, P.size.y); P.geometry.computeBoundingBox(); const b = P.geometry.boundingBox;
+              for (let i = 0; i < 6; i++) {
+                const m = new THREE.Mesh(P.geometry, P.material);
+                m.scale.setScalar(sc * (0.92 + (i % 3) * 0.07)); m.rotation.y = i * 1.3;
+                m.position.set(-2.4 + (i % 3) * 2.4, -b.min.y * sc, -3 + Math.floor(i / 3) * 2.4); m.castShadow = true;
+                d.add(m);
+              }
+              for (const o of drawnTrees) o.visible = false;
+            }).catch(() => {});
             for (let i = 0; i < 6; i++) {
               const tx = -2.4 + (i % 3) * 2.4, tz = -3 + Math.floor(i / 3) * 2.4;
               const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.2, 6), bark);
@@ -1017,6 +1032,7 @@ export class Renderer {
               crown.position.set(tx, 1.7, tz);
               crown.castShadow = true;
               d.add(trunk, crown);
+              drawnTrees.push(trunk, crown);
               lit.push(crown);
               for (let j = 0; j < 3; j++) {
                 const ap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), apple);
@@ -1342,7 +1358,22 @@ export class Renderer {
         cap.position.set(ob.position.x, 3.0, ob.position.z);
         caps.push(cap);
         gate.add(ob, cap);
+        ob.userData.drawn = cap.userData.drawn = true;
       }
+      // (1.70) Ko Ko: "removing drawn terrains. the most obvious are the wishkeep objects like the orchard and the waygate".
+      // The gate is the stone arch made for it (models/env_waygate.glb), standing over the pad; the four drawn obelisks
+      // and their caps go once it is in. The gold pad stays: it is what shrinks as the gate carries you.
+      loadProp('waygate').then((P) => {
+        if (!P || !gate.parent) return;
+        const wide = Math.max(P.size.x, P.size.z), sc = (2 * wg.r + 1.6) / Math.max(0.01, wide);
+        const m = new THREE.Mesh(P.geometry, P.material);
+        P.geometry.computeBoundingBox(); const b = P.geometry.boundingBox;
+        m.scale.setScalar(sc); m.position.set(-((b.min.x + b.max.x) / 2) * sc, -b.min.y * sc + 0.16, -((b.min.z + b.max.z) / 2) * sc);
+        if (P.size.z > P.size.x) m.rotation.y = Math.PI / 2; // its opening faces the camera (south)
+        m.castShadow = true; m.receiveShadow = true;
+        gate.add(m);
+        for (const o of gate.children) if (o.userData.drawn) o.visible = false;
+      }).catch(() => {});
       const halo = new THREE.Mesh(new THREE.TorusGeometry(wg.r * 0.7, 0.07, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.rotation.x = Math.PI / 2;
       halo.position.y = 2.2;
@@ -1548,6 +1579,24 @@ export class Renderer {
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 2.2, color: ev.big ? hot : gold, dur: ev.big ? 0.55 : 0.35, thick: ev.big ? 0.16 : 0.1 });
       if (ev.big) { V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: (ev.radius || 5) * 0.6, color: 0xfff1c4, dur: 0.4, thick: 0.08 }); this.burst(ev.x, heightAt(ev.x, ev.z) + 1.2, ev.z, { count: 26, color: hot, speed: 9, up: 4, life: 0.6, size: 0.7 }); }
       else this.burst(ev.x, heightAt(ev.x, ev.z) + 1.2, ev.z, { count: 8, color: gold, speed: 4, up: 3, life: 0.4, size: 0.5 });
+      // (1.70) Ko Ko: "I would like more interesting and unique chain effects". Every reaction had the same ring and
+      // burst in its kit's colour. Each kit's reactions now also leave something only that kit leaves.
+      { const x = ev.x, z = ev.z, R0 = ev.radius || 2.4, big = !!ev.big;
+        switch (ev.spec) {
+          case 'pyromancer': V.impact({ x, z, radius: R0 * (big ? 1 : 0.7), color: gold, color2: hot, kind: 'scorch', dust: false }); if (big) V.meteor({ x, z, delay: 0.05, radius: R0 * 0.8, color: gold, color2: hot, scale: 0.6 }); break;
+          case 'frostbinder': V.iceSpikes({ x, z, radius: Math.min(4, R0 * 0.8), n: big ? 12 : 6, dur: 1.0 }); V.decal({ x, z, kind: 'frost', size: R0 * 1.6, color: 0xdff6ff, dur: 1.4 }); break;
+          case 'leymage': V.decal({ x, z, kind: 'rune', size: R0 * 1.5, color: gold, dur: 0.9, spin: 2.5 }); V.decal({ x, z, kind: 'sigil', size: R0 * 0.9, color: 0xffffff, dur: 0.6, spin: -3 }); break;
+          case 'berserker': for (let i = 0; i < (big ? 5 : 3); i++) { const a = (i / (big ? 5 : 3)) * Math.PI * 2 + (ev.x + ev.z); V.slash({ x0: x, z0: z, x1: x + Math.cos(a) * R0, z1: z + Math.sin(a) * R0, y: 0.9, width: 0.7, color: 0xffd0c0, color2: 0xc01a10, dur: 0.35, draw: 0.1 }); } V.decal({ x, z, kind: 'crack', size: R0 * 1.3, color: 0xff3a1a, dur: 1.2 }); break;
+          case 'windrunner': V.cyclone({ x, z, radius: Math.min(4.5, R0), dur: big ? 1.4 : 0.8, color: 0xc8ffe8 }); break;
+          case 'samurai': for (const a of [0.6, -0.6, 2.2, -2.2].slice(0, big ? 4 : 2)) V.slash({ x0: x - Math.cos(a) * R0 * 0.8, z0: z - Math.sin(a) * R0 * 0.8, x1: x + Math.cos(a) * R0 * 0.8, z1: z + Math.sin(a) * R0 * 0.8, y: 1.1, width: 0.5, color: 0xffffff, color2: 0x8fa8ff, dur: 0.3, draw: 0.05 }); break;
+          case 'bulwark': V.dome({ x, z, radius: Math.min(4, R0 * 0.8), dur: big ? 1.1 : 0.6, color: 0xffe9a8 }); V.decal({ x, z, kind: 'sun', size: R0 * 1.5, color: 0xffd24a, dur: 0.9, spin: 0.8 }); break;
+          case 'sharpshooter': V.decal({ x, z, kind: 'sigil', size: R0 * 1.2, color: gold, dur: 0.7, spin: 2 }); break;
+          case 'grovekeeper': V.decal({ x, z, kind: 'crack', size: R0 * 1.4, color: 0x7ac04a, dur: 1.3 }); V.emit({ x, y: 0.6, z, n: big ? 26 : 12, frame: 11, color: 0x9ad04a, size: 0.3, life: 0.9, speed: 5, up: 4, drag: 2 }); break;
+          case 'assassin': V.inkPool({ x, z, dur: big ? 1.4 : 0.9, radius: Math.min(3, R0 * 0.7) }); break;
+          case 'shadowdancer': V.inkPool({ x, z, dur: 0.8, radius: Math.min(2.4, R0 * 0.5) }); for (const a of [0.8, -0.8]) V.slash({ x0: x - Math.cos(a) * R0 * 0.7, z0: z - Math.sin(a) * R0 * 0.7, x1: x + Math.cos(a) * R0 * 0.7, z1: z + Math.sin(a) * R0 * 0.7, y: 1.2, width: 0.5, color: 0xf0d8ff, color2: 0x8a3ad0, dur: 0.3, draw: 0.06 }); break;
+          case 'corsair': V.impact({ x, z, radius: R0 * 0.7, color: 0xffc04a, color2: 0xff5a1a, kind: 'scorch', dust: true }); V.emit({ x, y: 1, z, n: big ? 24 : 12, frame: 1, color: 0xffd08a, size: 0.22, life: 0.5, speed: 9, up: 4, drag: 3 }); break;
+          default: break;
+        } }
       for (const [tx, tz] of ev.to || []) { if (ev.spec === 'sharpshooter') V.dragon({ x: ev.x, z: ev.z, tx, tz, y: 1.4, color: gold, color2: hot, speed: 46, scale: 0.45, len: 12 }); else { V.slash({ x0: ev.x, z0: ev.z, x1: tx, z1: tz, y: 1.2, width: 0.5, color: 0xffffff, color2: gold, dur: 0.35 }); V.ring({ x: tx, z: tz, r0: 0.2, r1: 1.6, color: gold, dur: 0.3 }); } }
     } catch { /* an effect is never worth a frame */ }
   }
@@ -2226,6 +2275,7 @@ export class Renderer {
       I.t += dt;
       I.ring.rotation.y += dt * 1.5; I.ring.material.opacity = 0.35 + 0.3 * Math.sin(I.t * 5);
       if (I.v) I.v.mat.opacity = 0.42 * Math.min(1, (I.secs - I.t) / 0.6 + 0.2);
+      if (I.v && I.v.rig) I.v.rig.update(dt, { moving: false }); // (1.70) Ko Ko: "leaves an t pose model behind". The image stands as he stands, not as the model was made
       if (I.t >= I.secs) { if (I.v) this.dropGhost(I.v); this.scene.remove(I.ring); I.ring.material.dispose(); this.images.delete(key); }
     }
     for (const [id, C] of this.caskViews || []) {
@@ -2256,13 +2306,19 @@ export class Renderer {
           const fins = [0, 1].map((k) => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x06121c, transparent: true, opacity: 0.38, depthWrite: false })); m.scale.set(0.42, 1, 0.14); m.renderOrder = 3; m.userData.off = k * 3.1; g.add(m); return m; });
           const L = { q, y: heightAt(q.x, q.z), rips, fins, glint: Math.random() * 2 };
           // (1.69) a jetty on the bank nearest the middle of the map (our own model: ASSETS.md), so a pool reads as a place to fish
-          loadProp('jetty').then((P) => {
+          loadProp('dock').then((P) => {
             if (!P || this.poolGroup !== g) return;
-            const a = Math.atan2(-q.z, -q.x), sc = 3.4 / Math.max(P.size.x, P.size.z, 0.01), m = new THREE.Mesh(P.geometry, P.material);
-            const long = P.size.x >= P.size.z; // its length runs out over the water
-            m.scale.setScalar(sc); m.rotation.y = -a + (long ? 0 : Math.PI / 2);
-            const d = q.r * 1.3 * 0.78; m.position.set(q.x + Math.cos(a) * d, L.y + 0.02, q.z + Math.sin(a) * d); m.castShadow = true; m.receiveShadow = true;
-            g.add(m);
+            // (1.70) Ko Ko: "it looks like a table on top the lake, can you make it a proper dock". A pier: its landward
+            // end on the bank, on the side nearest the middle of the map, its length running out over the water.
+            const a = Math.atan2(-q.z, -q.x), long = P.size.x >= P.size.z, len = Math.max(P.size.x, P.size.z), sc = (q.r * 1.15) / Math.max(0.01, len);
+            const m = new THREE.Mesh(P.geometry, P.material);
+            P.geometry.computeBoundingBox(); const b = P.geometry.boundingBox;
+            const hold = new THREE.Group(); hold.add(m);
+            m.scale.setScalar(sc); m.position.set(-((b.min.x + b.max.x) / 2) * sc, -b.min.y * sc, -((b.min.z + b.max.z) / 2) * sc); m.rotation.y = long ? 0 : Math.PI / 2;
+            const d = q.r * 1.3 - (len * sc) * 0.32; // a third of it on the bank
+            hold.rotation.y = -a; hold.position.set(q.x + Math.cos(a) * d, heightAt(q.x + Math.cos(a) * q.r * 1.35, q.z + Math.sin(a) * q.r * 1.35) - 0.05, q.z + Math.sin(a) * d);
+            m.castShadow = true; m.receiveShadow = true;
+            g.add(hold);
           }).catch(() => {});
           this.poolList.push(L);
         }
@@ -2283,9 +2339,9 @@ export class Renderer {
       if (R.line) { const a = R.line.geometry.attributes.position, hx = h.x ?? R.hx, hz = h.z ?? R.hz, hy = heightAt(hx, hz) + 1.5; for (let i = 0; i <= 8; i++) { const k = i / 8; a.setXYZ(i, hx + (R.bx - hx) * k, hy + (R.y + 0.3 - hy) * k + Math.sin(k * Math.PI) * 0.55, hz + (R.bz - hz) * k); } a.needsUpdate = true; }
       if (R.bite > 0) {
         R.bite -= dt;
-        const left = Math.max(0, R.bite), k = left / R.secs, hot = left <= R.perfect;
-        R.ring.visible = true; R.ring.position.set(R.bx, R.y + 0.16, R.bz); R.ring.scale.setScalar(0.45 + 1.9 * k); R.ring.material.color.set(hot ? 0xffd24a : 0xffffff); R.ring.material.opacity = hot ? 1 : 0.8;
-        R.core.visible = true; R.core.position.set(R.bx, R.y + 0.15, R.bz); R.core.scale.setScalar(0.45 + 1.9 * (R.perfect / R.secs));
+        const left = Math.max(0, R.bite), k = left / R.secs, pos = pullPos(R.kind, 1 - k), hot = pos >= R.zone[0] && pos <= R.zone[1]; // gold while a press would be in the sweet spot
+        R.ring.visible = true; R.ring.position.set(R.bx, R.y + 0.16, R.bz); R.ring.scale.setScalar(hot ? 0.95 + 0.25 * Math.sin(R.t * 30) : 0.6 + 1.6 * Math.abs(pos - (R.zone[0] + R.zone[1]) / 2)); R.ring.material.color.set(hot ? 0xffd24a : 0xffffff); R.ring.material.opacity = hot ? 1 : 0.8;
+        R.core.visible = true; R.core.position.set(R.bx, R.y + 0.15, R.bz); R.core.scale.setScalar(0.6);
         if ((R.spl = (R.spl || 0) - dt) <= 0) { R.spl = 0.07; this.vfx.emit({ x: R.bx, y: R.y + 0.2, z: R.bz, n: 2, always: true, frame: 8, color: 0xffffff, color2: 0x9fd8ff, size: 0.14, life: 0.4, up: 2.2, speed: 1.2 }); }
       } else if (R.ring.visible) { R.ring.visible = false; R.core.visible = false; }
     }
@@ -2311,7 +2367,7 @@ export class Renderer {
   }
   fishBite(ev) {
     const R = this.fishRigs && this.fishRigs.get(ev.pid || 0);
-    if (R) { R.bite = ev.secs; R.secs = ev.secs; R.perfect = ev.perfect; }
+    if (R) { R.bite = ev.secs; R.secs = ev.secs; R.zone = ev.zone || [0.7, 1]; R.kind = ev.kind || 0; }
   }
   /** The float comes in. `caught`: with a splash in this colour. */
   fishEnd(ev, caught = null) {

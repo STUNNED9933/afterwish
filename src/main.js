@@ -4,7 +4,7 @@ import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
-import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
+import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
 import { CONFIG, shownLevel } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
@@ -297,6 +297,8 @@ function start(hot = {}) {
   let world = makeWorld({ save });
 
   // mode: 'title' | 'town' | 'play' | 'pause' | 'gear' | 'augment' | 'defeat'
+  // (1.54) where each subclass's painting sits in its square on the subclass page (percent from the top: by its face)
+  const PORTRAIT_FOCUS = { berserker: 12, bulwark: 0, samurai: 0, sharpshooter: 0, windrunner: 15, grovekeeper: 15, assassin: 18, shadowdancer: 12, corsair: 9, pyromancer: 18, frostbinder: 3, leymage: 15 };
   let mode = 'title';
   let rebirthSure = false; // the rebirth button's "Are you sure?" (0.66: reset by setMode and after 6 s)
   let rebirthSureT = 0;
@@ -4262,7 +4264,7 @@ function start(hot = {}) {
         const card = document.createElement('div');
         card.className = 'spec-card';
         const trait = sp.perk ? `<p class="spec-trait"><b>Trait · ${sp.perk.name}</b> (from the start): ${sp.perk.desc}</p>` : '';
-        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false"></div><h3>${sp.name}</h3><p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`); // (1.32) and its portrait
+        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3><p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`); // (1.32) and its portrait
         // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
         // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
         const armed = specArmed === id;
@@ -4903,7 +4905,7 @@ function start(hot = {}) {
     showNotice({
       title: update ? 'The server world is updating' : 'Disconnected from the server world',
       text: update
-        ? 'The server restarts with the new version of the game each time the game is updated. Your hero was saved just before it closed, so nothing is lost. It is usually back within a minute; reloading the page gets you the new version, and you will rejoin by yourself.'
+        ? 'The server restarts with the new version of the game each time the game is updated. Your hero was saved just before it closed, so nothing is lost. It usually takes one to three minutes: the server restarts, and the website publishes the new page. The line below says where that stands, and the button turns on when both are ready; then one click reloads the page and rejoins by itself.'
         : `${why} Your hero is saved up to the last few seconds.`,
       go: update ? 'Reload and rejoin' : 'Rejoin',
       onGo: () => {
@@ -4920,31 +4922,48 @@ function start(hot = {}) {
         }
       },
       watch: url,
+      update, // (1.54) an update: the button waits until the server AND the website are on the new version
     });
   }
   let noticeWatch = null;
-  function showNotice({ title, text, go, onGo, watch }) {
+  function showNotice({ title, text, go, onGo, watch, update }) {
     $('notice-title').textContent = title;
     $('notice-text').textContent = text;
     const btn = $('btn-notice-go');
     btn.textContent = go;
     btn.onclick = onGo;
+    btn.disabled = false;
     const st = $('notice-status');
     st.textContent = '';
     st.className = 'setting-desc';
     $('notice').classList.remove('hidden');
     clearInterval(noticeWatch);
     if (watch) {
-      // is it back yet?
-      st.textContent = 'Waiting for the server world to come back...';
+      // (1.54) Ko Ko: "when disconnected due to game updates, it says server is ready right away but still doesn't work
+      // when reconnected is pressed, several times until a few mins later. should say not ready if it is not ready."
+      // It said "It is back" as soon as anything answered: the old server, still closing, answered; and a new server is
+      // no use until the website has published the page that matches it. Ready now means all three: a server that
+      // started after this one let go, open, and the website's newest page speaking the same version as that server.
+      const since = Date.now();
+      const wait = (why) => { st.textContent = `Not ready yet: ${why}`; st.className = 'setting-desc'; if (update) { btn.disabled = Date.now() - since < 240000; btn.textContent = btn.disabled ? 'Not ready yet' : `${go} anyway`; } };
+      wait('the server world is restarting...');
       const check = async () => {
         const h = await serverHealth(watch, 2500);
         if ($('notice').classList.contains('hidden')) return clearInterval(noticeWatch);
-        if (h && h.open) {
-          st.textContent = 'It is back.';
-          st.className = 'setting-desc ok';
-          clearInterval(noticeWatch);
+        if (!h || !h.open) return wait('the server world is restarting...');
+        if (update) {
+          const fresh = h.startedAt != null ? h.startedAt > since - 5000 : (h.upMinutes || 0) * 60000 < Date.now() - since + 45000;
+          if (!fresh) return wait('the old server is still closing...');
+          let site = null;
+          try { const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); site = res.ok ? await res.json() : null; } catch { site = null; }
+          if ($('notice').classList.contains('hidden')) return clearInterval(noticeWatch);
+          if (h.v && site && site.net && site.net !== h.v) return wait('the server is back; the website is still publishing the new version (a minute or two)...');
+          if (h.v && !site && /^https?:$/.test(location.protocol)) return wait('the server is back; checking the website...');
         }
+        st.textContent = update ? 'Ready: the server world and the website are both on the new version.' : 'It is back.';
+        st.className = 'setting-desc ok';
+        btn.disabled = false; btn.textContent = go;
+        clearInterval(noticeWatch);
       };
       noticeWatch = setInterval(check, 4000);
       setTimeout(check, 1500);
@@ -6601,12 +6620,23 @@ function start(hot = {}) {
   // (0.62) the Ring's next-wave key, and starting the next wave by itself
   const nwk = $('next-wave-key');
   nwk.value = nextWaveKey() || 'enter';
+  // (1.54) and if a skill is on that key, say which, here where it is chosen
+  const nwClash = () => {
+    const el = $('next-wave-clash'), k = nextWaveKey(); if (!el) return;
+    const slot = k ? Object.keys(currentKeys() || {}).find((sl) => currentKeys()[sl] === k) : null;
+    const def = slot && world && world.kit ? world.kit[slot] : null;
+    el.hidden = !slot;
+    if (slot) el.textContent = `${k.toUpperCase()} is also ${def && def.name ? `your ${def.name} key` : 'a skill key'}: between waves it starts the next wave, in a fight it casts the skill.`;
+  };
   nwk.addEventListener('change', (e) => {
     settings.nextWaveKey = e.target.value;
     storeSettings(settings);
     hud.nextWaveLabel = nextWaveLabel();
     hud.nextWaveKeyName = (nextWaveKey() || 'Enter').toUpperCase();
+    nwClash();
   });
+  nwk.addEventListener('focus', nwClash);
+  setInterval(() => { if (mode === 'pause' || mode === 'settings') nwClash(); }, 1500);
   // (0.66) augment priority
   const openAugPri = () => { renderAugPriority(); $('augpri').classList.remove('hidden'); };
   $('btn-augpri').addEventListener('click', openAugPri);
@@ -7048,7 +7078,8 @@ function start(hot = {}) {
         break;
       case 'masteryAuto': { // (1.35) a mastery's key switches its self-casting off and on: say which
         const md = world.kit[ev.slot];
-        if (md) hud.feedText(ev.on ? `${md.name} casts itself again when it is ready.` : `${md.name} waits: it no longer casts itself (press its key again to let it).`);
+        if (md && (ev.passive || md.passive)) hud.feedText(ev.on ? `${md.name} is on again.` : `${md.name} is switched off (press its key again to switch it on).`); // (1.54)
+        else if (md) hud.feedText(ev.on ? `${md.name} casts itself again when it is ready.` : `${md.name} waits: it no longer casts itself (press its key again to let it).`);
         break;
       }
       case 'deathMark':

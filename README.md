@@ -160,6 +160,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Mastery switches that work, the next-wave key, square portraits, an honest "not ready" (1.54)
+
+Ko Ko, 9 December 2026 (the rest of the 08:46 list's second batch).
+
+- **"can't toggle off dragon's breath mastery skill (check all toggles work, passive skills that auto attack should
+  all be able to be toggled off, mastery that have downside like blood path should also be a toggle)."** The switch
+  itself was never accepted online: its command was sent from the keys (`input.js`), was missing from the list a
+  server accepts, and the test that guards that list only read `main.js` (it reads the keys and the HUD now). Also:
+  - the switch is kept in the save and sent to the page online (it was forgotten on every map);
+  - a **passive** mastery's key is a switch too (Gale Motes, Umbra Gemina, Gravity Anchor, and a **Blood Pact**, whose
+    price and gift both go while it is off); the tooltip says "Always on. G switches it off and on";
+  - a mastery switched off is dimmed with OFF across it, so it is not mistaken for one on rest.
+  Masteries that move you are still cast by hand, and Blood Oath is a switch already. Subclass passives (the P cells)
+  do not attack by themselves; say if one you meant is missed.
+- **"echo next page key ... can take prio when option to start next wave is available."** A skill on the same key
+  always won, so the next-wave key did nothing. Between waves (and when the Ring asks whether to push on) the key now
+  starts the wave; in a fight it casts the skill. The setting says so, and names the skill that shares the key.
+- **"character portraits not placed properly in game talent page."** The window was wide and short on a tall
+  painting, set at one height for all twelve: hair and horns were cut. It is square, and each painting is set by
+  where its face is. Checked by picture, all twelve.
+- **"when disconnected due to game updates, it says server is ready right away but still doesn't work."** It said so
+  as soon as anything answered, and the old server, still closing, answered. Ready now means three things: a server
+  that started after you were let go, open, and the website's newest page on the same version as that server (the
+  site's `version.json` and the server's `/health` both carry it now). Until then the line reads "Not ready yet:"
+  with which part it waits on, and the button is grey (after four minutes it can be pressed anyway).
+
 ### The hitch on new maps found and removed; the guide says what it is doing; the Windrunner's Q is a skill (1.53)
 
 Ko Ko, 9 December 2026 (09:07 to 10:20).

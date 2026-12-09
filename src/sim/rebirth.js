@@ -237,6 +237,7 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     autoScrapAt: Number.isInteger(old.autoScrapAt) ? old.autoScrapAt : null, // (0.75.3)
     eformOff: !!old.eformOff, // (0.76)
     borrowed: old.borrowed ? { d: old.borrowed.d || null, f: old.borrowed.f || null } : undefined, // (0.70) the skills borrowed from old lives stay chosen
+    masteryAuto: old.masteryAuto, // (1.54) and switched off, if they were
     rebirth: rb,
     acctRebirths: (old.acctRebirths || 0) + 1,
     endings: Object.assign({}, old.endings), // (0.45) the endings you have seen stay seen

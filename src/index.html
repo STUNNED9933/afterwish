@@ -735,7 +735,8 @@ window.awPickArt();
     <div class="setting row">
       <label class="setting-label" for="next-wave-key">Echo Ring: next wave key</label>
       <select id="next-wave-key"><option value="x">X</option><option value="z">Z</option><option value="v">V</option><option value="n">N</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="enter">Enter only</option></select>
-      <span class="setting-desc">Starts the next wave at once (or pushes on after a boss). <kbd>Enter</kbd> always works too.</span>
+      <span class="setting-desc">Starts the next wave at once (or pushes on after a boss). <kbd>Enter</kbd> always works too. If a skill is on the same key, the key starts the wave while one is waiting to start, and casts the skill the rest of the time.</span>
+      <span class="setting-desc" id="next-wave-clash" hidden></span>
     </div>
     <div class="setting row">
       <label class="setting-label">Echo Ring: pick augments for me</label>

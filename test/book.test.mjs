@@ -1,5 +1,6 @@
 // (1.35) The subclass's passives, and masteries that cast themselves.
-import { World, masteryAutoKind } from '../src/sim/world.js';
+import { World, masteryAutoKind, masterySwitchKind } from '../src/sim/world.js';
+import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { CONFIG } from '../src/config.js';
 import { BOOK, BOOK_SLOTS, PASSIVE_SLOTS, PASSIVE_LEVELS } from '../src/sim/skillbook.js';
 import { SPECS } from '../src/sim/talents.js';
@@ -36,6 +37,19 @@ for (const spec of Object.keys(SPECS)) {
   ok(p.cd.d > 0, '...and on again');
   ok(!masteryAutoKind(BORROWED.warrior.assassin) && !masteryAutoKind(BORROWED.mage.assassin), 'a mastery that moves you (a lunge or a blink behind an enemy) is never cast for you');
   void hp;
+  { // (1.54) a passive mastery is a switch too: off, it gives nothing and takes nothing; and the switch is kept
+    const m = hero('mage', 'pyromancer', 40), q = m.player;
+    m.borrowable = () => ['berserker', 'windrunner']; m.command({ type: 'borrow', slot: 'd', spec: 'berserker' }); m.step(CONFIG.TICK);
+    ok(m.kit.d && m.kit.d.passive && m.mods.bloodPact === 1 && masterySwitchKind(m.kit.d), 'a Blood Pact is a passive mastery, and on');
+    m.command({ type: 'masteryAuto', slot: 'd' }); m.step(CONFIG.TICK);
+    ok(!m.mods.bloodPact && m.kit.d.off && q.masteryAuto.d === false, 'its key switches it off: its price and its gift both go (1.54)');
+    const sv = JSON.parse(JSON.stringify(m.toSave()));
+    const m2 = new World({ seed: 9, mode: 'explore', cls: 'mage', save: sv }); m2.borrowable = () => ['berserker', 'windrunner']; m2.recalcStats();
+    ok(m2.player.masteryAuto.d === false && !m2.mods.bloodPact, 'and it stays off in the save');
+    m.command({ type: 'masteryAuto', slot: 'd' }); m.step(CONFIG.TICK);
+    ok(m.mods.bloodPact === 1 && !m.kit.d.off, '...and on again');
+    ok(FRIEND_CMDS.has('masteryAuto'), 'the switch is accepted online (it was not: "can\'t toggle off dragon\'s breath")');
+  }
 }
 {
   // (1.35.1) the next-ability bonus is for the kit's own four: a class skill neither takes it nor uses it up

@@ -302,3 +302,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 08:50  **1.52** live: boss guard removed, greyed cells explained, game cursor on every page, the crack's and Caelum's conditions shown (Caelum: level 100 and 8.5M), loading on every map change with a full unseen draw, the view 2.5 m south.
 - 09:07  **1.52.1** live: bodies lifted as one piece on hills (no stretch); Granted beaten before a rebirth still count for the crack and Caelum.
 - 10:41  **1.53**: fixed light count (4, always), effect shaders kept and warmed (0 compiles after loading, measured); Echo Ring label; guide says train/tier/onward at the Waygate; Windrunner Q is Headwind.
+- 10:50  **1.54**: mastery switches accepted online, saved, and for passives too; next-wave key wins between waves; square portraits by face; update notice says not ready until server and site agree.

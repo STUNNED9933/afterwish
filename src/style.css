@@ -521,7 +521,10 @@ button.cell:has(> .paint):hover { background: transparent; filter: brightness(1.
 .class-art-thumb:hover, .class-art-thumb[aria-pressed="true"] { border-color: var(--gold); color: var(--bone); }
 @media (max-width: 900px) { .class-art { width: min(100%, 420px); } }
 /* the subclass choice: each path's portrait over its card */
-.spec-card .spec-art { margin: -16px -16px 4px; aspect-ratio: 5 / 4; overflow: hidden; border-radius: 6px 6px 0 0; background: #0b0e17; }
+/* (1.54) Ko Ko: "character portraits not places properly in game talent page". The window was wide and short (5:4) on
+   a tall painting, set at one height for all twelve: hair and horns were cut at the top. It is square now, and each
+   painting is set by where its face is (PORTRAIT_FOCUS, main.js). */
+.spec-card .spec-art { margin: -16px -16px 4px; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 6px 6px 0 0; background: #0b0e17; }
 .spec-card .spec-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; display: block; }
 
 .eyebrow { font-size: 14px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
@@ -3093,3 +3096,7 @@ body:has(#hint:not(.hidden)) #tempo, body:has(#prompt:not(.hidden)) #tempo { bot
    bar. (--cur-ui is unset for the plain cursor, so the browser's stays.) */
 html.game-cursor, html.game-cursor body, html.game-cursor body *:not(canvas) { cursor: var(--cur-ui) !important; }
 html.game-cursor body input[type='text'], html.game-cursor body input[type='password'], html.game-cursor body input[type='number'], html.game-cursor body input[type='search'], html.game-cursor body textarea { cursor: text !important; }
+
+/* ---- (1.54) a mastery switched off by its key: dimmed, with a bar across it, so it is never mistaken for one on rest */
+.slot.switched-off { filter: grayscale(0.9) brightness(0.6); }
+.slot.switched-off::after { content: 'OFF'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 10px/1 var(--ui-font, sans-serif); letter-spacing: 0.08em; color: #ffd9d0; background: rgba(40, 8, 8, 0.85); padding: 2px 5px; border-radius: 3px; pointer-events: none; }

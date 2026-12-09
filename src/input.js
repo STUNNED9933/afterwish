@@ -7,7 +7,7 @@ import { DEFAULT_SKILL_KEYS, keyToSlot } from './ui/skillkeys.js'; // (1.33) whi
 import { CLASS_SLOTS } from './sim/classskills.js';
 import { BOOK_SLOTS } from './sim/skillbook.js'; // (1.34) the subclass's book
 import { BORROW_SLOTS } from './sim/borrowed.js';
-import { masteryAutoKind } from './sim/world.js';
+import { masterySwitchKind } from './sim/world.js';
 
 const DEFAULT_KEYMAP = keyToSlot(DEFAULT_SKILL_KEYS);
 /** (0.70) Is there a borrowed skill to cast on D or F? (A passive has nothing to press.) */
@@ -461,13 +461,22 @@ export class Input {
     if (this.shoulderOn() && this.shoulderKey(e, key, world)) return;
 
     const sk = this.skillSlot(world, key);
+    // (1.54) Ko Ko: "echo next page key: make sure to say that the binded key can take prio when option to start next
+    // wave in available (e.g if there is a skill binded to x already when x is set as the next wave key)". A skill on
+    // the same key used to win always, so the next-wave key did nothing. While a wave is waiting to start (or the Ring
+    // is asking whether to push on), the key starts it; the rest of the time it is the skill's.
+    if (sk && this.actions.nextWaveKey && key === this.actions.nextWaveKey() && world && world.mode === 'arena' && world.wave && !world.offer && (world.wave.phase === 'intermission' || (world.ring && world.ring.hold))) {
+      e.preventDefault();
+      if (!e.repeat) world.command({ type: 'nextWave' });
+      return;
+    }
     if (key === ' ') {
       e.preventDefault();
       if (!e.repeat) world.command({ type: 'parry' });
     } else if (sk) {
       // (1.33) the key's skill, by the player's own keys (src/ui/skillkeys.js)
       // (1.35) a mastery casts itself: its key switches that off and on (one that moves you is still cast by hand)
-      if (BORROW_SLOTS.includes(sk) && masteryAutoKind(world.kit && world.kit[sk])) { e.preventDefault(); if (!e.repeat) world.command({ type: 'masteryAuto', slot: sk }); return; }
+      if (BORROW_SLOTS.includes(sk) && masterySwitchKind(world.kit && world.kit[sk])) { e.preventDefault(); if (!e.repeat) world.command({ type: 'masteryAuto', slot: sk }); return; }
       // (0.70) D and F are the borrowed skills (passives have nothing to press)
       e.preventDefault();
       if (e.repeat) return;
@@ -565,7 +574,7 @@ export class Input {
       e.preventDefault();
       if (e.repeat) return true;
       if ((slot === 'd' || slot === 'f') && !borrowedActive(world, slot)) return true;
-      if ((slot === 'd' || slot === 'f') && masteryAutoKind(world.kit && world.kit[slot])) { world.command({ type: 'masteryAuto', slot }); return true; } // (1.35) it casts itself: the key switches that
+      if ((slot === 'd' || slot === 'f') && masterySwitchKind(world.kit && world.kit[slot])) { world.command({ type: 'masteryAuto', slot }); return true; } // (1.35) it casts itself: the key switches that
       if (this.held && this.held.slot === slot) return true;
       if (this.held && this.held.preview) this.release(true); // (0.99.4) the held one goes first
       if (this.previewOn(world, slot)) {

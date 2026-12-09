@@ -21,6 +21,7 @@ import { performance } from 'node:perf_hooks';
 import { WebSocketServer, WebSocket } from 'ws';
 import { ServerWorld, SERVER_LIMITS } from '../src/net/shards.js';
 import { CONFIG } from '../src/config.js';
+import { NET_VERSION } from '../src/net/sync.js'; // (1.54) reported at /health
 import { AccountStore } from './accounts.mjs';
 import { createApi } from './api.mjs';
 import { LandRoom } from '../src/lacuna/room.js'; // (0.99.12) Lacuna's test land, at /lacuna
@@ -93,7 +94,7 @@ const httpServer = http.createServer(async (req, res) => {
   if (api && (await api(req, res, ipOf(req)))) return;
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000) }));
+    res.end(JSON.stringify({ ok: true, name: world.name, open: !!PASSCODE, accounts: accountsOn ? (world.requireAccount ? 'required' : 'optional') : 'off', players: world.size, max: world.maxPlayers, lacuna: land.size, copies: world.copies.size, stepMs: +stats.stepMs.toFixed(3), worstMs: +stats.worst.toFixed(1), upMinutes: Math.round((Date.now() - stats.started) / 60000), v: NET_VERSION, startedAt: stats.started })); // (1.54) v, startedAt: so a waiting page can tell a restarted server on the new version from the old one still closing
     return;
   }
   res.writeHead(404);

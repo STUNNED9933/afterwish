@@ -522,7 +522,8 @@ export function borrowedTooltip(world, slot) {
   }
   // (1.35) a mastery is not for pressing: say how this one works
   if (masteryAutoKind(a)) html += `<div class="tt-desc">${world.player.masteryAuto && world.player.masteryAuto[slot] === false ? `Waiting: ${key} lets it cast itself again.` : `Casts itself at the nearest enemy in reach whenever it is ready. ${key} switches that off and on.`}</div>`;
-  else if (!a.passive && a.type !== 'bloodoath') html += `<div class="tt-desc">It moves you, so it is yours to cast: ${key}, at your cursor.</div>`;
+  else if (a.passive) html += `<div class="tt-desc">${a.off ? `<b class="tt-lock">Switched off.</b> ${key} switches it on again.` : `Always on. ${key} switches it off and on.`}</div>`; // (1.54)
+  else if (a.type !== 'bloodoath') html += `<div class="tt-desc">It moves you, so it is yours to cast: ${key}, at your cursor.</div>`;
   return html;
 }
 
@@ -833,6 +834,7 @@ export class Hud {
       slot.el.classList.toggle('empowered', !!(def && def.type === 'bloodoath' && (p.oathOn || p.oathT > 0)));
       this.setCooldown(slot, def && !def.passive ? p.cd[s] || 0 : 0, def && !def.passive ? world.abilityCooldown(s) : 0);
       slot.el.classList.toggle('auto', !!def && masteryAutoKind(def) && !(p.masteryAuto && p.masteryAuto[s] === false)); // (1.35) it casts itself
+      slot.el.classList.toggle('switched-off', !!def && (def.passive || masteryAutoKind(def)) && !!(p.masteryAuto && p.masteryAuto[s] === false)); // (1.54) switched off by its key: plainly so
     }
     for (const s of CLASS_SLOTS) {
       // (1.32) the class skills: on the bar from level 1, locked, so the next skill is always in sight

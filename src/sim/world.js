@@ -78,6 +78,13 @@ import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 const TAU = Math.PI * 2;
 /** (1.35) May this mastery cast itself? Not one that moves you, nor the Blood Oath (a switch of its own). */
 export const masteryAutoKind = (def) => !!def && !def.passive && def.type !== 'bloodoath' && def.type !== 'strike' && def.type !== 'blink' && !def.gap;
+/**
+ * (1.54) Ko Ko: "can't toggle off dragon's breath mastery skill (check all toggles work, passive skills that auto attack
+ * should all be able to be toggled off, mastery that have downside like blood path should also be a toggle)". A
+ * mastery's key is a switch for every kind but the ones cast by hand: one that casts itself stops, and a passive one
+ * (Gale Motes, Umbra Gemina, a Blood Pact with its price) stops applying, until the key is pressed again.
+ */
+export const masterySwitchKind = (def) => !!def && (!!def.passive || masteryAutoKind(def));
 const MAPS_START = 'town'; // exploration always begins, and you always wake up, in town
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 /** (1.9.1) the heroes standing (and alive) within rad of an event */
@@ -746,6 +753,7 @@ export class World {
       champOff: save?.champOff === true, // (1.10) the Nightmare Champion's look turned off
       keep: null, // (0.80) the account's Wishkeep, set like gold from outside (main.js, the server): never in this hero's save
       autoScrapAt: Number.isInteger(save?.autoScrapAt) && save.autoScrapAt >= 0 && save.autoScrapAt < IMMORTAL ? save.autoScrapAt : null, // (0.75.3)
+      masteryAuto: { d: !(save?.masteryAuto && save.masteryAuto.d === false), f: !(save?.masteryAuto && save.masteryAuto.f === false) }, // (1.54) a mastery switched off stays off (it was forgotten with every map)
       autoScrapKeep: keepList(save?.autoScrapKeep), // (1.3.2) the rarities ticked under Never scrap: auto-scrap never takes them
       lacunaEcho: save?.lacunaEcho && typeof save.lacunaEcho === 'object' ? { level: Number(save.lacunaEcho.level) || 0, memory: Number(save.lacunaEcho.memory) || 0 } : null, // (1.5) what he has become on the other side
       autoScrapCustom: !!save?.autoScrapCustom, // (1.3.2) "everything not ticked under Never scrap" (shown as Custom)
@@ -947,6 +955,8 @@ export class World {
       const def = want && may.includes(want) ? borrowedKit(this.cls, want, slot) : null;
       if (!def) continue;
       this.kit[slot] = def;
+      const offNow = this.player.masteryAuto && this.player.masteryAuto[slot] === false; // (1.54) switched off by its key
+      if (def.passive && offNow) { this.kit[slot] = Object.assign({}, def, { off: true }); continue; }
       if (def.apply) def.apply(m);
       // (1.3.2) the Long Kunai: your W thrown as a kunai, for its damage and the Long Kunai's together, piercing;
       // (1.4.1) a Shadowdancer's only (it sits in the slot as a passive); anyone else throws it from D or F
@@ -1169,6 +1179,7 @@ export class World {
       eternalVet: p.eternalVet,
       eternalAuto: p.eternalAuto,
       autoScrapAt: p.autoScrapAt,
+      masteryAuto: p.masteryAuto,
       autoScrapKeep: p.autoScrapKeep,
       lacunaEcho: p.lacunaEcho || null, // (1.5)
       autoScrapCustom: p.autoScrapCustom,
@@ -1373,7 +1384,7 @@ export class World {
       else if (c.type === 'rankUp') this.rankUp(c.slot, c.n); // (0.91.1) n at once, for a held key
       else if (c.type === 'augment') this.takeAugment(c.id);
       else if (c.type === 'borrow') this.setBorrowed(c.slot, c.spec ?? null); // (0.70)
-      else if (c.type === 'masteryAuto' && BORROW_SLOTS.includes(c.slot)) { const pm = this.player; pm.masteryAuto = pm.masteryAuto || {}; pm.masteryAuto[c.slot] = pm.masteryAuto[c.slot] === false; this.emit('masteryAuto', { slot: c.slot, on: pm.masteryAuto[c.slot] !== false }); } // (1.35) a mastery casts itself, or not
+      else if (c.type === 'masteryAuto' && BORROW_SLOTS.includes(c.slot)) { const pm = this.player; pm.masteryAuto = Object.assign({}, pm.masteryAuto); pm.masteryAuto[c.slot] = pm.masteryAuto[c.slot] === false; const kd = this.kit[c.slot] || borrowedKit(this.cls, pm.borrowed && pm.borrowed[c.slot], c.slot); if (kd && kd.passive) this.recalcStats(); this.emit('masteryAuto', { slot: c.slot, on: pm.masteryAuto[c.slot] !== false, passive: !!(kd && kd.passive), name: kd ? kd.name : '' }); } // (1.35) a mastery casts itself, or not; (1.54) a passive one applies, or not
       else if (c.type === 'reroll') this.rerollOffer();
       else if (c.type === 'nextWave') {
         if (this.wave.phase === 'intermission' && !this.offer) this.wave.timer = Math.min(this.wave.timer, 0.05);

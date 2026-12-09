@@ -105,7 +105,11 @@ function writeHtml() {
   mkdirSync('dist', { recursive: true });
   writeFileSync('dist/index.html', html);
   // (0.57.8) What the newest page is, for a page to check past every cache (main.js checkNewest).
-  writeFileSync('dist/version.json', JSON.stringify({ version, tag }) + '\n');
+  // (1.54) and which version of the game's own language its page speaks (src/net/sync.js NET_VERSION), so a page waiting
+  // for an update can tell when the website and the server world agree
+  const simV = (readFileSync('src/sim/version.js', 'utf8').match(/SIM_VERSION = '([0-9a-f]+)'/) || [])[1] || '';
+  const netN = (readFileSync('src/net/sync.js', 'utf8').match(/NET_VERSION = `(\d+):/) || [])[1] || '';
+  writeFileSync('dist/version.json', JSON.stringify({ version, tag, net: `${netN}:${simV}` }) + '\n');
   // (0.99.11) Lacuna's test land: a page of its own (lacuna.html), apart from the game
   writeFileSync('dist/lacuna.html', readFileSync('src/lacuna/index.html', 'utf8').replace('__VERSION__', version).replace('<script src="lacuna.js"></script>', `<script src="lacuna.js?v=${tag}"></script>`));
 }

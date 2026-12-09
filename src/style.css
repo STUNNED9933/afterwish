@@ -3212,3 +3212,29 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 #roost { position: fixed; inset: 0; z-index: 60; background: radial-gradient(120% 90% at 80% 0%, #2a2440 0%, #12101f 55%, #080a13 100%); color: #e9e4d6; overflow: auto; }
 #roost.hidden { display: none; }
 .roost-eq .roost-look b { font: 600 14px/1.2 var(--ui-font, system-ui); }
+
+/* (1.65) the wyrm hunt: the Roost's tracking line, the tracker's row, and the catch prompt */
+.roost-hunt { display: grid; grid-template-columns: minmax(180px, 0.6fr) 1.4fr; gap: 12px; margin-top: 10px; }
+.roost-plums, .roost-track { padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09); }
+.roost-plums b { font-size: 26px; color: #ffb45a; margin-right: 6px; }
+.roost-plums small, .roost-track small { display: block; margin-top: 4px; opacity: 0.72; font-size: 12px; line-height: 1.4; }
+.roost-track { border-left: 3px solid var(--c, #ffd98a); }
+.roost-track b { color: color-mix(in srgb, var(--c, #ffd98a) 60%, #fff); margin-right: 10px; }
+.roost-track > i { display: block; height: 6px; margin-top: 7px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.roost-track > i > u { display: block; height: 100%; background: var(--c, #ffd98a); }
+@media (max-width: 760px) { .roost-hunt { grid-template-columns: 1fr; } }
+#quest-track .qt.job.hunt > i { height: 3px; transition: width 0.3s; }
+#wyrm-prompt { position: fixed; left: 50%; bottom: 40%; transform: translate(-50%, 12px); display: flex; align-items: center; gap: 14px; padding: 12px 20px 14px; border-radius: 12px; background: rgba(12, 10, 8, 0.86); border: 2px solid var(--c, #ffd98a); box-shadow: 0 0 32px color-mix(in srgb, var(--c, #ffd98a) 45%, transparent); color: #fff; opacity: 0; pointer-events: none; z-index: 40; transition: opacity 0.2s, transform 0.2s; overflow: hidden; }
+#wyrm-prompt.on { opacity: 1; transform: translate(-50%, 0); }
+#wyrm-prompt kbd { font-size: 30px; min-width: 46px; text-align: center; padding: 6px 12px; border-radius: 8px; background: var(--c, #ffd98a); color: #1a1208; font-weight: 800; animation: wyrm-key 0.7s ease-in-out infinite alternate; }
+#wyrm-prompt b { display: block; font-size: 20px; }
+#wyrm-prompt small { opacity: 0.8; font-size: 13px; }
+#wyrm-prompt > i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--c, #ffd98a); transform-origin: left; }
+#wyrm-prompt.on > i { animation: wyrm-left var(--secs, 14s) linear forwards; }
+@keyframes wyrm-key { from { transform: scale(1); } to { transform: scale(1.14); } }
+@keyframes wyrm-left { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { #wyrm-prompt kbd { animation: none; } }
+
+/* (1.65) Settings: which finds get the gold banner */
+.rare-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 16px; margin-top: 8px; }
+.rare-kinds label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }

@@ -65,6 +65,7 @@ import { MAPS, waygateName } from '../sim/maps.js';
 import { TIERS, CAELUM, emberScale, emberOf, tierLabel } from '../sim/endgame.js';
 import { ringWhole, ringText } from '../sim/ring.js';
 import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
+import { WYRM_RARITY, WYRM } from '../sim/wyrms.js'; // (1.65) the hunt, in the tracker
 import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
 
 const escT = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -1072,7 +1073,7 @@ export class Hud {
     }
 
     // Boss bar
-    const boss = world.enemies.find((e) => e.def.boss && !e.dead) || world.enemies.find((e) => e.def.dummy && !e.dead && e.meter); // (1.15) the training dummy, while you hit it
+    const boss = world.enemies.find((e) => e.def.boss && !e.dead) || world.enemies.find((e) => e.wyrmId && !e.dead) || world.enemies.find((e) => e.def.dummy && !e.dead && e.meter); // (1.15) the training dummy, while you hit it; (1.65) a wild wyrm is a boss's size and has a boss's bar
     $('boss-box').classList.toggle('hidden', !boss);
     $('boss-box').classList.toggle('nightmare', !!(boss && boss.nightmare)); // (1.9)
     if (boss) {
@@ -1120,8 +1121,9 @@ export class Hud {
         let html = '';
         for (let i = 0; i < (boss.def.dummy ? 0 : Math.min(12, boss.def.poise || 0)); i++) html += `<i class="${i < boss.posture || boss.state === 'stunned' ? 'on' : ''}"></i>`; // (1.16.2) none on the dummy, and never more than fit
         $('boss-posture').innerHTML = html;
-        const bname = boss.remnant ? remnantName(boss.def) : boss.def.name; // a Remnant (0.29)
-        $('boss-name').textContent = boss.state === 'stunned' ? `${bname} — guard broken` : bname;
+        const wy = boss.wyrmId && WYRM_BY_ID[boss.wyrmId];
+        const bname = wy ? `Wild ${wy.name} · ${WYRM_RARITY[wy.rarity]} wyrm` : boss.remnant ? remnantName(boss.def) : boss.def.name; // a Remnant (0.29)
+        $('boss-name').textContent = boss.state === 'stunned' ? (wy ? `${bname} · spent: catch it now` : `${bname} — guard broken`) : bname;
       }
     }
 
@@ -1852,8 +1854,17 @@ export class Hud {
         const where = hp.level < 100 ? `Wishborne begins at level 100 (you are ${hp.level})` : `Wishborne ${wish.toLocaleString()} of ${WISH_CAP.base.toLocaleString()}`;
         jobRow = `<div class="qt job" data-job-peek role="button" tabindex="0" style="--job:${col}"><b>Job Advancement: ${escT(J.name)}</b><span>${where} · click to see what changes</span><i style="width:${Math.min(100, (wish / WISH_CAP.base) * 100).toFixed(1)}%"></i></div>`;
       } }
-    const html = (groups.length ? tabs + body : '') + jobRow;
-    this.trackOn = groups.length > 0 || !!jobRow;
+    // (1.65) Ko Ko: "Add ways to track dragons". A Sharpshooter's tracker ends with the wyrm she is tracking: how much
+    // sign she has of it, and whether this map is one of its own (five times the rate). A click opens the Roost.
+    let huntRow = '';
+    { const hp = world && world.player, H = hp && hp.spec === 'sharpshooter' && world.mode === 'explore' && !world.trial && world.wyrmHunt ? world.wyrmHunt(hp) : null;
+      if (H) {
+        const pct = Math.floor(H.sign * 100), here = H.rate > 1, names = H.home.map((m) => (MAPS[m] ? MAPS[m].name : m)).join(' or ');
+        const note = world.map && world.map.safe ? `${WYRM.home}× in ${names}` : here ? `${WYRM.home}× here: its own map` : `base rate here · ${WYRM.home}× in ${names}`;
+        huntRow = `<div class="qt job hunt" data-roost role="button" tabindex="0" style="--job:${WYRM_COLOR[H.W.rarity]}"><b>Wyrm hunt: ${escT(H.W.name)}</b><span>Sign ${pct}% · ${escT(note)}</span><i style="width:${pct}%"></i></div>`;
+      } }
+    const html = (groups.length ? tabs + body : '') + jobRow + huntRow;
+    this.trackOn = groups.length > 0 || !!jobRow || !!huntRow;
     const fitKey = `${top}|${window.innerHeight}`;
     if (html === this.trackHtml) {
       // (0.80.1) only when something changed: it runs every frame while there is anything to show
@@ -1868,6 +1879,7 @@ export class Hud {
       el.dataset.wired = '1';
       el.addEventListener('click', (e) => {
         if (e.target.closest('[data-job-peek]')) { document.dispatchEvent(new CustomEvent('job-peek')); return; } // (1.51)
+        if (e.target.closest('[data-roost]')) { document.dispatchEvent(new CustomEvent('roost-open')); return; } // (1.65)
         const unauto = e.target.closest('[data-unauto]');
         if (unauto) {
           // (1.29) unpinning what was pinned for you: not that one again while this wait lasts; the next one instead
@@ -2128,7 +2140,12 @@ export class Hud {
    * (1.48) A rare thing happened: the banner in a gold frame, and it stays 7 seconds. Ko Ko: "wish struck notifications
    * and other rare events should linger longer for players to appreciate, with special borders".
    */
-  rare(title, sub = '') { this.banner(title, sub, true); }
+  rare(title, sub = '', kind = null) {
+    // (1.65) Ko Ko: "Players should be able to control when the rare event notification pops up": a kind unticked in
+    // Settings is still told, as a line in the feed, and keeps the middle of the screen clear.
+    if (kind && this.rareOff && this.rareOff[kind]) return this.feedText(sub ? `${title}: ${sub}` : title);
+    this.banner(title, sub, true);
+  }
   /** (1.51) Tempo: how many different skills in a row (each +3%), shown small over the skill bar until it falls away. */
   tempo(n, max, secs) {
     let el = document.getElementById('tempo');

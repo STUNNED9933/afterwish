@@ -4722,6 +4722,7 @@ export class World {
     if (p.lustT > 0) { p.lustT -= dt; if (p.lustT <= 0) { p.lustT = 0; p.lustN = 0; this.recalcStats(); } } // (1.57) Bloodlust runs out
     if (this.mods.pRule) this.passiveTick(p); // (1.58)
     if (this.mods.pr) this.prTick(p); // (1.62)
+    if (p.spec === 'sharpshooter' || this.wyrmDue) this.wyrmTick(p); // (1.65) the wyrm on its way; sign-bearers
     if (p.hurricaneT > 0) {
       p.hurricaneT -= dt;
       if (p.hurricaneT <= 0) {

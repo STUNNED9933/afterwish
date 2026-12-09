@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
 import { loadKit } from './naturekit.js'; // (1.64)
-import { WYRM_BY_ID } from '../sim/wyrms.js'; // (1.61)
+import { WYRM_BY_ID, WYRM } from '../sim/wyrms.js'; // (1.61)
 import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
@@ -2160,6 +2160,79 @@ export class Renderer {
     return this._eyeTex;
   }
   /** (0.95) A soft round glow (for the Seraph's shots and its light). */
+  /** (1.65) The mark over a sign-bearer: a wyrm's eye, amber with a slit pupil, in a dark diamond. */
+  signTex() {
+    if (this._signTex) return this._signTex;
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.translate(64, 64);
+    g.beginPath(); g.moveTo(0, -58); g.lineTo(46, 0); g.lineTo(0, 58); g.lineTo(-46, 0); g.closePath();
+    g.fillStyle = 'rgba(24,12,4,0.88)'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#ffb04a'; g.stroke();
+    const eye = g.createRadialGradient(0, 0, 2, 0, 0, 30); eye.addColorStop(0, '#fff2b8'); eye.addColorStop(0.55, '#ff9a2a'); eye.addColorStop(1, '#b8440c');
+    g.beginPath(); g.ellipse(0, 0, 30, 19, 0, 0, Math.PI * 2); g.fillStyle = eye; g.fill();
+    g.beginPath(); g.ellipse(0, 0, 5, 17, 0, 0, Math.PI * 2); g.fillStyle = '#140804'; g.fill();
+    this._signTex = new THREE.CanvasTexture(c); this._signTex.colorSpace = THREE.SRGBColorSpace;
+    return this._signTex;
+  }
+  /**
+   * (1.65) A wild wyrm on its way. Ko Ko: "a big announcement in the map that a dragon is spawning soon before actually
+   * spawning". A ring closes on the spot it will land on, its shadow circles lower and lower, embers fall.
+   */
+  wyrmOmen(ev) {
+    this.wyrmOmenEnd();
+    const color = ev.color || 0xffb04a, g = new THREE.Group();
+    const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+    const spot = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false }));
+    const shade = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
+    g.add(spot, ring, shade); g.position.set(ev.x, heightAt(ev.x, ev.z) + 0.1, ev.z);
+    this.scene.add(g);
+    this.omen = { g, ring, spot, shade, t: 0, secs: ev.secs || 6, x: ev.x, z: ev.z, color, ember: 0 };
+  }
+  wyrmOmenEnd() {
+    const O = this.omen; if (!O) return;
+    this.scene.remove(O.g); O.spot.geometry.dispose(); O.shade.geometry.dispose(); for (const m of [O.ring, O.spot, O.shade]) m.material.dispose();
+    this.omen = null;
+  }
+  wyrmOmenStep(dt) {
+    const O = this.omen; if (!O) return;
+    O.t += dt; const k = Math.min(1, O.t / O.secs), land = 4.4;
+    if (O.t > O.secs + 0.6) return this.wyrmOmenEnd();
+    O.ring.scale.setScalar(land + (1 - k) * 9); O.ring.material.opacity = 0.35 + 0.6 * k;
+    O.spot.scale.setScalar(land); O.spot.material.opacity = 0.08 + 0.22 * k * (0.7 + 0.3 * Math.sin(O.t * (6 + 10 * k)));
+    const a = O.t * (1.6 + 3.2 * k), rr = 7.5 * (1 - k) + 0.6, sz = 1.2 + 2.6 * k;
+    O.shade.position.set(Math.cos(a) * rr, 0.02, Math.sin(a) * rr); O.shade.rotation.y = -a; O.shade.scale.set(sz * 1.9, 1, sz * 0.8); O.shade.material.opacity = 0.2 + 0.35 * k;
+    if ((O.ember -= dt) <= 0) { O.ember = 0.09 - 0.05 * k; const b = Math.random() * Math.PI * 2, d = Math.random() * land; this.vfx.emit({ x: O.x + Math.cos(b) * d, y: heightAt(O.x, O.z) + 7 + Math.random() * 3, z: O.z + Math.sin(b) * d, n: 1, always: true, frame: 8, color: 0xffffff, color2: O.color, size: 0.22, life: 1.1, up: -6.5, speed: 0.3 }); }
+  }
+  /** (1.65) It lands: the ground rings out. */
+  wyrmLand(ev) {
+    this.wyrmOmenEnd();
+    const y = heightAt(ev.x, ev.z), color = ev.color || 0xffb04a;
+    try {
+      this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: 8, color, dur: 0.6, thick: 0.22 });
+      this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: 5, color: 0xfff1c4, dur: 0.4, thick: 0.1 });
+      this.burst(ev.x, y + 0.6, ev.z, { count: 40, color, speed: 11, up: 5, life: 0.8, size: 0.8 });
+      this.burst(ev.x, y + 0.4, ev.z, { count: 26, color: 0x8a7a5a, speed: 7, up: 2, life: 0.9, size: 0.9 });
+    } catch { /* an effect is never worth a frame */ }
+  }
+  /** (1.65) Caught: its wild body begins its last flight (wyrmCheer ends it). `ev.eid` is the wild wyrm's enemy id. */
+  wyrmCaughtFx(ev) {
+    const D = this.guardDragons && this.guardDragons.get('wild' + ev.eid), C = { t: 0, dur: 1.25, x: ev.x, z: ev.z, color: ev.color || 0xffd98a };
+    if (D) D.caught = C; else this.wyrmCheer(C);
+    try { this.vfx.ring({ x: ev.x, z: ev.z, r0: 6, r1: 0.5, color: C.color, dur: 1.1, thick: 0.18 }); } catch { /* never worth a frame */ }
+  }
+  /** (1.65) The cheer when a wyrm is caught: light going up, and three bursts in its rarity's colour, gold and white. */
+  wyrmCheer(C) {
+    const y = heightAt(C.x, C.z);
+    try {
+      this.vfx.ring({ x: C.x, z: C.z, r0: 0.4, r1: 7, color: C.color, dur: 0.7, thick: 0.2 });
+      this.vfx.ring({ x: C.x, z: C.z, r0: 0.3, r1: 4.2, color: 0xffffff, dur: 0.45, thick: 0.1 });
+      this.burst(C.x, y + 4.5, C.z, { count: 48, color: C.color, speed: 9, up: 6, life: 1.3, size: 0.8 });
+      this.burst(C.x, y + 4.0, C.z, { count: 34, color: 0xffd98a, speed: 6.5, up: 8, life: 1.5, size: 0.65 });
+      this.burst(C.x, y + 5.0, C.z, { count: 26, color: 0xffffff, speed: 12, up: 4, life: 1.0, size: 0.5 });
+      for (let i = 0; i < 26; i++) this.vfx.emit({ x: C.x + (Math.random() - 0.5) * 1.2, y: y + 0.3 + i * 0.28, z: C.z + (Math.random() - 0.5) * 1.2, n: 2, always: true, frame: 8, color: 0xffffff, color2: C.color, size: 0.34, life: 1.2, up: 3.2, speed: 0.6 });
+    } catch { /* an effect is never worth a frame */ }
+  }
+
   glowTex() {
     if (this._glowTex) return this._glowTex;
     const c = document.createElement('canvas');
@@ -2722,7 +2795,13 @@ export class Renderer {
       });
     }
     if (!D.on) { D.on = true; D.g.visible = true; if (!D.lunge) D.trail.length = 0; }
-    if (opt) { D.look = opt.look; D.wild = opt.wild; } // (1.62) a wild wyrm: the look it has, and whether it is spent (2)
+    if (opt) { D.look = opt.look; D.wild = opt.wild; D.catchK = opt.k || 0; } // (1.62) a wild wyrm: the look it has, and whether it is spent (2); (1.65) or caught (3: its last flight, k from 0 to 1)
+    { // (1.65) Ko Ko: "Wild dragons should be much bigger (boss size)". Everything in its group is placed in the world's
+      // own coordinates, so the whole group is scaled about the spot it circles: body, wings, ring and height together.
+      const S = D.wild === 3 ? WYRM.size * (1 - D.catchK) * (1 - D.catchK) + 0.05 : D.wild ? WYRM.size : 1;
+      if (D.sizeNow !== S) { D.sizeNow = S; D.g.scale.setScalar(S); }
+      if (S !== 1) { const y0 = heightAt(x, z); D.g.position.set(x * (1 - S), y0 * (1 - S), z * (1 - S)); } else if (D.g.position.x || D.g.position.y || D.g.position.z) D.g.position.set(0, 0, 0);
+    }
     D.t += dt;
     const base = heightAt(x, z);
     let hx, hy, hz;
@@ -2743,8 +2822,8 @@ export class Renderer {
       // (1.62) a winged one flies a wider ring, above her head: its wings are not to pass through her
       // a wild one wheels fast and low over its own ground; spent, it sinks and barely turns
       const wide = !!(D.wyrm && D.wyrm.wings), wild = D.wild || 0;
-      const a = D.t * (wild === 2 ? 0.45 : wild ? 2.1 : wide ? 1.25 : 1.7), r = (wild === 2 ? 0.8 : wild ? 1.15 : wide ? 2.0 : 1.25) + 0.18 * Math.sin(D.t * 1.3);
-      hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + (wild === 2 ? 0.6 : wild ? 1.5 : wide ? 2.5 : 1.45) + (wild === 2 ? 0.08 : 0.3) * Math.sin(D.t * 2.6);
+      const a = D.t * (wild === 3 ? 6.5 : wild === 2 ? 0.45 : wild ? 1.5 : wide ? 1.25 : 1.7), r = (wild === 3 ? 1.3 : wild === 2 ? 0.8 : wild ? 1.15 : wide ? 2.0 : 1.25) + 0.18 * Math.sin(D.t * 1.3);
+      hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + (wild === 3 ? 1.2 + 26 * D.catchK * D.catchK : wild === 2 ? 0.6 : wild ? 1.5 : wide ? 2.5 : 1.45) + (wild === 2 ? 0.08 : 0.3) * Math.sin(D.t * 2.6);
       // (1.62) hers, winged: its ring lies behind her (away from the camera, which looks from the south and above), so
       // it turns over her shoulders and never across her: from in front, a body that wide hid her once a lap (seen)
       if (wide && !wild) hz = z - 1.25 + Math.sin(a) * 1.1;
@@ -5084,6 +5163,18 @@ export class Renderer {
       else this.setEmissive(mats, 0, 0, 0);
 
       if (v.blazeRing && (v.blazeOn -= dt) <= 0) v.blazeRing.visible = false; // (1.23) the burn's ring, gone with the burn
+      if (e.wyrmSign) { // (1.65) a sign-bearer: an amber wyrm's eye over it and a ring under it (worth ten kills of sign, and an Ember Plum)
+        if (!v.signMark) {
+          v.signMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.signTex(), transparent: true, depthWrite: false, depthTest: false }));
+          v.signMark.renderOrder = 6; group.add(v.signMark);
+          v.signRing = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
+          v.signRing.position.y = 0.09; group.add(v.signRing);
+        }
+        const bob = Math.sin(this.time * 3 + e.id) * 0.12, inv = 1 / (group.scale.x || 1);
+        v.signMark.visible = v.signRing.visible = true;
+        v.signMark.position.y = ((e.def.height || 2) + 1.0 + bob) * inv; v.signMark.scale.setScalar(1.15 * inv);
+        v.signRing.scale.setScalar((e.radius + 0.55 + 0.08 * Math.sin(this.time * 5)) * inv);
+      } else if (v.signMark && v.signMark.visible) v.signMark.visible = v.signRing.visible = false;
       // Second Death (on Last Rites): a broken purple ring that closes in until it goes off.
       if (e.markT > 0) {
         if (!v.markRing) {
@@ -5096,9 +5187,17 @@ export class Renderer {
         v.markRing.scale.setScalar((e.radius + 0.6) * (0.55 + 0.5 * Math.min(1, e.markT / 3)));
       } else if (v.markRing) v.markRing.visible = false;
     }
+    this.wyrmOmenStep(dt); // (1.65)
     if (this.guardDragons && (this.wildSeen || this.guardDragons.size > 1)) { // (1.62) a wild wyrm caught, fled or left behind: its body goes
       for (const [key, D] of this.guardDragons) {
         if (!key.startsWith('wild') || (this.wildSeen && this.wildSeen.has(key))) continue;
+        if (D.caught && (D.caught.t += dt) < D.caught.dur) { // (1.65) caught: it spins up into the light, smaller and smaller
+          const C = D.caught, k = C.t / C.dur;
+          this.guardDragon(key, C.x, C.z, true, dt, { look: D.look, wild: 3, k });
+          if ((C.spark = (C.spark || 0) - dt) <= 0) { C.spark = 0.03; const a = C.t * 9, rr = 3.2 * (1 - k) + 0.4; this.vfx.emit({ x: C.x + Math.cos(a) * rr, y: heightAt(C.x, C.z) + 0.6 + 4.5 * k, z: C.z + Math.sin(a) * rr, n: 2, always: true, frame: 8, color: 0xffffff, color2: C.color, size: 0.3, life: 0.8, up: 2.2, speed: 0.4 }); }
+          continue;
+        }
+        if (D.caught) this.wyrmCheer(D.caught);
         this.scene.remove(D.g);
         for (const W of [D.baseWyrm, ...Object.values(D.looks || {})]) if (W) { W.geo.dispose(); if (W.ownMat) W.ownMat.dispose(); }
         this.guardDragons.delete(key);

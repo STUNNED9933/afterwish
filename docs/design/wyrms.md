@@ -99,3 +99,23 @@ run 48229728470, in the game from 1.62 (about 385 credits are left).
 - (1.63.1) The look worn is sent to the other players, and a wild wyrm's bar carries its name.
 - Not yet: a wyrm of its
   own for each of the other eight (they tint the base body); a hand-made skeleton if the two-joint beat reads stiff.
+
+## The hunt, rebuilt (1.65)
+
+Ko Ko (9 December 2026, 23:29): "Immortal dragons need better spawn area. making dragons have a smaller chance to
+spawn everywhere else, with the highest in their dedicated map. Farming for dragon is boring right now. The grind for
+them must be fun, with the dragon reward as a side bonus." Also: wild dragons boss size with strong attacks; a tip to
+press the key when one can be caught, with an animation and celebration; feed with a rarer resource; ways to track
+them (the guide leads to the best map, enemies are marked); rates phrased as a default everywhere with enhanced rates
+on certain maps; a big announcement before one spawns; the look worn changes with the dragon.
+
+What replaced the rules above (the numbers live in `WYRM` and `WYRM_ODDS` in `src/sim/wyrms.js`):
+
+- Meeting one: any map, base rate by rarity; five times on its own maps. A tracked wyrm also comes by sign (kills,
+  and sign-bearers worth ten), for certain when the meter is full. A warning of six seconds, then it lands.
+- The fight: boss size (2.6 times hers), five telegraphed attacks, health and blows measured against the map's own
+  enemies as they stand. Still cannot be killed; spent at a tenth for 14 seconds.
+- The catch: a prompt with the key; a last flight into the light, a burst, a fanfare. A chest and Ember Plums
+  always; one already hers can come back and is calmed for the same pay.
+- Raising: Ember Plums (from sign-bearers and from every wild wyrm), not scrap and Wishdust.
+- Planned with fishing: fish will be a second thing a wyrm eats.

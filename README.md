@@ -160,6 +160,52 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The wyrm hunt, made a hunt (1.65)
+
+Ko Ko (9 December 2026, 23:29): "Farming for dragon is boring right now. The grind for them must be fun, with the
+dragon reward as a side bonus." Every line below answers a line of that message.
+
+- **A base rate everywhere, five times it at home.** Any wyrm of your World Tier can now be drawn out on any map:
+  Common 1 in 300 kills, Rare 1 in 600, Epic 1 in 1,000, Mythic 1 in 1,500, Immortal 1 in 2,500. On a wyrm's own
+  maps the chance is five times that (Common 1 in 60 ... Immortal 1 in 500). The Roost's cards say it that way: the
+  base rate first, then the better deal.
+- **Sign, so it is never only luck.** She tracks one wyrm (her choice in the Roost, else the first she has not
+  caught). Every kill is sign of it, five times as much on its own maps; a full meter brings it for certain
+  (Common 300 kills' worth, Rare 700, Epic 1,500, Mythic 3,000, Immortal 6,000). The meter is in the quest tracker
+  ("Wyrm hunt: Nightplume · Sign 42% · 5× here") and in the Roost. If it flies off uncaught the sign is kept (P5, P9).
+- **Sign-bearers: enemies to hunt.** Up to three enemies on the map carry an amber wyrm's eye. Each is worth ten
+  kills of sign and drops an Ember Plum. The guiding line leads to the nearest one; away from the tracked wyrm's
+  maps it leads to the nearest of them instead; with a wyrm on the map it leads to the wyrm.
+- **A warning before it lands.** Six seconds before a wild wyrm arrives the whole map is told: a gold banner, a ring
+  closing on the spot, its shadow circling lower, embers falling. Then it lands with a slam.
+- **Boss size, with a boss's attacks.** A wild wyrm is 2.6 times the size of hers, has a boss's bar, and fights with
+  five attacks that each show their wind-up (P8): a snap, a tail lash, a dive from the air, a line of breath, and
+  below half health a rain of embers. Its health and its blows are measured against the ordinary enemies of the map
+  as they stand there (25 of them, more for a rarer wyrm), so it is a real fight on every World Tier.
+- **The catch.** When it is spent a prompt names the key ("D · Catch the Nightplume") with its time running out.
+  Caught, it spins up into the light and bursts in its rarity's colour, gold and white, with a fanfare.
+- **It always pays.** Every wild wyrm leaves a chest (Radiant for a first Immortal) and Ember Plums. One you already
+  fly can come back now and then (1 in 1,200 kills): calmed, it pays the same. So the fights go on after the last
+  catch.
+- **Feeding is feeding.** "80 scrap, 8 dust sounds like you are trying to scrap the dragon": a wyrm eats **Ember
+  Plums** now (1 a level at first, 6 near the end, 104 for all thirty). Scrap and Wishdust are no longer asked for;
+  levels already bought are kept.
+- **Flying one wears its look.** Equipping a wyrm now puts its look on; "Wear its look" still picks another after.
+- **The Crimson Fiend's Q throws no crescent** ("Just weird to have it on his q"). What the crescent dealt to
+  whatever stood in the cleave is in the cleave itself, so a boss takes what it took; only the 2.5 m tail beyond
+  the cleave is gone. Inferno still throws them.
+- **The wrong face in a dialog, fixed.** The picture kept the last speaker's face until the new file arrived; it is
+  hidden now until its own picture has loaded.
+- **Big pop-ups are yours to choose.** Settings has "Big pop-ups": seven kinds of find (Radiant chests with only
+  fragments, Immortal gear, Wishstruck gear, Eternity Essence, wild wyrms, wyrms you already fly, stickers and
+  glows). An unticked kind is still told, as a line in the feed. Once-only moments always get the banner.
+
+My calls, and why: the numbers above (P2: small, and each step felt); a sign meter over pure chance (P5 one clear
+next goal, P9 respect time); the wyrm measured against the map's own enemies rather than a table of its own (P12: no
+new scaling to keep up); it is not a map boss in the code, so it can still be stunned and has no hoard. Checked by
+`test/wyrms.test.mjs` (42 checks): the rates, the meter, the warning before the landing, the chest and plums, the
+calmed one, sign-bearers, tracking, feeding in plums, the look following the wyrm, the size of the fight (P11).
+
 ### Mushrooms underfoot; three more packs tried and left out (1.64.1)
 
 Going on with "replace all drawn objects" (Ko Ko, 9 December 2026).

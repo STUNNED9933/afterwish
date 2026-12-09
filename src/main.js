@@ -48,7 +48,7 @@ import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
-import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS } from './sim/wyrms.js'; // (1.61) the Roost
+import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS, wyrmPlums } from './sim/wyrms.js'; // (1.61) the Roost
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
@@ -3167,6 +3167,36 @@ function start(hot = {}) {
    * quest open, whoever offers the next one). The renderer draws it, softly, and keeps it flowing.
    */
   let trailAt = 0, trailMap = null;
+  /**
+   * (1.65) The wyrm hunt's own way, when a Sharpshooter has nothing more pressing: to the wild wyrm (or where it will
+   * land); else, away from the tracked wyrm's own maps, toward the nearest of them; else to the nearest sign-bearer.
+   * Ko Ko: "guide will bring to dragon highest spawn map, mark enemies to kill".
+   */
+  let wyrmDue = null;
+  function wyrmWay() {
+    const p = world.player;
+    if (!p || p.spec !== 'sharpshooter' || settings.wyrmTrail === false) return null;
+    const wild = world.enemies.find((e) => !e.dead && e.wyrmId);
+    if (wild) return { x: wild.x, z: wild.z, r: 4, fight: true };
+    if (wyrmDue && performance.now() < wyrmDue.until) return { x: wyrmDue.x, z: wyrmDue.z, r: 5, fight: true };
+    const H = world.wyrmHunt ? world.wyrmHunt(p) : null;
+    if (!H) return null;
+    if (H.rate <= 1) return guideTo(world, H.home.map((m) => ({ map: m })));
+    let best = null, bd = 1e18;
+    for (const e of world.enemies) { if (e.dead || !e.wyrmSign) continue; const d = (e.x - p.x) ** 2 + (e.z - p.z) ** 2; if (d < bd) { bd = d; best = e; } }
+    return best ? { x: best.x, z: best.z, r: 3, fight: true } : null;
+  }
+  /** (1.65) Ko Ko: "Tell players to press (D) as a tip when dragons can be caught". A prompt that cannot be missed, with its time running out. */
+  function wyrmPrompt(ev) {
+    let el = $('wyrm-prompt');
+    if (!ev) { if (el) el.classList.remove('on'); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'wyrm-prompt'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    const W = WYRM_BY_ID[ev.id], mine = world.player && world.player.spec === 'sharpshooter';
+    el.style.setProperty('--c', W ? WYRM_COLOR[W.rarity] : '#ffd98a'); el.style.setProperty('--secs', `${ev.secs || WYRM.spentFor}s`);
+    el.innerHTML = mine ? `<kbd>${esc((slotKey('b1') || 'D'))}</kbd><span><b>Catch the ${esc(W ? W.name : 'wyrm')}</b><small>It is spent. Cast Circling Wyrm on it before it flies off.</small></span><i></i>` : `<span><b>The ${esc(W ? W.name : 'wyrm')} is spent</b><small>Only a Sharpshooter can catch it.</small></span><i></i>`;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(wyrmPrompt.t); wyrmPrompt.t = setTimeout(() => el.classList.remove('on'), (ev.secs || WYRM.spentFor) * 1000);
+  }
   function trailFrame(now, force) {
     const mid = world && world.map ? world.map.id : null;
     if (mid !== trailMap) { trailMap = mid; force = true; } // a new map: the old way means nothing here
@@ -3200,6 +3230,8 @@ function start(hot = {}) {
       if (!t && hud.trailTrain) { t = guideTo(world, [{ map: hud.trailTrain }]); if (t) id = 'train'; }
     }
     // (1.37) never without a way: with nothing else to follow, the nearest thing to fight, or the way on
+    // (1.65) the wyrm hunt: a wild wyrm on the map comes before anything; otherwise it takes the place of "the nearest thing to fight"
+    if (!off) { const wild = world.enemies.some((e) => !e.dead && e.wyrmId) || (wyrmDue && performance.now() < wyrmDue.until); if (wild || !t) { const w = wyrmWay(); if (w) { t = w; id = 'wyrm'; } } }
     let fb = null;
     if (!off && !t) { fb = guideFallback(world); if (fb) { t = fb; id = fb.fight ? 'fight' : 'onward'; } }
     const p = world && world.player;
@@ -3209,7 +3241,7 @@ function start(hot = {}) {
     guideSwitch(off, id, t, fb);
     const on = t ? id : null, on2 = t2 ? id2 : null;
     if (hud.trailOn !== on || hud.trailOn2 !== on2) { hud.trailOn = on; hud.trailOn2 = on2; hud.trackHtml = null; }
-    const colOf = (x) => { if (x === 'fight' || x === 'onward') return 0xbfe4ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
+    const colOf = (x) => { if (x === 'wyrm') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
     renderer.setTrail(t2 ? guidePath(world, t2) : null, t2 ? colOf(id2) : null, 1);
     if (!t) return renderer.setTrail(null);
     renderer.setTrail(guidePath(world, t), colOf(id));
@@ -3455,18 +3487,29 @@ function start(hot = {}) {
     el.classList.toggle('narration', !n);
     $('moment-name').textContent = n ? n.name : '';
     $('moment-line').textContent = text;
-    if (n && PORTRAITS.has(who)) $('moment-face').querySelector('img').src = `portraits/${who}.webp`;
+    if (n && PORTRAITS.has(who)) setFace($('moment-face').querySelector('img'), `portraits/${who}.webp`);
     $('moment-face').style.visibility = n && PORTRAITS.has(who) ? '' : 'hidden';
     el.classList.add('on');
     momentT = setTimeout(nextMoment, 3200 + text.length * 45);
   }
   $('moment').addEventListener('click', () => nextMoment());
+  /**
+   * (1.65) Ko Ko: "npc dialog photo has the incorrect image for a split second, before correcting itself". The picture
+   * element kept the last speaker's face until the new file arrived. It is hidden now until its own picture has loaded.
+   */
+  function setFace(img, url) {
+    if (img.dataset.face === url) return;
+    img.dataset.face = url;
+    img.style.visibility = 'hidden';
+    img.onload = () => { if (img.dataset.face === url) img.style.visibility = ''; };
+    img.src = url;
+  }
   function renderTalk() {
     const face = $('talk-face');
     if (face) {
       const has = PORTRAITS.has(talkTo);
       face.classList.toggle('hidden', !has);
-      if (has) face.querySelector("img").src = `portraits/${talkTo}.webp`;
+      if (has) setFace(face.querySelector('img'), `portraits/${talkTo}.webp`);
     }
     if (talkTo === 'merchant') return renderMerchant();
     if (talkTo === 'bounties') return renderBounties();
@@ -6546,20 +6589,27 @@ function start(hot = {}) {
     const adOf = (W) => WYRM_AD[W.rarity] * (0.5 + (0.5 * ((S.lv[W.id] || 1) - 1)) / (WYRM.maxLv - 1));
     const on = WYRM_BY_ID[S.on], look = WYRM_BY_ID[S.look];
     $('roost-now').innerHTML = `<div class="roost-eq"><span class="roost-dot" style="--c:${WYRM_COLOR[on.rarity]}"></span><div><b style="color:${WYRM_COLOR[on.rarity]}">${esc(on.name)}</b> <small>${WYRM_RARITY[on.rarity]} · level ${S.lv[on.id] || 1} of ${WYRM.maxLv}</small><p>${esc(on.text)} +${pct(adOf(on))} attack damage.</p>${look.id !== on.id ? `<p class="roost-look">Wearing the look of <b>${esc(look.name)}</b>.</p>` : ''}${sharp ? '' : '<p class="roost-look">Only a Sharpshooter flies them: this hero is not one.</p>'}</div></div>`;
+    // (1.65) the hunt: what she tracks, how much sign she has of it, and her Ember Plums
+    { const H = sharp && world.wyrmHunt ? world.wyrmHunt(p) : null, food = S.food || 0;
+      const names = H ? H.home.map((m) => (MAPS[m] ? MAPS[m].name : m)).join(' or ') : '';
+      $('roost-now').innerHTML += `<div class="roost-hunt"><div class="roost-plums"><b>${food.toLocaleString()}</b> Ember Plum${food === 1 ? '' : 's'}<small>what a wyrm eats: from sign-bearers and from every wild wyrm you wear down</small></div>${H ? `<div class="roost-track" style="--c:${WYRM_COLOR[H.W.rarity]}"><b>Tracking ${esc(H.W.name)}</b><span>Sign ${Math.floor(H.sign * 100)}%${H.sign >= 1 ? ': it comes with your next kill' : ''}</span><i><u style="width:${Math.floor(H.sign * 100)}%"></u></i><small>${H.rate > 1 ? `You are on one of its own maps: ${WYRM.home}× the sign and ${WYRM.home}× the chance.` : `Base rate here. ${WYRM.home}× in ${esc(names)}: the trail leads there while you track it.`}</small></div>` : sharp ? '<div class="roost-track"><b>Every wyrm of this World Tier is caught</b><span>They still come back now and then, for a fight, a chest and plums.</span></div>' : ''}</div>`; }
+    const tracked = sharp && world.wyrmTracked ? world.wyrmTracked(p) : null;
     $('roost-grid').innerHTML = WYRMS.map((W) => {
       const have = S.caught.includes(W.id), lv = S.lv[W.id] || 1, c = WYRM_COLOR[W.rarity];
-      const where = W.own ? 'Hers from the start' : W.all ? `Comes when all five Immortal wyrms are caught (${IMMORTAL_WYRMS.filter((id) => S.caught.includes(id)).length} of 5)` : `${W.maps.map((m) => MAPS[m] ? MAPS[m].name : m).join(', ')}${W.tier ? ` · World Tier ${TIERS[W.tier].numeral} and up` : ''} · about 1 in ${(WYRM_ODDS[W.rarity] * WYRMS.filter((x) => x.maps && x.rarity === W.rarity && x.maps.some((m) => W.maps.includes(m))).length).toLocaleString()} kills there`;
-      const feedS = WYRM.feed.scrap * lv, feedD = WYRM.feed.dust * lv, canFeed = have && lv < WYRM.maxLv && (p.scrap || 0) >= feedS && (p.dust || 0) >= feedD;
+      const where = W.own ? 'Hers from the start' : W.all ? `Comes when all five Immortal wyrms are caught (${IMMORTAL_WYRMS.filter((id) => S.caught.includes(id)).length} of 5)` : `any map, 1 in ${WYRM_ODDS[W.rarity].toLocaleString()} kills. ${WYRM.home}× in ${W.maps.map((m) => MAPS[m] ? MAPS[m].name : m).join(', ').replace(/, ([^,]*)$/, ' and $1')}: 1 in ${(WYRM_ODDS[W.rarity] / WYRM.home).toLocaleString()}${W.tier ? ` · World Tier ${TIERS[W.tier].numeral} and up` : ''}`;
+      const need = wyrmPlums(lv), canFeed = have && lv < WYRM.maxLv && (S.food || 0) >= need;
+      const canTrack = sharp && !have && W.maps && (W.tier || 1) <= tier, isTracked = !!tracked && tracked.id === W.id;
       return `<article class="roost-card${have ? '' : ' unmet'}${S.on === W.id ? ' on' : ''}" style="--c:${c}">
         <header><span class="roost-dot" style="--c:${c}"></span><b>${have || W.rarity < 4 ? esc(W.name) : '???'}</b><small>${WYRM_RARITY[W.rarity]}${have ? ` · level ${lv}` : ''}</small></header>
         <p>${esc(W.text)}</p><p class="roost-ad">${have ? `+${pct(adOf(W))} attack damage now` : `up to +${pct(WYRM_AD[W.rarity])} attack damage`}${have && lv < WYRM.maxLv ? ` (${pct(WYRM_AD[W.rarity])} at level ${WYRM.maxLv})` : ''}</p>
         <p class="roost-where">${have ? '' : '<b>Where:</b> '}${have ? '' : esc(where)}${!have && W.tier && tier < W.tier ? ' <i>(you are on a lower tier)</i>' : ''}</p>
-        ${have ? `<div class="roost-acts"><button type="button" class="tiny ${S.on === W.id ? 'ghost' : 'primary'}" data-wyrm="equip" data-id="${W.id}" ${S.on === W.id ? 'disabled' : ''}>${S.on === W.id ? 'Flying' : 'Fly this one'}</button><button type="button" class="tiny ghost" data-wyrm="look" data-id="${W.id}" ${S.look === W.id ? 'disabled' : ''}>${S.look === W.id ? 'Look worn' : 'Wear its look'}</button><button type="button" class="tiny ghost" data-wyrm="feed" data-id="${W.id}" ${canFeed ? '' : 'disabled'} title="${lv >= WYRM.maxLv ? 'Fully grown' : `Feed: ${feedS.toLocaleString()} scrap and ${feedD.toLocaleString()} Wishdust (you have ${(p.scrap || 0).toLocaleString()} and ${(p.dust || 0).toLocaleString()})`}">${lv >= WYRM.maxLv ? 'Fully grown' : `Feed · ${feedS.toLocaleString()} scrap, ${feedD.toLocaleString()} dust`}</button></div>` : ''}
+        ${have ? `<div class="roost-acts"><button type="button" class="tiny ${S.on === W.id ? 'ghost' : 'primary'}" data-wyrm="equip" data-id="${W.id}" ${S.on === W.id ? 'disabled' : ''}>${S.on === W.id ? 'Flying' : 'Fly this one'}</button><button type="button" class="tiny ghost" data-wyrm="look" data-id="${W.id}" ${S.look === W.id ? 'disabled' : ''}>${S.look === W.id ? 'Look worn' : 'Wear its look'}</button><button type="button" class="tiny ghost" data-wyrm="feed" data-id="${W.id}" ${canFeed ? '' : 'disabled'} title="${lv >= WYRM.maxLv ? 'Fully grown' : `It eats ${need} Ember Plum${need === 1 ? '' : 's'} to reach level ${lv + 1} (you have ${(S.food || 0).toLocaleString()}). Sign-bearers drop them, and every wild wyrm you wear down leaves some.`}">${lv >= WYRM.maxLv ? 'Fully grown' : `Feed · ${need} Ember Plum${need === 1 ? '' : 's'}`}</button></div>` : canTrack ? `<div class="roost-acts"><button type="button" class="tiny ${isTracked ? 'ghost' : 'primary'}" data-wyrm="track" data-id="${W.id}" ${isTracked ? 'disabled' : ''}>${isTracked ? 'Tracking' : 'Track this one'}</button></div>` : ''}
       </article>`;
     }).join('');
   }
   function toggleRoost(open) { const el = $('roost'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderRoost(); $('roost-close').focus(); } }
   $('btn-roost').addEventListener('click', () => toggleRoost(true));
+  document.addEventListener('roost-open', () => toggleRoost(true)); // (1.65) the tracker's hunt row
   $('roost-close').addEventListener('click', () => toggleRoost(false));
   $('roost-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-wyrm]'); if (!b || b.disabled) return; applyNow({ type: 'wyrm', do: b.dataset.wyrm, id: b.dataset.id }); setTimeout(renderRoost, 60); });
   $('shop-close').addEventListener('click', () => toggleShop(false));
@@ -6805,6 +6855,16 @@ function start(hot = {}) {
       let lastMouseY = 0; window.addEventListener('mousemove', (e) => { lastMouseY = e.clientY; });
       // a new help is told once, where it will be seen (Ko Ko: "make sure players are aware of it, always by default")
       if (!settings.viewSouthTold) { const tell = setInterval(() => { if (mode === 'play' && world && !settings.viewSouthTold) { settings.viewSouthTold = true; storeSettings(settings); hud.hint('New: the view now sits a little south of your hero, so the skill bar no longer hides the way down. Hold Ctrl with the mouse at the bottom of the screen to look further. Change it in Settings, View south.', 14); clearInterval(tell); } }, 2500); }
+    }
+    { // (1.65) which finds get the gold banner
+      const box = $('rare-kinds');
+      const KINDS = [['chest', 'Radiant chests with only fragments inside'], ['immortal', 'Immortal gear'], ['wish', 'Wishstruck gear'], ['essence', 'Eternity Essence and Eternal forging'], ['wyrm', 'Wild wyrms: coming, and caught'], ['wyrmAgain', 'Wyrms you already fly, calmed'], ['earned', 'Stickers, weapon glows and keepsakes']];
+      settings.rareOff = settings.rareOff && typeof settings.rareOff === 'object' ? settings.rareOff : {};
+      hud.rareOff = settings.rareOff;
+      if (box) {
+        box.innerHTML = KINDS.map(([k, name]) => `<label><input type="checkbox" data-rare="${k}" ${settings.rareOff[k] ? '' : 'checked'}> ${name}</label>`).join('');
+        box.addEventListener('change', (e) => { const k = e.target && e.target.dataset && e.target.dataset.rare; if (!k) return; if (e.target.checked) delete settings.rareOff[k]; else settings.rareOff[k] = true; storeSettings(settings); });
+      }
     }
     const qtr = $('quest-trail'); // (1.26)
     if (qtr) {
@@ -7146,23 +7206,51 @@ function start(hot = {}) {
       case 'runDraw': // (1.58) Running Draw: a charge loaded by running
         hud.float(renderer, ev.x, 2.7, ev.z, '\u27A4'.repeat(ev.n), 'chain');
         break;
-      case 'wyrmWild': // (1.61) a wild wyrm is drawn out: never missed
-        hud.rare(`A wild ${ev.name}`, `${WYRM_RARITY[ev.rarity]} wyrm. It cannot be killed: wear it down to a tenth of its health, then cast Circling Wyrm on it to catch it.`);
-        sfx.ping();
+      case 'wyrmComing': { // (1.65) Ko Ko: "a big announcement in the map that a dragon is spawning soon before actually spawning"
+        const c = WYRM_COLOR[ev.rarity];
+        hud.rare(`A wild ${ev.name} is coming`, `${WYRM_RARITY[ev.rarity]} wyrm${ev.owned ? ' (one you already fly: wear it down for a chest and Ember Plums)' : ''}. It lands in ${ev.secs} seconds, where the ring closes.`, 'wyrm');
+        renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: ev.secs, color: parseInt(c.slice(1), 16) });
+        wyrmDue = { x: ev.x, z: ev.z, until: performance.now() + ev.secs * 1000 + 800 };
+        sfx.breath(); sfx.ping();
+        break;
+      }
+      case 'wyrmWild': // (1.61) a wild wyrm is drawn out: never missed. (1.65) It has been announced: now it lands.
+        renderer.wyrmLand({ x: ev.x, z: ev.z, color: parseInt(WYRM_COLOR[ev.rarity].slice(1), 16) });
+        hud.screenFlash(0.18); sfx.slam();
+        hud.hint(`It cannot be killed. Wear the ${ev.name} down to a tenth of its health, then press ${(slotKey('b1') || 'D')} (Circling Wyrm) on it.`, 9);
+        wyrmDue = null;
         break;
       case 'wyrmSpent':
-        hud.hint('The wyrm is spent. Cast Circling Wyrm on it now, before it flies off (12 seconds).', 8);
-        hud.float(renderer, ev.x, 3, ev.z, 'Spent', 'chain big');
+        wyrmPrompt(ev);
+        hud.float(renderer, ev.x, 5, ev.z, 'Spent', 'chain big');
+        sfx.ping();
         break;
-      case 'wyrmCaught':
-        hud.rare(ev.eternal ? 'The Evenstar Drake' : `${ev.name} is yours`, ev.eternal ? 'All five Immortal wyrms fly with you, and they are one. Open the Roost (Menu) to fly it.' : `${WYRM_RARITY[ev.rarity]} wyrm, caught for your account. Open the Roost (Menu) to fly it, wear its look or feed it.`);
-        renderer.chainFx({ spec: 'sharpshooter', x: ev.x, z: ev.z, radius: 4, big: true });
+      case 'wyrmCaught': {
+        wyrmPrompt(null);
+        const col = parseInt(WYRM_COLOR[ev.rarity].slice(1), 16);
+        if (ev.eternal) { hud.rare('The Evenstar Drake', 'All five Immortal wyrms fly with you, and they are one. Open the Roost (Menu) to fly it.', 'wyrm'); renderer.wyrmCheer({ x: ev.x, z: ev.z, color: col }); sfx.eternalFanfare(); break; }
+        renderer.wyrmCaughtFx({ eid: ev.eid, x: ev.x, z: ev.z, color: col });
+        hud.rare(ev.owned ? `${ev.name} calmed` : `${ev.name} is yours`, ev.owned ? `It left a chest and ${ev.plums} Ember Plums where it lay.` : `${WYRM_RARITY[ev.rarity]} wyrm, caught for your account. It left a chest and ${ev.plums} Ember Plums. Fly it from the Roost (Menu).`, ev.owned ? 'wyrmAgain' : 'wyrm');
+        hud.screenFlash(0.22);
+        if (ev.owned) sfx.questDone(); else sfx.eternalFanfare();
+        hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.plums} Ember Plums`, 'chain');
         break;
+      }
       case 'wyrmFled':
-        hud.feedText('The wyrm shook itself awake and flew off. It can be met again.');
+        wyrmPrompt(null);
+        hud.feedText('The wyrm shook itself awake and flew off. Your sign of it is kept: it will be back.');
+        break;
+      case 'wyrmSign': // (1.65) a sign-bearer fell
+        hud.float(renderer, ev.x, 2.6, ev.z, '+1 Ember Plum', 'chain');
+        renderer.chainFx({ spec: 'sharpshooter', x: ev.x, z: ev.z, radius: 1.8 });
         break;
       case 'wyrmShort':
-        hud.feedText(`Not enough to feed it: ${ev.scrap.toLocaleString()} scrap and ${ev.dust.toLocaleString()} Wishdust.`);
+        hud.feedText(`It eats ${ev.need} Ember Plum${ev.need === 1 ? '' : 's'} for its next level (you have ${ev.have}). Sign-bearers drop them, and every wild wyrm leaves some.`);
+        break;
+      case 'wyrmFed':
+        renderer.chainFx({ spec: 'sharpshooter', x: ev.x, z: ev.z, radius: 2.4 });
+        sfx.upgrade();
+        if (ev.lv % 10 === 0) hud.banner(`${WYRM_BY_ID[ev.id].name} · level ${ev.lv}`, ev.lv >= WYRM.maxLv ? 'Fully grown: its stats in full.' : 'It grows.');
         break;
       case 'wyrmChanged':
         if (!$('roost').classList.contains('hidden')) renderRoost();
@@ -7393,7 +7481,7 @@ function start(hot = {}) {
         // (0.65) every wave pays as it falls
         const r = { kind: ev.kind, slot: ev.slot };
         hud.feedText(`Wave ${ev.wave}: +${ringText(r, ev.n)}${ev.immortals ? `, ${ev.immortals} of them Immortal` : ''}${ev.scrapped ? ` (${ev.scrapped} scrapped for want of room)` : ''}.`);
-        if (ev.immortals) hud.rare('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`);
+        if (ev.immortals) hud.rare('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`, 'immortal');
         sfx.pickup(ev.immortals ? 6 : 3);
         break;
       }
@@ -7412,7 +7500,7 @@ function start(hot = {}) {
         const r = { kind: ev.kind, slot: ev.slot };
         const got = ev.n ? ringText(r, ev.n) : 'nothing yet';
         hud.feedText(`In all, the Ring gave you ${got}${ev.immortals ? ` (the last ${ev.immortals} Immortal)` : ''}${ev.scrapped ? ` (${ev.scrapped} scrapped for want of room)` : ''}.`);
-        if (ev.immortals) hud.rare('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`);
+        if (ev.immortals) hud.rare('An Immortal from the Ring', `${ev.immortals} Immortal ${r.slot === 'chest' ? 'armor' : r.slot}${ev.immortals > 1 ? 's' : ''}`, 'immortal');
         lastRingPaid = { got, wave: ev.wave };
         break;
       }
@@ -7454,7 +7542,7 @@ function start(hot = {}) {
         break;
       case 'stickerUnlocked':
         // (1.9) a boss beaten on Nightmare: its sticker
-        hud.rare('Sticker earned', `${ev.name}: ${ev.why || `for beating ${ev.boss} on Nightmare`}. Press X to use it.`);
+        hud.rare('Sticker earned', `${ev.name}: ${ev.why || `for beating ${ev.boss} on Nightmare`}. Press X to use it.`, 'earned');
         sfx.levelUp();
         break;
       case 'nightmare':
@@ -7571,7 +7659,7 @@ function start(hot = {}) {
         sfx.pickup(ev.tier === 'radiant' ? 6 : ev.tier === 'gilded' ? 4 : 2);
         if (ev.tier === 'radiant') hud.screenFlash(0.35);
         if (ev.gold) hud.feedText(`${name}: ${ev.gold.toLocaleString()} gold${ev.tickets ? `, ${ev.tickets} starglass shard${ev.tickets > 1 ? 's' : ''}` : ''}${ev.frags ? `, ${ev.frags} Immortal Fragments` : ''}${ev.tier !== 'wooden' ? ', potions refilled' : ''}`);
-        if (ev.tier === 'radiant') hud.rare('Radiant chest', ev.best >= 6 ? 'An Immortal!' : `${ev.frags || 0} Immortal Fragments inside`);
+        if (ev.tier === 'radiant') hud.rare('Radiant chest', ev.best >= 6 ? 'An Immortal!' : `${ev.frags || 0} Immortal Fragments inside`, ev.best >= 6 ? 'immortal' : 'chest');
         if (world.mode === 'explore') persist();
         break;
       }
@@ -7759,7 +7847,7 @@ function start(hot = {}) {
         break;
       }
       case 'keepsake':
-        hud.rare(ev.name, 'A keepsake: its own slot, always your level, and it stays with you through rebirth');
+        hud.rare(ev.name, 'A keepsake: its own slot, always your level, and it stays with you through rebirth', 'earned');
         break;
       case 'depthSet':
         if (ev.depth) hud.banner(`Depth ${ev.numeral} · ${ev.name}`, ev.ember < ev.need ? `Ember ${ev.ember} of ${ev.need}. You are not ready. Go anyway, if you must.` : `Ember ${ev.ember} of ${ev.need}. Every map out in the world is the Deep now.`);
@@ -8716,7 +8804,7 @@ function start(hot = {}) {
         break;
       case 'glowUnlocked':
         sfx.levelUp();
-        hud.rare('A new weapon glow', `${ev.name} · choose it in your Inventory (Tab)`);
+        hud.rare('A new weapon glow', `${ev.name} · choose it in your Inventory (Tab)`, 'earned');
         refreshMenus();
         break;
       case 'idleNoReward':
@@ -8795,16 +8883,16 @@ function start(hot = {}) {
         if (ev.ally) break;
         sfx.eternal();
         hud.screenFlash(0.3);
-        hud.rare('Wishstruck!', `${ev.from || 'It'} left ${ev.name} behind: ${RARITIES[ev.rarity] ? RARITIES[ev.rarity].name : 'a rare'} gear, far above what falls here. Take it before you go.`);
+        hud.rare('Wishstruck!', `${ev.from || 'It'} left ${ev.name} behind: ${RARITIES[ev.rarity] ? RARITIES[ev.rarity].name : 'a rare'} gear, far above what falls here. Take it before you go.`, 'wish');
         hud.feedText(`✦ Wishstruck: ${ev.name}`);
         break;
       case 'eternalDrop':
         // (0.71) the tier above Immortal
         sfx.eternal(); // (0.72)
         hud.screenFlash(0.35);
-        if (ev.forged) hud.rare(`Forged: ${ev.name}`, 'An Eternal piece, from Eternity Essence · wear and feed it in the Eternal tab of your Inventory (Tab)');
+        if (ev.forged) hud.rare(`Forged: ${ev.name}`, 'An Eternal piece, from Eternity Essence · wear and feed it in the Eternal tab of your Inventory (Tab)', 'essence');
         else if (ev.first) hud.rare(`${ev.boss} falls for the first time`, `+${ev.essence} Eternity Essence · food for Eternal gear, kept in the Eternal tab of your Inventory (Tab) through every rebirth, waiting for your first piece`);
-        else if (ev.essence) hud.rare('Eternity Essence', `+${ev.essence} · every Eternal piece is yours: feed it to them (Tab)`);
+        else if (ev.essence) hud.rare('Eternity Essence', `+${ev.essence} · every Eternal piece is yours: feed it to them (Tab)`, 'essence');
         else {
           // (1.4.1) a piece itself, straight to you: its fanfare
           sfx.eternalFanfare();

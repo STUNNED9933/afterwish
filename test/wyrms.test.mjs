@@ -1,7 +1,8 @@
 // (1.61) The Sharpshooter's wyrms (sim/wyrms.js): met, worn down, caught, raised, worn.
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { WYRMS, WYRM_BY_ID, IMMORTAL_WYRMS, WYRM_AD, WYRM, WYRM_ODDS, cleanWyrms, wyrmsHere } from '../src/sim/wyrms.js';
+import { WYRMS, WYRM_BY_ID, IMMORTAL_WYRMS, WYRM_AD, WYRM, WYRM_ODDS, cleanWyrms, wyrmsHere, wyrmRate, wyrmPlums, wyrmGift } from '../src/sim/wyrms.js';
+import { ENEMIES } from '../src/sim/defs.js';
 import { cleanShop } from '../src/sim/shop.js';
 import { rebirthSave } from '../src/sim/rebirth.js';
 import { MAPS } from '../src/sim/maps.js';
@@ -16,7 +17,11 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   ok(WYRMS.filter((w) => w.rarity === 4).every((w) => (w.tier || 1) >= 3), 'the Immortal ones only on World Tier III and up');
   ok(WYRM_AD.every((x, i) => i === 0 || x > WYRM_AD[i - 1]) && WYRM_ODDS.every((x, i) => i === 0 || x > WYRM_ODDS[i - 1]), 'rarer is stronger, and rarer');
   const E = WYRM_BY_ID.evenstar.fx; ok(E.leap >= 2 && E.roar >= 3 && E.lasts >= 3 && E.marks >= 2 && E.bite >= 0.25, 'the Eternal has all five Immortal effects');
-  ok(wyrmsHere('greenwood', 1, cleanWyrms(null)).length === 2 && wyrmsHere('greenwood', 3, cleanWyrms(null)).some((w) => w.id === 'jadeplume'), 'the drop table: by map and World Tier');
+  { const H = wyrmsHere('greenwood', 1, cleanWyrms(null));
+    ok(H.length === 7 && H.slice(0, 2).every((w) => w.maps.includes('greenwood')) && !H.some((w) => w.rarity === 4) && wyrmsHere('greenwood', 3, cleanWyrms(null))[0].maps.includes('greenwood'), '(1.65) every wyrm of this World Tier can be met on any map, its own first', H.map((w) => w.id).join(',')); }
+  ok(wyrmRate(WYRM_BY_ID.jadeplume, 'greenwood') === WYRM.home && wyrmRate(WYRM_BY_ID.jadeplume, 'frost') === 1 && WYRM.home >= 5, '(1.65) a base rate everywhere, five times it on its own maps');
+  { const D = ENEMIES.wyrm; ok(!D.boss && D.kit && D.attacks.length >= 5 && D.hp >= 1500 && D.radius >= 1.4 && D.attacks.every((a) => a.windup >= 0.6), '(1.65) the wild wyrm: boss size, five attacks, each with its wind-up (P8)'); }
+  { let t = 0; for (let lv = 1; lv < WYRM.maxLv; lv++) t += wyrmPlums(lv); ok(t > 80 && t < 140 && wyrmGift(4) > wyrmGift(0), '(1.65) thirty levels cost about a hundred Ember Plums; a rarer wyrm leaves more', String(t)); }
   ok(FRIEND_CMDS.has('wyrm'), 'the Roost\'s commands are accepted online');
 }
 { // the fight that cannot kill, and the catch
@@ -44,9 +49,15 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   ok(S.on === 'sunmane' && p.stats.ad > ad0 && w.wyrmFx(p).roar === 1.5, 'equipped: its stats and its effect', `${ad0} -> ${p.stats.ad}`);
   w.command({ type: 'wyrm', do: 'look', id: 'emberling' }); run(w, 0.05);
   ok(S.look === 'emberling' && S.on === 'sunmane', 'the look worn is apart from the wyrm equipped');
-  p.scrap = 1e6; p.dust = 1e6; const ad1 = p.stats.ad;
+  ok(S.look === 'emberling', 'worn until another is equipped');
+  w.command({ type: 'wyrm', do: 'equip', id: 'emberling' }); w.command({ type: 'wyrm', do: 'equip', id: 'sunmane' }); run(w, 0.05);
+  ok(S.look === 'sunmane', '(1.65) equipping a wyrm wears its look');
+  S.food = 0; w.command({ type: 'wyrm', do: 'feed', id: 'sunmane' }); const short = run(w, 0.05);
+  ok(S.lv.sunmane === 1 && short.some((x) => x.type === 'wyrmShort' && x.need === 1), '(1.65) it eats Ember Plums, not scrap: none, no level');
+  p.scrap = 77; p.dust = 77; S.food = 500; const ad1 = p.stats.ad;
   for (let i = 0; i < 40; i++) w.command({ type: 'wyrm', do: 'feed', id: 'sunmane' }); run(w, 0.05);
   ok(S.lv.sunmane === WYRM.maxLv && p.stats.ad > ad1, 'fed to level 30: its stats in full', String(S.lv.sunmane));
+  ok(p.scrap === 77 && p.dust === 77 && S.food < 500 - 80, '...paid in plums; her scrap and Wishdust are untouched', `${S.food}`);
   w.command({ type: 'wyrm', do: 'equip', id: 'trine' }); run(w, 0.05);
   ok(S.on === 'sunmane', 'a wyrm not caught cannot be equipped');
 }
@@ -65,12 +76,56 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const evs = run(w, 0.3);
   ok(S.caught.includes('evenstar') && evs.some((x) => x.type === 'wyrmCaught' && x.eternal), 'all five Immortal wyrms caught: The Evenstar Drake comes');
 }
-{ // only a Sharpshooter meets them, and a kill can draw one out
-  const b = make('berserker'); b.wyrmKill({ x: 0, z: 0, def: {} }); ok(!b.enemies.some((e) => e.wyrmId), 'nobody else meets a wild wyrm');
-  const w = make(); let met = 0; const r0 = w.rng; let k = 0; w.rng = () => (k++ % 2 ? 0.0001 : 0.9999);
-  for (let i = 0; i < 4 && !met; i++) { w.wyrmKill({ x: w.player.x + 4, z: w.player.z, def: {} }); met = w.enemies.filter((e) => e.wyrmId).length; }
-  w.rng = r0; ok(met === 1, 'a Sharpshooter\'s kill, now and then, draws one out (and never two at once)', String(met));
-  w.wyrmKill({ x: 0, z: 0, def: {} }); ok(w.enemies.filter((e) => e.wyrmId).length === 1, '...never two on a map');
+{ // only a Sharpshooter meets them; (1.65) a warning first, then it lands
+  const b = make('berserker'); b.wyrmKill({ x: 0, z: 0, def: {} }); ok(!b.wyrmDue && !b.enemies.some((e) => e.wyrmId), 'nobody else meets a wild wyrm');
+  const w = make(); const r0 = w.rng; w.rng = () => 0.00001;
+  w.wyrmKill({ x: w.player.x + 4, z: w.player.z, def: {} }); w.rng = r0;
+  const evs0 = w.events.slice(); ok(w.wyrmDue && evs0.some((x) => x.type === 'wyrmComing' && x.secs === WYRM.warn) && !w.enemies.some((e) => e.wyrmId), 'a kill draws one out: first the warning, nothing on the ground yet');
+  w.wyrmKill({ x: 0, z: 0, def: {} }); 
+  const evs = run(w, WYRM.warn + 0.3);
+  ok(w.enemies.filter((e) => e.wyrmId).length === 1 && evs.some((x) => x.type === 'wyrmWild') && !w.wyrmDue, `it lands ${WYRM.warn} seconds later (and never two at once)`, String(w.enemies.filter((e) => e.wyrmId).length));
+}
+{ // (1.65) the sign meter: the tracked wyrm comes for certain
+  const w = make(), p = w.player, S = w.wyrmState(p); const r0 = w.rng; w.rng = () => 0.99999;
+  const T = w.wyrmTracked(p), rate = wyrmRate(T, w.map.id), need = Math.ceil(WYRM.signs[T.rarity] / rate);
+  ok(T && T.rarity === 0, 'with nothing chosen she tracks the first she has not caught', T && T.id);
+  for (let i = 0; i < need - 1; i++) w.wyrmKill({ x: p.x, z: p.z, def: {} });
+  ok(!w.wyrmDue && S.sign > 0.9 && S.sign < 1, 'every kill is sign of it', `${S.sign} on ${w.map.id} x${rate}`);
+  w.wyrmKill({ x: p.x, z: p.z, def: {} });
+  ok(w.wyrmDue && w.wyrmDue.id === T.id, 'a full meter brings it, by no chance at all');
+  const e0 = run(w, WYRM.warn + 0.3), e = w.enemies.find((o) => o.wyrmId); void e0;
+  w.hitEnemy(e, e.maxHp, { source: 'q' }); run(w, 0.1);
+  p.cd.b1 = 0; p.castLock = 0; const chests = w.chests.length, food = S.food || 0;
+  w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const ev = run(w, 0.3);
+  ok(S.caught.includes(T.id) && S.sign === 0 && w.chests.length === chests + 1 && S.food === food + wyrmGift(T.rarity) && ev.some((x) => x.type === 'wyrmCaught' && x.plums === wyrmGift(T.rarity) && !x.owned), 'caught: the meter empties, and it leaves a chest and Ember Plums', `${S.sign} ${w.chests.length - chests} ${S.food - food}`);
+  // one already hers comes back: calmed, the same pay, nothing new
+  const n = S.caught.length, e2 = w.wyrmAppear(T.id, p.x + 5, p.z); w.hitEnemy(e2, e2.maxHp, { source: 'q' }); run(w, 0.1);
+  p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: e2.x, z: e2.z }); const ev3 = run(w, 0.3);
+  ok(S.caught.length === n && ev3.some((x) => x.type === 'wyrmCaught' && x.owned) && S.food === food + 2 * wyrmGift(T.rarity), 'one already hers is calmed: plums again, no second copy');
+  // a sign-bearer: ten kills' worth, and a plum
+  const T2 = w.wyrmTracked(p), s0 = S.sign, f0 = S.food;
+  w.wyrmKill({ x: p.x, z: p.z, def: {}, wyrmSign: 1 });
+  ok(Math.abs((S.sign - s0) - (WYRM.markWorth * wyrmRate(T2, w.map.id)) / WYRM.signs[T2.rarity]) < 1e-9 && S.food === f0 + 1, 'a sign-bearer is worth ten kills and drops an Ember Plum');
+  // tracking another keeps the kills, not the share
+  S.sign = 0.5; const was = w.wyrmTracked(p); w.command({ type: 'wyrm', do: 'track', id: 'nightplume' }); run(w, 0.05);
+  ok(S.track === 'nightplume' && Math.abs(S.sign - (0.5 * WYRM.signs[was.rarity]) / WYRM.signs[4]) < 1e-9, 'tracking another wyrm keeps the sign as kills, not as a share', String(S.sign));
+  ok(w.wyrmTracked(p).id !== 'nightplume', '...and an Immortal is not tracked below its World Tier (the first she can meet is)');
+  w.rng = r0;
+}
+{ // (1.65) a boss's fight wherever it is met: twenty-five ordinary enemies' health, and their blows' weight
+  const w = make(), p = w.player;
+  const g = w.spawnEnemy('grunt', { x: p.x + 30, z: p.z + 30, level: 60 }); g.maxHp *= 7; g.dmgMult *= 3; // as a World Tier would leave it
+  const e = w.wyrmAppear('emberling', p.x + 6, p.z), e4 = w.wyrmAppear('nightplume', p.x - 6, p.z);
+  ok(e.level === 60 && Math.abs(e.maxHp / g.maxHp - ENEMIES.wyrm.hp / ENEMIES.grunt.hp) < 0.01 && e.dmgMult === g.dmgMult, 'measured against an ordinary enemy of the map, as it stands there', `${e.level} ${e.maxHp / g.maxHp} ${e.dmgMult}/${g.dmgMult}`);
+  ok(Math.abs(e4.maxHp / e.maxHp - (1 + 4 * WYRM.hpBy)) < 0.01, 'a rarer wyrm has more health');
+}
+{ // (1.65) sign-bearers are chosen among what walks the map, three at most
+  const w = make(), p = w.player;
+  for (let i = 0; i < 8; i++) { const e = w.spawnEnemy('grunt', { x: p.x + 30 + i, z: p.z + 30, level: 1 }); if (e) { e.x = e.px = p.x + 30 + i; e.z = e.pz = p.z + 30; } }
+  run(w, WYRM.markEvery * 5 + 1);
+  const marked = w.enemies.filter((e) => !e.dead && e.wyrmSign).length;
+  ok(marked >= 1 && marked <= WYRM.marks, 'sign-bearers: some, never more than three', String(marked));
+  ok(cleanWyrms({ caught: ['emberling'], track: 'emberling', sign: 7, food: 3.9 }).track === null && cleanWyrms({ track: 'rimefang', sign: 7, food: 3.9 }).sign === 1 && cleanWyrms({ food: 3.9 }).food === 3, 'the hunt is kept with the account, checked');
 }
 console.log(`wyrms: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

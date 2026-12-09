@@ -53,8 +53,10 @@ export const FORMS = {
     name: 'Crimson Fiend', look: 'form_berserker', dur: Infinity, // for as long as Crimson Oath holds
     blurb: 'Crimson Oath wakes the demon in the blood: horns, embers under the skin, and three skills made for tearing.',
     kit: {
-      q: { key: 'Q', name: 'Hellcleave', type: 'arc', icon: 'hellcleave', fx: 'hellcleave', unlock: 1, cd: 3.5, range: 6.5, angle: 2.8, crescent: 9, dmg: ad(2.1, 24, 7),
-        desc: 'A cleave of hellfire 6 m wide in front of you, and its crescent flies on 9 m, cutting everything in its path. Feeds a Whirlwind that is spinning, as Bloodletter does.', feeds: true },
+      // (1.65) Ko Ko, of the crescent: "Just weird to have it on his q". The cleave no longer throws one; what the crescent
+      // dealt to whatever stood in the cleave (60% of it, again) is in the cleave itself now, so a boss takes what it took.
+      q: { key: 'Q', name: 'Hellcleave', type: 'arc', icon: 'hellcleave', fx: 'hellcleave', unlock: 1, cd: 3.5, range: 6.5, angle: 2.8, dmg: ad(3.36, 38.4, 11.2),
+        desc: 'A heavy cleave of hellfire 6 m wide in front of you. Feeds a Whirlwind that is spinning, as Bloodletter does.', feeds: true },
       w: { key: 'W', name: 'Inferno', type: 'spin', icon: 'inferno', fx2: 'inferno', unlock: 2, cd: 8, radius: 5.6, duration: 4, tick: 0.5, tickMult: 0.25, interrupt: true, crescents: true, dmg: ad(1.2, 16, 5),
         desc: 'A Whirlwind of fire, 5.6 m, for 4 seconds, that you can run with; every beat throws a red crescent at the nearest enemy.' },
       e: { key: 'E', name: 'Demon Leap', type: 'leap', icon: 'demon_leap', fx2: 'demonleap', unlock: 3, cd: 6, range: 9, radius: 4.5, duration: 0.42, stun: 0.6, dmg: ad(2.2, 28, 8),

@@ -170,6 +170,35 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   for (let i = 0; i < RULES.shadowdancer.hits; i++) { S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); se = se.concat(S.run(0.05)); }
   ok(chains(se, 'Ring of Blades').length === 1 && S.foes[1].slowT > 0 && S.p.cd.b1 < 4.4, 'six skill hits: a ring slows what is near and gives back Hanging Blades', `cd ${S.p.cd.b1}`);
 }
+{ // (1.60) the Grovekeeper's reactions, and the last five subclasses' first rule passives
+  const G = setup('grovekeeper', [[6, 0], [8, 1]]);
+  G.w.hitEnemy(G.foes[0], 50, { source: 'q' }); G.run(0.1);
+  ok(G.foes[0].cmT > G.w.time && G.foes[0].cmSpec === 'grovekeeper', 'a spirit\'s arrow leaves it Thorned');
+  const g0 = G.took(G.foes[1]); G.w.hitEnemy(G.foes[0], 1000, { source: 'b1', canCrit: false }); const ge = G.run(0.4);
+  ok(chains(ge, 'Splinter').length === 1 && G.took(G.foes[1]) > g0, 'Splinter: Heartwood on a Thorned enemy strikes all near it');
+  const C = setup('corsair', [[4, 0], [6, 1]]); let ce = []; const c1 = C.took(C.foes[1]);
+  ok(C.w.kit.p1.name === 'Loaded' && C.w.mods.pRule === 'corsair', 'Corsair: Loaded is a rule');
+  for (let i = 0; i < 4; i++) { C.w.hitEnemy(C.foes[0], 100, { source: 'q', canCrit: false }); ce = ce.concat(C.run(0.05)); }
+  ok(chains(ce, 'Loaded').length === 1 && C.took(C.foes[1]) > c1 && C.foes[1].slowT > 0, 'the fourth skill hit is Loaded: it skips on and slows');
+  const P = setup('pyromancer', [[4, 0, 50], [6, 1]]); P.foes[0].maxHp = 50;
+  ok(P.w.kit.p2.name === 'Living Ember', 'Pyromancer: Living Ember is a rule');
+  P.w.addBurn(P.foes[0], 8, true); const b1 = P.foes[1].burnStacks || 0; P.w.hitEnemy(P.foes[0], 1000, { source: 'q' }); const pe = P.run(0.2);
+  ok(chains(pe, 'Living Ember').length === 1 && (P.foes[1].burnStacks || 0) > b1, 'a burning enemy dies: half its burns pass on');
+  const F = setup('frostbinder', [[4, 0]]); F.w.addFrost(F.foes[0], 3);
+  ok(F.w.kit.p2.name === 'Brittle', 'Frostbinder: Brittle is a rule');
+  F.foes[0].state = 'chase'; F.w.hitEnemy(F.foes[0], 100, { source: 'b3' }); const fe = F.run(0.05);
+  ok(chains(fe, 'Brittle').length === 1, 'a skill on a frosted enemy staggers it');
+  const L = setup('leymage', [[5, 0], [7, 2]]);
+  ok(L.w.kit.p1.name === 'Twin Quarry', 'Ley Mage: Twin Quarry is a rule');
+  for (const e of L.foes) { e.leyMarkT = L.w.time + 8; e.leyMarkPid = L.w.cur.pid; }
+  const l1 = L.took(L.foes[1]); L.w.hitEnemy(L.foes[0], 1000, { source: 'c', canCrit: false }); const le = L.run(0.2);
+  ok(chains(le, 'Twin Quarry').length === 1 && L.took(L.foes[1]) - l1 > 200, 'a skill on one marked enemy is copied to the other');
+  const S = setup('sharpshooter', [[6, 0], [9, 0]]);
+  ok(S.w.kit.p2.name === 'Patient Needles', 'Sharpshooter: Patient Needles is a rule');
+  const hit = (e) => { const b = S.took(e); S.w.hitEnemy(e, 1000, { source: 'x', canCrit: false }); S.run(0.05); return S.took(e) - b; };
+  const h1 = hit(S.foes[0]), h2 = hit(S.foes[0]), h3 = hit(S.foes[0]); hit(S.foes[1]); const h5 = hit(S.foes[0]);
+  ok(h2 / h1 > 1.05 && h3 / h1 > 1.11 && Math.abs(h5 / h1 - 1) < 0.01, 'each hit in a row on one quarry is harder; another target starts it over', `${h1} ${h2} ${h3} ${h5}`);
+}
 { // (1.56) a long cast still connects: on the line while Deadeye was drawn, or in the circle while Cataclysm fell
   const A = setup('sharpshooter', [[10, 0]]);
   A.cast('r', 10, 0); A.run(0.2); A.foes[0].x = A.foes[0].px = A.p.x + 10; A.foes[0].z = A.foes[0].pz = A.p.z + 9; // it dashes off the line before the shot leaves

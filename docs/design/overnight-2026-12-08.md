@@ -308,3 +308,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 11:29  **1.57**: Skill Atlas read (220 rows) and mapped per subclass (skills-7); Ley Mark + four Ley Mage reactions (4.14M -> 4.72M); Bloodlust rebuilt as a rule.
 - 11:50  **1.58**: from Ko Ko's lag report: loading waits for quiet, models unpacked one a frame, fuller report; passives Running Draw, Flowing Water (4.49M -> 5.58M), Oathline; wyrm model run started.
 - 12:03  **1.59**: the dragon bends along its flight (straight Tripo body, 30 credits); passives Fallen Bloom, Debt (3.74M -> 4.66M), Ring of Blades; Ko Ko's second report: lag mostly gone.
+- 12:15  **1.60**: Grovekeeper reactions (3.66M -> 4.10M); passives Loaded, Living Ember, Brittle, Twin Quarry, Patient Needles (every subclass has one); Waygate list folded with the quest card first; crescents redrawn.

@@ -1470,7 +1470,7 @@ export class Renderer {
 
   /** (1.55) A chain reaction's light: rings where it bursts, a small dragon of light to each enemy it leaps to. */
   chainFx(ev) {
-    const TONE = { pyromancer: [0xff8a2a, 0xff3a10], frostbinder: [0x9fe0ff, 0xeaffff], leymage: [0xc8a4ff, 0x7a4ae0], berserker: [0xff4a4a, 0xa01020], windrunner: [0xbfffe6, 0x5ad0b0], samurai: [0xdfe8ff, 0x8fa8ff], bulwark: [0xffe9a8, 0xffb84a], grovekeeper: [0x9fe39a, 0x3fa860], assassin: [0xd8b8ff, 0x6a3ab0], shadowdancer: [0xb9c8ff, 0x5a6aff] }[ev.spec] || [0xffc23a, 0xff7a2a]; // (1.56) each kit's own light
+    const TONE = { pyromancer: [0xff8a2a, 0xff3a10], frostbinder: [0x9fe0ff, 0xeaffff], leymage: [0xc8a4ff, 0x7a4ae0], berserker: [0xff4a4a, 0xa01020], windrunner: [0xbfffe6, 0x5ad0b0], samurai: [0xdfe8ff, 0x8fa8ff], bulwark: [0xffe9a8, 0xffb84a], grovekeeper: [0x9fe39a, 0x3fa860], assassin: [0xd8b8ff, 0x6a3ab0], shadowdancer: [0xb9c8ff, 0x5a6aff], corsair: [0xffd98a, 0xff9a3a] }[ev.spec] || [0xffc23a, 0xff7a2a]; // (1.56) each kit's own light
     const V = this.vfx, gold = TONE[0], hot = TONE[1];
     try {
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 2.2, color: ev.big ? hot : gold, dur: ev.big ? 0.55 : 0.35, thick: ev.big ? 0.16 : 0.1 });
@@ -5126,10 +5126,27 @@ export class Renderer {
         if (pr.kind === 'sig') m = sigShotView(this, pr); // (1.36) a signature skill's own shape
         else if (pr.kind === 'crescent' || (pr.kind === 'shot2' && (pr.fx === 'crescent' || pr.fx === 'moon'))) {
           // (0.60.2) Crimson Reach: a flat red arc, bowed the way it flies; (1.31.1) the Samurai's Crescent Moon, in steel
-          const geo = new THREE.TorusGeometry(1, 0.11, 6, 22, Math.PI * 0.85);
-          geo.rotateZ(-Math.PI * 0.425);
-          geo.rotateX(-Math.PI / 2);
-          m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, opacity: 0.9 }));
+          // (1.60) Ko Ko: "berserker's small crescent slashes drawn look quite bad ... make them bigger and drawn nicely."
+          // It was a thin bent tube. It is a blade of light now: a crescent thick at its middle and drawn to a point at
+          // each horn, a white-hot edge on its leading side, a darker wake behind; one shape shared by every crescent.
+          if (!this.crescentGeo) {
+            const blade = (thick, back = 0) => {
+              const N = 26, TH = 1.2, pts = [];
+              for (let i = 0; i <= N; i++) { const t = -1 + (2 * i) / N, a = t * TH; pts.push(new THREE.Vector2(Math.cos(a) - back, Math.sin(a))); }
+              for (let i = N; i >= 0; i--) { const t = -1 + (2 * i) / N, a = t * TH, r = 1 - thick * Math.pow(1 - t * t, 0.75); pts.push(new THREE.Vector2(Math.cos(a) * r - back, Math.sin(a) * r)); }
+              const g = new THREE.ShapeGeometry(new THREE.Shape(pts)); g.rotateX(-Math.PI / 2); g.userData.keep = true; return g;
+            };
+            this.crescentGeo = { body: blade(0.36), edge: blade(0.1), wake: blade(0.62, 0.1) };
+          }
+          m = new THREE.Mesh(this.crescentGeo.body, new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
+          if (!this.crescentMats) {
+            const mk = (o) => { const mt = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, ...o }); mt.userData.shared = true; return mt; };
+            this.crescentMats = { edge: mk({ color: 0xfff1e6, opacity: 0.95, blending: THREE.AdditiveBlending }), wake: mk({ color: 0x8a0a14, opacity: 0.4 }), wakeMoon: mk({ color: 0x24304a, opacity: 0.4 }) }; // (shared by every crescent: nothing to free)
+          }
+          const edge = new THREE.Mesh(this.crescentGeo.edge, this.crescentMats.edge);
+          const wake = new THREE.Mesh(this.crescentGeo.wake, pr.fx === 'moon' ? this.crescentMats.wakeMoon : this.crescentMats.wake);
+          edge.position.y = 0.02; wake.position.y = -0.02;
+          m.add(wake, edge);
         } else {
           // (0.81.5) one shared shape for every shot (a fresh one per arrow was most of a Windrunner's lag)
           if (!this.shotGeo) {
@@ -5174,7 +5191,7 @@ export class Renderer {
       if (pr.kind === 'crescent' || (pr.kind === 'shot2' && (pr.fx === 'crescent' || pr.fx === 'moon'))) {
         const a = Math.atan2(pr.z - pr.pz, pr.x - pr.px);
         const moon = pr.fx === 'moon';
-        const w = Math.max(0.6, (pr.radius || 0.8) * 1.25);
+        const w = Math.max(1.0, (pr.radius || 0.8) * 1.75); // (1.60) bigger: it is the blow, not a mark of it
         m.scale.set(w, 1, w);
         if (pr.x !== pr.px || pr.z !== pr.pz) m.rotation.set(0, -a, 0);
         m.position.set(m.position.x - Math.cos(a) * w * 0.7, 1.0, m.position.z - Math.sin(a) * w * 0.7);

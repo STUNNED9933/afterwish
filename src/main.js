@@ -1679,6 +1679,7 @@ function start(hot = {}) {
     // From a waystone: the other waystones on this map come first (only you go there).
     const here = $('travel-here');
     here.innerHTML = '';
+    { const gs = $('travel-guide-slot'); if (gs) gs.innerHTML = ''; } // (1.60) what your quest asks of this gate: first, under the title
     const stones = travelStone != null ? world.map.waystones || [] : [];
     // (1.33.1) The trail brought you to this stone or gate: say where it goes on from here, and offer it in one click.
     // (Ko Ko, 8 December 2026: "The dotted line guides do not help after bringing the players to the waystone, where
@@ -1708,7 +1709,7 @@ function start(hot = {}) {
         go.className = 'travel-guide';
         go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>Your quest needs World Tier ${TIERS[tierNeed].numeral} (${esc(TIERS[tierNeed].name)})</b><small>${tierWhy ? esc(tierWhy) + ' · ' : ''}${tierMap ? esc(MAPS[tierMap].name) + ' only opens on it · ' : ''}click to change the world to it now</small></span>`;
         go.addEventListener('click', () => { applyNow({ type: 'setTier', tier: tierNeed }); if (net && net.server && tierNeed <= world.player.tierMax) world.player.worldTier = tierNeed; renderTravel(); });
-        here.appendChild(go);
+        ($('travel-guide-slot') || here).appendChild(go);
       }
       let head = 'Your quest leads to', onward = '';
       if (dest) {
@@ -1729,7 +1730,7 @@ function start(hot = {}) {
         go.className = 'travel-guide';
         go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>${head} ${esc(MAPS[dest].name)}</b><small>${why ? esc(why) + ' · ' : ''}${onward ? esc(onward) + ' · ' : ''}click to travel there now</small></span>`;
         go.addEventListener('click', () => { setMode('play'); applyNow({ type: 'travel', to: dest }); });
-        here.appendChild(go);
+        ($('travel-guide-slot') || here).appendChild(go);
       }
     }
     $('travel-eyebrow').textContent = travelStone != null ? 'Waystone' : waygateName(world.map.id);
@@ -1857,7 +1858,8 @@ function start(hot = {}) {
       const top = m.level + m.levelSpan + (m.boss ? 1 : 0);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'travel-row' + (known && p.level >= m.level - 2 && p.level <= top ? ' fit' : '');
+      btn.className = 'travel-row' + (known && p.level >= m.level - 2 && p.level <= top ? ' fit' : '') + (known && p.level > top ? ' old' : '');
+      if (known && p.level > top) btn.dataset.old = '1'; // (1.60) outgrown: one line, folded away below
       btn.disabled = !known;
       btn.innerHTML = `<b>${known ? m.name : '???'}</b><span class="lv">Levels ${m.level} to ${top}</span><span>${known ? (p.level > top ? 'You have outgrown this map' : p.level < m.level - 2 ? 'Dangerous at your level' : 'A good match for your level') + (m.boss ? ' · a boss waits in the middle' : '') + (p.visited.includes(id) ? '' : ' · open: the Cinder has fallen') : 'Not discovered yet'}</span>`;
       btn.addEventListener('click', () => {
@@ -1868,7 +1870,24 @@ function start(hot = {}) {
       if (known) markQuestRow(btn, id, qm);
       worldRows.push(btn);
     }
-    for (const b of questRowsFirst(worldRows)) list.appendChild(b);
+    // (1.60) Ko Ko: "UI for way gate and the 'your quest lead to...' can be greatly improved." The list was every map
+    // you have ever walked, each two lines tall, most of them saying "You have outgrown this map". Now: what your quests
+    // need first; then what fits; and the outgrown ones on one line each, folded under a heading (open if little else
+    // is there). On World Tier II and up nothing is outgrown (every map is level 100), so nothing is folded.
+    {
+      const tierUp = world.worldTier && world.worldTier() > 1;
+      const rows = questRowsFirst(worldRows), keep = rows.filter((b) => tierUp || !b.dataset.old || b.dataset.quest), old = rows.filter((b) => !tierUp && b.dataset.old && !b.dataset.quest);
+      for (const b of keep) list.appendChild(b);
+      if (old.length) {
+        const fold = document.createElement('details');
+        fold.className = 'travel-old'; fold.dataset.region = 'world';
+        fold.open = keep.length < 4 || !!settings.travelOldOpen;
+        fold.innerHTML = `<summary>Maps you have outgrown <span>${old.length}</span></summary>`;
+        fold.addEventListener('toggle', () => { settings.travelOldOpen = fold.open; storeSettings(settings); });
+        for (const b of old) fold.appendChild(b);
+        list.appendChild(fold);
+      }
+    }
     renderLacuna(list, qm); // (1.7) Chapter 2
   }
 

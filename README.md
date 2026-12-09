@@ -160,6 +160,36 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every subclass has a passive with a rule; the Grovekeeper's reactions; the Waygate; crescents redrawn (1.60)
+
+Ko Ko, 9 December 2026 (12:09): "please keep going until all the changes are completed, including new skills."
+
+- **The Grovekeeper's chain reactions** (five kits have them now). Her spirits' arrows leave an enemy **Thorned** for
+  4 seconds; on a Thorned enemy Heartwood sets off **Splinter** (60% to everything within 4 m), Sap Gift **Sapbloom**
+  (60% within 5 m, and she is mended 4%), Strangling Roots **Overgrowth** (80% within 6 m and held half a second;
+  the big one). Nothing spared: she was the weakest on a lone boss. Bench: 3.66M to 4.10M.
+- **Five more passives with rules, from the Skill Atlas** (13 of 36 now; every subclass has at least one):
+  - **Corsair, Loaded** [atlas 157, 144]: every fourth skill hit is 25% harder and skips on to the nearest other
+    enemy within 7 m for half; both are slowed. 4.16M to 4.37M.
+  - **Pyromancer, Living Ember** [17, 68]: when a burning enemy dies, half its burns pass to the nearest enemy
+    within 7 m (already hot enough for her reactions).
+  - **Frostbinder, Brittle** [20]: a skill striking an enemy held in ice, or with 3 or more Hoarfrost, staggers it
+    for 0.3 seconds (every 2 seconds an enemy; a boss loses posture instead).
+  - **Ley Mage, Twin Quarry** [3]: a skill striking a marked enemy copies 25% of the hit to every other marked
+    enemy within 12 m.
+  - **Sharpshooter, Patient Needles** [105]: each skill hit in a row on the same enemy is 6% harder than the last,
+    up to 30%; another target starts the count over. 4.10M to 5.17M.
+  On the average-player bench the ten ordinary kits now stand between 4.1M and 5.7M a second on a boss (they were
+  2.5M to 5.6M this morning); the Berserker (15M) and Shadowdancer (57M) are still far above, from their base kits.
+- **"UI for way gate and the 'your quest lead to...' can be greatly improved."** What your quest asks of the gate is
+  first, under the title, as the window's one loud thing with a Go button. The list keeps what your quests need and
+  what fits your level; maps you have outgrown are one line each under a fold ("Maps you have outgrown 6"), which
+  remembers whether you left it open. Checked by picture.
+- **"berserker's small crescent slashes drawn look quite bad ... make them bigger and drawn nicely."** They were a
+  thin bent tube. Each is a blade of light now: thick at its middle and drawn to a point at each horn, a white-hot
+  leading edge, a dark wake; 40% bigger. (The Samurai's Crescent Moon uses the same blade in steel.) His Q itself
+  draws one broad arc and throws no crescents that I can find: a screenshot would tell me which effect is meant.
+
 ### A dragon that bends as it flies; Fallen Bloom, Debt, Ring of Blades (1.59)
 
 Ko Ko, 9 December 2026 (11:14, 11:43, 12:01).

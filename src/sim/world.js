@@ -14131,6 +14131,7 @@ export class World {
     if (e.def.dummy) { e.hp = e.maxHp; return; } // (1.15) the training dummy never falls
     const p = this.player;
     const m = this.mods;
+    if (m.pRule === 'pyromancer' && source && e.burnT > 0 && p && !p.dead) this.emberKill(e, e.burnStacks || 0); // (1.60) before its burns go out with it
     e.hp = 0;
     e.dead = true;
     if (m.pBloodlust && source && source !== 'p2' && p && !p.dead) this.bloodlustKill(e, this.lastBlow || 0); // (1.57)

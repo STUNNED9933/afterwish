@@ -44,6 +44,22 @@ export const RULES = {
   //     `share` of everything he deals to it is written down, and paid in one blow when the time is up.
   //   Shadowdancer, Ring of Blades [56, hits earn a ring that pays per enemy]: every `hits` skill hits, blades sweep
   //     `radius` round her: slowed by `slow` for `secs`, and `back` seconds of Hanging Blades for each caught (to `most`).
+  // (1.60) the last five subclasses' first:
+  //   Corsair, Loaded [157, 144: a shot that carries on]: every `every`th skill hit is Loaded: `more` harder, and it
+  //     skips on to the nearest other enemy within `reach` for `skip` of the hit; both are slowed.
+  //   Pyromancer, Living Ember [17, 68: a burn that outlives its host]: when a burning enemy dies, `share` of its
+  //     burns pass to the nearest enemy within `reach`.
+  //   Frostbinder, Brittle [20: hits on the marked stagger]: a skill striking an enemy held in ice or with `frost`
+  //     Hoarfrost staggers it for `stun` (once each `icd` seconds an enemy; bosses lose posture instead).
+  //   Ley Mage, Twin Quarry [3: linked targets share]: a skill striking a marked enemy copies `share` of the hit to
+  //     every other marked enemy within `reach` (once a skill each second).
+  //   Sharpshooter, Patient Needles [105: accuracy on one quarry]: each skill hit in a row on the same enemy is `per`
+  //     harder than the last, up to `max` times; another target starts the count over.
+  corsair: { every: 4, more: 0.25, skip: 0.5, reach: 7, slow: 0.3, secs: 2 },
+  pyromancer: { share: 0.5, reach: 7 },
+  frostbinder: { frost: 3, stun: 0.3, icd: 2 },
+  leymage: { share: 0.25, reach: 12 },
+  sharpshooter: { per: 0.06, max: 5 },
   grovekeeper: { radius: 3.5, slow: 0.4, secs: 3, heal: 0.03 },
   assassin: { secs: 3, share: 0.2 },
   shadowdancer: { hits: 6, radius: 4.5, slow: 0.4, secs: 2, back: 1, most: 3 },
@@ -106,6 +122,19 @@ export const REACTIONS = {
         then: (w, { e, struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); if (e && !e.dead) w.addFrost(e, rx.frost); } },
     },
   },
+  // (1.60) The Grovekeeper: an enemy her spirits have shot in the last 4 seconds is Thorned (their arrows lay the mark:
+  // they are her Q). She is the weakest of twelve on a lone boss, so nothing is spared: her own skills on a Thorned
+  // enemy are where her damage comes from now.
+  grovekeeper: {
+    primer: 'Thorned', primerSlot: 'q', when: 'an enemy your spirits have shot in the last 4 seconds', mark: { slot: 'q', lasts: 4 },
+    primed: (w, e, pid) => (e.cmT > w.time && e.cmPid === pid && e.cmSpec === 'grovekeeper' ? e : null),
+    by: {
+      b1: { name: 'Splinter', share: 0.6, radius: 4, text: 'the heartwood splinters in it: everything within 4 m takes 60% of the hit.' },
+      b2: { name: 'Sapbloom', share: 0.6, radius: 5, heal: 0.04, text: 'the briars bloom on it: everything within 5 m takes 60% of the hit, and you are mended 4% of your health.',
+        then: (w, { rx }) => { const p = w.player; if (p && !p.dead) w.healPlayer(p.stats.maxHp * rx.heal, true); } },
+      r: { name: 'Overgrowth', share: 0.8, radius: 6, stun: 0.5, big: true, text: 'the roots take the whole grove: everything within 6 m takes 80% of the hit and is held for half a second. The biggest of them.' },
+    },
+  },
   // (1.57) The Ley Mage: an enemy that bears her Ley Mark (Ley Lance lays it). The mark is the point of the Lance: her
   // other skills strike it 15% harder (that is her gain on a lone boss), and each sets off its own reaction onto the
   // others near it. (Unspared, Convergence fed Cataclysm's own resonance and more than doubled her: measured.)
@@ -138,6 +167,19 @@ export const chainMethods = {
   /** (1.58) Before a hit's damage is settled: what a passive's rule multiplies it by. */
   passiveBefore(e, opts) {
     const p = this.player;
+    const skill = opts.source && !opts.basic && !opts.dot && !opts.chainEcho && !opts.sigPet && !opts.sigEcho;
+    if (skill && this.mods.pRule === 'sharpshooter') {
+      const K = RULES.sharpshooter;
+      p.needleN = p.needleId === e.id ? Math.min(K.max, (p.needleN || 0) + 1) : 0;
+      p.needleId = e.id;
+      return 1 + K.per * p.needleN;
+    }
+    if (skill && this.mods.pRule === 'corsair') {
+      const K = RULES.corsair;
+      p.loadN = (p.loadN || 0) + 1;
+      if (p.loadN >= K.every) { p.loadN = 0; p.loadedHit = e.id; return 1 + K.more; }
+      return 1;
+    }
     if (this.mods.pRule === 'windrunner' && p.runN > 0 && opts.source && !opts.basic && !opts.dot && !opts.chainEcho && !opts.sigPet) {
       const K = RULES.windrunner, n = p.runN;
       p.runN = 0;
@@ -151,6 +193,24 @@ export const chainMethods = {
   passiveStruck(e, dmg, opts) {
     const p = this.player, rule = this.mods.pRule;
     if (!opts.source || opts.basic || opts.dot || opts.chainEcho || opts.sigPet || opts.sigEcho) return;
+    if (rule === 'corsair' && p.loadedHit === e.id) {
+      const K = RULES.corsair; p.loadedHit = null;
+      let near = null, best = K.reach;
+      for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn') continue; const dd = dist(o.x, o.z, e.x, e.z) - o.radius; if (dd < best) { best = dd; near = o; } }
+      for (const o of [e, near]) if (o && !o.dead && !o.def.boss) { o.slowT = K.secs; o.slow = Math.max(o.slow || 0, K.slow); }
+      if (near) this.hitEnemy(near, dmg * K.skip / (1 + K.more), { source: opts.source, chainEcho: true, canCrit: false });
+      this.emit('chain', { spec: 'corsair', slot: 'p1', name: 'Loaded', x: e.x, z: e.z, n: near ? 1 : 0, ...(near ? { to: [[near.x, near.z]] } : {}) });
+    } else if (rule === 'frostbinder' && !e.dead && ((e.frostT > 0 && e.frostStacks >= RULES.frostbinder.frost) || e.iceT > 0) && !(e.brittleAt > this.time)) {
+      const K = RULES.frostbinder; e.brittleAt = this.time + K.icd;
+      if (e.def.boss) this.addPosture(e, 1, false); else this.stun(e, K.stun);
+      this.emit('chain', { spec: 'frostbinder', slot: 'p2', name: 'Brittle', x: e.x, z: e.z, n: 1 });
+    } else if (rule === 'leymage' && e.leyMarkT > this.time && e.leyMarkPid === this.cur.pid && opts.source !== LEY_MARK.slot) {
+      const K = RULES.leymage, at = p.twinAt || (p.twinAt = {});
+      if (!(at[opts.source] > this.time)) {
+        const others = this.enemies.filter((o) => !o.dead && o !== e && o.state !== 'spawn' && o.leyMarkT > this.time && o.leyMarkPid === this.cur.pid && dist(o.x, o.z, e.x, e.z) <= K.reach + o.radius);
+        if (others.length) { at[opts.source] = this.time + CHAIN.icd; for (const o of others) this.hitEnemy(o, dmg * K.share, { source: opts.source, chainEcho: true, canCrit: false }); this.emit('chain', { spec: 'leymage', slot: 'p1', name: 'Twin Quarry', x: e.x, z: e.z, n: others.length, to: others.slice(0, 4).map((o) => [o.x, o.z]) }); }
+      }
+    }
     if (rule === 'assassin' && !e.dead) {
       const K = RULES.assassin;
       if (e.debtT > this.time && e.debtPid === this.cur.pid) e.debtSum += dmg * K.share;
@@ -188,6 +248,16 @@ export const chainMethods = {
       this.emit('chain', { spec: 'bulwark', slot: 'p2', name: 'Oathline', x: e.x, z: e.z, n: 1, to: [[near.x, near.z]] });
     }
   },
+  /** (1.60) Living Ember (the Pyromancer's passive): a burning enemy's burns outlive it. */
+  emberKill(e, stacks) {
+    const K = RULES.pyromancer;
+    if (!(stacks > 0)) return;
+    let near = null, best = K.reach;
+    for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn') continue; const dd = dist(o.x, o.z, e.x, e.z) - o.radius; if (dd < best) { best = dd; near = o; } }
+    if (!near) return;
+    this.addBurn(near, Math.max(1, Math.round(stacks * K.share)), true);
+    this.emit('chain', { spec: 'pyromancer', slot: 'p2', name: 'Living Ember', x: e.x, z: e.z, n: 1, to: [[near.x, near.z]] });
+  },
   /** (1.59) Fallen Bloom (the Grovekeeper's passive): where an enemy she kills falls, a bloom slows the rest and mends her. */
   bloomKill(e) {
     const p = this.player, K = RULES.grovekeeper;
@@ -218,6 +288,7 @@ export const chainMethods = {
   chainStruck(e, dmg, opts) {
     const p = this.player, spec = p && p.spec, R = spec && REACTIONS[spec];
     if (!R || !opts || opts.chainEcho || opts.dot || opts.sigPet || opts.basic || !(dmg > 0)) return;
+    if (R.mark && opts.source === R.mark.slot) { if (!e.dead) { e.cmT = this.time + R.mark.lasts; e.cmPid = this.cur.pid; e.cmSpec = spec; } return; } // (1.60) a mark laid by one skill, for the others
     if (spec === 'leymage' && opts.source === LEY_MARK.slot && !e.dead) { const fresh = !(e.leyMarkT > this.time); e.leyMarkT = this.time + LEY_MARK.lasts; e.leyMarkPid = this.cur.pid; if (fresh) this.emit('leyMark', { id: e.id, x: e.x, z: e.z, lasts: LEY_MARK.lasts }); return; } // (1.57) the Lance lays the mark
     const rx = R.by[opts.source];
     if (!rx || !this.abilityUnlocked(opts.source)) return;

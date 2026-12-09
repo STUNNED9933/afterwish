@@ -3127,3 +3127,19 @@ html.game-cursor body input[type='text'], html.game-cursor body input[type='pass
 #form-bar { bottom: calc(100% + 30px); }
 body:has(#form-bar:not(.hidden)) #hint, body:has(#form-bar:not(.hidden)) #prompt, body:has(#form-bar:not(.hidden)) #combo { bottom: 352px; }
 body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the skill-points note waits while a form's banner has its place */
+
+/* ---- (1.60) the Waygate: what your quest asks first, under the title, as the window's one loud thing; outgrown maps
+   on one line each, folded away */
+#travel-guide-slot:empty { display: none; }
+#travel-guide-slot { margin: 2px 0 14px; display: grid; gap: 8px; }
+#travel-guide-slot .travel-guide { margin: 0; padding: 14px 16px; border-width: 2px; background: linear-gradient(100deg, rgba(232, 184, 74, 0.26), rgba(232, 184, 74, 0.08)); box-shadow: 0 0 22px -6px rgba(232, 184, 74, 0.7); cursor: pointer; position: relative; }
+#travel-guide-slot .travel-guide b { font-size: 18px; color: #fff1c4; }
+#travel-guide-slot .travel-guide small { color: var(--bone); opacity: 0.85; font-size: 13.5px; }
+#travel-guide-slot .travel-guide::after { content: 'Go'; margin-left: auto; padding: 7px 16px; border-radius: 6px; background: var(--gold); color: #1a1408; font: 700 14px/1 var(--ui-font, system-ui); letter-spacing: 0.04em; flex: none; }
+.travel-old { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.travel-old > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 6px 2px; color: var(--muted); font-size: 14px; }
+.travel-old > summary::before { content: '\25B8'; transition: transform 0.15s; }
+.travel-old[open] > summary::before { transform: rotate(90deg); }
+.travel-old > summary span { padding: 1px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); font-size: 12px; }
+.travel-old .travel-row.old { padding-top: 7px; padding-bottom: 7px; opacity: 0.85; }
+.travel-old .travel-row.old > span:not(.lv) { display: none; }

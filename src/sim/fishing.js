@@ -25,13 +25,18 @@ export const FISH = {
   // it (never the same place), moving one of three ways: straight across, there and back, or slow then fast.
   // windows/zones: seconds a pull lasts, and how wide its sweet spot is, by pull. pulls: how many, by rarity.
   windows: [1.5, 1.25, 1.05], zones: [0.3, 0.24, 0.2], pulls: [1, 2, 2, 3, 3],
+  // (1.71.3) Ko Ko: "fishing should have multiple zoned for different results: bad, good, perfect ... and announce results
+  // after the player clicks". Each pull's band (zones) is Good; the middle `perfect` of it is Perfect; off it is Bad.
+  // The bite: any press hooks, a better grade a better fish (gradeBy). A fight: a Bad press lets the line slacken, and
+  // the second slack throws the hook (`slack`). The catch is Perfect only if every press was.
+  perfect: 0.34, gradeBy: { bad: 1, good: 1.2, perfect: 1.6 }, slack: 2,
   // one cast in a hundred, by what comes up (a perfect hook: everything but a Common is `perfectBy` times likelier)
   odds: { common: 60, rare: 25, epic: 9.6, chest: 4, mythic: 1.2, immortal: 0.2 }, perfectBy: 1.6,
   gold: [0.5, 1.5, 4, 12, 40], // times (12 + 3 a level)
   plums: [0, 1, 2, 5, 12], tokens: [1, 2, 4, 10, 25], // Ember Plums a fish; Wish Tokens for a kind's first catch
   chestGilded: 0.25, // a waterlogged chest is Gilded this often (else wooden)
   pools: 2, poolR: 4.0, // (1.70) lakes, not ponds
-  homeR: 9, homeLake: { x: 32, z: 4 }, // (its ground is kept clear in sim/maps.js) // (1.71) Ko Ko: "i want the wishkeep's fishing lake to be bigger, with an actual bridge"
+  homeR: 9, homeLake: { x: 33, z: -4 }, // (its ground is kept clear in sim/maps.js) // (1.71) Ko Ko: "i want the wishkeep's fishing lake to be bigger, with an actual bridge"
 };
 /** Which water a map's pools hold. */
 export const FISH_WATER = { town: 'meadow', greenwood: 'meadow', wishkeep: 'meadow', fen: 'marsh', hollow: 'marsh', ridge: 'ash', keep: 'ash', maw: 'ash', frost: 'cold', spire: 'cold', dunes: 'sand', sanctum: 'star', wilds: 'star', asterfell: 'star' };
@@ -184,7 +189,8 @@ export const fishMethods = {
   fishPull(p, state, stage, of) {
     const F = p.fishing, w = FISH.zones[stage], a = 0.22 + this.rng() * (1 - w - 0.26), kind = Math.floor(this.rng() * 3) % 3;
     F.state = state; F.stage = stage; F.of = of; F.win = FISH.windows[stage]; F.t = F.win; F.zone = [Math.round(a * 1000) / 1000, Math.round((a + w) * 1000) / 1000]; F.kind = kind;
-    this.emit(state === 'bite' ? 'fishBite' : 'fishFight', { x: F.x, z: F.z, secs: F.win, zone: F.zone, kind, stage, of, rarity: F.rarity, pid: this.cur ? this.cur.pid : 0 });
+    const pw = w * FISH.perfect, pa = a + (w - pw) / 2; F.best = [Math.round(pa * 1000) / 1000, Math.round((pa + pw) * 1000) / 1000]; // (1.71.3) the Perfect band, in the middle of the Good
+    this.emit(state === 'bite' ? 'fishBite' : 'fishFight', { x: F.x, z: F.z, secs: F.win, zone: F.zone, best: F.best, kind, stage, of, rarity: F.rarity, pid: this.cur ? this.cur.pid : 0 });
   },
   /**
    * A press while it bites or fights. The bite: any press in time hooks it, one in the sweet spot is a perfect hook
@@ -195,14 +201,16 @@ export const fishMethods = {
     const F = p.fishing, J = this.fishState(p);
     if (!F || (F.state !== 'bite' && F.state !== 'fight')) return;
     const pos = pullPos(F.kind, 1 - F.t / F.win), inZone = pos >= F.zone[0] && pos <= F.zone[1];
+    const best = F.best && pos >= F.best[0] && pos <= F.best[1], grade = best ? 'perfect' : inZone ? 'good' : 'bad';
     const pid = this.cur ? this.cur.pid : 0;
+    this.emit('fishPress', { grade, x: F.x, z: F.z, pid, fight: F.state === 'fight' }); // (1.71.3) said at once, on every press
     if (F.state === 'fight') {
-      if (!inZone) return this.fishStop(p, 'thrown');
-      F.perf++;
+      if (grade === 'bad') { F.slack = (F.slack || 0) + 1; if (F.slack >= FISH.slack) return this.fishStop(p, 'thrown'); }
+      if (grade === 'perfect') F.perf++;
       if (F.stage + 1 < F.of) return this.fishPull(p, 'fight', F.stage + 1, F.of);
       return this.fishLand(p, FISH_BY_ID[F.fish], F.perf >= F.of);
     }
-    const perfect = inZone, O = FISH.odds, by = perfect ? FISH.perfectBy : 1;
+    const perfect = grade === 'perfect', O = FISH.odds, by = FISH.gradeBy[grade];
     const table = [['common', O.common], ['rare', O.rare * by], ['epic', O.epic * by], ['chest', O.chest * by], ['mythic', O.mythic * by], ['immortal', O.immortal * by]];
     let total = 0; for (const t of table) total += t[1];
     let r = this.rng() * total, what = 'common';

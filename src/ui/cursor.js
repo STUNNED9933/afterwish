@@ -51,9 +51,14 @@ export function cursorSvg({ style = 'arrow', size = 'medium', color = 'gold' } =
   } else if (shape === 'fish') {
     // (1.69) Ko Ko: "Custom cursor for fishing hover". A line coming down to a barbed hook, and the float above it;
     // the click lands on the hook's point.
-    body = twice('M20 2v13', 2) + twice('M20 15c0 8-3 12-7.5 12S6 23.5 7.5 19', 3) + twice('M7.5 19l-3 3.5M7.5 19l4.2 1.6', 2.4)
-      + `<circle cx="20" cy="6.5" r="3.6" fill="#ff5a4a" stroke="${k}" stroke-width="1.6"/><path d="M16.4 6.5h7.2" stroke="#fff" stroke-width="1.6"/>`;
-    hot = [7.5 / 32, 19 / 32];
+    // (1.71.3) Ko Ko: "its own unique fishing icon": a fish leaping at a hook, unlike any other cursor; the click is the
+    // hook's point (top left)
+    body = twice('M4 3.5c0 4 1.5 6.5 4.5 6.5S12 8 12 5.5', 2.4) + twice('M4 3.5l-1.6 2.2M4 3.5l2.4 1', 2)
+      + `<path d="M11.5 21.5c3-6.5 9-9.5 15-7.5c-1.2 1.5-1.4 3-1 4.2c-0.7 1.4-1.9 2.7-3.6 3.6c-3.5 1.9-7.2 1.3-10.4-0.3z" fill="#4fc8d8" stroke="${k}" stroke-width="1.8" stroke-linejoin="round"/>`
+      + `<path d="M11.5 21.5l-4.5-2.2l1.6 4.4l-3 3.3l5.2-0.6z" fill="#2f9fb0" stroke="${k}" stroke-width="1.6" stroke-linejoin="round"/>`
+      + `<circle cx="22" cy="16.6" r="1.3" fill="${k}"/><path d="M15 20.5c2.5-2.6 5-3.6 7.5-3.6" stroke="#dff8fb" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
+      + twice('M12 5.5l2.5 9', 1.4);
+    hot = [4 / 32, 3.5 / 32];
   } else if (shape === 'look' || shape === 'look2') {
     // an eye: open, or shut for the blink
     body = shape === 'look'

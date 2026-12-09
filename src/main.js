@@ -6635,7 +6635,7 @@ function start(hot = {}) {
     else {
       // a pull: the gold is this pull's sweet spot, and the marker moves this pull's way (sim/fishing.js pullPos)
       const fight = ev.stage > 0, dots = ev.of > 1 ? `<span class="fh-dots">${Array.from({ length: ev.of }, (_, i) => `<i class="${i < ev.stage ? 'done' : i === ev.stage ? 'now' : ''}"></i>`).join('')}</span>` : '';
-      el.innerHTML = `<div class="fh-text"><b>${fight ? (ev.stage + 1 >= ev.of ? 'Land it!' : 'It fights!') : 'Hook it!'}</b>${dots}<small><kbd>Space</kbd> or click ${fight ? 'in the gold, or it throws the hook' : '· in the gold for a perfect hook'}</small></div><div class="fh-bar pull"><i style="left:${(ev.zone[0] * 100).toFixed(1)}%;width:${((ev.zone[1] - ev.zone[0]) * 100).toFixed(1)}%"></i><u></u></div>`;
+      el.innerHTML = `<div class="fh-text"><b>${fight ? (ev.stage + 1 >= ev.of ? 'Land it!' : 'It fights!') : 'Hook it!'}</b>${dots}<small><kbd>Space</kbd> or click · <span class="fh-g">gold: good</span> · <span class="fh-p">white: perfect</span>${fight ? ' · two misses and it is gone' : ''}</small></div><div class="fh-bar pull"><i style="left:${(ev.zone[0] * 100).toFixed(1)}%;width:${((ev.zone[1] - ev.zone[0]) * 100).toFixed(1)}%"></i>${ev.best ? `<em style="left:${(ev.best[0] * 100).toFixed(1)}%;width:${((ev.best[1] - ev.best[0]) * 100).toFixed(1)}%"></em>` : ''}<u></u></div><div class="fh-grade"></div>`;
       const mark = el.querySelector('u'), t0 = performance.now();
       const step = () => { const f = (performance.now() - t0) / (ev.secs * 1000); mark.style.left = `calc(${(pullPos(ev.kind, f) * 100).toFixed(2)}% - 3px)`; if (f < 1) fishHud.raf = requestAnimationFrame(step); };
       step();
@@ -6717,6 +6717,7 @@ function start(hot = {}) {
       const need = wyrmPlums(lv), canFeed = have && lv < WYRM.maxLv && (S.food || 0) >= need;
       const canTrack = sharp && !have && W.maps && (W.tier || 1) <= tier, isTracked = !!tracked && tracked.id === W.id;
       return `<article class="roost-card${have ? '' : ' unmet'}${S.on === W.id ? ' on' : ''}" style="--c:${c}">
+        <div class="roost-ico${have ? '' : ' unknown'}"><img src="icons/wyrm_${have ? W.id : 'unknown'}.webp" alt="" draggable="false" loading="lazy">${have ? '' : '<span>?</span>'}</div>
         <header><span class="roost-dot" style="--c:${c}"></span><b>${have || W.rarity < 4 ? esc(W.name) : '???'}</b><small>${WYRM_RARITY[W.rarity]}${have ? ` · level ${lv}` : ''}</small></header>
         <p>${esc(W.text)}</p><p class="roost-ad">${have ? `+${pct(adOf(W))} attack damage now` : `up to +${pct(WYRM_AD[W.rarity])} attack damage`}${have && lv < WYRM.maxLv ? ` (${pct(WYRM_AD[W.rarity])} at level ${WYRM.maxLv})` : ''}</p>
         <p class="roost-where">${have ? '' : '<b>Where:</b> '}${have ? '' : esc(where)}${!have && W.tier && tier < W.tier ? ' <i>(you are on a lower tier)</i>' : ''}</p>
@@ -7355,9 +7356,18 @@ function start(hot = {}) {
         sfx.ping();
         fishHud('bite', ev);
         break;
+      case 'fishPress': { // (1.71.3) Bad, Good or Perfect, said the moment you press
+        if (ev.pid != null && world.cur && ev.pid !== myPid()) break;
+        const el = $('fish-hud'), g = el && el.querySelector('.fh-grade');
+        const word = { bad: 'Bad', good: 'Good', perfect: 'Perfect!' }[ev.grade] || '';
+        if (g) { g.textContent = word; g.className = 'fh-grade ' + ev.grade; void g.offsetWidth; g.classList.add('pop'); }
+        hud.float(renderer, ev.x, 2, ev.z, word, ev.grade === 'perfect' ? 'chain big' : ev.grade === 'good' ? 'chain' : '');
+        if (ev.grade === 'perfect') renderer.onPerfectCue && renderer.onPerfectCue(2); else if (ev.grade === 'bad') sfx.denied(); else sfx.ui();
+        break;
+      }
       case 'fishStop':
         if (ev.why === 'away') hud.feedText('It got away: press while the marker is on the bar.');
-        else if (ev.why === 'thrown') { hud.feedText('It threw the hook. A fish that fights must be pulled in the gold.'); sfx.denied(); }
+        else if (ev.why === 'thrown') { hud.feedText('It threw the hook: two pulls missed the gold.'); sfx.denied(); }
         else if (ev.why === 'struck') hud.feedText('Struck: your line is in.');
         break;
       case 'fishCaught': {

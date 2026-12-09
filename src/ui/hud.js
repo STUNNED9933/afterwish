@@ -1,3 +1,4 @@
+import { HALLS as KEEP_HALLS } from '../sim/wishkeep.js'; // (1.71.3)
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
 import { JOBS, WISH_CAP } from '../sim/jobs.js'; // (1.24)
@@ -1633,6 +1634,20 @@ export class Hud {
           this.worldUi.appendChild(el);
           this.portalLabels.push({ el, gate: ob });
         }
+        // (1.71.3) Ko Ko: "Make it easier to recognize that players can click on the 5 structures (lodge, hearth etc) in a
+        // different way": a gold label over each of the Wishkeep's halls and the Hearth, its name and the click to open it
+        if (id === 'wishkeep') {
+          for (const ob of world.map.obstacles) {
+            if (ob.kind !== 'hall' && ob.kind !== 'keepaltar') continue;
+            const name = ob.kind === 'keepaltar' ? 'The Hearth' : (KEEP_HALLS[ob.cls] && KEEP_HALLS[ob.cls].name) || 'Hall';
+            const el = document.createElement('div');
+            el.className = 'plabel structure';
+            el.innerHTML = `<i aria-hidden="true"></i>${name} <kbd>Click</kbd>`;
+            this.worldUi.appendChild(el);
+            const at = ob.kind === 'hall' ? { x: ob.x * (17 / 12.4), z: ob.z * (17 / 12.4) } : { x: ob.x, z: ob.z };
+            this.portalLabels.push({ el, gate: at, h: ob.kind === 'hall' ? 6.2 : 3.4 });
+          }
+        }
         // People (with a quest marker) and signs you have not read yet.
         for (const ob of world.map.obstacles) {
           if (ob.kind !== 'npc' && ob.kind !== 'sign') continue;
@@ -1684,7 +1699,7 @@ export class Hud {
     this.updateCast(world); // (1.69)
     const night = !!(world.tide && world.tide.state === 'on');
     for (const l of this.portalLabels || []) {
-      const s = renderer.project(l.gate.x, l.story ? 2.5 : l.gate === world.map.waygate || l.stone ? 2.8 : 4.4, l.gate.z);
+      const s = renderer.project(l.gate.x, l.h ?? (l.story ? 2.5 : l.gate === world.map.waygate || l.stone ? 2.8 : 4.4), l.gate.z);
       // (0.85) not behind the camera; and in the keep's night its people are indoors, their marks with them
       l.el.style.visibility = s.visible && !(night && l.el.classList.contains('npc')) ? '' : 'hidden';
       l.el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -50%)`;

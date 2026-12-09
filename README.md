@@ -160,6 +160,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fishing graded Bad, Good and Perfect, wyrm icons in the Roost, the Wishkeep's buildings labelled, the bridge gone (1.71.3)
+
+Ko Ko, 10 December 2026, 06:42 to 06:46.
+- **Fishing grades every press**: the gold band on the bar is Good, the white band in its middle Perfect, off it Bad,
+  and the grade is said the moment you press (under the bar and over the water, with its own sound). The bite: any
+  press hooks, a better grade a better fish (Good 1.2 times, Perfect 1.6 times as likely to bring up something
+  rare). A fish that fights: one Bad pull only slackens the line, a second throws the hook. A catch is Perfect only if
+  every press was.
+- **The Roost shows every wyrm's picture** (each rendered from its model), and one shadowed wyrm with a question mark
+  for every wyrm not caught yet.
+- **The bridge is gone** (you walked through it), and the lake lies further east, well clear of the mine and the halls.
+- **The four halls and the Hearth wear a gold label** with a pointing hand, their name and "Click", over the building
+  itself; the drawn tier rings round the halls are gone.
+- **A fishing cursor of its own**: a fish leaping at a hook, over any water you can fish.
+- **Walk the keep (K) and Possess the Seraph (Y)** moved to the right, above the menu buttons, clear of the skill bar.
+- **The Bulwark's slashes are light, not shapes**: Cleave, the bashes and the Aegis's three Dawnbreaker blows are a
+  sweep of glow and painted sparks streaming along the blade's path at blade height, heavier with each Aegis blow; the
+  ringed sun mark under Shield Bash, the last Dawnbreaker blow and Judgment is gone (cracked ground and rising light).
+
 ### Skills you can read at a glance, the Hearth made, the Bulwark's blows painted (1.71.2)
 
 Ko Ko, 10 December 2026, 06:03 and 06:04.

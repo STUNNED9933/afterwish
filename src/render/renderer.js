@@ -1145,6 +1145,7 @@ export class Renderer {
         // (0.82.1) its tier: the cap and a ring at the hall's foot take the tier's colour
         const tierRing = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
         tierRing.position.set(o.x * (17 / 12.4), 0.07, o.z * (17 / 12.4));
+        tierRing.visible = false; // (1.71.3) Ko Ko: "remove the drawn circle around the lodge and 3 other building"
         tierRing.scale.setScalar(5);
         g.add(tierRing);
         (this.tierViews = this.tierViews || []).push({ id: o.cls, cap, ring: tierRing, tier: -1 });
@@ -2466,39 +2467,8 @@ export class Renderer {
           // (1.71) Ko Ko: "other fishing ponds found in exploration maps no need a miniature bridge, just let players fish on from
           // the side of the pond"; and the Wishkeep's lake, bigger now, has "an actual bridge" right across it, which you
           // walk over (waterDepth lifts you onto its deck instead of into the water).
-          if (id === 'wishkeep') {
-            // (1.71.1) Ko Ko: "the bridge is out of place ... the bridge should also be connected to land". It runs from the
-            // shore facing the plaza straight across to the far shore, its ends well up on the banks: two lengths of our
-            // pier, end to end, the deck level all the way (models/t_dock.glb).
-            const pd = this.biome && (this.biome.pools || []).find((p) => Math.hypot(p.x - q.x, p.z - q.z) < 0.5);
-            const a = Math.atan2(-q.z, -q.x), shore = (ang) => (pd ? poolRadius(pd, ang) : q.r * 1.3);
-            const rIn = shore(a), rOut = shore(a + Math.PI), over = 2.2, len = rIn + rOut + 2 * over, mid = (rIn - rOut) / 2;
-            const cx = q.x + Math.cos(a) * mid, cz = q.z + Math.sin(a) * mid;
-            loadProp('dock').then((P) => {
-              if (!P || this.poolGroup !== g) return;
-              const long = P.size.x >= P.size.z, L = long ? P.size.x : P.size.z, W = long ? P.size.z : P.size.x, half = len / 2, sc = half / L;
-              const bank = Math.min(heightAt(cx + Math.cos(a) * len / 2, cz + Math.sin(a) * len / 2), heightAt(cx - Math.cos(a) * len / 2, cz - Math.sin(a) * len / 2));
-              const hold = new THREE.Group(); hold.position.set(cx, bank - 0.35, cz); hold.rotation.y = -a;
-              for (const side of [1, -1]) {
-                const m = new THREE.Mesh(P.geometry, P.material);
-                m.scale.set(sc, sc * 0.8, sc); if (!long) m.rotation.y = Math.PI / 2;
-                const k = new THREE.Group(); k.add(m); k.position.x = side * half / 2; k.rotation.y = side > 0 ? 0 : Math.PI;
-                m.castShadow = m.receiveShadow = true;
-                hold.add(k);
-              }
-              g.add(hold);
-              hold.updateMatrixWorld(true);
-              const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), prof = [], meshes = [];
-              hold.traverse((o) => { if (o.isMesh) meshes.push(o); });
-              for (let i = 0; i <= 32; i++) {
-                const t = -len / 2 + (len * i) / 32, hits = (ray.set(new THREE.Vector3(cx + Math.cos(a) * t, 50, cz + Math.sin(a) * t), down), ray.intersectObjects(meshes, false));
-                prof.push(hits.length ? hits[0].point.y : null);
-              }
-              for (let i = 0; i < prof.length; i++) if (prof[i] == null) { for (let d = 1; d < prof.length; d++) { const v = prof[i - d] ?? prof[i + d]; if (v != null) { prof[i] = v; break; } } }
-              if (prof.some((v) => v == null)) return;
-              this.decks = [{ x: cx, z: cz, a, len, half: Math.max(0.7, W * sc * 0.42), prof }];
-            }).catch(() => {});
-          }
+          // (1.71.3) Ko Ko: "the bridge is still awful sadly (players phase through the bridge). I don't think we need it ...
+          // you can remove it": no bridge, and no pier on any pool; you fish from the bank
           this.poolList.push(L);
         }
         this.poolGroup = g; this.scene.add(g);

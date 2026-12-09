@@ -1,0 +1,36 @@
+<!doctype html><html><head><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/examples/jsm/":"/three/examples/jsm/"}}</script></head>
+<body style="margin:0;background:transparent"><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const S = 320;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(S, S); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+window.shoot = async (url, opts = {}) => {
+  // (1.71.3) the Roost's wyrm icons: the whole wyrm, seen from above and a little in front, filling the frame
+  const gltf = await loader.loadAsync(url);
+  const scene = new THREE.Scene();
+  const root = gltf.scene; scene.add(root);
+  root.updateMatrixWorld(true);
+  root.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (opts.tint) { const m = o.material.map; if (m && m.image) { const cv = document.createElement('canvas'); cv.width = m.image.width; cv.height = m.image.height; const g = cv.getContext('2d'); g.drawImage(m.image, 0, 0); const d = g.getImageData(0, 0, cv.width, cv.height); for (let i = 0; i < d.data.length; i += 4) { const v = 0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2]; d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.min(255, v * 1.25); } g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = m.colorSpace; t.flipY = m.flipY; o.material.map = t; } o.material.color.set(opts.tint); } if (opts.shadow) { o.material.color.set(0x0b0a12); o.material.map = null; o.material.emissive && o.material.emissive.set(0x000000); o.material.roughness = 1; } } });
+  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  // lay its long side across the frame on the diagonal, like a wyrm in flight
+  const long = Math.max(size.x, size.z);
+  root.rotation.y = (size.x >= size.z ? 0 : Math.PI / 2) + 0.6; root.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(root), c2 = b2.getCenter(new THREE.Vector3());
+  const cam = new THREE.PerspectiveCamera(24, 1, 0.01, 1000);
+  const dist = long * 2.7;
+  cam.position.set(c2.x, c2.y + dist * 0.92, c2.z + dist * 0.38); cam.lookAt(c2);
+  scene.add(new THREE.HemisphereLight(0xfff2dc, 0x3a3048, opts.shadow ? 0.2 : 1.3));
+  const key = new THREE.DirectionalLight(0xffe2b8, opts.shadow ? 0.2 : 2.4); key.position.set(c2.x + long, c2.y + long * 2, c2.z + long); scene.add(key);
+  const rim = new THREE.DirectionalLight(opts.shadow ? 0xb89aff : 0x9ab8ff, opts.shadow ? 3.5 : 1.4); rim.position.set(c2.x - long, c2.y + long * 0.4, c2.z - long * 2); scene.add(rim);
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, cam);
+  return renderer.domElement.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

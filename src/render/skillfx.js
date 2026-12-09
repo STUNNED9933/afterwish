@@ -21,6 +21,26 @@ const hueOf = (r, ev) => {
 };
 
 /** Where the caster stands now (the model), else the event's own place. */
+/**
+ * (1.71.3) Ko Ko: "better slashing effects needed for bulwalk attacks, especially bossing form q" and "bulwark q and w still
+ * leave the out of place circle on the floor". A slash as light, not a shape: along the blade's path, point by point as
+ * it passes, a soft glow, painted sparks thrown along the swing (stretched into streaks), and a few torn off outward;
+ * at the end, a flare. Held at blade height, so it reads as a swing in the air, not a mark on the floor.
+ */
+function sweepFx(r, V, { x, z, dir, range, angle, c1, c2, n = 16, dur = 0.22, flip = null, y = 1.05, heavy = 1 }) {
+  const fl = flip == null ? ((r.swingFlip = !r.swingFlip) ? 1 : -1) : flip ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const k = i / (n - 1), a = dir + fl * (k - 0.5) * angle, rr = range * (0.62 + 0.3 * Math.sin(k * Math.PI)), tan = a + fl * Math.PI / 2;
+    const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr;
+    V.later(dur * k, () => {
+      V.emit({ x: px, y, z: pz, n: 1, frame: F.GLOW, color: c1, color2: c2, size: 1.1 * heavy + 0.5, size1: 0.15, life: 0.22, always: true });
+      V.emit({ x: px, y, z: pz, n: 3, frame: F.SPARK, color: c1, color2: c2, size: 0.28 * heavy, life: 0.3, speed: 9 * heavy, dir: tan, cone: 0.25, up: 0.6, drag: 5, stretch: 2.6 });
+      if (i % 3 === 0) V.emit({ x: px, y, z: pz, n: 2, frame: F.SPARK, color: c1, color2: c2, size: 0.2, life: 0.4, speed: 6, dir: a, cone: 0.5, up: 2, grav: 8, drag: 2, stretch: 1.6 });
+    });
+  }
+  V.later(dur, () => V.emit({ x: x + Math.cos(dir + fl * angle * 0.5) * range * 0.62, y, z: z + Math.sin(dir + fl * angle * 0.5) * range * 0.62, n: 1, frame: F.GLOW, color: 0xffffff, color2: c1, size: 1.6 * heavy, size1: 0.2, life: 0.2, always: true }));
+}
+
 function casterAt(r, ev) {
   const v = ev.ally ? r.allyViews.get(ev.hero) : null;
   const g = v ? v.model && v.model.group : r.hero && r.hero.group;
@@ -53,6 +73,11 @@ export function skillFx(r, ev, world, an, fx) {
         return true;
       }
       const berserk = r.heroSpec === 'berserker' && !ev.ally;
+      if ((r.heroSpec === 'bulwark' && !ev.ally) || (ev.ally && (r.allyViews.get(ev.hero) || {}).spec === 'bulwark')) { // (1.71.3) the Bulwark's Cleave: a swing of gold light, no crescent on the floor
+        sweepFx(r, V, { x, z, dir: ev.dir, range: ev.range, angle: ev.angle, c1: 0xfff2c8, c2: 0xffb42a, n: 18, dur: 0.2 });
+        shake(0.22);
+        return true;
+      }
       V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: ev.echo ? 0xffe2a0 : berserk ? 0xff5a4a : c1, color2: ev.echo ? 0xc08020 : berserk ? 0x700810 : c2, dur: 0.3, flip: (r.swingFlip = !r.swingFlip) });
       V.emit({ x: x + Math.cos(ev.dir) * ev.range * 0.6, y: 0.4, z: z + Math.sin(ev.dir) * ev.range * 0.6, n: 5, frame: F.SMOKE, smoke: true, color: 0x8a7a6a, alpha: 0.35, size: 0.8, size1: 1.6, life: 0.6, speed: 2, dir: ev.dir, drag: 3 });
       shake(0.22);
@@ -70,9 +95,9 @@ export function skillFx(r, ev, world, an, fx) {
     }
     case 'bash': {
       swing(0.18, 'cone');
-      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: 0xffe9a0, color2: 0xc08020, dur: 0.28, width: 0.7, tail: 0.3 });
+      // (1.71.3) a swing of light, and no ring on the floor
+      sweepFx(r, V, { x, z, dir: ev.dir, range: ev.range, angle: ev.angle, c1: 0xfff2c8, c2: 0xc08020, n: 12, dur: 0.18 });
       const fx2 = x + Math.cos(ev.dir) * ev.range * 0.6, fz = z + Math.sin(ev.dir) * ev.range * 0.6;
-      V.ring({ x: fx2, z: fz, r0: 0.4, r1: 3, color: 0xffd36a, dur: 0.35 });
       V.emit({ x: fx2, y: 1, z: fz, n: 18, frame: F.SPARK, color: 0xfff2c8, color2: 0xffb030, size: 0.25, life: 0.4, speed: 9, dir: ev.dir, cone: 1, stretch: 2, up: 2, drag: 3 });
       shake(0.35);
       return true;
@@ -94,16 +119,8 @@ export function skillFx(r, ev, world, an, fx) {
       }[fx];
       swing(0.2, fx === 'wingbeat' ? 'orb' : fx === 'reap' ? 'reap1' : 'cone'); // (1.24) the Reaper's first cut, clockwise
       if (fx === 'aegis1' || fx === 'aegis2' || fx === 'aegis3') {
-        // (1.71.2) Ko Ko: the Aegis's blows "still look drawn". No drawn crescent: the swing is a sweep of gold light
-        // and sparks thrown off the shield's edge, point by point along its path
-        const n = fx === 'aegis3' ? 18 : 14, fl = (r.swingFlip = !r.swingFlip) ? 1 : -1;
-        for (let i = 0; i < n; i++) {
-          const k = i / (n - 1), a = ev.dir + fl * (k - 0.5) * ev.angle, rr = ev.range * (0.55 + 0.4 * Math.sin(k * Math.PI));
-          V.later(look[3] * 0.6 * k, () => {
-            V.emit({ x: x + Math.cos(a) * rr, y: 1, z: z + Math.sin(a) * rr, n: 1, frame: F.GLOW, color: look[0], color2: look[1], size: 1.4 * look[2] + 0.6, size1: 0.2, life: 0.3, always: true });
-            V.emit({ x: x + Math.cos(a) * rr, y: 1, z: z + Math.sin(a) * rr, n: 2, frame: F.SPARK, color: look[0], color2: look[1], size: 0.22, life: 0.4, speed: 4, dir: a, cone: 0.4, up: 1.5, drag: 2, stretch: 1.4 });
-          });
-        }
+        // (1.71.2) no drawn crescent; (1.71.3) a fuller swing of light, heavier with each blow
+        sweepFx(r, V, { x, z, dir: ev.dir, range: ev.range, angle: ev.angle, c1: look[0], c2: look[1], n: fx === 'aegis3' ? 24 : 18, dur: look[3] * 0.7, heavy: fx === 'aegis3' ? 1.6 : fx === 'aegis2' ? 1.25 : 1 });
       } else V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: look[0], color2: look[1], dur: look[3], width: look[2], flip: fx === 'rime2' ? true : fx === 'rime1' || fx === 'reap' ? false : (r.swingFlip = !r.swingFlip), tilt: fx === 'rime2' ? 0.4 : 0 });
       if (fx === 'reap') {
         V.arc({ x, z, y: 1.05, dir: ev.dir, range: ev.range * 0.82, angle: ev.angle * 0.9, color: 0xff3a6a, color2: 0x200010, dur: 0.42, width: 0.25, flip: false });
@@ -123,7 +140,8 @@ export function skillFx(r, ev, world, an, fx) {
       } else if (fx === 'aegis3') {
         // the great overhead blow: it lands far ahead in a column of light
         const lx = x + Math.cos(ev.dir) * ev.range * 0.7, lz = z + Math.sin(ev.dir) * ev.range * 0.7;
-        V.impact({ x: lx, z: lz, radius: 3.4, color: 0xffe08a, color2: 0xffb83a, kind: 'sun', dust: true });
+        V.impact({ x: lx, z: lz, radius: 3.4, color: 0xffe08a, color2: 0xffb83a, kind: 'crack', dust: true }); // (1.71.3) cracked ground, not the ringed sun
+        V.emit({ x: lx, y: 0.3, z: lz, n: 24, frame: F.GLOW, color: 0xfff4c8, color2: 0xffb030, size: 0.45, size1: 0.1, life: 0.8, speed: 1, spread: 1.2, up: 10, drag: 0.5 });
         V.emit({ x: lx, y: 2, z: lz, n: 1, frame: F.GLOW, color: 0xfff4c8, size: 4, size1: 6, life: 0.25, always: true });
         shake(0.55);
       } else if (fx === 'rime2') {
@@ -217,7 +235,7 @@ export function skillFx(r, ev, world, an, fx) {
       try {
         if (fx === 'z_rend') { for (const a of [-0.2, 0, 0.2]) cut({ w: 0.9, c: 0xffd0c0, c2: 0xc01a10 }, a, 1, a * 3); bits(F.EMBER, 0xff4a2a, 14, 0.8); }
         // (1.71.2) no drawn streak: the shield's blow is a burst of gold sparks and dust thrown forward, a cracked painted ground
-        else if (fx === 'z_bash') { V.emit({ x: x + dx * 0.8, y: 1, z: z + dz * 0.8, n: 22, frame: F.SPARK, color: 0xfff6d0, color2: 0xffb42a, size: 0.3, life: 0.45, speed: 14, dir: ev.dir, cone: 0.45, up: 2, drag: 3, stretch: 1.5 }); V.emit({ x: x + dx, y: 0.5, z: z + dz, n: 10, frame: F.SMOKE, smoke: true, color: 0xa89878, alpha: 0.45, size: 1, size1: 2.4, life: 0.8, speed: 9, dir: ev.dir, cone: 0.5, up: 0.4, drag: 3 }); V.impact({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, radius: w * 0.6, color: 0xffe9a8, color2: 0xffb42a, kind: 'crack', dust: true }); V.decal({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, kind: 'sun', size: w * 1.2, color: 0xffd24a, dur: 0.6, spin: 1 }); r.shake = Math.max(r.shake || 0, 0.25); }
+        else if (fx === 'z_bash') { V.emit({ x: x + dx * 0.8, y: 1, z: z + dz * 0.8, n: 22, frame: F.SPARK, color: 0xfff6d0, color2: 0xffb42a, size: 0.3, life: 0.45, speed: 14, dir: ev.dir, cone: 0.45, up: 2, drag: 3, stretch: 1.5 }); V.emit({ x: x + dx, y: 0.5, z: z + dz, n: 10, frame: F.SMOKE, smoke: true, color: 0xa89878, alpha: 0.45, size: 1, size1: 2.4, life: 0.8, speed: 9, dir: ev.dir, cone: 0.5, up: 0.4, drag: 3 }); V.impact({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, radius: w * 0.6, color: 0xffe9a8, color2: 0xffb42a, kind: 'crack', dust: true }); r.shake = Math.max(r.shake || 0, 0.25); }
         else if (fx === 'z_draw') { cut({ w: 0.45, c: 0xffffff, c2: 0x9fc0ff, dur: 0.22, draw: 0.05 }); V.later(0.09, () => cut({ w: 0.9, c: 0xdfe8ff, c2: 0x6a8aff, dur: 0.4, draw: 0.02 })); bits(F.BLADE, 0xdfe8ff, 6); }
         else if (fx === 'z_pierce') { V.dragon({ x, z, tx: ex, tz: ez, y: 1.3, color: 0xffd24a, color2: 0xff8a1e, speed: 90, scale: 0.3, len: 8 }); cut({ w: 0.3, c: 0xfff2c0, c2: 0xffb42a, dur: 0.25, draw: 0.08 }); bits(F.SPARK, 0xffe9a8, 10); }
         else if (fx === 'z_gale') { for (const o of [-0.35, 0.35]) cut({ w: 0.6, c: 0xeafff4, c2: 0x5ad0b0, dur: 0.4, draw: 0.16 }, 0, 1, o * w); for (const at of [0.35, 0.7, 1]) bits(F.FEATHER, 0xdfffee, 5, at); }
@@ -699,7 +717,7 @@ export function skillFx(r, ev, world, an, fx) {
       V.later(0.05, () => {
         // (1.71.2) no drawn ring: a soft swell of light, the painted sun, and a column of light motes rising
         V.disc({ x, z, r0: 1, r1: ev.radius * 1.1, color: 0xffe08a, dur: 0.6, alpha: 0.55 });
-        V.decal({ x, z, kind: 'sun', size: ev.radius * 2.2, color: 0xffd36a, dur: 1.6, spin: 1, alpha: 0.8 });
+        V.decal({ x, z, kind: 'crack', size: ev.radius * 1.6, color: 0xffd36a, dur: 1.6, alpha: 0.7 }); // (1.71.3) not the ringed sun
         V.emit({ x, y: 0.4, z, n: 36, frame: F.GLOW, color: 0xfff4c8, color2: 0xffb030, size: 0.5, size1: 0.1, life: 1.1, speed: 1.2, spread: 1.6, up: 9, drag: 0.5 });
         V.emit({ x, y: 6, z, n: 1, frame: F.GLOW, color: 0xffffff, size: 3, size1: 14, life: 0.35, always: true });
         for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * ev.radius; V.emit({ x: x + Math.cos(a) * d, y: 0.2, z: z + Math.sin(a) * d, n: 1, frame: F.SPARK, color: 0xfff2c8, color2: 0xffb030, size: 0.3, life: 0.8, up: 9, stretch: 3, drag: 1 }); }

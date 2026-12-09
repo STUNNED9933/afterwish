@@ -3344,3 +3344,31 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 #tooltip .tt-points li.tt-named b, .b-desc .tt-points li.tt-named b { display: block; font-size: 12px; letter-spacing: 0.02em; color: var(--gold); margin-bottom: 1px; }
 #tooltip .tt-points li.tt-aside, .b-desc .tt-points li.tt-aside { list-style: none; margin-left: -16px; font-style: italic; color: var(--muted); }
 #tooltip .tt-route { margin-top: 6px; }
+
+/* (1.71.3) the Wishkeep's buildings you can open: a gold label with a pointing hand over each */
+.plabel.structure { border-color: #ffd27a; color: #fff3d6; background: rgba(40, 26, 8, 0.82); font-weight: 600; padding: 3px 10px 3px 8px; box-shadow: 0 0 10px rgba(255, 200, 100, 0.35); }
+.plabel.structure i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; background: #ffd27a; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M9 3a1.5 1.5 0 0 1 1.5 1.5V11l1-.2V9.5a1.5 1.5 0 0 1 3 0v1.6l1 .1a1.5 1.5 0 0 1 2.5 1.1v.6l.6.1A1.5 1.5 0 0 1 20 14.5V17a5 5 0 0 1-5 5h-3a5 5 0 0 1-4.3-2.4L5 15a1.5 1.5 0 0 1 2.6-1.5l.9 1.3V4.5A1.5 1.5 0 0 1 9 3z'/></svg>") center / contain no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M9 3a1.5 1.5 0 0 1 1.5 1.5V11l1-.2V9.5a1.5 1.5 0 0 1 3 0v1.6l1 .1a1.5 1.5 0 0 1 2.5 1.1v.6l.6.1A1.5 1.5 0 0 1 20 14.5V17a5 5 0 0 1-5 5h-3a5 5 0 0 1-4.3-2.4L5 15a1.5 1.5 0 0 1 2.6-1.5l.9 1.3V4.5A1.5 1.5 0 0 1 9 3z'/></svg>") center / contain no-repeat; animation: structure-bob 1.6s ease-in-out infinite; }
+@keyframes structure-bob { 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .plabel.structure i { animation: none; } }
+/* (1.71.3) Ko Ko: "U and K tip overlapping with skills UI": the keep's walk and possess buttons move to the right, above
+   the gold line and the menu buttons, clear of the skill bar however many rows it has */
+#shoulder-ui.can-walk .sh-walk { left: auto; right: 22px; bottom: 128px; transform: none; }
+#shoulder-ui.can-pos .sh-pos { left: auto; right: 22px; bottom: 170px; transform: none; }
+#shoulder-ui.can-pos.walk .sh-pos { top: auto; bottom: 170px; }
+
+/* (1.71.3) Ko Ko: "The roost should have icons for every dragon. the dragons not obtained should have a mystery icon": each
+   wyrm's own picture (rendered from its model, tools/models/wyrmicons.py); one shadowed shape with a question mark for any not caught */
+.roost-ico { position: relative; height: 104px; margin: -4px -4px 6px; border-radius: 8px; overflow: hidden; background: radial-gradient(80% 90% at 50% 45%, color-mix(in srgb, var(--c, #ffd98a) 22%, transparent), transparent 70%); display: grid; place-items: center; }
+.roost-ico img { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5)); }
+.roost-ico.unknown { background: radial-gradient(80% 90% at 50% 45%, rgba(150, 120, 255, 0.14), transparent 70%); }
+.roost-ico.unknown img { opacity: 0.85; }
+.roost-ico.unknown span { position: absolute; font: italic 700 40px/1 var(--display); color: #d8ccff; text-shadow: 0 0 12px rgba(150, 120, 255, 0.9), 0 2px 3px #000; }
+
+/* (1.71.3) the fishing bar's grades: gold is Good, the white band in it Perfect; the grade said under the bar as you press */
+.fh-bar > em { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, #fffbe8, #ffffff, #fffbe8); box-shadow: 0 0 8px rgba(255, 255, 255, 0.8); }
+#fish-hud .fh-g { color: #ffd24a; } #fish-hud .fh-p { color: #fff; font-weight: 600; }
+#fish-hud .fh-grade { height: 0; text-align: center; font: italic 700 22px/1 var(--display); opacity: 0; transform: translateY(4px); }
+#fish-hud .fh-grade.pop { height: auto; margin-top: 8px; opacity: 1; transform: none; transition: opacity 0.12s, transform 0.12s; }
+#fish-hud .fh-grade.perfect { color: #fff; text-shadow: 0 0 12px #ffe27a; }
+#fish-hud .fh-grade.good { color: #ffd24a; }
+#fish-hud .fh-grade.bad { color: #ff7a6a; }

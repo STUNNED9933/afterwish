@@ -63,8 +63,12 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
   aim(true); w.command({ type: 'fish' }); run(w, 0.05); ok(p.fishing && p.fishing.stage === 2, 'a pull pressed in its sweet spot: on to the next');
   aim(true); w.command({ type: 'fish' }); const e = run(w, 0.05), C = e.find((x) => x.type === 'fishCaught');
   ok(C && C.perfect && C.rarity === 4 && C.plums === FISH.plums[4] && w.wyrmState(p).food >= FISH.plums[4] && w.chestCount === chests + 1, 'the last pull lands it: the Immortal fish, Ember Plums and a chest of its own', JSON.stringify(C));
-  k = 0; bite(); aim(true); w.command({ type: 'fish' }); run(w, 0.05); aim(false); w.command({ type: 'fish' }); const eT = run(w, 0.05);
-  ok(!p.fishing && eT.some((x) => x.type === 'fishStop' && x.why === 'thrown') && !eT.some((x) => x.type === 'fishCaught'), 'a fighting fish pulled outside the sweet spot throws the hook');
+  k = 0; bite(); aim(true); w.command({ type: 'fish' }); run(w, 0.05); aim(false); w.command({ type: 'fish' }); const eB = run(w, 0.05);
+  ok(eB.some((x) => x.type === 'fishPress' && x.grade === 'bad') && !eB.some((x) => x.type === 'fishStop' && x.why === 'thrown'), '(1.71.3) a Bad pull: said at once, and the line only slackens', JSON.stringify(eB.map((x) => x.type)));
+  if (p.fishing) w.fishStop(p, 'away');
+  k = 0; bite(); aim(true); w.command({ type: 'fish' }); run(w, 0.05); if (p.fishing) p.fishing.slack = 1; aim(false); w.command({ type: 'fish' }); const eT = run(w, 0.05);
+  ok(!p.fishing && eT.some((x) => x.type === 'fishStop' && x.why === 'thrown') && !eT.some((x) => x.type === 'fishCaught'), 'a second pull outside the gold throws the hook');
+  { bite(); const F0 = p.fishing; ok(F0 && F0.best && F0.best[0] > F0.zone[0] && F0.best[1] < F0.zone[1], '(1.71.3) a Perfect band in the middle of every Good one', JSON.stringify([F0.zone, F0.best])); w.fishStop(p, 'away'); }
   w.rng = () => 0.3; bite(); aim(false); w.command({ type: 'fish' }); const eC = run(w, 0.05).find((x) => x.type === 'fishCaught');
   ok(eC && eC.rarity === 0 && !eC.perfect, 'a Common fish comes up on the bite alone, sweet spot or not');
   w.rng = () => 0.96; bite(); aim(false); const c2 = w.chestCount; w.command({ type: 'fish' }); const e3 = run(w, 0.05).find((x) => x.type === 'fishCaught');

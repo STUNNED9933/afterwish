@@ -402,7 +402,7 @@ export function buildMap(id, custom = null) {
     }
   }
   // (1.71) the keep's lake (sim/fishing.js FISH.homeLake) and (1.71.1) its training yard (world.js TRAINING): nothing is built or grows there
-  if (def.wishkeep) layKeep(R, obstacles, keepClear, def.keepStage || 0, [{ x: 32, z: 4, r: 14 }, { x: -26, z: 20, r: 8 }]);
+  if (def.wishkeep) layKeep(R, obstacles, keepClear, def.keepStage || 0, [{ x: 33, z: -4, r: 14 }, { x: -26, z: 20, r: 8 }]);
   // (1.0) The Verge: two crossings (stand on one: where it goes) and the crack (G: look at it)
   const crossings = def.verge ? [{ kind: 'deep', name: 'The Way Down', x: -10, z: -7, r: 2 }, { kind: 'caelum', name: 'The Way Up', x: 10, z: -7, r: 2 }] : null;
   if (def.verge) {

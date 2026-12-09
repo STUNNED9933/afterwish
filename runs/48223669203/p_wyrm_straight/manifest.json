@@ -1,0 +1,37 @@
+{
+  "id": "p_wyrm_straight",
+  "prompt": "a small golden eastern dragon laid out perfectly straight like a rod, its long slender serpentine body in one dead-straight horizontal line from nose to tail tip with no curve and no coil at all, about two metres long and evenly thick, a horned head with a short snout at the front, long whiskers swept straight back, a short mane, a low row of fins down its spine, four small clawed legs tucked flat against the body, a finned tail at the very end, scales of bright gold with a pale cream belly, small jade-green eyes. stylised-realistic fantasy game creature, a single creature on its own, perfectly straight and level like a museum specimen laid on a table, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, bright and noble, no base, no ground, no wings",
+  "started": "2026-12-09T03:48:52.147Z",
+  "creditsBefore": 625,
+  "steps": {
+    "model": {
+      "task": "2c74aa9d-3365-456d-8cbf-91710fb892d1",
+      "result": {
+        "task_id": "2c74aa9d-3365-456d-8cbf-91710fb892d1",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_wyrm_straight/1-model/tripo-out/a-small-golden-eastern-dragon-la-2c74aa9d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_wyrm_straight/1-model/tripo-out/a-small-golden-eastern-dragon-la-2c74aa9d/model.glb",
+        "preview": "out/models/p_wyrm_straight/1-model/tripo-out/a-small-golden-eastern-dragon-la-2c74aa9d/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 595,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T03:49:59.828Z",
+  "files": [
+    "1-model/tripo-out/a-small-golden-eastern-dragon-la-2c74aa9d/generated_image.jpeg",
+    "1-model/tripo-out/a-small-golden-eastern-dragon-la-2c74aa9d/model.glb",
+    "1-model/tripo-out/a-small-golden-eastern-dragon-la-2c74aa9d/preview.png",
+    "1-model/tripo-out/a-small-golden-eastern-dragon-la-2c74aa9d/rendered_image.webp",
+    "1-model/tripo-out/a-small-golden-eastern-dragon-la-2c74aa9d/task.json",
+    "manifest.json"
+  ]
+}

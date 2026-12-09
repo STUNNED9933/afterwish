@@ -28,6 +28,8 @@ export const PROPS = {
   sylvan: { url: 'models/p_sylvan_spirit.glb', turn: 0 },
   // (1.36.2) the Sharpshooter's guard dragon: a small golden dragon reared in an S, its head toward +x
   guardDragon: { url: 'models/p_guard_dragon.glb', turn: 0 },
+  // (1.59) the same dragon laid out straight, so the game can bend it along the path it flies (renderer.js wyrmBend)
+  wyrmStraight: { url: 'models/p_wyrm_straight.glb', turn: 0 },
 };
 
 const loader = new GLTFLoader();

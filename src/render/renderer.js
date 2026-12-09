@@ -170,6 +170,86 @@ const GLOW_STYLE = {
  * the rim (or along the line) as the blow comes; white-hot while it can be parried (the cue). shape 0: round or a
  * cone (the unit disc or sector it is drawn on), 1: a line (the unit rectangle, 0..1 along x).
  */
+/**
+ * (1.59) A straight-bodied creature made bendable. From the prop (its geometry lies along its longest axis): every
+ * vertex is remembered as how far it is behind the nose and where it sits across the body; `wyrmBend` then lays the
+ * body along a path each frame. The nose is the end with more of the model's detail (a head has more in it than a tail).
+ */
+function wyrmBody(P, length = 2.3) {
+  const src = P.geometry, pos = src.attributes.position, nor = src.attributes.normal;
+  if (!pos || !nor) return null;
+  src.computeBoundingBox();
+  const b = src.boundingBox, size = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z];
+  const L = size.indexOf(Math.max(...size)), A = (L + 1) % 3, B = (L + 2) % 3;
+  const get = (attr, i, k) => (k === 0 ? attr.getX(i) : k === 1 ? attr.getY(i) : attr.getZ(i));
+  const lo = b.min.getComponent(L), span = size[L] || 1;
+  let front = 0, back = 0;
+  for (let i = 0; i < pos.count; i++) { const t = (get(pos, i, L) - lo) / span; if (t < 0.18) front++; else if (t > 0.82) back++; }
+  const noseAtLo = front >= back, k = length / span;
+  // across the body: 'up' is the model's own up (y) when the body lies along x or z
+  const upAxis = L === 1 ? A : 1, sideAxis = [0, 1, 2].find((q) => q !== L && q !== upAxis);
+  const cUp = (b.min.getComponent(upAxis) + b.max.getComponent(upAxis)) / 2, cSide = (b.min.getComponent(sideAxis) + b.max.getComponent(sideAxis)) / 2;
+  const n = pos.count, along = new Float32Array(n), up = new Float32Array(n), side = new Float32Array(n), nrm = new Float32Array(n * 3);
+  // along: 0 at the nose, growing toward the tail. The body's own frame (forward, up, side) must turn the same way as
+  // the one it is laid on (wyrmBend), or it comes out mirrored and inside out: so its side is flipped when it does not.
+  const levi = (L - upAxis) * (upAxis - sideAxis) * (sideAxis - L) / 2; // +1 or -1: the turn of (long, up, side)
+  const sgn = (noseAtLo ? 1 : -1) * (levi > 0 ? -1 : 1);
+  for (let i = 0; i < n; i++) {
+    along[i] = (noseAtLo ? get(pos, i, L) - lo : b.max.getComponent(L) - get(pos, i, L)) * k;
+    up[i] = (get(pos, i, upAxis) - cUp) * k;
+    side[i] = (get(pos, i, sideAxis) - cSide) * k * sgn;
+    nrm[i * 3] = get(nor, i, L) * (noseAtLo ? -1 : 1); // along the body, toward the nose (the body's forward)
+    nrm[i * 3 + 1] = get(nor, i, upAxis);
+    nrm[i * 3 + 2] = get(nor, i, sideAxis) * sgn;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  if (src.attributes.uv) geo.setAttribute('uv', src.attributes.uv);
+  if (src.index) geo.setIndex(src.index);
+  const mesh = new THREE.Mesh(geo, P.material);
+  mesh.frustumCulled = false; mesh.castShadow = true;
+  const K = 40;
+  return { mesh, geo, n, along, up, side, nrm, len: length, K, c: new Float32Array(K * 3), t: new Float32Array(K * 3), s: new Float32Array(K * 3), u: new Float32Array(K * 3) };
+}
+/** (1.59) Lay a wyrm's body along `trail` (points from the head back, metres apart by distance), swimming. */
+function wyrmBend(W, trail, time, fast) {
+  const { K, len, c, t, s, u } = W;
+  // K points down the body: where the path is at that distance behind the nose
+  let seg = 1, acc = 0;
+  for (let i = 0; i < K; i++) {
+    const d = (i / (K - 1)) * len;
+    while (seg < trail.length - 1) { const a = trail[seg - 1], b = trail[seg], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (acc + l >= d) break; acc += l; seg++; }
+    const a = trail[Math.min(seg - 1, trail.length - 1)], b = trail[Math.min(seg, trail.length - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, q = Math.max(0, Math.min(1.5, (d - acc) / l));
+    c[i * 3] = a[0] + (b[0] - a[0]) * q; c[i * 3 + 1] = a[1] + (b[1] - a[1]) * q; c[i * 3 + 2] = a[2] + (b[2] - a[2]) * q;
+  }
+  for (let i = 0; i < K; i++) {
+    // forward (toward the nose), then the body's own side and up; a wave runs down it, wider toward the tail
+    const i0 = Math.max(0, i - 1), i1 = Math.min(K - 1, i + 1);
+    let fx = c[i0 * 3] - c[i1 * 3], fy = c[i0 * 3 + 1] - c[i1 * 3 + 1], fz = c[i0 * 3 + 2] - c[i1 * 3 + 2];
+    const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+    let sx = -fz, sz = fx; const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl; // side = up x forward, flat
+    const ux = -fy * sz, uy = fx * sz - fz * sx, uz = fy * sx; // up = side x forward
+    t[i * 3] = fx; t[i * 3 + 1] = fy; t[i * 3 + 2] = fz; s[i * 3] = sx; s[i * 3 + 1] = 0; s[i * 3 + 2] = sz;
+    const ul = Math.hypot(ux, uy, uz) || 1; u[i * 3] = ux / ul; u[i * 3 + 1] = uy / ul; u[i * 3 + 2] = uz / ul;
+    const k = i / (K - 1), wave = Math.sin(k * 7.5 - time * (fast ? 16 : 7)) * (0.02 + 0.11 * k) * (fast ? 0.4 : 1), heave = Math.sin(k * 5 - time * 4.2 + 1) * 0.05 * k;
+    c[i * 3] += sx * wave; c[i * 3 + 2] += sz * wave; c[i * 3 + 1] += heave;
+  }
+  const P = W.geo.attributes.position.array, N = W.geo.attributes.normal.array, step = len / (K - 1);
+  for (let i = 0; i < W.n; i++) {
+    const f = Math.max(0, Math.min(K - 1.001, W.along[i] / step)), j = f | 0, q = f - j, a = j * 3, b = a + 3, o = i * 3;
+    const cx = c[a] + (c[b] - c[a]) * q, cy = c[a + 1] + (c[b + 1] - c[a + 1]) * q, cz = c[a + 2] + (c[b + 2] - c[a + 2]) * q;
+    const sx = s[a] + (s[b] - s[a]) * q, sz = s[a + 2] + (s[b + 2] - s[a + 2]) * q;
+    const ux = u[a] + (u[b] - u[a]) * q, uy = u[a + 1] + (u[b + 1] - u[a + 1]) * q, uz = u[a + 2] + (u[b + 2] - u[a + 2]) * q;
+    const tx = t[a] + (t[b] - t[a]) * q, ty = t[a + 1] + (t[b + 1] - t[a + 1]) * q, tz = t[a + 2] + (t[b + 2] - t[a + 2]) * q;
+    const vs = W.side[i], vu = W.up[i];
+    P[o] = cx + sx * vs + ux * vu; P[o + 1] = cy + uy * vu; P[o + 2] = cz + sz * vs + uz * vu;
+    const nf = W.nrm[o], nu = W.nrm[o + 1], ns = W.nrm[o + 2];
+    N[o] = tx * nf + ux * nu + sx * ns; N[o + 1] = ty * nf + uy * nu; N[o + 2] = tz * nf + uz * nu + sz * ns;
+  }
+  W.geo.attributes.position.needsUpdate = true; W.geo.attributes.normal.needsUpdate = true;
+}
+
 function teleMaterial(shape, inner) {
   return new THREE.ShaderMaterial({
     uniforms: { uCol: { value: new THREE.Color(0xff3030) }, uK: { value: 0 }, uT: { value: 0 }, uOp: { value: 0.24 }, uCue: { value: 0 }, uSize: { value: 3 }, uLen: { value: 3 }, uShape: { value: shape }, uInner: { value: inner }, awHeight: { value: heightTex } },
@@ -2529,6 +2609,20 @@ export class Renderer {
       // (1.36.2) a real model (assets/models/p_guard_dragon.glb, made with Tripo: Ko Ko, 9 December 2026: "needs a real
       // model rather than being made of simple shapes"). The shapes above are what flies until it has loaded (and
       // where it cannot load); then they are hidden and the model flies the same path.
+      // (1.59) Ko Ko, 9 December 2026: "the dragon floating around the sharpshooter still doesn't have a proper model",
+      // and of the catch-and-raise plan: "i am worried if the pokemon like system can be implemented properly without
+      // good animations". No found animation is needed for a serpent: this model is the dragon laid out straight
+      // (assets/models/p_wyrm_straight.glb, Tripo), and every frame its body is bent along the path its head has
+      // flown (wyrmBend), with a swimming wave down its length. The statue above is what flies until this has loaded.
+      loadProp('wyrmStraight').then((P) => {
+        if (!P || !this.guardDragons || this.guardDragons.get(key) !== D) return;
+        const W = wyrmBody(P);
+        if (!W) return;
+        D.wyrm = W;
+        g.add(W.mesh);
+        if (D.model) D.model.visible = false;
+        for (const o of [body, fins, head]) o.visible = false;
+      });
       loadProp('guardDragon').then((P) => {
         if (!P || !this.guardDragons || this.guardDragons.get(key) !== D) return;
         const m = new THREE.Mesh(P.geometry, P.material);
@@ -2537,6 +2631,7 @@ export class Renderer {
         m.userData.half = (P.size.y * s) / 2;
         m.frustumCulled = false;
         D.model = m;
+        m.visible = !D.wyrm;
         g.add(m);
         for (const o of [body, fins, head]) o.visible = false;
       });
@@ -2563,6 +2658,15 @@ export class Renderer {
       hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + 1.45 + 0.3 * Math.sin(D.t * 2.6);
     }
     D.at = [hx, hy, hz];
+    if (D.wyrm) {
+      // where its head has been, by distance (the same dragon at 30 frames a second and at 144), a little longer than its body
+      const T = D.trail, Wy = D.wyrm;
+      if (!T.length || Math.hypot(T[0][0] - hx, T[0][1] - hy, T[0][2] - hz) > 0.03) T.unshift([hx, hy, hz]); else T[0] = [hx, hy, hz];
+      { let d = 0, n = 1; for (; n < T.length && d < Wy.len + 0.5; n++) d += Math.hypot(T[n][0] - T[n - 1][0], T[n][1] - T[n - 1][1], T[n][2] - T[n - 1][2]); T.length = n; }
+      wyrmBend(Wy, T, D.t, !!D.lunge);
+      if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.14, life: 0.5, speed: 0.1 }); }
+      return;
+    }
     if (D.model) {
       // the model: it rides the same path, turned the way it flies, rising and dipping, leaning into its turn
       const px = D.mx ?? hx, pz = D.mz ?? hz;

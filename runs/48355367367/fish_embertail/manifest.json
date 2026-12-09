@@ -1,0 +1,15 @@
+{
+  "id": "fish_embertail",
+  "prompt": "a dark red fish whose tail burns like a live coal, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+  "via": "pollinations",
+  "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 50
+  },
+  "creditsUsed": 0,
+  "files": [
+    "image.jpg"
+  ]
+}

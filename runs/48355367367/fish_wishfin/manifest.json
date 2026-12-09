@@ -1,0 +1,15 @@
+{
+  "id": "fish_wishfin",
+  "prompt": "a radiant orange-gold fish with long flowing ribbon fins, magical and glowing, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+  "via": "pollinations",
+  "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 64
+  },
+  "creditsUsed": 0,
+  "files": [
+    "image.jpg"
+  ]
+}

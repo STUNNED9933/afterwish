@@ -1,0 +1,14 @@
+{
+  "id": "fish_reedeel",
+  "prompt": "a long thin olive-green eel patterned like reeds, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+  "via": "pollinations",
+  "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 45
+  },
+  "creditsUsed": 0,
+  "error": "HTTP 402 application/json; charset=utf-8: {\"status\":402,\"success\":false,\"error\":{\"code\":\"FREE_LIMIT\",\"message\":\"Free limit reached: 1 image every 45 seconds per IP. Retry after 27s, or get unlimited images with a Pollinations API key at https",
+  "files": []
+}

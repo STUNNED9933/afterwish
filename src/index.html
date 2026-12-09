@@ -600,6 +600,9 @@ window.awPickArt();
       <button type="button" id="btn-settings" class="ghost">Settings</button>
       <button type="button" id="btn-pause-help" class="ghost">Help and keys <kbd>?</kbd></button>
       <button type="button" id="btn-shop" class="ghost">The Wishing Shop <span id="btn-shop-tokens"></span></button>
+      <button type="button" id="btn-lag-report" class="ghost" title="Every long frame since you opened the page, with where its time went: paste it to whoever is fixing the lag">Copy lag report</button>
+      <span id="lag-report-note" class="setting-desc" hidden></span>
+      <textarea id="lag-report-text" rows="4" readonly hidden style="width:100%"></textarea>
     </div>
     <div class="setting hidden" id="pause-switch">
       <div class="setting-label">Play as another class</div>

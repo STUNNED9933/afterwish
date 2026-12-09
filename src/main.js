@@ -8948,6 +8948,7 @@ function start(hot = {}) {
     world.events = [];
     const me = net ? net.pid : 0;
     for (const ev of events) {
+      if (hitch.ev.length < 60) hitch.ev.push(ev.type); // (1.56) what happened this frame, for the hitch log
       if ((net || world.party) && ALLY_FX.has(ev.type) && (ev.hero ?? 0) !== me) {
         renderer.onEvent(Object.assign({}, ev, { ally: true }), world); // a friend's attack or skill: their model plays it (0.41.1)
         continue;
@@ -8981,6 +8982,37 @@ function start(hot = {}) {
     perf.frames = perf.js = perf.worst = 0;
     perf.since = performance.now();
   });
+  /**
+   * (1.56) The hitch log. Ko Ko, 9 December 2026: "still big lag spikes when entering new map ... still lag spike when
+   * first enemy is killed in new map (i am always playing in the server)", after two rounds of fixes that measured
+   * clean here. This workspace has no graphics card, so the game now measures itself on the player's own machine: every
+   * frame longer than 50 ms while playing is written down with where its time went (the rules or the network, drawing,
+   * the HUD), what the graphics card was newly asked for (shaders, meshes, pictures), how many enemy models were built in
+   * it, and what happened in the game in that frame. Menu > Copy lag report puts the last 80 on the clipboard.
+   */
+  const hitch = { ev: [], log: [], mapAt: 0, map: '', last: null, skip: 0 };
+  const gpuName = () => { try { const gl = renderer.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).replace(/^ANGLE \((.*)\)$/, '$1'); } catch { return 'unknown'; } };
+  function hitchTick(now, frameMs, seg, newViews) {
+    const info = renderer.renderer.info, snap = { p: (info.programs || []).length, g: info.memory.geometries, t: info.memory.textures };
+    const mapId = world ? (world.mode === 'arena' ? 'ring' : world.map ? world.map.id : '') : '';
+    if (mapId !== hitch.map) { hitch.map = mapId; hitch.mapAt = now; }
+    const prev = hitch.last; hitch.last = snap;
+    if (document.hidden || mode !== 'play') { hitch.skip = 3; return; }
+    if (hitch.skip > 0) { hitch.skip--; return; } // (the first frames back from a menu or another tab are not the game's)
+    if (frameMs < 50 || !prev) return;
+    const r1 = (x) => Math.round(x * 10) / 10, counts = {};
+    for (const t of hitch.ev) counts[t] = (counts[t] || 0) + 1;
+    hitch.log.push({ at: new Date().toISOString().slice(11, 19), map: mapId, since: r1((now - hitch.mapAt) / 1000), ms: Math.round(frameMs), sim: r1(seg.sim), draw: r1(seg.draw), hud: r1(seg.hud), other: r1(seg.pre + seg.aim + seg.rest), loading: loading.open ? 1 : 0,
+      newShaders: snap.p - prev.p, newMeshes: snap.g - prev.g, newPictures: snap.t - prev.t, newModels: newViews, enemies: world.enemies ? world.enemies.filter((e) => !e.dead).length : 0, online: net ? (net.server ? 'server' : net.role) : 'no',
+      events: Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => (v > 1 ? `${k}x${v}` : k)).join(' ') });
+    if (hitch.log.length > 80) hitch.log.shift();
+  }
+  function lagReport() {
+    const head = `Afterwish ${typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev'} · ${perf.gpu || gpuName()} · graphics ${GFX_NAMES[gfx.level] || gfx.level} · ${renderer.renderer.domElement.width}x${renderer.renderer.domElement.height} · ${hitch.log.length} long frames (over 50 ms) since the page opened`;
+    return head + '\n' + hitch.log.map((h) => `${h.at} ${h.map} +${h.since}s  ${h.ms}ms  [rules/net ${h.sim} draw ${h.draw} hud ${h.hud} other ${h.other}]${h.loading ? ' (loading screen up)' : ''}  new: shaders ${h.newShaders} meshes ${h.newMeshes} pictures ${h.newPictures} models ${h.newModels}  enemies ${h.enemies} ${h.online}  ${h.events}`).join('\n');
+  }
+  { const b = $('btn-lag-report'); if (b) b.addEventListener('click', async () => { const text = lagReport(); let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; } const st = $('lag-report-note'); if (st) { st.hidden = false; st.textContent = ok ? `Copied ${hitch.log.length} long frames. Paste them to Claude.` : 'Could not reach the clipboard: select the text below and copy it.'; } const ta = $('lag-report-text'); if (ta) { ta.hidden = ok; ta.value = text; if (!ok) ta.select(); } }); }
+
   function perfTick(now, frameMs, jsMs) {
     if (!perf.on) return;
     perf.frames++;
@@ -9080,6 +9112,7 @@ function start(hot = {}) {
       canvas.classList.toggle('hover-talk', !!(renderer.pickPet && renderer.pickPet(input.mouse.x, input.mouse.y)) || !!renderer.pickInteractable(input.mouse.x, input.mouse.y, world));
     }
 
+    const tPre = performance.now(); hitch.ev.length = 0; // (1.56)
     let alpha = Math.min(1, acc / CONFIG.TICK);
     if (net && net.role === 'client') {
       // A joiner never runs the rules: it shows what the host sends, gliding between updates.
@@ -9116,6 +9149,7 @@ function start(hot = {}) {
       }
     }
 
+    const tSim = performance.now(); // (1.56)
     caseScan(now);
     input.update(now);
     if (!net && mode === 'play') alpha = Math.min(1, acc / CONFIG.TICK);
@@ -9161,8 +9195,11 @@ function start(hot = {}) {
     shoulderFrame();
     trailFrame(now);
     renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.caelumAll && world.caelumAll()); // (1.5)
+    const tDraw0 = performance.now(), views0 = renderer.views ? renderer.views.size : 0; // (1.56)
     renderer.render(world, alpha, dt);
+    const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
+    const tHud = performance.now();
     voiceFrame(now); // (0.99) chatter as you pass, a hurt hero's cry
     if (world && world.map && world.map.id === KEEP.map && now >= keepClockAt) {
       keepClockAt = now + 60000; // (0.82.1) the works pay while you are in the keep too, a minute at a time
@@ -9174,6 +9211,7 @@ function start(hot = {}) {
       cpSeen = measureCp();
     }
     perfTick(now, rawDt * 1000, performance.now() - jsStart);
+    hitchTick(now, rawDt * 1000, { pre: tPre - jsStart, sim: tSim - tPre, aim: tDraw0 - tSim, draw: tDraw1 - tDraw0, hud: tHud - tDraw1, rest: performance.now() - tHud }, (renderer.views ? renderer.views.size : 0) - views0);
   }
 
   // Handy in the browser console while developing: game.world.player etc.

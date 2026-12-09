@@ -1,0 +1,29 @@
+{
+  "id": "fish_glimmer",
+  "prompt": "a tiny fish made of sparkling white-gold starlight, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 475,
+  "steps": {
+    "image": {
+      "task": "ab64fef3-9149-4775-a3cc-26026c07a07e",
+      "result": {
+        "task_id": "ab64fef3-9149-4775-a3cc-26026c07a07e",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_glimmer/image/tripo-out/a-tiny-fish-made-of-sparkling-wh-ab64fef3",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_glimmer/image/tripo-out/a-tiny-fish-made-of-sparkling-wh-ab64fef3/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 465,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-tiny-fish-made-of-sparkling-wh-ab64fef3/generated_image.png",
+    "image/tripo-out/a-tiny-fish-made-of-sparkling-wh-ab64fef3/preview.png",
+    "image/tripo-out/a-tiny-fish-made-of-sparkling-wh-ab64fef3/task.json"
+  ]
+}

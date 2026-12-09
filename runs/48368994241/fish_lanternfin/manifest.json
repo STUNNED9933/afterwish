@@ -1,0 +1,29 @@
+{
+  "id": "fish_lanternfin",
+  "prompt": "a small amber fish whose fins glow like warm lantern light, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 945,
+  "steps": {
+    "image": {
+      "task": "cdd1b013-78ff-401a-a099-f0ba14bddc7e",
+      "result": {
+        "task_id": "cdd1b013-78ff-401a-a099-f0ba14bddc7e",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_lanternfin/image/tripo-out/a-small-amber-fish-whose-fins-gl-cdd1b013",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_lanternfin/image/tripo-out/a-small-amber-fish-whose-fins-gl-cdd1b013/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 935,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-small-amber-fish-whose-fins-gl-cdd1b013/generated_image.png",
+    "image/tripo-out/a-small-amber-fish-whose-fins-gl-cdd1b013/preview.png",
+    "image/tripo-out/a-small-amber-fish-whose-fins-gl-cdd1b013/task.json"
+  ]
+}

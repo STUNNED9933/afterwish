@@ -1,0 +1,29 @@
+{
+  "id": "fish_sandloach",
+  "prompt": "a small sandy-tan loach with fine speckles, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 535,
+  "steps": {
+    "image": {
+      "task": "858fc9f5-1830-4ac5-a3fa-b0ba3a088597",
+      "result": {
+        "task_id": "858fc9f5-1830-4ac5-a3fa-b0ba3a088597",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_sandloach/image/tripo-out/a-small-sandy-tan-loach-with-fin-858fc9f5",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_sandloach/image/tripo-out/a-small-sandy-tan-loach-with-fin-858fc9f5/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 515,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/a-small-sandy-tan-loach-with-fin-858fc9f5/generated_image.png",
+    "image/tripo-out/a-small-sandy-tan-loach-with-fin-858fc9f5/preview.png",
+    "image/tripo-out/a-small-sandy-tan-loach-with-fin-858fc9f5/task.json"
+  ]
+}

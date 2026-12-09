@@ -1,0 +1,29 @@
+{
+  "id": "fish_nightminnow",
+  "prompt": "a small midnight-blue minnow with one white star-point on its flank, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 465,
+  "steps": {
+    "image": {
+      "task": "aa8b2746-ec6d-4242-b66a-cd0206603ec0",
+      "result": {
+        "task_id": "aa8b2746-ec6d-4242-b66a-cd0206603ec0",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_nightminnow/image/tripo-out/a-small-midnight-blue-minnow-wit-aa8b2746",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_nightminnow/image/tripo-out/a-small-midnight-blue-minnow-wit-aa8b2746/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 455,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-small-midnight-blue-minnow-wit-aa8b2746/generated_image.png",
+    "image/tripo-out/a-small-midnight-blue-minnow-wit-aa8b2746/preview.png",
+    "image/tripo-out/a-small-midnight-blue-minnow-wit-aa8b2746/task.json"
+  ]
+}

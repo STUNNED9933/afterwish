@@ -1,0 +1,29 @@
+{
+  "id": "fish_reedeel",
+  "prompt": "a long thin olive-green eel patterned like reeds, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 855,
+  "steps": {
+    "image": {
+      "task": "b845390d-44c2-4ec2-a6cb-04d91997aa2b",
+      "result": {
+        "task_id": "b845390d-44c2-4ec2-a6cb-04d91997aa2b",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_reedeel/image/tripo-out/a-long-thin-olive-green-eel-patt-b845390d",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_reedeel/image/tripo-out/a-long-thin-olive-green-eel-patt-b845390d/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 845,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-long-thin-olive-green-eel-patt-b845390d/generated_image.png",
+    "image/tripo-out/a-long-thin-olive-green-eel-patt-b845390d/preview.png",
+    "image/tripo-out/a-long-thin-olive-green-eel-patt-b845390d/task.json"
+  ]
+}

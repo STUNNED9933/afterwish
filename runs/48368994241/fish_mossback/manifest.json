@@ -1,0 +1,29 @@
+{
+  "id": "fish_mossback",
+  "prompt": "a small moss-green minnow with a pale belly, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 995,
+  "steps": {
+    "image": {
+      "task": "8cf21a45-8bc7-4d82-badc-80a31ca59661",
+      "result": {
+        "task_id": "8cf21a45-8bc7-4d82-badc-80a31ca59661",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_mossback/image/tripo-out/a-small-moss-green-minnow-with-a-8cf21a45",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_mossback/image/tripo-out/a-small-moss-green-minnow-with-a-8cf21a45/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 985,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-small-moss-green-minnow-with-a-8cf21a45/generated_image.png",
+    "image/tripo-out/a-small-moss-green-minnow-with-a-8cf21a45/preview.png",
+    "image/tripo-out/a-small-moss-green-minnow-with-a-8cf21a45/task.json"
+  ]
+}

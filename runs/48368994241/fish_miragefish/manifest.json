@@ -1,0 +1,29 @@
+{
+  "id": "fish_miragefish",
+  "prompt": "a pale shimmering iridescent fish with a faint ghostly second outline, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 505,
+  "steps": {
+    "image": {
+      "task": "af41fbea-b96a-4aef-82d7-9127be0eab2e",
+      "result": {
+        "task_id": "af41fbea-b96a-4aef-82d7-9127be0eab2e",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_miragefish/image/tripo-out/a-pale-shimmering-iridescent-fis-af41fbea",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_miragefish/image/tripo-out/a-pale-shimmering-iridescent-fis-af41fbea/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 495,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-pale-shimmering-iridescent-fis-af41fbea/generated_image.png",
+    "image/tripo-out/a-pale-shimmering-iridescent-fis-af41fbea/preview.png",
+    "image/tripo-out/a-pale-shimmering-iridescent-fis-af41fbea/task.json"
+  ]
+}

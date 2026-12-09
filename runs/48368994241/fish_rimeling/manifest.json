@@ -1,0 +1,29 @@
+{
+  "id": "fish_rimeling",
+  "prompt": "a tiny ice-clear translucent fish, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 665,
+  "steps": {
+    "image": {
+      "task": "c90b0d81-e92f-42b3-b567-b0a97dc9971b",
+      "result": {
+        "task_id": "c90b0d81-e92f-42b3-b567-b0a97dc9971b",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_rimeling/image/tripo-out/a-tiny-ice-clear-translucent-fis-c90b0d81",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_rimeling/image/tripo-out/a-tiny-ice-clear-translucent-fis-c90b0d81/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 625,
+  "creditsUsed": 40,
+  "files": [
+    "image/tripo-out/a-tiny-ice-clear-translucent-fis-c90b0d81/generated_image.png",
+    "image/tripo-out/a-tiny-ice-clear-translucent-fis-c90b0d81/preview.png",
+    "image/tripo-out/a-tiny-ice-clear-translucent-fis-c90b0d81/task.json"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "fish_cinderling",
+  "prompt": "a tiny charcoal-grey fish with glowing ember-orange flecks, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 765,
+  "steps": {
+    "image": {
+      "task": "631da0ef-12e9-4848-8396-b40779dc4b74",
+      "result": {
+        "task_id": "631da0ef-12e9-4848-8396-b40779dc4b74",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_cinderling/image/tripo-out/a-tiny-charcoal-grey-fish-with-g-631da0ef",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_cinderling/image/tripo-out/a-tiny-charcoal-grey-fish-with-g-631da0ef/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 755,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-tiny-charcoal-grey-fish-with-g-631da0ef/generated_image.png",
+    "image/tripo-out/a-tiny-charcoal-grey-fish-with-g-631da0ef/preview.png",
+    "image/tripo-out/a-tiny-charcoal-grey-fish-with-g-631da0ef/task.json"
+  ]
+}

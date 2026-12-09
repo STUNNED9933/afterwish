@@ -1,0 +1,29 @@
+{
+  "id": "fish_starlitkoi",
+  "prompt": "a large deep-blue koi with markings like a starry night sky and golden fins, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 425,
+  "steps": {
+    "image": {
+      "task": "445568ad-33f3-4b25-999f-57fe54e26177",
+      "result": {
+        "task_id": "445568ad-33f3-4b25-999f-57fe54e26177",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_starlitkoi/image/tripo-out/a-large-deep-blue-koi-with-marki-445568ad",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_starlitkoi/image/tripo-out/a-large-deep-blue-koi-with-marki-445568ad/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 415,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-large-deep-blue-koi-with-marki-445568ad/generated_image.png",
+    "image/tripo-out/a-large-deep-blue-koi-with-marki-445568ad/preview.png",
+    "image/tripo-out/a-large-deep-blue-koi-with-marki-445568ad/task.json"
+  ]
+}

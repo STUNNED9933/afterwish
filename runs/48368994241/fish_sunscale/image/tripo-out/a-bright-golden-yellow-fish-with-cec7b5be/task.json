@@ -1,0 +1,20 @@
+{
+  "task_id": "cec7b5be-b0e5-4d34-b52a-2972ee4fe574",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "a bright golden-yellow fish with shining scales, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-09T18:18:13.912424Z",
+  "completed_at": "2026-12-09T18:18:48.482289Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

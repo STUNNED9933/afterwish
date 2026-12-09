@@ -1,0 +1,29 @@
+{
+  "id": "fish_wishfin",
+  "prompt": "a radiant orange-gold fish with long flowing ribbon fins, magical and glowing, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 415,
+  "steps": {
+    "image": {
+      "task": "c0f96f36-3eb0-4c9a-84b6-b7f49e4bd285",
+      "result": {
+        "task_id": "c0f96f36-3eb0-4c9a-84b6-b7f49e4bd285",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_wishfin/image/tripo-out/a-radiant-orange-gold-fish-with-c0f96f36",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_wishfin/image/tripo-out/a-radiant-orange-gold-fish-with-c0f96f36/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 405,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-radiant-orange-gold-fish-with-c0f96f36/generated_image.png",
+    "image/tripo-out/a-radiant-orange-gold-fish-with-c0f96f36/preview.png",
+    "image/tripo-out/a-radiant-orange-gold-fish-with-c0f96f36/task.json"
+  ]
+}

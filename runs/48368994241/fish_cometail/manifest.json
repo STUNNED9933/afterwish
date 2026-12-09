@@ -1,0 +1,23 @@
+{
+  "id": "fish_cometail",
+  "prompt": "a sleek indigo fish with a long glowing white comet tail, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 455,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 9,
+        "error": "Generation concurrency limit hit (task families share a pool) (You have exceeded the limit of generation)",
+        "exit_code": 9,
+        "api_code": 2000,
+        "request_id": "589eb4a2-64c6-4eff-ae22-3e5b48e47ac1",
+        "http_status": 429,
+        "suggestion": "Try again later. You can also check `Retry-After` header."
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 425,
+  "creditsUsed": 30,
+  "files": []
+}

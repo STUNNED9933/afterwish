@@ -1,0 +1,29 @@
+{
+  "id": "fish_obsidianpike",
+  "prompt": "a long sharp glossy black pike with a blade-like snout, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 675,
+  "steps": {
+    "image": {
+      "task": "f33e285c-7624-43a0-b010-1109ea2959db",
+      "result": {
+        "task_id": "f33e285c-7624-43a0-b010-1109ea2959db",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_obsidianpike/image/tripo-out/a-long-sharp-glossy-black-pike-w-f33e285c",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_obsidianpike/image/tripo-out/a-long-sharp-glossy-black-pike-w-f33e285c/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 665,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-long-sharp-glossy-black-pike-w-f33e285c/generated_image.png",
+    "image/tripo-out/a-long-sharp-glossy-black-pike-w-f33e285c/preview.png",
+    "image/tripo-out/a-long-sharp-glossy-black-pike-w-f33e285c/task.json"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "fish_gloomcarp",
+  "prompt": "a heavy dark purple carp with pale blind eyes, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 805,
+  "steps": {
+    "image": {
+      "task": "e07285fe-8072-4790-8083-beb87cbe9533",
+      "result": {
+        "task_id": "e07285fe-8072-4790-8083-beb87cbe9533",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_gloomcarp/image/tripo-out/a-heavy-dark-purple-carp-with-pa-e07285fe",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_gloomcarp/image/tripo-out/a-heavy-dark-purple-carp-with-pa-e07285fe/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 765,
+  "creditsUsed": 40,
+  "files": [
+    "image/tripo-out/a-heavy-dark-purple-carp-with-pa-e07285fe/generated_image.png",
+    "image/tripo-out/a-heavy-dark-purple-carp-with-pa-e07285fe/preview.png",
+    "image/tripo-out/a-heavy-dark-purple-carp-with-pa-e07285fe/task.json"
+  ]
+}

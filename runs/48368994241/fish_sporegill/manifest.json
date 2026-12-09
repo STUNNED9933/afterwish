@@ -1,0 +1,29 @@
+{
+  "id": "fish_sporegill",
+  "prompt": "a small violet fish with faintly glowing teal spots and frilled gills, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 845,
+  "steps": {
+    "image": {
+      "task": "461b0ed2-e86f-4b1f-9f78-4a189a5b8e84",
+      "result": {
+        "task_id": "461b0ed2-e86f-4b1f-9f78-4a189a5b8e84",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_sporegill/image/tripo-out/a-small-violet-fish-with-faintly-461b0ed2",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_sporegill/image/tripo-out/a-small-violet-fish-with-faintly-461b0ed2/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 805,
+  "creditsUsed": 40,
+  "files": [
+    "image/tripo-out/a-small-violet-fish-with-faintly-461b0ed2/generated_image.png",
+    "image/tripo-out/a-small-violet-fish-with-faintly-461b0ed2/preview.png",
+    "image/tripo-out/a-small-violet-fish-with-faintly-461b0ed2/task.json"
+  ]
+}

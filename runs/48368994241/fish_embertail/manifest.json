@@ -1,0 +1,29 @@
+{
+  "id": "fish_embertail",
+  "prompt": "a dark red fish whose tail burns like a live coal, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 715,
+  "steps": {
+    "image": {
+      "task": "e4e95095-c16b-4314-bd64-bd52c65d9a6f",
+      "result": {
+        "task_id": "e4e95095-c16b-4314-bd64-bd52c65d9a6f",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_embertail/image/tripo-out/a-dark-red-fish-whose-tail-burns-e4e95095",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_embertail/image/tripo-out/a-dark-red-fish-whose-tail-burns-e4e95095/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 675,
+  "creditsUsed": 40,
+  "files": [
+    "image/tripo-out/a-dark-red-fish-whose-tail-burns-e4e95095/generated_image.png",
+    "image/tripo-out/a-dark-red-fish-whose-tail-burns-e4e95095/preview.png",
+    "image/tripo-out/a-dark-red-fish-whose-tail-burns-e4e95095/task.json"
+  ]
+}

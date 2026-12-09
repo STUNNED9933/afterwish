@@ -1,0 +1,29 @@
+{
+  "id": "fish_sootscale",
+  "prompt": "a matte black fish with rough sooty scales, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 755,
+  "steps": {
+    "image": {
+      "task": "27e1d128-c1f0-4d94-8187-da70054ba197",
+      "result": {
+        "task_id": "27e1d128-c1f0-4d94-8187-da70054ba197",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_sootscale/image/tripo-out/a-matte-black-fish-with-rough-so-27e1d128",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_sootscale/image/tripo-out/a-matte-black-fish-with-rough-so-27e1d128/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 715,
+  "creditsUsed": 40,
+  "files": [
+    "image/tripo-out/a-matte-black-fish-with-rough-so-27e1d128/generated_image.png",
+    "image/tripo-out/a-matte-black-fish-with-rough-so-27e1d128/preview.png",
+    "image/tripo-out/a-matte-black-fish-with-rough-so-27e1d128/task.json"
+  ]
+}

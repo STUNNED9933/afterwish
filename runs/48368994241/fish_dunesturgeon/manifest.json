@@ -1,0 +1,29 @@
+{
+  "id": "fish_dunesturgeon",
+  "prompt": "a massive sand-coloured sturgeon with bony plates along its back, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
+  "creditsBefore": 495,
+  "steps": {
+    "image": {
+      "task": "cd11023e-2990-4c1c-935a-bc7892eee45f",
+      "result": {
+        "task_id": "cd11023e-2990-4c1c-935a-bc7892eee45f",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/fish_dunesturgeon/image/tripo-out/a-massive-sand-coloured-sturgeon-cd11023e",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/fish_dunesturgeon/image/tripo-out/a-massive-sand-coloured-sturgeon-cd11023e/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 475,
+  "creditsUsed": 20,
+  "files": [
+    "image/tripo-out/a-massive-sand-coloured-sturgeon-cd11023e/generated_image.png",
+    "image/tripo-out/a-massive-sand-coloured-sturgeon-cd11023e/preview.png",
+    "image/tripo-out/a-massive-sand-coloured-sturgeon-cd11023e/task.json"
+  ]
+}

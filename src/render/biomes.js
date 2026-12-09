@@ -55,7 +55,7 @@ export const BIOMES = {
   forest: {
     trees: [S('broadleaf', {}, 3), S('broadleaf', { leaves: ['#1c3a20', '#40683a'], seed: 7 }, 2), S('birch', {}, 1.5), S('pine', {}, 1.5)],
     rocks: [S('boulder', { stone: '#5e626a', top: '#4a7a30', topAmt: 0.85 }, 2), S('stump', {}, 1), S('log', {}, 0.6)], // (1.9.24) the log is solid now
-    decor: [S('fern', {}, 4), S('bush', {}, 3), S('flowers', { colors: ['#ffffff', '#ffe84a', '#c8a8ff'] }, 1)], decorDensity: 0.07,
+    decor: [S('fern', {}, 4), S('bush', {}, 3), S('flowers', { colors: ['#ffffff', '#ffe84a', '#c8a8ff'] }, 1), S('mushrooms', {}, 0.7), S('mushrooms', { seed: 2 }, 0.4)], decorDensity: 0.07, // (1.64.1) mushrooms underfoot
     edge: { kind: 'trees', species: [S('broadleaf', { seed: 11 }, 2), S('pine', { seed: 12 }, 2), S('broadleaf', { leaves: ['#1c3a20', '#40683a'], seed: 13 }, 1)] },
   },
   // (1.7) Lacuna's Brightwater Road: meadow, hedges, clear ponds with reeds and lilies, flowers everywhere
@@ -69,7 +69,7 @@ export const BIOMES = {
   swamp: {
     trees: [S('willow', { leaves: ['#1a3224', '#3e5a30'] }, 3), S('dead', { bark: '#2e2c28', seed: 3 }, 1.5), S('willow', { leaves: ['#1e3626', '#4a5e2e'], seed: 8 }, 1)],
     rocks: [S('boulder', { stone: '#3e4a48', top: '#4a6a3a', topAmt: 0.9 }, 2), S('stump', { bark: '#2e2a22', wood: '#6a5a40' }, 1)],
-    decor: [S('reeds', {}, 3), S('fern', { color: ['#24402e', '#4a6a3a'] }, 2), S('lilypads', {}, 0)], decorDensity: 0.06,
+    decor: [S('reeds', {}, 3), S('fern', { color: ['#24402e', '#4a6a3a'] }, 2), S('lilypads', {}, 0), S('mushrooms', { cap: '#b8a070' }, 0.8)], decorDensity: 0.06,
     pools: { kind: 'water', count: 9, size: [4, 9], edge: [S('reeds', {}, 3), S('lilypads', {}, 2)] },
     edge: { kind: 'trees', species: [S('willow', { seed: 21, leaves: ['#18301f', '#36502c'] }, 2), S('dead', { bark: '#2a2824', seed: 22 }, 1)] },
   },

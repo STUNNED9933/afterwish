@@ -144,6 +144,10 @@ export function kitSpecies(name, o = {}) {
     case 'bush': { const l = o.leaves ?? ['#2a4a22', '#5a8a36']; return plant(o.berries ? 'Bush_Common_Flowers' : 'Bush_Common', { lo: l[0], hi: l[1], flower: o.berries ?? null, size: 0.62 }); }
     case 'fern': { const l = o.color ?? ['#2a5a26', '#6aa040']; return plant((o.seed ?? 2) % 2 ? 'Plant_1' : 'Fern_1', { lo: l[0], hi: l[1], size: 0.6 }); }
     case 'flowers': { const cs = o.colors ?? null; return plant((o.seed ?? 3) % 2 ? 'Flower_3_Group' : 'Flower_4_Group', { lo: '#2e5a26', hi: '#6aa040', flower: cs ? cs[(o.seed ?? 3) % cs.length] : null, tall: 0.55 }); }
+    case 'mushrooms': { // (1.64.1) the pack's own painted mushrooms, in clusters underfoot
+      const M = KIT.models.get((o.seed ?? 1) % 2 ? 'Mushroom_Common' : 'Mushroom_Laetiporus'); if (!M) return null;
+      const t = C(o.cap ?? '#ffffff').lerp(C('#ffffff'), 0.5); // the pack's own painted caps, leaning toward the land's colour
+      return { layers: M.parts.map((p) => painted(p, (c, x, y) => c.copy(t).multiplyScalar(0.75 + 0.25 * sm(0, 0.3, y)))), fit: 0.32 }; }
     default: return null;
   }
 }

@@ -687,6 +687,17 @@ export const DECOR = {
     g = lumpy(g, 0.05, 2, seed);
     return { solid: tint(g, '#c8d8e6', { ao: 0.3 }) };
   },
+  /** (1.64.1) A few small mushrooms at a tree's foot (the kit has painted ones: naturekit.js; these are the drawn stand-in). */
+  mushrooms({ cap = '#c8743a', seed = 14 } = {}) {
+    const rnd = makeRnd(seed * 5 + 3);
+    const st = [], cp = [];
+    for (let i = 0; i < 4; i++) {
+      const x = (rnd() - 0.5) * 0.5, z = (rnd() - 0.5) * 0.5, h = 0.12 + rnd() * 0.2;
+      st.push(new THREE.CylinderGeometry(0.03, 0.04, h, 5).translate(x, h / 2, z));
+      cp.push(new THREE.SphereGeometry(0.08 + rnd() * 0.07, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(x, h, z));
+    }
+    return { solid: merge([tint(merge(st), '#e0d8c8', { ao: 0.2 }), tint(merge(cp), cap, { ao: 0.1, top: '#f0e0c8', topAmt: 0.15 })]) };
+  },
   sporeCaps({ cap = '#ff8ae8', seed = 12 } = {}) {
     const rnd = makeRnd(seed * 3 + 5);
     const st = [], cp = [];

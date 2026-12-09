@@ -160,6 +160,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Mushrooms underfoot; three more packs tried and left out (1.64.1)
+
+Going on with "replace all drawn objects" (Ko Ko, 9 December 2026).
+
+- **Small mushrooms** from the same pack now grow in clusters in the Greenwood and the Fen (painted models; the
+  drawn stand-in on the lowest setting).
+- **Tried and not used**, each built into the game and looked at beside what it would replace:
+  - Cacti and palms from Quaternius's Low Poly Desert Assets (CC0): 80 to 130 triangles each, squat and plain. The
+    drawn saguaro (tall, ribbed, with arms) is the better cactus. Left as drawn.
+  - A stump and a log by Aredon (CC0): smaller and plainer than the drawn stump with its roots and rings. Left as
+    drawn.
+  - The pack's own pebbles: 136 triangles each where the drawn pebble has 20, for stones 8 to 36 cm across seen
+    from 25 m, 2,600 to a map. No visible gain for seven times the triangles (P12, P13). Left as drawn.
+  Nothing from those two packs is in the game, so nothing is owed in ASSETS.md for them.
+- What is still drawn in code is now mostly what a nature pack does not have: crystals, basalt, obsidian, ice and
+  glass spires, giant mushrooms, ruin walls, standing stones. Those want models made for this world (Tripo), which
+  is Ko Ko's call.
+- `tools/models/nature-kit.sh` rebuilds the kit from the pack in one step; run again, it gives the same file.
+
 ### The pause menu rebuilt; trees, rocks and plants are models (1.64)
 
 Ko Ko, 9 December 2026 (22:05): "pause Ui can be greatly improved", and "Can you find and use free tree and other

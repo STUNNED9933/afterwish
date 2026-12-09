@@ -314,3 +314,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 14:14  **1.63**: move orders follow a path round obstacles; the Rogue's run centred on him (it sat 1.2 m off his spot); the Reaper and Umbral run upright.
 - 15:05  **1.63.1**: the worn wyrm look is seen by other players; a wild wyrm's name on its bar; the Umbral's run finding (133° against a 132° line) looked at and recorded.
 - 22:32  **1.64**: the pause menu rebuilt (hero panel, rows, class faces; "Menu" online); nine drawn species (trees, rocks, bushes, ferns, flowers) are models from Quaternius's CC0 Stylized Nature MegaKit, coloured by land as before.
+- 23:23  **1.64.1**: small mushrooms (the same CC0 pack) in the Greenwood and the Fen; cacti, palms, a stump and a log from two other CC0 packs tried in the game and left out (the drawn ones are better); pebbles left drawn.

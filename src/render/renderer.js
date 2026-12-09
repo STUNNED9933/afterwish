@@ -2,6 +2,7 @@
 // events; it never changes the game. Everything visual (camera, models,
 // attack telegraphs, particles) lives here.
 import * as THREE from 'three';
+import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
 import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
@@ -53,6 +54,19 @@ import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird o
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn, heightTex, T_HALF, T_SIZE } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
+// (1.53) The game's own effect shaders (a warning on the ground, an arc, a shockwave, a trail) are compiled once a
+// session. three frees a custom shader when the last material using it is disposed, and compiles it again for the
+// next: every effect ended, so its next use compiled anew, mid-fight (measured: tools/perf/enter.py). The first
+// material of each kind to be disposed is now simply kept (never drawn again; a few bytes), and with it its shader.
+{
+  const keptShaders = new Set();
+  THREE.ShaderMaterial.awKept = keptShaders; // (for tools/perf)
+  THREE.ShaderMaterial.prototype.dispose = function () {
+    const key = this.vertexShader + '\u0000' + this.fragmentShader + '\u0000' + (this.defines ? JSON.stringify(this.defines) : '');
+    if (!keptShaders.has(key)) { keptShaders.add(key); return; }
+    THREE.Material.prototype.dispose.call(this);
+  };
+}
 import { townStyle, pickTownBuildings, plazaTexture, lantern, fountain, bunting, flowerBeds, townProps, festLights } from './towns.js';
 import { festivalOn } from '../sim/festival.js'; // (1.9.4) // (1.8) each town its own look
 import { SlashTrail } from './slash.js';
@@ -257,6 +271,7 @@ export class Renderer {
     this.scene.add(this.hemi);
     // A warm light carried by the hero (0.34): the world is darker, and lit around you.
     this.heroLight = new THREE.PointLight(0xffc890, 0, 30, 1.4);
+    this.lightPool = new LightPool(this.scene); // (1.53) and three more, for good: the number of lights never changes (lightpool.js)
     this.scene.add(this.heroLight);
     const sun = (this.sun = new THREE.DirectionalLight(0xffe6c4, 2.6));
     sun.castShadow = true;
@@ -434,7 +449,7 @@ export class Renderer {
       g.add(flame);
       this.braziers.push(flame);
       if (i % 2 === 0) {
-        const light = new THREE.PointLight(COLORS.ember, 260, 34, 1.8);
+        const light = new ProxyLight(COLORS.ember, 260, 34, 1.8);
         light.position.set(x * 0.93, h + 0.8, z * 0.93);
         g.add(light);
       }
@@ -623,7 +638,7 @@ export class Renderer {
         flame.position.set(o.x, 2.6, o.z);
         g.add(post, flame);
         if (o.lit) {
-          const light = new THREE.PointLight(COLORS.ember, 170, 30, 1.8);
+          const light = new ProxyLight(COLORS.ember, 170, 30, 1.8);
           light.position.set(o.x * 0.8, 3.4, o.z * 0.8);
           g.add(light);
         }
@@ -665,7 +680,7 @@ export class Renderer {
           const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 6, 12), new THREE.MeshStandardMaterial({ color: 0xc0302a }));
           scarf.position.y = 1.9;
           scarf.rotation.x = Math.PI / 2;
-          const light = new THREE.PointLight(0xffb060, 1.4, 7);
+          const light = new ProxyLight(0xffb060, 1.4, 7);
           light.position.y = 2.4;
           d.add(post, lamp, scarf, light);
         } else if (o.what === 'banner') {
@@ -782,7 +797,7 @@ export class Renderer {
         const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshBasicMaterial({ color: 0xfff2e0 }));
         core.position.set(o.x, 2.9, o.z);
         core.scale.y = 1.5;
-        const light = new THREE.PointLight(0xff7a5a, 150, 22, 1.8);
+        const light = new ProxyLight(0xff7a5a, 150, 22, 1.8);
         light.position.set(o.x, 3.4, o.z);
         const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xff3d4f, transparent: true, opacity: 0.6, depthWrite: false }));
         ring.scale.setScalar(2.6);
@@ -1324,9 +1339,28 @@ export class Renderer {
       const tex = new THREE.CanvasTexture(cv); tex.userData.keep = true;
       for (const side of [THREE.FrontSide, THREE.DoubleSide]) keep(new THREE.MeshBasicMaterial({ map: tex, side, transparent: true, depthWrite: false })); // a painted mark
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.material.userData.shared = true; sp.scale.setScalar(0.01); g.add(sp); // a number, a name
+      // (1.53) the game's own effect shaders, once, far under the ground and behind the first loading screen: an enemy's
+      // warning on the ground, a sword's arc, a slash, a shockwave, a mark, a dome. Measured (tools/perf/enter.py): these
+      // were compiled in the middle of the first fight on every map, each a hitch.
+      keep(teleMaterial(0, 0)); keep(teleMaterial(1, 0));
+      const V = this.vfx, far = { x: 0, z: 0, y: -500, dur: 0.05 };
+      for (const fire of [() => V.arc(far), () => V.slash({ x0: 0, z0: 0, x1: 1, z1: 0, y: -500, dur: 0.05 }), () => V.ring(far), () => V.ring({ ...far, flat: false }), () => V.decal({ x: 0, z: 0, size: 0.01, dur: 0.05 }), () => V.dome({ x: 0, z: 0, radius: 0.01, dur: 0.05 }), () => { const rb = V.ribbon({ n: 2 }); if (rb && rb.mesh) rb.mesh.position.y = -500; if (rb && rb.dispose) setTimeout(() => rb.dispose(), 400); }]) { try { fire(); } catch (err) { (this.warmErrs || (this.warmErrs = [])).push(String(err)); /* an effect that will not start here compiles when it is first used, as before */ } }
     }
     if (this.keepers.parent !== this.scene) this.scene.add(this.keepers);
     try { if (this.renderer && this.renderer.compile && this.camera) this.renderer.compile(this.scene, this.camera); } catch { /* a lost context: the frame will compile as it always did */ }
+    this.pinPrograms();
+  }
+
+  /**
+   * (1.53) Ko Ko: "game still lags a little when entering new maps." Measured: three's renderer throws a shader program
+   * away when the last material using it is disposed (an effect ends, an old map is cleared), and compiles it again
+   * the next time one is made: in the first fight on each new map, and again and again within one. Every program is
+   * now kept once made (one more use counted, so its count never reaches nothing): each is compiled once a session.
+   */
+  pinPrograms() {
+    const list = this.renderer && this.renderer.info && this.renderer.info.programs;
+    if (!list) return;
+    for (let i = 0; i < list.length; i++) { const q = list[i]; if (!q.awPinned) { q.awPinned = true; q.usedTimes++; } }
   }
 
   /** The shared materials for a land's plants and stones (0.41): crystals and spores give off light. */
@@ -4211,7 +4245,7 @@ export class Renderer {
       const lock = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), glow); lock.position.set(0, 0.45, 0.37);
       const beamMat = new THREE.MeshBasicMaterial({ color: 0xb07aff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 9, 10, 1, true), beamMat); beam.position.y = 4.8;
-      const light = new THREE.PointLight(0xb07aff, 2.2, 7);
+      const light = new ProxyLight(0xb07aff, 2.2, 7);
       light.position.y = 1;
       g.add(body, lid, band1, band2, seam, lock, beam, light);
       g.userData = { beam, seam, lock, beamMat };
@@ -4298,7 +4332,7 @@ export class Renderer {
           glow.position.y = 2.9;
           const seal = new THREE.Mesh(new THREE.RingGeometry(ev.r - 0.35, ev.r, 64, 1, 0, 0.001).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
           seal.position.y = 0.08;
-          const light = new THREE.PointLight(0xff6a2a, 40, 14, 1.8);
+          const light = new ProxyLight(0xff6a2a, 40, 14, 1.8);
           light.position.y = 3;
           g.add(tear, glow, seal, light);
           g.userData.tear = tear;
@@ -6004,6 +6038,7 @@ export class Renderer {
     this.sun.position.set(this.camTarget.x + 14, 30, this.camTarget.z + 9);
     this.sun.target.position.set(this.camTarget.x, this.camTarget.y || 0, this.camTarget.z);
     this.heroLight.position.set(heroPos.x, 7.5, heroPos.z + 2.5);
+    this.lightPool.update(this.lastDt || 0.016, this.camTarget); // (1.53) the nearest glows, through the fixed lights
     this.windClock.value = this.time;
     if (this.motes && this.exploreGroup && this.exploreGroup.visible) this.motes.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z, this.time);
     if (this.festSnow && this.exploreGroup && this.exploreGroup.visible) this.festSnow.update(Math.min(dt, 0.1), this.camTarget.x, this.camTarget.z, this.time);
@@ -6044,6 +6079,7 @@ export class Renderer {
 
     if (this.post) this.post.render();
     else this.renderer.render(this.scene, this.camera);
+    this.pinPrograms(); // (1.53) whatever this frame compiled stays compiled
   }
 
   /** Remove every enemy / projectile / loot view (used when a new run starts). */

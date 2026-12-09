@@ -132,14 +132,18 @@ export const SPECS = {
     blurb: 'Never where the blow lands. Roll, and the wind is at your back: every arrow hits harder and brings the next roll sooner, and the faster he shoots, the harder every arrow lands. Hurricane, always with him, turns every shot into three.',
     perk: {
       name: 'Tailwind',
-      desc: "After Evasive Roll, for as long as its attack speed bonus lasts, you have Tailwind: every basic attack (Barrage arrows too) deals extra damage on hit equal to 30% attack damage plus 2 per level, and takes 0.3 seconds off Evasive Roll's cooldown. The faster you attack, the more it adds up. Crosswind: your basic attacks loose extra arrows at the same target for 65% damage, and more the faster you shoot: half an extra arrow per shot at 4 attacks a second, 2 at 8, 4 and a half at 12 (up to 6). Gale Force: every arrow she looses deals 6% more for each attack a second (up to 20 a second: +120%), so attack speed counts twice over, in more arrows and in harder ones. Piercing Shot becomes Skirmish Step and Arrow Storm becomes Hurricane. The Gale: every arrow that lands fills it; full, press R to become Stormborne for 12 seconds: Gale Hop, Tempest Volley, and Cyclone to end it.",
+      desc: "Skirmisher: every basic attack is a gust, for 30% more: it blows through every enemy in its path and Reflective enemies cannot turn it back. After Evasive Roll, for as long as its attack speed bonus lasts, you have Tailwind: every basic attack (Barrage arrows too) deals extra damage on hit equal to 30% attack damage plus 2 per level, and takes 0.3 seconds off Evasive Roll's cooldown. The faster you attack, the more it adds up. Crosswind: your basic attacks loose extra arrows at the same target for 65% damage, and more the faster you shoot: half an extra arrow per shot at 4 attacks a second, 2 at 8, 4 and a half at 12 (up to 6). Gale Force: every arrow she looses deals 6% more for each attack a second (up to 20 a second: +120%), so attack speed counts twice over, in more arrows and in harder ones. Piercing Shot becomes Skirmish Step and Arrow Storm becomes Hurricane. The Gale: every arrow that lands fills it; full, press R to become Stormborne for 12 seconds: Gale Hop, Tempest Volley, and Cyclone to end it.",
       apply: (m) => { m.crosswind = Math.max(m.crosswind, 0.65); m.tailwind = Math.max(m.tailwind, 0.3); m.tailwindCdr = Math.max(m.tailwindCdr, 0.3); m.galeForce = Math.max(m.galeForce || 0, GALE_FORCE); m.alwaysGust = Math.max(m.alwaysGust || 0, 1.3); },
     },
     kit: {
       q: {
-        key: 'Q', name: 'Skirmisher', type: 'passive', passive: true, icon: 'skirmish', unlock: 1, cd: 0,
-        dmg: () => 0,
-        desc: 'Passive (1.16): every basic attack is a gust, for 30% more: it blows through every enemy in its path, Reflective enemies cannot turn it back, and it cracks the mirror. Nothing to keep up.',
+        // (1.53) Ko Ko: "q skill should not be a passive as it is a premium slot for active skills (easy to press, hands
+        // already rested on the key ...) (e.g windrunner's q but check all characters)". Skirmisher (every basic attack a
+        // gust) stays, as part of her Tailwind perk where its rule always lived (alwaysGust); Q is a skill to press:
+        // a gust that shoves what it hits and kicks her the other way.
+        key: 'Q', name: 'Headwind', type: 'line', icon: 'skirmish', unlock: 1, cd: 6, range: 13, width: 2.2, shove: 3, recoil: 3,
+        dmg: (s, lvl) => 1.0 * s.ad + 10 + 4 * lvl,
+        desc: 'Loose a gust that blows through every enemy in a line and shoves them back 3 m (bosses hold their ground). It kicks you 3 m the other way: aim behind you to leap forward.',
       },
       e: Object.assign({}, CLASSES.archer.abilities.e, { cd: 4.5, cdFloor: 0.5, desc: 'Roll toward your cursor, then attack 50% faster for 4 seconds. Nothing can hit you mid-roll. The Windrunner rolls twice as often, and ability haste can bring it down to half a second.' }),
       r: {

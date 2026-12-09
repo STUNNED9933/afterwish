@@ -47,7 +47,7 @@ import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // 
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
-import { guideFallback, guideTarget, guideTo, guidePath } from './ui/guide.js'; // (1.26) the quest trail
+import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, STATUE_KIT, STATUE_SKILLS, statueKit, statueCap, STATUE_TIERS, statueSkillOpen, TRIAL, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
@@ -1678,10 +1678,11 @@ function start(hot = {}) {
     // (Ko Ko, 8 December 2026: "The dotted line guides do not help after bringing the players to the waystone, where
     // new players might not know which map to teleport to.")
     {
-      let dest = null, why = '';
+      let dest = null, why = '', tierNeed = 0, tierWhy = '', tierMap = null;
       for (const q of hud.trailQuests || []) {
         const t = guideTarget(world, q);
         if (t && (t.gate || t.stone)) { dest = t.gate || t.stone; why = QUESTS[q] ? QUESTS[q].name : ''; break; }
+        if (t && t.tier && world.map.waygate && travelStone == null) { tierNeed = t.tier; tierWhy = QUESTS[q] ? QUESTS[q].name : ''; tierMap = (questWants(world, q) || []).map((x) => x.map).find((m) => m && MAPS[m]) || null; break; }
         if (t) break; // (its trail ends on this map: nothing to travel for)
       }
       if (!dest && !(hud.trailQuests || []).some((q) => QUESTS[q] && QUESTS[q].cat === 'main')) {
@@ -1689,11 +1690,38 @@ function start(hot = {}) {
         const t = next ? guideTo(world, [{ map: NPCS[QUESTS[next].giver].map || 'town', npc: QUESTS[next].giver }]) : null;
         if (t && (t.gate || t.stone)) { dest = t.gate || t.stone; why = QUESTS[next].name; }
       }
+      // (1.52.2) Ko Ko: "let her rest guide brings players to the wrong map, and does not say where to teleport in the
+      // waygate". With a quest whose boss the hero is not ready for, the trail leads to a map to grow on instead; the
+      // label called that "your quest", and this window said nothing. Both now say which it is and why; and a quest's
+      // leg that stops short of its map says where it goes on to.
+      // (1.52.2) Ko Ko: "under the sand main quest does not guide players to change the world difficulty to access the
+      // waystone teleport to asterfell". The trail did lead to this Waygate for the tier, and then said nothing here.
+      if (tierNeed && TIERS[tierNeed]) {
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'travel-guide';
+        go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>Your quest needs World Tier ${TIERS[tierNeed].numeral} (${esc(TIERS[tierNeed].name)})</b><small>${tierWhy ? esc(tierWhy) + ' · ' : ''}${tierMap ? esc(MAPS[tierMap].name) + ' only opens on it · ' : ''}click to change the world to it now</small></span>`;
+        go.addEventListener('click', () => { applyNow({ type: 'setTier', tier: tierNeed }); if (net && net.server && tierNeed <= world.player.tierMax) world.player.worldTier = tierNeed; renderTravel(); });
+        here.appendChild(go);
+      }
+      let head = 'Your quest leads to', onward = '';
+      if (dest) {
+        const q = (hud.trailQuests || []).find((x) => QUESTS[x] && QUESTS[x].name === why), last = q ? (questWants(world, q) || []).map((x) => x.map).find((m) => m && MAPS[m]) : null;
+        if (last && last !== dest) onward = `then on foot to ${MAPS[last].name}`;
+      } else if (hud.trailTrain && MAPS[hud.trailTrain]) {
+        const t = guideTo(world, [{ map: hud.trailTrain }]);
+        if (t && (t.gate || t.stone)) {
+          dest = t.gate || t.stone; head = 'To grow stronger:';
+          const held = (hud.trailQuests || []).find((x) => QUESTS[x] && notReadyWhy(world, x));
+          why = held ? `${QUESTS[held].name} waits: ${String(notReadyWhy(world, held)).replace(/^Recommended /, 'it asks for ')}` : 'nothing to follow yet';
+          if (dest !== hud.trailTrain) onward = `then on foot to ${MAPS[hud.trailTrain].name}`;
+        }
+      }
       if (dest && MAPS[dest] && dest !== world.map.id) {
         const go = document.createElement('button');
         go.type = 'button';
         go.className = 'travel-guide';
-        go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>Your quest leads to ${esc(MAPS[dest].name)}</b><small>${why ? esc(why) + ' · ' : ''}click to travel there now</small></span>`;
+        go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>${head} ${esc(MAPS[dest].name)}</b><small>${why ? esc(why) + ' · ' : ''}${onward ? esc(onward) + ' · ' : ''}click to travel there now</small></span>`;
         go.addEventListener('click', () => { setMode('play'); applyNow({ type: 'travel', to: dest }); });
         here.appendChild(go);
       }
@@ -3162,11 +3190,25 @@ function start(hot = {}) {
     {
       const dn = t && (t.stone || t.gate) && MAPS[t.stone || t.gate] ? MAPS[t.stone || t.gate].name : null;
       for (const el of document.querySelectorAll('.plabel.way')) {
+        // (1.52.2) Ko Ko: "the echo ring should only mention a quest that requires going into the echo ring, not repeat
+        // every quest like the waygate". The Ring's label, and the Verge's crossings, shared the Waygate's class and
+        // so its note. The Ring now speaks only for a quest that asks for a wave in it.
+        if (el.classList.contains('ring')) {
+          const q = QUESTS[String(id).replace('+', '')], st = q && world.questState(q.id || String(id).replace('+', ''));
+          const wave = q && q.goal && q.goal.wave && st === 'active' ? q.goal.wave : 0;
+          const want = 'The Echo Ring <kbd>Right-click</kbd>' + (wave ? ` · your quest: reach wave ${wave}` : '');
+          if (el.dataset.want !== want) { el.dataset.want = want; el.innerHTML = want; }
+          el.classList.toggle('quest', !!wave);
+          continue;
+        }
         if (!el.dataset.base) el.dataset.base = el.textContent;
-        const mine = dn && (el.classList.contains('stone') ? !!t.stone : !!t.gate);
-        const want = mine ? `${el.dataset.base} · your quest: travel to ${dn}` : el.dataset.base;
+        const plainGate = el.className.trim() === 'plabel way' || el.className.trim() === 'plabel way quest'; // the Waygate itself
+        const mine = dn && (el.classList.contains('stone') ? !!t.stone : !!t.gate && plainGate);
+        const lead = id === 'train' ? 'to grow stronger' : id === 'fight' || id === 'onward' ? 'the way on' : 'your quest'; // (1.52.2) it said "your quest" for all three
+        const tierHere = plainGate && t.tier && TIERS[t.tier] ? `${el.dataset.base} · your quest: choose World Tier ${TIERS[t.tier].numeral} here` : null; // (1.52.2)
+        const want = tierHere || (mine ? `${el.dataset.base} · ${lead}: travel to ${dn}` : el.dataset.base);
         if (el.textContent !== want) el.textContent = want;
-        el.classList.toggle('quest', !!mine);
+        el.classList.toggle('quest', !!mine || !!tierHere);
       }
     }
   }

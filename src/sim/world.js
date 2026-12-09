@@ -3348,8 +3348,10 @@ export class World {
             e.vuln = m.qSunder;
           }
           this.hitEnemy(e, dmg * (def.far ? 1 + (def.far * Math.max(0, along)) / range : 1), { source: slot, forceCrit: slot === 'q' && m.qCrit }); // Bullseye Loop; (0.70) Javelin: further, harder
+          if (def.shove && !e.dead && !e.def.boss && !e.def.dummy) { e.kx = cos * def.shove * 9; e.kz = sin * def.shove * 9; } // (1.53) blown back along the line (knockback slows at 9/s)
         }
         this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width });
+        if (def.recoil) this.sigRecoil(a, def.recoil, slot, 'line'); // (1.53) and the hero the other way
         break;
       }
       case 'bolt': {

@@ -8,6 +8,7 @@
 //     bunting from house to house, flower beds, market crates and gold and blue banners.
 //   The Wishkeep: blue roofs (its halls keep their own colours).
 import * as THREE from 'three';
+import { ProxyLight } from './lightpool.js'; // (1.53) a light three does not count (see lightpool.js)
 import { loadProps } from './buildings.js';
 import { TOWN_LAYOUT, pickTownBuildings as pickShared, townPropSpots } from '../sim/townprops.js'; // (1.9.24) solid, so the game lays them out
 
@@ -195,7 +196,7 @@ export function lantern(x, z, lit) {
   g.position.set(x, 0, z);
   g.rotation.y = Math.atan2(x, z) + Math.PI / 2; // the lamp hangs toward the square
   if (lit) {
-    const light = new THREE.PointLight(0xffc870, 60, 18, 1.8);
+    const light = new ProxyLight(0xffc870, 60, 18, 1.8);
     light.position.set(0.7, 2.6, 0);
     g.add(light);
   }

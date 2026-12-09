@@ -9,6 +9,7 @@
 //    dark tendrils off it, scorched ground and ash
 // Each returns { group, anim(dt, time, k) } (k: 0 at rest, rising to 1 while it is taking you).
 import * as THREE from 'three';
+import { ProxyLight } from './lightpool.js'; // (1.53) a light three does not count (see lightpool.js)
 import { propInstances } from './props.js'; // eslint-disable-line no-unused-vars
 
 const add = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
@@ -175,7 +176,7 @@ export function buildWayDown(ringGeo) {
   const seeds = [];
   for (let i = 0; i < N; i++) seeds.push({ a: (i * 2.399) % 6.283, t: (i / N) });
   group.add(mt);
-  const light = new THREE.PointLight(0x8a4cff, 1.4, 7, 2);
+  const light = new ProxyLight(0x8a4cff, 1.4, 7, 2);
   light.position.y = 0.8;
   group.add(light);
   return {
@@ -254,7 +255,7 @@ export function buildWayUp(ringGeo) {
   const seeds = [];
   for (let i = 0; i < N; i++) seeds.push({ a: (i * 2.399) % 6.283, r: 0.3 + ((i * 7) % 10) / 10 * 1.4, t: i / N });
   group.add(mt);
-  const light = new THREE.PointLight(0xffd98a, 1.3, 8, 2);
+  const light = new ProxyLight(0xffd98a, 1.3, 8, 2);
   light.position.y = 1.5;
   group.add(light);
   return {

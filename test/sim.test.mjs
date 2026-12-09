@@ -2066,7 +2066,19 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // Windrunner (1.16): Skirmisher, a passive Q: every basic attack is a gust
   {
     const { w, p } = setup('archer', 'windrunner');
-    check('Windrunner (1.16): Q is Skirmisher, a passive (nothing to keep up)', w.kit.q.name === 'Skirmisher' && w.kit.q.passive && w.mods.alwaysGust === 1.3);
+    check('Windrunner (1.16, 1.53): Skirmisher is part of her perk (every basic a gust), and Q is a skill to press', w.kit.q.name === 'Headwind' && !w.kit.q.passive && w.kit.q.type === 'line' && w.mods.alwaysGust === 1.3);
+    { // (1.53) on every subclass, Q is a skill to press
+      const { SPECS } = await import('../src/sim/talents.js');
+      const bad = Object.entries(SPECS).filter(([spec, S]) => { const k = setup(S.cls, spec).w.kit.q; return !k || k.passive || k.type === 'passive'; }).map(([spec]) => spec);
+      check('Q is never a passive, on any subclass (1.53)', bad.length === 0, bad.join(', '));
+    }
+    { // (1.53) Headwind: through the line, enemies shoved back, the hero kicked the other way
+      const s2 = setup('archer', 'windrunner'), w2 = s2.w, p2 = s2.p;
+      const foe = w2.spawnEnemy('grunt'); foe.x = foe.px = p2.x + 4; foe.z = foe.pz = p2.z; foe.hp = foe.maxHp = 1e9; foe.state = 'recover'; foe.t = 999;
+      const x0 = p2.x, f0 = foe.x;
+      w2.command({ type: 'cast', slot: 'q', x: p2.x + 8, z: p2.z }); w2.runCommands(); run(w2, 0.5);
+      check('Headwind (1.53): hits along the line, shoves the enemy back and kicks the hero the other way', foe.hp < 1e9 && foe.x > f0 + 1.5 && p2.x < x0 - 2, `${(foe.x - f0).toFixed(2)} / ${(p2.x - x0).toFixed(2)}`);
+    }
     const e = dummy(w, 7);
     w.command({ type: 'attack', id: e.id }); w.runCommands();
     run(w, 1.2);
@@ -6151,7 +6163,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const e = w.enemies.find((o) => !o.dead && !o.def.boss && o.state !== 'spawn');
   e.hp = e.maxHp = 1e9;
   p.x = p.px = e.x + 8; p.z = p.pz = e.z;
-  check('...(1.16) the Windrunner\'s Q is a passive now: nothing to press, so nothing for Umbra Gemina to copy', w.kit.q.passive === true);
+  check('...(1.53) the Windrunner\'s Q is a skill to press again (Headwind): Q is never a passive', !w.kit.q.passive && w.kit.q.type === 'line');
   // the shadow's arrow carries Hurricane's and Crosswind's arrows in its damage
   p.quickShots = 0;
   w.projectiles = [];

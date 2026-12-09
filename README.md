@@ -160,6 +160,44 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The hitch on new maps found and removed; the guide says what it is doing; the Windrunner's Q is a skill (1.53)
+
+Ko Ko, 9 December 2026 (09:07 to 10:20).
+
+- **"game still lags a little when entering new maps."** Found by measurement this time (`tools/perf/enter.py` counts
+  every shader the graphics card is asked to compile after the loading screen lifts; `tools/perf/lights.py` counts
+  lights). Three causes, all fixed:
+  1. **The number of lights changed during play.** three.js builds every shader for an exact number of lights. A road
+     map had one point light (the hero's); a champion carries one, a chest one, a tear one. Each time a champion
+     walked in or died, every lit material on the map was compiled again in that frame. The scene now always holds
+     the same four point lights; every other glow is a proxy that the nearest three are shone through, eased in and
+     out (`src/render/lightpool.js`). Every map measures 4, always.
+  2. **Effect shaders were thrown away and compiled again.** A warning on the ground, a sword's arc, a shockwave, a
+     trail: each was compiled at its first use, freed when the effect ended, and compiled again at the next. One
+     material of each kind is now kept, and every compiled program is kept for the session.
+  3. **Their first use was in the first fight.** The commonest are now compiled behind the first loading screen.
+  Result, 35 seconds of walking and fighting after arriving on Spitter Fen: 4 to 6 shader compiles before, 0 now (and 0
+  arriving on Sunscar Dunes, measured after only).
+  Cost: three extra (often dark) point lights in the lighting sums on road maps. Not measured on a real graphics
+  card: my check is the count of compiles, which is what a hitch is made of.
+- **"the echo ring should only mention a quest that requires going into the echo ring."** The Ring's label (and the
+  Verge's crossings) shared the Waygate's class and so its "your quest: travel to ..." note. The Ring now speaks only
+  for a quest that asks for a wave in it ("your quest: reach wave 10").
+- **"let her rest guide brings players to the wrong map, and does not say where to teleport in the waygate."** With a
+  quest whose boss the hero is not ready for, the trail leads to a map to grow on instead; the label called that
+  "your quest", and the Waygate's window said nothing. The label now says "to grow stronger: travel to ...", and the
+  window offers that map with the reason ("Let Her Rest waits: it asks for Combat Power 81,000 (you have ...)"). A
+  quest's leg that stops short of its map says where it goes on ("then on foot to The Cradle").
+- **"under the sand main quest does not guide players to change the world difficulty."** The trail did lead to
+  Haven's Waygate for the tier and then said nothing there. The label now reads "your quest: choose World Tier II
+  here", and the window offers it in one click ("Asterfell only opens on it").
+- **"q skill should not be a passive ... (e.g windrunner's q but check all characters)."** Checked all twelve: only
+  the Windrunner's was. Her Q is now **Headwind**: a gust through every enemy in a line that shoves them back 3 m
+  and kicks her 3 m the other way (aim behind to leap forward); 6 s. Skirmisher (every basic attack a gust) stays,
+  as part of her Tailwind perk, where its rule always lived. A test holds every subclass to this. Her R (Hurricane)
+  is still a passive until the Gale is full; say if you want that moved too.
+- Grovekeeper killing bosses at once: Ko Ko found it was his Eternal gear. Nothing changed.
+
 ### Bodies no longer stretch on slopes; a rebirth no longer shuts the crack (1.52.1)
 
 Ko Ko, 9 December 2026 (08:56, 09:01).

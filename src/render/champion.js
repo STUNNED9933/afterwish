@@ -2,6 +2,7 @@
 // the place. A crown of light over the head, a burning sigil turning at the feet, a faint pillar, and motes that
 // spiral up round the hero and trail behind as they run. Colours by place (CHAMPION_LOOKS in sim/endgame.js).
 import * as THREE from 'three';
+import { ProxyLight } from './lightpool.js'; // (1.53) a light three does not count (see lightpool.js)
 import { CHAMPION_LOOKS } from '../sim/endgame.js';
 
 const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
@@ -412,7 +413,7 @@ export function buildChampion(rank, lite = false) {
   // the wings at its shoulders and against its back
   let k = 1, top = 2.05, laurelY = 1.95;
 
-  const light = lite ? null : new THREE.PointLight(L.main, 1.2, 5, 2);
+  const light = lite ? null : new ProxyLight(L.main, 1.2, 5, 2);
   if (light) {
     light.position.set(0, 1.8, -0.4);
     group.add(light);

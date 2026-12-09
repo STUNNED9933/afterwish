@@ -160,6 +160,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Drops you can read, Immortal effects, more of the terrain (1.68)
+
+Ko Ko (9 December 2026, 23:29): "Item drops should have better model (not drawn, but still easy to differentiate)",
+"immortal gear should have more non-drawn effects", "please carry on with the rest of the terrain".
+
+- **A drop shows what it is.** A weapon on the ground is its own class's weapon model, in the look its rarity gives
+  it (plain, fine, ancient, Immortal), turned to face the camera so its whole length shows. A helm, a cuirass and
+  boots are new models of our own (made with Tripo, 30 credits each, 90 in all: within what I may spend without
+  asking; 325 credits are left). A ring is a gold band with a stone in its rarity's colour. Rarity is still the
+  colour of the beam and the ring on the ground, and now a light of that colour on the thing itself. The gem stays
+  for a bow (no bow model yet) and until a model has loaded.
+- **Immortal gear's effects** (Retribution, Aftershock, Starfall, Cinderfall, the star bolt, the lightning strike,
+  Undying) now use the painted marks and the effect system's own impacts on top of what they had: a sun burnt into
+  the ground, cracked stone, scorched earth, a streak of starlight, a dome of gold.
+- **Terrain**: reeds are the nature pack's tall grass and lily pads its clover (the Fen, the meadows' pools); the
+  wind-worn rocks of the Cliffs and the ice-crusted rocks of the Pass are the pack's boulders in their own colours.
+  The Fen draws about 0.35M more triangles a frame for its reeds (4.1M with the pack's wispier grass too, which I
+  took back out: P13).
+- **Tried and left drawn**: the Hollow's great mushrooms. The pack's mushroom grown to a tree's size came out pale
+  and lost the coloured caps and glowing gills that make the Hollow what it is.
+- **What is still drawn, and why**: crystals, basalt columns, obsidian shards, ice and glass spires, great
+  mushrooms, ruin walls, pillars, standing stones, stumps and logs, cacti and palms. Each has a shape of its own that
+  a free pack does not have (I looked: 1.64.1), so each wants a model made for this world, 30 credits apiece. That is
+  more than I may spend without Ko Ko's word.
+- No rule of the game changed in this release (drawing only), so the server world was not restarted.
+
 ### Three reworked skills: Blood Debt, Afterimage, Powder Casks (1.67)
 
 Ko Ko (9 December 2026, 23:29): "you can begin on the reworked skill too". The first three of the nine picks still

@@ -38,7 +38,7 @@ import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe } from './warm.js';
-import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
+import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED , setWeaponLook, weaponLook, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
@@ -3961,6 +3961,15 @@ export class Renderer {
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xffffff, from: 1, to: ev.radius * 1.15, dur: 0.45, opacity: 1 });
         this.flash(this.discGeo(), { x: ev.x, z: ev.z, color: tint, from: ev.radius, to: ev.radius, dur: 0.5, opacity: big ? 0.45 : 0.3 });
         this.burst(ev.x, 0.3, ev.z, { count: big ? 46 : 24, color: tint, speed: big ? 13 : 9, up: big ? 9 : 6, size: 1.5, life: 0.7 });
+        if (ev.kind === 'retribution' || ev.kind === 'aftershock' || ev.kind === 'starfall' || ev.kind === 'cinderfall') {
+          // (1.68) Ko Ko: "immortal gear should have more non-drawn effects". The painted marks and the effect system's
+          // own impact, in the gear's light: a sun burnt into the ground, cracked stone, scorched earth.
+          try {
+            const k = ev.kind;
+            this.vfx.decal({ x: ev.x, z: ev.z, kind: k === 'cinderfall' ? 'scorch' : k === 'aftershock' ? 'crack' : 'sun', size: ev.radius * 2.3, color: tint, dur: 1.4, spin: k === 'starfall' || k === 'retribution' ? 0.7 : 0 });
+            this.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius, color: tint, color2: k === 'cinderfall' ? 0xff3a10 : 0xffffff, kind: k === 'cinderfall' ? 'scorch' : 'crack', dust: k !== 'starfall' });
+          } catch { /* an effect is never worth a frame */ }
+        }
         if (big) {
           // the slam: a wide, slower shockwave along the ground and a column of light
           this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.1, color: tint, from: ev.radius * 0.5, to: ev.radius * 1.7, dur: 0.7, opacity: 0.6 });
@@ -4073,6 +4082,10 @@ export class Renderer {
         const dir = Math.atan2(ev.tz - ev.z, ev.tx - ev.x);
         this.flash(this.rectGeo(), { x: ev.x, z: ev.z, y: 1.2, dir, color: COLORS.immortal, sx: Math.hypot(ev.tx - ev.x, ev.tz - ev.z), sz: 0.45, dur: 0.3, opacity: 1 });
         this.burst(ev.tx, 1.2, ev.tz, { count: 18, color: COLORS.immortal, speed: 8, up: 4, life: 0.4 });
+        try { // (1.68) a painted streak of starlight, and a sun where it strikes
+          this.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.2, width: 0.7, color: 0xffffff, color2: COLORS.immortal, dur: 0.35, draw: 0.12 });
+          this.vfx.decal({ x: ev.tx, z: ev.tz, kind: 'sun', size: 2.6, color: COLORS.immortal, dur: 0.8, spin: 1.2 });
+        } catch { /* never worth a frame */ }
         break;
       }
       case 'empowered':
@@ -4090,12 +4103,14 @@ export class Renderer {
         const bolt = this.flash(this.geo('bolt', () => new THREE.CylinderGeometry(0.25, 0.1, 16, 5, 1, true).translate(0, 8, 0)), { x: ev.x, z: ev.z, y: 0, color: COLORS.immortal, dur: 0.28, opacity: 1 });
         bolt.rotation.y = Math.random() * 3;
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: COLORS.immortal, from: 0.5, to: 3.3, dur: 0.35, opacity: 1 });
+        try { this.vfx.decal({ x: ev.x, z: ev.z, kind: 'crack', size: 5.5, color: COLORS.immortal, dur: 1.6 }); this.vfx.impact({ x: ev.x, z: ev.z, radius: 3.3, color: COLORS.immortal, color2: 0xffffff, kind: 'crack', dust: true }); } catch { /* (1.68) the ground it struck, cracked and lit */ }
         this.burst(ev.x, 0.5, ev.z, { count: 26, color: COLORS.immortal, speed: 10, up: 8, life: 0.5 });
         this.shake = Math.max(this.shake, 0.35);
         break;
       }
       case 'undying':
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: COLORS.immortal, from: 0.5, to: 7, dur: 0.8, opacity: 1 });
+        try { this.vfx.dome({ x: ev.x, z: ev.z, radius: 4.5, dur: 1.6, color: COLORS.immortal }); this.vfx.decal({ x: ev.x, z: ev.z, kind: 'sun', size: 10, color: COLORS.immortal, dur: 2.2, spin: 0.5 }); } catch { /* (1.68) Undying: a dome of gold over a turning sun */ }
         this.burst(ev.x, 0.5, ev.z, { count: 50, color: COLORS.immortal, speed: 5, up: 12, gravity: 5, life: 1 });
         break;
       case 'rankUp':
@@ -5833,6 +5848,53 @@ export class Renderer {
       }
     }
   }
+  /**
+   * (1.68) Ko Ko: "Item drops should have better model (not drawn, but still easy to differentiate)". A drop shows
+   * what it is: a weapon is its own class's weapon, in the look its rarity gives it, hanging point-down; a helm, a
+   * cuirass and boots are models of their own; a ring is a band with a stone. Its rarity is still the colour of its
+   * beam and its ring on the ground, and now a light of that colour on the thing itself. The gem stays until the
+   * model has loaded, and for anything without one (a bow, for now).
+   */
+  lootModel(v, item, color) {
+    const done = (obj, y, mats) => {
+      if (!v.group.parent) return; // picked up before it loaded
+      for (const m of mats) { if (m.emissive) { m.emissive.copy(color); m.emissiveIntensity = 0.22; if (m.map && !m.emissiveMap) m.emissiveMap = m.map; } }
+      const hold = new THREE.Group(); hold.add(obj); hold.position.y = y;
+      v.model = hold; v.modelY = y; v.gem.visible = false; v.group.add(hold);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.scale.setScalar(1.5); halo.material.opacity = 0.32; hold.add(halo);
+    };
+    if (item.slot === 'weapon') {
+      const look = item.rarity >= 6 ? 'immortal' : item.rarity >= 4 ? 'ancient' : item.rarity >= 2 ? 'fine' : null;
+      loadWeapon(item.cls, 1, look).then((g) => {
+        if (!g) return;
+        const W = WEAPON_MODELS[look && WEAPON_MODELS[`${item.cls}_${look}`] ? `${item.cls}_${look}` : item.cls], len = Math.max(1.1, Math.min(1.8, W.length * 1.25));
+        g.scale.multiplyScalar(len / W.length);
+        // shown to the camera, which looks down from above: the weapon lies in the plane the camera sees flat, its
+        // point up the screen (a blade hung straight down showed only its pommel from up there). `face` turns it.
+        g.rotation.x = -2.53;
+        const mid = (0.5 - W.grip) * len; g.position.set(0, -0.57 * mid, 0.82 * mid);
+        v.face = true;
+        done(g, 1.0, g.userData.mats || []);
+      }).catch((e) => console.warn('lootModel', e && e.message));
+    } else if (item.slot === 'ring') {
+      const mat = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 0.85, roughness: 0.3 });
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 10, 28), mat);
+      const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), new THREE.MeshBasicMaterial({ color })); stone.position.y = 0.29;
+      const g = new THREE.Group(); g.add(band, stone); g.rotation.x = 0.35; g.scale.setScalar(1.25);
+      done(g, 0.75, [mat]);
+    } else if (PROPS['item_' + item.slot]) {
+      loadProp('item_' + item.slot).then((P) => {
+        if (!P) return;
+        const m = new THREE.Mesh(P.geometry, P.material.clone());
+        const s = 1.05 / Math.max(P.size.x, P.size.y, P.size.z, 0.01);
+        m.scale.setScalar(s); m.castShadow = true;
+        P.geometry.computeBoundingBox(); const b = P.geometry.boundingBox;
+        m.position.set(-((b.min.x + b.max.x) / 2) * s, -((b.min.y + b.max.y) / 2) * s, -((b.min.z + b.max.z) / 2) * s);
+        done(m, 0.8, [m.material]);
+      }).catch((e) => console.warn('lootModel', e && e.message));
+    }
+  }
   syncLoot(world) {
     const seen = new Set();
     const me = world.cur ? world.cur.pid : undefined;
@@ -5857,11 +5919,13 @@ export class Renderer {
         this.scene.add(group);
         v = { group, gem, ring };
         if ((l.item.rarity >= 6 || l.item.struck) && !l.item.set) this.lootRelic(v, l.item.rarity >= 7); // (0.95) Immortal (and Eternal): a look of their own; (1.32) and a Wishstruck piece, whatever it is
+        this.lootModel(v, l.item, color); // (1.68) the thing itself, not a gem: a blade, a helm, a cuirass, boots, a ring
         this.lootViews.set(l.id, v);
       }
       v.group.position.set(l.x, 0, l.z);
       v.gem.position.y = 0.7 + Math.sin(this.time * 3 + l.id) * 0.15;
       v.gem.rotation.y = this.time * 2;
+      if (v.model) { v.model.position.y = v.modelY + Math.sin(this.time * 2.2 + l.id) * 0.1; v.model.rotation.y = v.face ? Math.atan2(this.camera.position.x - l.x, this.camera.position.z - l.z) + Math.sin(this.time * 1.4 + l.id) * 0.3 : this.time * 1.3 + l.id; }
       if (v.relic) this.stepLootRelic(v, l);
     }
     for (const [id, v] of this.lootViews) {

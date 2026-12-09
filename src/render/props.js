@@ -9,6 +9,10 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 // turn: radians about y to put the long side along x and the front toward -z.
 export const PROPS = {
+  // (1.68) what a dropped piece of gear looks like, by its slot (made with Tripo: ASSETS.md)
+  item_helm: { url: 'models/i_helm.glb', turn: 0 },
+  item_chest: { url: 'models/i_chest.glb', turn: 0 },
+  item_boots: { url: 'models/i_boots.glb', turn: 0 },
   cottage: { url: 'models/env_cottage.glb', turn: 0 },
   asterhouse: { url: 'models/env_asterhouse.glb', turn: Math.PI / 2 },
   waygate: { url: 'models/env_waygate.glb', turn: Math.PI / 2 },

@@ -31,3 +31,4 @@ shape('Leaf_Pine_C.png', 'leaf_pine', 512)
 shape('Leaves_TwistedTree_C.png', 'leaf_twisted', 512)
 colour('Flowers.png', 'flowers', 512)
 colour('Mushrooms.png', 'mushrooms', 512)
+shape('Grass.png', 'grass', 512)  # (1.68) tall grass, for the reeds

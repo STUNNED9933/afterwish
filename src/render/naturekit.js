@@ -14,9 +14,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 const KIT = { ready: false, models: new Map(), tex: {} };
 const TEX = { bark_normal: 1, bark_dead: 1, bark_twisted: 1, rocks: 0, plants: 0, leaf_normal: 0, leaf_pine: 0, leaf_twisted: 0, flowers: 0, mushrooms: 0 }; // 1: tiled
 /** Which picture each of the pack's materials uses. */
-export const KIT_TEX = { Bark_NormalTree: 'bark_normal', Bark_DeadTree: 'bark_dead', Bark_TwistedTree: 'bark_twisted', Rocks: 'rocks', Leaves: 'plants', Leaves_NormalTree: 'leaf_normal', Leaves_Pine: 'leaf_pine', Leaves_TwistedTree: 'leaf_twisted', Flowers: 'flowers', Mushrooms: 'mushrooms' };
+export const KIT_TEX = { Bark_NormalTree: 'bark_normal', Bark_DeadTree: 'bark_dead', Bark_TwistedTree: 'bark_twisted', Rocks: 'rocks', Leaves: 'plants', Leaves_NormalTree: 'leaf_normal', Leaves_Pine: 'leaf_pine', Leaves_TwistedTree: 'leaf_twisted', Flowers: 'flowers', Mushrooms: 'mushrooms', Grass: 'grass' };
 /** The cut-outs (leaves, fronds, petals): drawn from both sides, lit as one soft mass. */
-export const KIT_LEAFY = new Set(['Leaves', 'Leaves_NormalTree', 'Leaves_Pine', 'Leaves_TwistedTree', 'Flowers']);
+export const KIT_LEAFY = new Set(['Leaves', 'Leaves_NormalTree', 'Leaves_Pine', 'Leaves_TwistedTree', 'Flowers', 'Grass']);
 
 const f32 = (attr, n) => { const a = new Float32Array(attr.count * n); for (let i = 0; i < attr.count; i++) { a[i * n] = attr.getX(i); a[i * n + 1] = attr.getY(i); if (n > 2) a[i * n + 2] = attr.getZ(i); } return new THREE.BufferAttribute(a, n); };
 
@@ -144,6 +144,13 @@ export function kitSpecies(name, o = {}) {
     case 'bush': { const l = o.leaves ?? ['#2a4a22', '#5a8a36']; return plant(o.berries ? 'Bush_Common_Flowers' : 'Bush_Common', { lo: l[0], hi: l[1], flower: o.berries ?? null, size: 0.62 }); }
     case 'fern': { const l = o.color ?? ['#2a5a26', '#6aa040']; return plant((o.seed ?? 2) % 2 ? 'Plant_1' : 'Fern_1', { lo: l[0], hi: l[1], size: 0.6 }); }
     case 'flowers': { const cs = o.colors ?? null; return plant((o.seed ?? 3) % 2 ? 'Flower_3_Group' : 'Flower_4_Group', { lo: '#2e5a26', hi: '#6aa040', flower: cs ? cs[(o.seed ?? 3) % cs.length] : null, tall: 0.55 }); }
+    // (1.68) more of the drawn shapes given to the pack: reeds are its tall grass, lily pads its clover laid on the
+    // water, the wind-worn and ice-crusted rocks its boulders in their own colours. (Tried and left drawn: the Hollow's great
+    // mushrooms. The pack's mushroom grown to a tree's size came out pale and lost the glowing gills.)
+    case 'reeds': { const l = o.color ?? ['#3a4a2a', '#9aa060']; return plant('Grass_Common_Tall', { lo: l[0], hi: l[1], tall: 1.25 }); }
+    case 'lilypads': { const M = KIT.models.get((o.seed ?? 6) % 2 ? 'Clover_1' : 'Clover_2'); if (!M) return null; const a = C('#1e4a2a').multiplyScalar(LIFT), b = C('#3a7a40').multiplyScalar(LIFT); return { layers: M.parts.map((p) => painted(p, (c, x, y, z) => c.copy(a).lerp(b, 0.5 + 0.5 * Math.sin(x * 7 + z * 5)))), fit: 0.75, fitY: 0.12 }; }
+    case 'windRock': { const r = rock(variant('Rock_Medium', 3, o.seed ?? 10), { stone: o.stone ?? '#5a6270', top: o.top ?? '#8a94a4', topAmt: 0.7, flat: 0.78 }); if (r) { r.fit = 0.95; r.fitY = 1.9; } return r; }
+    case 'iceRock': return rock(variant('Rock_Medium', 3, o.seed ?? 5), { stone: '#8aa4b8', top: '#f4faff', topAmt: 0.95, flat: 0.75 });
     case 'mushrooms': { // (1.64.1) the pack's own painted mushrooms, in clusters underfoot
       const M = KIT.models.get((o.seed ?? 1) % 2 ? 'Mushroom_Common' : 'Mushroom_Laetiporus'); if (!M) return null;
       const t = C(o.cap ?? '#ffffff').lerp(C('#ffffff'), 0.5); // the pack's own painted caps, leaning toward the land's colour

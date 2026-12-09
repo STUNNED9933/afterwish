@@ -612,6 +612,7 @@ function start(hot = {}) {
     if (mode === 'title') refreshTitle();
     tune();
     // "ends this run" is only true of an Echo Ring run (exploring just saves; the Weekly Echo says so on its button).
+    if (mode === 'pause') renderPause(); // (1.64)
     if (mode === 'pause') $('pause-run-note').classList.toggle('hidden', world.mode !== 'arena' || !!trialRun);
     if (mode === 'pause' && trialRun) $('btn-town').textContent = 'End this Weekly Echo run';
     else if (mode === 'pause' && net && net.server && world.mode === 'arena') $('btn-town').textContent = 'Leave the Ring (with your spoils)';
@@ -4635,6 +4636,24 @@ function start(hot = {}) {
       mpMsg(`Your ${CLASSES[cls].name} could not rejoin: ${why} Your progress is saved.`, false);
     }
   }
+  /** (1.64) The pause menu: who you are playing, and a line under each row saying what is there now. */
+  function pauseShopLine(S) { return S.tokens ? `${S.tokens.toLocaleString()} Wish Token${S.tokens === 1 ? '' : 's'} to spend` : 'Looks for your whole account'; }
+  function renderPause() {
+    const p = world.player, cls = settings.cls, id = (p && p.spec) || cls;
+    const art = $('pause-hero-art'), src = `portraits/class/large/${id}.webp`;
+    if (art.getAttribute('src') !== src) art.src = src;
+    art.style.objectPosition = `50% ${PORTRAIT_FOCUS[id] ?? 8}%`;
+    $('pause-hero-name').textContent = settings.name || CLASSES[cls].name;
+    $('pause-hero-line').textContent = `Level ${shownLevel(p)} ${p.spec && SPECS[p.spec] ? SPECS[p.spec].name : CLASSES[cls].name}`;
+    $('pause-hero-where').textContent = world.map && world.map.name ? `In ${world.map.name}${net && net.server ? ', on the server world' : net ? ", in a friend's room" : ''}` : '';
+    // a menu over a world that is still running is not a pause: say so
+    const live = !!net;
+    $('pause-title').textContent = live ? 'Menu' : 'Paused';
+    $('pause-live').classList.toggle('hidden', !live);
+    $('btn-shop-tokens').textContent = pauseShopLine(shopState());
+    const WS = world.wyrmState ? world.wyrmState(p) : null;
+    $('btn-roost-n').textContent = WS ? `${WS.caught.length} of ${WYRMS.length} wyrms caught${p.spec === 'sharpshooter' ? '' : ' (the Sharpshooter flies them)'}` : "The Sharpshooter's wyrms";
+  }
   function renderSwitch() {
     const box = $('pause-switch');
     const show = !!(net && net.server);
@@ -4646,7 +4665,10 @@ function start(hot = {}) {
       const b = document.createElement('button');
       b.type = 'button';
       const sv = c === settings.cls ? null : net.online ? Online.cachedChars(net.base)[c] : loadSave(c);
-      b.textContent = c === settings.cls ? `${CLASSES[c].name} (now)` : sv ? `${CLASSES[c].name} · ${shownLevel(sv)}` : `${CLASSES[c].name} · new`;
+      // (1.64) a face, the class, and one line: playing now, its level, or a new hero
+      b.className = 'pause-class';
+      const face = c === settings.cls ? world.player.spec || c : (sv && sv.spec) || c;
+      b.innerHTML = `<img src="portraits/class/${face}.webp" alt="" draggable="false"><b>${esc(CLASSES[c].name)}</b><small>${c === settings.cls ? 'Playing now' : sv ? `Level ${shownLevel(sv)}` : 'New hero'}</small>`;
       b.disabled = c === settings.cls || switching;
       b.setAttribute('aria-pressed', c === settings.cls ? 'true' : 'false');
       b.addEventListener('click', () => switchServerClass(c));
@@ -6470,7 +6492,7 @@ function start(hot = {}) {
   function renderShop() {
     const S = shopState(), own = new Set(S.owned);
     $('shop-tokens').innerHTML = `<b>${S.tokens.toLocaleString()}</b> Wish Token${S.tokens === 1 ? '' : 's'}`;
-    $('btn-shop-tokens').textContent = S.tokens ? `· ${S.tokens.toLocaleString()}` : '';
+    $('btn-shop-tokens').textContent = pauseShopLine(S);
     const one = $('shop-pull1'), ten = $('shop-pull10');
     one.innerHTML = `Make a wish <small>${SHOP.pull} tokens</small>`; one.disabled = S.tokens < SHOP.pull;
     ten.innerHTML = `Make ten wishes <small>${SHOP.ten} tokens (one free)</small>`; ten.disabled = S.tokens < SHOP.ten;
@@ -6535,7 +6557,6 @@ function start(hot = {}) {
         ${have ? `<div class="roost-acts"><button type="button" class="tiny ${S.on === W.id ? 'ghost' : 'primary'}" data-wyrm="equip" data-id="${W.id}" ${S.on === W.id ? 'disabled' : ''}>${S.on === W.id ? 'Flying' : 'Fly this one'}</button><button type="button" class="tiny ghost" data-wyrm="look" data-id="${W.id}" ${S.look === W.id ? 'disabled' : ''}>${S.look === W.id ? 'Look worn' : 'Wear its look'}</button><button type="button" class="tiny ghost" data-wyrm="feed" data-id="${W.id}" ${canFeed ? '' : 'disabled'} title="${lv >= WYRM.maxLv ? 'Fully grown' : `Feed: ${feedS.toLocaleString()} scrap and ${feedD.toLocaleString()} Wishdust (you have ${(p.scrap || 0).toLocaleString()} and ${(p.dust || 0).toLocaleString()})`}">${lv >= WYRM.maxLv ? 'Fully grown' : `Feed · ${feedS.toLocaleString()} scrap, ${feedD.toLocaleString()} dust`}</button></div>` : ''}
       </article>`;
     }).join('');
-    const n = $('btn-roost-n'); if (n) n.textContent = `${S.caught.length} of ${WYRMS.length}`;
   }
   function toggleRoost(open) { const el = $('roost'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderRoost(); $('roost-close').focus(); } }
   $('btn-roost').addEventListener('click', () => toggleRoost(true));

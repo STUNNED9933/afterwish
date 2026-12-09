@@ -3,6 +3,7 @@
 // attack telegraphs, particles) lives here.
 import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
+import { loadKit } from './naturekit.js'; // (1.64)
 import { WYRM_BY_ID } from '../sim/wyrms.js'; // (1.61)
 import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
 import { CONFIG } from '../config.js';
@@ -356,6 +357,7 @@ function teleMaterial(shape, inner) {
 
 export class Renderer {
   constructor(canvas) {
+    loadKit().then((ok) => { if (ok) this.refreshBiome(); }); // (1.64) the nature kit, fetched as the page opens
     this.canvas = canvas;
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -1560,12 +1562,26 @@ export class Renderer {
     for (let i = 0; i < list.length; i++) { const q = list[i]; if (!q.awPinned) { q.awPinned = true; q.usedTimes++; } }
   }
 
+  /**
+   * (1.64) The nature kit has arrived after this map's land was built from the drawn species: build the land again
+   * with the models. (The kit is fetched as the page opens, so this is for a first map entered within a second or two.)
+   */
+  refreshBiome() {
+    const old = this.biome && this.biome.group;
+    if (!old || !old.parent || !this.mapRef || old.userData.kit || this.quality === 'lowest') return;
+    const nb = buildBiome(this.mapRef, { quality: this.quality, mats: this.biomeMats(this.look) });
+    old.parent.add(nb.group);
+    old.parent.remove(old);
+    old.traverse((o) => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } });
+    this.biome.group = nb.group;
+  }
+
   /** The shared materials for a land's plants and stones (0.41): crystals and spores give off light. */
   biomeMats(look) {
-    const m = biomeMaterials();
+    const m = biomeMaterials(this.quality);
     const T = MAP_THEMES[look] || MAP_THEMES.forest;
     // bright daylight washes leaves out: the sunny lands' plants are painted a little deeper
-    if (T.deep) m.solid.color.setScalar(T.deep);
+    if (T.deep) { m.solid.color.setScalar(T.deep); if (m.kit) for (const k in m.kit) m.kit[k].color.setScalar(T.deep); }
     if (T.glossGlow) {
       m.gloss.emissive.set(T.glossGlow);
       m.gloss.emissiveIntensity = 0.55;

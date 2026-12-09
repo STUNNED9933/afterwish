@@ -160,6 +160,54 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The pause menu rebuilt; trees, rocks and plants are models (1.64)
+
+Ko Ko, 9 December 2026 (22:05): "pause Ui can be greatly improved", and "Can you find and use free tree and other
+terrain models from online. Please replace all drawn objects. Make the maps feel well modeled".
+
+**The pause menu.** It was five buttons squeezed into one row, their words breaking over three lines.
+
+- Left: who you are playing (the subclass's portrait, the hero's name, level and subclass, where they are).
+- Right: Resume, then each place the menu leads as a row with a line saying what is there now ("50 Wish Tokens to
+  spend", "1 of 14 wyrms caught").
+- The other classes as faces, each with its level; the one being played marked.
+- What is rarely wanted is small at the foot: leaving, and "Lag? Copy a report".
+- Online it says **Menu**, not Paused, and that the world does not stop while it is open (it never did: a menu over
+  a live server is not a pause, and saying "Paused" there gets people killed).
+- Narrow screens: one column, the portrait as a strip.
+
+**Trees, rocks and plants are models.** The land's species were shapes built in code (lumpy spheres on a cylinder).
+Nine of them, the ones nearly every green, cold, wet and burnt land uses, are now models from a free pack:
+
+| Drawn species | Model now |
+| --- | --- |
+| broadleaf, birch | five broadleaf trees (birch: the two slender ones, pale bark) |
+| pine | five pines (snow on the upper boughs where the land has snow) |
+| willow | five twisted trees |
+| dead | five dead trees (the ash lands' still smoulder at the tips) |
+| boulder | three rocks (moss, snow or ash on top by land) |
+| bush, fern, flowers | bushes (with blossom where they had berries), ferns and broad plants, flowers |
+
+- **The pack**: Stylized Nature MegaKit by Quaternius, CC0 (free for commercial use), from OpenGameArt; credited in
+  ASSETS.md. One download, 104 MB; what the game ships is 1.3 MB of models and 0.7 MB of pictures.
+- **Still the game's own colours.** A model arrives as shape only. Bark and stone bring their grain as light and
+  dark, leaves their cut-out outline, and the colour is painted on per land from the same options the drawn species
+  took: so the Greenwood is green, the Ridge's trees are charred, Frostfall's pines carry snow, with no second set of
+  models. (`src/render/naturekit.js`.)
+- **Same places, same sizes, same collision.** Only what is drawn changed; the simulation's trees and rocks are
+  where they were.
+- **Leaves** are lit as one soft crown (not card by card), drawn from both sides, cast shade and do not shade
+  themselves; a crown between you and your hero still thins out as before.
+- **Cost, measured** (triangles a frame on High, shadows included): Greenwood 1.36M → 3.1M, Spitter Fen 1.57M →
+  3.0M, Frostfall 0.71M → 0.94M; draw calls 640 → 1,040 in the Greenwood. The trunks were thinned to about a third of
+  their triangles to get there (first try: 4.7M). I cannot measure a real graphics card from here: on the lowest
+  graphics setting the drawn species stay, and the lag report is the check.
+- The kit is fetched as the page opens. A map entered before it arrives is built from the drawn species and
+  rebuilt when it lands.
+- **Not replaced yet** (still drawn in code): giant mushrooms and spore caps, cacti and palms, crystals, basalt and
+  obsidian, ice and glass spires, ruin walls, standing stones, stumps and logs, reeds and lilies, grass tufts and
+  pebbles, and the waystones and gates. The towns' buildings and props were models already (KayKit).
+
 ### Others see the wyrm you wear; a wild wyrm has its name (1.63.1)
 
 - **The look worn is seen by everyone.** Other players saw a Sharpshooter's wyrm as the base body whatever she wore;

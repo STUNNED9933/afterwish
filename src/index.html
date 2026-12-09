@@ -606,28 +606,57 @@ window.awPickArt();
 
 <section id="pause" class="screen hidden">
   <!-- (1.9.50) the menu is short; every setting is on its own page, in sections -->
+  <!-- (1.64) Ko Ko, 9 December 2026: "pause Ui can be greatly improved". It was five buttons squeezed into one row, their
+       words breaking over three lines. Now: who you are playing on the left; on the right each place the menu leads,
+       as a row with a line saying what is there; the other classes as faces; what is rarely wanted (leaving, a lag
+       report) small at the foot. -->
   <div class="menu-card pause-main">
-    <h2>Paused</h2>
-    <button type="button" id="btn-resume" class="primary">Resume</button>
-    <div class="pause-links">
-      <button type="button" id="btn-settings" class="ghost">Settings</button>
-      <button type="button" id="btn-pause-help" class="ghost">Help and keys <kbd>?</kbd></button>
-      <button type="button" id="btn-shop" class="ghost">The Wishing Shop <span id="btn-shop-tokens"></span></button>
-      <button type="button" id="btn-roost" class="ghost">The Roost <span id="btn-roost-n"></span></button>
-      <button type="button" id="btn-lag-report" class="ghost" title="Every long frame since you opened the page, with where its time went: paste it to whoever is fixing the lag">Copy lag report</button>
+    <div class="pause-hero">
+      <img id="pause-hero-art" alt="" draggable="false">
+      <div class="pause-hero-text">
+        <b id="pause-hero-name"></b>
+        <span id="pause-hero-line"></span>
+        <span id="pause-hero-where"></span>
+      </div>
+    </div>
+    <div class="pause-body">
+      <div class="pause-head">
+        <h2 id="pause-title">Paused</h2>
+        <p class="setting-desc hidden" id="pause-live">The world does not stop while this is open: you can still be hit.</p>
+      </div>
+      <button type="button" id="btn-resume" class="primary">Resume <kbd>Esc</kbd></button>
+      <div class="pause-links">
+        <button type="button" id="btn-settings" class="pause-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>
+          <span><b>Settings</b><small>Sound, display, cursor and controls</small></span>
+        </button>
+        <button type="button" id="btn-pause-help" class="pause-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4.2 2.4c-.9.6-1.5 1.2-1.5 2.4M12 17.3v.2"/></svg>
+          <span><b>Help and keys</b><small>How to play, and what every key does</small></span><kbd>?</kbd>
+        </button>
+        <button type="button" id="btn-shop" class="pause-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7 6.2.5-4.7 4 1.5 6-5.3-3.3-5.3 3.3 1.5-6-4.7-4 6.2-.5z"/></svg>
+          <span><b>The Wishing Shop</b><small id="btn-shop-tokens">Looks for your whole account</small></span>
+        </button>
+        <button type="button" id="btn-roost" class="pause-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c4-1 6-4 7-9 1 3 3 5 6 6-2 0-3 1-4 2 3 0 6-1 9-4-1 6-6 10-12 9-3 0-5-2-6-4z"/></svg>
+          <span><b>The Roost</b><small id="btn-roost-n">The Sharpshooter's wyrms</small></span>
+        </button>
+      </div>
+      <div class="setting hidden" id="pause-switch">
+        <div class="pause-label">Play as another class</div>
+        <div id="switch-classes" class="pause-classes" role="group" aria-label="Class"></div>
+        <p class="setting-desc">Saves this hero, then rejoins the server world as the other one, in a few seconds. You stay in your party.</p>
+      </div>
+      <p class="setting-desc" id="pause-run-note">Returning to town ends this run. You keep your level, gear, gold and scrap; augments are lost.</p>
+      <div class="menu-foot pause-foot">
+        <button type="button" id="btn-town" class="ghost">Return to town</button>
+        <button type="button" id="btn-wipe" class="ghost danger">Delete character</button>
+        <button type="button" id="btn-lag-report" class="pause-quiet" title="Every long frame since you opened the page, with where its time went: paste it to whoever is fixing the lag">Lag? Copy a report</button>
+      </div>
       <span id="lag-report-note" class="setting-desc" hidden></span>
       <textarea id="lag-report-text" rows="4" readonly hidden style="width:100%"></textarea>
     </div>
-    <div class="setting hidden" id="pause-switch">
-      <div class="setting-label">Play as another class</div>
-      <div id="switch-classes" class="segmented" role="group" aria-label="Class"></div>
-      <p class="setting-desc">Saves this hero, then rejoins the server world as the other one, in a few seconds. You stay in your party.</p>
-    </div>
-    <div class="menu-foot">
-      <button type="button" id="btn-town" class="ghost">Return to town</button>
-      <button type="button" id="btn-wipe" class="ghost danger">Delete character</button>
-    </div>
-    <p class="setting-desc" id="pause-run-note">Returning to town ends this run. You keep your level, gear, gold and scrap; augments are lost.</p>
   </div>
   <div class="menu-card pause-settings hidden">
     <div class="ps-top"><h2>Settings</h2><button type="button" id="btn-settings-back" class="ghost">Back <kbd>Esc</kbd></button></div>

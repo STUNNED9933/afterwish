@@ -36,6 +36,13 @@ function copySound() {
   }
 }
 
+/** (1.64) The nature kit's pictures (a CC0 pack: ASSETS.md; tools/models/nature-textures.py): assets/nature/*.webp, at nature/. */
+function copyNature() {
+  if (!existsSync('assets/nature')) return;
+  mkdirSync('dist/nature', { recursive: true });
+  for (const f of readdirSync('assets/nature')) if (f.endsWith('.webp')) copyFileSync(`assets/nature/${f}`, `dist/nature/${f}`);
+}
+
 /** (1.13.5) The loading screen's paintings: assets/art/*.webp (tools/art), at art/. */
 function copyArt() {
   if (!existsSync('assets/art')) return;
@@ -133,6 +140,7 @@ copyIcons();
 copyVoice();
 copyPortraits();
 copyArt();
+copyNature();
 copySkillIcons();
 copyFx();
 copyRecorded();

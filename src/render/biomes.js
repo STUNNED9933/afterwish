@@ -3,6 +3,7 @@
 // where they are, and are drawn here at exactly their size.
 import * as THREE from 'three';
 import { TREES, ROCKS, DECOR } from './species.js';
+import { kitSpecies, kitReady, kitTexture, KIT_TEX, KIT_LEAFY } from './naturekit.js'; // (1.64)
 import { makeRnd, scatterSpots } from './environment.js';
 import { NPCS, SIGNS } from '../sim/story.js';
 import { LAIRS } from '../sim/maps.js';
@@ -342,8 +343,9 @@ export function buildBiome(map, { quality, mats }) {
   const geoOf = (sp) => {
     const key = sp.name + JSON.stringify(sp.opts);
     if (!cache.has(key)) {
+      // (1.64) the nature kit's model of this species where it has one (naturekit.js), else the drawn one
       const fn = TREES[sp.name] || ROCKS[sp.name] || DECOR[sp.name];
-      cache.set(key, fn(sp.opts));
+      cache.set(key, (mats.kit && kitSpecies(sp.name, sp.opts)) || fn(sp.opts));
     }
     return { key, geo: cache.get(key) };
   };
@@ -356,7 +358,8 @@ export function buildBiome(map, { quality, mats }) {
     const key = `${sk}|${Math.floor(x / SECTOR)},${Math.floor(z / SECTOR)}|${shadow}`;
     if (!buckets.has(key)) buckets.set(key, { geo, list: [], shadow });
     e.set(tilt, turn, 0);
-    m.compose(v.set(x, y, z), q.setFromEuler(e), s.set(sx, sy, sz));
+    const fit = geo.fit || 1, fitY = geo.fitY || fit; // (1.64) a kit model is one unit tall (or wide): to the drawn one's size
+    m.compose(v.set(x, y, z), q.setFromEuler(e), s.set(sx * fit, sy * fitY, sz * fit));
     buckets.get(key).list.push([m.clone(), shade]);
   };
 
@@ -479,7 +482,20 @@ export function buildBiome(map, { quality, mats }) {
       mesh.computeBoundingSphere();
       group.add(mesh);
     }
+    // (1.64) a kit model: one mesh for each of its materials (bark, leaves)
+    for (const L of geo.layers || []) {
+      const mat = mats.kit && mats.kit[L.mat];
+      if (!mat) continue;
+      const mesh = new THREE.InstancedMesh(L.geo, mat, list.length);
+      const c = new THREE.Color();
+      list.forEach(([mm, shade], n) => { mesh.setMatrixAt(n, mm); mesh.setColorAt(n, c.setScalar(shade)); });
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = !KIT_LEAFY.has(L.mat); // a crown shadowing its own leaves goes black inside: leaves take light, and give shade
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    }
   }
+  group.userData.kit = !!mats.kit;
   return { group, pools, field, look };
 }
 
@@ -530,10 +546,34 @@ export function seeThrough(mat) {
   return mat;
 }
 
-export function biomeMaterials() {
+/** (1.64) Leaves and fronds are flat cards seen from both sides: lit by the normal they were given (the crown's own
+ * roundness, naturekit.js), never turned over for the back face, which would light half of every crown inside out. */
+function leafLit(mat) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+  };
+  mat.customProgramCacheKey = () => 'awSee|leaf';
+  return mat;
+}
+
+export function biomeMaterials(quality = 'high') {
+  // (1.64) the nature kit's materials, once it is in: the game's colours (per vertex) over the pack's grain or cut-out.
+  // Not on the lowest setting, which is for machines that need every triangle back: there the drawn species stay.
+  let kit = null;
+  if (kitReady() && quality !== 'lowest') {
+    kit = {};
+    for (const name of Object.keys(KIT_TEX)) {
+      const leafy = KIT_LEAFY.has(name);
+      const m = seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: leafy ? 0.82 : 0.92, metalness: 0, map: kitTexture(name), ...(leafy ? { alphaTest: 0.42, side: THREE.DoubleSide } : {}) }));
+      kit[name] = leafy ? leafLit(m) : m;
+    }
+  }
   return {
     solid: seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, side: THREE.DoubleSide })),
     gloss: seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.15 })),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
+    kit,
   };
 }

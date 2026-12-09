@@ -6642,14 +6642,46 @@ function start(hot = {}) {
     }
     el.className = 'on ' + state;
   }
+  // (1.71.4) Ko Ko: "the fishing rating (bad, good, perfect) should pop up as the fish is caught not just small words on the
+  // side. otherwise, how can the player know if the game registered it well or not?". Every press throws its grade up
+  // big over the fishing bar, with a burst; click it away (as every pop-up).
+  // (1.71.4) Ko Ko: "make sure popups like the fishes caught and every other pop up can be dismissed by clicking on them with
+  // a mouse (pop the bubbles)". A click on any pop-up (the catch card, the grade, the big banner and the rare one, the
+  // hint, a speech bubble, a boss's line, the wyrm's catch prompt) pops it like a bubble, and the click goes no further
+  // (it does not walk you there).
+  const POP_SEL = '#fish-card.on, #fish-grade-pop.on, #banner.show, #hint:not(.hidden), .say-bubble, #boss-say.show, #wyrm-prompt.on';
+  function popAway(el) {
+    if (!el || el.classList.contains('popped')) return;
+    el.classList.add('popped');
+    sfx.tone && sfx.tone(1320, 0.06, { type: 'sine', vol: 0.05 });
+    setTimeout(() => {
+      el.classList.remove('popped', 'on', 'show');
+      if (el.id === 'hint') el.classList.add('hidden');
+      if (el.id === 'banner') hud.rareUntil = 0;
+      if (el.classList.contains('say-bubble')) { el.style.display = 'none'; for (const b of hud.bubbles || []) if (b.el === el) b.left = 0; }
+    }, 200);
+  }
+  document.addEventListener('mousedown', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest(POP_SEL) : null;
+    if (!el) return;
+    e.preventDefault(); e.stopImmediatePropagation(); popAway(el);
+  }, true);
+  function gradePop(grade) {
+    let el = $('fish-grade-pop');
+    if (!el) { el = document.createElement('div'); el.id = 'fish-grade-pop'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = { bad: 'Bad', good: 'Good!', perfect: 'Perfect!' }[grade] || '';
+    el.className = grade; void el.offsetWidth; el.classList.add('on');
+    clearTimeout(gradePop.t); gradePop.t = setTimeout(() => el.classList.remove('on'), 900);
+  }
   function fishCard(c) {
     let el = $('fish-card');
     if (!el) { el = document.createElement('div'); el.id = 'fish-card'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
     if (c.chest) el.innerHTML = `<div class="fc-body"><b style="color:#ffd98a">A waterlogged chest</b><span>${c.chest === 'gilded' ? 'Gilded, and heavy.' : 'Something for your trouble.'}</span><small><kbd>Space</kbd> cast again</small></div>`;
     else {
       const { K, ev, pay } = c, col = FISH_COLOR[ev.rarity];
-      const tags = [ev.first ? '<em class="new">New in the journal</em>' : '', ev.perfect ? '<em>Perfect hook</em>' : '', ev.record && !ev.first ? '<em>Your longest</em>' : ''].join('');
-      el.innerHTML = `<div class="fc-pic">${fishPic(K.id)}</div><div class="fc-body"><b style="color:${col}">${esc(ev.name)}</b><span>${FISH_RARITY[ev.rarity]} · ${ev.cm} cm</span>${tags ? `<p>${tags}</p>` : ''}<span class="fc-pay">${esc(pay)}${ev.first ? ` · ${esc(powerText(fishStat(K)))} for good` : ''}</span><small><kbd>Space</kbd> cast again</small></div>`;
+      const tags = [ev.first ? '<em class="new">New in the journal</em>' : '', ev.record && !ev.first ? '<em>Your longest</em>' : ''].join('');
+      const gr = ev.grade || (ev.perfect ? 'perfect' : 'good'), grade = `<div class="fc-grade ${gr}">${{ perfect: 'Perfect catch', good: 'Good catch', bad: 'Rough catch' }[gr]}</div>`; // (1.71.4)
+      el.innerHTML = `${grade}<div class="fc-pic">${fishPic(K.id)}</div><div class="fc-body"><b style="color:${col}">${esc(ev.name)}</b><span>${FISH_RARITY[ev.rarity]} · ${ev.cm} cm</span>${tags ? `<p>${tags}</p>` : ''}<span class="fc-pay">${esc(pay)}${ev.first ? ` · ${esc(powerText(fishStat(K)))} for good` : ''}</span><small><kbd>Space</kbd> cast again</small></div>`;
       el.style.setProperty('--c', col);
     }
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -7361,6 +7393,7 @@ function start(hot = {}) {
         const el = $('fish-hud'), g = el && el.querySelector('.fh-grade');
         const word = { bad: 'Bad', good: 'Good', perfect: 'Perfect!' }[ev.grade] || '';
         if (g) { g.textContent = word; g.className = 'fh-grade ' + ev.grade; void g.offsetWidth; g.classList.add('pop'); }
+        gradePop(ev.grade); // (1.71.4) and big, in the middle of the screen: the press was registered, and how
         hud.float(renderer, ev.x, 2, ev.z, word, ev.grade === 'perfect' ? 'chain big' : ev.grade === 'good' ? 'chain' : '');
         if (ev.grade === 'perfect') renderer.onPerfectCue && renderer.onPerfectCue(2); else if (ev.grade === 'bad') sfx.denied(); else sfx.ui();
         break;

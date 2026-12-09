@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
 import { loadKit } from './naturekit.js'; // (1.64)
 import { WYRM_BY_ID, WYRM } from '../sim/wyrms.js'; // (1.61)
-import { poolsOf, pullPos } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water
+import { poolsOf, pullPos, FISHES } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water; (1.71.4) and the fish in them
+import { fishSvg } from '../ui/fishart.js'; // (1.71.4) a fish's outline for its shadow
 // (1.70) a lake's colour in a land with no water of its own (the Wishkeep's came out black): by the water it holds
 const LAKE = { meadow: ['#3d84b0', '#16405e'], marsh: ['#2f5a50', '#0c2a24'], ash: ['#2f5560', '#0a1418'], cold: ['#9fd0e8', '#3a6a88'], sand: ['#1f8f8a', '#06302e'], star: ['#3a3a98', '#3a6aff'] };
 import { buildTierInfo, TRAINING } from '../sim/wishkeep.js'; // (1.9.33); (1.71.1) the training yard
@@ -1571,6 +1572,30 @@ export class Renderer {
     }).catch(() => null);
   }
 
+  /**
+   * (1.71.4) A fish's shadow under the water: the outline of its own picture (ui/fishart.js), dark and soft-edged, as a
+   * texture (made once a kind). Its nose is at the left of the texture.
+   */
+  fishShadowTex(id) {
+    const C = (this.fishShadows = this.fishShadows || new Map());
+    if (C.has(id)) return C.get(id);
+    const cv = document.createElement('canvas'); cv.width = 240; cv.height = 140;
+    const tex = new THREE.CanvasTexture(cv); tex.userData.keep = true;
+    C.set(id, tex);
+    try {
+      const svg = fishSvg(id).replace(/<rect width="240" height="140"[^>]*\/>/, '').replace(/<path d="M30 0L70 0[^>]*\/>/, '').replace(/<circle[^>]*stroke="#cfe8ff"[^>]*\/>/g, '');
+      const img = new Image();
+      img.onload = () => {
+        const g = cv.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = 240; tmp.height = 140;
+        const t2 = tmp.getContext('2d'); t2.drawImage(img, 0, 0, 240, 140); t2.globalCompositeOperation = 'source-in'; t2.fillStyle = '#04101a'; t2.fillRect(0, 0, 240, 140);
+        g.clearRect(0, 0, 240, 140); g.filter = 'blur(3px)'; g.drawImage(tmp, 0, 0); g.filter = 'none';
+        tex.needsUpdate = true;
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    } catch { /* no shadow picture: an empty one */ }
+    return tex;
+  }
+
   /** (1.70.2) What the scene is really drawn into: a render target with post-processing on (High), the canvas without. Programs differ between the two. */
   drawInto() {
     return this.post ? this.warmRT || (this.warmRT = new THREE.WebGLRenderTarget(64, 64)) : null;
@@ -2462,7 +2487,21 @@ export class Renderer {
         for (const q of P) {
           const pale = (TINT[q.water] || TINT.meadow)[1];
           const rips = [0, 1].map((k) => { const m = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: pale, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 4; m.userData.off = k * 1.3; g.add(m); return m; });
-          const fins = [0, 1].map((k) => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x06121c, transparent: true, opacity: 0.38, depthWrite: false })); m.scale.set(0.42, 1, 0.14); m.renderOrder = 3; m.userData.off = k * 3.1; g.add(m); return m; });
+          // (1.71.4) Ko Ko: "the shadows of fishes in the lake need to be better than just a oval shape, with unique variations".
+          // Each shadow is the outline of a fish that lives in this water (its own shape from the journal: a pike's long nose,
+          // a ribbon tail, an eel), soft-edged, its size by kind; each swims its own way (wider or tighter, either way round,
+          // its own pace, now and then a dart), its tail beating as it goes. The bigger lake holds more of them.
+          const kinds = FISHES.filter((x) => (x.water === q.water || x.water === null) && (!x.map || x.map === id));
+          const nF = q.r > 6 ? 6 : 3, fins = [];
+          for (let k = 0; k < nF && kinds.length; k++) {
+            const K = kinds[(k * 7 + id.length) % kinds.length], tex = this.fishShadowTex(K.id);
+            const len = (1.2 + 0.35 * (K.rarity || 0)) * (q.r > 6 ? 1.3 : 1) * (0.85 + Math.random() * 0.3);
+            const m = new THREE.Mesh(this.fishShadowGeo || (this.fishShadowGeo = Object.assign(new THREE.PlaneGeometry(1, 140 / 240).rotateX(-Math.PI / 2), { userData: { keep: true } })), new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0.45 + Math.random() * 0.15, depthWrite: false }));
+            m.scale.set(len, 1, len * 0.6); m.renderOrder = 3;
+            m.userData = { off: Math.random() * 6.28, dir: Math.random() < 0.5 ? 1 : -1, sp: 0.35 + Math.random() * 0.45, ring: 0.3 + Math.random() * 0.4, wob: 0.08 + Math.random() * 0.14, beat: 6 + Math.random() * 5, len, dart: 0, a: 0 };
+            m.userData.a = m.userData.off;
+            g.add(m); fins.push(m);
+          }
           const L = { q, y: heightAt(q.x, q.z), rips, fins, glint: Math.random() * 2 };
           // (1.71) Ko Ko: "other fishing ponds found in exploration maps no need a miniature bridge, just let players fish on from
           // the side of the pond"; and the Wishkeep's lake, bigger now, has "an actual bridge" right across it, which you
@@ -2477,7 +2516,17 @@ export class Renderer {
     for (const L of this.poolList || []) {
       const q = L.q, t = this.time;
       for (const m of L.rips) { const k = ((t + m.userData.off) % 2.6) / 2.6; m.position.set(q.x + Math.sin(m.userData.off * 7) * q.r * 0.3, L.y + 0.13, q.z + Math.cos(m.userData.off * 5) * q.r * 0.3); m.scale.setScalar(0.15 + k * q.r * 0.55); m.material.opacity = 0.55 * (1 - k); }
-      for (const m of L.fins) { const a = t * 0.55 + m.userData.off, rr = q.r * (0.42 + 0.14 * Math.sin(t * 0.3 + m.userData.off)); m.position.set(q.x + Math.cos(a) * rr, L.y + 0.11, q.z + Math.sin(a) * rr); m.rotation.y = -a - Math.PI / 2; }
+      for (const m of L.fins) {
+        // (1.71.4) each its own swim: round the lake its own way, wandering in and out, darting now and then, tail beating
+        const U = m.userData;
+        if (U.dart > 0) U.dart -= dt; else if (Math.random() < dt * 0.12) U.dart = 0.5 + Math.random() * 0.4;
+        U.a += U.dir * U.sp * (U.dart > 0 ? 3.2 : 1) * dt * (6 / Math.max(3, q.r));
+        const a = U.a, rr = q.r * (U.ring + U.wob * Math.sin(t * 0.37 + U.off) + 0.05 * Math.sin(t * 1.3 + U.off * 2));
+        const nx = q.x + Math.cos(a) * rr, nz = q.z + Math.sin(a) * rr, vx = nx - m.position.x, vz = nz - m.position.z;
+        if (vx * vx + vz * vz > 1e-8) m.rotation.y = Math.atan2(vz, -vx);
+        m.rotation.y += Math.sin(t * U.beat * (U.dart > 0 ? 2 : 1) + U.off) * 0.12; // the tail
+        m.position.set(nx, L.y + 0.11, nz);
+      }
       if ((L.glint -= dt) <= 0) { L.glint = 0.5 + Math.random() * 0.9; const a = Math.random() * Math.PI * 2, rr = Math.random() * q.r * 0.8; this.vfx.emit({ x: q.x + Math.cos(a) * rr, y: L.y + 0.2, z: q.z + Math.sin(a) * rr, n: 1, frame: 8, color: 0xffffff, color2: 0xbfe8ff, size: 0.16, life: 0.7, up: 0.25, speed: 0 }); }
     }
     for (const R of this.fishRigs ? this.fishRigs.values() : []) {

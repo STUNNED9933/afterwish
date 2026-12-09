@@ -36,7 +36,7 @@ export const FISH = {
   plums: [0, 1, 2, 5, 12], tokens: [1, 2, 4, 10, 25], // Ember Plums a fish; Wish Tokens for a kind's first catch
   chestGilded: 0.25, // a waterlogged chest is Gilded this often (else wooden)
   pools: 2, poolR: 4.0, // (1.70) lakes, not ponds
-  homeR: 9, homeLake: { x: 33, z: -4 }, // (its ground is kept clear in sim/maps.js) // (1.71) Ko Ko: "i want the wishkeep's fishing lake to be bigger, with an actual bridge"
+  homeR: 9, homeLake: { x: 47, z: 0 }, // (its ground is kept clear in sim/maps.js) // (1.71) Ko Ko: "i want the wishkeep's fishing lake to be bigger, with an actual bridge"
 };
 /** Which water a map's pools hold. */
 export const FISH_WATER = { town: 'meadow', greenwood: 'meadow', wishkeep: 'meadow', fen: 'marsh', hollow: 'marsh', ridge: 'ash', keep: 'ash', maw: 'ash', frost: 'cold', spire: 'cold', dunes: 'sand', sanctum: 'star', wilds: 'star', asterfell: 'star' };
@@ -204,6 +204,7 @@ export const fishMethods = {
     const best = F.best && pos >= F.best[0] && pos <= F.best[1], grade = best ? 'perfect' : inZone ? 'good' : 'bad';
     const pid = this.cur ? this.cur.pid : 0;
     this.emit('fishPress', { grade, x: F.x, z: F.z, pid, fight: F.state === 'fight' }); // (1.71.3) said at once, on every press
+    F.worst = grade === 'bad' || F.worst === 'bad' ? 'bad' : grade === 'good' || F.worst === 'good' ? 'good' : 'perfect'; // (1.71.4) the catch's own grade: its worst press
     if (F.state === 'fight') {
       if (grade === 'bad') { F.slack = (F.slack || 0) + 1; if (F.slack >= FISH.slack) return this.fishStop(p, 'thrown'); }
       if (grade === 'perfect') F.perf++;
@@ -220,7 +221,7 @@ export const fishMethods = {
       this.emit('fishEnd', { pid });
       const tier = this.rng() < FISH.chestGilded ? 'gilded' : 'wooden';
       if (this.addChestAt) this.addChestAt(p.x + (F.x - p.x) * 0.35, p.z + (F.z - p.z) * 0.35, tier);
-      return void this.emit('fishCaught', { chest: tier, perfect, x: F.x, z: F.z, pid });
+      return void this.emit('fishCaught', { chest: tier, perfect, grade: F.worst, x: F.x, z: F.z, pid });
     }
     const rarity = { common: 0, rare: 1, epic: 2, mythic: 3, immortal: 4 }[what];
     const kinds = FISHES.filter((x) => x.rarity === rarity && (x.water === F.water || x.water === null) && (!x.map || x.map === F.map));
@@ -232,7 +233,7 @@ export const fishMethods = {
   },
   /** Landed: what it pays. `perfect`: every pull was in its sweet spot (a longer fish). */
   fishLand(p, K, perfect) {
-    const F = p.fishing, J = this.fishState(p), rarity = K.rarity, pid = this.cur ? this.cur.pid : 0;
+    const F = p.fishing, J = this.fishState(p), rarity = K.rarity, pid = this.cur ? this.cur.pid : 0, grade = F.worst || (perfect ? 'perfect' : 'good');
     p.fishing = null;
     this.emit('fishEnd', { pid });
     // its length: mostly middling, a perfect catch a little longer
@@ -246,6 +247,6 @@ export const fishMethods = {
     let tokens = 0;
     if (first) { tokens = FISH.tokens[rarity]; if (this.shopEarn) this.shopEarn(tokens, 'fish'); p.fishAt = 0; this.recalcStats(); }
     if (rarity >= 3 && this.addChestAt) this.addChestAt(p.x + (F.x - p.x) * 0.35, p.z + (F.z - p.z) * 0.35, rarity >= 4 ? 'radiant' : 'gilded');
-    this.emit('fishCaught', { id: K.id, name: K.name, rarity, cm, first, record, perfect, gold, plums, tokens, x: F.x, z: F.z, pid });
+    this.emit('fishCaught', { id: K.id, name: K.name, rarity, cm, first, record, perfect, grade, gold, plums, tokens, x: F.x, z: F.z, pid });
   },
 };

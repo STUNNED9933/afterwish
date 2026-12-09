@@ -169,9 +169,9 @@ export const MAPS = {
   // the Hearth and Altar in the middle, the wishes board, four halls, the settlers, a Waygate home.
   // By the Waygate only, once any class has beaten the Quiet; always a copy of your own.
   wishkeep: {
-    name: 'The Wishkeep', theme: 'town', safe: true, wishkeep: true, radius: 48, level: 100, levelSpan: 0, // (1.71) wider, with a lake
+    name: 'The Wishkeep', theme: 'town', safe: true, wishkeep: true, radius: 64, level: 100, levelSpan: 0, // (1.71) wider, with a lake; (1.71.4) wider again
     blurb: 'The people the Unmade took from, and the fire they keep for you',
-    roster: {}, spawns: 0, trees: 58, rocks: 13, houses: 0, // (1.71) as thick a wood on the wider land
+    roster: {}, spawns: 0, trees: 100, rocks: 22, houses: 0, // (1.71) as thick a wood on the wider land
     portals: [{ to: 'town', angle: Math.PI }, { to: 'verge', angle: -0.8 }], // (1.0) and out to the Verge, north-east (clear of the Unmade's ways in)
   },
   // (1.0) The Verge: out past the Wishkeep, where the ways part. A way down to the Deep and a way up to
@@ -402,7 +402,7 @@ export function buildMap(id, custom = null) {
     }
   }
   // (1.71) the keep's lake (sim/fishing.js FISH.homeLake) and (1.71.1) its training yard (world.js TRAINING): nothing is built or grows there
-  if (def.wishkeep) layKeep(R, obstacles, keepClear, def.keepStage || 0, [{ x: 33, z: -4, r: 14 }, { x: -26, z: 20, r: 8 }]);
+  if (def.wishkeep) layKeep(R, obstacles, keepClear, def.keepStage || 0, [{ x: 47, z: 0, r: 17 }, { x: -26, z: 20, r: 8 }]); // (1.71.4) the lake far out east, past every work (the farthest stands 31 m out)
   // (1.0) The Verge: two crossings (stand on one: where it goes) and the crack (G: look at it)
   const crossings = def.verge ? [{ kind: 'deep', name: 'The Way Down', x: -10, z: -7, r: 2 }, { kind: 'caelum', name: 'The Way Up', x: 10, z: -7, r: 2 }] : null;
   if (def.verge) {

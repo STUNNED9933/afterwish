@@ -432,7 +432,7 @@ export const BUILD_TIER = {
 export const GROWTH = {
   at: [0, 1500, 6000, 18000, 45000, 110000, Infinity], // (1.9.33) the last is not bought: a Hearth raised to Eternal
   names: ['A Fire in the Dark', 'A Few Roofs', 'A Hamlet', 'A Village', 'A Market Town', 'The Wishkeep Entire', 'A Kingdom'],
-  radius: (stage) => 48 + 3 * stage, // (1.71) Ko Ko: "Please expand wishkeep greatly to make room for the lake" (was 32)
+  radius: (stage) => 64 + 3 * stage, // (1.71) Ko Ko: "Please expand wishkeep greatly to make room for the lake" (was 32); (1.71.4) "keep the lake away from the structures ... Just expand the map so there is room to fit the lake": 64, the lake out past every work
 };
 /** (1.9.33) A building's tier by name and colour: the rarities to Immortal, then Immortal +1 to +4, then Eternal. */
 export function buildTierInfo(t) {

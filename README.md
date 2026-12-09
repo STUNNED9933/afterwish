@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The lake out past everything, fish that look like fish, the grade you can't miss, and pop-ups you can pop (1.71.4)
+
+Ko Ko, 10 December 2026, 07:06 and 07:07.
+- **The Wishkeep is wider again** (64 m out from the Hearth, and still growing with the keep), and **its lake lies far
+  out east**, past every work the keep can ever build (the East Fields stood in it). Checked at every stage of the keep:
+  nothing stands in or by the water.
+- **Fish shadows are fish**: each is the outline of a kind that lives in that water (a pike's long nose, a ribbon
+  tail, an eel), soft-edged and sized by kind, and each swims its own way: wider or tighter, either way round, its own
+  pace, a dart now and then, its tail beating.
+- **Every fishing press throws its grade up big** over the bar (Perfect!, Good!, Bad) with a burst and a sound, so you
+  know it registered; **the catch card wears the catch's grade** (Perfect, Good or Rough catch: its worst press).
+- **Every pop-up can be clicked away**, and bursts like a bubble: the catch card, the grade, the big banner (the rare
+  one too), the hint, speech bubbles, a boss's line, the wyrm's catch prompt. The click goes no further.
+- **The halls and the Hearth wear painted icons** on their labels: a shield for the Bastion, an arrow in the wood for
+  the Lodge, stars for the Observatory, dice for the Market, a bloom of fire for the Hearth.
+
 ### Fishing graded Bad, Good and Perfect, wyrm icons in the Roost, the Wishkeep's buildings labelled, the bridge gone (1.71.3)
 
 Ko Ko, 10 December 2026, 06:42 to 06:46.

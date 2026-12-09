@@ -1642,7 +1642,9 @@ export class Hud {
             const name = ob.kind === 'keepaltar' ? 'The Hearth' : (KEEP_HALLS[ob.cls] && KEEP_HALLS[ob.cls].name) || 'Hall';
             const el = document.createElement('div');
             el.className = 'plabel structure';
-            el.innerHTML = `<i aria-hidden="true"></i>${name} <kbd>Click</kbd>`;
+            // (1.71.4) Ko Ko: "should had a fitting icon rather than a click icon ... not drawn": each its own painted icon
+            const ico = ob.kind === 'keepaltar' ? 'cinder_bloom' : { warrior: 'bastion', archer: 'snap_shot', mage: 'starwake', rogue: 'loaded_dice' }[ob.cls] || 'bastion';
+            el.innerHTML = `<img class="s-ico" src="icons/${ico}.webp" alt="" draggable="false">${name} <kbd>Click</kbd>`;
             this.worldUi.appendChild(el);
             const at = ob.kind === 'hall' ? { x: ob.x * (17 / 12.4), z: ob.z * (17 / 12.4) } : { x: ob.x, z: ob.z };
             this.portalLabels.push({ el, gate: at, h: ob.kind === 'hall' ? 6.2 : 3.4 });

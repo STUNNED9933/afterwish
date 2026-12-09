@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
 import { loadKit } from './naturekit.js'; // (1.64)
 import { WYRM_BY_ID, WYRM } from '../sim/wyrms.js'; // (1.61)
+import { poolsOf } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water
 import { buildTierInfo } from '../sim/wishkeep.js'; // (1.9.33)
 import { CONFIG } from '../config.js';
 import { RARITIES } from '../sim/items.js';
@@ -32,7 +33,7 @@ export function rankTrailLook(R) {
   return { head: c.map((v) => Math.min(1, v * 1.25)), tail: c.map((v) => v * 0.95), width: 0.26, life: 0.65, mote: [R.color, 0xffffff], every: 0.1, rest: 2 };
 }
 import { NPCS } from '../sim/story.js';
-import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, SEE } from './biomes.js';
+import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE } from './biomes.js';
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, addRim } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
@@ -684,7 +685,7 @@ export class Renderer {
     this.mapRef = map;
     this.look = look;
     // The land first (0.41): its pools and regions shape how the ground is painted.
-    const biome = buildBiome(map, { quality: this.quality, mats: this.biomeMats(look) });
+    const biome = buildBiome(map, { quality: this.quality, mats: this.biomeMats(look), fishing: poolsOf(map, map.radius) });
     this.biome = biome;
     if (this.wades) this.wades.clear(); // (1.9.22) nobody is still mid-pond on a new map
     const B = BIOMES[look] || BIOMES.forest;
@@ -693,7 +694,7 @@ export class Renderer {
     // (1.8) hills: this map's land shaped (terrain.js), and a ground fine enough to follow it
     this.terrainArgs = [map, look, biome.pools || []];
     if (this.terrainExplore !== false) shapeTerrain(map, look, biome.pools || []); // (not under the arena while it is up)
-    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, pool: B.pools && B.pools.kind });
+    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, pool: poolKind(B, biome.pools) });
     gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
     const ground = new THREE.Mesh(groundGeometry(R + 45, hillsOn() ? 1.25 : 6), gmat); // (flat: a coarse ground is plenty)
     ground.receiveShadow = true;
@@ -1570,7 +1571,7 @@ export class Renderer {
   refreshBiome() {
     const old = this.biome && this.biome.group;
     if (!old || !old.parent || !this.mapRef || old.userData.kit || this.quality === 'lowest') return;
-    const nb = buildBiome(this.mapRef, { quality: this.quality, mats: this.biomeMats(this.look) });
+    const nb = buildBiome(this.mapRef, { quality: this.quality, mats: this.biomeMats(this.look), fishing: poolsOf(this.mapRef, this.mapRef.radius) });
     old.parent.add(nb.group);
     old.parent.remove(old);
     old.traverse((o) => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } });
@@ -1913,12 +1914,12 @@ export class Renderer {
     return g;
   }
   ringGeo() {
-    return this.geo('ring', () => new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2));
+    return (this._ringGeoRef = this.geo('ring', () => new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2)));
   }
   // (1.8) ground shapes with rings of points inside them, not only round the edge, so on the hills they lie
   // over the land instead of cutting through it
   discGeo() {
-    return this.geo('disc', () => new THREE.RingGeometry(0.0001, 1, 64, 20).rotateX(-Math.PI / 2));
+    return (this._discGeoRef = this.geo('disc', () => new THREE.RingGeometry(0.0001, 1, 64, 20).rotateX(-Math.PI / 2)));
   }
   sectorGeo(angle, inner = 0) {
     const a = Math.round(angle * 100) / 100;
@@ -1931,6 +1932,17 @@ export class Renderer {
 
   /** A flat shape on the ground that grows and fades (slashes, shockwaves, click markers). */
   flash(geometry, { x, z, y = 0.07, dir = 0, color = 0xffffff, from = 1, to = 1, sx = 1, sz = 1, dur = 0.25, opacity = 0.9, additive = true }) {
+    // (1.69) Ko Ko: "no more drawn effects for all skills in the game (like a circle ring in berserker battle trance)".
+    // A hundred and fifty effects drew a hard, flat-coloured ring or disc through here. They are the effect system's
+    // soft shockwave and its mottled disc of light now, wherever they were lights (additive) of an even shape.
+    if (additive && sx === 1 && sz === 1 && this.vfx && this.quality !== 'lowest' && (geometry === this._ringGeoRef || geometry === this._discGeoRef)) {
+      try {
+        const c = new THREE.Color(color).multiplyScalar(Math.min(1.4, 0.55 + opacity * 0.75));
+        if (geometry === this._ringGeoRef) this.vfx.ring({ x, z, y: Math.max(0.1, y), r0: from, r1: to, color: c, dur: Math.max(0.2, dur * 1.15), thick: 0.1 });
+        else this.vfx.disc({ x, z, y: Math.max(0.08, y), r0: from, r1: to, color: c, dur: Math.max(0.2, dur * 1.1), alpha: Math.min(1, 0.35 + opacity) });
+        return null;
+      } catch { /* fall through to the drawn one */ }
+    }
     const mat = new THREE.MeshBasicMaterial({
       color,
       transparent: true,
@@ -1961,8 +1973,8 @@ export class Renderer {
    */
   waterDepth(x, z) {
     const B = BIOMES[this.look];
-    const kind = B && B.pools && B.pools.kind;
     const pools = this.biome && this.biome.pools;
+    const kind = poolKind(B, pools);
     if ((kind !== 'water' && kind !== 'glow') || !pools || !pools.length || this.terrainExplore === false) return 0;
     let k = 0;
     for (const p of pools) {
@@ -2238,32 +2250,27 @@ export class Renderer {
       if (P.length) {
         const TINT = { meadow: [0x2f7fc8, 0x7fd0e8], marsh: [0x3f6a52, 0x8fc09a], ash: [0x4a5a78, 0xc09a80], cold: [0x7fc8ea, 0xeaffff], sand: [0x2fb0a8, 0xb8f0d8], star: [0x3a2f98, 0xc8b8ff] };
         const g = new THREE.Group();
-        const lay = (r0, r1, rings, segs, mat) => { // a ring of ground between two radii, lying on the hills
-          const pos = [], idx = [], uv = [];
-          for (let i = 0; i <= rings; i++) for (let k = 0; k <= segs; k++) { const rr = r0 + ((r1 - r0) * i) / rings, a = (k / segs) * Math.PI * 2; pos.push(Math.cos(a) * rr, 0, Math.sin(a) * rr); uv.push(0.5 + (Math.cos(a) * rr) / (2 * r1), 0.5 + (Math.sin(a) * rr) / (2 * r1)); }
-          for (let i = 0; i < rings; i++) for (let k = 0; k < segs; k++) { const a = i * (segs + 1) + k, b = a + 1, c = a + segs + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-          const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-          return new THREE.Mesh(geo, mat);
-        };
-        const drape = (mesh, x, z, lift) => { const a = mesh.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, heightAt(x + a.getX(i), z + a.getZ(i)) + lift); a.needsUpdate = true; mesh.position.set(x, 0, z); mesh.geometry.computeBoundingSphere(); };
         for (const q of P) {
-          const [deep, pale] = TINT[q.water] || TINT.meadow;
-          const bank = lay(q.r - 0.2, q.r + 0.7, 2, 40, new THREE.MeshBasicMaterial({ color: 0x2a2218, transparent: true, opacity: 0.5, depthWrite: false , side: THREE.DoubleSide }));
-          const water = lay(0, q.r, 5, 40, new THREE.MeshBasicMaterial({ map: this.poolTex(), color: deep, transparent: true, opacity: 0.92, depthWrite: false , side: THREE.DoubleSide }));
-          const sheen = lay(0, q.r * 0.96, 3, 40, new THREE.MeshBasicMaterial({ map: this.poolTex(true), color: pale, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending , side: THREE.DoubleSide }));
-          drape(bank, q.x, q.z, 0.05); drape(water, q.x, q.z, 0.08); drape(sheen, q.x, q.z, 0.1);
-          bank.renderOrder = 1; water.renderOrder = 2; sheen.renderOrder = 3;
+          const pale = (TINT[q.water] || TINT.meadow)[1];
           const rips = [0, 1].map((k) => { const m = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: pale, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 4; m.userData.off = k * 1.3; g.add(m); return m; });
           const fins = [0, 1].map((k) => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x06121c, transparent: true, opacity: 0.38, depthWrite: false })); m.scale.set(0.42, 1, 0.14); m.renderOrder = 3; m.userData.off = k * 3.1; g.add(m); return m; });
-          g.add(bank, water, sheen);
-          this.poolList.push({ q, y: heightAt(q.x, q.z), sheen, rips, fins, glint: Math.random() * 2 });
+          const L = { q, y: heightAt(q.x, q.z), rips, fins, glint: Math.random() * 2 };
+          // (1.69) a jetty on the bank nearest the middle of the map (our own model: ASSETS.md), so a pool reads as a place to fish
+          loadProp('jetty').then((P) => {
+            if (!P || this.poolGroup !== g) return;
+            const a = Math.atan2(-q.z, -q.x), sc = 3.4 / Math.max(P.size.x, P.size.z, 0.01), m = new THREE.Mesh(P.geometry, P.material);
+            const long = P.size.x >= P.size.z; // its length runs out over the water
+            m.scale.setScalar(sc); m.rotation.y = -a + (long ? 0 : Math.PI / 2);
+            const d = q.r * 1.3 * 0.78; m.position.set(q.x + Math.cos(a) * d, L.y + 0.02, q.z + Math.sin(a) * d); m.castShadow = true; m.receiveShadow = true;
+            g.add(m);
+          }).catch(() => {});
+          this.poolList.push(L);
         }
         this.poolGroup = g; this.scene.add(g);
       }
     }
     for (const L of this.poolList || []) {
       const q = L.q, t = this.time;
-      L.sheen.rotation.y = t * 0.12;
       for (const m of L.rips) { const k = ((t + m.userData.off) % 2.6) / 2.6; m.position.set(q.x + Math.sin(m.userData.off * 7) * q.r * 0.3, L.y + 0.13, q.z + Math.cos(m.userData.off * 5) * q.r * 0.3); m.scale.setScalar(0.15 + k * q.r * 0.55); m.material.opacity = 0.55 * (1 - k); }
       for (const m of L.fins) { const a = t * 0.55 + m.userData.off, rr = q.r * (0.42 + 0.14 * Math.sin(t * 0.3 + m.userData.off)); m.position.set(q.x + Math.cos(a) * rr, L.y + 0.11, q.z + Math.sin(a) * rr); m.rotation.y = -a - Math.PI / 2; }
       if ((L.glint -= dt) <= 0) { L.glint = 0.5 + Math.random() * 0.9; const a = Math.random() * Math.PI * 2, rr = Math.random() * q.r * 0.8; this.vfx.emit({ x: q.x + Math.cos(a) * rr, y: L.y + 0.2, z: q.z + Math.sin(a) * rr, n: 1, frame: 8, color: 0xffffff, color2: 0xbfe8ff, size: 0.16, life: 0.7, up: 0.25, speed: 0 }); }
@@ -2282,23 +2289,6 @@ export class Renderer {
         if ((R.spl = (R.spl || 0) - dt) <= 0) { R.spl = 0.07; this.vfx.emit({ x: R.bx, y: R.y + 0.2, z: R.bz, n: 2, always: true, frame: 8, color: 0xffffff, color2: 0x9fd8ff, size: 0.14, life: 0.4, up: 2.2, speed: 1.2 }); }
       } else if (R.ring.visible) { R.ring.visible = false; R.core.visible = false; }
     }
-  }
-  poolTex(sheen = false) {
-    const key = sheen ? '_poolSheen' : '_poolTex';
-    if (this[key]) return this[key];
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d');
-    if (!sheen) {
-      const r = g.createRadialGradient(128, 128, 8, 128, 128, 128);
-      r.addColorStop(0, 'rgba(120,120,120,1)'); r.addColorStop(0.62, 'rgba(200,200,200,1)'); r.addColorStop(0.9, 'rgba(255,255,255,0.95)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = r; g.fillRect(0, 0, 256, 256);
-    } else {
-      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineCap = 'round';
-      for (let i = 0; i < 46; i++) { const a = (i * 2.399) % (Math.PI * 2), rr = 14 + ((i * 37) % 100), x = 128 + Math.cos(a) * rr, y = 128 + Math.sin(a) * rr, len = 6 + ((i * 13) % 16); g.lineWidth = 1.2 + (i % 3) * 0.6; g.beginPath(); g.moveTo(x - len, y); g.quadraticCurveTo(x, y - 3, x + len, y); g.stroke(); }
-    }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData = { keep: true };
-    this[key] = t;
-    return t;
   }
   /** A cast: the float out on the water, and (for her own) the line to it. */
   fishCast(ev, mine) {

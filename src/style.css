@@ -3247,3 +3247,44 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 #prompt.bite { border-color: #ffd24a; box-shadow: 0 0 22px rgba(255, 210, 74, 0.5); animation: fish-bite 0.28s ease-in-out infinite alternate; }
 @keyframes fish-bite { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
 @media (prefers-reduced-motion: reduce) { #prompt.bite { animation: none; } }
+
+/* (1.69) fishing in the hand: the bite bar, the catch card, the journal's pictures */
+#fish-hud { position: fixed; left: 50%; bottom: 205px; transform: translate(-50%, 10px); width: min(420px, 80vw); padding: 12px 16px 14px; border-radius: 12px; background: rgba(8, 14, 24, 0.88); border: 1px solid rgba(120, 190, 255, 0.45); color: #eaf4ff; opacity: 0; pointer-events: none; z-index: 30; transition: opacity 0.18s, transform 0.18s; }
+#fish-hud.on { opacity: 1; transform: translate(-50%, 0); }
+#fish-hud.bite { border-color: #ffd24a; box-shadow: 0 0 26px rgba(255, 210, 74, 0.45); }
+#fish-hud .fh-text { display: flex; align-items: baseline; gap: 10px; margin-bottom: 9px; }
+#fish-hud b { font-size: 18px; }
+#fish-hud.bite b { color: #ffd24a; font-size: 22px; }
+#fish-hud small { opacity: 0.75; font-size: 12.5px; }
+.fh-bar { position: relative; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.fh-bar > i { position: absolute; right: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #ffb42a, #ffe27a); }
+.fh-bar > u { position: absolute; top: -2px; bottom: -2px; left: 0; width: 5px; border-radius: 3px; background: #fff; box-shadow: 0 0 8px #fff; animation: fh-run 1.3s linear forwards; }
+.fh-bar.wait > u { width: 30%; left: -30%; background: linear-gradient(90deg, transparent, rgba(140, 200, 255, 0.7), transparent); box-shadow: none; animation: fh-wait 1.6s ease-in-out infinite; }
+@keyframes fh-run { from { left: 0; } to { left: calc(100% - 5px); } }
+@keyframes fh-wait { from { left: -30%; } to { left: 100%; } }
+#fish-card { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -12px) scale(0.96); display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 14px; background: rgba(10, 14, 24, 0.92); border: 2px solid var(--c, #ffd98a); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 30px color-mix(in srgb, var(--c, #ffd98a) 35%, transparent); color: #fff; opacity: 0; pointer-events: none; z-index: 45; transition: opacity 0.25s, transform 0.25s; }
+#fish-card.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#fish-card .fc-pic { width: 190px; border-radius: 9px; overflow: hidden; line-height: 0; }
+.fish-art { width: 100%; height: auto; display: block; }
+#fish-card .fc-body { display: flex; flex-direction: column; gap: 3px; min-width: 170px; }
+#fish-card b { font-size: 22px; }
+#fish-card span { font-size: 14px; opacity: 0.9; }
+#fish-card p { margin: 2px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+#fish-card em { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.12); }
+#fish-card em.new { background: #ffd24a; color: #1a1408; font-weight: 700; }
+#fish-card .fc-pay { color: #ffe9a8; }
+#fish-card small { margin-top: 4px; opacity: 0.6; font-size: 12px; }
+.fish-card .fish-pic { margin: -12px -14px 4px; border-radius: 9px 9px 0 0; overflow: hidden; background: #06101c; line-height: 0; }
+.fish-card .fish-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fish-card .fish-pic.none { display: none; }
+.fish-card.unmet .fish-pic .fish-art { filter: brightness(0.16) contrast(1.3) saturate(0); }
+.roost-trail { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .fh-bar.wait > u { animation: none; left: 35%; } }
+
+/* (1.69) the cast bar: wind-ups fill it, channels drain it */
+#cast-bar { position: fixed; left: 50%; bottom: 196px; transform: translateX(-50%); width: 300px; display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-items: center; padding: 6px 10px 8px; border-radius: 8px; background: rgba(8, 10, 18, 0.82); border: 1px solid rgba(255, 216, 138, 0.4); color: #f4ead0; font: 600 13px var(--body, system-ui); opacity: 0; pointer-events: none; z-index: 7; transition: opacity 0.12s; }
+#cast-bar.on { opacity: 1; }
+#cast-bar > i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+#cast-bar > i > u { display: block; height: 100%; background: linear-gradient(90deg, #ffb42a, #ffe27a); transform-origin: left; }
+#cast-bar.drain > i > u { background: linear-gradient(90deg, #ff5a4a, #ffb08a); }
+#cast-bar > small { grid-row: 1; grid-column: 2; opacity: 0.75; font-weight: 400; }

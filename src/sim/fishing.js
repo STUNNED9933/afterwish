@@ -94,11 +94,17 @@ export function poolsOf(map, radius) {
   if (map.waygate) keep.push({ x: map.waygate.x, z: map.waygate.z, r: (map.waygate.r || 3) + 4 });
   for (const o of map.obstacles || []) keep.push({ x: o.x, z: o.z, r: (o.r || Math.max(o.w || 0, o.h || 0, o.d || 0) / 2 || 1) + (o.kind === 'npc' ? 2.5 : 1.2) });
   const out = [], want = map.safe ? 1 : FISH.pools;
+  const fits = (x, z) => !keep.some((k) => dHypot(k.x - x, k.z - z) < k.r + r * 1.35) && !out.some((k) => dHypot(k.x - x, k.z - z) < R * 0.6) && dHypot(x, z) < R - r * 1.35 - 4;
+  // (1.69) Ko Ko: "Better fishing locations". The first pool lies by the way in (a short walk from the map's first
+  // portal, or from the middle of a home), so it is found at once; the other, deep in the map.
+  const from = map.safe ? { x: 0, z: 0 } : (map.portals || [])[0] || { x: 0, z: 0 };
+  for (let i = 0; i < 500 && out.length < 1; i++) {
+    const a = rnd() * 6.283185307179586, d = 9 + 7 * rnd(), x = from.x + dCos(a) * d, z = from.z + dSin(a) * d;
+    if (fits(x, z)) out.push({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, r, water });
+  }
   for (let i = 0; i < 900 && out.length < want; i++) {
     const a = rnd() * 6.283185307179586, d = (0.22 + 0.56 * rnd()) * R, x = dCos(a) * d, z = dSin(a) * d;
-    if (keep.some((k) => dHypot(k.x - x, k.z - z) < k.r + r)) continue;
-    if (out.some((k) => dHypot(k.x - x, k.z - z) < R * 0.6)) continue;
-    out.push({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, r, water });
+    if (fits(x, z)) out.push({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, r, water });
   }
   return out;
 }

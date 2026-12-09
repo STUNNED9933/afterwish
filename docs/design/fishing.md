@@ -26,3 +26,11 @@ way to gear than fighting.
 
 - A casting pose for the hero, and stones and reeds round the pools as models (with the rest of the terrain).
 - A second use for fish beyond the catch itself (cooking was considered and left out: one more thing to keep up).
+
+## (1.69) After Ko Ko's first try
+
+"need better controls, UI for fishing and fishing journal. Would like images of fishes to make it more immersive.
+Better fishing locations. Custom cursor for fishing hover." What changed: pools are the land's own water, the first
+by the way in; Space or any click hooks, and Space casts again after a catch; a bite bar with the perfect hook marked;
+a catch card; a picture of every fish (drawn by the game for now: `src/ui/fishart.js`); a hook cursor; a jetty.
+Still wanted: painted fish (Tripo's image model, about 5 credits each), a casting pose for the hero.

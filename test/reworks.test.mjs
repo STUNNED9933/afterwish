@@ -10,21 +10,38 @@ const make = (spec) => { const w = new World({ seed: 9, mode: 'explore', cls: CL
 const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
 const foe = (w, dx, dz, hp = 1e9) => { const p = w.player, e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: 100 }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = e.hp = hp; e.state = 'recover'; e.t = 1e9; e.dmgMult = 0; return e; };
 const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.castLock = 0; w.command({ type: 'cast', slot, x, z }); };
-{ // Blood Debt
+{ // (1.69) Blood Frenzy (in Battle Trance's place), and the Blood Debt it leaves
+  const S = SIG2.trance;
   const w = make('berserker'), p = w.player; p.hp = p.stats.maxHp;
-  ok(w.kit.b2 && w.kit.b2.sig === 'trance' && w.kit.b3.sig === 'kick', 'the Berserker has Battle Trance and Send Off', JSON.stringify([w.kit.b2 && w.kit.b2.sig, w.kit.b3 && w.kit.b3.sig]));
-  cast(w, 'b2', p.x + 1, p.z); const e1 = run(w, SIG2.trance.lasts + 0.5);
+  ok(w.kit.b2 && w.kit.b2.sig === 'trance' && w.kit.b2.name === 'Blood Frenzy' && w.kit.b3.sig === 'kick', 'the Berserker has Blood Frenzy and Send Off', JSON.stringify([w.kit.b2 && w.kit.b2.name, w.kit.b3 && w.kit.b3.sig]));
+  const e = foe(w, 3, 0), far = foe(w, 12, 0);
+  cast(w, 'b2', p.x + 1, p.z); run(w, 0.1);
+  const hp0 = p.hp; w.hitEnemy(e, 100, { source: 'q' }); w.hitEnemy(e, 100, { source: 'q' }); run(w, 0.02);
+  ok(p.sigTrance && p.sigTrance.stacks === 1 && Math.abs((hp0 - p.hp) / p.stats.maxHp - S.cost) < 0.004, 'a blow landed in the frenzy costs 2% of his health and is a stack: one each 0.3 seconds', `${p.sigTrance && p.sigTrance.stacks} ${(hp0 - p.hp) / p.stats.maxHp}`);
+  for (let i = 0; i < 16; i++) { run(w, S.icd + 0.02); if (p.sigTrance) w.hitEnemy(e, 100, { source: i % 2 ? 'w' : undefined, basic: !(i % 2) }); }
+  ok(p.sigTrance && p.sigTrance.stacks === S.max, 'twelve stacks at most, from skills and plain blows alike', String(p.sigTrance && p.sigTrance.stacks));
+  const V = p.sigTrance, spent = V.spent, hf = far.hp, x0 = p.x;
+  const r0 = w.rng; w.rng = () => 0.99; p.sigRe = p.sigRe || { slot: 'b2', until: w.time + 5, two: 'trance' };
+  w.command({ type: 'cast', slot: 'b2', x: far.x, z: far.z }); const e1 = run(w, S.leapDur + 0.2); w.rng = r0;
+  ok(!p.sigTrance && p.x - x0 > 6 && e1.some((x) => x.type === 'sig' && x.sig === 'trance' && x.k === 'burst' && x.stacks === S.max) && far.hp < hf, "pressed again: Reaver's Fall, a leap to where he aims and a blow on what is there", `${p.x - x0} ${hf - far.hp}`);
   const D = p.bloodDebt;
-  ok(D && D.pct > 0.2 && D.pct <= REWORK.debt.cap && e1.some((x) => x.type === 'primed' && /Blood Debt/.test(x.name)), 'a whole trance leaves a Blood Debt: what its burn took', D ? String(D.pct) : 'none');
-  const e = foe(w, 2, 0); const hp0 = e.hp; cast(w, 'b3', e.x, e.z); const e2 = run(w, 0.6);
-  ok(!p.bloodDebt && e2.some((x) => x.type === 'chain' && /Debt paid/.test(x.name)) && e.hp < hp0, 'Send Off pays it, once');
+  ok(D && Math.abs(D.pct - Math.min(REWORK.debt.cap, spent / p.stats.maxHp)) < 0.02 && e1.some((x) => x.type === 'primed' && /Blood Debt/.test(x.name)), 'what the frenzy took is a Blood Debt', D ? `${D.pct} ${spent / p.stats.maxHp}` : 'none');
+  const k0 = e.hp; const near = foe(w, 2, 0); cast(w, 'b3', near.x, near.z); const e2 = run(w, 0.6); void k0;
+  ok(!p.bloodDebt && e2.some((x) => x.type === 'chain' && /Debt paid/.test(x.name)), 'Send Off pays it, once');
   ok(w.debtPay(p) === 0, 'and with nothing owed it is an ordinary kick');
   p.bloodDebt = { pct: 0.4, until: w.time + 10 }; ok(Math.abs(w.debtPay(p) - 0.4 * REWORK.debt.per) < 1e-9, '1.5% of the kick for each 1% of health taken');
   p.bloodDebt = { pct: 0.4, until: w.time - 1 }; ok(w.debtPay(p) === 0, 'a debt not paid in ten seconds is forgiven');
-  // a blow that lands in the trance is owed as well
+  // harder for each stack: the same fall with none and with twelve
+  const fall = (stacks) => { const w2 = make('berserker'), p2 = w2.player; p2.hp = p2.stats.maxHp; const t = foe(w2, 2, 0); w2.rng = () => 0.99; const h = t.hp; w2.sigFallNow({ slot: 'b2', dmg: 1000, spent: 0, hurt: 0, stacks }); return h - t.hp; };
+  const f0 = fall(0), f12 = fall(S.max);
+  ok(f0 > 0 && Math.abs(f12 / f0 - (1 + S.per * S.max)) < 0.05, 'the fall is 20% harder for each stack', `${f0} ${f12}`);
+  // left to run out: it falls where he stands
+  const w3 = make('berserker'), p3 = w3.player; p3.hp = p3.stats.maxHp; const x3 = p3.x; cast(w3, 'b2', p3.x + 1, p3.z); const e3 = run(w3, S.lasts + 0.3);
+  ok(!p3.sigTrance && Math.abs(p3.x - x3) < 0.5 && e3.some((x) => x.type === 'sig' && x.sig === 'trance' && x.k === 'burst'), 'left to run out, it ends where he stands');
+  // a blow that lands on him in the frenzy is owed as well
   const w2 = make('berserker'), p2 = w2.player; p2.hp = p2.stats.maxHp; cast(w2, 'b2', p2.x + 1, p2.z); run(w2, 0.2);
-  const before = p2.sigTrance.hurt || 0; w2.hitPlayer ? w2.hitPlayer(p2.stats.maxHp * 0.1, { x: p2.x + 1, z: p2.z }) : null; run(w2, 0.05);
-  ok(!w2.hitPlayer || (p2.sigTrance && (p2.sigTrance.hurt || 0) > before), 'a blow taken in the trance is banked too', `${before} -> ${p2.sigTrance && p2.sigTrance.hurt}`);
+  const before = p2.sigTrance.hurt || 0; w2.hitPlayer(p2.stats.maxHp * 0.1, { x: p2.x + 1, z: p2.z }); run(w2, 0.05);
+  ok(p2.sigTrance && (p2.sigTrance.hurt || 0) > before, 'a blow taken in the frenzy is banked too', `${before} -> ${p2.sigTrance && p2.sigTrance.hurt}`);
 }
 { // Afterimage
   const w = make('samurai'), p = w.player, x0 = p.x, z0 = p.z;

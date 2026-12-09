@@ -284,10 +284,20 @@ export function sigEvent(R, ev, S) {
   if (k === 'feint') { puff(ev.x, ev.z, 8, { y: 1.2, color: 0xb0b0b0, speed: 2.5, up: 1.5 }); return; }
   switch (ev.sig) {
     // ---- (1.43) the twelve of sim/signature2.js
-    case 'trance':
-      if (k === 'cast') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35 }); puff(ev.x, ev.z, 14, { y: 1.2, speed: 4, up: 4 }); }
-      else if (k === 'beat') { circ(ev.x, ev.z, ev.radius * 0.25, ev.radius, { dur: 0.42, opacity: 0.7 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.09, color: 0x7a0c0c, from: ev.radius, to: ev.radius, dur: 0.5, opacity: 0.16 }); if (ev.cost > 0) puff(ev.x, ev.z, 5, { y: 1.3, speed: 2.5, up: 1.5, life: 0.5 }); }
-      else if (k === 'burst') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35, color: 0xffffff }); circ(ev.x, ev.z, 0.2, ev.radius * 0.8, { dur: 0.45 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xb0140e, from: ev.radius * 0.4, to: ev.radius, dur: 0.45, opacity: 0.55 }); puff(ev.x, ev.z, 36, { speed: 8, up: 6 }); if (ev.back > 0) puff(ev.x, ev.z, 12, { y: 0.4, color: 0xffb0a0, speed: 1.5, up: 5, gravity: -2, life: 0.7 }); R.shake = Math.max(R.shake || 0, 0.14); }
+    case 'trance': // (1.69) Blood Frenzy: nothing drawn. A red sigil as it wakes, blood off what he strikes, and the fall: cracked, scorched ground
+      try {
+        if (k === 'cast' && ev.leap) { R.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.6, width: 1.3, color: 0xffd0c0, color2: 0xc01a10, dur: 0.3, draw: 0.2 }); puff(ev.x, ev.z, 12, { y: 0.4, color: 0x8a7a6a, speed: 4, up: 3 }); }
+        else if (k === 'cast') { R.vfx.decal({ x: ev.x, z: ev.z, kind: 'sigil', size: 5, color: 0xff3a2a, dur: 1.4, spin: 1.2 }); puff(ev.x, ev.z, 18, { y: 1.2, speed: 4, up: 5 }); }
+        else if (k === 'beat') { puff(ev.x, ev.z, 5 + ev.n, { y: 1.2, color: 0xd01a12, speed: 4 + ev.n * 0.3, up: 3, life: 0.4 }); }
+        else if (k === 'burst') {
+          const big = 0.6 + 0.4 * Math.min(1, (ev.stacks || 0) / 12);
+          R.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius * big, color: 0xff5a3a, color2: 0xb0140e, kind: 'crack', dust: true });
+          R.vfx.decal({ x: ev.x, z: ev.z, kind: 'crack', size: ev.radius * 2.2 * big, color: 0xff3a1a, dur: 2 });
+          R.vfx.decal({ x: ev.x, z: ev.z, kind: 'scorch', size: ev.radius * 1.6 * big, color: 0x3a0a08, dur: 2.6 });
+          puff(ev.x, ev.z, 30 + 2 * (ev.stacks || 0), { speed: 9, up: 7 });
+          R.shake = Math.max(R.shake || 0, 0.35 + 0.4 * big);
+        }
+      } catch { /* an effect is never worth a frame */ }
       break;
     case 'brace': {
       const wall = (dur, o, col) => { const n = 7, st = ev.arc / n; for (let i = 0; i < n; i++) { const t = ev.dir - ev.arc / 2 + i * st; band(ev.x + Math.cos(t) * ev.radius, ev.z + Math.sin(t) * ev.radius, t + st / 2 + Math.PI / 2, 2 * ev.radius * Math.sin(st / 2) + 0.05, 0.5, { dur, opacity: o, color: col, y: 0.14 }); band(ev.x + Math.cos(t) * ev.radius, ev.z + Math.sin(t) * ev.radius, t + st / 2 + Math.PI / 2, 2 * ev.radius * Math.sin(st / 2) + 0.05, 0.12, { dur, opacity: 1, color: 0xffffff, y: 1.3 }); } };

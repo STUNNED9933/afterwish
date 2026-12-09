@@ -48,6 +48,7 @@ import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
+import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower } from './sim/fishing.js'; // (1.66)
 import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS, wyrmPlums } from './sim/wyrms.js'; // (1.61) the Roost
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, itemScore } from './sim/items.js';
@@ -6585,6 +6586,43 @@ function start(hot = {}) {
     renderShop();
   }
   $('btn-shop').addEventListener('click', () => toggleShop(true));
+  // ---- (1.69) Fishing, in the hand. Ko Ko: "need better controls, UI for fishing and fishing journal. Would like images
+  // of fishes to make it more immersive." A bar that shows the bite as it runs, with the perfect hook marked on it;
+  // Space (or a click) hooks, and for a while after a catch Space casts again; and a card for what came up.
+  let fishAgain = 0;
+  function fishHud(state, ev) {
+    let el = $('fish-hud');
+    if (!state) { if (el) el.className = ''; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'fish-hud'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    if (state === 'wait') el.innerHTML = '<div class="fh-text"><b>Waiting for a bite</b><small>Watch the float. Walk away to bring the line in.</small></div><div class="fh-bar wait"><u></u></div>';
+    else el.innerHTML = `<div class="fh-text"><b>Hook it!</b><small><kbd>Space</kbd> or click · the gold end is a perfect hook</small></div><div class="fh-bar"><i style="width:${((ev.perfect / ev.secs) * 100).toFixed(1)}%"></i><u style="animation-duration:${ev.secs}s"></u></div>`;
+    el.className = 'on ' + state;
+  }
+  function fishCard(c) {
+    let el = $('fish-card');
+    if (!el) { el = document.createElement('div'); el.id = 'fish-card'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    if (c.chest) el.innerHTML = `<div class="fc-body"><b style="color:#ffd98a">A waterlogged chest</b><span>${c.chest === 'gilded' ? 'Gilded, and heavy.' : 'Something for your trouble.'}</span><small><kbd>Space</kbd> cast again</small></div>`;
+    else {
+      const { K, ev, pay } = c, col = FISH_COLOR[ev.rarity];
+      const tags = [ev.first ? '<em class="new">New in the journal</em>' : '', ev.perfect ? '<em>Perfect hook</em>' : '', ev.record && !ev.first ? '<em>Your longest</em>' : ''].join('');
+      el.innerHTML = `<div class="fc-pic">${fishSvg(K.id)}</div><div class="fc-body"><b style="color:${col}">${esc(ev.name)}</b><span>${FISH_RARITY[ev.rarity]} · ${ev.cm} cm</span>${tags ? `<p>${tags}</p>` : ''}<span class="fc-pay">${esc(pay)}${ev.first ? ` · ${esc(powerText(fishStat(K)))} for good` : ''}</span><small><kbd>Space</kbd> cast again</small></div>`;
+      el.style.setProperty('--c', col);
+    }
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(fishCard.t); fishCard.t = setTimeout(() => el.classList.remove('on'), 5000);
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.repeat || mode !== 'play' || !world || !world.player || world.player.dead) return;
+    const p = world.player;
+    if (p.fishing) { e.preventDefault(); e.stopImmediatePropagation(); if (p.fishing.state === 'bite') applyNow({ type: 'fish' }); return; }
+    const near = performance.now() < fishAgain && world.interactable ? world.interactable() : null;
+    if (near && near.kind === 'pool') { e.preventDefault(); e.stopImmediatePropagation(); applyNow({ type: 'fish' }); }
+  }, true);
+  window.addEventListener('mousedown', (e) => {
+    const p = world && world.player;
+    if (mode !== 'play' || !p || !p.fishing || p.fishing.state !== 'bite' || !e.target || e.target.tagName !== 'CANVAS') return;
+    e.preventDefault(); e.stopImmediatePropagation(); applyNow({ type: 'fish' }); // any click hooks it: no need to find the pool with the pointer
+  }, true);
   // ---- (1.66) The fishing journal (sim/fishing.js)
   const myPid = () => (net ? net.pid : world && world.cur ? world.cur.pid : 0);
   function renderFishbook() {
@@ -6596,7 +6634,7 @@ function start(hot = {}) {
       const maps = wt ? Object.keys(FISH_WATER).filter((m) => FISH_WATER[m] === wt).map((m) => (MAPS[m] ? MAPS[m].name : m)) : [];
       return `<h3 class="fish-water${wt && wt === here ? ' here' : ''}">${wt ? esc(WATER_NAME[wt]) : 'Any pool'} <small>${wt ? esc(maps.join(', ')) : 'rare everywhere'}</small></h3>` + FISHES.filter((K) => K.water === wt).map((K) => {
         const got = J.caught[K.id], c = FISH_COLOR[K.rarity], odds = FISH.odds[['common', 'rare', 'epic', 'mythic', 'immortal'][K.rarity]] / (K.rarity === 0 ? 2 : 1);
-        return `<article class="roost-card fish-card${got ? '' : ' unmet'}" style="--c:${c}"><header><span class="roost-dot" style="--c:${c}"></span><b>${got || K.rarity < 3 ? esc(K.name) : '???'}</b><small>${FISH_RARITY[K.rarity]}</small></header><p>${got ? esc(K.text) : `About ${odds >= 1 ? Math.round(odds) : odds} in 100 casts.`}</p><p class="roost-ad">${got ? `${esc(powerText(fishStat(K)))} for good` : `First catch: ${esc(powerText(fishStat(K)))} for good, ${FISH.tokens[K.rarity]} Wish Token${FISH.tokens[K.rarity] === 1 ? '' : 's'}`}</p><p class="roost-where">${got ? `Caught ${got[0].toLocaleString()} · longest ${got[1]} cm` : `${K.cm[0]} to ${K.cm[1]} cm`}${FISH.plums[K.rarity] ? ` · ${FISH.plums[K.rarity]} Ember Plum${FISH.plums[K.rarity] === 1 ? '' : 's'} each` : ''}</p></article>`;
+        return `<article class="roost-card fish-card${got ? '' : ' unmet'}" style="--c:${c}"><div class="fish-pic">${fishSvg(K.id)}</div><header><span class="roost-dot" style="--c:${c}"></span><b>${got || K.rarity < 3 ? esc(K.name) : '???'}</b><small>${FISH_RARITY[K.rarity]}</small></header><p>${got ? esc(K.text) : `About ${odds >= 1 ? Math.round(odds) : odds} in 100 casts.`}</p><p class="roost-ad">${got ? `${esc(powerText(fishStat(K)))} for good` : `First catch: ${esc(powerText(fishStat(K)))} for good, ${FISH.tokens[K.rarity]} Wish Token${FISH.tokens[K.rarity] === 1 ? '' : 's'}`}</p><p class="roost-where">${got ? `Caught ${got[0].toLocaleString()} · longest ${got[1]} cm` : `${K.cm[0]} to ${K.cm[1]} cm`}${FISH.plums[K.rarity] ? ` · ${FISH.plums[K.rarity]} Ember Plum${FISH.plums[K.rarity] === 1 ? '' : 's'} each` : ''}</p></article>`;
       }).join('');
     }).join('');
   }
@@ -6614,7 +6652,7 @@ function start(hot = {}) {
     // (1.65) the hunt: what she tracks, how much sign she has of it, and her Ember Plums
     { const H = sharp && world.wyrmHunt ? world.wyrmHunt(p) : null, food = S.food || 0;
       const names = H ? H.home.map((m) => (MAPS[m] ? MAPS[m].name : m)).join(' or ') : '';
-      $('roost-now').innerHTML += `<div class="roost-hunt"><div class="roost-plums"><b>${food.toLocaleString()}</b> Ember Plum${food === 1 ? '' : 's'}<small>what a wyrm eats: from sign-bearers and from every wild wyrm you wear down</small></div>${H ? `<div class="roost-track" style="--c:${WYRM_COLOR[H.W.rarity]}"><b>Tracking ${esc(H.W.name)}</b><span>Sign ${Math.floor(H.sign * 100)}%${H.sign >= 1 ? ': it comes with your next kill' : ''}</span><i><u style="width:${Math.floor(H.sign * 100)}%"></u></i><small>${H.rate > 1 ? `You are on one of its own maps: ${WYRM.home}× the sign and ${WYRM.home}× the chance.` : `Base rate here. ${WYRM.home}× in ${esc(names)}: the trail leads there while you track it.`}</small></div>` : sharp ? '<div class="roost-track"><b>Every wyrm of this World Tier is caught</b><span>They still come back now and then, for a fight, a chest and plums.</span></div>' : ''}</div>`; }
+      $('roost-now').innerHTML += `<div class="roost-hunt"><div class="roost-plums"><b>${food.toLocaleString()}</b> Ember Plum${food === 1 ? '' : 's'}<small>what a wyrm eats: from sign-bearers and from every wild wyrm you wear down</small></div>${H ? `<div class="roost-track" style="--c:${WYRM_COLOR[H.W.rarity]}"><b>Tracking ${esc(H.W.name)}</b><span>Sign ${Math.floor(H.sign * 100)}%${H.sign >= 1 ? ': it comes with your next kill' : ''}</span><i><u style="width:${Math.floor(H.sign * 100)}%"></u></i><label class="roost-trail"><input type="checkbox" id="wyrm-trail" ${settings.wyrmTrail === false ? '' : 'checked'}> Lead me to it (the guiding line follows the hunt when no quest needs it)</label><small>${H.rate > 1 ? `You are on one of its own maps: ${WYRM.home}× the sign and ${WYRM.home}× the chance.` : `Base rate here. ${WYRM.home}× in ${esc(names)}: the trail leads there while you track it.`}</small></div>` : sharp ? '<div class="roost-track"><b>Every wyrm of this World Tier is caught</b><span>They still come back now and then, for a fight, a chest and plums.</span></div>' : ''}</div>`; }
     const tracked = sharp && world.wyrmTracked ? world.wyrmTracked(p) : null;
     $('roost-grid').innerHTML = WYRMS.map((W) => {
       const have = S.caught.includes(W.id), lv = S.lv[W.id] || 1, c = WYRM_COLOR[W.rarity];
@@ -6632,6 +6670,7 @@ function start(hot = {}) {
   function toggleRoost(open) { const el = $('roost'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderRoost(); $('roost-close').focus(); } }
   $('btn-roost').addEventListener('click', () => toggleRoost(true));
   document.addEventListener('roost-open', () => toggleRoost(true)); // (1.65) the tracker's hunt row
+  $('roost').addEventListener('change', (e) => { if (e.target && e.target.id === 'wyrm-trail') { settings.wyrmTrail = e.target.checked; storeSettings(settings); trailFrame(performance.now(), true); } }); // (1.69) the hunt's trail, on or off
   $('roost-close').addEventListener('click', () => toggleRoost(false));
   $('roost-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-wyrm]'); if (!b || b.disabled) return; applyNow({ type: 'wyrm', do: b.dataset.wyrm, id: b.dataset.id }); setTimeout(renderRoost, 60); });
   $('shop-close').addEventListener('click', () => toggleShop(false));
@@ -7237,29 +7276,33 @@ function start(hot = {}) {
         break;
       case 'fishCast': // (1.66)
         renderer.fishCast(ev, ev.pid === myPid());
-        if (ev.pid === myPid()) sfx.lob();
+        if (ev.pid === myPid()) { sfx.lob(); fishHud('wait'); }
         break;
       case 'fishEnd':
         renderer.fishEnd(ev);
+        if (ev.pid === myPid()) fishHud(null);
         break;
       case 'fishBite':
         renderer.fishBite(ev);
         hud.float(renderer, ev.x, 1.6, ev.z, '!', 'chain big');
         sfx.ping();
+        fishHud('bite', ev);
         break;
       case 'fishStop':
         if (ev.why === 'away') hud.feedText('It got away. Hook it while the ring is closing.');
         else if (ev.why === 'struck') hud.feedText('Struck: your line is in.');
         break;
       case 'fishCaught': {
-        if (ev.chest) { renderer.fishSplash(ev, 0xffd98a, true); hud.banner('A waterlogged chest', ev.chest === 'gilded' ? 'Gilded, and heavy.' : 'Something for your trouble.'); sfx.questTick(); break; }
+        fishAgain = performance.now() + 12000;
+        if (ev.chest) { renderer.fishSplash(ev, 0xffd98a, true); fishCard({ chest: ev.chest }); sfx.questTick(); break; }
         const K = FISH_BY_ID[ev.id], col = parseInt(FISH_COLOR[ev.rarity].slice(1), 16);
         renderer.fishSplash(ev, col, ev.rarity >= 2 || ev.first);
         const pay = [`+${ev.gold.toLocaleString()} gold`, ev.plums ? `+${ev.plums} Ember Plum${ev.plums === 1 ? '' : 's'}` : '', ev.tokens ? `+${ev.tokens} Wish Token${ev.tokens === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
         const what = `${FISH_RARITY[ev.rarity]} · ${ev.cm} cm${ev.record && !ev.first ? ' (your longest)' : ''}${ev.perfect ? ' · perfect hook' : ''}`;
-        if (ev.first) hud.rare(`New in the journal: ${ev.name}`, `${what} · ${powerText(fishStat(K))} for good · ${pay}`, 'fish');
+        fishCard({ K, ev, pay });
+        if (ev.first && ev.rarity >= 2) hud.rare(`New in the journal: ${ev.name}`, `${what} · ${powerText(fishStat(K))} for good · ${pay}`, 'fish');
         else if (ev.rarity >= 3) hud.rare(ev.name, `${what} · ${pay}`, 'fish');
-        else hud.feedText(`${ev.name}: ${what} · ${pay}`);
+        hud.feedText(`${ev.name}: ${what} · ${pay}`);
         hud.float(renderer, ev.x, 1.8, ev.z, ev.name, ev.rarity >= 2 ? 'chain big' : 'chain');
         if (ev.first || ev.rarity >= 2) sfx.questDone(); else sfx.questTick();
         if (!$('fishbook').classList.contains('hidden')) renderFishbook();

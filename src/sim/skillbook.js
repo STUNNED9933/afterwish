@@ -39,11 +39,11 @@ export const BOOK = {
     b1: sig('b1', 'carry', { name: 'Red Road', icon: 'blood_cross', cd: 9, range: 11,
       rule: 'Blood: while you are Bloodied, every enemy it strikes gives back 3% of your health, twice that against the edge.',
       desc: 'Charge 11 m. The first enemy you meet is carried along in front of you and thrown down where you stop, stunned for 1.2 seconds, with everything within 2.8 m struck too. Drive it into the edge of the map and it takes half as much again. (A boss cannot be carried: the charge ends on it.)' }),
-    b2: sig('b2', 'trance', { name: 'Battle Trance', icon: 'butchers_wheel', cd: 14, range: 0, radius: 4.6,
-      rule: 'Blood: the trance takes you down into the red, where your other skills feed you. What it takes from you is a Blood Debt: Send Off pays it.',
-      desc: 'Fall into a battle trance for up to 6 seconds: its magic takes all pain from you and burns your health for it, 3% twice a second (never below 12%), and that heat strikes everything within 4.6 m. Press again to wake: a blow 5.2 m round, and a quarter of all the trance burned comes back for each enemy it strikes.' }),
+    b2: sig('b2', 'trance', { name: 'Blood Frenzy', icon: 'butchers_wheel', cd: 14, range: 9, radius: 5.2,
+      rule: 'Blood: the frenzy takes you down into the red, where your other skills feed you. What it takes from you is a Blood Debt: Send Off pays it.',
+      desc: "A blood frenzy for up to 6 seconds, woken with a roar that strikes everything within 4.6 m: every blow you land costs 2% of your health (never below 12%) and is a stack, up to 12. Press again to end it with Reaver's Fall: you leap up to 9 m to where you aim and come down on everything within 5.2 m, 20% harder for each stack, and a quarter of the health the frenzy took comes back for each enemy struck. Left to run out, it falls where you stand." }),
     b3: sig('b3', 'kick', { name: 'Send Off', heavy: { wind: 0.4, recover: 0.45, mult: 1.5 }, recoil: 3.5, icon: 'red_comet', cd: 18, range: 9,
-      rule: 'Blood: while you are Bloodied, every crash gives back 3% of your health. Blood Debt: for 10 seconds after Battle Trance, this kick is 1.5% harder for each 1% of your health the trance took (its burn and every blow that landed in it), up to +90%.',
+      rule: 'Blood: while you are Bloodied, every crash gives back 3% of your health. Blood Debt: for 10 seconds after Blood Frenzy, this kick is 1.5% harder for each 1% of your health the frenzy took (its cost and every blow that landed on you in it), up to +90%.',
       desc: 'Kick the enemy in front of you the way you aim. It flies 9 m: every enemy it crashes into is struck and thrown down for 1 second, and each crash hurts the one flying a quarter as much again. (A boss stands its ground: the blow goes down the lane instead.)' }),
   },
   bulwark: {
@@ -176,7 +176,7 @@ export const BOOK = {
 // into another skill, with fluidity". Pressed within 3 seconds of the first, the second goes off at once (it cuts
 // through the first's pause and recovery, and skips its own wind-up) and comes back 30% sooner (FLOW, signature.js).
 export const LINKS = {
-  berserker: [['b1', 'b3'], ['b2', 'b1']], // Red Road into Send Off; Battle Trance into Red Road
+  berserker: [['b1', 'b3'], ['b2', 'b1']], // Red Road into Send Off; Blood Frenzy into Red Road
   bulwark: [['b2', 'b1'], ['b1', 'b3']], // Dawn's Call into Shield Toss; Shield Toss into Brace
   samurai: [['b1', 'b2'], ['b2', 'b3']], // Waiting Blade into Sheathed Cut into Quiet Sheath
   sharpshooter: [['b1', 'b2'], ['b2', 'b3']], // Circling Wyrm into Skyfall into Long Draw

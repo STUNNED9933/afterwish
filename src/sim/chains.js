@@ -187,7 +187,7 @@ export const REACTIONS = {
     by: {
       q: { name: 'Bloodspray', share: 0.4, leap: { most: 3, reach: 7 }, remark: true, text: 'the gash sprays: up to 3 other enemies within 7 m take 40% of the hit and are Gashed too.' },
       w: { name: 'Undertow', share: 0.3, radius: 5, spare: true, pull: 5, text: 'the spin drags on it: every other enemy within 5 m is hauled to it and takes 30% of the beat (once a second while you spin).' },
-      b2: { name: 'Fever', mend: 0.015, text: 'the trance drinks from the gash: 1.5% of your health back (once a second), against what the trance burns.' },
+      b2: { name: 'Fever', mend: 0.045, text: 'the frenzy drinks from the gash: 4.5% of your health back when its roar or its fall strikes a Gashed enemy, against what the frenzy costs.' },
       b3: { name: 'Red Harvest', share: 0.7, radius: 6, spare: true, stun: 0.8, mend: 0.02, mendEach: true, big: true, text: 'the kick bursts every gash: every other enemy within 6 m takes 70% of the hit and is stunned for 0.8 seconds, and you take back 2% of your health for each (up to 5). The biggest of them.' },
     },
   },

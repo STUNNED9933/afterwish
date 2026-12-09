@@ -15,6 +15,9 @@ const KIT = { ready: false, models: new Map(), tex: {} };
 const TEX = { bark_normal: 1, bark_dead: 1, bark_twisted: 1, rocks: 0, plants: 0, leaf_normal: 0, leaf_pine: 0, leaf_twisted: 0, flowers: 0, mushrooms: 0 }; // 1: tiled
 /** Which picture each of the pack's materials uses. */
 export const KIT_TEX = { Bark_NormalTree: 'bark_normal', Bark_DeadTree: 'bark_dead', Bark_TwistedTree: 'bark_twisted', Rocks: 'rocks', Leaves: 'plants', Leaves_NormalTree: 'leaf_normal', Leaves_Pine: 'leaf_pine', Leaves_TwistedTree: 'leaf_twisted', Flowers: 'flowers', Mushrooms: 'mushrooms', Grass: 'grass' };
+/** (1.69) Models made for this world: models/t_<id>.glb. The ones whose material glows a little by itself. */
+export const MADE = ['crystal', 'mushroom', 'ruinwall', 'standingstone', 'basalt', 'obsidian', 'stump', 'log', 'icespire'];
+export const MADE_GLOW = { Made_crystal: 0.45, Made_icespire: 0.25, Made_obsidian: 0.12, Made_mushroom: 0.18 };
 /** The cut-outs (leaves, fronds, petals): drawn from both sides, lit as one soft mass. */
 export const KIT_LEAFY = new Set(['Leaves', 'Leaves_NormalTree', 'Leaves_Pine', 'Leaves_TwistedTree', 'Flowers', 'Grass']);
 
@@ -32,7 +35,10 @@ export function loadKit() {
     if (TEX[k]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     KIT.tex[k] = t;
   }));
-  loading = Promise.all([loader.loadAsync('models/nature_kit.glb'), ...texes]).then(([gltf]) => {
+  // (1.69) and the shapes made for this world (Tripo: ASSETS.md), each a model with its own painting: the ones the
+  // pack has nothing like. A missing one is simply not there: its drawn shape stays.
+  const made = MADE.map((id) => loader.loadAsync(`models/t_${id}.glb`).then((g) => [id, g], () => [id, null]));
+  loading = Promise.all([loader.loadAsync('models/nature_kit.glb'), Promise.all(made), ...texes]).then(([gltf, madeList]) => {
     gltf.scene.updateMatrixWorld(true);
     for (const node of gltf.scene.children) {
       const parts = [];
@@ -74,6 +80,25 @@ export function loadKit() {
         p.geo.computeBoundingBox(); p.geo.computeBoundingSphere();
       }
       KIT.models.set(node.name, { parts, tall: h * k, tree: !!trunk });
+    }
+    for (const [id, g] of madeList) {
+      if (!g) continue;
+      g.scene.updateMatrixWorld(true);
+      let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+      if (!mesh) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', f32(mesh.geometry.attributes.position, 3));
+      if (mesh.geometry.attributes.normal) geo.setAttribute('normal', f32(mesh.geometry.attributes.normal, 3));
+      if (mesh.geometry.attributes.uv) geo.setAttribute('uv', f32(mesh.geometry.attributes.uv, 2));
+      if (mesh.geometry.index) geo.setIndex(mesh.geometry.index.clone());
+      geo.applyMatrix4(mesh.matrixWorld);
+      if (geo.attributes.normal) geo.normalizeNormals(); else geo.computeVertexNormals();
+      geo.computeBoundingBox(); const b = geo.boundingBox, h = Math.max(0.001, b.max.y - b.min.y), k = 1 / h; // one unit tall, standing on the ground
+      geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2).scale(k, k, k);
+      geo.computeBoundingBox(); geo.computeBoundingSphere();
+      const name = 'Made_' + id;
+      KIT_TEX[name] = 'made_' + id; KIT.tex['made_' + id] = mesh.material.map || null;
+      KIT.models.set(name, { parts: [{ mat: name, geo }], tall: 1, wide: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k, tree: false, made: true });
     }
     KIT.ready = KIT.models.size > 0;
     return KIT.ready;
@@ -128,6 +153,12 @@ function plant(model, { lo, hi, flower = null, size, tall = 0 }) {
   return { layers: M.parts.map((p) => painted(p, p.mat === 'Flowers' ? (c) => c.copy(f) : (c, x, y, z, nx, ny) => c.copy(a).lerp(b, Math.max(0, Math.min(1, y / Math.max(0.2, M.tall) * 0.8 + 0.25 * ny))))), fit: tall ? tall / M.tall : size }; // (tall: by its height, for what stands on stems)
 }
 
+/** A model made for this world, `tall` metres high, tinted toward the land's colour by `amt` (0: its own painting). */
+function madeOne(id, tall, tint, amt) {
+  const M = KIT.models.get('Made_' + id); if (!M) return null;
+  const t = tint ? C('#ffffff').lerp(C(tint).multiplyScalar(1.6), amt) : C('#ffffff');
+  return { layers: M.parts.map((p) => painted(p, (c, x, y) => c.copy(t).multiplyScalar(0.72 + 0.28 * sm(0, 0.35, y)))), fit: tall };
+}
 /**
  * The kit's stand-in for one of the drawn species (species.js), with the same options, or null if there is none
  * (or the kit is not in yet). { layers: [{ geo, mat }], fit, fitY }: fit scales it to the size the drawn one had.
@@ -144,6 +175,18 @@ export function kitSpecies(name, o = {}) {
     case 'bush': { const l = o.leaves ?? ['#2a4a22', '#5a8a36']; return plant(o.berries ? 'Bush_Common_Flowers' : 'Bush_Common', { lo: l[0], hi: l[1], flower: o.berries ?? null, size: 0.62 }); }
     case 'fern': { const l = o.color ?? ['#2a5a26', '#6aa040']; return plant((o.seed ?? 2) % 2 ? 'Plant_1' : 'Fern_1', { lo: l[0], hi: l[1], size: 0.6 }); }
     case 'flowers': { const cs = o.colors ?? null; return plant((o.seed ?? 3) % 2 ? 'Flower_3_Group' : 'Flower_4_Group', { lo: '#2e5a26', hi: '#6aa040', flower: cs ? cs[(o.seed ?? 3) % cs.length] : null, tall: 0.55 }); }
+    // (1.69) the shapes made for this world. `tall` metres high; the land's own colour laid over the model's painting.
+    case 'crystal': return madeOne('crystal', 3.8 * (o.tall ?? 1), o.color ?? '#8fe8ff', 0.55);
+    case 'smallCrystals': return madeOne('crystal', 0.75, o.color ?? '#9fe0ff', 0.55);
+    case 'iceSpikes': return madeOne('icespire', 2.6, o.ice ?? '#9fd8f0', 0.35);
+    case 'glassSpire': return madeOne('icespire', 4.2, o.glass ?? '#ffd890', 0.6);
+    case 'basalt': return madeOne('basalt', 4.6 * (o.tall ?? 1), o.stone ?? '#4a505c', 0.35);
+    case 'obsidian': return madeOne('obsidian', 4.2, null, 0);
+    case 'standingStone': return madeOne('standingstone', 2.7 * (o.tall ?? 1), o.stone ?? '#6a6a70', 0.3);
+    case 'ruinWall': return madeOne('ruinwall', 2.6, o.stone ?? '#5a5a66', 0.3);
+    case 'stump': return madeOne('stump', 1.0, o.bark ?? '#4a3626', 0.25);
+    case 'log': return madeOne('log', 0.62, o.bark ?? '#4a3424', 0.25);
+    case 'mushroom': { const M = KIT.models.get('Made_mushroom'); if (!M) return null; const cap = C(o.cap ?? '#4a2456').lerp(C('#ffffff'), 0.25).multiplyScalar(1.5), stem = C('#ffffff'); return { layers: M.parts.map((p) => painted(p, (c, x, y) => c.copy(stem).lerp(cap, sm(0.5, 0.68, y)))), fit: o.h ?? 3.2 }; }
     // (1.68) more of the drawn shapes given to the pack: reeds are its tall grass, lily pads its clover laid on the
     // water, the wind-worn and ice-crusted rocks its boulders in their own colours. (Tried and left drawn: the Hollow's great
     // mushrooms. The pack's mushroom grown to a tree's size came out pale and lost the glowing gills.)

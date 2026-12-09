@@ -3,7 +3,7 @@
 // where they are, and are drawn here at exactly their size.
 import * as THREE from 'three';
 import { TREES, ROCKS, DECOR } from './species.js';
-import { kitSpecies, kitReady, kitTexture, KIT_TEX, KIT_LEAFY } from './naturekit.js'; // (1.64)
+import { kitSpecies, kitReady, kitTexture, KIT_TEX, KIT_LEAFY, MADE_GLOW } from './naturekit.js'; // (1.64)
 import { makeRnd, scatterSpots } from './environment.js';
 import { NPCS, SIGNS } from '../sim/story.js';
 import { LAIRS } from '../sim/maps.js';
@@ -328,7 +328,7 @@ function pick(list, r) {
  * Builds the scenery for a map. Returns { group, update(dt, t), pools } where pools are the
  * still water / ice / void patches (for the ground to paint), in world units.
  */
-export function buildBiome(map, { quality, mats }) {
+export function buildBiome(map, { quality, mats, fishing = [] }) {
   const look = lookOf(map);
   const B = BIOMES[look] || BIOMES.forest;
   const group = new THREE.Group();
@@ -376,12 +376,16 @@ export function buildBiome(map, { quality, mats }) {
 
   // Pools: water, ice, glowing spore-water or holes into the stars. Not solid: shallow.
   const pools = [];
-  if (B.pools) {
-    const spots = scatterSpots(map, B.pools.count * 40, map.id.length * 337 + 1, { minGap: 2.5 });
+  // (1.69) fishing pools (sim/fishing.js) are the land's own water: painted into the ground, dug into the hills, waded
+  // in and dressed at the shore like any other pool here. A land with no water of its own gets plain water for them.
+  const PB = B.pools || (fishing.length ? { kind: 'water', count: 0, size: [4, 6], edge: [S('reeds', {}, 3), S('lilypads', {}, 2)] } : null);
+  if (PB) {
+    for (const q of fishing) pools.push({ x: q.x, z: q.z, r: q.r * 1.3, turn: 0.7, wob: [2.1, 3.3], fish: true });
+    const spots = scatterSpots(map, PB.count * 40 + 1, map.id.length * 337 + 1, { minGap: 2.5 });
     const story = storySpots(map.id);
     for (const [x, z, a, b] of spots) {
-      if (pools.length >= B.pools.count) break;
-      const r = B.pools.size[0] + a * (B.pools.size[1] - B.pools.size[0]);
+      if (pools.length >= PB.count + fishing.length) break;
+      const r = PB.size[0] + a * (PB.size[1] - PB.size[0]);
       if (Math.hypot(x, z) + r > R - 3) continue;
       if (pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 3)) continue;
       // keep pools off the portals and the boss's ground
@@ -399,7 +403,7 @@ export function buildBiome(map, { quality, mats }) {
       const n = Math.round(p.r * 2.2);
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2 + rnd() * 0.4, d = poolRadius(p, a) * (0.85 + rnd() * 0.25);
-        const sp = pick(B.pools.edge, rnd());
+        const sp = pick(PB.edge, rnd());
         const inside = sp.name === 'lilypads';
         const dd = inside ? d * 0.55 : d;
         place(sp, p.x + Math.cos(a) * dd, inside ? 0.02 : 0, p.z + Math.sin(a) * dd, rnd() * 6.28, 0.8 + rnd() * 0.6, undefined, undefined, 1, { shadow: false });
@@ -500,6 +504,8 @@ export function buildBiome(map, { quality, mats }) {
 }
 
 /** The radius of a pool at angle a (an irregular, wobbly blob). */
+/** (1.69) What this land's pools are made of (plain water where it has none of its own but a fishing pool). */
+export const poolKind = (B, pools) => (B && B.pools && B.pools.kind) || (pools && pools.length ? 'water' : undefined);
 export function poolRadius(p, a) {
   return p.r * (1 + 0.18 * Math.sin(a * 3 + p.wob[0]) + 0.1 * Math.sin(a * 5 + p.wob[1]) + 0.06 * Math.sin(a * 9 + p.turn));
 }
@@ -567,6 +573,7 @@ export function biomeMaterials(quality = 'high') {
     for (const name of Object.keys(KIT_TEX)) {
       const leafy = KIT_LEAFY.has(name);
       const m = seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: leafy ? 0.82 : 0.92, metalness: 0, map: kitTexture(name), ...(leafy ? { alphaTest: 0.42, side: THREE.DoubleSide } : {}) }));
+      if (MADE_GLOW[name] && m.map) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = MADE_GLOW[name]; } // (1.69) crystal and ice hold a light of their own
       kit[name] = leafy ? leafLit(m) : m;
     }
   }

@@ -160,6 +160,60 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fishing in real water, a cast bar, Blood Frenzy, no drawn rings, nine terrain models (1.69)
+
+Ko Ko (10 December 2026, 00:54): "please complete everything not done. You have my permission to generate everything
+you need with tripo ... could add channel time and a channel bar all skills ... no more drawn effects for all skills in
+the game (like a circle ring in berserker battle trance [i also don't really like this skill can be replaced]) ...
+need better controls, UI for fishing and fishing journal. Would like images of fishes ... Better fishing locations.
+Custom cursor for fishing hover."
+
+**Fishing**
+- **Better places.** A fishing pool is now the land's own water: painted into the ground, dug into the hills, waded
+  in, with the land's reeds and lily pads at its shore (ice in the Pass, glowing water in the Hollow) and a wooden
+  jetty of our own making beside it. The first pool on every map is a short walk from the way in; the second is deep
+  in the map. The flat blue disc is gone.
+- **Better controls.** While the float is out, **Space** or **any click** hooks: no need to find the pool with the
+  pointer. For 12 seconds after a catch, Space casts again. Right-click on the pool still starts it.
+- **A bite bar.** A bar shows the bite running, with the perfect hook as its gold end; before the bite it shows the
+  wait. The old one-line prompt steps aside while you fish.
+- **A catch card**: the fish's picture, its name in its rarity's colour, its length, "New in the journal", "Perfect
+  hook", "Your longest", and what it paid.
+- **Pictures of all 26 fish**, in the journal (a dark shape until caught) and on the card. They are drawn by the game
+  from each kind's own colours and shape (`src/ui/fishart.js`). Painted pictures were tried from a free generator
+  first and thrown out: watermarked, framed and mostly the same blue fish. Painted ones need about 130 Tripo credits;
+  25 are left (see below).
+- **A hook for a cursor** over a pool.
+
+**Skills**
+- **A cast bar** over the skill bar: a heavy skill's wind-up fills it; a channel drains it (Blood Frenzy, Brace,
+  Long Draw, a Whirlwind); a skill that holds you for more than 0.3 seconds shows for as long as it holds. Skills that
+  cancel into each other show nothing. No skill's timing was changed in this release: adding cast time to every
+  skill changes how every kit plays and every number balanced on it, so I will do it one kit at a time with Ko Ko
+  trying the first.
+- **No drawn rings or discs.** About 155 effects drew a hard flat ring or disc on the ground. Every one of them is
+  now the effect system's soft shockwave or a mottled disc of light (one change, in `renderer.flash`); on the lowest
+  graphics setting the plain ones stay.
+- **Blood Frenzy replaces Battle Trance** (Berserker). The trance stood and ticked a ring. The frenzy wakes with a roar (a blow 4.6 m round); in it every blow
+  you land costs 2% of your health and is a stack (12 at most); pressed again you leap up to 9 m to where you aim and
+  come down on everything within 5.2 m, 20% harder a stack, getting a quarter of what it cost back for each enemy
+  struck (Reaver's Fall). About the damage the trance dealt in six seconds, as one blow where you choose. Blood Debt
+  still follows it. Bench: 14.8M to 14.7M (no change). No ring: a red sigil as it wakes, blood off what you strike,
+  cracked and scorched ground where you land.
+
+**Terrain**: nine models of our own replace drawn shapes: crystal clusters (and the small crystals), great
+mushrooms, ruin walls, standing stones, basalt columns, obsidian shards, stumps, logs, ice spikes (and the glass
+spires). Each carries its own painting and takes the land's colour over it. Gloomcap Hollow draws 3.1M triangles a
+frame with them (1.6M before; the Greenwood is at 2.9M).
+
+**Also**: the wyrm hunt's guiding line can be switched off in the Roost ("Lead me to it").
+
+**Tripo**: this release made ten models (the nine above and the jetty), 300 credits; with the three item models of
+1.68 that is 390. The account showed 415 before them and shows **25 now**.
+
+Still drawn: cacti, palms, pillars, totems, tombstones, pottery, bones, cairns, mesas, the floating rocks. Still to
+build: the six reworked skills left in `docs/design/skills-7-atlas-picks.md`.
+
 ### Drops you can read, Immortal effects, more of the terrain (1.68)
 
 Ko Ko (9 December 2026, 23:29): "Item drops should have better model (not drawn, but still easy to differentiate)",

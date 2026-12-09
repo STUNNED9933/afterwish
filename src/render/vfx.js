@@ -303,6 +303,23 @@ void main() {
   if (r > 1.0) a = 0.0;
   gl_FragColor = vec4(uCol * a, 1.0);
 }`;
+// (1.69) a disc of light on the ground: a soft, mottled body with a brighter rim, where a flat-coloured disc was drawn
+const DISC_FS = `
+uniform float uT; uniform vec3 uCol; uniform float uSeed; uniform float uA;
+varying vec2 vUv;
+${NOISE}
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  float ang = atan(p.y, p.x + 1e-4);
+  float n = noise(vec2(ang * 4.0 + uSeed, r * 4.0 - uT * 2.0));
+  float n2 = noise(p * 3.2 + uSeed);
+  float body = smoothstep(1.0, 0.5, r) * (0.4 + 0.6 * n2);
+  float rim = (1.0 - smoothstep(0.0, 0.13, abs(r - 0.9))) * (0.5 + 0.7 * n);
+  float a = (body + rim * 0.7) * uA * (1.0 - uT);
+  if (r > 1.0) a = 0.0;
+  gl_FragColor = vec4(uCol * a, 1.0);
+}`;
 const DECAL_FS = `
 uniform sampler2D map; uniform float uA; uniform vec3 uCol; uniform float uT; uniform float uSwirl;
 varying vec2 vUv;
@@ -740,6 +757,29 @@ export class Vfx {
     mesh.position.set(x, this.h(x, z) + y, z);
     if (!flat) mesh.rotation.x = Math.PI / 2;
     mesh.renderOrder = 9;
+    this.scene.add(mesh);
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt;
+      const k = Math.min(1, t / dur);
+      mesh.scale.setScalar(lerp(r0, r1, easeOut(k)));
+      mat.uniforms.uT.value = k;
+      if (k < 1) return true;
+      this.scene.remove(mesh);
+      mat.dispose();
+      return false;
+    } });
+  }
+  /** (1.69) A soft disc of light on the ground, growing from r0 to r1 as it fades. */
+  disc({ x, z, y = 0.1, r0 = 1, r1 = 1, color = 0xffffff, dur = 0.4, alpha = 0.6 }) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(color) }, uSeed: { value: Math.random() * 30 }, uA: { value: alpha } },
+      vertexShader: ARC_VS, fragmentShader: DISC_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    if (!this.planeGeo) this.planeGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(this.planeGeo, mat);
+    mesh.position.set(x, this.h(x, z) + y, z);
+    mesh.renderOrder = 8;
     this.scene.add(mesh);
     let t = 0;
     this.items.push({ update: (dt) => {

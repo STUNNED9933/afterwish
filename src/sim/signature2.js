@@ -14,8 +14,13 @@ const angGap = (a, b) => { let d = Math.abs(a - b) % TAU; if (d > Math.PI) d = T
 const r2 = (x) => Math.round(x * 100) / 100;
 
 export const SIG2 = {
-  // Berserker, Battle Trance: a trance that takes his pain and burns his health for it; everything round him is struck, and waking gives part of it back.
-  trance: { lasts: 6, every: 0.5, cost: 0.03, floor: 0.12, radius: 4.6, share: 0.2, close: 5.2, closeShare: 0.7, back: 0.25 },
+  // Berserker, Blood Frenzy (Battle Trance until 1.69): a trance that takes his pain and burns his health for it; everything round him is struck, and waking gives part of it back.
+  // (1.69) Blood Frenzy, in Battle Trance's place. Ko Ko: "a circle ring in berserker battle trance [i also don't really
+  // like this skill can be replaced]". The trance stood still and ticked. The frenzy is fed by fighting: every blow he
+  // lands in it costs `cost` of his health and is a stack (`max`, one each `icd` seconds); ended, he leaps up to `leap`
+  // metres and comes down on everything within `close`, `per` harder for each stack. About what the trance dealt
+  // over its six seconds, in one blow, where he chooses.
+  trance: { lasts: 6, cost: 0.02, floor: 0.12, max: 12, icd: 0.3, per: 0.2, close: 5.2, closeShare: 0.9, back: 0.25, leap: 9, leapDur: 0.24, radius: 5.2, roar: 4.6, roarShare: 0.2 },
   // Bulwark, Brace: a wall held the way he aims. It stops shots and blows from that side, and lets go of all it stopped.
   brace: { lasts: 2.4, arc: 2.3, reach: 3.4, per: 0.25, max: 8, cone: 7.5, shove: 4, stun: 0.7 },
   // Samurai, Quiet Sheath: every cut leaves an Open Wound that does nothing until the blade goes home.
@@ -49,7 +54,8 @@ export const sig2Methods = {
     const p = this.player, S = SIG2[def.sig], cos = dCos(a), sin = dSin(a), pid = this.cur.pid;
     switch (def.sig) {
       case 'trance':
-        p.sigTrance = { slot, dmg, t: S.lasts, next: 0, spent: 0 };
+        p.sigTrance = { slot, dmg, t: S.lasts, spent: 0, hurt: 0, stacks: 0, at: 0 };
+        for (const e of this.sigRingFoes(p.x, p.z, S.roar)) this.hitEnemy(e, dmg * S.roarShare, { source: slot }); // it wakes with a roar: a blow of its own, so it is felt at once
         p.sigRe = { slot, until: this.time + S.lasts + 0.2, two: 'trance' };
         say('cast', { radius: S.radius });
         break;
@@ -156,22 +162,46 @@ export const sig2Methods = {
   sigRecast2(slot, re, x, z) {
     const p = this.player;
     p.sigRe = null;
-    if (re.two === 'trance' && p.sigTrance) { this.sigTranceEnd(); return true; }
+    if (re.two === 'trance' && p.sigTrance) { this.sigTranceEnd(x, z); return true; }
     if (re.two === 'brace' && p.sigBrace) { this.sigBraceRelease(); return true; }
     if (re.two === 'draw' && p.sigDraw) { const a = dAtan2(z - p.z, x - p.x); if (Number.isFinite(a) && dist(x, z, p.x, p.z) > 0.3) p.sigDraw.a = a; this.sigLoose(); return true; }
     return false;
   },
-  sigTranceEnd() {
+  /** (1.69) A blow landed in the frenzy: it costs him, and it is a stack. */
+  sigFrenzyHit(e) {
+    const p = this.player, V = p.sigTrance, S = SIG2.trance;
+    if (!V || this.time < V.at || V.stacks >= S.max) return;
+    V.at = this.time + S.icd; V.stacks++;
+    const cost = Math.min(p.stats.maxHp * S.cost, Math.max(0, p.hp - p.stats.maxHp * S.floor));
+    if (cost >= 1) { p.hp -= cost; V.spent += cost; }
+    this.emit('sig', { k: 'beat', slot: V.slot, sig: 'trance', x: e.x, z: e.z, n: V.stacks, max: S.max, cost: Math.round(cost) });
+  },
+  /** The frenzy ends: with somewhere to go (a second press), a leap there first; then the fall. */
+  sigTranceEnd(x = null, z = null) {
     const p = this.player, V = p.sigTrance, S = SIG2.trance;
     p.sigTrance = null;
     if (!V || p.dead) return;
+    const d = x == null ? 0 : dist(x, z, p.x, p.z);
+    if (d > 1.2) {
+      const k = Math.min(1, S.leap / d), end = this.clampToArena(p.x + (x - p.x) * k, p.z + (z - p.z) * k, p.radius);
+      p.facing = dAtan2(end.z - p.z, end.x - p.x);
+      p.dash = { t: 0, dur: S.leapDur, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot: V.slot, frost: 0, deflect: false, width: 0.1, empower: null };
+      p.moveTarget = null; p.castLock = S.leapDur + 0.12;
+      p.sigFall = { at: this.time + S.leapDur, V };
+      this.emit('sig', { k: 'cast', slot: V.slot, sig: 'trance', x: p.x, z: p.z, tx: end.x, tz: end.z, leap: true });
+    } else this.sigFallNow(V);
+  },
+  sigFallNow(V) {
+    const p = this.player, S = SIG2.trance;
+    p.sigFall = null;
+    if (!V || p.dead) return;
     let n = 0;
-    for (const e of this.sigRingFoes(p.x, p.z, S.close)) { this.hitEnemy(e, V.dmg * S.closeShare, { source: V.slot }); n++; }
+    for (const e of this.sigRingFoes(p.x, p.z, S.close)) { this.hitEnemy(e, V.dmg * S.closeShare * (1 + S.per * V.stacks), { source: V.slot }); n++; }
     const back = Math.min(V.spent, V.spent * S.back * n);
     if (back >= 1) this.healPlayer(back, true);
     this.sigBlood(n);
-    this.debtOpen(p, V.spent + (V.hurt || 0)); // (1.67) Blood Debt: what the trance took, for Send Off to pay
-    this.emit('sig', { k: 'burst', slot: V.slot, sig: 'trance', x: p.x, z: p.z, radius: S.close, n, back: Math.round(back) });
+    this.debtOpen(p, V.spent + (V.hurt || 0)); // (1.67) Blood Debt: what the frenzy took, for Send Off to pay
+    this.emit('sig', { k: 'burst', slot: V.slot, sig: 'trance', x: p.x, z: p.z, radius: S.close, n, back: Math.round(back), stacks: V.stacks });
   },
   /** Does his braced wall stop what comes from (sx, sz)? */
   sigBraceStops(src, proj) {
@@ -345,7 +375,7 @@ export const sig2Methods = {
   },
 
   stepSigHero2(p, dt) {
-    if (p.dead) { p.sigTrance = p.sigBrace = p.sigDraw = p.sigDouble = p.sigStream = p.ley2 = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
+    if (p.dead) { p.sigFall = null; p.sigTrance = p.sigBrace = p.sigDraw = p.sigDouble = p.sigStream = p.ley2 = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
     const Hv = p.sigHeavy;
     if (Hv && (Hv.t -= dt) <= 0) {
       // (1.44) a heavy blow: the wind-up is over and it goes; or its recovery is
@@ -361,19 +391,8 @@ export const sig2Methods = {
     }
     if (((this.ticks || 0) + (this.cur.pid || 0)) % 60 === 0 || p.sigWoundsOn === undefined) p.sigWoundsOn = !!(p.spec === 'samurai' && ['b1', 'b2', 'b3'].some((k) => this.kit[k] && this.kit[k].sig === 'wounds' && this.abilityUnlocked(k)));
     const V = p.sigTrance;
-    if (V) {
-      const S = SIG2.trance;
-      V.t -= dt; V.next -= dt;
-      if (V.next <= 0) {
-        V.next += S.every;
-        const cost = Math.min(p.stats.maxHp * S.cost, Math.max(0, p.hp - p.stats.maxHp * S.floor));
-        if (cost >= 1) { p.hp -= cost; V.spent += cost; }
-        let n = 0;
-        for (const e of this.sigRingFoes(p.x, p.z, S.radius)) { this.hitEnemy(e, V.dmg * S.share, { source: V.slot }); n++; }
-        this.emit('sig', { k: 'beat', slot: V.slot, sig: 'trance', x: p.x, z: p.z, radius: S.radius, n, cost: Math.round(cost) });
-      }
-      if (V.t <= 0) this.sigTranceEnd();
-    }
+    if (V && (V.t -= dt) <= 0) this.sigTranceEnd(); // (1.69) run out: it ends where he stands
+    if (p.sigFall && this.time >= p.sigFall.at) this.sigFallNow(p.sigFall.V);
     const B = p.sigBrace;
     if (B) {
       const S = SIG2.brace;

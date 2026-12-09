@@ -778,7 +778,7 @@ export class Input {
     else if (enemy) cur = 'foe';
     else {
       if (now - (this.thingAt || 0) > 90) { this.thingAt = now; this.thing = this.renderer.pickInteractable ? this.renderer.pickInteractable(this.mouse.x, this.mouse.y, world) : null; }
-      if (this.thing) cur = this.thing.kind === 'npc' || this.thing.kind === 'merchant' ? 'talk' : now % 2200 < 180 ? 'look2' : 'look';
+      if (this.thing) cur = this.thing.kind === 'npc' || this.thing.kind === 'merchant' ? 'talk' : this.thing.kind === 'pool' ? 'fish' : now % 2200 < 180 ? 'look2' : 'look'; // (1.69) a hook over a fishing pool
       // (1.56) a way somewhere: a portal's circle, a waystone, the Waygate, a crossing
       if (now - (this.wayAt || 0) > 90) {
         this.wayAt = now;

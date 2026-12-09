@@ -2,7 +2,7 @@
 // kits already have: Ko Ko, 9 December 2026, "you can begin on the reworked skill too". Each is a thing to do with a
 // skill, not a number on it (P3), and each costs something to use well (P4).
 //
-//   Blood Debt (Berserker): the health Battle Trance takes, by its own burn and by every blow that lands in it, is
+//   Blood Debt (Berserker): the health Blood Frenzy takes (Battle Trance, until 1.69), by its own cost and by every blow that lands on him in it, is
 //     banked. For ten seconds after the trance, Send Off pays it: the kick is that much harder.
 //   Afterimage (Samurai): Sheathed Cut leaves a still image of him where the cut began. His next skill that strikes
 //     is cut a second time by the image, from where it stands, through everything between.
@@ -88,7 +88,9 @@ export const reworkMethods = {
   /** (hitEnemy) The hooks above, in one place. */
   reworkStruck(e, dmg, opts) {
     const p = this.player;
+    if (p.sigTrance && !opts.dot && !opts.sigEcho && !opts.chainEcho && !opts.sigPet && opts.source !== p.sigTrance.slot) this.sigFrenzyHit(e); // (1.69) Blood Frenzy: a blow landed
     if (p.afterimage) this.imageCut(e, dmg, opts);
+    if (!opts.source) return;
     if (p.spec === 'corsair' && opts.source === 'q' && !opts.sigEcho && !opts.chainEcho && !opts.dot && this.abilityUnlocked('q')) this.caskPlant(e, dmg);
   },
 };

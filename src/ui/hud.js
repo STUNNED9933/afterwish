@@ -1653,6 +1653,7 @@ export class Hud {
       this.drawQuestTracker(world);
     }
     this.updatePrompt(world);
+    this.updateCast(world); // (1.69)
     const night = !!(world.tide && world.tide.state === 'on');
     for (const l of this.portalLabels || []) {
       const s = renderer.project(l.gate.x, l.story ? 2.5 : l.gate === world.map.waygate || l.stone ? 2.8 : 4.4, l.gate.z);
@@ -1660,6 +1661,37 @@ export class Hud {
       l.el.style.visibility = s.visible && !(night && l.el.classList.contains('npc')) ? '' : 'hidden';
       l.el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -50%)`;
     }
+  }
+
+  /**
+   * (1.69) Ko Ko: "could add channel time and a channel bar [to] all skills (like league and WOW)". A bar over the
+   * skill bar for whatever the hero is committed to: a heavy skill's wind-up (it fills), a channel (it empties: Battle
+   * Trance, Brace, Long Draw, a Whirlwind), or the moment a skill holds you (its cast lock, when it is long enough
+   * to see). Quick skills that cancel into each other show nothing: they hold you for too short a time.
+   */
+  updateCast(world) {
+    const p = world.player;
+    let el = this.castEl;
+    let show = null;
+    if (p && !p.dead) {
+      const nameOf = (slot) => (world.kit && world.kit[slot] && world.kit[slot].name) || '';
+      const M = this.castMemo || (this.castMemo = {});
+      const fill = (key, left, slot, label, drain) => { if (M.key !== key || left > M.total) { M.key = key; M.total = left; } show = { name: nameOf(slot) || label, k: drain ? left / Math.max(0.01, M.total) : 1 - left / Math.max(0.01, M.total), left, drain }; };
+      if (p.sigHeavy && p.sigHeavy.phase === 'wind') fill('wind' + p.sigHeavy.slot, p.sigHeavy.t, p.sigHeavy.slot, 'Winding up', false);
+      else if (p.sigTrance) fill('trance', p.sigTrance.t, p.sigTrance.slot, 'Blood Frenzy', true);
+      else if (p.sigBrace) fill('brace', p.sigBrace.t, p.sigBrace.slot, 'Brace', true);
+      else if (p.sigDraw) { M.key = 'draw'; show = { name: nameOf(p.sigDraw.slot) || 'Long Draw', k: Math.min(1, p.sigDraw.t / 3), left: 0, drain: false, charge: true }; }
+      else if (p.spin && p.spin.left > 0) fill('spin', p.spin.left * (p.spin.tick || 0.5), p.spin.slot, 'Whirlwind', true);
+      else if (p.castLock > 0.3 || (M.key === 'lock' && p.castLock > 0.02)) fill('lock', p.castLock, null, 'Casting', false);
+      else M.key = null;
+    }
+    if (!show) { if (el && this.castOn) { el.classList.remove('on'); this.castOn = false; } return; }
+    if (!el) { el = this.castEl = document.createElement('div'); el.id = 'cast-bar'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span></span><i><u></u></i><small></small>'; document.body.appendChild(el); }
+    if (!this.castOn) { el.classList.add('on'); this.castOn = true; }
+    if (this.castName !== show.name) { this.castName = show.name; el.firstChild.textContent = show.name; }
+    el.classList.toggle('drain', !!show.drain);
+    el.querySelector('u').style.transform = `scaleX(${Math.max(0, Math.min(1, show.k)).toFixed(3)})`;
+    el.lastChild.textContent = show.charge ? '' : `${show.left.toFixed(1)}s`;
   }
 
   /** "G  Talk to Elder Wren" while someone or something is in reach. */
@@ -1670,7 +1702,7 @@ export class Hud {
     if (key === this.promptKey) return;
     this.promptKey = key;
     const el = $('prompt');
-    el.classList.toggle('hidden', !near);
+    el.classList.toggle('hidden', !near || !!fishing); // (1.69) while fishing the bite bar speaks for the pool
     el.classList.toggle('locked', !!(near && near.id === 'crack' && world.caelumAll && world.caelumAll() && gateLack(world, 'lacuna'))); // (1.47) a door this hero cannot take yet: the prompt is grey and says so
     if (near && el.classList.contains('locked')) { const L = gateLack(world, 'lacuna'); el.innerHTML = `<kbd>Right-click</kbd> A crack in the air · <b>not yet</b>: ${[L.level ? `level ${L.level}` : '', L.cp ? `Combat Power ${L.cp.toLocaleString()} (you have ${Math.round(L.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}`; }
     else if (near && near.kind === 'pool') { el.classList.toggle('bite', fishing === 'bite'); el.innerHTML = fishing === 'bite' ? '<kbd>Right-click</kbd> <b>Hook it!</b> The later, the better the fish' : fishing ? '<kbd>Right-click</kbd> Waiting for a bite · reel in' : `<kbd>Right-click</kbd> Fish here · ${escT(WATER_NAME[near.water] || 'a pool')}`; } // (1.66)

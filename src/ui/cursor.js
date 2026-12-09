@@ -13,7 +13,7 @@ export const CURSOR_DEFAULT = { style: 'arrow', size: 'medium', color: 'gold' };
 //   point: the pointer (the shape chosen in Settings; an arrow unless changed)   aim: the scope, while a skill is aimed
 //   foe: a sword, over an enemy   talk: a speech bubble, over someone to talk to
 //   look / look2: an eye, open and shut (it blinks), over a sign, a board, a glimmer: something to look at
-export const CURSOR_KINDS = ['point', 'aim', 'foe', 'talk', 'look', 'look2', 'way']; // (1.56) way: over a portal, a waystone or the Waygate
+export const CURSOR_KINDS = ['point', 'aim', 'foe', 'talk', 'look', 'look2', 'way', 'fish']; // (1.56) way: over a portal, a waystone or the Waygate
 const FALLBACK = { point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help', way: 'pointer' };
 
 /** The cursor's picture as SVG text, and where its point is (as a share of its size). `kind`: one of CURSOR_KINDS. */
@@ -48,6 +48,12 @@ export function cursorSvg({ style = 'arrow', size = 'medium', color = 'gold' } =
     body = twice('M5 17A11 11 0 0 1 21.5 6.5', 2.8) + twice('M27 15A11 11 0 0 1 10.5 25.5', 2.8) + twice('M17.5 3.5L22 6.5L18.5 10.5', 2.4) + twice('M14.5 28.5L10 25.5L13.5 21.5', 2.4)
       + `<path d="M16 9.5L18 14L22.5 16L18 18L16 22.5L14 18L9.5 16L14 14Z" fill="${c}" stroke="${k}" stroke-width="1.6" stroke-linejoin="round"/>`;
     hot = [0.5, 0.5];
+  } else if (shape === 'fish') {
+    // (1.69) Ko Ko: "Custom cursor for fishing hover". A line coming down to a barbed hook, and the float above it;
+    // the click lands on the hook's point.
+    body = twice('M20 2v13', 2) + twice('M20 15c0 8-3 12-7.5 12S6 23.5 7.5 19', 3) + twice('M7.5 19l-3 3.5M7.5 19l4.2 1.6', 2.4)
+      + `<circle cx="20" cy="6.5" r="3.6" fill="#ff5a4a" stroke="${k}" stroke-width="1.6"/><path d="M16.4 6.5h7.2" stroke="#fff" stroke-width="1.6"/>`;
+    hot = [7.5 / 32, 19 / 32];
   } else if (shape === 'look' || shape === 'look2') {
     // an eye: open, or shut for the blink
     body = shape === 'look'

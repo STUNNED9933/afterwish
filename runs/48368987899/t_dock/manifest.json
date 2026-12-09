@@ -1,0 +1,37 @@
+{
+  "id": "t_dock",
+  "prompt": "a long narrow wooden fishing pier: a straight walkway of rough planks three times as long as it is wide, on pairs of wooden posts, with a mooring post and a coil of rope at the far end. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T18:02:59.184Z",
+  "creditsBefore": 1025,
+  "steps": {
+    "model": {
+      "task": "17d18d5c-7678-4bc6-90d7-68bdd2466913",
+      "result": {
+        "task_id": "17d18d5c-7678-4bc6-90d7-68bdd2466913",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_dock/1-model/tripo-out/a-long-narrow-wooden-fishing-pie-17d18d5c",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_dock/1-model/tripo-out/a-long-narrow-wooden-fishing-pie-17d18d5c/model.glb",
+        "preview": "out/models/t_dock/1-model/tripo-out/a-long-narrow-wooden-fishing-pie-17d18d5c/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 975,
+  "creditsUsed": 50,
+  "finished": "2026-12-09T18:04:07.260Z",
+  "files": [
+    "1-model/tripo-out/a-long-narrow-wooden-fishing-pie-17d18d5c/generated_image.jpeg",
+    "1-model/tripo-out/a-long-narrow-wooden-fishing-pie-17d18d5c/model.glb",
+    "1-model/tripo-out/a-long-narrow-wooden-fishing-pie-17d18d5c/preview.png",
+    "1-model/tripo-out/a-long-narrow-wooden-fishing-pie-17d18d5c/rendered_image.webp",
+    "1-model/tripo-out/a-long-narrow-wooden-fishing-pie-17d18d5c/task.json",
+    "manifest.json"
+  ]
+}

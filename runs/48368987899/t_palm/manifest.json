@@ -1,0 +1,37 @@
+{
+  "id": "t_palm",
+  "prompt": "a desert palm tree with a curved ringed trunk and a crown of long drooping green fronds. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T18:06:51.962Z",
+  "creditsBefore": 885,
+  "steps": {
+    "model": {
+      "task": "00e1e4ab-2b47-4f80-a9bf-5f4ade15ef45",
+      "result": {
+        "task_id": "00e1e4ab-2b47-4f80-a9bf-5f4ade15ef45",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_palm/1-model/tripo-out/a-desert-palm-tree-with-a-curved-00e1e4ab",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_palm/1-model/tripo-out/a-desert-palm-tree-with-a-curved-00e1e4ab/model.glb",
+        "preview": "out/models/t_palm/1-model/tripo-out/a-desert-palm-tree-with-a-curved-00e1e4ab/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 835,
+  "creditsUsed": 50,
+  "finished": "2026-12-09T18:07:59.030Z",
+  "files": [
+    "1-model/tripo-out/a-desert-palm-tree-with-a-curved-00e1e4ab/generated_image.jpeg",
+    "1-model/tripo-out/a-desert-palm-tree-with-a-curved-00e1e4ab/model.glb",
+    "1-model/tripo-out/a-desert-palm-tree-with-a-curved-00e1e4ab/preview.png",
+    "1-model/tripo-out/a-desert-palm-tree-with-a-curved-00e1e4ab/rendered_image.webp",
+    "1-model/tripo-out/a-desert-palm-tree-with-a-curved-00e1e4ab/task.json",
+    "manifest.json"
+  ]
+}

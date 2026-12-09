@@ -1,0 +1,37 @@
+{
+  "id": "t_cactus",
+  "prompt": "a tall desert saguaro cactus with two upturned arms, ribbed green skin with small spines and a few pale flowers on top. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T18:05:44.215Z",
+  "creditsBefore": 925,
+  "steps": {
+    "model": {
+      "task": "e7cc65b7-af70-410b-8c68-85c184ab350d",
+      "result": {
+        "task_id": "e7cc65b7-af70-410b-8c68-85c184ab350d",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_cactus/1-model/tripo-out/a-tall-desert-saguaro-cactus-wit-e7cc65b7",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_cactus/1-model/tripo-out/a-tall-desert-saguaro-cactus-wit-e7cc65b7/model.glb",
+        "preview": "out/models/t_cactus/1-model/tripo-out/a-tall-desert-saguaro-cactus-wit-e7cc65b7/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 885,
+  "creditsUsed": 40,
+  "finished": "2026-12-09T18:06:51.961Z",
+  "files": [
+    "1-model/tripo-out/a-tall-desert-saguaro-cactus-wit-e7cc65b7/generated_image.jpeg",
+    "1-model/tripo-out/a-tall-desert-saguaro-cactus-wit-e7cc65b7/model.glb",
+    "1-model/tripo-out/a-tall-desert-saguaro-cactus-wit-e7cc65b7/preview.png",
+    "1-model/tripo-out/a-tall-desert-saguaro-cactus-wit-e7cc65b7/rendered_image.webp",
+    "1-model/tripo-out/a-tall-desert-saguaro-cactus-wit-e7cc65b7/task.json",
+    "manifest.json"
+  ]
+}

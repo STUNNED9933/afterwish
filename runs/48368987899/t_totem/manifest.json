@@ -1,0 +1,37 @@
+{
+  "id": "t_totem",
+  "prompt": "a carved wooden totem post with stacked animal faces, weathered dark wood, a red cloth sash tied round it and small bones hanging. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T18:09:06.271Z",
+  "creditsBefore": 795,
+  "steps": {
+    "model": {
+      "task": "0fd12ec1-0426-4526-b377-72b5a365a0e0",
+      "result": {
+        "task_id": "0fd12ec1-0426-4526-b377-72b5a365a0e0",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_totem/1-model/tripo-out/a-carved-wooden-totem-post-with-0fd12ec1",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_totem/1-model/tripo-out/a-carved-wooden-totem-post-with-0fd12ec1/model.glb",
+        "preview": "out/models/t_totem/1-model/tripo-out/a-carved-wooden-totem-post-with-0fd12ec1/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 745,
+  "creditsUsed": 50,
+  "finished": "2026-12-09T18:10:13.370Z",
+  "files": [
+    "1-model/tripo-out/a-carved-wooden-totem-post-with-0fd12ec1/generated_image.jpeg",
+    "1-model/tripo-out/a-carved-wooden-totem-post-with-0fd12ec1/model.glb",
+    "1-model/tripo-out/a-carved-wooden-totem-post-with-0fd12ec1/preview.png",
+    "1-model/tripo-out/a-carved-wooden-totem-post-with-0fd12ec1/rendered_image.webp",
+    "1-model/tripo-out/a-carved-wooden-totem-post-with-0fd12ec1/task.json",
+    "manifest.json"
+  ]
+}

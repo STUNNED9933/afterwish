@@ -1,0 +1,37 @@
+{
+  "id": "t_tombstone",
+  "prompt": "an old weathered tombstone, rounded grey stone slab leaning slightly, with worn carving and moss. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T18:10:13.371Z",
+  "creditsBefore": 745,
+  "steps": {
+    "model": {
+      "task": "6ef9afb8-2ad9-49bb-9be2-7d66f5feb971",
+      "result": {
+        "task_id": "6ef9afb8-2ad9-49bb-9be2-7d66f5feb971",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_tombstone/1-model/tripo-out/an-old-weathered-tombstone-round-6ef9afb8",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_tombstone/1-model/tripo-out/an-old-weathered-tombstone-round-6ef9afb8/model.glb",
+        "preview": "out/models/t_tombstone/1-model/tripo-out/an-old-weathered-tombstone-round-6ef9afb8/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 705,
+  "creditsUsed": 40,
+  "finished": "2026-12-09T18:11:20.851Z",
+  "files": [
+    "1-model/tripo-out/an-old-weathered-tombstone-round-6ef9afb8/generated_image.jpeg",
+    "1-model/tripo-out/an-old-weathered-tombstone-round-6ef9afb8/model.glb",
+    "1-model/tripo-out/an-old-weathered-tombstone-round-6ef9afb8/preview.png",
+    "1-model/tripo-out/an-old-weathered-tombstone-round-6ef9afb8/rendered_image.webp",
+    "1-model/tripo-out/an-old-weathered-tombstone-round-6ef9afb8/task.json",
+    "manifest.json"
+  ]
+}

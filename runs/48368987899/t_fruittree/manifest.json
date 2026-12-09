@@ -1,0 +1,37 @@
+{
+  "id": "t_fruittree",
+  "prompt": "an orchard apple tree: a short sturdy trunk and a broad round leafy crown full of red apples. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T18:04:07.262Z",
+  "creditsBefore": 975,
+  "steps": {
+    "model": {
+      "task": "27dd2940-c481-4e8c-885a-b8d2f2edb87c",
+      "result": {
+        "task_id": "27dd2940-c481-4e8c-885a-b8d2f2edb87c",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_fruittree/1-model/tripo-out/an-orchard-apple-tree-a-short-st-27dd2940",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_fruittree/1-model/tripo-out/an-orchard-apple-tree-a-short-st-27dd2940/model.glb",
+        "preview": "out/models/t_fruittree/1-model/tripo-out/an-orchard-apple-tree-a-short-st-27dd2940/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 925,
+  "creditsUsed": 50,
+  "finished": "2026-12-09T18:05:44.215Z",
+  "files": [
+    "1-model/tripo-out/an-orchard-apple-tree-a-short-st-27dd2940/generated_image.jpeg",
+    "1-model/tripo-out/an-orchard-apple-tree-a-short-st-27dd2940/model.glb",
+    "1-model/tripo-out/an-orchard-apple-tree-a-short-st-27dd2940/preview.png",
+    "1-model/tripo-out/an-orchard-apple-tree-a-short-st-27dd2940/rendered_image.webp",
+    "1-model/tripo-out/an-orchard-apple-tree-a-short-st-27dd2940/task.json",
+    "manifest.json"
+  ]
+}

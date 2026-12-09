@@ -1,0 +1,37 @@
+{
+  "id": "i_ring",
+  "prompt": "a fantasy finger ring: a thick gold band with engraved runes and one large faceted pale gemstone in a claw setting. stylised fantasy game item, one single object on its own floating in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, plain steel, brass and brown leather, no character, no mannequin, no base, no ground",
+  "started": "2026-12-09T18:12:58.094Z",
+  "creditsBefore": 655,
+  "steps": {
+    "model": {
+      "task": "bb428807-4aff-4d14-99f0-cfefecd41850",
+      "result": {
+        "task_id": "bb428807-4aff-4d14-99f0-cfefecd41850",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/i_ring/1-model/tripo-out/a-fantasy-finger-ring-a-thick-go-bb428807",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/i_ring/1-model/tripo-out/a-fantasy-finger-ring-a-thick-go-bb428807/model.glb",
+        "preview": "out/models/i_ring/1-model/tripo-out/a-fantasy-finger-ring-a-thick-go-bb428807/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 595,
+  "creditsUsed": 60,
+  "finished": "2026-12-09T18:14:35.213Z",
+  "files": [
+    "1-model/tripo-out/a-fantasy-finger-ring-a-thick-go-bb428807/generated_image.jpeg",
+    "1-model/tripo-out/a-fantasy-finger-ring-a-thick-go-bb428807/model.glb",
+    "1-model/tripo-out/a-fantasy-finger-ring-a-thick-go-bb428807/preview.png",
+    "1-model/tripo-out/a-fantasy-finger-ring-a-thick-go-bb428807/rendered_image.webp",
+    "1-model/tripo-out/a-fantasy-finger-ring-a-thick-go-bb428807/task.json",
+    "manifest.json"
+  ]
+}

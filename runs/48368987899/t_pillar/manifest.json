@@ -1,0 +1,37 @@
+{
+  "id": "t_pillar",
+  "prompt": "a broken ancient stone pillar, fluted grey column with a cracked top and moss at the base. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T18:07:59.031Z",
+  "creditsBefore": 835,
+  "steps": {
+    "model": {
+      "task": "390d4beb-018d-4195-88e7-44e339ab7d7f",
+      "result": {
+        "task_id": "390d4beb-018d-4195-88e7-44e339ab7d7f",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_pillar/1-model/tripo-out/a-broken-ancient-stone-pillar-fl-390d4beb",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_pillar/1-model/tripo-out/a-broken-ancient-stone-pillar-fl-390d4beb/model.glb",
+        "preview": "out/models/t_pillar/1-model/tripo-out/a-broken-ancient-stone-pillar-fl-390d4beb/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 795,
+  "creditsUsed": 40,
+  "finished": "2026-12-09T18:09:06.271Z",
+  "files": [
+    "1-model/tripo-out/a-broken-ancient-stone-pillar-fl-390d4beb/generated_image.jpeg",
+    "1-model/tripo-out/a-broken-ancient-stone-pillar-fl-390d4beb/model.glb",
+    "1-model/tripo-out/a-broken-ancient-stone-pillar-fl-390d4beb/preview.png",
+    "1-model/tripo-out/a-broken-ancient-stone-pillar-fl-390d4beb/rendered_image.webp",
+    "1-model/tripo-out/a-broken-ancient-stone-pillar-fl-390d4beb/task.json",
+    "manifest.json"
+  ]
+}

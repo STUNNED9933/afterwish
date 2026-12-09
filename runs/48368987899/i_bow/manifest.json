@@ -1,0 +1,37 @@
+{
+  "id": "i_bow",
+  "prompt": "a fantasy wooden longbow: a recurved bow of pale carved wood with leather grip wrapping and brass tips, strung. stylised fantasy game item, one single object on its own floating in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, plain steel, brass and brown leather, no character, no mannequin, no base, no ground",
+  "started": "2026-12-09T18:14:35.214Z",
+  "creditsBefore": 595,
+  "steps": {
+    "model": {
+      "task": "cbb949fa-c4a6-49ad-b5cf-e71d6ed0885c",
+      "result": {
+        "task_id": "cbb949fa-c4a6-49ad-b5cf-e71d6ed0885c",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/i_bow/1-model/tripo-out/a-fantasy-wooden-longbow-a-recur-cbb949fa",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/i_bow/1-model/tripo-out/a-fantasy-wooden-longbow-a-recur-cbb949fa/model.glb",
+        "preview": "out/models/i_bow/1-model/tripo-out/a-fantasy-wooden-longbow-a-recur-cbb949fa/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 555,
+  "creditsUsed": 40,
+  "finished": "2026-12-09T18:15:19.132Z",
+  "files": [
+    "1-model/tripo-out/a-fantasy-wooden-longbow-a-recur-cbb949fa/generated_image.jpeg",
+    "1-model/tripo-out/a-fantasy-wooden-longbow-a-recur-cbb949fa/model.glb",
+    "1-model/tripo-out/a-fantasy-wooden-longbow-a-recur-cbb949fa/preview.png",
+    "1-model/tripo-out/a-fantasy-wooden-longbow-a-recur-cbb949fa/rendered_image.webp",
+    "1-model/tripo-out/a-fantasy-wooden-longbow-a-recur-cbb949fa/task.json",
+    "manifest.json"
+  ]
+}

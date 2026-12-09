@@ -1,0 +1,37 @@
+{
+  "id": "t_mine",
+  "prompt": "the entrance of a mine cut into a rugged rocky outcrop: a dark tunnel mouth braced with heavy timber beams, a short wooden rail track leading out, and a small mine cart loaded with glowing pale blue crystals beside it. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:24:09.619Z",
+  "creditsBefore": 315,
+  "steps": {
+    "model": {
+      "task": "5de3c690-adc5-4a51-a1df-32ec300ff170",
+      "result": {
+        "task_id": "5de3c690-adc5-4a51-a1df-32ec300ff170",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_mine/1-model/tripo-out/the-entrance-of-a-mine-cut-into-5de3c690",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_mine/1-model/tripo-out/the-entrance-of-a-mine-cut-into-5de3c690/model.glb",
+        "preview": "out/models/t_mine/1-model/tripo-out/the-entrance-of-a-mine-cut-into-5de3c690/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 285,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:25:50.070Z",
+  "files": [
+    "1-model/tripo-out/the-entrance-of-a-mine-cut-into-5de3c690/generated_image.jpeg",
+    "1-model/tripo-out/the-entrance-of-a-mine-cut-into-5de3c690/model.glb",
+    "1-model/tripo-out/the-entrance-of-a-mine-cut-into-5de3c690/preview.png",
+    "1-model/tripo-out/the-entrance-of-a-mine-cut-into-5de3c690/rendered_image.webp",
+    "1-model/tripo-out/the-entrance-of-a-mine-cut-into-5de3c690/task.json",
+    "manifest.json"
+  ]
+}

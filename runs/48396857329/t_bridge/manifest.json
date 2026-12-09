@@ -1,0 +1,37 @@
+{
+  "id": "t_bridge",
+  "prompt": "a long wooden footbridge with a gentle arch, plank deck and wooden railings on both sides, sturdy posts at each end, made to span a pond. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:31:55.042Z",
+  "creditsBefore": 195,
+  "steps": {
+    "model": {
+      "task": "52b7c293-17c0-4ae9-af11-3e1fc94b3ea4",
+      "result": {
+        "task_id": "52b7c293-17c0-4ae9-af11-3e1fc94b3ea4",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_bridge/1-model/tripo-out/a-long-wooden-footbridge-with-a-52b7c293",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_bridge/1-model/tripo-out/a-long-wooden-footbridge-with-a-52b7c293/model.glb",
+        "preview": "out/models/t_bridge/1-model/tripo-out/a-long-wooden-footbridge-with-a-52b7c293/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 165,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:32:42.141Z",
+  "files": [
+    "1-model/tripo-out/a-long-wooden-footbridge-with-a-52b7c293/generated_image.jpeg",
+    "1-model/tripo-out/a-long-wooden-footbridge-with-a-52b7c293/model.glb",
+    "1-model/tripo-out/a-long-wooden-footbridge-with-a-52b7c293/preview.png",
+    "1-model/tripo-out/a-long-wooden-footbridge-with-a-52b7c293/rendered_image.webp",
+    "1-model/tripo-out/a-long-wooden-footbridge-with-a-52b7c293/task.json",
+    "manifest.json"
+  ]
+}

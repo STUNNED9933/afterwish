@@ -1,0 +1,37 @@
+{
+  "id": "t_banner",
+  "prompt": "a tall wooden banner pole with a long plain white cloth banner hanging from a cross bar, the cloth slightly wavy, a small finial on top. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:37:16.400Z",
+  "creditsBefore": 75,
+  "steps": {
+    "model": {
+      "task": "ecb93e05-f40d-42c8-90bb-f874f5d2aa49",
+      "result": {
+        "task_id": "ecb93e05-f40d-42c8-90bb-f874f5d2aa49",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_banner/1-model/tripo-out/a-tall-wooden-banner-pole-with-a-ecb93e05",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_banner/1-model/tripo-out/a-tall-wooden-banner-pole-with-a-ecb93e05/model.glb",
+        "preview": "out/models/t_banner/1-model/tripo-out/a-tall-wooden-banner-pole-with-a-ecb93e05/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 45,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:38:03.208Z",
+  "files": [
+    "1-model/tripo-out/a-tall-wooden-banner-pole-with-a-ecb93e05/generated_image.jpeg",
+    "1-model/tripo-out/a-tall-wooden-banner-pole-with-a-ecb93e05/model.glb",
+    "1-model/tripo-out/a-tall-wooden-banner-pole-with-a-ecb93e05/preview.png",
+    "1-model/tripo-out/a-tall-wooden-banner-pole-with-a-ecb93e05/rendered_image.webp",
+    "1-model/tripo-out/a-tall-wooden-banner-pole-with-a-ecb93e05/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "t_waystone",
+  "prompt": "a tall carved standing waystone: a weathered grey stone obelisk with engraved runes glowing soft blue, a pale blue crystal set into its top, mossy at the foot. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:29:42.873Z",
+  "creditsBefore": 225,
+  "steps": {
+    "model": {
+      "task": "fa2829b2-46e6-42de-a437-aea0d43d6251",
+      "result": {
+        "task_id": "fa2829b2-46e6-42de-a437-aea0d43d6251",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_waystone/1-model/tripo-out/a-tall-carved-standing-waystone-fa2829b2",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_waystone/1-model/tripo-out/a-tall-carved-standing-waystone-fa2829b2/model.glb",
+        "preview": "out/models/t_waystone/1-model/tripo-out/a-tall-carved-standing-waystone-fa2829b2/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 195,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:31:55.042Z",
+  "files": [
+    "1-model/tripo-out/a-tall-carved-standing-waystone-fa2829b2/generated_image.jpeg",
+    "1-model/tripo-out/a-tall-carved-standing-waystone-fa2829b2/model.glb",
+    "1-model/tripo-out/a-tall-carved-standing-waystone-fa2829b2/preview.png",
+    "1-model/tripo-out/a-tall-carved-standing-waystone-fa2829b2/rendered_image.webp",
+    "1-model/tripo-out/a-tall-carved-standing-waystone-fa2829b2/task.json",
+    "manifest.json"
+  ]
+}

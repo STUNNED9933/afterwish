@@ -1,0 +1,37 @@
+{
+  "id": "t_tpcircle",
+  "prompt": "a round magic teleportation circle set into the ground: a wide flat disc of pale carved stone, very low, engraved with concentric rings of glowing blue arcane runes and a star pattern, with six small crystal shards standing upright evenly around its rim. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:22:28.977Z",
+  "creditsBefore": 345,
+  "steps": {
+    "model": {
+      "task": "0ef54558-bd90-4253-bacc-e7b883590a0e",
+      "result": {
+        "task_id": "0ef54558-bd90-4253-bacc-e7b883590a0e",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_tpcircle/1-model/tripo-out/a-round-magic-teleportation-circ-0ef54558",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_tpcircle/1-model/tripo-out/a-round-magic-teleportation-circ-0ef54558/model.glb",
+        "preview": "out/models/t_tpcircle/1-model/tripo-out/a-round-magic-teleportation-circ-0ef54558/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 315,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:24:09.618Z",
+  "files": [
+    "1-model/tripo-out/a-round-magic-teleportation-circ-0ef54558/generated_image.jpeg",
+    "1-model/tripo-out/a-round-magic-teleportation-circ-0ef54558/model.glb",
+    "1-model/tripo-out/a-round-magic-teleportation-circ-0ef54558/preview.png",
+    "1-model/tripo-out/a-round-magic-teleportation-circ-0ef54558/rendered_image.webp",
+    "1-model/tripo-out/a-round-magic-teleportation-circ-0ef54558/task.json",
+    "manifest.json"
+  ]
+}

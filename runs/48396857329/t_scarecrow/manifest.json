@@ -1,0 +1,37 @@
+{
+  "id": "t_scarecrow",
+  "prompt": "a friendly farm scarecrow: a wooden cross post in a patched tunic and a wide straw hat, arms out, straw poking from the sleeves. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:27:31.759Z",
+  "creditsBefore": 255,
+  "steps": {
+    "model": {
+      "task": "57ba2be1-764d-475d-a313-163cea9f6a1e",
+      "result": {
+        "task_id": "57ba2be1-764d-475d-a313-163cea9f6a1e",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_scarecrow/1-model/tripo-out/a-friendly-farm-scarecrow-a-wood-57ba2be1",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_scarecrow/1-model/tripo-out/a-friendly-farm-scarecrow-a-wood-57ba2be1/model.glb",
+        "preview": "out/models/t_scarecrow/1-model/tripo-out/a-friendly-farm-scarecrow-a-wood-57ba2be1/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 225,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:29:42.872Z",
+  "files": [
+    "1-model/tripo-out/a-friendly-farm-scarecrow-a-wood-57ba2be1/generated_image.jpeg",
+    "1-model/tripo-out/a-friendly-farm-scarecrow-a-wood-57ba2be1/model.glb",
+    "1-model/tripo-out/a-friendly-farm-scarecrow-a-wood-57ba2be1/preview.png",
+    "1-model/tripo-out/a-friendly-farm-scarecrow-a-wood-57ba2be1/rendered_image.webp",
+    "1-model/tripo-out/a-friendly-farm-scarecrow-a-wood-57ba2be1/task.json",
+    "manifest.json"
+  ]
+}

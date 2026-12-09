@@ -1,0 +1,32 @@
+{
+  "task_id": "5de3c690-adc5-4a51-a1df-32ec300ff170",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "the entrance of a mine cut into a rugged rocky outcrop: a dark tunnel mouth braced with heavy timber beams, a short wooden rail track leading out, and a small mine cart loaded with glowing pale blue crystals beside it. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 2500,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-09T20:24:11.464670Z",
+  "completed_at": "2026-12-09T20:25:27.904172Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

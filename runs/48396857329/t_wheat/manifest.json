@@ -1,0 +1,37 @@
+{
+  "id": "t_wheat",
+  "prompt": "a dense clump of ripe golden wheat stalks growing together, about knee high, with heavy bearded ears of grain, a few stalks leaning. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:25:50.070Z",
+  "creditsBefore": 285,
+  "steps": {
+    "model": {
+      "task": "a4a55bd3-18a1-45ec-89ef-125630609c1f",
+      "result": {
+        "task_id": "a4a55bd3-18a1-45ec-89ef-125630609c1f",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_wheat/1-model/tripo-out/a-dense-clump-of-ripe-golden-whe-a4a55bd3",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_wheat/1-model/tripo-out/a-dense-clump-of-ripe-golden-whe-a4a55bd3/model.glb",
+        "preview": "out/models/t_wheat/1-model/tripo-out/a-dense-clump-of-ripe-golden-whe-a4a55bd3/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 255,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:27:31.758Z",
+  "files": [
+    "1-model/tripo-out/a-dense-clump-of-ripe-golden-whe-a4a55bd3/generated_image.jpeg",
+    "1-model/tripo-out/a-dense-clump-of-ripe-golden-whe-a4a55bd3/model.glb",
+    "1-model/tripo-out/a-dense-clump-of-ripe-golden-whe-a4a55bd3/preview.png",
+    "1-model/tripo-out/a-dense-clump-of-ripe-golden-whe-a4a55bd3/rendered_image.webp",
+    "1-model/tripo-out/a-dense-clump-of-ripe-golden-whe-a4a55bd3/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "t_chest",
+  "prompt": "a sturdy wooden treasure chest with iron bands, corner plates and a big lock, lid closed. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:32:42.142Z",
+  "creditsBefore": 165,
+  "steps": {
+    "model": {
+      "task": "317846aa-4c06-40e2-b5f0-c299389627eb",
+      "result": {
+        "task_id": "317846aa-4c06-40e2-b5f0-c299389627eb",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_chest/1-model/tripo-out/a-sturdy-wooden-treasure-chest-w-317846aa",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_chest/1-model/tripo-out/a-sturdy-wooden-treasure-chest-w-317846aa/model.glb",
+        "preview": "out/models/t_chest/1-model/tripo-out/a-sturdy-wooden-treasure-chest-w-317846aa/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 135,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:34:24.652Z",
+  "files": [
+    "1-model/tripo-out/a-sturdy-wooden-treasure-chest-w-317846aa/generated_image.jpeg",
+    "1-model/tripo-out/a-sturdy-wooden-treasure-chest-w-317846aa/model.glb",
+    "1-model/tripo-out/a-sturdy-wooden-treasure-chest-w-317846aa/preview.png",
+    "1-model/tripo-out/a-sturdy-wooden-treasure-chest-w-317846aa/rendered_image.webp",
+    "1-model/tripo-out/a-sturdy-wooden-treasure-chest-w-317846aa/task.json",
+    "manifest.json"
+  ]
+}

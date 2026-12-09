@@ -1,0 +1,37 @@
+{
+  "id": "t_beehive",
+  "prompt": "a woven straw beehive skep sitting on a small wooden stand. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:34:24.652Z",
+  "creditsBefore": 135,
+  "steps": {
+    "model": {
+      "task": "1f44e483-bc7f-421f-950e-9877e4181dbe",
+      "result": {
+        "task_id": "1f44e483-bc7f-421f-950e-9877e4181dbe",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_beehive/1-model/tripo-out/a-woven-straw-beehive-skep-sitti-1f44e483",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_beehive/1-model/tripo-out/a-woven-straw-beehive-skep-sitti-1f44e483/model.glb",
+        "preview": "out/models/t_beehive/1-model/tripo-out/a-woven-straw-beehive-skep-sitti-1f44e483/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 105,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:36:06.013Z",
+  "files": [
+    "1-model/tripo-out/a-woven-straw-beehive-skep-sitti-1f44e483/generated_image.jpeg",
+    "1-model/tripo-out/a-woven-straw-beehive-skep-sitti-1f44e483/model.glb",
+    "1-model/tripo-out/a-woven-straw-beehive-skep-sitti-1f44e483/preview.png",
+    "1-model/tripo-out/a-woven-straw-beehive-skep-sitti-1f44e483/rendered_image.webp",
+    "1-model/tripo-out/a-woven-straw-beehive-skep-sitti-1f44e483/task.json",
+    "manifest.json"
+  ]
+}

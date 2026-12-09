@@ -1,0 +1,37 @@
+{
+  "id": "t_lantern",
+  "prompt": "a stone lantern pillar: a carved stone post as tall as a person with a small roofed lantern housing at the top holding a warm flame. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T20:36:06.014Z",
+  "creditsBefore": 105,
+  "steps": {
+    "model": {
+      "task": "ce45eadd-e33d-402e-80c4-6c0718fe3c6f",
+      "result": {
+        "task_id": "ce45eadd-e33d-402e-80c4-6c0718fe3c6f",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_lantern/1-model/tripo-out/a-stone-lantern-pillar-a-carved-ce45eadd",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_lantern/1-model/tripo-out/a-stone-lantern-pillar-a-carved-ce45eadd/model.glb",
+        "preview": "out/models/t_lantern/1-model/tripo-out/a-stone-lantern-pillar-a-carved-ce45eadd/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 75,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T20:37:16.399Z",
+  "files": [
+    "1-model/tripo-out/a-stone-lantern-pillar-a-carved-ce45eadd/generated_image.jpeg",
+    "1-model/tripo-out/a-stone-lantern-pillar-a-carved-ce45eadd/model.glb",
+    "1-model/tripo-out/a-stone-lantern-pillar-a-carved-ce45eadd/preview.png",
+    "1-model/tripo-out/a-stone-lantern-pillar-a-carved-ce45eadd/rendered_image.webp",
+    "1-model/tripo-out/a-stone-lantern-pillar-a-carved-ce45eadd/task.json",
+    "manifest.json"
+  ]
+}

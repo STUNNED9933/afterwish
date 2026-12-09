@@ -160,6 +160,26 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Move orders find their way; the Rogue runs on his own spot (1.63)
+
+Two of Ko Ko's notes from 9 December 2026 (11:10).
+
+- **"auto pathing for right click movement also needs to improve, character keep getting suck between objects and
+  forced to dash out."** A move order walked straight at its spot and slid along whatever it met, which wedges in
+  any corner two things make. Now, when the straight way is not clear, the hero follows the same path the enemies and
+  companions already find, worked out again when the spot moves or every 0.6 s. With a clear way, or no way at all,
+  he walks straight as before. Measured on five layouts against 1.62: a cup of rocks with the spot behind it (gave
+  up 7.3 m short → arrives in 2.6 s), a long wall (gave up 6.3 m short → 2.2 s), one rock (1.7 s → 1.5 s), open
+  ground (the same), a spot inside a rock (given up on after 2.8 s, as it should be). `test/nav.test.mjs`.
+- **"rogue running animation is going out of the circle."** His run was the Warrior's clip, copied onto his bodies
+  in 1.41.1, and was never centred on him: measured, his hips sat **1.15 to 1.23 m** off his own ground spot while
+  he ran, on all three subclasses (the Warrior: 0.06 m). Centred now: 0.03 to 0.08 m.
+- **"the bossing form running does not look good with the scythe."** The Reaper and the Umbral still ran with the
+  old ninja's low crouch, the only run on those two bodies. The Warrior's upright run is copied onto both
+  (`tools/models/copy-clips.mjs`), as on the other Rogue bodies; hips 0.09 and 0.12 m off the spot.
+- I cannot see these runs in motion at speed here (my browser draws two frames a second): the numbers say where the
+  body is, not whether the run looks right to you.
+
 ### Every kit chains, every passive is a rule, and the wyrms have wings (1.62)
 
 Ko Ko, 9 December 2026: "please keep going until all the changes are completed, including new skills", "every

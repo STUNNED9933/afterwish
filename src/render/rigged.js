@@ -210,7 +210,7 @@ export const RIGGED = {
       kunai: { clip: 'rog_throw', keys: [[0, 0], [0.55, 0.55]], fade: 0.12 }, // (0.42) Starglass Kunai
     },
     spin: { clip: 'rog_spin', at: 0.05 },
-    recentre: ['idle', 'hit'],
+    recentre: ['idle', 'run', 'hit'], // (1.63) his run too: it was the Warrior's clip copied over (1.41.1) and was never centred on him, so he ran a step off his own ground ring (Ko Ko: "rogue running animation is going out of the circle")
     recentreMin: 0.04,
     rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis'],
   },
@@ -234,10 +234,10 @@ export const RIGGED = {
   get hero_form_bulwark() { return { ...RIGGED.hero_warrior, url: 'models/form_bulwark_p.glb', weaponLook: 'immortal', gender: 'f' }; },
   get hero_form_sharpshooter() { return { ...RIGGED.hero_archer, url: 'models/form_sharpshooter_p.glb', gender: 'f' }; },
   get hero_form_windrunner() { return { ...RIGGED.hero_archer, url: 'models/form_windrunner_p.glb', gender: 'm' }; },
-  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v3.glb', gender: 'm', run: 'rog_run', death: 'rog_death', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }], moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('reap1', 'reap2') } }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
+  get hero_form_assassin() { return { ...RIGGED.hero_warrior, url: 'models/form_assassin_v3.glb', gender: 'm', /* (1.63) he runs upright, as a man with a scythe runs: the Warrior's run, copied onto this body. rog_run is a low ninja's crouch (Ko Ko: "the bossing form running does not look good with the scythe") */ death: 'rog_death', weaponLook: 'scythe', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }], moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('reap1', 'reap2') } }; }, // (1.21.3) a wraith shrouded in shadow (the armoured one is in the archive)
   // (1.23) the Umbral: a hooded shadow ninja with a katana, on the sword's clips (one blade, as the Reaper holds his
   // scythe); Shadow Cut is a quick straight lunge (form_shadowdancer_v3, the creature of ink, is in the archive)
-  get hero_form_shadowdancer() { return { ...RIGGED.hero_warrior, url: 'models/form_shadowdancer_p.glb', gender: 'f', run: 'rog_run', death: 'rog_death', weaponLook: 'katana', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }],
+  get hero_form_shadowdancer() { return { ...RIGGED.hero_warrior, url: 'models/form_shadowdancer_p.glb', gender: 'f', /* (1.63) the Warrior's run here too, as on her other bodies since 1.41.1 */ death: 'rog_death', weaponLook: 'katana', weaponScale: 1, offhand: null, stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }],
     moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('umbralcut', 'umbralcut2') } }; },
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer_p.glb', gender: 'f' }; },
   // (1.21.3) her clips are the mage's (her run is mag_run: with the warrior's 'run', missing, she slid along unmoving)

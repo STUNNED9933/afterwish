@@ -4950,11 +4950,33 @@ export class World {
         }
       }
     } else if (p.moveTarget) {
-      const dx = p.moveTarget.x - p.x;
-      const dz = p.moveTarget.z - p.z;
+      // (1.63) Ko Ko, 9 December 2026: "auto pathing for right click movement also needs to improve, character keep
+      // getting suck between objects and forced to dash out". A move order walked straight at its spot and slid along
+      // whatever it met, which wedges in any corner two things make. Now, when the straight way is not clear, the hero
+      // follows the same path the enemies and companions find (navPath), worked out again when the spot moves or
+      // every 0.6 s; with a clear way, or no way at all, it walks straight as before.
+      let tx = p.moveTarget.x, tz = p.moveTarget.z, via = false;
+      p.navT = (p.navT || 0) - dt;
+      if (this.obstacles.length && dHypot(tx - p.x, tz - p.z) > 1.2 && !this.navClear(p.x, p.z, tx, tz)) {
+        if (!p.navPath || p.navT <= 0 || !p.navGoal || dHypot(p.navGoal.x - tx, p.navGoal.z - tz) > 1.5) {
+          if (!p.navGoal || dHypot(p.navGoal.x - tx, p.navGoal.z - tz) > 1.5) p.bestPath = null; // another spot: its own measure
+          p.navPath = this.navPath(p.x, p.z, tx, tz, 2500) || [];
+          p.navGoal = { x: tx, z: tz };
+          p.navT = 0.6;
+        }
+        while (p.navPath.length > 1 && dHypot(p.navPath[0].x - p.x, p.navPath[0].z - p.z) < 0.6) p.navPath.shift();
+        if (p.navPath.length > 1 || (p.navPath.length === 1 && dHypot(p.navPath[0].x - tx, p.navPath[0].z - tz) > 0.8)) { tx = p.navPath[0].x; tz = p.navPath[0].z; via = true; }
+      } else p.navPath = null;
+      // how far is left along the path (what "getting nearer" means while going round something: collide())
+      if (via) { let L = dHypot(tx - p.x, tz - p.z); for (let i = 1; i < p.navPath.length; i++) L += dHypot(p.navPath[i].x - p.navPath[i - 1].x, p.navPath[i].z - p.navPath[i - 1].z); p.navLeft = L; } else p.navLeft = null;
+      const dx = tx - p.x;
+      const dz = tz - p.z;
       const d = dHypot(dx, dz);
       const stepLen = speed * dt;
-      if (d <= stepLen) {
+      if (d <= stepLen && via) {
+        p.x = tx; p.z = tz; // a corner of the path, not the spot itself: on to the next leg
+        if (p.navPath) p.navPath.shift();
+      } else if (d <= stepLen) {
         p.x = p.moveTarget.x;
         p.z = p.moveTarget.z;
         p.moveTarget = null;
@@ -15447,7 +15469,11 @@ inTown() {
       // Give up on a move order that is getting no closer (the spot is inside or behind something solid).
       if (p.moveTarget) {
         const left = dist(p.x, p.z, p.moveTarget.x, p.moveTarget.z);
-        if (p.bestLeft == null || left < p.bestLeft - 0.25) {
+        // (1.63) on a path round something, the spot itself may get further before it gets nearer: there, getting on
+        // is the path growing shorter. (A spot inside a rock has a path that never does: given up on as before.)
+        let going = false;
+        if (p.navLeft != null && (p.bestPath == null || p.navLeft < p.bestPath - 0.25)) { p.bestPath = p.navLeft; going = true; }
+        if (p.bestLeft == null || left < p.bestLeft - 0.25 || going) {
           p.bestLeft = left;
           p.stuckT = 0;
         } else {
@@ -15460,6 +15486,7 @@ inTown() {
         }
       } else {
         p.bestLeft = null;
+        p.bestPath = null;
         p.stuckT = 0;
       }
     }

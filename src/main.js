@@ -20,7 +20,7 @@ import { RANKS, rankOf, rankIndex, fmtEss, rankCss } from './sim/ranks.js'; // (
 import { countNewCosmetics } from './ui/cosmetics.js'; // (1.21)
 import { AUGMENTS } from './sim/augments.js';
 import { Renderer } from './render/renderer.js';
-import { loadStats, unpackGate } from './render/rigged.js';
+import { loadStats, unpackGate, preloadGate } from './render/rigged.js';
 import { Loading } from './ui/loading.js';
 import { memoryOf, echoOf } from './lacuna/memory.js';
 import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
@@ -143,13 +143,15 @@ function start(hot = {}) {
     loading.show(title);
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
     let sceneJob = null, warmedAll = false, drawnOnce = false, quietSig = '', quietAt = performance.now(), quiet = false, redrawAt = 0;
+    // (1.70.2) what the first fights need (drops' models, one of every effect), started with the screen: in 1.70.1 it waited
+    // for everything else, and a slow load that ran out the screen's time never reached it
+    if (renderer.fightWarm) renderer.fightWarm(world);
     return loading.until(() => {
       const r = loadStats.started ? loadStats.done / loadStats.started : 1;
       const warm = !renderer.warm || renderer.warm.stats.pending === 0;
       if (!sceneJob && renderer.warmScene) sceneJob = renderer.warmScene();
       if (r >= 1 && warm && sceneJob && !sceneJob.pending && !warmedAll) {
         warmedAll = true;
-        if (renderer.fightWarm) renderer.fightWarm(world); // (1.70.1) what the first fights need: drops' models, and one of every effect
         sceneJob = renderer.warmScene(); // everything is in the scene now: whatever is new compiles too
       }
       const shaders = !sceneJob || !sceneJob.pending;
@@ -165,6 +167,8 @@ function start(hot = {}) {
   let renderer;
   try {
     renderer = new Renderer(canvas);
+    // (1.70.2) a fight is on: an enemy alive within 16 m of the hero (ahead-of-need model loading waits for calm)
+    preloadGate.calm = () => { const p = world && world.player; if (!p || !world.enemies) return true; for (const e of world.enemies) if (e && !e.dead && e.hp > 0 && Math.abs(e.x - p.x) < 16 && Math.abs(e.z - p.z) < 16) return false; return true; };
     renderer.keepTier = () => (world && world.player && world.player.keep ? world.player.keep.tier : 1); // (0.81) people walking about the keep
     renderer.keepStage = () => (world && world.player && world.player.keep ? keepStage(world.player.keep) : 0); // (0.82.1) and more as it grows
   } catch (err) {

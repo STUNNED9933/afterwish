@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The first fights on a new map, measured this time (1.70.2)
+
+- Measured in a test browser by counting, during the first fight on a fresh map (casting every skill, ten drops
+  falling), what was compiled, unpacked and sent to the graphics card. Before: 6 shaders and 3 programs compiled, 17
+  pictures uploaded, and four to six hero models unpacked (20 to 80 ms each) in that fight. After: no shaders, no
+  programs, no models; 3 or 4 small uploads. Three causes, three fixes:
+  - **The warm-up compiled for the wrong target** on High. The scene is drawn into the post-processing target there,
+    and three.js makes a different program for that; every model warmed ahead of time was compiled for the canvas, and
+    the program it really needed was compiled in the frame it appeared. Warming now uses the target the scene is
+    really drawn into (P13).
+  - **Models loaded ahead of need** (every hero look, so a friend who joins appears at once) were still arriving in the
+    first fights. That loading now waits while an enemy is near; behind a loading screen it goes on as before.
+  - **Effects' pictures** are sent to the graphics card behind the loading screen, not when the first effect is drawn.
+- What I cannot measure here: real frame times on a real graphics card (my browser draws in software at about 2 frames
+  a second). A server update also restarts the world, which can feel like lag if it lands mid-fight.
+
 ### The first fights on a new map, all 38 fish painted, a stun breaks a cast (1.70.1)
 
 - **"when i enter a new map, the early fights are laggy"** (Ko Ko, 10 December 2026, 03:09). Two things a fight needs

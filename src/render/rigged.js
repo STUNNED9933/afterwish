@@ -493,13 +493,24 @@ export function hideWhileLoading(parts, promise, alive = () => true) {
 
 /** Start loading models before they are needed, a few at a time (ids are RIGGED keys). */
 const preloadQueue = [];
-let preloading = 0;
+let preloading = 0, preloadWait = null;
+/**
+ * (1.70.2) Ko Ko: "when i enter a new map, the early fights are laggy". Measured: the models loaded ahead of need (every
+ * hero look, for friends who join) were still arriving in the first fights, each unpacked (20 to 45 ms) and its
+ * pictures sent to the graphics card in the middle of a fight. Ahead-of-need loading now waits while a fight is on
+ * (`calm` is set by the game); behind a loading screen it goes on as before. Models needed NOW are never held.
+ */
+export const preloadGate = { calm: () => true };
 export function preload(ids) {
   if (!canLoad()) return;
   for (const id of ids) if (RIGGED[id] && !cache.has(id) && !preloadQueue.includes(id)) preloadQueue.push(id);
   pump();
 }
 function pump() {
+  if (preloadQueue.length && !unpackGate.rush && !preloadGate.calm()) {
+    if (!preloadWait) preloadWait = setTimeout(() => { preloadWait = null; pump(); }, 700);
+    return;
+  }
   while (preloading < 2 && preloadQueue.length) {
     const id = preloadQueue.shift();
     if (cache.has(id)) continue;

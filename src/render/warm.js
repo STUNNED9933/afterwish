@@ -10,14 +10,28 @@
  * swapped while its shaders were compiling (a map changing under it). The playtest caught that on a few maps. Same
  * work, same result; a material with no program now simply counts as done.
  */
-export function compileSafe(renderer, scene, camera, target = null) {
+/**
+ * (1.70.2) `drawInto`: the render target the game really draws the scene into (undefined: leave whatever is bound).
+ * three.js makes a DIFFERENT program for a material drawn into a render target than for one drawn straight to the
+ * canvas (the output colour space and the tone mapping are part of the program). On High the scene is drawn into the
+ * post-processing target, and every model warmed here was compiled for the canvas: a program nothing ever used,
+ * while the one that was needed compiled in the frame the model first appeared. Measured: a first drop on a new map
+ * left two programs for one material, 'srgb' (warmed, unused) and 'srgb-linear' (compiled in the fight).
+ */
+export function compileSafe(renderer, scene, camera, target = null, drawInto = undefined) {
   if (!renderer || typeof renderer.compile !== 'function') return Promise.resolve();
-  let materials;
+  let materials, prev = null, swapped = false;
   try {
+    if (drawInto !== undefined && typeof renderer.getRenderTarget === 'function') {
+      prev = renderer.getRenderTarget();
+      if (prev !== drawInto) { renderer.setRenderTarget(drawInto); swapped = true; }
+    }
     materials = renderer.compile(scene, camera, target);
   } catch {
-    return Promise.resolve();
+    materials = null;
   }
+  if (swapped) { try { renderer.setRenderTarget(prev); } catch { /* a lost context */ } }
+  if (!materials) return Promise.resolve();
   if (!materials || typeof materials.forEach !== 'function' || !renderer.properties) return Promise.resolve();
   return new Promise((resolve) => {
     const started = performance.now();
@@ -44,7 +58,7 @@ const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveM
  * A warmer for `renderer` (a THREE.WebGLRenderer): warm(object) resolves once the object can be drawn without a hitch.
  * getScene/getCamera: the scene it will be drawn in (its lights decide the shader) and a camera.
  */
-export function makeWarmer(renderer, getScene, getCamera) {
+export function makeWarmer(renderer, getScene, getCamera, getDrawInto = null) {
   let chain = Promise.resolve();
   const stats = { warmed: 0, ms: 0, pending: 0 };
   const warm = (obj) => {
@@ -62,7 +76,7 @@ export function makeWarmer(renderer, getScene, getCamera) {
           await nextFrame();
         }
         const scene = getScene && getScene(), camera = getCamera && getCamera();
-        if (scene && camera) await compileSafe(renderer, obj, camera, scene); // (1.10.3) guarded
+        if (scene && camera) await compileSafe(renderer, obj, camera, scene, getDrawInto ? getDrawInto() : undefined); // (1.10.3) guarded; (1.70.2) for the target the scene is drawn into
       } catch {
         /* a model that will not warm is still drawn (it costs its first frame, as before) */
       }

@@ -375,7 +375,7 @@ export class Renderer {
     this.scene.fog = new THREE.Fog(0x0a0d16, 42, 90);
 
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 220);
-    setWarmer((this.warm = makeWarmer(this.renderer, () => this.scene, () => this.camera))); // (1.5) models warmed before their first frame
+    setWarmer((this.warm = makeWarmer(this.renderer, () => this.scene, () => this.camera, () => this.drawInto()))); // (1.5) models warmed before their first frame
     this.camOffset = new THREE.Vector3(0, 23, 15.5);
     this.southLead = 2.5; // (1.52) metres the view sits south of the hero (Settings: View south)
     this.camTarget = new THREE.Vector3();
@@ -1491,6 +1491,11 @@ export class Renderer {
    * buffers and every picture go to the graphics card now, behind the loading screen, instead of in the frame an
    * enemy or a tree first comes into view (which was a hitch each time).
    */
+  /** (1.70.2) What the scene is really drawn into: a render target with post-processing on (High), the canvas without. Programs differ between the two. */
+  drawInto() {
+    return this.post ? this.warmRT || (this.warmRT = new THREE.WebGLRenderTarget(64, 64)) : null;
+  }
+
   warmDraw() {
     const changed = [];
     try {
@@ -1530,7 +1535,7 @@ export class Renderer {
       for (const fire of [() => V.arc(far), () => V.slash({ x0: 0, z0: 0, x1: 1, z1: 0, y: -500, dur: 0.05 }), () => V.ring(far), () => V.ring({ ...far, flat: false }), () => V.decal({ x: 0, z: 0, size: 0.01, dur: 0.05 }), () => V.dome({ x: 0, z: 0, radius: 0.01, dur: 0.05 }), () => { const rb = V.ribbon({ n: 2 }); if (rb && rb.mesh) rb.mesh.position.y = -500; if (rb && rb.dispose) setTimeout(() => rb.dispose(), 400); }]) { try { fire(); } catch (err) { (this.warmErrs || (this.warmErrs = [])).push(String(err)); /* an effect that will not start here compiles when it is first used, as before */ } }
     }
     if (this.keepers.parent !== this.scene) this.scene.add(this.keepers);
-    try { if (this.renderer && this.renderer.compile && this.camera) this.renderer.compile(this.scene, this.camera); } catch { /* a lost context: the frame will compile as it always did */ }
+    try { if (this.renderer && this.renderer.compile && this.camera) { const prev = this.renderer.getRenderTarget(), into = this.drawInto(); if (into !== prev) this.renderer.setRenderTarget(into); try { this.renderer.compile(this.scene, this.camera); } finally { if (into !== prev) this.renderer.setRenderTarget(prev); } } } catch { /* a lost context: the frame will compile as it always did */ }
     this.pinPrograms();
   }
 
@@ -1724,14 +1729,16 @@ export class Renderer {
       const hold = (obj, mats) => { for (const m of mats) if (m.emissive) { m.emissive.set(0xffffff); m.emissiveIntensity = 0.22; if (m.map && !m.emissiveMap) m.emissiveMap = m.map; } if (this.warm) this.warm(obj); return obj; };
       for (const n of ['item_helm', 'item_chest', 'item_boots', 'item_ring', ...(cls === 'archer' ? ['item_bow'] : [])]) {
         if (done.has(key(n))) continue;
-        done.set(key(n), true);
-        loadProp(n).then((P) => { if (P) { const m = new THREE.Mesh(P.geometry, P.material.clone()); done.set(key(n), hold(m, [m.material])); } }).catch(() => {});
+        const k = key(n); // the look now: the map may have changed by the time it loads
+        done.set(k, true);
+        loadProp(n).then((P) => { if (P) { const m = new THREE.Mesh(P.geometry, P.material.clone()); done.set(k, hold(m, [m.material])); } }).catch(() => {});
       }
       if (cls && cls !== 'archer') for (const look of [null, 'fine', 'ancient', 'immortal']) {
         const n = `w|${cls}|${look}`;
         if (done.has(key(n))) continue;
-        done.set(key(n), true);
-        loadWeapon(cls, 1, look).then((g) => { if (g) done.set(key(n), hold(g, g.userData.mats || [])); }).catch(() => {});
+        const k = key(n);
+        done.set(k, true);
+        loadWeapon(cls, 1, look).then((g) => { if (g) done.set(k, hold(g, g.userData.mats || [])); }).catch(() => {});
       }
       if (!this.fxWarmed && this.vfx && this.quality !== 'lowest') {
         this.fxWarmed = true;
@@ -1744,6 +1751,13 @@ export class Renderer {
           () => V.arc({ x, z, range: 2, angle: 1, color: c, color2: c, dur: 1.5 }), () => V.fireLine({ pts: [[x, z], [x + 2, z]], life: 1.5, width: 0.6 }), () => V.dragon({ x, z, tx: x + 4, tz: z, color: c, color2: c, speed: 4, scale: 0.3, len: 6 }),
         ];
         for (const fn of each) { try { fn(); } catch { /* one that will not warm is drawn as before */ } }
+        // (1.70.2) and their pictures sent to the graphics card now: set off outside the map they are never drawn, so a
+        // measured first fight still uploaded two (a 512 effect texture and a 256 sprite) when the first real one appeared
+        try {
+          const K = ['map', 'alphaMap', 'emissiveMap', 'normalMap'], seen = new Set();
+          const send = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); this.renderer.initTexture(t); } };
+          this.scene.traverse((o) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { for (const k of K) send(m[k]); if (m.uniforms) for (const u of Object.values(m.uniforms)) send(u && u.value); } });
+        } catch { /* sent at first draw, as before */ }
       }
     } catch { /* warming is never worth a failure */ }
   }
@@ -1759,7 +1773,7 @@ export class Renderer {
     const done = () => { job.pending = false; };
     try {
       this.scene.updateMatrixWorld(true);
-      compileSafe(this.renderer, this.scene, this.camera).then(done, done); // (1.10.3) guarded
+      compileSafe(this.renderer, this.scene, this.camera, null, this.drawInto()).then(done, done); // (1.10.3) guarded; (1.70.2) for the target the scene is drawn into
     } catch {
       done();
     }

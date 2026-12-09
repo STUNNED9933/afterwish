@@ -16,7 +16,7 @@ const TEX = { bark_normal: 1, bark_dead: 1, bark_twisted: 1, rocks: 0, plants: 0
 /** Which picture each of the pack's materials uses. */
 export const KIT_TEX = { Bark_NormalTree: 'bark_normal', Bark_DeadTree: 'bark_dead', Bark_TwistedTree: 'bark_twisted', Rocks: 'rocks', Leaves: 'plants', Leaves_NormalTree: 'leaf_normal', Leaves_Pine: 'leaf_pine', Leaves_TwistedTree: 'leaf_twisted', Flowers: 'flowers', Mushrooms: 'mushrooms', Grass: 'grass' };
 /** (1.69) Models made for this world: models/t_<id>.glb. The ones whose material glows a little by itself. */
-export const MADE = ['crystal', 'mushroom', 'ruinwall', 'standingstone', 'basalt', 'obsidian', 'stump', 'log', 'icespire'];
+export const MADE = ['crystal', 'mushroom', 'ruinwall', 'standingstone', 'basalt', 'obsidian', 'stump', 'log', 'icespire', 'cactus', 'palm', 'pillar', 'totem', 'tombstone', 'cairn'];
 export const MADE_GLOW = { Made_crystal: 0.45, Made_icespire: 0.25, Made_obsidian: 0.12, Made_mushroom: 0.18 };
 /** The cut-outs (leaves, fronds, petals): drawn from both sides, lit as one soft mass. */
 export const KIT_LEAFY = new Set(['Leaves', 'Leaves_NormalTree', 'Leaves_Pine', 'Leaves_TwistedTree', 'Flowers', 'Grass']);
@@ -176,6 +176,12 @@ export function kitSpecies(name, o = {}) {
     case 'fern': { const l = o.color ?? ['#2a5a26', '#6aa040']; return plant((o.seed ?? 2) % 2 ? 'Plant_1' : 'Fern_1', { lo: l[0], hi: l[1], size: 0.6 }); }
     case 'flowers': { const cs = o.colors ?? null; return plant((o.seed ?? 3) % 2 ? 'Flower_3_Group' : 'Flower_4_Group', { lo: '#2e5a26', hi: '#6aa040', flower: cs ? cs[(o.seed ?? 3) % cs.length] : null, tall: 0.55 }); }
     // (1.69) the shapes made for this world. `tall` metres high; the land's own colour laid over the model's painting.
+    case 'saguaro': return madeOne('cactus', 3.6, o.skin ?? '#4e7a3e', 0.2); // (1.70)
+    case 'palm': return madeOne('palm', 5.2, null, 0);
+    case 'pillar': return madeOne('pillar', 3.4, o.stone ?? '#7a7884', 0.3);
+    case 'totem': return madeOne('totem', 3.1, null, 0);
+    case 'tombstone': return madeOne('tombstone', 1.15, o.stone ?? '#6a6a74', 0.3);
+    case 'cairn': return madeOne('cairn', 1.7, o.stone ?? '#8a8478', 0.3);
     case 'crystal': return madeOne('crystal', 3.8 * (o.tall ?? 1), o.color ?? '#8fe8ff', 0.55);
     case 'smallCrystals': return madeOne('crystal', 0.75, o.color ?? '#9fe0ff', 0.55);
     case 'iceSpikes': return madeOne('icespire', 2.6, o.ice ?? '#9fd8f0', 0.35);

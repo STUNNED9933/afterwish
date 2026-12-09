@@ -5910,7 +5910,18 @@ export class Renderer {
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.scale.setScalar(1.5); halo.material.opacity = 0.32; hold.add(halo);
     };
-    if (item.slot === 'weapon') {
+    const prop = (name, size, y) => loadProp(name).then((P) => {
+      if (!P) return false;
+      const m = new THREE.Mesh(P.geometry, P.material.clone());
+      const sc = size / Math.max(P.size.x, P.size.y, P.size.z, 0.01);
+      m.scale.setScalar(sc); m.castShadow = true;
+      P.geometry.computeBoundingBox(); const b = P.geometry.boundingBox;
+      m.position.set(-((b.min.x + b.max.x) / 2) * sc, -((b.min.y + b.max.y) / 2) * sc, -((b.min.z + b.max.z) / 2) * sc);
+      done(m, y, [m.material]);
+      return true;
+    }).catch((e) => { console.warn('lootModel', e && e.message); return false; });
+    if (item.slot === 'weapon' && item.cls === 'archer') prop('item_bow', 1.5, 0.95); // (1.70) a bow of our own making
+    else if (item.slot === 'weapon') {
       const look = item.rarity >= 6 ? 'immortal' : item.rarity >= 4 ? 'ancient' : item.rarity >= 2 ? 'fine' : null;
       loadWeapon(item.cls, 1, look).then((g) => {
         if (!g) return;
@@ -5923,23 +5934,7 @@ export class Renderer {
         v.face = true;
         done(g, 1.0, g.userData.mats || []);
       }).catch((e) => console.warn('lootModel', e && e.message));
-    } else if (item.slot === 'ring') {
-      const mat = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 0.85, roughness: 0.3 });
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 10, 28), mat);
-      const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), new THREE.MeshBasicMaterial({ color })); stone.position.y = 0.29;
-      const g = new THREE.Group(); g.add(band, stone); g.rotation.x = 0.35; g.scale.setScalar(1.25);
-      done(g, 0.75, [mat]);
-    } else if (PROPS['item_' + item.slot]) {
-      loadProp('item_' + item.slot).then((P) => {
-        if (!P) return;
-        const m = new THREE.Mesh(P.geometry, P.material.clone());
-        const s = 1.05 / Math.max(P.size.x, P.size.y, P.size.z, 0.01);
-        m.scale.setScalar(s); m.castShadow = true;
-        P.geometry.computeBoundingBox(); const b = P.geometry.boundingBox;
-        m.position.set(-((b.min.x + b.max.x) / 2) * s, -((b.min.y + b.max.y) / 2) * s, -((b.min.z + b.max.z) / 2) * s);
-        done(m, 0.8, [m.material]);
-      }).catch((e) => console.warn('lootModel', e && e.message));
-    }
+    } else if (PROPS['item_' + item.slot]) prop('item_' + item.slot, item.slot === 'ring' ? 0.7 : 1.05, 0.8);
   }
   syncLoot(world) {
     const seen = new Set();

@@ -6590,6 +6590,8 @@ function start(hot = {}) {
   // of fishes to make it more immersive." A bar that shows the bite as it runs, with the perfect hook marked on it;
   // Space (or a click) hooks, and for a while after a catch Space casts again; and a card for what came up.
   let fishAgain = 0;
+  /** A fish's picture: its painting (fish/<id>.webp) over the game's own drawing of it, which shows if there is no painting. */
+  const fishPic = (id) => `${fishSvg(id)}<img src="fish/${id}.webp" alt="" loading="lazy" onerror="this.remove()">`;
   function fishHud(state, ev) {
     let el = $('fish-hud');
     if (!state) { if (el) el.className = ''; return; }
@@ -6613,7 +6615,7 @@ function start(hot = {}) {
     else {
       const { K, ev, pay } = c, col = FISH_COLOR[ev.rarity];
       const tags = [ev.first ? '<em class="new">New in the journal</em>' : '', ev.perfect ? '<em>Perfect hook</em>' : '', ev.record && !ev.first ? '<em>Your longest</em>' : ''].join('');
-      el.innerHTML = `<div class="fc-pic">${fishSvg(K.id)}</div><div class="fc-body"><b style="color:${col}">${esc(ev.name)}</b><span>${FISH_RARITY[ev.rarity]} · ${ev.cm} cm</span>${tags ? `<p>${tags}</p>` : ''}<span class="fc-pay">${esc(pay)}${ev.first ? ` · ${esc(powerText(fishStat(K)))} for good` : ''}</span><small><kbd>Space</kbd> cast again</small></div>`;
+      el.innerHTML = `<div class="fc-pic">${fishPic(K.id)}</div><div class="fc-body"><b style="color:${col}">${esc(ev.name)}</b><span>${FISH_RARITY[ev.rarity]} · ${ev.cm} cm</span>${tags ? `<p>${tags}</p>` : ''}<span class="fc-pay">${esc(pay)}${ev.first ? ` · ${esc(powerText(fishStat(K)))} for good` : ''}</span><small><kbd>Space</kbd> cast again</small></div>`;
       el.style.setProperty('--c', col);
     }
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -6642,7 +6644,7 @@ function start(hot = {}) {
       const maps = wt ? Object.keys(FISH_WATER).filter((m) => FISH_WATER[m] === wt).map((m) => (MAPS[m] ? MAPS[m].name : m)) : [];
       return `<h3 class="fish-water${wt && wt === here ? ' here' : ''}">${wt ? esc(WATER_NAME[wt]) : 'Any pool'} <small>${wt ? esc(maps.join(', ')) : 'rare everywhere'}</small></h3>` + FISHES.filter((K) => K.water === wt).map((K) => {
         const got = J.caught[K.id], c = FISH_COLOR[K.rarity], odds = FISH.odds[['common', 'rare', 'epic', 'mythic', 'immortal'][K.rarity]] / (K.rarity === 0 ? 2 : 1);
-        return `<article class="roost-card fish-card${got ? '' : ' unmet'}" style="--c:${c}"><div class="fish-pic">${fishSvg(K.id)}</div><header><span class="roost-dot" style="--c:${c}"></span><b>${got || K.rarity < 3 ? esc(K.name) : '???'}</b><small>${FISH_RARITY[K.rarity]}</small></header><p>${got ? esc(K.text) : K.map ? `Only in ${esc(MAPS[K.map] ? MAPS[K.map].name : K.map)}.` : `About ${odds >= 1 ? Math.round(odds) : odds} in 100 casts.`}</p><p class="roost-ad">${got ? `${esc(powerText(fishStat(K)))} for good` : `First catch: ${esc(powerText(fishStat(K)))} for good, ${FISH.tokens[K.rarity]} Wish Token${FISH.tokens[K.rarity] === 1 ? '' : 's'}`}</p><p class="roost-where">${got ? `Caught ${got[0].toLocaleString()} · longest ${got[1]} cm` : `${K.cm[0]} to ${K.cm[1]} cm`}${FISH.plums[K.rarity] ? ` · ${FISH.plums[K.rarity]} Ember Plum${FISH.plums[K.rarity] === 1 ? '' : 's'} each` : ''}</p></article>`;
+        return `<article class="roost-card fish-card${got ? '' : ' unmet'}" style="--c:${c}"><div class="fish-pic">${fishPic(K.id)}</div><header><span class="roost-dot" style="--c:${c}"></span><b>${got || K.rarity < 3 ? esc(K.name) : '???'}</b><small>${FISH_RARITY[K.rarity]}</small></header><p>${got ? esc(K.text) : K.map ? `Only in ${esc(MAPS[K.map] ? MAPS[K.map].name : K.map)}.` : `About ${odds >= 1 ? Math.round(odds) : odds} in 100 casts.`}</p><p class="roost-ad">${got ? `${esc(powerText(fishStat(K)))} for good` : `First catch: ${esc(powerText(fishStat(K)))} for good, ${FISH.tokens[K.rarity]} Wish Token${FISH.tokens[K.rarity] === 1 ? '' : 's'}`}</p><p class="roost-where">${got ? `Caught ${got[0].toLocaleString()} · longest ${got[1]} cm` : `${K.cm[0]} to ${K.cm[1]} cm`}${FISH.plums[K.rarity] ? ` · ${FISH.plums[K.rarity]} Ember Plum${FISH.plums[K.rarity] === 1 ? '' : 's'} each` : ''}</p></article>`;
       }).join('');
     }).join('');
   }

@@ -160,6 +160,56 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Cast time, a W skill for every subclass, fishing that fights back, painted fish, more models (1.70)
+
+Ko Ko (10 December 2026, 02:00 to 02:03), each line below answering one of his.
+
+- **Cast time on every skill** ("Take into account how much damage the skill does, and how frequently the skill is
+  used"). The rule (`src/sim/casttime.js`): seconds = 0.13 x the square root of the skill's own damage (as a multiple
+  of attack damage, at rank 1) + 0.012 x its cooldown as the hero has it, to the nearest 0.05, 0.6 at most, and none
+  at all under 0.2. A skill whose own cooldown is under 3.5 seconds, or which the hero has back within 1.5, has
+  none: those are the ones a rotation is cancelled with. Never cast-timed: dashes, blinks, leaps, toggles,
+  transformations, a second press, spins, and the heavy skills that already wind up. While it is cast the hero stands
+  and the cast bar fills; then it goes off where it was aimed. A cast skill deals 1.1 times its cast time more, and
+  each kit is paid back what casting costs it over a fight, measured on the bench with and without (Bulwark +16.5%,
+  Samurai +7.5%, Windrunner +5.5%, Grovekeeper +10.5%, Assassin +25%, Shadowdancer +17.5%, Corsair +23.5%, Pyromancer
+  +21.5%, Frostbinder +4%, Ley Mage +1.5%; Berserker and Sharpshooter lost nothing). With late-game haste few skills
+  keep a cast time; on the road most mid and great skills take 0.2 to 0.6 seconds. Not done: nothing interrupts a
+  cast yet but death.
+- **"all the w skills look the same"**: each subclass has its own first class skill now, with a name, reach, shape
+  and look of its own: Rend (Berserker: three red claws, short and wide), Shield Bash (Bulwark: wide, shoves, cracks
+  the ground), Flash Draw (Samurai: 9 m, thin), Piercing Shot (Sharpshooter: a gold wyrm down the line), Gale Arrow
+  (Windrunner: blows back), Thorn Lash (Grovekeeper), Black Needle (Assassin: leaves ink), Twin Fangs (Shadowdancer:
+  crossing blades), Quick Draw (Corsair: muzzle flash, kicks him back), and the three Mage lances in fire, ice and
+  ley. The same damage as before; all pass through what is in their line (the Archers' and Rogues' hit one enemy
+  before).
+- **"more interesting and unique chain effects"**: every kit's chain reactions leave something only that kit leaves:
+  scorched ground and a small meteor, ice spikes and frost, turning runes, red slashes on cracked ground, a cyclone,
+  crossing cuts, a dome over a sun, a sigil, green cracks and leaves, a pool of ink, ink and violet cuts, a powder
+  burst.
+- **The Samurai's image stood in a T-pose** (his F, Sheathed Cut): the image is posed as he stands now.
+- **Overlapping pop-ups**: the catch card is the pop-up; the gold banner no longer comes up behind it.
+- **Fishing**
+  - **Variety at the catch**: each catch is one to three pulls. A marker crosses a bar one of three ways (straight,
+    there and back, slow then fast) with the gold sweet spot somewhere different every time. The bite hooks anywhere
+    (in the gold: a perfect hook, rarer fish 1.6 times as often). Rare and Epic fish then fight for one more pull,
+    Mythic and Immortal for two, and each of those must be pressed in the gold or the fish throws the hook.
+  - **Lakes**, half as wide again as the pools were, and **a fish of its own on each of the twelve road maps** (38
+    kinds now).
+  - **The Wishkeep's water was black**: a land with no water of its own had no water colour. Lakes take the colour of
+    the water they hold.
+  - **A proper dock**: the square jetty read as a table. It is retired (assets/models/archive) for a long pier that
+    starts on the bank and runs out over the water.
+  - **Painted fish**: 25 of the first 26 are oil paintings now (Tripo's image model); the Cometail's failed and the
+    twelve map fish are being painted: those show the game's own drawing meanwhile.
+- **Drawn terrain**: the Wishkeep's Waygate is the stone arch made for it (the model existed and was not used) and
+  its orchard is six apple trees of our own; cacti, palms, pillars, totems, tombstones and cairns are models; a
+  dropped ring and a dropped bow are models.
+- **Tripo**: ten models this release (470 credits: their price has gone up to 40 to 60 each) and the paintings (about
+  10 to 50 each); about 175 credits are left of the 1,025.
+
+Checked by `test/casttime.test.mjs` (9), `test/fishing.test.mjs` (33), and the rest of `npm test`.
+
 ### Fishing in real water, a cast bar, Blood Frenzy, no drawn rings, nine terrain models (1.69)
 
 Ko Ko (10 December 2026, 00:54): "please complete everything not done. You have my permission to generate everything

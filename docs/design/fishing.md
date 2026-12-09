@@ -34,3 +34,11 @@ Better fishing locations. Custom cursor for fishing hover." What changed: pools 
 by the way in; Space or any click hooks, and Space casts again after a catch; a bite bar with the perfect hook marked;
 a catch card; a picture of every fish (drawn by the game for now: `src/ui/fishart.js`); a hook cursor; a jetty.
 Still wanted: painted fish (Tripo's image model, about 5 credits each), a casting pose for the hero.
+
+## (1.70) The catch has pulls
+
+Ko Ko: "there needs to be variety when it is time to catch the fish, instead of always having a sweet spot at the end,
+or only level (could have multiple quick time events)". One to three pulls a catch (`FISH.pulls` by rarity); each
+pull's sweet spot is somewhere new and its marker moves one of three ways (`pullPos`). The bite hooks anywhere; a
+fighting fish must be pulled in the gold. Also: lakes (radius 4), one fish that lives on a single map for each of the
+twelve road maps, a pier instead of the jetty, and paintings of the fish.

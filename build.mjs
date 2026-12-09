@@ -37,6 +37,12 @@ function copySound() {
 }
 
 /** (1.64) The nature kit's pictures (a CC0 pack: ASSETS.md; tools/models/nature-textures.py): assets/nature/*.webp, at nature/. */
+/** (1.70) The fishing journal's paintings: assets/fish/*.webp, at fish/. */
+function copyFish() {
+  if (!existsSync('assets/fish')) return;
+  mkdirSync('dist/fish', { recursive: true });
+  for (const f of readdirSync('assets/fish')) if (f.endsWith('.webp')) copyFileSync(`assets/fish/${f}`, `dist/fish/${f}`);
+}
 function copyNature() {
   if (!existsSync('assets/nature')) return;
   mkdirSync('dist/nature', { recursive: true });
@@ -141,6 +147,7 @@ copyVoice();
 copyPortraits();
 copyArt();
 copyNature();
+copyFish();
 copySkillIcons();
 copyFx();
 copyRecorded();

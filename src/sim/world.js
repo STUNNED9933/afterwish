@@ -48,6 +48,7 @@ import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
+import { chainMethods, REACTIONS } from './chains.js'; // (1.55) chain reactions
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -4186,6 +4187,7 @@ export class World {
       d.done = true;
       if (runDelayed2(this, d)) continue; // (1.14)
       if (d.kind === 'sig') { this.sigDelayed(d); continue; } // (1.36)
+      if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
       if (this.landKit3(d)) continue; // (1.31)
       if (d.kind === 'recast' && this.kit[d.slot] && this.kit[d.slot].type === 'dash') {
         // (0.81.4) a shade never hops you a second time: it feeds the hop's gift instead (Skirmish Step:
@@ -13981,6 +13983,7 @@ export class World {
       if (kd && kd.element === 'fire') this.addBurn(e, 1); else if (kd && kd.element === 'ice') this.addFrost(e, 1); }
     if (dmg > 0 && (e.iceT > 0 || p.sigWoundsOn)) this.sigStruck2(e, dmg, opts); // (1.43) a block of ice keeps half; a Samurai's cut leaves an Open Wound
     if (dmg > 0 && (e.brandT > 0 || e.linkT > 0)) this.sigStruck(e, dmg, opts); // (1.36.3) a Rime Brand shatters; a chain shares
+    if (dmg > 0 && opts.source && p.spec && REACTIONS[p.spec]) this.chainStruck(e, dmg, opts); // (1.55) a skill striking a primed enemy sets off its reaction
     if (!opts.dot && !opts.sigPet && !opts.sigEcho) p.lastHitId = e.id; // (1.39) whom you struck last: the Circling Wyrm goes to it
     if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
     if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {
@@ -16048,4 +16051,5 @@ Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill t
 Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
+Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js

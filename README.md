@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Chain reactions (the Sharpshooter first), and short descriptions with Shift for the rest (1.55)
+
+Ko Ko, 9 December 2026: "i am heavily invested in chain effect skills ... Please do research into making creative
+chain reaction between skills", and from the 08:46 list: "can use chain effects (seperate the chain effect in the
+description [e.g when enemy has circling wrym around them, hitting with another ability makes chain reaction, with
+bigger effects when the skill is deadeye.)" and "skill descriptions are too long make shorter ... make holding shift
+give longer description, with detailed damage calculation". The study and the whole plan (reactions for all twelve,
+the wyrms to catch and raise, one such collection for every subclass): `docs/design/skills-6-chain-reactions.md`.
+
+- **Chain reactions** (`src/sim/chains.js`): one skill of a kit primes an enemy; each other skill, striking it, sets
+  off its own reaction. A reaction's damage is a share of the hit that set it off; one per enemy per skill each
+  second; what a reaction strikes sets off nothing; the biggest skill has the biggest. Its name appears over the
+  enemy, with its own light and sound.
+- **The Sharpshooter's four**, on the enemy her Circling Wyrm circles: Ricochet sets off **Wyrmfire** (the wyrm spits
+  at up to 3 others, 50% each); Skyfall, **Dragonfall** (60% to everything within 4 m, stunned 0.6 s); Long Draw,
+  **Wyrmbrand** (2 Wyrmmarks at once, the wyrm stays 2 s longer); Deadeye, **Wyrm's Roar** (70% to everything within
+  6 m, and each enemy struck gets a wyrm of its own for 4 s). My numbers. Measured on the average-player bench: she
+  was the weakest of twelve at 2.46M a second on a boss and is now mid-table at 4.10M (principle: raise the weak).
+- **Tooltips**: a skill now shows one or two sentences, its damage, and its chain reaction in a block of its own;
+  holding Shift gives every word, the chain route and the sums. Circling Wyrm's tooltip lists what each other skill
+  sets off. (Hand-written short lines per skill can replace the first-sentence rule when the skills are final.)
+
 ### Mastery switches that work, the next-wave key, square portraits, an honest "not ready" (1.54)
 
 Ko Ko, 9 December 2026 (the rest of the 08:46 list's second batch).

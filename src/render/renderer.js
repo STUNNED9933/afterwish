@@ -1351,6 +1351,17 @@ export class Renderer {
     this.pinPrograms();
   }
 
+  /** (1.55) A chain reaction's light: rings where it bursts, a small dragon of light to each enemy it leaps to. */
+  chainFx(ev) {
+    const V = this.vfx, gold = 0xffc23a, hot = 0xff7a2a;
+    try {
+      V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 2.2, color: ev.big ? hot : gold, dur: ev.big ? 0.55 : 0.35, thick: ev.big ? 0.16 : 0.1 });
+      if (ev.big) { V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: (ev.radius || 5) * 0.6, color: 0xfff1c4, dur: 0.4, thick: 0.08 }); this.burst(ev.x, heightAt(ev.x, ev.z) + 1.2, ev.z, { count: 26, color: hot, speed: 9, up: 4, life: 0.6, size: 0.7 }); }
+      else this.burst(ev.x, heightAt(ev.x, ev.z) + 1.2, ev.z, { count: 8, color: gold, speed: 4, up: 3, life: 0.4, size: 0.5 });
+      for (const [tx, tz] of ev.to || []) V.dragon({ x: ev.x, z: ev.z, tx, tz, y: 1.4, color: gold, color2: hot, speed: 46, scale: 0.45, len: 12 });
+    } catch { /* an effect is never worth a frame */ }
+  }
+
   /**
    * (1.53) Ko Ko: "game still lags a little when entering new maps." Measured: three's renderer throws a shader program
    * away when the last material using it is disposed (an effect ends, an old map is cleared), and compiles it again

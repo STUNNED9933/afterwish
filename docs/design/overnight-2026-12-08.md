@@ -303,3 +303,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 09:07  **1.52.1** live: bodies lifted as one piece on hills (no stretch); Granted beaten before a rebirth still count for the crack and Caelum.
 - 10:41  **1.53**: fixed light count (4, always), effect shaders kept and warmed (0 compiles after loading, measured); Echo Ring label; guide says train/tier/onward at the Waygate; Windrunner Q is Headwind.
 - 10:50  **1.54**: mastery switches accepted online, saved, and for passives too; next-wave key wins between waves; square portraits by face; update notice says not ready until server and site agree.
+- 10:58  **1.55**: chain reactions (rails + the Sharpshooter's four; 2.46M -> 4.10M on the bench), short tooltips with Shift, design doc skills-6 (reactions for all, wyrms, a collection per subclass).

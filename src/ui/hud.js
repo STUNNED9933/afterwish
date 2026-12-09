@@ -25,7 +25,20 @@ import { EVENTS } from '../sim/surprises.js';
 import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { CLASS_SLOTS as CLASS_ONLY } from '../sim/classskills.js'; // (1.32) the class skills
-import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js'; // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
+import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js';
+import { REACTIONS } from '../sim/chains.js'; // (1.55)
+
+/** (1.55) A skill's description in short: its own `short`, or its first sentence (the rest is under Shift). */
+export function shortDesc(a) {
+  if (!a) return '';
+  if (a.short) return a.short;
+  const d = String(a.desc || '');
+  if (d.length <= 150) return d;
+  const cut = d.split(/(?<=[.!?])\s+(?=[A-Z(])/);
+  let out = cut[0];
+  if (out.length < 60 && cut[1] && (out + ' ' + cut[1]).length <= 170) out += ' ' + cut[1];
+  return out;
+} // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
 const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS];
 import { DEFAULT_SKILL_KEYS, SHOULDER_KEYS, keyName, keyed, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
 import { SPECS } from '../sim/talents.js';
@@ -461,7 +474,13 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     if (R0 && !a.passive) { const from = R0[0] && nm(R0[0]), to = R0[1] && nm(R0[1]); chainNote = `${to ? ` Chains into ${to}.` : ''}${from ? ` Chain: within 3 seconds of ${from} it goes off at once and comes back 30% sooner.` : ''}`; } }
   if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
-  html += `<div>${a.desc}${chainNote}</div>`;
+  // (1.55) Ko Ko: "skill descriptions are too long make shorter (... make holding shift give longer description, with
+  // detailed damage calculation)" and "seperate the chain effect in the description". Short: what it does, in a
+  // sentence. Its chain reaction always, in its own block. Shift: every word, the chain route, and the sums.
+  html += `<div>${detail ? a.desc + chainNote : shortDesc(a)}</div>`;
+  { const RX = REACTIONS[world.player.spec], rx = RX && RX.by[slot];
+    if (rx) html += `<div class="tt-chain${rx.big ? ' big' : ''}"><b>Chain reaction · ${rx.name}</b>On ${RX.when}: ${rx.text}</div>`;
+    else if (RX && RX.primerSlot === slot) html += `<div class="tt-chain"><b>Sets up chain reactions</b>Your other skills each set off their own on ${RX.when}: ${Object.entries(RX.by).filter(([k]) => world.kit[k]).map(([k, r]) => `${world.kit[k].name} → <i>${r.name}</i>`).join(' · ')}.</div>`; }
   // (1.14.2) after a form, R rests a while (haste shortens it, to 8 s at the least): say so, or the cooldown looks broken
   if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
   if (detail) {
@@ -498,7 +517,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
   else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
   html = keyed(html); // (1.33) a skill named by its old letter reads as the key it is on now
-  if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the calculation</div>`;
+  if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description and the calculation</div>`;
   return html;
 }
 

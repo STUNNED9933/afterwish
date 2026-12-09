@@ -3100,3 +3100,12 @@ html.game-cursor body input[type='text'], html.game-cursor body input[type='pass
 /* ---- (1.54) a mastery switched off by its key: dimmed, with a bar across it, so it is never mistaken for one on rest */
 .slot.switched-off { filter: grayscale(0.9) brightness(0.6); }
 .slot.switched-off::after { content: 'OFF'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 10px/1 var(--ui-font, sans-serif); letter-spacing: 0.08em; color: #ffd9d0; background: rgba(40, 8, 8, 0.85); padding: 2px 5px; border-radius: 3px; pointer-events: none; }
+
+/* ---- (1.55) a skill's chain reaction, in its own block of the tooltip; and its name over the enemy when it goes off */
+#tooltip .tt-chain { margin-top: 7px; padding: 6px 8px; border-left: 3px solid #ffb84a; background: rgba(255, 184, 74, 0.09); border-radius: 0 4px 4px 0; font-size: 13.5px; line-height: 1.4; color: var(--bone); }
+#tooltip .tt-chain b { display: block; color: #ffcf7a; font-weight: 700; letter-spacing: 0.01em; margin-bottom: 1px; }
+#tooltip .tt-chain i { color: #ffcf7a; font-style: normal; }
+#tooltip .tt-chain.big { border-left-color: #ff7a3a; background: rgba(255, 122, 58, 0.12); }
+#tooltip .tt-chain.big b { color: #ffa066; }
+.float.chain { font: italic 700 19px/1 var(--display, serif); color: #ffd98a; text-shadow: 0 0 10px rgba(255, 170, 60, 0.75), 0 2px 3px #000; letter-spacing: 0.02em; }
+.float.chain.big { font-size: 27px; color: #fff1c4; text-shadow: 0 0 16px rgba(255, 120, 40, 0.9), 0 2px 4px #000; }

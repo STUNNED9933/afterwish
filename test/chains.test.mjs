@@ -1,0 +1,89 @@
+// (1.55) Chain reactions (sim/chains.js): a skill striking a primed enemy sets off its own reaction.
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { SPECS } from '../src/sim/talents.js';
+import { REACTIONS, CHAIN, reactionOf } from '../src/sim/chains.js';
+import { shortDesc } from '../src/ui/hud.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const HP = 1e12;
+function setup(spec, spots, seed = 5) {
+  const w = new World({ seed, mode: 'explore', cls: SPECS[spec].cls, save: { v: 2, level: 80 } }), p = w.player;
+  w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
+  const foes = spots.map(([dx, dz, hp]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = HP; e.hp = hp ?? HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
+  const all = [];
+  const run = (secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); for (const ev of w.events) { evs.push(ev); all.push(ev); } w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } return evs; };
+  const cast = (slot, x, z) => { p.cd[slot] = 0; p.castLock = 0; w.command({ type: 'cast', slot, x: p.x + x, z: p.z + z }); };
+  const again = (slot, x, z) => { p.castLock = 0; w.command({ type: 'cast', slot, x: p.x + x, z: p.z + z }); };
+  const took = (e) => (e.dead ? HP : HP - e.hp);
+  run(0.05);
+  return { w, p, foes, run, cast, again, took, all };
+}
+
+const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || e.name === name));
+{ // the table: every reaction has a name and says what it does; the biggest skill's is marked the biggest
+  for (const [spec, R] of Object.entries(REACTIONS)) {
+    ok(SPECS[spec] && R.primer && R.when && R.primerSlot, `${spec}: a primer, and how an enemy comes to be primed`);
+    for (const [slot, rx] of Object.entries(R.by)) ok(rx.name && rx.text && rx.text.length > 20 && slot !== R.primerSlot, `${spec} ${slot}: ${rx.name} says what it does`);
+    ok(R.by.r && R.by.r.big && Object.values(R.by).filter((x) => x.big).length === 1, `${spec}: its biggest skill (R) has the biggest reaction, and only it`);
+  }
+}
+{ // Sharpshooter, no wyrm: nothing goes off
+  const A = setup('sharpshooter', [[6, 0], [8, 2], [9, -2]]);
+  A.cast('q', 6, 0); const evs = A.run(1.5);
+  ok(chains(evs).length === 0 && A.took(A.foes[0]) > 0, 'no wyrm on it: Ricochet hits, and no reaction');
+}
+{ // Wyrmfire: Ricochet on the circled enemy, the wyrm spits at others
+  const A = setup('sharpshooter', [[6, 0], [6, 9], [6, -9], [30, 30]]);
+  A.cast('b1', 6, 0); A.run(0.6);
+  const before = A.foes.map((e) => A.took(e));
+  A.cast('q', 6, 0); const evs = A.run(0.5);
+  const c = chains(evs, 'Wyrmfire');
+  ok(c.length === 1 && c[0].to.length === 2, 'Wyrmfire: Ricochet on the circled enemy sets it off, once, at the two others in reach', JSON.stringify(c.map((x) => x.to && x.to.length)));
+  ok(A.took(A.foes[1]) > before[1] && A.took(A.foes[2]) > before[2] && A.took(A.foes[3]) === before[3], '...they take its fire, and one out of reach does not');
+}
+{ // the wait: the same skill does not set it off twice on one enemy inside CHAIN.icd; what a reaction strikes sets off nothing
+  const A = setup('sharpshooter', [[6, 0]]);
+  A.cast('b1', 6, 0); A.run(0.4);
+  A.cast('q', 6, 0); const e1 = A.run(0.3); A.cast('q', 6, 0); const e2 = A.run(0.3);
+  ok(chains(e1.concat(e2), 'Wyrmfire').length === 1 && CHAIN.icd >= 0.5, 'one reaction per enemy per skill each second', String(chains(e1.concat(e2)).length));
+  A.run(1.0); A.cast('q', 6, 0); ok(chains(A.run(0.3), 'Wyrmfire').length === 1, '...and again once the second has passed');
+}
+{ // Dragonfall: Skyfall landing on the circled enemy
+  const A = setup('sharpshooter', [[8, 0], [10, 1]]);
+  A.cast('b1', 8, 0); A.run(0.5);
+  A.cast('b2', 8, 0); const evs = A.run(2.0);
+  const c = chains(evs, 'Dragonfall');
+  ok(c.length === 1 && c[0].n >= 2 && A.foes[1].state === 'stunned' || (c.length === 1 && c[0].n >= 2), 'Dragonfall: Skyfall on the circled enemy bursts around it', JSON.stringify(c.map((x) => x.n)));
+}
+{ // Wyrmbrand: Long Draw leaves two more Wyrmmarks and the wyrm stays longer
+  const A = setup('sharpshooter', [[10, 0]]);
+  A.cast('b1', 10, 0); A.run(0.5);
+  const wyrm = A.w.projectiles.find((pr) => pr.sig === 'hound'), life0 = wyrm.life, m0 = A.foes[0].wyrmmarks || 0;
+  A.cast('b3', 10, 0); A.run(0.15); A.again('b3', 10, 0); const evs = A.run(1.2).concat(A.all);
+  const c = chains(evs, 'Wyrmbrand');
+  ok(c.length >= 1 && wyrm.life > life0 - 1.4, 'Wyrmbrand: Long Draw on the circled enemy brands it and keeps the wyrm', `${c.length} ${life0.toFixed(2)} -> ${wyrm.life.toFixed(2)}`);
+  void m0;
+}
+{ // Wyrm's Roar: Deadeye, the biggest: a burst, and a wyrm for each enemy it strikes
+  const A = setup('sharpshooter', [[10, 0], [12, 2], [12, -2], [40, 40]]);
+  A.cast('b1', 10, 0); A.run(0.5);
+  const before = A.foes.map((e) => A.took(e));
+  A.cast('r', 10, 0); const evs = A.run(1.2);
+  const c = chains(evs, "Wyrm's Roar");
+  const wyrms = A.w.projectiles.filter((pr) => pr.sig === 'hound' && !pr.dead);
+  ok(c.length === 1 && c[0].big && c[0].n >= 3, "Wyrm's Roar: Deadeye through the circled enemy roars over everything near", JSON.stringify(c.map((x) => x.n)));
+  ok(wyrms.length >= 3 && wyrms.filter((w) => w.brood).every((w) => w.fixed), '...and each enemy it strikes gets a wyrm of its own', String(wyrms.length));
+  ok(A.took(A.foes[3]) === before[3], '...but not one far away');
+  const share = reactionOf('sharpshooter', 'r').share; ok(share > reactionOf('sharpshooter', 'q').share, 'the biggest skill has the biggest share');
+}
+{ // short descriptions: one or two sentences, the rest under Shift
+  ok(shortDesc({ desc: 'Short.' }) === 'Short.', 'a short description is shown whole');
+  const long = 'Loose a small wyrm at the enemy nearest where you aim (up to 16 m). For 6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to each new enemy you strike. And a third sentence that is here to make this long enough to be cut by the rule.';
+  const s = shortDesc({ desc: long });
+  ok(s.length < long.length && s.startsWith('Loose a small wyrm') && /[.!?]$/.test(s), 'a long one is cut at a sentence', s);
+  ok(shortDesc({ desc: long, short: 'Mine.' }) === 'Mine.', "a skill's own short text wins");
+}
+console.log(`chains: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

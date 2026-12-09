@@ -763,7 +763,7 @@ export const sigMethods = {
       pr.life -= dt;
       const own = this.heroByPid(pr.pid), hp = own ? own.player : this.player;
       const want = hp.lastHitId != null ? this.enemyById(hp.lastHitId) : null;
-      if (want && want.id !== pr.targetId && dist(want.x, want.z, pr.x, pr.z) <= S.leash) pr.targetId = want.id;
+      if (!pr.fixed && want && want.id !== pr.targetId && dist(want.x, want.z, pr.x, pr.z) <= S.leash) pr.targetId = want.id; // (1.55) a brood wyrm keeps to its own
       const t = pr.targetId != null ? this.enemyById(pr.targetId) : null;
       if (t) { const d = dist(t.x, t.z, pr.x, pr.z), go = S.speed * dt; if (d <= go) { pr.x = t.x; pr.z = t.z; } else { pr.x += ((t.x - pr.x) / d) * go; pr.z += ((t.z - pr.z) / d) * go; } }
       if ((pr.tick -= dt) <= 0) {

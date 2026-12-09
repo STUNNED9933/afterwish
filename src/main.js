@@ -7067,6 +7067,11 @@ function start(hot = {}) {
         sfx.oathOn(); // (0.72)
         hud.screenFlash(0.15);
         break;
+      case 'chain': // (1.55) a chain reaction: its name over the enemy, its light, its sound
+        hud.float(renderer, ev.x, ev.big ? 3.4 : 2.9, ev.z, ev.name, 'chain' + (ev.big ? ' big' : ''));
+        renderer.chainFx(ev);
+        if (ev.big) { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } else sfx.ping();
+        break;
       case 'sig': // (1.36) a signature skill's moments, heard
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
         else if (ev.k === 'mark' || ev.k === 'flow') sfx.ping(); // (1.44) a chain or a cancel rings

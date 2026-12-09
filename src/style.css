@@ -3054,3 +3054,17 @@ button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscal
 /* (1.49) V before it is unlocked: a kept place, with nothing to spoil */
 #skill-grid > .slot.key-cell.secret svg { visibility: hidden; }
 #skill-grid > .slot.key-cell.secret { background-image: none; }
+
+/* ---- (1.49) Ko Ko: "dimension step charging bar UI is too big, make it look nice and subtle, but also not too hard to
+   see." A slim line over the skills (8 px, where it was 22), its number and key small above its right end; when it is
+   ready it glows as before and says its name. */
+#limit-bar { height: 8px; border-radius: 5px; margin-top: 16px; background: rgba(14, 10, 26, 0.7); border-color: rgba(176, 122, 255, 0.45); }
+#limit-bar .lb-fill { left: 1px; top: 1px; bottom: 1px; border-radius: 3px; width: calc((100% - 2px) * var(--gauge, 0)); }
+#limit-bar .lb-edge { width: 2px; box-shadow: 0 0 6px 1px #c9a6ff; }
+#limit-bar .lb-strings { height: 8px; }
+#limit-bar .lb-text { inset: auto 2px calc(100% + 2px) auto; height: 13px; padding: 0; gap: 5px; font-size: 10px; letter-spacing: 0.08em; justify-content: flex-end; opacity: 0.8; }
+#limit-bar .lb-name, #limit-bar .lb-lv { display: none; }
+#limit-bar.ready .lb-text, #limit-bar.surge .lb-text { opacity: 1; }
+#limit-bar.ready .lb-name { display: inline; flex: none; }
+#limit-bar kbd { font-size: 9px; padding: 0 4px; }
+.tt-lock { color: #ff9a8a; font-weight: 700; } /* a locked skill says what opens it */

@@ -446,7 +446,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     return `<div class="tt-name">${a.name}</div><div class="tt-meta">The Seraph &middot; ${a.cd} s cooldown${a.range ? ` &middot; ${a.range} m` : ''}${lvl < a.unlock ? ` &middot; from level ${a.unlock}` : ''}</div>${x > 0 ? `<div class="tt-dmg"><b>${x.toFixed(1)}&times;</b> its strike <span>(a match for Night ${lvl})</span></div>` : ''}<div>${a.desc}</div>`;
   }
   // (1.35) a passive of the subclass's book: what it gives, and from when
-  if (a.bookPassive) return `<div class="tt-name">${a.name}</div><div class="tt-meta">Passive &middot; ${world.abilityUnlocked(slot) ? 'always on' : `from level ${a.unlock}`}</div><div>${a.desc}</div>`;
+  if (a.bookPassive) return `<div class="tt-name">${a.name}</div><div class="tt-meta">Passive &middot; ${world.abilityUnlocked(slot) ? 'always on' : `<b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})`}</div><div>${a.desc}</div>`;
   const rank = p.ranks[a.rankOf || slot] || 1; // (1.32) a class skill: the rank of the skill it follows
   const unlocked = world.abilityUnlocked(slot);
   const b = world.abilityBreakdown(slot);
@@ -454,7 +454,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
   let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.rankOf ? `Class skill &middot; grows with ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()} (rank ${Math.min(rank, CONFIG.MAX_RANK)})` : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
-  html += unlocked ? '</div>' : ` &middot; unlocks at level ${a.unlock}</div>`;
+  html += unlocked ? '</div>' : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
   if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
   html += `<div>${a.desc}</div>`;
@@ -620,8 +620,9 @@ export class Hud {
     };
     // (1.49) Ko Ko: "v skill should be hidden until unlocked as well to prevent spoilers": until it is yours the cell is a
     // kept place like X and C: no picture, no name
-    this.stepCell = cell('step', 'V', 'limit', () => (this.stepCell.classList.contains('secret') ? '<div class="tt-name">A place kept</div><div class="tt-meta">V</div><div>Something you have not found yet.</div>' : this.slots.limit && this.world ? limitTip() : '<div class="tt-name">Dimension Step</div>'));
-    for (const [id, key] of [['open', 'X'], ['open2', 'C']]) cell(id, key, 'open', () => `<div class="tt-name">A place kept</div><div class="tt-meta">${key}</div><div>A skill of your subclass still to come will stand here.</div>`).classList.add('empty'); // (1.41.1) F holds a skill now: X and C are the places kept
+    this.stepCell = cell('step', 'V', 'limit', () => (this.stepCell.classList.contains('secret') ? '<div class="tt-name">Locked</div><div class="tt-meta">V</div><div><b class="tt-lock">Opens in the story:</b> in Chapter 2, on the far side of the crack on the Verge (level 100). What it is, you will see there.</div>' : this.slots.limit && this.world ? limitTip() : '<div class="tt-name">Dimension Step</div>'));
+    // (1.49) Ko Ko: "Skills that are locked should say their unlock condition (job advancement, level, quest etc) ... x and c and v skill especially"
+    for (const [id, key, n] of [['open', 'X', 'first'], ['open2', 'C', 'second']]) cell(id, key, 'open', () => `<div class="tt-name">Locked</div><div class="tt-meta">${key} &middot; your subclass's ${n} Enlightenment</div><div><b class="tt-lock">Opens with Enlightenment:</b> a level reached and a hard boss beaten, the ${n} of them. The skill that goes here is still being made, so nothing you can do today opens it yet.</div>`).classList.add('empty'); // (1.41.1) X and C are the places kept
     const passiveBox = document.createElement('div');
     passiveBox.id = 'passive-strip';
     passiveBox.innerHTML = '<span class="mb-cap">Passive</span>';
@@ -1900,7 +1901,7 @@ export class Hud {
     if (sb) sb.style.width = w + 'px'; // (1.13.8)
     if (!bar || bar.classList.contains('hidden')) return;
     bar.style.width = w + 'px';
-    for (const r of bar.querySelectorAll('rect')) { r.setAttribute('width', w - 2); r.setAttribute('height', 20); }
+    for (const r of bar.querySelectorAll('rect')) { r.setAttribute('width', w - 2); r.setAttribute('height', Math.max(4, (bar.offsetHeight || 8) - 2)); } // (1.49) a slim bar
   }
 
   /**

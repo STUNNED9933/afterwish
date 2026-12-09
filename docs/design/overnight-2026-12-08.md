@@ -297,3 +297,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 07:37  **1.47** live: context cursors, tips clear of prompts, locked doors say so first.
 - 07:46  **1.48** live: crit and move speed count for less past a point, worn looks give a little, rare banners framed for 7 s.
 - 07:59  **1.49** live: bosses keep a guard (12% a blow, 4% a second), Deep Freeze's runaway fixed, looks carry their own stats, the Telling Glass and Enough rewritten with the story so far, V kept secret.
+- 08:09  **1.50** live: shaders kept and compiled at map load (no compile at the first kill), slim Dimension Step bar, locked skills say what opens them.

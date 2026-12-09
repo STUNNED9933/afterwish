@@ -160,6 +160,30 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### No shader compiles mid-fight, a slim Dimension Step bar, locked skills say what opens them (1.50)
+
+Ko Ko, 9 December 2026 (07:57 to 08:00).
+
+- **"there are lag spikes when players first kill enemies when entering a new map ... feel free to extend the
+  loading time ... No lagging should occur at all after loading the map (even in servers)."** Measured
+  (`tools/perf/first-kill.py`): at the first kill one shader program was compiled in that frame (the loot's), and
+  thrown away once the loot was gone, so the next first drop compiled it again; seventeen more of the map's programs
+  had not been compiled when the map opened and waited for the first time each thing came into view. Now a tiny
+  hidden mesh for each kind of short-lived material (loot gems, beams, rings, flashes, painted marks, numbers) keeps
+  its program for good, and every program of the scene is compiled while the map loads (`keepShaders`,
+  `src/render/renderer.js`). After: no program is compiled at the first kill, and the first-kill frame is no longer
+  than the ones around it in the probe. This is the drawing side, the same on a server world. **Not verified:** a
+  real graphics card (the probe runs on a software one), and sound (the probe is muted); if a hitch remains, a
+  screen recording or the browser's Performance trace of it would show which.
+- **"dimension step charging bar UI is too big, make it look nice and subtle, but also not too hard to see."** A
+  slim line over the skills (8 px, where it was 22), its percentage and key small above its right end. Ready, it
+  glows as before and names itself.
+- **"Skills that are locked should say their unlock condition (job advancement, level, quest etc) ... x and c and v
+  skill especially."** A locked skill's tooltip now leads with "Locked: reach level N (you are level M)". V says it
+  opens in the story, in Chapter 2 beyond the crack (without naming it). X and C say they open with the subclass's
+  first and second Enlightenment (a level reached and a hard boss beaten) and, honestly, that the skills for them are
+  still being made, so nothing opens them today.
+
 ### Bosses keep a guard, looks carry their own stats, the story's two turning points, V kept secret (1.49)
 
 Ko Ko, 9 December 2026 (07:40 to 07:55).

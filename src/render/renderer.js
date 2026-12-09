@@ -1276,6 +1276,38 @@ export class Renderer {
     if (this.rain) g.add(this.rain.lines);
     this.lightning = look === 'storm' ? { t: 4, flash: 0 } : null;
     this.setEnvironment('explore');
+    this.keepShaders(); // (1.50) nothing compiles in the middle of a fight
+  }
+
+  /**
+   * (1.50) Ko Ko: "there are lag spikes when players first kill enemies when entering a new map ... No lagging should
+   * occur at all after loading the map". Measured (the first kill on a fresh map): one shader program compiled in that
+   * frame, and thrown away again once the loot was gone, so the next first drop compiled it afresh. Three.js keeps a
+   * program only while some material uses it, and loot, flashes and rings make their materials when they appear.
+   * So: one tiny mesh for each kind of such material lives under the ground for good (it is never drawn), and the whole
+   * scene's programs are compiled here, while the map is still loading.
+   */
+  keepShaders() {
+    if (!this.keepers) {
+      const g = (this.keepers = new THREE.Group());
+      g.name = 'shader-keepers';
+      g.position.y = -500;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], 3));
+      geo.userData.keep = true;
+      const keep = (m) => { m.userData.shared = true; const mesh = new THREE.Mesh(geo, m); g.add(mesh); };
+      for (const side of [THREE.FrontSide, THREE.DoubleSide]) {
+        keep(new THREE.MeshBasicMaterial({ color: 0xffffff, side })); // a loot gem
+        keep(new THREE.MeshBasicMaterial({ color: 0xffffff, side, transparent: true, opacity: 0.5, depthWrite: false })); // a ring on the ground
+        keep(new THREE.MeshBasicMaterial({ color: 0xffffff, side, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); // a beam, a flash
+      }
+      const cv = document.createElement('canvas'); cv.width = cv.height = 2;
+      const tex = new THREE.CanvasTexture(cv); tex.userData.keep = true;
+      for (const side of [THREE.FrontSide, THREE.DoubleSide]) keep(new THREE.MeshBasicMaterial({ map: tex, side, transparent: true, depthWrite: false })); // a painted mark
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.material.userData.shared = true; sp.scale.setScalar(0.01); g.add(sp); // a number, a name
+    }
+    if (this.keepers.parent !== this.scene) this.scene.add(this.keepers);
+    try { if (this.renderer && this.renderer.compile && this.camera) this.renderer.compile(this.scene, this.camera); } catch { /* a lost context: the frame will compile as it always did */ }
   }
 
   /** The shared materials for a land's plants and stones (0.41): crystals and spores give off light. */

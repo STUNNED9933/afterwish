@@ -47,7 +47,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   const A = setup('sharpshooter', [[6, 0]]);
   A.cast('b1', 6, 0); A.run(0.4);
   A.cast('q', 6, 0); const e1 = A.run(0.3); A.cast('q', 6, 0); const e2 = A.run(0.3);
-  ok(chains(e1.concat(e2), 'Wyrmfire').length === 1 && CHAIN.icd >= 0.5, 'one reaction per enemy per skill each second', String(chains(e1.concat(e2)).length));
+  ok(chains(e1.concat(e2), 'Wyrmfire').length === 1 && CHAIN.icd >= 0.5, 'one reaction per skill each second', String(chains(e1.concat(e2)).length));
   A.run(1.0); A.cast('q', 6, 0); ok(chains(A.run(0.3), 'Wyrmfire').length === 1, '...and again once the second has passed');
 }
 { // Dragonfall: Skyfall landing on the circled enemy
@@ -77,6 +77,33 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(wyrms.length >= 3 && wyrms.filter((w) => w.brood).every((w) => w.fixed), '...and each enemy it strikes gets a wyrm of its own', String(wyrms.length));
   ok(A.took(A.foes[3]) === before[3], '...but not one far away');
   const share = reactionOf('sharpshooter', 'r').share; ok(share > reactionOf('sharpshooter', 'q').share, 'the biggest skill has the biggest share');
+}
+{ // (1.56) Pyromancer: an enemy with 3 burns or more; one with fewer sets nothing off
+  const A = setup('pyromancer', [[6, 0], [9, 2], [9, -2]]);
+  A.cast('b2', 6, 0); const cold = A.run(1.2);
+  ok(chains(cold).filter((c) => c.name === 'Firestorm').length === 0 || (A.foes[0].burnStacks || 0) >= 3, 'a Backdraft on an enemy not yet alight sets off no Firestorm');
+  const B = setup('pyromancer', [[6, 0], [9, 2], [9, -2], [40, 40]]);
+  B.w.addBurn(B.foes[0], 6); const b1 = B.foes[1].burnStacks || 0, before = B.foes.map((e) => B.took(e));
+  B.cast('b2', 6, 0); const evs = B.run(1.2); const c = chains(evs, 'Firestorm');
+  ok(c.length === 1 && c[0].n === 2 && B.took(B.foes[1]) > before[1] && B.took(B.foes[3]) === before[3] && (B.foes[1].burnStacks || 0) > b1, 'Firestorm: Backdraft on a burning enemy throws the fire onto the others near it', JSON.stringify(c.map((q) => q.n)));
+  const C = setup('pyromancer', [[5, 0], [8, 0]]);
+  C.w.addBurn(C.foes[0], 6); const lone = C.took(C.foes[0]);
+  C.cast('r', 5, 0); const ev2 = C.run(1.5); const pyre = chains(ev2, 'Pyre');
+  ok(pyre.length >= 1 && pyre[0].big, 'Pyre: her R on a burning enemy is the big one', String(pyre.length));
+  void lone;
+}
+{ // (1.56) Frostbinder: 2 Hoarfrost or more
+  const A = setup('frostbinder', [[6, 0], [8, 2], [8, -2], [40, 40]]);
+  A.w.addFrost(A.foes[0], 2); const f1 = A.foes[1].frostStacks || 0, before = A.foes.map((e) => A.took(e));
+  A.cast('b2', 6, 0); const evs = A.run(1.6); const c = chains(evs, 'Shardburst');
+  ok(c.length === 1 && c[0].n === 2 && A.took(A.foes[1]) > before[1] && A.took(A.foes[3]) === before[3] && (A.foes[1].frostStacks || 0) >= f1, 'Shardburst: Rime Brand on a frosted enemy bursts onto the others near it', JSON.stringify(c.map((q) => q.n)));
+  const B = setup('frostbinder', [[6, 0], [8, 2]]);
+  B.cast('b2', 6, 0); const none = chains(B.run(1.6), 'Shardburst');
+  ok(none.length === 0, 'with no Hoarfrost on it: no reaction', String(none.length));
+  // a kit strong on one target spares the enemy that set it off
+  const C = setup('frostbinder', [[6, 0]]);
+  C.w.addFrost(C.foes[0], 2); C.cast('b2', 6, 0); const solo = chains(C.run(1.6), 'Shardburst');
+  ok(solo.length === 1 && solo[0].n === 0, 'alone, the reaction strikes nothing more (a lone boss takes what it took before)', JSON.stringify(solo.map((q) => q.n)));
 }
 { // short descriptions: one or two sentences, the rest under Shift
   ok(shortDesc({ desc: 'Short.' }) === 'Short.', 'a short description is shown whole');

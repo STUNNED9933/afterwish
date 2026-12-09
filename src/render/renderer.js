@@ -1353,12 +1353,13 @@ export class Renderer {
 
   /** (1.55) A chain reaction's light: rings where it bursts, a small dragon of light to each enemy it leaps to. */
   chainFx(ev) {
-    const V = this.vfx, gold = 0xffc23a, hot = 0xff7a2a;
+    const TONE = { pyromancer: [0xff8a2a, 0xff3a10], frostbinder: [0x9fe0ff, 0xeaffff] }[ev.spec] || [0xffc23a, 0xff7a2a]; // (1.56) each kit's own light
+    const V = this.vfx, gold = TONE[0], hot = TONE[1];
     try {
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 2.2, color: ev.big ? hot : gold, dur: ev.big ? 0.55 : 0.35, thick: ev.big ? 0.16 : 0.1 });
       if (ev.big) { V.ring({ x: ev.x, z: ev.z, r0: 0.6, r1: (ev.radius || 5) * 0.6, color: 0xfff1c4, dur: 0.4, thick: 0.08 }); this.burst(ev.x, heightAt(ev.x, ev.z) + 1.2, ev.z, { count: 26, color: hot, speed: 9, up: 4, life: 0.6, size: 0.7 }); }
       else this.burst(ev.x, heightAt(ev.x, ev.z) + 1.2, ev.z, { count: 8, color: gold, speed: 4, up: 3, life: 0.4, size: 0.5 });
-      for (const [tx, tz] of ev.to || []) V.dragon({ x: ev.x, z: ev.z, tx, tz, y: 1.4, color: gold, color2: hot, speed: 46, scale: 0.45, len: 12 });
+      for (const [tx, tz] of ev.to || []) { if (ev.spec === 'sharpshooter') V.dragon({ x: ev.x, z: ev.z, tx, tz, y: 1.4, color: gold, color2: hot, speed: 46, scale: 0.45, len: 12 }); else { V.slash({ x0: ev.x, z0: ev.z, x1: tx, z1: tz, y: 1.2, width: 0.5, color: 0xffffff, color2: gold, dur: 0.35 }); V.ring({ x: tx, z: tz, r0: 0.2, r1: 1.6, color: gold, dur: 0.3 }); } }
     } catch { /* an effect is never worth a frame */ }
   }
 

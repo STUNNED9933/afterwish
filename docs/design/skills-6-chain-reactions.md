@@ -34,8 +34,7 @@ Status: part 1 is built for the Sharpshooter (1.55). Parts 2 to 4 are a plan; th
 ## 2. Chain reactions (built for the Sharpshooter; the rails are for all twelve)
 
 `src/sim/chains.js`. One skill of a kit leaves a **primer** on an enemy. Each other skill, striking a primed enemy,
-sets off its own **reaction**. Rules: a reaction's damage is a share of the hit that set it off; one per enemy per
-skill each second; what a reaction strikes cannot set off another; the kit's biggest skill has the biggest reaction.
+sets off its own **reaction**. Rules: a reaction's damage is a share of the hit that set it off; one per skill each second; what a reaction strikes cannot set off another; the kit's biggest skill has the biggest reaction.
 The tooltip gives a reaction its own block; its name appears over the enemy when it goes off.
 
 Sharpshooter (primer: the enemy her Circling Wyrm is circling):

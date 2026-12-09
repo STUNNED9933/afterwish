@@ -9,7 +9,7 @@
 // enemy, sets off its own REACTION: a different one for every skill, so the order you press them in is a choice. A
 // reaction is its own event with its own name on the screen. Rules that keep it honest:
 //   - a reaction's damage is a share of the hit that set it off (it grows with the build, and never by itself);
-//   - one reaction per enemy per skill each `icd` seconds (a skill that hits many times does not set off many);
+//   - one reaction per skill each `icd` seconds (a skill that hits many times, or many enemies, sets off one);
 //   - what a reaction strikes cannot set off another (no loops), and a wyrm's own bites set off nothing;
 //   - the kit's biggest skill has the biggest reaction.
 //
@@ -22,17 +22,55 @@ const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 export const CHAIN = { icd: 1.0 };
 
 /**
- * REACTIONS[subclass] = { primer: its name, when: how an enemy comes to be primed (for tooltips),
- *   by: { slot: { name, text (for the tooltip), ...numbers } } }
+ * REACTIONS[subclass] = {
+ *   primer: its name; primerSlot: the skill that sets it up (its tooltip lists the reactions); when: how an enemy comes
+ *   to be primed, in words; primed(world, e, pid): what primes this enemy for that hero, or null;
+ *   by: { slot: { name, text, and what it does:
+ *     leap: { most, reach }  the nearest other enemies, struck for `share` of the hit;
+ *     radius                 everything within it, for `share` (spare: true leaves out the one that set it off);
+ *     stun                   seconds, on what the burst strikes (never a boss);
+ *     then(world, ctx)       anything else (ctx: e, d, struck, rx, prime) } } }
+ * A kit that is already strong on one target spares the enemy that set the reaction off: its reactions spread the
+ * fight and add its marks, and leave its damage on a lone boss as it was. The Sharpshooter, the weakest, does not.
  */
+const hound = (w, e, pid) => { for (const pr of w.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.sig === 'hound' && pr.pid === pid && pr.targetId === e.id && dist(pr.x, pr.z, e.x, e.z) <= e.radius + 2.5) return pr; return null; }; // the one it circles, once it is there
 export const REACTIONS = {
   sharpshooter: {
-    primer: 'Circling Wyrm', primerSlot: 'b1', when: 'an enemy your wyrm is circling',
+    primer: 'Circling Wyrm', primerSlot: 'b1', when: 'an enemy your wyrm is circling', primed: hound,
     by: {
-      q: { name: 'Wyrmfire', share: 0.5, reach: 9, most: 3, text: 'the wyrm spits fire at up to 3 other enemies within 9 m, for 50% of the hit each.' },
+      q: { name: 'Wyrmfire', share: 0.5, leap: { most: 3, reach: 9 }, text: 'the wyrm spits fire at up to 3 other enemies within 9 m, for 50% of the hit each.' },
       b2: { name: 'Dragonfall', share: 0.6, radius: 4, stun: 0.6, text: 'the wyrm dives with the arrow: everything within 4 m takes 60% of the hit and is stunned for 0.6 seconds.' },
-      b3: { name: 'Wyrmbrand', marks: 2, more: 2, text: 'the wyrm brands it: 2 Wyrmmarks at once, and the wyrm stays 2 seconds longer.' },
-      r: { name: "Wyrm's Roar", share: 0.7, radius: 6, brood: 4, text: 'the wyrm rides the shot and roars: everything within 6 m takes 70% of the hit, and each enemy it strikes gets a wyrm of its own for 4 seconds. The biggest of them.', big: true },
+      b3: { name: 'Wyrmbrand', marks: 2, more: 2, text: 'the wyrm brands it: 2 Wyrmmarks at once, and the wyrm stays 2 seconds longer.',
+        then: (w, { e, rx, prime }) => { if (e && !e.dead) w.addWyrmmark(e, rx.marks); if (prime && !prime.dead) prime.life += rx.more; } },
+      r: { name: "Wyrm's Roar", share: 0.7, radius: 6, brood: 4, big: true, text: 'the wyrm rides the shot and roars: everything within 6 m takes 70% of the hit, and each enemy it strikes gets a wyrm of its own for 4 seconds. The biggest of them.',
+        // a wyrm of its own for each (not the one already circled), biting as the first does, for a little while
+        then: (w, { d, struck, rx, prime }) => { if (!prime || prime.dead) return; let n = 0; for (const o of struck) { if (o.dead || o.id === d.id || ++n > 6) continue; w.sigShot({ sig: 'hound', fx: 'wyrm', slot: prime.slot, dmg: prime.dmg * (rx.brood / (prime.n * 0.5)), x: o.x, z: o.z, px: o.x, pz: o.z, targetId: o.id, life: rx.brood, tick: 0.25, n: Math.round(rx.brood / 0.5), radius: prime.radius, brood: true, fixed: true }); } } },
+    },
+  },
+  // (1.56) The Pyromancer: an enemy well alight (3 burns or more). Fire spreads: each reaction carries it to others.
+  pyromancer: {
+    primer: 'Burning', primerSlot: 'q', when: 'an enemy with 3 or more burns', primed: (w, e) => (e.burnT > 0 && e.burnStacks >= 3 ? e : null),
+    by: {
+      b1: { name: 'Flashover', share: 0.4, leap: { most: 3, reach: 7 }, burns: 2, text: 'the fire jumps to up to 3 other enemies within 7 m: 40% of the hit and 2 burns each.',
+        then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
+      b2: { name: 'Firestorm', share: 0.5, radius: 4.5, spare: true, burns: 2, text: 'the blast feeds on it: every other enemy within 4.5 m takes 50% of the hit, and all of them 2 more burns.',
+        then: (w, { e, struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); if (e && !e.dead) w.addBurn(e, rx.burns); } },
+      b3: { name: 'Second Sun', share: 0.5, radius: 3.5, spare: true, text: 'a second sun flares where it burns: every other enemy within 3.5 m takes 50% of the hit.' },
+      r: { name: 'Pyre', share: 0.7, radius: 6, spare: true, burns: 4, big: true, text: 'it goes up like a pyre: every other enemy within 6 m takes 70% of the hit, and everything caught, the one that lit it too, 4 more burns. The biggest of them.',
+        then: (w, { e, struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); if (e && !e.dead) w.addBurn(e, rx.burns); } },
+    },
+  },
+  // (1.56) The Frostbinder: an enemy with 2 Hoarfrost or more, or held in ice. Ice breaks: each reaction throws it wide.
+  frostbinder: {
+    primer: 'Hoarfrost', primerSlot: 'q', when: 'an enemy with 2 or more Hoarfrost, or held in ice', primed: (w, e) => ((e.frostT > 0 && e.frostStacks >= 2) || e.iceT > 0 ? e : null),
+    by: {
+      b1: { name: 'Flash Freeze', share: 0.4, leap: { most: 3, reach: 7 }, frost: 2, text: 'the cold leaps to up to 3 other enemies within 7 m: 40% of the hit and 2 Hoarfrost each.',
+        then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      b2: { name: 'Shardburst', share: 0.5, radius: 5, spare: true, frost: 1, text: 'its frost bursts into shards: every other enemy within 5 m takes 50% of the hit and 1 Hoarfrost.',
+        then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      b3: { name: 'Avalanche', share: 0.5, radius: 4, spare: true, stun: 0.8, text: 'the glacier breaks on it: every other enemy within 4 m takes 50% of the hit and is stunned for 0.8 seconds.' },
+      r: { name: 'Shatterpoint', share: 0.7, radius: 6, spare: true, frost: 3, big: true, text: 'everything cold breaks at once: every other enemy within 6 m takes 70% of the hit, and everything caught, the one that broke too, 3 Hoarfrost. The biggest of them.',
+        then: (w, { e, struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); if (e && !e.dead) w.addFrost(e, rx.frost); } },
     },
   },
 };
@@ -43,11 +81,8 @@ export const reactionOf = (spec, slot) => (REACTIONS[spec] && REACTIONS[spec].by
 export const chainMethods = {
   /** Is this enemy primed for this hero's kit (the hero whose turn it is)? Returns what primes it, or null. */
   chainPrimer(e, spec) {
-    if (spec === 'sharpshooter') {
-      const pid = this.cur.pid;
-      for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.sig === 'hound' && pr.pid === pid && pr.targetId === e.id && dist(pr.x, pr.z, e.x, e.z) <= e.radius + 2.5) return pr; // the one it circles, once it is there
-    }
-    return null;
+    const R = REACTIONS[spec];
+    return R && R.primed ? R.primed(this, e, this.cur.pid) : null;
   },
   /** Every hit passes here (world.js hitEnemy): a skill striking a primed enemy sets off its reaction. */
   chainStruck(e, dmg, opts) {
@@ -55,7 +90,9 @@ export const chainMethods = {
     if (!R || !opts || opts.chainEcho || opts.dot || opts.sigPet || opts.basic || !(dmg > 0)) return;
     const rx = R.by[opts.source];
     if (!rx || !this.abilityUnlocked(opts.source)) return;
-    const at = e.chainAt || (e.chainAt = {});
+    // (1.56) one reaction per skill each second, whoever it strikes: per enemy, a skill that caught five primed enemies
+    // set off five bursts, each onto the other four
+    const at = p.chainAt || (p.chainAt = {});
     if (at[opts.source] > this.time) return;
     const prime = this.chainPrimer(e, spec);
     if (!prime) return;
@@ -67,32 +104,24 @@ export const chainMethods = {
     const rx = reactionOf(d.spec, d.slot);
     if (!rx) return;
     const e = this.enemyById(d.id), x = e ? e.x : d.x, z = e ? e.z : d.z;
-    const say = (extra = {}) => this.emit('chain', { spec: d.spec, slot: d.slot, name: rx.name, big: !!rx.big, x, z, ...extra });
-    if (d.spec === 'sharpshooter') {
-      const wyrm = this.projectiles.find((pr) => pr.id === d.primeId && !pr.dead);
-      if (d.slot === 'q') {
-        const others = this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && o.id !== d.id && dist(o.x, o.z, x, z) <= rx.reach + o.radius).sort((a, b) => dist(a.x, a.z, x, z) - dist(b.x, b.z, x, z)).slice(0, rx.most);
-        for (const o of others) this.hitEnemy(o, d.dmg * rx.share, { source: d.slot, chainEcho: true, canCrit: false });
-        say({ to: others.map((o) => [o.x, o.z]) });
-      } else if (d.slot === 'b2') {
-        let n = 0;
-        for (const o of this.enemies) { if (o.dead || o.state === 'spawn' || dist(o.x, o.z, x, z) > rx.radius + o.radius) continue; this.hitEnemy(o, d.dmg * rx.share, { source: d.slot, chainEcho: true, canCrit: false }); if (!o.dead && !o.def.boss) this.stun(o, rx.stun); n++; }
-        say({ radius: rx.radius, n });
-      } else if (d.slot === 'b3') {
-        if (e && !e.dead) this.addWyrmmark(e, rx.marks);
-        if (wyrm) wyrm.life += rx.more;
-        say({});
-      } else if (d.slot === 'r') {
-        let n = 0;
-        for (const o of this.enemies) {
-          if (o.dead || o.state === 'spawn' || dist(o.x, o.z, x, z) > rx.radius + o.radius) continue;
-          this.hitEnemy(o, d.dmg * rx.share, { source: d.slot, chainEcho: true, canCrit: false });
-          n++;
-          // a wyrm of its own for each (not the one already circled), biting as the first does, for a little while
-          if (!o.dead && o.id !== d.id && wyrm && n <= 6) this.sigShot({ sig: 'hound', fx: 'wyrm', slot: wyrm.slot, dmg: wyrm.dmg * (rx.brood / (wyrm.n * 0.5)), x: o.x, z: o.z, px: o.x, pz: o.z, targetId: o.id, life: rx.brood, tick: 0.25, n: Math.round(rx.brood / 0.5), radius: wyrm.radius, brood: true, fixed: true });
-        }
-        say({ radius: rx.radius, n });
+    const prime = this.projectiles.find((pr) => pr.id === d.primeId && !pr.dead) || null;
+    const live = (o) => !o.dead && o.state !== 'spawn';
+    const struck = [];
+    let to;
+    if (rx.leap) {
+      const others = this.enemies.filter((o) => live(o) && o.id !== d.id && dist(o.x, o.z, x, z) <= rx.leap.reach + o.radius).sort((a, b) => dist(a.x, a.z, x, z) - dist(b.x, b.z, x, z)).slice(0, rx.leap.most);
+      for (const o of others) { this.hitEnemy(o, d.dmg * rx.share, { source: d.slot, chainEcho: true, canCrit: false }); struck.push(o); }
+      to = others.map((o) => [o.x, o.z]);
+    }
+    if (rx.radius) {
+      for (const o of this.enemies) {
+        if (!live(o) || (rx.spare && o.id === d.id) || dist(o.x, o.z, x, z) > rx.radius + o.radius) continue;
+        this.hitEnemy(o, d.dmg * rx.share, { source: d.slot, chainEcho: true, canCrit: false });
+        if (rx.stun && !o.dead && !o.def.boss) this.stun(o, rx.stun);
+        struck.push(o);
       }
     }
+    if (rx.then) rx.then(this, { e, d, struck, rx, prime });
+    this.emit('chain', { spec: d.spec, slot: d.slot, name: rx.name, big: !!rx.big, x, z, n: struck.length, ...(rx.radius ? { radius: rx.radius } : {}), ...(to ? { to } : {}) });
   },
 };

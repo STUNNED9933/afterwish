@@ -170,7 +170,7 @@ give longer description, with detailed damage calculation". The study and the wh
 the wyrms to catch and raise, one such collection for every subclass): `docs/design/skills-6-chain-reactions.md`.
 
 - **Chain reactions** (`src/sim/chains.js`): one skill of a kit primes an enemy; each other skill, striking it, sets
-  off its own reaction. A reaction's damage is a share of the hit that set it off; one per enemy per skill each
+  off its own reaction. A reaction's damage is a share of the hit that set it off; one per skill each
   second; what a reaction strikes sets off nothing; the biggest skill has the biggest. Its name appears over the
   enemy, with its own light and sound.
 - **The Sharpshooter's four**, on the enemy her Circling Wyrm circles: Ricochet sets off **Wyrmfire** (the wyrm spits

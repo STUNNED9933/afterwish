@@ -1,5 +1,6 @@
 // The gear drawer: equipped items, stats, and the bag.
 import { sourcesOf, usesOf } from '../sim/sources.js';
+import { lookStat, powerText } from '../sim/shop.js'; // (1.49)
 import { CONFIG } from '../config.js';
 import { ECHOES } from '../sim/rebirth.js';
 import { renderLoom } from './loom.js'; // (1.10)
@@ -442,13 +443,13 @@ export class Inventory {
         glowRow.appendChild(b);
       };
       chip(null, 'None', null, 'No glow');
-      for (const id of owned) chip(id, GLOWS[id].name, GLOWS[id].color, GLOWS[id].how);
+      for (const id of owned) chip(id, GLOWS[id].name, GLOWS[id].color, `${GLOWS[id].how} · Worn: ${powerText(lookStat('glow', id))}`); // (1.49) what wearing it gives
       const locked = GLOW_IDS.filter((id) => !owned.includes(id));
       if (locked.length) {
         const hint = document.createElement('span');
         hint.className = 'glow-hint';
         hint.textContent = `${locked.length} more to find`;
-        hint.title = locked.map((id) => `${GLOWS[id].name}: ${GLOWS[id].how}`).join('\n');
+        hint.title = locked.map((id) => `${GLOWS[id].name}: ${GLOWS[id].how} (worn: ${powerText(lookStat('glow', id))})`).join('\n');
         glowRow.appendChild(hint);
       }
     }

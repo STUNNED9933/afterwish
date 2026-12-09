@@ -2,7 +2,7 @@
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
-import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, LOOK_POWER } from './sim/shop.js'; // (1.46)
+import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
 import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, WISH_STATS, WISH_IDS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM, animusShort } from './sim/endgame.js';
@@ -5941,7 +5941,7 @@ function start(hot = {}) {
     // (1.9.3) titles: the ones earned, then the ones still to earn (greyed, saying how)
     const titles = `<button type="button" class="ew-title${p.title ? '' : ' on'}" data-title="">None</button>` + TITLES.map((T) => {
       const own = T.ok(p);
-      return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.title === T.id && own ? ' on' : ''}" data-title="${T.id}" title="${own ? T.name : `${T.name}: ${T.how}`}">${T.name}</button>`;
+      return `<button type="button" class="ew-title${own ? '' : ' locked'}${p.title === T.id && own ? ' on' : ''}" data-title="${T.id}" title="${own ? `${T.name} · worn: ${powerText(lookStat('title', T.id))}` : `${T.name}: ${T.how} · worn: ${powerText(lookStat('title', T.id))}`}">${T.name}</button>`;
     }).join('');
     // (1.9.14) outfits: the original look, or a Keep sworn's (a man's or a woman's)
     const SLw = SPEC_LOOKS[p.spec]; // (1.21.3) no Sworn: your own look, and your subclass's earned one once it is yours
@@ -6338,7 +6338,7 @@ function start(hot = {}) {
   $('btn-pause-help').addEventListener('click', () => toggleHelp(true));
 
   // ---- (1.46) The Wishing Shop: its own page, from the pause menu (sim/shop.js has the rules)
-  let shopTab = 'all', shopLast = null;
+  let shopTab = 'all', shopLast = null, bossGuardTold = false;
   const shopState = () => (world && world.player ? (world.player.shop = cleanShop(world.player.shop)) : cleanShop(null));
   const pct = (x) => `${Math.round(x * 1000) / 10}%`;
   function prizeSwatch(z) {
@@ -6370,7 +6370,7 @@ function start(hot = {}) {
         <h3>Where Wish Tokens come from</h3>
         <p>Only from playing: ${TOKENS.boss} for a boss beaten, ${TOKENS.big} for a boss of level 100 and beyond, ${TOKENS.level10} for every tenth level a hero reaches. They cannot be bought, here or anywhere, and neither can a wish.</p>
         <h3>What the shop sells</h3>
-        <p>Looks: weapon glows (choose one on the gear screen), titles (under your name) and cursor colours (Settings, Cursor). A look you wear gives a little: any weapon glow +${Math.round(LOOK_POWER.glow.ad * 100)}% attack, any title +${LOOK_POWER.title.crit}% crit chance, a Legendary +${Math.round(LOOK_POWER.legend.ad * 100)}% attack. You wear one glow and one title, and attack from the two does not add up, so looks never give more than +${Math.round(LOOK_POWER.legend.ad * 100)}% attack and +${LOOK_POWER.title.crit}% crit chance. Glows and titles earned by deeds give the same as the shop's ordinary ones. Tokens and prizes belong to your account, so every hero has them.</p>
+        <p>Looks: weapon glows (choose one on the gear screen), titles (under your name) and cursor colours (Settings, Cursor). The glow and the title you wear each give a little, written on every card: common ones a filler stat (health, attack speed, ability haste), rarer ones attack, crit chance or crit damage, and the Legendary glow +25% attack. You wear one glow and one title at a time. Glows and titles earned by deeds give something too: the harder the deed, the stronger. Tokens and prizes belong to your account, so every hero has them.</p>
       </div>`;
     } else {
       grid.className = 'shop-grid';
@@ -8446,6 +8446,10 @@ function start(hot = {}) {
         break;
       case 'wildsLocked':
         hud.hint(`${ev.name || 'The Shattered Wilds'} opens from world tier ${['', 'I', 'II', 'III', 'IV', 'V'][ev.tier] || ev.tier}. Raise the world tier at the Waygate.`, 5);
+        break;
+      case 'bossGuard': // (1.49) a blow too big for one hit: the boss holds
+        if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xffe9a8, from: 1.2, to: 3.2, dur: 0.35, opacity: 0.8 });
+        if (!bossGuardTold) { bossGuardTold = true; hud.hint('A boss keeps its guard: no single blow takes more than 12% of its health, and it cannot fall faster than 4% a second.', 7); }
         break;
       case 'tokens': // (1.46) Wish Tokens earned
         if (!ev.ally) hud.feedText(`+${ev.n} Wish Token${ev.n === 1 ? '' : 's'} (${ev.why === 'level' ? 'a tenth level' : 'a boss'}): ${ev.total.toLocaleString()} for the Wishing Shop, in the pause menu.`);

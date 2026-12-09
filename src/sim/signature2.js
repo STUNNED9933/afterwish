@@ -35,7 +35,7 @@ export const SIG2 = {
   // Pyromancer, Backdraft: all her fire on the ground rushes to one spot and goes up.
   backdraft: { delay: 0.45, radius: 4.2, per: 0.35, max: 6, grow: 0.1, burns: 2, seek: 40 },
   // Frostbinder, Deep Freeze: a block of ice round one enemy. It keeps half of what strikes it and her skills glance off it.
-  freeze: { base: 1.4, per: 0.4, max: 3.4, boss: 0.5, store: 0.5, radius: 4.4, echo: 0.5, seek: 9, gap: 0.15 },
+  freeze: { base: 1.4, per: 0.4, max: 3.4, boss: 0.5, store: 0.5, storeCap: 0.2, again: 8, radius: 4.4, echo: 0.5, seek: 9, gap: 0.15 },
   // Ley Mage, Second Circle: a small circle, and a line of ley between it and the first (or herself).
   circle2: { r: 3, lasts: 8, every: 0.5, width: 1.6, share: 0.16 },
 };
@@ -125,14 +125,14 @@ export const sig2Methods = {
       }
       case 'freeze': {
         const e = this.enemyNear(x, z, 3.5, range + 1) || this.enemyNear(p.x, p.z, range, range);
-        if (!e || e.def.dummy) { p.cd[slot] = 0.5; this.emit('noTarget', { slot, x: p.x, z: p.z }); break; }
+        if (!e || e.def.dummy || e.iceLock > this.time) { p.cd[slot] = 0.5; this.emit('noTarget', { slot, x: p.x, z: p.z, thawing: !!(e && e.iceLock > this.time) }); break; } // (1.49) the same enemy cannot be frozen again for a while (SIG2.freeze.again)
         const stacks = e.frostT > 0 ? e.frostStacks || 0 : 0;
         const secs = Math.min(S.max, S.base + S.per * stacks) * (e.def.boss ? S.boss : 1);
         this.hitEnemy(e, dmg * 0.4, { source: slot });
         if (e.dead) break;
         e.frostStacks = 0; e.frostT = 0; e.frostLock = Math.max(e.frostLock || 0, secs);
-        e.iceT = secs;
-        (p.sigIce = p.sigIce || []).push({ id: e.id, t: secs, dmg, slot, stored: 0, echoAt: 0, x: e.x, z: e.z });
+        e.iceT = secs; e.iceLock = this.time + secs + S.again;
+        { const old = (p.sigIce = p.sigIce || []).find((q) => q.id === e.id && !q.done); if (old) { old.t = Math.max(old.t, secs); old.dmg = dmg; } else p.sigIce.push({ id: e.id, t: secs, dmg, slot, stored: 0, echoAt: 0, x: e.x, z: e.z }); } // (1.49) one block for an enemy: a second cast keeps it standing
         if (!e.def.boss) this.stun(e, secs);
         say('cast', { tx: e.x, tz: e.z, id: e.id, secs, stacks });
         break;
@@ -255,7 +255,7 @@ export const sig2Methods = {
     if (e.iceT > 0 && p.sigIce && !opts.sigEcho && !opts.dot) {
       const I = p.sigIce.find((q) => q.id === e.id), S = SIG2.freeze;
       if (!I) return;
-      I.stored += dmg * S.store;
+      I.stored = Math.min(I.stored + dmg * S.store, e.maxHp * S.storeCap); // (1.49) and never more than a fifth of its health
       if (this.time < I.echoAt || opts.source === 'shatter') return;
       I.echoAt = this.time + S.gap;
       // her skill glances off the ice into the nearest other enemy
@@ -270,7 +270,9 @@ export const sig2Methods = {
     const S = SIG2.freeze, e = this.enemyById(I.id), x = e ? e.x : I.x, z = e ? e.z : I.z;
     if (e && !e.dead) e.iceT = 0;
     let n = 0;
-    for (const o of this.sigRingFoes(x, z, S.radius)) { this.hitEnemy(o, I.dmg * 0.6 + I.stored, { source: I.slot, sigEcho: true }); if (!o.dead && o !== e) this.addFrost(o, 2); n++; }
+    // (1.49) what the ice kept is given back as it was taken (raw): it had every bonus in it already. Before, it went
+    // through them all a second time, and at Eternal gear the Frostbinder's damage ran away without end (test/bench-burst.mjs).
+    for (const o of this.sigRingFoes(x, z, S.radius)) { this.hitEnemy(o, I.dmg * 0.6, { source: I.slot, sigEcho: true }); if (!o.dead && I.stored > 0) this.hitEnemy(o, I.stored, { source: I.slot, raw: true, canCrit: false, sigEcho: true }); if (!o.dead && o !== e) this.addFrost(o, 2); n++; }
     this.emit('sig', { k: 'burst', slot: I.slot, sig: 'freeze', x, z, radius: S.radius, n });
   },
 

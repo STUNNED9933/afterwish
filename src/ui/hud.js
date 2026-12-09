@@ -618,7 +618,9 @@ export class Hud {
       grid.appendChild(el);
       return el;
     };
-    this.stepCell = cell('step', 'V', 'limit', () => (this.slots.limit && this.world ? limitTip() : '<div class="tt-name">Dimension Step</div>'));
+    // (1.49) Ko Ko: "v skill should be hidden until unlocked as well to prevent spoilers": until it is yours the cell is a
+    // kept place like X and C: no picture, no name
+    this.stepCell = cell('step', 'V', 'limit', () => (this.stepCell.classList.contains('secret') ? '<div class="tt-name">A place kept</div><div class="tt-meta">V</div><div>Something you have not found yet.</div>' : this.slots.limit && this.world ? limitTip() : '<div class="tt-name">Dimension Step</div>'));
     for (const [id, key] of [['open', 'X'], ['open2', 'C']]) cell(id, key, 'open', () => `<div class="tt-name">A place kept</div><div class="tt-meta">${key}</div><div>A skill of your subclass still to come will stand here.</div>`).classList.add('empty'); // (1.41.1) F holds a skill now: X and C are the places kept
     const passiveBox = document.createElement('div');
     passiveBox.id = 'passive-strip';
@@ -888,7 +890,7 @@ export class Hud {
     ls.el.classList.toggle('surge', surge);
     const lOpen = world.limitOpen ? world.limitOpen() : false; // (1.13.8) the Surge has its own bar now
     const lbar = $('limit-bar');
-    if (this.stepCell) { this.stepCell.classList.toggle('ready', ls.el.classList.contains('ready')); this.stepCell.classList.toggle('empty', !lOpen && !surge); } // (1.36.1) V's place on the bar
+    if (this.stepCell) { this.stepCell.classList.toggle('ready', ls.el.classList.contains('ready')); this.stepCell.classList.toggle('empty', !lOpen && !surge); this.stepCell.classList.toggle('secret', !lOpen && !surge); } // (1.36.1) V's place on the bar
     {
       // (1.13.8) the Surge on its own bar: how soon V cuts again (every surgeCd seconds), held while an event is on
       const sb = $('surge-bar');

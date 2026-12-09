@@ -160,6 +160,56 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bosses keep a guard, looks carry their own stats, the story's two turning points, V kept secret (1.49)
+
+Ko Ko, 9 December 2026 (07:40 to 07:55).
+
+- **"bosses are still getting 1 shot too easily" / "when i mean 1 hit, i also mean they are getting killed too
+  quickly overall, within seconds or less."** Measured first (`test/boss-ttk.mjs`): a hero of a boss's own level in
+  fitting gear takes 28 to 95 seconds on the road's three bosses, so the kits are not what ends them in seconds. What
+  does is a hero far above the boss: a reborn account's Wish, Mastery, Favour and gear on a tier I boss. So every
+  boss out in the world now **keeps a guard** (`CONFIG.BOSS_GUARD`): no single blow takes more than 12% of its
+  health, and its health cannot fall faster than 4% a second. No boss falls in under about 22 seconds, however strong
+  the hero; a hero of its own level never reaches the guard. Not for bosses kept in bars (Caelum, Nightmare), nor in
+  the Echo Ring, rifts, delves, the Weekly Echo or the Wishkeep's trials. A gold ring shows when the guard holds, and
+  the first time a tip says why.
+- **Found while measuring, and fixed:** Deep Freeze (new in 1.43) gave back what the ice had kept through every
+  bonus a second time; at Eternal gear the Frostbinder's damage ran away without end. What the ice kept is now given
+  back as it was taken, never more than a fifth of the enemy's health, and the same enemy cannot be frozen again for
+  8 seconds.
+- **Not changed, for Ko Ko to choose from the numbers** (`test/bench-burst.mjs`, a perfect player at Immortal +10
+  gear, damage a second on a boss): Shadowdancer 55.7M and Berserker 17.0M against 4.2M to 8.7M for the other ten
+  (both from their own base kits, not the new skills); the Sharpshooter's Deadeye is 28 seconds of her whole damage
+  in one shot at Eternal gear. Cutting those re-balances three classes: his call which and by how much.
+- **"power from cosmetics can include other stats ... common cosmetics can give filler stats like hp, atk speed,
+  ability haste etc to add flavour. rarer or harder to obtain cosmetics should give strong stats like atk, crit rate
+  crit dmg etc."** Every glow and title now has its own line (`LOOK_STATS`, `src/sim/shop.js`), written where it is
+  chosen (the shop's cards, the gear screen's glows, the title list). Common: +4% health, +4% attack speed or +8
+  ability haste. Rare: +5% attack, +4% crit chance or +10% crit damage. Epic: +10% attack, +8% crit chance or +20%
+  crit damage. The Legendary glow: +25% attack; the Legendary title: +10% crit chance and +30% crit damage. Glows and
+  titles earned by deeds are placed by how hard the deed is (ten rebirths, the Deep's bottom, a Weekly Echo win:
+  Epic lines). One glow and one title are worn at a time. No look gives move speed.
+- **"please improve the story's world building. Why was saying no to the primordials so difficult, make it more
+  emotional. Why was breaking the sand of significance, add some impact. The sand making a black line is not very
+  interesting ... update the ex voto's the story so far as well."**
+  - *Enough (the Deep).* The six do not hate the hero: they are made of what Votum wanted, and each offers what the
+    hero wants most, and none lies. Forgetting: every death remembered, gone. Remembering: the mother's voice as it
+    was. Growing: the childhood the wish took. The Stillness: to lie down and not be woken in Haven again, offered
+    to the one person who has died more often than anyone alive. "Enough" is hard because part of the hero means
+    yes. Wren's words before and after, the Stillness's own lines, and a new moment when it falls all say so.
+  - *The Telling Glass (Lacuna).* What the glass says is law for life in Solenne: trade, rank, whose table you sit
+    at; it has read everyone for four hundred years and never been wrong. Under the hero's hands the sand reads
+    three with no colour; then every grain turns black and turns toward them, holds the shape of a door for a
+    breath, and the glass splits from foot to lip. Corve says what that means (either the glass was wrong about
+    everyone, or the hero is something it has no sand for, and people would kill over either) and hides it. A new
+    moment plays it; the sign, Corve's later line about the Crown's men, and the black grains left standing (the
+    trail later quests follow) agree with it.
+  - *The story so far* (Ex Voto) has both parts rewritten to match.
+  - Only these two turning points are deepened here. "Among many key points": a list from Ko Ko of the next ones
+    would be the quickest way to the rest.
+- **"v skill should be hidden until unlocked as well to prevent spoilers."** Until Dimension Step is yours, V's cell
+  is a kept place like X and C: no picture, no name.
+
 ### Speed and crit count for less past a point; worn looks give a little; rare events stay (1.48)
 
 Ko Ko, 9 December 2026 (07:34 and 07:40).

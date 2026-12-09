@@ -3050,3 +3050,7 @@ button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscal
 @keyframes bannerRare { 0% { opacity: 0; transform: translateX(-50%) scale(0.86); } 5% { opacity: 1; transform: translateX(-50%) scale(1.04); } 9% { transform: translateX(-50%) scale(1); } 90% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
 @keyframes rareSheen { to { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) { #banner.rare::after { animation: none; } #banner.rare.show { animation: bannerRare 7s linear forwards; } }
+
+/* (1.49) V before it is unlocked: a kept place, with nothing to spoil */
+#skill-grid > .slot.key-cell.secret svg { visibility: hidden; }
+#skill-grid > .slot.key-cell.secret { background-image: none; }

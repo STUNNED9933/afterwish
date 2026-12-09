@@ -128,7 +128,7 @@ Object.assign(NPCS, {
     look: { robe: 0x2a3f7a, trim: 0xd8c07a, hair: 0x3a2a2a, scale: 1 },
     greet: 'The Telling Glass reads what you are. The board finds out what you can actually do. In my experience, the board\'s more honest.',
     idle: 'No contracts for you at the moment. The board will tell you when there are.',
-    greetBy: [['l_telling', "Ah, my three with no colour. Two men from the Crown came by asking about you. I told them the glass was cracked."], ['l_east', "Rank E, earned by deeds. You're the first one ever. I hear it's caused some arguments in the capital. Good."]],
+    greetBy: [['l_telling', "Ah, my three with no colour. Two men from the Crown came by asking why the Guild has ordered a new glass. I told them the old one cracked in the frost. One of them wrote that down. The other one looked at the floor where you stood for a long time."], ['l_east', "Rank E, earned by deeds. You're the first one ever. I hear it's caused some arguments in the capital. Good."]],
   },
   linnet: {
     name: 'Linnet', role: 'of the Silver Sash', map: 'sunmere', at: [3.8, -5.2],
@@ -371,7 +371,7 @@ Object.assign(SIGNS, {
   l_temple: { map: "sunmere", spot: [-10.4,3.6], title: "The temple's book of the lost", text: "Every name the temple has been asked to pray for since spring. Forty-one names, in forty-one different hands.\n\nNot one of them is looking for someone like me.", id: "l_temple" },
   l_records: { map: "sunmere", spot: [2.8,-10.2], title: "The records hall ledger", text: "Everyone in the Sunmere district. Every child is brought to the Telling Glass at seven, and the result is written down here.\n\nThree hundred and twelve people about my age, every one accounted for. Under the last name, the clerk has drawn a small, puzzled line.\n\nI'm not in here. Where was I, then?", id: "l_records" },
   l_board: { map: "sunmere", spot: [7.6,-6.2], title: "The Guild board", text: "Jobs, bounties, a lost goat (again).\n\nAnd a notice from the Iron Hounds, already curling at the corners: \"FOUND, IN THE TEAR GLADE: a stranger, hurt. No name, no memory. Ask for Rowan at the Iron Hounds' house.\"\n\nThat's me. Nobody has written anything underneath.", id: "l_board" },
-  l_glass: { map: "sunmere", spot: [6.4,-0.8], title: "The Telling Glass", text: "A tall glass of pale sand on a stone stand. Hands on the glass and the sand shows your gift: a spiral for wind, embers for fire, frost for ice, a heaving column for earth. The more sand that moves, the stronger you are.\n\nWhere my hands were, a thin black line of sand is standing straight up. It won't fall.\n\nNobody else's sand does that.", id: "l_glass" },
+  l_glass: { map: "sunmere", spot: [6.4,-0.8], title: "The Telling Glass", text: "A tall glass of pale sand on a stone stand, older than the Guild hall built round it. Hands on the glass and the sand shows your gift: a spiral for wind, embers for fire, frost for ice, a heaving column for earth. The more sand that moves, the stronger you are. What it says, it says for life: your trade, your rank, whose table you may sit at. Everyone in Solenne has stood here once.\n\nUnder my hands the sand rose to the third mark and stopped, as pale as it began. No colour came.\n\nThen every grain in the glass went black and turned toward me, all at once, the way iron turns to a lodestone. For a breath they held a shape: tall, narrow, square at the top. A door. The glass rang like a struck bell and split from foot to lip.\n\nIt has read every child in this city for four hundred years. It broke on me.\n\nThe sand did not spill. A few black grains are still standing where my hands were, pointing at the place I stood.", id: "l_glass" },
   l_bw1: { map: "brightwater", spot: "in", title: "A Guild notice on a fencepost", text: "THORNHOGS: a reward paid for every tusk. Do not chase them into the hedges. Do not, under ANY circumstances, let Juni chase them into the hedges.\n\n— the Adventurers' Guild, Sunmere\n\nThere's a story behind that. I'm going to ask her.", id: "l_bw1" },
   l_bw2: { map: "brightwater", spot: "out", title: "Ash in the river", text: "The river runs clear, except at this bend, where grey flakes of ash spin on the water and don't sink.\n\nWolves have been drinking here. The same grey as the wolves in the glade.", id: "l_bw2" },
   l_cf1: { map: "cairnfold", spot: "in", title: "A shepherd's cairn", text: "Every shepherd who passes adds a stone, for luck.\n\nThis one has a hole right through the middle, as if something stepped out of it.", id: "l_cf1" },
@@ -498,8 +498,8 @@ export const BOSS_LINES = {
     nothing: 'This is what is left when everything has been asked for.',
     enough: 'Is that enough?',
     stillmore: 'Be still.',
-    low: 'The star asked what you wanted. I\'m asking what you don\'t.',
-    death: 'Enough. Yes. Enough.',
+    low: 'The star asked what you wanted. I\'m asking what you don\'t. You are so tired. I can see it.',
+    death: 'Enough. Yes. Then carry it. It weighs almost nothing. That is the worst part.',
   },
 };
 
@@ -515,12 +515,12 @@ export const STORY_SO_FAR = [
   { after: 'survey', title: 'How it can end', text: 'Brother Tobin, the royal physician, found the only way out. The wish holds on to you, the one she loved most. It cannot be broken, but it can be given back: at the Starwell, where the star came down, you can ask for nothing to be kept for you. With nothing left to hold, the wish lets go, and everyone it held can rest.' },
   { after: 'unwish', title: 'After the wish', text: 'You gave it back. The Husks lay down in the night. And still the mountain had more to tell.' },
   { after: 'deep1', title: 'Under the mountain', text: 'It was never a fever. The court wanted the heir gone, and in Votum wanting is never only a thought. Someone fed that wanting on purpose. Under the mountain, six old things had grown out of everything Votum ever wanted: the Primordials. The star was one of them.' },
-  { after: 'deep6q', title: 'Enough', text: 'You went down past all six of them, to the bottom, and told the last one: enough. Your name holds still now.' },
+  { after: 'deep6q', title: 'Enough', text: "You went down past all six of them. None of them hated you. They are made of what Votum wanted, and each one offered you what you wanted most, and none of them was lying: to forget every death you remember, to hear your mother's voice as it was before the star, to have the childhood the wish took. The last one, the Stillness, offered the kindest thing: to lie down and never be woken in Haven again. You have died more often than anyone alive, and part of you meant yes. You told it: enough. You chose to keep waking, and to carry Ending yourself, so the mountain never has to break again. Your name holds still now." },
   { after: 'sky1', title: 'The Granted', text: 'Long ago a few people drank from what grew under the mountain, and rose above it: the Granted. A queen they could not move was in their way, so they fed her court\'s greed until it reached your cradle. They live in Caelum, above the sky.' },
   { after: 'sky4', title: 'No', text: 'You climbed to the top of the sky and told the Granted no. On the Verge, past the keep, a crack in the air began to widen.' },
   { after: 'l_wake', title: 'Lacuna', text: 'Through the crack is another world, Lacuna: bright, busy, full of ordinary magic. You woke in a glade beside a tear in the air, with a fog where your memories should be and most of your strength gone. Four adventurers, the Iron Hounds, found you.' },
   { after: 'l_asking', title: 'The Hounds', text: 'Nobody came looking for you, and your own name is still lost in the fog. Until it comes back, the Iron Hounds have taken it on themselves to show you around Lacuna and help you get your strength back: Rowan drills you, Ilse patches you up, Juni knows every road, and Sorrel asks questions.' },
-  { after: 'l_telling', title: 'Three, and no colour', text: 'In Lacuna everyone\'s magic is read once, by the Guild\'s Telling Glass, and it is fixed for life. Yours read three, and the sand took no colour at all. Then the grains you had touched turned black and stood up in a row.' },
+  { after: 'l_telling', title: 'Three, and no colour', text: "In Lacuna everyone's magic is read once, by the Guild's Telling Glass, and what it says is law for life: your trade, your rank, your place. It has never been wrong and it had never broken. Yours read three, a farmhand's number, and the sand took no colour at all. Then every grain turned black and turned toward you, held the shape of a door for a breath, and the glass split from foot to lip. Corve wrote down 'three' and told the Guild it was the frost. If the glass can be wrong, every rank in Solenne can be argued with; if it was right, you are something it has no sand for. Either way, people have started asking about you." },
   { after: 'l_vesper', title: 'When it counted', text: 'A year later, Vesper of the Unbound came back to the glade and tore the rift wide open. Behind it stood an army, rank on rank, and something vast that turned to look at you. Your strength came back through the open tear all at once, and Vesper did not survive the day. The army is still there.' },
   { after: 'l_letter', title: 'The Ninth Hand', text: 'Ash in the beasts made a ring around Sunmere. At the watchtower something vast looked at you through the Unbound\'s wards, and something in you shut the door on it. Thessaly of the Ninth Hand asked you and the Hounds to join them.' },
   { after: "l2_seneschal", title: "The Pale Keep", text: "At dusk, the hollow where they found you opens onto a keep of white stone that is on no map of Lacuna. A piece of Votum came through with you, and it is your home. Its court is still there, made of white thread, coming apart. Its steward asked your name at the door. You had none. When he fell he called you Highness, and said: she is still waiting." }, // (1.11.5)
@@ -537,6 +537,22 @@ export const STORY_SO_FAR = [
  * '' speaks as the narrator.
  */
 export const MOMENTS = {
+  // (1.49) Ko Ko: "Why was saying no to the primordials so difficult, make it more emotional. Why was breaking the sand of
+  // significance, add some impact." Two moments, where each thing happens.
+  'deep6q:ready': [
+    ['', 'The Stillness does not fall. It sits down, the way it asked you to, and looks up at you.'],
+    ['', '"You could have had it," it says. "No more mornings in Haven. Nobody would have blamed you. I would have seen to that. Nobody would have remembered to."'],
+    ['', 'You think of Wren, keeping the fire in. Of a woman at the top of a mountain who would not let go. Of how many times you have woken up, and how tired you are.'],
+    ['', '"Enough," you tell it. It is the hardest word you have ever said, because part of you meant yes.'],
+    ['', 'It nods, and puts the end of everything into your hands. It weighs almost nothing.'],
+  ],
+  'l_telling:ready': [
+    ['', 'The sand climbs to the third mark and stops. No colour comes. Someone behind you starts to laugh.'],
+    ['', 'Then every grain in the glass turns black, and turns toward you.'],
+    ['', 'For one breath the sand stands in a shape: tall, narrow, square at the top. You know it before you have a word for it. A door.'],
+    ['', 'The glass rings like a bell and splits from foot to lip. Four hundred years of Tellings, and it has never once been wrong. Nobody is laughing now.'],
+    ['corve', 'Take your hands off it. Slowly. ...Everyone out. The Guild is closed for the day.'],
+  ],
   'arrive:glade': [
     ['', 'White. Everything is white at the edges, like fog that will not lift. Grass under your hands. Birdsong you do not know.'],
     ['', 'You try to stand, and your arms shake. Whatever you were before, most of it did not come through with you.'],
@@ -710,7 +726,7 @@ const BOSS_MORE = {
   undertow: { intro: 'Mind the water. It takes names first.', half: 'What were you called, before?' },
   rootmother: { intro: 'Come closer. There is room in the roots for you.', half: "Cut me. I'll grow back kinder." },
   choir: { intro: 'A new voice. We have a place for you in the third row.', half: "You're flat. Everyone is, at first." },
-  stillness: { intro: 'Sit. There is nothing here to want.', half: 'You are very loud.' },
+  stillness: { intro: "Sit down, child. You have died more times than anyone alive. I am the only one down here who will not ask you to get up again.", half: "The others offered you things to want. I am offering you the end of wanting. Why is mine the one you fight?" }, // (1.49) why saying no was hard
   unblinking: { intro: 'Seen. All of you. Already.', half: "Hide. I'll watch.", low: "You're hard to look at. I'll keep looking.", death: 'Dark. ...So that is dark.' },
   ianitor: { intro: 'A knock. No one knocks any more.', half: 'Hold the door. No. Not you.' },
   arbiter: { intro: 'State your question.', half: 'Objection noted. Overruled.' },
@@ -950,8 +966,8 @@ export const QUESTS = {
   },
   deep6q: {
     giver: 'wren', level: 100, act3: true, after: 'deep5', name: 'Enough', goal: { kill: 1, boss: 'stillness' },
-    offer: 'There are six of them. Wanting, Ending, Forgetting, Growing, Remembering, and the last one, at the very bottom.\n\nThe star asked her what she wanted. The last one is going to ask you something else. Answer it honestly. You\'re the only one on this mountain who\'s ended and started over enough times to know the answer.',
-    done: 'You told it you\'d carry it. Ending. So the Cinder never has to break out of the mountain again.\n\nIt\'s over, then. Really over.\n\nYour name. I\'ve known it the whole time. I\'m going to tell you now, and this time it\'s going to stay put.',
+    offer: "There are six of them. Wanting, Ending, Forgetting, Growing, Remembering, and the last one, at the very bottom.\n\nYou'll have noticed by now that none of them fights like it hates you. They're made of what this land wanted, and they want to give. Each one has offered you something on the way down, hasn't it. And it was something you wanted. They don't lie. That's what makes them worse than the Husks.\n\nThe star asked her what she wanted. The last one is going to ask you something else, and it is going to be kind about it. Answer it honestly. You're the only one on this mountain who's ended and started over enough times to know the answer.",
+    done: "You told it you'd carry it. Ending. So the Cinder never has to break out of the mountain again.\n\nI know what they offered you. Forgetting would have taken every death you remember, and you remember all of them. Remembering would have given you her voice the way it was before the star, and you've never once heard it. Growing would have given you the years the wish took: a childhood, a name day, a first bad haircut.\n\nAnd the last one offered you the kindest thing there is: to lie down, and not be woken. No more mornings in Haven. You have earned that more than anyone alive. If you had said yes I would have lit the lamps for you myself and never said a word against it.\n\nYou said enough. Not because you didn't want it. I was watching your face when you came up the stair. You wanted it, and you said enough anyway, and took the weight instead of the rest.\n\nIt's over, then. Really over.\n\nYour name. I've known it the whole time. I'm going to tell you now, and this time it's going to stay put.",
     reward: { exp: 0, gold: 15000, item: 6, keys: 8, tickets: 8, glow: 'primordial' },
   },
   // (0.63) After Enough: Mastery. The Choir sings every life the wish kept of you; learn from the others.
@@ -1055,8 +1071,8 @@ export const QUESTS = {
   },
   l_telling: {
     giver: 'corve', level: 100, ch2: true, after: 'l_lesson', name: 'The Telling Glass', goal: { sign: 'l_glass' },
-    offer: 'Hands on the glass. Both of them. Don\'t push. It\'s not a door.\n\nThe sand takes a colour for your element and rises to show your strength. Three is a farmhand. Nine is a court mage. Whatever it says, it says for life. That\'s the law in Solenne, and most people find it a comfort.',
-    done: 'Three. And the sand didn\'t take a colour. I\'ve read this glass for twenty years, and the sand has always picked something.\n\n(Behind you, Linnet laughs. Dace doesn\'t.)\n\nAnd look at the grains you touched. They\'ve gone black, and they\'re standing up in a little row. Sand doesn\'t do that.\n\nI\'ll write it down. Then I\'ll lose the page somewhere sensible. There are people in this city who collect pages like that.',
+    offer: "Hands on the glass. Both of them. Don't push. It's not a door.\n\nThe sand takes a colour for your element and rises to show your strength. Three is a farmhand. Nine is a court mage. Whatever it says, it says for life: where you may work, what you may be paid, who will have you at their table. That's the law in Solenne. Most people find it a comfort. Nobody has to wonder what they are.",
+    done: "Three. And the sand didn't take a colour. I've read this glass for twenty years, and the sand has always picked something.\n\n(Behind you, Linnet starts to laugh. Then the glass rings, and she stops.)\n\n...It turned to look at you. Every grain. And then it made a shape I am not going to say out loud, and it broke.\n\nDo you understand what this glass is? Every law in Solenne that says who a person may be stands on it never being wrong. It read my grandmother. It read the Queen. If it broke on you, then either it has been wrong about all of us for four hundred years, or you are something it has no sand for. There are people in this city who would kill to prove the first, and people who would kill to hide the second.\n\nSo. I am writing down 'three'. I am telling the Guild the glass was old and the frost got into it. And then I am going to lose the page somewhere sensible, because there are also people who collect pages like that.\n\nGo on. Walk out like a farmhand. And don't put your hands on anything else.",
     reward: { exp: 0, gold: 26000, keys: 4, tickets: 5, dust: 20, item: 5 },
   },
   l_vesper: {

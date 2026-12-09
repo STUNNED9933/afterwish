@@ -173,6 +173,14 @@ export const CONFIG = {
   // Crit chance from gear, talents and class counts in full up to CRIT_SOFT.full; past it each point counts for
   // CRIT_SOFT.rate (so 100% takes 150% on paper, where it took 100). What is still over 100% after that becomes crit
   // damage at CRIT_OVERFLOW a point: a quarter of a percent for each point on paper, where it was a whole one.
+  // (1.49) Ko Ko: "bosses are still getting 1 shot too easily", and: "when i mean 1 hit, i also mean they are getting
+  // killed too quickly overall, within seconds or less". A boss out in the world keeps a guard: no single blow takes
+  // more than `blow` of its health, and its health cannot fall faster than `perSec` of it a second (the guard is a
+  // pool of `blow` that fills back at `perSec`). So no boss falls in under about 22 seconds, however strong the hero:
+  // long enough to hear it speak and meet its attacks. A hero of the boss's own level never reaches the guard (their
+  // fights run 30 to 90 seconds, test/boss-ttk.mjs). Not for a boss kept in bars (Caelum, Nightmare), nor in the Echo
+  // Ring, a rift, a delve or a Weekly Echo, which are raced against a clock, nor the Wishkeep's own trials.
+  BOSS_GUARD: { blow: 0.12, perSec: 0.04, least: 0.001 },
   CRIT_SOFT: { full: 50, rate: 0.5 },
   CRIT_OVERFLOW: 0.005,
   // Move speed from gear and talents counts in full up to +25%; past it each point counts for 0.3; never past +45%.

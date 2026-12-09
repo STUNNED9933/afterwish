@@ -56,5 +56,15 @@ const go = (w, to) => { w.command({ type: 'travel', to }); const evs = []; for (
   const pics = CURSOR_KINDS.map((k) => cursorSvg({}, k).svg);
   ok(new Set(pics).size === CURSOR_KINDS.length && cursorSvg({}, 'foe').svg.includes('#ff4a3a') && cursorCss({}).includes(' 3 2, default'), 'the pointer, the scope, the sword, the speech bubble and the two eyes are six different pictures (an arrow by default, its point at the tip)');
 }
+{ // (1.49) a boss's guard
+  const w = make(100), p = w.player; w.map.safe = false;
+  const e = w.spawnEnemy('boss', { x: p.x + 3, z: p.z, level: 100 }); e.state = 'recover'; e.t = 1e9; const H = e.maxHp;
+  w.hitEnemy(e, H * 50, { source: 'q' });
+  ok(!e.dead && Math.abs((H - e.hp) / H - CONFIG.BOSS_GUARD.blow) < 0.005, 'no single blow takes more than 12% of a boss', ((H - e.hp) / H).toFixed(3));
+  let secs = 0; while (!e.dead && secs < 120) { for (let i = 0; i < 60; i++) { w.hitEnemy(e, H * 50, { source: 'q' }); if (e.dead) break; w.step(CONFIG.TICK); e.state = 'recover'; e.t = 1e9; p.hp = p.stats.maxHp; } secs++; }
+  ok(e.dead && secs >= 14 && secs <= 30, 'and a hero of any strength needs about 20 seconds to bring one down', `${secs} s`);
+  const d = w.spawnEnemy('grunt', { x: p.x + 3, z: p.z, level: 100 }); w.hitEnemy(d, d.maxHp * 50, { source: 'q' });
+  ok(d.dead, 'an ordinary enemy has no guard');
+}
 console.log(`gates, arrival, music, cursor: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -1,7 +1,7 @@
 // (1.46) The Wishing Shop: tokens from play, looks only, odds as printed, a certain Epic, tokens back for a prize owned.
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITIES, cleanShop, rarityFor, shopHas, lookPower } from '../src/sim/shop.js';
+import { SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITIES, cleanShop, rarityFor, shopHas, lookPower, lookStat, powerText, LOOK_STATS } from '../src/sim/shop.js';
 import { GLOWS } from '../src/sim/cosmetics.js';
 import { TITLE_BY_ID, hasTitle } from '../src/sim/titles.js';
 import { cursorCss } from '../src/ui/cursor.js';
@@ -13,14 +13,19 @@ const pull = (w, n) => { w.command({ type: 'shopPull', n }); w.runCommands(); co
   const sum = RARITIES.reduce((a, r) => a + SHOP.odds[r], 0);
   ok(Math.abs(sum - 1) < 1e-9 && RARITIES.every((r) => PRIZES.some((z) => z.rarity === r) && SHOP.dupe[r] > 0), 'the odds add up to 1, and every rarity has prizes and a refund');
   ok(PRIZES.every((z) => ['glow', 'title', 'cursor'].includes(z.kind)) && new Set(PRIZES.map((z) => z.id)).size === PRIZES.length, 'every prize is a look: a glow, a title or a cursor colour');
-  { // (1.48) what worn looks give, and its ceiling
-    const P = (o) => lookPower({ glows: ['ember', 'aurora', 'rose'], shop: { owned: ['glow:aurora', 'glow:rose', 'title:onceinalifetime', 'title:stargazer'] }, ...o }, () => true);
-    const none = P({}), g = P({ glow: 'ember' }), sg = P({ glow: 'rose' }), lg = P({ glow: 'aurora' }), t = P({ title: 'sleepless' }), lt = P({ title: 'shop_onceinalifetime' }), both = P({ glow: 'aurora', title: 'shop_onceinalifetime' });
-    ok(none.ad === 0 && none.crit === 0 && g.ad === 0.05 && sg.ad === 0.05 && lg.ad === 0.25 && t.crit === 5 && t.ad === 0 && lt.ad === 0.25 && lt.crit === 5 && both.ad === 0.25 && both.crit === 5, 'a worn glow gives +5% attack, a worn title +5% crit chance, a Legendary +25% attack; attack never adds up past +25%', JSON.stringify([g, lg, t, lt, both]));
+  { // (1.49) what worn looks give: filler from the common, strong stats from the rare and the hard-won
+    const P = (o) => lookPower({ glows: ['ember', 'aurora', 'rose', 'eternal'], shop: { owned: ['glow:aurora', 'glow:rose', 'title:onceinalifetime'] }, ...o }, () => true);
+    const none = P({}), common = P({ glow: 'rose' }), legend = P({ glow: 'aurora' }), deed = P({ glow: 'eternal' }), both = P({ glow: 'aurora', title: 'shop_onceinalifetime' });
+    ok(Object.values(none).every((v) => v === 0) && common.hp === 0.04 && common.ad === 0 && legend.ad === 0.25 && deed.critDmg === 0.2 && both.ad === 0.25 && both.crit === 10 && both.critDmg === 0.3, 'a common look gives a filler stat, the Legendary glow +25% attack, a hard-won one a strong stat; a glow and a title add up', JSON.stringify([common, legend, both]));
+    const strong = (z) => z.ad || z.crit || z.critDmg, filler = (z) => z.hp || z.as || z.haste;
+    const bad = PRIZES.filter((z) => z.kind !== 'cursor').filter((z) => { const st = lookStat(z.kind, z.kind === 'title' ? 'shop_' + z.ref : z.ref); return z.rarity === 'common' ? !filler(st) || strong(st) : !strong(st); }).map((z) => z.id);
+    ok(bad.length === 0 && !Object.values(LOOK_STATS.glow).concat(Object.values(LOOK_STATS.title)).some((z) => 'ms' in z) && powerText(lookStat('glow', 'aurora')) === '+25% attack', 'every common prize gives filler and every rarer one attack, crit chance or crit damage; none gives move speed', bad.join(','));
+    const most = { ad: 0, crit: 0, critDmg: 0 }; for (const k of ['glow', 'title']) { const top = Object.values(LOOK_STATS[k]); for (const f of Object.keys(most)) most[f] += Math.max(...top.map((z) => z[f] || 0)); }
+    ok(most.ad <= 0.35 && most.crit <= 18 && most.critDmg <= 0.5, 'the most two worn looks can ever give stays small beside gear', JSON.stringify(most));
     ok(lookPower({ glow: 'aurora', glows: [], shop: { owned: [] } }, () => true).ad === 0 && lookPower({ title: 'x' }, () => false).crit === 0, 'only a look the hero really has');
     const w = make(5), p = w.player; w.shopOf(); const ad0 = p.stats.ad, c0 = p.stats.critRaw;
     p.glows.push('rift'); w.command({ type: 'setGlow', id: 'rift' }); w.runCommands();
-    ok(Math.abs(p.stats.ad / ad0 - 1.05) < 0.01 && p.stats.critRaw === c0, 'in play: wearing a glow makes the hero 5% stronger at once', `${ad0} -> ${p.stats.ad}`);
+    ok(Math.abs(p.stats.ad / ad0 - 1.05) < 0.01 && p.stats.critRaw === c0, 'in play: wearing Riftfire (a deed\'s glow: +5% attack) makes the hero 5% stronger at once', `${ad0} -> ${p.stats.ad}`);
     w.command({ type: 'setGlow', id: null }); w.runCommands();
     ok(p.stats.ad === ad0, 'and taking it off takes it away');
   }

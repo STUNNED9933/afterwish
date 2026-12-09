@@ -150,7 +150,7 @@ export const BOOK = {
   frostbinder: {
     b1: sig('b1', 'freeze', { name: 'Deep Freeze', icon: 'icicle_volley', cd: 12, range: 14,
       rule: 'Hoarfrost: it is spent to make the ice, 0.4 seconds longer for each one on the enemy.',
-      desc: 'Freeze the enemy nearest where you aim into a block of ice for 1.4 seconds or more (a boss is only encased for half as long, and fights on). While it stands, each of your hits on it glances off into the nearest other enemy for half, and the ice keeps half of all it takes. When it breaks, everything within 4.4 m takes what it kept.' }),
+      desc: 'Freeze the enemy nearest where you aim into a block of ice for 1.4 seconds or more (a boss is only encased for half as long, and fights on). While it stands, each of your hits on it glances off into the nearest other enemy for half, and the ice keeps half of all it takes. When it breaks, everything within 4.4 m takes what it kept (never more than a fifth of its health). The same enemy cannot be frozen again for 8 seconds.' }),
     b2: sig('b2', 'brand', { name: 'Rime Brand', icon: 'frozen_cross', cd: 13, range: 13,
       rule: 'Hoarfrost: 1 from the brand, 2 more from its burst.',
       desc: 'Icicles stand in a ring 3.6 m round, up to 13 m away, and fly into each other: where they meet, everything in the circle is hit, slowed by 40% and branded with rime for 6 seconds. Your next hit on a branded enemy shatters its brand: a burst of ice 3.2 m round it, and everything caught is frozen for 1.2 seconds.' }),

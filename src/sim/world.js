@@ -1073,9 +1073,9 @@ export class World {
       const g0 = sumGearStats(rest);
       for (const k in CONFIG.ETERNAL_GEAR_CAP) g[k] = Math.min(g[k], Math.max(CONFIG.ETERNAL_GEAR_CAP[k], g0[k]));
     }
-    // (1.48) the looks worn: any glow +5% attack, any title +5% crit chance, a Legendary +25% attack (sim/shop.js). Not
-    // in a Weekly Echo, where every hero is the same.
-    if (!this.trial && !p.possess) { const look = lookPower(p, hasTitle); m.adPct += look.ad; m.crit += look.crit; p.lookPower = look; }
+    // (1.48, 1.49) the glow and the title worn each give a little (sim/shop.js LOOK_STATS). Not in a Weekly Echo, where
+    // every hero is the same.
+    if (!this.trial && !p.possess) { const look = lookPower(p, hasTitle); m.adPct += look.ad; m.crit += look.crit; m.critMult += look.critDmg; m.hpPct += look.hp; m.asPct += look.as; m.haste += look.haste; p.lookPower = look; }
     const L = p.level - 1;
     const prevMax = p.stats.maxHp || 0;
     const slip = p.slipT > 0;
@@ -13933,6 +13933,18 @@ export class World {
         e.nmDealt = (e.nmDealt || 0) + real;
         if (e.nmCalib && !opts.limit) this.nmCalibrate(e, real); // (1.9.41) not Dimension Step: it would read as your pace
       }
+    }
+    if (e.def.boss && (opts.source || opts.basic) && !e.def.dummy && !e.nightmare && !(e.bars || e.hpBars) && this.mode === 'explore' && !this.trial && this.map && this.map.id !== 'rift' && this.map.id !== 'delve' && this.map.id !== KEEP.map) { // (a hero's attack or skill: every one names its source; not the Wishkeep's own trials, sized by its Nights)
+      // (1.49) a boss's guard (CONFIG.BOSS_GUARD): no blow past 12% of its health, and no faster than 4% of it a second
+      const G = CONFIG.BOSS_GUARD, top = e.maxHp * G.blow;
+      if (e.guardAt == null) { e.guardAt = this.time; e.guardPool = top; }
+      e.guardPool = Math.min(top, e.guardPool + (this.time - e.guardAt) * e.maxHp * G.perSec); e.guardAt = this.time;
+      const allow = Math.max(e.guardPool, e.maxHp * G.least);
+      if (dmg > allow) {
+        dmg = Math.max(1, Math.round(allow));
+        if (!(e.guardSaid > this.time)) { e.guardSaid = this.time + 2.5; this.emit('bossGuard', { id: e.id, x: e.x, z: e.z, name: e.def.name }); }
+      }
+      e.guardPool = Math.max(0, e.guardPool - dmg);
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
     if (p.spec === 'sharpshooter' && p.dguard === false && dmg > 0 && (e.bars || (e.nmOwner != null && e.hpBars))) {

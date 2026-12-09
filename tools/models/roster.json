@@ -3916,6 +3916,76 @@
    },
    "prompt": "an indigo perch with five golden star points on its back, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, underwater in deep blue-green water with faint light rays from above, the fish large in the frame, no text, no border, no picture frame, no watermark, no hook, no people, no hands",
    "note": "(1.70) the fishing journal's painting of this fish (sim/fishing.js): our own design."
+  },
+  "t_tpcircle": {
+   "prompt": "a round magic teleportation circle set into the ground: a wide flat disc of pale carved stone, very low, engraved with concentric rings of glowing blue arcane runes and a star pattern, with six small crystal shards standing upright evenly around its rim",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_mine": {
+   "prompt": "the entrance of a mine cut into a rugged rocky outcrop: a dark tunnel mouth braced with heavy timber beams, a short wooden rail track leading out, and a small mine cart loaded with glowing pale blue crystals beside it",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_wheat": {
+   "prompt": "a dense clump of ripe golden wheat stalks growing together, about knee high, with heavy bearded ears of grain, a few stalks leaning",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 1500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_scarecrow": {
+   "prompt": "a friendly farm scarecrow: a wooden cross post in a patched tunic and a wide straw hat, arms out, straw poking from the sleeves",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_waystone": {
+   "prompt": "a tall carved standing waystone: a weathered grey stone obelisk with engraved runes glowing soft blue, a pale blue crystal set into its top, mossy at the foot",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_bridge": {
+   "prompt": "a long wooden footbridge with a gentle arch, plank deck and wooden railings on both sides, sturdy posts at each end, made to span a pond",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_chest": {
+   "prompt": "a sturdy wooden treasure chest with iron bands, corner plates and a big lock, lid closed",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_beehive": {
+   "prompt": "a woven straw beehive skep sitting on a small wooden stand",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_lantern": {
+   "prompt": "a stone lantern pillar: a carved stone post as tall as a person with a small roofed lantern housing at the top holding a warm flame",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_banner": {
+   "prompt": "a tall wooden banner pole with a long plain white cloth banner hanging from a cross bar, the cloth slightly wavy, a small finial on top",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
   }
  }
 }

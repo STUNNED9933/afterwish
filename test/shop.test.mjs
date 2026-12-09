@@ -62,7 +62,7 @@ const pull = (w, n) => { w.command({ type: 'shopPull', n }); w.runCommands(); co
   const e = w.spawnEnemy('boss', { x: p.x + 2, z: p.z, level: 50 }); e.hp = 1;
   w.hitEnemy(e, 999999, { source: 'q' }); for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
   ok(e.dead && p.shop.tokens === TOKENS.boss && w.events.some((x) => x.type === 'tokens'), 'a boss beaten gives Wish Tokens', String(p.shop.tokens));
-  ok(Object.keys(TOKENS).length === 3 && !('buy' in SHOP) && !('price' in SHOP), 'and there is no way to buy them');
+  ok(Object.keys(TOKENS).length === 4 && TOKENS.job === 100 && !('buy' in SHOP) && !('price' in SHOP), 'and there is no way to buy them');
 }
 { // the account's record survives being carried
   const c = cleanShop({ tokens: 12.7, owned: ['glow:rose', 'glow:rose', 'nonsense', 'title:wishbound'], pity: 999, pulls: -4 });

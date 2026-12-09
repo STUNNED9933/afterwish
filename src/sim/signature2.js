@@ -117,7 +117,7 @@ export const sig2Methods = {
         // every fire of hers on the ground: burning zones, cinders not yet set off, a wheel still rolling
         const pts = [];
         for (const zn of this.zones) if (zn.pid === pid && (zn.fire || zn.burn) && zn.left > 0.05 && pts.length < S.max && dist(zn.x, zn.z, ax, az) <= S.seek) { pts.push([r2(zn.x), r2(zn.z)]); zn.left = 0.02; }
-        for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || pr.sig === 'wheel' || pr.sig === 'fan') && pts.length < S.max && dist(pr.x, pr.z, ax, az) <= S.seek) { pts.push([r2(pr.x), r2(pr.z)]); pr.dead = true; }
+        for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || pr.sig === 'wheel' || (pr.sig === 'fan' && pr.el === 'fire')) && pts.length < S.max && dist(pr.x, pr.z, ax, az) <= S.seek) { pts.push([r2(pr.x), r2(pr.z)]); pr.dead = true; }
         if (p.sigRe && !this.projectiles.some((q) => q.id === p.sigRe.id && !q.dead)) p.sigRe = p.sigRe.id != null ? null : p.sigRe;
         this.delayed.push({ t: S.delay, kind: 'sig', sig: 'backdraft', slot, dmg, pid, x: ax, z: az, n: pts.length });
         say('mark', { tx: ax, tz: az, delay: S.delay, radius: S.radius * (1 + S.grow * pts.length), pts });
@@ -139,7 +139,7 @@ export const sig2Methods = {
       }
       case 'fan': {
         const side = (p.sigFanSide = -(p.sigFanSide || -1)); // it sweeps the other way each time
-        for (let i = 0; i < S.n; i++) this.delayed.push({ t: i * S.gap, kind: 'sig', sig: 'fan', slot, dmg, pid, a: a + side * (i / (S.n - 1) - 0.5) * S.arc, len: range, x: p.x, z: p.z });
+        for (let i = 0; i < S.n; i++) this.delayed.push({ t: i * S.gap, kind: 'sig', sig: 'fan', slot, dmg, pid, el: def.element || 'fire', own: !!def.element, a: a + side * (i / (S.n - 1) - 0.5) * S.arc, len: range, x: p.x, z: p.z });
         say('cast', { arc: S.arc, len: range });
         break;
       }
@@ -303,10 +303,10 @@ export const sig2Methods = {
     } else if (d.sig === 'fan') {
       const S = SIG2.fan, ex = d.x + dCos(d.a) * d.len, ez = d.z + dSin(d.a) * d.len;
       let n = 0;
-      for (const e of this.sigLaneFoes(d.x, d.z, d.a, d.len, S.width)) { this.hitEnemy(e, d.dmg * S.share, { source: d.slot }); if (!e.dead) this.addBurn(e, S.burns); n++; }
+      for (const e of this.sigLaneFoes(d.x, d.z, d.a, d.len, S.width)) { this.hitEnemy(e, d.dmg * S.share, { source: d.slot }); if (!e.dead && !d.own) this.addBurn(e, S.burns); n++; } // (1.51) a subclass's own fan feeds its rule through its element (world.js)
       const to = this.clampToArena(ex, ez, 0.4);
-      this.sigShot({ sig: 'fan', fx: 'ember', slot: d.slot, dmg: d.dmg, x: to.x, z: to.z, px: to.x, pz: to.z, life: S.lasts, radius: S.patch, next: S.every });
-      this.emit('sig', { k: 'tongue', slot: d.slot, sig: 'fan', x: d.x, z: d.z, dir: d.a, len: d.len, tx: to.x, tz: to.z, radius: S.patch, lasts: S.lasts, n });
+      this.sigShot({ sig: 'fan', fx: d.el === 'fire' ? 'ember' : 'patch', el: d.el, slot: d.slot, dmg: d.dmg, x: to.x, z: to.z, px: to.x, pz: to.z, life: S.lasts, radius: S.patch, next: S.every });
+      this.emit('sig', { k: 'tongue', el: d.el, slot: d.slot, sig: 'fan', x: d.x, z: d.z, dir: d.a, len: d.len, tx: to.x, tz: to.z, radius: S.patch, lasts: S.lasts, n });
     } else if (d.sig === 'backdraft') {
       const S = SIG2.backdraft, r = S.radius * (1 + S.grow * d.n);
       let n = 0;
@@ -451,7 +451,7 @@ export const sig2Methods = {
       // a small fire left where a tongue ended
       const S = SIG2.fan;
       pr.life -= dt; pr.next -= dt;
-      if (pr.next <= 0) { pr.next += S.every; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg * S.patchShare, { source: pr.slot, dot: true }); if (!e.dead) this.addBurn(e, 1); } }
+      if (pr.next <= 0) { pr.next += S.every; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg * S.patchShare, { source: pr.slot, dot: true }); if (e.dead) continue; if (pr.el === 'ice') this.addFrost(e, 1); else if (pr.el !== 'ley') this.addBurn(e, 1); } } // (1.51) rime adds Hoarfrost, fire burns, ley only hurts
       if (pr.life <= 0) pr.dead = true;
     }
   },

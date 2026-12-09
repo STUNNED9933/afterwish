@@ -19,7 +19,7 @@ export const SHOP = {
   cap: 99999,
 };
 /** What playing earns. `big`: a boss of the endgame (level 100 and beyond). */
-export const TOKENS = { boss: 2, big: 5, level10: 5 };
+export const TOKENS = { boss: 2, big: 5, level10: 5, job: 100 }; // (1.51) job: a Job Advancement
 export const RARITIES = ['common', 'rare', 'epic', 'legend'];
 export const RARITY_NAME = { common: 'Common', rare: 'Rare', epic: 'Epic', legend: 'Legendary' };
 

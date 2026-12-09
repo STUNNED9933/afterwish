@@ -85,3 +85,28 @@ export const CLASS_SKILLS = {
     },
   },
 };
+
+// ---- (1.51) Class skills in the subclass's own element. Ko Ko, 9 December 2026: "skills should be in theme with all
+// subclasses (e.g ice mage having fire fan, should be icicle fan or so)". The Mage's three were one of each element
+// for every Mage: a spark, a fan of fire, a ring of frost. Each Mage subclass now has them in its own: the same
+// buttons, reach and damage, its own name and look, and each feeds its kit's rule (`element`: a hit from it sets a
+// burn for the Pyromancer, a Hoarfrost for the Frostbinder; the Ley Mage's are ley light). The Warrior's, Archer's
+// and Rogue's class skills are steel and arrows, which suit all their subclasses as they are.
+const M = CLASS_SKILLS.mage;
+export const SPEC_CLASS_SKILLS = {
+  pyromancer: {
+    z: { ...M.z, name: 'Ember Lance', element: 'fire', desc: 'A thin lance of fire that passes through every enemy in a line 14 m long, and sets a burn on each. Quick to come back.' },
+    x: { ...M.x, name: 'Flame Fan', element: 'fire' },
+    c: { ...M.c, name: 'Cinder Ring', element: 'fire', desc: 'A ring of cinders bursts out from you: everything within 5.5 m is hit, set burning, pushed back and slowed by 50% for 3 seconds.' },
+  },
+  frostbinder: {
+    z: { ...M.z, name: 'Rime Lance', element: 'ice', castFx: 'frostlance', desc: 'A thin lance of ice that passes through every enemy in a line 14 m long, and leaves Hoarfrost on each. Quick to come back.' },
+    x: { ...M.x, name: 'Icicle Fan', element: 'ice', desc: 'Sweep your open hand: five sprays of icicles fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line and leaves Hoarfrost (up close, an enemy stands in two or three of them), and leaves a patch of rime where it ends for 3 seconds that keeps adding Hoarfrost to what stands on it.' },
+    c: { ...M.c, name: 'Frost Ring', element: 'ice', desc: 'A ring of frost bursts out from you: everything within 5.5 m is hit, given Hoarfrost, pushed back and slowed by 50% for 3 seconds.' },
+  },
+  leymage: {
+    z: { ...M.z, name: 'Ley Lance', element: 'ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long. Quick to come back.' },
+    x: { ...M.x, name: 'Ley Fan', element: 'ley', desc: 'Sweep your open hand: five ribbons of ley light fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line (up close, an enemy stands in two or three of them) and leaves a small pool of ley where it ends for 3 seconds, which hurts what stands in it.' },
+    c: { ...M.c, name: 'Ley Ring', element: 'ley', desc: 'A ring of ley light bursts out from you: everything within 5.5 m is hit, pushed back and slowed by 50% for 3 seconds.' },
+  },
+};

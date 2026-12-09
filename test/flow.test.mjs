@@ -3,7 +3,7 @@ import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';
 import { BOOK, LINKS } from '../src/sim/skillbook.js';
-import { FLOW } from '../src/sim/signature.js';
+import { FLOW, BASE_LINKS } from '../src/sim/signature.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const HP = 1e12;
@@ -61,6 +61,20 @@ function setup(spec, spots) {
   const bad = [];
   for (const [spec, list] of Object.entries(LINKS)) { if (list.length < 1) bad.push(spec); for (const [a, b] of list) if (!BOOK[spec][a] || !BOOK[spec][b] || !BOOK[spec][b].linkFrom.includes(a) || !BOOK[spec][a].desc.includes(`Chains into ${BOOK[spec][b].name}.`) || !BOOK[spec][b].desc.includes(`of ${BOOK[spec][a].name} it goes off at once`)) bad.push(`${spec} ${a}>${b}`); }
   ok(Object.keys(LINKS).length === 12 && bad.length === 0, 'every subclass has a chain, and both skills say so', bad.join(', '));
+}
+{ // (1.51) Tempo, and the chain route through every kit
+  const A = setup('pyromancer', [[8, 0]]); const dq = () => A.took(A.foes[0]);
+  const hit = (slot) => { A.p.cd[slot] = 0; A.p.castLock = 0; A.p.sigLink = null; const t0 = dq(); A.press(slot, 8, 0); A.run(0.5); return dq() - t0; };
+  A.p.tempoUntil = 0; const first = hit('z'); const same = hit('z'); A.run(FLOW.tempoFor + 0.5); const cold = hit('z');
+  ok(A.p.tempo === 1 && Math.abs(same / first - 1) < 0.2 && Math.abs(cold / first - 1) < 0.2, 'the same skill twice running adds no beat', `${A.p.tempo}`);
+  A.run(FLOW.tempoFor + 0.5); for (const k of ['z', 'c', 'q', 'x', 'w', 'b1']) hit(k);
+  ok(A.p.tempo === FLOW.tempoMax && A.all.filter((e) => e.type === 'tempo').length >= 5, 'each different skill in a row adds a beat, up to five', String(A.p.tempo));
+  A.run(FLOW.tempoFor + 0.3); A.p.cd.z = 0; A.press('z', 8, 0); A.run(0.1);
+  ok(A.p.tempo === 1, 'and it falls away after 4 seconds without a skill');
+  const B = setup('assassin', [[4, 0]]), full = B.w.abilityCooldown('q');
+  B.press('e', 3, 0); B.run(0.45); B.p.castLock = 0; B.press('q', B.foes[0].x - B.p.x, B.foes[0].z - B.p.z); B.run(0.03);
+  ok(B.sig('flow').some((e) => e.chain) && B.p.cd.q > 0 && B.p.cd.q < full * FLOW.chainCd + 0.2, 'the route every kit shares: its E chains into its Q (at once, 30% sooner)', `${B.p.cd.q.toFixed(2)} of ${full.toFixed(2)}`);
+  ok(BASE_LINKS.length === 3, 'E into Q, Q into the first book skill, W into the second');
 }
 console.log(`flow: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

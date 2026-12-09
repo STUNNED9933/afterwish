@@ -23,7 +23,8 @@ const ACTIVE_CMDS = new Set(['move', 'attackMove', 'attack', 'stop', 'cast', 'ca
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap, jobOf, jobQuestId, MASTER_OF } from './jobs.js'; // (1.24) Job Advancement
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
-import { shopMethods, TOKENS, cleanShop, lookPower } from './shop.js'; // (1.46) the Wishing Shop
+import { shopMethods, TOKENS, cleanShop, lookPower } from './shop.js';
+import { SPEC_CLASS_SKILLS } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
@@ -45,7 +46,7 @@ const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for ap
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
 import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
-import { sigMethods, SIG, FLOW } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
+import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -932,7 +933,7 @@ export class World {
     if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k]; if (d && this.player.level >= d.unlock) d.apply(m); }
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
-    this.kit = Object.assign({}, base, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
+    this.kit = Object.assign({}, base, spec && spec.cls === this.cls && SPEC_CLASS_SKILLS[this.player.spec] ? SPEC_CLASS_SKILLS[this.player.spec] : {} /* (1.51) class skills in the subclass's element */, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
     const J0 = this.trial ? null : jobOf(this.player);
     if (J0) for (const pk of JOBS[J0].perks) {
@@ -3115,7 +3116,7 @@ export class World {
       }
     }
     if (def && def.type === 'sig' && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces
-    const flow = def && !def.passive && (p.sigHeavy || (p.sigLink && def.linkFrom)) ? this.sigFlow(slot, def) : 0; // (1.44) 1: it cuts a heavy blow's recovery short; 2: the next link of a chain
+    const flow = def && !def.passive && (p.sigHeavy || (p.sigLink && (def.linkFrom || baseLinked(p.sigLink.slot, slot)))) ? this.sigFlow(slot, def) : 0; // (1.44) 1: it cuts a heavy blow's recovery short; 2: the next link of a chain
     if (flow && p.dash && p.dash.slot === 'recoil') p.dash = null; // (the slide back does not hold the next skill)
     if (!def || def.passive || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.dash || p.leap || p.castLock > 0.05 || p.channel || (p.sealT > 0 && p.sealSlot === slot)) return; // (0.60.2) a passive is never cast
     if (def.charge && !this.charging && (this.castHeld || (p.form && p.form.id === 'bulwark'))) {
@@ -3152,6 +3153,17 @@ export class World {
 
     p.cd[slot] = this.abilityCooldown(slot) * (flow === 2 ? FLOW.chainCd : 1);
     if (flow) this.emit('sig', { k: 'flow', slot, sig: def.sig || 'flow', chain: flow === 2, x: p.x, z: p.z });
+    // (1.51) Tempo: each different skill within 4 seconds of the last adds a beat (up to five); every beat makes skills
+    // 3% stronger. The same skill twice running adds nothing. And every skill opens the chain to what it leads into.
+    let tempo = 1;
+    if (!this.recasting && !this.sigEchoing && !this.trial) {
+      const live = p.tempoUntil > this.time ? p.tempo || 0 : 0;
+      tempo = 1 + FLOW.tempoPer * live;
+      const next = live === 0 ? 1 : slot !== p.tempoLast ? Math.min(FLOW.tempoMax, live + 1) : live;
+      if (next !== live || !(p.tempoUntil > this.time)) this.emit('tempo', { n: next, max: FLOW.tempoMax, secs: FLOW.tempoFor, x: p.x, z: p.z });
+      p.tempo = next; p.tempoLast = slot; p.tempoUntil = this.time + FLOW.tempoFor;
+      if (def.type !== 'sig') p.sigLink = { slot, until: this.time + FLOW.window };
+    }
     this.castSeq = (this.castSeq || 0) + 1; // (1.27.1) it went off (castAbility's augments look for this)
     if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
@@ -3166,7 +3178,7 @@ export class World {
     }
     p.atkWind = 0;
     p.parryT = 0; // casting drops the parry stance
-    let dmg = this.abilityDamage(slot) * (flow === 1 ? FLOW.cancel : 1);
+    let dmg = this.abilityDamage(slot) * (flow === 1 ? FLOW.cancel : 1) * tempo;
     if (this.mods.luck > 0 || this.mods.leyLines) dmg *= this.castLuck(slot); // (1.31) the Corsair's die; the Ley Mage's Resonance
     let empCrit = false;
     if (p.empowerT > 0 && slot !== 'e' && def.type !== 'blink' && dmg > 0 && SLOT4.has(slot)) {
@@ -3337,7 +3349,7 @@ export class World {
           }
           this.hitEnemy(e, dmg * (def.far ? 1 + (def.far * Math.max(0, along)) / range : 1), { source: slot, forceCrit: slot === 'q' && m.qCrit }); // Bullseye Loop; (0.70) Javelin: further, harder
         }
-        this.emit('cast', { slot, fx: 'line', x: p.x, z: p.z, dir: a, range, width: def.width });
+        this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width });
         break;
       }
       case 'bolt': {
@@ -6255,6 +6267,7 @@ export class World {
     if (p.wish >= cap && p.wishExp > 0) { p.wishBank = p.wishExp; p.wishExp = 0; }
     this.recalcStats();
     p.hp = p.stats.maxHp;
+    this.shopEarn(TOKENS.job, 'job'); // (1.51) a reward to hold in the hand, with what it changes
     this.emit('jobAdvanced', { spec, name: JOBS[spec].name, x: p.x, z: p.z, levels: p.wish - was, wish: p.wish, cap, color: JOBS[spec].color });
     if (p.wish > was) this.emit('wishUp', { wish: p.wish, n: p.wish - was, x: p.x, z: p.z });
   }
@@ -13956,6 +13969,8 @@ export class World {
       }
     }
     e.hp -= dmg;
+    { const kd = dmg > 0 && opts.source && !opts.dot && !opts.sigEcho && this.kit ? this.kit[opts.source] : null; // (1.51) a class skill in the subclass's element feeds its rule
+      if (kd && kd.element === 'fire') this.addBurn(e, 1); else if (kd && kd.element === 'ice') this.addFrost(e, 1); }
     if (dmg > 0 && (e.iceT > 0 || p.sigWoundsOn)) this.sigStruck2(e, dmg, opts); // (1.43) a block of ice keeps half; a Samurai's cut leaves an Open Wound
     if (dmg > 0 && (e.brandT > 0 || e.linkT > 0)) this.sigStruck(e, dmg, opts); // (1.36.3) a Rime Brand shatters; a chain shares
     if (!opts.dot && !opts.sigPet && !opts.sigEcho) p.lastHitId = e.id; // (1.39) whom you struck last: the Circling Wyrm goes to it

@@ -6337,6 +6337,28 @@ function start(hot = {}) {
   $('btn-settings-back').addEventListener('click', () => { pauseView('main'); sfx.ui(); });
   $('btn-pause-help').addEventListener('click', () => toggleHelp(true));
 
+  // ---- (1.51) Job Advancement, shown from anywhere: what the subclass becomes, what changes, how far off it is
+  function jobPeek() {
+    const p = world && world.player, J = p && p.spec && JOBS[p.spec];
+    if (!J) return;
+    const col = '#' + J.color.toString(16).padStart(6, '0'), wish = p.wish || 0, cap = WISH_CAP.base, st = world.questState(`job_${p.spec}`);
+    const master = Object.values(NPCS).find((n) => n && n.id === J.master) || NPCS[J.master] || {};
+    const steps = [
+      [`Reach level 100`, p.level >= 100, `you are level ${p.level}`],
+      [`Reach Wishborne ${cap.toLocaleString()} (the levels past 100)`, wish >= cap, `you are at ${wish.toLocaleString()}`],
+      [`Take the trial from ${esc(master.name || 'your instructor')} in Haven: beat a Nightmare boss with ${JOB_TRIAL.wager} ranks wagered`, st === 'ready' || st === 'done', st === 'active' ? 'taken' : 'not yet'],
+    ];
+    const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
+    $('job-peek-body').innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[p.spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>
+      <div class="job-bar"><i style="width:${Math.min(100, (wish / cap) * 100).toFixed(1)}%"></i></div>
+      <ul class="need-list">${steps.map(([what, ok, has]) => `<li class="${ok ? 'met' : 'unmet'}"><i aria-hidden="true">${ok ? '\u2713' : '\u2715'}</i> ${what}${ok ? '' : ` <small>(${has})</small>`}</li>`).join('')}</ul>
+      <h5 class="job-what">What changes when you advance</h5>${perks}
+      <div class="job-perk all"><b>In all</b><p>A new name under yours, about a third more damage (with the above, for an average player on a boss), the Wishborne cap lifted from ${cap.toLocaleString()} to ${WISH_CAP.advanced.toLocaleString()} with everything you banked paid at once, and ${TOKENS.job} Wish Tokens for the Wishing Shop.</p></div></div>`;
+    $('job-peek').classList.remove('hidden');
+  }
+  document.addEventListener('job-peek', jobPeek);
+  $('job-peek-close').addEventListener('click', () => $('job-peek').classList.add('hidden'));
+
   // ---- (1.46) The Wishing Shop: its own page, from the pause menu (sim/shop.js has the rules)
   let shopTab = 'all', shopLast = null, bossGuardTold = false;
   const shopState = () => (world && world.player ? (world.player.shop = cleanShop(world.player.shop)) : cleanShop(null));
@@ -6368,7 +6390,7 @@ function start(hot = {}) {
         <table><thead><tr><th>Rarity</th><th>Chance</th><th>Prizes</th><th>If you own it already</th></tr></thead><tbody>${SHOP_RARITIES.map((r) => `<tr class="r-${r}"><td>${RARITY_NAME[r]}</td><td>${pct(SHOP.odds[r])}</td><td>${PRIZES.filter((z) => z.rarity === r).length}, each as likely as the next</td><td>${SHOP.dupe[r]} tokens back</td></tr>`).join('')}</tbody></table>
         <p>An Epic or a Legendary is certain by your ${SHOP.pity}th wish without one (then ${pct(SHOP.odds.legend / (SHOP.odds.legend + SHOP.odds.epic))} of those are the Legendary). The count carries over between visits.</p>
         <h3>Where Wish Tokens come from</h3>
-        <p>Only from playing: ${TOKENS.boss} for a boss beaten, ${TOKENS.big} for a boss of level 100 and beyond, ${TOKENS.level10} for every tenth level a hero reaches. They cannot be bought, here or anywhere, and neither can a wish.</p>
+        <p>Only from playing: ${TOKENS.boss} for a boss beaten, ${TOKENS.big} for a boss of level 100 and beyond, ${TOKENS.level10} for every tenth level a hero reaches, ${TOKENS.job} for a Job Advancement. They cannot be bought, here or anywhere, and neither can a wish.</p>
         <h3>What the shop sells</h3>
         <p>Looks: weapon glows (choose one on the gear screen), titles (under your name) and cursor colours (Settings, Cursor). The glow and the title you wear each give a little, written on every card: common ones a filler stat (health, attack speed, ability haste), rarer ones attack, crit chance or crit damage, and the Legendary glow +25% attack. You wear one glow and one title at a time. Glows and titles earned by deeds give something too: the harder the deed, the stronger. Tokens and prizes belong to your account, so every hero has them.</p>
       </div>`;
@@ -8447,12 +8469,15 @@ function start(hot = {}) {
       case 'wildsLocked':
         hud.hint(`${ev.name || 'The Shattered Wilds'} opens from world tier ${['', 'I', 'II', 'III', 'IV', 'V'][ev.tier] || ev.tier}. Raise the world tier at the Waygate.`, 5);
         break;
+      case 'tempo': // (1.51) the beat count by the hero's skills
+        if (!ev.ally) hud.tempo(ev.n, ev.max, ev.secs);
+        break;
       case 'bossGuard': // (1.49) a blow too big for one hit: the boss holds
         if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xffe9a8, from: 1.2, to: 3.2, dur: 0.35, opacity: 0.8 });
         if (!bossGuardTold) { bossGuardTold = true; hud.hint('A boss keeps its guard: no single blow takes more than 12% of its health, and it cannot fall faster than 4% a second.', 7); }
         break;
       case 'tokens': // (1.46) Wish Tokens earned
-        if (!ev.ally) hud.feedText(`+${ev.n} Wish Token${ev.n === 1 ? '' : 's'} (${ev.why === 'level' ? 'a tenth level' : 'a boss'}): ${ev.total.toLocaleString()} for the Wishing Shop, in the pause menu.`);
+        if (!ev.ally) hud.feedText(`+${ev.n} Wish Token${ev.n === 1 ? '' : 's'} (${ev.why === 'level' ? 'a tenth level' : ev.why === 'job' ? 'your Job Advancement' : 'a boss'}): ${ev.total.toLocaleString()} for the Wishing Shop, in the pause menu.`);
         break;
       case 'shopPulled':
         if (ev.ally) break;

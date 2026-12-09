@@ -117,5 +117,18 @@ function setup(spec, spots, seed = 5) {
   A.p.x = A.p.px = A.p.ley2.x; A.p.z = A.p.pz = A.p.ley2.z; A.run(0.1);
   ok(A.p.inLey, 'and standing in it she is in her Ley Circle');
 }
+{ // (1.51) the Mage's class skills in each subclass's own element
+  const names = {};
+  for (const spec of ['pyromancer', 'frostbinder', 'leymage']) { const A = setup(spec, [[4, 0]]); names[spec] = ['z', 'x', 'c'].map((k) => A.w.kit[k].name).join(', '); }
+  ok(/Icicle Fan/.test(names.frostbinder) && !/Flame|Fire|Ember|Cinder|Spark/.test(names.frostbinder) && !/Frost|Ice|Rime|Icicle/.test(names.pyromancer) && /Ley Lance, Ley Fan, Ley Ring/.test(names.leymage), 'no Mage subclass carries another element\'s class skill', JSON.stringify(names));
+  const F = setup('frostbinder', [[4, 0.3]]); F.cast('x', 6, 0); F.run(0.6);
+  ok(F.foes[0].frostStacks >= 1 && !(F.foes[0].burnStacks > 0) && F.w.projectiles.some((q) => q.sig === 'fan' && q.el === 'ice'), 'Icicle Fan leaves Hoarfrost and rime, and nothing burns', `${F.foes[0].frostStacks} frost, ${F.foes[0].burnStacks || 0} burn`);
+  const P = setup('pyromancer', [[4, 0.3]]); P.cast('x', 6, 0); P.run(0.6);
+  ok(P.foes[0].burnStacks > 0 && !(P.foes[0].frostStacks > 0), 'Flame Fan burns');
+  const Z = setup('frostbinder', [[6, 0]]); Z.cast('z', 8, 0); Z.run(0.3);
+  ok(Z.foes[0].frostStacks >= 1 && Z.all.some((e) => e.type === 'cast' && e.fx === 'frostlance'), 'Rime Lance is ice: it leaves Hoarfrost and is drawn as a lance of frost');
+  const W = setup('berserker', [[3, 0]]);
+  ok(W.w.kit.z.name === 'Lunge' && !W.w.kit.z.element, 'the Warrior\'s steel is steel for every Warrior');
+}
 console.log(`new signature skills: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

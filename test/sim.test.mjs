@@ -1329,7 +1329,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0) => { const e = w.spawnEnemy('grunt', { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; e.facing = Math.PI; return e; };
-  const cast = (w, slot, x, z) => { w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
 
   const { w, p } = setup();
   check('Shadowdancer (1.14): Q is Starglass Kunai, W Cast Shadow, R Night\'s Verdict', w.kit.q.name === 'Starglass Kunai' && w.kit.w.name === 'Cast Shadow' && w.kit.r.name === "Night's Verdict" && CLASSES.rogue.abilities.w.name === 'Fan of Knives');
@@ -1442,7 +1442,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; e.facing = 0; return e; };
-  const cast = (w, slot, x, z) => { w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
   const dealt = (w, id, src) => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === id && !ev.basic).map((ev) => ev.amount);
 
   // Nightstep: the next ability, not the next basic attack.
@@ -1623,7 +1623,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; return e; };
-  const cast = (w, slot, x, z) => { w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
   const hitsOn = (w, e, src) => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === e.id);
 
   // Starwake
@@ -1942,7 +1942,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; return e; };
-  const cast = (w, slot, x, z) => { w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
 
   // Windrunner: Tailwind
   {
@@ -2615,7 +2615,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0, hp = 1e9) => { const e = w.spawnEnemy('grunt', { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = hp; e.x = e.px = x; e.z = e.pz = z; e.facing = Math.PI; return e; };
-  const cast = (w, slot, x, z) => { w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
   const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
   const angDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   // Shadowdancer: Starglass Kunai reach much further and seek the enemy nearest the cursor.
@@ -2696,7 +2696,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0) => { const e = w.spawnEnemy('grunt', { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; e.facing = Math.PI; return e; };
-  const cast = (w, slot, x, z) => { w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
   const noCrit = (w) => { w.player.stats.crit = -1000; };
   // Momentum
   {

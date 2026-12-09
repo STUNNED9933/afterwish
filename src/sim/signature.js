@@ -37,7 +37,11 @@ export const BIND = {
 // is left of the second skill's cooldown; `cancel`: how much harder a skill hits when it cuts a heavy blow's recovery;
 // `feint`: what is left of a heavy blow's cooldown when a dash calls it off in the wind-up.
 const MOVERS = new Set(['dash', 'blink', 'blinkTo', 'leystep', 'grapple', 'iaidash']);
-export const FLOW = { window: 3, chainCd: 0.7, cancel: 1.2, feint: 0.3, recoilDur: 0.22 };
+export const FLOW = { window: 3, chainCd: 0.7, cancel: 1.2, feint: 0.3, recoilDur: 0.22, tempoMax: 5, tempoPer: 0.03, tempoFor: 4 };
+// (1.51) The chain route through every kit (docs/design/skills-5-maple-combos.md): the mover into the first skill, the
+// first skill into the book's first, the second into the book's second. From there the book's own chains go on.
+export const BASE_LINKS = [['e', 'q'], ['q', 'b1'], ['w', 'b2']];
+export const baseLinked = (from, to) => BASE_LINKS.some(([a, b]) => a === from && b === to);
 
 export const SIG = {
   crescent: { bow: 0.5, speed: 16, radius: 1.3, burst: 2.6, burstShare: 0.6 }, // a curved flight, a burst where it ends
@@ -145,7 +149,7 @@ export const sigMethods = {
       return 0;
     }
     let f = 0;
-    if (p.sigLink && def.linkFrom && this.time <= p.sigLink.until && def.linkFrom.includes(p.sigLink.slot)) f = 2;
+    if (p.sigLink && this.time <= p.sigLink.until && ((def.linkFrom && def.linkFrom.includes(p.sigLink.slot)) || baseLinked(p.sigLink.slot, slot))) f = 2;
     else if (H && H.phase === 'recover') f = 1;
     if (f) { p.castLock = 0; if (f === 2) p.sigLink = null; if (H) p.sigHeavy = null; }
     return f;

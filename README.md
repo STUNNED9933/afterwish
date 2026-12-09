@@ -160,6 +160,39 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Job Advancement in sight, the Mage's class skills in each subclass's element, Tempo and a chain route (1.51)
+
+Ko Ko, 9 December 2026 (07:34 and 07:42).
+
+- **"job advancement quest reward not worthy for players to set as their goal. Nor is it very visible. Job
+  advancements are one of the cores of this game and why players want to stick around, due to their curiosity of
+  what good changes lie after."** What advancing gives was only told by the instructor in Haven, at the cap. Now,
+  from the day a subclass is chosen, the quest tracker ends with a row in the job's colour: "Job Advancement:
+  Rimewarden", how far off it is (a thin bar), and "click to see what changes". The card it opens shows the three
+  steps (each marked met or not, with the hero's own number), the skills that are remade, and everything else it
+  gives: the new name, about a third more damage, the Wishborne cap from 1,000 to 2,000 with the banked levels paid,
+  and now **100 Wish Tokens** too. The advancement banner is one of the framed rare ones (1.48). **For Ko Ko:** the
+  perks themselves are as they were (two remade skills for each job). If the reward should be bigger, the natural
+  one is a new skill on X for each job: twelve skills, his call.
+- **"skills should be in theme with all subclasses (e.g ice mage having fire fan, should be icicle fan or so)."**
+  The Mage's three class skills were one of each element for every Mage. Each Mage subclass now has them in its own
+  (`SPEC_CLASS_SKILLS`, `src/sim/classskills.js`): the Pyromancer's Ember Lance, Flame Fan and Cinder Ring set
+  burns; the Frostbinder's Rime Lance, **Icicle Fan** and Frost Ring leave Hoarfrost (the fan's patches are rime that
+  keeps adding it, drawn in ice); the Ley Mage's Ley Lance, Ley Fan and Ley Ring are ley light. Same buttons, reach
+  and damage. The Warrior's, Archer's and Rogue's class skills are steel and arrows and suit their subclasses as
+  they are. Not yet: the lance and the ring keep their old pictures for the Pyromancer and the Ley Mage (the names,
+  the rule and the fan are right; the Frostbinder's lance is drawn as frost).
+- **"Overall the skills do not have much synergy with each other ... fluid chain-ing of skills together ... Think
+  maplestory khali combos as one (see more maplestory characters to learn about chaining combos)."** The study is
+  `docs/design/skills-5-maple-combos.md` (Khali, Cadena, Blaster, Aran: what makes their chains flow, in our own
+  words). Two things built from it:
+  - **Tempo.** Each different skill used within 4 seconds of the last adds a beat, up to five; every beat makes
+    skills 3% stronger (12% at five). The same skill twice running adds nothing. Shown as small diamonds over the
+    skill bar. It pays for using the whole kit in turn.
+  - **A chain route through every kit.** E chains into Q, Q into the first book skill (D), W into the second (F),
+    and from there the book's own chains go on (1.44). The tooltips say so, and the next link's cell glows.
+- Checks: `test/flow.test.mjs` (17), `test/signature2.test.mjs` (29).
+
 ### No shader compiles mid-fight, a slim Dimension Step bar, locked skills say what opens them (1.50)
 
 Ko Ko, 9 December 2026 (07:57 to 08:00).

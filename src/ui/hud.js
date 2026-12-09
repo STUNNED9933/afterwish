@@ -1,6 +1,6 @@
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
-import { JOBS } from '../sim/jobs.js'; // (1.24)
+import { JOBS, WISH_CAP } from '../sim/jobs.js'; // (1.24)
 import { gateLack } from '../sim/gates.js'; // (1.47)
 import { masteryAutoKind } from '../sim/world.js'; // (1.35)
 import { rankOf, rankIndex, rankCss } from '../sim/ranks.js'; // (1.21)
@@ -455,9 +455,13 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
   let html = `<div class="tt-name">${a.name}</div><div class="tt-meta">${a.rankOf ? `Class skill &middot; grows with ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()} (rank ${Math.min(rank, CONFIG.MAX_RANK)})` : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Rank ${rank} of ${CONFIG.MAX_RANK}`} &middot; ${b.cd.final.toFixed(1)} s cooldown${a.range ? ` &middot; ${numN(a.range * (world.mods[slot + 'Range'] || 1))} m` : ''}`;
   html += unlocked ? '</div>' : ` &middot; <b class="tt-lock">Locked: reach level ${a.unlock}</b> (you are level ${world.player.level})</div>`;
+  let chainNote = '';
+  { const R0 = { q: ['e', 'b1'], b1: ['q', null], w: [null, 'b2'], b2: ['w', null], e: [null, 'q'] }[slot]; // (1.51) the chain route every kit shares
+    const nm = (k) => (world.kit[k] && !world.kit[k].passive ? world.kit[k].name : null);
+    if (R0 && !a.passive) { const from = R0[0] && nm(R0[0]), to = R0[1] && nm(R0[1]); chainNote = `${to ? ` Chains into ${to}.` : ''}${from ? ` Chain: within 3 seconds of ${from} it goes off at once and comes back 30% sooner.` : ''}`; } }
   if (b.final > 0) html += `<div class="tt-dmg"><b>${fmtN(b.final)}</b> damage${unit ? ` <span>${unit}</span>` : ''}</div>`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
-  html += `<div>${a.desc}</div>`;
+  html += `<div>${a.desc}${chainNote}</div>`;
   // (1.14.2) after a form, R rests a while (haste shortens it, to 8 s at the least): say so, or the cooldown looks broken
   if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
   if (detail) {
@@ -1793,8 +1797,18 @@ export class Hud {
         return head + g.rows.slice(0, 6).map(mark).join('') + (g.rows.length > 6 ? `<div class="qt more">and ${g.rows.length - 6} more · <kbd>J</kbd></div>` : '');
       }).join('');
     }
-    const html = groups.length ? tabs + body : '';
-    this.trackOn = groups.length > 0;
+    // (1.51) Ko Ko: "job advancement ... Nor is it very visible. Job advancements are one of the cores of this game".
+    // From the day a subclass is chosen, the tracker ends with what it advances into and how far off that is; a
+    // click shows what changes.
+    let jobRow = '';
+    { const hp = world && world.player, J = hp && hp.spec && JOBS[hp.spec];
+      if (J && !(hp.job && hp.job[hp.spec]) && !world.trial) {
+        const wish = hp.wish || 0, col = '#' + J.color.toString(16).padStart(6, '0');
+        const where = hp.level < 100 ? `Wishborne begins at level 100 (you are ${hp.level})` : `Wishborne ${wish.toLocaleString()} of ${WISH_CAP.base.toLocaleString()}`;
+        jobRow = `<div class="qt job" data-job-peek role="button" tabindex="0" style="--job:${col}"><b>Job Advancement: ${escT(J.name)}</b><span>${where} · click to see what changes</span><i style="width:${Math.min(100, (wish / WISH_CAP.base) * 100).toFixed(1)}%"></i></div>`;
+      } }
+    const html = (groups.length ? tabs + body : '') + jobRow;
+    this.trackOn = groups.length > 0 || !!jobRow;
     const fitKey = `${top}|${window.innerHeight}`;
     if (html === this.trackHtml) {
       // (0.80.1) only when something changed: it runs every frame while there is anything to show
@@ -1802,12 +1816,13 @@ export class Hud {
       return;
     }
     this.trackHtml = html;
-    el.classList.toggle('hidden', !groups.length);
+    el.classList.toggle('hidden', !html);
     el.innerHTML = html;
     this.fitQuestTracker(el, fitKey);
     if (!el.dataset.wired) {
       el.dataset.wired = '1';
       el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-job-peek]')) { document.dispatchEvent(new CustomEvent('job-peek')); return; } // (1.51)
         const unauto = e.target.closest('[data-unauto]');
         if (unauto) {
           // (1.29) unpinning what was pinned for you: not that one again while this wait lasts; the next one instead
@@ -2069,6 +2084,15 @@ export class Hud {
    * and other rare events should linger longer for players to appreciate, with special borders".
    */
   rare(title, sub = '') { this.banner(title, sub, true); }
+  /** (1.51) Tempo: how many different skills in a row (each +3%), shown small over the skill bar until it falls away. */
+  tempo(n, max, secs) {
+    let el = document.getElementById('tempo');
+    if (!el) { el = document.createElement('div'); el.id = 'tempo'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
+    el.innerHTML = `<b>${'\u25C6'.repeat(n)}<i>${'\u25C7'.repeat(Math.max(0, max - n))}</i></b><span>Tempo${n > 1 ? ` +${(n - 1) * 3}%` : ''}</span>`;
+    el.classList.toggle('full', n >= max);
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    el.style.setProperty('--secs', secs + 's');
+  }
   banner(title, sub = '', rare = false) {
     const el = $('banner');
     if (!rare && el.classList.contains('rare') && this.rareUntil > performance.now()) return; // an ordinary banner does not push a rare one off the screen

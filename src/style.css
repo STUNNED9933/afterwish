@@ -3068,3 +3068,22 @@ button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscal
 #limit-bar.ready .lb-name { display: inline; flex: none; }
 #limit-bar kbd { font-size: 9px; padding: 0 4px; }
 .tt-lock { color: #ff9a8a; font-weight: 700; } /* a locked skill says what opens it */
+
+/* ---- (1.51) Job Advancement in sight: the tracker's last row, and the card it opens */
+#quest-track .qt.job { position: relative; margin-top: 6px; border-left-color: var(--job, #ffd25a); background: linear-gradient(90deg, color-mix(in srgb, var(--job, #ffd25a) 22%, rgba(10, 13, 22, 0.8)), rgba(10, 13, 22, 0.78)); cursor: pointer; pointer-events: auto; overflow: hidden; }
+#quest-track .qt.job b { color: color-mix(in srgb, var(--job, #ffd25a) 55%, #fff); }
+#quest-track .qt.job:hover, #quest-track .qt.job:focus-visible { outline: 1px solid var(--job, #ffd25a); }
+#quest-track .qt.job > i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--job, #ffd25a); }
+#job-peek { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; background: rgba(4, 6, 12, 0.72); padding: 16px; }
+#job-peek.hidden { display: none; }
+.job-peek-card { width: min(560px, 100%); max-height: 92vh; overflow: auto; padding: 18px; border-radius: 12px; background: rgba(12, 15, 26, 0.97); border: 1px solid rgba(255, 255, 255, 0.14); display: grid; gap: 12px; }
+.job-peek-card .job-what { margin: 6px 0 0; font-size: 14px; color: #ffe9a8; }
+#job-peek-close { justify-self: end; }
+
+/* ---- (1.51) Tempo: beats for each different skill in a row, small over the skill bar, fading as it runs out */
+#tempo { position: fixed; left: 50%; bottom: 236px; transform: translateX(-50%); pointer-events: none; opacity: 0; display: flex; gap: 8px; align-items: baseline; font: 700 12px var(--body, system-ui); color: #ffe9a8; text-shadow: 0 1px 3px #000; z-index: 5; }
+#tempo b { letter-spacing: 3px; font-size: 13px; } #tempo b i { font-style: normal; opacity: 0.35; }
+#tempo.on { animation: tempo-fade var(--secs, 4s) linear forwards; }
+#tempo.full b { color: #fff4c8; text-shadow: 0 0 8px #ffd25a, 0 1px 3px #000; }
+@keyframes tempo-fade { 0% { opacity: 1; transform: translateX(-50%) scale(1.12); } 6% { transform: translateX(-50%) scale(1); } 75% { opacity: 0.9; } 100% { opacity: 0; } }
+body:has(#hint:not(.hidden)) #tempo, body:has(#prompt:not(.hidden)) #tempo { bottom: 212px; }

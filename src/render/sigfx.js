@@ -113,6 +113,11 @@ export function sigShotView(R, pr) {
     m = new THREE.Mesh(geo(R, 'chainbar', () => new THREE.BoxGeometry(1.5, 0.07, 0.07)), mat(R, 0x9aa0ac, 1, false));
     for (const k of [-0.8, 0.8]) { const b = new THREE.Mesh(geo(R, 'chainball', () => new THREE.IcosahedronGeometry(0.3, 1)), mat(R, 0x3c4048, 1, false)); b.position.x = k; m.add(b); }
     for (const k of [-0.4, 0, 0.4]) { const l = new THREE.Mesh(geo(R, 'chainlink', () => new THREE.TorusGeometry(0.13, 0.035, 4, 8)), mat(R, 0xc8ccd6, 1, false)); l.position.x = k; l.rotation.y = k ? 0 : Math.PI / 2; m.add(l); }
+  } else if (fx === 'patch') { // (1.51) what an Icicle Fan or a Ley Fan leaves on the ground
+    const col = pr.el === 'ice' ? 0xbfe8ff : 0xb48cff;
+    m = new THREE.Mesh(geo(R, 'patchshard', () => new THREE.OctahedronGeometry(0.24, 0)), mat(R, pr.el === 'ice' ? 0xffffff : 0xe6d6ff, 1));
+    const ring = new THREE.Mesh(geo(R, 'coalring', () => new THREE.RingGeometry(0.9, 1, 32).rotateX(-Math.PI / 2)), mat(R, col, 0.75));
+    ring.scale.setScalar(pr.radius || 1.4); ring.position.y = -0.2; m.add(ring);
   } else if (fx === 'knife') { // (1.43) Hush
     m = new THREE.Mesh(geo(R, 'knife', () => new THREE.BoxGeometry(0.95, 0.03, 0.13)), mat(R, 0xf2f0ff, 1, false));
     const glow = new THREE.Mesh(geo(R, 'knifeglow', () => new THREE.PlaneGeometry(2.2, 0.34).rotateX(-Math.PI / 2).translate(-0.7, 0, 0)), mat(R, 0x9a7cff, 0.5));
@@ -189,6 +194,8 @@ export function sigShotStep(R, pr, m, alpha, S) {
   } else if (fx === 'chainshot') {
     m.position.set(x, 1.1, z);
     m.rotation.y += 0.45;
+  } else if (fx === 'patch') {
+    m.position.set(x, 0.3, z); m.rotation.y += 0.03;
   } else if (fx === 'knife') {
     m.position.set(x, 1.25, z);
     if (moved) m.rotation.y = -a;
@@ -330,7 +337,13 @@ export function sigEvent(R, ev, S) {
       else if (k === 'burst') { circ(ev.x, ev.z, 0.3, ev.radius, { color: 0xffffff, dur: 0.3 }); circ(ev.x, ev.z, 0.2, ev.radius * 0.7, { dur: 0.42 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x8fd0ff, from: ev.radius * 0.4, to: ev.radius, dur: 0.45, opacity: 0.55 }); puff(ev.x, ev.z, 44, { speed: 9, up: 6 }); R.shake = Math.max(R.shake || 0, 0.13); }
       break;
     case 'fan':
-      if (k === 'tongue') { band(ev.x, ev.z, ev.dir, ev.len, 1.3, { dur: 0.32, opacity: 0.5, color: 0xff6a1a }); band(ev.x, ev.z, ev.dir, ev.len, 0.5, { dur: 0.26, opacity: 0.75, color: 0xffb040, y: 0.5 }); band(ev.x, ev.z, ev.dir, ev.len, 0.14, { y: 1.0, dur: 0.2, color: 0xfff0b0, opacity: 1 }); for (const f of [0.35, 0.7, 1]) puff(ev.x + Math.cos(ev.dir) * ev.len * f, ev.z + Math.sin(ev.dir) * ev.len * f, 6, { y: 0.5, color: f === 1 ? 0xffe9a0 : 0xff8a2a, speed: 3, up: 5, life: 0.4 }); circ(ev.tx, ev.tz, 0.3, ev.radius, { dur: 0.25, color: 0xffb070 }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.09, color: 0xff5a1a, from: ev.radius, to: ev.radius, dur: ev.lasts, opacity: 0.22 }); }
+      if (k === 'tongue') {
+        // (1.51) in the subclass's element: fire, ice or ley
+        const E = { fire: [0xff6a1a, 0xffb040, 0xfff0b0, 0xff8a2a, 0xffe9a0, 0xff5a1a], ice: [0x6fb8e8, 0xbfe8ff, 0xffffff, 0xbfe8ff, 0xffffff, 0x8fd0ff], ley: [0x6a4ae0, 0xb48cff, 0xffffff, 0xc9a8ff, 0xf0e6ff, 0x7a4ae0] }[ev.el] || null, C = E || [0xff6a1a, 0xffb040, 0xfff0b0, 0xff8a2a, 0xffe9a0, 0xff5a1a];
+        band(ev.x, ev.z, ev.dir, ev.len, 1.3, { dur: 0.32, opacity: 0.5, color: C[0] }); band(ev.x, ev.z, ev.dir, ev.len, 0.5, { dur: 0.26, opacity: 0.75, color: C[1], y: 0.5 }); band(ev.x, ev.z, ev.dir, ev.len, 0.14, { y: 1.0, dur: 0.2, color: C[2], opacity: 1 });
+        for (const f of [0.35, 0.7, 1]) puff(ev.x + Math.cos(ev.dir) * ev.len * f, ev.z + Math.sin(ev.dir) * ev.len * f, 6, { y: 0.5, color: f === 1 ? C[4] : C[3], speed: 3, up: ev.el === 'ice' ? 2 : 5, life: 0.4 });
+        circ(ev.tx, ev.tz, 0.3, ev.radius, { dur: 0.25, color: C[3] }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.09, color: C[5], from: ev.radius, to: ev.radius, dur: ev.lasts, opacity: 0.22 });
+      }
       break;
     case 'circle2':
       if (k === 'cast') { circ(ev.tx, ev.tz, 0.3, ev.radius, { dur: 0.3, color: 0xffffff }); circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.lasts, opacity: 0.9 }); circ(ev.tx, ev.tz, ev.radius * 0.6, ev.radius * 0.6, { dur: ev.lasts, opacity: 0.45, color: 0xffffff }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.09, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: ev.lasts, opacity: 0.16 }); }

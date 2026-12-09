@@ -3986,6 +3986,13 @@
    "faceLimit": 2500,
    "rig": false,
    "note": "(1.71) Ko Ko, 10 December 2026, 04:12: \"the waygate looks ugly, can you make an actual magic teleportation circle. also please remove all the drawn objects remaining in the game\"; 04:19 the Wishkeep lake's bridge; 04:20 \"way stones also should have proper model\"."
+  },
+  "t_hearth": {
+   "prompt": "a sacred hearth altar: a round stepped plinth of white stone with crimson inlay, carved with wish-star motifs, holding a wide shallow bronze fire bowl full of glowing embers on top, no flames",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 3000,
+   "rig": false,
+   "note": "(1.71.2) Ko Ko, 10 December 2026, 06:03: \"there is still drawn shapes for the hearth structure\". The Wishkeep's Hearth; its fire is particles."
   }
  }
 }

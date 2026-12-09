@@ -4003,6 +4003,30 @@
    },
    "prompt": "seen exactly from straight above, a round courtyard floor of warm pale flagstones laid in concentric rings around a small empty round centre, a ring of crimson stone inlay near the outer edge, a faint eight-pointed star of gold inlay worn into the stones, moss in the cracks, hand-painted in thick oil paint with visible brushwork, even soft daylight, no shadows of objects, the floor fills the whole square picture edge to edge, nothing standing on it, no text, no border, no watermark, no people",
    "note": "(1.71.2) Ko Ko, 10 December 2026: \"there is still drawn shapes for the hearth structure\". The Wishkeep's plaza floor round the Hearth, painted, in place of the one drawn in code (render/towns.js plazaTexture)."
+  },
+  "t_dummy": {
+   "prompt": "a medieval training dummy for sword practice: a stout wooden post set in a round wooden base, a body of tightly bound straw sacking with rope bindings, a burlap sack head, a crossbar of wood for arms, a painted target on its chest, worn and nicked by many blades",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 3000,
+   "rig": false,
+   "note": "(1.71.5) Ko Ko, 10 December 2026, 07:41: \"the training ground in wishkeep still has that poor flooring ... Lark's stall in haven is still drawn. Please give it a real model. Again, no more drawn models please\"."
+  },
+  "t_stall": {
+   "prompt": "a small market herb stall: a wooden table with a striped green and cream cloth awning on four posts, bunches of dried herbs hanging from the awning, baskets and jars of herbs and flowers on the table",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 3500,
+   "rig": false,
+   "note": "(1.71.5) Ko Ko, 10 December 2026, 07:41: \"the training ground in wishkeep still has that poor flooring ... Lark's stall in haven is still drawn. Please give it a real model. Again, no more drawn models please\"."
+  },
+  "art_yardfloor": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1024",
+    "quality": "medium"
+   },
+   "prompt": "seen exactly from straight above, the packed earth floor of a training yard: firm sandy dirt scuffed with footprints and drag marks, a few flat worn flagstones set into it, a scatter of straw and small pebbles, tufts of grass only at the very edges, hand-painted in thick oil paint with visible brushwork, even soft daylight, the floor fills the whole square picture edge to edge, seamless, nothing standing on it, no text, no border, no watermark, no people",
+   "note": "(1.71.5) Ko Ko, 10 December 2026, 07:41: \"the training ground in wishkeep still has that poor flooring ... Lark's stall in haven is still drawn. Please give it a real model. Again, no more drawn models please\"."
   }
  }
 }

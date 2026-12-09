@@ -48,7 +48,7 @@ import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
-import { chainMethods, REACTIONS } from './chains.js'; // (1.55) chain reactions
+import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -1097,7 +1097,7 @@ export class World {
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
-      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult, // attacks per second
+      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
       haste: g.haste + m.haste + c.haste + (p.inLey ? LEY.haste : 0), // (1.31) in the Ley Mage's circle
       hasteSteady: g.haste + m.haste + c.haste, // (1.32) the haste of gear, talents and class alone: what class power reads (a circle's or a buff's haste must never cost damage)
@@ -4716,6 +4716,7 @@ export class World {
         this.recalcStats();
       }
     }
+    if (p.lustT > 0) { p.lustT -= dt; if (p.lustT <= 0) { p.lustT = 0; p.lustN = 0; this.recalcStats(); } } // (1.57) Bloodlust runs out
     if (p.hurricaneT > 0) {
       p.hurricaneT -= dt;
       if (p.hurricaneT <= 0) {
@@ -13717,6 +13718,7 @@ export class World {
       if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z });
     }
     let dmg = base;
+    if (e.leyMarkT > this.time && e.leyMarkPid === this.cur.pid && opts.source && opts.source !== LEY_MARK.slot && !opts.dot && !opts.chainEcho) dmg *= 1 + LEY_MARK.amp; // (1.57) the Ley Mark: her other skills strike it harder
     if (!opts.limit && (p.surgeFill ?? 1) < 1 && base > 0 && this.happening && this.surgeOn(p)) {
       // (1.21.3) in an event, the surge (V) fills with your damage: one foe's whole health of it (one bar of a foe of many) fills it
       const bars = e.bars || e.hpBars || 0;
@@ -13981,6 +13983,7 @@ export class World {
       }
     }
     if (e.markT > 0 && e.markPid === this.cur.pid && opts.source !== 'mark') e.markAcc += Math.min(dmg, Math.max(0, e.hp));
+    this.lastBlow = dmg; // (1.57) for what a kill hands on (Bloodlust)
     if (p.spec === 'sharpshooter' && p.dguard === false && dmg > 0 && (e.bars || (e.nmOwner != null && e.hpBars))) {
       // (1.21.3) breaking one of a hundred-bar boss's bars (a Granted of Caelum, a Nightmare boss) brings her dragon guard back
       const per = e.maxHp / (e.bars || e.hpBars);
@@ -14127,6 +14130,7 @@ export class World {
     const m = this.mods;
     e.hp = 0;
     e.dead = true;
+    if (m.pBloodlust && source && source !== 'p2' && p && !p.dead) this.bloodlustKill(e, this.lastBlow || 0); // (1.57)
     if (e.burnT > 0 && e.burnStacks > 0) {
       // Wildfire (Pyromancer): the burn jumps to the nearest enemies.
       const h = this.heroByPid(e.burnPid);

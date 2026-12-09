@@ -1,3 +1,4 @@
+import { LUST } from './chains.js'; // (1.57)
 // (1.34) The skill book: three more skills of its own for every subclass, on Z, X and C, from levels 26, 46 and 66.
 //
 // Ko Ko, 8 December 2026: "More variations of attacks will be good, with unique shapes and animations ... More skills
@@ -223,9 +224,17 @@ const PASSIVES = {
   frostbinder: [['Cold Focus', 'keen', 0.2], ['Rime', 'swift', 10], ["Winter's Heart", 'heart', 0.08]],
   leymage: [['Attunement', 'swift', 10], ['Clear Sight', 'keen', 0.2], ['Ley Heart', 'heart', 0.08]],
 };
+// (1.57) Ko Ko, 9 December 2026: "bloodlust: 10% atk speed is too small to take up a full passive slot. Make sure every
+// passive is unique and as meaningful as a full active skill (add unique chain effects)." The first of them rebuilt
+// (a rule of its own, after the on-death spread and kill-chain entries of his skill atlas, ranks 68 and 144): the
+// numbers are in sim/chains.js LUST. The other eleven subclasses' passives follow (docs/design/skills-7-atlas-picks.md).
+export const RULE_PASSIVES = {
+  berserker: { p2: { name: 'Bloodlust', icon: 'passive_flurry', apply: (m) => { m.pBloodlust = 1; }, desc: `A kill quickens you: ${Math.round(LUST.as * 100)}% faster attacks for ${LUST.lasts} seconds, up to ${LUST.max} times over (each kill starts the count again). Chain: the blood leaps from the fallen to the nearest enemy within ${LUST.reach} m, for ${Math.round(LUST.leap * 100)}% of the blow that killed.` } },
+};
 for (const [spec, list] of Object.entries(PASSIVES)) {
   list.forEach(([name, kind, x], i) => {
     const slot = PASSIVE_SLOTS[i], k = KIND[kind](x);
-    BOOK[spec][slot] = { name, passive: true, book: true, bookPassive: true, unlock: PASSIVE_LEVELS[slot], cd: 0, icon: k.icon, apply: k.apply, desc: `${k.text} A passive of your subclass: always on, nothing to press.` };
+    const own = RULE_PASSIVES[spec] && RULE_PASSIVES[spec][slot];
+    BOOK[spec][slot] = own ? { name: own.name, passive: true, book: true, bookPassive: true, ruled: true, unlock: PASSIVE_LEVELS[slot], cd: 0, icon: own.icon, apply: own.apply, desc: own.desc } : { name, passive: true, book: true, bookPassive: true, unlock: PASSIVE_LEVELS[slot], cd: 0, icon: k.icon, apply: k.apply, desc: `${k.text} A passive of your subclass: always on, nothing to press.` };
   });
 }

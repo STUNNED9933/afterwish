@@ -7067,6 +7067,9 @@ function start(hot = {}) {
         sfx.oathOn(); // (0.72)
         hud.screenFlash(0.15);
         break;
+      case 'leyMark': // (1.57) the Ley Lance's mark, laid
+        renderer.chainFx({ spec: 'leymage', x: ev.x, z: ev.z, radius: 1.4 });
+        break;
       case 'chain': // (1.55) a chain reaction: its name over the enemy, its light, its sound
         hud.float(renderer, ev.x, ev.big ? 3.4 : 2.9, ev.z, ev.name, 'chain' + (ev.big ? ' big' : ''));
         renderer.chainFx(ev);

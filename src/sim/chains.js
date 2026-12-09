@@ -20,6 +20,15 @@ import { dHypot } from './dmath.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 
 export const CHAIN = { icd: 1.0 };
+/**
+ * (1.57) A mark laid by one skill, for the others to set off (the Ley Mage's Ley Lance): `amp` is how much harder
+ * her other skills strike what bears it. Ko Ko, 9 December 2026: "if a skill has lesser scalings on damage, let it
+ * buff players or debuff enemies or some other cool effect (e.g laylance can mark enemies for chain effect as it does
+ * less raw damage compared to q ...)".
+ */
+export const LEY_MARK = { slot: 'z', lasts: 8, amp: 0.15 };
+/** (1.57) The Berserker's Bloodlust: what a kill gives, and how far its blood leaps. */
+export const LUST = { as: 0.08, max: 5, lasts: 6, leap: 0.3, reach: 7 };
 
 /**
  * REACTIONS[subclass] = {
@@ -73,12 +82,39 @@ export const REACTIONS = {
         then: (w, { e, struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); if (e && !e.dead) w.addFrost(e, rx.frost); } },
     },
   },
+  // (1.57) The Ley Mage: an enemy that bears her Ley Mark (Ley Lance lays it). The mark is the point of the Lance: her
+  // other skills strike it 15% harder (that is her gain on a lone boss), and each sets off its own reaction onto the
+  // others near it. (Unspared, Convergence fed Cataclysm's own resonance and more than doubled her: measured.)
+  leymage: {
+    primer: 'Ley Mark', primerSlot: 'z', when: 'an enemy that bears your Ley Mark', primed: (w, e, pid) => (e.leyMarkT > w.time && e.leyMarkPid === pid ? e : null),
+    by: {
+      x: { name: 'Prism', share: 0.4, leap: { most: 3, reach: 7 }, text: 'the mark splits the light: up to 3 other enemies within 7 m take 40% of the hit and are marked too.',
+        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { o.leyMarkT = w.time + LEY_MARK.lasts; o.leyMarkPid = d.pid; } } },
+      b1: { name: 'Resonance', share: 0.5, radius: 4, spare: true, text: 'the circle rings on it: every other enemy within 4 m of the marked one takes 50% of the hit.' },
+      b2: { name: 'Crosscurrent', share: 0.5, leap: { most: 2, reach: 9 }, text: 'the tether runs on through the mark: up to 2 other enemies within 9 m take 50% of the hit and are marked too.',
+        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { o.leyMarkT = w.time + LEY_MARK.lasts; o.leyMarkPid = d.pid; } } },
+      r: { name: 'Convergence', share: 0.7, radius: 7, spare: true, big: true, text: 'every line meets at the mark: every other enemy within 7 m takes 70% of the hit and is marked. The biggest of them.',
+        then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { o.leyMarkT = w.time + LEY_MARK.lasts; o.leyMarkPid = d.pid; } } },
+    },
+  },
 };
 
 /** The reaction a skill sets off for this subclass, or null. */
 export const reactionOf = (spec, slot) => (REACTIONS[spec] && REACTIONS[spec].by[slot]) || null;
 
 export const chainMethods = {
+  /** (1.57) Bloodlust (the Berserker's passive): a kill quickens the hands, and its blood leaps to the nearest enemy. */
+  bloodlustKill(e, blow) {
+    const p = this.player;
+    if (!p || p.dead) return;
+    p.lustN = Math.min(LUST.max, (p.lustT > 0 ? p.lustN || 0 : 0) + 1);
+    p.lustT = LUST.lasts;
+    this.recalcStats();
+    let near = null, best = LUST.reach;
+    for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn') continue; const dd = dist(o.x, o.z, e.x, e.z) - o.radius; if (dd < best) { best = dd; near = o; } }
+    if (near && blow > 0) this.delayed.push({ t: 0.12, kind: 'chain', lust: true, pid: this.cur.pid, id: near.id, x: e.x, z: e.z, dmg: blow * LUST.leap });
+    this.emit('chain', { spec: 'berserker', slot: 'p2', name: 'Bloodlust', x: e.x, z: e.z, n: p.lustN, ...(near ? { to: [[near.x, near.z]] } : {}) });
+  },
   /** Is this enemy primed for this hero's kit (the hero whose turn it is)? Returns what primes it, or null. */
   chainPrimer(e, spec) {
     const R = REACTIONS[spec];
@@ -88,6 +124,7 @@ export const chainMethods = {
   chainStruck(e, dmg, opts) {
     const p = this.player, spec = p && p.spec, R = spec && REACTIONS[spec];
     if (!R || !opts || opts.chainEcho || opts.dot || opts.sigPet || opts.basic || !(dmg > 0)) return;
+    if (spec === 'leymage' && opts.source === LEY_MARK.slot && !e.dead) { const fresh = !(e.leyMarkT > this.time); e.leyMarkT = this.time + LEY_MARK.lasts; e.leyMarkPid = this.cur.pid; if (fresh) this.emit('leyMark', { id: e.id, x: e.x, z: e.z, lasts: LEY_MARK.lasts }); return; } // (1.57) the Lance lays the mark
     const rx = R.by[opts.source];
     if (!rx || !this.abilityUnlocked(opts.source)) return;
     // (1.56) one reaction per skill each second, whoever it strikes: per enemy, a skill that caught five primed enemies
@@ -101,6 +138,7 @@ export const chainMethods = {
   },
   /** A reaction lands (a moment after the hit that set it off, so the two read as cause and effect). */
   chainDelayed(d) {
+    if (d.lust) { const o = this.enemyById(d.id); if (o && !o.dead) this.hitEnemy(o, d.dmg, { source: 'p2', chainEcho: true, canCrit: false }); return; }
     const rx = reactionOf(d.spec, d.slot);
     if (!rx) return;
     const e = this.enemyById(d.id), x = e ? e.x : d.x, z = e ? e.z : d.z;

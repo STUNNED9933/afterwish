@@ -2,7 +2,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';
-import { REACTIONS, CHAIN, reactionOf } from '../src/sim/chains.js';
+import { REACTIONS, CHAIN, reactionOf, LEY_MARK, LUST } from '../src/sim/chains.js';
 import { shortDesc } from '../src/ui/hud.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
@@ -104,6 +104,31 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   const C = setup('frostbinder', [[6, 0]]);
   C.w.addFrost(C.foes[0], 2); C.cast('b2', 6, 0); const solo = chains(C.run(1.6), 'Shardburst');
   ok(solo.length === 1 && solo[0].n === 0, 'alone, the reaction strikes nothing more (a lone boss takes what it took before)', JSON.stringify(solo.map((q) => q.n)));
+}
+{ // (1.57) Ley Mage: Ley Lance lays the mark; her other skills strike it harder and set off reactions
+  const A = setup('leymage', [[6, 0], [8, 2], [40, 40]]);
+  ok(!(A.foes[0].leyMarkT > A.w.time), 'no mark before the Lance');
+  A.cast('z', 6, 0); A.run(0.4);
+  ok(A.foes[0].leyMarkT > A.w.time && A.foes[0].leyMarkPid != null && chains(A.all).length === 0, 'Ley Lance lays the Ley Mark (and sets off nothing itself)');
+  const B = setup('leymage', [[6, 0]]), C = setup('leymage', [[6, 0]]);
+  C.cast('z', 6, 0); C.run(0.4); const c0 = C.took(C.foes[0]);
+  B.cast('c', 0, 0); B.run(0.6); C.cast('c', 0, 0); C.run(0.6);
+  const plain = B.took(B.foes[0]), marked = C.took(C.foes[0]) - c0;
+  ok(plain > 0 && marked / plain > 1 + LEY_MARK.amp - 0.01 && marked / plain < 1 + LEY_MARK.amp + 0.06, 'a marked enemy takes 15% more from her other skills (and Tempo, for following one skill with another)', `${plain} -> ${marked}`);
+  const before = A.took(A.foes[1]);
+  A.cast('r', 6, 0); const evs = A.run(1.6); const conv = chains(evs, 'Convergence');
+  ok(conv.length === 1 && conv[0].big && A.took(A.foes[1]) > before && A.foes[1].leyMarkT > A.w.time, 'Convergence: Cataclysm on a marked enemy strikes all near it and marks them', JSON.stringify(conv.map((q) => q.n)));
+}
+{ // (1.57) Berserker: Bloodlust is a rule now, not a number
+  const A = setup('berserker', [[2, 0, 50], [4, 1]]);
+  ok(A.w.kit.p2.name === 'Bloodlust' && A.w.kit.p2.ruled && A.w.mods.pBloodlust === 1, 'Bloodlust is a passive with a rule of its own');
+  const as0 = A.p.stats.as, before = A.took(A.foes[1]);
+  A.foes[0].maxHp = 50; A.w.hitEnemy(A.foes[0], 1000, { source: 'q' });
+  const evs = A.run(0.4);
+  ok(A.foes[0].dead && A.p.lustN === 1 && Math.abs(A.p.stats.as / as0 - (1 + LUST.as)) < 0.005, 'a kill quickens the hands by 8%', `${as0} -> ${A.p.stats.as}`);
+  ok(chains(evs, 'Bloodlust').length === 1 && A.took(A.foes[1]) > before, '...and its blood leaps to the nearest enemy');
+  A.run(LUST.lasts + 0.5);
+  ok(!A.p.lustN && Math.abs(A.p.stats.as - as0) < 1e-6, '...and it runs out');
 }
 { // (1.56) a long cast still connects: on the line while Deadeye was drawn, or in the circle while Cataclysm fell
   const A = setup('sharpshooter', [[10, 0]]);

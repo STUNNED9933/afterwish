@@ -305,3 +305,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 10:50  **1.54**: mastery switches accepted online, saved, and for passives too; next-wave key wins between waves; square portraits by face; update notice says not ready until server and site agree.
 - 10:58  **1.55**: chain reactions (rails + the Sharpshooter's four; 2.46M -> 4.10M on the bench), short tooltips with Shift, design doc skills-6 (reactions for all, wyrms, a collection per subclass).
 - 11:24  **1.56**: hitch log + Copy lag report, enemy models built four a frame, The Unmade ready by power, reactions for Pyromancer and Frostbinder, Ley Walk 3 s under the ground, Deadeye and Cataclysm connect, V padlock, travel cursor, overlap fixes.
+- 11:29  **1.57**: Skill Atlas read (220 rows) and mapped per subclass (skills-7); Ley Mark + four Ley Mage reactions (4.14M -> 4.72M); Bloodlust rebuilt as a rule.

@@ -11,7 +11,7 @@ const hero = (cls, spec, level) => { const w = new World({ seed: 6, mode: 'explo
 const dummy = (w, d = 3) => { const p = w.player; const e = w.spawnEnemy('grunt', { x: p.x + d, z: p.z, level: p.level }); e.hp = e.maxHp = 1e12; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; };
 for (const spec of Object.keys(SPECS)) {
   const B = BOOK[spec];
-  ok(B && BOOK_SLOTS.every((k) => B[k] && (B[k].type === 'shape' || B[k].type === 'sig')) && PASSIVE_SLOTS.every((k) => B[k] && B[k].passive && B[k].unlock === PASSIVE_LEVELS[k] && typeof B[k].apply === 'function' && /always on/.test(B[k].desc)), `${spec}: three skills and three passives in its book`);
+  ok(B && BOOK_SLOTS.every((k) => B[k] && (B[k].type === 'shape' || B[k].type === 'sig')) && PASSIVE_SLOTS.every((k) => B[k] && B[k].passive && B[k].unlock === PASSIVE_LEVELS[k] && typeof B[k].apply === 'function' && (B[k].ruled ? B[k].desc.length > 60 : /always on/.test(B[k].desc))), `${spec}: three skills and three passives in its book`);
   ok(new Set([...BOOK_SLOTS, ...PASSIVE_SLOTS].map((k) => B[k].name)).size === 6, `${spec}: six different names`);
 }
 {

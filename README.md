@@ -160,6 +160,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Skill Atlas read and mapped; the Ley Mark; Bloodlust rebuilt (1.57)
+
+Ko Ko, 9 December 2026 (11:10, 11:22): the Skill Atlas (220 skills from other games), and "implement the best ones
+for every subclass ... all skills in a sub-class have good synergy or chain effects". What is taken for each of the
+twelve, by atlas rank, and the order of work: `docs/design/skills-7-atlas-picks.md`. Built in this release:
+
+- **The Ley Mark** ("laylance can mark enemies for chain effect as it does less raw damage compared to q ... all of
+  leymage's skills seems to do too little damage compared to q"). Ley Lance leaves a mark for 8 seconds; her other
+  skills strike a marked enemy 15% harder, and each sets off a reaction on it: Ley Fan, **Prism**; Second Circle,
+  **Resonance**; Ley Tether, **Crosscurrent**; Cataclysm, **Convergence** (the big one, and it marks all it
+  strikes). Bench: 4.14M a second on a boss before, 4.72M now (she was second weakest). Her bursts spare the marked
+  enemy: unspared, Convergence fed Cataclysm's own resonance and took her to 10.6M (measured, and not shipped).
+- **Bloodlust** ("10% atk speed is too small to take up a full passive slot"). A kill quickens the Berserker 8% for
+  6 seconds, five times over, and the blood leaps from the fallen to the nearest enemy within 7 m for 30% of the
+  killing blow. Nothing on a lone boss (15.05M as before: he is the strongest already); a great deal in a crowd.
+- Reactions now exist for four kits (Sharpshooter, Pyromancer, Frostbinder, Ley Mage). The other 35 passives are
+  still numbers; they are next, a subclass at a time.
+
 ### A lag report the game writes itself, reactions for two more kits, Ley Walk under the ground, long casts that connect (1.56)
 
 Ko Ko, 9 December 2026 (11:10, 11:14).

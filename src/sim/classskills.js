@@ -105,7 +105,7 @@ export const SPEC_CLASS_SKILLS = {
     c: { ...M.c, name: 'Frost Ring', element: 'ice', desc: 'A ring of frost bursts out from you: everything within 5.5 m is hit, given Hoarfrost, pushed back and slowed by 50% for 3 seconds.' },
   },
   leymage: {
-    z: { ...M.z, name: 'Ley Lance', element: 'ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long. Quick to come back.' },
+    z: { ...M.z, name: 'Ley Lance', element: 'ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long and leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. Quick to come back.', short: 'A thin lance through every enemy in a 14 m line. It leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder.' },
     x: { ...M.x, name: 'Ley Fan', element: 'ley', desc: 'Sweep your open hand: five ribbons of ley light fan out one after another, 7.5 m long, the other way each time. Each strikes what is on its line (up close, an enemy stands in two or three of them) and leaves a small pool of ley where it ends for 3 seconds, which hurts what stands in it.' },
     c: { ...M.c, name: 'Ley Ring', element: 'ley', desc: 'A ring of ley light bursts out from you: everything within 5.5 m is hit, pushed back and slowed by 50% for 3 seconds.' },
   },

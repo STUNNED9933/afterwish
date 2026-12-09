@@ -3333,6 +3333,48 @@
    "faceLimit": 6000,
    "rig": false,
    "note": "(1.56) the same dragon, straight: so that the game can bend it along the path it flies (a body that follows its head, coils and strikes) instead of flying a statue. Ko Ko, 9 December 2026: \"the dragon floating around the sharpshooter still doesn't have a proper model. i am worried if the pokemon like system can be implemented properly without good animations we can find free online\". No found animation is needed: the motion is the game's own."
+  },
+  "p_wyrm_nightplume": {
+   "prompt": "a slender black dragon with a long straight serpentine body, two great feathered wings like a raven's spread flat to the sides, each long flight feather tipped in glowing ember-orange, small swept-back horns, four small clawed legs tucked against the body, a long whip tail ending in a plume of black feathers, dark iridescent scales",
+   "style": "stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+   "faceLimit": 8000,
+   "rig": false,
+   "note": "(1.61) a tamed wyrm's look (docs/design/wyrms.md): our own design, straight and spread flat so the game can bend its body and beat its wings. Not made yet: 30 credits each, waiting for Ko Ko's word."
+  },
+  "p_wyrm_dawnsail": {
+   "prompt": "a rose-gold dragon with a long straight slender body and a long neck with a crest of thin spines, two tall sail-like membrane wings spread flat to the sides shading from rose at the root to violet at their ragged trailing edge, a narrow horned head, four small legs tucked in, a long finned tail",
+   "style": "stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+   "faceLimit": 8000,
+   "rig": false,
+   "note": "(1.61) a tamed wyrm's look (docs/design/wyrms.md): our own design, straight and spread flat so the game can bend its body and beat its wings. Not made yet: 30 credits each, waiting for Ko Ko's word."
+  },
+  "p_wyrm_jadeplume": {
+   "prompt": "a jade-green feathered serpent dragon with a long straight body, a mane of gold and orange plumes behind its head and a row of them down its spine, two broad green feathered wings spread flat to the sides, no legs, a fan of gold plumes at the tail tip, a fierce open jaw",
+   "style": "stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+   "faceLimit": 8000,
+   "rig": false,
+   "note": "(1.61) a tamed wyrm's look (docs/design/wyrms.md): our own design, straight and spread flat so the game can bend its body and beat its wings. Not made yet: 30 credits each, waiting for Ko Ko's word."
+  },
+  "p_wyrm_trine": {
+   "prompt": "a plum-purple three-headed dragon with a long straight body, three slender necks side by side each with its own horned head pointing forward, two bat-like wings with gold-yellow membranes spread flat to the sides, a gold-yellow belly, four small legs tucked in, a long tapering tail",
+   "style": "stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+   "faceLimit": 8000,
+   "rig": false,
+   "note": "(1.61) a tamed wyrm's look (docs/design/wyrms.md): our own design, straight and spread flat so the game can bend its body and beat its wings. Not made yet: 30 credits each, waiting for Ko Ko's word."
+  },
+  "p_wyrm_starveil": {
+   "prompt": "a deep-blue dragon with a long straight slender body, white branching antlers, a white beard and very long whiskers, four translucent insect-like wings patterned like a starry night sky spread flat to the sides, white tufts of fur at its elbows and tail tip, four small legs tucked in",
+   "style": "stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+   "faceLimit": 8000,
+   "rig": false,
+   "note": "(1.61) a tamed wyrm's look (docs/design/wyrms.md): our own design, straight and spread flat so the game can bend its body and beat its wings. Not made yet: 30 credits each, waiting for Ko Ko's word."
+  },
+  "p_wyrm_evenstar": {
+   "prompt": "a majestic black dragon with scales that hold a starfield, three crowned horned heads on three slender necks side by side, a long straight body, two great feathered wings spread flat to the sides whose feather tips burn rose-gold, white antlers on the middle head, a long tail ending in a fan of gold plumes",
+   "style": "stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+   "faceLimit": 8000,
+   "rig": false,
+   "note": "(1.61) a tamed wyrm's look (docs/design/wyrms.md): our own design, straight and spread flat so the game can bend its body and beat its wings. Not made yet: 30 credits each, waiting for Ko Ko's word."
   }
  }
 }

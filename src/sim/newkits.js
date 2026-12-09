@@ -145,7 +145,7 @@ export const NEW_SPECS = {
     kit: {
       q: { key: 'Q', name: 'Flintlock Shot', type: 'shot', icon: 'flintlock', fx: 'shot', unlock: 1, cd: 2.2, range: 14, speed: 60, radius: 0.5,
         dmg: ad(2.0, 20, 7),
-        desc: 'A pistol shot at the enemy nearest your cursor (14 m).' },
+        desc: 'A pistol shot at the enemy nearest your cursor (14 m). It leaves a powder cask at the feet of what it strikes (one every 0.8 seconds, lasting 9 seconds). Your third cask sets off the first: it bursts 3 m round for 80% of the shot, and a cask going off sets off your others within 6.5 m.' },
       w: { key: 'W', name: 'Loaded Dice', type: 'dice', icon: 'loaded_dice', unlock: 2, cd: 14,
         dmg: () => 0,
         desc: `Roll for luck, 10 seconds of it: one or two, ${Math.round(DICE.as * 100)}% faster attacks; three or four, +${DICE.crit}% critical strike chance; five, ${Math.round(DICE.dmg * 100)}% more damage; six, all three.` },

@@ -43,6 +43,7 @@ import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, instantiate, 
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
+import { loadProps } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
 import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
 import { instanceBuilding, placeBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3)
@@ -2160,6 +2161,67 @@ export class Renderer {
     return this._eyeTex;
   }
   /** (0.95) A soft round glow (for the Seraph's shots and its light). */
+  /**
+   * (1.67) The Samurai's Afterimage: a still, pale double of him where Sheathed Cut began (his own model for his own
+   * image; a ring of light for an ally's). And the Corsair's Powder Casks: a barrel with a lit fuse at each spot.
+   */
+  afterimageFx(ev, world, mine) {
+    this.images = this.images || new Map();
+    const key = ev.pid || 0, old = this.images.get(key);
+    if (old) { if (old.v) this.dropGhost(old.v); this.scene.remove(old.ring); old.ring.material.dispose(); this.images.delete(key); if (ev.gone) this.burst(old.x, heightAt(old.x, old.z) + 1.1, old.z, { count: 18, color: 0xdfe8ff, speed: 6, up: 2, life: 0.45, size: 0.6 }); }
+    if (ev.gone) return;
+    const y = heightAt(ev.x, ev.z);
+    const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xcfdcff, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
+    ring.position.set(ev.x, y + 0.08, ev.z); ring.scale.setScalar(0.9); this.scene.add(ring);
+    let v = null;
+    if (mine && world) {
+      v = this.makeGhost(world.cls, this.heroLook || world.cls, new THREE.MeshBasicMaterial({ color: 0xbfd0ff, transparent: true, opacity: 0.42, depthWrite: false }));
+      v.group.position.set(ev.x, y, ev.z); v.group.rotation.y = Math.PI / 2 - (ev.facing || 0);
+      this.scene.add(v.group);
+    }
+    this.images.set(key, { v, ring, x: ev.x, z: ev.z, t: 0, secs: ev.secs || 5 });
+  }
+  caskFx(ev) {
+    this.caskViews = this.caskViews || new Map();
+    const C = this.caskViews.get(ev.id);
+    if (ev.k === 'plant') {
+      const g = new THREE.Group(), y = heightAt(ev.x, ev.z);
+      g.position.set(ev.x, y, ev.z); this.scene.add(g);
+      const V = { g, t: 0, secs: ev.secs || 9, x: ev.x, z: ev.z, y, spark: 0 };
+      this.caskViews.set(ev.id, V);
+      loadProps().then((meshes) => { // the town's own barrel (KayKit, CC0: ASSETS.md), a little smaller
+        const src = meshes && meshes.barrel;
+        if (!src || this.caskViews.get(ev.id) !== V) return;
+        const m = new THREE.Mesh(src.geometry, new THREE.MeshLambertMaterial({ map: src.material.map || null }));
+        src.geometry.computeBoundingBox(); const box = src.geometry.boundingBox, h = Math.max(0.01, box.max.y - box.min.y), sc = 0.85 / h;
+        m.scale.setScalar(sc); m.position.y = -box.min.y * sc; m.castShadow = true; g.add(m);
+      }).catch(() => {});
+      this.burst(ev.x, y + 0.3, ev.z, { count: 6, color: 0x8a6a3a, speed: 2.5, up: 2, life: 0.35, size: 0.5 });
+    } else if (C) {
+      this.scene.remove(C.g); this.caskViews.delete(ev.id);
+      if (ev.k === 'boom') {
+        try {
+          this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 3, color: 0xffb04a, dur: 0.35, thick: 0.18 });
+          this.burst(ev.x, C.y + 0.6, ev.z, { count: 30, color: 0xff8a2a, speed: 9, up: 6, life: 0.55, size: 0.9 });
+          this.burst(ev.x, C.y + 0.5, ev.z, { count: 16, color: 0x3a3028, speed: 4, up: 5, life: 0.9, size: 1.1 });
+          this.shake = Math.max(this.shake || 0, 0.3);
+        } catch { /* never worth a frame */ }
+      }
+    }
+  }
+  reworkStep(dt) {
+    for (const [key, I] of this.images || []) {
+      I.t += dt;
+      I.ring.rotation.y += dt * 1.5; I.ring.material.opacity = 0.35 + 0.3 * Math.sin(I.t * 5);
+      if (I.v) I.v.mat.opacity = 0.42 * Math.min(1, (I.secs - I.t) / 0.6 + 0.2);
+      if (I.t >= I.secs) { if (I.v) this.dropGhost(I.v); this.scene.remove(I.ring); I.ring.material.dispose(); this.images.delete(key); }
+    }
+    for (const [id, C] of this.caskViews || []) {
+      C.t += dt;
+      if ((C.spark -= dt) <= 0) { C.spark = 0.08; this.vfx.emit({ x: C.x, y: C.y + 0.95, z: C.z, n: 1, frame: 8, color: 0xffffff, color2: 0xffa23a, size: 0.13, life: 0.3, up: 1.2, speed: 0.5 }); }
+      if (C.t > C.secs + 6) { this.scene.remove(C.g); this.caskViews.delete(id); }
+    }
+  }
   /**
    * (1.66) Fishing pools (sim/fishing.js poolsOf): water lying on the ground, a wet bank round it, ripples, and two
    * shadows that swim. Built when the map changes. And the floats of whoever is fishing: `fishRigs`, by hero.
@@ -5306,6 +5368,7 @@ export class Renderer {
     }
     this.wyrmOmenStep(dt); // (1.65)
     this.poolsStep(world, dt); // (1.66)
+    this.reworkStep(dt); // (1.67)
     if (this.guardDragons && (this.wildSeen || this.guardDragons.size > 1)) { // (1.62) a wild wyrm caught, fled or left behind: its body goes
       for (const [key, D] of this.guardDragons) {
         if (!key.startsWith('wild') || (this.wildSeen && this.wildSeen.has(key))) continue;

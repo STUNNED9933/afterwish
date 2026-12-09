@@ -49,3 +49,10 @@ Not built yet, in the order I would take them: Powder Casks (Corsair), Blood Deb
 Afterimage (Samurai), Folded Lines (Ley Mage), Echo and Exchange with her shade (Shadowdancer), Living Stakes
 (Grovekeeper), Winter Perch (Frostbinder), False Shadows (Assassin), Dragon Prism and Wyrm Lens (Sharpshooter).
 These are new active mechanics, not replacements: each needs a slot or a rework of a skill, which is Ko Ko's call.
+
+## (1.67) Three built as reworks
+
+Ko Ko (9 December 2026, 23:29): "you can begin on the reworked skill too". Built into skills the kits already had
+(`src/sim/reworks.js`): Blood Debt (Battle Trance banks, Send Off pays), Afterimage (Sheathed Cut leaves an image
+that repeats the next skill's cut), Powder Casks (Flintlock Shot plants, the third sets them off). Still open, in
+order: Folded Lines, Echo and Exchange, Living Stakes, Winter Perch, False Shadows, Dragon Prism and Wyrm Lens.

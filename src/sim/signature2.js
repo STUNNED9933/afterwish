@@ -170,6 +170,7 @@ export const sig2Methods = {
     const back = Math.min(V.spent, V.spent * S.back * n);
     if (back >= 1) this.healPlayer(back, true);
     this.sigBlood(n);
+    this.debtOpen(p, V.spent + (V.hurt || 0)); // (1.67) Blood Debt: what the trance took, for Send Off to pay
     this.emit('sig', { k: 'burst', slot: V.slot, sig: 'trance', x: p.x, z: p.z, radius: S.close, n, back: Math.round(back) });
   },
   /** Does his braced wall stop what comes from (sx, sz)? */

@@ -160,6 +160,30 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Three reworked skills: Blood Debt, Afterimage, Powder Casks (1.67)
+
+Ko Ko (9 December 2026, 23:29): "you can begin on the reworked skill too". The first three of the nine picks still
+open in `docs/design/skills-7-atlas-picks.md`, each built into a skill the kit already has, so no key is added
+(`src/sim/reworks.js`; 18 checks in `test/reworks.test.mjs`).
+
+- **Blood Debt (Berserker).** What Battle Trance takes from you, by its own burn and by every blow that lands in
+  it, is banked (up to 60% of your health) and shown as it ends ("Blood Debt 36%"). For 10 seconds Send Off pays it:
+  the kick is 1.5% harder for each 1% banked, up to +90%. A reason to stay in the red and to follow the trance with
+  the kick (P4: it costs health to load).
+- **Afterimage (Samurai).** Sheathed Cut leaves a still, pale image of him where the cut began, for 5 seconds. His
+  next skill that strikes is cut again by the image from where it stands, through everything between it and the
+  target, for half as much. Where you start the cut now matters (P3).
+- **Powder Casks (Corsair).** Flintlock Shot (and Fan the Hammer) leaves a cask at the feet of what it strikes, one
+  every 0.8 seconds, lasting 9. The third cask sets off the first: 3 m round for 80% of the shot, and a cask going
+  off sets off his others within 6.5 m. Shoot a pack three times and the ground goes up under it; spread the shots
+  and it does not.
+- Bench (three fights, middle one): Corsair 4.54M to 4.77M (+5%; he was the lowest melee-range kit, and house rule
+  is to raise the weak), Samurai 5.69M to 5.82M (+2%), Berserker unchanged within noise (the kick is 9% of his
+  damage). Echoes never crit a second time and are an exact share of the hit that caused them.
+- The casks are the town's barrel model, not a drawn shape.
+- Still to build, in order: Folded Lines (Ley Mage), Echo and Exchange (Shadowdancer), Living Stakes (Grovekeeper),
+  Winter Perch (Frostbinder), False Shadows (Assassin), Dragon Prism and Wyrm Lens (Sharpshooter).
+
 ### Fishing, and a little from every look you own (1.66)
 
 Ko Ko (9 December 2026, 23:29): "I also want to add fishing in the game with worth while rewards. All cosmetics should

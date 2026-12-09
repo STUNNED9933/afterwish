@@ -51,6 +51,7 @@ import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
+import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, Powder Casks
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -4739,6 +4740,7 @@ export class World {
     if (this.mods.pr) this.prTick(p); // (1.62)
     if (p.spec === 'sharpshooter' || this.wyrmDue) this.wyrmTick(p); // (1.65) the wyrm on its way; sign-bearers
     if (p.fishing) this.fishTick(p, dt); // (1.66)
+    if (this.casks && this.casks.length) this.caskTick(); // (1.67)
     if (p.hurricaneT > 0) {
       p.hurricaneT -= dt;
       if (p.hurricaneT <= 0) {
@@ -5280,6 +5282,7 @@ export class World {
     const af = 100 / (100 + p.stats.armor);
     let dealt = rawDamage * af * (1 - m.dmgTaken);
     if (m.pr) { dealt *= 1 - this.prGuard(p); this.prStore(p, rawDamage, dealt); } // (1.62) the Bulwark's Resolve, and what his shield stores
+    if (p.sigTrance && dealt > 0) p.sigTrance.hurt = (p.sigTrance.hurt || 0) + dealt; // (1.67) Blood Debt: a blow taken in the trance is owed
     if (this.worldTier() === NIGHTMARE_TIER) {
       // (1.9.28) Nightmare: every blow carries a share of max health (12% quick, 45% wound up 1.5 s). (1.13.8) It is
       // true damage added to the blow (it was a floor that armour softened, so tanks barely felt it): armour and
@@ -14050,6 +14053,7 @@ export class World {
     if (dmg > 0 && opts.source && p.spec && REACTIONS[p.spec]) this.chainStruck(e, dmg, opts); // (1.55) a skill striking a primed enemy sets off its reaction
     if (dmg > 0 && this.mods.pRule) this.passiveStruck(e, dmg, opts); // (1.58)
     if (dmg > 0 && this.mods.pr) this.prStruck(e, dmg, opts); // (1.62)
+    if (dmg > 0 && opts.source && (p.afterimage || p.spec === 'corsair')) this.reworkStruck(e, dmg, opts); // (1.67)
     if (!opts.dot && !opts.sigPet && !opts.sigEcho) p.lastHitId = e.id; // (1.39) whom you struck last: the Circling Wyrm goes to it
     if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
     if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {
@@ -16133,4 +16137,5 @@ Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
+Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js

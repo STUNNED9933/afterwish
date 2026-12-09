@@ -7228,6 +7228,13 @@ function start(hot = {}) {
       case 'runDraw': // (1.58) Running Draw: a charge loaded by running
         hud.float(renderer, ev.x, 2.7, ev.z, '\u27A4'.repeat(ev.n), 'chain');
         break;
+      case 'afterimage': // (1.67) the Samurai's still image
+        renderer.afterimageFx(ev, world, (ev.pid || 0) === myPid());
+        break;
+      case 'cask': // (1.67) the Corsair's powder casks
+        renderer.caskFx(ev);
+        if (ev.k === 'boom') sfx.impact();
+        break;
       case 'fishCast': // (1.66)
         renderer.fishCast(ev, ev.pid === myPid());
         if (ev.pid === myPid()) sfx.lob();

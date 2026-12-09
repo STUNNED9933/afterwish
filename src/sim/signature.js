@@ -207,17 +207,19 @@ export const sigMethods = {
         p.dash = { t: 0, dur: S.dur, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: dmg * S.first, refunded: true, slot, frost: 0, deflect: false, width: S.width, empower: null };
         p.moveTarget = null;
         this.delayed.push({ t: S.after, kind: 'sig', sig: def.sig, slot, sx: p.x, sz: p.z, ex: end.x, ez: end.z, a, dmg: dmg * (1 - S.first), ids, pid: this.cur.pid });
+        if (p.spec === 'samurai') this.imageLeave(p, p.x, p.z, slot); // (1.67) Afterimage: a still image where the cut began
         say('cast', { tx: end.x, tz: end.z, after: S.after });
         break;
       }
       case 'kick': {
+        const kd = dmg * (1 + this.debtPay(p)); // (1.67) Blood Debt: what the trance took makes this kick harder
         // the nearest enemy in front of you is kicked the way you aim; all it flies through are struck and thrown down
         let t = null, best = 1e9;
         for (const e of this.sigRingFoes(p.x, p.z, S.reach)) { const d = dist(e.x, e.z, ax, az); if (d < best) { best = d; t = e; } }
         const ox = t ? t.x : p.x + cos * 1.2, oz = t ? t.z : p.z + sin * 1.2;
         let flies = false;
         if (t) {
-          this.hitEnemy(t, dmg, { source: slot });
+          this.hitEnemy(t, kd, { source: slot });
           if (!t.dead && !t.def.boss) {
             // (1.36.2) it truly flies: a body thrown down the lane, step by step (stepSigHero), striking whatever it
             // collides with on the way. Ko Ko: "Send off needs to actually send the enemy flying back and damaging
@@ -225,12 +227,12 @@ export const sigMethods = {
             flies = true;
             this.stun(t, S.stun + S.fly / S.speed);
             t.kx = t.kz = 0;
-            (this.sigThrown = this.sigThrown || []).push({ id: t.id, pid: this.cur.pid, cos, sin, left: S.fly, dmg, slot, hit: new Set([t.id]) });
+            (this.sigThrown = this.sigThrown || []).push({ id: t.id, pid: this.cur.pid, cos, sin, left: S.fly, dmg: kd, slot, hit: new Set([t.id]) });
           }
         }
         // a boss stands its ground (and with no one to kick, the blow itself goes down the lane): struck at once
         if (!flies) for (const e of this.sigLaneFoes(ox, oz, a, S.fly, S.width, t)) {
-          this.hitEnemy(e, dmg * S.through, { source: slot });
+          this.hitEnemy(e, kd * S.through, { source: slot });
           if (!e.dead && !e.def.boss) this.stun(e, S.stun);
         }
         say('cast', { tx: ox, tz: oz, len: S.fly, id: t ? t.id : null, flies });

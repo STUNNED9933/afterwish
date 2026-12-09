@@ -27,6 +27,7 @@ import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { CLASS_SLOTS as CLASS_ONLY } from '../sim/classskills.js'; // (1.32) the class skills
 import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js';
 import { REACTIONS } from '../sim/chains.js'; // (1.55)
+import { WYRM_BY_ID, WYRM_COLOR } from '../sim/wyrms.js'; // (1.63.1)
 
 /**
  * (1.56) Ko Ko: "leave some line breaks to seperate the chain effects for readability." The full description, set out:
@@ -1266,6 +1267,15 @@ export class Hud {
         if (e.def.thief) {
           el.classList.add('thief');
           bar.affix.textContent = 'Wishthief';
+        }
+        // (1.63.1) a wild wyrm: its name over its bar, in its rarity's colour (it had a level and nothing else)
+        if (e.wyrmId && WYRM_BY_ID[e.wyrmId]) {
+          const W = WYRM_BY_ID[e.wyrmId], nm = document.createElement('div');
+          nm.className = 'rarename';
+          nm.textContent = `Wild ${W.name}`;
+          nm.style.color = WYRM_COLOR[W.rarity];
+          el.appendChild(nm);
+          el.style.borderColor = WYRM_COLOR[W.rarity];
         }
         bar.affix.title = e.elite ? e.elite.map((a) => `${AFFIXES[a].name}: ${AFFIXES[a].desc}`).join('\n') : '';
         this.bars.set(e.id, bar);

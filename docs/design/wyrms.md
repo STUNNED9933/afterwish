@@ -96,5 +96,6 @@ run 48229728470, in the game from 1.62 (about 385 credits are left).
 
 - The six winged bodies, the wing-beat (root hinge and a later bend toward the tip, the wing carried whole by the
   shoulder), the wider ring a winged one flies, the Roost's looks changing the body, and wild wyrms drawn as themselves.
-- Not yet: allies see each other's wyrm as the base body (the look worn is not sent to other players); a wyrm of its
+- (1.63.1) The look worn is sent to the other players, and a wild wyrm's bar carries its name.
+- Not yet: a wyrm of its
   own for each of the other eight (they tint the base body); a hand-made skeleton if the two-joint beat reads stiff.

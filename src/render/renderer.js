@@ -6884,7 +6884,7 @@ export class Renderer {
         if (theirEform) this.eformOn.add(a.pid); else this.eformOn.delete(a.pid);
         this.eternalTrail(a.pid, x, z, !!theirRankTrail || theirEform, dt, theirRankTrail); // (1.19) their Eternal trail; (1.21) or their rank's
         this.eternalAura(a.pid, x, z, theirEform && !a.dead, dt); // (1.33)
-        this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop && !sera, dt); // (1.21.3)
+        this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop && !sera, dt, { look: a.wlook || null, wild: 0 }); // (1.21.3); (1.63.1) in the look she wears
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         let move = an.move;
         let moveDur = 0;

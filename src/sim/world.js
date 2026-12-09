@@ -577,7 +577,7 @@ export class World {
     for (const h of this.heroes) {
       if (h === this.cur) continue;
       const p = h.player;
-      out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: shownLevel(p), moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), dguard: p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, // (1.21.3) her little golden dragon // (0.76) their Eternal form; (1.10) plain: none of their looks
+      out.push({ pid: h.pid, name: h.name, cls: h.cls, x: p.x, z: p.z, px: p.px, pz: p.pz, facing: p.facing, dead: !!p.dead, hp: p.hp, maxHp: p.stats.maxHp, level: shownLevel(p), moving: !!p.moving, glow: (!p.plain && p.glow) || null, eform: eternalForm(p), dguard: p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, wlook: p.spec === 'sharpshooter' && p.shop && p.shop.wyrms && p.shop.wyrms.look !== 'goldling' ? p.shop.wyrms.look : undefined, /* (1.63.1) the look her wyrm wears, for the others to see */ // (1.21.3) her little golden dragon // (0.76) their Eternal form; (1.10) plain: none of their looks
         title: titleOf(p) || undefined, // (1.9.3)
         job: jobOf(p) || undefined, bloodied: (jobOf(p) === 'berserker' && p.bloodied) || undefined, // (1.24) advanced: their mark (and a Bloodsworn's Blood Moon)
         pet: companionOf(p) || undefined, // (1.9.8)

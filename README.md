@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Others see the wyrm you wear; a wild wyrm has its name (1.63.1)
+
+- **The look worn is seen by everyone.** Other players saw a Sharpshooter's wyrm as the base body whatever she wore;
+  the look now goes with her to the rest of the party (one word a hero, only when it is not the base).
+- **A wild wyrm's bar says what it is**: "Wild Starveil", in its rarity's colour. It had a level and nothing else.
+- **Nobody lowered, checked over three fights each** (the middle of three, 1.61 → now; one fight had said so in
+  1.62, and one fight is not enough for a kit whose minute hangs on one shot): Berserker 15.05M → 15.03M, Bulwark
+  5.45 → 5.48, Samurai 5.63 → 5.69, Windrunner 5.69 → 5.67, Shadowdancer 57.0 → 57.9, Pyromancer 5.17 → 5.24, Ley
+  Mage 4.68 → 4.76; raised: **Corsair 4.04 → 4.54, Grovekeeper 4.48 → 4.83, Assassin 5.28 → 5.53**. Two came out a
+  little under and were raised to level: the Sharpshooter (3.12M → 3.04M; Hunter's Eye 65 → 75 points, Dragon's
+  Blood 6% → 7% a bite: now 3.11M) and the Frostbinder (4.44M → 4.39M; Winter's Heart 17% → 20%: now 4.44M).
+- **The Playtest run on 1.63 failed, on one finding of mine**: the animation check called the Umbral's new run bad
+  (a toe 133° from its rest pose, where its line is 132°). Looked at frame by frame it is the trailing foot of an
+  ordinary run kicked up behind her; the same clip on the six other Rogue bodies sits just under the line. Recorded
+  in `tools/animcheck/known.json` with that reason, not hidden. I should have run that check on the models I touched
+  before 1.63 went out, and do now.
+
 ### Move orders find their way; the Rogue runs on his own spot (1.63)
 
 Two of Ko Ko's notes from 9 December 2026 (11:10).

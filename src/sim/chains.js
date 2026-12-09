@@ -92,11 +92,11 @@ export const PR = {
   kindling: { per: 0.012, max: 6 }, // Pyromancer: harder for each burn on it
   phoenix: { per: 0.03, max: 3, lasts: 6 }, // Pyromancer: each chain reaction stokes her
   coldFocus: { frost: 2, icd: 2, more: 0.8 }, // Frostbinder: a sure, heavier crit on the cold, every few seconds
-  winter: { every: 2, reach: 5, amp: 0.17 }, // Frostbinder: the cold round her lays Hoarfrost; the frosted take more
+  winter: { every: 2, reach: 5, amp: 0.2 }, // Frostbinder: the cold round her lays Hoarfrost; the frosted take more
   clearSight: { per: 0.01, max: 0.1 }, // Ley Mage: the mark gives more the longer it has stood
   leyHeart: { amp: 0.1 }, // Ley Mage: an enemy in her circle takes more
-  huntersEye: { crit: 0.65 }, // Sharpshooter: crits on the one her wyrm circles
-  dragonBlood: { per: 0.06, max: 4, lasts: 5 }, // Sharpshooter: each bite of the wyrm warms her
+  huntersEye: { crit: 0.75 }, // Sharpshooter: crits on the one her wyrm circles
+  dragonBlood: { per: 0.07, max: 4, lasts: 5 }, // Sharpshooter: each bite of the wyrm warms her
   deepRoots: { reach: 9, amp: 0.1 }, // Grovekeeper: near one of her spirits
   oldGrowth: { every: 4, per: 0.03, max: 6, rest: 5 }, // Grovekeeper: grows with the length of the fight
 };

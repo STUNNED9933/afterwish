@@ -312,3 +312,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 12:23  **1.61**: the wyrms (14, six rarities; cannot die, spent at 10%, caught with Circling Wyrm; the Roost; looks apart from stats; account-tied). Looks wait on 180 credits.
 - 13:34  **1.62**: chain reactions for the last seven kits (all twelve chain); the other 24 passives as rules (36 of 36); six winged wyrm bodies with a coded wing-beat (180 credits, his yes 12:35); wild wyrms drawn as themselves.
 - 14:14  **1.63**: move orders follow a path round obstacles; the Rogue's run centred on him (it sat 1.2 m off his spot); the Reaper and Umbral run upright.
+- 15:05  **1.63.1**: the worn wyrm look is seen by other players; a wild wyrm's name on its bar; the Umbral's run finding (133° against a 132° line) looked at and recorded.

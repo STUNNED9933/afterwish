@@ -1,0 +1,32 @@
+{
+  "task_id": "084ffef7-43f2-4b35-9f67-67bb8bb410b1",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "a fantasy knight's helmet: a rounded steel helm with a narrow visor slit, cheek guards, a low ridge crest along the top and brass trim round the rim. stylised fantasy game item, one single object on its own floating in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, plain steel, brass and brown leather, no character, no mannequin, no base, no ground",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 3000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-09T16:23:57.420630Z",
+  "completed_at": "2026-12-09T16:25:49.000260Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

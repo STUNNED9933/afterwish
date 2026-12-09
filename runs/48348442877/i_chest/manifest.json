@@ -1,0 +1,37 @@
+{
+  "id": "i_chest",
+  "prompt": "a fantasy breastplate: an empty steel cuirass with a raised chest ridge, two rounded shoulder guards, brass trim and brown leather straps at the sides. stylised fantasy game item, one single object on its own floating in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, plain steel, brass and brown leather, no character, no mannequin, no base, no ground",
+  "started": "2026-12-09T16:26:05.089Z",
+  "creditsBefore": 385,
+  "steps": {
+    "model": {
+      "task": "0c185bc4-ed53-42a2-8a1b-7eeb2641b30a",
+      "result": {
+        "task_id": "0c185bc4-ed53-42a2-8a1b-7eeb2641b30a",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/i_chest/1-model/tripo-out/a-fantasy-breastplate-an-empty-s-0c185bc4",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/i_chest/1-model/tripo-out/a-fantasy-breastplate-an-empty-s-0c185bc4/model.glb",
+        "preview": "out/models/i_chest/1-model/tripo-out/a-fantasy-breastplate-an-empty-s-0c185bc4/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 355,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T16:27:43.298Z",
+  "files": [
+    "1-model/tripo-out/a-fantasy-breastplate-an-empty-s-0c185bc4/generated_image.jpeg",
+    "1-model/tripo-out/a-fantasy-breastplate-an-empty-s-0c185bc4/model.glb",
+    "1-model/tripo-out/a-fantasy-breastplate-an-empty-s-0c185bc4/preview.png",
+    "1-model/tripo-out/a-fantasy-breastplate-an-empty-s-0c185bc4/rendered_image.webp",
+    "1-model/tripo-out/a-fantasy-breastplate-an-empty-s-0c185bc4/task.json",
+    "manifest.json"
+  ]
+}

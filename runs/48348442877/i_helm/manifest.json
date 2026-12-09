@@ -1,0 +1,37 @@
+{
+  "id": "i_helm",
+  "prompt": "a fantasy knight's helmet: a rounded steel helm with a narrow visor slit, cheek guards, a low ridge crest along the top and brass trim round the rim. stylised fantasy game item, one single object on its own floating in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, plain steel, brass and brown leather, no character, no mannequin, no base, no ground",
+  "started": "2026-12-09T16:23:56.243Z",
+  "creditsBefore": 415,
+  "steps": {
+    "model": {
+      "task": "084ffef7-43f2-4b35-9f67-67bb8bb410b1",
+      "result": {
+        "task_id": "084ffef7-43f2-4b35-9f67-67bb8bb410b1",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/i_helm/1-model/tripo-out/a-fantasy-knight-s-helmet-a-roun-084ffef7",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/i_helm/1-model/tripo-out/a-fantasy-knight-s-helmet-a-roun-084ffef7/model.glb",
+        "preview": "out/models/i_helm/1-model/tripo-out/a-fantasy-knight-s-helmet-a-roun-084ffef7/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 385,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T16:26:05.087Z",
+  "files": [
+    "1-model/tripo-out/a-fantasy-knight-s-helmet-a-roun-084ffef7/generated_image.jpeg",
+    "1-model/tripo-out/a-fantasy-knight-s-helmet-a-roun-084ffef7/model.glb",
+    "1-model/tripo-out/a-fantasy-knight-s-helmet-a-roun-084ffef7/preview.png",
+    "1-model/tripo-out/a-fantasy-knight-s-helmet-a-roun-084ffef7/rendered_image.webp",
+    "1-model/tripo-out/a-fantasy-knight-s-helmet-a-roun-084ffef7/task.json",
+    "manifest.json"
+  ]
+}

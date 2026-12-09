@@ -300,3 +300,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 08:09  **1.50** live: shaders kept and compiled at map load (no compile at the first kill), slim Dimension Step bar, locked skills say what opens them.
 - 08:20  **1.51** live: Job Advancement on the tracker with a card of what changes (+100 Wish Tokens), the Mage's class skills in each subclass's element (Icicle Fan), Tempo and the chain route (docs/design/skills-5-maple-combos.md).
 - 08:50  **1.52** live: boss guard removed, greyed cells explained, game cursor on every page, the crack's and Caelum's conditions shown (Caelum: level 100 and 8.5M), loading on every map change with a full unseen draw, the view 2.5 m south.
+- 09:07  **1.52.1** live: bodies lifted as one piece on hills (no stretch); Granted beaten before a rebirth still count for the crack and Caelum.

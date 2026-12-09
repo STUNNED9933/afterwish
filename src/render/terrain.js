@@ -46,7 +46,46 @@ float awLift(vec2 p) {
   vec2 uv = (p + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)};
   return texture2D(awHeight, uv).r;
 }
+// (1.52.1) a body rides the land as one piece: lifted by the height under its feet (awAnchor), not vertex by vertex
+#ifdef AW_ANCHOR
+uniform vec2 awAnchor;
+#define AW_AT(p) awAnchor
+#else
+#define AW_AT(p) p
+#endif
 `;
+
+/**
+ * (1.52.1) Ko Ko: "bug with enemy models (become stretched) when walking on elevated ground". Every vertex was lifted
+ * by the land under that vertex, so a body standing across a steep edge was pulled apart: its near side on the high
+ * ground, its far side on the low. Everything under `root` (the body, what it holds, what it wears) is now lifted by
+ * the land under one point, `ref.value` (a Vector2 the owner keeps at the body's feet): it stands as it was made.
+ * Safe to call again and again: only what is new under the root is touched. A material another body already owns is
+ * copied first. The mark is a plain property and the define lives in the hook, so a later .clone() of one of these
+ * materials (which three gives no hook) falls back cleanly to the old way.
+ */
+export function anchorLift(root, ref) {
+  root.traverse((o) => {
+    if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return;
+    const one = (m) => {
+      if (!m || m.isShaderMaterial || m.isSpriteMaterial || m.awAnchorRef === ref) return m;
+      if (m.awAnchorRef) { const c = m.clone(); c.onBeforeCompile = m.awPlain || c.onBeforeCompile; if (m.awPlainKey) c.customProgramCacheKey = m.awPlainKey; m = c; }
+      const prev = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null;
+      const prevKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
+      m.awPlain = prev || undefined; m.awPlainKey = prevKey || undefined;
+      m.awAnchorRef = ref;
+      m.onBeforeCompile = (sh, r) => {
+        if (prev) prev(sh, r);
+        sh.uniforms.awAnchor = ref;
+        sh.vertexShader = '#define AW_ANCHOR\n' + sh.vertexShader;
+      };
+      m.customProgramCacheKey = () => (prevKey ? prevKey() : 'plain') + '|aw-anchor';
+      m.needsUpdate = true;
+      return m;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+  });
+}
 
 let installed = false;
 /** Patch three's shaders once, before anything is drawn. */
@@ -59,7 +98,7 @@ export function installTerrain() {
     `#ifdef AW_TERRAIN
 #ifndef AW_NOLIFT
   vec4 awW = modelMatrix * mvPosition;
-  awW.y += awLift(awW.xz);
+  awW.y += awLift(AW_AT(awW.xz));
   mvPosition = viewMatrix * awW;
 #else
   mvPosition = modelViewMatrix * mvPosition;
@@ -72,7 +111,7 @@ export function installTerrain() {
     'worldPosition = modelMatrix * worldPosition;',
     `worldPosition = modelMatrix * worldPosition;
 #if defined(AW_TERRAIN) && !defined(AW_NOLIFT)
-  worldPosition.y += awLift(worldPosition.xz);
+  worldPosition.y += awLift(AW_AT(worldPosition.xz));
 #endif`,
   );
   // the ground leans with the land, so hills are lit and shadowed like hills

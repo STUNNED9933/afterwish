@@ -5375,9 +5375,16 @@ export class World {
       this.emit('specLookEarned', { spec, name: L.name, how: L.how });
     }
   }
+  /** (1.52.1) Has this hero ever beaten this Granted (in this life, or one before a rebirth)? */
+  grantedBeaten(type, p = this.player) {
+    return !!(p && ((p.bossKills && p.bossKills[type] > 0) || (p.eternalFirsts && p.eternalFirsts.includes(type))));
+  }
   caelumAll(p = this.player) {
     if (!p) return false;
-    if (CAELUM.ids.every((id) => p.bossKills && p.bossKills[CAELUM.maps[id].boss] > 0)) return true;
+    // (1.52.1) Ko Ko: "this account already beat all 4 caelum bosses but i think the count reset after i rebirth my
+    // archer (bug)". It did: a rebirth starts the hero's count of bosses again, and this rule read only that count.
+    // eternalFirsts (the Granted a hero has beaten once, kept through every rebirth since 0.73) counts too.
+    if (CAELUM.ids.every((id) => this.grantedBeaten(CAELUM.maps[id].boss, p))) return true;
     return !!(p.lives && Object.values(p.lives).some((l) => l && l.caelum));
   }
   /** (1.3.2) May this hero go to this Caelum map: the quest taken and the map reached, or the account's Caelum open? */

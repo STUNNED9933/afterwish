@@ -1918,7 +1918,7 @@ function start(hot = {}) {
     if (!granted) {
       // (1.52) Ko Ko: "unlock conditions for locked maps should always be stated, even if the conditions are not met, with a
       // gray button to indicate the player can't click to enter the new map. (e.g the crack in the air)"
-      const fallen = CAELUM.ids.filter((id) => p.bossKills && p.bossKills[CAELUM.maps[id].boss] > 0).length, lackL = gateLack(world, 'lacuna', p);
+      const fallen = CAELUM.ids.filter((id) => world.grantedBeaten(CAELUM.maps[id].boss, p)).length, lackL = gateLack(world, 'lacuna', p);
       $('talk-quests').innerHTML = `<div class="crack-go"><p>What is beyond it cannot be reached yet.</p>
         <ul class="need-list short" aria-label="What opens the crack"><li class="unmet"><i aria-hidden="true">\u2715</i> Beat all four Granted of Caelum, with any hero of your account <small>(this hero: ${fallen} of ${CAELUM.ids.length})</small></li></ul>
         ${needList(lackL, GATES.lacuna, p)}

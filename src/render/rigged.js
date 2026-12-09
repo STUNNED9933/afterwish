@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { addRim } from './environment.js';
+import { anchorLift } from './terrain.js'; // (1.52.1) a body rides the land as one piece
 import { lendClips } from './lend.js';
 import { EMOTE_CLIPS, EMOTE_SPEED } from '../sim/emotes.js';
 import { makeEmotePoser } from './emotepose.js'; // (1.19.3)
@@ -906,6 +907,7 @@ export function instantiate(tpl) {
     if (actions.spin) actions.spin.timeScale = 0;
   }
   const library = Object.values(actions).concat(Object.values(moves).map((m) => m.action), combo).filter((a) => a && spec.libraryGrip && spec.libraryGrip.test(a.getClip().name));
+  const liftAt = { value: new THREE.Vector2() }; let liftTick = 0; // (1.52.1)
   let move = null; // { def, t, keys, stop, end }
   let endFade = 0; // how slowly to leave the move that just ended
   let current = null;
@@ -1335,6 +1337,9 @@ export function instantiate(tpl) {
     },
     update(dt, s) {
       slash = 0;
+      // (1.52.1) the land under its feet, for everything it is made of and holds (anchorLift): looked over again now
+      // and then, for a weapon or a sheath put on since
+      { if (liftTick < 4) holder.updateWorldMatrix(true, false); const e = holder.matrixWorld.elements; liftAt.value.set(e[12], e[14]); if (liftTick++ % 20 === 0 || liftTick < 4) anchorLift(holder, liftAt); }
       if (s.dead) {
         move = null;
         if (actions.death && current !== actions.death) {

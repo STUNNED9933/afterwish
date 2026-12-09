@@ -64,5 +64,15 @@ const go = (w, to) => { w.command({ type: 'travel', to }); const evs = []; for (
   w.hitEnemy(e, H * 50, { source: 'q' });
   ok(e.dead && !('BOSS_GUARD' in CONFIG), 'a boss has no guard: a blow big enough ends it (1.52, Ko Ko: no hard guards)');
 }
+{ // (1.52.1) a rebirth does not shut what the four Granted opened
+  const { lifeOfSave } = await import('../src/sim/wishkeep.js');
+  const { rebirthSave } = await import('../src/sim/rebirth.js');
+  const w = make(100), p = w.player;
+  for (const id of CAELUM.ids) { p.bossKills[CAELUM.maps[id].boss] = 1; p.eternalFirsts.push(CAELUM.maps[id].boss); }
+  ok(w.caelumAll(p) && lifeOfSave(w.toSave()).caelum, 'all four Granted beaten: Caelum is open for the account');
+  const sv = rebirthSave(w.toSave(), () => null, null, null);
+  const w2 = new World({ seed: 5, mode: 'explore', cls: sv.cls, save: sv });
+  ok(!(w2.player.bossKills.fiat > 0) && w2.caelumAll(w2.player) && lifeOfSave(sv).caelum, 'and it stays open after that hero is reborn (1.52.1: the count of bosses starts again, the record of the Granted does not)');
+}
 console.log(`gates, arrival, music, cursor: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

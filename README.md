@@ -160,6 +160,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bodies no longer stretch on slopes; a rebirth no longer shuts the crack (1.52.1)
+
+Ko Ko, 9 December 2026 (08:56, 09:01).
+
+- **"bug with enemy models (become stretched) when walking on elevated ground."** The hills are drawn by lifting
+  every vertex by the land under that vertex, so a body standing across a steep edge was pulled apart (its uphill
+  side raised, its downhill side dropped). Every rigged body (heroes, enemies, townsfolk), with what it holds and
+  wears, is now lifted as one piece by the land under its feet (`anchorLift`, `src/render/terrain.js`). Checked by
+  picture on Frostfall Pass's steepest edge, before and after. Shadows still follow the old way (a small mismatch on
+  cliffs only).
+- **"this account already beat all 4 caelum bosses but i think the count reset after i rebirth my archer."** It did:
+  a rebirth starts a hero's count of bosses again, and both the crack and Caelum's open maps read only that count.
+  They now also read the record of Granted beaten once (kept through every rebirth since 0.73), so an account that
+  beat the four stays open, including accounts whose hero was reborn before this fix. Checked in
+  `test/gates.test.mjs`.
+
 ### No boss guard, greyed cells explained, the game's cursor everywhere, every door's conditions, loading on every map, the south in view (1.52)
 
 Ko Ko, 9 December 2026 (08:46). The first six of that message's fourteen.

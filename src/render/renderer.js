@@ -783,7 +783,8 @@ export class Renderer {
         house.rotation.y = -o.rot; // the simulation turns the same box by `rot`
         houseFallback.add(house);
       } else if (o.kind === 'brazier' && townStyle(map) && townStyle(map).lights === 'lantern') {
-        g.add(lantern(o.x, o.z, o.lit)); // (1.8) Sunmere: lanterns on posts, where Haven burns fire-baskets
+        const L = lantern(o.x, o.z, o.lit); g.add(L); // (1.8) Sunmere: lanterns on posts, where Haven burns fire-baskets
+        this.placeProp('lantern', L, { x: 0, z: 0, h: 2.7, glow: 0.5, glowColor: 0xffb060, hide: L.children.filter((c) => c.isMesh) }); // (1.71) our stone lantern
       } else if (o.kind === 'brazier') {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.2, 6), dark);
         post.position.set(o.x, 1.1, o.z);
@@ -791,6 +792,7 @@ export class Renderer {
         const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), fire);
         flame.position.set(o.x, 2.6, o.z);
         g.add(post, flame);
+        this.placeProp('lantern', g, { x: o.x, z: o.z, h: 2.8, glow: 0.55, glowColor: 0xff9a40, hide: [post, flame] }); // (1.71) Ko Ko: "the random pillars": a stone lantern of our own
         if (o.lit) {
           const light = new ProxyLight(COLORS.ember, 170, 30, 1.8);
           light.position.set(o.x * 0.8, 3.4, o.z * 0.8);
@@ -837,6 +839,7 @@ export class Renderer {
           const light = new ProxyLight(0xffb060, 1.4, 7);
           light.position.y = 2.4;
           d.add(post, lamp, scarf, light);
+          this.placeProp('lantern', d, { h: 2.5, glow: 0.5, glowColor: 0xffb060, hide: [post, lamp, scarf] }); // (1.71)
         } else if (o.what === 'banner') {
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.4, 6), wood);
           pole.position.y = 1.7;
@@ -845,6 +848,7 @@ export class Renderer {
           const trim = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.12), new THREE.MeshStandardMaterial({ color: 0xd8c070, side: THREE.DoubleSide }));
           trim.position.set(0.48, 1.8, 0.01);
           d.add(pole, cloth, trim);
+          this.placeProp('banner', d, { h: 3.6, tint: 0x2a4aa8, tintBy: 0.75, hide: [pole, cloth, trim] }); // (1.71)
         } else if (o.what === 'stall') {
           const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 1.0), wood);
           top.position.y = 0.9;
@@ -983,11 +987,10 @@ export class Renderer {
           prim.add(mound, mouth, pL, pR, lin, cart);
           d.add(prim);
           // (0.99.3) the mine itself (KayKit, CC0): rock, timbers, rails; its body is solid (maps.js)
-          placeBuilding('mine_red', { x: 0, z: -3.1, rot: 0, fw: 5.6, fd: 6.6, turn: 0 }).then((b) => {
-            if (!b || !d.parent) return;
-            d.add(b);
-            prim.visible = false;
-          });
+          // (1.71) Ko Ko: "remove all the drawn objects remaining ... The mines, fields": a mine of our own (models/t_mine.glb)
+          // in place of the grey kit block and the drawn mound; its cart of star-glass comes with it
+          const glints = [];
+          this.placeProp('mine', d, { z: -2.8, w: 8.2, rot: 0, hide: [prim] }).then((m) => { if (m) for (const c of glints) c.visible = false; });
           const glass = new THREE.MeshStandardMaterial({ color: 0x9fe6ff, emissive: 0x4ab8ff, emissiveIntensity: 1.6 });
           for (let i = 0; i < 6; i++) {
             const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), glass);
@@ -995,11 +998,13 @@ export class Renderer {
             c.scale.y = 1.8;
             d.add(c);
             lit.push(c);
+            glints.push(c);
           }
           const cargo = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), glass);
           cargo.position.set(1.9, 0.95, 1.6);
           d.add(cargo);
           lit.push(cargo);
+          glints.push(cargo);
         } else {
           const soil = new THREE.Mesh(new THREE.BoxGeometry(7, 0.12, 5), new THREE.MeshStandardMaterial({ color: 0x5a3e26, roughness: 1 }));
           soil.position.set(0, 0.06, -1.5);
@@ -1045,6 +1050,7 @@ export class Renderer {
               const hive = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.7, 8), hiveMat);
               hive.position.set(-1 + i * 2, 0.35, 0.9);
               d.add(hive);
+              this.placeProp('beehive', d, { x: -1 + i * 2, z: 0.9, rot: i * 2.1, h: 0.95, hide: [hive] }); // (1.71)
             }
           } else {
             const rows = new THREE.Group();
@@ -1056,12 +1062,22 @@ export class Renderer {
             }
             d.add(rows);
             // (0.99.3) a field of standing grain (KayKit) in place of the rows
-            placeBuilding('grain', { x: 0, z: -1.5, rot: 0, fw: 7.4, fd: 5.6, turn: 0, scale: 1.05 }).then((b) => {
-              if (!b || !d.parent) return;
-              d.add(b);
-              rows.visible = soil.visible = false; // (the wheat is its own patch of ground)
-              lit.push(b); // shown once the field is worked, as the rows were
-            });
+            // (1.71) Ko Ko: "The mines, fields": rows of standing wheat of our own (models/t_wheat.glb), many clumps as one draw,
+            // on the tilled soil, in place of the flat kit patch and the drawn rows. Shown once the field is worked.
+            loadProp('wheat').then((P) => {
+              if (!P || !d.parent) return;
+              const N = 5 * 9, sc = 1.0 / Math.max(0.01, P.size.y), im = new THREE.InstancedMesh(P.geometry, P.material, N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3();
+              let i = 0;
+              for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) {
+                const j = Math.sin(r * 12.9 + c * 78.2) * 43758.5, fr = j - Math.floor(j);
+                V.set(-3.0 + c * 0.75 + (fr - 0.5) * 0.25, 0, -3.4 + r * 0.95 + (fr - 0.5) * 0.2); Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr * 6.28); S.setScalar(sc * (0.85 + fr * 0.3));
+                im.setMatrixAt(i++, M.compose(V, Q, S));
+              }
+              im.castShadow = true; im.receiveShadow = true; im.visible = rows.visible;
+              d.add(im);
+              lit.push(im); rows.visible = false;
+              const k = lit.indexOf(rows); if (k >= 0) lit.splice(k, 1);
+            }).catch(() => {});
           }
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 5), new THREE.MeshStandardMaterial({ color: 0x6b4a2e }));
           pole.position.set(2.9, 1.1, 0.9);
@@ -1070,6 +1086,7 @@ export class Renderer {
           const arms = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.08), new THREE.MeshStandardMaterial({ color: 0x8a5a3a }));
           arms.position.set(2.9, 1.8, 0.9);
           d.add(pole, hat, arms);
+          this.placeProp('scarecrow', d, { x: 2.9, z: 0.9, rot: Math.PI, h: 2.3, hide: [pole, hat, arms] }); // (1.71)
         }
         g.add(d);
         (this.worksViews = this.worksViews || []).push({ id: o.id, lit });
@@ -1089,6 +1106,7 @@ export class Renderer {
         const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xff3d4f }));
         cap.position.y = 3.9;
         d.add(pole, cloth, trim, cap);
+        this.placeProp('banner', d, { h: 4.1, tint: color, tintBy: 0.8, hide: [pole, cloth, trim, cap] }); // (1.71) the hall's banner, our own model in its colour
         g.add(d);
         // (0.82.1) its tier: the cap and a ring at the hall's foot take the tier's colour
         const tierRing = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
@@ -1363,17 +1381,18 @@ export class Renderer {
       // (1.70) Ko Ko: "removing drawn terrains. the most obvious are the wishkeep objects like the orchard and the waygate".
       // The gate is the stone arch made for it (models/env_waygate.glb), standing over the pad; the four drawn obelisks
       // and their caps go once it is in. The gold pad stays: it is what shrinks as the gate carries you.
-      loadProp('waygate').then((P) => {
-        if (!P || !gate.parent) return;
-        const wide = Math.max(P.size.x, P.size.z), sc = (2 * wg.r + 1.6) / Math.max(0.01, wide);
-        const m = new THREE.Mesh(P.geometry, P.material);
-        P.geometry.computeBoundingBox(); const b = P.geometry.boundingBox;
-        m.scale.setScalar(sc); m.position.set(-((b.min.x + b.max.x) / 2) * sc, -b.min.y * sc + 0.16, -((b.min.z + b.max.z) / 2) * sc);
-        if (P.size.z > P.size.x) m.rotation.y = Math.PI / 2; // its opening faces the camera (south)
-        m.castShadow = true; m.receiveShadow = true;
-        gate.add(m);
-        for (const o of gate.children) if (o.userData.drawn) o.visible = false;
-      }).catch(() => {});
+      // (1.71) Ko Ko: "the waygate looks ugly, can you make an actual magic teleportation circle". The arch is retired: a
+      // circle of carved stone set into the ground (models/t_tpcircle.glb), its runes lit from within and breathing,
+      // light motes rising off it, and a column of light when it carries you. The turning rings over it are gone.
+      dais.userData.drawn = true;
+      this.wayCircle = null;
+      this.placeProp('tpcircle', gate, { y: 0.02, w: 2 * wg.r + 2.4, glow: 0.3, glowColor: 0x4aa8ff, hide: gate.children.filter((o) => o.userData.drawn) }).then((m) => {
+        if (!m) return;
+        this.wayCircle = m;
+        m.scale.y *= 0.35; // set into the ground: you stand in the circle, not on a drum
+        halo.visible = halo2.visible = false;
+        pad.material.color.set(0x9fe6ff); disc.material.color.set(0x5ab8ff);
+      });
       const halo = new THREE.Mesh(new THREE.TorusGeometry(wg.r * 0.7, 0.07, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.rotation.x = Math.PI / 2;
       halo.position.y = 2.2;
@@ -1408,6 +1427,8 @@ export class Renderer {
       crystal.scale.y = 1.6;
       crystal.position.set(px, 3.05, 0);
       stone.add(pad, disc, base, pillar, band, crystal);
+      // (1.71) Ko Ko: "way stones also should have proper model instead of drawn": a carved standing stone of our own
+      this.placeProp('waystone', stone, { x: px, h: 3.3, rot: -Math.PI / 2 * (ws.side || 1), glow: 0.6, glowColor: 0x7fd0ff, hide: [base, pillar, band, crystal] });
       stone.position.set(ws.x, 0, ws.z);
       g.add(stone);
       this.stoneViews.push({ ws, pad, disc, band, crystal });
@@ -1491,6 +1512,30 @@ export class Renderer {
    * buffers and every picture go to the graphics card now, behind the loading screen, instead of in the frame an
    * enemy or a tree first comes into view (which was a hitch each time).
    */
+  /**
+   * (1.71) Stand one of our models (props.js) in `parent`: scaled to a height `h` or a width `w`, its foot on the ground
+   * at (x, y, z), turned by `rot`; `tint` lerps its colour; `hide` are the drawn parts it replaces (hidden once it is in).
+   * `alive()` false: the place was rebuilt meanwhile, nothing is added. Resolves with the mesh (or null).
+   */
+  placeProp(name, parent, { x = 0, y = 0, z = 0, rot = 0, h = 0, w = 0, tint = null, tintBy = 0.5, glow = 0, glowColor = null, hide = [], alive = () => !!parent.parent } = {}) {
+    return loadProp(name).then((P) => {
+      if (!P || !alive()) return null;
+      const sc = h ? h / Math.max(0.01, P.size.y) : w ? w / Math.max(0.01, P.size.x, P.size.z) : 1;
+      let mat = P.material;
+      if (tint != null || glow) {
+        mat = P.material.clone();
+        if (tint != null) mat.color = (mat.color || new THREE.Color(1, 1, 1)).clone().lerp(new THREE.Color(tint), tintBy);
+        if (glow && mat.emissive) { mat.emissive.set(glowColor != null ? glowColor : 0xffffff); mat.emissiveIntensity = glow; if (mat.map && !mat.emissiveMap) mat.emissiveMap = mat.map; }
+      }
+      const m = new THREE.Mesh(P.geometry, mat);
+      m.scale.setScalar(sc); m.position.set(x, y, z); m.rotation.y = rot;
+      m.castShadow = true; m.receiveShadow = true;
+      parent.add(m);
+      for (const o of hide) if (o) o.visible = false;
+      return m;
+    }).catch(() => null);
+  }
+
   /** (1.70.2) What the scene is really drawn into: a render target with post-processing on (High), the canvas without. Programs differ between the two. */
   drawInto() {
     return this.post ? this.warmRT || (this.warmRT = new THREE.WebGLRenderTarget(64, 64)) : null;
@@ -2073,6 +2118,15 @@ export class Renderer {
    * the legs, and each body leaves rings as it moves.
    */
   waterDepth(x, z) {
+    // (1.71) on the Wishkeep's bridge: a negative depth, so whoever stands there is lifted onto its deck
+    for (const D of this.decks || []) {
+      const dx = x - D.x, dz = z - D.z, along = dx * Math.cos(D.a) + dz * Math.sin(D.a), across = -dx * Math.sin(D.a) + dz * Math.cos(D.a);
+      if (Math.abs(across) > D.half || Math.abs(along) > D.len / 2) continue;
+      const f = ((along + D.len / 2) / D.len) * (D.prof.length - 1), i = Math.max(0, Math.min(D.prof.length - 2, Math.floor(f))), t = f - i;
+      const y0 = D.prof[i], y1 = D.prof[i + 1];
+      if (y0 == null || y1 == null) continue;
+      return Math.min(0, heightAt(x, z) - (y0 + (y1 - y0) * t));
+    }
     const B = BIOMES[this.look];
     const pools = this.biome && this.biome.pools;
     const kind = poolKind(B, pools);
@@ -2169,7 +2223,7 @@ export class Renderer {
         this.flash(this.ringGeo(), { x, z, y: 0.06, color: 0xeaf8ff, from: 0.45, to: moving ? 1.5 : 1.1, dur: moving ? 0.7 : 1.3, opacity: 0.32 });
       }
     } else w.ring = 0;
-    return w.d < 0.005 ? 0 : w.d;
+    return Math.abs(w.d) < 0.005 ? 0 : w.d; // (1.71) below zero: up on a bridge
   }
 
   /** (0.93) The Seraph's hover: a slow bob, higher and leaning forward while it glides. Returns the height. */
@@ -2345,7 +2399,7 @@ export class Renderer {
     if (this.poolMap !== id) {
       this.poolMap = id;
       if (this.poolGroup) { this.scene.remove(this.poolGroup); this.poolGroup.traverse((o) => { if (o.geometry && !o.geometry.userData.keep && o.geometry !== this.ringGeo()) o.geometry.dispose(); if (o.material && !o.material.userData.keep) o.material.dispose(); }); }
-      this.poolGroup = null; this.poolList = [];
+      this.poolGroup = null; this.poolList = []; this.decks = [];
       for (const R of this.fishRigs ? this.fishRigs.values() : []) this.scene.remove(R.g);
       if (this.fishRigs) this.fishRigs.clear();
       const P = id && world.pools ? world.pools() : [];
@@ -2357,21 +2411,26 @@ export class Renderer {
           const rips = [0, 1].map((k) => { const m = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: pale, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 4; m.userData.off = k * 1.3; g.add(m); return m; });
           const fins = [0, 1].map((k) => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x06121c, transparent: true, opacity: 0.38, depthWrite: false })); m.scale.set(0.42, 1, 0.14); m.renderOrder = 3; m.userData.off = k * 3.1; g.add(m); return m; });
           const L = { q, y: heightAt(q.x, q.z), rips, fins, glint: Math.random() * 2 };
-          // (1.69) a jetty on the bank nearest the middle of the map (our own model: ASSETS.md), so a pool reads as a place to fish
-          loadProp('dock').then((P) => {
-            if (!P || this.poolGroup !== g) return;
-            // (1.70) Ko Ko: "it looks like a table on top the lake, can you make it a proper dock". A pier: its landward
-            // end on the bank, on the side nearest the middle of the map, its length running out over the water.
-            const a = Math.atan2(-q.z, -q.x), long = P.size.x >= P.size.z, len = Math.max(P.size.x, P.size.z), sc = (q.r * 1.15) / Math.max(0.01, len);
-            const m = new THREE.Mesh(P.geometry, P.material);
-            P.geometry.computeBoundingBox(); const b = P.geometry.boundingBox;
-            const hold = new THREE.Group(); hold.add(m);
-            m.scale.setScalar(sc); m.position.set(-((b.min.x + b.max.x) / 2) * sc, -b.min.y * sc, -((b.min.z + b.max.z) / 2) * sc); m.rotation.y = long ? 0 : Math.PI / 2;
-            const d = q.r * 1.3 - (len * sc) * 0.32; // a third of it on the bank
-            hold.rotation.y = -a; hold.position.set(q.x + Math.cos(a) * d, heightAt(q.x + Math.cos(a) * q.r * 1.35, q.z + Math.sin(a) * q.r * 1.35) - 0.05, q.z + Math.sin(a) * d);
-            m.castShadow = true; m.receiveShadow = true;
-            g.add(hold);
-          }).catch(() => {});
+          // (1.71) Ko Ko: "other fishing ponds found in exploration maps no need a miniature bridge, just let players fish on from
+          // the side of the pond"; and the Wishkeep's lake, bigger now, has "an actual bridge" right across it, which you
+          // walk over (waterDepth lifts you onto its deck instead of into the water).
+          if (id === 'wishkeep') {
+            const a = Math.atan2(-q.z, -q.x) + Math.PI / 2; // across the lake, side to side as seen from the keep
+            this.placeProp('bridge', g, { x: q.x, z: q.z, y: heightAt(q.x + Math.cos(a) * q.r * 1.25, q.z + Math.sin(a) * q.r * 1.25) - 0.08, rot: -a, w: q.r * 2.55, alive: () => this.poolGroup === g }).then((m) => {
+              if (!m) return;
+              m.updateMatrixWorld(true);
+              // the deck's height along its length, found by looking straight down onto the model
+              const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), len = q.r * 2.55, prof = [];
+              for (let i = 0; i <= 24; i++) {
+                const t = -len / 2 + (len * i) / 24, hits = (ray.set(new THREE.Vector3(q.x + Math.cos(a) * t, 50, q.z + Math.sin(a) * t), down), ray.intersectObject(m, false));
+                prof.push(hits.length ? hits[0].point.y : null);
+              }
+              // where a ray found no plank (a gap, the ends), the nearest plank's height
+              for (let i = 0; i < prof.length; i++) if (prof[i] == null) { for (let d = 1; d < prof.length; d++) { const v = prof[i - d] ?? prof[i + d]; if (v != null) { prof[i] = v; break; } } }
+              if (prof.some((v) => v == null)) return;
+              this.decks = [{ x: q.x, z: q.z, a, len, half: Math.max(0.6, q.r * 0.16), prof }];
+            });
+          }
           this.poolList.push(L);
         }
         this.poolGroup = g; this.scene.add(g);
@@ -6651,6 +6710,16 @@ export class Renderer {
       v.caps.forEach((c, i) => { c.position.y = 3.0 + Math.sin(this.time * 2 + i * 1.6) * 0.12; c.rotation.y += dt * 1.2; });
       v.disc.material.opacity = on ? 0.55 : 0.14 + Math.sin(this.time * 2) * 0.05;
       v.pad.scale.setScalar(v.wg.r * (on ? 1 - 0.5 * k : 1));
+      if (this.wayCircle) {
+        // (1.71) the circle's runes breathe; motes rise off it, many and fast while it carries you
+        this.wayCircle.material.emissiveIntensity = 0.28 + 0.14 * Math.sin(this.time * 1.7) + 1.2 * k;
+        v.mote = (v.mote || 0) - dt;
+        if (v.mote <= 0) {
+          v.mote = on ? 0.02 : 0.16;
+          const a = Math.random() * Math.PI * 2, rr = v.wg.r * (0.35 + Math.random() * 0.75);
+          this.vfx.emit({ x: v.wg.x + Math.cos(a) * rr, y: 0.25, z: v.wg.z + Math.sin(a) * rr, n: 1, frame: 8, color: 0xffffff, color2: 0x7fd0ff, size: on ? 0.32 : 0.22, life: on ? 0.9 : 1.6, up: on ? 6 : 1.6, speed: 0.1 });
+        }
+      }
     }
     if (this.stoneViews && this.exploreGroup && this.exploreGroup.visible) {
       for (let i = 0; i < this.stoneViews.length; i++) {
@@ -6846,6 +6915,7 @@ export class Renderer {
       let v = this.chestViews.get(c.id);
       if (!v) {
         const look = { wooden: [0x8a5a2b, 0x5b3a1c, 0], gilded: [0xd9a441, 0x8a5a2b, 0.25], radiant: [0x7ff5e1, 0x3b6f8f, 0.9] }[c.tier] || [0x8a5a2b, 0x5b3a1c, 0];
+        const vNew = {};
         const group = new THREE.Group();
         const body = new THREE.MeshStandardMaterial({ color: look[1], roughness: 0.7, emissive: look[0], emissiveIntensity: look[2] * 0.3 });
         const trim = new THREE.MeshStandardMaterial({ color: look[0], roughness: 0.4, metalness: 0.5, emissive: look[0], emissiveIntensity: look[2] });
@@ -6858,6 +6928,8 @@ export class Renderer {
         band.position.y = 0.31;
         base.castShadow = lid.castShadow = true;
         group.add(base, lid, band);
+        // (1.71) a chest of our own (models/t_chest.glb), tinted and lit by how good it is
+        this.placeProp('chest', group, { w: 1.2, tint: c.tier === 'wooden' ? null : look[0], tintBy: c.tier === 'radiant' ? 0.6 : 0.45, glow: look[2] * 0.6, glowColor: look[0], hide: [base, lid, band], alive: () => this.chestViews.get(c.id) === vNew && !!group.parent });
         if (c.tier !== 'wooden') {
           const color = new THREE.Color(look[0]);
           const h = c.tier === 'radiant' ? 7 : 3.5;
@@ -6868,7 +6940,7 @@ export class Renderer {
         group.position.set(c.x, 0, c.z);
         group.rotation.y = (c.id * 1.7) % 6.28;
         this.scene.add(group);
-        v = { group, tier: c.tier };
+        v = vNew; v.group = group; v.tier = c.tier;
         this.chestViews.set(c.id, v);
       }
       if (v.tier === 'radiant' && Math.random() < 0.25) this.burst(c.x, 1 + Math.random(), c.z, { count: 1, color: 0x7ff5e1, speed: 0.6, up: 1.2, gravity: 0, life: 0.9, size: 1 });

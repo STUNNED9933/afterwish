@@ -10,6 +10,11 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // turn: radians about y to put the long side along x and the front toward -z.
 export const PROPS = {
   // (1.68) what a dropped piece of gear looks like, by its slot (made with Tripo: ASSETS.md)
+  // (1.71) the last things the game still drew in code (Ko Ko, 10 December 2026: "remove all the drawn objects remaining")
+  tpcircle: { url: 'models/t_tpcircle.glb', turn: 0 }, mine: { url: 'models/t_mine.glb', turn: 0 }, wheat: { url: 'models/t_wheat.glb', turn: 0 },
+  scarecrow: { url: 'models/t_scarecrow.glb', turn: 0 }, waystone: { url: 'models/t_waystone.glb', turn: 0 }, bridge: { url: 'models/t_bridge.glb', turn: 0 },
+  chest: { url: 'models/t_chest.glb', turn: 0 }, beehive: { url: 'models/t_beehive.glb', turn: 0 }, lantern: { url: 'models/t_lantern.glb', turn: 0 },
+  banner: { url: 'models/t_banner.glb', turn: 0 },
   dock: { url: 'models/t_dock.glb', turn: 0 }, // (1.70) a pier at a fishing lake (the square jetty of 1.69 read as a table: retired)
   fruittree: { url: 'models/t_fruittree.glb', turn: 0 }, // (1.70) the Wishkeep's orchard
   item_ring: { url: 'models/i_ring.glb', turn: 0 }, item_bow: { url: 'models/i_bow.glb', turn: 0 }, // (1.70)

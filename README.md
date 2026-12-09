@@ -160,6 +160,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A teleportation circle, a lake with a bridge, and our own models for the last drawn things you walk past (1.71)
+
+- **The Waygate is a magic teleportation circle** (Ko Ko: "the waygate looks ugly, can you make an actual magic
+  teleportation circle"): a disc of carved stone set into the ground, its rings of runes lit from within and breathing,
+  motes of light rising off it, a storm of them while it carries you. The stone arch and the turning rings are retired.
+- **The Wishkeep's lake is nearly twice as wide, with a real bridge across it** that you walk over (you stand on its
+  planks, not in the water under it). It always lies in the same place, east of the plaza, and nothing grows in it.
+- **Ponds out in the world have no pier**: you fish from the bank, as Ko Ko asked.
+- **Our own models (P14) in place of shapes drawn in code or kit pieces:** the mine (a timbered tunnel in a rock face,
+  with its cart of star-glass), the fields (rows of standing wheat and a scarecrow), the orchard's beehives, every
+  waystone (a carved standing stone with glowing runes), every treasure chest (tinted gold or star-blue by how good
+  it is), the fire-baskets and lantern posts of Haven, Sunmere and the Wishkeep, and the halls' banners (in their
+  class's colour).
+- Ten models made with Tripo for this (ASSETS.md), 300 credits; 45 left.
+
 ### The first fights on a new map, measured this time (1.70.2)
 
 - Measured in a test browser by counting, during the first fight on a fresh map (casting every skill, ten drops

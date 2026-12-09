@@ -31,6 +31,7 @@ export const FISH = {
   plums: [0, 1, 2, 5, 12], tokens: [1, 2, 4, 10, 25], // Ember Plums a fish; Wish Tokens for a kind's first catch
   chestGilded: 0.25, // a waterlogged chest is Gilded this often (else wooden)
   pools: 2, poolR: 4.0, // (1.70) lakes, not ponds
+  homeR: 7, homeLake: { x: 23, z: 2 }, // (its ground is kept clear in sim/maps.js) // (1.71) Ko Ko: "i want the wishkeep's fishing lake to be bigger, with an actual bridge"
 };
 /** Which water a map's pools hold. */
 export const FISH_WATER = { town: 'meadow', greenwood: 'meadow', wishkeep: 'meadow', fen: 'marsh', hollow: 'marsh', ridge: 'ash', keep: 'ash', maw: 'ash', frost: 'cold', spire: 'cold', dunes: 'sand', sanctum: 'star', wilds: 'star', asterfell: 'star' };
@@ -106,18 +107,20 @@ export function poolsOf(map, radius) {
   let h = 2166136261;
   for (const ch of 'pool:' + map.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
-  const keep = [], R = radius || map.radius || 40, r = FISH.poolR;
+  const keep = [], R = radius || map.radius || 40, r = map.id === 'wishkeep' ? FISH.homeR : FISH.poolR;
   for (const g of map.portals || []) keep.push({ x: g.x, z: g.z, r: (g.r || 2) + 4 });
   for (const g of map.waystones || []) keep.push({ x: g.x, z: g.z, r: (g.r || 1.5) + 3 });
   if (map.waygate) keep.push({ x: map.waygate.x, z: map.waygate.z, r: (map.waygate.r || 3) + 4 });
   for (const o of map.obstacles || []) keep.push({ x: o.x, z: o.z, r: (o.r || Math.max(o.w || 0, o.h || 0, o.d || 0) / 2 || 1) + (o.kind === 'npc' ? 2.5 : 1.2) });
+  if (r > FISH.poolR) keep.push({ x: 0, z: 0, r: 10 }); // (1.71) the big lake keeps off the keep's plaza
+  if (map.id === 'wishkeep') return [{ x: FISH.homeLake.x, z: FISH.homeLake.z, r, water }]; // (1.71) one big lake, always in the same place
   const out = [], want = map.safe ? 1 : FISH.pools;
-  const fits = (x, z) => !keep.some((k) => dHypot(k.x - x, k.z - z) < k.r + r * 1.35) && !out.some((k) => dHypot(k.x - x, k.z - z) < R * 0.6) && dHypot(x, z) < R - r * 1.35 - 4;
+  const fits = (x, z) => !keep.some((k) => dHypot(k.x - x, k.z - z) < k.r + r * (r > FISH.poolR ? 1.1 : 1.35)) && !out.some((k) => dHypot(k.x - x, k.z - z) < R * 0.6) && dHypot(x, z) < R - (r > FISH.poolR ? r + 2 : r * 1.35 + 4);
   // (1.69) Ko Ko: "Better fishing locations". The first pool lies by the way in (a short walk from the map's first
   // portal, or from the middle of a home), so it is found at once; the other, deep in the map.
   const from = map.safe ? { x: 0, z: 0 } : (map.portals || [])[0] || { x: 0, z: 0 };
   for (let i = 0; i < 500 && out.length < 1; i++) {
-    const a = rnd() * 6.283185307179586, d = 9 + 7 * rnd(), x = from.x + dCos(a) * d, z = from.z + dSin(a) * d;
+    const a = rnd() * 6.283185307179586, d = r > FISH.poolR ? 17 + 6 * rnd() : 9 + 7 * rnd(), x = from.x + dCos(a) * d, z = from.z + dSin(a) * d;
     if (fits(x, z)) out.push({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, r, water });
   }
   for (let i = 0; i < 900 && out.length < want; i++) {

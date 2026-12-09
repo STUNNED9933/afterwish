@@ -402,6 +402,7 @@ export function buildMap(id, custom = null) {
     }
   }
   if (def.wishkeep) layKeep(R, obstacles, keepClear, def.keepStage || 0);
+  if (def.wishkeep) keepClear.push({ x: 23, z: 2, r: 9.5 }); // (1.71) the keep's lake (sim/fishing.js FISH.homeLake): nothing grows in it
   // (1.0) The Verge: two crossings (stand on one: where it goes) and the crack (G: look at it)
   const crossings = def.verge ? [{ kind: 'deep', name: 'The Way Down', x: -10, z: -7, r: 2 }, { kind: 'caelum', name: 'The Way Up', x: 10, z: -7, r: 2 }] : null;
   if (def.verge) {

@@ -1,0 +1,37 @@
+{
+  "id": "p_wyrm_evenstar",
+  "prompt": "a majestic black dragon with scales that hold a starfield, three crowned horned heads on three slender necks side by side, a long straight body, two great feathered wings spread flat to the sides whose feather tips burn rose-gold, white antlers on the middle head, a long tail ending in a fan of gold plumes. stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+  "started": "2026-12-09T04:43:59.703Z",
+  "creditsBefore": 445,
+  "steps": {
+    "model": {
+      "task": "a4e24137-25b6-44f0-9947-f8d8db24aa90",
+      "result": {
+        "task_id": "a4e24137-25b6-44f0-9947-f8d8db24aa90",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_wyrm_evenstar/1-model/tripo-out/a-majestic-black-dragon-with-sca-a4e24137",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_wyrm_evenstar/1-model/tripo-out/a-majestic-black-dragon-with-sca-a4e24137/model.glb",
+        "preview": "out/models/p_wyrm_evenstar/1-model/tripo-out/a-majestic-black-dragon-with-sca-a4e24137/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 415,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T04:45:10.698Z",
+  "files": [
+    "1-model/tripo-out/a-majestic-black-dragon-with-sca-a4e24137/generated_image.jpeg",
+    "1-model/tripo-out/a-majestic-black-dragon-with-sca-a4e24137/model.glb",
+    "1-model/tripo-out/a-majestic-black-dragon-with-sca-a4e24137/preview.png",
+    "1-model/tripo-out/a-majestic-black-dragon-with-sca-a4e24137/rendered_image.webp",
+    "1-model/tripo-out/a-majestic-black-dragon-with-sca-a4e24137/task.json",
+    "manifest.json"
+  ]
+}

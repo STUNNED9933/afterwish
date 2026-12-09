@@ -1,0 +1,37 @@
+{
+  "id": "p_wyrm_jadeplume",
+  "prompt": "a jade-green feathered serpent dragon with a long straight body, a mane of gold and orange plumes behind its head and a row of them down its spine, two broad green feathered wings spread flat to the sides, no legs, a fan of gold plumes at the tail tip, a fierce open jaw. stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+  "started": "2026-12-09T04:39:27.705Z",
+  "creditsBefore": 535,
+  "steps": {
+    "model": {
+      "task": "0a79a142-0d10-438c-bcd4-95c2ea756689",
+      "result": {
+        "task_id": "0a79a142-0d10-438c-bcd4-95c2ea756689",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_wyrm_jadeplume/1-model/tripo-out/a-jade-green-feathered-serpent-d-0a79a142",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_wyrm_jadeplume/1-model/tripo-out/a-jade-green-feathered-serpent-d-0a79a142/model.glb",
+        "preview": "out/models/p_wyrm_jadeplume/1-model/tripo-out/a-jade-green-feathered-serpent-d-0a79a142/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 505,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T04:41:08.483Z",
+  "files": [
+    "1-model/tripo-out/a-jade-green-feathered-serpent-d-0a79a142/generated_image.jpeg",
+    "1-model/tripo-out/a-jade-green-feathered-serpent-d-0a79a142/model.glb",
+    "1-model/tripo-out/a-jade-green-feathered-serpent-d-0a79a142/preview.png",
+    "1-model/tripo-out/a-jade-green-feathered-serpent-d-0a79a142/rendered_image.webp",
+    "1-model/tripo-out/a-jade-green-feathered-serpent-d-0a79a142/task.json",
+    "manifest.json"
+  ]
+}

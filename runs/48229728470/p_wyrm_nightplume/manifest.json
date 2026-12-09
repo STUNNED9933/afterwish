@@ -1,0 +1,37 @@
+{
+  "id": "p_wyrm_nightplume",
+  "prompt": "a slender black dragon with a long straight serpentine body, two great feathered wings like a raven's spread flat to the sides, each long flight feather tipped in glowing ember-orange, small swept-back horns, four small clawed legs tucked against the body, a long whip tail ending in a plume of black feathers, dark iridescent scales. stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+  "started": "2026-12-09T04:36:36.709Z",
+  "creditsBefore": 595,
+  "steps": {
+    "model": {
+      "task": "37896426-fffa-4864-b480-d2cf395f6e7e",
+      "result": {
+        "task_id": "37896426-fffa-4864-b480-d2cf395f6e7e",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_wyrm_nightplume/1-model/tripo-out/a-slender-black-dragon-with-a-lo-37896426",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_wyrm_nightplume/1-model/tripo-out/a-slender-black-dragon-with-a-lo-37896426/model.glb",
+        "preview": "out/models/p_wyrm_nightplume/1-model/tripo-out/a-slender-black-dragon-with-a-lo-37896426/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 565,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T04:37:46.919Z",
+  "files": [
+    "1-model/tripo-out/a-slender-black-dragon-with-a-lo-37896426/generated_image.jpeg",
+    "1-model/tripo-out/a-slender-black-dragon-with-a-lo-37896426/model.glb",
+    "1-model/tripo-out/a-slender-black-dragon-with-a-lo-37896426/preview.png",
+    "1-model/tripo-out/a-slender-black-dragon-with-a-lo-37896426/rendered_image.webp",
+    "1-model/tripo-out/a-slender-black-dragon-with-a-lo-37896426/task.json",
+    "manifest.json"
+  ]
+}

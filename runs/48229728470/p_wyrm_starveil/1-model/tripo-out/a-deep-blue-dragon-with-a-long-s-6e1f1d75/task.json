@@ -1,0 +1,32 @@
+{
+  "task_id": "6e1f1d75-3cf6-4c3f-af76-84b90ba2464e",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "a deep-blue dragon with a long straight slender body, white branching antlers, a white beard and very long whiskers, four translucent insect-like wings patterned like a starry night sky spread flat to the sides, white tufts of fur at its elbows and tail tip, four small legs tucked in. stylised-realistic fantasy game creature, a single creature on its own, laid out flat like a pinned museum specimen seen from above: the body perfectly straight in one line from nose to tail tip, both wings spread flat and level straight out to the two sides, side-symmetrical, clean readable silhouette, hand-painted PBR-style texture, no base, no ground",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 8000,
+    "model_version": "v3.1-20260211",
+    "smart_low_poly": true,
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "standard",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 30,
+  "created_at": "2026-12-09T04:42:51.167233Z",
+  "completed_at": "2026-12-09T04:43:38.113623Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

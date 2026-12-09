@@ -3396,6 +3396,388 @@
    "faceLimit": 3000,
    "rig": false,
    "note": "(1.68) what a dropped piece of gear looks like on the ground, by its slot: our own design (P14)."
+  },
+  "t_crystal": {
+   "prompt": "a cluster of five tall hexagonal crystal prisms with pointed tips growing from one rocky root, the middle one tallest, pale white-blue translucent crystal",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_mushroom": {
+   "prompt": "a giant fantasy mushroom as tall as a tree: a thick pale cream stem, a broad domed pale cap with round spots on top and clear gills underneath",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_ruinwall": {
+   "prompt": "a ruined section of an old stone brick wall, broken and crumbling at the top and at one end, grey weathered stone blocks with patches of moss",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_standingstone": {
+   "prompt": "a tall rough standing stone, a weathered grey menhir slab with a rune line carved down its face",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_basalt": {
+   "prompt": "a tight cluster of hexagonal basalt columns of different heights, dark grey volcanic rock, the tallest in the middle",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_obsidian": {
+   "prompt": "three tall jagged shards of black volcanic glass, sharp and glossy, with thin orange molten cracks near the base",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_stump": {
+   "prompt": "a big old tree stump with spreading roots, growth rings on its flat cut top, a few shelf mushrooms on one side",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_log": {
+   "prompt": "a fallen mossy tree log lying on its side, hollow at one end, rough bark with moss patches",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_icespire": {
+   "prompt": "a cluster of tall sharp ice spikes of different heights, pale blue-white ice",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "t_jetty": {
+   "prompt": "a small short wooden fishing jetty: a rough plank deck on four wooden posts, a coil of rope and a small bucket on it",
+   "style": "stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+   "faceLimit": 2500,
+   "rig": false,
+   "note": "(1.69) terrain the game still drew in code, as a model of our own (P14). Ko Ko, 10 December 2026: \"You have my permission to generate everything you need with tripo\"."
+  },
+  "fish_mossback": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 40
+   },
+   "prompt": "a small moss-green minnow with a pale belly, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_brookdart": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 41
+   },
+   "prompt": "a slim silver-blue stream fish with one thin dark stripe, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_lanternfin": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 42
+   },
+   "prompt": "a small amber fish whose fins glow like warm lantern light, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_greenwhisker": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 43
+   },
+   "prompt": "a huge old dark-green catfish with long pale whiskers and mossy scars, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_mudskip": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 44
+   },
+   "prompt": "a small brown mudskipper with big eyes and stubby fins, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_reedeel": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 45
+   },
+   "prompt": "a long thin olive-green eel patterned like reeds, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_sporegill": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 46
+   },
+   "prompt": "a small violet fish with faintly glowing teal spots and frilled gills, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_gloomcarp": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 47
+   },
+   "prompt": "a heavy dark purple carp with pale blind eyes, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_cinderling": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 48
+   },
+   "prompt": "a tiny charcoal-grey fish with glowing ember-orange flecks, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_sootscale": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 49
+   },
+   "prompt": "a matte black fish with rough sooty scales, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_embertail": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 50
+   },
+   "prompt": "a dark red fish whose tail burns like a live coal, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_obsidianpike": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 51
+   },
+   "prompt": "a long sharp glossy black pike with a blade-like snout, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_rimeling": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 52
+   },
+   "prompt": "a tiny ice-clear translucent fish, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_snowperch": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 53
+   },
+   "prompt": "a plump white and pale-blue perch, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_frostfin": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 54
+   },
+   "prompt": "a silver-blue fish with crystalline frost-edged fins, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_glaciergar": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 55
+   },
+   "prompt": "a very long ancient pale-blue gar with armoured scales, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_sandloach": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 56
+   },
+   "prompt": "a small sandy-tan loach with fine speckles, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_sunscale": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 57
+   },
+   "prompt": "a bright golden-yellow fish with shining scales, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_miragefish": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 58
+   },
+   "prompt": "a pale shimmering iridescent fish with a faint ghostly second outline, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_dunesturgeon": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 59
+   },
+   "prompt": "a massive sand-coloured sturgeon with bony plates along its back, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_glimmer": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 60
+   },
+   "prompt": "a tiny fish made of sparkling white-gold starlight, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_nightminnow": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 61
+   },
+   "prompt": "a small midnight-blue minnow with one white star-point on its flank, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_cometail": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 62
+   },
+   "prompt": "a sleek indigo fish with a long glowing white comet tail, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_starlitkoi": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 63
+   },
+   "prompt": "a large deep-blue koi with markings like a starry night sky and golden fins, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_wishfin": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 64
+   },
+   "prompt": "a radiant orange-gold fish with long flowing ribbon fins, magical and glowing, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
+  },
+  "fish_starcarp": {
+   "kind": "image",
+   "via": "free",
+   "params": {
+    "width": 768,
+    "height": 512,
+    "model": "flux",
+    "seed": 65
+   },
+   "prompt": "an enormous ancient carp with black scales full of tiny stars and crimson-gold glowing fins, legendary, a single fish seen exactly from the side, swimming to the left, its whole body in frame and centred, painted in thick oil paint with visible brushwork, rich colour, soft rim light, on a plain very dark blue-black background, no text, no border, no hook, no people, no hands",
+   "note": "(1.69) the fishing journal's picture of this fish (sim/fishing.js): our own design, from a free generator (ASSETS.md)."
   }
  }
 }

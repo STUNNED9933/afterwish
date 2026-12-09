@@ -2,7 +2,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';
-import { REACTIONS, CHAIN, reactionOf, LEY_MARK, LUST } from '../src/sim/chains.js';
+import { REACTIONS, CHAIN, reactionOf, LEY_MARK, LUST, RULES } from '../src/sim/chains.js';
 import { shortDesc } from '../src/ui/hud.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
@@ -129,6 +129,28 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(chains(evs, 'Bloodlust').length === 1 && A.took(A.foes[1]) > before, '...and its blood leaps to the nearest enemy');
   A.run(LUST.lasts + 0.5);
   ok(!A.p.lustN && Math.abs(A.p.stats.as - as0) < 1e-6, '...and it runs out');
+}
+{ // (1.58) three more passives with rules: Running Draw, Flowing Water, Oathline
+  const A = setup('windrunner', [[6, 0]]);
+  ok(A.w.kit.p1.name === 'Running Draw' && A.w.mods.pRule === 'windrunner', 'Windrunner: Running Draw is a rule');
+  A.cast('q', 6, 0); A.run(0.4); const plain = A.took(A.foes[0]);
+  for (let i = 0; i < 30; i++) { A.p.x += 1; A.p.px = A.p.x; A.run(1 / 60); } // 30 m, a metre a step
+  ok(A.p.runN === RULES.windrunner.max, 'she runs: three charges, no more', String(A.p.runN));
+  A.foes[0].x = A.foes[0].px = A.p.x + 6; A.foes[0].z = A.foes[0].pz = A.p.z; A.p.cd.e = 5; A.p.tempoUntil = 0; A.p.tempo = 0; A.p.sigLink = null;
+  const b0 = A.took(A.foes[0]); A.cast('q', 6, 0); const evs = A.run(0.4); const charged = A.took(A.foes[0]) - b0;
+  ok(chains(evs, 'Running Draw').length === 1 && A.p.runN === 0 && charged / plain > 1.35 && charged / plain < 1.6 && A.p.cd.e < 4.2, 'the next skill spends them: 45% harder, and the roll comes back sooner', `${plain} -> ${charged}, e ${A.p.cd.e}`);
+  const S = setup('samurai', [[3, 0]]);
+  ok(S.w.kit.p2.name === 'Flowing Water' && S.w.mods.pRule === 'samurai', 'Samurai: Flowing Water is a rule');
+  S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); S.run(0.2); S.w.hitEnemy(S.foes[0], 100, { source: 'w' }); S.run(0.2);
+  const s0 = S.took(S.foes[0]); S.w.hitEnemy(S.foes[0], 100, { source: 'b1' }); const se = S.run(0.6);
+  ok(chains(se, 'Flowing Water').length === 1 && S.took(S.foes[0]) - s0 > 100, 'three different skills in a row: the third strikes again');
+  S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); S.run(0.6); S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); S.run(0.6); S.w.hitEnemy(S.foes[0], 100, { source: 'w' }); const se2 = S.run(0.6);
+  ok(chains(se2, 'Flowing Water').length === 0, 'the same skill twice starts the count over');
+  const U = setup('bulwark', [[3, 0], [8, 0]]);
+  ok(U.w.kit.p2.name === 'Oathline' && U.w.mods.pRule === 'bulwark', 'Bulwark: Oathline is a rule');
+  U.w.sigTaunt(U.foes[0], 5); const far0 = U.foes[1].x;
+  U.w.hitEnemy(U.foes[0], 100, { source: 'q' }); const ue = U.run(0.6);
+  ok(chains(ue, 'Oathline').length === 1 && U.foes[1].tauntT > 0, 'a skill on a taunted enemy drags the next one to it and taunts it', `${far0} -> ${U.foes[1].x}`);
 }
 { // (1.56) a long cast still connects: on the line while Deadeye was drawn, or in the circle while Cataclysm fell
   const A = setup('sharpshooter', [[10, 0]]);

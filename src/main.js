@@ -20,7 +20,7 @@ import { RANKS, rankOf, rankIndex, fmtEss, rankCss } from './sim/ranks.js'; // (
 import { countNewCosmetics } from './ui/cosmetics.js'; // (1.21)
 import { AUGMENTS } from './sim/augments.js';
 import { Renderer } from './render/renderer.js';
-import { loadStats } from './render/rigged.js';
+import { loadStats, unpackGate } from './render/rigged.js';
 import { Loading } from './ui/loading.js';
 import { memoryOf, echoOf } from './lacuna/memory.js';
 import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
@@ -139,7 +139,7 @@ function start(hot = {}) {
   const arrive = (title, { min = 500, max = 9000 } = {}) => {
     loading.show(title);
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
-    let sceneJob = null, warmedAll = false, drawnOnce = false;
+    let sceneJob = null, warmedAll = false, drawnOnce = false, quietSig = '', quietAt = performance.now(), quiet = false, redrawAt = 0;
     return loading.until(() => {
       const r = loadStats.started ? loadStats.done / loadStats.started : 1;
       const warm = !renderer.warm || renderer.warm.stats.pending === 0;
@@ -149,8 +149,12 @@ function start(hot = {}) {
         sceneJob = renderer.warmScene(); // everything is in the scene now: whatever is new compiles too
       }
       const shaders = !sceneJob || !sceneJob.pending;
+      // (1.58) and quiet: Ko Ko's lag report (1.57, the Wishkeep on the server) showed the screen lifting at 0.8 s and new
+      // meshes and pictures still arriving at 1.5 s (a 517 ms frame). It now waits until nothing new has gone to the
+      // graphics card, and no model has started loading, for 0.7 s.
+      { const I = renderer.renderer.info, sig = `${(I.programs || []).length}/${I.memory.geometries}/${I.memory.textures}/${loadStats.started}/${renderer.views ? renderer.views.size : 0}`; const nowQ = performance.now(); if (sig !== quietSig) { quietSig = sig; quietAt = nowQ; if (drawnOnce && nowQ - redrawAt > 300) { redrawAt = nowQ; if (renderer.warmDraw) renderer.warmDraw(); } } quiet = nowQ - quietAt > 700; }
       if (r >= 1 && warm && warmedAll && shaders && !drawnOnce) { drawnOnce = true; if (renderer.keepShaders) renderer.keepShaders(); if (renderer.warmDraw) renderer.warmDraw(); } // (1.52) every mesh and picture sent to the graphics card now, not when it first comes into view
-      return r >= 1 && warm && warmedAll && shaders ? 1 : 0.15 + 0.75 * r * (shaders ? 1 : 0.9);
+      return r >= 1 && warm && warmedAll && shaders && quiet ? 1 : 0.15 + 0.75 * r * (shaders ? (quiet ? 1 : 0.95) : 0.9);
     }, { min, max });
   };
   const canvas = $('game');
@@ -4655,6 +4659,10 @@ function start(hot = {}) {
   }, 50);
 
   function onNetMessage(msg) {
+    const tNet = performance.now();
+    try { return onNetMessage1(msg); } finally { hitch.net += performance.now() - tNet; hitch.netN++; }
+  }
+  function onNetMessage1(msg) {
     if (msg.t === 'weekly') {
       if (msg.error) hud.feedText(msg.error);
       else if (msg.title && !msg.weeks) hud.feedText(`Your Weekly Echo title: ${msg.title}`);
@@ -7067,6 +7075,9 @@ function start(hot = {}) {
         sfx.oathOn(); // (0.72)
         hud.screenFlash(0.15);
         break;
+      case 'runDraw': // (1.58) Running Draw: a charge loaded by running
+        hud.float(renderer, ev.x, 2.7, ev.z, '\u27A4'.repeat(ev.n), 'chain');
+        break;
       case 'leyMark': // (1.57) the Ley Lance's mark, laid
         renderer.chainFx({ spec: 'leymage', x: ev.x, z: ev.z, radius: 1.4 });
         break;
@@ -8993,7 +9004,21 @@ function start(hot = {}) {
    * the HUD), what the graphics card was newly asked for (shaders, meshes, pictures), how many enemy models were built in
    * it, and what happened in the game in that frame. Menu > Copy lag report puts the last 80 on the clipboard.
    */
-  const hitch = { ev: [], log: [], mapAt: 0, map: '', last: null, skip: 0 };
+  const hitch = { ev: [], log: [], mapAt: 0, map: '', last: null, skip: 0, tasks: [], net: 0, netN: 0, px: 0, bufs: 0 };
+  // (1.58) The first report showed long frames in which the game's own frame code took 10 ms: the time went somewhere
+  // else. So the log now also says: how long the page was busy OUTSIDE the frame (the browser's own long-task record:
+  // a model being unpacked, a big message from the server), how long server messages took to read, and how much was
+  // sent to the graphics card (pixels of pictures, mesh buffers). A long frame with none of these is the graphics card
+  // itself catching up.
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { hitch.tasks.push([e.startTime, e.duration]); if (hitch.tasks.length > 60) hitch.tasks.shift(); } }).observe({ entryTypes: ['longtask'] }); } catch { /* not in this browser */ }
+  try {
+    const G = renderer.renderer.getContext();
+    const size = (a, at) => { const src = a[a.length - 1]; if (typeof a[at] === 'number' && typeof a[at + 1] === 'number' && a.length >= 9) return a[at] * a[at + 1]; return src && src.width ? src.width * src.height : 0; };
+    { const o = G.texImage2D.bind(G); G.texImage2D = (...a) => { hitch.px += size(a, 3); return o(...a); }; }
+    { const o = G.texSubImage2D.bind(G); G.texSubImage2D = (...a) => { hitch.px += size(a, 4); return o(...a); }; }
+    { const o = G.texStorage2D.bind(G); G.texStorage2D = (...a) => { hitch.px += (a[3] | 0) * (a[4] | 0); return o(...a); }; }
+    { const o = G.bufferData.bind(G); G.bufferData = (...a) => { hitch.bufs++; return o(...a); }; }
+  } catch { /* a lost context */ }
   const gpuName = () => { try { const gl = renderer.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).replace(/^ANGLE \((.*)\)$/, '$1'); } catch { return 'unknown'; } };
   function hitchTick(now, frameMs, seg, newViews) {
     const info = renderer.renderer.info, snap = { p: (info.programs || []).length, g: info.memory.geometries, t: info.memory.textures };
@@ -9005,14 +9030,17 @@ function start(hot = {}) {
     if (frameMs < 50 || !prev) return;
     const r1 = (x) => Math.round(x * 10) / 10, counts = {};
     for (const t of hitch.ev) counts[t] = (counts[t] || 0) + 1;
+    const t1 = performance.now(), t0 = t1 - frameMs - 20; let busy = 0; for (const [st, du] of hitch.tasks) if (st + du > t0 && st < t1) busy += du;
     hitch.log.push({ at: new Date().toISOString().slice(11, 19), map: mapId, since: r1((now - hitch.mapAt) / 1000), ms: Math.round(frameMs), sim: r1(seg.sim), draw: r1(seg.draw), hud: r1(seg.hud), other: r1(seg.pre + seg.aim + seg.rest), loading: loading.open ? 1 : 0,
+      busy: Math.round(busy), net: r1(hitch.net), netN: hitch.netN, mpx: r1(hitch.px / 1e6), bufs: hitch.bufs, models: (window.__modelMs || []).slice(hitch.modelsSeen || 0).map((x) => `${x[0]}:${x[1]}ms`).join(','),
       newShaders: snap.p - prev.p, newMeshes: snap.g - prev.g, newPictures: snap.t - prev.t, newModels: newViews, enemies: world.enemies ? world.enemies.filter((e) => !e.dead).length : 0, online: net ? (net.server ? 'server' : net.role) : 'no',
       events: Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => (v > 1 ? `${k}x${v}` : k)).join(' ') });
     if (hitch.log.length > 80) hitch.log.shift();
   }
+  function hitchFrameEnd() { hitch.net = 0; hitch.netN = 0; hitch.px = 0; hitch.bufs = 0; hitch.modelsSeen = (window.__modelMs || []).length; }
   function lagReport() {
     const head = `Afterwish ${typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev'} · ${perf.gpu || gpuName()} · graphics ${GFX_NAMES[gfx.level] || gfx.level} · ${renderer.renderer.domElement.width}x${renderer.renderer.domElement.height} · ${hitch.log.length} long frames (over 50 ms) since the page opened`;
-    return head + '\n' + hitch.log.map((h) => `${h.at} ${h.map} +${h.since}s  ${h.ms}ms  [rules/net ${h.sim} draw ${h.draw} hud ${h.hud} other ${h.other}]${h.loading ? ' (loading screen up)' : ''}  new: shaders ${h.newShaders} meshes ${h.newMeshes} pictures ${h.newPictures} models ${h.newModels}  enemies ${h.enemies} ${h.online}  ${h.events}`).join('\n');
+    return head + '\n' + hitch.log.map((h) => `${h.at} ${h.map} +${h.since}s  ${h.ms}ms  [rules/net ${h.sim} draw ${h.draw} hud ${h.hud} other ${h.other}]${h.loading ? ' (loading screen up)' : ''}  new: shaders ${h.newShaders} meshes ${h.newMeshes} pictures ${h.newPictures} models ${h.newModels}  sent: ${h.mpx} Mpx, ${h.bufs} buffers  busy outside the frame ${h.busy}ms  server msgs ${h.netN} (${h.net}ms)${h.models ? '  unpacked: ' + h.models : ''}  enemies ${h.enemies} ${h.online}  ${h.events}`).join('\n');
   }
   { const b = $('btn-lag-report'); if (b) b.addEventListener('click', async () => { const text = lagReport(); let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; } const st = $('lag-report-note'); if (st) { st.hidden = false; st.textContent = ok ? `Copied ${hitch.log.length} long frames. Paste them to Claude.` : 'Could not reach the clipboard: select the text below and copy it.'; } const ta = $('lag-report-text'); if (ta) { ta.hidden = ok; ta.value = text; if (!ok) ta.select(); } }); }
 
@@ -9200,6 +9228,7 @@ function start(hot = {}) {
     renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.caelumAll && world.caelumAll()); // (1.5)
     const tDraw0 = performance.now(), views0 = renderer.views ? renderer.views.size : 0; // (1.56)
     renderer.loadingUp = loading.open; // (1.56) behind the loading screen everything is built at once; in play, a few a frame
+    unpackGate.rush = loading.open; // (1.58) and models are unpacked as fast as they come; in play, one a frame
     renderer.render(world, alpha, dt);
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
@@ -9216,6 +9245,7 @@ function start(hot = {}) {
     }
     perfTick(now, rawDt * 1000, performance.now() - jsStart);
     hitchTick(now, rawDt * 1000, { pre: tPre - jsStart, sim: tSim - tPre, aim: tDraw0 - tSim, draw: tDraw1 - tDraw0, hud: tHud - tDraw1, rest: performance.now() - tHud }, (renderer.views ? renderer.views.size : 0) - views0);
+    hitchFrameEnd();
   }
 
   // Handy in the browser console while developing: game.world.player etc.

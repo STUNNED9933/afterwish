@@ -306,3 +306,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 10:58  **1.55**: chain reactions (rails + the Sharpshooter's four; 2.46M -> 4.10M on the bench), short tooltips with Shift, design doc skills-6 (reactions for all, wyrms, a collection per subclass).
 - 11:24  **1.56**: hitch log + Copy lag report, enemy models built four a frame, The Unmade ready by power, reactions for Pyromancer and Frostbinder, Ley Walk 3 s under the ground, Deadeye and Cataclysm connect, V padlock, travel cursor, overlap fixes.
 - 11:29  **1.57**: Skill Atlas read (220 rows) and mapped per subclass (skills-7); Ley Mark + four Ley Mage reactions (4.14M -> 4.72M); Bloodlust rebuilt as a rule.
+- 11:50  **1.58**: from Ko Ko's lag report: loading waits for quiet, models unpacked one a frame, fuller report; passives Running Draw, Flowing Water (4.49M -> 5.58M), Oathline; wyrm model run started.

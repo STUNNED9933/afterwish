@@ -27,6 +27,20 @@ export const CHAIN = { icd: 1.0 };
  * less raw damage compared to q ...)".
  */
 export const LEY_MARK = { slot: 'z', lasts: 8, amp: 0.15 };
+/**
+ * (1.58) Three more passives with a rule of their own, from the Skill Atlas (docs/design/skills-7-atlas-picks.md):
+ *   Windrunner, Running Draw [129, movement that charges the next action]: every `run` metres run loads a charge (up to
+ *     `max`); the next skill to land spends them, `per` harder for each, and takes `roll` seconds a charge off Evasive Roll.
+ *   Samurai, Flowing Water [9, the third different skill is the strong one]: three different skills landed in a row
+ *     (each within `window` seconds of the last) and the third strikes again a beat later for `share`.
+ *   Bulwark, Oathline [15, the first target is where the second is dragged to]: a skill striking a taunted enemy
+ *     drags the nearest other enemy within `reach` to it and taunts that one too (every `icd` seconds).
+ */
+export const RULES = {
+  windrunner: { run: 8, max: 3, per: 0.15, roll: 0.5 },
+  samurai: { window: 4, share: 0.35 }, // (at 0.5 he rose from 4.49M to 6.07M on the bench: past everyone but the two outliers)
+  bulwark: { reach: 7, icd: 3, taunt: 4 },
+};
 /** (1.57) The Berserker's Bloodlust: what a kill gives, and how far its blood leaps. */
 export const LUST = { as: 0.08, max: 5, lasts: 6, leap: 0.3, reach: 7 };
 
@@ -103,6 +117,52 @@ export const REACTIONS = {
 export const reactionOf = (spec, slot) => (REACTIONS[spec] && REACTIONS[spec].by[slot]) || null;
 
 export const chainMethods = {
+  /** (1.58) Each step: the Windrunner's Running Draw counts the ground she covers. */
+  passiveTick(p) {
+    if (this.mods.pRule !== 'windrunner') return;
+    const K = RULES.windrunner;
+    if (p.runAt) { const d = dist(p.x, p.z, p.runAt[0], p.runAt[1]); if (d < 3) p.runD = (p.runD || 0) + d; } // (a blink or a new map is not running)
+    p.runAt = [p.x, p.z];
+    while ((p.runD || 0) >= K.run) { p.runD -= K.run; if ((p.runN || 0) < K.max) { p.runN = (p.runN || 0) + 1; this.emit('runDraw', { n: p.runN, max: K.max, x: p.x, z: p.z }); } else p.runD = 0; }
+  },
+  /** (1.58) Before a hit's damage is settled: what a passive's rule multiplies it by. */
+  passiveBefore(e, opts) {
+    const p = this.player;
+    if (this.mods.pRule === 'windrunner' && p.runN > 0 && opts.source && !opts.basic && !opts.dot && !opts.chainEcho && !opts.sigPet) {
+      const K = RULES.windrunner, n = p.runN;
+      p.runN = 0;
+      if (p.cd && p.cd.e > 0) p.cd.e = Math.max(0, p.cd.e - K.roll * n);
+      this.emit('chain', { spec: 'windrunner', slot: 'p1', name: 'Running Draw', x: e.x, z: e.z, n });
+      return 1 + K.per * n;
+    }
+    return 1;
+  },
+  /** (1.58) After a hit: the Samurai's Flowing Water and the Bulwark's Oathline. */
+  passiveStruck(e, dmg, opts) {
+    const p = this.player, rule = this.mods.pRule;
+    if (!opts.source || opts.basic || opts.dot || opts.chainEcho || opts.sigPet || opts.sigEcho) return;
+    if (rule === 'samurai') {
+      const K = RULES.samurai, F = p.flow && this.time - p.flow.at <= K.window ? p.flow : { seq: [], at: 0 };
+      if (F.seq[F.seq.length - 1] !== opts.source) {
+        if (F.seq.includes(opts.source)) F.seq = [opts.source]; else F.seq.push(opts.source);
+      } else if (this.time - F.at > 0.5) F.seq = [opts.source]; // the same skill again: the count starts over
+      F.at = this.time; p.flow = F;
+      if (F.seq.length >= 3) {
+        p.flow = { seq: [], at: 0 };
+        this.delayed.push({ t: 0.3, kind: 'chain', echo: true, pid: this.cur.pid, id: e.id, x: e.x, z: e.z, dmg: dmg * K.share, name: 'Flowing Water', spec: 'samurai', slot: opts.source });
+      }
+    } else if (rule === 'bulwark' && e.tauntT > 0 && e.tauntPid === this.cur.pid && !(p.oathlineAt > this.time)) {
+      const K = RULES.bulwark;
+      let near = null, best = K.reach;
+      for (const o of this.enemies) { if (o.dead || o === e || o.state === 'spawn' || o.def.boss || o.def.dummy) continue; const dd = dist(o.x, o.z, e.x, e.z) - o.radius; if (dd < best) { best = dd; near = o; } }
+      if (!near) return;
+      p.oathlineAt = this.time + K.icd;
+      const gap = Math.max(0, dist(near.x, near.z, e.x, e.z) - (near.radius + e.radius + 0.3)), d1 = Math.max(0.01, dist(near.x, near.z, e.x, e.z));
+      near.kx = ((e.x - near.x) / d1) * gap * 9; near.kz = ((e.z - near.z) / d1) * gap * 9; // (knockback slows at 9/s)
+      this.sigTaunt(near, K.taunt);
+      this.emit('chain', { spec: 'bulwark', slot: 'p2', name: 'Oathline', x: e.x, z: e.z, n: 1, to: [[near.x, near.z]] });
+    }
+  },
   /** (1.57) Bloodlust (the Berserker's passive): a kill quickens the hands, and its blood leaps to the nearest enemy. */
   bloodlustKill(e, blow) {
     const p = this.player;
@@ -139,6 +199,7 @@ export const chainMethods = {
   /** A reaction lands (a moment after the hit that set it off, so the two read as cause and effect). */
   chainDelayed(d) {
     if (d.lust) { const o = this.enemyById(d.id); if (o && !o.dead) this.hitEnemy(o, d.dmg, { source: 'p2', chainEcho: true, canCrit: false }); return; }
+    if (d.echo) { const o = this.enemyById(d.id); if (o && !o.dead) { this.hitEnemy(o, d.dmg, { source: d.slot, chainEcho: true }); this.emit('chain', { spec: d.spec, slot: d.slot, name: d.name, x: o.x, z: o.z, n: 1 }); } return; }
     const rx = reactionOf(d.spec, d.slot);
     if (!rx) return;
     const e = this.enemyById(d.id), x = e ? e.x : d.x, z = e ? e.z : d.z;

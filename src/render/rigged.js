@@ -521,6 +521,21 @@ export function setWarmer(fn) { warmer = fn; }
 export const loadStats = { started: 0, done: 0 };
 const warmed = (obj) => (warmer && obj ? warmer(obj).then(() => obj, () => obj) : Promise.resolve(obj));
 
+/**
+ * (1.58) Unpacking a model (its clips, its gait, its body's measure) takes 20 to 110 ms of the page's one thread.
+ * Several arriving together were unpacked back to back: Ko Ko's lag report showed half-second frames with the game's
+ * own frame code idle. Each now waits its turn: one a frame, so a frame is drawn between any two. (`rushUnpack`: set
+ * while a loading screen is up, when nobody is watching the frames and sooner is better.)
+ */
+let unpackChain = Promise.resolve();
+export const unpackGate = { rush: false };
+function unpackTurn() {
+  const frame = () => new Promise((r) => (unpackGate.rush || typeof requestAnimationFrame !== 'function' ? setTimeout(r, 0) : requestAnimationFrame(() => setTimeout(r, 0))));
+  const turn = unpackChain.then(frame);
+  unpackChain = turn.catch(() => {});
+  return turn;
+}
+
 /** Load a model once (null if it cannot be loaded here). */
 export function loadRigged(id) {
   const spec = RIGGED[id];
@@ -532,6 +547,7 @@ export function loadRigged(id) {
       id,
       loader
         .loadAsync(spec.url)
+        .then((gltf) => unpackTurn().then(() => gltf)) // (1.58) one model unpacked a frame, never several in a row
         .then((gltf) => {
           // (1.5) how long each model holds the page (for the loading screen and the perf overlay)
           const t = typeof performance !== 'undefined' ? performance.now() : 0;

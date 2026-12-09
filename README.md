@@ -160,6 +160,35 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Aimed at the lag report; three more passives with rules of their own (1.58)
+
+Ko Ko, 9 December 2026 (11:43), with the first lag report from his own machine (RTX 3070, on the server, entering the
+Wishkeep): ten long frames, five of them 250 to 567 ms, and in every one the game's own frame code took about 10 ms.
+So the time was not in the frame: it was the page being busy between frames, or the graphics card catching up. Two
+were plain: the loading screen lifted at 0.8 s while meshes and pictures were still arriving (a 517 ms frame at 1.5 s
+with 6 new meshes and 6 pictures; a 567 ms frame at 6.5 s with 71 meshes and 10 pictures).
+
+- **The loading screen waits for quiet**: it stays until nothing new has gone to the graphics card and no model has
+  started loading for 0.7 seconds (and redraws the whole scene unseen as things arrive).
+- **Models are unpacked one a frame during play.** Unpacking a model (its clips, its gait) holds the page for 20 to
+  110 ms (measured here); several arriving together were unpacked back to back, with no frame between. Each now
+  waits its turn; behind a loading screen they still go as fast as they come.
+- **The lag report says more**: for each long frame, how long the page was busy outside the frame (the browser's own
+  long-task record), how many megapixels of pictures and how many mesh buffers were sent to the graphics card, which
+  models were unpacked, and how long server messages took. A long frame with none of those is the graphics card
+  itself; the next report will tell which it is.
+- **Passives from the Skill Atlas** (after Bloodlust in 1.57; `docs/design/skills-7-atlas-picks.md`):
+  - **Windrunner, Running Draw** [atlas 129]: every 8 m she runs loads a charge (up to 3); her next skill to land is
+    15% harder for each and gives back half a second of Evasive Roll for each. (She keeps Fleet Fingers' 10% attack
+    speed inside it, so standing still she loses nothing.)
+  - **Samurai, Flowing Water** [9]: three different skills landed in a row, each within 4 seconds of the last, and
+    the third strikes again a beat later for 35%. The same skill twice starts the count over. Bench: 4.49M to 5.58M
+    (at 50% it was 6.07M: past everyone but the two outliers, so 35%).
+  - **Bulwark, Oathline** [15]: a skill striking an enemy he has taunted drags the nearest other enemy within 7 m to
+    it and taunts that one too (every 3 seconds; bosses hold their ground).
+  Five of the 36 passives now have a rule of their own; each shows its name over the fight when it goes off.
+- The straight-bodied wyrm (`p_wyrm_straight`, 30 Tripo credits) is being made: Ko Ko said yes at 11:43.
+
 ### The Skill Atlas read and mapped; the Ley Mark; Bloodlust rebuilt (1.57)
 
 Ko Ko, 9 December 2026 (11:10, 11:22): the Skill Atlas (220 skills from other games), and "implement the best ones

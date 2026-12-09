@@ -1,4 +1,4 @@
-import { LUST } from './chains.js'; // (1.57)
+import { LUST, RULES } from './chains.js'; // (1.57)
 // (1.34) The skill book: three more skills of its own for every subclass, on Z, X and C, from levels 26, 46 and 66.
 //
 // Ko Ko, 8 December 2026: "More variations of attacks will be good, with unique shapes and animations ... More skills
@@ -229,6 +229,9 @@ const PASSIVES = {
 // (a rule of its own, after the on-death spread and kill-chain entries of his skill atlas, ranks 68 and 144): the
 // numbers are in sim/chains.js LUST. The other eleven subclasses' passives follow (docs/design/skills-7-atlas-picks.md).
 export const RULE_PASSIVES = {
+  windrunner: { p1: { name: 'Running Draw', icon: 'passive_flurry', apply: (m) => { m.pRule = 'windrunner'; m.asMult *= 1.1; }, desc: `You attack 10% faster (as Fleet Fingers did). Every ${RULES.windrunner.run} m you run loads a charge, up to ${RULES.windrunner.max}. Your next skill to land spends them: ${Math.round(RULES.windrunner.per * 100)}% harder for each, and Evasive Roll comes back ${RULES.windrunner.roll} seconds sooner for each. Run, roll, loose.` } },
+  samurai: { p2: { name: 'Flowing Water', icon: 'passive_swift', apply: (m) => { m.pRule = 'samurai'; }, desc: `Land three different skills in a row, each within ${RULES.samurai.window} seconds of the last, and the third strikes again a beat later for ${Math.round(RULES.samurai.share * 100)}%. The same skill twice starts the count over: never the same cut twice.` } },
+  bulwark: { p2: { name: 'Oathline', icon: 'passive_swift', apply: (m) => { m.pRule = 'bulwark'; }, desc: `When a skill of yours strikes an enemy you have taunted, the nearest other enemy within ${RULES.bulwark.reach} m is dragged to it and taunted too (every ${RULES.bulwark.icd} seconds; bosses hold their ground). Where one stands, the rest are brought.` } },
   berserker: { p2: { name: 'Bloodlust', icon: 'passive_flurry', apply: (m) => { m.pBloodlust = 1; }, desc: `A kill quickens you: ${Math.round(LUST.as * 100)}% faster attacks for ${LUST.lasts} seconds, up to ${LUST.max} times over (each kill starts the count again). Chain: the blood leaps from the fallen to the nearest enemy within ${LUST.reach} m, for ${Math.round(LUST.leap * 100)}% of the blow that killed.` } },
 };
 for (const [spec, list] of Object.entries(PASSIVES)) {

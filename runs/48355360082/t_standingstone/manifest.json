@@ -1,0 +1,37 @@
+{
+  "id": "t_standingstone",
+  "prompt": "a tall rough standing stone, a weathered grey menhir slab with a rune line carved down its face. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T17:01:14.532Z",
+  "creditsBefore": 235,
+  "steps": {
+    "model": {
+      "task": "b3ef2262-dfd2-42d5-adab-3feb00370ec1",
+      "result": {
+        "task_id": "b3ef2262-dfd2-42d5-adab-3feb00370ec1",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_standingstone/1-model/tripo-out/a-tall-rough-standing-stone-a-we-b3ef2262",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_standingstone/1-model/tripo-out/a-tall-rough-standing-stone-a-we-b3ef2262/model.glb",
+        "preview": "out/models/t_standingstone/1-model/tripo-out/a-tall-rough-standing-stone-a-we-b3ef2262/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 205,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T17:02:22.108Z",
+  "files": [
+    "1-model/tripo-out/a-tall-rough-standing-stone-a-we-b3ef2262/generated_image.jpeg",
+    "1-model/tripo-out/a-tall-rough-standing-stone-a-we-b3ef2262/model.glb",
+    "1-model/tripo-out/a-tall-rough-standing-stone-a-we-b3ef2262/preview.png",
+    "1-model/tripo-out/a-tall-rough-standing-stone-a-we-b3ef2262/rendered_image.webp",
+    "1-model/tripo-out/a-tall-rough-standing-stone-a-we-b3ef2262/task.json",
+    "manifest.json"
+  ]
+}

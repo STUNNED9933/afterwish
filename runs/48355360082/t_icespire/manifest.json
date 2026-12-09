@@ -1,0 +1,37 @@
+{
+  "id": "t_icespire",
+  "prompt": "a cluster of tall sharp ice spikes of different heights, pale blue-white ice. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T17:07:55.463Z",
+  "creditsBefore": 85,
+  "steps": {
+    "model": {
+      "task": "69a54bb9-9a43-4fb0-b224-50f86c8c75f6",
+      "result": {
+        "task_id": "69a54bb9-9a43-4fb0-b224-50f86c8c75f6",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_icespire/1-model/tripo-out/a-cluster-of-tall-sharp-ice-spik-69a54bb9",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_icespire/1-model/tripo-out/a-cluster-of-tall-sharp-ice-spik-69a54bb9/model.glb",
+        "preview": "out/models/t_icespire/1-model/tripo-out/a-cluster-of-tall-sharp-ice-spik-69a54bb9/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 55,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T17:09:33.880Z",
+  "files": [
+    "1-model/tripo-out/a-cluster-of-tall-sharp-ice-spik-69a54bb9/generated_image.jpeg",
+    "1-model/tripo-out/a-cluster-of-tall-sharp-ice-spik-69a54bb9/model.glb",
+    "1-model/tripo-out/a-cluster-of-tall-sharp-ice-spik-69a54bb9/preview.png",
+    "1-model/tripo-out/a-cluster-of-tall-sharp-ice-spik-69a54bb9/rendered_image.webp",
+    "1-model/tripo-out/a-cluster-of-tall-sharp-ice-spik-69a54bb9/task.json",
+    "manifest.json"
+  ]
+}

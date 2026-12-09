@@ -1,0 +1,37 @@
+{
+  "id": "t_ruinwall",
+  "prompt": "a ruined section of an old stone brick wall, broken and crumbling at the top and at one end, grey weathered stone blocks with patches of moss. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T16:59:32.879Z",
+  "creditsBefore": 265,
+  "steps": {
+    "model": {
+      "task": "c8ed0d80-5990-414b-829a-57065227ca91",
+      "result": {
+        "task_id": "c8ed0d80-5990-414b-829a-57065227ca91",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_ruinwall/1-model/tripo-out/a-ruined-section-of-an-old-stone-c8ed0d80",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_ruinwall/1-model/tripo-out/a-ruined-section-of-an-old-stone-c8ed0d80/model.glb",
+        "preview": "out/models/t_ruinwall/1-model/tripo-out/a-ruined-section-of-an-old-stone-c8ed0d80/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 235,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T17:01:14.532Z",
+  "files": [
+    "1-model/tripo-out/a-ruined-section-of-an-old-stone-c8ed0d80/generated_image.jpeg",
+    "1-model/tripo-out/a-ruined-section-of-an-old-stone-c8ed0d80/model.glb",
+    "1-model/tripo-out/a-ruined-section-of-an-old-stone-c8ed0d80/preview.png",
+    "1-model/tripo-out/a-ruined-section-of-an-old-stone-c8ed0d80/rendered_image.webp",
+    "1-model/tripo-out/a-ruined-section-of-an-old-stone-c8ed0d80/task.json",
+    "manifest.json"
+  ]
+}

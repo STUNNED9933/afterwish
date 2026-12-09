@@ -1,0 +1,37 @@
+{
+  "id": "t_jetty",
+  "prompt": "a small short wooden fishing jetty: a rough plank deck on four wooden posts, a coil of rope and a small bucket on it. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T17:09:33.881Z",
+  "creditsBefore": 55,
+  "steps": {
+    "model": {
+      "task": "29ebbb1a-d200-4e54-bc0b-c20c2f52563c",
+      "result": {
+        "task_id": "29ebbb1a-d200-4e54-bc0b-c20c2f52563c",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_jetty/1-model/tripo-out/a-small-short-wooden-fishing-jet-29ebbb1a",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_jetty/1-model/tripo-out/a-small-short-wooden-fishing-jet-29ebbb1a/model.glb",
+        "preview": "out/models/t_jetty/1-model/tripo-out/a-small-short-wooden-fishing-jet-29ebbb1a/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 25,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T17:11:12.589Z",
+  "files": [
+    "1-model/tripo-out/a-small-short-wooden-fishing-jet-29ebbb1a/generated_image.jpeg",
+    "1-model/tripo-out/a-small-short-wooden-fishing-jet-29ebbb1a/model.glb",
+    "1-model/tripo-out/a-small-short-wooden-fishing-jet-29ebbb1a/preview.png",
+    "1-model/tripo-out/a-small-short-wooden-fishing-jet-29ebbb1a/rendered_image.webp",
+    "1-model/tripo-out/a-small-short-wooden-fishing-jet-29ebbb1a/task.json",
+    "manifest.json"
+  ]
+}

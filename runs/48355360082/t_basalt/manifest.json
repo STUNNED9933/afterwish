@@ -1,0 +1,37 @@
+{
+  "id": "t_basalt",
+  "prompt": "a tight cluster of hexagonal basalt columns of different heights, dark grey volcanic rock, the tallest in the middle. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T17:02:22.109Z",
+  "creditsBefore": 205,
+  "steps": {
+    "model": {
+      "task": "c65041eb-554a-4df8-9b48-c2dfa012c081",
+      "result": {
+        "task_id": "c65041eb-554a-4df8-9b48-c2dfa012c081",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_basalt/1-model/tripo-out/a-tight-cluster-of-hexagonal-bas-c65041eb",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_basalt/1-model/tripo-out/a-tight-cluster-of-hexagonal-bas-c65041eb/model.glb",
+        "preview": "out/models/t_basalt/1-model/tripo-out/a-tight-cluster-of-hexagonal-bas-c65041eb/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 175,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T17:03:59.866Z",
+  "files": [
+    "1-model/tripo-out/a-tight-cluster-of-hexagonal-bas-c65041eb/generated_image.jpeg",
+    "1-model/tripo-out/a-tight-cluster-of-hexagonal-bas-c65041eb/model.glb",
+    "1-model/tripo-out/a-tight-cluster-of-hexagonal-bas-c65041eb/preview.png",
+    "1-model/tripo-out/a-tight-cluster-of-hexagonal-bas-c65041eb/rendered_image.webp",
+    "1-model/tripo-out/a-tight-cluster-of-hexagonal-bas-c65041eb/task.json",
+    "manifest.json"
+  ]
+}

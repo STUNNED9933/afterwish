@@ -1,0 +1,37 @@
+{
+  "id": "t_mushroom",
+  "prompt": "a giant fantasy mushroom as tall as a tree: a thick pale cream stem, a broad domed pale cap with round spots on top and clear gills underneath. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T16:57:55.032Z",
+  "creditsBefore": 295,
+  "steps": {
+    "model": {
+      "task": "c5efacac-f123-4e23-a66f-e65df9f8b924",
+      "result": {
+        "task_id": "c5efacac-f123-4e23-a66f-e65df9f8b924",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_mushroom/1-model/tripo-out/a-giant-fantasy-mushroom-as-tall-c5efacac",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_mushroom/1-model/tripo-out/a-giant-fantasy-mushroom-as-tall-c5efacac/model.glb",
+        "preview": "out/models/t_mushroom/1-model/tripo-out/a-giant-fantasy-mushroom-as-tall-c5efacac/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 265,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T16:59:32.878Z",
+  "files": [
+    "1-model/tripo-out/a-giant-fantasy-mushroom-as-tall-c5efacac/generated_image.jpeg",
+    "1-model/tripo-out/a-giant-fantasy-mushroom-as-tall-c5efacac/model.glb",
+    "1-model/tripo-out/a-giant-fantasy-mushroom-as-tall-c5efacac/preview.png",
+    "1-model/tripo-out/a-giant-fantasy-mushroom-as-tall-c5efacac/rendered_image.webp",
+    "1-model/tripo-out/a-giant-fantasy-mushroom-as-tall-c5efacac/task.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "t_obsidian",
+  "prompt": "three tall jagged shards of black volcanic glass, sharp and glossy, with thin orange molten cracks near the base. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T17:03:59.867Z",
+  "creditsBefore": 175,
+  "steps": {
+    "model": {
+      "task": "6a51ad1e-88d2-4e0c-9d61-a9a0ff89fdb1",
+      "result": {
+        "task_id": "6a51ad1e-88d2-4e0c-9d61-a9a0ff89fdb1",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_obsidian/1-model/tripo-out/three-tall-jagged-shards-of-blac-6a51ad1e",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_obsidian/1-model/tripo-out/three-tall-jagged-shards-of-blac-6a51ad1e/model.glb",
+        "preview": "out/models/t_obsidian/1-model/tripo-out/three-tall-jagged-shards-of-blac-6a51ad1e/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 145,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T17:05:38.306Z",
+  "files": [
+    "1-model/tripo-out/three-tall-jagged-shards-of-blac-6a51ad1e/generated_image.jpeg",
+    "1-model/tripo-out/three-tall-jagged-shards-of-blac-6a51ad1e/model.glb",
+    "1-model/tripo-out/three-tall-jagged-shards-of-blac-6a51ad1e/preview.png",
+    "1-model/tripo-out/three-tall-jagged-shards-of-blac-6a51ad1e/rendered_image.webp",
+    "1-model/tripo-out/three-tall-jagged-shards-of-blac-6a51ad1e/task.json",
+    "manifest.json"
+  ]
+}

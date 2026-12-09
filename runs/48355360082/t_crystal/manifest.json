@@ -1,0 +1,37 @@
+{
+  "id": "t_crystal",
+  "prompt": "a cluster of five tall hexagonal crystal prisms with pointed tips growing from one rocky root, the middle one tallest, pale white-blue translucent crystal. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T16:56:46.636Z",
+  "creditsBefore": 325,
+  "steps": {
+    "model": {
+      "task": "077b2791-3574-4d9a-aff5-2185204935b8",
+      "result": {
+        "task_id": "077b2791-3574-4d9a-aff5-2185204935b8",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_crystal/1-model/tripo-out/a-cluster-of-five-tall-hexagonal-077b2791",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_crystal/1-model/tripo-out/a-cluster-of-five-tall-hexagonal-077b2791/model.glb",
+        "preview": "out/models/t_crystal/1-model/tripo-out/a-cluster-of-five-tall-hexagonal-077b2791/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 295,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T16:57:55.031Z",
+  "files": [
+    "1-model/tripo-out/a-cluster-of-five-tall-hexagonal-077b2791/generated_image.jpeg",
+    "1-model/tripo-out/a-cluster-of-five-tall-hexagonal-077b2791/model.glb",
+    "1-model/tripo-out/a-cluster-of-five-tall-hexagonal-077b2791/preview.png",
+    "1-model/tripo-out/a-cluster-of-five-tall-hexagonal-077b2791/rendered_image.webp",
+    "1-model/tripo-out/a-cluster-of-five-tall-hexagonal-077b2791/task.json",
+    "manifest.json"
+  ]
+}

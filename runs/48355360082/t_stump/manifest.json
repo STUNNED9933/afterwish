@@ -1,0 +1,37 @@
+{
+  "id": "t_stump",
+  "prompt": "a big old tree stump with spreading roots, growth rings on its flat cut top, a few shelf mushrooms on one side. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T17:05:38.307Z",
+  "creditsBefore": 145,
+  "steps": {
+    "model": {
+      "task": "b77c9bea-4bab-44a5-9cd1-d06472dcac17",
+      "result": {
+        "task_id": "b77c9bea-4bab-44a5-9cd1-d06472dcac17",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_stump/1-model/tripo-out/a-big-old-tree-stump-with-spread-b77c9bea",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_stump/1-model/tripo-out/a-big-old-tree-stump-with-spread-b77c9bea/model.glb",
+        "preview": "out/models/t_stump/1-model/tripo-out/a-big-old-tree-stump-with-spread-b77c9bea/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 115,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T17:06:46.093Z",
+  "files": [
+    "1-model/tripo-out/a-big-old-tree-stump-with-spread-b77c9bea/generated_image.jpeg",
+    "1-model/tripo-out/a-big-old-tree-stump-with-spread-b77c9bea/model.glb",
+    "1-model/tripo-out/a-big-old-tree-stump-with-spread-b77c9bea/preview.png",
+    "1-model/tripo-out/a-big-old-tree-stump-with-spread-b77c9bea/rendered_image.webp",
+    "1-model/tripo-out/a-big-old-tree-stump-with-spread-b77c9bea/task.json",
+    "manifest.json"
+  ]
+}

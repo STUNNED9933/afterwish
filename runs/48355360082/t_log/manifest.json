@@ -1,0 +1,37 @@
+{
+  "id": "t_log",
+  "prompt": "a fallen mossy tree log lying on its side, hollow at one end, rough bark with moss patches. stylised fantasy game environment prop, one single object on its own in empty space, clean readable silhouette that reads from far above, hand-painted PBR-style texture, standing upright as it would on flat ground, no base plate, no ground, no grass, no characters",
+  "started": "2026-12-09T17:06:46.093Z",
+  "creditsBefore": 115,
+  "steps": {
+    "model": {
+      "task": "4b03f37b-a764-428c-a159-393f174ab505",
+      "result": {
+        "task_id": "4b03f37b-a764-428c-a159-393f174ab505",
+        "type": "text_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/t_log/1-model/tripo-out/a-fallen-mossy-tree-log-lying-on-4b03f37b",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "generated_image.jpeg",
+          "preview.png"
+        ],
+        "model_file": "out/models/t_log/1-model/tripo-out/a-fallen-mossy-tree-log-lying-on-4b03f37b/model.glb",
+        "preview": "out/models/t_log/1-model/tripo-out/a-fallen-mossy-tree-log-lying-on-4b03f37b/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 85,
+  "creditsUsed": 30,
+  "finished": "2026-12-09T17:07:55.462Z",
+  "files": [
+    "1-model/tripo-out/a-fallen-mossy-tree-log-lying-on-4b03f37b/generated_image.jpeg",
+    "1-model/tripo-out/a-fallen-mossy-tree-log-lying-on-4b03f37b/model.glb",
+    "1-model/tripo-out/a-fallen-mossy-tree-log-lying-on-4b03f37b/preview.png",
+    "1-model/tripo-out/a-fallen-mossy-tree-log-lying-on-4b03f37b/rendered_image.webp",
+    "1-model/tripo-out/a-fallen-mossy-tree-log-lying-on-4b03f37b/task.json",
+    "manifest.json"
+  ]
+}

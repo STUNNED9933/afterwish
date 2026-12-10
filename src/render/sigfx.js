@@ -482,7 +482,7 @@ export function sigEvent(R, ev, S) {
 
 /**
  * The aim indicator of a signature skill: `a.parts` from ui/aim.js, each one of
- *   { k: 'band', x, z, dir, len, w, o }   a lane from (x, z) along dir (o: how bright, 0..1)
+ *   { k: 'band', x, z, dir, len, w, o, s }   a lane from (x, z) along dir (o: how bright, 0..1; s: a soft beam, 1.71.6)
  *   { k: 'ring', x, z, r, o }             a thin ring       { k: 'disc', x, z, r, o }   a filled circle
  *   { k: 'arrow', x, z, dir, s, o }       an arrowhead pointing along dir
  * with an optional colour `c`. Drawn from a pool, so nothing is made or thrown away while aiming.
@@ -496,8 +496,8 @@ export function sigAim(R, a, y = 0.09) {
   }
   V.group.visible = true;
   const G = {
-    band: () => geo(R, 'aband', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0)),
-    ring: () => geo(R, 'aring', () => new THREE.RingGeometry(0.965, 1, 72).rotateX(-Math.PI / 2)),
+    band: () => geo(R, 'aband2', () => new THREE.PlaneGeometry(1, 1, 48, 4).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), // (1.71.6) fine enough to lie over hills
+    ring: () => R.discGeo(), // (1.71.6) a ring is a circle drawn by its rim (aimfx), with a faint fill and notches
     disc: () => R.discGeo(),
     arrow: () => geo(R, 'aarrow', () => { const s = new THREE.Shape(); s.moveTo(0.5, 0); s.lineTo(-0.5, 0.42); s.lineTo(-0.22, 0); s.lineTo(-0.5, -0.42); s.closePath(); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); }),
   };
@@ -507,7 +507,7 @@ export function sigAim(R, a, y = 0.09) {
     let m = P[used[k]];
     if (!m) {
       // (1.71.5) the new indicator shaders (render/aimfx.js); the arrowhead stays a shape, softened
-      const mat = k === 'band' ? aimBandMat({ arrow: 0 }) : k === 'ring' ? aimCircleMat({ fill: 0, ticks: 0, star: 0, line: 0.035 }) : k === 'disc' ? aimCircleMat({ fill: 0.12, ticks: 0, star: 0 }) : new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+      const mat = k === 'band' ? aimBandMat({ arrow: 0 }) : k === 'ring' ? aimCircleMat({ fill: 0.035, ticks: 1, star: 0, line: 0.045, glow: 0.3 }) : k === 'disc' ? aimCircleMat({ fill: 0.12, ticks: 0, star: 0 }) : new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
       m = new THREE.Mesh(G[k](), mat);
       m.renderOrder = 3;
       V.group.add(m);
@@ -524,8 +524,8 @@ export function sigAim(R, a, y = 0.09) {
     if (m.material.uniforms) {
       if (m.userData.c !== own) { m.userData.c = own; aimColour([m.material], false, own); }
       m.material.uniforms.uOp.value = op; m.material.uniforms.uT.value = R.time;
-      if (p.k === 'band') { m.material.uniforms.uLen.value = Math.max(0.01, p.len); m.material.uniforms.uW.value = Math.max(0.02, p.w || 1); }
-      else m.material.uniforms.uR.value = Math.max(0.05, p.r);
+      if (p.k === 'band') { m.material.uniforms.uLen.value = Math.max(0.01, p.len); m.material.uniforms.uW.value = Math.max(0.02, p.w || 1); m.material.uniforms.uSoft.value = p.s ? 1 : 0; m.material.blending = p.s ? THREE.AdditiveBlending : THREE.NormalBlending; }
+      else { m.material.uniforms.uR.value = Math.max(0.05, p.r); if (p.k === 'ring') { const reach = p.r > 5; m.material.uniforms.uFillK.value = reach ? 0 : 0.04; m.material.uniforms.uTicks.value = reach ? 0 : 1; } } // (1.71.6) a reach is a fine line
     } else { m.material.color.setHex(own ?? 0xfff2cc); m.material.opacity = op; }
     m.position.set(p.x, y + (p.k === 'band' && (p.w || 1) <= 0.3 ? 0.006 : p.k === 'ring' || p.k === 'arrow' ? 0.008 : 0), p.z);
     m.rotation.set(0, -(p.dir || 0), 0);

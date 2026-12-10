@@ -218,8 +218,10 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
   if (!Number.isFinite(dir)) dir = p.facing || 0;
   const cos = Math.cos(dir), sin = Math.sin(dir), range = def.range || 0;
   const reach = Math.min(Math.hypot(gx - hx, gz - hz), range), ax = hx + cos * reach, az = hz + sin * reach;
-  const band = (x, z, d, len, w, o = 0.16, c) => parts.push({ k: 'band', x, z, dir: d, len, w, o, c });
-  const lane = (x, z, d, len, w, c) => { band(x, z, d, len, w, 0.14, c); for (const s of [1, -1]) band(x - Math.sin(d) * (w / 2) * s, z + Math.cos(d) * (w / 2) * s, d, len, 0.07, 0.75, c); }; // a lane and its two edges
+  const band = (x, z, d, len, w, o = 0.16, c, s) => parts.push({ k: 'band', x, z, dir: d, len, w, o, c, s });
+  // (1.71.6) one band: since 1.71.5 its shader draws its own edges, a fill that flows outward and its glow; the two extra
+  // thin edge bands it used to carry stood as flat sticks (Ko Ko's picture of the fan)
+  const lane = (x, z, d, len, w, c) => band(x, z, d, len, w, 0.6, c);
   const ring = (x, z, r, o = 0.85, c) => parts.push({ k: 'ring', x, z, r, o, c });
   const disc = (x, z, r, o = 0.16, c) => parts.push({ k: 'disc', x, z, r, o, c });
   const arrow = (x, z, d, s = 0.8, o = 0.9, c) => parts.push({ k: 'arrow', x, z, dir: d, s, o, c });
@@ -271,7 +273,7 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       break;
     }
     case 'fan':
-      for (let i = 0; i < S.n; i++) { const d = dir + (i / (S.n - 1) - 0.5) * S.arc; lane(hx, hz, d, range, S.width, 0xff8a2a); ring(hx + Math.cos(d) * range, hz + Math.sin(d) * range, S.patch, 0.7, 0xffb070); }
+      for (let i = 0; i < S.n; i++) { const d = dir + (i / (S.n - 1) - 0.5) * S.arc; band(hx, hz, d, range, S.width, 0.45, 0xff8a2a, 1); ring(hx + Math.cos(d) * range, hz + Math.sin(d) * range, S.patch, 0.7, 0xffb070); }
       break;
     case 'double':
       ring(hx, hz, 1.1, 0.8); ring(hx, hz, 1.7, 0.6);

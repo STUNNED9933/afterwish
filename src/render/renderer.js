@@ -6314,8 +6314,8 @@ export class Renderer {
       // (render/aimfx.js): a crisp ivory edge with a glow inside, a fill that grows toward the far end, a fine second line
       // and diamond notches, a star at a circle's heart, an arrowhead where a shot ends. The old flat pieces stay hidden.
       const disc = this.discGeo();
-      range.geometry = disc; range.material = aimCircleMat({ fill: 0.012, ticks: 0, star: 0, line: 0.04, glow: 0.22 });
-      fill.material = aimCircleMat({ fill: 0.1, ticks: 1, star: 1 });
+      range.geometry = disc; range.material = aimCircleMat({ fill: 0, ticks: 0, star: 0, line: 0.035, glow: 0.12 }); // (1.71.6) the reach: a fine line, no fill
+      fill.material = aimCircleMat({ fill: 0.13, ticks: 1, star: 1, glow: 0.3 });
       band.material = aimBandMat({ arrow: 1 });
       tip.geometry = disc; tip.material = aimCircleMat({ fill: 0.12, ticks: 0, star: 1 });
       cone.material = aimSectorMat();

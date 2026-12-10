@@ -160,6 +160,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skill indicators lie on the land again, and read cleaner (1.71.6)
+
+Ko Ko, 10 December 2026, 08:10: "the skill indicators still do not look great, also they get caught in the ground" (a
+picture of a fan of fire shots: ten flat sticks running under a slope and into a tree's foot).
+- **Caught in the ground (a bug from 1.71.5):** the drawn hills lift every built-in material, but the new indicator shaders
+  were our own and were not lifted, so on a slope the land rose over them. Each one now reads the same height field the
+  ground is drawn from and lies a little over it, on any hill (P13: a bug, fixed; P8: readable).
+- **The fan's lanes** were each a faint band plus two thin edge bands, which drew as flat sticks. A fan now draws its shots
+  as soft beams: a bright thread down each with light running out along it, a fill strongest at its heart, light that adds
+  where beams cross near the hand, melting into the patch where each lands. Every other lane is now one band whose own
+  shader draws its edges (P8).
+- **Flatter, crisper shapes:** the reach round you is a fine line with no fill (the old glow made it read as a glass dome);
+  a landing circle has a sharp edge, a glow only a hand's width inside and an even fill; a cone's fill is lighter; the
+  sky blue is a little clearer. Rings at a signature skill's end get a faint fill and notches; a large ring stays a line.
+- A short piece of a curved indicator no longer fades at its start, so a curve's pieces join without gaps.
+- Checked: pictures of a landing circle, a line, a cone, a fan, three thin returning lines and a path, and a line and a
+  circle laid over a raised test ridge. `npm test` passes. Claude decided (render-only; P1, P8, P13).
+
 ### Skill indicators remade, the Hollow's mushrooms at home, a painted yard floor, the Ley Mage's circle put away (1.71.5)
 
 Ko Ko, 10 December 2026, 07:41 to 07:44.

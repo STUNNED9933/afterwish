@@ -336,3 +336,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 10:40  **1.71.10**: Assassin W (Black Needle opens, Needlework cuts) and R (Bloodwheel) with 80% more, Requiem a fifth lighter (8.76M to 9.57M); no cast without a target; wave, laugh, angry, disappointed, cry fixed; Wishkeep line.
 - 11:00  **1.71.11**: face stickers from each subclass's portrait; the Wishling as mascot on the title; the new wordmark (falling wish-star dots the i).
 - 11:10  **1.71.12**: default stickers back (chibi art not possible without new art); Exposed and Debt notes in tooltips.
+- 11:00  **1.71.13**: bones put back last saved first (emote bends crept in); wave hand kept beside the head, elbow out; disappointed eased.

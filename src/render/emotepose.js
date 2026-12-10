@@ -112,9 +112,10 @@ export function makeEmotePoser(kit) {
       bend(F, [['Waist', 'roll', -0.1], ['Spine02', 'roll', -0.08], ['Head', 'roll', -0.12 + 0.04 * sw], ['Spine02', 'yaw', 0.12], ['Head', 'pitch', 0.1]], env);
       const F2 = frame();
       const sh = B.R_Upperarm ? wp(B.R_Upperarm) : F2.R;
-      const elbow = sh.clone().addScaledVector(F2.right, 0.26 * F2.s).addScaledVector(F2.up, 0.02 * F2.s).addScaledVector(F2.fwd, 0.06 * F2.s);
-      const hand = elbow.clone().addScaledVector(F2.right, 0.16 * sw * F2.s).addScaledVector(F2.up, (0.27 - 0.05 * sw * sw) * F2.s).addScaledVector(F2.fwd, 0.08 * F2.s);
-      arms(F2, null, hand, null, dir(F2, 1, -0.15, -0.35), env);
+      // (1.71.13) the hand kept well out to the side of the head (it crossed over it on a narrow-shouldered model), near enough
+      // the shoulder that the elbow bends, the elbow held out and down so the forearm stands up and swings from it
+      const hand = sh.clone().addScaledVector(F2.right, (0.27 + 0.1 * sw) * F2.s).addScaledVector(F2.up, (0.3 - 0.03 * sw * sw) * F2.s).addScaledVector(F2.fwd, 0.1 * F2.s);
+      arms(F2, null, hand, null, dir(F2, 1, -0.7, 0.05), env);
       straight(handR, env);
       crouch(F2, 0.018 * F2.s * (0.5 + 0.5 * Math.sin(t * TAU * 1.9 * 2)), env);
     },
@@ -238,9 +239,9 @@ export function makeEmotePoser(kit) {
     // hangs and shakes slowly, the hands hang loose in front, and a long sigh lifts and drops the chest
     sigh(F, t, env) {
       const sh = Math.sin(t * TAU * 0.4), breath = Math.sin(t * TAU * 0.22);
-      bend(F, [['Spine01', 'pitch', -0.05 + 0.03 * breath], ['Spine02', 'pitch', -0.14 + 0.05 * breath], ['Head', 'pitch', -0.3], ['Head', 'yaw', 0.16 * sh], ['L_Clavicle', 'roll', -0.14 + 0.04 * breath], ['R_Clavicle', 'roll', 0.14 - 0.04 * breath]], env);
+      bend(F, [['Spine01', 'pitch', -0.04 + 0.03 * breath], ['Spine02', 'pitch', -0.1 + 0.04 * breath], ['Head', 'pitch', -0.2], ['Head', 'yaw', 0.14 * sh], ['L_Clavicle', 'roll', -0.12 + 0.04 * breath], ['R_Clavicle', 'roll', 0.12 - 0.04 * breath]], env); // (1.71.13) the head hung less: from above, more hung and it was lost in the shoulders
       const F2 = frame();
-      arms(F2, pt(F2, F2.hip, -0.12, -0.12, 0.16), pt(F2, F2.hip, 0.12, -0.13, 0.15), dir(F2, -0.6, -0.4, -0.6), dir(F2, 0.6, -0.4, -0.6), env);
+      arms(F2, pt(F2, F2.hip, -0.17, -0.08, 0.2), pt(F2, F2.hip, 0.17, -0.09, 0.19), dir(F2, -0.8, -0.3, -0.5), dir(F2, 0.8, -0.3, -0.5), env); // (clear of the thighs)
     },
   };
   return {

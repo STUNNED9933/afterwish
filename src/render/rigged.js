@@ -1488,7 +1488,11 @@ export function instantiate(tpl) {
         handBent.quaternion.copy(handRest);
         handBent = null;
       }
-      for (const [b, q] of ikRest) b.quaternion.copy(q); // (0.97.1) the sheathing reach, put back before the clips pose the arm again
+      // (0.97.1) the sheathing reach, put back before the clips pose the arm again. (1.71.13) Last saved first: a bone
+      // turned twice in a frame (an emote bends the head down, then shakes it) was saved twice, and put back in the
+      // order saved it kept the first turn, so a bend crept in frame on frame (Ko Ko: "the waving and disappointed emotes
+      // look bugged")
+      for (let i = ikRest.length - 1; i >= 0; i--) ikRest[i][0].quaternion.copy(ikRest[i][1]);
       if (poser) poser.restore(); // (1.19.3) and the hips a posed emote lowered
       ikRest.length = 0;
       mixer.update(dt);
@@ -1587,7 +1591,7 @@ export function instantiate(tpl) {
       emoteFx = null;
       if (s.emote && s.emote.startsWith('posed:') && !s.moving && !s.dead) {
         // (1.19.3) the posed emotes: eased in over a moment, held until they move
-        if (!poser) poser = makeEmotePoser({ root, byName, reachArm, bendBone, turnBone, handL, handR });
+        if (!poser) poser = makeEmotePoser({ root, byName, reachArm, bendBone, turnBone: (bone, from, to, w) => { ikRest.push([bone, bone.quaternion.clone()]); turnBone(bone, from, to, w); }, handL, handR }); // (1.71.13) the hand it turns is put back too
         posedAt += dt;
         const env = Math.min(1, posedAt / 0.4);
         emoteFx = poser.pose(s.emote.slice(6), posedAt, env * env * (3 - 2 * env), genderOf(spec) === 'f');

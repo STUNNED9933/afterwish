@@ -160,6 +160,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The wave and disappointed emotes fixed properly (1.71.13)
+
+Ko Ko, 10 December 2026, 10:46, with a recording: "the waving and disappointed emotes look bugged to me".
+- **What was wrong, underneath:** an emote that turns the same bone twice in one frame (the head bent down and then
+  shaken, the chest leaned and turned) saved that bone twice, and putting them back in the order saved kept the first
+  turn. During the clips' blending, a bend crept in frame on frame. Bones are now put back last saved first. A hand the
+  emote straightens is saved and put back too (P13).
+- **Wave:** in the recording, on the Assassin's narrow shoulders, the hand swung across over his head, so the whole arm
+  flailed. The hand now stays well out to the side of the head, close enough to the shoulder that the elbow bends. The
+  elbow is held out and down, so the forearm stands up and swings from it.
+- **Disappointed:** the head hangs less (seen from above, the deeper hang lost it in the shoulders), and the hands hang
+  clear of the thighs.
+- Checked: frames of a Rogue waving and disappointed. `npm test` passes. Claude decided (P1, P8).
+
 ### The default stickers back, and Exposed and Debt said plainly (1.71.12)
 
 Ko Ko, 10 December 2026, 10:33: "the stickers are not right, I would like a cute chibi version in the stickers not the actual

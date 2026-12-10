@@ -952,6 +952,7 @@ export class Hud {
       const swapNow = def.type === 'shadowcast' && (world.shadows || []).some((x) => x.pid === (world.selfPid != null ? world.selfPid : me) && x.src === 'cast' && x.swappable);
       slot.el.classList.toggle('recast', !!again || swapNow);
       slot.el.classList.toggle('swap-now', swapNow);
+      { const fu = p.spec && followOf(p.spec, s); slot.el.classList.toggle('follow', !!(fu && !locked && p.fuPrev && p.fuPrev.slot === fu.after && world.time - p.fuPrev.at <= (fu.within || FOLLOW.window) && !(p.cd[s] > 0))); } // (1.72) its follow-up is open: press it now
       slot.el.classList.toggle('form-rest', s === 'r' && p.formRestT > 0 && !p.form); // (1.14.2)
       slot.el.classList.toggle('sealed', p.sealT > 0 && p.sealSlot === s); // (0.54) a Primordial took it for a while
       slot.el.classList.toggle('empowered', (p.empowerT > 0 && s !== 'e' && !locked) || (s === 'r' && !!p.frenzyOn)); // Nightstep: the next ability hits harder; (0.71.2) Crimson Oath on

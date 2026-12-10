@@ -180,6 +180,8 @@ ASSETS.md).
   kept under the land's tint. Before this fix the first pottery came out white.
 - **Still drawn in code** (there is no model for them yet): bones, embers, ash piles, snow drifts, leaf piles, the tent,
   the haystack and the gear ring.
+- **Follow-ups on the main bar:** 1.72.0 lit the open follow-up only on the class and book skills. The main four (Q, W, E,
+  R) now light in blue too.
 - Checked: pictures of the Dunes, the Maw, the Hollow, the Sanctum and the Drowned Archive. `npm test` passes. Claude
   decided (P10, P14).
 

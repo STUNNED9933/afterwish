@@ -714,6 +714,7 @@ button:disabled:hover { border-color: var(--line); }
 #abilities [data-stacks]::after { content: attr(data-stacks); position: absolute; right: 3px; top: 2px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #ffd27a; color: #1a1408; font: 700 11px var(--body); text-align: center; }
 #abilities .empowered { box-shadow: 0 0 0 2px #ffd27a, 0 0 12px rgba(255, 210, 122, 0.75); }
 #abilities .recast { box-shadow: 0 0 0 2px #b98cff, 0 0 14px rgba(185, 140, 255, 0.8); }
+#abilities .follow:not(.recast) { box-shadow: 0 0 0 2px #a8dcff, 0 0 14px rgba(122, 200, 255, 0.85); animation: recast-pulse 0.5s ease-in-out infinite alternate; } /* (1.72) its follow-up is open */
 .keep-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted); }
 .keep-row #keep-rarities { display: flex; flex-wrap: wrap; gap: 6px; }
 .keep-chip { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--rc); background: transparent; color: var(--rc); font: 600 12px var(--body); cursor: pointer; opacity: 0.55; }

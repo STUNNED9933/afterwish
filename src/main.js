@@ -7388,6 +7388,12 @@ function start(hot = {}) {
         sfx.ping();
         fishHud('bite', ev);
         break;
+      case 'leyOff': // (1.71.5) the Ley Mage puts her circle away
+        if (ev.pid != null && ev.pid !== myPid()) break;
+        renderer.vfx && renderer.vfx.emit({ x: ev.x, y: 0.4, z: ev.z, n: 18, frame: 14, color: 0xd8c8ff, color2: 0x6a50ff, size: 0.45, life: 0.6, speed: 2, spread: ev.r * 0.8, up: 2, drag: 2 });
+        hud.feedText('Ley Circle put away: Ley Step blinks where you aim.');
+        sfx.ui();
+        break;
       case 'fishPress': { // (1.71.3) Bad, Good or Perfect, said the moment you press
         if (ev.pid != null && world.cur && ev.pid !== myPid()) break;
         const el = $('fish-hud'), g = el && el.querySelector('.fh-grade');

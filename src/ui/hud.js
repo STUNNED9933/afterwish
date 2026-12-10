@@ -1664,7 +1664,10 @@ export class Hud {
     // (1.9.23) and the Wishkeep's wishes: a wish answered at the board left its settler's book up (they change
     // without any quest changing), so the settlers' marks are redrawn when the wishes do
     const kw = id && world.map && world.map.id === 'wishkeep' && world.player.keep ? world.player.keep.wishes.map((w) => w.who + (w.done ? '+' : '-')).join() : '';
-    const stamp = world.questStamp + '|' + kw;
+    // (1.71.5) Ko Ko: a portal still said "sealed" once its map had opened. A quest finished on the server reaches this
+    // window without the quest stamp moving, so the stamp also carries what each portal's own unlock stands at now
+    const seals = id && world.map ? (world.map.portals || []).map((g) => { const to = world.homeOf ? world.homeOf(g.to) : g.to, M = MAPS[to]; return M && M.unlock ? String(world.questState(M.unlock)) : ''; }).join() : '';
+    const stamp = world.questStamp + '|' + kw + '|' + seals;
     if (id && this.storyStamp !== stamp) {
       this.storyStamp = stamp;
       for (const l of this.portalLabels) {

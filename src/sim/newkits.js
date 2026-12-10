@@ -117,7 +117,7 @@ export const NEW_SPECS = {
         desc: 'A quick bolt of raw ley toward your cursor, bursting a little round what it hits.' },
       w: { key: 'W', name: 'Ley Circle', type: 'leycircle', icon: 'ley_circle', unlock: 2, cd: 15, radius: 4.5, duration: 14,
         dmg: () => 0,
-        desc: `Draw a Ley Circle at your feet (4.5 m) for 14 seconds. Inside it you deal ${Math.round(LEY.dmg * 100)}% more, cast faster, and build Resonance. A new one replaces the old.` },
+        desc: `Draw a Ley Circle at your feet (4.5 m) for 14 seconds. Inside it you deal ${Math.round(LEY.dmg * 100)}% more, cast faster, and build Resonance. A new one replaces the old. Press it again while it is coming back to put the circle away (Ley Step then blinks where you aim).` },
       e: { key: 'E', name: 'Ley Step', type: 'leystep', icon: 'ley_step', unlock: 3, cd: 5, range: 8,
         dmg: () => 0,
         desc: 'Out of your circle, blink straight back into it (from anywhere on the map); in it, or with none, blink 8 m toward your cursor.' },

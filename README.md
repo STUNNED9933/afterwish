@@ -160,6 +160,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skill indicators remade, the Hollow's mushrooms at home, a painted yard floor, the Ley Mage's circle put away (1.71.5)
+
+Ko Ko, 10 December 2026, 07:41 to 07:44.
+- **Every skill indicator is remade** ("too basic ... make it like league, do not copy exactly"): the reach, the circle
+  where a skill lands, a shot's line, a cone, a dash and every signature skill's parts are drawn by shaders of our own
+  (render/aimfx.js): a crisp pale edge with a soft glow inside it, a faint fill that grows toward where the skill
+  reaches (and flows outward along a line), a second fine line and small diamond notches along a cone's arc and a
+  circle's rim, a four-point star at a circle's heart, a double arrowhead where a shot ends. Pale sky blue; gold for a
+  miracle. Each line keeps its width in metres at any size.
+- **Gloomcap Hollow's great mushrooms belong there now**: the model's red daylight toadstool is read in grey and
+  coloured by the Hollow's own violets and blues, its white spots and gills glowing a cold cyan like the small fungi.
+- **The training yard's floor is hand-painted earth** (Cethiel's Tileable Dirt Textures, CC0, credited), tiled with its
+  own relief and fading into the grass.
+- **The Ley Mage can put her circle away**: press Ley Circle again while it is coming back, and Ley Step blinks where
+  you aim again.
+- **A portal no longer says "sealed" once its map is open** (a quest finished on the server did not refresh the label).
+- A fetcher for free models and textures (`.github/workflows/assets.yml`, `tools/assets/`): every source with its
+  author and licence, fetched as is, never run.
+
 ### The lake out past everything, fish that look like fish, the grade you can't miss, and pop-ups you can pop (1.71.4)
 
 Ko Ko, 10 December 2026, 07:06 and 07:07.

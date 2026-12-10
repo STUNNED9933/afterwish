@@ -99,7 +99,7 @@ export const BIOMES = {
     edge: { kind: 'cliff', species: [S('mesa', { seed: 50 }), S('mesa', { seed: 51, bands: ['#a06a40', '#b8844e', '#8a5432'] })] },
   },
   fungal: {
-    trees: [S('mushroom', {}, 3), S('mushroom', { cap: '#2a447a', gills: '#6ad8f0', seed: 4, h: 2.4, w: 1.5 }, 2), S('mushroom', { cap: '#8a3226', gills: '#ffa040', seed: 9, h: 3.8, w: 2.2 }, 1)],
+    trees: [S('mushroom', {}, 3), S('mushroom', { cap: '#2a447a', gills: '#6ad8f0', seed: 4, h: 2.4, w: 1.5 }, 2), S('mushroom', { cap: '#6a2a6a', gills: '#ff8ae8', seed: 9, h: 3.8, w: 2.2 }, 1)],
     rocks: [S('fungusRock', {}, 3), S('fungusRock', { cap: '#5ad8ff', seed: 3 }, 1)],
     decor: [S('sporeCaps', {}, 3), S('sporeCaps', { cap: '#7ae8ff', seed: 5 }, 2)], decorDensity: 0.05,
     pools: { kind: 'glow', count: 6, size: [3, 6], edge: [S('sporeCaps', {}, 1)] },
@@ -582,6 +582,27 @@ export function biomeMaterials(quality = 'high') {
       const leafy = KIT_LEAFY.has(name);
       const m = seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: leafy ? 0.82 : 0.92, metalness: 0, map: kitTexture(name), ...(leafy ? { alphaTest: 0.42, side: THREE.DoubleSide } : {}) }));
       if (MADE_GLOW[name] && m.map) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = MADE_GLOW[name]; } // (1.69) crystal and ice hold a light of their own
+      if (name === 'Made_mushroom') {
+        // (1.71.5) Ko Ko: "The gloomcap hallow map's mushrooms do not fit the surrounding". The model's own painting is a red
+        // toadstool in daylight; in the Hollow's violet dark it stood out like a sign. Its painting is read here in grey only
+        // (the land's own cap colour, given as vertex colour, does the colouring), and what was white on it (the spots, the
+        // gills) glows a cold cyan, as the Hollow's small fungi do.
+        m.emissive = new THREE.Color(0x5af0e0); m.emissiveMap = m.map; m.emissiveIntensity = 0.55;
+        m.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader
+            .replace('#include <map_fragment>', `#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+  float lum = dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
+  diffuseColor.rgb *= vec3( lum * 1.35 );
+#endif`)
+            .replace('#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP
+  vec4 emissiveColor = texture2D( emissiveMap, vEmissiveMapUv );
+  float glowLum = smoothstep( 0.55, 0.85, dot( emissiveColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) );
+  totalEmissiveRadiance *= glowLum;
+#endif`);
+        };
+        m.customProgramCacheKey = () => 'made-mushroom-grey';
+      }
       kit[name] = leafy ? leafLit(m) : m;
     }
   }

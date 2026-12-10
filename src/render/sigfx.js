@@ -1,3 +1,4 @@
+import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 // (1.36) How the signature skills (sim/signature.js) look: what flies (a projectile of kind 'sig', by its `fx`), what
 // each `sig` event draws, and the aim indicator made of parts (ui/aim.js, `sigParts`): lanes with their edges, rings,
 // discs and arrows, so the indicator says what the skill will do and not only how far it reaches.
@@ -505,7 +506,9 @@ export function sigAim(R, a, y = 0.09) {
     const P = V.pool[k];
     let m = P[used[k]];
     if (!m) {
-      m = new THREE.Mesh(G[k](), new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+      // (1.71.5) the new indicator shaders (render/aimfx.js); the arrowhead stays a shape, softened
+      const mat = k === 'band' ? aimBandMat({ arrow: 0 }) : k === 'ring' ? aimCircleMat({ fill: 0, ticks: 0, star: 0, line: 0.035 }) : k === 'disc' ? aimCircleMat({ fill: 0.12, ticks: 0, star: 0 }) : new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+      m = new THREE.Mesh(G[k](), mat);
       m.renderOrder = 3;
       V.group.add(m);
       P.push(m);
@@ -517,8 +520,13 @@ export function sigAim(R, a, y = 0.09) {
   const pulse = 0.88 + 0.12 * Math.sin(R.time * 7);
   for (const p of a.parts || []) {
     const m = take(p.k);
-    m.material.color.setHex(p.c ?? 0x8fd8ff);
-    m.material.opacity = (p.o ?? 0.5) * (p.k === 'disc' || (p.k === 'band' && (p.w || 1) > 0.3) ? pulse : 1);
+    const own = p.c == null || p.c === 0x8fd8ff ? null : p.c, op = Math.min(1, (p.o ?? 0.5) * 1.6) * (p.k === 'disc' || (p.k === 'band' && (p.w || 1) > 0.3) ? pulse : 1);
+    if (m.material.uniforms) {
+      if (m.userData.c !== own) { m.userData.c = own; aimColour([m.material], false, own); }
+      m.material.uniforms.uOp.value = op; m.material.uniforms.uT.value = R.time;
+      if (p.k === 'band') { m.material.uniforms.uLen.value = Math.max(0.01, p.len); m.material.uniforms.uW.value = Math.max(0.02, p.w || 1); }
+      else m.material.uniforms.uR.value = Math.max(0.05, p.r);
+    } else { m.material.color.setHex(own ?? 0xfff2cc); m.material.opacity = op; }
     m.position.set(p.x, y + (p.k === 'band' && (p.w || 1) <= 0.3 ? 0.006 : p.k === 'ring' || p.k === 'arrow' ? 0.008 : 0), p.z);
     m.rotation.set(0, -(p.dir || 0), 0);
     if (p.k === 'band') m.scale.set(Math.max(0.01, p.len), 1, Math.max(0.02, p.w || 1));

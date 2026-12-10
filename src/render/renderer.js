@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
 import { loadKit } from './naturekit.js'; // (1.64)
 import { WYRM_BY_ID, WYRM } from '../sim/wyrms.js'; // (1.61)
+import { aimCircleMat, aimBandMat, aimSectorMat, aimColour } from './aimfx.js'; // (1.71.5) the skill indicators
 import { poolsOf, pullPos, FISHES } from '../sim/fishing.js'; // (1.69) fishing pools are the land's own water; (1.71.4) and the fish in them
 import { fishSvg } from '../ui/fishart.js'; // (1.71.4) a fish's outline for its shadow
 // (1.70) a lake's colour in a land with no water of its own (the Wishkeep's came out black): by the water it holds
@@ -752,7 +753,17 @@ export class Renderer {
     // targets, a weapon rack, barrels and crates, a banner; its three dummies are the game's own (enemies)
     if (map.id === 'wishkeep') {
       const yard = new THREE.Group(); yard.position.set(TRAINING.x, 0, TRAINING.z); g.add(yard);
-      const earth = new THREE.Mesh(new THREE.CircleGeometry(6.6, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 1, transparent: true, opacity: 0.85, depthWrite: false }));
+      // (1.71.5) Ko Ko: "the training ground in wishkeep still has that poor flooring". Its floor is hand-painted packed earth
+      // (Cethiel's Tileable Dirt Textures, CC0: ASSETS.md), tiled with its own relief, fading into the grass at its edge
+      const earthMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, depthWrite: false });
+      const fade = document.createElement('canvas'); fade.width = fade.height = 128;
+      { const fg = fade.getContext('2d'), gr = fg.createRadialGradient(64, 64, 40, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(0.75, '#fff'); gr.addColorStop(1, '#000'); fg.fillStyle = gr; fg.fillRect(0, 0, 128, 128); }
+      earthMat.alphaMap = new THREE.CanvasTexture(fade);
+      const TL = new THREE.TextureLoader();
+      TL.load('art/yard_dirt.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4.4, 4.4); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; earthMat.map = t; earthMat.needsUpdate = true; }, undefined, () => {});
+      TL.load('art/yard_dirt_n.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4.4, 4.4); earthMat.normalMap = t; earthMat.normalScale = new THREE.Vector2(0.9, 0.9); earthMat.needsUpdate = true; }, undefined, () => {});
+      const earthGeo = new THREE.CircleGeometry(7.2, 48).rotateX(-Math.PI / 2);
+      const earth = new THREE.Mesh(earthGeo, earthMat);
       earth.position.y = 0.04; earth.receiveShadow = true; earth.renderOrder = 1; yard.add(earth);
       for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; const toPlaza = Math.atan2(-TRAINING.z, -TRAINING.x), off = Math.atan2(Math.sin(a - toPlaza), Math.cos(a - toPlaza)); if (Math.abs(off) < 0.6) continue; /* the way in, open */ this.placeProp('lantern', yard, { x: Math.cos(a) * 6.4, z: Math.sin(a) * 6.4, h: 2.2, glow: 0.45, glowColor: 0xffb060 }); }
       this.placeProp('banner', yard, { x: -1.2, z: -4.6, h: 3.6, tint: 0xc8463a, tintBy: 0.7 });
@@ -6298,29 +6309,45 @@ export class Renderer {
       group.add(range, fill, edge, band, sideL, sideR, tip, cone, wall, lock);
       this.scene.add(group);
       this.skView = { group, range, fill, edge, band, sideL, sideR, tip, cone, wall, lock, mats: [range, fill, edge, band, sideL, sideR, tip, cone, wall, lock].map((m) => m.material), free: null };
+      // (1.71.5) Ko Ko: "All the skill indicators look to basic please fix all" ... "make it like league (Do not copy
+      // exactly)": the reach, the circle where it lands, the line and the cone are drawn by shaders of our own
+      // (render/aimfx.js): a crisp ivory edge with a glow inside, a fill that grows toward the far end, a fine second line
+      // and diamond notches, a star at a circle's heart, an arrowhead where a shot ends. The old flat pieces stay hidden.
+      const disc = this.discGeo();
+      range.geometry = disc; range.material = aimCircleMat({ fill: 0.012, ticks: 0, star: 0, line: 0.04, glow: 0.22 });
+      fill.material = aimCircleMat({ fill: 0.1, ticks: 1, star: 1 });
+      band.material = aimBandMat({ arrow: 1 });
+      tip.geometry = disc; tip.material = aimCircleMat({ fill: 0.12, ticks: 0, star: 1 });
+      cone.material = aimSectorMat();
+      lock.geometry = disc; lock.material = aimCircleMat({ fill: 0.05, ticks: 0, star: 0, line: 0.05 });
+      edge.visible = sideL.visible = sideR.visible = false;
+      this.skView.aimMats = [range.material, fill.material, band.material, tip.material, cone.material, lock.material];
+      this.skView.mats = [edge.material, sideL.material, sideR.material, wall.material];
     }
     const v = this.skView, y = this.shoulder && this.shoulder.k > 0.5 ? 0.2 : 0.09;
     v.group.visible = true;
     if (v.free !== !!a.free) {
       v.free = !!a.free;
-      for (const m of v.mats) m.color.setHex(a.free ? 0xffd27a : 0x8fd8ff);
+      for (const m of v.mats) m.color.setHex(a.free ? 0xffd27a : 0x9fd8ff);
+      aimColour(v.aimMats, !!a.free);
     }
-    const pulse = 0.85 + 0.15 * Math.sin(this.time * 7);
-    v.fill.material.opacity = 0.16 * pulse;
+    const pulse = 0.9 + 0.1 * Math.sin(this.time * 5);
+    for (const m of v.aimMats) { m.uniforms.uT.value = this.time; m.uniforms.uOp.value = pulse; }
     // the reach, round the hero
     v.range.visible = a.range > 0 && a.shape !== 'self' && a.shape !== 'line' && a.shape !== 'cone';
     if (v.range.visible) {
       v.range.position.set(a.hx, y, a.hz);
       v.range.scale.setScalar(a.range);
+      v.range.material.uniforms.uR.value = a.range;
     }
     const circ = a.shape === 'circle' || a.shape === 'target' || a.shape === 'self' || a.shape === 'swap'; // (1.4.1) the swap: a ring on the afterimage
-    v.fill.visible = v.edge.visible = circ;
+    v.fill.visible = circ; v.edge.visible = false;
     if (circ) {
       const r = a.shape === 'target' ? 0.9 : Math.max(0.6, a.radius);
-      v.fill.position.set(a.tx, y, a.tz);
-      v.edge.position.set(a.tx, y + 0.005, a.tz);
+      v.fill.position.set(a.tx, y + 0.005, a.tz);
       v.fill.scale.setScalar(r);
-      v.edge.scale.setScalar(r);
+      v.fill.material.uniforms.uR.value = r;
+      v.fill.material.uniforms.uTicks.value = a.shape === 'target' ? 0 : 1;
     }
     const over = !!(this.shoulder && this.shoulder.k > 0.5);
     v.wall.visible = circ && over && a.shape !== 'target';
@@ -6333,8 +6360,9 @@ export class Renderer {
     if (a.lock) {
       v.lock.position.set(a.lock.x, y + 0.01, a.lock.z);
       v.lock.scale.setScalar(a.lock.r * (0.9 + 0.12 * Math.sin(this.time * 9)));
+      v.lock.material.uniforms.uR.value = v.lock.scale.x;
     }
-    v.band.visible = v.sideL.visible = v.sideR.visible = lined;
+    v.band.visible = lined; v.sideL.visible = v.sideR.visible = false;
     v.tip.visible = a.shape === 'path';
     if (lined) {
       const len = Math.max(0.5, a.len || a.range), w = Math.max(0.6, a.width || 1.2);
@@ -6342,6 +6370,8 @@ export class Renderer {
       v.band.position.set(a.hx, y, a.hz);
       v.band.rotation.y = -a.dir;
       v.band.scale.set(len, 1, w);
+      v.band.material.uniforms.uLen.value = len; v.band.material.uniforms.uW.value = w;
+      v.band.material.uniforms.uArrow.value = a.shape === 'path' ? 0 : 1; // (a dash ends in the circle where you land)
       for (const [m, k] of [[v.sideL, 1], [v.sideR, -1]]) {
         m.position.set(a.hx + nx * (w / 2) * k, y + 0.004, a.hz + nz * (w / 2) * k);
         m.rotation.y = -a.dir;
@@ -6349,7 +6379,8 @@ export class Renderer {
       }
       if (v.tip.visible) {
         v.tip.position.set(a.hx + c * len, y + 0.005, a.hz + sn * len);
-        v.tip.scale.setScalar(0.7);
+        v.tip.scale.setScalar(0.9);
+        v.tip.material.uniforms.uR.value = 0.9;
       }
     }
     // (1.16.13) shown on its own all the while (Dawnbreaker's sweet spot as the Aegis): no blue cone, only a soft gold
@@ -6367,6 +6398,7 @@ export class Renderer {
       v.cone.position.set(a.hx, y, a.hz);
       v.cone.rotation.y = -a.dir;
       v.cone.scale.setScalar(Math.max(0.5, a.len || a.range));
+      v.cone.material.uniforms.uR.value = v.cone.scale.x; v.cone.material.uniforms.uHalf.value = a.angle / 2;
     }
     // (1.16.2) the sweet spot: the outer part of the swing in gold (Dawnbreaker)
     if (!v.sweet) {

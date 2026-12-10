@@ -3029,6 +3029,15 @@ export class World {
   /** (1.27.1) A cast, and then the Echo Ring's skill augments if it went off (its cooldown started). */
   castAbility(slot, x, z) {
     const p = this.player;
+    // (1.71.5) Ko Ko: "The laymage should have a way to disable her ley circle for QoL (with it up she can't use her dash skill
+    // to move around maps)". While her circle stands and Ley Circle is still coming back, its key puts the circle away (Ley
+    // Step blinks where she aims again). Off cooldown, the key draws a new one, as before.
+    if (this.kit[slot] && this.kit[slot].type === 'leycircle' && p.ley && p.ley.t > 0 && p.cd[slot] > 0 && !p.dead) {
+      const L = p.ley;
+      p.ley = null;
+      this.emit('leyOff', { x: L.x, z: L.z, r: L.r, pid: this.cur ? this.cur.pid : 0 });
+      return;
+    }
     if (this.castBegin(slot, x, z)) return; // (1.70) it has a cast time: it goes off when that is done (castTick)
     const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
     const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;

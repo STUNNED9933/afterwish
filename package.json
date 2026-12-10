@@ -1,11 +1,11 @@
 {
   "name": "afterwish",
-  "version": "1.71.4",
+  "version": "1.71.5",
   "description": "Afterwish: a 3D browser action RPG with parry combat, ten maps to level 100, a tragic story, and co-op by room code.",
   "scripts": {
     "build": "node scripts/sim-version.mjs && node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node test/sim.test.mjs && node test/save.test.mjs && node --no-warnings test/server.test.mjs && node test/shards.test.mjs && node test/casebook.test.mjs && node test/accounts.test.mjs && node test/items-ui.test.mjs && node test/lacuna.test.mjs && node test/skillkeys.test.mjs && node test/mastery.test.mjs && node test/book.test.mjs && node test/signature.test.mjs && node test/kitbind.test.mjs && node test/signature2.test.mjs && node test/flow.test.mjs && node test/gates.test.mjs && node test/shop.test.mjs && node test/chains.test.mjs && node test/wyrms.test.mjs && node test/collection.test.mjs && node test/fishing.test.mjs && node test/reworks.test.mjs && node test/casttime.test.mjs && node test/passives.test.mjs && node test/nav.test.mjs && node test/guide.test.mjs && node test/weapons.test.mjs && npm run check",
+    "test": "node test/sim.test.mjs && node test/save.test.mjs && node --no-warnings test/server.test.mjs && node test/shards.test.mjs && node test/casebook.test.mjs && node test/accounts.test.mjs && node test/items-ui.test.mjs && node test/lacuna.test.mjs && node test/skillkeys.test.mjs && node test/mastery.test.mjs && node test/book.test.mjs && node test/signature.test.mjs && node test/kitbind.test.mjs && node test/signature2.test.mjs && node test/flow.test.mjs && node test/gates.test.mjs && node test/shop.test.mjs && node test/chains.test.mjs && node test/wyrms.test.mjs && node test/collection.test.mjs && node test/fishing.test.mjs && node test/reworks.test.mjs && node test/leyoff.test.mjs && node test/casttime.test.mjs && node test/passives.test.mjs && node test/nav.test.mjs && node test/guide.test.mjs && node test/weapons.test.mjs && npm run check",
     "check": "node test/contract/kits.test.mjs && node test/contract/soak.test.mjs && node test/contract/presentation.test.mjs && node test/contract/journey.test.mjs"
   },
   "devDependencies": {

@@ -192,7 +192,7 @@ export function kitSpecies(name, o = {}) {
     case 'ruinWall': return madeOne('ruinwall', 2.6, o.stone ?? '#5a5a66', 0.3);
     case 'stump': return madeOne('stump', 1.0, o.bark ?? '#4a3626', 0.25);
     case 'log': return madeOne('log', 0.62, o.bark ?? '#4a3424', 0.25);
-    case 'mushroom': { const M = KIT.models.get('Made_mushroom'); if (!M) return null; const cap = C(o.cap ?? '#4a2456').lerp(C('#ffffff'), 0.25).multiplyScalar(1.5), stem = C('#ffffff'); return { layers: M.parts.map((p) => painted(p, (c, x, y) => c.copy(stem).lerp(cap, sm(0.5, 0.68, y)))), fit: o.h ?? 3.2 }; }
+    case 'mushroom': { const M = KIT.models.get('Made_mushroom'); if (!M) return null; const cap = C(o.cap ?? '#4a2456').lerp(C('#ffffff'), 0.06).multiplyScalar(1.9), stem = C('#ffffff'); return { layers: M.parts.map((p) => painted(p, (c, x, y) => c.copy(stem).lerp(cap, sm(0.5, 0.68, y)))), fit: o.h ?? 3.2 }; }
     // (1.68) more of the drawn shapes given to the pack: reeds are its tall grass, lily pads its clover laid on the
     // water, the wind-worn and ice-crusted rocks its boulders in their own colours. (Tried and left drawn: the Hollow's great
     // mushrooms. The pack's mushroom grown to a tree's size came out pale and lost the glowing gills.)

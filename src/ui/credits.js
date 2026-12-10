@@ -45,6 +45,9 @@ export const CREDITS = [
     { name: 'Rabbit', by: 'Snabisch', what: 'The Wishkin\'s bunny shape', licence: 'CC0', link: 'https://opengameart.org/content/rabbit-0' },
     { name: 'Kitsune Fox', by: 'Grab3D', what: 'The Wishkin\'s spirit-fox shape', licence: 'CC0', link: 'https://grab3d.com/models/creatures/kitsune-fox' },
   ] },
+  { title: 'Textures', items: [
+    { name: 'Tileable Dirt Textures', by: 'Cethiel', what: 'The training yard\'s floor in the Wishkeep', licence: 'CC0', link: 'https://opengameart.org/content/tileable-dirt-textures' },
+  ] },
   { title: 'Made with', items: [
     { name: 'three.js', what: 'The 3D engine', licence: 'MIT', link: 'https://threejs.org' },
     { name: 'meshoptimizer', by: 'Arseny Kapoulkine', what: 'Model compression', licence: 'MIT', link: 'https://github.com/zeux/meshoptimizer' },

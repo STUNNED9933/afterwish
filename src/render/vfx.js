@@ -838,6 +838,35 @@ export class Vfx {
     return it;
   }
 
+  /**
+   * (1.74.5) A model pushed up out of the ground, held, and drawn back down: Field of Blades' swords, the Grovekeeper's
+   * roots. parts: [{ geo, mat }] (one model's meshes), or name: a prop (props.js). h: its height in metres; sink: how
+   * much of it stays under the ground; tilt: its lean (radians) toward dir; flip: upside down.
+   */
+  riseFrom({ parts = null, name = null, x, z, h = 2, sink = 0, dir = 0, tilt = 0, dur = 0.7, up = 0.12, flip = false }) {
+    if (!parts && name) { loadProp(name).then((P) => { if (P) this.riseFrom({ parts: [{ geo: P.geometry, mat: P.material }], x, z, h, sink, dir, tilt, dur, up, flip }); }); return; }
+    if (!parts || !parts.length) return;
+    let lo = Infinity, hi = -Infinity;
+    for (const p of parts) { if (!p.geo.boundingBox) p.geo.computeBoundingBox(); lo = Math.min(lo, p.geo.boundingBox.min.y); hi = Math.max(hi, p.geo.boundingBox.max.y); }
+    const k = h / Math.max(0.01, hi - lo), outer = new THREE.Group(), inner = new THREE.Group();
+    for (const p of parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; inner.add(m); }
+    inner.scale.setScalar(k);
+    if (flip) { inner.rotation.x = Math.PI; inner.position.y = hi * k; } else inner.position.y = -lo * k;
+    outer.add(inner);
+    outer.rotation.order = 'YXZ'; outer.rotation.set(tilt, Math.PI / 2 - dir, 0); // leans toward (cos dir, sin dir)
+    const y0 = this.h(x, z);
+    outer.position.set(x, y0 - sink - h, z);
+    this.scene.add(outer);
+    let t = 0;
+    this.items.push({ update: (dt) => {
+      t += dt;
+      const a = Math.min(1, t / up), b = Math.max(0, (t - dur + 0.25) / 0.25);
+      outer.position.y = y0 - sink - h * (1 - easeOut(a) * (1 - b * b));
+      if (t < dur) return true;
+      this.scene.remove(outer); // (the meshes share their model's geometry and material: nothing to free)
+      return false;
+    } });
+  }
   later(t, fn) {
     let w = 0;
     this.items.push({ update: (dt) => { w += dt; if (w < t) return true; fn(); return false; } });

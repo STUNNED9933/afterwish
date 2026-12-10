@@ -160,6 +160,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Swords and roots out of the ground (1.74.6)
+
+Two more of the skills' drawn shapes, the same request as 1.74.5:
+
+- **Field of Blades** raised boxes of light. It raises swords now: the fine sword's own model (`w_sword_fine`, as the
+  heroes carry it), bursting point-first out of the cracked earth with its hilt kept under it, a flash of light and
+  sparks along the blade, each leaning a little its own way.
+- **Strangling Roots** (the Grovekeeper's form) pushed up brown cones. Its roots are the nature kit's bare trees now
+  (Quaternius's CC0 Stylized Nature MegaKit, already in the game), painted dark and sunk so only their clawing tops show,
+  leaning out from where they break the ground; they hold a little longer (1.2 s) so you can see who they caught.
+
+A new effect, `vfx.riseFrom`, lifts any model out of the ground and draws it back down; on the lowest graphics setting
+(no nature kit) the roots stay as they were. Render only.
+
 ### Skills throw real things (1.74.5)
 
 Ko Ko: "many of the subclasses skill still have drawn effects, please upgrade them all to have good effects". 1.74.1

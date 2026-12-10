@@ -3,6 +3,19 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import * as THREE from 'three';
 import { F } from './vfx.js';
+import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
+
+// (1.74.5) A bare tree of the nature kit, painted dark, most of it under the ground: what shows is its crown of
+// clawing branches, which is what roots bursting up look like. Its materials made once (the kit's bark grain).
+const ROOT_MATS = new Map();
+function rootParts(seed) {
+  const sp = kitSpecies('dead', { seed, bark: '#3a2a1c' });
+  if (!sp) return null;
+  return sp.layers.map((L) => {
+    if (!ROOT_MATS.has(L.mat)) ROOT_MATS.set(L.mat, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, map: kitTexture(L.mat) }));
+    return { geo: L.geo, mat: ROOT_MATS.get(L.mat) };
+  });
+}
 
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 
@@ -367,6 +380,8 @@ export function skillFx(r, ev, world, an, fx) {
       V.impact({ x, z, radius: R, color: 0xa8ff88, color2: 0x3a8a2a, kind: 'crack', dust: true });
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2 + Math.random() * 0.5, d = R * (0.25 + Math.random() * 0.65);
+        const parts = rootParts(i % 5);
+        if (parts) { V.later(0.05 + Math.random() * 0.2, () => V.riseFrom({ parts, x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, h: 4.2, sink: 2.0 + Math.random() * 0.6, dir: a, tilt: 0.35, dur: 1.2, up: 0.14 })); continue; }
         V.later(0.05 + Math.random() * 0.2, () => r.flash(r.geo('rootSpike', () => new THREE.ConeGeometry(0.28, 2.2, 5).translate(0, 1.1, 0)), { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, y: 0, dir: a, color: 0x6a4a2a, dur: 0.7, opacity: 0.95, additive: false }));
       }
       V.emit({ x, y: 0.6, z, n: 20, frame: F.STAR, color: 0xc8ffa8, color2: 0x4aa83a, size: 0.4, life: 0.8, speed: 4, up: 5, drag: 2, grav: 4 });
@@ -414,8 +429,11 @@ export function skillFx(r, ev, world, an, fx) {
       V.ring({ x, z, r0: 0.3, r1: 3, color: 0xd8e8ff, dur: 0.35, thick: 0.15 });
       for (const [px, pz, n] of ev.pts || []) {
         for (let k = 0; k < n; k++) V.later((ev.delay || 0.25) + k * 0.14, () => {
-          // a sword out of the ground: a tall thin blade of light, and the earth cracking round it
-          r.flash(r.geo('bladeRise', () => new THREE.BoxGeometry(0.18, 2.6, 0.5).translate(0, 1.3, 0)), { x: px + (k - 1) * 0.35, z: pz, y: 0, dir: k * 0.9, color: 0xeaf2ff, dur: 0.45, opacity: 0.9 });
+          // a sword out of the ground, point first, and the earth cracking round it. (1.74.5) A real sword (the fine
+          // sword's model, its hilt kept under the earth) with light along it, where a box of light stood.
+          V.riseFrom({ name: 'swordrise', x: px + (k - 1) * 0.35, z: pz, h: 2.9, sink: 0.55, flip: true, dir: k * 2.1, tilt: (k - 1) * 0.18, dur: 0.6, up: 0.08 });
+          V.emit({ x: px + (k - 1) * 0.35, y: 1.3, z: pz, n: 1, frame: F.GLOW, color: 0xeaf2ff, size: 2.4, size1: 1.2, life: 0.25, alpha: 0.7 });
+          V.emit({ x: px + (k - 1) * 0.35, y: 1.6, z: pz, n: 6, frame: F.SPARK, color: 0xffffff, color2: 0x9ab8ff, size: 0.25, life: 0.35, speed: 2, up: 5, grav: 8, stretch: 1.4 });
           V.impact({ x: px, z: pz, radius: 1.6, color: 0xeaf2ff, color2: 0x7a9aff, kind: 'crack', dust: true });
         });
       }

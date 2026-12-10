@@ -350,3 +350,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 16:27  **1.74.3**: a title for finishing each collection; the collection row right after the main story in All.
 - 16:31  **1.74.4**: clearer collection pictures (feathers side-on, two scrolls as books); U in Help.
 - 17:25  **1.74.5**: what signature skills throw or raise is the game's own models (Shield Toss's shield, Hanging Blades' kunai, Hush's knife, Glacier's ice spires, Heartwood's tree, the Flame Fan's frost and arcane crystals); the frost kit's ice spikes are ice spires; the Sun Wheel is a wheel of fire; wind, cinders and moonlight shed as they go.
+- 17:35  **1.74.6**: Field of Blades raises real swords point-first; Strangling Roots are bare trees clawing out of the ground.

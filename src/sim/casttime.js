@@ -19,7 +19,7 @@
 // (1.74.17) Ko Ko, 11 December 2026: "The bulwark attacks can be slower (more channel time) but do more damage." A heavy
 // kit: every attack she casts (not a move, a toggle or her Brace) takes `slow` times as long, her quick ones included,
 // never under `floor` nor over `max` seconds; and each second of it pays `pay` (the others are paid CAST.pay).
-export const HEAVY = { bulwark: { slow: 1.7, floor: 0.3, max: 1.0, pay: 1.6 } };
+export const HEAVY = { bulwark: { slow: 1.0, floor: 0.12, max: 0.5, pay: 2.2 } }; // (1.74.21) Ko Ko: "the channel time feels a little bad": a short wind-up on every blade (was slow 1.7, floor 0.3, max 1.0, pay 1.6), each still paid back more than any other kit's
 /** What each second of casting pays this subclass (CAST.pay, or its heavy kit's). */
 export const castPay = (spec) => (HEAVY[spec] ? HEAVY[spec].pay : CAST.pay);
 export const CAST = { root: 0.13, perCd: 0.012, cdCap: 25, max: 0.6, min: 0.2, pay: 1.1, quick: 3.5, often: 1.5 };

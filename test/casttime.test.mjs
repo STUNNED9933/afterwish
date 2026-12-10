@@ -71,10 +71,10 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
 }
 { // (1.74.17) the Bulwark is heavy: every blade skill takes a moment, and pays back more for it
   const w = make('warrior', 'bulwark', true, 80);
-  for (const k of ['q', 'z', 'x', 'w']) ok(w.castTimeOf(k) >= 0.3, `bulwark ${w.kit[k].name}: cast slower (${w.castTimeOf(k)} s)`);
+  for (const k of ['q', 'z', 'x', 'w']) ok(w.castTimeOf(k) >= 0.1 && w.castTimeOf(k) <= 0.5, `bulwark ${w.kit[k].name}: a short wind-up, never a long one (${w.castTimeOf(k)} s)`);
   ok(w.castTimeOf('e') === 0 && w.castTimeOf('b3') === 0, 'her dash and Brace are still at once');
   const off = make('warrior', 'bulwark', false, 80), t = w.castTimeOf('q');
-  ok(w.abilityDamage('q') / off.abilityDamage('q') > 1 + 1.5 * t, 'and Cleave hits harder for the time it takes', (w.abilityDamage('q') / off.abilityDamage('q')).toFixed(3));
+  ok(w.abilityDamage('q') / off.abilityDamage('q') > 1 + 2 * t, 'and Cleave hits harder for the time it takes', (w.abilityDamage('q') / off.abilityDamage('q')).toFixed(3));
 }
 { // (1.74.17) hit correction: whoever stood in a cast-time skill's area while it was cast is hit when it lands, even
   // after dashing out of it (Ko Ko: "like the sharpshooter ultimate where it still hits the enemy even if they dash away")

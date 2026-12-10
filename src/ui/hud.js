@@ -1774,7 +1774,17 @@ export class Hud {
     }
     if (!show) { if (el && this.castOn) { el.classList.remove('on'); this.castOn = false; } return; }
     if (!el) { el = this.castEl = document.createElement('div'); el.id = 'cast-bar'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span></span><i><u></u></i><small></small>'; document.body.appendChild(el); }
-    if (!this.castOn) { el.classList.add('on'); this.castOn = true; }
+    if (!this.castOn) {
+      el.classList.add('on'); this.castOn = true;
+      // (1.74.21) Ko Ko: "the channeling tip overlaps the dimension step resource bar (harms visibility)". It sits
+      // clear above the Dimension Step line and its number, wherever the skill bar has put them.
+      const lb = document.getElementById('limit-bar'), r = lb && lb.offsetParent ? lb.getBoundingClientRect() : null;
+      let top = r && r.height ? r.top - 24 : null;
+      // and above a tip, when one is showing (as Tempo lifts above it), so neither covers the other
+      const hn = document.getElementById('hint'), hr = hn && !hn.classList.contains('hidden') && hn.textContent.trim() ? hn.getBoundingClientRect() : null; // (the way Tempo asks: #hint is fixed, so it has no offsetParent)
+      if (hr && hr.height && hr.bottom > (top ?? window.innerHeight - 196) - 50) top = Math.min(top ?? Infinity, hr.top - 8);
+      el.style.bottom = top != null ? `${Math.max(196, Math.round(window.innerHeight - top))}px` : '';
+    }
     if (this.castName !== show.name) { this.castName = show.name; el.firstChild.textContent = show.name; }
     el.classList.toggle('drain', !!show.drain);
     el.querySelector('u').style.transform = `scaleX(${Math.max(0, Math.min(1, show.k)).toFixed(3)})`;

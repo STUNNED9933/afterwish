@@ -40,51 +40,80 @@ const hueOf = (r, ev) => {
  * it passes, a soft glow, painted sparks thrown along the swing (stretched into streaks), and a few torn off outward;
  * at the end, a flare. Held at blade height, so it reads as a swing in the air, not a mark on the floor.
  */
-function sweepFx(r, V, { x, z, dir, range, angle, c1, c2, n = 16, dur = 0.22, flip = null, y = 1.05, heavy = 1 }) {
-  const fl = flip == null ? ((r.swingFlip = !r.swingFlip) ? 1 : -1) : flip ? 1 : -1;
-  for (let i = 0; i < n; i++) {
-    const k = i / (n - 1), a = dir + fl * (k - 0.5) * angle, rr = range * (0.62 + 0.3 * Math.sin(k * Math.PI)), tan = a + fl * Math.PI / 2;
-    const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr;
-    V.later(dur * k, () => {
-      V.emit({ x: px, y, z: pz, n: 1, frame: F.GLOW, color: c1, color2: c2, size: 1.1 * heavy + 0.5, size1: 0.15, life: 0.22, always: true });
-      V.emit({ x: px, y, z: pz, n: 3, frame: F.SPARK, color: c1, color2: c2, size: 0.28 * heavy, life: 0.3, speed: 9 * heavy, dir: tan, cone: 0.25, up: 0.6, drag: 5, stretch: 2.6 });
-      if (i % 3 === 0) V.emit({ x: px, y, z: pz, n: 2, frame: F.SPARK, color: c1, color2: c2, size: 0.2, life: 0.4, speed: 6, dir: a, cone: 0.5, up: 2, grav: 8, drag: 2, stretch: 1.6 });
+/**
+ * (1.74.21) A blade trail made of light, not drawn (Ko Ko: "please make sure nothing is drawn, with proper effects";
+ * before that, of the glowing dots: "the ball trail rather than a slashing trail"). Along the edge of the swing, in the
+ * order the blade crosses it (in `sweep` seconds, fast whatever the wind-up), streaks of light are laid down so close
+ * together that they run into one stroke: a white blade-shaped core, a wider coloured glow round it, both stretched
+ * along the way the blade moves; fainter glow further in, where the flat of the blade passed; sparks thrown off the edge.
+ * `turn`: +1 if the swing turns with the angle, -1 against it. `vertical`: the swing stands on its edge (a rising cut):
+ * the same, in the upright plane through `dir`, rising from below the ground to over the head.
+ */
+function bladeTrail(V, { x, z, y = 1.05, dir, range, angle, turn = 1, sweep = 0.08, c1 = 0xffd98a, c2 = 0xffa82a, heavy = 1, life = 0.26, vertical = false, inner = 0.55 }) {
+  const arcLen = range * angle, N = Math.max(10, Math.min(72, Math.round(arcLen * 3.2))), base = V.h(x, z); // (emit takes heights above sea level)
+  const at = (k, rr) => {
+    const t = (k - 0.5) * angle;
+    if (!vertical) { const a = dir + turn * t; return { px: x + Math.cos(a) * rr, py: base + y, pz: z + Math.sin(a) * rr, a, tan: a + turn * Math.PI / 2 }; }
+    const fwd = Math.cos(t) * rr, up = Math.sin(t) * rr; // rising: from low in front to high in front
+    return { px: x + Math.cos(dir) * fwd, py: base + y + up, pz: z + Math.sin(dir) * fwd, a: dir, tan: dir, vy: Math.cos(t) };
+  };
+  // (laid as soft glows packed close enough to run together into one stroke; streaks stretched along their motion
+  // vanished in the test renderer, so the stroke does not depend on them: only the thrown sparks are stretched)
+  for (let i = 0; i < N; i++) {
+    const k = (i + 0.5) / N;
+    V.later(sweep * k, () => {
+      const E = at(k, range * 0.97), B = at(k, range * 0.9);
+      V.emit({ x: E.px, y: E.py, z: E.pz, n: 1, frame: F.GLOW, color: 0xffffff, color2: c1, size: 0.75 * heavy, size1: 0.3 * heavy, life: life * 1.1, fadePow: 2.5, always: true });
+      V.emit({ x: B.px, y: B.py, z: B.pz, n: 1, frame: F.GLOW, color: c1, color2: c2, size: (vertical ? 1.0 : 1.7) * heavy, size1: 0.8 * heavy, alpha: 0.55, life: life * 1.4, fadePow: 2, always: true });
+      if (i % 4 === 0) V.emit({ x: E.px, y: E.py, z: E.pz, n: 2, frame: F.SPARK, color: 0xfff6dc, color2: c2, size: 0.18 * heavy, life: 0.3, speed: 11 * heavy, ...(vertical ? { up: 6 } : { dir: E.tan, cone: 0.3, up: 0.6 }), drag: 5, stretch: 3 });
     });
   }
-  V.later(dur, () => V.emit({ x: x + Math.cos(dir + fl * angle * 0.5) * range * 0.62, y, z: z + Math.sin(dir + fl * angle * 0.5) * range * 0.62, n: 1, frame: F.GLOW, color: 0xffffff, color2: c1, size: 1.6 * heavy, size1: 0.2, life: 0.2, always: true }));
 }
 
-/** (1.74.17) The Bulwark's Cleave: a crescent of gold light at blade height, a fainter, wider one under it for weight,
- *  sparks thrown off its edge as it sweeps, and dust kicked up where it passes. */
-function heavySweepFx(r, V, ev, x, z) {
-  const flip = (r.swingFlip = !r.swingFlip), fl = flip ? -1 : 1, dir = ev.dir, range = ev.range, angle = ev.angle, dur = 0.26;
-  // (hold: the whole crescent stays drawn as it fades; without it the head runs off the end and the stroke is gone in a
-  // fifth of a second, too quick to read as a heavy blow)
-  V.arc({ x, z, y: 1.05, dir, range: range * 0.95, angle, color: 0xfff6dc, color2: 0xffa82a, dur: 0.46, width: 0.3, tail: 0.7, tilt: 0.08, flip, hold: true });
-  V.arc({ x, z, y: 0.8, dir, range: range * 0.72, angle: angle * 1.05, color: 0xffc85a, color2: 0x5a3408, dur: 0.5, width: 0.55, tail: 0.6, tilt: 0.04, flip, hold: true, glowParts: false });
-  for (let i = 0; i < 9; i++) {
-    const k = i / 8, a = dir - fl * (k - 0.5) * angle, rr = range * (0.7 + 0.22 * Math.sin(k * Math.PI));
-    const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, tan = a - fl * Math.PI / 2;
-    V.later(dur * k, () => {
-      V.emit({ x: px, y: 1.05, z: pz, n: 4, frame: F.SPARK, color: 0xfff6dc, color2: 0xffa82a, size: 0.3, life: 0.35, speed: 11, dir: tan, cone: 0.3, up: 1, drag: 4, stretch: 3 });
-      if (i % 2 === 0) V.emit({ x: px, y: 0.25, z: pz, n: 2, frame: F.SMOKE, smoke: true, color: 0x9a8a72, alpha: 0.32, size: 0.9, size1: 2, life: 0.7, speed: 1.6, dir: a, drag: 2 });
+/** (1.71.3) a swing of light; (1.74.21) a blade trail (bladeTrail) wherever this was used (the Bulwark's bash, ...). */
+function sweepFx(r, V, { x, z, dir, range, angle, c1, c2, n = 16, dur = 0.22, flip = null, y = 1.05, heavy = 1 }) {
+  const turn = flip == null ? ((r.swingFlip = !r.swingFlip) ? 1 : -1) : flip ? 1 : -1;
+  bladeTrail(V, { x, z, y, dir, range, angle, turn, c1, c2, heavy, sweep: 0.08 });
+}
+
+/**
+ * (1.74.21) The Aegis's Dawnbreaker, three blows, each heavier. Ko Ko: "her q still has the ball trail rather than a
+ * slashing trail (bossing form q)", "make the bulwark bossing form leave a trail on the sweet spots", and "leave a
+ * ground slashing trail at the sweet spot (fades quickly after a while)". The blade trail; then, through the middle of
+ * the sweet spot (the outer band, where it hits hardest and stuns), a gash of light laid along the ground as the blade
+ * crosses it, whole for most of a second and then gone quickly (fadePow), with embers lifting off it.
+ */
+function aegisBladeFx(r, V, ev, x, z, heavy, c1, c2) {
+  const turn = (r.swingFlip = !r.swingFlip) ? -1 : 1, dir = ev.dir, range = ev.range, angle = ev.angle, sweep = 0.07 + 0.01 * heavy;
+  bladeTrail(V, { x, z, dir, range, angle, turn, sweep, c1, c2, heavy: 0.9 + 0.25 * heavy });
+  if (!(ev.sweet > 0)) return;
+  const mid = range * (1 + ev.sweet) / 2, N = Math.max(12, Math.min(90, Math.round(mid * angle * 4.5)));
+  for (let i = 0; i < N; i++) {
+    const k = (i + 0.5) / N, a = dir + turn * (k - 0.5) * angle, px = x + Math.cos(a) * mid, pz = z + Math.sin(a) * mid, tan = a + turn * Math.PI / 2;
+    V.later(sweep * k, () => {
+      const gy = V.h(px, pz) + 0.08;
+      V.emit({ x: px, y: gy, z: pz, n: 1, frame: F.GLOW, color: 0xffffff, color2: 0xffb030, size: 0.6, size1: 0.45, life: 0.95, fadePow: 6, always: true });
+      V.emit({ x: px, y: gy, z: pz, n: 1, frame: F.GLOW, color: 0xffc04a, color2: 0xff6a10, size: 1.5, size1: 1.2, alpha: 0.45, life: 0.95, fadePow: 6, always: true });
+      if (i % 3 === 0) V.emit({ x: px, y: gy + 0.1, z: pz, n: 1, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.12, life: 0.9, up: 1.4, speed: 0.3, drag: 0.5 });
     });
   }
-  V.later(dur, () => V.emit({ x: x + Math.cos(dir) * range * 0.6, y: 1, z: z + Math.sin(dir) * range * 0.6, n: 10, frame: F.SPARK, color: 0xffffff, color2: 0xffc24a, size: 0.26, life: 0.45, speed: 8, dir, cone: 0.9, up: 3, grav: 9, drag: 2, stretch: 1.8 }));
 }
-/** (1.74.17) The Bulwark's Rising Cut: a steep crescent torn upward in front of her, the ground cracking under it, and
- *  stones and sparks thrown up and falling back. */
+/** (1.74.17) The Bulwark's Cleave; (1.74.21) a blade trail of light that crosses in 0.08 s (Ko Ko: "the slashing is
+ *  super slow now which feels weak ... the slashing speed has to remain fast"), whatever the wind-up before it. */
+function heavySweepFx(r, V, ev, x, z) {
+  bladeTrail(V, { x, z, dir: ev.dir, range: ev.range, angle: ev.angle, turn: (r.swingFlip = !r.swingFlip) ? -1 : 1, c1: 0xffd98a, c2: 0xffa82a, heavy: 1.15, sweep: 0.08 });
+}
+/** (1.74.17) The Bulwark's Rising Cut: a cut that rises out of the ground in front of her; (1.74.21) of light, not drawn
+ *  (no crescent, no crack painted on the floor): the blade trail stood on its edge, stones and dust thrown up where it
+ *  leaves the ground, sparks raining back. */
 function risingCutFx(r, V, ev, x, z) {
-  const dir = ev.dir, range = ev.range, fx = x + Math.cos(dir) * range * 0.55, fz = z + Math.sin(dir) * range * 0.55;
-  // stood on its edge (tilt): a crescent from the ground up past her head, low end first
-  // it rises out of the crack: the crescent's middle stands over it
-  const R = Math.min(4.5, range * 0.55), back = Math.max(0, range * 0.55 - R * 0.8), ax = x + Math.cos(dir) * back, az = z + Math.sin(dir) * back;
-  V.arc({ x: ax, z: az, y: 1.6, dir, range: R, angle: 2.2, color: 0xfff6dc, color2: 0xffa82a, dur: 0.46, width: 0.5, tail: 0.7, tilt: 1.45, flip: false, hold: true });
-  V.arc({ x: ax, z: az, y: 1.4, dir, range: R * 1.2, angle: 2.0, color: 0xffc85a, color2: 0x5a3408, dur: 0.52, width: 0.35, tail: 0.6, tilt: 1.45, flip: false, hold: true, glowParts: false });
-  V.decal({ x: fx, z: fz, kind: 'crack', size: range * 0.9, color: 0x2a2014, dur: 2.5, alpha: 0.75, rot: -dir, additive: false });
-  V.emit({ x: fx, y: 0.3, z: fz, n: 14, frame: F.SPARK, color: 0xfff2c8, color2: 0xff9a2a, size: 0.3, life: 0.6, speed: 6, dir, cone: 1.2, up: 9, grav: 16, drag: 1, stretch: 2 });
-  V.emit({ x: fx, y: 0.3, z: fz, n: 8, frame: F.SMOKE, smoke: true, color: 0x8a7a62, alpha: 0.4, size: 1.1, size1: 2.6, life: 0.9, speed: 2.2, up: 1.2, drag: 2 });
-  V.later(0.12, () => V.emit({ x: fx, y: 1.6, z: fz, n: 1, frame: F.GLOW, color: 0xffe6a8, color2: 0xffa82a, size: 3.2, size1: 0.6, life: 0.25, alpha: 0.7 }));
+  const dir = ev.dir, range = ev.range, R = Math.min(4.5, range * 0.55), back = Math.max(0, range * 0.55 - R * 0.8), ax = x + Math.cos(dir) * back, az = z + Math.sin(dir) * back;
+  bladeTrail(V, { x: ax, z: az, y: 1.6, dir, range: R, angle: 2.2, vertical: true, c1: 0xfff2c8, c2: 0xffa82a, heavy: 1.2, sweep: 0.08 });
+  const fx = ax + Math.cos(dir) * R * 0.75, fz = az + Math.sin(dir) * R * 0.75;
+  const gy = V.h(fx, fz);
+  V.emit({ x: fx, y: gy + 0.2, z: fz, n: 12, frame: F.SHARD, color: 0x8a7458, color2: 0x4a3a2a, size: 0.22, life: 0.8, speed: 4, dir, cone: 1.4, up: 9, grav: 18, drag: 0.5, spin: 8 });
+  V.emit({ x: fx, y: gy + 0.3, z: fz, n: 14, frame: F.SPARK, color: 0xfff2c8, color2: 0xff9a2a, size: 0.26, life: 0.6, speed: 5, dir, cone: 1.2, up: 9, grav: 16, drag: 1, stretch: 2 });
+  V.emit({ x: fx, y: gy + 0.3, z: fz, n: 8, frame: F.SMOKE, smoke: true, color: 0x8a7a62, alpha: 0.4, size: 1.1, size1: 2.6, life: 0.9, speed: 2.2, up: 1.2, drag: 2 });
 }
 
 function casterAt(r, ev) {
@@ -168,8 +197,10 @@ export function skillFx(r, ev, world, an, fx) {
       }[fx];
       swing(0.2, fx === 'wingbeat' ? 'orb' : fx === 'reap' ? 'reap1' : 'cone'); // (1.24) the Reaper's first cut, clockwise
       if (fx === 'aegis1' || fx === 'aegis2' || fx === 'aegis3') {
-        // (1.71.2) no drawn crescent; (1.71.3) a fuller swing of light, heavier with each blow
-        sweepFx(r, V, { x, z, dir: ev.dir, range: ev.range, angle: ev.angle, c1: look[0], c2: look[1], n: fx === 'aegis3' ? 24 : 18, dur: look[3] * 0.7, heavy: fx === 'aegis3' ? 1.6 : fx === 'aegis2' ? 1.25 : 1 });
+        // (1.74.21) Ko Ko: "her q still has the ball trail rather than a slashing trail (bossing form q)" and "make the
+        // bulwark bossing form leave a trail on the sweet spots". A blade trail, heavier with each blow, and the sweet
+        // spot (the outer band of the swing, where it hits hardest and stuns) left burning on the ground a moment.
+        aegisBladeFx(r, V, ev, x, z, fx === 'aegis3' ? 1.5 : fx === 'aegis2' ? 1.2 : 1, look[0], look[1]);
       } else V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: look[0], color2: look[1], dur: look[3], width: look[2], flip: fx === 'rime2' ? true : fx === 'rime1' || fx === 'reap' ? false : (r.swingFlip = !r.swingFlip), tilt: fx === 'rime2' ? 0.4 : 0 });
       if (fx === 'reap') {
         V.arc({ x, z, y: 1.05, dir: ev.dir, range: ev.range * 0.82, angle: ev.angle * 0.9, color: 0xff3a6a, color2: 0x200010, dur: 0.42, width: 0.25, flip: false });
@@ -1353,11 +1384,11 @@ function jobFx(r, ev) {
     }
     case 'sunderWave':
       // Sunder Wave: Cleave's cone again, rolling out in gold (a sheet of light along the ground, and the arc over it)
-      r.flash(r.sectorGeo(ev.angle, 0.02), { x, z, y: 0.12, dir: ev.dir, color: 0xffd060, from: ev.range * 0.25, to: ev.range, dur: 0.45, opacity: 0.8 });
-      r.flash(r.sectorGeo(ev.angle * 0.8, 0.6), { x, z, y: 0.14, dir: ev.dir, color: 0xfff6d0, from: ev.range * 0.5, to: ev.range * 1.05, dur: 0.35, opacity: 0.9 });
-      V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: 0xfff0b0, color2: 0xffb020, dur: 0.38, width: 1.1, tail: 0.9 });
+      // (1.74.21) a second sweep of the blade, the other way, in paler gold: the same trail of light as Cleave (no fan
+      // on the ground, no burst of stars, nothing drawn)
+      r.swingFlip = !r.swingFlip;
+      bladeTrail(V, { x, z, y: 0.95, dir: ev.dir, range: ev.range, angle: ev.angle, turn: r.swingFlip ? -1 : 1, c1: 0xfff2c8, c2: 0xd08a20, heavy: 1, sweep: 0.08 });
       r.shake = Math.max(r.shake, 0.18);
-      V.emit({ x: x + Math.cos(ev.dir) * ev.range * 0.7, y: 0.8, z: z + Math.sin(ev.dir) * ev.range * 0.7, n: 14, frame: F.STAR, color: 0xffffff, color2: 0xffc040, size: 0.3, life: 0.45, speed: 5, up: 2 });
       return;
     case 'dawnRing':
       // Dawnbreak: the ring of light Whirlwind leaves, filling in

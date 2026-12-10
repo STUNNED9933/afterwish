@@ -189,12 +189,20 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.rotation.y += moved ? 0.55 : 0.9; // (hanging in the air it spins up: it is about to come home)
     if (!moved && Math.random() < 0.5) R.burst(x, 1.1, z, { count: 1, color: 0xd9c2ff, speed: 1.5, up: 0.6, gravity: 0, life: 0.3, size: 1 });
   } else if (fx === 'shield') {
-    m.position.set(x, 1.3, z);
-    if (moved) m.rotation.set(0, -a, 0);
+    m.position.set(x, 1.4, z);
+    // (1.74.21) Ko Ko: "the shield throw still does not look too great". Leaned back towards the camera so its face is
+    // seen, not its edge; no ball of light beside it (it read as a second, glowing ball): a gold streak behind it
+    // instead, the way a thrown thing leaves its line in the air.
+    if (moved) m.rotation.set(-0.6, -a, 0, 'YXZ');
     m.userData.tumble.rotation.z -= 0.42; // end over end, the top going forward
-    if (R.vfx) {
-      R.vfx.emit({ x, y: 1.3, z, n: 1, frame: 0, color: 0xffd27a, color2: 0xffa82a, size: 1.7, size1: 0.7, life: 0.22, alpha: 0.5 }); // its sun
-      if (Math.random() < 0.7) R.vfx.emit({ x, y: 1.3, z, n: 1, frame: 1, color: 0xfff2c8, color2: 0xffb42a, size: 0.22, life: 0.32, speed: 2, up: 0.6, drag: 3, stretch: 2 });
+    if (R.vfx && moved) {
+      const back = a + Math.PI;
+      // (soft glows laid close along the path it flew this frame, so they run into one line of light)
+      const step = Math.hypot(pr.x - pr.px, pr.z - pr.pz), n = Math.max(2, Math.min(8, Math.round(step / 0.2)));
+      for (let i = 0; i < n; i++) {
+        const k = i / n, px = x + Math.cos(back) * k * step, pz = z + Math.sin(back) * k * step;
+        R.vfx.emit({ x: px, y: 1.4, z: pz, n: 1, frame: 0, color: 0xfff6dc, color2: 0xffa82a, size: 0.55, size1: 0.15, alpha: 0.8, life: 0.28, always: true });
+      }
     }
   } else if (fx === 'wheel') {
     m.position.set(x, 1.15, z);
@@ -509,8 +517,15 @@ export function sigEvent(R, ev, S) {
       else if (k === 'erupt') { circ(ev.x, ev.z, 0.5, ev.radius, { dur: 0.4 }); circ(ev.x, ev.z, 0.3, ev.radius * 0.7, { color: 0xffffff, dur: 0.3 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: 0.45, opacity: 0.45 }); puff(ev.x, ev.z, 40, { speed: 7, up: 12, y: 0.2 }); puff(ev.x, ev.z, 16, { color: 0xffffff, speed: 3, up: 14, y: 0.2 }); R.shake = Math.max(R.shake || 0, 0.25); }
       break;
     case 'bounce':
-      if (k === 'hop') { circ(ev.x, ev.z, 0.3, 1.8, { dur: 0.25 }); puff(ev.x, ev.z, 10, { speed: 6 }); }
-      else if (k === 'catch') circ(ev.x, ev.z, 1.6, 0.4, { dur: 0.2 });
+      // (1.74.21) a clang where the shield strikes (white sparks off steel, a short flash), and a glint as it comes
+      // home to her arm; no flat rings on the ground
+      if (k === 'hop') {
+        if (R.vfx) {
+          R.vfx.emit({ x: ev.x, y: 1.4, z: ev.z, n: 1, frame: 0, color: 0xffffff, color2: 0xffd27a, size: 2.2, size1: 0.4, life: 0.14, alpha: 0.85, always: true });
+          R.vfx.emit({ x: ev.x, y: 1.4, z: ev.z, n: 16, frame: 1, color: 0xffffff, color2: 0xffb42a, size: 0.22, life: 0.32, speed: 11, up: 2, grav: 10, drag: 3, stretch: 3, always: true });
+        }
+        R.shake = Math.max(R.shake || 0, 0.12);
+      } else if (k === 'catch' && R.vfx) R.vfx.emit({ x: ev.x, y: 1.3, z: ev.z, n: 8, frame: 1, color: 0xfff6dc, color2: 0xffc24a, size: 0.16, life: 0.25, speed: 5, up: 1, drag: 4, stretch: 2, always: true });
       break;
     case 'wheel':
       if (k === 'burst') { circ(ev.x, ev.z, 0.5, ev.radius, { dur: 0.4 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xff5a1a, from: ev.radius * 0.4, to: ev.radius, dur: 0.45, opacity: 0.6 }); puff(ev.x, ev.z, 36, { speed: 8, up: 7 }); puff(ev.x, ev.z, 14, { color: 0xffe9a0, speed: 4, up: 10 }); }

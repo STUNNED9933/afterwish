@@ -1256,6 +1256,17 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
     check('...and a Dawnbreaker blow hits harder at the end of its reach (the sweet spot)', (tip.maxHp - tip.hp) > (near.maxHp - near.hp) * 1.4, `${Math.round(near.maxHp - near.hp)} vs ${Math.round(tip.maxHp - tip.hp)}`);
     {
+      // (1.74.21) Ko Ko: "register as hitting sweet spot as long as the enemy sits in that range for even a little bit":
+      // an enemy whose middle is short of the sweet band, but whose body reaches into it, is caught in the sweet spot
+      w.enemies = [];
+      const r0 = w.kit.q.steps[0].range * (w.mods.qRange || 1), band = r0 * w.kit.q.sweet.from;
+      const edge = dummy(w, 0, 0); const at = band - edge.radius * 0.8; edge.x = edge.px = at; edge.z = edge.pz = 0;
+      p.x = p.px = 0; p.z = p.pz = 0; p.cd.q = 0; p.castLock = 0; p.combo = null; w.events.length = 0;
+      w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+      check('...and an enemy only partly in the sweet band counts as in the sweet spot', w.events.some((e) => e.type === 'sweetSpot' && e.id === edge.id), `${at.toFixed(2)} m, band from ${band.toFixed(2)}`);
+      w.events.length = 0;
+    }
+    {
       // (1.16.2) the cooldown runs from the first blow; each next blow a third of it later
       p.combo = null; p.cd.q = 0; p.castLock = 0;
       const full = w.abilityCooldown('q');

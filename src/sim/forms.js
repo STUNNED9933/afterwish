@@ -362,8 +362,10 @@ export const formMethods = {
       hit.push(e);
     }
     for (const e of hit) {
-      // (1.16) a sweet spot: the outer part of the swing hits harder
-      const sweet = def.sweet && dist(e.x, e.z, x, z) - e.radius * 0.5 >= range * def.sweet.from;
+      // (1.16) a sweet spot: the outer part of the swing hits harder. (1.74.21) Ko Ko: "register as hitting sweet spot as
+      // long as the enemy sits in that range for even a little bit": any part of its body in the outer band counts
+      // (it was its middle, less half its width)
+      const sweet = def.sweet && dist(e.x, e.z, x, z) + e.radius >= range * def.sweet.from;
       if (sweet) this.emit('sweetSpot', { id: e.id, x: e.x, z: e.z });
       // (1.16.13) a skill with a sweet spot stuns (bosses stagger) only with it
       const hd = def.sweet && def.stun > 0 && !sweet ? Object.assign({}, def, { stun: 0 }) : def;
@@ -1201,7 +1203,7 @@ export const formMethods = {
             p.cd[slot] = def.step; // the next step comes quickly
           } else p.combo = null; // the full cooldown, set by castAbility, stands
         }
-        this.emit('cast', { slot, fx: st.fx, x: p.x, z: p.z, dir: a, range: sr, angle: st.angle, step: n });
+        this.emit('cast', { slot, fx: st.fx, x: p.x, z: p.z, dir: a, range: sr, angle: st.angle, step: n, sweet: def.sweet ? def.sweet.from : 0 }); // (1.74.21) where the sweet spot begins, to light it
         return true;
       }
       case 'riposte': {

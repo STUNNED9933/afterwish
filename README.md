@@ -160,6 +160,41 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Bulwark's blades, made of light (1.74.21)
+
+Ko Ko: "the channel time feels a little bad for bulwark. Also the channeling tip overlaps the dimension step resource
+bar (harms visibility)" / "her q still has the ball trail rather than a slashing trail (bossing form q)" / "the shield
+throw still does not look too great (d skill)" / "make the bulwark bossing form leave a trail on the sweet spots (and
+also register as hitting sweet spot as long as the enemy sits in that range for even a little bit)" / "the slashing is
+super slow now which feels weak. There can be channel time but the slashing speed has to remain fast" / "leave a ground
+slashing trail at the sweet spot (fades quickly after a while)" / "please make sure nothing is drawn, with proper
+effects".
+
+- **Shorter wind-ups.** The wind-ups are now Cleave 0.2 s, Shield Bash 0.12 s, Rising Cut 0.2 s, Whirlwind 0.25 s,
+  Groundbreaker 0.3 s, Shield Toss 0.25 s, Dawn's Call 0.35 s and Hold the Line 0.45 s (1.74.17 had 0.3 to 0.75 s).
+  Each is paid back at 2.2× its length in damage (was 1.6×).
+- **The blade crosses in 0.08 s**, however long the wind-up was; only its trail lingers.
+- **Blade trails made of light, not drawn.** One shared `bladeTrail` (skillfx.js) lays soft glows along the edge of
+  the swing, in the order the blade crosses it, packed close enough to run into a single stroke: a white edge over a
+  gold body, with sparks thrown off it. There are no crescents, no rings or fans on the ground, and no strings of
+  glowing balls (the old dotted `sweepFx` now uses the same trail). It is used for:
+  - Cleave;
+  - Rising Cut (stood on its edge, rising out of the ground, with stones and dust thrown up; no painted crack);
+  - the Dawnwarden's Sunder Wave;
+  - the Aegis's Dawnbreaker, all three blows;
+  - the bash.
+- **Dawnbreaker's sweet spot:**
+  - It leaves a gash of light along the ground through the middle of the outer band, laid as the blade crosses. It
+    stays whole for most of a second and then fades quickly, with embers lifting off it.
+  - Any part of an enemy's body inside the band now counts as a sweet-spot hit (before, its middle had to be well in).
+    Checked in sim.test.mjs.
+- **Shield Toss:**
+  - The shield leans towards the camera, so its face shows and not its edge.
+  - The glowing ball beside it is gone; it leaves a line of light behind it instead.
+  - Each enemy it strikes gives a clang of white sparks and a short flash, and it glints as it comes back to her arm.
+    The flat rings on the ground are gone.
+- **The cast bar** sits above the Dimension Step line and its number, and above a tip when one is showing.
+
 ### Voices, part two: Lacuna (1.74.20)
 
 The rest of Ko Ko's "everyone basically", in the light dialects he chose (docs/design/voices.md).

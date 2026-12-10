@@ -683,7 +683,7 @@ export class Vfx {
    * A sweeping slash. x z: centre; dir: where it faces; range; angle; color, color2 (inner); dur; flip: sweep the
    * other way; y: height (tilt: lean it, for an overhead blow); width: how deep the band is (0..1 of range).
    */
-  arc({ x, z, y = 0.9, dir = 0, range = 3, angle = 2, color = 0xffffff, color2 = 0x88ccff, dur = 0.32, flip = false, width = 0.42, tilt = 0, tail = 0.6, glowParts = true, hold = false }) {
+  arc({ x, z, y = 0.9, dir = 0, range = 3, angle = 2, color = 0xffffff, color2 = 0x88ccff, dur = 0.32, flip = false, width = 0.42, tilt = 0, tail = 0.6, glowParts = true, hold = false, sweep: sweepAt = 0, fadeAt = 0 }) {
     width = Math.min(1, width);
     const mat = new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uFade: { value: 0 }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uSeed: { value: Math.random() * 50 }, uTail: { value: tail } },
@@ -699,7 +699,7 @@ export class Vfx {
     mesh.renderOrder = 9;
     this.scene.add(mesh);
     let t = 0;
-    const sweep = dur * 0.55;
+    const sweep = sweepAt > 0 ? Math.min(sweepAt, dur * 0.9) : dur * 0.55; // (1.74.21) sweep: how fast the blade crosses, apart from how long its trail stays (Ko Ko: "the slashing speed has to remain fast")
     if (glowParts) {
       // sparks thrown off the edge as it passes
       const c = new THREE.Color(color).getHex();
@@ -713,7 +713,8 @@ export class Vfx {
       // (1.31.1) hold: the head stops at the far end, so the whole crescent stays drawn while it fades
       // (otherwise it is gone the moment the sweep ends)
       mat.uniforms.uT.value = Math.min(1, t / sweep) / (hold ? 1 + tail : 1);
-      mat.uniforms.uFade.value = Math.max(0, (t - sweep) / (dur - sweep));
+      const f0 = Math.max(sweep, Math.min(fadeAt, dur * 0.95)); // (1.74.21) fadeAt: it stays whole until then, and fades after
+      mat.uniforms.uFade.value = Math.max(0, (t - f0) / (dur - f0));
       if (t < dur) return true;
       this.scene.remove(mesh);
       mat.dispose();

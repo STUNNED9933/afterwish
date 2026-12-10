@@ -160,6 +160,26 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Voices, part one: the old powers and Votum (1.74.19)
+
+Ko Ko: "can you make all the primordials speak in archaic (but still understandable) to give them a personality. I
+think all NPC dialogs also need an dialect unique to their region for immersion. same for the granted. everyone
+basically." He chose light dialects (word choice and sayings, almost no odd spellings), and added that too much "I"
+and "my" makes lines sound machine-written. The voice guide is docs/design/voices.md.
+
+- **The Primordials** speak the oldest speech (thee, thou, -eth, naught, ere), each in its own nature: the Asker
+  invites, Ending is warm and hungry, Forgetting loses the thread, Growing mothers, Remembering is always "we", Enough
+  is tender. ("Sit, child. More deaths hast thou had than any soul alive.")
+- **The Granted** speak high courtly archaic with the royal "we" ("Never have we said nay. Teach us not now.").
+- **Haven** talks like a village under a mountain: *aye, love, reckon, yon, nowt, summat, happen*. This covers Wren,
+  Bram, Odile, Pip, Lark, Tomas, the Wishkeep's settlers and every Haven quest. The class masters each have their own
+  manner: Dame Ysolde is a proper knight, Kestrel Vane a laconic woodsman, Sable dry, and Halvard of the White Pass slow
+  and formal.
+- **Asterfell's court** (the Warden, the Herald, Tobin) is stiff and proper ("Ring every bell in Asterfell!").
+- Across all of these, fewer lines start with "I", and neat closing morals are gone ("Some things you keep." is now
+  "Then lit it again, didn't I.").
+- Lacuna's people (Sunmere, Brightwater, Cairnfold) come next.
+
 ### Every collection meeting says what to do (1.74.18)
 
 Ko Ko: "the crest hall random spawn also doesn't say what to do which is extremely confusing and feels bad when it

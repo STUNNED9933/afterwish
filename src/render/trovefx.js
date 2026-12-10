@@ -91,7 +91,7 @@ export function createTroveFx(scene) {
       if (C && C.T.method === 'map' && C.st.x && world.map && C.st.x.map === world.map.id) {
         const X = C.st.x; xg.visible = true; place(xg, X.x, X.z, 0.15); xg.rotation.y = 0.2;
         beam.visible = true; beam.material.color.set(0xf0c84a); beam.material.opacity = 0.14; place(beam, X.x, X.z, 7);
-        const dig = Math.min(1, (world.troveDigT || 0) / WAYS.map.dig);
+        const dig = Math.min(1, (p.troveDigT || world.troveDigT || 0) / WAYS.map.dig);
         if (dig > 0) { ground2.visible = true; ground2.scale.setScalar(0.3 + 1.6 * dig); place(ground2, X.x, X.z, 0.16); }
       }
     },

@@ -175,5 +175,14 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   for (let i = 0; i < 400; i++) { const g = h.spawnEnemy('grunt', { x: h.player.x + 3, z: h.player.z, level: 60 }); h.hitEnemy(g, 1e12, { source: 'q' }); }
   ok(!h.troveOn, 'nothing is met in a town');
 }
+{ // a shared world: another hero, of another subclass, does not end your meeting, and cannot take it
+  const w = make('berserker'), I = first('berserker');
+  w.addHero(5, { name: 'Friend', cls: 'mage', save: { v: 2, level: 60 } }); w.as(w.heroes.find((h) => h.pid === 5), () => w.command({ type: 'chooseSpec', id: 'pyromancer' })); run(w, 0.2);
+  const { on } = begin(w, 'berserker', I.id); run(w, 1);
+  ok(w.troveOn === on && on.pid === 0, "another hero's step does not end your meeting");
+  const e = w.enemyById(on.eid), friend = w.heroes.find((h) => h.pid === 5);
+  w.as(friend, () => w.hitEnemy(e, 1e12, { source: 'q' })); const ev = run(w, 0.2);
+  ok(!got(w, 'berserker', I.id) && tro(ev, 'lost').some((x) => x.why === 'taken'), "felled by another hero: it is not yours");
+}
 console.log(`collections: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

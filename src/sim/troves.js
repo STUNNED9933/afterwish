@@ -372,13 +372,16 @@ export const troveMethods = {
   },
   /** Each step, for a hero out in the world: the meeting runs; it ends if its hero changed subclass or left. */
   troveTick(p, dt) {
-    const on = this.troveOn;
-    if (on) {
+    const on = this.troveOn, pid = this.cur ? this.cur.pid : 0;
+    // a shared world steps every hero: only the one who met it can end it by leaving or changing subclass
+    if (on && on.pid !== pid && this.heroes && !this.heroes.some((h) => h.pid === on.pid)) this.troveEnd('left');
+    else if (on && on.pid === pid) {
       if (!this.map || on.map !== this.map.id || !p || p.spec !== on.spec || this.trial) return void this.troveEnd(p && p.spec !== on.spec ? 'switched' : 'left');
       on.t -= Math.max(0, this.time - (on.last ?? this.time)); on.last = this.time; // (world time: the hero's own steps can be slowed)
       this['trove_' + on.kind + 'Tick'](on, p, dt);
       if (this.troveOn === on && on.t <= 0) this.troveEnd('time');
     }
+    if (!p) return;
     const C = this.troveOf(p);
     if (C && C.T.method === 'grow' && C.st.seed) this.troveGrowTick(C, p);
     if (C && C.T.method === 'map' && C.st.x) this.troveDigTick(C, p, dt);
@@ -449,6 +452,7 @@ export const troveMethods = {
   troveFell(e) {
     const on = this.troveOn, p = this.player;
     if (!on) return;
+    if ((on.eid === e.id || on.mark === e.id) && this.cur && this.cur.pid !== on.pid) { on.eid = null; on.mark = null; return void this.troveEnd('taken', e.x, e.z); } // another hero's blow
     if (on.kind === 'edge' && on.eid === e.id) {
       if (p && !p.dead && p.hp < p.stats.maxHp * WAYS.edge.below) this.troveWin(e.x, e.z);
       else { if (this.addChestAt && !this.trial) this.addChestAt(e.x, e.z, 'wooden'); on.eid = null; this.troveEnd('above', e.x, e.z); }
@@ -465,7 +469,7 @@ export const troveMethods = {
   /** (shatterFrost) the ice round a glacier blade Shatters. */
   troveShatter(e) {
     const on = this.troveOn;
-    if (!on || on.kind !== 'glacier' || on.eid !== e.id) return;
+    if (!on || on.kind !== 'glacier' || on.eid !== e.id || (this.cur && this.cur.pid !== on.pid)) return; // its own hero's Shatter
     on.n++;
     this.emit('trove', { what: 'step', kind: 'glacier', n: on.n, need: on.need, x: e.x, z: e.z });
     if (on.n >= on.need) this.troveWin(e.x, e.z);
@@ -684,11 +688,11 @@ export const troveMethods = {
   },
   troveDigTick(C, p, dt) {
     const X = C.st.x, W = WAYS.map;
-    if (!this.map || X.map !== this.map.id || p.dead) { this.troveDigT = 0; return; }
-    if (dHypot(p.x - X.x, p.z - X.z) > W.near || p.moving) { if (this.troveDigT) this.emit('trove', { what: 'step', kind: 'map', dig: 0 }); this.troveDigT = 0; return; }
-    this.troveDigT = (this.troveDigT || 0) + dt;
-    if (this.troveDigT < W.dig) return;
-    this.troveDigT = 0;
+    if (!this.map || X.map !== this.map.id || p.dead) { p.troveDigT = 0; return; }
+    if (dHypot(p.x - X.x, p.z - X.z) > W.near || p.moving) { p.troveDigT = 0; return; }
+    p.troveDigT = (p.troveDigT || 0) + dt;
+    if (p.troveDigT < W.dig) return;
+    p.troveDigT = 0;
     // the dice: two of them; the sum decides the rarity, doubles one higher (the Immortal only on World Tier III+)
     const tier = this.worldTier ? this.worldTier() : 1, d1 = 1 + Math.floor(this.rng() * 6), d2 = 1 + Math.floor(this.rng() * 6), sum = d1 + d2;
     let rar = sum >= 12 ? 3 : sum >= 10 ? 2 : sum >= 7 ? 1 : 0;

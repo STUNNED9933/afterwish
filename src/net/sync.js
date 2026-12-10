@@ -232,6 +232,9 @@ export function makeSnapshot(world, pid, memo) {
       slowT: r2(world.slowT),
       stopT: world.stopT > 0 ? r2(world.stopT) : undefined, // (1.8) Dimension Step: the world holds still
       time: r2(world.time), // (1.9) the world's clock (emotes and stickers are timed by it)
+      // (1.74) this hero's own collection meeting (sim/troves.js), for its prompt, its button and what the world shows of it
+      trove: world.troveOn && world.troveOn.pid === pid ? (({ spec, id, kind, rarity, map, pid: tp, x, z, t, n, need, phase, rings, i, seen, eid, mark, hitAt }) => ({ spec, id, kind, rarity, map, pid: tp, x: r2(x), z: r2(z), t: r2(t), n, need, phase, rings, i, seen, eid, mark, hitAt })(world.troveOn)) : null,
+      troveDig: p.troveDigT > 0 ? r2(p.troveDigT) : undefined,
       me: changedOnly(lightPlayer(p), memo),
       hero: { portalT: r2(world.portalT), portalArmed: world.portalArmed, portalOn: world.portalOn && world.map ? world.map.portals.indexOf(world.portalOn) : -1, wayT: r2(world.wayT), wayArmed: world.wayArmed, respawnT: r2(world.respawnT), stats: world.stats, ckpt: world.maxCheckpoint || 1 }, // (0.61.1) how far this hero has reached in the Echo Ring
       allies: world.allies().map((a) => ({ ...a, x: r2(a.x), z: r2(a.z), px: r2(a.px), pz: r2(a.pz), facing: r2(a.facing), hp: Math.round(a.hp) })),
@@ -286,6 +289,7 @@ export function applySnapshot(world, snap, alpha = 1) {
   let mapChanged = false;
   const riftKey = snap.rift ? `${snap.rift.theme}:${snap.rift.seed}` : snap.delve ? `delve:${snap.delve.seed}:${snap.delve.room}` : '';
   world.delve = snap.delve || null;
+  world.troveOn = snap.trove || null; world.troveDigT = snap.troveDig || 0; // (1.74)
   world.rift = snap.rift || null;
   world.tide = snap.keep ? snap.keep.tide : null; // (0.81)
   world.keepStatueShown = snap.keep ? snap.keep.statue || null : null; // (0.92)

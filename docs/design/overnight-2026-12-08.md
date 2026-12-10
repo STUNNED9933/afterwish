@@ -344,5 +344,6 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 13:15  **1.72.2**: the Assassin's Black Needle (14 m, 2.4x) and Whirl of Blades (4.4 m, 2.4x): harder and further.
 - 13:40  **1.72.3**: the Wishkin is the mascot on the title screen (Ko Ko's pick).
 - 15:10  **1.73.0**: the opening scene; skill-shots aim themselves; targeted skills say there is nobody in reach before their cast bar; Deep Freeze on dummies; big pop-ups wait a second; the Frostblade's upright walk and sword run; a lake's fishing cursor everywhere on its water.
-- 17:30  **1.74.0**: a collection for every subclass (eleven, each its own way of finding; pictures from the game's models; pinned in Focus; a big button and U); every mage runs upright (the Archer's run on every mage body).
-- 19:00  **1.74.1**: Death's Cross as two crossing blades of light; every lane, streak and burst in the skills as light instead of drawn shapes; the collections' prompt at the top and their ground marks over the ground.
+- 16:00  **1.74.0**: a collection for every subclass (eleven, each its own way of finding; pictures from the game's models; pinned in Focus; a big button and U); every mage runs upright (the Archer's run on every mage body).
+- 16:15  **1.74.1**: Death's Cross as two crossing blades of light; every lane, streak and burst in the skills as light instead of drawn shapes; the collections' prompt at the top and their ground marks over the ground.
+- 16:40  **1.74.2**: the collections online: each hero's meeting is sent to them (prompt, button, what the world shows); in a shared world only its own hero can end it or win it.

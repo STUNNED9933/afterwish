@@ -109,7 +109,7 @@ export function troveWords(ev, world) {
   if (ev.what === 'coming') return { banner: [verb[ev.kind] || 'Something is here', `${I ? I.foe || I.name : ''} · ${TROVE_RARITY[ev.rarity]} ${T.noun}${ev.owned ? ' (found before: it pays again)' : ''}`], rare: ev.rarity >= 2 };
   if (ev.what === 'found') return { rare: [ev.first ? `${ev.name}: yours` : `${ev.name}, again`, `${T.name}: ${ev.n} of ${T.items.length}${ev.first ? ` · ${trovePowerText(ev.spec, world.troveState()[ev.spec])} for good` : ''} · +${ev.gold} gold, +${ev.dust} Wishdust, and a chest`] };
   if (ev.what === 'lost') {
-    const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'Too late: the master bows, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.' }[ev.why] || 'It is gone.';
+    const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'Too late: the master bows, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.', taken: 'Another hero landed the last blow: it is not yours this time.' }[ev.why] || 'It is gone.';
     return { hint: why };
   }
   if (ev.what === 'piece') return { hint: `A torn map piece: ${ev.n} of ${ev.need}.` };

@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The collections online (1.74.2)
+
+On the server world (and in a friend's room) a collection's meeting is now sent to its hero: what to do now, the
+button's "Here now!", and what the world shows (the gust's rings, the brazier, the needle, the X, the dig) all appear
+for an online player as they do offline. And a map shared by several heroes is fair: only the hero who met a thing can
+end it (by leaving or changing subclass), and only their own blow, Shatter or dig wins it; another hero's killing blow
+on a Challenger or a mark ends it ("it is not yours this time"), with the fight's chest still left. Tested with two
+heroes in `test/troves.test.mjs`.
+
 ### Death's Cross, and the last drawn shapes, as light; the collections, polished (1.74.1)
 
 **Death's Cross falls as light** (Ko Ko: "the assassin death cross skill animation could look much better than the

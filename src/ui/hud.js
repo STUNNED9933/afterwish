@@ -1936,7 +1936,8 @@ export class Hud {
           const on = world.troveOn && world.troveOn.spec === hp.spec;
           const star = `<button type="button" class="qt-pin${pinned ? ' on' : ''}" data-collect-pin="${pinned ? 0 : 1}" title="${pinned ? 'Unpin: stop tracking it' : 'Pin to Focus: track it'}">${pinned ? '★' : '☆'}</button>`;
           collectRow = { key, cat: 'collect', pinned, html: `<div class="qt job hunt collect${this.trailOn === 'collect' ? ' trail' : ''}" data-follow="${key}" title="Click: follow its trail (the guide shows what it is bringing you to)" style="--job:${col}">${star}<b>${escT(name)}: ${escT(item)}</b><span>${on ? 'Here now!' : `Sign ${pc}% · ${escT(note)}`}</span><i style="width:${pc}%"></i></div>` };
-          groups.push({ id: 'collect', name: hp.spec === 'sharpshooter' ? 'The Roost' : 'Collection', rows: [collectRow] });
+          const at = groups.findIndex((g) => g.id === 'cat_main'); // right after the main story, never below the fold
+          groups.splice(at >= 0 ? at + 1 : 0, 0, { id: 'collect', name: hp.spec === 'sharpshooter' ? 'The Roost' : 'Collection', rows: [collectRow] });
         }
       } }
     for (const g of groups) g.rows = g.rows.filter((r) => !trackHidden.has(r.key)); // (1.13.8) hidden in the Journal

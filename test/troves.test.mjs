@@ -184,5 +184,12 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   w.as(friend, () => w.hitEnemy(e, 1e12, { source: 'q' })); const ev = run(w, 0.2);
   ok(!got(w, 'berserker', I.id) && tro(ev, 'lost').some((x) => x.why === 'taken'), "felled by another hero: it is not yours");
 }
+{ // finishing a collection: its title
+  const { hasTitle } = await import('../src/sim/titles.js');
+  const w = make('corsair'), p = w.player, st = w.troveState().corsair;
+  ok(!hasTitle(p, 'trove_corsair'), 'no title before all eight');
+  for (const I of TROVES.corsair.items) st.got[I.id] = 1;
+  ok(hasTitle(p, 'trove_corsair') && !hasTitle(p, 'trove_bulwark') && new Set(TROVE_SPECS.map((s) => TROVES[s].title)).size === 11, 'all eight: its own title (each collection a different one)');
+}
 console.log(`collections: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

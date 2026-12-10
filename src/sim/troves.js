@@ -49,12 +49,12 @@ const LOW = ['greenwood', 'fen', 'ridge', 'keep'], MID = ['frost', 'dunes', 'hol
 const it = (id, name, rarity, maps, text, o = {}) => ({ id, name, rarity, maps, text, ...o });
 
 /**
- * Each subclass's collection. name: the page; noun/nouns: what one is; verb: what you do (the button); how: the way it is
+ * Each subclass's collection. title: the title for finding all eight (sim/titles.js); name: the page; noun/nouns: what one is; verb: what you do (the button); how: the way it is
  * won, in a sentence; stat: the lasting power; method: the way (TROVE_WAYS); items: eight, Common to Immortal.
  */
 export const TROVES = {
   berserker: {
-    name: 'The Trophy Wall', noun: 'trophy', nouns: 'trophies', stat: 'ad', method: 'edge', color: '#e0533a',
+    title: 'Trophy-Taker', name: 'The Trophy Wall', noun: 'trophy', nouns: 'trophies', stat: 'ad', method: 'edge', color: '#e0533a',
     how: 'A Challenger, a great beast, comes for you. Its trophy is yours only if it falls while you are below half your health.',
     items: [
       it('oldtusk', "Old Tusk's tusk", 0, ['greenwood', 'fen'], 'A boar of the Greenwood who never once backed down. Half a tusk, broken on a shield.', { beast: 'thornhog', foe: 'Old Tusk' }),
@@ -68,7 +68,7 @@ export const TROVES = {
     ],
   },
   bulwark: {
-    name: 'The Crest Hall', noun: 'crest', nouns: 'crests', stat: 'hp', method: 'parry', color: '#d8b45a',
+    title: 'Keeper of Crests', name: 'The Crest Hall', noun: 'crest', nouns: 'crests', stat: 'hp', method: 'parry', color: '#d8b45a',
     how: "A herald knight bars the road. No blow harms it: parry its blows, and it lowers its shield and yields its house's crest.",
     items: [
       it('thornfield', 'House Thornfield', 0, ['greenwood', 'fen'], 'A wheat sheaf on green. Farmers who held their own wall when the lord would not.'),
@@ -82,7 +82,7 @@ export const TROVES = {
     ],
   },
   samurai: {
-    name: 'The Duel Scrolls', noun: 'scroll', nouns: 'scrolls', stat: 'crit', method: 'draw', color: '#e8e2d0',
+    title: 'First to Draw', name: 'The Duel Scrolls', noun: 'scroll', nouns: 'scrolls', stat: 'crit', method: 'draw', color: '#e8e2d0',
     how: 'A wandering master waits for you, blade sheathed. Stand before them; when the moment comes ("Now"), draw first with any skill. Too soon, or too late, and they bow and walk on.',
     items: [
       it('stillwater', 'The Still Water Draw', 0, ['greenwood', 'ridge'], "The blade leaves the sheath the way a stone leaves the water's face: no ripple first."),
@@ -96,7 +96,7 @@ export const TROVES = {
     ],
   },
   windrunner: {
-    name: 'The Sky Feathers', noun: 'feather', nouns: 'feathers', stat: 'as', method: 'gale', color: '#9fe4ff',
+    title: 'Featherfall', name: 'The Sky Feathers', noun: 'feather', nouns: 'feathers', stat: 'as', method: 'gale', color: '#9fe4ff',
     how: 'A gust trail of rings opens across the map. Run (and roll) through each ring before it fades, and the high bird lets fall a feather.',
     items: [
       it('sparrowhawk', 'Sparrowhawk pinion', 0, ['greenwood', 'fen'], 'Barred brown and cream. It turns faster than anything that hunts it.'),
@@ -110,7 +110,7 @@ export const TROVES = {
     ],
   },
   assassin: {
-    name: 'The Quiet Ledger', noun: 'name', nouns: 'names', stat: 'critDmg', method: 'mark', color: '#c84a5a',
+    title: 'The Ledger Closed', name: 'The Quiet Ledger', noun: 'name', nouns: 'names', stat: 'critDmg', method: 'mark', color: '#c84a5a',
     how: 'A wanted mark hides among ordinary foes; up close a red thread gives it away. Once you strike it, finish it before it slips away into the crowd.',
     items: [
       it('nettle', 'Nettle, who sold the well', 0, ['greenwood', 'fen'], 'Sold the village well to three buyers in one week, and the bucket to a fourth.'),
@@ -124,7 +124,7 @@ export const TROVES = {
     ],
   },
   shadowdancer: {
-    name: 'The Starglass Case', noun: 'shard', nouns: 'shards', stat: 'haste', method: 'shade', color: '#a98cff',
+    title: 'Starglass Keeper', name: 'The Starglass Case', noun: 'shard', nouns: 'shards', stat: 'haste', method: 'shade', color: '#a98cff',
     how: 'Starglass falls somewhere near, and lies hidden. Only your shadow shows it (throw your shadow to search); trade places with the shadow on it to take it.',
     items: [
       it('dusk', 'Dusk shard', 0, ['greenwood', 'ridge'], 'The colour the sky goes for a minute after the sun, and keeps.'),
@@ -138,7 +138,7 @@ export const TROVES = {
     ],
   },
   pyromancer: {
-    name: 'The Lamplight Shelf', noun: 'flame', nouns: 'flames', stat: 'ad', method: 'kindle', color: '#ff9a4a',
+    title: 'Keeper of Old Flames', name: 'The Lamplight Shelf', noun: 'flame', nouns: 'flames', stat: 'ad', method: 'kindle', color: '#ff9a4a',
     how: 'A cold brazier stands where an old fire died. Ring it with your Line of Fire (all the way round) and the old flame wakes, in its own colour, into your lantern.',
     items: [
       it('hearth', 'Hearth flame', 0, ['greenwood', 'fen'], 'The plain orange flame of a kitchen fire, kept warm for someone coming home.'),
@@ -152,7 +152,7 @@ export const TROVES = {
     ],
   },
   frostbinder: {
-    name: 'The Glacier Blades', noun: 'blade', nouns: 'blades', stat: 'crit', method: 'glacier', color: '#bfe8ff',
+    title: 'Icebreaker', name: 'The Glacier Blades', noun: 'blade', nouns: 'blades', stat: 'crit', method: 'glacier', color: '#bfe8ff',
     how: 'A blade locked in old ice rises from the ground. Blows only chip the ice: pile on Hoarfrost and Shatter it, again and again, until the blade comes free.',
     items: [
       it('icicle', 'The Woodcutter Blade', 0, ['greenwood', 'ridge'], 'A plain sword, lost in a winter long ago. Sharper now than when it went in.', { model: 'w_sword' }),
@@ -166,7 +166,7 @@ export const TROVES = {
     ],
   },
   grovekeeper: {
-    name: 'The Seed Satchel', noun: 'bloom', nouns: 'blooms', stat: 'hp', method: 'grow', color: '#7ad08a',
+    title: 'Gardener of the Old Wood', name: 'The Seed Satchel', noun: 'bloom', nouns: 'blooms', stat: 'hp', method: 'grow', color: '#7ad08a',
     how: 'Now and then a fight shakes loose a wild seed. Plant it on its patch, grow it with fights nearby (twice as fast with your spirits beside it), then pick what blooms: sometimes rarer than the seed.',
     items: [
       it('clover', 'Luckleaf clover', 0, ['greenwood', 'fen'], 'Four leaves, and on a good day five.'),
@@ -180,7 +180,7 @@ export const TROVES = {
     ],
   },
   leymage: {
-    name: 'The Ley Stones', noun: 'stone', nouns: 'stones', stat: 'haste', method: 'dowse', color: '#c07aff',
+    title: 'Ley-Dowser', name: 'The Ley Stones', noun: 'stone', nouns: 'stones', stat: 'haste', method: 'dowse', color: '#c07aff',
     how: 'A ley node stirs somewhere near, unseen. Stand in your Ley Circle: its needle points to the node, and hums louder the nearer you are. Draw your circle on the node and its stone rises.',
     items: [
       it('hearthstone', 'Hearthstone', 0, ['greenwood', 'fen'], 'Marks where two small lines cross, under a farmhouse. The farm has very good luck.'),
@@ -194,7 +194,7 @@ export const TROVES = {
     ],
   },
   corsair: {
-    name: 'The Doubloon Chest', noun: 'coin', nouns: 'coins', stat: 'as', method: 'map', color: '#f0c84a',
+    title: 'Treasure-Finder', name: 'The Doubloon Chest', noun: 'coin', nouns: 'coins', stat: 'as', method: 'map', color: '#f0c84a',
     how: 'Kills now and then drop a torn map piece; three make a map, and it marks an X. Dig there, then roll the dice: the coin comes up as rare as the roll (doubles, rarer still).',
     items: [
       it('copper', 'Haven copper', 0, ['greenwood', 'fen'], 'Worn smooth by a thousand hands. One side is a well; the other was a king.'),
@@ -209,6 +209,8 @@ export const TROVES = {
   },
 };
 export const TROVE_SPECS = Object.keys(TROVES);
+/** Has this hero found every thing of this collection (the account's record, in the shop)? */
+export const troveDone = (p, spec) => { const st = p && p.shop && p.shop.troves && p.shop.troves[spec]; return !!(st && st.got && TROVES[spec] && TROVES[spec].items.every((I) => st.got[I.id])); };
 for (const spec of TROVE_SPECS) for (const I of TROVES[spec].items) I.spec = spec;
 export const troveItem = (spec, id) => (TROVES[spec] ? TROVES[spec].items.find((I) => I.id === id) || null : null);
 

@@ -19,7 +19,7 @@ export function trovePage(world) {
   const { spec, T, st } = C, H = world.troveHunt(p), tier = world.worldTier ? world.worldTier() : 1;
   const n = T.items.filter((I) => st.got[I.id]).length;
   let now = `<div class="roost-eq trove-eq"><img class="trove-emblem" src="${troveEmblem(spec)}" alt="" draggable="false"><div><b style="color:${T.color}">${n} of ${T.items.length} ${esc(T.nouns)}</b>`;
-  now += `<p>For good, while you are a ${esc(spec[0].toUpperCase() + spec.slice(1))}: <b class="trove-power">${esc(trovePowerText(spec, st))}</b> <small>(each ${esc(T.noun)} found adds to it; rarer, more)</small></p></div></div>`;
+  now += `<p>For good, while you are a ${esc(spec[0].toUpperCase() + spec.slice(1))}: <b class="trove-power">${esc(trovePowerText(spec, st))}</b> <small>(each ${esc(T.noun)} found adds to it; rarer, more)</small></p><p class="trove-title">${n >= T.items.length ? `All found: the title <b>${esc(T.title)}</b> is yours (wear it from the emote wheel)` : `Find all ${T.items.length} for the title <b>${esc(T.title)}</b>`}</p></div></div>`;
   const extra = [];
   if (T.method === 'map') extra.push(st.x ? `<b>X</b> marks the spot in ${esc(mapName(st.x.map))}<small>Stand on the X to dig (${WAYS.map.dig} s), then the dice decide the coin.</small>` : `<b>${st.pieces || 0} of ${WAYS.map.pieces}</b> map pieces<small>Torn pieces drop from kills now and then: more often on the tracked coin's own maps.</small>`);
   if (T.method === 'grow') {
@@ -55,7 +55,7 @@ export function troveButton(world) {
   if (p.spec === 'sharpshooter') {
     const S = world.wyrmState ? world.wyrmState(p) : null, H = world.wyrmHunt ? world.wyrmHunt(p) : null;
     const wild = world.enemies && world.enemies.some((e) => !e.dead && e.wyrmId);
-    return { spec: 'sharpshooter', name: 'The Roost', img: 'icons/wyrm_glasswing.webp', line: S ? `${S.caught.length} of 14 wyrms` : 'Wyrms', sub: wild ? 'A wild wyrm is here!' : H ? `Hunting ${H.W.name} · ${pct(H.sign)}` : '', hot: !!wild };
+    return { spec: 'sharpshooter', name: 'The Roost', img: 'icons/wyrm_dawnsail.webp', line: S ? `${S.caught.length} of 14 wyrms` : 'Wyrms', sub: wild ? 'A wild wyrm is here!' : H ? `Hunting ${H.W.name} · ${pct(H.sign)}` : '', hot: !!wild };
   }
   const C = world.troveOf ? world.troveOf(p) : null;
   if (!C) return null;
@@ -107,7 +107,7 @@ export function troveWords(ev, world) {
   if (!T && ev.what !== 'step' && ev.what !== 'cue') return {};
   const verb = { edge: 'A Challenger comes', parry: 'A herald knight bars the road', draw: 'A wandering master waits', gale: 'A gust trail opens', mark: 'A wanted mark is here', shade: 'Starglass falls nearby', kindle: 'A cold brazier stands', glacier: 'A blade rises in the ice', grow: 'A wild seed', dowse: 'A ley node stirs' };
   if (ev.what === 'coming') return { banner: [verb[ev.kind] || 'Something is here', `${I ? I.foe || I.name : ''} · ${TROVE_RARITY[ev.rarity]} ${T.noun}${ev.owned ? ' (found before: it pays again)' : ''}`], rare: ev.rarity >= 2 };
-  if (ev.what === 'found') return { rare: [ev.first ? `${ev.name}: yours` : `${ev.name}, again`, `${T.name}: ${ev.n} of ${T.items.length}${ev.first ? ` · ${trovePowerText(ev.spec, world.troveState()[ev.spec])} for good` : ''} · +${ev.gold} gold, +${ev.dust} Wishdust, and a chest`] };
+  if (ev.what === 'found') return { rare: [ev.first ? `${ev.name}: yours` : `${ev.name}, again`, `${T.name}: ${ev.n} of ${T.items.length}${ev.first ? ` · ${trovePowerText(ev.spec, world.troveState()[ev.spec])} for good` : ''}${ev.first && ev.n >= T.items.length ? ` · all found: the title “${T.title}” is yours` : ''} · +${ev.gold} gold, +${ev.dust} Wishdust, and a chest`] };
   if (ev.what === 'lost') {
     const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'Too late: the master bows, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.', taken: 'Another hero landed the last blow: it is not yours this time.' }[ev.why] || 'It is gone.';
     return { hint: why };

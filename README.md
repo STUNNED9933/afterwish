@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A title for every finished collection (1.74.3)
+
+Finding all eight of a subclass's collection earns its own title (P3: a look, not more power), worn like any other from
+the emote wheel: **Trophy-Taker** (Berserker), **Keeper of Crests** (Bulwark), **First to Draw** (Samurai),
+**Featherfall** (Windrunner), **The Ledger Closed** (Assassin), **Starglass Keeper** (Shadowdancer), **Keeper of Old
+Flames** (Pyromancer), **Icebreaker** (Frostbinder), **Gardener of the Old Wood** (Grovekeeper), **Ley-Dowser** (Ley
+Mage), **Treasure-Finder** (Corsair). The page says which, and the eighth find says it is yours. Also: the tracker's
+collection row sits right after the main story in All (it was last, below the fold), and the Roost's button shows a
+winged wyrm.
+
 ### The collections online (1.74.2)
 
 On the server world (and in a friend's room) a collection's meeting is now sent to its hero: what to do now, the

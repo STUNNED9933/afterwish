@@ -347,3 +347,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 16:00  **1.74.0**: a collection for every subclass (eleven, each its own way of finding; pictures from the game's models; pinned in Focus; a big button and U); every mage runs upright (the Archer's run on every mage body).
 - 16:15  **1.74.1**: Death's Cross as two crossing blades of light; every lane, streak and burst in the skills as light instead of drawn shapes; the collections' prompt at the top and their ground marks over the ground.
 - 16:40  **1.74.2**: the collections online: each hero's meeting is sent to them (prompt, button, what the world shows); in a shared world only its own hero can end it or win it.
+- 17:10  **1.74.3**: a title for finishing each collection; the collection row right after the main story in All.

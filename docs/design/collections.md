@@ -23,6 +23,8 @@ visable to players."
 - **Lasting power**: each kind in the collection adds a little of one stat, only while you are that subclass (half an
   owned look's worth; the Immortal a whole one): about +9% at most for a whole collection.
 - **The account's**, in its shop record beside the wyrms; a rebirth does not take them.
+- **A title** for finding all eight (1.74.3): Trophy-Taker, Keeper of Crests, First to Draw, Featherfall, The Ledger Closed,
+  Starglass Keeper, Keeper of Old Flames, Icebreaker, Gardener of the Old Wood, Ley-Dowser, Treasure-Finder.
 - **One meeting at a time**; it is the hero's who met it. It ends if that hero changes subclass or leaves the map (a seed
   planted and a map's X wait for you instead). Its clock runs on world time, even while the hero is held or down.
 

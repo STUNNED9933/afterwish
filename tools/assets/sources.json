@@ -26,6 +26,16 @@
    "licence": "CC0 1.0",
    "pick": "Exports/glTF/|licen|readme|^\\./Textures/T_Trim_[A-Za-z]+_(BaseColor|Normal|ORM)\\.png$|/Textures/T_Trim_[A-Za-z]+_(BaseColor|Normal|ORM)\\.png$",
    "note": "Fantasy Props MegaKit (Standard), 200+ textured props, June 2025; https://quaternius.com/packs/fantasypropsmegakit.html"
+  },
+  {
+   "id": "village-kit",
+   "kind": "zip",
+   "scrape": "https://opengameart.org/content/medieval-village-megakit",
+   "page": "https://opengameart.org/content/medieval-village-megakit",
+   "by": "Quaternius",
+   "licence": "CC0 1.0",
+   "pick": "licen|readme|Preview",
+   "note": "Medieval Village MegaKit (Standard), 176 models; first fetched for its file list; https://quaternius.com/packs/medievalvillagemegakit.html"
   }
  ]
 }

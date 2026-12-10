@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A recoil into a portal does not count as walking in (1.74.13)
+
+Checked in the game after 1.74.12: a Corsair whose Chain Shot slid her back into the portal, then simply stood there,
+was still taken to Haven 0.9 s later. A slide you did not choose is not walking in: a **recoil** that carries you into a
+portal now disarms it until you step out and back in (the same way a portal will not send you straight back when you
+arrive). A dash you aim yourself still takes you once you stand, and walking in is as before. `test/portal.test.mjs`
+covers all three.
+
 ### A portal takes you only while you stand in it (1.74.12)
 
 Found while playtesting: heroes arrive a few steps from the portal they came in by, and the fight comes to them. A

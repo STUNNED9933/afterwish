@@ -1,4 +1,5 @@
 // (1.74.12) A portal takes you only while you stand in it: a recoil, dash, cast or swing there does not send you on.
+// (1.74.13) A recoil that slides you into one disarms it until you step out and back in.
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 let pass = 0, fail = 0;
@@ -10,10 +11,10 @@ const into = (w) => { const g = w.map.portals.find((o) => o.to === 'town') || w.
   const w = make(), from = w.map.id; into(w); run(w, CONFIG.PORTAL_TIME + 0.3);
   ok(w.map.id !== from, 'standing in a portal for its moment takes you on', `still on ${w.map.id}`);
 }
-{ // sliding back into it (a recoil), or casting, or swinging: it waits
+{ // dashing through it, or casting, or swinging: it waits
   const w = make(), from = w.map.id, p = w.player; into(w);
-  run(w, CONFIG.PORTAL_TIME + 0.5, () => { p.dash = { t: 0, dur: 9, sx: p.x, sz: p.z, ex: p.x, ez: p.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 }; });
-  ok(w.map.id === from, 'a recoil that carries you into a portal does not take you', `went to ${w.map.id}`);
+  run(w, CONFIG.PORTAL_TIME + 0.5, () => { p.dash = { t: 0, dur: 9, sx: p.x, sz: p.z, ex: p.x, ez: p.z, hit: new Set(), dmg: 0, refunded: true, slot: 'e', width: 0 }; });
+  ok(w.map.id === from, 'while a dash is carrying you through a portal, it does not take you', `went to ${w.map.id}`);
   run(w, 0.5, () => { p.dash = null; p.castLock = 0.2; });
   ok(w.map.id === from, 'nor casting while you stand in it');
   run(w, 0.5, () => { p.castLock = 0; p.atkWind = 0.2; });
@@ -21,6 +22,18 @@ const into = (w) => { const g = w.map.portals.find((o) => o.to === 'town') || w.
   run(w, CONFIG.PORTAL_TIME + 0.3, () => { p.atkWind = 0; p.castLock = 0; p.dash = null; });
   ok(w.map.id !== from, 'once you stop and stand, it takes you', `still on ${w.map.id}`);
   ok(w.portalBusy({ dash: null, castLock: 0, atkWind: 0 }) === false && w.portalBusy({ castLock: 0.1 }) === true, 'portalBusy: idle is free, a cast is busy');
+}
+{ // (1.74.13) slid in by a recoil and left standing there: it does not take you until you step out and back in
+  const w = make(), from = w.map.id, p = w.player, g = into(w);
+  run(w, 0.3, () => { p.dash = { t: 0, dur: 9, sx: p.x, sz: p.z, ex: p.x, ez: p.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 }; });
+  p.dash = null; run(w, CONFIG.PORTAL_TIME + 1);
+  ok(w.map.id === from, 'slid into a portal by a recoil and left standing, you stay', `went to ${w.map.id}`);
+  p.x = p.px = g.x + g.r + 3; run(w, 0.2); p.x = p.px = g.x; run(w, CONFIG.PORTAL_TIME + 0.3);
+  ok(w.map.id !== from, 'step out and back in, and it takes you', `still on ${w.map.id}`);
+  const v = make(), f2 = v.map.id, q = v.player; into(v);
+  run(v, 0.3, () => { q.dash = { t: 0, dur: 9, sx: q.x, sz: q.z, ex: q.x, ez: q.z, hit: new Set(), dmg: 0, refunded: true, slot: 'e', width: 0 }; });
+  q.dash = null; run(v, CONFIG.PORTAL_TIME + 0.3);
+  ok(v.map.id !== f2, 'a dash you aimed yourself into a portal still takes you once you stand', `still on ${v.map.id}`);
 }
 console.log(`portal: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

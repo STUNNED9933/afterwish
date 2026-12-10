@@ -15882,7 +15882,8 @@ inTown() {
       this.portalArmed = true;
       this.portalT = 0;
     } else if (this.portalArmed) {
-      this.portalT = this.portalBusy(p) ? 0 : this.portalT + dt; // (1.74.12) only while you stand there
+      if (p.dash && p.dash.slot === 'recoil') { this.portalArmed = false; this.portalT = 0; } // (1.74.13) slid in by a recoil: step out and back in to go
+      else this.portalT = this.portalBusy(p) ? 0 : this.portalT + dt; // (1.74.12) only while you stand there
       if (this.portalT >= CONFIG.PORTAL_TIME && !this.portalShut(on.to)) this.goMap(this.homeOf(on.to), this.map.id);
     }
   }
@@ -16182,7 +16183,8 @@ inTown() {
         this.portalArmed = true;
         this.portalT = 0;
       } else if (this.portalArmed) {
-        this.portalT = this.portalBusy(p) ? 0 : this.portalT + dt; // (1.74.12) only while you stand there
+        if (p.dash && p.dash.slot === 'recoil') { this.portalArmed = false; this.portalT = 0; } // (1.74.13) slid in by a recoil: step out and back in to go
+        else this.portalT = this.portalBusy(p) ? 0 : this.portalT + dt; // (1.74.12) only while you stand there
         if (this.portalT >= CONFIG.PORTAL_TIME && !this.portalShut(on.to)) {
           // One hero takes the portal and the whole party goes with them (on the server, just them).
           this.goMap(this.homeOf(on.to), this.map.id);

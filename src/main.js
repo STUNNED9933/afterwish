@@ -83,6 +83,7 @@ import { FRIEND_CMDS } from './net/cmds.js';
 import { popFresh, popTooSoon } from './ui/popguard.js';
 import { createOpening, openingDue } from './ui/opening.js'; // (1.73) the opening
 import { trovePage, troveButton, trovePrompt, troveWords, troveTip } from './ui/troves.js'; // (1.74) every subclass's collection
+import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld } from './sim/opening.js';
 
@@ -3998,6 +3999,39 @@ function start(hot = {}) {
     }
     $('journal-avail').innerHTML = html.join('') || '<p class="setting-desc">Nothing new to take up just now. Look again after your next level, or the next part of the main story.</p>';
   }
+  /**
+   * (1.74.25) Goals (ui/goals.js): every long chase, how far along, and the next step of each; ☆ puts one on the tracker
+   * (one at a time: the tracker shows one next goal). Ko Ko: "still a lack of worthy goals for players to chase ... hard
+   * for players to track and chase completion".
+   */
+  function renderGoals() {
+    const all = goalsFor(world), pinned = all.find((g) => questPins.pinned('g:' + g.id)), shown = nextGoal(world, pinned && pinned.id);
+    const row = (g) => {
+      const pc = Math.max(0, Math.min(100, (g.have / Math.max(1, g.need)) * 100)), on = questPins.pinned('g:' + g.id);
+      const pin = g.open && !g.done ? `<button type="button" class="jq-pin${on ? ' on' : ''}" data-gpin="${g.id}" title="${on ? 'Unpin: the tracker picks the next goal again' : 'Pin: show this on the tracker as your next goal'}">${on ? '★' : '☆'}</button>` : '';
+      return `<div class="goal-row${g.done ? ' done' : ''}${g.open ? '' : ' closed'}${shown && shown.id === g.id ? ' next' : ''}">${pin}<b>${esc(g.name)}</b><span class="goal-n">${g.done ? 'Done' : `${g.have.toLocaleString()} of ${g.need.toLocaleString()}`}</span><i class="goal-bar"><i style="width:${g.done ? 100 : pc.toFixed(1)}%"></i></i><small>${esc(g.next)}</small></div>`;
+    };
+    const head = shown ? `<p class="setting-desc">On the tracker now: <b>${esc(shown.name)}</b>${pinned && pinned.id === shown.id ? ' (pinned)' : ''}. Pin another with ☆.</p>` : `<p class="setting-desc">${world.player.level < GOAL_FROM ? 'Until level 100 the main story is your next goal. ' : ''}Pin any goal with ☆ to show it on the tracker.</p>`;
+    $('journal-goals').innerHTML = head + GOAL_GROUPS.map((G) => {
+      const list = all.filter((g) => g.group === G.id);
+      return list.length ? `<h4 class="coll-h">${G.name} <span>${list.filter((g) => g.done).length} of ${list.length} done</span></h4><p class="goal-note">${esc(G.note)}</p>${list.map(row).join('')}` : '';
+    }).join('');
+    if (!$('journal-goals').dataset.bound) {
+      $('journal-goals').dataset.bound = '1';
+      $('journal-goals').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-gpin]');
+        if (!b) return;
+        const key = 'g:' + b.dataset.gpin, was = questPins.pinned(key);
+        for (const g of goalsFor(world)) if (questPins.pinned('g:' + g.id)) questPins.pin('g:' + g.id); // one at a time
+        if (!was) questPins.pin(key);
+        const keep = $('journal-goals').scrollTop;
+        renderGoals();
+        $('journal-goals').scrollTop = keep;
+        hud.trackHtml = null;
+        sfx.ui && sfx.ui();
+      });
+    }
+  }
   /** (1.9.10) Everything there is to collect, what this hero has, and how to get the rest. */
   function renderCollection() {
     const p = world.player;
@@ -4063,6 +4097,7 @@ function start(hot = {}) {
       + `<p class="setting-desc">${done} quest${done === 1 ? '' : 's'} completed.</p>`;
     renderAvailable();
     renderCollection();
+    renderGoals();
     $('journal-lore-head').textContent = `Glimmers found · ${p.signs.length} of ${SIGN_IDS.length}`;
     // (1.7) the story so far, in plain words, as far as this hero has come
     // (everything up to the furthest part reached: a reborn hero has the early quests to do again, but has lived them)
@@ -6583,7 +6618,7 @@ function start(hot = {}) {
   });
   for (const id of ['btn-talk-close', 'btn-read-close', 'btn-journal-close', 'btn-casebook-close', 'btn-talents-close']) $(id).addEventListener('click', () => setMode('play'));
   // (1.0) the journal's right side: the quests you could take up, or the glimmers found (was "what the road remembers")
-  const JTABS = [['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story'], ['jt-coll', 'journal-coll']]; // (1.7) and the story so far; (1.9.10) the collection
+  const JTABS = [['jt-goals', 'journal-goals'], ['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story'], ['jt-coll', 'journal-coll']]; // (1.7) and the story so far; (1.9.10) the collection
   for (const [btn, show] of JTABS) $(btn).addEventListener('click', () => {
     for (const [b, el] of JTABS) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
   });
@@ -7030,6 +7065,7 @@ function start(hot = {}) {
     if (P) { el.innerHTML = `<span>${P.html}</span>`; el.style.setProperty('--c', P.color); }
   }
   document.addEventListener('roost-open', () => toggleRoost(true)); // (1.65) the tracker's hunt row
+  document.addEventListener('goals-open', () => { if (mode === 'play') setMode('journal'); if (mode === 'journal') $('jt-goals').click(); }); // (1.74.25) the tracker's next goal
   $('roost').addEventListener('change', (e) => { if (e.target && e.target.id === 'wyrm-trail') { settings.wyrmTrail = e.target.checked; storeSettings(settings); trailFrame(performance.now(), true); } }); // (1.69) the hunt's trail, on or off
   $('roost-close').addEventListener('click', () => toggleRoost(false));
   $('roost-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-wyrm]'); if (!b || b.disabled) return; applyNow({ type: 'wyrm', do: b.dataset.wyrm, id: b.dataset.id }); setTimeout(renderRoost, 60); });

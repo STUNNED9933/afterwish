@@ -5,6 +5,7 @@ import { HALLS as KEEP_HALLS } from '../sim/wishkeep.js'; // (1.71.3)
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
 import { JOBS, WISH_CAP } from '../sim/jobs.js'; // (1.24)
+import { nextGoal } from './goals.js'; // (1.74.25)
 import { gateLack } from '../sim/gates.js'; // (1.47)
 import { masteryAutoKind } from '../sim/world.js'; // (1.35)
 import { rankOf, rankIndex, rankCss } from '../sim/ranks.js'; // (1.21)
@@ -2010,6 +2011,19 @@ export class Hud {
         const where = hp.level < 100 ? `Wishborne begins at level 100 (you are ${hp.level})` : `Wishborne ${wish.toLocaleString()} of ${WISH_CAP.base.toLocaleString()}`;
         jobRow = `<div class="qt job" data-job-peek role="button" tabindex="0" style="--job:${col}"><b>Job Advancement: ${escT(J.name)}</b><span>${where} · click to see what changes</span><i style="width:${Math.min(100, (wish / WISH_CAP.base) * 100).toFixed(1)}%"></i></div>`;
       } }
+    // (1.74.25) the next goal (ui/goals.js): the one pinned in the Journal's Goals, else from level 100 the ladder's
+    // first (Job Advancement shows as its own row above). Worked out once a second, not every frame. A click opens Goals.
+    let goalRow = '';
+    { const hp = world && world.player;
+      if (hp && !world.trial && world.mode === 'explore' && !world.practice) {
+        const pin = [...trackPins].find((k) => k.startsWith('g:')), now = performance.now();
+        if (!this.goalCache || now - this.goalCache.t > 1000 || this.goalCache.pin !== pin || this.goalCache.hp !== hp) this.goalCache = { t: now, pin, hp, g: nextGoal(world, pin ? pin.slice(2) : null) };
+        const g = this.goalCache.g;
+        if (g && !(g.id === 'job' && jobRow)) {
+          const pc = Math.max(0, Math.min(100, (g.have / Math.max(1, g.need)) * 100)).toFixed(1);
+          goalRow = `<div class="qt job goal" data-goals role="button" tabindex="0" title="Click: all your goals (Journal)" style="--job:#ffd98a"><b>${pin === 'g:' + g.id ? '★ ' : ''}Next goal: ${escT(g.name)} <em>${g.have.toLocaleString()} of ${g.need.toLocaleString()}</em></b><span>${escT(g.next)}</span><i style="width:${pc}%"></i></div>`;
+        }
+      } }
     // (1.65) Ko Ko: "Add ways to track dragons". A Sharpshooter's tracker ends with the wyrm she is tracking: how much
     // sign she has of it, and whether this map is one of its own (five times the rate). A click opens the Roost.
     let huntRow = '';
@@ -2019,8 +2033,8 @@ export class Hud {
         const note = world.map && world.map.safe ? `${WYRM.home}× in ${names}` : here ? `${WYRM.home}× here: its own map` : `base rate here · ${WYRM.home}× in ${names}`;
         huntRow = `<div class="qt job hunt" data-roost role="button" tabindex="0" style="--job:${WYRM_COLOR[H.W.rarity]}"><b>Wyrm hunt: ${escT(H.W.name)}</b><span>Sign ${pct}% · ${escT(note)}</span><i style="width:${pct}%"></i></div>`;
       } }
-    const html = (groups.length ? tabs + body : '') + jobRow; // (1.74) the wyrm hunt is the collection row now (All, and Focus when pinned)
-    this.trackOn = groups.length > 0 || !!jobRow;
+    const html = (groups.length ? tabs + body : '') + jobRow + goalRow; // (1.74) the wyrm hunt is the collection row now (All, and Focus when pinned)
+    this.trackOn = groups.length > 0 || !!jobRow || !!goalRow;
     const fitKey = `${top}|${window.innerHeight}`;
     if (html === this.trackHtml) {
       // (0.80.1) only when something changed: it runs every frame while there is anything to show
@@ -2036,6 +2050,7 @@ export class Hud {
       el.addEventListener('click', (e) => {
         if (e.target.closest('[data-job-peek]')) { document.dispatchEvent(new CustomEvent('job-peek')); return; } // (1.51)
         if (e.target.closest('[data-roost]')) { document.dispatchEvent(new CustomEvent('roost-open')); return; } // (1.65)
+        if (e.target.closest('[data-goals]')) { document.dispatchEvent(new CustomEvent('goals-open')); return; } // (1.74.25)
         const unauto = e.target.closest('[data-unauto]');
         if (unauto) {
           // (1.29) unpinning what was pinned for you: not that one again while this wait lasts; the next one instead

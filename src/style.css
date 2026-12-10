@@ -1872,6 +1872,21 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .coll-item.own { opacity: 1; border-color: rgba(242, 200, 96, 0.55); background: rgba(242, 200, 96, 0.08); }
 .coll-item.own span { color: #9fe0b0; }
 #journal-coll { max-height: 60vh; overflow: auto; }
+/* (1.74.25) Goals: one row a chase, its count and bar, and the next step */
+#journal-goals { max-height: 60vh; overflow: auto; }
+.goal-note { margin: -4px 0 6px; font-size: 12px; color: var(--muted); }
+.goal-row { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'pin name n' 'pin bar bar' 'pin next next'; column-gap: 8px; row-gap: 3px; align-items: center; padding: 6px 9px; margin-bottom: 5px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.03); }
+.goal-row > .jq-pin { grid-area: pin; align-self: start; }
+.goal-row > b { grid-area: name; font-size: 14px; }
+.goal-row > .goal-n { grid-area: n; font-size: 12px; color: var(--muted); }
+.goal-row > .goal-bar { grid-area: bar; display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.goal-row > .goal-bar > i { display: block; height: 100%; background: var(--gold); }
+.goal-row > small { grid-area: next; font-size: 12px; color: #cfd6e6; }
+.goal-row.next { border-color: rgba(242, 200, 96, 0.7); background: rgba(242, 200, 96, 0.08); }
+.goal-row.done { opacity: 0.7; }
+.goal-row.done > .goal-n { color: #9fe0b0; }
+.goal-row.closed { opacity: 0.5; }
+#quest-track .qt.goal b em { font-style: normal; font-weight: 400; opacity: 0.75; margin-left: 4px; }
 /* (1.9.10) the title screen's notice board */
 .title-news { margin-top: 14px; padding: 10px 14px; background: rgba(14, 16, 24, 0.78); border: 1px solid rgba(242, 200, 96, 0.35); border-radius: 8px; z-index: 2; }
 .title-news h3 { margin: 0 0 6px; font: 700 13px var(--body); letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); }

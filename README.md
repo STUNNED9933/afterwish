@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Goals (1.74.25)
+
+Ko Ko: "there is still a lack of worthy goals for players to chase in the game. At least after hitting lv 100 ...
+hard for players to track and chase completion". This is the first of the four steps agreed that morning: the Goals
+page, then Skill Awakenings, then a Chain Codex and Techniques.
+
+- **Journal → Goals** (the first tab, J) lists every long chase in three groups. Each has its count, a bar and the next
+  step in one sentence:
+  - **Grow**: the skill book, Job Advancement, World Tier V, Nightmare.
+  - **Hunt**: this week's Nightmare hunts (the ones left are named), bosses beaten on Nightmare, and the next Breach
+    Warlord.
+  - **Collect**: your subclass's collection (the Roost for a Sharpshooter), titles, stickers, weapon glows, Wishkin
+    shapes and the fishing journal.
+  - A goal you can't work on yet is greyed, and says what opens it.
+- **One next goal on the tracker**, under the quests, from level 100: the first unfinished goal in that order
+  (Job Advancement keeps its own row). Pin any goal with ☆ to put it there instead, one at a time. Clicking the row
+  opens Goals.
+- The page only reads the save; it never changes it.
+
+Why: P5 (one clear next goal at all times). Everything is counted by code and checked in test/goals.test.mjs
+(20 checks, P11).
+
 ### A sharper shield, and Quiet Sheath put home (1.74.24)
 
 Ko Ko: "I think the shield looks bad so maybe can look more sharp and with more details", and "the samurai's z skill

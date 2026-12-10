@@ -3027,6 +3027,14 @@ export class World {
    * (see sim/classes.js); the numbers come from the class kit.
    */
   /** (1.27.1) A cast, and then the Echo Ring's skill augments if it went off (its cooldown started). */
+  /** (1.71.10) The enemy a strike would go for from here (castAbility's own sum of its reach), or null. */
+  strikeTargetFor(slot, def, x, z) {
+    const p = this.player, m = this.mods;
+    const reach = slot === 'q' || slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] : 1;
+    const oath = this.perkOf();
+    const range = (def.range || 0) * (m[slot + 'Range'] || 1) * reach * (oath && oath.range && slot === 'q' ? oath.range : 1);
+    return this.enemyNear(x, z, 3.5, range) || this.enemyNear(p.x, p.z, range + 2, range);
+  }
   castAbility(slot, x, z) {
     const p = this.player;
     // (1.71.5) Ko Ko: "The laymage should have a way to disable her ley circle for QoL (with it up she can't use her dash skill
@@ -15065,8 +15073,9 @@ inTown() {
     if (m.id === KEEP.map && this.player.keep) {
       const k = this.player.keep, top = Math.min(NIGHT.max, (k.nightMax || 0) + 1), nx = Math.max(1, Math.min(top, k.night || top));
       // (0.99.4) and the Night that holding N (or the Hearth) will call, which [ and ] change
-      const next = this.keepVisit ? '' : ` · next: Night ${nx}${nx > (k.nightMax || 0) ? ' (new)' : ''} · [ or ] to change`; // (1.13.8) it read "([ ])"
-      return { name: m.name, sub: `Tier ${KEEP.tiers[k.tier].numeral} · ${k.faith.toLocaleString('en-US')} Faith · ${k.stone} Wishstone${next}` };
+      // (1.71.9) Ko Ko: "confusing tip ... '[ or ] to change'": which night, and what each key does, in words
+      const next = this.keepVisit ? '' : ` · next siege: Night ${nx}${nx > (k.nightMax || 0) ? ' (new)' : ''} · press [ for an easier night, ] for a harder one`; // (1.13.8) it read "([ ])"
+      return { name: m.name, sub: `Tier ${KEEP.tiers[k.tier].numeral} · ${k.faith.toLocaleString('en-US')} Faith · ${(k.stone || 0).toLocaleString('en-US')} Wishstone${next}` };
     }
     const dn = this.depthNow();
     if (dn) return { name: m.name, sub: `Depth ${DEEP.depths[dn].numeral} · Ember ${this.ember()} of ${DEEP.depths[dn].ember}` }; // (0.54)

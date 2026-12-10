@@ -20,6 +20,8 @@ import { dHypot } from './dmath.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 
 export const CHAIN = { icd: 1.0 };
+/** (1.71.10) The Assassin's Black Needle leaves each enemy it passes through Exposed for `expose` seconds (set on the bench). */
+export const NEEDLE = { expose: 1 };
 /**
  * (1.57) A mark laid by one skill, for the others to set off (the Ley Mage's Ley Lance): `amp` is how much harder
  * her other skills strike what bears it. Ko Ko, 9 December 2026: "if a skill has lesser scalings on damage, let it
@@ -227,8 +229,11 @@ export const REACTIONS = {
     primer: 'Exposed', primerSlot: 'b1', when: 'an Exposed enemy', primed: (w, e, pid) => (e.exposedT > 0 && (e.exposedPid == null || e.exposedPid === pid) ? e : null),
     by: {
       q: { name: 'Open Vein', share: 0.35, radius: 3, text: 'the stab finds the opening: everything within 3 m, the one you stabbed too, takes 35% of the hit.' },
-      z: { name: 'Needlework', more: 2, back: ['b1', 1.5], text: 'the dagger keeps it open: Exposed 2 seconds longer, and Hush comes back 1.5 seconds sooner.',
+      // (1.71.10) Ko Ko: "assassin's w needs more power budget ... extra unique chain interactions": the needle in an opening
+      // now cuts too, and the whirl (his R) has a reaction of its own that hands the needle back
+      z: { name: 'Needlework', share: 0.3, radius: 2.5, more: 2, back: ['b1', 1.5], text: 'the needle tears the opening wider: it and everything within 2.5 m take 30% of the hit, it stays Exposed 2 seconds longer, and Hush comes back 1.5 seconds sooner.',
         then: (w, { e, rx }) => { if (e && !e.dead) e.exposedT += rx.more; } },
+      x: { name: 'Bloodwheel', share: 0.35, radius: 4.5, pull: 4.5, back: ['z', 3], text: 'the blades catch in the opening: everything within 4.5 m, it too, is drawn in and takes 35% of the hit, and Black Needle is ready again.' },
       b2: { name: 'Twice Cut', share: 0.4, leap: { most: 3, reach: 7 }, expose: 3, text: 'the phantom does not stop at it: up to 3 other enemies within 7 m take 40% of the hit and are Exposed for 3 seconds.',
         then: (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.exposedT = Math.max(o.exposedT || 0, rx.expose); o.exposedPid = d.pid; } } },
       b3: { name: 'Last Word', share: 0.5, radius: 5, text: 'the cross lands on an opening: everything within 5 m, the one it found too, takes 50% of the hit.' },
@@ -520,6 +525,7 @@ export const chainMethods = {
       return;
     }
     if (spec === 'leymage' && opts.source === LEY_MARK.slot && !e.dead) { const fresh = !(e.leyMarkT > this.time); leyMarkOn(this, e, this.cur.pid); if (fresh) this.emit('leyMark', { id: e.id, x: e.x, z: e.z, lasts: LEY_MARK.lasts }); return; } // (1.57) the Lance lays the mark
+    if (spec === 'assassin' && opts.source === 'z' && !e.dead && NEEDLE.expose > 0) this.delayed.push({ t: 0.1, kind: 'chain', expose: NEEDLE.expose, id: e.id, pid: this.cur.pid }); // (1.71.10) the needle leaves an opening
     const rx = R.by[opts.source];
     if (!rx || !this.abilityUnlocked(opts.source)) return;
     // (1.56) one reaction per skill each second, whoever it strikes: per enemy, a skill that caught five primed enemies
@@ -534,6 +540,7 @@ export const chainMethods = {
   },
   /** A reaction lands (a moment after the hit that set it off, so the two read as cause and effect). */
   chainDelayed(d) {
+    if (d.expose) { const o = this.enemyById(d.id); if (o && !o.dead) { o.exposedT = Math.max(o.exposedT || 0, d.expose); o.exposedPid = d.pid; } return; } // (1.71.10) Black Needle's opening
     if (d.debt) { const o = this.enemyById(d.id); if (o && !o.dead && o.debtSum > 0 && o.debtPid === d.pid) { const pay = o.debtSum; o.debtSum = 0; o.debtT = 0; this.hitEnemy(o, pay, { source: 'p2', chainEcho: true, canCrit: false, raw: true }); this.emit('chain', { spec: 'assassin', slot: 'p2', name: 'Debt', x: o.x, z: o.z, n: 1 }); } return; }
     if (d.lust) { const o = this.enemyById(d.id); if (o && !o.dead) this.hitEnemy(o, d.dmg, { source: 'p2', chainEcho: true, canCrit: false }); return; }
     if (d.echo) { const o = this.enemyById(d.id); if (o && !o.dead) { this.hitEnemy(o, d.dmg, { source: d.slot, chainEcho: true }); this.emit('chain', { spec: d.spec, slot: d.slot, name: d.name, x: o.x, z: o.z, n: 1 }); } return; }

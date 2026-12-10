@@ -191,7 +191,7 @@ export const SPECS = {
       },
       r: {
         key: 'R', name: 'Requiem', type: 'requiem', icon: 'requiem', unlock: 6, cd: 36, range: 10, strikes: 5, gap: 0.24, sink: 0.35,
-        dmg: (s, lvl) => 3.4 * s.ad + 40 + 13 * lvl, // each strike
+        dmg: (s, lvl) => 2.72 * s.ad + 32 + 10.4 * lvl, // each strike; (1.71.10) a fifth lighter (3.4 AD + 40 + 13 a level), its weight moved to Black Needle and Whirl of Blades
         desc: 'Mark the enemy nearest your cursor and melt into the shadow: untouchable, you strike it 5 times from every side, each one heavy, the last a sure crit. It ends early if it falls. Then you rise as the Reaper for 12 seconds (Reaping Arc, Scythe Throw, Death\'s Stride, Final Harvest).',
       },
     },

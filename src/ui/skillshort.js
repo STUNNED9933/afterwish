@@ -49,7 +49,7 @@ export const SKILL_SHORT = {
   'Starglass Kunai': 'Throw a homing kunai. Your shadows throw one too.',
   'Cast Shadow': 'Throw your shadow out. It copies your attacks, and you can swap places with it.',
   "Night's Verdict": 'Vanish onto one enemy and pelt it with kunai for 3 seconds, untouchable.',
-  'Black Needle': 'A thin needle through every enemy in a line.',
+  'Black Needle': 'A thin needle through every enemy in a line, leaving each one Exposed.',
   // ---- Mage
   'Fire Bolt': 'A bolt of fire that bursts on the first enemy and singes those nearby.',
   'Frozen Orb': 'A slow orb of ice that cuts what it passes, then shatters. Press again to shatter it early.',

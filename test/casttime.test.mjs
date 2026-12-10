@@ -39,5 +39,15 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   ok(t0 > 0 && w.castTimeOf(k) === 0, 'a skill this hero has back within a second and a half is cast at once', `${k} ${t0}`);
   w.abilityCooldown = real; void p;
 }
+{ // (1.71.10) Ko Ko: "assassin's q also should not have a cast time if there are no targets"
+  const w = make('rogue', 'assassin', true, 80), p = w.player;
+  w.map.safe = false; w.enemies.length = 0; run(w, 0.1);
+  ok(w.castTimeOf('q') > 0, 'Shadowstrike has a cast time', String(w.castTimeOf('q')));
+  p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: p.x + 4, z: p.z }); const e0 = run(w, 0.05);
+  ok(!p.casting && !e0.some((x) => x.type === 'castStart') && e0.some((x) => x.type === 'noTarget') && !(p.cd.q > 0), 'with nobody in reach it is not cast: "no target" at once, and it is not spent');
+  const e = w.spawnEnemy('grunt', { x: p.x + 5, z: p.z, level: p.level }); e.x = e.px = p.x + 5; e.z = e.pz = p.z; e.state = 'idle'; e.maxHp = e.hp = 1e12;
+  p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: p.x + 5, z: p.z }); const e1 = run(w, 0.05);
+  ok(p.casting && p.casting.slot === 'q' && e1.some((x) => x.type === 'castStart'), 'with someone in reach it is cast as before');
+}
 console.log(`cast time: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

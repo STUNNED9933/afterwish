@@ -104,16 +104,19 @@ export function makeEmotePoser(kit) {
   };
 
   const POSES = {
-    // Wave: the whole arm stretched up and out, the hand swinging side to side, the body leaning away from it, bright
+    // Wave. (1.71.10) Ko Ko: "wave emote is broken": the arm was held straight out to the side and its hand moved 8 cm, so it
+    // read as a frozen point. Now: the hand up beside the head, the elbow out at shoulder height, the forearm swinging
+    // from the elbow side to side, a lean the other way and a little bounce, as a wave is
     wave(F, t, env) {
-      const sw = Math.sin(t * TAU * 1.5);
-      bend(F, [['Waist', 'roll', -0.16], ['Spine02', 'roll', -0.1], ['Head', 'roll', -0.16], ['Spine02', 'yaw', 0.14], ['Head', 'pitch', 0.08]], env);
+      const sw = Math.sin(t * TAU * 1.9);
+      bend(F, [['Waist', 'roll', -0.1], ['Spine02', 'roll', -0.08], ['Head', 'roll', -0.12 + 0.04 * sw], ['Spine02', 'yaw', 0.12], ['Head', 'pitch', 0.1]], env);
       const F2 = frame();
       const sh = B.R_Upperarm ? wp(B.R_Upperarm) : F2.R;
-      const hand = sh.clone().addScaledVector(F2.right, (0.42 + 0.08 * sw) * F2.s).addScaledVector(F2.up, (0.36 - 0.04 * Math.abs(sw)) * F2.s).addScaledVector(F2.fwd, 0.14 * F2.s);
-      arms(F2, null, hand, null, dir(F2, 0.5, -0.5, -0.7), env);
+      const elbow = sh.clone().addScaledVector(F2.right, 0.26 * F2.s).addScaledVector(F2.up, 0.02 * F2.s).addScaledVector(F2.fwd, 0.06 * F2.s);
+      const hand = elbow.clone().addScaledVector(F2.right, 0.16 * sw * F2.s).addScaledVector(F2.up, (0.27 - 0.05 * sw * sw) * F2.s).addScaledVector(F2.fwd, 0.08 * F2.s);
+      arms(F2, null, hand, null, dir(F2, 1, -0.15, -0.35), env);
       straight(handR, env);
-      crouch(F2, 0.02 * F2.s * (0.5 + 0.5 * Math.sin(t * TAU * 1.5 * 2)), env);
+      crouch(F2, 0.018 * F2.s * (0.5 + 0.5 * Math.sin(t * TAU * 1.9 * 2)), env);
     },
     // Bow: bent from the waist, head down, held until they move
     bow(F, t, env) {
@@ -139,18 +142,21 @@ export function makeEmotePoser(kit) {
     },
     // Laugh. Him: a belly laugh, thrown back with his hands on his stomach, then doubled over slapping his knee.
     // Her: a hand over her mouth, the other across her waist, her shoulders shaking, turned a little away.
+    // (1.71.10) Ko Ko: "laugh emote can be slower to look genuine (too sporadic)": the shoulders shook six times a second;
+    // now about two and a half, in bursts that come and go, and his laugh's whole cycle is longer
     laugh(F, t, env, female) {
-      const shake = Math.sin(t * TAU * 6) * 0.5 + 0.5;
+      const burst = 0.65 + 0.35 * Math.sin(t * TAU * 0.45);
+      const shake = (Math.sin(t * TAU * 2.6) * 0.5 + 0.5) * burst;
       if (female) {
         bend(F, [['Spine02', 'yaw', -0.18], ['Head', 'roll', 0.12], ['Head', 'pitch', -0.06 + 0.04 * shake], ['Spine02', 'pitch', 0.02 * shake], ['L_Clavicle', 'roll', -0.05 * shake], ['R_Clavicle', 'roll', 0.05 * shake]], env);
         const F2 = frame();
         arms(F2, pt(F2, F2.hip, 0.08, 0.14, 0.17), pt(F2, F2.head, 0.0, -0.08, 0.13), dir(F2, -1, -0.5, 0), dir(F2, 1, -1, -0.3), env);
         return;
       }
-      const c = (t % 3.2) / 3.2, back = c < 0.55 ? sm(c / 0.12) * sm((0.55 - c) / 0.1) : 0, over = c >= 0.55 ? sm((c - 0.55) / 0.12) * sm((1 - c) / 0.12) : 0;
+      const c = (t % 4.4) / 4.4, back = c < 0.55 ? sm(c / 0.12) * sm((0.55 - c) / 0.1) : 0, over = c >= 0.55 ? sm((c - 0.55) / 0.12) * sm((1 - c) / 0.12) : 0;
       bend(F, [['Waist', 'pitch', 0.22 * back - 0.4 * over], ['Spine02', 'pitch', 0.12 * back * (0.7 + 0.3 * shake) - 0.2 * over], ['Head', 'pitch', 0.3 * back - 0.1 * over], ['Spine01', 'pitch', 0.04 * shake]], env);
       const F2 = frame();
-      const slap = over * Math.max(0, Math.sin(t * TAU * 2.4));
+      const slap = over * Math.max(0, Math.sin(t * TAU * 1.6));
       const belly = (side) => pt(F2, F2.hip, side * 0.1, 0.18, 0.18);
       const thigh = pt(F2, F2.hip, 0.14, -0.22 + 0.08 * slap, 0.2);
       arms(F2, belly(-1), back > 0.01 ? belly(1).lerp(thigh, over) : thigh, dir(F2, -1, -0.3, -0.3), dir(F2, 1, -0.3, -0.3), env);
@@ -191,17 +197,21 @@ export function makeEmotePoser(kit) {
       arms(F2, top.clone().addScaledVector(F2.right, -0.14 * F2.s), top.clone().addScaledVector(F2.right, 0.14 * F2.s), dir(F2, -1, 0.1, 0.2), dir(F2, 1, 0.1, 0.2), env);
       crouch(F2, 0.07 * F2.s * b, env);
     },
-    // Angry: leaning in, one fist out in front and shaking with tension, the other clenched down at the side
+    // Angry. (1.71.10) Ko Ko: "anger needs to be changed to express anger more". It was a lean and one fist held out with a
+    // tremor too small to see. Now: hunched and leaning in, shoulders up, chin jutting; both fists up before the chest
+    // shaken hard together; a stamp of the feet every second or so; and steam puffing from the head (returned here)
     angry(F, t, env) {
-      const tr = Math.sin(t * TAU * 11) * 0.5 + Math.sin(t * TAU * 7.3) * 0.5;
-      bend(F, [['Waist', 'pitch', -0.18], ['Spine02', 'pitch', -0.1], ['Head', 'pitch', -0.04], ['NeckTwist01', 'pitch', 0.02], ['L_Clavicle', 'roll', 0.08], ['R_Clavicle', 'roll', -0.08]], env);
+      const shake = Math.sin(t * TAU * 4.2), jolt = Math.max(0, Math.sin(t * TAU * 4.2 + 0.6)) ** 3;
+      const st = t % 1.25, stamp = st < 0.14 ? Math.sin((st / 0.14) * Math.PI) : 0;
+      bend(F, [['Waist', 'pitch', -0.2 - 0.05 * stamp], ['Spine02', 'pitch', -0.12 - 0.03 * jolt], ['Head', 'pitch', 0.12], ['NeckTwist01', 'pitch', -0.1], ['Head', 'roll', 0.05 * shake], ['L_Clavicle', 'roll', 0.16], ['R_Clavicle', 'roll', -0.16]], env);
       const F2 = frame();
-      const fist = pt(F2, F2.chest, 0.06, -0.1 + 0.012 * tr, 0.42 + 0.012 * tr);
-      const low = pt(F2, F2.hip, -0.27, -0.2 + 0.006 * tr, 0.07);
-      arms(F2, low, fist, dir(F2, -1, 0, -0.6), dir(F2, 1, -0.6, -0.2), env);
+      const fist = (side) => pt(F2, F2.chest, side * 0.15, 0.06 + 0.05 * shake, 0.3 + 0.03 * jolt);
+      arms(F2, fist(-1), fist(1), dir(F2, -1, -0.5, -0.4), dir(F2, 1, -0.5, -0.4), env);
       straight(handR, env);
       straight(handL, env);
-      crouch(F2, 0.05 * F2.s, env);
+      crouch(F2, (0.04 + 0.07 * stamp) * F2.s, env);
+      const F3 = frame();
+      return env > 0.6 ? { steam: [pt(F3, F3.head, -0.1, 0.12, 0), pt(F3, F3.head, 0.1, 0.12, 0)], puff: stamp > 0.5 || jolt > 0.85, up: F3.up, right: F3.right, s: F3.s } : null;
     },
     // Proud: hands on the hips, elbows out, chest up, chin up, a little bounce
     proud(F, t, env) {
@@ -223,12 +233,14 @@ export function makeEmotePoser(kit) {
       const F3 = frame();
       return k > 0.6 ? { tears: [pt(F3, F3.head, -0.06, 0.06, 0.09), pt(F3, F3.head, 0.06, 0.06, 0.09)], right: F3.right, fwd: F3.fwd, s: F3.s, ground: F3.ground } : null;
     },
-    // Disappointed: the shoulders drop, a hand goes to the forehead, the head shakes slowly
+    // Disappointed. (1.71.10) Ko Ko: "disappointed the head is glitching": the hand was held to the forehead while the head
+    // shook under it, so the two passed through each other. Now nothing touches the head: the shoulders slump, the head
+    // hangs and shakes slowly, the hands hang loose in front, and a long sigh lifts and drops the chest
     sigh(F, t, env) {
-      const sh = Math.sin(t * TAU * 0.6);
-      bend(F, [['Spine01', 'pitch', -0.06], ['Spine02', 'pitch', -0.12], ['Head', 'pitch', -0.22], ['Head', 'yaw', 0.22 * sh], ['L_Clavicle', 'roll', -0.16], ['R_Clavicle', 'roll', 0.16]], env);
+      const sh = Math.sin(t * TAU * 0.4), breath = Math.sin(t * TAU * 0.22);
+      bend(F, [['Spine01', 'pitch', -0.05 + 0.03 * breath], ['Spine02', 'pitch', -0.14 + 0.05 * breath], ['Head', 'pitch', -0.3], ['Head', 'yaw', 0.16 * sh], ['L_Clavicle', 'roll', -0.14 + 0.04 * breath], ['R_Clavicle', 'roll', 0.14 - 0.04 * breath]], env);
       const F2 = frame();
-      arms(F2, null, pt(F2, F2.head, 0.03, 0.03, 0.15), null, dir(F2, 1, 0.1, 0.8), env);
+      arms(F2, pt(F2, F2.hip, -0.12, -0.12, 0.16), pt(F2, F2.hip, 0.12, -0.13, 0.15), dir(F2, -0.6, -0.4, -0.6), dir(F2, 0.6, -0.4, -0.6), env);
     },
   };
   return {

@@ -56,6 +56,10 @@ export const castMethods = {
     if (p.dead || p.heldT > 0 || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.castLock > 0.05 || p.dash || p.leap) return false;
     const t = this.castTimeOf(slot);
     if (!(t > 0)) return false;
+    // (1.71.10) Ko Ko: "assassin's q also should not have a cast time if there are no targets": a strike with nobody in its
+    // reach is not cast at all, and castAbility says there is no target at once, as before there were cast times
+    const def = this.kit[slot];
+    if ((def.type === 'strike' || def.type === 'barrage' || def.type === 'ricochet') && !def.kindle && !this.strikeTargetFor(slot, def, x, z)) return false;
     const a = dAtan2(z - p.z, x - p.x);
     if (Number.isFinite(a) && dHypot(x - p.x, z - p.z) > 0.05) p.facing = a;
     p.casting = { slot, x, z, t, total: t };

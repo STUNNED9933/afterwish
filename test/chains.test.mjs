@@ -30,6 +30,16 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
     ok((R.by.r ? R.by.r.big : true) && Object.values(R.by).filter((x) => x.big).length === 1, `${spec}: its biggest skill has the biggest reaction, and only it`);
   }
 }
+{ // (1.71.10) Assassin: Black Needle leaves an opening; on an opening it is Needlework, and Whirl of Blades is Bloodwheel
+  const A = setup('assassin', [[6, 0], [2.5, 2.5], [30, 30]]);
+  A.cast('z', 6, 0); const e0 = A.run(0.4);
+  ok(A.foes[0].exposedT > 0 && chains(e0).length === 0, 'the needle Exposes what it passes through (and sets nothing off on a foe with no opening yet)');
+  A.cast('z', 6, 0); const e1 = A.run(0.4);
+  ok(chains(e1, 'Needlework').length === 1, 'a second needle on the opening: Needlework');
+  A.foes[0].x = A.foes[0].px = A.p.x + 2; A.foes[0].z = A.foes[0].pz = A.p.z; A.foes[0].exposedT = 2; A.foes[0].exposedPid = A.p.pid;
+  A.p.cd.z = 2.5; A.cast('x', 2, 0); const e2 = A.run(0.5);
+  ok(chains(e2, 'Bloodwheel').length === 1 && A.p.cd.z === 0, 'Whirl of Blades on an opening: Bloodwheel, and Black Needle is ready again');
+}
 { // Sharpshooter, no wyrm: nothing goes off
   const A = setup('sharpshooter', [[6, 0], [8, 2], [9, -2]]);
   A.cast('q', 6, 0); const evs = A.run(1.5);

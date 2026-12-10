@@ -101,6 +101,8 @@ const M = CLASS_SKILLS.mage;
 // and thin, a Corsair's kicks him back; the same damage as before.
 const W = CLASS_SKILLS.warrior, A = CLASS_SKILLS.archer, G = CLASS_SKILLS.rogue;
 const line = (base, o) => ({ ...base, type: 'line', ...o });
+/** (1.71.10) How much harder the Assassin's Black Needle (z) and Whirl of Blades (x) strike than the Rogue's (set on the bench). */
+export const ASSASSIN_QUICK = { z: 1.8, x: 1.8 }; // (bench, an average player, five fights: 8.76M to 9.57M a second, Requiem a fifth lighter to pay for it; Black Needle 1% to 4%, Whirl 2% to 6%)
 export const SPEC_CLASS_SKILLS = {
   berserker: { z: line(W.z, { name: 'Rend', range: 5.5, width: 2.6, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 5.5 m long and wide. Quick to come back.' }) },
   bulwark: { z: line(W.z, { name: 'Shield Bash', range: 4.5, width: 3, shove: 0.3, castFx: 'z_bash', desc: 'Drive your shield into everything 4.5 m in front of you, wide as a door, and shove it back. Quick to come back.' }) },
@@ -108,7 +110,16 @@ export const SPEC_CLASS_SKILLS = {
   sharpshooter: { z: line(A.z, { name: 'Piercing Shot', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }) },
   windrunner: { z: line(A.z, { name: 'Gale Arrow', range: 12, width: 1.6, shove: 0.4, castFx: 'z_gale', desc: 'An arrow with the wind behind it: it passes through every enemy in a line 12 m long and blows them back. Quick to come back.' }) },
   grovekeeper: { z: line(A.z, { name: 'Thorn Lash', range: 8, width: 1.8, castFx: 'z_thorn', desc: 'A whip of living thorn lashes through everything in a line 8 m long. Quick to come back.' }) },
-  assassin: { z: line(G.z, { name: 'Black Needle', range: 11, width: 0.9, castFx: 'z_needle', desc: 'A needle too thin to see: it passes through every enemy in a line 11 m long. Quick to come back.' }) },
+  // (1.71.10) Ko Ko, 10 December 2026: "assassin's w needs more power budget. Maybe add extra unique chain interactions for
+  // the class", and "assassin's r also need more power". His W and R (the keys) are Black Needle and Whirl of Blades: each
+  // 2% of his damage on the bench, the quick skills nobody pressed for what they did. Now each has a job in his chain of
+  // openings (sim/chains.js REACTIONS.assassin): the needle lays Exposed on all it passes through (Shadowstrike's opening
+  // and the 15% he deals more), and the whirl, on an opening, draws in and cuts everything round it and gives the needle
+  // back, so W, R, W, Q is a rhythm. And each strikes 80% harder (ASSASSIN_QUICK), and Requiem a fifth lighter, so the budget moves to them.
+  assassin: {
+    z: line(G.z, { name: 'Black Needle', range: 11, width: 0.9, castFx: 'z_needle', dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'A needle too thin to see: it passes through every enemy in a line 11 m long and leaves each one Exposed for a second (it takes 15% more from you, and Shadowstrike finds its back). Quick to come back.' }),
+    x: { ...G.x, dmg: (s, lvl) => ASSASSIN_QUICK.x * G.x.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 3.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again.' },
+  },
   shadowdancer: { z: line(G.z, { name: 'Twin Fangs', range: 7, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 7 m long, wide where they cross. Quick to come back.' }) },
   corsair: { z: line(G.z, { name: 'Quick Draw', range: 10, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 10 m long, and kicks you a step back. Quick to come back.' }) },
   pyromancer: {

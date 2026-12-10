@@ -160,6 +160,48 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Assassin's W and R pull their weight, no cast without a target, emotes fixed, a clearer Wishkeep line (1.71.10)
+
+Ko Ko, 10 December 2026, 09:48 to 10:02: "assassin's w needs more power budget. Maybe add extra unique chain interactions
+for the class", "assassin's q also should not have a cast time if there are no targets", "assassin's r also need more
+power", "wave emote is broken, laugh emote can be slower to look genuine (too sporadic), anger needs to be changed to
+express anger more", "disappointed the head is glitching", "archer tears start correctly in the eyes, but then suddenly
+changes to come from the legs" ("for all classes"), and the Wishkeep's "[ or ] to change" (09:48).
+- **The Assassin's W and R** are Black Needle and Whirl of Blades, on the W and R keys. On the bench each was 1 to 2% of his
+  damage. Now each has a part in his chain of openings:
+  - **Black Needle** leaves every enemy it passes through Exposed for a second, so Shadowstrike finds its back and he deals
+    15% more to it.
+  - **Needlework:** a needle on an opening now also cuts it and everything within 2.5 m for 30% of the hit, as well as
+    holding the opening and giving Hush back.
+  - **Bloodwheel** (new): Whirl of Blades on an opening draws in everything within 4.5 m, cuts it for 35% of the hit, and
+    makes Black Needle ready again. So W, R, W, Q is a rhythm.
+  - Both strike 80% harder. To pay for that, Requiem is a fifth lighter (each strike 2.72 attack damage + 32 + 10.4 a level,
+    from 3.4 + 40 + 13).
+  - Bench (an average player, five fights): 8.76M a second becomes 9.57M. Black Needle goes from 1% to 4% of his damage,
+    and Whirl of Blades from 2% to 6%. Tried first and turned down: both twice as hard with no change to Requiem, which
+    came to 11.7M, past every kit but the two outliers. (P2: each upgrade felt; P12: no new multiplier stacked on the
+    others.)
+- **No cast without a target:** a skill that strikes one enemy (Shadowstrike, Mercy Stroke, a barrage, a ricochet) with
+  nobody in its reach now says "no target" at once and isn't spent. Before, it stood through its whole cast time first
+  (P1: feel).
+- **Emotes:**
+  - Wave: the hand is up beside the head and the forearm swings from the elbow. Before, the arm was held straight out with
+    the hand moving 8 cm, which read as frozen.
+  - Laugh: the shoulders shake about two and a half times a second, in bursts that come and go, instead of six. His laugh's
+    whole cycle is longer.
+  - Angry: hunched and leaning in, shoulders up, both fists up and shaken hard, a stamp every second or so, and steam
+    puffing from the head.
+  - Disappointed: the hand used to sit on the forehead while the head shook under it, so they passed through each other.
+    Now the shoulders slump, the head hangs and shakes slowly, the hands hang in front, and a long sigh lifts the chest.
+  - Cry: the body is drawn lifted onto the hills but its bones are not, and the tears came from the bones, so on a slope
+    they fell from the legs. They're lifted with the body now (P13).
+- **The Wishkeep's line** reads "next siege: Night 42 · press [ for an easier night, ] for a harder one", and the Wishstone
+  count has its comma (P8). It waited for this release because it changes the game world.
+- New tests: the needle's opening, Needlework and Bloodwheel (chains), and a strike with nobody in reach (cast time).
+  Pictures of the wave, angry and disappointed emotes and the cry on a slope. `npm test` passes.
+- Claude decided the numbers and the poses. The new reaction (Bloodwheel) and the needle's opening are the chain
+  interactions Ko Ko asked for: P1, P2, P8.
+
 ### Skills no longer vanish under the training yard, and a real wyrm for Circling Wyrm (1.71.9)
 
 Ko Ko, 10 December 2026, 09:48: "confusing tip at the top UI in wishkeep '[or] to change'", "D skill of sharpshooter hidden

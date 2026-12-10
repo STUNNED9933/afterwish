@@ -3505,8 +3505,20 @@ export class Renderer {
    * (1.19.3) Crying, cartoon-style: from each eye a waterfall of tears arcs out and down to the floor, splashing where it
    * lands. fx: { tears: [left eye, right eye] (world), right, fwd, s, ground } from the rig's posed emote.
    */
-  tears(fx, dt) {
+  tears(fx, dt, lift = 0) {
+    if (fx && fx.steam && this.vfx) { // (1.71.10) Angry: steam puffing from the head, a burst with each stamp and shake
+      this.steamAcc = (this.steamAcc || 0) + dt * (fx.puff ? 40 : 9);
+      for (; this.steamAcc >= 1; this.steamAcc--) fx.steam.forEach((e, k) => {
+        const side = k ? 1 : -1, s = fx.s || 1;
+        this.vfx.emit({ x: e.x + fx.right.x * side * 0.04 * s, y: e.y + lift, z: e.z + fx.right.z * side * 0.04 * s, n: 1, always: true, smoke: true, color: 0xf4f4f4, color2: 0xb8b8c0, alpha: 0.75, size: 0.16 * s, size1: 0.42 * s, life: 0.7, vx: fx.right.x * side * 0.9 * s, vz: fx.right.z * side * 0.9 * s, vy: 1.6 * s, grav: -0.6, spread: 0.08 });
+      });
+      return;
+    }
     if (!fx || !fx.tears || !this.vfx) return;
+    // (1.71.10) Ko Ko: "tears start correctly in the eyes, but then suddenly changes to come from the legs". The body is
+    // drawn lifted onto the hills (terrain.js anchorLift) but its bones are not, and the tears came from the bones: on a
+    // slope they fell from below the face. They are lifted by the same height as the body now.
+    if (lift) fx = { ...fx, tears: fx.tears.map((e) => ({ x: e.x, y: e.y + lift, z: e.z })), ground: (fx.ground || 0) + lift };
     this.tearAcc = (this.tearAcc || 0) + dt * 90;
     const n = Math.floor(this.tearAcc);
     if (n < 1) return;
@@ -5451,7 +5463,7 @@ export class Renderer {
       an.move = null;
       h.rig.update(dt, { dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
         ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9)
-      this.tears(h.rig.emoteFx, dt); // (1.19.3) crying: two waterfalls
+      this.tears(h.rig.emoteFx, dt, heightAt(h.group.position.x, h.group.position.z)); // (1.19.3) crying: two waterfalls
       g.rotation.z = 0;
       if (sera) {
         // (0.93) gliding: leaning into it, robes trailing (the idle plays on underneath)
@@ -7589,7 +7601,7 @@ export class Renderer {
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle;
         v.model.rig.update(dt, { dead: a.dead, moving: a.moving && !a.dash && !a.leap && !sera, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
-        this.tears(v.model.rig.emoteFx, dt); // (1.19.3)
+        this.tears(v.model.rig.emoteFx, dt, heightAt(v.model.group.position.x, v.model.group.position.z)); // (1.19.3)
       } else if (a.dead) {
         g.rotation.x = -Math.PI / 2 + 0.15;
         g.position.set(x, 0.3, z);

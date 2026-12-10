@@ -7490,6 +7490,17 @@ export class World {
     return !!(p && (p.dash || p.casting || (p.castLock || 0) > 0 || (p.atkWind || 0) > 0));
   }
 
+  /**
+   * (1.74.14) One rule for every place that acts when stood on (a portal, a waystone's window, a crossing): its moment
+   * (PORTAL_TIME) counts only while the hero stands (portalBusy), and a recoil that slides them onto it disarms it until
+   * they step off and back on (1.74.13). armed and timer name this world's fields for it. True when the moment is full.
+   */
+  standOn(p, armed, timer, dt) {
+    if (p.dash && p.dash.slot === 'recoil') { this[armed] = false; this[timer] = 0; return false; }
+    this[timer] = this.portalBusy(p) ? 0 : (this[timer] || 0) + dt;
+    return this[timer] >= CONFIG.PORTAL_TIME;
+  }
+
   respec() {
     const p = this.player;
     if (!p.spec) return;
@@ -15800,9 +15811,8 @@ inTown() {
       this.stoneT = 0;
       this.stoneOn = null;
     } else if (this.stoneArmed) {
-      this.stoneT += dt;
       this.stoneOn = on;
-      if (this.stoneT >= CONFIG.PORTAL_TIME) {
+      if (this.standOn(p, 'stoneArmed', 'stoneT', dt)) { // (1.74.14) its window opens only for a hero who stands on it
         this.stoneArmed = false;
         this.emit('waystone', { index: on, name: stones[on].name });
       }
@@ -15882,9 +15892,7 @@ inTown() {
       this.portalArmed = true;
       this.portalT = 0;
     } else if (this.portalArmed) {
-      if (p.dash && p.dash.slot === 'recoil') { this.portalArmed = false; this.portalT = 0; } // (1.74.13) slid in by a recoil: step out and back in to go
-      else this.portalT = this.portalBusy(p) ? 0 : this.portalT + dt; // (1.74.12) only while you stand there
-      if (this.portalT >= CONFIG.PORTAL_TIME && !this.portalShut(on.to)) this.goMap(this.homeOf(on.to), this.map.id);
+      if (this.standOn(p, 'portalArmed', 'portalT', dt) && !this.portalShut(on.to)) this.goMap(this.homeOf(on.to), this.map.id); // (1.74.12) only while you stand there
     }
   }
 
@@ -15935,8 +15943,7 @@ inTown() {
       this.gateArmed = true;
       this.gateT = 0;
     } else if (this.gateArmed) {
-      this.gateT = (this.gateT || 0) + dt;
-      if (this.gateT >= CONFIG.PORTAL_TIME) {
+      if (this.standOn(p, 'gateArmed', 'gateT', dt)) { // (1.74.14) as a portal: only for a hero who stands on it
         this.gateArmed = false;
         this.emit('crossing', { kind: on.kind, name: on.name });
       }
@@ -16183,9 +16190,7 @@ inTown() {
         this.portalArmed = true;
         this.portalT = 0;
       } else if (this.portalArmed) {
-        if (p.dash && p.dash.slot === 'recoil') { this.portalArmed = false; this.portalT = 0; } // (1.74.13) slid in by a recoil: step out and back in to go
-        else this.portalT = this.portalBusy(p) ? 0 : this.portalT + dt; // (1.74.12) only while you stand there
-        if (this.portalT >= CONFIG.PORTAL_TIME && !this.portalShut(on.to)) {
+        if (this.standOn(p, 'portalArmed', 'portalT', dt) && !this.portalShut(on.to)) { // (1.74.12) only while you stand there
           // One hero takes the portal and the whole party goes with them (on the server, just them).
           this.goMap(this.homeOf(on.to), this.map.id);
           this.use(lead);

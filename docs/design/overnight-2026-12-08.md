@@ -359,3 +359,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 21:01  **1.74.12**: a portal takes you only while you stand in it (not while recoiling, dashing, casting or swinging); Chain Shot's chain as lit steel.
   (The first push of 1.74.12 left out the regenerated `src/sim/version.js`; the server's update refused it on its own test "sim version file is up to date", as it should, and the next commit e1edfcdc carried it: server world on 082f4e0d63f4, healthy. Lesson kept: stage version.js with any change under src/sim.)
 - 21:18  **1.74.13**: a recoil that slides you into a portal disarms it until you step out and back in.
+- 22:18  **1.74.14**: waystones and crossings follow the portals' standing rule (World.standOn).

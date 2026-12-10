@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Waystones and crossings follow the same rule (1.74.14)
+
+A waystone opens its travel window, and a crossing its prompt, after the same 0.9 s of standing on it; a recoil onto
+one in a fight would pop a window open over the fight. Portals, waystones and crossings now share one rule
+(`World.standOn`): the moment counts only while you stand there (not dashing, casting or swinging), and a recoil that
+slides you on disarms it until you step off and back on. The Waygate is left as it was (it stands in town, where nobody
+fights). `test/portal.test.mjs` adds the waystone's three cases; the server world checked locally, 19 of 19.
+
 ### A recoil into a portal does not count as walking in (1.74.13)
 
 Checked in the game after 1.74.12: a Corsair whose Chain Shot slid her back into the portal, then simply stood there,

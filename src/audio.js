@@ -188,6 +188,12 @@ export class Sfx {
   swing() {
     this.noise(0.14, { vol: 0.16, freq: 600, type: 'bandpass', slide: 2200, q: 1.2 });
   }
+  /** (1.74.24) Quiet Sheath: the blade drawn back through the hand (a soft hiss) and home with a click as the wounds open. */
+  sheathe() {
+    this.noise(0.24, { vol: 0.07, freq: 3200, type: 'bandpass', slide: -1400, q: 3, delay: 0.24 });
+    if (!this.note('woodblock', 84, { vol: 0.12, delay: 0.47 })) this.noise(0.04, { vol: 0.1, freq: 3000, type: 'bandpass', q: 4, delay: 0.47 });
+    this.tone(2640, 0.09, { type: 'triangle', vol: 0.035, delay: 0.475 });
+  }
   hit(crit) {
     this.noise(0.09, { vol: 0.3, freq: 1800 });
     this.tone(crit ? 190 : 140, 0.1, { type: 'triangle', vol: 0.3, slide: -70 });

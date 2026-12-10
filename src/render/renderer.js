@@ -2381,6 +2381,14 @@ export class Renderer {
   }
 
   /** (0.93) The Seraph's hover: a slow bob, higher and leaning forward while it glides. Returns the height. */
+  /** (1.74.24) Quiet Sheath: the blade has slid home, a glint at the scabbard's mouth (light and sparks, nothing drawn). */
+  sheathGlint(c) {
+    const V = this.vfx;
+    if (!V) return;
+    V.emit({ x: c.x, y: c.y, z: c.z, n: 1, frame: 8, color: 0xffffff, color2: 0xcfe0ff, size: 0.9, size1: 0.15, life: 0.36, spin: 0, always: true }); // the star of it
+    V.emit({ x: c.x, y: c.y, z: c.z, n: 1, frame: 0, color: 0xdfe9ff, color2: 0x7c96ff, size: 1.6, size1: 0.4, alpha: 0.75, life: 0.45, fadePow: 2, always: true });
+    V.emit({ x: c.x, y: c.y, z: c.z, n: 6, frame: 1, color: 0xffffff, color2: 0xb9c8ff, size: 0.09, life: 0.22, speed: 4.5, up: 1.2, drag: 6, stretch: 3, always: true });
+  }
   seraphHover(model, moving, dt) {
     model.seraT = (model.seraT || 0) + dt;
     const want = moving ? 0.22 : 0;
@@ -4204,6 +4212,10 @@ export class Renderer {
           const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
           const mv = { kick: 'cone', bounce: 'line', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' }[ev.sig];
           if (an && mv) { an.move = mv; if (mv === 'cone') { an.swing = 0; an.swingDur = 0.2; } }
+          // (1.74.24) Quiet Sheath: a flick of the blade to shake it clean (a quick slash), then the hand carries it home
+          // to the left hip (rigged.js: stowed while sheatheT lasts) as the wounds wait to open; it stays put away
+          // until his next blow draws it
+          if (an && ev.sig === 'wounds' && ev.k === 'cast') { an.move = 'iaiA'; if (!ev.ally) an.sheathe = 'pending'; }
         }
         sigEvent(this, ev, SIG);
         break;
@@ -5511,7 +5523,11 @@ export class Renderer {
       h.prevLeap = !!p.leap;
       an.move = null;
       h.rig.update(dt, { dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, moving: walking && !p.dash && !p.leap && !sera, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
-        ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9)
+        sheathe: an.sheathe === 'on', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9); (1.74.24) sheathe
+      // (1.74.24) Quiet Sheath's flick consumed, the blade stays home until his next blow, skill or run draws it
+      if (an.sheathe === 'pending' && move) an.sheathe = 'on';
+      else if (an.sheathe === 'on' && (move || attackStart || (walking && !p.walkPace) || p.dead)) an.sheathe = null;
+      { const c = h.rig.takeSheathClick && h.rig.takeSheathClick(); if (c) this.sheathGlint(c); }
       this.tears(h.rig.emoteFx, dt, heightAt(h.group.position.x, h.group.position.z)); // (1.19.3) crying: two waterfalls
       g.rotation.z = 0;
       if (sera) {

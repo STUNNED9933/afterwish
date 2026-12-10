@@ -160,6 +160,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A sharper shield, and Quiet Sheath put home (1.74.24)
+
+Ko Ko: "I think the shield looks bad so maybe can look more sharp and with more details", and "the samurai's z skill
+doesn't have a nice sheath animation (only does a downward slash). The weapon should sheath in a way that looks stylish."
+
+- **The Bulwark's thrown shield** (Shield Toss) is now an engraved heater shield: Lucian Pavel's CC0 "Kite Shield 1",
+  its steel darkened, its rim and knotwork gilded. The plain KayKit shield went to `assets/models/archive`. Credited
+  in ASSETS.md and on the Credits page.
+- **Quiet Sheath (the Samurai's Z)** now ends with the blade put away. He raises it and brings it down to shake it clean,
+  and his left hand goes to the scabbard's mouth at his left hip. His right hand draws the blade back across his body
+  and slides it home through his left hand. It clicks home just as the wounds open (0.5 s), with a glint of light and
+  sparks at the hip and a soft hiss and click in the sound.
+- He keeps the blade at his hip, edge up, until his next blow, skill or run draws it again. Walking (Ctrl) puts the
+  Samurai's blade there too now, instead of across his back.
+
+Why: P1 (feel) and P8 (readable): the sheathe is the skill's tell, so the click and the wounds opening land together.
+Nothing is drawn: the glint is particles and light, and the shield is a real model (P14: licensed, credited).
+
 ### The Practice Yard (1.74.23)
 
 Ko Ko: "its really hard for me to try out all the unlockable skills/ awakened skills to review. I also don't want to

@@ -59,6 +59,13 @@ export const genderOf = (spec) => (spec && (spec.gender === 'f' || spec.female) 
 export const fidgetsOf = (spec) => (spec && spec.fidgets) || ((spec && IDLE_SETS[genderOf(spec)][spec.anim]) || []);
 
 /** (1.33.1) Two blades crossed at the small of the back, hilts out to each side: y, how high on the waist; dy, how far the blades dip. */
+// (1.74.24) Ko Ko: "the samurai's z skill doesn't have a nice sheath animation ... The weapon should sheath in a way that
+// looks stylish." The Samurai's katana is put away at his left hip, edge up, the blade sloping back and a little down,
+// as it would sit in its scabbard; his right hand reaches across to the scabbard's mouth to slide it home (in front of
+// the left hip). Fast: the whole sheathe in 0.4 s. ([forward, up, right] from the bone, in metres of the model.)
+// noto: the left hand comes to the scabbard's mouth (at, metres along the blade from the grip) and the blade slides home
+// through it, as it is done in iaido; at the moment it is home the rig reports a click (sheathClick) for a glint
+const SAMURAI_HIP = { main: { bone: 'Pelvis', at: [0.1, 0.02, -0.17], dir: [-0.93, -0.3, -0.12], flat: [0, 1, 0], slide: 0.55, noto: { hand: 'L_Hand', at: 0.16 } }, time: 0.4 };
 const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Waist', at: [-0.2, y, 0.19], dir: [-0.05, dy, -0.98], flat }, off: { bone: 'Waist', at: [-0.2, y - 0.05, -0.19], dir: [-0.05, dy, 0.98], flat }, sheath: true, time: 0.55 }); // flat: a blade's flat lies against the back, so a curved one (the Assassin's, a cutlass) curves along it, not out from it
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
@@ -265,8 +272,8 @@ export const RIGGED = {
   get hero_spec_assassin() { return { ...RIGGED.hero_rogue, url: 'models/spec_assassin_p.glb', weaponLook: 'asdagger', gender: 'm', stow: { ...backCross(0, -0.16, [0, 1, 0]), sheath: false } } /* (1.33.1) his blades are hooked like sickles: they hang bare at his back, hooks in the plane of it (a straight scabbard was drawn where no blade was) */; },
   // (1.31) the four new subclasses (Tripo, roster spec_* and form_*, run 47590638729), every move their class's (copied
   // across with tools/models/copy-clips.mjs). The Samurai carries the Umbral's katana; the Elder Treant fights unarmed.
-  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; },
-  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_p.glb', weaponLook: 'katana', gender: 'm' }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
+  get hero_spec_samurai() { return { ...RIGGED.hero_warrior, url: 'models/spec_samurai_p.glb', weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.74.24) the katana goes home at the left hip, as a samurai's does
+  get hero_form_samurai() { return { ...RIGGED.hero_warrior, url: 'models/form_samurai_p.glb', weaponLook: 'katana', gender: 'm', stow: SAMURAI_HIP }; }, // (1.31.3) the Samurai himself, transformed (the first, who read as a girl, is n_swordsaint_f: kept for an instructor)
   get hero_spec_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/spec_grovekeeper_p.glb', weaponLook: 'grovebow', gender: 'f' }; },
   get hero_form_grovekeeper() { return { ...RIGGED.hero_archer, url: 'models/form_grovekeeper_v3.glb', weaponLook: 'grovebow', gender: 'f' }; }, // (1.31.3) the Grovekeeper herself, a spirit of the grove (the Elder Treant is e_elder_treant: kept for an enemy)
   get hero_spec_leymage() { return { ...RIGGED.hero_mage, url: 'models/spec_leymage.glb', weaponLook: 'leystaff' }; },
@@ -997,7 +1004,9 @@ export function instantiate(tpl) {
         reach = { bone: rb, at: new THREE.Vector3(...def.reach.at).multiplyScalar(1 / tpl.scale).applyQuaternion(rq.invert()), pos: new THREE.Vector3() };
       }
     }
-    stows[k] = { bone, hang: !!def.hang, bqi, atM, qM: q, at: atM.clone().applyQuaternion(bqi), q: bqi.clone().multiply(q), pos: new THREE.Vector3(), quat: new THREE.Quaternion(), hand: handBone, palm: handBone ? gripAt(handBone) : null, slide: (def.slide || 0.3) / tpl.scale, reach };
+    const notoHand = def.noto && root.getObjectByName(def.noto.hand);
+    const noto = notoHand ? { hand: notoHand, palm: gripAt(notoHand), along: def.noto.at / tpl.scale } : null; // (1.74.24)
+    stows[k] = { bone, hang: !!def.hang, bqi, atM, qM: q, at: atM.clone().applyQuaternion(bqi), q: bqi.clone().multiply(q), pos: new THREE.Vector3(), quat: new THREE.Quaternion(), hand: handBone, palm: handBone ? gripAt(handBone) : null, slide: (def.slide || 0.3) / tpl.scale, reach, noto };
   }
   const stowM = new THREE.Matrix4(), stowP = new THREE.Vector3(), stowQ = new THREE.Quaternion(), stowS = new THREE.Vector3(), stowF = new THREE.Vector3(), stowY = new THREE.Quaternion();
   const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -1155,6 +1164,7 @@ export function instantiate(tpl) {
   const clavL = byName('L_Clavicle'), clavR = byName('R_Clavicle'), spine1 = byName('Spine01'), spine2 = byName('Spine02'), neckB = byName('NeckTwist01'), headB = byName('Head');
   let posedAt = 0;
   let emoteFx = null; // (1.19.3) what the posed emote wants drawn (tears)
+  let sheathClick = null; // (1.74.24) where a blade has just gone home (world), for the renderer's glint; read once
   const bendQ = new THREE.Quaternion(), bendW = new THREE.Quaternion(), bendP = new THREE.Quaternion();
   const bendBone = (bone, axisW, ang) => {
     // turn a bone about a world axis (kept to be put back before the clips pose it again)
@@ -1349,6 +1359,12 @@ export function instantiate(tpl) {
     /** (1.19.3) What the posed emote wants drawn this frame (two waterfalls of tears), or null. */
     get emoteFx() {
       return emoteFx;
+    },
+    /** (1.74.24) Where a blade has just slid home (world), once; then null. */
+    takeSheathClick() {
+      const c = sheathClick;
+      sheathClick = null;
+      return c;
     },
     /** How strongly the blade should trail light this frame (0 = not at all). */
     get slash() {
@@ -1549,7 +1565,7 @@ export function instantiate(tpl) {
         }
       }
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
-      const stowed = (!!s.walk || (!!s.emote && !s.moving) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
+      const stowed = (!!s.walk || !!s.sheathe || (!!s.emote && !s.moving) || (!!fidget && !!fidget.stow)) && !s.dead && !s.spinning && !move && attackLeft <= 0; // (1.74.24) s.sheathe: Quiet Sheath puts the blade home as it is cast // (1.13.8) emoting puts the weapon away too (drawn into its place, unless already there)
       if (spec.stow) {
         root.updateMatrixWorld(true);
         placeStows(tmpM.copy(root.matrixWorld).invert());
@@ -1575,10 +1591,18 @@ export function instantiate(tpl) {
           reachArm(st, root.localToWorld(out.clone()), w);
         }
         for (const k of Object.keys(sheathing)) {
+          const f0 = sheathing[k] / T;
           sheathing[k] += dt;
           const f = sheathing[k] / T;
           if (f >= 1) { delete sheathing[k]; continue; }
           const st = stows[k];
+          if (st.noto) {
+            // (1.74.24) the left hand at the scabbard's mouth first, the blade drawn back across and slid home through it
+            const wl = f < 0.22 ? shSmooth(f / 0.22) : f < 0.84 ? 1 : 1 - shSmooth((f - 0.84) / 0.16);
+            const mouth = tmpP.set(0, 0, st.noto.along).applyQuaternion(st.quat).add(st.pos);
+            reachArm(st.noto, root.localToWorld(mouth.clone()), wl);
+            if (f0 < SH_HOME && f >= SH_HOME) sheathClick = root.localToWorld(mouth.clone());
+          }
           const w = f < 0.3 ? shSmooth(f / 0.3) : f < SH_HOME ? 1 : 1 - shSmooth((f - SH_HOME) / (1 - SH_HOME));
           // the hand: to the scabbard's mouth with the blade still out (or over the shoulder), then home
           const out = tmpP.set(0, 0, -st.slide).applyQuaternion(st.quat).add(st.pos);

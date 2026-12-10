@@ -7784,6 +7784,7 @@ function start(hot = {}) {
         break;
       case 'sig': // (1.36) a signature skill's moments, heard
         if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
+        if (ev.k === 'cast' && ev.sig === 'wounds' && !ev.ally) sfx.sheathe(); // (1.74.24) the hiss and the click home
         else if (ev.k === 'mark' || ev.k === 'flow') sfx.ping(); // (1.44) a chain or a cancel rings
         else if (ev.k === 'wind') sfx.swing();
         else if (ev.k === 'hop' || ev.k === 'wound' || ev.k === 'crash' || ev.k === 'catch' || ev.k === 'bind' || ev.k === 'grab') sfx.hit(ev.k === 'crash' || ev.k === 'catch' || ev.k === 'grab');

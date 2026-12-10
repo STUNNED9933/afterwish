@@ -36,6 +36,15 @@
    "licence": "CC0 1.0",
    "pick": "glTF/(Prop_|Roof_Wooden|Door_|Floor_|Stairs_Exterior_Platform|Wall_Arch|HoleCover)|Textures/T_[A-Za-z]+_(BaseColor|Normal|ORM|Roughness)\\.png$|licen|Preview",
    "note": "Medieval Village MegaKit (Standard), 176 models: its props, wooden roofs, doors, floors and platforms; https://quaternius.com/packs/medievalvillagemegakit.html"
+  },
+  {
+   "id": "heater-shield-lp",
+   "kind": "zip",
+   "scrape": "https://opengameart.org/node/81753",
+   "page": "https://opengameart.org/node/81753",
+   "by": "Lucian Pavel",
+   "licence": "CC0",
+   "note": "Kite (heater) Shield 1, from his 'Medieval Weapons/Shields' pack: 504 polygons, 2 skins, 1024 px albedo, normal, metallic (roughness in alpha) and AO. For Shield Toss (1.74.22), Ko Ko: the shield should look sharper, with more detail."
   }
  ]
 }

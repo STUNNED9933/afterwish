@@ -18,6 +18,9 @@ export const PROPS = {
   hearth: { url: 'models/t_hearth.glb', turn: 0 }, // (1.71.2) the Wishkeep's Hearth
   // (1.71.7) from Quaternius's Fantasy Props MegaKit (CC0, ASSETS.md), each made one mesh on one atlas by tools/assets/compose.py
   dummy: { url: 'models/q_dummy.glb', turn: 0 }, herbstall: { url: 'models/q_herbstall.glb', turn: 0 },
+  bench: { url: 'models/q_bench.glb', turn: 0 }, // (1.71.8) the Wishkeep plaza's benches
+  board: { url: 'models/q_board.glb', turn: 0 }, plinth: { url: 'models/q_plinth.glb', turn: 0 }, glassbase: { url: 'models/q_glassbase.glb', turn: 0 }, // (1.71.8) the notice boards, the Seraph's plinth, the Telling Glass's foot
+  standingstone: { url: 'models/t_standingstone.glb', turn: 0 }, crystal: { url: 'models/t_crystal.glb', turn: 0 }, // (1.71.8) the Echo Ring's and the altars' stones, the ring's star-glass
   dock: { url: 'models/t_dock.glb', turn: 0 }, // (1.70) a pier at a fishing lake (the square jetty of 1.69 read as a table: retired)
   fruittree: { url: 'models/t_fruittree.glb', turn: 0 }, // (1.70) the Wishkeep's orchard
   item_ring: { url: 'models/i_ring.glb', turn: 0 }, item_bow: { url: 'models/i_bow.glb', turn: 0 }, // (1.70)

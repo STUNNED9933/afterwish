@@ -160,6 +160,31 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Benches, notice boards, the Echo Ring, altars, the Seraph's plinth and the Telling Glass made real (1.71.8)
+
+Ko Ko, 10 December 2026, 09:10: "yes please carry on" (the next things still drawn in code: "no more drawn models please").
+- **The Wishkeep plaza's benches** are plank benches from Quaternius's Fantasy Props MegaKit (CC0), shortened to fit the
+  plaza's 1.6 m spots so they stay inside their solid footprint (nothing passes through).
+- **Haven's Bounty Board, the Nightmare Board and the Wishes** are now one roofed notice board. Its two beam posts, plank face
+  and lean-to roof come from Quaternius's Medieval Village MegaKit (CC0), with rolled bounties from the Props kit pinned on it.
+  From above, the old board showed only a thin beam; now its roof shows. The Nightmare Board's copy is black wood with a
+  crimson glow, as before. The wood is weathered a little to sit with the town.
+- **The Echo Ring's seven stones** are our weathered standing stone, turned and sized one by one, with a shard of our
+  crystal glowing and turning on each. The drawn disc under them is gone, so the ring stands on the meadow.
+- **A boss's altar and the palace stair:** their box stones are now the same standing stone, washed in the altar's colour.
+  A boss's are still ankle-high, so they stay out of the fight's way.
+- **The Seraph's plinth** is a brick-sided stone plinth with ten candles, washed white. Each candle has its own small flame,
+  and the statue stands on top as before.
+- **The Telling Glass** stands on a stone foot from the village kit. The glass, its sand and the black line that won't fall
+  are kept as they were.
+- `tools/assets/compose.py` now joins pieces from both kits into one model. Each texture sheet is a band across the whole
+  atlas, so the kits' planks and trims can still repeat sideways. The pieces of each model are listed in
+  `tools/assets/composed.json`.
+- Credited in ASSETS.md and on the Credits page. A drawn version only shows if a model can't load (a page opened from disk).
+- Checked: pictures of the plaza benches, both of Haven's boards, the Echo Ring, the Seraph's plinth, the Wishes board and the
+  Telling Glass. I couldn't get a probe to a boss altar, so the altar stones weren't photographed; they use the same code as
+  the Echo Ring's stones, which were. `npm test` passes. Claude decided (P3, P14).
+
 ### Real models for the training dummies and Lark's herb stall (1.71.7)
 
 Ko Ko, 10 December 2026: "the training ground ... needs proper models, especially ... training dummies", "Lark's stall in

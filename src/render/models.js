@@ -307,16 +307,38 @@ export function buildSign() {
   return g;
 }
 
-/** The bounty board in Haven (0.33): two posts, a wide board and pinned notes. */
-export function buildBoard() {
+/**
+ * The bounty board in Haven (0.33): two posts, a wide board and pinned notes. (1.71.8) Ko Ko: "no more drawn models": a
+ * roofed notice board joined from Quaternius's two CC0 kits (beams, planks and a lean-to roof from the Medieval Village
+ * MegaKit, rolled bounties from the Fantasy Props MegaKit: tools/assets/compose.py), so from above you see its roof and not
+ * a thin beam. dark: the Nightmare Board's black wood and crimson glow. The drawn board only shows if it cannot load.
+ */
+export function buildBoard({ dark = false } = {}) {
   const g = new THREE.Group();
+  const drawn = new THREE.Group(); // (only shown if the model cannot load)
   const wood = mat(0x5e412a);
-  g.add(cyl(0.1, 0.12, 2.2, wood, -0.85, 1.1, 0, 6), cyl(0.1, 0.12, 2.2, wood, 0.85, 1.1, 0, 6));
-  g.add(box(2.0, 1.15, 0.12, mat(0xa4825a), 0, 1.5, 0));
-  g.add(box(2.2, 0.14, 0.4, wood, 0, 2.2, 0));
+  drawn.add(cyl(0.1, 0.12, 2.2, wood, -0.85, 1.1, 0, 6), cyl(0.1, 0.12, 2.2, wood, 0.85, 1.1, 0, 6));
+  drawn.add(box(2.0, 1.15, 0.12, mat(0xa4825a), 0, 1.5, 0));
+  drawn.add(box(2.2, 0.14, 0.4, wood, 0, 2.2, 0));
   const paper = [0xf1e6c8, 0xe9dbb6, 0xf6eedb];
-  for (let i = 0; i < 3; i++) g.add(box(0.48, 0.62, 0.02, mat(paper[i]), -0.6 + i * 0.6, 1.52 - (i % 2) * 0.08, 0.08));
-  g.add(box(0.12, 0.12, 0.04, mat(0xc0392b), -0.6, 1.8, 0.1), box(0.12, 0.12, 0.04, mat(0xc0392b), 0, 1.72, 0.1), box(0.12, 0.12, 0.04, mat(0xc0392b), 0.6, 1.8, 0.1));
+  for (let i = 0; i < 3; i++) drawn.add(box(0.48, 0.62, 0.02, mat(paper[i]), -0.6 + i * 0.6, 1.52 - (i % 2) * 0.08, 0.08));
+  drawn.add(box(0.12, 0.12, 0.04, mat(0xc0392b), -0.6, 1.8, 0.1), box(0.12, 0.12, 0.04, mat(0xc0392b), 0, 1.72, 0.1), box(0.12, 0.12, 0.04, mat(0xc0392b), 0.6, 1.8, 0.1));
+  g.add(drawn);
+  loadProp('board').then((P) => {
+    if (!P) return;
+    let mm = P.material.clone();
+    mm.color = new THREE.Color(0.8, 0.68, 0.56); // (the village kit's wood is pale beside the town's: weathered a little)
+    if (dark) {
+      mm.color = new THREE.Color(0x5a5060);
+      mm.emissive = new THREE.Color(0x8a1030);
+      mm.emissiveIntensity = 0.35;
+    }
+    const b = new THREE.Mesh(P.geometry, mm);
+    b.scale.setScalar(2.3 / Math.max(0.01, P.size.y)); // as tall as the drawn board
+    b.castShadow = b.receiveShadow = true;
+    g.add(b);
+    drawn.visible = false;
+  });
   return g;
 }
 
@@ -328,7 +350,22 @@ export function buildAltar(color = 0x4b4655, low = false) {
     const a = (i / 6) * Math.PI * 2;
     // (1.9.38) low: a boss's altar, where the stones would be in the fight's way: ankle-high, stepped over
     const h = (0.7 + (i % 2) * 0.25) * (low ? 0.4 : 1);
-    g.add(box(0.32, h, 0.32, stone, Math.cos(a) * 2.4, h / 2 + 0.05, Math.sin(a) * 2.4));
+    const b = box(0.32, h, 0.32, stone, Math.cos(a) * 2.4, h / 2 + 0.05, Math.sin(a) * 2.4);
+    g.add(b);
+    // (1.71.8) Ko Ko: "no more drawn models": our weathered standing stone (Tripo, ASSETS.md) in its place, the altar's
+    // colour washed over it; the box only shows if it cannot load
+    loadProp('standingstone').then((P) => {
+      if (!P) return;
+      const mm = P.material.clone();
+      mm.color = new THREE.Color(1, 1, 1).lerp(new THREE.Color(color), 0.45);
+      const s = new THREE.Mesh(P.geometry, mm);
+      s.scale.setScalar((h + 0.1) / Math.max(0.01, P.size.y));
+      s.position.set(Math.cos(a) * 2.4, 0, Math.sin(a) * 2.4);
+      s.rotation.y = Math.PI / 2 - a;
+      s.castShadow = s.receiveShadow = true;
+      g.add(s);
+      b.visible = false;
+    });
   }
   const rune = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.75, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8a2ff, transparent: true, opacity: 0.55 }));
   rune.position.y = 0.04;

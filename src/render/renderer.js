@@ -945,6 +945,10 @@ export class Renderer {
           shard.scale.y = 1.7;
           shards.push(shard);
           ring.add(st, shard);
+          // (1.71.8) Ko Ko: "no more drawn models": a weathered standing stone of our own in place of the box, and a shard
+          // of our crystal (each made with Tripo, ASSETS.md) glowing in place of the octahedron, still turning
+          this.placeProp('standingstone', ring, { x: st.position.x, z: st.position.z, rot: Math.PI / 2 - a + (i % 2 ? 0.12 : -0.12), h: 2.15 + (i % 3) * 0.3, tint: 0x8a93a8, tintBy: 0.35, hide: [st] });
+          this.placeProp('crystal', shard, { y: -0.12, h: 0.32, glow: 0.9, glowColor: 0x7fdcff }).then((m) => { if (m) glassMat.visible = false; });
         }
         const add = (geo, color, opacity) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
         const swirlA = add(new THREE.RingGeometry(0.4, R * 0.78, 28, 1, 0, Math.PI * 1.3).rotateX(-Math.PI / 2), 0x6fc8ff, 0.42);
@@ -956,6 +960,7 @@ export class Renderer {
         const column = add(new THREE.CylinderGeometry(R * 0.5, R * 0.75, 4.5, 20, 1, true), 0x7fd0ff, 0.12);
         column.position.y = 2.25;
         ring.add(floor, glow, swirlA, swirlB, column);
+        loadProp('standingstone').then((P) => { if (P) floor.visible = false; }); // (1.71.8) the stones stand on the meadow, not a drawn disc
         ring.position.set(o.x, 0, o.z);
         g.add(ring);
         this.ringViews.push({ swirlA, swirlB, column, glow, shards });
@@ -981,6 +986,19 @@ export class Renderer {
           f.scale.y = 1.6;
           plinth.add(c, f);
         }
+        // (1.71.8) Ko Ko: "no more drawn models": a stone plinth ringed with candles, joined from Quaternius's CC0 kits
+        // (tools/assets/compose.py) and washed white; the stone and candles above only show if it cannot load. Each
+        // candle keeps a small flame (where they stand in tools/assets/composed.json: q_plinth)
+        const drawnParts = plinth.children.slice();
+        this.placeProp('plinth', plinth, { tint: 0xf6f1e8, tintBy: 0.5, hide: drawnParts }).then((pm) => {
+          if (!pm) return;
+          for (const [x, z, y] of [[-0.82, -0.82, 0.95], [-0.66, -0.84, 0.78], [0.83, -0.8, 0.92], [0.82, 0.82, 0.78], [0.66, 0.84, 0.95], [-0.83, 0.8, 0.97], [-1.2, 0.4, 0.43], [-1.22, 0.18, 0.24], [1.2, -0.35, 0.4], [1.24, -0.12, 0.22]]) {
+            const f = new THREE.Mesh(new THREE.OctahedronGeometry(0.035), flameM);
+            f.position.set(x, y + 0.03, z);
+            f.scale.y = 1.7;
+            plinth.add(f);
+          }
+        });
         const glowRing = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
         glowRing.scale.setScalar(1.5);
         glowRing.position.y = 0.6;
@@ -1189,6 +1207,7 @@ export class Renderer {
         for (const m of [base, lip, sand, rim]) m.castShadow = true;
         tg.add(base, lip, sand, glass, rim, line);
         g.add(tg);
+        this.placeProp('glassbase', tg, { tint: 0xb8b0a0, tintBy: 0.25, hide: [base, lip] }); // (1.71.8) a stone foot from Quaternius's CC0 village kit
       } else if (o.kind === 'tower') {
         // (1.7) the crown's old watchtower on Lacuna's north ridge (KayKit)
         placeBuilding('tower_a_yellow', { x: o.x, z: o.z, rot: Math.atan2(-o.x, -o.z), fw: o.r * 2.3, fd: o.r * 2.3, turn: 0 }).then((b) => {
@@ -1198,7 +1217,7 @@ export class Renderer {
         // (1.0) the Verge's crack in the air: a jagged tear of light, taller than a door, shards turning round it
         g.add((this.crackView = buildCrack(o)).group);
       } else if (o.kind === 'board') {
-        const board = buildBoard();
+        const board = buildBoard({ dark: o.id === 'nightmares' }); // (1.71.8) its model darkens itself
         board.position.set(o.x, 0, o.z);
         board.rotation.y = Math.atan2(-o.x, -o.z);
         if (o.id === 'nightmares') {
@@ -7641,7 +7660,7 @@ export class Renderer {
     if (this.hero && this.hero.group && F.lift > 0.01) this.hero.group.position.y += F.lift;
   }
 
-  /** (0.91) Benches round the keep's plaza, for the old folk to sit and talk (only drawn). */
+  /** (0.91) Benches round the keep's plaza, for the old folk to sit and talk (only drawn: not solid to the game's eye here). */
   buildBenches(world) {
     const spots = benchSpots(world);
     const wood = new THREE.MeshStandardMaterial({ color: 0x7a5434, roughness: 0.9 });
@@ -7665,6 +7684,9 @@ export class Renderer {
       g.rotation.y = Math.PI / 2 - b.face;
       this.scene.add(g);
       this.benchViews.push(g);
+      // (1.71.8) Ko Ko: "no more drawn models": a plank bench from Quaternius's Fantasy Props MegaKit (CC0), made the
+      // plaza's 1.6 m long (tools/assets/compose.py); the boxes above only show if it cannot load
+      this.placeProp('bench', g, { w: 1.6, hide: [...g.children] });
     }
     return spots;
   }

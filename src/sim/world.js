@@ -49,6 +49,7 @@ import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeep
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
+import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
 import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, Powder Casks
@@ -3220,6 +3221,7 @@ export class World {
     this.castSeq = (this.castSeq || 0) + 1; // (1.27.1) it went off (castAbility's augments look for this)
     if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
+    this.followCast(slot); // (1.72) straight after the skill its twist names: the twist (sim/follows.js)
     if (slot === 'q' && m.bloodQcd && p.bloodied) p.cd.q *= 0.5; // Bloodreaver
     if (m.bloodCost > 0 && !this.recasting && (slot === 'q' || slot === 'w')) {
       // Blood Rage: Cleave and Whirlwind are paid for in health, but never below 10%.
@@ -13802,6 +13804,7 @@ export class World {
     if (e.leyMarkT > this.time && e.leyMarkPid === this.cur.pid && opts.source && opts.source !== LEY_MARK.slot && !opts.dot && !opts.chainEcho) dmg *= 1 + LEY_MARK.amp; // (1.57) the Ley Mark: her other skills strike it harder
     if (this.mods.pRule && base > 0) dmg *= this.passiveBefore(e, opts); // (1.58) a passive with a rule of its own
     if (this.mods.pr && base > 0) dmg *= this.prBefore(e, opts); // (1.62) and the other twenty-four
+    if (p.fus && base > 0) dmg *= this.followBefore(e, opts); // (1.72) a follow-up's twist
     if (!opts.limit && (p.surgeFill ?? 1) < 1 && base > 0 && this.happening && this.surgeOn(p)) {
       // (1.21.3) in an event, the surge (V) fills with your damage: one foe's whole health of it (one bar of a foe of many) fills it
       const bars = e.bars || e.hpBars || 0;
@@ -14082,6 +14085,7 @@ export class World {
       if (kd && kd.element === 'fire') this.addBurn(e, 1); else if (kd && kd.element === 'ice') this.addFrost(e, 1); }
     if (dmg > 0 && (e.iceT > 0 || p.sigWoundsOn)) this.sigStruck2(e, dmg, opts); // (1.43) a block of ice keeps half; a Samurai's cut leaves an Open Wound
     if (dmg > 0 && (e.brandT > 0 || e.linkT > 0)) this.sigStruck(e, dmg, opts); // (1.36.3) a Rime Brand shatters; a chain shares
+    if (dmg > 0 && p.fus) this.followStruck(e, dmg, opts); // (1.72) what a follow-up's twist does to what it strikes
     if (dmg > 0 && opts.source && p.spec && REACTIONS[p.spec]) this.chainStruck(e, dmg, opts); // (1.55) a skill striking a primed enemy sets off its reaction
     if (dmg > 0 && this.mods.pRule) this.passiveStruck(e, dmg, opts); // (1.58)
     if (dmg > 0 && this.mods.pr) this.prStruck(e, dmg, opts); // (1.62)
@@ -16168,6 +16172,7 @@ Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
+Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
 Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js

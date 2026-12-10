@@ -7486,8 +7486,8 @@ function start(hot = {}) {
         renderer.chainFx({ spec: 'leymage', x: ev.x, z: ev.z, radius: 1.4 });
         break;
       case 'chain': // (1.55) a chain reaction: its name over the enemy, its light, its sound
-        hud.float(renderer, ev.x, ev.big ? 3.4 : 2.9, ev.z, ev.name, 'chain' + (ev.big ? ' big' : ''));
-        renderer.chainFx(ev);
+        if (!ev.again) hud.float(renderer, ev.x, ev.big ? 3.4 : 2.9, ev.z, ev.name, 'chain' + (ev.big ? ' big' : '') + (ev.follow ? ' follow' : '')); // (1.72) a follow-up's name in blue (once: not again for its blow)
+        if (!ev.follow || ev.n > 1 || ev.to) renderer.chainFx(ev); // (a twist as it begins is a word over you, not a burst)
         if (ev.big) { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } else sfx.ping();
         break;
       case 'sig': // (1.36) a signature skill's moments, heard

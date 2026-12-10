@@ -2953,6 +2953,7 @@ body.tags-bossing .ally-tag .arank { font-size: 9px; opacity: 0.6; }
 /* (1.36) a skill waiting for its second press */
 #skill-grid > .slot.recast { box-shadow: 0 0 0 2px #fff, 0 0 18px 4px rgba(255, 226, 122, 0.9); animation: recast-pulse 0.5s ease-in-out infinite alternate; }
 #skill-grid > .slot.recast .cd { opacity: 0.25; }
+#skill-grid > .slot.follow:not(.recast) { box-shadow: 0 0 0 2px #a8dcff, 0 0 16px 3px rgba(122, 200, 255, 0.85); animation: recast-pulse 0.5s ease-in-out infinite alternate; } /* (1.72) its follow-up is open */
 @keyframes recast-pulse { from { filter: brightness(1); } to { filter: brightness(1.5); } }
 
 /* (1.36.1) The bar as the keyboard lies: Q W E R / A S D F / Z X C V, each row a little to the right of the one above.
@@ -3174,8 +3175,13 @@ html.game-cursor body input[type='text'], html.game-cursor body input[type='pass
 #tooltip .tt-chain i { color: #ffcf7a; font-style: normal; }
 #tooltip .tt-chain.big { border-left-color: #ff7a3a; background: rgba(255, 122, 58, 0.12); }
 #tooltip .tt-chain.big b { color: #ffa066; }
+/* (1.72) follow-ups: cool blue against the reactions' amber, so the two read apart */
+#tooltip .tt-chain.follow { border-left-color: #7ac8ff; background: rgba(122, 200, 255, 0.08); }
+#tooltip .tt-chain.follow b { color: #a8dcff; }
+#tooltip .tt-into { margin-top: 4px; font-size: 12.5px; color: #a8dcff; opacity: 0.85; }
 .float.chain { font: italic 700 19px/1 var(--display, serif); color: #ffd98a; text-shadow: 0 0 10px rgba(255, 170, 60, 0.75), 0 2px 3px #000; letter-spacing: 0.02em; }
 .float.chain.big { font-size: 27px; color: #fff1c4; text-shadow: 0 0 16px rgba(255, 120, 40, 0.9), 0 2px 4px #000; }
+.float.chain.follow { color: #c4e8ff; text-shadow: 0 0 10px rgba(90, 180, 255, 0.8), 0 2px 3px #000; } /* (1.72) a follow-up */
 
 /* ---- (1.56) Ko Ko: "V skill icon in skill hud when not unlocked is empty unlike the other locked skills (make
    consistent)". It keeps its secret (no picture of what it is), but it is a locked cell like the others now: solid,

@@ -160,6 +160,37 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Follow-ups, and a chain reaction on every skill (1.72)
+
+Ko Ko, 10 December 2026, 11:16: "I still want more combination (or chain) skills in this game. Every skill in each
+subclass should feel well inter-twined and important with unique twists." The whole design, with every kit's loop, is in
+`docs/design/skills-8-follow-ups.md`.
+- **Follow-ups (new).** Every skill has a twist of its own when used within 3 seconds of one particular other skill of
+  its kit. There are 119 in all. In each kit the pairs run as one loop through every skill, so each skill sets one up
+  and pays one off. Examples:
+  - **Pinned Shadow:** the Assassin's Black Needle right after Shadowstrike pins what it passes through (stunned, and
+    Exposed).
+  - **Uppercut:** the Berserker's Rising Cut out of Whirlwind lifts them off their feet.
+  - **Lance Pair:** the Frostbinder's Frost Lance after a Rime Lance strikes 20% harder.
+  - **Riding the Gyre:** the Windrunner's Slipstream after Turning Wind readies Evasive Roll at once.
+  A twist can hit harder or surely crit; stun, slow, pull or push; lay the kit's own primer so the next skill reacts;
+  burst, leap or strike again; or give cooldowns back and mend.
+- **Easy to see:** the skill whose follow-up is open is lit on the bar in blue, and its name rises over you in blue as
+  it goes off. Each tooltip names the skill it follows and the follow-up it opens.
+- **A chain reaction on every skill that strikes:** 41 new ones (Faultline, Shake the Ground, Broken Earth, Wyrm Swarm,
+  Squall, Thornburst, Fang and Fang, Blade Ring, Ricochet Round, Wildfire, Hard Frost, Ring Resonance and the rest).
+  Every skill now sets off something of its own on its kit's primer. The only skills without one strike nothing
+  (Steady Breath, Loaded Dice, Spirit Song, Cast Shadow, Slipstream, Double or Nothing, Brace), prime by themselves
+  (Death Lotus), or are basic attacks (Barrage). The Berserker's Crimson Oath, a toggle, has none either.
+- **Balance** (five fights each on the bench): the two kits far above the rest, the Berserker and the Shadowdancer,
+  got no damage from their twists, only control and tempo. The weakest got the most: the Grovekeeper +28% (6.0M to
+  7.7M, now near the middle) and the Corsair +18%. Every other kit moved by under 7%.
+- Checked: `test/follows.test.mjs`. In every kit, each skill has exactly one follow-up and they form one loop. All 119
+  go off when their skill follows the one they name, and not after another skill or too late. A boss keeps its feet.
+  A cooldown twist and a harder-hit twist are measured. Every skill that strikes has a reaction. The Chain Shot test
+  now uses Loaded Dice as its "skill with no reaction" (P11).
+- **Ko Ko decided** (he asked for it): a new combat mechanic. Claude chose each twist inside the kits (P1, P2, P3).
+
 ### Every Immortal and Eternal its own picture (1.71.15)
 
 Ko Ko, 10 December 2026, 11:11: "yes please make the eternal gear and immoral more unique" and "and look cooler".

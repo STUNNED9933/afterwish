@@ -28,6 +28,7 @@ import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { CLASS_SLOTS as CLASS_ONLY } from '../sim/classskills.js'; // (1.32) the class skills
 import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js';
 import { REACTIONS } from '../sim/chains.js'; // (1.55)
+import { followOf, followInto, FOLLOW } from '../sim/follows.js'; // (1.72) follow-ups
 import { WYRM_BY_ID, WYRM_COLOR } from '../sim/wyrms.js'; // (1.63.1)
 
 /**
@@ -541,6 +542,11 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   { const RX = REACTIONS[world.player.spec], rx = RX && RX.by[slot];
     if (rx) html += `<div class="tt-chain${rx.big ? ' big' : ''}"><b>Chain reaction · ${rx.name}</b>On ${RX.when}: ${rx.text}</div>`;
     else if (RX && (RX.primerSlot === slot || (RX.mark && RX.mark.slots && RX.mark.slots.includes(slot)))) html += `<div class="tt-chain"><b>Sets up chain reactions</b>Your other skills each set off their own on ${RX.when}: ${Object.entries(RX.by).filter(([k]) => world.kit[k]).map(([k, r]) => `${world.kit[k].name} → <i>${r.name}</i>`).join(' · ')}.</div>`; }
+  { // (1.72) its follow-up (the twist it gets straight after one other skill), and the one it opens
+    const spec = world.player.spec, fu = followOf(spec, slot), into = followInto(spec, slot), nm = (k) => (world.kit[k] ? world.kit[k].name : k);
+    if (fu) html += `<div class="tt-chain follow"><b>Follow-up · ${fu.name}</b>Right after ${nm(fu.after)}: ${fu.text}</div>`;
+    if (into) html += `<div class="tt-desc tt-into">Opens ${nm(into)}'s follow-up, ${followOf(spec, into).name}.</div>`;
+  }
   // (1.14.2) after a form, R rests a while (haste shortens it, to 8 s at the least): say so, or the cooldown looks broken
   if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
   if (detail) {
@@ -922,7 +928,8 @@ export class Hud {
       slot.el.classList.toggle('hidden', !def || !!p.possess);
       if (!def) continue;
       slot.el.classList.toggle('passive', !!def.passive);
-      { const kd = world.kit && world.kit[s]; slot.el.classList.toggle('recast', !!(p.sigRe && p.sigRe.slot === s) || !!(kd && kd.linkFrom && p.sigLink && world.time <= p.sigLink.until && kd.linkFrom.includes(p.sigLink.slot) && !(p.cd[s] > 0))); } // (1.44) or the next link of a chain is open // (1.36) press again: the wheel bursts, the walker surfaces
+      { const kd = world.kit && world.kit[s]; slot.el.classList.toggle('recast', !!(p.sigRe && p.sigRe.slot === s) || !!(kd && kd.linkFrom && p.sigLink && world.time <= p.sigLink.until && kd.linkFrom.includes(p.sigLink.slot) && !(p.cd[s] > 0))); }
+      { const fu = p.spec && followOf(p.spec, s); slot.el.classList.toggle('follow', !!(fu && p.fuPrev && p.fuPrev.slot === fu.after && world.time - p.fuPrev.at <= (fu.within || FOLLOW.window) && !(p.cd[s] > 0))); } // (1.72) its follow-up is open: press it now // (1.44) or the next link of a chain is open // (1.36) press again: the wheel bursts, the walker surfaces
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
       if (locked) slot.lock.textContent = 'Lv ' + def.unlock;

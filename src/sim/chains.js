@@ -126,6 +126,10 @@ export const REACTIONS = {
   sharpshooter: {
     primer: 'Circling Wyrm', primerSlot: 'b1', when: 'an enemy your wyrm is circling', primed: hound,
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      z: { name: 'Wyrm-guided', share: 0.35, leap: { most: 2, reach: 9 }, text: 'the wyrm guides the arrow on: up to 2 other enemies within 9 m take 35% of the hit.' },
+      x: { name: 'Pinned for the Wyrm', hold: 0.6, more: 1, text: 'the arrow pins it for the wyrm: stunned for 0.6 seconds (a boss keeps its feet), and the wyrm stays 1 second longer.', then: (w, { rx, prime }) => { if (prime && !prime.dead) prime.life += rx.more; } },
+      c: { name: 'Wyrm Swarm', share: 0.4, radius: 4.5, slow: [0.4, 2], text: 'the wyrm dives into the scatter: everything within 4.5 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
       q: { name: 'Wyrmfire', share: 0.5, leap: { most: 3, reach: 9 }, text: 'the wyrm spits fire at up to 3 other enemies within 9 m, for 50% of the hit each.' },
       b2: { name: 'Dragonfall', share: 0.6, radius: 4, stun: 0.6, text: 'the wyrm dives with the arrow: everything within 4 m takes 60% of the hit and is stunned for 0.6 seconds.' },
       b3: { name: 'Wyrmbrand', marks: 2, more: 2, text: 'the wyrm brands it: 2 Wyrmmarks at once, and the wyrm stays 2 seconds longer.',
@@ -139,6 +143,12 @@ export const REACTIONS = {
   pyromancer: {
     primer: 'Burning', primerSlot: 'q', when: 'an enemy with 3 or more burns', primed: (w, e) => (e.burnT > 0 && e.burnStacks >= 3 ? e : null),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      w: { name: 'Wildfire', share: 0.35, leap: { most: 3, reach: 7 }, burns: 1, text: 'the wall catches the fire on it: up to 3 other enemies within 7 m take 35% of the hit and a burn each.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
+      e: { name: 'Ember Wake', share: 0.3, radius: 3.5, spare: true, burns: 1, text: 'your trail flares on it: every other enemy within 3.5 m takes 30% of the hit and a burn.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
+      z: { name: 'Lance of Cinders', share: 0.35, leap: { most: 2, reach: 8 }, text: 'the lance throws its cinders on: up to 2 other enemies within 8 m take 35% of the hit.' },
+      x: { name: 'Spreading Fan', share: 0.3, radius: 3.5, spare: true, burns: 1, text: 'the fan spreads the fire round it: every other enemy within 3.5 m takes 30% of the hit and a burn.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
+      c: { name: 'Ember Ring', share: 0.35, radius: 5.5, spare: true, stun: 0.3, text: 'the cinders burst off the burning: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.3 seconds.' },
       b1: { name: 'Flashover', share: 0.4, leap: { most: 3, reach: 7 }, burns: 2, text: 'the fire jumps to up to 3 other enemies within 7 m: 40% of the hit and 2 burns each.',
         then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
       b2: { name: 'Firestorm', share: 0.5, radius: 4.5, spare: true, burns: 2, text: 'the blast feeds on it: every other enemy within 4.5 m takes 50% of the hit, and all of them 2 more burns.',
@@ -152,6 +162,12 @@ export const REACTIONS = {
   frostbinder: {
     primer: 'Hoarfrost', primerSlot: 'q', when: 'an enemy with 2 or more Hoarfrost, or held in ice', primed: (w, e) => ((e.frostT > 0 && e.frostStacks >= 2) || e.iceT > 0 ? e : null),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      w: { name: 'Orbit of Shards', share: 0.35, radius: 4, spare: true, frost: 1, text: 'the orb sheds shards off the cold: every other enemy within 4 m takes 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      e: { name: 'Fissure', hold: 0.5, share: 0.3, radius: 3, spare: true, text: 'the fissure opens under the cold: it is held for half a second (a boss keeps its feet), and every other enemy within 3 m takes 30% of the hit.' },
+      z: { name: 'Splinter Lance', share: 0.35, leap: { most: 2, reach: 8 }, frost: 1, text: 'the lance splinters on the frost: up to 2 other enemies within 8 m take 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      x: { name: 'Icicle Rain', share: 0.3, radius: 3.5, spare: true, frost: 1, text: 'the icicles shatter on it: every other enemy within 3.5 m takes 30% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      c: { name: 'Hard Frost', share: 0.35, radius: 5.5, spare: true, stun: 0.4, text: 'the ring freezes on the cold: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.4 seconds.' },
       b1: { name: 'Flash Freeze', share: 0.4, leap: { most: 3, reach: 7 }, frost: 2, text: 'the cold leaps to up to 3 other enemies within 7 m: 40% of the hit and 2 Hoarfrost each.',
         then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
       b2: { name: 'Shardburst', share: 0.5, radius: 5, spare: true, frost: 1, text: 'its frost bursts into shards: every other enemy within 5 m takes 50% of the hit and 1 Hoarfrost.',
@@ -168,6 +184,11 @@ export const REACTIONS = {
     primer: 'Thorned', primerSlot: 'q', when: 'an enemy your spirits have shot in the last 4 seconds', mark: { slot: 'q', lasts: 4 },
     primed: (w, e, pid) => (e.cmT > w.time && e.cmPid === pid && e.cmSpec === 'grovekeeper' ? e : null),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      z: { name: 'Bramble', share: 0.5, radius: 3.5, text: 'the lash catches in the thorns: everything within 3.5 m takes 50% of the hit.' },
+      x: { name: 'Root Bind', hold: 0.6, share: 0.4, radius: 3.5, text: 'roots rise round the arrow: it is held for 0.6 seconds (a boss keeps its feet), and everything within 3.5 m takes 40% of the hit.' },
+      c: { name: 'Thornburst', share: 0.5, radius: 4.5, slow: [0.4, 2], text: 'the thorns burst with the scatter: everything within 4.5 m takes 50% of the hit and is slowed by 40% for 2 seconds.' },
+      b3: { name: 'Root Crash', share: 0.6, radius: 4, stun: 0.4, text: 'a spirit lands on the thorns: everything within 4 m takes 60% of the hit and is stunned for 0.4 seconds.' },
       b1: { name: 'Splinter', share: 0.6, radius: 4, text: 'the heartwood splinters in it: everything within 4 m takes 60% of the hit.' },
       b2: { name: 'Sapbloom', share: 0.6, radius: 5, heal: 0.04, text: 'the briars bloom on it: everything within 5 m takes 60% of the hit, and you are mended 4% of your health.',
         then: (w, { rx }) => { const p = w.player; if (p && !p.dead) w.healPlayer(p.stats.maxHp * rx.heal, true); } },
@@ -187,6 +208,11 @@ export const REACTIONS = {
   berserker: {
     primer: 'Gashed', primerSlot: 'z', when: 'an enemy your Rend has Gashed (5 seconds)', mark: { slot: 'z', lasts: 5, show: true }, primed: marked('berserker'),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      e: { name: 'Bloodtrail', share: 0.3, leap: { most: 2, reach: 6 }, mend: 0.02, text: 'you cut through the gash: up to 2 other enemies within 6 m take 30% of the hit, and you get 2% of your health back.' },
+      x: { name: 'Hamstring', hold: 0.5, share: 0.3, radius: 3.5, spare: true, slow: [0.5, 2], text: 'the cut opens the gash upward: it is stunned for half a second (a boss keeps its feet), and every other enemy within 3.5 m takes 30% of the hit and is slowed by 50% for 2 seconds.' },
+      c: { name: 'Faultline', share: 0.35, radius: 5.5, spare: true, stun: 0.4, remark: true, text: 'the ground splits along the blood: every other enemy within 5.5 m takes 35% of the hit, is stunned for 0.4 seconds and is Gashed.' },
+      b1: { name: 'Gore', share: 0.35, radius: 4, spare: true, pull: 4, text: 'the gashed one is driven through the rest: every other enemy within 4 m is dragged in and takes 35% of the hit.' },
       q: { name: 'Bloodspray', share: 0.4, leap: { most: 3, reach: 7 }, remark: true, text: 'the gash sprays: up to 3 other enemies within 7 m take 40% of the hit and are Gashed too.' },
       w: { name: 'Undertow', share: 0.3, radius: 5, spare: true, pull: 5, text: 'the spin drags on it: every other enemy within 5 m is hauled to it and takes 30% of the beat (once a second while you spin).' },
       b2: { name: 'Fever', mend: 0.045, text: 'the frenzy drinks from the gash: 4.5% of your health back when its roar or its fall strikes a Gashed enemy, against what the frenzy costs.' },
@@ -196,6 +222,11 @@ export const REACTIONS = {
   bulwark: {
     primer: 'Taunted', primerSlot: 'b1', when: 'an enemy you have taunted', primed: (w, e, pid) => (e.tauntT > 0 && e.tauntPid === pid ? e : null),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      e: { name: 'Shoulder Through', share: 0.3, leap: { most: 2, reach: 6 }, taunt: 3, text: 'you barge through the one you hold: up to 2 other enemies within 6 m take 30% of the hit and must fight you for 3 seconds.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.sigTaunt(o, rx.taunt); } },
+      x: { name: 'Lift the Guard', hold: 0.5, mend: 0.02, text: 'the cut lifts its guard: stunned for half a second (a boss keeps its feet), and you get 2% of your health back.' },
+      c: { name: 'Shake the Ground', share: 0.35, radius: 5.5, spare: true, stun: 0.4, text: 'the ground shakes under the one you hold: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.4 seconds.' },
+      b2: { name: 'Sun on the Shield', mend: 0.04, back: ['b1', 3], text: 'the light catches your shield: 4% of your health back, and Shield Toss comes 3 seconds sooner.' },
       q: { name: 'Rebuke', share: 0.4, leap: { most: 2, reach: 6 }, taunt: 3, text: 'the blow carries: up to 2 other enemies within 6 m take 40% of the hit and must fight you for 3 seconds.',
         then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.sigTaunt(o, rx.taunt); } },
       w: { name: 'Steadfast', share: 0.4, radius: 4.5, spare: true, mend: 0.03, text: 'you turn on the one you hold: every other enemy within 4.5 m takes 40% of the hit, and you are mended 3% of your health.' },
@@ -207,6 +238,11 @@ export const REACTIONS = {
   samurai: {
     primer: 'Open Wounds', primerSlot: 'b3', when: 'an enemy with 3 or more Open Wounds', primed: (w, e, pid) => (e.woundT > 0 && e.woundN >= 3 && e.woundPid === pid ? e : null),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      e: { name: 'Passing Wind', share: 0.35, leap: { most: 2, reach: 6 }, wounds: 1, text: 'the step passes on through the wounds: up to 2 other enemies within 6 m take 35% of the hit and an Open Wound.', then: (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.woundN = Math.min(5, (o.woundN || 0) + rx.wounds); o.woundT = 8; o.woundPid = d.pid; } } },
+      x: { name: 'Rising Petals', hold: 0.5, share: 0.3, radius: 3, spare: true, text: 'the wounds lift it: stunned for half a second (a boss keeps its feet), and every other enemy within 3 m takes 30% of the hit.' },
+      c: { name: 'Broken Earth', share: 0.4, radius: 5, spare: true, wounds: 1, text: 'the earth opens under the wounded: every other enemy within 5 m takes 40% of the hit and an Open Wound.', then: (w, { struck, rx, d }) => { for (const o of struck) if (!o.dead) { o.woundN = Math.min(5, (o.woundN || 0) + rx.wounds); o.woundT = 8; o.woundPid = d.pid; } } },
+      b1: { name: 'Blade in the Wound', self: 0.4, text: 'the blade finds a wound: the one it lands by takes 40% of the hit over again.' },
       q: { name: 'Passing Rain', share: 0.4, leap: { most: 2, reach: 7 }, text: 'the cut passes on: up to 2 other enemies within 7 m take 40% of the hit, and a wound each.' },
       w: { name: 'Moonshadow', share: 0.45, radius: 4.5, spare: true, slow: [0.4, 2], text: 'the crescent throws its shadow: every other enemy within 4.5 m takes 45% of the hit, a wound, and is slowed by 40% for 2 seconds.' },
       z: { name: 'Needle', wounds: 2, text: 'the point finds the wound: 2 more Open Wounds on it at once. Five, and Quiet Sheath stuns it.',
@@ -219,6 +255,8 @@ export const REACTIONS = {
   windrunner: {
     primer: 'Windswept', primerSlot: 'q', when: 'an enemy Headwind has left Windswept (5 seconds)', mark: { slot: 'q', lasts: 5, show: true }, primed: marked('windrunner'),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      c: { name: 'Squall', share: 0.4, radius: 4.5, spare: true, slow: [0.4, 2], text: 'the scatter whips into a squall: every other enemy within 4.5 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
       z: { name: 'Cutting Gust', share: 0.4, leap: { most: 3, reach: 8 }, remark: true, text: 'the wind carries the arrow on: up to 3 other enemies within 8 m take 40% of the hit and are Windswept too.' },
       x: { name: 'Nailed Down', share: 0.4, radius: 3, spare: true, hold: 0.8, text: 'the wind drops and the arrow pins it: stunned for 0.8 seconds (a boss keeps its feet), and every other enemy within 3 m takes 40% of the hit.' },
       b2: { name: 'Updraft', share: 0.45, radius: 5, spare: true, pull: 5, text: 'the lane lifts round it: every other enemy within 5 m is drawn to it and takes 45% of the hit.' },
@@ -228,6 +266,8 @@ export const REACTIONS = {
   assassin: {
     primer: 'Exposed', primerSlot: 'b1', when: 'an Exposed enemy', primed: (w, e, pid) => (e.exposedT > 0 && (e.exposedPid == null || e.exposedPid === pid) ? e : null),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      c: { name: 'Fang and Fang', share: 0.35, radius: 3.5, spare: true, text: 'the fangs widen the opening: every other enemy within 3.5 m takes 35% of the hit.' },
       q: { name: 'Open Vein', share: 0.35, radius: 3, text: 'the stab finds the opening: everything within 3 m, the one you stabbed too, takes 35% of the hit.' },
       // (1.71.10) Ko Ko: "assassin's w needs more power budget ... extra unique chain interactions": the needle in an opening
       // now cuts too, and the whirl (his R) has a reaction of its own that hands the needle back
@@ -244,6 +284,9 @@ export const REACTIONS = {
   shadowdancer: {
     primer: 'Bladed', primerSlot: 'b1', when: 'an enemy Hanging Blades has cut in the last 5 seconds', mark: { slot: 'b1', lasts: 5, show: true }, primed: marked('shadowdancer'),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      z: { name: 'Crossing Blades', share: 0.25, leap: { most: 2, reach: 6 }, slow: [0.4, 2], remark: true, text: 'the fangs cross on the blades in it: up to 2 other enemies within 6 m take 25% of the hit, are slowed by 40% for 2 seconds and are Bladed too.' },
+      c: { name: 'Blade Ring', share: 0.3, radius: 4, spare: true, slow: [0.3, 2], text: 'the fangs ring on the blades: every other enemy within 4 m takes 30% of the hit and is slowed by 30% for 2 seconds.' },
       q: { name: 'Glint', share: 0.3, leap: { most: 2, reach: 7 }, remark: true, text: 'the kunai glances off the blades in it: up to 2 other enemies within 7 m take 30% of the hit and are Bladed too.' },
       x: { name: 'Pinwheel', share: 0.4, radius: 4, spare: true, slow: [0.4, 2], text: 'the blades in it spin with yours: every other enemy within 4 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
       b2: { name: 'Moonfall', share: 0.45, radius: 4.5, spare: true, stun: 0.5, text: 'the crescent rings on the blades: every other enemy within 4.5 m takes 45% of the hit and is stunned for half a second.' },
@@ -253,6 +296,9 @@ export const REACTIONS = {
   corsair: {
     primer: 'Rigged', primerSlot: 'b1', when: 'an enemy your Boarding Hook or Chain Shot caught in the last 6 seconds', mark: { slots: ['b1', 'b2'], lasts: 6, show: true }, primed: marked('corsair'),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      z: { name: 'Ricochet Round', self: 0.4, share: 0.3, leap: { most: 2, reach: 7 }, text: 'the shot catches the rigging: the one it is tied to takes 40% of the hit over again, and up to 2 other enemies within 7 m take 30%.' },
+      x: { name: 'Tangled Rigging', self: 0.3, share: 0.4, radius: 3.5, spare: true, slow: [0.4, 2], text: 'the blades tangle the ropes: the one tied takes 30% of the hit over again, and every other enemy within 3.5 m takes 40% and is slowed by 40% for 2 seconds.' },
       q: { name: 'Powder Flash', self: 1, share: 0.4, radius: 3.5, spare: true, text: 'the shot sets off the powder on the rope: the one you shot takes the hit over again, and every other enemy within 3.5 m takes 40% of it (once a second).' },
       e: { name: 'Keelhaul', hold: 0.6, pull: 5, text: 'you haul on the rigging as you land: it is stunned for 0.6 seconds (a boss keeps its feet), and every other enemy within 5 m is dragged to it.' },
       c: { name: 'Cut the Line', share: 0.4, leap: { most: 3, reach: 7 }, slow: [0.3, 2], text: 'the cut line whips out: up to 3 other enemies within 7 m take 40% of the hit and are slowed by 30% for 2 seconds.' },
@@ -265,6 +311,12 @@ export const REACTIONS = {
   leymage: {
     primer: 'Ley Mark', primerSlot: 'z', when: 'an enemy that bears your Ley Mark', primed: (w, e, pid) => (e.leyMarkT > w.time && e.leyMarkPid === pid ? e : null),
     by: {
+      // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
+      q: { name: 'Bolt Along the Line', share: 0.3, leap: { most: 2, reach: 9 }, text: 'the bolt runs on along the mark: up to 2 other enemies within 9 m take 30% of the hit.' },
+      w: { name: 'Charged Circle', share: 0.35, radius: 4.5, spare: true, text: 'the circle charges round the mark: every other enemy within 4.5 m takes 35% of the hit.' },
+      e: { name: 'Ley Flare', share: 0.3, radius: 3, spare: true, text: 'the step flares on the mark: every other enemy within 3 m takes 30% of the hit.' },
+      c: { name: 'Ring Resonance', share: 0.35, radius: 5.5, spare: true, stun: 0.3, text: 'the ring resonates with the mark: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.3 seconds.' },
+      b3: { name: 'Eruption Line', share: 0.4, radius: 4.8, spare: true, text: 'the ground breaks along the mark: every other enemy within 4.8 m takes 40% of the hit.' },
       x: { name: 'Prism', share: 0.4, leap: { most: 3, reach: 7 }, text: 'the mark splits the light: up to 3 other enemies within 7 m take 40% of the hit and are marked too.',
         then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { leyMarkOn(w, o, d.pid); } } },
       b1: { name: 'Resonance', share: 0.5, radius: 4, spare: true, text: 'the circle rings on it: every other enemy within 4 m of the marked one takes 50% of the hit.' },
@@ -540,6 +592,7 @@ export const chainMethods = {
   },
   /** A reaction lands (a moment after the hit that set it off, so the two read as cause and effect). */
   chainDelayed(d) {
+    if (d.follow) return this.followDelayed(d); // (1.72) a follow-up's burst, leap or second blow (sim/follows.js)
     if (d.expose) { const o = this.enemyById(d.id); if (o && !o.dead) { o.exposedT = Math.max(o.exposedT || 0, d.expose); o.exposedPid = d.pid; } return; } // (1.71.10) Black Needle's opening
     if (d.debt) { const o = this.enemyById(d.id); if (o && !o.dead && o.debtSum > 0 && o.debtPid === d.pid) { const pay = o.debtSum; o.debtSum = 0; o.debtT = 0; this.hitEnemy(o, pay, { source: 'p2', chainEcho: true, canCrit: false, raw: true }); this.emit('chain', { spec: 'assassin', slot: 'p2', name: 'Debt', x: o.x, z: o.z, n: 1 }); } return; }
     if (d.lust) { const o = this.enemyById(d.id); if (o && !o.dead) this.hitEnemy(o, d.dmg, { source: 'p2', chainEcho: true, canCrit: false }); return; }

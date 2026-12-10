@@ -796,7 +796,7 @@ export const formMethods = {
       case 'umbralshadows': {
         // (1.24) three shadows round the one enemy nearest the cursor: behind it (from you) and a third of a turn each
         // side, all facing it, so every cut comes at it from three sides
-        const t = this.enemyNear(x, z, def.seek || 8, range) || this.enemyNear(p.x, p.z, range, range);
+        const t = this.foeFor(x, z, def.seek || 8, range, range, range);
         p.castLock = 0.12;
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
         const ea = dAtan2(t.z - p.z, t.x - p.x), r = t.radius + def.behind;
@@ -826,7 +826,7 @@ export const formMethods = {
         return true;
       }
       case 'shot': {
-        const t = this.enemyNear(x, z, 4, range) || this.enemyNear(p.x, p.z, range + 2, range);
+        const t = this.foeFor(x, z, 4, range, range + 2, range);
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
         const ta = dAtan2(t.z - p.z, t.x - p.x);
         p.facing = ta;
@@ -932,7 +932,7 @@ export const formMethods = {
         F.meter = 0;
         // (1.23) it stays where she began: every cut is at an enemy within reach of that spot (not of the last cut's end,
         // which walked her across the map while farming), the enemy she was fighting first, and she comes back to it
-        const focus = this.enemyNear(x, z, 6, W.reach) || this.enemyNear(p.x, p.z, W.reach, W.reach);
+        const focus = this.foeFor(x, z, 6, W.reach, W.reach, W.reach);
         p.whiteout = { n: 0, max: W.slashes, next: 0.15, dmg, ox: p.x, oz: p.z, focus: focus ? focus.id : null };
         p.hideT = Math.max(p.hideT || 0, 0.4);
         p.guardT = 0;
@@ -1032,7 +1032,7 @@ export const formMethods = {
       }
       case 'gaze': {
         // (1.16.4) Dragon's Gaze: the dragon's eye on one enemy
-        const t = this.enemyNear(x, z, 6, range) || this.enemyNear(p.x, p.z, range, range);
+        const t = this.foeFor(x, z, 6, range, range, range);
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
         t.gazeT = def.gaze.dur; t.gazeN = def.gaze.start || 0; t.gazePer = def.gaze.per; t.gazeMax = def.gaze.max;
         p.gazeId = t.id;
@@ -1089,7 +1089,7 @@ export const formMethods = {
           this.emit('cast', { slot, fx: def.fx || 'chain', x: p.x, z: p.z, pts, gap: 0, star: true, range });
           return true;
         }
-        let t = this.enemyNear(x, z, 4, range) || pick(p.x, p.z, range, skip);
+        let t = this.enemyNear(x, z, 4, range) || (this.enemyNear(x, z, 4, Infinity) ? null : pick(p.x, p.z, range, skip)); // (1.74.15) the one you point at first
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
         const pts = [[p.x, p.z]];
         p.facing = dAtan2(t.z - p.z, t.x - p.x);
@@ -1170,7 +1170,7 @@ export const formMethods = {
         if (def.autoAim) {
           // (1.16.17) Rime Slash finds its own mark: the enemy by the cursor, else the nearest in reach
           const sr0 = st.range * (m[slot + 'Range'] || 1);
-          const t = this.enemyNear(x, z, 5, sr0 + 2) || this.enemyNear(p.x, p.z, sr0 + 2, sr0 + 2);
+          const t = this.foeFor(x, z, 5, sr0 + 2, sr0 + 2, sr0 + 2);
           if (t) a = dAtan2(t.z - p.z, t.x - p.x);
         }
         p.facing = a;
@@ -1213,7 +1213,7 @@ export const formMethods = {
         return true;
       }
       case 'requiem': {
-        const t = this.enemyNear(x, z, 4, range) || this.enemyNear(p.x, p.z, range + 2, range);
+        const t = this.foeFor(x, z, 4, range, range + 2, range);
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
         const strikes = def.strikes + (m.rStrikes || 0);
         p.requiem = { id: t.id, n: 0, max: strikes, gap: def.gap, next: def.sink, dmg, a0: dAtan2(p.z - t.z, p.x - t.x) };
@@ -1224,7 +1224,7 @@ export const formMethods = {
         return true;
       }
       case 'verdict': {
-        const t = this.enemyNear(x, z, 4, range) || this.enemyNear(p.x, p.z, range + 2, range);
+        const t = this.foeFor(x, z, 4, range, range + 2, range);
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
         const back = dAtan2(p.z - t.z, p.x - t.x);
         const stand = t.radius + p.radius + 2.2;

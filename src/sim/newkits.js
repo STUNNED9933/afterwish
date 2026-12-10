@@ -291,7 +291,7 @@ export const kitMethods = {
   /** The enemy a "nearest your cursor, else nearest you" skill goes for (or null). */
   kitTarget(x, z, range) {
     const p = this.player;
-    return this.enemyNear(x, z, 3.5, range) || this.enemyNear(p.x, p.z, range, range);
+    return this.foeFor(x, z, 3.5, range, range, range);
   },
 
   /** (1.31) The new skill types. Returns true when it handled the cast. */

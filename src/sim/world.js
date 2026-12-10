@@ -2754,6 +2754,21 @@ export class World {
   }
 
   /** The living enemy nearest a point, within `pick` of it and within `reach` of the hero. */
+  /**
+   * (1.74.15) Ko Ko: "It should be enemies near cursor first, then enemies near the player if no enemies near cursor."
+   * Which enemy a skill aimed at (x, z) means: of the enemies within `pick` of that point, the nearest one in `reach`;
+   * if there are enemies there but none in reach, none (the skill goes toward the point, or says no enemy is in reach,
+   * as each does with no target); only when no enemy is near the point at all, the nearest within `around` of the hero
+   * (and in `aroundReach`). Before, an enemy under the cursor but out of reach was passed over for the one nearest you.
+   */
+  foeFor(x, z, pick, reach, around = reach, aroundReach = reach) {
+    const t = this.enemyNear(x, z, pick, reach);
+    if (t) return t;
+    if (this.enemyNear(x, z, pick, Infinity)) return null;
+    const p = this.player;
+    return this.enemyNear(p.x, p.z, around, aroundReach);
+  }
+
   enemyNear(x, z, pick, reach) {
     const p = this.player;
     let best = null;
@@ -3044,14 +3059,14 @@ export class World {
   /** (1.73) Deep Freeze's enemy: the one nearest where you aim (its own reach), or nearest you. */
   freezeTarget(slot, def, x, z) {
     const p = this.player, range = ((def.range || 0) * (this.mods[slot + 'Range'] || 1)) || def.range || 10; // (as castAbility passes it on)
-    return this.enemyNear(x, z, 3.5, range + 1) || this.enemyNear(p.x, p.z, range, range);
+    return this.foeFor(x, z, 3.5, range + 1, range, range);
   }
   strikeTargetFor(slot, def, x, z) {
     const p = this.player, m = this.mods;
     const reach = slot === 'q' || slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] : 1;
     const oath = this.perkOf();
     const range = (def.range || 0) * (m[slot + 'Range'] || 1) * reach * (oath && oath.range && slot === 'q' ? oath.range : 1);
-    return this.enemyNear(x, z, 3.5, range) || this.enemyNear(p.x, p.z, range + 2, range);
+    return this.foeFor(x, z, 3.5, range, range + 2, range);
   }
   castAbility(slot, x, z) {
     const p = this.player;
@@ -3213,7 +3228,7 @@ export class World {
     // Single-target abilities need someone to hit before they go on cooldown.
     let target = null;
     if (def.type === 'strike' || def.type === 'barrage' || def.type === 'ricochet') {
-      target = this.enemyNear(x, z, 3.5, range) || this.enemyNear(p.x, p.z, range + 2, range);
+      target = this.foeFor(x, z, 3.5, range, range + 2, range);
       if (!target && !def.kindle) { // (1.30) Dragonfire Ricochet still loads the dragonfire with no one near
         this.emit('noTarget', { slot, x: p.x, z: p.z });
         return;
@@ -3526,7 +3541,7 @@ export class World {
       }
       case 'blink': {
         // Blink Strike (from the Assassin): behind the enemy nearest your cursor; the next spell hits harder and crits
-        const t = this.enemyNear(x, z, 4, range) || this.enemyNear(p.x, p.z, range + 1, range);
+        const t = this.foeFor(x, z, 4, range, range + 1, range);
         if (!t) {
           p.cd[slot] = 0;
           this.emit('noTarget', { slot, x: p.x, z: p.z });

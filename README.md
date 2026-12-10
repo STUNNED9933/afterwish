@@ -160,6 +160,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Auto-aim: the enemy at your cursor first (1.74.15)
+
+Ko Ko: "skills' auto aim prioritize enemy closest to player first. It should be enemies near cursor first, then enemies
+near the player if no enemies near cursor." An enemy under the cursor only counted if it was already in the skill's
+reach; pointing at one a little too far away passed it over for the enemy nearest you. Now:
+
+- **Skill-shots** go at the enemy near your cursor, in reach or not (beyond reach, the shot still flies its way); only
+  when no enemy is near the cursor at all do they go at the enemy nearest you (`sim/aim.js`).
+- **Targeted skills** (a strike that leaps to an enemy, Deep Freeze, the bossing forms' locks) use the same rule through
+  one shared picker, `World.foeFor` (13 places that each had their own copy): the enemy at the cursor if in reach; if the
+  enemy you point at is out of reach, they say "no enemy in reach" before any cast bar, rather than taking someone else.
+
+The aim preview shows the same choice (it asks the same rule). `test/aim.test.mjs` adds 8 checks; the server world
+checked locally, 19 of 19.
+
 ### Waystones and crossings follow the same rule (1.74.14)
 
 A waystone opens its travel window, and a crossing its prompt, after the same 0.9 s of standing on it; a recoil onto

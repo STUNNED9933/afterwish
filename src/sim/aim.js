@@ -2,8 +2,8 @@ import { dHypot } from './dmath.js';
 // (1.73) Skill-shots aim themselves.
 // Ko Ko, 10 December 2026: "all skill-shot skills should auto aim by default unless otherwise stated" / "nearest enemy to
 // player or cursor". A skill thrown, shot, swung or dropped on enemies goes at the enemy nearest your cursor (if one
-// is close to it and in the skill's reach), else at the enemy nearest you in its reach; with none, where you point, as
-// before. It is the rule targeted skills already used (strikeTargetFor), now for every aimed skill.
+// is close to it: in the skill's reach first, else toward it anyway), and only with no enemy near your cursor at the
+// enemy nearest you in its reach (1.74.15, Ko Ko: "enemies near cursor first"); with none, where you point. It is the rule targeted skills already used (strikeTargetFor), now for every aimed skill.
 // Otherwise stated (they go exactly where you point, because where is the point of them):
 //   - moving yourself: dashes, blinks, leaps, charges, Grapple, There and Back, Waiting Blade, Eclipse, Slipstream
 //   - putting something down: circles, a turret, a sapling, cinders, your shadow, a line of fire you draw
@@ -47,7 +47,9 @@ export const aimMethods = {
     // a second press inside its window does something else (Reaver's Fall leaps where you point): by hand
     if (p.sigRe && p.sigRe.slot === slot && this.time < p.sigRe.until) return [x, z, null];
     const reach = def.range * ((this.mods && this.mods[slot + 'Range']) || 1) + AIM.slack;
-    const t = this.enemyNear(x, z, AIM.pick, reach) || this.enemyNear(p.x, p.z, reach, reach);
+    // (1.74.15) the enemy you point at first, even beyond reach (the shot goes its way); the one nearest you only when
+    // no enemy is near the cursor at all
+    const t = this.enemyNear(x, z, AIM.pick, reach) || this.enemyNear(x, z, AIM.pick, Infinity) || this.enemyNear(p.x, p.z, reach, reach);
     if (!t) return [x, z, null];
     // a skill that throws you back (Chain Shot, Send Off, Sun Wheel, Headwind) pointed away from the enemy is a way to
     // move: it goes where you point (aim behind you to be carried forward)

@@ -1,5 +1,6 @@
 // (1.73) Skill-shots aim themselves (src/sim/aim.js): Ko Ko, "all skill-shot skills should auto aim by default unless
 // otherwise stated" / "nearest enemy to player or cursor".
+// (1.74.15) "enemies near cursor first, then enemies near the player if no enemies near cursor".
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';
@@ -56,6 +57,25 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
   ok(!missing.length, 'every hand-aimed kind is a real skill kind', missing.join(','));
   ok(aimed > free && free >= 10, `most aimed skills aim themselves (${aimed} do; ${free} go where you point)`);
   ok(AIM.pick > 0 && AIM.slack >= 0, 'the pick and slack are set');
+}
+{ // (1.74.15) Ko Ko: "enemies near cursor first, then enemies near the player if no enemies near cursor"
+  const w = make('mage', 'frostbinder'), p = w.player, L = w.kit.q, reach = L.range + AIM.slack;
+  const far = foe(w, reach + 6, 0), close = foe(w, -4, 0);
+  let r = w.aimFor('q', far.x + 1, far.z);
+  ok(r[2] === far.id, 'an enemy at the cursor beyond reach is still the one aimed at, not the one nearest you', `got ${r[2]} want ${far.id}, near ${close.id}`);
+  ok(r[0] > p.x, '...so the shot goes its way');
+  r = w.aimFor('q', p.x, p.z + 20);
+  ok(r[2] === close.id, 'with no enemy near the cursor, the one nearest you', `got ${r[2]}`);
+  const inR = foe(w, reach - 3, 2);
+  r = w.aimFor('q', (far.x + inR.x) / 2 + 0.6, (far.z + inR.z) / 2);
+  ok(r[2] === inR.id || r[2] === far.id, 'two enemies by the cursor: one of them, never the one by you', `got ${r[2]}`);
+  // the shared picker behind targeted skills: the one pointed at, or none, never a stranger nearer you
+  const def = { range: 8 };
+  const s = make('rogue', 'assassin'), q = s.player, f2 = foe(s, 14, 0), n2 = foe(s, -3, 0);
+  ok(s.foeFor(f2.x, f2.z, 3.5, 8) === null, 'a strike pointed at an enemy out of its reach finds none (it says so), not the one beside you');
+  ok(s.foeFor(q.x, q.z + 15, 3.5, 8) === n2, 'pointed at nobody, the strike takes the one nearest you');
+  ok(s.foeFor(n2.x + 0.5, n2.z, 3.5, 8) === n2, 'pointed at one in reach, that one');
+  ok(s.strikeTargetFor('q', { range: 8 }, f2.x, f2.z) === null && def.range === 8, 'strikeTargetFor follows it');
 }
 console.log(`aim: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

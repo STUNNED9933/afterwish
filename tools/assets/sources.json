@@ -48,7 +48,7 @@
    "page": "https://opengameart.org/content/fantasy-props-megakit",
    "by": "Quaternius",
    "licence": "CC0 1.0",
-   "pick": "dummy|stall|market|target|training|awning|licen|readme|\\.(png|jpg|bin)$",
+   "pick": "Exports/glTF/|licen|readme|^\\./Textures/T_Trim_[A-Za-z]+_(BaseColor|Normal|ORM)\\.png$|/Textures/T_Trim_[A-Za-z]+_(BaseColor|Normal|ORM)\\.png$",
    "note": "Fantasy Props MegaKit (Standard), 200+ textured props, June 2025; https://quaternius.com/packs/fantasypropsmegakit.html"
   }
  ]

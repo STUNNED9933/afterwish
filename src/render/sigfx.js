@@ -378,8 +378,32 @@ export function sigEvent(R, ev, S) {
       break;
     case 'xmark': {
       const X = (dur, opacity, w, color) => { for (const t of [Math.PI / 4, -Math.PI / 4]) { const d = ev.dir + t, L = ev.len || S.xmark.len; band((ev.tx ?? ev.x) - Math.cos(d) * L / 2, (ev.tz ?? ev.z) - Math.sin(d) * L / 2, d, L, w, { dur, opacity, color }); } };
-      if (k === 'mark') { X(ev.delay, 0.4, S.xmark.width, 0xff4a5c); X(ev.delay, 0.9, 0.08, 0xffc0c6); circ(ev.tx, ev.tz, 3.2, 0.5, { dur: ev.delay, opacity: 0.95 }); } // the ring closes as the blow comes
-      else if (k === 'strike') { X(0.28, 1, S.xmark.width * 0.7, 0xffffff); X(0.4, 0.9, S.xmark.width, 0xff2a40); puff(ev.x, ev.z, 26, { speed: 9, up: 4 }); if (ev.kills > 0) { circ(ev.x, ev.z, 0.5, 4.5, { color: 0xffffff, dur: 0.4 }); puff(ev.x, ev.z, 20, { color: 0xffffff, speed: 4, up: 7 }); } }
+      if (k === 'mark') {
+        // the X, marked: two dark-red lanes drawn on the ground, a red sigil turning under them, the ring closing as it comes
+        X(ev.delay, 0.55, S.xmark.width, 0xc01a30); X(ev.delay, 0.9, 0.1, 0xffc0c6); circ(ev.tx, ev.tz, 3.2, 0.5, { dur: ev.delay, opacity: 0.95 });
+        try { R.vfx.decal({ x: ev.tx ?? ev.x, z: ev.tz ?? ev.z, kind: 'sigil', size: (ev.len || S.xmark.len) * 0.75, color: 0xff2a40, dur: ev.delay + 0.2, spin: 2.2, alpha: 0.7 }); } catch { /* never worth a frame */ }
+      } else if (k === 'strike') {
+        // (1.74) Ko Ko: "the assassin death cross skill animation could look much better than the drawn shape". It falls as
+        // two blades of light, one and then the other across it, each with its spray of sparks; the ground cracks under
+        // the crossing and red embers rise; a kill below a quarter of its health is a white flash and wisps going up
+        const cx = ev.tx ?? ev.x, cz = ev.tz ?? ev.z, L = ev.len || S.xmark.len;
+        try {
+          [Math.PI / 4, -Math.PI / 4].forEach((t, i) => R.later(i * 0.07, () => {
+            const d = ev.dir + t, x0 = cx - Math.cos(d) * L / 2, z0 = cz - Math.sin(d) * L / 2, x1 = cx + Math.cos(d) * L / 2, z1 = cz + Math.sin(d) * L / 2;
+            R.vfx.slash({ x0, z0, x1, z1, y: 1.15, width: 0.85, color: 0xffffff, color2: 0xff1a38, dur: 0.42, draw: 0.28 });
+            R.vfx.slash({ x0, z0, x1, z1, y: 0.16, width: 0.32, color: 0xffb0b8, color2: 0xc0102a, dur: 0.7, draw: 0.2 }); // the cut left on the ground
+            for (let j = 0; j < 9; j++) { const k2 = (j + 0.5) / 9, px = x0 + (x1 - x0) * k2, pz = z0 + (z1 - z0) * k2; R.vfx.emit({ x: px, y: 1.1, z: pz, n: 2, frame: 1, color: 0xffffff, color2: 0xff2a40, size: 0.3, size1: 0.05, life: 0.45, speed: 5, up: 2, dir: d + (j % 2 ? 1.57 : -1.57), cone: 0.6, stretch: 1.8, drag: 2, grav: 6 }); }
+          }));
+          R.later(0.12, () => {
+            R.vfx.decal({ x: cx, z: cz, kind: 'crack', size: L * 0.9, color: 0xff3a4a, dur: 1.6, alpha: 0.85 });
+            R.vfx.emit({ x: cx, y: 0.6, z: cz, n: 22, frame: 10, color: 0xff6a5a, color2: 0x8a0a1a, size: 0.35, size1: 0.08, life: 1.1, speed: 2, up: 3.5, grav: -0.5, drag: 1 });
+            R.vfx.emit({ x: cx, y: 1.1, z: cz, n: 1, frame: 0, color: 0xff3a4a, size: L * 0.55, size1: L * 0.8, life: 0.18, alpha: 0.6, always: true });
+            R.shake = Math.max(R.shake || 0, 0.22);
+          });
+          if (ev.kills > 0) R.later(0.18, () => { R.vfx.ring({ x: cx, z: cz, r0: 0.5, r1: 4.8, color: 0xffffff, dur: 0.45, thick: 0.12 }); R.vfx.emit({ x: cx, y: 1, z: cz, n: 14 * Math.min(3, ev.kills), frame: 14, color: 0xffffff, color2: 0xb0a0ff, size: 0.6, size1: 0.2, life: 1.4, speed: 1.2, up: 4, grav: -1.5, swirl: 1.5 }); R.vfx.emit({ x: cx, y: 1.2, z: cz, n: 1, frame: 0, color: 0xffffff, size: 6, size1: 8, life: 0.18, always: true }); });
+        } catch { X(0.28, 1, S.xmark.width * 0.7, 0xffffff); X(0.4, 0.9, S.xmark.width, 0xff2a40); }
+        puff(cx, cz, 18, { speed: 9, up: 4 });
+      }
       break;
     }
     case 'phantom':

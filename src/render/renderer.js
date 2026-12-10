@@ -2109,6 +2109,15 @@ export class Renderer {
   // Effects
   // -------------------------------------------------------------------------
   burst(x, y, z, { count = 12, color = 0xffffff, speed = 6, up = 3, size = 1, life = 0.5, gravity = 14, spread = 1 } = {}) {
+    // (1.74) Ko Ko: "upgrade them all to have good effects": a burst was a spray of little drawn diamonds. It is painted
+    // sparks now, stretched along their flight and fading from white into the colour, with a soft glow or two among them
+    if (this.vfx && this.quality !== 'lowest') {
+      try {
+        this.vfx.emit({ x, y, z, n: count, frame: 1, color: 0xffffff, color2: color, size: 0.3 * size, size1: 0.05 * size, life, speed: speed * spread, up, grav: gravity * 0.8, stretch: 1.3, drag: 1.2 });
+        if (count >= 6) this.vfx.emit({ x, y, z, n: Math.max(1, Math.round(count / 7)), frame: 0, color, size: 0.9 * size, size1: 0.3 * size, life: life * 0.7, speed: speed * 0.3 * spread, up: up * 0.3 });
+        return;
+      } catch { /* the drawn one below */ }
+    }
     this.pColor.set(color);
     for (let i = 0; i < count; i++) {
       const p = this.particles[this.pNext];
@@ -2195,7 +2204,7 @@ export class Renderer {
   }
   rectGeo() {
     // Unit rectangle starting at the origin and extending along +X.
-    return this.geo('rect', () => new THREE.PlaneGeometry(1, 1, 48, 6).rotateX(-Math.PI / 2).translate(0.5, 0, 0));
+    return (this._rectGeoRef = this.geo('rect', () => new THREE.PlaneGeometry(1, 1, 48, 6).rotateX(-Math.PI / 2).translate(0.5, 0, 0)));
   }
 
   /** A flat shape on the ground that grows and fades (slashes, shockwaves, click markers). */
@@ -2208,6 +2217,29 @@ export class Renderer {
         const c = new THREE.Color(color).multiplyScalar(Math.min(1.4, 0.55 + opacity * 0.75));
         if (geometry === this._ringGeoRef) this.vfx.ring({ x, z, y: Math.max(0.1, y), r0: from, r1: to, color: c, dur: Math.max(0.2, dur * 1.15), thick: 0.1 });
         else this.vfx.disc({ x, z, y: Math.max(0.08, y), r0: from, r1: to, color: c, dur: Math.max(0.2, dur * 1.1), alpha: Math.min(1, 0.35 + opacity) });
+        return null;
+      } catch { /* fall through to the drawn one */ }
+    }
+    // (1.74) Ko Ko: "many of the subclasses skill still have drawn effects, please upgrade them all to have good effects".
+    // The last flat shapes were the lanes and streaks: a flat-coloured rectangle on the ground or in the air (Death's
+    // Cross's X, every signature skill's line, a heavy blow's lane). Each is the effect system's slash now: light that
+    // draws along its length, bright at the edge and soft behind, and one in the air throws sparks along it.
+    if (additive && geometry === this._rectGeoRef && this.vfx && this.quality !== 'lowest' && sx > 0.05) {
+      try {
+        const c = new THREE.Color(color).multiplyScalar(Math.min(1.4, 0.55 + opacity * 0.75)), hi = c.clone().lerp(new THREE.Color(0xffffff), 0.55);
+        const air = y >= 0.4, x1 = x + Math.cos(dir) * sx, z1 = z + Math.sin(dir) * sx;
+        const h = (px, pz) => { try { return heightAt(px, pz); } catch { return 0; } };
+        // in the air, a narrow blade of light; on the ground, a bright line down the middle and a soft mist of light over
+        // the lane's width (a lane is read as where the blow lands: never a flat slab)
+        this.vfx.slash({ x0: x, z0: z, x1, z1, y: Math.max(0.12, y), width: air ? Math.min(0.9, Math.max(0.2, sz * 1.5)) : Math.min(0.42, Math.max(0.16, sz * 0.55)), color: hi, color2: c, dur: Math.max(0.2, dur * 1.15), draw: air ? 0.3 : dur > 0.6 ? 0.08 : 0.15 });
+        if (!air && sz > 0.25) {
+          const n = Math.min(24, Math.max(2, Math.round(sx / Math.max(0.5, sz * 0.7))));
+          for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, px = x + (x1 - x) * k, pz = z + (z1 - z) * k; this.vfx.emit({ x: px, y: h(px, pz) + 0.15, z: pz, n: 1, frame: 0, color: c, size: sz * 1.25, size1: sz * 1.1, life: Math.max(0.25, dur * 1.1), alpha: Math.min(0.5, 0.18 + opacity * 0.3), fadeIn: 0.12, fadePow: 1.2, always: true }); }
+        }
+        if (air && sx > 1.2) {
+          const n = Math.min(12, Math.round(sx * 1.4));
+          for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, px = x + (x1 - x) * k, pz = z + (z1 - z) * k; this.vfx.emit({ x: px, y: h(px, pz) + y, z: pz, n: 1, frame: 1, color: 0xffffff, color2: c, size: 0.22, size1: 0.04, life: 0.35, speed: 2.5, up: 1.5, dir: dir + (i % 2 ? 1.57 : -1.57), cone: 0.5, stretch: 1.4, drag: 2, grav: 4 }); }
+        }
         return null;
       } catch { /* fall through to the drawn one */ }
     }

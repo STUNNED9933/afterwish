@@ -160,6 +160,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Death's Cross, and the last drawn shapes, as light; the collections, polished (1.74.1)
+
+**Death's Cross falls as light** (Ko Ko: "the assassin death cross skill animation could look much better than the
+drawn shape"). Marked: two thin red lanes over a red sigil turning under them, and the ring closing as it comes. Then
+two blades of light cross it, one and then the other, each throwing sparks; the ground cracks under the crossing and red
+embers rise; a kill below a quarter of its health is a white ring and wisps going up.
+
+**No more drawn shapes in skills** (Ko Ko: "many of the subclasses skill still have drawn effects, please upgrade them
+all to have good effects"). The rings and discs became light in 1.69; what was left were the flat rectangles (every
+signature skill's lanes and streaks, a heavy blow's lane) and the little drawn diamonds of every burst. Now:
+- a streak in the air is a narrow blade of light that draws along its length and throws sparks;
+- a lane on the ground is a bright line down its middle with a soft mist of light over its width (still read as where the
+  blow lands, never a flat slab);
+- every burst is painted sparks, stretched along their flight and fading from white into the skill's colour, with a
+  soft glow among them.
+All in one place each (`src/render/renderer.js` `flash` and `burst`), so every skill that drew them changes together.
+
+**The collections, polished.** What to do now sits at the top of the screen, under the map's name (it overlapped a
+two-line tip at the bottom); the marks on the ground (the brazier's ring, the seed's patch, the X) are drawn over the
+ground, so they never sink into it; the seed grows bigger and brighter as it grows.
+
 ### A collection for every subclass; every mage runs upright (1.74.0)
 
 **Every subclass has a collection of its own**, as the Sharpshooter has the Roost (Ko Ko, 10 December 2026: "build the

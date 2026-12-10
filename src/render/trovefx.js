@@ -19,11 +19,12 @@ export function createTroveFx(scene) {
   const hoops = [];
   for (let i = 0; i < 8; i++) { const h = add(new THREE.Mesh(new THREE.TorusGeometry(WAYS.gale.ring, 0.13, 8, 40), glow(0x9fe4ff, 0.7))); h.visible = false; root.add(h); hoops.push(h); }
   // a ring on the ground (the brazier's reach, the seed's patch, the dig)
-  const ground = add(new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 64).rotateX(-Math.PI / 2), glow(0xffb45a, 0.55))); ground.visible = false; root.add(ground);
-  const ground2 = add(new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 64).rotateX(-Math.PI / 2), glow(0xffffff, 0.8))); ground2.visible = false; root.add(ground2);
+  const flat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  const ground = add(new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 64).rotateX(-Math.PI / 2), flat(0xffb45a, 0.7))); ground.visible = false; ground.renderOrder = 2; root.add(ground);
+  const ground2 = add(new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 64).rotateX(-Math.PI / 2), flat(0xffffff, 0.9))); ground2.visible = false; ground2.renderOrder = 2; root.add(ground2);
   // the X to dig: two bars on the ground
   const xg = new THREE.Group(); xg.visible = false; root.add(xg);
-  for (const a of [Math.PI / 4, -Math.PI / 4]) { const b = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.42).rotateX(-Math.PI / 2).rotateY(a), new THREE.MeshBasicMaterial({ color: 0xb02a1a, transparent: true, opacity: 0.85, depthWrite: false }))); xg.add(b); }
+  for (const a of [Math.PI / 4, -Math.PI / 4]) { const b = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.42).rotateX(-Math.PI / 2).rotateY(a), new THREE.MeshBasicMaterial({ color: 0xc8301e, transparent: true, opacity: 0.92, depthWrite: false, depthTest: false }))); b.renderOrder = 2; xg.add(b); }
   // the ley needle
   const needle = add(new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.2, 3).rotateZ(-Math.PI / 2).rotateX(-Math.PI / 2), glow(0xd08aff, 0.85))); needle.visible = false; root.add(needle);
   // the red thread over a mark
@@ -42,6 +43,7 @@ export function createTroveFx(scene) {
   const place = (o, x, z, y = 0) => o.position.set(x, heightAt(x, z) + y, z);
   let t = 0;
   return {
+    models, // (for checks)
     update(world, dt) {
       t += dt;
       for (const o of root.children) o.visible = false;
@@ -66,10 +68,10 @@ export function createTroveFx(scene) {
         } else if (on.kind === 'kindle') {
           const L = model('lantern', 1.7); if (L) { L.visible = true; place(L, on.x, on.z); L.material.color.set(0x8a96a8); }
           beam.visible = true; beam.material.color.copy(c); beam.material.opacity = 0.12; place(beam, on.x, on.z, 7);
-          ground.visible = true; ground.material.color.set(0xff8a3a); ground.material.opacity = 0.35 + 0.2 * Math.sin(t * 2.5); ground.scale.setScalar(2.4); place(ground, on.x, on.z, 0.06);
+          ground.visible = true; ground.material.color.set(0xff8a3a); ground.material.opacity = 0.35 + 0.2 * Math.sin(t * 2.5); ground.scale.setScalar(2.4); place(ground, on.x, on.z, 0.15);
         } else if (on.kind === 'shade' && on.seen) {
           const S = model('crystal', 0.9); if (S) { S.visible = true; place(S, on.x, on.z, 0.2 + 0.15 * Math.sin(t * 2)); S.rotation.y = t; S.material.color.copy(c); if (S.material.emissive) { S.material.emissive.copy(c); S.material.emissiveIntensity = 0.6 + 0.4 * Math.sin(t * 6); } }
-          ground.visible = true; ground.material.color.copy(c); ground.scale.setScalar(WAYS.shade.grab); place(ground, on.x, on.z, 0.06);
+          ground.visible = true; ground.material.color.copy(c); ground.scale.setScalar(WAYS.shade.grab); place(ground, on.x, on.z, 0.15);
         } else if (on.kind === 'dowse' && p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) <= p.ley.r) {
           const a = Math.atan2(on.z - p.ley.z, on.x - p.ley.x), d = Math.hypot(on.x - p.ley.x, on.z - p.ley.z);
           needle.visible = true; place(needle, p.ley.x + Math.cos(a) * 1.6, p.ley.z + Math.sin(a) * 1.6, 0.25); needle.rotation.set(0, -a, 0);
@@ -81,16 +83,16 @@ export function createTroveFx(scene) {
       }
       if (C && C.T.method === 'grow' && C.st.seed && world.map && C.st.seed.map === world.map.id) {
         const sd = C.st.seed, I = troveItem(C.spec, sd.id), need = WAYS.grow.kills[I ? I.rarity : 0], k = sd.planted ? Math.min(1, sd.n / need) : 0;
-        ground.visible = true; ground.material.color.set(sd.planted ? 0x7ad08a : 0xd8ffb0); ground.material.opacity = 0.45 + 0.2 * Math.sin(t * 2); ground.scale.setScalar(WAYS.grow.plant); place(ground, sd.x, sd.z, 0.05);
-        const W = model('wheat', 1.2);
-        if (W && sd.planted) { W.visible = true; place(W, sd.x, sd.z); W.scale.setScalar(W.userData.h * (0.25 + 0.75 * k)); W.material.color.set(k >= 1 ? 0xffd2f0 : 0x9ad07a); }
+        ground.visible = true; ground.material.color.set(sd.planted ? 0x7ad08a : 0xd8ffb0); ground.material.opacity = 0.45 + 0.2 * Math.sin(t * 2); ground.scale.setScalar(WAYS.grow.plant); place(ground, sd.x, sd.z, 0.15);
+        const W = model('wheat', 2.2);
+        if (W && sd.planted) { W.visible = true; place(W, sd.x, sd.z); W.scale.setScalar(W.userData.h * (0.35 + 0.65 * k)); W.material.color.set(k >= 1 ? 0xffd8f4 : 0xc8ffa0); if (W.material.emissive) { W.material.emissive.set(k >= 1 ? 0xff8ad8 : 0x4a8a2a); W.material.emissiveIntensity = 0.35; } }
         if (k >= 1) { beam.visible = true; beam.material.color.copy(col(I.rarity)); beam.material.opacity = 0.18; place(beam, sd.x, sd.z, 7); }
       }
       if (C && C.T.method === 'map' && C.st.x && world.map && C.st.x.map === world.map.id) {
-        const X = C.st.x; xg.visible = true; place(xg, X.x, X.z, 0.05); xg.rotation.y = 0.2;
+        const X = C.st.x; xg.visible = true; place(xg, X.x, X.z, 0.15); xg.rotation.y = 0.2;
         beam.visible = true; beam.material.color.set(0xf0c84a); beam.material.opacity = 0.14; place(beam, X.x, X.z, 7);
         const dig = Math.min(1, (world.troveDigT || 0) / WAYS.map.dig);
-        if (dig > 0) { ground2.visible = true; ground2.scale.setScalar(0.3 + 1.6 * dig); place(ground2, X.x, X.z, 0.07); }
+        if (dig > 0) { ground2.visible = true; ground2.scale.setScalar(0.3 + 1.6 * dig); place(ground2, X.x, X.z, 0.16); }
       }
     },
   };

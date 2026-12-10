@@ -343,3 +343,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 12:00  **1.72.1**: the last drawn scenery given models (pottery, bookshelf, pages from the Fantasy kit; mesas, floating rocks, fungus and lava rocks, rubble, kelp, wheat, heather, spore caps from the kits' own).
 - 13:15  **1.72.2**: the Assassin's Black Needle (14 m, 2.4x) and Whirl of Blades (4.4 m, 2.4x): harder and further.
 - 13:40  **1.72.3**: the Wishkin is the mascot on the title screen (Ko Ko's pick).
+- 15:10  **1.73.0**: the opening scene; skill-shots aim themselves; targeted skills say there is nobody in reach before their cast bar; Deep Freeze on dummies; big pop-ups wait a second; the Frostblade's upright walk and sword run; a lake's fishing cursor everywhere on its water.

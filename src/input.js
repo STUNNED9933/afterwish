@@ -234,7 +234,11 @@ export class Input {
     if (!fire || !this.isPlaying()) return;
     const world = this.getWorld();
     const g = h.shoulder ? this.shoulderAim(h.slot, world) : this.ground() || { x: world.player.x, z: world.player.z };
-    world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z });
+    world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: !h.preview || this.freeAim() || undefined }); // (1.73) a shot aimed while held goes where it was aimed
+  }
+  /** (1.73) Does the player aim every skill by hand (Settings: "Aim skill-shots for me" off)? */
+  freeAim() {
+    return !!(this.actions && this.actions.freeAim && this.actions.freeAim());
   }
   /** (0.99.4) Is a skill held to preview it (let go to cast), and is that wanted? */
   previewOn(world, slot) {
@@ -486,7 +490,7 @@ export class Input {
       if (kdef && kdef.hold && !kdef.passive) {
         // (1.14) a held skill (Dragonfire, Line of Fire): it starts now, follows the mouse, and stops when the key comes up
         const g0 = this.ground() || { x: world.player.x, z: world.player.z };
-        world.command({ type: 'cast', slot: sk, x: g0.x, z: g0.z, hold: true });
+        world.command({ type: 'cast', slot: sk, x: g0.x, z: g0.z, hold: true, free: true }); // (1.73) it follows the mouse: by hand
         this.holdCast = { slot: sk, key, next: 0 };
         return;
       }
@@ -499,7 +503,7 @@ export class Input {
         return;
       }
       const g = this.ground() || { x: world.player.x, z: world.player.z };
-      world.command({ type: 'cast', slot: sk, x: g.x, z: g.z });
+      world.command({ type: 'cast', slot: sk, x: g.x, z: g.z, free: this.freeAim() || undefined }); // (1.73) else it aims itself (sim/aim.js)
       // (0.85) R in your keep's night begins the channel: catch the mouse now (a key press allows it), so
       // the view can turn as soon as you land
       if (sk === 'r' && world.tide && world.tide.state === 'on' && !(world.tide.inc > 0) && world.keepOwns && world.keepOwns()) this.lock();
@@ -582,7 +586,7 @@ export class Input {
         return true;
       }
       const g = this.shoulderAim(slot, world);
-      world.command({ type: 'cast', slot, x: g.x, z: g.z });
+      world.command({ type: 'cast', slot, x: g.x, z: g.z, free: this.freeAim() || undefined }); // (1.73)
       return true;
     }
     return false;

@@ -49,5 +49,25 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: p.x + 5, z: p.z }); const e1 = run(w, 0.05);
   ok(p.casting && p.casting.slot === 'q' && e1.some((x) => x.type === 'castStart'), 'with someone in reach it is cast as before');
 }
+{ // (1.73) Ko Ko: "frostbinder's d skill only says no enemy in reach after the channel bar is completed ... it currently does nothing when i tested on training dummies"
+  const w = make('mage', 'frostbinder', true, 60), p = w.player, d = w.kit.b1;
+  w.map = { ...w.map, safe: false }; p.autoAttack = false;
+  ok(d && d.sig === 'freeze' && w.castTimeOf('b1') > 0, 'Deep Freeze takes time to cast');
+  p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: p.x + 6, z: p.z }); const e0 = run(w, 0.1);
+  ok(!p.casting && !e0.some((x) => x.type === 'castStart') && e0.some((x) => x.type === 'noTarget' && x.slot === 'b1') && p.cd.b1 < 1, 'with nobody in reach it says so at once, with no cast bar, and costs nothing');
+  const dm = w.spawnEnemy('training_dummy', { x: p.x + 6, z: p.z, level: p.level }); run(w, 2);
+  p.x = p.px = dm.x - 6; p.z = p.pz = dm.z; p.cd.b1 = 0; p.castLock = 0;
+  w.command({ type: 'cast', slot: 'b1', x: dm.x, z: dm.z }); const e1 = run(w, 1);
+  ok(e1.some((x) => x.type === 'castStart') && e1.some((x) => x.type === 'sig' && x.sig === 'freeze') && dm.iceT > 0 && !e1.some((x) => x.type === 'noTarget'), 'it freezes a training dummy', `ice ${dm.iceT}`);
+  for (const [cls, spec] of [['rogue', 'assassin'], ['mage', 'pyromancer'], ['archer', 'sharpshooter'], ['warrior', 'samurai']]) {
+    const v = make(cls, spec, true, 60), P = v.player; v.map = { ...v.map, safe: false }; P.autoAttack = false;
+    for (const k of Object.keys(v.kit)) {
+      const def = v.kit[k]; if (!def || !(v.castTimeOf(k) > 0) || !v.abilityUnlocked(k) || !v.foeMissing(k, def, P.x + 5, P.z)) continue;
+      P.cd[k] = 0; P.castLock = 0; v.command({ type: 'cast', slot: k, x: P.x + 5, z: P.z }); const ev = run(v, 0.1);
+      ok(!P.casting && !ev.some((x) => x.type === 'castStart') && ev.some((x) => x.type === 'noTarget'), `${spec} ${def.name}: needs an enemy, so with none it says so before any cast bar`);
+      P.casting = null; run(v, 0.5);
+    }
+  }
+}
 console.log(`cast time: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -3427,3 +3427,48 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 /* (1.71.12) a term a skill uses (Exposed, Debt), said plainly under it */
 .tt-term { margin-top: 7px; padding: 5px 8px; border-left: 2px solid var(--steel); background: rgba(159, 232, 255, 0.07); font-size: 12.5px; line-height: 1.4; color: #cfd6e2; }
 .tt-term b { color: var(--steel); font-weight: 600; margin-right: 3px; }
+
+/* ============================================================================================================
+   (1.73) The opening (ui/opening.js): a cold open in paintings, then one line at a time, the key on it.
+   ============================================================================================================ */
+#opening { position: fixed; inset: 0; pointer-events: none; z-index: 10000; } /* (over the loading screen: the cold open plays while Haven is built behind it) */
+body.op-on #hint { display: none; }
+body.op-on #prompt { display: none; } /* (1.73) the opening says what to do; the usual tips wait */
+#opening .hidden { display: none !important; }
+#opening .op-cold { position: absolute; inset: 0; pointer-events: auto; background: #07060a; overflow: hidden; cursor: pointer; z-index: 3; }
+#opening .op-paint { position: absolute; inset: -4%; background: center / cover no-repeat; opacity: 0; transform: scale(1); transition: opacity 1.4s ease; }
+#opening .op-paint.on { opacity: 1; animation: opDrift 7s ease-out both; }
+#opening .op-paint::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(4, 3, 8, 0.75) 100%), linear-gradient(transparent 55%, rgba(4, 3, 8, 0.85)); }
+@keyframes opDrift { from { transform: scale(1.0) translate(0, 0); } to { transform: scale(1.07) translate(-1.2%, -0.8%); } }
+#opening .op-line { position: absolute; left: 50%; bottom: 12vh; width: min(880px, 86vw); transform: translateX(-50%); margin: 0; text-align: center; font: italic 500 clamp(22px, 3.1vw, 36px)/1.3 var(--display); color: #f4ead6; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); opacity: 0; }
+#opening .op-line.on { animation: opLine 1.6s ease 0.4s both; }
+@keyframes opLine { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+#opening .op-cold.op-end .op-line { bottom: 46vh; font-size: clamp(26px, 3.8vw, 46px); letter-spacing: 0.04em; }
+#opening .op-star { position: absolute; left: 62%; top: 6%; width: 3px; height: 3px; border-radius: 50%; background: #fff8e0; box-shadow: 0 0 10px 4px rgba(255, 238, 190, 0.9), 0 0 40px 12px rgba(255, 220, 150, 0.45); opacity: 0; }
+#opening .op-star::after { content: ''; position: absolute; right: 1px; top: 1px; width: 26vw; height: 2px; background: linear-gradient(90deg, rgba(255, 240, 200, 0), rgba(255, 244, 214, 0.85)); transform-origin: 100% 50%; transform: rotate(-28deg); }
+#opening .op-star.fall { animation: opStar 2.6s cubic-bezier(0.35, 0, 0.6, 1) 0.9s both; }
+@keyframes opStar { 0% { opacity: 0; transform: translate(0, 0); } 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-22vw, 36vh); } }
+#opening .op-cold-skip, #opening .op-skip { position: absolute; right: 18px; top: 16px; pointer-events: auto; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(236, 229, 214, 0.3); background: rgba(10, 8, 14, 0.55); color: var(--bone); font: 600 13px var(--body); cursor: pointer; }
+#opening .op-skip { top: 16px; bottom: auto; right: auto; left: 18px; z-index: 2; opacity: 0.75; } /* (1.73) top left: at the bottom right it sat on the Festival button */
+#opening .op-skip:hover, #opening .op-cold-skip:hover { opacity: 1; border-color: rgba(236, 229, 214, 0.6); }
+#opening .op-say { position: absolute; left: 50%; bottom: 236px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; max-width: min(620px, 90vw); padding: 10px 16px 10px 10px; border-radius: 12px; background: rgba(12, 10, 18, 0.88); border: 1px solid rgba(233, 211, 161, 0.35); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
+#opening .op-say img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(233, 211, 161, 0.6); flex: none; }
+#opening .op-say b { display: block; font: 700 13px var(--body); color: var(--gold); letter-spacing: 0.03em; margin-bottom: 2px; }
+#opening .op-say span { font: 500 16px/1.35 var(--body); color: var(--bone); }
+#opening .op-tip { position: absolute; left: 50%; bottom: 176px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px 18px; border-radius: 999px; background: rgba(16, 32, 46, 0.92); border: 1px solid rgba(140, 210, 255, 0.55); box-shadow: 0 0 22px rgba(90, 180, 255, 0.35), 0 6px 20px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+#opening .op-tip .op-n { font: 700 11px var(--body); color: #a8dcff; opacity: 0.8; letter-spacing: 0.06em; }
+#opening .op-tip .op-do { font: 500 17px var(--body); color: #f2f8ff; }
+#opening .op-tip kbd { font: 700 14px var(--body); padding: 1px 7px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; }
+#opening .op-gold { color: #ffe08a; } #opening .op-red { color: #ff6a6a; }
+#opening .pop { animation: opPop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes opPop { from { opacity: 0; transform: translate(-50%, 10px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+#opening .op-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; width: min(420px, 90vw); padding: 22px 24px; border-radius: 14px; background: rgba(14, 12, 20, 0.95); border: 1px solid rgba(255, 196, 214, 0.55); box-shadow: 0 0 40px rgba(255, 180, 210, 0.25), 0 14px 40px rgba(0, 0, 0, 0.6); text-align: center; }
+#opening .op-name p { margin: 0 0 14px; font: italic 500 20px/1.35 var(--display); color: #fbeef2; }
+#opening .op-name label { display: block; font: 600 13px var(--body); color: #f0c8d6; letter-spacing: 0.03em; }
+#opening .op-name input { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 14px; padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(255, 196, 214, 0.5); background: rgba(255, 255, 255, 0.06); color: #fff; font: 600 18px var(--body); text-align: center; }
+@media (max-width: 700px) { #opening .op-tip { white-space: normal; border-radius: 14px; width: 86vw; } #opening .op-say { bottom: 250px; } }
+@media (prefers-reduced-motion: reduce) { #opening .op-paint.on, #opening .op-line.on, #opening .op-star.fall, #opening .pop { animation: none; opacity: 1; } }
+
+/* (1.73) Ko Ko: "the big pop ups should also be able to be dismissed only 1 second after to prevent accidentally dismissing
+   them". In its first second a big pop-up lets clicks through to the game under it (ui/popguard.js). */
+.pop-young, .pop-young *, #banner.show.pop-young > div { pointer-events: none !important; }

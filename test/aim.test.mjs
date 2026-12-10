@@ -1,0 +1,61 @@
+// (1.73) Skill-shots aim themselves (src/sim/aim.js): Ko Ko, "all skill-shot skills should auto aim by default unless
+// otherwise stated" / "nearest enemy to player or cursor".
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { SPECS } from '../src/sim/talents.js';
+import { AIM, FREE_AIM, aimsItself } from '../src/sim/aim.js';
+import { cleanCommand } from '../src/sim/cmdguard.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const make = (cls, spec, castTimes = false) => { const w = new World({ seed: 7, mode: 'explore', cls, castTimes, save: { v: 2, level: 60 } }); w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK); w.map = { ...w.map, safe: false }; w.enemies.length = 0; w.player.autoAttack = false; return w; };
+const run = (w, secs) => { const ev = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); ev.push(...w.events); w.events.length = 0; } return ev; };
+const foe = (w, dx, dz) => { const p = w.player, e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: 60 }); run(w, 1.5); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.noAcquire = true; return e; };
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+{ // the rule, on Frost Lance (26 m)
+  const w = make('mage', 'frostbinder'), p = w.player, L = w.kit.q;
+  ok(L.type === 'lance' && aimsItself(L), 'Frost Lance aims itself');
+  ok(w.aimFor('q', p.x + 10, p.z)[2] === null && near(w.aimFor('q', p.x + 10, p.z)[0], p.x + 10), 'with nobody about it goes where you point');
+  const a = foe(w, 12, 6), b = foe(w, -5, 0);
+  let r = w.aimFor('q', a.x + 2, a.z - 1);
+  ok(r[2] === a.id && near(r[0], a.x) && near(r[1], a.z), 'an enemy close to the cursor is the one it goes at (not the one nearer you)');
+  r = w.aimFor('q', p.x, p.z + 15);
+  ok(r[2] === b.id, 'no enemy by the cursor: the one nearest you', `got ${r[2]} want ${b.id}`);
+  b.x = b.px = p.x - 40; a.x = a.px = p.x + 40;
+  r = w.aimFor('q', p.x, p.z + 15);
+  ok(r[2] === null, 'out of its reach, nobody is aimed at');
+  ok(cleanCommand({ type: 'cast', slot: 'q', x: 1, z: 2, free: true }), 'a cast aimed by hand gets in at the door');
+}
+{ // it lands: Piercing Shot, pointed the wrong way, still finds the enemy beside you
+  const w = make('archer', 'sharpshooter'), p = w.player, e = foe(w, 0, 7);
+  p.cd.z = 0; const hp0 = e.hp;
+  w.command({ type: 'cast', slot: 'z', x: p.x - 10, z: p.z - 3 }); run(w, 1);
+  ok(e.hp < hp0, 'pointed away, a skill-shot still goes at the enemy nearest you', `${hp0} -> ${e.hp}`);
+  const v = make('archer', 'sharpshooter'), P = v.player, f = foe(v, 0, 7); P.cd.z = 0; const h0 = f.hp;
+  v.command({ type: 'cast', slot: 'z', x: P.x - 10, z: P.z - 3, free: true }); run(v, 1);
+  ok(f.hp === h0, 'aimed by hand (Settings off), it goes where you pointed');
+}
+{ // otherwise stated: moving yourself goes where you point
+  const w = make('mage', 'frostbinder'), p = w.player; foe(w, 6, 0);
+  ok(!aimsItself(w.kit.e) && w.aimFor('e', p.x - 6, p.z)[2] === null, 'Rimestep (a blink) goes where you point, not at an enemy');
+}
+{ // a cast bar keeps its enemy
+  const w = make('mage', 'frostbinder', true), p = w.player;
+  const slot = Object.keys(w.kit).find((k) => w.kit[k] && aimsItself(w.kit[k]) && w.castTimeOf(k) > 0 && w.abilityUnlocked(k));
+  const e = foe(w, 8, 0); p.cd[slot] = 0; p.castLock = 0;
+  w.command({ type: 'cast', slot, x: p.x, z: p.z + 12 }); run(w, 1 / 60 * 2);
+  ok(p.casting && p.casting.aimId === e.id, `${w.kit[slot].name}: its cast bar remembers the enemy it aimed at`);
+}
+{ // every kind named as going where you point is a real skill's (a misspelt one would aim itself without anyone knowing)
+  const kinds = new Set(); let aimed = 0, free = 0;
+  const heroes = [...Object.entries(SPECS).map(([id, S]) => [S.cls, id]), ...[...new Set(Object.values(SPECS).map((S) => S.cls))].map((c) => [c, null])]; // (and each class before its subclass)
+  for (const [cls, id] of heroes) {
+    const w = new World({ seed: 1, mode: 'explore', cls, save: { v: 2, level: 60 } }); if (id) w.command({ type: 'chooseSpec', id }); w.step(CONFIG.TICK);
+    for (const d of Object.values(w.kit)) { if (!d || !d.type) continue; kinds.add(d.type === 'sig' ? d.sig : d.type); if (d.range > 0 && !d.passive) { if (aimsItself(d)) aimed++; else free++; } }
+  }
+  const missing = [...FREE_AIM].filter((k) => !kinds.has(k));
+  ok(!missing.length, 'every hand-aimed kind is a real skill kind', missing.join(','));
+  ok(aimed > free && free >= 10, `most aimed skills aim themselves (${aimed} do; ${free} go where you point)`);
+  ok(AIM.pick > 0 && AIM.slack >= 0, 'the pick and slack are set');
+}
+console.log(`aim: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

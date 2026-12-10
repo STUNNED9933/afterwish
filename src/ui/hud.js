@@ -1,3 +1,5 @@
+import { aimsItself } from '../sim/aim.js';
+import { popFresh } from './popguard.js';
 import { HALLS as KEEP_HALLS } from '../sim/wishkeep.js'; // (1.71.3)
 // (1.0) a quest's kind, as its icon in the tracker (the colours as in the journal)
 const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/tiers)
@@ -547,6 +549,8 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     if (fu) html += `<div class="tt-chain follow"><b>Follow-up · ${fu.name}</b>Right after ${nm(fu.after)}: ${fu.text}</div>`;
     if (into) html += `<div class="tt-desc tt-into">Opens ${nm(into)}'s follow-up, ${followOf(spec, into).name}.</div>`;
   }
+  // (1.73) skill-shots aim themselves (sim/aim.js); one that does not says so (Ko Ko: "unless otherwise stated")
+  if (a.range > 0 && !a.passive && !aimsItself(a)) html += `<div class="tt-desc tt-aim">Goes where you point (it does not aim itself).</div>`;
   // (1.14.2) after a form, R rests a while (haste shortens it, to 8 s at the least): say so, or the cooldown looks broken
   if (slot === 'r' && world.player.formRestT > 0 && !world.player.form) html += `<div class="tt-desc">Resting after your form: ${Math.ceil(world.player.formRestT)} s more (ability haste shortens the rest, to 8 s at the least).</div>`;
   if (detail) {
@@ -1792,7 +1796,7 @@ export class Hud {
     const el = document.getElementById('boss-say');
     if (!el) return this.hint(name ? `${name}: "${text}"` : text, secs);
     el.innerHTML = name ? `<b>${escT(name)}</b><span>\u201c${escT(text)}\u201d</span>` : `<span class="told">${escT(text)}</span>`;
-    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); popFresh(el); // (1.73)
     clearTimeout(this.bossSayT);
     this.bossSayT = setTimeout(() => el.classList.remove('show'), secs * 1000);
   }
@@ -2275,6 +2279,7 @@ export class Hud {
     el.classList.remove('show');
     void el.offsetWidth;
     el.classList.add('show');
+    popFresh(el); // (1.73) Ko Ko: big pop-ups cannot be clicked away in their first second (ui/popguard.js)
   }
 
   hint(text, seconds = 6) {

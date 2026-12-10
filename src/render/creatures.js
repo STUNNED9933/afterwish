@@ -48,6 +48,7 @@ export const CREATURES = {
   courtguard: { model: 'e_courtguard', height: 2.4 },
   shaman: { model: 'e_shaman', height: 2.2 },
   golem: { model: 'e_golem', height: 3.3 },
+  spar: { model: 'e_golem', height: 2.5, tint: 0xd8a870, kinds: { tap: 'chop', stomp: 'chop' } }, // (1.73) Bram's practice golem (the opening), in bronze
   sporecap: { model: 'e_sporecap', height: 2.0 },
   wraith: { model: 'e_wraith', height: 2.5 },
   glassbound: { model: 'e_glassbound', height: 2.1 },

@@ -49,7 +49,9 @@ import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeep
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
+import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
+import { openingGrant } from './opening.js'; // (1.73) the opening
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
 import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, Powder Casks
@@ -747,6 +749,7 @@ export class World {
       // (1.20) met the Wishkin (Pip's Special Quest); a hero who had a companion out, or a bond, before it came meets it already
       rankTrail: save?.rankTrail === true, // (1.21) your rank's trail, worn (it shows only at a rank that has one)
       wishkin: save?.wishkin === true || (!!save && !save.kin20 && (!!save.pet || !!(save.bonds && Object.keys(save.bonds).length))),
+      opening: save?.opening === true, // (1.73) the opening has given this hero its gifts (sim/opening.js)
       bondGift: Number.isInteger(save?.bondGift) ? save.bondGift : 0, // (1.18) the day of its last find
       starseal: Math.max(0, Math.floor(Number(save?.starseal) || 0)), // (1.17) a line kept through a roll
       nmWager: Math.max(0, Math.min(30, Math.round(Number(save?.nmWager) || 0))), // (1.17) ranks above your measure on Nightmare
@@ -1191,7 +1194,7 @@ export class World {
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       rankTrail: p.rankTrail || undefined, // (1.21)
       looksSeen: p.looksSeen && p.looksSeen.length ? p.looksSeen : undefined, // (1.21.3)
-      wishkin: p.wishkin || undefined, kin20: true, // (1.20) (kin20: saved since the Wishkin came, so a save without it is older)
+      wishkin: p.wishkin || undefined, kin20: true, opening: p.opening || undefined, // (1.20) (kin20: saved since the Wishkin came, so a save without it is older)
       nmBest: p.nmBest || null,
       regalia: p.regalia || undefined,
       eternalPity: p.eternalPity,
@@ -1506,6 +1509,7 @@ export class World {
         if (p.rankTrail) p.eformOff = true; // (1.21.2) one trail at a time: the Eternal's comes off
         continue;
       }
+      if (c.type === 'opening') { openingGrant(this, c.name, cleanPetName); continue; } // (1.73) what the opening gave, given here (sim/opening.js)
       if (c.type === 'petName') {
         // (1.18) name a companion you have
         if (p.wishkin) {
@@ -1612,7 +1616,11 @@ export class World {
           break;
         case 'cast':
           this.castHeld = !!c.hold; // (1.16) pressed and held from the keys (a charged skill winds up; a bot's cast goes at once)
-          this.castAbility(c.slot, c.x, c.z);
+          { // (1.73) a skill-shot aims itself: at the enemy nearest the cursor, else nearest you (sim/aim.js); `free`: by hand
+            const [ax, az, aid] = c.free ? [c.x, c.z, null] : this.aimFor(c.slot, c.x, c.z);
+            this.aimedId = aid;
+            try { this.castAbility(c.slot, ax, az); } finally { this.aimedId = null; }
+          }
           this.castHeld = false;
           break;
         case 'aim':
@@ -3029,6 +3037,11 @@ export class World {
    */
   /** (1.27.1) A cast, and then the Echo Ring's skill augments if it went off (its cooldown started). */
   /** (1.71.10) The enemy a strike would go for from here (castAbility's own sum of its reach), or null. */
+  /** (1.73) Deep Freeze's enemy: the one nearest where you aim (its own reach), or nearest you. */
+  freezeTarget(slot, def, x, z) {
+    const p = this.player, range = ((def.range || 0) * (this.mods[slot + 'Range'] || 1)) || def.range || 10; // (as castAbility passes it on)
+    return this.enemyNear(x, z, 3.5, range + 1) || this.enemyNear(p.x, p.z, range, range);
+  }
   strikeTargetFor(slot, def, x, z) {
     const p = this.player, m = this.mods;
     const reach = slot === 'q' || slot === 'w' ? CONFIG.CRESCENT.grow[this.bloodReach()] : 1;
@@ -4949,7 +4962,7 @@ export class World {
       let best = null;
       let bestD = Math.max(CONFIG.ACQUIRE_RANGE, this.basicRange());
       for (const e of this.enemies) {
-        if (e.dead || e.state === 'spawn' || e.def.dummy) continue; // (1.15) the training dummy: only when you mean it
+        if (e.dead || e.state === 'spawn' || e.def.dummy || e.def.noAcquire) continue; // (1.15) the training dummy: only when you mean it (1.73: and Bram's golem: you are there to parry it)
         const d = dist(e.x, e.z, p.x, p.z) - e.radius;
         if (d < bestD) {
           bestD = d;
@@ -6993,6 +7006,8 @@ export class World {
       if (p.spec !== q.job || (p.job && p.job[q.job]) || (p.wish || 0) < WISH_CAP.base || this.trial) return false;
     }
     if (id === 'path' && this.questState('gate')) return false; // (1.31.2) past it already (it came after them)
+    if (q.reward && q.reward.wishkin && this.player.wishkin) return false; // (1.73) met it already (the opening): Pip has another for you
+    if (q.needKin && !this.player.wishkin) return false;
     if (q.perTier && this.questTiersDone(id).includes(this.worldTier())) return false; // (0.58) once on each world tier, each life
     if (q.act3) {
       // Act III (0.54): after the Unwish ending, and at least one rebirth; level 100 every life.
@@ -16177,4 +16192,5 @@ Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
 Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js
 Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
+Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js

@@ -73,6 +73,9 @@ import * as Casebook from './ui/casebook.js';
 import * as AugPri from './ui/augpriority.js'; // (0.66) auto-pick augments
 import { makeSnapshot, applySnapshot, receiveSnapshot, eventFor, ALLY_FX, compactEvents } from './net/sync.js';
 import { FRIEND_CMDS } from './net/cmds.js';
+import { popFresh, popTooSoon } from './ui/popguard.js';
+import { createOpening, openingDue } from './ui/opening.js'; // (1.73) the opening
+import { openingWorld } from './sim/opening.js';
 
 const $ = (id) => document.getElementById(id);
 const SLOT_LABEL = { q: 'Cleave', w: 'Whirlwind', e: 'Breakthrough', r: 'Skyfall', parry: 'Parry', hero: 'Hero' };
@@ -379,6 +382,44 @@ function start(hot = {}) {
   }
 
   const hud = new Hud(tooltip, (cmd) => world.command(cmd));
+  // (1.73) The opening (ui/opening.js, sim/opening.js): a brand-new player's first few minutes, one thing at a time.
+  // It plays in a world of this browser's whatever comes next; online, the server is then asked for what it gave.
+  let openingNext = null; // 'offline', or what to do next (go online)
+  const opening = createOpening({
+    world: () => world,
+    mode: () => mode,
+    keys: () => ({ q: (skillKeys(settings.skillKeys).q || 'Q'), potion: '1', parry: 'Space' }),
+    setLead: (pt) => { renderer.petLead = pt; },
+    send: (cmd) => world.command(cmd),
+    online: () => openingNext !== 'offline',
+    onDone: ({ name }) => {
+      document.body.classList.remove('op-on');
+      if (world.map && world.map.opening) world.map = MAPS[world.map.id] || world.map; // Haven itself again (safe, and healing)
+      world.command({ type: 'opening', name });
+      settings.openingSeen = true;
+      const next = openingNext;
+      openingNext = null;
+      if (next === 'offline' || !next) { storeSettings(settings); hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10); return; }
+      settings.openingGrant = { name }; // given again by the server, once there (joinWith)
+      storeSettings(settings);
+      persist();
+      next();
+    },
+  });
+  /** A brand-new player: the opening first, then `next` ('offline' goes on in the same world). */
+  function startOpening(next) {
+    openingNext = next;
+    save = null;
+    world = makeWorld({ save: null, mode: 'explore' });
+    openingWorld(world);
+    renderer.setMap(world.map);
+    resetViews();
+    sfx.unlock();
+    setMode('play');
+    document.body.classList.add('op-on'); // (the usual tips wait: the opening's own are on screen)
+    opening.start();
+  }
+  const openingNow = () => openingDue(settings, CLASS_IDS.map((c) => loadSave(c)));
   if (!Array.isArray(settings.keepRarities)) settings.keepRarities = [6]; // Immortal items are safe from bulk scrapping unless you say so
   let trade = null; // the trade window's latest state (from 'trade' events), while one is open
   const inParty = () => !!(world.party || (net && net.role === 'client'));
@@ -1096,6 +1137,7 @@ function start(hot = {}) {
     const root = $('augment-cards');
     root.innerHTML = '';
     if (!offer) return;
+    popFresh(root); // (1.73) the picks cannot be clicked or keyed in their first second
     $('augment-eyebrow').textContent = offer.boss ? 'Boss defeated · stronger augments' : `Wave ${world.wave.cleared} cleared`;
     offer.choices.forEach((id, i) => {
       const a = AUGMENTS[id];
@@ -1103,7 +1145,7 @@ function start(hot = {}) {
       card.type = 'button';
       card.className = 'aug-card' + (a.tier === 2 ? ' strong' : '');
       card.innerHTML = keyed(`<span class="aug-key"><kbd>${i + 1}</kbd></span>${svg(world.kit[a.slot]?.icon || a.slot)}<span class="aug-slot">${world.kit[a.slot]?.name || SLOT_LABEL[a.slot]}${a.tier === 2 ? ' · rare' : ''}</span><span class="aug-name">${a.name}</span><span class="aug-desc">${a.desc}</span>`);
-      card.addEventListener('click', () => applyNow({ type: 'augment', id }));
+      card.addEventListener('click', () => { if (!popTooSoon(root)) applyNow({ type: 'augment', id }); });
       root.appendChild(card);
     });
     const reroll = $('btn-reroll');
@@ -2993,6 +3035,7 @@ function start(hot = {}) {
   /** Someone says a line of theirs: out loud, with a bubble over them (or, out of sight, in the feed). */
   function speak(who, moment, pri = 0, at = null, name = null) {
     if (!voice.has(who, moment)) return null;
+    if (opening.active && !who.startsWith('hero_')) return null; // (1.73) in the opening only its own lines are said (Bram and Wren speak there)
     if (!who.startsWith('hero_') && world && world.tide && world.tide.state === 'on' && world.map && world.map.id === 'wishkeep') return null; // (0.99.4) the keep's people are indoors in the night
     const line = voice.say(who, moment, pri);
     if (!line) return null;
@@ -3222,6 +3265,12 @@ function start(hot = {}) {
     for (const e of world.enemies) { if (e.dead || !e.wyrmSign) continue; const d = (e.x - p.x) ** 2 + (e.z - p.z) ** 2; if (d < bd) { bd = d; best = e; } }
     return best ? { x: best.x, z: best.z, r: 3, fight: true } : null;
   }
+  /** (1.73) Where a skill cast at the cursor will really go (it aims itself unless that is turned off): for its preview. */
+  function aimedAt(slot, g) {
+    if (settings.autoAim === false || !world || !world.aimFor || !world.player) return [g.x, g.z];
+    const [x, z] = world.aimFor(slot, g.x, g.z);
+    return [x, z];
+  }
   /** (1.65) Ko Ko: "Tell players to press (D) as a tip when dragons can be caught". A prompt that cannot be missed, with its time running out. */
   function wyrmPrompt(ev) {
     let el = $('wyrm-prompt');
@@ -3230,7 +3279,7 @@ function start(hot = {}) {
     const W = WYRM_BY_ID[ev.id], mine = world.player && world.player.spec === 'sharpshooter';
     el.style.setProperty('--c', W ? WYRM_COLOR[W.rarity] : '#ffd98a'); el.style.setProperty('--secs', `${ev.secs || WYRM.spentFor}s`);
     el.innerHTML = mine ? `<kbd>${esc((slotKey('b1') || 'D'))}</kbd><span><b>Catch the ${esc(W ? W.name : 'wyrm')}</b><small>It is spent. Cast Circling Wyrm on it before it flies off.</small></span><i></i>` : `<span><b>The ${esc(W ? W.name : 'wyrm')} is spent</b><small>Only a Sharpshooter can catch it.</small></span><i></i>`;
-    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); popFresh(el);
     clearTimeout(wyrmPrompt.t); wyrmPrompt.t = setTimeout(() => el.classList.remove('on'), (ev.secs || WYRM.spentFor) * 1000);
   }
   function trailFrame(now, force) {
@@ -3526,9 +3575,10 @@ function start(hot = {}) {
     if (n && PORTRAITS.has(who)) setFace($('moment-face').querySelector('img'), `portraits/${who}.webp`);
     $('moment-face').style.visibility = n && PORTRAITS.has(who) ? '' : 'hidden';
     el.classList.add('on');
+    popFresh(el); // (1.73) each line stays its first second (a click meant for the fight does not skip it)
     momentT = setTimeout(nextMoment, 3200 + text.length * 45);
   }
-  $('moment').addEventListener('click', () => nextMoment());
+  $('moment').addEventListener('click', () => { if (!popTooSoon($('moment'))) nextMoment(); }); // (1.73) a line stays its first second
   /**
    * (1.65) Ko Ko: "npc dialog photo has the incorrect image for a split second, before correcting itself". The picture
    * element kept the last speaker's face until the new file arrived. It is hidden now until its own picture has loaded.
@@ -4669,6 +4719,12 @@ function start(hot = {}) {
     sfx.unlock();
     setMode('play');
     updateRoomBadge();
+    if (settings.openingGrant) { // (1.73) what the opening gave, given by the server to this hero (once; a hero past its start is let be)
+      world.command({ type: 'opening', name: settings.openingGrant.name || '' });
+      delete settings.openingGrant;
+      storeSettings(settings);
+      hud.hint('Right-click Elder Wren (the ! over her head) for your first quest. The glowing trail shows the way.', 12);
+    }
     if (welcome.alone) hud.banner('Playing alone', `Your online ${CLASSES[settings.cls].name}, a Haven of your own`);
     else hud.banner(welcome.server ? 'The server world' : `Room ${code}`, welcome.server ? `Joined as ${CLASSES[settings.cls].name}${welcome.online ? ' · your online character' : ''}` : 'Joined the party');
     return true;
@@ -5986,6 +6042,7 @@ function start(hot = {}) {
       pendingTalk = null;
       const near = target || world.interactable();
       if (!near) return;
+      if (!opening.mayTalk(near)) return; // (1.73) in the opening, only Wren, at her turn
       world.command({ type: 'stop' });
       sfx.ui();
       if (near.kind === 'pool') { applyNow({ type: 'fish' }); return; } // (1.66) cast, or hook
@@ -6058,6 +6115,7 @@ function start(hot = {}) {
     },
     attackMoveNear: () => (settings.attackMoveNear === 'hero' ? 'hero' : 'cursor'),
     heldAim: () => settings.heldAim !== false, // (0.61.2) Deadeye aims while R is held
+    freeAim: () => settings.autoAim === false, // (1.73) Settings: "Aim skill-shots for me" (on unless turned off)
     // (1.8) each slot's indicator: Auto (only skills you aim: none for a spin or a skill you switch on), Always, Never.
     // (0.99.4's one switch, turned off, means Never for every slot until one is set)
     skillPreview: (slot, w) => {
@@ -6105,6 +6163,7 @@ function start(hot = {}) {
       if (mode !== 'augment' || !world.offer) return false;
       const i = ['1', '2', '3'].indexOf(key);
       if (i >= 0 && world.offer.choices[i]) {
+        if (popTooSoon($('augment-cards'))) return true; // (1.73) too soon: the key waits (it is not a skill's key here)
         applyNow({ type: 'augment', id: world.offer.choices[i] });
         return true;
       }
@@ -6299,7 +6358,7 @@ function start(hot = {}) {
     $('class-picker').appendChild(b);
   }
 
-  $('btn-explore').addEventListener('click', () => startExplore());
+  $('btn-explore').addEventListener('click', () => (openingNow() ? startOpening('offline') : startExplore())); // (1.73) a brand-new player: the opening first
   // (1.35.2) the arrows beside the portrait, and the arrow keys, step through the classes
   {
     const step = (d) => { const i = CLASS_IDS.indexOf(settings.cls), id = CLASS_IDS[(i + d + CLASS_IDS.length) % CLASS_IDS.length]; sfx.unlock && sfx.unlock(); sfx.classPick(id); selectClass(id); };
@@ -6338,10 +6397,11 @@ function start(hot = {}) {
     world = makeWorld({ save });
     openTrial();
   });
-  $('btn-explore-offline').addEventListener('click', () => startExplore());
-  $('btn-online-alone').addEventListener('click', (e) => playAlone(DEFAULT_SERVER, e.currentTarget));
+  $('btn-explore-offline').addEventListener('click', () => (openingNow() ? startOpening('offline') : startExplore()));
+  $('btn-online-alone').addEventListener('click', (e) => { const b = e.currentTarget; if (openingNow()) startOpening(() => playAlone(DEFAULT_SERVER, b)); else playAlone(DEFAULT_SERVER, b); });
   $('btn-signin').addEventListener('click', () => {
     $('mp-more').open = false;
+    if (openingNow()) return startOpening(() => openMp()); // (1.73) a brand-new player: the opening first, then online
     openMp(); // (1.9.23) "Play online": the page is the three steps now, sign-in first
   });
   // (0.57.2) Start fresh: every offline hero, gold, shards, rebirths and Ex Voto in this browser go
@@ -6668,7 +6728,7 @@ function start(hot = {}) {
   }
   document.addEventListener('mousedown', (e) => {
     const el = e.target && e.target.closest ? e.target.closest(POP_SEL) : null;
-    if (!el) return;
+    if (!el || popTooSoon(el)) return; // (1.73) in its first second it cannot be clicked away
     e.preventDefault(); e.stopImmediatePropagation(); popAway(el);
   }, true);
   function gradePop(grade) {
@@ -6689,7 +6749,7 @@ function start(hot = {}) {
       el.innerHTML = `${grade}<div class="fc-pic">${fishPic(K.id)}</div><div class="fc-body"><b style="color:${col}">${esc(ev.name)}</b><span>${FISH_RARITY[ev.rarity]} · ${ev.cm} cm</span>${tags ? `<p>${tags}</p>` : ''}<span class="fc-pay">${esc(pay)}${ev.first ? ` · ${esc(powerText(fishStat(K)))} for good` : ''}</span><small><kbd>Space</kbd> cast again</small></div>`;
       el.style.setProperty('--c', col);
     }
-    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); popFresh(el);
     clearTimeout(fishCard.t); fishCard.t = setTimeout(() => el.classList.remove('on'), 5000);
   }
   window.addEventListener('keydown', (e) => {
@@ -6818,7 +6878,7 @@ function start(hot = {}) {
     persist();
     setMode('title');
   });
-  $('btn-reroll').addEventListener('click', () => applyNow({ type: 'reroll' }));
+  $('btn-reroll').addEventListener('click', () => { if (!popTooSoon($('augment-cards'))) applyNow({ type: 'reroll' }); }); // (1.73)
 
   // Settings controls
   $('volume').value = Math.round(settings.volume * 100);
@@ -7029,6 +7089,11 @@ function start(hot = {}) {
     }
     sc.addEventListener('change', () => { settings.showCombo = sc.checked; storeSettings(settings); if (!sc.checked) $('combo').classList.add('hidden'); });
   }
+  $('auto-aim').checked = settings.autoAim !== false; // (1.73) skill-shots aim themselves unless turned off
+  $('auto-aim').addEventListener('change', (e) => {
+    settings.autoAim = e.target.checked;
+    storeSettings(settings);
+  });
   $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
   $('held-aim').addEventListener('change', (e) => {
     settings.heldAim = e.target.checked;
@@ -7195,6 +7260,7 @@ function start(hot = {}) {
   for (const b of document.querySelectorAll('#asker-offer button')) b.addEventListener('click', () => answerAsker(b.dataset.pick));
 
   function handleEvent(ev) {
+    if (opening.active) opening.event(ev); // (1.73)
     renderer.onEvent(ev, world);
     voiceEvent(ev); // (0.99)
     const p = world.player;
@@ -9533,6 +9599,7 @@ function start(hot = {}) {
         }
       }
     }
+    if (opening.active) opening.tick(dt); // (1.73)
     if (pendingTalk) {
       // Walking to someone you right-clicked: open the conversation when they are in reach.
       // (0.80.2) the thing you clicked, once it is in reach, even when someone else is standing nearer
@@ -9608,12 +9675,12 @@ function start(hot = {}) {
     if (input.held && input.held.preview && mode === 'play' && world && world.player) {
       const g = input.held.shoulder ? input.shoulderAim(input.held.slot, world) : input.ground();
       const hp = renderer.hero && renderer.hero.group ? renderer.hero.group.position : world.player;
-      if (g) sk = skillPreview(world, input.held.slot, g.x, g.z, hp.x, hp.z);
+      if (g) { const [ax, az] = aimedAt(input.held.slot, g); sk = skillPreview(world, input.held.slot, ax, az, hp.x, hp.z); } // (1.73) where it will really go
     } else if (mode === 'play' && world && world.player && world.player.form && world.kit && world.kit.q && world.kit.q.sweet && !world.player.dead) {
       // (1.16.2) a skill with a sweet spot (Dawnbreaker): always shown while its form is up, toward the cursor
       const g = input.ground();
       const hp = renderer.hero && renderer.hero.group ? renderer.hero.group.position : world.player;
-      if (g) sk = skillPreview(world, 'q', g.x, g.z, hp.x, hp.z);
+      if (g) { const [ax, az] = aimedAt('q', g); sk = skillPreview(world, 'q', ax, az, hp.x, hp.z); }
       if (sk) sk.ambient = true;
     }
     renderer.skillAim = sk;
@@ -9668,6 +9735,7 @@ function start(hot = {}) {
       return mode;
     },
     renderer,
+    opening, // (1.73) for tests: its step
     sfx, // (0.93) for tests
     act: (c) => applyNow(c), // (0.61.1) a command as the game's own buttons send it (tests, the console)
     talk: (id) => { talkTo = id; talkNote = ''; setMode('talk'); }, // (0.62) open someone's panel (tests)

@@ -24,6 +24,8 @@ export const CAST = { root: 0.13, perCd: 0.012, cdCap: 25, max: 0.6, min: 0.2, p
  */
 export const CAST_BALANCE = { bulwark: 1.165, samurai: 1.075, windrunner: 1.055, grovekeeper: 1.105, assassin: 1.25, shadowdancer: 1.175, corsair: 1.235, pyromancer: 1.215, frostbinder: 1.04, leymage: 1.015 };
 const NO_CAST = new Set(['dash', 'blinkTo', 'leystep', 'leap', 'iaidash', 'transform', 'combo', 'dice', 'calm', 'overclock', 'grapple', 'spin', 'umbralshadows', 'turret']);
+// (1.73) the kinds that strike one enemy they must find first (strikeTargetFor looks as their own code does)
+const NEEDS_FOE = new Set(['strike', 'barrage', 'ricochet', 'blink', 'requiem', 'verdict', 'shot', 'gaze']);
 const SIG_CAST = new Set(['skyfall', 'gather', 'bounce', 'totem', 'lifegift', 'uproot', 'hush', 'xmark', 'crescent', 'eclipse', 'chain', 'hook', 'mine', 'backdraft', 'freeze', 'brand', 'circle2', 'tether', 'lane', 'gyre']);
 /** Seconds to cast a skill of this damage (as a multiple of attack damage) and cooldown. */
 export function castSeconds(ratio, cd) {
@@ -49,6 +51,21 @@ export const castMethods = {
     return castSeconds(ratio, cd);
   },
   /** (castAbility) Begin casting, if this skill has a cast time and could be cast now. True: it is being cast (or another is). */
+  /**
+   * (1.73) Ko Ko, 10 December 2026: "frostbinder's d skill only says no enemy in reach after the channel bar is completed.
+   * please make sure all targeted skill that require an enemy says no enemy in range/ targeted before the channeling".
+   * Does this skill need an enemy it cannot find? Then it is not wound up at all: castAbility goes straight on and says
+   * there is nobody in reach (each kind looks the way its own code looks: sim/world.js, sim/forms.js, sim/signature2.js).
+   */
+  foeMissing(slot, def, x, z) {
+    if (!def || def.kindle) return false;
+    const kind = def.type === 'sig' ? def.sig : def.type, p = this.player;
+    if (kind === 'freeze') { const e = this.freezeTarget(slot, def, x, z); return !e || e.iceLock > this.time; }
+    if (kind === 'uproot') return !this.turrets.some((t) => t.pid === this.cur.pid);
+    if (kind === 'fireclones') return !this.enemyNear(p.x, p.z, def.seek || 11, def.seek || 11);
+    if (NEEDS_FOE.has(kind)) return !this.strikeTargetFor(slot, def, x, z);
+    return false;
+  },
   castBegin(slot, x, z) {
     const p = this.player;
     if (!this.castTimes || this.castNow || this.recasting) return false;
@@ -59,10 +76,10 @@ export const castMethods = {
     // (1.71.10) Ko Ko: "assassin's q also should not have a cast time if there are no targets": a strike with nobody in its
     // reach is not cast at all, and castAbility says there is no target at once, as before there were cast times
     const def = this.kit[slot];
-    if ((def.type === 'strike' || def.type === 'barrage' || def.type === 'ricochet') && !def.kindle && !this.strikeTargetFor(slot, def, x, z)) return false;
+    if (this.foeMissing(slot, def, x, z)) return false; // (1.73) and so does every other skill that needs an enemy (castAbility says so at once)
     const a = dAtan2(z - p.z, x - p.x);
     if (Number.isFinite(a) && dHypot(x - p.x, z - p.z) > 0.05) p.facing = a;
-    p.casting = { slot, x, z, t, total: t };
+    p.casting = { slot, x, z, t, total: t, aimId: this.aimedId != null ? this.aimedId : null }; // (1.73) the enemy it aimed itself at
     p.moveTarget = null; p.castLock = t;
     this.emit('castStart', { slot, secs: t, x: p.x, z: p.z, tx: x, tz: z, name: this.kit[slot].name });
     return true;
@@ -75,7 +92,9 @@ export const castMethods = {
     if ((C.t -= dt) > 0) { p.castLock = Math.max(p.castLock, C.t); return; }
     p.casting = null; p.castLock = 0;
     this.castNow = true;
-    try { this.castAbility(C.slot, C.x, C.z); } finally { this.castNow = false; }
+    let { x, z } = C; // (1.73) aimed at an enemy: it goes off at where that enemy has got to
+    if (C.aimId != null) { const e = this.enemyById(C.aimId); if (e && !e.dead) { x = e.x; z = e.z; } }
+    try { this.castAbility(C.slot, x, z); } finally { this.castNow = false; }
   },
 };
 import { dAtan2, dHypot } from './dmath.js';

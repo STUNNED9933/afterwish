@@ -130,8 +130,10 @@ export const sig2Methods = {
         break;
       }
       case 'freeze': {
-        const e = this.enemyNear(x, z, 3.5, range + 1) || this.enemyNear(p.x, p.z, range, range);
-        if (!e || e.def.dummy || e.iceLock > this.time) { p.cd[slot] = 0.5; this.emit('noTarget', { slot, x: p.x, z: p.z, thawing: !!(e && e.iceLock > this.time) }); break; } // (1.49) the same enemy cannot be frozen again for a while (SIG2.freeze.again)
+        const e = this.freezeTarget(slot, def, x, z);
+        // (1.73) Ko Ko: "the skill itself is bugged as it currently does nothing when i tested on training dummies": a
+        // dummy was turned away as if nobody were there. It freezes now like anything else (the dummy only stands still).
+        if (!e || e.iceLock > this.time) { p.cd[slot] = 0.5; this.emit('noTarget', { slot, x: p.x, z: p.z, thawing: !!(e && e.iceLock > this.time) }); break; } // (1.49) the same enemy cannot be frozen again for a while (SIG2.freeze.again)
         const stacks = e.frostT > 0 ? e.frostStacks || 0 : 0;
         const secs = Math.min(S.max, S.base + S.per * stacks) * (e.def.boss ? S.boss : 1);
         this.hitEnemy(e, dmg * 0.4, { source: slot });

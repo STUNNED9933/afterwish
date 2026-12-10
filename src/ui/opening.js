@@ -1,0 +1,210 @@
+// (1.73) The opening on screen (sim/opening.js has its world and its steps' pieces): a short cold open in paintings,
+// then the first few minutes in Haven, one thing at a time, each waiting until it has been done once. A brand-new
+// player sees it; anyone can skip it (the button in the corner), and nobody sees it twice.
+//
+// Ko Ko, 10 December 2026: "The opening goal is just to help new players get into the game easier." So: one line at
+// a time, the key to press shown on it, never a wall of text, and nothing that can be failed.
+import * as O from '../sim/opening.js';
+
+const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** The cold open: four paintings and a line each (faceless: whose wish it was, and who ran, the story tells later). */
+export const COLD = [
+  { art: 'land_asterfell', line: 'This was Votum, where anything wanted hard enough came true.' },
+  { art: 'land_sanctum', line: 'One night a star fell on the mountain, and someone made a wish on it.', star: true },
+  { art: 'dark_husks_hr', line: 'By morning nothing on the mountain could die. Whatever falls there gets back up.' },
+  { art: 'land_haven_frost_hr', line: 'Before dawn, someone ran down to Haven, and never told a soul why.' },
+  { line: 'Nineteen years later.', end: true },
+];
+const SLIDE = 5.6; // seconds a painting stays (a click or Space goes on sooner)
+const WHO = { bram: { name: 'Bram', face: 'portraits/bram.webp' }, wren: { name: 'Elder Wren', face: 'portraits/wren.webp' } };
+
+/**
+ * env: { world(): the world; mode(): the screen ('play', 'inventory'...); keys(): { q, potion, parry } as shown;
+ *   setLead(pt | null): where the little light waits; send(cmd): a command to the world; online(): whether play goes on
+ *   online afterwards; onDone({ skipped, name }): the opening is over (the caller tidies the world and goes on) }
+ */
+export function createOpening(env) {
+  const root = document.createElement('div');
+  root.id = 'opening';
+  root.innerHTML = `
+    <div class="op-cold hidden"><div class="op-paint"></div><div class="op-paint op-next"></div><i class="op-star"></i><p class="op-line"></p><button type="button" class="op-cold-skip">Skip <kbd>Esc</kbd></button></div>
+    <div class="op-say hidden"><img alt="" draggable="false"><div><b></b><span></span></div></div>
+    <div class="op-tip hidden"><span class="op-n"></span><span class="op-do"></span></div>
+    <form class="op-name hidden"><p>The little light stayed with you through all of that. It's yours, if you want it.</p><label>What will you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
+    <button type="button" class="op-skip hidden">Skip the opening</button>`;
+  document.body.appendChild(root);
+  const $ = (s) => root.querySelector(s);
+  const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), skipBtn = $('.op-skip');
+
+  let active = false, step = -1, t = 0, d = {}, coldAt = -1, coldT = 0, sayT = 0;
+  const STEPS = [];
+
+  function show(el, on) { el.classList.toggle('hidden', !on); }
+  function speak(who, text, secs = 7) {
+    const W = WHO[who];
+    say.querySelector('img').src = W ? W.face : '';
+    say.querySelector('b').textContent = W ? W.name : '';
+    say.querySelector('span').textContent = text;
+    show(say, true); say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop');
+    sayT = secs;
+  }
+  function hint(html) {
+    if (tip.dataset.html === html) return;
+    tip.dataset.html = html;
+    tip.querySelector('.op-do').innerHTML = html;
+    tip.querySelector('.op-n').textContent = `${Math.min(STEPS.length, step + 1)} / ${STEPS.length}`;
+    show(tip, !!html); tip.classList.remove('pop'); void tip.offsetWidth; tip.classList.add('pop');
+  }
+  const k = (s) => `<kbd>${esc(String(s).toUpperCase())}</kbd>`;
+
+  // --- the steps -------------------------------------------------------------------------------------------------
+  STEPS.push({ id: 'follow', // moving
+    enter() { env.setLead({ x: O.OPENING.forge[0] - 1.6, z: O.OPENING.forge[1] + 1.2 }); hint('<b>Right-click</b> the ground to walk. Follow the little light.'); },
+    tick(w) { const p = w.player; return dist(p.x, p.z, O.OPENING.forge[0], O.OPENING.forge[1]) < O.OPENING.near + 1.2; },
+  });
+  STEPS.push({ id: 'gift', // gear
+    enter(w) { env.setLead(null); d.gift = O.openingGift(w); speak('bram', "Morning! You're old enough for a real one now. Here, try it in your hand."); hint(`Press ${k('Tab')} and click <b>${esc(d.gift.name)}</b> to hold it.`); },
+    tick(w) {
+      const on = w.player.equipped.weapon && w.player.equipped.weapon.gift === 'bram';
+      if (on && env.mode() !== 'play') hint(`Good. Press ${k('Tab')} again to close.`);
+      return on && env.mode() === 'play';
+    },
+  });
+  STEPS.push({ id: 'parry', // the game's heart
+    enter(w) { O.openingSpar(w, 'parry'); d.miss = 0; speak('bram', "Let's see you keep hold of it. My golem swings slow. When it flashes pale gold, press Space: that's a parry.", 9); hint(`When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); },
+    event(ev, w) {
+      if (ev.type === 'parry') return true;
+      if (ev.type === 'windup' && ev.parryable) d.hp = w.player.hp;
+      return false;
+    },
+    tick(w) { if (d.hp != null && w.player.hp < d.hp - 0.5) { d.hp = null; d.miss++; hint(d.miss > 2 ? `Press ${k(env.keys().parry)} just as it flashes, right before the blow lands.` : `A little later: press ${k(env.keys().parry)} as it flashes <b class="op-gold">pale gold</b>.`); } return false; },
+  });
+  STEPS.push({ id: 'dodge',
+    enter(w) { O.openingSpar(w, 'dodge'); d.until = 0; speak('bram', "That's it! A parry leaves it wide open. But nobody parries this one."); hint('When the ground glows <b class="op-red">red</b>, walk out of it.'); },
+    event(ev, w) { if (ev.type === 'windup' && ev.attack === O.SPAR_RED.name) { d.hp = w.player.hp; d.until = w.time + O.SPAR_RED.windup + 0.35; } return false; },
+    tick(w) {
+      if (!d.until || w.time < d.until) return false;
+      d.until = 0;
+      if (w.player.hp >= d.hp - 0.5) return true;
+      hint('Out of the <b class="op-red">red</b> before it lands: <b>right-click</b> away from it.');
+      return false;
+    },
+  });
+  STEPS.push({ id: 'done', // a breath
+    enter(w) { O.openingSparDone(w); speak('bram', "You'll do. Go on with you. ...Was that the fence?", 5); hint(''); d.t = 0; },
+    tick(w, dt) { return (d.t += dt) > 2.6; },
+  });
+  STEPS.push({ id: 'husk', // fighting, a skill, a potion
+    enter(w) { d.husk = O.openingHusk(w); d.hit = false; d.pot = false; speak('bram', "A Husk's through the fence! Go!", 4); hint('<b>Right-click</b> the Husk to attack it.'); },
+    tick(w) {
+      const p = w.player, h = d.husk;
+      if (h.dead) { d.fell = { x: h.x, z: h.z }; return true; }
+      if (!d.hit && h.hp < h.maxHp) { d.hit = true; hint(`Now press ${k(env.keys().q)}: your first skill, aimed at your cursor.`); }
+      if (!d.pot && p.hp < p.stats.maxHp * 0.6 && p.potions > 0) { d.pot = true; d.potN = p.potions; hint(`You're hurt: press ${k(env.keys().potion)} to drink a potion.`); }
+      if (d.pot && d.potN != null && p.potions < d.potN) { d.potN = null; hint(d.hit ? `Finish it: right-click it, and ${k(env.keys().q)}.` : '<b>Right-click</b> the Husk to attack it.'); }
+      return false;
+    },
+  });
+  STEPS.push({ id: 'rise', // the world's rule
+    enter() { d.t = 0; d.risen = null; hint(''); },
+    tick(w, dt) {
+      d.t += dt;
+      if (!d.risen && d.t > O.OPENING.riseAfter) { d.risen = O.openingRise(w, d.fell.x, d.fell.z); speak('wren', "There. It's getting back up. They always do. Don't hate them, love: they were farmers once.", 8); }
+      if (d.risen && d.t > O.OPENING.riseAfter + 5.5) { O.openingLetGo(w); return true; }
+      return false;
+    },
+  });
+  STEPS.push({ id: 'name', // the Wishkin
+    enter() { env.setLead(null); show(say, false); hint(''); show(nameBox, true); setTimeout(() => nameBox.querySelector('input').focus(), 60); },
+    tick() { return d.named === true; },
+  });
+  STEPS.push({ id: 'wren', // the first quest, and the arrow
+    skipOnline: true,
+    enter() { speak('wren', "Come here when you're ready, love. There's something I've been meaning to ask you.", 8); hint('<b>Right-click</b> Elder Wren, the <b>!</b> over her head, for your first quest.'); d.took = 0; },
+    tick(w, dt) {
+      const st = w.questState('road');
+      if (st && !d.took) { d.took = 1; d.t = 0; hint('Follow the glowing trail to the Greenwood road. The light comes with you.'); }
+      if (d.took) d.t += dt;
+      return d.took && d.t > 7;
+    },
+  });
+  nameBox.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const n = nameBox.querySelector('input').value.trim() || 'Wishkin';
+    d.name = n; d.named = true;
+    env.send({ type: 'petName', id: 'bunny', name: n });
+    show(nameBox, false);
+  });
+
+  function go(i) {
+    step = i; t = 0;
+    while (step < STEPS.length && env.online() && STEPS[step].skipOnline) step++;
+    if (step >= STEPS.length) return finish(false);
+    const keep = d; d = { gift: keep.gift, name: keep.name, named: keep.named, fell: keep.fell }; // (where the Husk fell: it rises there)
+    STEPS[step].enter(env.world());
+  }
+  function finish(skipped) {
+    if (!active) return;
+    active = false;
+    for (const el of [cold, say, tip, nameBox, skipBtn]) show(el, false);
+    env.setLead(null);
+    const w = env.world();
+    if (w) { O.openingSparDone(w); O.openingLetGo(w); }
+    env.onDone({ skipped, name: d.name || '' });
+  }
+
+  // --- the cold open ---------------------------------------------------------------------------------------------
+  const paints = [cold.querySelector('.op-paint'), cold.querySelector('.op-next')];
+  function slide(i) {
+    coldAt = i; coldT = 0;
+    if (i >= COLD.length) { show(cold, false); go(0); return; }
+    const S = COLD[i], front = paints[i % 2], back = paints[(i + 1) % 2];
+    front.style.backgroundImage = S.art ? `url(art/${S.art}.webp)` : 'none';
+    front.classList.remove('on'); void front.offsetWidth; front.classList.add('on');
+    back.classList.remove('on');
+    cold.classList.toggle('op-end', !!S.end);
+    cold.querySelector('.op-star').classList.toggle('fall', !!S.star);
+    const line = cold.querySelector('.op-line');
+    line.textContent = S.line; line.classList.remove('on'); void line.offsetWidth; line.classList.add('on');
+  }
+  const coldNext = () => { if (coldAt >= 0 && coldAt < COLD.length) slide(coldAt + 1); };
+  cold.addEventListener('click', (e) => { if (!e.target.closest('.op-cold-skip')) coldNext(); });
+  cold.querySelector('.op-cold-skip').addEventListener('click', () => slide(COLD.length));
+  skipBtn.addEventListener('click', () => finish(true));
+  window.addEventListener('keydown', (e) => {
+    if (!active || coldAt < 0 || coldAt >= COLD.length) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); slide(COLD.length); }
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); coldNext(); }
+  }, true);
+
+  return {
+    get active() { return active; },
+    get step() { return active ? (coldAt >= 0 && coldAt < COLD.length ? 'cold' : STEPS[step] && STEPS[step].id) : null; },
+    start() { active = true; d = {}; step = -1; show(skipBtn, true); show(cold, true); slide(0); },
+    /** Each frame. */
+    tick(dt) {
+      if (!active) return;
+      if (sayT > 0 && (sayT -= dt) <= 0) show(say, false);
+      if (coldAt >= 0 && coldAt < COLD.length) { if ((coldT += dt) > SLIDE) coldNext(); return; }
+      const S = STEPS[step], w = env.world();
+      if (S && w && S.tick && S.tick(w, dt)) go(step + 1);
+    },
+    /** Each of the world's events. */
+    event(ev) {
+      if (!active || coldAt < COLD.length) return;
+      const S = STEPS[step], w = env.world();
+      if (S && w && S.event && S.event(ev, w)) go(step + 1);
+    },
+    /** Who may be talked to now: only Wren, when it is her turn (the rest would open their shops over the lesson). */
+    mayTalk(o) { return !active || (STEPS[step] && STEPS[step].id === 'wren' && o && /wren/.test(String(o.id || o.npc || ''))); },
+    skip() { finish(true); },
+  };
+}
+
+/** Whether this browser should see the opening: never seen, and no hero here past its first steps. */
+export function openingDue(settings, saves) {
+  if (settings.openingSeen) return false;
+  return saves.every((s) => !s || (s.level || 1) <= 1);
+}

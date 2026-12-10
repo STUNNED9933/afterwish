@@ -160,6 +160,63 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### An opening scene; skill-shots aim themselves; Deep Freeze on dummies; a calmer Frostblade (1.73.0)
+
+**The opening** (Ko Ko, 10 December 2026: "making an short opening scene for the game (think aqw) to get players
+introduced to common key mechanics / tutorial for fresh players"; "You can do what you think will be best. The opening
+goal is just to help new players get into the game easier"). A brand-new player's first Explore plays it once; a
+returning player never sees it, and **Skip the opening** (top left) ends it at any time.
+- A short cold open (four paintings: Asterfell, the Sanctum's star, the Husks, Haven in frost; "Nineteen years later.").
+- Then Haven, nine small steps, each with who is speaking, one tip with its keys, and a step counter: walk to Bram;
+  equip his gift (a Fine weapon named for him: "Bram's Sword", "Bram's Bow"...); parry his practice golem's pale blows
+  (Space); walk out of its red one; fight a Husk through the fence (right-click, then Q, and a potion when hurt); watch it
+  get back up where it fell (the world's rule, from Wren, not a lecture: it stands calm and is let go); name the Wishkin;
+  take Wren's first quest, and follow the glowing trail out.
+- Built from what Adventure Quest Worlds' opening is liked for: it teaches only moving, fighting, using an item and
+  where to go next, stays short, shows the quest arrow, and pulls the player out into the world (P5, P9).
+- The fighting happens in a copy of Haven (the real Haven stays a safe town). What it gives (the Wishkin, its name and
+  Bram's weapon) is given in the real world by one command that works once, and only for a hero of level 5 or less, so
+  it cannot be used to fetch a weapon later. Online, the gift is given on the server world when you arrive.
+- Pip's new side quest, **Shapes in the Grass** (level 4), is for heroes who have the Wishkin.
+- Tests: `test/opening.test.mjs` (each step can be done in the simulation; the gift once; Pip's quest needs the Wishkin).
+
+**Skill-shots aim themselves** (Ko Ko: "all skill-shot skills should auto aim by default unless otherwise stated" /
+"nearest enemy to player or cursor"). A skill you throw, shoot, swing or drop on enemies goes at the enemy nearest your
+cursor (within 4 m of it, and in the skill's reach); with none there, at the enemy nearest you in its reach; with none at
+all, where you point, as before. It is the rule targeted skills already used, now for every aimed skill (P8: what you
+meant is what happens). A skill with a cast bar keeps its enemy and goes off where that enemy has got to.
+- Otherwise stated: skills that move you (dashes, blinks, leaps, charges, Grapple, There and Back, Waiting Blade,
+  Eclipse, Slipstream), skills that put something down (circles, a turret, a sapling, cinders, your shadow, Line of
+  Fire, Crosswind) and Sap Gift (an ally's) go exactly where you point; their tooltips say so. A shot aimed while held
+  (Deadeye) goes where it was aimed. So does a second press inside a skill's window (Reaver's Fall leaps where you point), and a
+  skill that throws you back (Chain Shot, Send Off, Sun Wheel, Headwind) pointed away from the enemy: aiming behind you
+  to be carried forward still works.
+- Held previews show where the skill will really land. **Settings: Aim skill-shots for me** turns it off (on by default).
+- The aim is worked out in the simulation, so the server world aims the same way. Tests: `test/aim.test.mjs`.
+
+**Targeted skills say there is nobody in reach before their cast bar** (Ko Ko: "frostbinder's d skill only says no
+enemy in reach after the channel bar is completed. please make sure all targeted skill that require an enemy says no
+enemy in range/ targeted before the channeling"). Every skill that must find an enemy (strikes, barrages, ricochets,
+blinks, Requiem, Night's Verdict, shots, Dragon's Gaze, the fire clones, Deep Freeze, Uproot's turrets) checks first; with
+nobody there it says so at once and costs nothing (P8).
+
+**Deep Freeze freezes training dummies** (Ko Ko: "the skill itself is bugged as it currently does nothing when i tested
+on training dummies"). It turned dummies away as if nobody were there; it freezes them now like anything else.
+
+**Big pop-ups wait a second before they can be dismissed** (Ko Ko: "the big pop ups should also be able to be dismissed
+only 1 second after to prevent accidentally dismissing them"). For its first second a big pop-up (the banners, the catch
+card, the wyrm's prompt, a boss's line, each story line, the augment picks) lets clicks through to the game under it,
+and the augment keys wait (P1: a click meant for the fight does not throw away a reward). `test/popguard.test.mjs`.
+
+**The Frostblade walks upright and runs like a swordsman** (Ko Ko: "the frostbinder's bossing form does not have a
+good running animation" and "walking is also a little hunched"). The form borrowed the Mage's staff run and a walk that
+pushed his head forward; the Warrior's sword run and walk are copied onto his body (`tools/models/copy-clips.mjs`; the
+old model is in `assets/models/archive/form_frostbinder_p_magerun.glb`).
+
+**A lake has its fishing cursor everywhere on its water** (Ko Ko: "Hovering mouse over a lake still does not have a
+unique cursor"). Only water the land itself draws counted; many fishing pools are not that water. Anywhere on a fishing
+pool's own water now shows the fishing cursor (never on the Wishkeep's bridge), on hills too.
+
 ### The Wishkin is the mascot (1.72.3)
 
 Ko Ko, 10 December 2026: he wants a mascot that is "cute and well liked ... well established during the main quest";

@@ -241,7 +241,7 @@ export const RIGGED = {
     moves: { ...RIGGED.hero_warrior.moves, ...TWO_CUTS('umbralcut', 'umbralcut2') } }; },
   get hero_form_pyromancer() { return { ...RIGGED.hero_mage, url: 'models/form_pyromancer_p.glb', gender: 'f' }; },
   // (1.21.3) her clips are the mage's (her run is mag_run: with the warrior's 'run', missing, she slid along unmoving)
-  get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder_p.glb', gender: 'm', weaponLook: 'icesword', run: 'mag_run', death: 'mag_death', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
+  get hero_form_frostbinder() { return { ...RIGGED.hero_warrior, url: 'models/form_frostbinder_p.glb', gender: 'm', weaponLook: 'icesword', /* (1.73) Ko Ko: "the frostbinder's bossing form does not have a good running animation" and "walking is also a little hunched": the Warrior's sword run and walk, copied onto this body (tools/models/copy-clips.mjs), in place of the Mage's staff run and a walk that pushed his head forward (the old model: archive/form_frostbinder_p_magerun.glb) */ death: 'mag_death', stow: null, fidgets: [{ clip: 'idl_Sword_Idle', t: 3.4 }, { clip: 'idl_Yes', t: 2.4 }] }; },
   // (1.33) The heroes are adults, and each subclass is the person in its portrait (a man or a woman: `gender`): the
   // models marked _p were built from a T-pose drawing made from the portrait (tools/models/roster.json m2_*), with the
   // class's moves copied across. The models they replace are in assets/models/archive.

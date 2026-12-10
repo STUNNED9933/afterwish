@@ -1,0 +1,116 @@
+// (1.73) The opening: a short first few minutes in Haven for a brand-new player, so the game's own key mechanics are
+// met one at a time before the road. Ko Ko, 10 December 2026: "making an short opening scene for the game (think aqw)
+// to get players introduced to common key mechanics / tutorial for fresh players", and "The opening goal is just to
+// help new players get into the game easier".
+//
+// What AQWorlds and AdventureQuest 3D learned rewriting theirs (docs/design/opening.md): keep it short, teach only
+// the basics (moving, fighting, using an item), show the quest arrow, and end with a reason to go on into the world.
+//
+// It plays in a world of its own on this browser (ui/opening.js runs it; nothing here goes to a server): Haven, but
+// with blows that land and no healing in the air, so the lessons are real. Offline, that world simply goes on as the
+// hero's. Online, when it is over, the server is asked (the `opening` command) to give the hero what the opening gave:
+// the Wishkin, named, and Bram's first weapon.
+//
+// The beats (each waits until it is done once):
+//   1. a little white light at the window: follow it (moving)          2. Bram's first weapon: equip it (gear)
+//   3. Bram's practice golem: parry the pale gold blow, step out of the red one (the game's heart)
+//   4. a Husk at the fence: fight it, a skill, a potion if hurt; it gets back up (the world's rule)
+//   5. the light stays: name it, the Wishkin                          6. Wren and the first quest: the arrow
+import { ENEMIES } from './defs.js';
+import { rollItem, RARITIES } from './items.js';
+
+export const OPENING = {
+  start: [-5.4, -4.2], // by Wren's door
+  forge: [6.4, -2.8], // Bram
+  golem: [9.2, -5.6], // his yard
+  gate: [16.5, 2.5], // the fence by the Greenwood road
+  near: 3.2, // how close counts as "there"
+  huskHp: 0.5, // a share of a level-1 Husk's health: two or three blows
+  riseAfter: 2.2, // seconds before the Husk gets back up
+};
+/** The golem's other blow: a stamp with the ground red round it, that no parry turns. */
+export const SPAR_RED = { name: 'stomp', shape: 'circle', trigger: 3.6, radius: 3.2, offset: 0, windup: 1.7, recover: 1.4, dmg: 8, parryable: false, lockAt: 0 };
+export const GIFT_NAME = { warrior: "Bram's Sword", archer: "Bram's Bow", rogue: "Bram's Daggers", mage: "Bram's Staff" };
+
+/** Make a fresh world the opening's: Haven, but a copy in which blows land and the air does not heal. */
+export function openingWorld(w) {
+  w.map = { ...w.map, safe: false, opening: true }; // (a copy: Haven itself stays safe for everyone else)
+  const p = w.player;
+  p.x = p.px = OPENING.start[0];
+  p.z = p.pz = OPENING.start[1];
+  p.wishkin = true; // the little light is there from the first moment; it becomes yours, by name, at the end
+  p.pet = 'bunny';
+  return w;
+}
+
+/** Bram's first weapon for this class: a Fine weapon a little better than the training one, by his name. */
+export function giftWeapon(cls, rng = null) {
+  let k = 0.37;
+  rng = rng || (() => (k = (k * 9301 + 0.4927) % 1));
+  const it = rollItem(rng, 3, { weights: RARITIES.map((_, i) => (i === 1 ? 1 : 0)), slot: 'weapon', cls });
+  it.name = GIFT_NAME[cls] || it.name;
+  it.gift = 'bram';
+  return it;
+}
+/** Bram gives it: into the bag (the hand already holds the training weapon), to be equipped by the player. */
+export function openingGift(w) {
+  const p = w.player, it = giftWeapon(w.cls, w.rng);
+  p.bag.push(it);
+  w.emit('openingGift', { id: it.id, name: it.name, x: p.x, z: p.z });
+  return it;
+}
+
+/** The golem, out of Bram's yard (or the one already out), swinging `phase`: 'parry' (pale gold) or 'dodge' (red). */
+export function openingSpar(w, phase) {
+  let e = w.enemies.find((o) => o.type === 'spar' && !o.dead);
+  if (!e) {
+    e = w.spawnEnemy('spar', { x: OPENING.golem[0], z: OPENING.golem[1], level: 1 });
+    e.x = e.px = OPENING.golem[0]; e.z = e.pz = OPENING.golem[1];
+    e.maxHp = e.hp = 1e9;
+  }
+  e.def = { ...ENEMIES.spar, attacks: [phase === 'dodge' ? SPAR_RED : ENEMIES.spar.attacks[0]] };
+  e.atkCd = Math.min(e.atkCd || 0, 0.8);
+  return e;
+}
+/** The golem goes back to the yard (it is put away). */
+export function openingSparDone(w) {
+  for (const e of w.enemies) if (e.type === 'spar' && !e.dead) { e.dead = true; e.gone = true; e.hp = 0; }
+}
+
+/** A Husk at the fence by the Greenwood road: a level-1 one, a little weaker, for a first fight. */
+export function openingHusk(w) {
+  const e = w.spawnEnemy('grunt', { x: OPENING.gate[0], z: OPENING.gate[1], level: 1 });
+  e.x = e.px = OPENING.gate[0]; e.z = e.pz = OPENING.gate[1];
+  e.maxHp = Math.max(1, Math.round(e.maxHp * OPENING.huskHp)); e.hp = e.maxHp;
+  e.drop = 0; e.opening = true;
+  return e;
+}
+/** It gets back up where it fell, and stands there (it does not know what it is doing): the world's rule, seen. */
+export function openingRise(w, x, z) {
+  const e = w.spawnEnemy('grunt', { x, z, level: 1 });
+  e.x = e.px = x; e.z = e.pz = z;
+  e.state = 'recover'; e.t = 1e9; e.atkCds = {}; e.calm = true; e.opening = true;
+  w.emit('openingRise', { id: e.id, x, z });
+  return e;
+}
+/** ...and walks off toward the road (it is let go, quietly). */
+export function openingLetGo(w) {
+  for (const e of w.enemies) if (e.opening && !e.dead) { e.dead = true; e.gone = true; e.hp = 0; }
+}
+
+/**
+ * The `opening` command (world.js): what the opening gave, given to this hero in its real world (on a server, the
+ * server's). Once a hero, and only near the start (it cannot be used later to fetch a weapon): the Wishkin, named,
+ * and Bram's weapon. Returns true if it gave anything.
+ */
+export function openingGrant(w, name, clean) {
+  const p = w.player;
+  if (!p || p.opening || p.level > 5) return false;
+  p.opening = true;
+  if (!p.wishkin) { p.wishkin = true; p.pet = 'bunny'; }
+  const n = clean ? clean(name) : '';
+  if (n) { p.bonds = p.bonds || {}; const b = p.bonds.kin || (p.bonds.kin = { x: 0 }); b.n = n; }
+  if (!p.bag.some((i) => i && i.gift === 'bram') && !(p.equipped.weapon && p.equipped.weapon.gift === 'bram')) w.giveItem(giftWeapon(w.cls, w.rng));
+  w.emit('openingGranted', { name: n });
+  return true;
+}

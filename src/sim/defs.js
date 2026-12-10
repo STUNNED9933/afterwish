@@ -81,6 +81,14 @@ export const ENEMIES = {
     name: 'Training Dummy', model: 'dummy', hp: 1e12, speed: 0, radius: 0.8, height: 2.3, exp: 0, poise: 3, parryStun: 0, drop: 0, cost: 0, ai: 'none', dummy: true, still: true, atkCd: [99, 99],
     attacks: [],
   },
+  // (1.73) Bram's practice golem: the opening's sparring partner (sim/opening.js). It cannot fall, gives nothing, and its
+  // blows barely sting. It swings one way at a time (the opening sets which): a slow blow that flashes pale gold (parry
+  // it), then a stamp with the ground red round it (step out of it).
+  spar: {
+    name: "Bram's Practice Golem", model: 'brute', look: { scale: 0.75, colors: [0xa87a4a, 0x4a3a28] },
+    hp: 1e9, speed: 1.6, radius: 0.9, height: 2.4, exp: 0, poise: 99, parryStun: 1.4, drop: 0, cost: 0, ai: 'melee', atkCd: [1.4, 2.0], spar: true, noAcquire: true,
+    attacks: [{ name: 'tap', shape: 'arc', trigger: 3.2, range: 3.4, angle: 1.7, windup: 1.3, recover: 1.0, dmg: 5, parryable: true, lockAt: 0.3 }],
+  },
   grunt: {
     name: 'Husk',
     hp: 55,

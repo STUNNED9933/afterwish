@@ -9102,7 +9102,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   if (R) {
     const { heroLook, RIGGED } = R;
     check('Berserker and Bulwark (1.33): grown, as their portraits, each with the bossing form\'s sword', heroLook('warrior', 'berserker') === 'spec_berserker' && heroLook('warrior', 'berserker', false, 'u') === 'spec_berserker' && RIGGED.hero_spec_berserker.url === 'models/spec_berserker_p.glb' && RIGGED.hero_spec_berserker.weaponLook === RIGGED.hero_form_berserker.weaponLook && RIGGED.hero_spec_bulwark.url === 'models/spec_bulwark_p.glb' && RIGGED.hero_spec_bulwark.weaponLook === RIGGED.hero_form_bulwark.weaponLook && !RIGGED.hero_form_berserker_u && heroLook('rogue', 'assassin', false, 'u', 'assassin') === 'form_assassin');
-    check('Frostblade (1.21.3): she runs on the mage\'s run (her model has no warrior run)', RIGGED.hero_form_frostbinder.run === 'mag_run');
+    check('Frostblade (1.73): he runs on the Warrior\'s sword run, copied onto his model (the Mage\'s staff run looked wrong with a sword)', RIGGED.hero_form_frostbinder.run === 'run');
   }
 }
 {

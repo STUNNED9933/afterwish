@@ -2060,8 +2060,14 @@ export class Renderer {
       }
     }
     if (!best && pool && ray.direction.y < -0.01) {
-      const t = (heightAt(ray.origin.x, ray.origin.z) * 0 - ray.origin.y) / ray.direction.y, gx = ray.origin.x + ray.direction.x * t, gz = ray.origin.z + ray.direction.z * t;
-      if (this.waterDepth(gx, gz) > 0) best = world.interactables().filter((o) => o.kind === 'pool').reduce((a, b) => (!a || Math.hypot(b.x - gx, b.z - gz) < Math.hypot(a.x - gx, a.z - gz) ? b : a), null);
+      let t = -ray.origin.y / ray.direction.y, gx = ray.origin.x + ray.direction.x * t, gz = ray.origin.z + ray.direction.z * t;
+      { const h = Math.max(0, heightAt(gx, gz)); t = (h - ray.origin.y) / ray.direction.y; gx = ray.origin.x + ray.direction.x * t; gz = ray.origin.z + ray.direction.z * t; } // (1.73) on a hill, the water is up there
+      // (1.73) Ko Ko: "Hovering mouse over a lake still does not have a unique cursor". The water the biome draws was the
+      // only test, and many fishing pools are not that water: now anywhere on a fishing pool's own water counts too
+      // (never on the Wishkeep's bridge, whose deck reads as a negative depth)
+      const depth = this.waterDepth(gx, gz), pools = world.interactables().filter((o) => o.kind === 'pool');
+      const on = depth >= 0 && pools.filter((o) => depth > 0 || Math.hypot(o.x - gx, o.z - gz) <= (o.r || 0) * 0.98);
+      if (on && on.length) best = on.reduce((a, b) => (!a || Math.hypot(b.x - gx, b.z - gz) < Math.hypot(a.x - gx, a.z - gz) ? b : a), null);
     }
     return best;
   }
@@ -3623,7 +3629,8 @@ export class Renderer {
       // where it wants to be: behind the hero's left shoulder (a walker: at the heel, on the ground)
       const f = s.facing, walk = !!C.look.walk;
       const bk = walk ? -1.0 : -0.8, sd = walk ? 0.55 : 0.75;
-      const tx = s.x + Math.sin(f) * bk + Math.cos(f) * sd, tz = s.z + Math.cos(f) * bk - Math.sin(f) * sd;
+      let tx = s.x + Math.sin(f) * bk + Math.cos(f) * sd, tz = s.z + Math.cos(f) * bk - Math.sin(f) * sd;
+      if (this.petLead && s.key === 'me') { tx = this.petLead.x; tz = this.petLead.z; } // (1.73) the opening: the little light goes ahead, and waits there
       const fly = walk ? 0 : C.look.hover != null ? C.look.hover : 1.4; // (1.20) the spirit fox floats low
       if (!v) {
         const pet = buildPet(C.look);

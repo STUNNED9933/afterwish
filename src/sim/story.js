@@ -1377,6 +1377,13 @@ export const QUESTS = {
     done: "It came! It followed you right up to the gate. Look, now it's a little light. ...It likes you. Wren says it's a wish that hasn't decided what to be yet. It's yours, I think. You should give it a name.",
     reward: { exp: 0.4, gold: 20, wishkin: true },
   },
+  // (1.73) for a hero who met the Wishkin in the opening (sim/opening.js): Pip keeps his part in its story
+  kinshape: {
+    giver: 'pip', level: 4, after: 'scarf', needKin: true, side: true, name: 'Shapes in the Grass', goal: { kill: 6, enemy: 'grunt', map: 'greenwood' },
+    offer: "Your bunny was a little light last night! Over the well, for ages. Wren says a wish learns shapes from what it sees. Take it out on the Greenwood road and let it see things. Chase a few Husks off. I bet it learns something.",
+    done: "It was a light again, the whole way back, wasn't it? Wren says it's still choosing. I hope it stays a bunny mostly. ...You can pick what shape it wears, you know. In your Inventory, where your looks are. And its name. It likes its name.",
+    reward: { exp: 0.4, gold: 20 },
+  },
   wolves: {
     giver: 'pip', level: 44, name: 'Something Howling', goal: { kill: 10, enemy: 'wolf' },
     offer: 'I can hear them at night, up on the pass. Da used to say wolves only howl when they\'ve lost someone. They\'ve been howling since before I was born.',

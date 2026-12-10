@@ -1,0 +1,9 @@
+./Kite Shield 1.fbx
+./Kite Shield 1/Textures 1/Kite Shield 1.png
+./Kite Shield 1/Textures 1/Kite Shield 1_AO.png
+./Kite Shield 1/Textures 1/Kite Shield 1_MET.png
+./Kite Shield 1/Textures 1/Kite Shield 1_NRM.png
+./Kite Shield 1/Textures 2/Kite Shield 1.png
+./Kite Shield 1/Textures 2/Kite Shield 1_AO.png
+./Kite Shield 1/Textures 2/Kite Shield 1_MET.png
+./Kite Shield 1/Textures 2/Kite Shield 1_NRM.png

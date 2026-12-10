@@ -77,7 +77,7 @@ import { makeSnapshot, applySnapshot, receiveSnapshot, eventFor, ALLY_FX, compac
 import { FRIEND_CMDS } from './net/cmds.js';
 import { popFresh, popTooSoon } from './ui/popguard.js';
 import { createOpening, openingDue } from './ui/opening.js'; // (1.73) the opening
-import { trovePage, troveButton, trovePrompt, troveWords } from './ui/troves.js'; // (1.74) every subclass's collection
+import { trovePage, troveButton, trovePrompt, troveWords, troveTip } from './ui/troves.js'; // (1.74) every subclass's collection
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld } from './sim/opening.js';
 
@@ -7607,7 +7607,14 @@ function start(hot = {}) {
       }
       case 'trove': { // (1.74) a subclass's collection (sim/troves.js): a meeting begins, a step, the moment, found, lost
         const W = troveWords(ev, world), col = ev.rarity != null ? parseInt(TROVE_COLOR[ev.rarity].slice(1), 16) : 0xffd98a;
-        if (ev.what === 'coming') { if (W.rare) hud.rare(W.banner[0], W.banner[1], 'trove'); else hud.banner(W.banner[0], W.banner[1]); if (ev.x != null) renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: 3, color: col }); sfx.breath(); sfx.ping(); }
+        if (ev.what === 'coming') {
+          if (W.rare) hud.rare(W.banner[0], W.banner[1], 'trove'); else hud.banner(W.banner[0], W.banner[1]);
+          if (ev.x != null) renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: 3, color: col });
+          sfx.breath(); sfx.ping();
+          // (1.74.17) and what to do, as the wyrm's catch is told (Ko Ko: "doesn't say what to do ... no tip like the dragon catching")
+          const tip = troveTip(ev, (k) => (k === 'Space' ? 'Space' : slotKey(k) || k));
+          if (tip) hud.hint(tip, 12);
+        }
         else if (ev.what === 'found') { hud.rare(W.rare[0], W.rare[1], 'trove'); renderer.wyrmCheer({ x: ev.x, z: ev.z, color: col }); hud.screenFlash(0.2); if (ev.first) sfx.eternalFanfare(); else sfx.questDone(); hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold} gold`, 'chain'); }
         else if (ev.what === 'lost') { hud.hint(W.hint, 7); sfx.tone && sfx.tone(330, 0.2, { type: 'sine', vol: 0.06 }); }
         else if (ev.what === 'cue') { hud.screenFlash(0.25); hud.float(renderer, ev.x, 4.2, ev.z, 'NOW!', 'chain big'); sfx.slam(); }

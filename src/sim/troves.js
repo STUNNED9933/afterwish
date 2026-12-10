@@ -227,7 +227,7 @@ export const troveItem = (spec, id) => (TROVES[spec] ? TROVES[spec].items.find((
  */
 export const WAYS = {
   edge: { hp: [14, 18, 24, 30, 40], size: 1.6, below: 0.5, secs: 150 },
-  parry: { need: [2, 3, 3, 4, 5], secs: 40 },
+  parry: { need: [2, 3, 3, 4, 5], secs: 60 }, // (1.74.17) 60 s (was 40): time to learn the white flash
   draw: { wait: [1.6, 3.6], window: [0.75, 0.65, 0.55, 0.48, 0.4], reach: 10, secs: 60 },
   gale: { rings: [5, 6, 6, 7, 8], per: [3.6, 3.3, 3.1, 2.9, 2.7], gap: 7, first: 25, ring: 2.2 },
   mark: { window: [6, 5, 4.5, 4, 3.5], glint: 7, secs: 120 },

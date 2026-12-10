@@ -7,6 +7,7 @@ import { SPECS } from '../src/sim/talents.js';
 import { ENEMIES } from '../src/sim/defs.js';
 import { cleanShop } from '../src/sim/shop.js';
 import { MAPS } from '../src/sim/maps.js';
+import { troveTip, trovePrompt, troveWords } from '../src/ui/troves.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const make = (spec, seed = 3) => {
@@ -190,6 +191,23 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   ok(!hasTitle(p, 'trove_corsair'), 'no title before all eight');
   for (const I of TROVES.corsair.items) st.got[I.id] = 1;
   ok(hasTitle(p, 'trove_corsair') && !hasTitle(p, 'trove_bulwark') && new Set(TROVE_SPECS.map((s) => TROVES[s].title)).size === 11, 'all eight: its own title (each collection a different one)');
+}
+{ // (1.74.17) every meeting says what to do as it begins, and how long there is (Ko Ko: "the crest hall random spawn
+  // also doesn't say what to do ... no tip like the dragon catching for the sharpshooter")
+  const keyOf = (k) => (k === 'Space' ? 'Space' : { w: 'A' }[k] || k);
+  for (const spec of TROVE_SPECS) {
+    const T = TROVES[spec]; if (T.method === 'map') continue; // (the X is told by its map, and needs no clock)
+    const tip = troveTip({ kind: T.method, rarity: 2 }, keyOf);
+    ok(tip.length > 40, `${T.name}: a tip says what to do as it begins`, tip);
+    if (['parry', 'shade', 'kindle', 'glacier', 'dowse'].includes(T.method)) ok(new RegExp(`${WAYS[T.method].secs} seconds`).test(tip), `${T.name}: ...and how long there is`, tip);
+  }
+  ok(/flashes white/.test(troveTip({ kind: 'parry', rarity: 0 }, keyOf)) && /SPACE/.test(troveTip({ kind: 'parry', rarity: 0 }, keyOf)), 'the Crest Hall: it says to parry with Space when the herald flashes white');
+  const w = make('bulwark'), { on } = begin(w, 'bulwark', first('bulwark').id);
+  const P = on && trovePrompt(w, keyOf);
+  ok(P && /s left/.test(P.html) && /flashes white/.test(P.html), 'the Crest Hall: while it stands, the line says how to parry and how long is left', P && P.html);
+  ok(WAYS.parry.secs >= 60, 'the herald waits a minute');
+  const lost = troveWords({ what: 'lost', why: 'time', kind: 'parry', spec: 'bulwark' }, w);
+  ok(/Space/.test(lost.hint || '') && /parry/.test(lost.hint || ''), 'when it marches off, it says what to do next time', lost.hint);
 }
 console.log(`collections: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

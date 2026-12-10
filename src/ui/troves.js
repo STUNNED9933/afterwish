@@ -78,16 +78,18 @@ export function trovePrompt(world, keyOf) {
   if (on && on.spec === spec) {
     const I = troveItem(spec, on.id), secs = Math.max(0, on.t), s1 = secs < 900 ? `${secs.toFixed(secs < 10 ? 1 : 0)} s` : '';
     const name = esc(I ? I.name : ''), c = TROVE_COLOR[I ? I.rarity : 0];
+    // (1.74.17) how long before it is gone, on every meeting that has a clock (Ko Ko: "feels bad when it escapes")
+    const left = () => (secs < 900 ? ` · <b class="${secs < 10 ? 'warn' : 'ok'}">${Math.ceil(secs)} s left</b>` : '');
     const L = {
-      edge: () => { const below = p.hp < p.stats.maxHp * WAYS.edge.below; return `<b>${esc(I.foe)}</b> challenges you. Fell it while <b class="${below ? 'ok' : 'warn'}">below half your health</b> ${below ? '(you are)' : '(you are not, yet)'} or no trophy.`; },
-      parry: () => `<b>The herald knight</b> cannot be harmed. ${k('Space')} Parry its blows: <b>${on.n} of ${on.need}</b>`,
+      edge: () => { const below = p.hp < p.stats.maxHp * WAYS.edge.below; return `<b>${esc(I.foe)}</b> challenges you. Fell it while <b class="${below ? 'ok' : 'warn'}">below half your health</b> ${below ? '(you are)' : '(you are not, yet)'} or no trophy.${left()}`; },
+      parry: () => `<b>The herald knight</b> cannot be harmed. When it flashes white, ${k('Space')} parry: <b>${on.n} of ${on.need}</b>${left()}`,
       draw: () => on.phase === 'wait' ? '<b>A wandering master</b> waits. Walk up to them (within 10 m).' : on.phase === 'now' ? `<b class="now">NOW!</b> Draw: any skill` : 'Wait for it... <b>do not move first</b>. When it says NOW, use any skill.',
       gale: () => `<b>The gust</b>: through ring ${on.i + 1} of ${on.rings.length}${s1 ? ` · ${s1}` : ''}. Rolling through gives a little time back.`,
       mark: () => on.hitAt != null ? `<b>Finish it!</b> ${s1} before it slips away` : `<b>${name}</b> hides among the foes here. Look for the red thread up close, and strike it.`,
-      shade: () => on.seen ? `<b>There it is!</b> Trade places with your shadow (${k('w')} again) to take it.` : `<b>Starglass</b> fell nearby. Throw your shadow (${k('w')}) to search: only the shadow shows it.`,
-      kindle: () => `<b>A cold brazier</b>: ring it with your Line of Fire (${k('w')}), all the way round.`,
-      glacier: () => `<b>A blade in the ice</b>: pile on Hoarfrost and Shatter it: <b>${on.n} of ${on.need}</b>`,
-      dowse: () => p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) <= p.ley.r ? `<b>The needle points</b>: ${Math.round(Math.hypot(on.x - p.x, on.z - p.z))} m. Draw your Ley Circle (${k('w')}) on the node.` : `<b>A ley node stirs</b> nearby. Stand in your Ley Circle (${k('w')}): its needle points the way.`,
+      shade: () => (on.seen ? `<b>There it is!</b> Trade places with your shadow (${k('w')} again) to take it.` : `<b>Starglass</b> fell nearby. Throw your shadow (${k('w')}) to search: only the shadow shows it.`) + left(),
+      kindle: () => `<b>A cold brazier</b>: ring it with your Line of Fire (${k('w')}), all the way round.${left()}`,
+      glacier: () => `<b>A blade in the ice</b>: pile on Hoarfrost and Shatter it: <b>${on.n} of ${on.need}</b>${left()}`,
+      dowse: () => (p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) <= p.ley.r ? `<b>The needle points</b>: ${Math.round(Math.hypot(on.x - p.x, on.z - p.z))} m. Draw your Ley Circle (${k('w')}) on the node.` : `<b>A ley node stirs</b> nearby. Stand in your Ley Circle (${k('w')}): its needle points the way.`) + left(),
     };
     const f = L[on.kind];
     return f ? { html: f(), color: c, urgent: on.kind === 'draw' && on.phase === 'now' } : null;
@@ -101,6 +103,28 @@ export function trovePrompt(world, keyOf) {
   return null;
 }
 
+/**
+ * (1.74.17) What to do, said once as a meeting begins, as the Sharpshooter is told how to catch a wyrm. Ko Ko: "the crest
+ * hall random spawn also doesn't say what to do which is extremely confusing and feels bad when it escapes ... no tip like
+ * the dragon catching for the sharpshooter". The way, its key, and how long there is. keyOf(slot or 'Space') -> key.
+ */
+export function troveTip(ev, keyOf) {
+  const k = (s) => String(keyOf(s) || s).toUpperCase(), r = Math.max(0, Math.min(4, ev.rarity || 0)), W = WAYS;
+  const tip = {
+    edge: `A real fight: bring it down while you are below half your health, or the trophy is not yours. You have ${W.edge.secs / 60 | 0} and a half minutes.`,
+    parry: `It cannot be harmed, so do not attack it. When it flashes white, press ${k('Space')} to parry: ${W.parry.need[r]} parries within ${W.parry.secs} seconds and it yields its crest.`,
+    draw: `Walk up to the master (within ${W.draw.reach} m) and wait. Do not strike first. When NOW! shows, use any skill at once.`,
+    gale: `Run through each ring before it fades: ${W.gale.rings[r]} rings, and rolling through one gives a little time back.`,
+    mark: `It hides among the foes here. Get close and look for the red thread, then strike it: from the first blow you have ${W.mark.window[r]} seconds to finish it.`,
+    shade: `Only your shadow shows it. Throw your shadow (${k('w')}) around until it glints, then press ${k('w')} again to trade places and take it. ${W.shade.secs} seconds.`,
+    kindle: `Lay your Line of Fire (${k('w')}) all the way round the brazier, so the fire rings it. ${W.kindle.secs} seconds.`,
+    glacier: `Blows only chip the ice. Stack Hoarfrost on it, then Shatter it: ${W.glacier.need[r]} Shatter${W.glacier.need[r] === 1 ? '' : 's'} within ${W.glacier.secs} seconds.`,
+    dowse: `Stand in your Ley Circle (${k('w')}): a needle points to the node, louder the nearer you are. Draw your circle on the node. ${W.dowse.secs} seconds.`,
+    grow: 'Walk onto its patch to plant it, then fight near it to make it grow (your spirits beside it count twice).',
+  };
+  return tip[ev.kind] || '';
+}
+
 /** What an event says on screen: { banner: [title, sub], rare, hint } (some empty). */
 export function troveWords(ev, world) {
   const T = TROVES[ev.spec], I = ev.id ? troveItem(ev.spec, ev.id) : null;
@@ -109,7 +133,7 @@ export function troveWords(ev, world) {
   if (ev.what === 'coming') return { banner: [verb[ev.kind] || 'Something is here', `${I ? I.foe || I.name : ''} · ${TROVE_RARITY[ev.rarity]} ${T.noun}${ev.owned ? ' (found before: it pays again)' : ''}`], rare: ev.rarity >= 2 };
   if (ev.what === 'found') return { rare: [ev.first ? `${ev.name}: yours` : `${ev.name}, again`, `${T.name}: ${ev.n} of ${T.items.length}${ev.first ? ` · ${trovePowerText(ev.spec, world.troveState()[ev.spec])} for good` : ''}${ev.first && ev.n >= T.items.length ? ` · all found: the title “${T.title}” is yours` : ''} · +${ev.gold} gold, +${ev.dust} Wishdust, and a chest`] };
   if (ev.what === 'lost') {
-    const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'Too late: the master bows, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.', taken: 'Another hero landed the last blow: it is not yours this time.' }[ev.why] || 'It is gone.';
+    const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: { parry: 'The herald knight marched on. Another will come: next time, press Space as it flashes white to parry its blows.', edge: 'The Challenger left. Another will come.', shade: 'The starglass faded. More will fall: throw your shadow to find it.', kindle: 'The brazier went cold. Another will stand: ring it all the way round with your Line of Fire.', glacier: 'The ice sank back into the ground. Another blade will rise.', dowse: 'The node went still. Another will stir: stand in your Ley Circle and follow the needle.', gale: 'The gust trail faded. Another will open.', draw: 'The master walked on. Another will wait.', mark: 'The mark moved on. Another will come.' }[ev.kind] || 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'Too late: the master bows, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.', taken: 'Another hero landed the last blow: it is not yours this time.' }[ev.why] || 'It is gone.';
     return { hint: why };
   }
   if (ev.what === 'piece') return { hint: `A torn map piece: ${ev.n} of ${ev.need}.` };

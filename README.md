@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every collection meeting says what to do (1.74.18)
+
+Ko Ko: "the crest hall random spawn also doesn't say what to do which is extremely confusing and feels bad when it
+escapes" / "no tip like the dragon catching for the sharpshooter".
+
+- **A tip as each meeting begins**, the same way the wyrm catch is explained (`troveTip` in ui/troves.js). It covers
+  all ten collections that have a meeting: what to do, which key, how many times, and how long you have. The Crest
+  Hall's tip: "It cannot be harmed, so do not attack it. When it flashes white, press SPACE to parry: 2 parries within
+  60 seconds and it yields its crest."
+- **Time left on the meeting's line** for every meeting with a clock: the Challenger, the herald knight, starglass, the
+  brazier, the blade in the ice, the ley node. The count turns to a warning under 10 s. The herald's line now also says
+  when to parry ("when it flashes white").
+- **When a meeting is lost to time**, the message says what to do next time ("press Space as it flashes white...")
+  instead of only "It is gone."
+- **The herald knight waits 60 s** (was 40), so there is time to learn the white flash. (P5, P8, P9)
+- Checked in troves.test.mjs: every collection's tip, its time, the Crest Hall's line and its lost message.
+
 ### The Bulwark, heavier (1.74.17)
 
 Ko Ko: "The bulwark attacks can be slower (more channel time) but do more damage. Also I think her q slashes' effect

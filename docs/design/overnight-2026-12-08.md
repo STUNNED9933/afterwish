@@ -330,3 +330,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 07:14  **1.71.4**: Wishkeep 64, lake at (47,0) past every work; fish-shaped shadows; big grade pops + catch grade; click-to-pop pop-ups; painted icons on the buildings' labels.
 - 08:00  **1.71.5**: indicators remade (aimfx shaders); Hollow mushrooms recoloured; yard floor CC0 painted dirt; Ley Circle put away; sealed label refresh; asset fetcher. Dummy and stall: CC0 Quaternius models found on Poly Pizza, but its host refused the automated download (asked Ko Ko).
 - 08:40  **1.71.6**: indicators lie on the hills (aimfx reads the height field; a 1.71.5 bug); the fan as soft beams; one band per lane; reach a fine line; flatter circles; lighter cone.
+- 09:00  **1.71.7**: training dummies and Lark's stocked herb stall from Quaternius's Fantasy Props MegaKit (CC0, via OpenGameArt); tools/assets/compose.py; prop loader unpacks quantised positions (tall models broke into spikes).

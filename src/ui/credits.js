@@ -41,6 +41,7 @@ export const CREDITS = [
   { title: 'Models and animation', items: [
     { name: 'KayKit Medieval Hexagon Pack', by: 'Kay Lousberg', what: 'Houses, halls, castle walls and town props', licence: 'CC0', link: 'https://kaylousberg.com' },
     { name: 'Stylized Nature MegaKit', by: 'Quaternius', what: 'Trees, rocks and plants', licence: 'CC0', link: 'https://quaternius.com/packs/stylizednaturemegakit.html' },
+    { name: 'Fantasy Props MegaKit', by: 'Quaternius', what: 'The training dummies, and Lark\'s herb stall and its goods', licence: 'CC0', link: 'https://quaternius.com/packs/fantasypropsmegakit.html' },
     { name: 'Universal Animation Library', by: 'Quaternius', what: 'Walk cycles, idles, emotes and villager animations', licence: 'CC0', link: 'https://quaternius.com' },
     { name: 'Rabbit', by: 'Snabisch', what: 'The Wishkin\'s bunny shape', licence: 'CC0', link: 'https://opengameart.org/content/rabbit-0' },
     { name: 'Kitsune Fox', by: 'Grab3D', what: 'The Wishkin\'s spirit-fox shape', licence: 'CC0', link: 'https://grab3d.com/models/creatures/kitsune-fox' },

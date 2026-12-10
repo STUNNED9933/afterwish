@@ -888,12 +888,14 @@ export class Renderer {
           d.add(pole, cloth, trim);
           this.placeProp('banner', d, { h: 3.6, tint: 0x2a4aa8, tintBy: 0.75, hide: [pole, cloth, trim] }); // (1.71)
         } else if (o.what === 'stall') {
+          const drawn = []; // (1.71.7) only shown if the model cannot load
           const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 1.0), wood);
           top.position.y = 0.9;
           for (const [x, z] of [[-0.9, -0.42], [0.9, -0.42], [-0.9, 0.42], [0.9, 0.42]]) {
             const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.08), wood);
             leg.position.set(x, 0.45, z);
             d.add(leg);
+            drawn.push(leg);
           }
           const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 1.3), new THREE.MeshStandardMaterial({ color: 0x5a8a5a, roughness: 0.9 }));
           canopy.position.y = 2.1;
@@ -902,8 +904,13 @@ export class Renderer {
             const herb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), new THREE.MeshStandardMaterial({ color: [0x6a9a4a, 0xb98aff, 0xd8c070][i % 3] }));
             herb.position.set(-0.75 + i * 0.3, 1.02, (i % 2) * 0.2 - 0.1);
             d.add(herb);
+            drawn.push(herb);
           }
           d.add(top, canopy);
+          // (1.71.7) Ko Ko: "Lark's stall in haven is still drawn. Please give it a real model": a market stall with a red
+          // awning from Quaternius's Fantasy Props MegaKit (CC0), stocked from the same kit: a crate of carrots, tinctures
+          // and bottles, a pot, a sack and a crate of apples at its foot
+          this.placeProp('herbstall', d, { w: 2.3, hide: [top, canopy, ...drawn] });
         }
         g.add(d);
       } else if (o.kind === 'delve') {

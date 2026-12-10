@@ -16,6 +16,8 @@ export const PROPS = {
   chest: { url: 'models/t_chest.glb', turn: 0 }, beehive: { url: 'models/t_beehive.glb', turn: 0 }, lantern: { url: 'models/t_lantern.glb', turn: 0 },
   banner: { url: 'models/t_banner.glb', turn: 0 },
   hearth: { url: 'models/t_hearth.glb', turn: 0 }, // (1.71.2) the Wishkeep's Hearth
+  // (1.71.7) from Quaternius's Fantasy Props MegaKit (CC0, ASSETS.md), each made one mesh on one atlas by tools/assets/compose.py
+  dummy: { url: 'models/q_dummy.glb', turn: 0 }, herbstall: { url: 'models/q_herbstall.glb', turn: 0 },
   dock: { url: 'models/t_dock.glb', turn: 0 }, // (1.70) a pier at a fishing lake (the square jetty of 1.69 read as a table: retired)
   fruittree: { url: 'models/t_fruittree.glb', turn: 0 }, // (1.70) the Wishkeep's orchard
   item_ring: { url: 'models/i_ring.glb', turn: 0 }, item_bow: { url: 'models/i_bow.glb', turn: 0 }, // (1.70)
@@ -71,7 +73,18 @@ export function loadProp(name) {
           let mesh = null;
           gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
           if (!mesh) return null;
-          const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+          const geometry = mesh.geometry.clone();
+          // (1.71.7) a packed model's positions and normals can be stored as small whole numbers scaled by its node
+          // (quantised, -1..1); moved into place as they are, anything beyond 1 m from the middle was clipped to it, and
+          // a model taller than 2 m came out in spikes. Unpack them to plain numbers first.
+          for (const k of ['position', 'normal']) {
+            const a = geometry.attributes[k];
+            if (!a || a.array instanceof Float32Array) continue;
+            const f = new Float32Array(a.count * a.itemSize);
+            for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+            geometry.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+          }
+          geometry.applyMatrix4(mesh.matrixWorld);
           geometry.rotateY(P.turn);
           geometry.computeBoundingBox();
           const b = geometry.boundingBox;

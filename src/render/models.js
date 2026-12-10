@@ -6,6 +6,7 @@
 //   mats  - materials whose emissive colour is driven by game state (flashes)
 //   parts - named pieces the animator moves (weapon pivot, legs ...)
 import * as THREE from 'three';
+import { loadProp } from './props.js'; // (1.71.7) the training dummy's model
 import { ENEMIES } from '../sim/defs.js';
 import { addRim } from './environment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -413,19 +414,27 @@ function buildEyelet() {
   g.add(body);
   return finish(g, [gold, ...e.mats], { body, wings, stars: addStunStars(g, 2.2) });
 }
-/** (1.15) The Wishkeep's training dummy: a straw man on a post, a painted target on his chest. */
+/**
+ * (1.15) The Wishkeep's training dummy. (1.71.7) Ko Ko: "no more drawn models": a sack-headed straw dummy on a post from
+ * Quaternius's Fantasy Props MegaKit (CC0), standing in its own body so it rocks on its foot when struck or stunned. The
+ * drawn straw man below is only what shows if the model cannot load (a page opened from disk).
+ */
 function buildDummy() {
   const g = new THREE.Group();
+  const real = new THREE.Group(); // (1.71.7) the model rocks as one piece, from its foot
+  const skin = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }); // its own, so a hit flashes only this one
+  const drawn = new THREE.Group();
+  g.add(real, drawn);
   const wood = new THREE.MeshStandardMaterial({ color: 0x7a5232, roughness: 0.9 });
   const straw = new THREE.MeshStandardMaterial({ color: 0xd8b25a, roughness: 1 });
   const cloth = new THREE.MeshStandardMaterial({ color: 0xc9b48a, roughness: 0.95 });
   const paint = new THREE.MeshStandardMaterial({ color: 0xb8322a, roughness: 0.8 });
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.3, 8), wood);
   post.position.y = 1.15;
-  g.add(post);
+  drawn.add(post);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.18, 10), wood);
   base.position.y = 0.09;
-  g.add(base);
+  drawn.add(base);
   const body = new THREE.Group();
   body.position.y = 1.45;
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.55, 4, 10), cloth);
@@ -451,8 +460,18 @@ function buildDummy() {
     ring.position.set(0, 0.05, z);
     body.add(ring);
   }
-  g.add(body);
-  return finish(g, [cloth, wood, straw, paint], { body, stars: addStunStars(g, 2.6) });
+  drawn.add(body);
+  loadProp('dummy').then((P) => {
+    if (!P) return;
+    skin.copy(P.material);
+    skin.needsUpdate = true;
+    const m = new THREE.Mesh(P.geometry, skin);
+    m.scale.setScalar(2.3 / Math.max(0.01, P.size.y)); // the dummy's height in defs (2.3 m)
+    m.castShadow = m.receiveShadow = true;
+    real.add(m);
+    drawn.visible = false;
+  });
+  return finish(g, [skin, cloth, wood, straw, paint], { body: real, stars: addStunStars(g, 2.6) });
 }
 const BUILDERS = { dummy: buildDummy, grunt: buildGrunt, spitter: buildSpitter, brute: buildBrute, stalker: buildStalker, boss: buildBoss, watcher: buildWatcher, eyelet: buildEyelet };
 

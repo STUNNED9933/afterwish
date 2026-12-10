@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Real models for the training dummies and Lark's herb stall (1.71.7)
+
+Ko Ko, 10 December 2026: "the training ground ... needs proper models, especially ... training dummies", "Lark's stall in
+haven is still drawn. Please give it a real model", "use free online licensing non-problematic models and credit them",
+then (08:09) "is there any better models for the dummy and stand?".
+- **The training dummies** are now a sack-headed straw dummy on a post with a cross foot, and **Lark's herb stall** is a market
+  stall with a red awning, stocked with a crate of carrots, tinctures and bottles, a pot, a sack and a crate of apples.
+  Both come from Quaternius's *Fantasy Props MegaKit* (CC0, checked in the pack's own licence file). Its textures are hand-made,
+  so it suits the painted look better than the flat low-poly dummy and stand first found. Poly Pizza refused automated downloads,
+  so our free-asset fetcher took the pack from OpenGameArt instead. Credited in ASSETS.md and on the Credits page (P14).
+- `tools/assets/compose.py` joins a model's pieces into one mesh with one material on an atlas of the pack's four texture
+  sheets, because the game's prop loader draws one mesh with one material. The pack's iron relied on a metal finish, which
+  our props turn off, so its iron sheet is darkened instead.
+- A dummy stands inside its own body, so it rocks on its foot when struck or stunned, and it flashes on a hit like before.
+  The drawn straw man is kept only as a fallback for when the model can't load (a page opened from disk).
+- **A bug in the prop loader** (render/props.js): a packed model stores its positions as small whole numbers scaled by its
+  node. Moving it into place clipped anything more than 1 m from its middle, so a model over 2 m tall broke into spikes.
+  Positions and normals are now unpacked first. The Tripo models were all small enough not to be clipped, so they don't
+  change (P13).
+- Checked: pictures of the yard's three dummies, Lark's stall beside her, and the Wishkeep's plaza and lake. `npm test` passes.
+  Claude decided (models inside the yard and the stall we already had; free assets Ko Ko approved; P3, P14).
+
 ### Skill indicators lie on the land again, and read cleaner (1.71.6)
 
 Ko Ko, 10 December 2026, 08:10: "the skill indicators still do not look great, also they get caught in the ground" (a

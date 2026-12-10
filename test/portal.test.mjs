@@ -1,0 +1,26 @@
+// (1.74.12) A portal takes you only while you stand in it: a recoil, dash, cast or swing there does not send you on.
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+let pass = 0, fail = 0;
+const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
+const run = (w, secs, each = null) => { for (let i = 0; i < Math.round(secs * 60); i++) { if (each) each(); w.step(CONFIG.TICK); w.events.length = 0; } };
+const make = () => { const w = new World({ seed: 7, mode: 'explore', cls: 'rogue', save: { v: 2, level: 60 } }); w.command({ type: 'chooseSpec', id: 'corsair' }); run(w, 0.2); if (w.map.id !== 'greenwood') w.goMap('greenwood', w.map.id); run(w, 0.5); w.enemies.length = 0; return w; };
+const into = (w) => { const g = w.map.portals.find((o) => o.to === 'town') || w.map.portals[0]; const p = w.player; p.x = p.px = g.x; p.z = p.pz = g.z; w.portalArmed = true; w.portalT = 0; return g; };
+{ // standing: it takes you, as before
+  const w = make(), from = w.map.id; into(w); run(w, CONFIG.PORTAL_TIME + 0.3);
+  ok(w.map.id !== from, 'standing in a portal for its moment takes you on', `still on ${w.map.id}`);
+}
+{ // sliding back into it (a recoil), or casting, or swinging: it waits
+  const w = make(), from = w.map.id, p = w.player; into(w);
+  run(w, CONFIG.PORTAL_TIME + 0.5, () => { p.dash = { t: 0, dur: 9, sx: p.x, sz: p.z, ex: p.x, ez: p.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 }; });
+  ok(w.map.id === from, 'a recoil that carries you into a portal does not take you', `went to ${w.map.id}`);
+  run(w, 0.5, () => { p.dash = null; p.castLock = 0.2; });
+  ok(w.map.id === from, 'nor casting while you stand in it');
+  run(w, 0.5, () => { p.castLock = 0; p.atkWind = 0.2; });
+  ok(w.map.id === from, 'nor swinging at an enemy from inside it');
+  run(w, CONFIG.PORTAL_TIME + 0.3, () => { p.atkWind = 0; p.castLock = 0; p.dash = null; });
+  ok(w.map.id !== from, 'once you stop and stand, it takes you', `still on ${w.map.id}`);
+  ok(w.portalBusy({ dash: null, castLock: 0, atkWind: 0 }) === false && w.portalBusy({ castLock: 0.1 }) === true, 'portalBusy: idle is free, a cast is busy');
+}
+console.log(`portal: ${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

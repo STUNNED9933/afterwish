@@ -324,7 +324,7 @@ export function sigMarks(R, world) {
           box.material = HIDDEN; // (its children, the spires, still draw)
         });
       } else {
-        m = new THREE.Mesh(geo(R, 'linkbar', () => new THREE.BoxGeometry(1, 0.06, 0.06).translate(0.5, 0, 0)), mat(R, 0xc8ccd6, 0.95, false));
+        m = new THREE.Mesh(geo(R, 'linkbar2', () => new THREE.CylinderGeometry(0.045, 0.045, 1, 10).rotateZ(Math.PI / 2).translate(0.5, 0, 0)), lit(0xc8ccd6, 0.85)); // (1.74.12) Chain Shot's chain: lit steel, as the shot is, not a flat grey box
         m.add(new THREE.Mesh(geo(R, 'linkglow', () => new THREE.PlaneGeometry(1, 0.3).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xffe9b0, 0.28)));
       }
       V.group.add(m); V.pool[k].push(m);

@@ -7480,6 +7480,16 @@ export class World {
   }
 
   /** Forget the subclass and every talent, for gold. The points come back. */
+  /**
+   * (1.74.12) A hero who is fighting in a portal is not taking it. A recoil (Chain Shot, Send Off), a dash or a knock
+   * would carry a hero back into the portal they had just come in by (heroes arrive a few steps from it, and the fight
+   * comes to them), and a cast there sent them to the last map in the middle of it. The portal's moment counts only
+   * while you stand: not while sliding, casting or swinging. Walking in to get away still takes you, as before.
+   */
+  portalBusy(p) {
+    return !!(p && (p.dash || p.casting || (p.castLock || 0) > 0 || (p.atkWind || 0) > 0));
+  }
+
   respec() {
     const p = this.player;
     if (!p.spec) return;
@@ -15872,7 +15882,7 @@ inTown() {
       this.portalArmed = true;
       this.portalT = 0;
     } else if (this.portalArmed) {
-      this.portalT += dt;
+      this.portalT = this.portalBusy(p) ? 0 : this.portalT + dt; // (1.74.12) only while you stand there
       if (this.portalT >= CONFIG.PORTAL_TIME && !this.portalShut(on.to)) this.goMap(this.homeOf(on.to), this.map.id);
     }
   }
@@ -16172,7 +16182,7 @@ inTown() {
         this.portalArmed = true;
         this.portalT = 0;
       } else if (this.portalArmed) {
-        this.portalT += dt;
+        this.portalT = this.portalBusy(p) ? 0 : this.portalT + dt; // (1.74.12) only while you stand there
         if (this.portalT >= CONFIG.PORTAL_TIME && !this.portalShut(on.to)) {
           // One hero takes the portal and the whole party goes with them (on the server, just them).
           this.goMap(this.homeOf(on.to), this.map.id);

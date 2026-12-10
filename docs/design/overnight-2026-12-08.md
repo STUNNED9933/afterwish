@@ -356,3 +356,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 18:23  **1.74.9**: the Omnividens' crown is ten gilded swords and its wheels rings of light; eyelets fly on real wings.
 - 19:33  **1.74.10**: an empty collection says "nothing yet" instead of +0%; every subclass's skills and every form soaked in the browser with no errors.
 - 20:53  **1.74.11**: Crosswind as streaming wind; Rime Brand's mark as painted frost; Deep Freeze's block as ice spires.
+- 21:01  **1.74.12**: a portal takes you only while you stand in it (not while recoiling, dashing, casting or swinging); Chain Shot's chain as lit steel.

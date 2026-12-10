@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A portal takes you only while you stand in it (1.74.12)
+
+Found while playtesting: heroes arrive a few steps from the portal they came in by, and the fight comes to them. A
+recoil (Chain Shot, Send Off) or a dash would carry the hero back into that portal, and a cast or a few swings there
+sent them to the last map in the middle of the fight. A portal's moment (0.9 s) now counts only while you **stand** in
+it: not while you are sliding, dashing, casting or swinging (`World.portalBusy`). Walking in to get away still takes
+you exactly as before. The test is `test/portal.test.mjs` (P11). This is a rule of the world, checked against the
+server world locally (19 of 19) and pushed with no one online.
+
+Also: Chain Shot's chain between the enemies it binds is lit steel, as the shot is, not a flat grey bar.
+
 ### Wind, brand and ice (1.74.11)
 
 A second look at every subclass's signature skills in the game found three that still looked drawn:

@@ -82,10 +82,10 @@ export function sigShotView(R, pr) {
     m.add(spokes);
     m.userData.spokes = spokes;
   } else if (fx === 'lane') {
-    m = new THREE.Mesh(geo(R, 'lane', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xa8f0e0, 0.14));
+    m = new THREE.Mesh(geo(R, 'lane', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xa8f0e0, 0.05)); // (1.74.11) a breath of air, not a painted strip: the wisps carry it
     m.userData.streaks = [];
     for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(geo(R, 'streak', () => new THREE.PlaneGeometry(0.12, 0.03).rotateX(-Math.PI / 2)), mat(R, 0xe8fffa, 0.75)); s.position.set(Math.random(), 0.02, Math.random() - 0.5); m.add(s); m.userData.streaks.push(s); }
-    for (const k of [-0.5, 0.5]) { const e = new THREE.Mesh(geo(R, 'laneedge', () => new THREE.PlaneGeometry(1, 0.02).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xa8f0e0, 0.7)); e.position.set(0, 0.01, k); m.add(e); }
+    for (const k of [-0.5, 0.5]) { const e = new THREE.Mesh(geo(R, 'laneedge', () => new THREE.PlaneGeometry(1, 0.02).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xa8f0e0, 0.32)); e.position.set(0, 0.01, k); m.add(e); } // (its edges stay, softer: where the wind blows must still be plain)
   } else if (fx === 'glacier') {
     // a wall of ice: a pale band on the ground and a row of tall shards across it (local x is the way it slides)
     const W = (pr.radius || 3.5) * 2;
@@ -204,6 +204,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.rotation.set(0, -a, 0);
     m.scale.set(S.lane.len, 1, S.lane.width);
     for (const s of m.userData.streaks) { s.position.x += 0.012; if (s.position.x > 1) { s.position.x = 0; s.position.z = Math.random() - 0.5; } }
+    if (R.vfx) for (let j = 0; j < 3; j++) { const k = Math.random() * S.lane.len * 0.85, o = (Math.random() - 0.5) * S.lane.width * 0.9; R.vfx.emit({ x: pr.x + Math.cos(a) * k - Math.sin(a) * o, y: 0.3 + Math.random() * 1.3, z: pr.z + Math.sin(a) * k + Math.cos(a) * o, n: 1, frame: 14, color: 0xf0fffb, color2: 0x8fe0cc, size: 0.9, size1: 0.35, life: 0.6, vx: Math.cos(a) * 9, vz: Math.sin(a) * 9, alpha: 0.6 }); } // (1.74.11) the wind itself, streaming down the lane
     if (Math.random() < 0.5) { const k = Math.random() * S.lane.len, o = (Math.random() - 0.5) * S.lane.width; R.burst(pr.x + Math.cos(a) * k - Math.sin(a) * o, 0.4, pr.z + Math.sin(a) * k + Math.cos(a) * o, { count: 1, color: 0xd8fff6, speed: 3, up: 0.5, gravity: 0, life: 0.4, size: 1 }); }
   } else if (fx === 'glacier') {
     m.position.set(x, 0.06, z);
@@ -288,14 +289,40 @@ export function sigMarks(R, world) {
     let m = V.pool[k][used[k]];
     if (!m) {
       if (k === 'flake') {
-        m = new THREE.Mesh(geo(R, 'aring2', () => new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2)), mat(R, 0xbfe8ff, 0.9));
-        for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo(R, 'flakearm', () => new THREE.PlaneGeometry(1.8, 0.09).rotateX(-Math.PI / 2)), mat(R, 0xffffff, 0.85)); b.rotation.y = (i * Math.PI) / 3; m.add(b); }
+        const frost = R.vfx && R.vfx.painted && R.vfx.painted.frost;
+        if (frost) {
+          // (1.74.11) Ko Ko: "no more drawn effects". Rime Brand's mark is the painted frost sigil (vfx's own, as its bursts
+          // use), turning under the enemy, where a ring and three crossed bars were drawn
+          if (!R.frostMarkMat) { R.frostMarkMat = new THREE.MeshBasicMaterial({ map: frost, color: 0xcfeeff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); R.frostMarkMat.userData.shared = true; }
+          m = new THREE.Mesh(geo(R, 'frostmark', () => new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2)), R.frostMarkMat);
+        } else {
+          m = new THREE.Mesh(geo(R, 'aring2', () => new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2)), mat(R, 0xbfe8ff, 0.9));
+          for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo(R, 'flakearm', () => new THREE.PlaneGeometry(1.8, 0.09).rotateX(-Math.PI / 2)), mat(R, 0xffffff, 0.85)); b.rotation.y = (i * Math.PI) / 3; m.add(b); }
+        }
       } else if (k === 'wound') { // (1.43) an Open Wound: a thin white cut hanging over the enemy, one for each
         m = new THREE.Mesh(geo(R, 'woundcut', () => new THREE.PlaneGeometry(0.62, 0.07)), mat(R, 0xffffff, 0.95));
         m.add(new THREE.Mesh(geo(R, 'woundglow', () => new THREE.PlaneGeometry(0.8, 0.2)), mat(R, 0xff5a6a, 0.4)));
       } else if (k === 'ice') { // (1.43) Deep Freeze: the block
         m = new THREE.Mesh(geo(R, 'iceblock', () => new THREE.BoxGeometry(1, 1.25, 1).translate(0, 0.62, 0)), mat(R, 0xbfe8ff, 0.42, false));
-        m.add(new THREE.Mesh(geo(R, 'iceedge', () => new THREE.BoxGeometry(1.04, 1.29, 1.04).translate(0, 0.62, 0)), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.55 })));
+        const edge = new THREE.Mesh(geo(R, 'iceedge', () => new THREE.BoxGeometry(1.04, 1.29, 1.04).translate(0, 0.62, 0)), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.55 }));
+        m.add(edge);
+        // (1.74.11) "no more drawn models": the ice is the frost woods' ice spires, clear enough to see who is in it,
+        // closing round the enemy from six sides; the drawn box and its wire edges only until they have come
+        const box = m;
+        loadProp('icespire').then((P) => {
+          if (!P) return;
+          if (!R.iceShellMat) { R.iceShellMat = P.material.clone(); R.iceShellMat.transparent = true; R.iceShellMat.opacity = 0.72; R.iceShellMat.depthWrite = false; R.iceShellMat.userData.shared = true; }
+          const k = 1.2 / Math.max(0.01, P.size.y);
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + 0.3, piv = new THREE.Group(), s = new THREE.Mesh(P.geometry, R.iceShellMat);
+            s.scale.setScalar(k * (0.85 + ((i * 7) % 4) * 0.08));
+            piv.position.set(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42);
+            piv.rotation.order = 'YXZ'; piv.rotation.set(0.32, Math.PI / 2 - a + Math.PI, 0); // leaning in over the one held
+            piv.add(s); box.add(piv);
+          }
+          edge.visible = false;
+          box.material = HIDDEN; // (its children, the spires, still draw)
+        });
       } else {
         m = new THREE.Mesh(geo(R, 'linkbar', () => new THREE.BoxGeometry(1, 0.06, 0.06).translate(0.5, 0, 0)), mat(R, 0xc8ccd6, 0.95, false));
         m.add(new THREE.Mesh(geo(R, 'linkglow', () => new THREE.PlaneGeometry(1, 0.3).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xffe9b0, 0.28)));

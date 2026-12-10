@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Wind, brand and ice (1.74.11)
+
+A second look at every subclass's signature skills in the game found three that still looked drawn:
+
+- **Crosswind** (Windrunner) laid a flat teal strip with hard edges. It is a breath of air now: a faint fill and softer
+  edges (where the wind blows must still be plain), with wisps of wind streaming down it the way it pushes.
+- **Rime Brand** (Frostbinder) put a white ring with three crossed bars under each branded enemy. The mark is the
+  painted frost sigil the frost bursts already use, turning under them.
+- **Deep Freeze** (Frostbinder) shut the enemy in a pale box with wire edges. Six see-through ice spires close round
+  them from every side instead, leaning in over the one held; the box only until the spires have come.
+
+Render only.
+
 ### "Nothing yet" (1.74.10)
 
 A collection with nothing found said its lasting power was "+0% critical chance", which read like a broken stat. Until

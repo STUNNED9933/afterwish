@@ -406,7 +406,12 @@ const BADGES = {
 // class and subclass has its face cut from its own painted portrait (assets/stickers/face_<id>.webp); a face sticker is
 // that face in the bubble, ringed in the feeling's colour, with the feeling itself as a small badge at its side (the
 // old cartoon face, a heart, a mark), so it reads at a glance whoever sends it.
-export const FACE_LOOKS = ['warrior', 'archer', 'rogue', 'mage', 'berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
+// (1.71.12) Ko Ko: "the stickers are not right, I would like a cute chibi version in the stickers not the actual character
+// portrait ... Let me know if this isn't possible without tripo credits so we can go back to the default ones". It is not:
+// a chibi needs new art (a big head on our own models came out as the hero with a swollen head, not a chibi). The faces
+// cut from the portraits are gone and every sticker is the default again; this stays, empty, for chibi faces if they are
+// ever drawn (stickers/face_<class or subclass>.webp, listed here).
+export const FACE_LOOKS = [];
 const FEEL = { happy: '#f2c040', laugh: '#ffb030', love: '#ff5a7a', wow: '#5ac8ff', sad: '#4a8ae8', angry: '#e83a2a', sweat: '#6ab8e8', question: '#3a6aff', exclaim: '#ff3a3a', music: '#9a6aff' };
 const faces = new Map(); // look -> Image (loaded once)
 const waiting = new Map(); // look -> callbacks for when it has loaded

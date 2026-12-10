@@ -62,9 +62,26 @@ export function descBlocks(text) {
   return `<div class="tt-lead">${lead}</div><ul class="tt-points">${pts.join('')}</ul>`;
 }
 
+/**
+ * (1.71.12) Words a kit leans on, said plainly once wherever a skill's text uses them. Ko Ko: "assassin's exposed debuff is
+ * also hard to understand. My current understanding is that it is a debuff that applys damage but just delayed". It is not:
+ * the delayed blow is his Debt. Each is said here as what it does, and what it does not.
+ */
+export const TERMS = {
+  Exposed: [/\bExposed\b/, 'an opening for a few seconds. It takes 15% more damage from you, every side of it counts as its back (Shadowstrike strikes as if from behind), and your other skills set off their chain reactions on it. It deals no damage of its own and nothing is delayed. A boss keeps its guard: only the 15%.'],
+  Debt: [/(?<!Blood )\bDebt\b/, 'a fifth of everything you deal to an enemy over 3 seconds is written down, then dealt to it again in one blow when the 3 seconds are up. This is the delayed damage.'], // (not the Berserker's Blood Debt)
+};
+/** The terms a text uses, each as a short note. */
+export function termNotes(text) {
+  const t = String(text || '');
+  return Object.entries(TERMS).filter(([, [re]]) => re.test(t)).map(([k, [, v]]) => `<div class="tt-term"><b>${k}:</b> ${v}</div>`).join('');
+}
 /** (1.71.2) A skill's text: the plain line by default; Shift, the full one laid out point by point. */
 export function skillText(a, detail, extra = '') {
-  return detail ? fullDesc(String(a.desc || '') + extra) : `<div class="tt-simple">${shortDesc(a)}</div>`;
+  // (1.71.12) and, under either, a note on each term it uses (Exposed, Debt)
+  if (detail) { const full = String(a.desc || '') + extra; return fullDesc(full) + termNotes(full + ' ' + (a.rule || '')); }
+  const short = shortDesc(a);
+  return `<div class="tt-simple">${short}</div>` + termNotes(short + ' ' + (a.rule || ''));
 }
 
 /** (1.55) A skill's description in short: its own `short`, or its first sentence (the rest is under Shift). */

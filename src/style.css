@@ -3408,3 +3408,6 @@ body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the 
 #fish-card .fc-grade.perfect { color: #fff6c8; box-shadow: 0 0 14px rgba(255, 226, 122, 0.8); }
 #fish-card .fc-grade.good { color: #ffd24a; }
 #fish-card .fc-grade.bad { color: #ff9a8a; }
+/* (1.71.12) a term a skill uses (Exposed, Debt), said plainly under it */
+.tt-term { margin-top: 7px; padding: 5px 8px; border-left: 2px solid var(--steel); background: rgba(159, 232, 255, 0.07); font-size: 12.5px; line-height: 1.4; color: #cfd6e2; }
+.tt-term b { color: var(--steel); font-weight: 600; margin-right: 3px; }

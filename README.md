@@ -160,6 +160,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The default stickers back, and Exposed and Debt said plainly (1.71.12)
+
+Ko Ko, 10 December 2026, 10:33: "the stickers are not right, I would like a cute chibi version in the stickers not the actual
+character portrait ... Let me know if this isn't possible without tripo credits so we can go back to the default ones", and
+10:34: "assassin's exposed debuff is also hard to understand. My current understanding is that it is a debuff that applys
+damage but just delayed (I could be wrong). Could phrase it better".
+- **Stickers:** a chibi needs new art. I tried our own hero models with the head made bigger and the limbs shorter, and it
+  came out as the hero with a swollen head, not a chibi: a realistic face with no expression. So the faces cut from the
+  portraits (1.71.11) are gone, and every sticker is the default again. The code that puts a face in the bubble stays,
+  empty, for chibi faces if they are ever drawn.
+- **Exposed and Debt:** any skill whose text uses one now has a short note under its tooltip, both the plain line and the
+  Shift detail, saying what it does and what it doesn't:
+  - Exposed: an opening for a few seconds. It takes 15% more from you, every side of it counts as its back, and your other
+    skills set off their chain reactions on it. It deals no damage of its own and nothing is delayed; a boss takes only
+    the 15%.
+  - Debt: the delayed blow, from his passive of that name. A fifth of what you deal over 3 seconds is written down and
+    dealt again in one blow. The Berserker's Blood Debt doesn't pick up this note.
+- `npm test` passes. Claude decided (P8: readable).
+
 ### Stickers in your own face, a mascot, and a new Afterwish wordmark (1.71.11)
 
 Ko Ko, 10 December 2026, 10:04: "can you also make the stickers using the sub-classes face features rather than the generic

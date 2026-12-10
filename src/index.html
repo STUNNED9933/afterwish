@@ -468,6 +468,7 @@ window.awPickArt();
       <div class="title-more">
         <button type="button" id="btn-mp" class="link-btn">Private room</button>
         <button type="button" id="btn-title-weekly" class="link-btn">The Weekly Echo</button>
+        <button type="button" id="btn-title-practice" class="link-btn">Practice Yard</button>
         <button type="button" id="btn-title-controls" class="link-btn">Controls</button>
         <button type="button" id="btn-title-credits" class="link-btn">Credits</button>
       </div>
@@ -589,6 +590,34 @@ window.awPickArt();
     <div id="credits-list"></div>
   </div>
 </section>
+<!-- (1.74.23) the Practice Yard: choose a hero and a subclass (sim/practice.js); nothing done there is saved -->
+<section id="practice" class="hidden" data-esc aria-label="Practice Yard">
+  <div class="shop-page pr-page">
+    <header class="shop-head">
+      <h2>Practice Yard</h2>
+      <p class="shop-sub">Your hero, at level 100 or more, in an empty yard: every skill open, any subclass, any boss on request. Nothing done here is saved or counts for anything. Leave from the yard's bar or the menu.</p>
+      <button type="button" id="practice-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <div id="practice-classes" class="pr-row" role="group" aria-label="Class"></div>
+    <div id="practice-specs" class="pr-row" role="group" aria-label="Subclass"></div>
+    <button type="button" id="practice-enter" class="primary">Enter the Practice Yard</button>
+  </div>
+</section>
+<!-- the yard's own bar, while you are in it -->
+<div id="practice-bar" class="hidden" role="toolbar" aria-label="Practice Yard">
+  <b>Practice Yard</b>
+  <button type="button" data-pr="dummy">Dummy</button>
+  <button type="button" data-pr="pack">Five foes</button>
+  <button type="button" data-pr="elite">Elite</button>
+  <select id="practice-boss" aria-label="Bring in a boss"><option value="">Boss...</option></select>
+  <button type="button" data-pr="clear">Clear</button>
+  <select id="practice-spec" aria-label="Subclass"></select>
+  <label><input type="checkbox" id="practice-job"> Job</label>
+  <button type="button" data-pr="form">Form</button>
+  <label><input type="checkbox" id="practice-god" checked> No damage</label>
+  <label><input type="checkbox" id="practice-nocd"> No cooldowns</label>
+  <button type="button" data-pr="leave" class="pr-leave">Leave</button>
+</div>
 <section id="glossary" class="hidden" data-esc aria-label="Glossary"> <!-- (1.74.15) the game's words, again (ui/glossary.js) -->
   <div class="shop-page gl-page">
     <header class="shop-head">
@@ -698,6 +727,10 @@ window.awPickArt();
         <button type="button" id="btn-shop" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7 6.2.5-4.7 4 1.5 6-5.3-3.3-5.3 3.3 1.5-6-4.7-4 6.2-.5z"/></svg>
           <span><b>The Wishing Shop</b><small id="btn-shop-tokens">Looks for your whole account</small></span>
+        </button>
+        <button type="button" id="btn-practice" class="pause-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M6 7h12M8 7l-3 6h6zM16 7l-3 6h6zM8 21h8"/></svg>
+          <span><b>Practice Yard</b><small>Any subclass, every skill, any boss: nothing counts</small></span>
         </button>
         <button type="button" id="btn-glossary" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h10M9 8h5M9 11h3"/></svg>

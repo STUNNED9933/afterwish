@@ -401,7 +401,7 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   // (1.54) and from the keys and the HUD too: a mastery's switch was sent from input.js, and nothing checked it
   const src = ['../src/main.js', '../src/input.js', '../src/ui/hud.js', '../src/ui/inventory.js'].map((f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   const sent = new Set([...src.matchAll(/(?:applyNow|world\.command|this\.world\.command|w\.command)\(\{ type: '([a-zA-Z]+)'/g)].map((m) => m[1]));
-  const offlineOnly = new Set([]); // (0.59: the Echo Ring runs on the server world too)
+  const offlineOnly = new Set(['practice']); // (0.59: the Echo Ring runs on the server world too); (1.74.23) the Practice Yard is a world of its own in this browser, never online
   const serverOnly = new Set(['setDepth', 'rebirth', 'unwish']); // a hero's own, on the server world (SERVER_CMDS)
   const missing = [...sent].filter((t) => !FRIEND_CMDS.has(t) && !offlineOnly.has(t) && !serverOnly.has(t));
   check('every action the game sends is accepted online', missing.length === 0, missing.join(', '));

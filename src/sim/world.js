@@ -81,6 +81,7 @@ import { fellowshipBonus } from './fellowship.js';
 import { COMPANION_BY_ID, hasCompanion, companionOf, FETCH, BOND, bondOf, fetchRange, cleanPetName, cleanBonds, BOND_MAX, WISHKIN } from './companions.js';
 import { festivalOn, stallOpen, LANTERN, FEST_DAILY, FEST_SHOP_BY_ID, cleanFestival } from './festival.js';
 import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP, hasSticker } from './emotes.js';
+import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
 
@@ -308,6 +309,7 @@ export class World {
     this.recorder = null; // an array while a run is being recorded: [tick, command] pairs
     // Weekly Echo: fixed rules (see sim/trial.js). Normal play leaves this null.
     this.trial = opts.trial || null;
+    this.practice = opts.practice ? { god: true, noCd: false } : null; // (1.74.23) the Practice Yard (sim/practice.js): never saved
     this.travelHook = null; // the server world sets this (see goMap)
     this.offerCount = 0;
     this.parryPreset = CONFIG.DEFAULT_PARRY_PRESET; // (0.61) Standard for everyone: no parry-timing choice any more
@@ -1686,6 +1688,9 @@ export class World {
           break;
         case 'chooseSpec':
           this.chooseSpec(c.id);
+          break;
+        case 'practice': // (1.74.23)
+          this.practiceDo(c);
           break;
         case 'talent':
           this.learnTalent(c.id);
@@ -5844,6 +5849,7 @@ export class World {
   /** Damage that got through: the Arcane Ward first, then health (and what follows from that). */
   takeDamage(dmg, src, doom) {
     const p = this.player;
+    if (this.practice && this.practice.god) return 'none'; // (1.74.23) the Practice Yard, taking no damage
     if (p.limitT > 0) return 'none'; // (1.8) between moments
     if (p.hideT > 0) return 'none'; // (1.14) in the shadow
     if (this.glassChest && this.glassChest.carried === this.cur.pid && dmg > 0) {
@@ -15051,6 +15057,7 @@ export class World {
   }
 
   stepWave(dt) {
+    if (this.practice) return; // (1.74.23) the Practice Yard: no waves, only what is asked for
     const w = this.wave;
     const p = this.player;
     if (p.dead) return;
@@ -15993,6 +16000,7 @@ inTown() {
         this.travelHook(this.heroes[0], 'town', 'ring', null);
       }
     }
+    if (this.practice) this.stepPractice(); // (1.74.23)
     if (this.gameOver) return;
     this.ticks++;
     this.time += dt;
@@ -16236,6 +16244,7 @@ Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
+Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, wyrmMethods); // (1.61) sim/wyrms.js
 Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js

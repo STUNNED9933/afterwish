@@ -160,6 +160,30 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Practice Yard (1.74.23)
+
+Ko Ko: "its really hard for me to try out all the unlockable skills/ awakened skills to review. I also don't want to
+cheat my account as i love playing this game and trying out the new stuff. However i still need ways to check if the
+new skills are good or not".
+
+**Practice Yard**: on the title screen, and in the pause menu (which saves and goes to the title first). You choose a
+class and a subclass, and your own hero, with your gear, walks into the Echo Ring's empty floor:
+
+- At level 100 or more, so every skill is open, each at least rank one. No waves come.
+- A bar along the top brings things in when you ask: the training dummy, five foes, an elite, or any boss (28 of them,
+  from the Warden to Fiat).
+- Clear empties the floor.
+- Switch to any subclass of the class for free, turn its job advancement on or off, and enter its form.
+- No damage is on by default; turn it off and a fallen hero is back up at once. No cooldowns is a switch.
+
+**Nothing in the yard counts.** It is a world of its own, made from a copy of the save (sim/practice.js). While it is
+open, the game writes neither the save nor the account. On leaving, the account in memory is put back exactly as it
+was, and your hero's own world is made again from the save.
+
+Checked in practice.test.mjs (11 checks) and in the browser: a level-37 hero with 1,234 gold entered, fought, switched
+subclass and had 999,999 gold set inside. After leaving, the hero was still level 37 with 1,234 gold, and the saves
+in storage were byte for byte the same.
+
 ### Every streak shows; sharp Bulwark slashes; Quiet Sheath cuts deeper (1.74.22)
 
 Ko Ko: "the bulwark q still doesn't look sharp (still got the round balls). Her r also doesn't look sharp enough" /

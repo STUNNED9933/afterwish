@@ -64,7 +64,12 @@ import { GLOWS, SPEC_LOOKS, specLookOk } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
-import { clearAllOffline, loadSave, storeSave, clearSave, loadSettings, storeSettings, loadAccount, storeAccount , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
+import { clearAllOffline, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
+import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
+// (1.74.23) While the Practice Yard is open nothing is written: not the hero's save, not the account.
+let practiceOn = false;
+const storeSave = (...a) => (practiceOn ? null : storeSaveNow(...a));
+const storeAccount = (...a) => (practiceOn ? null : storeAccountNow(...a));
 import { WEAPONS } from './sim/items.js';
 import { HostRoom, JoinRoom, cleanCode } from './net/room.js';
 import { ServerRoom } from './net/server-room.js';
@@ -350,6 +355,7 @@ function start(hot = {}) {
     if (stale) return; // a newer tab of the game is open: it does the saving now
     if (net && net.role === 'client') return; // the host sends this player's save (see onNetMessage)
     if (world.trial) return; // a Weekly Echo (or a replay of one) never touches the character's save
+    if (world.practice) return; // (1.74.23) nor does the Practice Yard
     account.gold = world.player.gold;
     account.tickets = world.player.tickets;
     if (world.player.keep) account.keep = world.player.keep; // (0.80)
@@ -6843,6 +6849,95 @@ function start(hot = {}) {
     f.focus();
   }
   $('btn-glossary').addEventListener('click', () => toggleGlossary(true));
+  // ------------------------------------------------------- (1.74.23) the Practice Yard (sim/practice.js)
+  // Ko Ko: "its really hard for me to try out all the unlockable skills/ awakened skills to review. I also don't want
+  // to cheat my account ... still need ways to check if the new skills are good or not". Entered from the title
+  // (or the menu, which goes to the title first); a world of its own, made from a copy of the save; on leaving, the
+  // account in memory is put back as it was and the hero's own world is made again from the save.
+  let practiceSnap = null, practicePick = { cls: settings.cls, spec: null };
+  function openPracticeChooser() {
+    const el = $('practice'); if (!el) return;
+    const draw = () => {
+      $('practice-classes').innerHTML = CLASS_IDS.map((c) => `<button type="button" data-cls="${c}" class="${c === practicePick.cls ? 'on' : ''}">${CLASSES[c].name}</button>`).join('');
+      const specs = specsFor(practicePick.cls);
+      if (!specs.includes(practicePick.spec)) { const s0 = loadSave(practicePick.cls); practicePick.spec = s0 && specs.includes(s0.spec) ? s0.spec : specs[0]; }
+      $('practice-specs').innerHTML = specs.map((sp) => `<button type="button" data-spec="${sp}" class="${sp === practicePick.spec ? 'on' : ''}">${SPECS[sp].name}</button>`).join('');
+    };
+    el.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.cls) { practicePick.cls = b.dataset.cls; practicePick.spec = null; draw(); }
+      else if (b.dataset.spec) { practicePick.spec = b.dataset.spec; draw(); }
+    };
+    draw();
+    el.classList.remove('hidden');
+  }
+  function enterPractice() {
+    $('practice').classList.add('hidden');
+    if (world && world.practice) return;
+    if (mode !== 'title') persist();
+    practiceSnap = JSON.stringify(account);
+    practiceOn = true;
+    const { cls, spec } = practicePick;
+    world = makeWorld({ save: practiceSave(loadSave(cls) || { cls }, cls, spec), cls, mode: 'arena', practice: true });
+    renderer.setEnvironment('arena');
+    resetViews();
+    sfx.unlock();
+    setMode('play');
+    drawPracticeBar();
+    hud.banner('The Practice Yard', 'Nothing here is saved or counts. Bring in what you like from the bar at the top.');
+  }
+  function leavePractice() {
+    if (!world || !world.practice) return;
+    $('practice-bar').classList.add('hidden');
+    if (practiceSnap) { const was = JSON.parse(practiceSnap); for (const k of Object.keys(account)) delete account[k]; Object.assign(account, was); }
+    practiceSnap = null;
+    practiceOn = false;
+    save = loadSave(settings.cls) || save;
+    world = makeWorld({ save });
+    renderer.setEnvironment('arena');
+    resetViews();
+    setMode('title');
+  }
+  function drawPracticeBar() {
+    const bar = $('practice-bar'); if (!bar) return;
+    bar.classList.toggle('hidden', !(world && world.practice));
+    if (!world || !world.practice) return;
+    const bs = $('practice-boss');
+    if (bs.options.length < 2) for (const [k, n] of practiceBosses()) { const o = document.createElement('option'); o.value = k; o.textContent = n; bs.appendChild(o); }
+    $('practice-spec').innerHTML = specsFor(world.cls).map((sp) => `<option value="${sp}"${sp === world.player.spec ? ' selected' : ''}>${SPECS[sp].name}</option>`).join('');
+    $('practice-god').checked = !!world.practice.god;
+    $('practice-nocd').checked = !!world.practice.noCd;
+    $('practice-job').checked = !!(world.player.job && world.player.job[world.player.spec]);
+  }
+  $('btn-title-practice').addEventListener('click', () => openPracticeChooser());
+  $('btn-practice').addEventListener('click', () => {
+    if (world && world.practice) return;
+    actions.togglePause && mode === 'pause' && actions.togglePause();
+    // out of the world (saved, as the menu's leave does) and on to the yard's chooser
+    if (mode !== 'title') $('btn-town').click();
+    let n = 0;
+    const wait = () => { if (mode === 'title') openPracticeChooser(); else if (n++ < 50) setTimeout(wait, 200); };
+    wait();
+  });
+  $('practice-close').addEventListener('click', () => $('practice').classList.add('hidden'));
+  $('practice-enter').addEventListener('click', () => enterPractice());
+  $('practice-bar').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pr]'); if (!b || !world || !world.practice) return;
+    if (b.dataset.pr === 'leave') return leavePractice();
+    applyNow({ type: 'practice', do: b.dataset.pr });
+    setTimeout(drawPracticeBar, 60);
+  });
+  $('practice-bar').addEventListener('change', (e) => {
+    if (!world || !world.practice) return;
+    const t = e.target;
+    if (t.id === 'practice-boss' && t.value) { applyNow({ type: 'practice', do: 'boss', boss: t.value }); t.value = ''; }
+    else if (t.id === 'practice-spec') applyNow({ type: 'practice', do: 'spec', id: t.value });
+    else if (t.id === 'practice-god') applyNow({ type: 'practice', do: 'god', on: t.checked });
+    else if (t.id === 'practice-nocd') applyNow({ type: 'practice', do: 'noCd', on: t.checked });
+    else if (t.id === 'practice-job') applyNow({ type: 'practice', do: 'job', on: t.checked });
+    t.blur(); // (so the skill keys work again at once)
+    setTimeout(drawPracticeBar, 60);
+  });
   $('glossary-close').addEventListener('click', () => toggleGlossary(false));
   $('glossary-find').addEventListener('input', (e) => filterGlossary($('glossary-body'), e.target.value));
   { const hb = $('help-glossary'); if (hb) hb.addEventListener('click', () => { toggleHelp(false); toggleGlossary(true); }); }
@@ -6943,6 +7038,7 @@ function start(hot = {}) {
   $('shop-pull10').addEventListener('click', () => shopWish(10));
   $('btn-respec').addEventListener('click', (e) => armThenRun(e.currentTarget, 'Click again to reset your talents', () => applyNow({ type: 'respec' })));
   $('btn-town').addEventListener('click', () => {
+    if (world && world.practice) { leavePractice(); return; } // (1.74.23)
     if (trialRun) {
       finishTrial();
       return;

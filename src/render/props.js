@@ -100,6 +100,10 @@ export function loadProp(name) {
           const material = mesh.material;
           material.roughness = Math.max(material.roughness ?? 1, 0.75);
           material.metalness = 0;
+          // (1.74.8) one model serves every place it stands: a group freed when its thing goes (renderer.disposeGroup:
+          // a world event's shrine, a skill's thrown shield) must not free the model's shape or pictures with it
+          geometry.userData.keep = true;
+          for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (material[k]) material[k].userData.keep = true;
           return { geometry, material, size };
         },
         () => null,

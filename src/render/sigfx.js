@@ -11,6 +11,7 @@ import { loadProp } from './props.js'; // (1.74.5)
 // cones for ice). Where it is a thing, it is the game's own model now (props.js); the drawn parts stay only until it has
 // come. Where it is fire, wind or light, it sheds the effect system's painted particles as it goes.
 const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
+HIDDEN.userData.shared = true;
 function modelIn(m, name, size, { rot = [0, 0, 0], at = [0, 0, 0], hide = [], tint = null, self = true, order = 'ZYX' } = {}) {
   const piv = new THREE.Group(); piv.position.set(...at); piv.rotation.set(rot[0], rot[1], rot[2], order); m.add(piv);
   loadProp(name).then((P) => {

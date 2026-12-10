@@ -5137,6 +5137,9 @@ export class Renderer {
       g.userData = { beam, seam, lock, beamMat };
       this.scene.add(g);
       this.chestView = g;
+      // (1.74.8) Ko Ko: "no more drawn models". Our own chest (t_chest, as the loot chests are) in the curse's dark violet,
+      // glowing from within; the drawn box, lid, bands and seam show only until it has come. The beam and motes stay.
+      this.placeProp('chest', g, { w: 1.15, tint: 0x3a2258, tintBy: 0.7, glow: 0.55, glowColor: 0x8a4aff, hide: [body, lid, band1, band2, seam, lock] }).then((m) => { if (m) g.userData.model = m; });
     }
     const g = this.chestView, U = g.userData;
     g.visible = true;
@@ -5152,6 +5155,7 @@ export class Renderer {
     U.beam.visible = !carried;
     const fl = 0.6 + 0.4 * Math.sin(this.chestT * (carried ? 11 : 3));
     U.seam.material.opacity = 0.5 + 0.45 * fl;
+    if (U.model) U.model.material.emissiveIntensity = 0.35 + 0.4 * fl; // (1.74.8) its glow flickers as the seam did
     U.beamMat.opacity = 0.18 + 0.1 * fl;
     if (this.vfx && Math.random() < (carried ? 0.5 : 0.25)) this.vfx.emit({ x: at.x + (Math.random() - 0.5) * 0.8, y: base + (carried ? 3 : 0.8), z: at.z + (Math.random() - 0.5) * 0.8, n: 1, frame: 8, color: 0xe0c8ff, color2: 0x7a3aff, size: 0.22, life: 0.8, up: 1.2, speed: 0.3 });
   }
@@ -5231,6 +5235,8 @@ export class Renderer {
           const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x9a8f7a, emissive: 0xffd27a, emissiveIntensity: 0.3 }));
           stone.position.y = 1.1;
           g.add(stone);
+          // (1.74.8) "no more drawn models": the shrine is our weathered standing stone, lit gold; the drawn one until it comes
+          this.placeProp('standingstone', g, { h: 2.4, tint: 0xe8d8b0, tintBy: 0.35, glow: 0.3, glowColor: 0xffd27a, hide: [stone] });
         }
         g.position.set(ev.x, 0, ev.z);
         this.scene.add(g);
@@ -7190,6 +7196,9 @@ export class Renderer {
           b.rotation.z = (((i * 13) % 5) - 2) * 0.03;
           b.castShadow = true;
           group.add(b);
+          // (1.74.8) "no more drawn models": Mirror Ice is a row of the frost woods' ice spires, as the Glacier is; each
+          // drawn slab of ice only until its spire has come
+          this.placeProp('icespire', group, { x: b.position.x, h: h * 1.3, rot: i * 1.7, alive: () => !!group.parent, hide: [b] });
         }
         group.position.set(wl.x, 0, wl.z);
         group.rotation.y = -wl.rot;

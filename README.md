@@ -160,6 +160,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Three more drawn things made real (1.74.8)
+
+"No more drawn models", continued:
+
+- **Mirror Ice** (the Frostbinder's borrowed wall) was a row of see-through boxes; it is a row of the frost woods' ice
+  spires now, as Glacier is, rising and sinking as before.
+- **The cursed Wishglass chest** was a box, a half-cylinder lid and two bands; it is our own chest (the loot chests'
+  model) in the curse's dark violet, its glow flickering as the drawn seam did, with its beam and motes as before.
+- **A shrine** (the world event) was a six-sided post; it is our weathered standing stone, lit gold, in its pillar of light.
+
+Under it: a model now serves every place it stands without being freed with any one of them (render/props.js marks its
+shape and pictures kept; renderer.disposeGroup already honours that), so a shrine fading or a thrown shield landing can
+no longer strip the model from the next use. Render only.
+
 ### Glimmers are crystals (1.74.7)
 
 The glimmers on every map (the lore you read by walking up) were a drawn octahedron. Each is the world's own crystal

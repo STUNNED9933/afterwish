@@ -5916,6 +5916,7 @@ function start(hot = {}) {
         ${row('T', 'Talents')}
         ${row('J', 'Journal')}
         ${row('B', 'Ex Voto (the bestiary)')}
+        ${row('U', 'Your subclass\'s collection (the Roost for a Sharpshooter)')}
         ${row('F', 'Use whatever is nearby')}
         ${row('Esc | P', 'Menu and settings')}
         <div class="hp-head">With other people</div>

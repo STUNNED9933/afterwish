@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Clearer collection pictures; U in Help (1.74.4)
+
+The Windrunner's feathers are seen side-on now, so each reads as one long feather and not a pair of wings (the dark
+ones darker); two of the Samurai's scrolls are books (a night-blue book for Moon on the Blade, a stack of practice books
+for The Hundredth Morning), so the eight are told apart at a glance. The Help page lists **U**: your subclass's
+collection.
+
 ### A title for every finished collection (1.74.3)
 
 Finding all eight of a subclass's collection earns its own title (P3: a look, not more power), worn like any other from

@@ -6,8 +6,8 @@ import { STICKER_BY_ID } from '../sim/emotes.js';
 const INK = '#2a1e2e';
 const TAU = Math.PI * 2;
 
-/** The faces, in a speech bubble (from Lacuna's emoticons). */
-function drawFace(g, id) {
+/** A speech bubble round it. */
+function bubble(g) {
   g.lineCap = 'round';
   g.lineJoin = 'round';
   g.fillStyle = '#ffffff';
@@ -22,6 +22,16 @@ function drawFace(g, id) {
   g.fill();
   g.stroke();
   g.fillRect(52, 96, 22, 7);
+}
+/** The faces, in a speech bubble (from Lacuna's emoticons). */
+function drawFace(g, id) {
+  bubble(g);
+  glyph(g, id);
+}
+/** The feeling itself (a cartoon face, a heart, a mark), centred on (64, 58), about 70 px across. */
+function glyph(g, id) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
   const face = (fill = '#ffd34d') => {
     g.fillStyle = fill; g.strokeStyle = '#3a2a1a'; g.lineWidth = 4;
     g.beginPath(); g.arc(64, 58, 34, 0, TAU); g.fill(); g.stroke();
@@ -391,23 +401,77 @@ const BADGES = {
   },
 };
 
-/** Paint sticker `id` into a 2D context, size x size. */
-export function drawSticker(g, id, size = 128) {
+// --- (1.71.10) the faces are the sender's own ---------------------------------------------------------------------
+// Ko Ko, 10 December 2026: "make the stickers using the sub-classes face features rather than the generic ones". Each
+// class and subclass has its face cut from its own painted portrait (assets/stickers/face_<id>.webp); a face sticker is
+// that face in the bubble, ringed in the feeling's colour, with the feeling itself as a small badge at its side (the
+// old cartoon face, a heart, a mark), so it reads at a glance whoever sends it.
+export const FACE_LOOKS = ['warrior', 'archer', 'rogue', 'mage', 'berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
+const FEEL = { happy: '#f2c040', laugh: '#ffb030', love: '#ff5a7a', wow: '#5ac8ff', sad: '#4a8ae8', angry: '#e83a2a', sweat: '#6ab8e8', question: '#3a6aff', exclaim: '#ff3a3a', music: '#9a6aff' };
+const faces = new Map(); // look -> Image (loaded once)
+const waiting = new Map(); // look -> callbacks for when it has loaded
+/** The face of a class or subclass (an Image once loaded, else null); `then` is called when it arrives. */
+export function stickerFace(look, then) {
+  if (!look || !FACE_LOOKS.includes(look) || typeof Image === 'undefined') return null;
+  let im = faces.get(look);
+  if (!im) {
+    im = new Image();
+    faces.set(look, im);
+    waiting.set(look, []);
+    im.onload = () => { for (const f of waiting.get(look) || []) f(); waiting.delete(look); };
+    im.src = `stickers/face_${look}.webp`;
+  }
+  if (im.complete && im.naturalWidth) return im;
+  if (then && waiting.has(look)) waiting.get(look).push(then);
+  return null;
+}
+function drawOwnFace(g, id, im) {
+  bubble(g);
+  const col = FEEL[id] || '#f2c040';
+  g.save();
+  g.beginPath(); g.arc(60, 56, 41, 0, TAU); g.clip();
+  g.drawImage(im, 19, 15, 82, 82);
+  if (id === 'sad') { g.fillStyle = 'rgba(40, 80, 160, 0.22)'; g.fillRect(0, 0, 128, 128); }
+  if (id === 'angry') { const gr = g.createRadialGradient(60, 56, 20, 60, 56, 44); gr.addColorStop(0, 'rgba(255,40,20,0)'); gr.addColorStop(1, 'rgba(255,40,20,0.45)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+  if (id === 'love') { g.fillStyle = 'rgba(255, 90, 140, 0.16)'; g.fillRect(0, 0, 128, 128); }
+  g.restore();
+  g.lineWidth = 5; g.strokeStyle = col;
+  g.beginPath(); g.arc(60, 56, 42, 0, TAU); g.stroke();
+  g.lineWidth = 2.5; g.strokeStyle = INK;
+  g.beginPath(); g.arc(60, 56, 44.5, 0, TAU); g.stroke();
+  // the feeling, as a badge at its side
+  g.save();
+  g.translate(97, 88); g.scale(0.4, 0.4); g.translate(-64, -58);
+  g.fillStyle = '#ffffff'; g.strokeStyle = INK; g.lineWidth = 9;
+  g.beginPath(); g.arc(64, 58, 50, 0, TAU); g.fill(); g.stroke();
+  glyph(g, id);
+  g.restore();
+}
+
+/** Paint sticker `id` into a 2D context, size x size; `look` (a class or subclass) puts their own face in it. */
+export function drawSticker(g, id, size = 128, look = null) {
   g.save();
   g.scale(size / 128, size / 128);
   const S = STICKER_BY_ID[id];
+  const im = !(S && (S.boss || S.breach || S.festival)) ? stickerFace(look) : null;
   if (S && (S.boss || S.breach || S.festival) && BADGES[id]) BADGES[id](g);
+  else if (im) drawOwnFace(g, id, im);
   else drawFace(g, id);
   g.restore();
 }
 
 const cache = new Map();
-/** A 128 px canvas of the sticker (made once). */
-export function stickerCanvas(id) {
-  if (cache.has(id)) return cache.get(id);
+/**
+ * A 128 px canvas of the sticker (made once a sticker and face). `look`: whose face; `redrawn` is called if the face
+ * arrives after (the canvas is painted again, so a texture made from it needs its update).
+ */
+export function stickerCanvas(id, look = null, redrawn = null) {
+  const key = id + '|' + (look || '');
+  if (cache.has(key)) return cache.get(key);
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
-  drawSticker(cv.getContext('2d'), id, 128);
-  cache.set(id, cv);
+  drawSticker(cv.getContext('2d'), id, 128, look);
+  if (look && !stickerFace(look, () => { const g = cv.getContext('2d'); g.clearRect(0, 0, 128, 128); drawSticker(g, id, 128, look); if (redrawn) redrawn(); })) { /* painted again when the face arrives */ }
+  cache.set(key, cv);
   return cv;
 }

@@ -43,6 +43,12 @@ function copyFish() {
   mkdirSync('dist/fish', { recursive: true });
   for (const f of readdirSync('assets/fish')) if (f.endsWith('.webp')) copyFileSync(`assets/fish/${f}`, `dist/fish/${f}`);
 }
+/** (1.71.10) each class's and subclass's face, cut from its portrait, for the face stickers: assets/stickers -> stickers/ */
+function copyStickers() {
+  if (!existsSync('assets/stickers')) return;
+  mkdirSync('dist/stickers', { recursive: true });
+  for (const f of readdirSync('assets/stickers')) if (f.endsWith('.webp')) copyFileSync(`assets/stickers/${f}`, `dist/stickers/${f}`);
+}
 function copyNature() {
   if (!existsSync('assets/nature')) return;
   mkdirSync('dist/nature', { recursive: true });
@@ -148,6 +154,7 @@ copyPortraits();
 copyArt();
 copyNature();
 copyFish();
+copyStickers();
 copySkillIcons();
 copyFx();
 copyRecorded();

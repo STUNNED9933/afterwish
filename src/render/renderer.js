@@ -3118,12 +3118,15 @@ export class Renderer {
       let v = this.stickerViews.get(k);
       if (!v) {
         this.texCache = this.texCache || new Map();
-        let tex = this.texCache.get('sticker:' + s.id);
+        const tk = 'sticker:' + s.id + '|' + (s.look || ''); // (1.71.10) in the sender's own face
+        let tex = this.texCache.get(tk);
         if (!tex) {
-          tex = new THREE.CanvasTexture(stickerCanvas(s.id));
+          const holder = {};
+          tex = new THREE.CanvasTexture(stickerCanvas(s.id, s.look || null, () => { if (holder.tex) holder.tex.needsUpdate = true; }));
+          holder.tex = tex;
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.userData.keep = true;
-          this.texCache.set('sticker:' + s.id, tex);
+          this.texCache.set(tk, tex);
         }
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
         sp.renderOrder = 40;
@@ -6787,8 +6790,8 @@ export class Renderer {
       // (1.9) stickers over heads: yours and every other player's here
       const st = [];
       const me = world.player;
-      if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2 });
-      if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2 });
+      if (me && me.sticker && !me.dead) st.push({ key: 'me', id: me.sticker.id, at: me.sticker.at, x: me.x, z: me.z, h: 2, look: me.spec || world.cls || null }); // (1.71.10) look: whose face
+      if (world.mode === 'explore' && world.allies) for (const a of world.allies()) if (a.sticker && !a.dead) st.push({ key: a.pid, id: a.sticker, at: a.stickerAt, x: a.x, z: a.z, h: 2, look: a.spec || a.cls || null });
       this.syncStickers(st, world.time, dt);
       // (1.9.8) companions: yours, and those of everyone with you
       const pets = [];

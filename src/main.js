@@ -36,7 +36,7 @@ import { makeRecorded, RECORDED, RECORDED_FIGHT } from './music/recorded.js'; //
 import { MAPS, MAP_IDS, waygateName } from './sim/maps.js';
 import { BOSSES, ENEMIES } from './sim/defs.js';
 import { WHEEL_EMOTES, STICKERS, STICKER_OF_BOSS, hasSticker } from './sim/emotes.js'; // (1.9)
-import { drawSticker } from './ui/stickers.js';
+import { drawSticker, stickerFace } from './ui/stickers.js';
 import { TITLES } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { COMPANIONS, BOND_JOBS } from './sim/companions.js';
@@ -6156,7 +6156,12 @@ function start(hot = {}) {
     el.innerHTML = `<div class="ew-head">Emotes <span>Move or act to stop one</span></div><div class="ew-row">${em}</div>
       <div class="ew-head">Stickers <span>${got} of ${STICKERS.length} · earn more from Nightmare bosses and Breaches</span></div><div class="ew-grid">${st}</div>
       <div class="ew-foot">Looks, companions and titles are in your Inventory's Cosmetics tab (<kbd>Tab</kbd>) · <kbd>Shift+X</kbd> or <kbd>Esc</kbd> closes</div>`; // (1.13.8) they moved there
-    for (const cv of el.querySelectorAll('canvas[data-paint]')) drawSticker(cv.getContext('2d'), cv.dataset.paint, 64);
+    { // (1.71.10) the faces are your own subclass's (or class's), painted again once its face has loaded
+      const look = p.spec || world.cls || null;
+      const paint = () => { for (const cv of el.querySelectorAll('canvas[data-paint]')) { const g = cv.getContext('2d'); g.clearRect(0, 0, 64, 64); drawSticker(g, cv.dataset.paint, 64, look); } };
+      paint();
+      if (look && !stickerFace(look, paint)) { /* painted again when it arrives */ }
+    }
     for (const b of el.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { world.command({ type: 'emote', id: b.dataset.emote }); toggleEmoteWheel(false); });
     for (const b of el.querySelectorAll('[data-snow]')) b.addEventListener('click', () => { world.command({ type: 'snowball' }); toggleEmoteWheel(false); });
     for (const b of el.querySelectorAll('[data-outfit]')) b.addEventListener('click', () => {

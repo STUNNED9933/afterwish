@@ -160,6 +160,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Stickers in your own face, a mascot, and a new Afterwish wordmark (1.71.11)
+
+Ko Ko, 10 December 2026, 10:04: "can you also make the stickers using the sub-classes face features rather than the generic
+ones. Our game also needs an mascot. Try to make the After Wish Logo looks better and unique".
+- **Face stickers:** the ten face stickers (happy, laugh, love, wow, sad, angry, phew, ?, !, la la) now show the sender's own
+  face, cut from their subclass's (or class's) painted portrait (`assets/stickers/face_<id>.webp`, 16 faces). The face is
+  ringed in the feeling's colour (love is pink, angry red with a glow, sad blue and dimmed), and the feeling's old cartoon
+  sits as a small badge at its side, so it still reads at a glance. Over heads, every player's sticker is their own face; on
+  the wheel, yours. The bosses' badges are as they were.
+- **A mascot: the Wishling.** The hooded little spirit of the wishes already wanders the game (made with Tripo, ASSETS.md)
+  and is the weakest thing you meet, the way the oldest game mascots are. It now waves from beside the name on the title
+  screen (`assets/art/mascot_wishling.webp`, rendered from its model).
+- **The wordmark:** AFTER in small, spaced gold capitals over a great italic "wish" in ivory turning to ice blue. Its i is
+  dotted with a four-point wish-star that falls in once along a thin trail and then breathes, and the Wishling pops up
+  beside it. That is the one moment of motion, played once. It doesn't move for players who ask for less motion.
+- Checked: pictures of the sticker wheel as an Assassin, a sticker over his head, and the title screen. `npm test` passes.
+  Claude decided the look; whether the Wishling is the mascot is Ko Ko's call.
+
 ### The Assassin's W and R pull their weight, no cast without a target, emotes fixed, a clearer Wishkeep line (1.71.10)
 
 Ko Ko, 10 December 2026, 09:48 to 10:02: "assassin's w needs more power budget. Maybe add extra unique chain interactions

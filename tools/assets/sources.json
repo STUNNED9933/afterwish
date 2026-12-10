@@ -44,7 +44,8 @@
    "page": "https://opengameart.org/node/81753",
    "by": "Lucian Pavel",
    "licence": "CC0",
-   "note": "Kite (heater) Shield 1, from his 'Medieval Weapons/Shields' pack: 504 polygons, 2 skins, 1024 px albedo, normal, metallic (roughness in alpha) and AO. For Shield Toss (1.74.22), Ko Ko: the shield should look sharper, with more detail."
+   "note": "Kite (heater) Shield 1, from his 'Medieval Weapons/Shields' pack: 504 polygons, 2 skins, 1024 px albedo, normal, metallic (roughness in alpha) and AO. For Shield Toss (1.74.22), Ko Ko: the shield should look sharper, with more detail.",
+   "pick": "\\.fbx$|Textures 1/|Textures 2/"
   }
  ]
 }

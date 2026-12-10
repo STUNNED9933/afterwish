@@ -332,3 +332,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 08:40  **1.71.6**: indicators lie on the hills (aimfx reads the height field; a 1.71.5 bug); the fan as soft beams; one band per lane; reach a fine line; flatter circles; lighter cone.
 - 09:00  **1.71.7**: training dummies and Lark's stocked herb stall from Quaternius's Fantasy Props MegaKit (CC0, via OpenGameArt); tools/assets/compose.py; prop loader unpacks quantised positions (tall models broke into spikes).
 - 10:00  **1.71.8**: plank benches, a roofed notice board (Haven's two boards and the Wishes), Echo Ring and altar standing stones, the Seraph's candle plinth, the Telling Glass's foot (Quaternius CC0 kits + our Tripo stones); compose.py takes several kits.
+- 10:05  **1.71.9**: the yard's earth drawn under skills' ground marks; Circling Wyrm flies our wyrm model (guardDragon, circle option). The Wishkeep line waits (a sim change, a player online).

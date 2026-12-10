@@ -160,6 +160,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skills no longer vanish under the training yard, and a real wyrm for Circling Wyrm (1.71.9)
+
+Ko Ko, 10 December 2026, 09:48: "confusing tip at the top UI in wishkeep '[or] to change'", "D skill of sharpshooter hidden
+under ground (same for many skills). need actual dragon animation for the d skill rather than the drawn shape of dragon."
+- **Skills hidden under the yard:** the training yard's painted earth (1.71.5) is see-through at its edge, so it is drawn
+  with the see-through things. It was drawn after them, over every mark a skill leaves on the ground. It is now drawn first,
+  so every ring, burst and mark shows on top (P8: readable; P13: a bug).
+- **Circling Wyrm** is now the game's own wyrm model, the one that guards the Sharpshooter. Its body bends along the ring it
+  flies round the foe, in whatever look she wears. The drawn curl only flies until the model has loaded, and the model is
+  removed when the skill ends.
+- **The Wishkeep's line** is reworded in the next release, not this one. That line comes from the game world, and changing
+  it restarts the server world; someone was playing, so it waits.
+- Checked: a picture of the wyrm circling the middle dummy in the yard, with its ring showing over the earth. `npm test`
+  passes. Claude decided (P1, P8, P13).
+
 ### Benches, notice boards, the Echo Ring, altars, the Seraph's plinth and the Telling Glass made real (1.71.8)
 
 Ko Ko, 10 December 2026, 09:10: "yes please carry on" (the next things still drawn in code: "no more drawn models please").

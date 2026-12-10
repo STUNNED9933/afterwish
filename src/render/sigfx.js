@@ -189,6 +189,16 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.position.set(x, 0.1, z);
     m.scale.setScalar(pr.radius || 3);
     const o = m.userData.orbit;
+    // (1.71.9) Ko Ko: "need actual dragon animation for the d skill rather than the drawn shape of dragon": the Circling
+    // Wyrm is our own wyrm model now, the one that guards her (renderer.js guardDragon), its body bent along the ring it
+    // flies round the foe, in the look she wears. The drawn curl only flies until the model has loaded.
+    const now = R.time, dt = Math.min(0.1, Math.max(0, now - (m.userData.t0 ?? now)));
+    m.userData.t0 = now;
+    const mine = !R.allyViews || !R.allyViews.has(pr.pid);
+    R.guardDragon('hound' + pr.id, x, z, true, dt, { look: mine ? R.wyrmTint : null, wild: 0, circle: Math.max(1.4, (pr.radius || 3) * 0.6) });
+    const G = R.guardDragons && R.guardDragons.get('hound' + pr.id);
+    o.visible = !(G && (G.wyrm || G.model));
+    if (!o.visible) return;
     o.position.y = (1.5 + 0.25 * Math.sin(R.time * 3)) / (pr.radius || 3);
     o.rotation.y -= 0.16;
     if (Math.random() < 0.5) { const t = -o.rotation.y; R.burst(x + Math.cos(t) * 0.62 * (pr.radius || 3), 1.6, z + Math.sin(t) * 0.62 * (pr.radius || 3), { count: 1, color: 0xffe08a, speed: 0.6, up: 0.4, gravity: 0, life: 0.35, size: 1 }); }

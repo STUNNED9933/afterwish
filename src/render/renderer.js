@@ -764,7 +764,7 @@ export class Renderer {
       TL.load('art/yard_dirt_n.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4.4, 4.4); earthMat.normalMap = t; earthMat.normalScale = new THREE.Vector2(0.9, 0.9); earthMat.needsUpdate = true; }, undefined, () => {});
       const earthGeo = new THREE.CircleGeometry(7.2, 48).rotateX(-Math.PI / 2);
       const earth = new THREE.Mesh(earthGeo, earthMat);
-      earth.position.y = 0.04; earth.receiveShadow = true; earth.renderOrder = 1; yard.add(earth);
+      earth.position.y = 0.04; earth.receiveShadow = true; earth.renderOrder = -1; yard.add(earth); // (1.71.9) drawn before every see-through thing: at 1 it was laid over the skills' marks on the ground and hid them (Ko Ko: "hidden under ground ... same for many skills")
       for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; const toPlaza = Math.atan2(-TRAINING.z, -TRAINING.x), off = Math.atan2(Math.sin(a - toPlaza), Math.cos(a - toPlaza)); if (Math.abs(off) < 0.6) continue; /* the way in, open */ this.placeProp('lantern', yard, { x: Math.cos(a) * 6.4, z: Math.sin(a) * 6.4, h: 2.2, glow: 0.45, glowColor: 0xffb060 }); }
       this.placeProp('banner', yard, { x: -1.2, z: -4.6, h: 3.6, tint: 0xc8463a, tintBy: 0.7 });
       loadProps().then((P) => {
@@ -3160,6 +3160,14 @@ export class Renderer {
    * that beat. About half as big again, so it reads from the game's camera. Nothing lit. When it takes a blow for her
    * it darts at whoever struck (`lunge`) and bursts there.
    */
+  /** (1.71.9) A dragon whose owner is gone (a Circling Wyrm's flight over): its body and the map entry go. */
+  dropDragon(key) {
+    const D = this.guardDragons && this.guardDragons.get(key);
+    if (!D) return;
+    this.scene.remove(D.g);
+    for (const W of [D.baseWyrm, ...Object.values(D.looks || {})]) if (W) { W.geo.dispose(); if (W.ownMat) W.ownMat.dispose(); }
+    this.guardDragons.delete(key);
+  }
   guardDragon(key, x, z, on, dt, opt = null) {
     this.guardDragons = this.guardDragons || new Map();
     let D = this.guardDragons.get(key);
@@ -3255,7 +3263,7 @@ export class Renderer {
       });
     }
     if (!D.on) { D.on = true; D.g.visible = true; if (!D.lunge) D.trail.length = 0; }
-    if (opt) { D.look = opt.look; D.wild = opt.wild; D.catchK = opt.k || 0; } // (1.62) a wild wyrm: the look it has, and whether it is spent (2); (1.65) or caught (3: its last flight, k from 0 to 1)
+    if (opt) { D.look = opt.look; D.wild = opt.wild; D.catchK = opt.k || 0; D.circle = opt.circle || 0; } // (1.71.9) circle: the ring it flies round a foe (a Circling Wyrm) // (1.62) a wild wyrm: the look it has, and whether it is spent (2); (1.65) or caught (3: its last flight, k from 0 to 1)
     { // (1.65) Ko Ko: "Wild dragons should be much bigger (boss size)". Everything in its group is placed in the world's
       // own coordinates, so the whole group is scaled about the spot it circles: body, wings, ring and height together.
       const S = D.wild === 3 ? WYRM.size * (1 - D.catchK) * (1 - D.catchK) + 0.05 : D.wild ? WYRM.size : 1;
@@ -3282,11 +3290,11 @@ export class Renderer {
       // (1.62) a winged one flies a wider ring, above her head: its wings are not to pass through her
       // a wild one wheels fast and low over its own ground; spent, it sinks and barely turns
       const wide = !!(D.wyrm && D.wyrm.wings), wild = D.wild || 0;
-      const a = D.t * (wild === 3 ? 6.5 : wild === 2 ? 0.45 : wild ? 1.5 : wide ? 1.25 : 1.7), r = (wild === 3 ? 1.3 : wild === 2 ? 0.8 : wild ? 1.15 : wide ? 2.0 : 1.25) + 0.18 * Math.sin(D.t * 1.3);
+      const a = D.t * (D.circle ? 2.4 : wild === 3 ? 6.5 : wild === 2 ? 0.45 : wild ? 1.5 : wide ? 1.25 : 1.7), r = (D.circle || (wild === 3 ? 1.3 : wild === 2 ? 0.8 : wild ? 1.15 : wide ? 2.0 : 1.25)) + 0.18 * Math.sin(D.t * 1.3);
       hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + (wild === 3 ? 1.2 + 26 * D.catchK * D.catchK : wild === 2 ? 0.6 : wild ? 1.5 : wide ? 2.5 : 1.45) + (wild === 2 ? 0.08 : 0.3) * Math.sin(D.t * 2.6);
       // (1.62) hers, winged: its ring lies behind her (away from the camera, which looks from the south and above), so
       // it turns over her shoulders and never across her: from in front, a body that wide hid her once a lap (seen)
-      if (wide && !wild) hz = z - 1.25 + Math.sin(a) * 1.1;
+      if (wide && !wild && !D.circle) hz = z - 1.25 + Math.sin(a) * 1.1;
     }
     D.at = [hx, hy, hz];
     if (D.wyrm) {
@@ -5947,6 +5955,7 @@ export class Renderer {
         if (!m.geometry.userData.keep) m.geometry.dispose();
         if (!m.material.userData.shared) m.material.dispose();
         this.projViews.delete(id);
+        if (m.userData.sig === 'wyrm') this.dropDragon('hound' + id); // (1.71.9) its real wyrm goes with it
       }
     }
     this.stepRain();

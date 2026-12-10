@@ -340,3 +340,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 11:40  **1.71.14**: gear icons rendered from the models (145, weapons by tier name, sets by subclass, Immortals gold, Eternals white and red), tile and frame painted round them.
 - 11:35  **1.71.15**: Immortal and Eternal pictures each with touches of their own (lightning, laurel, halos, wings, phoenix, star stone), breathing in the bag.
 - 11:55  **1.72.0**: follow-ups (119, one loop through every kit) and a chain reaction on every skill that strikes (41 new); weakest kits raised most.
+- 12:00  **1.72.1**: the last drawn scenery given models (pottery, bookshelf, pages from the Fantasy kit; mesas, floating rocks, fungus and lava rocks, rubble, kelp, wheat, heather, spore caps from the kits' own).

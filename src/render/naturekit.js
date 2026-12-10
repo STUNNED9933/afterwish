@@ -10,13 +10,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (1.72.1) stand-ins made of several models
 
 const KIT = { ready: false, models: new Map(), tex: {} };
 const TEX = { bark_normal: 1, bark_dead: 1, bark_twisted: 1, rocks: 0, plants: 0, leaf_normal: 0, leaf_pine: 0, leaf_twisted: 0, flowers: 0, mushrooms: 0 }; // 1: tiled
 /** Which picture each of the pack's materials uses. */
 export const KIT_TEX = { Bark_NormalTree: 'bark_normal', Bark_DeadTree: 'bark_dead', Bark_TwistedTree: 'bark_twisted', Rocks: 'rocks', Leaves: 'plants', Leaves_NormalTree: 'leaf_normal', Leaves_Pine: 'leaf_pine', Leaves_TwistedTree: 'leaf_twisted', Flowers: 'flowers', Mushrooms: 'mushrooms', Grass: 'grass' };
 /** (1.69) Models made for this world: models/t_<id>.glb. The ones whose material glows a little by itself. */
-export const MADE = ['crystal', 'mushroom', 'ruinwall', 'standingstone', 'basalt', 'obsidian', 'stump', 'log', 'icespire', 'cactus', 'palm', 'pillar', 'totem', 'tombstone', 'cairn'];
+export const MADE = ['crystal', 'mushroom', 'ruinwall', 'standingstone', 'basalt', 'obsidian', 'stump', 'log', 'icespire', 'cactus', 'palm', 'pillar', 'totem', 'tombstone', 'cairn', 'pottery', 'shelf', 'pages'];
+/** (1.72.1) Those joined from Quaternius's Fantasy Props MegaKit (CC0, tools/assets/composed.json): models/q_<id>.glb. */
+const MADE_FILE = { pottery: 'q_pottery', shelf: 'q_shelf', pages: 'q_pages' };
 export const MADE_GLOW = { Made_crystal: 0.45, Made_icespire: 0.25, Made_obsidian: 0.12, Made_mushroom: 0.18 };
 /** The cut-outs (leaves, fronds, petals): drawn from both sides, lit as one soft mass. */
 export const KIT_LEAFY = new Set(['Leaves', 'Leaves_NormalTree', 'Leaves_Pine', 'Leaves_TwistedTree', 'Flowers', 'Grass']);
@@ -37,7 +40,7 @@ export function loadKit() {
   }));
   // (1.69) and the shapes made for this world (Tripo: ASSETS.md), each a model with its own painting: the ones the
   // pack has nothing like. A missing one is simply not there: its drawn shape stays.
-  const made = MADE.map((id) => loader.loadAsync(`models/t_${id}.glb`).then((g) => [id, g], () => [id, null]));
+  const made = MADE.map((id) => loader.loadAsync(`models/${MADE_FILE[id] || 't_' + id}.glb`).then((g) => [id, g], () => [id, null]));
   loading = Promise.all([loader.loadAsync('models/nature_kit.glb'), Promise.all(made), ...texes]).then(([gltf, madeList]) => {
     gltf.scene.updateMatrixWorld(true);
     for (const node of gltf.scene.children) {
@@ -90,6 +93,7 @@ export function loadKit() {
       geo.setAttribute('position', f32(mesh.geometry.attributes.position, 3));
       if (mesh.geometry.attributes.normal) geo.setAttribute('normal', f32(mesh.geometry.attributes.normal, 3));
       if (mesh.geometry.attributes.uv) geo.setAttribute('uv', f32(mesh.geometry.attributes.uv, 2));
+      if (mesh.geometry.attributes.color) geo.userData.vc = f32(mesh.geometry.attributes.color, 3).array; // (1.72.1) the kits' pieces carry their colours on their points (the texture is a grey trim sheet)
       if (mesh.geometry.index) geo.setIndex(mesh.geometry.index.clone());
       geo.applyMatrix4(mesh.matrixWorld);
       if (geo.attributes.normal) geo.normalizeNormals(); else geo.computeVertexNormals();
@@ -116,7 +120,8 @@ function painted(part, fn) {
   for (const k of ['position', 'normal', 'uv']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
   if (src.index) g.setIndex(src.index);
   const P = src.attributes.position, N = src.attributes.normal, arr = new Float32Array(P.count * 3), c = new THREE.Color();
-  for (let i = 0; i < P.count; i++) { fn(c, P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i)); arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  const vc = src.userData.vc || null; // (1.72.1) a model's own colours, under the land's
+  for (let i = 0; i < P.count; i++) { fn(c, P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i)); if (vc) { c.r *= vc[i * 3]; c.g *= vc[i * 3 + 1]; c.b *= vc[i * 3 + 2]; } arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
   g.boundingBox = src.boundingBox; g.boundingSphere = src.boundingSphere;
   return { geo: g, mat: part.mat };
@@ -159,6 +164,43 @@ function madeOne(id, tall, tint, amt) {
   const t = tint ? C('#ffffff').lerp(C(tint).multiplyScalar(1.6), amt) : C('#ffffff');
   return { layers: M.parts.map((p) => painted(p, (c, x, y) => c.copy(t).multiplyScalar(0.72 + 0.28 * sm(0, 0.35, y)))), fit: tall };
 }
+// (1.72.1) Stand-ins made of several models: a part moved, turned and sized (its own copy of the points), and the
+// parts of one material joined back into one, so each material is still one draw.
+function moved(layer, { t = [0, 0, 0], s = 1, sv = null, rx = 0, ry = 0, rz = 0 } = {}) {
+  const g = layer.geo.clone();
+  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...t), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'ZYX')), new THREE.Vector3(...(sv || [s, s, s]))));
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return { geo: g, mat: layer.mat };
+}
+function joined(layers) {
+  const by = new Map();
+  for (const L of layers) { if (!by.has(L.mat)) by.set(L.mat, []); by.get(L.mat).push(L.geo); }
+  const out = [];
+  for (const [mat, gs] of by) { const g = gs.length === 1 ? gs[0] : mergeGeometries(gs, false); if (g) { g.computeBoundingBox(); g.computeBoundingSphere(); out.push({ geo: g, mat }); } }
+  return out;
+}
+/** The highest point of these parts near (x, z): where something set on top of them stands. */
+function topAt(layers, x, z, r = 0.22) {
+  let y = 0;
+  for (const L of layers) { const P = L.geo.attributes.position; for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i) - x, P.getZ(i) - z) < r && P.getY(i) > y) y = P.getY(i); }
+  return y;
+}
+/** A rock of the kit painted (as `rock` does), at its own size: one unit round, as tall as it is. */
+function rockParts(model, { stone, top = null, topAmt = 0, band = null }) {
+  const M = KIT.models.get(model); if (!M) return null;
+  const s = C(stone).multiplyScalar(LIFT), t = top ? C(top).multiplyScalar(LIFT) : null, B = band ? band.map((c) => C(c).multiplyScalar(LIFT)) : null;
+  return { tall: M.tall, layers: M.parts.map((p) => painted(p, (c, x, y, z, nx, ny) => {
+    if (B) c.copy(B[(((Math.floor((y / M.tall) * 7 + Math.sin(x * 3.1 + z * 2.3) * 0.5)) % B.length) + B.length) % B.length]); else c.copy(s);
+    c.multiplyScalar(0.66 + 0.34 * sm(0, 0.5, y)); if (t) c.lerp(t, topAmt * sm(0.45, 0.9, ny));
+  })) };
+}
+/** A made model's parts, painted as `madeOne` paints them, one unit tall. */
+function madeParts(id, tint, amt, paint = null) {
+  const M = KIT.models.get('Made_' + id); if (!M) return null;
+  const t = tint ? C('#ffffff').lerp(C(tint).multiplyScalar(1.6), amt) : C('#ffffff');
+  return M.parts.map((p) => painted(p, paint || ((c, x, y) => c.copy(t).multiplyScalar(0.72 + 0.28 * sm(0, 0.35, y)))));
+}
+
 /**
  * The kit's stand-in for one of the drawn species (species.js), with the same options, or null if there is none
  * (or the kit is not in yet). { layers: [{ geo, mat }], fit, fitY }: fit scales it to the size the drawn one had.
@@ -204,6 +246,36 @@ export function kitSpecies(name, o = {}) {
       const M = KIT.models.get((o.seed ?? 1) % 2 ? 'Mushroom_Common' : 'Mushroom_Laetiporus'); if (!M) return null;
       const t = C(o.cap ?? '#ffffff').lerp(C('#ffffff'), 0.5); // the pack's own painted caps, leaning toward the land's colour
       return { layers: M.parts.map((p) => painted(p, (c, x, y) => c.copy(t).multiplyScalar(0.75 + 0.25 * sm(0, 0.3, y)))), fit: 0.32 }; }
+    // (1.72.1) the last of the drawn scenery given to models (Ko Ko, 9 December 2026: "Please replace all drawn objects")
+    case 'mesa': { const R = rockParts(variant('Rock_Medium', 3, o.seed ?? 2), { stone: '#b07848', top: o.top ?? '#d8b078', topAmt: 0.7, band: o.bands ?? ['#b07848', '#c89460', '#9a6438'] }); if (!R) return null; return { layers: R.layers, fit: 1.02, fitY: 1.9 / R.tall }; }
+    case 'floating': { // a rock hanging upside down over a stub of stone, a crystal on top (the Sanctum)
+      const R = rockParts(variant('Rock_Medium', 3, o.seed ?? 8), { stone: o.stone ?? '#3a3a6a', top: '#6a6aa0', topAmt: 0.4 }); if (!R) return null;
+      const H = R.tall, cr = madeParts('crystal', o.crystal ?? '#9fe0ff', 0.55) || [];
+      return { layers: joined([...R.layers.map((L) => moved(L, { rx: Math.PI, sv: [0.95, 1.3 / H, 0.95], t: [0, 2.45, 0] })), ...R.layers.map((L) => moved(L, { s: 0.42, ry: 1.3 })), ...cr.map((L) => moved(L, { s: 0.85, t: [0.05, 2.3, -0.05] }))]), fit: 1 }; }
+    case 'fungusRock': { // a boulder grown over with small glowing mushrooms
+      const R = rockParts(variant('Rock_Medium', 3, o.seed ?? 6), { stone: o.stone ?? '#3a2e4a', top: '#5a3a6a', topAmt: 0.6 }); if (!R) return null;
+      const cap = C(o.cap ?? '#c060ff').lerp(C('#ffffff'), 0.06).multiplyScalar(1.9), white = C('#ffffff');
+      const mush = madeParts('mushroom', null, 0, (c, x, y) => c.copy(white).lerp(cap, sm(0.5, 0.68, y))) || [];
+      const spots = [[0.3, 0.15, 0.32], [-0.25, 0.3, 0.26], [0.05, -0.35, 0.22], [-0.4, -0.2, 0.18]];
+      return { layers: joined([...R.layers, ...spots.flatMap(([x, z, h]) => mush.map((L) => moved(L, { s: h, t: [x, topAt(R.layers, x, z) - 0.04, z], ry: x * 7 })))]), fit: 1.02, fitY: 0.86 }; }
+    case 'lavaRock': { // a dark boulder split by black glass with fire in its seams
+      const R = rockParts(variant('Rock_Medium', 3, o.seed ?? 4), { stone: o.stone ?? '#2a1e1c', top: '#4a3430', topAmt: 0.4 }); if (!R) return null;
+      const glass = madeParts('obsidian', null, 0) || [];
+      return { layers: joined([...R.layers, ...glass.map((L) => moved(L, { s: 0.95, t: [0.22, topAt(R.layers, 0.22, 0.1) - 0.3, 0.1], rz: -0.35 })), ...glass.map((L) => moved(L, { s: 0.7, t: [-0.32, topAt(R.layers, -0.32, -0.15) - 0.22, -0.15], rz: 0.4, ry: 2 }))]), fit: 1.02, fitY: 0.7 / 0.78 * 0.86 }; }
+    case 'cityRubble': { // sandstone ruins of the city: a block and a fallen column
+      const R = rockParts(variant('Rock_Medium', 3, o.seed ?? 9), { stone: o.stone ?? '#c4a476', top: o.dark ?? '#8a6a48', topAmt: 0.25 }); if (!R) return null;
+      const col = madeParts('pillar', o.stone ?? '#c4a476', 0.45) || [];
+      return { layers: joined([...R.layers.map((L) => moved(L, { s: 0.75, t: [-0.3, 0, 0] })), ...col.map((L) => moved(L, { s: 1.4, rz: Math.PI / 2, t: [0.75, 0.3, 0.2], ry: 0.4 }))]), fit: 1 }; }
+    case 'kelp': { const l = o.color ?? ['#1a4a32', '#5aa060']; return plant('Grass_Common_Tall', { lo: l[0], hi: l[1], tall: 2.2 }); }
+    case 'wheat': { const l = o.color ?? ['#a8843a', '#f0d070']; return plant('Grass_Common_Tall', { lo: l[0], hi: l[1], tall: 1.0 }); }
+    case 'heather': { const cs = o.colors ?? ['#6a3a7a', '#b070c8']; return plant('Bush_Common_Flowers', { lo: '#2e2a30', hi: cs[0], flower: cs[1], size: 0.42 }); }
+    case 'sporeCaps': { // a cluster of small glowing caps
+      const cap = C(o.cap ?? '#ff8ae8').lerp(C('#ffffff'), 0.06).multiplyScalar(1.9), white = C('#ffffff');
+      const mush = madeParts('mushroom', null, 0, (c, x, y) => c.copy(white).lerp(cap, sm(0.5, 0.68, y))); if (!mush) return null;
+      return { layers: joined([[0, 0, 0.5], [0.25, 0.18, 0.34], [-0.2, 0.22, 0.28], [0.05, -0.25, 0.4]].flatMap(([x, z, h]) => mush.map((L) => moved(L, { s: h, t: [x, 0, z], ry: x * 9 })))), fit: 1 }; }
+    case 'pottery': return madeOne('pottery', 0.55, null, 0);
+    case 'shelf': return madeOne('shelf', 2.3, null, 0);
+    case 'pages': return madeOne('pages', 0.2, null, 0);
     default: return null;
   }
 }

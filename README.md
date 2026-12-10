@@ -160,6 +160,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The last drawn scenery given models (1.72.1)
+
+From the morning's check ("anything still drawn in code"), and Ko Ko, 9 December 2026: "Please replace all drawn objects".
+Twelve kinds of scenery in the lands were still shapes the game drew in code. Each now uses models: the nature kit's,
+the Tripo models made for this world, and three new ones joined from Quaternius's free Fantasy Props kit (credited in
+ASSETS.md).
+- **New models:** pottery (two vases, a pot and broken shards: the Dunes, the Glass); a bookshelf filled with books, and
+  fallen books and scrolls (the Drowned Archive).
+- **Combined from existing models:**
+  - **Mesas:** the kit's rock, banded in the sandstone's colours.
+  - **The Sanctum's floating rocks:** a rock hanging upside down over a stub of stone, with a crystal on top.
+  - **The Hollow's fungus rocks and spore caps:** the kit's rock with the Hollow's own glowing mushrooms growing on it,
+    and clusters of them.
+  - **Lava rocks:** a dark boulder split by shards of black glass with fire in their seams.
+  - **The city's rubble:** a sandstone block and a fallen column.
+  - **Kelp, wheat and heather:** the kit's tall grass and flowering bush, in their own colours.
+- **The kit pieces' own colours** (the Fantasy kit paints its pieces on their points, over a grey trim texture) are now
+  kept under the land's tint. Before this fix the first pottery came out white.
+- **Still drawn in code** (there is no model for them yet): bones, embers, ash piles, snow drifts, leaf piles, the tent,
+  the haystack and the gear ring.
+- Checked: pictures of the Dunes, the Maw, the Hollow, the Sanctum and the Drowned Archive. `npm test` passes. Claude
+  decided (P10, P14).
+
 ### Follow-ups, and a chain reaction on every skill (1.72)
 
 Ko Ko, 10 December 2026, 11:16: "I still want more combination (or chain) skills in this game. Every skill in each

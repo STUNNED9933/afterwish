@@ -160,6 +160,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skills throw real things (1.74.5)
+
+Ko Ko: "many of the subclasses skill still have drawn effects, please upgrade them all to have good effects". 1.74.1
+turned the lanes, streaks and bursts into light; this turns the *things* skills throw or raise into the game's own models
+(render/sigfx.js `modelIn`, render/props.js), each sized as its old shape was and moving exactly as before:
+
+- **Shield Toss** (Bulwark) throws a round wooden shield with an iron boss (`q_shield`, made for this from Quaternius's
+  CC0 Fantasy Props kit, credited in ASSETS.md), spinning flat as it hops from foe to foe.
+- **Hanging Blades** (Shadowdancer) are three kunai turning point-outward; **Hush** is a real knife in its violet wake.
+- **Glacier** (Frostbinder) is a wall of the frost woods' ice spires, the flat pane gone; and every frost skill's
+  bursting ice (render/vfx.js `iceSpikes`, a dozen skills) is those spires too instead of five-sided cones.
+- **Heartwood** (Grovekeeper) raises a young fruit tree; the frost and arcane Flame Fan's lingering patches are
+  shards of crystal.
+- **Sun Wheel** (Pyromancer) is a wheel of fire: its rim is the flames it sheds, round a bright heart; the cinders of
+  **Cinder Chain** smoulder; **Turning Wind** turns with wind and its drawn arcs are faint; **Moon Arc** leaves moonlight
+  behind.
+- The Corsair's Boarding Hook and Chain Shot are lit steel rather than flat colour.
+
+The models are fetched a moment after the game opens, so the first cast already has them (P1: a shield that is still
+a cylinder for its first flight reads as a bug). Render only: nothing in the simulation changed.
+
 ### Clearer collection pictures; U in Help (1.74.4)
 
 The Windrunner's feathers are seen side-on now, so each reads as one long feather and not a pair of wings (the dark

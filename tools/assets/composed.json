@@ -396,5 +396,15 @@
     "ry": -0.4
    }
   ]
+ },
+ "q_shield": {
+  "kits": "fantasy-props",
+  "size": 512,
+  "pieces": [
+   {
+    "n": "Shield_Wooden"
+   }
+  ],
+  "note": "(1.74.5) Shield Toss's shield (src/render/sigfx.js)"
  }
 }

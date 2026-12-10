@@ -343,9 +343,10 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 12:00  **1.72.1**: the last drawn scenery given models (pottery, bookshelf, pages from the Fantasy kit; mesas, floating rocks, fungus and lava rocks, rubble, kelp, wheat, heather, spore caps from the kits' own).
 - 13:15  **1.72.2**: the Assassin's Black Needle (14 m, 2.4x) and Whirl of Blades (4.4 m, 2.4x): harder and further.
 - 13:40  **1.72.3**: the Wishkin is the mascot on the title screen (Ko Ko's pick).
-- 15:10  **1.73.0**: the opening scene; skill-shots aim themselves; targeted skills say there is nobody in reach before their cast bar; Deep Freeze on dummies; big pop-ups wait a second; the Frostblade's upright walk and sword run; a lake's fishing cursor everywhere on its water.
-- 16:00  **1.74.0**: a collection for every subclass (eleven, each its own way of finding; pictures from the game's models; pinned in Focus; a big button and U); every mage runs upright (the Archer's run on every mage body).
-- 16:15  **1.74.1**: Death's Cross as two crossing blades of light; every lane, streak and burst in the skills as light instead of drawn shapes; the collections' prompt at the top and their ground marks over the ground.
-- 16:40  **1.74.2**: the collections online: each hero's meeting is sent to them (prompt, button, what the world shows); in a shared world only its own hero can end it or win it.
-- 17:10  **1.74.3**: a title for finishing each collection; the collection row right after the main story in All.
-- 17:35  **1.74.4**: clearer collection pictures (feathers side-on, two scrolls as books); U in Help.
+- 15:03  **1.73.0**: the opening scene; skill-shots aim themselves; targeted skills say there is nobody in reach before their cast bar; Deep Freeze on dummies; big pop-ups wait a second; the Frostblade's upright walk and sword run; a lake's fishing cursor everywhere on its water.
+- 15:53  **1.74.0**: a collection for every subclass (eleven, each its own way of finding; pictures from the game's models; pinned in Focus; a big button and U); every mage runs upright (the Archer's run on every mage body).
+- 16:16  **1.74.1**: Death's Cross as two crossing blades of light; every lane, streak and burst in the skills as light instead of drawn shapes; the collections' prompt at the top and their ground marks over the ground.
+- 16:20  **1.74.2**: the collections online: each hero's meeting is sent to them (prompt, button, what the world shows); in a shared world only its own hero can end it or win it.
+- 16:27  **1.74.3**: a title for finishing each collection; the collection row right after the main story in All.
+- 16:31  **1.74.4**: clearer collection pictures (feathers side-on, two scrolls as books); U in Help.
+- 17:25  **1.74.5**: what signature skills throw or raise is the game's own models (Shield Toss's shield, Hanging Blades' kunai, Hush's knife, Glacier's ice spires, Heartwood's tree, the Flame Fan's frost and arcane crystals); the frost kit's ice spikes are ice spires; the Sun Wheel is a wheel of fire; wind, cinders and moonlight shed as they go.

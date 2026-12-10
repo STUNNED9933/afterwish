@@ -13,6 +13,11 @@
 // disposed when it ends, and the busiest pieces (particles) are one draw call each.
 import * as THREE from 'three';
 import { heightAt } from './terrain.js';
+import { loadProp } from './props.js'; // (1.74.5) the ice spire, for iceSpikes
+
+let SPIRE; // (1.74.5) fetched a moment after the game opens, so the first frost skill already has it
+const getSpire = () => { if (SPIRE === undefined) { SPIRE = null; loadProp('icespire').then((P) => { SPIRE = P || false; }); } return SPIRE; };
+if (typeof window !== 'undefined' && typeof document !== 'undefined') setTimeout(getSpire, 2500);
 
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -1135,12 +1140,17 @@ export class Vfx {
   /** Spikes of ice bursting out of the ground round a point (or along a line: to). */
   iceSpikes({ x, z, radius = 3, n = 9, to = null, dur = 1.2 }) {
     if (!this.spikeGeo) { this.spikeGeo = new THREE.ConeGeometry(0.28, 1.6, 5).translate(0, 0.8, 0); this.spikeMat = new THREE.MeshStandardMaterial({ color: 0xbfeaff, emissive: 0x3aa0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85, roughness: 0.1, metalness: 0.2 }); }
-    const mesh = new THREE.InstancedMesh(this.spikeGeo, this.spikeMat.clone(), n);
+    // (1.74.5) Ko Ko: "many of the subclasses skill still have drawn effects". The spikes were five-sided cones, the same
+    // in every frost skill; they are the game's ice spire now (t_icespire, the frost woods' own ice), sized as the cone
+    // was and still rising and sinking the same way. The cone stays only for the moment before the model has come.
+    const sp = getSpire(), k0 = sp ? 1.5 / sp.size.y : 1;
+    const mesh = new THREE.InstancedMesh(sp ? sp.geometry : this.spikeGeo, sp ? sp.material : this.spikeMat.clone(), n);
+    mesh.castShadow = !!sp;
     const d = new THREE.Object3D(), spots = [];
     for (let i = 0; i < n; i++) {
       let px, pz;
       if (to) { const k = (i + 0.5) / n; px = lerp(x, to.x, k) + rnd(0.6); pz = lerp(z, to.z, k) + rnd(0.6); } else { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * radius; px = x + Math.cos(a) * r; pz = z + Math.sin(a) * r; }
-      spots.push({ px, pz, py: this.h(px, pz), s: 0.6 + Math.random() * 0.9, rx: rnd(0.4), rz: rnd(0.4), delay: to ? (i / n) * 0.2 : Math.random() * 0.1 });
+      spots.push({ px, pz, py: this.h(px, pz), s: 0.6 + Math.random() * 0.9, rx: rnd(0.4), ry: Math.random() * 6.28, rz: rnd(0.4), delay: to ? (i / n) * 0.2 : Math.random() * 0.1 });
     }
     this.scene.add(mesh);
     let t = 0;
@@ -1150,8 +1160,8 @@ export class Vfx {
         const k = Math.max(0, Math.min(1, (t - s.delay) / 0.12));
         const fall = Math.max(0, (t - dur + 0.3) / 0.3);
         d.position.set(s.px, s.py - fall * 1.6 * s.s, s.pz);
-        d.rotation.set(s.rx, 0, s.rz);
-        d.scale.set(s.s, s.s * easeOut(k), s.s);
+        d.rotation.set(s.rx, s.ry, s.rz);
+        d.scale.set(s.s * k0, s.s * k0 * easeOut(k), s.s * k0);
         d.updateMatrix();
         mesh.setMatrixAt(i, d.matrix);
         if (k > 0 && !s.done) { s.done = true; this.emit({ x: s.px, y: s.py + 0.5, z: s.pz, n: 4, frame: F.SHARD, color: 0xe8f8ff, size: 0.22, life: 0.5, speed: 3, up: 3, grav: 10 }); }
@@ -1159,7 +1169,7 @@ export class Vfx {
       mesh.instanceMatrix.needsUpdate = true;
       if (t < dur) return true;
       this.scene.remove(mesh);
-      mesh.material.dispose();
+      if (!sp) mesh.material.dispose(); // (the spire's own material is shared: it stays)
       mesh.dispose();
       return false;
     } });

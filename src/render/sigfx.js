@@ -4,6 +4,36 @@ import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 // discs and arrows, so the indicator says what the skill will do and not only how far it reaches.
 import * as THREE from 'three';
 import { SIG2 as S2 } from '../sim/signature2.js'; // (1.43)
+import { loadProp } from './props.js'; // (1.74.5)
+
+// (1.74.5) Ko Ko: "many of the subclasses skill still have drawn effects, please upgrade them all to have good effects".
+// What a signature skill throws or puts down was built of flat, unlit shapes (a cylinder for a shield, boxes for blades,
+// cones for ice). Where it is a thing, it is the game's own model now (props.js); the drawn parts stay only until it has
+// come. Where it is fire, wind or light, it sheds the effect system's painted particles as it goes.
+const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
+function modelIn(m, name, size, { rot = [0, 0, 0], at = [0, 0, 0], hide = [], tint = null, self = true, order = 'ZYX' } = {}) {
+  const piv = new THREE.Group(); piv.position.set(...at); piv.rotation.set(rot[0], rot[1], rot[2], order); m.add(piv);
+  loadProp(name).then((P) => {
+    if (!P) { console.warn('sigfx model missing', name); return; }
+    let mt = P.material;
+    if (tint != null) { mt = mt.clone(); mt.color = new THREE.Color(tint); }
+    const mesh = new THREE.Mesh(P.geometry, mt), k = size / Math.max(P.size.x, P.size.y, P.size.z);
+    mesh.scale.setScalar(k); mesh.position.set(0, (-P.size.y * k) / 2, 0); mesh.castShadow = true;
+    piv.add(mesh);
+    if (self && m.isMesh) m.material = HIDDEN;
+    for (const h of hide) h.visible = false;
+  }).catch((e) => console.warn('sigfx model', name, e && e.message));
+  return piv;
+}
+// The first load of a model takes a moment (fetch, unpack, decode its picture), and a thrown shield is gone in less;
+// so the few models these skills use are fetched shortly after the game opens, before anyone casts one.
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__sigWarm) {
+  window.__sigWarm = true;
+  setTimeout(() => { for (const n of ['shield', 'kunai', 'dagger', 'icespire', 'fruittree', 'crystal']) loadProp(n); }, 2500);
+}
+const LIT = new Map();
+/** A lit material (light and shade, a little metal), for things that are objects and not light. */
+function lit(color, metal = 0.5) { const k = color + '|' + metal; if (!LIT.has(k)) { const m = new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: 0.45 }); m.userData.shared = true; LIT.set(k, m); } return LIT.get(k); }
 
 export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a, gyre: 0xa8f0e0, totem: 0x8fe39a, mine: 0xff8a2a, tether: 0xc9a8ff, trance: 0xe0281c, brace: 0xffe08a, wounds: 0xf4f8ff, draw: 0xffd25a, stream: 0xa8f0e0, uproot: 0x8fe39a, hush: 0xc9b8ff, eclipse: 0x8a6cff, double: 0xffd25a, backdraft: 0xff7a2a, freeze: 0xbfe8ff, circle2: 0xc9a8ff, fan: 0xff8a2a };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -37,14 +67,17 @@ export function sigShotView(R, pr) {
   } else if (fx === 'chakram') {
     m = new THREE.Mesh(geo(R, 'chak', () => new THREE.TorusGeometry(0.5, 0.07, 5, 18).rotateX(Math.PI / 2)), mat(R, 0xe4d6ff, 1));
     for (const r of [0, Math.PI / 2]) { const b = new THREE.Mesh(geo(R, 'blade', () => new THREE.BoxGeometry(1.5, 0.03, 0.16)), mat(R, 0xffffff, 0.9)); b.rotation.y = r; m.add(b); }
+    const drawn = [...m.children];
+    for (let i = 0; i < 3; i++) { const t = (i * Math.PI * 2) / 3; modelIn(m, 'kunai', 0.85, { rot: [0, -t, -Math.PI / 2], order: 'YZX', at: [Math.cos(t) * 0.42, 0, Math.sin(t) * 0.42], hide: drawn }); } // laid flat, then turned to point outward
   } else if (fx === 'shield') {
     m = new THREE.Mesh(geo(R, 'shield', () => new THREE.CylinderGeometry(0.62, 0.62, 0.09, 20)), mat(R, 0xffd25a, 1, false));
     m.add(new THREE.Mesh(geo(R, 'boss', () => new THREE.CylinderGeometry(0.22, 0.22, 0.16, 12)), mat(R, 0xfff4c8, 1, false)));
     m.add(new THREE.Mesh(geo(R, 'rim', () => new THREE.TorusGeometry(0.62, 0.05, 5, 20).rotateX(Math.PI / 2)), mat(R, 0xfff0b0, 0.9)));
+    modelIn(m, 'shield', 1.35, { rot: [-Math.PI / 2, 0, 0], hide: [...m.children] });
   } else if (fx === 'wheel') {
-    m = new THREE.Mesh(geo(R, 'wheel', () => new THREE.TorusGeometry(1.05, 0.2, 6, 22)), mat(R, 0xff8a2a, 1));
+    m = new THREE.Mesh(geo(R, 'wheel', () => new THREE.TorusGeometry(1.05, 0.2, 6, 22)), HIDDEN); // (1.74.5) its rim is the flames it sheds (sigShotStep), not a painted hoop
     const spokes = new THREE.Group();
-    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo(R, 'spoke', () => new THREE.BoxGeometry(2.1, 0.12, 0.08)), mat(R, 0xffd36a, 0.95)); b.rotation.z = (i * Math.PI) / 3; spokes.add(b); }
+    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo(R, 'spoke', () => new THREE.BoxGeometry(2.1, 0.12, 0.08)), mat(R, 0xffd36a, 0.3)); b.rotation.z = (i * Math.PI) / 3; spokes.add(b); }
     m.add(spokes);
     m.userData.spokes = spokes;
   } else if (fx === 'lane') {
@@ -66,24 +99,26 @@ export function sigShotView(R, pr) {
       s.scale.set(0.8, h, 0.8); s.rotation.y = i * 1.3; s.rotation.z = (((i * 5) % 7) - 3) * 0.04;
       m.add(s);
     }
+    const shards = m.children.filter((c) => c.geometry && c.geometry.type === 'ConeGeometry');
+    for (const c of shards) modelIn(m, 'icespire', c.scale.y * 1.05, { at: [c.position.x, c.scale.y * 0.5, c.position.z], rot: [c.rotation.z, c.rotation.y, 0], hide: shards, self: false });
     const face = new THREE.Mesh(geo(R, 'gface', () => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)), mat(R, 0xcfeaff, 0.2));
     face.position.x = 0.45; face.scale.set(1, 2.4, W);
-    m.add(face);
+    m.add(face); shards.push(face); // (1.74.5) the flat pane goes too once the spires stand
   } else if (fx === 'hook') {
     // the hook's head, and its rope back to the hand that threw it (drawn each frame in sigShotStep)
     m = new THREE.Mesh(geo(R, 'hookhub', () => new THREE.IcosahedronGeometry(0.12, 0)), mat(R, 0xe8e0c8, 1, false));
     const head = new THREE.Group();
-    for (const t of [0.75, -0.75]) { const c = new THREE.Mesh(geo(R, 'hookclaw', () => new THREE.TorusGeometry(0.34, 0.06, 5, 10, Math.PI * 0.9).rotateX(Math.PI / 2)), mat(R, 0xdfe4ea, 1, false)); c.rotation.y = t; c.position.x = 0.1; head.add(c); }
-    head.add(new THREE.Mesh(geo(R, 'hookshank', () => new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6).rotateZ(Math.PI / 2).translate(-0.3, 0, 0)), mat(R, 0xdfe4ea, 1, false)));
+    for (const t of [0.75, -0.75]) { const c = new THREE.Mesh(geo(R, 'hookclaw2', () => new THREE.TorusGeometry(0.34, 0.06, 8, 18, Math.PI * 0.9).rotateX(Math.PI / 2)), lit(0xdfe4ea, 0.85)); c.rotation.y = t; c.position.x = 0.1; head.add(c); }
+    head.add(new THREE.Mesh(geo(R, 'hookshank2', () => new THREE.CylinderGeometry(0.05, 0.05, 0.7, 10).rotateZ(Math.PI / 2).translate(-0.3, 0, 0)), lit(0xdfe4ea, 0.85)));
     const rope = new THREE.Mesh(geo(R, 'rope', () => new THREE.PlaneGeometry(1, 0.09).rotateX(-Math.PI / 2).translate(0.5, 0, 0)), mat(R, 0xd8c9a0, 0.95, false));
     m.add(head); m.add(rope);
     m.userData.head = head; m.userData.rope = rope;
   } else if (fx === 'gyre') {
     // a turning wind: a ring on the ground and three arcs sweeping round inside it (unit size: scaled to its radius)
-    m = new THREE.Mesh(geo(R, 'gyrering', () => new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2)), mat(R, 0xa8f0e0, 0.75));
+    m = new THREE.Mesh(geo(R, 'gyrering', () => new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2)), mat(R, 0xa8f0e0, 0.45)); // (1.74.5) fainter: the wisps carry it
     m.add(new THREE.Mesh(geo(R, 'gyredisc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), mat(R, 0xa8f0e0, 0.08)));
     const spin = new THREE.Group();
-    for (let i = 0; i < 3; i++) for (const r of [0.45, 0.78]) { const a = new THREE.Mesh(geo(R, 'gyrearc' + r, () => new THREE.RingGeometry(r - 0.025, r + 0.025, 40, 1, 0, 1.25).rotateX(-Math.PI / 2)), mat(R, 0xe8fffa, 0.8)); a.rotation.y = (i * Math.PI * 2) / 3 + r * 2; a.position.y = 0.02; spin.add(a); }
+    for (let i = 0; i < 3; i++) for (const r of [0.45, 0.78]) { const a = new THREE.Mesh(geo(R, 'gyrearc' + r, () => new THREE.RingGeometry(r - 0.025, r + 0.025, 40, 1, 0, 1.25).rotateX(-Math.PI / 2)), mat(R, 0xe8fffa, 0.28)); a.rotation.y = (i * Math.PI * 2) / 3 + r * 2; a.position.y = 0.02; spin.add(a); }
     m.add(spin); m.userData.spin = spin;
   } else if (fx === 'sapling') {
     // a young tree with a ring of light round it, as wide as it reaches
@@ -93,7 +128,9 @@ export function sigShotView(R, pr) {
     ring.position.y = 0.06; ring.scale.setScalar(pr.radius || 6);
     const glow = new THREE.Mesh(geo(R, 'gyredisc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), mat(R, 0x8fe39a, 0.07));
     glow.position.y = 0.05; glow.scale.setScalar(pr.radius || 6);
+    const leaves = [...m.children];
     m.add(ring); m.add(glow);
+    modelIn(m, 'fruittree', 2.4, { at: [0, 1.2, 0], hide: leaves });
   } else if (fx === 'ember') {
     // a cinder waiting on the ground: a hot coal and the ring it watches
     m = new THREE.Mesh(geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)), mat(R, 0xffb04a, 1));
@@ -111,18 +148,20 @@ export function sigShotView(R, pr) {
     m.add(orbit);
     m.userData.orbit = orbit;
   } else if (fx === 'chainshot') {
-    m = new THREE.Mesh(geo(R, 'chainbar', () => new THREE.BoxGeometry(1.5, 0.07, 0.07)), mat(R, 0x9aa0ac, 1, false));
-    for (const k of [-0.8, 0.8]) { const b = new THREE.Mesh(geo(R, 'chainball', () => new THREE.IcosahedronGeometry(0.3, 1)), mat(R, 0x3c4048, 1, false)); b.position.x = k; m.add(b); }
-    for (const k of [-0.4, 0, 0.4]) { const l = new THREE.Mesh(geo(R, 'chainlink', () => new THREE.TorusGeometry(0.13, 0.035, 4, 8)), mat(R, 0xc8ccd6, 1, false)); l.position.x = k; l.rotation.y = k ? 0 : Math.PI / 2; m.add(l); }
+    m = new THREE.Mesh(geo(R, 'chainbar', () => new THREE.BoxGeometry(1.5, 0.07, 0.07)), lit(0x9aa0ac, 0.8));
+    for (const k of [-0.8, 0.8]) { const b = new THREE.Mesh(geo(R, 'chainball2', () => new THREE.IcosahedronGeometry(0.3, 3)), lit(0x3c4048, 0.75)); b.position.x = k; b.castShadow = true; m.add(b); }
+    for (const k of [-0.4, 0, 0.4]) { const l = new THREE.Mesh(geo(R, 'chainlink2', () => new THREE.TorusGeometry(0.13, 0.035, 8, 14)), lit(0xc8ccd6, 0.85)); l.position.x = k; l.rotation.y = k ? 0 : Math.PI / 2; m.add(l); }
   } else if (fx === 'patch') { // (1.51) what an Icicle Fan or a Ley Fan leaves on the ground
     const col = pr.el === 'ice' ? 0xbfe8ff : 0xb48cff;
     m = new THREE.Mesh(geo(R, 'patchshard', () => new THREE.OctahedronGeometry(0.24, 0)), mat(R, pr.el === 'ice' ? 0xffffff : 0xe6d6ff, 1));
+    modelIn(m, 'crystal', 0.6, { tint: pr.el === 'ice' ? 0xcfefff : 0xc8a8ff });
     const ring = new THREE.Mesh(geo(R, 'coalring', () => new THREE.RingGeometry(0.9, 1, 32).rotateX(-Math.PI / 2)), mat(R, col, 0.75));
     ring.scale.setScalar(pr.radius || 1.4); ring.position.y = -0.2; m.add(ring);
   } else if (fx === 'knife') { // (1.43) Hush
     m = new THREE.Mesh(geo(R, 'knife', () => new THREE.BoxGeometry(0.95, 0.03, 0.13)), mat(R, 0xf2f0ff, 1, false));
     const glow = new THREE.Mesh(geo(R, 'knifeglow', () => new THREE.PlaneGeometry(2.2, 0.34).rotateX(-Math.PI / 2).translate(-0.7, 0, 0)), mat(R, 0x9a7cff, 0.5));
     m.add(glow);
+    modelIn(m, 'dagger', 0.95, { rot: [0, 0, -Math.PI / 2] });
   } else {
     m = new THREE.Mesh(geo(R, 'ball', () => new THREE.IcosahedronGeometry(0.3, 1)), mat(R, 0xffffff, 0.9));
   }
@@ -141,6 +180,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
     if (moved) m.rotation.set(0, -a, 0);
     m.position.set(x - Math.cos(a) * w * 0.7, 1.0, z - Math.sin(a) * w * 0.7);
     R.burst(x, 1.0, z, { count: 2, color: 0xdfe6ff, speed: 1.2, up: 0.4, gravity: 0, life: 0.35, size: 1.2 });
+    if (R.vfx) R.vfx.emit({ x, y: 1.0, z, n: 1, frame: 0, color: 0xb8c8ff, size: w * 0.9, size1: w * 0.4, life: 0.3, alpha: 0.6 }); // (1.74.5) moonlight left behind it
   } else if (fx === 'chakram') {
     m.position.set(x, 1.1, z);
     m.rotation.y += moved ? 0.55 : 0.9; // (hanging in the air it spins up: it is about to come home)
@@ -154,6 +194,8 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.position.set(x, 1.15, z);
     if (moved) m.rotation.set(0, -a, 0);
     m.userData.spokes.rotation.z -= 0.35;
+    if (R.vfx) for (let i = 0; i < 9; i++) { const t = Math.random() * Math.PI * 2; R.vfx.emit({ x: x + Math.cos(a) * Math.cos(t) * 1.05, y: 1.15 + Math.sin(t) * 1.05, z: z + Math.sin(a) * Math.cos(t) * 1.05, n: 1, frame: 3, color: 0xffe08a, color2: 0xff3a10, size: 1.0, size1: 0.15, life: 0.4, speed: 0.6, up: 1.2, grav: -1 }); } // (1.74.5) the rim burns
+    if (R.vfx && Math.random() < 0.5) R.vfx.emit({ x, y: 1.15, z, n: 1, frame: 0, color: 0xffb040, size: 2.6, size1: 1.8, life: 0.18, alpha: 0.55 }); // its heart
     R.burst(x, 0.3, z, { count: 3, color: Math.random() < 0.5 ? 0xff7a2a : 0xffd36a, speed: 1.6, up: 2.2, gravity: -2, life: 0.55, size: 1.5 });
   } else if (fx === 'lane') {
     // (its way is kept in px/pz: one step back along it, so a server's copy knows it too)
@@ -176,6 +218,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.position.set(pr.x, 0.09, pr.z);
     m.scale.setScalar(pr.radius || 5);
     m.userData.spin.rotation.y -= 0.09;
+    if (R.vfx) for (let j = 0; j < 2; j++) { const t = Math.random() * Math.PI * 2, r = (pr.radius || 5) * (0.25 + Math.random() * 0.7); R.vfx.emit({ x: pr.x + Math.cos(t) * r, y: 0.4 + Math.random() * 1.2, z: pr.z + Math.sin(t) * r, n: 1, frame: 14, color: 0xe8fffa, color2: 0x7ad8c0, size: 0.7, size1: 0.2, life: 0.9, swirl: 2.4, cx: pr.x, cz: pr.z, alpha: 0.7 }); } // (1.74.5) the wind turning
     if (Math.random() < 0.6) { const t = Math.random() * Math.PI * 2, r = (pr.radius || 5) * (0.3 + Math.random() * 0.7); R.burst(pr.x + Math.cos(t) * r, 0.5, pr.z + Math.sin(t) * r, { count: 1, color: 0xd8fff6, speed: 3, up: 1.2, gravity: 0, life: 0.4, size: 1 }); }
   } else if (fx === 'sapling') {
     m.position.set(pr.x, 0, pr.z);
@@ -184,6 +227,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
   } else if (fx === 'ember') {
     m.position.set(pr.x, 0.28, pr.z);
     m.scale.setScalar(0.85 + 0.2 * Math.sin(R.time * 9 + pr.id));
+    if (R.vfx && Math.random() < 0.35) R.vfx.emit({ x: pr.x, y: 0.35, z: pr.z, n: 1, frame: 3, color: 0xffd36a, color2: 0xff4a10, size: 0.55, size1: 0.1, life: 0.45, speed: 0.3, up: 1.4, grav: -0.5 }); // (1.74.5) a live cinder
     if (Math.random() < 0.2) R.burst(pr.x, 0.4, pr.z, { count: 1, color: 0xffd36a, speed: 0.6, up: 1.8, gravity: -1, life: 0.5, size: 1 });
   } else if (fx === 'wyrm') {
     m.position.set(x, 0.1, z);

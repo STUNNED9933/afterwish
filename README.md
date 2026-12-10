@@ -160,6 +160,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Omnividens made of real things (1.74.9)
+
+The trial of the Unblinking was the last enemy drawn entirely in code (spheres and cones). No free model fits a wheel
+of eyes (the ones found were cartoon monsters or share-alike), so it is built from the game's own models instead:
+
+- **Omnividens**: its "crown of gold blades" is ten real swords (the fine sword's model, gilded and glowing), hilts
+  toward the great eye and points outward; the two turning wheels are rings of gold light carrying their eyes.
+- **Eyelets** fly on real feathered wings (the Champion's wings model, split so each beats on its own hinge) instead of
+  two gold cones.
+
+The eyes themselves stay eyes. The drawn parts show only until the models have come. Render only.
+
 ### Three more drawn things made real (1.74.8)
 
 "No more drawn models", continued:

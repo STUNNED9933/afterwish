@@ -159,7 +159,7 @@ function feather() {
 
 // (1.9.40) the Champion's wings and laurel, made with Tripo: loaded once, shared
 const fxCache = new Map();
-function loadFx(name) {
+export function loadFx(name) {
   if (!fxCache.has(name)) {
     fxCache.set(name, (async () => {
       if (typeof location !== 'undefined' && location.protocol === 'file:') return null;
@@ -214,7 +214,7 @@ function fitFx(scene, span, tint, glow) {
  * `span` metres along x, centred, its height up y), then each triangle given to the side its middle is on. Its
  * surfaces lit in `tint`, like fitFx.
  */
-function splitWings(scene, span, tint, glow) {
+export function splitWings(scene, span, tint, glow) {
   const root = scene.clone(true);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), size = new THREE.Vector3(), mid = new THREE.Vector3();

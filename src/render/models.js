@@ -7,6 +7,7 @@
 //   parts - named pieces the animator moves (weapon pivot, legs ...)
 import * as THREE from 'three';
 import { loadProp } from './props.js'; // (1.71.7) the training dummy's model
+import { loadFx, splitWings } from './champion.js'; // (1.74.9) the eyelets' wings
 import { ENEMIES } from '../sim/defs.js';
 import { addRim } from './environment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -417,13 +418,34 @@ function buildWatcher() {
   const big = eyeball(1.15, 0xffb030, 0xffe08a);
   body.add(big.g);
   const gold = new THREE.MeshStandardMaterial({ color: 0xffd26a, metalness: 0.8, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.4 });
+  const blades = [];
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
     const blade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.3, 6), gold);
     blade.position.set(Math.cos(a) * 1.75, Math.sin(a) * 1.75, -0.2);
     blade.rotation.z = a - Math.PI / 2;
     body.add(blade);
+    blades.push(blade);
   }
+  // (1.74.9) Ko Ko: "no more drawn models". Its crown of gold blades is ten real swords (the fine sword's model, gilded
+  // and glowing), points outward from the eye; the drawn cones only until they have come.
+  loadProp('swordrise').then((P) => {
+    if (!P) return;
+    const sm = P.material.clone();
+    sm.color = new THREE.Color(0xffd26a); sm.metalness = 0.75; sm.roughness = 0.3;
+    if (sm.emissive) { sm.emissive.set(0x8a5a10); sm.emissiveIntensity = 0.55; }
+    const k = 1.55 / Math.max(0.01, P.size.y);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const s = new THREE.Mesh(P.geometry, sm);
+      s.scale.setScalar(k);
+      s.rotation.z = a + Math.PI / 2; // its hilt toward the eye, its point out (the model's point is at its foot)
+      s.position.set(Math.cos(a) * 2.75, Math.sin(a) * 2.75, -0.2);
+      s.castShadow = true;
+      body.add(s);
+    }
+    for (const b of blades) b.visible = false;
+  });
   const wheels = [];
   for (const [n, R, tilt] of [[8, 2.9, 0.35], [6, 3.8, -0.5]]) {
     const w = new THREE.Group();
@@ -435,7 +457,8 @@ function buildWatcher() {
       e.g.rotation.x = -Math.PI / 2 - tilt; // looking out, roughly forward
       w.add(e.g);
     }
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.05, 6, 64), gold);
+    // (1.74.9) the wheel itself is light (a ring of gold glow), not a hoop of metal: the eyes are what is there
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.06, 6, 64), new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
     w.add(rim);
     body.add(w);
     wheels.push(w);
@@ -459,6 +482,16 @@ function buildEyelet() {
     body.add(w);
     wings.push(w);
   }
+  // (1.74.9) Ko Ko: "no more drawn models". Real wings (the Champion's wings model, gilded), each on its own hinge so
+  // they beat (renderer: wings.halves); the drawn cones only until they have come.
+  loadFx('fx_wings').then((sc) => {
+    if (!sc) return;
+    const halves = splitWings(sc, 2.3, new THREE.Color(0xffd26a), 0.35);
+    for (const w of wings) w.visible = false;
+    wings.length = 0;
+    for (const h of halves) { h.position.set(0, 0.05, -0.22); body.add(h); wings.push(h); }
+    wings.halves = true;
+  });
   g.add(body);
   return finish(g, [gold, ...e.mats], { body, wings, stars: addStunStars(g, 2.2) });
 }

@@ -5635,7 +5635,7 @@ export class Renderer {
         body.position.y = base + Math.sin(this.time * (parts.wheels ? 1.3 : 6) + e.id) * (parts.wheels ? 0.35 : 0.12);
         if (parts.wheels) parts.wheels.forEach((w, i) => (w.rotation.z += dt * (i ? -0.5 : 0.7) * (e.raged ? 1.8 : 1)));
         if (parts.halo) parts.halo.rotation.z += dt * 2;
-        if (parts.wings) parts.wings.forEach((w, i) => (w.rotation.x = Math.sin(this.time * 18 + i) * 0.6));
+        if (parts.wings) parts.wings.forEach((w, i) => (parts.wings.halves ? (w.rotation.z = (i ? -1 : 1) * (0.15 + Math.sin(this.time * 14 + e.id) * 0.45)) : (w.rotation.x = Math.sin(this.time * 18 + i) * 0.6))); // (1.74.9) real wings beat on their hinges
         if (parts.stars) parts.stars.visible = e.state === 'stunned' || e.stunT > 0;
         continue;
       }

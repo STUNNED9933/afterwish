@@ -31,7 +31,9 @@ for i in $(seq 0 $((n - 1))); do
     sha=$(sha256sum "$raw" | cut -d' ' -f1)
     if [ "$kind" = "zip" ]; then
       rm -rf "/tmp/dl/$id" && mkdir -p "/tmp/dl/$id" && unzip -q -o "$raw" -d "/tmp/dl/$id" || { echo "$id: not a zip"; continue; }
-      while IFS= read -r f; do b=$(basename "$f" | tr ' ' '_'); cp "$f" "$dir/$b"; files="$files${files:+,}{\"file\":\"$b\",\"from\":\"$u\",\"sha256\":\"$sha\"}"; done < <(find "/tmp/dl/$id" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*license*' -o -iname '*.txt' \) | head -60)
+      (cd "/tmp/dl/$id" && find . -type f | sort) > "$dir/_list.txt" # (every file in the pack, to see what it holds)
+      pick=$(get pick)
+      while IFS= read -r f; do rel="${f#/tmp/dl/$id/}"; b=$(echo "$rel" | tr ' /' '__'); cp "$f" "$dir/$b"; files="$files${files:+,}{\"file\":\"$b\",\"from\":\"$u\",\"sha256\":\"$sha\"}"; done < <(find "/tmp/dl/$id" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*license*' -o -iname '*.txt' \) | { if [ -n "$pick" ]; then grep -iE "$pick"; else cat; fi; } | head -200)
     else
       cp "$raw" "$dir/$name"; files="$files${files:+,}{\"file\":\"$name\",\"from\":\"$u\",\"sha256\":\"$sha\"}"
     fi

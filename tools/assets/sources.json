@@ -1,10 +1,55 @@
 {
  "note": "(1.71.5) Free models and textures for the game, fetched by .github/workflows/assets.yml (tools/assets/fetch.sh) to the tripo-models branch under assets-fetch/<run id>/. Ko Ko, 10 December 2026: \"we are out of tripo credit ... use free online licensing non-problematic models and credit them\". Every entry: who made it, the licence, where it is from. Credits go in ASSETS.md and src/ui/credits.js.",
  "sources": [
-  {"id": "practice-dummy", "kind": "glb", "url": "https://static.poly.pizza/2b9e9ce4-5434-4a0d-ae66-9224dad78a77.glb", "page": "https://poly.pizza/m/1pYOHhwjXP", "by": "Quaternius", "licence": "CC0 1.0"},
-  {"id": "market-stand-a", "kind": "glb", "url": "https://static.poly.pizza/e2633001-4cf5-46fa-ac68-575c9954f4ba.glb", "page": "https://poly.pizza/m/DGIM5HGISb", "by": "Quaternius", "licence": "CC0 1.0"},
-  {"id": "market-stand-b", "kind": "glb", "url": "https://static.poly.pizza/8927a168-7f28-4f44-8a8e-e951aeffdf89.glb", "page": "https://poly.pizza/m/hts7l0NZxW", "by": "Quaternius", "licence": "CC0 1.0"},
-  {"id": "stone-way", "kind": "png", "scrape": "https://opengameart.org/node/90096", "page": "https://opengameart.org/node/90096", "by": "Melissa Krautheim (MELLE)", "licence": "CC0"},
-  {"id": "cethiel-dirt", "kind": "zip", "scrape": "https://opengameart.org/content/tileable-dirt-textures", "page": "https://opengameart.org/content/tileable-dirt-textures", "by": "Cethiel", "licence": "CC0"}
+  {
+   "id": "practice-dummy",
+   "kind": "glb",
+   "url": "https://static.poly.pizza/2b9e9ce4-5434-4a0d-ae66-9224dad78a77.glb",
+   "page": "https://poly.pizza/m/1pYOHhwjXP",
+   "by": "Quaternius",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "market-stand-a",
+   "kind": "glb",
+   "url": "https://static.poly.pizza/e2633001-4cf5-46fa-ac68-575c9954f4ba.glb",
+   "page": "https://poly.pizza/m/DGIM5HGISb",
+   "by": "Quaternius",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "market-stand-b",
+   "kind": "glb",
+   "url": "https://static.poly.pizza/8927a168-7f28-4f44-8a8e-e951aeffdf89.glb",
+   "page": "https://poly.pizza/m/hts7l0NZxW",
+   "by": "Quaternius",
+   "licence": "CC0 1.0"
+  },
+  {
+   "id": "stone-way",
+   "kind": "png",
+   "scrape": "https://opengameart.org/node/90096",
+   "page": "https://opengameart.org/node/90096",
+   "by": "Melissa Krautheim (MELLE)",
+   "licence": "CC0"
+  },
+  {
+   "id": "cethiel-dirt",
+   "kind": "zip",
+   "scrape": "https://opengameart.org/content/tileable-dirt-textures",
+   "page": "https://opengameart.org/content/tileable-dirt-textures",
+   "by": "Cethiel",
+   "licence": "CC0"
+  },
+  {
+   "id": "fantasy-props",
+   "kind": "zip",
+   "scrape": "https://opengameart.org/node/177156",
+   "page": "https://opengameart.org/content/fantasy-props-megakit",
+   "by": "Quaternius",
+   "licence": "CC0 1.0",
+   "pick": "dummy|stall|market|target|training|awning|licen|readme|\\.(png|jpg|bin)$",
+   "note": "Fantasy Props MegaKit (Standard), 200+ textured props, June 2025; https://quaternius.com/packs/fantasypropsmegakit.html"
+  }
  ]
 }

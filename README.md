@@ -160,6 +160,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Wishkin is the mascot (1.72.3)
+
+Ko Ko, 10 December 2026: he wants a mascot that is "cute and well liked ... well established during the main quest";
+of the options he chose the Wishkin. The Wishling it replaces is an enemy in the game (the light that gives other
+enemies what they want), which players never come to like.
+- The title screen's mascot is now the Wishkin: the little white wish-spirit bunny every hero meets through Pip's quest
+  at level 4. It sits at the end of "wish", glowing pink and white the way it does at your heel. It is rendered from its
+  own model (`assets/art/mascot_wishkin.webp`); the Wishling's picture is gone.
+- How the Wishkin enters the main story is part of the opening scene, which is being planned with Ko Ko (his call:
+  story beats). Ko Ko decided.
+
 ### The Assassin's Black Needle and Whirl of Blades: harder and further (1.72.2)
 
 Ko Ko, 10 December 2026, 13:05: "I remember it was the assassin's skills which has little damage and range which

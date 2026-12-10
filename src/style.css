@@ -427,6 +427,11 @@ button.cell:has(> .paint):hover { background: transparent; filter: brightness(1.
 .paint.layered { position: relative; }
 .paint.layered > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
 .paint.layered > img.po { left: 6%; top: 5%; width: 88%; height: 88%; filter: drop-shadow(-1px 2px 2px rgba(0, 0, 0, 0.75)); }
+/* (1.71.15) an Immortal's or Eternal's picture carries its own light (halos, lightning, wings): no shadow under it, and it
+   breathes a little */
+.paint.layered > img.po.sp { left: 2%; top: 1%; width: 96%; height: 96%; filter: none; animation: gearBreathe 3.4s ease-in-out infinite; }
+@keyframes gearBreathe { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.035); filter: brightness(1.12); } }
+@media (prefers-reduced-motion: reduce) { .paint.layered > img.po.sp { animation: none; } }
 #tooltip .tt-head .tt-meta { margin-bottom: 0; }
 #tooltip .tt-meta { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
 #tooltip .tt-stat.main { font-weight: 600; }

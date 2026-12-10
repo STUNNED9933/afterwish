@@ -20,15 +20,17 @@ const load = (u) => { if (!cache.has(u)) cache.set(u, L.loadAsync(u)); return ca
  * o: { tint: '#rrggbb', by: 0..1 (how far toward it), glow: '#rrggbb', glowK, diag: true (lay its long axis from the
  * bottom left to the top right), yaw (turn about its own up first), pitch, pair: true (two of it, crossed), zoom }
  */
-window.shoot = async (url, o = {}) => {
+window.shoot = async (url, O = {}) => {
+  const o = O;
   const g = await load(url);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xfff6ea, 0x30283a, 1.35));
   const key = new THREE.DirectionalLight(0xfff0dc, 2.8); key.position.set(3, 4, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xbfe4ff, 2.2); rim.position.set(-4, 2, -3); scene.add(rim);
+  const rim = new THREE.DirectionalLight(o.rim || 0xbfe4ff, o.rimK || 2.2); rim.position.set(-4, 2, -3); scene.add(rim);
+  if (o.rim) { const r2 = new THREE.DirectionalLight(o.rim, (o.rimK || 2.2) * 0.8); r2.position.set(4, -1, -4); scene.add(r2); } // (1.71.15) a special one's own light, from behind on both sides
   const holder = new THREE.Group(); scene.add(holder);
-  const make = () => {
-    const m = g.scene.clone(true);
+  const make = (gg = g, o = O) => {
+    const m = gg.scene.clone(true);
     m.traverse((x) => {
       if (!x.isMesh) return;
       const mats = (Array.isArray(x.material) ? x.material : [x.material]).map((mt) => {
@@ -86,13 +88,107 @@ window.shoot = async (url, o = {}) => {
   if (o.pair) { const p2 = one(true); p2.position.x = 0; holder.add(p2); }
   holder.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(holder), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
-  holder.position.sub(c);
+  // (1.71.15) the object one unit across (its longer side), at the middle: the added models and the effects are placed
+  // in that space, so [0.5, 0.5] is always the object's top right
+  const k = 1 / Math.max(z.x, z.y);
+  holder.scale.setScalar(k); holder.position.copy(c).multiplyScalar(-k);
+  for (const a of o.add || []) scene.add(await extra(a, make));
+  for (const f of o.fx || []) scene.add(FX[f.type](f));
   const cam = new THREE.PerspectiveCamera(18, 1, 0.01, 200);
-  const span = Math.max(z.x, z.y) * (o.zoom || 1.08);
-  cam.position.set(0, 0, span / 2 / Math.tan((18 * Math.PI) / 360) + z.z / 2);
+  const span = o.zoom || 1.08;
+  cam.position.set(0, 0, span / 2 / Math.tan((18 * Math.PI) / 360) + Math.max(1.5, z.z * k / 2));
   cam.lookAt(0, 0, 0);
   r.render(scene, cam);
   return r.domElement.toDataURL('image/png');
+};
+// --- (1.71.15) the Immortals' and Eternals' own touches: other models of the game's set beside them (wings, a laurel,
+// the phoenix, a star stone, a dagger), and light (halos, rays, rings, lightning, motes, streaks, a glowing gem) ---------
+const extra = async (a, make) => {
+  const gg = await load(`/models/${a.m}.glb`);
+  const m = make(gg, a);
+  const piv = new THREE.Group(), inner = new THREE.Group(); inner.add(m); piv.add(inner);
+  m.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(m), cc = bb.getCenter(new THREE.Vector3()), zz = bb.getSize(new THREE.Vector3());
+  const kk = (a.s || 0.4) / Math.max(zz.x, zz.y, zz.z);
+  m.position.copy(cc).multiplyScalar(-1); inner.scale.setScalar(kk);
+  inner.rotation.set(a.rx || 0, a.ry || 0, a.rz || 0, 'ZYX'); // (turned about x, then y, then z)
+  if (a.mx) piv.scale.x = -1;
+  piv.position.set(...(a.t || [0, 0, 0]));
+  return piv;
+};
+let seedN = 1;
+const rnd = () => ((seedN = (seedN * 16807) % 2147483647) / 2147483647);
+const canvasTex = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const GLOW = canvasTex(128, 128, (x, w) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+const STAR = canvasTex(128, 128, (x) => { // a four-pointed glint
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.12, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.beginPath(); for (let i = 0; i < 8; i++) { const ang = (i / 8) * Math.PI * 2, r = i % 2 ? 9 : 64; x.lineTo(64 + Math.cos(ang) * r, 64 + Math.sin(ang) * r); } x.closePath(); x.fill();
+});
+const add = (c, k = 1) => ({ color: new THREE.Color(c), transparent: true, opacity: k, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+const sprite = (tex, c, k, sz, t) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, ...add(c, k) })); sp.scale.set(sz, sz, 1); sp.position.set(...t); return sp; };
+const tube = (pts, r, mat) => { const path = new THREE.CurvePath(); for (let i = 1; i < pts.length; i++) path.add(new THREE.LineCurve3(pts[i - 1], pts[i])); return new THREE.Mesh(new THREE.TubeGeometry(path, pts.length * 4, r, 5, false), mat); };
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FX = {
+  // a soft light behind it
+  halo: (f) => sprite(GLOW, f.c, f.k ?? 0.6, f.r ?? 1.1, f.t || [0, 0, -0.8]),
+  // rays of light behind it, turning a little
+  rays: (f) => {
+    const n = f.n || 14;
+    const tex = canvasTex(256, 256, (x) => { x.translate(128, 128); for (let i = 0; i < n; i++) { const g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); const w = i % 2 ? 0.05 : 0.09; x.lineTo(128 * Math.cos(-w), 128 * Math.sin(-w)); x.lineTo(128 * Math.cos(w), 128 * Math.sin(w)); x.closePath(); x.fill(); x.rotate((Math.PI * 2) / n); } });
+    const sp = sprite(tex, f.c, f.k ?? 0.5, f.r ?? 1.5, f.t || [0, 0, -0.9]); sp.material.rotation = f.turn || 0.1; return sp;
+  },
+  // a ring of light (arc < 2π: one that does not close), with a glow about it
+  ring: (f) => {
+    const gr = new THREE.Group(), arc = f.arc || Math.PI * 2;
+    gr.add(new THREE.Mesh(new THREE.TorusGeometry(f.r || 0.3, f.w || 0.012, 8, 96, arc), new THREE.MeshBasicMaterial({ color: new THREE.Color(f.core || '#ffffff'), toneMapped: false })));
+    gr.add(new THREE.Mesh(new THREE.TorusGeometry(f.r || 0.3, (f.w || 0.012) * 3.2, 8, 96, arc), new THREE.MeshBasicMaterial(add(f.c, f.k ?? 0.55))));
+    if (f.ticks) for (let i = 0; i < f.ticks; i++) { const ang = (i / f.ticks) * Math.PI * 2, r0 = (f.r || 0.3) * (i % 3 ? 0.88 : 0.8); gr.add(tube([V(Math.cos(ang) * r0, Math.sin(ang) * r0), V(Math.cos(ang) * (f.r || 0.3) * 0.96, Math.sin(ang) * (f.r || 0.3) * 0.96)], 0.006, new THREE.MeshBasicMaterial(add(f.c, 0.9)))); }
+    gr.rotation.set(f.rx || 0, f.ry || 0, f.rz || 0); gr.position.set(...(f.t || [0, 0, 0])); return gr;
+  },
+  // lightning from a to b: a white core and a coloured glow, with a branch or two
+  bolt: (f) => {
+    seedN = f.seed || 3; const gr = new THREE.Group();
+    const one = (a, b, j, r) => {
+      const pts = [V(...a)], n = f.steps || 9, d = V(b[0] - a[0], b[1] - a[1]), nrm = V(-d.y, d.x).normalize();
+      for (let i = 1; i < n; i++) { const t = i / n; pts.push(V(a[0] + d.x * t, a[1] + d.y * t, 0.05).addScaledVector(nrm, (rnd() - 0.5) * j)); }
+      pts.push(V(...b));
+      gr.add(tube(pts, r, new THREE.MeshBasicMaterial({ color: new THREE.Color(f.core || '#ffffff'), toneMapped: false })));
+      gr.add(tube(pts, r * 3.5, new THREE.MeshBasicMaterial(add(f.c, 0.45))));
+      return pts;
+    };
+    const main = one(f.a, f.b, f.jag ?? 0.12, f.w || 0.007);
+    for (let i = 0; i < (f.branch ?? 2); i++) { const p = main[2 + Math.floor(rnd() * (main.length - 4))]; one([p.x, p.y], [p.x + (rnd() - 0.3) * 0.25, p.y + (rnd() - 0.6) * 0.25], (f.jag ?? 0.12) * 0.6, (f.w || 0.007) * 0.6); }
+    return gr;
+  },
+  // motes of light about it (in a box, or trailing off one way)
+  motes: (f) => {
+    seedN = f.seed || 7; const gr = new THREE.Group(), [x0, x1, y0, y1] = f.box || [-0.5, 0.5, -0.5, 0.5];
+    for (let i = 0; i < (f.n || 12); i++) { const sz = (f.size || 0.05) * (0.5 + rnd()); gr.add(sprite(i % 4 === 0 && f.glint !== false ? STAR : GLOW, f.c, (f.k ?? 0.9) * (0.5 + rnd() * 0.5), i % 4 === 0 ? sz * 1.8 : sz, [x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0), 0.3])); }
+    return gr;
+  },
+  // a glint: a four-pointed star of light
+  glint: (f) => sprite(STAR, f.c, f.k ?? 1, f.r ?? 0.3, f.t || [0.4, 0.4, 0.4]),
+  // a glowing stone
+  gem: (f) => {
+    const gr = new THREE.Group();
+    gr.add(new THREE.Mesh(new THREE.IcosahedronGeometry(f.r || 0.06, 0), new THREE.MeshStandardMaterial({ color: new THREE.Color(f.c), emissive: new THREE.Color(f.c), emissiveIntensity: 1.6, roughness: 0.25, flatShading: true })));
+    gr.add(sprite(GLOW, f.c, 0.9, (f.r || 0.06) * 6, [0, 0, 0.05]));
+    gr.position.set(...(f.t || [0, 0, 0.4])); return gr;
+  },
+  // streaks of wind or a comet's tail: thin lines of light fading behind
+  streaks: (f) => {
+    seedN = f.seed || 5; const gr = new THREE.Group();
+    const tex = canvasTex(256, 16, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,1)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    const ang = Math.atan2(f.dir ? f.dir[1] : 0, f.dir ? f.dir[0] : 1);
+    for (let i = 0; i < (f.n || 4); i++) {
+      const len = (f.len || 0.5) * (0.6 + rnd() * 0.5), th = (f.th || 0.022) * (0.6 + rnd() * 0.6);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(len, th), new THREE.MeshBasicMaterial({ map: tex, ...add(f.c, (f.k ?? 0.8) * (0.6 + rnd() * 0.4)) }));
+      const [cx, cy] = f.t || [0, 0], sp = f.spread || 0.3;
+      m.position.set(cx + (rnd() - 0.5) * sp * 0.4, cy + (rnd() - 0.5) * sp, 0.2 + i * 0.01); m.rotation.z = ang; m.translateX(-len / 2);
+      gr.add(m);
+    }
+    return gr;
+  },
 };
 window.ready = true;
 </script></body></html>

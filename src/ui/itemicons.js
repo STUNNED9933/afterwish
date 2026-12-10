@@ -588,7 +588,7 @@ export function paintedIcon(item, spec = null) {
   const gk = gearKey(item);
   if (gk) {
     const pic = (body) => `<img class="pl" alt="" aria-hidden="true" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`)}">`;
-    const html = `<span class="paint layered">${pic(defs + tile)}<img class="po" alt="" aria-hidden="true" draggable="false" src="icons/gear/${gk}.webp">${pic(defs + glints + frame + (badge ? emblem(badge) : ''))}</span>`;
+    const html = `<span class="paint layered">${pic(defs + tile)}<img class="po${/^(imm|et)_/.test(gk) ? ' sp' : ''}" alt="" aria-hidden="true" draggable="false" src="icons/gear/${gk}.webp">${pic(defs + glints + frame + (badge ? emblem(badge) : ''))}</span>`;
     pcache.set(ck, html);
     return html;
   }

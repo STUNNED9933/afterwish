@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every Immortal and Eternal its own picture (1.71.15)
+
+Ko Ko, 10 December 2026, 11:11: "yes please make the eternal gear and immoral more unique" and "and look cooler".
+- **Each of the 13 Immortals and 8 Eternals now has touches of its own** around its model: other models of the game's
+  set and light, drawn in the same render (`tools/models/gearjobs.mjs` SPECIAL, `tools/models/gearicons.html` FX).
+  - **Stormcaller:** lightning running up the blade. **Stormstring:** a lightning arrow across the bow.
+  - **Nightfang:** a violet crescent moon over the crossed fangs. **Wishfall:** a falling star with its tail.
+  - **Edric's Sword:** a blue light. **Crown of the Undying:** the golden laurel round it and a halo above.
+  - **Unwished Crown:** a broken halo, the crown coming apart into motes. **Aegis of Retribution:** red rays.
+  - **Sporeheart:** a green heart glowing in the breastplate, spores about it.
+  - **Slipstream Treads:** golden wings and wind. **Oathbreaker's Signet:** a dagger through it and a red crack.
+  - **Edric's Colours:** a blue stone. **Timekeeper:** a clock face of light round it.
+- **The Eternals are white and red, all with red light from behind and red motes:**
+  - **Everblade:** a winged guard. **Everstring:** an arrow of light. **Everfangs:** a red star where they cross and a
+    ring of light. **Everflame Staff:** the phoenix on its head. **Crown Without End:** a ring of light above that
+    never closes. **Mantle of Always:** great wings behind it and a red clasp. **Unending Stride:** white wings.
+    **The Last Ring:** a red star stone.
+- **In the bag their pictures breathe**, a slow swell of light (still for players who ask for less motion). They have
+  no drop shadow, which would have darkened their light.
+- Nothing new to credit: the laurel, wings, phoenix and star stone are the game's own Tripo models (ASSETS.md).
+  Claude decided (P14: our own models only; P15).
+
 ### Gear icons from the models, not drawn (1.71.14)
 
 Ko Ko, 10 December 2026, 10:44: "can we get non-drawn icons for all the gear?"

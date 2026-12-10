@@ -544,6 +544,7 @@ window.awPickArt();
       <dt><kbd>G</kbd> <kbd>H</kbd></dt><dd>Masteries, once another class has beaten the Quiet (choose them in Talents). They cast themselves at the nearest enemy; the key switches that off and on.</dd>
       <dt><kbd>D</kbd> <kbd>Z</kbd> <kbd>X</kbd></dt><dd>Your subclass's own further skills, from levels 26, 46 and 66. The bar shows them as the keys lie: Q W E R, A S D F, Z X C V.</dd>
       <dt><kbd>T</kbd></dt><dd>Your ultimate. Every skill's key can be changed in the pause menu.</dd>
+      <dt>Glossary</dt><dd>Forgot what a word means? Pause (<kbd>Esc</kbd>) &rarr; Glossary: every term, your passives and your marks, in short. <button type="button" id="help-glossary" class="tiny ghost">Open it</button></dd>
       <dt>Tempo</dt><dd>The diamonds over your skill bar in a fight. Use different skills one after another, each within 4 seconds of the last: every new one adds a beat (up to 5), and each beat makes your skills 3% stronger (up to +15%). Repeating a skill keeps the beat but adds none; stop for 4 seconds and it falls away.</dd>
       <dt><kbd>Alt</kbd> or <kbd>Shift</kbd> + a skill's key</dt><dd>Spend a skill point to rank that skill up.</dd>
       <dt><kbd>1</kbd></dt><dd>Drink a health potion.</dd>
@@ -586,6 +587,17 @@ window.awPickArt();
     </header>
     <p class="credits-sub">Afterwish is made by STUNNED Games. These are the people and works it is built with, and the free music and art it is lucky to use.</p>
     <div id="credits-list"></div>
+  </div>
+</section>
+<section id="glossary" class="hidden" data-esc aria-label="Glossary"> <!-- (1.74.15) the game's words, again (ui/glossary.js) -->
+  <div class="shop-page gl-page">
+    <header class="shop-head">
+      <h2>Glossary</h2>
+      <p class="shop-sub">The game's words in a line each, your own hero first. Open a line for the whole of it.</p>
+      <button type="button" id="glossary-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <input type="search" id="glossary-find" class="gl-find" placeholder="Find a word: tempo, burning, Hoarfrost..." aria-label="Find a word" autocomplete="off">
+    <div id="glossary-body" class="gl-body"></div>
   </div>
 </section>
 <section id="fishbook" class="hidden" data-esc aria-label="Fishing journal">
@@ -686,6 +698,10 @@ window.awPickArt();
         <button type="button" id="btn-shop" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7 6.2.5-4.7 4 1.5 6-5.3-3.3-5.3 3.3 1.5-6-4.7-4 6.2-.5z"/></svg>
           <span><b>The Wishing Shop</b><small id="btn-shop-tokens">Looks for your whole account</small></span>
+        </button>
+        <button type="button" id="btn-glossary" class="pause-row">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h10M9 8h5M9 11h3"/></svg>
+          <span><b>Glossary</b><small>The game's words, your passives and marks</small></span>
         </button>
         <button type="button" id="btn-fishbook" class="pause-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 8-6 12-4 2 1 3 2 4 4-1 2-2 3-4 4-4 2-9 1-12-4zm16 0l4-4v8l-4-4zM8 11a1 1 0 100 2 1 1 0 000-2z"/></svg>

@@ -361,3 +361,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 21:18  **1.74.13**: a recoil that slides you into a portal disarms it until you step out and back in.
 - 22:18  **1.74.14**: waystones and crossings follow the portals' standing rule (World.standOn).
 - 00:48  **1.74.15**: auto-aim takes the enemy at the cursor first (even beyond reach), the one nearest you only with none at the cursor; targeted skills share World.foeFor.
+- 01:14  **1.74.16**: the Glossary (pause menu, Help): every term, your passives and marks, every class's, with a find box.

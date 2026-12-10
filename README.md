@@ -160,6 +160,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A Glossary (1.74.16)
+
+Ko Ko: "can you also make a page where players can understand all the terms again if they forget or return to the game
+after a while? things like tempo and their class debuffs etc. Maybe also their class passives in a concise manner."
+
+**Glossary**, in the pause menu (and linked from Help): the game's words in a line each, with the whole of any line
+opening under it, and a box to find a word.
+
+- **Your hero** first: your class passive, your subclass passive, your skill book's three passives (with the levels they
+  come at), and your mark on enemies, with what each of your skills sets off on it.
+- **In a fight**: Tempo, combo chains, cancels, feints, marks and chain reactions, parrying, red attacks, Stunned,
+  recoil, auto-aim, cast bars, Dimension Step, Mind-Locked.
+- **Words over an enemy's health bar**: STUNNED, FROZEN, SUNDERED, BRITTLE, EXPOSED, BURNING, HOARFROST, BLEEDING,
+  SLOWED, each in its own colour and in a line.
+- **Every class**: each class's passive, and each subclass's passives and mark, folded by class.
+
+It is read from the game's own data (classes, subclasses, the skill book, the chain table) and the simulation's
+numbers, so it stays true when a skill changes; `test/glossary.test.mjs` (109 checks) makes sure every class and
+subclass is on it. The Help panel says what Tempo is and links here; it also no longer lists C for the inventory.
+Client only: the server world was not restarted.
+
 ### Auto-aim: the enemy at your cursor first (1.74.15)
 
 Ko Ko: "skills' auto aim prioritize enemy closest to player first. It should be enemies near cursor first, then enemies

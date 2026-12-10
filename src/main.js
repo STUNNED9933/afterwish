@@ -2,6 +2,7 @@
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
+import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
 import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
@@ -5913,7 +5914,7 @@ function start(hot = {}) {
         ${row('Shift + Q', 'Spend a skill point on that skill (Alt works too; any of Q W E R)')}
       </div><div>
         <div class="hp-head">Menus</div>
-        ${row('Tab | I | C', 'Inventory (Gear, Eternal, the Loom, Cosmetics)')}
+        ${row('Tab | I', 'Inventory (Gear, Eternal, the Loom, Cosmetics)')}
         ${row('T', 'Talents')}
         ${row('J', 'Journal')}
         ${row('B', 'Ex Voto (the bestiary)')}
@@ -5929,6 +5930,8 @@ function start(hot = {}) {
         ${row('Shift', 'Hold over an item for its full details')}
         ${row('?', 'This list')}
       </div></div>
+      <div class="hp-head">Forgot a word?</div>
+      <div class="hp-notes"><p><b>Tempo</b> (the diamonds over your skill bar): different skills one after another, each within ${FLOW.tempoFor} seconds of the last, make your skills ${Math.round(FLOW.tempoPer * 100)}% stronger a beat, up to ${FLOW.tempoMax} beats. Every other word (marks, the words over an enemy's health bar, every class's passives) is in the <button type="button" class="ghost tiny" id="help-glossary2">Glossary</button> (also in the menu, <kbd>Esc</kbd>).</p></div>
       <div class="hp-head">How drops work</div>
       <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more gear drops. <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
       <div class="hp-notes x-detail">
@@ -5944,6 +5947,7 @@ function start(hot = {}) {
         <p><b>Mending</b> (after Act III's Patterns quest): three spare threads of one rarity, and Skeins, make one random thread of the next rarity, up to Immortal. From Act IV's <i>The Fourth Thread</i>, three Immortals and 2,000 Skeins make an <b>Eternal</b>.</p>
       </div>` : ''}`;
     $('help-close').addEventListener('click', () => toggleHelp(false));
+    { const g2 = $('help-glossary2'); if (g2) g2.addEventListener('click', () => { toggleHelp(false); toggleGlossary(true); }); } // (1.74.15)
   }
 
   /**
@@ -6828,6 +6832,20 @@ function start(hot = {}) {
   $('credits-close').addEventListener('click', () => toggleCredits(false));
   function toggleFishbook(open) { const el = $('fishbook'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderFishbook(); $('fishbook-close').focus(); } }
   $('btn-fishbook').addEventListener('click', () => toggleFishbook(true));
+  // (1.74.15) The Glossary (ui/glossary.js): Ko Ko, "a page where players can understand all the terms again if they
+  // forget or return to the game after a while". From the pause menu and the Help page; Esc (data-esc) or Back closes it.
+  function toggleGlossary(open) {
+    const el = $('glossary'); if (!el) return;
+    el.classList.toggle('hidden', !open);
+    if (!open) return;
+    $('glossary-body').innerHTML = glossaryPage(world);
+    const f = $('glossary-find'); f.value = ''; filterGlossary($('glossary-body'), '');
+    f.focus();
+  }
+  $('btn-glossary').addEventListener('click', () => toggleGlossary(true));
+  $('glossary-close').addEventListener('click', () => toggleGlossary(false));
+  $('glossary-find').addEventListener('input', (e) => filterGlossary($('glossary-body'), e.target.value));
+  { const hb = $('help-glossary'); if (hb) hb.addEventListener('click', () => { toggleHelp(false); toggleGlossary(true); }); }
   $('fishbook-close').addEventListener('click', () => toggleFishbook(false));
 
   // ---- (1.61) The Roost: the account's wyrms (sim/wyrms.js; docs/design/wyrms.md)

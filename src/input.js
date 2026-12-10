@@ -402,7 +402,7 @@ export class Input {
     // (1.20) typing in a box (a companion's name, a search): every key is a letter, not a menu (only Escape leaves it)
     if ((typing || (e.target && e.target.isContentEditable)) && key !== 'escape') return;
     // Menu keys work whether or not the fight is running.
-    if (key === 'tab' || key === 'i' || (key === 'c' && !(this.isPlaying() && !this.shoulderOn() && this.skillSlot(this.getWorld(), key)))) { // (1.34) C is a skill's key once the subclass's third page is open (Tab and I always open the inventory)
+    if (key === 'tab' || key === 'i') { // (1.74.15) Ko Ko: "unbind c to open inventory": C is a skill's key (Z X C V), never a menu; Tab and I open the inventory
       e.preventDefault();
       this.actions.toggleInventory();
       return;

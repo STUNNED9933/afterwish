@@ -1197,6 +1197,14 @@ export class Hud {
       this.hintTimer -= dt;
       if (this.hintTimer <= 0) $('hint').classList.add('hidden');
     }
+    // (1.74.15) Tempo and the tip line share the space over the skill bar: with a tip up, Tempo sits just above it
+    // (Ko Ko: tips must not overlap other messages)
+    const tp = document.getElementById('tempo');
+    if (tp && tp.classList.contains('on')) {
+      const hn = $('hint'), up = !hn.classList.contains('hidden');
+      const lift = up ? Math.round(window.innerHeight - hn.getBoundingClientRect().top + 8) : 0;
+      if (tp._lift !== lift) { tp._lift = lift; tp.style.bottom = lift ? Math.max(lift, 236) + 'px' : ''; }
+    }
   }
 
   /**
@@ -2286,11 +2294,13 @@ export class Hud {
     if (kind && this.rareOff && this.rareOff[kind]) return this.feedText(sub ? `${title}: ${sub}` : title);
     this.banner(title, sub, true);
   }
-  /** (1.51) Tempo: how many different skills in a row (each +3%), shown small over the skill bar until it falls away. */
-  tempo(n, max, secs) {
+  /** (1.51) Tempo: how many different skills in a row (each beat +3% to the skills after it), shown small over the skill bar until it falls away. */
+  tempo(n, max, secs, explain = '') {
     let el = document.getElementById('tempo');
     if (!el) { el = document.createElement('div'); el.id = 'tempo'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
-    el.innerHTML = `<b>${'\u25C6'.repeat(n)}<i>${'\u25C7'.repeat(Math.max(0, max - n))}</i></b><span>Tempo${n > 1 ? ` +${(n - 1) * 3}%` : ''}</span>`;
+    // (1.74.15) the number is what your next skill gets: every beat makes skills 3% stronger (sim: 1 + 0.03 x beats)
+    el.innerHTML = `<b>${'\u25C6'.repeat(n)}<i>${'\u25C7'.repeat(Math.max(0, max - n))}</i></b><span>Tempo +${n * 3}%</span>${explain ? `<em>${explain}</em>` : ''}`; // (1.74.15) your first chains say what it is
+    el.classList.toggle('explain', !!explain);
     el.classList.toggle('full', n >= max);
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     el.style.setProperty('--secs', secs + 's');

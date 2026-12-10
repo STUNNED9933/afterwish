@@ -3155,6 +3155,8 @@ button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscal
 /* ---- (1.51) Tempo: beats for each different skill in a row, small over the skill bar, fading as it runs out */
 #tempo { position: fixed; left: 50%; bottom: 236px; transform: translateX(-50%); pointer-events: none; opacity: 0; display: flex; gap: 8px; align-items: baseline; font: 700 12px var(--body, system-ui); color: #ffe9a8; text-shadow: 0 1px 3px #000; z-index: 5; }
 #tempo b { letter-spacing: 3px; font-size: 13px; } #tempo b i { font-style: normal; opacity: 0.35; }
+#tempo.explain { flex-wrap: wrap; justify-content: center; max-width: 420px; } /* (1.74.15) what Tempo is, for a player's first chains */
+#tempo em { flex-basis: 100%; text-align: center; font: 500 11.5px/1.35 var(--body, system-ui); font-style: normal; letter-spacing: 0; opacity: 0.95; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.85); }
 #tempo.on { animation: tempo-fade var(--secs, 4s) linear forwards; }
 #tempo.full b { color: #fff4c8; text-shadow: 0 0 8px #ffd25a, 0 1px 3px #000; }
 @keyframes tempo-fade { 0% { opacity: 1; transform: translateX(-50%) scale(1.12); } 6% { transform: translateX(-50%) scale(1); } 75% { opacity: 0.9; } 100% { opacity: 0; } }

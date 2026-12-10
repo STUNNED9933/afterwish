@@ -1,6 +1,7 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
+import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
 import { gateLack, GATES } from './sim/gates.js'; // (1.47) a locked door says so before the press
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
@@ -9158,7 +9159,14 @@ function start(hot = {}) {
         hud.hint(`${ev.name || 'The Shattered Wilds'} opens from world tier ${['', 'I', 'II', 'III', 'IV', 'V'][ev.tier] || ev.tier}. Raise the world tier at the Waygate.`, 5);
         break;
       case 'tempo': // (1.51) the beat count by the hero's skills
-        if (!ev.ally) hud.tempo(ev.n, ev.max, ev.secs);
+        if (!ev.ally) {
+          // (1.74.15) Ko Ko: "the game doesn't really explain what tempo (shows up during combat)". For your first few
+          // chains it says, right under the diamonds where you are looking (a tip in the tip line would be pushed off by
+          // the next one in a fight); the Help page has it for good.
+          if (ev.n === 1) { settings.tempoTold = (settings.tempoTold || 0) + 1; if (settings.tempoTold <= 5) storeSettings(settings); }
+          const explain = (settings.tempoTold || 0) <= 4 ? `Use different skills in a row (within ${ev.secs} s): each beat makes your skills ${Math.round(FLOW.tempoPer * 100)}% stronger, up to ${ev.max} beats` : '';
+          hud.tempo(ev.n, ev.max, ev.secs, explain);
+        }
         break;
       case 'tokens': // (1.46) Wish Tokens earned
         if (!ev.ally) hud.feedText(`+${ev.n} Wish Token${ev.n === 1 ? '' : 's'} (${ev.why === 'level' ? 'a tenth level' : ev.why === 'job' ? 'your Job Advancement' : 'a boss'}): ${ev.total.toLocaleString()} for the Wishing Shop, in the pause menu.`);

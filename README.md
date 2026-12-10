@@ -175,6 +175,13 @@ reach; pointing at one a little too far away passed it over for the enemy neares
 The aim preview shows the same choice (it asks the same rule). `test/aim.test.mjs` adds 8 checks; the server world
 checked locally, 19 of 19.
 
+Also in 1.74.15, from Ko Ko the same night:
+
+- **C no longer opens the inventory** ("unbind c to open inventory"): C is a skill key (Z X C V). Tab and I open it.
+- **Tempo is explained** ("the game doesn't really explain what tempo"): for your first few chains a line under the
+  diamonds says what it is; the Help page has it for good. Its number now shows what your next skill gets (+3% a beat,
+  up to +15% at five; it showed one beat less). And while a tip is up, Tempo sits just above it instead of under it.
+
 ### Waystones and crossings follow the same rule (1.74.14)
 
 A waystone opens its travel window, and a crossing its prompt, after the same 0.9 s of standing on it; a recoil onto

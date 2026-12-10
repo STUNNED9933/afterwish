@@ -5,13 +5,14 @@ import sys, json, base64, pathlib, urllib.parse, mimetypes, io
 from playwright.sync_api import sync_playwright
 from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-OUT = ROOT / 'assets/icons/gear'; OUT.mkdir(parents=True, exist_ok=True)
+import os
+OUT = ROOT / os.environ.get('ICON_OUT', 'assets/icons/gear'); OUT.mkdir(parents=True, exist_ok=True) # (1.74) ICON_OUT=assets/icons/trove for the collections
 JOBS = json.loads(pathlib.Path(sys.argv[1]).read_text())
 SIZE = int(sys.argv[2]) if len(sys.argv) > 2 else 128
 def handle(route):
     p = urllib.parse.urlparse(route.request.url).path
     if p in ('/', '/page.html'): return route.fulfill(path=str(ROOT / 'tools/models/gearicons.html'), content_type='text/html')
-    f = ROOT / 'node_modules' / p.lstrip('/') if p.startswith('/three/') else ROOT / 'assets' / p.lstrip('/')
+    f = ROOT / 'node_modules' / p.lstrip('/') if p.startswith('/three/') else pathlib.Path(os.environ.get('ICON_STAGE', '/tmp/fp/stage')) / p[len('/stage/'):] if p.startswith('/stage/') else ROOT / 'assets' / p.lstrip('/') # (1.74) /stage/: the Fantasy kit's props, as fetched
     try: route.fulfill(path=str(f), content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
     except Exception: route.fulfill(status=404, body='')
 with sync_playwright() as pw:
@@ -21,7 +22,7 @@ with sync_playwright() as pw:
     pg.route('http://p.local/**', handle)
     pg.goto('http://p.local/page.html'); pg.wait_for_function('() => window.ready', timeout=20000)
     for key, model, opts in JOBS:
-        data = pg.evaluate('([u, o]) => window.shoot(u, o)', [f'/models/{model}.glb', opts])
+        data = pg.evaluate('([u, o]) => window.shoot(u, o)', [model if model.startswith('/') else f'/models/{model}.glb', opts])
         im = Image.open(io.BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGBA').resize((SIZE, SIZE), Image.LANCZOS)
         im.save(OUT / f'{key}.webp', 'WEBP', quality=88, method=6)
     print('done', len(JOBS), 'errors', errs[:4]); b.close()

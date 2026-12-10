@@ -75,6 +75,8 @@ import { makeSnapshot, applySnapshot, receiveSnapshot, eventFor, ALLY_FX, compac
 import { FRIEND_CMDS } from './net/cmds.js';
 import { popFresh, popTooSoon } from './ui/popguard.js';
 import { createOpening, openingDue } from './ui/opening.js'; // (1.73) the opening
+import { trovePage, troveButton, trovePrompt, troveWords } from './ui/troves.js'; // (1.74) every subclass's collection
+import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld } from './sim/opening.js';
 
 const $ = (id) => document.getElementById(id);
@@ -3225,6 +3227,7 @@ function start(hot = {}) {
       if (id === 'fight') what = 'Fight what is near';
       else if (id === 'onward') what = fb && fb.onward ? `On to ${fb.onward}` : 'The way on';
       else if (id === 'train') what = `Grow stronger: ${MAPS[hud.trailTrain] ? MAPS[hud.trailTrain].name : 'the road'}`;
+      else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = B ? `${B.name}: ${world.troveOn && world.troveOn.spec === world.player.spec ? 'here now' : H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.74) what the line brings you to
       else if (q) what = (id[0] === '+' ? 'New quest: ' : '') + q.name;
     } else if (on) what = world.player && world.player.dead ? '' : 'You are there';
     const html = `<span>${on ? 'Guide' : 'Guide line off'}</span>${what ? `<b>${esc(what)}</b>` : ''}<i aria-hidden="true"></i>`;
@@ -3264,6 +3267,24 @@ function start(hot = {}) {
     let best = null, bd = 1e18;
     for (const e of world.enemies) { if (e.dead || !e.wyrmSign) continue; const d = (e.x - p.x) ** 2 + (e.z - p.z) ** 2; if (d < bd) { bd = d; best = e; } }
     return best ? { x: best.x, z: best.z, r: 3, fight: true } : null;
+  }
+  /** (1.74) The way to the subclass's collection: the meeting, the seed or the X, else the tracked thing's own maps. */
+  function collectWay() {
+    const p = world.player, C = p && world.troveOf ? world.troveOf(p) : null;
+    if (!C) return null;
+    const on = world.troveOn;
+    if (on && on.spec === C.spec) {
+      if (on.kind === 'gale') { const R = on.rings && on.rings[on.i]; return R ? { x: R.x, z: R.z, r: 1.2, fight: true } : null; }
+      if (on.kind === 'shade' || on.kind === 'dowse') return null; // hidden: finding it is the point (the shadow, the needle)
+      if (on.kind === 'mark') return { x: on.x, z: on.z, r: 7, fight: true }; // to the crowd it hides in, not to it
+      return { x: on.x, z: on.z, r: 2.5, fight: true };
+    }
+    const at = (o) => (world.map && o.map === world.map.id ? { x: o.x, z: o.z, r: 1.2 } : guideTo(world, [{ map: o.map }]));
+    if (C.T.method === 'grow' && C.st.seed) return at(C.st.seed);
+    if (C.T.method === 'map' && C.st.x) return at(C.st.x);
+    const H = world.troveHunt(p);
+    if (!H || H.rate > 1) return null; // on its own map: every fight is sign of it
+    return guideTo(world, H.home.map((m) => ({ map: m })));
   }
   /** (1.73) Where a skill cast at the cursor will really go (it aims itself unless that is turned off): for its preview. */
   function aimedAt(slot, g) {
@@ -3317,6 +3338,12 @@ function start(hot = {}) {
     // (1.37) never without a way: with nothing else to follow, the nearest thing to fight, or the way on
     // (1.65) the wyrm hunt: a wild wyrm on the map comes before anything; otherwise it takes the place of "the nearest thing to fight"
     if (!off) { const wild = world.enemies.some((e) => !e.dead && e.wyrmId) || (wyrmDue && performance.now() < wyrmDue.until); if (wild || !t) { const w = wyrmWay(); if (w) { t = w; id = 'wyrm'; } } }
+    // (1.74) the subclass's collection: a meeting here now, or the row you clicked to follow, comes first; pinned, it
+    // takes the place of "fight what is near" (Ko Ko: "showing players what the dotted guide is bringing them")
+    if (!off && world.player && world.player.spec !== 'sharpshooter') {
+      const cw = hud.trailCollect, here = world.troveOn && world.troveOn.spec === world.player.spec;
+      if (here || (cw && cw.followed) || (!t && cw && cw.pinned)) { const w = collectWay(); if (w) { t = w; id = 'collect'; } }
+    }
     let fb = null;
     if (!off && !t) { fb = guideFallback(world); if (fb) { t = fb; id = fb.fight ? 'fight' : 'onward'; } }
     const p = world && world.player;
@@ -3326,7 +3353,7 @@ function start(hot = {}) {
     guideSwitch(off, id, t, fb);
     const on = t ? id : null, on2 = t2 ? id2 : null;
     if (hud.trailOn !== on || hud.trailOn2 !== on2) { hud.trailOn = on; hud.trailOn2 = on2; hud.trackHtml = null; }
-    const colOf = (x) => { if (x === 'wyrm') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
+    const colOf = (x) => { if (x === 'wyrm' || x === 'collect') return 0xffa23a; if (x === 'fight' || x === 'onward') return 0xbfe4ff; const q = QUESTS[x.replace('+', '')]; return q && (q.cat === 'main' || x[0] === '+') ? 0xffd88a : q && q.cat === 'job' ? 0xd8b8ff : 0xbfe4ff; };
     renderer.setTrail(t2 ? guidePath(world, t2) : null, t2 ? colOf(id2) : null, 1);
     if (!t) return renderer.setTrail(null);
     renderer.setTrail(guidePath(world, t), colOf(id));
@@ -4789,6 +4816,11 @@ function start(hot = {}) {
     const WS = world.wyrmState ? world.wyrmState(p) : null;
     { const el = $('btn-fishbook-n'); if (el) { const n = Object.keys((p.fish && p.fish.caught) || {}).length; el.textContent = `${n} of ${FISHES.length} kinds caught`; } } // (1.66)
     $('btn-roost-n').textContent = WS ? `${WS.caught.length} of ${WYRMS.length} wyrms caught${p.spec === 'sharpshooter' ? '' : ' (the Sharpshooter flies them)'}` : "The Sharpshooter's wyrms";
+    { // (1.74) the row opens this subclass's own collection (the Roost only for a Sharpshooter)
+      const B = troveButton(world), row = $('btn-roost'), title = row && row.querySelector('b');
+      if (B && title) { title.textContent = B.name; $('btn-roost-n').textContent = `${B.line}${B.sub ? ` · ${B.sub}` : ''}`; }
+      else if (title) { title.textContent = 'Collections'; $('btn-roost-n').textContent = 'Each subclass collects its own: choose one at level 15'; }
+    }
   }
   function renderSwitch() {
     const box = $('pause-switch');
@@ -6823,7 +6855,65 @@ function start(hot = {}) {
     }).join('');
   }
   function toggleRoost(open) { const el = $('roost'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderRoost(); $('roost-close').focus(); } }
-  $('btn-roost').addEventListener('click', () => toggleRoost(true));
+  $('btn-roost').addEventListener('click', () => openCollection()); // (1.74) the subclass's own (the Roost for a Sharpshooter)
+  // ---- (1.74) Every other subclass's collection (sim/troves.js, ui/troves.js; docs/design/collections.md)
+  function renderTrove() {
+    const P = world ? trovePage(world) : null;
+    if (!P) return;
+    $('trove-title').textContent = P.title; $('trove-sub').textContent = P.sub;
+    $('trove-now').innerHTML = P.now; $('trove-grid').innerHTML = P.grid;
+    $('trove').style.setProperty('--trove', P.color);
+  }
+  function toggleTrove(open) { const el = $('trove'); if (!el) return; el.classList.toggle('hidden', !open); if (open) { renderTrove(); $('trove-close').focus(); } }
+  /** The collection button, the menu row and U: the Roost for a Sharpshooter, else this subclass's own. */
+  function openCollection() {
+    const p = world && world.player;
+    if (!p) return;
+    if (p.spec === 'sharpshooter') return toggleRoost(true);
+    if (!p.spec || !TROVES[p.spec]) return void hud.hint(`Every subclass has a collection of its own: choose your subclass at level ${CONFIG.SPEC_LEVEL} (you are ${p.level}).`, 6);
+    toggleTrove(true);
+  }
+  $('btn-trove').addEventListener('click', () => { openCollection(); $('btn-trove').blur(); });
+  $('trove-close').addEventListener('click', () => toggleTrove(false));
+  $('trove').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-trove]');
+    if (!b || b.disabled || !world || !world.player) return;
+    applyNow({ type: 'trove', do: b.dataset.trove, id: b.dataset.id, spec: world.player.spec });
+    setTimeout(() => { renderTrove(); hud.trackHtml = null; }, 60);
+  });
+  document.addEventListener('trove-open', () => openCollection()); // the tracker's row
+  document.addEventListener('trove-pin', (e) => { // the tracker's star: pin (track) or unpin
+    const p = world && world.player; if (!p) return;
+    if (p.spec === 'sharpshooter') { const H = world.wyrmHunt ? world.wyrmHunt(p) : null; if (e.detail && e.detail.on && H) applyNow({ type: 'wyrm', do: 'track', id: H.W.id }); else applyNow({ type: 'wyrm', do: 'untrack' }); }
+    else { const H = world.troveHunt ? world.troveHunt(p) : null; applyNow(e.detail && e.detail.on && H ? { type: 'trove', do: 'track', id: H.I.id, spec: p.spec } : { type: 'trove', do: 'untrack', spec: p.spec }); }
+    hud.trackHtml = null;
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyU' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'play') return;
+    const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    e.preventDefault(); openCollection();
+  });
+  /** Each frame (a few times a second): the big button, and what to do now while a meeting is on. */
+  let troveAt = 0, troveBtnKey = '', trovePromptKey = '';
+  function troveFrame(now) {
+    if (now < troveAt) return;
+    troveAt = now + 200;
+    const btn = $('btn-trove'), B = world && mode !== 'title' ? troveButton(world) : null;
+    const key = B ? `${B.spec}|${B.name}|${B.line}|${B.sub}|${B.hot}` : '';
+    if (key !== troveBtnKey) {
+      troveBtnKey = key;
+      btn.classList.toggle('hidden', !B);
+      if (B) { btn.querySelector('img').src = B.img; btn.querySelector('b').textContent = B.name; btn.querySelector('small').textContent = B.line; btn.querySelector('i').textContent = B.sub; btn.classList.toggle('hot', !!B.hot); btn.style.setProperty('--trove', TROVES[B.spec] ? TROVES[B.spec].color : '#ffd98a'); }
+    }
+    let el = $('trove-prompt');
+    const P = world && mode === 'play' ? trovePrompt(world, (s) => (s === 'Space' ? 'Space' : slotKey(s) || s)) : null;
+    const pk = P ? P.html + P.color + !!P.urgent : '';
+    if (pk === trovePromptKey) return;
+    trovePromptKey = pk;
+    if (!el) { el = document.createElement('div'); el.id = 'trove-prompt'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.classList.toggle('on', !!P); el.classList.toggle('urgent', !!(P && P.urgent));
+    if (P) { el.innerHTML = `<span>${P.html}</span>`; el.style.setProperty('--c', P.color); }
+  }
   document.addEventListener('roost-open', () => toggleRoost(true)); // (1.65) the tracker's hunt row
   $('roost').addEventListener('change', (e) => { if (e.target && e.target.id === 'wyrm-trail') { settings.wyrmTrail = e.target.checked; storeSettings(settings); trailFrame(performance.now(), true); } }); // (1.69) the hunt's trail, on or off
   $('roost-close').addEventListener('click', () => toggleRoost(false));
@@ -7493,6 +7583,19 @@ function start(hot = {}) {
         hud.float(renderer, ev.x, 1.8, ev.z, ev.name, ev.rarity >= 2 ? 'chain big' : 'chain');
         if (ev.first || ev.rarity >= 2) sfx.questDone(); else sfx.questTick();
         if (!$('fishbook').classList.contains('hidden')) renderFishbook();
+        break;
+      }
+      case 'trove': { // (1.74) a subclass's collection (sim/troves.js): a meeting begins, a step, the moment, found, lost
+        const W = troveWords(ev, world), col = ev.rarity != null ? parseInt(TROVE_COLOR[ev.rarity].slice(1), 16) : 0xffd98a;
+        if (ev.what === 'coming') { if (W.rare) hud.rare(W.banner[0], W.banner[1], 'trove'); else hud.banner(W.banner[0], W.banner[1]); if (ev.x != null) renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: 3, color: col }); sfx.breath(); sfx.ping(); }
+        else if (ev.what === 'found') { hud.rare(W.rare[0], W.rare[1], 'trove'); renderer.wyrmCheer({ x: ev.x, z: ev.z, color: col }); hud.screenFlash(0.2); if (ev.first) sfx.eternalFanfare(); else sfx.questDone(); hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold} gold`, 'chain'); }
+        else if (ev.what === 'lost') { hud.hint(W.hint, 7); sfx.tone && sfx.tone(330, 0.2, { type: 'sine', vol: 0.06 }); }
+        else if (ev.what === 'cue') { hud.screenFlash(0.25); hud.float(renderer, ev.x, 4.2, ev.z, 'NOW!', 'chain big'); sfx.slam(); }
+        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : '', 'chain'); sfx.ping(); }
+        else if (W.banner) { hud.banner(W.banner[0], W.banner[1]); sfx.ping(); }
+        else if (W.hint) hud.hint(W.hint, 5);
+        if (!$('trove').classList.contains('hidden')) renderTrove();
+        hud.trackHtml = null;
         break;
       }
       case 'wyrmComing': { // (1.65) Ko Ko: "a big announcement in the map that a dragon is spawning soon before actually spawning"
@@ -9600,6 +9703,7 @@ function start(hot = {}) {
       }
     }
     if (opening.active) opening.tick(dt); // (1.73)
+    troveFrame(performance.now()); // (1.74) the collection button and prompt
     if (pendingTalk) {
       // Walking to someone you right-clicked: open the conversation when they are in reach.
       // (0.80.2) the thing you clicked, once it is in reach, even when someone else is standing nearer

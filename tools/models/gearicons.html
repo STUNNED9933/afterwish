@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'; // (1.74) a rigged model, posed
 const S = 192;
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.setSize(S, S); r.setClearColor(0x000000, 0); document.body.appendChild(r.domElement);
@@ -30,7 +31,14 @@ window.shoot = async (url, O = {}) => {
   if (o.rim) { const r2 = new THREE.DirectionalLight(o.rim, (o.rimK || 2.2) * 0.8); r2.position.set(4, -1, -4); scene.add(r2); } // (1.71.15) a special one's own light, from behind on both sides
   const holder = new THREE.Group(); scene.add(holder);
   const make = (gg = g, o = O) => {
-    const m = gg.scene.clone(true);
+    // (1.74) a rigged model is cloned with its skeleton and posed on a frame of one of its clips (o.pose: { clip, t });
+    // a kit of many models keeps only the one named (o.node)
+    const m = o.pose || gg.scene.getObjectByProperty('type', 'SkinnedMesh') ? SkeletonUtils.clone(gg.scene) : gg.scene.clone(true);
+    if (o.node) { const keep = m.getObjectByName(o.node); if (keep) { const out = []; m.traverse((x) => { if (x.isMesh && !(x === keep || keep.getObjectById(x.id))) out.push(x); }); for (const x of out) x.parent.remove(x); } }
+    if (o.pose && gg.animations && gg.animations.length) {
+      const clip = gg.animations.find((a) => a.name === o.pose.clip) || gg.animations[0], mix = new THREE.AnimationMixer(m);
+      mix.clipAction(clip).play(); mix.setTime(o.pose.t || 0); m.updateMatrixWorld(true);
+    }
     m.traverse((x) => {
       if (!x.isMesh) return;
       const mats = (Array.isArray(x.material) ? x.material : [x.material]).map((mt) => {
@@ -74,7 +82,7 @@ window.shoot = async (url, O = {}) => {
       if (o.tilt) m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(Sd, o.tilt)); // the point a little toward us
     } else { m.rotation.y = o.yaw || 0; m.rotation.x = o.pitch || 0; }
     m.updateMatrixWorld(true);
-    const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+    const b = new THREE.Box3().setFromObject(m, true), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); // (precise: a posed body's own shape)
     m.position.sub(c);
     if (o.diag && !o.tip) { // its long side, whichever it is, turned to run from the bottom left to the top right
       const ax = z.x >= z.y && z.x >= z.z ? 'x' : z.y >= z.z ? 'y' : 'z';
@@ -87,7 +95,7 @@ window.shoot = async (url, O = {}) => {
   holder.add(one(false));
   if (o.pair) { const p2 = one(true); p2.position.x = 0; holder.add(p2); }
   holder.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(holder), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+  const b = new THREE.Box3().setFromObject(holder, true), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
   // (1.71.15) the object one unit across (its longer side), at the middle: the added models and the effects are placed
   // in that space, so [0.5, 0.5] is always the object's top right
   const k = 1 / Math.max(z.x, z.y);
@@ -96,15 +104,16 @@ window.shoot = async (url, O = {}) => {
   for (const f of o.fx || []) scene.add(FX[f.type](f));
   const cam = new THREE.PerspectiveCamera(18, 1, 0.01, 200);
   const span = o.zoom || 1.08;
-  cam.position.set(0, 0, span / 2 / Math.tan((18 * Math.PI) / 360) + Math.max(1.5, z.z * k / 2));
-  cam.lookAt(0, 0, 0);
+  const at = o.at || [0, 0]; // (1.74) where the picture is centred, in the object's own unit space (a portrait: its head)
+  cam.position.set(at[0], at[1], span / 2 / Math.tan((18 * Math.PI) / 360) + Math.max(1.5, z.z * k / 2));
+  cam.lookAt(at[0], at[1], 0);
   r.render(scene, cam);
   return r.domElement.toDataURL('image/png');
 };
 // --- (1.71.15) the Immortals' and Eternals' own touches: other models of the game's set beside them (wings, a laurel,
 // the phoenix, a star stone, a dagger), and light (halos, rays, rings, lightning, motes, streaks, a glowing gem) ---------
 const extra = async (a, make) => {
-  const gg = await load(`/models/${a.m}.glb`);
+  const gg = await load(a.m.startsWith("/") ? a.m : `/models/${a.m}.glb`); // (1.74) or a staged kit file
   const m = make(gg, a);
   const piv = new THREE.Group(), inner = new THREE.Group(); inner.add(m); piv.add(inner);
   m.updateMatrixWorld(true);

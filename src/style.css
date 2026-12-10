@@ -3472,3 +3472,51 @@ body.op-on #prompt { display: none; } /* (1.73) the opening says what to do; the
 /* (1.73) Ko Ko: "the big pop ups should also be able to be dismissed only 1 second after to prevent accidentally dismissing
    them". In its first second a big pop-up lets clicks through to the game under it (ui/popguard.js). */
 .pop-young, .pop-young *, #banner.show.pop-young > div { pointer-events: none !important; }
+
+/* (1.74) Every subclass's collection (ui/troves.js). The page is the Roost's, in the collection's own colour. */
+#trove { position: fixed; inset: 0; z-index: 60; background: radial-gradient(120% 90% at 80% 0%, color-mix(in srgb, var(--trove, #2a2440) 28%, #1a1626) 0%, #12101f 55%, #080a13 100%); color: #e9e4d6; overflow: auto; }
+#trove.hidden { display: none; }
+#trove .shop-head h2 { color: var(--trove, #ffd98a); }
+.trove-eq { align-items: center; }
+.trove-emblem { width: 72px; height: 72px; flex: none; object-fit: contain; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--trove, #ffd98a) 60%, transparent)); }
+.trove-power { color: #ffd98a; font: 600 15px/1.2 var(--ui-font, system-ui) !important; }
+.trove-hunt { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.trove-track-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.trove-sign { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.trove-sign i { display: block; height: 100%; background: var(--c, #ffd98a); box-shadow: 0 0 8px var(--c, #ffd98a); }
+.trove-pic { position: relative; height: 128px; margin: -2px -4px 4px; display: grid; place-items: center; border-radius: 8px; background: radial-gradient(60% 60% at 50% 55%, color-mix(in srgb, var(--c) 26%, transparent), transparent 72%); }
+.trove-pic img { width: 128px; height: 128px; object-fit: contain; }
+.trove-pic.unknown img { filter: brightness(0) opacity(0.55) drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)); }
+.trove-pic.unknown span { position: absolute; font: italic 700 34px/1 var(--display); color: rgba(255, 255, 255, 0.55); }
+/* the big button by the HUD: picture, name, how far along, and what is happening */
+.trove-btn { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; min-height: 60px; border-radius: 10px; text-align: left; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--trove, #ffd98a) 55%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--trove, #ffd98a) 22%, rgba(12, 16, 26, 0.9)), rgba(12, 16, 26, 0.88) 70%); color: #f2ecdc; box-shadow: 0 0 14px -6px var(--trove, #ffd98a); }
+.trove-btn.hidden { display: none; }
+.trove-btn:hover { box-shadow: 0 0 18px -4px var(--trove, #ffd98a); border-color: var(--trove, #ffd98a); }
+.trove-btn img { width: 48px; height: 48px; flex: none; object-fit: contain; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--trove, #ffd98a) 70%, transparent)); }
+.trove-btn span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.trove-btn b { font: 600 15px/1.15 var(--ui-font, system-ui); color: var(--trove, #ffd98a); }
+.trove-btn small { font-size: 12.5px; opacity: 0.85; }
+.trove-btn i { font-style: normal; font-size: 12px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trove-btn kbd { align-self: center; }
+.trove-btn.hot { animation: troveHot 1.4s ease-in-out infinite; }
+.trove-btn.hot i { opacity: 1; color: #fff2c8; }
+@keyframes troveHot { 0%, 100% { box-shadow: 0 0 10px -4px var(--trove, #ffd98a); } 50% { box-shadow: 0 0 26px 2px var(--trove, #ffd98a); } }
+@media (prefers-reduced-motion: reduce) { .trove-btn.hot { animation: none; box-shadow: 0 0 20px 0 var(--trove, #ffd98a); } }
+/* what to do now, while a meeting is on */
+#trove-prompt { position: fixed; left: 50%; bottom: 236px; transform: translate(-50%, 10px); z-index: 6; max-width: min(720px, 92vw); padding: 9px 18px; border-radius: 999px; pointer-events: none;
+  background: rgba(10, 12, 20, 0.86); border: 1px solid color-mix(in srgb, var(--c, #ffd98a) 70%, transparent); box-shadow: 0 0 22px -6px var(--c, #ffd98a); color: #efe8d6; font-size: 15px; line-height: 1.35; text-align: center;
+  opacity: 0; transition: opacity 0.2s, transform 0.2s; }
+#trove-prompt.on { opacity: 1; transform: translate(-50%, 0); }
+#trove-prompt b { color: var(--c, #ffd98a); }
+#trove-prompt b.ok { color: #8ff0a4; } #trove-prompt b.warn { color: #ff9a8a; }
+#trove-prompt.urgent { font-size: 22px; padding: 12px 26px; border-width: 2px; }
+#trove-prompt.urgent b.now { font: italic 800 30px/1 var(--display); color: #fff; text-shadow: 0 0 14px var(--c, #ffd98a); }
+#trove-prompt kbd { margin: 0 2px; }
+body.op-on #trove-prompt, body.op-on .trove-btn { display: none; }
+/* (1.74) the collection button spans the HUD's button grid, above its rows, at the width of the rows (not stretching them) */
+#hud-buttons .trove-btn { grid-column: 1 / -1; justify-self: stretch; min-height: 54px; padding: 4px 10px 4px 5px; }
+#hud-buttons .trove-btn img { width: 44px; height: 44px; }
+#hud-buttons .trove-btn span { white-space: nowrap; }
+#hud-buttons .trove-btn b { font-size: 14.5px; }
+#trove-prompt { bottom: 300px; } /* above the tip line, so neither covers the other */

@@ -60,6 +60,7 @@ import { stickerCanvas } from '../ui/stickers.js';
 import { Vfx, F as VF } from './vfx.js'; // (1.14) real skill effects
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
+import { createTroveFx } from './trovefx.js'; // (1.74)
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn, heightTex, T_HALF, T_SIZE } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 // (1.53) The game's own effect shaders (a warning on the ground, an arc, a shockwave, a trail) are compiled once a
@@ -5523,7 +5524,7 @@ export class Renderer {
       if (!v) {
         if (order ? !order.includes(e.id) : made >= budget) continue;
         made++;
-        v = { id: e.id, type: e.type, shape: e.def.model || e.type, model: buildEnemy(e.type), strikeT: 0, walk: Math.random() * 6, height: e.def.height, size: e.rare ? 1.4 : e.remnant ? 1.12 : e.elite ? 1.22 : 1 };
+        v = { id: e.id, type: e.type, shape: e.def.model || e.type, model: buildEnemy(e.type), strikeT: 0, walk: Math.random() * 6, height: e.def.height, size: e.troveSize || (e.rare ? 1.4 : e.remnant ? 1.12 : e.elite ? 1.22 : 1) }; // (1.74) a Challenger stands taller
         if (e.elite || e.def.thief || e.remnant) {
           // Elites: bigger, with a glowing ring in their first modifier's colour (a Rare's and the Wishthief's is gold; a Remnant's violet).
           const ringColor = e.rare || e.def.thief ? 0xffd27a : e.remnant ? 0xa64bff : AFFIXES[e.elite[0]].color;
@@ -6738,6 +6739,8 @@ export class Renderer {
     this._world = world; // (0.98) for effects that follow the sim (a Hand of Heaven over its foe)
     this.time += dt;
     this.stepQuestTrail(dt); // (1.26)
+    if (!this.troveFx) this.troveFx = createTroveFx(this.scene); // (1.74) a subclass collection's meetings, in the world
+    this.troveFx.update(world, dt);
     this.stepStrings(dt); // (1.8) Dimension Step's strings
     this.stepGhosts(dt); // ...and afterimages
     this.stepGlowFx(dt); // (1.12.10) weapon glows' auras

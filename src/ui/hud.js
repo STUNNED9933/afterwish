@@ -1,3 +1,4 @@
+import { TROVE_COLOR } from '../sim/troves.js'; // (1.74)
 import { aimsItself } from '../sim/aim.js';
 import { popFresh } from './popguard.js';
 import { HALLS as KEEP_HALLS } from '../sim/wishkeep.js'; // (1.71.3)
@@ -1918,6 +1919,26 @@ export class Hud {
         groups.push({ id: 'keep', name: 'The Wishkeep', rows: wishes });
       }
     }
+    // (1.74) Ko Ko: "When tracking a collection item, it should be pinned into the focus tab like any quest (showing
+    // players what the dotted guide is bringing them and to be certain what they are following). It should also be robust
+    // and handle cases like if players switch sub-class half way (drop the pin on focus)". The subclass's collection (the
+    // Roost's wyrms for a Sharpshooter) has its row in All; tracked (★), it is pinned in Focus too. Its key carries the
+    // subclass, so another subclass's pin and trail simply fall away.
+    let collectRow = null;
+    { const hp = world.player;
+      if (world.mode === 'explore' && !world.trial && hp && hp.spec) {
+        let H = null, name = '', col = '#ffd98a', pinned = false, item = '';
+        if (hp.spec === 'sharpshooter' && world.wyrmHunt) { const W = world.wyrmHunt(hp); if (W) { H = W; name = 'Wyrm hunt'; item = W.W.name; col = WYRM_COLOR[W.W.rarity]; pinned = world.wyrmState(hp).track === W.W.id; } }
+        else if (world.troveHunt) { const T = world.troveHunt(hp); if (T) { H = T; name = T.T.name; item = T.I.name; col = TROVE_COLOR[T.I.rarity]; pinned = T.pinned; } }
+        if (H) {
+          const key = 'c:' + hp.spec, pc = Math.floor(H.sign * 100), here = H.rate > 1, names = H.home.map((m) => (MAPS[m] ? MAPS[m].name : m)).join(' or ');
+          const note = world.map && world.map.safe ? `5× in ${names}` : here ? '5× here: its own map' : `5× in ${names}`;
+          const on = world.troveOn && world.troveOn.spec === hp.spec;
+          const star = `<button type="button" class="qt-pin${pinned ? ' on' : ''}" data-collect-pin="${pinned ? 0 : 1}" title="${pinned ? 'Unpin: stop tracking it' : 'Pin to Focus: track it'}">${pinned ? '★' : '☆'}</button>`;
+          collectRow = { key, cat: 'collect', pinned, html: `<div class="qt job hunt collect${this.trailOn === 'collect' ? ' trail' : ''}" data-follow="${key}" title="Click: follow its trail (the guide shows what it is bringing you to)" style="--job:${col}">${star}<b>${escT(name)}: ${escT(item)}</b><span>${on ? 'Here now!' : `Sign ${pc}% · ${escT(note)}`}</span><i style="width:${pc}%"></i></div>` };
+          groups.push({ id: 'collect', name: hp.spec === 'sharpshooter' ? 'The Roost' : 'Collection', rows: [collectRow] });
+        }
+      } }
     for (const g of groups) g.rows = g.rows.filter((r) => !trackHidden.has(r.key)); // (1.13.8) hidden in the Journal
     for (let i = groups.length - 1; i >= 0; i--) if (!groups[i].rows.length) groups.splice(i, 1);
     const all = groups.flatMap((g) => g.rows);
@@ -1931,12 +1952,14 @@ export class Hud {
     const pickRow = this.autoPick ? all.find((r) => r.key === this.autoPick) : this.trainTo ? this.trainRow : null;
     focus = focus.filter((r) => r !== mainRow && r !== pickRow);
     focus = [mainRow, ...(suggested ? [pickRow, ...focus] : [...focus, pickRow])].filter(Boolean);
+    if (collectRow && collectRow.pinned && !focus.includes(collectRow)) focus.splice(mainRow ? 1 : 0, 0, collectRow); // (1.74) a tracked collection thing, pinned like a quest
     // (1.26) the quest trail: the quest you chose to follow (while it's in the list), then Focus's quests in order,
     // then the main story's (main.js takes the first of these it can show a way to)
     if (trailFollow && !all.some((r) => r.key === trailFollow)) trailFollow = null;
     const qid = (r) => r.key.slice(2);
-    this.trailQuests = [...new Set([...(trailFollow ? [trailFollow.slice(2)] : []), ...focus.filter((r) => r.key.startsWith('q:')).map(qid), ...all.filter((r) => r.cat === 'main').map(qid)])];
-    this.trailChosen = trailFollow ? trailFollow.slice(2) : null;
+    this.trailQuests = [...new Set([...(trailFollow && trailFollow.startsWith('q:') ? [trailFollow.slice(2)] : []), ...focus.filter((r) => r.key.startsWith('q:')).map(qid), ...all.filter((r) => r.cat === 'main').map(qid)])];
+    this.trailChosen = trailFollow && trailFollow.startsWith('q:') ? trailFollow.slice(2) : null;
+    this.trailCollect = collectRow ? { key: collectRow.key, followed: trailFollow === collectRow.key, pinned: collectRow.pinned } : null; // (1.74) main.js: the collection's own trail
     this.trailTrain = this.trainTo; // (1.29) with no quest to follow: the map to grow on
     const mark = (r) => {
       // every quest row says it can be clicked to follow; the one the trail is on now is marked
@@ -1977,8 +2000,8 @@ export class Hud {
         const note = world.map && world.map.safe ? `${WYRM.home}× in ${names}` : here ? `${WYRM.home}× here: its own map` : `base rate here · ${WYRM.home}× in ${names}`;
         huntRow = `<div class="qt job hunt" data-roost role="button" tabindex="0" style="--job:${WYRM_COLOR[H.W.rarity]}"><b>Wyrm hunt: ${escT(H.W.name)}</b><span>Sign ${pct}% · ${escT(note)}</span><i style="width:${pct}%"></i></div>`;
       } }
-    const html = (groups.length ? tabs + body : '') + jobRow + huntRow;
-    this.trackOn = groups.length > 0 || !!jobRow || !!huntRow;
+    const html = (groups.length ? tabs + body : '') + jobRow; // (1.74) the wyrm hunt is the collection row now (All, and Focus when pinned)
+    this.trackOn = groups.length > 0 || !!jobRow;
     const fitKey = `${top}|${window.innerHeight}`;
     if (html === this.trackHtml) {
       // (0.80.1) only when something changed: it runs every frame while there is anything to show
@@ -2009,6 +2032,8 @@ export class Hud {
         const pinBtn = e.target.closest('.qt-pin');
         const tab = e.target.closest('.qt-tabs button');
         const h = e.target.closest('.qt-head');
+        const cpin = e.target.closest('[data-collect-pin]');
+        if (cpin) { document.dispatchEvent(new CustomEvent('trove-pin', { detail: { on: cpin.dataset.collectPin === '1' } })); this.trackHtml = null; return; } // (1.74)
         if (pinBtn) {
           const k = pinBtn.dataset.pin;
           if (trackPins.has(k)) trackPins.delete(k);

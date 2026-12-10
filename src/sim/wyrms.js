@@ -245,7 +245,8 @@ export const wyrmMethods = {
       const was = this.wyrmTracked(p), W = WYRM_BY_ID[c.id];
       if (was && was.id !== W.id) S.sign = Math.min(1, ((S.sign || 0) * WYRM.signs[was.rarity]) / WYRM.signs[W.rarity]);
       S.track = W.id;
-    } else return;
+    } else if (c.do === 'untrack') S.track = null; // (1.74) unpinned from Focus: back to the first not yet caught
+    else return;
     this.shopSync(p);
     this.emit('wyrmChanged', { on: S.on, look: S.look });
   },

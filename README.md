@@ -160,6 +160,55 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A collection for every subclass; every mage runs upright (1.74.0)
+
+**Every subclass has a collection of its own**, as the Sharpshooter has the Roost (Ko Ko, 10 December 2026: "build the
+roost, but designed for every other sub-class with no overlapping design ... chances for players to find goodies while
+they play the game, and gambles on getting rare spawns ... the classes' collectables [must not] overlap or have too
+similar themes or methods of collection, and should fit the subclass"). The whole plan: `docs/design/collections.md`.
+- Eleven collections, each eight things (Common to Immortal), each won its own way, from the subclass's own play (P3:
+  sideways goals, not only power):
+  - **Berserker, The Trophy Wall**: a Challenger beast; its trophy only if it falls while you are below half health.
+  - **Bulwark, The Crest Hall**: a herald knight no blow can harm; parry its blows and it yields its house's crest.
+  - **Samurai, The Duel Scrolls**: a wandering master waits; at "NOW", draw first, inside the moment.
+  - **Windrunner, The Sky Feathers**: a gust trail of rings; through each before it fades.
+  - **Assassin, The Quiet Ledger**: a mark hides among ordinary foes; once struck, finish it before it slips away.
+  - **Shadowdancer, The Starglass Case**: hidden where it fell; only your shadow shows it; trade places onto it.
+  - **Pyromancer, The Lamplight Shelf**: ring a cold brazier all the way round with your Line of Fire.
+  - **Frostbinder, The Glacier Blades**: ice that blows only chip; Shatter it until the blade comes free.
+  - **Grovekeeper, The Seed Satchel**: plant a wild seed, grow it with fights nearby, pick what blooms (sometimes rarer).
+  - **Ley Mage, The Ley Stones**: a hidden node; your Ley Circle's needle points to it; draw the circle on it.
+  - **Corsair, The Doubloon Chest**: three torn map pieces make a map; dig at the X; two dice decide the coin.
+- As with the wyrms: met on any map by chance per kill, five times as often on their own maps; one tracked, its sign
+  filling with every kill until it comes for certain. A find always pays (a chest, gold, Wishdust); the first of each
+  kind joins the collection and adds a little lasting power while you are that subclass (P2: small, but felt).
+- **Pictures, not words** (Ko Ko: "proper images rather than just words"): all 88 rendered from the game's own models
+  and the CC0 Fantasy Props kit (beasts posed as they stand, wanted portraits sealed in red, crests on shields, scrolls,
+  wings, starglass, lanterns lit in their colours, frozen blades, blooms, rune stones, coins); a dark silhouette until
+  found. No drawn pictures.
+- **Tracked like a quest** (Ko Ko: "pinned into the focus tab like any quest (showing players what the dotted guide is
+  bringing them ...)"): pin one and it sits in Focus; click its row to follow its trail; the guide says what it leads to.
+  The pin belongs to its subclass: change subclass and it falls away by itself, and a meeting in progress ends (Ko Ko:
+  "robust and handle cases like if players switch sub-class half way"). The Roost's wyrm hunt is pinned the same way now.
+- **Easy to find** (Ko Ko: "The roost and other similar collection button should be much more visable"): a big button
+  above the HUD's buttons, with the collection's picture, how far along, and what is happening (it glows "Here now!");
+  **U** opens it; the Menu's row opens the same page (the Roost for a Sharpshooter).
+- While a meeting is on, one line says what to do, with its keys; the world shows it (a pillar of light, the gust's
+  hoops, the brazier and its ring, a red thread over a mark, the ley needle, the seed on its patch, the X).
+- Tests: `test/troves.test.mjs` (every way won and lost in the simulation, switching subclass, tracking, the record,
+  the power).
+
+**Every mage runs upright** (Ko Ko: "the frostbinder's base form running is bad too", then "actually all the mages have
+bad running"). The Mage, the Pyromancer, the Frostbinder, the Ley Mage, the Pyromancer's and Ley Mage's forms, the young Mage and the Wishkeep's mages ran on
+Tripo's own sprint: bent far forward in a lunge, the staff thrust out ahead. The Archer's upright run is copied onto every
+mage body (`tools/models/copy-clips.mjs`; the old models are in `assets/models/archive/*_magerun.glb`), and the staff is
+carried at the ready (P1: a hero that looks wrong moving feels wrong).
+
+**The automated playtests run behind the opening.** They start in a fresh browser, as a brand-new player does, so
+the opening played for them: its cold open took their Esc (the Waygate's window "would not close") and it came before
+the sign-in they test. A browser driven by automation now skips it unless its address asks for it (`?opening`, as the
+opening's own replay does). Real players are unaffected.
+
 ### An opening scene; skill-shots aim themselves; Deep Freeze on dummies; a calmer Frostblade (1.73.0)
 
 **The opening** (Ko Ko, 10 December 2026: "making an short opening scene for the game (think aqw) to get players

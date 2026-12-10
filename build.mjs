@@ -68,6 +68,11 @@ function copySkillIcons() {
   mkdirSync('dist/icons', { recursive: true });
   for (const f of readdirSync('assets/icons')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/${f}`, `dist/icons/${f}`);
   // (1.71.14) the gear pictures rendered from models
+  // (1.74) the subclass collections' pictures (tools/models/trovejobs.mjs)
+  if (existsSync('assets/icons/trove')) {
+    mkdirSync('dist/icons/trove', { recursive: true });
+    for (const f of readdirSync('assets/icons/trove')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/trove/${f}`, `dist/icons/trove/${f}`);
+  }
   if (existsSync('assets/icons/gear')) {
     mkdirSync('dist/icons/gear', { recursive: true });
     for (const f of readdirSync('assets/icons/gear')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/gear/${f}`, `dist/icons/gear/${f}`);

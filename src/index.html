@@ -219,6 +219,9 @@ window.awPickArt();
   </div>
   <div id="hud-buttons">
     <div id="purse">Gold <b id="hud-gold">0</b> · Shards <b id="hud-tickets">0</b> · <span id="hud-streak" class="hidden" title="Tier bosses beaten in a row without being knocked out: more loot on tier II and up. Being knocked out ends it.">Streak <b id="hud-streak-n">0</b> · </span><span title="Combat Power: how strong your hero is, from level, gear, talents and subclass. It balances how hard you hit (Might) with how much you can take (Resolve).">Power <b id="hud-cp">0</b></span><span id="cp-pop" class="hidden"></span></div>
+    <!-- (1.74) Ko Ko: "The roost and other similar collection button should be much more visable to players": your
+         subclass's collection (the Roost for a Sharpshooter), big, with its picture and how far along it is -->
+    <button type="button" id="btn-trove" class="trove-btn hidden" title="Your subclass's collection (U)"><img alt="" draggable="false"><span><b>Collection</b><small></small><i></i></span><kbd>U</kbd></button>
     <!-- (1.13.8) two tidy rows: what you carry and grow, then saying things, help and the menu -->
     <button type="button" id="btn-gear" class="hud-btn" title="Your Inventory: Gear, Eternal, the Loom and Cosmetics">Inventory <kbd>Tab</kbd><span id="gear-badge" class="badge hidden"></span></button>
     <button type="button" id="btn-talents" class="hud-btn">Talents <kbd>L</kbd><span id="talent-badge" class="badge hidden"></span></button>
@@ -605,6 +608,20 @@ window.awPickArt();
     <div class="roost-now" id="roost-now"></div>
     <div class="roost-grid" id="roost-grid"></div>
     <p class="setting-desc roost-how">Every wyrm can be met on any map: each enemy a Sharpshooter kills has its base chance to draw one out, and five times that chance on the wyrm's own maps. Every kill is also sign of the wyrm you track; enemies marked with an amber eye are sign-bearers, worth ten kills and an Ember Plum. When the sign is full it comes for certain. The whole map is warned before it lands. It cannot be killed: at a tenth of its health it is spent for 14 seconds. Cast Circling Wyrm on it then, and it is yours.</p>
+  </div>
+</section>
+
+<!-- (1.74) Every other subclass's collection, as the Sharpshooter has the Roost (src/ui/troves.js) -->
+<section id="trove" class="hidden" data-esc aria-label="Your subclass's collection">
+  <div class="shop-page roost-page trove-page">
+    <header class="shop-head">
+      <h2 id="trove-title">Collection</h2>
+      <p class="shop-sub" id="trove-sub"></p>
+      <button type="button" id="trove-close" class="ghost">Back <kbd>Esc</kbd></button>
+    </header>
+    <div class="roost-now" id="trove-now"></div>
+    <div class="roost-grid trove-grid" id="trove-grid"></div>
+    <p class="setting-desc roost-how">Each subclass has its own collection, and its own way of finding it. Anything can be met on any map: every enemy you defeat has its base chance to bring it, and five times that chance on its own maps. Every kill is also sign of the one you track; a full meter brings it for certain. Pin one to Focus and the guide leads you to it. A find always pays (a chest, gold and Wishdust); the first of each kind joins the collection for good. Your collections belong to your account, and a rebirth does not take them. Open this page with <kbd>U</kbd>.</p>
   </div>
 </section>
 

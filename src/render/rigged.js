@@ -326,7 +326,7 @@ export const RIGGED = {
     // (0.97) walking, the staff is slung across her back, its head over her right shoulder
     stow: { main: { bone: 'Spine02', at: [-0.24, -0.02, 0.02], dir: [-0.1, 0.84, 0.53], reach: { bone: 'R_Upperarm', at: [-0.16, 0.2, -0.06] } }, time: 0.75 },
     idle: 'idl_Idle_Loop', // (1.19.2)
-    run: 'mag_run',
+    run: 'arc_run', // (1.74) Ko Ko: "actually all the mages have bad running": the Archer's upright run, copied onto every mage body (tools/models/copy-clips.mjs), in place of Tripo's mag_run, a forward-leaning lunge with the staff thrust out ahead (the old models: assets/models/archive/*_magerun.glb)
     runRef: 5.6,
     death: 'mag_death',
     hit: 'hit',

@@ -49,6 +49,7 @@ import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeep
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods } from './signature2.js'; // (1.43) twelve more
 import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
+import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
 import { openingGrant } from './opening.js'; // (1.73) the opening
@@ -1107,6 +1108,7 @@ export class World {
         p.ownKey = key; p.ownAt = this.time + 5;
         p.ownPower = collectionPower(p, TITLES.filter((T) => T.ok(p)).map((T) => T.id), (p.stickers || []).filter((id) => STICKER_BY_ID[id] && !STICKER_BY_ID[id].free));
       }
+      { const tp = this.trovePowerOf ? this.trovePowerOf(p) : null; if (tp) { m.adPct += tp.ad; m.crit += tp.crit; m.critMult += tp.critDmg; m.hpPct += tp.hp; m.asPct += tp.as; m.haste += tp.haste; } } // (1.74) the subclass's collection, for good
       { const jp = journalPower(p.fish); p.fishPower = jp; m.adPct += jp.ad; m.crit += jp.crit; m.critMult += jp.critDmg; m.hpPct += jp.hp; m.asPct += jp.as; m.haste += jp.haste; } // (1.66) and every kind of fish in the journal
       const own = p.ownPower; m.adPct += own.ad; m.crit += own.crit; m.critMult += own.critDmg; m.hpPct += own.hp; m.asPct += own.as; m.haste += own.haste;
     }
@@ -1509,6 +1511,7 @@ export class World {
         if (p.rankTrail) p.eformOff = true; // (1.21.2) one trail at a time: the Eternal's comes off
         continue;
       }
+      if (c.type === 'trove') { this.troveCommand(c); continue; } // (1.74) track a collection's thing, or stop
       if (c.type === 'opening') { openingGrant(this, c.name, cleanPetName); continue; } // (1.73) what the opening gave, given here (sim/opening.js)
       if (c.type === 'petName') {
         // (1.18) name a companion you have
@@ -2360,6 +2363,7 @@ export class World {
   }
 
   shatterFrost(e, depth = 0) {
+    if (e.trove) this.troveShatter(e); // (1.74) the ice round a glacier blade
     const m = this.mods;
     const p = this.player;
     e.frostStacks = 0;
@@ -3134,6 +3138,7 @@ export class World {
         sh.swapped = true;
         p.moveTarget = null;
         this.emit('shadowSwap', { x: p.x, z: p.z, fx: ox, fz: oz });
+        if (this.troveOn) this.troveSwap(p.x, p.z); // (1.74) onto the starglass?
         if (m.swapVeil) {
           // Veilweave: the swap Veils you and Veilstep is ready again.
           p.veilT = Math.max(p.veilT, ((this.kit.q && this.kit.q.veil) || 4) + (m.veilTime || 0));
@@ -3179,6 +3184,7 @@ export class World {
         p.dash = null;
         if (m.swapVeil) p.cd[slot] = 0; // (1.14) the set's four: Cast Shadow straight back
         this.emit('shadowSwap', { x: p.x, z: p.z, fx: ox, fz: oz });
+        if (this.troveOn) this.troveSwap(p.x, p.z); // (1.74) onto the starglass?
         return;
       }
     }
@@ -3235,6 +3241,7 @@ export class World {
     if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) p.cd[k] = Math.max(0, p.cd[k] - 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
     this.followCast(slot); // (1.72) straight after the skill its twist names: the twist (sim/follows.js)
+    if (this.troveOn) this.troveCast(slot); // (1.74) a duel's draw
     if (slot === 'q' && m.bloodQcd && p.bloodied) p.cd.q *= 0.5; // Bloodreaver
     if (m.bloodCost > 0 && !this.recasting && (slot === 'q' || slot === 'w')) {
       // Blood Rage: Cleave and Whirlwind are paid for in health, but never below 10%.
@@ -4486,6 +4493,7 @@ export class World {
       // (not while walking about), kept in the save; Nightmare bosses' health is set from it
       // (1.9.31) the damage-a-second measures (noteDamage): averaged over fighting time, a slow average
       const p = this.player;
+    if (this.troveOn || (p && TROVES[p.spec])) this.troveTick(p, dt); // (1.74) the subclass's collection (first: its clocks run while she is held, locked or down)
       // (1.9.41) not while time stands still (Dimension Step): the moment it takes costs you nothing in the measure
       const held = this.stopT > 0 || p.limitT > 0;
       if (held) { p.lastHitT = (p.lastHitT ?? -1e9) + dt; p.lastBossHitT = (p.lastBossHitT ?? -1e9) + dt; }
@@ -4962,7 +4970,7 @@ export class World {
       let best = null;
       let bestD = Math.max(CONFIG.ACQUIRE_RANGE, this.basicRange());
       for (const e of this.enemies) {
-        if (e.dead || e.state === 'spawn' || e.def.dummy || e.def.noAcquire) continue; // (1.15) the training dummy: only when you mean it (1.73: and Bram's golem: you are there to parry it)
+        if (e.dead || e.state === 'spawn' || e.def.dummy || e.def.noAcquire || e.noAcquire) continue; // (1.15) the training dummy: only when you mean it (1.73: and Bram's golem: you are there to parry it)
         const d = dist(e.x, e.z, p.x, p.z) - e.radius;
         if (d < bestD) {
           bestD = d;
@@ -5211,6 +5219,7 @@ export class World {
         p.parryHit = true;
         p.parryT = Math.max(p.parryT, 0.15); // also catches the rest of a multi-hit
         this.stats.parries++;
+        if (src && src.trove) this.troveParry(src); // (1.74) a herald knight's blow, parried
         if (perfect) {
           this.stats.perfects++;
           if (this.twist === 'riposte') this.healPlayer(p.stats.maxHp * 0.1, true); // (0.60) Riposte
@@ -5303,6 +5312,7 @@ export class World {
         p.parryHit = true;
         p.parryT = Math.max(p.parryT, 0.15);
         this.stats.parries++;
+        if (src && src.trove) this.troveParry(src); // (1.74) a herald knight's blow, parried
         const who = src && !src.dead ? src : proj && proj.srcId != null ? this.enemyById(proj.srcId) : null;
         if (proj) proj.dead = true;
         if (who) {
@@ -14095,6 +14105,7 @@ export class World {
       }
     }
     if (e.wyrmId) dmg = this.wyrmGuard(e, dmg); // (1.61) a wild wyrm never falls: at a tenth it is spent
+    if (e.trove) dmg = this.troveGuard(e, dmg, opts); // (1.74) a herald's shield, the ice, a duel; a mark's clock starts
     e.hp -= dmg;
     { const kd = dmg > 0 && opts.source && !opts.dot && !opts.sigEcho && this.kit ? this.kit[opts.source] : null; // (1.51) a class skill in the subclass's element feeds its rule
       if (kd && kd.element === 'fire') this.addBurn(e, 1); else if (kd && kd.element === 'ice') this.addFrost(e, 1); }
@@ -14238,6 +14249,8 @@ export class World {
     if (e.wyrmId && !e.caught) { e.hp = Math.max(e.hp, e.maxHp * 0.1); if (!(e.spentT > 0)) this.wyrmGuard(e, 0); return; } // (1.61) a wild wyrm never falls
     if (m.pRule === 'pyromancer' && source && e.burnT > 0 && p && !p.dead) this.emberKill(e, e.burnStacks || 0); // (1.60) before its burns go out with it
     if (source && p && p.spec === 'sharpshooter') this.wyrmKill(e); // (1.61) now and then a kill draws a wild wyrm out
+    if (e.trove) this.troveFell(e); // (1.74) a Challenger, or a mark, falls
+    if (source && p && TROVES[p.spec]) this.troveKill(e); // (1.74) sign, a seed, a map piece, or a meeting by chance
     e.hp = 0;
     e.dead = true;
     if (m.pBloodlust && source && source !== 'p2' && p && !p.dead) this.bloodlustKill(e, this.lastBlow || 0); // (1.57)
@@ -16193,4 +16206,5 @@ Object.assign(World.prototype, fishMethods); // (1.66) sim/fishing.js
 Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js
 Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
+Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js
 Object.assign(World.prototype, shopMethods); // (1.46) sim/shop.js

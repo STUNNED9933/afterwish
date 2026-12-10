@@ -1,0 +1,120 @@
+// (1.74) The subclass collections on screen (sim/troves.js): the page (every thing as a picture, found or a dark
+// silhouette with where and how often), the big button by the HUD (Ko Ko: "The roost and other similar collection
+// button should be much more visable to players"), the prompt while a meeting is on, and what each event says.
+import { TROVES, TROVE_RARITY, TROVE_COLOR, TROVE_ODDS, TROVE, WAYS, troveItem, trovePowerText } from '../sim/troves.js';
+import { MAPS } from '../sim/maps.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const troveImg = (spec, id) => `icons/trove/${spec}_${id}.webp`;
+/** The picture that stands for a whole collection (its Mythic). */
+export const troveEmblem = (spec) => { const T = TROVES[spec]; const I = T && T.items.find((x) => x.rarity === 3); return I ? troveImg(spec, I.id) : ''; };
+const mapName = (m) => (MAPS[m] ? MAPS[m].name : m);
+const names = (ms) => ms.map(mapName).join(', ');
+const pct = (v) => `${Math.floor(v * 100)}%`;
+
+/** What the page shows: { title, sub, now, grid, how } (HTML). */
+export function trovePage(world) {
+  const p = world && world.player, C = world && world.troveOf ? world.troveOf(p) : null;
+  if (!C) return null;
+  const { spec, T, st } = C, H = world.troveHunt(p), tier = world.worldTier ? world.worldTier() : 1;
+  const n = T.items.filter((I) => st.got[I.id]).length;
+  let now = `<div class="roost-eq trove-eq"><img class="trove-emblem" src="${troveEmblem(spec)}" alt="" draggable="false"><div><b style="color:${T.color}">${n} of ${T.items.length} ${esc(T.nouns)}</b>`;
+  now += `<p>For good, while you are a ${esc(spec[0].toUpperCase() + spec.slice(1))}: <b class="trove-power">${esc(trovePowerText(spec, st))}</b> <small>(each ${esc(T.noun)} found adds to it; rarer, more)</small></p></div></div>`;
+  const extra = [];
+  if (T.method === 'map') extra.push(st.x ? `<b>X</b> marks the spot in ${esc(mapName(st.x.map))}<small>Stand on the X to dig (${WAYS.map.dig} s), then the dice decide the coin.</small>` : `<b>${st.pieces || 0} of ${WAYS.map.pieces}</b> map pieces<small>Torn pieces drop from kills now and then: more often on the tracked coin's own maps.</small>`);
+  if (T.method === 'grow') {
+    const sd = st.seed, I = sd && troveItem(spec, sd.id);
+    extra.push(sd ? `<b>${esc(I ? I.name : 'A seed')}</b> ${sd.planted ? `growing: ${Math.min(sd.n, WAYS.grow.kills[I.rarity])} of ${WAYS.grow.kills[I.rarity]}` : 'not planted yet'}<small>${sd.planted ? (sd.n >= WAYS.grow.kills[I.rarity] ? 'In bloom: go and pick it' : 'Fight within 18 m of it to grow it; your spirits beside it double it') : 'Walk onto its patch'} in ${esc(mapName(sd.map))}.</small>` : '<b>No seed</b> yet<small>Fights now and then shake one loose.</small>');
+  }
+  if (H) {
+    const here = world.map && !world.map.safe && H.rate > 1;
+    const note = world.map && world.map.safe ? `${TROVE.home}× on its own maps: ${names(H.home)}` : here ? `${TROVE.home}× here: one of its own maps` : `base rate here · ${TROVE.home}× in ${names(H.home)}`;
+    extra.push(`<span class="trove-track-head"><b>${H.pinned ? 'Tracking' : 'Next'}: ${esc(H.I.name)}</b> <button type="button" class="tiny ${H.pinned ? 'ghost' : 'primary'}" data-trove="${H.pinned ? 'untrack' : 'track'}" data-id="${H.I.id}">${H.pinned ? 'Unpin' : 'Pin to Focus'}</button></span><span class="trove-sign"><i style="width:${pct(H.sign)}"></i></span><small>Sign ${pct(H.sign)} · ${esc(note)}. Every kill is sign of it; a full meter brings it for certain.${H.pinned ? ' Pinned to Focus: the guide leads to it.' : ''}</small>`);
+  }
+  if (extra.length) now += `<div class="roost-hunt trove-hunt" style="--c:${T.color}">${extra.map((x) => `<div class="roost-track">${x}</div>`).join('')}</div>`;
+  const grid = T.items.map((I) => {
+    const have = st.got[I.id] || 0, c = TROVE_COLOR[I.rarity], locked = (I.tier || 1) > tier, tracked = H && H.I.id === I.id;
+    const odds = `1 in ${TROVE_ODDS[I.rarity].toLocaleString()} kills anywhere; 1 in ${Math.round(TROVE_ODDS[I.rarity] / TROVE.home).toLocaleString()} on its own maps`;
+    const where = `${esc(names(I.maps))}${I.tier ? ` · World Tier ${['', 'I', 'II', 'III', 'IV', 'V'][I.tier]} and up` : ''}`;
+    return `<article class="roost-card trove-card${have ? '' : ' unmet'}${tracked ? ' on' : ''}" style="--c:${c}">
+      <div class="trove-pic${have ? '' : ' unknown'}"><img src="${troveImg(spec, I.id)}" alt="" draggable="false" loading="lazy">${have ? '' : '<span>?</span>'}</div>
+      <header><span class="roost-dot" style="--c:${c}"></span><b>${have || I.rarity < 4 ? esc(I.name) : '???'}</b><small>${TROVE_RARITY[I.rarity]}${have > 1 ? ` · found ${have}×` : ''}</small></header>
+      <p>${have || I.rarity < 4 ? esc(I.text) : 'The rarest of them. Found only on World Tier III and up.'}</p>
+      <p class="roost-where"><b>Where:</b> ${where}${locked ? ' <i>(you are on a lower tier)</i>' : ''}</p>
+      <p class="roost-where"><b>Odds:</b> ${odds}</p>
+      ${have ? '' : `<div class="roost-acts"><button type="button" class="tiny ${tracked && H.pinned ? 'ghost' : 'primary'}" data-trove="${tracked && H.pinned ? 'untrack' : 'track'}" data-id="${I.id}" ${locked ? 'disabled' : ''}>${tracked && H.pinned ? 'Unpin' : 'Track (pin to Focus)'}</button></div>`}
+    </article>`;
+  }).join('');
+  return { title: T.name, sub: T.how, now, grid, color: T.color };
+}
+
+/** The big HUD button: { spec, name, img, line, hot } (hot: a meeting is on, or something is waiting). */
+export function troveButton(world) {
+  const p = world && world.player;
+  if (!p || !p.spec) return null;
+  if (p.spec === 'sharpshooter') {
+    const S = world.wyrmState ? world.wyrmState(p) : null, H = world.wyrmHunt ? world.wyrmHunt(p) : null;
+    const wild = world.enemies && world.enemies.some((e) => !e.dead && e.wyrmId);
+    return { spec: 'sharpshooter', name: 'The Roost', img: 'icons/wyrm_glasswing.webp', line: S ? `${S.caught.length} of 14 wyrms` : 'Wyrms', sub: wild ? 'A wild wyrm is here!' : H ? `Hunting ${H.W.name} · ${pct(H.sign)}` : '', hot: !!wild };
+  }
+  const C = world.troveOf ? world.troveOf(p) : null;
+  if (!C) return null;
+  const { spec, T, st } = C, n = T.items.filter((I) => st.got[I.id]).length, on = world.troveOn && world.troveOn.spec === spec;
+  const H = world.troveHunt(p);
+  let sub = H ? `${H.pinned ? 'Tracking' : 'Next'}: ${H.I.name} · ${pct(H.sign)}` : 'All found';
+  if (T.method === 'map' && st.x) sub = `X marks the spot: ${mapName(st.x.map)}`;
+  else if (T.method === 'map') sub = `${st.pieces || 0} of ${WAYS.map.pieces} map pieces · ${sub}`;
+  if (T.method === 'grow' && st.seed) sub = st.seed.planted ? `Seed growing in ${mapName(st.seed.map)}` : `A seed to plant in ${mapName(st.seed.map)}`;
+  if (on) sub = 'Here now!';
+  return { spec, name: T.name, img: troveEmblem(spec), line: `${n} of ${T.items.length} ${T.nouns}`, sub, hot: on || !!(T.method === 'map' && st.x && world.map && st.x.map === world.map.id) || !!(T.method === 'grow' && st.seed && world.map && st.seed.map === world.map.id) };
+}
+
+/** While a meeting (or a seed, or an X) is on this map: what to do now, in one line with its keys. null: nothing. */
+export function trovePrompt(world, keyOf) {
+  const p = world && world.player, on = world && world.troveOn, k = (s) => `<kbd>${esc(String(keyOf(s) || s).toUpperCase())}</kbd>`;
+  const C = world && world.troveOf ? world.troveOf(p) : null;
+  if (!p || !C) return null;
+  const { spec, T, st } = C;
+  if (on && on.spec === spec) {
+    const I = troveItem(spec, on.id), secs = Math.max(0, on.t), s1 = secs < 900 ? `${secs.toFixed(secs < 10 ? 1 : 0)} s` : '';
+    const name = esc(I ? I.name : ''), c = TROVE_COLOR[I ? I.rarity : 0];
+    const L = {
+      edge: () => { const below = p.hp < p.stats.maxHp * WAYS.edge.below; return `<b>${esc(I.foe)}</b> challenges you. Fell it while <b class="${below ? 'ok' : 'warn'}">below half your health</b> ${below ? '(you are)' : '(you are not, yet)'} or no trophy.`; },
+      parry: () => `<b>The herald knight</b> cannot be harmed. ${k('Space')} Parry its blows: <b>${on.n} of ${on.need}</b>`,
+      draw: () => on.phase === 'wait' ? '<b>A wandering master</b> waits. Walk up to them (within 10 m).' : on.phase === 'now' ? `<b class="now">NOW!</b> Draw: any skill` : 'Wait for it... <b>do not move first</b>. When it says NOW, use any skill.',
+      gale: () => `<b>The gust</b>: through ring ${on.i + 1} of ${on.rings.length}${s1 ? ` · ${s1}` : ''}. Rolling through gives a little time back.`,
+      mark: () => on.hitAt != null ? `<b>Finish it!</b> ${s1} before it slips away` : `<b>${name}</b> hides among the foes here. Look for the red thread up close, and strike it.`,
+      shade: () => on.seen ? `<b>There it is!</b> Trade places with your shadow (${k('w')} again) to take it.` : `<b>Starglass</b> fell nearby. Throw your shadow (${k('w')}) to search: only the shadow shows it.`,
+      kindle: () => `<b>A cold brazier</b>: ring it with your Line of Fire (${k('w')}), all the way round.`,
+      glacier: () => `<b>A blade in the ice</b>: pile on Hoarfrost and Shatter it: <b>${on.n} of ${on.need}</b>`,
+      dowse: () => p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) <= p.ley.r ? `<b>The needle points</b>: ${Math.round(Math.hypot(on.x - p.x, on.z - p.z))} m. Draw your Ley Circle (${k('w')}) on the node.` : `<b>A ley node stirs</b> nearby. Stand in your Ley Circle (${k('w')}): its needle points the way.`,
+    };
+    const f = L[on.kind];
+    return f ? { html: f(), color: c, urgent: on.kind === 'draw' && on.phase === 'now' } : null;
+  }
+  if (!world.map) return null;
+  if (T.method === 'grow' && st.seed && st.seed.map === world.map.id) {
+    const sd = st.seed, I = troveItem(spec, sd.id), need = WAYS.grow.kills[I.rarity];
+    return { html: !sd.planted ? `<b>A wild seed</b> (${esc(I.name)}): walk onto its patch to plant it.` : sd.n >= need ? '<b>In bloom!</b> Walk onto it to pick it.' : `<b>Growing</b>: ${sd.n} of ${need} fights nearby · your spirits beside it count twice`, color: TROVE_COLOR[I.rarity] };
+  }
+  if (T.method === 'map' && st.x && st.x.map === world.map.id) return { html: `<b>X marks the spot.</b> Stand still on it to dig (${WAYS.map.dig} s).`, color: '#f0c84a' };
+  return null;
+}
+
+/** What an event says on screen: { banner: [title, sub], rare, hint } (some empty). */
+export function troveWords(ev, world) {
+  const T = TROVES[ev.spec], I = ev.id ? troveItem(ev.spec, ev.id) : null;
+  if (!T && ev.what !== 'step' && ev.what !== 'cue') return {};
+  const verb = { edge: 'A Challenger comes', parry: 'A herald knight bars the road', draw: 'A wandering master waits', gale: 'A gust trail opens', mark: 'A wanted mark is here', shade: 'Starglass falls nearby', kindle: 'A cold brazier stands', glacier: 'A blade rises in the ice', grow: 'A wild seed', dowse: 'A ley node stirs' };
+  if (ev.what === 'coming') return { banner: [verb[ev.kind] || 'Something is here', `${I ? I.foe || I.name : ''} · ${TROVE_RARITY[ev.rarity]} ${T.noun}${ev.owned ? ' (found before: it pays again)' : ''}`], rare: ev.rarity >= 2 };
+  if (ev.what === 'found') return { rare: [ev.first ? `${ev.name}: yours` : `${ev.name}, again`, `${T.name}: ${ev.n} of ${T.items.length}${ev.first ? ` · ${trovePowerText(ev.spec, world.troveState()[ev.spec])} for good` : ''} · +${ev.gold} gold, +${ev.dust} Wishdust, and a chest`] };
+  if (ev.what === 'lost') {
+    const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'Too late: the master bows, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.' }[ev.why] || 'It is gone.';
+    return { hint: why };
+  }
+  if (ev.what === 'piece') return { hint: `A torn map piece: ${ev.n} of ${ev.need}.` };
+  if (ev.what === 'xmap') return { banner: ['The map is whole', `X marks the spot in ${mapName(ev.map)}. The guide knows the way.`] };
+  if (ev.what === 'dice') return { banner: [`The dice: ${ev.d1} and ${ev.d2}${ev.d1 === ev.d2 ? ' (doubles!)' : ''}`, `${TROVE_RARITY[ev.rarity]} coin`] };
+  if (ev.what === 'grown') return { banner: ['In bloom', 'Your seed has bloomed: go and pick it.'] };
+  return {};
+}

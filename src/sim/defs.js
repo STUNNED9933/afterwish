@@ -434,6 +434,13 @@ for (const id in KITS) {
   ENEMIES[id].kit = true;
 }
 ENEMIES.heraldguard = { ...ENEMIES.courtguard, exp: 0, drop: 0, summon: true }; // called by the Herald; no reward of their own
+// (1.74) The Frostbinder's glacier blade (sim/troves.js): a block of old ice with a blade in it. It stands still and does
+// nothing; blows only chip it, and Shattering its Hoarfrost is what frees the blade.
+ENEMIES.trove_ice = {
+  name: 'A blade in the ice', model: 'spitter', look: { scale: 1, colors: [0xcfefff, 0x6aa8d8] },
+  hp: 400, speed: 0, radius: 1.1, height: 3, exp: 0, poise: 99, parryStun: 0, drop: 0, cost: 0, ai: 'static', still: true, summon: true, atkCd: [99, 99],
+  attacks: [{ name: 'none', shape: 'arc', trigger: -1, range: 0, angle: 0, windup: 1, recover: 1, dmg: 0, parryable: true, lockAt: 0 }],
+};
 ENEMIES.wishling.attacks[0].fx = 'gold';
 
 // --- Bosses (0.44): each fights like who they were ---------------------------------------------

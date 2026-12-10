@@ -44,6 +44,7 @@ export const CREATURES = {
   wishthief: { model: 'e_wishthief', height: 1.3 }, // (0.53)
   wishling: { model: 'p_wishling', height: 1.0, float: 0.9 }, // (0.53) a floating light: a prop, bobbing
   wishstar: { model: 'p_wishstar', height: 1.9, float: 1.0, spin: 0.6 }, // (0.53) the Unmade's wish-stars
+  trove_ice: { model: 't_icespire', height: 3.2, tint: 0xd8f2ff }, // (1.74) a glacier blade's ice (sim/troves.js)
   edric: { model: 'e_edric', height: 2.4 }, // (0.53) Edric of the Blue Trim (a knight, by name)
   courtguard: { model: 'e_courtguard', height: 2.4 },
   shaman: { model: 'e_shaman', height: 2.2 },

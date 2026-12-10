@@ -460,6 +460,7 @@ export const kitMethods = {
         p.castLock = 0.15;
         const r = c.radius;
         p.ley = { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, r, t: def.duration + (m.wDuration || 0) };
+        if (this.troveOn) this.troveLey(p.ley.x, p.ley.z); // (1.74) drawn on the ley node?
         this.emit('cast', { slot, fx: 'leycircle', x: p.x, z: p.z, radius: r, dur: p.ley.t, noMove: true });
         return true;
       }

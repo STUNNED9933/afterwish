@@ -649,6 +649,7 @@ export const formMethods = {
       this.zones = this.zones.filter((z) => !(z.line && z.slot === h.slot && (z.pid ?? this.cur.pid) === this.cur.pid)); // one line of yours burns at a time
       this.zones.push({ x: h.pts[0].x, z: h.pts[0].z, radius: 0, segs, width: h.width || def.width, left: def.life, dur: def.life, next: 0, tick: def.tick, dmg: h.dmg, burn: def.burn, exact: true, slow: 0.25, slowDur: 1, slot: h.slot, fire: true, line: true });
       this.emit('fireLine', { pts: h.pts, life: def.life, width: h.width || def.width });
+      if (this.troveOn) this.troveFire(h.pts); // (1.74) does it ring the cold brazier?
     }
   },
 

@@ -206,5 +206,8 @@ export function createOpening(env) {
 /** Whether this browser should see the opening: never seen, and no hero here past its first steps. */
 export function openingDue(settings, saves) {
   if (settings.openingSeen) return false;
+  // (1.74) the automated playtests drive a fresh browser, as a brand-new player's: they test the game behind the opening
+  // (the menus, signing in), so it waits for them unless the address asks for it (?opening)
+  if (typeof navigator !== 'undefined' && navigator.webdriver && !(typeof location !== 'undefined' && /[?&]opening\b/.test(location.search))) return false;
   return saves.every((s) => !s || (s.level || 1) <= 1);
 }

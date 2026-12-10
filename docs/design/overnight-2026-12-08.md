@@ -365,3 +365,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 03:00  **1.74.17**: the Bulwark heavier (wind-ups, 1.6x pay), hit correction for every cast-time area, new Cleave/Rising Cut blades, Shield Bash 8 m, Brace -40% damage, Shield Toss 34 m/s and 18 m with an original heater shield (KayKit, CC0).
 - 03:09  **1.74.18**: every collection meeting says what to do as it begins (troveTip), shows time left, and says what to try next time when lost; the herald knight waits 60 s.
 - 03:23  **1.74.19**: voices part one: archaic Primordials and Granted, Haven's village talk (NPCs, settlers, every Haven quest), the masters' manners, Asterfell's court (docs/design/voices.md).
+- 03:32  **1.74.20**: voices part two: Sunmere's sand-city talk (Hounds, Corve, Thessaly, every Lacuna quest and moment), Brightwater's lake speech, Cairnfold's touch of Scots, the Wishkeep's wishes.

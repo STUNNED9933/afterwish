@@ -719,25 +719,25 @@ export const SETTLER_SPOTS = { ysolde: [6.4, 3.6], maren: [7.2, 1.4], bastian: [
 /** What each kind of wish sounds like, in its settler's mouth ({map}, {boss}, {n}, {what}). */
 export const WISH_LINES = {
   kill: [
-    'My brother went to {map} and never came back. Clear the road there, so I can go and look.',
-    'Something on {map} walks through my sleep every night. Make it stop walking.',
-    'We used to take the sheep across {map}. Make it safe enough to try again.',
+    'Our kid went off to {map} and never came back. Clear the road there, love, so somebody can go and look.',
+    'Summat on {map} walks through my sleep every night. Make it stop walking.',
+    'Used to take the sheep across {map}, we did. Make it safe enough to try again.',
   ],
   boss: [
     '{boss} took our village. Not the houses. The wanting to live in them. Bring it down, once, for us.',
-    'I want to know {boss} can fall. I need to see it in your face when you come back.',
+    'Need to know {boss} can fall. Want to see it in your face when you come back.',
   ],
   offer: {
-    scrap: 'The roofs leak. {n} scrap would see us through the rains.',
+    scrap: 'Roofs are leaking summat terrible. {n} scrap would see us through the rains.',
     dust: 'Lamps for the long nights: {n} Wishdust, ground fine, and Mira can do the rest.',
-    gold: 'A wedding, if you can believe it. {n} gold would make it a feast.',
-    fragment: 'The shrine wants {n} wish fragments. Old habits. They make the children feel safe.',
+    gold: 'A wedding, would you believe. {n} gold would make it a proper feast.',
+    fragment: 'Shrine wants {n} wish fragments. Old habits. Makes the bairns feel safe.',
   },
   tide: [
-    'They come at night, the Unmade. Keep the Hearth warm until morning.',
-    'The children want to see you fight. Not for the fighting. For the morning after.',
+    'They come at night, the Unmade. Keep the Hearth warm till morning, love.',
+    'The little ones want to see you fight. Not for the fighting. For the morning after.',
   ],
-  tell: ['Sit. I will tell it the way it is told now. Stop me if I get it wrong.'],
+  tell: ['Sit yourself down. It gets told the way it\'s told now. Stop me if it comes out wrong.'],
 };
 
 /** The story, as the keep tells it: how the one they keep came to be. `need` reads the keep's record. */

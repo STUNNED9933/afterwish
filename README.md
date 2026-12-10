@@ -160,6 +160,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Voices, part two: Lacuna (1.74.20)
+
+The rest of Ko Ko's "everyone basically", in the light dialects he chose (docs/design/voices.md).
+
+- **Sunmere** speaks dry desert-frontier talk (*water first, sun's mercy, find some shade*). This covers the Hounds,
+  Magistra Corve, Thessaly, Captain Harrow, Linnet and Dace: every greeting, every line that changes with the story,
+  every Lacuna quest from Act I to the end of Chapter 2, and the speech in Lacuna's story moments.
+  - Juni: "Hey! One good dust-devil'd knock you flat. Meant kindly. Hungry? Got a biscuit. Bit squashed."
+- **Brightwater** is soft lake speech (*love, see, proper*). Elsie: "Water went grey, see, so I followed it to where the
+  grey come from."
+- **Cairnfold Hills** gets a touch of Scots. Tam: "No' going back out there while it's looking."
+- **The Wishkeep's wishes and its Teller** are in Haven's voice ("Our kid went off to {map} and never came back.").
+- Across story.js, the word "I" now appears 260 times, down from 607.
+- Not changed: lacuna.html, the frozen Chapter 2 prototype, which the game no longer uses.
+
 ### Voices, part one: the old powers and Votum (1.74.19)
 
 Ko Ko: "can you make all the primordials speak in archaic (but still understandable) to give them a personality. I

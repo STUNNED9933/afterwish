@@ -24,7 +24,7 @@ export const SIG2 = {
   // Bulwark, Brace: a wall held the way he aims. It stops shots and blows from that side, and lets go of all it stopped.
   brace: { dr: 0.4, lasts: 2.4, arc: 2.3, reach: 3.4, per: 0.25, max: 8, cone: 7.5, shove: 4, stun: 0.7 },
   // Samurai, Quiet Sheath: every cut leaves an Open Wound that does nothing until the blade goes home.
-  wounds: { max: 5, lasts: 8, delay: 0.5, share: 0.3, reach: 20, stun: 1.2 },
+  wounds: { max: 5, lasts: 8, delay: 0.5, share: 0.3, reach: 20, stun: 1.2, missing: 1.5 }, // (1.74.22) missing: how much more the opening wound takes for the health a non-boss has lost (at none left, 1 + missing)
   // Sharpshooter, Long Draw: the longer she holds the bow drawn, the further and harder. A step looses it.
   draw: { max: 2, range0: 10, range1: 26, mult0: 0.5, mult1: 2.4, width: 1.2, mark: 0.12, drift: 0.5, recoil0: 1.5, recoil1: 6 },
   // Windrunner, Slipstream: his next roll leaves a current behind; a roll begun in the current is free.
@@ -320,7 +320,9 @@ export const sig2Methods = {
         e.woundN = 0; e.woundT = 0;
         pts.push([r2(e.x), r2(e.z), n]);
         most = Math.max(most, n);
-        this.hitEnemy(e, d.dmg * S.share * n, { source: d.slot, wound: true });
+        // (1.74.22) Ko Ko: "Sheath should also deal missing health damage (only on non-boss enemies)"
+        const lost = e.def.boss || e.def.dummy ? 0 : Math.max(0, Math.min(1, 1 - e.hp / Math.max(1, e.maxHp)));
+        this.hitEnemy(e, d.dmg * S.share * n * (1 + S.missing * lost), { source: d.slot, wound: true });
         if (n >= S.max && !e.dead && !e.def.boss && !e.def.dummy) this.stun(e, S.stun);
       }
       if (pts.length) this.sigIai();

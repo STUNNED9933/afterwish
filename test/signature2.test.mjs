@@ -55,6 +55,17 @@ function setup(spec, spots, seed = 5) {
   const B = setup('berserker', [[3, 0]]); B.cast('q', 3, 0); B.run(0.5);
   ok(!(B.foes[0].woundN > 0), 'only a Samurai who knows the skill leaves wounds');
 }
+{ // (1.74.22) Quiet Sheath: the lower a non-boss's health, the deeper its wounds open
+  const A = setup('samurai', [[3, 0], [-3, 0, HP * 0.2]]);
+  for (const e of A.foes) { e.woundN = 3; e.woundT = 8; e.woundPid = A.w.cur.pid; }
+  const h0 = A.foes.map((e) => e.hp); A.cast('b3', 0, 0); A.run(0.7);
+  const full = h0[0] - A.foes[0].hp, low = h0[1] - A.foes[1].hp;
+  ok(full > 0 && low > full * 2, 'Quiet Sheath: the same three wounds open far deeper on a foe at a fifth of its health', `${Math.round(full)} vs ${Math.round(low)}`);
+  const B = setup('samurai', [[3, 0], [-3, 0, HP * 0.2]]);
+  for (const e of B.foes) { e.def = { ...e.def, boss: true }; e.woundN = 3; e.woundT = 8; e.woundPid = B.w.cur.pid; }
+  const g0 = B.foes.map((e) => e.hp); B.cast('b3', 0, 0); B.run(0.7);
+  ok(Math.abs((g0[0] - B.foes[0].hp) - (g0[1] - B.foes[1].hp)) < 1, '...but not on a boss: there its health makes no difference');
+}
 { // Sharpshooter: Long Draw
   const A = setup('sharpshooter', [[8, 0], [22, 0]]); A.cast('b3', 10, 0); A.run(0.3); A.again('b3', 10, 0); A.run(0.1);
   const B = setup('sharpshooter', [[8, 0], [22, 0]]); B.cast('b3', 10, 0); B.run(2.05); B.again('b3', 10, 0); B.run(0.1);

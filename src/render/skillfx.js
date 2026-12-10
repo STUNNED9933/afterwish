@@ -49,23 +49,26 @@ const hueOf = (r, ev) => {
  * `turn`: +1 if the swing turns with the angle, -1 against it. `vertical`: the swing stands on its edge (a rising cut):
  * the same, in the upright plane through `dir`, rising from below the ground to over the head.
  */
-function bladeTrail(V, { x, z, y = 1.05, dir, range, angle, turn = 1, sweep = 0.08, c1 = 0xffd98a, c2 = 0xffa82a, heavy = 1, life = 0.26, vertical = false, inner = 0.55 }) {
-  const arcLen = range * angle, N = Math.max(10, Math.min(72, Math.round(arcLen * 3.2))), base = V.h(x, z); // (emit takes heights above sea level)
+function bladeTrail(V, { x, z, y = 1.05, dir, range, angle, turn = 1, sweep = 0.08, c1 = 0xffd98a, c2 = 0xffa82a, heavy = 1, life = 0.26, vertical = false }) {
+  // (1.74.22) Ko Ko: "the bulwark q still doesn't look sharp (still got the round balls)". Every streak in the game
+  // had been invisible (vfx.js drew a stretched sprite mirrored, and its back was culled), so only the round glows
+  // were ever seen. Now the stroke is streaks: blade-shaped slivers laid along the edge, each stretched the way the
+  // blade moves, so they join into one sharp line; a thin stretched glow round it; sparks thrown off.
+  const arcLen = range * angle, N = Math.max(12, Math.min(80, Math.round(arcLen * 3.4))), base = V.h(x, z);
   const at = (k, rr) => {
     const t = (k - 0.5) * angle;
-    if (!vertical) { const a = dir + turn * t; return { px: x + Math.cos(a) * rr, py: base + y, pz: z + Math.sin(a) * rr, a, tan: a + turn * Math.PI / 2 }; }
-    const fwd = Math.cos(t) * rr, up = Math.sin(t) * rr; // rising: from low in front to high in front
-    return { px: x + Math.cos(dir) * fwd, py: base + y + up, pz: z + Math.sin(dir) * fwd, a: dir, tan: dir, vy: Math.cos(t) };
+    if (!vertical) { const a = dir + turn * t, tan = a + turn * Math.PI / 2; return { px: x + Math.cos(a) * rr, py: base + y, pz: z + Math.sin(a) * rr, vx: Math.cos(tan), vy: 0, vz: Math.sin(tan), tan }; }
+    const fwd = Math.cos(t) * rr, up = Math.sin(t) * rr, hs = -Math.sin(t); // rising: low in front, then up over the head
+    return { px: x + Math.cos(dir) * fwd, py: base + y + up, pz: z + Math.sin(dir) * fwd, vx: Math.cos(dir) * hs, vy: Math.cos(t), vz: Math.sin(dir) * hs, tan: dir };
   };
-  // (laid as soft glows packed close enough to run together into one stroke; streaks stretched along their motion
-  // vanished in the test renderer, so the stroke does not depend on them: only the thrown sparks are stretched)
+  const mv = (E, sp) => ({ speed: 0, vx: E.vx * sp, vy: E.vy * sp, vz: E.vz * sp, up: 0 });
   for (let i = 0; i < N; i++) {
     const k = (i + 0.5) / N;
     V.later(sweep * k, () => {
-      const E = at(k, range * 0.97), B = at(k, range * 0.9);
-      V.emit({ x: E.px, y: E.py, z: E.pz, n: 1, frame: F.GLOW, color: 0xffffff, color2: c1, size: 0.75 * heavy, size1: 0.3 * heavy, life: life * 1.1, fadePow: 2.5, always: true });
-      V.emit({ x: B.px, y: B.py, z: B.pz, n: 1, frame: F.GLOW, color: c1, color2: c2, size: (vertical ? 1.0 : 1.7) * heavy, size1: 0.8 * heavy, alpha: 0.55, life: life * 1.4, fadePow: 2, always: true });
-      if (i % 4 === 0) V.emit({ x: E.px, y: E.py, z: E.pz, n: 2, frame: F.SPARK, color: 0xfff6dc, color2: c2, size: 0.18 * heavy, life: 0.3, speed: 11 * heavy, ...(vertical ? { up: 6 } : { dir: E.tan, cone: 0.3, up: 0.6 }), drag: 5, stretch: 3 });
+      const E = at(k, range * 0.97), B = at(k, range * 0.93);
+      V.emit({ x: E.px, y: E.py, z: E.pz, n: 1, frame: F.BLADE, color: 0xffffff, color2: c1, size: 0.42 * heavy, size1: 0.16 * heavy, life, ...mv(E, 2), stretch: 6, fadePow: 2.5, spin: 0, always: true });
+      V.emit({ x: B.px, y: B.py, z: B.pz, n: 1, frame: F.GLOW, color: c1, color2: c2, size: 0.8 * heavy, size1: 0.35 * heavy, alpha: 0.6, life: life * 1.3, ...mv(B, 1.5), stretch: 4, fadePow: 2, spin: 0, always: true });
+      if (i % 3 === 0) V.emit({ x: E.px, y: E.py, z: E.pz, n: 2, frame: F.SPARK, color: 0xfff6dc, color2: c2, size: 0.14 * heavy, life: 0.3, speed: 11 * heavy, ...(vertical ? { up: 7 } : { dir: E.tan, cone: 0.35, up: 0.8 }), drag: 5, stretch: 4 });
     });
   }
 }

@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every streak shows; sharp Bulwark slashes; Quiet Sheath cuts deeper (1.74.22)
+
+Ko Ko: "the bulwark q still doesn't look sharp (still got the round balls). Her r also doesn't look sharp enough" /
+"Sheath should also deal missing health damage (only on non-boss enemies)".
+
+- **A bug that hid every streak in the game.** Particles stretched along their motion (sparks, slivers, falling
+  ice, the thrown-off edges of every swing) were drawn as a mirrored quad. Its back faced the camera, so it was culled
+  and never drawn. Only the round glows were ever seen, which is why so much read as "balls". The quad now faces the
+  camera (vfx.js, one line). Checked with the game's own particle shader, before and after: the stretched cases were
+  missing before and drawn after.
+- **Sharp Bulwark slashes.** The blade trail is now built from streaks: blade-shaped slivers laid along the edge of
+  the swing, each stretched the way the blade moves, so they join into one sharp line, with a thin glow round it and
+  sparks thrown off. This covers Cleave (Q), Rising Cut (R, standing on its edge), the Dawnwarden wave, the Aegis's
+  Dawnbreaker and the bash.
+- **Quiet Sheath (the Samurai's Z):** the lower a foe's health, the deeper its wounds open, up to 2.5 times at the
+  last sliver. Bosses and dummies are not affected. Checked in signature2.test.mjs.
+
 ### The Bulwark's blades, made of light (1.74.21)
 
 Ko Ko: "the channel time feels a little bad for bulwark. Also the channeling tip overlaps the dimension step resource

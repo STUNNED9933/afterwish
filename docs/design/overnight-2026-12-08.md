@@ -367,3 +367,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 03:23  **1.74.19**: voices part one: archaic Primordials and Granted, Haven's village talk (NPCs, settlers, every Haven quest), the masters' manners, Asterfell's court (docs/design/voices.md).
 - 03:32  **1.74.20**: voices part two: Sunmere's sand-city talk (Hounds, Corve, Thessaly, every Lacuna quest and moment), Brightwater's lake speech, Cairnfold's touch of Scots, the Wishkeep's wishes.
 - 05:07  **1.74.21**: the Bulwark's blades as light (bladeTrail, 0.08 s sweep), shorter wind-ups (2.2x pay), Dawnbreaker's sweet-spot gash and a generous sweet spot, Shield Toss face-on with a light trail and a clang, the cast bar clear of the Dimension Step line and tips.
+- 06:20  **1.74.22**: every stretched particle was culled (mirrored quad), now drawn: streaks show game-wide; Bulwark slashes from streaks; Quiet Sheath deals more for missing health (non-bosses).

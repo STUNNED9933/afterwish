@@ -155,7 +155,7 @@ void main() {
     vec2 d = mv2.xy - mv.xy;
     float L = length(d);
     d = L > 1e-5 ? d / L : vec2(0.0, 1.0);
-    vec2 n = vec2(-d.y, d.x);
+    vec2 n = vec2(d.y, -d.x); // (1.74.22) was (-d.y, d.x): that mirrored the quad, its back faced the camera and it was culled, so every streak (stretch > 0) was invisible
     off = n * c.x * size + d * c.y * size * (1.0 + stretch);
   } else {
     float cs = cos(rot), sn = sin(rot);

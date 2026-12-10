@@ -292,6 +292,17 @@ export function buildGlimmer() {
   glow.position.y = 1.35;
   g.add(shard, halo, glow);
   g.userData.glimmer = { shard, halo, glow, shardMat, coreMat, haloMat, glowMat };
+  // (1.74.7) Ko Ko: "no more drawn models". The shard was an octahedron; it is the world's own crystal now (t_crystal),
+  // carved and painted, lit gold from within. The renderer still turns, bobs and dims it (syncGlimmers) through the same
+  // material, so a read glimmer still fades. The drawn shard only shows if the model cannot load.
+  loadProp('crystal').then((P) => {
+    if (!P) return;
+    const geo = P.geometry.clone(), k = 1.15 / Math.max(0.01, P.size.y);
+    geo.scale(k, k, k); geo.translate(0, -0.575, 0);
+    shard.geometry = geo;
+    shardMat.map = P.material.map; shardMat.emissiveMap = P.material.map; shardMat.color.set(0xfff0c8); shardMat.needsUpdate = true;
+    core.visible = false;
+  });
   return g;
 }
 

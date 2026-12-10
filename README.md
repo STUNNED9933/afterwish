@@ -160,6 +160,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Glimmers are crystals (1.74.7)
+
+The glimmers on every map (the lore you read by walking up) were a drawn octahedron. Each is the world's own crystal
+now (`t_crystal`, the one in the frost and glass lands), carved and painted, lit gold from within, still turning and
+bobbing over its ring; a glimmer you have read still dims to a faint glow (render/models.js `buildGlimmer`). The drawn
+shard only shows if the model cannot load ("no more drawn models"). Render only.
+
 ### Swords and roots out of the ground (1.74.6)
 
 Two more of the skills' drawn shapes, the same request as 1.74.5:

@@ -354,3 +354,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 17:38  **1.74.7**: glimmers are the world's crystal, lit gold, instead of a drawn octahedron.
 - 17:46  **1.74.8**: Mirror Ice as ice spires, the cursed Wishglass chest as our chest in violet, the shrine event as a standing stone; prop models never freed with one user.
 - 18:23  **1.74.9**: the Omnividens' crown is ten gilded swords and its wheels rings of light; eyelets fly on real wings.
+- 19:33  **1.74.10**: an empty collection says "nothing yet" instead of +0%; every subclass's skills and every form soaked in the browser with no errors.

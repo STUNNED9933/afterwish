@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### "Nothing yet" (1.74.10)
+
+A collection with nothing found said its lasting power was "+0% critical chance", which read like a broken stat. Until
+the first find it says **nothing yet**, and what each find will add ("each scroll found adds a little critical chance;
+rarer, more"); from the first find on, the number as before. Also checked tonight: every subclass and every bossing
+form cast all their skills in the browser (16 bodies, 12 forms) with no page errors, and the HUD and collection page at
+a 1366 × 768 laptop size.
+
 ### The Omnividens made of real things (1.74.9)
 
 The trial of the Unblinking was the last enemy drawn entirely in code (spheres and cones). No free model fits a wheel

@@ -34,8 +34,8 @@
    "page": "https://opengameart.org/content/medieval-village-megakit",
    "by": "Quaternius",
    "licence": "CC0 1.0",
-   "pick": "licen|readme|Preview",
-   "note": "Medieval Village MegaKit (Standard), 176 models; first fetched for its file list; https://quaternius.com/packs/medievalvillagemegakit.html"
+   "pick": "glTF/(Prop_|Roof_Wooden|Door_|Floor_|Stairs_Exterior_Platform|Wall_Arch|HoleCover)|Textures/T_[A-Za-z]+_(BaseColor|Normal|ORM|Roughness)\\.png$|licen|Preview",
+   "note": "Medieval Village MegaKit (Standard), 176 models: its props, wooden roofs, doors, floors and platforms; https://quaternius.com/packs/medievalvillagemegakit.html"
   }
  ]
 }

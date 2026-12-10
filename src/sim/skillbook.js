@@ -47,15 +47,15 @@ export const BOOK = {
       desc: 'Kick the enemy in front of you the way you aim. It flies 9 m: every enemy it crashes into is struck and thrown down for 1 second, and each crash hurts the one flying a quarter as much again. (A boss stands its ground: the blow goes down the lane instead.)' }),
   },
   bulwark: {
-    b1: sig('b1', 'bounce', { name: 'Shield Toss', icon: 'shield_line', cd: 9, range: 12,
+    b1: sig('b1', 'bounce', { name: 'Shield Toss', icon: 'shield_line', cd: 9, range: 18, // (1.74.17) Ko Ko: "needs to move much faster and with longer range" (12 m, and 20 m a second, before)
       rule: 'The wall: everything the shield strikes must look at you for 2 seconds.',
-      desc: 'Throw your shield up to 12 m. It strikes the first enemy it meets, leaps to as many as three more nearby (a fifth weaker each time), and flies back to your arm, striking everything in its way home once more.' }),
+      desc: 'Throw your shield up to 18 m, fast. It strikes the first enemy it meets, leaps to as many as three more nearby (a fifth weaker each time), and flies back to your arm, striking everything in its way home once more.' }),
     b2: sig('b2', 'gather', { name: "Dawn's Call", icon: 'dawn_ring', cd: 14, range: 11,
       rule: 'The wall: everything it gathers must look at you for 3 seconds.',
       desc: 'Call the light down on a spot up to 11 m away. Half a second later everything within 6 m of it is struck and drawn to its middle, held for 0.8 seconds: a pack made into one target. (A boss is struck and stands.)' }),
     b3: sig('b3', 'brace', { name: 'Brace', icon: 'pillars_of_dawn', cd: 20, range: 7.5,
       rule: 'The wall: everything the shove strikes must look at you for 3 seconds.',
-      desc: 'Set your shield the way you aim for up to 2.4 seconds. Every shot that reaches it is stopped, for you and everyone behind you, and so is every blow at you from that side. Press again (or wait) and you shove with all of it: everything in front of you, 7.5 m deep, is struck and thrown back, a quarter harder for each thing the shield stopped (up to eight).' }),
+      desc: 'Set your shield the way you aim for up to 2.4 seconds. Every shot that reaches it is stopped, for you and everyone behind you, and so is every blow at you from that side; whatever reaches you from elsewhere is 40% less while it is up. Press again (or wait) and you shove with all of it: everything in front of you, 7.5 m deep, is struck and thrown back, a quarter harder for each thing the shield stopped (up to eight).' }),
   },
   samurai: {
     b1: sig('b1', 'anchor', { name: 'Waiting Blade', icon: 'paired_crescents', cd: 9, range: 12,

@@ -160,6 +160,35 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Bulwark, heavier (1.74.17)
+
+Ko Ko: "The bulwark attacks can be slower (more channel time) but do more damage. Also I think her q slashes' effect
+are not good enough (currently only dotted spheres, same with her r). her w is also not great as it has extremely low
+range, make it more powerful or just extend its range. Her z shield should also reduce damage. her d skill needs to
+move much faster and with longer range." Then: "make sure it add hit correction for bulwark's q (like the sharpshooter
+ultimate where it still hits the enemy even if they dash away, just like any long cast time skill)" and "the bulwark d
+skill looks like captain america's shield could you change that".
+
+- **Heavier blows.** Every Bulwark blade skill now has a wind-up (Cleave 0.35 s, Rising Cut 0.35 s, Shield Bash 0.3 s,
+  Whirlwind 0.45 s, Groundbreaker 0.5 s, Shield Toss 0.45 s, Dawn's Call 0.6 s, Hold the Line 0.75 s; her dash and Brace
+  are still instant). Each one pays back 1.6x its cast time in damage, where other kits get the normal rate
+  (`HEAVY` in sim/casttime.js). (P1, P8: the wind-up is visible; the hit is bigger.)
+- **Hit correction for every cast-time area skill.** Any enemy that stands in a cone, line or circle at any moment of
+  the wind-up is hit when the skill lands, even if it has dashed out (`castTrack` / `castCaught`). Skills aimed at an
+  enemy already followed it. This covers every class, not only the Bulwark. Checked in casttime.test.mjs, including a
+  check that fails with the correction switched off. (P1, P11)
+- **Cleave and Rising Cut** no longer use dotted glows. Cleave is a broad crescent of gold light at blade height with
+  a darker one under it, sparks thrown off the edge, and dust where it passes. Rising Cut is a crescent stood on its
+  edge, rising out of a crack it tears in the ground, with stones and sparks thrown up. Both stay drawn while they fade
+  (`hold`), so a heavy blow reads.
+- **Shield Bash (W)** reaches 8 m (was 4.5), is 3.4 m wide (was 3), and hits harder (1.1x attack + 10 + 4 per level).
+- **Brace (Z)** also cuts any damage from elsewhere by 40% while it is up.
+- **Shield Toss (D)** flies at 34 m/s (was 20), reaches 18 m (was 12), and leaps up to 8 m between enemies (was 6.5).
+- **An original shield for Shield Toss.** The round shield, spun flat with a star at its middle, was too close to a
+  famous comic hero's. She now throws the tall heater shield from her portrait, in dark steel with a gold rim. It turns
+  end over end as it flies, with a sun-gold light at its heart. The model is KayKit's `shield_badge` (Kay Lousberg, CC0),
+  recoloured and credited. The old model is in the archive. (P14)
+
 ### A Glossary (1.74.16)
 
 Ko Ko: "can you also make a page where players can understand all the terms again if they forget or return to the game

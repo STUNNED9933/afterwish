@@ -47,7 +47,7 @@ import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
 import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
-import { sig2Methods } from './signature2.js'; // (1.43) twelve more
+import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
 import { chainMethods, REACTIONS, LEY_MARK, LUST } from './chains.js'; // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
@@ -56,7 +56,7 @@ import { openingGrant } from './opening.js'; // (1.73) the opening
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
 import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, Powder Casks
-import { castMethods, CAST, CAST_BALANCE } from './casttime.js'; // (1.70) cast time
+import { castMethods, CAST, CAST_BALANCE, castPay } from './casttime.js'; // (1.70) cast time; (1.74.17) castPay
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
 const RENAMED_TALENTS = { bw_riposte: 'bw_wall', bw_mirror: 'bw_tide' };
@@ -2017,7 +2017,7 @@ export class World {
     const main = def.borrowed ? this.mods.qDmg ?? 1 : 1;
     const base = (this.recasting || 1) * (this.charging ? this.charging.mult : 1) * (this.verdictCast > 0 ? this.verdictCast : 1) * def.dmg(s, p.level) * (this.mods[slot + 'Dmg'] ?? 1) * main * rankDmg(rank) * this.overflowMult(slot);
     if (bare || !this.castTimes) return base;
-    return base * (1 + CAST.pay * this.castTimeOf(slot)) * (CAST_BALANCE[p.spec] || 1); // (1.70) a skill that takes time to cast deals more for it, and the kit is paid back what casting costs it
+    return base * (1 + castPay(p.spec) * this.castTimeOf(slot)) * (CAST_BALANCE[p.spec] || 1); // (1.74.17) castPay: a heavy kit is paid more a second // (1.70) a skill that takes time to cast deals more for it, and the kit is paid back what casting costs it
   }
 
   /**
@@ -2153,6 +2153,7 @@ export class World {
     const struck = [];
     const inCone = (e) => {
       if (e.dead || e.state === 'spawn') return false;
+      if (this.castCaught && this.castCaught.has(e.id)) return true; // (1.74.17) it stood in it while it was cast
       const de = dist(e.x, e.z, p.x, p.z);
       if (de > range + e.radius) return false;
       const ae = dAtan2(e.z - p.z, e.x - p.x);
@@ -2193,14 +2194,15 @@ export class World {
     const knockOn = interrupt;
     // Momentum (Warrior): more for every enemy caught after the first.
     let caught = 0;
-    for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) <= radius + e.radius) caught++;
+    const held = (e) => !!(this.castCaught && this.castCaught.has(e.id)); // (1.74.17) it stood in it while it was cast
+    for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && (held(e) || dist(e.x, e.z, p.x, p.z) <= radius + e.radius)) caught++;
     dmg *= this.momentum(slot, caught);
     let hits = 0;
     const struck = [];
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn') continue;
       const de = dist(e.x, e.z, p.x, p.z);
-      if (de > radius + e.radius) continue;
+      if (de > radius + e.radius && !held(e)) continue;
       hits++;
       if (slot === 'w') struck.push(e);
       // Gravity Well: heavy enemies (never bosses) get dragged and stunned too.
@@ -3430,9 +3432,10 @@ export class World {
           if (e.dead || e.state === 'spawn') continue;
           const rx = e.x - p.x;
           const rz = e.z - p.z;
-          const along = rx * cos + rz * sin;
-          if (along < -e.radius || along > range + e.radius) continue;
-          if (Math.abs(rz * cos - rx * sin) > def.width / 2 + e.radius) continue;
+          const held = this.castCaught && this.castCaught.has(e.id); // (1.74.17) it stood in it while it was cast
+          const along = held ? Math.max(0, Math.min(range, rx * cos + rz * sin)) : rx * cos + rz * sin;
+          if (!held && (along < -e.radius || along > range + e.radius)) continue;
+          if (!held && Math.abs(rz * cos - rx * sin) > def.width / 2 + e.radius) continue;
           if (slot === 'q' && m.qSunder > 0) {
             e.vulnT = 4;
             e.vuln = m.qSunder;
@@ -3865,7 +3868,7 @@ export class World {
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;
           const de = dist(e.x, e.z, p.x, p.z);
-          if (de > radius + e.radius) continue;
+          if (de > radius + e.radius && !(this.castCaught && this.castCaught.has(e.id))) continue; // (1.74.17) or it stood in it while it was cast
           this.hitEnemy(e, dmg, { source: slot });
           if (e.dead) continue;
           e.tauntPid = this.cur.pid;
@@ -5205,6 +5208,7 @@ export class World {
     if (holder) rawDamage *= 1 - Math.min(0.75, ((holder.spine || holder.kit).r || {}).dr || 0.35);
     // Subclass Immortals that make you harder to hurt in the right moment (0.32).
     if (p.bloodied && m.bloodGuard > 0) rawDamage *= 1 - m.bloodGuard; // Blood Rage
+    if (p.sigBrace) rawDamage *= 1 - SIG2.brace.dr; // (1.74.17) Ko Ko: "her z shield should also reduce damage": braced, what gets past the wall is lessened
     if (m.oathDr > 0 && this.frenzyActive(p)) rawDamage *= 1 - m.oathDr; // (0.71.2) Oathsworn
     const chiller = src || (proj && proj.srcId != null ? this.enemyById(proj.srcId) : null);
     if (chiller && chiller.chillWeak > 0 && (chiller.slowT > 0 || chiller.state === 'stunned')) rawDamage *= 1 - chiller.chillWeak; // Deep Winter

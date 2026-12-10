@@ -53,7 +53,7 @@ export const SIG = {
   // (1.56) Ko Ko: "laywalk should sink into the ground (actually change the model, like shadowdancer ulti), last longer,
   // pass through terrains, and can be recast early to pop out earlier": 3 seconds (it was 1.5), through anything solid
   leywalk: { dur: 3, radius: 4.8, speed: 1.6 }, // under the ground, untouchable and fast; again (or at the end): erupt
-  bounce: { speed: 20, hops: 3, hop: 6.5, fall: 0.8, radius: 0.9, back: 0.6 }, // a shield from foe to foe, then home, cutting what is in its way back
+  bounce: { speed: 34, hops: 3, hop: 8, fall: 0.8, radius: 0.9, back: 0.6 }, // a shield from foe to foe, then home, cutting what is in its way back
   wheel: { speed: 8, tick: 0.2, radius: 1.5, burst: 3.4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
   sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
   lane: { len: 12, width: 3.2, lasts: 4, tick: 0.5, push: 1.6, slow: 0.3, swift: 1.3 }, // a lane of wind that carries what stands in it

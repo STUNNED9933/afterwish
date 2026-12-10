@@ -69,5 +69,27 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
     }
   }
 }
+{ // (1.74.17) the Bulwark is heavy: every blade skill takes a moment, and pays back more for it
+  const w = make('warrior', 'bulwark', true, 80);
+  for (const k of ['q', 'z', 'x', 'w']) ok(w.castTimeOf(k) >= 0.3, `bulwark ${w.kit[k].name}: cast slower (${w.castTimeOf(k)} s)`);
+  ok(w.castTimeOf('e') === 0 && w.castTimeOf('b3') === 0, 'her dash and Brace are still at once');
+  const off = make('warrior', 'bulwark', false, 80), t = w.castTimeOf('q');
+  ok(w.abilityDamage('q') / off.abilityDamage('q') > 1 + 1.5 * t, 'and Cleave hits harder for the time it takes', (w.abilityDamage('q') / off.abilityDamage('q')).toFixed(3));
+}
+{ // (1.74.17) hit correction: whoever stood in a cast-time skill's area while it was cast is hit when it lands, even
+  // after dashing out of it (Ko Ko: "like the sharpshooter ultimate where it still hits the enemy even if they dash away")
+  for (const [k, label] of [['q', 'Cleave (a cone)'], ['z', 'Shield Bash (a line)'], ['w', 'Whirlwind (around her)']]) {
+    const w = make('warrior', 'bulwark', true, 80), p = w.player; w.map = { ...w.map, safe: false }; p.autoAttack = false;
+    w.enemies.length = 0;
+    const foe = (dx, dz) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.hp = e.maxHp = 1e12; e.state = 'recover'; e.t = 1e9; return e; };
+    const e = foe(2.5, 0), far = foe(-30, 30);
+    const t = w.castTimeOf(k);
+    p.cd[k] = 0; p.castLock = 0; w.command({ type: 'cast', slot: k, x: e.x, z: e.z }); run(w, 0.05);
+    const was = !!p.casting; e.x = e.px = p.x - 25; e.z = e.pz = p.z - 25; // it dashes far out of reach before the blow lands
+    const hp0 = e.hp, farHp = far.hp; run(w, t + 0.1);
+    ok(was && t > 0 && e.hp < hp0, `bulwark ${label}: an enemy that was in it while it was cast is still hit after it dashes away`, `${hp0} -> ${e.hp}`);
+    ok(far.hp === farHp, `bulwark ${label}: one that never stood in it is not`);
+  }
+}
 console.log(`cast time: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

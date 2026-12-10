@@ -362,3 +362,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 22:18  **1.74.14**: waystones and crossings follow the portals' standing rule (World.standOn).
 - 00:48  **1.74.15**: auto-aim takes the enemy at the cursor first (even beyond reach), the one nearest you only with none at the cursor; targeted skills share World.foeFor.
 - 01:14  **1.74.16**: the Glossary (pause menu, Help): every term, your passives and marks, every class's, with a find box.
+- 03:00  **1.74.17**: the Bulwark heavier (wind-ups, 1.6x pay), hit correction for every cast-time area, new Cleave/Rising Cut blades, Shield Bash 8 m, Brace -40% damage, Shield Toss 34 m/s and 18 m with an original heater shield (KayKit, CC0).

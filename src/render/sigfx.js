@@ -71,10 +71,12 @@ export function sigShotView(R, pr) {
     const drawn = [...m.children];
     for (let i = 0; i < 3; i++) { const t = (i * Math.PI * 2) / 3; modelIn(m, 'kunai', 0.85, { rot: [0, -t, -Math.PI / 2], order: 'YZX', at: [Math.cos(t) * 0.42, 0, Math.sin(t) * 0.42], hide: drawn }); } // laid flat, then turned to point outward
   } else if (fx === 'shield') {
-    m = new THREE.Mesh(geo(R, 'shield', () => new THREE.CylinderGeometry(0.62, 0.62, 0.09, 20)), mat(R, 0xffd25a, 1, false));
-    m.add(new THREE.Mesh(geo(R, 'boss', () => new THREE.CylinderGeometry(0.22, 0.22, 0.16, 12)), mat(R, 0xfff4c8, 1, false)));
-    m.add(new THREE.Mesh(geo(R, 'rim', () => new THREE.TorusGeometry(0.62, 0.05, 5, 20).rotateX(Math.PI / 2)), mat(R, 0xfff0b0, 0.9)));
-    modelIn(m, 'shield', 1.35, { rot: [-Math.PI / 2, 0, 0], hide: [...m.children] });
+    // (1.74.17) Ko Ko: "the bulwark d skill looks like captain america's shield could you change that". A round shield
+    // spun flat was exactly that; hers is the tall dark heater shield of her portrait, thrown upright so it tumbles end
+    // over end along its way, a sun-gold light at its heart. (Group m faces the way it flies; m.userData.tumble turns.)
+    m = new THREE.Mesh(geo(R, 'shieldHub', () => new THREE.BufferGeometry()), HIDDEN); // (a mesh, as the renderer takes a thrown thing away as one)
+    const tumble = new THREE.Group(); m.add(tumble); m.userData.tumble = tumble;
+    modelIn(tumble, 'shield', 1.5, { at: [0, 0.75, 0], self: false }); // (its face in the plane it flies in; KayKit's origin is its middle, modelIn's its foot)
   } else if (fx === 'wheel') {
     m = new THREE.Mesh(geo(R, 'wheel', () => new THREE.TorusGeometry(1.05, 0.2, 6, 22)), HIDDEN); // (1.74.5) its rim is the flames it sheds (sigShotStep), not a painted hoop
     const spokes = new THREE.Group();
@@ -187,10 +189,13 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.rotation.y += moved ? 0.55 : 0.9; // (hanging in the air it spins up: it is about to come home)
     if (!moved && Math.random() < 0.5) R.burst(x, 1.1, z, { count: 1, color: 0xd9c2ff, speed: 1.5, up: 0.6, gravity: 0, life: 0.3, size: 1 });
   } else if (fx === 'shield') {
-    m.position.set(x, 1.25, z);
-    m.rotation.y += 0.5;
-    m.rotation.z = 0.3;
-    if (Math.random() < 0.6) R.burst(x, 1.25, z, { count: 1, color: 0xffe08a, speed: 0.8, up: 0.3, gravity: 0, life: 0.3, size: 1 });
+    m.position.set(x, 1.3, z);
+    if (moved) m.rotation.set(0, -a, 0);
+    m.userData.tumble.rotation.z -= 0.42; // end over end, the top going forward
+    if (R.vfx) {
+      R.vfx.emit({ x, y: 1.3, z, n: 1, frame: 0, color: 0xffd27a, color2: 0xffa82a, size: 1.7, size1: 0.7, life: 0.22, alpha: 0.5 }); // its sun
+      if (Math.random() < 0.7) R.vfx.emit({ x, y: 1.3, z, n: 1, frame: 1, color: 0xfff2c8, color2: 0xffb42a, size: 0.22, life: 0.32, speed: 2, up: 0.6, drag: 3, stretch: 2 });
+    }
   } else if (fx === 'wheel') {
     m.position.set(x, 1.15, z);
     if (moved) m.rotation.set(0, -a, 0);

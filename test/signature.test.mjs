@@ -42,7 +42,7 @@ function setup(spec, spots) {
 }
 { // ...and strikes what is in its way home (1.36.1)
   const { foes, run, cast, took } = setup('bulwark', [[4, 0], [9, 0]]);
-  cast('b1', 10, 0); run(0.32); const out = took(foes[0]); run(3);
+  cast('b1', 10, 0); run(0.1); const out = took(foes[0]); run(3); // (1.74.17: it flies at 34 m/s now, home again within 0.3 s)
   ok(out > 0 && took(foes[0]) > out * 1.4, 'Shield Toss: the one it struck going out is struck again as it flies home', `${Math.round(out)} then ${Math.round(took(foes[0]))}`);
 }
 { // ...and the phantom comes to where he is, not to where the dash ended (1.41.1)

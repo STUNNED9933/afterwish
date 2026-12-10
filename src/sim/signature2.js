@@ -22,7 +22,7 @@ export const SIG2 = {
   // over its six seconds, in one blow, where he chooses.
   trance: { lasts: 6, cost: 0.02, floor: 0.12, max: 12, icd: 0.3, per: 0.2, close: 5.2, closeShare: 0.9, back: 0.25, leap: 9, leapDur: 0.24, radius: 5.2, roar: 4.6, roarShare: 0.2 },
   // Bulwark, Brace: a wall held the way he aims. It stops shots and blows from that side, and lets go of all it stopped.
-  brace: { lasts: 2.4, arc: 2.3, reach: 3.4, per: 0.25, max: 8, cone: 7.5, shove: 4, stun: 0.7 },
+  brace: { dr: 0.4, lasts: 2.4, arc: 2.3, reach: 3.4, per: 0.25, max: 8, cone: 7.5, shove: 4, stun: 0.7 },
   // Samurai, Quiet Sheath: every cut leaves an Open Wound that does nothing until the blade goes home.
   wounds: { max: 5, lasts: 8, delay: 0.5, share: 0.3, reach: 20, stun: 1.2 },
   // Sharpshooter, Long Draw: the longer she holds the bow drawn, the further and harder. A step looses it.

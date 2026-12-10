@@ -16,6 +16,12 @@
 // with a cast time deals more for it (CAST.pay for each second), so a kit's damage over a fight stays where it was.
 // A world has cast times only when it is made with `castTimes: true` (the game and its server do; the tests, which
 // time single skills to the step, do not unless they ask).
+// (1.74.17) Ko Ko, 11 December 2026: "The bulwark attacks can be slower (more channel time) but do more damage." A heavy
+// kit: every attack she casts (not a move, a toggle or her Brace) takes `slow` times as long, her quick ones included,
+// never under `floor` nor over `max` seconds; and each second of it pays `pay` (the others are paid CAST.pay).
+export const HEAVY = { bulwark: { slow: 1.7, floor: 0.3, max: 1.0, pay: 1.6 } };
+/** What each second of casting pays this subclass (CAST.pay, or its heavy kit's). */
+export const castPay = (spec) => (HEAVY[spec] ? HEAVY[spec].pay : CAST.pay);
 export const CAST = { root: 0.13, perCd: 0.012, cdCap: 25, max: 0.6, min: 0.2, pay: 1.1, quick: 3.5, often: 1.5 };
 /**
  * What cast times cost each kit, paid back: measured on the bench (test/bench-burst.mjs, three fights, with CAST=1 and
@@ -43,12 +49,16 @@ export const castMethods = {
     // how hard it hits is the skill's own measure (what it deals at rank 1 to a hero of 100 attack damage), not this
     // hero's: ranks and levels raise every skill alike. How often it is used is its cooldown as this hero has it,
     // ability haste and talents taken off: what comes back within a second and a half is cast at once, whatever it is.
-    if (!((def.cd || 0) >= CAST.quick)) return 0;
+    const H = HEAVY[p.spec]; // (1.74.17) the Bulwark: her quick ones too
+    const quick = !((def.cd || 0) >= CAST.quick);
     const cd = this.abilityCooldown ? this.abilityCooldown(slot) : def.cd;
-    if (!(cd >= CAST.often)) return 0;
+    if (!H && (quick || !(cd >= CAST.often))) return 0;
     let ratio = 0;
     try { ratio = def.dmg(Object.assign({}, p.stats, { ad: 100, sp: 0 }), 1) / 100; } catch { ratio = 0; }
-    return castSeconds(ratio, cd);
+    if (!H) return castSeconds(ratio, cd);
+    if (!(ratio > 0)) return 0; // not an attack
+    const t = quick || !(cd >= CAST.often) ? 0 : castSeconds(ratio, cd);
+    return Math.min(H.max, Math.max(H.floor, Math.round(t * H.slow * 20) / 20));
   },
   /** (castAbility) Begin casting, if this skill has a cast time and could be cast now. True: it is being cast (or another is). */
   /**
@@ -79,7 +89,7 @@ export const castMethods = {
     if (this.foeMissing(slot, def, x, z)) return false; // (1.73) and so does every other skill that needs an enemy (castAbility says so at once)
     const a = dAtan2(z - p.z, x - p.x);
     if (Number.isFinite(a) && dHypot(x - p.x, z - p.z) > 0.05) p.facing = a;
-    p.casting = { slot, x, z, t, total: t, aimId: this.aimedId != null ? this.aimedId : null }; // (1.73) the enemy it aimed itself at
+    p.casting = { slot, x, z, t, total: t, aimId: this.aimedId != null ? this.aimedId : null, caught: [] }; // (1.73) the enemy it aimed itself at; (1.74.17) everyone who stands in it
     p.moveTarget = null; p.castLock = t;
     this.emit('castStart', { slot, secs: t, x: p.x, z: p.z, tx: x, tz: z, name: this.kit[slot].name });
     return true;
@@ -89,12 +99,43 @@ export const castMethods = {
     const C = p.casting;
     if (!C) return;
     if (p.dead || p.heldT > 0) { p.casting = null; p.castLock = 0; if (!p.dead) this.emit('castBroken', { slot: C.slot, name: this.kit[C.slot] ? this.kit[C.slot].name : '' }); return; } // (1.70.1) a stun breaks a cast: the skill is not spent
+    this.castTrack(p, C); // (1.74.17) who is in its area, this moment
     if ((C.t -= dt) > 0) { p.castLock = Math.max(p.castLock, C.t); return; }
     p.casting = null; p.castLock = 0;
     this.castNow = true;
     let { x, z } = C; // (1.73) aimed at an enemy: it goes off at where that enemy has got to
     if (C.aimId != null) { const e = this.enemyById(C.aimId); if (e && !e.dead) { x = e.x; z = e.z; } }
-    try { this.castAbility(C.slot, x, z); } finally { this.castNow = false; }
+    this.castCaught = C.caught && C.caught.length ? new Set(C.caught) : null; // (1.74.17) they are hit wherever they went
+    try { this.castAbility(C.slot, x, z); } finally { this.castNow = false; this.castCaught = null; }
+  },
+  /**
+   * (1.74.17) Ko Ko, 11 December 2026: "make sure it add hit correction for bulwark's q (like the sharpshooter ultimate
+   * where it still hits the enemy even if they dash away, just like any long cast time skill)". While a skill is being
+   * cast, every enemy that stands in its area at any moment is remembered (C.caught); when it goes off it strikes them
+   * wherever they have got to (castCaught, read by cleaveHit, the line, novaHit and Hold the Line). For the areas
+   * round the hero or in front of them: a cone, a line, a circle. A skill aimed at an enemy already follows it (castTick).
+   */
+  castTrack(p, C) {
+    const def = this.kit && this.kit[C.slot];
+    if (!def || !C.caught) return;
+    const kind = def.type, m = this.mods || {};
+    if (kind !== 'cone' && kind !== 'line' && kind !== 'nova' && kind !== 'bastion') return;
+    let tx = C.x, tz = C.z;
+    if (C.aimId != null) { const e = this.enemyById(C.aimId); if (e && !e.dead) { tx = e.x; tz = e.z; } }
+    let a = dAtan2(tz - p.z, tx - p.x);
+    if (!Number.isFinite(a)) a = p.facing || 0;
+    const range = (def.range || 0) * (m[C.slot + 'Range'] || 1), radius = (def.radius || 0) * (m[C.slot + 'Radius'] || 1);
+    const angle = Math.min(Math.PI * 2, (def.angle || 0) * (m[C.slot + 'Angle'] || 1)), cos = dCos(a), sin = dSin(a);
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || C.caught.includes(e.id)) continue;
+      const rx = e.x - p.x, rz = e.z - p.z, de = dHypot(rx, rz);
+      let inside = false;
+      if (kind === 'cone') inside = de <= range + e.radius && (de <= e.radius + 0.8 || Math.abs(angGap(dAtan2(rz, rx), a)) <= angle / 2 + 0.1);
+      else if (kind === 'line') { const along = rx * cos + rz * sin; inside = along >= -e.radius && along <= range + e.radius && Math.abs(rz * cos - rx * sin) <= (def.width || 1) / 2 + e.radius; }
+      else inside = de <= radius + e.radius;
+      if (inside) C.caught.push(e.id);
+    }
   },
 };
-import { dAtan2, dHypot } from './dmath.js';
+import { dAtan2, dHypot, dCos, dSin } from './dmath.js';
+const angGap = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };

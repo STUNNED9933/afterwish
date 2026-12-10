@@ -54,6 +54,39 @@ function sweepFx(r, V, { x, z, dir, range, angle, c1, c2, n = 16, dur = 0.22, fl
   V.later(dur, () => V.emit({ x: x + Math.cos(dir + fl * angle * 0.5) * range * 0.62, y, z: z + Math.sin(dir + fl * angle * 0.5) * range * 0.62, n: 1, frame: F.GLOW, color: 0xffffff, color2: c1, size: 1.6 * heavy, size1: 0.2, life: 0.2, always: true }));
 }
 
+/** (1.74.17) The Bulwark's Cleave: a crescent of gold light at blade height, a fainter, wider one under it for weight,
+ *  sparks thrown off its edge as it sweeps, and dust kicked up where it passes. */
+function heavySweepFx(r, V, ev, x, z) {
+  const flip = (r.swingFlip = !r.swingFlip), fl = flip ? -1 : 1, dir = ev.dir, range = ev.range, angle = ev.angle, dur = 0.26;
+  // (hold: the whole crescent stays drawn as it fades; without it the head runs off the end and the stroke is gone in a
+  // fifth of a second, too quick to read as a heavy blow)
+  V.arc({ x, z, y: 1.05, dir, range: range * 0.95, angle, color: 0xfff6dc, color2: 0xffa82a, dur: 0.46, width: 0.3, tail: 0.7, tilt: 0.08, flip, hold: true });
+  V.arc({ x, z, y: 0.8, dir, range: range * 0.72, angle: angle * 1.05, color: 0xffc85a, color2: 0x5a3408, dur: 0.5, width: 0.55, tail: 0.6, tilt: 0.04, flip, hold: true, glowParts: false });
+  for (let i = 0; i < 9; i++) {
+    const k = i / 8, a = dir - fl * (k - 0.5) * angle, rr = range * (0.7 + 0.22 * Math.sin(k * Math.PI));
+    const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, tan = a - fl * Math.PI / 2;
+    V.later(dur * k, () => {
+      V.emit({ x: px, y: 1.05, z: pz, n: 4, frame: F.SPARK, color: 0xfff6dc, color2: 0xffa82a, size: 0.3, life: 0.35, speed: 11, dir: tan, cone: 0.3, up: 1, drag: 4, stretch: 3 });
+      if (i % 2 === 0) V.emit({ x: px, y: 0.25, z: pz, n: 2, frame: F.SMOKE, smoke: true, color: 0x9a8a72, alpha: 0.32, size: 0.9, size1: 2, life: 0.7, speed: 1.6, dir: a, drag: 2 });
+    });
+  }
+  V.later(dur, () => V.emit({ x: x + Math.cos(dir) * range * 0.6, y: 1, z: z + Math.sin(dir) * range * 0.6, n: 10, frame: F.SPARK, color: 0xffffff, color2: 0xffc24a, size: 0.26, life: 0.45, speed: 8, dir, cone: 0.9, up: 3, grav: 9, drag: 2, stretch: 1.8 }));
+}
+/** (1.74.17) The Bulwark's Rising Cut: a steep crescent torn upward in front of her, the ground cracking under it, and
+ *  stones and sparks thrown up and falling back. */
+function risingCutFx(r, V, ev, x, z) {
+  const dir = ev.dir, range = ev.range, fx = x + Math.cos(dir) * range * 0.55, fz = z + Math.sin(dir) * range * 0.55;
+  // stood on its edge (tilt): a crescent from the ground up past her head, low end first
+  // it rises out of the crack: the crescent's middle stands over it
+  const R = Math.min(4.5, range * 0.55), back = Math.max(0, range * 0.55 - R * 0.8), ax = x + Math.cos(dir) * back, az = z + Math.sin(dir) * back;
+  V.arc({ x: ax, z: az, y: 1.6, dir, range: R, angle: 2.2, color: 0xfff6dc, color2: 0xffa82a, dur: 0.46, width: 0.5, tail: 0.7, tilt: 1.45, flip: false, hold: true });
+  V.arc({ x: ax, z: az, y: 1.4, dir, range: R * 1.2, angle: 2.0, color: 0xffc85a, color2: 0x5a3408, dur: 0.52, width: 0.35, tail: 0.6, tilt: 1.45, flip: false, hold: true, glowParts: false });
+  V.decal({ x: fx, z: fz, kind: 'crack', size: range * 0.9, color: 0x2a2014, dur: 2.5, alpha: 0.75, rot: -dir, additive: false });
+  V.emit({ x: fx, y: 0.3, z: fz, n: 14, frame: F.SPARK, color: 0xfff2c8, color2: 0xff9a2a, size: 0.3, life: 0.6, speed: 6, dir, cone: 1.2, up: 9, grav: 16, drag: 1, stretch: 2 });
+  V.emit({ x: fx, y: 0.3, z: fz, n: 8, frame: F.SMOKE, smoke: true, color: 0x8a7a62, alpha: 0.4, size: 1.1, size1: 2.6, life: 0.9, speed: 2.2, up: 1.2, drag: 2 });
+  V.later(0.12, () => V.emit({ x: fx, y: 1.6, z: fz, n: 1, frame: F.GLOW, color: 0xffe6a8, color2: 0xffa82a, size: 3.2, size1: 0.6, life: 0.25, alpha: 0.7 }));
+}
+
 function casterAt(r, ev) {
   const v = ev.ally ? r.allyViews.get(ev.hero) : null;
   const g = v ? v.model && v.model.group : r.hero && r.hero.group;
@@ -86,9 +119,12 @@ export function skillFx(r, ev, world, an, fx) {
         return true;
       }
       const berserk = r.heroSpec === 'berserker' && !ev.ally;
-      if ((r.heroSpec === 'bulwark' && !ev.ally) || (ev.ally && (r.allyViews.get(ev.hero) || {}).spec === 'bulwark')) { // (1.71.3) the Bulwark's Cleave: a swing of gold light, no crescent on the floor
-        sweepFx(r, V, { x, z, dir: ev.dir, range: ev.range, angle: ev.angle, c1: 0xfff2c8, c2: 0xffb42a, n: 18, dur: 0.2 });
-        shake(0.22);
+      if ((r.heroSpec === 'bulwark' && !ev.ally) || (ev.ally && (r.allyViews.get(ev.hero) || {}).spec === 'bulwark')) {
+        // (1.74.17) Ko Ko: "her q slashes' effect are not good enough (currently only dotted spheres, same with her r)".
+        // The heavy blows of a heavy kit: Cleave a broad crescent of gold light swept at blade height, Rising Cut a
+        // steep one torn up out of the ground. Sparks fly off the edge; no glowing dots.
+        if (ev.slot === 'x') risingCutFx(r, V, ev, x, z); else heavySweepFx(r, V, ev, x, z);
+        shake(ev.slot === 'x' ? 0.32 : 0.28);
         return true;
       }
       V.arc({ x, z, dir: ev.dir, range: ev.range, angle: ev.angle, color: ev.echo ? 0xffe2a0 : berserk ? 0xff5a4a : c1, color2: ev.echo ? 0xc08020 : berserk ? 0x700810 : c2, dur: 0.3, flip: (r.swingFlip = !r.swingFlip) });

@@ -13,6 +13,7 @@
 //   ['r', d]   rod: a thick outlined stroke filled with the material (staff shafts)
 // Pictures are drawn on a 24 x 24 grid.
 import { WEAPONS, BASE_NAMES, RARITIES } from '../sim/items.js';
+import { GEAR_KEYS } from './gearkeys.js'; // (1.71.14) the pictures rendered from models
 
 // --- little shapes -----------------------------------------------------------
 const r1 = (n) => Math.round(n * 100) / 100;
@@ -403,6 +404,8 @@ const ETERNAL_ART = {
   ring: [['b', band(12, 15.4, 6.2, 4.2)], ['b', 'M8.8 10.2L12 7.2L15.2 10.2L12 12.6Z'], ['f', spark(12, 5.6, 3.3)], ['f', spark(18.8, 3.6, 1.2)], ['f', spark(5.2, 4.8, 1.0)]],
 };
 const ETERNAL_MAT = { f: '#eceaf0', a: '#ff3d4f', o: 1 };
+// (1.71.14) what each thing is made of, for the gear icons rendered from models (tools/models/gearjobs.mjs)
+export const GEAR_MATS = { MAT, TRAINING, IMMORTAL, SET_MAT, IMM_MAT, ETERNAL_MAT };
 
 // --- colour -------------------------------------------------------------------------------------------------
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -489,6 +492,22 @@ function emblem(spec) {
   return `<g transform="translate(51 51)"><circle r="8.6" fill="#120f18" stroke="#ffd24a" stroke-width="1.4"/><circle r="7" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="0.8"/>${e.ring ? `<circle r="${e.ring}" fill="none" stroke="${e.c}" stroke-width="1.2"/>` : ''}<path d="${e.d}" fill="${lined && spec !== 'windrunner' && spec !== 'shadowdancer' ? 'none' : e.c}" stroke="${e.c}" stroke-width="${lined ? 1.2 : 0.6}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 }
 
+// (1.71.14) An item's picture rendered from its model (assets/icons/gear, tools/models/gearjobs.mjs): the same
+// choices as the drawn one (its class and tier, its set, its Immortal or Eternal), or null if none was rendered.
+export function gearKey(item) {
+  if (!item || !item.slot) return null;
+  let k;
+  if (item.eternal) k = 'et_' + (item.slot === 'weapon' ? item.cls || item.ecls || 'warrior' : item.slot);
+  else {
+    const p = partsFor(item);
+    if (p.key.startsWith('imm:')) k = 'imm_' + p.key.slice(4);
+    else if (item.set && SET_MAT[item.set]) k = 's_' + item.set + '_' + item.slot;
+    else if (p.mat === TRAINING) k = 'w_' + p.cls + '_t';
+    else k = (item.slot === 'weapon' ? 'w_' + p.cls : 'a_' + item.slot) + '_' + p.tier;
+  }
+  return GEAR_KEYS.has(k) ? k : null;
+}
+
 const pcache = new Map();
 /**
  * (1.7) An item's painted icon: a whole <svg> (viewBox 0 0 64 64), its tile, frame and object, or '' if it has
@@ -563,6 +582,15 @@ export function paintedIcon(item, spec = null) {
   if (imm || et) {
     const oc = et ? '#fff' : '#fff2c0', od = et ? '#ff3d4f' : '#b8861c';
     for (const [x, y] of [[5, 5], [59, 5], [5, 59], [59, 59]]) frame += `<path d="M${x} ${y - 4}L${x + 4} ${y}L${x} ${y + 4}L${x - 4} ${y}Z" fill="${od}" stroke="${oc}" stroke-width="0.9"/><circle cx="${x}" cy="${y}" r="1.1" fill="${oc}"/>`;
+  }
+  // (1.71.14) the object rendered from its model (Ko Ko: "can we get non-drawn icons for all the gear?"), laid between
+  // the tile and the frame; the drawn one only where no model picture was made
+  const gk = gearKey(item);
+  if (gk) {
+    const pic = (body) => `<img class="pl" alt="" aria-hidden="true" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`)}">`;
+    const html = `<span class="paint layered">${pic(defs + tile)}<img class="po" alt="" aria-hidden="true" draggable="false" src="icons/gear/${gk}.webp">${pic(defs + glints + frame + (badge ? emblem(badge) : ''))}</span>`;
+    pcache.set(ck, html);
+    return html;
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}${tile}<g transform="translate(2.4 2.2) scale(2.47)">${obj}</g>${glints}${frame}${badge ? emblem(badge) : ''}</svg>`;
   // as an image: drawn once and kept by the browser (its blurs and glows are not worked out again on every

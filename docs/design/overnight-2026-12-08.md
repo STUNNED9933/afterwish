@@ -337,3 +337,4 @@ and their fantasy enough to become one tricks for thousands of games. Use that k
 - 11:00  **1.71.11**: face stickers from each subclass's portrait; the Wishling as mascot on the title; the new wordmark (falling wish-star dots the i).
 - 11:10  **1.71.12**: default stickers back (chibi art not possible without new art); Exposed and Debt notes in tooltips.
 - 11:00  **1.71.13**: bones put back last saved first (emote bends crept in); wave hand kept beside the head, elbow out; disappointed eased.
+- 11:40  **1.71.14**: gear icons rendered from the models (145, weapons by tier name, sets by subclass, Immortals gold, Eternals white and red), tile and frame painted round them.

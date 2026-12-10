@@ -160,6 +160,32 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Gear icons from the models, not drawn (1.71.14)
+
+Ko Ko, 10 December 2026, 10:44: "can we get non-drawn icons for all the gear?"
+- **Every piece of gear now shows a picture rendered from a 3D model**: weapons of every class and tier, every
+  armour slot and tier, starter weapons, set pieces, Immortals and Eternals. That is 145 pictures in
+  `assets/icons/gear` (128 px, about 830 KB in all, loaded only when shown). The rarity tile and frame are still painted
+  round each one, with the Immortal badge and the Eternal's turning light.
+- **Where the models come from:** our own Tripo models (the ones the heroes hold, and the gear models), so nothing new
+  to credit and no credits spent. `tools/models/gearjobs.mjs` lists each picture and `tools/models/gearicons.py`
+  renders them.
+- **A weapon by its name:** Frostbrand is the ice blade, the Sunscar Scimitar the curved one, the Gloomthorn Blade the
+  jagged one, the Obsidian Greatsword the broad one. Rimewood and Sunscar staves are the frost and fire staves.
+  Daggers come as a crossed pair. Each set's weapon is its subclass's own (Bloodbound the Berserker's axe, Ashen the
+  Pyromancer's staff).
+- **What it is made of:** each picture keeps its model's light and shade, recoloured toward its material (rust, iron,
+  steel, runed, frost, sunscar, gloom, storm, obsidian, star). A plain tint barely showed: ten helms came out in one
+  brown. The finer the tier, the more its accent glows. Immortals are gold, each its own gold so two Immortal rings
+  can be told apart. Eternals are white with red.
+- **Laid the way the drawn ones were:** a blade runs from the bottom left to the top right, point up, flat side
+  facing us. It is placed using the tip, butt and guard the game already measured for holding it.
+- **What is the same:** armour has one model per slot (helm, chest, boots, ring), so its ten tiers differ by
+  material, not shape. The drawn pictures had ten shapes each. If a slot needs more variety, it needs more models.
+- Checked: a Rogue's and a Mage's bag in a test game, and every icon on contact sheets. `test/gearicons.test.mjs`
+  checks that every item of every class, slot, level and rarity, every set piece and every Eternal has a picture,
+  and that every picture listed was made (P11). Claude decided (P3: a look, not power).
+
 ### The wave and disappointed emotes fixed properly (1.71.13)
 
 Ko Ko, 10 December 2026, 10:46, with a recording: "the waving and disappointed emotes look bugged to me".

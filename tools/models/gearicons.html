@@ -1,0 +1,98 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<!-- (1.71.13) Gear icons, rendered from the game's own models (tools/models/gearicons.py). Ko Ko, 10 December 2026: "can we
+     get non-drawn icons for all the gear?". Each icon is one model, turned to show itself (a blade from the bottom left to
+     the top right, as the drawn icons were), tinted with what it is made of (rust, iron, steel, runed, frost, sun, gloom,
+     storm, obsidian, star), lit from the top right, on a clear ground: the painted tile and frame are laid round it in the
+     game (src/ui/itemicons.js). -->
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const S = 192;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(S, S); r.setClearColor(0x000000, 0); document.body.appendChild(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+const cache = new Map();
+const load = (u) => { if (!cache.has(u)) cache.set(u, L.loadAsync(u)); return cache.get(u); };
+/**
+ * o: { tint: '#rrggbb', by: 0..1 (how far toward it), glow: '#rrggbb', glowK, diag: true (lay its long axis from the
+ * bottom left to the top right), yaw (turn about its own up first), pitch, pair: true (two of it, crossed), zoom }
+ */
+window.shoot = async (url, o = {}) => {
+  const g = await load(url);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x30283a, 1.35));
+  const key = new THREE.DirectionalLight(0xfff0dc, 2.8); key.position.set(3, 4, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xbfe4ff, 2.2); rim.position.set(-4, 2, -3); scene.add(rim);
+  const holder = new THREE.Group(); scene.add(holder);
+  const make = () => {
+    const m = g.scene.clone(true);
+    m.traverse((x) => {
+      if (!x.isMesh) return;
+      const mats = (Array.isArray(x.material) ? x.material : [x.material]).map((mt) => {
+        const c = mt.clone();
+        if (o.tint && c.color) {
+          // made of it: the texture's light and shade kept, its colour moved toward the material's (a plain multiply
+          // barely showed on the painted textures: ten helms in one brown)
+          const tint = new THREE.Color(o.tint), by = o.by ?? 0.5;
+          c.color.set(0xffffff);
+          c.onBeforeCompile = (sh) => {
+            sh.uniforms.uTint = { value: tint }; sh.uniforms.uBy = { value: by };
+            sh.fragmentShader = 'uniform vec3 uTint; uniform float uBy;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+              '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(1.0), uTint * (0.25 + l * 1.9)), uBy); }');
+          };
+          c.customProgramCacheKey = () => 'tint' + o.tint + by;
+        }
+        if (o.glow && c.emissive) { c.emissive = new THREE.Color(o.glow); c.emissiveIntensity = o.glowK ?? 0.25; if (c.map && !c.emissiveMap) c.emissiveMap = c.map; }
+        if (c.metalness != null) c.metalness = Math.min(c.metalness, 0.55);
+        return c;
+      });
+      x.material = Array.isArray(x.material) ? mats : mats[0];
+    });
+    return m;
+  };
+  // one, or two crossed (a pair of daggers)
+  const one = (flip) => {
+    const m = make();
+    const piv = new THREE.Group(); piv.add(m);
+    if (o.tip && o.butt) {
+      // a weapon the game has measured (src/render/rigged.js WEAPON_MODELS): its blade laid from the bottom left to the top
+      // right, point up, and its guard (side) across the picture, so the flat of the blade faces us
+      const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+      const b = V(o.tip).sub(V(o.butt)).normalize();
+      const sd = o.side ? V(o.side) : Math.abs(b.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+      sd.addScaledVector(b, -sd.dot(b)).normalize();
+      const n = new THREE.Vector3().crossVectors(b, sd);
+      const B = new THREE.Vector3(1, 1, 0).normalize(), Sd = new THREE.Vector3(-1, 1, 0).normalize(), N = new THREE.Vector3(0, 0, 1);
+      const R = new THREE.Matrix4().makeBasis(Sd, B, N).multiply(new THREE.Matrix4().makeBasis(sd, b, n).transpose());
+      m.quaternion.setFromRotationMatrix(R);
+      if (o.roll) m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(B, o.roll));
+      if (o.tilt) m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(Sd, o.tilt)); // the point a little toward us
+    } else { m.rotation.y = o.yaw || 0; m.rotation.x = o.pitch || 0; }
+    m.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+    m.position.sub(c);
+    if (o.diag && !o.tip) { // its long side, whichever it is, turned to run from the bottom left to the top right
+      const ax = z.x >= z.y && z.x >= z.z ? 'x' : z.y >= z.z ? 'y' : 'z';
+      if (ax === 'x') piv.rotation.z = Math.PI / 4; else if (ax === 'y') piv.rotation.z = -Math.PI / 4; else { piv.rotation.x = Math.PI / 2; piv.rotation.z = -Math.PI / 4; }
+      if (o.flipDiag) piv.rotation.z += Math.PI;
+    }
+    if (flip) piv.scale.x = -1;
+    return piv;
+  };
+  holder.add(one(false));
+  if (o.pair) { const p2 = one(true); p2.position.x = 0; holder.add(p2); }
+  holder.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(holder), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+  holder.position.sub(c);
+  const cam = new THREE.PerspectiveCamera(18, 1, 0.01, 200);
+  const span = Math.max(z.x, z.y) * (o.zoom || 1.08);
+  cam.position.set(0, 0, span / 2 / Math.tan((18 * Math.PI) / 360) + z.z / 2);
+  cam.lookAt(0, 0, 0);
+  r.render(scene, cam);
+  return r.domElement.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

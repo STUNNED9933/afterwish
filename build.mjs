@@ -67,6 +67,11 @@ function copySkillIcons() {
   if (!existsSync('assets/icons')) return;
   mkdirSync('dist/icons', { recursive: true });
   for (const f of readdirSync('assets/icons')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/${f}`, `dist/icons/${f}`);
+  // (1.71.14) the gear pictures rendered from models
+  if (existsSync('assets/icons/gear')) {
+    mkdirSync('dist/icons/gear', { recursive: true });
+    for (const f of readdirSync('assets/icons/gear')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/gear/${f}`, `dist/icons/gear/${f}`);
+  }
 }
 
 /** (1.16.3) The effects' painted textures: assets/fx/*.webp (tools/art, fx.json), at fx/. */

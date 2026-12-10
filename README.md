@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Assassin's Black Needle and Whirl of Blades: harder and further (1.72.2)
+
+Ko Ko, 10 December 2026, 13:05: "I remember it was the assassin's skills which has little damage and range which
+seemed weak" (his W and R keys: Black Needle and Whirl of Blades; 1.71.10 had raised their damage only).
+- **Further:** Black Needle flies 14 m (was 11) and is a little wider (1.1 m, was 0.9), so it is easier to land. Whirl
+  of Blades cuts everything within 4.4 m (was 3.4). The Rogue's own Whirl and the other subclasses' are as they were.
+- **Harder:** each now strikes 2.4 times as hard as the Rogue's (was 1.8).
+- On the bench (five fights, one boss): 9.32M to 9.83M. Black Needle went from 4% of his damage to 5%, the Whirl from 7%
+  to 9%. Requiem is as it was. Claude decided (P1, P2).
+
 ### The last drawn scenery given models (1.72.1)
 
 From the morning's check ("anything still drawn in code"), and Ko Ko, 9 December 2026: "Please replace all drawn objects".

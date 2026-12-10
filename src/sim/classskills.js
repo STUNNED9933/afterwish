@@ -102,7 +102,7 @@ const M = CLASS_SKILLS.mage;
 const W = CLASS_SKILLS.warrior, A = CLASS_SKILLS.archer, G = CLASS_SKILLS.rogue;
 const line = (base, o) => ({ ...base, type: 'line', ...o });
 /** (1.71.10) How much harder the Assassin's Black Needle (z) and Whirl of Blades (x) strike than the Rogue's (set on the bench). */
-export const ASSASSIN_QUICK = { z: 1.8, x: 1.8 }; // (bench, an average player, five fights: 8.76M to 9.57M a second, Requiem a fifth lighter to pay for it; Black Needle 1% to 4%, Whirl 2% to 6%)
+export const ASSASSIN_QUICK = { z: 2.4, x: 2.4, needleRange: 14, whirlRadius: 4.4 }; // (1.72.2) Ko Ko: "the assassin's skills which has little damage and range": 1.8 to 2.4 each, and reach (11 m to 14, 3.4 m to 4.4): 9.32M to 9.83M on the bench, Requiem as it was // (bench, an average player, five fights: 8.76M to 9.57M a second, Requiem a fifth lighter to pay for it; Black Needle 1% to 4%, Whirl 2% to 6%)
 export const SPEC_CLASS_SKILLS = {
   berserker: { z: line(W.z, { name: 'Rend', range: 5.5, width: 2.6, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 5.5 m long and wide. Quick to come back.' }) },
   bulwark: { z: line(W.z, { name: 'Shield Bash', range: 4.5, width: 3, shove: 0.3, castFx: 'z_bash', desc: 'Drive your shield into everything 4.5 m in front of you, wide as a door, and shove it back. Quick to come back.' }) },
@@ -117,8 +117,8 @@ export const SPEC_CLASS_SKILLS = {
   // and the 15% he deals more), and the whirl, on an opening, draws in and cuts everything round it and gives the needle
   // back, so W, R, W, Q is a rhythm. And each strikes 80% harder (ASSASSIN_QUICK), and Requiem a fifth lighter, so the budget moves to them.
   assassin: {
-    z: line(G.z, { name: 'Black Needle', range: 11, width: 0.9, castFx: 'z_needle', dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'A needle too thin to see: it passes through every enemy in a line 11 m long and leaves each one Exposed for a second (it takes 15% more from you, and Shadowstrike finds its back). Quick to come back.' }),
-    x: { ...G.x, dmg: (s, lvl) => ASSASSIN_QUICK.x * G.x.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 3.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again.' },
+    z: line(G.z, { name: 'Black Needle', range: ASSASSIN_QUICK.needleRange, width: 1.1, castFx: 'z_needle', dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'A needle too thin to see: it passes through every enemy in a line 14 m long and leaves each one Exposed for a second (it takes 15% more from you, and Shadowstrike finds its back). Quick to come back.' }),
+    x: { ...G.x, radius: ASSASSIN_QUICK.whirlRadius, dmg: (s, lvl) => ASSASSIN_QUICK.x * G.x.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 4.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again.' },
   },
   shadowdancer: { z: line(G.z, { name: 'Twin Fangs', range: 7, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 7 m long, wide where they cross. Quick to come back.' }) },
   corsair: { z: line(G.z, { name: 'Quick Draw', range: 10, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 10 m long, and kicks you a step back. Quick to come back.' }) },

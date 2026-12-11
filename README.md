@@ -160,6 +160,46 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skill Awakenings (1.76)
+
+From the list Ko Ko agreed on: "Skill Awakenings: each skill awakens after a tracked feat, changing what it does".
+Every subclass has four (sim/awaken.js): Q, W, E, and its form (R) as it begins.
+- **The feats are counted as you play:** Q by 600 enemies struck, W by 400, E by 150 uses, R by 30 forms taken.
+- **On the bar,** a thin bar under the skill fills as the feat counts.
+- **The tooltip** names the Awakening and the feat, but not what it becomes.
+- **At the count, the skill awakens for good.** It is announced, marked on the bar, and kept through rebirth.
+- **Awakened skills do something new:** leap on to more enemies, pull them in, leave a trail or a field, shield you,
+  open an enemy up for your next blow, give themselves back on a kill, burst again a moment later, or burst as the
+  form begins. Most change what a skill is for (packs, setting up, staying alive) more than its damage on a lone boss.
+- **The Practice Yard** has a switch for all of them at once ("All awakened") to try.
+
+| Subclass | Q | W | E | Form (R) |
+|---|---|---|---|---|
+| Berserker | Exsanguinate | Maelstrom | Bloodrush | Red Dawn |
+| Bulwark | Rebound | Sanctuary | Shield Rush | Aegis Dawn |
+| Samurai | Flowing Draw | Full Moon | Wind Step | Saint's Entrance |
+| Sharpshooter | Wyrmbound Arrow | Hunter's Calm | Caltrops | Wyrm's Welcome |
+| Windrunner | Gust Front | Arrow Rain | Featherstep | The Eye Opens |
+| Grovekeeper | Ironbark | Chorus of Thorns | Leafstorm | The Grove Wakes |
+| Assassin | Executioner | Lotus Draw | Shade Step | Reaper's Toll |
+| Shadowdancer | Ricochet Glass | Deep Shadow | Night Cut | Eclipse Rising |
+| Corsair | Scattershot | Lucky Streak | Boarding Party | Ghost Broadside |
+| Pyromancer | Wildfire Chain | Fire Wall | Ember Step | Rebirth Flame |
+| Frostbinder | Splinter | Glacial Path | Cold Snap | Winter Wakes |
+| Ley Mage | Arc Bolt | Circle of Binding | Phase Step | Ascension |
+
+Measured on the average-player bench with all four (test/bench-dps.mjs AVG=1 AWK=1): from 0% to +11% on a boss, by
+subclass (the Corsair's Lucky Streak was cut to half a shot to bring it there). They are sideways more than upward
+(P3). Two things found and fixed while measuring:
+- **Casks were worth too little.** A powder cask set down by Jackpot Volley (1.74.38) carried the skill's base
+  number instead of what the shot dealt, so it pushed real casks out early. Both Jackpot Volley and Lucky Streak now
+  carry what the shot dealt.
+- **Assassin killing blows.** A killing blow is checked before the enemy is marked fallen, so Black Flower (1.74.38)
+  could never go off. It now can.
+
+Checked in test/awaken.test.mjs (105 checks: every one of the 48 does what it says once awakened and nothing before,
+the feats, saving, rebirth). Principles: P3, P5 (the next goal on every skill), P11.
+
 ### Enlightenment: the X and C skills (1.75)
 
 Ko Ko: "I would like these 2 skills on every subclass to be extra special with even more unique effects and chaining,

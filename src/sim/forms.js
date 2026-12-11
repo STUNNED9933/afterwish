@@ -225,6 +225,7 @@ export const formMethods = {
     this.recalcMods();
     this.recalcStats();
     this.emit('formOn', { spec, x: p.x, z: p.z, name: F.name, dur: dur === Infinity ? 0 : dur });
+    if (this.awakenForm) this.awakenForm(spec); // (1.76) its Awakening, as the form begins
     return true;
   },
   /** (1.74.36) The form's time is up: its finale goes off by itself at the nearest enemy (if it has not yet), else it ends. */

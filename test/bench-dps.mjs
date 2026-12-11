@@ -8,6 +8,7 @@ const { CONFIG } = await import(repo + '/src/config.js');
 const { MAPS } = await import(repo + '/src/sim/maps.js');
 const { geared } = await import(repo + '/test/balance.mjs');
 const { JOB3 } = await import(repo + '/src/sim/jobs3.js');
+const AW = await import(repo + '/src/sim/awaken.js');
 if (process.env.JOBDMG) { const { JOBS } = await import(repo + '/src/sim/jobs.js'); for (const s in JOBS) JOBS[s].dmg = Number(process.env.JOBDMG); } // (1.74.38) JOBDMG=1: what the job's own effects add, with no general step up
 // (1.32) LATE_RARITY and LATE_PLUS: a rung below the top (level 100 Epic, Mythic, Immortal +0, +5...), for fitting
 // what changes with haste (test/share-fit.mjs)
@@ -61,6 +62,8 @@ function hero(cls, spec) {
   if (process.env.JOB === '1' && spec) { p.job = { [spec]: 1 }; w.recalcStats(); }
   // (1.75) ENL=1 or 2: that many Enlightenments (X, and C), pressed like any other skill
   if (process.env.ENL && spec) { p.enlight = Number(process.env.ENL); w.recalcStats(); }
+  // (1.76) AWK=1: every Skill Awakening of the subclass earned
+  if (process.env.AWK && spec) { const { FEAT } = AW, on = process.env.AWK === '1' ? ['q', 'w', 'e', 'r'] : process.env.AWK.split(','); p.awaken = { [spec]: Object.fromEntries(on.map((k) => [k, FEAT[k].n])) }; } // (AWK=q,e: only those)
   // (1.16.11) BORROW=sharpshooter: carry that subclass's mastery in D (the Long Kunai, for a Shadowdancer)
   if (process.env.BORROW) { const b = process.env.BORROW; w.borrowable = () => [b]; w.command({ type: 'borrow', slot: 'd', spec: b }); w.step(CONFIG.TICK); p.cd.d = 0; }
   return w;

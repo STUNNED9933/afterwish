@@ -7082,7 +7082,7 @@ function start(hot = {}) {
       + `<div class="pr-sec">Form and Dimension Step</div><div class="pr-row">${p.spec ? btn(`data-ppform="${p.form ? 0 : 1}"`, !!p.form, p.form ? 'In the form (press to leave it)' : 'Take the form') : ''}${btn(`data-pplimit="${limitOn ? 0 : 1}"`, limitOn, limitOn ? 'Dimension Step (V) open' : 'Open Dimension Step (V)')}${limitOn ? '<button type="button" data-pplimitfill>Fill its gauge</button>' : ''}</div>`
       + `<div class="pr-sec">Skill ranks <small>every skill opens at level 100; here at level ${p.level}</small></div><div class="pr-row">${[1, 3, CONFIG.MAX_RANK].map((n) => `<button type="button" data-ppranks="${n}">${n === CONFIG.MAX_RANK ? `All at rank ${n} (the most)` : `All at rank ${n}`}</button>`).join('')}</div>`
       + `<div class="pr-sec">Your skills now</div><div class="pr-skills">${slots.map(skill).join('')}</div>`
-      + `<div class="pr-sec">Skill Awakenings</div><p class="pr-note">None are in the game yet. Each one will be switchable here as it comes, so it can be tried before it is earned.</p>`;
+      + `<div class="pr-sec">Skill Awakenings <small>four for each subclass, earned by feats; here, all of them at once</small></div><div class="pr-row">${btn(`data-ppawaken="0"`, !(w.practice && w.practice.awaken), 'As earned')}${btn(`data-ppawaken="1"`, !!(w.practice && w.practice.awaken), 'All awakened')}</div>`;
   }
   function togglePracticePanel(open) {
     const el = $('practice-panel'); if (!el) return;
@@ -7133,6 +7133,7 @@ function start(hot = {}) {
     if (d.ppcls) switchPracticeClass(d.ppcls);
     else if (d.ppspec) applyNow({ type: 'practice', do: 'spec', id: d.ppspec });
     else if (d.ppjob) applyNow({ type: 'practice', do: 'job', on: d.ppjob === '1' });
+    else if (d.ppawaken) applyNow({ type: 'practice', do: 'awaken', on: d.ppawaken === '1' }); // (1.76)
     else if (d.ppform) applyNow({ type: 'practice', do: 'form', on: d.ppform === '1' });
     else if (d.pplimit) applyNow({ type: 'practice', do: 'limit', on: d.pplimit === '1' });
     else if (d.pplimitfill != null) applyNow({ type: 'practice', do: 'limitFill' });
@@ -8358,6 +8359,13 @@ function start(hot = {}) {
         // (1.24.2) a hero who was past the cap before Job Advancement came
         hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, `Your ${ev.levels.toLocaleString()} level${ev.levels > 1 ? 's' : ''} past ${ev.cap.toLocaleString()} are banked, not lost: every bit of their EXP comes back when you advance. Your subclass's master is waiting by the well in Haven.`);
         break;
+      case 'awakened': {
+        // (1.76) a skill awakens
+        hud.rare(`Awakened: ${ev.name}`, `${ev.skill}: ${ev.text}`);
+        sfx.levelUp();
+        if (hud.flashSlot) hud.flashSlot(ev.slot);
+        break;
+      }
       case 'enlightened': {
         // (1.75) an Enlightenment earned: its words, and the place it opened lit
         hud.rare(`${ev.name}`, ev.skill ? `${ev.skill} is yours, on ${ev.key}. It stays yours through rebirth.` : `The place on ${ev.key} is open: choose a subclass to fill it.`);

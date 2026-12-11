@@ -84,6 +84,10 @@ export const practiceMethods = {
       case 'job':
         if (p.spec && JOBS[p.spec]) { p.job = Object.assign({}, p.job, { [p.spec]: c.on ? 1 : 0 }); this.recalcStats(); this.emit('practice', { what: 'job', on: !!c.on }); }
         break;
+      case 'awaken': // (1.76) every Skill Awakening on, to try
+        this.practice.awaken = !!c.on;
+        this.emit('practice', { what: 'awaken', on: !!c.on });
+        break;
       case 'form':
         if (p.spec && !p.form) this.enterForm(p.spec);
         else if (p.form && c.on === false) this.leaveForm('switch'); // (1.74.26) and out again

@@ -7,6 +7,7 @@ const NIGHTMARE_TIER_HUD = 6; // (1.12.10) World Tier VI, Nightmare (as in sim/t
 import { JOBS, WISH_CAP } from '../sim/jobs.js'; // (1.24)
 import { JOB3, ROT } from '../sim/jobs3.js'; // (1.74.38) the combos
 import { ENL_SLOTS, ENLIGHTEN, enlightOf, enlightWhy } from '../sim/enlight.js'; // (1.75) X and C
+import { AWAKEN, FEAT, awakenCount } from '../sim/awaken.js'; // (1.76) Skill Awakenings
 import { nextGoal } from './goals.js'; // (1.74.25)
 import { gateLack } from '../sim/gates.js'; // (1.47)
 import { masteryAutoKind } from '../sim/world.js'; // (1.35)
@@ -616,6 +617,14 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   if (a.rankOf) html += `<div class="tt-desc">Takes no skill points: it grows as you rank up ${world.kit[a.rankOf] ? world.kit[a.rankOf].name : a.rankOf.toUpperCase()}.</div>`; // (1.32)
   else if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next rank: ${gain}, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown.</div>`;
   else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
+  { // (1.76) its Awakening: named, with its feat, until earned; then what it does
+    const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][slot];
+    if (W && !p.possess) {
+      const F = FEAT[slot], n = awakenCount(p, p.spec, slot), on = n >= F.n || !!(world.practice && world.practice.awaken);
+      html += on ? `<div class="tt-chain awaken"><b>Awakened · ${W.name}</b>${W.text}</div>`
+        : `<div class="tt-chain awaken locked"><b>Awakening · ${W.name}</b>Awakens when you ${F.say(F.n, a.name)}: ${Math.min(n, F.n).toLocaleString()} of ${F.n.toLocaleString()}. What it becomes, you will see.</div>`;
+    }
+  }
   html = keyed(html); // (1.33) a skill named by its old letter reads as the key it is on now
   // (1.74.36) a form's R is its finale: say so, and what it does
   { const fp = world.player; if (slot === 'r' && fp && fp.form && a && (a.finale || fp.form.id === 'windrunner')) html += `<div class="tt-job on" style="--job:#ffd27a"><b>Finale</b>Ends the form: it strikes ${a.finaleMult ? `${a.finaleMult} times` : 'harder than'} as hard (up to half as much again by the form's last moment), and every enemy it strikes (not a boss) loses ${Math.round(FINALE.missing * 100)}% of the health it is missing besides. If the form runs out first, it goes off by itself at the nearest enemy.</div>`; }
@@ -1024,6 +1033,13 @@ export class Hud {
       slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
       if (locked) slot.lock.textContent = 'Lv ' + def.unlock;
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
+      { // (1.76) its Awakening: a thin bar filling with the feat, then the skill is marked awakened for good
+        const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][s], need = FEAT[s] ? FEAT[s].n : 0, n = W ? awakenCount(p, p.spec, s) : 0;
+        const on = !!W && (n >= need || !!(world.practice && world.practice.awaken)), k = W && !on ? Math.min(1, n / need) : 0;
+        if (!slot.awk) { slot.awk = document.createElement('div'); slot.awk.className = 'awk'; slot.awk.appendChild(document.createElement('i')); slot.el.appendChild(slot.awk); }
+        const key = W ? (on ? 'on' : (k * 100).toFixed(1)) : '';
+        if (slot.awkKey !== key) { slot.awkKey = key; slot.awk.style.display = W && !on && n > 0 ? '' : 'none'; slot.awk.firstChild.style.width = `${(k * 100).toFixed(1)}%`; slot.el.classList.toggle('awakened', on); }
+      }
       // Glows while pressing the key again does something (swap with a Shadow, shatter the orb).
       const me = p.id || 0;
       const again = (s === 'e' && world.mods.shadowStep && (world.shadows || []).some((x) => x.pid === me && x.src === 'e' && !x.swapped))

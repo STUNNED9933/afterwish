@@ -373,7 +373,7 @@ export const job3Methods = {
     if (luck && roll === 6 && p.cd.e > 0) { p.cd.e = 0; this.emit('buff', { name: 'Grapple Hook is back', x: p.x, z: p.z }); }
     if (roll >= 5) {
       const list = this.job3Near(p.x, p.z, 14).slice(0, 3), d = this.job3Dmg('q') * 0.7;
-      for (const e of list) { this.hitEnemy(e, d, { source: 'q', job: true }); if (!e.dead) this.job3Cask(e, d); }
+      for (const e of list) { const h0 = e.hp; this.hitEnemy(e, d, { source: 'q', job: true }); if (!e.dead) this.job3Cask(e, Math.max(0, h0 - e.hp)); } // (the cask carries what the shot dealt, as a pistol shot's does)
       if (list.length) this.job3Fx('jackpotVolley', { x: p.x, z: p.z, pts: list.map((e) => [r1(e.x), r1(e.z)]) });
     }
     return roll;
@@ -468,7 +468,7 @@ export const job3Methods = {
       for (const o of two) this.hitEnemy(o, dmg * 0.4, { source: 'q', job: true, raw: true, canCrit: false });
       if (two.length) { this.job3Name('Split Bolt', e.x, e.z); this.job3Fx('splitBolt', { x: e.x, z: e.z, pts: two.map((o) => [r1(o.x), r1(o.z)]) }); }
     }
-    if (spec === 'assassin' && src === 'q' && e.dead && e.exposedT > 0) {
+    if (spec === 'assassin' && src === 'q' && (e.dead || e.hp <= 0) && e.exposedT > 0) { // (a killing blow: it falls just after this)
       this.job3Blast(e.x, e.z, 5, 0, 'q', { expose: 4, skip: e });
       this.job3Name('Black Flower', e.x, e.z);
       this.job3Fx('blackFlower', { x: e.x, z: e.z, r: 5 });

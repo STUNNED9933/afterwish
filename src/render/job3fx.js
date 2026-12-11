@@ -321,3 +321,29 @@ export function enlFx(r, ev) {
     default: return false;
   }
 }
+
+// ---------------------------------------------------------------- (1.76) Skill Awakenings (sim/awaken.js)
+const AW_COL = { berserker: [0xff6a5a, 0x8a0a0a, F.EMBER], bulwark: [0xfff6d0, 0xffc040, F.STAR], samurai: [0xf0f4ff, 0x9aa4c0, F.PETAL], sharpshooter: [0xffe08a, 0xff6a10, F.FLAME], windrunner: [0xe8fff6, 0x6affc8, F.FEATHER], grovekeeper: [0xcaffb0, 0x3aa020, F.LEAF], assassin: [0xe0a0ff, 0x4a0a6a, F.SPARK], shadowdancer: [0xffffff, 0xff4a5a, F.STAR], corsair: [0xb0ffe0, 0x2a8a6a, F.SPARK], pyromancer: [0xffe08a, 0xff3a08, F.FLAME], frostbinder: [0xffffff, 0x9adfff, F.SNOW], leymage: [0xe0d8ff, 0x7a6aff, F.RUNE] };
+export function awFx(r, ev) {
+  const V = r.vfx, x = ev.x, z = ev.z, [c1, c2, fr] = AW_COL[ev.spec] || [0xd8f4ff, 0x8fe6ff, F.GLOW];
+  switch (ev.kind) {
+    case 'pull': V.ring({ x, z, r0: ev.r || 6, r1: 0.6, color: 0xd8f4ff, dur: 0.35, thick: 0.12 }); V.emit({ x, y: 0.8, z, n: 20, frame: F.SMOKE, color: 0xd8e8ff, color2: 0x405070, size: 0.6, life: 0.4, speed: -(ev.r || 6) * 2, smoke: true }); return true;
+    case 'guard': V.emit({ x, y: 1.2, z, n: 16, frame: F.GLOW, color: 0xd8f4ff, color2: 0x8fe6ff, size: 0.4, life: 0.6, speed: 2, up: 1 }); V.ring({ x, z, r0: 0.4, r1: 1.8, color: 0x8fe6ff, dur: 0.4 }); return true;
+    case 'carry': V.wake({ x0: x, z0: z, x1: ev.ex, z1: ev.ez, style: 'steel', dur: 0.4, width: 1.8 }); return true;
+    case 'afterCall': V.decal({ x, z, kind: 'sigil', size: (ev.r || 4) * 1.4, color: 0x8fe6ff, dur: ev.delay || 0.5, spin: 4, alpha: 0.7 }); return true;
+    case 'after': burst(V, x, z, ev.r || 4, { c1, c2, frame: fr, n: 26 }); return true;
+    case 'open': riding(r, ev.id, ev.secs || 4, { kind: 'rune', c1: 0xd8f4ff, c2: 0x8fe6ff, frame: F.GLOW, size: 2 }); return true;
+    case 'opened': V.emit({ x, y: 1.4, z, n: 12, frame: F.SHARD, color: 0xffffff, color2: 0x8fe6ff, size: 0.35, life: 0.35, speed: 6 }); return true;
+    case 'field': pool(V, x, z, ev.r || 3, ev.secs || 4, { c1, c2, frame: fr, kind: 'rune', up: 0.6, rate: 10 }); return true;
+    case 'trail': lane(V, { x, z, ex: ev.ex, ez: ev.ez, w: ev.w || 2.4, secs: ev.secs || 3 }, { frame: fr, c1, c2, size: 0.45, up: 0.6, rate: 24 }); return true;
+    case 'pathCut': V.wake({ x0: x, z0: z, x1: ev.ex, z1: ev.ez, style: 'star', dur: 0.35, width: 1.4 }); return true;
+    case 'spiritBurst': for (const [px, pz] of ev.pts || []) burst(V, px, pz, ev.r || 3, { c1: 0xcaffb0, c2: 0x2a7a10, frame: F.LEAF, n: 16, glow: false }); return true;
+    case 'spread': fan(V, x, z, ev.pts, { frame: fr, c1, c2, T: 0.14, arc: 0.6, n: 2 }); return true;
+    case 'refund': V.emit({ x, y: 1.6, z, n: 10, frame: F.STAR, color: 0xffffff, color2: 0x8fe6ff, size: 0.35, life: 0.5, speed: 3, up: 2 }); return true;
+    case 'formGuard': burst(V, x, z, ev.r || 10, { c1: 0xfff6d0, c2: 0xffc040, frame: F.STAR, n: 30 }); return true;
+    case 'formShadows': for (const [px, pz] of ev.pts || []) burst(V, px, pz, ev.r || 3, { c1: 0xffffff, c2: 0xff4a5a, frame: F.STAR, n: 18 }); return true;
+    case 'formBurst': burst(V, x, z, ev.r || 7, { c1, c2, frame: fr, n: 40, up: 3 }); r.shake = Math.max(r.shake, 0.35); return true;
+    case 'echo': V.emit({ x, y: 1.2, z, n: 8, frame: F.GLOW, color: 0xd8f4ff, size: 0.5, life: 0.25, speed: 2 }); return true;
+    default: return false;
+  }
+}

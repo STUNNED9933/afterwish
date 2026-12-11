@@ -3,7 +3,7 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import * as THREE from 'three';
 import { F } from './vfx.js';
-import { job3Fx, enlFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
+import { job3Fx, enlFx, awFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
 import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
 
 // (1.74.5) A bare tree of the nature kit, painted dark, most of it under the ground: what shows is its crown of
@@ -893,6 +893,9 @@ export function skillEvent(r, ev, world) {
       return true;
     case 'enlFx':
       enlFx(r, ev); // (1.75) the X and C of Enlightenment (render/job3fx.js)
+      return true;
+    case 'awFx':
+      awFx(r, ev); // (1.76) Skill Awakenings (render/job3fx.js)
       return true;
     // (1.31.4) combat events that had no sight of their own (found by test/contract/presentation.test.mjs)
     case 'shotHit': {

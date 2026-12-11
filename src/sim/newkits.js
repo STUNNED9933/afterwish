@@ -4,7 +4,7 @@
 // the per-step machinery they need (kitMethods, mixed into World like forms.js's formMethods):
 //
 //   iai         (Samurai) a near-instant cut through the enemy nearest the cursor (or nearest you): one cut, a cross
-//               after Whirling Blades, five as the Sword Saint
+//               after Crescent Moon, five as the Sword Saint
 //   iaiwhirl    (Samurai) a ring of cuts round you; the next Iai Slash cuts twice, in a cross
 //   bladerise   (Samurai, Sword Saint) swords rise under up to five enemies near you; bosses are struck three times
 //   screenslash (Samurai, Sword Saint) a cut across the whole field: everything near and far
@@ -248,7 +248,7 @@ export const NEW_JOBS = {
     name: 'Kensei', master: 'm_warrior', color: 0xe8e8f4,
     blurb: 'There is no gap between the thought and the cut.',
     perks: [
-      { name: 'Crossing Edge', key: 'Q', text: 'Iai Slash always cuts in a cross; after Whirling Blades, three ways.' },
+      { name: 'Crossing Edge', key: 'Q', text: 'Iai Slash always cuts in a cross; after Crescent Moon, three ways.' }, // (1.74.28) Ko Ko: "i can't find whirling blade skill that was mentioned": it was renamed Crescent Moon
       { name: 'Still Water', key: 'passive', text: 'Your critical hits deal a further 25% more.' },
     ],
     dmg: 1.26,
@@ -373,7 +373,7 @@ export const kitMethods = {
         p.castLock = 0.06; // almost none: it should flow
         let n = def.cuts || 1;
         const primed = p.iaiPrime > 0;
-        if (n === 1) n = 1 + (m.iaiExtra || 0) + (primed ? 1 : 0); // a cross after Whirling Blades (Kensei: always, and three ways primed)
+        if (n === 1) n = 1 + (m.iaiExtra || 0) + (primed ? 1 : 0); // a cross after Crescent Moon (Kensei: always, and three ways primed)
         if (primed) p.iaiPrime = 0;
         const mult = n > 1 && (def.cuts || 1) === 1 ? 1 + (m.iaiCross || 0) : 1;
         const cuts = [];

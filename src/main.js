@@ -148,7 +148,7 @@ function start(hot = {}) {
     'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
     `T opens your talents; at level ${CONFIG.SPEC_LEVEL} you choose a subclass.`, // (1.32) it said level 10 (it has been 20 since 1.31.2)
     'Haven heals you. Stand in a blue portal to travel on.',
-    'From level 10 the 2 key is a class skill of your own; from level 30 the 3 key is another.', // (1.32)
+    'From level 10 the 2 key is a class skill of your own; from level 18 the 3 key is another.', // (1.32)
     'Wishstruck: any enemy near your level may leave something far above what should fall there. It is rare. Keep fighting.', // (1.32)
     'Auto-scrap never takes an Immortal, a set piece or a locked piece. Tick a rarity under Never scrap to keep it safe too.',
     'Beat all four Granted in Caelum and the crack on the Verge opens: Chapter 2.',
@@ -4453,6 +4453,21 @@ function start(hot = {}) {
       <p class="setting-desc">Mastered: ${others.map(esc).join(', ')}. Choose any two (both from one class if you like). Changing one outside town puts it on a 5 s cooldown.</p>
       <div class="b-list">${cards}</div>`;
   }
+  // (1.74.28) Ko Ko: "a short and concise description of each class before picking is fine": one line each, how it plays
+  const SPEC_SHORT = {
+    berserker: 'Up close and reckless: the lower your health, the harder you hit.',
+    bulwark: 'The wall: pulls enemies together, holds their eyes on you, guards the party.',
+    samurai: 'Lightning draws: dash through foes from far off, cut, sheathe, and open every wound at once.',
+    sharpshooter: 'One great shot at a time, from far away. Made for bosses.',
+    windrunner: 'Always moving: roll, shoot, roll again. The faster you shoot, the harder you hit.',
+    grovekeeper: 'Plants little spirit archers that fight for her, then grows into a Spirit of the Grove.',
+    assassin: 'Slow, heavy blows that finish foes; every kill brings your skills straight back.',
+    shadowdancer: 'Fights from two places: you and your thrown shadow. Best against one big enemy.',
+    corsair: 'Cutlass, flintlock and dice: steady fighting, with lucky rolls that pay out big.',
+    pyromancer: 'Sets the ground alight and keeps everything burning, then becomes the Phoenix.',
+    frostbinder: 'Piles frost on enemies and shatters it; later, a sword of ice and a dance.',
+    leymage: 'Draws a circle and fights from inside it: there every spell is faster and stronger.',
+  };
   let specArmed = null; // (1.16.3) the subclass picked, waiting for Confirm
   $('talents-body').addEventListener('pointerdown', (e) => {
     const b = e.target.closest && e.target.closest('button[data-spec]');
@@ -4490,7 +4505,7 @@ function start(hot = {}) {
         const card = document.createElement('div');
         card.className = 'spec-card';
         const trait = sp.perk ? `<p class="spec-trait"><b>Trait · ${sp.perk.name}</b> (from the start): ${sp.perk.desc}</p>` : '';
-        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3><p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`); // (1.32) and its portrait
+        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}<p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`); // (1.32) and its portrait
         // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
         // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
         const armed = specArmed === id;

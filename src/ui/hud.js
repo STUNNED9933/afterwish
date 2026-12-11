@@ -446,6 +446,9 @@ export const gearSpecNow = () => gearSpec;
 Object.assign(ICONS, GLYPHS);
 ICONS.use = '<path d="M8 11V5.5a1.5 1.5 0 013 0V10m0-3.5a1.5 1.5 0 013 0V10m0-2a1.5 1.5 0 013 0v5.5c0 4-2.5 6.5-6 6.5-2.6 0-4-1-5.4-3.2L4 13.5c-.7-1.2 1-2.3 2-1.2l2 2.2"/>'; // (1.36.1) a hand: F, use
 ICONS.open = '<path d="M12 6v12M6 12h12"/>'; // (1.36.1) a place kept
+// (1.74.28) Ko Ko: "the gray icons of skill that are only unlocked after selecting a subclass should have a proper placeholder
+// icon, without using random icons": D, F and Z before a subclass is chosen. A road that forks: a path still to choose.
+ICONS.subclass = '<path d="M12 21v-6"/><path d="M12 15c0-3.5-5-4.5-5-9"/><path d="M12 15c0-3.5 5-4.5 5-9"/><path d="M4.8 7.6 7 5.2l2.2 2.4M14.8 7.6 17 5.2l2.2 2.4"/>';
 // (1.14) the new kits' skills: their own glyph where one fits, until their painted icons come (PAINTED)
 const ALIAS = {
   shadowstrike: 'strike', lotus: 'w', ambush: 'e', // (1.15) named for their painted icons
@@ -947,6 +950,13 @@ export class Hud {
       const slot = this.slots[s];
       const def = world.kit[s];
       slot.el.classList.toggle('hidden', !def || !!p.possess);
+      // (1.74.28) a subclass skill's cell before there is a subclass: a kept place with its own mark, not a borrowed picture
+      if (BOOK_SLOTS.includes(s)) {
+        const vac = !def;
+        if (vac !== !!slot.vacant) { slot.vacant = vac; setIcon(slot.el, vac ? 'subclass' : (def.icon || 'hero')); }
+        slot.el.classList.toggle('vacant', vac);
+        if (vac) slot.lock.textContent = BOOK_LEVELS[s] ? 'Lv ' + BOOK_LEVELS[s] : '';
+      }
       if (!def) continue;
       slot.el.classList.toggle('passive', !!def.passive);
       { const kd = world.kit && world.kit[s]; slot.el.classList.toggle('recast', !!(p.sigRe && p.sigRe.slot === s) || !!(kd && kd.linkFrom && p.sigLink && world.time <= p.sigLink.until && kd.linkFrom.includes(p.sigLink.slot) && !(p.cd[s] > 0))); }
@@ -1061,7 +1071,9 @@ export class Hud {
     const guardF = p.form && FORMS[p.form.id] && FORMS[p.form.id].guard;
     const pIcon = guardF ? 'riposte' : 'parry';
     if (ps.iconNow !== pIcon) { ps.iconNow = pIcon; setIcon(ps.el, pIcon); }
-    ps.el.classList.toggle('active', p.parryT > 0 || (guardF && p.guardT > 0));
+    // (1.74.28) Ko Ko: "why is my parry skill flashing faintly and rapidly": with no form, guardF was undefined, so this
+    // was toggle('active', undefined), which flips the class every frame instead of setting it. Always a true or false now.
+    ps.el.classList.toggle('active', !!(p.parryT > 0 || (guardF && p.guardT > 0)));
     this.setCooldown(ps, p.parryT > 0 || (guardF && p.guardT > 0) ? 0 : p.parryCd, guardF ? guardF.cd : world.parry.cooldown);
     const pot = this.slots.potion;
     pot.count.textContent = p.potions;
@@ -2535,7 +2547,7 @@ export class Hud {
         t.key = key;
         t.name.textContent = key;
         t.name.style.color = a.color || (R && !a.dead ? rankCss(R) : '');
-        t.el.classList.toggle('down', a.dead);
+        t.el.classList.toggle('down', !!a.dead); // (1.74.28) a true or false: undefined flips it every frame
       }
       const jobName = a.job && JOBS[a.job] ? JOBS[a.job].name : '';
       if (t.tkey !== (a.title || '') + '|' + jobName) {

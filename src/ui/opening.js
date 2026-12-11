@@ -154,7 +154,7 @@ export function createOpening(env) {
     e.preventDefault();
     const n = nameBox.querySelector('input').value.trim() || 'Wishkin';
     d.name = n; d.named = true;
-    env.send({ type: 'petName', id: 'bunny', name: n });
+    env.send({ type: 'petName', id: 'wisp', name: n }); // (1.74.28) the light, as it is
     show(nameBox, false);
   });
 

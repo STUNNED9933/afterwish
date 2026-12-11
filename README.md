@@ -160,6 +160,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The class skill at 18, subclasses in one line, and a steady parry key (1.74.28)
+
+Ko Ko's answers and notes this morning.
+
+**The third class skill (S, or 3) opens at level 18**, not 30: Groundbreaker, Scatter Shot, Twin Fangs and Frost Ring.
+So every basic class skill is learnt and tried before the subclass is chosen at 20. (P5: one clear next goal.)
+
+**Each subclass has one line saying how it plays**, in bold over its longer story when you choose, for example
+"Up close and reckless: the lower your health, the harder you hit." There is no try-out, as asked: swapping is cheap.
+
+**The parry key no longer flickers.** Outside the Frostblade form, the bar's check for "is Space lit" came out as
+*undefined*, and the browser reads that as "flip it", so a faint glow switched on and off every frame. It is a plain
+true or false now (and the same slip on the party tags' "down" mark is fixed). (P8: readable.)
+
+**D, F and Z before a subclass have their own mark**: a dark kept place, like X and C, with a forked road and the
+level the skill opens at. They used to show a greyed, borrowed skill picture.
+
+**The opening's companion is a Wisp.** It gave every new hero the Frostlight Festival's bunny.
+
+**Kensei's Crossing Edge** named "Whirling Blades", a skill the Samurai no longer has: it says Crescent Moon now.
+
 ### Bram's yard, a level Quiet Sheath, fishing, and the opening's words (1.74.27)
 
 Ko Ko, this morning: "please make a dedicated tutorial map rather than doing it in haven where players might walk away",

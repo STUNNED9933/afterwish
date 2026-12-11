@@ -7,7 +7,8 @@
 // skills should be on the resting buttons for the fingers (q w e r) ... I plan to have many skills (think maplestory)."
 //
 // They sit on the bar from level 1, locked, so there is always a next skill in sight: the kit's at 1, 2, 3 and 6, then
-// slot z at 10, slot x at 15, the subclass at 20, slot c at 30.
+// slot z at 10, slot x at 15, slot c at 18, the subclass at 20 ((1.74.28) Ko Ko: "subclasses should be unlocked after all
+// the basic class skills are already learnt": c came at 30, after the subclass; now it is the last before it).
 //
 // Each is made of a skill type the game already has (a line, a bolt, a cone, a nova), so its hit, its effect and its
 // sound are the engine's own. They take no skill points: each grows with the rank of a kit skill (`rankOf`), as a
@@ -28,7 +29,7 @@ export const CLASS_SKILLS = {
       desc: 'An upward cut across everything in front of you, 4.6 m deep, that staggers what it hits: slowed by 30% for 1.5 seconds.',
     },
     c: {
-      name: 'Groundbreaker', type: 'nova', icon: 'groundbreaker', unlock: 30, cd: 12, radius: 5, knockback: 0, slow: 0.4, slowDur: 2.5, rankOf: 'w',
+      name: 'Groundbreaker', type: 'nova', icon: 'groundbreaker', unlock: 18, cd: 12, radius: 5, knockback: 0, slow: 0.4, slowDur: 2.5, rankOf: 'w',
       dmg: (s, lvl) => 1.6 * s.ad + 30 + 8 * lvl,
       desc: 'Drive your blade into the ground: the earth breaks open around you, hitting everything within 5 m and slowing it by 40% for 2.5 seconds.',
     },
@@ -45,7 +46,7 @@ export const CLASS_SKILLS = {
       desc: 'A heavy arrow that goes through every enemy in a line 13 m long and pins their feet: slowed by 45% for 2 seconds.',
     },
     c: {
-      name: 'Scatter Shot', type: 'cone', icon: 'scatter_shot', unlock: 30, cd: 10, range: 9, angle: 1.1, slow: 0.35, slowDur: 2, rankOf: 'w',
+      name: 'Scatter Shot', type: 'cone', icon: 'scatter_shot', unlock: 18, cd: 10, range: 9, angle: 1.1, slow: 0.35, slowDur: 2, rankOf: 'w',
       dmg: (s, lvl) => 1.5 * s.ad + 25 + 7 * lvl,
       desc: 'A fistful of arrows loosed at once in a cone 9 m long: everything in it is hit and slowed by 35% for 2 seconds.',
     },
@@ -62,7 +63,7 @@ export const CLASS_SKILLS = {
       desc: 'Spin once with both blades out: everything within 3.4 m of you is cut.',
     },
     c: {
-      name: 'Twin Fangs', type: 'cone', icon: 'twin_fangs', unlock: 30, cd: 8, range: 4.2, angle: 2.4, rankOf: 'w',
+      name: 'Twin Fangs', type: 'cone', icon: 'twin_fangs', unlock: 18, cd: 8, range: 4.2, angle: 2.4, rankOf: 'w',
       dmg: (s, lvl) => 1.7 * s.ad + 28 + 8 * lvl,
       desc: 'Both blades cut across everything in front of you, in a wide arc 4 m deep.',
     },
@@ -79,7 +80,7 @@ export const CLASS_SKILLS = {
       desc: 'Sweep your open hand: five tongues of fire fan out one after another, 7.5 m long, the other way each time. Each burns what is on its line (up close, an enemy stands in two or three of them) and leaves a small fire where it ends for 3 seconds. A Pyromancer can call those fires in with Backdraft.',
     },
     c: {
-      name: 'Frost Ring', type: 'nova', icon: 'frost_ring', unlock: 30, cd: 12, radius: 5.5, knockback: 6, slow: 0.5, slowDur: 3, rankOf: 'w',
+      name: 'Frost Ring', type: 'nova', icon: 'frost_ring', unlock: 18, cd: 12, radius: 5.5, knockback: 6, slow: 0.5, slowDur: 3, rankOf: 'w',
       dmg: (s, lvl) => 1.3 * s.ad + 25 + 7 * lvl,
       desc: 'A ring of frost bursts out from you: everything within 5.5 m is hit, pushed back and slowed by 50% for 3 seconds.',
     },

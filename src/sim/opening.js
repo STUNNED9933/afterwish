@@ -44,8 +44,9 @@ export function openingWorld(w) {
   const p = w.player;
   p.x = p.px = OPENING.start[0];
   p.z = p.pz = OPENING.start[1];
-  p.wishkin = true; // the little light is there from the first moment; it becomes yours, by name, at the end
-  p.pet = 'bunny';
+  p.wishkin = true; // the little light is there from the first moment; it becomes yours, by name, at the end ((1.74.28) a
+  // Wisp, the light it is: it was the bunny, which Ko Ko took for the festival's, out of place at level 1 offline)
+  p.pet = 'wisp';
   return w;
 }
 
@@ -116,7 +117,7 @@ export function openingGrant(w, name, clean) {
   const p = w.player;
   if (!p || p.opening || p.level > 5) return false;
   p.opening = true;
-  if (!p.wishkin) { p.wishkin = true; p.pet = 'bunny'; }
+  if (!p.wishkin) { p.wishkin = true; p.pet = 'wisp'; }
   const n = clean ? clean(name) : '';
   if (n) { p.bonds = p.bonds || {}; const b = p.bonds.kin || (p.bonds.kin = { x: 0 }); b.n = n; }
   if (!p.bag.some((i) => i && i.gift === 'bram') && !(p.equipped.weapon && p.equipped.weapon.gift === 'bram')) w.giveItem(giftWeapon(w.cls, w.rng));

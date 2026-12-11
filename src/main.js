@@ -643,9 +643,17 @@ function start(hot = {}) {
   }
 
   // ----------------------------------------------------------------- modes
+  const TRAIL_TRY = new Set(['eform', 'rankTrail']); // (1.74.33) the cosmetics you only see moving
   function setMode(next) {
     if (next !== mode) rebirthSure = false; // (0.66) closing the panel takes the "Are you sure?" back
-    if (next !== 'gear' && renderer && renderer.tryOn) { renderer.tryOn = null; inventory.trying = null; } // (1.12.10) a try-on lasts while the Gear window is open
+    if (next !== 'gear' && renderer && renderer.tryOn) {
+      // (1.74.33) Ko Ko: "trails can't have a try on button as they need to exit to test the trail, which would be impossible
+      // as it removes the try on". A trail tried on goes on for 20 seconds after the window closes, to walk about in;
+      // anything else still ends with the window.
+      const t = renderer.tryOn;
+      if (TRAIL_TRY.has(t.kind) && next === 'play' && t.until === Infinity) { t.until = performance.now() + 20000; inventory.trying = null; hud.hint('Trying on a trail for 20 seconds: walk about to see it. (Only you see it.)', 6); }
+      else if (!(TRAIL_TRY.has(t.kind) && t.until !== Infinity)) { renderer.tryOn = null; inventory.trying = null; }
+    } // (1.12.10) a try-on lasts while the Gear window is open
     mode = next;
     document.body.dataset.mode = mode;
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
@@ -6908,6 +6916,10 @@ function start(hot = {}) {
   document.addEventListener('mousedown', (e) => {
     const el = e.target && e.target.closest ? e.target.closest(POP_SEL) : null;
     if (!el || popTooSoon(el)) return; // (1.73) in its first second it cannot be clicked away
+    // (1.74.33) Ko Ko: "sometimes clicking in the space where notifications happens, can dismiss notification bubbles that
+    // were not even there before clicking": a bubble that had faded out (still in the page, see-through) caught the
+    // click and popped into view as it went. Only one you can see is popped; through a faded one the click goes on.
+    { const cs = getComputedStyle(el); if (+cs.opacity < 0.2 || cs.visibility === 'hidden' || el.getBoundingClientRect().width < 2) return; }
     e.preventDefault(); e.stopImmediatePropagation(); popAway(el);
   }, true);
   function gradePop(grade) {

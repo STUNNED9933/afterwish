@@ -160,6 +160,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Trails to walk in, a new mark you can see, and no phantom bubbles (1.74.33)
+
+**Try on a trail, then walk about.** "trails can't have a try on button as they need to exit to test the trail". A tried-on trail
+(the Eternal trail, your rank's trail) now goes on for 20 seconds after the window closes, so you can see it moving.
+Anything else tried on still ends with the window.
+
+**The new-cosmetics mark on the Cosmetics tab** sat above the tab, where the scrolling tab strip cut it off. It now sits
+in the line after the name and shows how many are new, and that tab isn't dimmed while it has something new.
+
+**No phantom bubbles.** "clicking in the space where notifications happens, can dismiss notification bubbles that were
+not even there". A faded-out bubble was still in the page, caught the click and popped back into view as it went.
+Now only a bubble you can see pops, and a click through a faded one goes on as usual.
+
 ### Each pond is its own (1.74.32)
 
 "clicking on the left pond makes me path to the right pond and start fishing" / "many ponds force the player to path

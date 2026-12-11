@@ -3659,3 +3659,8 @@ body.detail-peek #talents-body .spec-more, body.detail #talents-body .spec-more 
 .spec-card .sr-row { display: grid; grid-template-columns: 78px auto 1fr; align-items: center; gap: 8px; font-size: 13.5px; color: var(--bone); }
 .spec-card .sr-row b { color: var(--muted); font-weight: 600; font-size: 12px; }
 .spec-card .sr-stars { font-style: normal; font-size: 16px; letter-spacing: 2px; line-height: 1; background: linear-gradient(90deg, #ffd27a calc(var(--v) / 5 * 100%), #3c4152 0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* (1.74.33) Ko Ko: "icon is cut off in the inventory": the new-cosmetics mark on the Cosmetics tab sat above the tab, where
+   the scrolling tab strip clips it. On the tab it sits in the line, after the name, with how many are new */
+#tab-cos.cos-new::after { content: attr(data-cos-new); position: static; display: inline-grid; opacity: 1 !important; inset: auto; transform: none; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; margin-left: 7px; vertical-align: 1px; border-radius: 9px; font: 700 11px var(--body); }
+#tab-cos.cos-new { opacity: 0.92; } /* (1.74.33) a tab with something new in it is not dimmed like the others */

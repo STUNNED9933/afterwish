@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# (1.71.5) Fetch the free models and textures (1.74.22: FBX and OBJ kept too, to convert here) listed in tools/assets/sources.json into out/assets/<id>/, as they are
+# (1.71.5) Fetch the free models and textures (1.74.22: FBX and OBJ kept too, to convert here; 1.74.26: and .blend) listed in tools/assets/sources.json into out/assets/<id>/, as they are
 # (a .glb, a picture, or the pictures and models out of a zip), with a manifest of what came from where. Nothing fetched
 # is run. One source failing does not stop the rest.   tools/assets/fetch.sh [id ...]   (no ids: all of them)
 set -u
@@ -33,7 +33,7 @@ for i in $(seq 0 $((n - 1))); do
       rm -rf "/tmp/dl/$id" && mkdir -p "/tmp/dl/$id" && unzip -q -o "$raw" -d "/tmp/dl/$id" || { echo "$id: not a zip"; continue; }
       (cd "/tmp/dl/$id" && find . -type f | sort) > "$dir/_list.txt" # (every file in the pack, to see what it holds)
       pick=$(get pick)
-      while IFS= read -r f; do rel="${f#/tmp/dl/$id/}"; b=$(echo "$rel" | tr ' /' '__'); cp "$f" "$dir/$b"; files="$files${files:+,}{\"file\":\"$b\",\"from\":\"$u\",\"sha256\":\"$sha\"}"; done < <(find "/tmp/dl/$id" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*.fbx' -o -iname '*.obj' -o -iname '*.mtl' -o -iname '*license*' -o -iname '*.txt' \) | { if [ -n "$pick" ]; then grep -iE "$pick"; else cat; fi; } | head -320)
+      while IFS= read -r f; do rel="${f#/tmp/dl/$id/}"; b=$(echo "$rel" | tr ' /' '__'); cp "$f" "$dir/$b"; files="$files${files:+,}{\"file\":\"$b\",\"from\":\"$u\",\"sha256\":\"$sha\"}"; done < <(find "/tmp/dl/$id" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*.fbx' -o -iname '*.obj' -o -iname '*.mtl' -o -iname '*.blend' -o -iname '*license*' -o -iname '*.txt' \) | { if [ -n "$pick" ]; then grep -iE "$pick"; else cat; fi; } | head -320)
     else
       cp "$raw" "$dir/$name"; files="$files${files:+,}{\"file\":\"$name\",\"from\":\"$u\",\"sha256\":\"$sha\"}"
     fi

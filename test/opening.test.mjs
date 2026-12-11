@@ -91,5 +91,17 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   const h2 = O.openingHusk(w);
   ok(Math.hypot(h2.x, h2.z) <= (w.map.radius || 17), 'from the middle of the yard too, inside its fence');
 }
+{ // (1.74.30) Ko Ko: "World event spawned during my tutorial" / "Going to the next map brought the player to the center of haven"
+  const w = new World({ seed: 11, mode: 'explore', cls: 'archer', save: null }), p = w.player;
+  for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  O.openingWorld(w);
+  ok(!w.startEvent('meteor') && !w.startEvent('shrine') && !w.startEvent('breach') && !w.happening, 'no world event can start in Bram\'s yard during the lessons');
+  w.openingLock = false;
+  ok(!w.startEvent('meteor') && !w.happening, '...nor after them (the yard is a tutorial map)');
+  w.goMap('town', 'yard'); for (let i = 0; i < 3; i++) w.step(CONFIG.TICK);
+  const R = w.map.radius || 24, d = Math.hypot(p.x, p.z);
+  ok(w.map.id === 'town' && d > R * 0.55, 'from the yard, in at Haven\'s edge, not its middle', d.toFixed(1));
+  ok(w.map.portals.every((g) => Math.hypot(g.x - p.x, g.z - p.z) > 8), '...and not on top of one of its portals');
+}
 console.log(`opening: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

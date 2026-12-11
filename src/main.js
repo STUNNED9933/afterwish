@@ -3730,7 +3730,10 @@ function start(hot = {}) {
       const el = document.createElement('div');
       el.className = 'quest' + (st === 'ready' ? ' ready' : '');
       const need = world.questNeed(q);
-      const prog = st === 'active' && need > 1 ? ` · ${world.player.quests[id].n}/${need}` : '';
+      // (1.74.29) Ko Ko: "other people's word should register glimmers retroactively in the count": it always did once
+      // taken; now the offer says so too (glimmers already read count from the start)
+      const pre = !st && (q.goal.read || q.goal.sign || q.goal.signs) && world.signsFor ? Math.min(need, world.signsFor(q.goal)) : 0;
+      const prog = st === 'active' && need > 1 ? ` · ${world.player.quests[id].n}/${need}` : pre > 0 ? ` · ${pre}/${need} already: the ones you have read count` : '';
       el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : q.offer)}</p><div class="goal">${goalText(q, q.perTier ? world.questTier(id) : 0)}${prog}</div><div class="rewards">Reward: ${rewardText(id)}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -10011,8 +10014,55 @@ function start(hot = {}) {
   let moodT = 0;
   let walkChip = null;
   let festTick = 0;
+  /**
+   * (1.74.30) Ko Ko: "UI overlap. Please make sure there is never any UI overlap in the game." What floats over the
+   * bottom of the screen (the opening's tip and Bram's line, a prompt, a hint, the combo, the feed) is set, ten times a
+   * second, just clear of whatever of the HUD is under it (the skill bar with an event's Surge bar or Dimension Step's
+   * line over it, the hero box, the buttons), each above the one before it, never on top of another. Sizes come from
+   * the page as drawn, so Interface size, Text size and any zoom are allowed for.
+   */
+  let laidAt = 0;
+  function layoutOverlays(now) {
+    if (now - laidAt < 100) return;
+    laidAt = now;
+    const H = window.innerHeight;
+    const shown = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+    const hudRects = [];
+    for (const sel of ['#ability-wrap', '#hero-box', '#hud-buttons', '#purse', '#abilities', '#surge-bar', '#limit-bar', '#sp-note', '#bar-side']) {
+      const el = document.querySelector(sel);
+      if (shown(el)) hudRects.push(el.getBoundingClientRect());
+    }
+    const clearFor = (r) => { let c = 0; for (const h of hudRects) if (h.right > r.left - 6 && h.left < r.right + 6) c = Math.max(c, H - h.top); return c; };
+    const place = (el, bottomPx) => { const z = parseFloat(getComputedStyle(el).zoom) || 1; const v = Math.round(bottomPx / z) + 'px'; if (el.style.bottom !== v) el.style.bottom = v; };
+    let y = 0;
+    for (const sel of ['#opening .op-tip', '#opening .op-say', '#prompt', '#hint', '#combo']) {
+      const el = document.querySelector(sel);
+      if (!shown(el)) continue;
+      const r = el.getBoundingClientRect();
+      const at = Math.max(y, clearFor(r) + 10);
+      place(el, at);
+      y = at + r.height + 8;
+    }
+    const feed = $('feed');
+    if (feed) place(feed, clearFor(feed.getBoundingClientRect()) + 10);
+    // the right-hand column under the minimap: the room's badge, the Guide switch, the quest list, each under the last
+    // (the Guide switch sat over the minimap's round bottom)
+    const mm = $('minimap');
+    if (shown(mm)) {
+      let ty = mm.getBoundingClientRect().bottom + 6;
+      for (const sel of ['#room-badge', '#guide-switch', '#quest-track']) {
+        const el = document.querySelector(sel);
+        if (!shown(el) || getComputedStyle(el).position !== 'fixed') continue;
+        const z = parseFloat(getComputedStyle(el).zoom) || 1, v = Math.round(ty / z) + 'px';
+        if (el.style.top !== v) el.style.top = v;
+        if (sel === '#quest-track') { const r = el.getBoundingClientRect(), mh = Math.max(80, Math.round((H - ty - clearFor(r) - 12) / z)) + 'px'; if (el.style.maxHeight !== mh) el.style.maxHeight = mh; }
+        ty += el.getBoundingClientRect().height + 6;
+      }
+    }
+  }
   function frame(now) {
     requestAnimationFrame(frame);
+    layoutOverlays(now);
     const jsStart = performance.now();
     if (world) world.festForce = festForce; // (1.9.4) ?fest=1 shows the festival whatever the date (for testing)
     renderer.festForce = festForce;
@@ -10189,6 +10239,9 @@ function start(hot = {}) {
   // Handy in the browser console while developing: game.world.player etc.
   renderer.onPerfectCue = (stage = 1) => { const f = 1568 * Math.pow(1.19, stage - 1); sfx.tone(f, 0.2, { type: 'triangle', vol: 0.12 }); sfx.tone(f * 1.5, 0.24, { type: 'sine', vol: 0.08, delay: 0.03 }); if (stage >= 5) sfx.tone(f * 2, 0.4, { type: 'sine', vol: 0.08, delay: 0.06 }); }; // (1.16.19) each Wyrmshot stage reached: a chime, higher each stage (let go now: Perfect)
   window.game = {
+    get hud() {
+      return hud; // (1.74.30) for the layout checks
+    },
     get world() {
       return world;
     },

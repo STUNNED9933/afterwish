@@ -434,6 +434,21 @@ export class World {
    * Where a hero stands having come through `gate`: a few steps in from a portal on the rim; and (1.38) for a door in
    * the middle of a map (a boss's room, come back out of), a few steps from it on the side of the map's entrance.
    */
+  /** (1.74.30) A place at the edge of a map to come in by when there is no portal for where you came from: as far from
+   *  its portals as can be, clear of what stands there (a pretend gate, for insideGate). */
+  edgeIn(map) {
+    const R = (map.radius || 20) - 1;
+    let best = null, bestK = -1;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, gx = dCos(a) * R, gz = dSin(a) * R;
+      const ix = gx * (1 - 5.5 / R), iz = gz * (1 - 5.5 / R);
+      if ((map.obstacles || []).some((o) => o.shape === 'circle' && dHypot(o.x - ix, o.z - iz) < (o.r || 0.5) + 1.4)) continue;
+      const far = Math.min(...map.portals.map((g) => dHypot(g.x - gx, g.z - gz)), 99);
+      if (far > bestK) { bestK = far; best = { x: gx, z: gz }; }
+    }
+    return best;
+  }
+
   insideGate(map, gate) {
     if (gate.door) {
       const g0 = map.portals[0], d0 = dHypot(g0.x, g0.z) || 1, ux = g0.x / d0, uz = g0.z / d0;
@@ -8286,6 +8301,9 @@ export class World {
   /** World events (0.31): a meteor that brings a pack and a chest, or a shrine to hold. */
   startEvent(kind) {
     if (this.happening || this.mode !== 'explore' || this.trial || this.map.safe || this.instanced() || !this.map.portals || !this.map.portals.length) return null;
+    // (1.74.30) Ko Ko: "World event spawned during my tutorial, which could be very confusing": none in the opening (Bram's yard is
+    // made unsafe for the lessons) or on any tutorial map, or while the yard's gate is held shut
+    if (this.map.opening || this.map.tutorial || (MAPS[this.map.id] && MAPS[this.map.id].tutorial) || this.openingLock) return null;
     const rng = this.streamRng('event', this.surpriseN++);
     if (kind === 'breach' && !this.breachHere()) return null;
     const c = kind === 'breach' ? this.spotAway(rng, 12, 20) : this.spotAway(rng, 18, 28);
@@ -15234,7 +15252,10 @@ inTown() {
     this.keepOwnerName = id === KEEP.map && this.cur ? this.cur.name || null : null;
     this.keepTierShown = id === KEEP.map && this.player.keep ? this.player.keep.tier : 1;
     this.keepArrive(); // (0.81) the Wishkeep's heroes and buildings (none anywhere else)
-    const gate = map.portals.find((g) => g.to === from) || this.crossingFor(map, from); // (1.0) back from the Deep or Caelum: at its crossing
+    let gate = map.portals.find((g) => g.to === from) || this.crossingFor(map, from); // (1.0) back from the Deep or Caelum: at its crossing
+    // (1.74.30) Ko Ko: "Going to the next map brought the player to the center of haven, which seems odd having travelled
+    // from another map": from a map with no way back (Bram's yard, behind Haven), in at the town's edge, walking in
+    if (!gate && from && MAPS[from] && MAPS[from].tutorial) gate = this.edgeIn(map);
     const at = gate ? this.insideGate(map, gate) : null; // a few steps inside the portal
     const mid = !gate && map.centre; // (0.99.10) logged in or by the Waygate: the middle of the keep (or the Verge)
     p.x = p.px = gate ? at.x : mid ? mid.x : 0;

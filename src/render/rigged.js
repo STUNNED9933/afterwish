@@ -139,6 +139,7 @@ export const RIGGED = {
     idle: 'idl_Idle_Loop',
     anim: 'warrior', gender: 'm', // (1.20.1) its idle's little somethings come from IDLE_SETS, by class and by man or woman
     run: 'run',
+    calmRun: 0.55, // (1.74.30) a little over half the arms' swing taken out of the run (Ko Ko: it flailed)
     death: 'ual_Death',
     deathFrom: 0.45, // skip the stagger at the start: he drops when the blow lands
     hit: 'hit',
@@ -1234,6 +1235,10 @@ export function instantiate(tpl) {
   // (1.13.8) the bones the code-posed emotes move
   const byName = (n) => root.getObjectByName(n) || null;
   const thighL = byName('L_Thigh'), thighR = byName('R_Thigh'), footLb = byName('L_Foot'), footRb = byName('R_Foot'); // (1.19.4) the stride
+  // (1.74.30) calmer arms on the run (spec.calmRun): the arm bones, and where they hung when he last stood
+  const calmBones = spec.calmRun ? ['L_Clavicle', 'L_Upperarm', 'L_Forearm', 'R_Clavicle', 'R_Upperarm', 'R_Forearm'].map(byName).filter(Boolean) : null;
+  const calmRef = calmBones ? calmBones.map(() => new THREE.Quaternion()) : null;
+  let calmHave = false;
   const waistB = byName('Waist'), trunkTop = byName('NeckTwist01') || byName('Head'); // (1.33.1) the trunk, for standing straight
   const upV = new THREE.Vector3(), upF = new THREE.Vector3();
   const stA = new THREE.Vector3(), stB = new THREE.Vector3(), stRight = new THREE.Vector3(), stMid = new THREE.Vector3(), stF = new THREE.Vector3(), stT = new THREE.Vector3();
@@ -1613,6 +1618,15 @@ export function instantiate(tpl) {
       if (poser) poser.restore(); // (1.19.3) and the hips a posed emote lowered
       ikRest.length = 0;
       mixer.update(dt);
+      // (1.74.30) Ko Ko: "warrior running arms flail a too desperately, which is funny but it takes away the seriousness of
+      // the character": his run's arms are drawn part of the way (spec.calmRun) toward how they hang when he stands, by as
+      // much as the run is playing. The stride is untouched; the arms swing less and stay nearer the body.
+      if (calmBones) {
+        const ew = (a) => (a && (a.isRunning() || a === current) ? a.getEffectiveWeight() : 0);
+        const rw = Math.min(1, ew(actions.run)), iw = ew(actions.idle);
+        if (rw < 0.02 && iw > 0.95 && attackLeft <= 0) { calmBones.forEach((b, i) => calmRef[i].copy(b.quaternion)); calmHave = true; }
+        else if (calmHave && rw > 0.01) { const k = spec.calmRun * rw; calmBones.forEach((b, i) => b.quaternion.slerp(calmRef[i], k)); }
+      }
       // (1.19.4) walking or running, no foot crosses the line under the hips: the copied gaits were made for other
       // bodies, and on some (the Sharpshooter's above all) the feet stepped across each other. Each thigh is turned
       // out just enough to keep its foot on its own side.

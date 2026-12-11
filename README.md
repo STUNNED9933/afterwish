@@ -160,6 +160,36 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nothing on top of anything, a steadier warrior, and Bram answers a miss (1.74.30)
+
+Ko Ko's notes from his run through the opening.
+
+**No UI on top of UI.** "Please make sure there is never any UI overlap in the game." What floats near the bottom of
+the screen is placed above whatever part of the HUD is under it, ten times a second, one item above the next:
+the opening's tip and Bram's line, prompts, hints, the combo and the feed. The HUD includes the skill bar, an event's
+Surge bar, the hero box and the buttons. Under the minimap, the room badge, the Guide switch and the quest list stack
+the same way. The Guide switch used to sit on the minimap's round bottom. All of it uses sizes as drawn, so Interface
+size, Text size and browser zoom are included. A new playtest check, `tools/playtest/ui_overlap.py`, runs on every
+push. It plays the opening, Haven and a world event at three window sizes and interface sizes, and fails on any
+overlap. (P8 readable, P11 code checks it.)
+
+**Bram answers a red hit.** Each time the stomp lands, he says something new, and the latest line replaces any still
+waiting. His praise comes only after the clean dodge. If it took a few tries, his words say so.
+
+**No world events in the tutorial.** None in Bram's Yard, during or after the lessons.
+
+**Into Haven at its edge.** Coming from the yard, you walk in at the town's edge, as far from its portals as it
+can be, instead of appearing in the middle of the square.
+
+**The warrior runs like he means it.** "arms flail a too desperately". His run's arms are now drawn about halfway
+toward how they hang when he stands. The stride is the same; the arms swing less and stay near the body.
+
+**The companion keeps out of the way.** A right-click picks a person or thing under the pointer before the
+companion. The companion itself keeps 1.6 m clear of anyone or anything that can be clicked.
+
+**Other People's Words** already counted glimmers read before it was taken. Its offer now says so too ("2/4
+already: the ones you have read count").
+
 ### Easier clicks, bigger text, a quieter start, and the opening's pace (1.74.29)
 
 Ko Ko's notes from playing this morning.

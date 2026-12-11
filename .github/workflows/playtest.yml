@@ -49,6 +49,10 @@ jobs:
         id: menus
         continue-on-error: true
         run: python tools/playtest/main_menus.py out/main
+      - name: No UI on top of UI
+        id: overlap
+        continue-on-error: true
+        run: python tools/playtest/ui_overlap.py out/ui
       - name: Every skill in the browser
         id: skills
         continue-on-error: true
@@ -102,7 +106,7 @@ jobs:
           path: out/
           retention-days: 14
       - name: Post to the Playtest report issue
-        if: always() && github.event_name != 'push' && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.skills.outcome == 'failure' || steps.server.outcome == 'failure' || steps.soak.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
+        if: always() && github.event_name != 'push' && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.overlap.outcome == 'failure' || steps.skills.outcome == 'failure' || steps.server.outcome == 'failure' || steps.soak.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -118,5 +122,5 @@ jobs:
           num=$(gh issue list --state open --search "Playtest report in:title" --json number --jq '.[0].number')
           if [ -z "$num" ]; then gh issue create --title "Playtest report" --body-file "$body"; else gh issue comment "$num" --body-file "$body"; fi
       - name: Fail the run if anything bad was found
-        if: always() && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.skills.outcome == 'failure' || steps.server.outcome == 'failure' || steps.soak.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
+        if: always() && (steps.anim.outcome == 'failure' || steps.menus.outcome == 'failure' || steps.overlap.outcome == 'failure' || steps.skills.outcome == 'failure' || steps.server.outcome == 'failure' || steps.soak.outcome == 'failure' || steps.story.outcome == 'failure' || steps.tales.outcome == 'failure')
         run: exit 1

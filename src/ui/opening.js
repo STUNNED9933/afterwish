@@ -49,10 +49,19 @@ export function createOpening(env) {
   const talking = () => (sayT > 0 && sayAt < sayRead) || sayQ.length > 0;
   const veiled = () => !!(env.loading && env.loading()); // (1.74.29) Ko Ko: "text pop up during loading": none over the loading screen
   const STEPS = [];
+  // (1.74.30) Bram, when the red stomp lands on you (a new line each time, the last one again after that)
+  const RED_HIT = [
+    "Oof! That's the one you can't block. Out of the red, quick as you like.",
+    "Again! Watch the ground, not the golem.",
+    "Nearly. The moment it glows, step clear.",
+  ];
+  let redHits = 0;
 
   function show(el, on) { el.classList.toggle('hidden', !on); }
-  function speak(who, text, secs = 7) {
-    if (sayT > 0 && sayAt < sayRead) { sayQ.push([who, text, secs]); return; }
+  function speak(who, text, secs = 7, tag = null) {
+    // (1.74.30) a tagged line (Bram's word on a blow taken) replaces any of its kind still waiting: never a stale one
+    if (tag) sayQ = sayQ.filter((x) => x[3] !== tag);
+    if (sayT > 0 && sayAt < sayRead) { sayQ.push([who, text, secs, tag]); return; }
     put(who, text, secs);
   }
   function put(who, text, secs) {
@@ -102,19 +111,22 @@ export function createOpening(env) {
     tick(w) { sparHere(w, 'parry'); if (d.hp != null && w.player.hp < d.hp - 0.5) { d.hp = null; d.miss++; hint(d.miss > 2 ? `Press ${k(env.keys().parry)} just as it flashes, right before the blow lands.` : `A little later: press ${k(env.keys().parry)} as it flashes <b class="op-gold">pale gold</b>.`); } return false; },
   });
   STEPS.push({ id: 'dodge',
-    enter(w) { O.openingSpar(w, 'dodge'); d.until = 0; speak('bram', "Ha! Clean as anything. Now the one nobody blocks. Mind the red."); hint('When the ground glows <b class="op-red">red</b>, walk out of it.'); },
+    enter(w) { O.openingSpar(w, 'dodge'); d.until = 0; redHits = 0; speak('bram', "Ha! Clean as anything. Now the one nobody blocks. Mind the red."); hint('When the ground glows <b class="op-red">red</b>, walk out of it.'); },
     event(ev, w) { if (ev.type === 'windup' && ev.attack === O.SPAR_RED.name) { d.hp = w.player.hp; d.until = w.time + O.SPAR_RED.windup + 0.35; } return false; },
     tick(w) {
       sparHere(w, 'dodge');
       if (!d.until || w.time < d.until) return false;
       d.until = 0;
       if (w.player.hp >= d.hp - 0.5) return true;
+      // (1.74.30) Ko Ko: "Additional message when players get hit by the red attack (to make the interactions feel more
+      // alive and responsive). Only say the next line after the player has dodged."
+      speak('bram', RED_HIT[Math.min(redHits++, RED_HIT.length - 1)], 4, 'redhit');
       hint('Out of the <b class="op-red">red</b> before it lands: <b>right-click</b> away from it.');
       return false;
     },
   });
   STEPS.push({ id: 'done', // a breath
-    enter(w) { O.openingSparDone(w); speak('bram', "Not a scratch on you. Better than I was at your age, and don't go telling anyone.", 6); hint(''); d.t = 0; },
+    enter(w) { O.openingSparDone(w); speak('bram', redHits ? "There it is! Took you a go, but that's the one. Better than I managed at your age." : "Not a scratch on you. Better than I was at your age, and don't go telling anyone.", 6); hint(''); d.t = 0; },
     tick(w, dt) { return (d.t += dt) > 3.4; }, // (1.74.29) the Husk comes in the praise's last moments; Bram's shout waits for it
   });
   STEPS.push({ id: 'husk', // fighting, a skill, a potion

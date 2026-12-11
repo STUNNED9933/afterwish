@@ -297,14 +297,17 @@ export class Input {
     if (e.button === 2) {
       e.preventDefault();
       this.mouse.right = true;
-      const pet = enemy || !this.renderer.pickPet ? null : this.renderer.pickPet(e.clientX, e.clientY);
+
       // (1.74.26) Ko Ko: "sometimes when i am trying to input movement commands, it opens up the npc dialogs or interact
       // with objects accidentally". While you are steering (a move sent in the last 0.8 s, or the button held), a click
       // only talks or uses something if it lands squarely on it (pickInteractable's tight pick); otherwise it is a move.
       const steering = performance.now() - (this.lastMoveSent || -1e9) < 800;
       // (1.74.29) ...but a thing the pointer has rested on (a quarter of a second, as the cursor showed it) is meant,
       // steering or not: the same test the cursor makes, so the cursor never promises what the click won't do
-      const prop = enemy || pet ? null : this.pickThing(e.clientX, e.clientY, world, steering, performance.now());
+      const prop = enemy ? null : this.pickThing(e.clientX, e.clientY, world, steering, performance.now());
+      // (1.74.30) Ko Ko: "companion sometimes get in the way of interactable like NPCs, which makes players accidentally click on
+      // them instead": a person or a thing under the pointer wins; the companion is patted only when nothing else is there
+      const pet = enemy || prop || !this.renderer.pickPet ? null : this.renderer.pickPet(e.clientX, e.clientY);
       if (pet && this.actions.patPet) {
         // (1.18) right-click your companion: a pat
         this.actions.patPet(pet);

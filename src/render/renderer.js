@@ -3741,6 +3741,12 @@ export class Renderer {
       const bk = walk ? -1.0 : -0.8, sd = walk ? 0.55 : 0.75;
       let tx = s.x + Math.sin(f) * bk + Math.cos(f) * sd, tz = s.z + Math.cos(f) * bk - Math.sin(f) * sd;
       if (this.petLead && s.key === 'me') { tx = this.petLead.x; tz = this.petLead.z; } // (1.73) the opening: the little light goes ahead, and waits there
+      // (1.74.30) Ko Ko: "companion sometimes get in the way of interactable like NPCs": its spot is pushed out of the way of
+      // anyone or anything that can be clicked (1.6 m clear of them), and it never floats over them on the screen
+      if (this.petAvoid) for (const o of this.petAvoid) {
+        const dx = tx - o.x, dz = tz - o.z, dd = Math.hypot(dx, dz), need = (o.r || 0.5) + 1.6;
+        if (dd < need) { const ux = dd > 0.01 ? dx / dd : 1, uz = dd > 0.01 ? dz / dd : 0; tx = o.x + ux * need; tz = o.z + uz * need; }
+      }
       const fly = walk ? 0 : C.look.hover != null ? C.look.hover : 1.4; // (1.20) the spirit fox floats low
       if (!v) {
         const pet = buildPet(C.look);
@@ -6945,6 +6951,8 @@ export class Renderer {
         const at = v && v.model && v.model.group && v.model.group.visible ? v.model.group.position : a;
         pets.push({ key: a.pid, id: a.pet, x: at.x, z: at.z, facing: a.facing || 0, name: a.petName || '', kindred: !!a.petName });
       }
+      // (1.74.30) the people and things here a companion keeps clear of (so a click on them is never caught by it)
+      this.petAvoid = world.mode === 'explore' && world.interactables ? world.interactables().filter((o) => o.kind === 'npc' || o.kind === 'merchant' || o.kind === 'sign' || o.kind === 'glasschest') : null;
       this.syncPets(pets, dt);
       // (1.9.18) snowballs in the air
       if (this.snowballs && this.snowballs.length) {

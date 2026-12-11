@@ -48,6 +48,8 @@ import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tear
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
+import { CODEX, CODEX_ENTRIES, CODEX_ALL, codexFound } from './sim/codex.js'; // (1.77) the Chain Codex
+import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
@@ -4042,6 +4044,25 @@ function start(hot = {}) {
    * (one at a time: the tracker shows one next goal). Ko Ko: "still a lack of worthy goals for players to chase ... hard
    * for players to track and chase completion".
    */
+  /**
+   * (1.77) The Chain Codex (sim/codex.js): this subclass's four hidden pairs, a hint for each not yet found, the whole
+   * entry once it has gone off; and how far along the class's other subclasses are.
+   */
+  function renderCodex() {
+    const el = $('journal-codex');
+    if (!el || !world) return;
+    const p = world.player, spec = p.spec, L = spec && CODEX_ENTRIES[spec];
+    const nm = (k) => (world.kit && world.kit[k] ? world.kit[k].name : k.toUpperCase());
+    if (!L) { el.innerHTML = '<p class="codex-none">Choose a subclass: each has four hidden pairs of skills to find. One skill, then another, and something happens that neither does alone.</p>'; return; }
+    const found = (E) => !!(p.codex && p.codex[spec] && p.codex[spec][E.id]);
+    const n = L.filter(found).length;
+    const others = specsFor(world.cls).filter((s2) => s2 !== spec && CODEX_ENTRIES[s2]).map((s2) => `${esc(SPECS[s2].name)} ${codexFound(p, s2)} of ${CODEX_ENTRIES[s2].length}`).join(' &middot; ');
+    el.innerHTML = `<p class="codex-head"><b>${esc(SPECS[spec].name)}: ${n} of ${L.length} found.</b> One skill, then another within ${CODEX.window} seconds, and something happens that neither does alone. Nothing on the skills says which.${others ? `<br><small>${others}</small>` : ''}</p>`
+      + L.map((E) => found(E)
+        ? `<div class="codex-entry found"><b>${esc(E.name)}</b><span>${esc(nm(E.first))}, then ${esc(nm(E.then))}</span><p>${esc(E.text)}</p></div>`
+        : `<div class="codex-entry"><b>Not yet found</b><p><i>${esc(E.hint)}</i></p></div>`).join('')
+      + `<p class="codex-foot">All four: the title ${esc(TITLE_BY_ID['codex_' + spec] ? TITLE_BY_ID['codex_' + spec].name : '')}. All ${CODEX_ALL}: Keeper of the Codex.</p>`;
+  }
   function renderGoals() {
     const all = goalsFor(world), pinned = all.find((g) => questPins.pinned('g:' + g.id)), shown = nextGoal(world, pinned && pinned.id);
     const row = (g) => {
@@ -4136,6 +4157,7 @@ function start(hot = {}) {
     renderAvailable();
     renderCollection();
     renderGoals();
+    renderCodex(); // (1.77)
     $('journal-lore-head').textContent = `Glimmers found · ${p.signs.length} of ${SIGN_IDS.length}`;
     // (1.7) the story so far, in plain words, as far as this hero has come
     // (everything up to the furthest part reached: a reborn hero has the early quests to do again, but has lived them)
@@ -6726,7 +6748,7 @@ function start(hot = {}) {
   });
   for (const id of ['btn-talk-close', 'btn-read-close', 'btn-journal-close', 'btn-casebook-close', 'btn-talents-close']) $(id).addEventListener('click', () => setMode('play'));
   // (1.0) the journal's right side: the quests you could take up, or the glimmers found (was "what the road remembers")
-  const JTABS = [['jt-goals', 'journal-goals'], ['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story'], ['jt-coll', 'journal-coll']]; // (1.7) and the story so far; (1.9.10) the collection
+  const JTABS = [['jt-goals', 'journal-goals'], ['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story'], ['jt-coll', 'journal-coll'], ['jt-codex', 'journal-codex']]; // (1.77) and the Chain Codex // (1.7) and the story so far; (1.9.10) the collection
   for (const [btn, show] of JTABS) $(btn).addEventListener('click', () => {
     for (const [b, el] of JTABS) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
   });
@@ -8359,6 +8381,12 @@ function start(hot = {}) {
         // (1.24.2) a hero who was past the cap before Job Advancement came
         hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, `Your ${ev.levels.toLocaleString()} level${ev.levels > 1 ? 's' : ''} past ${ev.cap.toLocaleString()} are banked, not lost: every bit of their EXP comes back when you advance. Your subclass's master is waiting by the well in Haven.`);
         break;
+      case 'codexFound': {
+        // (1.77) a hidden pair found
+        hud.rare(`Chain Codex: ${ev.name}`, `${ev.text} (${ev.n} of ${ev.of} for this subclass)`);
+        sfx.levelUp();
+        break;
+      }
       case 'awakened': {
         // (1.76) a skill awakens
         hud.rare(`Awakened: ${ev.name}`, `${ev.skill}: ${ev.text}`);

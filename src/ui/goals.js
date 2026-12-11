@@ -24,6 +24,9 @@ import { TROVES } from '../sim/troves.js';
 import { WYRMS } from '../sim/wyrms.js';
 import { HUNT, huntWeek, huntsFor } from '../sim/breach.js';
 import { ENEMIES } from '../sim/defs.js';
+import { ENLIGHTEN, enlightOf, nextEnlighten } from '../sim/enlight.js'; // (1.75)
+import { AWAKEN, FEAT, awakenCount } from '../sim/awaken.js'; // (1.76)
+import { CODEX_ENTRIES, codexFound } from '../sim/codex.js'; // (1.77)
 
 export const GOAL_GROUPS = [
   { id: 'grow', name: 'Grow', note: 'Your hero: levels, skills and the world tiers' },
@@ -31,7 +34,7 @@ export const GOAL_GROUPS = [
   { id: 'collect', name: 'Collect', note: 'Everything there is to find and keep' },
 ];
 /** The order the tracker offers them in, from level 100, when you have pinned none. */
-export const LADDER = ['job', 'tier', 'nightmare', 'hunts', 'nmBosses', 'breach', 'trove', 'titles', 'stickers', 'glows', 'companions', 'fish'];
+export const LADDER = ['job', 'tier', 'nightmare', 'hunts', 'nmBosses', 'breach', 'trove', 'titles', 'stickers', 'glows', 'companions', 'fish', 'enlight', 'awaken', 'codex'];
 export const GOAL_FROM = 100; // below this the main story is the next goal
 
 const bossName = (t) => (ENEMIES[t] ? ENEMIES[t].name : t);
@@ -48,6 +51,24 @@ export function goalsFor(world) {
   // ---- Grow
   const pages = Object.values(BOOK_LEVELS).filter((l) => lv >= l).length, nextPage = Object.values(BOOK_LEVELS).find((l) => lv < l);
   add({ id: 'book', group: 'grow', name: 'Skill book', have: pages, need: 3, next: nextPage ? `The next page opens at level ${nextPage} (you are ${lv}).` : 'All three pages are open.' });
+  { // (1.75) Enlightenment: X and C
+    const n = enlightOf(p), nx = nextEnlighten(p);
+    add({ id: 'enlight', group: 'grow', name: 'Enlightenment (X and C)', have: n, need: ENLIGHTEN.length,
+      next: !nx ? 'Done: X and C are yours.' : `${nx.E.name}: ${nx.level ? `level ${nx.E.level} reached` : `reach level ${nx.E.level} (you are ${lv})`}, ${nx.boss ? `${nx.E.bossName} beaten` : `beat ${nx.E.bossName}`}.` });
+  }
+  if (!(p.spec && AWAKEN[p.spec])) add({ id: 'awaken', group: 'grow', name: 'Skill Awakenings', have: 0, need: 4, open: false, next: 'Choose a subclass first.' });
+  else { // (1.76) the subclass's Skill Awakenings
+    const slots = ['q', 'w', 'e', 'r'], doneN = slots.filter((k) => awakenCount(p, p.spec, k) >= FEAT[k].n).length;
+    const near = slots.filter((k) => awakenCount(p, p.spec, k) < FEAT[k].n).sort((a, b) => awakenCount(p, p.spec, b) / FEAT[b].n - awakenCount(p, p.spec, a) / FEAT[a].n)[0];
+    const kname = (k) => (world.kit && world.kit[k] ? world.kit[k].name : k.toUpperCase());
+    add({ id: 'awaken', group: 'grow', name: 'Skill Awakenings', have: doneN, need: slots.length,
+      next: !near ? 'Done: all four awakened.' : `${AWAKEN[p.spec][near].name}: ${FEAT[near].say(FEAT[near].n, kname(near))} (${awakenCount(p, p.spec, near).toLocaleString()} of ${FEAT[near].n.toLocaleString()}).` });
+  }
+  if (!(p.spec && CODEX_ENTRIES[p.spec])) add({ id: 'codex', group: 'collect', name: 'Chain Codex', have: 0, need: 4, open: false, next: 'Choose a subclass first.' });
+  else { // (1.77) the Chain Codex
+    const L = CODEX_ENTRIES[p.spec], n = codexFound(p, p.spec), miss = L.find((E) => !(p.codex && p.codex[p.spec] && p.codex[p.spec][E.id]));
+    add({ id: 'codex', group: 'collect', name: 'Chain Codex', have: n, need: L.length, next: miss ? `A hint: "${miss.hint}" (the Journal's Codex page has them all).` : 'Done: every entry for this subclass found.' });
+  }
   const J = p.spec && JOBS[p.spec];
   if (!J) add({ id: 'job', group: 'grow', name: 'Job Advancement', have: 0, need: 1, open: false, next: 'Choose a subclass first.' });
   else {

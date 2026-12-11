@@ -3676,3 +3676,11 @@ body.detail-peek #talents-body .spec-more, body.detail #talents-body .spec-more 
 .cs-card.trail .cs-mark { grid-row: auto; height: 62px; border-radius: 6px; overflow: hidden; background: radial-gradient(120% 140% at 50% 120%, color-mix(in srgb, var(--e, #ffd27a) 18%, #0b0e17), #07090f 70%); border: 1px solid rgba(255, 255, 255, 0.06); }
 .cs-trail, .cs-trail svg { display: block; width: 100%; height: 100%; }
 .cs-card.trail.locked .cs-mark { filter: grayscale(0.55) brightness(0.75); }
+
+/* (1.77) the Chain Codex page */
+#journal-codex .codex-head { margin: 4px 0 10px; line-height: 1.45; }
+#journal-codex .codex-entry { border: 1px solid rgba(255, 233, 176, 0.25); border-radius: 8px; padding: 8px 10px; margin: 6px 0; background: rgba(20, 16, 10, 0.35); }
+#journal-codex .codex-entry.found { border-color: rgba(255, 210, 120, 0.7); background: rgba(60, 44, 18, 0.45); }
+#journal-codex .codex-entry b { display: block; color: #ffe9b0; } #journal-codex .codex-entry span { font-size: 0.85em; opacity: 0.8; }
+#journal-codex .codex-entry p { margin: 4px 0 0; } #journal-codex .codex-entry:not(.found) b { color: #b8a888; }
+#journal-codex .codex-foot { opacity: 0.75; font-size: 0.9em; margin-top: 10px; }

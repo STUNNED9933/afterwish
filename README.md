@@ -160,6 +160,28 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Chain Codex (1.77)
+
+From the list Ko Ko agreed on: "Chain Codex: hidden chain reactions between pairs of a subclass's own skills, with
+hint pages and a title for finding them all."
+- **Four hidden pairs for every subclass (48 in all, sim/codex.js):** one skill, then another within 2.5 seconds, and
+  something happens that neither does alone. Examples: Bloodletter then Breakthrough bursts the blood where you land;
+  Spirit Song then Call Spirit makes every spirit loose at once; Shadowstrike then Ambush brings Shadowstrike back sooner.
+- **Nothing on the skills says which pairs they are.** They are never a follow-up's pair or the job's combo, so each
+  is something new to find. The pairs are Q then E, W then Q, E then W, and Z then E, each with its own effect.
+- **The Journal has a Chain Codex page.** Each pair not yet found shows a hint; a found one shows its name, its two
+  skills and what it does. The page also counts how far along the class's other subclasses are.
+- **The first time a pair goes off it is found and announced,** and it stays found through rebirth.
+- **Titles:** all four of a subclass's give its title (Bloodscribe, Dawnscribe, Bladescribe, Wyrmscribe, Windscribe,
+  Leafscribe, Shadescribe, Starscribe, Powderscribe, Flamescribe, Rimescribe, Leyscribe). All 48 give
+  **Keeper of the Codex**.
+- **The Goals page** now lists Enlightenment, Skill Awakenings and the Chain Codex, each with its next step (for the
+  Codex, the next hint).
+- **The Practice Yard** sets pairs off but does not count them as found.
+
+Checked in test/codex.test.mjs (125 checks: every pair goes off and is found once, none is a follow-up's pair, too
+long between the two does nothing, the titles, rebirth). Principles: P3, P5, P11.
+
 ### Skill Awakenings (1.76)
 
 From the list Ko Ko agreed on: "Skill Awakenings: each skill awakens after a tracked feat, changing what it does".

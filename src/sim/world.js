@@ -59,6 +59,7 @@ import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, 
 import { job3Methods } from './jobs3.js'; // (1.74.38) Job Advancement v3: awakened ultimates, chains, combos
 import { enlightMethods, ENL_SKILLS, ENLIGHTEN, enlightOf } from './enlight.js'; // (1.75) Enlightenment: the X and C skills
 import { awakenMethods, cleanAwaken } from './awaken.js'; // (1.76) Skill Awakenings
+import { codexMethods, cleanCodex } from './codex.js'; // (1.77) the Chain Codex
 import { castMethods, CAST, CAST_BALANCE, castPay } from './casttime.js'; // (1.70) cast time; (1.74.17) castPay
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -756,6 +757,7 @@ export class World {
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
       enlight: Math.max(0, Math.min(ENLIGHTEN.length, save?.enlight | 0)), // (1.75) Enlightenments earned: the hero's for good
       awaken: cleanAwaken(save?.awaken), // (1.76) Skill Awakenings: each skill's feat, counted (kept through rebirth)
+      codex: cleanCodex(save?.codex), // (1.77) the Chain Codex: the hidden pairs found (kept through rebirth)
       spec: save?.spec && SPECS[save.spec] && SPECS[save.spec].cls === this.cls ? save.spec : null, // subclass
       talents: migrateTalents(save?.talents), // talent id -> rank
       // 0.37.2: the order talents were learned in, per subclass, so a build comes back in one click
@@ -1209,6 +1211,7 @@ export class World {
       bossKills: p.bossKills,
       enlight: enlightOf(p) || undefined, // (1.75)
       awaken: p.awaken && Object.keys(p.awaken).length ? p.awaken : undefined, // (1.76)
+      codex: p.codex && Object.keys(p.codex).length ? p.codex : undefined, // (1.77)
       spec: p.spec,
       talents: p.talents,
       talentBuilds: p.talentBuilds,
@@ -3149,6 +3152,7 @@ export class World {
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
     if (p.enlPuppet && slot !== 'en1' && (this.castSeq || 0) > seq && !this.recasting && !this.sigEchoing && !this.verdictCast) this.enlPuppetAnswer(); // (1.75) Shadow Puppet
     if ((this.castSeq || 0) > seq && (slot === 'q' || slot === 'w' || slot === 'e')) this.awakenCast(slot, x, z, { x: ax0, z: az0 }); // (1.76) Skill Awakenings
+    if ((this.castSeq || 0) > seq) this.codexCast(slot, x, z, { x: ax0, z: az0 }); // (1.77) the Chain Codex's hidden pairs
     if ((p.sigStreamT > 0 || p.sigStream) && (this.castSeq || 0) > seq && p.dash && p.dash.slot === slot && p.dash.t === 0) this.sigRolled(p.dash.sx, p.dash.sz, p.dash.ex, p.dash.ez, slot); // (1.43) Slipstream: the Evasive Roll
     if (p.sigDouble && (this.castSeq || 0) > seq) this.sigDoubled(slot, x, z); // (1.43) Double or Nothing: the skill that went off is cast again
     if (aug && (this.castSeq || 0) > seq) {
@@ -3269,6 +3273,7 @@ export class World {
         this.emit('shadowSwap', { x: p.x, z: p.z, fx: ox, fz: oz });
         if (this.troveOn) this.troveSwap(p.x, p.z); // (1.74) onto the starglass?
         if (this.mods.job) this.job3Swap(ox, oz); // (1.74.38) Crossfire, and Mirror Dance's second key
+        this.codexCast(slot, p.x, p.z, { x: ox, z: oz }); // (1.77) a swap is still Cast Shadow, for the Codex
         return;
       }
     }
@@ -16346,6 +16351,7 @@ Object.assign(World.prototype, reworkMethods); // (1.67) sim/reworks.js
 Object.assign(World.prototype, job3Methods); // (1.74.38) sim/jobs3.js
 Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
+Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js
 Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js

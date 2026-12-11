@@ -347,3 +347,19 @@ export function awFx(r, ev) {
     default: return false;
   }
 }
+
+// ---------------------------------------------------------------- (1.77) the Chain Codex (sim/codex.js)
+export function codexFx(r, ev) {
+  const V = r.vfx, x = ev.x, z = ev.z, [c1, c2, fr] = AW_COL[ev.spec] || [0xffe9b0, 0xffb040, F.STAR];
+  switch (ev.kind) {
+    case 'spread': fan(V, x, z, ev.pts, { frame: fr, c1, c2, T: 0.14, arc: 0.7, n: 2 }); return true;
+    case 'volley': for (const [sx, sz, ex, ez] of ev.pts || []) fly(V, sx, sz, ex, ez, { frame: F.LEAF, c1: 0xcaffb0, c2: 0x3aa020, T: 0.18, arc: 1.2, n: 2 }); return true;
+    case 'burst': case 'nova': burst(V, x, z, ev.r || 4, { c1, c2, frame: fr, n: 28 }); V.decal({ x, z, kind: 'sigil', size: (ev.r || 4) * 1.6, color: 0xffe9b0, dur: 0.6, spin: 3, alpha: 0.6 }); return true;
+    case 'pull': V.ring({ x, z, r0: ev.r || 7, r1: 0.6, color: c1, dur: 0.35, thick: 0.12 }); return true;
+    case 'guard': V.ring({ x, z, r0: 0.4, r1: 2, color: 0xffe9b0, dur: 0.4 }); V.emit({ x, y: 1.2, z, n: 14, frame: F.GLOW, color: 0xfff6d0, color2: 0xffc040, size: 0.4, life: 0.6, speed: 2, up: 1 }); return true;
+    case 'haste': V.emit({ x, y: 1.4, z, n: 12, frame: F.STAR, color: 0xffffff, color2: 0xffe9b0, size: 0.35, life: 0.5, speed: 3, up: 2 }); return true;
+    case 'prime': V.ring({ x, z, r0: 0.4, r1: ev.r || 5, color: c1, dur: 0.4, thick: 0.1 }); return true;
+    case 'echo': case 'spiritVolley': return true;
+    default: return false;
+  }
+}

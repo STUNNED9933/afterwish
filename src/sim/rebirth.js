@@ -237,6 +237,7 @@ export function rebirthSave(old, starterWeapon, heirloomSlot = null, relevel = n
     autoScrapAt: Number.isInteger(old.autoScrapAt) ? old.autoScrapAt : null, // (0.75.3)
     eformOff: !!old.eformOff, // (0.76)
     awaken: old.awaken || undefined, // (1.76) Skill Awakenings, earned for good
+    codex: old.codex || undefined, // (1.77) the Chain Codex: what was found stays found
     enlight: old.enlight | 0 || undefined, // (1.75) Enlightenments are the hero's for good, and the X and C they opened with them
     borrowed: old.borrowed ? { d: old.borrowed.d || null, f: old.borrowed.f || null } : undefined, // (0.70) the skills borrowed from old lives stay chosen
     masteryAuto: old.masteryAuto, // (1.54) and switched off, if they were

@@ -35,6 +35,11 @@ export const TITLES = [
 ];
 // (1.74) one for finishing each subclass's collection (sim/troves.js): all eight found
 for (const spec of TROVE_SPECS) TITLES.push({ id: 'trove_' + spec, name: TROVES[spec].title, how: `Find all eight in ${TROVES[spec].name} (the ${spec[0].toUpperCase() + spec.slice(1)}'s collection)`, ok: (p) => troveDone(p, spec) });
+// (1.77) the Chain Codex (sim/codex.js): one for all four of a subclass's entries, and one for every entry
+import { CODEX_ENTRIES, CODEX_ALL, codexFound, codexTotal } from './codex.js';
+const SCRIBE = { berserker: 'Bloodscribe', bulwark: 'Dawnscribe', samurai: 'Bladescribe', sharpshooter: 'Wyrmscribe', windrunner: 'Windscribe', grovekeeper: 'Leafscribe', assassin: 'Shadescribe', shadowdancer: 'Starscribe', corsair: 'Powderscribe', pyromancer: 'Flamescribe', frostbinder: 'Rimescribe', leymage: 'Leyscribe' };
+for (const spec of Object.keys(CODEX_ENTRIES)) TITLES.push({ id: 'codex_' + spec, name: SCRIBE[spec] || 'Scribe', how: `Find all four of the ${spec[0].toUpperCase() + spec.slice(1)}'s entries in the Chain Codex`, ok: (p) => codexFound(p, spec) >= CODEX_ENTRIES[spec].length });
+TITLES.push({ id: 'codex_all', name: 'Keeper of the Codex', how: `Find every entry in the Chain Codex (${CODEX_ALL})`, ok: (p) => codexTotal(p) >= CODEX_ALL });
 // (1.46) the Wishing Shop's titles (sim/shop.js)
 for (const z of PRIZES) if (z.kind === 'title') TITLES.push({ id: 'shop_' + z.ref, name: z.title, how: 'The Wishing Shop (the pause menu)', ok: (p) => shopHas(p, z.id) });
 export const TITLE_BY_ID = Object.fromEntries(TITLES.map((t) => [t.id, t]));

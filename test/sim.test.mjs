@@ -1376,6 +1376,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.events.length = 0;
   p.stats.crit = 0;
   p.autoAttack = false;
+  p.cxLast = null; // (1.77) not the second of a Chain Codex pair (W then Q is one): this checks the kunai alone
   cast(w, 'q', 6, 0);
   const ku = w.projectiles.filter((pr) => pr.kind === 'kunai');
   check('Starglass Kunai: one from you and one from each shadow', ku.length === 2, String(ku.length));

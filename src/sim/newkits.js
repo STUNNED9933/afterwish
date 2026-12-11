@@ -182,7 +182,7 @@ export const NEW_FORMS = {
       e: { key: 'E', name: 'Swift Step', type: 'dash', icon: 'swift_step', unlock: 3, cd: 5, range: 10, minRange: 3, duration: 0.16, width: 2.4, critBuff: { pct: 30, dur: 4 }, qReset: true,
         dmg: ad(1.6, 16, 6),
         desc: 'Step 10 m in a blur, cutting what you pass. Thousand Cuts is ready again at once: +30% critical strike chance for 4 seconds.' },
-      r: { key: 'R', name: 'Heaven Splitter', type: 'screenslash', icon: 'heaven_splitter', unlock: 6, cd: 12, radius: 30, delay: 0.35,
+      r: { key: 'R', name: 'Heaven Splitter', type: 'screenslash', icon: 'heaven_splitter', unlock: 6, cd: 12, radius: 30, delay: 0.35, finale: true, finaleMult: 4.5, // (1.74.36) the form's finale
         dmg: ad(9, 100, 30),
         desc: 'Sheathe the sword, and a moment later the air itself is cut: every enemy within 30 m takes a great deal.' },
     },
@@ -201,7 +201,7 @@ export const NEW_FORMS = {
       e: { key: 'E', name: 'Root Stride', type: 'dash', icon: 'root_stride', unlock: 3, cd: 4, range: 9, minRange: 3, duration: 0.25,
         dmg: () => 0,
         desc: 'Stride 9 m toward your cursor, roots tearing up behind you.' },
-      r: { key: 'R', name: 'Strangling Roots', type: 'nova2', fx: 'roots', icon: 'strangling_roots', unlock: 6, cd: 8, radius: 6, at: true, range: 20,
+      r: { key: 'R', name: 'Strangling Roots', type: 'nova2', fx: 'roots', icon: 'strangling_roots', unlock: 6, cd: 8, radius: 6, at: true, range: 20, finale: true, finaleMult: 4, // (1.74.36) the form's finale
         dmg: ad(5, 55, 17),
         desc: 'Roots burst up by your cursor (20 m) and crush everything within 6 m.' },
     },
@@ -219,7 +219,7 @@ export const NEW_FORMS = {
       e: { key: 'E', name: 'Ley Step', type: 'leystep', icon: 'ley_step', unlock: 3, cd: 4, range: 9,
         dmg: () => 0,
         desc: 'Blink 9 m toward your cursor.' },
-      r: { key: 'R', name: 'Annihilation', type: 'cataclysm', icon: 'annihilation', unlock: 6, cd: 7, range: 22, radius: 8, delay: 0.5, per: 0,
+      r: { key: 'R', name: 'Annihilation', type: 'cataclysm', icon: 'annihilation', unlock: 6, cd: 7, range: 22, radius: 8, delay: 0.5, per: 0, finale: true, finaleMult: 4.5, // (1.74.36) the form's finale
         dmg: ad(9, 100, 30),
         desc: 'A greater star falls by your cursor a moment later: everything within 8 m takes a great deal.' },
     },
@@ -235,7 +235,7 @@ export const NEW_FORMS = {
       w: { key: 'W', name: 'Broadside', type: 'broadside', icon: 'broadside', unlock: 2, cd: 6, range: 18, n: 6, radius: 2.6, gap: 0.12,
         dmg: ad(2.4, 26, 9),
         desc: 'The ship fires a broadside: six cannonballs land one after another along the line toward your cursor (18 m), each 2.6 m.' },
-      r: { key: 'R', name: 'Fire All Cannons', type: 'nova2', fx: 'allcannons', icon: 'all_cannons', unlock: 6, cd: 9, radius: 9, at: true, range: 20,
+      r: { key: 'R', name: 'Fire All Cannons', type: 'nova2', fx: 'allcannons', icon: 'all_cannons', unlock: 6, cd: 9, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, // (1.74.36) the form's finale
         dmg: ad(8, 90, 26),
         desc: 'Every gun on the ship at once, on the spot by your cursor (20 m): everything within 9 m takes a great deal.' },
     },
@@ -428,6 +428,7 @@ export const kitMethods = {
           if (pts.length < 30) pts.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
         }
         this.emit('cast', { slot, fx: 'screenslash', x: p.x, z: p.z, radius: c.radius, delay: def.delay, pts });
+        if (def.finale && p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.15, kind: 'formEnd', pid: this.cur.pid }); // (1.74.36) the finale
         return true;
       }
       case 'turret': {
@@ -494,6 +495,7 @@ export const kitMethods = {
         this.delayed.push({ t: def.delay, kind: 'quake', x: at.x, z: at.z, radius: c.radius, dmg: dmg * k, tele, stun: 0, slot, fx: 'starfall', big: true });
         this.emit('cast', { slot, fx: 'meteor', x: at.x, z: at.z, radius: c.radius, delay: def.delay, tele: tele.id, ley: true, stacks, big: true });
         if (per > 0 && stacks >= LEY.max && !p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.05, kind: 'kitForm', pid: this.cur.pid, spec: 'leymage' });
+        if (def.finale && p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.15, kind: 'formEnd', pid: this.cur.pid }); // (1.74.36) the finale
         return true;
       }
       case 'dice': {

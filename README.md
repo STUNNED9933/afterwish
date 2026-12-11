@@ -160,6 +160,43 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Form finales (1.74.36)
+
+"samurai ulti in bossing form should do way more damage and % missing health damage but end the bossing form (this
+should be consistent for all subclasses as they should not be trapped in bossing form, and not have to manage an extra
+skill to click off cooldown to maintain max dps)". Every bossing form's R is now its finale (sim/forms.js `FINALE`):
+- One press, harder than before, and up to half as hard again by the form's last moment.
+- Every enemy it strikes also loses 12% of the health it is missing (4% from a boss).
+- The form ends.
+- If the form runs out first, the finale goes off by itself at the nearest enemy within 30 m, so waiting costs
+  nothing.
+- Its tooltip says all this while you are in the form.
+
+The forms:
+- **Samurai, Grovekeeper, Ley Mage, Corsair:** Heaven Splitter, Strangling Roots, Annihilation and Fire All Cannons
+  were R skills on a cooldown, cast again and again. Each is now a single finale, 4.5 times as hard (Strangling Roots
+  4 times).
+- **Bulwark, Assassin, Shadowdancer, Pyromancer:** Judgment, Final Harvest, Eclipse and Rebirth Nova already ended
+  their forms; they gain the missing-health share (Final Harvest is also 1.6 times as hard).
+- **Frostbinder:** Whiteout now goes at any fill, with a cut for each sixteenth filled, never under four.
+- **Windrunner:** stepping out of Stormborne is a last downpour on every enemy within 38 m.
+- **Sharpshooter:** a Wyrmshot held on 0.6 s past its last stage is the finale. Drawn to any stage and let go, it is
+  the Wyrmshot it always was, so the three-shot renewal of Dragonsight still works.
+- **Berserker:** the Crimson Fiend comes and goes with Crimson Oath, which has no R of its own.
+
+A new test (test/finale.test.mjs) covers each form: its R ends it and takes the share, it goes off by itself when the
+form runs out, and a boss loses the smaller share.
+
+The bench bot now keeps a form's finale for its last moment, as a player would. Before, it pressed Judgment, Final
+Harvest and Eclipse the moment they were ready, ending those forms at once. Average player, boss damage a second,
+compared with 1.74.35:
+- Up: Bulwark 4.8M to 8.4M (the Aegis is now kept to its end), Windrunner 5.7M to 7.2M, Pyromancer 5.3M to 5.8M.
+- Down: Samurai 6.0M to 4.6M, Corsair 5.8M to 4.7M, Assassin 5.7M to 4.9M, Ley Mage 5.1M to 4.6M, Grovekeeper 6.1M
+  to 5.4M.
+- Shadowdancer 72M to 36M.
+
+Ko Ko is testing them by hand; a balance pass follows his notes.
+
 ### Cooldown give-backs as a share of the cooldown (1.74.35)
 
 "skills should give percentage max cooldown reduction rather than fixed second reduced to prevent cases where the skill

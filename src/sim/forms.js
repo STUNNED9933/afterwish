@@ -41,6 +41,16 @@ const angGap = (a, b) => {
 /** How long forms last, and the wait before a form's own R can go (so the press that opened it cannot end it). */
 // rest: after a form ends, the seconds before its R (or its marks, or the Gale) can bring it back; fixed, haste does
 // not shorten it, so a form is a part of the fight (about a third of it), not all of it
+/**
+ * (1.74.36) Ko Ko: "samurai ulti in bossing form should do way more damage and % missing health damage but end the bossing
+ * form (this should be consistent for all subclasses as they should not be trapped in bossing form, and not have to manage
+ * an extra skill to click off cooldown to maintain max dps)". Every form's R is its finale: one press, `finaleMult` times
+ * its damage (more the longer you have been in the form, up to `grow` again at the end), and each enemy it strikes takes
+ * a share of the health it is missing besides (`missing`, a boss `missingBoss`), and the form ends. If the form runs out
+ * first the finale goes off by itself at the nearest enemy (`reach`), so waiting costs nothing. `win`: how long its blows
+ * count as the finale's (Whiteout's cuts take a few seconds).
+ */
+export const FINALE = { grow: 0.5, missing: 0.12, missingBoss: 0.04, win: 6, reach: 30 };
 export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, calmGrace: 3, rest: 0, restMin: 0 }; // (1.14.2) no rest after a form: R's own cooldown is the only wait (spam it)
 
 /** (1.21.3) The Sharpshooter's dragon guard: it takes one blow that would fell her, or take a fifth of her life or
@@ -74,7 +84,7 @@ export const FORMS = {
         desc: 'Three blows, Q after Q, each reaching further than Cleave: a rising sweep (10.5 m), a shield-edge cut (11.5 m), then a great overhead blow that lands far ahead (13.5 m); the last two hit 35% and 110% harder. Each strikes harder at the end of its reach: enemies in the outer third take 60% more (the sweet spot, shown in gold on the ground while you are the Aegis), and only there does it stun for a moment (bosses stagger). The cooldown runs from the first blow; each next blow is ready a third of the way through it.' },
       e: { key: 'E', name: 'Aegis Charge', type: 'dash', icon: 'aegis_charge', fx2: 'aegischarge', unlock: 3, cd: 1, range: 9, minRange: 3, duration: 0.26, width: 2.6, stunAll: 1, dmg: ad(1.9, 24, 7),
         desc: 'Charge 9 m behind your shield, hitting everything you run through and stunning it for 1 second, bosses too. Nothing can hit you mid-charge. 1 second cooldown.' },
-      r: { key: 'R', name: 'Judgment', type: 'nova2', icon: 'judgment', fx: 'judgment', unlock: 6, cd: 1, radius: 8.5, stun: 1.2, finale: true, dmg: ad(6.5, 90, 22),
+      r: { key: 'R', name: 'Judgment', type: 'nova2', icon: 'judgment', fx: 'judgment', unlock: 6, cd: 1, radius: 8.5, stun: 1.2, finale: true, finaleMult: 1, dmg: ad(6.5, 90, 22),
         desc: 'Bring the Aegis down: a column of light hits everything within 8.5 m and stuns it for 1.2 s (bosses stagger hard). Ends the Aegis.' },
     },
   },
@@ -97,7 +107,7 @@ export const FORMS = {
       r: { key: 'R', name: 'Wyrmshot', type: 'wyrmshot', icon: 'dragonfire', fx: 'wyrmshot', hold: true, free: true, unlock: 6, cd: 0.6, range: 46, width: 2.6, slow: 0.35,
         charge: { maxT: 5, step: 1, stages: 5, mult: 0, r1: 1, perfect: 0.25, perfectMult: 1, perStage: 5, perfectPer: 10 }, seek: 5, // (1.16.19) five stages, a second each; (1.19.5) each stage reached is five times a tap's damage: 5x, 10x ... 25x at the fifth; (1.21.3) Perfect, ten times a stage: up to 50x
         dmg: ad(1.2, 14, 4.4), // (a tap; (1.19.5) each stage reached is 5x this: 25x at the fifth; (1.21.3) Perfect, 10x a stage: 50x at the fifth)
-        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and each stage multiplies the shot: 5 times a tap at the first, 10 at the second, up to 25 times at the fifth. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot: ten times a tap a stage instead of five (50 times at the fifth). Every Wyrmshot that strikes renews Dragonsight in full.' },
+        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and each stage multiplies the shot: 5 times a tap at the first, 10 at the second, up to 25 times at the fifth. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot: ten times a tap a stage instead of five (50 times at the fifth). Every Wyrmshot that strikes renews Dragonsight in full. Held on past its last stage (0.6 s more) it is the finale: it ends Dragonsight.' },
     },
   },
   windrunner: {
@@ -116,7 +126,7 @@ export const FORMS = {
       e: { key: 'E', name: 'Gale Rush', type: 'dash', icon: 'cyclone', unlock: 1, cd: 3, range: 10, minRange: 10, duration: 0.22, width: 2.5,
         dmg: (s, l) => (0.16 * s.ad + 1.8 + 0.6 * l) * Math.max(0.5, (s.as || 1) / 2),
         desc: 'Rush 10 m toward your cursor as a gust, over anything in the way, cutting everything you pass through. Harder the faster you shoot.' },
-      r: { key: 'R', name: 'Stormborne', type: 'calm', icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. Press R to step out of the wind early and take back your bow (not in its first 3 seconds, so a double press cannot end it).' },
+      r: { key: 'R', name: 'Stormborne', type: 'calm', icon: 'cyclone', unlock: 1, cd: 0, dmg: () => 0, desc: 'Nothing can touch you, and arrows fall on every enemy within 38 m, ten volleys a second (six enemies a volley, nearest first), harder the faster you shoot. Press R to step out of the wind early and take back your bow (not in its first 3 seconds, so a double press cannot end it): stepping out is the finale, a last downpour on every enemy within 38 m.' },
     },
   },
   // -------------------------------------------------------------------- Rogue
@@ -130,7 +140,7 @@ export const FORMS = {
         desc: 'Throw the scythe spinning 20 m at the enemy nearest your cursor (or toward your cursor); it cuts everything on the way out and again on the way back.' },
       e: { key: 'E', name: "Death's Stride", type: 'dash', icon: 'death_stride', fx2: 'deathstride', unlock: 3, cd: 5, range: 8, minRange: 2, duration: 0.18, width: 2.2, hide: 0.7, dmg: ad(1.6, 20, 6),
         desc: 'Stride 8 m through the shadow, cutting what you pass; you stay in it a moment longer, untouchable (0.7 s).' },
-      r: { key: 'R', name: 'Final Harvest', type: 'harvest', icon: 'final_harvest', fx: 'harvest', unlock: 6, cd: 1, radius: 20, finale: true, dmg: () => 0,
+      r: { key: 'R', name: 'Final Harvest', type: 'harvest', icon: 'final_harvest', fx: 'harvest', unlock: 6, cd: 1, radius: 20, finale: true, finaleMult: 1.6, dmg: () => 0,
         desc: 'As the Reaper, half of all the damage you deal is stored, enemy by enemy. Final Harvest reaps it: every enemy within 20 m takes all that was stored on it at once. It comes by itself when the Reaper ends; press R to reap it now (and end the Reaper).' },
     },
   },
@@ -146,7 +156,7 @@ export const FORMS = {
         desc: 'Call three shadows out of the dark round the enemy nearest your cursor (18 m): one behind it and one on each side, facing it. They stay as your shadows do and copy your cuts; they cannot be traded places with.' },
       e: { key: 'E', name: 'Umbral Blink', type: 'blinkTo', icon: 'nightstep', fx: 'umbralblink', unlock: 3, cd: 4, range: 9, minRange: 1.5, empower: 1, dmg: () => 0,
         desc: 'Blink to your cursor in an instant (up to 9 m), and your next skill deals 100% more.' },
-      r: { key: 'R', name: 'Eclipse', type: 'nova2', icon: 'eclipse', fx: 'eclipse', unlock: 6, cd: 1, radius: 5.5, finale: true, fromShadows: true, dmg: ad(4.2, 60, 15),
+      r: { key: 'R', name: 'Eclipse', type: 'nova2', icon: 'eclipse', fx: 'eclipse', unlock: 6, cd: 1, radius: 5.5, finale: true, finaleMult: 1.25, fromShadows: true, dmg: ad(4.2, 60, 15),
         desc: 'You and every shadow burst at once, hitting everything within 5.5 m of each. Ends the Umbral.' },
     },
   },
@@ -163,7 +173,7 @@ export const FORMS = {
         desc: 'Beat your wings and climb, then dive up to 22 m onto your cursor and explode on landing: everything within 6 m is hit and gets 4 burns.' },
       e: { key: 'E', name: 'Wingbeat', type: 'blinkTo', icon: 'wingbeat', fx: 'wingbeat2', unlock: 3, cd: 3, range: 8, minRange: 4, wingBurst: { radius: 6, knock: 8, burn: 3 }, trailFire: { life: 3, width: 1.8, burn: 2 }, dmg: ad(2.0, 24, 7.5),
         desc: 'One great beat of your wings carries you 8 m toward your cursor in a sheet of flame, leaving fire where you flew (3 s). Where you land, the wind of your wings blasts everything within 6 m away and sets 3 burns.' },
-      r: { key: 'R', name: 'Rebirth Nova', type: 'nova2', icon: 'rebirth_nova', fx: 'rebirth', unlock: 6, cd: 1, radius: 9.5, finale: true, detonate: 1.5, dmg: ad(5, 70, 18),
+      r: { key: 'R', name: 'Rebirth Nova', type: 'nova2', icon: 'rebirth_nova', fx: 'rebirth', unlock: 6, cd: 1, radius: 9.5, finale: true, finaleMult: 1.25, detonate: 1.5, dmg: ad(5, 70, 18),
         desc: 'Burst into a nova 9.5 m round you, and every burn on everything it hits goes off at once, for 150% of what it had left to burn. Ends the Phoenix.' },
     },
   },
@@ -184,7 +194,7 @@ export const FORMS = {
         desc: 'Raise the sword and call winter down: a breath (0.2 s), then everything within 12 m is struck by ice from the sky, gets 3 Hoarfrost and Shatters at once.' },
       e: { key: 'E', name: 'Snowfall Waltz', type: 'dash', icon: 'snow_waltz', fx2: 'waltz', unlock: 3, cd: 5, range: 14, minRange: 3, duration: 0.26, width: 3.4, frost: 2, deflect: true, doubles: { n: 2, spread: 0.45 }, dmg: ad(2.3, 26, 8),
         desc: 'A spinning dash 14 m through your enemies, cutting all you pass (2 Hoarfrost) and turning back every shot on the way; two ice doubles of you dance out beside you and do the same.' },
-      r: { key: 'R', name: 'Whiteout', type: 'whiteout', icon: 'whiteout', fx: 'whiteout', unlock: 6, cd: 1, finale: true, dmg: ad(11, 130, 36),
+      r: { key: 'R', name: 'Whiteout', type: 'whiteout', icon: 'whiteout', fx: 'whiteout', unlock: 6, cd: 1, finale: true, finaleMult: 1.25, dmg: ad(11, 130, 36),
         desc: 'Every blow you land as the Frostblade fills Whiteout. Full, R: you vanish into the snow and cut sixteen times in under 5 seconds, each a drawing cut 18 m long that you pass right through, laid where it runs through the most enemies (bosses first; round to a new side when it is the same one). Each hits very hard. Nothing touches you meanwhile. Ends the Frostblade.' },
     },
   },
@@ -215,6 +225,49 @@ export const formMethods = {
     this.emit('formOn', { spec, x: p.x, z: p.z, name: F.name, dur: dur === Infinity ? 0 : dur });
     return true;
   },
+  /** (1.74.36) The form's time is up: its finale goes off by itself at the nearest enemy (if it has not yet), else it ends. */
+  formRunsOut() {
+    const p = this.player, F = p.form && FORMS[p.form.id];
+    if (!F) return;
+    if (p.form.finaleFired || p.form.ending) return; // the finale is landing: it ends the form itself
+    const def = F.kit && F.kit.r;
+    if (def && (def.finale || p.form.id === 'windrunner') && def.type !== 'wyrmshot' && !p.dead) {
+      let best = null, bd = FINALE.reach;
+      for (const e of this.enemies) { if (e.dead || e.state === 'spawn') continue; const d = dist(e.x, e.z, p.x, p.z); if (d < bd) { bd = d; best = e; } }
+      if (best) {
+        p.form.ending = true;
+        p.cd.r = 0; p.castLock = 0; p.hold = null;
+        const seq = this.castSeq || 0;
+        if (p.form.id === 'windrunner') this.stormFinale(); else this.castAbility('r', best.x, best.z);
+        if ((this.castSeq || 0) > seq || !p.form || p.casting) { if (p.form) this.delayed.push({ t: 6, kind: 'formEnd', pid: this.cur.pid }); return; } // (a cast time: it lands, then the form ends; a safety: it always ends)
+      }
+    }
+    this.leaveForm('time');
+  },
+  /** (1.74.36) Stormborne's finale: stepping out of the wind, one last downpour on every enemy within its reach. */
+  stormFinale() {
+    const p = this.player, F = FORMS.windrunner, q = F.kit.q;
+    if (!p.form || p.form.id !== 'windrunner') return;
+    const R = 38;
+    let base = 0;
+    try { base = this.abilityDamage('q'); } catch { base = typeof q.dmg === 'function' ? q.dmg(p.stats, p.level) : 0; } // Downburst's blow, as it is now
+    this.finaleStart(F.kit.r, 1.5); // half as much again (more the longer the storm blew), on every enemy in reach
+    const pts = [];
+    for (const e of this.enemies) {
+      if (e.dead || e.state === 'spawn' || dist(e.x, e.z, p.x, p.z) > R + e.radius) continue;
+      this.hitEnemy(e, base, { source: 'r' });
+      if (pts.length < 40) pts.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
+    }
+    this.emit('cast', { slot: 'r', fx: 'stormFinale', x: p.x, z: p.z, radius: R, pts, noMove: true });
+    this.leaveForm('finale');
+  },
+  /** (1.74.36) From now until FINALE.win seconds pass, the hero's R blows are the finale's (hitEnemy reads p.finaleHit). */
+  finaleStart(def, mult) {
+    const p = this.player;
+    const inForm = p.form ? Math.min(1, (this.time - p.form.at) / Math.max(1, p.form.dur === Infinity ? 1 : p.form.dur)) : 1;
+    p.finaleHit = { until: this.time + FINALE.win, ids: new Set(), mult: (mult || def.finaleMult || 1) * (1 + FINALE.grow * inForm) };
+    if (p.form) p.form.finaleFired = true;
+  },
   /** Leave the form: the base cooldowns come back, less the time that passed (the R that opened it starts now). */
   /** (1.16.10) Final Harvest: every enemy within reach takes all that was stored on it while you were the Reaper. */
   reapHarvest() {
@@ -236,6 +289,7 @@ export const formMethods = {
   leaveForm(why = 'time') {
     const p = this.player;
     if (!p.form) return;
+    if (p.finaleHit) p.finaleHit.until = Math.min(p.finaleHit.until, this.time + 0.05); // (1.74.36) the finale's blows end with the form
     p.empowerNext = 0; // (1.23) an Umbral Blink's edge goes with the form
     if (p.form.id === 'assassin' && !p.harvested && why !== 'respec') this.reapHarvest(); // (1.16.10) it comes by itself as the Reaper ends
     if (p.form.id === 'grovekeeper' && why !== 'respec' && this.mechBoom) this.mechBoom(); // (1.31) the Elder Treant bursts into thorns
@@ -297,7 +351,7 @@ export const formMethods = {
       else if (p.form.t !== Infinity) {
         p.form.t -= dt;
         // (1.21.3) Dragonsight with a Wyrmshot still drawn: kept until the shot is loosed
-        if (p.form.t <= 0 && !(FORMS[p.form.id] && FORMS[p.form.id].refreshOnHit && p.hold && p.hold.slot === 'r')) this.leaveForm('time');
+        if (p.form.t <= 0 && !p.whiteout && !(FORMS[p.form.id] && FORMS[p.form.id].refreshOnHit && p.hold && p.hold.slot === 'r')) this.formRunsOut();
       }
     }
     if (this.stepKits3) this.stepKits3(dt); // (1.31) spirits, ley circle, dice, the Treant, the ghost ship
@@ -930,12 +984,15 @@ export const formMethods = {
       case 'whiteout': {
         // (1.16.13) Whiteout: only when full; then ten cuts from enemy to enemy (stepWhiteout), and the form ends
         const F = p.form, W = FORMS.frostbinder.whiteout;
-        if (!F || (F.meter || 0) < W.max) { this.emit('whiteoutEmpty', { x: p.x, z: p.z, meter: Math.floor(F ? F.meter || 0 : 0) }); p.cd[slot] = 0; return true; }
+        // (1.74.36) the finale goes at any fill (nobody is held in the form waiting for it): a cut for each sixteenth filled,
+        // never under four; full, all of them
+        if (!F) { p.cd[slot] = 0; return true; }
+        const fill = Math.min(1, (F.meter || 0) / W.max), cuts = Math.max(4, Math.round(W.slashes * fill));
         F.meter = 0;
         // (1.23) it stays where she began: every cut is at an enemy within reach of that spot (not of the last cut's end,
         // which walked her across the map while farming), the enemy she was fighting first, and she comes back to it
         const focus = this.foeFor(x, z, 6, W.reach, W.reach, W.reach);
-        p.whiteout = { n: 0, max: W.slashes, next: 0.15, dmg, ox: p.x, oz: p.z, focus: focus ? focus.id : null };
+        p.whiteout = { n: 0, max: cuts, next: 0.15, dmg, ox: p.x, oz: p.z, focus: focus ? focus.id : null };
         p.hideT = Math.max(p.hideT || 0, 0.4);
         p.guardT = 0;
         p.guard = null;
@@ -969,6 +1026,10 @@ export const formMethods = {
         // the bright moment just after any stage it is Perfect
         const stage = Math.min(C.stages || 1, Math.floor(held / (C.step || C.maxT) + 1e-6));
         const full = stage >= 1;
+        // (1.74.36) held on past its last stage (an overdraw, 0.6 s more: never by accident, since the last stage is let go
+        // in its own bright moment), the Wyrmshot is Dragonsight's finale: the missing-health share, and the form ends
+        const wFinale = !!(p.form && p.form.id === 'sharpshooter' && held >= C.maxT + 0.6 && !this.recasting);
+        if (wFinale) { this.finaleStart(def, def.finaleMult || 1); this.delayed.push({ t: 0.3, kind: 'formEnd', pid: this.cur.pid }); }
         const gz0 = p.gazeId != null ? this.enemyById(p.gazeId) : null;
         const t = this.enemyNear(x, z, def.seek || 5, range + 2);
         let sa = t ? dAtan2(t.z - p.z, t.x - p.x) : a;

@@ -44,7 +44,7 @@ import { cleanCommand } from './cmdguard.js';
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt } from './talents.js';
-import { FORMS, FORM, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
+import { FORMS, FORM, FINALE, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
 import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeeper, Ley Mage and Corsair
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
@@ -3210,7 +3210,7 @@ export class World {
       // (1.16.3) R again: out of the wind, bow in hand; (1.16.13) not in its first 3 seconds, so a double press
       // cannot throw it away
       if (this.time - p.form.at < FORM.calmGrace) { this.emit('windHold', { x: p.x, z: p.z, left: Math.ceil(FORM.calmGrace - (this.time - p.form.at)) }); return; }
-      this.leaveForm('cancel');
+      this.stormFinale(); // (1.74.36) stepping out of the wind is its finale: one last downpour (sim/forms.js)
       this.emit('cast', { slot, fx: 'windCalm', x: p.x, z: p.z, noMove: true });
       return;
     }
@@ -3290,6 +3290,7 @@ export class World {
       if (def.type !== 'sig') p.sigLink = { slot, until: this.time + FLOW.window };
     }
     this.castSeq = (this.castSeq || 0) + 1; // (1.27.1) it went off (castAbility's augments look for this)
+    if (slot === 'r' && p.form && def.finale && def.type !== 'wyrmshot' && !this.recasting) this.finaleStart(def); // (1.74.36) the form's finale: its blows count as the finale's (hitEnemy)
     if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) this.cdShave(k, 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
     this.followCast(slot); // (1.72) straight after the skill its twist names: the twist (sim/follows.js)
@@ -13913,6 +13914,17 @@ export class World {
       if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z });
     }
     let dmg = base;
+    // (1.74.36) a form's finale (sim/forms.js FINALE): its blows hit harder, and each enemy it strikes first loses a share
+    // of the health it is missing
+    if (opts.source === 'r' && p.finaleHit && this.time <= p.finaleHit.until && base > 0) {
+      const FH = p.finaleHit;
+      dmg *= FH.mult;
+      if (!FH.ids.has(e.id)) {
+        FH.ids.add(e.id);
+        const miss = Math.max(0, e.maxHp - e.hp) * (e.def.boss ? FINALE.missingBoss : FINALE.missing);
+        if (miss >= 1) { this.hitEnemy(e, miss, { raw: true, canCrit: false, source: 'finale' }); if (e.dead) return; }
+      }
+    }
     if (e.leyMarkT > this.time && e.leyMarkPid === this.cur.pid && opts.source && opts.source !== LEY_MARK.slot && !opts.dot && !opts.chainEcho) dmg *= 1 + LEY_MARK.amp; // (1.57) the Ley Mark: her other skills strike it harder
     if (this.mods.pRule && base > 0) dmg *= this.passiveBefore(e, opts); // (1.58) a passive with a rule of its own
     if (this.mods.pr && base > 0) dmg *= this.prBefore(e, opts); // (1.62) and the other twenty-four

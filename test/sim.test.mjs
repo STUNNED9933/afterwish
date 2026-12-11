@@ -1768,7 +1768,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Absolute Zero (W, 1.16.13): Shatters what carries Hoarfrost within 12 m, and the Frostblade goes on', w.events.some((ev) => ev.type === 'frostShatter') && p.form && p.form.id === 'frostbinder');
     // Whiteout: not until full; then ten cuts from enemy to enemy, a boss first, and the form ends
     p.form.meter = 40; p.cd.r = 0; p.castLock = 0; w.events.length = 0; cast(w, 'r', 3, 0);
-    check('Whiteout: not before it is full', !p.whiteout && w.events.some((ev) => ev.type === 'whiteoutEmpty'));
+    // (1.74.36) the finale goes at any fill: a cut for each sixteenth filled, never under four (here 40%: six)
+    check('Whiteout (1.74.36): at any fill, fewer cuts the emptier it is', !!p.whiteout && p.whiteout.max === 6, p.whiteout ? String(p.whiteout.max) : 'none');
+    p.whiteout = null; p.hideT = 0; if (p.finaleHit) p.finaleHit = null; p.form.finaleFired = false; // (back, for the full one below)
     const others = [dummy(w, -8, 4), dummy(w, 6, -7)];
     const wboss = w.spawnEnemy('boss', { x: 12, z: 2, level: p.level }); wboss.x = wboss.px = 12; wboss.z = wboss.pz = 2; wboss.hp = wboss.maxHp = 1e12; wboss.state = 'recover'; wboss.t = 999;
     p.form.meter = 100; p.cd.r = 0; p.castLock = 0; w.events.length = 0; cast(w, 'r', 3, 0);

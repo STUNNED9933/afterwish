@@ -98,7 +98,10 @@ function bot(w, near, nd, ranged) {
     if (AVG && w._avg.rnd() < 0.2) { const a = Math.atan2(near.z - p.z, near.x - p.x) + Math.PI / 2; return { x: near.x + Math.cos(a) * 6, z: near.z + Math.sin(a) * 6 }; }
     return { x: near.x, z: near.z };
   };
-  const castK = (k, hold = false) => { const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
+  // (1.74.36) a form's R is its finale and ends the form: a player keeps it for the form's last moment (or lets it go
+  // off by itself when the form runs out)
+  const finaleWait = (k) => k === 'r' && p.form && w.kit.r && w.kit.r.finale && w.kit.r.type !== 'wyrmshot' && p.form.t > 1.2;
+  const castK = (k, hold = false) => { if (finaleWait(k)) return; const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
   if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150 && ok('r')) castK('r'); // (1.14) the storm when the Gale is full
   // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment; (1.16.24) an average player picks a
   // stage (2 to 5) and lets go a little off the moment (late by about a tenth of a second, give or take 0.15)

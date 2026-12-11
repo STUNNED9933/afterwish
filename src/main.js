@@ -27,6 +27,7 @@ import { Loading } from './ui/loading.js';
 import { memoryOf, echoOf } from './lacuna/memory.js';
 import { levelOf as lacunaLevelOf } from './lacuna/levels.js';
 import { Hud, Tooltip, svg, questPins } from './ui/hud.js';
+import { aimsItself } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
 import { Inventory, itemCell } from './ui/inventory.js';
 import { Town } from './ui/town.js';
 import { Input } from './input.js';
@@ -181,6 +182,7 @@ function start(hot = {}) {
   let renderer;
   try {
     renderer = new Renderer(canvas);
+    renderer.labelAt = (x, y) => { try { return hud.labelAt(x, y); } catch { return null; } }; // (1.74.29) a name tag counts as the thing it names
     // (1.70.2) a fight is on: an enemy alive within 16 m of the hero (ahead-of-need model loading waits for calm)
     preloadGate.calm = () => { const p = world && world.player; if (!p || !world.enemies) return true; for (const e of world.enemies) if (e && !e.dead && e.hp > 0 && Math.abs(e.x - p.x) < 16 && Math.abs(e.z - p.z) < 16) return false; return true; };
     renderer.keepTier = () => (world && world.player && world.player.keep ? world.player.keep.tier : 1); // (0.81) people walking about the keep
@@ -403,6 +405,7 @@ function start(hot = {}) {
     setLead: (pt) => { renderer.petLead = pt; },
     send: (cmd) => world.command(cmd),
     online: () => openingNext !== 'offline',
+    loading: () => loading.open, // (1.74.29) its lines wait behind the loading screen
     onDone: ({ name }) => {
       document.body.classList.remove('op-on');
       if (world.map && world.map.opening) world.map = MAPS[world.map.id] || world.map; // Haven itself again (safe, and healing)
@@ -410,7 +413,7 @@ function start(hot = {}) {
       settings.openingSeen = true;
       const next = openingNext;
       openingNext = null;
-      if (next === 'offline' || !next) { storeSettings(settings); hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10); return; }
+      if (next === 'offline' || !next) { storeSettings(settings); hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10); sizesTip(); return; }
       settings.openingGrant = { name }; // given again by the server, once there (joinWith)
       storeSettings(settings);
       persist();
@@ -1101,7 +1104,10 @@ function start(hot = {}) {
     // (1.0) once the Wishkeep is open, the day starts there (Haven is a walk or the Waygate away)
     if (world.keepOpen && world.keepOpen()) world.command({ type: 'travel', to: KEEP.map });
     else hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10);
+    sizesTip();
   }
+  /** (1.74.29) once, a little after you first set out: where to make things bigger (Ko Ko: "it should also be well known") */
+  function sizesTip() { if (!settings.sizesTold) setTimeout(() => { if (!opening.active && mode === 'play' && !settings.sizesTold) { settings.sizesTold = true; storeSettings(settings); hud.hint('Text or buttons too small? Esc, then Settings, then Display: Interface size and Text size.', 9); } }, 12000); }
 
   // --------------------------------------------------------------- augments
   // (0.66) Auto-pick: take the offered augment that ranks highest in your own priority list (ui/augpriority.js).
@@ -3297,9 +3303,28 @@ function start(hot = {}) {
     if (!H || H.rate > 1) return null; // on its own map: every fight is sign of it
     return guideTo(world, H.home.map((m) => ({ map: m })));
   }
+  /** (1.74.29) Ko Ko: "a way to disable auto aim on specific skills (or even all skills) in settings". Is this slot's skill
+   *  aimed by hand: all of them (the switch off), or this one skill (by its name, so a form's own skill on the same key
+   *  keeps its own choice)? */
+  function handAimed(slot) {
+    if (settings.autoAim === false) return true;
+    const d = slot && world && world.kit ? world.kit[slot] : null;
+    return !!(d && settings.handAim && settings.handAim[d.name]);
+  }
+  /** (1.74.29) Settings: the hero's own skills that aim themselves, each with its own switch. */
+  function renderAimSkills() {
+    const box = $('auto-aim-skills');
+    if (!box) return;
+    const kit = world && world.kit ? world.kit : {};
+    const list = SKILL_SLOTS.filter((s) => kit[s] && !kit[s].passive && aimsItself(kit[s]));
+    const all = settings.autoAim !== false, H = settings.handAim || {};
+    box.classList.toggle('off', !all);
+    box.innerHTML = list.length ? `<p class="setting-desc">Each skill of your ${esc((CLASSES[world.cls] || {}).name || 'hero')}'s that aims itself. Untick one to aim it by hand.</p>`
+      + list.map((s) => `<label class="aim-skill"><input type="checkbox" data-aimskill="${esc(kit[s].name)}" ${all && !H[kit[s].name] ? 'checked' : ''} ${all ? '' : 'disabled'}><kbd>${esc(slotKey(s) || s.toUpperCase())}</kbd> ${esc(kit[s].name)}</label>`).join('') : '';
+  }
   /** (1.73) Where a skill cast at the cursor will really go (it aims itself unless that is turned off): for its preview. */
   function aimedAt(slot, g) {
-    if (settings.autoAim === false || !world || !world.aimFor || !world.player) return [g.x, g.z];
+    if (handAimed(slot) || !world || !world.aimFor || !world.player) return [g.x, g.z];
     const [x, z] = world.aimFor(slot, g.x, g.z);
     return [x, z];
   }
@@ -4468,6 +4493,26 @@ function start(hot = {}) {
     frostbinder: 'Piles frost on enemies and shatters it; later, a sword of ice and a dance.',
     leymage: 'Draws a circle and fights from inside it: there every spell is faster and stronger.',
   };
+  // (1.74.29) Ko Ko: "class descriptions need more readability, and an option to view detailed information, with simple
+  // version as the default". Simple: the line above, and three plain facts. Details (the button, or Shift held, as on
+  // every other card in the game): the story, the trait set out a part to a line, and the talents.
+  const SPEC_FACTS = {
+    berserker: ['Close up', 'Damage', 'Stronger when hurt'],
+    bulwark: ['Close up', 'Protects the party', 'Steady'],
+    samurai: ['Close up, from far off', 'Damage', 'Quick and flowing'],
+    sharpshooter: ['Long range', 'Boss damage', 'Patient'],
+    windrunner: ['Ranged', 'Damage', 'Always moving'],
+    grovekeeper: ['Ranged', 'Spirits fight for you', 'Easy to play'],
+    assassin: ['Close up', 'Big single hits', 'Finishes foes'],
+    shadowdancer: ['Middle range', 'One big enemy', 'Tricky'],
+    corsair: ['Middle range', 'Damage', 'Luck'],
+    pyromancer: ['Ranged', 'Crowds', 'Burns over time'],
+    frostbinder: ['Ranged', 'Slows and holds', 'Shatters'],
+    leymage: ['Ranged', 'Damage', 'Holds its ground'],
+  };
+  let specFull = false; // (1.74.29) the details shown on every card
+  /** (1.74.29) a long trait, a part to a line: it is written "... . Red Tempo: ... . Crimson Reach: ..." */
+  const traitParts = (t) => String(t).split(/\.\s+(?=[A-Z][A-Za-z'’ -]{2,28}:\s)/).map((x, i, a) => `<p>${x}${i < a.length - 1 ? '.' : ''}</p>`).join('');
   let specArmed = null; // (1.16.3) the subclass picked, waiting for Confirm
   $('talents-body').addEventListener('pointerdown', (e) => {
     const b = e.target.closest && e.target.closest('button[data-spec]');
@@ -4498,14 +4543,20 @@ function start(hot = {}) {
       $('talents-sub').textContent = p.level < CONFIG.SPEC_LEVEL
         ? `At level ${CONFIG.SPEC_LEVEL} your ${clsName} picks one of these paths. You are level ${p.level}.`
         : `Your ${clsName} is ready to specialise. From level ${CONFIG.TALENT_LEVEL} you earn a talent point every ${CONFIG.TALENT_EVERY} levels. You can change your mind later for gold.`;
+      const tog = document.createElement('div');
+      tog.className = 'spec-toggle';
+      tog.innerHTML = `<button type="button" class="ghost tiny" aria-pressed="${specFull}">${specFull ? 'Show less' : 'Show details'}</button><small>or hold <kbd>Shift</kbd></small>`;
+      tog.querySelector('button').addEventListener('click', () => { specFull = !specFull; sfx.ui(); renderTalents(); });
+      body.appendChild(tog);
       const wrap = document.createElement('div');
-      wrap.className = 'spec-pick';
+      wrap.className = 'spec-pick' + (specFull ? ' full' : '');
       for (const id of specsFor(world.cls)) {
         const sp = SPECS[id];
         const card = document.createElement('div');
         card.className = 'spec-card';
-        const trait = sp.perk ? `<p class="spec-trait"><b>Trait · ${sp.perk.name}</b> (from the start): ${sp.perk.desc}</p>` : '';
-        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}<p>${sp.blurb}</p>${trait}<ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul>`); // (1.32) and its portrait
+        const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${traitParts(sp.perk.desc)}</div>` : '';
+        const facts = (SPEC_FACTS[id] || []).map((t) => `<span>${esc(t)}</span>`).join('');
+        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-facts">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
         // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
         // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
         const armed = specArmed === id;
@@ -5962,7 +6013,7 @@ function start(hot = {}) {
     document.querySelector('#pause .pause-main').classList.toggle('hidden', v !== 'main');
     const st = document.querySelector('#pause .pause-settings');
     st.classList.toggle('hidden', v !== 'settings');
-    if (v === 'settings') st.scrollTop = 0;
+    if (v === 'settings') { st.scrollTop = 0; renderAimSkills(); }
   }
 
   /** (1.9.23) Help: every key in one place, for keys nobody would guess (X, M, G, O...). Opened with ? or its button. */
@@ -5973,6 +6024,7 @@ function start(hot = {}) {
     if (!open) return; // (1.11.2) built each time it opens: what it says follows the story (the Loom)
     const row = (keys, what) => `<div class="hp-row"><span class="hp-keys">${keys.split(' | ').map((k) => k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')).join(' or ')}</span><span>${what}</span></div>`;
     el.innerHTML = `<div class="hp-top"><b>Controls</b><span class="hp-shift setting-desc">Hold <kbd>Shift</kbd> for the details</span><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
+      <p class="hp-sizes setting-desc">Text or buttons too small? <b>Esc</b> → Settings → Display: <b>Interface size</b> and <b>Text size</b>.</p>
       <div class="hp-cols"><div>
         <div class="hp-head">Moving and fighting</div>
         ${row('Right-click', 'Move; on an enemy, attack; on a person or a sign, talk or read')}
@@ -6232,7 +6284,7 @@ function start(hot = {}) {
     },
     attackMoveNear: () => (settings.attackMoveNear === 'hero' ? 'hero' : 'cursor'),
     heldAim: () => settings.heldAim !== false, // (0.61.2) Deadeye aims while R is held
-    freeAim: () => settings.autoAim === false, // (1.73) Settings: "Aim skill-shots for me" (on unless turned off)
+    freeAim: (slot) => handAimed(slot), // (1.73) Settings: "Aim skill-shots for me" (on unless turned off); (1.74.29) or off for that skill
     // (1.8) each slot's indicator: Auto (only skills you aim: none for a spin or a skill you switch on), Always, Never.
     // (0.99.4's one switch, turned off, means Never for every slot until one is set)
     skillPreview: (slot, w) => {
@@ -7448,6 +7500,14 @@ function start(hot = {}) {
   $('auto-aim').addEventListener('change', (e) => {
     settings.autoAim = e.target.checked;
     storeSettings(settings);
+    renderAimSkills();
+  });
+  $('auto-aim-skills').addEventListener('change', (e) => { // (1.74.29) one skill's own switch
+    const n = e.target && e.target.dataset && e.target.dataset.aimskill;
+    if (!n) return;
+    settings.handAim = Object.assign({}, settings.handAim);
+    if (e.target.checked) delete settings.handAim[n]; else settings.handAim[n] = true;
+    storeSettings(settings);
   });
   $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
   $('held-aim').addEventListener('change', (e) => {
@@ -7463,6 +7523,23 @@ function start(hot = {}) {
   });
   // (1.12.8) Simple or Detailed explanations: the detail is marked .x-detail (and a simple wording .x-simple), and hidden
   // unless Detailed is on or Shift is held. A .detail-hint anywhere flips it with a click.
+  // (1.74.29) Ko Ko: "I like that 150% zoom for the page makes the skill UI and npc text bigger. Could add the fontsize and
+  // Ui size flexiblity to our settings" / "it should also be well known to players so they don't have to strain their
+  // eyes". Interface size zooms the HUD; Text size what is read. Both at the top of Display, on the title's first hint,
+  // and in Help.
+  const SIZES = [0.85, 0.9, 1, 1.15, 1.3, 1.5];
+  const applySizes = () => {
+    const ui = SIZES.includes(+settings.uiSize) ? +settings.uiSize : 1, tx = SIZES.includes(+settings.textSize) ? +settings.textSize : 1;
+    // larger only as far as the window has room for it (on a narrow window the bar would squeeze the health bar away)
+    const room = Math.max(1, Math.min(window.innerWidth / 1300, window.innerHeight / 720));
+    document.documentElement.style.setProperty('--ui-k', String(ui > 1 ? Math.min(ui, room) : ui));
+    document.documentElement.style.setProperty('--text-k', String(tx));
+    $('ui-size').value = String(ui); $('text-size').value = String(tx);
+    if (hud && hud.sizeLimitBar) hud.sizeLimitBar();
+  };
+  applySizes();
+  window.addEventListener('resize', applySizes);
+  for (const [id, key] of [['ui-size', 'uiSize'], ['text-size', 'textSize']]) $(id).addEventListener('change', (e) => { settings[key] = +e.target.value; storeSettings(settings); applySizes(); });
   const applyDetail = () => {
     document.body.classList.toggle('detail', settings.detail === 'full');
     $('detail-level').value = settings.detail === 'full' ? 'full' : 'simple';
@@ -7830,6 +7907,9 @@ function start(hot = {}) {
         if (ev.grade === 'perfect') renderer.onPerfectCue && renderer.onPerfectCue(2); else if (ev.grade === 'bad') sfx.denied(); else sfx.ui();
         break;
       }
+      case 'fishNo': // (1.74.29) no cast in a fight
+        if (ev.why === 'combat' && ev.pid === myPid()) { hud.float(renderer, world.player.x, 2.6, world.player.z, "Can't fish in a fight", 'word warn'); hud.feedText("You can't fish while fighting: wait a moment after the last blow."); sfx.denied(); }
+        break;
       case 'fishStop':
         if (ev.why === 'away') hud.feedText('It got away: press while the marker is on the bar.');
         else if (ev.why === 'thrown') { hud.feedText('It threw the hook: two pulls missed the gold.'); sfx.denied(); }
@@ -9998,7 +10078,7 @@ function start(hot = {}) {
       else if (inReach) actions.interact(want);
     }
     if (mode === 'play' && world.mode === 'explore' && ((frameNo = (frameNo + 1) % 6) === 0)) {
-      canvas.classList.toggle('hover-talk', !!(renderer.pickPet && renderer.pickPet(input.mouse.x, input.mouse.y)) || !!renderer.pickInteractable(input.mouse.x, input.mouse.y, world));
+      canvas.classList.toggle('hover-talk', !!(renderer.pickPet && renderer.pickPet(input.mouse.x, input.mouse.y)) || !!input.thing /* (1.74.29) the same pick the click makes */);
     }
 
     const tPre = performance.now(); hitch.ev.length = 0; // (1.56)

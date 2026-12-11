@@ -787,6 +787,16 @@ window.awPickArt();
     </div>
     <h3 class="ps-head">Display</h3>
     <div class="setting row">
+      <label class="setting-label" for="ui-size">Interface size</label>
+      <select id="ui-size"><option value="0.85">Small</option><option value="1" selected>Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option><option value="1.5">Largest</option></select>
+      <span class="setting-desc">The skill bar, your health, the buttons, the map and the quest list.</span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="text-size">Text size</label>
+      <select id="text-size"><option value="0.9">Small</option><option value="1" selected>Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option><option value="1.5">Largest</option></select>
+      <span class="setting-desc">What people say, windows you read (talk, journal, talents...), tooltips and name tags.</span>
+    </div>
+    <div class="setting row">
       <label class="setting-label" for="name-tags">Name tags</label>
       <select id="name-tags"><option value="all">Names and titles</option><option value="names">Names only</option><option value="off">Off</option></select>
       <span class="setting-desc">Over other players. Near a boss they shrink and fade on their own. Also the <b>Names</b> chip at the top of the screen, online.</span>
@@ -874,6 +884,7 @@ window.awPickArt();
       <input type="checkbox" id="auto-aim" checked>
       <span class="setting-desc">A skill you throw, shoot or swing goes at the enemy nearest your cursor, or the one nearest you if none is close to it. Skills that move you or put something down still go where you point. Off: every skill goes exactly where you point.</span>
     </div>
+    <div class="setting" id="auto-aim-skills"></div>
     <div class="setting row">
       <label class="setting-label" for="held-aim">Aim Deadeye while <kbd>R</kbd> is held</label>
       <input type="checkbox" id="held-aim" checked>

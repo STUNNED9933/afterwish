@@ -797,6 +797,18 @@ export class Hud {
     slot.el.classList.toggle('cooling', remaining > 0.05);
   }
 
+  /** (1.74.29) The id of the person or glimmer whose name tag is under this screen point (a tag is part of what it
+   *  names, for a right-click: renderer.pickInteractable), or null. */
+  labelAt(x, y) {
+    for (const l of this.portalLabels || []) {
+      if ((l.story !== 'npc' && l.story !== 'sign') || !l.el || !l.el.textContent || l.el.classList.contains('hidden')) continue;
+      const r = l.el.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > window.innerHeight) continue;
+      if (x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3) return l.gate.id;
+    }
+    return null;
+  }
+
   flashSlot(key) {
     const el = this.slots[key]?.el;
     if (!el) return;
@@ -1573,7 +1585,6 @@ export class Hud {
     for (const ws of world.map.waystones || []) dot(ws.x, ws.z, 3.5, '#9fe6ff');
     if (world.pools) for (const q of world.pools()) dot(q.x, q.z, 3, '#4aa8ff'); // (1.66) fishing pools
     for (const c of world.chests || []) dot(c.x, c.z, c.tier === 'radiant' ? 3.2 : 2.4, c.tier === 'radiant' ? '#7ff5e1' : c.tier === 'gilded' ? '#f0c45a' : '#c08a4e');
-    if (world.happening) dot(world.happening.x, world.happening.z, 5, world.happening.kind === 'shrine' ? '#ffd27a' : world.happening.kind === 'breach' ? '#ff3a2a' : '#ff8a3a');
     if (world.merchant) dot(world.merchant.x, world.merchant.z, 4, '#c8a26a');
     if (world.glassChest) dot(world.glassChest.x, world.glassChest.z, 5, '#c79bff'); // (1.17) the cursed Wishglass chest
     for (const e of world.enemies) if (!e.dead) dot(e.x, e.z, e.def.boss ? 4.5 : e.rare || e.def.thief ? 3.5 : 2, e.rare || e.def.thief ? '#ffd27a' : e.aggro ? '#ff4d5a' : '#b0525c');
@@ -1603,6 +1614,23 @@ export class Hud {
         g.lineWidth = i === 0 ? 2 : 1.3;
         g.beginPath(); g.arc(X(h.e.x), Y(h.e.z), i === 0 ? 5.5 : 4, 0, 7); g.stroke();
       });
+      g.restore();
+    }
+    if (world.happening) {
+      // (1.74.29) Ko Ko: "world events that spawn can be hard to find in big maps. Should show on the mini map": it was a
+      // 5 px dot under the enemies' dots. Now a beacon over everything: a ring that pulses out, a four-pointed star in the
+      // event's colour, and a thin line from you to it
+      const H = world.happening, col = H.kind === 'shrine' ? '255,210,122' : H.kind === 'breach' ? '255,70,52' : '255,138,58';
+      const hx = X(H.x), hz = Y(H.z), wave = (performance.now() / 1400) % 1;
+      g.save();
+      g.strokeStyle = `rgba(${col},0.35)`; g.lineWidth = 1; g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(X(p.x), Y(p.z)); g.lineTo(hx, hz); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = `rgba(${col},${0.85 * (1 - wave)})`; g.lineWidth = 2;
+      g.beginPath(); g.arc(hx, hz, 6 + 12 * wave, 0, 7); g.stroke();
+      g.fillStyle = `rgb(${col})`; g.strokeStyle = '#1a0d06'; g.lineWidth = 1.2;
+      g.beginPath();
+      for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 - Math.PI / 2, r = i % 2 ? 2.6 : 7; g.lineTo(hx + Math.cos(a) * r, hz + Math.sin(a) * r); }
+      g.closePath(); g.fill(); g.stroke();
       g.restore();
     }
     dot(p.x, p.z, 3.5, '#ffffff');
@@ -2665,15 +2693,18 @@ export class Tooltip {
     this.el.classList.toggle('eternal', immortal === 'eternal'); // (0.71)
     this.el.classList.remove('hidden');
     const r = anchor.getBoundingClientRect();
-    const tw = this.el.offsetWidth;
-    const th = this.el.offsetHeight;
+    // (1.74.29) Text size (Settings) zooms the tooltip: measured as drawn, and placed in its own zoomed pixels
+    const z = parseFloat(getComputedStyle(this.el).zoom) || 1;
+    const own = this.el.getBoundingClientRect();
+    const tw = own.width || this.el.offsetWidth;
+    const th = own.height || this.el.offsetHeight;
     let x = r.left + r.width / 2 - tw / 2;
     let y = r.top - th - 10;
     if (y < 8) y = r.bottom + 10;
     x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
     y = Math.max(8, Math.min(window.innerHeight - th - 8, y));
-    this.el.style.left = x + 'px';
-    this.el.style.top = y + 'px';
+    this.el.style.left = x / z + 'px';
+    this.el.style.top = y / z + 'px';
   }
   hide() {
     this.el.classList.add('hidden');

@@ -5906,6 +5906,7 @@ export class World {
       if (src.elite.includes('frostbound')) p.chillT = 2;
     }
     p.hurtT = 0.25;
+    p.combatAt = this.time; // (1.74.29) in a fight (fishing waits 2 s after: fishing.js)
     this.emit('damage', { who: 'player', x: p.x, z: p.z, amount: dmg, warded, doom });
     if (p.hp <= 0 && p.spin && m.spinGuard) p.hp = 1; // Bloodbound: not while you spin
     if (p.hp <= 0 && m.bloodSave > 0 && p.hp + dmg < p.stats.maxHp * 0.5 && !(p.bloodSaveT > 0)) {
@@ -6789,6 +6790,7 @@ export class World {
       if (per[e.id] > (p.dmgStep || 0)) p.dmgStep = per[e.id];
       p.lastHitT = this.time;
     }
+    p.combatAt = this.time; // (1.74.29) striking counts as fighting too
   }
 
   /** (1.9.31) A first guess at a hero's damage a second, before any is measured: from their attack damage and speed. */
@@ -7034,6 +7036,7 @@ export class World {
     const q = QUESTS[id];
     const st = this.questState(id);
     if (!q || (st && !(q.repeat && st === 'done'))) return false;
+    if (q.retired) return false; // (1.74.29) folded into another quest
     if (q.after && this.questState(q.after) !== 'done') return false;
     if (q.beyond && (this.player.level < CONFIG.MAX_LEVEL || (this.player.beyond || 0) < q.beyond)) return false; // (1.8) a Beyond level first
     if (q.job) {
@@ -7052,7 +7055,11 @@ export class World {
       if (!this.actThreeReady(p) || p.level < q.level) return false;
     }
     if (q.minLevel && this.player.level < q.minLevel) return false; // (1.28) not a level early (Bram's anvil)
-    return this.player.level >= q.level - 4;
+    // (1.74.29) Ko Ko: "too many quests at low level, might become overwhelming". The first levels' side quests are
+    // offered a level before their own, not four: at level 1 only Wren's road, then one more thing at a time. Wren's
+    // story, and everything from level 11 up, keeps the four levels' lead.
+    const lead = q.giver !== 'wren' && q.level <= 10 ? 1 : 4;
+    return this.player.level >= q.level - lead;
   }
 
   /** (1.28) Bram's anvil is open once The Anvil is taken (level 100). */

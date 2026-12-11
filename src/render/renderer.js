@@ -362,6 +362,15 @@ function teleMaterial(shape, inner) {
   });
 }
 
+// (1.74.29) what is drawn of each small clickable thing, for picking (renderer.pickInteractable): its body from lo to hi
+// metres up, w metres to either side, and the ring at its foot (foot metres)
+const PICK_SHAPE = {
+  sign: { lo: 0.75, hi: 2.0, w: 0.35, foot: 0.95 }, // a glimmer: the crystal floats at 1.35, its halo reaches 0.9 m
+  npc: { lo: 0, hi: 1.95, w: 0.42, foot: 0.55 },
+  merchant: { lo: 0, hi: 1.95, w: 0.45, foot: 0.6 },
+  other: { lo: 0.1, hi: 1.7, w: null, foot: 0 },
+};
+
 export class Renderer {
   constructor(canvas) {
     loadKit().then((ok) => { if (ok) this.refreshBiome(); }); // (1.64) the nature kit, fetched as the page opens
@@ -1994,6 +2003,18 @@ export class Renderer {
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
+    // (1.74.29) Ko Ko: "when i zoom the website to 25% the page seems to break": a zoom out after the page loaded left the
+    // pixel ratio where it was while the page grew four times wider and taller, so the world was drawn at sixteen times
+    // the pixels (past what the graphics card takes: black). The ratio follows the browser's now, every resize (a zoom is
+    // one), and is held inside the card's limits and about a 4K screen's worth of pixels.
+    {
+      const Q = QUALITY[this.quality] || QUALITY.high, gl = this.renderer.getContext();
+      if (!this.maxDim) { let a = 8192; try { const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS); a = Math.min(a, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || a, vp ? vp[0] : a, vp ? vp[1] : a); } catch { /* the default */ } this.maxDim = a; }
+      let pr = Math.min(window.devicePixelRatio || 1, Q.pixelRatio);
+      pr = Math.min(pr, this.maxDim / Math.max(1, w), this.maxDim / Math.max(1, h), Math.sqrt(8.3e6 / Math.max(1, w * h)));
+      pr = Math.max(0.1, pr);
+      if (Math.abs(pr - this.renderer.getPixelRatio()) > 0.005) this.renderer.setPixelRatio(pr);
+    }
     this.renderer.setSize(w, h, false);
     if (this.post) this.post.setSize(w, h, this.renderer.getPixelRatio());
     this.camera.aspect = w / h;
@@ -2038,25 +2059,50 @@ export class Renderer {
    */
   pickInteractable(clientX, clientY, world, tight = false) {
     if (world.mode !== 'explore' || !world.interactables) return null;
-    const K = tight ? 0.45 : 0.8;
     const ray = this.setRay(clientX, clientY);
     let best = null;
     let bestD = Infinity;
+    // (1.74.29) Ko Ko: "its hard to interact with everything currently as you have to click so precisely" (and before it,
+    // "it opens up the npc dialogs ... accidentally"). A small thing is picked by what is drawn of it, measured on the
+    // screen: its body (a person head to foot, a glimmer's crystal up where it floats), the ring on the ground at its
+    // foot (a glimmer's halo), and its name tag over it. A plain click also takes a margin round that, and never less than
+    // a fingertip; a click made while steering takes the drawn thing itself, margin-free (input.js: or one the pointer has
+    // rested on). Before, it was a thin post from 0.45 to 1.7 m: a glimmer's crystal floats above that and its halo is
+    // 0.9 m out, so clicks on either walked.
+    const rect = this.canvas.getBoundingClientRect(), cam = this.camera;
+    const P = this.pickP || (this.pickP = new THREE.Vector3()), right = this.pickRight || (this.pickRight = new THREE.Vector3());
+    right.setFromMatrixColumn(cam.matrixWorld, 0); right.y = 0; right.normalize();
+    const toPx = (x, y, z) => { P.set(x, y, z).project(cam); return [((P.x + 1) / 2) * rect.width + rect.left, ((1 - P.y) / 2) * rect.height + rect.top]; };
+    const segPx = (a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], L = vx * vx + vy * vy; let t = L > 0 ? ((clientX - a[0]) * vx + (clientY - a[1]) * vy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(clientX - (a[0] + vx * t), clientY - (a[1] + vy * t)); };
+    let ground = null;
+    if (ray.direction.y < -0.01) { const t = -ray.origin.y / ray.direction.y; ground = { x: ray.origin.x + ray.direction.x * t, z: ray.origin.z + ray.direction.z * t }; }
+    const tagId = this.labelAt ? this.labelAt(clientX, clientY) : null; // its name tag (hud.labelAt)
     // The same list the G key uses, so anything you can interact with can be right-clicked too.
     let pool = null;
     for (const o of world.interactables()) {
       // (1.71) a pool is picked by the water under the pointer (anywhere on it, never on the bridge), below
       if (o.kind === 'pool') { pool = pool || o; continue; }
+      if (tagId != null && o.id === tagId) { best = o; bestD = -1; continue; } // on its tag: that's meant
       const oh = heightAt(o.x, o.z); // (1.8) on the hills
-      this.tmpV.set(o.x, 0.45 + oh, o.z);
-      this.tmpV2.set(o.x, 1.7 + oh, o.z);
-      const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
       // (1.74.27) Ko Ko: "now when i am clicking on the fields on the edge, it does not do the proper interact": what is big
       // (the keep's fields and mines, a hall, the Echo Ring, a crack, anything picked wide) keeps its whole reach
       const big = o.kind === 'works' || o.kind === 'hall' || o.kind === 'ring' || (o.pickR || 0) >= 1.8;
-      if (d < (o.pickR || 0.95) * (big ? (tight ? 0.85 : 1) : K) && d < bestD) {
-        bestD = d;
-        best = o;
+      if (big) {
+        this.tmpV.set(o.x, 0.45 + oh, o.z);
+        this.tmpV2.set(o.x, 1.7 + oh, o.z);
+        const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
+        if (d < (o.pickR || 0.95) * (tight ? 0.85 : 1) && d < bestD) { bestD = d; best = o; }
+      } else {
+        const S = PICK_SHAPE[o.kind] || PICK_SHAPE.other;
+        const a = toPx(o.x, oh + S.lo, o.z), b = toPx(o.x, oh + S.hi, o.z), c = toPx(o.x + right.x, oh + S.lo, o.z + right.z);
+        const ppm = Math.hypot(c[0] - a[0], c[1] - a[1]); // screen pixels to a metre, there
+        const w = S.w != null ? S.w : (o.pickR || 0.95) * 0.6;
+        const rPx = Math.max(w * ppm, tight ? 12 : 18) + (tight ? 0 : 10);
+        const d = segPx(a, b) / rPx; // under 1: on it
+        const foot = Math.max(S.foot || 0, o.r || 0) * (tight ? 1 : 1.2);
+        const g = ground ? Math.hypot(ground.x - o.x, ground.z - o.z) / Math.max(0.01, foot) : Infinity; // under 1: on its ring
+        const k = Math.min(d, g);
+        if (k < 1 && k < bestD) { bestD = k; best = o; }
       }
       // (1.71) Ko Ko: "click the lodge and the 3 other structures do not open their UI (only can click on the flag)":
       // a hall's (or a work's) building answers for it too

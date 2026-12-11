@@ -19,6 +19,7 @@
 import { ENEMIES } from './defs.js';
 import { rollItem, RARITIES } from './items.js';
 import { YARD } from './maps.js';
+import { dHypot } from './dmath.js';
 
 // (1.74.27) in Bram's yard now (sim/maps.js YARD), not Haven: Ko Ko, "please make a dedicated tutorial map rather than
 // doing it in haven where players might walk away". The yard's gate to Haven stays shut (w.openingLock) until the
@@ -89,8 +90,17 @@ export function openingSparDone(w) {
 
 /** A Husk at the fence by the Greenwood road: a level-1 one, a little weaker, for a first fight. */
 export function openingHusk(w) {
-  const e = w.spawnEnemy('grunt', { x: OPENING.gate[0], z: OPENING.gate[1], level: 1 });
-  e.x = e.px = OPENING.gate[0]; e.z = e.pz = OPENING.gate[1];
+  // (1.74.29) Ko Ko: "the first husk takes too long to spawn in the tutorial": it came over the far fence, out of sight,
+  // and stood there until the hero went looking. It comes over the fence nearest the hero now (about 8 m off, in view),
+  // and comes straight at them.
+  const p = w.player, R = (w.map && w.map.radius) || 17;
+  let ax = p.x, az = p.z, len = dHypot(ax, az);
+  if (len < 0.5) { ax = OPENING.gate[0]; az = OPENING.gate[1]; len = dHypot(ax, az) || 1; }
+  const off = Math.max(0, Math.min(8, R - 1.5 - len)) || 6; // to the fence, but no further than 8 m
+  const at = w.clampToArena(p.x + (ax / len) * off, p.z + (az / len) * off, 1);
+  const e = w.spawnEnemy('grunt', { x: at.x, z: at.z, level: 1 });
+  e.x = e.px = at.x; e.z = e.pz = at.z;
+  e.homeX = at.x; e.homeZ = at.z; e.aggro = true;
   e.maxHp = Math.max(1, Math.round(e.maxHp * OPENING.huskHp)); e.hp = e.maxHp;
   e.drop = 0; e.opening = true;
   return e;

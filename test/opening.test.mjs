@@ -77,5 +77,19 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(w.map.id === 'town', 'the lessons done, the gate takes him into Haven', w.map.id);
   ok(MAPS.yard.safe && !MAPS.town.portals.some((q) => q.to === 'yard'), 'nothing leads back into the yard, and no list of places offers it (it counts as a town)');
 }
+{ // (1.74.29) Ko Ko: "the first husk takes too long to spawn in the tutorial": it comes over the fence nearest him, in view, and at him
+  const w = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: null }), p = w.player;
+  for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  O.openingWorld(w);
+  p.x = p.px = O.OPENING.golem[0] - 2; p.z = p.pz = O.OPENING.golem[1];
+  const h = O.openingHusk(w);
+  const d0 = Math.hypot(h.x - p.x, h.z - p.z);
+  ok(d0 <= 8.5 && d0 >= 2 && h.aggro, 'the Husk comes over the fence within 8 m of him, already after him', d0.toFixed(1));
+  for (let i = 0; i < 60 * 3; i++) w.step(CONFIG.TICK);
+  ok(Math.hypot(h.x - p.x, h.z - p.z) < 3, '...and is on him within three seconds', Math.hypot(h.x - p.x, h.z - p.z).toFixed(1));
+  p.x = p.px = 0.2; p.z = p.pz = 0.1;
+  const h2 = O.openingHusk(w);
+  ok(Math.hypot(h2.x, h2.z) <= (w.map.radius || 17), 'from the middle of the yard too, inside its fence');
+}
 console.log(`opening: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

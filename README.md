@@ -160,6 +160,45 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Easier clicks, bigger text, a quieter start, and the opening's pace (1.74.29)
+
+Ko Ko's notes from playing this morning.
+
+**Clicking things.** "its hard to interact with everything currently as you have to click so precisely." People and
+glimmers are now picked by what is drawn of them on screen: the body, the ring at the foot and the name tag. A
+glimmer's floating crystal and its halo count now; before, both were outside a thin post, so clicks on them walked.
+A plain click also gets a small margin, never less than a fingertip. While you steer (moving clicks), only the thing
+itself counts, unless the pointer has rested on it for a quarter of a second. The hand cursor shows exactly what the
+click will do.
+
+**Fewer quests at the start.** "too many quests at low level" and "we don't need quests that just ask players to
+visit a map just to return". The Road Out is now one trip: walk the Greenwood road and put down ten Husks. They Get
+Back Up is folded into it and no longer offered. Side quests up to level 10 are offered one level before their own, not four,
+so at level 1 there is only Wren's road. (P5: one clear next goal.)
+
+**The opening.**
+- Bram's praise stays up until it can be read. A line said meanwhile waits its turn.
+- The first Husk comes over the fence nearest you, in view, and straight at you.
+- Your little light has been with you since you were small. Only its name is new.
+- Nothing from the opening shows over the loading screen.
+
+**Settings > Display: Interface size and Text size.** "I like that 150% zoom for the page makes the skill UI and npc
+text bigger." Interface size sets the skill bar, health, buttons, map and quest list. It grows only as far as the window
+has room. Text size sets what people say, the windows you read, tooltips and name tags. Help mentions both, and so
+does a one-time hint soon after you set out.
+
+**Auto-aim, skill by skill.** Under "Aim skill-shots for me", each of your skills that aims itself has its own switch.
+
+**Subclass cards** start simple: one line and three plain facts. "Show details", or holding Shift, adds the story, the
+trait set out a part to a line, and the talents.
+
+**No fishing in a fight**, or within 2 seconds of a blow either way, or with a roused enemy within 12 m. It says so.
+
+**World events on the minimap** are a pulsing beacon over everything else, with a line from you to it.
+
+**Browser zoom.** At 25% the world went black: a zoom after loading left the drawing at 16 times the pixels. The
+drawing now follows the zoom, within the graphics card's limits. This also helps the lag below 100% zoom.
+
 ### The class skill at 18, subclasses in one line, and a steady parry key (1.74.28)
 
 Ko Ko's answers and notes this morning.

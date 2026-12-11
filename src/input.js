@@ -160,6 +160,15 @@ export class Input {
       this.letGoHold();
     });
   }
+  /** (1.74.29) What a right-click here would use: the plain pick, or while steering the tight one, unless the pointer has
+   *  rested on this same thing for a quarter of a second (it is meant, then). */
+  pickThing(x, y, world, steering, now) {
+    const loose = this.renderer.pickInteractable(x, y, world, false);
+    if (loose !== this.restThing) { this.restThing = loose; this.restSince = now; }
+    if (!steering || !loose || now - (this.restSince || now) >= 250) return loose;
+    return this.renderer.pickInteractable(x, y, world, true);
+  }
+
   /** (1.14) Let go of a held skill: it stops (Dragonfire) or burns (Line of Fire). */
   letGoHold() {
     const h = this.holdCast;
@@ -234,11 +243,11 @@ export class Input {
     if (!fire || !this.isPlaying()) return;
     const world = this.getWorld();
     const g = h.shoulder ? this.shoulderAim(h.slot, world) : this.ground() || { x: world.player.x, z: world.player.z };
-    world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: !h.preview || this.freeAim() || undefined }); // (1.73) a shot aimed while held goes where it was aimed
+    world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: !h.preview || this.freeAim(h.slot) || undefined }); // (1.73) a shot aimed while held goes where it was aimed
   }
   /** (1.73) Does the player aim every skill by hand (Settings: "Aim skill-shots for me" off)? */
-  freeAim() {
-    return !!(this.actions && this.actions.freeAim && this.actions.freeAim());
+  freeAim(slot) {
+    return !!(this.actions && this.actions.freeAim && this.actions.freeAim(slot)); // (1.74.29) per skill
   }
   /** (0.99.4) Is a skill held to preview it (let go to cast), and is that wanted? */
   previewOn(world, slot) {
@@ -293,7 +302,9 @@ export class Input {
       // with objects accidentally". While you are steering (a move sent in the last 0.8 s, or the button held), a click
       // only talks or uses something if it lands squarely on it (pickInteractable's tight pick); otherwise it is a move.
       const steering = performance.now() - (this.lastMoveSent || -1e9) < 800;
-      const prop = enemy || pet ? null : this.renderer.pickInteractable(e.clientX, e.clientY, world, steering);
+      // (1.74.29) ...but a thing the pointer has rested on (a quarter of a second, as the cursor showed it) is meant,
+      // steering or not: the same test the cursor makes, so the cursor never promises what the click won't do
+      const prop = enemy || pet ? null : this.pickThing(e.clientX, e.clientY, world, steering, performance.now());
       if (pet && this.actions.patPet) {
         // (1.18) right-click your companion: a pat
         this.actions.patPet(pet);
@@ -516,7 +527,7 @@ export class Input {
         return;
       }
       const g = this.ground() || { x: world.player.x, z: world.player.z };
-      world.command({ type: 'cast', slot: sk, x: g.x, z: g.z, free: this.freeAim() || undefined }); // (1.73) else it aims itself (sim/aim.js)
+      world.command({ type: 'cast', slot: sk, x: g.x, z: g.z, free: this.freeAim(sk) || undefined }); // (1.73) else it aims itself (sim/aim.js)
       // (0.85) R in your keep's night begins the channel: catch the mouse now (a key press allows it), so
       // the view can turn as soon as you land
       if (sk === 'r' && world.tide && world.tide.state === 'on' && !(world.tide.inc > 0) && world.keepOwns && world.keepOwns()) this.lock();
@@ -599,7 +610,7 @@ export class Input {
         return true;
       }
       const g = this.shoulderAim(slot, world);
-      world.command({ type: 'cast', slot, x: g.x, z: g.z, free: this.freeAim() || undefined }); // (1.73)
+      world.command({ type: 'cast', slot, x: g.x, z: g.z, free: this.freeAim(slot) || undefined }); // (1.73)
       return true;
     }
     return false;
@@ -794,7 +805,7 @@ export class Input {
     if (this.held) cur = 'aim';
     else if (enemy) cur = 'foe';
     else {
-      if (now - (this.thingAt || 0) > 90) { this.thingAt = now; this.thing = this.renderer.pickInteractable ? this.renderer.pickInteractable(this.mouse.x, this.mouse.y, world, now - (this.lastMoveSent || -1e9) < 800) : null; } // (1.74.26) the cursor says what a click would do, steering too
+      if (now - (this.thingAt || 0) > 90) { this.thingAt = now; this.thing = this.renderer.pickInteractable ? this.pickThing(this.mouse.x, this.mouse.y, world, now - (this.lastMoveSent || -1e9) < 800, now) : null; } // (1.74.26) the cursor says what a click would do, steering too
       if (this.thing) cur = this.thing.kind === 'npc' || this.thing.kind === 'merchant' ? 'talk' : this.thing.kind === 'pool' ? 'fish' : now % 2200 < 180 ? 'look2' : 'look'; // (1.69) a hook over a fishing pool
       // (1.56) a way somewhere: a portal's circle, a waystone, the Waygate, a crossing
       if (now - (this.wayAt || 0) > 90) {

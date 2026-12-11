@@ -814,6 +814,7 @@ export const HERALD_LINES = [
 //           item:  minimum rarity of a piece of gear (0 common .. 6 immortal), slot optional
 //           keys, tickets, skill (skill points)
 //   repeat  can be taken again after it is handed in
+//   retired never offered again (kept so a hero already on it can finish it)
 // (1.8) The crossing takes most of the hero's strength: in Lacuna it comes back a little with each step of the
 // story (the last done of these, newest first), and all of it at once when Ilse falls (world.js lacunaMight).
 // Back through the crack, in Votum, it is all still there.
@@ -822,20 +823,24 @@ export const LACUNA_MIGHT = [['l_telling', 0.45], ['l_lesson', 0.4], ['l_run', 0
 
 export const QUESTS = {
   // --- Elder Wren: the main story ---------------------------------------------
+  // (1.74.29) Ko Ko: "we don't need quests that just asks players to visit a map just to return and start the real killing
+  // quest". The Road Out was "walk into the Greenwood, come back", then They Get Back Up sent you out again for the
+  // Husks: one quest now, out to the road and the Husks on it. They Get Back Up stays written for a hero already on it,
+  // but is never offered again (retired).
   road: {
-    giver: 'wren', level: 1, name: 'The Road Out', goal: { reach: 'greenwood' },
-    offer: "Every year you ask where you came from, and every year it's \"the mountain\", and then I find summat to do with my hands. So. Walk the Greenwood road first. See what's out there. Then ask again.",
-    done: "Saw them, then. Farmers, once. Carters. Somebody's da. Don't hate them, love. They don't know what they're doing.",
-    reward: { exp: 0.6, gold: 40, item: 1, slot: 'boots' },
+    giver: 'wren', level: 1, name: 'The Road Out', goal: { kill: 10, enemy: 'grunt', map: 'greenwood' },
+    offer: "Every year you ask where you came from, and every year it's \"the mountain\", and then I find summat to do with my hands. So. Walk the Greenwood road. Put down ten of the Husks on it, then stop a moment and watch what happens after. You need to understand what we live next to. Then ask me again.",
+    done: "Got up again, didn't they? Nowt on that mountain can die. Sounds like a blessing, till you've watched it for nineteen years. Don't hate them, love. They don't know what they're doing.",
+    reward: { exp: 1.3, gold: 90, item: 1, slot: 'boots' },
   },
   husks: {
-    giver: 'wren', level: 2, after: 'road', name: 'They Get Back Up', goal: { kill: 12, enemy: 'grunt' },
+    giver: 'wren', level: 2, after: 'road', retired: true, name: 'They Get Back Up', goal: { kill: 12, enemy: 'grunt' },
     offer: "Put down twelve of the Husks. Then stop a moment and watch what happens after. You need to understand what we live next to.",
     done: "Got up again, didn't they? Nowt on that mountain can die. Sounds like a blessing, till you've watched it for nineteen years.",
     reward: { exp: 0.8, gold: 60, item: 1 },
   },
   stones: {
-    giver: 'wren', level: 5, after: 'husks', name: "Other People's Words", goal: { read: 4 },
+    giver: 'wren', level: 5, after: 'road', name: "Other People's Words", goal: { read: 4 }, // (1.74.29) after The Road Out (They Get Back Up is part of it now)
     offer: "Coward about this story, me. Other folk wrote bits of it down while it was happening, and their words are out along the road: little glimmers of light on milestones, notes, things nailed to trees. Read four of them, and spare an old woman the telling.",
     done: "So now you know. There was a queen, and a sick child, and a star. Maren, she were called. This was Votum, and she kept the last bright corner of it going. And her nurse was me. That's as much as I can manage today.",
     reward: { exp: 0.7, gold: 80, tickets: 1 },

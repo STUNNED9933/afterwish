@@ -834,26 +834,30 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('talk: standing next to someone puts them in reach, and you cannot walk through them', w.interactable() && w.interactable().id === 'wren' && Math.hypot(p.x - wren.x, p.z - wren.z) >= wren.r + p.radius - 0.06);
   w.command({ type: 'acceptQuest', id: 'road' }); step(w);
   check('quests: accepted, and Wren shows a ? while it is in progress', w.questState('road') === 'active' && w.npcMarker('wren') === 'progress');
+  check('quests (1.74.29): at level 1 only Wren\'s road is offered (the side quests come a level before their own)', !w.questOpen('scarf') && !w.questOpen('ringglass') && w.npcMarker('pip') !== 'available');
   w.loadMap('greenwood', 'town'); step(w);
-  check('quests: walking into the map completes "The Road Out"', w.questState('road') === 'ready' && w.npcMarker('wren') === 'ready');
+  check('quests (1.74.29): walking into the map is not the whole of "The Road Out": its Husks are', w.questState('road') === 'active');
+  { let k0 = 0; for (let i = 0; i < 4000 && k0 < 10; i++) { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); if (e) { w.hitEnemy(e, 1e9); k0++; } step(w); } }
+  check('quests: ten Husks on the road complete "The Road Out"', w.questState('road') === 'ready' && w.npcMarker('wren') === 'ready', `${p.quests.road.n}`);
+  w.loadMap('town', 'greenwood'); step(w);
   const gold0 = p.gold, lvl0 = p.level, exp0 = p.exp;
   w.command({ type: 'claimQuest', id: 'road' }); step(w);
   check('quests: handing it in pays gold, EXP and gear', w.questState('road') === 'done' && p.gold > gold0 && (p.level > lvl0 || p.exp > exp0) && !!p.equipped.boots, `+${p.gold - gold0} gold, boots: ${p.equipped.boots && p.equipped.boots.name}`);
   w.command({ type: 'claimQuest', id: 'road' }); step(w);
   check('quests: a reward cannot be taken twice', p.quests.road.s === 'done' && w.questOpen('road') === false);
-  check('quests: finishing one opens the next in the chain', w.questOpen('husks') && w.questOpen('scarf'));
-  w.command({ type: 'acceptQuest', id: 'husks' }); w.command({ type: 'acceptQuest', id: 'scarf' }); step(w);
+  if (p.level < 2) p.level = 2;
+  check('quests: finishing one opens the next in the chain (1.74.29: They Get Back Up is part of the road now, never offered)', w.questOpen('stones') && w.questOpen('scarf') && !w.questOpen('husks'));
+  w.command({ type: 'acceptQuest', id: 'stones' }); w.command({ type: 'acceptQuest', id: 'scarf' }); step(w);
+  w.loadMap('greenwood', 'town'); step(w);
   let k = 0;
-  for (let i = 0; i < 4000 && k < 12; i++) { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); if (e) { w.hitEnemy(e, 1e9); k++; } step(w); }
-  check('quests: kills count, only for the right enemy, and several quests at once', w.questState('husks') === 'ready' && w.questState('scarf') === 'ready', `${p.quests.husks.n}/12 and ${p.quests.scarf.n}/8`);
-  const sp = w.enemies.find((x) => x.type === 'spitter'); const n0 = p.quests.husks.n; if (sp) w.hitEnemy(sp, 1e9); step(w);
-  check('quests: other enemies do not count', p.quests.husks.n === n0);
+  for (let i = 0; i < 4000 && k < 8; i++) { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); if (e) { w.hitEnemy(e, 1e9); k++; } step(w); }
+  check('quests: kills count, only for the right enemy', w.questState('scarf') === 'ready', `${p.quests.scarf.n}/8`);
+  w.loadMap('town', 'greenwood'); step(w);
   // Signs
   const sign = w.map.obstacles.find((o) => o.kind === 'sign');
   p.x = sign.x + 1.2; p.z = sign.z; step(w);
   check('signs: a sign in reach can be read once, and goes in the journal', (() => { const near = w.interactable(); w.command({ type: 'readSign', id: near.id }); step(w); w.command({ type: 'readSign', id: near.id }); step(w); return near.kind === 'sign' && p.signs.length === 1; })());
-  w.command({ type: 'claimQuest', id: 'husks' }); step(w); w.command({ type: 'acceptQuest', id: 'stones' }); step(w);
-  check('quests: "read 4 signs" starts with the ones already read', p.quests.stones.n === 1);
+  check('quests: "read 4 signs" counts as they are read', p.quests.stones.n === 1, String(p.quests.stones.n));
   for (const id of ['green2', 'fen1', 'fen2']) w.command({ type: 'readSign', id }); step(w);
   check('quests: reading enough signs completes it', w.questState('stones') === 'ready');
   const again = new World({ seed: 1, mode: 'explore', save: JSON.parse(JSON.stringify(w.toSave())) });

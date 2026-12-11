@@ -17,6 +17,7 @@ import { OWN_STATS } from './shop.js';
 export const FISH_RARITY = ['Common', 'Rare', 'Epic', 'Mythic', 'Immortal'];
 export const FISH_COLOR = ['#c9c2ae', '#5aa8ff', '#b07aff', '#ff8a3a', '#ff4a5c'];
 export const FISH = {
+  combatGap: 2, // (1.74.29) seconds after the last blow, either way, before a line can be cast
   reach: 3.5, // how far from a lake's edge a cast can be made
   wait: [2.4, 5.6], // seconds until the bite
   // (1.70) Ko Ko: "there needs to be variety when it is time to catch the fish, instead of always having a sweet spot
@@ -155,6 +156,9 @@ export const fishMethods = {
     if (!p || p.dead || this.mode !== 'explore' || this.trial) return;
     const F = p.fishing;
     if (F) return F.state === 'bite' || F.state === 'fight' ? this.fishHook(p) : this.fishStop(p, 'reeled');
+    // (1.74.29) Ko Ko: "disable fishing during combat (with 2 seconds of buffer)", "should have a notification": no cast
+    // while you have struck or been struck in the last 2 seconds, or an enemy that has noticed you is within 12 m
+    if (this.fishBusy(p)) { this.emit('fishNo', { why: 'combat', pid: this.cur ? this.cur.pid : 0 }); return; }
     let pool = null, bd = 1e9;
     for (const q of this.pools()) { const d = dHypot(q.x - p.x, q.z - p.z) - q.r; if (d <= FISH.reach && d < bd) { pool = q; bd = d; } }
     if (!pool) return;
@@ -166,6 +170,12 @@ export const fishMethods = {
     p.fishing = { state: 'wait', t: FISH.wait[0] + (FISH.wait[1] - FISH.wait[0]) * r, x: bx, z: bz, px: p.x, pz: p.z, hp: p.hp, water: pool.water, map: this.map.id };
     this.fishState(p).casts++;
     this.emit('fishCast', { x: p.x, z: p.z, bx, bz, pid: this.cur ? this.cur.pid : 0 });
+  },
+  /** (1.74.29) In a fight, for fishing: struck or struck at within FISH.combatGap seconds, or an enemy on to you near. */
+  fishBusy(p) {
+    if (this.time - (p.combatAt ?? -1e9) < FISH.combatGap) return true;
+    for (const e of this.enemies) if (!e.dead && e.aggro && !e.def.passive && dHypot(e.x - p.x, e.z - p.z) < 12) return true;
+    return false;
   },
   fishStop(p, why) {
     if (!p.fishing) return;

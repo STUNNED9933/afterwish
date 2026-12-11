@@ -34,24 +34,37 @@ export function createOpening(env) {
     <div class="op-cold hidden"><div class="op-paint"></div><div class="op-paint op-next"></div><i class="op-star"></i><p class="op-line"></p><button type="button" class="op-cold-skip">Skip <kbd>Esc</kbd></button></div>
     <div class="op-say hidden"><img alt="" draggable="false"><div><b></b><span></span></div></div>
     <div class="op-tip hidden"><span class="op-n"></span><span class="op-do"></span></div>
-    <form class="op-name hidden"><p>The little light stayed with you through all of that. It's yours, if you want it.</p><label>What will you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
+    <form class="op-name hidden"><p>Your little light has followed you about since you were small. In all that time you never gave it a proper name.</p><label>What do you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
     <button type="button" class="op-skip hidden">Skip the opening</button>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s);
   const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), skipBtn = $('.op-skip');
 
   let active = false, step = -1, t = 0, d = {}, coldAt = -1, coldT = 0, sayT = 0;
+  // (1.74.29) Ko Ko: "the text where the player is complimented gets scrolled way too fast to read": a line now stays up
+  // until it can be read (a little over a second, and about a quarter of a second a word), and a line said meanwhile
+  // waits its turn instead of replacing it
+  let sayQ = [], sayAt = 0, sayRead = 0, pend = false;
+  const readSecs = (text) => 1.4 + 0.27 * String(text).split(/\s+/).filter(Boolean).length;
+  const talking = () => (sayT > 0 && sayAt < sayRead) || sayQ.length > 0;
+  const veiled = () => !!(env.loading && env.loading()); // (1.74.29) Ko Ko: "text pop up during loading": none over the loading screen
   const STEPS = [];
 
   function show(el, on) { el.classList.toggle('hidden', !on); }
   function speak(who, text, secs = 7) {
+    if (sayT > 0 && sayAt < sayRead) { sayQ.push([who, text, secs]); return; }
+    put(who, text, secs);
+  }
+  function put(who, text, secs) {
     const W = WHO[who];
     say.querySelector('img').src = W ? W.face : '';
     say.querySelector('b').textContent = W ? W.name : '';
     say.querySelector('span').textContent = text;
     show(say, true); say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop');
-    sayT = secs;
+    sayRead = readSecs(text); sayAt = 0;
+    sayT = Math.max(secs, sayRead);
   }
+  function hush() { sayQ = []; sayT = 0; show(say, false); }
   function hint(html) {
     if (tip.dataset.html === html) return;
     tip.dataset.html = html;
@@ -66,7 +79,7 @@ export function createOpening(env) {
 
   // --- the steps -------------------------------------------------------------------------------------------------
   STEPS.push({ id: 'follow', // moving
-    enter() { env.setLead({ x: O.OPENING.forge[0] - 1.6, z: O.OPENING.forge[1] + 1.2 }); hint('<b>Right-click</b> the ground to walk. Follow the little light.'); },
+    enter() { env.setLead({ x: O.OPENING.forge[0] - 1.6, z: O.OPENING.forge[1] + 1.2 }); hint('<b>Right-click</b> the ground to walk. Follow your little light.'); },
     tick(w) { const p = w.player; return dist(p.x, p.z, O.OPENING.forge[0], O.OPENING.forge[1]) < O.OPENING.near + 1.2; },
   });
   STEPS.push({ id: 'gift', // gear
@@ -101,11 +114,11 @@ export function createOpening(env) {
     },
   });
   STEPS.push({ id: 'done', // a breath
-    enter(w) { O.openingSparDone(w); speak('bram', "Not a scratch on you. Better than I was at your age, and don't go telling anyone. ...Was that the fence?", 6); hint(''); d.t = 0; },
-    tick(w, dt) { return (d.t += dt) > 2.6; },
+    enter(w) { O.openingSparDone(w); speak('bram', "Not a scratch on you. Better than I was at your age, and don't go telling anyone.", 6); hint(''); d.t = 0; },
+    tick(w, dt) { return (d.t += dt) > 3.4; }, // (1.74.29) the Husk comes in the praise's last moments; Bram's shout waits for it
   });
   STEPS.push({ id: 'husk', // fighting, a skill, a potion
-    enter(w) { d.husk = O.openingHusk(w); d.hit = false; d.pot = false; speak('bram', "A Husk's through the fence! Go on, it's yours!", 4); hint('<b>Right-click</b> the Husk to attack it.'); },
+    enter(w) { d.husk = O.openingHusk(w); d.hit = false; d.pot = false; speak('bram', "...Was that the fence? A Husk's got through! Go on, it's yours!", 5); hint('<b>Right-click</b> the Husk to attack it.'); },
     tick(w) {
       const p = w.player, h = d.husk;
       if (h.dead) { d.fell = { x: h.x, z: h.z }; return true; }
@@ -120,12 +133,12 @@ export function createOpening(env) {
     tick(w, dt) {
       d.t += dt;
       if (!d.risen && d.t > O.OPENING.riseAfter) { d.risen = O.openingRise(w, d.fell.x, d.fell.z); speak('bram', "Nicely done. And there, up again already: they always get up. Leave it be, it'll wander off.", 8); } // (1.74.27) Bram says it (Ko Ko: "the part that tells player the husks were farmers once is a spoiler")
-      if (d.risen && d.t > O.OPENING.riseAfter + 5.5) { O.openingLetGo(w); return true; }
+      if (d.risen && d.t > O.OPENING.riseAfter + 3 && !talking()) { O.openingLetGo(w); return true; } // (1.74.29) once his line is read
       return false;
     },
   });
   STEPS.push({ id: 'name', // the Wishkin
-    enter() { env.setLead(null); show(say, false); hint(''); show(nameBox, true); setTimeout(() => nameBox.querySelector('input').focus(), 60); },
+    enter() { env.setLead(null); hush(); hint(''); show(nameBox, true); setTimeout(() => nameBox.querySelector('input').focus(), 60); },
     tick() { return d.named === true; },
   });
   // (1.74.27) out of Bram's yard: its gate opens, and the light leads through it to Haven
@@ -163,12 +176,14 @@ export function createOpening(env) {
     while (step < STEPS.length && env.online() && STEPS[step].skipOnline) step++;
     if (step >= STEPS.length) return finish(false);
     const keep = d; d = { gift: keep.gift, name: keep.name, named: keep.named, fell: keep.fell }; // (where the Husk fell: it rises there)
+    if (veiled()) { pend = true; return; } // (1.74.29) a step that begins behind the loading screen begins once it is gone
     STEPS[step].enter(env.world());
   }
   function finish(skipped) {
     if (!active) return;
     active = false;
     for (const el of [cold, say, tip, nameBox, skipBtn]) show(el, false);
+    sayQ = []; sayT = 0; pend = false;
     env.setLead(null);
     const w = env.world();
     if (w) { O.openingSparDone(w); O.openingLetGo(w); }
@@ -204,18 +219,28 @@ export function createOpening(env) {
   return {
     get active() { return active; },
     get step() { return active ? (coldAt >= 0 && coldAt < COLD.length ? 'cold' : STEPS[step] && STEPS[step].id) : null; },
-    start() { active = true; d = {}; step = -1; show(skipBtn, true); show(cold, true); slide(0); },
+    start() { active = true; d = {}; step = -1; sayQ = []; sayT = 0; pend = false; show(skipBtn, true); show(cold, true); slide(0); },
     /** Each frame. */
     tick(dt) {
       if (!active) return;
-      if (sayT > 0 && (sayT -= dt) <= 0) show(say, false);
-      if (coldAt >= 0 && coldAt < COLD.length) { if ((coldT += dt) > SLIDE) coldNext(); return; }
+      const inCold = coldAt >= 0 && coldAt < COLD.length;
+      // (1.74.29) behind the loading screen: nothing shows, no line runs out, no step moves on
+      const v = !inCold && veiled();
+      root.classList.toggle('op-veil', v);
+      if (v) return;
+      if (pend) { pend = false; const w0 = env.world(); if (w0) STEPS[step].enter(w0); }
+      if (sayT > 0) {
+        sayAt += dt;
+        if (sayQ.length && sayAt >= sayRead) put(...sayQ.shift());
+        else if ((sayT -= dt) <= 0) show(say, false);
+      }
+      if (inCold) { if ((coldT += dt) > SLIDE) coldNext(); return; }
       const S = STEPS[step], w = env.world();
       if (S && w && S.tick && S.tick(w, dt)) go(step + 1);
     },
     /** Each of the world's events. */
     event(ev) {
-      if (!active || coldAt < COLD.length) return;
+      if (!active || coldAt < COLD.length || pend) return;
       const S = STEPS[step], w = env.world();
       if (S && w && S.event && S.event(ev, w)) go(step + 1);
     },

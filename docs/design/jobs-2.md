@@ -37,4 +37,4 @@ player) stays as it is. The perks are what make it feel new.
 
 - Bulwark and Assassin keep both of theirs (both already remake a key skill). Should they get one new perk each anyway,
   so every subclass has something new?
-- Should a second advancement come later (around level 30 Beyond)? This proposal is only the first.
+- Should there be a second advancement later? This proposal covers only the first.

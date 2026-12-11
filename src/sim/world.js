@@ -13921,7 +13921,7 @@ export class World {
       dmg *= FH.mult;
       if (!FH.ids.has(e.id)) {
         FH.ids.add(e.id);
-        const miss = Math.max(0, e.maxHp - e.hp) * (e.def.boss ? FINALE.missingBoss : FINALE.missing);
+        const miss = e.def.boss ? 0 : Math.max(0, e.maxHp - e.hp) * FINALE.missing; // (1.74.37) never a boss
         if (miss >= 1) { this.hitEnemy(e, miss, { raw: true, canCrit: false, source: 'finale' }); if (e.dead) return; }
       }
     }

@@ -50,7 +50,9 @@ const angGap = (a, b) => {
  * first the finale goes off by itself at the nearest enemy (`reach`), so waiting costs nothing. `win`: how long its blows
  * count as the finale's (Whiteout's cuts take a few seconds).
  */
-export const FINALE = { grow: 0.5, missing: 0.12, missingBoss: 0.04, win: 6, reach: 30 };
+// (1.74.37) Ko Ko: "any % hp dmg on bosses is too strong, especially with raid bosses planned for the future. Could keep it
+// just for mobs and elites": a boss loses no share of its missing health (missingBoss 0), as with every other such skill
+export const FINALE = { grow: 0.5, missing: 0.12, missingBoss: 0, win: 6, reach: 30 };
 export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, calmGrace: 3, rest: 0, restMin: 0 }; // (1.14.2) no rest after a form: R's own cooldown is the only wait (spam it)
 
 /** (1.21.3) The Sharpshooter's dragon guard: it takes one blow that would fell her, or take a fifth of her life or

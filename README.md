@@ -160,6 +160,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### No boss loses a share of its missing health (1.74.37)
+
+"i think any % hp dmg on bosses is too strong, especially with raid bosses planned for the future. Could keep it just
+for mobs and elites". A form's finale now takes its 12% of missing health from ordinary enemies and elites only
+(the special ones too, such as Reflective); a boss takes the finale's great blow and nothing more. That is how every
+other missing-health skill already worked, and it holds for the raid bosses to come. Principle P2 (numbers stay small)
+and P12 (nothing that multiplies power without a very strong case).
+
 ### Form finales (1.74.36)
 
 "samurai ulti in bossing form should do way more damage and % missing health damage but end the bossing form (this

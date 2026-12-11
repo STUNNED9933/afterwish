@@ -610,7 +610,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}. Its effects also grow grander to look at, at Beyond ranks 2, 3 and 5.</div>`;
   html = keyed(html); // (1.33) a skill named by its old letter reads as the key it is on now
   // (1.74.36) a form's R is its finale: say so, and what it does
-  { const fp = world.player; if (slot === 'r' && fp && fp.form && a && (a.finale || fp.form.id === 'windrunner')) html += `<div class="tt-job on" style="--job:#ffd27a"><b>Finale</b>Ends the form: it strikes ${a.finaleMult ? `${a.finaleMult} times` : 'harder than'} as hard (up to half as much again by the form's last moment), and every enemy it strikes loses ${Math.round(FINALE.missing * 100)}% of the health it is missing besides (${Math.round(FINALE.missingBoss * 100)}% from a boss). If the form runs out first, it goes off by itself at the nearest enemy.</div>`; }
+  { const fp = world.player; if (slot === 'r' && fp && fp.form && a && (a.finale || fp.form.id === 'windrunner')) html += `<div class="tt-job on" style="--job:#ffd27a"><b>Finale</b>Ends the form: it strikes ${a.finaleMult ? `${a.finaleMult} times` : 'harder than'} as hard (up to half as much again by the form's last moment), and every enemy it strikes (not a boss) loses ${Math.round(FINALE.missing * 100)}% of the health it is missing besides. If the form runs out first, it goes off by itself at the nearest enemy.</div>`; }
   html += jobPerkTip(world, slot); // (1.74.26)
   if (!detail) html += `<div class="tt-hint">Hold <kbd>Shift</kbd> for the full description and the calculation</div>`;
   return html;

@@ -52,7 +52,7 @@ for (const spec of Object.keys(FORMS)) {
     ok(!p.form && hp0 - e.hp >= missingShare * 0.99, `${spec}: when its time runs out, the finale goes off by itself`, `${Math.round(hp0 - e.hp)}, form ${p.form ? p.form.id : 'gone'}`);
   }
 }
-// a boss loses a smaller share
+// a boss loses no share (1.74.37)
 {
   const { w, e, run } = setup('samurai');
   e.def = { ...e.def, boss: true };
@@ -60,7 +60,7 @@ for (const spec of Object.keys(FORMS)) {
   const hp0 = e.hp;
   w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, free: true }); run(2);
   const took = hp0 - e.hp;
-  ok(took >= FINALE.missingBoss * 5e9 * 0.99 && took < FINALE.missing * 5e9 * 3, 'a boss loses the smaller share (4%)', String(Math.round(took)));
+  ok(took > 0 && took < FINALE.missing * 5e9 * 0.5, 'a boss loses no share of its missing health (1.74.37), only the blow', String(Math.round(took)));
 }
 console.log(`finale: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

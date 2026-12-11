@@ -2123,7 +2123,22 @@ export class Renderer {
       // only test, and many fishing pools are not that water: now anywhere on a fishing pool's own water counts too
       // (never on the Wishkeep's bridge, whose deck reads as a negative depth)
       const depth = this.waterDepth(gx, gz), pools = world.interactables().filter((o) => o.kind === 'pool');
-      const on = depth >= 0 && pools.filter((o) => depth > 0 || Math.hypot(o.x - gx, o.z - gz) <= (o.r || 0) * 0.98);
+      // (1.74.32) Ko Ko: "clicking on the left pond makes me path to the right pond and start fishing" / "many ponds force
+      // the player to path to a different pond". Any water used to count for the nearest fishing pool on the map. Now
+      // only a pool's own water does: the click is inside it, or the water runs unbroken from the click to it. Water
+      // with no pool of its own is ground to walk to. And in a fight (or 2 s after) water is never a pool: a click
+      // there is a move (Ko Ko: "disable fishing but allow players to input movement command into water").
+      let busy = false;
+      try { busy = !!(world.fishBusy && world.player && world.fishBusy(world.player)); } catch { busy = false; }
+      const joined = (o) => {
+        const d = Math.hypot(o.x - gx, o.z - gz);
+        if (d <= (o.r || 0) * 0.98) return true;
+        if (!(depth > 0)) return false;
+        const n = Math.max(4, Math.ceil(d / 0.8));
+        for (let i = 1; i < n; i++) { const k = i / n, x = gx + (o.x - gx) * k, z = gz + (o.z - gz) * k; if (Math.hypot(o.x - x, o.z - z) <= (o.r || 0) * 0.98) return true; if (!(this.waterDepth(x, z) > 0)) return false; }
+        return true;
+      };
+      const on = !busy && depth >= 0 && pools.filter(joined);
       if (on && on.length) best = on.reduce((a, b) => (!a || Math.hypot(b.x - gx, b.z - gz) < Math.hypot(a.x - gx, a.z - gz) ? b : a), null);
     }
     return best;

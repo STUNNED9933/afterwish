@@ -160,6 +160,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Each pond is its own (1.74.32)
+
+"clicking on the left pond makes me path to the right pond and start fishing" / "many ponds force the player to path
+to a different pond ... especially if it is during combat". A click on any water used to count for the nearest fishing
+pool on the map, wherever it was. Now a pool only answers for its own water: the click is inside it, or the water runs
+unbroken from the click to it. Water with no pool of its own is ground to walk to. In a fight, or within 2 s of one,
+water is never a fishing pool: a click there is a move, and the cursor stays a pointer. A browser check clicked every
+patch of water near the Greenwood's and the Fen's pools and was never sent to another pool.
+
 ### No more lines of light, ratings for every subclass, and no job spoilers (1.74.31)
 
 **Every thin line of light is gone.** "i don't really like these lines as skill effect. can you replace all similar line

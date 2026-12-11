@@ -3684,3 +3684,16 @@ body.detail-peek #talents-body .spec-more, body.detail #talents-body .spec-more 
 #journal-codex .codex-entry b { display: block; color: #ffe9b0; } #journal-codex .codex-entry span { font-size: 0.85em; opacity: 0.8; }
 #journal-codex .codex-entry p { margin: 4px 0 0; } #journal-codex .codex-entry:not(.found) b { color: #b8a888; }
 #journal-codex .codex-foot { opacity: 0.75; font-size: 0.9em; margin-top: 10px; }
+
+/* (1.78) Techniques and Momentum */
+#tech-panel h3 small { display: block; font-weight: 400; opacity: 0.8; margin-top: 2px; }
+#tech-panel .tech-parry { opacity: 0.85; margin: 4px 0 8px; }
+#tech-panel .tech-row { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 6px; margin: 4px 0; align-items: stretch; }
+#tech-panel .tech-tier { display: flex; align-items: center; justify-content: center; font-weight: 700; color: #ffe9b0; }
+#tech-panel .tech-pick { text-align: left; padding: 6px 8px; border-radius: 8px; }
+#tech-panel .tech-pick b { display: block; } #tech-panel .tech-pick small { opacity: 0.8; }
+#tech-panel .tech-pick.on { box-shadow: inset 0 0 0 2px #ffd870; background: rgba(90, 64, 20, 0.6); }
+#tech-panel .tech-row.locked { opacity: 0.45; }
+.slot .mo { position: absolute; right: -4px; top: -6px; z-index: 4; min-width: 22px; padding: 1px 5px; border-radius: 9px; font: 800 12px var(--body); color: #06222e; background: #9fe8ff; box-shadow: 0 0 8px #6fd8ff; text-align: center; display: none; pointer-events: none; }
+.slot.momentum .mo { display: block; }
+.slot.momentum { box-shadow: 0 0 0 2px #9fe8ff, 0 0 12px #6fd8ff; }

@@ -2831,6 +2831,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     cast(w2, 'w', 0, 0);
     const base = 1e9 - plain.hp;
     p.parryT = 0; run(w, 0.3); e.hp = 1e9; e.x = e.px = 2; e.z = e.pz = 0; e.vulnT = 0; e.state = 'recover'; e.t = 999; // not Broken any more
+    p.momentum = 0; p.momentumT = 0; // (1.78) the parries' Momentum is not what's measured here
     cast(w, 'w', 0, 0);
     check('Reckoning: the next Whirlwind deals 25% more per stack, and uses them up', Math.abs((1e9 - e.hp) / base - 2) < 0.05 && p.reck === 0, ((1e9 - e.hp) / base).toFixed(2));
   }

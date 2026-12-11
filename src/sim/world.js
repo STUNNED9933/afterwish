@@ -60,6 +60,7 @@ import { job3Methods } from './jobs3.js'; // (1.74.38) Job Advancement v3: awake
 import { enlightMethods, ENL_SKILLS, ENLIGHTEN, enlightOf } from './enlight.js'; // (1.75) Enlightenment: the X and C skills
 import { awakenMethods, cleanAwaken } from './awaken.js'; // (1.76) Skill Awakenings
 import { codexMethods, cleanCodex } from './codex.js'; // (1.77) the Chain Codex
+import { techMethods, cleanTech, cleanRanks, hasTech } from './technique.js'; // (1.78) the parry made worth it, and Techniques
 import { castMethods, CAST, CAST_BALANCE, castPay } from './casttime.js'; // (1.70) cast time; (1.74.17) castPay
 
 /** Talents renamed in 0.17 (Bulwark rework) keep the points put into them. */
@@ -758,6 +759,8 @@ export class World {
       enlight: Math.max(0, Math.min(ENLIGHTEN.length, save?.enlight | 0)), // (1.75) Enlightenments earned: the hero's for good
       awaken: cleanAwaken(save?.awaken), // (1.76) Skill Awakenings: each skill's feat, counted (kept through rebirth)
       codex: cleanCodex(save?.codex), // (1.77) the Chain Codex: the hidden pairs found (kept through rebirth)
+      nmRanks: cleanRanks(save?.nmRanks), // (1.78) the Nightmare ranks cleared (a Technique point each)
+      tech: cleanTech(save?.tech), // (1.78) the Techniques taken, one in a tier
       spec: save?.spec && SPECS[save.spec] && SPECS[save.spec].cls === this.cls ? save.spec : null, // subclass
       talents: migrateTalents(save?.talents), // talent id -> rank
       // 0.37.2: the order talents were learned in, per subclass, so a build comes back in one click
@@ -1096,6 +1099,7 @@ export class World {
     // (1.24) Job Advancement: the subclass's own changes, and a step up in everything (sim/jobs.js)
     const J = this.trial ? null : jobOf(this.player);
     if (J) { JOBS[J].apply(m); m.job = J; m.jobDmg = JOBS[J].dmg; }
+    this.techMods(m); // (1.78) Techniques: the parry's window
     this.mods = m;
   }
 
@@ -1212,6 +1216,8 @@ export class World {
       enlight: enlightOf(p) || undefined, // (1.75)
       awaken: p.awaken && Object.keys(p.awaken).length ? p.awaken : undefined, // (1.76)
       codex: p.codex && Object.keys(p.codex).length ? p.codex : undefined, // (1.77)
+      nmRanks: p.nmRanks && p.nmRanks.length ? p.nmRanks : undefined, // (1.78)
+      tech: p.tech && Object.keys(p.tech).length ? p.tech : undefined, // (1.78)
       spec: p.spec,
       talents: p.talents,
       talentBuilds: p.talentBuilds,
@@ -1716,6 +1722,9 @@ export class World {
           break;
         case 'chooseSpec':
           this.chooseSpec(c.id);
+          break;
+        case 'technique': // (1.78) take a technique
+          this.techPick(c.tier | 0, String(c.id || ''));
           break;
         case 'practice': // (1.74.23)
           this.practiceDo(c);
@@ -3147,12 +3156,15 @@ export class World {
     const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
     const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;
     const ax0 = p.x, az0 = p.z; // (1.76) where the hero stood (the Awakenings)
+    const rel = p.tech && !this.recasting ? this.techRelease() : null; // (1.78) Release, armed
+    if (rel) { p.release = (this.castSeq || 0) + 1; p.momentum = 0; p.momentumT = 0; }
     const j3 = this.mods.job ? { x: p.x, z: p.z, form: !!p.form, reso: p.reso || 0, oath: !!p.frenzyOn, draws: p.form ? p.form.j3draws || 0 : 0, saplings: p.form ? p.form.j3saplings || [] : [], mirrors: p.form ? p.form.j3mirrors || [] : [] } : null;
     const out = this.castAbility0(slot, x, z);
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
     if (p.enlPuppet && slot !== 'en1' && (this.castSeq || 0) > seq && !this.recasting && !this.sigEchoing && !this.verdictCast) this.enlPuppetAnswer(); // (1.75) Shadow Puppet
     if ((this.castSeq || 0) > seq && (slot === 'q' || slot === 'w' || slot === 'e')) this.awakenCast(slot, x, z, { x: ax0, z: az0 }); // (1.76) Skill Awakenings
     if ((this.castSeq || 0) > seq) this.codexCast(slot, x, z, { x: ax0, z: az0 }); // (1.77) the Chain Codex's hidden pairs
+    if (rel) { if ((this.castSeq || 0) > seq) this.emit('momentum', { n: 0, max: 0, release: true, x: p.x, z: p.z }); else { p.momentum = rel.m; p.momentumT = rel.t; p.release = null; } } // (1.78) spent, or given back
     if ((p.sigStreamT > 0 || p.sigStream) && (this.castSeq || 0) > seq && p.dash && p.dash.slot === slot && p.dash.t === 0) this.sigRolled(p.dash.sx, p.dash.sz, p.dash.ex, p.dash.ez, slot); // (1.43) Slipstream: the Evasive Roll
     if (p.sigDouble && (this.castSeq || 0) > seq) this.sigDoubled(slot, x, z); // (1.43) Double or Nothing: the skill that went off is cast again
     if (aug && (this.castSeq || 0) > seq) {
@@ -4898,6 +4910,7 @@ export class World {
     if (!p.enlChk) { p.enlChk = true; this.checkEnlighten(); } // (1.75) a hero that already meets an Enlightenment's terms
     if (p.enlight > 0 || this.practice || (this.enlZones && this.enlZones.length)) this.enlStep(dt); // (1.75) X's and C's things on the ground
     if (this.awZones && this.awZones.length) this.awakenStep(dt); // (1.76)
+    if (p.momentumT > 0) this.techStep(dt); // (1.78) Momentum runs out
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
     if (p.chillT > 0) p.chillT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
@@ -5307,6 +5320,7 @@ export class World {
           this.emit('galeburst', { x: p.x, z: p.z });
         }
         this.emit('perfectDodge', { x: p.x, z: p.z });
+        if (hasTech(p, 'shadow')) this.techMomentum(1); // (1.78) Shadow Step
         this.triggerSlipstream();
       } else {
         this.emit('dodge', { x: p.x, z: p.z });
@@ -5315,7 +5329,7 @@ export class World {
     }
     if (p.parryT > 0 && !noParry) {
       if (parryable) {
-        const perfect = p.parryAge <= this.parry.perfect;
+        const perfect = p.parryAge <= this.parry.perfect * (this.mods.perfectWin || 1); // (1.78) Precise Guard
         p.parryHit = true;
         p.parryT = Math.max(p.parryT, 0.15); // also catches the rest of a multi-hit
         this.stats.parries++;
@@ -5383,9 +5397,10 @@ export class World {
             src.shield = 0;
             this.emit('shieldBreak', { id: src.id, x: src.x, z: src.z });
           }
-          this.addPosture(src, perfect ? 2 : 1, perfect);
+          this.addPosture(src, (perfect ? 2 : 1) + this.postureMore(), perfect); // (1.78) a guard breaks one parry sooner
           if (m.riposte > 0 && !src.dead) this.hitEnemy(src, p.stats.ad * m.riposte, { source: 'riposte', canCrit: false });
         }
+        this.parry2(proj ? null : src, proj || null, perfect); // (1.78) the riposte and Momentum (sim/technique.js)
         if (m.retribution && this.basic.range > 5) {
           // Archer and Mage: a bolt of starlight at the nearest enemy instead of a shockwave they would never be close enough to use.
           let best = null, bd = 12;
@@ -6993,6 +7008,7 @@ export class World {
         this.emit('huntDone', { type: e.type, name: e.def.name, glass: HUNT.pay, left: HUNT.n - p.hunts.done.length });
       }
     }
+    if (e.nightmare && e.nmOwner === this.cur.pid && e.def.boss) this.techCleared(e); // (1.78) its rank, cleared: a Technique point if new
     if (e.nightmare && e.nmOwner === this.cur.pid) {
       // (1.9.29) a Nightmare boss pays Eternity Essence for the damage it took: as much as that damage would have
       // earned killing the Zenith's Granted over and over (its Eternal drops and Immortals, fed to an Eternal)
@@ -13997,6 +14013,7 @@ export class World {
     }
     if (this.mods.job && base > 0) dmg *= this.job3Before(e, opts); // (1.74.38) a fed Bloodletter; a Windpinned enemy
     if (e.awOpen && base > 0) dmg *= this.awakenBefore(e, opts); // (1.76) an opened enemy
+    if (base > 0 && (p.momentumT > 0 || (p.release != null && p.release === this.castSeq) || (e.state === 'stunned' && p.tech))) dmg *= this.techBefore(e, opts); // (1.78) Momentum, Release, Exploit
     let crit = false;
     const tfx = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) the threads woven on this skill
     let potM = 1; // (1.17) what Potentials added to this hit: left out of the damage measure (Nightmare does not size to them)
@@ -16352,6 +16369,7 @@ Object.assign(World.prototype, job3Methods); // (1.74.38) sim/jobs3.js
 Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, codexMethods); // (1.77) sim/codex.js
+Object.assign(World.prototype, techMethods); // (1.78) sim/technique.js
 Object.assign(World.prototype, castMethods); // (1.70) sim/casttime.js
 Object.assign(World.prototype, aimMethods); // (1.73) sim/aim.js
 Object.assign(World.prototype, troveMethods); // (1.74) sim/troves.js

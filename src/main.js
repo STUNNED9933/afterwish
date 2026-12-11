@@ -49,6 +49,7 @@ import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } fr
 import { JOBS, WISH_CAP, TRIAL as JOB_TRIAL, wishCap } from './sim/jobs.js'; // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { CODEX, CODEX_ENTRIES, CODEX_ALL, codexFound } from './sim/codex.js'; // (1.77) the Chain Codex
+import { TECH_TIERS, techPoints } from './sim/technique.js'; // (1.78) Techniques
 import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { goalText, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
@@ -4552,6 +4553,12 @@ function start(hot = {}) {
   /** (1.74.29) a long trait, a part to a line: it is written "... . Red Tempo: ... . Crimson Reach: ..." */
   const traitParts = (t) => String(t).split(/\.\s+(?=[A-Z][A-Za-z'’ -]{2,28}:\s)/).map((x, i, a) => `<p>${x}${i < a.length - 1 ? '.' : ''}</p>`).join('');
   let specArmed = null; // (1.16.3) the subclass picked, waiting for Confirm
+  $('tech-panel').addEventListener('click', (e) => { // (1.78) take a technique
+    const b = e.target.closest && e.target.closest('button[data-tid]');
+    if (!b || b.disabled) return;
+    applyNow({ type: 'technique', tier: Number(b.dataset.ttier), id: b.dataset.tid });
+    sfx.ui();
+  });
   $('talents-body').addEventListener('pointerdown', (e) => {
     const b = e.target.closest && e.target.closest('button[data-spec]');
     if (!b || b.disabled || e.button !== 0) return;
@@ -4566,10 +4573,28 @@ function start(hot = {}) {
       renderTalents();
     }
   });
+  /** (1.78) Techniques (sim/technique.js): a point for every Nightmare rank cleared; one technique in each tier. */
+  function renderTechniques() {
+    const panel = $('tech-panel');
+    if (!panel || !world) return;
+    const p = world.player, pts = techPoints(p);
+    panel.classList.remove('hidden');
+    const rows = TECH_TIERS.map((T, i) => {
+      const open = pts >= i + 1;
+      return `<div class="tech-row${open ? '' : ' locked'}"><span class="tech-tier">${i + 1}</span>${T.map((t) => {
+        const on = p.tech && p.tech[i] === t.id;
+        return `<button type="button" class="tech-pick${on ? ' on' : ''}" data-ttier="${i}" data-tid="${t.id}"${open ? '' : ' disabled'}><b>${esc(t.name)}</b><small>${esc(t.text)}</small></button>`;
+      }).join('')}</div>`;
+    }).join('');
+    panel.innerHTML = `<h3>Techniques <small>${pts} point${pts === 1 ? '' : 's'}: one for every Nightmare rank you clear (each rank once). One technique in each tier; tier N opens at N points. Change them out of a fight, for nothing.</small></h3>`
+      + `<p class="tech-parry">Every parry answers with a riposte (150% of your Q at whoever struck; 250% and a crit on a perfect one) and gives Momentum (+8% to your skills for each stack, up to 3, for 6 seconds; a perfect parry gives two).</p>`
+      + rows;
+  }
   function renderTalents() {
     renderWish();
     renderRebirth();
     renderMastery();
+    renderTechniques(); // (1.78)
     const p = world.player;
     const body = $('talents-body');
     const respec = $('btn-respec');
@@ -8381,6 +8406,16 @@ function start(hot = {}) {
         // (1.24.2) a hero who was past the cap before Job Advancement came
         hud.banner(`Wishborne ${ev.cap.toLocaleString()}`, `Your ${ev.levels.toLocaleString()} level${ev.levels > 1 ? 's' : ''} past ${ev.cap.toLocaleString()} are banked, not lost: every bit of their EXP comes back when you advance. Your subclass's master is waiting by the well in Haven.`);
         break;
+      case 'riposte': // (1.78) the parry answered
+        if (!ev.ally) sfx.hit(true);
+        break;
+      case 'momentum': break; // (1.78) shown beside the parry key (hud) and over you (render)
+      case 'techPoint': // (1.78) a Nightmare rank cleared for the first time
+        hud.rare(`Technique point: rank ${ev.rank} cleared`, `${ev.points} point${ev.points === 1 ? '' : 's'}: take a Technique in the Talents window (L).`);
+        sfx.levelUp();
+        break;
+      case 'techPicked': hud.feedText(`Technique: ${ev.name}`); if (mode === 'talents') renderTalents(); break;
+      case 'techNo': hud.feedText(ev.why || 'Not now.'); break;
       case 'codexFound': {
         // (1.77) a hidden pair found
         hud.rare(`Chain Codex: ${ev.name}`, `${ev.text} (${ev.n} of ${ev.of} for this subclass)`);

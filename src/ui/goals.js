@@ -27,6 +27,7 @@ import { ENEMIES } from '../sim/defs.js';
 import { ENLIGHTEN, enlightOf, nextEnlighten } from '../sim/enlight.js'; // (1.75)
 import { AWAKEN, FEAT, awakenCount } from '../sim/awaken.js'; // (1.76)
 import { CODEX_ENTRIES, codexFound } from '../sim/codex.js'; // (1.77)
+import { TECH_TIERS, techPoints } from '../sim/technique.js'; // (1.78)
 
 export const GOAL_GROUPS = [
   { id: 'grow', name: 'Grow', note: 'Your hero: levels, skills and the world tiers' },
@@ -34,7 +35,7 @@ export const GOAL_GROUPS = [
   { id: 'collect', name: 'Collect', note: 'Everything there is to find and keep' },
 ];
 /** The order the tracker offers them in, from level 100, when you have pinned none. */
-export const LADDER = ['job', 'tier', 'nightmare', 'hunts', 'nmBosses', 'breach', 'trove', 'titles', 'stickers', 'glows', 'companions', 'fish', 'enlight', 'awaken', 'codex'];
+export const LADDER = ['job', 'tier', 'nightmare', 'hunts', 'nmBosses', 'breach', 'trove', 'titles', 'stickers', 'glows', 'companions', 'fish', 'enlight', 'awaken', 'codex', 'techniques'];
 export const GOAL_FROM = 100; // below this the main story is the next goal
 
 const bossName = (t) => (ENEMIES[t] ? ENEMIES[t].name : t);
@@ -68,6 +69,13 @@ export function goalsFor(world) {
   else { // (1.77) the Chain Codex
     const L = CODEX_ENTRIES[p.spec], n = codexFound(p, p.spec), miss = L.find((E) => !(p.codex && p.codex[p.spec] && p.codex[p.spec][E.id]));
     add({ id: 'codex', group: 'collect', name: 'Chain Codex', have: n, need: L.length, next: miss ? `A hint: "${miss.hint}" (the Journal's Codex page has them all).` : 'Done: every entry for this subclass found.' });
+  }
+  { // (1.78) Techniques: a point for every Nightmare rank cleared; one technique in each tier
+    const pts = techPoints(p), taken = TECH_TIERS.filter((T, i) => p.tech && p.tech[i]).length;
+    const free = TECH_TIERS.findIndex((T, i) => pts >= i + 1 && !(p.tech && p.tech[i]));
+    const best = (p.nmRanks || []).length ? Math.max(...p.nmRanks) : 0;
+    add({ id: 'techniques', group: 'grow', name: 'Techniques', have: taken, need: TECH_TIERS.length, open: (p.tierMax || 1) >= NIGHTMARE_TIER,
+      next: free >= 0 ? `Tier ${free + 1} is open: take a Technique in the Talents window (L).` : `Beat a Nightmare boss at a rank you haven't cleared for a point${best ? ` (your highest: rank ${best})` : ''}.` });
   }
   const J = p.spec && JOBS[p.spec];
   if (!J) add({ id: 'job', group: 'grow', name: 'Job Advancement', have: 0, need: 1, open: false, next: 'Choose a subclass first.' });

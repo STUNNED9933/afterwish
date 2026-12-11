@@ -160,6 +160,31 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The parry, made worth it, and Techniques (1.78)
+
+From the list Ko Ko agreed on: parrying "is not very satisfying or fun right now, and is usually ignored by players",
+and "Techniques: one per Nightmare rank cleared, on a tree that can't be filled".
+- **Every parry strikes back (the riposte):** 150% of your Q at whoever struck, at once; a perfect parry, 250% and a
+  sure crit. The world on screen holds for a few hundredths of a second as it lands (the simulation never pauses).
+- **Momentum:** each parry gives a stack (a perfect one gives two): your skills strike 8% harder for each, up to 3,
+  for 6 seconds. The stacks show on the parry key. A skill's own damage only: basic attacks, damage over time and
+  chain reactions are not raised.
+- **A parry breaks a boss's guard one parry sooner** than before.
+- **Techniques (sim/technique.js):** a point for every Nightmare rank you clear (each rank once, whatever the boss),
+  spent in the Talents window. Eight tiers of two; tier N opens at N points; one technique in each tier, so the tree
+  can never be filled (P4). Changing them is free, out of a fight. The sixteen: Riposte Chain or Iron Riposte; Momentum
+  Mastery (up to 5) or Long Momentum (12 s); Deflection or Arrow Catch; Shadow Step (rolling through a blow counts as a
+  parry for Momentum) or Tempo; Breaker or Exploit; Wide Guard or Precise Guard; Retaliation or Executioner; Release
+  (at full Momentum the next skill spends it all to strike 60% harder) or Second Wind.
+- **No share of a boss's health anywhere** (Ko Ko's rule): every riposte and technique is a multiple of your own
+  damage.
+- **The Goals page** lists Techniques with the next step. The parry key's tooltip says what the riposte and Momentum
+  do and lists the techniques taken. They stay through rebirth.
+
+Checked in test/technique.test.mjs (35 checks: the riposte, a perfect one harder, Momentum's stacks, cap, raise and
+end, guards broken sooner, points once per rank, the tier rule, one technique a tier, no change in a fight, rebirth,
+and each of the sixteen). Principles: P1, P2, P4, P8, P11.
+
 ### The Chain Codex (1.77)
 
 From the list Ko Ko agreed on: "Chain Codex: hidden chain reactions between pairs of a subclass's own skills, with

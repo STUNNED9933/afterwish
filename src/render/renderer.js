@@ -6902,6 +6902,7 @@ export class Renderer {
   }
 
   render(world, alpha, dt) {
+    if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.12; } // (1.78) a riposte lands: the world holds its breath (on screen only)
     this.lastDt = dt; // (0.81.5) for the arrow rain
     this._world = world; // (0.98) for effects that follow the sim (a Hand of Heaven over its foe)
     this.time += dt;

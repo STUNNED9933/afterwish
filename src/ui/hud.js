@@ -122,6 +122,7 @@ import { wishWhere } from '../sim/wishwhere.js'; // (0.81.2)
 import { WYRM_RARITY, WYRM } from '../sim/wyrms.js'; // (1.65) the hunt, in the tracker
 import { WATER_NAME } from '../sim/fishing.js'; // (1.66)
 import { SETTLERS, HALLS, wishGoal, MIRACLES, MIRACLE_IDS, INCARNATE, STATUE, statueCap } from '../sim/wishkeep.js';
+import { PARRY2, TECH_TIERS, TECH_BY_ID, hasTech } from '../sim/technique.js'; // (1.78)
 
 const escT = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** (0.87) What each of the god's cards does, for its tooltip. */
@@ -721,6 +722,8 @@ export class Hud {
       return `<div class="tt-name">Parry</div><div class="tt-meta">${win} ms window &middot; ${pr.label} timing</div>
         <div>Press when an enemy flashes white. A parried enemy is stunned and takes 50% more damage. Parried bolts fly back at the shooter.</div>
         <div class="tt-desc">A perfect parry also slows every enemy for ${CONFIG.PERFECT_SLOW}s. Red attacks cannot be parried.</div>
+        <div class="tt-desc"><b>Riposte:</b> every parry strikes back at whoever struck: 150% of your Q, or 250% and a sure crit on a perfect one. <b>Momentum:</b> each parry gives a stack (a perfect one, two): +${Math.round(PARRY2.momentumPer * 100)}% to your skills for each, up to ${w && w.player && hasTech(w.player, 'mastery') ? 5 : PARRY2.momentumMax}, for ${w && w.player && hasTech(w.player, 'long') ? 12 : PARRY2.momentumSecs} s.${w && w.player && w.player.momentumT > 0 && w.player.momentum ? ` Now: ${w.player.momentum}.` : ''}</div>
+        ${w && w.player && w.player.tech ? `<div class="tt-diff"><b>Techniques</b>${TECH_TIERS.map((T, i) => w.player.tech[i] && hasTech(w.player, w.player.tech[i]) ? `<div class="plus">${TECH_BY_ID[w.player.tech[i]].name}: ${TECH_BY_ID[w.player.tech[i]].text}</div>` : '').join('')}</div>` : ''}
         ${augs.length ? `<div class="tt-diff"><b>Augments</b>${augs.join('')}</div>` : ''}`;
     });
     root.appendChild(grid);
@@ -853,6 +856,13 @@ export class Hud {
     this.drawAimMarker(world, renderer);
     const p = world.player;
     const comboNow = comboNext(world, p); // (1.74.38) the combo's next key, lit on the bar
+    if (this.slots.parry) { // (1.78) Momentum, beside the parry key
+      const mo = p.momentumT > 0 ? p.momentum || 0 : 0;
+      const t = mo > 0 ? '\u00d7' + mo : '';
+      const ps = this.slots.parry;
+      if (!ps.mo) { ps.mo = document.createElement('span'); ps.mo.className = 'mo'; ps.el.appendChild(ps.mo); }
+      if (ps.moText !== t) { ps.moText = t; ps.mo.textContent = t; ps.el.classList.toggle('momentum', mo > 0); }
+    }
     gearSpec = world.trial ? null : p.spec || null;
 
     // Health / EXP / gold

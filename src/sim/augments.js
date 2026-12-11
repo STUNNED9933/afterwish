@@ -25,7 +25,7 @@ export function defaultMods() {
     // Skyfall (R)
     rRadius: 1, rDmg: 1, rCd: 1, rAftershock: 0, rUnlock: false,
     // Parry
-    parryWindow: 1, riposte: 0, reflectDmg: 1, slowDur: 1,
+    parryWindow: 1, perfectWin: 1, riposte: 0, reflectDmg: 1, slowDur: 1,
     // Hero stats (fractions: 0.25 = +25%; crit, lifesteal and haste are flat points)
     hpPct: 0, adPct: 0, asPct: 0, msPct: 0, crit: 0, lifesteal: 0, haste: 0,
     feedMore: 1, formTime: 0, formDmg: 0, requiemChain: false, verdictCrowd: false, markLeap: 0, shadowFade: false, /* (1.74.39) */ turretDmg: 1, turretHp: 1, turretMax: 0, turretTwin: 0, wDuration: 0, leyPer: 0, leyMax: 0, iaiCross: 0, iaiExtra: 0, iaiStep: 0, luck: 0, leyLines: 0, masteryDmg: 0, masteryPct: 0, bookPct: 0, qTwice: 0, /* (1.14.2) more damage while in your form */ rStrikes: 0, verdictPop: 0, verdictTime: 0, chainBurn: 0, // (1.14) the new kits' talents

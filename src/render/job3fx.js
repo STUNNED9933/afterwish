@@ -363,3 +363,25 @@ export function codexFx(r, ev) {
     default: return false;
   }
 }
+
+// ---------------------------------------------------------------- (1.78) the riposte and Momentum (sim/technique.js)
+export function riposteFx(r, ev) {
+  const V = r.vfx, x = ev.x, z = ev.z;
+  if (ev.ally) return true;
+  V.wake({ x0: ev.fx, z0: ev.fz, x1: x, z1: z, style: ev.perfect ? 'sun' : 'steel', dur: 0.3, width: ev.perfect ? 1.8 : 1.3 });
+  V.emit({ x, y: 1.3, z, n: ev.perfect ? 36 : 20, frame: F.SPARK, color: 0xffffff, color2: ev.perfect ? 0xffc040 : 0x9fe8ff, size: 0.4, life: 0.4, speed: ev.perfect ? 12 : 8, up: 3, drag: 2 });
+  V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: ev.perfect ? 0xffe08a : 0xd8f4ff, size: ev.perfect ? 6 : 4, life: 0.15, always: true });
+  for (const [px, pz] of ev.pts || []) fly(V, x, z, px, pz, { frame: F.SPARK, c1: 0xffffff, c2: 0x9fe8ff, T: 0.1, arc: 0.3, n: 2 });
+  if (ev.wide) V.ring({ x: ev.fx, z: ev.fz, r0: 0.4, r1: 4, color: 0xd8f4ff, dur: 0.3, thick: 0.14 });
+  r.hitStop = Math.max(r.hitStop || 0, ev.perfect ? 0.09 : 0.06);
+  r.shake = Math.max(r.shake, ev.perfect ? 0.5 : 0.3);
+  return true;
+}
+export function momentumFx(r, ev) {
+  const V = r.vfx;
+  if (ev.ally || !r.hero) return true;
+  const g = r.hero.group.position;
+  if (ev.release) { V.ring({ x: g.x, z: g.z, r0: 0.4, r1: 3.2, color: 0xffe08a, dur: 0.35, thick: 0.16 }); V.emit({ x: g.x, y: 1.4, z: g.z, n: 24, frame: F.STAR, color: 0xffffff, color2: 0xffc040, size: 0.4, life: 0.5, speed: 6, up: 2 }); return true; }
+  if (ev.n > 0) V.emit({ x: g.x, y: 2.4, z: g.z, n: 4 + ev.n * 3, frame: F.STAR, color: 0xffffff, color2: 0x9fe8ff, size: 0.3, life: 0.45, speed: 2.5, up: 1.5 });
+  return true;
+}

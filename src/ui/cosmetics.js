@@ -25,6 +25,32 @@ function saveSeen(cls, set) {
   try { localStorage.setItem(SEEN(cls), JSON.stringify([...set])); } catch { /* private mode */ }
 }
 /** How many of this hero's cosmetics are new (earned, never worn or tried on). */
+/**
+ * (1.74.34) Ko Ko: "we can just remove the try on button for trails and replace the icon with the visuals of the trail
+ * (shown nicely)". A trail's card shows the trail itself, moving: a ribbon of light in its colours sweeping along a
+ * curve with a bright head, a softer glow behind it and motes shed as it goes. Grander trails (a higher rank) carry a
+ * second ribbon and more motes. c: the core colour, e: the glow, grand: 1 to 3.
+ */
+let trailN = 0;
+export function trailPreview(c, e, grand = 1) {
+  const id = 'trp' + ++trailN;
+  const d = 'M-12 46 C 26 48, 38 14, 78 20 S 128 54, 158 36 S 196 14, 214 24';
+  const d2 = 'M-12 30 C 30 18, 52 50, 90 40 S 140 8, 170 22 S 200 40, 214 36';
+  // one clock for all of it (the picture's own): the ribbon's front and the head travel together
+  const rib = (path, L, w, col, op, blur, delay = 0) => `<path d="${path}" pathLength="100" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${op}" stroke-dasharray="${L} 200" stroke-dashoffset="${L}"${blur ? ` filter="url(#${id}b)"` : ''}><animate attributeName="stroke-dashoffset" from="${L}" to="${L - 100}" dur="2.4s" begin="${delay}s" repeatCount="indefinite"/></path>`;
+  const motes = (path, n, delay = 0) => Array.from({ length: n }, (_, i) => { const at = (delay + 0.12 + i * 0.11).toFixed(2); return `<circle r="${1.1 + (i % 3) * 0.55}" fill="${i % 2 ? c : e}" opacity="0"><animateMotion dur="2.4s" begin="${at}s" repeatCount="indefinite"><mpath href="#${id}${path}"/></animateMotion><animate attributeName="opacity" values="0;0.95;0.6;0" keyTimes="0;0.1;0.25;0.45" dur="2.4s" begin="${at}s" repeatCount="indefinite"/></circle>`; }).join('');
+  const second = grand >= 2 ? rib(d2, 30, 8, e, 0.45, true, 1.1) + rib(d2, 18, 2.4, c, 0.85, false, 1.1) + motes('q', grand >= 3 ? 6 : 3, 1.1) : '';
+  return `<span class="cs-trail" style="--c:${c};--e:${e}" aria-hidden="true"><svg viewBox="0 0 200 64" preserveAspectRatio="xMidYMid slice">
+    <defs><filter id="${id}b" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <path id="${id}p" d="${d}"/><path id="${id}q" d="${d2}"/></defs>
+    ${second}
+    ${rib(d, 36, 14, e, 0.6, true)}${rib(d, 28, 6, e, 0.95)}${rib(d, 20, 2.6, c, 1)}
+    ${motes('p', 4 + grand * 2)}
+    <circle r="4.2" fill="${c}" filter="url(#${id}b)" class="tr-head"><animateMotion dur="2.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#${id}p"/></animateMotion></circle>
+    <circle r="2.2" fill="#fff"><animateMotion dur="2.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#${id}p"/></animateMotion></circle>
+  </svg></span>`;
+}
+
 export function countNewCosmetics(world, ui) {
   if (typeof document === 'undefined' || !world || !world.player || world.trial) return 0;
   const box = document.createElement('div');
@@ -52,20 +78,20 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   // (1.13.8) the Eternal form covers any outfit: while it shows, outfits are greyed, and Wear or Try on asks to take it off first
   const formOn = false; // (1.19) the Eternal form is a trail at the feet now: it covers no outfit
   // a card: its swatch or mark, its name, worn or not, how it's earned (on hover), Try on, Wear / Take off
-  const card = ({ key, kind, id, name, mark, own, on, how, wear, off, note, blocked }) => {
+  const card = ({ key, kind, id, name, mark, own, on, how, wear, off, note, blocked, trail = false }) => {
     const tried = trying && kind && trying.kind === kind && String(trying.id ?? '') === String(id ?? '');
     const shown = on && !plain; // (1.12.10) while plain, nothing is worn: it's only chosen
     const ck = key || `${kind || 'title'}:${id ?? ''}`; // (1.21) for NEW
     if (own) ownedKeys.push(ck);
     const fresh = own && !firstLook && !seen.has(ck) && !on;
     return `
-    <div class="cs-card${own ? '' : ' locked'}${blocked ? ' blocked' : ''}${shown ? ' on' : ''}${on && plain ? ' chosen' : ''}${tried ? ' trying' : ''}${fresh ? ' fresh' : ''}" data-how="${esc(how)}" data-name="${esc(name)}" data-own="${own ? 1 : 0}" data-ck="${esc(ck)}">
+    <div class="cs-card${trail ? ' trail' : ''}${own ? '' : ' locked'}${blocked ? ' blocked' : ''}${shown ? ' on' : ''}${on && plain ? ' chosen' : ''}${tried ? ' trying' : ''}${fresh ? ' fresh' : ''}" data-how="${esc(how)}" data-name="${esc(name)}" data-own="${own ? 1 : 0}" data-ck="${esc(ck)}">
       ${fresh ? '<span class="cs-new" title="New: not yet worn or tried on">NEW</span>' : ''}
       <div class="cs-mark">${mark}</div>
       <div class="cs-name">${esc(name)}${shown ? ' <i>worn</i>' : on && plain ? ' <i class="hid" title="Plain is on: it shows again when Plain is off">chosen · hidden</i>' : ''}</div>
       <div class="cs-how">${blocked ? 'Hidden while your Eternal form shows' : own ? (note ? esc(note) : 'Yours') : `🔒 ${esc(how)}`}</div>
       <div class="cs-btns">
-        ${kind ? `<button type="button" class="${tried ? 'primary' : 'ghost'} tiny" data-try="${tried ? '' : kind}" data-id="${esc(id ?? '')}"${blocked ? ' data-blocked="1"' : ''}>${tried ? 'Stop trying' : 'Try on'}</button>` : ''}
+        ${kind && !trail ? `<button type="button" class="${tried ? 'primary' : 'ghost'} tiny" data-try="${tried ? '' : kind}" data-id="${esc(id ?? '')}"${blocked ? ' data-blocked="1"' : ''}>${tried ? 'Stop trying' : 'Try on'}</button>` : ''}
         ${own && (!on || plain) && wear ? `<button type="button" class="tiny primary" data-cmd='${esc(JSON.stringify(wear))}' data-wear="1"${blocked ? ' data-blocked="1"' : ''}>Wear</button>` : ''}
         ${own && on && !plain && off ? `<button type="button" class="ghost tiny" data-cmd='${esc(JSON.stringify(off))}'>Take off</button>` : ''}
       </div>
@@ -80,14 +106,14 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
     wear: { type: 'champLook', on: true }, off: { type: 'champLook', on: false }, note: 'Yours while you hold the place',
   })).join('');
   const trails = [
-    card({ kind: 'eform', id: 1, name: 'Eternal trail', mark: '<span class="cs-orb et">✧</span>', own: allEternal, on: allEternal && !p.eformOff && !p.rankTrail, // (1.21.2) one trail at a time
+    card({ kind: 'eform', id: 1, name: 'Eternal trail', trail: true, mark: trailPreview('#fff6dc', '#ffcf6a', 1), own: allEternal, on: allEternal && !p.eformOff && !p.rankTrail, // (1.21.2) one trail at a time
       how: 'Wear Eternal gear in all five slots: a ribbon of white-gold light streams behind you as you move', wear: { type: 'eternalForm', on: true }, off: { type: 'eternalForm', on: false } }),
   ].join('');
   // (1.21) your rank's trail: Peak from Platinum Early Peak, Supreme from Lower Supreme Master, Unrivaled at the top
   const myR = rankOf(ui.rankFor ? ui.rankFor('me').ess : 0);
   const band = myR.trail ? RANKS.find((R) => R.trail === myR.trail) : RANKS.find((R) => R.trail);
   const bandName = { peak: 'Peak', supreme: 'Supreme', unrivaled: 'Unrivaled' }[band.trail];
-  const rankTrails = card({ kind: 'rankTrail', id: myR.trail ? myR.id : band.id, key: `rankTrail:${myR.trail || 'none'}`, name: `${bandName} Trail`, mark: `<span class="cs-orb" style="--c:${rankCss(myR.trail ? myR : band)};--e:${rankCss(myR.trail ? myR : band)}">✧</span>`,
+  const rankTrails = card({ kind: 'rankTrail', id: myR.trail ? myR.id : band.id, key: `rankTrail:${myR.trail || 'none'}`, name: `${bandName} Trail`, trail: true, mark: trailPreview('#ffffff', rankCss(myR.trail ? myR : band), { peak: 1, supreme: 2, unrivaled: 3 }[(myR.trail ? myR : band).trail] || 1),
     own: !!myR.trail, on: !!myR.trail && !!p.rankTrail, how: `Reach ${band.name} (a best of ${fmtEss(band.at)} Essence from one Nightmare boss, on a server world): a ribbon of light in your rank's colour`,
     wear: { type: 'rankTrail', on: true }, off: { type: 'rankTrail', on: false }, note: `Your rank's own, in its colour (Supreme and Unrivaled have grander ones). It shows in place of the Eternal trail.` });
   const crowns = [

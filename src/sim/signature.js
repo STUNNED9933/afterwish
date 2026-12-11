@@ -45,7 +45,7 @@ export const baseLinked = (from, to) => BASE_LINKS.some(([a, b]) => a === from &
 
 export const SIG = {
   crescent: { bow: 0.5, speed: 16, radius: 1.3, burst: 2.6, burstShare: 0.6 }, // a curved flight, a burst where it ends
-  returning: { n: 5, arc: 1.2, reach: 7.5, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7 }, // out, hang, home
+  returning: { n: 5, arc: 1.2, reach: 7.5, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7, each: 0.5 }, // out, hang, home; (1.74.34) each: one blade's share (all five up close: 2.5 times the old single cut)
   xmark: { delay: 0.55, len: 9, width: 1.7, execute: 0.25, boss: 1.5 }, // an X that executes; a kill readies it again
   phantom: { dash: 7, dur: 0.16, width: 1.6, after: 0.9, stun: 1, first: 0.45 }, // you dash; your phantom follows
   kick: { reach: 3.6, fly: 9, speed: 24, width: 2.2, stun: 1, through: 0.8, crash: 0.25 }, // one enemy sent flying; whatever it collides with is struck, and it is hurt again by each crash
@@ -181,14 +181,18 @@ export const sigMethods = {
       }
       case 'returning': {
         // a fan of blades: out, a moment hanging in the air, then home to wherever you are
-        const out = new Set(), back = new Set();
+        // (1.74.34) Ko Ko: "i would like shadowdancer's hanging blade to be able to hit multiple times (each blade as one
+        // damage instance), making it feel good to hit at very close range". Each blade cuts on its own now (its own
+        // record of who it has cut, out and home), at S.each of the skill's damage: one blade far off, all five up close.
         for (let i = 0; i < S.n; i++) {
           const d = a + (i / (S.n - 1) - 0.5) * S.arc;
-          this.sigShot({ sig: 'returning', fx: 'chakram', slot, dmg, phase: 'out', ex: p.x + dCos(d) * S.reach, ez: p.z + dSin(d) * S.reach, hang: S.hang, hit: out, hitBack: back, radius: S.radius });
+          this.sigShot({ sig: 'returning', fx: 'chakram', slot, dmg: dmg * S.each, phase: 'out', ex: p.x + dCos(d) * S.reach, ez: p.z + dSin(d) * S.reach, hang: S.hang, hit: new Set(), hitBack: new Set(), radius: S.radius });
         }
         // (1.42) and each of his shadows throws a fan of its own (they come home to him)
         if (p.spec === 'shadowdancer') for (const sh of this.shadows) {
           if (sh.pid !== this.cur.pid) continue;
+          // (a shadow's fan still cuts each enemy once, out and once home: with four or five shadows standing, blade by blade
+          // would be twenty-five cuts each way)
           const o2 = new Set(), b2 = new Set(), a2 = dAtan2(az - sh.z, ax - sh.x);
           for (let i = 0; i < S.n; i++) { const d = (Number.isFinite(a2) ? a2 : a) + (i / (S.n - 1) - 0.5) * S.arc; this.sigShot({ sig: 'returning', fx: 'chakram', slot, dmg: dmg * BIND.shadowShare, x: sh.x, z: sh.z, px: sh.x, pz: sh.z, phase: 'out', ex: sh.x + dCos(d) * S.reach, ez: sh.z + dSin(d) * S.reach, hang: S.hang, hit: o2, hitBack: b2, radius: S.radius }); }
         }

@@ -1837,6 +1837,12 @@ export class Renderer {
     }
     this.arenaGroup.visible = !explore;
     if (this.exploreGroup) this.exploreGroup.visible = explore;
+    // (1.74.34) Ko Ko: "going to the practice yard from haven leaves the NPCs walking around": the keep's and Sunmere's
+    // walkers and benches stand in the scene itself, not the map's group, so the arena (the Echo Ring, the Practice Yard)
+    // kept them. They go with the map now.
+    for (const w of this.walkers || []) if (w.g) w.g.visible = explore;
+    for (const b of this.benchViews || []) if (b) b.visible = explore;
+    if (this.villageCtx && this.villageCtx.benches) for (const b of this.villageCtx.benches) if (b && b.visible !== undefined) b.visible = explore;
     const theme = this.mapRef && this.look;
     const M = explore ? MOODS[THEME_MOOD[theme] || 'day'] : null;
     const sky = explore ? new THREE.Color(this.mapTheme.sky).lerp(new THREE.Color(M.haze), M.hazeMix).getHex() : 0x0a0d16;

@@ -160,6 +160,23 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Trails you can see on their cards, Hanging Blades up close, and an empty Practice Yard (1.74.34)
+
+**Trail cards show the trail.** "remove the try on button for trails and replace the icon with the visuals of the
+trail (shown nicely)". Each trail's card now has the trail moving across its top: a ribbon of light in its colours
+with a bright head, a soft glow behind it and motes shed as it goes. A grander rank's trail carries a second ribbon
+and more motes. Trails have no Try on.
+
+**Hanging Blades cut blade by blade.** "each blade as one damage instance, making it feel good to hit at very close
+range". Each of the five blades now cuts on its own, out and home, at half the skill's damage. Far off, one or two
+find an enemy; point-blank, all five do (2.5 times the old single cut). A shadow's fan still cuts each enemy once each
+way: blade by blade, four or five shadows would make twenty-five cuts each way. A new test compares point-blank with
+far off.
+
+**No villagers in the Practice Yard.** "going to the practice yard from haven leaves the NPCs walking around". The
+Wishkeep's and Sunmere's walkers and benches stood in the scene itself, not the map, so the arena (the Echo Ring, the
+Practice Yard) kept them. They now come and go with the map.
+
 ### Trails to walk in, a new mark you can see, and no phantom bubbles (1.74.33)
 
 **Try on a trail, then walk about.** "trails can't have a try on button as they need to exit to test the trail". A tried-on trail

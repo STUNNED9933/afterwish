@@ -3664,3 +3664,9 @@ body.detail-peek #talents-body .spec-more, body.detail #talents-body .spec-more 
    the scrolling tab strip clips it. On the tab it sits in the line, after the name, with how many are new */
 #tab-cos.cos-new::after { content: attr(data-cos-new); position: static; display: inline-grid; opacity: 1 !important; inset: auto; transform: none; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; margin-left: 7px; vertical-align: 1px; border-radius: 9px; font: 700 11px var(--body); }
 #tab-cos.cos-new { opacity: 0.92; } /* (1.74.33) a tab with something new in it is not dimmed like the others */
+
+/* (1.74.34) a trail's card: the trail itself, moving, across the top of the card */
+.cs-card.trail { grid-template-columns: 1fr; }
+.cs-card.trail .cs-mark { grid-row: auto; height: 62px; border-radius: 6px; overflow: hidden; background: radial-gradient(120% 140% at 50% 120%, color-mix(in srgb, var(--e, #ffd27a) 18%, #0b0e17), #07090f 70%); border: 1px solid rgba(255, 255, 255, 0.06); }
+.cs-trail, .cs-trail svg { display: block; width: 100%; height: 100%; }
+.cs-card.trail.locked .cs-mark { filter: grayscale(0.55) brightness(0.75); }

@@ -117,7 +117,7 @@ export const BOOK = {
   shadowdancer: {
     b1: sig('b1', 'returning', { name: 'Hanging Blades', icon: 'kunai_fan', cd: 9, range: 7.5,
       rule: 'Your shadow: it throws a fan of its own, at half strength, and they all come home to you.',
-      desc: 'Five blades fly out in a fan, 7.5 m, hang in the air for a moment, then come home to you wherever you have gone: they cut on the way out and harder on the way back.' }),
+      desc: 'Five blades fly out in a fan, 7.5 m, hang in the air for a moment, then come home to you wherever you have gone. Each blade cuts on its own, on the way out and harder on the way back: far off one may find an enemy, up close all five do.' }),
     b2: sig('b2', 'crescent', { name: 'Moon Arc', icon: 'moon_arc', cd: 11, range: 11,
       rule: 'Your shadow: it throws a crescent of its own, bowed the other way, so the two cross.',
       desc: 'A crescent of moonlight thrown on a curve to where you aim (up to 11 m), cutting everything along its arc and bursting where it lands. It bows to the other side each time.' }),

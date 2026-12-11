@@ -92,6 +92,11 @@ function setup(spec, spots) {
   cast('b1', 7, 0); run(0.55); const out = took(foes[0]); const hanging = w.projectiles.filter((q) => q.kind === 'sig' && q.phase === 'hang').length; run(2);
   ok(out > 0 && hanging >= 3 && took(foes[0]) > out * 2 && !w.projectiles.some((q) => q.kind === 'sig'), 'Hanging Blades: cut going out, hang, and cut harder coming home', `${Math.round(out)} then ${Math.round(took(foes[0]))}, hanging ${hanging}`);
 }
+{ // (1.74.34) Hanging Blades: each blade cuts on its own: one far off, all five up close
+  const far = setup('shadowdancer', [[7.2, 0]]); far.cast('b1', 7, 0); far.run(3); const farDmg = far.took(far.foes[0]);
+  const near = setup('shadowdancer', [[1.4, 0]]); near.cast('b1', 7, 0); near.run(3); const nearDmg = near.took(near.foes[0]);
+  ok(farDmg > 0 && nearDmg > farDmg * 2.5, 'Hanging Blades (1.74.34): up close every blade cuts, out and home (far off, one or two)', `${Math.round(farDmg)} far, ${Math.round(nearDmg)} near`);
+}
 { // Shadowdancer, Moon Arc: on a curve (not the straight line), bursting where it lands
   const { foes, run, cast, took } = setup('shadowdancer', [[5, 0], [5, 2.6], [5, -2.6], [10, 0.5]]);
   cast('b2', 10, 0); const evs = run(1.5);

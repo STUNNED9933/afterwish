@@ -18,6 +18,7 @@ export const TOWN_STYLES = {
     well: 'well_red',
     lights: 'fire',
   },
+  yard: { ...TOWN_LAYOUT.yard, well: 'well_red', lights: 'fire' }, // (1.74.27) Bram's yard
   sunmere: {
     ...TOWN_LAYOUT.sunmere, // (1.9.24) the buildings, landmarks, props and banners: sim/townprops.js
     well: 'fountain',

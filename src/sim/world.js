@@ -15936,6 +15936,7 @@ inTown() {
     // says so instead, as the Waygate does
     const M = MAPS[to];
     const shut = (ev, data) => { this.emit(ev, data); this.portalArmed = false; this.portalT = 0; return true; };
+    if (this.openingLock) return shut('openingLocked', {}); // (1.74.27) Bram's yard: the gate opens when the lessons are done
     if (M && M.unlock && QUESTS[M.unlock] && this.questState(M.unlock) !== 'done') return shut('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
     if (M && M.fromTier && this.worldTier() < M.fromTier) return shut('wildsLocked', { tier: M.fromTier, name: M.name });
     if (to !== KEEP.map && to !== 'verge') return false;

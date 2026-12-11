@@ -804,7 +804,7 @@ export class Input {
       }
       if (this.overWay && (!this.thing || this.thing.kind !== 'npc')) cur = 'way';
     }
-    if (cur !== this.cursorKind) { this.cursorKind = cur; this.canvas.style.cursor = `var(--cur-${cur}, ${{ point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help', way: 'pointer' }[cur]})`; }
+    if (cur !== this.cursorKind) { this.cursorKind = cur; this.canvas.style.cursor = `var(--cur-${cur}, ${{ point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help', way: 'pointer', fish: 'pointer' }[cur]})`; }
     if (this.mouse.right && now - this.lastMoveSent > 90) {
       const g = this.ground();
       if (g) {

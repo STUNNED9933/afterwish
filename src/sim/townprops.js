@@ -10,6 +10,13 @@ export const TOWN_LAYOUT = {
     props: [['lumber', 'sack'], ['barrel', 'barrel', 'sack'], ['crate', 'barrow'], ['lumber', 'crate_s'], ['sack', 'sack', 'barrel'], ['crate_open', 'barrel']],
     flags: ['flag_red'],
   },
+  // (1.74.27) Bram's yard: his cottage and his forge
+  yard: {
+    set: ['home_a_red', 'blacksmith_red'],
+    smithy: 'blacksmith_red',
+    props: [['lumber', 'barrel'], ['crate', 'barrow']],
+    flags: ['flag_red'],
+  },
   sunmere: {
     set: ['home_a_yellow', 'tavern_yellow', 'home_b_yellow', 'market_yellow', 'blacksmith_yellow', 'windmill_yellow', 'home_a_yellow', 'home_b_yellow'],
     // the story's places, each the house nearest where its sign stands (story.js SIGNS)

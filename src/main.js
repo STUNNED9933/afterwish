@@ -9440,6 +9440,9 @@ function start(hot = {}) {
       case 'arrivedSafe': // (1.45) a soft ring: safe until you act
         if (renderer.flash && renderer.ringGeo) renderer.flash(renderer.ringGeo(), { x: ev.x, z: ev.z, y: 0.12, color: 0xbfe8ff, from: 1.5, to: 1.5, dur: 2, opacity: 0.6 });
         break;
+      case 'openingLocked': // (1.74.27) Bram's yard: the gate opens when the lessons are done
+        hud.float(renderer, world.player.x, 2.6, world.player.z, "Not yet: Bram isn't done with you", 'word warn');
+        break;
       case 'mapLocked':
         if (ev.lack) hud.hint(`${ev.name}: this hero is not strong enough yet. ${[ev.lack.level ? `Reach level ${ev.lack.level}` : '', ev.lack.cp ? `Combat Power ${ev.lack.cp.toLocaleString()} (you have ${Math.round(ev.lack.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}. Another hero's strength does not carry this one through.`, 7); // (1.45)
         else hud.hint(ev.level ? `${ev.name}: reach level ${ev.level} first (Beyond levels come from Lacuna, after Act I).` : `${ev.name}: finish ${ev.quest} first.`, 5);

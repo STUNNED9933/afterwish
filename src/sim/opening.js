@@ -18,12 +18,16 @@
 //   5. the light stays: name it, the Wishkin                          6. Wren and the first quest: the arrow
 import { ENEMIES } from './defs.js';
 import { rollItem, RARITIES } from './items.js';
+import { YARD } from './maps.js';
 
+// (1.74.27) in Bram's yard now (sim/maps.js YARD), not Haven: Ko Ko, "please make a dedicated tutorial map rather than
+// doing it in haven where players might walk away". The yard's gate to Haven stays shut (w.openingLock) until the
+// lessons are done; then the light leads out through it, to Wren.
 export const OPENING = {
-  start: [-5.4, -4.2], // by Wren's door
-  forge: [6.4, -2.8], // Bram
-  golem: [9.2, -5.6], // his yard
-  gate: [16.5, 2.5], // the fence by the Greenwood road
+  start: YARD.start, // by home's door
+  forge: YARD.bram, // Bram, at his forge
+  golem: YARD.golem, // his golem
+  gate: YARD.husk, // the fence the Husk comes over
   near: 3.2, // how close counts as "there"
   huskHp: 0.5, // a share of a level-1 Husk's health: two or three blows
   riseAfter: 2.2, // seconds before the Husk gets back up
@@ -34,7 +38,9 @@ export const GIFT_NAME = { warrior: "Bram's Sword", archer: "Bram's Bow", rogue:
 
 /** Make a fresh world the opening's: Haven, but a copy in which blows land and the air does not heal. */
 export function openingWorld(w) {
-  w.map = { ...w.map, safe: false, opening: true }; // (a copy: Haven itself stays safe for everyone else)
+  w.loadMap('yard'); // (1.74.27) Bram's yard
+  w.map = { ...w.map, safe: false, opening: true }; // (a copy: the yard is otherwise as quiet as a town)
+  w.openingLock = true; // its gate shut until the lessons are done (world.js portalShut)
   const p = w.player;
   p.x = p.px = OPENING.start[0];
   p.z = p.pz = OPENING.start[1];

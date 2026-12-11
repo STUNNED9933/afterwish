@@ -12,12 +12,13 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   const w = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: null }), p = w.player;
   for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
   O.openingWorld(w); p.autoAttack = false;
-  ok(w.map.safe === false && MAPS.town.safe === true && p.wishkin, 'Haven is a copy that can be fought in (the real map stays safe), and the Wishkin is with you');
+  ok(w.map.id === 'yard' && w.map.safe === false && MAPS.yard.safe === true && p.wishkin, "(1.74.27) Bram's yard, a copy that can be fought in (the map itself stays quiet), and the Wishkin is with you");
+  ok(w.openingLock === true && w.obstacles.some((o) => o.kind === 'npc' && o.id === 'bram'), 'Bram is in his yard, and its gate is shut');
   const g = O.openingGift(w);
   ok(g && g.gift === 'bram' && g.rarity === 1 && p.bag.includes(g), "Bram's gift: a Fine weapon in the bag", g && g.name);
   w.command({ type: 'equip', index: p.bag.indexOf(g) }); w.step(CONFIG.TICK);
   ok(p.equipped.weapon && p.equipped.weapon.gift === 'bram', 'it can be equipped');
-  p.x = p.px = 7.5; p.z = p.pz = -4;
+  p.x = p.px = O.OPENING.golem[0] + 1.6; p.z = p.pz = O.OPENING.golem[1] + 1.2; // (1.74.27) by the golem, in the yard
   const e = O.openingSpar(w, 'parry'); let parried = 0, hp0 = p.hp, at = 0;
   for (let i = 0; i < 60 * 12; i++) {
     w.step(CONFIG.TICK);
@@ -59,6 +60,22 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   const w = new World({ seed: 10, mode: 'explore', cls: 'archer', save: { v: 2, level: 6 } }); w.step(CONFIG.TICK);
   w.player.wishkin = false;
   ok(!w.questOpen('kinshape'), 'without the Wishkin it is not offered');
+}
+{ // (1.74.27) the yard's gate: shut through the lessons, open after; never on any list of places to go
+  const w = new World({ seed: 9, mode: 'explore', cls: 'mage', save: null }), p = w.player;
+  for (let i = 0; i < 4; i++) w.step(CONFIG.TICK);
+  O.openingWorld(w);
+  const g = w.map.portals.find((q) => q.to === 'town');
+  const evs = [];
+  p.x = p.px = g.x - 4; p.z = p.pz = g.z; for (let i = 0; i < 30; i++) w.step(CONFIG.TICK); // (off it first: a portal arms when you step on)
+  p.x = p.px = g.x; p.z = p.pz = g.z; p.moveTarget = null;
+  for (let i = 0; i < 60 * 4; i++) { w.step(CONFIG.TICK); for (const v of w.events) evs.push(v.type); w.events.length = 0; p.x = p.px = g.x; p.z = p.pz = g.z; }
+  ok(w.map.id === 'yard' && evs.includes('openingLocked'), 'standing in the gate during the lessons: it stays shut, and says so');
+  w.openingLock = false;
+  p.x = p.px = g.x - 4; p.z = p.pz = g.z; for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
+  for (let i = 0; i < 60 * 4 && w.map.id === 'yard'; i++) { p.x = p.px = g.x; p.z = p.pz = g.z; w.step(CONFIG.TICK); }
+  ok(w.map.id === 'town', 'the lessons done, the gate takes him into Haven', w.map.id);
+  ok(MAPS.yard.safe && !MAPS.town.portals.some((q) => q.to === 'yard'), 'nothing leads back into the yard, and no list of places offers it (it counts as a town)');
 }
 console.log(`opening: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

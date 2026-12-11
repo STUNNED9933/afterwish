@@ -14,7 +14,9 @@ export const COLD = [
   { art: 'land_asterfell', line: 'This was Votum, where anything wanted hard enough came true.' },
   { art: 'land_sanctum', line: 'One night a star fell on the mountain, and someone made a wish on it.', star: true },
   { art: 'dark_husks_hr', line: 'By morning nothing on the mountain could die. Whatever falls there gets back up.' },
-  { art: 'land_haven_frost_hr', line: 'Before dawn, someone ran down to Haven, and never told a soul why.' },
+  // (1.74.27) Ko Ko: "the opening scene that talked about someoen coming down the mountain but telling no one was weak and
+  // confusing": the place, plainly, and no riddle
+  { art: 'land_haven_frost_hr', line: 'Below it, the village of Haven carried on as best it could.' },
   { line: 'Nineteen years later.', end: true },
 ];
 const SLIDE = 5.6; // seconds a painting stays (a click or Space goes on sooner)
@@ -68,7 +70,7 @@ export function createOpening(env) {
     tick(w) { const p = w.player; return dist(p.x, p.z, O.OPENING.forge[0], O.OPENING.forge[1]) < O.OPENING.near + 1.2; },
   });
   STEPS.push({ id: 'gift', // gear
-    enter(w) { env.setLead(null); d.gift = O.openingGift(w); speak('bram', "Morning! You're old enough for a real one now. Here, try it in your hand."); hint(`Press ${k('Tab')} and click <b>${esc(d.gift.name)}</b> to hold it.`); },
+    enter(w) { env.setLead(null); d.gift = O.openingGift(w); speak('bram', "Morning! Finished it last night. Your old one's more nick than edge by now. Go on, see how it sits."); hint(`Press ${k('Tab')} and click <b>${esc(d.gift.name)}</b> to hold it.`); },
     tick(w) {
       const on = w.player.equipped.weapon && w.player.equipped.weapon.gift === 'bram';
       if (on && env.mode() !== 'play') hint(`Good. Press ${k('Tab')} again to close.`);
@@ -78,7 +80,7 @@ export function createOpening(env) {
   STEPS.push({ id: 'parry', // the game's heart
     // (1.74.26) Ko Ko: "the enemies to practice parrying (space) do not attack": it waited for him to come up, and nothing
     // said so. The light leads him to it now (and it comes to him: sim/opening.js), and the hint says to go to it.
-    enter(w) { const g = O.openingSpar(w, 'parry'); env.setLead({ x: g.x - 2.2, z: g.z }); d.miss = 0; d.met = false; speak('bram', "Let's see you keep hold of it. My golem swings slow. When it flashes pale gold, press Space: that's a parry.", 9); hint(`Walk up to the golem (follow the light). When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); },
+    enter(w) { const g = O.openingSpar(w, 'parry'); env.setLead({ x: g.x - 2.2, z: g.z }); d.miss = 0; d.met = false; speak('bram', "Same as every morning, then. Tuned the golem up a notch for you. Catch the pale gold ones, as ever.", 9); hint(`Walk up to the golem (follow the light). When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); },
     event(ev, w) {
       if (ev.type === 'parry') { env.setLead(null); return true; }
       if (ev.type === 'windup' && ev.parryable) { d.hp = w.player.hp; if (!d.met) { d.met = true; env.setLead(null); hint(`When it flashes <b class="op-gold">pale gold</b>, press ${k(env.keys().parry)}.`); } }
@@ -87,7 +89,7 @@ export function createOpening(env) {
     tick(w) { sparHere(w, 'parry'); if (d.hp != null && w.player.hp < d.hp - 0.5) { d.hp = null; d.miss++; hint(d.miss > 2 ? `Press ${k(env.keys().parry)} just as it flashes, right before the blow lands.` : `A little later: press ${k(env.keys().parry)} as it flashes <b class="op-gold">pale gold</b>.`); } return false; },
   });
   STEPS.push({ id: 'dodge',
-    enter(w) { O.openingSpar(w, 'dodge'); d.until = 0; speak('bram', "That's it! A parry leaves it wide open. But nobody parries this one."); hint('When the ground glows <b class="op-red">red</b>, walk out of it.'); },
+    enter(w) { O.openingSpar(w, 'dodge'); d.until = 0; speak('bram', "Ha! Clean as anything. Now the one nobody blocks. Mind the red."); hint('When the ground glows <b class="op-red">red</b>, walk out of it.'); },
     event(ev, w) { if (ev.type === 'windup' && ev.attack === O.SPAR_RED.name) { d.hp = w.player.hp; d.until = w.time + O.SPAR_RED.windup + 0.35; } return false; },
     tick(w) {
       sparHere(w, 'dodge');
@@ -99,11 +101,11 @@ export function createOpening(env) {
     },
   });
   STEPS.push({ id: 'done', // a breath
-    enter(w) { O.openingSparDone(w); speak('bram', "You'll do. Go on with you. ...Was that the fence?", 5); hint(''); d.t = 0; },
+    enter(w) { O.openingSparDone(w); speak('bram', "Not a scratch on you. Better than I was at your age, and don't go telling anyone. ...Was that the fence?", 6); hint(''); d.t = 0; },
     tick(w, dt) { return (d.t += dt) > 2.6; },
   });
   STEPS.push({ id: 'husk', // fighting, a skill, a potion
-    enter(w) { d.husk = O.openingHusk(w); d.hit = false; d.pot = false; speak('bram', "A Husk's through the fence! Go!", 4); hint('<b>Right-click</b> the Husk to attack it.'); },
+    enter(w) { d.husk = O.openingHusk(w); d.hit = false; d.pot = false; speak('bram', "A Husk's through the fence! Go on, it's yours!", 4); hint('<b>Right-click</b> the Husk to attack it.'); },
     tick(w) {
       const p = w.player, h = d.husk;
       if (h.dead) { d.fell = { x: h.x, z: h.z }; return true; }
@@ -117,7 +119,7 @@ export function createOpening(env) {
     enter() { d.t = 0; d.risen = null; hint(''); },
     tick(w, dt) {
       d.t += dt;
-      if (!d.risen && d.t > O.OPENING.riseAfter) { d.risen = O.openingRise(w, d.fell.x, d.fell.z); speak('wren', "There. It's getting back up. They always do. Don't hate them, love: they were farmers once.", 8); }
+      if (!d.risen && d.t > O.OPENING.riseAfter) { d.risen = O.openingRise(w, d.fell.x, d.fell.z); speak('bram', "Nicely done. And there, up again already: they always get up. Leave it be, it'll wander off.", 8); } // (1.74.27) Bram says it (Ko Ko: "the part that tells player the husks were farmers once is a spoiler")
       if (d.risen && d.t > O.OPENING.riseAfter + 5.5) { O.openingLetGo(w); return true; }
       return false;
     },
@@ -126,9 +128,21 @@ export function createOpening(env) {
     enter() { env.setLead(null); show(say, false); hint(''); show(nameBox, true); setTimeout(() => nameBox.querySelector('input').focus(), 60); },
     tick() { return d.named === true; },
   });
+  // (1.74.27) out of Bram's yard: its gate opens, and the light leads through it to Haven
+  STEPS.push({ id: 'gate',
+    skipOnline: true,
+    enter(w) {
+      w.openingLock = false;
+      const g = (w.map && w.map.portals || []).find((q) => q.to === 'town');
+      env.setLead(g ? { x: g.x - 2, z: g.z } : null);
+      speak('bram', "Go on, then. Wren's been asking after you all morning. Through the gate, into Haven.", 7);
+      hint('Walk through the <b>gate</b> into Haven. Elder Wren is waiting for you. Follow the light.');
+    },
+    tick(w) { return !!(w.map && w.map.id === 'town'); },
+  });
   STEPS.push({ id: 'wren', // the first quest, and the arrow
     skipOnline: true,
-    enter() { speak('wren', "Come here when you're ready, love. There's something I've been meaning to ask you.", 8); hint('<b>Right-click</b> Elder Wren, the <b>!</b> over her head, for your first quest.'); d.took = 0; },
+    enter(w) { const wr = w && w.interactables ? w.interactables().find((o) => o.id === 'wren') : null; env.setLead(wr ? { x: wr.x + 1.2, z: wr.z + 1.2 } : null); /* (1.74.27) in Haven now: the light goes to her */ speak('wren', "Come here when you're ready, love. There's something I've been meaning to ask you.", 8); hint('<b>Right-click</b> Elder Wren, the <b>!</b> over her head, for your first quest.'); d.took = 0; },
     tick(w, dt) {
       const st = w.questState('road');
       if (st && !d.took) { d.took = 1; d.t = 0; hint('Follow the glowing trail to the Greenwood road. The light comes with you.'); }
@@ -158,6 +172,8 @@ export function createOpening(env) {
     env.setLead(null);
     const w = env.world();
     if (w) { O.openingSparDone(w); O.openingLetGo(w); }
+    // (1.74.27) skipped, or over online, in Bram's yard: its gate open, and offline the hero is taken through to Haven
+    if (w) { w.openingLock = false; if (w.map && w.map.id === 'yard' && !env.online()) w.goMap('town', 'yard'); }
     env.onDone({ skipped, name: d.name || '' });
   }
 

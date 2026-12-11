@@ -17,7 +17,7 @@ import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAltar } from './models.js';
 import { creatureSpec, loadCreature, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
-import { MAPS } from '../sim/maps.js';
+import { MAPS, YARD } from '../sim/maps.js';
 import { SIG } from '../sim/signature.js'; // (1.36)
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
 import { ENEMIES } from '../sim/defs.js';
@@ -1281,7 +1281,7 @@ export class Renderer {
           g.add(mesh);
           return true;
         });
-      const bram = map.id === 'town' && NPCS.bram && NPCS.bram.at;
+      const bram = map.id === 'town' ? NPCS.bram && NPCS.bram.at : map.id === 'yard' ? YARD.bram : null; // (1.74.27) and in his yard
       const smithy = bram ? houseList.reduce((b, h) => (!b || Math.hypot(h.x - bram[0], h.z - bram[1]) < Math.hypot(b.x - bram[0], b.z - bram[1]) ? h : b), null) : null;
       let home = 0, town = 0;
       const TS = townStyle(map); // (1.8) each town its own buildings
@@ -2051,7 +2051,10 @@ export class Renderer {
       this.tmpV.set(o.x, 0.45 + oh, o.z);
       this.tmpV2.set(o.x, 1.7 + oh, o.z);
       const d = Math.sqrt(Math.max(0, ray.distanceSqToSegment(this.tmpV, this.tmpV2)));
-      if (d < (o.pickR || 0.95) * K && d < bestD) {
+      // (1.74.27) Ko Ko: "now when i am clicking on the fields on the edge, it does not do the proper interact": what is big
+      // (the keep's fields and mines, a hall, the Echo Ring, a crack, anything picked wide) keeps its whole reach
+      const big = o.kind === 'works' || o.kind === 'hall' || o.kind === 'ring' || (o.pickR || 0) >= 1.8;
+      if (d < (o.pickR || 0.95) * (big ? (tight ? 0.85 : 1) : K) && d < bestD) {
         bestD = d;
         best = o;
       }
@@ -2059,7 +2062,7 @@ export class Renderer {
       // a hall's (or a work's) building answers for it too
       if (o.kind === 'hall' || o.kind === 'works') {
         // the hall's building stands a third further out than its banner (as the tier ring at its foot does)
-        const at = o.kind === 'hall' ? { x: o.x * (17 / 12.4), z: o.z * (17 / 12.4) } : o, rr = (o.kind === 'hall' ? 3.6 : 3) * (tight ? 0.45 : 0.7);
+        const at = o.kind === 'hall' ? { x: o.x * (17 / 12.4), z: o.z * (17 / 12.4) } : o, rr = (o.kind === 'hall' ? 3.6 : 3) * (tight ? 0.85 : 1); // (1.74.27) whole again (fields are walked up to and clicked at their edges)
         const hh = heightAt(at.x, at.z);
         this.tmpV.set(at.x, 0.1 + hh, at.z);
         this.tmpV2.set(at.x, 6 + hh, at.z);
@@ -2067,7 +2070,7 @@ export class Renderer {
         if (d2 < rr && d2 + 0.5 < bestD) { bestD = d2 + 0.5; best = o; }
       }
     }
-    if (!best && pool && !tight && ray.direction.y < -0.01) {
+    if (!best && pool && ray.direction.y < -0.01) { // (1.74.27) the water counts while steering too: nobody walks on it (Ko Ko: "clicking on the lake doesn't start fishing")
       let t = -ray.origin.y / ray.direction.y, gx = ray.origin.x + ray.direction.x * t, gz = ray.origin.z + ray.direction.z * t;
       { const h = Math.max(0, heightAt(gx, gz)); t = (h - ray.origin.y) / ray.direction.y; gx = ray.origin.x + ray.direction.x * t; gz = ray.origin.z + ray.direction.z * t; } // (1.73) on a hill, the water is up there
       // (1.73) Ko Ko: "Hovering mouse over a lake still does not have a unique cursor". The water the biome draws was the
@@ -4237,7 +4240,7 @@ export class Renderer {
           // until his next blow draws it
           // (1.74.26) Ko Ko: "sheath Infront his face, with a short light shine when the damage goes out": no flick now; the
           // blade comes up before his face at once and clicks home as the wounds open (rigged.js SAMURAI_HIP paths.face)
-          if (an && ev.sig === 'wounds' && ev.k === 'cast') { if (ev.ally) an.move = 'iaiA'; else { an.move = null; an.sheathe = 'on'; an.faceT = 0.4; an.sheatheHold = 1.0; } }
+          if (an && ev.sig === 'wounds' && ev.k === 'cast') { if (ev.ally) an.move = 'iaiA'; else { an.move = null; an.sheathe = 'on'; an.faceT = 0.4; an.sheatheHold = 1.05; } }
         }
         sigEvent(this, ev, SIG);
         break;

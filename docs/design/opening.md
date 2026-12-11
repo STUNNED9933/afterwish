@@ -21,7 +21,7 @@ be best. The opening goal is just to help new players get into the game easier."
 6. **Done**: Bram is pleased.
 7. **Husk**: one gets through the fence. Right-click it; then Q; and a potion (1) when you are hurt.
 8. **Rise**: it gets back up where it fell and stands there; Wren: "They always do. Don't hate them, love: they were
-   farmers once." (The world's rule, shown, not explained.) It is let go.
+   (1.74.27: Bram says it now, and no longer that they were farmers once: a spoiler.) It is let go.
 9. **Name**: the Wishkin, named by you.
 10. **Wren** (offline only): her first quest; follow the glowing trail out.
 

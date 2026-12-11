@@ -79,12 +79,17 @@ const SAMURAI_HIP = {
         { f: 0.5, bone: 'Spine02', at: [0.3, 0.08, 0.02], dir: [-0.55, 0.0, -0.84], flat: [0, 1, 0] },
         { f: 0.78, home: true, click: true },
       ] },
-      face: { time: 0.95, noto: 'blade', along: 0.26, shine: 0.36, keys: [
-        { f: 0.26, bone: 'Spine02', at: [0.34, -0.06, 0.07], dir: [0.2, 1, 0.02], flat: [0, 0, 1] },
-        { f: 0.47, bone: 'Spine02', at: [0.34, -0.05, 0.07], dir: [0.2, 1, 0.02], flat: [0, 0, 1] },
-        { f: 0.52, bone: 'Spine02', at: [0.34, 0.01, 0.07], dir: [0.18, 1, 0.02], flat: [0, 0, 1], click: true },
-        { f: 0.64, bone: 'Spine02', at: [0.34, 0.01, 0.07], dir: [0.18, 1, 0.02], flat: [0, 0, 1] },
-        { f: 0.9, home: true },
+      // (1.74.27) Ko Ko: "the samurai z skill doesn't sheath nicely. Maybe can sheath horizontally rather then vertically
+      // (still infront of his chest). also make sure the sword is returned to his hip nicely": level across his chest,
+      // edge up, the point to his left where his left hand holds the scabbard's mouth still; the right hand drives it
+      // home, the click and the shine as the wounds open; then down to the hip by way of his left side, point back
+      face: { time: 1.0, noto: 'click', along: 0.3, shine: 0.34, keys: [
+        { f: 0.24, bone: 'Spine02', at: [0.4, 0.04, 0.3], dir: [0.06, 0.02, -1], flat: [0, 1, 0] },
+        { f: 0.44, bone: 'Spine02', at: [0.4, 0.04, 0.22], dir: [0.06, 0.02, -1], flat: [0, 1, 0] },
+        { f: 0.49, bone: 'Spine02', at: [0.4, 0.04, 0.06], dir: [0.06, 0.02, -1], flat: [0, 1, 0], click: true },
+        { f: 0.62, bone: 'Spine02', at: [0.4, 0.04, 0.06], dir: [0.06, 0.02, -1], flat: [0, 1, 0] },
+        { f: 0.72, bone: 'Spine02', at: [0.32, -0.1, 0.0], dir: [-0.5, -0.05, -0.86], flat: [0, 1, 0] }, // (as the ordinary sheathe sets out from: the same road home)
+        { f: 0.86, home: true },
       ] },
     },
   },
@@ -1702,7 +1707,9 @@ export function instantiate(tpl) {
             const along = P.along != null ? P.along : st.noto ? st.noto.along : 0;
             if (st.noto) {
               const wl = f < k0 * 0.8 ? shSmooth(f / (k0 * 0.8)) : f < P.homeF + 0.06 ? 1 : 1 - shSmooth((f - P.homeF - 0.06) / Math.max(0.05, 0.94 - P.homeF));
-              const mouth = P.noto === 'blade' && f < P.homeF ? tmpP.set(0, 0, along).applyQuaternion(st.pathQ).add(st.pathP) : tmpP.set(0, 0, st.noto.along).applyQuaternion(st.quat).add(st.pos);
+              const ck = P.noto === 'click' ? P.keys.find((K) => K.click) : null;
+              const mouth = ck && f < P.keys[P.keys.length - 2].f ? tmpP.set(0, 0, along).applyQuaternion(ck.quat).add(ck.pos) // (1.74.27) held still where the push ends
+                : P.noto === 'blade' && f < P.homeF ? tmpP.set(0, 0, along).applyQuaternion(st.pathQ).add(st.pathP) : tmpP.set(0, 0, st.noto.along).applyQuaternion(st.quat).add(st.pos);
               reachArm(st.noto, root.localToWorld(mouth.clone()), Math.max(0, Math.min(1, wl)));
             }
             reachArm(st, root.localToWorld(st.pathP.clone()), w);

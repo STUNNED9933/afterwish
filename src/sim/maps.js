@@ -294,7 +294,19 @@ export const MAPS = {
     roster: { hush: 5, ashwalker: 1, unnamed: 1, rootbound: 1, echo: 1 }, spawns: 20, trees: 6, rocks: 14, boss: 'stillness',
     portals: [{ to: 'town', angle: 0 }],
   },
+  // (1.74.27) Ko Ko: "please make a dedicated tutorial map rather than doing it in haven where players might walk away".
+  // Bram's yard, behind Haven: his cottage and forge, his practice golem, a fence all round and one gate out to Haven.
+  // The opening's lessons happen here (sim/opening.js); the gate stays shut until they are done. Last in the list (the
+  // road's order is read from it), and `safe` like a town so no list of places to go offers it.
+  yard: {
+    name: "Bram's Yard", theme: 'town', safe: true, tutorial: true, radius: 17, level: 1, levelSpan: 0,
+    blurb: 'Where you grew up, behind the forge',
+    roster: {}, spawns: 0, trees: 10, rocks: 2, houses: 2,
+    portals: [{ to: 'town', angle: 0 }],
+  },
 };
+/** (1.74.27) Bram's yard: where things stand (the opening's lessons, sim/opening.js). */
+export const YARD = { bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] }; // the forge by the gate (east), home to the west, the golem north, the fence the Husk comes over south
 
 /**
  * (1.38) A room of its own for every boss that shared its map with other enemies. Ko Ko, 9 December 2026: "I also
@@ -460,7 +472,9 @@ export function buildMap(id, custom = null) {
     }
     obstacles.push({ kind: 'well', shape: 'circle', x: 0, z: -4.5, r: 1.3 });
     // (1.9.24) the barrels, crates and woodpiles by the doors, and the landmarks' banners: solid (they were only drawn)
-    if (!custom) for (const pr of townPropSpots(id, obstacles.filter((o) => o.kind === 'house'), id === 'town' && NPCS.bram ? NPCS.bram.at : null)) obstacles.push({ kind: 'prop', shape: 'circle', x: pr.x, z: pr.z, r: pr.r });
+    if (!custom) for (const pr of townPropSpots(id, obstacles.filter((o) => o.kind === 'house'), id === 'town' && NPCS.bram ? NPCS.bram.at : id === 'yard' ? YARD.bram : null)) obstacles.push({ kind: 'prop', shape: 'circle', x: pr.x, z: pr.z, r: pr.r });
+    // (1.74.27) Bram in his own yard (he is Haven's smith too: one person, in whichever map you are)
+    if (id === 'yard' && NPCS.bram) obstacles.push({ kind: 'npc', shape: 'circle', id: 'bram', name: NPCS.bram.name, x: YARD.bram[0], z: YARD.bram[1], r: 0.55 });
     // (1.9.24) Lark's herb stall by the garden: always there, and solid (it was the story's, so nobody's in the way)
     if (id === 'town' && NPCS.odile) obstacles.push({ kind: 'decor', what: 'stall', shape: 'box', id: 'stall', x: NPCS.odile.at[0] - 1.8, z: NPCS.odile.at[1] - 0.6, hw: 1.15, hd: 0.7, rot: 0, r: 1.4 });
     // The bounty board (0.33)
@@ -521,7 +535,7 @@ export function buildMap(id, custom = null) {
   // (0.99.10) Where you arrive when you did not come through one of its portals (logging in, the Waygate):
   // in the keep, between the Hearth and the Waygate, facing the Hearth; on the Verge, in the middle, facing the crack.
   const centre = def.wishkeep ? { x: 0, z: 5.5, facing: -Math.PI / 2 } : def.verge ? { x: 0, z: 0, facing: -Math.PI / 2 } : null;
-  const waygate = def.wishkeep ? { x: 0, z: 9, r: 1.8 } : def.theme === 'town' ? { x: 0, z: 5.5, r: 1.8 } : null;
+  const waygate = def.wishkeep ? { x: 0, z: 9, r: 1.8 } : def.theme === 'town' && !def.tutorial ? { x: 0, z: 5.5, r: 1.8 } : null; // (1.74.27) not in Bram's yard
   // (1.9.38) its four obelisks are solid (you walk between them, onto the pad)
   if (waygate) for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;

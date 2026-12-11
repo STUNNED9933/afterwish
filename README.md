@@ -160,6 +160,46 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bram's yard, a level Quiet Sheath, fishing, and the opening's words (1.74.27)
+
+Ko Ko, this morning: "please make a dedicated tutorial map rather than doing it in haven where players might walk away",
+and a run of notes as he played the opening.
+
+**The opening happens in Bram's Yard now**, a small map of its own behind Haven:
+- It has his cottage and forge, his golem and a fence all round.
+- Its one gate to Haven stays shut through the lessons. Standing in it says "Not yet: Bram isn't done with you".
+- When the lessons are done, the gate opens and the light leads through it to Elder Wren for the first quest.
+- Skipping the opening offline takes you to Haven.
+- The yard is never offered as a place to go (no Waygate, no bounties, no road lists).
+
+**Bram, as he would talk to someone he has trained for years.** Ko Ko: "it also doesn't make sense that bram is teaching
+the players during the tutorial for the first time. The player should be decently strong, so they should also be
+praised". His lines are now a morning spar with a capable hero. A new sword he made for you. The golem "tuned up a
+notch, as ever". "Clean as anything." "Not a scratch on you. Better than I was at your age, and don't go telling
+anyone." "Nicely done." The tutorial's hints stay plain.
+
+**No spoilers, no riddles.** The Husk's rise no longer says they were farmers once. The fourth painting no longer says
+someone ran down to Haven and told no one. It reads: "Below it, the village of Haven carried on as best it could."
+
+**Quiet Sheath (Z)**: Ko Ko: "Maybe can sheath horizontally rather then vertically (still infront of his chest). also make
+sure the sword is returned to his hip nicely".
+- The blade lies level across his chest, the point to his left, where his left hand holds the scabbard's mouth still.
+- The right hand drives it home, with the click and the shine as the wounds open.
+- It then goes down to the hip in one smooth move (a jump near the end is gone).
+
+**Fishing**
+- The fishing cursor never showed: its CSS ended in "undefined", which the browser throws away whole. Now the hook
+  shows over the water.
+- A click on the water fishes even while you are steering (1.74.26 had left it out then).
+
+**Clicks**: fields, mines, halls and the Echo Ring get their whole click area back (Ko Ko: "clicking on the fields on
+the edge, it does not do the proper interact"). Only people and small things keep the tighter pick.
+
+Why:
+- P8 (readable): the gate says why it is shut.
+- P15 (wholesome) and the story's own rule: no spoilers in the first minutes.
+- P11: tests for the yard, its gate, and the road and sign checks, which leave the yard out.
+
 ### The Samurai's sheathe, a better katana, the Practice Yard's panel, and fixes (1.74.26)
 
 Ko Ko sent a reference (a Yasuo sheathing video) and a picture, then a run of fixes during the morning.

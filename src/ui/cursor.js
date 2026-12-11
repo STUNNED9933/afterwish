@@ -14,7 +14,9 @@ export const CURSOR_DEFAULT = { style: 'arrow', size: 'medium', color: 'gold' };
 //   foe: a sword, over an enemy   talk: a speech bubble, over someone to talk to
 //   look / look2: an eye, open and shut (it blinks), over a sign, a board, a glimmer: something to look at
 export const CURSOR_KINDS = ['point', 'aim', 'foe', 'talk', 'look', 'look2', 'way', 'fish']; // (1.56) way: over a portal, a waystone or the Waygate
-const FALLBACK = { point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help', way: 'pointer' };
+// (1.74.27) and the hook: without it the fishing cursor's CSS ended in ", undefined", which the browser throws away whole,
+// so over the water you only ever saw the plain arrow (Ko Ko: "the fishing hovering cursor still isn't in the game")
+const FALLBACK = { point: 'default', aim: 'crosshair', foe: 'pointer', talk: 'pointer', look: 'help', look2: 'help', way: 'pointer', fish: 'pointer' };
 
 /** The cursor's picture as SVG text, and where its point is (as a share of its size). `kind`: one of CURSOR_KINDS. */
 export function cursorSvg({ style = 'arrow', size = 'medium', color = 'gold' } = {}, kind = 'point') {

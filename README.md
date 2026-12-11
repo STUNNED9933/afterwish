@@ -160,6 +160,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A hopping Wishkin, a plainer opening, Techniques when they matter (1.79.1)
+
+Three notes from Ko Ko:
+- **"Can you make the rabbit jump when clicked on, and make a cute sound? It would be good to have small easter eggs."**
+  Click the Wishkin beside the title: it squashes, hops and lands, with a springy squeak (made in the browser, no sound
+  file). Each hop in a quick run is pitched a little higher, and every fifth is a backflip with a sparkle run up the
+  scale. With reduced motion on, it only squeaks.
+- **"Nineteen years later in the opening scene seems random."** It was a number nothing before it explained. The last
+  card is now about you: "You grew up there, and a little light grew up with you." A minute later, the opening has you
+  name that light.
+- **"Techniques module should not be shown too early to avoid overloading the players at lv 20."** The Techniques panel
+  in the Talents window stays hidden until you clear your first Nightmare rank, which is when your first point arrives
+  and the game announces it. Until then the Goals page (from the Nightmare tier) says how to earn one. The riposte and
+  Momentum work from the start as before, and the parry key's tooltip explains them.
+
 ### Sword moves of their own (1.79)
 
 From the list Ko Ko agreed on: the sword animations from Quaternius' Universal Animation Library 2 (CC0). Six of its

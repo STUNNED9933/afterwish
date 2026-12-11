@@ -237,6 +237,21 @@ function start(hot = {}) {
     if (!music.ctx && sfx.sampler) music.sampler = sfx.sampler; // (1.2) one set of recorded instruments for both
     music.attach(sfx.ctx);
   });
+  // (1.79.1) A small secret: the Wishkin beside the title hops when clicked, with a squeak; every fifth hop is a flip.
+  {
+    const bun = document.querySelector('#title .lg-mascot');
+    let hops = 0, lastHop = 0;
+    if (bun) bun.addEventListener('click', () => {
+      const now = performance.now();
+      hops = now - lastHop < 2500 ? hops + 1 : 1; // a run of hops counts on; a pause starts again
+      lastHop = now;
+      sfx.unlock();
+      sfx.boing(hops);
+      bun.classList.remove('hop', 'flip');
+      void bun.offsetWidth; // (so the same hop plays again)
+      bun.classList.add(hops % 5 === 0 ? 'flip' : 'hop');
+    });
+  }
   // Graphics quality (0.34). Auto starts on High and steps down once or twice if frames are slow.
   // (0.54.9) without the graphics chip, Auto starts at the bottom, and says why the game is slow
   const softGPU = renderer.softwareGPU();
@@ -4578,7 +4593,11 @@ function start(hot = {}) {
     const panel = $('tech-panel');
     if (!panel || !world) return;
     const p = world.player, pts = techPoints(p);
-    panel.classList.remove('hidden');
+    // (1.79.1) Ko Ko: "techniques module should not be shown too early to avoid overloading the players at lv 20": it
+    // shows from the first Nightmare rank cleared (the first point); until then the Goals page says how to earn one
+    const shown = pts > 0 || (p.tech && Object.keys(p.tech).length > 0);
+    panel.classList.toggle('hidden', !shown);
+    if (!shown) { panel.innerHTML = ''; return; }
     const rows = TECH_TIERS.map((T, i) => {
       const open = pts >= i + 1;
       return `<div class="tech-row${open ? '' : ' locked'}"><span class="tech-tier">${i + 1}</span>${T.map((t) => {

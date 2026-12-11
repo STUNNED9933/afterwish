@@ -17,7 +17,9 @@ export const COLD = [
   // (1.74.27) Ko Ko: "the opening scene that talked about someoen coming down the mountain but telling no one was weak and
   // confusing": the place, plainly, and no riddle
   { art: 'land_haven_frost_hr', line: 'Below it, the village of Haven carried on as best it could.' },
-  { line: 'Nineteen years later.', end: true },
+  // (1.79.1) Ko Ko: "Nineteen years later in the opening scene seems random": a number nothing before it explains. The
+  // last card is you instead, and the little light the opening has you name a minute later
+  { line: 'You grew up there, and a little light grew up with you.', end: true },
 ];
 const SLIDE = 5.6; // seconds a painting stays (a click or Space goes on sooner)
 const WHO = { bram: { name: 'Bram', face: 'portraits/bram.webp' }, wren: { name: 'Elder Wren', face: 'portraits/wren.webp' } };

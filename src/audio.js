@@ -185,6 +185,19 @@ export class Sfx {
   }
 
   // --- Named sounds ------------------------------------------------------
+  /** (1.79.1) the Wishkin on the title screen, clicked: a little hop (n: how many in a row; every fifth, a flip) */
+  boing(n = 1) {
+    const up = 1 + ((n - 1) % 4) * 0.06; // each hop a little higher, then round again
+    if (n % 5 === 0) { // the flip: a run up the scale and a sparkle
+      [880, 1109, 1319, 1760].forEach((f, i) => this.tone(f * up, 0.09, { type: 'triangle', vol: 0.11, delay: i * 0.055 }));
+      this.tone(2637, 0.4, { type: 'sine', vol: 0.05, delay: 0.24, wet: 0.5 });
+      return;
+    }
+    this.tone(520 * up, 0.13, { type: 'sine', vol: 0.2, slide: 760 * up, attack: 0.006 }); // the spring
+    this.tone(1250 * up, 0.07, { type: 'triangle', vol: 0.09, delay: 0.11 }); // a squeak at the top
+    this.tone(1870 * up, 0.22, { type: 'sine', vol: 0.035, delay: 0.15, wet: 0.45 }); // a glint
+  }
+
   swing() {
     this.noise(0.14, { vol: 0.16, freq: 600, type: 'bandpass', slide: 2200, q: 1.2 });
   }

@@ -240,16 +240,20 @@ function start(hot = {}) {
   // (1.79.1) A small secret: the Wishkin beside the title hops when clicked, with a squeak; every fifth hop is a flip.
   {
     const bun = document.querySelector('#title .lg-mascot');
-    let hops = 0, lastHop = 0;
+    let hops = 0, lastHop = 0, airborne = false;
     if (bun) bun.addEventListener('click', () => {
+      // (1.79.2) Ko Ko: "only let players click the rabbit after it lands from a jump so it won't spazz out"
+      if (airborne) return;
       const now = performance.now();
       hops = now - lastHop < 2500 ? hops + 1 : 1; // a run of hops counts on; a pause starts again
-      lastHop = now;
       sfx.unlock();
       sfx.boing(hops);
       bun.classList.remove('hop', 'flip');
       void bun.offsetWidth; // (so the same hop plays again)
-      bun.classList.add(hops % 5 === 0 ? 'flip' : 'hop');
+      const flip = hops % 5 === 0;
+      bun.classList.add(flip ? 'flip' : 'hop');
+      airborne = true; // until it lands (the hop's length in style.css; a timer, so reduced motion lands too)
+      setTimeout(() => { airborne = false; lastHop = performance.now(); }, flip ? 850 : 600);
     });
   }
   // Graphics quality (0.34). Auto starts on High and steps down once or twice if frames are slow.

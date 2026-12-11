@@ -160,6 +160,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A last opening card with a question in it (1.79.2)
+
+Ko Ko on 1.79.1's last card: it "lacks mystery to arouse player's curiosity". It now reads "Up on the mountain, a
+whole city is still waiting to hear your name." The story pays it off later without the card giving anything away:
+Asterfell is held in glass on the Queen's child's naming day, and its herald has never finished reading the
+proclamation.
+
+Also: the Wishkin on the title takes no click while it is in the air (Ko Ko: "only let players click the rabbit after
+it lands from a jump so it won't spazz out"). A run of hops now counts from each landing.
+
 ### A hopping Wishkin, a plainer opening, Techniques when they matter (1.79.1)
 
 Three notes from Ko Ko:

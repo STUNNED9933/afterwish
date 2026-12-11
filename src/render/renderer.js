@@ -3894,11 +3894,24 @@ export class Renderer {
     }
   }
 
+  /** (1.74.31) whose event this is, so a stroke drawn for it leaves that kit's own wake (vfx.js SPEC_WAKE); one drawn
+   *  later, out of the event, or for an enemy, goes by its colour */
   onEvent(ev, world) {
+    if (!this.vfx) return this.drawEvent(ev, world);
+    let who = ev.spec || null;
+    if (!who && world && world.player && !ev.enemy && !/^(boss|trial|mirror|remnant|doom|breach|thief|enemy|spawn|death|seraph|asker|lacuna|stolen|feint|meteor|wall|cage)/.test(ev.type || '')) {
+      if (ev.ally) { const a = world.allies && world.allies().find((x) => x.pid === ev.hero); who = a ? a.spec || a.cls : null; }
+      else who = world.player.spec || world.cls;
+    }
+    const was = this.vfx.wakeOf;
+    this.vfx.wakeOf = who;
+    try { return this.drawEvent(ev, world); } finally { this.vfx.wakeOf = was; }
+  }
+  drawEvent(ev, world) {
     if (ev.ally && !ev.inner) {
       // A friend's attack or skill (0.41.1): its effects show, but only this player's own shake the camera.
       const shake = this.shake;
-      this.onEvent(Object.assign({}, ev, { inner: true }), world);
+      this.drawEvent(Object.assign({}, ev, { inner: true }), world);
       this.shake = shake;
       return;
     }

@@ -248,7 +248,7 @@ const pct = (x) => Math.round(x * 1000) / 10;
 const MORE_PASSIVES = {
   berserker: {
     p1: { name: 'Red Mist', icon: 'passive_might', apply: pr('redMist'), desc: `The less health you have, the harder you hit: 1% for every ${PR.redMist.per}% of your health that is missing, up to ${pct(PR.redMist.max)}%. Under the Crimson Oath you are always in it.` },
-    p3: { name: 'No Mercy', icon: 'passive_heart', apply: pr('noMercy'), desc: `An enemy your Rend has Gashed takes ${pct(PR.noMercy.amp)}% more from you, and when one dies Lunge is ready again at once. Mark it, then give it nothing.` },
+    p3: { name: 'No Mercy', icon: 'passive_heart', apply: pr('noMercy'), desc: `An enemy your Rend has Gashed takes ${pct(PR.noMercy.amp)}% more from you, and when one dies Rend is ready again at once. Mark it, then give it nothing.` },
   },
   bulwark: {
     p1: { name: 'Oathkeeper', icon: 'passive_might', apply: pr('resolve'), desc: `Each skill that strikes an enemy you have taunted gives you Resolve for ${PR.resolve.lasts} seconds, up to ${PR.resolve.max}: for each, you hit ${pct(PR.resolve.per)}% harder and take ${pct(PR.resolve.per)}% less. Hold their eyes and you grow harder to move.` },

@@ -25,6 +25,27 @@ const easeOut = (k) => 1 - (1 - k) * (1 - k);
 
 // ------------------------------------------------------------------------------------------------ atlas
 export const F = { GLOW: 0, SPARK: 1, SMOKE: 2, FLAME: 3, SNOW: 4, FEATHER: 5, PETAL: 6, SHARD: 7, STAR: 8, RING: 9, EMBER: 10, LEAF: 11, BLADE: 12, RUNE: 13, WISP: 14, DOT: 15 };
+/** (1.74.31) Each kit's own wake, when the stroke is known to be theirs (the renderer says whose event it is drawing). */
+export const SPEC_WAKE = {
+  berserker: 'rend', bulwark: 'sun', samurai: 'steel', sharpshooter: 'flame', windrunner: 'gale', grovekeeper: 'leaf',
+  assassin: 'ink', shadowdancer: 'star', corsair: 'powder', pyromancer: 'flame', frostbinder: 'frost', leymage: 'rune',
+  warrior: 'steel', archer: 'gale', rogue: 'ink', mage: 'rune',
+};
+/** (1.74.31) The wake a stroke of this colour leaves (VFX.wake): by its hue, or steel for white and grey. */
+export function wakeStyle(color) {
+  const c = new THREE.Color(color), hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  if (hsl.s < 0.18) return 'steel';
+  const h = hsl.h;
+  if (h < 0.02 || h >= 0.93) return 'rend';
+  if (h < 0.115) return 'flame';
+  if (h < 0.19) return 'sun';
+  if (h < 0.42) return 'leaf';
+  if (h < 0.5) return 'gale';
+  if (h < 0.575) return 'frost';
+  if (h < 0.7) return 'steel';
+  return 'ink';
+}
 function makeAtlas() {
   const S = 128, N = 4;
   const c = document.createElement('canvas');
@@ -723,10 +744,93 @@ export class Vfx {
     return mesh;
   }
   /**
-   * (1.31.1) A sword stroke from (x0, z0) to (x1, z1): drawn along its length in the first part of dur, then it thins
-   * and fades. width: how wide the glow is; y: height; color: the core, color2: the glow.
+   * (1.74.31) Ko Ko: "i don't really like these lines as skill effect. can you replace all similar line effects on all
+   * classes ... (the replacement should not all be the same)". Every stroke from (x0, z0) to (x1, z1) that was a thin
+   * line of light is now a wake: something left along the path, that runs out from the start over draw * dur seconds.
+   * Its style, unless the caller names one, follows the stroke's colour, so each kit's reads as its own:
+   *   rend   red and orange: the ground split open along it in short cracks, embers rising, sparks at the head
+   *   sun    gold: small ripples of light one after another along it, motes of gold rising
+   *   leaf   green: leaves blown along it, a soft green glow under them
+   *   gale   mint and teal: a gust, streaks of wind running along it across its width, a few feathers
+   *   frost  ice blue: frost spread along the ground, snow and glittering shards
+   *   steel  white, grey and blue: short crescent blade-wakes along it, turning one way then the other, and sparks
+   *   ink    violet and purple: ink splashed along it, dark petals and shards drifting up
+   * In the air (y 0.4 or more) the wake is drawn at that height and touches the ground only where the ground is its point.
    */
-  slash({ x0, z0, x1, z1, y = 1.05, width = 0.9, color = 0xffffff, color2 = 0x6a8aff, dur = 0.4, draw = 0.3 }) {
+  wake({ x0, z0, x1, z1, y = 1.05, width = 0.9, color = 0xffffff, color2 = 0x6a8aff, dur = 0.4, draw = 0.3, style = null }) {
+    const L = Math.hypot(x1 - x0, z1 - z0);
+    if (!(L > 0.05)) return null;
+    const dir = Math.atan2(z1 - z0, x1 - x0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, nx = -uz, nz = ux;
+    const st = style || (this.wakeOf && SPEC_WAKE[this.wakeOf]) || wakeStyle(color2);
+    const air = y >= 0.4, w = Math.max(0.2, width);
+    const c1 = new THREE.Color(color).getHex(), c2 = new THREE.Color(color2).getHex();
+    const step = st === 'steel' ? Math.max(1.4, L / 6) : st === 'sun' ? Math.max(1.3, L / 9) : Math.max(0.75, L / 16);
+    const n = Math.max(1, Math.min(24, Math.round(L / step)));
+    const tDraw = Math.max(0.02, dur * draw);
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n, px = x0 + (x1 - x0) * k, pz = z0 + (z1 - z0) * k;
+      const side = (i % 2 ? 1 : -1) * w * 0.18;
+      this.later(tDraw * k, () => {
+        const g = this.h(px, pz), hy = g + (air ? y : 0.25);
+        switch (st) {
+          case 'rend':
+            if (!air || i === n - 1) this.decal({ x: px + nx * side, z: pz + nz * side, kind: 'crack', size: Math.min(2.6, 0.9 + w * 1.6), color: c2, dur: 0.7 + dur, alpha: 0.85, spin: 0 });
+            this.emit({ x: px, y: hy, z: pz, n: 4, frame: F.EMBER, color: c1, color2: c2, size: 0.22, life: 0.55, speed: 1.6, up: 2.6, spread: w * 0.5, grav: -1 });
+            if (i === n - 1) this.emit({ x: px, y: hy, z: pz, n: 8, frame: F.SPARK, color: c1, size: 0.2, life: 0.3, speed: 6, dir, cone: 0.7, stretch: 2 });
+            break;
+          case 'sun':
+            this.ring({ x: px, z: pz, y: air ? y : 0.1, r0: 0.15, r1: Math.min(1.8, 0.5 + w), color: c2, dur: 0.35 + dur * 0.4, thick: 0.12 });
+            this.emit({ x: px, y: hy, z: pz, n: 5, frame: i % 2 ? F.STAR : F.DOT, color: c1, color2: c2, size: 0.25, life: 0.8, speed: 0.6, up: 1.8, spread: w * 0.4, drag: 1.5 });
+            break;
+          case 'leaf':
+            this.disc({ x: px, z: pz, y: 0.08, r0: 0.3, r1: Math.min(1.4, 0.4 + w * 0.8), color: c2, dur: 0.5 + dur * 0.5, alpha: 0.35 });
+            this.emit({ x: px, y: hy, z: pz, n: 4, frame: F.LEAF, color: c1, color2: c2, size: 0.32, life: 0.9, speed: 2.2, dir, cone: 1.2, up: 1.2, spread: w * 0.4, drag: 1.2, spin: 6, swirl: 1.5, cx: px, cz: pz });
+            break;
+          case 'gale':
+            this.emit({ x: px - ux * 0.6, y: hy, z: pz - uz * 0.6, n: 4, frame: F.WISP, color: c1, color2: c2, size: 0.4, life: 0.45, speed: 9, dir, cone: 0.15, stretch: 3, spread: w * 0.55, spreadY: air ? 0.3 : 0.15, drag: 2 });
+            if (i % 3 === 0) this.emit({ x: px, y: hy, z: pz, n: 1, frame: F.FEATHER, color: c1, size: 0.28, life: 0.8, speed: 2, dir, cone: 0.8, up: 0.6, drag: 1, spin: 4 });
+            break;
+          case 'frost':
+            if (!air || i === n - 1) this.decal({ x: px, z: pz, kind: 'frost', size: Math.min(2.4, 0.8 + w * 1.4), color: 0xdff6ff, dur: 0.9 + dur, alpha: 0.75 });
+            this.emit({ x: px, y: hy, z: pz, n: 3, frame: i % 2 ? F.SNOW : F.SHARD, color: c1, color2: c2, size: 0.22, life: 0.7, speed: 1.2, up: 1.4, spread: w * 0.45, grav: 1.5 });
+            break;
+          case 'flame':
+            if (!air || i === n - 1) this.decal({ x: px, z: pz, kind: 'scorch', size: Math.min(2.2, 0.8 + w * 1.2), color: c2, dur: 0.8 + dur, alpha: 0.7, additive: false });
+            this.emit({ x: px, y: g + (air ? y : 0.3), z: pz, n: 4, frame: F.FLAME, color: c1, color2: c2, size: 0.5, life: 0.45, speed: 0.6, up: 2.2, spread: w * 0.4, drag: 2 });
+            break;
+          case 'star':
+            this.disc({ x: px, z: pz, y: air ? y : 0.08, r0: 0.2, r1: Math.min(1.2, 0.3 + w * 0.7), color: c2, dur: 0.35 + dur * 0.4, alpha: 0.45 });
+            this.emit({ x: px, y: hy, z: pz, n: 4, frame: i % 2 ? F.STAR : F.SHARD, color: c1, color2: c2, size: 0.24, life: 0.6, speed: 2.4, up: 1, spread: w * 0.4, drag: 2.5, spin: 8 });
+            break;
+          case 'powder':
+            this.emit({ x: px, y: g + (air ? y : 0.4), z: pz, n: 2, smoke: true, color: 0x9a9088, size: 0.9, size1: 1.6, life: 1.0, speed: 0.5, up: 0.6, spread: w * 0.3, drag: 1.5, alpha: 0.55 });
+            this.emit({ x: px, y: hy, z: pz, n: 3, frame: F.SPARK, color: c1, color2: c2, size: 0.18, life: 0.3, speed: 5, dir, cone: 1.2, stretch: 1.5 });
+            break;
+          case 'rune':
+            if (i % 2 === 0) this.decal({ x: px, z: pz, kind: 'rune', size: Math.min(1.8, 0.7 + w), color: c2, dur: 0.5 + dur, spin: 2.2 * (i % 4 ? 1 : -1), alpha: 0.75 });
+            this.emit({ x: px, y: hy, z: pz, n: 2, frame: F.RUNE, color: c1, color2: c2, size: 0.3, life: 0.7, speed: 0.4, up: 1.4, spread: w * 0.35, drag: 1.5 });
+            break;
+          case 'ink':
+            if (!air || i === n - 1) this.decal({ x: px + nx * side, z: pz + nz * side, kind: 'ink', size: Math.min(2.2, 0.8 + w * 1.3), color: c2, dur: 0.8 + dur, alpha: 0.8, additive: false });
+            this.emit({ x: px, y: hy, z: pz, n: 3, frame: i % 2 ? F.PETAL : F.SHARD, color: c1, color2: c2, size: 0.26, life: 0.8, speed: 1.1, up: 1.6, spread: w * 0.4, drag: 1.2, spin: 5 });
+            break;
+          default: { // steel
+            const flip = i % 2 === 1;
+            this.arc({ x: px, z: pz, y: air ? y : 0.35, dir: dir + (flip ? 1 : -1) * 1.25, range: Math.min(1.9, 0.7 + w * 0.9), angle: 1.5, color: c1, color2: c2, dur: 0.22 + dur * 0.25, flip, width: 0.35 });
+            this.emit({ x: px, y: hy, z: pz, n: 3, frame: F.SPARK, color: c1, color2: c2, size: 0.18, life: 0.28, speed: 5, dir: dir + (flip ? 1.4 : -1.4), cone: 0.6, stretch: 2 });
+          }
+        }
+      });
+    }
+    return null;
+  }
+  /**
+   * (1.31.1) A sword stroke from (x0, z0) to (x1, z1). (1.74.31) No longer a line of light: a wake (above), in the
+   * style its colour calls for, or the one the caller asks for (style).
+   */
+  slash(o) { return this.wake(o); }
+  /** (1.31.1) The old stroke: a line of light, kept only for the warm-up of its shader (nothing draws it now). */
+  slashLine({ x0, z0, x1, z1, y = 1.05, width = 0.9, color = 0xffffff, color2 = 0x6a8aff, dur = 0.4, draw = 0.3 }) {
     const mat = new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uFade: { value: 0 }, uCol: { value: new THREE.Color(color) }, uCol2: { value: new THREE.Color(color2) }, uSeed: { value: Math.random() * 40 } },
       vertexShader: ARC_VS, fragmentShader: SLASH_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,

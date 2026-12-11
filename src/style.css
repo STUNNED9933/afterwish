@@ -3653,3 +3653,9 @@ body.detail-peek #talents-body .spec-more, body.detail #talents-body .spec-more 
 .plabel { font-size: calc(14px * var(--text-k, 1)); }
 .say-bubble { font-size: calc(13.5px * var(--text-k, 1)); max-width: calc(280px * var(--text-k, 1)); }
 .say-bubble b { font-size: calc(11px * var(--text-k, 1)); }
+
+/* (1.74.31) the six ratings on every subclass card, out of five in halves */
+.spec-card .spec-rates { display: grid; gap: 3px; padding: 8px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.07); }
+.spec-card .sr-row { display: grid; grid-template-columns: 78px auto 1fr; align-items: center; gap: 8px; font-size: 13.5px; color: var(--bone); }
+.spec-card .sr-row b { color: var(--muted); font-weight: 600; font-size: 12px; }
+.spec-card .sr-stars { font-style: normal; font-size: 16px; letter-spacing: 2px; line-height: 1; background: linear-gradient(90deg, #ffd27a calc(var(--v) / 5 * 100%), #3c4152 0); -webkit-background-clip: text; background-clip: text; color: transparent; }

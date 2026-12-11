@@ -4499,19 +4499,24 @@ function start(hot = {}) {
   // (1.74.29) Ko Ko: "class descriptions need more readability, and an option to view detailed information, with simple
   // version as the default". Simple: the line above, and three plain facts. Details (the button, or Shift held, as on
   // every other card in the game): the story, the trait set out a part to a line, and the talents.
-  const SPEC_FACTS = {
-    berserker: ['Close up', 'Damage', 'Stronger when hurt'],
-    bulwark: ['Close up', 'Protects the party', 'Steady'],
-    samurai: ['Close up, from far off', 'Damage', 'Quick and flowing'],
-    sharpshooter: ['Long range', 'Boss damage', 'Patient'],
-    windrunner: ['Ranged', 'Damage', 'Always moving'],
-    grovekeeper: ['Ranged', 'Spirits fight for you', 'Easy to play'],
-    assassin: ['Close up', 'Big single hits', 'Finishes foes'],
-    shadowdancer: ['Middle range', 'One big enemy', 'Tricky'],
-    corsair: ['Middle range', 'Damage', 'Luck'],
-    pyromancer: ['Ranged', 'Crowds', 'Burns over time'],
-    frostbinder: ['Ranged', 'Slows and holds', 'Shatters'],
-    leymage: ['Ranged', 'Damage', 'Holds its ground'],
+  // (1.74.31) Ko Ko: "i don't like devaluing tags like easy to play or not meaningful like patient ... have uniform stat
+  // ratings like damage, defence, mobility, difficulty etc". Six ratings out of five, the same six on every card, in
+  // halves. Damage is against one strong enemy (a boss), Area against crowds, Control is slowing, holding, pulling and
+  // shielding others; more Difficulty stars, more to master.
+  const RATING_KEYS = [['dmg', 'Damage'], ['area', 'Area'], ['def', 'Defence'], ['mob', 'Mobility'], ['ctl', 'Control'], ['diff', 'Difficulty']];
+  const SPEC_RATINGS = {
+    berserker: { dmg: 4.5, area: 4.5, def: 3, mob: 3, ctl: 2, diff: 3.5 },
+    bulwark: { dmg: 2.5, area: 4, def: 5, mob: 2.5, ctl: 5, diff: 2.5 },
+    samurai: { dmg: 4.5, area: 3, def: 2.5, mob: 4.5, ctl: 2, diff: 4 },
+    sharpshooter: { dmg: 5, area: 2, def: 2, mob: 2.5, ctl: 1.5, diff: 3.5 },
+    windrunner: { dmg: 4, area: 3, def: 2.5, mob: 5, ctl: 3, diff: 4 },
+    grovekeeper: { dmg: 4, area: 3, def: 3.5, mob: 3, ctl: 2.5, diff: 2 },
+    assassin: { dmg: 5, area: 2, def: 2, mob: 4, ctl: 2.5, diff: 4.5 },
+    shadowdancer: { dmg: 4.5, area: 2, def: 2.5, mob: 4.5, ctl: 1.5, diff: 5 },
+    corsair: { dmg: 4, area: 3, def: 3, mob: 3.5, ctl: 2.5, diff: 3 },
+    pyromancer: { dmg: 3.5, area: 5, def: 2, mob: 3, ctl: 2, diff: 3 },
+    frostbinder: { dmg: 3.5, area: 4.5, def: 3, mob: 3, ctl: 5, diff: 3 },
+    leymage: { dmg: 4.5, area: 4, def: 2.5, mob: 3, ctl: 2, diff: 3.5 },
   };
   let specFull = false; // (1.74.29) the details shown on every card
   /** (1.74.29) a long trait, a part to a line: it is written "... . Red Tempo: ... . Crimson Reach: ..." */
@@ -4558,8 +4563,9 @@ function start(hot = {}) {
         const card = document.createElement('div');
         card.className = 'spec-card';
         const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${traitParts(sp.perk.desc)}</div>` : '';
-        const facts = (SPEC_FACTS[id] || []).map((t) => `<span>${esc(t)}</span>`).join('');
-        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-facts">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
+        const R = SPEC_RATINGS[id];
+        const facts = R ? RATING_KEYS.map(([k, label]) => `<div class="sr-row"><span>${label}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${label} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('') : '';
+        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:50% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-rates">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
         // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
         // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
         const armed = specArmed === id;

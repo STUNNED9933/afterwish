@@ -529,6 +529,9 @@ export function jobPerkTip(world, slot) {
   const perks = J.perks.filter((k) => k.key && k.key !== 'passive' && k.key.toLowerCase() === slot);
   if (!perks.length) return '';
   const on = !!(world.jobOn && world.jobOn()), col = '#' + J.color.toString(16).padStart(6, '0');
+  // (1.74.31) Ko Ko: "keep the job advancement effect hidden to prevent spoilers on the skill pre-job advancement": a
+  // skill shows what its job does to it only once the hero has advanced (the Practice Yard's switch counts)
+  if (!on) return '';
   return perks.map((k) => `<div class="tt-job${on ? ' on' : ''}" style="--job:${col}"><b>${on ? `${escT(J.name)} (Job Advancement)` : `At Job Advancement (${escT(J.name)})`} · ${escT(k.name)}</b>${escT(k.text)}</div>`).join('');
 }
 export function abilityTooltip(world, slot, detail = Tooltip.shift) {

@@ -160,6 +160,36 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### No more lines of light, ratings for every subclass, and no job spoilers (1.74.31)
+
+**Every thin line of light is gone.** "i don't really like these lines as skill effect. can you replace all similar line
+effects on all classes ... (the replacement should not all be the same)". Each stroke that drew a straight line of
+light now leaves a wake along its path, in its subclass's own style:
+- Berserker: the ground split open in short red cracks, with embers rising.
+- Bulwark: ripples of gold light, one after another.
+- Samurai: short crescent blade-wakes turning one way and then the other, with sparks.
+- Sharpshooter and Pyromancer: scorched ground and low flames.
+- Windrunner: a gust of wind streaks and feathers.
+- Grovekeeper: leaves blown along over a green glow.
+- Assassin: ink splashed along it, with dark petals and shards.
+- Shadowdancer: glittering starglass and stars.
+- Corsair: powder smoke and sparks.
+- Frostbinder: frost on the ground, snow and ice shards.
+- Ley Mage: turning runes.
+
+These strokes came from the chain reactions, the class skills on Z, the lanes of heavy blows and signature skills,
+the Samurai's draws and Heaven Splitter, the Assassin's Requiem and the Berserker's leap. Where the stroke's owner is
+unknown, the colour picks the style.
+
+**Six ratings on every subclass card.** "have uniform stat ratings like damage, defence, mobility, difficulty". Each
+card shows Damage, Area, Defence, Mobility, Control and Difficulty, out of five stars in halves. They replace the tags.
+
+**Job Advancement effects stay hidden until you advance.** "keep the job advancement effect hidden to prevent spoilers".
+A skill's tooltip shows what the job does to it only once you have it, or the Practice Yard's switch is on.
+
+**Text fixes.** No Mercy said "Lunge is ready again". The Berserker's Z is Rend, so it says Rend now. Crimson Oath said
+Cleave reaches further; for the Berserker that's Bloodletter.
+
 ### Nothing on top of anything, a steadier warrior, and Bram answers a miss (1.74.30)
 
 Ko Ko's notes from his run through the opening.

@@ -50,7 +50,7 @@ export const SPECS = {
       r: {
         key: 'R', name: 'Crimson Oath', type: 'frenzy', icon: 'oath', unlock: 6, cd: 3, toggleCd: 3, toggle: true, radius: 4.5, duration: 6, hpTo: 0.4,
         dmg: (s, lvl) => 1.4 * s.ad + 25 + 7 * lvl,
-        desc: 'A toggle. Turn it on and the oath takes its price: you feel no pain and drop to 40% health at once (if you are above it), with a roar that damages everything near you. Until you turn it off nothing takes you above 49%, but your lifesteal is 25 times over with no cap (at least 2%), so you live by hitting, Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Cleave reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
+        desc: 'A toggle. Turn it on and the oath takes its price: you feel no pain and drop to 40% health at once (if you are above it), with a roar that damages everything near you. Until you turn it off nothing takes you above 49%, but your lifesteal is 25 times over with no cap (at least 2%), so you live by hitting, Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Bloodletter reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
       },
     },
     talents: [

@@ -1,0 +1,2 @@
+./katana.blend
+./katana_credits.txt

@@ -720,6 +720,16 @@ export const formMethods = {
     p.attackCd = Math.max(p.attackCd, 0.2);
     // (1.16.13) no longer held still: she can move and reposition in the shadow
     const t = this.enemyById(r.id);
+    if ((!t || t.dead) && r.n < r.max && this.mods.requiemChain) {
+      // (1.74.38) Chain Kill: on to the nearest enemy, with the strikes left
+      const at = t || { x: r.lx ?? p.x, z: r.lz ?? p.z };
+      const nx = this.enemies.filter((o) => !o.dead && o.state !== 'spawn' && dHypot(o.x - at.x, o.z - at.z) <= 8 + o.radius).sort((u, v) => dHypot(u.x - at.x, u.z - at.z) - dHypot(v.x - at.x, v.z - at.z) || u.id - v.id)[0];
+      if (nx) {
+        r.id = nx.id; r.a0 = dAtan2(p.z - nx.z, p.x - nx.x); r.next = Math.min(r.next, 0.12);
+        this.emit('chain', { spec: 'assassin', slot: 'tal', name: 'Chain Kill', x: nx.x, z: nx.z, n: 1 });
+        return;
+      }
+    }
     if (!t || t.dead || r.n >= r.max) {
       if (r.next > 0 && r.n < r.max && t && !t.dead) return;
       return this.endRequiem();
@@ -735,6 +745,7 @@ export const formMethods = {
     p.z = p.pz = to.z;
     p.facing = dAtan2(t.z - p.z, t.x - p.x);
     r.n++;
+    r.lx = t.x; r.lz = t.z; // (where it was last struck: Chain Kill goes on from there)
     this.emit('requiemCut', { id: t.id, x: t.x, z: t.z, fx, fz, tx: to.x, tz: to.z, n: r.n, last: r.n >= r.max });
     this.hitEnemy(t, r.dmg, { source: 'r', forceCrit: r.n === r.max });
     if (t.dead) r.next = Math.min(r.next, 0.12);
@@ -786,6 +797,15 @@ export const formMethods = {
     const v = p.verdict;
     p.verdict = null;
     p.hideT = 0.35;
+    if (this.mods.verdictCrowd && t && !t.dead) {
+      // (1.74.38) Crowd of One: as it ends, every shadow of yours throws at its target
+      const d = this.abilityDamage('q') * 0.6;
+      for (const sh of this.shadows) {
+        if (sh.pid !== this.cur.pid || t.dead) continue;
+        this.hitEnemy(t, d, { source: 'q' });
+        this.emit('jobFx', { kind: 'kunaiThrow', x: sh.x, z: sh.z, ex: t.x, ez: t.z, hero: this.cur.pid });
+      }
+    }
     if (t && !t.dead && t.markPid === this.cur.pid && t.markT > 0) this.popMark(t);
     this.emit('shadowRise', { x: p.x, z: p.z, kind: 'shadowdancer' });
     this.enterForm('shadowdancer');

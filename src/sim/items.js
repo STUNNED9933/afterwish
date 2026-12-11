@@ -189,7 +189,7 @@ export const SPEC_IMMORTALS = {
   },
   shadowdancer: {
     weapon: { name: 'Starglass Edge', desc: 'Starglass Kunai deal [40%] more, and each shadow throws two.', apply: (m) => { m.veilKunai += 0.4; m.kunaiTwice = true; } },
-    helm: { name: 'Mirror Veil', desc: "Shadows last [s3] seconds longer, and Night's Verdict lasts [s1] second{s} longer.", apply: (m) => { m.shadowDur += 3; m.verdictTime = (m.verdictTime || 0) + 1; } },
+    helm: { name: 'Mirror Veil', desc: 'Shadows last [s3] seconds longer, and a shadow of yours bursts into starglass as it fades: everything within 3 m takes 100% of a Starglass Kunai.', apply: (m) => { m.shadowDur += 3; m.shadowFade = true; /* (1.74.38) was: Night's Verdict [s1] second longer (autopilot) */ } },
     chest: { name: 'Shadowweave', desc: 'You deal [20%] more damage while a shadow of yours stands.', apply: (m) => { m.veilDmg += 0.2; } },
     boots: { name: 'Twinstep', desc: 'Cast Shadow comes back [-40%] sooner.', apply: (m) => { m.wCd *= 0.6; } },
     ring: { name: 'Loop of the Second Death', desc: "The Shadowmark bursts for a further [25%], and Night's Verdict comes back [-25%] sooner.", apply: (m) => { m.rMark += 0.25; m.rCd *= 0.75; } },

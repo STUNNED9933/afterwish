@@ -160,6 +160,24 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### No talent or gear lengthens autopilot (1.74.39)
+
+Ko Ko: talents that only make an autopilot stretch longer should become "unique effects rather than a just more
+stats" ("Assassin actually doesnt want requiem to last too long"). Four lines did that. Each now does something else:
+- **Chain Kill** (Assassin capstone): it was two more Requiem strikes. Now, when Requiem's target falls, Requiem goes
+  on to the nearest enemy within 8 m with the strikes it has left. The Reaper's 3 seconds more stay.
+- **Crowd of One** (Shadowdancer capstone): it was one second more of Night's Verdict. Now, as the Verdict ends, every
+  shadow of yours throws a kunai at its target (60% of Starglass Kunai). The rest of it stays.
+- **Deeper Shadow** (Shadowdancer augment): it was one second more of the Verdict. Now half of the Shadowmark's burst
+  leaps to the enemy nearest. The 30% on Starglass Kunai stays.
+- **Mirror Veil** (Shadowdancer set helm): it was one second more of the Verdict. Now a shadow of yours bursts into
+  starglass as it fades (everything within 3 m takes 100% of a Starglass Kunai). The 3 seconds more for shadows stay.
+
+Measured (average-player bench): the Assassin is up 11% on a boss (4.44M to 4.93M), because the Reaper comes sooner,
+as Ko Ko said it would. The Shadowdancer is up 27% (33.7M to 42.7M), mostly from reaching her form sooner. She was the
+bench's outlier already; the balance pass after Ko Ko's notes looks at her. Checked in test/job3.test.mjs (4 more
+checks). Principles: P1 and P3.
+
 ### Job Advancement, remade (1.74.38)
 
 Ko Ko: "job advancement should additionally buff the ultimate and add even more chain effects and combo rotations",

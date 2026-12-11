@@ -28,7 +28,7 @@ export function defaultMods() {
     parryWindow: 1, riposte: 0, reflectDmg: 1, slowDur: 1,
     // Hero stats (fractions: 0.25 = +25%; crit, lifesteal and haste are flat points)
     hpPct: 0, adPct: 0, asPct: 0, msPct: 0, crit: 0, lifesteal: 0, haste: 0,
-    feedMore: 1, formTime: 0, formDmg: 0, turretDmg: 1, turretHp: 1, turretMax: 0, turretTwin: 0, wDuration: 0, leyPer: 0, leyMax: 0, iaiCross: 0, iaiExtra: 0, iaiStep: 0, luck: 0, leyLines: 0, masteryDmg: 0, masteryPct: 0, bookPct: 0, qTwice: 0, /* (1.14.2) more damage while in your form */ rStrikes: 0, verdictPop: 0, verdictTime: 0, chainBurn: 0, // (1.14) the new kits' talents
+    feedMore: 1, formTime: 0, formDmg: 0, requiemChain: false, verdictCrowd: false, markLeap: 0, shadowFade: false, /* (1.74.39) */ turretDmg: 1, turretHp: 1, turretMax: 0, turretTwin: 0, wDuration: 0, leyPer: 0, leyMax: 0, iaiCross: 0, iaiExtra: 0, iaiStep: 0, luck: 0, leyLines: 0, masteryDmg: 0, masteryPct: 0, bookPct: 0, qTwice: 0, /* (1.14.2) more damage while in your form */ rStrikes: 0, verdictPop: 0, verdictTime: 0, chainBurn: 0, // (1.14) the new kits' talents
     tearBane: 0, // (1.9.5) Tearwoven's four: more to elites, bosses and the Unbound from a Breach
     // Used by talents (sim/talents.js)
     armorPct: 0, asMult: 1, critMult: 0, dmgTaken: 0, lowHpDmg: 0, parryHeal: 0,
@@ -132,7 +132,7 @@ const CLASS_AUGMENTS = {
   wr_tail: { name: 'Strong Tailwind', slot: 'hero', cls: 'archer', spec: 'windrunner', tier: 1, desc: 'Tailwind adds a further 15% attack damage on hit.', apply: (m) => { m.tailwind += 0.15; } },
   as_execute: { name: 'Executioner', slot: 'q', cls: 'rogue', spec: 'assassin', tier: 1, desc: "Shadowstrike deals 30% more, and its double damage works on enemies below 40% health (instead of 30%).", apply: (m) => { m.qDmg *= 1.3; m.qExecute += 0.1; } },
   as_rites: { name: 'Contract Killer', slot: 'r', cls: 'rogue', spec: 'assassin', tier: 2, desc: 'Every kill takes 5 seconds off Requiem.', apply: (m) => { m.killResetR += 5; } },
-  sd_veil: { name: 'Deeper Shadow', slot: 'hero', cls: 'rogue', spec: 'shadowdancer', tier: 1, desc: "Starglass Kunai deal 30% more, and Night's Verdict lasts 1 second longer.", apply: (m) => { m.veilKunai += 0.3; m.verdictTime = (m.verdictTime || 0) + 1; } },
+  sd_veil: { name: 'Deeper Shadow', slot: 'hero', cls: 'rogue', spec: 'shadowdancer', tier: 1, desc: 'Starglass Kunai deal 30% more, and when the Shadowmark bursts, half of it leaps to the enemy nearest (within 8 m).', apply: (m) => { m.veilKunai += 0.3; m.markLeap = 0.5; } }, // (1.74.38) was: Night's Verdict 1 second longer (autopilot)
   sd_shades: { name: 'Lingering Shades', slot: 'hero', cls: 'rogue', spec: 'shadowdancer', tier: 2, desc: 'Shadows last 3 seconds longer.', apply: (m) => { m.shadowDur += 3; } },
 };
 Object.assign(AUGMENTS, CLASS_AUGMENTS);

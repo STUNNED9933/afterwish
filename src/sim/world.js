@@ -2510,6 +2510,17 @@ export class World {
     for (const s of this.shadows) {
       s.t -= dt;
       if (s.throwT > 0) s.throwT -= dt;
+      if (s.t <= 0 && !s.faded) {
+        // (1.74.38) Mirror Veil: a shadow fading bursts into starglass
+        s.faded = true;
+        const h = this.heroByPid(s.pid);
+        if (h) this.as(h, () => {
+          if (!this.mods.shadowFade || this.player.dead) return;
+          const d = this.abilityDamage('q');
+          for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, s.x, s.z) <= 3 + e.radius) this.hitEnemy(e, d, { source: 'q' });
+          this.emit('jobFx', { kind: 'steelPetals', x: s.x, z: s.z, r: 3, hero: s.pid });
+        });
+      }
     }
     this.shadows = this.shadows.filter((s) => s.t > 0);
   }
@@ -2728,6 +2739,11 @@ export class World {
     this.as(h, () => {
       this.emit('markPop', { id: e.id, x: e.x, z: e.z, amount: Math.round(amount) });
       this.hitEnemy(e, amount, { raw: true, canCrit: false, source: 'mark' });
+      if (this.mods.markLeap > 0) {
+        // (1.74.38) Deeper Shadow: half of the burst leaps to the enemy nearest
+        const o = this.enemies.filter((n) => n !== e && !n.dead && n.state !== 'spawn' && dist(n.x, n.z, e.x, e.z) <= 8 + n.radius).sort((u, v) => dist(u.x, u.z, e.x, e.z) - dist(v.x, v.z, e.x, e.z) || u.id - v.id)[0];
+        if (o) { this.hitEnemy(o, amount * this.mods.markLeap, { raw: true, canCrit: false, source: 'mark' }); this.emit('jobFx', { kind: 'shardMark', x: e.x, z: e.z, pts: [[Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]], hero: this.cur.pid }); }
+      }
     });
   }
 

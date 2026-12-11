@@ -201,7 +201,9 @@ export const SPECS = {
       { id: 'as_might', row: 'minor', name: 'Honed Edge', max: 5, desc: (r) => `+${4 * r}% attack damage.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
       { id: 'as_back', row: 'major', name: 'Cheap Shot', max: 3, desc: (r) => `Shadowstrike deals ${10 * r}% more, and a further ${20 * r}% from behind, on a stunned enemy or on an Exposed one.`, apply: (m, r) => { m.qDmg *= 1 + 0.1 * r; m.qBehind += 0.2 * r; } },
       { id: 'as_mark', row: 'major', name: 'Contract', max: 3, desc: (r) => `Requiem deals ${12 * r}% more and comes back ${8 * r}% sooner, and as the Reaper you deal ${8 * r}% more.`, apply: (m, r) => { m.rDmg *= 1 + 0.12 * r; m.rCd *= 1 - 0.08 * r; m.formDmg += 0.08 * r; } },
-      { id: 'as_cap', row: 'capstone', name: 'Chain Kill', max: 1, desc: () => 'Requiem strikes 2 more times (7), and the Reaper lasts 3 seconds longer.', apply: (m) => { m.rStrikes = (m.rStrikes || 0) + 2; m.formTime = (m.formTime || 0) + 3; } },
+      // (1.74.38) Ko Ko: talents that only lengthen an autopilot stretch become an effect of their own ("Assassin actually
+      // doesnt want requiem to last too long"): it was two more strikes (7)
+      { id: 'as_cap', row: 'capstone', name: 'Chain Kill', max: 1, desc: () => "When Requiem's target falls, Requiem goes on to the nearest enemy within 8 m with the strikes it has left, and the Reaper lasts 3 seconds longer.", apply: (m) => { m.requiemChain = true; m.formTime = (m.formTime || 0) + 3; } },
     ],
   },
   shadowdancer: {
@@ -235,7 +237,7 @@ export const SPECS = {
       { id: 'sd_leech', row: 'minor', name: 'Slow to Fade', max: 5, desc: (r) => `+${4 * r}% attack damage, and your shadows last ${(0.3 * r).toFixed(1)} seconds longer.`, apply: (m, r) => { m.adPct += 0.04 * r; m.shadowDur += 0.3 * r; } },
       { id: 'sd_fan', row: 'major', name: 'Mirrored Cut', max: 3, desc: (r) => `Your shadows' copied attacks deal a further ${15 * r}%, and Cast Shadow comes back ${8 * r}% sooner.`, apply: (m, r) => { m.veilCopy += 0.15 * r; m.wCd *= 1 - 0.08 * r; } },
       { id: 'sd_bleed', row: 'major', name: 'Second Death', max: 3, desc: (r) => `Nothing here stays down, so make it fall twice. The Shadowmark bursts for a further ${10 * r + 5}% of what it took, and in the Umbral you deal ${8 * r}% more.`, apply: (m, r) => { m.verdictPop = (m.verdictPop || 0) + 0.1 * r + 0.05; m.formDmg += 0.08 * r; } },
-      { id: 'sd_cap', row: 'capstone', name: 'Crowd of One', max: 1, desc: () => "Night's Verdict lasts 1 second longer and leaves a shadow where you blinked from, the Shadowmark bursts for a further 15%, and Nightstep comes back 20% sooner.", apply: (m) => { m.verdictTime = (m.verdictTime || 0) + 1; m.rShadow = true; m.verdictPop = (m.verdictPop || 0) + 0.15; m.eCd *= 0.8; } },
+      { id: 'sd_cap', row: 'capstone', name: 'Crowd of One', max: 1, desc: () => "Night's Verdict leaves a shadow where you blinked from, and as it ends every shadow of yours throws a kunai at its target (60% of Starglass Kunai); the Shadowmark bursts for a further 15%, and Nightstep comes back 20% sooner.", apply: (m) => { m.verdictCrowd = true; m.rShadow = true; /* (1.74.38) was: Night's Verdict lasts 1 second longer (autopilot) */ m.verdictPop = (m.verdictPop || 0) + 0.15; m.eCd *= 0.8; } },
     ],
   },
 

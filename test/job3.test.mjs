@@ -233,6 +233,32 @@ for (const spec of Object.keys(JOB3)) {
   v.p.reso = 1; v.cast('r', v.e, 1.6);
   ok(v.fx('secondStar').length === 0, 'and not below it');
 }
+// ---- the talents and gear that only lengthened autopilot, made effects of their own (1.74.38)
+{
+  const t = setup('assassin');
+  t.p.talents.as_cap = 1; t.w.recalcStats(); for (const e of t.es) e.hp = 1; // (whichever it takes falls at the first strike)
+  t.fresh(); t.w.command({ type: 'cast', slot: 'r', x: t.e.x, z: t.e.z, free: true }); t.run(1.2);
+  ok(t.evs.some((v) => v.type === 'chain' && v.name === 'Chain Kill'), 'Chain Kill: Requiem goes on to the next enemy when its target falls', `${t.e.dead} ${t.evs.filter((v) => v.type === 'requiemCut').length} ${t.w.mods.requiemChain}`);
+}
+{
+  const t = setup('shadowdancer');
+  t.w.mods.verdictCrowd = true;
+  t.cast('w', t.es[3]); t.cast('r', t.e, 0.2);
+  for (let i = 0; i < 40 && t.p.verdict; i++) t.run(0.25);
+  ok(!t.p.verdict && t.fx('kunaiThrow').length >= 1, "Crowd of One: as Night's Verdict ends, your shadows throw at its target", String(t.fx('kunaiThrow').length));
+  const u = setup('shadowdancer', false);
+  u.w.mods.markLeap = 0.5;
+  const e = u.e, hp1 = u.es[1].hp;
+  e.markPid = u.w.cur.pid; e.markAcc = 1e6; e.markPct = 1; e.markT = 1;
+  u.w.popMark(e); u.run(0.05);
+  ok(hp1 - u.es[1].hp >= 0.5e6 * 0.99, 'Deeper Shadow: half the Shadowmark leaps to the enemy nearest', String(hp1 - u.es[1].hp));
+  const v = setup('shadowdancer', false);
+  v.cast('w', v.es[3]);
+  v.w.mods.shadowFade = true;
+  for (const sh of v.w.shadows) sh.t = 0.05;
+  v.run(0.2);
+  ok(v.evs.some((x) => x.type === 'jobFx' && x.kind === 'steelPetals'), 'Mirror Veil: a shadow fading bursts into starglass');
+}
 // ---- never a share of a boss's health: nothing here deals more to a boss than to an ordinary enemy
 {
   const t = setup('samurai'), u = setup('samurai');
